@@ -89,6 +89,7 @@ function userProfilePageList(
           id: entry.id,
           label: entry.custom.label,
           icon: entry.custom.icon,
+          keywords: entry.custom.keywords,
           content: (
             <Panel.Root>
               <Panel.Body>

@@ -2,6 +2,7 @@
 
 import type { ReactNode } from 'react';
 
+import { SearchTarget } from '../../components/profile';
 import type { RoutingMode } from '../../routing/use-mosaic-location';
 import type { APIKeysPageProps } from '../api-keys/api-keys-table';
 import { Profile } from '../profile/profile';
@@ -79,3 +80,5 @@ export function OrganizationProfile(props: OrganizationProfileProps): ReactNode 
     />
   );
 }
+
+OrganizationProfile.SearchTarget = SearchTarget;
