@@ -75,6 +75,12 @@ export type ProfileProps =
  * ```
  *
  * @example
+ * `showSearch` adds a search field above the navigation that finds pages, and the sections on them.
+ * ```tsx
+ * <Profile showSearch />
+ * ```
+ *
+ * @example
  * `organizationProfileProps` adds your own pages to the organization's group.
  * ```tsx
  * <Profile
@@ -137,8 +143,9 @@ function withUserDefaults(
     path = defaults.path,
     routing = defaults.routing,
     fallback,
+    showSearch,
   } = props;
-  return { customPages, pageOrder, additionalOAuthScopes, apiKeysProps, path, routing, fallback };
+  return { customPages, pageOrder, additionalOAuthScopes, apiKeysProps, path, routing, fallback, showSearch };
 }
 
 function withOrganizationDefaults<Props extends NonNullable<CombinedProfileProps['organizationProfileProps']>>(
@@ -163,6 +170,7 @@ export function UserProfileSurface({
   routing = 'virtual',
   additionalOAuthScopes,
   fallback,
+  showSearch,
   apiKeysProps: { hide: hideAPIKeys = false, ...apiKeysProps } = {},
 }: CombinedProfileProps & { combined: boolean }) {
   const model = useUserProfileUserModel();
@@ -181,6 +189,7 @@ export function UserProfileSurface({
     routing,
     customPages,
     pageOrder,
+    showSearch,
     pages: {
       account: <UserProfileProfilePanel />,
       security: <UserProfileSecurityPanel />,
@@ -281,6 +290,7 @@ export function OrganizationProfileSurface({
   routing = 'virtual',
   afterLeaveOrganizationUrl,
   fallback,
+  showSearch,
   apiKeysProps,
 }: OrganizationProfileProps) {
   const model = useOrganizationProfileModel();
@@ -306,6 +316,7 @@ export function OrganizationProfileSurface({
           onPageChange={onPageChange}
           customPages={customPages}
           pageOrder={pageOrder}
+          showSearch={showSearch}
           pages={pages}
         />
       </MosaicRoutingScope>

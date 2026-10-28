@@ -12,7 +12,7 @@ import type { OrganizationProfileViewProps } from './organization-profile.view';
 /** Everything `<OrganizationProfile />` takes: your own pages and their order, the page it opens on, and where leaving the organization lands. */
 export interface OrganizationProfileProps
   extends
-    Pick<OrganizationProfileViewProps, 'customPages' | 'pageOrder'>,
+    Pick<OrganizationProfileViewProps, 'customPages' | 'pageOrder' | 'showSearch'>,
     Pick<OrganizationProfileOptions, 'afterLeaveOrganizationUrl'> {
   /**
    * The base the profile's pages are nested under. Two profiles on one page need different bases.
@@ -55,6 +55,12 @@ export interface OrganizationProfileProps
  * that there is no active organization.
  * ```tsx
  * <OrganizationProfile fallback={<ProfileSkeleton />} />
+ * ```
+ *
+ * @example
+ * `showSearch` adds a search field above the navigation that finds pages, and the sections on them.
+ * ```tsx
+ * <OrganizationProfile showSearch />
  * ```
  *
  * @example

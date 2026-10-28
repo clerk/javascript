@@ -11,7 +11,9 @@ import type { UserProfileViewProps } from './user-profile.view';
 
 /** Everything `<UserProfile />` takes: your own pages and their order, the page it opens on, and the OAuth scopes it asks for. */
 export interface UserProfileProps
-  extends Pick<UserProfileViewProps, 'customPages' | 'pageOrder'>, Pick<UserProfileOptions, 'additionalOAuthScopes'> {
+  extends
+    Pick<UserProfileViewProps, 'customPages' | 'pageOrder' | 'showSearch'>,
+    Pick<UserProfileOptions, 'additionalOAuthScopes'> {
   /**
    * The base the profile's pages are nested under. Two profiles on one page need different bases.
    *
@@ -53,6 +55,12 @@ export interface UserProfileProps
  * that nobody is signed in.
  * ```tsx
  * <UserProfile fallback={<ProfileSkeleton />} />
+ * ```
+ *
+ * @example
+ * `showSearch` adds a search field above the navigation that finds pages, and the sections on them.
+ * ```tsx
+ * <UserProfile showSearch />
  * ```
  *
  * @example

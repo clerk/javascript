@@ -27,7 +27,10 @@ export default function ProfileLivePage() {
             to use the live harness.
           </p>
         ) : null}
-        <Profile fallback={<p className='text-muted-foreground text-sm'>Loading…</p>} />
+        <Profile
+          showSearch
+          fallback={<p className='text-muted-foreground text-sm'>Loading…</p>}
+        />
       </div>
     </MosaicProvider>
   );

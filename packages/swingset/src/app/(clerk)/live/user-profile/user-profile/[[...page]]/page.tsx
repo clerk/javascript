@@ -68,6 +68,7 @@ export default function UserProfileLivePage() {
           key={mode}
           routing={mode}
           path={mode === 'path' ? pagePath : undefined}
+          showSearch
           fallback={<p className='text-muted-foreground text-sm'>Loading…</p>}
           customPages={[
             {
