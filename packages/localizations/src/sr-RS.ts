@@ -1606,6 +1606,7 @@ export const srRS: LocalizationResource = {
       actionText: undefined,
       blockButton__backupCode: undefined,
       blockButton__emailCode: undefined,
+      blockButton__enterpriseSSO: undefined,
       blockButton__passkey: undefined,
       blockButton__password: undefined,
       blockButton__phoneCode: undefined,
@@ -1625,6 +1626,10 @@ export const srRS: LocalizationResource = {
     emailCode: {
       formTitle: undefined,
       resendButton: undefined,
+      subtitle: undefined,
+      title: undefined,
+    },
+    enterpriseSSO: {
       subtitle: undefined,
       title: undefined,
     },
@@ -2200,6 +2205,7 @@ export const srRS: LocalizationResource = {
     protect_check_script_load_failed: undefined,
     protect_check_timed_out: undefined,
     protect_check_unsupported_environment: undefined,
+    reverification_enterprise_sso_failed: undefined,
     session_exists: 'Već ste prijavljeni.',
     signup_rate_limit_exceeded: undefined,
     something_went_wrong: undefined,

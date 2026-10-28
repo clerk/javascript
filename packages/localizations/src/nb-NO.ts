@@ -1617,6 +1617,7 @@ export const nbNO: LocalizationResource = {
       actionText: 'Har du ingen av disse?',
       blockButton__backupCode: 'Bruk en sikkerhetskode',
       blockButton__emailCode: 'Send e-postkode til {{identifier}}',
+      blockButton__enterpriseSSO: undefined,
       blockButton__passkey: 'Bruk passnøkkelen din',
       blockButton__password: 'Fortsett med passordet ditt',
       blockButton__phoneCode: 'Send SMS-kode til {{identifier}}',
@@ -1639,6 +1640,10 @@ export const nbNO: LocalizationResource = {
       resendButton: 'Ikke mottatt kode? Send på nytt',
       subtitle: 'Skriv inn koden sendt til e-posten din for å fortsette',
       title: 'Verifisering påkrevd',
+    },
+    enterpriseSSO: {
+      subtitle: undefined,
+      title: undefined,
     },
     noAvailableMethods: {
       message: 'Kan ikke fortsette med verifiseringen. Ingen passende autentiseringsfaktor er konfigurert',
@@ -2228,6 +2233,7 @@ export const nbNO: LocalizationResource = {
     protect_check_script_load_failed: undefined,
     protect_check_timed_out: undefined,
     protect_check_unsupported_environment: undefined,
+    reverification_enterprise_sso_failed: undefined,
     session_exists: 'Du er allerede logget inn.',
     signup_rate_limit_exceeded: undefined,
     something_went_wrong: undefined,

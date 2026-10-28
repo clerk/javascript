@@ -1609,6 +1609,7 @@ export const idID: LocalizationResource = {
       actionText: 'Tidak memiliki salah satu dari ini?',
       blockButton__backupCode: 'Gunakan kode cadangan',
       blockButton__emailCode: 'Kirim kode ke {{identifier}}',
+      blockButton__enterpriseSSO: undefined,
       blockButton__passkey: undefined,
       blockButton__password: 'Lanjutkan dengan kata sandi Anda',
       blockButton__phoneCode: 'Kirim kode SMS ke {{identifier}}',
@@ -1631,6 +1632,10 @@ export const idID: LocalizationResource = {
       resendButton: 'Tidak menerima kode? Kirim ulang',
       subtitle: 'Masukkan kode yang dikirim ke email Anda untuk melanjutkan',
       title: 'Verifikasi diperlukan',
+    },
+    enterpriseSSO: {
+      subtitle: undefined,
+      title: undefined,
     },
     noAvailableMethods: {
       message: 'Tidak dapat melanjutkan verifikasi. Tidak ada faktor autentikasi yang sesuai dikonfigurasi',
@@ -2211,6 +2216,7 @@ export const idID: LocalizationResource = {
     protect_check_script_load_failed: undefined,
     protect_check_timed_out: undefined,
     protect_check_unsupported_environment: undefined,
+    reverification_enterprise_sso_failed: undefined,
     session_exists: 'Anda sudah masuk.',
     signup_rate_limit_exceeded: undefined,
     something_went_wrong: undefined,
