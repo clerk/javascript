@@ -293,6 +293,9 @@ export const styles = stylex.create({
     display: { default: 'flex', ':where([hidden])': 'none' },
     flexDirection: 'column',
     minHeight: 0,
+    insetInline: 0,
+    insetBlockStart: 0,
+    position: { default: null, ':where([data-closed])': 'absolute' },
   },
 
   footer: {
@@ -369,12 +372,6 @@ export const styles = stylex.create({
     marginInline: 'auto',
     maxInlineSize: CONTENT_MAX_WIDTH,
     position: 'relative',
-  },
-
-  contentPanel: {
-    insetInline: 0,
-    insetBlockStart: 0,
-    position: { default: null, ':where([data-closed])': 'absolute' },
   },
 });
 

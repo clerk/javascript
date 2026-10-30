@@ -28,6 +28,7 @@ import type { UserProfileViewProps } from '../user-profile/user-profile.view';
 import { UserProfileView } from '../user-profile/user-profile.view';
 import { UserProfileApiKeysPanel } from '../user-profile/user-profile-api-keys-panel';
 import { UserProfileProfilePanel } from '../user-profile/user-profile-profile-panel';
+import { useUserProfileSearchModel } from '../user-profile/user-profile-search.model';
 import { UserProfileSecurityPanel } from '../user-profile/user-profile-security-panel';
 import { useUserProfileUserModel } from '../user-profile/user-profile-user.model';
 
@@ -175,6 +176,7 @@ export function UserProfileSurface({
 }: CombinedProfileProps & { combined: boolean }) {
   const model = useUserProfileUserModel();
   const builtInPages = useUserProfilePages();
+  const searchSections = useUserProfileSearchModel();
 
   if (model.status === 'loading') {
     return fallback ?? null;
@@ -190,6 +192,7 @@ export function UserProfileSurface({
     customPages,
     pageOrder,
     showSearch,
+    searchSections,
     pages: {
       account: <UserProfileProfilePanel />,
       security: <UserProfileSecurityPanel />,
