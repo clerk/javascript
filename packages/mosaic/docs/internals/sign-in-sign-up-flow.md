@@ -42,16 +42,18 @@ Sign-up renders one component per screen, so the route decides what is mounted (
 
 ## Move on after a submit
 
-The model makes the Clerk call and returns the next step. The methods return `{ error }` instead of rejecting, so the model throws it for `save` and the controller's error owners. The controller passes the step to `next(step)`.
+The model makes the Clerk call and returns the next step. The methods return `{ error }` instead of rejecting, so the model throws it inside `callClerk` for the controller's error owners. The controller passes the step to `next(step)`.
 
 ```ts
-submitPassword: async (password: string) => {
-  await save(async () => {
-    const { error } = await signIn.password({ password });
-    if (error) throw error;
-  }, ['password']);
-  return getSignInNextStep(signIn);
-},
+submitPassword: (password: string) =>
+  callClerk(
+    async () => {
+      const { error } = await signIn.password({ password });
+      if (error) throw error;
+      return getSignInNextStep(signIn);
+    },
+    { fields: ['password'] },
+  ),
 ```
 
 - `complete`: the model's `finalize()`, then leave the flow for the after sign-up URL, which honors `redirect_url` and the redirect query params (`clerk.buildAfterSignUpUrl({ params })`). Creating the session clears the sign-up. Sign-up renders the model it left from while `finalize()` runs, and after it until a task that continues in the flow has its data loaded, so the task replaces the screen with no skeleton between them. It keeps the action pending throughout, the way the switcher holds its `frozenModel` ([Controllers → Wrapping actions](../controllers.md#wrapping-actions)). Once the hold ends with the session signed in, the flow is over: if the host keeps the component mounted, it renders nothing. In a modal, don't `close()` when the flow leaves: `finalize()`'s navigation is the last write and takes the modal with it.

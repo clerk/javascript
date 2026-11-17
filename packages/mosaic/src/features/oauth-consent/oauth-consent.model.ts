@@ -3,7 +3,7 @@ import { useClerk, useOAuthConsent, useSession } from '@clerk/shared/react';
 import type { OAuthClientRegistration } from '@clerk/shared/types';
 
 import { useMosaicEnvironment } from '../../hooks/use-mosaic-environment';
-import { toLocalizableError } from '../../utils/errors';
+import { describeClerkError } from '../clerk/errors';
 import { getKnownOAuthClient } from './known-clients';
 import type { OAuthConsentClientIdentity, OAuthConsentModel } from './oauth-consent.types';
 import { OFFLINE_ACCESS_SCOPE, USER_ORG_READ_SCOPE } from './oauth-consent.utils';
@@ -61,7 +61,7 @@ export function useOAuthConsentModel(options: OAuthConsentModelOptions): OAuthCo
     return { status: 'error', error: { code: 'oauth_consent_missing_redirect_uri' } };
   }
   if (error) {
-    return { status: 'error', error: toLocalizableError(error) };
+    return { status: 'error', error: describeClerkError(error) };
   }
   if (isLoading || !data) {
     return { status: 'fetching', renderBranding: environment.displayConfig.branded };
