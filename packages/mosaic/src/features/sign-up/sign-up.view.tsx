@@ -6,7 +6,6 @@ import {
   AuthEmailLinkStatus,
   AuthEnterpriseConnections,
   AuthLoading,
-  AuthProtectCheck,
   AuthStartOver,
   AuthWallets,
 } from '../../blocks/auth';
@@ -195,18 +194,7 @@ export function SignUpView(props: SignUpViewProps) {
               ) : null}
             </Flow.Step>
 
-            <Flow.Step ids={['protectCheck']}>
-              {protectCheck ? (
-                <AuthProtectCheck
-                  messages={{ ...m.protectCheck, loading: m.loading }}
-                  challenge={protectCheck.challenge}
-                  globalErrorMessage={protectCheck.globalErrorMessage}
-                  isPending={protectCheck.isPending}
-                  containerRef={protectCheck.containerRef}
-                  onRetry={protectCheck.onRetry}
-                />
-              ) : null}
-            </Flow.Step>
+            <Flow.Step ids={['protectCheck']}>{protectCheck}</Flow.Step>
           </>
         )}
       </Flow.Root>
