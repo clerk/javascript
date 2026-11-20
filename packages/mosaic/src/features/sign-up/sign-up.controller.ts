@@ -219,6 +219,7 @@ export function useSignUpController(
     globalErrorMessage: finalizeError,
     onEditIdentifier: () => {
       sendActivity({ type: 'DISMISS' });
+      details.leaveChannel();
       go(detailsRouteFor(route));
     },
   };
