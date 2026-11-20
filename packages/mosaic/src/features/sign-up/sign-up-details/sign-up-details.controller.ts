@@ -84,7 +84,13 @@ function detailsValues(
   fields: SignUpFields,
   hidden: Partial<Record<SignUpFieldName, string>> = {},
 ): SignUpDetailsValues {
-  const pick = (name: SignUpFieldName) => (fields[name] ? values[name] : hidden[name]);
+  const pick = (name: SignUpFieldName) => {
+    const field = fields[name];
+    if (!field) {
+      return hidden[name];
+    }
+    return field.disabled ? undefined : values[name];
+  };
   return {
     emailAddress: pick('emailAddress'),
     phoneNumber: pick('phoneNumber'),
@@ -125,7 +131,7 @@ export function useSignUpDetailsController(
     initialValues: { ...emptyValues, ...details.prefill },
     fields: requiredFields(fields, consentRequired, m),
     onSubmit: values => {
-      if (purpose === 'continue') {
+      if (purpose === 'continue' || details.startUpdatesSignUp) {
         return details.update(detailsValues(values, fields));
       }
       const createIdentifier = alternativeChannel ? 'phoneNumber' : identifier;
@@ -205,6 +211,7 @@ export function useSignUpDetailsController(
     },
     error: form.error,
     leaveChannel: () => switchChannel(undefined),
+    adoptInvitation: (emailAddress: string) => form.setValue('emailAddress', emailAddress),
     reset: () => {
       form.reset();
       setChosenChannel(undefined);

@@ -141,7 +141,8 @@ export function useSignUpController(
   { isTaskLoaded, ...options }: MosaicLocationOptions & { isTaskLoaded: boolean },
 ): SignUpControllerResult {
   const { route, go } = useRouterScope(signUpRoutes, { ...options, root: 'start' });
-  const actions = usePendingAction<'startOver'>();
+  const actions = usePendingAction<'startOver' | 'ticket'>();
+  const redeemedTicket = useRef<string | undefined>(undefined);
   const errorText = useErrorText();
   const [activitySnapshot, sendActivity] = useMachine(activityMachine);
   const [arrival] = useState(() => ({ session: liveModel.session.type, leave: liveModel.navigation.goToAfterSignUp }));
@@ -175,7 +176,10 @@ export function useSignUpController(
   const model = isHolding ? (activitySnapshot.context.frozenModel ?? liveModel) : liveModel;
   const { attempt, instance, navigation, verification } = model;
   const correctedRoute = correctRoute(route, override, attempt.step);
-  const screen = screenFor(correctedRoute, instance.signUpMode, blockedDetails !== undefined);
+  const screen =
+    actions.pendingKey === 'ticket'
+      ? 'loading'
+      : screenFor(correctedRoute, instance.signUpMode, blockedDetails !== undefined);
 
   useRouteGuard({ route, go }, correctedRoute);
 
@@ -222,6 +226,21 @@ export function useSignUpController(
       details.leaveChannel();
     }
   });
+
+  /* eslint-disable react-you-might-not-need-an-effect/no-event-handler -- Redeems the invitation once when sign-up opens on start with a ticket in the URL; arriving from the invitation link is not an event a handler could run from. */
+  useEffect(() => {
+    if (!attempt.ticket || attempt.id || route !== 'start' || redeemedTicket.current === attempt.ticket) {
+      return;
+    }
+    redeemedTicket.current = attempt.ticket;
+    void actions.run('ticket', async () => {
+      const { step, emailAddress } = await attempt.redeemTicket();
+      details.adoptInvitation(emailAddress);
+      next(step);
+    });
+  });
+  /* eslint-enable react-you-might-not-need-an-effect/no-event-handler */
+
   const verify = {
     onNext: next,
     isPending: isHolding,
