@@ -13,7 +13,7 @@ import { useRouterScope } from '../../routing/use-router';
 import { toLocalizableError } from '../../utils/errors';
 import type { AuthFinalizeStatus } from '../auth-flow/auth-flow.types';
 import { sessionOverride } from '../auth-flow/auth-flow.utils';
-import type { SignUpCreateResult, SignUpInstanceModel, SignUpReadyModel } from './sign-up.model';
+import type { SignUpCreateResult, SignUpReadyModel } from './sign-up.model';
 import type { SignUpRoute } from './sign-up.routes';
 import { correctRoute, detailsRouteFor, isSignedOutOnlyRoute, routeFor, signUpRoutes } from './sign-up.routes';
 import type { SignUpProtectScreen, SignUpScreen, SignUpVerifyScreen, SignUpViewProps } from './sign-up.types';
@@ -99,7 +99,7 @@ const FINALIZE_STATUS = {
 
 function screenFor(
   route: SignUpRoute | undefined,
-  mode: SignUpInstanceModel['signUpMode'],
+  { attempt, instance }: SignUpReadyModel,
   isBlocked: boolean,
 ): SignUpScreen {
   if (route === undefined || route === 'enterpriseConnections') {
@@ -111,7 +111,7 @@ function screenFor(
   if (route !== 'start') {
     return route;
   }
-  return mode === 'public' ? 'start' : mode;
+  return instance.signUpMode === 'public' || attempt.ticket ? 'start' : instance.signUpMode;
 }
 
 function useBlockedOn(route: SignUpRoute) {
@@ -174,12 +174,10 @@ export function useSignUpController(
   }, [isLeaving, arrival]);
 
   const model = isHolding ? (activitySnapshot.context.frozenModel ?? liveModel) : liveModel;
-  const { attempt, instance, navigation, verification } = model;
+  const { attempt, navigation, verification } = model;
   const correctedRoute = correctRoute(route, override, attempt.step);
   const screen =
-    actions.pendingKey === 'ticket'
-      ? 'loading'
-      : screenFor(correctedRoute, instance.signUpMode, blockedDetails !== undefined);
+    actions.pendingKey === 'ticket' ? 'loading' : screenFor(correctedRoute, model, blockedDetails !== undefined);
 
   useRouteGuard({ route, go }, correctedRoute);
 
@@ -214,6 +212,7 @@ export function useSignUpController(
     purpose: screen === 'continue' ? 'continue' : 'start',
     isBusy: actions.isPending || isHolding,
     globalErrorMessage: screenError,
+    onSubmit: actions.reset,
     onNext: next,
     onSignIn: navigation.goToSignIn,
   });
@@ -229,7 +228,7 @@ export function useSignUpController(
 
   /* eslint-disable react-you-might-not-need-an-effect/no-event-handler -- Redeems the invitation once when sign-up opens on start with a ticket in the URL; arriving from the invitation link is not an event a handler could run from. */
   useEffect(() => {
-    if (!attempt.ticket || attempt.id || route !== 'start' || redeemedTicket.current === attempt.ticket) {
+    if (!attempt.ticket || attempt.inTicketSignUp || route !== 'start' || redeemedTicket.current === attempt.ticket) {
       return;
     }
     redeemedTicket.current = attempt.ticket;
