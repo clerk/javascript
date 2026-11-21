@@ -154,7 +154,7 @@ function arrivalIntentFor(
   route: SignUpRoute,
   override: AuthSessionOverride<SignUpTaskKey>,
 ): SignUpArrivalIntent {
-  if (!attempt.ticket || override.type !== 'none') {
+  if (!attempt.ticket || attempt.hasPendingReturn || override.type !== 'none') {
     return 'visit';
   }
   return route === 'start' || correctRoute(route, override, attempt.step) === 'start' ? 'ticket' : 'visit';
@@ -187,7 +187,8 @@ export function useSignUpController(
   { isTaskLoaded, ...options }: MosaicLocationOptions & { isTaskLoaded: boolean },
 ): SignUpControllerResult {
   const { route, go } = useRouterScope(signUpRoutes, { ...options, root: 'start' });
-  const actions = usePendingAction<'startOver'>();
+  const actions = usePendingAction<'startOver' | 'return'>();
+  const completedReturn = useRef(false);
   const errorText = useErrorText();
   const facts = {
     session: liveModel.session,
@@ -252,7 +253,7 @@ export function useSignUpController(
   const correctedRoute = correctRoute(route, override, attempt.step);
   const heldScreen = isHolding ? activitySnapshot.context.frozenScreen : undefined;
   const screen =
-    activitySnapshot.value === 'redeemingTicket'
+    activitySnapshot.value === 'redeemingTicket' || actions.pendingKey === 'return'
       ? 'loading'
       : (heldScreen ?? screenFor(correctedRoute, model, blockedDetails !== undefined));
 
@@ -306,6 +307,20 @@ export function useSignUpController(
       details.leaveChannel();
     }
   });
+
+  /* eslint-disable react-you-might-not-need-an-effect/no-event-handler -- Completes an OAuth return, or redeems an invitation, once when sign-up opens on start with its marker or ticket in the URL; arriving from a redirect or a link is not an event a handler could run from. */
+  useEffect(() => {
+    if (attempt.hasPendingReturn && route === 'start' && !completedReturn.current) {
+      completedReturn.current = true;
+      void actions.run('return', async () => {
+        const step = await attempt.completeReturn();
+        if (step) {
+          next(step);
+        }
+      });
+    }
+  });
+  /* eslint-enable react-you-might-not-need-an-effect/no-event-handler */
 
   const verify = {
     onNext: next,
