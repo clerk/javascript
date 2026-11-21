@@ -189,6 +189,7 @@ export function useSignUpController(
   const { route, go } = useRouterScope(signUpRoutes, { ...options, root: 'start' });
   const actions = usePendingAction<'startOver' | 'return'>();
   const completedReturn = useRef(false);
+  const [isReturning, setIsReturning] = useState(liveModel.attempt.hasPendingReturn);
   const errorText = useErrorText();
   const facts = {
     session: liveModel.session,
@@ -253,7 +254,7 @@ export function useSignUpController(
   const correctedRoute = correctRoute(route, override, attempt.step);
   const heldScreen = isHolding ? activitySnapshot.context.frozenScreen : undefined;
   const screen =
-    activitySnapshot.value === 'redeemingTicket' || actions.pendingKey === 'return'
+    isReturning || activitySnapshot.value === 'redeemingTicket' || actions.pendingKey === 'return'
       ? 'loading'
       : (heldScreen ?? screenFor(correctedRoute, model, blockedDetails !== undefined));
 
@@ -310,14 +311,16 @@ export function useSignUpController(
 
   /* eslint-disable react-you-might-not-need-an-effect/no-event-handler -- Completes an OAuth return, or redeems an invitation, once when sign-up opens on start with its marker or ticket in the URL; arriving from a redirect or a link is not an event a handler could run from. */
   useEffect(() => {
-    if (attempt.hasPendingReturn && route === 'start' && !completedReturn.current) {
+    if (isReturning && route === 'start' && !completedReturn.current) {
       completedReturn.current = true;
-      void actions.run('return', async () => {
-        const step = await attempt.completeReturn();
-        if (step) {
-          next(step);
-        }
-      });
+      void actions
+        .run('return', async () => {
+          const step = await attempt.completeReturn();
+          if (step) {
+            next(step);
+          }
+        })
+        .then(() => setIsReturning(false));
     }
   });
   /* eslint-enable react-you-might-not-need-an-effect/no-event-handler */
