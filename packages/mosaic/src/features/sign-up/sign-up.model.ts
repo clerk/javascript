@@ -179,6 +179,17 @@ function forgetReturn(): void {
   }
 }
 
+function continueProviders<T extends AuthProvider & { id: OAuthStrategy }>(
+  signUp: SignUpFutureResource,
+  providers: T[],
+): T[] {
+  if (signUp.verifications.externalAccount.status === 'verified') {
+    return [];
+  }
+  const missing = providers.filter(provider => signUp.missingFields.includes(provider.id));
+  return missing.length > 0 ? missing : providers;
+}
+
 function oauthProvidersFrom(userSettings: UserSettingsResource): Array<AuthProvider & { id: OAuthStrategy }> {
   return userSettings.authenticatableSocialStrategies
     .flatMap(strategy => {
@@ -296,13 +307,15 @@ export function useSignUpModel({
   const legalConsentRequired = userSettings.signUp.legal_consent_enabled;
   const canSwitchIdentifier = emailOrPhone(attributes, isProgressiveSignUp);
   const verifiesEmailByLink = Boolean(attributes.email_address?.verifications.includes('email_link'));
+  const oauthProviders = oauthProvidersFrom(userSettings);
+  const providerIds = oauthProviders.map(provider => provider.id);
 
   const next = (resource: SignUpFutureResource): SignUpNextStep => {
     const step = getSignUpNextStep(resource);
     if (step.type === 'verify_email' && verifiesEmailByLink) {
       return { type: 'unknown' };
     }
-    return step.type === 'fields' && !continueCanSatisfy(resource) ? { type: 'unknown' } : step;
+    return step.type === 'fields' && !continueCanSatisfy(resource, providerIds) ? { type: 'unknown' } : step;
   };
 
   const sessionPhase = (): AuthSessionPhase<SignUpTaskKey> => {
@@ -321,7 +334,6 @@ export function useSignUpModel({
 
   const inTicketSignUp = Boolean(ticket && signUp.id);
   const phoneCodeChannels = ticket ? [] : userSettings.alternativePhoneCodeChannels;
-  const oauthProviders = oauthProvidersFrom(userSettings);
   const forgetTicket = () => {
     clearTicket();
     removeClerkQueryParam('__clerk_ticket');
@@ -554,7 +566,7 @@ export function useSignUpModel({
       validatePassword,
       inTicketSignUp,
       oauthProviders,
-      continueOAuthProviders: signUp.verifications.externalAccount.status === 'verified' ? [] : oauthProviders,
+      continueOAuthProviders: continueProviders(signUp, oauthProviders),
       sso: async (strategy, { legalAccepted, continueSignUp }) => {
         if (signUp.id && !continueSignUp && !inTicketSignUp) {
           await run(() => signUp.reset());
