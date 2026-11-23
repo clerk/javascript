@@ -24,7 +24,7 @@ import {
 import { envelope, missing, VERIFICATION_CODE } from './shared';
 
 type Identifier = 'email_address' | 'phone_number';
-type ProtectCheckOrigin = 'create' | 'update' | 'attemptVerification';
+type ProtectCheckOrigin = 'create' | 'update' | 'attemptVerification' | 'oauth_callback';
 
 export interface FakeSignUpSeed {
   takenEmailAddresses?: string[];
@@ -47,7 +47,6 @@ export interface FakeSignUpSeed {
 export type FakeOAuthAccount =
   | { emailAddress: string; firstName?: string; lastName?: string }
   | { existingUser: { emailAddress: string; secondFactor?: boolean } }
-  /** The account is already signed in on this client, in the session with this id. */
   | { signedInSession: string }
   | { error: { code: string; message: string } };
 
@@ -173,6 +172,8 @@ export function signUpHandlers(
   };
   const isExpired = (check: NonNullable<SignUpJSON['protect_check']>) =>
     check.expires_at !== undefined && check.expires_at < Date.now();
+  const runProtectCheck = (signUp: SignUpJSON, on: ProtectCheckOrigin): SignUpJSON =>
+    signUp.protect_check && !isExpired(signUp.protect_check) ? signUp : issueProtectCheck(signUp, on);
 
   const clientError = async (response: Response) => {
     const body = (await response.json()) as object;
@@ -361,22 +362,27 @@ export function signUpHandlers(
     const linked = withExternal({ status: 'verified' });
     state.signUp.linkedStrategy = external.strategy;
     store(
-      settle({
-        ...linked,
-        email_address: signUp.email_address ?? account.emailAddress,
-        first_name: signUp.first_name ?? account.firstName ?? null,
-        last_name: signUp.last_name ?? account.lastName ?? null,
-        verifications: {
-          ...linked.verifications!,
-          email_address: signUp.email_address
-            ? linked.verifications!.email_address
-            : {
-                ...linked.verifications!.email_address,
-                ...fapiVerification(`from_${external.strategy}`, { status: 'verified' }),
-                next_action: '',
-              },
-        },
-      }),
+      settle(
+        runProtectCheck(
+          {
+            ...linked,
+            email_address: signUp.email_address ?? account.emailAddress,
+            first_name: signUp.first_name ?? account.firstName ?? null,
+            last_name: signUp.last_name ?? account.lastName ?? null,
+            verifications: {
+              ...linked.verifications!,
+              email_address: signUp.email_address
+                ? linked.verifications!.email_address
+                : {
+                    ...fapiUnpreparedVerification(),
+                    ...fapiVerification(`from_${external.strategy}`, { status: 'verified' }),
+                    next_action: '',
+                  },
+            },
+          },
+          'oauth_callback',
+        ),
+      ),
     );
   };
 
@@ -675,8 +681,7 @@ export function signUpHandlers(
       if (applied instanceof HttpResponse) {
         return applied;
       }
-      const pending = applied.protect_check && !isExpired(applied.protect_check);
-      return store(settle(pending ? applied : issueProtectCheck(applied, 'update')));
+      return store(settle(runProtectCheck(applied, 'update')));
     }),
     http.post(fapiUrl('/v1/client/sign_ups/:id/prepare_verification'), async ({ params, request }) => {
       const signUp = current(params.id);
