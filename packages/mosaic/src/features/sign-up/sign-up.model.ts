@@ -563,7 +563,7 @@ export function useSignUpModel({
         return { result: next(signUp), emailAddress: signUp.emailAddress ?? '' };
       },
       forgetTicket,
-      hasPendingReturn: new URL(window.location.href).searchParams.get(RETURN_PARAM) === SSO_RETURN,
+      hasPendingReturn: query.get(RETURN_PARAM) === SSO_RETURN,
       completeReturn: () => {
         forgetReturn();
         return completeOAuth(signUp, oauthOutcome);
