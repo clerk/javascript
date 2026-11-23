@@ -88,6 +88,7 @@ const docModules: Record<string, Record<string, React.ComponentType>> = {
     avatar: dynamic(() => import('../stories/avatar.mdx')),
     'avatar-group': dynamic(() => import('../stories/avatar-group.mdx')),
     badge: dynamic(() => import('../stories/badge.mdx')),
+    'bar-chart': dynamic(() => import('../stories/bar-chart.component.mdx')),
     link: dynamic(() => import('../stories/link.mdx')),
     'middle-truncate': dynamic(() => import('../stories/middle-truncate.mdx')),
     skeleton: dynamic(() => import('../stories/skeleton.mdx')),
