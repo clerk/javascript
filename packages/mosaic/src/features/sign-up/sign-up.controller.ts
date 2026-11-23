@@ -105,11 +105,11 @@ function screenFor(
   if (route === undefined || route === 'enterpriseConnections') {
     return 'startOver';
   }
+  if (isBlocked && (route === 'start' || route === 'protectCheck' || route === 'continueProtectCheck')) {
+    return 'actionBlocked';
+  }
   if (route !== 'start') {
     return route;
-  }
-  if (isBlocked) {
-    return 'actionBlocked';
   }
   return mode === 'public' ? 'start' : mode;
 }
@@ -142,6 +142,7 @@ export function useSignUpController(
 ): SignUpControllerResult {
   const { route, go } = useRouterScope(signUpRoutes, { ...options, root: 'start' });
   const actions = usePendingAction<'startOver'>();
+  const expiredProtectReloads = useRef(0);
   const errorText = useErrorText();
   const [activitySnapshot, sendActivity] = useMachine(activityMachine);
   const [arrival] = useState(() => ({ session: liveModel.session.type, leave: liveModel.navigation.goToAfterSignUp }));
@@ -224,7 +225,7 @@ export function useSignUpController(
     continue: details.continue,
     verifyEmail: { ...verify, verification: verification.email },
     verifyPhone: { ...verify, verification: verification.phone },
-    protectCheck: { protect: model.protect, onNext: next },
+    protectCheck: { protect: model.protect, onNext: next, expiredReloads: expiredProtectReloads },
     restricted: {
       globalErrorMessage: details.error ?? screenError,
       onEmailSupport: navigation.emailSupport,
