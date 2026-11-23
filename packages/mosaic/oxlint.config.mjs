@@ -5,6 +5,9 @@ import noUnneededEffects from 'eslint-plugin-react-you-might-not-need-an-effect'
 import { defineConfig } from 'oxlint';
 
 const mosaicRoot = import.meta.dirname;
+const [, rootRestrictedImports] = rootConfig.rules['no-restricted-imports'];
+const chartInternalMessage =
+  'The chart selection engine is for chart-type hooks. Import it only from a src/primitives/<type>-chart/ folder.';
 const SHARED = ['primitives', 'icons', 'machine', 'utils', 'hooks', 'styles', 'components', 'localization', 'root'];
 const FLOW_UI = { file: { categories: { anyOf: ['view', 'controller'] } } };
 const CLERK_DATA_HOOKS = [
@@ -469,6 +472,47 @@ export default defineConfig({
       files: ['**/*.test-d.ts'],
       rules: {
         'no-unused-vars': 'off',
+      },
+    },
+    {
+      files: ['src/**/*'],
+      excludeFiles: [
+        'src/primitives/*-chart/**',
+        'src/primitives/chart/internal/**',
+        'src/**/__tests__/**',
+        'src/**/*.test.{ts,tsx}',
+        'src/**/*.test-d.ts',
+      ],
+      rules: {
+        'no-restricted-imports': [
+          'error',
+          {
+            ...rootRestrictedImports,
+            patterns: [
+              ...rootRestrictedImports.patterns,
+              {
+                group: ['**/chart/internal', '**/chart/internal/*'],
+                message: chartInternalMessage,
+              },
+            ],
+          },
+        ],
+      },
+    },
+    {
+      files: ['src/primitives/chart/*'],
+      excludeFiles: ['src/**/*.test.{ts,tsx}', 'src/**/*.test-d.ts'],
+      rules: {
+        'no-restricted-imports': [
+          'error',
+          {
+            ...rootRestrictedImports,
+            patterns: [
+              ...rootRestrictedImports.patterns,
+              { group: ['./internal', './internal/*'], message: chartInternalMessage },
+            ],
+          },
+        ],
       },
     },
     {
