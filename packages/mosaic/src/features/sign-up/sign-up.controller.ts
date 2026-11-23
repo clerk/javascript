@@ -188,8 +188,6 @@ export function useSignUpController(
 ): SignUpControllerResult {
   const { route, go } = useRouterScope(signUpRoutes, { ...options, root: 'start' });
   const actions = usePendingAction<'startOver' | 'return'>();
-  const completedReturn = useRef(false);
-  const [isReturning, setIsReturning] = useState(liveModel.attempt.hasPendingReturn);
   const errorText = useErrorText();
   const facts = {
     session: liveModel.session,
@@ -251,10 +249,12 @@ export function useSignUpController(
 
   const model = isHolding ? (activitySnapshot.context.frozenModel ?? liveModel) : liveModel;
   const { attempt, navigation, verification } = model;
+  // The marker is in the URL from the first paint, before the effect starts the return. `lastKey` is set once it ran.
+  const isReturning = actions.pendingKey === 'return' || (attempt.hasPendingReturn && actions.lastKey === undefined);
   const correctedRoute = correctRoute(route, override, attempt.step);
   const heldScreen = isHolding ? activitySnapshot.context.frozenScreen : undefined;
   const screen =
-    isReturning || activitySnapshot.value === 'redeemingTicket' || actions.pendingKey === 'return'
+    isReturning || activitySnapshot.value === 'redeemingTicket'
       ? 'loading'
       : (heldScreen ?? screenFor(correctedRoute, model, blockedDetails !== undefined));
 
@@ -311,16 +311,13 @@ export function useSignUpController(
 
   /* eslint-disable react-you-might-not-need-an-effect/no-event-handler -- Completes an OAuth return once when sign-up opens with its marker in the URL, on any route, or redeems an invitation once when it opens on start with its ticket; arriving from a redirect or a link is not an event a handler could run from. */
   useEffect(() => {
-    if (isReturning && !completedReturn.current) {
-      completedReturn.current = true;
-      void actions
-        .run('return', async () => {
-          const step = await attempt.completeReturn();
-          if (step) {
-            next(step);
-          }
-        })
-        .then(() => setIsReturning(false));
+    if (attempt.hasPendingReturn && actions.lastKey === undefined) {
+      void actions.run('return', async () => {
+        const step = await attempt.completeReturn();
+        if (step) {
+          next(step);
+        }
+      });
     }
   });
   /* eslint-enable react-you-might-not-need-an-effect/no-event-handler */
