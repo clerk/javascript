@@ -102,3 +102,4 @@ export type {
   UseOrganizationAccessPolicyParams,
   UseOrganizationAccessPolicyReturn,
 } from './useOrganizationAccessPolicies';
+export { __internal_useClerkSignal } from './useClerkSignal';

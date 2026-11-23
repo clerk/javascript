@@ -1110,6 +1110,10 @@ export const teIN: LocalizationResource = {
   oauthConsent: {
     action__allow: undefined,
     action__deny: undefined,
+    clientIdentity: {
+      dynamic: undefined,
+      metadataDocument: undefined,
+    },
     offlineAccessNotice: undefined,
     redirectNotice: undefined,
     redirectUriModal: {
@@ -1586,12 +1590,14 @@ export const teIN: LocalizationResource = {
     },
   },
   organizationSwitcher: {
+    accountListLabel: 'అన్ని ఖాతాల జాబితా',
     action__closeOrganizationSwitcher: 'సంస్థ స్విచ్చర్‌ను మూసివేయి',
     action__createOrganization: 'సంస్థను సృష్టించండి',
     action__invitationAccept: 'చేరండి',
     action__manageOrganization: 'నిర్వహించండి',
     action__openOrganizationSwitcher: 'సంస్థ స్విచ్చర్‌ను తెరువు',
     action__suggestionsAccept: 'చేరడానికి అభ్యర్థించండి',
+    membershipListLabel: 'అన్ని సంస్థ సభ్యత్వాల జాబితా',
     notSelected: 'సంస్థ ఎంచుకోబడలేదు',
     personalWorkspace: 'వ్యక్తిగత ఖాతా',
     suggestionsAcceptedLabel: 'ఆమోదం కోసం పెండింగ్‌లో ఉంది',
@@ -1650,6 +1656,14 @@ export const teIN: LocalizationResource = {
       subtitle: 'కొనసాగించడానికి మీ ప్రస్తుత పాస్‌వర్డ్‌ను నమోదు చేయండి',
       title: 'ధృవీకరణ అవసరం',
     },
+    passwordCompromised: {
+      subtitle__saveNewPassword: undefined,
+      title: undefined,
+    },
+    passwordPwned: {
+      subtitle__saveNewPassword: undefined,
+      title: undefined,
+    },
     phoneCode: {
       formTitle: 'ధృవీకరణ కోడ్',
       resendButton: 'కోడ్ అందలేదా? మళ్ళీ పంపండి',
@@ -1661,6 +1675,22 @@ export const teIN: LocalizationResource = {
       resendButton: 'కోడ్ అందలేదా? మళ్ళీ పంపండి',
       subtitle: 'కొనసాగించడానికి మీ ఫోన్‌కి పంపిన కోడ్‌ను నమోదు చేయండి',
       title: 'ధృవీకరణ అవసరం',
+    },
+    resetPassword: {
+      formButtonPrimary: undefined,
+      title: undefined,
+    },
+    resetPasswordAlternativeMethods: {
+      blockButton__resetPassword: undefined,
+      label__alternativeMethods: undefined,
+    },
+    resetPasswordCode: {
+      formTitle: undefined,
+      resendButton: undefined,
+      subtitle__saveNewPassword_email: undefined,
+      subtitle__saveNewPassword_phone: undefined,
+      title__saveNewPassword_email: undefined,
+      title__saveNewPassword_phone: undefined,
     },
     totpMfa: {
       formTitle: 'ధృవీకరణ కోడ్',
@@ -2193,6 +2223,7 @@ export const teIN: LocalizationResource = {
     protect_check_unsupported_environment: undefined,
     session_exists: undefined,
     signup_rate_limit_exceeded: undefined,
+    something_went_wrong: undefined,
     sso_bypass_domain_not_served: undefined,
     ticket_expired_code: undefined,
     ticket_invalid_code: undefined,

@@ -713,6 +713,30 @@ export type __internal_LocalizationResource = {
       subtitle: LocalizationValue;
       message: LocalizationValue;
     };
+    passwordPwned: {
+      title: LocalizationValue;
+      subtitle__saveNewPassword: LocalizationValue;
+    };
+    passwordCompromised: {
+      title: LocalizationValue;
+      subtitle__saveNewPassword: LocalizationValue;
+    };
+    resetPassword: {
+      title: LocalizationValue;
+      formButtonPrimary: LocalizationValue;
+    };
+    resetPasswordAlternativeMethods: {
+      blockButton__resetPassword: LocalizationValue;
+      label__alternativeMethods: LocalizationValue;
+    };
+    resetPasswordCode: {
+      title__saveNewPassword_email: LocalizationValue;
+      title__saveNewPassword_phone: LocalizationValue;
+      subtitle__saveNewPassword_email: LocalizationValue;
+      subtitle__saveNewPassword_phone: LocalizationValue;
+      formTitle: LocalizationValue;
+      resendButton: LocalizationValue;
+    };
   };
   userProfile: {
     mobileButton__menu: LocalizationValue;
@@ -1092,6 +1116,8 @@ export type __internal_LocalizationResource = {
     action__openOrganizationSwitcher: LocalizationValue;
     action__closeOrganizationSwitcher: LocalizationValue;
     suggestionsAcceptedLabel: LocalizationValue;
+    membershipListLabel: LocalizationValue;
+    accountListLabel: LocalizationValue;
   };
   impersonationFab: {
     title: LocalizationValue<'identifier'>;
@@ -1531,6 +1557,10 @@ export type __internal_LocalizationResource = {
     redirectUriModal: {
       title: LocalizationValue;
       subtitle: LocalizationValue<'applicationName'>;
+    };
+    clientIdentity: {
+      dynamic: LocalizationValue<'applicationName'>;
+      metadataDocument: LocalizationValue<'metadataHost'>;
     };
   };
   oauthDeviceVerification: {
@@ -2572,6 +2602,7 @@ type UnstableErrors = WithParamName<{
   };
   session_exists: LocalizationValue;
   signup_rate_limit_exceeded: LocalizationValue;
+  something_went_wrong: LocalizationValue;
   sso_bypass_domain_not_served: LocalizationValue;
   ticket_expired_code: LocalizationValue;
   ticket_invalid_code: LocalizationValue;

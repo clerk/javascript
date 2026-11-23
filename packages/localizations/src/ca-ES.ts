@@ -1110,6 +1110,10 @@ export const caES: LocalizationResource = {
   oauthConsent: {
     action__allow: undefined,
     action__deny: undefined,
+    clientIdentity: {
+      dynamic: undefined,
+      metadataDocument: undefined,
+    },
     offlineAccessNotice: undefined,
     redirectNotice: undefined,
     redirectUriModal: {
@@ -1584,12 +1588,14 @@ export const caES: LocalizationResource = {
     },
   },
   organizationSwitcher: {
+    accountListLabel: 'Llista de tots els comptes',
     action__closeOrganizationSwitcher: undefined,
     action__createOrganization: 'Crea organització',
     action__invitationAccept: 'Uneix-te',
     action__manageOrganization: 'Gestiona',
     action__openOrganizationSwitcher: undefined,
     action__suggestionsAccept: 'Sol·licita unir-te',
+    membershipListLabel: 'Llista de totes les pertinences a organitzacions',
     notSelected: "No s'ha seleccionat cap organització",
     personalWorkspace: 'Compte personal',
     suggestionsAcceptedLabel: 'Aprovació pendent',
@@ -1647,6 +1653,14 @@ export const caES: LocalizationResource = {
       subtitle: 'Utilitza la teva contrasenya per verificar la teva identitat.',
       title: 'Verificació per contrasenya',
     },
+    passwordCompromised: {
+      subtitle__saveNewPassword: undefined,
+      title: undefined,
+    },
+    passwordPwned: {
+      subtitle__saveNewPassword: undefined,
+      title: undefined,
+    },
     phoneCode: {
       formTitle: 'Introdueix el codi enviat al teu telèfon.',
       resendButton: 'Reenvia codi',
@@ -1658,6 +1672,22 @@ export const caES: LocalizationResource = {
       resendButton: 'Reenvia codi',
       subtitle: 'Introdueix el codi de verificació de dos factors enviat al teu telèfon.',
       title: 'Verificació per telèfon (2FA)',
+    },
+    resetPassword: {
+      formButtonPrimary: undefined,
+      title: undefined,
+    },
+    resetPasswordAlternativeMethods: {
+      blockButton__resetPassword: undefined,
+      label__alternativeMethods: undefined,
+    },
+    resetPasswordCode: {
+      formTitle: undefined,
+      resendButton: undefined,
+      subtitle__saveNewPassword_email: undefined,
+      subtitle__saveNewPassword_phone: undefined,
+      title__saveNewPassword_email: undefined,
+      title__saveNewPassword_phone: undefined,
     },
     totpMfa: {
       formTitle: 'Codi TOTP',
@@ -2176,6 +2206,7 @@ export const caES: LocalizationResource = {
     protect_check_unsupported_environment: undefined,
     session_exists: 'Ja estàs connectat.',
     signup_rate_limit_exceeded: undefined,
+    something_went_wrong: undefined,
     sso_bypass_domain_not_served: undefined,
     ticket_expired_code: undefined,
     ticket_invalid_code: undefined,

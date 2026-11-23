@@ -1108,6 +1108,10 @@ export const csCZ: LocalizationResource = {
   oauthConsent: {
     action__allow: undefined,
     action__deny: undefined,
+    clientIdentity: {
+      dynamic: undefined,
+      metadataDocument: undefined,
+    },
     offlineAccessNotice: undefined,
     redirectNotice: undefined,
     redirectUriModal: {
@@ -1581,12 +1585,14 @@ export const csCZ: LocalizationResource = {
     },
   },
   organizationSwitcher: {
+    accountListLabel: 'Seznam všech účtů',
     action__closeOrganizationSwitcher: undefined,
     action__createOrganization: 'Vytvořit organizaci',
     action__invitationAccept: 'Připojit se',
     action__manageOrganization: 'Spravovat organizaci',
     action__openOrganizationSwitcher: undefined,
     action__suggestionsAccept: 'Požádat o připojení',
+    membershipListLabel: 'Seznam všech členství v organizacích',
     notSelected: 'Není vybrána žádná organizace',
     personalWorkspace: 'Osobní účet',
     suggestionsAcceptedLabel: 'Čeká na schválení',
@@ -1645,6 +1651,14 @@ export const csCZ: LocalizationResource = {
       subtitle: 'Zadejte své aktuální heslo pro pokračování',
       title: 'Vyžadováno ověření',
     },
+    passwordCompromised: {
+      subtitle__saveNewPassword: undefined,
+      title: undefined,
+    },
+    passwordPwned: {
+      subtitle__saveNewPassword: undefined,
+      title: undefined,
+    },
     phoneCode: {
       formTitle: 'Ověřovací kód',
       resendButton: 'Neobdrželi jste kód? Znovu poslat',
@@ -1656,6 +1670,22 @@ export const csCZ: LocalizationResource = {
       resendButton: 'Neobdrželi jste kód? Znovu poslat',
       subtitle: 'Zadejte kód odeslaný na váš telefon pro pokračování',
       title: 'Vyžadováno ověření',
+    },
+    resetPassword: {
+      formButtonPrimary: undefined,
+      title: undefined,
+    },
+    resetPasswordAlternativeMethods: {
+      blockButton__resetPassword: undefined,
+      label__alternativeMethods: undefined,
+    },
+    resetPasswordCode: {
+      formTitle: undefined,
+      resendButton: undefined,
+      subtitle__saveNewPassword_email: undefined,
+      subtitle__saveNewPassword_phone: undefined,
+      title__saveNewPassword_email: undefined,
+      title__saveNewPassword_phone: undefined,
     },
     totpMfa: {
       formTitle: 'Ověřovací kód',
@@ -2175,6 +2205,7 @@ export const csCZ: LocalizationResource = {
     protect_check_unsupported_environment: undefined,
     session_exists: 'Jste již přihlášen.',
     signup_rate_limit_exceeded: undefined,
+    something_went_wrong: undefined,
     sso_bypass_domain_not_served: undefined,
     ticket_expired_code: undefined,
     ticket_invalid_code: undefined,

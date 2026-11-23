@@ -1111,6 +1111,10 @@ export const ptBR: LocalizationResource = {
   oauthConsent: {
     action__allow: undefined,
     action__deny: undefined,
+    clientIdentity: {
+      dynamic: undefined,
+      metadataDocument: undefined,
+    },
     offlineAccessNotice: undefined,
     redirectNotice: undefined,
     redirectUriModal: {
@@ -1586,12 +1590,14 @@ export const ptBR: LocalizationResource = {
     },
   },
   organizationSwitcher: {
+    accountListLabel: 'Lista de todas as contas',
     action__closeOrganizationSwitcher: 'Fechar seletor de organização',
     action__createOrganization: 'Criar organização',
     action__invitationAccept: 'Participar',
     action__manageOrganization: 'Gerenciar organização',
     action__openOrganizationSwitcher: 'Abrir seletor de organização',
     action__suggestionsAccept: 'Solicitar participação',
+    membershipListLabel: 'Lista de todas as associações a organizações',
     notSelected: 'Nenhuma organização selecionada',
     personalWorkspace: 'Conta pessoal',
     suggestionsAcceptedLabel: 'Aprovação pendente',
@@ -1649,6 +1655,14 @@ export const ptBR: LocalizationResource = {
       subtitle: 'Digite sua senha para continuar.',
       title: 'Digite sua senha',
     },
+    passwordCompromised: {
+      subtitle__saveNewPassword: undefined,
+      title: undefined,
+    },
+    passwordPwned: {
+      subtitle__saveNewPassword: undefined,
+      title: undefined,
+    },
     phoneCode: {
       formTitle: 'Código de verificação',
       resendButton: 'Reenviar código',
@@ -1660,6 +1674,22 @@ export const ptBR: LocalizationResource = {
       resendButton: 'Reenviar código',
       subtitle: 'Verifique seu celular para o código de verificação.',
       title: 'Verifique seu celular',
+    },
+    resetPassword: {
+      formButtonPrimary: undefined,
+      title: undefined,
+    },
+    resetPasswordAlternativeMethods: {
+      blockButton__resetPassword: undefined,
+      label__alternativeMethods: undefined,
+    },
+    resetPasswordCode: {
+      formTitle: undefined,
+      resendButton: undefined,
+      subtitle__saveNewPassword_email: undefined,
+      subtitle__saveNewPassword_phone: undefined,
+      title__saveNewPassword_email: undefined,
+      title__saveNewPassword_phone: undefined,
     },
     totpMfa: {
       formTitle: 'Código de verificação TOTP',
@@ -2182,6 +2212,7 @@ export const ptBR: LocalizationResource = {
     protect_check_unsupported_environment: undefined,
     session_exists: 'Você já está conectado.',
     signup_rate_limit_exceeded: undefined,
+    something_went_wrong: undefined,
     sso_bypass_domain_not_served: undefined,
     ticket_expired_code: undefined,
     ticket_invalid_code: undefined,

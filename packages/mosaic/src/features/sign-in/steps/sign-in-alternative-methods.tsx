@@ -4,12 +4,12 @@ import type { Ref } from 'react';
 
 import { Button } from '../../../components/button';
 import { Card } from '../../../components/card';
-import { useFlowAutoFocus } from '../../../components/flow';
 import { Icon } from '../../../components/icon';
 import { ProviderButton, ProviderButtonGroup } from '../../../components/provider-button';
 import { Text } from '../../../components/text';
 import type { IconComponent } from '../../../icons/glyph';
 import { fill, useMessages } from '../../../localization';
+import { useFlowAutoFocus } from '../../../primitives/flow/flow-step-context';
 import { styles } from '../sign-in.styles';
 import type { SignInProvider } from '../sign-in.types';
 
@@ -30,7 +30,7 @@ interface SignInAlternativeMethodsProps {
   onSelectProvider: (id: string) => void;
   isDisabled: boolean;
   globalErrorMessage?: string;
-  onBack: () => void;
+  onBack?: () => void;
   onShowHelp: () => void;
   focusRef?: Ref<HTMLElement>;
 }
@@ -106,21 +106,23 @@ export function SignInAlternativeMethods({
             ))}
           </ProviderButtonGroup>
         </div>
-        <Text
-          size='sm'
-          xstyle={styles.footerText}
-        >
-          <Button
-            type='button'
+        {onBack ? (
+          <Text
             size='sm'
-            variant='link'
-            color='neutral'
-            disabled={isDisabled}
-            onClick={onBack}
+            xstyle={styles.footerText}
           >
-            {m.back}
-          </Button>
-        </Text>
+            <Button
+              type='button'
+              size='sm'
+              variant='link'
+              color='neutral'
+              disabled={isDisabled}
+              onClick={onBack}
+            >
+              {m.back}
+            </Button>
+          </Text>
+        ) : null}
         <Text
           size='xs'
           color='foreground-secondary'

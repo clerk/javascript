@@ -29,11 +29,13 @@ function serve({
   orgAPIKeysEnabled = false,
   activeOrganizationId = acme.id,
   selfServeConnections = false,
+  enterpriseConnections = [],
 }: {
   permissions?: string[];
   orgAPIKeysEnabled?: boolean;
   activeOrganizationId?: string | null;
   selfServeConnections?: boolean;
+  enterpriseConnections?: ReturnType<typeof fapiEnterpriseConnection>[];
 } = {}) {
   const org = selfServeConnections
     ? { ...acme, self_serve_sso_enabled: true, self_serve_directory_sync_enabled: true }
@@ -46,6 +48,7 @@ function serve({
     }),
     client: fapiClient([fapiSession({ id: 'sess_1', user, last_active_organization_id: activeOrganizationId })]),
     memberships,
+    enterpriseConnections,
   });
 }
 
@@ -85,11 +88,37 @@ describe('OrganizationProfile', () => {
     expect(screen.getByRole('heading', { level: 3, name: 'General' })).toBeVisible();
   });
 
+  it('shows the other pages while the Security check loads, then adds Security', async () => {
+    serve({
+      permissions: ['org:sys_entconns_sso_bypass:manage'],
+      enterpriseConnections: [fapiEnterpriseConnection({ id: 'ent_1', organization_id: acme.id })],
+    });
+    const connections = holdRequests('get', '/v1/organizations/:organizationId/enterprise_connections');
+    await renderWithClerk(<OrganizationProfile />);
+    await waitFor(() => expect(connections.requests.length).toBeGreaterThan(0));
+
+    expect(await screen.findByRole('heading', { level: 3, name: 'General' })).toBeVisible();
+    expect(tabNames()).toEqual(['General']);
+
+    connections.release();
+
+    await waitFor(() => expect(tabNames()).toEqual(['General', 'Security']));
+  });
+
   it('renders nothing without an active organization', async () => {
     serve({ activeOrganizationId: null });
     await renderWithClerk(<OrganizationProfile fallback={<p>Loading profile</p>} />);
     expect(screen.queryByRole('navigation', { name: 'Organization' })).toBeNull();
     expect(screen.queryByText('Loading profile')).toBeNull();
+  });
+
+  it("adds the provider's organization pages", async () => {
+    serve();
+    await renderWithClerk(<OrganizationProfile />, undefined, undefined, undefined, {
+      userProfileProps: { customPages: [{ path: 'usage', label: 'Usage', content: <p>Usage</p> }] },
+      organizationProfileProps: { customPages: [{ path: 'audit', label: 'Audit log', content: <p>Audit</p> }] },
+    });
+    expect(tabNames()).toEqual(['General', 'Members', 'Audit log']);
   });
 
   it('renders nothing when signed out', async () => {
@@ -168,7 +197,7 @@ describe('OrganizationProfile', () => {
     await user.click(within(row).getByRole('button', { name: 'Actions' }));
     await user.click(await screen.findByRole('menuitem', { name: 'Manage' }));
     await user.click(await screen.findByRole('radio', { name: 'Request access' }));
-    expect(screen.getByRole('heading', { name: 'Manage policy' }).closest('.cl-profile-page-header')).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Manage policy' }).closest('.cl-profile-sub-page-title')).toBeTruthy();
     const save = screen.getByRole('button', { name: 'Save changes' });
     expect(save.closest('.cl-profile-content-footer')).toBeTruthy();
     await user.click(save);

@@ -1102,6 +1102,10 @@ export const heIL: LocalizationResource = {
   oauthConsent: {
     action__allow: 'אישור',
     action__deny: 'דחייה',
+    clientIdentity: {
+      dynamic: undefined,
+      metadataDocument: undefined,
+    },
     offlineAccessNotice: 'תישאר מחובר עד שתתנתק או תבטל את הגישה.',
     redirectNotice: 'אם תאשר גישה, האפליקציה תעביר אותך אל {{domainAction}}.',
     redirectUriModal: {
@@ -1570,12 +1574,14 @@ export const heIL: LocalizationResource = {
     },
   },
   organizationSwitcher: {
+    accountListLabel: 'רשימת כל החשבונות',
     action__closeOrganizationSwitcher: undefined,
     action__createOrganization: 'צור ארגון',
     action__invitationAccept: 'הצטרף',
     action__manageOrganization: 'נהל ארגון',
     action__openOrganizationSwitcher: undefined,
     action__suggestionsAccept: 'בקשה להצטרפות',
+    membershipListLabel: 'רשימת כל החברויות בארגונים',
     notSelected: 'לא נבחר ארגון',
     personalWorkspace: 'אזור אישי',
     suggestionsAcceptedLabel: 'ממתין לאישור',
@@ -1632,6 +1638,14 @@ export const heIL: LocalizationResource = {
       subtitle: 'הכנס את הסיסמה המקושרת עם חשבונך',
       title: 'הכנס סיסמה',
     },
+    passwordCompromised: {
+      subtitle__saveNewPassword: undefined,
+      title: undefined,
+    },
+    passwordPwned: {
+      subtitle__saveNewPassword: undefined,
+      title: undefined,
+    },
     phoneCode: {
       formTitle: 'קוד אימות',
       resendButton: 'לא קיבלת קוד? שלח שוב',
@@ -1643,6 +1657,22 @@ export const heIL: LocalizationResource = {
       resendButton: 'לא קיבלת קוד? שלח שוב',
       subtitle: 'להמשך, אנא הכנס את קוד האימות שנשלח לטלפון שלך',
       title: 'בדוק את הטלפון שלך',
+    },
+    resetPassword: {
+      formButtonPrimary: undefined,
+      title: undefined,
+    },
+    resetPasswordAlternativeMethods: {
+      blockButton__resetPassword: undefined,
+      label__alternativeMethods: undefined,
+    },
+    resetPasswordCode: {
+      formTitle: undefined,
+      resendButton: undefined,
+      subtitle__saveNewPassword_email: undefined,
+      subtitle__saveNewPassword_phone: undefined,
+      title__saveNewPassword_email: undefined,
+      title__saveNewPassword_phone: undefined,
     },
     totpMfa: {
       formTitle: 'קוד אימות',
@@ -2151,6 +2181,7 @@ export const heIL: LocalizationResource = {
     protect_check_unsupported_environment: undefined,
     session_exists: 'אתה כבר מחובר לחשבון.',
     signup_rate_limit_exceeded: undefined,
+    something_went_wrong: undefined,
     sso_bypass_domain_not_served: undefined,
     ticket_expired_code: undefined,
     ticket_invalid_code: undefined,

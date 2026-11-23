@@ -1103,6 +1103,10 @@ export const trTR: LocalizationResource = {
   oauthConsent: {
     action__allow: undefined,
     action__deny: undefined,
+    clientIdentity: {
+      dynamic: undefined,
+      metadataDocument: undefined,
+    },
     offlineAccessNotice: undefined,
     redirectNotice: undefined,
     redirectUriModal: {
@@ -1576,12 +1580,14 @@ export const trTR: LocalizationResource = {
     },
   },
   organizationSwitcher: {
+    accountListLabel: 'Tüm hesapların listesi',
     action__closeOrganizationSwitcher: undefined,
     action__createOrganization: 'Organizasyon oluştur',
     action__invitationAccept: 'Katıl',
     action__manageOrganization: 'Organizasyonu yönet',
     action__openOrganizationSwitcher: undefined,
     action__suggestionsAccept: 'Katılmak için talepte bulun',
+    membershipListLabel: 'Tüm organizasyon üyeliklerinin listesi',
     notSelected: 'Organizasyon seçilmedi',
     personalWorkspace: 'Kişisel Çalışma Alanı',
     suggestionsAcceptedLabel: 'Onay bekleniyor',
@@ -1638,6 +1644,14 @@ export const trTR: LocalizationResource = {
       subtitle: 'Şifrenizi girerek devam edebilirsiniz.',
       title: 'Şifre ile Giriş Yapın',
     },
+    passwordCompromised: {
+      subtitle__saveNewPassword: undefined,
+      title: undefined,
+    },
+    passwordPwned: {
+      subtitle__saveNewPassword: undefined,
+      title: undefined,
+    },
     phoneCode: {
       formTitle: 'Telefon Kodu ile Doğrulama',
       resendButton: 'Telefon kodunu tekrar gönder',
@@ -1649,6 +1663,22 @@ export const trTR: LocalizationResource = {
       resendButton: 'Telefon kodunu tekrar gönder',
       subtitle: 'Telefonunuza gönderilen doğrulama kodunu girin.',
       title: 'Telefon Koduyla Doğrulama',
+    },
+    resetPassword: {
+      formButtonPrimary: undefined,
+      title: undefined,
+    },
+    resetPasswordAlternativeMethods: {
+      blockButton__resetPassword: undefined,
+      label__alternativeMethods: undefined,
+    },
+    resetPasswordCode: {
+      formTitle: undefined,
+      resendButton: undefined,
+      subtitle__saveNewPassword_email: undefined,
+      subtitle__saveNewPassword_phone: undefined,
+      title__saveNewPassword_email: undefined,
+      title__saveNewPassword_phone: undefined,
     },
     totpMfa: {
       formTitle: 'TOTP ile MFA Doğrulaması',
@@ -2167,6 +2197,7 @@ export const trTR: LocalizationResource = {
     protect_check_unsupported_environment: undefined,
     session_exists: 'Zaten giriş yapmışsınız.',
     signup_rate_limit_exceeded: undefined,
+    something_went_wrong: undefined,
     sso_bypass_domain_not_served: undefined,
     ticket_expired_code: undefined,
     ticket_invalid_code: undefined,

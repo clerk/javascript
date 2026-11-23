@@ -1110,6 +1110,10 @@ export const isIS: LocalizationResource = {
   oauthConsent: {
     action__allow: undefined,
     action__deny: undefined,
+    clientIdentity: {
+      dynamic: undefined,
+      metadataDocument: undefined,
+    },
     offlineAccessNotice: undefined,
     redirectNotice: undefined,
     redirectUriModal: {
@@ -1585,12 +1589,14 @@ export const isIS: LocalizationResource = {
     },
   },
   organizationSwitcher: {
+    accountListLabel: 'Listi yfir alla reikninga',
     action__closeOrganizationSwitcher: 'Loka samtakavali',
     action__createOrganization: 'Stofna samtök',
     action__invitationAccept: 'Ganga í',
     action__manageOrganization: 'Stjórna',
     action__openOrganizationSwitcher: 'Opna samtakaval',
     action__suggestionsAccept: 'Biðja um að ganga í',
+    membershipListLabel: 'Listi yfir allar aðildir að samtökum',
     notSelected: 'Engin samtök valin',
     personalWorkspace: 'Persónulegur reikningur',
     suggestionsAcceptedLabel: 'Bíður samþykkis',
@@ -1649,6 +1655,14 @@ export const isIS: LocalizationResource = {
       subtitle: 'Sláðu inn núverandi lykilorð til að halda áfram',
       title: 'Staðfesting nauðsynleg',
     },
+    passwordCompromised: {
+      subtitle__saveNewPassword: undefined,
+      title: undefined,
+    },
+    passwordPwned: {
+      subtitle__saveNewPassword: undefined,
+      title: undefined,
+    },
     phoneCode: {
       formTitle: 'Staðfestingarkóði',
       resendButton: 'Fékkstu ekki kóða? Senda aftur',
@@ -1660,6 +1674,22 @@ export const isIS: LocalizationResource = {
       resendButton: 'Fékkstu ekki kóða? Senda aftur',
       subtitle: 'Sláðu inn kóðann sem sendur var á símann þinn til að halda áfram',
       title: 'Staðfesting nauðsynleg',
+    },
+    resetPassword: {
+      formButtonPrimary: undefined,
+      title: undefined,
+    },
+    resetPasswordAlternativeMethods: {
+      blockButton__resetPassword: undefined,
+      label__alternativeMethods: undefined,
+    },
+    resetPasswordCode: {
+      formTitle: undefined,
+      resendButton: undefined,
+      subtitle__saveNewPassword_email: undefined,
+      subtitle__saveNewPassword_phone: undefined,
+      title__saveNewPassword_email: undefined,
+      title__saveNewPassword_phone: undefined,
     },
     totpMfa: {
       formTitle: 'Staðfestingarkóði',
@@ -2191,6 +2221,7 @@ export const isIS: LocalizationResource = {
     protect_check_unsupported_environment: undefined,
     session_exists: 'Þú ert nú þegar innskráður.',
     signup_rate_limit_exceeded: undefined,
+    something_went_wrong: undefined,
     sso_bypass_domain_not_served: undefined,
     ticket_expired_code: undefined,
     ticket_invalid_code: undefined,

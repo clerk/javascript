@@ -1103,6 +1103,10 @@ export const kkKZ: LocalizationResource = {
   oauthConsent: {
     action__allow: undefined,
     action__deny: undefined,
+    clientIdentity: {
+      dynamic: undefined,
+      metadataDocument: undefined,
+    },
     offlineAccessNotice: undefined,
     redirectNotice: undefined,
     redirectUriModal: {
@@ -1568,12 +1572,14 @@ export const kkKZ: LocalizationResource = {
     },
   },
   organizationSwitcher: {
+    accountListLabel: 'Барлық есептік жазбалардың тізімі',
     action__closeOrganizationSwitcher: undefined,
     action__createOrganization: 'Ұйым құру',
     action__invitationAccept: 'Қосылу',
     action__manageOrganization: 'Басқару',
     action__openOrganizationSwitcher: undefined,
     action__suggestionsAccept: 'Қосылу сұрауы',
+    membershipListLabel: 'Барлық ұйым мүшеліктерінің тізімі',
     notSelected: 'Ұйым таңдалмады',
     personalWorkspace: 'Жеке есептік жазба',
     suggestionsAcceptedLabel: 'Растауды күтуде',
@@ -1631,6 +1637,14 @@ export const kkKZ: LocalizationResource = {
       subtitle: 'Жалғастыру үшін құпия сөзді енгізіңіз',
       title: 'Растау қажет',
     },
+    passwordCompromised: {
+      subtitle__saveNewPassword: undefined,
+      title: undefined,
+    },
+    passwordPwned: {
+      subtitle__saveNewPassword: undefined,
+      title: undefined,
+    },
     phoneCode: {
       formTitle: 'Растау коды',
       resendButton: 'Код алмадыңыз ба? Қайта жіберу',
@@ -1642,6 +1656,22 @@ export const kkKZ: LocalizationResource = {
       resendButton: 'Код алмадыңыз ба? Қайта жіберу',
       subtitle: 'Жалғастыру үшін телефонға жіберілген кодты енгізіңіз',
       title: 'Растау қажет',
+    },
+    resetPassword: {
+      formButtonPrimary: undefined,
+      title: undefined,
+    },
+    resetPasswordAlternativeMethods: {
+      blockButton__resetPassword: undefined,
+      label__alternativeMethods: undefined,
+    },
+    resetPasswordCode: {
+      formTitle: undefined,
+      resendButton: undefined,
+      subtitle__saveNewPassword_email: undefined,
+      subtitle__saveNewPassword_phone: undefined,
+      title__saveNewPassword_email: undefined,
+      title__saveNewPassword_phone: undefined,
     },
     totpMfa: {
       formTitle: 'Растау коды',
@@ -2153,6 +2183,7 @@ export const kkKZ: LocalizationResource = {
     protect_check_unsupported_environment: undefined,
     session_exists: undefined,
     signup_rate_limit_exceeded: undefined,
+    something_went_wrong: undefined,
     sso_bypass_domain_not_served: undefined,
     ticket_expired_code: undefined,
     ticket_invalid_code: undefined,

@@ -9,8 +9,11 @@ import { PlaygroundProvider } from './PlaygroundContext';
 // MDX docs keyed by `group` slug → `component` slug. Group-aware so identically-named
 // entries (the headless `Dialog` primitive vs. the styled `Dialog` component) stay distinct.
 const docModules: Record<string, Record<string, React.ComponentType>> = {
-  'user-button': {
-    'user-button': dynamic(() => import('../stories/user-button.mdx')),
+  switcher: {
+    switcher: dynamic(() => import('../stories/switcher.mdx')),
+  },
+  profile: {
+    profile: dynamic(() => import('../stories/profile.mdx')),
   },
   'user-profile': {
     'user-profile': dynamic(() => import('../stories/user-profile.mdx')),
@@ -51,9 +54,11 @@ const docModules: Record<string, Record<string, React.ComponentType>> = {
     ),
     'organization-profile-danger-section': dynamic(() => import('../stories/organization-profile-danger-section.mdx')),
     'organization-profile-api-keys-panel': dynamic(() => import('../stories/organization-profile-api-keys-panel.mdx')),
+    'organization-profile-security-panel': dynamic(() => import('../stories/organization-profile-security-panel.mdx')),
   },
   misc: {
     'mosaic-provider': dynamic(() => import('../stories/mosaic-provider.mdx')),
+    'user-button': dynamic(() => import('../stories/user-button.mdx')),
     'organization-switcher': dynamic(() => import('../stories/organization-switcher.mdx')),
     'create-organization': dynamic(() => import('../stories/create-organization.mdx')),
     'organization-list': dynamic(() => import('../stories/organization-list.mdx')),
@@ -72,6 +77,7 @@ const docModules: Record<string, Record<string, React.ComponentType>> = {
   },
   authentication: {
     'sign-in': dynamic(() => import('../stories/sign-in.mdx')),
+    'sign-up': dynamic(() => import('../stories/sign-up.mdx')),
   },
   blocks: {
     confirmation: dynamic(() => import('../stories/confirmation.mdx')),

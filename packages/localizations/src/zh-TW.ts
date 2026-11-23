@@ -1104,6 +1104,10 @@ export const zhTW: LocalizationResource = {
   oauthConsent: {
     action__allow: undefined,
     action__deny: undefined,
+    clientIdentity: {
+      dynamic: undefined,
+      metadataDocument: undefined,
+    },
     offlineAccessNotice: undefined,
     redirectNotice: undefined,
     redirectUriModal: {
@@ -1569,12 +1573,14 @@ export const zhTW: LocalizationResource = {
     },
   },
   organizationSwitcher: {
+    accountListLabel: '所有帳戶清單',
     action__closeOrganizationSwitcher: '關閉組織切換選單',
     action__createOrganization: '建立組織',
     action__invitationAccept: '加入',
     action__manageOrganization: '管理組織',
     action__openOrganizationSwitcher: '開啟組織切換選單',
     action__suggestionsAccept: '請求加入',
+    membershipListLabel: '所有組織成員資格清單',
     notSelected: '未選取組織',
     personalWorkspace: '個人工作區',
     suggestionsAcceptedLabel: '待核准',
@@ -1631,6 +1637,14 @@ export const zhTW: LocalizationResource = {
       subtitle: '請輸入您的密碼以繼續',
       title: '需要驗證您的身分',
     },
+    passwordCompromised: {
+      subtitle__saveNewPassword: undefined,
+      title: undefined,
+    },
+    passwordPwned: {
+      subtitle__saveNewPassword: undefined,
+      title: undefined,
+    },
     phoneCode: {
       formTitle: '驗證碼',
       resendButton: '沒收到代碼？重新傳送',
@@ -1642,6 +1656,22 @@ export const zhTW: LocalizationResource = {
       resendButton: '沒收到代碼？重新傳送',
       subtitle: '請輸入已寄至您手機的驗證碼以繼續',
       title: '需要驗證您的身分',
+    },
+    resetPassword: {
+      formButtonPrimary: undefined,
+      title: undefined,
+    },
+    resetPasswordAlternativeMethods: {
+      blockButton__resetPassword: undefined,
+      label__alternativeMethods: undefined,
+    },
+    resetPasswordCode: {
+      formTitle: undefined,
+      resendButton: undefined,
+      subtitle__saveNewPassword_email: undefined,
+      subtitle__saveNewPassword_phone: undefined,
+      title__saveNewPassword_email: undefined,
+      title__saveNewPassword_phone: undefined,
     },
     totpMfa: {
       formTitle: '驗證碼',
@@ -2149,6 +2179,7 @@ export const zhTW: LocalizationResource = {
     protect_check_unsupported_environment: undefined,
     session_exists: '您已經登錄。',
     signup_rate_limit_exceeded: undefined,
+    something_went_wrong: undefined,
     sso_bypass_domain_not_served: undefined,
     ticket_expired_code: undefined,
     ticket_invalid_code: undefined,

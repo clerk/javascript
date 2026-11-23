@@ -1111,6 +1111,10 @@ export const itIT: LocalizationResource = {
   oauthConsent: {
     action__allow: undefined,
     action__deny: undefined,
+    clientIdentity: {
+      dynamic: undefined,
+      metadataDocument: undefined,
+    },
     offlineAccessNotice: undefined,
     redirectNotice: undefined,
     redirectUriModal: {
@@ -1585,12 +1589,14 @@ export const itIT: LocalizationResource = {
     },
   },
   organizationSwitcher: {
+    accountListLabel: 'Elenco di tutti gli account',
     action__closeOrganizationSwitcher: undefined,
     action__createOrganization: 'Crea Organizzazione',
     action__invitationAccept: 'Unisciti',
     action__manageOrganization: 'Gestisci Organizzazione',
     action__openOrganizationSwitcher: undefined,
     action__suggestionsAccept: 'Richiedi di unirti',
+    membershipListLabel: 'Elenco di tutte le appartenenze alle organizzazioni',
     notSelected: 'Nessuna organizzazione selezionata',
     personalWorkspace: 'Spazio di lavoro personale',
     suggestionsAcceptedLabel: 'In attesa di approvazione',
@@ -1647,6 +1653,14 @@ export const itIT: LocalizationResource = {
       subtitle: 'Inserisci la tua password per continuare.',
       title: 'Verifica con la password',
     },
+    passwordCompromised: {
+      subtitle__saveNewPassword: undefined,
+      title: undefined,
+    },
+    passwordPwned: {
+      subtitle__saveNewPassword: undefined,
+      title: undefined,
+    },
     phoneCode: {
       formTitle: 'Inserisci il codice che ti è stato inviato via SMS.',
       resendButton: 'Invia di nuovo il codice',
@@ -1658,6 +1672,22 @@ export const itIT: LocalizationResource = {
       resendButton: 'Invia di nuovo il codice',
       subtitle: 'Controlla il tuo SMS per il codice di verifica.',
       title: 'Verifica SMS (MFA)',
+    },
+    resetPassword: {
+      formButtonPrimary: undefined,
+      title: undefined,
+    },
+    resetPasswordAlternativeMethods: {
+      blockButton__resetPassword: undefined,
+      label__alternativeMethods: undefined,
+    },
+    resetPasswordCode: {
+      formTitle: undefined,
+      resendButton: undefined,
+      subtitle__saveNewPassword_email: undefined,
+      subtitle__saveNewPassword_phone: undefined,
+      title__saveNewPassword_email: undefined,
+      title__saveNewPassword_phone: undefined,
     },
     totpMfa: {
       formTitle: 'Inserisci il codice dalla tua app di autenticazione.',
@@ -2172,6 +2202,7 @@ export const itIT: LocalizationResource = {
     protect_check_unsupported_environment: undefined,
     session_exists: 'Sei già loggato.',
     signup_rate_limit_exceeded: undefined,
+    something_went_wrong: undefined,
     sso_bypass_domain_not_served: undefined,
     ticket_expired_code: undefined,
     ticket_invalid_code: undefined,

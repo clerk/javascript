@@ -1103,6 +1103,10 @@ export const nlNL: LocalizationResource = {
   oauthConsent: {
     action__allow: undefined,
     action__deny: undefined,
+    clientIdentity: {
+      dynamic: undefined,
+      metadataDocument: undefined,
+    },
     offlineAccessNotice: undefined,
     redirectNotice: undefined,
     redirectUriModal: {
@@ -1578,12 +1582,14 @@ export const nlNL: LocalizationResource = {
     },
   },
   organizationSwitcher: {
+    accountListLabel: 'Lijst van alle accounts',
     action__closeOrganizationSwitcher: undefined,
     action__createOrganization: 'Maak organisatie aan',
     action__invitationAccept: 'Join',
     action__manageOrganization: 'Beheer organisatie',
     action__openOrganizationSwitcher: undefined,
     action__suggestionsAccept: 'Verzoek om lid te worden',
+    membershipListLabel: 'Lijst van alle organisatielidmaatschappen',
     notSelected: 'Geen organisatie geselecteerd',
     personalWorkspace: 'Persoonlijke werkruimte',
     suggestionsAcceptedLabel: 'In behandeling',
@@ -1641,6 +1647,14 @@ export const nlNL: LocalizationResource = {
       subtitle: 'Voer het wachtwoord in dat bij je account hoort',
       title: 'Voer je wachtwoord in',
     },
+    passwordCompromised: {
+      subtitle__saveNewPassword: undefined,
+      title: undefined,
+    },
+    passwordPwned: {
+      subtitle__saveNewPassword: undefined,
+      title: undefined,
+    },
     phoneCode: {
       formTitle: 'Verificatiecode',
       resendButton: 'Niet ontvangen? Opnieuw verzenden',
@@ -1652,6 +1666,22 @@ export const nlNL: LocalizationResource = {
       resendButton: 'Niet ontvangen? Opnieuw verzenden',
       subtitle: 'om door te gaan naar {{applicationName}}',
       title: 'Controleer je telefoon',
+    },
+    resetPassword: {
+      formButtonPrimary: undefined,
+      title: undefined,
+    },
+    resetPasswordAlternativeMethods: {
+      blockButton__resetPassword: undefined,
+      label__alternativeMethods: undefined,
+    },
+    resetPasswordCode: {
+      formTitle: undefined,
+      resendButton: undefined,
+      subtitle__saveNewPassword_email: undefined,
+      subtitle__saveNewPassword_phone: undefined,
+      title__saveNewPassword_email: undefined,
+      title__saveNewPassword_phone: undefined,
     },
     totpMfa: {
       formTitle: 'Verificatiecode',
@@ -2164,6 +2194,7 @@ export const nlNL: LocalizationResource = {
     protect_check_unsupported_environment: undefined,
     session_exists: 'Je bent al ingelogd.',
     signup_rate_limit_exceeded: undefined,
+    something_went_wrong: undefined,
     sso_bypass_domain_not_served: undefined,
     ticket_expired_code: undefined,
     ticket_invalid_code: undefined,

@@ -1110,6 +1110,10 @@ export const viVN: LocalizationResource = {
   oauthConsent: {
     action__allow: undefined,
     action__deny: undefined,
+    clientIdentity: {
+      dynamic: undefined,
+      metadataDocument: undefined,
+    },
     offlineAccessNotice: undefined,
     redirectNotice: undefined,
     redirectUriModal: {
@@ -1583,12 +1587,14 @@ export const viVN: LocalizationResource = {
     },
   },
   organizationSwitcher: {
+    accountListLabel: 'Danh sách tất cả tài khoản',
     action__closeOrganizationSwitcher: 'Đóng menu chuyển đổi tổ chức',
     action__createOrganization: 'Tạo tổ chức',
     action__invitationAccept: 'Tham gia',
     action__manageOrganization: 'Quản lý',
     action__openOrganizationSwitcher: 'Mở menu chuyển đổi tổ chức',
     action__suggestionsAccept: 'Yêu cầu tham gia',
+    membershipListLabel: 'Danh sách tất cả tư cách thành viên tổ chức',
     notSelected: 'Không có tổ chức được chọn',
     personalWorkspace: 'Tài khoản cá nhân',
     suggestionsAcceptedLabel: 'Đang chờ phê duyệt',
@@ -1647,6 +1653,14 @@ export const viVN: LocalizationResource = {
       subtitle: 'Nhập mật khẩu hiện tại để tiếp tục',
       title: 'Xác minh yêu cầu',
     },
+    passwordCompromised: {
+      subtitle__saveNewPassword: undefined,
+      title: undefined,
+    },
+    passwordPwned: {
+      subtitle__saveNewPassword: undefined,
+      title: undefined,
+    },
     phoneCode: {
       formTitle: 'Mã xác minh',
       resendButton: 'Không nhận được mã? Gửi lại',
@@ -1658,6 +1672,22 @@ export const viVN: LocalizationResource = {
       resendButton: 'Không nhận được mã? Gửi lại',
       subtitle: 'Nhập mã đã gửi đến điện thoại của bạn để tiếp tục',
       title: 'Xác minh yêu cầu',
+    },
+    resetPassword: {
+      formButtonPrimary: undefined,
+      title: undefined,
+    },
+    resetPasswordAlternativeMethods: {
+      blockButton__resetPassword: undefined,
+      label__alternativeMethods: undefined,
+    },
+    resetPasswordCode: {
+      formTitle: undefined,
+      resendButton: undefined,
+      subtitle__saveNewPassword_email: undefined,
+      subtitle__saveNewPassword_phone: undefined,
+      title__saveNewPassword_email: undefined,
+      title__saveNewPassword_phone: undefined,
     },
     totpMfa: {
       formTitle: 'Mã xác minh',
@@ -2184,6 +2214,7 @@ export const viVN: LocalizationResource = {
     protect_check_unsupported_environment: undefined,
     session_exists: undefined,
     signup_rate_limit_exceeded: undefined,
+    something_went_wrong: undefined,
     sso_bypass_domain_not_served: undefined,
     ticket_expired_code: undefined,
     ticket_invalid_code: undefined,

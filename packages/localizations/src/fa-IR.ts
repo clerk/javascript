@@ -1109,6 +1109,10 @@ export const faIR: LocalizationResource = {
   oauthConsent: {
     action__allow: undefined,
     action__deny: undefined,
+    clientIdentity: {
+      dynamic: undefined,
+      metadataDocument: undefined,
+    },
     offlineAccessNotice: undefined,
     redirectNotice: undefined,
     redirectUriModal: {
@@ -1583,12 +1587,14 @@ export const faIR: LocalizationResource = {
     },
   },
   organizationSwitcher: {
+    accountListLabel: 'فهرست همه حساب‌ها',
     action__closeOrganizationSwitcher: undefined,
     action__createOrganization: 'ایجاد سازمان',
     action__invitationAccept: 'بپیوندید',
     action__manageOrganization: 'مدیریت',
     action__openOrganizationSwitcher: undefined,
     action__suggestionsAccept: 'درخواست عضویت',
+    membershipListLabel: 'فهرست همه عضویت‌های سازمانی',
     notSelected: 'هیچ سازمانی انتخاب نشده است',
     personalWorkspace: 'حساب شخصی',
     suggestionsAcceptedLabel: 'در انتظار تایید',
@@ -1647,6 +1653,14 @@ export const faIR: LocalizationResource = {
       subtitle: 'برای ادامه، رمز عبور فعلی خود را وارد کنید',
       title: 'تایید هویت الزامی است',
     },
+    passwordCompromised: {
+      subtitle__saveNewPassword: undefined,
+      title: undefined,
+    },
+    passwordPwned: {
+      subtitle__saveNewPassword: undefined,
+      title: undefined,
+    },
     phoneCode: {
       formTitle: 'کد تأیید',
       resendButton: 'کدی دریافت نکردید؟ ارسال دوباره',
@@ -1658,6 +1672,22 @@ export const faIR: LocalizationResource = {
       resendButton: 'کدی دریافت نکردید؟ ارسال دوباره',
       subtitle: 'برای ادامه، کد ارسال شده به تلفن خود را وارد کنید',
       title: 'تایید هویت الزامی است',
+    },
+    resetPassword: {
+      formButtonPrimary: undefined,
+      title: undefined,
+    },
+    resetPasswordAlternativeMethods: {
+      blockButton__resetPassword: undefined,
+      label__alternativeMethods: undefined,
+    },
+    resetPasswordCode: {
+      formTitle: undefined,
+      resendButton: undefined,
+      subtitle__saveNewPassword_email: undefined,
+      subtitle__saveNewPassword_phone: undefined,
+      title__saveNewPassword_email: undefined,
+      title__saveNewPassword_phone: undefined,
     },
     totpMfa: {
       formTitle: 'کد تأیید',
@@ -2174,6 +2204,7 @@ export const faIR: LocalizationResource = {
     protect_check_unsupported_environment: undefined,
     session_exists: 'جلسه از قبل وجود دارد.',
     signup_rate_limit_exceeded: undefined,
+    something_went_wrong: undefined,
     sso_bypass_domain_not_served: undefined,
     ticket_expired_code: undefined,
     ticket_invalid_code: undefined,

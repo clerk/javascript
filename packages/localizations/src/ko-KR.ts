@@ -1106,6 +1106,10 @@ export const koKR: LocalizationResource = {
   oauthConsent: {
     action__allow: undefined,
     action__deny: undefined,
+    clientIdentity: {
+      dynamic: undefined,
+      metadataDocument: undefined,
+    },
     offlineAccessNotice: undefined,
     redirectNotice: undefined,
     redirectUriModal: {
@@ -1574,12 +1578,14 @@ export const koKR: LocalizationResource = {
     },
   },
   organizationSwitcher: {
+    accountListLabel: '모든 계정 목록',
     action__closeOrganizationSwitcher: '조직 전환기 닫기',
     action__createOrganization: '조직 만들기',
     action__invitationAccept: '참여',
     action__manageOrganization: '조직 관리',
     action__openOrganizationSwitcher: '조직 전환기 열기',
     action__suggestionsAccept: '참여 요청',
+    membershipListLabel: '모든 조직 멤버십 목록',
     notSelected: '선택한 조직 없음',
     personalWorkspace: '개인 워크스페이스',
     suggestionsAcceptedLabel: '승인 대기',
@@ -1636,6 +1642,14 @@ export const koKR: LocalizationResource = {
       subtitle: '계속하려면 현재 비밀번호를 입력하세요',
       title: '인증이 필요해요',
     },
+    passwordCompromised: {
+      subtitle__saveNewPassword: undefined,
+      title: undefined,
+    },
+    passwordPwned: {
+      subtitle__saveNewPassword: undefined,
+      title: undefined,
+    },
     phoneCode: {
       formTitle: '인증 코드',
       resendButton: '코드를 받지 못하셨나요? 다시 보내기',
@@ -1647,6 +1661,22 @@ export const koKR: LocalizationResource = {
       resendButton: '코드를 받지 못하셨나요? 다시 보내기',
       subtitle: '휴대폰으로 전송된 코드를 입력해 주세요',
       title: '인증이 필요해요',
+    },
+    resetPassword: {
+      formButtonPrimary: undefined,
+      title: undefined,
+    },
+    resetPasswordAlternativeMethods: {
+      blockButton__resetPassword: undefined,
+      label__alternativeMethods: undefined,
+    },
+    resetPasswordCode: {
+      formTitle: undefined,
+      resendButton: undefined,
+      subtitle__saveNewPassword_email: undefined,
+      subtitle__saveNewPassword_phone: undefined,
+      title__saveNewPassword_email: undefined,
+      title__saveNewPassword_phone: undefined,
     },
     totpMfa: {
       formTitle: '인증 코드',
@@ -2160,6 +2190,7 @@ export const koKR: LocalizationResource = {
     protect_check_unsupported_environment: undefined,
     session_exists: '이미 로그인 중이에요.',
     signup_rate_limit_exceeded: undefined,
+    something_went_wrong: undefined,
     sso_bypass_domain_not_served: undefined,
     ticket_expired_code: undefined,
     ticket_invalid_code: undefined,

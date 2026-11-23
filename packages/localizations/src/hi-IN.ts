@@ -1110,6 +1110,10 @@ export const hiIN: LocalizationResource = {
   oauthConsent: {
     action__allow: undefined,
     action__deny: undefined,
+    clientIdentity: {
+      dynamic: undefined,
+      metadataDocument: undefined,
+    },
     offlineAccessNotice: undefined,
     redirectNotice: undefined,
     redirectUriModal: {
@@ -1583,12 +1587,14 @@ export const hiIN: LocalizationResource = {
     },
   },
   organizationSwitcher: {
+    accountListLabel: 'सभी खातों की सूची',
     action__closeOrganizationSwitcher: 'संगठन स्विचर बंद करें',
     action__createOrganization: 'संगठन बनाएँ',
     action__invitationAccept: 'शामिल हों',
     action__manageOrganization: 'प्रबंधित करें',
     action__openOrganizationSwitcher: 'संगठन स्विचर खोलें',
     action__suggestionsAccept: 'शामिल होने का अनुरोध करें',
+    membershipListLabel: 'सभी संगठन सदस्यताओं की सूची',
     notSelected: 'कोई संगठन चयनित नहीं',
     personalWorkspace: 'व्यक्तिगत खाता',
     suggestionsAcceptedLabel: 'अनुमोदन के लिए लंबित',
@@ -1647,6 +1653,14 @@ export const hiIN: LocalizationResource = {
       subtitle: 'जारी रखने के लिए अपना वर्तमान पासवर्ड दर्ज करें',
       title: 'सत्यापन आवश्यक है',
     },
+    passwordCompromised: {
+      subtitle__saveNewPassword: undefined,
+      title: undefined,
+    },
+    passwordPwned: {
+      subtitle__saveNewPassword: undefined,
+      title: undefined,
+    },
     phoneCode: {
       formTitle: 'सत्यापन कोड',
       resendButton: 'कोड नहीं मिला? फिर से भेजें',
@@ -1658,6 +1672,22 @@ export const hiIN: LocalizationResource = {
       resendButton: 'कोड नहीं मिला? फिर से भेजें',
       subtitle: 'जारी रखने के लिए अपने फोन पर भेजे गए कोड को दर्ज करें',
       title: 'सत्यापन आवश्यक है',
+    },
+    resetPassword: {
+      formButtonPrimary: undefined,
+      title: undefined,
+    },
+    resetPasswordAlternativeMethods: {
+      blockButton__resetPassword: undefined,
+      label__alternativeMethods: undefined,
+    },
+    resetPasswordCode: {
+      formTitle: undefined,
+      resendButton: undefined,
+      subtitle__saveNewPassword_email: undefined,
+      subtitle__saveNewPassword_phone: undefined,
+      title__saveNewPassword_email: undefined,
+      title__saveNewPassword_phone: undefined,
     },
     totpMfa: {
       formTitle: 'सत्यापन कोड',
@@ -2189,6 +2219,7 @@ export const hiIN: LocalizationResource = {
     protect_check_unsupported_environment: undefined,
     session_exists: undefined,
     signup_rate_limit_exceeded: undefined,
+    something_went_wrong: undefined,
     sso_bypass_domain_not_served: undefined,
     ticket_expired_code: undefined,
     ticket_invalid_code: undefined,

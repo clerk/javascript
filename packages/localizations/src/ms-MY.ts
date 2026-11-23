@@ -1112,6 +1112,10 @@ export const msMY: LocalizationResource = {
   oauthConsent: {
     action__allow: undefined,
     action__deny: undefined,
+    clientIdentity: {
+      dynamic: undefined,
+      metadataDocument: undefined,
+    },
     offlineAccessNotice: undefined,
     redirectNotice: undefined,
     redirectUriModal: {
@@ -1587,12 +1591,14 @@ export const msMY: LocalizationResource = {
     },
   },
   organizationSwitcher: {
+    accountListLabel: 'Senarai semua akaun',
     action__closeOrganizationSwitcher: 'Tutup penukar organisasi',
     action__createOrganization: 'Cipta organisasi',
     action__invitationAccept: 'Sertai',
     action__manageOrganization: 'Urus',
     action__openOrganizationSwitcher: 'Buka penukar organisasi',
     action__suggestionsAccept: 'Minta untuk menyertai',
+    membershipListLabel: 'Senarai semua keahlian organisasi',
     notSelected: 'Tiada organisasi dipilih',
     personalWorkspace: 'Akaun peribadi',
     suggestionsAcceptedLabel: 'Menunggu kelulusan',
@@ -1651,6 +1657,14 @@ export const msMY: LocalizationResource = {
       subtitle: 'Masukkan kata laluan semasa anda untuk meneruskan',
       title: 'Pengesahan diperlukan',
     },
+    passwordCompromised: {
+      subtitle__saveNewPassword: undefined,
+      title: undefined,
+    },
+    passwordPwned: {
+      subtitle__saveNewPassword: undefined,
+      title: undefined,
+    },
     phoneCode: {
       formTitle: 'Kod pengesahan',
       resendButton: 'Tidak menerima kod? Hantar semula',
@@ -1662,6 +1676,22 @@ export const msMY: LocalizationResource = {
       resendButton: 'Tidak menerima kod? Hantar semula',
       subtitle: 'Masukkan kod yang dihantar ke telefon anda untuk meneruskan',
       title: 'Pengesahan diperlukan',
+    },
+    resetPassword: {
+      formButtonPrimary: undefined,
+      title: undefined,
+    },
+    resetPasswordAlternativeMethods: {
+      blockButton__resetPassword: undefined,
+      label__alternativeMethods: undefined,
+    },
+    resetPasswordCode: {
+      formTitle: undefined,
+      resendButton: undefined,
+      subtitle__saveNewPassword_email: undefined,
+      subtitle__saveNewPassword_phone: undefined,
+      title__saveNewPassword_email: undefined,
+      title__saveNewPassword_phone: undefined,
     },
     totpMfa: {
       formTitle: 'Kod pengesahan',
@@ -2198,6 +2228,7 @@ export const msMY: LocalizationResource = {
     protect_check_unsupported_environment: undefined,
     session_exists: undefined,
     signup_rate_limit_exceeded: undefined,
+    something_went_wrong: undefined,
     sso_bypass_domain_not_served: undefined,
     ticket_expired_code: undefined,
     ticket_invalid_code: undefined,

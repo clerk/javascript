@@ -4,7 +4,11 @@ import React from 'react';
 import type { ProfileRootProps } from '../../components/profile';
 import { Profile } from '../../components/profile';
 
-type ProfilePageLayout = Pick<ProfilePagesViewProps, 'contentTitle' | 'contentBackAction' | 'contentFooter'>;
+type ProfilePageLayout = {
+  subPage?: string | null;
+  onSubPageChange?: (subPage: string | null) => void;
+  contentFooter?: ReactNode;
+};
 export type RenderProfilePage = (panel: ReactNode, layout?: ProfilePageLayout) => React.ReactElement;
 
 export type ProfilePageContent = ReactNode | ((render: RenderProfilePage) => React.ReactElement);
@@ -26,8 +30,6 @@ export interface ProfilePageGroup {
 export interface ProfilePagesViewProps extends Omit<ProfileRootProps, 'children' | 'value' | 'onValueChange'> {
   /** Names the surface, and the dialog it opens in. */
   label: string;
-  contentTitle?: ReactNode;
-  contentBackAction?: ReactNode;
   contentFooter?: ReactNode;
   /** The navigation, in order. A group without a label lists its pages without a heading. */
   groups: readonly ProfilePageGroup[];
@@ -39,26 +41,39 @@ export interface ProfilePagesViewProps extends Omit<ProfileRootProps, 'children'
 
 /** A `Profile` built from groups of pages: their navigation, and the active page beside it. */
 export const ProfilePagesView = React.forwardRef<HTMLDivElement, ProfilePagesViewProps>(function ProfilePagesView(
-  { label, groups, activePage, onPageChange, contentTitle, contentBackAction, contentFooter, ...rest },
+  { label, groups, activePage, onPageChange, contentFooter, ...rest },
   ref,
 ) {
   const pages = groups.flatMap(group => group.pages);
   const activeEntry = pages.find(page => page.id === activePage) ?? pages[0];
 
   const renderPage: RenderProfilePage = (panel, layout = {}) => (
-    <Profile.Content
-      pageTitle={layout.contentTitle ?? contentTitle ?? activeEntry?.label}
-      backAction={layout.contentBackAction ?? contentBackAction}
-      footer={layout.contentFooter ?? contentFooter}
-    >
-      {pages.map(page => (
-        <Profile.ContentPanel
-          key={page.id}
-          value={page.id}
-        >
-          {typeof page.content === 'function' ? page === activeEntry && panel : page.content}
-        </Profile.ContentPanel>
-      ))}
+    <Profile.Content footer={layout.contentFooter ?? contentFooter}>
+      {pages.map(page => {
+        const isActive = page === activeEntry;
+        const content = typeof page.content === 'function' ? (isActive ? panel : null) : page.content;
+        if (isActive && layout.subPage !== undefined && layout.onSubPageChange !== undefined) {
+          return (
+            <Profile.ContentPanel
+              key={page.id}
+              value={page.id}
+              label={page.label}
+              subPage={layout.subPage}
+              onSubPageChange={layout.onSubPageChange}
+            >
+              {content}
+            </Profile.ContentPanel>
+          );
+        }
+        return (
+          <Profile.ContentPanel
+            key={page.id}
+            value={page.id}
+          >
+            {content}
+          </Profile.ContentPanel>
+        );
+      })}
     </Profile.Content>
   );
 

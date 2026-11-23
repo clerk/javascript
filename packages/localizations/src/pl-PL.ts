@@ -1104,6 +1104,10 @@ export const plPL: LocalizationResource = {
   oauthConsent: {
     action__allow: undefined,
     action__deny: undefined,
+    clientIdentity: {
+      dynamic: undefined,
+      metadataDocument: undefined,
+    },
     offlineAccessNotice: undefined,
     redirectNotice: undefined,
     redirectUriModal: {
@@ -1576,12 +1580,14 @@ export const plPL: LocalizationResource = {
     },
   },
   organizationSwitcher: {
+    accountListLabel: 'Lista wszystkich kont',
     action__closeOrganizationSwitcher: 'Zamknij',
     action__createOrganization: 'Utwórz organizację',
     action__invitationAccept: 'Dołącz',
     action__manageOrganization: 'Zarządzaj organizacją',
     action__openOrganizationSwitcher: 'Otwórz',
     action__suggestionsAccept: 'Poproś o dołączenie',
+    membershipListLabel: 'Lista wszystkich członkostw w organizacjach',
     notSelected: 'Nie wybrano organizacji',
     personalWorkspace: 'Przestrzeń osobista',
     suggestionsAcceptedLabel: 'Oczekiwanie na zatwierdzenie',
@@ -1639,6 +1645,14 @@ export const plPL: LocalizationResource = {
       subtitle: 'Wprowadź hasło, aby kontynuować',
       title: 'Wymagana weryfikacja',
     },
+    passwordCompromised: {
+      subtitle__saveNewPassword: undefined,
+      title: undefined,
+    },
+    passwordPwned: {
+      subtitle__saveNewPassword: undefined,
+      title: undefined,
+    },
     phoneCode: {
       formTitle: 'Kod weryfikacyjny',
       resendButton: 'Nie otrzymałeś kodu? Wyślij ponownie',
@@ -1650,6 +1664,22 @@ export const plPL: LocalizationResource = {
       resendButton: 'Nie otrzymałeś kodu? Wyślij ponownie',
       subtitle: 'Aby kontynuować, wprowadź kod weryfikacyjny wysłany na twój telefon',
       title: 'Wymagana weryfikacja',
+    },
+    resetPassword: {
+      formButtonPrimary: undefined,
+      title: undefined,
+    },
+    resetPasswordAlternativeMethods: {
+      blockButton__resetPassword: undefined,
+      label__alternativeMethods: undefined,
+    },
+    resetPasswordCode: {
+      formTitle: undefined,
+      resendButton: undefined,
+      subtitle__saveNewPassword_email: undefined,
+      subtitle__saveNewPassword_phone: undefined,
+      title__saveNewPassword_email: undefined,
+      title__saveNewPassword_phone: undefined,
     },
     totpMfa: {
       formTitle: 'Kod weryfikacyjny',
@@ -2172,6 +2202,7 @@ export const plPL: LocalizationResource = {
     protect_check_unsupported_environment: undefined,
     session_exists: 'Jesteś już zalogowany.',
     signup_rate_limit_exceeded: undefined,
+    something_went_wrong: undefined,
     sso_bypass_domain_not_served: undefined,
     ticket_expired_code: undefined,
     ticket_invalid_code: undefined,

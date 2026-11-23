@@ -1110,6 +1110,10 @@ export const bnIN: LocalizationResource = {
   oauthConsent: {
     action__allow: undefined,
     action__deny: undefined,
+    clientIdentity: {
+      dynamic: undefined,
+      metadataDocument: undefined,
+    },
     offlineAccessNotice: undefined,
     redirectNotice: undefined,
     redirectUriModal: {
@@ -1583,12 +1587,14 @@ export const bnIN: LocalizationResource = {
     },
   },
   organizationSwitcher: {
+    accountListLabel: 'সমস্ত অ্যাকাউন্টের তালিকা',
     action__closeOrganizationSwitcher: 'সংস্থা সুইচার বন্ধ করুন',
     action__createOrganization: 'সংগঠন তৈরি করুন',
     action__invitationAccept: 'যোগ দিন',
     action__manageOrganization: 'পরিচালনা',
     action__openOrganizationSwitcher: 'সংস্থা সুইচার খুলুন',
     action__suggestionsAccept: 'যোগ দেওয়ার অনুরোধ করুন',
+    membershipListLabel: 'সমস্ত সংস্থার সদস্যপদের তালিকা',
     notSelected: 'কোনো সংগঠন নির্বাচিত নেই',
     personalWorkspace: 'ব্যক্তিগত অ্যাকাউন্ট',
     suggestionsAcceptedLabel: 'অনুমোদনের অপেক্ষায়',
@@ -1647,6 +1653,14 @@ export const bnIN: LocalizationResource = {
       subtitle: 'চালিয়ে যেতে আপনার বর্তমান পাসওয়ার্ড লিখুন',
       title: 'যাচাইকরণ প্রয়োজন',
     },
+    passwordCompromised: {
+      subtitle__saveNewPassword: undefined,
+      title: undefined,
+    },
+    passwordPwned: {
+      subtitle__saveNewPassword: undefined,
+      title: undefined,
+    },
     phoneCode: {
       formTitle: 'যাচাইকরণ কোড',
       resendButton: 'কোনো কোড পাননি? পুনরায় পাঠান',
@@ -1658,6 +1672,22 @@ export const bnIN: LocalizationResource = {
       resendButton: 'কোনো কোড পাননি? পুনরায় পাঠান',
       subtitle: 'চালিয়ে যেতে আপনার ফোনে পাঠানো কোড লিখুন',
       title: 'যাচাইকরণ প্রয়োজন',
+    },
+    resetPassword: {
+      formButtonPrimary: undefined,
+      title: undefined,
+    },
+    resetPasswordAlternativeMethods: {
+      blockButton__resetPassword: undefined,
+      label__alternativeMethods: undefined,
+    },
+    resetPasswordCode: {
+      formTitle: undefined,
+      resendButton: undefined,
+      subtitle__saveNewPassword_email: undefined,
+      subtitle__saveNewPassword_phone: undefined,
+      title__saveNewPassword_email: undefined,
+      title__saveNewPassword_phone: undefined,
     },
     totpMfa: {
       formTitle: 'যাচাইকরণ কোড',
@@ -2188,6 +2218,7 @@ export const bnIN: LocalizationResource = {
     protect_check_unsupported_environment: undefined,
     session_exists: undefined,
     signup_rate_limit_exceeded: undefined,
+    something_went_wrong: undefined,
     sso_bypass_domain_not_served: undefined,
     ticket_expired_code: undefined,
     ticket_invalid_code: undefined,

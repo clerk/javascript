@@ -1104,6 +1104,10 @@ export const skSK: LocalizationResource = {
   oauthConsent: {
     action__allow: undefined,
     action__deny: undefined,
+    clientIdentity: {
+      dynamic: undefined,
+      metadataDocument: undefined,
+    },
     offlineAccessNotice: undefined,
     redirectNotice: undefined,
     redirectUriModal: {
@@ -1576,12 +1580,14 @@ export const skSK: LocalizationResource = {
     },
   },
   organizationSwitcher: {
+    accountListLabel: 'Zoznam všetkých účtov',
     action__closeOrganizationSwitcher: undefined,
     action__createOrganization: 'Vytvoriť organizáciu',
     action__invitationAccept: 'Pripojiť sa',
     action__manageOrganization: 'Spravovať organizáciu',
     action__openOrganizationSwitcher: undefined,
     action__suggestionsAccept: 'Požiadať o pripojenie',
+    membershipListLabel: 'Zoznam všetkých členstiev v organizáciách',
     notSelected: 'Nie je vybraná žiadna organizácia',
     personalWorkspace: 'Osobný pracovný priestor',
     suggestionsAcceptedLabel: 'Čaká na schválenie',
@@ -1640,6 +1646,14 @@ export const skSK: LocalizationResource = {
       subtitle: 'Pre pokračovanie vložte svoje aktuálne heslo',
       title: 'Vyžaduje sa overenie',
     },
+    passwordCompromised: {
+      subtitle__saveNewPassword: undefined,
+      title: undefined,
+    },
+    passwordPwned: {
+      subtitle__saveNewPassword: undefined,
+      title: undefined,
+    },
     phoneCode: {
       formTitle: 'Overovací kód',
       resendButton: 'Nedostali ste kód? Znova odoslať',
@@ -1651,6 +1665,22 @@ export const skSK: LocalizationResource = {
       resendButton: 'Nedostali ste kód? Znova odoslať',
       subtitle: 'Pre pokračovanie vložte overovací kód odoslaný na vaše telefónne číslo',
       title: 'Vyžaduje sa overenie',
+    },
+    resetPassword: {
+      formButtonPrimary: undefined,
+      title: undefined,
+    },
+    resetPasswordAlternativeMethods: {
+      blockButton__resetPassword: undefined,
+      label__alternativeMethods: undefined,
+    },
+    resetPasswordCode: {
+      formTitle: undefined,
+      resendButton: undefined,
+      subtitle__saveNewPassword_email: undefined,
+      subtitle__saveNewPassword_phone: undefined,
+      title__saveNewPassword_email: undefined,
+      title__saveNewPassword_phone: undefined,
     },
     totpMfa: {
       formTitle: 'Overovací kód',
@@ -2171,6 +2201,7 @@ export const skSK: LocalizationResource = {
     protect_check_unsupported_environment: undefined,
     session_exists: 'Jste už přihlášen.',
     signup_rate_limit_exceeded: undefined,
+    something_went_wrong: undefined,
     sso_bypass_domain_not_served: undefined,
     ticket_expired_code: undefined,
     ticket_invalid_code: undefined,

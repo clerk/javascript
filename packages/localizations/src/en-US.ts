@@ -1141,6 +1141,10 @@ export const enUS: LocalizationResource = {
   oauthConsent: {
     action__allow: 'Allow',
     action__deny: 'Deny',
+    clientIdentity: {
+      dynamic: '{{applicationName}} registered itself, so its name and logo are not verified.',
+      metadataDocument: 'Details published by {{metadataHost}}.',
+    },
     offlineAccessNotice: " You'll stay signed in until you sign out or revoke access.",
     redirectNotice: 'If you allow access, this app will redirect you to {{domainAction}}.',
     redirectUriModal: {
@@ -1621,12 +1625,14 @@ export const enUS: LocalizationResource = {
     },
   },
   organizationSwitcher: {
+    accountListLabel: 'List of all accounts',
     action__closeOrganizationSwitcher: 'Close organization switcher',
     action__createOrganization: 'Create organization',
     action__invitationAccept: 'Join',
     action__manageOrganization: 'Manage',
     action__openOrganizationSwitcher: 'Open organization switcher',
     action__suggestionsAccept: 'Request to join',
+    membershipListLabel: 'List of all organization memberships',
     notSelected: 'No organization selected',
     personalWorkspace: 'Personal account',
     suggestionsAcceptedLabel: 'Pending approval',
@@ -1686,6 +1692,16 @@ export const enUS: LocalizationResource = {
       subtitle: 'Enter your current password to continue',
       title: 'Verification required',
     },
+    passwordCompromised: {
+      subtitle__saveNewPassword:
+        "Your current password can't be used anymore. Confirm it's you to save your new password.",
+      title: 'Password compromised',
+    },
+    passwordPwned: {
+      subtitle__saveNewPassword:
+        "Your current password was found in a data breach. Confirm it's you to save your new password.",
+      title: 'Password compromised',
+    },
     phoneCode: {
       formTitle: 'Verification code',
       resendButton: "Didn't receive a code? Resend",
@@ -1697,6 +1713,22 @@ export const enUS: LocalizationResource = {
       resendButton: "Didn't receive a code? Resend",
       subtitle: 'Enter the code sent to your phone to continue',
       title: 'Verification required',
+    },
+    resetPassword: {
+      formButtonPrimary: 'Continue',
+      title: 'Set new password',
+    },
+    resetPasswordAlternativeMethods: {
+      blockButton__resetPassword: 'Reset your password',
+      label__alternativeMethods: 'Or, verify with another method',
+    },
+    resetPasswordCode: {
+      formTitle: 'Reset password code',
+      resendButton: "Didn't receive a code? Resend",
+      subtitle__saveNewPassword_email: 'Enter the code sent to your email address to save your new password',
+      subtitle__saveNewPassword_phone: 'Enter the code sent to your phone to save your new password',
+      title__saveNewPassword_email: 'Check your email',
+      title__saveNewPassword_phone: 'Check your phone',
     },
     totpMfa: {
       formTitle: 'Verification code',
@@ -2226,6 +2258,7 @@ export const enUS: LocalizationResource = {
       "Verification isn't supported in this environment. Please continue in a standard browser or contact support.",
     session_exists: undefined,
     signup_rate_limit_exceeded: 'Too many requests. Please try again in a bit.',
+    something_went_wrong: 'Something went wrong. Please try again.',
     sso_bypass_domain_not_served:
       'This member could not be added because their email address is not served by a connection.',
     ticket_expired_code: 'This link has expired. Please start again or request a new link.',

@@ -1107,6 +1107,10 @@ export const ruRU: LocalizationResource = {
   oauthConsent: {
     action__allow: undefined,
     action__deny: undefined,
+    clientIdentity: {
+      dynamic: undefined,
+      metadataDocument: undefined,
+    },
     offlineAccessNotice: undefined,
     redirectNotice: undefined,
     redirectUriModal: {
@@ -1583,12 +1587,14 @@ export const ruRU: LocalizationResource = {
     },
   },
   organizationSwitcher: {
+    accountListLabel: 'Список всех учётных записей',
     action__closeOrganizationSwitcher: undefined,
     action__createOrganization: 'Создать организацию',
     action__invitationAccept: 'Присоединиться',
     action__manageOrganization: 'Настройки',
     action__openOrganizationSwitcher: undefined,
     action__suggestionsAccept: 'Запрос на присоединение',
+    membershipListLabel: 'Список всех членств в организациях',
     notSelected: 'Организация не выбрана',
     personalWorkspace: 'Личный профиль',
     suggestionsAcceptedLabel: 'Ожидает одобрения',
@@ -1646,6 +1652,14 @@ export const ruRU: LocalizationResource = {
       subtitle: 'Введите пароль, связанный с вашей учетной записью',
       title: 'Введите ваш пароль',
     },
+    passwordCompromised: {
+      subtitle__saveNewPassword: undefined,
+      title: undefined,
+    },
+    passwordPwned: {
+      subtitle__saveNewPassword: undefined,
+      title: undefined,
+    },
     phoneCode: {
       formTitle: 'Верификационный код',
       resendButton: 'Не получили код? Отправить повторно',
@@ -1657,6 +1671,22 @@ export const ruRU: LocalizationResource = {
       resendButton: 'Не получили код? Отправить повторно',
       subtitle: 'Для продолжения, введите верификационный код, отправленный на ваш телефон',
       title: 'Проверьте ваш телефон',
+    },
+    resetPassword: {
+      formButtonPrimary: undefined,
+      title: undefined,
+    },
+    resetPasswordAlternativeMethods: {
+      blockButton__resetPassword: undefined,
+      label__alternativeMethods: undefined,
+    },
+    resetPasswordCode: {
+      formTitle: undefined,
+      resendButton: undefined,
+      subtitle__saveNewPassword_email: undefined,
+      subtitle__saveNewPassword_phone: undefined,
+      title__saveNewPassword_email: undefined,
+      title__saveNewPassword_phone: undefined,
     },
     totpMfa: {
       formTitle: 'Верификационный код',
@@ -2180,6 +2210,7 @@ export const ruRU: LocalizationResource = {
     protect_check_unsupported_environment: undefined,
     session_exists: 'Вы уже вошли в систему.',
     signup_rate_limit_exceeded: undefined,
+    something_went_wrong: undefined,
     sso_bypass_domain_not_served: undefined,
     ticket_expired_code: undefined,
     ticket_invalid_code: undefined,

@@ -1112,6 +1112,10 @@ export const nbNO: LocalizationResource = {
   oauthConsent: {
     action__allow: undefined,
     action__deny: undefined,
+    clientIdentity: {
+      dynamic: undefined,
+      metadataDocument: undefined,
+    },
     offlineAccessNotice: undefined,
     redirectNotice: undefined,
     redirectUriModal: {
@@ -1586,12 +1590,14 @@ export const nbNO: LocalizationResource = {
     },
   },
   organizationSwitcher: {
+    accountListLabel: 'Liste over alle kontoer',
     action__closeOrganizationSwitcher: 'Lukk organisasjonsvelger',
     action__createOrganization: 'Opprett organisasjon',
     action__invitationAccept: 'Bli med',
     action__manageOrganization: 'Administrer organisasjon',
     action__openOrganizationSwitcher: 'Åpne organisasjonsvelger',
     action__suggestionsAccept: 'Spør om å bli med',
+    membershipListLabel: 'Liste over alle organisasjonsmedlemskap',
     notSelected: 'Ingen organisasjon valgt',
     personalWorkspace: 'Personlig arbeidsområde',
     suggestionsAcceptedLabel: 'Venter på godkjenning',
@@ -1650,6 +1656,14 @@ export const nbNO: LocalizationResource = {
       subtitle: 'Skriv inn ditt nåværende passord for å fortsette',
       title: 'Verifisering påkrevd',
     },
+    passwordCompromised: {
+      subtitle__saveNewPassword: undefined,
+      title: undefined,
+    },
+    passwordPwned: {
+      subtitle__saveNewPassword: undefined,
+      title: undefined,
+    },
     phoneCode: {
       formTitle: 'Verifiseringskode',
       resendButton: 'Ikke mottatt kode? Send på nytt',
@@ -1661,6 +1675,22 @@ export const nbNO: LocalizationResource = {
       resendButton: 'Ikke mottatt kode? Send på nytt',
       subtitle: 'Skriv inn koden sendt til telefonen din for å fortsette',
       title: 'Verifisering påkrevd',
+    },
+    resetPassword: {
+      formButtonPrimary: undefined,
+      title: undefined,
+    },
+    resetPasswordAlternativeMethods: {
+      blockButton__resetPassword: undefined,
+      label__alternativeMethods: undefined,
+    },
+    resetPasswordCode: {
+      formTitle: undefined,
+      resendButton: undefined,
+      subtitle__saveNewPassword_email: undefined,
+      subtitle__saveNewPassword_phone: undefined,
+      title__saveNewPassword_email: undefined,
+      title__saveNewPassword_phone: undefined,
     },
     totpMfa: {
       formTitle: 'Verifiseringskode',
@@ -2191,6 +2221,7 @@ export const nbNO: LocalizationResource = {
     protect_check_unsupported_environment: undefined,
     session_exists: 'Du er allerede logget inn.',
     signup_rate_limit_exceeded: undefined,
+    something_went_wrong: undefined,
     sso_bypass_domain_not_served: undefined,
     ticket_expired_code: undefined,
     ticket_invalid_code: undefined,

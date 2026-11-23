@@ -1112,6 +1112,10 @@ export const taIN: LocalizationResource = {
   oauthConsent: {
     action__allow: undefined,
     action__deny: undefined,
+    clientIdentity: {
+      dynamic: undefined,
+      metadataDocument: undefined,
+    },
     offlineAccessNotice: undefined,
     redirectNotice: undefined,
     redirectUriModal: {
@@ -1589,12 +1593,14 @@ export const taIN: LocalizationResource = {
     },
   },
   organizationSwitcher: {
+    accountListLabel: 'அனைத்து கணக்குகளின் பட்டியல்',
     action__closeOrganizationSwitcher: 'நிறுவன மாற்றியை மூடு',
     action__createOrganization: 'நிறுவனத்தை உருவாக்கு',
     action__invitationAccept: 'சேரவும்',
     action__manageOrganization: 'நிர்வகி',
     action__openOrganizationSwitcher: 'நிறுவன மாற்றியைத் திற',
     action__suggestionsAccept: 'சேர கோரிக்கை',
+    membershipListLabel: 'அனைத்து நிறுவன உறுப்பினர் நிலைகளின் பட்டியல்',
     notSelected: 'நிறுவனம் எதுவும் தேர்ந்தெடுக்கப்படவில்லை',
     personalWorkspace: 'தனிப்பட்ட கணக்கு',
     suggestionsAcceptedLabel: 'ஒப்புதல் நிலுவையில் உள்ளது',
@@ -1653,6 +1659,14 @@ export const taIN: LocalizationResource = {
       subtitle: 'தொடர உங்கள் தற்போதைய கடவுச்சொல்லை உள்ளிடவும்',
       title: 'சரிபார்ப்பு தேவை',
     },
+    passwordCompromised: {
+      subtitle__saveNewPassword: undefined,
+      title: undefined,
+    },
+    passwordPwned: {
+      subtitle__saveNewPassword: undefined,
+      title: undefined,
+    },
     phoneCode: {
       formTitle: 'சரிபார்ப்புக் குறியீடு',
       resendButton: 'குறியீடு கிடைக்கவில்லையா? மீண்டும் அனுப்பு',
@@ -1664,6 +1678,22 @@ export const taIN: LocalizationResource = {
       resendButton: 'குறியீடு கிடைக்கவில்லையா? மீண்டும் அனுப்பு',
       subtitle: 'தொடர உங்கள் தொலைபேசிக்கு அனுப்பப்பட்ட குறியீட்டை உள்ளிடவும்',
       title: 'சரிபார்ப்பு தேவை',
+    },
+    resetPassword: {
+      formButtonPrimary: undefined,
+      title: undefined,
+    },
+    resetPasswordAlternativeMethods: {
+      blockButton__resetPassword: undefined,
+      label__alternativeMethods: undefined,
+    },
+    resetPasswordCode: {
+      formTitle: undefined,
+      resendButton: undefined,
+      subtitle__saveNewPassword_email: undefined,
+      subtitle__saveNewPassword_phone: undefined,
+      title__saveNewPassword_email: undefined,
+      title__saveNewPassword_phone: undefined,
     },
     totpMfa: {
       formTitle: 'சரிபார்ப்புக் குறியீடு',
@@ -2199,6 +2229,7 @@ export const taIN: LocalizationResource = {
     protect_check_unsupported_environment: undefined,
     session_exists: undefined,
     signup_rate_limit_exceeded: undefined,
+    something_went_wrong: undefined,
     sso_bypass_domain_not_served: undefined,
     ticket_expired_code: undefined,
     ticket_invalid_code: undefined,
