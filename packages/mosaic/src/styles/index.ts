@@ -17,6 +17,8 @@ export { AvatarGroup } from '../components/avatar-group';
 export type { AvatarGroupProps, AvatarGroupOverflowProps } from '../components/avatar-group';
 export { Badge } from '../components/badge';
 export type { BadgeProps } from '../components/badge';
+export { BarChart } from '../components/bar-chart';
+export type { BarChartHighlight, BarChartProjection, BarChartProps, BarChartTooltip } from '../components/bar-chart';
 export { Banner } from '../components/banner';
 export { Branding } from '../components/branding';
 export type { BrandingProps } from '../components/branding';
