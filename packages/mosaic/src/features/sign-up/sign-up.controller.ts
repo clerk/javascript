@@ -278,12 +278,24 @@ export function useSignUpController(
       });
       return;
     }
+    if (result.type === 'transfer') {
+      completeReturn();
+      return;
+    }
     const nextRoute = routeFor(result, route);
     if (nextRoute) {
       details.clearPassword();
       go(nextRoute);
     }
   };
+
+  const completeReturn = () =>
+    void actions.run('return', async () => {
+      const step = await attempt.completeReturn();
+      if (step) {
+        next(step);
+      }
+    });
 
   const activityError = activitySnapshot.context.error ? errorText(activitySnapshot.context.error) : undefined;
   const finalizeError = activitySnapshot.value === 'failed' ? activityError : undefined;
@@ -312,12 +324,7 @@ export function useSignUpController(
   /* eslint-disable react-you-might-not-need-an-effect/no-event-handler -- Completes an OAuth return once when sign-up opens with its marker in the URL, on any route, or redeems an invitation once when it opens on start with its ticket; arriving from a redirect or a link is not an event a handler could run from. */
   useEffect(() => {
     if (attempt.hasPendingReturn && actions.lastKey === undefined) {
-      void actions.run('return', async () => {
-        const step = await attempt.completeReturn();
-        if (step) {
-          next(step);
-        }
-      });
+      completeReturn();
     }
   });
   /* eslint-enable react-you-might-not-need-an-effect/no-event-handler */
