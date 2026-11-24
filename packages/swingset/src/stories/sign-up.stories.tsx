@@ -465,9 +465,8 @@ export function ProtectCheck() {
       screen='protectCheck'
       protectCheck={
         <SignUpProtect
-          protect={{ challengeId: 'ptk_story', resolve: () => new Promise(noop) }}
+          protect={{ challengeId: 'ptk_story', resolve: () => new Promise(noop), resetExpiredReloads: noop }}
           onNext={noop}
-          resetExpiredReloads={noop}
         />
       }
     />

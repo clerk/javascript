@@ -142,8 +142,6 @@ export function useSignUpController(
 ): SignUpControllerResult {
   const { route, go } = useRouterScope(signUpRoutes, { ...options, root: 'start' });
   const actions = usePendingAction<'startOver'>();
-  // Counted here because the Protect screen remounts for each challenge Clerk reissues.
-  const expiredProtectReloads = useRef(0);
   const errorText = useErrorText();
   const [activitySnapshot, sendActivity] = useMachine(activityMachine);
   const [arrival] = useState(() => ({ session: liveModel.session.type, leave: liveModel.navigation.goToAfterSignUp }));
@@ -226,16 +224,7 @@ export function useSignUpController(
     continue: details.continue,
     verifyEmail: { ...verify, verification: verification.email },
     verifyPhone: { ...verify, verification: verification.phone },
-    protectCheck: {
-      protect: {
-        challengeId: model.protect.challengeId,
-        resolve: options => model.protect.resolve({ ...options, expiredReloads: expiredProtectReloads }),
-      },
-      onNext: next,
-      resetExpiredReloads: () => {
-        expiredProtectReloads.current = 0;
-      },
-    },
+    protectCheck: { protect: model.protect, onNext: next },
     restricted: {
       globalErrorMessage: details.error ?? screenError,
       onEmailSupport: navigation.emailSupport,
