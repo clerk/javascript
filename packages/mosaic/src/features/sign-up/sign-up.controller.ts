@@ -147,6 +147,7 @@ export function useSignUpController(
   const [arrival] = useState(() => ({ session: liveModel.session.type, leave: liveModel.navigation.goToAfterSignUp }));
   const [blockedDetails, block] = useBlockedOn(route);
   const hasLeft = useRef(false);
+  const expiredProtectReloads = useRef(0);
   const override = sessionOverride({
     session: liveModel.session,
     sessionOnArrival: arrival.session,
@@ -224,7 +225,7 @@ export function useSignUpController(
     continue: details.continue,
     verifyEmail: { ...verify, verification: verification.email },
     verifyPhone: { ...verify, verification: verification.phone },
-    protectCheck: { protect: model.protect, onNext: next },
+    protectCheck: { protect: model.protect, expiredReloads: expiredProtectReloads, onNext: next },
     restricted: {
       globalErrorMessage: details.error ?? screenError,
       onEmailSupport: navigation.emailSupport,

@@ -112,9 +112,8 @@ export interface SignUpProtectModel {
   resolve: (options: {
     container: HTMLDivElement;
     setWidgetVisible: (visible: boolean) => Promise<void>;
+    expiredReloads: { current: number };
   }) => Promise<SignUpCreateResult>;
-  /** Starts the count of expired-challenge reloads over, for a retry the user asks for. */
-  resetExpiredReloads: () => void;
 }
 
 export interface SignUpReadyModel {
@@ -189,8 +188,6 @@ export function useSignUpModel({
   const { signUp } = __internal_useClerkSignal('signUp');
   const { session } = useSession();
   const lastCreated = useRef<string | undefined>(undefined);
-  // Counted here because the Protect screen remounts for each challenge Clerk reissues.
-  const expiredProtectReloads = useRef(0);
   const passwordMessages = useMessages('userProfile').password;
   const genericError = useMessages('errors').generic;
   const locale = useLocale();
@@ -441,15 +438,13 @@ export function useSignUpModel({
     },
     protect: {
       challengeId: signUp.protectCheck?.token,
-      resolve: async ({ container, setWidgetVisible }) => {
+      resolve: async ({ container, setWidgetVisible, expiredReloads }) => {
         const challenge = signUp.protectCheck;
         if (challenge) {
           const outcome = await runProtectCheck<SignUpCreateResult>(
             {
               getProtectCheck: () => signUp.protectCheck,
               getResource: () => next(signUp),
-              // `SignUpFuture` has no `reload`, so this reloads the classic sign-up it wraps. A reload never reissues an
-              // expired check today, so the runner only uses it to confirm the expiry.
               reload: () => clerk.client?.signUp.reload() ?? Promise.resolve(),
               submitProtectCheck: async params => {
                 const result = await signUp.submitProtectCheck(params);
@@ -464,7 +459,7 @@ export function useSignUpModel({
             challenge,
             {
               container,
-              expiredReloads: expiredProtectReloads,
+              expiredReloads,
               setWidgetVisible,
               loadTimeoutMs:
                 clerk.__internal_protectChallengeLoadTimeoutMs ?? environment.protectConfig?.challenge_load_timeout_ms,
@@ -475,9 +470,6 @@ export function useSignUpModel({
           }
         }
         return next(signUp);
-      },
-      resetExpiredReloads: () => {
-        expiredProtectReloads.current = 0;
       },
     },
     verification: {
