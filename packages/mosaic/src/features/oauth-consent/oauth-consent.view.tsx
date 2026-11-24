@@ -20,6 +20,8 @@ import { RowAvatar } from '../../components/switcher/switcher-avatar';
 import { Text } from '../../components/text';
 import { Tooltip } from '../../components/tooltip';
 import { VisuallyHidden } from '../../components/visually-hidden';
+import type { MosaicLogomark } from '../../hooks/use-mosaic-options';
+import { useMosaicOptions } from '../../hooks/use-mosaic-options';
 import { ArrowLeftRight } from '../../icons/glyphs/arrow-left-right';
 import { ExclamationCircle } from '../../icons/glyphs/exclamation-circle';
 import { fill, plural, rich, useLocale } from '../../localization';
@@ -46,15 +48,25 @@ function getClientLogo({ oauthApplicationLogoUrl, knownClient }: OAuthConsentVie
   return knownClient ? { render: knownOAuthClientLogo(knownClient) } : undefined;
 }
 
-function getApplicationLogo({ applicationLogomarkUrl, applicationLogoUrl }: OAuthConsentViewProps) {
-  if (applicationLogomarkUrl) {
-    return { src: applicationLogomarkUrl, contain: false };
+function getApplicationLogo(
+  { applicationLogomarkUrl, applicationLogoUrl }: OAuthConsentViewProps,
+  logomark: MosaicLogomark | undefined,
+) {
+  if (logomark === false) {
+    return undefined;
   }
-  return applicationLogoUrl ? { src: applicationLogoUrl, contain: true } : undefined;
+  if (logomark) {
+    return { render: logomark };
+  }
+  if (applicationLogomarkUrl) {
+    return { src: applicationLogomarkUrl };
+  }
+  return applicationLogoUrl ? { src: applicationLogoUrl, xstyle: styles.logoContain } : undefined;
 }
 
 function ConsentLogos(props: OAuthConsentViewProps) {
-  const applicationLogo = getApplicationLogo(props);
+  const { logomark } = useMosaicOptions();
+  const applicationLogo = getApplicationLogo(props, logomark);
   const clientLogo = getClientLogo(props);
   return (
     <Card.Media xstyle={styles.logos}>
@@ -83,8 +95,7 @@ function ConsentLogos(props: OAuthConsentViewProps) {
         <Avatar.Root size='lg'>
           <Avatar.Image
             alt={props.applicationName}
-            src={applicationLogo.src}
-            xstyle={applicationLogo.contain && styles.logoContain}
+            {...applicationLogo}
           />
           <Avatar.Fallback aria-hidden />
         </Avatar.Root>
