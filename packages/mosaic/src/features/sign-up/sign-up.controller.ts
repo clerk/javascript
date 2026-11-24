@@ -249,7 +249,6 @@ export function useSignUpController(
 
   const model = isHolding ? (activitySnapshot.context.frozenModel ?? liveModel) : liveModel;
   const { attempt, navigation, verification } = model;
-  // The marker is in the URL from the first paint, before the effect starts the return. `lastKey` is set once it ran.
   const isReturning = actions.pendingKey === 'return' || (attempt.hasPendingReturn && actions.lastKey === undefined);
   const correctedRoute = correctRoute(route, override, attempt.step);
   const heldScreen = isHolding ? activitySnapshot.context.frozenScreen : undefined;
