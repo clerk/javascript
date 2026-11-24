@@ -22,6 +22,7 @@ import { useSignUpDetailsController } from './sign-up-details/sign-up-details.co
 interface ActivityContext {
   frozenModel: SignUpReadyModel | null;
   activate: (() => Promise<void>) | undefined;
+  frozenScreen: 'loading' | undefined;
   error: ErrorDescription | undefined;
   onFinalized: (() => void) | undefined;
 }
@@ -30,6 +31,7 @@ type FinalizeStart = {
   type: 'FINALIZE';
   frozenModel: SignUpReadyModel;
   activate: () => Promise<void>;
+  frozenScreen?: 'loading';
   onFinalized: () => void;
 };
 
@@ -43,6 +45,7 @@ const startFinalizing = {
     actions: activity.assign<FinalizeStart>((_, event) => ({
       frozenModel: event.frozenModel,
       activate: event.activate,
+      frozenScreen: event.frozenScreen,
       onFinalized: event.onFinalized,
       error: undefined,
     })),
@@ -55,6 +58,7 @@ const activityMachine = activity.createMachine({
   context: {
     frozenModel: null,
     activate: undefined,
+    frozenScreen: undefined,
     error: undefined,
     onFinalized: undefined,
   },
@@ -70,6 +74,7 @@ const activityMachine = activity.createMachine({
           actions: activity.assign<ErrorInvokeEvent>((_, event) => ({
             frozenModel: null,
             activate: undefined,
+            frozenScreen: undefined,
             error: toLocalizableError(event.error),
           })),
         },
@@ -176,13 +181,16 @@ export function useSignUpController(
   const model = isHolding ? (activitySnapshot.context.frozenModel ?? liveModel) : liveModel;
   const { attempt, navigation, verification } = model;
   const correctedRoute = correctRoute(route, override, attempt.step);
+  const heldScreen = isHolding ? activitySnapshot.context.frozenScreen : undefined;
   const screen =
-    actions.pendingKey === 'ticket' ? 'loading' : screenFor(correctedRoute, model, blockedDetails !== undefined);
+    actions.pendingKey === 'ticket'
+      ? 'loading'
+      : (heldScreen ?? screenFor(correctedRoute, model, blockedDetails !== undefined));
 
   useRouteGuard({ route, go }, correctedRoute);
 
   // A screen's action keeps running after the flow hides, and may hold the `next` from when it mounted.
-  const next = (result: SignUpCreateResult) => {
+  const next = (result: SignUpCreateResult, frozenScreen?: 'loading') => {
     if (isHiddenNow.current) {
       return;
     }
@@ -195,6 +203,7 @@ export function useSignUpController(
         type: 'FINALIZE',
         frozenModel: model,
         activate: model.attempt.finalize,
+        frozenScreen,
         onFinalized: details.clear,
       });
       return;
@@ -240,7 +249,7 @@ export function useSignUpController(
     void actions.run('ticket', async () => {
       const { result, emailAddress } = await attempt.redeemTicket();
       details.adoptInvitation(emailAddress);
-      next(result);
+      next(result, 'loading');
     });
   });
   /* eslint-enable react-you-might-not-need-an-effect/no-event-handler */
