@@ -290,9 +290,9 @@ export function useSignUpController(
 
   const completeReturn = () =>
     void actions.run('return', async () => {
-      const step = await attempt.completeReturn();
-      if (step) {
-        next(step);
+      const result = await attempt.completeReturn();
+      if (result) {
+        next(result);
       }
     });
 
