@@ -468,6 +468,7 @@ export function ProtectCheck() {
           protect={{ challengeId: 'ptk_story', resolve: () => new Promise(noop) }}
           expiredReloads={{ current: 0 }}
           onNext={noop}
+          isPending={false}
         />
       }
     />
