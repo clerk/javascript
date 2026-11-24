@@ -133,7 +133,7 @@ export function useSignUpDetailsController(
     fields: requiredFields(fields, consentRequired, m),
     onSubmit: values => {
       onSubmit?.();
-      if (purpose === 'continue' || details.startUpdatesSignUp) {
+      if (purpose === 'continue' || details.inTicketSignUp) {
         return details.update(detailsValues(values, fields));
       }
       const createIdentifier = alternativeChannel ? 'phoneNumber' : identifier;

@@ -228,7 +228,12 @@ export function useSignUpController(
 
   /* eslint-disable react-you-might-not-need-an-effect/no-event-handler -- Redeems the invitation once when sign-up opens on start with a ticket in the URL; arriving from the invitation link is not an event a handler could run from. */
   useEffect(() => {
-    if (!attempt.ticket || attempt.inTicketSignUp || route !== 'start' || redeemedTicket.current === attempt.ticket) {
+    if (
+      !attempt.ticket ||
+      model.details.inTicketSignUp ||
+      route !== 'start' ||
+      redeemedTicket.current === attempt.ticket
+    ) {
       return;
     }
     redeemedTicket.current = attempt.ticket;
