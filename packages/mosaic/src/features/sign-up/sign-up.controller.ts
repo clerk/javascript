@@ -12,6 +12,7 @@ import type { MosaicLocationOptions } from '../../routing/use-mosaic-location';
 import { useRouteGuard } from '../../routing/use-route-guard';
 import { useRouterScope } from '../../routing/use-router';
 import { toLocalizableError } from '../../utils/errors';
+import { REDIRECT_HOLD_MS } from '../../utils/redirect';
 import type { AuthFinalizeStatus, AuthSessionOverride } from '../auth-flow/auth-flow.types';
 import { sessionOverride } from '../auth-flow/auth-flow.utils';
 import type { SignUpCreateResult, SignUpReadyModel } from './sign-up.model';
@@ -224,7 +225,7 @@ export function useSignUpController(
   { isTaskLoaded, ...options }: MosaicLocationOptions & { isTaskLoaded: boolean },
 ): SignUpControllerResult {
   const { route, go } = useRouterScope(signUpRoutes, { ...options, root: 'start' });
-  const actions = usePendingAction<'startOver'>();
+  const actions = usePendingAction<'startOver' | 'enterpriseSso'>();
   const errorText = useErrorText();
   const facts = {
     session: liveModel.session,
@@ -295,10 +296,13 @@ export function useSignUpController(
   const { attempt, navigation, verification } = model;
   const isArriving = activitySnapshot.value === 'redeemingTicket' || activitySnapshot.value === 'completingReturn';
   const correctedRoute = correctRoute(route, override, attempt.step);
+  const startsEnterpriseSso =
+    override.type === 'none' && correctedRoute === 'enterpriseConnections' && actions.lastKey !== 'enterpriseSso';
   const heldScreen = isHolding ? activitySnapshot.context.frozenScreen : undefined;
-  const screen = isArriving
-    ? 'loading'
-    : (heldScreen ?? screenFor(correctedRoute, model, blockedDetails !== undefined));
+  const screen =
+    isArriving || startsEnterpriseSso || actions.pendingKey === 'enterpriseSso'
+      ? 'loading'
+      : (heldScreen ?? screenFor(correctedRoute, model, blockedDetails !== undefined));
 
   useRouteGuard({ route, go }, correctedRoute);
 
@@ -355,6 +359,7 @@ export function useSignUpController(
     },
     onNext: next,
     onSignIn: navigation.goToSignIn,
+    startEnterpriseSso: attempt.startEnterpriseSso,
   });
   // The WhatsApp phone screen sits on the start route, so a channel picked there ends when the route leaves it.
   const lastRoute = useRef(correctedRoute);
@@ -365,6 +370,17 @@ export function useSignUpController(
       details.leaveChannel();
     }
   });
+
+  /* eslint-disable react-you-might-not-need-an-effect/no-event-handler -- Starts the enterprise SSO redirect once when the enterprise route opens; a submit, a ticket and a return all arrive on the enterprise route, and arriving is not an event a handler could run from. */
+  useEffect(() => {
+    if (startsEnterpriseSso && !isArriving && !actions.isPending) {
+      void actions.run('enterpriseSso', async () => {
+        await attempt.startEnterpriseSso();
+        await new Promise(resolve => setTimeout(resolve, REDIRECT_HOLD_MS));
+      });
+    }
+  });
+  /* eslint-enable react-you-might-not-need-an-effect/no-event-handler */
 
   const verify = {
     onNext: next,

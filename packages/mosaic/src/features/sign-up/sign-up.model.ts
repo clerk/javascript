@@ -84,6 +84,7 @@ export interface SignUpAttemptModel {
   ticket: string | undefined;
   redeemTicket: () => Promise<{ result: SignUpCreateResult; emailAddress: string }>;
   forgetTicket: () => void;
+  startEnterpriseSso: () => Promise<void>;
   hasPendingReturn: boolean;
   completeReturn: () => Promise<SignUpCreateResult | undefined>;
   finalize: () => Promise<void>;
@@ -518,6 +519,20 @@ export function useSignUpModel({
         return { result: next(signUp), emailAddress: signUp.emailAddress ?? '' };
       },
       forgetTicket,
+      startEnterpriseSso: async () => {
+        await save(() =>
+          run(() =>
+            signUp.sso({
+              strategy: 'enterprise_sso',
+              redirectCallbackUrl: ssoCallbackUrl(),
+              redirectUrl: afterSignUpUrl,
+            }),
+          ),
+        );
+        if (!signUp.verifications.externalAccount.externalVerificationRedirectURL) {
+          throw new SaveError({ global: UNEXPECTED_ERROR });
+        }
+      },
       hasPendingReturn: query.get(RETURN_PARAM) === SSO_RETURN,
       completeReturn: async () => {
         forgetReturn();
