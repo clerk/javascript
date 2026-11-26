@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 
-import type { AuthActionBlockedDetails } from '../../blocks/auth';
+import type { AuthActionBlockedDetails, AuthProvider } from '../../blocks/auth';
 import { usePendingAction } from '../../hooks/use-pending-action';
 import type { ErrorDescription } from '../../localization';
 import { useErrorText } from '../../localization';
@@ -163,8 +163,9 @@ function screenFor(
   route: SignUpRoute | undefined,
   { attempt, instance }: SignUpReadyModel,
   isBlocked: boolean,
+  hasConnections: boolean,
 ): SignUpScreen {
-  if (route === undefined || route === 'enterpriseConnections') {
+  if (route === undefined || (route === 'enterpriseConnections' && !hasConnections)) {
     return 'startOver';
   }
   if (isBlocked && (route === 'start' || route === 'protectCheck' || route === 'continueProtectCheck')) {
@@ -270,6 +271,8 @@ export function useSignUpController(
   });
   const [blockedDetails, block] = useBlockedOn(route);
   const hasLeft = useRef(false);
+  const [connections, setConnections] = useState<readonly AuthProvider[]>();
+  const connectionActions = usePendingAction<string>();
   const expiredProtectReloads = useRef(0);
   const override = sessionOverride({
     ...facts,
@@ -297,12 +300,15 @@ export function useSignUpController(
   const isArriving = activitySnapshot.value === 'redeemingTicket' || activitySnapshot.value === 'completingReturn';
   const correctedRoute = correctRoute(route, override, attempt.step);
   const startsEnterpriseSso =
-    override.type === 'none' && correctedRoute === 'enterpriseConnections' && actions.lastKey !== 'enterpriseSso';
+    override.type === 'none' &&
+    correctedRoute === 'enterpriseConnections' &&
+    connections === undefined &&
+    actions.lastKey !== 'enterpriseSso';
   const heldScreen = isHolding ? activitySnapshot.context.frozenScreen : undefined;
   const screen =
     isArriving || startsEnterpriseSso || actions.pendingKey === 'enterpriseSso'
       ? 'loading'
-      : (heldScreen ?? screenFor(correctedRoute, model, blockedDetails !== undefined));
+      : (heldScreen ?? screenFor(correctedRoute, model, blockedDetails !== undefined, connections !== undefined));
 
   useRouteGuard({ route, go }, correctedRoute);
 
@@ -337,6 +343,13 @@ export function useSignUpController(
     }
     if (result.type === 'transfer') {
       sendActivity({ type: 'COMPLETE_RETURN' });
+      return;
+    }
+    if (result.type === 'enterprise_connections') {
+      setConnections(result.connections);
+      if (route !== 'enterpriseConnections') {
+        go('enterpriseConnections');
+      }
       return;
     }
     const nextRoute = routeFor(result, route);
@@ -375,7 +388,11 @@ export function useSignUpController(
   useEffect(() => {
     if (startsEnterpriseSso && !isArriving && !actions.isPending) {
       void actions.run('enterpriseSso', async () => {
-        await attempt.startEnterpriseSso();
+        const result = await attempt.startEnterpriseSso();
+        if (result) {
+          next(result);
+          return;
+        }
         await new Promise(resolve => setTimeout(resolve, REDIRECT_HOLD_MS));
       });
     }
@@ -420,6 +437,21 @@ export function useSignUpController(
       onSignIn: navigation.goToSignIn,
     },
     actionBlocked: blockedDetails,
+    enterpriseConnections: connections && {
+      options: connections,
+      pendingConnectionId: connectionActions.pendingKey,
+      globalErrorMessage: connectionActions.error,
+      onSelectConnection: (id: string) =>
+        void connectionActions.run(id, async () => {
+          await attempt.startEnterpriseSso(id);
+          await new Promise(resolve => setTimeout(resolve, REDIRECT_HOLD_MS));
+        }),
+      onCancel: () => {
+        go('start');
+        setConnections(undefined);
+        connectionActions.reset();
+      },
+    },
     startOver: {
       isPending: actions.isPending,
       globalErrorMessage: actions.error,
