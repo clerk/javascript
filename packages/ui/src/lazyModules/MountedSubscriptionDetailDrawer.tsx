@@ -1,8 +1,8 @@
 import { useUser } from '@clerk/shared/react';
 import type { __internal_SubscriptionDetailsProps } from '@clerk/shared/types';
 
-import { SubscriptionDetails } from '../components/SubscriptionDetails';
 import type { Appearance } from '../internal/appearance';
+import { SubscriptionDetails } from './components';
 import { LazyDrawerRenderer } from './providers';
 
 export function MountedSubscriptionDetailDrawer({
