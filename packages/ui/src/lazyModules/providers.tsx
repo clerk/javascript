@@ -1,38 +1,31 @@
 import { deprecated } from '@clerk/shared/deprecated';
 import type { ModuleManager } from '@clerk/shared/moduleManager';
 import { UNSAFE_PortalProvider } from '@clerk/shared/react';
-import React, { lazy, Suspense } from 'react';
+import React, { Suspense } from 'react';
 
+import { ClerkContextProvider, EnvironmentProvider, ModuleManagerProvider, OptionsProvider } from '../contexts';
+import { AppearanceProvider } from '../customizables';
 import type { FlowMetadata } from '../elements/contexts';
-import type { Drawer } from '../elements/Drawer';
+import { FlowMetadataProvider } from '../elements/contexts';
+import { Drawer } from '../elements/Drawer';
+import { Modal } from '../elements/Modal';
 import type { Appearance } from '../internal/appearance';
+import { Portal, VirtualBodyRootPortal } from '../portal';
+import { VirtualRouter } from '../router';
 import type { ThemableCssProp } from '../styledSystem';
+import { InternalThemeProvider } from '../styledSystem';
+import { StyleCacheProvider } from '../styledSystem/StyleCacheProvider';
 import type { AvailableComponentCtx } from '../types';
-import type { ClerkComponentName } from './components';
-import { ClerkComponents } from './components';
+import type { ClerkComponentName, RendererModuleName } from './components';
+import { ClerkComponents, rendererModules } from './components';
+import { createLoadable, gate, useAllLoaded } from './loadable';
 
-const ClerkContextProvider = lazy(() => import('../contexts').then(m => ({ default: m.ClerkContextProvider })));
-const EnvironmentProvider = lazy(() => import('../contexts').then(m => ({ default: m.EnvironmentProvider })));
-const OptionsProvider = lazy(() => import('../contexts').then(m => ({ default: m.OptionsProvider })));
-const ModuleManagerProvider = lazy(() => import('../contexts').then(m => ({ default: m.ModuleManagerProvider })));
-const AppearanceProvider = lazy(() => import('../customizables').then(m => ({ default: m.AppearanceProvider })));
-const VirtualRouter = lazy(() => import('../router').then(m => ({ default: m.VirtualRouter })));
-const InternalThemeProvider = lazy(() => import('../styledSystem').then(m => ({ default: m.InternalThemeProvider })));
-const StyleCacheProvider = lazy(() =>
-  import('../styledSystem/StyleCacheProvider').then(m => ({ default: m.StyleCacheProvider })),
-);
-const Portal = lazy(() => import('./../portal').then(m => ({ default: m.Portal })));
-const VirtualBodyRootPortal = lazy(() => import('./../portal').then(m => ({ default: m.VirtualBodyRootPortal })));
-const FlowMetadataProvider = lazy(() =>
-  import('./../elements/contexts').then(m => ({ default: m.FlowMetadataProvider })),
-);
-const Modal = lazy(() => import('./../elements/Modal').then(m => ({ default: m.Modal })));
-const DrawerRoot = lazy(() => import('./../elements/Drawer').then(m => ({ default: m.Drawer.Root })));
-const DrawerOverlay = lazy(() => import('./../elements/Drawer').then(m => ({ default: m.Drawer.Overlay })));
-const OrganizationSwitcherPrefetch = lazy(() =>
-  import(/* webpackChunkName: "prefetchorganizationlist" */ '../components/prefetch-organization-list').then(m => ({
-    default: m.OrganizationSwitcherPrefetch,
-  })),
+const OrganizationSwitcherPrefetch = gate(
+  createLoadable(
+    'OrganizationSwitcherPrefetch',
+    () => import(/* webpackChunkName: "prefetchorganizationlist" */ '../components/prefetch-organization-list'),
+  ),
+  module => module.OrganizationSwitcherPrefetch,
 );
 
 type LazyProvidersProps = React.PropsWithChildren<{
@@ -102,11 +95,11 @@ export const LazyComponentRenderer = (props: LazyComponentRendererProps) => {
   );
 };
 
-type ModalProps = Parameters<typeof Modal>[0];
+type ModalProps = React.ComponentProps<typeof Modal>;
 
 type LazyModalRendererProps = React.PropsWithChildren<
   {
-    componentName: ClerkComponentName;
+    componentName: RendererModuleName;
     flowName?: FlowMetadata['flow'];
     startPath?: string;
     onClose?: ModalProps['handleClose'];
@@ -121,6 +114,11 @@ type LazyModalRendererProps = React.PropsWithChildren<
 >;
 
 export const LazyModalRenderer = (props: LazyModalRendererProps) => {
+  const ready = useAllLoaded(rendererModules[props.componentName]);
+  if (!ready) {
+    return null;
+  }
+
   return (
     <Suspense fallback={''}>
       <AppearanceProvider
@@ -164,7 +162,7 @@ type DrawerProps = Parameters<typeof Drawer.Root>[0];
 
 type LazyDrawerRendererProps = React.PropsWithChildren<
   {
-    componentName: ClerkComponentName;
+    componentName: RendererModuleName;
     flowName?: FlowMetadata['flow'];
     open: DrawerProps['open'];
     onOpenChange: DrawerProps['onOpenChange'];
@@ -174,6 +172,11 @@ type LazyDrawerRendererProps = React.PropsWithChildren<
 >;
 
 export const LazyDrawerRenderer = (props: LazyDrawerRendererProps) => {
+  const ready = useAllLoaded(rendererModules[props.componentName]);
+  if (!ready) {
+    return null;
+  }
+
   return (
     <Suspense fallback={''}>
       <VirtualRouter startPath=''>
@@ -184,7 +187,7 @@ export const LazyDrawerRenderer = (props: LazyDrawerRendererProps) => {
         >
           <FlowMetadataProvider flow={props.flowName || ('' as any)}>
             <InternalThemeProvider>
-              <DrawerRoot
+              <Drawer.Root
                 open={props.open}
                 onOpenChange={props.onOpenChange}
                 strategy={props.portalId || props.portalRoot ? 'absolute' : 'fixed'}
@@ -193,9 +196,9 @@ export const LazyDrawerRenderer = (props: LazyDrawerRendererProps) => {
                   root: props.portalRoot ? props.portalRoot : undefined,
                 }}
               >
-                <DrawerOverlay />
+                <Drawer.Overlay />
                 {props.children}
-              </DrawerRoot>
+              </Drawer.Root>
             </InternalThemeProvider>
           </FlowMetadataProvider>
         </AppearanceProvider>

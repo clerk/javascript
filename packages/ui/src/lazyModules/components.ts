@@ -1,5 +1,9 @@
 import { lazy } from 'react';
 
+import { fromEntries } from '../utils/fromEntries';
+import type { Loadable } from './loadable';
+import { createLoadable, gate } from './loadable';
+
 const componentImportPaths = {
   SignIn: () => import(/* webpackChunkName: "signin" */ './../components/SignIn'),
   SignUp: () => import(/* webpackChunkName: "signup" */ './../components/SignUp'),
@@ -45,144 +49,110 @@ const componentImportPaths = {
     import(/* webpackChunkName: "enableOrganizationsPrompt" */ '../components/devPrompts/EnableOrganizationsPrompt'),
 } as const;
 
-export const SignIn = lazy(() => componentImportPaths.SignIn().then(module => ({ default: module.SignIn })));
+type ComponentModules = {
+  [Name in keyof typeof componentImportPaths]: Loadable<Awaited<ReturnType<(typeof componentImportPaths)[Name]>>>;
+};
 
-export const SignInModal = lazy(() => componentImportPaths.SignIn().then(module => ({ default: module.SignInModal })));
-export const GoogleOneTap = lazy(() =>
-  componentImportPaths.GoogleOneTap().then(module => ({ default: module.OneTap })),
+const componentModules: ComponentModules = fromEntries(
+  Object.entries(componentImportPaths).map(([name, loader]) => [name, createLoadable<unknown>(name, loader)]),
 );
 
-export const UserVerification = lazy(() =>
-  componentImportPaths.UserVerification().then(module => ({ default: module.UserVerification })),
+export const SignIn = gate(componentModules.SignIn, module => module.SignIn);
+
+export const SignInModal = gate(componentModules.SignIn, module => module.SignInModal);
+export const GoogleOneTap = gate(componentModules.GoogleOneTap, module => module.OneTap);
+
+export const UserVerification = gate(componentModules.UserVerification, module => module.UserVerification);
+
+export const UserVerificationModal = gate(componentModules.UserVerification, module => module.UserVerificationModal);
+
+export const EnableOrganizationsPrompt = gate(
+  componentModules.EnableOrganizationsPrompt,
+  module => module.EnableOrganizationsPrompt,
 );
 
-export const UserVerificationModal = lazy(() =>
-  componentImportPaths.UserVerification().then(module => ({ default: module.UserVerificationModal })),
+export const SignUp = gate(componentModules.SignUp, module => module.SignUp);
+
+export const SignUpModal = gate(componentModules.SignUp, module => module.SignUpModal);
+
+export const UserAvatar = gate(componentModules.UserAvatar, module => module.UserAvatar);
+
+export const UserButton = gate(componentModules.UserButton, module => module.UserButton);
+
+export const UserProfile = gate(componentModules.UserProfile, module => module.UserProfile);
+
+export const UserProfileModal = gate(componentModules.UserProfile, module => module.UserProfileModal);
+
+export const CreateOrganization = gate(componentModules.CreateOrganization, module => module.CreateOrganization);
+
+export const CreateOrganizationModal = gate(
+  componentModules.CreateOrganization,
+  module => module.CreateOrganizationModal,
 );
 
-export const EnableOrganizationsPrompt = lazy(() =>
-  componentImportPaths.EnableOrganizationsPrompt().then(module => ({ default: module.EnableOrganizationsPrompt })),
+export const OrganizationProfile = gate(componentModules.OrganizationProfile, module => module.OrganizationProfile);
+
+export const OrganizationProfileModal = gate(
+  componentModules.OrganizationProfile,
+  module => module.OrganizationProfileModal,
 );
 
-export const SignUp = lazy(() => componentImportPaths.SignUp().then(module => ({ default: module.SignUp })));
+export const InviteMembersModal = gate(componentModules.InviteMembers, module => module.InviteMembersModal);
 
-export const SignUpModal = lazy(() => componentImportPaths.SignUp().then(module => ({ default: module.SignUpModal })));
+export const OrganizationSwitcher = gate(componentModules.OrganizationSwitcher, module => module.OrganizationSwitcher);
 
-export const UserAvatar = lazy(() =>
-  componentImportPaths.UserAvatar().then(module => ({ default: module.UserAvatar })),
+export const OrganizationList = gate(componentModules.OrganizationList, module => module.OrganizationList);
+
+export const Waitlist = gate(componentModules.Waitlist, module => module.Waitlist);
+
+export const WaitlistModal = gate(componentModules.Waitlist, module => module.WaitlistModal);
+
+export const BlankCaptchaModal = gate(componentModules.BlankCaptchaModal, module => module.BlankCaptchaModal);
+
+export const ProtectCheckModal = gate(componentModules.ProtectCheckModal, module => module.ProtectCheckModal);
+
+export const ImpersonationFab = gate(componentModules.ImpersonationFab, module => module.ImpersonationFab);
+export const KeylessPrompt = gate(componentModules.KeylessPrompt, module => module.KeylessPrompt);
+
+export const PricingTable = gate(componentModules.PricingTable, module => module.PricingTable);
+
+export const APIKeys = gate(componentModules.APIKeys, module => module.APIKeys);
+
+export const ConfigureSSO = gate(componentModules.ConfigureSSO, module => module.ConfigureSSO);
+
+export const ConfigureDirectorySync = gate(
+  componentModules.ConfigureDirectorySync,
+  module => module.ConfigureDirectorySync,
 );
 
-export const UserButton = lazy(() =>
-  componentImportPaths.UserButton().then(module => ({ default: module.UserButton })),
+export const Checkout = gate(componentModules.Checkout, module => module.Checkout);
+
+export const TaskChooseOrganization = gate(
+  componentModules.TaskChooseOrganization,
+  module => module.TaskChooseOrganization,
 );
 
-export const UserProfile = lazy(() =>
-  componentImportPaths.UserProfile().then(module => ({ default: module.UserProfile })),
-);
+export const TaskResetPassword = gate(componentModules.TaskResetPassword, module => module.TaskResetPassword);
 
-export const UserProfileModal = lazy(() =>
-  componentImportPaths.UserProfile().then(module => ({ default: module.UserProfileModal })),
-);
+export const TaskSetupMFA = gate(componentModules.TaskSetupMFA, module => module.TaskSetupMFA);
 
-export const CreateOrganization = lazy(() =>
-  componentImportPaths.CreateOrganization().then(module => ({ default: module.CreateOrganization })),
-);
+export const PlanDetails = gate(componentModules.PlanDetails, module => module.PlanDetails);
 
-export const CreateOrganizationModal = lazy(() =>
-  componentImportPaths.CreateOrganization().then(module => ({ default: module.CreateOrganizationModal })),
-);
+export const SubscriptionDetails = gate(componentModules.SubscriptionDetails, module => module.SubscriptionDetails);
 
-export const OrganizationProfile = lazy(() =>
-  componentImportPaths.OrganizationProfile().then(module => ({ default: module.OrganizationProfile })),
-);
+export const OAuthConsent = gate(componentModules.OAuthConsent, module => module.OAuthConsent);
 
-export const OrganizationProfileModal = lazy(() =>
-  componentImportPaths.OrganizationProfile().then(module => ({ default: module.OrganizationProfileModal })),
-);
-
-export const InviteMembersModal = lazy(() =>
-  componentImportPaths.InviteMembers().then(module => ({ default: module.InviteMembersModal })),
-);
-
-export const OrganizationSwitcher = lazy(() =>
-  componentImportPaths.OrganizationSwitcher().then(module => ({ default: module.OrganizationSwitcher })),
-);
-
-export const OrganizationList = lazy(() =>
-  componentImportPaths.OrganizationList().then(module => ({ default: module.OrganizationList })),
-);
-
-export const Waitlist = lazy(() => componentImportPaths.Waitlist().then(module => ({ default: module.Waitlist })));
-
-export const WaitlistModal = lazy(() =>
-  componentImportPaths.Waitlist().then(module => ({ default: module.WaitlistModal })),
-);
-
-export const BlankCaptchaModal = lazy(() =>
-  componentImportPaths.BlankCaptchaModal().then(module => ({ default: module.BlankCaptchaModal })),
-);
-
-export const ProtectCheckModal = lazy(() =>
-  componentImportPaths.ProtectCheckModal().then(module => ({ default: module.ProtectCheckModal })),
-);
-
-export const ImpersonationFab = lazy(() =>
-  componentImportPaths.ImpersonationFab().then(module => ({ default: module.ImpersonationFab })),
-);
-export const KeylessPrompt = lazy(() =>
-  componentImportPaths.KeylessPrompt().then(module => ({ default: module.KeylessPrompt })),
-);
-
-export const PricingTable = lazy(() =>
-  componentImportPaths.PricingTable().then(module => ({ default: module.PricingTable })),
-);
-
-export const APIKeys = lazy(() => componentImportPaths.APIKeys().then(module => ({ default: module.APIKeys })));
-
-export const ConfigureSSO = lazy(() =>
-  componentImportPaths.ConfigureSSO().then(module => ({ default: module.ConfigureSSO })),
-);
-
-export const ConfigureDirectorySync = lazy(() =>
-  componentImportPaths.ConfigureDirectorySync().then(module => ({ default: module.ConfigureDirectorySync })),
-);
-
-export const Checkout = lazy(() => componentImportPaths.Checkout().then(module => ({ default: module.Checkout })));
-
-export const TaskChooseOrganization = lazy(() =>
-  componentImportPaths.TaskChooseOrganization().then(module => ({ default: module.TaskChooseOrganization })),
-);
-
-export const TaskResetPassword = lazy(() =>
-  componentImportPaths.TaskResetPassword().then(module => ({ default: module.TaskResetPassword })),
-);
-
-export const TaskSetupMFA = lazy(() =>
-  componentImportPaths.TaskSetupMFA().then(module => ({ default: module.TaskSetupMFA })),
-);
-
-export const PlanDetails = lazy(() =>
-  componentImportPaths.PlanDetails().then(module => ({ default: module.PlanDetails })),
-);
-
-export const SubscriptionDetails = lazy(() =>
-  componentImportPaths.SubscriptionDetails().then(module => ({ default: module.SubscriptionDetails })),
-);
-
-export const OAuthConsent = lazy(() =>
-  componentImportPaths.OAuthConsent().then(module => ({ default: module.OAuthConsent })),
-);
-
-export const OAuthDeviceVerification = lazy(() =>
-  componentImportPaths.OAuthDeviceVerification().then(module => ({ default: module.OAuthDeviceVerification })),
+export const OAuthDeviceVerification = gate(
+  componentModules.OAuthDeviceVerification,
+  module => module.OAuthDeviceVerification,
 );
 
 export const SessionTasks = lazy(() =>
-  componentImportPaths.SessionTasks().then(module => ({ default: module.SessionTasks })),
+  componentModules.SessionTasks.load().then(module => ({ default: module.SessionTasks })),
 );
 
 export const preloadComponent = async (component: unknown) => {
-  return componentImportPaths[component as keyof typeof componentImportPaths]?.();
+  return componentModules[component as keyof typeof componentModules]?.load();
 };
 
 export const ClerkComponents = {
@@ -224,3 +194,21 @@ export const ClerkComponents = {
 };
 
 export type ClerkComponentName = keyof typeof ClerkComponents;
+
+export const rendererModules = {
+  SignInModal: [componentModules.SignIn, componentModules.SignUp, componentModules.Waitlist],
+  SignUpModal: [componentModules.SignIn, componentModules.SignUp, componentModules.Waitlist],
+  WaitlistModal: [componentModules.Waitlist, componentModules.SignIn],
+  UserProfileModal: [componentModules.UserProfile],
+  UserVerificationModal: [componentModules.UserVerification],
+  OrganizationProfileModal: [componentModules.OrganizationProfile],
+  InviteMembersModal: [componentModules.InviteMembers],
+  CreateOrganizationModal: [componentModules.CreateOrganization],
+  BlankCaptchaModal: [componentModules.BlankCaptchaModal],
+  ProtectCheckModal: [componentModules.ProtectCheckModal],
+  Checkout: [componentModules.Checkout],
+  PlanDetails: [componentModules.PlanDetails],
+  SubscriptionDetails: [componentModules.SubscriptionDetails],
+} satisfies Partial<Record<ClerkComponentName, readonly Loadable<unknown>[]>>;
+
+export type RendererModuleName = keyof typeof rendererModules;

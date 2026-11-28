@@ -31,6 +31,7 @@ import type { AppearanceCascade } from './customizables/parseAppearance';
 // NOTE: Using `./hooks` instead of `./hooks/useClerkModalStateParams` will increase the bundle size
 import { useClerkModalStateParams } from './hooks/useClerkModalStateParams';
 import type { Appearance } from './internal/appearance';
+import type * as Renderers from './lazyModules/common';
 import type { ClerkComponentName } from './lazyModules/components';
 import {
   BlankCaptchaModal,
@@ -48,16 +49,6 @@ import {
   UserVerificationModal,
   WaitlistModal,
 } from './lazyModules/components';
-import { MountedCheckoutDrawer, MountedPlanDetailDrawer, MountedSubscriptionDetailDrawer } from './lazyModules/drawers';
-import {
-  LazyComponentRenderer,
-  LazyEnableOrganizationsPromptProvider,
-  LazyImpersonationFabProvider,
-  LazyModalRenderer,
-  LazyOneTapRenderer,
-  LazyProviders,
-  OrganizationSwitcherPrefetch,
-} from './lazyModules/providers';
 import type { AvailableComponentProps } from './types';
 import { buildVirtualRouterUrl } from './utils/buildVirtualRouterUrl';
 import { disambiguateRedirectOptions } from './utils/disambiguateRedirectOptions';
@@ -173,6 +164,7 @@ interface ComponentsProps {
   options: ClerkOptions;
   onComponentsMounted: () => void;
   moduleManager: ModuleManager;
+  renderers: typeof Renderers;
 }
 
 interface ComponentsState {
@@ -258,9 +250,10 @@ export const mountComponentRenderer = (
           );
         }, 10_000);
         componentsControlsResolver = import('./lazyModules/common')
-          .then(({ createRoot }) => {
-            createRoot(clerkRoot).render(
+          .then(renderers => {
+            renderers.createRoot(clerkRoot).render(
               <Components
+                renderers={renderers}
                 getClerk={getClerk}
                 getEnvironment={getEnvironment}
                 options={options}
@@ -307,6 +300,18 @@ const componentNodes = Object.freeze({
 }) as any;
 
 const Components = (props: ComponentsProps) => {
+  const {
+    LazyComponentRenderer,
+    LazyEnableOrganizationsPromptProvider,
+    LazyImpersonationFabProvider,
+    LazyModalRenderer,
+    LazyOneTapRenderer,
+    LazyProviders,
+    MountedCheckoutDrawer,
+    MountedPlanDetailDrawer,
+    MountedSubscriptionDetailDrawer,
+    OrganizationSwitcherPrefetch,
+  } = props.renderers;
   const [state, setState] = React.useState<ComponentsState>({
     appearance: props.options.appearance,
     options: props.options,
