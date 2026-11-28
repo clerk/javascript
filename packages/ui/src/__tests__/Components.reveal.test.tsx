@@ -1,0 +1,248 @@
+import type { Clerk } from '@clerk/shared/types';
+import { lazy, Suspense, useLayoutEffect } from 'react';
+import { createRoot } from 'react-dom/client';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { bindCreateFixtures } from '@/test/create-fixtures';
+
+import type { ComponentControls } from '../Components';
+import type { ClerkComponentName } from '../lazyModules/components';
+
+const chunks = vi.hoisted(() => {
+  let deferreds = new Map<string, { promise: Promise<void>; resolve: () => void }>();
+  const get = (name: string) => {
+    let deferred = deferreds.get(name);
+    if (!deferred) {
+      let resolve!: () => void;
+      const promise = new Promise<void>(r => (resolve = r));
+      deferred = { promise, resolve };
+      deferreds.set(name, deferred);
+    }
+    return deferred;
+  };
+  return {
+    reset: () => {
+      deferreds = new Map();
+    },
+    resolve: (name: string) => get(name).resolve(),
+    module: async (name: string, exportNames: string[]) => {
+      await get(name).promise;
+      const { createElement } = await import('react');
+      return Object.fromEntries(
+        exportNames.map(exportName => [exportName, () => createElement('span', null, `clerk:${exportName}`)]),
+      );
+    },
+  };
+});
+
+vi.mock('../components/UserAvatar', () => chunks.module('UserAvatar', ['UserAvatar']));
+vi.mock('../components/SignIn', () => chunks.module('SignIn', ['SignIn', 'SignInModal']));
+vi.mock('../components/SignUp', () => chunks.module('SignUp', ['SignUp', 'SignUpModal']));
+vi.mock('../components/Waitlist', () => chunks.module('Waitlist', ['Waitlist', 'WaitlistModal']));
+vi.mock('../components/Checkout', () => chunks.module('Checkout', ['Checkout']));
+vi.mock('../components/ImpersonationFab', () => chunks.module('ImpersonationFab', ['ImpersonationFab']));
+vi.mock('../components/prefetch-organization-list', () =>
+  chunks.module('OrganizationSwitcherPrefetch', ['OrganizationSwitcherPrefetch']),
+);
+
+const { createFixtures } = bindCreateFixtures('SignIn');
+
+const HOST_STAMP_EXPIRY_MS = 600;
+const HOST_RESOLVES_AFTER_OPERATION_MS = 150;
+
+const sleep = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
+
+const until = async (condition: () => boolean, timeout = 3000) => {
+  const start = performance.now();
+  while (!condition()) {
+    if (performance.now() - start > timeout) {
+      throw new Error('Timed out waiting for condition');
+    }
+    await sleep(5);
+  }
+};
+
+const Pending = lazy(() => new Promise<never>(() => {}));
+
+const cleanups: (() => void)[] = [];
+
+function mountHost() {
+  let resolveData!: () => void;
+  const data = new Promise<void>(resolve => (resolveData = resolve));
+  const host = { committedAt: undefined as number | undefined, resolve: resolveData };
+
+  function CommitMarker() {
+    useLayoutEffect(() => {
+      host.committedAt = performance.now();
+    }, []);
+    return <span>host content</span>;
+  }
+
+  const HostPage = lazy(() => data.then(() => ({ default: HostPageContent })));
+
+  function HostPageContent() {
+    return (
+      <>
+        <CommitMarker />
+        <Suspense fallback={<i>host section fallback</i>}>
+          <Pending />
+        </Suspense>
+      </>
+    );
+  }
+
+  const container = document.createElement('div');
+  document.body.appendChild(container);
+  const root = createRoot(container);
+  cleanups.push(() => root.unmount());
+  root.render(
+    <Suspense fallback={<i>host fallback</i>}>
+      <HostPage />
+    </Suspense>,
+  );
+  return host;
+}
+
+async function measureHostRetryDelay(operation: () => Promise<unknown> | void) {
+  const host = mountHost();
+  await sleep(HOST_STAMP_EXPIRY_MS);
+  await operation();
+  await sleep(HOST_RESOLVES_AFTER_OPERATION_MS);
+  const resolvedAt = performance.now();
+  host.resolve();
+  await until(() => host.committedAt !== undefined);
+  return host.committedAt! - resolvedAt;
+}
+
+async function startClerkUI() {
+  const { fixtures } = await createFixtures();
+  const { mountComponentRenderer } = await import('../Components');
+  return mountComponentRenderer(
+    () => fixtures.clerk as unknown as Clerk,
+    () => fixtures.environment,
+    {},
+    { import: vi.fn(() => Promise.resolve(undefined)) },
+  );
+}
+
+const rendered = (texts: string[]) => () => texts.every(text => document.body.textContent?.includes(text));
+
+let previousActEnvironment: unknown;
+
+beforeAll(() => {
+  previousActEnvironment = (globalThis as any).IS_REACT_ACT_ENVIRONMENT;
+  (globalThis as any).IS_REACT_ACT_ENVIRONMENT = false;
+});
+
+afterAll(() => {
+  (globalThis as any).IS_REACT_ACT_ENVIRONMENT = previousActEnvironment;
+});
+
+beforeEach(() => {
+  vi.resetModules();
+  chunks.reset();
+});
+
+afterEach(() => {
+  cleanups.splice(0).forEach(cleanup => cleanup());
+  document.body.innerHTML = '';
+});
+
+type Operation = {
+  name: string;
+  preloadHint?: ClerkComponentName;
+  run: (controls: ComponentControls) => void;
+  coldChunks: string[];
+  rendered: string[];
+};
+
+const mountUserAvatar = (controls: ComponentControls) => {
+  const node = document.createElement('div');
+  document.body.appendChild(node);
+  controls.mountComponent({ name: 'UserAvatar', appearanceKey: 'userAvatar', node, props: {} });
+};
+
+const operations: Operation[] = [
+  {
+    name: 'mountComponent with a chunk still loading',
+    run: mountUserAvatar,
+    coldChunks: ['UserAvatar'],
+    rendered: ['clerk:UserAvatar'],
+  },
+  {
+    name: 'mountComponent with a preloaded chunk',
+    preloadHint: 'UserAvatar',
+    run: mountUserAvatar,
+    coldChunks: [],
+    rendered: ['clerk:UserAvatar'],
+  },
+  {
+    name: 'openModal',
+    preloadHint: 'SignIn',
+    run: controls => controls.openModal('signIn', {}),
+    coldChunks: ['SignUp', 'Waitlist'],
+    rendered: ['clerk:SignInModal', 'clerk:SignUpModal', 'clerk:WaitlistModal'],
+  },
+  {
+    name: 'openDrawer',
+    run: controls => controls.openDrawer('checkout', { planId: 'plan_1', planPeriod: 'month' }),
+    coldChunks: ['Checkout'],
+    rendered: ['clerk:Checkout'],
+  },
+  {
+    name: 'prefetch',
+    run: controls => controls.prefetch('organizationSwitcher'),
+    coldChunks: ['OrganizationSwitcherPrefetch'],
+    rendered: ['clerk:OrganizationSwitcherPrefetch'],
+  },
+  {
+    name: 'mountImpersonationFab',
+    run: controls => controls.mountImpersonationFab(),
+    coldChunks: ['ImpersonationFab'],
+    rendered: ['clerk:ImpersonationFab'],
+  },
+];
+
+describe('host Suspense retries while Clerk UI loads', () => {
+  it('are delayed by a fallback another root commits', async () => {
+    const { createRoot: clerkCreateRoot } = await import('../lazyModules/common');
+
+    const delay = await measureHostRetryDelay(() => {
+      const container = document.createElement('div');
+      document.body.appendChild(container);
+      const root = clerkCreateRoot(container);
+      cleanups.push(() => root.unmount());
+      root.render(
+        <Suspense fallback={null}>
+          <Pending />
+        </Suspense>,
+      );
+    });
+
+    expect(delay).toBeGreaterThan(100);
+  });
+
+  it('are not delayed by Clerk UI starting', async () => {
+    const renderer = await startClerkUI();
+
+    const delay = await measureHostRetryDelay(() => renderer.ensureMounted());
+
+    expect(delay).toBeLessThan(100);
+  });
+
+  it.each(operations)('are not delayed by $name', async operation => {
+    const renderer = await startClerkUI();
+    await renderer.ensureMounted(operation.preloadHint ? { preloadHint: operation.preloadHint } : undefined);
+    if (operation.preloadHint) {
+      chunks.resolve(operation.preloadHint);
+    }
+
+    const delay = await measureHostRetryDelay(async () => {
+      operation.run(await renderer.ensureMounted());
+    });
+    operation.coldChunks.forEach(chunks.resolve);
+    await until(rendered(operation.rendered));
+
+    expect(delay).toBeLessThan(100);
+  });
+});
