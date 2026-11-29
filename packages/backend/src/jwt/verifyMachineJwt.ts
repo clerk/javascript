@@ -11,7 +11,7 @@ import type { MachineTokenReturnType } from '../jwt/types';
 import { verifyJwt } from '../jwt/verifyJwt';
 import { JWT_CATEGORY_M2M_TOKEN } from '../tokens/jwtCategories';
 import type { LoadClerkJWKFromRemoteOptions } from '../tokens/keys';
-import { loadClerkJwkFromPem, loadClerkJWKFromRemote } from '../tokens/keys';
+import { loadClerkJwkFromPemOrRemote, loadClerkJWKFromRemote } from '../tokens/keys';
 import { OAUTH_ACCESS_TOKEN_TYPES } from '../tokens/machine';
 import { TokenType } from '../tokens/tokenTypes';
 import { assertOAuthAudienceClaim } from './assertions';
@@ -50,7 +50,7 @@ export function getOAuthAudienceVerificationError(
  */
 async function resolveKeyAndVerifyJwt(
   token: string,
-  kid: string,
+  { kid, alg }: Jwt['header'],
   options: JwtMachineVerifyOptions,
   headerType?: string[],
 ): Promise<{ payload: JwtPayload } | { error: MachineTokenVerificationError }> {
@@ -58,7 +58,7 @@ async function resolveKeyAndVerifyJwt(
     let key: JsonWebKey;
 
     if (options.jwtKey) {
-      key = loadClerkJwkFromPem({ kid, pem: options.jwtKey });
+      key = await loadClerkJwkFromPemOrRemote({ ...options, kid, alg, pem: options.jwtKey });
     } else if (options.secretKey) {
       key = await loadClerkJWKFromRemote({ ...options, kid });
     } else {
@@ -123,7 +123,7 @@ export async function verifyM2MJwt(
     };
   }
 
-  const result = await resolveKeyAndVerifyJwt(token, decoded.header.kid, options);
+  const result = await resolveKeyAndVerifyJwt(token, decoded.header, options);
 
   if ('error' in result) {
     return { data: undefined, tokenType: TokenType.M2MToken, errors: [result.error] };
@@ -145,7 +145,7 @@ export async function verifyOAuthJwt(
   options: JwtMachineVerifyOptions,
 ): Promise<MachineTokenReturnType<IdPOAuthAccessToken, MachineTokenVerificationError>> {
   const { audience, ...jwtOptions } = options;
-  const result = await resolveKeyAndVerifyJwt(token, decoded.header.kid, jwtOptions, OAUTH_ACCESS_TOKEN_TYPES);
+  const result = await resolveKeyAndVerifyJwt(token, decoded.header, jwtOptions, OAUTH_ACCESS_TOKEN_TYPES);
 
   if ('error' in result) {
     return { data: undefined, tokenType: TokenType.OAuthToken, errors: [result.error] };

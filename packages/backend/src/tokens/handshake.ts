@@ -8,7 +8,7 @@ import type { SignedInState, SignedOutState } from './authStatus';
 import { AuthErrorReason, signedIn, signedOut } from './authStatus';
 import { getCookieName, getCookieValue } from './cookie';
 import { isNonSessionJwtCategory } from './jwtCategories';
-import { loadClerkJwkFromPem, loadClerkJWKFromRemote } from './keys';
+import { loadClerkJwkFromPemOrRemote, loadClerkJWKFromRemote } from './keys';
 import type { OrganizationMatcher } from './organizationMatcher';
 import { TokenType } from './tokenTypes';
 import type { OrganizationSyncOptions, OrganizationSyncTarget } from './types';
@@ -75,12 +75,21 @@ export async function verifyHandshakeToken(
     throw errors[0];
   }
 
-  const { kid } = data.header;
+  const { kid, alg } = data.header;
 
   let key;
 
   if (jwtKey) {
-    key = loadClerkJwkFromPem({ kid, pem: jwtKey });
+    key = await loadClerkJwkFromPemOrRemote({
+      secretKey,
+      apiUrl,
+      apiVersion,
+      kid,
+      alg,
+      pem: jwtKey,
+      jwksCacheTtlInMs,
+      skipJwksCache,
+    });
   } else if (secretKey) {
     // Fetch JWKS from Backend API using the key
     key = await loadClerkJWKFromRemote({ secretKey, apiUrl, apiVersion, kid, jwksCacheTtlInMs, skipJwksCache });

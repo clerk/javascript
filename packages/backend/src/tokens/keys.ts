@@ -1,3 +1,6 @@
+import { isomorphicAtob } from '@clerk/shared/isomorphicAtob';
+import { logger } from '@clerk/shared/logger';
+
 import {
   API_URL,
   API_VERSION,
@@ -11,8 +14,10 @@ import {
   TokenVerificationErrorCode,
   TokenVerificationErrorReason,
 } from '../errors';
+import { algs, isKeyCompatibleWithAlgorithm } from '../jwt/algorithms';
 import { runtime } from '../runtime';
 import { joinPaths } from '../util/path';
+import { base64url } from '../util/rfc4648';
 import { retry } from '../util/shared';
 
 type JsonWebKeyWithKid = JsonWebKey & { kid: string };
@@ -55,6 +60,11 @@ const PEM_HEADER = '-----BEGIN PUBLIC KEY-----';
 const PEM_TRAILER = '-----END PUBLIC KEY-----';
 const RSA_PREFIX = 'MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA';
 const RSA_SUFFIX = 'IDAQAB';
+const P256_SPKI_PREFIX = 'MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE';
+const P256_SPKI_LENGTH = 91;
+const P256_POINT_OFFSET = 26;
+const P256_COORDINATE_LENGTH = 32;
+const EC_PUBLIC_KEY_OID = [0x06, 0x07, 0x2a, 0x86, 0x48, 0xce, 0x3d, 0x02, 0x01];
 
 type LoadClerkJwkFromPemOptions = {
   kid: string;
@@ -77,6 +87,16 @@ export function loadClerkJwkFromPem(params: LoadClerkJwkFromPemOptions): JsonWeb
     });
   }
 
+  const spkiBase64 = pem.replace(PEM_HEADER, '').replace(PEM_TRAILER, '').replace(/\s/g, '');
+
+  if (spkiBase64.startsWith(P256_SPKI_PREFIX)) {
+    return p256JwkFromSpki(kid, decodeBase64(spkiBase64));
+  }
+
+  if (!spkiBase64.startsWith(RSA_PREFIX) && isEcSpki(decodeBase64(spkiBase64))) {
+    throw unsupportedJwtKeyError();
+  }
+
   const modulus = pem
     .replace(/\r\n|\n|\r/g, '')
     .replace(PEM_HEADER, '')
@@ -88,8 +108,75 @@ export function loadClerkJwkFromPem(params: LoadClerkJwkFromPemOptions): JsonWeb
 
   // https://datatracker.ietf.org/doc/html/rfc7517
   // The 'local-' kid prefix distinguishes locally derived JWKs from remote ones.
-  const jwk: JsonWebKeyWithKid = { kid: `local-${kid}`, kty: 'RSA', alg: 'RS256', n: modulus, e: 'AQAB' };
+  // No `alg`, so the same RSA key also verifies RS384 and RS512 tokens.
+  const jwk: JsonWebKeyWithKid = { kid: `local-${kid}`, kty: 'RSA', n: modulus, e: 'AQAB' };
   return jwk;
+}
+
+function p256JwkFromSpki(kid: string, spki: Uint8Array | null): JsonWebKey {
+  if (!spki || spki.length !== P256_SPKI_LENGTH) {
+    throw unsupportedJwtKeyError();
+  }
+
+  const xStart = P256_POINT_OFFSET + 1;
+  const yStart = xStart + P256_COORDINATE_LENGTH;
+  const jwk: JsonWebKeyWithKid = {
+    kid: `local-${kid}`,
+    kty: 'EC',
+    crv: 'P-256',
+    x: base64url.stringify(spki.subarray(xStart, yStart), { pad: false }),
+    y: base64url.stringify(spki.subarray(yStart), { pad: false }),
+    alg: 'ES256',
+  };
+  return jwk;
+}
+
+function decodeBase64(value: string): Uint8Array | null {
+  try {
+    return Uint8Array.from(isomorphicAtob(value), char => char.charCodeAt(0));
+  } catch {
+    return null;
+  }
+}
+
+function isEcSpki(spki: Uint8Array | null): boolean {
+  if (!spki) {
+    return false;
+  }
+  const header = `,${Array.from(spki.subarray(0, 16)).join(',')},`;
+  return header.includes(`,${EC_PUBLIC_KEY_OID.join(',')},`);
+}
+
+function unsupportedJwtKeyError() {
+  return new TokenVerificationError({
+    action: TokenVerificationErrorAction.SetClerkJWTKey,
+    message: 'Unsupported public key type for jwtKey. Expected an RSA or P-256 (ES256) public key.',
+    reason: TokenVerificationErrorReason.JWKFailedToResolve,
+  });
+}
+
+type LoadClerkJwkFromPemOrRemoteOptions = LoadClerkJWKFromRemoteOptions & {
+  alg: string;
+  pem: string;
+};
+
+/**
+ * Falls back to the JWKS only when the pinned key's type cannot verify the token's `alg`, never on a bad
+ * signature, so a pinned key keeps working while the instance signs with a newer key type.
+ */
+export async function loadClerkJwkFromPemOrRemote(params: LoadClerkJwkFromPemOrRemoteOptions): Promise<JsonWebKey> {
+  const { alg, pem, ...remoteOptions } = params;
+  const pinnedJwk = loadClerkJwkFromPem({ kid: remoteOptions.kid, pem });
+
+  if (!remoteOptions.secretKey || !algs.includes(alg) || isKeyCompatibleWithAlgorithm(pinnedJwk, alg)) {
+    return pinnedJwk;
+  }
+
+  const remoteJwk = await loadClerkJWKFromRemote(remoteOptions);
+  logger.warnOnce(
+    `Clerk: The configured jwtKey cannot verify ${alg} tokens, so the signing key was loaded from JWKS. Update CLERK_JWT_KEY to the current JWT public key from the Clerk Dashboard.`,
+  );
+  return remoteJwk;
 }
 
 /**
@@ -159,9 +246,13 @@ export async function loadClerkJWKFromRemote(params: LoadClerkJWKFromRemoteOptio
       });
     }
 
-    keys.forEach(key => {
-      cache.keys[key.kid] = key;
-    });
+    const fetchedKeys: JsonWebKeyCache = {};
+    for (const key of keys) {
+      if (key.kid) {
+        fetchedKeys[key.kid] = key;
+      }
+    }
+    cache.keys = fetchedKeys;
     cache.lastUpdatedAt = Date.now();
   }
 

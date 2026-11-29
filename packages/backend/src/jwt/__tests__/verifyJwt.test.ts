@@ -3,6 +3,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { TokenVerificationError } from '../../errors';
 import {
   createJwt,
+  ecSigningJwk,
+  mockEcJwk,
   mockJwks,
   mockJwt,
   mockJwtHeader,
@@ -132,6 +134,29 @@ describe('verifyJwt(jwt, options)', () => {
     };
     const { data } = await verifyJwt(mockJwt, inputVerifyJwtOptions);
     expect(data).toEqual(mockJwtPayload);
+  });
+
+  it('verifies an ES256 JWT with an EC JWK', async () => {
+    const { data: token } = await signJwt({ ...mockJwtPayload }, ecSigningJwk, {
+      algorithm: 'ES256',
+      header: { typ: 'JWT', kid: mockEcJwk.kid },
+    });
+
+    const { data, errors } = await verifyJwt(token!, { key: mockEcJwk });
+
+    expect(errors).toBeUndefined();
+    expect(data).toEqual(mockJwtPayload);
+  });
+
+  it.each([
+    ['an ES256 JWT with an RSA JWK', 'ES256', mockJwks.keys[0]],
+    ['an RS256 JWT with an EC JWK', 'RS256', mockEcJwk],
+  ])('rejects %s as an invalid signature', async (_label, alg, key) => {
+    const token = createJwt({ header: { ...mockJwtHeader, alg } });
+
+    const { errors } = await verifyJwt(token, { key });
+
+    expect(errors?.[0].reason).toBe('token-invalid-signature');
   });
 
   it('returns the valid JWT payload if valid key & issuer list & azp is given', async () => {

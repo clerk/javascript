@@ -16,7 +16,7 @@ import { decodeJwt, verifyJwt } from '../jwt/verifyJwt';
 import { verifyM2MJwt, verifyOAuthJwt } from '../jwt/verifyMachineJwt';
 import { isNonSessionJwtCategory, JWT_CATEGORY_JWT_TEMPLATE } from './jwtCategories';
 import type { LoadClerkJWKFromRemoteOptions } from './keys';
-import { loadClerkJwkFromPem, loadClerkJWKFromRemote } from './keys';
+import { loadClerkJwkFromPemOrRemote, loadClerkJWKFromRemote } from './keys';
 import {
   API_KEY_PREFIX,
   isJwtFormat,
@@ -118,7 +118,7 @@ export async function verifyToken(
   }
 
   const { header } = decodedResult;
-  const { kid } = header;
+  const { kid, alg } = header;
 
   // Reject JWTs signed by the same instance key that are not session tokens: machine JWTs
   // (reciprocal of the machine verifier's `cat` check) and uncategorized tokens such as OIDC
@@ -139,7 +139,7 @@ export async function verifyToken(
     let key: JsonWebKey;
 
     if (options.jwtKey) {
-      key = loadClerkJwkFromPem({ kid, pem: options.jwtKey });
+      key = await loadClerkJwkFromPemOrRemote({ ...options, kid, alg, pem: options.jwtKey });
     } else if (options.secretKey) {
       key = await loadClerkJWKFromRemote({ ...options, kid });
     } else {

@@ -80,7 +80,6 @@ export const mockPEMKey =
 export const mockPEMJwk = {
   kid: 'local-test-kid',
   kty: 'RSA',
-  alg: 'RS256',
   n: '8Z1oLQbaYkakUSIYRvjmOoeXMDFFjynGP2-gVy0mQJHYgVhgo34RsQgZoz7rSNm_EOL-l_mHTqQAhwaf9Ef8X5vsPX8vP3RNRRm3XYpbIGbOcANJaHihJZwnzG9zIGYF8ki-m55zftO7pkOoXDtIqCt-5nIUQjGJK5axFELrnWaz2qcR03A7rYKQc3F1gut2Ru1xfmiJVUlQe0tLevQO_FzfYpWu7-691q-ZRUGxWvGc0ays4ACa7JXElCIKXRv_yb3Vc1iry77HRAQ28J7Fqpj5Cb-sxfFI-Vhf1GB1bNeOLPR10nkSMJ74HB0heHi_SsM83JiGekv0CpZPCC8jcQ',
   e: 'AQAB',
 };
@@ -169,6 +168,31 @@ export const publicJwks = {
   e: 'AQAB',
   alg: 'RS256',
 };
+
+export const mockEcJwkKid = 'ins_2GIoQhbUpy0hX7B2cVkuTMinEcK';
+
+export const ecSigningJwk = {
+  kty: 'EC',
+  crv: 'P-256',
+  x: '1pi9Enb2PnGTbySg0tLYz147-g2UEL5vsldZofvkfko',
+  y: 'qR7vobW0VRXZ1Lz4nLBA36y2GcCUuqY5Ne7A46to1Mw',
+  d: 'KymB-boc7w7JlRsktisMsgg6ZqLNpt7a85Hn9b0WT8k',
+};
+
+export const mockEcJwk = {
+  use: 'sig',
+  kty: 'EC',
+  kid: mockEcJwkKid,
+  alg: 'ES256',
+  crv: 'P-256',
+  x: ecSigningJwk.x,
+  y: ecSigningJwk.y,
+};
+
+export const ecPemEncodedPublicKey = `-----BEGIN PUBLIC KEY-----
+MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE1pi9Enb2PnGTbySg0tLYz147+g2U
+EL5vsldZofvkfkqpHu+htbRVFdnUvPicsEDfrLYZwJS6pjk17sDjq2jUzA==
+-----END PUBLIC KEY-----`;
 
 // this jwt has be signed with the keys above. The payload is mockJwtPayload and the header is mockJwtHeader
 export const signedJwt =
