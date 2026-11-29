@@ -257,11 +257,14 @@ describe('host Suspense retries while Clerk UI loads', () => {
 
     expect(delay).toBeLessThan(100);
   });
+
   it('are not delayed by mounting APIKeys', async () => {
     const renderer = await startClerkUI(f => {
       f.withUser({ email_addresses: ['test@clerk.com'] });
     });
-    await renderer.ensureMounted({ preloadHint: 'APIKeys' });
+    await renderer.ensureMounted();
+    const { preloadComponent } = await import('../lazyModules/components');
+    await preloadComponent('APIKeys');
     const node = document.createElement('div');
     document.body.appendChild(node);
 
