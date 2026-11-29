@@ -1,7 +1,6 @@
 /**
  * @vitest-environment node
  */
-import React from 'react';
 import { renderToString } from 'react-dom/server';
 import { afterEach, expect, it, vi } from 'vitest';
 

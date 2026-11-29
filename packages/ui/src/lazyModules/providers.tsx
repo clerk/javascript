@@ -208,8 +208,8 @@ export const LazyDrawerRenderer = (props: LazyDrawerRendererProps) => {
 };
 
 /**
- * This component automatically mounts when impersonating, without a user action.
- * The ImpersonationFab chunk loads only if we're actually impersonating.
+ * This component automatically mounts, without a user action, for the impersonation button and the keyless prompt.
+ * Each one's chunk loads only when it's shown.
  */
 export const LazyImpersonationFabProvider = (
   props: React.PropsWithChildren<{ globalAppearance: Appearance | undefined }>,
