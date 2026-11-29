@@ -108,11 +108,14 @@ function mountHost() {
   return host;
 }
 
-async function measureHostRetryDelay(operation: () => Promise<unknown> | void) {
+async function measureHostRetryDelay(
+  operation: () => Promise<unknown> | void,
+  resolveAfterOperationMs = HOST_RESOLVES_AFTER_OPERATION_MS,
+) {
   const host = mountHost();
   await sleep(HOST_STAMP_EXPIRY_MS);
   await operation();
-  await sleep(HOST_RESOLVES_AFTER_OPERATION_MS);
+  await sleep(resolveAfterOperationMs);
   const resolvedAt = performance.now();
   host.resolve();
   await until(() => host.committedAt !== undefined);
@@ -238,7 +241,7 @@ describe('host Suspense retries while Clerk UI loads', () => {
           <Pending />
         </Suspense>,
       );
-    });
+    }, 20);
 
     expect(delay).toBeGreaterThan(100);
   });
