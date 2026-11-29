@@ -207,7 +207,7 @@ export type ModalModuleName =
   | 'BlankCaptchaModal'
   | 'ProtectCheckModal';
 
-export const modalModules: Record<ModalModuleName, Loadable<unknown>> = {
+export const modalModules: { [Name in ModalModuleName]: Loadable<Record<Name, unknown>> } = {
   SignInModal: componentModules.SignIn,
   SignUpModal: componentModules.SignUp,
   UserProfileModal: componentModules.UserProfile,
@@ -222,7 +222,7 @@ export const modalModules: Record<ModalModuleName, Loadable<unknown>> = {
 
 export type DrawerModuleName = 'Checkout' | 'PlanDetails' | 'SubscriptionDetails';
 
-export const drawerModules: Record<DrawerModuleName, Loadable<unknown>> = {
+export const drawerModules: { [Name in DrawerModuleName]: Loadable<Record<Name, unknown>> } = {
   Checkout: componentModules.Checkout,
   PlanDetails: componentModules.PlanDetails,
   SubscriptionDetails: componentModules.SubscriptionDetails,
