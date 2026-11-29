@@ -220,6 +220,12 @@ export const modalModules: { [Name in ModalModuleName]: Loadable<Record<Name, un
   ProtectCheckModal: componentModules.ProtectCheckModal,
 };
 
+export const modalCompanionModules: Partial<Record<ModalModuleName, Loadable<unknown>[]>> = {
+  SignInModal: [componentModules.SignUp, componentModules.Waitlist],
+  SignUpModal: [componentModules.SignIn, componentModules.Waitlist],
+  WaitlistModal: [componentModules.SignIn],
+};
+
 export type DrawerModuleName = 'Checkout' | 'PlanDetails' | 'SubscriptionDetails';
 
 export const drawerModules: { [Name in DrawerModuleName]: Loadable<Record<Name, unknown>> } = {

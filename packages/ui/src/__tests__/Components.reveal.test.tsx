@@ -403,6 +403,16 @@ describe('Clerk UI modals', () => {
     consoleError.mockRestore();
   });
 
+  it('load the components a modal renders at the same time as its own', async () => {
+    const renderer = await startClerkUI();
+    const controls = await renderer.ensureMounted();
+
+    controls.openModal('signIn', {});
+
+    await until(() => chunks.requests('SignUp') > 0 && chunks.requests('Waitlist') > 0);
+    expect(document.body.textContent).not.toContain('clerk:SignInModal');
+  });
+
   it('close a modal whose component failed to load instead of opening it later', async () => {
     const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
     const renderer = await startClerkUI();

@@ -1,7 +1,7 @@
 import { deprecated } from '@clerk/shared/deprecated';
 import type { ModuleManager } from '@clerk/shared/moduleManager';
 import { UNSAFE_PortalProvider } from '@clerk/shared/react';
-import React, { Suspense } from 'react';
+import React, { Suspense, useEffect } from 'react';
 
 import { ClerkContextProvider, EnvironmentProvider, ModuleManagerProvider, OptionsProvider } from '../contexts';
 import { AppearanceProvider } from '../customizables';
@@ -17,7 +17,7 @@ import { InternalThemeProvider } from '../styledSystem';
 import { StyleCacheProvider } from '../styledSystem/StyleCacheProvider';
 import type { AvailableComponentCtx } from '../types';
 import type { ClerkComponentName, DrawerModuleName, ModalModuleName } from './components';
-import { ClerkComponents, drawerModules, modalModules } from './components';
+import { ClerkComponents, drawerModules, modalCompanionModules, modalModules } from './components';
 import { createLoadable, gate, useLoaded } from './loadable';
 
 const OrganizationSwitcherPrefetch = gate(
@@ -115,6 +115,9 @@ type LazyModalRendererProps = React.PropsWithChildren<
 
 export const LazyModalRenderer = (props: LazyModalRendererProps) => {
   const module = useLoaded<unknown>(modalModules[props.componentName], { onFailed: props.onClose });
+  useEffect(() => {
+    modalCompanionModules[props.componentName]?.forEach(companion => void companion.load().catch(() => {}));
+  }, [props.componentName]);
   if (module === undefined) {
     return null;
   }
