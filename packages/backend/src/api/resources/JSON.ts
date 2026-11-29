@@ -270,8 +270,8 @@ export interface JwksKeyJSON {
   kty: string;
   kid: string;
   alg: string;
-  n?: string;
-  e?: string;
+  n: string;
+  e: string;
   crv?: string;
   x?: string;
   y?: string;

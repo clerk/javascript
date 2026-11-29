@@ -14,8 +14,8 @@ import {
   mockM2MJwtPayload,
   mockOAuthAccessTokenJwtPayload,
   pemEncodedPublicKey,
-  pemEncodedSignKey,
   signingJwks,
+  someOtherPublicKey,
 } from '../../fixtures';
 import {
   mockSignedOAuthAccessTokenJwt,
@@ -86,18 +86,6 @@ describe('tokens.verify(token, options)', () => {
     expect(data).toEqual(mockJwtPayload);
   });
 
-  it('verifies an RS384 session JWT with a pinned RSA PEM jwtKey', async () => {
-    const { data: token } = await signJwt({ ...mockJwtPayload }, pemEncodedSignKey, {
-      algorithm: 'RS384',
-      header: { typ: 'JWT', kid: 'ins_2GIoQhbUpy0hX7B2cVkuTMinXoD', cat: JWT_CATEGORY_SESSION_TOKEN },
-    });
-
-    const { data, errors } = await verifyToken(token!, { jwtKey: pemEncodedPublicKey });
-
-    expect(errors).toBeUndefined();
-    expect(data).toEqual(mockJwtPayload);
-  });
-
   it('verifies an ES256 session JWT with a pinned P-256 PEM jwtKey', async () => {
     const { data, errors } = await verifyToken(await createSignedEs256SessionJwt(), { jwtKey: ecPemEncodedPublicKey });
 
@@ -105,7 +93,7 @@ describe('tokens.verify(token, options)', () => {
     expect(data).toEqual(mockJwtPayload);
   });
 
-  describe('when the pinned RSA jwtKey cannot verify an ES256 session JWT', () => {
+  describe('when a pinned jwtKey and secretKey are both set', () => {
     let jwksRequests: number;
 
     beforeEach(() => {
@@ -142,6 +130,31 @@ describe('tokens.verify(token, options)', () => {
       });
 
       expect(errors?.[0].reason).toBe('jwk-kid-mismatch');
+    });
+
+    it('loads the RSA key from JWKS for an RS256 token when the pinned jwtKey is P-256', async () => {
+      const { data, errors } = await verifyToken(mockJwt, {
+        apiUrl: 'https://api.clerk.test',
+        jwtKey: ecPemEncodedPublicKey,
+        secretKey: 'a-valid-key',
+        skipJwksCache: true,
+      });
+
+      expect(errors).toBeUndefined();
+      expect(data).toEqual(mockJwtPayload);
+      expect(jwksRequests).toBe(1);
+    });
+
+    it('does not fetch JWKS when a compatible pinned jwtKey fails the signature check', async () => {
+      const { errors } = await verifyToken(mockJwt, {
+        apiUrl: 'https://api.clerk.test',
+        jwtKey: someOtherPublicKey,
+        secretKey: 'a-valid-key',
+        skipJwksCache: true,
+      });
+
+      expect(errors?.[0].reason).toBe('token-invalid-signature');
+      expect(jwksRequests).toBe(0);
     });
 
     it('rejects the token without fetching JWKS when secretKey is not set', async () => {

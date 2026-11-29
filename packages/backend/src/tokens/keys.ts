@@ -50,7 +50,7 @@ function getRemoteCache(scope: string): RemoteJwksCache {
         remoteCaches.delete(key);
       }
     }
-    cache = { keys: {}, lastUpdatedAt: 0 };
+    cache = { keys: Object.create(null), lastUpdatedAt: 0 };
     remoteCaches.set(scope, cache);
   }
   return cache;
@@ -64,7 +64,6 @@ const P256_SPKI_PREFIX = 'MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE';
 const P256_SPKI_LENGTH = 91;
 const P256_POINT_OFFSET = 26;
 const P256_COORDINATE_LENGTH = 32;
-const EC_PUBLIC_KEY_OID = [0x06, 0x07, 0x2a, 0x86, 0x48, 0xce, 0x3d, 0x02, 0x01];
 
 type LoadClerkJwkFromPemOptions = {
   kid: string;
@@ -87,14 +86,13 @@ export function loadClerkJwkFromPem(params: LoadClerkJwkFromPemOptions): JsonWeb
     });
   }
 
-  const spkiBase64 = pem.replace(PEM_HEADER, '').replace(PEM_TRAILER, '').replace(/\s/g, '');
+  const spkiBase64 = pem
+    .replace(PEM_HEADER, '')
+    .replace(PEM_TRAILER, '')
+    .replace(/\\n|\s/g, '');
 
   if (spkiBase64.startsWith(P256_SPKI_PREFIX)) {
     return p256JwkFromSpki(kid, decodeBase64(spkiBase64));
-  }
-
-  if (!spkiBase64.startsWith(RSA_PREFIX) && isEcSpki(decodeBase64(spkiBase64))) {
-    throw unsupportedJwtKeyError();
   }
 
   const modulus = pem
@@ -108,8 +106,7 @@ export function loadClerkJwkFromPem(params: LoadClerkJwkFromPemOptions): JsonWeb
 
   // https://datatracker.ietf.org/doc/html/rfc7517
   // The 'local-' kid prefix distinguishes locally derived JWKs from remote ones.
-  // No `alg`, so the same RSA key also verifies RS384 and RS512 tokens.
-  const jwk: JsonWebKeyWithKid = { kid: `local-${kid}`, kty: 'RSA', n: modulus, e: 'AQAB' };
+  const jwk: JsonWebKeyWithKid = { kid: `local-${kid}`, kty: 'RSA', alg: 'RS256', n: modulus, e: 'AQAB' };
   return jwk;
 }
 
@@ -139,14 +136,6 @@ function decodeBase64(value: string): Uint8Array | null {
   }
 }
 
-function isEcSpki(spki: Uint8Array | null): boolean {
-  if (!spki) {
-    return false;
-  }
-  const header = `,${Array.from(spki.subarray(0, 16)).join(',')},`;
-  return header.includes(`,${EC_PUBLIC_KEY_OID.join(',')},`);
-}
-
 function unsupportedJwtKeyError() {
   return new TokenVerificationError({
     action: TokenVerificationErrorAction.SetClerkJWTKey,
@@ -174,7 +163,7 @@ export async function loadClerkJwkFromPemOrRemote(params: LoadClerkJwkFromPemOrR
 
   const remoteJwk = await loadClerkJWKFromRemote(remoteOptions);
   logger.warnOnce(
-    `Clerk: The configured jwtKey cannot verify ${alg} tokens, so the signing key was loaded from JWKS. Update CLERK_JWT_KEY to the current JWT public key from the Clerk Dashboard.`,
+    `Clerk: A token used ${alg}, which the configured jwtKey cannot verify, so its key was loaded from JWKS. If your instance's signing key changed, update CLERK_JWT_KEY to the current JWT public key from the Clerk Dashboard.`,
   );
   return remoteJwk;
 }
@@ -246,7 +235,7 @@ export async function loadClerkJWKFromRemote(params: LoadClerkJWKFromRemoteOptio
       });
     }
 
-    const fetchedKeys: JsonWebKeyCache = {};
+    const fetchedKeys: JsonWebKeyCache = Object.create(null);
     for (const key of keys) {
       if (key.kid) {
         fetchedKeys[key.kid] = key;
@@ -322,7 +311,7 @@ function cacheHasExpired(cache: RemoteJwksCache) {
   const isExpired = Date.now() - cache.lastUpdatedAt >= MAX_CACHE_LAST_UPDATED_AT_SECONDS * 1000;
 
   if (isExpired) {
-    cache.keys = {};
+    cache.keys = Object.create(null);
   }
 
   return isExpired;
