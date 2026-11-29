@@ -2,7 +2,7 @@ import { isClerkAPIResponseError } from '@clerk/shared/error';
 import { isOrganizationId } from '@clerk/shared/internal/clerk-js/organization';
 import { __internal_useOrganizationBase, useAPIKeys, useClerk, useUser } from '@clerk/shared/react';
 import type { APIKeyResource } from '@clerk/shared/types';
-import { lazy, useState } from 'react';
+import { useState } from 'react';
 
 import { useProtect } from '@/ui/common';
 import { useAPIKeysContext, withCoreUserGuard } from '@/ui/contexts';
@@ -12,6 +12,7 @@ import { useCardState, withCardStateProvider } from '@/ui/elements/contexts';
 import { Pagination } from '@/ui/elements/Pagination';
 import { SearchInput } from '@/ui/elements/SearchInput';
 import { useDebounce } from '@/ui/hooks';
+import { createLoadable, gate } from '@/ui/lazyModules/loadable';
 import { mqu } from '@/ui/styledSystem';
 import { handleError } from '@/ui/utils/errorHandler';
 
@@ -26,16 +27,17 @@ type APIKeysPageProps = {
   revokeModalRoot?: React.MutableRefObject<HTMLElement | null>;
 };
 
-const RevokeAPIKeyConfirmationModal = lazy(() =>
-  import(/* webpackChunkName: "revoke-api-key-modal"*/ './RevokeAPIKeyConfirmationModal').then(module => ({
-    default: module.RevokeAPIKeyConfirmationModal,
-  })),
+const RevokeAPIKeyConfirmationModal = gate(
+  createLoadable(
+    'RevokeAPIKeyConfirmationModal',
+    () => import(/* webpackChunkName: "revoke-api-key-modal"*/ './RevokeAPIKeyConfirmationModal'),
+  ),
+  module => module.RevokeAPIKeyConfirmationModal,
 );
 
-const CopyAPIKeyModal = lazy(() =>
-  import(/* webpackChunkName: "copy-api-key-modal"*/ './CopyAPIKeyModal').then(module => ({
-    default: module.CopyAPIKeyModal,
-  })),
+const CopyAPIKeyModal = gate(
+  createLoadable('CopyAPIKeyModal', () => import(/* webpackChunkName: "copy-api-key-modal"*/ './CopyAPIKeyModal')),
+  module => module.CopyAPIKeyModal,
 );
 
 const apiKeysSearchDebounceMs = 500;

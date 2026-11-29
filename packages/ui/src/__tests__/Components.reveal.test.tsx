@@ -110,8 +110,9 @@ async function measureHostRetryDelay(operation: () => Promise<unknown> | void) {
   return host.committedAt! - resolvedAt;
 }
 
-async function startClerkUI() {
-  const { fixtures } = await createFixtures();
+async function startClerkUI(configure?: Parameters<typeof createFixtures>[0]) {
+  const { fixtures } = await createFixtures(configure);
+  fixtures.clerk.apiKeys.getAll = vi.fn().mockResolvedValue({ data: [], total_count: 0 });
   const { mountComponentRenderer } = await import('../Components');
   return mountComponentRenderer(
     () => fixtures.clerk as unknown as Clerk,
@@ -247,6 +248,21 @@ describe('host Suspense retries while Clerk UI loads', () => {
     });
     operation.coldChunks.forEach(chunks.resolve);
     await until(rendered(operation.rendered));
+
+    expect(delay).toBeLessThan(100);
+  });
+  it('are not delayed by mounting APIKeys', async () => {
+    const renderer = await startClerkUI(f => {
+      f.withUser({ email_addresses: ['test@clerk.com'] });
+    });
+    await renderer.ensureMounted({ preloadHint: 'APIKeys' });
+    const node = document.createElement('div');
+    document.body.appendChild(node);
+
+    const delay = await measureHostRetryDelay(async () => {
+      (await renderer.ensureMounted()).mountComponent({ name: 'APIKeys', appearanceKey: 'apiKeys', node, props: {} });
+    });
+    await until(() => node.childElementCount > 0);
 
     expect(delay).toBeLessThan(100);
   });
