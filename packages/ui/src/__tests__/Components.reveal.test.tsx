@@ -35,16 +35,6 @@ const chunks = vi.hoisted(() => {
   };
 });
 
-vi.mock('../components/UserAvatar', () => chunks.module('UserAvatar', ['UserAvatar']));
-vi.mock('../components/SignIn', () => chunks.module('SignIn', ['SignIn', 'SignInModal']));
-vi.mock('../components/SignUp', () => chunks.module('SignUp', ['SignUp', 'SignUpModal']));
-vi.mock('../components/Waitlist', () => chunks.module('Waitlist', ['Waitlist', 'WaitlistModal']));
-vi.mock('../components/Checkout', () => chunks.module('Checkout', ['Checkout']));
-vi.mock('../components/ImpersonationFab', () => chunks.module('ImpersonationFab', ['ImpersonationFab']));
-vi.mock('../components/prefetch-organization-list', () =>
-  chunks.module('OrganizationSwitcherPrefetch', ['OrganizationSwitcherPrefetch']),
-);
-
 const { createFixtures } = bindCreateFixtures('SignIn');
 
 const HOST_STAMP_EXPIRY_MS = 600;
@@ -141,6 +131,15 @@ afterAll(() => {
 beforeEach(() => {
   vi.resetModules();
   chunks.reset();
+  vi.doMock('../components/UserAvatar', () => chunks.module('UserAvatar', ['UserAvatar']));
+  vi.doMock('../components/SignIn', () => chunks.module('SignIn', ['SignIn', 'SignInModal']));
+  vi.doMock('../components/SignUp', () => chunks.module('SignUp', ['SignUp', 'SignUpModal']));
+  vi.doMock('../components/Waitlist', () => chunks.module('Waitlist', ['Waitlist', 'WaitlistModal']));
+  vi.doMock('../components/Checkout', () => chunks.module('Checkout', ['Checkout']));
+  vi.doMock('../components/ImpersonationFab', () => chunks.module('ImpersonationFab', ['ImpersonationFab']));
+  vi.doMock('../components/prefetch-organization-list', () =>
+    chunks.module('OrganizationSwitcherPrefetch', ['OrganizationSwitcherPrefetch']),
+  );
 });
 
 afterEach(() => {
