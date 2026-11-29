@@ -63,7 +63,7 @@ export function useLoaded<T>(loadable: Loadable<T>): T | undefined {
     if (loadable.peek() === undefined) {
       loadable.load().catch(ignore);
     }
-  }, [loadable]);
+  });
 
   return value;
 }

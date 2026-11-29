@@ -124,6 +124,27 @@ describe('gate', () => {
     expect(container.textContent).toBe('siblinghello adahello grace');
   });
 
+  it('retries a failed module when a mounted consumer renders again', async () => {
+    const { loader, attempts } = deferredLoader<GreetingModule>();
+    const Greeting = gate(createLoadable('greeting', loader), m => m.Greeting);
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+
+    const { container, rerender } = renderInSuspense(<Greeting name='ada' />);
+    await settle(() => attempts[0].reject(new Error('chunk failed')));
+    expect(container.textContent).toBe('');
+
+    rerender(
+      <Suspense fallback={<i>suspense fallback</i>}>
+        <Greeting name='grace' />
+      </Suspense>,
+    );
+    expect(loader).toHaveBeenCalledTimes(2);
+
+    await settle(() => attempts[1].resolve(greetingModule));
+
+    expect(container.textContent).toBe('hello grace');
+  });
+
   it('renders a preloaded module in the first commit', async () => {
     const loadable = createLoadable('greeting', () => Promise.resolve(greetingModule));
     const Greeting = gate(loadable, m => m.Greeting);

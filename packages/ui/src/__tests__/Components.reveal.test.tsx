@@ -20,12 +20,18 @@ const chunks = vi.hoisted(() => {
     }
     return deferred;
   };
+  let failing = new Set<string>();
   return {
     reset: () => {
       deferreds = new Map();
+      failing = new Set();
     },
     resolve: (name: string) => get(name).resolve(),
+    failNextLoad: (name: string) => failing.add(name),
     module: async (name: string, exportNames: string[]) => {
+      if (failing.delete(name)) {
+        throw new Error(`${name} chunk failed`);
+      }
       await get(name).promise;
       const { createElement } = await import('react');
       return Object.fromEntries(
@@ -261,5 +267,25 @@ describe('Clerk UI modals', () => {
     chunks.resolve('SignUp');
     chunks.resolve('Waitlist');
     await until(rendered(['clerk:SignUpModal', 'clerk:WaitlistModal']));
+  });
+
+  it('retry a component that failed to load when the modal opens again', async () => {
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const renderer = await startClerkUI();
+    const controls = await renderer.ensureMounted({ preloadHint: 'SignIn' });
+    chunks.resolve('SignIn');
+    chunks.resolve('SignUp');
+    chunks.resolve('Waitlist');
+    chunks.failNextLoad('Waitlist');
+
+    controls.openModal('signIn', {});
+    await until(() => consoleError.mock.calls.length > 0);
+    await until(rendered(['clerk:SignInModal', 'clerk:SignUpModal']));
+    expect(document.body.textContent).not.toContain('clerk:WaitlistModal');
+
+    (await renderer.ensureMounted({ preloadHint: 'SignIn' })).openModal('signIn', {});
+
+    await until(rendered(['clerk:WaitlistModal']));
+    consoleError.mockRestore();
   });
 });
