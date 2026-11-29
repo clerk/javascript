@@ -172,6 +172,20 @@ describe('tokens.loadClerkJWKFromRemote(options)', () => {
     await expect(load(mockRsaJwkKid)).rejects.toMatchObject({ reason: TokenVerificationErrorReason.JWKKidMismatch });
   });
 
+  it('shares one JWKS fetch between concurrent requests for an unknown kid', async () => {
+    let jwksRequests = 0;
+    server.use(
+      http.get('https://api.clerk.com/v1/jwks', () => {
+        jwksRequests++;
+        return HttpResponse.json({ keys: [mockRsaJwk, mockEcJwk] });
+      }),
+    );
+    const load = () => loadClerkJWKFromRemote({ secretKey: 'sk_test_concurrent', kid: mockEcJwk.kid });
+
+    await expect(Promise.all([load(), load(), load()])).resolves.toHaveLength(3);
+    expect(jwksRequests).toBe(1);
+  });
+
   it('retries five times with exponential back-off policy to fetch JWKS before it fails', async () => {
     server.use(
       http.get(

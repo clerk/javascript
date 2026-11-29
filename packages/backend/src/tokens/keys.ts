@@ -27,6 +27,7 @@ type JsonWebKeyCache = Record<string, JsonWebKeyWithKid>;
 type RemoteJwksCache = {
   keys: JsonWebKeyCache;
   lastUpdatedAt: number;
+  refresh?: Promise<void>;
 };
 
 /**
@@ -157,9 +158,11 @@ export async function loadVerificationKey(params: LoadVerificationKeyOptions): P
   }
 
   const remoteJwk = await loadClerkJWKFromRemote(remoteOptions);
-  logger.warnOnce(
-    `Clerk: A token used ${alg}, which the configured jwtKey cannot verify, so its key was loaded from JWKS. If your instance's signing key changed, update CLERK_JWT_KEY to the current JWT public key from the Clerk Dashboard.`,
-  );
+  if (isKeyCompatibleWithAlgorithm(remoteJwk, alg)) {
+    logger.warnOnce(
+      `Clerk: A token used ${alg}, which the configured jwtKey cannot verify, so its key was loaded from JWKS. If your instance's signing key changed, update CLERK_JWT_KEY to the current JWT public key from the Clerk Dashboard.`,
+    );
+  }
   return remoteJwk;
 }
 
@@ -219,25 +222,11 @@ export async function loadClerkJWKFromRemote(params: LoadClerkJWKFromRemoteOptio
         reason: TokenVerificationErrorReason.RemoteJWKFailedToLoad,
       });
     }
-    const fetcher = () => fetchJWKSFromBAPI(apiUrl, secretKey, apiVersion) as Promise<{ keys: JsonWebKeyWithKid[] }>;
-    const { keys } = await retry(fetcher);
-
-    if (!keys || !keys.length) {
-      throw new TokenVerificationError({
-        action: TokenVerificationErrorAction.ContactSupport,
-        message: 'The JWKS endpoint did not contain any signing keys. Contact support@clerk.com.',
-        reason: TokenVerificationErrorReason.RemoteJWKFailedToLoad,
-      });
-    }
-
-    const fetchedKeys = emptyKeyCache();
-    for (const key of keys) {
-      if (key.kid) {
-        fetchedKeys[key.kid] = key;
-      }
-    }
-    cache.keys = fetchedKeys;
-    cache.lastUpdatedAt = Date.now();
+    // Concurrent misses share one fetch, so a slower, older response cannot overwrite a newer key set.
+    cache.refresh ??= refreshRemoteCache(cache, apiUrl, secretKey, apiVersion).finally(() => {
+      cache.refresh = undefined;
+    });
+    await cache.refresh;
   }
 
   const jwk = cache.keys[kid];
@@ -299,6 +288,28 @@ async function fetchJWKSFromBAPI(apiUrl: string, key: string, apiVersion: string
   }
 
   return response.json();
+}
+
+async function refreshRemoteCache(cache: RemoteJwksCache, apiUrl: string, secretKey: string, apiVersion: string) {
+  const fetcher = () => fetchJWKSFromBAPI(apiUrl, secretKey, apiVersion) as Promise<{ keys: JsonWebKeyWithKid[] }>;
+  const { keys } = await retry(fetcher);
+
+  if (!keys || !keys.length) {
+    throw new TokenVerificationError({
+      action: TokenVerificationErrorAction.ContactSupport,
+      message: 'The JWKS endpoint did not contain any signing keys. Contact support@clerk.com.',
+      reason: TokenVerificationErrorReason.RemoteJWKFailedToLoad,
+    });
+  }
+
+  const fetchedKeys = emptyKeyCache();
+  for (const key of keys) {
+    if (key.kid) {
+      fetchedKeys[key.kid] = key;
+    }
+  }
+  cache.keys = fetchedKeys;
+  cache.lastUpdatedAt = Date.now();
 }
 
 function cacheHasExpired(cache: RemoteJwksCache) {
