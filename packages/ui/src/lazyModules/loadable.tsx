@@ -1,5 +1,7 @@
 import type React from 'react';
-import { useLayoutEffect, useSyncExternalStore } from 'react';
+import { useSyncExternalStore } from 'react';
+
+import { useSafeLayoutEffect } from '../hooks/useSafeLayoutEffect';
 
 type LoadableState<T> =
   | { status: 'idle' }
@@ -52,11 +54,12 @@ export function createLoadable<T>(name: string, loader: () => Promise<T>): Loada
 }
 
 const ignore = () => {};
+const nothingOnServer = () => undefined;
 
 export function useLoaded<T>(loadable: Loadable<T>): T | undefined {
-  const value = useSyncExternalStore(loadable.subscribe, loadable.peek, loadable.peek);
+  const value = useSyncExternalStore(loadable.subscribe, loadable.peek, nothingOnServer);
 
-  useLayoutEffect(() => {
+  useSafeLayoutEffect(() => {
     if (loadable.peek() === undefined) {
       loadable.load().catch(ignore);
     }

@@ -1,5 +1,7 @@
 import { act, render } from '@testing-library/react';
 import React, { StrictMode, Suspense, useLayoutEffect, useRef } from 'react';
+import { hydrateRoot } from 'react-dom/client';
+import { renderToString } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { createLoadable, gate } from '../loadable';
@@ -143,6 +145,30 @@ describe('gate', () => {
     await settle(() => attempts[1].resolve(greetingModule));
 
     expect(container.textContent).toBe('hello grace');
+  });
+
+  it('hydrates server HTML without a mismatch when the module has already loaded', async () => {
+    const loadable = createLoadable('greeting', () => Promise.resolve(greetingModule));
+    const Greeting = gate(loadable, m => m.Greeting);
+    const page = (
+      <div>
+        <Greeting name='ada' />
+      </div>
+    );
+    const container = document.createElement('div');
+    container.innerHTML = renderToString(page);
+    await loadable.load();
+    const consoleError = vi.spyOn(console, 'error');
+    const onRecoverableError = vi.fn();
+
+    await act(() => {
+      hydrateRoot(container, page, { onRecoverableError });
+      return Promise.resolve();
+    });
+
+    expect(container.textContent).toBe('hello ada');
+    expect(onRecoverableError).not.toHaveBeenCalled();
+    expect(consoleError).not.toHaveBeenCalled();
   });
 
   it('renders a preloaded module in the first commit', async () => {

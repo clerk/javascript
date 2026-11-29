@@ -30,6 +30,7 @@ import React, { Suspense, useCallback, useRef, useSyncExternalStore } from 'reac
 import type { AppearanceCascade } from './customizables/parseAppearance';
 // NOTE: Using `./hooks` instead of `./hooks/useClerkModalStateParams` will increase the bundle size
 import { useClerkModalStateParams } from './hooks/useClerkModalStateParams';
+import { useSafeLayoutEffect } from './hooks/useSafeLayoutEffect';
 import type { Appearance } from './internal/appearance';
 import type * as Renderers from './lazyModules/common';
 import type { ClerkComponentName } from './lazyModules/components';
@@ -57,11 +58,6 @@ import { warnAboutCustomizationWithoutPinning } from './utils/warnAboutCustomiza
 
 // Re-export for ClerkUI
 export { extractCssLayerNameFromAppearance };
-
-/**
- * Avoid importing from `@clerk/shared/react` to prevent extra dependencies being added to the bundle.
- */
-const useSafeLayoutEffect = typeof window !== 'undefined' ? React.useLayoutEffect : React.useEffect;
 
 export const ROOT_ELEMENT_ID = 'clerk-components';
 
