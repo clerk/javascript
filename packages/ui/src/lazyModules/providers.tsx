@@ -114,7 +114,7 @@ type LazyModalRendererProps = React.PropsWithChildren<
 >;
 
 export const LazyModalRenderer = (props: LazyModalRendererProps) => {
-  const module = useLoaded<unknown>(modalModules[props.componentName]);
+  const module = useLoaded<unknown>(modalModules[props.componentName], { onFailed: props.onClose });
   if (module === undefined) {
     return null;
   }
@@ -172,7 +172,10 @@ type LazyDrawerRendererProps = React.PropsWithChildren<
 >;
 
 export const LazyDrawerRenderer = (props: LazyDrawerRendererProps) => {
-  const module = useLoaded<unknown>(drawerModules[props.componentName]);
+  const module = useLoaded<unknown>(drawerModules[props.componentName], {
+    enabled: props.open,
+    onFailed: () => props.onOpenChange(false),
+  });
   if (module === undefined) {
     return null;
   }

@@ -21,15 +21,19 @@ const chunks = vi.hoisted(() => {
     return deferred;
   };
   let offline = new Set<string>();
+  let requests = new Map<string, number>();
   return {
     reset: () => {
       deferreds = new Map();
       offline = new Set();
+      requests = new Map();
     },
     resolve: (name: string) => get(name).resolve(),
     goOffline: (name: string) => offline.add(name),
     goOnline: (name: string) => offline.delete(name),
+    requests: (name: string) => requests.get(name) ?? 0,
     module: async (name: string, exportNames: string[]) => {
+      requests.set(name, (requests.get(name) ?? 0) + 1);
       if (offline.has(name)) {
         throw new Error(`${name} chunk failed`);
       }
@@ -49,6 +53,7 @@ const { createFixtures } = bindCreateFixtures('SignIn');
 
 const HOST_STAMP_EXPIRY_MS = 600;
 const HOST_RESOLVES_AFTER_OPERATION_MS = 150;
+const RETRY_WINDOW_MS = 1000;
 
 const sleep = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
 
@@ -148,6 +153,9 @@ beforeEach(() => {
   vi.doMock('../components/Waitlist', () => chunks.module('Waitlist', ['Waitlist', 'WaitlistModal']));
   vi.doMock('../components/BlankCaptchaModal', () => chunks.module('BlankCaptchaModal', ['BlankCaptchaModal']));
   vi.doMock('../components/ProtectCheckModal', () => chunks.module('ProtectCheckModal', ['ProtectCheckModal']));
+  vi.doMock('../components/UserVerification', () =>
+    chunks.module('UserVerification', ['UserVerification', 'UserVerificationModal']),
+  );
   vi.doMock('../components/Checkout', () => chunks.module('Checkout', ['Checkout']));
   vi.doMock('../components/ImpersonationFab', () => chunks.module('ImpersonationFab', ['ImpersonationFab']));
   vi.doMock('../components/prefetch-organization-list', () =>
@@ -392,6 +400,72 @@ describe('Clerk UI modals', () => {
 
     await until(rendered([`clerk:${chunk}`]));
     expect(document.querySelector('.cl-modalBackdrop')).not.toBeNull();
+    consoleError.mockRestore();
+  });
+
+  it('close a modal whose component failed to load instead of opening it later', async () => {
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const renderer = await startClerkUI();
+    const controls = await renderer.ensureMounted();
+    chunks.goOffline('SignIn');
+    chunks.resolve('SignIn');
+    chunks.resolve('UserAvatar');
+
+    controls.openModal('signIn', {});
+    await until(() => consoleError.mock.calls.length > 0);
+    chunks.goOnline('SignIn');
+    mountUserAvatar(controls);
+    await until(rendered(['clerk:UserAvatar']));
+    await sleep(HOST_RESOLVES_AFTER_OPERATION_MS);
+
+    expect(document.body.textContent).not.toContain('clerk:SignInModal');
+    expect(document.querySelector('.cl-modalBackdrop')).toBeNull();
+
+    controls.openModal('signIn', {});
+    await until(rendered(['clerk:SignInModal']));
+    consoleError.mockRestore();
+  });
+
+  it('cancel reverification when its component fails to load', async () => {
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const renderer = await startClerkUI();
+    const controls = await renderer.ensureMounted();
+    chunks.goOffline('UserVerification');
+    const afterVerificationCancelled = vi.fn();
+
+    controls.openModal('userVerification', { afterVerification: vi.fn(), afterVerificationCancelled });
+
+    await until(() => afterVerificationCancelled.mock.calls.length > 0);
+    expect(afterVerificationCancelled).toHaveBeenCalledTimes(1);
+    consoleError.mockRestore();
+  });
+
+  it('close a drawer whose component failed to load and leave it unloaded while closed', async () => {
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const renderer = await startClerkUI();
+    const controls = await renderer.ensureMounted();
+    chunks.goOffline('Checkout');
+    chunks.resolve('Checkout');
+    chunks.resolve('UserAvatar');
+    const onClose = vi.fn();
+
+    controls.openDrawer('checkout', { planId: 'plan_1', planPeriod: 'month', onClose });
+    await sleep(50);
+    expect(document.querySelector('.cl-drawerBackdrop')).toBeNull();
+    await until(() => onClose.mock.calls.length > 0);
+    const requestsWhenClosed = chunks.requests('Checkout');
+    mountUserAvatar(controls);
+    await until(rendered(['clerk:UserAvatar']));
+    await sleep(RETRY_WINDOW_MS);
+
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(chunks.requests('Checkout')).toBe(requestsWhenClosed);
+    expect(document.body.textContent).not.toContain('clerk:Checkout');
+
+    chunks.goOnline('Checkout');
+    controls.openDrawer('checkout', { planId: 'plan_1', planPeriod: 'month', onClose });
+    await until(rendered(['clerk:Checkout']));
+    expect(document.querySelector('.cl-drawerBackdrop')).not.toBeNull();
     consoleError.mockRestore();
   });
 });

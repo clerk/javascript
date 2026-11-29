@@ -56,16 +56,32 @@ export function createLoadable<T>(name: string, loader: () => Promise<T>): Loada
   };
 }
 
-const ignore = () => {};
 const nothingOnServer = () => undefined;
 
-export function useLoaded<T>(loadable: Loadable<T>): T | undefined {
+type UseLoadedOptions = {
+  enabled?: boolean;
+  onFailed?: () => void;
+};
+
+export function useLoaded<T>(
+  loadable: Loadable<T>,
+  { enabled = true, onFailed }: UseLoadedOptions = {},
+): T | undefined {
   const value = useSyncExternalStore(loadable.subscribe, loadable.peek, nothingOnServer);
 
   useSafeLayoutEffect(() => {
-    if (loadable.peek() === undefined) {
-      loadable.load().catch(ignore);
+    if (!enabled || loadable.peek() !== undefined) {
+      return;
     }
+    let active = true;
+    loadable.load().catch(() => {
+      if (active) {
+        onFailed?.();
+      }
+    });
+    return () => {
+      active = false;
+    };
   });
 
   return value;

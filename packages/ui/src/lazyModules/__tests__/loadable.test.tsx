@@ -4,7 +4,7 @@ import { hydrateRoot } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { createLoadable, gate } from '../loadable';
+import { createLoadable, gate, useLoaded } from '../loadable';
 
 type Greeting = (props: { name: string }) => React.ReactElement;
 type GreetingModule = { Greeting: Greeting; Farewell: Greeting };
@@ -33,8 +33,8 @@ const settle = (attempt: () => void) =>
 
 const RETRY_WINDOW_MS = 2000;
 
-async function failEveryAttempt(attempts: { reject: (error: unknown) => void }[], error: unknown) {
-  for (let attempt = 0; attempt < 3; attempt++) {
+async function failEveryAttempt(attempts: { reject: (error: unknown) => void }[], error: unknown, first = 0) {
+  for (let attempt = first; attempt < first + 3; attempt++) {
     await act(async () => {
       attempts[attempt].reject(error);
       await vi.advanceTimersByTimeAsync(RETRY_WINDOW_MS);
@@ -182,6 +182,49 @@ describe('gate', () => {
     await settle(() => attempts[3].resolve(greetingModule));
 
     expect(container.textContent).toBe('hello grace');
+  });
+
+  it('reports a failed load once to a mounted consumer, however often it renders', async () => {
+    vi.useFakeTimers();
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { loader, attempts } = deferredLoader<GreetingModule>();
+    const loadable = createLoadable('greeting', loader);
+    const onFailed = vi.fn();
+
+    function Consumer({ name }: { name: string }) {
+      const module = useLoaded(loadable, { onFailed });
+      return module ? <module.Greeting name={name} /> : null;
+    }
+
+    const { rerender, unmount } = render(<Consumer name='ada' />);
+    rerender(<Consumer name='grace' />);
+    rerender(<Consumer name='ada' />);
+    await failEveryAttempt(attempts, new Error('chunk failed'));
+
+    expect(onFailed).toHaveBeenCalledTimes(1);
+
+    rerender(<Consumer name='grace' />);
+    unmount();
+    await failEveryAttempt(attempts, new Error('chunk failed'), 3);
+
+    expect(onFailed).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not load while disabled', () => {
+    const { loader } = deferredLoader<GreetingModule>();
+    const loadable = createLoadable('greeting', loader);
+
+    function Consumer({ enabled }: { enabled: boolean }) {
+      useLoaded(loadable, { enabled });
+      return null;
+    }
+
+    const { rerender } = render(<Consumer enabled={false} />);
+    rerender(<Consumer enabled={false} />);
+    expect(loader).not.toHaveBeenCalled();
+
+    rerender(<Consumer enabled />);
+    expect(loader).toHaveBeenCalledTimes(1);
   });
 
   it('hydrates server HTML without a mismatch when the module has already loaded', async () => {
