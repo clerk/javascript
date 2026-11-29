@@ -31,9 +31,21 @@ const settle = (attempt: () => void) =>
     return Promise.resolve();
   });
 
+const RETRY_WINDOW_MS = 2000;
+
+async function failEveryAttempt(attempts: { reject: (error: unknown) => void }[], error: unknown) {
+  for (let attempt = 0; attempt < 3; attempt++) {
+    await act(async () => {
+      attempts[attempt].reject(error);
+      await vi.advanceTimersByTimeAsync(RETRY_WINDOW_MS);
+    });
+  }
+}
+
 const renderInSuspense = (ui: React.ReactNode) => render(<Suspense fallback={<i>suspense fallback</i>}>{ui}</Suspense>);
 
 afterEach(() => {
+  vi.useRealTimers();
   vi.restoreAllMocks();
 });
 
@@ -93,10 +105,33 @@ describe('gate', () => {
     expect(container.textContent).toBe('hello grace');
   });
 
-  it('keeps siblings mounted when the module fails and retries on the next mount', async () => {
+  it('retries a failed load after a delay without reporting an error', async () => {
+    vi.useFakeTimers();
     const { loader, attempts } = deferredLoader<GreetingModule>();
-    const loadable = createLoadable('greeting', loader);
-    const Greeting = gate(loadable, m => m.Greeting);
+    const Greeting = gate(createLoadable('greeting', loader), m => m.Greeting);
+    const consoleError = vi.spyOn(console, 'error');
+
+    const { container, rerender } = renderInSuspense(<Greeting name='ada' />);
+    await settle(() => attempts[0].reject(new Error('chunk failed')));
+    rerender(
+      <Suspense fallback={<i>suspense fallback</i>}>
+        <Greeting name='grace' />
+      </Suspense>,
+    );
+    expect(loader).toHaveBeenCalledTimes(1);
+
+    await act(() => vi.advanceTimersByTimeAsync(RETRY_WINDOW_MS));
+    expect(loader).toHaveBeenCalledTimes(2);
+    await settle(() => attempts[1].resolve(greetingModule));
+
+    expect(container.textContent).toBe('hello grace');
+    expect(consoleError).not.toHaveBeenCalled();
+  });
+
+  it('keeps siblings mounted when every attempt fails and retries on the next mount', async () => {
+    vi.useFakeTimers();
+    const { loader, attempts } = deferredLoader<GreetingModule>();
+    const Greeting = gate(createLoadable('greeting', loader), m => m.Greeting);
     const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
     const error = new Error('chunk failed');
 
@@ -106,9 +141,10 @@ describe('gate', () => {
         <Greeting name='ada' />
       </>,
     );
-    await settle(() => attempts[0].reject(error));
+    await failEveryAttempt(attempts, error);
 
     expect(container.textContent).toBe('sibling');
+    expect(loader).toHaveBeenCalledTimes(3);
     expect(consoleError).toHaveBeenCalledTimes(1);
     expect(consoleError).toHaveBeenCalledWith('[Clerk UI] Failed to load "greeting"', error);
 
@@ -119,20 +155,21 @@ describe('gate', () => {
         <Greeting name='grace' />
       </Suspense>,
     );
-    expect(loader).toHaveBeenCalledTimes(2);
+    expect(loader).toHaveBeenCalledTimes(4);
 
-    await settle(() => attempts[1].resolve(greetingModule));
+    await settle(() => attempts[3].resolve(greetingModule));
 
     expect(container.textContent).toBe('siblinghello adahello grace');
   });
 
-  it('retries a failed module when a mounted consumer renders again', async () => {
+  it('loads again when a mounted consumer renders after every attempt failed', async () => {
+    vi.useFakeTimers();
     const { loader, attempts } = deferredLoader<GreetingModule>();
     const Greeting = gate(createLoadable('greeting', loader), m => m.Greeting);
     vi.spyOn(console, 'error').mockImplementation(() => {});
 
     const { container, rerender } = renderInSuspense(<Greeting name='ada' />);
-    await settle(() => attempts[0].reject(new Error('chunk failed')));
+    await failEveryAttempt(attempts, new Error('chunk failed'));
     expect(container.textContent).toBe('');
 
     rerender(
@@ -140,39 +177,11 @@ describe('gate', () => {
         <Greeting name='grace' />
       </Suspense>,
     );
-    expect(loader).toHaveBeenCalledTimes(2);
+    expect(loader).toHaveBeenCalledTimes(4);
 
-    await settle(() => attempts[1].resolve(greetingModule));
+    await settle(() => attempts[3].resolve(greetingModule));
 
     expect(container.textContent).toBe('hello grace');
-  });
-
-  it('stops retrying a module after three failed loads', async () => {
-    const { loader, attempts } = deferredLoader<GreetingModule>();
-    const loadable = createLoadable('greeting', loader);
-    const Greeting = gate(loadable, m => m.Greeting);
-    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
-    const lastError = new Error('chunk failed for good');
-    const page = (name: string) => (
-      <Suspense fallback={<i>suspense fallback</i>}>
-        <Greeting name={name} />
-      </Suspense>
-    );
-
-    const { container, rerender } = render(page('ada'));
-    await settle(() => attempts[0].reject(new Error('chunk failed')));
-    rerender(page('grace'));
-    await settle(() => attempts[1].reject(new Error('chunk failed')));
-    rerender(page('ada'));
-    await settle(() => attempts[2].reject(lastError));
-    rerender(page('grace'));
-    rerender(page('ada'));
-
-    expect(loader).toHaveBeenCalledTimes(3);
-    expect(consoleError).toHaveBeenCalledTimes(3);
-    expect(container.textContent).toBe('');
-    await expect(loadable.load()).rejects.toBe(lastError);
-    expect(loader).toHaveBeenCalledTimes(3);
   });
 
   it('hydrates server HTML without a mismatch when the module has already loaded', async () => {

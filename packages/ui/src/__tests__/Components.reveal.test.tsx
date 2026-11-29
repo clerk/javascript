@@ -20,16 +20,17 @@ const chunks = vi.hoisted(() => {
     }
     return deferred;
   };
-  let failing = new Set<string>();
+  let offline = new Set<string>();
   return {
     reset: () => {
       deferreds = new Map();
-      failing = new Set();
+      offline = new Set();
     },
     resolve: (name: string) => get(name).resolve(),
-    failNextLoad: (name: string) => failing.add(name),
+    goOffline: (name: string) => offline.add(name),
+    goOnline: (name: string) => offline.delete(name),
     module: async (name: string, exportNames: string[]) => {
-      if (failing.delete(name)) {
+      if (offline.has(name)) {
         throw new Error(`${name} chunk failed`);
       }
       await get(name).promise;
@@ -113,7 +114,7 @@ async function measureHostRetryDelay(operation: () => Promise<unknown> | void) {
   return host.committedAt! - resolvedAt;
 }
 
-async function startClerkUI(configure?: Parameters<typeof createFixtures>[0]) {
+async function startClerkUI(configure: Parameters<typeof createFixtures>[0] = () => {}) {
   const { fixtures } = await createFixtures(configure);
   fixtures.clerk.apiKeys.getAll = vi.fn().mockResolvedValue({ data: [], total_count: 0 });
   const { mountComponentRenderer } = await import('../Components');
@@ -301,13 +302,14 @@ describe('Clerk UI modals', () => {
     chunks.resolve('SignIn');
     chunks.resolve('SignUp');
     chunks.resolve('Waitlist');
-    chunks.failNextLoad('Waitlist');
+    chunks.goOffline('Waitlist');
 
     controls.openModal('signIn', {});
     await until(() => consoleError.mock.calls.length > 0);
     await until(rendered(['clerk:SignInModal', 'clerk:SignUpModal']));
     expect(document.body.textContent).not.toContain('clerk:WaitlistModal');
 
+    chunks.goOnline('Waitlist');
     (await renderer.ensureMounted({ preloadHint: 'SignIn' })).openModal('signIn', {});
 
     await until(rendered(['clerk:WaitlistModal']));
@@ -327,10 +329,42 @@ describe('Clerk UI modals', () => {
     await sleep(50);
     chunks.resolve('SignIn');
     await until(rendered(['clerk:SignInModal']));
-    await sleep(50);
 
-    const signIn = [...document.querySelectorAll('button')].find(button => button.textContent === 'clerk:SignInModal');
-    expect(document.activeElement).toBe(signIn);
+    await until(() => document.activeElement?.matches('button') === true);
+    expect(document.activeElement?.textContent).toBe('clerk:SignInModal');
+  });
+
+  it('load a component after a brief outage without opening the modal again', async () => {
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const renderer = await startClerkUI();
+    const controls = await renderer.ensureMounted();
+    chunks.goOffline('SignIn');
+    chunks.resolve('SignIn');
+
+    controls.openModal('signIn', {});
+    setTimeout(() => chunks.goOnline('SignIn'), 50);
+
+    await until(rendered(['clerk:SignInModal']));
+    expect(consoleError).not.toHaveBeenCalled();
+    consoleError.mockRestore();
+  });
+
+  it('load a component once the network is back after it failed repeatedly', async () => {
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const renderer = await startClerkUI();
+    const controls = await renderer.ensureMounted();
+    chunks.goOffline('SignIn');
+    chunks.resolve('SignIn');
+
+    for (let failures = 1; failures <= 3; failures++) {
+      controls.openModal('signIn', {});
+      await until(() => consoleError.mock.calls.length >= failures);
+    }
+    chunks.goOnline('SignIn');
+    controls.openModal('signIn', {});
+
+    await until(rendered(['clerk:SignInModal']));
+    consoleError.mockRestore();
   });
 
   it.each([
@@ -342,17 +376,17 @@ describe('Clerk UI modals', () => {
     document.body.appendChild(page);
     const renderer = await startClerkUI();
     const controls = await renderer.ensureMounted();
-    chunks.failNextLoad(chunk);
+    chunks.goOffline(chunk);
 
     controls.openModal(modal, {} as any);
     await until(() => consoleError.mock.calls.length > 0);
-    await sleep(50);
 
     expect(document.querySelector('.cl-modalBackdrop')).toBeNull();
     expect(document.body.style.overflow).toBe('');
     expect(page.hasAttribute('inert')).toBe(false);
     expect(page.getAttribute('aria-hidden')).toBeNull();
 
+    chunks.goOnline(chunk);
     chunks.resolve(chunk);
     (await renderer.ensureMounted()).openModal(modal, {} as any);
 

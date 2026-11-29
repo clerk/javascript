@@ -1,15 +1,15 @@
+import { retry } from '@clerk/shared/retry';
 import type React from 'react';
 import { useSyncExternalStore } from 'react';
 
 import { useSafeLayoutEffect } from '../hooks/useSafeLayoutEffect';
 
-const MAX_LOAD_ATTEMPTS = 3;
+const LOAD_ATTEMPTS = 3;
 
 type LoadableState<T> =
-  | { status: 'idle'; failures: number }
+  | { status: 'idle' }
   | { status: 'loading'; promise: Promise<T> }
-  | { status: 'loaded'; value: T }
-  | { status: 'failed'; promise: Promise<T> };
+  | { status: 'loaded'; value: T };
 
 export type Loadable<T> = {
   peek: () => T | undefined;
@@ -18,25 +18,24 @@ export type Loadable<T> = {
 };
 
 export function createLoadable<T>(name: string, loader: () => Promise<T>): Loadable<T> {
-  let state: LoadableState<T> = { status: 'idle', failures: 0 };
+  let state: LoadableState<T> = { status: 'idle' };
   const listeners = new Set<() => void>();
 
   const load = (): Promise<T> => {
     if (state.status === 'loaded') {
       return Promise.resolve(state.value);
     }
-    if (state.status === 'loading' || state.status === 'failed') {
+    if (state.status === 'loading') {
       return state.promise;
     }
-    const failures = state.failures + 1;
-    const promise = new Promise<T>(resolve => resolve(loader())).then(
+    const promise = retry(loader, { shouldRetry: (_, iterations) => iterations < LOAD_ATTEMPTS }).then(
       value => {
         state = { status: 'loaded', value };
         listeners.forEach(listener => listener());
         return value;
       },
       error => {
-        state = failures < MAX_LOAD_ATTEMPTS ? { status: 'idle', failures } : { status: 'failed', promise };
+        state = { status: 'idle' };
         console.error(`[Clerk UI] Failed to load "${name}"`, error);
         throw error;
       },
