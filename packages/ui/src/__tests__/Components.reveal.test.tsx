@@ -35,7 +35,10 @@ const chunks = vi.hoisted(() => {
       await get(name).promise;
       const { createElement } = await import('react');
       return Object.fromEntries(
-        exportNames.map(exportName => [exportName, () => createElement('span', null, `clerk:${exportName}`)]),
+        exportNames.map(exportName => [
+          exportName,
+          () => createElement('button', { type: 'button' }, `clerk:${exportName}`),
+        ]),
       );
     },
   };
@@ -142,6 +145,8 @@ beforeEach(() => {
   vi.doMock('../components/SignIn', () => chunks.module('SignIn', ['SignIn', 'SignInModal']));
   vi.doMock('../components/SignUp', () => chunks.module('SignUp', ['SignUp', 'SignUpModal']));
   vi.doMock('../components/Waitlist', () => chunks.module('Waitlist', ['Waitlist', 'WaitlistModal']));
+  vi.doMock('../components/BlankCaptchaModal', () => chunks.module('BlankCaptchaModal', ['BlankCaptchaModal']));
+  vi.doMock('../components/ProtectCheckModal', () => chunks.module('ProtectCheckModal', ['ProtectCheckModal']));
   vi.doMock('../components/Checkout', () => chunks.module('Checkout', ['Checkout']));
   vi.doMock('../components/ImpersonationFab', () => chunks.module('ImpersonationFab', ['ImpersonationFab']));
   vi.doMock('../components/prefetch-organization-list', () =>
@@ -152,6 +157,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanups.splice(0).forEach(cleanup => cleanup());
   document.body.innerHTML = '';
+  document.body.removeAttribute('style');
 });
 
 type Operation = {
@@ -302,6 +308,53 @@ describe('Clerk UI modals', () => {
     (await renderer.ensureMounted({ preloadHint: 'SignIn' })).openModal('signIn', {});
 
     await until(rendered(['clerk:WaitlistModal']));
+    consoleError.mockRestore();
+  });
+
+  it.each(['preloaded', 'still loading'])('focus the modal component when its chunk is %s', async chunkState => {
+    const renderer = await startClerkUI();
+    const controls = await renderer.ensureMounted({ preloadHint: 'SignIn' });
+    if (chunkState === 'preloaded') {
+      chunks.resolve('SignIn');
+      const { preloadComponent } = await import('../lazyModules/components');
+      await preloadComponent('SignIn');
+    }
+
+    controls.openModal('signIn', {});
+    await sleep(50);
+    chunks.resolve('SignIn');
+    await until(rendered(['clerk:SignInModal']));
+    await sleep(50);
+
+    const signIn = [...document.querySelectorAll('button')].find(button => button.textContent === 'clerk:SignInModal');
+    expect(document.activeElement).toBe(signIn);
+  });
+
+  it.each([
+    { modal: 'blankCaptcha', chunk: 'BlankCaptchaModal' },
+    { modal: 'protectCheck', chunk: 'ProtectCheckModal' },
+  ] as const)('leave the page usable when the $chunk chunk fails to load', async ({ modal, chunk }) => {
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const page = document.createElement('main');
+    document.body.appendChild(page);
+    const renderer = await startClerkUI();
+    const controls = await renderer.ensureMounted();
+    chunks.failNextLoad(chunk);
+
+    controls.openModal(modal, {} as any);
+    await until(() => consoleError.mock.calls.length > 0);
+    await sleep(50);
+
+    expect(document.querySelector('.cl-modalBackdrop')).toBeNull();
+    expect(document.body.style.overflow).toBe('');
+    expect(page.hasAttribute('inert')).toBe(false);
+    expect(page.getAttribute('aria-hidden')).toBeNull();
+
+    chunks.resolve(chunk);
+    (await renderer.ensureMounted()).openModal(modal, {} as any);
+
+    await until(rendered([`clerk:${chunk}`]));
+    expect(document.querySelector('.cl-modalBackdrop')).not.toBeNull();
     consoleError.mockRestore();
   });
 });

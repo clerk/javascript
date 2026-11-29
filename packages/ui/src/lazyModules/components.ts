@@ -195,6 +195,31 @@ export const ClerkComponents = {
 
 export type ClerkComponentName = keyof typeof ClerkComponents;
 
+export type ModalModuleName =
+  | 'SignInModal'
+  | 'SignUpModal'
+  | 'UserProfileModal'
+  | 'UserVerificationModal'
+  | 'OrganizationProfileModal'
+  | 'InviteMembersModal'
+  | 'CreateOrganizationModal'
+  | 'WaitlistModal'
+  | 'BlankCaptchaModal'
+  | 'ProtectCheckModal';
+
+export const modalModules: Record<ModalModuleName, Loadable<unknown>> = {
+  SignInModal: componentModules.SignIn,
+  SignUpModal: componentModules.SignUp,
+  UserProfileModal: componentModules.UserProfile,
+  UserVerificationModal: componentModules.UserVerification,
+  OrganizationProfileModal: componentModules.OrganizationProfile,
+  InviteMembersModal: componentModules.InviteMembers,
+  CreateOrganizationModal: componentModules.CreateOrganization,
+  WaitlistModal: componentModules.Waitlist,
+  BlankCaptchaModal: componentModules.BlankCaptchaModal,
+  ProtectCheckModal: componentModules.ProtectCheckModal,
+};
+
 export type DrawerModuleName = 'Checkout' | 'PlanDetails' | 'SubscriptionDetails';
 
 export const drawerModules: Record<DrawerModuleName, Loadable<unknown>> = {

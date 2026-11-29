@@ -16,8 +16,8 @@ import type { ThemableCssProp } from '../styledSystem';
 import { InternalThemeProvider } from '../styledSystem';
 import { StyleCacheProvider } from '../styledSystem/StyleCacheProvider';
 import type { AvailableComponentCtx } from '../types';
-import type { ClerkComponentName, DrawerModuleName } from './components';
-import { ClerkComponents, drawerModules } from './components';
+import type { ClerkComponentName, DrawerModuleName, ModalModuleName } from './components';
+import { ClerkComponents, drawerModules, modalModules } from './components';
 import { createLoadable, gate, useLoaded } from './loadable';
 
 const OrganizationSwitcherPrefetch = gate(
@@ -99,7 +99,7 @@ type ModalProps = React.ComponentProps<typeof Modal>;
 
 type LazyModalRendererProps = React.PropsWithChildren<
   {
-    componentName: ClerkComponentName;
+    componentName: ModalModuleName;
     flowName?: FlowMetadata['flow'];
     startPath?: string;
     onClose?: ModalProps['handleClose'];
@@ -114,6 +114,11 @@ type LazyModalRendererProps = React.PropsWithChildren<
 >;
 
 export const LazyModalRenderer = (props: LazyModalRendererProps) => {
+  const module = useLoaded(modalModules[props.componentName]);
+  if (module === undefined) {
+    return null;
+  }
+
   return (
     <Suspense fallback={''}>
       <AppearanceProvider
