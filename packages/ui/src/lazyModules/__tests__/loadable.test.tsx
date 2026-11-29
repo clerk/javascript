@@ -2,7 +2,7 @@ import { act, render } from '@testing-library/react';
 import React, { StrictMode, Suspense, useLayoutEffect, useRef } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { createLoadable, gate, useAllLoaded } from '../loadable';
+import { createLoadable, gate } from '../loadable';
 
 type Greeting = (props: { name: string }) => React.ReactElement;
 type GreetingModule = { Greeting: Greeting; Farewell: Greeting };
@@ -145,27 +145,5 @@ describe('gate', () => {
     );
 
     expect(firstCommit).toBe('hello ada');
-  });
-});
-
-describe('useAllLoaded', () => {
-  it('reports ready only once every module has loaded', async () => {
-    const first = deferredLoader<string>();
-    const second = deferredLoader<string>();
-    const group = [createLoadable('first', first.loader), createLoadable('second', second.loader)];
-
-    function Group() {
-      return useAllLoaded(group) ? <span>ready</span> : null;
-    }
-
-    const { container } = renderInSuspense(<Group />);
-    expect(first.loader).toHaveBeenCalledTimes(1);
-    expect(second.loader).toHaveBeenCalledTimes(1);
-
-    await settle(() => first.attempts[0].resolve('first'));
-    expect(container.textContent).toBe('');
-
-    await settle(() => second.attempts[0].resolve('second'));
-    expect(container.textContent).toBe('ready');
   });
 });

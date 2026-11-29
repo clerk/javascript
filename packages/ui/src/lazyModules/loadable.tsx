@@ -1,5 +1,5 @@
 import type React from 'react';
-import { useCallback, useLayoutEffect, useSyncExternalStore } from 'react';
+import { useLayoutEffect, useSyncExternalStore } from 'react';
 
 type LoadableState<T> =
   | { status: 'idle' }
@@ -55,28 +55,6 @@ export function createLoadable<T>(name: string, loader: () => Promise<T>): Loada
 }
 
 const ignore = () => {};
-
-export function useAllLoaded(loadables: readonly Loadable<unknown>[]): boolean {
-  const subscribe = useCallback(
-    (onChange: () => void) => {
-      const unsubscribes = loadables.map(loadable => loadable.subscribe(onChange));
-      return () => unsubscribes.forEach(unsubscribe => unsubscribe());
-    },
-    [loadables],
-  );
-  const allLoaded = useCallback(() => loadables.every(loadable => loadable.peek() !== undefined), [loadables]);
-  const ready = useSyncExternalStore(subscribe, allLoaded, allLoaded);
-
-  useLayoutEffect(() => {
-    loadables.forEach(loadable => {
-      if (loadable.peek() === undefined) {
-        loadable.load().catch(ignore);
-      }
-    });
-  }, [loadables]);
-
-  return ready;
-}
 
 export function useLoaded<T>(loadable: Loadable<T>): T | undefined {
   const value = useSyncExternalStore(loadable.subscribe, loadable.peek, loadable.peek);

@@ -195,20 +195,10 @@ export const ClerkComponents = {
 
 export type ClerkComponentName = keyof typeof ClerkComponents;
 
-export const rendererModules = {
-  SignInModal: [componentModules.SignIn, componentModules.SignUp, componentModules.Waitlist],
-  SignUpModal: [componentModules.SignIn, componentModules.SignUp, componentModules.Waitlist],
-  WaitlistModal: [componentModules.Waitlist, componentModules.SignIn],
-  UserProfileModal: [componentModules.UserProfile],
-  UserVerificationModal: [componentModules.UserVerification],
-  OrganizationProfileModal: [componentModules.OrganizationProfile],
-  InviteMembersModal: [componentModules.InviteMembers],
-  CreateOrganizationModal: [componentModules.CreateOrganization],
-  BlankCaptchaModal: [componentModules.BlankCaptchaModal],
-  ProtectCheckModal: [componentModules.ProtectCheckModal],
-  Checkout: [componentModules.Checkout],
-  PlanDetails: [componentModules.PlanDetails],
-  SubscriptionDetails: [componentModules.SubscriptionDetails],
-} satisfies Partial<Record<ClerkComponentName, readonly Loadable<unknown>[]>>;
+export type DrawerModuleName = 'Checkout' | 'PlanDetails' | 'SubscriptionDetails';
 
-export type RendererModuleName = keyof typeof rendererModules;
+export const drawerModules: Record<DrawerModuleName, Loadable<unknown>> = {
+  Checkout: componentModules.Checkout,
+  PlanDetails: componentModules.PlanDetails,
+  SubscriptionDetails: componentModules.SubscriptionDetails,
+};

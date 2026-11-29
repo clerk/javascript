@@ -245,3 +245,21 @@ describe('host Suspense retries while Clerk UI loads', () => {
     expect(delay).toBeLessThan(100);
   });
 });
+
+describe('Clerk UI modals', () => {
+  it('show the modal while the components it renders are still loading', async () => {
+    const renderer = await startClerkUI();
+    const controls = await renderer.ensureMounted({ preloadHint: 'SignIn' });
+    chunks.resolve('SignIn');
+
+    controls.openModal('signIn', {});
+    await until(rendered(['clerk:SignInModal']));
+
+    expect(document.querySelector('.cl-modalBackdrop')).not.toBeNull();
+    expect(document.body.textContent).not.toContain('clerk:SignUpModal');
+
+    chunks.resolve('SignUp');
+    chunks.resolve('Waitlist');
+    await until(rendered(['clerk:SignUpModal', 'clerk:WaitlistModal']));
+  });
+});

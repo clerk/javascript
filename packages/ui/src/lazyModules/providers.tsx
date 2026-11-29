@@ -16,9 +16,9 @@ import type { ThemableCssProp } from '../styledSystem';
 import { InternalThemeProvider } from '../styledSystem';
 import { StyleCacheProvider } from '../styledSystem/StyleCacheProvider';
 import type { AvailableComponentCtx } from '../types';
-import type { ClerkComponentName, RendererModuleName } from './components';
-import { ClerkComponents, rendererModules } from './components';
-import { createLoadable, gate, useAllLoaded } from './loadable';
+import type { ClerkComponentName, DrawerModuleName } from './components';
+import { ClerkComponents, drawerModules } from './components';
+import { createLoadable, gate, useLoaded } from './loadable';
 
 const OrganizationSwitcherPrefetch = gate(
   createLoadable(
@@ -99,7 +99,7 @@ type ModalProps = React.ComponentProps<typeof Modal>;
 
 type LazyModalRendererProps = React.PropsWithChildren<
   {
-    componentName: RendererModuleName;
+    componentName: ClerkComponentName;
     flowName?: FlowMetadata['flow'];
     startPath?: string;
     onClose?: ModalProps['handleClose'];
@@ -114,11 +114,6 @@ type LazyModalRendererProps = React.PropsWithChildren<
 >;
 
 export const LazyModalRenderer = (props: LazyModalRendererProps) => {
-  const ready = useAllLoaded(rendererModules[props.componentName]);
-  if (!ready) {
-    return null;
-  }
-
   return (
     <Suspense fallback={''}>
       <AppearanceProvider
@@ -162,7 +157,7 @@ type DrawerProps = Parameters<typeof Drawer.Root>[0];
 
 type LazyDrawerRendererProps = React.PropsWithChildren<
   {
-    componentName: RendererModuleName;
+    componentName: DrawerModuleName;
     flowName?: FlowMetadata['flow'];
     open: DrawerProps['open'];
     onOpenChange: DrawerProps['onOpenChange'];
@@ -172,8 +167,8 @@ type LazyDrawerRendererProps = React.PropsWithChildren<
 >;
 
 export const LazyDrawerRenderer = (props: LazyDrawerRendererProps) => {
-  const ready = useAllLoaded(rendererModules[props.componentName]);
-  if (!ready) {
+  const module = useLoaded(drawerModules[props.componentName]);
+  if (module === undefined) {
     return null;
   }
 
