@@ -204,7 +204,7 @@ export const LazyDrawerRenderer = (props: LazyDrawerRendererProps) => {
 
 /**
  * This component automatically mounts when impersonating, without a user action.
- * We want to hotload the /ui dependencies only if we're actually impersonating.
+ * The ImpersonationFab chunk loads only if we're actually impersonating.
  */
 export const LazyImpersonationFabProvider = (
   props: React.PropsWithChildren<{ globalAppearance: Appearance | undefined }>,

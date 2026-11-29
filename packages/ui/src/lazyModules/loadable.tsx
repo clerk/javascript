@@ -4,11 +4,9 @@ import { useLayoutEffect, useSyncExternalStore } from 'react';
 type LoadableState<T> =
   | { status: 'idle' }
   | { status: 'loading'; promise: Promise<T> }
-  | { status: 'loaded'; value: T }
-  | { status: 'failed'; error: unknown };
+  | { status: 'loaded'; value: T };
 
 export type Loadable<T> = {
-  name: string;
   peek: () => T | undefined;
   load: () => Promise<T>;
   subscribe: (onChange: () => void) => () => void;
@@ -32,7 +30,7 @@ export function createLoadable<T>(name: string, loader: () => Promise<T>): Loada
         return value;
       },
       error => {
-        state = { status: 'failed', error };
+        state = { status: 'idle' };
         console.error(`[Clerk UI] Failed to load "${name}"`, error);
         throw error;
       },
@@ -42,7 +40,6 @@ export function createLoadable<T>(name: string, loader: () => Promise<T>): Loada
   };
 
   return {
-    name,
     peek: () => (state.status === 'loaded' ? state.value : undefined),
     load,
     subscribe: onChange => {
