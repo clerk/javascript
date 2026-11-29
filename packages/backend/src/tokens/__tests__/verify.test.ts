@@ -619,6 +619,30 @@ describe('tokens.verifyMachineAuthToken(token, options)', () => {
       expect(result.errors?.[0].message).toBe('Unexpected error');
       expect(result.errors?.[0].code).toBe('unexpected-error');
     });
+
+    it('preserves API error message and status for non-401/404 responses', async () => {
+      const token = 'oat_8XOIucKvqHVr5tYP123456789abcdefghij';
+
+      server.use(
+        http.post('https://api.clerk.test/oauth_applications/access_tokens/verify', () => {
+          return HttpResponse.json({ errors: [{ message: 'Access denied' }] }, { status: 403 });
+        }),
+      );
+
+      const result = await verifyMachineAuthToken(token, {
+        apiUrl: 'https://api.clerk.test',
+        secretKey: 'a-valid-key',
+      });
+
+      expect(result.tokenType).toBe('oauth_token');
+      expect(result.data).toBeUndefined();
+      expect(result.errors).toHaveLength(1);
+      expect(result.errors?.[0]).toMatchObject({
+        code: 'unexpected-error',
+        message: 'Access denied',
+        status: 403,
+      });
+    });
   });
 
   describe('verifyOAuthToken with JWT', () => {
