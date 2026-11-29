@@ -1,4 +1,3 @@
-import { isomorphicAtob } from '@clerk/shared/isomorphicAtob';
 import { logger } from '@clerk/shared/logger';
 
 import {
@@ -15,6 +14,7 @@ import {
   TokenVerificationErrorReason,
 } from '../errors';
 import { algs, isKeyCompatibleWithAlgorithm } from '../jwt/algorithms';
+import { pemToBuffer } from '../jwt/cryptoKeys';
 import { runtime } from '../runtime';
 import { joinPaths } from '../util/path';
 import { base64url } from '../util/rfc4648';
@@ -38,6 +38,10 @@ type RemoteJwksCache = {
  */
 const remoteCaches = new Map<string, RemoteJwksCache>();
 
+function emptyKeyCache(): JsonWebKeyCache {
+  return Object.create(null);
+}
+
 /**
  * The scope is held in memory only as a Map key. It is never logged or surfaced in errors.
  */
@@ -50,7 +54,7 @@ function getRemoteCache(scope: string): RemoteJwksCache {
         remoteCaches.delete(key);
       }
     }
-    cache = { keys: Object.create(null), lastUpdatedAt: 0 };
+    cache = { keys: emptyKeyCache(), lastUpdatedAt: 0 };
     remoteCaches.set(scope, cache);
   }
   return cache;
@@ -60,10 +64,9 @@ const PEM_HEADER = '-----BEGIN PUBLIC KEY-----';
 const PEM_TRAILER = '-----END PUBLIC KEY-----';
 const RSA_PREFIX = 'MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA';
 const RSA_SUFFIX = 'IDAQAB';
+// The 27-byte P-256 SubjectPublicKeyInfo header, ending in 0x04 (an uncompressed point), followed by x || y.
 const P256_SPKI_PREFIX = 'MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE';
-const P256_SPKI_LENGTH = 91;
-const P256_POINT_OFFSET = 26;
-const P256_COORDINATE_LENGTH = 32;
+const P256_SPKI_LENGTH = 27 + 64;
 
 type LoadClerkJwkFromPemOptions = {
   kid: string;
@@ -86,23 +89,16 @@ export function loadClerkJwkFromPem(params: LoadClerkJwkFromPemOptions): JsonWeb
     });
   }
 
-  const spkiBase64 = pem
+  const body = pem
     .replace(PEM_HEADER, '')
     .replace(PEM_TRAILER, '')
     .replace(/\\n|\s/g, '');
 
-  if (spkiBase64.startsWith(P256_SPKI_PREFIX)) {
-    return p256JwkFromSpki(kid, decodeBase64(spkiBase64));
+  if (body.startsWith(P256_SPKI_PREFIX)) {
+    return p256JwkFromSpki(kid, body);
   }
 
-  const modulus = pem
-    .replace(/\r\n|\n|\r/g, '')
-    .replace(PEM_HEADER, '')
-    .replace(PEM_TRAILER, '')
-    .replace(RSA_PREFIX, '')
-    .replace(RSA_SUFFIX, '')
-    .replace(/\+/g, '-')
-    .replace(/\//g, '_');
+  const modulus = body.replace(RSA_PREFIX, '').replace(RSA_SUFFIX, '').replace(/\+/g, '-').replace(/\//g, '_');
 
   // https://datatracker.ietf.org/doc/html/rfc7517
   // The 'local-' kid prefix distinguishes locally derived JWKs from remote ones.
@@ -110,51 +106,50 @@ export function loadClerkJwkFromPem(params: LoadClerkJwkFromPemOptions): JsonWeb
   return jwk;
 }
 
-function p256JwkFromSpki(kid: string, spki: Uint8Array | null): JsonWebKey {
-  if (!spki || spki.length !== P256_SPKI_LENGTH) {
-    throw unsupportedJwtKeyError();
+function p256JwkFromSpki(kid: string, body: string): JsonWebKey {
+  let spki: Uint8Array | undefined;
+  try {
+    spki = pemToBuffer(body);
+  } catch {
+    spki = undefined;
   }
 
-  const xStart = P256_POINT_OFFSET + 1;
-  const yStart = xStart + P256_COORDINATE_LENGTH;
+  if (spki?.length !== P256_SPKI_LENGTH) {
+    throw new TokenVerificationError({
+      action: TokenVerificationErrorAction.SetClerkJWTKey,
+      message: 'Unsupported public key type for jwtKey. Expected an RSA or P-256 (ES256) public key.',
+      reason: TokenVerificationErrorReason.JWKFailedToResolve,
+    });
+  }
+
+  const point = spki.subarray(-64);
   const jwk: JsonWebKeyWithKid = {
     kid: `local-${kid}`,
     kty: 'EC',
     crv: 'P-256',
-    x: base64url.stringify(spki.subarray(xStart, yStart), { pad: false }),
-    y: base64url.stringify(spki.subarray(yStart), { pad: false }),
+    x: base64url.stringify(point.subarray(0, 32), { pad: false }),
+    y: base64url.stringify(point.subarray(32), { pad: false }),
     alg: 'ES256',
   };
   return jwk;
 }
 
-function decodeBase64(value: string): Uint8Array | null {
-  try {
-    return Uint8Array.from(isomorphicAtob(value), char => char.charCodeAt(0));
-  } catch {
-    return null;
-  }
-}
-
-function unsupportedJwtKeyError() {
-  return new TokenVerificationError({
-    action: TokenVerificationErrorAction.SetClerkJWTKey,
-    message: 'Unsupported public key type for jwtKey. Expected an RSA or P-256 (ES256) public key.',
-    reason: TokenVerificationErrorReason.JWKFailedToResolve,
-  });
-}
-
-type LoadClerkJwkFromPemOrRemoteOptions = LoadClerkJWKFromRemoteOptions & {
+type LoadVerificationKeyOptions = LoadClerkJWKFromRemoteOptions & {
   alg: string;
-  pem: string;
+  pem?: string;
 };
 
 /**
- * Falls back to the JWKS only when the pinned key's type cannot verify the token's `alg`, never on a bad
- * signature, so a pinned key keeps working while the instance signs with a newer key type.
+ * Uses the pinned `pem` when set, otherwise the JWKS. A pinned key falls back to the JWKS only when its type
+ * cannot verify the token's `alg`, never on a bad signature, so it keeps working while the instance signs with
+ * a newer key type.
  */
-export async function loadClerkJwkFromPemOrRemote(params: LoadClerkJwkFromPemOrRemoteOptions): Promise<JsonWebKey> {
+export async function loadVerificationKey(params: LoadVerificationKeyOptions): Promise<JsonWebKey> {
   const { alg, pem, ...remoteOptions } = params;
+  if (!pem) {
+    return loadClerkJWKFromRemote(remoteOptions);
+  }
+
   const pinnedJwk = loadClerkJwkFromPem({ kid: remoteOptions.kid, pem });
 
   if (!remoteOptions.secretKey || !algs.includes(alg) || isKeyCompatibleWithAlgorithm(pinnedJwk, alg)) {
@@ -235,7 +230,7 @@ export async function loadClerkJWKFromRemote(params: LoadClerkJWKFromRemoteOptio
       });
     }
 
-    const fetchedKeys: JsonWebKeyCache = Object.create(null);
+    const fetchedKeys = emptyKeyCache();
     for (const key of keys) {
       if (key.kid) {
         fetchedKeys[key.kid] = key;
@@ -311,7 +306,7 @@ function cacheHasExpired(cache: RemoteJwksCache) {
   const isExpired = Date.now() - cache.lastUpdatedAt >= MAX_CACHE_LAST_UPDATED_AT_SECONDS * 1000;
 
   if (isExpired) {
-    cache.keys = Object.create(null);
+    cache.keys = emptyKeyCache();
   }
 
   return isExpired;

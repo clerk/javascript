@@ -16,7 +16,7 @@ import { decodeJwt, verifyJwt } from '../jwt/verifyJwt';
 import { verifyM2MJwt, verifyOAuthJwt } from '../jwt/verifyMachineJwt';
 import { isNonSessionJwtCategory, JWT_CATEGORY_JWT_TEMPLATE } from './jwtCategories';
 import type { LoadClerkJWKFromRemoteOptions } from './keys';
-import { loadClerkJwkFromPemOrRemote, loadClerkJWKFromRemote } from './keys';
+import { loadVerificationKey } from './keys';
 import {
   API_KEY_PREFIX,
   isJwtFormat,
@@ -135,25 +135,20 @@ export async function verifyToken(
     };
   }
 
+  if (!options.jwtKey && !options.secretKey) {
+    return {
+      errors: [
+        new TokenVerificationError({
+          action: TokenVerificationErrorAction.SetClerkJWTKey,
+          message: 'Failed to resolve JWK during verification.',
+          reason: TokenVerificationErrorReason.JWKFailedToResolve,
+        }),
+      ],
+    };
+  }
+
   try {
-    let key: JsonWebKey;
-
-    if (options.jwtKey) {
-      key = await loadClerkJwkFromPemOrRemote({ ...options, kid, alg, pem: options.jwtKey });
-    } else if (options.secretKey) {
-      key = await loadClerkJWKFromRemote({ ...options, kid });
-    } else {
-      return {
-        errors: [
-          new TokenVerificationError({
-            action: TokenVerificationErrorAction.SetClerkJWTKey,
-            message: 'Failed to resolve JWK during verification.',
-            reason: TokenVerificationErrorReason.JWKFailedToResolve,
-          }),
-        ],
-      };
-    }
-
+    const key = await loadVerificationKey({ ...options, kid, alg, pem: options.jwtKey });
     return await verifyJwt(token, { ...options, key });
   } catch (error) {
     return { errors: [error as TokenVerificationError] };

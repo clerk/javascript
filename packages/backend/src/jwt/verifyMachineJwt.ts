@@ -11,7 +11,7 @@ import type { MachineTokenReturnType } from '../jwt/types';
 import { verifyJwt } from '../jwt/verifyJwt';
 import { JWT_CATEGORY_M2M_TOKEN } from '../tokens/jwtCategories';
 import type { LoadClerkJWKFromRemoteOptions } from '../tokens/keys';
-import { loadClerkJwkFromPemOrRemote, loadClerkJWKFromRemote } from '../tokens/keys';
+import { loadVerificationKey } from '../tokens/keys';
 import { OAUTH_ACCESS_TOKEN_TYPES } from '../tokens/machine';
 import { TokenType } from '../tokens/tokenTypes';
 import { assertOAuthAudienceClaim } from './assertions';
@@ -54,22 +54,18 @@ async function resolveKeyAndVerifyJwt(
   options: JwtMachineVerifyOptions,
   headerType?: string[],
 ): Promise<{ payload: JwtPayload } | { error: MachineTokenVerificationError }> {
-  try {
-    let key: JsonWebKey;
+  if (!options.jwtKey && !options.secretKey) {
+    return {
+      error: new MachineTokenVerificationError({
+        action: TokenVerificationErrorAction.SetClerkJWTKey,
+        message: 'Failed to resolve JWK during verification.',
+        code: MachineTokenVerificationErrorCode.TokenVerificationFailed,
+      }),
+    };
+  }
 
-    if (options.jwtKey) {
-      key = await loadClerkJwkFromPemOrRemote({ ...options, kid, alg, pem: options.jwtKey });
-    } else if (options.secretKey) {
-      key = await loadClerkJWKFromRemote({ ...options, kid });
-    } else {
-      return {
-        error: new MachineTokenVerificationError({
-          action: TokenVerificationErrorAction.SetClerkJWTKey,
-          message: 'Failed to resolve JWK during verification.',
-          code: MachineTokenVerificationErrorCode.TokenVerificationFailed,
-        }),
-      };
-    }
+  try {
+    const key = await loadVerificationKey({ ...options, kid, alg, pem: options.jwtKey });
 
     const { data: payload, errors: verifyErrors } = await verifyJwt(token, {
       key,
