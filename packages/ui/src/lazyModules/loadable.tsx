@@ -3,10 +3,13 @@ import { useSyncExternalStore } from 'react';
 
 import { useSafeLayoutEffect } from '../hooks/useSafeLayoutEffect';
 
+const MAX_LOAD_ATTEMPTS = 3;
+
 type LoadableState<T> =
-  | { status: 'idle' }
+  | { status: 'idle'; failures: number }
   | { status: 'loading'; promise: Promise<T> }
-  | { status: 'loaded'; value: T };
+  | { status: 'loaded'; value: T }
+  | { status: 'failed'; promise: Promise<T> };
 
 export type Loadable<T> = {
   peek: () => T | undefined;
@@ -15,16 +18,17 @@ export type Loadable<T> = {
 };
 
 export function createLoadable<T>(name: string, loader: () => Promise<T>): Loadable<T> {
-  let state: LoadableState<T> = { status: 'idle' };
+  let state: LoadableState<T> = { status: 'idle', failures: 0 };
   const listeners = new Set<() => void>();
 
   const load = (): Promise<T> => {
     if (state.status === 'loaded') {
       return Promise.resolve(state.value);
     }
-    if (state.status === 'loading') {
+    if (state.status === 'loading' || state.status === 'failed') {
       return state.promise;
     }
+    const failures = state.failures + 1;
     const promise = new Promise<T>(resolve => resolve(loader())).then(
       value => {
         state = { status: 'loaded', value };
@@ -32,7 +36,7 @@ export function createLoadable<T>(name: string, loader: () => Promise<T>): Loada
         return value;
       },
       error => {
-        state = { status: 'idle' };
+        state = failures < MAX_LOAD_ATTEMPTS ? { status: 'idle', failures } : { status: 'failed', promise };
         console.error(`[Clerk UI] Failed to load "${name}"`, error);
         throw error;
       },
