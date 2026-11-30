@@ -48,6 +48,22 @@ describe('findUnsupportedVersion', () => {
     expect(findUnsupportedVersion('next', NEXT_PEER_RANGE, dir)).toBeNull();
   });
 
+  it.each([
+    ['15.3.0-canary.0', '15.3.0-canary.0'],
+    ['15.6.0-canary.0', null],
+    ['16.1.0-canary.0', null],
+  ])('matches installed prerelease next %s like npm', (version, expected) => {
+    declareNext(version);
+    installNext(version);
+    expect(findUnsupportedVersion('next', NEXT_PEER_RANGE, dir)).toBe(expected);
+  });
+
+  it('rejects a declared version that a stale install hides', () => {
+    declareNext('14.2.16');
+    installNext('15.3.8');
+    expect(findUnsupportedVersion('next', NEXT_PEER_RANGE, dir)).toBe('14.2.16');
+  });
+
   it('finds a hoisted install from a workspace package', () => {
     declareNext('15.1.0', 'apps/web');
     installNext('15.1.0');
@@ -65,10 +81,16 @@ describe('findUnsupportedVersion', () => {
     expect(findUnsupportedVersion('next', NEXT_PEER_RANGE, dir)).toBe(expected);
   });
 
-  it('resolves a catalog version', () => {
-    write('pnpm-workspace.yaml', 'catalog:\n  next: 14.2.16\n');
+  it.each([
+    ['next: 14.2.16', '14.2.16'],
+    ['next: "^14.0.0 || ^15.2.8"', null],
+    ["next: '^14.0.0 || ^15.2.8'", null],
+    ['next: ^14.0.0 || ^15.2.8 # keep 14 for now', null],
+    ['next: ^14.0.0 || ^14.2.0 # old', '^14.0.0 || ^14.2.0'],
+  ])('resolves catalog entry %s', (entry, expected) => {
+    write('pnpm-workspace.yaml', `catalog:\n  ${entry}\n`);
     declareNext('catalog:');
-    expect(findUnsupportedVersion('next', NEXT_PEER_RANGE, dir)).toBe('14.2.16');
+    expect(findUnsupportedVersion('next', NEXT_PEER_RANGE, dir)).toBe(expected);
   });
 
   it('ignores other manifests under the project', () => {

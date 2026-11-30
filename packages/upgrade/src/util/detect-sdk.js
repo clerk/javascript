@@ -62,10 +62,13 @@ export function resolveCatalogVersion(packageName, dir, catalogName) {
         const section = catalogName ? getNamedCatalogSection(content, catalogName) : getDefaultCatalogSection(content);
         if (section) {
           const escapedName = packageName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-          const pattern = new RegExp(`^\\s*['"]?${escapedName}['"]?\\s*:\\s*['"]?([^'"\\s#]+)['"]?`, 'm');
+          const pattern = new RegExp(
+            `^\\s*['"]?${escapedName}['"]?\\s*:\\s*(?:'([^']*)'|"([^"]*)"|([^#\\n]*[^#\\s]))`,
+            'm',
+          );
           const match = section.match(pattern);
           if (match) {
-            return match[1];
+            return match[1] ?? match[2] ?? match[3];
           }
         }
       } catch {

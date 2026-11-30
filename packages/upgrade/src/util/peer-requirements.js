@@ -6,8 +6,6 @@ import semver from 'semver';
 
 import { resolveCatalogVersion } from './detect-sdk.js';
 
-const SEMVER_OPTIONS = { includePrerelease: true };
-
 function findInstalledVersion(packageName, dir) {
   let current = path.resolve(dir);
   while (true) {
@@ -39,19 +37,21 @@ function findDeclaredRange(packageName, dir) {
 }
 
 /**
- * Returns the installed version of `packageName`, or its declared range when it isn't installed,
- * if it falls outside `range`. Returns null when it fits or can't be read.
- * A declared range only fails when no version in it fits, since npm picks a fitting one.
+ * Returns the installed version or declared range of `packageName` that falls outside `range`,
+ * or null when both fit or can't be read. Matches like npm's peer check, so prereleases only fit
+ * where `range` names them. A declared range only fails when no version in it fits,
+ * since npm picks a fitting one.
  */
 export function findUnsupportedVersion(packageName, range, dir) {
   const installed = findInstalledVersion(packageName, dir);
-  if (installed) {
-    return semver.satisfies(installed, range, SEMVER_OPTIONS) ? null : installed;
+  if (installed && !semver.satisfies(installed, range)) {
+    return installed;
   }
 
   const declared = findDeclaredRange(packageName, dir);
-  if (!declared || !semver.validRange(declared, SEMVER_OPTIONS)) {
+  if (!declared || !semver.validRange(declared)) {
     return null;
   }
-  return semver.intersects(declared, range, SEMVER_OPTIONS) ? null : declared;
+  const fits = semver.valid(declared) ? semver.satisfies(declared, range) : semver.intersects(declared, range);
+  return fits ? null : declared;
 }
