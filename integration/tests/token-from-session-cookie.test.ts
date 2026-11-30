@@ -52,7 +52,7 @@ export default function TokenProbe() {
     const token = await getToken();
     setResults(previous => [...previous, { token, clerkLoaded: Boolean((window as any).Clerk?.loaded) }]);
     if (token) {
-      await fetch('/api/me', { headers: { Authorization: 'Bearer ' + token } });
+      await fetch('/api/me', { credentials: 'omit', headers: { Authorization: 'Bearer ' + token } });
     }
   }, [getToken]);
 
@@ -189,17 +189,26 @@ test.describe('experimental.tokenFromSessionCookie @nextjs', () => {
     await u.page.goToRelative('/token-probe', { waitUntil: 'commit' });
 
     const request = await meRequest;
-    expect(request.headers().authorization).toBe(`Bearer ${await sessionCookieToken(context)}`);
-    expect(await (await request.response())?.json()).toEqual({ userId });
+    const cookieToken = await sessionCookieToken(context);
+    expect(request.headers().authorization).toBe(`Bearer ${cookieToken}`);
+    expect((await request.allHeaders()).cookie).toBeUndefined();
+    const response = await request.response();
+    expect(response?.status()).toBe(200);
+    expect(await response?.json()).toEqual({ userId });
     await expect(tokenResults(page)).toHaveCount(1);
     await expect(tokenResults(page).first()).toHaveAttribute('data-clerk-loaded', 'false');
+
+    await page.getByRole('button', { name: 'Get token' }).click();
+    await expect(tokenResults(page)).toHaveCount(2);
+    await expect(tokenResults(page).nth(1)).toHaveAttribute('data-clerk-loaded', 'false');
+    await expect(tokenResults(page).nth(1)).toHaveText(cookieToken!);
 
     releaseClerkJs();
     await u.po.expect.toBeSignedIn();
     await page.getByRole('button', { name: 'Get token' }).click();
-    await expect(tokenResults(page)).toHaveCount(2);
-    await expect(tokenResults(page).nth(1)).toHaveAttribute('data-clerk-loaded', 'true');
-    expect(claimsOf(await tokenResults(page).nth(1).textContent()).sub).toBe(userId);
+    await expect(tokenResults(page)).toHaveCount(3);
+    await expect(tokenResults(page).nth(2)).toHaveAttribute('data-clerk-loaded', 'true');
+    expect(claimsOf(await tokenResults(page).nth(2).textContent()).sub).toBe(userId);
   });
 
   test('getToken() waits for Clerk to load when the option is off', async ({ page, context }) => {
