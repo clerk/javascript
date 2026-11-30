@@ -371,8 +371,8 @@ export const sizes = stylex.create({
   },
   lg: {
     gap: space['2'],
-    fontSize: typeScaleVars['--cl-text-base-size'],
-    lineHeight: typeScaleVars['--cl-text-base-leading'],
+    fontSize: typeScaleVars['--cl-text-sm-size'],
+    lineHeight: typeScaleVars['--cl-text-sm-leading'],
     paddingInlineEnd: {
       default: space['3'],
       [stylex.when.descendant(':last-child:not(:first-child)', iconScope)]: space['2'],
