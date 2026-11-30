@@ -107,6 +107,16 @@ describe('useReturnUrl', () => {
     expect(relative(result.current.returnUrl('security'))).toBe('/elsewhere?__clerk_link.user=security');
   });
 
+  it('throws without a browser window', () => {
+    const { result } = renderReturnUrl({ routing: 'virtual', path: '/user' });
+    vi.stubGlobal('window', undefined);
+    try {
+      expect(() => result.current.returnUrl('security')).toThrow('needs a browser window');
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it('returns the page as it is outside a scope', () => {
     const { result } = renderReturnUrl(undefined);
 

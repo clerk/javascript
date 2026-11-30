@@ -236,7 +236,9 @@ export function useReturnUrl<const Routes extends RouteTable>(routes: Routes): R
       (name, ...[params]) => {
         const page = readWindowUrl();
         if (page === undefined) {
-          return '';
+          throw new Error(
+            '[Clerk] A return URL needs a browser window: call the function useReturnUrl returns from an event handler, not while rendering on the server.',
+          );
         }
         const url = codec === undefined ? undefined : urlWith(codec, page, routeParts(table, name, params));
         return `${window.location.origin}${url ?? urlOf(page)}`;
