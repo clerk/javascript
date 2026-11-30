@@ -138,17 +138,6 @@ export function signUpHandlers(
     ];
     const settled: SignUpJSON = {
       ...signUp,
-      verifications: signUp.verifications && {
-        ...signUp.verifications,
-        email_address: {
-          ...signUp.verifications.email_address,
-          supported_strategies: attributes.email_address.verifications,
-        },
-        phone_number: {
-          ...signUp.verifications.phone_number,
-          supported_strategies: attributes.phone_number.verifications,
-        },
-      },
       required_fields,
       optional_fields,
       missing_fields: missingFields,
@@ -317,7 +306,12 @@ export function signUpHandlers(
         ...signUp,
         verifications: {
           ...signUp.verifications,
-          [field]: { ...signUp.verifications[field], ...fapiVerification(strategy), next_action: 'needs_attempt' },
+          [field]: {
+            ...signUp.verifications[field],
+            ...fapiVerification(strategy),
+            next_action: 'needs_attempt',
+            supported_strategies: [strategy],
+          },
         },
       });
     }),
