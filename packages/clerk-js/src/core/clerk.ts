@@ -646,6 +646,7 @@ export class Clerk implements ClerkInterface {
             this.#moduleManager,
           ),
       );
+      this.#clerkUI.catch(noop);
     }
 
     // In development mode, if custom router options are provided, warn if both routerPush and routerReplace are not provided

@@ -5603,6 +5603,70 @@ describe('Clerk singleton', () => {
 
       expect(mockClerkUICtor).toHaveBeenCalled();
     });
+
+    const collectUnhandledRejections = async (run: () => unknown) => {
+      const reasons: unknown[] = [];
+      const collect = (reason: unknown) => {
+        reasons.push(reason);
+      };
+      const previousListeners = process.listeners('unhandledRejection');
+      process.removeAllListeners('unhandledRejection');
+      process.on('unhandledRejection', collect);
+      try {
+        await run();
+        await new Promise(resolve => setTimeout(resolve, 0));
+      } finally {
+        process.off('unhandledRejection', collect);
+        previousListeners.forEach(listener => process.on('unhandledRejection', listener));
+      }
+      return reasons;
+    };
+
+    const uiLoadError = () => new ClerkRuntimeError('Failed to load Clerk UI', { code: 'failed_to_load_clerk_ui' });
+
+    it('loads without an unhandled rejection when the UI fails to load and no component is used', async () => {
+      const sut = new Clerk(productionPublishableKey);
+
+      const reasons = await collectUnhandledRejections(() =>
+        sut.load({ ...mockedLoadOptions, ui: { ClerkUI: Promise.reject(uiLoadError()) } } as any),
+      );
+
+      expect(reasons).toEqual([]);
+      expect(sut.status).toBe('ready');
+    });
+
+    it('reports the UI load failure once for each component opened or mounted after it', async () => {
+      const error = uiLoadError();
+      const sut = new Clerk(productionPublishableKey);
+      await sut.load({ ...mockedLoadOptions, ui: { ClerkUI: Promise.reject(error) } } as any);
+
+      const reasons = await collectUnhandledRejections(() => {
+        sut.openSignIn();
+        sut.mountSignIn(document.createElement('div'));
+      });
+
+      expect(reasons).toEqual([error, error]);
+    });
+
+    it('opens and mounts components when the UI loads', async () => {
+      const openModal = vi.fn();
+      const mountComponent = vi.fn();
+      const ensureMounted = vi.fn(() => Promise.resolve({ openModal, mountComponent }));
+      const mockClerkUICtor = vi.fn(function () {
+        return { ensureMounted };
+      });
+      const sut = new Clerk(productionPublishableKey);
+      await sut.load({ ...mockedLoadOptions, ui: { ClerkUI: Promise.resolve(mockClerkUICtor) } } as any);
+      const node = document.createElement('div');
+
+      sut.openSignIn();
+      sut.mountSignIn(node);
+
+      await waitFor(() => expect(mountComponent).toHaveBeenCalled());
+      expect(ensureMounted).toHaveBeenCalledWith({ preloadHint: 'SignIn' });
+      expect(openModal).toHaveBeenCalledWith('signIn', {});
+      expect(mountComponent).toHaveBeenCalledWith({ name: 'SignIn', appearanceKey: 'signIn', node, props: undefined });
+    });
   });
 
   describe('page focus session touch', () => {
