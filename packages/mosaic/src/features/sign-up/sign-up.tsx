@@ -17,7 +17,7 @@ import { SignUpVerify } from './sign-up-verify/sign-up-verify';
 
 export interface SignUpProps {
   /** Where the component's pages live: `virtual` keeps them in memory. Defaults per component. */
-  routing?: MosaicLocationOptions['routing'];
+  routing?: 'virtual';
   /** The base the component's pages are nested under. Defaults per component. */
   path?: string;
   fallback?: ReactNode;
