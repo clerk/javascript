@@ -76,8 +76,15 @@ export default {
       slot: 'cl-field-content',
     },
     'Field.Description': {
-      description: 'Supporting text, as a `p`. The control is described by it.',
+      description: 'Supporting text, as a `p`. The control is described by it. Carries `data-align`.',
       slot: 'cl-field-description',
+      props: {
+        align: {
+          type: "'start' | 'center'",
+          doc: 'Aligns the text, such as `center` under a centered control.',
+          default: "'start'",
+        },
+      },
     },
     'Field.Message': {
       description:

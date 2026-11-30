@@ -39,3 +39,10 @@ export const styles = stylex.create({
     color: colorVars['--cl-color-foreground-secondary'],
   },
 });
+
+export const descriptionAlign = stylex.create({
+  start: {},
+  center: {
+    textAlign: 'center',
+  },
+});
