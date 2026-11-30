@@ -61,8 +61,8 @@ export const surface = stylex.create({
 });
 
 export const density = stylex.create({
-  default: { '--_cl-card-gap': space['4'], '--_cl-card-inset': space['5'] },
-  relaxed: { '--_cl-card-gap': space['6'], '--_cl-card-inset': space['8'] },
+  default: { '--_cl-card-gap': space['4'], '--_cl-card-header-gap': space['0.5'], '--_cl-card-inset': space['5'] },
+  relaxed: { '--_cl-card-gap': space['6'], '--_cl-card-header-gap': space['1'], '--_cl-card-inset': space['8'] },
 });
 
 export const rootAlign = stylex.create({
@@ -81,7 +81,7 @@ export const sizes = stylex.create({
   lg: { width: '36.25rem' },
 });
 
-const HEADER_ROW_GAP = space['1'];
+const HEADER_ROW_GAP = 'var(--_cl-card-header-gap)';
 const HEADER_COLUMN_GAP = space['1'];
 const CLOSE_BUTTON_WIDTH = space['7'];
 
