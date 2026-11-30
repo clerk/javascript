@@ -846,7 +846,18 @@ describe('isomorphicClerk', () => {
 
   describe('loading clerk-ui alongside clerk-js', () => {
     function stubClerkJs(loaded = false) {
-      const clerkjs = { load: vi.fn().mockResolvedValue(undefined), loaded, addListener: vi.fn() };
+      const clerkjs = {
+        loaded,
+        status: loaded ? 'ready' : 'loading',
+        addListener: vi.fn(),
+        buildSignInUrl: vi.fn(() => '/sign-in'),
+        session: { getToken: vi.fn().mockResolvedValue('session-token') },
+        load: vi.fn((_options: { ui: { ClerkUI?: unknown } }) => {
+          clerkjs.loaded = true;
+          clerkjs.status = 'ready';
+          return Promise.resolve();
+        }),
+      };
       (global as any).Clerk = clerkjs;
       return clerkjs;
     }
@@ -863,6 +874,23 @@ describe('isomorphicClerk', () => {
       const { ClerkUI } = clerkjs.load.mock.calls[0][0].ui;
       uiScript.resolve(null);
       await expect(ClerkUI).resolves.toBe((global as any).__internal_ClerkUICtor);
+    });
+
+    it('replays queued calls as soon as clerk-js loads, while the clerk-ui script is still downloading', async () => {
+      const clerkjs = stubClerkJs();
+      vi.mocked(loadClerkUIScript).mockReturnValueOnce(new Promise<null>(() => {}));
+
+      const isomorphicClerk = new IsomorphicClerk({ publishableKey: 'pk_test_XXX' });
+      const listener = vi.fn();
+      isomorphicClerk.addListener(listener);
+      isomorphicClerk.buildSignInUrl();
+      await vi.advanceTimersByTimeAsync(0);
+
+      expect(isomorphicClerk.loaded).toBe(true);
+      expect(isomorphicClerk.status).toBe('ready');
+      expect(clerkjs.addListener.mock.calls[0][0]).toBe(listener);
+      expect(clerkjs.buildSignInUrl).toHaveBeenCalledTimes(1);
+      await expect(isomorphicClerk.session?.getToken()).resolves.toBe('session-token');
     });
 
     it('starts the clerk-ui script before the clerk-js script has loaded', async () => {
@@ -911,7 +939,7 @@ describe('isomorphicClerk', () => {
       expect(clerkjs.load).not.toHaveBeenCalled();
     });
 
-    describe('when the clerk-ui script fails', () => {
+    describe('when a script or clerk.load fails', () => {
       const unhandledRejections: unknown[] = [];
       const onUnhandledRejection = (reason: unknown) => unhandledRejections.push(reason);
 
@@ -930,7 +958,7 @@ describe('isomorphicClerk', () => {
 
       const settle = () => new Promise(resolve => setTimeout(resolve, 0));
 
-      it('reports an error and replays nothing when it fails while clerk-js is still downloading', async () => {
+      it('keeps the clerk-js status, replays queued calls and logs once when clerk-ui fails while clerk-js is still downloading', async () => {
         const clerkjs = stubClerkJs();
         const jsScript = createDeferredPromise();
         vi.mocked(loadClerkJSScript).mockReturnValueOnce(jsScript.promise as Promise<null>);
@@ -942,8 +970,46 @@ describe('isomorphicClerk', () => {
         jsScript.resolve(null);
         await settle();
 
+        expect(isomorphicClerk.status).toBe('ready');
+        expect(isomorphicClerk.loaded).toBe(true);
+        expect(clerkjs.addListener).toHaveBeenCalledTimes(1);
+        expect(console.error).toHaveBeenCalledTimes(1);
+        expect(console.error).toHaveBeenCalledWith(expect.stringContaining('Failed to load Clerk UI'));
+        expect(unhandledRejections).toEqual([]);
+      });
+
+      it('keeps the clerk-js status, replays queued calls and logs once when clerk-ui fails after clerk-js has loaded', async () => {
+        const clerkjs = stubClerkJs();
+        const uiScript = createDeferredPromise();
+        vi.mocked(loadClerkUIScript).mockReturnValueOnce(uiScript.promise as Promise<null>);
+
+        const isomorphicClerk = new IsomorphicClerk({ publishableKey: 'pk_test_XXX' });
+        isomorphicClerk.addListener(vi.fn());
+        await settle();
+        expect(isomorphicClerk.loaded).toBe(true);
+        uiScript.reject(new Error('Failed to load Clerk UI'));
+        await settle();
+
+        expect(isomorphicClerk.status).toBe('ready');
+        expect(clerkjs.addListener).toHaveBeenCalledTimes(1);
+        expect(console.error).toHaveBeenCalledTimes(1);
+        expect(console.error).toHaveBeenCalledWith(expect.stringContaining('Failed to load Clerk UI'));
+        expect(unhandledRejections).toEqual([]);
+      });
+
+      it('reports an error and replays nothing when clerk.load rejects', async () => {
+        const clerkjs = stubClerkJs();
+        clerkjs.load.mockRejectedValueOnce(new Error('Failed to load Clerk'));
+
+        const isomorphicClerk = new IsomorphicClerk({ publishableKey: 'pk_test_XXX' });
+        isomorphicClerk.addListener(vi.fn());
+        await settle();
+
         expect(isomorphicClerk.status).toBe('error');
+        expect(isomorphicClerk.loaded).toBe(false);
         expect(clerkjs.addListener).not.toHaveBeenCalled();
+        expect(console.error).toHaveBeenCalledTimes(1);
+        expect(console.error).toHaveBeenCalledWith(expect.stringContaining('Failed to load Clerk'));
         expect(unhandledRejections).toEqual([]);
       });
 
@@ -960,6 +1026,8 @@ describe('isomorphicClerk', () => {
         await settle();
 
         expect(isomorphicClerk.status).toBe('error');
+        expect(console.error).toHaveBeenCalledTimes(1);
+        expect(console.error).toHaveBeenCalledWith(expect.stringContaining('Failed to load Clerk JS'));
         expect(unhandledRejections).toEqual([]);
       });
     });

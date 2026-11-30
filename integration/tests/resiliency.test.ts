@@ -603,7 +603,7 @@ testAgainstRunningApps({ withEnv: [appConfigs.envs.withEmailCodes] })('resilienc
   });
 
   test.describe('clerk-ui script loading', () => {
-    test('reports error status without crashing when clerk-ui fails to load', async ({ page, context }) => {
+    test('keeps auth working when clerk-ui fails to load', async ({ page, context }) => {
       const u = await createTestUtils({ app, page, context });
 
       await page.addInitScript(() => {
@@ -617,14 +617,18 @@ testAgainstRunningApps({ withEnv: [appConfigs.envs.withEmailCodes] })('resilienc
 
       await u.page.goToRelative('/clerk-status');
 
-      await expect(page.getByText('Status: error', { exact: true })).toBeVisible({ timeout: 40_000 });
-      await expect(page.getByText('Clerk is NOT loaded', { exact: true })).toBeVisible();
-      await expect(page.getByText('(comp) Something went wrong with Clerk, refresh your page.')).toBeVisible();
+      await expect(page.getByText('Status: ready', { exact: true })).toBeVisible({ timeout: 40_000 });
+      await expect(page.getByText('Clerk is loaded', { exact: true })).toBeVisible();
+      await expect(page.getByText('(comp) Clerk is loaded,(ready or degraded)')).toBeVisible();
+      await expect(page.getByText('(comp) Something went wrong with Clerk, refresh your page.')).toBeHidden();
 
-      const { unhandledRejections, clerkJsStatus } = await page.evaluate(() => ({
+      const { unhandledRejections, clerkJsStatus, isSignedIn } = await page.evaluate(() => ({
         unhandledRejections: (window as any).__unhandledRejections as string[],
         clerkJsStatus: (window as any).Clerk?.status as string | undefined,
+        isSignedIn: (window as any).Clerk?.isSignedIn as boolean | undefined,
       }));
+      expect(clerkJsStatus).toBe('ready');
+      expect(isSignedIn).toBe(false);
       test.info().annotations.push(
         {
           type: 'unhandledrejection',

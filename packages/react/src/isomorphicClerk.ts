@@ -98,6 +98,11 @@ const SDK_METADATA = {
   environment: process.env.NODE_ENV,
 };
 
+const logLoadError = (err: unknown) => {
+  const error = err as Error;
+  console.error(error.stack || error.message || error);
+};
+
 declare global {
   var Clerk: HeadlessBrowserClerk | BrowserClerk | undefined;
   var __internal_ClerkUICtor: ClerkUIConstructor | undefined;
@@ -619,15 +624,15 @@ export class IsomorphicClerk implements IsomorphicLoadedClerk {
       if (!clerk.loaded) {
         this.beforeLoad(clerk);
         const ClerkUI = prefetchedClerkUI ?? loadUi();
-        await Promise.all([clerk.load({ ...this.options, ui: { ...this.options.ui, ClerkUI } }), ClerkUI]);
+        void Promise.resolve(ClerkUI).catch(logLoadError);
+        await clerk.load({ ...this.options, ui: { ...this.options.ui, ClerkUI } });
       }
       if (clerk.loaded) {
         this.replayInterceptedInvocations(clerk);
       }
     } catch (err) {
-      const error = err as Error;
       this.#eventBus.emit(clerkEvents.Status, 'error');
-      console.error(error.stack || error.message || error);
+      logLoadError(err);
       return;
     }
   }
