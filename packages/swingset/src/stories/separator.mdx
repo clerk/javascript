@@ -25,6 +25,14 @@ import { Separator } from '@clerk/mosaic/components/separator';
   storyModule={SeparatorStories}
 />
 
+## Spacing
+
+Pass `spacing='tight'` to pull the content on each side closer. Sign-in uses it for the "or" divider between the provider buttons and the form, so the divider doesn't take a full gap on each side.
+
+```tsx
+<Separator spacing='tight'>or</Separator>
+```
+
 ## Parts
 
 | Part        | Element | Class           | Description                                                     |
@@ -35,7 +43,7 @@ import { Separator } from '@clerk/mosaic/components/separator';
 
 ## Styling
 
-`data-labelled` is set when the separator has children. The labelled lines are the root's `::before` and `::after`. Both forms read `--cl-color-border` for the line; the label reads `--cl-color-foreground-secondary`.
+`data-labelled` is set when the separator has children, and `data-spacing` reflects `spacing`. The labelled lines are the root's `::before` and `::after`. Both forms read `--cl-color-border` for the line; the label reads `--cl-color-foreground-secondary`.
 
 ```css
 .cl-separator:not([data-labelled]),

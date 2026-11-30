@@ -7,9 +7,18 @@ import { useRender } from '../../primitives/utils';
 import type { MosaicComponentProps } from '../../props';
 import { mergeStyleProps, themeProps } from '../../props';
 import { reset } from '../../styles/reset.styles';
-import { styles } from './separator.styles';
+import { spacing as spacingStyles, styles } from './separator.styles';
 
-export type SeparatorProps = MosaicComponentProps<'div'>;
+export type SeparatorSpacing = keyof typeof spacingStyles;
+
+export interface SeparatorProps extends MosaicComponentProps<'div'> {
+  /**
+   * The space around the separator. `tight` pulls the content on each side closer, such as the
+   * sign-in options above and below an "or" divider.
+   * @default 'default'
+   */
+  spacing?: SeparatorSpacing;
+}
 
 /**
  * A horizontal rule between blocks of content. Without children it is a plain 1px line;
@@ -22,7 +31,7 @@ export type SeparatorProps = MosaicComponentProps<'div'>;
  * <Separator>or</Separator>
  */
 export const Separator = React.forwardRef<HTMLDivElement, SeparatorProps>(function MosaicSeparator(
-  { children, render, xstyle, ...rest },
+  { spacing = 'default', children, render, xstyle, ...rest },
   ref,
 ) {
   const labelled = hasLabel(children);
@@ -32,8 +41,8 @@ export const Separator = React.forwardRef<HTMLDivElement, SeparatorProps>(functi
     ref,
     props: {
       ...mergeStyleProps(
-        themeProps('separator', { labelled }),
-        stylex.props(reset.base, labelled ? styles.labelled : styles.plain, xstyle),
+        themeProps('separator', { labelled, spacing }),
+        stylex.props(reset.base, labelled ? styles.labelled : styles.plain, spacingStyles[spacing], xstyle),
         rest,
       ),
       role: 'separator',

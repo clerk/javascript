@@ -2,6 +2,13 @@ import * as stylex from '@stylexjs/stylex';
 
 import { colorVars, fontFamilyVars, space, typeScaleVars } from '../../tokens.stylex';
 
+export const spacing = stylex.create({
+  default: {},
+  tight: {
+    marginBlock: `calc(-1 * ${space['2']})`,
+  },
+});
+
 export const styles = stylex.create({
   plain: {
     backgroundColor: colorVars['--cl-color-border'],

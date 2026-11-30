@@ -34,6 +34,22 @@ describe('Mosaic Separator', () => {
     expect(screen.getByRole('separator')).not.toHaveAttribute('data-labelled');
   });
 
+  it('reflects the spacing, defaulting to default', () => {
+    render(
+      <>
+        <Separator data-testid='default' />
+        <Separator
+          data-testid='tight'
+          spacing='tight'
+        >
+          or
+        </Separator>
+      </>,
+    );
+    expect(screen.getByTestId('default')).toHaveAttribute('data-spacing', 'default');
+    expect(screen.getByTestId('tight')).toHaveAttribute('data-spacing', 'tight');
+  });
+
   it('merges xstyle atoms after the slot atoms', () => {
     render(<Separator xstyle={atoms.spaced} />);
     expect(screen.getByRole('separator')).toHaveClass('cl-separator', stylex.props(atoms.spaced).className ?? '');
