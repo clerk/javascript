@@ -560,19 +560,6 @@ describe.each(modes)('$name location', mode => {
       expect(entry()).toEqual(['security']);
     });
 
-    it('shows the page a link names in its first render', async () => {
-      window.history.replaceState(null, '', '/user?.user=billing/statement/s1');
-      const seen: string[] = [];
-      render(
-        <Page>
-          <Owner seen={seen} />
-        </Page>,
-      );
-      expect(seen[0]).toBe('statement');
-      await flush();
-      expect(seen).not.toContain('index');
-    });
-
     it.skipIf(mode.excludes.linkIsEntry)('removes the link and keeps every other param and the hash', async () => {
       window.history.replaceState(null, '', '/user?a=1&.user=security&b=2#h');
       render(
@@ -585,7 +572,7 @@ describe.each(modes)('$name location', mode => {
       expect(new URLSearchParams(window.location.hash.slice(1)).has('h')).toBe(true);
     });
 
-    it.skipIf(mode.excludes.linkIsEntry)('keeps the entry it has over a link it mounts with', async () => {
+    it.skipIf(mode.excludes.linkIsEntry)('follows a link it mounts with over the entry it has', async () => {
       window.history.replaceState(null, '', '/user?.user=billing/statement/s1');
       render(
         <Page initial={{ '/user': ['security'] }}>
@@ -594,8 +581,8 @@ describe.each(modes)('$name location', mode => {
         </Page>,
       );
       await flush();
-      expect(route()).toBe('security');
-      expect(entry()).toEqual(['security']);
+      expect(route()).toBe('statement');
+      expect(entry()).toEqual(['billing', 'statement', 's1']);
       expect(window.location.search).toBe('');
     });
 

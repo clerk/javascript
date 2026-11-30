@@ -28,7 +28,7 @@ export function paramKey(prefix: string, base: string): string {
 // and written as URLSearchParams, so every pair comes out in its canonical spelling and the parts
 // are encoded twice: once as parts text, once by the param.
 export function readParam(body: string, key: string): string | undefined {
-  return new URLSearchParams(body).get(key) ?? undefined;
+  return new URLSearchParams(body).getAll(key).at(-1);
 }
 
 export function writeParam(body: string, key: string, value: string | undefined): string {

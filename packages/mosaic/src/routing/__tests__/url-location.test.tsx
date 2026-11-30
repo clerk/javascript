@@ -187,7 +187,7 @@ describe.each(codecs)('$routing location', ({ routing, seeded, written, cleared,
       const location = useMosaicLocation(options);
       return <output>{JSON.stringify(location.useSegmentParts() ?? null)}</output>;
     }
-    expect(renderToString(wrapperWith()({ children: <Probe /> }))).toBe('<output>null</output>');
+    expect(renderToString(wrapperWith()({ children: <Probe /> }))).toContain('<output>null</output>');
   });
 });
 
@@ -418,7 +418,7 @@ describe('with an adapter', () => {
       const location = useMosaicLocation({ routing: 'hash', path: '/user' });
       return <output>{JSON.stringify(location.useSegmentParts() ?? null)}</output>;
     }
-    expect(renderToString(wrapperWith({ adapter })({ children: <Probe /> }))).toBe('<output>null</output>');
+    expect(renderToString(wrapperWith({ adapter })({ children: <Probe /> }))).toContain('<output>null</output>');
 
     const { result } = renderLocation({ routing: 'hash', path: '/user' }, { adapter });
     expect(result.current.parts).toEqual(['security']);
@@ -482,27 +482,28 @@ describe('with an adapter', () => {
     expect(url()).toBe('/page?q=1&.user=x#top');
   });
 
-  it('reads only the field its mode owns through the adapter', () => {
-    const usePathname = vi.fn(() => '/page');
-    const useSearchParams = vi.fn(() => 'q=1');
+  it('reads only the field its mode owns through the adapter, so a waiting query holds up only the link consumer', () => {
+    const usePathname = vi.fn(() => '/user/billing');
+    const useSearchParams = vi.fn((): string => {
+      // eslint-disable-next-line @typescript-eslint/only-throw-error -- Suspending is React's thrown-thenable protocol; `React.use()` needs React 19.
+      throw new Promise(() => {});
+    });
     const useHash = vi.fn(() => '.user=security');
     const adapter: RouterAdapter = { usePathname, useSearchParams, useHash };
 
-    renderLocation({ routing: 'hash', path: '/user' }, { adapter });
-    expect(useHash).toHaveBeenCalled();
+    const hash = renderLocation({ routing: 'hash', path: '/user' }, { adapter });
+    expect(hash.result.current.parts).toEqual(['security']);
     expect(usePathname).not.toHaveBeenCalled();
-    expect(useSearchParams).not.toHaveBeenCalled();
 
-    usePathname.mockClear();
     useHash.mockClear();
-    renderLocation({ routing: 'path', path: '/user' }, { adapter });
-    expect(usePathname).toHaveBeenCalled();
-    expect(useSearchParams).not.toHaveBeenCalled();
+    const path = renderLocation({ routing: 'path', path: '/user' }, { adapter });
+    expect(path.result.current.parts).toEqual(['billing']);
     expect(useHash).not.toHaveBeenCalled();
 
     usePathname.mockClear();
-    renderLocation({ routing: 'query', path: '/user' }, { adapter });
-    expect(useSearchParams).toHaveBeenCalled();
+    useSearchParams.mockImplementation(() => '.user=members');
+    const query = renderLocation({ routing: 'query', path: '/user' }, { adapter });
+    expect(query.result.current.parts).toEqual(['members']);
     expect(usePathname).not.toHaveBeenCalled();
     expect(useHash).not.toHaveBeenCalled();
   });

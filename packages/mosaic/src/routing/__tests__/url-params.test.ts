@@ -69,8 +69,8 @@ describe('readParam', () => {
     expect(readParam('my .user=security', 'my .user')).toBe('security');
   });
 
-  it('reads the first of repeated pairs', () => {
-    expect(readParam('.user=a&.user=b', '.user')).toBe('a');
+  it('reads the last of repeated pairs, so a link appended to a URL that has one wins', () => {
+    expect(readParam('.user=a&.user=b', '.user')).toBe('b');
   });
 });
 

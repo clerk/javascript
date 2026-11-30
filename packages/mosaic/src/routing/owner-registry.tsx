@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
 
 import { normalizeBase } from './base-path';
+import { LinkConsumer } from './link-consumer';
 import type { SegmentParts } from './location';
 import type { RoutingMode } from './use-mosaic-location';
 
@@ -56,10 +57,13 @@ const OwnerRegistryActionsContext = createContext<OwnerRegistryActions | undefin
 
 export interface OwnerRegistryProviderProps {
   initial?: Record<string, SegmentParts>;
+  modalBases?: ReadonlyArray<string>;
   children: ReactNode;
 }
 
-export function OwnerRegistryProvider({ initial, children }: OwnerRegistryProviderProps) {
+const NO_MODALS: ReadonlyArray<string> = [];
+
+export function OwnerRegistryProvider({ initial, modalBases = NO_MODALS, children }: OwnerRegistryProviderProps) {
   const [entries, setEntries] = useState<VirtualEntries>(
     () => new Map(Object.entries(initial ?? {}).map(([base, parts]) => [normalizeBase(base), parts])),
   );
@@ -120,7 +124,14 @@ export function OwnerRegistryProvider({ initial, children }: OwnerRegistryProvid
   return (
     <OwnerRegistryActionsContext.Provider value={actions}>
       <OwnerCountsContext.Provider value={owners}>
-        <VirtualEntriesContext.Provider value={entries}>{children}</VirtualEntriesContext.Provider>
+        <VirtualEntriesContext.Provider value={entries}>
+          {children}
+          <LinkConsumer
+            owners={owners}
+            modalBases={modalBases}
+            write={actions.write}
+          />
+        </VirtualEntriesContext.Provider>
       </OwnerCountsContext.Provider>
     </OwnerRegistryActionsContext.Provider>
   );

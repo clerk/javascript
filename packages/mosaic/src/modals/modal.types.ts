@@ -27,6 +27,7 @@ export interface ModalSurfaceConfig<Options> {
 
 export interface ModalHostSurface {
   id: string;
+  base: string;
   Host: ComponentType<{ children: ReactNode }>;
 }
 

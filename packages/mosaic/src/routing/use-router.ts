@@ -1,7 +1,6 @@
 import { logger } from '@clerk/shared/logger';
 import { useEffect, useMemo, useRef, useState } from 'react';
 
-import { useConsumeLink } from './consume-link';
 import type { MosaicLocation, SegmentParts } from './location';
 import type { Route, RouteParamsArgs, Router } from './router';
 import { createRouter } from './router';
@@ -159,8 +158,7 @@ export function useRouterScope<const Routes extends RouteTable>(
   const scope = useMemo(() => createRoutingScope({ routing, path }), [routing, path]);
   const rooted: Routes = { ...routes, [root]: '' };
   const { location, table, router, segment } = useRouting(rooted, { routing, path });
-  const linked = useConsumeLink(location, segment, { routing, path });
-  const held = useOwnedSegment(location, linked, routing === 'virtual');
+  const held = useOwnedSegment(location, segment, routing === 'virtual');
   const { parts, matched } = useMatch(router, held);
   const fallback = useMemo<RouteName<Routes> | undefined>(() => {
     if (!ready || matched !== undefined) {

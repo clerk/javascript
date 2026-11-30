@@ -60,7 +60,12 @@ function hostUrlOf({ pathname, search, hash }: ReturnType<NonNullable<ReadUrl>>)
 // only the adapter hook for the field it owns; reading all three to compose a write would make hash
 // and path mode call Next's `useSearchParams`, and its Suspense requirement, for a field they never
 // use.
-function navigateTo(build: (from: HostUrl) => string | undefined, replace: boolean, via: Via, readUrl: ReadUrl): void {
+export function navigateTo(
+  build: (from: HostUrl) => string | undefined,
+  replace: boolean,
+  via: Via,
+  readUrl: ReadUrl,
+): void {
   if (via === undefined) {
     writeWindowUrl(() => {
       const from = readWindowUrl();

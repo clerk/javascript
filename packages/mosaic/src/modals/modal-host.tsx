@@ -8,7 +8,6 @@ import { useMessages } from '../localization';
 import { useActor } from '../machine/use-machine';
 import type { PortalContainer } from '../primitives/portal';
 import { PortalProvider } from '../primitives/portal';
-import { useConsumeLink } from '../routing/consume-link';
 import { useRoutingConfig } from '../routing/router-adapter';
 import { useFixedRoutingMode, useHostPathname, useMosaicLocation } from '../routing/use-mosaic-location';
 import type { ModalHandle, ModalRoutingMode, ModalSurface, ModalSurfaces } from './modal.types';
@@ -75,9 +74,9 @@ export function ModalSurfaceHost<Options>({
     name: '"routing.modals"',
     remount: 'Remount the provider to change it.',
   });
-  const base = surface.path ?? `/modal/${surface.id}`;
+  const base = surface.base;
   const location = useMosaicLocation({ routing, path: base });
-  const segment = useConsumeLink(location, location.useSegmentParts(), { routing, path: base });
+  const segment = location.useSegmentParts();
   const isOpen = segment !== undefined;
   const page = useHostPathname(routing);
 
