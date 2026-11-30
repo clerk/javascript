@@ -1,6 +1,6 @@
 {
   "name": "@clerk/testing",
-  "version": "1.14.12",
+  "version": "1.14.13",
   "description": "Utilities to help you create E2E test suites for apps using Clerk",
   "keywords": [
     "auth",

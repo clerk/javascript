@@ -1,5 +1,25 @@
 # Change Log
 
+## 2.34.0
+
+### Minor Changes
+
+- Add support for ES256-signed tokens and for instances with multiple signing keys. ([#11037](https://github.com/clerk/javascript/pull/11037)) by [@nikosdouvlis](https://github.com/nikosdouvlis)
+  - Tokens signed with ES256 are verified against EC keys from the JWKS and against a P-256 PEM `jwtKey`.
+  - Keys added to the JWKS are picked up by `kid`, and keys removed from the JWKS stop being trusted after the next refetch. Concurrent refetches share a single request.
+  - A JWK whose type or `alg` does not match the token's `alg` is rejected as an invalid signature (`token-invalid-signature`).
+  - When `jwtKey` is set but cannot verify a token's `alg` (a different key type or algorithm) and `secretKey` is set, the key for the token's `kid` is loaded from the JWKS instead. This makes a network request where `jwtKey` previously never did. A pinned `jwtKey` is still trusted while it is set, so update or remove `CLERK_JWT_KEY` when your signing keys rotate.
+  - A session cookie signed by a key that is no longer in the JWKS now triggers a handshake to refresh the session instead of signing the user out. Cookie requests that cannot perform a handshake are signed out with the new reason `session-token-kid-mismatch` instead of `jwk-kid-mismatch`.
+  - `JwksKeyJSON` adds optional `crv`, `x` and `y` fields for EC keys.
+
+### Patch Changes
+
+- Scope the JWKS cache per Clerk instance. The cache was keyed on the JWT `kid` alone and shared across the whole process, so an application verifying tokens for more than one Clerk instance (for example the Dynamic Keys / multi-tenant pattern) could resolve a signing key that was fetched for a different instance. Keys are now cached separately per secret key and API URL, so a token can only be verified against the instance whose credentials fetched its signing key. ([#11037](https://github.com/clerk/javascript/pull/11037)) by [@nikosdouvlis](https://github.com/nikosdouvlis)
+
+  Networkless verification with `jwtKey` had the same flaw: the JWK derived from the PEM was cached by `kid` alone, so a process verifying tokens with different `jwtKey` values could resolve a key derived from another instance's PEM. The JWK is now always derived from the `jwtKey` that was passed in.
+
+  The `jwk-kid-mismatch` error message no longer lists the key IDs currently held in the cache.
+
 ## 2.33.9
 
 ### Patch Changes
