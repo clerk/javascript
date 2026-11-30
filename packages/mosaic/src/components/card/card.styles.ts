@@ -81,7 +81,7 @@ export const sizes = stylex.create({
   lg: { width: '36.25rem' },
 });
 
-const HEADER_ROW_GAP = space['0.5'];
+const HEADER_ROW_GAP = space['1'];
 const HEADER_COLUMN_GAP = space['1'];
 const CLOSE_BUTTON_WIDTH = space['7'];
 

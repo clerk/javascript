@@ -6,7 +6,7 @@ Add `Card.Actions` for a card's buttons. `layout` is `column`, `row` or `row-end
 
 Add `density` to `Card.Root`. `relaxed`, for a card that is the whole page like sign-in, widens the space around the parts, centers every `Card.Header` and `Card.Footer`, enlarges the title, and makes the inputs and buttons inside `lg`.
 
-The space between card parts is now the same whichever parts a card renders. `Card.Media` is always centered, `Card.Footer` follows `align` and makes `Text` inside `xs` by default, and `Card.Banner` fades in without scaling.
+The space between card parts is now the same whichever parts a card renders. The gap between a `Card.Header` title and its description grows from 2px to 4px. `Card.Media` is always centered, `Card.Footer` follows `align` and makes `Text` inside `xs` by default, and `Card.Banner` fades in without scaling.
 
 Add `spacing='tight'` to `Separator`, for the "or" divider between sign-in options.
 
