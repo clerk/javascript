@@ -1666,6 +1666,16 @@ export type ClerkOptions = ClerkOptionsNavigation &
          * directly with the provided Clerk instance. Used by React Native / Expo.
          */
         runtimeEnvironment: 'headless';
+        /**
+         * Before Clerk has loaded, `useAuth().getToken()` resolves with the session token stored in the `__session` cookie instead of waiting for Clerk to load. This lets requests that need a session token start earlier on the first page load.
+         *
+         * The cookie's token is only used when the page was server-rendered with auth state, and the token belongs to the same session and Organization as that state, is not for a pending session, and is at least 10 seconds from expiring. Calls that pass `template`, `organizationId`, or `skipCache` always wait for Clerk to load. Once Clerk has loaded, `getToken()` behaves as it does without this option.
+         *
+         * Only supported by `@clerk/react` and the SDKs built on it.
+         *
+         * @default false
+         */
+        tokenFromSessionCookie: boolean;
       },
       Record<string, any>
     >;
