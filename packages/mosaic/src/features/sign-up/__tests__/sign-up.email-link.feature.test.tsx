@@ -3,7 +3,8 @@ import { screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { holdRequests } from '../../../__tests__/feature/fake-fapi';
-import { fapiClient, fapiSignUp, fapiVerification } from '../../../__tests__/feature/fapi';
+import { fapiClient, fapiSession, fapiSignUp, fapiUser, fapiVerification } from '../../../__tests__/feature/fapi';
+import { SignUp } from '../sign-up';
 import {
   EMAIL,
   emailField,
@@ -11,7 +12,10 @@ import {
   passwordField,
   renderSignUp,
   renderSignUpWithRouteProbe,
+  signedInSession,
   submitStart,
+  visitWithQuery,
+  watchForHeading,
 } from './sign-up.fixtures';
 
 const POLL = '/v1/client/sign_ups/:id';
@@ -46,6 +50,11 @@ const linkOut = (hasPassword = true) => ({
 });
 
 const linkSent = () => screen.findByRole('button', { name: /^Resend \(\d+\)$/ });
+
+const returnParams = () => {
+  const { searchParams } = new URL(window.location.href);
+  return ['__clerk_mosaic_sign_up', '__clerk_status', '__clerk_created_session'].filter(name => searchParams.has(name));
+};
 
 describe('SignUp', () => {
   describe('verifying the email by link', () => {
@@ -219,6 +228,118 @@ describe('SignUp', () => {
       await new Promise(resolve => setTimeout(resolve, 1.5 * POLL_INTERVAL_MS));
 
       expect(fapi.signUp.reloads).toBe(askedBeforeLeaving);
+    });
+  });
+
+  describe('opening the email link', () => {
+    const newSession = fapiSession({ id: 'sess_new', user: fapiUser({ id: 'user_new' }) });
+
+    function openLink(status: string | undefined, createdSession?: string) {
+      const query = new URLSearchParams({ __clerk_mosaic_sign_up: 'verify', redirect_url: '/after' });
+      if (status) {
+        query.set('__clerk_status', status);
+      }
+      if (createdSession) {
+        query.set('__clerk_created_session', createdSession);
+      }
+      visitWithQuery(`?${query.toString()}`);
+    }
+
+    it('activates the session the link created in this browser, leaves once, and forgets the link', async () => {
+      openLink('verified', newSession.id);
+      const { navigate, clerk, rerender } = await renderSignUp({
+        environment: byLink(),
+        client: fapiClient([signedInSession, newSession]),
+      });
+
+      await waitFor(() => expect(navigate).toHaveBeenCalledWith(expect.stringContaining('/after')));
+      rerender(<SignUp />);
+
+      expect(clerk.session?.id).toBe(newSession.id);
+      expect(navigate).toHaveBeenCalledTimes(1);
+      expect(returnParams()).toEqual([]);
+      expect(new URL(window.location.href).searchParams.get('redirect_url')).toBe('/after');
+    });
+
+    it('leaves once for a visitor the link signed in, in single-session mode', async () => {
+      openLink('verified', newSession.id);
+      const sawForm = watchForHeading('Create your account');
+      const { navigate, clerk, rerender } = await renderSignUp({
+        environment: environment({ auth_config: { single_session_mode: true } }),
+        client: fapiClient([newSession]),
+      });
+
+      await waitFor(() => expect(navigate).toHaveBeenCalledWith(expect.stringContaining('/after')));
+      rerender(<SignUp />);
+
+      expect(clerk.session?.id).toBe(newSession.id);
+      expect(navigate).toHaveBeenCalledTimes(1);
+      expect(sawForm()).toBe(false);
+    });
+
+    it('says the sign-up is done and points back to the original tab when the session belongs to another browser', async () => {
+      openLink('verified', 'sess_elsewhere');
+      const { navigate } = await renderSignUp({ environment: byLink() });
+
+      expect(await screen.findByRole('heading', { name: 'Successfully signed up' })).toBeInTheDocument();
+      expect(screen.getByText('Return to original tab to continue')).toBeInTheDocument();
+      expect(navigate).not.toHaveBeenCalled();
+      expect(returnParams()).toEqual([]);
+    });
+
+    it('asks for what is still missing when the link verified the email but created no session', async () => {
+      openLink('verified');
+      const { navigate } = await renderSignUp({
+        environment: byLink(),
+        client: {
+          ...fapiClient(),
+          sign_up: signUpWithLink({ status: 'verified', next_action: '', verified_at_client: 'client_1' }, false),
+        },
+      });
+
+      expect(await screen.findByRole('heading', { name: 'Fill in missing fields' })).toBeInTheDocument();
+      expect(navigate).not.toHaveBeenCalled();
+      expect(returnParams()).toEqual([]);
+    });
+
+    it('points back to the other tab when the link verified the email and this browser holds no sign-up', async () => {
+      openLink('verified');
+      await renderSignUp({ environment: byLink() });
+
+      expect(await screen.findByRole('heading', { name: 'Successfully verified email' })).toBeInTheDocument();
+      expect(screen.getByText('Return to previous tab to continue')).toBeInTheDocument();
+    });
+
+    it.each([
+      ['expired', 'This verification link has expired'],
+      ['client_mismatch', 'Verification link is invalid for this device'],
+      ['transferable', 'Email verified'],
+      ['failed', 'This verification link is invalid'],
+      ['bogus', 'This verification link is invalid'],
+      [undefined, 'This verification link is invalid'],
+    ])('shows what happened to a link that comes back %s', async (status, title) => {
+      openLink(status);
+      const { fapi, rerender } = await renderSignUp({ environment: byLink() });
+
+      expect(await screen.findByRole('heading', { name: title })).toBeInTheDocument();
+      expect(screen.getByText('You may close this tab')).toBeInTheDocument();
+      expect(returnParams()).toEqual([]);
+
+      rerender(<SignUp />);
+
+      expect(screen.getByRole('heading', { name: title })).toBeInTheDocument();
+      expect(fapi.signUp.creations).toHaveLength(0);
+    });
+
+    it('shows what happened to the link to a visitor who is signed in, without leaving', async () => {
+      openLink('expired');
+      const { navigate } = await renderSignUp({
+        environment: environment({ auth_config: { single_session_mode: true } }),
+        client: fapiClient([signedInSession]),
+      });
+
+      expect(await screen.findByRole('heading', { name: 'This verification link has expired' })).toBeInTheDocument();
+      expect(navigate).not.toHaveBeenCalled();
     });
   });
 });

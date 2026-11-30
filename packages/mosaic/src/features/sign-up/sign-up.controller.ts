@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 
-import type { AuthActionBlockedDetails, AuthEmailLinkStatusValue, AuthProvider } from '../../blocks/auth';
+import type { AuthActionBlockedDetails, AuthProvider } from '../../blocks/auth';
 import { usePendingAction } from '../../hooks/use-pending-action';
 import type { ErrorDescription } from '../../localization';
 import { useErrorText } from '../../localization';
@@ -20,6 +20,7 @@ import type { SignUpRoute, SignUpTaskKey } from './sign-up.routes';
 import { correctRoute, detailsRouteFor, isSignedOutOnlyRoute, routeFor, signUpRoutes } from './sign-up.routes';
 import type {
   SignUpEmailLinkScreen,
+  SignUpEmailLinkStatusScreen,
   SignUpProtectScreen,
   SignUpScreen,
   SignUpVerifyScreen,
@@ -39,6 +40,7 @@ interface ActivityContext {
   frozenModel: SignUpReadyModel | null;
   activate: (() => Promise<void>) | undefined;
   frozenScreen: 'loading' | undefined;
+  sessionId: string | undefined;
   error: ErrorDescription | undefined;
   onFinalized: (() => void) | undefined;
 }
@@ -48,6 +50,7 @@ type FinalizeStart = {
   frozenModel: SignUpReadyModel;
   activate: () => Promise<void>;
   frozenScreen?: 'loading';
+  sessionId?: string;
   onFinalized: () => void;
 };
 
@@ -71,6 +74,7 @@ const finalizeShowing = (frozenScreen: 'loading' | undefined) => ({
       frozenModel: event.frozenModel,
       activate: event.activate,
       frozenScreen: event.frozenScreen ?? frozenScreen,
+      sessionId: event.sessionId,
       onFinalized: event.onFinalized,
       error: undefined,
     })),
@@ -119,6 +123,7 @@ const activityMachine = activity.createMachine({
     frozenModel: null,
     activate: undefined,
     frozenScreen: undefined,
+    sessionId: undefined,
     error: undefined,
     onFinalized: undefined,
   },
@@ -206,9 +211,15 @@ const FINALIZE_STATUS = {
 function screenFor(
   route: SignUpRoute | undefined,
   { attempt, instance }: SignUpReadyModel,
-  isBlocked: boolean,
-  hasConnections: boolean,
+  {
+    isBlocked,
+    hasConnections,
+    hasEmailLinkStatus,
+  }: { isBlocked: boolean; hasConnections: boolean; hasEmailLinkStatus: boolean },
 ): SignUpScreen {
+  if (hasEmailLinkStatus) {
+    return 'emailLinkStatus';
+  }
   if (route === undefined || (route === 'enterpriseConnections' && !hasConnections)) {
     return 'startOver';
   }
@@ -237,7 +248,7 @@ function arrivalIntentFor(
   route: SignUpRoute,
   override: AuthSessionOverride<SignUpTaskKey>,
 ): SignUpArrivalIntent {
-  if (model.attempt.hasPendingReturn && override.type !== 'leave') {
+  if (model.attempt.pendingReturn !== undefined && override.type !== 'leave') {
     return 'return';
   }
   if (override.type === 'none' && correctRoute(route, override, model.attempt.step) === 'enterpriseConnections') {
@@ -283,7 +294,7 @@ export function useSignUpController(
     isSignedOutOnly: isSignedOutOnlyRoute(route),
   };
   const [arrival] = useState(() => {
-    const session = liveModel.session.type;
+    const session = liveModel.attempt.pendingReturn === 'email_link' ? 'none' : liveModel.session.type;
     const override = sessionOverride({ ...facts, sessionOnArrival: session, finalizeStatus: 'idle' });
     return {
       session,
@@ -326,7 +337,7 @@ export function useSignUpController(
     },
   });
   const [blockedDetails, block] = useBlockedOn(route);
-  const [emailLinkStatus, setEmailLinkStatus] = useState<AuthEmailLinkStatusValue>();
+  const [emailLinkStatus, setEmailLinkStatus] = useState<SignUpEmailLinkStatusScreen>();
   const hasLeft = useRef(false);
   const connectionActions = usePendingAction<string>();
   const expiredProtectReloads = useRef(0);
@@ -337,7 +348,7 @@ export function useSignUpController(
   });
   const isHolding = override.type === 'hold';
   const isLeaving = override.type === 'leave';
-  const isHidden = isLeaving || override.type === 'done';
+  const isHidden = isLeaving || (override.type === 'done' && emailLinkStatus === undefined);
   const isHiddenNow = useRef(isHidden);
 
   useEffect(() => {
@@ -363,9 +374,11 @@ export function useSignUpController(
   const screen = isLoading
     ? 'loading'
     : (heldScreen ??
-      (emailLinkStatus
-        ? 'emailLinkStatus'
-        : screenFor(correctedRoute, model, blockedDetails !== undefined, connections !== undefined)));
+      screenFor(correctedRoute, model, {
+        isBlocked: blockedDetails !== undefined,
+        hasConnections: connections !== undefined,
+        hasEmailLinkStatus: emailLinkStatus !== undefined,
+      }));
 
   useRouteGuard({ route, go }, correctedRoute);
 
@@ -379,7 +392,7 @@ export function useSignUpController(
       return;
     }
     if (result.type === 'email_link_status') {
-      setEmailLinkStatus(result.status);
+      setEmailLinkStatus({ status: result.status });
       return;
     }
     if (result.type === 'complete') {
@@ -398,6 +411,18 @@ export function useSignUpController(
         frozenModel: model,
         activate: () => model.attempt.finalizeSignIn(sessionId),
         frozenScreen: 'loading',
+        onFinalized: details.clear,
+      });
+      return;
+    }
+    if (result.type === 'session') {
+      const { sessionId } = result;
+      sendActivity({
+        type: 'FINALIZE',
+        frozenModel: model,
+        activate: () => model.attempt.finalize(sessionId),
+        frozenScreen: 'loading',
+        sessionId,
         onFinalized: details.clear,
       });
       return;
@@ -494,7 +519,7 @@ export function useSignUpController(
       onSignIn: navigation.goToSignIn,
     },
     actionBlocked: blockedDetails,
-    emailLinkStatus: emailLinkStatus && { status: emailLinkStatus },
+    emailLinkStatus,
     enterpriseConnections: connections && {
       options: connections,
       pendingConnectionId: connectionActions.pendingKey,

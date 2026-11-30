@@ -87,9 +87,9 @@ export interface SignUpAttemptModel {
   redeemTicket: () => Promise<{ result: SignUpCreateResult; emailAddress: string }>;
   forgetTicket: () => void;
   startEnterpriseSso: (connectionId?: string) => Promise<SignUpEnterpriseConnectionsResult | undefined>;
-  hasPendingReturn: boolean;
+  pendingReturn: 'sso' | 'email_link' | undefined;
   completeReturn: () => Promise<SignUpCreateResult | undefined>;
-  finalize: () => Promise<void>;
+  finalize: (sessionId?: string) => Promise<void>;
   finalizeSignIn: (sessionId: string | undefined) => Promise<void>;
   reset: () => Promise<void>;
 }
@@ -128,6 +128,7 @@ export type SignUpCreateResult =
   | { type: 'blocked'; details: AuthActionBlockedDetails }
   | SignUpEnterpriseConnectionsResult
   | SignUpEmailLinkStatusResult
+  | { type: 'session'; sessionId: string }
   | { type: 'signed_in'; sessionId: string | undefined };
 
 export type SignUpEmailLinkOutcome = { type: 'expired' } | { type: 'verified'; result: SignUpCreateResult };
@@ -207,6 +208,15 @@ const RETURN_PARAM = '__clerk_mosaic_sign_up';
 const ENTERPRISE_CONNECTION_REQUIRED = 'enterprise_connection_id_is_required_with_multiple_connections';
 const SSO_RETURN = 'sso-callback';
 const EMAIL_LINK_RETURN = 'verify';
+const RETURNS: Partial<Record<string, SignUpAttemptModel['pendingReturn']>> = {
+  [SSO_RETURN]: 'sso',
+  [EMAIL_LINK_RETURN]: 'email_link',
+};
+const EMAIL_LINK_STATUSES: Partial<Record<string, SignUpEmailLinkStatusResult['status']>> = {
+  expired: 'expired',
+  client_mismatch: 'client-mismatch',
+  transferable: 'transferable',
+};
 const OAUTH_PREFIX = /^oauth_(custom_)?/;
 const SHOWN_RETURN_ERRORS: readonly string[] = [
   ERROR_CODES.NOT_ALLOWED_TO_SIGN_UP,
@@ -348,6 +358,7 @@ export function useSignUpModel({
   const errorText = useErrorText();
   const query = router.getSearchParams();
   const returnUrl = query.get('redirect_url') ?? undefined;
+  const returning = RETURNS[query.get(RETURN_PARAM) ?? ''];
   const afterSignUpUrl = clerk.buildAfterSignUpUrl({ params: query });
   const afterSignInUrl = clerk.buildAfterSignInUrl({ params: query });
   const signInUrl = () => clerk.buildSignInUrl(returnUrl ? { redirectUrl: returnUrl } : undefined);
@@ -532,6 +543,23 @@ export function useSignUpModel({
     return { outcome, cancel };
   };
 
+  const completeEmailLinkReturn = (): SignUpCreateResult => {
+    const status = getClerkQueryParam('__clerk_status');
+    const createdSessionId = getClerkQueryParam('__clerk_created_session');
+    removeClerkQueryParam('__clerk_status');
+    removeClerkQueryParam('__clerk_created_session');
+    if (status !== 'verified') {
+      return { type: 'email_link_status', status: EMAIL_LINK_STATUSES[status ?? ''] ?? 'failed' };
+    }
+    if (createdSessionId) {
+      return clerk.client?.sessions.some(({ id }) => id === createdSessionId)
+        ? { type: 'session', sessionId: createdSessionId }
+        : { type: 'email_link_status', status: 'signed-in' };
+    }
+    const returned = next(signUp);
+    return returned.type === 'start' ? { type: 'email_link_status', status: 'signed-in-other-tab' } : returned;
+  };
+
   const legalConsent = legalConsentRequired
     ? { termsUrl: displayConfig.termsUrl || undefined, privacyPolicyUrl: displayConfig.privacyPolicyUrl || undefined }
     : undefined;
@@ -613,9 +641,12 @@ export function useSignUpModel({
         }
         return undefined;
       },
-      hasPendingReturn: query.get(RETURN_PARAM) === SSO_RETURN,
+      pendingReturn: returning,
       completeReturn: async () => {
         forgetReturn();
+        if (returning === 'email_link') {
+          return completeEmailLinkReturn();
+        }
         const returned = next(signUp);
         if (returned.type === 'protect') {
           return returned;
@@ -653,9 +684,14 @@ export function useSignUpModel({
         }
         return returned;
       },
-      finalize: async () => {
+      finalize: async sessionId => {
         forgetTicket();
-        await run(() => signUp.finalize({ navigate: navigateAfter(afterSignUpUrl, { keepsTaskInFlow: true }) }));
+        const navigate = navigateAfter(afterSignUpUrl, { keepsTaskInFlow: true });
+        if (sessionId) {
+          await clerk.setActive({ session: sessionId, navigate });
+          return;
+        }
+        await run(() => signUp.finalize({ navigate }));
       },
       finalizeSignIn: async sessionId => {
         const navigate = navigateAfter(afterSignInUrl, { keepsTaskInFlow: true });
