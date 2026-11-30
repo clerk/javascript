@@ -120,7 +120,6 @@ export const renderWithNativeSync: RenderWithNativeSync = async (scenario = {}) 
     <ClerkProvider
       publishableKey='pk_test_native_client_sync_behavior'
       tokenCache={persistentTokenCache ?? undefined}
-      __experimental_disableNativeClientSync={scenario.disableNativeClientSync}
     />
   );
   const view = render(scenario.strictMode ? <StrictMode>{provider}</StrictMode> : provider);

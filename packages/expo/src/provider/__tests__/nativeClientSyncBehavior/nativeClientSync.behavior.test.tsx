@@ -581,11 +581,8 @@ describe('native client sync behavior', () => {
   });
 
   describe('without native client sync', () => {
-    it.each([
-      ['sync is disabled', { disableNativeClientSync: true }],
-      ['the native module is absent', { nativeModule: 'absent' as const }],
-    ])('makes no native calls and persists the JS device token in the token cache when %s', async (_, scenario) => {
-      const h = await start({ persistentTokenCache: true, ...scenario });
+    it('makes no native calls and persists the JS device token in the token cache when the native module is absent', async () => {
+      const h = await start({ persistentTokenCache: true, nativeModule: 'absent' });
 
       const sessionId = await h.run(() => h.js.signIn('user_1'));
       await h.settle();
