@@ -19,6 +19,11 @@ describe('auth flow outcome', () => {
     ['follows the resource while signed out', {}, resource],
     ['holds the screen while the session activates', { session: { type: 'activating' } }, { type: 'hold' }],
     ['holds the screen while the flow finishes', { finish: 'finishing' }, { type: 'hold' }],
+    [
+      'is done when the session goes away after the flow finished',
+      { session: { type: 'activating' }, finish: 'finalized' },
+      { type: 'done' },
+    ],
     ['follows the resource again after the activation failed', { finish: 'failed' }, resource],
     ['shows a task the visitor arrived with', { session: task, entry: 'task', isTaskReady: false }, task],
     [

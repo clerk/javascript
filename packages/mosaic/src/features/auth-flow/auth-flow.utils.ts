@@ -24,7 +24,7 @@ export function flowOutcome<TaskKey extends string>({
     case 'none':
       return { type: 'resource' };
     case 'activating':
-      return { type: 'hold' };
+      return finish === 'finalized' ? { type: 'done' } : { type: 'hold' };
     case 'task':
       return finish === 'finalized' && !isTaskReady ? { type: 'hold' } : session;
     case 'active':

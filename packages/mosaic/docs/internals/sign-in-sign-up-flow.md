@@ -89,9 +89,9 @@ The controller passes the session to `flowOutcome` (`features/auth-flow/auth-flo
 
 - `resource`: the step picks the route, as listed above. This is also the outcome for a visitor who arrived signed in, in multi-session mode, so `start` shows and the user can add an account.
 - `task` → `taskChooseOrganization`: only the task route is shown, so a visit to `start` with the task pending moves to it, and the task shows its skeleton until its data loads.
-- `hold`: keeps the current route and screen, pending. It covers `finalize()` running, the session activating, and a task after a sign-up whose data has not loaded.
+- `hold`: keeps the current route and screen, pending. It covers `finalize()` running, the session activating before this flow has finished, and a task after a sign-up whose data has not loaded.
 - `leave`: the visitor arrived signed in, in single-session mode. Sign-up leaves for the task URL or the after sign-up URL and renders nothing, as `ui`'s `withRedirectToAfterSignUp` does.
-- `done`: the session this flow created is signed in, or the task the visitor arrived with is finished. Sign-up renders nothing.
+- `done`: the session this flow created is signed in, or the task the visitor arrived with is finished. Sign-up renders nothing. Once this flow has finished, a session that goes away is `done` too, not `hold`: that is a sign-out, not this flow's activation, and `ui` renders nothing while Clerk reports no session (`withCoreSessionSwitchGuard`).
 
 A session that another tab signs in while the form is open depends on the route, in single-session mode. On `start` it is `done`: the form goes and nothing navigates, as `ui`'s `withRedirectToAfterSignUp` does once `SignUpStart` has mounted, because FAPI rejects a new sign-up from a signed-in client. Past `start` it is `resource`, so a sign-up already under way can finish; `ui` puts no such guard on `SignUpContinue` or the verify screens. `ui` does guard `SignUpProtectCheck` and `SignUpEnterpriseConnections`, so those routes join `start` when they are built. In multi-session mode it is always `resource`, so the form stays. Each case is a row in `auth-flow/__tests__/auth-flow.utils.test.ts`.
 

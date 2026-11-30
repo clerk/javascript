@@ -705,6 +705,25 @@ describe('SignUp', () => {
       expect(screen.queryByRole('heading', { name: 'Create your account' })).toBeNull();
       expect(screen.queryByRole('button', { busy: true })).toBeNull();
     });
+
+    it('shows nothing while the user signs out after finishing, then the start form', async () => {
+      const { user, clerk, container } = await renderSignUp({}, {}, { signUpFallbackRedirectUrl: '/welcome' });
+      await submitStart(user);
+      await enterCode(user);
+      await waitFor(() => expect(container).toBeEmptyDOMElement());
+      const signOut = holdRequests('post', '/v1/client/sessions', { _method: 'DELETE' });
+      const showedSomething = watchFor(() => container.firstChild !== null);
+
+      const signedOut = clerk.signOut();
+      await waitFor(() => expect(signOut.requests).toHaveLength(1));
+      const showed = showedSomething();
+      signOut.release();
+      await signedOut;
+
+      expect(showed).toBe(false);
+
+      expect(await screen.findByRole('heading', { name: 'Create your account' })).toBeInTheDocument();
+    });
   });
 
   describe('continuing to a session task', () => {
