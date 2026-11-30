@@ -10,7 +10,7 @@ import {
 import type { MachineTokenReturnType } from '../jwt/types';
 import { verifyJwt } from '../jwt/verifyJwt';
 import type { LoadClerkJWKFromRemoteOptions } from '../tokens/keys';
-import { loadClerkJwkFromPem, loadClerkJWKFromRemote } from '../tokens/keys';
+import { loadVerificationKey } from '../tokens/keys';
 import { OAUTH_ACCESS_TOKEN_TYPES } from '../tokens/machine';
 import { TokenType } from '../tokens/tokenTypes';
 
@@ -22,7 +22,7 @@ export type JwtMachineVerifyOptions = Pick<LoadClerkJWKFromRemoteOptions, 'secre
 /**
  * Resolves the signing key and verifies a machine JWT's signature and claims.
  *
- * Networkless when `jwtKey` (PEM) is provided; performs a JWKS fetch when only `secretKey` is set.
+ * Networkless when `jwtKey` (PEM) is provided and matches the token's `alg`; otherwise performs a JWKS fetch when `secretKey` is set.
  * Returns a discriminated union so callers can branch on `'error' in result` without try/catch.
  *
  * Note: uses `MachineTokenVerificationError`, not `TokenVerificationError` — the two error types
@@ -31,26 +31,22 @@ export type JwtMachineVerifyOptions = Pick<LoadClerkJWKFromRemoteOptions, 'secre
  */
 async function resolveKeyAndVerifyJwt(
   token: string,
-  kid: string,
+  { kid, alg }: Jwt['header'],
   options: JwtMachineVerifyOptions,
   headerType?: string[],
 ): Promise<{ payload: JwtPayload } | { error: MachineTokenVerificationError }> {
-  try {
-    let key: JsonWebKey;
+  if (!options.jwtKey && !options.secretKey) {
+    return {
+      error: new MachineTokenVerificationError({
+        action: TokenVerificationErrorAction.SetClerkJWTKey,
+        message: 'Failed to resolve JWK during verification.',
+        code: MachineTokenVerificationErrorCode.TokenVerificationFailed,
+      }),
+    };
+  }
 
-    if (options.jwtKey) {
-      key = loadClerkJwkFromPem({ kid, pem: options.jwtKey });
-    } else if (options.secretKey) {
-      key = await loadClerkJWKFromRemote({ ...options, kid });
-    } else {
-      return {
-        error: new MachineTokenVerificationError({
-          action: TokenVerificationErrorAction.SetClerkJWTKey,
-          message: 'Failed to resolve JWK during verification.',
-          code: MachineTokenVerificationErrorCode.TokenVerificationFailed,
-        }),
-      };
-    }
+  try {
+    const key = await loadVerificationKey({ ...options, kid, alg, pem: options.jwtKey });
 
     const { data: payload, errors: verifyErrors } = await verifyJwt(token, {
       ...options,
@@ -86,7 +82,7 @@ export async function verifyM2MJwt(
   decoded: Jwt,
   options: JwtMachineVerifyOptions,
 ): Promise<MachineTokenReturnType<M2MToken, MachineTokenVerificationError>> {
-  const result = await resolveKeyAndVerifyJwt(token, decoded.header.kid, options);
+  const result = await resolveKeyAndVerifyJwt(token, decoded.header, options);
 
   if ('error' in result) {
     return { data: undefined, tokenType: TokenType.M2MToken, errors: [result.error] };
@@ -107,7 +103,7 @@ export async function verifyOAuthJwt(
   decoded: Jwt,
   options: JwtMachineVerifyOptions,
 ): Promise<MachineTokenReturnType<IdPOAuthAccessToken, MachineTokenVerificationError>> {
-  const result = await resolveKeyAndVerifyJwt(token, decoded.header.kid, options, OAUTH_ACCESS_TOKEN_TYPES);
+  const result = await resolveKeyAndVerifyJwt(token, decoded.header, options, OAUTH_ACCESS_TOKEN_TYPES);
 
   if ('error' in result) {
     return { data: undefined, tokenType: TokenType.OAuthToken, errors: [result.error] };

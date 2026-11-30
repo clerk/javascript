@@ -3,7 +3,7 @@ import type { Jwt, JwtPayload } from '@clerk/types';
 import { TokenVerificationError, TokenVerificationErrorAction, TokenVerificationErrorReason } from '../errors';
 import { runtime } from '../runtime';
 import { base64url } from '../util/rfc4648';
-import { getCryptoAlgorithm } from './algorithms';
+import { getSignatureAlgorithm, isKeyCompatibleWithAlgorithm } from './algorithms';
 import {
   assertActivationClaim,
   assertAudienceClaim,
@@ -23,12 +23,16 @@ export async function hasValidSignature(jwt: Jwt, key: JsonWebKey | string): Pro
   const { header, signature, raw } = jwt;
   const encoder = new TextEncoder();
   const data = encoder.encode([raw.header, raw.payload].join('.'));
-  const algorithm = getCryptoAlgorithm(header.alg);
+  const { importParams, signatureParams } = getSignatureAlgorithm(header.alg);
+
+  if (typeof key === 'object' && !isKeyCompatibleWithAlgorithm(key, header.alg)) {
+    return { data: false };
+  }
 
   try {
-    const cryptoKey = await importKey(key, algorithm, 'verify');
+    const cryptoKey = await importKey(key, importParams, 'verify');
 
-    const verified = await runtime.crypto.subtle.verify(algorithm.name, cryptoKey, signature, data);
+    const verified = await runtime.crypto.subtle.verify(signatureParams, cryptoKey, signature, data);
     return { data: verified };
   } catch (error) {
     return {
