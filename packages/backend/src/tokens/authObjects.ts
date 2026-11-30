@@ -14,6 +14,7 @@ import type {
 
 import type { APIKey, CreateBackendApiOptions, IdPOAuthAccessToken, M2MToken } from '../api';
 import { createBackendApiClient } from '../api';
+import type { IdPOAuthAccessTokenGrantedOrgJSON } from '../api/resources/JSON';
 import { isTokenTypeAccepted } from '../internal';
 import type { AuthenticateContext } from './authenticateContext';
 import { isMachineTokenType } from './machine';
@@ -117,6 +118,8 @@ type MachineObjectExtendedProperties<TAuthenticated extends boolean> = {
   oauth_token: {
     userId: TAuthenticated extends true ? string : null;
     clientId: TAuthenticated extends true ? string : null;
+    orgId: TAuthenticated extends true ? string | null : null;
+    grantedOrgs: TAuthenticated extends true ? IdPOAuthAccessTokenGrantedOrgJSON[] | null : null;
   };
 };
 
@@ -184,6 +187,7 @@ export const createDebug = (data: AuthObjectDebugData | undefined) => {
   return () => {
     const res = { ...data };
     res.secretKey = (res.secretKey || '').substring(0, 7);
+    res.machineSecretKey = (res.machineSecretKey || '').substring(0, 7);
     res.jwtKey = (res.jwtKey || '').substring(0, 7);
     // Session and machine tokens are live bearer credentials, so only ever expose a
     // short, non-reconstructable prefix here, the same way secretKey/jwtKey are handled
@@ -327,6 +331,8 @@ export function authenticatedMachineObject<T extends MachineTokenType>(
         scopes: result.scopes,
         userId: result.subject,
         clientId: result.clientId,
+        orgId: result.orgId ?? null,
+        grantedOrgs: result.grantedOrgs ?? null,
       } as unknown as AuthenticatedMachineObject<T>;
     }
     default:
@@ -379,6 +385,8 @@ export function unauthenticatedMachineObject<T extends MachineTokenType>(
         scopes: null,
         userId: null,
         clientId: null,
+        orgId: null,
+        grantedOrgs: null,
       } as unknown as UnauthenticatedMachineObject<T>;
     }
     default:

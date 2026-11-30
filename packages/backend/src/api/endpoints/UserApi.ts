@@ -99,11 +99,11 @@ export type UserSearchMetadataFilter = {
   scope: 'public' | 'private' | 'unsafe';
   /** A dot-separated path into the metadata, for example `settings.theme`. Escape a literal dot in a key as `\.`. */
   key: string;
-  /** `exists` matches users that hold the key, whether it holds a value or nested keys. `equals` matches the whole value, case-insensitively. */
+  /** `exists` matches users that hold the key, whether it holds a value or nested keys. `equals` matches the whole value, case-insensitively. If the key holds an array, `equals` matches any item in it. */
   match: 'exists' | 'equals';
   /** The value to compare against. Required for `equals` and not allowed for `exists`. */
   value?: string;
-  /** If `true`, returns the users the filter does not match instead. */
+  /** If `true`, `exists` matches users that do not hold the key, and `equals` matches users that hold the key with a different value. */
   negate?: boolean;
 };
 
@@ -385,6 +385,8 @@ export type UpdateUserParams = {
   skipPasswordChecks?: boolean;
   /** When set to `true`, the user is signed out from all their active sessions once their password is updated. */
   signOutOfOtherSessions?: boolean;
+  /** When set to `true`, Clerk also forgets all of the user's devices. The user's next sign-in on any device counts as a new device. That sign-in can require a Device Trust challenge, and Clerk can email the user about the new device. Requires a new `password` or `passwordDigest`, and `signOutOfOtherSessions` set to `true`. Otherwise the request fails and the user is not updated. */
+  resetDeviceTrust?: boolean;
   /** The ID of the email address to set as primary. Must be verified and present on the given user. */
   primaryEmailAddressID?: string;
   /** When set to `true`, the user is notified that their primary email address has changed. */
@@ -504,7 +506,7 @@ export type SetPasswordCompromisedParams = {
   revokeAllSessions?: boolean;
 };
 
-/** @generateWithEmptyComment */
+/** @inline */
 export type MergeUserParams = {
   /** The ID of the user to merge into the other user. This user is deleted. */
   fromUserId: string;
@@ -1071,7 +1073,7 @@ export class UserAPI extends AbstractAPI {
   }
 
   /**
-   * Sets the given user's password as compromised. The user will be prompted to reset their password on their next sign-in. See the [guide on password protection and rules](/docs/guides/secure/password-protection-and-rules#reject-compromised-passwords) for more information.
+   * Sets the given user's password as compromised. The user will be prompted to reset their password on their next sign-in. Clerk also marks all of the user's devices as untrusted, unless the password was already compromised and `revokeAllSessions` is `false`. On instances with Device Trust enabled, the next password sign-in on any of those devices can require a Device Trust challenge. See the [guide on password protection and rules](/docs/guides/secure/password-protection-and-rules#reject-compromised-passwords) for more information.
    * @param userId - The ID of the user to set the password as compromised for.
    * @param params - Other parameters for the request.
    * @returns The updated [`User`](https://clerk.com/docs/reference/backend/types/backend-user).
