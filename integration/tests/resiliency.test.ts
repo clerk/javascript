@@ -601,4 +601,64 @@ testAgainstRunningApps({ withEnv: [appConfigs.envs.withEmailCodes] })('resilienc
       await u.po.expect.toBeSignedIn();
     });
   });
+
+  test.describe('clerk-ui script loading', () => {
+    test('reports error status without crashing when clerk-ui fails to load', async ({ page, context }) => {
+      const u = await createTestUtils({ app, page, context });
+
+      await page.addInitScript(() => {
+        const reasons: string[] = [];
+        (window as any).__unhandledRejections = reasons;
+        window.addEventListener('unhandledrejection', event => {
+          reasons.push(String(event.reason?.message ?? event.reason));
+        });
+      });
+      await page.route('**/ui.browser.js', route => route.abort('failed'));
+
+      await u.page.goToRelative('/clerk-status');
+
+      await expect(page.getByText('Status: error', { exact: true })).toBeVisible({ timeout: 40_000 });
+      await expect(page.getByText('Clerk is NOT loaded', { exact: true })).toBeVisible();
+      await expect(page.getByText('(comp) Something went wrong with Clerk, refresh your page.')).toBeVisible();
+
+      const { unhandledRejections, clerkJsStatus } = await page.evaluate(() => ({
+        unhandledRejections: (window as any).__unhandledRejections as string[],
+        clerkJsStatus: (window as any).Clerk?.status as string | undefined,
+      }));
+      test.info().annotations.push(
+        {
+          type: 'unhandledrejection',
+          description: `${unhandledRejections.length}: ${JSON.stringify(unhandledRejections)}`,
+        },
+        { type: 'window.Clerk.status', description: String(clerkJsStatus) },
+      );
+    });
+
+    test('requests the client while the clerk-ui script is still downloading', async ({ page, context }) => {
+      const u = await createTestUtils({ app, page, context });
+
+      const events: Array<'client requested' | 'clerk-ui downloaded'> = [];
+      page.on('request', request => {
+        if (new URL(request.url()).pathname === '/v1/client') {
+          events.push('client requested');
+        }
+      });
+      page.on('requestfinished', request => {
+        if (request.url().endsWith('/ui.browser.js')) {
+          events.push('clerk-ui downloaded');
+        }
+      });
+      await page.route('**/ui.browser.js', async route => {
+        await new Promise(resolve => setTimeout(resolve, 5_000));
+        await route.continue();
+      });
+
+      await u.page.goToRelative('/clerk-status');
+
+      await expect(page.getByText('Status: ready', { exact: true })).toBeVisible({ timeout: 30_000 });
+      const uiDownloadedAt = events.indexOf('clerk-ui downloaded');
+      expect(uiDownloadedAt).toBeGreaterThan(-1);
+      expect(events.slice(0, uiDownloadedAt)).toContain('client requested');
+    });
+  });
 });
