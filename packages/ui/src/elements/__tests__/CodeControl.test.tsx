@@ -1,5 +1,5 @@
 import { ClerkRuntimeError } from '@clerk/shared/error';
-import { render, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, waitFor } from '@testing-library/react';
 import type { UserEvent } from '@testing-library/user-event';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
@@ -252,6 +252,44 @@ describe('CodeControl', () => {
       await waitFor(() => {
         expect(onCodeEntryFinished).toHaveBeenCalledWith('123456', expect.any(Function), expect.any(Function));
       });
+    });
+
+    it('does not submit another code while a verification is in flight', async () => {
+      const { wrapper } = await createFixtures();
+      const onCodeEntryFinished = vi.fn();
+      const Component = createOTPComponent(onCodeEntryFinished);
+
+      const { getByLabelText } = render(<Component />, { wrapper });
+      const input = getByLabelText(label);
+
+      fireEvent.change(input, { target: { value: '491400' } });
+      fireEvent.change(input, { target: { value: '' } });
+      fireEvent.change(input, { target: { value: '941050' } });
+
+      expect(onCodeEntryFinished.mock.calls.map(([code]) => code)).toEqual(['491400']);
+    });
+
+    it('submits the latest code after an in-flight verification fails', async () => {
+      const { wrapper } = await createFixtures();
+      const rejects: Array<(err: unknown) => Promise<void>> = [];
+      const onCodeEntryFinished = vi.fn((_code: string, _resolve: unknown, reject: (err: unknown) => Promise<void>) => {
+        rejects.push(reject);
+      });
+      const Component = createOTPComponent(onCodeEntryFinished);
+
+      const { getByLabelText } = render(<Component />, { wrapper });
+      const input = getByLabelText(label);
+
+      fireEvent.change(input, { target: { value: '491400' } });
+      fireEvent.change(input, { target: { value: '' } });
+      fireEvent.change(input, { target: { value: '941050' } });
+
+      await act(() => rejects[0](new ClerkRuntimeError('Incorrect code', { code: 'form_code_incorrect' })));
+
+      await waitFor(() => {
+        expect(onCodeEntryFinished).toHaveBeenCalledTimes(2);
+      });
+      expect(onCodeEntryFinished).toHaveBeenLastCalledWith('941050', expect.any(Function), expect.any(Function));
     });
 
     it('handles code entry errors', async () => {
