@@ -6,10 +6,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { normalizeBase } from '../base-path';
 import type { SegmentParts } from '../location';
+import { OwnerRegistryProvider, useVirtualEntries, useVirtualWrite } from '../owner-registry';
 import { RoutingConfigProvider } from '../router-adapter';
 import type { MosaicLocationOptions } from '../use-mosaic-location';
 import { useRouterScope } from '../use-router';
-import { useVirtualEntries, useVirtualWrite, VirtualStoreProvider } from '../virtual-store';
 import type { HostUrl } from '../window-location';
 import { markSettled, useWindowUrl } from '../window-location';
 
@@ -45,7 +45,7 @@ interface LocationMode {
 function VirtualProvider({ initial, children }: { initial?: Record<string, SegmentParts>; children: ReactNode }) {
   return (
     <RoutingConfigProvider>
-      <VirtualStoreProvider initial={initial}>{children}</VirtualStoreProvider>
+      <OwnerRegistryProvider initial={initial}>{children}</OwnerRegistryProvider>
     </RoutingConfigProvider>
   );
 }
@@ -108,7 +108,7 @@ function urlMode(
     });
     return (
       <RoutingConfigProvider>
-        <VirtualStoreProvider>{children}</VirtualStoreProvider>
+        <OwnerRegistryProvider>{children}</OwnerRegistryProvider>
       </RoutingConfigProvider>
     );
   }

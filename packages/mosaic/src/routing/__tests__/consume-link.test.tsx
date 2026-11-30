@@ -5,11 +5,11 @@ import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 
 
 import { defineModalSurface } from '../../modals/define-modal-surface';
 import { ModalHost } from '../../modals/modal-host';
+import { OwnerRegistryProvider } from '../owner-registry';
 import type { RoutingOptions } from '../router-adapter';
 import { RoutingConfigProvider } from '../router-adapter';
 import type { RoutingMode } from '../use-mosaic-location';
 import { useRouterScope } from '../use-router';
-import { VirtualStoreProvider } from '../virtual-store';
 
 beforeEach(() => window.history.replaceState(null, '', '/'));
 afterEach(() => {
@@ -34,7 +34,7 @@ function Owner({ routing }: { routing: RoutingMode }) {
 function Page({ routing = {}, children }: { routing?: RoutingOptions; children: ReactNode }) {
   return (
     <RoutingConfigProvider {...routing}>
-      <VirtualStoreProvider>{children}</VirtualStoreProvider>
+      <OwnerRegistryProvider>{children}</OwnerRegistryProvider>
     </RoutingConfigProvider>
   );
 }

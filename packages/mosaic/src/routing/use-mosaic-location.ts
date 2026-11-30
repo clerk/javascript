@@ -2,12 +2,12 @@ import { logger } from '@clerk/shared/logger';
 import { useMemo, useState } from 'react';
 
 import type { MosaicLocation } from './location';
+import { useOwnerRegistry } from './owner-registry';
 import type { AdapterRead, AdapterReads, RouterAdapter } from './router-adapter';
 import { useRoutingConfig } from './router-adapter';
 import type { UrlRoutingMode } from './url-location';
 import { createSegmentCodec, urlWith, urlWithout } from './url-location';
 import { createVirtualLocation } from './virtual-location';
-import { useVirtualActions } from './virtual-store';
 import type { HostUrl } from './window-location';
 import { isSameOrigin, notifyWindowUrl, readWindowUrl, useWindowUrl, writeWindowUrl } from './window-location';
 
@@ -49,8 +49,6 @@ function hostUrlOf({ pathname, search, hash }: ReturnType<NonNullable<ReadUrl>>)
   };
 }
 
-const release = () => {};
-
 // A write composes from where it lands, plus our change. Without `push` and `replace` it lands in
 // `history`, so it starts from the address bar; a parked write starts from the address bar as it is
 // when it lands. Through `push` or `replace` it starts from the router's own location when the
@@ -86,7 +84,7 @@ function navigateTo(build: (from: HostUrl) => string | undefined, replace: boole
 }
 
 function useVirtualModeLocation(path: string): MosaicLocation {
-  const actions = useVirtualActions();
+  const actions = useOwnerRegistry();
   return useMemo(() => createVirtualLocation(path, actions), [path, actions]);
 }
 
@@ -112,6 +110,7 @@ export function useHostPathname(routing: RoutingMode): string | undefined {
 // adapter's `readUrl` when it has one.
 function useUrlModeLocation(routing: UrlRoutingMode, path: string): MosaicLocation {
   const { reads, push, replace, readUrl, queryPrefix, hashPrefix } = useRoutingConfig();
+  const { own } = useOwnerRegistry();
   const fromWindow = useWindowUrl(true);
   const codec = useMemo(
     () => createSegmentCodec(routing, path, { query: queryPrefix, hash: hashPrefix }),
@@ -131,8 +130,9 @@ function useUrlModeLocation(routing: UrlRoutingMode, path: string): MosaicLocati
 
   // A segment kept in the page's URL. The location holds nothing of its own: it hands out the parts
   // decoded from the host's URL for this render, and a write goes straight to the host as a full URL
-  // built from the address bar, or from the adapter's `readUrl`. There are no owners to count, since the URL outlives a component by
-  // itself, and clearing replaces, so closing a modal leaves no segment to go back to.
+  // built from the address bar, or from the adapter's `readUrl`. Owning counts the base and mode in
+  // with the registry and nothing more, since the URL outlives a component by itself, and clearing
+  // replaces, so closing a modal leaves no segment to go back to.
   return useMemo<MosaicLocation>(
     () => ({
       useSegmentParts: () => parts,
@@ -142,9 +142,9 @@ function useUrlModeLocation(routing: UrlRoutingMode, path: string): MosaicLocati
       clear: () => {
         navigateTo(from => urlWithout(codec, from), true, replace, readUrl);
       },
-      own: () => release,
+      own: () => own({ base: path, mode: routing }),
     }),
-    [codec, parts, push, replace, readUrl],
+    [codec, parts, push, replace, readUrl, own, path, routing],
   );
 }
 

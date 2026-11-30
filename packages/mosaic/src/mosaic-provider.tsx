@@ -17,9 +17,9 @@ import type { ModalSurfaces } from './modals/modal.types';
 import { ModalHost } from './modals/modal-host';
 import type { TextDirection } from './primitives/direction-provider';
 import { DirectionProvider } from './primitives/direction-provider';
+import { OwnerRegistryProvider } from './routing/owner-registry';
 import type { RoutingOptions } from './routing/router-adapter';
 import { RoutingConfigProvider } from './routing/router-adapter';
-import { VirtualStoreProvider } from './routing/virtual-store';
 
 export interface MosaicProviderProps {
   children: React.ReactNode;
@@ -73,9 +73,9 @@ export function MosaicProvider({
                     keyPrefix={routing?.keyPrefix}
                     modals={routing?.modals}
                   >
-                    <VirtualStoreProvider>
+                    <OwnerRegistryProvider>
                       <ModalHost surfaces={modalSurfaces}>{children}</ModalHost>
-                    </VirtualStoreProvider>
+                    </OwnerRegistryProvider>
                   </RoutingConfigProvider>
                 </ToastProvider>
               </MosaicProfileProvider>

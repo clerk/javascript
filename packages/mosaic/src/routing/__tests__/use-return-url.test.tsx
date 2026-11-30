@@ -2,12 +2,12 @@ import { act, renderHook } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { OwnerRegistryProvider, useVirtualEntries } from '../owner-registry';
 import type { RoutingOptions } from '../router-adapter';
 import { RoutingConfigProvider } from '../router-adapter';
 import { MosaicRoutingScope } from '../routing-scope';
 import type { MosaicLocationOptions } from '../use-mosaic-location';
 import { useReturnUrl, useRouterScope } from '../use-router';
-import { useVirtualEntries, VirtualStoreProvider } from '../virtual-store';
 
 beforeEach(() => window.history.replaceState(null, '', '/page?q=a+b#top'));
 afterEach(() => vi.restoreAllMocks());
@@ -30,7 +30,9 @@ function renderReturnUrl(options: MosaicLocationOptions | undefined, routing: Ro
   return renderHook(() => ({ returnUrl: useReturnUrl(routes), entries: useVirtualEntries() }), {
     wrapper: ({ children }: { children: ReactNode }) => (
       <RoutingConfigProvider {...routing}>
-        <VirtualStoreProvider>{options ? <Scope options={options}>{children}</Scope> : children}</VirtualStoreProvider>
+        <OwnerRegistryProvider>
+          {options ? <Scope options={options}>{children}</Scope> : children}
+        </OwnerRegistryProvider>
       </RoutingConfigProvider>
     ),
   });

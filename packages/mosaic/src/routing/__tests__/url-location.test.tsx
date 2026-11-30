@@ -6,11 +6,11 @@ import { renderToString } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { MosaicLocation } from '../location';
+import { OwnerRegistryProvider } from '../owner-registry';
 import type { RouterAdapter, RoutingOptions } from '../router-adapter';
 import { RoutingConfigProvider } from '../router-adapter';
 import type { MosaicLocationOptions } from '../use-mosaic-location';
 import { useMosaicLocation } from '../use-mosaic-location';
-import { VirtualStoreProvider } from '../virtual-store';
 import { markSettled } from '../window-location';
 
 beforeEach(() => {
@@ -24,7 +24,7 @@ const warnings = () => vi.spyOn(logger, 'warnOnce').mockImplementation(() => {})
 function wrapperWith(routing: RoutingOptions = {}) {
   return ({ children }: { children: ReactNode }) => (
     <RoutingConfigProvider {...routing}>
-      <VirtualStoreProvider>{children}</VirtualStoreProvider>
+      <OwnerRegistryProvider>{children}</OwnerRegistryProvider>
     </RoutingConfigProvider>
   );
 }
@@ -174,11 +174,10 @@ describe.each(codecs)('$routing location', ({ routing, seeded, written, cleared,
     expect(result.current.parts).toBe(first);
   });
 
-  it('owns nothing and leaves the URL alone', () => {
+  it('leaves the URL alone when owned and released', () => {
     at(seeded);
     const { result } = renderLocation(options);
-    const release = result.current.location.own();
-    release();
+    act(() => result.current.location.own()());
     expect(url()).toBe(seeded);
   });
 
@@ -529,9 +528,9 @@ describe('with an adapter', () => {
     }
     const tree = (go: boolean) => (
       <RoutingConfigProvider adapter={{ usePathname: () => '/a', push }}>
-        <VirtualStoreProvider>
+        <OwnerRegistryProvider>
           <Probe go={go} />
-        </VirtualStoreProvider>
+        </OwnerRegistryProvider>
       </RoutingConfigProvider>
     );
     at('/a');
@@ -553,7 +552,7 @@ describe('with an adapter', () => {
         initialProps: { tick: 0 },
         wrapper: ({ children }) => (
           <RoutingConfigProvider adapter={{ usePathname: () => host.pathname, push: url => push(url) }}>
-            <VirtualStoreProvider>{children}</VirtualStoreProvider>
+            <OwnerRegistryProvider>{children}</OwnerRegistryProvider>
           </RoutingConfigProvider>
         ),
       },
@@ -576,9 +575,9 @@ describe('with an adapter', () => {
     }
     const tree = (adapter: RouterAdapter) => (
       <RoutingConfigProvider adapter={adapter}>
-        <VirtualStoreProvider>
+        <OwnerRegistryProvider>
           <Probe />
-        </VirtualStoreProvider>
+        </OwnerRegistryProvider>
       </RoutingConfigProvider>
     );
     const { container, rerender } = render(tree({ usePathname: () => '/user/members' }));

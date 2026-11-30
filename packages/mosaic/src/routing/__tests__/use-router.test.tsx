@@ -4,11 +4,11 @@ import type { ReactNode } from 'react';
 import { describe, expect, it, onTestFinished, vi } from 'vitest';
 
 import type { SegmentParts } from '../location';
+import { OwnerRegistryProvider, useVirtualSegment, useVirtualWrite } from '../owner-registry';
 import type { RouteTable } from '../routes';
 import { MosaicRoutingScope } from '../routing-scope';
 import type { RouterScopeOptions } from '../use-router';
 import { useRouter, useRouterScope } from '../use-router';
-import { useVirtualSegment, useVirtualWrite, VirtualStoreProvider } from '../virtual-store';
 
 const routes = {
   account: 'account',
@@ -25,9 +25,9 @@ function ScopeOf({ options, children }: { options: RouterScopeOptions<typeof rou
 
 function wrapperWith(initial?: Record<string, SegmentParts>, scopeOptions?: RouterScopeOptions<typeof routes>) {
   return ({ children }: { children: ReactNode }) => (
-    <VirtualStoreProvider initial={initial}>
+    <OwnerRegistryProvider initial={initial}>
       {scopeOptions ? <ScopeOf options={scopeOptions}>{children}</ScopeOf> : children}
-    </VirtualStoreProvider>
+    </OwnerRegistryProvider>
   );
 }
 
