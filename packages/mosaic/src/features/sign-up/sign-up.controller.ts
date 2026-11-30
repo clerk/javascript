@@ -447,6 +447,7 @@ export function useSignUpController(
           await new Promise(resolve => setTimeout(resolve, REDIRECT_HOLD_MS));
         }),
       onCancel: () => {
+        details.clearPassword();
         go('start');
         setConnections(undefined);
         connectionActions.reset();

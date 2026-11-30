@@ -8,7 +8,16 @@ import { fapiClient, fapiSignUp } from '../../../__tests__/feature/fapi';
 import { renderWithClerk } from '../../../__tests__/feature/render';
 import { useVirtualWrite } from '../../../routing/owner-registry';
 import { SignUp } from '../sign-up';
-import { continueButton, EMAIL, emailField, environment, renderSignUp, submitStart } from './sign-up.fixtures';
+import {
+  continueButton,
+  EMAIL,
+  emailField,
+  environment,
+  PASSWORD,
+  passwordField,
+  renderSignUp,
+  submitStart,
+} from './sign-up.fixtures';
 
 const SEVERAL_CONNECTIONS = 'An enterprise connection ID is required when the domain has several connections.';
 const FEATURE_OFF = 'This feature is not enabled on this instance.';
@@ -161,7 +170,7 @@ describe('choosing between several enterprise connections', () => {
     expect(starts(fapi)).toHaveLength(2);
   });
 
-  it('goes back to the form with the email still filled in, and shows the chooser again on Continue', async () => {
+  it('goes back to the form with the email kept and the password cleared, and shows the chooser again on Continue', async () => {
     const { fapi, leave, user } = await submitEnterpriseEmail();
     await chooser();
 
@@ -169,9 +178,11 @@ describe('choosing between several enterprise connections', () => {
 
     expect(await screen.findByRole('heading', { name: 'Create your account' })).toBeInTheDocument();
     expect(emailField()).toHaveValue(EMAIL);
+    expect(passwordField()).toHaveValue('');
     expect(screen.queryByRole('progressbar', { name: 'Loading…' })).toBeNull();
     expect(starts(fapi)).toHaveLength(1);
 
+    await user.type(passwordField(), PASSWORD);
     await user.click(continueButton());
 
     expect(await chooser()).toBeInTheDocument();
