@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
 
-type HookFormat = 'exit-code' | 'antigravity';
+import { exitBlocked, exitClean, findGitRoot, isRecord, parseJsonObject, readHookContext } from './agent-hooks.mts';
 
 interface OxlintSpec {
   config: string;
@@ -12,54 +12,11 @@ interface OxlintSpec {
 
 const JS_TS_FILE = /\.(?:[cm]?[jt]sx?)$/;
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
-function parseJsonObject(raw: string): Record<string, unknown> {
-  if (!raw.trim()) {
-    return {};
-  }
-  try {
-    const parsed: unknown = JSON.parse(raw);
-    return isRecord(parsed) ? parsed : {};
-  } catch {
-    return {};
-  }
-}
-
-function readStdin(): string {
-  try {
-    if (process.stdin.isTTY) {
-      return '';
-    }
-    return fs.readFileSync(0, 'utf8');
-  } catch {
-    return '';
-  }
-}
-
 function splitLines(text: string): string[] {
   return text
     .split(/\r?\n/)
     .map(line => line.trim())
     .filter(Boolean);
-}
-
-function exitClean(format: HookFormat): never {
-  if (format === 'antigravity') {
-    process.stdout.write('{}\n');
-  }
-  process.exit(0);
-}
-
-function exitBlocked(format: HookFormat, reason: string): never {
-  if (format === 'antigravity') {
-    process.stdout.write(`${JSON.stringify({ decision: 'continue', reason })}\n`);
-    process.exit(0);
-  }
-  process.stderr.write(`${reason}\n`);
-  process.exit(2);
 }
 
 function readOxlintSpec(pkgDir: string): OxlintSpec | null {
@@ -127,16 +84,8 @@ function collectChangedPackageFiles(repoRoot: string, allowedPackages: Set<strin
   return byPackage;
 }
 
-const { values, positionals } = parseArgs({
-  options: {
-    format: { type: 'string', default: 'exit-code' },
-  },
-  allowPositionals: true,
-});
-
-const format: HookFormat = values.format === 'antigravity' ? 'antigravity' : 'exit-code';
+const { format, payload, positionals } = readHookContext({ allowPositionals: true });
 const allowedPackages = positionals.length > 0 ? new Set(positionals) : null;
-const payload = parseJsonObject(readStdin());
 
 if (format === 'antigravity') {
   const terminationReason = typeof payload.terminationReason === 'string' ? payload.terminationReason : '';
@@ -146,8 +95,8 @@ if (format === 'antigravity') {
 }
 
 const startCwd = typeof payload.cwd === 'string' && payload.cwd ? payload.cwd : process.cwd();
-const rootResult = spawnSync('git', ['rev-parse', '--show-toplevel'], { cwd: startCwd, encoding: 'utf8' });
-if (rootResult.status !== 0) {
+const rootResult = findGitRoot(startCwd);
+if (!rootResult.root) {
   if (format === 'antigravity') {
     exitClean(format);
   }
@@ -155,7 +104,7 @@ if (rootResult.status !== 0) {
   process.exit(2);
 }
 
-const repoRoot = rootResult.stdout.trim();
+const repoRoot = rootResult.root;
 let changedByPackage: Map<string, string[]>;
 try {
   changedByPackage = collectChangedPackageFiles(repoRoot, allowedPackages);
