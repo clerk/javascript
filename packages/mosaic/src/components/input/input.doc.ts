@@ -43,4 +43,10 @@ export default {
     },
   ],
   related: ['Field', 'InputGroup', 'PasswordInput', 'PhoneInput', 'Otp'],
+  exports: {
+    InputContext: {
+      description:
+        'Sets default props for `Input`, `InputGroup`, `Combobox.Input`, `PasswordInput` and `PhoneInput` inside it. Props set on the control win.',
+    },
+  },
 } satisfies ComponentDoc<{ Input: InputProps }>;
