@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import type { AuthActionBlockedDetails } from '../../blocks/auth';
 import { usePendingAction } from '../../hooks/use-pending-action';
@@ -106,6 +106,7 @@ export function useSignUpController(
   const [finishSnapshot, sendFinish] = useMachine(finishMachine);
   const [arrival] = useState(() => ({ session: liveModel.flow.session.type, leave: liveModel.flow.leave }));
   const [blocked, setBlocked] = useState<AuthActionBlockedDetails>();
+  const hasLeft = useRef(false);
   const outcome = flowOutcome({
     session: liveModel.flow.session,
     entry: arrival.session,
@@ -118,7 +119,8 @@ export function useSignUpController(
   const isLeaving = outcome.type === 'leave';
 
   useEffect(() => {
-    if (isLeaving) {
+    if (isLeaving && !hasLeft.current) {
+      hasLeft.current = true;
       arrival.leave();
     }
   }, [isLeaving, arrival]);
