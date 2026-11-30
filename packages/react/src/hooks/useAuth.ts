@@ -1,4 +1,5 @@
 import { createCheckAuthorization, resolveAuthState } from '@clerk/shared/authorization';
+import { useInitialStateContext } from '@clerk/shared/react';
 import { eventMethodCalled } from '@clerk/shared/telemetry';
 import type {
   CheckAuthorizationWithCustomPermissions,
@@ -99,7 +100,11 @@ export const useAuth = (options: UseAuthOptions = {}): UseAuthReturn => {
   const authState = useAuthBase();
 
   const isomorphicClerk = useIsomorphicClerkContext();
-  const getToken: GetToken = useMemo(() => createGetToken(isomorphicClerk), [isomorphicClerk]);
+  const initialState = useInitialStateContext();
+  const getToken: GetToken = useMemo(
+    () => createGetToken(isomorphicClerk, initialState),
+    [isomorphicClerk, initialState],
+  );
   const signOut: SignOut = useMemo(() => createSignOut(isomorphicClerk), [isomorphicClerk]);
 
   isomorphicClerk.telemetry?.record(eventMethodCalled('useAuth', { treatPendingAsSignedOut }));
