@@ -15,6 +15,7 @@ export function flowOutcome<TaskKey extends string>({
   finish,
   singleSession,
   isTaskReady,
+  isAtStart,
 }: AuthFlowFacts<TaskKey>): AuthFlowOutcome<TaskKey> {
   if (finish === 'finishing') {
     return { type: 'hold' };
@@ -33,6 +34,9 @@ export function flowOutcome<TaskKey extends string>({
       if (!singleSession) {
         return { type: 'resource' };
       }
-      return entry === 'active' ? { type: 'leave' } : { type: 'done' };
+      if (entry === 'active') {
+        return { type: 'leave' };
+      }
+      return isAtStart ? { type: 'done' } : { type: 'resource' };
   }
 }

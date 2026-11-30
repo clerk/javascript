@@ -39,4 +39,5 @@ export interface AuthFlowFacts<TaskKey extends string = string> {
   finish: AuthFinishPhase;
   singleSession: boolean;
   isTaskReady: boolean;
+  isAtStart: boolean;
 }

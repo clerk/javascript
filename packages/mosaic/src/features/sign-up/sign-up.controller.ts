@@ -112,6 +112,7 @@ export function useSignUpController(
     finish: finishSnapshot.value,
     singleSession: liveModel.flow.singleSession,
     isTaskReady,
+    isAtStart: route === 'start',
   });
   const isHolding = outcome.type === 'hold';
   const isLeaving = outcome.type === 'leave';
