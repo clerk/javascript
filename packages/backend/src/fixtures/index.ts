@@ -170,6 +170,31 @@ export const publicJwks = {
   alg: 'RS256',
 };
 
+export const mockEcJwkKid = 'ins_2GIoQhbUpy0hX7B2cVkuTMinEcK';
+
+export const ecSigningJwk = {
+  kty: 'EC',
+  crv: 'P-256',
+  x: '1pi9Enb2PnGTbySg0tLYz147-g2UEL5vsldZofvkfko',
+  y: 'qR7vobW0VRXZ1Lz4nLBA36y2GcCUuqY5Ne7A46to1Mw',
+  d: 'KymB-boc7w7JlRsktisMsgg6ZqLNpt7a85Hn9b0WT8k',
+};
+
+export const mockEcJwk = {
+  use: 'sig',
+  kty: 'EC',
+  kid: mockEcJwkKid,
+  alg: 'ES256',
+  crv: 'P-256',
+  x: ecSigningJwk.x,
+  y: ecSigningJwk.y,
+};
+
+export const ecPemEncodedPublicKey = `-----BEGIN PUBLIC KEY-----
+MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE1pi9Enb2PnGTbySg0tLYz147+g2U
+EL5vsldZofvkfkqpHu+htbRVFdnUvPicsEDfrLYZwJS6pjk17sDjq2jUzA==
+-----END PUBLIC KEY-----`;
+
 // this jwt has be signed with the keys above. The payload is mockJwtPayload and the header is mockJwtHeader
 export const signedJwt =
   'eyJhbGciOiJSUzI1NiIsImtpZCI6Imluc18yR0lvUWhiVXB5MGhYN0IyY1ZrdVRNaW5Yb0QiLCJ0eXAiOiJKV1QiLCJjYXQiOiJjbF9CN2Q0UEQxMTFBQUEifQ.eyJhenAiOiJodHRwczovL2FjY291bnRzLmluc3BpcmVkLnB1bWEtNzQubGNsLmRldiIsImV4cCI6MTY2NjY0ODMxMCwiaWF0IjoxNjY2NjQ4MjUwLCJpc3MiOiJodHRwczovL2NsZXJrLmluc3BpcmVkLnB1bWEtNzQubGNsLmRldiIsIm5iZiI6MTY2NjY0ODI0MCwic2lkIjoic2Vzc18yR2JEQjRlbk5kQ2E1dlMxenBDM1h6Zzl0SzkiLCJzdWIiOiJ1c2VyXzJHSXBYT0VwVnlKdzUxcmtabjlLbW5jNlN4ciJ9.ByJ10T3PqSo2BEHr384QSitFK2_dyIwt1AGILFwwCecVN_BHOMF44zjBBTeW1118dkdpTMYM7pe43NEmvjQqXbyESv_AjB11B-2jwt54zPoKJyYRHxSNli4vbXXixFvXMIcYEHf-vpnoiUVjtjcHt5A72fJZI-Cs-C_Xschqti5aYm2CzFbNBlNdUaychFolZ7VlggKy9wGBTaIJDZbZX-hBWOSXotZittAEgH_W6yUtc3Qq5UlRgCGSL-ESmu-YTXFXQpq5oRg8JPWTvY1prixi8PAMZ8HWJl2VpEcEd8zysgAcBzIET_ktiRMzs2DjioOZmO10_TTkgpd7ARImXg';

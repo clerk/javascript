@@ -1377,6 +1377,29 @@ describe('tokens.authenticateRequest(options)', () => {
     expect(requestState.toAuth()).toBeSignedOutToAuth();
   });
 
+  test('cookieToken: returns signed out when the session token payload is not a JSON object', async () => {
+    const [rawHeader, , rawSignature] = mockJwt.split('.');
+
+    const requestState = await authenticateRequest(
+      mockRequestWithCookies(
+        {},
+        {
+          __clerk_db_jwt: 'deadbeef',
+          __client_uat: `${mockJwtPayload.iat - 10}`,
+          __session: `${rawHeader}.bnVsbA.${rawSignature}`,
+        },
+      ),
+      mockOptions(),
+    );
+
+    expect(requestState).toBeSignedOut({
+      reason: TokenVerificationErrorReason.TokenInvalid,
+      message:
+        'Invalid JWT form. The header and payload must be JSON objects. (reason=token-invalid, token-carrier=cookie)',
+    });
+    expect(requestState.toAuth()).toBeSignedOutToAuth();
+  });
+
   test('cookieToken: returns signed in when cookieToken.iat >= clientUat and valid token [10y.2y]', async () => {
     server.use(
       http.get('https://api.clerk.test/v1/jwks', () => {
@@ -1535,6 +1558,31 @@ describe('tokens.authenticateRequest(options)', () => {
       reason: `${AuthErrorReason.SessionTokenExpired}-refresh-${RefreshTokenErrorReason.NonEligibleNoCookie}`,
     });
     expect(requestState.message || '').toMatch(/^JWT is expired/);
+    expect(requestState.toAuth()).toBeNull();
+  });
+
+  test('cookieToken: returns handshake when the session token kid is no longer in the JWKS', async () => {
+    server.use(
+      http.get('https://api.clerk.test/v1/jwks', () => {
+        return HttpResponse.json({ keys: [{ ...mockJwks.keys[0], kid: 'ins_rotated_kid' }] });
+      }),
+    );
+
+    vi.advanceTimersByTime(3600 * 1000);
+
+    const requestState = await authenticateRequest(
+      mockRequestWithCookies(
+        {},
+        {
+          __clerk_db_jwt: 'deadbeef',
+          __client_uat: `${mockJwtPayload.iat - 10}`,
+          __session: mockJwt,
+        },
+      ),
+      mockOptions(),
+    );
+
+    expect(requestState).toMatchHandshake({ reason: AuthErrorReason.SessionTokenKidMismatch });
     expect(requestState.toAuth()).toBeNull();
   });
 
