@@ -52,8 +52,13 @@ describe('auth flow outcome', () => {
       resource,
     ],
     [
-      'keeps the form when another tab signs in mid-flow',
+      'is done when another tab signs in, in single-session mode',
       { session: { type: 'active' }, entry: 'none', singleSession: true },
+      { type: 'done' },
+    ],
+    [
+      'follows the resource when another tab signs in, in multi-session mode',
+      { session: { type: 'active' }, entry: 'none' },
       resource,
     ],
   ])('%s', (_, changed, expected) => {

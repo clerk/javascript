@@ -93,7 +93,7 @@ The controller passes the session to `flowOutcome` (`features/auth-flow/auth-flo
 - `leave`: the visitor arrived signed in, in single-session mode. Sign-up leaves for the task URL or the after sign-up URL and renders nothing, as `ui`'s `withRedirectToAfterSignUp` does.
 - `done`: the session this flow created is signed in, or the task the visitor arrived with is finished. Sign-up renders nothing.
 
-A session that another tab signs in mid-flow is `resource`, so the form stays. Each case is a row in `auth-flow/__tests__/auth-flow.utils.test.ts`.
+A session that another tab signs in while the form is open is `done` in single-session mode: the form goes and nothing navigates, as `ui`'s `withRedirect` does once it has mounted. In multi-session mode it is `resource`, so the form stays. Each case is a row in `auth-flow/__tests__/auth-flow.utils.test.ts`.
 
 Back from a sign-up verify screen goes to the details route above it: `continue` for the two nested routes, `start` for the others (`detailsRouteFor`).
 

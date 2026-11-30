@@ -30,6 +30,9 @@ export function flowOutcome<TaskKey extends string>({
       if (finish === 'finalized' || entry === 'task') {
         return { type: 'done' };
       }
-      return entry === 'active' && singleSession ? { type: 'leave' } : { type: 'resource' };
+      if (!singleSession) {
+        return { type: 'resource' };
+      }
+      return entry === 'active' ? { type: 'leave' } : { type: 'done' };
   }
 }
