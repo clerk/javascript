@@ -73,7 +73,7 @@ import type {
   Without,
 } from '@clerk/shared/types';
 import type { ClerkUIConstructor } from '@clerk/shared/ui';
-import { handleValueOrFn } from '@clerk/shared/utils';
+import { handleValueOrFn, noop } from '@clerk/shared/utils';
 
 import { errorThrower } from './errors/errorThrower';
 import { unsupportedNonBrowserDomainOrProxyUrlFunction } from './errors/messages';
@@ -605,17 +605,21 @@ export class IsomorphicClerk implements IsomorphicLoadedClerk {
     }
 
     try {
+      // Load UI when:
+      // - standard browser and no pre-created Clerk instance (normal CDN path), OR
+      // - a bundled ClerkUI was provided via the ui prop (e.g. chrome-extension, even with standardBrowser: false)
+      const shouldLoadUi =
+        (this.options.standardBrowser !== false && !this.options.Clerk) || !!this.options.ui?.ClerkUI;
+      const loadUi = () => (shouldLoadUi ? this.getClerkUIEntryChunk() : undefined);
+      const prefetchedClerkUI = globalThis.Clerk?.loaded ? undefined : loadUi();
+      void Promise.resolve(prefetchedClerkUI).catch(noop);
+
       const clerk = await this.getClerkJsEntryChunk();
 
       if (!clerk.loaded) {
         this.beforeLoad(clerk);
-        // Load UI when:
-        // - standard browser and no pre-created Clerk instance (normal CDN path), OR
-        // - a bundled ClerkUI was provided via the ui prop (e.g. chrome-extension, even with standardBrowser: false)
-        const shouldLoadUi =
-          (this.options.standardBrowser !== false && !this.options.Clerk) || !!this.options.ui?.ClerkUI;
-        const ClerkUI = shouldLoadUi ? await this.getClerkUIEntryChunk() : undefined;
-        await clerk.load({ ...this.options, ui: { ...this.options.ui, ClerkUI } });
+        const ClerkUI = prefetchedClerkUI ?? loadUi();
+        await Promise.all([clerk.load({ ...this.options, ui: { ...this.options.ui, ClerkUI } }), ClerkUI]);
       }
       if (clerk.loaded) {
         this.replayInterceptedInvocations(clerk);
@@ -657,7 +661,7 @@ export class IsomorphicClerk implements IsomorphicLoadedClerk {
     return globalThis.Clerk;
   }
 
-  private async getClerkUIEntryChunk(): Promise<ClerkUIConstructor | undefined> {
+  private getClerkUIEntryChunk(): ClerkUIConstructor | Promise<ClerkUIConstructor> | undefined {
     // Support bundled UI via ui.ClerkUI prop
     const uiProp = (this.options as { ui?: { __brand?: string; ClerkUI?: ClerkUIConstructor } }).ui;
     const hasInternalUrl = !!this.options.__internal_clerkUIUrl;
@@ -673,19 +677,19 @@ export class IsomorphicClerk implements IsomorphicLoadedClerk {
     // Skip the remote UI loader in no-RHC builds (e.g. Chrome extensions) so the CDN script
     // injector is dead-code-eliminated from the bundle, mirroring getClerkJsEntryChunk.
     if (!__BUILD_DISABLE_RHC__) {
-      await loadClerkUIScript({
+      return loadClerkUIScript({
         ...this.options,
         publishableKey: this.#publishableKey,
         proxyUrl: this.proxyUrl,
         domain: this.domain,
         nonce: this.options.nonce,
+      }).then(() => {
+        if (!globalThis.__internal_ClerkUICtor) {
+          throw new Error('Failed to download latest Clerk UI. Contact support@clerk.com.');
+        }
+
+        return globalThis.__internal_ClerkUICtor;
       });
-
-      if (!globalThis.__internal_ClerkUICtor) {
-        throw new Error('Failed to download latest Clerk UI. Contact support@clerk.com.');
-      }
-
-      return globalThis.__internal_ClerkUICtor;
     }
 
     return undefined;
