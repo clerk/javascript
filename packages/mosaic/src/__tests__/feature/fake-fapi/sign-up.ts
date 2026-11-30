@@ -172,6 +172,9 @@ export function signUpHandlers(
       ...(tasks?.length ? { status: 'pending' as const, tasks } : {}),
     });
     state.client = { ...state.client, sessions: [...state.client.sessions, session] };
+    if (signUp.email_address) {
+      state.signUp.takenEmailAddresses = [...state.signUp.takenEmailAddresses, signUp.email_address];
+    }
     return { ...settled, status: 'complete', created_session_id: session.id, created_user_id: user.id };
   };
 

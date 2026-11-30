@@ -674,6 +674,50 @@ describe('SignUp', () => {
       await waitFor(() => expect(navigate).toHaveBeenCalledWith(expect.stringContaining('/welcome')));
     });
 
+    it('activates the session without creating the sign-up again when Continue is pressed after the activation failed', async () => {
+      const { fapi, user, navigate } = await renderSignUp(
+        { environment: environment({ attributes: { email_address: { required: true, verify_at_sign_up: false } } }) },
+        {},
+        { signUpFallbackRedirectUrl: '/welcome' },
+      );
+      const activation = holdRequests('post', ACTIVATION);
+      await submitStart(user);
+      await waitFor(() => expect(activation.requests).toHaveLength(1));
+      activation.fail('form_param_invalid', ACTIVATION_ERROR);
+      await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent(ACTIVATION_ERROR));
+      const retry = holdRequests('post', ACTIVATION);
+
+      await user.click(continueButton());
+      await waitFor(() => expect(retry.requests).toHaveLength(1));
+      retry.release();
+
+      await waitFor(() => expect(navigate).toHaveBeenCalledWith(expect.stringContaining('/welcome')));
+      expect(fapi.signUp.creations).toHaveLength(1);
+    });
+
+    it('activates the session without updating the sign-up again when Continue is pressed after the activation failed', async () => {
+      const { fapi, user, navigate } = await renderSignUpWithRouteProbe({
+        environment: environment({ attributes: { username: { required: true } } }),
+        client: { ...fapiClient(), sign_up: fapiSignUp({ email_address: EMAIL, has_password: true }) },
+      });
+      await user.click(screen.getByRole('button', { name: 'Open the verify route' }));
+      await enterCode(user);
+      await user.type(await screen.findByRole('textbox', { name: 'Username' }), 'alice');
+      const activation = holdRequests('post', ACTIVATION);
+      await user.click(continueButton());
+      await waitFor(() => expect(activation.requests).toHaveLength(1));
+      activation.fail('form_param_invalid', ACTIVATION_ERROR);
+      await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent(ACTIVATION_ERROR));
+      const retry = holdRequests('post', ACTIVATION);
+
+      await user.click(continueButton());
+      await waitFor(() => expect(retry.requests).toHaveLength(1));
+      retry.release();
+
+      await waitFor(() => expect(navigate).toHaveBeenCalled());
+      expect(fapi.signUp.updates).toHaveLength(1);
+    });
+
     it('drops the activation error when the user goes back to edit the address', async () => {
       const { user } = await renderSignUp();
       await failActivation(user);

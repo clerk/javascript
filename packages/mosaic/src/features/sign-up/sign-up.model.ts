@@ -387,6 +387,9 @@ export function useSignUpModel({
       continueLegalConsent: signUp.missingFields.includes('legal_accepted') ? legalConsent : undefined,
       validatePassword,
       create: async values => {
+        if (signUp.status === 'complete') {
+          return next(signUp);
+        }
         const result = await signUp.create(details(values));
         const blocked = blockedBy(result.error);
         if (blocked) {
@@ -396,7 +399,9 @@ export function useSignUpModel({
         return next(signUp);
       },
       update: async values => {
-        await saveDetails(await signUp.update(details(values)));
+        if (signUp.status !== 'complete') {
+          await saveDetails(await signUp.update(details(values)));
+        }
         return next(signUp);
       },
     },
