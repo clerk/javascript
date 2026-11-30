@@ -369,7 +369,7 @@ describe('SignUp', () => {
       expect(fapi.client.sessions).toHaveLength(1);
     });
 
-    it('returns to the form with the address and password kept when the user edits it', async () => {
+    it('returns to the form with the address kept and the password cleared when the user edits it', async () => {
       const { user } = await renderSignUp();
 
       await submitStart(user);
@@ -378,7 +378,7 @@ describe('SignUp', () => {
 
       expect(await screen.findByRole('heading', { name: 'Create your account' })).toBeInTheDocument();
       expect(emailField()).toHaveValue(EMAIL);
-      expect(passwordField()).toHaveValue(PASSWORD);
+      expect(passwordField()).toHaveValue('');
     });
 
     it.todo('sends an email link instead of a code whenever the instance enables the email link');
@@ -750,7 +750,7 @@ describe('SignUp', () => {
       expect(screen.queryByRole('button', { busy: true })).toBeNull();
     });
 
-    it('shows nothing while the user signs out after finishing, then the start form', async () => {
+    it('shows nothing while the user signs out after finishing, then an empty start form', async () => {
       const { user, clerk, container } = await renderSignUp({}, {}, { signUpFallbackRedirectUrl: '/welcome' });
       await submitStart(user);
       await enterCode(user);
@@ -767,6 +767,8 @@ describe('SignUp', () => {
       expect(showed).toBe(false);
 
       expect(await screen.findByRole('heading', { name: 'Create your account' })).toBeInTheDocument();
+      expect(emailField()).toHaveValue('');
+      expect(passwordField()).toHaveValue('');
     });
   });
 

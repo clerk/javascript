@@ -21,9 +21,10 @@ import { useSignUpDetailsController } from './sign-up-details/sign-up-details.co
 interface FinishContext {
   frozenModel: SignUpReadyModel | null;
   error: ErrorDescription | undefined;
+  onFinalized: (() => void) | undefined;
 }
 
-type FinishStart = { type: 'FINISH'; frozenModel: SignUpReadyModel };
+type FinishStart = { type: 'FINISH'; frozenModel: SignUpReadyModel; onFinalized: () => void };
 
 type FinishEvent = FinishStart | { type: 'DISMISS' };
 
@@ -32,7 +33,11 @@ const finish = setup<FinishContext, FinishEvent>();
 const startFinishing = {
   FINISH: {
     target: 'finishing' as const,
-    actions: finish.assign<FinishStart>((_, event) => ({ frozenModel: event.frozenModel, error: undefined })),
+    actions: finish.assign<FinishStart>((_, event) => ({
+      frozenModel: event.frozenModel,
+      onFinalized: event.onFinalized,
+      error: undefined,
+    })),
   },
 };
 
@@ -42,6 +47,7 @@ const finishMachine = finish.createMachine({
   context: {
     frozenModel: null,
     error: undefined,
+    onFinalized: undefined,
   },
   states: {
     idle: {
@@ -49,7 +55,7 @@ const finishMachine = finish.createMachine({
     },
     finishing: {
       invoke: finish.fromPromise(context => context.frozenModel?.flow.finalize() ?? Promise.resolve(), {
-        onDone: { target: 'finalized' },
+        onDone: { target: 'finalized', actions: context => context.onFinalized?.() },
         onError: {
           target: 'failed',
           actions: finish.assign<ErrorInvokeEvent>((_, event) => ({
@@ -138,7 +144,7 @@ export function useSignUpController(
       return;
     }
     if (result.type === 'complete') {
-      sendFinish({ type: 'FINISH', frozenModel: model });
+      sendFinish({ type: 'FINISH', frozenModel: model, onFinalized: details.clear });
       return;
     }
     const nextRoute = routeFor(result, route);
@@ -162,6 +168,7 @@ export function useSignUpController(
     globalErrorMessage: finishError,
     onEditIdentifier: () => {
       sendFinish({ type: 'DISMISS' });
+      details.clearPassword();
       go(detailsRouteFor(route));
     },
   };

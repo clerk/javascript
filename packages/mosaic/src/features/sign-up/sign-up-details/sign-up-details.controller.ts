@@ -158,5 +158,7 @@ export function useSignUpDetailsController(
     },
     error: form.error,
     reset: form.reset,
+    clear: () => form.reset(emptyValues),
+    clearPassword: () => form.reset({ ...form.values, password: '' }),
   };
 }
