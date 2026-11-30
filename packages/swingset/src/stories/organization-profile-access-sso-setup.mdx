@@ -1,0 +1,37 @@
+import * as Stories from './organization-profile-access-sso-setup.stories';
+
+# OrganizationProfileAccessSsoSetup
+
+Guided 5-step SSO connection creation wizard (`AccessSsoSetupDialog`) and the 2-step quick-edit dialog (`AccessPolicySsoEditDialog`) launched from the policy editor. Click a trigger below to open the modal wizard and step through provider selection, configuration, attribute mapping, domain assignment, IdP metadata, and connection testing.
+
+<Story
+  name='Default'
+  storyModule={Stories}
+  composition={[
+    { name: 'Dialog', href: '/components/dialog', layer: 'Components' },
+    { name: 'Card', href: '/components/card', layer: 'Components' },
+    { name: 'Flow', href: '/components/flow', layer: 'Components' },
+    { name: 'Radio', href: '/components/radio', layer: 'Components' },
+    { name: 'Stepper', href: '/components/stepper', layer: 'Components' },
+    { name: 'Table', href: '/components/table', layer: 'Components' },
+    { name: 'Banner', href: '/components/banner', layer: 'Components' },
+  ]}
+/>
+
+## No verified domains
+
+With `eligibleSsoDomains` empty, the configuration step warns when no verified domains are available for domain assignment.
+
+<Story name='NoVerifiedDomains' storyModule={Stories} />
+
+## Errors
+
+Connection saves fail in the card banner and SSO connection test runs fail verification while preserving form inputs.
+
+<Story name='Errors' storyModule={Stories} />
+
+## Policy SSO quick edit
+
+Compact 2-step `AccessPolicySsoEditDialog` opened when editing an SSO connection inline from [OrganizationProfileAccessPolicyEditor](/organization-profile/organization-profile-access-policy-editor).
+
+<Story name='PolicySsoEdit' storyModule={Stories} />

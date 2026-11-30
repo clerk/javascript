@@ -2,6 +2,7 @@ import type {
   AccessConnection,
   AccessPolicy,
   AccessProvider,
+  AccessRole,
   ConnectionConfiguration,
 } from '@clerk/mosaic/features/organization-profile/organization-profile-access-panel/access.types';
 import {
@@ -63,6 +64,7 @@ type DirectoryJSON = {
   group_role_mapping_enabled: boolean;
   attribute_mapping: Record<string, string>;
   credentials_configured?: boolean;
+  subject_email?: string;
   api_key?: string;
   created_at: number;
   updated_at: number;
@@ -76,7 +78,7 @@ type TestRunJSON = {
   created_at: number;
 };
 
-export const accessServiceProvider = {
+export const previewEndpoints = {
   signOnUrl: 'https://example.com/saml/sso',
   audience: 'https://example.com/saml/metadata',
   redirectUri: 'https://example.com/oauth/callback',
@@ -86,7 +88,19 @@ export const accessServiceProvider = {
   testUrl: 'https://example.com/sso/test',
 };
 
-function samlConnection(id: string, name: string, active: boolean, metadataUrl = ''): EnterpriseConnectionResponse {
+export const previewRoles: AccessRole[] = [
+  { key: 'org:member', name: 'Member' },
+  { key: 'org:admin', name: 'Admin' },
+  { key: 'org:billing', name: 'Billing' },
+];
+
+function samlConnection(
+  id: string,
+  name: string,
+  active: boolean,
+  domains: string[],
+  metadataUrl = '',
+): EnterpriseConnectionResponse {
   return {
     object: 'enterprise_connection',
     id,
@@ -94,7 +108,7 @@ function samlConnection(id: string, name: string, active: boolean, metadataUrl =
     name,
     provider: 'saml_okta',
     active,
-    domains: [],
+    domains,
     sync_user_attributes: true,
     disable_additional_identifications: false,
     allow_organization_account_linking: false,
@@ -107,9 +121,9 @@ function samlConnection(id: string, name: string, active: boolean, metadataUrl =
       idp_certificates: [],
       idp_metadata_url: metadataUrl || undefined,
       login_hint: null,
-      acs_url: accessServiceProvider.signOnUrl,
-      sp_entity_id: accessServiceProvider.audience,
-      sp_metadata_url: accessServiceProvider.audience,
+      acs_url: previewEndpoints.signOnUrl,
+      sp_entity_id: previewEndpoints.audience,
+      sp_metadata_url: previewEndpoints.audience,
       allow_subdomains: false,
       allow_idp_initiated: false,
       force_authn: false,
@@ -120,16 +134,17 @@ function samlConnection(id: string, name: string, active: boolean, metadataUrl =
 }
 
 const enterpriseConnections = [
-  samlConnection('sso_okta', 'Okta Engineering', true, 'https://example.com/metadata.xml'),
-  { ...samlConnection('sso_entra', 'Microsoft Entra', false), provider: 'saml_microsoft' },
-  samlConnection('sso_okta_marketing', 'Okta Marketing', true, 'https://example.com/marketing.xml'),
+  samlConnection('sso_okta', 'Okta Engineering', true, ['acmedev.org'], 'https://example.com/metadata.xml'),
+  { ...samlConnection('sso_entra', 'Microsoft Entra', false, ['acme.com']), provider: 'saml_microsoft' },
+  samlConnection('sso_okta_marketing', 'Okta Marketing', true, [], 'https://example.com/marketing.xml'),
 ];
+
 const directory: DirectoryJSON = {
   object: 'directory',
   id: 'directory_okta',
   name: 'Okta Directory',
   enterprise_connection_id: 'sso_okta',
-  endpoint_url: accessServiceProvider.scimUrl,
+  endpoint_url: previewEndpoints.scimUrl,
   provider: 'okta',
   enabled: true,
   paused: false,
@@ -140,6 +155,28 @@ const directory: DirectoryJSON = {
     userName: 'userName',
     email: 'emails[0].value',
   },
+  created_at: createdAt,
+  updated_at: createdAt,
+};
+
+export const googleDirectory: DirectoryJSON = {
+  object: 'directory',
+  id: 'directory_google',
+  name: 'Google Workspace Directory',
+  enterprise_connection_id: 'sso_okta_marketing',
+  endpoint_url: '',
+  provider: 'google',
+  enabled: true,
+  paused: false,
+  group_role_mapping_enabled: true,
+  attribute_mapping: {
+    firstName: 'name.givenName',
+    familyName: 'name.familyName',
+    userName: 'userName',
+    email: 'emails[0].value',
+  },
+  credentials_configured: true,
+  subject_email: 'admin@acmedev.org',
   created_at: createdAt,
   updated_at: createdAt,
 };
@@ -199,10 +236,8 @@ export const initialPolicyResponse: { data: AccessPolicyJSON[]; total_count: num
   ],
 };
 
-type PolicyPreview = Pick<
-  AccessPolicy,
-  'status' | 'mfa' | 'mfaEnabled' | 'reverification' | 'enrollment' | 'directoryConnectionId'
->;
+type PolicyPreview = Pick<AccessPolicy, 'status' | 'enrollment' | 'directoryConnectionId'>;
+
 type RoleJSON = {
   object: 'role';
   id: string;
@@ -219,23 +254,22 @@ function roleResponse(role: string): RoleJSON | null {
   if (role === 'none') {
     return null;
   }
+  const key = role.startsWith('org:') ? role : `org:${role}`;
+  const short = key.replace(/^org:/, '');
   return {
     object: 'role',
-    id: `role_${role}`,
-    name: role === 'admin' ? 'Admin' : 'Member',
-    key: `org:${role}`,
+    id: `role_${short}`,
+    name: previewRoles.find(item => item.key === key)?.name ?? short,
+    key,
     description: null,
     permissions: [],
-    is_creator_eligible: role === 'admin',
+    is_creator_eligible: key === 'org:admin',
     created_at: createdAt,
     updated_at: createdAt,
   };
 }
 
-export function directoryRolesResponse(
-  id: string,
-  values: Pick<ConnectionConfiguration, 'defaultRole' | 'groupRoles'>,
-) {
+export function directoryRolesResponse(id: string, values: Pick<ConnectionConfiguration, 'groupRoles'>) {
   const data = Object.entries(values.groupRoles).map(([group, role], precedence) => {
     const groupId = `group_${group.toLowerCase().replaceAll(' ', '_')}`;
     return {
@@ -253,7 +287,7 @@ export function directoryRolesResponse(
       updated_at: createdAt,
     };
   });
-  return { data, total_count: data.length, default_role: roleResponse(values.defaultRole) };
+  return { data, total_count: data.length, default_role: roleResponse('org:member') };
 }
 type DirectoryRolesResponse = ReturnType<typeof directoryRolesResponse>;
 
@@ -299,6 +333,9 @@ function toSsoConnection(connection: EnterpriseConnectionResponse): AccessConnec
     id: connection.id,
     kind: 'sso',
     status: connection.active ? 'active' : 'inactive',
+    signOnUrl: saml?.acs_url,
+    audience: saml?.sp_entity_id,
+    redirectUri: oauth?.redirect_uri,
     configuration: {
       ...newConnection(),
       name: connection.name,
@@ -311,26 +348,30 @@ function toSsoConnection(connection: EnterpriseConnectionResponse): AccessConnec
       clientId: oauth?.client_id ?? '',
       tokenUrl: oauth?.token_url ?? '',
       userInfoUrl: oauth?.user_info_url ?? '',
+      domains: connection.domains ?? [],
     },
   };
 }
 
-function toDirectoryConnection(directory: DirectoryJSON, roles?: DirectoryRolesResponse): AccessConnection {
+function toDirectoryConnection(directoryItem: DirectoryJSON, roles?: DirectoryRolesResponse): AccessConnection {
   return {
-    id: directory.id,
+    id: directoryItem.id,
     kind: 'directory',
-    status: directory.enabled && !directory.paused ? 'active' : 'inactive',
+    status: directoryItem.enabled && !directoryItem.paused ? 'active' : 'inactive',
+    endpointUrl: directoryItem.endpoint_url,
+    token: directoryItem.api_key,
     configuration: {
       ...newConnection(),
-      defaultRole: roles ? (roles.default_role?.key.slice(4) ?? 'none') : 'member',
       groupRoles: Object.fromEntries(
-        (roles?.data ?? []).map(item => [item.directory_group_display_name, item.role?.key.slice(4) ?? 'none']),
+        (roles?.data ?? []).map(item => [item.directory_group_display_name, item.role?.key ?? 'none']),
       ),
-      name: directory.name,
-      provider: directory.provider === 'custom' ? 'saml' : directory.provider,
-      ssoConnectionId: directory.enterprise_connection_id ?? '',
-      syncGroups: directory.group_role_mapping_enabled,
-      directoryAttributeMapping: directory.attribute_mapping,
+      name: directoryItem.name,
+      provider: directoryItem.provider === 'custom' ? 'saml' : directoryItem.provider,
+      ssoConnectionId: directoryItem.enterprise_connection_id ?? '',
+      subjectEmail: directoryItem.subject_email ?? '',
+      syncGroups: directoryItem.group_role_mapping_enabled,
+      enabled: directoryItem.enabled,
+      directoryAttributeMapping: directoryItem.attribute_mapping,
     },
   };
 }
@@ -338,15 +379,14 @@ function toDirectoryConnection(directory: DirectoryJSON, roles?: DirectoryRolesR
 export const initialConnectionResponses = { enterpriseConnections, directories: [directory] };
 export const initialDirectoryRoles: Record<string, DirectoryRolesResponse> = {
   [directory.id]: directoryRolesResponse(directory.id, {
-    defaultRole: 'member',
-    groupRoles: { 'Engineering Leads': 'admin', Engineering: 'member' },
+    groupRoles: { 'Engineering Leads': 'org:admin', Engineering: 'org:member' },
   }),
 };
 
 export function readConnections(responses: typeof initialConnectionResponses, roles: typeof initialDirectoryRoles) {
   return [
     ...responses.enterpriseConnections.map(toSsoConnection),
-    ...responses.directories.map(directory => toDirectoryConnection(directory, roles[directory.id])),
+    ...responses.directories.map(directoryItem => toDirectoryConnection(directoryItem, roles[directoryItem.id])),
   ];
 }
 
@@ -365,9 +405,10 @@ export function saveConnectionResponse(
       name: values.name,
       provider: values.provider === 'saml' || values.provider === 'oidc' ? 'custom' : values.provider,
       enterprise_connection_id: values.ssoConnectionId || null,
-      enabled: previous?.enabled ?? true,
+      enabled: values.enabled ?? previous?.enabled ?? true,
       paused: previous?.paused ?? false,
       group_role_mapping_enabled: values.syncGroups,
+      api_key: previous ? previous.api_key : previewEndpoints.token,
       created_at: previous?.created_at ?? now,
       updated_at: now,
     };
@@ -375,8 +416,9 @@ export function saveConnectionResponse(
   }
 
   const previous = responses.enterpriseConnections.find(item => item.id === id);
-  const active = previous?.active ?? true;
-  const response = samlConnection(id, values.name, active);
+  const active = previous?.active ?? false;
+  const domains = values.domains ?? previous?.domains ?? [];
+  const response = samlConnection(id, values.name, active, domains);
   const timestamps = { created_at: previous?.created_at ?? now, updated_at: now };
   return {
     ...responses,
@@ -406,10 +448,19 @@ export function saveConnectionResponse(
               auth_url: values.signOnUrl,
               token_url: values.tokenUrl,
               user_info_url: values.userInfoUrl,
-              redirect_uri: accessServiceProvider.redirectUri,
+              redirect_uri: previewEndpoints.redirectUri,
             }
           : undefined,
     }),
+  };
+}
+
+export function enableSsoResponse(responses: typeof initialConnectionResponses, id: string) {
+  return {
+    ...responses,
+    enterpriseConnections: responses.enterpriseConnections.map(connection =>
+      connection.id === id ? { ...connection, active: true, authenticatable: true } : connection,
+    ),
   };
 }
 
@@ -486,7 +537,7 @@ export function ownershipResponse(domain: string, verified: boolean): DomainOwne
     domain,
     ownership_verified: verified,
     txt_record_name: verified ? null : domain,
-    txt_record_value: verified ? null : accessServiceProvider.dnsValue,
+    txt_record_value: verified ? null : previewEndpoints.dnsValue,
   };
 }
 
@@ -509,9 +560,9 @@ export function directoryUsersResponse(failed: boolean) {
 }
 
 export function rotateDirectoryResponse(responses: typeof initialConnectionResponses, id: string): DirectoryJSON {
-  const directory = responses.directories.find(item => item.id === id);
-  if (!directory) {
+  const directoryItem = responses.directories.find(item => item.id === id);
+  if (!directoryItem) {
     throw new Error('Directory response missing for token rotation');
   }
-  return { ...directory, api_key: `mock_scim_${crypto.randomUUID()}` };
+  return { ...directoryItem, api_key: `mock_scim_${crypto.randomUUID()}` };
 }

@@ -1,0 +1,37 @@
+import * as Stories from './organization-profile-access-directory-setup.stories';
+
+# OrganizationProfileAccessDirectorySetup
+
+Multi-step Directory Sync onboarding wizard covering provider selection, SCIM/Google Workspace setup instructions and endpoint/token provisioning, attribute mapping, provisioning tests, role mapping, and completion. Completing or cancelling resets the story to step 1.
+
+<Story
+  name='Default'
+  storyModule={Stories}
+  composition={[
+    { name: 'Panel', href: '/components/panel', layer: 'Components' },
+    { name: 'Radio', href: '/components/radio', layer: 'Components' },
+    { name: 'Stepper', href: '/components/stepper', layer: 'Components' },
+    { name: 'Banner', href: '/components/banner', layer: 'Components' },
+    { name: 'Table', href: '/components/table', layer: 'Components' },
+    { name: 'DataList', href: '/components/data-list', layer: 'Components' },
+    { name: 'Switch', href: '/components/switch', layer: 'Components' },
+  ]}
+/>
+
+## Missing SSO connection
+
+When no eligible SSO connection exists for the chosen directory provider, the setup flow renders a warning banner and disables continuation.
+
+<Story name='MissingSso' storyModule={Stories} />
+
+## Read-only directory roles
+
+With `canManageDirectoryRoles` disabled, group-to-role sync controls are locked during onboarding.
+
+<Story name='ReadOnlyRoles' storyModule={Stories} />
+
+## Errors
+
+Directory configuration/save calls fail with a banner error and provisioning tests return an empty user list.
+
+<Story name='Errors' storyModule={Stories} />

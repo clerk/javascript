@@ -3,6 +3,7 @@ import * as stylex from '@stylexjs/stylex';
 import { Badge } from '../../../components/badge';
 import { Banner } from '../../../components/banner';
 import { SubmitButton } from '../../../components/button';
+import { DataList } from '../../../components/data-list';
 import { Field } from '../../../components/field';
 import { Section } from '../../../components/section';
 import { Separator } from '../../../components/separator';
@@ -12,9 +13,9 @@ import { useMessages } from '../../../localization';
 import { styles } from './access.styles';
 import { GoogleDirectoryCredentials } from './access-connection-fields.view';
 import { AccessCopyField, AccessSelect } from './access-fields.view';
-import type { ManageProps } from './access-manage-connection.view';
+import type { AccessManageConnectionController } from './access-manage-connection.controller';
 
-export function DirectorySettings({ controller, serviceProvider }: ManageProps) {
+export function AccessDirectorySettings({ controller }: { controller: AccessManageConnectionController }) {
   const m = useMessages('organizationProfile').access;
   const google = controller.form.values.provider === 'google';
   const mapping = controller.form.values.directoryAttributeMapping;
@@ -24,13 +25,14 @@ export function DirectorySettings({ controller, serviceProvider }: ManageProps) 
     { id: 'firstName', label: m.firstName, path: mapping?.['firstName'] ?? 'name.givenName' },
     { id: 'userName', label: m.username, path: mapping?.['userName'] ?? 'userName' },
   ];
+
   return (
     <>
       {!google ? (
         <div {...stylex.props(styles.stepContent)}>
           <AccessCopyField
             label={m.scimEndpoint}
-            value={serviceProvider?.scimUrl ?? ''}
+            value={controller.connection.endpointUrl ?? ''}
           />
           <div {...stylex.props(styles.connectionRow)}>
             <div {...stylex.props(styles.grow)}>
@@ -74,7 +76,7 @@ export function DirectorySettings({ controller, serviceProvider }: ManageProps) 
           {google ? <GoogleDirectoryCredentials controller={controller} /> : null}
           <Field.Root
             orientation='horizontal'
-            disabled={controller.pending}
+            disabled={controller.pending || !controller.canManageDirectoryRoles}
           >
             <Switch
               checked={controller.form.values.syncGroups}
@@ -126,7 +128,12 @@ export function DirectorySettings({ controller, serviceProvider }: ManageProps) 
             </SubmitButton>
           </Section.Actions>
         </Section.Header>
-        <Section.Error>{controller.error}</Section.Error>
+        <Section.Error>
+          {controller.error ??
+            (controller.result && !controller.result.pending && !controller.result.success
+              ? controller.result.failureMessage
+              : undefined)}
+        </Section.Error>
         <div role='status'>
           {controller.result && !controller.result.pending ? (
             <Badge color={controller.result.success ? 'positive' : 'negative'}>
@@ -142,17 +149,21 @@ export function DirectorySettings({ controller, serviceProvider }: ManageProps) 
   );
 }
 
-function DirectoryRoles({ controller }: Pick<ManageProps, 'controller'>) {
+function DirectoryRoles({ controller }: { controller: AccessManageConnectionController }) {
   const m = useMessages('organizationProfile').access;
-  const roles = [
-    { value: 'member', label: m.member },
-    { value: 'admin', label: m.admin },
-    { value: 'none', label: m.none },
-  ];
+
   return (
     <div {...stylex.props(styles.stepContent)}>
       <Section.Title>{m.roleMapping}</Section.Title>
       <Section.Description>{m.roleDescription}</Section.Description>
+      {controller.defaultRoleLabel ? (
+        <DataList.Root divided={false}>
+          <DataList.Item>
+            <DataList.Label>{m.defaultRole}</DataList.Label>
+            <DataList.Value>{controller.defaultRoleLabel}</DataList.Value>
+          </DataList.Item>
+        </DataList.Root>
+      ) : null}
       <Table.Root aria-label={m.roleMapping}>
         <Table.Header>
           <Table.Column>{m.priority}</Table.Column>
@@ -161,32 +172,25 @@ function DirectoryRoles({ controller }: Pick<ManageProps, 'controller'>) {
         </Table.Header>
         <Table.Body
           items={controller.roleRows}
-          itemToStringValue={row => (row.group === null ? 'default' : `group:${row.group}`)}
+          itemToStringValue={row => `group:${row.group}`}
         >
-          {({ group, priority }) => (
-            <Table.Row key={group === null ? 'default' : `group:${group}`}>
-              <Table.Cell>{priority ?? '—'}</Table.Cell>
-              <Table.Cell>{group ? (controller.result?.groupNames?.[group] ?? group) : m.everyoneElse}</Table.Cell>
+          {({ group, priority, value }) => (
+            <Table.Row key={`group:${group}`}>
+              <Table.Cell>{priority}</Table.Cell>
+              <Table.Cell>{controller.result?.groupNames?.[group] ?? group}</Table.Cell>
               <Table.Cell>
                 <AccessSelect
-                  label={group ?? m.defaultRole}
+                  label={controller.result?.groupNames?.[group] ?? group}
                   hideLabel
-                  value={
-                    group === null
-                      ? controller.form.values.defaultRole
-                      : (controller.form.values.groupRoles[group] ??
-                        controller.result?.groupRoles?.[group] ??
-                        (controller.live ? 'none' : 'member'))
+                  value={value}
+                  items={controller.roles}
+                  disabled={controller.pending || !controller.canManageDirectoryRoles}
+                  onChange={next =>
+                    controller.form.setValue('groupRoles', {
+                      ...controller.form.values.groupRoles,
+                      [group]: next,
+                    })
                   }
-                  items={roles}
-                  disabled={controller.pending}
-                  onChange={value => {
-                    if (group === null) {
-                      controller.form.setValue('defaultRole', value);
-                    } else {
-                      controller.form.setValue('groupRoles', { ...controller.form.values.groupRoles, [group]: value });
-                    }
-                  }}
                 />
               </Table.Cell>
             </Table.Row>

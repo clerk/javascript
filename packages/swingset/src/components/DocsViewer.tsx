@@ -46,6 +46,18 @@ const docModules: Record<string, Record<string, React.ComponentType>> = {
   },
   'organization-profile': {
     'organization-profile-access-panel': dynamic(() => import('../stories/organization-profile-access-panel.mdx')),
+    'organization-profile-access-policy-editor': dynamic(
+      () => import('../stories/organization-profile-access-policy-editor.mdx'),
+    ),
+    'organization-profile-access-sso-setup': dynamic(
+      () => import('../stories/organization-profile-access-sso-setup.mdx'),
+    ),
+    'organization-profile-access-directory-setup': dynamic(
+      () => import('../stories/organization-profile-access-directory-setup.mdx'),
+    ),
+    'organization-profile-access-manage-connection': dynamic(
+      () => import('../stories/organization-profile-access-manage-connection.mdx'),
+    ),
     'organization-profile-members-panel': dynamic(() => import('../stories/organization-profile-members-panel.mdx')),
     'organization-profile': dynamic(() => import('../stories/organization-profile.mdx')),
     'organization-profile-general-panel': dynamic(() => import('../stories/organization-profile-general-panel.mdx')),

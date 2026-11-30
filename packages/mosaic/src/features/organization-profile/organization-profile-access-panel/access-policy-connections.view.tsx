@@ -6,17 +6,29 @@ import { Cog6Teeth } from '../../../icons/glyphs/cog-6-teeth';
 import { Plus } from '../../../icons/glyphs/plus';
 import { X } from '../../../icons/glyphs/x';
 import { useMessages } from '../../../localization';
-import type { AccessController } from './access.controller';
 import { styles } from './access.styles';
+import type { AccessPolicyEditorData, ConnectionKind } from './access.types';
 import { AccessSelect } from './access-fields.view';
+import type { AccessPolicyController } from './access-policy.controller';
 
-export function PolicySsoConnections({ controller }: { controller: AccessController }) {
+export function PolicySsoConnections({
+  policy,
+  data,
+  onSetup,
+  onManage,
+}: {
+  policy: AccessPolicyController;
+  data: AccessPolicyEditorData;
+  onSetup: (kind: ConnectionKind) => void;
+  onManage: (id: string) => void;
+}) {
   const m = useMessages('organizationProfile').access;
-  const { form, data, registerAddSso } = controller;
-  const policy = form.values;
+  const { form, registerAddSso, ssoRemoval } = policy;
+  const values = form.values;
+
   return (
     <div {...stylex.props(styles.inset)}>
-      {policy.ssoConnectionIds.map(id => (
+      {values.ssoConnectionIds.map(id => (
         <div
           key={id}
           {...stylex.props(styles.connectionRow)}
@@ -24,18 +36,17 @@ export function PolicySsoConnections({ controller }: { controller: AccessControl
           <div {...stylex.props(styles.connectionControl)}>
             <AccessSelect
               label={m.connections}
-              hideLabel={id !== policy.ssoConnectionIds[0]}
+              hideLabel={id !== values.ssoConnectionIds[0]}
               provider={data.connections.find(item => item.id === id)?.configuration.provider}
               value={id}
               items={data.connections
-                .filter(item => item.kind === 'sso' && (item.id === id || !policy.ssoConnectionIds.includes(item.id)))
-                .map(item => ({ value: item.id, label: item.configuration.name }))}
-              onChange={next =>
-                form.setValue(
-                  'ssoConnectionIds',
-                  policy.ssoConnectionIds.map(value => (value === id ? next : value)),
-                )
-              }
+                .filter(item => item.kind === 'sso' && (item.id === id || !values.ssoConnectionIds.includes(item.id)))
+                .map(item => ({
+                  value: item.id,
+                  label: item.configuration.name,
+                  provider: item.configuration.provider,
+                }))}
+              onChange={next => policy.onReplaceSso(id, next)}
               disabled={form.isSubmitting}
             />
           </div>
@@ -44,7 +55,7 @@ export function PolicySsoConnections({ controller }: { controller: AccessControl
             color='neutral'
             shape='square'
             aria-label={m.manage}
-            onClick={() => controller.onManage(id)}
+            onClick={() => onManage(id)}
             disabled={form.isSubmitting}
           >
             <Icon
@@ -53,15 +64,13 @@ export function PolicySsoConnections({ controller }: { controller: AccessControl
             />
           </Button>
           <Button
-            ref={controller.ssoRemoval.registerTrigger(id)}
+            ref={ssoRemoval.registerTrigger(id)}
             shape='square'
             aria-label={m.remove}
             variant='outline'
             color='neutral'
             disabled={form.isSubmitting}
-            onClick={() => {
-              void controller.ssoRemoval.remove(id).then(() => controller.ssoRemoval.finalFocus()?.focus());
-            }}
+            onClick={() => policy.onRemoveSso(id)}
           >
             <Icon
               glyph={X}
@@ -70,16 +79,17 @@ export function PolicySsoConnections({ controller }: { controller: AccessControl
           </Button>
         </div>
       ))}
-      {policy.ssoConnectionIds.length === 0 && controller.availableSsoConnections.length > 0 ? (
+      {values.ssoConnectionIds.length === 0 && policy.availableSsoConnections.length > 0 ? (
         <AccessSelect
           label={m.connections}
           placeholder={m.selectConnection}
           value={null}
-          items={controller.availableSsoConnections.map(connection => ({
+          items={policy.availableSsoConnections.map(connection => ({
             value: connection.id,
             label: connection.configuration.name,
+            provider: connection.configuration.provider,
           }))}
-          onChange={controller.onAttachSso}
+          onChange={policy.onAttachSso}
           disabled={form.isSubmitting}
         />
       ) : null}
@@ -89,7 +99,7 @@ export function PolicySsoConnections({ controller }: { controller: AccessControl
         aria-label={m.addConnection}
         variant='outline'
         color='neutral'
-        onClick={() => controller.onSetup('sso')}
+        onClick={() => onSetup('sso')}
         disabled={form.isSubmitting}
       >
         <Icon glyph={Plus} />
@@ -99,21 +109,35 @@ export function PolicySsoConnections({ controller }: { controller: AccessControl
   );
 }
 
-export function PolicyDirectory({ controller }: { controller: AccessController }) {
+export function PolicyDirectory({
+  policy,
+  data,
+  onSetup,
+  onManage,
+}: {
+  policy: AccessPolicyController;
+  data: AccessPolicyEditorData;
+  onSetup: (kind: ConnectionKind) => void;
+  onManage: (id: string) => void;
+}) {
   const m = useMessages('organizationProfile').access;
-  const { form, data } = controller;
-  const policy = form.values;
-  const directories = data.connections.filter(connection => connection.kind === 'directory');
+  const { form, availableDirectoryConnections } = policy;
+  const values = form.values;
+
   return (
     <div {...stylex.props(styles.inset)}>
-      {policy.directoryConnectionId || (data.live && directories.length > 0) ? (
+      {values.directoryConnectionId || availableDirectoryConnections.length > 0 ? (
         <div {...stylex.props(styles.connectionRow)}>
           <AccessSelect
-            label={m.directory}
-            value={policy.directoryConnectionId}
-            provider={data.connections.find(item => item.id === policy.directoryConnectionId)?.configuration.provider}
-            items={directories.map(item => ({ value: item.id, label: item.configuration.name }))}
-            onChange={id => form.setValue('directoryConnectionId', id)}
+            label={m.directoryLabel}
+            value={values.directoryConnectionId}
+            provider={data.connections.find(item => item.id === values.directoryConnectionId)?.configuration.provider}
+            items={availableDirectoryConnections.map(item => ({
+              value: item.id,
+              label: item.configuration.name,
+              provider: item.configuration.provider,
+            }))}
+            onChange={id => policy.onSelectDirectory(id)}
             disabled={form.isSubmitting}
           />
           <Button
@@ -121,8 +145,8 @@ export function PolicyDirectory({ controller }: { controller: AccessController }
             color='neutral'
             shape='square'
             aria-label={m.manage}
-            disabled={form.isSubmitting || !policy.directoryConnectionId}
-            onClick={() => controller.onManage(policy.directoryConnectionId ?? '')}
+            disabled={form.isSubmitting || !values.directoryConnectionId}
+            onClick={() => onManage(values.directoryConnectionId ?? '')}
           >
             <Icon
               glyph={Cog6Teeth}
@@ -135,7 +159,7 @@ export function PolicyDirectory({ controller }: { controller: AccessController }
           variant='outline'
           color='neutral'
           xstyle={styles.fit}
-          onClick={() => controller.onSetup('directory')}
+          onClick={() => onSetup('directory')}
           disabled={form.isSubmitting}
         >
           <Icon glyph={Plus} />

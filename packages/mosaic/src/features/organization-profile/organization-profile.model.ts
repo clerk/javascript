@@ -3,7 +3,7 @@ import { useOrganization } from '@clerk/shared/react';
 import { useMosaicEnvironment } from '../../hooks/use-mosaic-environment';
 import { useAPIKeysAccess } from '../api-keys/api-keys-table.model';
 import type { OrganizationProfilePageId } from './organization-profile.types';
-import { useAccessPanelAvailability } from './organization-profile-access-panel/access.model';
+import { useAccessPanelAvailability } from './organization-profile-access-panel/access-policies.model';
 import { useMembersPanelAccessModel } from './organization-profile-members-panel/organization-profile-members-panel.model';
 import { useSecurityPanelAccessModel } from './organization-profile-security-panel/organization-profile-security-panel-access.model';
 

@@ -6,6 +6,7 @@ export type WritableAccessPolicyEnrollmentMode = 'invitation_only' | 'invite_aut
 export type AccessPolicyEnrollmentMode = WritableAccessPolicyEnrollmentMode | 'join_automatically' | 'blocked';
 export type AccessPolicyStatus = 'draft' | 'active';
 export type AccessPolicyProvisioning = 'jit' | 'directory';
+export type AccessPolicyFallback = 'blocked' | 'request_access';
 
 export interface OrganizationAccessPolicyDomain {
   name: string;
@@ -18,6 +19,7 @@ export interface OrganizationAccessPolicyAuthentication {
   directories: Array<{ id: string; name: string }>;
   provisioning: AccessPolicyProvisioning;
   connectionRequired: boolean;
+  fallback: AccessPolicyFallback | null;
 }
 
 export interface OrganizationAccessPolicyJSON extends ClerkResourceJSON {
@@ -32,6 +34,7 @@ export interface OrganizationAccessPolicyJSON extends ClerkResourceJSON {
     directories: OrganizationAccessPolicyAuthentication['directories'];
     provisioning: AccessPolicyProvisioning;
     connection_required: boolean;
+    fallback?: AccessPolicyFallback | null;
   } | null;
   created_at: number;
   updated_at: number;
@@ -57,6 +60,7 @@ export interface OrganizationAccessPolicyAuthenticationParams {
   directoryIds?: string[];
   provisioning?: AccessPolicyProvisioning;
   connectionRequired?: boolean;
+  fallback?: AccessPolicyFallback;
 }
 
 export type CreateOrganizationAccessPolicyParams = { domains: string[] } & (

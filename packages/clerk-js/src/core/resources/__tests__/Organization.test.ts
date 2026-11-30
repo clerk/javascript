@@ -596,6 +596,7 @@ describe('experimental organization access policies', () => {
       directories: [],
       provisioning: 'jit',
       connection_required: false,
+      fallback: 'blocked',
     },
     created_at: 1000,
     updated_at: 2000,
@@ -623,10 +624,13 @@ describe('experimental organization access policies', () => {
     expect(result.data[0]).toMatchObject({
       organizationId: ORG_ID,
       domains: [{ name: 'acme.com', affiliationVerified: false, ownershipVerified: true }],
-      authentication: { connectionRequired: false },
+      authentication: { connectionRequired: false, fallback: 'blocked' },
       createdAt: new Date(1000),
     });
     expect(result.data[1]).toMatchObject({ isDefault: true, status: null, authentication: null });
+
+    fetchMock.mockResolvedValueOnce(null);
+    expect(await createOrganization().getAccessPolicies()).toEqual({ data: [], total_count: 0 });
   });
 
   it('encodes SSO mutations and updates the resource from affiliation and reload responses', async () => {
@@ -636,7 +640,7 @@ describe('experimental organization access policies', () => {
     const policy = await org.createAccessPolicy({
       domains: ['acme.com', 'acme.org'],
       enrollmentMode: 'sso',
-      authentication: { connectionIds: ['connection_1'], connectionRequired: false },
+      authentication: { connectionIds: ['connection_1'], connectionRequired: false, fallback: 'request_access' },
     });
     const [createRequest] = fetchMock.mock.calls[0];
     expect(createRequest).toMatchObject({ path, method: 'POST' });
@@ -646,15 +650,18 @@ describe('experimental organization access policies', () => {
     expect(JSON.parse(form.get('authentication') ?? '{}')).toEqual({
       connections: ['connection_1'],
       connection_required: false,
+      fallback: 'request_access',
     });
 
     const policyPath = `${path}/${policy.id}`;
-    expect(await policy.update({ authentication: { directoryIds: [] } })).toBe(policy);
+    expect(await policy.update({ authentication: { directoryIds: [], fallback: 'blocked' } })).toBe(policy);
     expect(fetchMock).toHaveBeenLastCalledWith(
       expect.objectContaining({
         path: policyPath,
         method: 'PATCH',
-        body: expect.objectContaining({ authentication: expect.objectContaining({ directories: [] }) }),
+        body: expect.objectContaining({
+          authentication: expect.objectContaining({ directories: [], fallback: 'blocked' }),
+        }),
       }),
     );
     await policy.prepareAffiliationVerification({ domain: 'acme.com', affiliationEmailAddress: 'admin@acme.com' });
@@ -727,5 +734,8 @@ describe('experimental organization access policies', () => {
       method: 'POST',
       body: params,
     });
+
+    fetchMock.mockResolvedValueOnce(null);
+    expect(await org.prepareAccessPolicyOwnershipVerification(params)).toEqual({ data: [], total_count: 0 });
   });
 });

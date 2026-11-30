@@ -1,39 +1,54 @@
-import { space } from '@clerk/mosaic/tokens.stylex';
-import * as stylex from '@stylexjs/stylex';
+import { Profile } from '@clerk/mosaic/components/profile';
+import { AccessPanel } from '@clerk/mosaic/features/organization-profile/organization-profile-access-panel/access.view';
 
 import type { StoryMeta } from '@/lib/types';
 
-import { useOrganizationProfileAccessFixture } from './fixtures/organization-profile-access';
+import { useOrganizationProfileAccessData } from './fixtures/organization-profile-access';
 
 export { default as __source } from './organization-profile-access-panel.stories?raw';
 
-const styles = stylex.create({
-  stack: { display: 'flex', flexDirection: 'column', gap: space['4'] },
-  actions: { display: 'flex', justifyContent: 'end', gap: space['2'] },
-});
-
 function AccessPanelPreview({ empty = false, errors = false }: { empty?: boolean; errors?: boolean }) {
-  const { page, layout } = useOrganizationProfileAccessFixture({
+  const data = useOrganizationProfileAccessData({
     empty,
     failSave: errors,
     failTest: errors,
     failVerification: errors,
   });
+
   return (
-    <div {...stylex.props(styles.stack)}>
-      {layout.contentBackAction ? <div>{layout.contentBackAction}</div> : null}
-      {page}
-      {layout.contentFooter ? <div {...stylex.props(styles.actions)}>{layout.contentFooter}</div> : null}
-    </div>
+    <Profile.Root
+      value='access'
+      onValueChange={() => undefined}
+      elevation='flush'
+    >
+      <Profile.Title>Access</Profile.Title>
+      <AccessPanel
+        data={data}
+        render={(panel, layout = {}) => (
+          <Profile.Content footer={layout.contentFooter}>
+            <Profile.ContentPanel
+              value='access'
+              label='Access'
+              subPage={layout.subPage ?? null}
+              onSubPageChange={layout.onSubPageChange ?? (() => undefined)}
+            >
+              {panel}
+            </Profile.ContentPanel>
+          </Profile.Content>
+        )}
+      />
+    </Profile.Root>
   );
 }
 
 export function Default() {
   return <AccessPanelPreview />;
 }
+
 export function Empty() {
   return <AccessPanelPreview empty />;
 }
+
 export function Errors() {
   return <AccessPanelPreview errors />;
 }

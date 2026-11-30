@@ -1,0 +1,42 @@
+import * as Stories from './organization-profile-access-policy-editor.stories';
+
+# OrganizationProfileAccessPolicyEditor
+
+Edit or create an organization access policy's domains, authentication mode, linked SSO or Directory Sync connections, and enrollment rules. Rendered standalone from [OrganizationProfileAccessPanel](/organization-profile/organization-profile-access-panel) inside the profile page frame with its footer actions.
+
+<Story
+  name='Default'
+  storyModule={Stories}
+  composition={[
+    { name: 'Panel', href: '/components/panel', layer: 'Components' },
+    { name: 'Section', href: '/components/section', layer: 'Components' },
+    { name: 'Radio', href: '/components/radio', layer: 'Components' },
+    { name: 'Select', href: '/components/select', layer: 'Components' },
+    { name: 'Switch', href: '/components/switch', layer: 'Components' },
+    { name: 'Dialog', href: '/components/dialog', layer: 'Components' },
+  ]}
+/>
+
+## Default authentication
+
+Policy using default email authentication with invitation, automatic join, and request-access enrollment options alongside an unverified domain (`acmestudio.com`).
+
+<Story name='DefaultAuthentication' storyModule={Stories} />
+
+## New policy
+
+Blank policy editor starting from default state (`newPolicy()`), allowing domains to be added and an authentication flow configured from scratch.
+
+<Story name='NewPolicy' storyModule={Stories} />
+
+## Read-only authentication
+
+Policy where `canEditPolicyAuthentication` is disabled, locking authentication mode switching while keeping domain and enrollment controls active.
+
+<Story name='ReadOnlyAuthentication' storyModule={Stories} />
+
+## Errors
+
+Policy save attempts fail with a form error banner, and domain DNS ownership checks return an unverified result.
+
+<Story name='Errors' storyModule={Stories} />

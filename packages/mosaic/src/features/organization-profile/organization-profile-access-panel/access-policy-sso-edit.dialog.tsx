@@ -6,27 +6,55 @@ import { Dialog } from '../../../components/dialog';
 import { Flow } from '../../../components/flow';
 import { useMessages } from '../../../localization';
 import { Form } from '../../../primitives/form';
-import type { AccessController } from './access.controller';
 import { styles } from './access.styles';
+import type { AccessConnection, AccessSsoSetupData } from './access.types';
 import { ConnectionInput } from './access-connection-fields.view';
 import { AccessConnectionTest } from './access-connection-test.view';
 import { AccessCopyField } from './access-fields.view';
+import { useAccessPolicySsoEditController } from './access-policy-sso-edit.controller';
 import { AccessStepIndicator } from './access-step-indicator.view';
 
-export function AccessPolicySsoEditDialog({ controller }: { controller: AccessController }) {
+export function AccessPolicySsoEditDialog({
+  data,
+  connection,
+  onClose,
+}: {
+  data: AccessSsoSetupData;
+  connection: AccessConnection | null;
+  onClose: () => void;
+}) {
+  if (!connection) {
+    return null;
+  }
+
+  return (
+    <AccessPolicySsoEditDialogContent
+      key={connection.id}
+      data={data}
+      connection={connection}
+      onClose={onClose}
+    />
+  );
+}
+
+function AccessPolicySsoEditDialogContent({
+  data,
+  connection,
+  onClose,
+}: {
+  data: AccessSsoSetupData;
+  connection: AccessConnection;
+  onClose: () => void;
+}) {
   const m = useMessages('organizationProfile').access;
   const nameInput = useRef<HTMLInputElement>(null);
-  const manager = controller.manager;
-  const settingsFormId = `${manager.form.id}-settings`;
-  const settings = manager.policyStep === 'settings';
+  const controller = useAccessPolicySsoEditController({ data, connection, onClose });
+  const settings = controller.step === 'settings';
+
   return (
     <Dialog.Root
-      open={controller.editingPolicySso}
-      onOpenChange={open => {
-        if (!open) {
-          manager.onClose();
-        }
-      }}
+      open
+      onOpenChange={controller.onOpenChange}
     >
       <Dialog.Popup
         compactPlacement='center'
@@ -44,75 +72,65 @@ export function AccessPolicySsoEditDialog({ controller }: { controller: AccessCo
             role='alert'
             color='negative'
           >
-            {manager.form.error}
+            {controller.saveError}
           </Card.Banner>
-          <Flow.Root
-            value={manager.policyStep}
-            direction={settings ? -1 : 1}
-            state={controller}
+          <Form
+            id={controller.form.id}
+            onSubmit={controller.onSubmit}
           >
-            {current => (
-              <>
-                <Flow.Step ids={['settings']}>
-                  <Card.Content
-                    render={
-                      <Form
-                        id={settingsFormId}
-                        onSubmit={current.manager.onPolicySubmit}
+            <Flow.Root
+              value={controller.step}
+              direction={controller.direction}
+              state={controller}
+            >
+              {current => (
+                <>
+                  <Flow.Step ids={['settings']}>
+                    <Card.Content>
+                      <ConnectionInput
+                        inputRef={nameInput}
+                        controller={current}
+                        name='name'
+                        label={m.name}
                       />
-                    }
-                  >
-                    <ConnectionInput
-                      inputRef={nameInput}
-                      controller={current.manager}
-                      name='name'
-                      label={m.name}
-                    />
-                    {current.manager.form.values.provider === 'oidc' ? (
-                      <AccessCopyField
-                        label={m.redirectUri}
-                        value={current.manageServiceProvider?.redirectUri ?? ''}
-                      />
-                    ) : (
-                      <>
+                      {current.form.values.provider === 'oidc' ? (
                         <AccessCopyField
-                          label={m.assertionConsumerService}
-                          value={current.manageServiceProvider?.signOnUrl ?? ''}
+                          label={m.redirectUri}
+                          value={current.connection.redirectUri ?? ''}
                         />
-                        <AccessCopyField
-                          label={m.entityId}
-                          value={current.manageServiceProvider?.audience ?? ''}
-                        />
-                      </>
-                    )}
-                  </Card.Content>
-                </Flow.Step>
-                <Flow.Step ids={['test']}>
-                  <Card.Content
-                    render={
-                      <Form
-                        id={current.manager.form.id}
-                        onSubmit={current.manager.form.handleSubmit}
+                      ) : (
+                        <>
+                          <AccessCopyField
+                            label={m.assertionConsumerService}
+                            value={current.connection.signOnUrl ?? ''}
+                          />
+                          <AccessCopyField
+                            label={m.entityId}
+                            value={current.connection.audience ?? ''}
+                          />
+                        </>
+                      )}
+                    </Card.Content>
+                  </Flow.Step>
+                  <Flow.Step ids={['test']}>
+                    <Card.Content>
+                      <AccessConnectionTest
+                        form={current.form}
+                        kind='sso'
+                        pending={current.pending}
+                        onStartTest={current.onStartTest}
+                        testUrl={current.testUrl}
+                        onTest={current.onTest}
+                        result={current.result}
+                        testing={current.isTesting}
+                        error={current.testError}
                       />
-                    }
-                  >
-                    <AccessConnectionTest
-                      form={current.manager.form}
-                      kind='sso'
-                      pending={current.manager.pending}
-                      onStartTest={current.manager.onStartTest}
-                      testUrl={current.manager.testUrl}
-                      onTest={current.manager.onTest}
-                      result={current.manager.result}
-                      testing={current.manager.testing}
-                      error={current.manager.error}
-                      data={current.data}
-                    />
-                  </Card.Content>
-                </Flow.Step>
-              </>
-            )}
-          </Flow.Root>
+                    </Card.Content>
+                  </Flow.Step>
+                </>
+              )}
+            </Flow.Root>
+          </Form>
           <Card.Footer xstyle={styles.footer}>
             <AccessStepIndicator
               current={settings ? 1 : 2}
@@ -122,38 +140,19 @@ export function AccessPolicySsoEditDialog({ controller }: { controller: AccessCo
               fullWidth={false}
               variant='outline'
               color='neutral'
-              disabled={manager.pending}
-              onClick={settings ? manager.onClose : manager.onPolicyBack}
+              disabled={controller.pending}
+              onClick={settings ? () => controller.onOpenChange(false) : controller.onBack}
             >
               {m.back}
             </Button>
-            {settings ? (
-              <Button
-                fullWidth={false}
-                disabled={!manager.canContinuePolicy}
-                type='submit'
-                form={settingsFormId}
-              >
-                {m.continue}
-              </Button>
-            ) : manager.form.isDirty ? (
-              <SubmitButton
-                fullWidth={false}
-                form={manager.form.id}
-                isPending={manager.form.isSubmitting}
-                disabled={!manager.form.canSubmit}
-              >
-                {m.saveConnection}
-              </SubmitButton>
-            ) : (
-              <Button
-                fullWidth={false}
-                disabled={manager.pending}
-                onClick={manager.onClose}
-              >
-                {m.saveConnection}
-              </Button>
-            )}
+            <SubmitButton
+              fullWidth={false}
+              form={controller.form.id}
+              isPending={controller.isSaving}
+              disabled={settings ? !controller.canContinue : !controller.canSave}
+            >
+              {settings ? m.continue : m.saveConnection}
+            </SubmitButton>
           </Card.Footer>
         </Card.Root>
       </Dialog.Popup>

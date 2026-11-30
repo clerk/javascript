@@ -10,22 +10,23 @@ import { Field } from '../../../components/field';
 import { Input } from '../../../components/input';
 import { useMessages } from '../../../localization';
 import { Form } from '../../../primitives/form';
-import type { AccessController } from './access.controller';
 import { styles } from './access.styles';
+import type { AccessDomainsController } from './access-domains.controller';
 import { AccessCopyField } from './access-fields.view';
 
-export function AccessDomainsView({ controller: c }: { controller: AccessController }) {
+export function AccessDomainsView({ domains }: { domains: AccessDomainsController }) {
   const m = useMessages('organizationProfile').access;
-  const form = c.domainForm;
+  const form = domains.domainForm;
   const domainInput = useRef<HTMLInputElement>(null);
   const verificationTitle = useRef<HTMLHeadingElement>(null);
   const { ref, ...nameField } = form.register('name');
   const mergedRef = useMergeRefs([ref, domainInput]);
+
   return (
     <>
       <Dialog.Root
-        open={c.addingDomain}
-        onOpenChange={c.onDomainOpenChange}
+        open={domains.addingDomain}
+        onOpenChange={domains.onDomainOpenChange}
       >
         <Dialog.Popup initialFocus={domainInput}>
           <Card.Root renderBranding={false}>
@@ -65,7 +66,7 @@ export function AccessDomainsView({ controller: c }: { controller: AccessControl
                 variant='outline'
                 color='neutral'
                 disabled={form.isSubmitting}
-                onClick={() => c.onDomainOpenChange(false)}
+                onClick={() => domains.onDomainOpenChange(false)}
               >
                 {m.cancel}
               </Button>
@@ -81,8 +82,8 @@ export function AccessDomainsView({ controller: c }: { controller: AccessControl
         </Dialog.Popup>
       </Dialog.Root>
       <Dialog.Root
-        open={c.verifyingDomain !== null}
-        onOpenChange={c.onVerifyOpenChange}
+        open={domains.verifyingDomain !== null}
+        onOpenChange={domains.onVerifyOpenChange}
       >
         <Dialog.Popup initialFocus={verificationTitle}>
           <Card.Root renderBranding={false}>
@@ -92,7 +93,7 @@ export function AccessDomainsView({ controller: c }: { controller: AccessControl
                 tabIndex={-1}
                 xstyle={styles.connectionName}
               >
-                {c.verifyingDomain}
+                {domains.verifyingDomain}
                 <Badge color='warning'>{m.domainUnverified}</Badge>
               </Card.Title>
             </Card.Header>
@@ -100,47 +101,44 @@ export function AccessDomainsView({ controller: c }: { controller: AccessControl
               role='alert'
               color='negative'
             >
-              {c.verification.error ?? (c.verificationMissing ? m.notVerified : undefined)}
+              {domains.verificationError ?? (domains.verificationMissing ? m.notVerified : undefined)}
             </Card.Banner>
             <Card.Content>
               <Field.Description>{m.verifyDescription}</Field.Description>
-              <DataList.Root
-                divided={false}
-                xstyle={styles.dnsRecords}
-              >
-                <DataList.Item xstyle={styles.dnsRecord}>
-                  <DataList.Label xstyle={styles.dnsLabel}>{m.recordType}</DataList.Label>
+              <DataList.Root divided={false}>
+                <DataList.Item>
+                  <DataList.Label>{m.recordType}</DataList.Label>
                   <DataList.Value>
                     <Badge color='neutral'>TXT</Badge>
                   </DataList.Value>
                 </DataList.Item>
-                <DataList.Item xstyle={styles.dnsRecord}>
-                  <DataList.Label xstyle={styles.dnsLabel}>{m.host}</DataList.Label>
+                <DataList.Item>
+                  <DataList.Label>{m.host}</DataList.Label>
                   <DataList.Value>
-                    <Badge color='neutral'>{c.dnsRecord?.name ?? c.verifyingDomain}</Badge>
+                    <Badge color='neutral'>{domains.dnsRecord?.name ?? domains.verifyingDomain}</Badge>
                   </DataList.Value>
                 </DataList.Item>
               </DataList.Root>
               <AccessCopyField
                 label={m.value}
                 hideLabel
-                value={c.dnsRecord?.value ?? c.data.serviceProvider?.dnsValue ?? ''}
+                value={domains.dnsRecord?.value ?? ''}
               />
             </Card.Content>
             <Card.Footer>
               <Button
                 variant='outline'
                 color='neutral'
-                disabled={c.verification.isPending}
-                onClick={() => c.onVerifyOpenChange(false)}
+                disabled={domains.isVerifying}
+                onClick={() => domains.onVerifyOpenChange(false)}
               >
                 {m.close}
               </Button>
               <SubmitButton
                 type='button'
-                isPending={c.verification.isPending}
-                disabled={!c.canCheckDomain}
-                onClick={c.onCheckDomain}
+                isPending={domains.isVerifying}
+                disabled={!domains.canCheckDomain}
+                onClick={domains.onCheckDomain}
               >
                 {m.check}
               </SubmitButton>

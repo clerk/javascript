@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 
 import { CopyButton } from '../../../components/copy-button';
 import { Field } from '../../../components/field';
-import { useFlowAutoFocus } from '../../../components/flow';
+import { Flow } from '../../../components/flow';
 import { Icon } from '../../../components/icon';
 import { InputGroup } from '../../../components/input-group';
 import { Radio } from '../../../components/radio';
@@ -14,6 +14,12 @@ import { Key } from '../../../icons/glyphs/key';
 import { useMessages } from '../../../localization';
 import { styles } from './access.styles';
 import type { AccessProvider } from './access.types';
+
+export interface AccessSelectItem {
+  value: string;
+  label: string;
+  provider?: AccessProvider;
+}
 
 export function AccessSelect({
   label,
@@ -29,11 +35,13 @@ export function AccessSelect({
   hideLabel?: boolean;
   placeholder?: string;
   value: string | null;
-  items: { value: string; label: string }[];
+  items: AccessSelectItem[];
   onChange: (value: string) => void;
   disabled?: boolean;
   provider?: AccessProvider;
 }) {
+  const hasIcons = Boolean(provider) || items.some(item => Boolean(item.provider));
+
   return (
     <Field.Root
       disabled={disabled}
@@ -43,21 +51,51 @@ export function AccessSelect({
       <Select.Root
         value={value}
         items={items}
-        onValueChange={value => {
-          if (value !== null) {
-            onChange(value);
+        onValueChange={next => {
+          if (next !== null) {
+            onChange(next);
           }
         }}
       >
         <Select.Trigger placeholder={placeholder}>
-          {provider ? (
-            <span {...stylex.props(styles.row, styles.grow)}>
-              <AccessProviderIcon provider={provider} />
-              {items.find(item => item.value === value)?.label}
-            </span>
-          ) : undefined}
+          {hasIcons
+            ? selected => {
+                const current = items.find(item => item.value === selected[0]);
+                if (!current) {
+                  return placeholder ?? null;
+                }
+                const icon = current.provider ?? provider;
+                return (
+                  <span {...stylex.props(styles.row, styles.grow)}>
+                    {icon ? <AccessProviderIcon provider={icon} /> : null}
+                    {current.label}
+                  </span>
+                );
+              }
+            : undefined}
         </Select.Trigger>
-        <Select.Popup />
+        {hasIcons ? (
+          <Select.Popup>
+            {items.map(item => (
+              <Select.Option
+                key={item.value}
+                value={item.value}
+                label={item.label}
+              >
+                {item.provider ? (
+                  <Select.Media>
+                    <AccessProviderIcon provider={item.provider} />
+                  </Select.Media>
+                ) : null}
+                <Select.Content>
+                  <Select.Label>{item.label}</Select.Label>
+                </Select.Content>
+              </Select.Option>
+            ))}
+          </Select.Popup>
+        ) : (
+          <Select.Popup />
+        )}
       </Select.Root>
     </Field.Root>
   );
@@ -119,7 +157,7 @@ export function AccessProviderIcon({ provider }: { provider: AccessProvider }) {
 }
 
 export function StepTitle({ children, description }: { children: string; description?: string }) {
-  const focus = useFlowAutoFocus<HTMLHeadingElement>();
+  const focus = Flow.useFlowAutoFocus<HTMLHeadingElement>();
   return (
     <div {...stylex.props(styles.stepHeading)}>
       <Section.Title

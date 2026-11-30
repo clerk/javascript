@@ -25,6 +25,7 @@ function toAccessPolicyBody({ domains, enrollmentMode, status, authentication }:
       directories: authentication.directoryIds,
       provisioning: authentication.provisioning,
       connection_required: authentication.connectionRequired,
+      fallback: authentication.fallback,
     },
   };
 }
@@ -62,17 +63,17 @@ export class OrganizationAccessPolicy extends BaseResource implements Organizati
     action: 'prepare_ownership_verification' | 'attempt_ownership_verification',
     domains: string[],
   ): Promise<ClerkPaginatedResponse<OrganizationAccessDomainOwnership>> {
-    const { data, total_count } = (
+    const payload = (
       await BaseResource._fetch({
         path: `${accessPoliciesPath(organizationId)}/${action}`,
         method: 'POST',
         body: { domains } as any,
       })
-    )?.response as unknown as ClerkPaginatedResponse<OrganizationAccessDomainOwnershipJSON>;
+    )?.response as unknown as ClerkPaginatedResponse<OrganizationAccessDomainOwnershipJSON> | undefined;
 
     return {
-      total_count,
-      data: data.map(result => ({
+      total_count: payload?.total_count ?? 0,
+      data: (payload?.data ?? []).map(result => ({
         domain: result.domain,
         ownershipVerified: result.ownership_verified,
         txtRecordName: result.txt_record_name,
@@ -109,6 +110,7 @@ export class OrganizationAccessPolicy extends BaseResource implements Organizati
         directories: authentication.directories,
         provisioning: authentication.provisioning,
         connectionRequired: authentication.connection_required,
+        fallback: authentication.fallback ?? null,
       };
       this.createdAt = unixEpochToDate(data.created_at);
       this.updatedAt = unixEpochToDate(data.updated_at);

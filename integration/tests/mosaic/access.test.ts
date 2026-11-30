@@ -124,7 +124,7 @@ if (process.env.E2E_KEYCLOAK_URL && process.env.E2E_MOSAIC_ACCESS === '1') {
       await tab(page, 'Connections').click();
       await button(page, 'Add connection').click();
       const wizard = page.getByRole('dialog');
-      await button(wizard, 'Okta Workforce').click();
+      await wizard.getByRole('radio', { name: 'Okta Workforce', exact: true }).click();
       await button(wizard, 'Continue').click();
       const name = 'Okta Workforce';
       await wizard.getByRole('combobox', { name: 'Domain', exact: true }).click();
@@ -156,7 +156,7 @@ if (process.env.E2E_KEYCLOAK_URL && process.env.E2E_MOSAIC_ACCESS === '1') {
       await expect(page.getByRole('row').filter({ hasText: name })).toContainText('Active');
 
       await button(page, 'Add directory').click();
-      await button(page, 'Okta Workforce').click();
+      await page.getByRole('radio', { name: 'Okta Workforce', exact: true }).click();
       await button(page, 'Continue').click();
       const directory = 'Keycloak directory';
       await page.getByRole('textbox', { name: 'Name', exact: true }).fill(directory);

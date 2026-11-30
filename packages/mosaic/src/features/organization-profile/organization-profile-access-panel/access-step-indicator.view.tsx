@@ -9,7 +9,7 @@ export function AccessStepIndicator({ current, total }: { current: number; total
       value={current}
       max={total}
       label={m.step}
-      countLabel={`{step} ${m.of} {total}`}
+      countLabel={m.stepCount}
       role='progressbar'
       aria-label={m.progress}
       aria-valuemin={1}

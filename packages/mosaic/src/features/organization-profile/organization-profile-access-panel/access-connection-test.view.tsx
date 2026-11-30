@@ -13,13 +13,7 @@ import { RotateAntiClockwise } from '../../../icons/glyphs/rotate-anti-clockwise
 import { useMessages } from '../../../localization';
 import { themeProps } from '../../../props';
 import { styles } from './access.styles';
-import type {
-  AccessData,
-  AccessProvider,
-  ConnectionConfiguration,
-  ConnectionKind,
-  ConnectionTestResult,
-} from './access.types';
+import type { AccessProvider, ConnectionConfiguration, ConnectionKind, ConnectionTestResult } from './access.types';
 import { connectionAttributes } from './access.utils';
 import { StepTitle } from './access-fields.view';
 
@@ -33,11 +27,9 @@ interface ConnectionTestProps {
   result?: ConnectionTestResult | null;
   testing: boolean;
   error?: string;
-  data: AccessData;
 }
 
 export function AccessConnectionTest({
-  data,
   kind,
   form,
   result,
@@ -48,8 +40,8 @@ export function AccessConnectionTest({
   testing,
   error,
 }: ConnectionTestProps) {
-  const link = testUrl || data.serviceProvider?.testUrl;
   const m = useMessages('organizationProfile').access;
+
   return (
     <>
       <StepTitle description={kind === 'directory' ? m.directoryTest : m.testDescription}>
@@ -65,17 +57,17 @@ export function AccessConnectionTest({
             {m.startTest}
           </Button>
         ) : null}
-        {kind === 'sso' && link ? (
+        {kind === 'sso' && testUrl ? (
           <div {...stylex.props(styles.row)}>
             <CopyButton
               label={m.copyTestUrl}
               copiedLabel={m.copied}
-              value={link}
+              value={testUrl}
               variant='outline'
               size='md'
             />
             <Link
-              href={link}
+              href={testUrl}
               target='_blank'
               rel='noreferrer'
               {...themeProps('access-test-link')}
@@ -93,7 +85,7 @@ export function AccessConnectionTest({
             color='neutral'
             type='button'
             isPending={testing}
-            disabled={pending || (data.live && kind === 'sso' && !testUrl)}
+            disabled={pending || (kind === 'sso' && Boolean(onStartTest) && !testUrl)}
             xstyle={styles.headerActions}
             onClick={onTest}
           >
@@ -110,7 +102,6 @@ export function AccessConnectionTest({
             result={result}
             kind={kind}
             provider={form.values.provider}
-            showTroubleshooting={kind === 'sso' && !data.live}
           />
         ) : null}
       </div>
@@ -122,15 +113,14 @@ function TestResult({
   result,
   kind,
   provider,
-  showTroubleshooting,
 }: {
   result: ConnectionTestResult;
   kind: ConnectionKind;
   provider: AccessProvider;
-  showTroubleshooting: boolean;
 }) {
   const m = useMessages('organizationProfile').access;
   const rows = connectionAttributes(kind, provider);
+
   return (
     <>
       <div role='status'>
@@ -138,11 +128,7 @@ function TestResult({
       </div>
       <Section.Body>
         <div {...stylex.props(styles.fields)}>
-          {result.success ? null : showTroubleshooting ? (
-            <ConnectionTestFailure provider={provider} />
-          ) : (
-            <Section.Error>{result.failureMessage ?? m.testError}</Section.Error>
-          )}
+          {result.success ? null : <Section.Error>{result.failureMessage ?? m.testError}</Section.Error>}
           <Section.Title>{m.dataReceived}</Section.Title>
           <Table.Root aria-label={m.received}>
             <Table.Header>
@@ -165,37 +151,6 @@ function TestResult({
           </Table.Root>
         </div>
       </Section.Body>
-    </>
-  );
-}
-
-function ConnectionTestFailure({ provider }: { provider: AccessProvider }) {
-  const m = useMessages('organizationProfile').access;
-  return (
-    <>
-      <Section.Title>{m.errorTitle}</Section.Title>
-      <Section.Error>{provider === 'oidc' ? m.missingOidcEmail : m.missingEmail}</Section.Error>
-      <Separator />
-      <Section.Title>{m.howToFix}</Section.Title>
-      <Section.Description xstyle={styles.stepDescription}>{m.fixDescription}</Section.Description>
-      <ol {...stylex.props(styles.instructionsList)}>
-        <li>{provider === 'oidc' ? m.oidcFixStepOne : m.fixStepOne}</li>
-        <li>{provider === 'oidc' ? m.oidcFixStepTwo : m.fixStepTwo}</li>
-        {provider !== 'oidc' ? <li>{m.fixStepThree}</li> : null}
-      </ol>
-      <Link
-        href={
-          provider === 'okta'
-            ? 'https://clerk.com/docs/guides/configure/auth-strategies/enterprise-connections/saml/okta'
-            : 'https://clerk.com/docs/guides/configure/auth-strategies/enterprise-connections'
-        }
-        target='_blank'
-        rel='noreferrer'
-        xstyle={styles.fit}
-      >
-        {m.viewDocumentation}
-      </Link>
-      <Separator />
     </>
   );
 }

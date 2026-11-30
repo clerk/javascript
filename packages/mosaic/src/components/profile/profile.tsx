@@ -654,7 +654,12 @@ const Content = React.forwardRef<HTMLDivElement, ProfileContentProps>(function P
             </div>
           </div>
           {footer ? (
-            <div {...mergeStyleProps(themeProps('profile-content-footer'), stylex.props(styles.contentFooter))}>
+            <div
+              {...mergeStyleProps(
+                themeProps('profile-content-footer'),
+                stylex.props(styles.contentFooter, inline && styles.contentFooterInline),
+              )}
+            >
               {footer}
             </div>
           ) : null}

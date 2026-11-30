@@ -295,6 +295,10 @@ export const styles = stylex.create({
     flexShrink: 0,
     justifyContent: 'flex-end',
   },
+  contentFooterInline: {
+    paddingInline: 0,
+    marginBlockStart: space['6'],
+  },
   // The clip edge sits inside the frame's corners; the scroller gives the padding back.
   content: {
     paddingBlock: {

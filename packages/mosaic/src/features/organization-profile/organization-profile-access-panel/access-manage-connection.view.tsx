@@ -2,67 +2,65 @@ import * as stylex from '@stylexjs/stylex';
 
 import { Badge } from '../../../components/badge';
 import { Button, SubmitButton } from '../../../components/button';
-import { useFlowAutoFocus } from '../../../components/flow';
 import { Icon } from '../../../components/icon';
+import { Item } from '../../../components/item';
 import { Link } from '../../../components/link';
+import { Panel } from '../../../components/panel';
 import { Section } from '../../../components/section';
 import { Table } from '../../../components/table';
 import { ChevronDown } from '../../../icons/glyphs/chevron-down';
 import { useMessages } from '../../../localization';
 import { Collapsible } from '../../../primitives/collapsible';
 import { Form } from '../../../primitives/form';
+import { themeProps } from '../../../props';
 import { styles } from './access.styles';
-import type { AccessData, ConnectionKind } from './access.types';
 import { ConnectionInput, SsoConnectValues, SsoMetadataFields } from './access-connection-fields.view';
-import { DirectorySettings } from './access-directory-settings.view';
+import { AccessDirectorySettings } from './access-directory-settings.view';
 import { AccessProviderIcon } from './access-fields.view';
 import type { AccessManageConnectionController } from './access-manage-connection.controller';
 
-export interface ManageProps {
-  controller: AccessManageConnectionController;
-  serviceProvider: AccessData['serviceProvider'];
-}
-
-export function AccessManageConnectionView({
-  controller,
-  kind,
-  serviceProvider,
-}: ManageProps & { kind: ConnectionKind }) {
+export function AccessManageConnectionView({ controller }: { controller: AccessManageConnectionController }) {
   const m = useMessages('organizationProfile').access;
-  const focus = useFlowAutoFocus<HTMLDivElement>();
+  const kind = controller.connection.kind;
   const provider = controller.form.values.provider;
+
   return (
-    <div
-      ref={focus}
-      tabIndex={-1}
-    >
+    <Panel.Root render={<div {...themeProps('organization-profile-access-panel')} />}>
+      <Panel.Title>{kind === 'sso' ? m.manageSso : m.manageDirectory}</Panel.Title>
       <Form
         id={controller.form.id}
         onSubmit={controller.form.handleSubmit}
       >
         <div {...stylex.props(styles.stack)}>
           <Section.Error>{controller.form.error}</Section.Error>
-          <div {...stylex.props(styles.providerCard)}>
-            <AccessProviderIcon provider={provider} />
-            <Section.Label>
-              {kind === 'directory' && provider === 'saml' ? m.customDirectory : m.providers[provider]}
-            </Section.Label>
-            <Button
-              size='sm'
-              variant='outline'
-              color='neutral'
-              xstyle={styles.headerActions}
-              aria-expanded={controller.editingSettings}
-              disabled={controller.pending}
-              onClick={controller.onEditSettings}
-            >
-              {controller.editingSettings ? m.done : m.edit}
-            </Button>
+          <div {...stylex.props(styles.providerGroup)}>
+            <Item.Root>
+              <Item.Media>
+                <AccessProviderIcon provider={provider} />
+              </Item.Media>
+              <Item.Content>
+                <Item.Label>
+                  {kind === 'directory' && provider === 'saml' ? m.customDirectory : m.providers[provider]}
+                </Item.Label>
+              </Item.Content>
+              <Item.Actions>
+                <Button
+                  size='sm'
+                  variant='outline'
+                  color='neutral'
+                  aria-expanded={controller.editingSettings}
+                  disabled={controller.pending}
+                  onClick={controller.onEditSettings}
+                >
+                  {controller.editingSettings ? m.done : m.edit}
+                </Button>
+              </Item.Actions>
+            </Item.Root>
           </div>
           <ConnectionInput
             controller={controller}
             name='name'
-            readOnly={kind === 'directory' && controller.live}
+            readOnly={kind === 'directory'}
             label={m.name}
           />
           {kind === 'sso' ? (
@@ -72,25 +70,23 @@ export function AccessManageConnectionView({
                 <Section.Title>{m.connect}</Section.Title>
                 <SsoConnectValues
                   oidc={provider === 'oidc'}
-                  serviceProvider={serviceProvider}
+                  connection={controller.connection}
                 />
               </div>
               <SsoTestRuns controller={controller} />
             </>
           ) : (
-            <DirectorySettings
-              controller={controller}
-              serviceProvider={serviceProvider}
-            />
+            <AccessDirectorySettings controller={controller} />
           )}
         </div>
       </Form>
-    </div>
+    </Panel.Root>
   );
 }
 
-function SsoTestRuns({ controller }: Pick<ManageProps, 'controller'>) {
+function SsoTestRuns({ controller }: { controller: AccessManageConnectionController }) {
   const m = useMessages('organizationProfile').access;
+
   return (
     <div {...stylex.props(styles.stepContent)}>
       <Section.Header>

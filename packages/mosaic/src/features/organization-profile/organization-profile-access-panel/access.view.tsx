@@ -1,194 +1,182 @@
-import { useRef } from 'react';
+import type { ReactNode } from 'react';
 
-import { Button, SubmitButton } from '../../../components/button';
-import { Card } from '../../../components/card';
-import { Dialog } from '../../../components/dialog';
-import { Flow } from '../../../components/flow';
-import { Icon } from '../../../components/icon';
-import { Panel } from '../../../components/panel';
-import { Section } from '../../../components/section';
-import { ArrowLeft } from '../../../icons/glyphs/arrow-left';
+import { SubmitButton } from '../../../components/button';
+import { Profile } from '../../../components/profile';
 import { useMessages } from '../../../localization';
-import { themeProps } from '../../../props';
-import { rtl } from '../../../styles/rtl.styles';
+import type { RenderProfilePage } from '../../profile-pages/profile-pages.view';
 import type { AccessController } from './access.controller';
-import { styles } from './access.styles';
-import { AccessConnectionFooter, AccessConnectionSteps } from './access-connection.view';
+import { useAccessController } from './access.controller';
+import type { AccessConnection, AccessData } from './access.types';
+import { useAccessDirectorySetupController } from './access-directory-setup.controller';
+import { AccessDirectorySetupFooter, AccessDirectorySetupView } from './access-directory-setup.view';
 import { AccessDomainsView } from './access-domains.view';
+import { useAccessManageConnectionController } from './access-manage-connection.controller';
 import { AccessManageConnectionView } from './access-manage-connection.view';
 import { AccessOverview } from './access-overview.view';
-import { AccessPolicyView } from './access-policy.view';
+import { AccessPolicyFooter, AccessPolicyView } from './access-policy.view';
 import { AccessPolicySsoEditDialog } from './access-policy-sso-edit.dialog';
+import { AccessSsoSetupDialog } from './access-sso-setup.view';
 
-function AccessBackAction({ controller }: { controller: AccessController }) {
-  const m = useMessages('organizationProfile').access;
-  const manageBackLabel =
-    controller.step === 'editor' ? (controller.form.values.id ? m.managePolicy : m.addPolicy) : m.connections;
-  return (
-    <Button
-      variant='ghost'
-      color='neutral'
-      aria-label={controller.manageKind ? manageBackLabel : m.back}
-      xstyle={controller.manageKind ? undefined : styles.back}
-      disabled={controller.form.isSubmitting || controller.wizard.pending || controller.manager.pending}
-      onClick={
-        controller.manageKind
-          ? controller.manager.onClose
-          : controller.request?.kind === 'directory'
-            ? () => controller.wizard.onOpenChange(false)
-            : controller.onBack
-      }
-    >
-      <Icon
-        glyph={ArrowLeft}
-        xstyle={rtl.mirror}
-      />
-      {controller.manageKind ? manageBackLabel : null}
-    </Button>
-  );
-}
+export function AccessPanel({ data, render }: { data: AccessData; render: RenderProfilePage }) {
+  const controller = useAccessController(data);
 
-function AccessFooter({ controller }: { controller: AccessController }) {
-  const m = useMessages('organizationProfile').access;
-  if (controller.manageKind) {
-    const { form, pending } = controller.manager;
+  if (controller.subPage === 'directory') {
     return (
-      <SubmitButton
-        form={form.id}
-        isPending={form.isSubmitting}
-        disabled={!form.isDirty || !form.canSubmit || pending}
-      >
-        {m.saveConnection}
-      </SubmitButton>
+      <AccessDirectoryScreen
+        controller={controller}
+        render={render}
+      />
     );
   }
-  if (controller.request?.kind === 'directory') {
-    return <AccessConnectionFooter controller={controller.wizard} />;
+
+  if (
+    (controller.subPage === 'manageSso' || controller.subPage === 'manageDirectory') &&
+    controller.managedConnection
+  ) {
+    return (
+      <AccessManageConnectionScreen
+        key={controller.managedConnection.id}
+        controller={controller}
+        connection={controller.managedConnection}
+        render={render}
+      />
+    );
   }
-  return (
-    <>
-      {!controller.data.live || controller.form.values.authentication === 'sso' ? (
-        <Button
-          variant='outline'
-          color='neutral'
-          disabled={controller.form.isSubmitting}
-          onClick={controller.onSaveDraft}
-        >
-          {m.saveDraft}
-        </Button>
-      ) : null}
-      <Button
-        disabled={controller.form.isSubmitting || !controller.canActivate}
-        onClick={controller.onActivate}
-      >
-        {controller.form.values.id ? m.save : m.activate}
-      </Button>
-    </>
+
+  return render(<AccessSubPages controller={controller} />, {
+    subPage: controller.subPage,
+    onSubPageChange: controller.onSubPageChange,
+    contentFooter: controller.subPage === 'editor' ? <AccessPolicyFooter policy={controller.policy} /> : undefined,
+  });
+}
+
+function AccessDirectoryScreen({ controller, render }: { controller: AccessController; render: RenderProfilePage }) {
+  const directory = useAccessDirectorySetupController({
+    data: controller.data,
+    onComplete: controller.onCompleteDirectorySetup,
+    onClose: controller.onCloseDirectorySetup,
+  });
+
+  return render(
+    <AccessSubPages
+      controller={controller}
+      backDisabled={directory.pending}
+      directorySlot={<AccessDirectorySetupView controller={directory} />}
+    />,
+    {
+      subPage: controller.subPage,
+      onSubPageChange: next => {
+        if (!directory.pending) {
+          controller.onSubPageChange(next);
+        }
+      },
+      contentFooter: <AccessDirectorySetupFooter controller={directory} />,
+    },
   );
 }
 
-export function accessProfilePage(controller: AccessController) {
-  const editing = controller.pageStep !== 'list';
-  return {
-    page: <OrganizationProfileAccessPanelView controller={controller} />,
-    layout: {
-      contentTitle: controller.pageTitle,
-      contentBackAction: editing ? <AccessBackAction controller={controller} /> : undefined,
-      contentFooter: editing ? <AccessFooter controller={controller} /> : undefined,
+function AccessManageConnectionScreen({
+  controller,
+  connection,
+  render,
+}: {
+  controller: AccessController;
+  connection: AccessConnection;
+  render: RenderProfilePage;
+}) {
+  const m = useMessages('organizationProfile').access;
+  const manage = useAccessManageConnectionController({
+    data: controller.data,
+    connection,
+    onClose: controller.onCloseManage,
+  });
+
+  return render(
+    <AccessSubPages
+      controller={controller}
+      backDisabled={manage.pending}
+      manageSlot={<AccessManageConnectionView controller={manage} />}
+    />,
+    {
+      subPage: controller.subPage,
+      onSubPageChange: next => {
+        if (!manage.pending) {
+          controller.onSubPageChange(next);
+        }
+      },
+      contentFooter: (
+        <SubmitButton
+          form={manage.form.id}
+          isPending={manage.form.isSubmitting}
+          disabled={!manage.form.isDirty || !manage.form.canSubmit || manage.pending}
+        >
+          {m.saveConnection}
+        </SubmitButton>
+      ),
     },
-  };
+  );
 }
 
-function OrganizationProfileAccessPanelView({ controller }: { controller: AccessController }) {
-  const firstProvider = useRef<HTMLButtonElement>(null);
-  const m = useMessages('organizationProfile').access;
+function AccessSubPages({
+  controller,
+  directorySlot,
+  manageSlot,
+  backDisabled,
+}: {
+  controller: AccessController;
+  directorySlot?: ReactNode;
+  manageSlot?: ReactNode;
+  backDisabled?: boolean;
+}) {
   return (
-    <Panel.Root render={<div {...themeProps('organization-profile-access-panel')} />}>
-      <Panel.Title>{controller.pageTitle}</Panel.Title>
-      <Flow.Root
-        xstyle={styles.pageFlow}
-        value={controller.pageStep}
-        direction={controller.direction}
-        state={controller}
+    <>
+      <Profile.SubPage value={null}>
+        <AccessOverview controller={controller} />
+      </Profile.SubPage>
+      <Profile.SubPage
+        value='editor'
+        backLabel={controller.backLabel}
+        backDisabled={backDisabled ?? controller.backDisabled}
+        onBack={controller.onBack}
       >
-        {current => (
-          <>
-            <Flow.Step
-              ids={['list']}
-              xstyle={styles.pageStep}
-            >
-              <AccessOverview controller={current} />
-            </Flow.Step>
-            <Flow.Step
-              ids={['editor']}
-              xstyle={styles.pageStep}
-            >
-              <AccessPolicyView controller={current} />
-            </Flow.Step>
-            <Flow.Step
-              ids={['manage']}
-              xstyle={styles.pageStep}
-            >
-              {current.manageKind ? (
-                <AccessManageConnectionView
-                  controller={current.manager}
-                  kind={current.manageKind}
-                  serviceProvider={current.manageServiceProvider}
-                />
-              ) : null}
-            </Flow.Step>
-            <Flow.Step
-              ids={['directory']}
-              xstyle={styles.pageStep}
-            >
-              <Card.Content xstyle={styles.inlineContent}>
-                <Section.Error>{current.wizard.form.error}</Section.Error>
-                <AccessConnectionSteps
-                  controller={current.wizard}
-                  data={current.data}
-                />
-              </Card.Content>
-            </Flow.Step>
-          </>
-        )}
-      </Flow.Root>
-      <AccessDomainsView controller={controller} />
-      <AccessPolicySsoEditDialog controller={controller} />
-      <Dialog.Root
-        open={controller.request?.kind === 'sso'}
-        onOpenChange={controller.wizard.onOpenChange}
+        <AccessPolicyView controller={controller} />
+      </Profile.SubPage>
+      <Profile.SubPage
+        value='directory'
+        backLabel={controller.backLabel}
+        backDisabled={backDisabled}
+        onBack={controller.onBack}
       >
-        <Dialog.Popup
-          compactPlacement='center'
-          initialFocus={firstProvider}
-        >
-          <Card.Root
-            size='lg'
-            xstyle={styles.dialogCard}
-            renderBranding={false}
-          >
-            <Card.Header>
-              <Card.Title>{m.ssoTitle}</Card.Title>
-            </Card.Header>
-            <Card.Banner
-              role='alert'
-              color='negative'
-            >
-              {controller.wizard.form.error}
-            </Card.Banner>
-            <Card.Content>
-              <AccessConnectionSteps
-                firstProvider={firstProvider}
-                controller={controller.wizard}
-                data={controller.data}
-              />
-            </Card.Content>
-            <Card.Footer xstyle={styles.footer}>
-              <AccessConnectionFooter controller={controller.wizard} />
-            </Card.Footer>
-          </Card.Root>
-        </Dialog.Popup>
-      </Dialog.Root>
-    </Panel.Root>
+        {directorySlot}
+      </Profile.SubPage>
+      <Profile.SubPage
+        value='manageSso'
+        backLabel={controller.backLabel}
+        backDisabled={backDisabled}
+        onBack={controller.onBack}
+      >
+        {manageSlot}
+      </Profile.SubPage>
+      <Profile.SubPage
+        value='manageDirectory'
+        backLabel={controller.backLabel}
+        backDisabled={backDisabled}
+        onBack={controller.onBack}
+      >
+        {manageSlot}
+      </Profile.SubPage>
+      <AccessDomainsView domains={controller.policy.domains} />
+      <AccessPolicySsoEditDialog
+        data={controller.data}
+        connection={controller.policySsoEditConnection}
+        onClose={controller.onClosePolicySsoEdit}
+      />
+      <AccessSsoSetupDialog
+        open={controller.ssoSetupOpen}
+        data={controller.data}
+        onComplete={controller.onCompleteSsoSetup}
+        onClose={controller.onCloseSsoSetup}
+      />
+    </>
   );
 }

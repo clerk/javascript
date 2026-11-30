@@ -5,7 +5,7 @@ import { OrganizationProfileView } from '@clerk/mosaic/features/organization-pro
 import type { StoryMeta } from '@/lib/types';
 
 import { useOrganizationProfileFixture } from './fixtures/organization-profile';
-import { useOrganizationProfileAccessFixture } from './fixtures/organization-profile-access';
+import { OrganizationProfileAccessFixture } from './fixtures/organization-profile-access';
 
 export { default as __source } from './organization-profile.stories?raw';
 
@@ -20,10 +20,9 @@ export const meta: StoryMeta = {
 };
 
 export function Default() {
-  const { activePage, setActivePage, pages, contentLayout } = useOrganizationProfileFixture();
+  const { activePage, setActivePage, pages } = useOrganizationProfileFixture();
   return (
     <OrganizationProfileView
-      {...contentLayout}
       activePage={activePage}
       pages={pages}
       onPageChange={setActivePage}
@@ -32,10 +31,9 @@ export function Default() {
 }
 
 function OverlayProfile() {
-  const { activePage, setActivePage, pages, contentLayout } = useOrganizationProfileFixture();
+  const { activePage, setActivePage, pages } = useOrganizationProfileFixture();
   return (
     <OrganizationProfileView
-      {...contentLayout}
       activePage={activePage}
       pages={pages}
       onPageChange={setActivePage}
@@ -66,37 +64,49 @@ export function Fullscreen() {
 }
 
 export function Access() {
-  const access = useOrganizationProfileAccessFixture();
   return (
     <OrganizationProfileView
       activePage='access'
       onPageChange={() => undefined}
-      pages={{ general: null, access: access.page }}
-      {...access.layout}
+      pages={{ general: null, access: render => <OrganizationProfileAccessFixture render={render} /> }}
     />
   );
 }
 
 export function EmptyAccess() {
-  const access = useOrganizationProfileAccessFixture({ empty: true });
   return (
     <OrganizationProfileView
       activePage='access'
       onPageChange={() => undefined}
-      pages={{ general: null, access: access.page }}
-      {...access.layout}
+      pages={{
+        general: null,
+        access: render => (
+          <OrganizationProfileAccessFixture
+            empty
+            render={render}
+          />
+        ),
+      }}
     />
   );
 }
 
 export function AccessErrors() {
-  const access = useOrganizationProfileAccessFixture({ failSave: true, failTest: true, failVerification: true });
   return (
     <OrganizationProfileView
       activePage='access'
       onPageChange={() => undefined}
-      pages={{ general: null, access: access.page }}
-      {...access.layout}
+      pages={{
+        general: null,
+        access: render => (
+          <OrganizationProfileAccessFixture
+            failSave
+            failTest
+            failVerification
+            render={render}
+          />
+        ),
+      }}
     />
   );
 }

@@ -192,11 +192,42 @@ import {
   Overlay as OrganizationProfileOverlay,
 } from '../stories/organization-profile.stories';
 import {
+  Default as OrganizationProfileAccessDirectorySetupDefault,
+  Errors as OrganizationProfileAccessDirectorySetupErrors,
+  meta as organizationProfileAccessDirectorySetupMeta,
+  MissingSso as OrganizationProfileAccessDirectorySetupMissingSso,
+  ReadOnlyRoles as OrganizationProfileAccessDirectorySetupReadOnlyRoles,
+} from '../stories/organization-profile-access-directory-setup.stories';
+import {
+  DirectoryGoogle as OrganizationProfileAccessManageConnectionDirectoryGoogle,
+  DirectoryScim as OrganizationProfileAccessManageConnectionDirectoryScim,
+  Errors as OrganizationProfileAccessManageConnectionErrors,
+  meta as organizationProfileAccessManageConnectionMeta,
+  ReadOnlyDirectoryRoles as OrganizationProfileAccessManageConnectionReadOnlyDirectoryRoles,
+  SsoActive as OrganizationProfileAccessManageConnectionSsoActive,
+  SsoInactive as OrganizationProfileAccessManageConnectionSsoInactive,
+} from '../stories/organization-profile-access-manage-connection.stories';
+import {
   Default as OrganizationProfileAccessPanel,
   Empty as OrganizationProfileAccessPanelEmpty,
   Errors as OrganizationProfileAccessPanelErrors,
   meta as organizationProfileAccessPanelMeta,
 } from '../stories/organization-profile-access-panel.stories';
+import {
+  Default as OrganizationProfileAccessPolicyEditorDefault,
+  DefaultAuthentication as OrganizationProfileAccessPolicyEditorDefaultAuthentication,
+  Errors as OrganizationProfileAccessPolicyEditorErrors,
+  meta as organizationProfileAccessPolicyEditorMeta,
+  NewPolicy as OrganizationProfileAccessPolicyEditorNewPolicy,
+  ReadOnlyAuthentication as OrganizationProfileAccessPolicyEditorReadOnlyAuthentication,
+} from '../stories/organization-profile-access-policy-editor.stories';
+import {
+  Default as OrganizationProfileAccessSsoSetupDefault,
+  Errors as OrganizationProfileAccessSsoSetupErrors,
+  meta as organizationProfileAccessSsoSetupMeta,
+  NoVerifiedDomains as OrganizationProfileAccessSsoSetupNoVerifiedDomains,
+  PolicySsoEdit as OrganizationProfileAccessSsoSetupPolicySsoEdit,
+} from '../stories/organization-profile-access-sso-setup.stories';
 import {
   Default as OrganizationProfileApiKeysPanelDefault,
   Empty as OrganizationProfileApiKeysPanelEmpty,
@@ -1455,6 +1486,41 @@ const organizationProfileAccessPanelModule: StoryModule = {
   Errors: OrganizationProfileAccessPanelErrors,
 };
 
+const organizationProfileAccessPolicyEditorModule: StoryModule = {
+  meta: organizationProfileAccessPolicyEditorMeta,
+  Default: OrganizationProfileAccessPolicyEditorDefault,
+  DefaultAuthentication: OrganizationProfileAccessPolicyEditorDefaultAuthentication,
+  NewPolicy: OrganizationProfileAccessPolicyEditorNewPolicy,
+  ReadOnlyAuthentication: OrganizationProfileAccessPolicyEditorReadOnlyAuthentication,
+  Errors: OrganizationProfileAccessPolicyEditorErrors,
+};
+
+const organizationProfileAccessSsoSetupModule: StoryModule = {
+  meta: organizationProfileAccessSsoSetupMeta,
+  Default: OrganizationProfileAccessSsoSetupDefault,
+  NoVerifiedDomains: OrganizationProfileAccessSsoSetupNoVerifiedDomains,
+  Errors: OrganizationProfileAccessSsoSetupErrors,
+  PolicySsoEdit: OrganizationProfileAccessSsoSetupPolicySsoEdit,
+};
+
+const organizationProfileAccessDirectorySetupModule: StoryModule = {
+  meta: organizationProfileAccessDirectorySetupMeta,
+  Default: OrganizationProfileAccessDirectorySetupDefault,
+  MissingSso: OrganizationProfileAccessDirectorySetupMissingSso,
+  ReadOnlyRoles: OrganizationProfileAccessDirectorySetupReadOnlyRoles,
+  Errors: OrganizationProfileAccessDirectorySetupErrors,
+};
+
+const organizationProfileAccessManageConnectionModule: StoryModule = {
+  meta: organizationProfileAccessManageConnectionMeta,
+  SsoActive: OrganizationProfileAccessManageConnectionSsoActive,
+  SsoInactive: OrganizationProfileAccessManageConnectionSsoInactive,
+  DirectoryScim: OrganizationProfileAccessManageConnectionDirectoryScim,
+  DirectoryGoogle: OrganizationProfileAccessManageConnectionDirectoryGoogle,
+  ReadOnlyDirectoryRoles: OrganizationProfileAccessManageConnectionReadOnlyDirectoryRoles,
+  Errors: OrganizationProfileAccessManageConnectionErrors,
+};
+
 const organizationProfileApiKeysPanelModule: StoryModule = {
   meta: organizationProfileApiKeysPanelMeta,
   Default: OrganizationProfileApiKeysPanelDefault,
@@ -1519,6 +1585,10 @@ export const registry: StoryModule[] = [
   // Organization Profile · Sections
   organizationProfileProfileSectionModule,
   organizationProfileDangerSectionModule,
+  organizationProfileAccessPolicyEditorModule,
+  organizationProfileAccessSsoSetupModule,
+  organizationProfileAccessDirectorySetupModule,
+  organizationProfileAccessManageConnectionModule,
   // Misc
   { meta: mosaicProviderMeta },
   userButtonModule,

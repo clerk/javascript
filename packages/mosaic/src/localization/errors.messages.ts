@@ -1,5 +1,8 @@
 export const errorMessages: { readonly generic: string } & Readonly<Record<string, string>> = {
   generic: 'Something went wrong. Please try again.',
+  access_connection_unavailable: 'This connection is no longer available.',
+  access_policy_dns_record_unavailable: 'The DNS verification record is unavailable. Try again.',
+  access_policy_save_unavailable: 'This access policy cannot be saved.',
   already_a_member_in_organization: 'Some of these email addresses already belong to members of this organization.',
   action_blocked: "This action couldn't be completed. Please try again later or contact support if this persists.",
   active_device_unavailable: 'This device is no longer available. Please try again.',

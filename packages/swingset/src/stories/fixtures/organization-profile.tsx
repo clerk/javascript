@@ -15,7 +15,7 @@ import { chaosCompany, chaosSlug } from '@/lib/chaos';
 import { APIKeysPanelExample, useAPIKeysTableFixture } from './api-keys-table';
 import { useInvitationsTableFixture } from './invitations-table-tab';
 import { useMembersTableFixture } from './members-table-tab';
-import { useOrganizationProfileAccessFixture } from './organization-profile-access';
+import { OrganizationProfileAccessFixture } from './organization-profile-access';
 import { useInviteMembersFixture } from './organization-profile-invite-members';
 import { SecurityPanelExample } from './organization-profile-security-panel';
 import { useRequestsTableFixture } from './requests-table-tab';
@@ -53,7 +53,6 @@ export function useOrganizationProfileFixture({ failWith }: OrganizationProfileF
   const [name, setName] = useState(organization.name);
   const [slug, setSlug] = useState(organization.slug);
   const { imageUrl, showFile, clearImage } = usePreviewImage();
-  const access = useOrganizationProfileAccessFixture();
   const apiKeys = useAPIKeysTableFixture({ subjectKind: 'organization' });
   const members = useMembersTableFixture();
   const invitations = useInvitationsTableFixture();
@@ -100,7 +99,7 @@ export function useOrganizationProfileFixture({ failWith }: OrganizationProfileF
       />
     ),
     security: <SecurityPanelExample />,
-    access: render => render(access.page, access.layout),
+    access: render => <OrganizationProfileAccessFixture render={render} />,
     billing: <OrganizationProfilePlaceholderPanelView page='billing' />,
     apiKeys: <APIKeysPanelExample {...apiKeys} />,
   };
@@ -111,6 +110,5 @@ export function useOrganizationProfileFixture({ failWith }: OrganizationProfileF
     pages,
     profile,
     name,
-    contentLayout: activePage === 'access' ? access.layout : {},
   };
 }

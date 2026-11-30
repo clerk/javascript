@@ -2,15 +2,21 @@ import { useMergeRefs } from '@floating-ui/react';
 import * as stylex from '@stylexjs/stylex';
 import type { Ref } from 'react';
 
+import { Badge } from '../../../components/badge';
 import { Button } from '../../../components/button';
+import { CopyButton } from '../../../components/copy-button';
 import { Field } from '../../../components/field';
 import type { UseFormResult } from '../../../components/form';
 import { Input } from '../../../components/input';
+import { InputGroup } from '../../../components/input-group';
+import { PasswordInput } from '../../../components/password-input';
 import { SegmentedControl } from '../../../components/segmented-control';
+import { Table } from '../../../components/table';
 import { useMessages } from '../../../localization';
 import { FileUpload } from '../../../primitives/file-upload';
 import { styles } from './access.styles';
-import type { AccessConnection, ConnectionConfiguration } from './access.types';
+import type { AccessConnection, AccessProvider, ConnectionConfiguration, ConnectionKind } from './access.types';
+import { connectionAttributes } from './access.utils';
 import { AccessCopyField, StepTitle } from './access-fields.view';
 
 type ConnectionFieldsController = { form: UseFormResult<ConnectionConfiguration>; pending: boolean };
@@ -31,14 +37,13 @@ export function ConnectionInput({
     | 'issuer'
     | 'certificate'
     | 'clientId'
-    | 'clientSecret'
     | 'tokenUrl'
     | 'userInfoUrl'
     | 'subjectEmail';
   readOnly?: boolean;
   inputRef?: Ref<HTMLInputElement>;
   label: string;
-  type?: 'text' | 'password' | 'url' | 'email';
+  type?: 'text' | 'url' | 'email';
 }) {
   const m = useMessages('organizationProfile').access;
   const { ref, ...field } = controller.form.register(name);
@@ -82,10 +87,10 @@ export function GoogleDirectoryCredentials({ controller }: { controller: Connect
 
 export function SsoConnectValues({
   oidc,
-  serviceProvider,
+  connection,
 }: {
   oidc: boolean;
-  serviceProvider?: Pick<AccessConnection, 'redirectUri' | 'signOnUrl' | 'audience'>;
+  connection?: Pick<AccessConnection, 'redirectUri' | 'signOnUrl' | 'audience'> | null;
 }) {
   const m = useMessages('organizationProfile').access;
   return (
@@ -93,17 +98,17 @@ export function SsoConnectValues({
       {oidc ? (
         <AccessCopyField
           label={m.redirectUri}
-          value={serviceProvider?.redirectUri ?? ''}
+          value={connection?.redirectUri ?? ''}
         />
       ) : (
         <>
           <AccessCopyField
             label={m.signOnUrl}
-            value={serviceProvider?.signOnUrl ?? ''}
+            value={connection?.signOnUrl ?? ''}
           />
           <AccessCopyField
             label={m.audience}
-            value={serviceProvider?.audience ?? ''}
+            value={connection?.audience ?? ''}
           />
         </>
       )}
@@ -115,7 +120,7 @@ export function SsoMetadataFields({
   controller,
   showInstructions = false,
 }: {
-  controller: ConnectionFieldsController & { onModeChange: (value: string) => void };
+  controller: ConnectionFieldsController & { onModeChange: (value: ConnectionConfiguration['mode']) => void };
   showInstructions?: boolean;
 }) {
   const m = useMessages('organizationProfile').access;
@@ -134,17 +139,23 @@ export function SsoMetadataFields({
             name='clientId'
             label={m.clientId}
           />
-          <ConnectionInput
-            controller={controller}
-            name='clientSecret'
-            label={m.clientSecret}
-            type='password'
-          />
+          <Field.Root disabled={controller.pending}>
+            <Field.Label>{m.clientSecret}</Field.Label>
+            <PasswordInput
+              showPasswordLabel={m.showClientSecret}
+              hidePasswordLabel={m.hideClientSecret}
+              {...controller.form.register('clientSecret')}
+            />
+          </Field.Root>
         </>
       ) : null}
       <SegmentedControl.Root
         value={controller.form.values.mode}
-        onValueChange={controller.onModeChange}
+        onValueChange={value => {
+          if (value === 'metadata' || value === 'file' || value === 'manual') {
+            controller.onModeChange(value);
+          }
+        }}
         xstyle={styles.fit}
         aria-label={m.configure}
       >
@@ -267,5 +278,56 @@ function ConnectionFileField({
       {file ? <Field.Description>{file.name}</Field.Description> : null}
       <Field.Feedback feedback={feedback} />
     </Field.Root>
+  );
+}
+
+export function ConnectionAttributesTable({ kind, provider }: { kind: ConnectionKind; provider: AccessProvider }) {
+  const m = useMessages('organizationProfile').access;
+  const attributes = connectionAttributes(kind, provider);
+
+  return (
+    <Table.Root aria-label={m.attributes}>
+      <Table.Header>
+        <Table.Column>{kind === 'sso' ? m.attributeName : m.fromProvider}</Table.Column>
+        <Table.Column>{kind === 'sso' ? m.attributeRole : m.mapsTo}</Table.Column>
+      </Table.Header>
+      <Table.Body
+        items={attributes}
+        itemToStringValue={item => item.name}
+      >
+        {item => (
+          <Table.Row key={item.name}>
+            <Table.Cell>
+              {item.name}{' '}
+              {kind === 'sso' ? (
+                <Badge color={item.field === 'email' ? 'warning' : 'neutral'}>
+                  {item.field === 'email' ? m.required : m.optional}
+                </Badge>
+              ) : null}
+            </Table.Cell>
+            <Table.Cell>
+              {kind === 'sso' && provider === 'okta' ? (
+                <InputGroup.Root>
+                  <InputGroup.Input
+                    aria-label={item.name}
+                    readOnly
+                    value={item.expression}
+                  />
+                  <InputGroup.End>
+                    <CopyButton
+                      value={item.expression}
+                      label={m.copy}
+                      copiedLabel={m.copied}
+                    />
+                  </InputGroup.End>
+                </InputGroup.Root>
+              ) : (
+                m[item.field]
+              )}
+            </Table.Cell>
+          </Table.Row>
+        )}
+      </Table.Body>
+    </Table.Root>
   );
 }

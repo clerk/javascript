@@ -175,7 +175,7 @@ export class Organization extends BaseResource implements OrganizationResource {
   };
 
   getAccessPolicies: OrganizationResource['getAccessPolicies'] = async params => {
-    const { data, total_count } = (
+    const payload = (
       await BaseResource._fetch(
         {
           path: `/organizations/${encodeURIComponent(this.id)}/access_policies`,
@@ -184,9 +184,12 @@ export class Organization extends BaseResource implements OrganizationResource {
         },
         { forceUpdateClient: true },
       )
-    )?.response as unknown as ClerkPaginatedResponse<OrganizationAccessPolicyJSON>;
+    )?.response as unknown as ClerkPaginatedResponse<OrganizationAccessPolicyJSON> | undefined;
 
-    return { data: data.map(policy => new OrganizationAccessPolicy(policy)), total_count };
+    return {
+      data: (payload?.data ?? []).map(policy => new OrganizationAccessPolicy(policy)),
+      total_count: payload?.total_count ?? 0,
+    };
   };
 
   getAccessPolicy: OrganizationResource['getAccessPolicy'] = async ({ policyId }) => {

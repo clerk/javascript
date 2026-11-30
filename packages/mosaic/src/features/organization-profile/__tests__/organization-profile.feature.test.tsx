@@ -1,4 +1,4 @@
-import type { OrganizationAccessPolicyJSON } from '@clerk/shared/types';
+import type { OrganizationAccessPolicyJSON, RoleJSON } from '@clerk/shared/types';
 import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
@@ -22,7 +22,21 @@ import { useVirtualEntries } from '../../../routing/virtual-store';
 import { OrganizationProfile } from '../organization-profile';
 import { organizationProfileModal } from '../organization-profile.modal';
 
+const formString = (value: FormDataEntryValue | null) => (typeof value === 'string' ? value : '');
+
 const acme = fapiOrganization({ id: 'org_1', name: 'Acme', slug: 'acme' });
+
+const adminRole: RoleJSON = {
+  object: 'role',
+  id: 'role_admin',
+  key: 'org:admin',
+  name: 'Admin',
+  description: '',
+  permissions: [],
+  created_at: 0,
+  updated_at: 0,
+};
+const memberRole: RoleJSON = { ...adminRole, id: 'role_member', key: 'org:member', name: 'Member' };
 
 function serve({
   permissions = ['org:sys_memberships:read'],
@@ -48,6 +62,7 @@ function serve({
     }),
     client: fapiClient([fapiSession({ id: 'sess_1', user, last_active_organization_id: activeOrganizationId })]),
     memberships,
+    roles: [adminRole, memberRole],
     enterpriseConnections,
   });
 }
@@ -236,6 +251,23 @@ describe('OrganizationProfile', () => {
           },
         }),
       ),
+      http.get(fapiUrl('/v1/organizations/org_1/enterprise_connections/ent_1/directory/groups'), () =>
+        HttpResponse.json({
+          response: {
+            data: [],
+            cursor: { starting_after: null, ending_before: null, has_next_page: false },
+          },
+        }),
+      ),
+      http.get(fapiUrl('/v1/organizations/org_1/enterprise_connections/ent_1/directory/group_role_mappings'), () =>
+        HttpResponse.json({
+          response: {
+            data: [],
+            total_count: 0,
+            default_role: null,
+          },
+        }),
+      ),
     );
     await renderWithClerk(<OrganizationProfile />);
     const user = userEvent.setup();
@@ -247,6 +279,371 @@ describe('OrganizationProfile', () => {
     await user.click(within(directory).getByRole('button', { name: 'Actions' }));
     await user.click(await screen.findByRole('menuitem', { name: 'Manage' }));
     expect(await screen.findByDisplayValue('https://example.com/scim')).toBeVisible();
+  });
+
+  it('merges enterprise_sso and verified policy domains into eligibleSsoDomains while excluding taken domains', async () => {
+    serve({
+      permissions: ['org:sys_domains:read', 'org:sys_domains:manage', 'org:sys_entconns:manage'],
+      selfServeConnections: true,
+    });
+    const policy: OrganizationAccessPolicyJSON = {
+      object: 'organization_access_policy',
+      id: 'policy_verified',
+      organization_id: acme.id,
+      default: false,
+      domains: [{ name: 'policy-verified.example', affiliation_verified: true, ownership_verified: true }],
+      enrollment_mode: 'invitation_only',
+      status: null,
+      authentication: null,
+      created_at: Date.now(),
+      updated_at: Date.now(),
+    };
+    worker.use(
+      http.get(fapiUrl('/v1/organizations/org_1/access_policies'), () =>
+        HttpResponse.json({ response: { data: [policy], total_count: 1 } }),
+      ),
+      http.get(fapiUrl('/v1/organizations/org_1/enterprise_connections'), () =>
+        HttpResponse.json({
+          response: [
+            {
+              ...fapiEnterpriseConnection({ id: 'ent_taken', name: 'Existing SSO', organization_id: acme.id }),
+              domains: ['taken.example'],
+            },
+          ],
+        }),
+      ),
+      http.get(fapiUrl('/v1/organizations/org_1/domains'), () =>
+        HttpResponse.json({
+          response: {
+            data: [
+              {
+                object: 'organization_domain',
+                id: 'dom_taken',
+                organization_id: acme.id,
+                name: 'taken.example',
+                enrollment_mode: 'enterprise_sso',
+                affiliation_email_address: null,
+                total_pending_invitations: 0,
+                total_pending_suggestions: 0,
+                created_at: 1,
+                updated_at: 1,
+                verification: null,
+                ownership_verification: {
+                  status: 'verified',
+                  strategy: 'txt',
+                  attempts: 1,
+                  expires_at: null,
+                  verified_at: 1,
+                  txt_record_name: null,
+                  txt_record_value: null,
+                },
+              },
+              {
+                object: 'organization_domain',
+                id: 'dom_available',
+                organization_id: acme.id,
+                name: 'available.example',
+                enrollment_mode: 'enterprise_sso',
+                affiliation_email_address: null,
+                total_pending_invitations: 0,
+                total_pending_suggestions: 0,
+                created_at: 1,
+                updated_at: 1,
+                verification: null,
+                ownership_verification: {
+                  status: 'verified',
+                  strategy: 'txt',
+                  attempts: 1,
+                  expires_at: null,
+                  verified_at: 1,
+                  txt_record_name: null,
+                  txt_record_value: null,
+                },
+              },
+            ],
+            total_count: 2,
+          },
+        }),
+      ),
+      http.get(fapiUrl('/v1/organizations/org_1/enterprise_connections/ent_taken/directory'), () =>
+        HttpResponse.json({ errors: [{ code: 'resource_not_found', message: 'Not found' }] }, { status: 404 }),
+      ),
+    );
+
+    await renderWithClerk(<OrganizationProfile />);
+    const user = userEvent.setup();
+    await user.click(await profileNav().findByRole('tab', { name: 'Access' }));
+    await user.click(await screen.findByRole('tab', { name: 'Connections' }));
+    await user.click(await screen.findByRole('button', { name: 'Add connection' }));
+    const dialog = await screen.findByRole('dialog');
+    await user.click(within(dialog).getByRole('button', { name: 'Continue' }));
+    await user.click(within(dialog).getByRole('combobox', { name: /^Domain/ }));
+
+    expect(await screen.findByRole('option', { name: 'available.example' })).toBeVisible();
+    expect(await screen.findByRole('option', { name: 'policy-verified.example' })).toBeVisible();
+    expect(screen.queryByRole('option', { name: 'taken.example' })).toBeNull();
+  });
+
+  it('omits group_role_mapping_enabled when unchanged and sends full role keys when managing roles', async () => {
+    serve({
+      permissions: ['org:sys_domains:read', 'org:sys_entconns:manage', 'org:sys_memberships:manage'],
+      selfServeConnections: true,
+    });
+    let updatedPatchBody: Record<string, string> | null = null;
+    let replacedMappingsPayload: Array<{ directory_group_id: string; role: string }> | null = null;
+
+    worker.use(
+      http.get(fapiUrl('/v1/organizations/org_1/access_policies'), () =>
+        HttpResponse.json({ response: { data: [], total_count: 0 } }),
+      ),
+      http.get(fapiUrl('/v1/organizations/org_1/enterprise_connections'), () =>
+        HttpResponse.json({
+          response: [fapiEnterpriseConnection({ id: 'ent_1', name: 'Okta SSO', organization_id: acme.id })],
+        }),
+      ),
+      http.get(fapiUrl('/v1/organizations/org_1/domains'), () =>
+        HttpResponse.json({ response: { data: [], total_count: 0 } }),
+      ),
+      http.get(fapiUrl('/v1/organizations/org_1/enterprise_connections/ent_1/directory'), () =>
+        HttpResponse.json({
+          response: {
+            object: 'directory',
+            id: 'dir_1',
+            name: 'Okta Directory',
+            enterprise_connection_id: 'ent_1',
+            endpoint_url: 'https://example.com/scim',
+            provider: 'okta',
+            enabled: true,
+            group_role_mapping_enabled: true,
+            attribute_mapping: {},
+            created_at: 1,
+            updated_at: 1,
+          },
+        }),
+      ),
+      http.get(fapiUrl('/v1/organizations/org_1/enterprise_connections/ent_1/directory/groups'), () =>
+        HttpResponse.json({
+          response: {
+            data: [{ object: 'directory_group', id: 'grp_1', display_name: 'Leads', updated_at: 1 }],
+            cursor: { starting_after: null, ending_before: null, has_next_page: false },
+          },
+        }),
+      ),
+      http.get(fapiUrl('/v1/organizations/org_1/enterprise_connections/ent_1/directory/users'), () =>
+        HttpResponse.json({
+          response: {
+            data: [
+              {
+                object: 'directory_user',
+                id: 'du_1',
+                identifier: 'alice@example.com',
+                first_name: 'Alice',
+                last_name: 'Lovelace',
+              },
+            ],
+            total_count: 1,
+          },
+        }),
+      ),
+      http.get(fapiUrl('/v1/organizations/org_1/enterprise_connections/ent_1/directory/group_role_mappings'), () =>
+        HttpResponse.json({
+          response: {
+            data: [],
+            total_count: 0,
+            default_role: {
+              object: 'role',
+              id: 'role_member',
+              name: 'Member',
+              key: 'org:member',
+              description: '',
+              permissions: [],
+              is_creator_eligible: false,
+              created_at: 1,
+              updated_at: 1,
+            },
+          },
+        }),
+      ),
+      http.put(
+        fapiUrl('/v1/organizations/org_1/enterprise_connections/ent_1/directory/group_role_mappings'),
+        async ({ request }) => {
+          const form = await request.formData();
+          replacedMappingsPayload = JSON.parse(formString(form.get('mappings')) || '[]');
+          return HttpResponse.json({ response: { data: [], total_count: 0, default_role: null } });
+        },
+      ),
+      http.post(
+        fapiUrl('/v1/organizations/org_1/enterprise_connections/ent_1/directory/group_role_mappings'),
+        async ({ request }) => {
+          if (new URL(request.url).searchParams.get('_method') === 'PUT') {
+            const form = await request.formData();
+            replacedMappingsPayload = JSON.parse(formString(form.get('mappings')) || '[]');
+            return HttpResponse.json({ response: { data: [], total_count: 0, default_role: null } });
+          }
+          return HttpResponse.json({}, { status: 404 });
+        },
+      ),
+      http.patch(fapiUrl('/v1/organizations/org_1/enterprise_connections/ent_1/directory'), async ({ request }) => {
+        const form = await request.formData();
+        updatedPatchBody = Object.fromEntries(Array.from(form.entries(), ([k, v]) => [k, formString(v)]));
+        return HttpResponse.json({
+          response: {
+            object: 'directory',
+            id: 'dir_1',
+            name: 'Okta Directory',
+            enterprise_connection_id: 'ent_1',
+            endpoint_url: 'https://example.com/scim',
+            provider: 'okta',
+            enabled: false,
+            group_role_mapping_enabled: true,
+            attribute_mapping: {},
+            created_at: 1,
+            updated_at: 1,
+          },
+        });
+      }),
+      http.post(fapiUrl('/v1/organizations/org_1/enterprise_connections/ent_1/directory'), async ({ request }) => {
+        if (new URL(request.url).searchParams.get('_method') === 'PATCH') {
+          const form = await request.formData();
+          updatedPatchBody = Object.fromEntries(Array.from(form.entries(), ([k, v]) => [k, formString(v)]));
+          return HttpResponse.json({
+            response: {
+              object: 'directory',
+              id: 'dir_1',
+              name: 'Okta Directory',
+              enterprise_connection_id: 'ent_1',
+              endpoint_url: 'https://example.com/scim',
+              provider: 'okta',
+              enabled: false,
+              group_role_mapping_enabled: true,
+              attribute_mapping: {},
+              created_at: 1,
+              updated_at: 1,
+            },
+          });
+        }
+        return HttpResponse.json({}, { status: 404 });
+      }),
+    );
+
+    await renderWithClerk(<OrganizationProfile />);
+    const user = userEvent.setup();
+    await user.click(await profileNav().findByRole('tab', { name: 'Access' }));
+    await user.click(await screen.findByRole('tab', { name: 'Connections' }));
+    const directory = await screen.findByRole('row', { name: /Okta Directory/ });
+    await user.click(within(directory).getByRole('button', { name: 'Actions' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Manage' }));
+
+    await user.click(await screen.findByRole('button', { name: 'Refresh results' }));
+    expect(await screen.findByRole('cell', { name: 'Leads' })).toBeVisible();
+    expect(screen.getByText('Default role')).toBeVisible();
+    await user.click(screen.getByRole('switch', { name: 'Directory Sync' }));
+    await user.click(screen.getByRole('combobox', { name: /^Leads/ }));
+    await user.click(await screen.findByRole('option', { name: 'Admin' }));
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+
+    await waitFor(() => expect(updatedPatchBody).not.toBeNull());
+    expect(updatedPatchBody).toMatchObject({ enabled: 'false' });
+    expect('group_role_mapping_enabled' in updatedPatchBody!).toBe(false);
+    expect(replacedMappingsPayload).toEqual([{ directory_group_id: 'grp_1', role: 'org:admin' }]);
+  });
+
+  it('surfaces Google sync error when credentials are missing and settles zero-change succeeded syncs', async () => {
+    serve({
+      permissions: ['org:sys_domains:read', 'org:sys_entconns:manage'],
+      selfServeConnections: true,
+    });
+    let syncAttempt = 0;
+
+    worker.use(
+      http.get(fapiUrl('/v1/organizations/org_1/access_policies'), () =>
+        HttpResponse.json({ response: { data: [], total_count: 0 } }),
+      ),
+      http.get(fapiUrl('/v1/organizations/org_1/enterprise_connections'), () =>
+        HttpResponse.json({
+          response: [
+            {
+              ...fapiEnterpriseConnection({ id: 'ent_google', name: 'Google SSO', organization_id: acme.id }),
+              provider: 'saml_google',
+            },
+          ],
+        }),
+      ),
+      http.get(fapiUrl('/v1/organizations/org_1/domains'), () =>
+        HttpResponse.json({ response: { data: [], total_count: 0 } }),
+      ),
+      http.get(fapiUrl('/v1/organizations/org_1/enterprise_connections/ent_google/directory'), () =>
+        HttpResponse.json({
+          response: {
+            object: 'directory',
+            id: 'dir_google',
+            name: 'Google Directory',
+            enterprise_connection_id: 'ent_google',
+            endpoint_url: '',
+            provider: 'google',
+            enabled: false,
+            group_role_mapping_enabled: false,
+            attribute_mapping: {},
+            credentials_configured: syncAttempt > 0,
+            created_at: 1,
+            updated_at: 1,
+          },
+        }),
+      ),
+      http.get(fapiUrl('/v1/organizations/org_1/enterprise_connections/ent_google/directory/sync_status'), () => {
+        if (syncAttempt === 0) {
+          return HttpResponse.json({
+            response: {
+              last_synced_at: null,
+              last_sync_status: 'failed',
+              last_sync_error: 'Domain-wide delegation is invalid.',
+              last_sync_changed_user_count: null,
+            },
+          });
+        }
+        return HttpResponse.json({
+          response: {
+            last_synced_at: 2000,
+            last_sync_status: 'succeeded',
+            last_sync_error: null,
+            last_sync_changed_user_count: 0,
+          },
+        });
+      }),
+      http.get(fapiUrl('/v1/organizations/org_1/enterprise_connections/ent_google/directory/groups'), () =>
+        HttpResponse.json({
+          response: {
+            data: [],
+            cursor: { starting_after: null, ending_before: null, has_next_page: false },
+          },
+        }),
+      ),
+      http.get(fapiUrl('/v1/organizations/org_1/enterprise_connections/ent_google/directory/group_role_mappings'), () =>
+        HttpResponse.json({
+          response: { data: [], total_count: 0, default_role: null },
+        }),
+      ),
+      http.get(fapiUrl('/v1/organizations/org_1/enterprise_connections/ent_google/directory/users'), () =>
+        HttpResponse.json({
+          response: { data: [], total_count: 0 },
+        }),
+      ),
+    );
+
+    await renderWithClerk(<OrganizationProfile />);
+    const user = userEvent.setup();
+    await user.click(await profileNav().findByRole('tab', { name: 'Access' }));
+    await user.click(await screen.findByRole('tab', { name: 'Connections' }));
+    const directory = await screen.findByRole('row', { name: /Google Directory/ });
+    await user.click(within(directory).getByRole('button', { name: 'Actions' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Manage' }));
+
+    await user.click(await screen.findByRole('button', { name: 'Refresh results' }));
+    expect(await screen.findByText('Domain-wide delegation is invalid.')).toBeVisible();
+
+    syncAttempt = 1;
+    await user.click(screen.getByRole('button', { name: 'Refresh results' }));
+    expect(await screen.findByText('Test passed')).toBeVisible();
   });
 
   it('passes the API keys options to the API keys page', async () => {

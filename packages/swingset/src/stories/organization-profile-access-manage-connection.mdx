@@ -1,0 +1,49 @@
+import * as Stories from './organization-profile-access-manage-connection.stories';
+
+# OrganizationProfileAccessManageConnection
+
+Connection management screen (`AccessManageConnectionView`) for editing an existing SSO or Directory Sync connection, rotating SCIM bearer tokens, inspecting SP endpoints and attribute mappings, running test logins/provisioning, and configuring group-to-role precedence.
+
+<Story
+  name='SsoActive'
+  storyModule={Stories}
+  composition={[
+    { name: 'Panel', href: '/components/panel', layer: 'Components' },
+    { name: 'Item', href: '/components/item', layer: 'Components' },
+    { name: 'Section', href: '/components/section', layer: 'Components' },
+    { name: 'Table', href: '/components/table', layer: 'Components' },
+    { name: 'DataList', href: '/components/data-list', layer: 'Components' },
+    { name: 'Switch', href: '/components/switch', layer: 'Components' },
+    { name: 'CopyButton', href: '/components/copy-button', layer: 'Components' },
+  ]}
+/>
+
+## Inactive SSO connection
+
+Inactive SSO connection showing the action to enable the connection once IdP setup is verified.
+
+<Story name='SsoInactive' storyModule={Stories} />
+
+## SCIM directory
+
+Active Okta SCIM directory with copyable SCIM endpoint, bearer token rotation, attribute mapping table, provisioning test, and group-to-role mappings.
+
+<Story name='DirectoryScim' storyModule={Stories} />
+
+## Google Workspace directory
+
+Pull-based Google Workspace directory omitting SCIM endpoint/token fields and revealing service account credential fields behind the `Edit` toggle.
+
+<Story name='DirectoryGoogle' storyModule={Stories} />
+
+## Read-only directory roles
+
+Directory management screen with `canManageDirectoryRoles` disabled, locking group sync and role mapping controls.
+
+<Story name='ReadOnlyDirectoryRoles' storyModule={Stories} />
+
+## Errors
+
+Saving connection edits or running provisioning tests fails while preserving dirty state and form values.
+
+<Story name='Errors' storyModule={Stories} />

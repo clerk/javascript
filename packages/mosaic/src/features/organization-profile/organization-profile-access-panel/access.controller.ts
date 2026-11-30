@@ -1,340 +1,361 @@
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 
-import { useForm } from '../../../components/form';
-import { useListRemovalFocus } from '../../../hooks/use-list-removal-focus';
 import { usePendingAction } from '../../../hooks/use-pending-action';
 import { useMessages } from '../../../localization';
 import { setup } from '../../../machine/setup';
 import { useMachine } from '../../../machine/use-machine';
 import type { AccessConnection, AccessData, AccessPolicy, ConnectionKind } from './access.types';
-import { attachConnection, canActivatePolicy, isDomain, newPolicy } from './access.utils';
-import { useAccessConnectionController } from './access-connection.controller';
-import { useAccessManageConnectionController } from './access-manage-connection.controller';
+import { newPolicy } from './access.utils';
+import { useAccessPolicyController } from './access-policy.controller';
 
-interface SetupRequest {
-  kind: ConnectionKind;
-  attach: boolean;
-}
+export type AccessSubPage = 'editor' | 'directory' | 'manageSso' | 'manageDirectory' | null;
+
 interface AccessContext {
-  request: SetupRequest | null;
-  managedConnection: AccessConnection | null;
-  direction: 1 | -1;
+  ssoSetupOpen: boolean;
+  attachSsoToPolicy: boolean;
+  returnScreen: 'list' | 'editor';
+  attachDirectoryToPolicy: boolean;
+  managedConnectionId: string | null;
+  policySsoEditId: string | null;
 }
+
 type AccessEvent =
   | { type: 'EDIT' }
   | { type: 'BACK' }
-  | { type: 'SETUP'; request: SetupRequest }
-  | { type: 'MANAGE'; connection: AccessConnection }
-  | { type: 'CLOSE_SETUP' };
+  | { type: 'SAVED' }
+  | { type: 'OPEN_SSO_SETUP'; attach: boolean }
+  | { type: 'CLOSE_SSO_SETUP' }
+  | { type: 'OPEN_DIRECTORY_SETUP'; from: 'list' | 'editor' }
+  | { type: 'CLOSE_DIRECTORY_SETUP' }
+  | { type: 'MANAGE_SSO'; id: string }
+  | { type: 'MANAGE_DIRECTORY'; id: string }
+  | { type: 'CLOSE_MANAGE' }
+  | { type: 'EDIT_POLICY_SSO'; id: string }
+  | { type: 'CLOSE_POLICY_SSO_EDIT' };
+
 const { createMachine, assign } = setup<AccessContext, AccessEvent>();
-const requestSetup = assign((_: AccessContext, event: Extract<AccessEvent, { type: 'SETUP' }>) => ({
-  request: event.request,
-}));
-const manageConnection = assign((_: AccessContext, event: Extract<AccessEvent, { type: 'MANAGE' }>) => ({
-  managedConnection: event.connection,
-  direction: 1,
-}));
-const closeSetup = assign(() => ({ request: null, managedConnection: null, direction: -1 }));
+
+const initialContext: AccessContext = {
+  ssoSetupOpen: false,
+  attachSsoToPolicy: false,
+  returnScreen: 'list',
+  attachDirectoryToPolicy: false,
+  managedConnectionId: null,
+  policySsoEditId: null,
+};
+
 export const accessMachine = createMachine({
   initial: 'list',
-  context: { request: null, managedConnection: null, direction: 1 },
+  context: initialContext,
   states: {
     list: {
       on: {
-        EDIT: { target: 'editor', actions: assign(() => ({ direction: 1 })) },
-        SETUP: { actions: requestSetup },
-        MANAGE: { actions: manageConnection },
-        CLOSE_SETUP: { actions: closeSetup },
+        EDIT: 'editor',
+        OPEN_SSO_SETUP: {
+          actions: assign((_, event) => ({
+            ssoSetupOpen: true,
+            attachSsoToPolicy: event.attach,
+          })),
+        },
+        CLOSE_SSO_SETUP: {
+          actions: assign(() => ({
+            ssoSetupOpen: false,
+            attachSsoToPolicy: false,
+          })),
+        },
+        OPEN_DIRECTORY_SETUP: {
+          target: 'directorySetup',
+          actions: assign((_, event) => ({
+            returnScreen: event.from,
+            attachDirectoryToPolicy: event.from === 'editor',
+          })),
+        },
+        MANAGE_SSO: {
+          target: 'manageSso',
+          actions: assign((_, event) => ({ managedConnectionId: event.id })),
+        },
+        MANAGE_DIRECTORY: {
+          target: 'manageDirectory',
+          actions: assign((_, event) => ({
+            returnScreen: 'list' as const,
+            managedConnectionId: event.id,
+          })),
+        },
       },
     },
     editor: {
       on: {
-        BACK: { target: 'list', actions: assign(() => ({ direction: -1, request: null })) },
-        SETUP: { actions: requestSetup },
-        MANAGE: { actions: manageConnection },
-        CLOSE_SETUP: { actions: closeSetup },
+        BACK: {
+          target: 'list',
+          actions: assign(() => ({
+            ssoSetupOpen: false,
+            attachSsoToPolicy: false,
+            policySsoEditId: null,
+          })),
+        },
+        SAVED: {
+          target: 'list',
+          actions: assign(() => ({
+            ssoSetupOpen: false,
+            attachSsoToPolicy: false,
+            policySsoEditId: null,
+          })),
+        },
+        OPEN_SSO_SETUP: {
+          actions: assign((_, event) => ({
+            ssoSetupOpen: true,
+            attachSsoToPolicy: event.attach,
+          })),
+        },
+        CLOSE_SSO_SETUP: {
+          actions: assign(() => ({
+            ssoSetupOpen: false,
+            attachSsoToPolicy: false,
+          })),
+        },
+        OPEN_DIRECTORY_SETUP: {
+          target: 'directorySetup',
+          actions: assign(() => ({
+            returnScreen: 'editor' as const,
+            attachDirectoryToPolicy: true,
+          })),
+        },
+        EDIT_POLICY_SSO: {
+          actions: assign((_, event) => ({ policySsoEditId: event.id })),
+        },
+        CLOSE_POLICY_SSO_EDIT: {
+          actions: assign(() => ({ policySsoEditId: null })),
+        },
+        MANAGE_DIRECTORY: {
+          target: 'manageDirectory',
+          actions: assign((_, event) => ({
+            returnScreen: 'editor' as const,
+            managedConnectionId: event.id,
+          })),
+        },
+      },
+    },
+    directorySetup: {
+      on: {
+        CLOSE_DIRECTORY_SETUP: [
+          {
+            guard: context => context.returnScreen === 'editor',
+            target: 'editor',
+            actions: assign(() => ({ attachDirectoryToPolicy: false })),
+          },
+          {
+            target: 'list',
+            actions: assign(() => ({ attachDirectoryToPolicy: false })),
+          },
+        ],
+      },
+    },
+    manageSso: {
+      on: {
+        CLOSE_MANAGE: {
+          target: 'list',
+          actions: assign(() => ({ managedConnectionId: null })),
+        },
+      },
+    },
+    manageDirectory: {
+      on: {
+        CLOSE_MANAGE: [
+          {
+            guard: context => context.returnScreen === 'editor',
+            target: 'editor',
+            actions: assign(() => ({ managedConnectionId: null })),
+          },
+          {
+            target: 'list',
+            actions: assign(() => ({ managedConnectionId: null })),
+          },
+        ],
       },
     },
   },
 });
 
+const subPageMap: Record<string, AccessSubPage> = {
+  editor: 'editor',
+  directorySetup: 'directory',
+  manageSso: 'manageSso',
+  manageDirectory: 'manageDirectory',
+};
+
+function resolveBackLabel({
+  subPage,
+  returnScreen,
+  hasPolicyId,
+  messages,
+}: {
+  subPage: AccessSubPage;
+  returnScreen: 'list' | 'editor';
+  hasPolicyId: boolean;
+  messages: { title: string; managePolicy: string; addPolicy: string; connections: string };
+}) {
+  if (subPage === 'editor') {
+    return messages.title;
+  }
+  if (subPage === 'directory' || subPage === 'manageDirectory') {
+    if (returnScreen === 'editor') {
+      return hasPolicyId ? messages.managePolicy : messages.addPolicy;
+    }
+    return messages.connections;
+  }
+  if (subPage === 'manageSso') {
+    return messages.connections;
+  }
+  return undefined;
+}
+
 export function useAccessController(data: AccessData) {
   const m = useMessages('organizationProfile').access;
   const [state, send] = useMachine(accessMachine);
   const [tab, setTab] = useState('policies');
-  const canActivate = (values: AccessPolicy) =>
-    data.live
-      ? values.domains.length > 0 &&
-        (values.authentication !== 'sso' ||
-          (values.domains.every(domain => domain.verified) &&
-            values.ssoConnectionIds.length > 0 &&
-            values.ssoConnectionIds.every(id =>
-              data.connections.some(connection => connection.id === id && connection.status === 'active'),
-            ) &&
-            (values.enrollment !== 'directory' || Boolean(values.directoryConnectionId))))
-      : canActivatePolicy(values, data.connections);
-  const form = useForm<AccessPolicy>({
-    initialValues: newPolicy(),
-    canSubmit: values =>
-      (!data.live || values.domains.length > 0) && (values.status !== 'active' || canActivate(values)),
-    onSubmit: data.onSavePolicy,
-    onSuccess: () => {
-      data.onSelectPolicy?.(null);
-      send({ type: 'BACK' });
-    },
-    errorFallback: m.saveError,
-  });
-  const domainForm = useForm({
-    initialValues: { name: '' },
-    fields: {
-      name: {
-        validate: value => {
-          const name = value.trim().toLowerCase();
-          if (!isDomain(name)) {
-            return { type: 'error', message: m.invalidDomain };
-          }
-          if (
-            form.values.domains.some(domain => domain.name === name) ||
-            data.policies.some(
-              policy => policy.id !== form.values.id && policy.domains.some(domain => domain.name === name),
-            )
-          ) {
-            return { type: 'error', message: m.duplicateDomain };
-          }
-          return undefined;
-        },
-      },
-    },
-    onSubmit: ({ name }) => {
-      form.setValue('domains', [...form.values.domains, { name: name.trim().toLowerCase(), verified: false }]);
-      return Promise.resolve();
-    },
-    onSuccess: () => setAddingDomain(false),
-  });
-  const [addingDomain, setAddingDomain] = useState(false);
-  const [verifyingDomain, setVerifyingDomain] = useState<string | null>(null);
-  const [verificationMissing, setVerificationMissing] = useState(false);
-  const verification = usePendingAction({ errorFallback: m.verifyError });
-  const [dnsRecord, setDnsRecord] = useState<{ name: string; value: string } | null>(null);
   const policyLoad = usePendingAction({ errorFallback: m.loadPolicyError });
-  const addDomainRef = useRef<HTMLButtonElement | null>(null);
-  const domainRemoval = useListRemovalFocus({
-    ids: form.values.domains.map(d => d.name),
-    fallback: () => addDomainRef.current,
-    onRemove: name =>
-      form.setValue(
-        'domains',
-        form.values.domains.filter(d => d.name !== name),
-      ),
+
+  const policy = useAccessPolicyController({
+    data,
+    onSaved: () => {
+      send({ type: 'SAVED' });
+    },
   });
-  const addSsoRef = useRef<HTMLButtonElement | null>(null);
-  const ssoRemoval = useListRemovalFocus({
-    ids: form.values.ssoConnectionIds,
-    fallback: () => addSsoRef.current,
-    onRemove: id =>
-      form.setValue(
-        'ssoConnectionIds',
-        form.values.ssoConnectionIds.filter(value => value !== id),
-      ),
-  });
-  const markVerified = (name: string) => {
-    form.setValue(
-      'domains',
-      form.values.domains.map(domain => (domain.name === name ? { ...domain, verified: true } : domain)),
-    );
-    setVerifyingDomain(null);
-  };
-  const request = state.context.request;
-  const onBack = () => {
-    if (!form.isSubmitting) {
-      data.onSelectPolicy?.(null);
+
+  const subPage: AccessSubPage = subPageMap[state.value] ?? null;
+  const isManagingConnection = state.value === 'manageSso' || state.value === 'manageDirectory';
+
+  const managedConnection =
+    isManagingConnection && state.context.managedConnectionId
+      ? (data.connections.find(item => item.id === state.context.managedConnectionId) ?? null)
+      : null;
+
+  const policySsoEditConnection =
+    state.value === 'editor' && state.context.policySsoEditId
+      ? (data.connections.find(item => item.id === state.context.policySsoEditId && item.kind === 'sso') ?? null)
+      : null;
+
+  const exitEditor = () => {
+    if (!policy.form.isSubmitting) {
       send({ type: 'BACK' });
     }
   };
-  const openEditor = (policy: AccessPolicy) => {
-    form.reset(policy);
-    send({ type: 'EDIT' });
+
+  const closeDirectorySetup = (attachedConnection?: AccessConnection) => {
+    if (attachedConnection && state.context.attachDirectoryToPolicy) {
+      policy.attachCompletedConnection(attachedConnection);
+    }
+    data.onManageDirectory?.(null);
+    send({ type: 'CLOSE_DIRECTORY_SETUP' });
   };
-  const onEdit = (policy?: AccessPolicy) => {
+
+  const closeManage = () => {
+    data.onManageDirectory?.(null);
+    send({ type: 'CLOSE_MANAGE' });
+  };
+
+  const onEdit = (target?: AccessPolicy) => {
     const load = data.loadPolicy;
-    if (policy && load) {
-      void policyLoad.run(policy.id, async () => {
-        const loaded = await load(policy.id);
-        data.onSelectPolicy?.(loaded.id);
-        openEditor(loaded);
+    if (target && load) {
+      void policyLoad.run(target.id, async () => {
+        const loaded = await load(target.id);
+        policy.reset(loaded);
+        send({ type: 'EDIT' });
       });
       return;
     }
     policyLoad.reset();
-    data.onSelectPolicy?.(null);
-    openEditor(policy ?? { ...newPolicy(), authentication: data.newPolicyAuthentication ?? 'default' });
+    policy.reset(target ?? { ...newPolicy(), authentication: data.newPolicyAuthentication ?? 'default' });
+    send({ type: 'EDIT' });
   };
+
   const onSetup = (kind: ConnectionKind) => {
-    if ((kind === 'sso' ? data.canCreateSso : data.canCreateDirectory) === false) {
+    const allowed = kind === 'sso' ? data.canCreateSso : data.canCreateDirectory;
+    if (allowed === false) {
       return;
     }
-    wizard.open(kind);
-    send({ type: 'SETUP', request: { kind, attach: state.value === 'editor' } });
+    if (kind === 'sso') {
+      send({ type: 'OPEN_SSO_SETUP', attach: state.value === 'editor' });
+      return;
+    }
+    data.onManageDirectory?.(null);
+    send({ type: 'OPEN_DIRECTORY_SETUP', from: state.value === 'editor' ? 'editor' : 'list' });
   };
+
   const onManage = (id: string) => {
     const connection = data.connections.find(item => item.id === id);
-    if (connection && connection.canManage !== false) {
-      data.onManageDirectory?.(connection.kind === 'directory' ? connection.configuration.ssoConnectionId : null);
-      manager.open(connection);
-      send({ type: 'MANAGE', connection });
+    if (!connection || connection.canManage === false) {
+      return;
+    }
+    if (state.value === 'editor' && connection.kind === 'sso') {
+      send({ type: 'EDIT_POLICY_SSO', id });
+      return;
+    }
+    data.onManageDirectory?.(connection.kind === 'directory' ? connection.configuration.ssoConnectionId : null);
+    send({ type: connection.kind === 'sso' ? 'MANAGE_SSO' : 'MANAGE_DIRECTORY', id });
+  };
+
+  const backLabel = resolveBackLabel({
+    subPage,
+    returnScreen: state.context.returnScreen,
+    hasPolicyId: Boolean(policy.form.values.id),
+    messages: m,
+  });
+
+  const backActions: Record<Exclude<AccessSubPage, null>, () => void> = {
+    editor: exitEditor,
+    directory: closeDirectorySetup,
+    manageSso: closeManage,
+    manageDirectory: closeManage,
+  };
+
+  const onBack = () => {
+    if (subPage) {
+      backActions[subPage]();
     }
   };
-  const onComplete = (connection: AccessConnection) => {
-    if (request?.attach && state.value === 'editor') {
-      const next = attachConnection(form.values, connection);
-      form.setValue('ssoConnectionIds', next.ssoConnectionIds);
-      form.setValue('directoryConnectionId', next.directoryConnectionId);
+
+  const onSubPageChange = (next: string | null) => {
+    if (next === null) {
+      onBack();
+    } else if (next === 'editor' && state.context.returnScreen === 'editor') {
+      if (subPage === 'directory') {
+        closeDirectorySetup();
+      } else if (subPage === 'manageDirectory') {
+        closeManage();
+      }
     }
-    send({ type: 'CLOSE_SETUP' });
   };
-  const wizard = useAccessConnectionController(data, onComplete, () => send({ type: 'CLOSE_SETUP' }));
-  const managedConnection = state.context.managedConnection;
-  const manager = useAccessManageConnectionController(data, managedConnection, () => send({ type: 'CLOSE_SETUP' }));
-  const editingPolicySso = managedConnection?.kind === 'sso' && state.value === 'editor';
-  const manageKind = editingPolicySso ? undefined : managedConnection?.kind;
-  const pageStep = manageKind ? 'manage' : request?.kind === 'directory' ? 'directory' : state.value;
-  const pageTitles = {
-    manage: manageKind === 'sso' ? m.manageSso : m.manageDirectory,
-    directory: m.directoryTitle,
-    editor: form.values.id ? m.managePolicy : m.addPolicy,
-    list: m.title,
-  };
-  const pageTitle = pageTitles[pageStep];
+
   return {
-    wizard,
-    manager,
-    manageKind,
-    editingPolicySso,
-    manageServiceProvider: getManageServiceProvider(data, managedConnection),
-    pageStep,
-    pageTitle,
     data,
-    form,
+    policy,
     tab,
     onTabChange: setTab,
-    step: state.value,
-    direction: state.context.direction,
-    request,
+    subPage,
+    onSubPageChange,
+    backLabel,
     onBack,
-    onEdit,
+    backDisabled: subPage === 'editor' && policy.form.isSubmitting,
     policyLoad,
+    onEdit,
     onSetup,
     onManage,
-    availableSsoConnections: data.connections.filter(
-      connection => connection.kind === 'sso' && !form.values.ssoConnectionIds.includes(connection.id),
-    ),
-    onAttachSso: (id: string) => form.setValue('ssoConnectionIds', [...new Set([...form.values.ssoConnectionIds, id])]),
-    canActivate: form.values.status === 'inactive' || canActivate(form.values),
-    canVerifyDomain: Boolean(data.onVerifyDomain),
-    dnsRecord,
-    canCheckDomain: !data.onPrepareDomain || dnsRecord !== null,
-    onSaveDraft: () => {
-      form.setValue('status', 'draft');
-      form.submit();
-    },
-    onActivate: () => {
-      form.setValue('status', form.values.status === 'inactive' ? 'inactive' : 'active');
-      form.submit();
-    },
-    addingDomain,
-    domainForm,
-    registerAddDomain: (element: HTMLButtonElement | null) => {
-      addDomainRef.current = element;
-    },
-    registerAddSso: (element: HTMLButtonElement | null) => {
-      addSsoRef.current = element;
-    },
-    onAuthenticationChange: (value: string) => {
-      if (value === 'default' || value === 'sso') {
-        form.setValue('authentication', value);
-        if (data.live && value === 'default' && form.values.enrollment === 'directory') {
-          form.setValue('enrollment', 'invitation');
-        }
+    ssoSetupOpen: state.context.ssoSetupOpen,
+    onCompleteSsoSetup: (connection: AccessConnection) => {
+      if (state.context.attachSsoToPolicy) {
+        policy.attachCompletedConnection(connection);
       }
+      send({ type: 'CLOSE_SSO_SETUP' });
     },
-    onMfaChange: (value: string) => {
-      if (value === 'optional' || value === 'required') {
-        form.setValue('mfa', value);
-      }
-    },
-    onEnrollmentChange: (value: string) => {
-      if (value === 'invitation' || value === 'automatic' || value === 'request' || value === 'directory') {
-        form.setValue('enrollment', value);
-      }
-    },
-    onAddDomain: () => {
-      domainForm.reset();
-      setAddingDomain(true);
-    },
-    onDomainOpenChange: (open: boolean) => {
-      if (!domainForm.isSubmitting) {
-        setAddingDomain(open);
-      }
-    },
-    domainRemoval,
-    ssoRemoval,
-    verifyingDomain,
-    verification,
-    verificationMissing,
-    onVerifyDomain: (name: string) => {
-      verification.reset();
-      setVerificationMissing(false);
-      setVerifyingDomain(name);
-      setDnsRecord(null);
-      if (data.onPrepareDomain) {
-        const prepare = data.onPrepareDomain;
-        void verification.run(name, async () => {
-          const record = await prepare(name);
-          if (record) {
-            setDnsRecord(record);
-          } else {
-            markVerified(name);
-          }
-        });
-      }
-    },
-    onVerifyOpenChange: (open: boolean) => {
-      if (!open && !verification.isPending) {
-        setVerifyingDomain(null);
-      }
-    },
-    onCheckDomain: () => {
-      const name = verifyingDomain;
-      const verify = data.onVerifyDomain;
-      if (!name || !verify) {
-        return;
-      }
-      void verification.run(name, async () => {
-        const verified = await verify(name);
-        setVerificationMissing(!verified);
-        if (verified) {
-          markVerified(name);
-        }
-      });
-    },
+    onCloseSsoSetup: () => send({ type: 'CLOSE_SSO_SETUP' }),
+    onCompleteDirectorySetup: (connection: AccessConnection) => closeDirectorySetup(connection),
+    onCloseDirectorySetup: () => closeDirectorySetup(),
+    managedConnection,
+    onCloseManage: closeManage,
+    policySsoEditConnection,
+    onClosePolicySsoEdit: () => send({ type: 'CLOSE_POLICY_SSO_EDIT' }),
   };
 }
-export type AccessController = ReturnType<typeof useAccessController>;
 
-function getManageServiceProvider(
-  data: AccessData,
-  connection: AccessConnection | null,
-): AccessData['serviceProvider'] {
-  if (!connection || !data.live) {
-    return data.serviceProvider;
-  }
-  return {
-    signOnUrl: connection.signOnUrl ?? '',
-    audience: connection.audience ?? '',
-    redirectUri: connection.redirectUri ?? '',
-    scimUrl: connection.endpointUrl ?? '',
-    token: '',
-    dnsValue: '',
-    testUrl: '',
-  };
-}
+export type AccessController = ReturnType<typeof useAccessController>;

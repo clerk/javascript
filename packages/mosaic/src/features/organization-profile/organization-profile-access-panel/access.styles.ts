@@ -1,15 +1,8 @@
 import * as stylex from '@stylexjs/stylex';
 
-import { colorVars, durationVars, radiusVars, space, typeScaleVars } from '../../../tokens.stylex';
+import { colorVars, radiusVars, space, typeScaleVars } from '../../../tokens.stylex';
 
 export const styles = stylex.create({
-  pageFlow: { transitionProperty: 'none', height: 'auto' },
-  pageStep: {
-    opacity: { default: 1, ':where([data-ending-style])': 0 },
-    transform: 'none',
-    transitionDelay: durationVars['--cl-duration-instant'],
-    transitionProperty: 'none',
-  },
   instructionsList: {
     margin: 0,
     gap: space['2'],
@@ -32,17 +25,56 @@ export const styles = stylex.create({
   },
   statusRow: { minHeight: 0 },
   connectionAction: { color: colorVars['--cl-color-foreground-secondary'] },
-  dnsRecords: { borderWidth: 0, paddingInline: 0, backgroundColor: 'transparent' },
-  dnsRecord: { gap: space['2.5'], paddingBlock: space['1.5'], justifyContent: 'start' },
-  dnsLabel: { color: colorVars['--cl-color-foreground-secondary'], minWidth: space['21'] },
   stack: { gap: space['6'], display: 'flex', flexDirection: 'column' },
   headerActions: { gap: space['3'], flexGrow: 0, justifyContent: 'end', marginInlineStart: 'auto' },
   fields: { gap: space['4'], paddingBlock: space['4'], display: 'flex', flexDirection: 'column' },
   row: { gap: space['3'], alignItems: 'center', display: 'flex', flexWrap: 'wrap' },
-  domainBody: { overflow: 'hidden', paddingInline: 0 },
+  domainBody: {
+    overflow: 'hidden',
+    paddingInline: 0,
+    backgroundColor: colorVars['--cl-color-surface-subtle'],
+  },
+  domainEntry: {
+    borderBlockStartColor: colorVars['--cl-color-border-subtle'],
+    borderBlockStartStyle: 'solid',
+    borderBlockStartWidth: {
+      default: '1px',
+      ':first-child': '0px',
+    },
+  },
   policyLabel: { gap: space['1'], alignItems: 'center', display: 'inline-flex' },
   policyStatusBadge: { marginInlineStart: space['2'] },
-  domainRow: { paddingInline: space['4'], minHeight: space['14'] },
+  domainRow: {
+    paddingInline: space['4'],
+    backgroundColor: colorVars['--cl-color-surface'],
+    minHeight: space['14'],
+  },
+  domainRowWithNotice: {
+    borderBlockEndColor: colorVars['--cl-color-border-subtle'],
+    borderBlockEndStyle: 'solid',
+    borderBlockEndWidth: '1px',
+    borderEndEndRadius: radiusVars['--cl-radius-xl'],
+    borderEndStartRadius: radiusVars['--cl-radius-xl'],
+  },
+  domainNotice: {
+    gap: space['3'],
+    paddingBlock: space['2.5'],
+    paddingInline: space['4'],
+    alignItems: 'center',
+    display: 'flex',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+  },
+  domainNoticeContent: {
+    gap: space['2'],
+    alignItems: 'center',
+    color: colorVars['--cl-color-foreground-secondary'],
+    display: 'flex',
+    fontSize: typeScaleVars['--cl-text-sm-size'],
+    lineHeight: typeScaleVars['--cl-text-sm-leading'],
+    minWidth: 0,
+  },
+  domainNoticeIcon: { flexShrink: 0 },
   grow: { flex: '1', minWidth: 0 },
   control: { maxWidth: '100%', width: '20rem' },
   fit: { alignSelf: 'flex-start', width: 'fit-content' },
@@ -72,22 +104,7 @@ export const styles = stylex.create({
   headingGroup: { gap: space['1'], display: 'flex', flexDirection: 'column' },
   stepContent: { gap: space['4'], display: 'grid' },
   dialogCard: { width: '38.75rem' },
-  providerGroupStack: { gap: space['2'], display: 'flex', flexDirection: 'column' },
   connectionControl: { maxWidth: '100%', width: '18.75rem' },
-  selectedProvider: {
-    borderColor: colorVars['--cl-color-foreground'],
-    backgroundColor: colorVars['--cl-color-neutral-alpha-100'],
-  },
-  providerCard: {
-    padding: space['4'],
-    borderColor: colorVars['--cl-color-border'],
-    borderRadius: radiusVars['--cl-radius-lg'],
-    borderStyle: 'solid',
-    borderWidth: 1,
-    gap: space['3'],
-    alignItems: 'center',
-    display: 'flex',
-  },
   providerGroup: {
     borderColor: colorVars['--cl-color-border'],
     borderRadius: radiusVars['--cl-radius-lg'],
@@ -95,7 +112,6 @@ export const styles = stylex.create({
     borderWidth: 1,
     overflow: 'hidden',
   },
-  providerSummary: { padding: space['4'], gap: space['3'], alignItems: 'center', display: 'flex' },
   instructions: {
     backgroundColor: colorVars['--cl-color-surface-subtle'],
     borderBlockStartColor: colorVars['--cl-color-border'],
@@ -111,14 +127,6 @@ export const styles = stylex.create({
   },
   instructionsContent: { paddingInline: space['4'], paddingBlockEnd: space['3'] },
   manageLogsTrigger: { justifyContent: 'start' },
-  inlineContent: { paddingInline: 0 },
   connectionProgress: { marginInlineEnd: 'auto' },
   providerIcon: { flexShrink: 0, objectFit: 'contain', height: space['4'], width: space['4'] },
-  grid: {
-    gap: space['3'],
-    display: 'grid',
-    gridTemplateColumns: { default: '1fr 1fr', '@media (width < 40rem)': '1fr' },
-  },
-  provider: { justifyContent: 'flex-start', minHeight: space['15'] },
-  back: { marginBlockEnd: space['3'] },
 });
