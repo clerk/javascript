@@ -45,7 +45,9 @@ export const styles = stylex.create({
 });
 
 export const descriptionAlign = stylex.create({
-  start: {},
+  start: {
+    textAlign: 'start',
+  },
   center: {
     textAlign: 'center',
   },
