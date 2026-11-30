@@ -14,6 +14,7 @@ import {
   renderScanResults,
   renderSuccess,
   renderText,
+  renderUpgradeBlockers,
   renderWarning,
 } from './render.js';
 import { runCodemods, runScans } from './runner.js';
@@ -33,6 +34,7 @@ import {
   removePackage,
   upgradePackage,
 } from './util/package-manager.js';
+import { findUnsupportedVersion } from './util/peer-requirements.js';
 
 const isInteractive = process.stdin.isTTY;
 
@@ -244,7 +246,7 @@ async function main() {
   } else if (config.alreadyUpgraded && !options.canary) {
     renderSuccess(`You're already on the latest major version of @clerk/${sdk}`);
   } else if (config.needsUpgrade || options.canary) {
-    await checkUpgradeBlockers(sdk, config, options);
+    checkUpgradeBlockers(config, options);
     await performUpgrade(sdk, packageManager, config, options);
   }
 
@@ -272,15 +274,18 @@ async function main() {
   renderComplete(sdk, config.docsUrl);
 }
 
-async function checkUpgradeBlockers(sdk, config, options) {
-  const changes = config.changes?.filter(change => change.blocksUpgrade);
-  const results = await runScans({ changes }, sdk, options);
-  const blockers = results.filter(result => result.instances.length > 0);
+function checkUpgradeBlockers(config, options) {
+  const blockers = (config.changes ?? []).flatMap(change =>
+    Object.entries(change.requires ?? {}).flatMap(([packageName, range]) => {
+      const found = findUnsupportedVersion(packageName, range, options.dir);
+      return found ? [{ change, packageName, range, found }] : [];
+    }),
+  );
   if (blockers.length === 0) {
     return;
   }
 
-  renderScanResults(blockers, config.docsUrl);
+  renderUpgradeBlockers(blockers, config.docsUrl);
 
   if (options.dryRun) {
     renderWarning(' [dry run] The upgrade would stop here until the issues above are fixed');

@@ -4,7 +4,8 @@ packages: ['nextjs']
 matcher: "next\":\\s*\"(?:\\^|~|>|=|\\s)*(?:13|14)\\."
 matcherFlags: 'm'
 category: 'version'
-blocksUpgrade: true
+requires:
+  next: '^15.2.8 || ^15.3.8 || ^15.4.10 || ^15.5.9 || ^15.6.0-0 || ^16.0.10 || ^16.1.0-0'
 ---
 
 Support for Next.js 13 and 14 has been dropped. `@clerk/nextjs` now requires Next.js 15.2.8 or later. On Next.js 16, it requires 16.0.10 or later.
