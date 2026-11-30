@@ -186,6 +186,25 @@ describe('tokens.loadClerkJWKFromRemote(options)', () => {
     expect(jwksRequests).toBe(1);
   });
 
+  it('fetches JWKS again on the next request after a failed fetch', async () => {
+    let jwksAvailable = false;
+    server.use(
+      http.get('https://api.clerk.com/v1/jwks', () =>
+        jwksAvailable ? HttpResponse.json({ keys: [mockRsaJwk] }) : HttpResponse.json({}, { status: 503 }),
+      ),
+    );
+    const load = () => loadClerkJWKFromRemote({ secretKey: 'sk_test_failed_refetch', kid: mockRsaJwkKid });
+
+    await expect(async () => {
+      const promise = load();
+      void vi.advanceTimersByTimeAsync(10000);
+      await promise;
+    }).rejects.toThrow();
+
+    jwksAvailable = true;
+    await expect(load()).resolves.toMatchObject(mockRsaJwk);
+  });
+
   it('retries five times with exponential back-off policy to fetch JWKS before it fails', async () => {
     server.use(
       http.get(
