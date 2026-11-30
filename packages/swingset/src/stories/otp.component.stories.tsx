@@ -17,9 +17,11 @@ export const meta: StoryMeta = {
   styles: {
     _variants: {
       status: { neutral: {}, success: {}, error: {} },
+      size: { sm: {}, md: {} },
     },
     _defaultVariants: {
       status: 'neutral',
+      size: 'md',
     },
   },
 };
@@ -93,5 +95,19 @@ export function Disabled() {
       defaultValue='123'
       aria-label='Verification code'
     />
+  );
+}
+
+export function DeviceCode() {
+  return (
+    <Field.Root xstyle={styles.stack}>
+      <Field.Label>Device code</Field.Label>
+      <Otp
+        length={8}
+        groupSize={4}
+        pattern='alpha'
+        size='sm'
+      />
+    </Field.Root>
   );
 }

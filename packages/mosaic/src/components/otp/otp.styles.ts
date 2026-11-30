@@ -21,18 +21,22 @@ export const styles = stylex.create({
     justifyContent: 'var(--_cl-card-justify, flex-start)',
     width: '100%',
   },
+  separator: {
+    color: colorVars['--cl-color-foreground-secondary'],
+    flexShrink: 0,
+    fontSize: typeScaleVars['--cl-text-lg-size'],
+    lineHeight: typeScaleVars['--cl-text-lg-leading'],
+  },
   slot: {
     borderRadius: radiusVars['--cl-radius-lg'],
     aspectRatio: '1',
     caretColor: colorVars['--cl-color-brand'],
     color: colorVars['--cl-color-foreground'],
     fontFamily: fontFamilyVars['--cl-font-family-sans'],
-    fontSize: typeScaleVars['--cl-text-lg-size'],
     fontVariantNumeric: 'tabular-nums',
     fontWeight: fontWeightVars['--cl-font-medium'],
     lineHeight: 1,
     textAlign: 'center',
-    maxWidth: space['12'],
     minHeight: 0,
     width: '100%',
   },
@@ -51,5 +55,16 @@ export const styles = stylex.create({
       ':focus-visible': positiveFocusShadow,
     },
     transitionDuration: durationVars['--cl-duration-base'],
+  },
+});
+
+export const sizes = stylex.create({
+  sm: {
+    fontSize: typeScaleVars['--cl-text-base-size'],
+    maxWidth: space['8'],
+  },
+  md: {
+    fontSize: typeScaleVars['--cl-text-lg-size'],
+    maxWidth: space['12'],
   },
 });

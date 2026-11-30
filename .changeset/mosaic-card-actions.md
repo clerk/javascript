@@ -16,7 +16,7 @@ Add `align` to `Field.Description`, to center it under a centered control.
 
 The `lg` size of `Button`, `Input` and `InputGroup` keeps `sm` text and only adds height.
 
-`Otp` slots are square and at most 48px wide, so the row no longer stretches to fill its container. They shrink on a narrow screen and keep their shape, and the row is centered in a centered `Card`.
+`Otp` slots are square and at most 48px wide, so the row no longer stretches to fill its container. They shrink on a narrow screen and keep their shape, and the row is centered in a centered `Card`. Add `size='sm'` for 32px slots, and `groupSize` to split the slots into groups with a dash between them, like a device code.
 
 Export `InputContext`. `Input`, `InputGroup`, `Combobox.Input`, `PasswordInput` and `PhoneInput` read their size from it, and `SubmitButton` and `ProviderButton` read their size from `ButtonContext`. A control's own `size` wins.
 

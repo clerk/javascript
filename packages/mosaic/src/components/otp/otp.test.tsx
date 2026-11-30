@@ -231,4 +231,59 @@ describe('Mosaic Otp', () => {
     const group = screen.getByRole('group', { name: 'Verification code' });
     expect(group).toHaveClass('cl-otp', stylex.props(atoms.spaced).className ?? '');
   });
+
+  describe('groupSize', () => {
+    it('puts a dash between groups that screen readers skip', () => {
+      render(
+        <Otp
+          length={8}
+          groupSize={4}
+          aria-label='Device code'
+        />,
+      );
+
+      const dash = screen.getByText('-');
+      expect(dash).toHaveAttribute('aria-hidden', 'true');
+      expect(slots()[3].compareDocumentPosition(dash) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      expect(slots()[4].compareDocumentPosition(dash) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy();
+    });
+
+    it('ends with a shorter group when the length does not divide evenly', () => {
+      render(
+        <Otp
+          length={7}
+          groupSize={3}
+          aria-label='Code'
+        />,
+      );
+
+      expect(screen.getAllByText('-')).toHaveLength(2);
+    });
+
+    it('types and pastes across the dash as one code', async () => {
+      const user = userEvent.setup();
+      const onValueChange = vi.fn();
+      render(
+        <Otp
+          length={8}
+          groupSize={4}
+          pattern='alpha'
+          onValueChange={onValueChange}
+          aria-label='Device code'
+        />,
+      );
+
+      await user.click(slots()[0]);
+      await user.keyboard('BCDFG');
+      expect(slots()[4]).toHaveValue('G');
+      expect(slots()[5]).toHaveFocus();
+
+      await user.keyboard('{Backspace}{Backspace}');
+      expect(slots()[3]).toHaveFocus();
+
+      await user.click(slots()[0]);
+      await user.paste('BCDF-GHJK');
+      expect(onValueChange).toHaveBeenLastCalledWith('BCDFGHJK');
+    });
+  });
 });
