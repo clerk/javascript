@@ -189,8 +189,8 @@ for (const [pkg, relPaths] of changedByPackage) {
 
   const cmd = useLocalBin ? oxlintBin : 'pnpm';
   const args = useLocalBin
-    ? ['--quiet', '-c', spec.config, ...targetFiles]
-    : ['exec', 'oxlint', '--quiet', '-c', spec.config, ...targetFiles];
+    ? ['-c', spec.config, ...targetFiles]
+    : ['exec', 'oxlint', '-c', spec.config, ...targetFiles];
   const lintResult = spawnSync(cmd, args, { cwd: pkgDir, encoding: 'utf8' });
 
   if (lintResult.status !== 0) {
