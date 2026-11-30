@@ -102,12 +102,13 @@ export default {
         size: {
           type: 'ComboboxSize',
           doc: '`sm`, `md` or `lg`. Ignored inside an input group.',
-          default: "`'lg'` in a relaxed `Card`, else `'md'`",
+          default:
+            "The `InputGroup` size inside a group, else from `InputContext`, which a relaxed `Card` sets to `'lg'`, else `'md'`",
         },
         variant: {
           type: 'InputVariant',
           doc: 'The `Input` variant.',
-          default: '`ghost` in an input group, else `default`',
+          default: 'From `InputContext`, else `ghost` in an input group, else `default`',
         },
       },
     },

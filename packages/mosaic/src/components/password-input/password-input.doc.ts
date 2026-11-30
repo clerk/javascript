@@ -24,7 +24,7 @@ export default {
         size: {
           type: "'sm' | 'md' | 'lg'",
           doc: '`sm`, `md` or `lg`.',
-          default: "`'lg'` in a relaxed `Card`, else `'md'`",
+          default: "From `InputContext`, which a relaxed `Card` sets to `'lg'`, else `'md'`",
         },
         showPasswordLabel: { type: 'string', doc: 'The toggle name while the password is hidden.' },
         hidePasswordLabel: { type: 'string', doc: 'The toggle name while the password shows.' },

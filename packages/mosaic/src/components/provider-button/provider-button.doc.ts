@@ -51,7 +51,7 @@ export default {
         size: {
           type: "'xs' | 'sm' | 'md' | 'lg'",
           doc: '`xs`, `sm`, `md` or `lg`.',
-          default: "`'lg'` in a relaxed `Card`, else `'md'`",
+          default: "`'lg'` in a relaxed `Card`, one size below the group in an `InputGroup` addon, else `'md'`",
         },
       },
     },

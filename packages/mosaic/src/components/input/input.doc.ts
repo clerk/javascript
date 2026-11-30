@@ -21,12 +21,13 @@ export default {
         size: {
           type: "'sm' | 'md' | 'lg'",
           doc: '`sm`, `md` or `lg`.',
-          default: "`'lg'` in a relaxed `Card`, else `'md'`",
+          default:
+            "The `InputGroup` size inside a group, else from `InputContext`, which a relaxed `Card` sets to `'lg'`, else `'md'`",
         },
         variant: {
           type: 'InputVariant',
           doc: '`default` draws the field chrome. `ghost` keeps the sizing and leaves chrome and focus to the container.',
-          default: '`ghost` inside an `InputGroup`, else `default`',
+          default: 'From `InputContext`, else `ghost` inside an `InputGroup`, else `default`',
         },
       },
     },
@@ -46,7 +47,7 @@ export default {
   exports: {
     InputContext: {
       description:
-        'Sets default props for `Input`, `InputGroup`, `Combobox.Input`, `PasswordInput` and `PhoneInput` inside it. Props set on the control win.',
+        'Sets the default `size` of `Input`, `InputGroup`, `Combobox.Input`, `PasswordInput` and `PhoneInput` inside it, and the default `variant` of `Input` and `Combobox.Input`. A `size` or `variant` set on the control wins, and inside an `InputGroup` the group size wins.',
     },
   },
 } satisfies ComponentDoc<{ Input: InputProps }>;
