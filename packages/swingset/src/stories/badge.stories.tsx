@@ -1,5 +1,7 @@
 import type { BadgeProps } from '@clerk/mosaic/components/badge';
 import { Badge } from '@clerk/mosaic/components/badge';
+import { Icon } from '@clerk/mosaic/components/icon';
+import { Checkmark } from '@clerk/mosaic/icons/glyphs/checkmark';
 
 import type { StoryMeta } from '@/lib/types';
 
@@ -77,19 +79,10 @@ export function WithIcon(props: Record<string, unknown>) {
       {...knobsAsProps(props)}
       color='positive'
     >
-      <svg
-        width='10'
-        height='10'
-        viewBox='0 0 24 24'
-        fill='none'
-        stroke='currentColor'
-        strokeWidth='3'
-        strokeLinecap='round'
-        strokeLinejoin='round'
-        style={{ flexShrink: 0 }}
-      >
-        <path d='M20 6 9 17l-5-5' />
-      </svg>
+      <Icon
+        glyph={Checkmark}
+        size='inherit'
+      />
       Verified
     </Badge>
   );

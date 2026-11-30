@@ -3,8 +3,8 @@ import { render, screen } from '@testing-library/react';
 import React from 'react';
 import { describe, expect, it } from 'vitest';
 
-import { Badge } from './badge';
-import { BadgeContext } from './badge.context';
+import { Badge } from '../badge';
+import { BadgeContext } from '../badge.context';
 
 const atoms = stylex.create({
   spaced: { marginTop: '8px' },
