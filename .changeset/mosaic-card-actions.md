@@ -12,8 +12,6 @@ Add `spacing='tight'` to `Separator`, for the "or" divider between sign-in optio
 
 Add `align` to `Field.Description`, to center it under a centered control.
 
-`Field.Label` trims the space above its capital letters in browsers that support `text-box-trim`, so the gap above a label matches the gap around it.
-
 The `lg` size of `Button`, `Input` and `InputGroup` keeps `sm` text and only adds height.
 
 `Otp` slots are square and at most 48px wide, so the row no longer stretches to fill its container. They shrink on a narrow screen and keep their shape, and the row is centered in a centered `Card`. Add `size='sm'` for 32px slots, and `groupSize` to split the slots into groups with a dash between them, like a device code.
