@@ -1,27 +1,55 @@
-import * as OrganizationProfileGeneralPanelStories from './organization-profile-general-panel.stories';
+import * as Stories from './organization-profile-general-panel.stories';
 
-# Organization Profile General Panel
+# OrganizationProfileGeneralPanel
 
-The General tab panel of the Organization Profile — composes the organization-level sections shown under "General".
+The organization's General page: its details, and the danger zone under them.
 
 <Story
   name='Default'
-  storyModule={OrganizationProfileGeneralPanelStories}
+  storyModule={Stories}
   composition={[
-    {
-      name: 'OrganizationProfileProfileSection',
-      href: '/organization/organization-profile-profile-section',
-      layer: 'Organization',
-    },
-    {
-      name: 'OrganizationProfileLeaveSection',
-      href: '/organization/organization-profile-leave-section',
-      layer: 'Organization',
-    },
-    {
-      name: 'OrganizationProfileDeleteSection',
-      href: '/organization/organization-profile-delete-section',
-      layer: 'Organization',
-    },
+    { name: 'Organization details', href: '/organization-profile/organization-profile-profile-section', layer: 'Organization Profile' },
+    { name: 'Danger zone', href: '/organization-profile/organization-profile-danger-section', layer: 'Organization Profile' },
   ]}
+/>
+
+## Usage
+
+`OrganizationProfileGeneralPanel` renders the General title with the organization details and danger zone sections. Each section shows itself only when there is an active organization.
+
+```tsx
+import { OrganizationProfileGeneralPanel } from '@clerk/mosaic/features/organization-profile/organization-profile-general-panel';
+
+<OrganizationProfileGeneralPanel />;
+```
+
+Pass sections as children to choose which ones render and in what order.
+
+```tsx
+import { OrganizationProfileGeneralPanel } from '@clerk/mosaic/features/organization-profile/organization-profile-general-panel';
+import { OrganizationProfileProfileSection } from '@clerk/mosaic/features/organization-profile/organization-profile-profile-section/organization-profile-profile-section';
+
+<OrganizationProfileGeneralPanel>
+  <OrganizationProfileProfileSection />
+</OrganizationProfileGeneralPanel>;
+```
+
+Wrap the panel in `OrganizationProfileProvider` to set where the user goes after leaving or deleting the organization.
+
+```tsx
+import { OrganizationProfileGeneralPanel } from '@clerk/mosaic/features/organization-profile/organization-profile-general-panel';
+import { OrganizationProfileProvider } from '@clerk/mosaic/features/organization-profile/organization-profile.provider';
+
+<OrganizationProfileProvider afterLeaveOrganizationUrl='/'>
+  <OrganizationProfileGeneralPanel />
+</OrganizationProfileProvider>;
+```
+
+## Without the danger zone
+
+The panel shows only the organization details, read-only.
+
+<Story
+  name='ReadOnly'
+  storyModule={Stories}
 />

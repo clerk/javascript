@@ -15,7 +15,7 @@ import { useSupportEmail } from '../../hooks/useSupportEmail';
 import type { LocalizationKey } from '../../localization';
 import { useRouter } from '../../router';
 import { navigateOnSignInProtectGate } from './handleProtectCheck';
-import { isResetPasswordStrategy } from './utils';
+import { isResettingPassword } from './utils';
 
 export type SignInFactorTwoCodeCard = Pick<VerificationCodeCardProps, 'onShowAlternativeMethodsClicked'> & {
   showClientTrustNotice?: boolean;
@@ -32,10 +32,6 @@ type SignInFactorTwoCodeFormProps = SignInFactorTwoCodeCard & {
   resendButton?: LocalizationKey;
 };
 
-const isResettingPassword = (resource: SignInResource) =>
-  isResetPasswordStrategy(resource.firstFactorVerification?.strategy) &&
-  resource.firstFactorVerification?.status === 'verified';
-
 export const SignInFactorTwoCodeForm = (props: SignInFactorTwoCodeFormProps) => {
   const env = useEnvironment();
   const signIn = useCoreSignIn();
@@ -46,6 +42,8 @@ export const SignInFactorTwoCodeForm = (props: SignInFactorTwoCodeFormProps) => 
   const supportEmail = useSupportEmail();
   const clerk = useClerk();
 
+  const signInAsDifferentUser = () => navigate('../');
+
   // Only show the new device verification notice if the user is new
   // and no attributes are explicitly used for second factor.
   // Retained for backwards compatibility.
@@ -55,14 +53,6 @@ export const SignInFactorTwoCodeForm = (props: SignInFactorTwoCodeFormProps) => 
     );
     return signIn.clientTrustState === 'new' && !anyAttributeUsedForSecondFactor;
   }, [signIn.clientTrustState, env.userSettings.attributes]);
-
-  React.useEffect(() => {
-    if (props.factorAlreadyPrepared) {
-      return;
-    }
-
-    void prepare?.();
-  }, []);
 
   const prepare = props.prepare
     ? () => {
@@ -115,6 +105,14 @@ export const SignInFactorTwoCodeForm = (props: SignInFactorTwoCodeFormProps) => 
       });
   };
 
+  React.useEffect(() => {
+    if (props.factorAlreadyPrepared) {
+      return;
+    }
+
+    void prepare?.();
+  }, []);
+
   return (
     <VerificationCodeCard
       cardTitle={props.cardTitle}
@@ -134,6 +132,7 @@ export const SignInFactorTwoCodeForm = (props: SignInFactorTwoCodeFormProps) => 
       profileImageUrl={signIn.userData.imageUrl}
       identityPreviewEditButtonAriaLabel={localizationKeys('identityPreviewEditButton__identifier')}
       onShowAlternativeMethodsClicked={props.onShowAlternativeMethodsClicked}
+      onDifferentAccountClicked={signInAsDifferentUser}
     >
       {isResettingPassword(signIn) && (
         <Text

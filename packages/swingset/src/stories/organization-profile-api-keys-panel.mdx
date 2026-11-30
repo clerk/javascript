@@ -1,17 +1,22 @@
-import * as OrganizationProfileApiKeysPanelStories from './organization-profile-api-keys-panel.stories';
+import * as Stories from './organization-profile-api-keys-panel.stories';
 
-# Organization Profile API Keys Panel
+# OrganizationProfileApiKeysPanel
 
-The API keys tab panel of the Organization Profile — lists an organization's API keys and owns the create and revoke flows. It gates on `org:sys_api_keys:read` to view and `org:sys_api_keys:manage` to create or revoke.
+The API keys panel lists the keys that belong to the active organization under the panel title. It renders `APIKeysTable` with the active organization as the subject, and passes `perPage` and `showDescription` through to it.
+
+## Example
 
 <Story
   name='Default'
-  storyModule={OrganizationProfileApiKeysPanelStories}
+  storyModule={Stories}
   composition={[
-    {
-      name: 'OrganizationProfile',
-      href: '/organization/organization-profile',
-      layer: 'Organization',
-    },
+    { name: 'Panel', href: '/components/panel', layer: 'Components' },
+    { name: 'APIKeysTable', href: '/misc/api-keys-table', layer: 'Misc' },
   ]}
 />
+
+## Examples
+
+### Empty
+
+<Story name='Empty' storyModule={Stories} />

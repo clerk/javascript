@@ -1,5 +1,5 @@
 import { http, HttpResponse } from 'msw';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import jwksJson from '../../fixtures/jwks.json';
 import userJson from '../../fixtures/user.json';
@@ -41,6 +41,30 @@ describe('api.client', () => {
     expect(response.publicMetadata.zodiac_sign).toBe('leo');
   });
 
+  it('parses the deprovisioned flag on a user, defaulting to false when absent', async () => {
+    server.use(
+      http.get(
+        `https://api.clerk.test/v1/users/user_deprovisioned`,
+        validateHeaders(() => {
+          return HttpResponse.json({ ...userJson, deprovisioned: true });
+        }),
+      ),
+      http.get(
+        `https://api.clerk.test/v1/users/user_deadbeef`,
+        validateHeaders(() => {
+          return HttpResponse.json(userJson);
+        }),
+      ),
+    );
+
+    const deprovisionedUser = await apiClient.users.getUser('user_deprovisioned');
+    const user = await apiClient.users.getUser('user_deadbeef');
+
+    expect(deprovisionedUser.deprovisioned).toBe(true);
+    expect(deprovisionedUser.banned).toBe(false);
+    expect(user.deprovisioned).toBe(false);
+  });
+
   it('executes 2 backend API request for users.getUserList()', async () => {
     server.use(
       http.get(
@@ -52,20 +76,333 @@ describe('api.client', () => {
       http.get(
         `https://api.clerk.test/v1/users/count`,
         validateHeaders(() => {
-          return HttpResponse.json({ object: 'total_count', total_count: 2 });
+          return HttpResponse.json({ object: 'total_count', total_count: 7 });
         }),
       ),
     );
     const { data, totalCount } = await apiClient.users.getUserList({
       offset: 2,
-      limit: 5,
+      limit: 1,
       userId: ['user_cafebabe'],
     });
 
     expect(data[0].firstName).toBe('John');
     expect(data[0].id).toBe('user_cafebabe');
     expect(data.length).toBe(1);
+    expect(totalCount).toBe(7);
+  });
+
+  // The list endpoint answers with `usersToReturn` users and the count endpoint
+  // answers 99, so a totalCount of 99 means the count was used and any other
+  // value means the page gave the total.
+  it.each([
+    { name: 'a page shorter than its limit', params: { limit: 5 }, usersToReturn: 2, totalCount: 2 },
+    { name: 'a short page at an offset', params: { limit: 5, offset: 10 }, usersToReturn: 2, totalCount: 12 },
+    { name: 'no users at offset 0, without a limit', params: {}, usersToReturn: 0, totalCount: 0 },
+    { name: 'no users at offset 0, with a limit', params: { limit: 5 }, usersToReturn: 0, totalCount: 0 },
+    { name: 'a full page', params: { limit: 2 }, usersToReturn: 2, totalCount: 99 },
+    { name: 'no users past offset 0', params: { limit: 5, offset: 10 }, usersToReturn: 0, totalCount: 99 },
+    { name: 'users without a limit', params: {}, usersToReturn: 2, totalCount: 99 },
+    { name: 'a limit the API replaces with its default', params: { limit: 501 }, usersToReturn: 2, totalCount: 99 },
+    {
+      name: 'a page after a cursor',
+      params: { limit: 5, startingAfter: 'user_previous' },
+      usersToReturn: 2,
+      totalCount: 99,
+    },
+  ])('users.getUserList() returns totalCount $totalCount for $name', async ({ params, usersToReturn, totalCount }) => {
+    server.use(
+      http.get(
+        `https://api.clerk.test/v1/users`,
+        validateHeaders(() => {
+          return HttpResponse.json(Array.from({ length: usersToReturn }, () => userJson));
+        }),
+      ),
+      http.get(
+        `https://api.clerk.test/v1/users/count`,
+        validateHeaders(() => {
+          return HttpResponse.json({ object: 'total_count', total_count: 99 });
+        }),
+      ),
+    );
+
+    const response = await apiClient.users.getUserList({ ...params, query: 'john' });
+
+    expect(response.data.length).toBe(usersToReturn);
+    expect(response.totalCount).toBe(totalCount);
+  });
+
+  it('users.getUserList() does not wait for the count when the page gives the total', async () => {
+    let releaseCount = () => {};
+    const countHeld = new Promise<void>(resolve => {
+      releaseCount = resolve;
+    });
+    server.use(
+      http.get(
+        `https://api.clerk.test/v1/users`,
+        validateHeaders(() => {
+          return HttpResponse.json([userJson]);
+        }),
+      ),
+      http.get(`https://api.clerk.test/v1/users/count`, async () => {
+        await countHeld;
+        return HttpResponse.json({ object: 'total_count', total_count: 99 });
+      }),
+    );
+
+    const response = await apiClient.users.getUserList({ query: 'john', limit: 5 });
+    releaseCount();
+
+    expect(response.totalCount).toBe(1);
+  });
+
+  it('users.getUserList() succeeds when the count fails and the page gives the total', async () => {
+    server.use(
+      http.get(
+        `https://api.clerk.test/v1/users`,
+        validateHeaders(() => {
+          return HttpResponse.json([userJson]);
+        }),
+      ),
+      http.get(`https://api.clerk.test/v1/users/count`, () => {
+        return HttpResponse.json({ errors: [{ code: 'internal_clerk_error', message: 'boom' }] }, { status: 500 });
+      }),
+    );
+
+    const response = await apiClient.users.getUserList({ query: 'john', limit: 5 });
+
+    expect(response.data.length).toBe(1);
+    expect(response.totalCount).toBe(1);
+  });
+
+  it('users.getUserList() fails when the count fails and the page is full', async () => {
+    server.use(
+      http.get(
+        `https://api.clerk.test/v1/users`,
+        validateHeaders(() => {
+          return HttpResponse.json([userJson]);
+        }),
+      ),
+      http.get(`https://api.clerk.test/v1/users/count`, () => {
+        return HttpResponse.json({ errors: [{ code: 'internal_clerk_error', message: 'boom' }] }, { status: 500 });
+      }),
+    );
+
+    await expect(apiClient.users.getUserList({ query: 'john', limit: 1 })).rejects.toMatchObject({ status: 500 });
+  });
+
+  it('executes 1 backend API request for users.getUserListWithoutCount()', async () => {
+    let countRequests = 0;
+    server.use(
+      http.get(
+        `https://api.clerk.test/v1/users`,
+        validateHeaders(({ request }) => {
+          const url = new URL(request.url);
+          expect(url.searchParams.get('query')).toBe('john');
+          expect(url.searchParams.get('limit')).toBe('1');
+          expect(url.searchParams.get('offset')).toBe('2');
+          return HttpResponse.json([userJson]);
+        }),
+      ),
+      http.get(`https://api.clerk.test/v1/users/count`, () => {
+        countRequests++;
+        return HttpResponse.json({ object: 'total_count', total_count: 2 });
+      }),
+    );
+
+    // The page is full, so getUserList() would have to wait for the count here.
+    const response = await apiClient.users.getUserListWithoutCount({
+      query: 'john',
+      offset: 2,
+      limit: 1,
+    });
+
+    expect(response).toEqual({ data: [expect.objectContaining({ id: 'user_cafebabe', firstName: 'John' })] });
+    expect(countRequests).toBe(0);
+  });
+
+  it('sends startingAfter only to the users list request', async () => {
+    server.use(
+      http.get(
+        `https://api.clerk.test/v1/users`,
+        validateHeaders(({ request }) => {
+          const url = new URL(request.url);
+          expect(url.searchParams.get('starting_after')).toBe('user_previous');
+          expect(url.searchParams.has('startingAfter')).toBe(false);
+          return HttpResponse.json([userJson]);
+        }),
+      ),
+      http.get(
+        `https://api.clerk.test/v1/users/count`,
+        validateHeaders(({ request }) => {
+          const url = new URL(request.url);
+          expect(url.searchParams.has('starting_after')).toBe(false);
+          expect(url.searchParams.has('startingAfter')).toBe(false);
+          return HttpResponse.json({ object: 'total_count', total_count: 2 });
+        }),
+      ),
+    );
+
+    const { data, totalCount } = await apiClient.users.getUserList({
+      startingAfter: 'user_previous',
+      orderBy: '-created_at',
+    });
+
+    expect(data[0].id).toBe('user_cafebabe');
     expect(totalCount).toBe(2);
+  });
+
+  it('executes 1 backend API request for users.searchUsers()', async () => {
+    const countHandler = vi.fn(() => HttpResponse.json({ object: 'total_count', total_count: 2 }));
+    server.use(
+      http.get(
+        `https://api.clerk.test/v1/users`,
+        validateHeaders(({ request }) => {
+          const url = new URL(request.url);
+          expect(url.searchParams.get('pagination')).toBe('cursor');
+          expect(url.searchParams.get('starting_after')).toBe('cursor_previous');
+          expect(url.searchParams.get('remaining_count')).toBe('1000');
+          expect(url.searchParams.get('order_by')).toBe('first_name');
+          expect(url.searchParams.getAll('metadata').map(filter => JSON.parse(filter))).toEqual([
+            { scope: 'public', key: 'plan', match: 'equals', value: 'pro' },
+            { scope: 'private', key: 'trial', match: 'exists', negate: true },
+          ]);
+          return HttpResponse.json({
+            data: [userJson],
+            cursor: {
+              starting_after: 'cursor_next',
+              ending_before: 'cursor_before',
+              has_next_page: true,
+              remaining_count_at_least: 1000,
+            },
+          });
+        }),
+      ),
+      http.get(`https://api.clerk.test/v1/users/count`, validateHeaders(countHandler)),
+    );
+
+    const { data, cursor } = await apiClient.users.searchUsers({
+      startingAfter: 'cursor_previous',
+      remainingCount: 1000,
+      orderBy: 'first_name',
+      metadata: [
+        { scope: 'public', key: 'plan', match: 'equals', value: 'pro' },
+        { scope: 'private', key: 'trial', match: 'exists', negate: true },
+      ],
+    });
+
+    expect(data.length).toBe(1);
+    expect(data[0].id).toBe('user_cafebabe');
+    expect(data[0].firstName).toBe('John');
+    expect(cursor).toEqual({
+      startingAfter: 'cursor_next',
+      endingBefore: 'cursor_before',
+      hasNextPage: true,
+      remainingCountAtLeast: 1000,
+    });
+    expect(countHandler).not.toHaveBeenCalled();
+  });
+
+  it('sends endingBefore as ending_before for users.searchUsers()', async () => {
+    server.use(
+      http.get(
+        `https://api.clerk.test/v1/users`,
+        validateHeaders(({ request }) => {
+          const url = new URL(request.url);
+          expect(url.searchParams.get('pagination')).toBe('cursor');
+          expect(url.searchParams.get('ending_before')).toBe('cursor_before');
+          expect(url.searchParams.has('starting_after')).toBe(false);
+          return HttpResponse.json({
+            data: [userJson],
+            cursor: { starting_after: 'cursor_next', ending_before: null, has_next_page: true },
+          });
+        }),
+      ),
+    );
+
+    const { cursor } = await apiClient.users.searchUsers({ endingBefore: 'cursor_before' });
+
+    expect(cursor.endingBefore).toBeNull();
+    expect(cursor.hasNextPage).toBe(true);
+  });
+
+  it('returns the exact remaining count and a null cursor on the last page of users.searchUsers()', async () => {
+    server.use(
+      http.get(
+        `https://api.clerk.test/v1/users`,
+        validateHeaders(({ request }) => {
+          const url = new URL(request.url);
+          expect(url.searchParams.get('pagination')).toBe('cursor');
+          expect(url.searchParams.get('remaining_count')).toBe('exact');
+          return HttpResponse.json({
+            data: [userJson],
+            cursor: { starting_after: null, ending_before: null, has_next_page: false, remaining_count_exact: 1 },
+          });
+        }),
+      ),
+    );
+
+    const { data, cursor } = await apiClient.users.searchUsers({ remainingCount: 'exact' });
+
+    expect(data.length).toBe(1);
+    expect(cursor).toEqual({ startingAfter: null, endingBefore: null, hasNextPage: false, remainingCountExact: 1 });
+  });
+
+  it('sends the filters only users.searchUsers() takes as snake_case query params', async () => {
+    server.use(
+      http.get(
+        `https://api.clerk.test/v1/users`,
+        validateHeaders(({ request }) => {
+          const url = new URL(request.url);
+          expect(url.searchParams.get('pagination')).toBe('cursor');
+          expect(url.searchParams.get('provider')).toBe('oauth_google');
+          expect(url.searchParams.getAll('provider_user_id')).toEqual(['123', '456']);
+          expect(url.searchParams.get('email_address_query')).toBe('ello');
+          expect(url.searchParams.get('phone_number_query')).toBe('555');
+          expect(url.searchParams.get('username_query')).toBe('cool');
+          expect(url.searchParams.get('name_query')).toBe('john');
+          expect(url.searchParams.get('banned')).toBe('false');
+          expect(url.searchParams.get('deprovisioned')).toBe('true');
+          return HttpResponse.json({
+            data: [userJson],
+            cursor: { starting_after: null, ending_before: null, has_next_page: false },
+          });
+        }),
+      ),
+    );
+
+    const { data } = await apiClient.users.searchUsers({
+      provider: 'oauth_google',
+      providerUserId: ['123', '456'],
+      emailAddressQuery: 'ello',
+      phoneNumberQuery: '555',
+      usernameQuery: 'cool',
+      nameQuery: 'john',
+      banned: false,
+      deprovisioned: true,
+    });
+
+    expect(data.length).toBe(1);
+  });
+
+  it('sends pagination=cursor for users.searchUsers() called without params', async () => {
+    server.use(
+      http.get(
+        `https://api.clerk.test/v1/users`,
+        validateHeaders(({ request }) => {
+          expect([...new URL(request.url).searchParams.entries()]).toEqual([['pagination', 'cursor']]);
+          return HttpResponse.json({
+            data: [],
+            cursor: { starting_after: null, ending_before: null, has_next_page: false },
+          });
+        }),
+      ),
+    );
+
+    const { data, cursor } = await apiClient.users.searchUsers();
+
+    expect(data).toEqual([]);
+    expect(cursor.hasNextPage).toBe(false);
   });
 
   it('executes users.getUserList() with last_sign_in_at filters', async () => {

@@ -1,0 +1,91 @@
+import * as Stories from './oauth-consent.stories';
+
+# OAuthConsent
+
+Asks the signed-in user whether an OAuth application may access their account. `OAuthConsent` reads the client, scopes and redirect URI from the `client_id`, `scope` and `redirect_uri` URL parameters unless props set them, and posts the answer to Clerk with the other URL parameters forwarded. Every scope starts checked, and the user can clear any of them except `offline_access`; only the checked scopes are posted. When the application asks for `user:org:read` and it stays checked, the user picks which organization to grant. It renders `fallback` until Clerk loads, a skeleton of the consent card until the consent details load, and nothing when nobody is signed in.
+
+## Example
+
+Switch between loading, the consent screen and an error to see the card animate between them. Loading shows the consent card as a skeleton.
+
+<Story
+  name='Default'
+  storyModule={Stories}
+  composition={[
+    { name: 'Card', href: '/components/card', layer: 'Components' },
+    { name: 'Flow', href: '/components/flow', layer: 'Components' },
+    { name: 'Skeleton', href: '/components/skeleton', layer: 'Components' },
+    { name: 'EmptyState', href: '/components/empty-state', layer: 'Components' },
+    { name: 'Checkbox', href: '/components/checkbox', layer: 'Components' },
+    { name: 'Badge', href: '/components/badge', layer: 'Components' },
+    { name: 'Input', href: '/components/input', layer: 'Components' },
+    { name: 'Button', href: '/components/button', layer: 'Components' },
+    { name: 'Dialog', href: '/components/dialog', layer: 'Components' },
+    { name: 'Field', href: '/components/field', layer: 'Components' },
+    { name: 'Radio', href: '/components/radio', layer: 'Components' },
+    { name: 'Select', href: '/components/select', layer: 'Components' },
+    { name: 'Avatar', href: '/components/avatar', layer: 'Components' },
+    { name: 'Text', href: '/components/text', layer: 'Components' },
+    { name: 'Tooltip', href: '/components/tooltip', layer: 'Components' },
+  ]}
+/>
+
+## Usage
+
+```tsx
+import { OAuthConsent } from '@clerk/mosaic/features/oauth-consent/oauth-consent';
+
+<OAuthConsent />;
+```
+
+## Props
+
+| Prop            | Type     | Default                      |
+| --------------- | -------- | ---------------------------- |
+| `oauthClientId` | `string` | The `client_id` parameter    |
+| `scope`         | `string` | The `scope` parameter        |
+| `redirectUrl`   | `string` | The `redirect_uri` parameter |
+
+## Examples
+
+### Many scopes
+
+A long scope list scrolls inside its box, with the edges fading while there is more to see.
+
+<Story name='ManyScopes' storyModule={Stories} />
+
+### Single organization
+
+The default. `organizationSelection` with `organizationId` shows a plain select, and the form posts the one picked `organization_id`.
+
+<Story name='SingleOrganization' storyModule={Stories} />
+
+### Multiple organizations
+
+The view only, for when the backend accepts more than one organization. `multiple: true` with a `limit` lets the user pick up to that many organizations. Once the limit is picked, the rest are disabled, and the select reads as a count once more than one is picked. Allow stays disabled while none is picked. The form posts the picked organizations as one space-separated `organization_id`.
+
+<Story name='MultipleOrganizations' storyModule={Stories} />
+
+### Organization access
+
+The view only. `multiple: true` with `access` asks whether to grant all organizations or only selected ones. All posts every organization; only selected shows the multi-select, and Allow stays disabled until one is picked.
+
+<Story name='OrganizationAccess' storyModule={Stories} />
+
+### Offline access
+
+Requesting `offline_access` lists that scope as required, so it stays checked, and adds a note that the user stays signed in.
+
+<Story name='OfflineAccess' storyModule={Stories} />
+
+### Unverified app
+
+An application that registered itself through dynamic client registration chose its own name and logo, so a warning says they are not verified.
+
+<Story name='UnverifiedApp' storyModule={Stories} />
+
+### Metadata document
+
+An application whose details come from a client metadata document names the host that published them.
+
+<Story name='MetadataDocument' storyModule={Stories} />

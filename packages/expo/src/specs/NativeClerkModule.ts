@@ -1,17 +1,16 @@
 import { requireOptionalNativeModule } from 'expo';
 
-export interface Spec {
-  // Exposed by Expo Modules EventEmitter for internal native client change events.
+import type {
+  NativeAuthFlowModule,
+  NativeClientSyncModule,
+  NativeUpdateRequiredViewModule,
+} from './NativeClerkModule.types';
+
+export interface Spec
+  extends NativeAuthFlowModule, Partial<NativeClientSyncModule>, Partial<NativeUpdateRequiredViewModule> {
+  // Exposed by Expo Modules EventEmitter for the internal `clerkNativeClientInvalidated` event.
   // This is not part of the public @clerk/expo API.
   addListener?(eventName: string, listener?: (...args: unknown[]) => void): { remove: () => void };
-  configure(publishableKey: string, bearerToken: string | null): Promise<void>;
-  getClientToken(): Promise<string | null>;
-  syncClientStateFromJs(
-    deviceToken: string | null,
-    sourceId: string | null,
-    didChangeClient: boolean,
-    didChangeDeviceToken: boolean,
-  ): Promise<void>;
 }
 
 export default requireOptionalNativeModule<Spec>('ClerkExpo');

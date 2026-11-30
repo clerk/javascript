@@ -98,6 +98,7 @@ describe('OAuthConsent', () => {
 
     await waitFor(() => {
       expect(getByText('Clerk CLI')).toBeVisible();
+      expect(getByText('This will allow Clerk CLI access to:')).toBeVisible();
       expect(getByText('View your identity')).toBeVisible();
       expect(getByText('Access your email address')).toBeVisible();
     });
@@ -106,6 +107,31 @@ describe('OAuthConsent', () => {
       oauthClientId: 'client_test',
       redirectUri: 'https://app.example/callback',
     });
+  });
+
+  it('toggles only the selected scope when its description is clicked', async () => {
+    const { wrapper, fixtures, props } = await createFixtures(f => {
+      f.withUser({ email_addresses: ['jane@example.com'] });
+    });
+
+    props.setProps({ componentName: 'OAuthConsent' } as any);
+    mockOAuthApplication(fixtures.clerk, {
+      getConsentInfo: vi.fn().mockResolvedValue(fakeConsentInfo),
+    });
+
+    const { findByRole, getByText, userEvent, baseElement } = render(<OAuthConsent />, { wrapper });
+
+    const identity = await findByRole('checkbox', { name: 'View your identity' });
+    const email = await findByRole('checkbox', { name: 'Access your email address' });
+    expect(identity).toBeChecked();
+    expect(email).toBeChecked();
+    expect(email).toHaveClass('cl-listGroupItemCheckbox');
+
+    await userEvent.click(getByText('Access your email address'));
+
+    expect(email).not.toBeChecked();
+    expect(identity).toBeChecked();
+    expect(new FormData(baseElement.querySelector('form')!).getAll('scope')).toEqual(['openid']);
   });
 
   it('identifies private metadata as potentially sensitive data set by the Clerk application', async () => {
@@ -124,6 +150,33 @@ describe('OAuthConsent', () => {
       expect(getByText('Your private metadata set by TestApp, which may include sensitive information')).toBeVisible();
     });
     expect(queryByText('Your private metadata')).toBeNull();
+  });
+
+  it('keeps offline_access checked and disabled when it is the only requested scope', async () => {
+    const { wrapper, fixtures, props } = await createFixtures(f => {
+      f.withUser({ email_addresses: ['jane@example.com'] });
+    });
+
+    props.setProps({ componentName: 'OAuthConsent' } as any);
+    mockOAuthApplication(fixtures.clerk, {
+      getConsentInfo: vi.fn().mockResolvedValue({
+        ...fakeConsentInfo,
+        scopes: [{ scope: 'offline_access', description: 'Offline access', requiresConsent: true }],
+      }),
+    });
+
+    const { getByText, findByRole, baseElement, userEvent } = render(<OAuthConsent />, { wrapper });
+
+    await waitFor(() => {
+      expect(getByText(/You'll stay signed in until you sign out or revoke access\./)).toBeVisible();
+    });
+    const checkbox = await findByRole('checkbox', { name: 'Offline access' });
+    expect(checkbox).toBeChecked();
+    expect(checkbox).toBeDisabled();
+    await userEvent.click(getByText('Offline access'));
+    expect(checkbox).toBeChecked();
+    const form = baseElement.querySelector('form')!;
+    expect(new FormData(form).getAll('scope')).toEqual(['offline_access']);
   });
 
   it('supports localizing the private metadata scope description', async () => {
@@ -234,6 +287,129 @@ describe('OAuthConsent', () => {
     expect(submitted).toBe(true);
   });
 
+  describe('scope selection', () => {
+    it.each(['Allow', 'Deny'])('submits only checked scopes on %s and preserves OAuth parameters', async action => {
+      const search =
+        '?client_id=client_test&redirect_uri=https%3A%2F%2Fapp.example%2Fcallback&scope=openid+email&scope=email&state=original_state&nonce=original_nonce&code_challenge=challenge&code_challenge_method=S256&resource=https%3A%2F%2Fmcp.example&consented=true';
+      window.location.search = search;
+      window.location.href = `https://app.example/${search}`;
+
+      const { wrapper, fixtures, props } = await createFixtures(f => {
+        f.withUser({ email_addresses: ['jane@example.com'] });
+      });
+      props.setProps({ componentName: 'OAuthConsent' } as any);
+      mockOAuthApplication(fixtures.clerk, { getConsentInfo: vi.fn().mockResolvedValue(fakeConsentInfo) });
+
+      const { findByRole, getByRole, baseElement, userEvent } = render(<OAuthConsent />, { wrapper });
+      const email = await findByRole('checkbox', { name: 'Access your email address' });
+      expect(email).toBeChecked();
+      expect(getByRole('checkbox', { name: 'View your identity' })).toBeChecked();
+      await userEvent.click(email);
+
+      const form = baseElement.querySelector('form')!;
+      const submitted = vi.fn();
+      form.addEventListener('submit', event => {
+        event.preventDefault();
+        submitted(new FormData(form, event.submitter));
+      });
+      await userEvent.click(getByRole('button', { name: action }));
+
+      expect(submitted).toHaveBeenCalledOnce();
+      const data = submitted.mock.calls[0][0] as FormData;
+      expect(data.getAll('scope')).toEqual(['openid']);
+      expect(data.getAll('consented')).toEqual([action === 'Allow' ? 'true' : 'false']);
+      expect(data.get('client_id')).toBe('client_test');
+      expect(data.get('redirect_uri')).toBe('https://app.example/callback');
+      expect(data.get('state')).toBe('original_state');
+      expect(data.get('nonce')).toBe('original_nonce');
+      expect(data.get('code_challenge')).toBe('challenge');
+      expect(data.get('code_challenge_method')).toBe('S256');
+      expect(data.get('resource')).toBe('https://mcp.example');
+    });
+
+    it('lets users select a scope again with the keyboard', async () => {
+      const { wrapper, fixtures, props } = await createFixtures(f => {
+        f.withUser({ email_addresses: ['jane@example.com'] });
+      });
+      props.setProps({ componentName: 'OAuthConsent' } as any);
+      mockOAuthApplication(fixtures.clerk, { getConsentInfo: vi.fn().mockResolvedValue(fakeConsentInfo) });
+
+      const { findByRole, baseElement, userEvent } = render(<OAuthConsent />, { wrapper });
+      const checkbox = await findByRole('checkbox', { name: 'Access your email address' });
+      await userEvent.click(checkbox);
+      expect(checkbox).not.toBeChecked();
+      await userEvent.keyboard(' ');
+      expect(checkbox).toBeChecked();
+      expect(new FormData(baseElement.querySelector('form')!).getAll('scope')).toEqual(['openid email']);
+      expect(fixtures.clerk.oauthApplication.getConsentInfo).toHaveBeenCalledOnce();
+    });
+
+    it.each([false, true])(
+      'submits offline_access alone when all optional scopes are cleared (returned: %s)',
+      async returned => {
+        const { wrapper, fixtures, props } = await createFixtures(f => {
+          f.withUser({ email_addresses: ['jane@example.com'] });
+        });
+        props.setProps({ componentName: 'OAuthConsent' } as any);
+        mockOAuthApplication(fixtures.clerk, {
+          getConsentInfo: vi.fn().mockResolvedValue({
+            ...fakeConsentInfo,
+            scopes: [
+              ...fakeConsentInfo.scopes,
+              ...(returned ? [{ scope: 'offline_access', description: 'Offline access', requiresConsent: true }] : []),
+            ],
+          }),
+        });
+
+        const { findByRole, getByRole, queryByRole, baseElement, userEvent } = render(<OAuthConsent />, { wrapper });
+        await userEvent.click(await findByRole('checkbox', { name: 'View your identity' }));
+        await userEvent.click(getByRole('checkbox', { name: 'Access your email address' }));
+        if (returned) {
+          const offline = getByRole('checkbox', { name: 'Offline access' });
+          expect(offline).toBeChecked();
+          expect(offline).toBeDisabled();
+        } else {
+          expect(queryByRole('checkbox', { name: 'Offline access' })).toBeNull();
+        }
+        expect(getByRole('button', { name: 'Allow' })).toBeEnabled();
+        expect(new FormData(baseElement.querySelector('form')!).getAll('scope')).toEqual(['offline_access']);
+      },
+    );
+
+    it('does not treat requiresConsent as a required-scope flag', async () => {
+      const { wrapper, fixtures, props } = await createFixtures(f => {
+        f.withUser({ email_addresses: ['jane@example.com'] });
+      });
+      props.setProps({ componentName: 'OAuthConsent' } as any);
+      mockOAuthApplication(fixtures.clerk, {
+        getConsentInfo: vi.fn().mockResolvedValue({
+          ...fakeConsentInfo,
+          scopes: [{ scope: 'email', description: 'Access your email address', requiresConsent: false }],
+        }),
+      });
+
+      const { findByRole, userEvent } = render(<OAuthConsent />, { wrapper });
+      const checkbox = await findByRole('checkbox', { name: 'Access your email address' });
+      expect(checkbox).toBeEnabled();
+      await userEvent.click(checkbox);
+      expect(checkbox).not.toBeChecked();
+    });
+
+    it('clears scope choices when the OAuth client changes', async () => {
+      const { wrapper, fixtures, props } = await createFixtures(f => {
+        f.withUser({ email_addresses: ['jane@example.com'] });
+      });
+      props.setProps({ componentName: 'OAuthConsent' } as any);
+      mockOAuthApplication(fixtures.clerk, { getConsentInfo: vi.fn().mockResolvedValue(fakeConsentInfo) });
+
+      const { findByRole, getByRole, rerender, userEvent } = render(<OAuthConsent />, { wrapper });
+      await userEvent.click(await findByRole('checkbox', { name: 'Access your email address' }));
+      props.setProps({ componentName: 'OAuthConsent', oauthClientId: 'another_client' } as any);
+      rerender(<OAuthConsent />);
+      await waitFor(() => expect(getByRole('checkbox', { name: 'Access your email address' })).toBeChecked());
+    });
+  });
+
   it('renders nothing when unauthenticated', async () => {
     const { wrapper, fixtures, props } = await createFixtures();
 
@@ -306,7 +482,7 @@ describe('OAuthConsent', () => {
 
     mockOAuthApplication(fixtures.clerk, { getConsentInfo: vi.fn().mockResolvedValue(fakeConsentInfo) });
 
-    const { getByText, baseElement } = render(<OAuthConsent />, { wrapper });
+    const { getByText, getByRole, baseElement, userEvent } = render(<OAuthConsent />, { wrapper });
 
     // Context values win: the displayed name is the accounts portal one, not 'Clerk CLI'.
     await waitFor(() => expect(getByText('Accounts Portal App')).toBeVisible());
@@ -317,12 +493,58 @@ describe('OAuthConsent', () => {
     const forwardedInputs = form.querySelectorAll('input[type="hidden"]');
     expect(forwardedInputs.length).toBe(0);
 
+    const checkbox = getByRole('checkbox', { name: 'Identity' });
+    expect(checkbox).toBeChecked();
+    expect(checkbox).toBeDisabled();
+    await userEvent.click(getByText('Identity'));
+    expect(checkbox).toBeChecked();
+
     // Clicking Allow invokes the context callback, not a form submission.
     getByText('Allow').click();
     expect(onAllowSpy).toHaveBeenCalledTimes(1);
+    expect(onAllowSpy).toHaveBeenCalledWith();
+    getByText('Deny').click();
+    expect(onDenySpy).toHaveBeenCalledWith();
 
     // The hook should NOT fire a FAPI request on the accounts portal path.
     expect(fixtures.clerk.oauthApplication.getConsentInfo).not.toHaveBeenCalled();
+  });
+
+  it('keeps the single organization select and enables Allow on the accounts portal path', async () => {
+    const onAllowSpy = vi.fn();
+    const { wrapper, fixtures, props } = await createFixtures(f => {
+      f.withUser({
+        email_addresses: ['jane@example.com'],
+        organization_memberships: [
+          { id: 'org_1', name: 'Org 1' },
+          { id: 'org_2', name: 'Org 2' },
+        ],
+      });
+      f.withOrganizations();
+    });
+    props.setProps({
+      componentName: 'OAuthConsent',
+      scopes: [{ scope: 'user:org:read', description: 'Access your organizations', requires_consent: true }],
+      oAuthApplicationName: 'Accounts Portal App',
+      redirectUrl: 'https://example.com/callback',
+      onAllow: onAllowSpy,
+      onDeny: vi.fn(),
+    } as any);
+    mockOAuthApplication(fixtures.clerk, {
+      getConsentInfo: vi.fn().mockResolvedValue({ ...fakeConsentInfoWithOrgScope, maxOrganizations: 5 }),
+    });
+
+    const { findByRole, queryByText, getByRole, baseElement, userEvent } = render(<OAuthConsent />, { wrapper });
+
+    await userEvent.click(await findByRole('button', { name: /Org 1$/ }));
+    expect(await findByRole('option', { name: /Org 2/ })).toBeVisible();
+    expect(queryByText(/organizations selected/)).toBeNull();
+    await userEvent.keyboard('{Escape}');
+    expect(baseElement.querySelector('input[name="organization_id"]')).toBeNull();
+    expect(getByRole('button', { name: 'Allow' })).toBeEnabled();
+    expect(fixtures.clerk.oauthApplication.getConsentInfo).not.toHaveBeenCalled();
+    await userEvent.click(getByRole('button', { name: 'Allow' }));
+    expect(onAllowSpy).toHaveBeenCalledWith();
   });
 
   it('shows missing client_id error in the public flow', async () => {
@@ -396,6 +618,35 @@ describe('OAuthConsent', () => {
   });
 
   describe('org selection', () => {
+    it('removes organization selection and its form parameter when user:org:read is unchecked', async () => {
+      const search =
+        '?client_id=client_test&redirect_uri=https%3A%2F%2Fapp.example%2Fcallback&scope=openid+email+user%3Aorg%3Aread&organization_id=stale_org';
+      window.location.search = search;
+      window.location.href = `https://app.example/${search}`;
+      const { wrapper, fixtures, props } = await createFixtures(f => {
+        f.withUser({
+          email_addresses: ['jane@example.com'],
+          organization_memberships: [{ id: 'org_1', name: 'Acme Corp' }],
+        });
+        f.withOrganizations();
+      });
+      props.setProps({ componentName: 'OAuthConsent' } as any);
+      mockOAuthApplication(fixtures.clerk, {
+        getConsentInfo: vi.fn().mockResolvedValue(fakeConsentInfoWithOrgScope),
+      });
+
+      const { findByRole, queryByRole, baseElement, userEvent } = render(<OAuthConsent />, { wrapper });
+      const checkbox = await findByRole('checkbox', { name: 'Access your organizations' });
+      const form = baseElement.querySelector('form')!;
+      expect(new FormData(form).getAll('organization_id')).toEqual(['org_1']);
+      await userEvent.click(checkbox);
+      expect(queryByRole('combobox')).toBeNull();
+      expect(new FormData(form).getAll('organization_id')).toEqual([]);
+      expect(new FormData(form).getAll('scope')).toEqual(['openid email']);
+      await userEvent.click(checkbox);
+      expect(new FormData(form).getAll('organization_id')).toEqual(['org_1']);
+    });
+
     it('does not render the org selector when user:org:read scope is absent', async () => {
       const { wrapper, fixtures, props } = await createFixtures(f => {
         f.withUser({
@@ -607,6 +858,290 @@ describe('OAuthConsent', () => {
         expect(hiddenInput!.value).toBe('org_1');
       });
     });
+
+    describe('multiple organizations', () => {
+      async function renderWithOrgs(count: number, maxOrganizations = 5) {
+        const memberships = Array.from({ length: count }, (_, i) => ({ id: `org_${i + 1}`, name: `Org ${i + 1}` }));
+        const { wrapper, fixtures, props } = await createFixtures(f => {
+          f.withUser({ email_addresses: ['jane@example.com'], organization_memberships: memberships });
+          f.withOrganizations();
+        });
+        fixtures.clerk.session.lastActiveOrganizationId = null;
+        props.setProps({ componentName: 'OAuthConsent' } as any);
+        mockOAuthApplication(fixtures.clerk, {
+          getConsentInfo: vi.fn().mockResolvedValue({ ...fakeConsentInfoWithOrgScope, maxOrganizations }),
+        });
+        const result = render(<OAuthConsent />, { wrapper });
+        const trigger = await result.findByRole('button', { name: /Org 1$/ });
+        const form = result.baseElement.querySelector('form');
+        if (!form) {
+          throw new Error('Consent form not rendered');
+        }
+        return { ...result, trigger, form };
+      }
+
+      it('posts every selected organization as one space-separated organization_id', async () => {
+        const { trigger, form, findByRole, userEvent } = await renderWithOrgs(3);
+
+        await userEvent.click(trigger);
+        await userEvent.click(await findByRole('option', { name: /Org 3/ }));
+
+        expect(new FormData(form).getAll('organization_id')).toEqual(['org_1 org_3']);
+      });
+
+      it('posts the default organization first whatever the click order', async () => {
+        const { trigger, form, findByRole, userEvent } = await renderWithOrgs(3);
+        const organizationIds = () => new FormData(form).getAll('organization_id');
+
+        await userEvent.click(trigger);
+        await userEvent.click(await findByRole('option', { name: /Org 2/ }));
+        await userEvent.click(await findByRole('option', { name: /Org 1/ }));
+        expect(organizationIds()).toEqual(['org_2']);
+        await userEvent.click(await findByRole('option', { name: /Org 1/ }));
+        expect(organizationIds()).toEqual(['org_1 org_2']);
+
+        await userEvent.click(await findByRole('option', { name: /Org 1/ }));
+        await userEvent.click(await findByRole('option', { name: /Org 3/ }));
+        await userEvent.click(await findByRole('option', { name: /Org 2/ }));
+        expect(organizationIds()).toEqual(['org_3']);
+        await userEvent.click(await findByRole('option', { name: /Org 2/ }));
+        expect(organizationIds()).toEqual(['org_2 org_3']);
+      });
+
+      it('posts the other organizations in list order after the default organization', async () => {
+        const { trigger, form, findByRole, userEvent } = await renderWithOrgs(4);
+
+        await userEvent.click(trigger);
+        await userEvent.click(await findByRole('option', { name: /Org 4/ }));
+        await userEvent.click(await findByRole('option', { name: /Org 3/ }));
+
+        expect(new FormData(form).getAll('organization_id')).toEqual(['org_1 org_3 org_4']);
+      });
+
+      it('shows the logo of the organization when only one is selected', async () => {
+        const { trigger } = await renderWithOrgs(3);
+
+        expect(trigger.querySelector('img')).not.toBeNull();
+        expect(trigger.querySelector('img')).toHaveAttribute('alt', 'Org 1');
+      });
+
+      it('does not post or count an organization that is no longer a membership', async () => {
+        const { wrapper, fixtures, props } = await createFixtures(f => {
+          f.withUser({
+            email_addresses: ['jane@example.com'],
+            organization_memberships: [
+              { id: 'org_1', name: 'Org 1' },
+              { id: 'org_2', name: 'Org 2' },
+              { id: 'org_3', name: 'Org 3' },
+            ],
+          });
+          f.withOrganizations();
+        });
+        fixtures.clerk.session.lastActiveOrganizationId = null;
+        props.setProps({ componentName: 'OAuthConsent' } as any);
+        mockOAuthApplication(fixtures.clerk, {
+          getConsentInfo: vi.fn().mockResolvedValue({ ...fakeConsentInfoWithOrgScope, maxOrganizations: 2 }),
+        });
+        const { baseElement, findByRole, rerender, userEvent } = render(<OAuthConsent />, { wrapper });
+        const organizationIds = () =>
+          new FormData(baseElement.querySelector('form') as HTMLFormElement).getAll('organization_id');
+
+        await userEvent.click(await findByRole('button', { name: /Org 1$/ }));
+        await userEvent.click(await findByRole('option', { name: /Org 2/ }));
+        expect(organizationIds()).toEqual(['org_1 org_2']);
+        await userEvent.keyboard('{Escape}');
+
+        const user = fixtures.clerk.user as any;
+        user.organizationMemberships = user.organizationMemberships.filter((m: any) => m.organization.id !== 'org_2');
+        rerender(<OAuthConsent />);
+
+        await waitFor(() => expect(organizationIds()).toEqual(['org_1']));
+        await userEvent.click(await findByRole('button', { name: /Org 1$/ }));
+        expect(await findByRole('option', { name: /Org 3/ })).not.toHaveAttribute('aria-disabled', 'true');
+      });
+
+      it('resets the selection to the default organization when the client changes', async () => {
+        const { wrapper, fixtures, props } = await createFixtures(f => {
+          f.withUser({
+            email_addresses: ['jane@example.com'],
+            organization_memberships: [
+              { id: 'org_1', name: 'Org 1' },
+              { id: 'org_2', name: 'Org 2' },
+            ],
+          });
+          f.withOrganizations();
+        });
+        fixtures.clerk.session.lastActiveOrganizationId = null;
+        props.setProps({ componentName: 'OAuthConsent' } as any);
+        mockOAuthApplication(fixtures.clerk, {
+          getConsentInfo: vi.fn().mockResolvedValue({ ...fakeConsentInfoWithOrgScope, maxOrganizations: 5 }),
+        });
+        const { baseElement, findByRole, rerender, userEvent } = render(<OAuthConsent />, { wrapper });
+        const organizationIds = () =>
+          new FormData(baseElement.querySelector('form') as HTMLFormElement).getAll('organization_id');
+
+        await userEvent.click(await findByRole('button', { name: /Org 1$/ }));
+        await userEvent.click(await findByRole('option', { name: /Org 2/ }));
+        expect(organizationIds()).toEqual(['org_1 org_2']);
+        await userEvent.keyboard('{Escape}');
+
+        props.setProps({ componentName: 'OAuthConsent', oauthClientId: 'another_client' } as any);
+        rerender(<OAuthConsent />);
+
+        await waitFor(() => expect(organizationIds()).toEqual(['org_1']));
+      });
+
+      it('disables Allow while no organization is selected', async () => {
+        const { trigger, form, findByRole, getByRole, userEvent } = await renderWithOrgs(2);
+
+        await userEvent.click(trigger);
+        await userEvent.click(await findByRole('option', { name: /Org 1/ }));
+        await userEvent.keyboard('{Escape}');
+
+        expect(new FormData(form).getAll('organization_id')).toEqual([]);
+        expect(getByRole('button', { name: 'Allow' })).toBeDisabled();
+        expect(getByRole('button', { name: 'Deny' })).toBeEnabled();
+
+        await userEvent.click(trigger);
+        await userEvent.click(await findByRole('option', { name: /Org 2/ }));
+        await userEvent.keyboard('{Escape}');
+
+        expect(new FormData(form).getAll('organization_id')).toEqual(['org_2']);
+        expect(getByRole('button', { name: 'Allow' })).toBeEnabled();
+      });
+
+      it('disables the unselected organizations once the limit is selected', async () => {
+        const { trigger, form, findByRole, userEvent } = await renderWithOrgs(6);
+
+        await userEvent.click(trigger);
+        for (const name of ['Org 2', 'Org 3', 'Org 4']) {
+          await userEvent.click(await findByRole('option', { name: new RegExp(name) }));
+        }
+        expect(await findByRole('option', { name: /Org 6/ })).not.toHaveAttribute('aria-disabled', 'true');
+
+        await userEvent.click(await findByRole('option', { name: /Org 5/ }));
+        expect(await findByRole('option', { name: /Org 6/ })).toHaveAttribute('aria-disabled', 'true');
+        expect(await findByRole('option', { name: /Org 5/ })).not.toHaveAttribute('aria-disabled', 'true');
+
+        await userEvent.click(await findByRole('option', { name: /Org 6/ }));
+        expect(new FormData(form).getAll('organization_id')).toEqual(['org_1 org_2 org_3 org_4 org_5']);
+
+        await userEvent.click(await findByRole('option', { name: /Org 1/ }));
+        expect(await findByRole('option', { name: /Org 6/ })).not.toHaveAttribute('aria-disabled', 'true');
+      });
+
+      it('tells the user the organization limit when they have more organizations than it', async () => {
+        const { findByText } = await renderWithOrgs(6);
+
+        expect(await findByText('You can select up to 5 organizations.')).toBeVisible();
+      });
+
+      it('hides the organization limit when the user has no more organizations than it', async () => {
+        const { queryByText } = await renderWithOrgs(5);
+
+        expect(queryByText('You can select up to 5 organizations.')).toBeNull();
+      });
+
+      it('takes the limit from the consent information', async () => {
+        const { trigger, form, findByRole, findByText, userEvent } = await renderWithOrgs(4, 3);
+
+        expect(await findByText('You can select up to 3 organizations.')).toBeVisible();
+
+        await userEvent.click(trigger);
+        await userEvent.click(await findByRole('option', { name: /Org 2/ }));
+        await userEvent.click(await findByRole('option', { name: /Org 3/ }));
+        expect(await findByRole('option', { name: /Org 4/ })).toHaveAttribute('aria-disabled', 'true');
+
+        await userEvent.click(await findByRole('option', { name: /Org 4/ }));
+        expect(new FormData(form).getAll('organization_id')).toEqual(['org_1 org_2 org_3']);
+      });
+
+      it('keeps the selection of one organization when the consent information reports a limit of 1', async () => {
+        const { trigger, form, findByRole, queryByText, userEvent } = await renderWithOrgs(3, 1);
+
+        await userEvent.click(trigger);
+        await userEvent.click(await findByRole('option', { name: /Org 3/ }));
+
+        expect(new FormData(form).getAll('organization_id')).toEqual(['org_3']);
+        expect(queryByText('You can select up to 1 organizations.')).toBeNull();
+      });
+
+      it('selects the default organization again when the limit drops to 1 after the selection was cleared', async () => {
+        const { wrapper, fixtures, props } = await createFixtures(f => {
+          f.withUser({
+            email_addresses: ['jane@example.com'],
+            organization_memberships: [
+              { id: 'org_1', name: 'Org 1' },
+              { id: 'org_2', name: 'Org 2' },
+            ],
+          });
+          f.withOrganizations();
+        });
+        fixtures.clerk.session.lastActiveOrganizationId = null;
+        props.setProps({ componentName: 'OAuthConsent' } as any);
+        mockOAuthApplication(fixtures.clerk, {
+          getConsentInfo: vi.fn(({ oauthClientId }: { oauthClientId: string }) =>
+            Promise.resolve({
+              ...fakeConsentInfoWithOrgScope,
+              maxOrganizations: oauthClientId === 'another_client' ? 1 : 5,
+            }),
+          ),
+        });
+        const { baseElement, findByRole, getByRole, rerender, userEvent } = render(<OAuthConsent />, { wrapper });
+        const organizationIds = () =>
+          new FormData(baseElement.querySelector('form') as HTMLFormElement).getAll('organization_id');
+
+        await userEvent.click(await findByRole('button', { name: /Org 1$/ }));
+        await userEvent.click(await findByRole('option', { name: /Org 1/ }));
+        await userEvent.keyboard('{Escape}');
+        expect(organizationIds()).toEqual([]);
+
+        props.setProps({ componentName: 'OAuthConsent', oauthClientId: 'another_client' } as any);
+        rerender(<OAuthConsent />);
+
+        await waitFor(() => expect(organizationIds()).toEqual(['org_1']));
+        expect(getByRole('button', { name: 'Allow' })).toBeEnabled();
+      });
+
+      it.each([0, -1, 2.5])(
+        'keeps the selection of one organization when the reported limit is %s',
+        async maxOrganizations => {
+          const { trigger, form, findByRole, getByRole, userEvent } = await renderWithOrgs(3, maxOrganizations);
+
+          await userEvent.click(trigger);
+          await userEvent.click(await findByRole('option', { name: /Org 3/ }));
+
+          expect(new FormData(form).getAll('organization_id')).toEqual(['org_3']);
+          expect(getByRole('button', { name: 'Allow' })).toBeEnabled();
+        },
+      );
+
+      it('keeps the selection of one organization when the consent information reports no limit', async () => {
+        const { wrapper, fixtures, props } = await createFixtures(f => {
+          f.withUser({
+            email_addresses: ['jane@example.com'],
+            organization_memberships: [
+              { id: 'org_1', name: 'Org 1' },
+              { id: 'org_2', name: 'Org 2' },
+            ],
+          });
+          f.withOrganizations();
+        });
+        fixtures.clerk.session.lastActiveOrganizationId = null;
+        props.setProps({ componentName: 'OAuthConsent' } as any);
+        mockOAuthApplication(fixtures.clerk, {
+          getConsentInfo: vi.fn().mockResolvedValue(fakeConsentInfoWithOrgScope),
+        });
+        const { baseElement, findByRole, userEvent } = render(<OAuthConsent />, { wrapper });
+
+        await userEvent.click(await findByRole('button', { name: /Org 1$/ }));
+        await userEvent.click(await findByRole('option', { name: /Org 2/ }));
+
+        expect(new FormData(baseElement.querySelector('form') as HTMLFormElement).getAll('organization_id')).toEqual([
+          'org_2',
+        ]);
+      });
+    });
   });
 
   it('renders the branded logo badge for a recognized client with no uploaded logo', async () => {
@@ -633,6 +1168,71 @@ describe('OAuthConsent', () => {
       // The brand mark conveys which app is requesting access, so it needs an accessible name.
       expect(icon).toHaveAttribute('role', 'img');
       expect(icon).toHaveAttribute('aria-label', 'Claude');
+    });
+  });
+
+  describe('client identity notice', () => {
+    const renderWithConsentInfo = async (consentInfo: Record<string, unknown>) => {
+      const { wrapper, fixtures, props } = await createFixtures(f => {
+        f.withUser({ email_addresses: ['jane@example.com'] });
+      });
+      props.setProps({ componentName: 'OAuthConsent' } as any);
+      mockOAuthApplication(fixtures.clerk, {
+        getConsentInfo: vi.fn().mockResolvedValue({ ...fakeConsentInfo, ...consentInfo }),
+      });
+      return render(<OAuthConsent />, { wrapper });
+    };
+
+    it('warns that a dynamically registered client named itself', async () => {
+      const { getByText } = await renderWithConsentInfo({
+        clientRegistration: 'dynamic',
+        clientMetadataHost: null,
+      });
+
+      await waitFor(() => {
+        expect(getByText('Clerk CLI registered itself, so its name and logo are not verified.')).toBeVisible();
+      });
+    });
+
+    it('shows the host that publishes a client ID metadata document', async () => {
+      const { getByText } = await renderWithConsentInfo({
+        clientRegistration: 'metadata_document',
+        clientMetadataHost: 'claude.ai',
+      });
+
+      await waitFor(() => {
+        expect(getByText('Details published by claude.ai.')).toBeVisible();
+      });
+    });
+
+    it('shows no notice for a pre-registered client', async () => {
+      const { getByText, queryByText } = await renderWithConsentInfo({
+        clientRegistration: 'preregistered',
+        clientMetadataHost: null,
+      });
+
+      await waitFor(() => expect(getByText('Clerk CLI')).toBeVisible());
+      expect(queryByText(/registered itself/)).toBeNull();
+      expect(queryByText(/Details published by/)).toBeNull();
+    });
+
+    it('shows no notice and still renders for an unknown registration type', async () => {
+      const { getByText, queryByText } = await renderWithConsentInfo({
+        clientRegistration: 'something_new',
+        clientMetadataHost: null,
+      });
+
+      await waitFor(() => expect(getByText('Clerk CLI')).toBeVisible());
+      expect(queryByText(/registered itself/)).toBeNull();
+      expect(queryByText(/Details published by/)).toBeNull();
+    });
+
+    it('shows no notice when the backend does not send the registration type', async () => {
+      const { getByText, queryByText } = await renderWithConsentInfo({});
+
+      await waitFor(() => expect(getByText('Clerk CLI')).toBeVisible());
+      expect(queryByText(/registered itself/)).toBeNull();
+      expect(queryByText(/Details published by/)).toBeNull();
     });
   });
 });

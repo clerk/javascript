@@ -9,8 +9,11 @@
     "postinstall": "nuxt prepare",
     "preview": "nuxt preview --port $PORT"
   },
+  "overrides": {
+    "vite": "8.3.8"
+  },
   "dependencies": {
-    "nuxt": "4.4.2",
+    "nuxt": "4.5.1",
     "vue": "^3.5.30",
     "vue-router": "^5.0.3"
   }

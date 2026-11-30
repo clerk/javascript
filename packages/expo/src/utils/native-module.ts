@@ -1,32 +1,39 @@
 import { Platform } from 'react-native';
 
+import { NATIVE_BRIDGE_VERSION } from '../constants';
 import NativeClerkModule from '../specs/NativeClerkModule';
+import type {
+  NativeAuthFlowModule,
+  NativeClientSyncModule,
+  NativeUpdateRequiredViewModule,
+} from '../specs/NativeClerkModule.types';
 
 export const isNativeSupported = Platform.OS === 'ios' || Platform.OS === 'android';
 
-type ClerkExpoNativeModule = {
+export type ClerkExpoNativeModule = {
   addListener?(eventName: string, listener?: (...args: unknown[]) => void): { remove: () => void };
-  configure(publishableKey: string, bearerToken: string | null): Promise<void>;
-  getClientToken(): Promise<string | null>;
-  syncClientStateFromJs(
-    deviceToken: string | null,
-    sourceId: string | null,
-    didChangeClient: boolean,
-    didChangeDeviceToken: boolean,
-  ): Promise<void>;
-};
+} & NativeClientSyncModule &
+  Partial<NativeAuthFlowModule> &
+  Partial<NativeUpdateRequiredViewModule>;
 
-function isClerkExpoModule(module: unknown): module is ClerkExpoNativeModule {
-  if (!module || typeof module !== 'object') {
-    return false;
+const BRIDGE_METHODS = ['configureNative', 'getDeviceToken', 'setDeviceToken', 'refreshClient'] as const;
+
+function hasBridgeMethods(module: Record<string, unknown>) {
+  return BRIDGE_METHODS.every(name => typeof module[name] === 'function');
+}
+
+function readBridgeVersion(module: Record<string, unknown>): number | null {
+  if (module.bridgeVersion === undefined) {
+    return hasBridgeMethods(module) ? 1 : null;
   }
-  const maybeModule = module as Record<string, unknown>;
+  return Number.isInteger(module.bridgeVersion) ? (module.bridgeVersion as number) : null;
+}
 
-  return (
-    typeof maybeModule.configure === 'function' &&
-    typeof maybeModule.getClientToken === 'function' &&
-    typeof maybeModule.syncClientStateFromJs === 'function'
-  );
+function isClerkExpoModule(
+  module: Record<string, unknown>,
+  bridgeVersion: number | null,
+): module is ClerkExpoNativeModule {
+  return bridgeVersion === NATIVE_BRIDGE_VERSION && hasBridgeMethods(module);
 }
 
 function loadNativeModule(): ClerkExpoNativeModule | null {
@@ -39,17 +46,29 @@ function loadNativeModule(): ClerkExpoNativeModule | null {
     nativeModule = NativeClerkModule;
   } catch (e) {
     if (__DEV__) {
-      console.warn('[ClerkExpo] Native module not available:', e);
+      console.warn('Clerk: Native module not available:', e);
     }
   }
 
-  if (isClerkExpoModule(nativeModule)) {
-    return nativeModule;
+  if (!nativeModule || typeof nativeModule !== 'object') {
+    return null;
   }
 
-  if (__DEV__ && nativeModule) {
-    console.warn('[ClerkExpo] Native module does not satisfy the expected contract.');
+  const module = nativeModule as Record<string, unknown>;
+  const bridgeVersion = readBridgeVersion(module);
+  if (isClerkExpoModule(module, bridgeVersion)) {
+    return module;
   }
+
+  const reason =
+    bridgeVersion === NATIVE_BRIDGE_VERSION
+      ? `native bridge version ${bridgeVersion} is missing bridge methods`
+      : `native bridge version ${bridgeVersion ?? 'unknown'}, expected ${NATIVE_BRIDGE_VERSION}`;
+  console.error(
+    `Clerk: Native components are disabled because this app's native build doesn't match @clerk/expo ${PACKAGE_VERSION} ` +
+      `(${reason}). ` +
+      'Update @clerk/expo and @clerk/expo-native-components together to their latest versions, then rebuild the app.',
+  );
 
   return null;
 }

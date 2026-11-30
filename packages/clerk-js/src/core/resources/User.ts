@@ -1,8 +1,10 @@
 import { getFullName } from '@clerk/shared/internal/clerk-js/user';
 import { isDevelopmentFromPublishableKey } from '@clerk/shared/keys';
 import type {
+  AttemptBiometricCredentialParams,
   BackupCodeJSON,
   BackupCodeResource,
+  BiometricCredentialResource,
   CreateEmailAddressParams,
   CreateExternalAccountParams,
   CreatePhoneNumberParams,
@@ -23,10 +25,12 @@ import type {
   OrganizationMembershipResource,
   PasskeyResource,
   PhoneNumberResource,
+  PrepareBiometricCredentialParams,
   RemoveUserPasswordParams,
   SetProfileImageParams,
   TOTPJSON,
   TOTPResource,
+  TrustedDeviceChallengeResource,
   UpdateUserMetadataParams,
   UpdateUserParams,
   UpdateUserPasswordParams,
@@ -38,13 +42,13 @@ import type {
 } from '@clerk/shared/types';
 
 import { unixEpochToDate } from '../../utils/date';
-import { computeMergePatch } from '../../utils/mergePatch';
 import { normalizeUnsafeMetadata } from '../../utils/resourceParams';
 import { eventBus, events } from '../events';
 import { addPaymentMethod, getPaymentMethods, initializePaymentMethod } from '../modules/billing';
 import { BackupCode } from './BackupCode';
 import {
   BaseResource,
+  BiometricCredential,
   DeletedObject,
   EmailAddress,
   EnterpriseAccount,
@@ -99,6 +103,7 @@ export class User extends BaseResource implements UserResource {
   legalAcceptedAt: Date | null = null;
   updatedAt: Date | null = null;
   createdAt: Date | null = null;
+  timezone: string | null = null;
 
   private cachedSessionsWithActivities: SessionWithActivities[] | null = null;
 
@@ -163,7 +168,7 @@ export class User extends BaseResource implements UserResource {
   };
 
   createExternalAccount = async (params: CreateExternalAccountParams): Promise<ExternalAccountResource> => {
-    const { strategy, redirectUrl, additionalScopes, enterpriseConnectionId } = params || {};
+    const { strategy, redirectUrl, additionalScopes, enterpriseConnectionId, oidcPrompt, oidcLoginHint } = params || {};
 
     const json = (
       await BaseResource._fetch<ExternalAccountJSON>({
@@ -174,6 +179,8 @@ export class User extends BaseResource implements UserResource {
           redirect_url: redirectUrl,
           additional_scope: additionalScopes,
           enterprise_connection_id: enterpriseConnectionId,
+          oidc_prompt: oidcPrompt,
+          oidc_login_hint: oidcLoginHint,
         } as any,
       })
     )?.response as unknown as ExternalAccountJSON;
@@ -226,6 +233,26 @@ export class User extends BaseResource implements UserResource {
     return new BackupCode(json);
   };
 
+  __experimental_getBiometricCredentials = (): Promise<BiometricCredentialResource[]> => {
+    return BiometricCredential.list();
+  };
+
+  __experimental_prepareBiometricCredential = (
+    params: PrepareBiometricCredentialParams,
+  ): Promise<TrustedDeviceChallengeResource> => {
+    return BiometricCredential.prepare(params);
+  };
+
+  __experimental_attemptBiometricCredential = (
+    params: AttemptBiometricCredentialParams,
+  ): Promise<BiometricCredentialResource> => {
+    return BiometricCredential.attempt(params);
+  };
+
+  __experimental_revokeBiometricCredential = (biometricCredentialId: string): Promise<BiometricCredentialResource> => {
+    return BiometricCredential.revoke(biometricCredentialId);
+  };
+
   update = async (params: UpdateUserParams): Promise<UserResource> => {
     const { unsafeMetadata, ...rest } = params;
     const hasMetadata = unsafeMetadata !== undefined;
@@ -243,34 +270,15 @@ export class User extends BaseResource implements UserResource {
       );
     }
 
-    // The FAPI endpoint deprecates `unsafe_metadata` on PATCH /me. Route
-    // metadata through PATCH /me/metadata (deep-merge) while preserving the
-    // *replace* semantics of `user.update({ unsafeMetadata })` by
-    // diffing the locally-cached value against the desired one and sending
-    // an RFC 7396 merge patch (null-deletes for removed keys).
-    //
-    //
-    // When `hasRest` is true the PATCH /me below refreshes `this` in place
-    // via `fromJSON` before we read `this.unsafeMetadata` for the diff.
-    // When it's false (only-metadata update), no upstream call refreshes the cache,
-    // so we `reload()` explicitly.
     if (hasRest) {
       await this._basePatch({
         body: normalizeUnsafeMetadata(rest as UpdateUserParams),
       });
-    } else {
-      await this.reload();
     }
 
-    const patch = computeMergePatch(this.unsafeMetadata, unsafeMetadata);
-
-    // An empty patch means current already equals desired — short-circuit.
-    if (patch !== null && typeof patch === 'object' && Object.keys(patch).length === 0) {
-      return this;
-    }
-
-    return this.updateMetadata({
-      unsafeMetadata: patch as UserUnsafeMetadata,
+    return this._basePut({
+      path: `${this.path()}/metadata`,
+      body: normalizeUnsafeMetadata({ unsafeMetadata }),
     });
   };
 
@@ -456,6 +464,7 @@ export class User extends BaseResource implements UserResource {
     this.createOrganizationEnabled = data.create_organization_enabled || false;
     this.createOrganizationsLimit = data.create_organizations_limit || null;
     this.deleteSelfEnabled = data.delete_self_enabled || false;
+    this.timezone = data.timezone ?? null;
 
     if (data.last_sign_in_at) {
       this.lastSignInAt = unixEpochToDate(data.last_sign_in_at);
@@ -504,6 +513,7 @@ export class User extends BaseResource implements UserResource {
       legal_accepted_at: this.legalAcceptedAt?.getTime() || null,
       updated_at: this.updatedAt?.getTime() || null,
       created_at: this.createdAt?.getTime() || null,
+      timezone: this.timezone,
     };
   }
 }
