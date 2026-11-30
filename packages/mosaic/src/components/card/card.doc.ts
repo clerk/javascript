@@ -5,7 +5,7 @@ import type { CardActionsProps, CardBannerProps, CardProps } from './card';
 export default {
   name: 'Card',
   description:
-    'The surface a flow renders on: media, header, message slot, content, actions and footer, signed with "Secured by Clerk". Rendered as the content of a `Dialog.Popup`, the title and description name the dialog and the header carries its close button.',
+    'The surface a flow renders on: media, header, message slot, content, actions and footer, signed with "Secured by Clerk". Rendered as the content of a `Dialog.Popup`, the title and description name the dialog and the card carries its close button in the corner.',
   useFor: [
     'the surface a sign-in, sign-up or profile screen renders on',
     'the content of a dialog, with a title, description and actions',
@@ -23,7 +23,7 @@ export default {
     },
     {
       do: false,
-      text: 'Add a close button to a card in a dialog. `Card.Header` renders one when the dialog shows it.',
+      text: 'Add a close button to a card in a dialog. `Card.Root` renders one in its corner when the dialog shows it.',
     },
     { do: false, text: 'Pass `id` to `Card.Title` or `Card.Description` in a dialog. The dialog owns both ids.' },
     {
@@ -66,7 +66,7 @@ export default {
     },
     'Card.Header': {
       description:
-        "Holds the title and description in `cl-card-header-content`. Inside a dialog with `showCloseButton`, renders a close button first, so it takes the dialog's opening focus.",
+        'Holds the title and description in `cl-card-header-content`. Inside a dialog with `showCloseButton`, keeps its title clear of the corner close button unless `Card.Media` is above it.',
       slot: 'cl-card-header',
     },
     'Card.Media': { description: 'An icon or image above the header, always centered.', slot: 'cl-card-media' },

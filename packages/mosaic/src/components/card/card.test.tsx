@@ -776,7 +776,7 @@ describe('Mosaic Card', () => {
     expect(screen.getByTestId('title')).not.toHaveAttribute('id');
   });
 
-  it('carries the dialog dismiss button in the header', async () => {
+  it('carries the dialog dismiss button first in the card', async () => {
     const user = userEvent.setup();
     render(
       <Dialog.Root defaultOpen>
@@ -799,6 +799,67 @@ describe('Mosaic Card', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
   });
 
+  it('puts the dialog dismiss button before media above the header', async () => {
+    render(
+      <Dialog.Root defaultOpen>
+        <Dialog.Popup>
+          <Card.Root>
+            <Card.Media>
+              <img alt='Acme' />
+            </Card.Media>
+            <Card.Header data-testid='header'>
+              <Card.Title>Sign in to Acme</Card.Title>
+            </Card.Header>
+          </Card.Root>
+        </Dialog.Popup>
+      </Dialog.Root>,
+    );
+
+    const close = screen.getByRole('button', { name: 'Close' });
+    expect(screen.getByTestId('header')).not.toContainElement(close);
+    expect(close.compareDocumentPosition(screen.getByRole('img', { name: 'Acme' }))).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    );
+    await waitFor(() => expect(close).toHaveFocus());
+  });
+
+  it('carries a dismiss button in a dialog card without a header', () => {
+    render(
+      <Dialog.Root defaultOpen>
+        <Dialog.Popup>
+          <Card.Root>
+            <Card.Content>Done</Card.Content>
+          </Card.Root>
+        </Dialog.Popup>
+      </Dialog.Root>,
+    );
+
+    expect(screen.getByRole('button', { name: 'Close' })).toBeInTheDocument();
+  });
+
+  it('carries one dismiss button for a card nested in a card in the same dialog', () => {
+    render(
+      <Dialog.Root defaultOpen>
+        <Dialog.Popup>
+          <Card.Root>
+            <Card.Header>
+              <Card.Title>Outer</Card.Title>
+            </Card.Header>
+            <Card.Content>
+              <Card.Root>
+                <Card.Header>
+                  <Card.Title>Inner</Card.Title>
+                </Card.Header>
+              </Card.Root>
+            </Card.Content>
+          </Card.Root>
+        </Dialog.Popup>
+      </Dialog.Root>,
+    );
+
+    expect(screen.getAllByRole('button', { name: 'Close' })).toHaveLength(1);
+  });
+
   it('carries a dismiss button inside a dialog, which is what it closes', () => {
     render(
       <Dialog.Root defaultOpen>
@@ -816,7 +877,7 @@ describe('Mosaic Card', () => {
     expect(screen.getByRole('dialog')).toHaveAccessibleName('Account');
   });
 
-  it('carries no dismiss button in a header outside a dialog', () => {
+  it('carries no dismiss button outside a dialog', () => {
     render(
       <Card.Root>
         <Card.Header>

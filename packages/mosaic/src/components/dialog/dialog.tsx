@@ -86,7 +86,7 @@ export interface DialogContextValue {
    * the one way out an alert must not offer.
    */
   role: DialogRole;
-  /** Whether `Card.Header` renders its dismiss. From `showCloseButton` on the root. */
+  /** Whether `Card.Root` renders its dismiss. From `showCloseButton` on the root. */
   showCloseButton: boolean;
 }
 

@@ -2,6 +2,7 @@ import { Avatar } from '@clerk/mosaic/components/avatar';
 import { Button } from '@clerk/mosaic/components/button';
 import type { CardProps } from '@clerk/mosaic/components/card';
 import { Card } from '@clerk/mosaic/components/card';
+import { Dialog } from '@clerk/mosaic/components/dialog';
 import { Field } from '@clerk/mosaic/components/field';
 import type { FlowDirection } from '@clerk/mosaic/components/flow';
 import { Flow } from '@clerk/mosaic/components/flow';
@@ -15,6 +16,7 @@ import { Separator } from '@clerk/mosaic/components/separator';
 import { TagInput } from '@clerk/mosaic/components/tag-input';
 import { Text } from '@clerk/mosaic/components/text';
 import * as stylex from '@stylexjs/stylex';
+import type { ReactNode } from 'react';
 import { useState } from 'react';
 
 import type { StoryMeta } from '@/lib/types';
@@ -483,5 +485,146 @@ export function WithFlow() {
         )}
       </Flow.Root>
     </Card.Root>
+  );
+}
+
+function InDialog({
+  label,
+  showCloseButton,
+  children,
+}: {
+  label: string;
+  showCloseButton?: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <Dialog.Root showCloseButton={showCloseButton}>
+      <Dialog.Trigger render={props => <Button {...props}>{label}</Button>} />
+      <Dialog.Popup>{children}</Dialog.Popup>
+    </Dialog.Root>
+  );
+}
+
+export function DialogLongTitle() {
+  return (
+    <InDialog label='Open card'>
+      <Card.Root>
+        <Card.Header>
+          <Card.Title>Remove this connected account and every session that was created with it</Card.Title>
+          <Card.Description>The title wraps before it reaches the close button.</Card.Description>
+        </Card.Header>
+        <Card.Actions>
+          <Button color='negative'>Remove</Button>
+        </Card.Actions>
+      </Card.Root>
+    </InDialog>
+  );
+}
+
+export function DialogCentered() {
+  return (
+    <InDialog label='Open card'>
+      <Card.Root align='center'>
+        <Card.Header>
+          <Card.Title>Verify your email address to keep using your account</Card.Title>
+          <Card.Description>A centered header stays centered beside the close button.</Card.Description>
+        </Card.Header>
+        <Card.Actions>
+          <Button>Continue</Button>
+        </Card.Actions>
+      </Card.Root>
+    </InDialog>
+  );
+}
+
+export function DialogRelaxed() {
+  return (
+    <InDialog label='Open card'>
+      <Card.Root density='relaxed'>
+        <Card.Header>
+          <Card.Title>Sign in to Acme</Card.Title>
+          <Card.Description>Welcome back! Please sign in to continue</Card.Description>
+        </Card.Header>
+        <Card.Content>
+          <Input
+            aria-label='Email address'
+            placeholder='you@example.com'
+          />
+        </Card.Content>
+        <Card.Actions layout='column'>
+          <Button>Continue</Button>
+        </Card.Actions>
+      </Card.Root>
+    </InDialog>
+  );
+}
+
+export function DialogWithMedia() {
+  return (
+    <InDialog label='Open card'>
+      <Card.Root density='relaxed'>
+        <Card.Media>
+          <Avatar.Root size='lg'>
+            <Avatar.Image
+              src={CLERK_LOGO_SRC}
+              alt='Clerk'
+            />
+            <Avatar.Fallback />
+          </Avatar.Root>
+        </Card.Media>
+        <Card.Header>
+          <Card.Title>Sign in to Acme</Card.Title>
+          <Card.Description>Welcome back! Please sign in to continue</Card.Description>
+        </Card.Header>
+        <Card.Content>
+          <Input
+            aria-label='Email address'
+            placeholder='you@example.com'
+          />
+        </Card.Content>
+        <Card.Actions layout='column'>
+          <Button>Continue</Button>
+        </Card.Actions>
+      </Card.Root>
+    </InDialog>
+  );
+}
+
+export function DialogWithoutCloseButton() {
+  return (
+    <InDialog
+      label='Open card'
+      showCloseButton={false}
+    >
+      <Card.Root>
+        <Card.Header>
+          <Card.Title>Choose a plan</Card.Title>
+          <Card.Description>The dialog hides its close button, so the card offers its own way out.</Card.Description>
+        </Card.Header>
+        <Card.Actions>
+          <Dialog.Close render={props => <Button {...props}>Done</Button>} />
+        </Card.Actions>
+      </Card.Root>
+    </InDialog>
+  );
+}
+
+export function DialogNested() {
+  return (
+    <InDialog label='Open card'>
+      <Card.Root>
+        <Card.Header>
+          <Card.Title>Outer card</Card.Title>
+          <Card.Description>The card inside does not add a second close button.</Card.Description>
+        </Card.Header>
+        <Card.Content>
+          <Card.Root>
+            <Card.Header>
+              <Card.Title>Inner card</Card.Title>
+            </Card.Header>
+          </Card.Root>
+        </Card.Content>
+      </Card.Root>
+    </InDialog>
   );
 }
