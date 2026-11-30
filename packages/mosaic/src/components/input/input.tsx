@@ -8,6 +8,7 @@ import type { MosaicComponentProps } from '../../props';
 import { mergeStyleProps, themeProps } from '../../props';
 import { inputStyles } from '../../styles/input.styles';
 import { reset } from '../../styles/reset.styles';
+import { useContextProps } from '../../utils/context';
 import { useOptionalFieldControlProps } from '../field/field.context';
 import { useOptionalInputGroupContext } from '../input-group/input-group.context';
 import { sizes, styles } from './input.styles';
@@ -21,8 +22,10 @@ export interface InputProps extends Omit<MosaicComponentProps<'input'>, 'size'> 
   variant?: InputVariant;
 }
 
-export const Input = React.forwardRef<HTMLInputElement, InputProps>(function MosaicInput(
-  {
+export const InputContext = React.createContext<Partial<InputProps> | null>(null);
+
+export const Input = React.forwardRef<HTMLInputElement, InputProps>(function MosaicInput(rawProps, forwardedRef) {
+  const {
     size: sizeProp,
     variant: variantProp,
     disabled: disabledProp,
@@ -34,9 +37,7 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(function Mos
     'aria-labelledby': ariaLabelledBy,
     'aria-describedby': ariaDescribedBy,
     ...rest
-  },
-  forwardedRef,
-) {
+  } = useContextProps(rawProps, InputContext);
   const inputGroup = useOptionalInputGroupContext();
   const variant = variantProp ?? (inputGroup ? 'ghost' : 'default');
   const fieldProps = useOptionalFieldControlProps({

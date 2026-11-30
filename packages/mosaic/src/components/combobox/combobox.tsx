@@ -15,7 +15,7 @@ import { reset } from '../../styles/reset.styles';
 import { truncationStyles } from '../../styles/typography.styles';
 import { Button } from '../button';
 import { Icon } from '../icon';
-import { Input, type InputVariant } from '../input';
+import { Input, InputContext, type InputVariant } from '../input';
 import { InputGroup, type InputGroupRootProps } from '../input-group';
 import { useOptionalInputGroupContext } from '../input-group/input-group.context';
 import { scrollAreaRoot, scrollAreaViewport } from '../scroll-area';
@@ -111,8 +111,9 @@ export const ComboboxInput = React.forwardRef<HTMLInputElement, ComboboxInputPro
   ref,
 ) {
   const inputGroup = useOptionalInputGroupContext();
-  const variant = variantProp ?? (inputGroup ? 'ghost' : 'default');
-  const size = inputGroup?.size ?? sizeProp ?? 'md';
+  const inputDefaults = React.useContext(InputContext);
+  const variant = variantProp ?? inputDefaults?.variant ?? (inputGroup ? 'ghost' : 'default');
+  const size = inputGroup?.size ?? sizeProp ?? inputDefaults?.size ?? 'md';
 
   return (
     <HeadlessCombobox.Input
