@@ -30,6 +30,7 @@ interface UrlLink {
 interface Waiting {
   links: Map<string, SegmentParts>;
   on: string | undefined;
+  heading: string | undefined;
 }
 
 /**
@@ -135,7 +136,10 @@ function consume(
   { search, pathname, modalBases, modals, prefixes, actions, replace, readUrl }: Consumption,
 ) {
   if (pathname !== waiting.current.on) {
-    waiting.current = { links: new Map(), on: pathname };
+    waiting.current =
+      pathname !== undefined && pathname === waiting.current.heading
+        ? { ...waiting.current, on: pathname, heading: undefined }
+        : { links: new Map(), on: pathname, heading: undefined };
   }
   const arrived = arrive(waiting, read, search);
   const modes = modeByBase(actions.owners(), modalBases, modals);
@@ -155,7 +159,7 @@ function consume(
       const stripped = arrived ? { ...from, search: withoutLinks(from.search) } : from;
       const url = urlLinks.reduce((url, link) => withSegment(url, link, prefixes), stripped);
       if (url.pathname !== from.pathname) {
-        waiting.current.on = url.pathname;
+        waiting.current.heading = url.pathname;
       }
       return url === from ? undefined : urlOf(url);
     },
@@ -171,7 +175,7 @@ function ConsumeLinks({ owners, modalBases, actions }: LinkConsumerProps) {
   const fromWindow = useWindowUrl(true)?.search;
   const search = fromAdapter ?? fromWindow;
   const pathname = useHostPathname('virtual');
-  const waiting = useRef<Waiting>({ links: new Map(), on: undefined });
+  const waiting = useRef<Waiting>({ links: new Map(), on: undefined, heading: undefined });
   const read = useRef<string | undefined>(undefined);
 
   useEffect(() => {

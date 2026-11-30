@@ -1,7 +1,7 @@
 import { logger } from '@clerk/shared/logger';
 import { act, cleanup, configure, fireEvent, render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
-import { useEffect } from 'react';
+import { useEffect, useSyncExternalStore } from 'react';
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 
 import { defineModalSurface } from '../../modals/define-modal-surface';
@@ -165,7 +165,7 @@ describe('a link in the query string', () => {
   );
 
   it('keeps a link waiting for another component when a path-mode link moves the page', async () => {
-    window.history.replaceState(null, '', '/user?__clerk_link.user=security&__clerk_link.organization=index');
+    window.history.replaceState(null, '', '/user?__clerk_link.user=security&__clerk_link.organization=security');
     const view = render(
       <Page>
         <Owner routing='path' />
@@ -184,9 +184,51 @@ describe('a link in the query string', () => {
       </Page>,
     );
     await flush();
-    expect(route('/organization')).toBe('index');
-    fireEvent.click(screen.getByRole('button', { name: 'Go to index /organization' }));
-    expect(route('/organization')).toBe('index');
+    expect(route('/organization')).toBe('security');
+  });
+
+  it('keeps a link waiting for another component while a path-mode link is still landing', async () => {
+    window.history.replaceState(null, '', '/user?__clerk_link.user=security&__clerk_link.organization=security');
+    const host = { pathname: '/user', search: window.location.search.slice(1) };
+    const listeners = new Set<() => void>();
+    const subscribe = (listener: () => void) => {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    };
+    const landing: string[] = [];
+    const adapter = {
+      usePathname: () => useSyncExternalStore(subscribe, () => host.pathname),
+      useSearchParams: () => useSyncExternalStore(subscribe, () => host.search),
+      replace: (next: string) => landing.push(next),
+    };
+    const view = render(
+      <Page routing={{ adapter }}>
+        <Owner routing='path' />
+      </Page>,
+    );
+    await flush();
+    expect(landing).toEqual(['/user/security']);
+
+    view.rerender(
+      <Page routing={{ adapter }}>
+        <Owner routing='path' />
+        <Owner
+          routing='virtual'
+          path='/organization'
+        />
+      </Page>,
+    );
+    await flush();
+    act(() => {
+      window.history.replaceState(null, '', '/user/security');
+      host.pathname = '/user/security';
+      host.search = '';
+      listeners.forEach(listener => listener());
+    });
+    await flush();
+
+    expect(route()).toBe('security');
+    expect(route('/organization')).toBe('security');
   });
 
   it('is removed once in StrictMode', async () => {
