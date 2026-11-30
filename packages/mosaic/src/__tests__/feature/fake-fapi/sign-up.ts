@@ -46,6 +46,7 @@ export interface FakeSignUpSeed {
   whatsAppQuotaExceeded?: boolean;
   tickets?: Record<string, FakeTicket>;
   oauth?: Record<string, FakeOAuthAccount>;
+  emailLinkRedirectUrl?: string;
 }
 
 export type FakeOAuthAccount =
@@ -84,6 +85,9 @@ export interface FakeSignUpState {
   transfers: URLSearchParams[];
   linkedStrategy?: string;
   returnFromOAuth: () => void;
+  emailLinkRedirectUrl?: string;
+  openEmailLink: (clientId?: string) => string;
+  expireEmailLink: () => void;
   issuedProtectChecks: number;
   reloads: number;
   proofTokens: string[];
@@ -106,6 +110,12 @@ export function createSignUpState(seed: FakeSignUpSeed = {}): FakeSignUpState {
     oauth: {},
     transfers: [],
     returnFromOAuth: () => {
+      throw new Error('The fake FAPI has not started');
+    },
+    openEmailLink: () => {
+      throw new Error('The fake FAPI has not started');
+    },
+    expireEmailLink: () => {
       throw new Error('The fake FAPI has not started');
     },
     issuedProtectChecks: 0,
@@ -144,7 +154,12 @@ export default (container, { token, setWidgetVisible }) =>
 
 let scriptIds = 0;
 
-const STRATEGIES: Record<string, Identifier> = { email_code: 'email_address', phone_code: 'phone_number' };
+const STRATEGIES: Record<string, Identifier> = {
+  email_code: 'email_address',
+  email_link: 'email_address',
+  phone_code: 'phone_number',
+};
+const EMAIL_LINK_LIFETIME_MS = 600_000;
 const TEXT_FIELDS = ['email_address', 'phone_number', 'username', 'first_name', 'last_name'] as const;
 const createdAt = Date.UTC(2026, 0, 1);
 const MAX_CODE_ATTEMPTS = 3;
@@ -196,7 +211,12 @@ export function signUpHandlers(
     return HttpResponse.json({ ...body, meta: { client: state.client } }, { status: response.status });
   };
 
+  const completed = new Map<string, SignUpJSON>();
+
   const store = (signUp: SignUpJSON) => {
+    if (signUp.status === 'complete') {
+      completed.set(signUp.id, signUp);
+    }
     state.client = { ...state.client, sign_up: signUp.status === 'complete' ? null : signUp };
     return envelope(signUp, state.client);
   };
@@ -571,6 +591,11 @@ export function signUpHandlers(
     if (signUp.verifications?.[field].status === 'verified') {
       return rejected('verification_already_verified', 'This verification has already been verified.', undefined, 400);
     }
+    const isLink = strategy === 'email_link';
+    const redirectUrl = body.get('redirect_url');
+    if (isLink && !redirectUrl) {
+      return rejected('form_conditional_param_missing', 'redirect_url must be included.', 'redirect_url');
+    }
     const isPhone = field === 'phone_number';
     if (isPhone && channel && channel !== 'sms' && channel !== 'whatsapp') {
       return rejected('form_param_value_invalid', `${channel} does not match one of the allowed values.`, 'channel');
@@ -584,19 +609,77 @@ export function signUpHandlers(
     }
     const sentOver = channel === 'whatsapp' && state.signUp.whatsAppQuotaExceeded ? 'sms' : (channel ?? 'sms');
     state.signUp.preparations.push(isPhone && channel ? `${strategy}:${channel}` : strategy);
+    const pending = signUp.verifications![field];
+    const linkStillOut = pending.strategy === 'email_link' && pending.status === 'unverified';
+    if (isLink && redirectUrl) {
+      state.signUp.emailLinkRedirectUrl = redirectUrl;
+    }
     return {
       ...signUp,
       verifications: {
         ...signUp.verifications!,
         [field]: {
-          ...signUp.verifications![field],
-          ...fapiVerification(strategy),
+          ...pending,
+          ...fapiVerification(
+            strategy,
+            isLink
+              ? {
+                  object: 'verification_email_link',
+                  expire_at: linkStillOut ? pending.expire_at : Date.now() + EMAIL_LINK_LIFETIME_MS,
+                }
+              : {},
+          ),
           next_action: 'needs_attempt',
           supported_strategies: [strategy],
           channel: isPhone ? (sentOver as PhoneCodeChannel) : undefined,
         },
       },
     };
+  };
+
+  const emailLink = () => {
+    const signUp = state.client.sign_up;
+    const pending = signUp?.verifications?.email_address;
+    const redirectUrl = state.signUp.emailLinkRedirectUrl;
+    if (!signUp?.verifications || pending?.strategy !== 'email_link' || !redirectUrl) {
+      throw new Error('No email link has been sent');
+    }
+    return { signUp, verifications: signUp.verifications, pending, landing: new URL(redirectUrl) };
+  };
+
+  state.signUp.openEmailLink = (clientId = state.client.id) => {
+    const { signUp, verifications, pending, landing } = emailLink();
+    if (pending.status === 'expired') {
+      landing.searchParams.set('__clerk_status', 'expired');
+      return landing.toString();
+    }
+    if (pending.status !== 'unverified') {
+      throw new Error('The email link has already been opened');
+    }
+    const verified = settle({
+      ...signUp,
+      verifications: {
+        ...verifications,
+        email_address: { ...pending, status: 'verified', next_action: '', verified_at_client: clientId },
+      },
+    });
+    store(verified);
+    landing.searchParams.set('__clerk_status', 'verified');
+    if (verified.created_session_id) {
+      landing.searchParams.set('__clerk_created_session', verified.created_session_id);
+    }
+    return landing.toString();
+  };
+
+  state.signUp.expireEmailLink = () => {
+    const { signUp, verifications, pending } = emailLink();
+    store({
+      ...signUp,
+      verifications: {
+        ...verifications,
+        email_address: { ...pending, status: 'expired', next_action: 'needs_prepare' },
+      },
+    });
   };
 
   if (state.client.sign_up) {
@@ -777,7 +860,7 @@ export function signUpHandlers(
       );
     }),
     http.get(fapiUrl('/v1/client/sign_ups/:id'), ({ params }) => {
-      const signUp = current(params.id);
+      const signUp = current(params.id) ?? completed.get(String(params.id));
       if (!signUp) {
         return missing();
       }
@@ -820,7 +903,7 @@ export function signUpHandlers(
       const body = new URLSearchParams(await request.text());
       const strategy = body.get('strategy') ?? '';
       const code = body.get('code') ?? '';
-      const field = STRATEGIES[strategy];
+      const field = strategy === 'email_link' ? undefined : STRATEGIES[strategy];
       if (!field) {
         return rejected(
           'form_param_value_invalid',
