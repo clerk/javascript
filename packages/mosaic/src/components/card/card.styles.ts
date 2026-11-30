@@ -174,30 +174,15 @@ export const banner = stylex.create({
       default: 1,
       ':where([data-starting-style], [data-ending-style])': 0,
     },
-    transform: {
-      default: 'scale(1)',
-      ':where([data-starting-style], [data-ending-style])': 'scale(0.96)',
-      '@media (prefers-reduced-motion: reduce)': {
-        default: 'scale(1)',
-        ':where([data-starting-style], [data-ending-style])': 'scale(1)',
-      },
-    },
-    transformOrigin: 'top',
     transitionDelay: {
       default: durationVars['--cl-duration-fast'],
       ':where([data-ending-style])': durationVars['--cl-duration-instant'],
       '@media (prefers-reduced-motion: reduce)': durationVars['--cl-duration-instant'],
     },
-    transitionDuration: {
-      default: `${durationVars['--cl-duration-fast']}, ${durationVars['--cl-duration-base']}`,
-      ':where([data-ending-style])': durationVars['--cl-duration-fast'],
-    },
-    transitionProperty: {
-      default: 'opacity, transform',
-      '@media (prefers-reduced-motion: reduce)': 'opacity',
-    },
+    transitionDuration: durationVars['--cl-duration-fast'],
+    transitionProperty: 'opacity',
     transitionTimingFunction: {
-      default: `${easingVars['--cl-ease-enter']}, ${easingVars['--cl-ease-default']}`,
+      default: easingVars['--cl-ease-enter'],
       ':where([data-ending-style])': easingVars['--cl-ease-exit'],
     },
   },
