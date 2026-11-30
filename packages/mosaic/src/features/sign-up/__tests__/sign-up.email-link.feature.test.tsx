@@ -1,14 +1,17 @@
 import type { SignUpVerificationJSON } from '@clerk/shared/types';
-import { screen, waitFor } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { act, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { holdRequests } from '../../../__tests__/feature/fake-fapi';
+import { holdRequests, worker } from '../../../__tests__/feature/fake-fapi';
 import { fapiClient, fapiSession, fapiSignUp, fapiUser, fapiVerification } from '../../../__tests__/feature/fapi';
 import { SignUp } from '../sign-up';
 import {
+  continueButton,
   EMAIL,
   emailField,
   environment,
+  PASSWORD,
   passwordField,
   renderSignUp,
   renderSignUpWithRouteProbe,
@@ -18,11 +21,12 @@ import {
   watchForHeading,
 } from './sign-up.fixtures';
 
-const POLL = '/v1/client/sign_ups/:id';
+const CHECK = '/v1/client/sign_ups/:id';
+const CHECK_PATH = /^\/v1\/client\/sign_ups\/([^/]+)$/;
 const SEND = '/v1/client/sign_ups/:id/prepare_verification';
 const LINK_URL = `${window.location.origin}/?__clerk_mosaic_sign_up=verify`;
 const EXPIRED = 'The verification link expired. Please request a new link.';
-const POLL_INTERVAL_MS = 1000;
+const RESEND_COOLDOWN_MS = 60_000;
 
 const byLink = (verifications = ['email_link']) =>
   environment({ attributes: { email_address: { required: true, verifications } } });
@@ -51,15 +55,89 @@ const linkOut = (hasPassword = true) => ({
 
 const linkSent = () => screen.findByRole('button', { name: /^Resend \(\d+\)$/ });
 
+const checkedSignUp = (request: Request) => CHECK_PATH.exec(new URL(request.url).pathname)?.[1];
+
+function holdChecks() {
+  const hold = holdRequests('get', CHECK);
+  return { ...hold, signUps: () => hold.requests.map(checkedSignUp), abandon: () => hold.fail() };
+}
+
+const checksInFlight = new Set<string>();
+
+function trackCheck({ request, requestId }: { request: Request; requestId: string }) {
+  if (request.method === 'GET' && checkedSignUp(request)) {
+    checksInFlight.add(requestId);
+  }
+}
+
+function untrackCheck({ requestId }: { requestId: string }) {
+  checksInFlight.delete(requestId);
+}
+
+interface DueCheck {
+  timers: EventTarget;
+  id: number;
+}
+
+const dueChecks: DueCheck[] = [];
+
+function forgetDueChecks(isForgotten: (check: DueCheck) => boolean) {
+  dueChecks.splice(0, dueChecks.length, ...dueChecks.filter(check => !isForgotten(check)));
+}
+
+class ControlledTimers extends EventTarget {
+  postMessage({ type, id }: { type: string; id: number }) {
+    if (type === 'setTimeout') {
+      dueChecks.push({ timers: this, id });
+    }
+    if (type === 'clearTimeout') {
+      forgetDueChecks(check => check.timers === this && check.id === id);
+    }
+  }
+
+  terminate() {
+    forgetDueChecks(check => check.timers === this);
+  }
+}
+
+function runDueChecks() {
+  for (const { timers, id } of dueChecks.splice(0)) {
+    timers.dispatchEvent(new MessageEvent('message', { data: { id } }));
+  }
+}
+
 const returnParams = () => {
   const { searchParams } = new URL(window.location.href);
   return ['__clerk_mosaic_sign_up', '__clerk_status', '__clerk_created_session'].filter(name => searchParams.has(name));
 };
 
 describe('SignUp', () => {
+  beforeAll(() => {
+    worker.events.on('request:start', trackCheck);
+    worker.events.on('request:end', untrackCheck);
+  });
+
+  afterAll(() => {
+    worker.events.removeListener('request:start', trackCheck);
+    worker.events.removeListener('request:end', untrackCheck);
+  });
+
+  beforeEach(() => {
+    dueChecks.length = 0;
+    vi.stubGlobal('Worker', ControlledTimers);
+  });
+
+  afterEach(async () => {
+    await waitFor(() => expect(checksInFlight.size, 'checks in flight when the test ended').toBe(0)).finally(() =>
+      checksInFlight.clear(),
+    );
+    expect(dueChecks, 'checks still due when the test ended').toHaveLength(0);
+  });
+
   describe('verifying the email by link', () => {
     it('sends one link that comes back to this page and shows where it went, on an instance that verifies email by link', async () => {
       const { fapi, user } = await renderSignUp({ environment: byLink() });
+      const checks = holdChecks();
 
       await submitStart(user);
 
@@ -72,16 +150,21 @@ describe('SignUp', () => {
       const redirectUrl = new URL(fapi.signUp.emailLinkRedirectUrl ?? '');
       expect(redirectUrl.origin + redirectUrl.pathname).toBe(window.location.origin + window.location.pathname);
       expect(redirectUrl.searchParams.get('__clerk_mosaic_sign_up')).toBe('verify');
+      await waitFor(() => expect(checks.requests).toHaveLength(1));
+      checks.abandon();
     });
 
     it('sends a link, not a code, on an instance that verifies email by code or link', async () => {
       const { fapi, user } = await renderSignUp({ environment: byLink(['email_code', 'email_link']) });
+      const checks = holdChecks();
 
       await submitStart(user);
 
       expect(await linkSent()).toBeDisabled();
       expect(screen.queryByRole('textbox', { name: 'Verification code' })).toBeNull();
       expect(fapi.signUp.preparations).toEqual(['email_link']);
+      await waitFor(() => expect(checks.requests).toHaveLength(1));
+      checks.abandon();
     });
 
     it('keeps Edit disabled until the link is sent, and shows why when it could not be sent', async () => {
@@ -102,48 +185,53 @@ describe('SignUp', () => {
 
     it('waits without sending again when it opens with a link already out, and finishes once the link is opened', async () => {
       const { fapi, user, navigate } = await renderSignUpWithRouteProbe(linkOut());
-      const hold = holdRequests('get', POLL);
+      const checks = holdChecks();
 
       await user.click(screen.getByRole('button', { name: 'Open the verify route' }));
 
       expect(await linkSent()).toBeDisabled();
-      await waitFor(() => expect(hold.requests).toHaveLength(1));
+      await waitFor(() => expect(checks.requests).toHaveLength(1));
       expect(fapi.signUp.preparations).toEqual([]);
 
       fapi.signUp.openEmailLink('client_other');
-      hold.release();
+      checks.release();
 
       await waitFor(() => expect(navigate).toHaveBeenCalled());
       expect(fapi.client.sessions).toHaveLength(1);
       expect(fapi.signUp.preparations).toEqual([]);
     });
 
-    it('signs in and leaves for the after sign-up URL when the link is opened in another browser', async () => {
+    it('keeps asking until the link is opened in another browser, then signs in and leaves for the after sign-up URL', async () => {
       const { fapi, user, navigate, clerk } = await renderSignUp(
         { environment: byLink() },
         {},
         { signUpFallbackRedirectUrl: '/welcome' },
       );
-      const hold = holdRequests('get', POLL);
+      const checks = holdChecks();
 
       await submitStart(user);
-      await waitFor(() => expect(hold.requests).toHaveLength(1));
+      await waitFor(() => expect(checks.requests).toHaveLength(1));
+      checks.release();
+      await waitFor(() => expect(dueChecks).toHaveLength(1));
+      expect(navigate).not.toHaveBeenCalled();
+
       fapi.signUp.openEmailLink('client_other');
-      hold.release();
+      runDueChecks();
 
       await waitFor(() => expect(navigate).toHaveBeenCalledWith(expect.stringContaining('/welcome')));
+      expect(checks.requests).toHaveLength(2);
       expect(fapi.client.sessions).toHaveLength(1);
       expect(clerk.session?.id).toBe(fapi.client.sessions[0].id);
     });
 
     it('asks for what is still missing when the link is opened in another browser before the sign-up is complete', async () => {
       const { fapi, user, navigate } = await renderSignUpWithRouteProbe(linkOut(false));
-      const hold = holdRequests('get', POLL);
+      const checks = holdChecks();
 
       await user.click(screen.getByRole('button', { name: 'Open the verify route' }));
-      await waitFor(() => expect(hold.requests).toHaveLength(1));
+      await waitFor(() => expect(checks.requests).toHaveLength(1));
       fapi.signUp.openEmailLink('client_other');
-      hold.release();
+      checks.release();
 
       expect(await screen.findByRole('heading', { name: 'Fill in missing fields' })).toBeInTheDocument();
       expect(navigate).not.toHaveBeenCalled();
@@ -151,12 +239,12 @@ describe('SignUp', () => {
 
     it('tells the user to go to the other tab when the link is opened in this browser, and signs nobody in here', async () => {
       const { fapi, user, navigate, clerk } = await renderSignUp({ environment: byLink() });
-      const hold = holdRequests('get', POLL);
+      const checks = holdChecks();
 
       await submitStart(user);
-      await waitFor(() => expect(hold.requests).toHaveLength(1));
+      await waitFor(() => expect(checks.requests).toHaveLength(1));
       fapi.signUp.openEmailLink();
-      hold.release();
+      checks.release();
 
       expect(await screen.findByRole('heading', { name: 'Successfully verified email' })).toBeInTheDocument();
       expect(screen.getByText('Return to previous tab to continue')).toBeInTheDocument();
@@ -167,27 +255,30 @@ describe('SignUp', () => {
     });
 
     it('says the link expired without sending another, then sends a new one on Resend', async () => {
-      vi.useFakeTimers({ toFake: ['Date'] });
+      const { fapi } = await renderSignUp({ environment: byLink() });
+      vi.useFakeTimers({ shouldAdvanceTime: true });
       try {
-        const { fapi, user } = await renderSignUp({ environment: byLink() });
-        const hold = holdRequests('get', POLL);
+        const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+        const checks = holdChecks();
 
         await submitStart(user);
-        await waitFor(() => expect(hold.requests).toHaveLength(1));
+        await waitFor(() => expect(checks.requests).toHaveLength(1));
         fapi.signUp.expireEmailLink();
-        hold.release();
+        checks.release();
 
         await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent(EXPIRED));
         expect(screen.getByRole('heading', { name: 'Verify your email' })).toBeInTheDocument();
         expect(fapi.signUp.preparations).toEqual(['email_link']);
 
-        vi.setSystemTime(Date.now() + 61_000);
-        await user.click(await screen.findByRole('button', { name: 'Resend' }));
+        const checksAfterResend = holdChecks();
+        await act(() => vi.advanceTimersByTimeAsync(RESEND_COOLDOWN_MS));
+        await user.click(screen.getByRole('button', { name: 'Resend' }));
 
         expect(await linkSent()).toBeDisabled();
         expect(screen.getByRole('alert')).not.toHaveTextContent(EXPIRED);
         expect(fapi.signUp.preparations).toEqual(['email_link', 'email_link']);
-        await waitFor(() => expect(hold.requests).toHaveLength(2));
+        await waitFor(() => expect(checksAfterResend.requests).toHaveLength(1));
+        checksAfterResend.abandon();
       } finally {
         vi.useRealTimers();
       }
@@ -195,10 +286,10 @@ describe('SignUp', () => {
 
     it('returns to the form with the address kept and the password cleared on Edit, and no longer follows the link', async () => {
       const { fapi, user, navigate, clerk } = await renderSignUp({ environment: byLink() });
-      const hold = holdRequests('get', POLL);
+      const checks = holdChecks();
 
       await submitStart(user);
-      await waitFor(() => expect(hold.requests).toHaveLength(1));
+      await waitFor(() => expect(checks.requests).toHaveLength(1));
       await user.click(screen.getByRole('button', { name: 'Edit email address' }));
 
       expect(await screen.findByRole('heading', { name: 'Create your account' })).toBeInTheDocument();
@@ -206,28 +297,36 @@ describe('SignUp', () => {
       expect(passwordField()).toHaveValue('');
 
       fapi.signUp.openEmailLink('client_other');
-      hold.release();
+      checks.release();
       await waitFor(() => expect(clerk.client?.sessions).toHaveLength(1));
 
       expect(screen.getByRole('heading', { name: 'Create your account' })).toBeInTheDocument();
       expect(navigate).not.toHaveBeenCalled();
-      expect(hold.requests).toHaveLength(1);
+      expect(checks.requests).toHaveLength(1);
     });
   });
 
   describe('leaving the link screen', () => {
-    it('stops asking whether the link was opened once the user leaves the screen', async () => {
-      const { fapi, user } = await renderSignUp({ environment: byLink() });
+    it('asks only about the new sign-up after the user edits and continues, although a check on the old one was due', async () => {
+      const { user } = await renderSignUp({ environment: byLink() });
+      const checks = holdChecks();
 
       await submitStart(user);
-      await waitFor(() => expect(fapi.signUp.reloads).toBe(1));
+      await waitFor(() => expect(checks.requests).toHaveLength(1));
+      checks.release();
+      await waitFor(() => expect(dueChecks).toHaveLength(1));
+
+      const checksAfterLeaving = holdChecks();
       await user.click(screen.getByRole('button', { name: 'Edit email address' }));
       await screen.findByRole('heading', { name: 'Create your account' });
-      await new Promise(resolve => setTimeout(resolve, POLL_INTERVAL_MS / 2));
-      const askedBeforeLeaving = fapi.signUp.reloads;
-      await new Promise(resolve => setTimeout(resolve, 1.5 * POLL_INTERVAL_MS));
+      runDueChecks();
+      await user.type(passwordField(), PASSWORD);
+      await user.click(continueButton());
 
-      expect(fapi.signUp.reloads).toBe(askedBeforeLeaving);
+      await waitFor(() => expect(checksAfterLeaving.signUps()).toContain('sua_2'));
+      expect(checksAfterLeaving.signUps()).toEqual(['sua_2']);
+      expect(checks.signUps()).toEqual(['sua_1']);
+      checksAfterLeaving.abandon();
     });
   });
 
