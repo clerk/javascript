@@ -1837,7 +1837,7 @@ describe('tokens.authenticateRequest(options)', () => {
         expect(forwardedUserAgent).toBe('@clerk/backend@0.0.0-test');
       });
 
-      test('exposes HTTP status and API error message on unexpected error responses', async () => {
+      test('preserves the API error message on unexpected error responses', async () => {
         server.use(
           http.post(mockConfig.endpoint, () => {
             return HttpResponse.json({ errors: [{ message: 'Access denied' }] }, { status: 403 });
@@ -1849,10 +1849,10 @@ describe('tokens.authenticateRequest(options)', () => {
 
         expect(requestState).toBeMachineUnauthenticated({
           tokenType,
-          reason: `${MachineTokenVerificationErrorCode.UnexpectedError}-403`,
+          reason: MachineTokenVerificationErrorCode.UnexpectedError,
           message: 'Access denied (code=unexpected-error, status=403)',
         });
-        expect(requestState.headers.get('x-clerk-auth-reason')).toBe('unexpected-error-403');
+        expect(requestState.headers.get('x-clerk-auth-reason')).toBe('unexpected-error');
       });
     });
 

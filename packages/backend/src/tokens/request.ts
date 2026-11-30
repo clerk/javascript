@@ -3,12 +3,7 @@ import type { JwtPayload } from '@clerk/shared/types';
 
 import { constants } from '../constants';
 import type { TokenCarrier } from '../errors';
-import {
-  MachineTokenVerificationError,
-  MachineTokenVerificationErrorCode,
-  TokenVerificationError,
-  TokenVerificationErrorReason,
-} from '../errors';
+import { MachineTokenVerificationError, TokenVerificationError, TokenVerificationErrorReason } from '../errors';
 import { decodeJwt } from '../jwt/verifyJwt';
 import { assertValidSecretKey } from '../util/optionsAssertions';
 import { isDevelopmentFromSecretKey } from '../util/shared';
@@ -820,15 +815,10 @@ export const authenticateRequest: AuthenticateRequest = (async (
       });
     }
 
-    const reason =
-      err.code === MachineTokenVerificationErrorCode.UnexpectedError && err.status
-        ? `${err.code}-${err.status}`
-        : err.code;
-
     return signedOut({
       tokenType,
       authenticateContext,
-      reason,
+      reason: err.code,
       message: err.getFullMessage(),
     });
   }

@@ -1,6 +1,7 @@
 import { isClerkAPIResponseError } from '@clerk/shared/error';
 import type { Jwt, JwtPayload, Simplify } from '@clerk/shared/types';
 
+import type { APIKey, IdPOAuthAccessToken, M2MToken } from '../api';
 import { createBackendApiClient } from '../api/factory';
 import {
   MachineTokenVerificationError,
@@ -159,10 +160,10 @@ function handleClerkAPIError(
   err: any,
   notFoundMessage: string,
 ): MachineTokenReturnType<any, MachineTokenVerificationError> {
-  let code: MachineTokenVerificationErrorCode = MachineTokenVerificationErrorCode.UnexpectedError;
-  let message = 'Unexpected error';
-
   if (isClerkAPIResponseError(err)) {
+    let code: MachineTokenVerificationErrorCode;
+    let message: string;
+
     switch (err.status) {
       case 401:
         code = MachineTokenVerificationErrorCode.InvalidSecretKey;
@@ -173,8 +174,21 @@ function handleClerkAPIError(
         message = notFoundMessage;
         break;
       default:
+        code = MachineTokenVerificationErrorCode.UnexpectedError;
         message = err.errors[0]?.message || 'Unexpected error';
     }
+
+    return {
+      data: undefined,
+      tokenType,
+      errors: [
+        new MachineTokenVerificationError({
+          message,
+          code,
+          status: err.status,
+        }),
+      ],
+    };
   }
 
   return {
@@ -182,29 +196,40 @@ function handleClerkAPIError(
     tokenType,
     errors: [
       new MachineTokenVerificationError({
-        message,
-        code,
-        status: err?.status,
+        message: 'Unexpected error',
+        code: MachineTokenVerificationErrorCode.UnexpectedError,
+        status: err.status,
       }),
     ],
   };
 }
 
-async function verifyOpaqueMachineToken<T>(
-  tokenType: MachineTokenType,
-  notFoundMessage: string,
-  verifyFn: (client: ReturnType<typeof createBackendApiClient>) => Promise<T>,
+async function verifyM2MToken(
+  token: string,
   options: VerifyTokenOptions,
-): Promise<MachineTokenReturnType<T, MachineTokenVerificationError>> {
+): Promise<MachineTokenReturnType<M2MToken, MachineTokenVerificationError>> {
   try {
     const client = createBackendApiClient(options);
-    const data = await verifyFn(client);
-    return { data, tokenType, errors: undefined };
+    const verifiedToken = await client.m2m.verify({ token });
+    return { data: verifiedToken, tokenType: TokenType.M2MToken, errors: undefined };
+  } catch (err: any) {
+    return handleClerkAPIError(TokenType.M2MToken, err, 'Machine token not found');
+  }
+}
+
+async function verifyOAuthToken(
+  accessToken: string,
+  options: VerifyTokenOptions,
+): Promise<MachineTokenReturnType<IdPOAuthAccessToken, MachineTokenVerificationError>> {
+  try {
+    const client = createBackendApiClient(options);
+    const verifiedToken = await client.idPOAuthAccessToken.verify(accessToken, { audience: options.audience });
+    return { data: verifiedToken, tokenType: TokenType.OAuthToken, errors: undefined };
   } catch (err: any) {
     if (err instanceof TokenVerificationError) {
       return {
         data: undefined,
-        tokenType,
+        tokenType: TokenType.OAuthToken,
         errors: [
           new MachineTokenVerificationError({
             code: MachineTokenVerificationErrorCode.TokenVerificationFailed,
@@ -213,7 +238,20 @@ async function verifyOpaqueMachineToken<T>(
         ],
       };
     }
-    return handleClerkAPIError(tokenType, err, notFoundMessage);
+    return handleClerkAPIError(TokenType.OAuthToken, err, 'OAuth token not found');
+  }
+}
+
+async function verifyAPIKey(
+  secret: string,
+  options: VerifyTokenOptions,
+): Promise<MachineTokenReturnType<APIKey, MachineTokenVerificationError>> {
+  try {
+    const client = createBackendApiClient(options);
+    const verifiedToken = await client.apiKeys.verify(secret);
+    return { data: verifiedToken, tokenType: TokenType.ApiKey, errors: undefined };
+  } catch (err: any) {
+    return handleClerkAPIError(TokenType.ApiKey, err, 'API key not found');
   }
 }
 
@@ -269,28 +307,13 @@ export async function verifyMachineAuthToken(token: string, options: VerifyToken
 
   // Opaque token routing by prefix
   if (token.startsWith(M2M_TOKEN_PREFIX)) {
-    return verifyOpaqueMachineToken(
-      TokenType.M2MToken,
-      'Machine token not found',
-      client => client.m2m.verify({ token }),
-      options,
-    );
+    return verifyM2MToken(token, options);
   }
   if (token.startsWith(OAUTH_TOKEN_PREFIX)) {
-    return verifyOpaqueMachineToken(
-      TokenType.OAuthToken,
-      'OAuth token not found',
-      client => client.idPOAuthAccessToken.verify(token, { audience: options.audience }),
-      options,
-    );
+    return verifyOAuthToken(token, options);
   }
   if (token.startsWith(API_KEY_PREFIX)) {
-    return verifyOpaqueMachineToken(
-      TokenType.ApiKey,
-      'API key not found',
-      client => client.apiKeys.verify(token),
-      options,
-    );
+    return verifyAPIKey(token, options);
   }
 
   throw new Error('Unknown machine token type');
