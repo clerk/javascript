@@ -109,18 +109,37 @@ export function useHostPathname(routing: RoutingMode): string | undefined {
   return segmentFromAdapter ? (fromAdapter ?? fromWindow?.pathname) : fromWindow?.pathname;
 }
 
+export type MosaicLocationWriter = Pick<MosaicLocation, 'write' | 'clear'>;
+
+function useUrlModeWriter(routing: UrlRoutingMode, path: string) {
+  const { push, replace, readUrl, queryPrefix, hashPrefix } = useRoutingConfig();
+  const codec = useMemo(
+    () => createSegmentCodec(routing, path, { query: queryPrefix, hash: hashPrefix }),
+    [routing, path, queryPrefix, hashPrefix],
+  );
+  return useMemo(
+    () => ({
+      codec,
+      write: ((next, { replace: shouldReplace = false } = {}) => {
+        navigateTo(from => urlWith(codec, from, next), shouldReplace, shouldReplace ? replace : push, readUrl);
+      }) satisfies MosaicLocation['write'],
+      clear: () => {
+        navigateTo(from => urlWithout(codec, from), true, replace, readUrl);
+      },
+    }),
+    [codec, push, replace, readUrl],
+  );
+}
+
 // Each mode renders from the one field of the URL it owns, read through the adapter when it has
 // that hook so the route agrees with what the host has rendered, and from `window` otherwise. The
 // other fields matter only to a write, which preserves them from the address bar, or from the
 // adapter's `readUrl` when it has one.
 function useUrlModeLocation(routing: UrlRoutingMode, path: string): MosaicLocation {
-  const { reads, push, replace, readUrl, queryPrefix, hashPrefix } = useRoutingConfig();
+  const { reads } = useRoutingConfig();
   const { own } = useOwnerRegistry();
   const fromWindow = useWindowUrl(true);
-  const codec = useMemo(
-    () => createSegmentCodec(routing, path, { query: queryPrefix, hash: hashPrefix }),
-    [routing, path, queryPrefix, hashPrefix],
-  );
+  const { codec, write, clear } = useUrlModeWriter(routing, path);
   // We already lock this in RoutingConfigProvider to avoid conditional hooks, so this could
   // technically be removed, but keeping it to be very explicit about preventing conditional hooks
   const [useAdapterField] = useState(() => {
@@ -141,15 +160,11 @@ function useUrlModeLocation(routing: UrlRoutingMode, path: string): MosaicLocati
   return useMemo<MosaicLocation>(
     () => ({
       useSegmentParts: () => parts,
-      write: (next, { replace: shouldReplace = false } = {}) => {
-        navigateTo(from => urlWith(codec, from, next), shouldReplace, shouldReplace ? replace : push, readUrl);
-      },
-      clear: () => {
-        navigateTo(from => urlWithout(codec, from), true, replace, readUrl);
-      },
+      write,
+      clear,
       own: () => own({ base: path, mode: routing }),
     }),
-    [codec, parts, push, replace, readUrl, own, path, routing],
+    [parts, write, clear, own, path, routing],
   );
 }
 
@@ -168,10 +183,21 @@ export function useFixedRoutingMode<Mode extends RoutingMode>(
   return mode;
 }
 
+// In a URL mode this reads the URL through the adapter as it renders, which may suspend, such as
+// Next's `useSearchParams` on a static page, so it may need a Suspense boundary above it.
 export function useMosaicLocation({ routing, path = '/' }: MosaicLocationOptions): MosaicLocation {
   const mode = useFixedRoutingMode(routing);
   const [useLocation] = useState(() =>
     mode === 'virtual' ? useVirtualModeLocation : (path: string) => useUrlModeLocation(mode, path),
   );
   return useLocation(path);
+}
+
+// Reads nothing, so it never suspends and needs no Suspense boundary.
+export function useMosaicLocationWriter({ routing, path = '/' }: MosaicLocationOptions): MosaicLocationWriter {
+  const mode = useFixedRoutingMode(routing);
+  const [useWriter] = useState(() =>
+    mode === 'virtual' ? useVirtualModeLocation : (path: string) => useUrlModeWriter(mode, path),
+  );
+  return useWriter(path);
 }

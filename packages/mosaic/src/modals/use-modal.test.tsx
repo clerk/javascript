@@ -40,6 +40,7 @@ const flush = () =>
   });
 
 const readOptions = () => JSON.parse(screen.getByTestId('options').textContent ?? 'null');
+const isShown = (heading = 'Stub modal') => screen.queryByText(heading) !== null;
 
 function Caller<Options>({
   surface,
@@ -92,24 +93,24 @@ class AppBoundary extends React.Component<{ children: React.ReactNode }, { error
 }
 
 describe('useModal', () => {
-  it('opens and closes the surface and reports isOpen', async () => {
+  it('opens and closes the surface', async () => {
     const { ref } = renderCaller(stubSurface());
     await flush();
 
-    expect(ref.handle?.isOpen).toBe(false);
+    expect(isShown()).toBe(false);
     expect(screen.queryByText('Stub modal')).not.toBeInTheDocument();
 
     act(() => ref.handle?.open({ page: 'security' }));
     await flush();
 
-    expect(ref.handle?.isOpen).toBe(true);
+    expect(isShown()).toBe(true);
     expect(screen.getByText('Stub modal')).toBeInTheDocument();
     expect(readOptions()).toEqual({ page: 'security' });
 
     act(() => ref.handle?.close());
     await flush();
 
-    expect(ref.handle?.isOpen).toBe(false);
+    expect(isShown()).toBe(false);
     expect(screen.queryByText('Stub modal')).not.toBeInTheDocument();
   });
 
@@ -127,7 +128,7 @@ describe('useModal', () => {
     });
     act(() => ref.handle?.open({ page: 'security' }));
     await flush();
-    expect(ref.handle?.isOpen).toBe(true);
+    expect(isShown()).toBe(true);
     expect(readOptions()).toEqual({ page: 'security' });
 
     act(() => {
@@ -135,7 +136,7 @@ describe('useModal', () => {
       window.dispatchEvent(new PopStateEvent('popstate'));
     });
     await flush();
-    expect(ref.handle?.isOpen).toBe(false);
+    expect(isShown()).toBe(false);
   });
 
   it('closes when the host moves to another pathname, and stays open across a query change', async () => {
@@ -145,23 +146,23 @@ describe('useModal', () => {
     const { ref } = renderCaller(stubSurface());
     act(() => ref.handle?.open());
     await flush();
-    expect(ref.handle?.isOpen).toBe(true);
+    expect(isShown()).toBe(true);
 
     act(() => {
       window.history.pushState(null, '', '/page?tab=2');
       window.dispatchEvent(new PopStateEvent('popstate'));
     });
-    expect(ref.handle?.isOpen).toBe(true);
+    expect(isShown()).toBe(true);
 
     act(() => {
       window.history.pushState(null, '', '/elsewhere');
       window.dispatchEvent(new PopStateEvent('popstate'));
     });
     await flush();
-    expect(ref.handle?.isOpen).toBe(false);
+    expect(isShown()).toBe(false);
   });
 
-  it('closes through the dialog dismissal and updates isOpen', async () => {
+  it('closes through the dialog dismissal', async () => {
     const { ref } = renderCaller(stubSurface());
     await flush();
     act(() => ref.handle?.open());
@@ -172,7 +173,7 @@ describe('useModal', () => {
     });
     await flush();
 
-    expect(ref.handle?.isOpen).toBe(false);
+    expect(isShown()).toBe(false);
   });
 
   it('opens and closes each surface on its own', async () => {
@@ -185,28 +186,21 @@ describe('useModal', () => {
       variant: 'card',
       load: () => Promise.resolve({ default: OtherContent }),
     });
-    let stubHandle: ModalHandle<StubOptions> | undefined;
     let otherHandle: ModalHandle<StubOptions> | undefined;
     renderWithModals(
       [stub, other],
-      <>
-        <Caller
-          surface={stub}
-          onHandle={h => (stubHandle = h)}
-        />
-        <Caller
-          surface={other}
-          onHandle={h => (otherHandle = h)}
-        />
-      </>,
+      <Caller
+        surface={other}
+        onHandle={h => (otherHandle = h)}
+      />,
     );
     await flush();
 
     act(() => otherHandle?.open());
     await flush();
 
-    expect(otherHandle?.isOpen).toBe(true);
-    expect(stubHandle?.isOpen).toBe(false);
+    expect(isShown('Other modal')).toBe(true);
+    expect(isShown()).toBe(false);
     expect(screen.getByText('Other modal')).toBeInTheDocument();
     expect(screen.queryByText('Stub modal')).not.toBeInTheDocument();
   });
@@ -247,21 +241,21 @@ describe('useModal', () => {
       screen.getByText('Other modal').dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
     });
     await flush();
-    expect(stubHandle?.isOpen).toBe(true);
-    expect(otherHandle?.isOpen).toBe(true);
+    expect(isShown()).toBe(true);
+    expect(isShown('Other modal')).toBe(true);
 
     act(() => {
       screen.getByText('Other modal').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     });
     await flush();
-    expect(otherHandle?.isOpen).toBe(false);
-    expect(stubHandle?.isOpen).toBe(true);
+    expect(isShown('Other modal')).toBe(false);
+    expect(isShown()).toBe(true);
 
     act(() => {
       screen.getByText('Stub modal').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     });
     await flush();
-    expect(stubHandle?.isOpen).toBe(false);
+    expect(isShown()).toBe(false);
   });
 
   it('loads the content once across preloads and opens', async () => {
@@ -400,7 +394,7 @@ describe('useModal', () => {
     await flush();
 
     expect(readOptions()).toEqual({ label: 'second', page: 'two' });
-    expect(first?.isOpen).toBe(true);
+    expect(isShown()).toBe(true);
     expect(screen.getAllByText('Stub modal')).toHaveLength(1);
   });
 
@@ -541,6 +535,20 @@ describe('useModal', () => {
     expect(screen.getByText('App caught: profile crashed')).toBeInTheDocument();
     expect(screen.queryByText('Something went wrong. Please try again.')).not.toBeInTheDocument();
   });
+
+  it.each(['virtual', 'hash', 'query'] as const)(
+    'reads no routing state in the tree it wraps, so a suspending adapter holds up only the modals in %s mode',
+    modals => {
+      const suspend = (): string => {
+        // eslint-disable-next-line @typescript-eslint/only-throw-error -- Suspending is React's thrown-thenable protocol; `React.use()` needs React 19.
+        throw new Promise(() => {});
+      };
+      renderWithModals([stubSurface()], <p>The app</p>, {
+        routing: { adapter: { usePathname: suspend, useSearchParams: suspend }, modals },
+      });
+      expect(screen.getByText('The app')).toBeInTheDocument();
+    },
+  );
 
   it('throws a clear error outside MosaicProvider', () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
@@ -715,7 +723,7 @@ describe('a modal surface that routes', () => {
     });
   });
 
-  it('opens and closes with outside writes to its base, and isOpen follows', async () => {
+  it('opens and closes with outside writes to its base', async () => {
     const surface = routedSurface();
     const ref: { handle: ModalHandle<StubOptions> | undefined; write: ReturnType<typeof useVirtualWrite> | undefined } =
       {
@@ -737,16 +745,16 @@ describe('a modal surface that routes', () => {
         <Entry />
       </>,
     );
-    expect(ref.handle?.isOpen).toBe(false);
+    expect(isShown()).toBe(false);
 
     act(() => ref.write?.('/modal/stub', ['security']));
     await flush();
-    expect(ref.handle?.isOpen).toBe(true);
+    expect(isShown()).toBe(true);
     expect(screen.getByRole('dialog')).toBeInTheDocument();
 
     act(() => ref.write?.('/modal/stub', undefined));
     await flush();
-    expect(ref.handle?.isOpen).toBe(false);
+    expect(isShown()).toBe(false);
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
   });
 
@@ -873,6 +881,8 @@ describe('a modal surface in query mode', () => {
     });
   }
 
+  const isRouted = () => screen.queryByTestId('route') !== null;
+
   beforeEach(() => window.history.replaceState(null, '', '/page?q=1'));
 
   it('keeps the mode it mounted with when the provider changes it, and warns', async () => {
@@ -896,7 +906,7 @@ describe('a modal surface in query mode', () => {
 
     view.rerender(tree('hash'));
     await flush();
-    expect(ref.handle?.isOpen).toBe(true);
+    expect(isRouted()).toBe(true);
     expect(window.location.hash).toBe('');
     expect(warn).toHaveBeenCalledWith(expect.stringContaining('"routing.modals" changed'));
     warn.mockRestore();
@@ -923,21 +933,21 @@ describe('a modal surface in query mode', () => {
     const { ref } = renderCaller(querySurface(), { routing: { modals: 'query' } });
     act(() => ref.handle?.open({ page: 'security' }));
     await flush();
-    expect(ref.handle?.isOpen).toBe(true);
+    expect(isRouted()).toBe(true);
 
     act(() => {
       window.history.pushState(null, '', '/page?q=2&.modal.stub=security');
       window.dispatchEvent(new PopStateEvent('popstate'));
     });
     await flush();
-    expect(ref.handle?.isOpen).toBe(true);
+    expect(isRouted()).toBe(true);
 
     act(() => {
       window.history.pushState(null, '', '/elsewhere?q=2&.modal.stub=security');
       window.dispatchEvent(new PopStateEvent('popstate'));
     });
     await flush();
-    expect(ref.handle?.isOpen).toBe(false);
+    expect(isRouted()).toBe(false);
     expect(window.location.search).toBe('?q=2');
   });
 
@@ -959,7 +969,7 @@ describe('a modal surface in query mode', () => {
     const { ref } = renderCaller(querySurface(), { routing: { adapter: { usePathname }, modals: 'query' } });
     act(() => ref.handle?.open());
     await flush();
-    expect(ref.handle?.isOpen).toBe(true);
+    expect(isRouted()).toBe(true);
 
     act(() => {
       window.history.pushState(null, '', '/b?q=1');
@@ -967,18 +977,18 @@ describe('a modal surface in query mode', () => {
       move('/b');
     });
     await flush();
-    expect(ref.handle?.isOpen).toBe(false);
+    expect(isRouted()).toBe(false);
 
     act(() => {
       window.history.pushState(null, '', '/page?q=1&.modal.stub=');
       window.dispatchEvent(new PopStateEvent('popstate'));
     });
     await flush();
-    expect(ref.handle?.isOpen).toBe(true);
+    expect(isRouted()).toBe(true);
 
     act(() => move('/page'));
     await flush();
-    expect(ref.handle?.isOpen).toBe(true);
+    expect(isRouted()).toBe(true);
     expect(window.location.search).toBe('?q=1&.modal.stub=');
   });
 
@@ -988,14 +998,14 @@ describe('a modal surface in query mode', () => {
 
     act(() => ref.handle?.open({ page: 'security' }));
     await flush();
-    expect(ref.handle?.isOpen).toBe(true);
+    expect(isRouted()).toBe(true);
     expect(screen.getByTestId('route').textContent).toBe('security');
     expect(window.location.search).toBe('?q=1&.modal.stub=security');
     expect(window.history.length).toBe(length + 1);
 
     act(() => ref.handle?.close());
     await flush();
-    expect(ref.handle?.isOpen).toBe(false);
+    expect(isRouted()).toBe(false);
     expect(window.location.search).toBe('?q=1');
     expect(window.history.length).toBe(length + 1);
   });
@@ -1015,9 +1025,9 @@ describe('a modal surface in query mode', () => {
 
   it('opens from the URL and closes when the browser goes back', async () => {
     window.history.replaceState(null, '', '/page?q=1&.modal.stub=security');
-    const { ref } = renderCaller(querySurface(), { routing: { modals: 'query' } });
+    renderCaller(querySurface(), { routing: { modals: 'query' } });
     await flush();
-    expect(ref.handle?.isOpen).toBe(true);
+    expect(isRouted()).toBe(true);
     expect(screen.getByTestId('route').textContent).toBe('security');
 
     act(() => {
@@ -1025,7 +1035,7 @@ describe('a modal surface in query mode', () => {
       window.dispatchEvent(new PopStateEvent('popstate'));
     });
     await flush();
-    expect(ref.handle?.isOpen).toBe(false);
+    expect(isRouted()).toBe(false);
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
   });
 });
@@ -1073,12 +1083,12 @@ describe('a modal surface in hash mode', () => {
 
     act(() => ref.handle?.open({ page: 'security' }));
     await flush();
-    expect(ref.handle?.isOpen).toBe(true);
+    expect(isShown()).toBe(true);
     expect(window.location.hash).toBe('#.modal.stub=security');
 
     act(() => ref.handle?.close());
     await flush();
-    expect(ref.handle?.isOpen).toBe(false);
+    expect(isShown()).toBe(false);
     expect(window.location.hash).toBe('');
   });
 
@@ -1089,7 +1099,7 @@ describe('a modal surface in hash mode', () => {
     });
     act(() => ref.handle?.open());
     await flush();
-    expect(ref.handle?.isOpen).toBe(true);
+    expect(isShown()).toBe(true);
 
     act(() => {
       window.history.pushState(null, '', '/b');
@@ -1097,18 +1107,18 @@ describe('a modal surface in hash mode', () => {
       host.set({ pathname: '/b' });
     });
     await flush();
-    expect(ref.handle?.isOpen).toBe(false);
+    expect(isShown()).toBe(false);
 
     act(() => {
       window.history.pushState(null, '', '/a#.modal.stub=');
       window.dispatchEvent(new PopStateEvent('popstate'));
     });
     await flush();
-    expect(ref.handle?.isOpen).toBe(true);
+    expect(isShown()).toBe(true);
 
     act(() => host.set({ pathname: '/a' }));
     await flush();
-    expect(ref.handle?.isOpen).toBe(true);
+    expect(isShown()).toBe(true);
     expect(window.location.hash).toBe('#.modal.stub=');
   });
 
@@ -1124,13 +1134,13 @@ describe('a modal surface in hash mode', () => {
     const { ref } = renderCaller(hashSurface(), { routing: { adapter, modals: 'hash' } });
     act(() => ref.handle?.open());
     await flush();
-    expect(ref.handle?.isOpen).toBe(true);
+    expect(isShown()).toBe(true);
     expect(host.hash).toBe('.modal.stub=');
     expect(window.location.hash).toBe('');
 
     act(() => host.set({ pathname: '/b' }));
     await flush();
-    expect(ref.handle?.isOpen).toBe(false);
+    expect(isShown()).toBe(false);
     expect(host.hash).toBe('');
   });
 
@@ -1144,14 +1154,14 @@ describe('a modal surface in hash mode', () => {
       window.dispatchEvent(new PopStateEvent('popstate'));
     });
     await flush();
-    expect(ref.handle?.isOpen).toBe(true);
+    expect(isShown()).toBe(true);
 
     act(() => {
       window.history.pushState(null, '', '/b#.modal.stub=');
       window.dispatchEvent(new PopStateEvent('popstate'));
     });
     await flush();
-    expect(ref.handle?.isOpen).toBe(false);
+    expect(isShown()).toBe(false);
     expect(window.location.hash).toBe('');
   });
 });
