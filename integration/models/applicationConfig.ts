@@ -157,9 +157,18 @@ export const applicationConfig = () => {
       contents.packageManager ??= (await fs.readJSON(path.join(REPO_ROOT, 'package.json'))).packageManager;
       await fs.writeJSON(packageJsonPath, contents, { spaces: 2 });
 
+      const rootSettings = getRootPnpmSettings();
+      const installsFromPkglab = usePkglab && [...dependencies.values()].includes(PKGLAB);
       await fs.writeJSON(
         path.join(appDirPath, 'pnpm-workspace.yaml'),
-        { ...getRootPnpmSettings(), overrides: { ...templateOverrides, ...TRUSTED_OVERRIDES } },
+        {
+          ...rootSettings,
+          trustPolicyExclude: [
+            ...((rootSettings.trustPolicyExclude as string[] | undefined) ?? []),
+            ...(installsFromPkglab ? ['@clerk/*'] : []),
+          ],
+          overrides: { ...templateOverrides, ...TRUSTED_OVERRIDES },
+        },
         { spaces: 2 },
       );
 

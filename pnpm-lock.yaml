@@ -456,8 +456,8 @@ importers:
         specifier: 7.0.2005
         version: 7.0.2005
       pkglab:
-        specifier: 0.17.1
-        version: 0.17.1
+        specifier: 0.18.0
+        version: 0.18.0
       prettier:
         specifier: 3.8.3
         version: 3.8.3
@@ -12575,32 +12575,32 @@ packages:
     resolution: {integrity: sha512-nDywThFk1i4BQK4twPQ6TA4RT8bDY96yeuCVBWL3ePARCiEKDRSrNGbFIgUJpLp+XeIR65v8ra7WuJOFUBtkMA==}
     engines: {node: '>=8'}
 
-  pkglab-darwin-arm64@0.17.1:
-    resolution: {integrity: sha512-7cy7ck7iQW6xYDBkV3NHW1wz4bub9sikFkrMj11AT/1PXVYFDhI7SaaZ6jxQgL3Mcvj34rQlUXKyVWrAzhrUDw==}
+  pkglab-darwin-arm64@0.18.0:
+    resolution: {integrity: sha512-7Pt46vkf1cnyPIuyeJZ7cn5TBXUcptsEvjMuQR/Gb+n5xQx8d6o4VmSbyop8N9h6/LNskdDpl/CTq87ABJW4Gg==}
     engines: {node: '>=18'}
     cpu: [arm64]
     os: [darwin]
 
-  pkglab-darwin-x64@0.17.1:
-    resolution: {integrity: sha512-vxIIU8GUE7kgoAPmu1xaMQxwxCPBSNHi1wtIvMiqMDZ/nGkXPPAlqt5HsK48PKa1QHtPMiu1i/spMfBdsvy+ew==}
+  pkglab-darwin-x64@0.18.0:
+    resolution: {integrity: sha512-ol8mf5gol7zYnTOQb8qEbMjn8xzWOFKt4uQH2NPhWkUwRyQo3dmuNDx1QVPIMyEX+qFeMQakLO/8Na3cDBy/MA==}
     engines: {node: '>=18'}
     cpu: [x64]
     os: [darwin]
 
-  pkglab-linux-arm64@0.17.1:
-    resolution: {integrity: sha512-iTwkrcY48GcKRdiWy6HYebkAZ599QIsniRHz3uNS53F0WtmCD/HIlBYSG7wDribkphBGMDEvaPx7CMNHsTR1NA==}
+  pkglab-linux-arm64@0.18.0:
+    resolution: {integrity: sha512-KaCn0ePXoeA99Rt9cxuWxs75efcBGRqFbyfJTpgSUHo9qg74+dj+cZ6ofn+vY6q0IsVIOn+l9f89Jy36S0zwWg==}
     engines: {node: '>=18'}
     cpu: [arm64]
     os: [linux]
 
-  pkglab-linux-x64@0.17.1:
-    resolution: {integrity: sha512-LWZv5/K9AyTz/gZwgI2cbG8RYBofIuDmBw5GcDKN8ERqfRBPj57/iRenn4IYdNMRgMAwIj0/DTVvi/KQf5kd5w==}
+  pkglab-linux-x64@0.18.0:
+    resolution: {integrity: sha512-sSQiim1YXT2wgphHMf3QM2+YnenblqispG4E3NYQlLToGpb2xZPvjMW8ArY1YDoRm/hdL6s5cT2JLkavZZU5yA==}
     engines: {node: '>=18'}
     cpu: [x64]
     os: [linux]
 
-  pkglab@0.17.1:
-    resolution: {integrity: sha512-3ftBapEnSwn/+zM7+ls4y9eb5fDcAzRNUJN9q+y7R0zX9HoRBBPokOnl1VZkCzxLEzyzwottWlEGWX8mZocc7w==}
+  pkglab@0.18.0:
+    resolution: {integrity: sha512-fP6PrVeM6XQvnJ+aQLdbg/Kl5Ub3WTNDED6UrlUU0YwjPOSk+uX6shQ8X4csIpaS1ZycGiNjPJyMeRRW1d8Qqg==}
     engines: {node: '>=18'}
     hasBin: true
 
@@ -29317,24 +29317,24 @@ snapshots:
     dependencies:
       find-up: 3.0.0
 
-  pkglab-darwin-arm64@0.17.1:
+  pkglab-darwin-arm64@0.18.0:
     optional: true
 
-  pkglab-darwin-x64@0.17.1:
+  pkglab-darwin-x64@0.18.0:
     optional: true
 
-  pkglab-linux-arm64@0.17.1:
+  pkglab-linux-arm64@0.18.0:
     optional: true
 
-  pkglab-linux-x64@0.17.1:
+  pkglab-linux-x64@0.18.0:
     optional: true
 
-  pkglab@0.17.1:
+  pkglab@0.18.0:
     optionalDependencies:
-      pkglab-darwin-arm64: 0.17.1
-      pkglab-darwin-x64: 0.17.1
-      pkglab-linux-arm64: 0.17.1
-      pkglab-linux-x64: 0.17.1
+      pkglab-darwin-arm64: 0.18.0
+      pkglab-darwin-x64: 0.18.0
+      pkglab-linux-arm64: 0.18.0
+      pkglab-linux-x64: 0.18.0
 
   playwright-core@1.62.1: {}
 
@@ -30325,7 +30325,7 @@ snapshots:
 
   rpc-websockets@9.3.8:
     dependencies:
-      '@swc/helpers': 0.5.21
+      '@swc/helpers': 0.5.23
       '@types/uuid': 10.0.0
       '@types/ws': 8.18.1
       buffer: 6.0.3
