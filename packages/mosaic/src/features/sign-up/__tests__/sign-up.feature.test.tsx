@@ -441,8 +441,6 @@ describe('SignUp', () => {
       expect(emailField()).toHaveValue(EMAIL);
       expect(passwordField()).toHaveValue('');
     });
-
-    it.todo('sends an email link instead of a code whenever the instance enables the email link');
   });
 
   describe('filling in missing fields', () => {
@@ -647,38 +645,6 @@ describe('SignUp', () => {
 
       expect(await screen.findByRole('button', { name: 'Start over' })).toBeInTheDocument();
       expect(screen.queryByRole('heading', { name: 'Fill in missing fields' })).toBeNull();
-    });
-
-    it('offers Start over on an instance that verifies email by link', async () => {
-      const { fapi, user } = await renderSignUp({
-        environment: environment({ attributes: { email_address: { required: true, verifications: ['email_link'] } } }),
-      });
-
-      await submitStart(user);
-
-      expect(await screen.findByRole('button', { name: 'Start over' })).toBeInTheDocument();
-      expect(screen.getByRole('alert')).toHaveTextContent(
-        'We couldn’t continue signing you up. Start over to try again.',
-      );
-      expect(fapi.signUp.preparations).toEqual([]);
-
-      await user.click(screen.getByRole('button', { name: 'Start over' }));
-
-      expect(await screen.findByRole('heading', { name: 'Create your account' })).toBeInTheDocument();
-      expect(emailField()).toHaveValue('');
-    });
-
-    it('offers Start over on an instance that verifies email by code or link', async () => {
-      const { fapi, user } = await renderSignUp({
-        environment: environment({
-          attributes: { email_address: { required: true, verifications: ['email_code', 'email_link'] } },
-        }),
-      });
-
-      await submitStart(user);
-
-      expect(await screen.findByRole('button', { name: 'Start over' })).toBeInTheDocument();
-      expect(fapi.signUp.preparations).toEqual([]);
     });
   });
 

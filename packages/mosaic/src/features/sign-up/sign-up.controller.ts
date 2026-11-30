@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 
-import type { AuthActionBlockedDetails, AuthProvider } from '../../blocks/auth';
+import type { AuthActionBlockedDetails, AuthEmailLinkStatusValue, AuthProvider } from '../../blocks/auth';
 import { usePendingAction } from '../../hooks/use-pending-action';
 import type { ErrorDescription } from '../../localization';
 import { useErrorText } from '../../localization';
@@ -18,7 +18,13 @@ import { sessionOverride } from '../auth-flow/auth-flow.utils';
 import type { SignUpCreateResult, SignUpReadyModel } from './sign-up.model';
 import type { SignUpRoute, SignUpTaskKey } from './sign-up.routes';
 import { correctRoute, detailsRouteFor, isSignedOutOnlyRoute, routeFor, signUpRoutes } from './sign-up.routes';
-import type { SignUpProtectScreen, SignUpScreen, SignUpVerifyScreen, SignUpViewProps } from './sign-up.types';
+import type {
+  SignUpEmailLinkScreen,
+  SignUpProtectScreen,
+  SignUpScreen,
+  SignUpVerifyScreen,
+  SignUpViewProps,
+} from './sign-up.types';
 import { useSignUpDetailsController } from './sign-up-details/sign-up-details.controller';
 
 type SignUpArrivalIntent = 'visit' | 'ticket' | 'return' | 'enterpriseSso';
@@ -258,6 +264,7 @@ type SignUpControllerResult =
       status: 'ready';
       attempt?: string;
       verifyEmail: SignUpVerifyScreen;
+      verifyEmailLink?: SignUpEmailLinkScreen;
       verifyPhone: SignUpVerifyScreen;
       protectCheck: SignUpProtectScreen;
     });
@@ -319,6 +326,7 @@ export function useSignUpController(
     },
   });
   const [blockedDetails, block] = useBlockedOn(route);
+  const [emailLinkStatus, setEmailLinkStatus] = useState<AuthEmailLinkStatusValue>();
   const hasLeft = useRef(false);
   const connectionActions = usePendingAction<string>();
   const expiredProtectReloads = useRef(0);
@@ -354,7 +362,10 @@ export function useSignUpController(
   const heldScreen = isHolding ? activitySnapshot.context.frozenScreen : undefined;
   const screen = isLoading
     ? 'loading'
-    : (heldScreen ?? screenFor(correctedRoute, model, blockedDetails !== undefined, connections !== undefined));
+    : (heldScreen ??
+      (emailLinkStatus
+        ? 'emailLinkStatus'
+        : screenFor(correctedRoute, model, blockedDetails !== undefined, connections !== undefined)));
 
   useRouteGuard({ route, go }, correctedRoute);
 
@@ -365,6 +376,10 @@ export function useSignUpController(
     }
     if (result.type === 'blocked') {
       block(result.details);
+      return;
+    }
+    if (result.type === 'email_link_status') {
+      setEmailLinkStatus(result.status);
       return;
     }
     if (result.type === 'complete') {
@@ -463,6 +478,7 @@ export function useSignUpController(
     start: details.start,
     continue: details.continue,
     verifyEmail: { ...verify, verification: verification.email },
+    verifyEmailLink: verification.emailLink && { ...verify, link: verification.emailLink },
     verifyPhone: { ...verify, verification: verification.phone },
     protectCheck: {
       protect: model.protect,
@@ -478,6 +494,7 @@ export function useSignUpController(
       onSignIn: navigation.goToSignIn,
     },
     actionBlocked: blockedDetails,
+    emailLinkStatus: emailLinkStatus && { status: emailLinkStatus },
     enterpriseConnections: connections && {
       options: connections,
       pendingConnectionId: connectionActions.pendingKey,

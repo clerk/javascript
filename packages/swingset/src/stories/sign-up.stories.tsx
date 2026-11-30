@@ -4,12 +4,13 @@ import type { SignInProvider } from '@clerk/mosaic/features/sign-in';
 import type {
   SignUpDetails,
   SignUpDetailsScreen,
+  SignUpEmailLinkScreen,
   SignUpScreen,
   SignUpValues,
   SignUpVerifyScreen,
   SignUpViewProps,
 } from '@clerk/mosaic/features/sign-up';
-import { SignUpProtect, SignUpVerify, SignUpView } from '@clerk/mosaic/features/sign-up';
+import { SignUpEmailLink, SignUpProtect, SignUpVerify, SignUpView } from '@clerk/mosaic/features/sign-up';
 import { useRef, useState } from 'react';
 
 import { useTestTurnstile } from '@/lib/test-turnstile';
@@ -88,6 +89,18 @@ function verifyScreen(target: string): SignUpVerifyScreen {
     onEditIdentifier: noop,
   };
 }
+
+const emailLinkScreen: SignUpEmailLinkScreen = {
+  link: {
+    target: EMAIL,
+    needsLink: false,
+    send: () => Promise.resolve(),
+    wait: () => ({ outcome: new Promise(noop), cancel: noop }),
+  },
+  onNext: noop,
+  isPending: false,
+  onEditIdentifier: noop,
+};
 
 type DetailsOverrides = Partial<Omit<SignUpDetailsScreen, 'form'>>;
 
@@ -356,14 +369,8 @@ export function VerifyPhoneAlternativeChannel() {
 export function VerifyEmailLink() {
   return (
     <ScreenPanel
-      screen='verifyEmailLink'
-      verifyEmailLink={{
-        identifier: EMAIL,
-        isPending: false,
-        onEditIdentifier: noop,
-        onResend: noop,
-        canResend: true,
-      }}
+      screen='verifyEmail'
+      verifyEmail={<SignUpEmailLink {...emailLinkScreen} />}
     />
   );
 }

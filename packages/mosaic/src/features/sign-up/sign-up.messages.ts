@@ -87,6 +87,7 @@ export const signUpMessages = {
   verifyEmailLink: {
     title: 'Verify your email',
     description: 'Use the verification link sent to your email address',
+    expired: 'The verification link expired. Please request a new link.',
     resendText: 'Didn’t receive a link?',
     resend: 'Resend',
     resendCountdown: 'Resend ({seconds})',

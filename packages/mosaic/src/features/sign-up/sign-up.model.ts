@@ -22,6 +22,7 @@ import {
 import { buildURL } from '@clerk/shared/internal/clerk-js/url';
 import { OAUTH_PROVIDERS } from '@clerk/shared/oauth';
 import { getPreferredPhoneCodeChannelByCountry } from '@clerk/shared/phone';
+import { Poller } from '@clerk/shared/poller';
 import { __internal_useClerkSignal, useClerk, useSession } from '@clerk/shared/react';
 import type {
   ClerkAPIError,
@@ -40,7 +41,7 @@ import { useMemo, useRef } from 'react';
 
 import type { ApplicationLogoProps } from '../../blocks/application-logo';
 import { applicationLogo } from '../../blocks/application-logo';
-import type { AuthActionBlockedDetails, AuthProvider } from '../../blocks/auth';
+import type { AuthActionBlockedDetails, AuthEmailLinkStatusValue, AuthProvider } from '../../blocks/auth';
 import type { FieldFeedback, FormFieldErrors } from '../../components/form';
 import { FormSubmitError } from '../../components/form';
 import { useMosaicEnvironment } from '../../hooks/use-mosaic-environment';
@@ -117,11 +118,31 @@ export interface SignUpEnterpriseConnectionsResult {
   connections: readonly AuthProvider[];
 }
 
+export interface SignUpEmailLinkStatusResult {
+  type: 'email_link_status';
+  status: Exclude<AuthEmailLinkStatusValue, 'loading'>;
+}
+
 export type SignUpCreateResult =
   | SignUpNextStep
   | { type: 'blocked'; details: AuthActionBlockedDetails }
   | SignUpEnterpriseConnectionsResult
+  | SignUpEmailLinkStatusResult
   | { type: 'signed_in'; sessionId: string | undefined };
+
+export type SignUpEmailLinkOutcome = { type: 'expired' } | { type: 'verified'; result: SignUpCreateResult };
+
+export interface SignUpEmailLinkWait {
+  outcome: Promise<SignUpEmailLinkOutcome>;
+  cancel: () => void;
+}
+
+export interface SignUpEmailLinkModel {
+  target: string;
+  needsLink: boolean;
+  send: () => Promise<void>;
+  wait: () => SignUpEmailLinkWait;
+}
 
 export interface SignUpDetailsModel {
   initialIdentifier: SignUpIdentifier;
@@ -171,7 +192,7 @@ export interface SignUpReadyModel {
   app: SignUpAppModel;
   navigation: SignUpNavigationModel;
   details: SignUpDetailsModel;
-  verification: { email: SignUpVerificationModel; phone: SignUpVerificationModel };
+  verification: { email: SignUpVerificationModel; phone: SignUpVerificationModel; emailLink?: SignUpEmailLinkModel };
   protect: SignUpProtectModel;
 }
 
@@ -185,6 +206,7 @@ const ABSOLUTE_URL = /^https?:\/\//;
 const RETURN_PARAM = '__clerk_mosaic_sign_up';
 const ENTERPRISE_CONNECTION_REQUIRED = 'enterprise_connection_id_is_required_with_multiple_connections';
 const SSO_RETURN = 'sso-callback';
+const EMAIL_LINK_RETURN = 'verify';
 const OAUTH_PREFIX = /^oauth_(custom_)?/;
 const SHOWN_RETURN_ERRORS: readonly string[] = [
   ERROR_CODES.NOT_ALLOWED_TO_SIGN_UP,
@@ -217,9 +239,9 @@ function transferRoute(signIn: Pick<SignInFutureResource, 'status' | 'protectChe
   return signIn.protectCheck ? '/protect-check' : (TRANSFER_ROUTES[signIn.status] ?? '');
 }
 
-function ssoCallbackUrl(): string {
+function callbackUrl(marker: typeof SSO_RETURN | typeof EMAIL_LINK_RETURN): string {
   const url = new URL(window.location.href);
-  url.searchParams.set(RETURN_PARAM, SSO_RETURN);
+  url.searchParams.set(RETURN_PARAM, marker);
   return url.toString();
 }
 
@@ -369,9 +391,6 @@ export function useSignUpModel({
 
   const next = (resource: SignUpFutureResource): SignUpNextStep => {
     const step = getSignUpNextStep(resource);
-    if (step.type === 'verify_email' && verifiesEmailByLink) {
-      return { type: 'unknown' };
-    }
     return step.type === 'fields' && !continueCanSatisfy(resource, providerIds) ? { type: 'unknown' } : step;
   };
 
@@ -475,6 +494,44 @@ export function useSignUpModel({
     return next(signUp);
   };
 
+  const waitForEmailLink = (): SignUpEmailLinkWait => {
+    const resource = clerk.client?.signUp;
+    const { run: poll, stop } = Poller();
+    let cancelled = false;
+    const cancel = () => {
+      cancelled = true;
+      stop();
+    };
+    const outcome = new Promise<SignUpEmailLinkOutcome>((resolve, reject) => {
+      void poll(async () => {
+        if (cancelled) {
+          stop();
+          return;
+        }
+        try {
+          const reloaded = await resource?.reload();
+          const verification = reloaded?.verifications.emailAddress;
+          if (verification?.status === 'expired') {
+            cancel();
+            resolve({ type: 'expired' });
+          } else if (reloaded && verification?.status === 'verified') {
+            cancel();
+            resolve({
+              type: 'verified',
+              result: verification.verifiedFromTheSameClient()
+                ? { type: 'email_link_status', status: 'signed-in-other-tab' }
+                : next(reloaded.__internal_future),
+            });
+          }
+        } catch (cause) {
+          cancel();
+          reject(cause instanceof Error ? cause : new Error(String(cause)));
+        }
+      });
+    });
+    return { outcome, cancel };
+  };
+
   const legalConsent = legalConsentRequired
     ? { termsUrl: displayConfig.termsUrl || undefined, privacyPolicyUrl: displayConfig.privacyPolicyUrl || undefined }
     : undefined;
@@ -531,7 +588,7 @@ export function useSignUpModel({
         const result = await signUp.sso({
           strategy: 'enterprise_sso',
           enterpriseConnectionId: connectionId,
-          redirectCallbackUrl: ssoCallbackUrl(),
+          redirectCallbackUrl: callbackUrl(SSO_RETURN),
           redirectUrl: afterSignUpUrl,
         });
         const needsConnection =
@@ -676,7 +733,7 @@ export function useSignUpModel({
         }
         const result = await target.sso({
           strategy,
-          redirectCallbackUrl: ssoCallbackUrl(),
+          redirectCallbackUrl: callbackUrl(SSO_RETURN),
           redirectUrl: afterSignUpUrl,
           unsafeMetadata,
           legalAccepted: legalAccepted || undefined,
@@ -766,6 +823,15 @@ export function useSignUpModel({
         send: ({ channel } = {}) => run(() => signUp.verifications.sendPhoneCode({ channel: channel ?? phoneChannel })),
         verify: code => verify(() => signUp.verifications.verifyPhoneCode({ code })),
       },
+      emailLink: verifiesEmailByLink
+        ? {
+            target: signUp.emailAddress ?? '',
+            needsLink: step.type === 'verify_email' && !step.sent,
+            send: () =>
+              run(() => signUp.verifications.sendEmailLink({ verificationUrl: callbackUrl(EMAIL_LINK_RETURN) })),
+            wait: waitForEmailLink,
+          }
+        : undefined,
     },
   };
 }
