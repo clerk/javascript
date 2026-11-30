@@ -5,7 +5,7 @@ import { colorVars, fontFamilyVars, space, typeScaleVars } from '../../tokens.st
 export const spacing = stylex.create({
   default: {},
   tight: {
-    marginBlock: `calc(-1 * ${space['2']})`,
+    marginBlock: `calc(-1 * ${space['1']})`,
   },
 });
 
