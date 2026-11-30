@@ -145,6 +145,25 @@ describe('a link in the query string', () => {
     },
   );
 
+  it.each([
+    { routing: 'query', at: '/page?__clerk_link.user=security&a=1', after: '/page?a=1&app.user=security' },
+    { routing: 'hash', at: '/page?a=1&__clerk_link.user=security#x=1', after: '/page?a=1#x=1&h.user=security' },
+  ] satisfies { routing: RoutingMode; at: string; after: string }[])(
+    'is applied to the prefixed param of a $routing-mode owner',
+    async ({ routing, at, after }) => {
+      window.history.replaceState(null, '', at);
+      render(
+        <Page routing={{ keyPrefix: { query: 'app', hash: 'h' } }}>
+          <Owner routing={routing} />
+        </Page>,
+      );
+      await flush();
+
+      expect(url()).toBe(after);
+      expect(route()).toBe('security');
+    },
+  );
+
   it('keeps a link waiting for another component when a path-mode link moves the page', async () => {
     window.history.replaceState(null, '', '/user?__clerk_link.user=security&__clerk_link.organization=index');
     const view = render(
