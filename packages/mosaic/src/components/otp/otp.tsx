@@ -39,7 +39,6 @@ function OtpSlots({ status, firstSlotRef }: { status: OtpStatus; firstSlotRef: R
           reset.base,
           inputStyles.base,
           styles.slot,
-          styles.touchTarget,
           status === 'success' && styles.success,
           disabled && inputStyles.disabled,
         ),

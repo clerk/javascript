@@ -123,6 +123,7 @@ const Root = React.forwardRef<HTMLDivElement, CardProps>(function CardRoot(
           slots.root[elevation],
           slots.sizes[size],
           slots.density[density],
+          slots.rootAlign[align],
           elevation === 'flush' && slots.flushInset.root,
           !renderBranding && slots.root.end,
           isSurface && slots.surface.root,

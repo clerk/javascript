@@ -65,6 +65,11 @@ export const density = stylex.create({
   relaxed: { '--_cl-card-gap': space['6'], '--_cl-card-inset': space['8'] },
 });
 
+export const rootAlign = stylex.create({
+  start: { '--_cl-card-justify': 'flex-start' },
+  center: { '--_cl-card-justify': 'center' },
+});
+
 export const flushInset = stylex.create({
   root: { '--_cl-card-inset': '0px' },
 });
