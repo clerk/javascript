@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'vitest';
 
-import { decodeParts, encodeParts, paramKey, readParam, writeParam } from '../url-params';
+import {
+  decodeParts,
+  encodeParts,
+  linkKey,
+  paramKey,
+  readLinks,
+  readParam,
+  withoutLinks,
+  writeParam,
+} from '../url-params';
 
 const awkward = ['a/b', '100%', 'two words', 'a+b', 'a&b', 'a=b', 'a#b', 'a?b', 'åäö', '日本', '%2F'];
 
@@ -120,5 +129,29 @@ describe('writeParam', () => {
 
   it('does not throw on a pair whose key has a malformed escape', () => {
     expect(readParam(writeParam('%E0%A4%A=1&%=2&.user=x', '.user', 'security'), '.user')).toBe('security');
+  });
+});
+
+describe('links', () => {
+  it.each([
+    { base: '/user', key: '__clerk_link.user' },
+    { base: '/modal/user', key: '__clerk_link.modal.user' },
+    { base: '/', key: '__clerk_link' },
+  ])('names the link for $base as $key and reads it back to that base', ({ base, key }) => {
+    expect(linkKey(base)).toBe(key);
+    expect(readLinks(new URLSearchParams([[key, 'billing/st%2F1']]).toString())).toEqual(
+      new Map([[base === '/' ? '' : base, ['billing', 'st/1']]]),
+    );
+  });
+
+  it('reads only params that are links, the last of a repeated key winning', () => {
+    const body = '__clerk_linkx.user=a&.user=b&__clerk_link.user=c&__clerk_link.user=d&q=1';
+    expect(readLinks(body)).toEqual(new Map([['/user', ['d']]]));
+  });
+
+  it('removes every link and leaves every other param', () => {
+    expect(withoutLinks('__clerk_link.user=a&q=1&__clerk_link=b&__clerk_linkx.user=c&.user=d')).toBe(
+      'q=1&__clerk_linkx.user=c&.user=d',
+    );
   });
 });

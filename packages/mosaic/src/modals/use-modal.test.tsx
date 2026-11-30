@@ -1,5 +1,15 @@
 import { logger } from '@clerk/shared/logger';
-import { act, cleanup, configure, render, renderHook, screen, waitFor, within } from '@testing-library/react';
+import {
+  act,
+  cleanup,
+  configure,
+  fireEvent,
+  render,
+  renderHook,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import React, { useSyncExternalStore } from 'react';
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 
@@ -114,19 +124,41 @@ describe('useModal', () => {
     expect(screen.queryByText('Stub modal')).not.toBeInTheDocument();
   });
 
-  it('stays open when the page it moved to opens it again', async () => {
+  it('stays open when a click moves the page and opens it there', async () => {
     const original = window.location.href;
     onTestFinished(() => window.history.replaceState(null, '', original));
     window.history.replaceState(null, '', '/page');
-    const { ref } = renderCaller(stubSurface());
+    const surface = stubSurface();
+    function MovesAndOpens() {
+      const modal = useModal(surface);
+      return (
+        <button
+          type='button'
+          onClick={() => {
+            window.history.pushState(null, '', '/elsewhere');
+            window.dispatchEvent(new PopStateEvent('popstate'));
+            modal.open({ page: 'security' });
+          }}
+        >
+          Move and open
+        </button>
+      );
+    }
+    const ref: { handle: ModalHandle<StubOptions> | undefined } = { handle: undefined };
+    renderWithModals(
+      [surface],
+      <>
+        <Caller
+          surface={surface}
+          onHandle={h => (ref.handle = h)}
+        />
+        <MovesAndOpens />
+      </>,
+    );
     act(() => ref.handle?.open());
     await flush();
 
-    act(() => {
-      window.history.pushState(null, '', '/elsewhere');
-      window.dispatchEvent(new PopStateEvent('popstate'));
-    });
-    act(() => ref.handle?.open({ page: 'security' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Move and open', hidden: true }));
     await flush();
     expect(isShown()).toBe(true);
     expect(readOptions()).toEqual({ page: 'security' });
@@ -137,6 +169,31 @@ describe('useModal', () => {
     });
     await flush();
     expect(isShown()).toBe(false);
+  });
+
+  it('shows the options of the last of two opens before it opens', async () => {
+    const { ref } = renderCaller(stubSurface());
+    await flush();
+
+    act(() => {
+      ref.handle?.open({ label: 'first' });
+      ref.handle?.open({ label: 'second' });
+    });
+    await flush();
+
+    expect(readOptions()).toEqual({ label: 'second' });
+  });
+
+  it('shows the options it was opened with in StrictMode', async () => {
+    configure({ reactStrictMode: true });
+    onTestFinished(() => configure({ reactStrictMode: false }));
+    const { ref } = renderCaller(stubSurface());
+    await flush();
+
+    act(() => ref.handle?.open({ label: 'strict' }));
+    await flush();
+
+    expect(readOptions()).toEqual({ label: 'strict' });
   });
 
   it('closes when the host moves to another pathname, and stays open across a query change', async () => {
@@ -604,6 +661,38 @@ describe('a modal surface that routes', () => {
   }
 
   const entry = () => JSON.parse(screen.getByTestId('entry').textContent ?? 'null');
+
+  function renderWithOutsideWrites(surface = routedSurface()) {
+    const ref: { handle: ModalHandle<StubOptions> | undefined; write: ReturnType<typeof useVirtualWrite> | undefined } =
+      { handle: undefined, write: undefined };
+    function Outside({ onWrite }: { onWrite: (write: ReturnType<typeof useVirtualWrite>) => void }) {
+      onWrite(useVirtualWrite());
+      return null;
+    }
+    renderWithModals(
+      [surface],
+      <>
+        <Caller
+          surface={surface}
+          onHandle={h => (ref.handle = h)}
+        />
+        <Outside onWrite={w => (ref.write = w)} />
+      </>,
+    );
+    return ref;
+  }
+
+  it('starts fresh when an opening from outside lands during the exit of a handle opening', async () => {
+    const ref = renderWithOutsideWrites();
+    act(() => ref.handle?.open({ label: 'handle' }));
+    await flush();
+
+    act(() => ref.handle?.close());
+    act(() => ref.write?.('/modal/stub', []));
+    await flush();
+
+    expect(readOptions()).toBeNull();
+  });
 
   it('writes an empty entry under its base when opened with no page', async () => {
     const ref = renderRouted();
@@ -1077,6 +1166,37 @@ describe('a modal surface in hash mode', () => {
   }
 
   beforeEach(() => window.history.replaceState(null, '', '/a'));
+
+  it('shows the options it was opened with', async () => {
+    const { ref } = renderCaller(hashSurface(), { routing: { modals: 'hash' } });
+    await flush();
+
+    act(() => ref.handle?.open({ label: 'hashed' }));
+    await flush();
+
+    expect(readOptions()).toEqual({ label: 'hashed' });
+  });
+
+  it('starts fresh when Back and then Forward bring it back', async () => {
+    const { ref } = renderCaller(hashSurface(), { routing: { modals: 'hash' } });
+    await flush();
+    act(() => ref.handle?.open({ label: 'hashed' }));
+    await flush();
+
+    act(() => {
+      window.history.replaceState(null, '', '/a');
+      window.dispatchEvent(new PopStateEvent('popstate'));
+    });
+    await flush();
+    expect(isShown()).toBe(false);
+
+    act(() => {
+      window.history.replaceState(null, '', '/a#.modal.stub=');
+      window.dispatchEvent(new PopStateEvent('popstate'));
+    });
+    await flush();
+    expect(readOptions()).toBeNull();
+  });
 
   it('opens with a push to its hash param and closes by replacing it away', async () => {
     const { ref } = renderCaller(hashSurface(), { routing: { modals: 'hash' } });

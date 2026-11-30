@@ -136,9 +136,9 @@ function ModalSurfaceRoute<Options>({
   const leftPage = isOpen && state.openedOn !== undefined && page !== undefined && state.openedOn !== page;
   React.useEffect(() => {
     if (leftPage) {
-      location.clear();
+      close();
     }
-  }, [leftPage, location]);
+  }, [leftPage, close]);
   const shown = isOpen && !leftPage;
 
   // Register/unregister the modal to the stack and determine if it's the top one

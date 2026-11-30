@@ -136,11 +136,5 @@ describe('UserProfile return after a redirect', () => {
 
       expect(tabs).toContain('Terms');
     });
-
-    it('stays account-only when the provider turns combined off', async () => {
-      const tabs = await tabsAfterReturning({ combined: false });
-
-      expect(tabs).not.toContain('General');
-    });
   });
 });

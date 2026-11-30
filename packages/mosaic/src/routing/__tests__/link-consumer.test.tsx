@@ -97,6 +97,83 @@ describe('a link in the query string', () => {
     expect(url()).toBe('/page');
   });
 
+  it('keeps waiting while an owner of another base mounts first', async () => {
+    window.history.replaceState(null, '', '/page?__clerk_link.user=security');
+    const view = render(
+      <Page>
+        <Owner
+          routing='virtual'
+          path='/organization'
+        />
+      </Page>,
+    );
+    await flush();
+    view.rerender(
+      <Page>
+        <Owner
+          routing='virtual'
+          path='/organization'
+        />
+        <Owner routing='virtual' />
+      </Page>,
+    );
+    await flush();
+
+    expect(route()).toBe('security');
+    expect(route('/organization')).toBe('index');
+  });
+
+  it('is followed by an owner at the root base', async () => {
+    window.history.replaceState(null, '', '/page?__clerk_link=security');
+    render(
+      <Page>
+        <Owner
+          routing='virtual'
+          path='/'
+        />
+      </Page>,
+    );
+    await flush();
+
+    expect(route('/')).toBe('security');
+    expect(url()).toBe('/page');
+  });
+
+  it('is dropped when the adapter moves to another page before its owner mounts', async () => {
+    window.history.replaceState(null, '', '/page?__clerk_link.user=security');
+    const host = { pathname: '/page' };
+    const listeners = new Set<() => void>();
+    const adapter = {
+      usePathname: () =>
+        useSyncExternalStore(
+          listener => {
+            listeners.add(listener);
+            return () => listeners.delete(listener);
+          },
+          () => host.pathname,
+        ),
+    };
+    const view = render(
+      <Page routing={{ adapter }}>
+        <p>Page</p>
+      </Page>,
+    );
+    await flush();
+    act(() => {
+      host.pathname = '/other';
+      listeners.forEach(listener => listener());
+    });
+    await flush();
+    view.rerender(
+      <Page routing={{ adapter }}>
+        <Owner routing='virtual' />
+      </Page>,
+    );
+    await flush();
+
+    expect(route()).toBe('index');
+  });
+
   it('is dropped when the page changes before its owner mounts', async () => {
     window.history.replaceState(null, '', '/page?__clerk_link.user=security');
     const view = render(
