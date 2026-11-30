@@ -272,6 +272,9 @@ export interface JwksKeyJSON {
   alg: string;
   n: string;
   e: string;
+  crv?: string;
+  x?: string;
+  y?: string;
 }
 
 export interface JwtTemplateJSON extends ClerkResourceJSON {

@@ -1,7 +1,7 @@
 import { SignJWTError } from '../errors';
 import { runtime } from '../runtime';
 import { base64url } from '../util/rfc4648';
-import { getCryptoAlgorithm } from './algorithms';
+import { getSignatureAlgorithm } from './algorithms';
 import { importKey } from './cryptoKeys';
 import type { JwtReturnType } from './types';
 
@@ -40,14 +40,8 @@ export async function signJwt(
   }
   const encoder = new TextEncoder();
 
-  const algorithm = getCryptoAlgorithm(options.algorithm);
-  if (!algorithm) {
-    return {
-      errors: [new SignJWTError(`Unsupported algorithm ${options.algorithm}`)],
-    };
-  }
-
-  const cryptoKey = await importKey(key, algorithm, 'sign');
+  const { importParams, signatureParams } = getSignatureAlgorithm(options.algorithm);
+  const cryptoKey = await importKey(key, importParams, 'sign');
   const header = options.header || { typ: 'JWT' };
 
   header.alg = options.algorithm;
@@ -58,7 +52,7 @@ export async function signJwt(
   const firstPart = `${encodedHeader}.${encodedPayload}`;
 
   try {
-    const signature = await runtime.crypto.subtle.sign(algorithm, cryptoKey, encoder.encode(firstPart));
+    const signature = await runtime.crypto.subtle.sign(signatureParams, cryptoKey, encoder.encode(firstPart));
     const encodedSignature = `${firstPart}.${base64url.stringify(new Uint8Array(signature), { pad: false })}`;
     return { data: encodedSignature };
   } catch (error) {

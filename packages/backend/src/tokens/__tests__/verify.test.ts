@@ -5,12 +5,17 @@ import type { APIKey, IdPOAuthAccessToken, M2MToken } from '../../api';
 import { MachineTokenVerificationError, MachineTokenVerificationErrorCode } from '../../errors';
 import {
   createJwt,
+  ecPemEncodedPublicKey,
+  ecSigningJwk,
+  mockEcJwk,
   mockJwks,
   mockJwt,
   mockJwtPayload,
   mockM2MJwtPayload,
   mockOAuthAccessTokenJwtPayload,
+  pemEncodedPublicKey,
   signingJwks,
+  someOtherPublicKey,
 } from '../../fixtures';
 import {
   mockSignedOAuthAccessTokenJwt,
@@ -29,6 +34,14 @@ async function createSignedOAuthJwt(
   const { data } = await signJwt(payload, signingJwks, {
     algorithm: 'RS256',
     header: { typ, kid: 'ins_2GIoQhbUpy0hX7B2cVkuTMinXoD' },
+  });
+  return data!;
+}
+
+async function createSignedEs256SessionJwt() {
+  const { data } = await signJwt({ ...mockJwtPayload }, ecSigningJwk, {
+    algorithm: 'ES256',
+    header: { typ: 'JWT', kid: mockEcJwk.kid, cat: JWT_CATEGORY_SESSION_TOKEN },
   });
   return data!;
 }
@@ -71,6 +84,78 @@ describe('tokens.verify(token, options)', () => {
     });
 
     expect(data).toEqual(mockJwtPayload);
+  });
+
+  it('verifies an ES256 session JWT with a pinned P-256 PEM jwtKey', async () => {
+    const { data, errors } = await verifyToken(await createSignedEs256SessionJwt(), { jwtKey: ecPemEncodedPublicKey });
+
+    expect(errors).toBeUndefined();
+    expect(data).toEqual(mockJwtPayload);
+  });
+
+  describe('when a pinned jwtKey and secretKey are both set', () => {
+    let jwksRequests: number;
+
+    beforeEach(() => {
+      jwksRequests = 0;
+      server.use(
+        http.get('https://api.clerk.test/v1/jwks', () => {
+          jwksRequests++;
+          return HttpResponse.json({ keys: [mockJwks.keys[0], mockEcJwk] });
+        }),
+      );
+    });
+
+    it.each([
+      ['an ES256 token with a pinned RSA jwtKey', createSignedEs256SessionJwt, pemEncodedPublicKey],
+      ['an RS256 token with a pinned P-256 jwtKey', () => Promise.resolve(mockJwt), ecPemEncodedPublicKey],
+    ])('loads the key from JWKS for %s', async (_label, createToken, jwtKey) => {
+      const { data, errors } = await verifyToken(await createToken(), {
+        apiUrl: 'https://api.clerk.test',
+        jwtKey,
+        secretKey: 'a-valid-key',
+        skipJwksCache: true,
+      });
+
+      expect(errors).toBeUndefined();
+      expect(data).toEqual(mockJwtPayload);
+      expect(jwksRequests).toBe(1);
+    });
+
+    it('returns the JWKS error when the token kid is not in the JWKS', async () => {
+      server.use(http.get('https://api.clerk.test/v1/jwks', () => HttpResponse.json(mockJwks)));
+
+      const { errors } = await verifyToken(await createSignedEs256SessionJwt(), {
+        apiUrl: 'https://api.clerk.test',
+        jwtKey: pemEncodedPublicKey,
+        secretKey: 'a-valid-key',
+        skipJwksCache: true,
+      });
+
+      expect(errors?.[0].reason).toBe('jwk-kid-mismatch');
+    });
+
+    it('does not fetch JWKS when a compatible pinned jwtKey fails the signature check', async () => {
+      const { errors } = await verifyToken(mockJwt, {
+        apiUrl: 'https://api.clerk.test',
+        jwtKey: someOtherPublicKey,
+        secretKey: 'a-valid-key',
+        skipJwksCache: true,
+      });
+
+      expect(errors?.[0].reason).toBe('token-invalid-signature');
+      expect(jwksRequests).toBe(0);
+    });
+
+    it('rejects the token without fetching JWKS when secretKey is not set', async () => {
+      const { errors } = await verifyToken(await createSignedEs256SessionJwt(), {
+        apiUrl: 'https://api.clerk.test',
+        jwtKey: pemEncodedPublicKey,
+      });
+
+      expect(errors?.[0].reason).toBe('token-invalid-signature');
+      expect(jwksRequests).toBe(0);
+    });
   });
 
   it('continues accepting session JWTs without aud when audience is configured', async () => {
