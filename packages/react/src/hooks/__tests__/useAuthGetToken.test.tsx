@@ -1,103 +1,19 @@
-import { createClerkEventBus } from '@clerk/shared/clerkEventBus';
-import { ClerkInstanceContext, InitialStateProvider } from '@clerk/shared/react';
-import type { ClerkOptions, InitialState, LoadedClerk } from '@clerk/shared/types';
-import { createDeferredPromise } from '@clerk/shared/utils';
-import { renderHook } from '@testing-library/react';
-import React from 'react';
+import type { InitialState } from '@clerk/shared/types';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { IsomorphicClerk } from '../../isomorphicClerk';
-import { useAuth } from '../useAuth';
+import {
+  resetGetTokenHarness,
+  SESSION_COOKIE,
+  sessionJwt,
+  setCookie,
+  settlement,
+  setup,
+  signedInState,
+  SUFFIXED_SESSION_COOKIE,
+  waitForPendingWork,
+} from './getTokenHarness';
 
-const PUBLISHABLE_KEY = 'pk_test_Y2xlcmsuY2xlcmsuZGV2JA';
-const SUFFIXED_SESSION_COOKIE = '__session_QvfNY2dr';
-const SESSION_COOKIE = '__session';
-
-const base64Url = (value: string) => btoa(value).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-
-const sessionJwt = (claims: Record<string, unknown> = {}) =>
-  [
-    base64Url(JSON.stringify({ alg: 'RS256' })),
-    base64Url(JSON.stringify({ sid: 'sess_page', sub: 'user_1', v: 2, exp: Date.now() / 1000 + 60, ...claims })),
-    'signature',
-  ].join('.');
-
-const signedInState = {
-  sessionId: 'sess_page',
-  sessionStatus: 'active',
-  userId: 'user_1',
-  sessionClaims: { sid: 'sess_page', sub: 'user_1' },
-} as unknown as InitialState;
-
-const setCookie = (name: string, value: string) => {
-  document.cookie = `${name}=${value}; path=/`;
-};
-
-const clearCookies = () => {
-  for (const cookie of document.cookie.split('; ')) {
-    document.cookie = `${cookie.split('=')[0]}=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT`;
-  }
-};
-
-const waitForPendingWork = () => new Promise(resolve => setTimeout(resolve, 50));
-
-const setup = ({
-  experimental,
-  initialState = signedInState,
-}: {
-  experimental?: ClerkOptions['experimental'];
-  initialState?: InitialState;
-} = {}) => {
-  const eventBus = createClerkEventBus();
-  const loading = createDeferredPromise();
-  const sessionGetToken = vi.fn().mockResolvedValue('token-from-clerk-js');
-  const clerkJs = {
-    loaded: false,
-    status: 'loading',
-    session: undefined as { getToken: typeof sessionGetToken } | null | undefined,
-    load: vi.fn(() => loading.promise),
-    addListener: vi.fn(() => () => {}),
-    on: eventBus.on,
-    off: eventBus.off,
-  };
-  const isomorphicClerk = new IsomorphicClerk({
-    publishableKey: PUBLISHABLE_KEY,
-    Clerk: clerkJs as any,
-    experimental,
-  });
-
-  const finishLoading = ({ signedIn = true }: { signedIn?: boolean } = {}) => {
-    clerkJs.session = signedIn ? { getToken: sessionGetToken } : null;
-    clerkJs.loaded = true;
-    clerkJs.status = 'ready';
-    eventBus.emit('status', 'ready');
-    loading.resolve(undefined);
-  };
-
-  const renderUseAuth = () =>
-    renderHook(() => useAuth(), {
-      wrapper: ({ children }) => (
-        <ClerkInstanceContext.Provider value={{ value: isomorphicClerk as unknown as LoadedClerk }}>
-          <InitialStateProvider initialState={initialState}>{children}</InitialStateProvider>
-        </ClerkInstanceContext.Provider>
-      ),
-    });
-
-  return { isomorphicClerk, sessionGetToken, finishLoading, renderUseAuth, ...renderUseAuth() };
-};
-
-const settlement = (promise: Promise<string | null>) => {
-  const settled = vi.fn();
-  void promise.then(settled, settled);
-  return settled;
-};
-
-afterEach(() => {
-  clearCookies();
-  IsomorphicClerk.clearInstance();
-  delete (globalThis as any).Clerk;
-  vi.restoreAllMocks();
-});
+afterEach(resetGetTokenHarness);
 
 describe('useAuth().getToken() before Clerk has loaded', () => {
   describe('without experimental.tokenFromSessionCookie', () => {
@@ -122,15 +38,18 @@ describe('useAuth().getToken() before Clerk has loaded', () => {
       expect(sessionGetToken).toHaveBeenCalledTimes(1);
     });
 
-    it('does not compute the cookie suffix', async () => {
-      const digest = vi.spyOn(globalThis.crypto.subtle, 'digest');
+    it('does not read cookies or compute the cookie suffix', async () => {
       setCookie(SUFFIXED_SESSION_COOKIE, sessionJwt());
+      const digest = vi.spyOn(globalThis.crypto.subtle, 'digest');
+      const cookieRead = vi.spyOn(Document.prototype, 'cookie', 'get');
       const { result, finishLoading } = setup();
 
       const token = result.current.getToken();
+      await waitForPendingWork();
       finishLoading();
       await token;
 
+      expect(cookieRead).not.toHaveBeenCalled();
       expect(digest).not.toHaveBeenCalled();
     });
   });

@@ -1,31 +1,21 @@
 import { inBrowser } from '@clerk/shared/browser';
-import { createCookieHandler } from '@clerk/shared/cookie';
 import { ClerkRuntimeError } from '@clerk/shared/error';
-import { getCookieSuffix, getSuffixedCookieName } from '@clerk/shared/keys';
 import type { InitialState } from '@clerk/shared/types';
 
 import type { IsomorphicClerk } from '../isomorphicClerk';
-import { decideSessionCookieToken, type SessionCookieTokenInput } from './sessionCookieToken';
+import type * as SessionCookieToken from './sessionCookieToken';
 
-const SESSION_COOKIE_NAME = '__session';
+let sessionCookieTokenModule: Promise<typeof SessionCookieToken> | undefined;
 
-const cookieSuffixes = new WeakMap<IsomorphicClerk, Promise<string | undefined>>();
-
-const getCachedCookieSuffix = (isomorphicClerk: IsomorphicClerk) => {
-  let cookieSuffix = cookieSuffixes.get(isomorphicClerk);
-  if (!cookieSuffix) {
-    cookieSuffix = getCookieSuffix(isomorphicClerk.publishableKey).catch(() => undefined);
-    cookieSuffixes.set(isomorphicClerk, cookieSuffix);
+const tokenFromSessionCookie = async (...args: Parameters<typeof SessionCookieToken.getSessionCookieToken>) => {
+  sessionCookieTokenModule ??= import('./sessionCookieToken');
+  try {
+    const { getSessionCookieToken } = await sessionCookieTokenModule;
+    return await getSessionCookieToken(...args);
+  } catch {
+    return undefined;
   }
-  return cookieSuffix;
 };
-
-const readSessionCookies = (cookieSuffix: string | undefined): SessionCookieTokenInput['cookies'] => ({
-  suffixed: cookieSuffix
-    ? createCookieHandler(getSuffixedCookieName(SESSION_COOKIE_NAME, cookieSuffix)).get()
-    : undefined,
-  unsuffixed: createCookieHandler(SESSION_COOKIE_NAME).get(),
-});
 
 /**
  * @internal
@@ -59,17 +49,9 @@ export const createGetToken = (isomorphicClerk: IsomorphicClerk, initialState?: 
     }
 
     if (!isomorphicClerk.loaded && isomorphicClerk.__internal_getOption('experimental')?.tokenFromSessionCookie) {
-      const cookieSuffix = await getCachedCookieSuffix(isomorphicClerk);
-      if (!isomorphicClerk.loaded) {
-        const decision = decideSessionCookieToken({
-          options,
-          initialState,
-          cookies: readSessionCookies(cookieSuffix),
-          now: Date.now(),
-        });
-        if (decision.kind === 'cookie') {
-          return decision.token;
-        }
+      const token = await tokenFromSessionCookie(isomorphicClerk, options, initialState);
+      if (token) {
+        return token;
       }
     }
 

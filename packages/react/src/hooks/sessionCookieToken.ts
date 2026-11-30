@@ -1,8 +1,13 @@
+import { createCookieHandler } from '@clerk/shared/cookie';
+import { getCookieSuffix, getSuffixedCookieName } from '@clerk/shared/cookieSuffix';
 import { urlDecodeB64 } from '@clerk/shared/internal/clerk-js/encoders';
 import { __experimental_JWTPayloadToAuthObjectProperties } from '@clerk/shared/jwtPayloadParser';
 import type { GetTokenOptions, InitialState, JwtPayload } from '@clerk/shared/types';
 
+import type { IsomorphicClerk } from '../isomorphicClerk';
+
 const MIN_REMAINING_MS = 10_000;
+const SESSION_COOKIE_NAME = '__session';
 
 export type SessionCookieTokenWaitReason =
   | 'template-requested'
@@ -99,4 +104,42 @@ export const decideSessionCookieToken = ({
   }
 
   return { kind: 'cookie', token };
+};
+
+type CookieTokenClerk = Pick<IsomorphicClerk, 'loaded' | 'publishableKey'>;
+
+const cookieSuffixes = new WeakMap<CookieTokenClerk, Promise<string | undefined>>();
+
+const getCachedCookieSuffix = (clerk: CookieTokenClerk) => {
+  let cookieSuffix = cookieSuffixes.get(clerk);
+  if (!cookieSuffix) {
+    cookieSuffix = getCookieSuffix(clerk.publishableKey).catch(() => undefined);
+    cookieSuffixes.set(clerk, cookieSuffix);
+  }
+  return cookieSuffix;
+};
+
+const readSessionCookies = (cookieSuffix: string | undefined): SessionCookieTokenInput['cookies'] => ({
+  suffixed: cookieSuffix
+    ? createCookieHandler(getSuffixedCookieName(SESSION_COOKIE_NAME, cookieSuffix)).get()
+    : undefined,
+  unsuffixed: createCookieHandler(SESSION_COOKIE_NAME).get(),
+});
+
+export const getSessionCookieToken = async (
+  clerk: CookieTokenClerk,
+  options: SessionCookieTokenInput['options'],
+  initialState: SessionCookieTokenInput['initialState'],
+): Promise<string | undefined> => {
+  const cookieSuffix = await getCachedCookieSuffix(clerk);
+  if (clerk.loaded) {
+    return undefined;
+  }
+  const decision = decideSessionCookieToken({
+    options,
+    initialState,
+    cookies: readSessionCookies(cookieSuffix),
+    now: Date.now(),
+  });
+  return decision.kind === 'cookie' ? decision.token : undefined;
 };
