@@ -12,11 +12,8 @@ interface OxlintSpec {
 
 const JS_TS_FILE = /\.(?:[cm]?[jt]sx?)$/;
 
-function splitLines(text: string): string[] {
-  return text
-    .split(/\r?\n/)
-    .map(line => line.trim())
-    .filter(Boolean);
+function splitNul(text: string): string[] {
+  return text.split('\0').filter(Boolean);
 }
 
 function readOxlintSpec(pkgDir: string): OxlintSpec | null {
@@ -46,11 +43,11 @@ function readOxlintSpec(pkgDir: string): OxlintSpec | null {
 }
 
 function collectChangedPackageFiles(repoRoot: string, allowedPackages: Set<string> | null): Map<string, string[]> {
-  const tracked = spawnSync('git', ['diff', '--name-only', '--diff-filter=d', 'HEAD', '--', 'packages'], {
+  const tracked = spawnSync('git', ['diff', '-z', '--name-only', '--diff-filter=d', 'HEAD', '--', 'packages'], {
     cwd: repoRoot,
     encoding: 'utf8',
   });
-  const untracked = spawnSync('git', ['ls-files', '--others', '--exclude-standard', '--', 'packages'], {
+  const untracked = spawnSync('git', ['ls-files', '-z', '--others', '--exclude-standard', '--', 'packages'], {
     cwd: repoRoot,
     encoding: 'utf8',
   });
@@ -60,7 +57,7 @@ function collectChangedPackageFiles(repoRoot: string, allowedPackages: Set<strin
   }
 
   const byPackage = new Map<string, string[]>();
-  const changed = new Set([...splitLines(tracked.stdout), ...splitLines(untracked.stdout)]);
+  const changed = new Set([...splitNul(tracked.stdout), ...splitNul(untracked.stdout)]);
   for (const filePath of changed) {
     if (!JS_TS_FILE.test(filePath)) {
       continue;

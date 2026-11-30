@@ -135,7 +135,8 @@ describe('Mosaic rule configuration', () => {
   });
 
   test('never configures rules as warnings', () => {
-    const warnRules = [rules, ...overrides.map(override => override.rules)].flatMap(ruleMap =>
+    expect(['off', 'error']).toContain(config.categories?.correctness);
+    const warnRules = [rules, config.categories ?? {}, ...overrides.map(override => override.rules)].flatMap(ruleMap =>
       Object.entries(ruleMap)
         .filter(
           ([, setting]) =>

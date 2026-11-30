@@ -157,6 +157,7 @@ export default defineConfig({
     'no-ex-assign': 'error',
     'no-extra-boolean-cast': 'error',
     'no-fallthrough': 'error',
+    'no-invalid-regexp': 'error',
     'no-irregular-whitespace': 'error',
     'no-loss-of-precision': 'error',
     'no-misleading-character-class': 'error',
