@@ -1,5 +1,12 @@
 # @clerk/swingset
 
+## 0.0.84
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @clerk/nextjs@7.10.11
+
 ## 0.0.83
 
 ### Patch Changes
