@@ -37,8 +37,6 @@ interface LocationMode {
     dropsOnMove?: boolean;
     // Parking keeps a hidden owner's segment in the owner. A URL mode keeps it in the URL instead.
     parks?: boolean;
-    // A link in the query string is the query mode's own entry, so it stays in the URL.
-    linkIsEntry?: boolean;
   };
 }
 
@@ -181,12 +179,7 @@ function paramMode(
   );
 }
 
-const modes: LocationMode[] = [
-  virtual,
-  path,
-  paramMode('hash', 'hash', ''),
-  paramMode('query', 'search', '', { linkIsEntry: true }),
-];
+const modes: LocationMode[] = [virtual, path, paramMode('hash', 'hash', ''), paramMode('query', 'search', '')];
 
 const flush = () =>
   act(async () => {
@@ -194,7 +187,7 @@ const flush = () =>
   });
 
 const withLink = (url: HostUrl, base: string, value: string) =>
-  urlOf({ ...url, search: withPair(url.search, paramName('', base), value) });
+  urlOf({ ...url, search: withPair(url.search, paramName('__clerk_link', base), value) });
 
 beforeEach(() => {
   markSettled();
@@ -548,7 +541,7 @@ describe.each(modes)('$name location', mode => {
     });
 
     it('opens on the page a link in the query string names, at the base in path mode too', async () => {
-      window.history.replaceState(null, '', '/user?a=1&.user=security#h');
+      window.history.replaceState(null, '', '/user?a=1&__clerk_link.user=security#h');
       render(
         <Page>
           <Owner />
@@ -560,20 +553,22 @@ describe.each(modes)('$name location', mode => {
       expect(entry()).toEqual(['security']);
     });
 
-    it.skipIf(mode.excludes.linkIsEntry)('removes the link and keeps every other param and the hash', async () => {
-      window.history.replaceState(null, '', '/user?a=1&.user=security&b=2#h');
+    it('removes the link and keeps every other param and the hash', async () => {
+      window.history.replaceState(null, '', '/user?a=1&__clerk_link.user=security&b=2#h');
       render(
         <Page>
           <Owner />
         </Page>,
       );
       await flush();
-      expect(window.location.search).toBe('?a=1&b=2');
+      const params = new URLSearchParams(window.location.search);
+      expect(params.has('__clerk_link.user')).toBe(false);
+      expect([params.get('a'), params.get('b')]).toEqual(['1', '2']);
       expect(new URLSearchParams(window.location.hash.slice(1)).has('h')).toBe(true);
     });
 
-    it.skipIf(mode.excludes.linkIsEntry)('follows a link it mounts with over the entry it has', async () => {
-      window.history.replaceState(null, '', '/user?.user=billing/statement/s1');
+    it('follows a link it mounts with over the entry it has', async () => {
+      window.history.replaceState(null, '', '/user?__clerk_link.user=billing/statement/s1');
       render(
         <Page initial={{ '/user': ['security'] }}>
           <Owner />
@@ -583,7 +578,7 @@ describe.each(modes)('$name location', mode => {
       await flush();
       expect(route()).toBe('statement');
       expect(entry()).toEqual(['billing', 'statement', 's1']);
-      expect(window.location.search).toBe('');
+      expect(new URLSearchParams(window.location.search).has('__clerk_link.user')).toBe(false);
     });
 
     it('follows a link that arrives after mount, over the entry it has', async () => {
@@ -598,11 +593,15 @@ describe.each(modes)('$name location', mode => {
       act(() => navigate(withLink(currentUrl(), '/user', 'billing/statement/s1')));
       await flush();
       expect(entry()).toEqual(['billing', 'statement', 's1']);
-      expect(new URLSearchParams(window.location.search).has('.user')).toBe(Boolean(mode.excludes.linkIsEntry));
+      expect(new URLSearchParams(window.location.search).has('__clerk_link.user')).toBe(false);
     });
 
     it.skipIf(mode.excludes.severalBases)('lets each owner take its own link and leaves the rest', async () => {
-      window.history.replaceState(null, '', '/user?.user=security&a=1&.organization=members&b=2');
+      window.history.replaceState(
+        null,
+        '',
+        '/user?__clerk_link.user=security&a=1&__clerk_link.organization=members&b=2',
+      );
       render(
         <Page>
           <Owner />
@@ -612,9 +611,9 @@ describe.each(modes)('$name location', mode => {
       await flush();
       expect(route()).toBe('security');
       expect(other('/organization')).toBe('members');
-      expect(window.location.search).toBe(
-        mode.excludes.linkIsEntry ? '?.user=security&a=1&.organization=members&b=2' : '?a=1&b=2',
-      );
+      const params = new URLSearchParams(window.location.search);
+      expect([...params.keys()].some(key => key.startsWith('__clerk_link'))).toBe(false);
+      expect([params.get('a'), params.get('b')]).toEqual(['1', '2']);
     });
 
     it.skipIf(mode.excludes.severalBases)('keeps owners of different bases independent', () => {

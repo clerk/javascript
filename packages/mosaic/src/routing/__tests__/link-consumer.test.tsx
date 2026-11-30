@@ -66,23 +66,8 @@ function Page({
 }
 
 describe('a link in the query string', () => {
-  it('is left alone in query mode, where it is the segment', async () => {
-    window.history.replaceState(null, '', '/page?.user=security&a=1');
-    const replaceState = vi.spyOn(window.history, 'replaceState');
-    render(
-      <Page>
-        <Owner routing='query' />
-      </Page>,
-    );
-    await flush();
-
-    expect(route()).toBe('security');
-    expect(url()).toBe('/page?.user=security&a=1');
-    expect(replaceState).not.toHaveBeenCalled();
-  });
-
-  it('is left in the URL while nothing owns its base', async () => {
-    window.history.replaceState(null, '', '/page?.user=security');
+  it('is removed as the page loads, before any component owns its base', async () => {
+    window.history.replaceState(null, '', '/page?__clerk_link.user=security&a=1');
     render(
       <Page>
         <p>Page</p>
@@ -90,11 +75,11 @@ describe('a link in the query string', () => {
     );
     await flush();
 
-    expect(url()).toBe('/page?.user=security');
+    expect(url()).toBe('/page?a=1');
   });
 
-  it('is followed once its owner mounts', async () => {
-    window.history.replaceState(null, '', '/page?.user=security');
+  it('is followed when its owner mounts later on the same page', async () => {
+    window.history.replaceState(null, '', '/page?__clerk_link.user=security');
     const view = render(
       <Page>
         <p>Page</p>
@@ -112,10 +97,83 @@ describe('a link in the query string', () => {
     expect(url()).toBe('/page');
   });
 
+  it('is dropped when the page changes before its owner mounts', async () => {
+    window.history.replaceState(null, '', '/page?__clerk_link.user=security');
+    const view = render(
+      <Page>
+        <p>Page</p>
+      </Page>,
+    );
+    await flush();
+    act(() => {
+      window.history.pushState(null, '', '/other');
+      window.dispatchEvent(new PopStateEvent('popstate'));
+    });
+    await flush();
+    view.rerender(
+      <Page>
+        <Owner routing='virtual' />
+      </Page>,
+    );
+    await flush();
+
+    expect(route()).toBe('index');
+  });
+
+  it.each([
+    { routing: 'query', at: '/page?__clerk_link.user=security&a=1', after: '/page?a=1&.user=security' },
+    { routing: 'path', at: '/user?a=1&__clerk_link.user=security#x=1', after: '/user/security?a=1#x=1' },
+    { routing: 'hash', at: '/page?a=1&__clerk_link.user=security#x=1', after: '/page?a=1#x=1&.user=security' },
+  ] satisfies { routing: RoutingMode; at: string; after: string }[])(
+    'is removed and applied in one write through the adapter in $routing mode',
+    async ({ routing, at, after }) => {
+      window.history.replaceState(null, '', at);
+      const replace = vi.fn((next: string) => {
+        window.history.replaceState(null, '', next);
+        window.dispatchEvent(new PopStateEvent('popstate'));
+      });
+      render(
+        <Page routing={{ adapter: { replace } }}>
+          <Owner routing={routing} />
+        </Page>,
+      );
+      await flush();
+
+      expect(replace).toHaveBeenCalledTimes(1);
+      expect(replace).toHaveBeenCalledWith(after);
+      expect(route()).toBe('security');
+    },
+  );
+
+  it('keeps a link waiting for another component when a path-mode link moves the page', async () => {
+    window.history.replaceState(null, '', '/user?__clerk_link.user=security&__clerk_link.organization=index');
+    const view = render(
+      <Page>
+        <Owner routing='path' />
+      </Page>,
+    );
+    await flush();
+    expect(url()).toBe('/user/security');
+
+    view.rerender(
+      <Page>
+        <Owner routing='path' />
+        <Owner
+          routing='virtual'
+          path='/organization'
+        />
+      </Page>,
+    );
+    await flush();
+    expect(route('/organization')).toBe('index');
+    fireEvent.click(screen.getByRole('button', { name: 'Go to index /organization' }));
+    expect(route('/organization')).toBe('index');
+  });
+
   it('is removed once in StrictMode', async () => {
     configure({ reactStrictMode: true });
     onTestFinished(() => configure({ reactStrictMode: false }));
-    window.history.replaceState(null, '', '/page?.user=security&a=1');
+    window.history.replaceState(null, '', '/page?__clerk_link.user=security&a=1');
     const replaceState = vi.spyOn(window.history, 'replaceState');
     render(
       <Page>
@@ -130,7 +188,7 @@ describe('a link in the query string', () => {
   });
 
   it('writes no history state when it is removed', async () => {
-    window.history.replaceState({ __NA: true, router: 'state' }, '', '/page?.user=security');
+    window.history.replaceState({ __NA: true, router: 'state' }, '', '/page?__clerk_link.user=security');
     render(
       <Page>
         <Owner routing='virtual' />
@@ -143,7 +201,7 @@ describe('a link in the query string', () => {
   });
 
   it('is removed through a history patch that a parent installs while mounting', async () => {
-    window.history.replaceState(null, '', '/page?.user=security');
+    window.history.replaceState(null, '', '/page?__clerk_link.user=security');
     const patched = vi.fn();
     function PatchesHistoryOnMount({ children }: { children: ReactNode }) {
       useEffect(() => {
@@ -173,7 +231,7 @@ describe('a link in the query string', () => {
   });
 
   it('follows the last of repeated pairs and removes them all', async () => {
-    window.history.replaceState(null, '', '/page?.user=index&.user=security&a=1');
+    window.history.replaceState(null, '', '/page?__clerk_link.user=index&__clerk_link.user=security&a=1');
     render(
       <Page>
         <Owner routing='virtual' />
@@ -185,35 +243,10 @@ describe('a link in the query string', () => {
     expect(url()).toBe('/page?a=1');
   });
 
-  it.each([
-    { routing: 'path', at: '/user?a=1&.user=security#h', after: '/user/security?a=1#h' },
-    { routing: 'hash', at: '/page?a=1&.user=security#x=1', after: '/page?a=1#x=1&.user=security' },
-  ] satisfies { routing: RoutingMode; at: string; after: string }[])(
-    'is applied and removed in one write through the adapter in $routing mode',
-    async ({ routing, at, after }) => {
-      window.history.replaceState(null, '', at);
-      const replace = vi.fn((next: string) => {
-        window.history.replaceState(null, '', next);
-        window.dispatchEvent(new PopStateEvent('popstate'));
-      });
-      render(
-        <Page routing={{ adapter: { replace } }}>
-          <Owner routing={routing} />
-        </Page>,
-      );
-      await flush();
-
-      expect(replace).toHaveBeenCalledTimes(1);
-      expect(replace).toHaveBeenCalledWith(after);
-      expect(route()).toBe('security');
-    },
-  );
-
-  it('is not followed again over a navigation made before its removal lands', async () => {
-    window.history.replaceState(null, '', '/page?.user=security');
-    const replace = vi.fn();
+  it('is applied once, so a later navigation inside its owner stands', async () => {
+    window.history.replaceState(null, '', '/page?__clerk_link.user=security');
     const view = render(
-      <Page routing={{ adapter: { replace } }}>
+      <Page>
         <Owner routing='virtual' />
       </Page>,
     );
@@ -222,7 +255,7 @@ describe('a link in the query string', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Go to index /user' }));
     view.rerender(
-      <Page routing={{ adapter: { replace } }}>
+      <Page>
         <Owner routing='virtual' />
         <Owner
           routing='virtual'
@@ -235,24 +268,9 @@ describe('a link in the query string', () => {
     expect(route()).toBe('index');
   });
 
-  it('is left in the URL with a warning when its base is owned in two modes', async () => {
+  it('is dropped with a warning when a path-mode owner is on a page outside its base', async () => {
     const warn = vi.spyOn(logger, 'warnOnce').mockImplementation(() => {});
-    window.history.replaceState(null, '', '/page?.user=security');
-    render(
-      <Page>
-        <Owner routing='virtual' />
-        <Owner routing='query' />
-      </Page>,
-    );
-    await flush();
-
-    expect(url()).toBe('/page?.user=security');
-    expect(warn).toHaveBeenCalledWith(expect.stringContaining('more than one routing mode'));
-  });
-
-  it('is left in the URL with a warning when a path-mode owner is on a page outside its base', async () => {
-    const warn = vi.spyOn(logger, 'warnOnce').mockImplementation(() => {});
-    window.history.replaceState(null, '', '/settings?.user=security');
+    window.history.replaceState(null, '', '/settings?__clerk_link.user=security');
     render(
       <Page>
         <Owner routing='path' />
@@ -260,18 +278,18 @@ describe('a link in the query string', () => {
     );
     await flush();
 
-    expect(url()).toBe('/settings?.user=security');
+    expect(url()).toBe('/settings');
     expect(warn).toHaveBeenCalledWith(expect.stringContaining('the page is not under it'));
   });
 
   it.each([
     { name: 'virtual', routing: {}, after: '/page?a=1' },
     { name: 'hash', routing: { modals: 'hash' }, after: '/page?a=1#.modal.linked=' },
-    { name: 'query', routing: { modals: 'query' }, after: '/page?.modal.linked=&a=1' },
+    { name: 'query', routing: { modals: 'query' }, after: '/page?a=1&.modal.linked=' },
   ] satisfies { name: string; routing: RoutingOptions; after: string }[])(
     'opens a modal in $name mode',
     async ({ routing, after }) => {
-      window.history.replaceState(null, '', '/page?.modal.linked=&a=1');
+      window.history.replaceState(null, '', '/page?__clerk_link.modal.linked=&a=1');
       render(
         <Page
           routing={routing}

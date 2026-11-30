@@ -11,7 +11,7 @@ import { isRouteName, routeParts } from './routes';
 import type { RoutingScope } from './routing-scope';
 import { createRoutingScope, useInheritedScope } from './routing-scope';
 import type { SegmentCodec } from './url-location';
-import { createSegmentCodec, urlOf, urlWith } from './url-location';
+import { createLinkCodec, createSegmentCodec, urlOf, urlWith } from './url-location';
 import type { MosaicLocationOptions } from './use-mosaic-location';
 import { useFixedRoutingMode, useMosaicLocation } from './use-mosaic-location';
 import { readWindowUrl } from './window-location';
@@ -220,7 +220,9 @@ function returnCodec(
   { routing, path = '/' }: MosaicLocationOptions,
   { queryPrefix, hashPrefix }: RoutingConfig,
 ): SegmentCodec {
-  return createSegmentCodec(routing === 'virtual' ? 'query' : routing, path, { query: queryPrefix, hash: hashPrefix });
+  return routing === 'virtual'
+    ? createLinkCodec(path)
+    : createSegmentCodec(routing, path, { query: queryPrefix, hash: hashPrefix });
 }
 
 export function useReturnUrl<const Routes extends RouteTable>(routes: Routes): ReturnUrl<Routes> {

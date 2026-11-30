@@ -39,10 +39,12 @@ function renderReturnUrl(options: MosaicLocationOptions | undefined, routing: Ro
 }
 
 describe('useReturnUrl', () => {
-  it('adds the query link for the scope in virtual mode, and changes nothing else', () => {
+  it('adds a link for the scope in virtual mode, and changes nothing else', () => {
     const { result } = renderReturnUrl({ routing: 'virtual', path: '/user' });
 
-    expect(result.current.returnUrl('security')).toBe(`${window.location.origin}/page?q=a+b&.user=security#top`);
+    expect(result.current.returnUrl('security')).toBe(
+      `${window.location.origin}/page?q=a+b&__clerk_link.user=security#top`,
+    );
     expect(url()).toBe('/page?q=a+b#top');
     expect(result.current.entries.size).toBe(0);
   });
@@ -69,20 +71,20 @@ describe('useReturnUrl', () => {
   it('uses the base of the scope it is under', () => {
     const { result } = renderReturnUrl({ routing: 'virtual', path: '/modal/user' });
 
-    expect(relative(result.current.returnUrl('account'))).toBe('/page?q=a+b&.modal.user=account#top');
+    expect(relative(result.current.returnUrl('account'))).toBe('/page?q=a+b&__clerk_link.modal.user=account#top');
   });
 
-  it('names the link in virtual mode with the provider’s query prefix', () => {
+  it('names the link the same whatever the provider’s query prefix is', () => {
     const { result } = renderReturnUrl({ routing: 'virtual', path: '/user' }, { keyPrefix: { query: 'app' } });
 
-    expect(relative(result.current.returnUrl('security'))).toBe('/page?q=a+b&app.user=security#top');
+    expect(relative(result.current.returnUrl('security'))).toBe('/page?q=a+b&__clerk_link.user=security#top');
   });
 
   it('builds the parts of a route with params', () => {
     const { result } = renderReturnUrl({ routing: 'virtual', path: '/user' });
 
     expect(relative(result.current.returnUrl('statement', { statementId: 'st 1' }))).toBe(
-      '/page?q=a+b&.user=billing%2Fstatement%2Fst%25201#top',
+      '/page?q=a+b&__clerk_link.user=billing%2Fstatement%2Fst%25201#top',
     );
   });
 
@@ -90,7 +92,7 @@ describe('useReturnUrl', () => {
     const { result } = renderReturnUrl({ routing: 'virtual', path: '/user' });
     window.history.replaceState(null, '', '/elsewhere');
 
-    expect(relative(result.current.returnUrl('security'))).toBe('/elsewhere?.user=security');
+    expect(relative(result.current.returnUrl('security'))).toBe('/elsewhere?__clerk_link.user=security');
   });
 
   it('returns the page as it is outside a scope', () => {

@@ -51,7 +51,7 @@ describe('UserProfile return after a redirect', () => {
       strictMode();
     }
     serve();
-    visit('?.modal.user=security&tab=connections');
+    visit('?__clerk_link.modal.user=security&tab=connections');
 
     await renderWithClerk(<p>Page</p>);
 
@@ -63,7 +63,7 @@ describe('UserProfile return after a redirect', () => {
 
   it('reopens the combined profile modal on the page it names', async () => {
     serve();
-    visit('?.modal.profile=security');
+    visit('?__clerk_link.modal.profile=security');
 
     await renderWithClerk(<p>Page</p>);
 
@@ -74,7 +74,7 @@ describe('UserProfile return after a redirect', () => {
 
   it('shows an inline profile on the page it names', async () => {
     serve();
-    visit('?.user=security');
+    visit('?__clerk_link.user=security');
 
     await renderWithClerk(<UserProfile />);
 
@@ -93,7 +93,7 @@ describe('UserProfile return after a redirect', () => {
     await waitFor(() => expect(request.requests).toHaveLength(1));
     const body = new URLSearchParams(await request.requests[0]?.text());
     const returned = new URL(body.get('redirect_url') || '');
-    expect(returned.searchParams.get('.user')).toBe('account');
+    expect(returned.searchParams.get('__clerk_link.user')).toBe('account');
     expect(returned.searchParams.get('tab')).toBe('connections');
     expect(returned.hash).toBe('#accounts');
     request.fail();
@@ -118,7 +118,7 @@ describe('UserProfile return after a redirect', () => {
 
     async function tabsAfterReturning(profile: MosaicProfile) {
       serveInOrganization();
-      visit('?.modal.user=account');
+      visit('?__clerk_link.modal.user=account');
 
       await renderWithClerk(<p>Page</p>, undefined, undefined, undefined, profile);
 

@@ -24,6 +24,42 @@ export function paramKey(prefix: string, base: string): string {
   return prefix + normalizeBase(base).replaceAll('/', '.');
 }
 
+export const LINK_PREFIX = '__clerk_link';
+
+export function linkKey(base: string): string {
+  return LINK_PREFIX + normalizeBase(base).replaceAll('/', '.');
+}
+
+function linkBase(key: string): string | undefined {
+  if (key === LINK_PREFIX) {
+    return '';
+  }
+  return key.startsWith(`${LINK_PREFIX}.`)
+    ? normalizeBase(key.slice(LINK_PREFIX.length).replaceAll('.', '/'))
+    : undefined;
+}
+
+export function readLinks(body: string): Map<string, SegmentParts> {
+  const links = new Map<string, SegmentParts>();
+  for (const [key, value] of new URLSearchParams(body)) {
+    const base = linkBase(key);
+    if (base !== undefined) {
+      links.set(base, decodeParts(value));
+    }
+  }
+  return links;
+}
+
+export function withoutLinks(body: string): string {
+  const params = new URLSearchParams(body);
+  for (const key of [...params.keys()]) {
+    if (linkBase(key) !== undefined) {
+      params.delete(key);
+    }
+  }
+  return params.toString();
+}
+
 // The query string and the hash spell a segment as one pair, `.user=security&.modal.user=`, read
 // and written as URLSearchParams, so every pair comes out in its canonical spelling and the parts
 // are encoded twice: once as parts text, once by the param.

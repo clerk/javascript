@@ -49,6 +49,7 @@ export type OwnerCounts = ReadonlyMap<string, Readonly<Partial<Record<RoutingMod
 export interface OwnerRegistryActions {
   write: VirtualWrite;
   own: (owner: Owner) => () => void;
+  owners: () => OwnerCounts;
 }
 
 const VirtualEntriesContext = createContext<VirtualEntries | undefined>(undefined);
@@ -83,14 +84,15 @@ export function OwnerRegistryProvider({ initial, modalBases = NO_MODALS, childre
         return next;
       });
     };
+    let current: OwnerCounts = new Map();
     const count = (base: string, mode: RoutingMode, delta: number) => {
-      setOwners(previous => {
-        const counts = previous.get(base) ?? {};
-        return new Map(previous).set(base, { ...counts, [mode]: (counts[mode] ?? 0) + delta });
-      });
+      const counts = current.get(base) ?? {};
+      current = new Map(current).set(base, { ...counts, [mode]: (counts[mode] ?? 0) + delta });
+      setOwners(current);
     };
     return {
       write,
+      owners: () => current,
       own: ({ base, mode }) => {
         const key = normalizeBase(base);
         count(key, mode, 1);
@@ -129,7 +131,7 @@ export function OwnerRegistryProvider({ initial, modalBases = NO_MODALS, childre
           <LinkConsumer
             owners={owners}
             modalBases={modalBases}
-            write={actions.write}
+            actions={actions}
           />
         </VirtualEntriesContext.Provider>
       </OwnerCountsContext.Provider>

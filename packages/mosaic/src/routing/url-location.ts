@@ -2,7 +2,7 @@ import { logger } from '@clerk/shared/logger';
 
 import { normalizeBase } from './base-path';
 import type { SegmentParts } from './location';
-import { decodeParts, encodeParts, paramKey, readParam, writeParam } from './url-params';
+import { decodeParts, encodeParts, linkKey, paramKey, readParam, writeParam } from './url-params';
 import type { HostUrl } from './window-location';
 
 export type UrlRoutingMode = 'path' | 'hash' | 'query';
@@ -102,6 +102,10 @@ export function createSegmentCodec(mode: UrlRoutingMode, basePath: string, prefi
     case 'hash':
       return createParamCodec('hash', paramKey(prefixes.hash, basePath));
   }
+}
+
+export function createLinkCodec(basePath: string): SegmentCodec {
+  return createParamCodec('search', linkKey(basePath));
 }
 
 export function urlOf({ pathname, search, hash }: HostUrl): string {

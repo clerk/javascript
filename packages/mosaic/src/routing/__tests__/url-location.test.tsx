@@ -482,31 +482,24 @@ describe('with an adapter', () => {
     expect(url()).toBe('/page?q=1&.user=x#top');
   });
 
-  it('reads only the field its mode owns through the adapter, so a waiting query holds up only the link consumer', () => {
-    const usePathname = vi.fn(() => '/user/billing');
-    const useSearchParams = vi.fn((): string => {
-      // eslint-disable-next-line @typescript-eslint/only-throw-error -- Suspending is React's thrown-thenable protocol; `React.use()` needs React 19.
-      throw new Promise(() => {});
-    });
-    const useHash = vi.fn(() => '.user=security');
-    const adapter: RouterAdapter = { usePathname, useSearchParams, useHash };
+  it.each([
+    { routing: 'path', owned: 'usePathname', value: '/user/billing', parts: ['billing'] },
+    { routing: 'hash', owned: 'useHash', value: '.user=billing', parts: ['billing'] },
+    { routing: 'query', owned: 'useSearchParams', value: '.user=billing', parts: ['billing'] },
+  ] as const)(
+    'renders in $routing mode while every adapter read but its own suspends',
+    ({ routing, owned, value, parts }) => {
+      const suspend = (): string => {
+        // eslint-disable-next-line @typescript-eslint/only-throw-error -- Suspending is React's thrown-thenable protocol; `React.use()` needs React 19.
+        throw new Promise(() => {});
+      };
+      const adapter: RouterAdapter = { usePathname: suspend, useSearchParams: suspend, useHash: suspend };
+      adapter[owned] = () => value;
 
-    const hash = renderLocation({ routing: 'hash', path: '/user' }, { adapter });
-    expect(hash.result.current.parts).toEqual(['security']);
-    expect(usePathname).not.toHaveBeenCalled();
-
-    useHash.mockClear();
-    const path = renderLocation({ routing: 'path', path: '/user' }, { adapter });
-    expect(path.result.current.parts).toEqual(['billing']);
-    expect(useHash).not.toHaveBeenCalled();
-
-    usePathname.mockClear();
-    useSearchParams.mockImplementation(() => '.user=members');
-    const query = renderLocation({ routing: 'query', path: '/user' }, { adapter });
-    expect(query.result.current.parts).toEqual(['members']);
-    expect(usePathname).not.toHaveBeenCalled();
-    expect(useHash).not.toHaveBeenCalled();
-  });
+      const { result } = renderLocation({ routing, path: '/user' }, { adapter });
+      expect(result.current.parts).toEqual(parts);
+    },
+  );
 
   it('starts a write without push or replace from the window, which has what the host adds around the pathname', () => {
     at('/docs/page?q=1');
