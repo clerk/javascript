@@ -1,5 +1,12 @@
 # Change Log
 
+## 2.4.20
+
+### Patch Changes
+
+- Updated dependencies [[`f7081df`](https://github.com/clerk/javascript/commit/f7081df1bd6a5253499c30a36f18956b24b224e6), [`f7081df`](https://github.com/clerk/javascript/commit/f7081df1bd6a5253499c30a36f18956b24b224e6)]:
+  - @clerk/backend@2.34.0
+
 ## 2.4.19
 
 ### Patch Changes
