@@ -3,6 +3,7 @@
 import * as stylex from '@stylexjs/stylex';
 import React from 'react';
 
+import { useMosaicOptions } from '../../hooks/use-mosaic-options';
 import { X } from '../../icons/glyphs/x';
 import { useFlowStepActive } from '../../primitives/flow/flow-step-context';
 import { useTransition } from '../../primitives/hooks';
@@ -48,7 +49,11 @@ function CardBranding() {
 }
 
 export interface CardProps extends MosaicComponentProps<'div'> {
-  /** Surface treatment applied to the card. @default 'overlay' inside a dialog, otherwise 'card' */
+  /**
+   * Surface treatment applied to the card. Inside a dialog the card is always `overlay`.
+   *
+   * @default the `elevation` from `MosaicOptions`, otherwise 'card'
+   */
   elevation?: CardElevation;
   /** The card's width. `lg` is for forms that need the room, like a tag input. @default 'md' */
   size?: CardSize;
@@ -68,7 +73,8 @@ const Root = React.forwardRef<HTMLDivElement, CardProps>(function CardRoot(
   ref,
 ) {
   const dialog = React.useContext(DialogContext);
-  const elevation = elevationProp ?? (isInDialog(dialog) ? 'overlay' : DEFAULT_ELEVATION);
+  const options = useMosaicOptions();
+  const elevation = isInDialog(dialog) ? 'overlay' : (elevationProp ?? options.elevation ?? DEFAULT_ELEVATION);
   const enclosing = React.useContext(CardContext);
   const isSurface = (enclosing === null || enclosing.dialog !== dialog) && elevation !== 'flush';
   const context = React.useMemo(() => ({ elevation, align, dialog }), [elevation, align, dialog]);

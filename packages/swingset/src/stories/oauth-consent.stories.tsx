@@ -4,6 +4,7 @@ import { SegmentedControl } from '@clerk/mosaic/components/segmented-control';
 import { OAuthConsentSkeleton } from '@clerk/mosaic/features/oauth-consent/oauth-consent.skeleton';
 import type { OAuthConsentOrganizationAccess } from '@clerk/mosaic/features/oauth-consent/oauth-consent.types';
 import { OAuthConsentError, OAuthConsentView } from '@clerk/mosaic/features/oauth-consent/oauth-consent.view';
+import { MosaicOptionsProvider } from '@clerk/mosaic/hooks/use-mosaic-options';
 import { useState } from 'react';
 
 import type { StoryMeta } from '@/lib/types';
@@ -25,6 +26,13 @@ type Status = (typeof statuses)[number];
 
 function isStatus(value: unknown): value is Status {
   return statuses.some(status => status === value);
+}
+
+const elevations = ['card', 'flush'] as const;
+type Elevation = (typeof elevations)[number];
+
+function isElevation(value: unknown): value is Elevation {
+  return elevations.some(elevation => elevation === value);
 }
 
 export function Default() {
@@ -189,5 +197,34 @@ export function MetadataDocument() {
     <Card.Root align='center'>
       <OAuthConsentView {...props} />
     </Card.Root>
+  );
+}
+
+export function Elevation() {
+  const props = useOAuthConsentFixture({ scopes: organizationScopes });
+  const [elevation, setElevation] = useState<Elevation>('flush');
+  return (
+    <div style={{ display: 'grid', gap: 16, justifyItems: 'center' }}>
+      <SegmentedControl.Root
+        aria-label='Elevation'
+        value={elevation}
+        onValueChange={value => {
+          if (isElevation(value)) {
+            setElevation(value);
+          }
+        }}
+      >
+        <SegmentedControl.Item value='card'>Card</SegmentedControl.Item>
+        <SegmentedControl.Item value='flush'>Flush</SegmentedControl.Item>
+      </SegmentedControl.Root>
+      <MosaicOptionsProvider options={{ elevation }}>
+        <Card.Root
+          align='center'
+          renderBranding
+        >
+          <OAuthConsentView {...props} />
+        </Card.Root>
+      </MosaicOptionsProvider>
+    </div>
   );
 }

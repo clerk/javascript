@@ -42,6 +42,7 @@ export const root = stylex.create({
     boxShadow: shadowVars['--cl-shadow-lg'],
   },
   flush: {
+    '--_cl-card-frame': '0px',
     borderRadius: radiusVars['--cl-radius-xl'],
     overflow: 'visible',
     backgroundColor: 'transparent',
@@ -79,12 +80,12 @@ export const header = stylex.create({
   // `row-reverse` so the dismiss button leads in the DOM — and so takes the dialog's opening
   // focus — while sitting at the inline end.
   base: {
-    paddingInline: space['5'],
+    paddingInline: `var(--_cl-card-frame, ${space['5']})`,
     columnGap: HEADER_COLUMN_GAP,
     display: 'flex',
     flexDirection: 'row-reverse',
-    paddingBlockEnd: 'var(--_cl-card-header-padding-end)',
-    paddingBlockStart: space['4'],
+    paddingBlockEnd: 'var(--_cl-card-frame, var(--_cl-card-header-padding-end))',
+    paddingBlockStart: `var(--_cl-card-frame, ${space['4']})`,
   },
   content: {
     display: 'flex',
@@ -160,7 +161,7 @@ export const banner = stylex.create({
     minHeight: 0,
   },
   surface: {
-    marginInline: space['5'],
+    marginInline: `var(--_cl-card-frame, ${space['5']})`,
     marginBlockStart: INSET,
     opacity: {
       default: 1,
@@ -200,14 +201,14 @@ export const content = stylex.create({
   // keeps its height instead of collapsing to a zero basis on the block axis.
   base: {
     gap: space['4'],
-    paddingInline: space['5'],
+    paddingInline: `var(--_cl-card-frame, ${space['5']})`,
     display: 'grid',
     flexBasis: 'auto',
     flexGrow: '1',
     flexShrink: '1',
     gridTemplateColumns: 'repeat(1, minmax(0, 1fr))',
     paddingBlockEnd: {
-      default: space['5'],
+      default: `var(--_cl-card-frame, ${space['5']})`,
       // eslint-disable-next-line @stylexjs/no-lookahead-selectors -- every browser this package builds for supports `:has()`; an older one keeps the footerless padding.
       [stylex.when.siblingAfter(':where(*)', cardFooterMarker)]: space['4'],
     },
@@ -218,17 +219,18 @@ export const content = stylex.create({
 export const footer = stylex.create({
   base: {
     gap: space['2'],
-    paddingBlock: space['4'],
-    paddingInline: space['5'],
+    paddingInline: `var(--_cl-card-frame, ${space['5']})`,
     alignItems: 'center',
     display: { [compactCard]: 'grid', default: 'flex' },
     flexDirection: 'row',
     flexShrink: 0,
     gridTemplateColumns: { [compactCard]: 'minmax(0, 1fr)', default: null },
     justifyContent: 'space-between',
+    paddingBlockEnd: `var(--_cl-card-frame, ${space['4']})`,
+    paddingBlockStart: space['4'],
     borderTopColor: colorVars['--cl-color-border-subtle'],
     borderTopStyle: 'solid',
-    borderTopWidth: 'var(--_cl-card-footer-border)',
+    borderTopWidth: 'var(--_cl-card-frame, var(--_cl-card-footer-border))',
     width: '100%',
   },
 });
@@ -236,12 +238,13 @@ export const footer = stylex.create({
 export const branding = stylex.create({
   // Placement only; the mark itself is `Branding`.
   base: {
-    paddingBlock: space['3'],
     paddingInline: space['6'],
     borderBlockStartColor: colorVars['--cl-color-border-subtle'],
     borderBlockStartStyle: 'solid',
-    borderBlockStartWidth: '1px',
+    borderBlockStartWidth: 'var(--_cl-card-frame, 1px)',
     display: 'flex',
     justifyContent: 'center',
+    paddingBlockEnd: `var(--_cl-card-frame, ${space['3']})`,
+    paddingBlockStart: space['3'],
   },
 });

@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import React from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { MosaicOptionsProvider } from '../../hooks/use-mosaic-options';
 import { Button, SubmitButton } from '../button';
 import { ButtonContext } from '../button/button.context';
 import { Dialog } from '../dialog';
@@ -226,6 +227,69 @@ describe('Mosaic Card', () => {
 
     expect(screen.getByTestId('root')).toHaveAttribute('data-elevation', 'overlay');
     expect(screen.getByTestId('footer')).toHaveAttribute('data-elevation', 'overlay');
+  });
+
+  it('takes its elevation from the options', () => {
+    render(
+      <MosaicOptionsProvider options={{ elevation: 'flush' }}>
+        <Card.Root data-testid='root'>
+          <Card.Footer data-testid='footer' />
+        </Card.Root>
+      </MosaicOptionsProvider>,
+    );
+
+    expect(screen.getByTestId('root')).toHaveAttribute('data-elevation', 'flush');
+    expect(screen.getByTestId('footer')).toHaveAttribute('data-elevation', 'flush');
+  });
+
+  it('prefers its own elevation prop over the options', () => {
+    render(
+      <MosaicOptionsProvider options={{ elevation: 'flush' }}>
+        <Card.Root
+          elevation='card'
+          data-testid='root'
+        />
+      </MosaicOptionsProvider>,
+    );
+
+    expect(screen.getByTestId('root')).toHaveAttribute('data-elevation', 'card');
+  });
+
+  it('takes the nearest options, falling back to the outer ones for what it leaves unset', () => {
+    render(
+      <MosaicOptionsProvider options={{ elevation: 'flush' }}>
+        <MosaicOptionsProvider options={{ elevation: 'card' }}>
+          <Card.Root data-testid='overridden' />
+        </MosaicOptionsProvider>
+        <MosaicOptionsProvider options={{}}>
+          <Card.Root data-testid='inherited' />
+        </MosaicOptionsProvider>
+      </MosaicOptionsProvider>,
+    );
+
+    expect(screen.getByTestId('overridden')).toHaveAttribute('data-elevation', 'card');
+    expect(screen.getByTestId('inherited')).toHaveAttribute('data-elevation', 'flush');
+  });
+
+  it('stays overlay inside a dialog, whatever the options or its prop say', () => {
+    render(
+      <MosaicOptionsProvider options={{ elevation: 'flush' }}>
+        <Dialog.Root defaultOpen>
+          <Dialog.Popup>
+            <Card.Root data-testid='from-options'>
+              <Card.Title>Title</Card.Title>
+            </Card.Root>
+            <Card.Root
+              elevation='flush'
+              data-testid='from-prop'
+            />
+          </Dialog.Popup>
+        </Dialog.Root>
+      </MosaicOptionsProvider>,
+    );
+
+    expect(screen.getByTestId('from-options')).toHaveAttribute('data-elevation', 'overlay');
+    expect(screen.getByTestId('from-prop')).toHaveAttribute('data-elevation', 'overlay');
   });
 
   it('reflects the size on the root', () => {

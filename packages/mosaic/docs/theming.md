@@ -66,12 +66,13 @@ Type a part's props with `MosaicElementProps<Tag>` or `MosaicComponentProps<Tag>
 
 ## MosaicProvider
 
-Components render and style without a provider. `MosaicProvider` (`src/mosaic-provider.tsx`) exists for four things:
+Components render and style without a provider. `MosaicProvider` (`src/mosaic-provider.tsx`) exists for five things:
 
 - **Icons.** `icons={{ 'chevron-right': <MyChevron /> }}` swaps a glyph by its `iconName`, and `Icon` applies Mosaic's sizing to the replacement. Outside a provider every icon renders the glyph it was given. Shipped code imports each glyph directly so the bundle carries only the glyphs in use; `iconRegistry` is for catalogs and tests and must not be imported from shipped code.
 - **Localization.** The `localization` prop; see [Views → Where the strings live](views.md#where-the-strings-live).
 - **Direction.** It mounts `DirectionProvider` from its `direction` prop; see [Headless → Reading direction](headless.md#reading-direction).
 - **Toasts.** It mounts `ToastProvider`.
+- **Options.** `options={{ elevation: 'flush' }}` mounts `MosaicOptionsProvider`, which `Card.Root` reads for its default elevation. A mounted component's own `options` prop mounts another one, and its fields win. A card inside a dialog is always `overlay`.
 
 ## CSS build
 

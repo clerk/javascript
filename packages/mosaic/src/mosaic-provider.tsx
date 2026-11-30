@@ -9,6 +9,8 @@ import { userProfileModal } from './features/user-profile/user-profile.modal';
 import { UserProfileModalReturn } from './features/user-profile/user-profile.modal-return';
 import type { MosaicExperimental } from './hooks/use-mosaic-experimental';
 import { MosaicExperimentalProvider } from './hooks/use-mosaic-experimental';
+import type { MosaicOptions } from './hooks/use-mosaic-options';
+import { MosaicOptionsProvider } from './hooks/use-mosaic-options';
 import { MosaicNowProvider } from './hooks/use-now';
 import type { MosaicIconOverrides } from './icons/overrides';
 import { MosaicIconsProvider } from './icons/overrides';
@@ -32,6 +34,8 @@ export interface MosaicProviderProps {
   localization?: MosaicLocalization;
   /** Features still being tried out. Their names and behavior can change in any release. */
   experimental?: MosaicExperimental;
+  /** Options for every component below this provider, such as the elevation of their cards. A component's own `options` prop wins over these. */
+  options?: MosaicOptions;
   /** The profile `UserButton`, `OrganizationSwitcher`, `UserProfile` and `OrganizationProfile` share: its shape, and the options it takes. */
   profile?: MosaicProfile;
   /**
@@ -52,6 +56,7 @@ export function MosaicProvider({
   icons,
   localization,
   experimental,
+  options = defaultOptions,
   profile = defaultProfile,
   routing,
 }: MosaicProviderProps): React.ReactElement {
@@ -67,22 +72,24 @@ export function MosaicProvider({
         <MosaicLocalizationProvider value={localizationValue}>
           <MosaicNowProvider value={now}>
             <MosaicExperimentalProvider value={experimentalValue}>
-              <MosaicProfileProvider value={profile}>
-                <ToastProvider>
-                  <RoutingConfigProvider
-                    adapter={routing?.adapter}
-                    keyPrefix={routing?.keyPrefix}
-                    modals={routing?.modals}
-                  >
-                    <VirtualStoreProvider>
-                      <ModalHost surfaces={modalSurfaces}>
-                        <UserProfileModalReturn />
-                        {children}
-                      </ModalHost>
-                    </VirtualStoreProvider>
-                  </RoutingConfigProvider>
-                </ToastProvider>
-              </MosaicProfileProvider>
+              <MosaicOptionsProvider options={options}>
+                <MosaicProfileProvider value={profile}>
+                  <ToastProvider>
+                    <RoutingConfigProvider
+                      adapter={routing?.adapter}
+                      keyPrefix={routing?.keyPrefix}
+                      modals={routing?.modals}
+                    >
+                      <VirtualStoreProvider>
+                        <ModalHost surfaces={modalSurfaces}>
+                          <UserProfileModalReturn />
+                          {children}
+                        </ModalHost>
+                      </VirtualStoreProvider>
+                    </RoutingConfigProvider>
+                  </ToastProvider>
+                </MosaicProfileProvider>
+              </MosaicOptionsProvider>
             </MosaicExperimentalProvider>
           </MosaicNowProvider>
         </MosaicLocalizationProvider>
@@ -92,4 +99,5 @@ export function MosaicProvider({
 }
 
 const defaultProfile: MosaicProfile = {};
+const defaultOptions: MosaicOptions = {};
 const modalSurfaces: ModalSurfaces = [profileModal, userProfileModal, organizationProfileModal];

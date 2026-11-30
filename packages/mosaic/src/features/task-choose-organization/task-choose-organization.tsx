@@ -3,6 +3,8 @@
 import type { ReactElement, ReactNode } from 'react';
 import { useEffect } from 'react';
 
+import type { MosaicOptions } from '../../hooks/use-mosaic-options';
+import { MosaicOptionsProvider } from '../../hooks/use-mosaic-options';
 import { fill, useMessages } from '../../localization';
 import { useCreateOrganizationFlow } from '../create-organization/create-organization';
 import type { CreateOrganizationReadyModel } from '../create-organization/create-organization.controller';
@@ -20,6 +22,11 @@ import { TaskChooseOrganizationView } from './task-choose-organization.view';
 
 /** Everything `<TaskChooseOrganization />` takes: where to go once the session has no tasks left. */
 export type TaskChooseOrganizationProps = TaskChooseOrganizationModelOptions & {
+  /**
+   * Options for this component's card, on top of the ones `MosaicProvider` takes. A field set here
+   * wins over the provider's.
+   */
+  options?: MosaicOptions;
   /**
    * Rendered while Clerk loads. Nothing renders once Clerk answers that nobody is signed in.
    */
@@ -39,8 +46,19 @@ export type TaskChooseOrganizationProps = TaskChooseOrganizationModelOptions & {
  * <TaskChooseOrganization redirectUrlComplete='/dashboard' />
  * ```
  */
-export function TaskChooseOrganization({ fallback, ...options }: TaskChooseOrganizationProps): ReactElement | null {
-  const model = useTaskChooseOrganizationModel(options);
+export function TaskChooseOrganization({ options = {}, ...props }: TaskChooseOrganizationProps): ReactElement {
+  return (
+    <MosaicOptionsProvider options={options}>
+      <TaskChooseOrganizationContent {...props} />
+    </MosaicOptionsProvider>
+  );
+}
+
+function TaskChooseOrganizationContent({
+  fallback,
+  ...modelOptions
+}: Omit<TaskChooseOrganizationProps, 'options'>): ReactElement | null {
+  const model = useTaskChooseOrganizationModel(modelOptions);
   const controller = useTaskChooseOrganizationController(model);
 
   if (controller.status === 'ready') {

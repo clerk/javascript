@@ -210,7 +210,10 @@ function WorkingExample({ onComplete }: { onComplete: () => void }) {
 
   return (
     <>
-      <Card.Root renderBranding={false}>
+      <Card.Root
+        elevation='flush'
+        renderBranding={false}
+      >
         <ReverificationView
           step={step}
           direction={direction}

@@ -2,6 +2,7 @@ import { renderHook } from '@testing-library/react';
 import React from 'react';
 import { describe, expect, it } from 'vitest';
 
+import { useMosaicOptions } from '../hooks/use-mosaic-options';
 import type { MosaicIconOverrides } from '../icons/overrides';
 import { useMosaicIcons } from '../icons/overrides';
 import { useLocale, useMessages } from '../localization';
@@ -64,5 +65,14 @@ describe('MosaicProvider direction', () => {
       wrapper: ({ children }) => React.createElement(MosaicProvider, {}, children),
     });
     expect(result.current).toBe('ltr');
+  });
+});
+
+describe('MosaicProvider options', () => {
+  it('passes the options prop to useMosaicOptions', () => {
+    const { result } = renderHook(() => useMosaicOptions(), {
+      wrapper: ({ children }) => React.createElement(MosaicProvider, { options: { elevation: 'flush' } }, children),
+    });
+    expect(result.current).toEqual({ elevation: 'flush' });
   });
 });

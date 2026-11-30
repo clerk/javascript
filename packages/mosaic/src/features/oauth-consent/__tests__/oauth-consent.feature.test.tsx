@@ -272,6 +272,22 @@ describe('OAuthConsent', () => {
     });
   });
 
+  describe('elevation', () => {
+    it('renders a flush card from its options, and keeps the redirect URL dialog raised', async () => {
+      visitOAuthConsent();
+      const { user } = await renderOAuthConsent(signedIn(), { options: { elevation: 'flush' } });
+
+      await ready();
+      expect(document.querySelector('.cl-card-root')).toHaveAttribute('data-elevation', 'flush');
+
+      const domain = within(screen.getByText(/Only continue if you trust/)).getByRole('button', {
+        name: 'example.com',
+      });
+      const dialog = await openDialog(user, domain, { name: 'Redirect URL' });
+      expect(dialog.querySelector('.cl-card-root')).toHaveAttribute('data-elevation', 'overlay');
+    });
+  });
+
   describe('submitting', () => {
     it('posts one form to the consent endpoint for the signed-in session', async () => {
       visitOAuthConsent();

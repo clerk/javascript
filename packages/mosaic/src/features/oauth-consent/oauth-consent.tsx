@@ -4,6 +4,8 @@ import type { ReactElement, ReactNode } from 'react';
 
 import { Card } from '../../components/card';
 import { Flow } from '../../components/flow';
+import type { MosaicOptions } from '../../hooks/use-mosaic-options';
+import { MosaicOptionsProvider } from '../../hooks/use-mosaic-options';
 import { useErrorText, useMessages } from '../../localization';
 import { useOAuthConsentController } from './oauth-consent.controller';
 import type { OAuthConsentModelOptions } from './oauth-consent.model';
@@ -14,6 +16,11 @@ import { OAuthConsentError, OAuthConsentView } from './oauth-consent.view';
 
 /** Everything `<OAuthConsent />` takes: which OAuth request to answer, and what to show while Clerk loads. */
 export type OAuthConsentProps = OAuthConsentModelOptions & {
+  /**
+   * Options for this component's card, on top of the ones `MosaicProvider` takes. A field set here
+   * wins over the provider's.
+   */
+  options?: MosaicOptions;
   /**
    * The element to render while Clerk loads.
    */
@@ -44,10 +51,18 @@ export type OAuthConsentProps = OAuthConsentModelOptions & {
  * />
  * ```
  */
-export function OAuthConsent({ fallback, ...options }: OAuthConsentProps): ReactElement | null {
+export function OAuthConsent({ options = {}, ...props }: OAuthConsentProps): ReactElement {
+  return (
+    <MosaicOptionsProvider options={options}>
+      <OAuthConsentContent {...props} />
+    </MosaicOptionsProvider>
+  );
+}
+
+function OAuthConsentContent({ fallback, ...modelOptions }: Omit<OAuthConsentProps, 'options'>): ReactElement | null {
   const messages = useMessages('oauthConsent');
   const errorText = useErrorText();
-  const model = useOAuthConsentModel(options);
+  const model = useOAuthConsentModel(modelOptions);
 
   if (model.status === 'loading') {
     return <>{fallback}</>;

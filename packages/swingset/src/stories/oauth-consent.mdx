@@ -48,6 +48,16 @@ import { OAuthConsent } from '@clerk/mosaic/features/oauth-consent/oauth-consent
 
 ## Examples
 
+### Elevation
+
+`options={{ elevation: 'flush' }}`, on `OAuthConsent` or on `MosaicProvider`, drops the card's shadow, inline padding, header top padding and dividers, so the consent screen sits in your page's layout. Open the redirect URL dialog from the consent text: the card inside it stays raised.
+
+```tsx
+<OAuthConsent options={{ elevation: 'flush' }} />
+```
+
+<Story name='Elevation' storyModule={Stories} />
+
 ### Many scopes
 
 A long scope list scrolls inside its box, with the edges fading while there is more to see.

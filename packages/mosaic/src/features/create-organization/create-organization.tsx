@@ -3,6 +3,8 @@
 import type { ReactElement, ReactNode } from 'react';
 import { useState } from 'react';
 
+import type { MosaicOptions } from '../../hooks/use-mosaic-options';
+import { MosaicOptionsProvider } from '../../hooks/use-mosaic-options';
 import { useMembersPanelRolesModel } from '../organization-profile/organization-profile-members-panel/organization-profile-members-panel.model';
 import type {
   CreateOrganizationControllerOptions,
@@ -19,6 +21,11 @@ import { CreateOrganizationView } from './create-organization.view';
 
 /** Everything `<CreateOrganization />` takes: where to go once the organization exists, and whether to offer invitations first. */
 export type CreateOrganizationProps = CreateOrganizationModelOptions & {
+  /**
+   * Options for this component's card, on top of the ones `MosaicProvider` takes. A field set here
+   * wins over the provider's.
+   */
+  options?: MosaicOptions;
   /**
    * Rendered while Clerk loads. Nothing renders once Clerk answers that nobody is signed in.
    */
@@ -46,8 +53,19 @@ export type CreateOrganizationProps = CreateOrganizationModelOptions & {
  * />
  * ```
  */
-export function CreateOrganization({ fallback, ...options }: CreateOrganizationProps = {}): ReactElement | null {
-  const model = useCreateOrganizationModel(options);
+export function CreateOrganization({ options = {}, ...props }: CreateOrganizationProps = {}): ReactElement {
+  return (
+    <MosaicOptionsProvider options={options}>
+      <CreateOrganizationContent {...props} />
+    </MosaicOptionsProvider>
+  );
+}
+
+function CreateOrganizationContent({
+  fallback,
+  ...modelOptions
+}: Omit<CreateOrganizationProps, 'options'>): ReactElement | null {
+  const model = useCreateOrganizationModel(modelOptions);
 
   if (model.status === 'loading') {
     return <>{fallback}</>;

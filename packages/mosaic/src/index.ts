@@ -17,6 +17,7 @@ export { Profile } from './features/profile/profile';
 export type { UserProfileProps } from './features/user-profile/user-profile';
 export { UserProfile } from './features/user-profile/user-profile';
 export type { MosaicProfile } from './features/profile-pages/use-mosaic-profile';
+export type { MosaicOptions } from './hooks/use-mosaic-options';
 export { MosaicProvider } from './mosaic-provider';
 export type { ModalRoutingMode, RoutingOptions, RouterAdapter } from './routing/router-adapter';
 export type { RoutingMode } from './routing/use-mosaic-location';

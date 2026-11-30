@@ -84,6 +84,7 @@ Most problems a feature hits already have a shared answer. Find the line for you
 - A debounced, abortable async check as the user types → `useDebouncedAsync` (`src/hooks/`)
 - A spinner that should not flash or flicker → `useSpinDelay` (`src/hooks/`)
 - A placeholder for content that is still loading → `Skeleton` (`src/components/skeleton/`), see [Skeletons](docs/skeletons.md)
+- A setting the consumer gives `MosaicProvider` or a mounted component's `options` prop, such as card elevation → `useMosaicOptions` (`src/hooks/use-mosaic-options.tsx`)
 - A date shown to the user → `formatDate` (`src/utils/format-date.ts`)
 - Any current time read during render → `useNow` (`src/hooks/`), with `until` to stop ticking at a deadline
 - An inline message row; height is undefined until measured → `useHeldMessage`, `useMessageHeight`, `FeedbackBody` (`src/utils/feedback.tsx`) + `src/styles/feedback.styles.ts`
