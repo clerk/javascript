@@ -139,7 +139,20 @@ testAgainstRunningApps({ withPattern: ['next.appRouterMosaic.*'] })('Mosaic OAut
     const u = await signIn({ page, context });
     await page.evaluate(orgId => window.Clerk?.setActive({ organization: orgId }), organization.id);
     await page.waitForFunction(orgId => window.Clerk?.session?.lastActiveOrganizationId === orgId, organization.id);
+    const consentInfoResponse = page.waitForResponse(
+      response =>
+        response.request().method() === 'GET' &&
+        new URL(response.url()).pathname.endsWith(`/me/oauth/consent/${oauthApp.clientId}`),
+    );
     await u.page.goToRelative(path, { searchParams: authorizeParams('profile email user:org:read') });
+    const consentInfoResult = await consentInfoResponse;
+    expect(consentInfoResult.ok()).toBe(true);
+    const consentInfo = await consentInfoResult.json();
+    const maxOrganizations = (consentInfo.response ?? consentInfo).max_organizations;
+    test.skip(
+      !Number.isInteger(maxOrganizations) || maxOrganizations <= 1,
+      'The instance allows only one organization per consent',
+    );
     await expect(heading(page)).toBeVisible();
     const picker = page.getByRole('combobox', { name: /^Grant access for:/ });
     await expect(picker).toHaveText(organization.name);
