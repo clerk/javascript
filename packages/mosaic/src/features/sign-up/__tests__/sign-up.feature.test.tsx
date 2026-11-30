@@ -380,6 +380,8 @@ describe('SignUp', () => {
       expect(emailField()).toHaveValue(EMAIL);
       expect(passwordField()).toHaveValue(PASSWORD);
     });
+
+    it.todo('sends an email link instead of a code whenever the instance enables the email link');
   });
 
   describe('filling in missing fields', () => {
@@ -603,6 +605,19 @@ describe('SignUp', () => {
 
       expect(await screen.findByRole('heading', { name: 'Create your account' })).toBeInTheDocument();
       expect(emailField()).toHaveValue('');
+    });
+
+    it('offers Start over on an instance that verifies email by code or link', async () => {
+      const { fapi, user } = await renderSignUp({
+        environment: environment({
+          attributes: { email_address: { required: true, verifications: ['email_code', 'email_link'] } },
+        }),
+      });
+
+      await submitStart(user);
+
+      expect(await screen.findByRole('button', { name: 'Start over' })).toBeInTheDocument();
+      expect(fapi.signUp.preparations).toEqual([]);
     });
 
     it('offers Start over when the email belongs to an enterprise connection', async () => {
