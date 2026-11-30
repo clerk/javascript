@@ -1,12 +1,13 @@
-import { screen, waitFor } from '@testing-library/react';
+import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { type FakeFapiSeed, serveFapi } from '../../../__tests__/feature/fake-fapi';
 import { fapiClient, fapiSignUp } from '../../../__tests__/feature/fapi';
 import { renderWithClerk } from '../../../__tests__/feature/render';
 import { useVirtualWrite } from '../../../routing/owner-registry';
+import { REDIRECT_HOLD_MS } from '../../../utils/redirect';
 import { SignUp } from '../sign-up';
 import {
   continueButton,
@@ -20,7 +21,6 @@ import {
 
 const IDP_URL = 'https://idp.example/sso?strategy=enterprise_sso';
 const START_FAILED = 'Enterprise SSO is not available for this domain.';
-const HOLD = { timeout: 4000 };
 
 const oneConnection: FakeFapiSeed = {
   signUp: { enterpriseDomains: ['example.com'], oauth: { enterprise_sso: { emailAddress: EMAIL } } },
@@ -35,7 +35,12 @@ const startFails: FakeFapiSeed = {
 const starts = (fapi: ReturnType<typeof serveFapi>) =>
   [...fapi.signUp.creations, ...fapi.signUp.updates].filter(body => body.get('strategy') === 'enterprise_sso');
 
+beforeEach(() => {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+});
+
 afterEach(() => {
+  vi.useRealTimers();
   window.history.replaceState(null, '', window.location.pathname);
 });
 
@@ -72,7 +77,7 @@ async function arriveOnEnterpriseRoute(seed: FakeFapiSeed) {
     environment: environment(),
     client: {
       ...fapiClient(),
-      sign_up: fapiSignUp({ email_address: EMAIL, has_password: true, missing_fields: ['enterprise_sso'] }),
+      sign_up: fapiSignUp({ email_address: EMAIL, has_password: true }),
     },
     ...seed,
   });
@@ -106,7 +111,8 @@ describe('submitting the form with an email that belongs to an enterprise connec
     const { fapi, leave, user } = await submitEnterpriseEmail();
     await waitFor(() => expect(leave).toHaveBeenCalled());
 
-    await waitFor(() => expect(continueButton()).not.toHaveAttribute('aria-busy', 'true'), HOLD);
+    await act(() => vi.advanceTimersByTimeAsync(REDIRECT_HOLD_MS));
+    await waitFor(() => expect(continueButton()).not.toHaveAttribute('aria-busy', 'true'));
 
     expect(emailField()).toHaveValue(EMAIL);
     expect(screen.queryByRole('button', { name: 'Start over' })).toBeNull();
@@ -177,7 +183,8 @@ describe('submitting the continue form with an email that belongs to an enterpri
     expect(fapi.signUp.creations).toHaveLength(0);
     expect(starts(fapi)).toHaveLength(1);
 
-    await waitFor(() => expect(continueButton()).not.toHaveAttribute('aria-busy', 'true'), HOLD);
+    await act(() => vi.advanceTimersByTimeAsync(REDIRECT_HOLD_MS));
+    await waitFor(() => expect(continueButton()).not.toHaveAttribute('aria-busy', 'true'));
 
     expect(screen.getByRole('heading', { name: 'Fill in missing fields' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Start over' })).toBeNull();
@@ -188,7 +195,6 @@ describe('submitting the continue form with an email that belongs to an enterpri
     const { fapi, leave, user } = await openContinue({
       email_address: EMAIL,
       has_password: true,
-      missing_fields: ['enterprise_sso'],
     });
 
     expect(leave).not.toHaveBeenCalled();
@@ -211,7 +217,8 @@ describe('arriving on the enterprise route with no form to hold', () => {
     expect(screen.queryByRole('button', { name: 'Start over' })).toBeNull();
     expect(fapi.signUp.creations).toHaveLength(0);
 
-    expect(await screen.findByRole('button', { name: 'Start over' }, HOLD)).toBeInTheDocument();
+    await act(() => vi.advanceTimersByTimeAsync(REDIRECT_HOLD_MS));
+    expect(await screen.findByRole('button', { name: 'Start over' })).toBeInTheDocument();
     expect(screen.queryByRole('progressbar', { name: 'Loading…' })).toBeNull();
     expect(starts(fapi)).toHaveLength(1);
   });

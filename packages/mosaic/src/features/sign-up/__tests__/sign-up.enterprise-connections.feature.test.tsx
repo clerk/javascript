@@ -1,12 +1,13 @@
-import { screen, waitFor } from '@testing-library/react';
+import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { type FakeFapiSeed, serveFapi } from '../../../__tests__/feature/fake-fapi';
 import { fapiClient, fapiSignUp } from '../../../__tests__/feature/fapi';
 import { renderWithClerk } from '../../../__tests__/feature/render';
 import { useVirtualWrite } from '../../../routing/owner-registry';
+import { REDIRECT_HOLD_MS } from '../../../utils/redirect';
 import { SignUp } from '../sign-up';
 import {
   continueButton,
@@ -22,7 +23,6 @@ import {
 const SEVERAL_CONNECTIONS = 'An enterprise connection ID is required when the domain has several connections.';
 const FEATURE_OFF = 'This feature is not enabled on this instance.';
 const NOT_ACTIVE = 'This enterprise connection is not active.';
-const HOLD = { timeout: 4000 };
 
 const severalConnections = {
   enterpriseDomains: ['example.com'],
@@ -36,7 +36,12 @@ const starts = (fapi: ReturnType<typeof serveFapi>) =>
 const chooser = () => screen.findByRole('heading', { name: 'Choose an account' });
 const connection = (number: number) => screen.getByRole('button', { name: new RegExp(`^Acme SSO ${number}`) });
 
+beforeEach(() => {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+});
+
 afterEach(() => {
+  vi.useRealTimers();
   window.history.replaceState(null, '', window.location.pathname);
 });
 
@@ -73,7 +78,7 @@ async function arriveOnEnterpriseRoute(signUp: FakeFapiSeed['signUp'] = severalC
     environment: environment(),
     client: {
       ...fapiClient(),
-      sign_up: fapiSignUp({ email_address: EMAIL, has_password: true, missing_fields: ['enterprise_sso'] }),
+      sign_up: fapiSignUp({ email_address: EMAIL, has_password: true }),
     },
     signUp,
   });
@@ -125,7 +130,8 @@ describe('choosing between several enterprise connections', () => {
     expect(fapi.signUp.creations).toHaveLength(1);
     expect(fapi.client.sign_up?.email_address).toBe(EMAIL);
 
-    await waitFor(() => expect(connection(2)).not.toHaveAttribute('aria-busy', 'true'), HOLD);
+    await act(() => vi.advanceTimersByTimeAsync(REDIRECT_HOLD_MS));
+    await waitFor(() => expect(connection(2)).not.toHaveAttribute('aria-busy', 'true'));
 
     expect(connection(1)).toBeEnabled();
     expect(screen.getByRole('heading', { name: 'Choose an account' })).toBeInTheDocument();
