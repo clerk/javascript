@@ -185,10 +185,6 @@ catalogs:
     '@zxcvbn-ts/language-common':
       specifier: 3.0.4
       version: 3.0.4
-  peer-expo:
-    expo:
-      specifier: '>=54 <59'
-      version: 54.0.36
   react:
     '@types/react':
       specifier: 18.3.28
@@ -796,9 +792,6 @@ importers:
       base-64:
         specifier: ^1.0.0
         version: 1.0.0
-      expo:
-        specifier: catalog:peer-expo
-        version: 54.0.36(@babel/core@7.29.7(supports-color@10.2.2))(bufferutil@4.1.0)(graphql@16.14.1)(react-native-webview@14.0.1(react-native@0.86.0(@babel/core@7.29.7(supports-color@10.2.2))(@react-native-community/cli@12.3.7(bufferutil@4.1.0)(supports-color@10.2.2)(utf-8-validate@5.0.10))(@types/react@18.3.28)(bufferutil@4.1.0)(react@18.3.1)(supports-color@10.2.2)(utf-8-validate@5.0.10))(react@18.3.1))(react-native@0.86.0(@babel/core@7.29.7(supports-color@10.2.2))(@react-native-community/cli@12.3.7(bufferutil@4.1.0)(supports-color@10.2.2)(utf-8-validate@5.0.10))(@types/react@18.3.28)(bufferutil@4.1.0)(react@18.3.1)(supports-color@10.2.2)(utf-8-validate@5.0.10))(react@18.3.1)(supports-color@10.2.2)(typescript@5.9.3)(utf-8-validate@5.0.10)
       react:
         specifier: 18.3.1
         version: 18.3.1
@@ -821,12 +814,12 @@ importers:
       '@clerk/expo-passkeys':
         specifier: workspace:*
         version: link:../expo-passkeys
-      '@expo/config-plugins':
-        specifier: ^54.0.4
-        version: 54.0.5(supports-color@10.2.2)
       '@types/base-64':
         specifier: ^1.0.2
         version: 1.0.2
+      expo:
+        specifier: ~54.0.36
+        version: 54.0.36(@babel/core@7.29.7(supports-color@10.2.2))(bufferutil@4.1.0)(graphql@16.14.1)(react-native-webview@14.0.1(react-native@0.86.0(@babel/core@7.29.7(supports-color@10.2.2))(@react-native-community/cli@12.3.7(bufferutil@4.1.0)(supports-color@10.2.2)(utf-8-validate@5.0.10))(@types/react@18.3.28)(bufferutil@4.1.0)(react@18.3.1)(supports-color@10.2.2)(utf-8-validate@5.0.10))(react@18.3.1))(react-native@0.86.0(@babel/core@7.29.7(supports-color@10.2.2))(@react-native-community/cli@12.3.7(bufferutil@4.1.0)(supports-color@10.2.2)(utf-8-validate@5.0.10))(@types/react@18.3.28)(bufferutil@4.1.0)(react@18.3.1)(supports-color@10.2.2)(utf-8-validate@5.0.10))(react@18.3.1)(supports-color@10.2.2)(typescript@5.9.3)(utf-8-validate@5.0.10)
       expo-apple-authentication:
         specifier: ^8.0.8
         version: 8.0.8(cf5e99b460473b4cfad5bfd24c3e414a)
@@ -872,9 +865,6 @@ importers:
 
   packages/expo-google-signin:
     devDependencies:
-      '@expo/config-plugins':
-        specifier: ^54.0.4
-        version: 54.0.5(supports-color@10.2.2)
       expo:
         specifier: ~54.0.36
         version: 54.0.36(@babel/core@7.29.7(supports-color@10.2.2))(bufferutil@4.1.0)(graphql@16.14.1)(react-native-webview@14.0.1(react-native@0.86.0(@babel/core@7.29.7(supports-color@10.2.2))(@react-native-community/cli@12.3.7(bufferutil@4.1.0)(supports-color@10.2.2)(utf-8-validate@5.0.10))(@types/react@18.3.28)(bufferutil@4.1.0)(react@18.3.1)(supports-color@10.2.2)(utf-8-validate@5.0.10))(react@18.3.1))(react-native@0.86.0(@babel/core@7.29.7(supports-color@10.2.2))(@react-native-community/cli@12.3.7(bufferutil@4.1.0)(supports-color@10.2.2)(utf-8-validate@5.0.10))(@types/react@18.3.28)(bufferutil@4.1.0)(react@18.3.1)(supports-color@10.2.2)(utf-8-validate@5.0.10))(react@18.3.1)(supports-color@10.2.2)(typescript@5.9.3)(utf-8-validate@5.0.10)
