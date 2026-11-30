@@ -535,7 +535,7 @@ describe('native client sync behavior', () => {
 
       const h = await start({ server, jsDeviceToken: token, strictMode: true });
 
-      expect(h.nativeModuleCalls.filter(call => call === 'configureNative')).toHaveLength(1);
+      expect(h.nativeModuleCalls.filter(call => call === 'configure')).toHaveLength(1);
       expect(h.js.session?.id).toBe(sessionIds.user_1);
       await expectConverged(h);
     });
@@ -553,7 +553,7 @@ describe('native client sync behavior', () => {
       expect(rotatedToken).not.toBe(token);
       expect(await h.jsDeviceToken()).toBe(rotatedToken);
       expect(h.native.token).toBe(token);
-      expect(h.nativeModuleCalls.filter(call => call !== 'configureNative' && call !== 'addListener')).toEqual([]);
+      expect(h.nativeModuleCalls.filter(call => call !== 'configure' && call !== 'addListener')).toEqual([]);
     });
 
     it('mirrors the shared device token into the app token cache', async () => {

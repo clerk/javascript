@@ -142,8 +142,8 @@ function configureOnce(
         .setUpdateRequiredViewEnabled?.(updateRequiredViewEnabled)
         .catch(error => warn('Failed to set whether the native SDK shows its update screen.', error));
       await native
-        .configureNative(publishableKey, seed, proxyUrl)
-        .catch(() => native.configureNative(publishableKey, seed, proxyUrl));
+        .configure(publishableKey, seed, proxyUrl)
+        .catch(() => native.configure(publishableKey, seed, proxyUrl));
       const latest = timedOut ? ((await tokenCache.getToken(CLERK_CLIENT_JWT_KEY)) ?? null) : seed;
       const didHandOff = !!latest && latest !== seed && (await native.setDeviceToken(latest, seed));
       configured = true;

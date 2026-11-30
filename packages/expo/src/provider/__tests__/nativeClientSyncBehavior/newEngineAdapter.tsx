@@ -3,7 +3,7 @@ import { act, render, waitFor } from '@testing-library/react';
 import { StrictMode } from 'react';
 import { vi } from 'vitest';
 
-import { CLERK_CLIENT_JWT_KEY } from '../../../constants';
+import { CLERK_CLIENT_JWT_KEY, NATIVE_BRIDGE_VERSION } from '../../../constants';
 import type { ClerkExpoNativeModule } from '../../../utils/native-module';
 import { FakePersistentTokenCache, setActiveEnvironment } from './environment';
 import { FakeClerk } from './fakeClerk';
@@ -15,7 +15,7 @@ const nativeClientInvalidatedEvent = 'clerkNativeClientInvalidated';
 
 /**
  * The `ClerkExpo` native module contract of the simplified engine: native storage owns the device token,
- * `configureNative` keeps native's own token and only adopts the seed when it has none, `setDeviceToken` is a
+ * `configure` keeps native's own token and only adopts the seed when it has none, `setDeviceToken` is a
  * compare-and-set, and any change to native's client or token is signalled without a payload.
  */
 function createNativeModule(
@@ -44,6 +44,7 @@ function createNativeModule(
   };
 
   return {
+    bridgeVersion: NATIVE_BRIDGE_VERSION,
     addListener: (eventName, listener) => {
       calls.push('addListener');
       if (eventName !== nativeClientInvalidatedEvent || !listener) {
@@ -53,8 +54,8 @@ function createNativeModule(
       listeners.add(invalidated);
       return { remove: () => listeners.delete(invalidated) };
     },
-    configureNative: (_publishableKey, seedDeviceToken) => {
-      calls.push('configureNative');
+    configure: (_publishableKey, seedDeviceToken) => {
+      calls.push('configure');
       if (failConfigure) {
         return Promise.reject(new Error('native configure failed'));
       }
