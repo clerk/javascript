@@ -48,7 +48,11 @@ export default {
           default: "'pending'",
         },
         spinDelay: { type: 'SpinDelayOptions', doc: 'When the spinner shows and how long it stays.' },
-        size: { type: "'xs' | 'sm' | 'md' | 'lg'", doc: '`xs`, `sm`, `md` or `lg`.', default: "'md'" },
+        size: {
+          type: "'xs' | 'sm' | 'md' | 'lg'",
+          doc: '`xs`, `sm`, `md` or `lg`.',
+          default: "`'lg'` in a relaxed `Card`, else `'md'`",
+        },
       },
     },
     ProviderButtonGroup: {

@@ -18,7 +18,11 @@ export default {
         'Renders an `input` and forwards its ref. When the field keeps a disabled control focusable, the input goes `readOnly` and `aria-disabled` instead of `disabled`.',
       slot: 'cl-input',
       props: {
-        size: { type: "'sm' | 'md' | 'lg'", doc: '`sm`, `md` or `lg`.', default: "'md'" },
+        size: {
+          type: "'sm' | 'md' | 'lg'",
+          doc: '`sm`, `md` or `lg`.',
+          default: "`'lg'` in a relaxed `Card`, else `'md'`",
+        },
         variant: {
           type: 'InputVariant',
           doc: '`default` draws the field chrome. `ghost` keeps the sizing and leaves chrome and focus to the container.',

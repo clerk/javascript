@@ -50,7 +50,7 @@ The content leads and the row follows: no hard clip edge is ever visible, and th
 - **The clip layer spans into the implicit second row.** An `fr` track resolves twice, so an item stretched to the track alone lags the wrapper's edge.
 - Padding on the clip layer holds the `0fr` track open, so put the content's spacing on margins one level down.
 - The wrapper cannot sit in a grid parent with a gap, since a closed row still costs the gap. Use a flex or gapless parent.
-- The fade on the clipped edge is a static mask on the wrapper. `INSET` in `card.styles.ts` is both the mask length and the surface's top margin and must stay one constant. Do not animate `mask-size`. A hard line at the moving edge means the clip layer and wrapper heights differ; compare them per frame.
+- The fade on the clipped edge is a static mask on the wrapper. `HALF_GAP` in `card.styles.ts` is both the mask length and the surface's top margin and must stay one constant. Do not animate `mask-size`. A hard line at the moving edge means the clip layer and wrapper heights differ; compare them per frame.
 
 ### The measured-height variant
 

@@ -42,7 +42,11 @@ export default {
           doc: '`filled`, `outline`, `ghost` or `link`.',
           default: "'filled'",
         },
-        size: { type: "'xs' | 'sm' | 'md' | 'lg'", doc: '`xs`, `sm`, `md` or `lg`.', default: "'md'" },
+        size: {
+          type: "'xs' | 'sm' | 'md' | 'lg'",
+          doc: '`xs`, `sm`, `md` or `lg`.',
+          default: "`'lg'` in a relaxed `Card`, else `'md'`",
+        },
         shape: {
           type: "'default' | 'square' | 'circle'",
           doc: '`default`, `square` or `circle`. Use `square` or `circle` for an icon-only button.',

@@ -35,7 +35,11 @@ export default {
           default: "'us'",
         },
         onCountryChange: { type: '(country: CountryIso) => void', doc: 'Called with the new country.' },
-        size: { type: "'sm' | 'md' | 'lg'", doc: '`sm`, `md` or `lg`.', default: "'md'" },
+        size: {
+          type: "'sm' | 'md' | 'lg'",
+          doc: '`sm`, `md` or `lg`.',
+          default: "`'lg'` in a relaxed `Card`, else `'md'`",
+        },
         countryTriggerLabel: { type: 'string', doc: 'The country trigger name, with `{country}` filled in.' },
         countryPopupLabel: { type: 'string', doc: 'The country popup name.' },
         countrySearchLabel: { type: 'string', doc: 'The country search input name.' },

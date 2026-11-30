@@ -8,6 +8,11 @@ import { Button, SubmitButton } from '../button';
 import { ButtonContext } from '../button/button.context';
 import { Dialog } from '../dialog';
 import { Flow } from '../flow';
+import { Input } from '../input';
+import { PasswordInput } from '../password-input';
+import { PhoneInput } from '../phone-input';
+import { ProviderButton } from '../provider-button';
+import { Text } from '../text';
 import { Card } from '.';
 
 const compactCard = '@container card (max-width: 20rem)' as const;
@@ -243,6 +248,48 @@ describe('Mosaic Card', () => {
     expect(screen.getByTestId('lg')).toHaveAttribute('data-size', 'lg');
   });
 
+  it('reflects the density on the root, default unless set', () => {
+    render(
+      <>
+        <Card.Root data-testid='default' />
+        <Card.Root
+          density='relaxed'
+          data-testid='relaxed'
+        />
+      </>,
+    );
+
+    expect(screen.getByTestId('default')).toHaveAttribute('data-density', 'default');
+    expect(screen.getByTestId('relaxed')).toHaveAttribute('data-density', 'relaxed');
+  });
+
+  it('reflects the alignment on the root, start unless set', () => {
+    render(
+      <>
+        <Card.Root data-testid='default' />
+        <Card.Root
+          align='center'
+          data-testid='center'
+        />
+      </>,
+    );
+
+    expect(screen.getByTestId('default')).toHaveAttribute('data-align', 'start');
+    expect(screen.getByTestId('center')).toHaveAttribute('data-align', 'center');
+  });
+
+  it('centers a relaxed card, even when start is passed', () => {
+    render(
+      <Card.Root
+        density='relaxed'
+        align='start'
+        data-testid='root'
+      />,
+    );
+
+    expect(screen.getByTestId('root')).toHaveAttribute('data-align', 'center');
+  });
+
   it('composes caller xstyle onto every slot', () => {
     render(
       <Card.Root
@@ -470,27 +517,12 @@ describe('Mosaic Card', () => {
     expect(screen.queryByRole('link', { name: 'Clerk' })).toBeNull();
   });
 
-  it('reflects the alignment on the root, starting by default', () => {
+  it('renders media as a part of the card, above the header', () => {
     render(
-      <>
-        <Card.Root data-testid='default' />
-        <Card.Root
-          align='center'
-          data-testid='center'
-        />
-      </>,
-    );
-
-    expect(screen.getByTestId('default')).toHaveAttribute('data-align', 'start');
-    expect(screen.getByTestId('center')).toHaveAttribute('data-align', 'center');
-  });
-
-  it('renders media in the header, above the title', () => {
-    render(
-      <Card.Root>
-        <Card.Header>
-          <Card.Media data-testid='media'>Logo</Card.Media>
-          <Card.Title data-testid='title'>Review terms</Card.Title>
+      <Card.Root data-testid='root'>
+        <Card.Media data-testid='media'>Logo</Card.Media>
+        <Card.Header data-testid='header'>
+          <Card.Title>Review terms</Card.Title>
         </Card.Header>
       </Card.Root>,
     );
@@ -498,7 +530,7 @@ describe('Mosaic Card', () => {
     const media = screen.getByTestId('media');
     expect(media).toHaveClass('cl-card-media');
     expect(media.tagName).toBe('DIV');
-    expect(media.nextElementSibling).toBe(screen.getByTestId('title'));
+    expect(media.parentElement).toBe(screen.getByTestId('root'));
   });
 
   it('composes caller xstyle, refs and render onto the media', () => {
@@ -862,6 +894,193 @@ describe('Card.Footer buttons', () => {
     );
 
     expect(screen.getByRole('button', { name: 'Inside content' })).not.toHaveAttribute('data-full-width');
+  });
+});
+
+describe('Card.Footer text', () => {
+  it('sets xs text by default, and a size on the text wins', () => {
+    render(
+      <Card.Footer>
+        <Text>Already have an account?</Text>
+        <Text size='sm'>Signed in as alice@example.com</Text>
+      </Card.Footer>,
+    );
+
+    expect(screen.getByText('Already have an account?')).toHaveAttribute('data-size', 'xs');
+    expect(screen.getByText('Signed in as alice@example.com')).toHaveAttribute('data-size', 'sm');
+  });
+});
+
+describe('Card.Actions buttons', () => {
+  it('renders with its stable class', () => {
+    render(
+      <Card.Root>
+        <Card.Actions data-testid='actions' />
+      </Card.Root>,
+    );
+
+    expect(screen.getByTestId('actions')).toHaveClass('cl-card-actions');
+  });
+
+  it('makes buttons full width by default', () => {
+    render(
+      <Card.Actions>
+        <Button>Cancel</Button>
+        <SubmitButton>Save</SubmitButton>
+      </Card.Actions>,
+    );
+
+    expect(screen.getByRole('button', { name: 'Cancel' })).toHaveAttribute('data-full-width', '');
+    expect(screen.getByRole('button', { name: 'Save' })).toHaveAttribute('data-full-width', '');
+  });
+
+  it('lets a button opt out', () => {
+    render(
+      <Card.Actions>
+        <Button fullWidth={false}>Sign in</Button>
+      </Card.Actions>,
+    );
+
+    expect(screen.getByRole('button', { name: 'Sign in' })).not.toHaveAttribute('data-full-width');
+  });
+
+  it('keeps buttons at their own width in the row-end layout', () => {
+    render(
+      <Card.Actions layout='row-end'>
+        <Button>Cancel</Button>
+      </Card.Actions>,
+    );
+
+    expect(screen.getByRole('button', { name: 'Cancel' })).not.toHaveAttribute('data-full-width');
+  });
+
+  it('lays out a large card at the row end by default', () => {
+    render(
+      <Card.Root size='lg'>
+        <Card.Actions data-testid='actions'>
+          <Button>Cancel</Button>
+        </Card.Actions>
+      </Card.Root>,
+    );
+
+    expect(screen.getByTestId('actions')).toHaveAttribute('data-layout', 'row-end');
+    expect(screen.getByRole('button', { name: 'Cancel' })).not.toHaveAttribute('data-full-width');
+  });
+
+  it('keeps an explicit layout in a large card', () => {
+    render(
+      <Card.Root size='lg'>
+        <Card.Actions
+          data-testid='actions'
+          layout='row'
+        >
+          <Button>Cancel</Button>
+        </Card.Actions>
+      </Card.Root>,
+    );
+
+    expect(screen.getByTestId('actions')).toHaveAttribute('data-layout', 'row');
+  });
+
+  it('keeps button defaults from an enclosing provider', () => {
+    render(
+      <ButtonContext.Provider value={{ disabled: true }}>
+        <Card.Actions>
+          <Button>Save</Button>
+        </Card.Actions>
+      </ButtonContext.Provider>,
+    );
+
+    expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
+  });
+});
+
+describe('Relaxed card controls', () => {
+  it('makes inputs and buttons large', () => {
+    render(
+      <Card.Root density='relaxed'>
+        <Input aria-label='Email' />
+        <Card.Actions>
+          <Button>Continue</Button>
+        </Card.Actions>
+      </Card.Root>,
+    );
+
+    expect(screen.getByRole('textbox', { name: 'Email' })).toHaveAttribute('data-size', 'lg');
+    const button = screen.getByRole('button', { name: 'Continue' });
+    expect(button).toHaveAttribute('data-size', 'lg');
+    expect(button).toHaveAttribute('data-full-width', '');
+  });
+
+  it('makes composite inputs and the submit button large', () => {
+    render(
+      <Card.Root density='relaxed'>
+        <PhoneInput
+          aria-label='Phone'
+          countryTriggerLabel='Country, {country}'
+          countryPopupLabel='Choose a country'
+          countrySearchLabel='Search countries'
+        />
+        <PasswordInput
+          aria-label='Password'
+          showPasswordLabel='Show password'
+          hidePasswordLabel='Hide password'
+        />
+        <SubmitButton>Continue</SubmitButton>
+        <ProviderButton
+          icon={null}
+          longLabel='Continue with Google'
+          shortLabel='Google'
+        />
+      </Card.Root>,
+    );
+
+    expect(screen.getByRole('button', { name: 'Continue with Google' })).toHaveAttribute('data-size', 'lg');
+
+    expect(document.querySelector('.cl-phone-input')).toHaveAttribute('data-size', 'lg');
+    expect(document.querySelector('.cl-password-input')).toHaveAttribute('data-size', 'lg');
+    expect(screen.getByRole('button', { name: 'Continue' })).toHaveAttribute('data-size', 'lg');
+  });
+
+  it('lets a control keep its own size', () => {
+    render(
+      <Card.Root density='relaxed'>
+        <Input
+          size='sm'
+          aria-label='Email'
+        />
+        <Button size='sm'>Resend</Button>
+      </Card.Root>,
+    );
+
+    expect(screen.getByRole('textbox', { name: 'Email' })).toHaveAttribute('data-size', 'sm');
+    expect(screen.getByRole('button', { name: 'Resend' })).toHaveAttribute('data-size', 'sm');
+  });
+
+  it('resets to the default sizes in a default card nested in a relaxed one', () => {
+    render(
+      <Card.Root density='relaxed'>
+        <Card.Root>
+          <Input aria-label='Email' />
+          <Button>Continue</Button>
+        </Card.Root>
+      </Card.Root>,
+    );
+
+    expect(screen.getByRole('textbox', { name: 'Email' })).toHaveAttribute('data-size', 'md');
+    expect(screen.getByRole('button', { name: 'Continue' })).toHaveAttribute('data-size', 'md');
+  });
+
+  it('keeps button defaults from an enclosing provider', () => {
+    render(
+      <ButtonContext.Provider value={{ disabled: true }}>
+        <Card.Root density='relaxed'>
+          <Button>Continue</Button>
+        </Card.Root>
+      </ButtonContext.Provider>,
+    );
+
+    expect(screen.getByRole('button', { name: 'Continue' })).toBeDisabled();
   });
 });
 
