@@ -8,7 +8,7 @@ import type { SignedInState, SignedOutState } from './authStatus';
 import { AuthErrorReason, signedIn, signedOut } from './authStatus';
 import { getCookieName, getCookieValue } from './cookie';
 import { isNonSessionJwtCategory } from './jwtCategories';
-import { loadClerkJwkFromPem, loadClerkJWKFromRemote } from './keys';
+import { loadVerificationKey } from './keys';
 import type { OrganizationMatcher } from './organizationMatcher';
 import { TokenType } from './tokenTypes';
 import type { OrganizationSyncOptions, OrganizationSyncTarget } from './types';
@@ -65,23 +65,16 @@ export async function verifyHandshakeToken(
   token: string,
   options: VerifyTokenOptions,
 ): Promise<{ handshake: string[] }> {
-  const { secretKey, apiUrl, apiVersion, jwksCacheTtlInMs, jwtKey, skipJwksCache } = options;
+  const { secretKey, jwtKey } = options;
 
   const { data, errors } = decodeJwt(token);
   if (errors) {
     throw errors[0];
   }
 
-  const { kid } = data.header;
+  const { kid, alg } = data.header;
 
-  let key;
-
-  if (jwtKey) {
-    key = loadClerkJwkFromPem({ kid, pem: jwtKey });
-  } else if (secretKey) {
-    // Fetch JWKS from Backend API using the key
-    key = await loadClerkJWKFromRemote({ secretKey, apiUrl, apiVersion, kid, jwksCacheTtlInMs, skipJwksCache });
-  } else {
+  if (!jwtKey && !secretKey) {
     throw new TokenVerificationError({
       action: TokenVerificationErrorAction.SetClerkJWTKey,
       message: 'Failed to resolve JWK during handshake verification.',
@@ -89,6 +82,7 @@ export async function verifyHandshakeToken(
     });
   }
 
+  const key = await loadVerificationKey({ ...options, kid, alg, pem: jwtKey });
   return verifyHandshakeJwt(token, { key });
 }
 

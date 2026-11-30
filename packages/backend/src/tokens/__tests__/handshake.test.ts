@@ -63,7 +63,7 @@ vi.mock('../keys.js', async importOriginal => {
   const actual: any = await importOriginal();
   return {
     ...actual,
-    loadClerkJWKFromRemote: vi.fn().mockResolvedValue({
+    loadVerificationKey: vi.fn().mockResolvedValue({
       kty: 'RSA',
       kid: 'test-kid',
       use: 'sig',

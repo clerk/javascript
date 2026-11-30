@@ -682,11 +682,14 @@ export const authenticateRequest: AuthenticateRequest = (async (
 
     err.tokenCarrier = tokenCarrier;
 
-    const reasonToHandshake = [
-      TokenVerificationErrorReason.TokenExpired,
-      TokenVerificationErrorReason.TokenNotActiveYet,
-      TokenVerificationErrorReason.TokenIatInTheFuture,
-    ].includes(err.reason);
+    const reasonToHandshake =
+      [
+        TokenVerificationErrorReason.TokenExpired,
+        TokenVerificationErrorReason.TokenNotActiveYet,
+        TokenVerificationErrorReason.TokenIatInTheFuture,
+      ].includes(err.reason) ||
+      // A cookie signed by a key since removed from the JWKS is replaced by the handshake instead of signing the user out.
+      (tokenCarrier === 'cookie' && err.reason === TokenVerificationErrorReason.JWKKidMismatch);
 
     if (reasonToHandshake) {
       return handleMaybeHandshakeStatus(
@@ -863,6 +866,8 @@ const convertTokenVerificationErrorReasonToAuthErrorReason = ({
       return AuthErrorReason.SessionTokenNBF;
     case TokenVerificationErrorReason.TokenIatInTheFuture:
       return AuthErrorReason.SessionTokenIatInTheFuture;
+    case TokenVerificationErrorReason.JWKKidMismatch:
+      return AuthErrorReason.SessionTokenKidMismatch;
     default:
       return AuthErrorReason.UnexpectedError;
   }

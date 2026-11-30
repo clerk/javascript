@@ -1149,6 +1149,31 @@ describe('tokens.authenticateRequest(options)', () => {
     expect(requestState.toAuth()).toBeNull();
   });
 
+  test('cookieToken: returns handshake when the session token kid is no longer in the JWKS', async () => {
+    server.use(
+      http.get('https://api.clerk.test/v1/jwks', () => {
+        return HttpResponse.json({ keys: [{ ...mockJwks.keys[0], kid: 'ins_rotated_kid' }] });
+      }),
+    );
+
+    vi.advanceTimersByTime(3600 * 1000);
+
+    const requestState = await authenticateRequest(
+      mockRequestWithCookies(
+        {},
+        {
+          __clerk_db_jwt: 'deadbeef',
+          __client_uat: `${mockJwtPayload.iat - 10}`,
+          __session: mockJwt,
+        },
+      ),
+      mockOptions(),
+    );
+
+    expect(requestState).toMatchHandshake({ reason: AuthErrorReason.SessionTokenKidMismatch });
+    expect(requestState.toAuth()).toBeNull();
+  });
+
   test('cookieToken: returns signed in for Amazon Cloudfront userAgent', async () => {
     server.use(
       http.get('https://api.clerk.test/v1/jwks', () => {

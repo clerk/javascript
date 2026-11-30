@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { TokenVerificationError, TokenVerificationErrorAction, TokenVerificationErrorReason } from '../../errors';
 import {
+  mockEcJwk,
   mockJwks,
   mockJwtPayload,
   mockPEMJwk,
@@ -145,6 +146,44 @@ describe('tokens.loadClerkJWKFromRemote(options)', () => {
       kid: mockRsaJwkKid,
     });
     expect(jwk).toMatchObject(mockRsaJwk);
+  });
+
+  it('tracks the JWKS keys by kid as signing keys are added and removed', async () => {
+    let jwks = { keys: [mockRsaJwk, mockEcJwk] };
+    let jwksRequests = 0;
+    server.use(
+      http.get('https://api.clerk.com/v1/jwks', () => {
+        jwksRequests++;
+        return HttpResponse.json(jwks);
+      }),
+    );
+    const load = (kid: string) => loadClerkJWKFromRemote({ secretKey: 'sk_test_rotation', kid });
+
+    await expect(load(mockRsaJwkKid)).resolves.toMatchObject(mockRsaJwk);
+    await expect(load(mockEcJwk.kid)).resolves.toMatchObject(mockEcJwk);
+    expect(jwksRequests).toBe(1);
+
+    const addedJwk = { ...mockEcJwk, kid: 'ins_added_kid' };
+    jwks = { keys: [mockEcJwk, addedJwk] };
+
+    await expect(load(addedJwk.kid)).resolves.toMatchObject(addedJwk);
+    expect(jwksRequests).toBe(2);
+
+    await expect(load(mockRsaJwkKid)).rejects.toMatchObject({ reason: TokenVerificationErrorReason.JWKKidMismatch });
+  });
+
+  it('shares one JWKS fetch between concurrent requests for an unknown kid', async () => {
+    let jwksRequests = 0;
+    server.use(
+      http.get('https://api.clerk.com/v1/jwks', () => {
+        jwksRequests++;
+        return HttpResponse.json({ keys: [mockRsaJwk, mockEcJwk] });
+      }),
+    );
+    const load = () => loadClerkJWKFromRemote({ secretKey: 'sk_test_concurrent', kid: mockEcJwk.kid });
+
+    await expect(Promise.all([load(), load(), load()])).resolves.toHaveLength(3);
+    expect(jwksRequests).toBe(1);
   });
 
   it('retries five times with exponential back-off policy to fetch JWKS before it fails', async () => {
