@@ -462,15 +462,16 @@ export function createNativeClientSync(
       originalSignOut &&
       (async (...args) => {
         const options = args.find(arg => !!arg && typeof arg === 'object') as { sessionId?: string } | undefined;
-        const signsOutEverySession = !options?.sessionId || (clerk.client?.signedInSessions.length ?? 0) <= 1;
+        const client = clerk.client;
+        const signsOutEverySession = !options?.sessionId || (client?.signedInSessions.length ?? 0) <= 1;
         let failure: { error: unknown } | null = null;
         try {
           await originalSignOut(...args);
         } catch (error) {
           failure = { error };
         }
-        if (signsOutEverySession && !clerk.session && clerk.client?.signedInSessions.length) {
-          await discardDeviceToken(clerk.client.id || null);
+        if (signsOutEverySession && !clerk.session && clerk.client === client && client?.signedInSessions.length) {
+          await discardDeviceToken(client.id || null);
         }
         if (failure && clerk.session === undefined) {
           await clerk

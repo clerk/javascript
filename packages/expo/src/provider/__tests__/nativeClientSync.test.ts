@@ -360,6 +360,24 @@ describe('createNativeClientSync', () => {
     await expect(native.getDeviceToken()).resolves.toBe(otherClient);
   });
 
+  test('keeps the device token of a client that replaced the signed-out client during a failed sign-out', async () => {
+    const createNativeClientSync = await loadEngine();
+    const newClient = clientToken('client_new', 1);
+    const native = nativeWithStoredToken(newClient);
+    const { cache, stored } = clearableTokenCache(newClient);
+    const clerk = clerkWithFailingSignOut('client_signed_in');
+    vi.mocked(clerk.signOut!).mockImplementation(() => {
+      clerk.client = { id: 'client_new', signedInSessions: [{ id: 'sess_new' }] } as SyncableClerk['client'];
+      return Promise.reject(new TypeError('Network request failed'));
+    });
+    createNativeClientSync(native, 'pk_test_123', null, () => cache).attach(clerk);
+
+    await expect(clerk.signOut?.()).rejects.toThrow('Network request failed');
+
+    await expect(native.getDeviceToken()).resolves.toBe(newClient);
+    expect(stored.get(CLERK_CLIENT_JWT_KEY)).toBe(newClient);
+  });
+
   test.each([
     ['rejects', () => Promise.reject(new Error('keychain locked'))],
     [
