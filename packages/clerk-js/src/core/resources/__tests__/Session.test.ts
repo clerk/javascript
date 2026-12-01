@@ -12,7 +12,7 @@ import {
 } from '@/test/document-helpers';
 import { TokenId } from '@/utils/tokenId';
 
-import { eventBus } from '../../events';
+import { eventBus, events } from '../../events';
 import { createFapiClient } from '../../fapiClient';
 import { SessionTokenCache } from '../../tokenCache';
 import { BaseResource, Client, Organization, Session } from '../internal';
@@ -1644,6 +1644,55 @@ describe('Session', () => {
 
         expect(updateClient).not.toHaveBeenCalled();
         expect(Client.isStale()).toBe(true);
+      });
+
+      describe('client changed broadcast', () => {
+        let emitSpy: ReturnType<typeof vi.spyOn>;
+        const changedClient = () =>
+          clientJSON('client_1', [{ ...sessionJSON('org_before'), user: createUser({ updated_at: 2 }) }]);
+
+        beforeEach(() => {
+          Client.getOrCreateInstance().fromJSON(
+            clientJSON('client_1', [{ ...sessionJSON('org_before'), user: createUser({ updated_at: 1 }) }]) as any,
+          );
+          BaseResource.clerk = clerkMock({
+            updateClient,
+            get client() {
+              return Client.getOrCreateInstance();
+            },
+          } as any);
+          requestSpy = BaseResource.clerk.getFapiClient().request as Mock;
+          emitSpy = vi.spyOn(eventBus, 'emit');
+        });
+
+        afterEach(() => {
+          emitSpy.mockRestore();
+        });
+
+        it('emits ClientChanged when a setActive touch brings a changed client', async () => {
+          const session = new Session(sessionJSON('org_before'));
+          requestSpy.mockResolvedValue({
+            payload: { response: sessionJSON('org_after'), client: changedClient() },
+            status: 200,
+          });
+
+          await session.__internal_touch({ intent: 'select_org' });
+
+          expect(emitSpy).toHaveBeenCalledWith(events.ClientChanged, null);
+        });
+
+        it('does not emit ClientChanged when a focus touch brings a changed client', async () => {
+          const session = new Session(sessionJSON('org_before'));
+          requestSpy.mockResolvedValue({
+            payload: { response: sessionJSON('org_before'), client: changedClient() },
+            status: 200,
+          });
+
+          await session.touch({ intent: 'focus' });
+
+          expect(updateClient).toHaveBeenCalledTimes(1);
+          expect(emitSpy).not.toHaveBeenCalledWith(events.ClientChanged, null);
+        });
       });
 
       it('applies a focus touch without a client', async () => {

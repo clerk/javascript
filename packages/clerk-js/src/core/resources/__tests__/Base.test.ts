@@ -181,6 +181,15 @@ describe('BaseResource', () => {
       expect(emitSpy).toHaveBeenCalledWith(events.ClientChanged, null);
     });
 
+    it('emits ClientChanged when a write moves a membership updated_at', async () => {
+      const roleChanged = user(1);
+      roleChanged.organization_memberships[0].updated_at = 2;
+
+      await respondWith(clientJSON([sessionJSON('sess_1', roleChanged)]));
+
+      expect(emitSpy).toHaveBeenCalledWith(events.ClientChanged, null);
+    });
+
     it('emits ClientChanged when a write adds a session', async () => {
       await respondWith(clientJSON([sessionJSON('sess_1', user(1)), sessionJSON('sess_2', user(1))]));
 
