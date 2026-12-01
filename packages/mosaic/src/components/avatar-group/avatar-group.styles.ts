@@ -42,9 +42,10 @@ export const styles = stylex.create({
   },
 
   item: {
-    '--_cl-avatar-group-cutout-center': { default: ltrCenter, ':is([dir="rtl"] *)': rtlCenter },
-    '--_cl-avatar-group-mask-position': { default: ltrPosition, ':is([dir="rtl"] *)': rtlPosition },
+    '--_cl-avatar-group-cutout-center': { default: ltrCenter, ':dir(rtl)': rtlCenter },
+    '--_cl-avatar-group-mask-position': { default: ltrPosition, ':dir(rtl)': rtlPosition },
     marginInlineStart: { default: `calc(-1 * ${overlap})`, ':first-child': 0 },
+    zIndex: { default: null, ':focus-visible': 1 },
   },
 
   overflow: {
@@ -81,22 +82,22 @@ export const itemShapes = stylex.create({
     '--_cl-avatar-group-radius': `calc(${size} / 2)`,
     maskImage: {
       default: null,
-      ':not(:last-child)': `radial-gradient(circle at var(--_cl-avatar-group-cutout-center), transparent calc(${cutoutRadius} - 0.5px), #000 calc(${cutoutRadius}))`,
+      ':not(:last-child, :focus-visible)': `radial-gradient(circle at var(--_cl-avatar-group-cutout-center), transparent calc(${cutoutRadius} - 0.5px), #000 calc(${cutoutRadius}))`,
     },
   },
   square: {
-    '--_cl-avatar-group-cutout-shape': { default: ltrShape, ':is([dir="rtl"] *)': rtlShape },
+    '--_cl-avatar-group-cutout-shape': { default: ltrShape, ':dir(rtl)': rtlShape },
     '--_cl-avatar-group-radius': 'var(--_cl-media-radius)',
     clipPath: {
       default: null,
-      [shapeSupport]: { default: null, ':not(:last-child)': 'var(--_cl-avatar-group-cutout-shape)' },
+      [shapeSupport]: { default: null, ':not(:last-child, :focus-visible)': 'var(--_cl-avatar-group-cutout-shape)' },
     },
     // eslint-disable-next-line @stylexjs/valid-styles -- the rule only admits a single keyword; a per-layer list is valid CSS and compiles as written.
     maskComposite: { default: null, ':not(:last-child)': 'exclude, add, add, add, add' },
     maskImage: {
       default: null,
-      [shapeSupport]: { default: null, ':not(:last-child)': 'none' },
-      ':not(:last-child)': `${fill}, ${disc}, ${disc}, ${fill}, ${fill}`,
+      [shapeSupport]: { default: null, ':not(:last-child, :focus-visible)': 'none' },
+      ':not(:last-child, :focus-visible)': `${fill}, ${disc}, ${disc}, ${fill}, ${fill}`,
     },
     maskPosition: { default: null, ':not(:last-child)': 'var(--_cl-avatar-group-mask-position)' },
     maskRepeat: { default: null, ':not(:last-child)': 'no-repeat' },

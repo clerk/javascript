@@ -134,3 +134,30 @@ export function InteractiveOverflow(props: Record<string, unknown>) {
     </AvatarGroup.Root>
   );
 }
+
+export function InteractiveAvatars(props: Record<string, unknown>) {
+  return (
+    <AvatarGroup.Root
+      aria-label='Members'
+      {...knobsAsProps(props)}
+    >
+      {MEMBERS.slice(0, VISIBLE).map(member => (
+        <Avatar.Root
+          key={member.id}
+          render={<button type='button' />}
+        >
+          <Avatar.Image
+            src={member.imageUrl}
+            alt={member.name}
+          />
+          <Avatar.Fallback />
+        </Avatar.Root>
+      ))}
+      <AvatarGroup.Overflow
+        count={MEMBERS.length - VISIBLE}
+        label='Show {count} more members'
+        render={<button type='button' />}
+      />
+    </AvatarGroup.Root>
+  );
+}
