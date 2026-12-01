@@ -604,6 +604,7 @@ testAgainstRunningApps({ withEnv: [appConfigs.envs.withEmailCodes] })('resilienc
 
   test.describe('clerk-ui script loading', () => {
     test('keeps auth working when clerk-ui fails to load', async ({ page, context }) => {
+      test.setTimeout(60_000);
       const u = await createTestUtils({ app, page, context });
 
       await page.addInitScript(() => {
@@ -612,6 +613,12 @@ testAgainstRunningApps({ withEnv: [appConfigs.envs.withEmailCodes] })('resilienc
         window.addEventListener('unhandledrejection', event => {
           reasons.push(String(event.reason?.message ?? event.reason));
         });
+      });
+      const consoleErrors: string[] = [];
+      page.on('console', msg => {
+        if (msg.type() === 'error') {
+          consoleErrors.push(msg.text());
+        }
       });
       await page.route('**/ui.browser.js', route => route.abort('failed'));
 
@@ -622,6 +629,11 @@ testAgainstRunningApps({ withEnv: [appConfigs.envs.withEmailCodes] })('resilienc
       await expect(page.getByText('(comp) Clerk is loaded,(ready or degraded)')).toBeVisible();
       await expect(page.getByText('(comp) Something went wrong with Clerk, refresh your page.')).toBeHidden();
 
+      await expect
+        .poll(() => consoleErrors.some(text => text.includes('failed_to_load_clerk_ui')), { timeout: 30_000 })
+        .toBe(true);
+      await page.waitForTimeout(1_000);
+
       const { unhandledRejections, clerkJsStatus, isSignedIn } = await page.evaluate(() => ({
         unhandledRejections: (window as any).__unhandledRejections as string[],
         clerkJsStatus: (window as any).Clerk?.status as string | undefined,
@@ -629,13 +641,7 @@ testAgainstRunningApps({ withEnv: [appConfigs.envs.withEmailCodes] })('resilienc
       }));
       expect(clerkJsStatus).toBe('ready');
       expect(isSignedIn).toBe(false);
-      test.info().annotations.push(
-        {
-          type: 'unhandledrejection',
-          description: `${unhandledRejections.length}: ${JSON.stringify(unhandledRejections)}`,
-        },
-        { type: 'window.Clerk.status', description: String(clerkJsStatus) },
-      );
+      expect(unhandledRejections).toEqual([expect.stringContaining('Failed to load Clerk UI, failed to load script')]);
     });
 
     test('requests the client while the clerk-ui script is still downloading', async ({ page, context }) => {
@@ -660,8 +666,8 @@ testAgainstRunningApps({ withEnv: [appConfigs.envs.withEmailCodes] })('resilienc
       await u.page.goToRelative('/clerk-status');
 
       await expect(page.getByText('Status: ready', { exact: true })).toBeVisible({ timeout: 30_000 });
+      await expect.poll(() => events.includes('clerk-ui downloaded'), { timeout: 30_000 }).toBe(true);
       const uiDownloadedAt = events.indexOf('clerk-ui downloaded');
-      expect(uiDownloadedAt).toBeGreaterThan(-1);
       expect(events.slice(0, uiDownloadedAt)).toContain('client requested');
     });
   });
