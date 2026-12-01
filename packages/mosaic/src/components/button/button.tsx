@@ -79,7 +79,7 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(function 
   const size = sizeProp ?? defaults.size ?? 'md';
   const shape = shapeProp ?? defaults.shape ?? 'default';
   const fullWidth = fullWidthProp ?? defaults.fullWidth ?? false;
-  const disabled = defaults.disabled || disabledProp || false;
+  const disabled = disabledProp ?? defaults.disabled ?? false;
   const isIconShape = shape === 'square' || shape === 'circle';
   const hasTouchTarget = touchTarget && variant !== 'link';
   return (

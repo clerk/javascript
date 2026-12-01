@@ -113,7 +113,7 @@ export const ComboboxInput = React.forwardRef<HTMLInputElement, ComboboxInputPro
   const inputGroup = useOptionalInputGroupContext();
   const inputDefaults = React.useContext(InputContext);
   const variant = variantProp ?? inputDefaults?.variant ?? (inputGroup ? 'ghost' : 'default');
-  const size = inputGroup?.size ?? sizeProp ?? inputDefaults?.size ?? 'md';
+  const size = sizeProp ?? inputGroup?.size ?? inputDefaults?.size ?? 'md';
 
   return (
     <HeadlessCombobox.Input

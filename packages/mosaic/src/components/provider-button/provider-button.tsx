@@ -65,7 +65,7 @@ export const ProviderButton = React.forwardRef<HTMLButtonElement, ProviderButton
 ) {
   const defaults = React.useContext(ButtonContext);
   const size = sizeProp ?? defaults.size ?? 'md';
-  const disabled = defaults.disabled || disabledProp || false;
+  const disabled = disabledProp ?? defaults.disabled ?? false;
   const showPending = useSpinDelay(isPending || null, spinDelay) !== null;
 
   return (

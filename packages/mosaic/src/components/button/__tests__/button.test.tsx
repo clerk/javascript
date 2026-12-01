@@ -5,6 +5,7 @@ import React from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { Button } from '../button';
+import { ButtonContext } from '../button.context';
 
 const atoms = stylex.create({
   spaced: { marginTop: '8px' },
@@ -196,6 +197,17 @@ describe('Mosaic Button', () => {
     );
     await userEvent.click(screen.getByRole('button'));
     expect(onClick).not.toHaveBeenCalled();
+  });
+
+  it('lets its own disabled win over ButtonContext', () => {
+    render(
+      <ButtonContext.Provider value={{ disabled: true }}>
+        <Button>Inherited</Button>
+        <Button disabled={false}>Own</Button>
+      </ButtonContext.Provider>,
+    );
+    expect(screen.getByRole('button', { name: 'Inherited' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Own' })).toBeEnabled();
   });
 
   it('reflects disabled as both the native attribute and data-disabled', () => {

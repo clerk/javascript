@@ -73,6 +73,20 @@ describe('Mosaic Combobox', () => {
     expect(screen.getByRole('combobox', { name: 'Vegetable' })).toHaveAttribute('data-size', 'sm');
   });
 
+  it('lets its input set its own size in a group', () => {
+    render(
+      <Combobox.Root>
+        <Combobox.InputGroup size='sm'>
+          <Combobox.Input
+            aria-label='Fruit'
+            size='lg'
+          />
+        </Combobox.InputGroup>
+      </Combobox.Root>,
+    );
+    expect(screen.getByRole('combobox', { name: 'Fruit' })).toHaveAttribute('data-size', 'lg');
+  });
+
   it.each([undefined, 'ghost', 'default'] as const)('supports the %s variant outside a group', variant => {
     render(
       <Combobox.Root>

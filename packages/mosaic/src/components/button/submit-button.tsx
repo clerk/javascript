@@ -70,7 +70,7 @@ export const SubmitButton = React.forwardRef<HTMLButtonElement, SubmitButtonProp
 ) {
   const defaults = React.useContext(ButtonContext);
   const size = sizeProp ?? defaults.size ?? 'md';
-  const disabled = defaults.disabled || disabledProp || false;
+  const disabled = disabledProp ?? defaults.disabled ?? false;
   // `isPending` drives the semantics, this drives the pixels. The split is deliberate: the button
   // has to go inert and start announcing the moment the action does, or a fast action gets
   // submitted twice and assistive tech misses it — but drawing a spinner that fast only produces

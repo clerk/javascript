@@ -224,6 +224,18 @@ describe('Mosaic InputGroup', () => {
     expect(screen.getByRole('textbox', { name: 'Other' })).toHaveAttribute('data-size', 'sm');
   });
 
+  it('lets an input set its own size', () => {
+    render(
+      <InputGroup.Root size='sm'>
+        <InputGroup.Input
+          aria-label='Value'
+          size='lg'
+        />
+      </InputGroup.Root>,
+    );
+    expect(screen.getByRole('textbox', { name: 'Value' })).toHaveAttribute('data-size', 'lg');
+  });
+
   it.each(['sm', 'md', 'lg'] as const)('shares the %s size with its parts', size => {
     render(
       <InputGroup.Root size={size}>

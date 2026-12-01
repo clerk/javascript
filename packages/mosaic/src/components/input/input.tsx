@@ -50,7 +50,7 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(function Mos
     ariaLabelledBy,
     ariaDescribedBy,
   });
-  const size = inputGroup?.size ?? sizeProp ?? defaults?.size ?? 'md';
+  const size = sizeProp ?? inputGroup?.size ?? defaults?.size ?? 'md';
   const disabled = inputGroup?.disabled || fieldProps?.disabled || disabledProp || false;
   const keepsFocus = disabled && (fieldProps?.focusableWhenDisabled ?? false);
   const required = fieldProps?.required ?? requiredProp;

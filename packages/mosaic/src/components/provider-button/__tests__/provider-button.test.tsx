@@ -191,4 +191,20 @@ describe('Mosaic ProviderButtonGroup', () => {
       expect(button).toBeDisabled();
     }
   });
+
+  it('lets a button enable itself in a disabled group', () => {
+    render(
+      <ProviderButtonGroup disabled>
+        <ProviderButton {...googleProps} />
+        <ProviderButton
+          {...googleProps}
+          longLabel='Continue with GitHub'
+          shortLabel='GitHub'
+          disabled={false}
+        />
+      </ProviderButtonGroup>,
+    );
+    expect(screen.getByRole('button', { name: 'Continue with Google' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Continue with GitHub' })).toBeEnabled();
+  });
 });
