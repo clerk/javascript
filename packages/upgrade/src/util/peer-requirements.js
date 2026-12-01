@@ -1,22 +1,23 @@
 import fs from 'node:fs';
-import { createRequire } from 'node:module';
 import path from 'node:path';
 
+import matter from 'gray-matter';
 import { readPackageSync } from 'read-pkg';
 import semver from 'semver';
 
 import { resolveCatalogVersion } from './detect-sdk.js';
 
 function findInstalledVersion(packageName, dir) {
-  let current = path.resolve(dir);
+  const projectDir = realpath(dir);
+  let current = projectDir;
   while (true) {
     const manifest = path.join(current, 'node_modules', packageName, 'package.json');
     if (fs.existsSync(manifest)) {
       return JSON.parse(fs.readFileSync(manifest, 'utf8')).version;
     }
-    const pnpFile = path.join(current, '.pnp.cjs');
-    if (fs.existsSync(pnpFile)) {
-      return findPnpVersion(pnpFile, packageName, dir);
+    const lockfile = path.join(current, 'yarn.lock');
+    if (fs.existsSync(lockfile)) {
+      return findYarnLockedVersion(lockfile, packageName, projectDir);
     }
     const parent = path.dirname(current);
     if (parent === current) {
@@ -26,13 +27,46 @@ function findInstalledVersion(packageName, dir) {
   }
 }
 
-// Yarn Plug'n'Play keeps packages in zip archives, so read the locked version from the project's PnP API
-function findPnpVersion(pnpFile, packageName, dir) {
+function realpath(dir) {
   try {
-    const pnp = createRequire(import.meta.url)(pnpFile);
-    const issuer = pnp.findPackageLocator(path.resolve(dir) + path.sep);
-    const reference = issuer && pnp.getPackageInformation(issuer)?.packageDependencies.get(packageName);
-    return (typeof reference === 'string' && reference.match(/npm:([^#]+)$/)?.[1]) || null;
+    return fs.realpathSync(dir);
+  } catch {
+    return path.resolve(dir);
+  }
+}
+
+/**
+ * Yarn Plug'n'Play projects have no node_modules, so read the version Yarn locked for the project's
+ * workspace from the Yarn Berry lockfile, applying root `resolutions` the way Yarn does.
+ */
+function findYarnLockedVersion(lockfile, packageName, projectDir) {
+  try {
+    const lock = matter.engines.yaml.parse(fs.readFileSync(lockfile, 'utf8'));
+    if (!lock?.__metadata) {
+      return null;
+    }
+    const entries = new Map(Object.entries(lock).flatMap(([keys, entry]) => keys.split(', ').map(key => [key, entry])));
+
+    const rootDir = path.dirname(lockfile);
+    const workspace = path.relative(rootDir, projectDir).split(path.sep).join('/') || '.';
+    const workspaceEntry = [...entries].find(([key]) => key.endsWith(`@workspace:${workspace}`))?.[1];
+    const descriptor = workspaceEntry?.dependencies?.[packageName];
+    if (!descriptor) {
+      return null;
+    }
+
+    const resolutions = JSON.parse(fs.readFileSync(path.join(rootDir, 'package.json'), 'utf8')).resolutions ?? {};
+    const override = [
+      `${packageName}@${descriptor}`,
+      `${packageName}@${descriptor.replace(/^npm:/, '')}`,
+      `**/${packageName}`,
+      packageName,
+    ]
+      .map(key => resolutions[key])
+      .find(Boolean);
+    const resolved = override ? (/^[a-z]+:/.test(override) ? override : `npm:${override}`) : descriptor;
+
+    return entries.get(`${packageName}@${resolved}`)?.version ?? null;
   } catch {
     return null;
   }
