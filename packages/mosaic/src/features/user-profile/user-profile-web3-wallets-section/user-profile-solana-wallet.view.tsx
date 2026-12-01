@@ -70,7 +70,7 @@ export function UserProfileSolanaWalletView({
             ))
           : null}
       </Card.Content>
-      <Card.Footer>
+      <Card.Actions>
         <Dialog.Close
           render={
             <Button
@@ -82,7 +82,7 @@ export function UserProfileSolanaWalletView({
             </Button>
           }
         />
-      </Card.Footer>
+      </Card.Actions>
     </Card.Root>
   );
 }
