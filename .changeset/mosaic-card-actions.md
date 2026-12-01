@@ -22,8 +22,6 @@ The `lg` size of `Button`, `Input` and `InputGroup` keeps `sm` text and only add
 
 Export `InputContext`. `Input`, `InputGroup`, `Combobox.Input`, `PasswordInput` and `PhoneInput` read their size from it, and `SubmitButton` and `ProviderButton` read their size from `ButtonContext`. A control's own `size` wins.
 
-An `Input` or `Combobox.Input` with its own `size` keeps it inside an `InputGroup`, instead of taking the group's size. A `Button`, `SubmitButton` or `ProviderButton` with `disabled={false}` stays enabled inside a disabled `ProviderButtonGroup` or `InputGroup`.
-
 **Breaking:** `Link` without a `size` now takes the size of the text around it, instead of `md`. Pass `size='md'` to keep the old size.
 
 | Before            | After                       |
