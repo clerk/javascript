@@ -93,7 +93,6 @@ function verifyScreen(target: string): SignUpVerifyScreen {
 const emailLinkScreen: SignUpEmailLinkScreen = {
   link: {
     target: EMAIL,
-    needsLink: false,
     send: () => Promise.resolve(),
     wait: () => ({ outcome: new Promise(noop), cancel: noop }),
   },

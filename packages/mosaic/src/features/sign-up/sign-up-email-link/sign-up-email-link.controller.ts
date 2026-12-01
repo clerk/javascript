@@ -22,7 +22,7 @@ interface LinkContext {
   error: ErrorDescription | undefined;
 }
 
-type LinkEvent = { type: 'SEND' } | { type: 'ALREADY_SENT' } | { type: 'RESEND' };
+type LinkEvent = { type: 'SEND' } | { type: 'RESEND' };
 
 const link = setup<LinkContext, LinkEvent>();
 
@@ -49,10 +49,7 @@ const linkMachine = link.createMachine({
   },
   states: {
     idle: {
-      on: {
-        SEND: 'sending',
-        ALREADY_SENT: { target: 'waiting', actions: startCooldown },
-      },
+      on: { SEND: 'sending' },
     },
     sending: {
       invoke: link.fromPromise(context => context.sendLink(), {
@@ -93,7 +90,7 @@ const linkMachine = link.createMachine({
 type SignUpEmailLinkOptions = Pick<SignUpEmailLinkScreen, 'link' | 'onNext' | 'isPending' | 'globalErrorMessage'>;
 
 export function useSignUpEmailLinkController({
-  link: { needsLink, send: sendLink, wait },
+  link: { send: sendLink, wait },
   onNext,
   isPending: isFlowPending,
   globalErrorMessage,
@@ -113,10 +110,8 @@ export function useSignUpEmailLinkController({
     },
   });
   const resendSeconds = useResendSeconds(snapshot.context.resendAvailableAt, LINK_RESEND_SECONDS);
-  const arrivedNeedingLink = useRef(needsLink);
-
   useEffect(() => {
-    send({ type: arrivedNeedingLink.current ? 'SEND' : 'ALREADY_SENT' });
+    send({ type: 'SEND' });
   }, [send]);
 
   useEffect(() => () => cancelWait.current?.(), []);

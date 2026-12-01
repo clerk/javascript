@@ -186,7 +186,7 @@ describe('SignUp', () => {
       expect(screen.getByRole('button', { name: 'Edit email address' })).toBeEnabled();
     });
 
-    it('waits without sending again when it opens with a link already out, and finishes once the link is opened', async () => {
+    it('sends a new link when it opens with a link already out, and finishes once the link is opened', async () => {
       const { fapi, user, navigate } = await renderSignUpWithRouteProbe(linkOut());
       const checks = holdChecks();
 
@@ -194,14 +194,36 @@ describe('SignUp', () => {
 
       expect(await linkSent()).toBeDisabled();
       await waitFor(() => expect(checks.requests).toHaveLength(1));
-      expect(fapi.signUp.preparations).toEqual([]);
+      expect(fapi.signUp.preparations).toEqual(['email_link']);
 
       fapi.signUp.openEmailLink('client_other');
       checks.release();
 
       await waitFor(() => expect(navigate).toHaveBeenCalled());
       expect(fapi.client.sessions).toHaveLength(1);
-      expect(fapi.signUp.preparations).toEqual([]);
+      expect(fapi.signUp.preparations).toEqual(['email_link']);
+    });
+
+    it('shows why when FAPI refuses to send another link, and offers Resend once the cooldown ends', async () => {
+      const { user } = await renderSignUpWithRouteProbe(linkOut());
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+      try {
+        const send = holdRequests('post', SEND);
+
+        await user.click(screen.getByRole('button', { name: 'Open the verify route' }));
+        await waitFor(() => expect(send.requests).toHaveLength(1));
+        send.fail('too_many_requests', 'Too many requests. Please try again later.');
+
+        await waitFor(() =>
+          expect(screen.getByRole('alert')).toHaveTextContent('Too many requests. Please try again later.'),
+        );
+        expect(await linkSent()).toBeDisabled();
+        await act(() => vi.advanceTimersByTimeAsync(RESEND_COOLDOWN_MS));
+        expect(screen.getByRole('button', { name: 'Resend' })).toBeEnabled();
+        expect(screen.getByRole('button', { name: 'Edit email address' })).toBeEnabled();
+      } finally {
+        vi.useRealTimers();
+      }
     });
 
     it('keeps asking until the link is opened in another browser, then signs in and leaves for the after sign-up URL', async () => {

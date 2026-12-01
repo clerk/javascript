@@ -140,7 +140,6 @@ export interface SignUpEmailLinkWait {
 
 export interface SignUpEmailLinkModel {
   target: string;
-  needsLink: boolean;
   send: () => Promise<void>;
   wait: () => SignUpEmailLinkWait;
 }
@@ -868,7 +867,6 @@ export function useSignUpModel({
       emailLink: verifiesEmailByLink
         ? {
             target: signUp.emailAddress ?? '',
-            needsLink: step.type === 'verify_email' && !step.sent,
             send: () =>
               run(() => signUp.verifications.sendEmailLink({ verificationUrl: callbackUrl(EMAIL_LINK_RETURN) })),
             wait: waitForEmailLink,

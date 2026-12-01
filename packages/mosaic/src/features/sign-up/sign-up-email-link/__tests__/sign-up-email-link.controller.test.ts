@@ -13,7 +13,7 @@ describe('useSignUpEmailLinkController', () => {
     const wait = vi.fn(() => ({ outcome: new Promise<never>(() => {}), cancel }));
     const { result } = renderHook(() =>
       useSignUpEmailLinkController({
-        link: { target: 'alice@example.com', needsLink: true, send, wait },
+        link: { target: 'alice@example.com', send, wait },
         onNext: () => {},
         isPending: false,
       }),
