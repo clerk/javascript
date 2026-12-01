@@ -53,6 +53,10 @@ export function findUnsupportedVersion(packageName, range, dir) {
   if (!normalized) {
     return null;
   }
-  const fits = semver.valid(normalized) ? semver.satisfies(normalized, range) : semver.intersects(normalized, range);
+  // `intersects` rejects exact prereleases that `range` names, so each exact alternative goes to `satisfies`
+  const fits = new semver.Range(normalized).set.some(comparators => {
+    const alternative = comparators.map(c => c.value).join(' ') || '*';
+    return semver.valid(alternative) ? semver.satisfies(alternative, range) : semver.intersects(alternative, range);
+  });
   return fits ? null : declared;
 }

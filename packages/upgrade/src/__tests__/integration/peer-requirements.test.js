@@ -77,6 +77,8 @@ describe('findUnsupportedVersion', () => {
     ['^15.1.0', null],
     ['=15.6.0-canary.0', null],
     ['=14.2.16', '=14.2.16'],
+    ['14.2.16 || 15.6.0-canary.0', null],
+    ['14.2.16 || 15.3.0-canary.0', '14.2.16 || 15.3.0-canary.0'],
     ['latest', null],
   ])('checks declared next %s when nothing is installed', (spec, expected) => {
     declareNext(spec);
