@@ -39,6 +39,7 @@ export default defineConfig({
     'components/item': './src/components/item/index.ts',
     'components/link': './src/components/link/index.ts',
     'components/menu': './src/components/menu/index.ts',
+    'components/middle-truncate': './src/components/middle-truncate/index.ts',
     'components/otp': './src/components/otp/index.ts',
     'components/pagination': './src/components/pagination/index.ts',
     'components/panel': './src/components/panel/index.ts',
