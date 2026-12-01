@@ -27,6 +27,8 @@ const SEND = '/v1/client/sign_ups/:id/prepare_verification';
 const LINK_URL = `${window.location.origin}/?__clerk_mosaic_sign_up=verify`;
 const EXPIRED = 'The verification link expired. Please request a new link.';
 const RESEND_COOLDOWN_MS = 60_000;
+const ACTIVATION = '/v1/client/sessions/:id/touch';
+const ACTIVATION_ERROR = 'The session could not be activated.';
 
 const byLink = (verifications = ['email_link']) =>
   environment({ attributes: { email_address: { required: true, verifications } } });
@@ -279,6 +281,38 @@ describe('SignUp', () => {
         expect(fapi.signUp.preparations).toEqual(['email_link', 'email_link']);
         await waitFor(() => expect(checksAfterResend.requests).toHaveLength(1));
         checksAfterResend.abandon();
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it('shows why and keeps Edit and Resend usable when the session cannot be activated after the link is opened', async () => {
+      const { fapi, navigate } = await renderSignUp({ environment: byLink() });
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+      try {
+        const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+        const checks = holdChecks();
+        await submitStart(user);
+        await waitFor(() => expect(checks.requests).toHaveLength(1));
+        const activation = holdRequests('post', ACTIVATION);
+        fapi.signUp.openEmailLink('client_other');
+        checks.release();
+        await waitFor(() => expect(activation.requests).toHaveLength(1));
+
+        activation.fail('form_param_invalid', ACTIVATION_ERROR);
+
+        await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent(ACTIVATION_ERROR));
+        await act(() => vi.advanceTimersByTimeAsync(RESEND_COOLDOWN_MS));
+        expect(screen.getByRole('heading', { name: 'Verify your email' })).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Edit email address' })).toBeEnabled();
+        expect(screen.getByRole('button', { name: 'Resend' })).toBeEnabled();
+        expect(navigate).not.toHaveBeenCalled();
+
+        const resend = holdRequests('post', SEND);
+        await user.click(screen.getByRole('button', { name: 'Resend' }));
+        await waitFor(() => expect(resend.requests).toHaveLength(1));
+        resend.release();
+        expect(await linkSent()).toBeDisabled();
       } finally {
         vi.useRealTimers();
       }

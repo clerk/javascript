@@ -84,7 +84,9 @@ const linkMachine = link.createMachine({
     failed: {
       on: { RESEND: resend },
     },
-    verified: {},
+    verified: {
+      on: { RESEND: resend },
+    },
   },
 });
 
@@ -119,7 +121,7 @@ export function useSignUpEmailLinkController({
 
   useEffect(() => () => cancelWait.current?.(), []);
 
-  const isPending = isFlowPending || snapshot.value === 'sending' || snapshot.value === 'verified';
+  const isPending = isFlowPending || snapshot.value === 'sending';
 
   return {
     isPending,
