@@ -13,7 +13,12 @@ import {
 
 const compactCard = '@container card (max-width: 20rem)' as const;
 
-const INSET_INLINE = 'var(--_cl-card-inset)';
+const narrowCard = '@container card (max-width: 24rem)' as const;
+
+const INSET_INLINE = {
+  default: 'var(--_cl-card-inset)',
+  [narrowCard]: `min(var(--_cl-card-inset), ${space['5']})`,
+};
 const GAP = 'var(--_cl-card-gap)';
 const HALF_GAP = 'calc(var(--_cl-card-gap) / 2)';
 const EDGE = 'calc(var(--_cl-card-inset) - var(--_cl-card-gap) / 2)';

@@ -10,6 +10,8 @@ The space between card parts is now the same whichever parts a card renders. `Ca
 
 A `Card` with `elevation='flush'` is narrower by the padding it drops, so its parts are as wide as in a framed card of the same `size` and `density`.
 
+A `relaxed` card 384px wide or narrower, like on a phone, pads its parts 20px on each side instead of 32px. The space above and below is unchanged.
+
 A labelled `Separator` trims its label to the letters' height in browsers that support `text-box-trim`, so the content on each side sits closer to the line.
 
 Add `align` to `Field.Description`, to center it under a centered control.
