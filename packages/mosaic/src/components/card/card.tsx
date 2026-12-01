@@ -3,7 +3,6 @@
 import * as stylex from '@stylexjs/stylex';
 import React from 'react';
 
-import { X } from '../../icons/glyphs/x';
 import { useFlowStepActive } from '../../primitives/flow/flow-step-context';
 import { useTransition } from '../../primitives/hooks';
 import { useRender } from '../../primitives/utils';
@@ -14,16 +13,15 @@ import { hasMessage, useHeldMessage } from '../../utils/feedback';
 import type { BannerRootProps } from '../banner';
 import { Banner } from '../banner';
 import { Branding } from '../branding';
-import { Button } from '../button';
 import { ButtonContext } from '../button/button.context';
 import type { DialogContextValue } from '../dialog';
 import { Dialog } from '../dialog';
 import { DialogContext, isInDialog } from '../dialog/dialog';
-import { Icon } from '../icon';
 import { InputContext } from '../input';
 import { ProviderButtonGroupContext } from '../provider-button/provider-button-group.context';
 import type { TextProps } from '../text';
 import { TextContext } from '../text';
+import { cardMediaMarker } from './card.markers.stylex';
 import * as slots from './card.styles';
 
 type CardElevation = 'card' | 'flush' | 'overlay';
@@ -52,6 +50,7 @@ const CardContext = React.createContext<{
   density: CardDensity;
   size: CardSize;
   dialog: DialogContextValue | null;
+  hasCloseButton: boolean;
 } | null>(null);
 
 function CardBranding({ flush }: { flush: boolean }) {
@@ -100,10 +99,12 @@ const Root = React.forwardRef<HTMLDivElement, CardProps>(function CardRoot(
   const dialog = React.useContext(DialogContext);
   const elevation = elevationProp ?? (isInDialog(dialog) ? 'overlay' : DEFAULT_ELEVATION);
   const enclosing = React.useContext(CardContext);
-  const isSurface = (enclosing === null || enclosing.dialog !== dialog) && elevation !== 'flush';
+  const isOutermostInDialog = enclosing === null || enclosing.dialog !== dialog;
+  const isSurface = isOutermostInDialog && elevation !== 'flush';
+  const hasCloseButton = isOutermostInDialog && isInDialog(dialog) && dialog.showCloseButton;
   const context = React.useMemo(
-    () => ({ elevation, align, density, size, dialog }),
-    [elevation, align, density, size, dialog],
+    () => ({ elevation, align, density, size, dialog, hasCloseButton }),
+    [elevation, align, density, size, dialog, hasCloseButton],
   );
   const controlDefaults = CONTROL_DEFAULTS[density];
   const element = useRender({
@@ -129,6 +130,7 @@ const Root = React.forwardRef<HTMLDivElement, CardProps>(function CardRoot(
       ),
       children: (
         <>
+          {hasCloseButton ? <Dialog.CloseButton /> : null}
           {children}
           {renderBranding ? <CardBranding flush={elevation === 'flush'} /> : null}
         </>
@@ -147,66 +149,38 @@ const Root = React.forwardRef<HTMLDivElement, CardProps>(function CardRoot(
   );
 });
 
-/**
- * Dismisses the dialog from inside the header, in flow, so the header reserves the width it takes
- * and a long title cannot run under it. `Dialog.CloseButton` stays the corner affordance, for the
- * `Profile`, which anchors its own.
- */
-function HeaderCloseButton() {
-  return (
-    <Dialog.Close
-      aria-label='Close'
-      render={props => (
-        <Button
-          color='neutral'
-          variant='ghost'
-          shape='circle'
-          size='sm'
-          {...props}
-        />
-      )}
-    >
-      <Icon glyph={X} />
-    </Dialog.Close>
-  );
-}
-
 const Header = React.forwardRef<HTMLDivElement, MosaicComponentProps<'div'>>(function CardHeader(
   { render, xstyle, children, ...rest },
   ref,
 ) {
-  const align = React.useContext(CardContext)?.align ?? 'start';
-  const dialog = React.useContext(DialogContext);
-  const hasCloseButton = isInDialog(dialog) && dialog.showCloseButton;
+  const card = React.useContext(CardContext);
+  const align = card?.align ?? 'start';
+  const besideCloseButton = card?.hasCloseButton ?? false;
   return useRender({
     defaultTagName: 'div',
     render,
     ref,
     props: {
-      ...mergeStyleProps(themeProps('card-header'), stylex.props(reset.base, slots.header.base, xstyle), rest),
+      ...mergeStyleProps(
+        themeProps('card-header'),
+        stylex.props(
+          reset.base,
+          slots.header.base,
+          besideCloseButton && slots.header.besideCloseButton,
+          besideCloseButton && align === 'center' && slots.header.centeredBesideCloseButton,
+          xstyle,
+        ),
+        rest,
+      ),
       children: (
-        <>
-          {/* First in the DOM, so it is the first tabbable element and takes the dialog's opening
-              focus — the same reason `Dialog.CloseButton` is a part rather than a popup flag.
-              Not outside a dialog, where there is nothing to close, and not where the dialog's
-              `showCloseButton` is off, which is the default for an alert dialog. */}
-          {/* An alert dialog interrupts to ask for a decision, and a corner X is a way out
-              without answering one. The cancel action in `Card.Actions` is the way out. */}
-          {hasCloseButton ? <HeaderCloseButton /> : null}
-          <div
-            {...mergeStyleProps(
-              themeProps('card-header-content'),
-              stylex.props(
-                reset.base,
-                slots.header.content,
-                slots.headerAlign[align],
-                hasCloseButton && align === 'center' && slots.header.contentBesideCloseButton,
-              ),
-            )}
-          >
-            {children}
-          </div>
-        </>
+        <div
+          {...mergeStyleProps(
+            themeProps('card-header-content'),
+            stylex.props(reset.base, slots.header.content, slots.headerAlign[align]),
+          )}
+        >
+          {children}
+        </div>
       ),
     },
   });
@@ -221,7 +195,11 @@ const Media = React.forwardRef<HTMLDivElement, MosaicComponentProps<'div'>>(func
     render,
     ref,
     props: {
-      ...mergeStyleProps(themeProps('card-media'), stylex.props(reset.base, slots.media.base, xstyle), rest),
+      ...mergeStyleProps(
+        themeProps('card-media'),
+        stylex.props(reset.base, cardMediaMarker, slots.media.base, xstyle),
+        rest,
+      ),
     },
   });
 });

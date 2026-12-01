@@ -10,6 +10,7 @@ import {
   space,
   typeScaleVars,
 } from '../../tokens.stylex';
+import { cardMediaMarker } from './card.markers.stylex';
 
 const compactCard = '@container card (max-width: 20rem)' as const;
 
@@ -96,18 +97,16 @@ export const sizes = stylex.create({
 });
 
 const HEADER_ROW_GAP = 'var(--_cl-card-header-gap)';
-const HEADER_COLUMN_GAP = space['1'];
-const CLOSE_BUTTON_WIDTH = space['7'];
+const CLOSE_BUTTON_RESERVE = `calc(${space['7']} + ${space['1']})`;
+const HEADER_INSET = 'var(--_cl-card-header-inset)';
+const RESERVED_INSET = `calc(${HEADER_INSET} + ${CLOSE_BUTTON_RESERVE})`;
 
 export const header = stylex.create({
-  // `row-reverse` so the dismiss button leads in the DOM — and so takes the dialog's opening
-  // focus — while sitting at the inline end.
   base: {
+    '--_cl-card-header-inset': INSET_INLINE,
     paddingBlock: HALF_GAP,
-    paddingInline: INSET_INLINE,
-    columnGap: HEADER_COLUMN_GAP,
+    paddingInline: HEADER_INSET,
     display: 'flex',
-    flexDirection: 'row-reverse',
   },
   content: {
     display: 'flex',
@@ -116,8 +115,17 @@ export const header = stylex.create({
     rowGap: HEADER_ROW_GAP,
     minWidth: 0,
   },
-  contentBesideCloseButton: {
-    paddingInlineStart: `calc(${CLOSE_BUTTON_WIDTH} + ${HEADER_COLUMN_GAP})`,
+  besideCloseButton: {
+    paddingInlineEnd: {
+      default: RESERVED_INSET,
+      [stylex.when.siblingBefore(':where(*)', cardMediaMarker)]: HEADER_INSET,
+    },
+  },
+  centeredBesideCloseButton: {
+    paddingInlineStart: {
+      default: RESERVED_INSET,
+      [stylex.when.siblingBefore(':where(*)', cardMediaMarker)]: HEADER_INSET,
+    },
   },
   title: {
     color: colorVars['--cl-color-foreground'],

@@ -106,3 +106,45 @@ Put `Card.Media` outside `Flow.Root` so it stays in place while the steps change
   name='WithBanner'
   storyModule={CardStories}
 />
+
+### In a dialog
+
+In a `Dialog.Popup`, `Card.Root` puts the close button in the card's top corner, first in the DOM so it takes the opening focus. A header that is the card's first part keeps its title clear of the button.
+
+<Story
+  name='DialogLongTitle'
+  storyModule={CardStories}
+/>
+
+A centered header pads both sides, so the title stays centered.
+
+<Story
+  name='DialogCentered'
+  storyModule={CardStories}
+/>
+
+<Story
+  name='DialogRelaxed'
+  storyModule={CardStories}
+/>
+
+With `Card.Media` above the header, the button sits beside the media and the header keeps its plain inset.
+
+<Story
+  name='DialogWithMedia'
+  storyModule={CardStories}
+/>
+
+`showCloseButton={false}` on `Dialog.Root` removes the button. An alert dialog has none by default.
+
+<Story
+  name='DialogWithoutCloseButton'
+  storyModule={CardStories}
+/>
+
+A card inside another card in the same dialog adds no second button.
+
+<Story
+  name='DialogNested'
+  storyModule={CardStories}
+/>
