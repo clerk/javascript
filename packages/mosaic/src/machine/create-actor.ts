@@ -6,7 +6,6 @@ import type {
   Actor,
   AfterEvent,
   AnyEventObject,
-  AssignAction,
   CreateActorOptions,
   EventObject,
   Snapshot,
@@ -118,8 +117,7 @@ export function createActor<TContext extends object, TEvent extends EventObject,
         const patch = result.context;
         // SAFETY: Constructing AssignAction inline avoids importing the assign() helper here.
         // The ASSIGN symbol is the exact tag isAssignAction checks in runActions.
-        // eslint-disable-next-line typescript/consistent-type-assertions -- The machine runtime erases state and event types; its public generics enforce their relationship.
-        cfg.actions = { type: ASSIGN, assignment: () => patch } as AssignAction<TContext, EventObject>;
+        cfg.actions = { type: ASSIGN, assignment: () => patch };
       }
       return [cfg];
     }

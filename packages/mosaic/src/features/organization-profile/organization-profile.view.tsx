@@ -30,7 +30,7 @@ export const OrganizationProfileView = React.forwardRef<HTMLDivElement, Organiza
       <ProfilePagesView
         ref={ref}
         label={label ?? m.label}
-        groups={[{ pages: list }]}
+        groups={[{ id: 'organization', pages: list }]}
         {...rest}
       />
     );
