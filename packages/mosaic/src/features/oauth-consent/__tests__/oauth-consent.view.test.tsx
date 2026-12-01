@@ -35,6 +35,7 @@ function propsFor(overrides: Partial<OAuthConsentViewProps> = {}): OAuthConsentV
     onDeny: vi.fn(),
     onRedirectUrlOpenChange: vi.fn(),
     actionUrl: '#',
+    formId: 'oauth-consent-form',
     forwardedParams: [],
     ...overrides,
   };

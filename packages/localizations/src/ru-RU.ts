@@ -2206,7 +2206,7 @@ export const ruRU: LocalizationResource = {
     password_confirmation_attempt_remaining: 'Неверный пароль. У вас осталась 1 попытка.',
     password_confirmation_attempts_remaining: 'Неверный пароль. Осталось попыток: {{remainingAttempts}}.',
     password_confirmation_session_ended:
-      'Ваш сеанс завершён, так как вы достигли лимита попыток подтверждения пароля. Войдите снова, чтобы продолжить.',
+      'Ваш сеанс завершён, так как вы достигли лимита попыток подтверждения пароля. Ваша учётная запись заблокирована. Свяжитесь с поддержкой, чтобы разблокировать её.',
     phone_number_exists: 'Этот номер телефона уже занят. Пожалуйста, попробуйте другой.',
     protect_check_aborted: undefined,
     protect_check_already_resolved: undefined,

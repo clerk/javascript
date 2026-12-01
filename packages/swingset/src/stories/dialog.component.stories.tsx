@@ -118,7 +118,7 @@ export function Alert() {
               The organization and everything in it will be permanently removed. This cannot be undone.
             </Card.Description>
           </Card.Header>
-          <Card.Footer>
+          <Card.Actions>
             <Dialog.Close render={<Button variant='outline' />}>Cancel</Dialog.Close>
             {/* Not a `Dialog.Close`: the action is where the work happens, so the caller closes
                 once it resolves rather than the button closing on press. */}
@@ -128,7 +128,7 @@ export function Alert() {
             >
               Delete organization
             </Button>
-          </Card.Footer>
+          </Card.Actions>
         </Card.Root>
       </Dialog.Popup>
     </Dialog.Root>
@@ -186,7 +186,7 @@ export function Sheet() {
               onChange={event => setValue(event.target.value)}
             />
           </Card.Content>
-          <Card.Footer>
+          <Card.Actions>
             <Dialog.Close render={<Button variant='outline' />}>Cancel</Dialog.Close>
             <Button
               type='submit'
@@ -194,7 +194,7 @@ export function Sheet() {
             >
               Add
             </Button>
-          </Card.Footer>
+          </Card.Actions>
         </Card.Root>
       </Dialog.Popup>
     </Dialog.Root>
@@ -257,7 +257,7 @@ export function Stacked() {
               onChange={event => setName(event.target.value)}
             />
           </Card.Content>
-          <Card.Footer>
+          <Card.Actions>
             {/* The confirmation lives INSIDE the dialog it guards, so the two share one floating
                 tree — which is what escape ordering, the stacking styles and the refcounted
                 scroll lock all read. */}
@@ -269,7 +269,7 @@ export function Stacked() {
                     <Card.Title>Discard changes?</Card.Title>
                     <Card.Description>Your edits will be lost.</Card.Description>
                   </Card.Header>
-                  <Card.Footer>
+                  <Card.Actions>
                     <Dialog.Close render={<Button variant='outline' />}>Keep editing</Dialog.Close>
                     <Button
                       color='negative'
@@ -277,7 +277,7 @@ export function Stacked() {
                     >
                       Discard
                     </Button>
-                  </Card.Footer>
+                  </Card.Actions>
                 </Card.Root>
               </Dialog.Popup>
             </Dialog.Root>
@@ -288,7 +288,7 @@ export function Stacked() {
             >
               Save
             </Button>
-          </Card.Footer>
+          </Card.Actions>
         </Card.Root>
       </Dialog.Popup>
     </Dialog.Root>
@@ -443,7 +443,7 @@ export function CardSurface() {
               placeholder='you@example.com'
             />
           </Card.Content>
-          <Card.Footer>
+          <Card.Actions>
             <Dialog.Close
               render={props => (
                 <Button
@@ -455,7 +455,7 @@ export function CardSurface() {
               )}
             />
             <Button>Continue</Button>
-          </Card.Footer>
+          </Card.Actions>
         </Card.Root>
       </Dialog.Popup>
     </Dialog.Root>
@@ -493,7 +493,7 @@ export function OutsideScroll() {
               ))}
             </div>
           </Card.Content>
-          <Card.Footer>
+          <Card.Actions>
             <Dialog.Close
               render={props => (
                 <Button
@@ -505,7 +505,7 @@ export function OutsideScroll() {
               )}
             />
             <Button>Accept</Button>
-          </Card.Footer>
+          </Card.Actions>
         </Card.Root>
       </Dialog.Popup>
     </Dialog.Root>

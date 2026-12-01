@@ -35,6 +35,14 @@ import {
   Sizes as AvatarSizes,
 } from '../stories/avatar.stories';
 import {
+  InteractiveOverflow as AvatarGroupInteractiveOverflow,
+  meta as avatarGroupMeta,
+  OnColor as AvatarGroupOnColor,
+  Primary as AvatarGroupPrimary,
+  Shapes as AvatarGroupShapes,
+  Sizes as AvatarGroupSizes,
+} from '../stories/avatar-group.stories';
+import {
   Colors as BadgeColors,
   meta as badgeMeta,
   Primary as BadgePrimary,
@@ -181,6 +189,14 @@ import {
 } from '../stories/localization.stories';
 import { Default as MenuComponentDefault, meta as menuComponentMeta } from '../stories/menu.component.stories';
 import { meta as menuMeta } from '../stories/menu.stories';
+import {
+  Default as MiddleTruncateDefault,
+  InlineInText as MiddleTruncateInlineInText,
+  InsideButton as MiddleTruncateInsideButton,
+  InsideEntity as MiddleTruncateInsideEntity,
+  meta as middleTruncateMeta,
+  RightToLeft as MiddleTruncateRightToLeft,
+} from '../stories/middle-truncate.stories';
 import { meta as mosaicProviderMeta } from '../stories/mosaic-provider.stories';
 import {
   Default as OAuthConsentDefault,
@@ -791,6 +807,15 @@ const avatarModule: StoryModule = {
   Shapes: AvatarShapes,
 };
 
+const avatarGroupModule: StoryModule = {
+  meta: avatarGroupMeta,
+  Primary: AvatarGroupPrimary,
+  Sizes: AvatarGroupSizes,
+  Shapes: AvatarGroupShapes,
+  OnColor: AvatarGroupOnColor,
+  InteractiveOverflow: AvatarGroupInteractiveOverflow,
+};
+
 const skeletonModule: StoryModule = {
   meta: skeletonMeta,
   Primary: SkeletonPrimary,
@@ -1073,6 +1098,15 @@ const fieldModule: StoryModule = {
 const captchaModule: StoryModule = {
   meta: captchaMeta,
   Default: CaptchaDefault,
+};
+
+const middleTruncateModule: StoryModule = {
+  meta: middleTruncateMeta,
+  Default: MiddleTruncateDefault,
+  InsideEntity: MiddleTruncateInsideEntity,
+  InsideButton: MiddleTruncateInsideButton,
+  RightToLeft: MiddleTruncateRightToLeft,
+  InlineInText: MiddleTruncateInlineInText,
 };
 
 const visuallyHiddenModule: StoryModule = {
@@ -1559,6 +1593,7 @@ export const registry: StoryModule[] = [
   // Components
   actionBarModule,
   avatarModule,
+  avatarGroupModule,
   badgeModule,
   skeletonModule,
   bannerModule,
@@ -1605,6 +1640,7 @@ export const registry: StoryModule[] = [
   tooltipComponentModule,
   fieldModule,
   captchaModule,
+  middleTruncateModule,
   visuallyHiddenModule,
   // Primitives
   accordionModule,

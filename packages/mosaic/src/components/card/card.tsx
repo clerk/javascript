@@ -8,6 +8,7 @@ import { useTransition } from '../../primitives/hooks';
 import { useRender } from '../../primitives/utils';
 import type { MosaicComponentProps } from '../../props';
 import { mergeStyleProps, themeProps } from '../../props';
+import { focusOutline } from '../../styles/focus-outline.styles';
 import { reset } from '../../styles/reset.styles';
 import { hasMessage, useHeldMessage } from '../../utils/feedback';
 import type { BannerRootProps } from '../banner';
@@ -222,7 +223,7 @@ const Title = React.forwardRef<HTMLHeadingElement, MosaicComponentProps<'h2'>>(f
     props: {
       ...mergeStyleProps(
         themeProps('card-title'),
-        stylex.props(reset.base, slots.header.title, slots.titleDensity[density], xstyle),
+        stylex.props(reset.base, focusOutline.programmatic, slots.header.title, slots.titleDensity[density], xstyle),
         rest,
       ),
       // The popup points `aria-labelledby` at this id, so the surface outranks the caller: an id
