@@ -75,6 +75,8 @@ describe('findUnsupportedVersion', () => {
     ['14', '14'],
     ['^14.2.0', '^14.2.0'],
     ['^15.1.0', null],
+    ['=15.6.0-canary.0', null],
+    ['=14.2.16', '=14.2.16'],
     ['latest', null],
   ])('checks declared next %s when nothing is installed', (spec, expected) => {
     declareNext(spec);
@@ -87,10 +89,17 @@ describe('findUnsupportedVersion', () => {
     ["next: '^14.0.0 || ^15.2.8'", null],
     ['next: ^14.0.0 || ^15.2.8 # keep 14 for now', null],
     ['next: ^14.0.0 || ^14.2.0 # old', '^14.0.0 || ^14.2.0'],
+    ['next: ^14.0.0 ||\n    ^14.2.0', '^14.0.0 || ^14.2.0'],
   ])('resolves catalog entry %s', (entry, expected) => {
     write('pnpm-workspace.yaml', `catalog:\n  ${entry}\n`);
     declareNext('catalog:');
     expect(findUnsupportedVersion('next', NEXT_PEER_RANGE, dir)).toBe(expected);
+  });
+
+  it('resolves catalog:default from the top-level catalog', () => {
+    write('pnpm-workspace.yaml', 'catalog:\n  next: 14.2.16\n');
+    declareNext('catalog:default');
+    expect(findUnsupportedVersion('next', NEXT_PEER_RANGE, dir)).toBe('14.2.16');
   });
 
   it('ignores other manifests under the project', () => {

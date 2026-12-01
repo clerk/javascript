@@ -49,9 +49,10 @@ export function findUnsupportedVersion(packageName, range, dir) {
   }
 
   const declared = findDeclaredRange(packageName, dir);
-  if (!declared || !semver.validRange(declared)) {
+  const normalized = declared && semver.validRange(declared);
+  if (!normalized) {
     return null;
   }
-  const fits = semver.valid(declared) ? semver.satisfies(declared, range) : semver.intersects(declared, range);
+  const fits = semver.valid(normalized) ? semver.satisfies(normalized, range) : semver.intersects(normalized, range);
   return fits ? null : declared;
 }
