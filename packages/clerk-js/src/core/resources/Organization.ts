@@ -26,6 +26,7 @@ import type {
   GetRolesParams,
   InviteMemberParams,
   InviteMembersParams,
+  OAuthTrustedIssuersResource,
   OrganizationDomainJSON,
   OrganizationDomainResource,
   OrganizationDomainsBulkOwnershipVerificationJSON,
@@ -59,6 +60,7 @@ import {
   OrganizationInvitation,
   OrganizationMembership,
 } from './internal';
+import { OAuthTrustedIssuers } from './OAuthTrustedIssuers';
 import { OrganizationDomain } from './OrganizationDomain';
 import { OrganizationMembershipRequest } from './OrganizationMembershipRequest';
 import { Role } from './Role';
@@ -68,6 +70,8 @@ export class Organization extends BaseResource implements OrganizationResource {
   pathRoot = '/organizations';
 
   ssoBypassAllowlist: SSOBypassAllowlistResource = new SSOBypassAllowlist(this);
+
+  oauthTrustedIssuers: OAuthTrustedIssuersResource = new OAuthTrustedIssuers(this);
 
   id!: string;
   name!: string;

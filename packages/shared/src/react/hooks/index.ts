@@ -81,6 +81,11 @@ export type {
   UseOrganizationSSOBypassAllowlistParams,
   UseOrganizationSSOBypassAllowlistReturn,
 } from './useOrganizationSSOBypassAllowlist';
+export { __internal_useOrganizationOAuthTrustedIssuers } from './useOrganizationOAuthTrustedIssuers';
+export type {
+  UseOrganizationOAuthTrustedIssuersParams,
+  UseOrganizationOAuthTrustedIssuersReturn,
+} from './useOrganizationOAuthTrustedIssuers';
 
 export { createCacheKeys as __internal_createCacheKeys } from './createCacheKeys';
 export { useClearQueriesOnSignOut as __internal_useClearQueriesOnSignOut } from './useClearQueriesOnSignOut';

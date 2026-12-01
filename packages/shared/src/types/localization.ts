@@ -1237,6 +1237,47 @@ export type __internal_LocalizationResource = {
         subtitle: LocalizationValue<'name'>;
         confirmButton: LocalizationValue;
       };
+      trustedIssuersSection: {
+        title: LocalizationValue;
+        description: LocalizationValue;
+        primaryButton: LocalizationValue;
+        error__load: LocalizationValue;
+        badge__working: LocalizationValue;
+        badge__failing: LocalizationValue;
+        badge__neverUsed: LocalizationValue;
+        tenant: LocalizationValue<'tenant'>;
+        lastUsed: LocalizationValue<'timeAgo'>;
+        lastFailed: LocalizationValue<'timeAgo'>;
+        failure__title: LocalizationValue<'reason'>;
+        failure__titleWithDetail: LocalizationValue<'reason' | 'detail'>;
+        failure__hint: LocalizationValue;
+        menuAction__edit: LocalizationValue;
+        menuAction__remove: LocalizationValue;
+        createForm: {
+          title: LocalizationValue;
+          subtitle: LocalizationValue;
+        };
+        editForm: {
+          title: LocalizationValue;
+          subtitle: LocalizationValue<'issuer'>;
+        };
+        removeForm: {
+          title: LocalizationValue;
+          messageLine1: LocalizationValue<'issuer'>;
+          messageLine2: LocalizationValue;
+        };
+        form: {
+          issuerLabel: LocalizationValue;
+          issuerPlaceholder: LocalizationValue;
+          tenantLabel: LocalizationValue;
+          jwksUriLabel: LocalizationValue;
+          jwksUriHint: LocalizationValue;
+          connectionLabel: LocalizationValue;
+          connectionOption__none: LocalizationValue;
+          allowedClientIdsLabel: LocalizationValue;
+          allowedClientIdsHint: LocalizationValue;
+        };
+      };
       ssoBypassSection: {
         title: LocalizationValue;
         description: LocalizationValue;

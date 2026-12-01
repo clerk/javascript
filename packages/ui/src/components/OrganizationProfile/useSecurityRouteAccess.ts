@@ -8,8 +8,10 @@ export type SecurityRouteAccess = {
 };
 
 export const useSecurityRouteAccess = (): SecurityRouteAccess => {
-  const { canConfigureSso, canConfigureDirectorySync, canManageSSOBypass } = useSecurityCapabilities();
-  const needsConnections = canManageSSOBypass && !canConfigureSso && !canConfigureDirectorySync;
+  const { canConfigureSso, canConfigureDirectorySync, canManageSSOBypass, canManageTrustedIssuers } =
+    useSecurityCapabilities();
+  const needsConnections =
+    canManageSSOBypass && !canConfigureSso && !canConfigureDirectorySync && !canManageTrustedIssuers;
 
   const { data: enterpriseConnections, isLoading } = __internal_useOrganizationEnterpriseConnections({
     enabled: needsConnections,
@@ -18,7 +20,10 @@ export const useSecurityRouteAccess = (): SecurityRouteAccess => {
 
   return {
     allowed:
-      canConfigureSso || canConfigureDirectorySync || (canManageSSOBypass && (enterpriseConnections?.length ?? 0) > 0),
+      canConfigureSso ||
+      canConfigureDirectorySync ||
+      canManageTrustedIssuers ||
+      (canManageSSOBypass && (enterpriseConnections?.length ?? 0) > 0),
     pending: needsConnections && isLoading,
   };
 };

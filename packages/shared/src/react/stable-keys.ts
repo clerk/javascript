@@ -88,6 +88,7 @@ const ORGANIZATION_DIRECTORY_SYNC_USERS_KEY = 'organizationDirectorySyncUsers';
 const ORGANIZATION_DIRECTORY_SYNC_STATUS_KEY = 'organizationDirectorySyncStatus';
 const ORGANIZATION_DIRECTORY_SYNC_GROUP_ROLE_MAPPINGS_KEY = 'organizationDirectorySyncGroupRoleMappings';
 const ORGANIZATION_SSO_BYPASS_ALLOWLIST_KEY = 'organizationSSOBypassAllowlist';
+const ORGANIZATION_OAUTH_TRUSTED_ISSUERS_KEY = 'organizationOAuthTrustedIssuers';
 
 const CREDIT_HISTORY_KEY = 'billing-credit-history';
 
@@ -106,6 +107,7 @@ export const INTERNAL_STABLE_KEYS = {
   ORGANIZATION_DIRECTORY_SYNC_STATUS_KEY,
   ORGANIZATION_DIRECTORY_SYNC_GROUP_ROLE_MAPPINGS_KEY,
   ORGANIZATION_SSO_BYPASS_ALLOWLIST_KEY,
+  ORGANIZATION_OAUTH_TRUSTED_ISSUERS_KEY,
 } as const;
 
 export type __internal_ResourceCacheStableKey = (typeof INTERNAL_STABLE_KEYS)[keyof typeof INTERNAL_STABLE_KEYS];

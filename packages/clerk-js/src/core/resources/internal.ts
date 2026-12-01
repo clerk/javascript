@@ -24,6 +24,8 @@ export * from './EnterpriseConnection';
 export * from './EnterpriseConnectionTestRun';
 export * from './SSOBypassAllowlist';
 export * from './SSOBypassAllowlistUser';
+export * from './OAuthTrustedIssuer';
+export * from './OAuthTrustedIssuers';
 export * from './Environment';
 export * from './ExternalAccount';
 export * from './Feature';
