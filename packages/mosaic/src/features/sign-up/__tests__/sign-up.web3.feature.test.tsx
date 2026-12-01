@@ -302,6 +302,12 @@ describe('signing in with a wallet that already has an account', () => {
     expect(fapi.signUp.creations).toHaveLength(0);
     expect(clerk.session?.user.id).toBe('user_wallet');
   });
+
+  it.todo('goes to the second factor when the account the wallet signs in to needs one');
+
+  it.todo('shows the Protect check when signing in with the wallet raises one');
+
+  it.todo('shows the session task when the account the wallet signs in to has one');
 });
 
 describe('when the wallet cannot sign up', () => {
@@ -571,4 +577,7 @@ describe('signing up with a Solana wallet', () => {
     expect(screen.getByRole('heading', { name: 'Sign up with Solana' })).toBeInTheDocument();
     expect(await walletButton(/Phantom/)).toBeEnabled();
   });
+  it.todo('loads the Solana wallets again when Solana is pressed after they failed to load');
+
+  it.todo('returns to the start screen when the browser goes back from the chooser, in a URL routing mode');
 });
