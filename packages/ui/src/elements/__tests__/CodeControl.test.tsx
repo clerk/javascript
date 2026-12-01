@@ -280,16 +280,16 @@ describe('CodeControl', () => {
       const { getByLabelText } = render(<Component />, { wrapper });
       const input = getByLabelText(label);
 
-      fireEvent.change(input, { target: { value: '491400' } });
-      fireEvent.change(input, { target: { value: '' } });
-      fireEvent.change(input, { target: { value: '941050' } });
+      for (const value of ['7', '', '7', '79', '799', '7995', '79955', '799555', '799559', '799558']) {
+        fireEvent.change(input, { target: { value } });
+      }
 
       await act(() => rejects[0](new ClerkRuntimeError('Incorrect code', { code: 'form_code_incorrect' })));
 
       await waitFor(() => {
         expect(onCodeEntryFinished).toHaveBeenCalledTimes(2);
       });
-      expect(onCodeEntryFinished).toHaveBeenLastCalledWith('941050', expect.any(Function), expect.any(Function));
+      expect(onCodeEntryFinished.mock.calls.map(([code]) => code)).toEqual(['799555', '799558']);
     });
 
     it('handles code entry errors', async () => {
