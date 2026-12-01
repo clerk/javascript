@@ -97,12 +97,16 @@ Mosaic's own modals are virtual by default; `routing={{ modals: 'query' }}` on t
 
 ## Links
 
-A link opens a component on a page from outside it, in every mode. `?__clerk_link.user=security` lands the owner of `/user` on Security, and `?__clerk_link.modal.user=account` opens the profile modal on Account, whether they route in memory, the pathname, the hash or the query string. The name is `__clerk_link` and the base with dots for slashes, `__clerk_link` alone for the root; the value is the parts, as in a query-mode param. `keyPrefix` does not change it. A host links to a page with it, and a redirect returns through it.
+A link opens a component on a page from outside it, in every mode. `?l.user=security` lands the owner of `/user` on Security, and `?l.modal.user=account` opens the profile modal on Account, whether they route in memory, the pathname, the hash or the query string. The name is a link prefix and the base with dots for slashes, `l.` for the root; the value is the parts, as in a query-mode param. A host links to a page with it, and a redirect returns through it.
+
+- The prefix is `l` by default. `routing={{ keyPrefix: { link: 'back' } }}` changes it, and Mosaic warns and uses `__clerk_link` when it equals the query prefix. Links named `__clerk_link.user`, which Clerk's backend can generate, are read whatever the prefix is.
+- A host param named like a link, `l.user` while a component owns `/user`, is taken as one. Change the prefix if the host has such params.
 
 - The link is removed from the URL as the page loads, and held until a component that owns its base is on the page. It is then written to that component in its own mode, once, and wins over the page the component was on.
 - A component that appears later on the same page, behind a tab or once its data loads, still opens on the linked page. When the pathname changes first, the link is dropped. A reload before the component shows does not bring it back.
 - Mosaic reads links inside a `Suspense` boundary of its own, so a host needs nothing for them. They apply after the page hydrates; the server renders the component's own page.
 - A base with a dot in it cannot be linked to.
+- A modal can be linked to while its host is mounted, whether the provider mounts it or the app does with the surface's `Host`.
 
 ### Returning after a redirect
 

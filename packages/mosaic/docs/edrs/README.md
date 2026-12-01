@@ -51,5 +51,5 @@ Bug fixes, implementation detail inside a decided design, and open questions. Op
 | [MEDR-0007](./0007-location-contract-suite.md)         | Every location mode passes one contract suite; differences are declared, not discovered.                                                  |
 | [MEDR-0008](./0008-url-carriers.md)                    | A URL mode derives its segment from the host URL and writes the URL back at once; one param per base in hash and query.                   |
 | [MEDR-0009](./0009-router-adapter.md)                  | The host router is reached through a plain adapter of optional hooks and functions on `MosaicProvider`; missing ones fall back to window. |
-| [MEDR-0010](./0010-links.md)                           | A link is a `__clerk_link` param, removed as the page loads and handed to an owner of its base on that page, in its mode.                 |
+| [MEDR-0010](./0010-links.md)                           | A link is an `l.` or `__clerk_link` param, removed as the page loads and handed to an owner of its base on that page, in its mode.        |
 | [MEDR-0011](./0011-reads-outside-the-app-tree.md)      | Nothing that wraps the app reads routing state; Mosaic's own reads render beside it in their own Suspense boundaries.                     |
