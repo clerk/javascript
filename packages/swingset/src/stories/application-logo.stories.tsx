@@ -13,21 +13,15 @@ export const meta: StoryMeta = {
   source: 'packages/mosaic/src/blocks/application-logo/application-logo.tsx',
 };
 
-const logo = (width: number, height: number) =>
-  `data:image/svg+xml,${encodeURIComponent(
-    `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}"><rect width="${height}" height="${height}" rx="${height / 4}" fill="#6c47ff"/>${
-      width > height
-        ? `<text x="${height * 1.2}" y="${height * 0.72}" font-family="system-ui, sans-serif" font-size="${height * 0.7}" font-weight="700" fill="#131316">Acme</text>`
-        : ''
-    }</svg>`,
-  )}`;
+const symbol = 'https://clerk.com/v2/downloads/symbol-primary.svg';
+const logotype = 'https://clerk.com/v2/downloads/logotype-full-primary.svg';
 
 function Example({ logoElement }: { logoElement: React.ReactNode }) {
   return (
     <Card.Root>
       {logoElement}
       <Card.Header>
-        <Card.Title>Sign in to Acme</Card.Title>
+        <Card.Title>Sign in to Clerk</Card.Title>
         <Card.Description>Welcome back! Please sign in to continue</Card.Description>
       </Card.Header>
     </Card.Root>
@@ -42,8 +36,8 @@ export function Default() {
     <Example
       logoElement={
         <ApplicationLogo
-          src={logo(200, 200)}
-          alt='Acme'
+          src={symbol}
+          alt='Clerk'
           href='https://example.com'
         />
       }
@@ -59,8 +53,8 @@ export function Wide() {
     <Example
       logoElement={
         <ApplicationLogo
-          src={logo(600, 100)}
-          alt='Acme'
+          src={logotype}
+          alt='Clerk'
           href='https://example.com'
         />
       }
@@ -76,10 +70,10 @@ export function WideWithSize() {
     <Example
       logoElement={
         <ApplicationLogo
-          src={logo(600, 100)}
-          alt='Acme'
+          src={logotype}
+          alt='Clerk'
           href='https://example.com'
-          size={{ width: 600, height: 100 }}
+          size={{ width: 441, height: 128 }}
         />
       }
     />
@@ -94,8 +88,8 @@ export function WithoutLink() {
     <Example
       logoElement={
         <ApplicationLogo
-          src={logo(200, 200)}
-          alt='Acme'
+          src={symbol}
+          alt='Clerk'
         />
       }
     />
@@ -111,7 +105,7 @@ export function Broken() {
       logoElement={
         <ApplicationLogo
           src='https://img.clerk.com/does-not-exist.png'
-          alt='Acme'
+          alt='Clerk'
         />
       }
     />
