@@ -2175,7 +2175,7 @@ export const zhTW: LocalizationResource = {
     password_confirmation_attempt_remaining: '密碼錯誤。您還有 1 次嘗試機會。',
     password_confirmation_attempts_remaining: '密碼錯誤。您還有 {{remainingAttempts}} 次嘗試機會。',
     password_confirmation_session_ended:
-      '由於密碼確認嘗試次數已達上限，您的工作階段已結束。您的帳戶已被鎖定。請聯繫支援以解除鎖定。',
+      '由於密碼確認嘗試次數已達上限，您的工作階段已結束。您的帳戶已被鎖定。請聯絡支援以解除鎖定。',
     phone_number_exists: '此電話號碼已被使用，請嘗試其他號碼。',
     protect_check_aborted: undefined,
     protect_check_already_resolved: undefined,
