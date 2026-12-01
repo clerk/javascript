@@ -40,9 +40,10 @@ describe('organization access policy queries', () => {
     const getAccessPolicy = vi.fn(({ policyId }: { policyId: string }) => Promise.resolve({ id: policyId }));
     getOrganization.mockReturnValue({ id: 'org_first' });
 
+    const initialProps: { policyId?: string } = { policyId: 'policy_1' };
     const { result, rerender } = renderHook(
       ({ policyId }: { policyId?: string }) => useOrganizationAccessPolicy({ policyId }),
-      { initialProps: { policyId: 'policy_1' } },
+      { initialProps },
     );
     expect(result.current.isFetching).toBe(false);
 
