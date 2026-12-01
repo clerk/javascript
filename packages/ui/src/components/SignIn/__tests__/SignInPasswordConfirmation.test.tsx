@@ -15,7 +15,7 @@ import { SignInStart } from '../SignInStart';
 
 const { createFixtures } = bindCreateFixtures('SignIn');
 const terminalMessage =
-  'Your session has ended because you reached the password confirmation attempt limit. Sign in again to continue.';
+  'Your session has ended because you reached the password confirmation attempt limit. Your account is locked. Please contact support to unlock it.';
 
 describe('sign-in after the password confirmation limit', () => {
   const originalUrl = window.location.href;
