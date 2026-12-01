@@ -87,8 +87,10 @@ function WaitlistFormStep({ form }: { form: UseFormResult<WaitlistValues> }) {
         }
       >
         <EmailAddressField form={form} />
+      </Card.Content>
+      <Card.Actions>
         <SubmitButton
-          fullWidth
+          form={form.id}
           isPending={form.isSubmitting}
           pendingLabel={m.pending}
           disabled={!form.canSubmit}
@@ -96,7 +98,7 @@ function WaitlistFormStep({ form }: { form: UseFormResult<WaitlistValues> }) {
         >
           {m.submit}
         </SubmitButton>
-      </Card.Content>
+      </Card.Actions>
     </>
   );
 }
