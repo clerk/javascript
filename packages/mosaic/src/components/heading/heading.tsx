@@ -6,6 +6,7 @@ import React from 'react';
 import { useRender } from '../../primitives/utils';
 import type { MosaicComponentProps } from '../../props';
 import { mergeStyleProps, themeProps } from '../../props';
+import { focusOutline } from '../../styles/focus-outline.styles';
 import { reset } from '../../styles/reset.styles';
 import type { TypographyColor, TypographySize } from '../../styles/typography.styles';
 import { colors, sizes, styles as typographyStyles } from '../../styles/typography.styles';
@@ -38,7 +39,15 @@ export const Heading = React.forwardRef<HTMLHeadingElement, HeadingProps>(functi
   const Tag = `h${level}` as const;
   const props = mergeStyleProps(
     themeProps('heading', { size, color }),
-    stylex.props(reset.base, typographyStyles.base, headingStyles.base, sizes[size], colors[color], xstyle),
+    stylex.props(
+      reset.base,
+      focusOutline.none,
+      typographyStyles.base,
+      headingStyles.base,
+      sizes[size],
+      colors[color],
+      xstyle,
+    ),
     rest,
   );
 

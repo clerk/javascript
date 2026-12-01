@@ -35,4 +35,8 @@ export const focusOutline = stylex.create({
     outlineStyle: { default: null, ':has(:focus-visible)': focusVars['--cl-focus-outline-style'] },
     outlineWidth: { default: null, ':has(:focus-visible)': focusVars['--cl-focus-outline-width'] },
   },
+
+  none: {
+    outline: 'none',
+  },
 });
