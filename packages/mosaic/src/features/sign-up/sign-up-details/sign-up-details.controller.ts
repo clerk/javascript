@@ -236,6 +236,19 @@ export function useSignUpDetailsController(
     });
   };
 
+  const selectWeb3 = (id: string) => {
+    const provider = details.web3Providers.find(web3 => web3.id === id);
+    if (!provider) {
+      return;
+    }
+    void providerActions.run(id, async () => {
+      const result = await details.web3(provider.id, { legalAccepted: form.values.legalAccepted });
+      if (result) {
+        onNext(result);
+      }
+    });
+  };
+
   const switchField = (purpose: 'start' | 'continue') =>
     canSwitch(purpose, details) ? () => setChosenIdentifier(otherIdentifier(identifier)) : undefined;
 
@@ -245,11 +258,15 @@ export function useSignUpDetailsController(
       ...screen,
       step: detailsStep('start', startFields, details, identifier),
       onSwitchField: switchField('start'),
-      socialProviders: [...details.oauthProviders, ...details.alternativeChannels],
+      socialProviders: [...details.oauthProviders, ...details.web3Providers, ...details.alternativeChannels],
       onSelectProvider: (id: string) => {
         const channel = details.alternativeChannels.find(provider => provider.id === id)?.id;
         if (channel) {
           switchChannel(channel);
+          return;
+        }
+        if (details.web3Providers.some(provider => provider.id === id)) {
+          selectWeb3(id);
           return;
         }
         selectOAuth(id);

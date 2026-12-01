@@ -1,7 +1,7 @@
 import { getAlternativePhoneCodeProviderData } from '@clerk/shared/alternativePhoneCode';
 import { iconImageUrl } from '@clerk/shared/constants';
 import type { ClerkError } from '@clerk/shared/error';
-import { isClerkAPIResponseError } from '@clerk/shared/error';
+import { ClerkRuntimeError, isClerkAPIResponseError } from '@clerk/shared/error';
 import { actionBlockedDetailsFrom } from '@clerk/shared/internal/clerk-js/actionBlocked';
 import { ERROR_CODES } from '@clerk/shared/internal/clerk-js/constants';
 import type { SignUpNextStep } from '@clerk/shared/internal/clerk-js/nextStep';
@@ -20,6 +20,7 @@ import {
   showFormFields,
 } from '@clerk/shared/internal/clerk-js/signUpFormFields';
 import { buildURL } from '@clerk/shared/internal/clerk-js/url';
+import { createWeb3 } from '@clerk/shared/internal/clerk-js/web3';
 import { OAUTH_PROVIDERS } from '@clerk/shared/oauth';
 import { getPreferredPhoneCodeChannelByCountry } from '@clerk/shared/phone';
 import { Poller } from '@clerk/shared/poller';
@@ -36,7 +37,9 @@ import type {
   SignUpFutureResource,
   SignUpInitialValues,
   UserSettingsResource,
+  Web3Strategy,
 } from '@clerk/shared/types';
+import { WEB3_PROVIDERS } from '@clerk/shared/web3';
 import { useMemo, useRef } from 'react';
 
 import type { ApplicationLogoProps } from '../../blocks/application-logo';
@@ -162,6 +165,11 @@ export interface SignUpDetailsModel {
     strategy: OAuthStrategy,
     options: { legalAccepted?: boolean; continueSignUp: boolean },
   ) => Promise<SignUpCreateResult | undefined>;
+  web3Providers: Array<AuthProvider & { id: Web3Strategy }>;
+  web3: (
+    strategy: Web3Strategy,
+    options: { legalAccepted?: boolean; walletName?: string },
+  ) => Promise<SignUpCreateResult | undefined>;
   inTicketSignUp: boolean;
   create: (values: SignUpDetailsValues, options?: { channel?: PhoneCodeChannel }) => Promise<SignUpCreateResult>;
   update: (values: SignUpDetailsValues) => Promise<SignUpNextStep>;
@@ -237,6 +245,8 @@ const SHOWN_RETURN_ERRORS: readonly string[] = [
   ERROR_CODES.USER_BANNED,
   ERROR_CODES.USER_DEACTIVATED,
 ];
+
+const WALLET_REJECTED = 4001;
 
 const TRANSFER_ROUTES: Partial<Record<SignInStatus, string>> = {
   needs_first_factor: '/factor-one',
@@ -333,6 +343,14 @@ export function ticketFromUrl(): string | undefined {
     return undefined;
   }
   return getClerkQueryParam('__clerk_ticket') || getClerkQueryParam('__clerk_invitation_token') || undefined;
+}
+
+function isNotFound(cause: unknown): boolean {
+  return isClerkAPIResponseError(cause) && cause.errors[0]?.code === ERROR_CODES.FORM_IDENTIFIER_NOT_FOUND;
+}
+
+function walletRejected(cause: unknown): boolean {
+  return typeof cause === 'object' && cause !== null && 'code' in cause && cause.code === WALLET_REJECTED;
 }
 
 async function run(call: () => Promise<{ error: ClerkError | null }>): Promise<void> {
@@ -590,6 +608,58 @@ export function useSignUpModel({
       await router.navigate(destination);
     };
 
+  const finishSignIn = async (resource: SignInFutureResource, { landing }: { landing: string }) => {
+    if (resource.status !== 'complete') {
+      await router.navigate(buildURL({ base: signInUrl(), hashPath: transferRoute(resource) }, { stringify: true }));
+      return;
+    }
+    await run(() => resource.finalize({ navigate: navigateAfter(landing, { keepsTaskInFlow: false }) }));
+  };
+
+  const web3Providers = inTicketSignUp
+    ? []
+    : userSettings.web3FirstFactors.flatMap(strategy => {
+        const known = WEB3_PROVIDERS.find(provider => provider.strategy === strategy);
+        return known ? [{ id: strategy, name: known.name, iconUrl: iconImageUrl(known.provider) }] : [];
+      });
+
+  const authenticateWithWeb3 = async (
+    strategy: Web3Strategy,
+    { legalAccepted, walletName }: { legalAccepted?: boolean; walletName?: string },
+  ): Promise<SignUpCreateResult | undefined> => {
+    const provider = WEB3_PROVIDERS.find(candidate => candidate.strategy === strategy);
+    const manager = clerk.__internal_moduleManager;
+    const client = clerk.client;
+    if (!provider || !manager || !client) {
+      throw new ClerkRuntimeError('This wallet provider is unavailable.', { code: 'web3_provider_unavailable' });
+    }
+    const { getWeb3Identifier, generateWeb3Signature } = createWeb3(manager);
+    const identifier = await getWeb3Identifier({ provider: provider.provider, walletName });
+    if (!identifier) {
+      throw new ClerkRuntimeError('A Web3 Wallet extension cannot be found. Please install one to continue.', {
+        code: 'web3_missing_identifier',
+      });
+    }
+    const wallet = { identifier, generateSignature: generateWeb3Signature, strategy, walletName };
+    const signedIn = await client.signIn.authenticateWithWeb3(wallet).catch((cause: unknown) => {
+      if (isNotFound(cause)) {
+        return undefined;
+      }
+      throw cause;
+    });
+    if (signedIn) {
+      await finishSignIn(signedIn.__internal_future, { landing: afterSignUpUrl });
+      return undefined;
+    }
+    const signedUp = await client.signUp
+      .authenticateWithWeb3({ ...wallet, unsafeMetadata, legalAccepted: legalAccepted || undefined })
+      .catch(async (cause: unknown) => {
+        await run(() => signUp.reset());
+        throw cause;
+      });
+    return next(signedUp.__internal_future);
+  };
+
   const step = next(signUp);
   const phoneChannel = signUp.verifications.phoneNumber.channel;
   const preferredPhoneChannel = (phoneNumber: string | undefined): PhoneCodeChannel | undefined => {
@@ -785,6 +855,23 @@ export function useSignUpModel({
         }
         await run(() => Promise.resolve(result));
         return undefined;
+      },
+      web3Providers,
+      web3: async (strategy, options) => {
+        try {
+          return await authenticateWithWeb3(strategy, options);
+        } catch (cause) {
+          const blocked = isClerkAPIResponseError(cause) ? blockedBy(cause) : undefined;
+          if (blocked) {
+            return { type: 'blocked', details: blocked };
+          }
+          if (walletRejected(cause)) {
+            throw new ClerkRuntimeError('Web3 signature request was rejected by the user.', {
+              code: 'web3_signature_request_rejected',
+            });
+          }
+          throw cause;
+        }
       },
       alternativeChannels: phoneCodeChannels.flatMap(channel => {
         const provider = getAlternativePhoneCodeProviderData(channel);

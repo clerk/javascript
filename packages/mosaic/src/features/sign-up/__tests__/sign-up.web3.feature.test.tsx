@@ -1,0 +1,375 @@
+import { screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
+
+import { deferred } from '../../../__tests__/async';
+import { type FakeFapiSeed, holdRequests, serveFapi, worker } from '../../../__tests__/feature/fake-fapi';
+import { web3Signature } from '../../../__tests__/feature/fake-fapi/sign-up';
+import { renderWithClerk } from '../../../__tests__/feature/render';
+import { stubEvmModules } from '../../../__tests__/feature/wallets';
+import { SignUp } from '../sign-up';
+import { continueButton, EMAIL, emailField, RouteProbe, watchFor, web3Environment } from './sign-up.fixtures';
+
+const WALLET = '0x52908400098527886E0F7030069857D2E4169EE7';
+const MISSING_WALLET = 'A Web3 Wallet extension cannot be found. Please install one to continue.';
+const REJECTED = 'You have rejected the signature request. Please try again to continue.';
+const GENERIC = 'Something went wrong. Please try again.';
+
+const GOOGLE = {
+  enabled: true,
+  required: false,
+  authenticatable: true,
+  strategy: 'oauth_google' as const,
+  name: 'Google',
+  logo_url: null,
+};
+
+afterEach(() => {
+  window.history.replaceState(null, '', window.location.pathname);
+});
+
+function fromHex(hex: string): string {
+  return (hex.slice(2).match(/../g) ?? []).map(byte => String.fromCharCode(parseInt(byte, 16))).join('');
+}
+
+function installWallet({
+  address = WALLET,
+  sign,
+}: { address?: string; sign?: (message: string, account: string) => Promise<string> } = {}) {
+  const request = vi.fn(({ method, params = [] }: { method: string; params?: string[] }) => {
+    if (method === 'eth_requestAccounts') {
+      return Promise.resolve([address]);
+    }
+    const [hex = '', account = ''] = params;
+    return sign ? sign(fromHex(hex), account) : Promise.resolve(web3Signature(account, fromHex(hex)));
+  });
+  vi.stubGlobal('ethereum', { request });
+  return request;
+}
+
+function recordAuthRequests() {
+  const requests: string[] = [];
+  const onRequest = ({ request }: { request: Request }) => {
+    const { pathname } = new URL(request.url);
+    if (pathname.includes('/client/sign_')) {
+      requests.push(`${request.method} ${pathname.replace(/\/(sua|sia)_[^/]+/, '/:id')}`);
+    }
+  };
+  worker.events.on('request:start', onRequest);
+  onTestFinished(() => worker.events.removeListener('request:start', onRequest));
+  return requests;
+}
+
+async function renderWeb3SignUp(seed: FakeFapiSeed = {}, options?: Parameters<typeof renderWithClerk>[1]) {
+  const fapi = serveFapi({ environment: web3Environment(), ...seed });
+  const view = await renderWithClerk(<SignUp />, { signUpFallbackRedirectUrl: '/welcome', ...options });
+  stubEvmModules(view.clerk);
+  const user = userEvent.setup();
+  return { ...view, fapi, user };
+}
+
+const walletButton = (name: string | RegExp) => screen.findByRole('button', { name });
+
+describe('the wallet buttons on the start screen', () => {
+  it('shows a button per web3 first factor in the order the instance lists them, after the social providers and before the other phone channels', async () => {
+    serveFapi({
+      environment: web3Environment(['web3_okx_wallet_signature', 'web3_metamask_signature'], {
+        attributes: {
+          phone_number: {
+            enabled: true,
+            required: false,
+            verifications: ['phone_code'],
+            used_for_first_factor: true,
+            first_factors: ['phone_code'],
+            verify_at_sign_up: true,
+            channels: ['sms', 'whatsapp'],
+          },
+        },
+        user_settings: { social: { oauth_google: GOOGLE } },
+      }),
+    });
+    await renderWithClerk(<SignUp />);
+
+    await walletButton(/MetaMask/);
+    const providers = screen
+      .getAllByRole('button', { name: /Google|MetaMask|OKX Wallet|WhatsApp/ })
+      .map(button => button.textContent);
+
+    expect(providers).toEqual([
+      expect.stringContaining('Google'),
+      expect.stringContaining('OKX Wallet'),
+      expect.stringContaining('MetaMask'),
+      expect.stringContaining('WhatsApp'),
+    ]);
+  });
+
+  it('shows no wallet buttons while the user is signing up from an invitation, on start or continue', async () => {
+    window.history.replaceState(null, '', `${window.location.pathname}?__clerk_ticket=tkt_wallet`);
+    serveFapi({
+      environment: web3Environment(['web3_metamask_signature'], {
+        attributes: {
+          email_address: { required: true },
+          password: { required: true },
+          web3_wallet: { required: false },
+        },
+      }),
+      signUp: { tickets: { tkt_wallet: { emailAddress: EMAIL } } },
+    });
+    await renderWithClerk(
+      <>
+        <SignUp />
+        <RouteProbe />
+      </>,
+    );
+    const user = userEvent.setup();
+
+    expect(await screen.findByRole('heading', { name: 'Fill in missing fields' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /MetaMask/ })).toBeNull();
+
+    await user.click(screen.getByRole('button', { name: 'Open the start route' }));
+
+    expect(await screen.findByRole('heading', { name: 'Create your account' })).toBeInTheDocument();
+    expect(emailField()).toHaveValue(EMAIL);
+    expect(screen.queryByRole('button', { name: /MetaMask/ })).toBeNull();
+  });
+});
+
+describe('signing up with an Ethereum wallet', () => {
+  it.each([
+    ['MetaMask', 'web3_metamask_signature'],
+    ['Coinbase Wallet', 'web3_coinbase_wallet_signature'],
+    ['OKX Wallet', 'web3_okx_wallet_signature'],
+    ['Base', 'web3_base_signature'],
+  ] as const)(
+    'signs up a new %s wallet by signing the message Clerk issued, then leaves for the after sign-up URL',
+    async (name, strategy) => {
+      const wallet = installWallet();
+      const requests = recordAuthRequests();
+      const { fapi, user, navigate, clerk } = await renderWeb3SignUp({ environment: web3Environment([strategy]) });
+
+      await user.click(await walletButton(new RegExp(name)));
+
+      await waitFor(() => expect(navigate).toHaveBeenCalledWith(expect.stringContaining('/welcome')));
+      expect(requests).toEqual([
+        'POST /v1/client/sign_ins',
+        'POST /v1/client/sign_ups',
+        'POST /v1/client/sign_ups/:id/prepare_verification',
+        'POST /v1/client/sign_ups/:id/attempt_verification',
+      ]);
+      expect(fapi.signUp.creations[0].get('web3_wallet')).toBe(WALLET);
+      expect(fapi.signUp.preparations).toEqual([strategy]);
+      const signed = wallet.mock.calls.find(([call]) => call.method === 'personal_sign')?.[0].params ?? [];
+      expect(fromHex(signed[0] ?? '')).toBe(`Sign in as ${WALLET.toLowerCase()}\nNonce: nonce_1`);
+      expect(fapi.client.sessions).toHaveLength(1);
+      expect(fapi.client.sessions[0].user.web3_wallets.map(({ web3_wallet }) => web3_wallet)).toEqual([
+        WALLET.toLowerCase(),
+      ]);
+      expect(clerk.session?.id).toBe(fapi.client.sessions[0].id);
+    },
+  );
+
+  it('asks for the username the instance still needs, without a password, and then finishes', async () => {
+    installWallet();
+    const { fapi, user, navigate } = await renderWeb3SignUp({
+      environment: web3Environment(['web3_metamask_signature'], {
+        attributes: { username: { enabled: true, required: true }, password: { enabled: true, required: true } },
+      }),
+    });
+
+    const continueAskedForPassword = watchFor(
+      () =>
+        screen
+          .queryByRole('heading', { name: 'Fill in missing fields' })
+          ?.closest('[data-step]')
+          ?.querySelector('input[type="password"]') != null,
+    );
+    await user.click(await walletButton(/MetaMask/));
+
+    expect(await screen.findByRole('heading', { name: 'Fill in missing fields' })).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: 'Username' })).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByLabelText('Password', { selector: 'input' })).toBeNull());
+    expect(continueAskedForPassword()).toBe(false);
+    expect(screen.queryByRole('button', { name: /MetaMask/ })).toBeNull();
+
+    await user.type(screen.getByRole('textbox', { name: 'Username' }), 'alice');
+    await user.click(continueButton());
+
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith(expect.stringContaining('/welcome')));
+    expect(fapi.signUp.updates[0].get('username')).toBe('alice');
+    expect(fapi.signUp.updates[0].get('password')).toBeNull();
+    expect(fapi.client.sessions).toHaveLength(1);
+  });
+
+  it('shows the Protect check when Clerk asks for one', async () => {
+    installWallet();
+    const { fapi, user, navigate } = await renderWeb3SignUp({ signUp: { protectChecks: 1 } });
+
+    await user.click(await walletButton(/MetaMask/));
+
+    expect(await screen.findByRole('heading', { name: 'Verifying your request' })).toBeInTheDocument();
+    await user.click(await screen.findByRole('button', { name: 'I am human' }));
+
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith(expect.stringContaining('/welcome')));
+    expect(fapi.signUp.proofTokens).toEqual(['proof_ptk_1']);
+    expect(fapi.client.sessions).toHaveLength(1);
+  });
+
+  it('sends the legal consent the user gave on the start screen', async () => {
+    installWallet();
+    const { fapi, user } = await renderWeb3SignUp({
+      environment: web3Environment(['web3_metamask_signature'], {
+        attributes: {
+          email_address: { required: true },
+          password: { required: true },
+          web3_wallet: { required: false },
+        },
+        user_settings: {
+          sign_up: {
+            allowlist_only: false,
+            progressive: true,
+            captcha_enabled: false,
+            mode: 'public',
+            legal_consent_enabled: true,
+          },
+        },
+      }),
+    });
+
+    await user.click(await screen.findByRole('checkbox'));
+    await user.click(await walletButton(/MetaMask/));
+
+    expect(await screen.findByRole('heading', { name: 'Fill in missing fields' })).toBeInTheDocument();
+    expect(fapi.signUp.creations[0].get('legal_accepted')).toBe('true');
+    expect(screen.getByRole('textbox', { name: 'Email address' })).toBeInTheDocument();
+    expect(screen.queryByRole('checkbox')).toBeNull();
+  });
+
+  it('keeps the wallet button busy and the rest of the screen disabled until the wallet answers', async () => {
+    const signature = deferred<string>();
+    installWallet({ sign: () => signature.promise });
+    const { user, navigate } = await renderWeb3SignUp({
+      environment: web3Environment(['web3_metamask_signature'], {
+        attributes: {
+          email_address: { required: true },
+          password: { required: true },
+          web3_wallet: { required: false },
+        },
+        user_settings: { social: { oauth_google: GOOGLE } },
+      }),
+    });
+
+    await user.click(await walletButton(/MetaMask/));
+
+    await waitFor(() => expect(screen.getByRole('button', { name: /MetaMask/ })).toHaveAttribute('aria-busy', 'true'));
+    expect(screen.getByRole('button', { name: /Google/ })).toBeDisabled();
+    expect(continueButton()).toHaveAttribute('aria-disabled', 'true');
+    expect(navigate).not.toHaveBeenCalled();
+
+    signature.resolve('not the signature');
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Incorrect signature'));
+    expect(await walletButton(/MetaMask/)).toBeEnabled();
+  });
+});
+
+describe('signing in with a wallet that already has an account', () => {
+  it.each([
+    { landing: 'the sign-up fallback URL', search: '', to: expect.stringContaining('/welcome'), elsewhere: '/home' },
+    {
+      landing: 'the redirect_url from the query',
+      search: '?redirect_url=%2Fdashboard',
+      to: '/dashboard',
+      elsewhere: '/welcome',
+    },
+  ])('signs that user in without creating a sign-up and lands on $landing', async ({ search, to, elsewhere }) => {
+    window.history.replaceState(null, '', `${window.location.pathname}${search}`);
+    installWallet();
+    const requests = recordAuthRequests();
+    const { fapi, user, navigate, clerk } = await renderWeb3SignUp(
+      { signUp: { existingWallets: [WALLET] } },
+      { signInFallbackRedirectUrl: '/home' },
+    );
+
+    await user.click(await walletButton(/MetaMask/));
+
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith(to));
+    expect(navigate).not.toHaveBeenCalledWith(expect.stringContaining(elsewhere));
+    expect(requests).toEqual([
+      'POST /v1/client/sign_ins',
+      'POST /v1/client/sign_ins/:id/prepare_first_factor',
+      'POST /v1/client/sign_ins/:id/attempt_first_factor',
+    ]);
+    expect(fapi.signUp.creations).toHaveLength(0);
+    expect(clerk.session?.user.id).toBe('user_wallet');
+  });
+});
+
+describe('when the wallet cannot sign up', () => {
+  it('says no wallet is installed and sends nothing to Clerk', async () => {
+    const requests = recordAuthRequests();
+    const { user } = await renderWeb3SignUp();
+
+    await user.click(await walletButton(/MetaMask/));
+
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent(MISSING_WALLET));
+    expect(requests).toEqual([]);
+    expect(await walletButton(/MetaMask/)).toBeEnabled();
+  });
+
+  it('says the user rejected the signature and lets them try again', async () => {
+    let rejectNext = true;
+    installWallet({
+      sign: (message, account) => {
+        if (rejectNext) {
+          rejectNext = false;
+          return Promise.reject(Object.assign(new Error('User denied message signature.'), { code: 4001 }));
+        }
+        return Promise.resolve(web3Signature(account, message));
+      },
+    });
+    const { user, navigate } = await renderWeb3SignUp();
+
+    await user.click(await walletButton(/MetaMask/));
+
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent(REJECTED));
+    expect(screen.queryByText('User denied message signature.')).toBeNull();
+
+    await user.click(await walletButton(/MetaMask/));
+
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith(expect.stringContaining('/welcome')));
+  });
+
+  it('shows the blocked notice when Clerk blocks the sign-up', async () => {
+    installWallet();
+    const { user } = await renderWeb3SignUp({
+      signUp: { blocked: { trace_id: 'trace_123', title: 'Request blocked', description: 'Contact support.' } },
+    });
+
+    await user.click(await walletButton(/MetaMask/));
+
+    expect(await screen.findByRole('heading', { name: 'Request blocked' })).toBeInTheDocument();
+    expect(screen.getByText('Contact support.')).toBeInTheDocument();
+  });
+
+  it('shows why Clerk rejected the sign-up', async () => {
+    installWallet();
+    const { user } = await renderWeb3SignUp();
+    const creation = holdRequests('post', '/v1/client/sign_ups');
+
+    await user.click(await walletButton(/MetaMask/));
+    await waitFor(() => expect(creation.requests).toHaveLength(1));
+    creation.fail('form_identifier_exists', 'That web3 wallet is taken. Please try another.', 'web3_wallet');
+
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('That web3 wallet is taken.'));
+    expect(await walletButton(/MetaMask/)).toBeEnabled();
+  });
+
+  it('shows the generic error when the wallet fails in a way Clerk does not describe', async () => {
+    vi.stubGlobal('ethereum', { request: () => Promise.reject(new Error('The wallet crashed')) });
+    const { user } = await renderWeb3SignUp();
+
+    await user.click(await walletButton(/MetaMask/));
+
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent(GENERIC));
+    expect(screen.queryByText('The wallet crashed')).toBeNull();
+  });
+});
