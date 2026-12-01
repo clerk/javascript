@@ -1,5 +1,32 @@
 # @clerk/ui
 
+## 1.46.0
+
+### Minor Changes
+
+- `<OAuthConsent />` lets the user grant access to several organizations at once, up to the limit the instance allows. The user's active organization is the default when it is selected; otherwise the default is the first selected organization in list order. Allow stays disabled until at least one organization is selected. On an instance that allows one organization for each consent, the selection of one organization is unchanged. ([#10991](https://github.com/clerk/javascript/pull/10991)) by [@alexcarpenter](https://github.com/alexcarpenter)
+
+### Patch Changes
+
+- Updated dependencies [[`7c8fdc3`](https://github.com/clerk/javascript/commit/7c8fdc3116284ec4888002ba304589be1055952a), [`02a65cd`](https://github.com/clerk/javascript/commit/02a65cde13e22ddef85bce29a10531d90ad6ae34), [`125302a`](https://github.com/clerk/javascript/commit/125302ac5534da32909a19680792cdee00fabc4e), [`125302a`](https://github.com/clerk/javascript/commit/125302ac5534da32909a19680792cdee00fabc4e)]:
+  - @clerk/shared@4.50.0
+  - @clerk/localizations@4.28.0
+
+## 1.45.0
+
+### Minor Changes
+
+- Show how many password attempts remain when a user enters the wrong current password while changing their password or during reverification, and explain that the session has ended once the attempts run out. ([#9913](https://github.com/clerk/javascript/pull/9913)) by [@tmilewski](https://github.com/tmilewski)
+  - `ClerkAPIError.meta.remainingAttempts` holds the attempts left in the current session. `0` means the session has ended, and Clerk signs the user out of the current tab and notifies other tabs.
+  - Customize the messages with the `unstable__errors.password_confirmation_attempt_remaining`, `unstable__errors.password_confirmation_attempts_remaining` (receives `{{remainingAttempts}}`), and `unstable__errors.password_confirmation_session_ended` localization keys.
+  - After the attempt limit signs a user out, the next prebuilt sign-in form explains why their session ended, including after a page reload.
+
+### Patch Changes
+
+- Updated dependencies [[`63864a8`](https://github.com/clerk/javascript/commit/63864a8a9262f24b15bd4626b1a49f1dbab83989)]:
+  - @clerk/localizations@4.27.0
+  - @clerk/shared@4.49.0
+
 ## 1.44.4
 
 ### Patch Changes

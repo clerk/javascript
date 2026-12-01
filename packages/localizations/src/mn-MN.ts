@@ -1109,6 +1109,11 @@ export const mnMN: LocalizationResource = {
       metadataDocument: undefined,
     },
     offlineAccessNotice: undefined,
+    organizationSelect: {
+      limit: undefined,
+      placeholder: undefined,
+      selectedCount: undefined,
+    },
     redirectNotice: undefined,
     redirectUriModal: {
       subtitle: undefined,
@@ -2191,6 +2196,10 @@ export const mnMN: LocalizationResource = {
       requireUppercase: 'том үсэг',
       sentencePrefix: 'таны нууц үг агуулсан байх ёстой',
     },
+    password_confirmation_attempt_remaining: 'Нууц үг буруу байна. Танд 1 оролдлого үлдлээ.',
+    password_confirmation_attempts_remaining: 'Нууц үг буруу байна. Танд {{remainingAttempts}} оролдлого үлдлээ.',
+    password_confirmation_session_ended:
+      'Нууц үг баталгаажуулах оролдлогын хязгаарт хүрсэн тул таны сесс дууслаа. Үргэлжлүүлэхийн тулд дахин нэвтэрнэ үү.',
     password_reset_required: 'Нууц үгээ дахин ашиглахын өмнө түүнийг шинэчлэх шаардлагатай.',
     phone_number_exists: 'Энэ утасны дугаарыг авсан. Өөр оролдоно уу.',
     protect_check_aborted: undefined,

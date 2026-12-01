@@ -1,5 +1,40 @@
 # Change Log
 
+## 6.48.1
+
+### Patch Changes
+
+- `user.update({ unsafeMetadata })` now replaces unsafe metadata with a single request instead of reloading the user first. Keys set to `null` are now stored as `null` instead of being removed, matching the behavior before 6.16.1. To remove a key, leave it out of `unsafeMetadata`. ([#10979](https://github.com/clerk/javascript/pull/10979)) by [@nikosdouvlis](https://github.com/nikosdouvlis)
+
+## 6.48.0
+
+### Minor Changes
+
+- `OAuthConsentInfo` has a new `maxOrganizations` field: the most organizations one OAuth consent can grant. It is `1` unless the instance allows a consent for several organizations. ([#10991](https://github.com/clerk/javascript/pull/10991)) by [@alexcarpenter](https://github.com/alexcarpenter)
+
+### Patch Changes
+
+- Clear cached session tokens and cancel proactive refresh timers when a session is removed or leaves signed-in status on client updates, preventing background token refresh requests for already-removed sessions. ([#11004](https://github.com/clerk/javascript/pull/11004)) by [@wobsoriano](https://github.com/wobsoriano)
+
+- `authenticateWithPopup()` now throws instead of navigating the popup when the identity provider URL uses a protocol other than `http:` or `https:`, matching the protocol check already applied to redirect-based sign-in and sign-up. ([#10975](https://github.com/clerk/javascript/pull/10975)) by [@dominic-clerk](https://github.com/dominic-clerk)
+
+- Updated dependencies [[`7c8fdc3`](https://github.com/clerk/javascript/commit/7c8fdc3116284ec4888002ba304589be1055952a), [`02a65cd`](https://github.com/clerk/javascript/commit/02a65cde13e22ddef85bce29a10531d90ad6ae34), [`125302a`](https://github.com/clerk/javascript/commit/125302ac5534da32909a19680792cdee00fabc4e), [`125302a`](https://github.com/clerk/javascript/commit/125302ac5534da32909a19680792cdee00fabc4e)]:
+  - @clerk/shared@4.50.0
+
+## 6.47.0
+
+### Minor Changes
+
+- Show how many password attempts remain when a user enters the wrong current password while changing their password or during reverification, and explain that the session has ended once the attempts run out. ([#9913](https://github.com/clerk/javascript/pull/9913)) by [@tmilewski](https://github.com/tmilewski)
+  - `ClerkAPIError.meta.remainingAttempts` holds the attempts left in the current session. `0` means the session has ended, and Clerk signs the user out of the current tab and notifies other tabs.
+  - Customize the messages with the `unstable__errors.password_confirmation_attempt_remaining`, `unstable__errors.password_confirmation_attempts_remaining` (receives `{{remainingAttempts}}`), and `unstable__errors.password_confirmation_session_ended` localization keys.
+  - After the attempt limit signs a user out, the next prebuilt sign-in form explains why their session ended, including after a page reload.
+
+### Patch Changes
+
+- Updated dependencies [[`63864a8`](https://github.com/clerk/javascript/commit/63864a8a9262f24b15bd4626b1a49f1dbab83989)]:
+  - @clerk/shared@4.49.0
+
 ## 6.46.3
 
 ### Patch Changes

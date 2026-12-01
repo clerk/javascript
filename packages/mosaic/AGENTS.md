@@ -37,6 +37,7 @@ Read every line that matches your task. Paths below are relative to this package
 - Add or change a transition, a hover or press color change, or reduced-motion handling → [Motion](docs/motion.md)
 - Add or change a loading skeleton → [Skeletons](docs/skeletons.md)
 - Write or change a headless primitive under `src/primitives/` → [Headless primitives](docs/headless.md)
+- Add or change a React context in `src/components/` or `src/primitives/`, or a component that takes default props from one → [Component contexts](docs/contexts.md)
 - Add or rename a public prop that shows, hides or configures part of a component → [Public visibility props](docs/public-props.md)
 - Write, move or review a test → [Testing](docs/testing.md)
 - Fix or silence a lint error → [Lint](docs/lint.md)
@@ -78,7 +79,7 @@ Most problems a feature hits already have a shared answer. Find the line for you
 - An action that may need step-up verification → `useReverificationFlow` (`src/features/reverification/`) in the model, passed to `useConfirmController`
 - A direct action that needs step-up verification → `useReverificationFlow` in the model, with `ReverificationDialog` (`src/blocks/reverification/`) in the view
 - A step that verifies a factor (a code, password, backup code or passkey, the method picker, help) → the steps in `src/blocks/verification/`, such as `VerificationCode`
-- A screen sign-in and sign-up both show (an email link and its status, a loading or protect-check notice, a blocked request, the wallet or enterprise connection picker, the alternative phone channel, the identity line, the captcha) → the steps in `src/blocks/auth/`, such as `AuthEmailLink`
+- A screen sign-in and sign-up both show (an email link and its status, a loading or protect-check notice, a blocked request, the start-over screen, the wallet or enterprise connection picker, the alternative phone channel, the identity line, the captcha) → the steps in `src/blocks/auth/`, such as `AuthEmailLink`
 - Showing any error to the user → One of the owners above. They call `toLocalizableError` (or `toLocalizableErrors` for all errors) and resolve copy with `useErrorText`
 - Moving focus after a list row is removed → `useListRemovalFocus` (`src/hooks/`)
 - A debounced, abortable async check as the user types → `useDebouncedAsync` (`src/hooks/`)

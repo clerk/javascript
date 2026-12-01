@@ -1,5 +1,45 @@
 # Change Log
 
+## 3.34.0
+
+### Minor Changes
+
+- Add support for ES256-signed tokens and for instances with multiple signing keys. ([#11036](https://github.com/clerk/javascript/pull/11036)) by [@nikosdouvlis](https://github.com/nikosdouvlis)
+  - Tokens signed with ES256 are verified against EC keys from the JWKS and against a P-256 PEM `jwtKey`.
+  - Keys added to the JWKS are picked up by `kid`, and keys removed from the JWKS stop being trusted after the next refetch. Concurrent refetches share a single request.
+  - A JWK whose type or `alg` does not match the token's `alg` is rejected as an invalid signature (`token-invalid-signature`).
+  - When `jwtKey` is set but cannot verify a token's `alg` (a different key type or algorithm) and `secretKey` is set, the key for the token's `kid` is loaded from the JWKS instead. This makes a network request where `jwtKey` previously never did. A pinned `jwtKey` is still trusted while it is set, so update or remove `CLERK_JWT_KEY` when your signing keys rotate.
+  - A session cookie signed by a key that is no longer in the JWKS now triggers a handshake to refresh the session instead of signing the user out. Cookie requests that cannot perform a handshake are signed out with the new reason `session-token-kid-mismatch` instead of `jwk-kid-mismatch`.
+  - `JwksKeyJSON` adds optional `crv`, `x` and `y` fields for EC keys.
+
+### Patch Changes
+
+- Document the self-serve SSO and Directory Sync options for `updateOrganization()`, including their setup requirements. ([#11028](https://github.com/clerk/javascript/pull/11028)) by [@SarahSoutoul](https://github.com/SarahSoutoul)
+
+## 3.33.1
+
+### Patch Changes
+
+- `authenticateRequest()` now returns a signed-out or handshake state instead of throwing when a token's header or payload is valid JSON but not a JSON object. For such tokens, `decodeJwt()`, `verifyJwt()`, and `verifyToken()` now throw a `TokenVerificationError` with reason `token-invalid`. ([#11013](https://github.com/clerk/javascript/pull/11013)) by [@tmilewski](https://github.com/tmilewski)
+
+- Updated dependencies [[`7c8fdc3`](https://github.com/clerk/javascript/commit/7c8fdc3116284ec4888002ba304589be1055952a), [`02a65cd`](https://github.com/clerk/javascript/commit/02a65cde13e22ddef85bce29a10531d90ad6ae34), [`125302a`](https://github.com/clerk/javascript/commit/125302ac5534da32909a19680792cdee00fabc4e), [`125302a`](https://github.com/clerk/javascript/commit/125302ac5534da32909a19680792cdee00fabc4e)]:
+  - @clerk/shared@4.50.0
+
+## 3.33.0
+
+### Minor Changes
+
+- Add a `resetDeviceTrust` option to `sessions.revokeSession()` and `users.updateUser()`. When it is `true`, Clerk forgets the affected devices, so the user's next sign-in on them counts as a new device. `updateUser()` accepts it only with a new `password` or `passwordDigest` and `signOutOfOtherSessions: true`. ([#10942](https://github.com/clerk/javascript/pull/10942)) by [@tmilewski](https://github.com/tmilewski)
+
+### Patch Changes
+
+- Clean up `auth().debug()` output so it handles all configured keys the same way. ([#10946](https://github.com/clerk/javascript/pull/10946)) by [@wobsoriano](https://github.com/wobsoriano)
+
+- Correct the `UserSearchMetadataFilter` JSDoc. A negated `equals` filter matches users that hold the key with a different value, not every user the filter does not match, and `equals` matches any item when the key holds an array. ([#10968](https://github.com/clerk/javascript/pull/10968)) by [@dmoerner](https://github.com/dmoerner)
+
+- Updated dependencies [[`63864a8`](https://github.com/clerk/javascript/commit/63864a8a9262f24b15bd4626b1a49f1dbab83989)]:
+  - @clerk/shared@4.49.0
+
 ## 3.32.0
 
 ### Minor Changes

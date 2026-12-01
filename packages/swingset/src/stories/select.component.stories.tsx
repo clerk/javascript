@@ -82,7 +82,7 @@ export function Media() {
         <Select.Trigger />
         <Select.Popup>
           {organizations.map(organization => (
-            <Select.Option
+            <Select.Item
               key={organization.value}
               value={organization.value}
               label={organization.label}
@@ -99,7 +99,8 @@ export function Media() {
                 <Select.Label>{organization.label}</Select.Label>
                 {organization.description ? <Select.Description>{organization.description}</Select.Description> : null}
               </Select.Content>
-            </Select.Option>
+              <Select.ItemIndicator />
+            </Select.Item>
           ))}
         </Select.Popup>
       </Select.Root>
@@ -231,6 +232,29 @@ export function Multiple() {
     >
       <Select.Trigger>{renderLanguages}</Select.Trigger>
       <Select.Popup />
+    </Select.Root>
+  );
+}
+
+/** A select-all row selects every enabled option, shows a dash while only some are selected, and clears them all on a second press. */
+export function SelectAll() {
+  return (
+    <Select.Root
+      items={languages}
+      multiple
+      defaultValue={['javascript']}
+    >
+      <Select.Trigger>{renderLanguages}</Select.Trigger>
+      <Select.Popup>
+        <Select.SelectAll label='Select all' />
+        <Select.Separator />
+        {languages.map(language => (
+          <Select.Item
+            key={language.value}
+            {...language}
+          />
+        ))}
+      </Select.Popup>
     </Select.Root>
   );
 }

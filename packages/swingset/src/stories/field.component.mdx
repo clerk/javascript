@@ -45,6 +45,15 @@ Field does not validate controls or render errors automatically. Its parts may a
 
 Pass `visuallyHidden` to `Field.Label` when the surrounding UI already makes the label redundant. The label is still rendered and still associated with the control, so the control keeps its accessible name — unlike dropping the label and relying on a `placeholder`, which is not an accessible name. It applies the same style as the [VisuallyHidden](/components/visually-hidden) component.
 
+### Centered description
+
+<Story
+  name='CenteredDescription'
+  storyModule={FieldStories}
+/>
+
+Pass `align='center'` to `Field.Description` when the control above it is centered, like a verification code. It defaults to `start` and carries `data-align`.
+
 ### Error
 
 <Story
@@ -115,7 +124,7 @@ Pass `orientation='horizontal'` to `Field.Root` to place the control beside its 
 | `Field.Header`      | `.cl-field-header`      | `div` that puts the label at the start of a row and an action at the end.                                                                            |
 | `Field.Label`       | `.cl-field-label`       | Native `label` associated with the field control; a `span` that focuses the control when it cannot be natively labelled, such as a `Select` trigger. |
 | `Field.Content`     | `.cl-field-content`     | `div` that stacks the label, description, and messages beside the control in a horizontal field.                                                     |
-| `Field.Description` | `.cl-field-description` | Supporting `p` associated with the field control.                                                                                                    |
+| `Field.Description` | `.cl-field-description` | Supporting `p` associated with the field control. Takes `align`, `start` or `center`.                                                                |
 | `Field.Message`     | `.cl-field-message`     | Height-animated live region for the messages below.                                                                                                  |
 | `Field.Error`       | `.cl-field-error`       | Associated error `p` with an alert icon.                                                                                                             |
 | `Field.Success`     | `.cl-field-success`     | Associated success `p` with a check icon.                                                                                                            |

@@ -24,7 +24,7 @@ export default {
         size: {
           type: 'InputGroupSize',
           doc: '`sm`, `md` or `lg`. The input and addon buttons follow it.',
-          default: "'md'",
+          default: "From `InputContext`, which a relaxed `Card` sets to `'lg'`, else `'md'`",
         },
         disabled: {
           type: 'boolean',

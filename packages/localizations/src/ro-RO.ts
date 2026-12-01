@@ -1116,6 +1116,11 @@ export const roRO: LocalizationResource = {
       metadataDocument: undefined,
     },
     offlineAccessNotice: undefined,
+    organizationSelect: {
+      limit: undefined,
+      placeholder: undefined,
+      selectedCount: undefined,
+    },
     redirectNotice: undefined,
     redirectUriModal: {
       subtitle: undefined,
@@ -2208,6 +2213,10 @@ export const roRO: LocalizationResource = {
       requireUppercase: 'o literă mare',
       sentencePrefix: 'Parola ta trebuie să conțină',
     },
+    password_confirmation_attempt_remaining: 'Parolă incorectă. Mai aveți 1 încercare.',
+    password_confirmation_attempts_remaining: 'Parolă incorectă. Încercări rămase: {{remainingAttempts}}.',
+    password_confirmation_session_ended:
+      'Sesiunea dvs. s-a încheiat deoarece ați atins limita de încercări de confirmare a parolei. Autentificați-vă din nou pentru a continua.',
     password_reset_required: 'Trebuie să îți resetezi parola înainte de a o putea folosi din nou.',
     phone_number_exists: undefined,
     protect_check_aborted: undefined,

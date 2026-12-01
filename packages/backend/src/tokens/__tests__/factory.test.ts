@@ -83,4 +83,34 @@ describe('createAuthenticateRequest({ options, apiClient })', () => {
     });
     expect(requestState.toAuth()?.debug()).toMatchObject(buildTimeOptions);
   });
+
+  it('forwards build-time userAgent and ignores runtime or request user-agent overrides', async () => {
+    const buildTimeOptions = {
+      secretKey: 'sk',
+      jwtKey: 'jwtKey',
+      apiUrl: 'apiUrl',
+      apiVersion: 'apiVersion',
+      userAgent: '@clerk/nextjs@0.0.0-test',
+      proxyUrl: 'proxyUrl',
+      publishableKey: TEST_PK,
+      isSatellite: false,
+      domain: 'domain',
+      audience: 'domain',
+    };
+
+    const { authenticateRequest } = createAuthenticateRequest({
+      options: buildTimeOptions,
+      apiClient: {} as ApiClient,
+    });
+
+    const requestState = await authenticateRequest(
+      new Request('http://example.com/', {
+        headers: { 'user-agent': 'mcp-dcr-client/1.0' },
+      }),
+      {
+        userAgent: 'r-userAgent',
+      },
+    );
+    expect(requestState.toAuth()?.debug()).toMatchObject(buildTimeOptions);
+  });
 });

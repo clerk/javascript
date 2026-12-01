@@ -1115,6 +1115,11 @@ export const fiFI: LocalizationResource = {
       metadataDocument: undefined,
     },
     offlineAccessNotice: undefined,
+    organizationSelect: {
+      limit: undefined,
+      placeholder: undefined,
+      selectedCount: undefined,
+    },
     redirectNotice: undefined,
     redirectUriModal: {
       subtitle: undefined,
@@ -2216,6 +2221,10 @@ export const fiFI: LocalizationResource = {
       requireUppercase: 'iso kirjain',
       sentencePrefix: 'Salasanan on sisällettävä',
     },
+    password_confirmation_attempt_remaining: 'Väärä salasana. Sinulla on 1 yritys jäljellä.',
+    password_confirmation_attempts_remaining: 'Väärä salasana. Sinulla on {{remainingAttempts}} yritystä jäljellä.',
+    password_confirmation_session_ended:
+      'Istuntosi päättyi, koska saavutit salasanan vahvistusyritysten rajan. Kirjaudu uudelleen sisään jatkaaksesi.',
     password_reset_required: 'Sinun on nollattava salasanasi, ennen kuin voit käyttää sitä uudelleen.',
     phone_number_exists: 'Tämä puhelinnumero on jo käytössä. Kokeile toista.',
     protect_check_aborted: undefined,

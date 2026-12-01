@@ -18,7 +18,7 @@ export type LinkProps = MosaicComponentProps<'a'> & {
 };
 
 export const Link = React.forwardRef<HTMLAnchorElement, LinkProps>(function MosaicLink(
-  { children, color = 'primary', size = 'md', target, render, xstyle, ...rest },
+  { children, color = 'primary', size, target, render, xstyle, ...rest },
   ref,
 ) {
   const external = target === '_blank';
@@ -34,7 +34,7 @@ export const Link = React.forwardRef<HTMLAnchorElement, LinkProps>(function Mosa
           focusOutline.visible,
           styles.base,
           colors[color],
-          sizes[size],
+          size && sizes[size],
           external && styles.external,
           xstyle,
         ),

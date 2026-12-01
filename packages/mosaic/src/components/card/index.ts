@@ -1,6 +1,6 @@
 /**
  * A styled surface composed through `Card.Root`, `Card.Header`, `Card.Media`, `Card.Title`,
- * `Card.Description`, `Card.Banner`, `Card.Content`, and `Card.Footer`. Every part accepts the Mosaic
+ * `Card.Description`, `Card.Banner`, `Card.Content`, `Card.Actions`, and `Card.Footer`. Every part accepts the Mosaic
  * `render` prop and forwards its ref.
  *
  * `Card.Banner` is a message slot between the header and the content. It is always rendered, and
@@ -11,4 +11,12 @@
  * the title and description take the popup's ARIA ids, and the header carries the dismiss button.
  */
 export * as Card from './card.parts';
-export type { CardAlign, CardBannerProps, CardProps, CardSize } from './card';
+export type {
+  CardActionsLayout,
+  CardActionsProps,
+  CardAlign,
+  CardBannerProps,
+  CardDensity,
+  CardProps,
+  CardSize,
+} from './card';
