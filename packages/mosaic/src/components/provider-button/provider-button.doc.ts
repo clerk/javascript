@@ -56,13 +56,18 @@ export default {
       },
     },
     ProviderButtonGroup: {
-      description: 'A `div` that lays out its `ProviderButton` children and passes `disabled` down to them.',
+      description: 'A `div` that lays out its `ProviderButton` children and passes `size` and `disabled` down to them.',
       slot: 'cl-provider-button-group',
       props: {
         layout: {
           type: "'inline' | 'stacked'",
           doc: '`inline` fills rows of up to five, showing the long label for one button, the short label for two, the icon alone for three or more. `stacked` gives each its own row with the long label.',
           default: "'inline'",
+        },
+        size: {
+          type: "'xs' | 'sm' | 'md' | 'lg'",
+          doc: "The size of every button. A button's own `size` wins.",
+          default: "`'lg'` in a relaxed `Card`, else `'md'`",
         },
         disabled: {
           type: 'boolean',

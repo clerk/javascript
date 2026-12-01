@@ -21,6 +21,7 @@ import { Dialog } from '../dialog';
 import { DialogContext, isInDialog } from '../dialog/dialog';
 import { Icon } from '../icon';
 import { InputContext } from '../input';
+import { ProviderButtonGroupContext } from '../provider-button/provider-button-group.context';
 import type { TextProps } from '../text';
 import { TextContext } from '../text';
 import * as slots from './card.styles';
@@ -138,7 +139,9 @@ const Root = React.forwardRef<HTMLDivElement, CardProps>(function CardRoot(
   return (
     <CardContext.Provider value={context}>
       <InputContext.Provider value={controlDefaults}>
-        <ButtonContext.Provider value={controlDefaults}>{element}</ButtonContext.Provider>
+        <ButtonContext.Provider value={controlDefaults}>
+          <ProviderButtonGroupContext.Provider value={controlDefaults}>{element}</ProviderButtonGroupContext.Provider>
+        </ButtonContext.Provider>
       </InputContext.Provider>
     </CardContext.Provider>
   );

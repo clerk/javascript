@@ -11,7 +11,7 @@ import { Flow } from '../flow';
 import { Input, InputContext } from '../input';
 import { PasswordInput } from '../password-input';
 import { PhoneInput } from '../phone-input';
-import { ProviderButton } from '../provider-button';
+import { ProviderButton, ProviderButtonGroup } from '../provider-button';
 import { Text } from '../text';
 import { Card } from '.';
 
@@ -1069,6 +1069,24 @@ describe('Relaxed card controls', () => {
 
     expect(screen.getByRole('textbox', { name: 'Email' })).toHaveAttribute('data-size', 'md');
     expect(screen.getByRole('button', { name: 'Continue' })).toHaveAttribute('data-size', 'md');
+  });
+
+  it.each([
+    ['default', 'md'],
+    ['relaxed', 'lg'],
+  ] as const)('sizes the buttons in a provider button group in a %s card', (density, size) => {
+    render(
+      <Card.Root density={density}>
+        <ProviderButtonGroup>
+          <ProviderButton
+            longLabel='Continue with Google'
+            shortLabel='Google'
+          />
+        </ProviderButtonGroup>
+      </Card.Root>,
+    );
+
+    expect(screen.getByRole('button', { name: 'Continue with Google' })).toHaveAttribute('data-size', size);
   });
 
   it.each(['default', 'relaxed'] as const)(

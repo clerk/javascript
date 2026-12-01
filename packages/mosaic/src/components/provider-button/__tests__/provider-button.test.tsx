@@ -176,6 +176,22 @@ describe('Mosaic ProviderButtonGroup', () => {
     expect(screen.getByRole('button')).not.toHaveAttribute('disabled');
   });
 
+  it('sizes every button', () => {
+    render(
+      <ProviderButtonGroup size='sm'>
+        <ProviderButton {...googleProps} />
+        <ProviderButton
+          {...googleProps}
+          longLabel='Continue with GitHub'
+          shortLabel='GitHub'
+          size='lg'
+        />
+      </ProviderButtonGroup>,
+    );
+    expect(screen.getByRole('button', { name: 'Continue with Google' })).toHaveAttribute('data-size', 'sm');
+    expect(screen.getByRole('button', { name: 'Continue with GitHub' })).toHaveAttribute('data-size', 'lg');
+  });
+
   it('disables every button', () => {
     render(
       <ProviderButtonGroup disabled>
