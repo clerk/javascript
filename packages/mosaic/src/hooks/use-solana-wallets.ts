@@ -1,3 +1,4 @@
+import type { Wallets } from '@wallet-standard/core';
 import { useEffect, useState } from 'react';
 
 export type InstalledSolanaWallet = { name: string; icon: string };
@@ -16,6 +17,18 @@ function isSolanaSignInWallet(wallet: {
     'standard:connect' in wallet.features &&
     'solana:signMessage' in wallet.features
   );
+}
+
+function solanaWalletsIn(registry: Wallets) {
+  return registry
+    .get()
+    .filter(isSolanaSignInWallet)
+    .map(({ name, icon }) => ({ name, icon }));
+}
+
+export async function loadSolanaWallets(): Promise<readonly InstalledSolanaWallet[]> {
+  const { getWallets } = await import('@wallet-standard/core');
+  return solanaWalletsIn(getWallets());
 }
 
 const LOADING: SolanaWalletDiscovery = { status: 'loading' };
@@ -41,13 +54,7 @@ export function useSolanaWallets({ enabled }: SolanaWalletsOptions): SolanaWalle
 
         const registry = getWallets();
         const update = () => {
-          setDiscovery({
-            status: 'ready',
-            wallets: registry
-              .get()
-              .filter(isSolanaSignInWallet)
-              .map(({ name, icon }) => ({ name, icon })),
-          });
+          setDiscovery({ status: 'ready', wallets: solanaWalletsIn(registry) });
         };
         const offRegister = registry.on('register', update);
         const offUnregister = registry.on('unregister', update);

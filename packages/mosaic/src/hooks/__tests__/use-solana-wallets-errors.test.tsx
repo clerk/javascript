@@ -2,7 +2,7 @@ import { act, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { deferred } from '../../__tests__/async';
-import { useSolanaWallets } from '../use-solana-wallets';
+import { loadSolanaWallets, useSolanaWallets } from '../use-solana-wallets';
 
 afterEach(() => {
   vi.doUnmock('@wallet-standard/core');
@@ -43,5 +43,13 @@ describe('Solana wallet discovery failures', () => {
       await vi.dynamicImportSettled();
     });
     expect(result.current).toMatchObject({ status: 'error' });
+  });
+
+  it('rejects when the registry cannot load', async () => {
+    vi.doMock('@wallet-standard/core', () => {
+      throw new Error('Failed to fetch the wallet registry chunk');
+    });
+
+    await expect(loadSolanaWallets()).rejects.toThrow();
   });
 });

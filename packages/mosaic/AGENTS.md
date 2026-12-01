@@ -84,7 +84,7 @@ Most problems a feature hits already have a shared answer. Find the line for you
 - Showing any error to the user → One of the owners above. They call `toLocalizableError` (or `toLocalizableErrors` for all errors) and resolve copy with `useErrorText`
 - Moving focus after a list row is removed → `useListRemovalFocus` (`src/hooks/`)
 - A debounced, abortable async check as the user types → `useDebouncedAsync` (`src/hooks/`)
-- The installed Solana wallets a wallet picker lists → `useSolanaWallets` (`src/hooks/`)
+- The installed Solana wallets a wallet picker lists → `useSolanaWallets` (`src/hooks/`), with `loadSolanaWallets` to await the list before the picker opens
 - A spinner that should not flash or flicker → `useSpinDelay` (`src/hooks/`)
 - Keeping an action pending after it starts a full-page redirect, such as to an OAuth provider → `REDIRECT_HOLD_MS` (`src/utils/redirect.ts`)
 - A placeholder for content that is still loading → `Skeleton` (`src/components/skeleton/`), see [Skeletons](docs/skeletons.md)

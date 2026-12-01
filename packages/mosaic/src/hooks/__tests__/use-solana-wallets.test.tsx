@@ -5,7 +5,7 @@ import { createElement } from 'react';
 import { renderToString } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { useSolanaWallets } from '../use-solana-wallets';
+import { loadSolanaWallets, useSolanaWallets } from '../use-solana-wallets';
 
 vi.mock('@wallet-standard/core', async importOriginal => {
   const actual = await importOriginal<typeof import('@wallet-standard/core')>();
@@ -176,5 +176,17 @@ describe('useSolanaWallets', () => {
     const watched = watchedWallet('Late');
     register(watched.wallet);
     expect(watched.reads()).toBe(0);
+  });
+});
+
+describe('loadSolanaWallets', () => {
+  afterEach(() => {
+    unregisters.splice(0).forEach(unregister => unregister());
+  });
+
+  it('loads the registry and lists the eligible wallets registered now', async () => {
+    register(wallet('Phantom'), wallet('Signer only', { 'solana:signMessage': {} }));
+
+    await expect(loadSolanaWallets()).resolves.toEqual([{ name: 'Phantom', icon: 'data:image/svg+xml;base64,' }]);
   });
 });
