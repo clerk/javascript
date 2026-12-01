@@ -24,7 +24,7 @@ import {
   useRegisterFieldMessage,
   useRegisterFieldPartId,
 } from './field.context';
-import { styles } from './field.styles';
+import { descriptionAlign, styles } from './field.styles';
 
 function useNativeLabelWarning(label: HTMLElement | null) {
   React.useEffect(() => {
@@ -174,11 +174,19 @@ const Content = React.forwardRef<HTMLDivElement, FieldContentProps>(function Mos
   });
 });
 
+export type FieldDescriptionAlign = 'start' | 'center';
+
 /** Props for supporting field text. */
-export type FieldDescriptionProps = MosaicComponentProps<'p'>;
+export interface FieldDescriptionProps extends MosaicComponentProps<'p'> {
+  /**
+   * Aligns the text, such as `center` under a centered control.
+   * @default 'start'
+   */
+  align?: FieldDescriptionAlign;
+}
 
 const Description = React.forwardRef<HTMLParagraphElement, FieldDescriptionProps>(function MosaicFieldDescription(
-  { render, xstyle, id: idProp, ...rest },
+  { render, xstyle, id: idProp, align = 'start', ...rest },
   ref,
 ) {
   const context = useOptionalFieldContext();
@@ -191,8 +199,16 @@ const Description = React.forwardRef<HTMLParagraphElement, FieldDescriptionProps
     ref,
     props: {
       ...mergeStyleProps(
-        themeProps('field-description'),
-        stylex.props(reset.base, typographyStyles.base, typographySizes.xs, styles.message, styles.description, xstyle),
+        themeProps('field-description', { align }),
+        stylex.props(
+          reset.base,
+          typographyStyles.base,
+          typographySizes.xs,
+          styles.message,
+          styles.description,
+          descriptionAlign[align],
+          xstyle,
+        ),
         rest,
       ),
       id,

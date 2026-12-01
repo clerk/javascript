@@ -48,17 +48,26 @@ export default {
           default: "'pending'",
         },
         spinDelay: { type: 'SpinDelayOptions', doc: 'When the spinner shows and how long it stays.' },
-        size: { type: "'xs' | 'sm' | 'md' | 'lg'", doc: '`xs`, `sm`, `md` or `lg`.', default: "'md'" },
+        size: {
+          type: "'xs' | 'sm' | 'md' | 'lg'",
+          doc: '`xs`, `sm`, `md` or `lg`.',
+          default: "One size below the group in an `InputGroup` addon, else `'lg'` in a relaxed `Card`, else `'md'`",
+        },
       },
     },
     ProviderButtonGroup: {
-      description: 'A `div` that lays out its `ProviderButton` children and passes `disabled` down to them.',
+      description: 'A `div` that lays out its `ProviderButton` children and passes `size` and `disabled` down to them.',
       slot: 'cl-provider-button-group',
       props: {
         layout: {
           type: "'inline' | 'stacked'",
           doc: '`inline` fills rows of up to five, showing the long label for one button, the short label for two, the icon alone for three or more. `stacked` gives each its own row with the long label.',
           default: "'inline'",
+        },
+        size: {
+          type: "'xs' | 'sm' | 'md' | 'lg'",
+          doc: "The size of every button. A button's own `size` wins.",
+          default: "`'lg'` in a relaxed `Card`, else `'md'`",
         },
         disabled: {
           type: 'boolean',

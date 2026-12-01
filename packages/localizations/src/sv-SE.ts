@@ -1109,6 +1109,11 @@ export const svSE: LocalizationResource = {
       metadataDocument: undefined,
     },
     offlineAccessNotice: undefined,
+    organizationSelect: {
+      limit: undefined,
+      placeholder: undefined,
+      selectedCount: undefined,
+    },
     redirectNotice: undefined,
     redirectUriModal: {
       subtitle: undefined,
@@ -2187,7 +2192,7 @@ export const svSE: LocalizationResource = {
     password_confirmation_attempt_remaining: 'Felaktigt lösenord. Du har 1 försök kvar.',
     password_confirmation_attempts_remaining: 'Felaktigt lösenord. Du har {{remainingAttempts}} försök kvar.',
     password_confirmation_session_ended:
-      'Din session har avslutats eftersom du nådde gränsen för försök att bekräfta lösenordet. Logga in igen för att fortsätta.',
+      'Din session har avslutats eftersom du nådde gränsen för försök att bekräfta lösenordet. Ditt konto är låst. Kontakta supporten för att låsa upp det.',
     phone_number_exists: 'Detta telefonnummer är taget. Vänligen prova ett annat.',
     protect_check_aborted: undefined,
     protect_check_already_resolved: undefined,

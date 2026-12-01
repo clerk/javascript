@@ -1115,6 +1115,11 @@ export const hrHR: LocalizationResource = {
       metadataDocument: undefined,
     },
     offlineAccessNotice: undefined,
+    organizationSelect: {
+      limit: undefined,
+      placeholder: undefined,
+      selectedCount: undefined,
+    },
     redirectNotice: undefined,
     redirectUriModal: {
       subtitle: undefined,
@@ -2215,7 +2220,7 @@ export const hrHR: LocalizationResource = {
     password_confirmation_attempt_remaining: 'Neispravna lozinka. Preostao vam je 1 pokušaj.',
     password_confirmation_attempts_remaining: 'Neispravna lozinka. Preostalo pokušaja: {{remainingAttempts}}.',
     password_confirmation_session_ended:
-      'Vaša sesija je završena jer ste dosegnuli ograničenje pokušaja potvrde lozinke. Ponovno se prijavite za nastavak.',
+      'Vaša sesija je završena jer ste dosegnuli ograničenje pokušaja potvrde lozinke. Vaš je račun zaključan. Za otključavanje se obratite podršci.',
     phone_number_exists: 'Ovaj telefonski broj je zauzet. Molimo pokušajte s drugim.',
     protect_check_aborted: undefined,
     protect_check_already_resolved: undefined,

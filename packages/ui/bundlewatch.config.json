@@ -1,4 +1,6 @@
 {
+  "prefix": "ui",
+  "compare": false,
   "files": [
     { "path": "./dist/ui.browser.js", "maxSize": "45KB" },
     { "path": "./dist/ui.legacy.browser.js", "maxSize": "86KB" },
@@ -26,7 +28,7 @@
     { "path": "./dist/planDetails*.js", "maxSize": "5.5KB" },
     { "path": "./dist/subscriptionDetails*.js", "maxSize": "7KB" },
     { "path": "./dist/apiKeys*.js", "maxSize": "6KB" },
-    { "path": "./dist/oauthConsent*.js", "maxSize": "7.5KB" },
+    { "path": "./dist/oauthConsent*.js", "maxSize": "8KB" },
     { "path": "./dist/oauthDeviceVerification*.js", "maxSize": "5.5KB" },
     { "path": "./dist/up-billing-page*.js", "maxSize": "3KB" },
     { "path": "./dist/op-billing-page*.js", "maxSize": "3KB" },

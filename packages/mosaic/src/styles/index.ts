@@ -5,6 +5,8 @@
 export type { MosaicComponentProps, MosaicElementProps } from '../props';
 export { Avatar } from '../components/avatar';
 export type { AvatarProps, AvatarImageProps, AvatarFallbackProps, AvatarIconProps } from '../components/avatar';
+export { AvatarGroup } from '../components/avatar-group';
+export type { AvatarGroupProps, AvatarGroupOverflowProps } from '../components/avatar-group';
 export { Badge } from '../components/badge';
 export type { BadgeProps } from '../components/badge';
 export { Banner } from '../components/banner';
@@ -41,10 +43,11 @@ export type {
   ComboboxDetailProps,
   ComboboxEmptyProps,
   ComboboxInputProps,
+  ComboboxItemIndicatorProps,
+  ComboboxItemProps,
   ComboboxLabelProps,
   ComboboxListProps,
   ComboboxMediaProps,
-  ComboboxOptionProps,
   ComboboxPopupProps,
   ComboboxRootProps,
   ComboboxSize,
@@ -90,15 +93,21 @@ export type { TagInputProps } from '../components/tag-input';
 export { Otp } from '../components/otp';
 export type { OtpProps, OtpStatus } from '../components/otp';
 export type {
+  MenuCheckboxItemIndicatorProps,
+  MenuCheckboxItemProps,
   MenuItemProps,
   MenuLabelProps,
   MenuMediaProps,
-  MenuMediaSize,
   MenuPopupProps,
   MenuProps,
+  MenuRadioGroupProps,
+  MenuRadioItemIndicatorProps,
+  MenuRadioItemProps,
   MenuSeparatorProps,
   MenuTriggerProps,
 } from '../components/menu';
+export { MiddleTruncate } from '../components/middle-truncate';
+export type { MiddleTruncateProps } from '../components/middle-truncate';
 export { scrollAreaRoot, scrollAreaVars, scrollAreaViewport } from '../components/scroll-area';
 export type { ScrollAreaAxis, ScrollAreaGutter } from '../components/scroll-area';
 export { ProviderButton, ProviderButtonGroup } from '../components/provider-button';
@@ -108,9 +117,12 @@ export type { RadioGroupProps, RadioItemProps } from '../components/radio';
 export { Select } from '../components/select';
 export type {
   SelectItem,
-  SelectOptionProps,
+  SelectItemIndicatorProps,
+  SelectItemProps,
   SelectPopupProps,
   SelectProps,
+  SelectSelectAllProps,
+  SelectSeparatorProps,
   SelectTriggerProps,
   SelectTriggerVariant,
 } from '../components/select';

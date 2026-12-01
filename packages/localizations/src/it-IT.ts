@@ -1116,6 +1116,11 @@ export const itIT: LocalizationResource = {
       metadataDocument: undefined,
     },
     offlineAccessNotice: undefined,
+    organizationSelect: {
+      limit: undefined,
+      placeholder: undefined,
+      selectedCount: undefined,
+    },
     redirectNotice: undefined,
     redirectUriModal: {
       subtitle: undefined,
@@ -2193,7 +2198,7 @@ export const itIT: LocalizationResource = {
     password_confirmation_attempt_remaining: 'Password errata. Hai ancora 1 tentativo.',
     password_confirmation_attempts_remaining: 'Password errata. Hai ancora {{remainingAttempts}} tentativi.',
     password_confirmation_session_ended:
-      'La sessione è terminata perché hai raggiunto il limite di tentativi di conferma della password. Accedi di nuovo per continuare.',
+      'La sessione è terminata perché hai raggiunto il limite di tentativi di conferma della password. Il tuo account è bloccato. Contatta il supporto per sbloccarlo.',
     phone_number_exists: 'Questo numero di telefono è già in uso. Per favore, prova con un altro.',
     protect_check_aborted: undefined,
     protect_check_already_resolved: undefined,

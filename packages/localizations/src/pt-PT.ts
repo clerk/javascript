@@ -1117,6 +1117,11 @@ export const ptPT: LocalizationResource = {
       metadataDocument: undefined,
     },
     offlineAccessNotice: undefined,
+    organizationSelect: {
+      limit: undefined,
+      placeholder: undefined,
+      selectedCount: undefined,
+    },
     redirectNotice: undefined,
     redirectUriModal: {
       subtitle: undefined,
@@ -2209,7 +2214,7 @@ export const ptPT: LocalizationResource = {
     password_confirmation_attempt_remaining: 'Palavra-passe incorreta. Tem mais 1 tentativa.',
     password_confirmation_attempts_remaining: 'Palavra-passe incorreta. Tem mais {{remainingAttempts}} tentativas.',
     password_confirmation_session_ended:
-      'A sua sessão terminou porque atingiu o limite de tentativas de confirmação da palavra-passe. Inicie sessão novamente para continuar.',
+      'A sua sessão terminou porque atingiu o limite de tentativas de confirmação da palavra-passe. A sua conta está bloqueada. Contacte o suporte para a desbloquear.',
     phone_number_exists: 'Este número de telemóvel já está em uso. Por favor, tente outro.',
     protect_check_aborted: undefined,
     protect_check_already_resolved: undefined,

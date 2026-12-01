@@ -95,5 +95,6 @@ export interface OAuthConsentViewProps {
   onAllow: () => void;
   onDeny: () => void;
   actionUrl: string;
+  formId: string;
   forwardedParams: [string, string][];
 }

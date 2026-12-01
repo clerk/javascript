@@ -1119,6 +1119,11 @@ export const frFR: LocalizationResource = {
       metadataDocument: undefined,
     },
     offlineAccessNotice: undefined,
+    organizationSelect: {
+      limit: undefined,
+      placeholder: undefined,
+      selectedCount: undefined,
+    },
     redirectNotice: undefined,
     redirectUriModal: {
       subtitle: undefined,
@@ -2206,7 +2211,7 @@ export const frFR: LocalizationResource = {
     password_confirmation_attempt_remaining: 'Mot de passe incorrect. Il vous reste 1 tentative.',
     password_confirmation_attempts_remaining: 'Mot de passe incorrect. Il vous reste {{remainingAttempts}} tentatives.',
     password_confirmation_session_ended:
-      'Votre session a pris fin, car vous avez atteint la limite de tentatives de confirmation du mot de passe. Reconnectez-vous pour continuer.',
+      'Votre session a pris fin, car vous avez atteint la limite de tentatives de confirmation du mot de passe. Votre compte est verrouillé. Contactez le support pour le déverrouiller.',
     phone_number_exists: 'Ce numéro de téléphone est déjà utilisé. Veuillez essayer un autre.',
     protect_check_aborted: undefined,
     protect_check_already_resolved: undefined,

@@ -1146,6 +1146,11 @@ export const enUS: LocalizationResource = {
       metadataDocument: 'Details published by {{metadataHost}}.',
     },
     offlineAccessNotice: " You'll stay signed in until you sign out or revoke access.",
+    organizationSelect: {
+      limit: 'You can select up to {{limit}} organizations.',
+      placeholder: 'Select organizations',
+      selectedCount: '{{count}} organizations',
+    },
     redirectNotice: 'If you allow access, this app will redirect you to {{domainAction}}.',
     redirectUriModal: {
       subtitle: 'Make sure you trust {{applicationName}} and that this URL belongs to {{applicationName}}.',
@@ -2246,7 +2251,7 @@ export const enUS: LocalizationResource = {
     password_confirmation_attempt_remaining: 'Incorrect password. You have 1 attempt remaining.',
     password_confirmation_attempts_remaining: 'Incorrect password. You have {{remainingAttempts}} attempts remaining.',
     password_confirmation_session_ended:
-      'Your session has ended because you reached the password confirmation attempt limit. Sign in again to continue.',
+      'Your session has ended because you reached the password confirmation attempt limit. Your account is locked. Please contact support to unlock it.',
     phone_number_exists: undefined,
     protect_check_aborted: undefined,
     protect_check_already_resolved: undefined,

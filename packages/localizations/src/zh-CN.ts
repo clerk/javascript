@@ -1106,6 +1106,11 @@ export const zhCN: LocalizationResource = {
       metadataDocument: undefined,
     },
     offlineAccessNotice: undefined,
+    organizationSelect: {
+      limit: undefined,
+      placeholder: undefined,
+      selectedCount: undefined,
+    },
     redirectNotice: undefined,
     redirectUriModal: {
       subtitle: undefined,
@@ -2164,7 +2169,8 @@ export const zhCN: LocalizationResource = {
     },
     password_confirmation_attempt_remaining: '密码错误。您还有 1 次尝试机会。',
     password_confirmation_attempts_remaining: '密码错误。您还有 {{remainingAttempts}} 次尝试机会。',
-    password_confirmation_session_ended: '由于密码确认尝试次数已达上限，您的会话已结束。请重新登录以继续。',
+    password_confirmation_session_ended:
+      '由于密码确认尝试次数已达上限，您的会话已结束。您的账户已被锁定。请联系支持团队解锁。',
     phone_number_exists: '该电话号码已被使用，请尝试其他号码。',
     protect_check_aborted: undefined,
     protect_check_already_resolved: undefined,

@@ -6,7 +6,25 @@ import { FakeClerkServer, type NativeSyncHarness, renderWithNativeSync } from '.
 
 vi.mock('../../../polyfills', () => ({}));
 
+const appState = vi.hoisted(() => {
+  const listeners = new Set<(state: string) => void>();
+  return {
+    currentState: 'active',
+    addEventListener: (_event: string, listener: (state: string) => void) => {
+      listeners.add(listener);
+      return { remove: () => listeners.delete(listener) };
+    },
+    moveTo(state: string) {
+      this.currentState = state;
+      for (const listener of [...listeners]) {
+        listener(state);
+      }
+    },
+  };
+});
+
 vi.mock('react-native', () => ({
+  AppState: appState,
   NativeModules: { BlobModule: {} },
   Platform: { OS: 'ios', constants: { reactNativeVersion: { major: 0, minor: 81, patch: 0 } } },
 }));
@@ -65,7 +83,20 @@ async function start(...args: Parameters<typeof renderWithNativeSync>): Promise<
 afterEach(() => {
   harness?.unmount();
   harness = undefined;
+  appState.currentState = 'active';
+  vi.useRealTimers();
 });
+
+async function skipRetryBackoff(h: NativeSyncHarness): Promise<void> {
+  await h.run(() => vi.advanceTimersByTimeAsync(10_000));
+}
+
+function returnToForeground(h: NativeSyncHarness): Promise<void> {
+  return h.run(() => {
+    appState.moveTo('background');
+    appState.moveTo('active');
+  });
+}
 
 function seedDevice(users: string[] = ['user_1'], activeUser?: string) {
   const server = new FakeClerkServer();
@@ -96,6 +127,120 @@ describe('native client sync behavior', () => {
 
       await waitFor(() => expect(h.js.session?.id).toBe(sessionId));
       await expectConverged(h);
+    });
+
+    it('moves JS to the organization native switches to', async () => {
+      const { server, token } = seedDevice(['user_1']);
+      const h = await start({ server, jsDeviceToken: token, nativeDeviceToken: token });
+
+      await h.run(() => h.native.setActiveOrganization('org_1'));
+      await h.settle();
+
+      expect(h.native.activeOrganizationId).toBe('org_1');
+      expect(h.js.session?.lastActiveOrganizationId).toBe('org_1');
+      await expectConverged(h);
+    });
+
+    it('signs JS in with the session a native sign-in created when the first JS refetch fails', async () => {
+      const h = await start();
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+      h.server.failNextRequests('js', 'GET /client');
+
+      const sessionId = await h.run(() => h.native.signIn('user_1'));
+      await skipRetryBackoff(h);
+
+      await waitFor(() => expect(h.js.session?.id).toBe(sessionId));
+      await expectConverged(h);
+    });
+
+    it('signs JS in when the app returns to the foreground after every JS refetch of a native sign-in failed', async () => {
+      const h = await start();
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+      const jsClientFetchesBefore = h.server.requestCount('js', 'GET /client');
+      h.server.failNextRequests('js', 'GET /client', 3);
+
+      const sessionId = await h.run(() => h.native.signIn('user_1'));
+      await skipRetryBackoff(h);
+      await h.settle();
+      expect(h.server.requestCount('js', 'GET /client') - jsClientFetchesBefore).toBe(3);
+      expect(h.js.session).toBeNull();
+
+      await returnToForeground(h);
+
+      await waitFor(() => expect(h.js.session?.id).toBe(sessionId));
+      await expectConverged(h);
+      const jsClientFetchesAfterRepair = h.server.requestCount('js', 'GET /client');
+      await returnToForeground(h);
+      await h.settle();
+      expect(h.server.requestCount('js', 'GET /client')).toBe(jsClientFetchesAfterRepair);
+    });
+
+    it('stops retrying the JS refetch of a native sign-in once ClerkProvider unmounts', async () => {
+      const h = await start();
+      vi.useFakeTimers();
+      const jsClientFetchesBefore = h.server.requestCount('js', 'GET /client');
+      h.server.failNextRequests('js', 'GET /client');
+
+      const signIn = h.native.signIn('user_1');
+      await h.run(() => vi.advanceTimersByTimeAsync(100));
+      await signIn;
+      expect(h.server.requestCount('js', 'GET /client') - jsClientFetchesBefore).toBe(1);
+      h.unmount();
+      harness = undefined;
+      await vi.advanceTimersByTimeAsync(10_000);
+
+      expect(h.server.requestCount('js', 'GET /client') - jsClientFetchesBefore).toBe(1);
+      expect(h.server.requestCount('js', 'POST /client/sessions/:id/touch')).toBe(0);
+    });
+
+    it('does not retry a JS refetch of a native sign-in that the server rejected', async () => {
+      const h = await start();
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+      const jsClientFetchesBefore = h.server.requestCount('js', 'GET /client');
+      h.server.rejectNextRequest('js', 'GET /client', 429);
+
+      const sessionId = await h.run(() => h.native.signIn('user_1'));
+      await skipRetryBackoff(h);
+      await h.settle();
+      expect(h.server.requestCount('js', 'GET /client') - jsClientFetchesBefore).toBe(1);
+      expect(h.js.session).toBeNull();
+
+      await returnToForeground(h);
+
+      await waitFor(() => expect(h.js.session?.id).toBe(sessionId));
+      await expectConverged(h);
+    });
+
+    it('does not refetch the JS client when activating the session of a native sign-in fails', async () => {
+      const h = await start();
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+      const jsClientFetchesBefore = h.server.requestCount('js', 'GET /client');
+      h.server.failNextRequests('js', 'POST /client/sessions/:id/touch');
+
+      const sessionId = await h.run(() => h.native.signIn('user_1'));
+      await skipRetryBackoff(h);
+      await h.settle();
+      expect(h.server.requestCount('js', 'GET /client') - jsClientFetchesBefore).toBe(1);
+      expect(h.js.session).toBeNull();
+
+      await returnToForeground(h);
+
+      await waitFor(() => expect(h.js.session?.id).toBe(sessionId));
+      await expectConverged(h);
+    });
+
+    it('sends no JS client request when the app returns to the foreground after JS followed a native sign-in', async () => {
+      const h = await start();
+      const sessionId = await h.run(() => h.native.signIn('user_1'));
+      await waitFor(() => expect(h.js.session?.id).toBe(sessionId));
+      await h.settle();
+      const jsClientFetchesBefore = h.server.requestCount('js', 'GET /client');
+
+      await returnToForeground(h);
+      await h.settle();
+
+      expect(h.server.requestCount('js', 'GET /client')).toBe(jsClientFetchesBefore);
+      expect(h.js.session?.id).toBe(sessionId);
     });
 
     it('switches the JS active session when native switches sessions, without a signed-out emission', async () => {
@@ -290,6 +435,21 @@ describe('native client sync behavior', () => {
       await expectConverged(h);
     });
 
+    it('moves native to the organization JS switches to', async () => {
+      const { server, token } = seedDevice(['user_1']);
+      const h = await start({ server, jsDeviceToken: token, nativeDeviceToken: token });
+
+      const refreshesBefore = h.native.clientRefreshCount;
+
+      await h.run(() => h.js.setActive({ organization: 'org_1' }));
+      await h.settle();
+
+      expect(h.js.session?.lastActiveOrganizationId).toBe('org_1');
+      expect(h.native.activeOrganizationId).toBe('org_1');
+      expect(h.native.clientRefreshCount - refreshesBefore).toBe(1);
+      await expectConverged(h);
+    });
+
     it('refreshes native for a profile update but not for session activity that only bumps the session', async () => {
       const { server, token, sessionIds } = seedDevice(['user_1']);
       const h = await start({ server, jsDeviceToken: token, nativeDeviceToken: token });
@@ -345,6 +505,154 @@ describe('native client sync behavior', () => {
       await expectConverged(h);
       expect(server.requestCount('js', 'GET /client') - jsClientFetchesBefore).toBeLessThanOrEqual(1);
       expect(h.native.clientRefreshCount - nativeRefreshesBefore).toBe(1);
+    });
+  });
+
+  describe('sign-out that never reaches the server', () => {
+    it('lets another user sign in on a single-session instance', async () => {
+      const { server, token } = seedDevice(['user_1']);
+      server.singleSessionMode = true;
+      const h = await start({ server, jsDeviceToken: token, nativeDeviceToken: token });
+
+      server.failNextRequests('js', 'DELETE /client/sessions');
+      await expect(h.run(() => h.js.signOut())).rejects.toThrow('Network request failed');
+      await h.settle();
+      expect(h.js.session).toBeNull();
+
+      const sessionId = await h.run(() => h.js.signIn('user_2'));
+
+      expect(h.js.session?.id).toBe(sessionId);
+      expect(h.js.client?.signedInSessions.map(session => session.id)).toEqual([sessionId]);
+      await expectConverged(h);
+    });
+
+    it('lets another user sign in when clerk-js signs out locally instead of throwing', async () => {
+      const { server, token } = seedDevice(['user_1']);
+      server.singleSessionMode = true;
+      const h = await start({ server, jsDeviceToken: token, nativeDeviceToken: token });
+      h.js.rethrowOfflineNetworkErrors = true;
+
+      server.failNextRequests('js', 'DELETE /client/sessions');
+      await h.run(() => h.js.signOut());
+      await h.settle();
+      expect(h.js.session).toBeNull();
+
+      const sessionId = await h.run(() => h.js.signIn('user_2'));
+
+      expect(h.js.session?.id).toBe(sessionId);
+      await expectConverged(h);
+    });
+
+    it('keeps JS signed out when native reports a change afterwards', async () => {
+      const { server, token } = seedDevice(['user_1']);
+      const h = await start({ server, jsDeviceToken: token, nativeDeviceToken: token });
+
+      server.failNextRequests('js', 'DELETE /client/sessions');
+      await expect(h.run(() => h.js.signOut())).rejects.toThrow('Network request failed');
+      await h.settle();
+      expect(h.js.session).toBeNull();
+
+      await h.run(() => h.native.emitChange({ client: true, deviceToken: false }, { kind: 'native' }));
+      await h.settle();
+
+      expect(h.js.session).toBeNull();
+      await expectConverged(h);
+    });
+
+    it('keeps the old device token out of the app token cache when an earlier request lands afterwards', async () => {
+      const { server, token } = seedDevice(['user_1']);
+      const h = await start({ server, jsDeviceToken: token, nativeDeviceToken: token });
+      const held = server.holdNextResponse('js', 'PATCH /me');
+      const update = h.run(() => h.js.updateProfile());
+      await held.handled;
+
+      server.failNextRequests('js', 'DELETE /client/sessions');
+      await expect(h.run(() => h.js.signOut())).rejects.toThrow('Network request failed');
+      await h.settle();
+      held.release();
+      await update;
+      await h.settle();
+
+      expect(h.native.token).toBeNull();
+      expect(h.persistentTokenCache?.read(CLERK_CLIENT_JWT_KEY)).toBeNull();
+    });
+
+    it('keeps JS signed out when a client fetch sent before the sign-out lands afterwards', async () => {
+      const { server, token } = seedDevice(['user_1']);
+      const h = await start({ server, jsDeviceToken: token, nativeDeviceToken: token });
+      const held = server.holdNextResponse('js', 'GET /client');
+      await h.run(() => h.native.emitChange({ client: true, deviceToken: false }, { kind: 'native' }));
+      await held.handled;
+
+      server.failNextRequests('js', 'DELETE /client/sessions');
+      await expect(h.run(() => h.js.signOut())).rejects.toThrow('Network request failed');
+      const emissionIndex = h.js.emissions.length;
+      held.release();
+      await h.settle();
+
+      expect(h.js.emissions.slice(emissionIndex).filter(emission => emission.signedInSessionIds.length)).toEqual([]);
+      expect(h.js.session).toBeNull();
+      expect(h.native.token).toBeNull();
+    });
+
+    it('keeps the next sign-in when a client fetch sent before the sign-out lands afterwards', async () => {
+      const { server, token } = seedDevice(['user_1']);
+      const h = await start({ server, jsDeviceToken: token, nativeDeviceToken: token });
+      const held = server.holdNextResponse('js', 'GET /client');
+      await h.run(() => h.native.emitChange({ client: true, deviceToken: false }, { kind: 'native' }));
+      await held.handled;
+
+      server.failNextRequests('js', 'DELETE /client/sessions');
+      await expect(h.run(() => h.js.signOut())).rejects.toThrow('Network request failed');
+      const sessionId = await h.run(() => h.js.signIn('user_2'));
+      const emissionIndex = h.js.emissions.length;
+      held.release();
+      await h.settle();
+
+      expect(signedOutEmissionsSince(h, emissionIndex)).toEqual([]);
+      expect(h.js.session?.id).toBe(sessionId);
+      await expectConverged(h);
+    });
+
+    it('keeps the next sign-in when an earlier request rotates the signed-out token afterwards', async () => {
+      const { server, token } = seedDevice(['user_1']);
+      const h = await start({ server, jsDeviceToken: token, nativeDeviceToken: token });
+      server.rotateTokenOnNextResponse(token);
+      const held = server.holdNextResponse('js', 'PATCH /me');
+      const update = h.run(() => h.js.updateProfile());
+      await held.handled;
+
+      server.failNextRequests('js', 'DELETE /client/sessions');
+      await expect(h.run(() => h.js.signOut())).rejects.toThrow('Network request failed');
+      await h.settle();
+      const sessionId = await h.run(() => h.js.signIn('user_2'));
+      const signedInClientId = server.clientIdForToken(h.native.token);
+
+      held.release();
+      await update;
+      await h.settle();
+
+      expect(h.js.session?.id).toBe(sessionId);
+      expect(server.clientIdForToken(h.native.token)).toBe(signedInClientId);
+      await expectConverged(h);
+    });
+
+    it('keeps the device token and the other sessions when signing out of one of several', async () => {
+      const { server, token, sessionIds } = seedDevice(['user_1', 'user_2'], 'user_1');
+      const h = await start({ server, jsDeviceToken: token, nativeDeviceToken: token });
+
+      server.failNextRequests('js', 'POST /client/sessions/:id/remove');
+      await expect(h.run(() => h.js.signOut({ sessionId: sessionIds.user_1 }))).rejects.toThrow(
+        'Network request failed',
+      );
+      await h.settle();
+
+      expect(h.js.session).toBeNull();
+      expect(await h.jsDeviceToken()).toBe(token);
+      expect(server.inspectClient(token)?.sessions.map(session => session.id)).toEqual([
+        sessionIds.user_1,
+        sessionIds.user_2,
+      ]);
     });
   });
 
