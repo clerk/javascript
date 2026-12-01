@@ -13,9 +13,9 @@ export interface HostSegment {
 
 /**
  * The URL a host would link to for these segments in this mode, in the shape the codec reads:
- * the pathname under the page in path mode, one param per base in hash and query mode, and the
- * query form in virtual mode, which each owner reads into memory and removes. The pathname holds
- * one segment, so path mode takes the first.
+ * the pathname under the page in path mode, one param per base in hash and query mode, and a
+ * `__clerk_link` param per base in virtual mode, which Mosaic removes as the page loads and hands
+ * to the owner of that base. The pathname holds one segment, so path mode takes the first.
  */
 export function hostUrl({
   mode,
@@ -30,7 +30,7 @@ export function hostUrl({
 }): string {
   const search = new URLSearchParams({ mode, ...query });
   const key = (base: string) => base.replaceAll('/', '.');
-  const pairs = segments.map(({ base, parts }) => `${key(base)}=${parts}`);
+  const pairs = (prefix: string) => segments.map(({ base, parts }) => `${prefix}${key(base)}=${parts}`);
   switch (mode) {
     case 'path': {
       const first = segments[0];
@@ -38,10 +38,11 @@ export function hostUrl({
       return `${pathname}?${search}`;
     }
     case 'hash':
-      return `${pagePath}?${search}#${pairs.join('&')}`;
-    case 'virtual':
+      return `${pagePath}?${search}#${pairs('').join('&')}`;
     case 'query':
-      return `${pagePath}?${search}&${pairs.join('&')}`;
+      return `${pagePath}?${search}&${pairs('').join('&')}`;
+    case 'virtual':
+      return `${pagePath}?${search}&${pairs('__clerk_link').join('&')}`;
   }
 }
 
