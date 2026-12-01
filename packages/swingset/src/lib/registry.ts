@@ -13,6 +13,13 @@ import {
   Organization as APIKeysTableOrganization,
   ProposedTable as APIKeysTableProposedTable,
 } from '../stories/api-keys-table.stories';
+import {
+  Broken as ApplicationLogoBroken,
+  Default as ApplicationLogoDefault,
+  meta as applicationLogoMeta,
+  Wide as ApplicationLogoWide,
+  WithoutLink as ApplicationLogoWithoutLink,
+} from '../stories/application-logo.stories';
 import { meta as autocompleteMeta } from '../stories/autocomplete.stories';
 import {
   Fallback as AvatarFallbackStory,
@@ -1305,6 +1312,14 @@ const userProfileDangerSectionModule: StoryModule = {
   WithError: UserProfileDangerSectionWithError,
 };
 
+const applicationLogoModule: StoryModule = {
+  meta: applicationLogoMeta,
+  Default: ApplicationLogoDefault,
+  Wide: ApplicationLogoWide,
+  WithoutLink: ApplicationLogoWithoutLink,
+  Broken: ApplicationLogoBroken,
+};
+
 const confirmationModule: StoryModule = {
   meta: confirmationMeta,
   Default: ConfirmationDefault,
@@ -1528,6 +1543,7 @@ export const registry: StoryModule[] = [
   signInModule,
   signUpModule,
   // Blocks — flows assembled from components, wired by the caller's machine.
+  applicationLogoModule,
   confirmationModule,
   destructiveModule,
   // Components
