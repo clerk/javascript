@@ -1,8 +1,8 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { deferred } from '../../../../__tests__/async';
-import { useUserProfileSolanaWalletsModel } from '../user-profile-solana-wallet.model';
+import { deferred } from '../../__tests__/async';
+import { useSolanaWallets } from '../use-solana-wallets';
 
 afterEach(() => {
   vi.doUnmock('@wallet-standard/core');
@@ -17,7 +17,7 @@ describe('Solana wallet discovery failures', () => {
     vi.doMock('@wallet-standard/core', loadRegistry);
 
     try {
-      const { result, unmount } = renderHook(useUserProfileSolanaWalletsModel);
+      const { result, unmount } = renderHook(useSolanaWallets);
       expect(result.current).toEqual({ status: 'loading' });
       await waitFor(() => expect(loadRegistry).toHaveBeenCalledOnce());
       unmount();
@@ -37,7 +37,7 @@ describe('Solana wallet discovery failures', () => {
       throw new Error('Failed to fetch the wallet registry chunk');
     });
 
-    const { result } = renderHook(useUserProfileSolanaWalletsModel);
+    const { result } = renderHook(useSolanaWallets);
     expect(result.current).toEqual({ status: 'loading' });
     await act(async () => {
       await vi.dynamicImportSettled();

@@ -5,7 +5,7 @@ import { createElement } from 'react';
 import { renderToString } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { useUserProfileSolanaWalletsModel } from '../user-profile-solana-wallet.model';
+import { useSolanaWallets } from '../use-solana-wallets';
 
 vi.mock('@wallet-standard/core', async importOriginal => {
   const actual = await importOriginal<typeof import('@wallet-standard/core')>();
@@ -47,7 +47,7 @@ function watchedWallet(name: string) {
   return { wallet: watched, reads: () => reads };
 }
 
-describe('useUserProfileSolanaWalletsModel', () => {
+describe('useSolanaWallets', () => {
   afterEach(() => {
     unregisters.splice(0).forEach(unregister => unregister());
     vi.mocked(getWallets).mockClear();
@@ -55,7 +55,7 @@ describe('useUserProfileSolanaWalletsModel', () => {
 
   it('renders a loading server snapshot without touching the registry', () => {
     function WalletNames() {
-      return createElement('div', null, useUserProfileSolanaWalletsModel().status);
+      return createElement('div', null, useSolanaWallets().status);
     }
 
     expect(renderToString(createElement(WalletNames))).toBe('<div>loading</div>');
@@ -64,7 +64,7 @@ describe('useUserProfileSolanaWalletsModel', () => {
 
   it('starts loading and projects only eligible wallet names and icons after loading the registry', async () => {
     register(wallet('Phantom'), wallet('Signer only', { 'solana:signMessage': {} }));
-    const { result } = renderHook(useUserProfileSolanaWalletsModel);
+    const { result } = renderHook(useSolanaWallets);
 
     expect(result.current).toEqual({ status: 'loading' });
     await waitFor(() =>
@@ -83,7 +83,7 @@ describe('useUserProfileSolanaWalletsModel', () => {
     { chains: [], features: { 'standard:connect': {}, 'solana:signMessage': {} }, eligible: false },
   ] as const)('requires a Solana chain and both sign-in capabilities for $chains and $features', async entry => {
     register(wallet('Candidate', entry.features, entry.chains));
-    const { result } = renderHook(useUserProfileSolanaWalletsModel);
+    const { result } = renderHook(useSolanaWallets);
     await act(async () => {
       await vi.dynamicImportSettled();
     });
@@ -94,7 +94,7 @@ describe('useUserProfileSolanaWalletsModel', () => {
   });
 
   it('refreshes on registration and unregistration and stops listening on unmount', async () => {
-    const { result, unmount } = renderHook(useUserProfileSolanaWalletsModel);
+    const { result, unmount } = renderHook(useSolanaWallets);
     await waitFor(() => expect(result.current).toEqual({ status: 'ready', wallets: [] }));
 
     let unregisterBackpack = () => {};
@@ -124,7 +124,7 @@ describe('useUserProfileSolanaWalletsModel', () => {
   });
 
   it('does not touch the registry when unmounted before the module loads', async () => {
-    const { unmount } = renderHook(useUserProfileSolanaWalletsModel);
+    const { unmount } = renderHook(useSolanaWallets);
     unmount();
     await act(async () => {
       await vi.dynamicImportSettled();

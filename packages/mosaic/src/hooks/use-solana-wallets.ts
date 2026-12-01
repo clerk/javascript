@@ -1,4 +1,3 @@
-// eslint-disable-next-line boundaries/dependencies -- Wallet discovery synchronizes with an external registry in this model.
 import { useEffect, useState } from 'react';
 
 export type InstalledSolanaWallet = { name: string; icon: string };
@@ -19,7 +18,7 @@ function isSolanaSignInWallet(wallet: {
   );
 }
 
-export function useUserProfileSolanaWalletsModel(): SolanaWalletDiscovery {
+export function useSolanaWallets(): SolanaWalletDiscovery {
   const [discovery, setDiscovery] = useState<SolanaWalletDiscovery>({ status: 'loading' });
   useEffect(() => {
     let disposed = false;
