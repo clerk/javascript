@@ -21,6 +21,7 @@ import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.clerk.api.Clerk
 import com.clerk.api.FrameworkIntegrationApi
+import com.clerk.api.auth.types.Strategy
 import com.clerk.api.ui.ClerkDesign
 import com.clerk.api.ui.ClerkTheme
 import com.clerk.ui.auth.AuthMode
@@ -41,6 +42,7 @@ private fun debugLog(tag: String, message: String) {
 
 class ClerkAuthNativeView(context: Context, appContext: AppContext) : ClerkComposeNativeViewHost(context, appContext) {
   var isDismissible: Boolean = true
+  var preferredEmailStrategy: String? = null
   var logoMaxHeight: Float? = null
   var mode: String? = null
   var logoView: View? = null
@@ -120,6 +122,7 @@ class ClerkAuthNativeView(context: Context, appContext: AppContext) : ClerkCompo
         { ReactLogoView(view = view, width = logoWidth, height = logoHeight) }
       },
       mode = authMode(mode),
+      preferredEmailStrategy = emailStrategy(preferredEmailStrategy),
       isDismissible = isDismissible,
       onDismiss = ::sendDismissEvent,
       onAuthComplete = {
@@ -169,6 +172,9 @@ class ClerkAuthNativeView(context: Context, appContext: AppContext) : ClerkCompo
     "signUp" -> AuthMode.SignUp
     else -> AuthMode.SignInOrUp
   }
+
+  private fun emailStrategy(strategy: String?): Strategy? =
+    listOf(Strategy.EmailCode, Strategy.EmailLink).firstOrNull { it.value == strategy }
 }
 
 @Composable
@@ -223,6 +229,10 @@ class ClerkAuthViewModule : Module() {
 
       Prop("isDismissible") { view: ClerkAuthNativeView, isDismissible: Boolean ->
         view.isDismissible = isDismissible
+      }
+
+      Prop("preferredEmailStrategy") { view: ClerkAuthNativeView, preferredEmailStrategy: String? ->
+        view.preferredEmailStrategy = preferredEmailStrategy
       }
 
       Prop("logoMaxHeight") { view: ClerkAuthNativeView, logoMaxHeight: Float? ->

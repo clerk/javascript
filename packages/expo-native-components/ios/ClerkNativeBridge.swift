@@ -698,6 +698,7 @@ final class ClerkNativeBridge {
   func makeAuthViewController(
     mode: String,
     dismissible: Bool,
+    preferredEmailStrategy: String?,
     logoState: ClerkInlineAuthLogoState,
     logoMaxHeight: CGFloat?,
     hostBackAction: (() -> Void)? = nil,
@@ -711,6 +712,7 @@ final class ClerkNativeBridge {
       rootView: ClerkInlineAuthWrapperView(
         mode: Self.authMode(from: mode),
         dismissible: dismissible,
+        preferredEmailStrategy: Self.emailStrategy(from: preferredEmailStrategy),
         hostBackAction: hostBackAction.map(ClerkHostBackAction.init),
         hostDismissAction: onDismiss.map(ClerkHostDismissAction.init),
         lightTheme: lightTheme,
@@ -804,6 +806,10 @@ final class ClerkNativeBridge {
     default:
       .signInOrUp
     }
+  }
+
+  private static func emailStrategy(from strategy: String?) -> FactorStrategy? {
+    [FactorStrategy.emailCode, .emailLink].first { $0.rawValue == strategy }
   }
 
   // MARK: - Theme Parsing
@@ -953,6 +959,7 @@ struct ClerkInlineUserButtonWrapperView: View {
 struct ClerkInlineAuthWrapperView: View {
   let mode: AuthView.Mode
   let dismissible: Bool
+  let preferredEmailStrategy: FactorStrategy?
   let hostBackAction: ClerkHostBackAction?
   let hostDismissAction: ClerkHostDismissAction?
   let lightTheme: ClerkTheme?
@@ -969,6 +976,7 @@ struct ClerkInlineAuthWrapperView: View {
       isDismissible: dismissible,
       onAuthComplete: onAuthComplete
     )
+      .preferredEmailStrategy(preferredEmailStrategy)
       .environment(Clerk.shared)
       .environment(\.clerkHostBackAction, hostBackAction)
       .environment(\.clerkHostDismissAction, hostDismissAction)

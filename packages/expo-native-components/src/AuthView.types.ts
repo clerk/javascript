@@ -12,6 +12,14 @@ import type { EmbeddedNavigationProps } from './EmbeddedNavigation.types';
 export type AuthViewMode = 'signIn' | 'signUp' | 'signInOrUp';
 
 /**
+ * Email strategy that a sign-in can start on.
+ *
+ * - `'email_code'` - A one-time code sent by email
+ * - `'email_link'` - A link sent by email
+ */
+export type AuthViewEmailStrategy = 'email_code' | 'email_link';
+
+/**
  * Props for the AuthView component.
  *
  * AuthView renders a native authentication UI inline (fills parent container).
@@ -50,6 +58,17 @@ export interface AuthViewProps extends EmbeddedNavigationProps {
    * @default true
    */
   isDismissible?: boolean;
+
+  /**
+   * Email strategy that a sign-in starts on when the instance offers both the
+   * email link and the email code.
+   *
+   * It applies only when the sign-in would start on one of the two and the
+   * other is available for the same email address, so a passkey or password
+   * still comes first where it does today. When omitted, the starting strategy
+   * is unchanged, which is the email link.
+   */
+  preferredEmailStrategy?: AuthViewEmailStrategy;
 
   /**
    * Maximum height of the Clerk application logo, in density-independent pixels.
