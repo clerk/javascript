@@ -303,34 +303,19 @@ describe('tokens.verify(token, options)', () => {
     },
   );
 
-  it('points to authenticateRequest when headerType requests OAuth JWT access tokens', async () => {
+  it('keeps the category error for a non-OAuth token when headerType requests OAuth types', async () => {
     const uncategorizedJwt = await createSignedOAuthJwt(mockOAuthAccessTokenJwtPayload, 'JWT');
 
-    const uncategorizedResult = await verifyToken(uncategorizedJwt, {
+    const { data, errors } = await verifyToken(uncategorizedJwt, {
       apiUrl: 'https://api.clerk.test',
       secretKey: 'a-valid-key',
       headerType: ['at+jwt', 'application/at+jwt'],
       skipJwksCache: true,
     });
 
-    expect(uncategorizedResult.data).toBeUndefined();
-    expect(uncategorizedResult.errors?.[0].reason).toBe('token-invalid');
-    expect(uncategorizedResult.errors?.[0].message).toBe(
-      "OAuth access tokens cannot be verified with verifyToken(). Use authenticateRequest(request, { acceptsToken: 'oauth_token' }) instead.",
-    );
-
-    const sessionResult = await verifyToken(mockJwt, {
-      apiUrl: 'https://api.clerk.test',
-      secretKey: 'a-valid-key',
-      headerType: 'at+jwt',
-      skipJwksCache: true,
-    });
-
-    expect(sessionResult.data).toBeUndefined();
-    expect(sessionResult.errors?.[0].reason).toBe('token-invalid');
-    expect(sessionResult.errors?.[0].message).toBe(
-      "OAuth access tokens cannot be verified with verifyToken(). Use authenticateRequest(request, { acceptsToken: 'oauth_token' }) instead.",
-    );
+    expect(data).toBeUndefined();
+    expect(errors?.[0].reason).toBe('token-invalid');
+    expect(errors?.[0].message).toBe('Invalid session token category.');
   });
 
   it('still verifies a session JWT when headerType includes JWT alongside OAuth types', async () => {

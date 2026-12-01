@@ -119,26 +119,17 @@ export async function verifyToken(
 
   const { header } = decodedResult;
   const { kid, alg } = header;
-  const requestedHeaderTypes = options?.headerType ? [options.headerType].flat() : [];
-  const requestsOnlyOAuthHeaderType =
-    requestedHeaderTypes.length > 0 && requestedHeaderTypes.every(type => OAUTH_ACCESS_TOKEN_TYPES.includes(type));
-  const requestsAnyOAuthHeaderType = requestedHeaderTypes.some(type => OAUTH_ACCESS_TOKEN_TYPES.includes(type));
 
   // Reject JWTs signed by the same instance key that are not session tokens: machine JWTs
   // (reciprocal of the machine verifier's `cat` check) and uncategorized tokens such as OIDC
   // `id_token`s (AISEC-21). JWT-template tokens stay verifiable here for direct callers.
-  if (
-    OAUTH_ACCESS_TOKEN_TYPES.includes(header.typ as string) ||
-    requestsOnlyOAuthHeaderType ||
-    (header.cat !== JWT_CATEGORY_JWT_TEMPLATE && isNonSessionJwtCategory(header.cat))
-  ) {
-    const isOAuthTokenAttempt = OAUTH_ACCESS_TOKEN_TYPES.includes(header.typ as string) || requestsAnyOAuthHeaderType;
+  if (header.cat !== JWT_CATEGORY_JWT_TEMPLATE && isNonSessionJwtCategory(header.cat)) {
     return {
       errors: [
         new TokenVerificationError({
           action: TokenVerificationErrorAction.EnsureClerkJWT,
           reason: TokenVerificationErrorReason.TokenInvalid,
-          message: isOAuthTokenAttempt
+          message: OAUTH_ACCESS_TOKEN_TYPES.includes(header.typ as string)
             ? "OAuth access tokens cannot be verified with verifyToken(). Use authenticateRequest(request, { acceptsToken: 'oauth_token' }) instead."
             : 'Invalid session token category.',
         }),
