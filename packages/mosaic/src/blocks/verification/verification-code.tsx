@@ -134,7 +134,7 @@ export function VerificationCode({
           </Banner.Root>
         ) : null}
       </Card.Content>
-      <Card.Footer>
+      <Card.Actions>
         {onCancel ? (
           <Button
             type='button'
@@ -154,7 +154,7 @@ export function VerificationCode({
         >
           {messages.primaryActionLabel}
         </SubmitButton>
-      </Card.Footer>
+      </Card.Actions>
     </>
   );
 }

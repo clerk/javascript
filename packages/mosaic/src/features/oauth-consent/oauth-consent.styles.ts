@@ -35,8 +35,7 @@ export const styles = stylex.create({
   },
   scopeText: { gap: space['0.5'], display: 'flex', flexDirection: 'column' },
   scopeLabel: { gap: space['2'], alignItems: 'center', display: 'flex' },
-  centered: { justifyContent: 'center', textAlign: 'center' },
-  actions: { gap: space['3'], display: 'flex' },
+  footer: { flexDirection: 'column' },
   inlineLink: { borderWidth: 0, fontSize: 'inherit', lineHeight: 'inherit', verticalAlign: 'baseline' },
   nowrap: { whiteSpace: 'nowrap' },
 });

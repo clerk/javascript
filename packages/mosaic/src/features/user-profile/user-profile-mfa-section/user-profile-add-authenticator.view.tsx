@@ -74,7 +74,7 @@ export function UserProfileAddAuthenticatorView({
           </Field.Message>
         </Field.Root>
       </Card.Content>
-      <Card.Footer>
+      <Card.Actions>
         <Button
           type='button'
           variant='outline'
@@ -95,7 +95,7 @@ export function UserProfileAddAuthenticatorView({
         >
           {m.verify}
         </SubmitButton>
-      </Card.Footer>
+      </Card.Actions>
     </>
   );
 }

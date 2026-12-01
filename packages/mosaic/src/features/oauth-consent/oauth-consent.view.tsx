@@ -69,6 +69,7 @@ export function OAuthConsentView(props: OAuthConsentViewProps) {
       <Card.Content
         render={
           <Form
+            id={props.formId}
             method='post'
             action={props.actionUrl}
           />
@@ -138,43 +139,42 @@ export function OAuthConsentView(props: OAuthConsentViewProps) {
             value={postedOrganizationIds.join(' ')}
           />
         ) : null}
-        <div {...stylex.props(styles.actions)}>
-          <SubmitButton
-            name='consented'
-            value='false'
-            disabled={props.pendingAction === 'allow'}
-            isPending={props.pendingAction === 'deny'}
-            pendingLabel={m.denying}
-            onClick={props.onDeny}
-            variant='outline'
-            fullWidth
-          >
-            {m.deny}
-          </SubmitButton>
-          <SubmitButton
-            name='consented'
-            value='true'
-            disabled={props.pendingAction === 'deny' || exceedsOrganizationLimit || missingOrganization}
-            isPending={props.pendingAction === 'allow'}
-            pendingLabel={m.allowing}
-            onClick={props.onAllow}
-            fullWidth
-          >
-            {m.allow}
-          </SubmitButton>
-        </div>
+      </Card.Content>
+      <Card.Actions>
+        <SubmitButton
+          form={props.formId}
+          name='consented'
+          value='false'
+          disabled={props.pendingAction === 'allow'}
+          isPending={props.pendingAction === 'deny'}
+          pendingLabel={m.denying}
+          onClick={props.onDeny}
+          variant='outline'
+        >
+          {m.deny}
+        </SubmitButton>
+        <SubmitButton
+          form={props.formId}
+          name='consented'
+          value='true'
+          disabled={props.pendingAction === 'deny' || exceedsOrganizationLimit || missingOrganization}
+          isPending={props.pendingAction === 'allow'}
+          pendingLabel={m.allowing}
+          onClick={props.onAllow}
+        >
+          {m.allow}
+        </SubmitButton>
+      </Card.Actions>
+      <Card.Footer xstyle={styles.footer}>
         <Text
           size='xs'
           color='foreground-secondary'
-          xstyle={styles.centered}
         >
           {rich(m.redirectNotice, {
             values: { domain },
           })}
           {props.hasOfflineAccess ? ` ${m.offlineAccessNotice}` : null}
         </Text>
-      </Card.Content>
-      <Card.Footer xstyle={styles.centered}>
         <Text
           size='xs'
           color='foreground-secondary'
@@ -537,6 +537,7 @@ function RedirectDomainButton({ domain, label, onClick }: { domain: string; labe
           <Button
             type='button'
             variant='link'
+            fullWidth={false}
             onClick={onClick}
             xstyle={styles.inlineLink}
           />
