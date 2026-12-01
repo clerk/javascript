@@ -126,6 +126,35 @@ describe('drawer with the on-screen keyboard in WebKit', () => {
     pointer(field, 'pointerup', 300);
   });
 
+  it('returns to its snap point when the keyboard closes after a slow drag with the keyboard up', async () => {
+    const clock = { t: 0 };
+    render(
+      <Sheet
+        spacer={0}
+        snapPoints={[0.5, 1]}
+        defaultActiveSnapPoint={0}
+        _now={() => clock.t}
+      />,
+    );
+    await settle();
+    const popup = document.querySelector('.cl-drawer-popup');
+    const resting = popup?.getBoundingClientRect().top;
+    await keyboard({ open: true });
+    clock.t += OPEN_GRACE_PERIOD + 50;
+
+    const title = screen.getByText('Change password');
+    pointer(title, 'pointerdown', 200);
+    clock.t += 200;
+    pointer(title, 'pointermove', 215);
+    clock.t += 200;
+    pointer(title, 'pointermove', 230);
+    pointer(title, 'pointerup', 230);
+    await settle();
+    await keyboard({ open: false });
+
+    await expect.poll(() => popup?.getBoundingClientRect().top).toBe(resting);
+  });
+
   it('ignores a keyboard inset another overlay publishes when repositionInputs is off', async () => {
     render(
       <Sheet
