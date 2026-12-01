@@ -18,9 +18,18 @@ function isSolanaSignInWallet(wallet: {
   );
 }
 
-export function useSolanaWallets(): SolanaWalletDiscovery {
-  const [discovery, setDiscovery] = useState<SolanaWalletDiscovery>({ status: 'loading' });
+const LOADING: SolanaWalletDiscovery = { status: 'loading' };
+
+export interface SolanaWalletsOptions {
+  enabled: boolean;
+}
+
+export function useSolanaWallets({ enabled }: SolanaWalletsOptions): SolanaWalletDiscovery {
+  const [discovery, setDiscovery] = useState<SolanaWalletDiscovery>(LOADING);
   useEffect(() => {
+    if (!enabled) {
+      return;
+    }
     let disposed = false;
     let unsubscribe: (() => void) | undefined;
 
@@ -58,8 +67,9 @@ export function useSolanaWallets(): SolanaWalletDiscovery {
     return () => {
       disposed = true;
       unsubscribe?.();
+      setDiscovery(LOADING);
     };
-  }, []);
+  }, [enabled]);
 
-  return discovery;
+  return enabled ? discovery : LOADING;
 }

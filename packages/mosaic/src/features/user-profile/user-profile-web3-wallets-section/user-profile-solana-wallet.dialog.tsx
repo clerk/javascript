@@ -45,7 +45,7 @@ export function UserProfileSolanaWalletDialog({
 }
 
 function SolanaWalletContent(props: SolanaWalletContentProps) {
-  const discovery = useSolanaWallets();
+  const discovery = useSolanaWallets({ enabled: true });
   return (
     <UserProfileSolanaWalletView
       {...props}

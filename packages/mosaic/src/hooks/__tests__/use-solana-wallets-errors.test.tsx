@@ -17,7 +17,7 @@ describe('Solana wallet discovery failures', () => {
     vi.doMock('@wallet-standard/core', loadRegistry);
 
     try {
-      const { result, unmount } = renderHook(useSolanaWallets);
+      const { result, unmount } = renderHook(() => useSolanaWallets({ enabled: true }));
       expect(result.current).toEqual({ status: 'loading' });
       await waitFor(() => expect(loadRegistry).toHaveBeenCalledOnce());
       unmount();
@@ -37,7 +37,7 @@ describe('Solana wallet discovery failures', () => {
       throw new Error('Failed to fetch the wallet registry chunk');
     });
 
-    const { result } = renderHook(useSolanaWallets);
+    const { result } = renderHook(() => useSolanaWallets({ enabled: true }));
     expect(result.current).toEqual({ status: 'loading' });
     await act(async () => {
       await vi.dynamicImportSettled();

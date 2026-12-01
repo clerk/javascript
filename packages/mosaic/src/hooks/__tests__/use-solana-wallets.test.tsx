@@ -55,7 +55,7 @@ describe('useSolanaWallets', () => {
 
   it('renders a loading server snapshot without touching the registry', () => {
     function WalletNames() {
-      return createElement('div', null, useSolanaWallets().status);
+      return createElement('div', null, useSolanaWallets({ enabled: true }).status);
     }
 
     expect(renderToString(createElement(WalletNames))).toBe('<div>loading</div>');
@@ -64,7 +64,7 @@ describe('useSolanaWallets', () => {
 
   it('starts loading and projects only eligible wallet names and icons after loading the registry', async () => {
     register(wallet('Phantom'), wallet('Signer only', { 'solana:signMessage': {} }));
-    const { result } = renderHook(useSolanaWallets);
+    const { result } = renderHook(() => useSolanaWallets({ enabled: true }));
 
     expect(result.current).toEqual({ status: 'loading' });
     await waitFor(() =>
@@ -83,7 +83,7 @@ describe('useSolanaWallets', () => {
     { chains: [], features: { 'standard:connect': {}, 'solana:signMessage': {} }, eligible: false },
   ] as const)('requires a Solana chain and both sign-in capabilities for $chains and $features', async entry => {
     register(wallet('Candidate', entry.features, entry.chains));
-    const { result } = renderHook(useSolanaWallets);
+    const { result } = renderHook(() => useSolanaWallets({ enabled: true }));
     await act(async () => {
       await vi.dynamicImportSettled();
     });
@@ -94,7 +94,7 @@ describe('useSolanaWallets', () => {
   });
 
   it('refreshes on registration and unregistration and stops listening on unmount', async () => {
-    const { result, unmount } = renderHook(useSolanaWallets);
+    const { result, unmount } = renderHook(() => useSolanaWallets({ enabled: true }));
     await waitFor(() => expect(result.current).toEqual({ status: 'ready', wallets: [] }));
 
     let unregisterBackpack = () => {};
@@ -123,8 +123,50 @@ describe('useSolanaWallets', () => {
     expect(watched.reads()).toBe(readsAtUnmount);
   });
 
+  it('waits until it is enabled before loading the registry', async () => {
+    const { result, rerender } = renderHook(({ enabled }) => useSolanaWallets({ enabled }), {
+      initialProps: { enabled: false },
+    });
+    await act(async () => {
+      await vi.dynamicImportSettled();
+    });
+
+    expect(result.current).toEqual({ status: 'loading' });
+    expect(getWallets).not.toHaveBeenCalled();
+
+    register(wallet('Phantom'));
+    rerender({ enabled: true });
+
+    await waitFor(() =>
+      expect(result.current).toEqual({
+        status: 'ready',
+        wallets: [{ name: 'Phantom', icon: 'data:image/svg+xml;base64,' }],
+      }),
+    );
+  });
+
+  it('returns to loading when it is disabled, so reopening never shows the last list', async () => {
+    register(wallet('Phantom'));
+    const { result, rerender } = renderHook(({ enabled }) => useSolanaWallets({ enabled }), {
+      initialProps: { enabled: true },
+    });
+    await waitFor(() => expect(result.current.status).toBe('ready'));
+
+    rerender({ enabled: false });
+    expect(result.current).toEqual({ status: 'loading' });
+
+    rerender({ enabled: true });
+    expect(result.current).toEqual({ status: 'loading' });
+    await waitFor(() =>
+      expect(result.current).toEqual({
+        status: 'ready',
+        wallets: [{ name: 'Phantom', icon: 'data:image/svg+xml;base64,' }],
+      }),
+    );
+  });
+
   it('does not touch the registry when unmounted before the module loads', async () => {
-    const { unmount } = renderHook(useSolanaWallets);
+    const { unmount } = renderHook(() => useSolanaWallets({ enabled: true }));
     unmount();
     await act(async () => {
       await vi.dynamicImportSettled();
