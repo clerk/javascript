@@ -1,3 +1,4 @@
+import { logger } from '@clerk/shared/logger';
 import { act, renderHook, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -54,9 +55,7 @@ describe('useReturnUrl', () => {
   it('adds a link for the scope in virtual mode, and changes nothing else', () => {
     const { result } = renderReturnUrl({ routing: 'virtual', path: '/user' });
 
-    expect(result.current.returnUrl('security')).toBe(
-      `${window.location.origin}/page?q=a+b&__clerk_link.user=security#top`,
-    );
+    expect(result.current.returnUrl('security')).toBe(`${window.location.origin}/page?q=a+b&l.user=security#top`);
     expect(url()).toBe('/page?q=a+b#top');
     expect(result.current.entries.size).toBe(0);
   });
@@ -83,20 +82,53 @@ describe('useReturnUrl', () => {
   it('uses the base of the scope it is under', () => {
     const { result } = renderReturnUrl({ routing: 'virtual', path: '/modal/user' });
 
-    expect(relative(result.current.returnUrl('account'))).toBe('/page?q=a+b&__clerk_link.modal.user=account#top');
+    expect(relative(result.current.returnUrl('account'))).toBe('/page?q=a+b&l.modal.user=account#top');
   });
 
   it('names the link the same whatever the provider’s query prefix is', () => {
     const { result } = renderReturnUrl({ routing: 'virtual', path: '/user' }, { keyPrefix: { query: 'app' } });
 
+    expect(relative(result.current.returnUrl('security'))).toBe('/page?q=a+b&l.user=security#top');
+  });
+
+  it('links an owner at the root base with the prefix and a dot', () => {
+    const { result } = renderReturnUrl({ routing: 'virtual', path: '/' });
+
+    expect(relative(result.current.returnUrl('security'))).toBe('/page?q=a+b&l.=security#top');
+  });
+
+  it('names the link with the link prefix the app configures, and the link comes back to its route', async () => {
+    const routing: RoutingOptions = { keyPrefix: { link: 'back' } };
+    const { result, unmount } = renderReturnUrl({ routing: 'virtual', path: '/user' }, routing);
+
+    const returned = relative(result.current.returnUrl('security'));
+    expect(returned).toBe('/page?q=a+b&back.user=security#top');
+    unmount();
+
+    window.history.replaceState(null, '', returned);
+    renderReturnUrl({ routing: 'virtual', path: '/user' }, routing);
+    await flush();
+
+    expect(route()).toBe('security');
+    expect(url()).toBe('/page?q=a+b#top');
+  });
+
+  it('names the link with Clerk’s prefix, and warns, when the link prefix is the query prefix', () => {
+    const warn = vi.spyOn(logger, 'warnOnce').mockImplementation(() => {});
+    const { result } = renderReturnUrl(
+      { routing: 'virtual', path: '/user' },
+      { keyPrefix: { query: 'app', link: 'app' } },
+    );
+
     expect(relative(result.current.returnUrl('security'))).toBe('/page?q=a+b&__clerk_link.user=security#top');
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('the same as routing.keyPrefix.query'));
   });
 
   it('builds the parts of a route with params', () => {
     const { result } = renderReturnUrl({ routing: 'virtual', path: '/user' });
 
     expect(relative(result.current.returnUrl('statement', { statementId: 'st 1' }))).toBe(
-      '/page?q=a+b&__clerk_link.user=billing%2Fstatement%2Fst%25201#top',
+      '/page?q=a+b&l.user=billing%2Fstatement%2Fst%25201#top',
     );
   });
 
@@ -104,7 +136,7 @@ describe('useReturnUrl', () => {
     const { result } = renderReturnUrl({ routing: 'virtual', path: '/user' });
     window.history.replaceState(null, '', '/elsewhere');
 
-    expect(relative(result.current.returnUrl('security'))).toBe('/elsewhere?__clerk_link.user=security');
+    expect(relative(result.current.returnUrl('security'))).toBe('/elsewhere?l.user=security');
   });
 
   it('throws without a browser window', () => {
@@ -158,7 +190,7 @@ describe('useReturnUrl under a Next.js basePath', () => {
     const { result, unmount } = renderReturnUrl({ routing: 'virtual', path: '/user' }, basePathRouting);
 
     const returned = relative(result.current.returnUrl('security'));
-    expect(returned).toBe('/docs/settings?q=1&__clerk_link.user=security#top');
+    expect(returned).toBe('/docs/settings?q=1&l.user=security#top');
     unmount();
 
     window.history.replaceState(null, '', returned);
@@ -221,7 +253,7 @@ describe('useReturnUrl with a key prefix', () => {
     const { result, unmount } = renderReturnUrl({ routing: 'virtual', path: '/user' }, prefixed);
 
     const returned = relative(result.current.returnUrl('security'));
-    expect(returned).toBe('/page?q=a+b&__clerk_link.user=security#top');
+    expect(returned).toBe('/page?q=a+b&l.user=security#top');
     unmount();
 
     window.history.replaceState(null, '', returned);

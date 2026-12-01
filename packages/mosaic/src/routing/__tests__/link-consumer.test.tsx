@@ -116,7 +116,7 @@ describe('a link in the query string', () => {
   });
 
   it('is followed by an owner at the root base', async () => {
-    window.history.replaceState(null, '', '/page?__clerk_link=security');
+    window.history.replaceState(null, '', '/page?__clerk_link.=security');
     render(
       <Page>
         <Owner
@@ -371,6 +371,72 @@ describe('a link in the query string', () => {
 
     expect(route()).toBe('security');
     expect(url()).toBe('/page?a=1');
+  });
+
+  it.each([
+    { name: 'the app’s link prefix', routing: {}, link: 'l.user' },
+    { name: 'a link prefix the app configures', routing: { keyPrefix: { link: 'back' } }, link: 'back.user' },
+  ] satisfies { name: string; routing: RoutingOptions; link: string }[])(
+    'is read under $name as well as Clerk’s',
+    async ({ routing, link }) => {
+      window.history.replaceState(null, '', `/page?${link}=security&a=1`);
+      render(
+        <Page routing={routing}>
+          <Owner routing='virtual' />
+        </Page>,
+      );
+      await flush();
+
+      expect(route()).toBe('security');
+      expect(url()).toBe('/page?a=1');
+    },
+  );
+
+  it('follows the later of two links to one base under different prefixes and removes both', async () => {
+    window.history.replaceState(null, '', '/page?__clerk_link.user=security&a=1&l.user=');
+    render(
+      <Page>
+        <Owner routing='virtual' />
+      </Page>,
+    );
+    await flush();
+
+    expect(route()).toBe('index');
+    expect(url()).toBe('/page?a=1');
+  });
+
+  it('leaves a param named only by the link prefix to the host', async () => {
+    window.history.replaceState(null, '', '/page?l=security');
+    render(
+      <Page>
+        <Owner
+          routing='virtual'
+          path='/'
+        />
+      </Page>,
+    );
+    await flush();
+
+    expect(route('/')).toBe('index');
+    expect(url()).toBe('/page?l=security');
+  });
+
+  it('leaves a query-mode param in the URL when the link prefix is the query prefix', async () => {
+    const warn = vi.spyOn(logger, 'warnOnce').mockImplementation(() => {});
+    window.history.replaceState(null, '', '/page?app.user=security&__clerk_link.organization=security');
+    render(
+      <Page routing={{ keyPrefix: { query: 'app', link: 'app' } }}>
+        <Owner
+          routing='virtual'
+          path='/organization'
+        />
+      </Page>,
+    );
+    await flush();
+
+    expect(route('/organization')).toBe('security');
+    expect(url()).toBe('/page?app.user=security');
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('the same as routing.keyPrefix.query'));
   });
 
   it('is applied once, so a later navigation inside its owner stands', async () => {

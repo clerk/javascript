@@ -104,8 +104,8 @@ export function createSegmentCodec(mode: UrlRoutingMode, basePath: string, prefi
   }
 }
 
-export function createLinkCodec(basePath: string): SegmentCodec {
-  return createParamCodec('search', linkKey(basePath));
+export function createLinkCodec(prefix: string, basePath: string): SegmentCodec {
+  return createParamCodec('search', linkKey(prefix, basePath));
 }
 
 export function urlOf({ pathname, search, hash }: HostUrl): string {

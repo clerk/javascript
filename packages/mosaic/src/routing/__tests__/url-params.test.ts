@@ -133,25 +133,29 @@ describe('writeParam', () => {
 });
 
 describe('links', () => {
+  const prefixes = ['__clerk_link', 'l'];
+
   it.each([
-    { base: '/user', key: '__clerk_link.user' },
-    { base: '/modal/user', key: '__clerk_link.modal.user' },
-    { base: '/', key: '__clerk_link' },
-  ])('names the link for $base as $key and reads it back to that base', ({ base, key }) => {
-    expect(linkKey(base)).toBe(key);
-    expect(readLinks(new URLSearchParams([[key, 'billing/st%2F1']]).toString())).toEqual(
+    { prefix: '__clerk_link', base: '/user', key: '__clerk_link.user' },
+    { prefix: '__clerk_link', base: '/modal/user', key: '__clerk_link.modal.user' },
+    { prefix: '__clerk_link', base: '/', key: '__clerk_link.' },
+    { prefix: 'l', base: '/user', key: 'l.user' },
+    { prefix: 'l', base: '/', key: 'l.' },
+  ])('names the link for $base under $prefix as $key and reads it back to that base', ({ prefix, base, key }) => {
+    expect(linkKey(prefix, base)).toBe(key);
+    expect(readLinks(new URLSearchParams([[key, 'billing/st%2F1']]).toString(), prefixes)).toEqual(
       new Map([[base === '/' ? '' : base, ['billing', 'st/1']]]),
     );
   });
 
-  it('reads only params that are links, the last of a repeated key winning', () => {
-    const body = '__clerk_linkx.user=a&.user=b&__clerk_link.user=c&__clerk_link.user=d&q=1';
-    expect(readLinks(body)).toEqual(new Map([['/user', ['d']]]));
+  it('reads only params that are links, the last pair for a base winning whatever its prefix', () => {
+    const body = '__clerk_linkx.user=a&.user=b&__clerk_link.user=c&l.user=d&__clerk_link=e&l=f&q=1';
+    expect(readLinks(body, prefixes)).toEqual(new Map([['/user', ['d']]]));
   });
 
   it('removes every link and leaves every other param', () => {
-    expect(withoutLinks('__clerk_link.user=a&q=1&__clerk_link=b&__clerk_linkx.user=c&.user=d')).toBe(
-      'q=1&__clerk_linkx.user=c&.user=d',
-    );
+    expect(
+      withoutLinks('__clerk_link.user=a&q=1&__clerk_link.=b&l.user=c&l=d&__clerk_linkx.user=e&.user=f', prefixes),
+    ).toBe('q=1&l=d&__clerk_linkx.user=e&.user=f');
   });
 });

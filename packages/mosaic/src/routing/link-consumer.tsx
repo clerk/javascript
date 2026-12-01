@@ -9,7 +9,7 @@ import type { OwnerCounts, OwnerRegistryActions } from './owner-registry';
 import { useRoutingConfig } from './router-adapter';
 import type { KeyPrefixes, UrlRoutingMode } from './url-location';
 import { createSegmentCodec, urlOf } from './url-location';
-import { linkKey, readLinks, withoutLinks } from './url-params';
+import { LINK_PREFIX, readLinks, withoutLinks } from './url-params';
 import type { RoutingMode } from './use-mosaic-location';
 import { navigateTo, useAdapterRead, useHostPathname } from './use-mosaic-location';
 import type { HostUrl } from './window-location';
@@ -33,12 +33,13 @@ interface Waiting {
 }
 
 /**
- * Renders nothing. It reads links from the query string (`?__clerk_link.user=security`,
- * `?__clerk_link.modal.user=account`), removes them from the URL right away, and holds each one
- * until a component that owns its base is on the page. It then writes the link to that component
- * in whatever routing mode the component uses: the state for virtual mode, the URL for the others.
- * The common scenario is a return-url for a virtual mode component. A link whose component never
- * shows up on that page is dropped when the pathname changes.
+ * Renders nothing. It reads links from the query string, under the app's link prefix
+ * (`?l.user=security`, `?l.modal.user=account`) or Clerk's own (`?__clerk_link.user=security`),
+ * removes them from the URL right away, and holds each one until a component that owns its base is
+ * on the page. It then writes the link to that component in whatever routing mode the component
+ * uses: the state for virtual mode, the URL for the others. The common scenario is a return-url for
+ * a virtual mode component. A link whose component never shows up on that page is dropped when the
+ * pathname changes.
  *
  * It is a component rather than a hook so that reading the search params can suspend on its own.
  * Frameworks like Next need a Suspense boundary around that read on statically rendered pages, and
@@ -71,7 +72,7 @@ function withSegment(url: HostUrl, { base, parts, mode }: UrlLink, prefixes: Key
   const codec = createSegmentCodec(mode, base, prefixes);
   if (mode === 'path' && codec.read(url.pathname) === undefined) {
     logger.warnOnce(
-      `[Clerk] The link "${linkKey(base)}" was dropped: its component routes under "${base}" in the pathname, and the page is not under it.`,
+      `[Clerk] The link to "${base}" was dropped: its component routes under "${base}" in the pathname, and the page is not under it.`,
     );
     return url;
   }
@@ -102,18 +103,24 @@ interface Consumption {
   search: string | undefined;
   pathname: string | undefined;
   prefixes: KeyPrefixes;
+  linkPrefixes: ReadonlyArray<string>;
   actions: OwnerRegistryActions;
   replace: ((url: string) => void) | undefined;
   readUrl: Parameters<typeof navigateTo>[3];
 }
 
-function arrive(waiting: { current: Waiting }, read: { current: string | undefined }, search: string | undefined) {
+function arrive(
+  waiting: { current: Waiting },
+  read: { current: string | undefined },
+  search: string | undefined,
+  linkPrefixes: ReadonlyArray<string>,
+) {
   if (search === undefined || search === read.current) {
     return false;
   }
   read.current = search;
   let arrived = false;
-  for (const [base, parts] of readLinks(search)) {
+  for (const [base, parts] of readLinks(search, linkPrefixes)) {
     waiting.current.links.set(base, parts);
     arrived = true;
   }
@@ -123,7 +130,7 @@ function arrive(waiting: { current: Waiting }, read: { current: string | undefin
 function consume(
   waiting: { current: Waiting },
   read: { current: string | undefined },
-  { search, pathname, prefixes, actions, replace, readUrl }: Consumption,
+  { search, pathname, prefixes, linkPrefixes, actions, replace, readUrl }: Consumption,
 ) {
   if (pathname !== waiting.current.on) {
     waiting.current =
@@ -131,7 +138,7 @@ function consume(
         ? { ...waiting.current, on: pathname, heading: undefined }
         : { links: new Map(), on: pathname, heading: undefined };
   }
-  const arrived = arrive(waiting, read, search);
+  const arrived = arrive(waiting, read, search, linkPrefixes);
   const modes = modeByBase(actions.owners());
   const urlLinks: UrlLink[] = [];
   for (const link of takeOwned(waiting.current.links, modes)) {
@@ -146,7 +153,7 @@ function consume(
   }
   navigateTo(
     from => {
-      const stripped = arrived ? { ...from, search: withoutLinks(from.search) } : from;
+      const stripped = arrived ? { ...from, search: withoutLinks(from.search, linkPrefixes) } : from;
       const url = urlLinks.reduce((url, link) => withSegment(url, link, prefixes), stripped);
       if (url.pathname !== from.pathname) {
         waiting.current.heading = url.pathname;
@@ -160,7 +167,7 @@ function consume(
 }
 
 function ConsumeLinks({ owners, actions }: LinkConsumerProps) {
-  const { reads, replace, readUrl, queryPrefix, hashPrefix } = useRoutingConfig();
+  const { reads, replace, readUrl, queryPrefix, hashPrefix, linkPrefix } = useRoutingConfig();
   const fromAdapter = useAdapterRead(reads.useSearchParams, '?');
   const fromWindow = useWindowUrl(true)?.search;
   const search = fromAdapter ?? fromWindow;
@@ -181,6 +188,7 @@ function ConsumeLinks({ owners, actions }: LinkConsumerProps) {
           search,
           pathname,
           prefixes: { query: queryPrefix, hash: hashPrefix },
+          linkPrefixes: [LINK_PREFIX, linkPrefix],
           actions,
           replace,
           readUrl,
@@ -190,7 +198,7 @@ function ConsumeLinks({ owners, actions }: LinkConsumerProps) {
     return () => {
       live = false;
     };
-  }, [search, pathname, owners, queryPrefix, hashPrefix, actions, replace, readUrl]);
+  }, [search, pathname, owners, queryPrefix, hashPrefix, linkPrefix, actions, replace, readUrl]);
 
   return null;
 }

@@ -26,23 +26,19 @@ export function paramKey(prefix: string, base: string): string {
 
 export const LINK_PREFIX = '__clerk_link';
 
-export function linkKey(base: string): string {
-  return LINK_PREFIX + normalizeBase(base).replaceAll('/', '.');
+export function linkKey(prefix: string, base: string): string {
+  return prefix + (normalizeBase(base) || '/').replaceAll('/', '.');
 }
 
-function linkBase(key: string): string | undefined {
-  if (key === LINK_PREFIX) {
-    return '';
-  }
-  return key.startsWith(`${LINK_PREFIX}.`)
-    ? normalizeBase(key.slice(LINK_PREFIX.length).replaceAll('.', '/'))
-    : undefined;
+function linkBase(prefixes: ReadonlyArray<string>, key: string): string | undefined {
+  const prefix = prefixes.find(prefix => key.startsWith(`${prefix}.`));
+  return prefix === undefined ? undefined : normalizeBase(key.slice(prefix.length).replaceAll('.', '/'));
 }
 
-export function readLinks(body: string): Map<string, SegmentParts> {
+export function readLinks(body: string, prefixes: ReadonlyArray<string>): Map<string, SegmentParts> {
   const links = new Map<string, SegmentParts>();
   for (const [key, value] of new URLSearchParams(body)) {
-    const base = linkBase(key);
+    const base = linkBase(prefixes, key);
     if (base !== undefined) {
       links.set(base, decodeParts(value));
     }
@@ -50,10 +46,10 @@ export function readLinks(body: string): Map<string, SegmentParts> {
   return links;
 }
 
-export function withoutLinks(body: string): string {
+export function withoutLinks(body: string, prefixes: ReadonlyArray<string>): string {
   const params = new URLSearchParams(body);
   for (const key of [...params.keys()]) {
-    if (linkBase(key) !== undefined) {
+    if (linkBase(prefixes, key) !== undefined) {
       params.delete(key);
     }
   }

@@ -218,10 +218,10 @@ export type ReturnUrl<Routes extends RouteTable> = <Name extends RouteName<Route
 
 function returnCodec(
   { routing, path = '/' }: MosaicLocationOptions,
-  { queryPrefix, hashPrefix }: RoutingConfig,
+  { queryPrefix, hashPrefix, linkPrefix }: RoutingConfig,
 ): SegmentCodec {
   return routing === 'virtual'
-    ? createLinkCodec(path)
+    ? createLinkCodec(linkPrefix, path)
     : createSegmentCodec(routing, path, { query: queryPrefix, hash: hashPrefix });
 }
 
