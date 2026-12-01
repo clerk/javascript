@@ -144,13 +144,14 @@ export function InteractiveAvatars(props: Record<string, unknown>) {
       {MEMBERS.slice(0, VISIBLE).map(member => (
         <Avatar.Root
           key={member.id}
+          aria-label={member.name}
           render={<button type='button' />}
         >
           <Avatar.Image
             src={member.imageUrl}
-            alt={member.name}
+            alt=''
           />
-          <Avatar.Fallback />
+          <Avatar.Fallback>{member.name.slice(0, 1)}</Avatar.Fallback>
         </Avatar.Root>
       ))}
       <AvatarGroup.Overflow
