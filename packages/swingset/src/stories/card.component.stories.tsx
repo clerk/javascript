@@ -105,7 +105,7 @@ export function Default(props: Record<string, unknown>) {
             />
           ))}
         </ProviderButtonGroup>
-        <Separator spacing='tight'>or</Separator>
+        <Separator>or</Separator>
         <Field.Root>
           <Field.Header>
             <Field.Label>{identifier === 'email' ? 'Email address' : 'Phone number'}</Field.Label>
