@@ -189,27 +189,25 @@ describe('assertHeaderAlgorithm(alg)', () => {
     expect(() => assertHeaderAlgorithm('RS256')).not.toThrow();
     expect(() => assertHeaderAlgorithm('RS384')).not.toThrow();
     expect(() => assertHeaderAlgorithm('RS512')).not.toThrow();
+    expect(() => assertHeaderAlgorithm('ES256')).not.toThrow();
   });
 
   it('throws error if algorithm is missing', () => {
-    expect(() => assertHeaderAlgorithm('')).toThrow(`Invalid JWT algorithm "". Supported: RS256,RS384,RS512.`);
+    expect(() => assertHeaderAlgorithm('')).toThrow(`Invalid JWT algorithm "". Supported: RS256,RS384,RS512,ES256.`);
   });
 
   it('throws error if algorithm is not supported', () => {
-    expect(() => assertHeaderAlgorithm('ES256')).toThrow(
-      `Invalid JWT algorithm "ES256". Supported: RS256,RS384,RS512.`,
-    );
     expect(() => assertHeaderAlgorithm('ES384')).toThrow(
-      `Invalid JWT algorithm "ES384". Supported: RS256,RS384,RS512.`,
+      `Invalid JWT algorithm "ES384". Supported: RS256,RS384,RS512,ES256.`,
     );
     expect(() => assertHeaderAlgorithm('ES512')).toThrow(
-      `Invalid JWT algorithm "ES512". Supported: RS256,RS384,RS512.`,
+      `Invalid JWT algorithm "ES512". Supported: RS256,RS384,RS512,ES256.`,
     );
     expect(() => assertHeaderAlgorithm('PS512')).toThrow(
-      `Invalid JWT algorithm "PS512". Supported: RS256,RS384,RS512.`,
+      `Invalid JWT algorithm "PS512". Supported: RS256,RS384,RS512,ES256.`,
     );
     expect(() => assertHeaderAlgorithm('Aloha')).toThrow(
-      `Invalid JWT algorithm "Aloha". Supported: RS256,RS384,RS512.`,
+      `Invalid JWT algorithm "Aloha". Supported: RS256,RS384,RS512,ES256.`,
     );
   });
 });

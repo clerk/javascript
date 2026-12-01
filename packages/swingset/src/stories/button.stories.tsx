@@ -253,6 +253,35 @@ export function IconSizes(props: Record<string, unknown>) {
   );
 }
 
+const buttonThemes = [
+  { name: 'Default', style: {} },
+  { name: 'Pill corners', style: { '--cl-radius-md': '999px' } },
+];
+
+export function Theming(props: Record<string, unknown>) {
+  const label = { fontSize: 12, color: '#71717a', alignSelf: 'center' } as const;
+  return (
+    <div style={{ display: 'grid', gap: 12, gridTemplateColumns: 'max-content max-content', alignItems: 'center' }}>
+      {buttonThemes.map(theme => (
+        <React.Fragment key={theme.name}>
+          <span style={label}>{theme.name}</span>
+          <div style={{ ...theme.style, display: 'flex', gap: 8, alignItems: 'center' }}>
+            <Button {...knobsAsProps(props)}>
+              <Icon glyph={Checkmark} />
+              Approve
+            </Button>
+            <Button {...knobsAsProps(props)}>No icon</Button>
+            <Button {...knobsAsProps(props)}>
+              Options
+              <Icon glyph={ChevronDown} />
+            </Button>
+          </div>
+        </React.Fragment>
+      ))}
+    </div>
+  );
+}
+
 // `fullWidth` in a narrow container is what constrains the width — a button sizes to its own
 // content otherwise (`flex-shrink: 0`), so there'd be nothing to truncate against. The icon
 // keeps its size and only the label gives way.
