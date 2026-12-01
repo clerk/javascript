@@ -97,6 +97,12 @@ export function RouteProbe() {
       >
         Open the enterprise connections route
       </button>
+      <button
+        type='button'
+        onClick={() => write('/sign-up', ['choose-wallet'])}
+      >
+        Open the wallet chooser route
+      </button>
     </>
   );
 }

@@ -162,6 +162,7 @@ export function SignUpView(props: SignUpViewProps) {
                 <AuthWallets
                   messages={{ ...m.wallets, backButton: m.back, pendingLabel: m.verifying, loading: m.loading }}
                   wallets={wallets.options}
+                  loading={wallets.loading}
                   globalErrorMessage={wallets.globalErrorMessage}
                   pendingWalletId={wallets.pendingWalletId}
                   isDisabled={wallets.isDisabled}

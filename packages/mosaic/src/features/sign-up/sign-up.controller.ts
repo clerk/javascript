@@ -3,6 +3,7 @@ import { flushSync } from 'react-dom';
 
 import type { AuthActionBlockedDetails, AuthProvider } from '../../blocks/auth';
 import { usePendingAction } from '../../hooks/use-pending-action';
+import { useSolanaWallets } from '../../hooks/use-solana-wallets';
 import type { ErrorDescription } from '../../localization';
 import { useErrorText } from '../../localization';
 import { setup } from '../../machine/setup';
@@ -260,7 +261,10 @@ function screenFor(
   if (route === undefined || (route === 'enterpriseConnections' && !hasConnections)) {
     return 'startOver';
   }
-  if (isBlocked && (route === 'start' || route === 'protectCheck' || route === 'continueProtectCheck')) {
+  if (
+    isBlocked &&
+    (route === 'start' || route === 'wallets' || route === 'protectCheck' || route === 'continueProtectCheck')
+  ) {
     return 'actionBlocked';
   }
   if (route !== 'start') {
@@ -269,8 +273,11 @@ function screenFor(
   return instance.signUpMode === 'public' || attempt.ticket ? 'start' : instance.signUpMode;
 }
 
-function routeFacts({ verification }: SignUpReadyModel): SignUpRouteFacts {
-  return { hasEmailLink: Boolean(verification.emailLink?.target) };
+function routeFacts({ verification, details }: SignUpReadyModel): SignUpRouteFacts {
+  return {
+    hasEmailLink: Boolean(verification.emailLink?.target),
+    canChooseWallet: details.web3Providers.some(provider => provider.walletPicker),
+  };
 }
 
 function redeemsTicket(
@@ -438,6 +445,7 @@ export function useSignUpController(
       }));
 
   useRouteGuard({ route, go }, correctedRoute);
+  const solanaWallets = useSolanaWallets({ enabled: correctedRoute === 'wallets' });
 
   const advance = (result: SignUpCreateResult) => {
     if (result.type === 'blocked') {
@@ -522,6 +530,9 @@ export function useSignUpController(
     onNext: next,
     onSignIn: navigation.goToSignIn,
     startEnterpriseSso: attempt.startEnterpriseSso,
+    solanaWallets,
+    onChooseWallet: () => go('wallets'),
+    onLeaveWallets: () => go('start'),
   });
   // The form outlives its screens. Any route change off it, ours or the host's, clears the password, and leaving
   // start ends a phone channel such as WhatsApp picked there.
@@ -579,6 +590,7 @@ export function useSignUpController(
       onSignIn: navigation.goToSignIn,
     },
     actionBlocked: blockedDetails,
+    wallets: details.wallets,
     emailLinkStatus: shownEmailLinkStatus,
     enterpriseConnections: connections && {
       options: connections,

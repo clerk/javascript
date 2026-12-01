@@ -165,7 +165,7 @@ export interface SignUpDetailsModel {
     strategy: OAuthStrategy,
     options: { legalAccepted?: boolean; continueSignUp: boolean },
   ) => Promise<SignUpCreateResult | undefined>;
-  web3Providers: Array<AuthProvider & { id: Web3Strategy }>;
+  web3Providers: Array<AuthProvider & { id: Web3Strategy; walletPicker?: 'solana' }>;
   web3: (
     strategy: Web3Strategy,
     options: { legalAccepted?: boolean; walletName?: string },
@@ -620,7 +620,18 @@ export function useSignUpModel({
     ? []
     : userSettings.web3FirstFactors.flatMap(strategy => {
         const known = WEB3_PROVIDERS.find(provider => provider.strategy === strategy);
-        return known ? [{ id: strategy, name: known.name, iconUrl: iconImageUrl(known.provider) }] : [];
+        if (!known) {
+          return [];
+        }
+        const { name, provider } = known;
+        return [
+          {
+            id: strategy,
+            name,
+            iconUrl: iconImageUrl(provider),
+            walletPicker: provider === 'solana' ? provider : undefined,
+          },
+        ];
       });
 
   const authenticateWithWeb3 = async (

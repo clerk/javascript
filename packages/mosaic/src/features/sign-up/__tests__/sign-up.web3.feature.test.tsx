@@ -6,11 +6,13 @@ import { deferred } from '../../../__tests__/async';
 import { type FakeFapiSeed, holdRequests, serveFapi, worker } from '../../../__tests__/feature/fake-fapi';
 import { web3Signature } from '../../../__tests__/feature/fake-fapi/sign-up';
 import { renderWithClerk } from '../../../__tests__/feature/render';
-import { stubEvmModules } from '../../../__tests__/feature/wallets';
+import { registerWallets, stubEvmModules } from '../../../__tests__/feature/wallets';
 import { SignUp } from '../sign-up';
 import { continueButton, EMAIL, emailField, RouteProbe, watchFor, web3Environment } from './sign-up.fixtures';
 
 const WALLET = '0x52908400098527886E0F7030069857D2E4169EE7';
+const SOLANA_WALLET = 'So11111111111111111111111111111111111111112';
+const NO_SOLANA_WALLET = 'No Solana Web3 wallets detected.';
 const MISSING_WALLET = 'A Web3 Wallet extension cannot be found. Please install one to continue.';
 const REJECTED = 'You have rejected the signature request. Please try again to continue.';
 const GENERIC = 'Something went wrong. Please try again.';
@@ -371,5 +373,227 @@ describe('when the wallet cannot sign up', () => {
 
     await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent(GENERIC));
     expect(screen.queryByText('The wallet crashed')).toBeNull();
+  });
+});
+
+function solanaWallet(
+  name: string,
+  {
+    features = ['standard:connect', 'solana:signMessage'],
+    chains = ['solana:mainnet'],
+    sign,
+  }: {
+    features?: Array<'standard:connect' | 'solana:signMessage'>;
+    chains?: Array<`${string}:${string}`>;
+    sign?: () => Promise<never>;
+  } = {},
+) {
+  const account = {
+    address: SOLANA_WALLET,
+    publicKey: new Uint8Array(32),
+    chains,
+    features: ['solana:signMessage' as const],
+  };
+  const connect = { version: '1.0.0' as const, connect: () => Promise.resolve({ accounts: [account] }) };
+  const signMessage = {
+    version: '1.0.0' as const,
+    signMessage: ({ message }: { message: Uint8Array }) =>
+      sign?.() ??
+      Promise.resolve([
+        { signature: new TextEncoder().encode(web3Signature(SOLANA_WALLET, new TextDecoder().decode(message))) },
+      ]),
+  };
+  return {
+    version: '1.0.0' as const,
+    name,
+    icon: 'data:image/svg+xml;base64,' as const,
+    chains,
+    accounts: [account],
+    features: {
+      ...(features.includes('standard:connect') ? { 'standard:connect': connect } : {}),
+      ...(features.includes('solana:signMessage') ? { 'solana:signMessage': signMessage } : {}),
+    },
+  };
+}
+
+function installSolanaWallets(...wallets: Array<ReturnType<typeof solanaWallet>>) {
+  const unregister = registerWallets(...wallets);
+  onTestFinished(unregister);
+}
+
+const solanaEnvironment = () => web3Environment(['web3_metamask_signature', 'web3_solana_signature']);
+
+const chooser = () => screen.findByRole('heading', { name: 'Sign up with Solana' });
+
+describe('opening the wallet chooser route without a Solana wallet to choose', () => {
+  it('shows the start screen when the instance has no Solana sign-in', async () => {
+    serveFapi({ environment: web3Environment(['web3_metamask_signature']) });
+    await renderWithClerk(
+      <>
+        <SignUp />
+        <RouteProbe />
+      </>,
+    );
+    const user = userEvent.setup();
+    await walletButton(/MetaMask/);
+
+    await user.click(screen.getByRole('button', { name: 'Open the wallet chooser route' }));
+
+    expect(await screen.findByRole('heading', { name: 'Create your account' })).toBeInTheDocument();
+    expect(await walletButton(/MetaMask/)).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Sign up with Solana' })).toBeNull();
+  });
+
+  it('shows the start screen during an invitation sign-up', async () => {
+    window.history.replaceState(null, '', `${window.location.pathname}?__clerk_ticket=tkt_wallet`);
+    serveFapi({
+      environment: web3Environment(['web3_solana_signature'], {
+        attributes: {
+          email_address: { required: true },
+          password: { required: true },
+          web3_wallet: { required: false },
+        },
+      }),
+      signUp: { tickets: { tkt_wallet: { emailAddress: EMAIL } } },
+    });
+    await renderWithClerk(
+      <>
+        <SignUp />
+        <RouteProbe />
+      </>,
+    );
+    const user = userEvent.setup();
+    await screen.findByRole('heading', { name: 'Fill in missing fields' });
+
+    await user.click(screen.getByRole('button', { name: 'Open the wallet chooser route' }));
+
+    expect(await screen.findByRole('heading', { name: 'Create your account' })).toBeInTheDocument();
+    expect(emailField()).toHaveValue(EMAIL);
+    expect(screen.queryByRole('heading', { name: 'Sign up with Solana' })).toBeNull();
+  });
+});
+
+describe('signing up with a Solana wallet', () => {
+  it('lists only the installed wallets that can sign in with Solana, and wallets installed while it is open', async () => {
+    installSolanaWallets(
+      solanaWallet('Phantom'),
+      solanaWallet('Viewer', { features: ['standard:connect'] }),
+      solanaWallet('Ethereum only', { chains: ['eip155:1'] }),
+    );
+    const { user } = await renderWeb3SignUp({ environment: solanaEnvironment() });
+
+    await user.click(await walletButton(/Solana/));
+
+    expect(await chooser()).toBeInTheDocument();
+    expect(await walletButton(/Phantom/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Viewer/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Ethereum only/ })).toBeNull();
+
+    installSolanaWallets(solanaWallet('Backpack'));
+
+    expect(await walletButton('Backpack')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Phantom' })).toBeInTheDocument();
+  });
+
+  it('says when no Solana wallet is installed, with a link to get one', async () => {
+    const { user } = await renderWeb3SignUp({ environment: solanaEnvironment() });
+
+    await user.click(await walletButton(/Solana/));
+
+    expect(await screen.findByText(NO_SOLANA_WALLET, { exact: false })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'wallet extension' })).toHaveAttribute(
+      'href',
+      'https://solana.com/solana-wallets',
+    );
+  });
+
+  it('signs up with the wallet the user picks, signing the message Clerk issued', async () => {
+    installSolanaWallets(solanaWallet('Phantom'), solanaWallet('Backpack'));
+    const requests = recordAuthRequests();
+    const { fapi, user, navigate } = await renderWeb3SignUp({ environment: solanaEnvironment() });
+
+    await user.click(await walletButton(/Solana/));
+    await user.click(await walletButton('Phantom'));
+
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith(expect.stringContaining('/welcome')));
+    expect(requests).toEqual([
+      'POST /v1/client/sign_ins',
+      'POST /v1/client/sign_ups',
+      'POST /v1/client/sign_ups/:id/prepare_verification',
+      'POST /v1/client/sign_ups/:id/attempt_verification',
+    ]);
+    expect(fapi.signUp.creations[0].get('web3_wallet')).toBe(SOLANA_WALLET);
+    expect(fapi.signUp.preparations).toEqual(['web3_solana_signature']);
+    expect(fapi.client.sessions[0].user.web3_wallets.map(({ web3_wallet }) => web3_wallet)).toEqual([SOLANA_WALLET]);
+  });
+
+  it('sends the legal consent from the start screen and asks for the fields the instance still needs', async () => {
+    installSolanaWallets(solanaWallet('Phantom'));
+    const { fapi, user } = await renderWeb3SignUp({
+      environment: web3Environment(['web3_solana_signature'], {
+        attributes: {
+          email_address: { required: true },
+          password: { required: true },
+          web3_wallet: { required: false },
+        },
+        user_settings: {
+          sign_up: {
+            allowlist_only: false,
+            progressive: true,
+            captcha_enabled: false,
+            mode: 'public',
+            legal_consent_enabled: true,
+          },
+        },
+      }),
+    });
+
+    await user.click(await screen.findByRole('checkbox'));
+    await user.click(await walletButton(/Solana/));
+    await user.click(await walletButton(/Phantom/));
+
+    expect(await screen.findByRole('heading', { name: 'Fill in missing fields' })).toBeInTheDocument();
+    expect(fapi.signUp.creations[0].get('legal_accepted')).toBe('true');
+    expect(screen.getByRole('textbox', { name: 'Email address' })).toBeInTheDocument();
+  });
+
+  it('goes back to the start screen', async () => {
+    installSolanaWallets(solanaWallet('Phantom'));
+    const { user } = await renderWeb3SignUp({ environment: solanaEnvironment() });
+
+    await user.click(await walletButton(/Solana/));
+    await chooser();
+    await user.click(screen.getByRole('button', { name: 'Back' }));
+
+    expect(await screen.findByRole('heading', { name: 'Create your account' })).toBeInTheDocument();
+    expect(await walletButton(/MetaMask/)).toBeInTheDocument();
+  });
+
+  it('shows the blocked notice in place of the chooser when Clerk blocks the sign-up', async () => {
+    installSolanaWallets(solanaWallet('Phantom'));
+    const { user } = await renderWeb3SignUp({
+      environment: solanaEnvironment(),
+      signUp: { blocked: { trace_id: 'trace_123', title: 'Request blocked', description: 'Contact support.' } },
+    });
+
+    await user.click(await walletButton(/Solana/));
+    await user.click(await walletButton(/Phantom/));
+
+    expect(await screen.findByRole('heading', { name: 'Request blocked' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Sign up with Solana' })).toBeNull();
+  });
+
+  it('says the user rejected the signature and keeps the chooser open', async () => {
+    installSolanaWallets(
+      solanaWallet('Phantom', { sign: () => Promise.reject(new Error('User rejected the request.')) }),
+    );
+    const { user } = await renderWeb3SignUp({ environment: solanaEnvironment() });
+
+    await user.click(await walletButton(/Solana/));
+    await user.click(await walletButton(/Phantom/));
+
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent(REJECTED));
+    expect(screen.getByRole('heading', { name: 'Sign up with Solana' })).toBeInTheDocument();
+    expect(await walletButton(/Phantom/)).toBeEnabled();
   });
 });

@@ -13,6 +13,7 @@ export const signUpRoutes = {
   continueVerifyEmail: 'continue/verify-email-address',
   continueVerifyPhone: 'continue/verify-phone-number',
   enterpriseConnections: 'enterprise-connections',
+  wallets: 'choose-wallet',
   protectCheck: 'protect-check',
   continueProtectCheck: 'continue/protect-check',
   taskChooseOrganization: 'tasks/choose-organization',
@@ -32,6 +33,7 @@ export function detailsRouteFor(route: SignUpRoute): 'start' | 'continue' {
 export function isSignedOutOnlyRoute(route: SignUpRoute): boolean {
   return (
     route === 'start' ||
+    route === 'wallets' ||
     route === 'enterpriseConnections' ||
     route === 'protectCheck' ||
     route === 'continueProtectCheck'
@@ -62,10 +64,11 @@ export function routeFor(step: SignUpNextStep, from: SignUpRoute): SignUpRoute |
 
 export interface SignUpRouteFacts {
   hasEmailLink: boolean;
+  canChooseWallet: boolean;
 }
 
 function allowedRoute(route: SignUpRoute, step: SignUpNextStep, { hasEmailLink }: SignUpRouteFacts): boolean {
-  if (route === 'start' || step.type === 'complete' || step.type === 'transfer') {
+  if (route === 'start' || route === 'wallets' || step.type === 'complete' || step.type === 'transfer') {
     return true;
   }
   if (
@@ -95,7 +98,7 @@ export function correctRoute(
 ): SignUpRoute | undefined {
   switch (override.type) {
     case 'none':
-      return stepRoute(route, step, facts);
+      return stepRoute(route === 'wallets' && !facts.canChooseWallet ? 'start' : route, step, facts);
     case 'task':
       return 'taskChooseOrganization';
     case 'hold':
