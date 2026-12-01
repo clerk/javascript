@@ -7,7 +7,7 @@ export const styles = stylex.create({
     display: 'block',
   },
   image: {
-    blockSize: space['12'],
+    blockSize: space['10'],
     display: 'block',
     inlineSize: 'auto',
     maxInlineSize: space['40'],
@@ -16,6 +16,6 @@ export const styles = stylex.create({
   sized: (ratio: number) => ({
     aspectRatio: ratio,
     blockSize: 'auto',
-    inlineSize: `min(${space['40']}, ${space['12']} * ${ratio})`,
+    inlineSize: `min(${space['40']}, clamp(${space['6']} * ${ratio}, ${space['10']}, ${space['10']} * ${ratio}))`,
   }),
 });

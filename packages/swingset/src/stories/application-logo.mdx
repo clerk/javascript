@@ -27,7 +27,7 @@ const logo = applicationLogo(environment.displayConfig);
 </Card.Root>;
 ```
 
-The image is 48px tall and up to 160px wide, scaled with `object-fit: contain`. The height is reserved before the image loads, so the card does not move when it arrives.
+The image is up to 40px tall and 160px wide, scaled with `object-fit: contain`. With `size`, the box is reserved before the image loads: square and tall logos are 40px tall, and wide logos shrink toward 24px tall. Without `size`, a 40px tall box is reserved.
 
 ## Wide logo
 
@@ -68,7 +68,7 @@ An image that fails to load removes the logo.
 | `src`  | `string`                            | — (required) | The logo's URL.                                                                                               |
 | `alt`  | `string`                            | — (required) | The application's name.                                                                                       |
 | `href` | `string`                            | —            | The home URL. Without it, the logo is no link.                                                                |
-| `size` | `{ width: number; height: number }` | —            | The logo's pixel size. With it, the box matches the logo before it loads. Without it, a 48px box is reserved. |
+| `size` | `{ width: number; height: number }` | —            | The logo's pixel size. With it, the box matches the logo before it loads. Without it, a 40px box is reserved. |
 
 ## Styling
 

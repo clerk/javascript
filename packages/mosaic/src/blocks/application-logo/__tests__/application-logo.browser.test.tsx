@@ -26,7 +26,7 @@ describe('ApplicationLogo sizing', () => {
         alt='Acme'
       />,
     );
-    expect(box(screen.getByRole('img', { name: 'Acme' })).height).toBe(48);
+    expect(box(screen.getByRole('img', { name: 'Acme' })).height).toBe(40);
   });
 
   it('scales a square logo to the reserved height', async () => {
@@ -37,7 +37,7 @@ describe('ApplicationLogo sizing', () => {
       />,
     );
     const image = screen.getByRole('img', { name: 'Acme' });
-    await waitFor(() => expect(box(image)).toEqual({ width: 48, height: 48 }));
+    await waitFor(() => expect(box(image)).toEqual({ width: 40, height: 40 }));
   });
 
   it('caps the width of a wide logo', async () => {
@@ -48,7 +48,7 @@ describe('ApplicationLogo sizing', () => {
       />,
     );
     const image = screen.getByRole('img', { name: 'Acme' });
-    await waitFor(() => expect(box(image)).toEqual({ width: 160, height: 48 }));
+    await waitFor(() => expect(box(image)).toEqual({ width: 160, height: 40 }));
   });
 
   it('centers a linked wide logo in the card media', async () => {
@@ -74,9 +74,12 @@ describe('ApplicationLogo with a known size', () => {
   afterEach(cleanup);
 
   it.each([
-    { size: { width: 200, height: 200 }, box: { width: 48, height: 48 } },
+    { size: { width: 200, height: 200 }, box: { width: 40, height: 40 } },
+    { size: { width: 100, height: 200 }, box: { width: 20, height: 40 } },
+    { size: { width: 125, height: 100 }, box: { width: 40, height: 32 } },
+    { size: { width: 120, height: 60 }, box: { width: 48, height: 24 } },
+    { size: { width: 400, height: 100 }, box: { width: 96, height: 24 } },
     { size: { width: 1000, height: 100 }, box: { width: 160, height: 16 } },
-    { size: { width: 120, height: 60 }, box: { width: 96, height: 48 } },
   ])(
     'reserves $box.width×$box.height for a $size.width×$size.height logo before it loads',
     ({ size, box: expected }) => {
