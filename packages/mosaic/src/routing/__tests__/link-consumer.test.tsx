@@ -439,6 +439,28 @@ describe('a link in the query string', () => {
     expect(warn).toHaveBeenCalledWith(expect.stringContaining('the same as routing.keyPrefix.query'));
   });
 
+  it('reads links under the default prefix, and warns, when the link prefix has a dot', async () => {
+    const warn = vi.spyOn(logger, 'warnOnce').mockImplementation(() => {});
+    window.history.replaceState(null, '', '/page?l.user=security&app.l.organization=security');
+    render(
+      <Page routing={{ keyPrefix: { link: 'app.l' } }}>
+        <Owner routing='virtual' />
+        <Owner
+          routing='virtual'
+          path='/organization'
+        />
+      </Page>,
+    );
+    await flush();
+
+    expect(route()).toBe('security');
+    expect(route('/organization')).toBe('index');
+    expect(url()).toBe('/page?app.l.organization=security');
+    expect(warn).toHaveBeenCalledWith(
+      expect.stringContaining('routing.keyPrefix.link is "app.l", which contains a dot'),
+    );
+  });
+
   it('is applied once, so a later navigation inside its owner stands', async () => {
     window.history.replaceState(null, '', '/page?__clerk_link.user=security');
     const view = render(

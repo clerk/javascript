@@ -124,6 +124,20 @@ describe('useReturnUrl', () => {
     expect(warn).toHaveBeenCalledWith(expect.stringContaining('the same as routing.keyPrefix.query'));
   });
 
+  it.each([
+    { routing: 'query', keyPrefix: { query: 'app.q' }, returned: '/page?q=a+b&.user=security#top' },
+    { routing: 'hash', keyPrefix: { hash: 'app.h' }, returned: '/page?q=a+b#top=&.user=security' },
+  ] as const)(
+    'names the $routing param without a prefix that has a dot, and warns',
+    ({ routing, keyPrefix, returned }) => {
+      const warn = vi.spyOn(logger, 'warnOnce').mockImplementation(() => {});
+      const { result } = renderReturnUrl({ routing, path: '/user' }, { keyPrefix });
+
+      expect(relative(result.current.returnUrl('security'))).toBe(returned);
+      expect(warn).toHaveBeenCalledWith(expect.stringContaining('which contains a dot'));
+    },
+  );
+
   it('builds the parts of a route with params', () => {
     const { result } = renderReturnUrl({ routing: 'virtual', path: '/user' });
 

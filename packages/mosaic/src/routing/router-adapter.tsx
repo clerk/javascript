@@ -69,6 +69,8 @@ export interface RoutingOptions {
    * `.modal.user` for the profile modal, so a leading dot keeps them apart from the host's params.
    *
    * For example, providing `query: 'prefix'` would make `/user` be represented by `?prefix.user`.
+   * A prefix cannot contain a dot, since the first dot ends it; one that does is ignored with a
+   * warning.
    *
    * `link` names the links Mosaic writes into a return URL, `?l.user=security` for `/user`, which
    * open a component on a page whatever its mode. Mosaic also reads links named `__clerk_link`.
@@ -171,9 +173,9 @@ export function RoutingConfigProvider({
   useEffect(() => {
     queueMicrotask(markSettled);
   }, []);
-  const queryPrefix = keyPrefix?.query ?? defaultConfig.queryPrefix;
-  const hashPrefix = keyPrefix?.hash ?? defaultConfig.hashPrefix;
-  const linkPrefix = linkPrefixFor(keyPrefix?.link ?? defaultConfig.linkPrefix, queryPrefix);
+  const queryPrefix = prefixFor('query', keyPrefix?.query, defaultConfig.queryPrefix);
+  const hashPrefix = prefixFor('hash', keyPrefix?.hash, defaultConfig.hashPrefix);
+  const linkPrefix = linkPrefixFor(prefixFor('link', keyPrefix?.link, defaultConfig.linkPrefix), queryPrefix);
   const value = useMemo(
     () => ({
       reads,
@@ -189,6 +191,16 @@ export function RoutingConfigProvider({
     [reads, has, push, replace, readUrl, queryPrefix, hashPrefix, linkPrefix, modals],
   );
   return <RoutingConfigContext.Provider value={value}>{children}</RoutingConfigContext.Provider>;
+}
+
+function prefixFor(name: 'query' | 'hash' | 'link', prefix: string | undefined, fallback: string): string {
+  if (prefix === undefined || !prefix.includes('.')) {
+    return prefix ?? fallback;
+  }
+  logger.warnOnce(
+    `[Clerk] routing.keyPrefix.${name} is "${prefix}", which contains a dot. The first dot ends a prefix, so "${fallback}" will be used instead; give ${name} a prefix without dots.`,
+  );
+  return fallback;
 }
 
 function linkPrefixFor(link: string, query: string): string {
