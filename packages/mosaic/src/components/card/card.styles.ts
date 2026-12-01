@@ -20,6 +20,7 @@ const EDGE = 'calc(var(--_cl-card-inset) - var(--_cl-card-gap) / 2)';
 
 export const root = stylex.create({
   base: {
+    '--_cl-card-inset': 'var(--_cl-card-density-inset)',
     color: colorVars['--cl-color-foreground'],
     containerName: 'card',
     containerType: 'inline-size',
@@ -61,8 +62,16 @@ export const surface = stylex.create({
 });
 
 export const density = stylex.create({
-  default: { '--_cl-card-gap': space['4'], '--_cl-card-header-gap': space['0.5'], '--_cl-card-inset': space['5'] },
-  relaxed: { '--_cl-card-gap': space['6'], '--_cl-card-header-gap': space['1'], '--_cl-card-inset': space['8'] },
+  default: {
+    '--_cl-card-density-inset': space['5'],
+    '--_cl-card-gap': space['4'],
+    '--_cl-card-header-gap': space['0.5'],
+  },
+  relaxed: {
+    '--_cl-card-density-inset': space['8'],
+    '--_cl-card-gap': space['6'],
+    '--_cl-card-header-gap': space['1'],
+  },
 });
 
 export const rootAlign = stylex.create({
@@ -71,14 +80,14 @@ export const rootAlign = stylex.create({
 });
 
 export const flushInset = stylex.create({
-  root: { '--_cl-card-inset': '0px' },
+  root: { '--_cl-card-inset': '0px', width: 'calc(var(--_cl-card-width) - 2 * var(--_cl-card-density-inset))' },
 });
 
 // A fixed `width` capped by `max-width`, not the reverse, so a parent that sizes to its content
 // (a dialog popup) takes the card's full width rather than the width of its text.
 export const sizes = stylex.create({
-  md: { width: '26.25rem' },
-  lg: { width: '36.25rem' },
+  md: { '--_cl-card-width': '26.25rem', width: 'var(--_cl-card-width)' },
+  lg: { '--_cl-card-width': '36.25rem', width: 'var(--_cl-card-width)' },
 });
 
 const HEADER_ROW_GAP = 'var(--_cl-card-header-gap)';

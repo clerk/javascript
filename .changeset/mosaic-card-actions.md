@@ -8,6 +8,8 @@ Add `density` to `Card.Root`. `relaxed`, for a card that is the whole page like 
 
 The space between card parts is now the same whichever parts a card renders. `Card.Media` is always centered, `Card.Footer` follows `align` and makes `Text` inside `xs` by default, and `Card.Banner` fades in without scaling.
 
+A `Card` with `elevation='flush'` is narrower by the padding it drops, so its parts are as wide as in a framed card of the same `size` and `density`.
+
 A labelled `Separator` trims its label to the letters' height in browsers that support `text-box-trim`, so the content on each side sits closer to the line.
 
 Add `align` to `Field.Description`, to center it under a centered control.
