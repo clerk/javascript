@@ -8,6 +8,7 @@ import { useMessages } from '../localization';
 import { useActor } from '../machine/use-machine';
 import type { PortalContainer } from '../primitives/portal';
 import { PortalProvider } from '../primitives/portal';
+import { useOwnerRegistry } from '../routing/owner-registry';
 import { useRoutingConfig } from '../routing/router-adapter';
 import {
   useFixedRoutingMode,
@@ -69,6 +70,8 @@ export function ModalSurfaceHost<Options>({
     remount: 'Remount the provider to change it.',
   });
   const writer = useMosaicLocationWriter({ routing, path: surface.base });
+  const { own } = useOwnerRegistry();
+  React.useEffect(() => own({ base: surface.base, mode: routing }), [own, surface.base, routing]);
   const [request, setRequest] = React.useState<ModalRequest<Options> | undefined>(undefined);
 
   const modal = React.useMemo<ModalHandle<Options>>(() => {

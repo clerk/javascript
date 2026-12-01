@@ -73,7 +73,7 @@ export function MosaicProvider({
                     keyPrefix={routing?.keyPrefix}
                     modals={routing?.modals}
                   >
-                    <OwnerRegistryProvider modalBases={modalBases}>
+                    <OwnerRegistryProvider>
                       <ModalHost surfaces={modalSurfaces}>{children}</ModalHost>
                     </OwnerRegistryProvider>
                   </RoutingConfigProvider>
@@ -89,4 +89,3 @@ export function MosaicProvider({
 
 const defaultProfile: MosaicProfile = {};
 const modalSurfaces: ModalSurfaces = [profileModal, userProfileModal, organizationProfileModal];
-const modalBases = modalSurfaces.map(surface => surface.base);

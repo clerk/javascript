@@ -49,18 +49,10 @@ const linkedModal = defineModalSurface({
   load: () => Promise.resolve({ default: () => <h2>Linked modal</h2> }),
 });
 
-function Page({
-  routing = {},
-  modalBases,
-  children,
-}: {
-  routing?: RoutingOptions;
-  modalBases?: string[];
-  children: ReactNode;
-}) {
+function Page({ routing = {}, children }: { routing?: RoutingOptions; children: ReactNode }) {
   return (
     <RoutingConfigProvider {...routing}>
-      <OwnerRegistryProvider modalBases={modalBases}>{children}</OwnerRegistryProvider>
+      <OwnerRegistryProvider>{children}</OwnerRegistryProvider>
     </RoutingConfigProvider>
   );
 }
@@ -429,10 +421,7 @@ describe('a link in the query string', () => {
     async ({ routing, after }) => {
       window.history.replaceState(null, '', '/page?__clerk_link.modal.linked=&a=1');
       render(
-        <Page
-          routing={routing}
-          modalBases={[linkedModal.base]}
-        >
+        <Page routing={routing}>
           <ModalHost surfaces={[linkedModal]}>
             <p>Page</p>
           </ModalHost>
@@ -444,4 +433,26 @@ describe('a link in the query string', () => {
       expect(url()).toBe(after);
     },
   );
+
+  it('opens a modal whose host mounts later on the same page', async () => {
+    window.history.replaceState(null, '', '/page?__clerk_link.modal.linked=');
+    const view = render(
+      <Page>
+        <p>Page</p>
+      </Page>,
+    );
+    await flush();
+    expect(url()).toBe('/page');
+
+    view.rerender(
+      <Page>
+        <linkedModal.Host>
+          <p>Page</p>
+        </linkedModal.Host>
+      </Page>,
+    );
+    await flush();
+
+    expect(await screen.findByRole('heading', { name: 'Linked modal' })).toBeInTheDocument();
+  });
 });

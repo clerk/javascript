@@ -11,8 +11,9 @@ import type { RoutingMode } from './use-mosaic-location';
 /*
   The page's segment owners, and the segments of virtual mode
 
-  Every mounted router scope counts itself in here with its base and its routing mode, whatever the
-  mode. That is all the registry knows about an owner in a URL mode: its segment lives in the URL.
+  Every mounted router scope and modal host counts itself in here with its base and its routing
+  mode, whatever the mode. That is all the registry knows about an owner in a URL mode: its segment
+  lives in the URL.
 
   Virtual mode has no URL, so its segments live here too, keyed by base. We keep them in a
   centralized place instead of in each component so that they behave the same as a url in the other
@@ -58,13 +59,10 @@ const OwnerRegistryActionsContext = createContext<OwnerRegistryActions | undefin
 
 export interface OwnerRegistryProviderProps {
   initial?: Record<string, SegmentParts>;
-  modalBases?: ReadonlyArray<string>;
   children: ReactNode;
 }
 
-const NO_MODALS: ReadonlyArray<string> = [];
-
-export function OwnerRegistryProvider({ initial, modalBases = NO_MODALS, children }: OwnerRegistryProviderProps) {
+export function OwnerRegistryProvider({ initial, children }: OwnerRegistryProviderProps) {
   const [entries, setEntries] = useState<VirtualEntries>(
     () => new Map(Object.entries(initial ?? {}).map(([base, parts]) => [normalizeBase(base), parts])),
   );
@@ -130,7 +128,6 @@ export function OwnerRegistryProvider({ initial, modalBases = NO_MODALS, childre
           {children}
           <LinkConsumer
             owners={owners}
-            modalBases={modalBases}
             actions={actions}
           />
         </VirtualEntriesContext.Provider>

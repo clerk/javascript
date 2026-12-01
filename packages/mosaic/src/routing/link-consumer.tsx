@@ -17,7 +17,6 @@ import { useWindowUrl } from './window-location';
 
 export interface LinkConsumerProps {
   owners: OwnerCounts;
-  modalBases: ReadonlyArray<string>;
   actions: OwnerRegistryActions;
 }
 
@@ -57,20 +56,13 @@ export function LinkConsumer(props: LinkConsumerProps) {
 
 const MODES: ReadonlyArray<RoutingMode> = ['virtual', 'path', 'hash', 'query'];
 
-function modeByBase(
-  owners: OwnerCounts,
-  modalBases: ReadonlyArray<string>,
-  modals: RoutingMode,
-): ReadonlyMap<string, RoutingMode> {
+function modeByBase(owners: OwnerCounts): ReadonlyMap<string, RoutingMode> {
   const modes = new Map<string, RoutingMode>();
   for (const [base, counts] of owners) {
     const mode = MODES.find(mode => (counts[mode] ?? 0) > 0);
     if (mode !== undefined) {
       modes.set(normalizeBase(base), mode);
     }
-  }
-  for (const base of modalBases) {
-    modes.set(normalizeBase(base), modals);
   }
   return modes;
 }
@@ -109,8 +101,6 @@ function takeOwned(
 interface Consumption {
   search: string | undefined;
   pathname: string | undefined;
-  modalBases: ReadonlyArray<string>;
-  modals: RoutingMode;
   prefixes: KeyPrefixes;
   actions: OwnerRegistryActions;
   replace: ((url: string) => void) | undefined;
@@ -133,7 +123,7 @@ function arrive(waiting: { current: Waiting }, read: { current: string | undefin
 function consume(
   waiting: { current: Waiting },
   read: { current: string | undefined },
-  { search, pathname, modalBases, modals, prefixes, actions, replace, readUrl }: Consumption,
+  { search, pathname, prefixes, actions, replace, readUrl }: Consumption,
 ) {
   if (pathname !== waiting.current.on) {
     waiting.current =
@@ -142,7 +132,7 @@ function consume(
         : { links: new Map(), on: pathname, heading: undefined };
   }
   const arrived = arrive(waiting, read, search);
-  const modes = modeByBase(actions.owners(), modalBases, modals);
+  const modes = modeByBase(actions.owners());
   const urlLinks: UrlLink[] = [];
   for (const link of takeOwned(waiting.current.links, modes)) {
     if (link.mode === 'virtual') {
@@ -169,8 +159,8 @@ function consume(
   );
 }
 
-function ConsumeLinks({ owners, modalBases, actions }: LinkConsumerProps) {
-  const { reads, replace, readUrl, queryPrefix, hashPrefix, modals = 'virtual' } = useRoutingConfig();
+function ConsumeLinks({ owners, actions }: LinkConsumerProps) {
+  const { reads, replace, readUrl, queryPrefix, hashPrefix } = useRoutingConfig();
   const fromAdapter = useAdapterRead(reads.useSearchParams, '?');
   const fromWindow = useWindowUrl(true)?.search;
   const search = fromAdapter ?? fromWindow;
@@ -190,8 +180,6 @@ function ConsumeLinks({ owners, modalBases, actions }: LinkConsumerProps) {
         consume(waiting, read, {
           search,
           pathname,
-          modalBases,
-          modals,
           prefixes: { query: queryPrefix, hash: hashPrefix },
           actions,
           replace,
@@ -202,7 +190,7 @@ function ConsumeLinks({ owners, modalBases, actions }: LinkConsumerProps) {
     return () => {
       live = false;
     };
-  }, [search, pathname, owners, modalBases, modals, queryPrefix, hashPrefix, actions, replace, readUrl]);
+  }, [search, pathname, owners, queryPrefix, hashPrefix, actions, replace, readUrl]);
 
   return null;
 }
