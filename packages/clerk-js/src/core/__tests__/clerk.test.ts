@@ -5101,7 +5101,7 @@ describe('Clerk singleton', () => {
     beforeEach(() => window.localStorage.clear());
     afterEach(() => window.localStorage.clear());
 
-    it('keeps the notice out of the sign-in URL and in local storage when redirecting', async () => {
+    it('keeps the notice out of the sign-in URL and clears it when redirecting to another origin', async () => {
       const sut = new Clerk(productionPublishableKey);
       await sut.load({
         signInUrl: 'https://accounts.example.com/sign-in?existing=value#/start',
@@ -5114,9 +5114,23 @@ describe('Clerk singleton', () => {
       expect(url.origin).toBe('https://accounts.example.com');
       expect(url.searchParams.has(PASSWORD_CONFIRMATION_SESSION_ENDED_PARAM)).toBe(false);
       expect(url.searchParams.get('existing')).toBe('value');
+      expect(SafeLocalStorage.getItem(key, null)).toBe(notice);
       const navigate = vi.spyOn(sut, 'navigate').mockResolvedValue(undefined);
       await sut.redirectToSignIn({ redirectUrl: 'https://app.example.com/account' });
       expect(navigate).toHaveBeenCalledWith(url.href);
+      expect(SafeLocalStorage.getItem(key, null)).toBeNull();
+      navigate.mockRestore();
+    });
+
+    it('keeps the notice in local storage when redirecting to same-origin sign-in', async () => {
+      const sut = new Clerk(productionPublishableKey);
+      await sut.load({ signInUrl: `${window.location.origin}/sign-in` });
+      const key = `${PASSWORD_CONFIRMATION_ERROR_STORAGE_ENTRY}:${sut.publishableKey}`;
+      const notice = `${sut.publishableKey}:${Date.now()}`;
+      SafeLocalStorage.setItem(key, notice, PASSWORD_CONFIRMATION_NOTICE_TTL);
+      const navigate = vi.spyOn(sut, 'navigate').mockResolvedValue(undefined);
+      await sut.redirectToSignIn();
+      expect(new URL(navigate.mock.calls[0][0] as string).origin).toBe(window.location.origin);
       expect(SafeLocalStorage.getItem(key, null)).toBe(notice);
       navigate.mockRestore();
     });
