@@ -223,7 +223,7 @@ const Title = React.forwardRef<HTMLHeadingElement, MosaicComponentProps<'h2'>>(f
     props: {
       ...mergeStyleProps(
         themeProps('card-title'),
-        stylex.props(reset.base, focusOutline.none, slots.header.title, slots.titleDensity[density], xstyle),
+        stylex.props(reset.base, focusOutline.programmatic, slots.header.title, slots.titleDensity[density], xstyle),
         rest,
       ),
       // The popup points `aria-labelledby` at this id, so the surface outranks the caller: an id

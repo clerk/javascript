@@ -41,7 +41,7 @@ export const Heading = React.forwardRef<HTMLHeadingElement, HeadingProps>(functi
     themeProps('heading', { size, color }),
     stylex.props(
       reset.base,
-      focusOutline.none,
+      focusOutline.programmatic,
       typographyStyles.base,
       headingStyles.base,
       sizes[size],

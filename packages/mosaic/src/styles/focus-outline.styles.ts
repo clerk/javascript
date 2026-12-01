@@ -36,7 +36,7 @@ export const focusOutline = stylex.create({
     outlineWidth: { default: null, ':has(:focus-visible)': focusVars['--cl-focus-outline-width'] },
   },
 
-  none: {
-    outline: 'none',
+  programmatic: {
+    outline: { default: null, ':is([tabindex="-1"])': 'none' },
   },
 });
