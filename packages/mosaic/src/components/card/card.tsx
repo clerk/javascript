@@ -37,6 +37,11 @@ export type CardActionsLayout = keyof typeof slots.actionsLayout;
 
 const DEFAULT_ELEVATION: CardElevation = 'card';
 const FOOTER_TEXT_DEFAULTS: Partial<TextProps> = { size: 'xs' };
+const CONTROL_DEFAULTS: Record<CardDensity, { size?: 'lg' }> = { default: {}, relaxed: { size: 'lg' } };
+const FOOTER_BUTTON_DEFAULTS: Record<CardDensity, { size?: 'lg'; fullWidth: true }> = {
+  default: { fullWidth: true },
+  relaxed: { size: 'lg', fullWidth: true },
+};
 
 // The enclosing card and the dialog it was rendered in. Context crosses portals, so a card in a
 // dialog opened from inside another card is still the dialog's outermost one.
@@ -99,17 +104,7 @@ const Root = React.forwardRef<HTMLDivElement, CardProps>(function CardRoot(
     () => ({ elevation, align, density, size, dialog }),
     [elevation, align, density, size, dialog],
   );
-  const controlSize: 'lg' | undefined = density === 'relaxed' ? 'lg' : undefined;
-  const parentInputDefaults = React.useContext(InputContext);
-  const inputDefaults = React.useMemo(
-    () => ({ ...parentInputDefaults, size: controlSize }),
-    [parentInputDefaults, controlSize],
-  );
-  const parentButtonDefaults = React.useContext(ButtonContext);
-  const buttonDefaults = React.useMemo(
-    () => ({ ...parentButtonDefaults, size: controlSize }),
-    [parentButtonDefaults, controlSize],
-  );
+  const controlDefaults = CONTROL_DEFAULTS[density];
   const element = useRender({
     defaultTagName: 'div',
     render,
@@ -142,8 +137,8 @@ const Root = React.forwardRef<HTMLDivElement, CardProps>(function CardRoot(
 
   return (
     <CardContext.Provider value={context}>
-      <InputContext.Provider value={inputDefaults}>
-        <ButtonContext.Provider value={buttonDefaults}>{element}</ButtonContext.Provider>
+      <InputContext.Provider value={controlDefaults}>
+        <ButtonContext.Provider value={controlDefaults}>{element}</ButtonContext.Provider>
       </InputContext.Provider>
     </CardContext.Provider>
   );
@@ -348,14 +343,11 @@ const Actions = React.forwardRef<HTMLDivElement, CardActionsProps>(function Card
   { layout: layoutProp, render, xstyle, ...rest },
   ref,
 ) {
-  const cardSize = React.useContext(CardContext)?.size;
-  const layout = layoutProp ?? (cardSize === 'lg' ? 'row-end' : 'row');
-  const parentButtonDefaults = React.useContext(ButtonContext);
+  const card = React.useContext(CardContext);
+  const layout = layoutProp ?? (card?.size === 'lg' ? 'row-end' : 'row');
+  const density = card?.density ?? 'default';
   const fullWidth = layout !== 'row-end';
-  const buttonDefaults = React.useMemo(
-    () => ({ ...parentButtonDefaults, fullWidth }),
-    [parentButtonDefaults, fullWidth],
-  );
+  const buttonDefaults = React.useMemo(() => ({ ...CONTROL_DEFAULTS[density], fullWidth }), [density, fullWidth]);
   const element = useRender({
     defaultTagName: 'div',
     render,
@@ -379,8 +371,7 @@ const Footer = React.forwardRef<HTMLDivElement, MosaicComponentProps<'div'>>(fun
   const card = React.useContext(CardContext);
   const elevation = card?.elevation ?? DEFAULT_ELEVATION;
   const align = card?.align ?? 'start';
-  const parentButtonDefaults = React.useContext(ButtonContext);
-  const buttonDefaults = React.useMemo(() => ({ ...parentButtonDefaults, fullWidth: true }), [parentButtonDefaults]);
+  const buttonDefaults = FOOTER_BUTTON_DEFAULTS[card?.density ?? 'default'];
   const element = useRender({
     defaultTagName: 'div',
     render,

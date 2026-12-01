@@ -8,7 +8,7 @@ import { Button, SubmitButton } from '../button';
 import { ButtonContext } from '../button/button.context';
 import { Dialog } from '../dialog';
 import { Flow } from '../flow';
-import { Input } from '../input';
+import { Input, InputContext } from '../input';
 import { PasswordInput } from '../password-input';
 import { PhoneInput } from '../phone-input';
 import { ProviderButton } from '../provider-button';
@@ -871,7 +871,7 @@ describe('Card.Footer buttons', () => {
     expect(screen.getByRole('button', { name: 'Sign in' })).not.toHaveAttribute('data-full-width');
   });
 
-  it('keeps button defaults from an enclosing provider', () => {
+  it('replaces button defaults from an enclosing provider', () => {
     render(
       <ButtonContext.Provider value={{ disabled: true }}>
         <Card.Footer>
@@ -880,7 +880,7 @@ describe('Card.Footer buttons', () => {
       </ButtonContext.Provider>,
     );
 
-    expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled();
   });
 
   it('leaves buttons outside the footer alone', () => {
@@ -982,7 +982,7 @@ describe('Card.Actions buttons', () => {
     expect(screen.getByTestId('actions')).toHaveAttribute('data-layout', 'row');
   });
 
-  it('keeps button defaults from an enclosing provider', () => {
+  it('replaces button defaults from an enclosing provider', () => {
     render(
       <ButtonContext.Provider value={{ disabled: true }}>
         <Card.Actions>
@@ -991,7 +991,7 @@ describe('Card.Actions buttons', () => {
       </ButtonContext.Provider>,
     );
 
-    expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled();
   });
 });
 
@@ -1071,17 +1071,26 @@ describe('Relaxed card controls', () => {
     expect(screen.getByRole('button', { name: 'Continue' })).toHaveAttribute('data-size', 'md');
   });
 
-  it('keeps button defaults from an enclosing provider', () => {
-    render(
-      <ButtonContext.Provider value={{ disabled: true }}>
-        <Card.Root density='relaxed'>
-          <Button>Continue</Button>
-        </Card.Root>
-      </ButtonContext.Provider>,
-    );
+  it.each(['default', 'relaxed'] as const)(
+    'replaces control defaults from an enclosing provider in a %s card',
+    density => {
+      render(
+        <InputContext.Provider value={{ size: 'sm' }}>
+          <ButtonContext.Provider value={{ size: 'sm', disabled: true }}>
+            <Card.Root density={density}>
+              <Input aria-label='Email' />
+              <Button>Continue</Button>
+            </Card.Root>
+          </ButtonContext.Provider>
+        </InputContext.Provider>,
+      );
 
-    expect(screen.getByRole('button', { name: 'Continue' })).toBeDisabled();
-  });
+      const size = density === 'relaxed' ? 'lg' : 'md';
+      expect(screen.getByRole('textbox', { name: 'Email' })).toHaveAttribute('data-size', size);
+      expect(screen.getByRole('button', { name: 'Continue' })).toHaveAttribute('data-size', size);
+      expect(screen.getByRole('button', { name: 'Continue' })).toBeEnabled();
+    },
+  );
 });
 
 describe('Card surface', () => {

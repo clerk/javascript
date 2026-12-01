@@ -10,6 +10,9 @@ import { ButtonContext } from '../button/button.context';
 import { inlineGroupScope } from './provider-button.markers.stylex';
 import { groupStyles } from './provider-button.styles';
 
+const ENABLED = { disabled: false };
+const DISABLED = { disabled: true };
+
 export interface ProviderButtonGroupProps extends MosaicElementProps<'div'> {
   /**
    * `inline` balances the buttons into rows of up to five and picks each button's label from how
@@ -37,11 +40,10 @@ export const ProviderButtonGroup = React.forwardRef<HTMLDivElement, ProviderButt
     { layout = 'inline', disabled = false, lastUsed, xstyle, children, ...rest },
     ref,
   ) {
-    const parent = React.useContext(ButtonContext);
-    const value = React.useMemo(() => ({ ...parent, disabled: parent.disabled || disabled }), [parent, disabled]);
+    const buttonDefaults = disabled ? DISABLED : ENABLED;
 
     return (
-      <ButtonContext.Provider value={value}>
+      <ButtonContext.Provider value={buttonDefaults}>
         <div
           ref={ref}
           {...mergeStyleProps(
