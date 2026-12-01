@@ -25,6 +25,7 @@ import {
 } from './drawer-context';
 import type { DrawerHandle } from './drawer-handle';
 import { useDrawerDrag } from './use-drawer-drag';
+import { useKeyboardOpen } from './use-keyboard-open';
 import { useSnapPoints } from './use-snap-points';
 
 export interface DrawerProps {
@@ -158,6 +159,7 @@ function DrawerInner(props: DrawerProps) {
     setVar,
     setSwipe,
     open,
+    keyboardOpen: useKeyboardOpen(repositionInputs && open),
   });
 
   const drag = useDrawerDrag({

@@ -41,6 +41,8 @@ export interface UseSnapPointsOptions {
   setSwipe: (px: number) => void;
   /** Current open state; on close the uncontrolled active index resets to the default. */
   open: boolean;
+  /** While an on-screen keyboard is up, every snap point rests fully open, so the sheet clears it. */
+  keyboardOpen: boolean;
 }
 
 /**
@@ -53,7 +55,7 @@ export interface UseSnapPointsOptions {
  * index (which fires `onActiveSnapPointChange`).
  */
 export function useSnapPoints(opts: UseSnapPointsOptions): SnapController | null {
-  const { snapPoints, setVar, setSwipe, onActiveSnapPointChange, open } = opts;
+  const { snapPoints, setVar, setSwipe, onActiveSnapPointChange, open, keyboardOpen } = opts;
   // An empty array is treated as "no snap points" so `lastIndex` never goes
   // negative (which would seed the state with -1 and emit `NaNpx` offsets).
   const hasSnapPoints = !!snapPoints && snapPoints.length > 0;
@@ -91,6 +93,7 @@ export function useSnapPoints(opts: UseSnapPointsOptions): SnapController | null
     },
     [snapPoints],
   );
+  const rest = useCallback((i: number): number => (keyboardOpen ? 0 : offset(i)), [keyboardOpen, offset]);
 
   // The resting `snapOffset` var is applied by `Drawer.Popup` (it owns the ref
   // and is guaranteed mounted), covering the initial position and controlled
@@ -100,25 +103,25 @@ export function useSnapPoints(opts: UseSnapPointsOptions): SnapController | null
   const snapTo = useCallback(
     (index: number): void => {
       setSwipe(0);
-      setVar(DrawerCssVars.snapOffset, `${offset(index)}px`);
+      setVar(DrawerCssVars.snapOffset, `${rest(index)}px`);
       setActiveIndex(index);
     },
-    [setSwipe, setVar, offset, setActiveIndex],
+    [setSwipe, setVar, rest, setActiveIndex],
   );
 
   const onDrag = useCallback(
     (dist: number): void => {
       // 1:1 with the finger, except past the fully-open edge where the movement
       // is square-root damped so the sheet resists overshooting.
-      setSwipe(getSnapPointSwipeMovement(offset(activeIndex), dist));
+      setSwipe(getSnapPointSwipeMovement(rest(activeIndex), dist));
     },
-    [offset, activeIndex, setSwipe],
+    [rest, activeIndex, setSwipe],
   );
 
   const onRelease = useCallback(
     // eslint-disable-next-line sonarjs/cognitive-complexity -- Keep the related branches together so their execution order stays visible.
     ({ dist, v, dismissible, close }: SnapReleaseArgs): boolean => {
-      const pos = offset(activeIndex) + dist;
+      const pos = rest(activeIndex) + dist;
       // Direction comes from the release velocity (falling back to net distance
       // when the gesture ended at rest), so reversing course before lifting —
       // drag down, then flick up — settles upward rather than dismissing.
@@ -153,7 +156,7 @@ export function useSnapPoints(opts: UseSnapPointsOptions): SnapController | null
       snapTo(closest);
       return true;
     },
-    [offset, activeIndex, lastIndex, snapTo],
+    [offset, rest, activeIndex, lastIndex, snapTo],
   );
 
   const controller = useMemo<SnapController>(
@@ -163,10 +166,10 @@ export function useSnapPoints(opts: UseSnapPointsOptions): SnapController | null
       snapTo,
       activeIndex,
       setActiveIndex,
-      restOffset: offset(activeIndex),
+      restOffset: rest(activeIndex),
       expanded: activeIndex === lastIndex,
     }),
-    [onDrag, onRelease, snapTo, activeIndex, setActiveIndex, offset, lastIndex],
+    [onDrag, onRelease, snapTo, activeIndex, setActiveIndex, rest, lastIndex],
   );
 
   return hasSnapPoints ? controller : null;

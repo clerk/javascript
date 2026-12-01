@@ -82,7 +82,7 @@ export default {
         onActiveSnapPointChange: { type: '(index: number) => void', doc: 'Called with the new snap point index.' },
         repositionInputs: {
           type: 'boolean',
-          doc: 'Publishes the keyboard height as `--_cl-keyboard-inset` on `<html>` for the styled layer to pad by, and keeps focus and taps on fields working above the keyboard.',
+          doc: 'Publishes the keyboard height as `--_cl-keyboard-inset` on `<html>` for the styled layer to pad by, rests fully open while the keyboard is up, and keeps focus and taps on fields working above it.',
           default: 'true',
         },
         autoFocus: {

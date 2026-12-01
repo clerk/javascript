@@ -205,6 +205,20 @@ describe.each(overlays)('%s touch guard', (_name, renderOverlay) => {
     expect(move.defaultPrevented).toBe(true);
   });
 
+  it('lets a drag through once it turns back toward room an ancestor has', async () => {
+    render(renderOverlay(true));
+    await screen.findByTestId('content');
+    const block = document.createElement('div');
+    appendToPage(scroller(0)).append(block);
+
+    touch(block, 'touchstart', 100);
+    const past = touch(block, 'touchmove', 150);
+    const back = touch(block, 'touchmove', 140);
+
+    expect(past.defaultPrevented).toBe(true);
+    expect(back.defaultPrevented).toBe(false);
+  });
+
   it('lets a slider take its own drag', async () => {
     render(renderOverlay(true));
     await screen.findByTestId('content');

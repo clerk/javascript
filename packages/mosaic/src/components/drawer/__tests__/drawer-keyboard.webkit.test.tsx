@@ -2,6 +2,7 @@ import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
 
+import { OPEN_GRACE_PERIOD } from '../../../primitives/drawer/constants';
 import { Drawer } from '..';
 
 const KEYBOARD = 336;
@@ -25,6 +26,8 @@ beforeEach(async () => {
 afterEach(() => {
   cleanup();
   Reflect.deleteProperty(window, 'visualViewport');
+  document.documentElement.style.removeProperty('--_cl-keyboard-inset');
+  document.documentElement.style.removeProperty('--_cl-keyboard-offset');
 });
 
 describe('drawer with the on-screen keyboard in WebKit', () => {
@@ -98,6 +101,55 @@ describe('drawer with the on-screen keyboard in WebKit', () => {
     await expect.poll(() => popup?.getBoundingClientRect().top).toBe(resting);
   });
 
+  it('scrolls the content rather than moving the sheet on an upward drag with the keyboard up at a lower snap point', async () => {
+    render(
+      <Sheet
+        spacer={500}
+        snapPoints={[0.5, 1]}
+        defaultActiveSnapPoint={0}
+      />,
+    );
+    await settle();
+    await keyboard({ open: true });
+    const popup = document.querySelector('.cl-drawer-popup');
+    const resting = popup?.getBoundingClientRect().top;
+    await new Promise(resolve => setTimeout(resolve, OPEN_GRACE_PERIOD));
+
+    const field = screen.getByRole('textbox', { name: 'New' });
+    pointer(field, 'pointerdown', 400);
+    pointer(field, 'pointermove', 350);
+    pointer(field, 'pointermove', 300);
+    await settle();
+
+    expect(popup).not.toHaveAttribute('data-swiping');
+    expect(popup?.getBoundingClientRect().top).toBe(resting);
+    pointer(field, 'pointerup', 300);
+  });
+
+  it('ignores a keyboard inset another overlay publishes when repositionInputs is off', async () => {
+    render(
+      <Sheet
+        spacer={0}
+        snapPoints={[0.5, 1]}
+        defaultActiveSnapPoint={0}
+        repositionInputs={false}
+      />,
+    );
+    await settle();
+    const popup = document.querySelector('.cl-drawer-popup');
+    const viewportElement = document.querySelector('.cl-drawer-viewport');
+    const top = popup?.getBoundingClientRect().top;
+    const padding = popup ? getComputedStyle(popup).paddingBottom : '';
+
+    document.documentElement.style.setProperty('--_cl-keyboard-inset', `${KEYBOARD}px`);
+    document.documentElement.style.setProperty('--_cl-keyboard-offset', '100px');
+    await settle();
+
+    expect(popup?.getBoundingClientRect().top).toBe(top);
+    expect(popup ? getComputedStyle(popup).paddingBottom : '').toBe(padding);
+    expect(viewportElement ? getComputedStyle(viewportElement).paddingTop : '').toBe('0px');
+  });
+
   it('leaves the sheet alone when a pinch zoom shrinks the visible band', async () => {
     render(<Sheet spacer={0} />);
     await settle();
@@ -149,6 +201,21 @@ async function keyboard({ open, pan = 0 }: { open: boolean; pan?: number }) {
   viewport.dispatchEvent(new Event('resize'));
   viewport.dispatchEvent(new Event('scroll'));
   await settle();
+}
+
+function pointer(target: Element, type: 'pointerdown' | 'pointermove' | 'pointerup', y: number) {
+  target.dispatchEvent(
+    new PointerEvent(type, {
+      bubbles: true,
+      cancelable: true,
+      pointerId: 1,
+      pointerType: 'touch',
+      isPrimary: true,
+      button: 0,
+      clientX: 100,
+      clientY: y,
+    }),
+  );
 }
 
 async function settle() {

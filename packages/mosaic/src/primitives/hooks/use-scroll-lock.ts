@@ -57,21 +57,26 @@ function lockPageScroll(): () => void {
  * text selection passes, so its handles can still be dragged.
  */
 function guardTouchScroll(): () => void {
-  let startX = 0;
-  let startY = 0;
+  let lastX = 0;
+  let lastY = 0;
   let onSelection = false;
   const onTouchStart = (event: TouchEvent) => {
-    startX = event.touches[0]?.clientX ?? 0;
-    startY = event.touches[0]?.clientY ?? 0;
+    lastX = event.touches[0]?.clientX ?? 0;
+    lastY = event.touches[0]?.clientY ?? 0;
     onSelection = holdsSelection(event.target);
   };
   const onTouchMove = (event: TouchEvent) => {
     const touch = event.touches[0];
-    if (!touch || event.touches.length > 1 || !event.cancelable || onSelection) {
+    if (!touch) {
       return;
     }
-    const deltaX = touch.clientX - startX;
-    const deltaY = touch.clientY - startY;
+    const deltaX = touch.clientX - lastX;
+    const deltaY = touch.clientY - lastY;
+    lastX = touch.clientX;
+    lastY = touch.clientY;
+    if (event.touches.length > 1 || !event.cancelable || onSelection) {
+      return;
+    }
     for (let node = event.target instanceof Element ? event.target : null; node; node = node.parentElement) {
       if (handlesOwnDrag(node) || canScrollToward(node, deltaX, deltaY)) {
         return;
