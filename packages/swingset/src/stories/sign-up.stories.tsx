@@ -40,6 +40,11 @@ const socialProviders: SignInProvider[] = [
   { id: 'oauth_github', name: 'GitHub', iconUrl: 'https://img.clerk.com/static/github.svg', monochromeIcon: true },
 ];
 
+const walletProviders: SignInProvider[] = [
+  { id: 'web3_metamask_signature', name: 'MetaMask', iconUrl: 'https://img.clerk.com/static/metamask.svg' },
+  { id: 'web3_solana_signature', name: 'Solana', iconUrl: 'https://img.clerk.com/static/solana.svg' },
+];
+
 const whatsApp: SignInProvider = {
   id: 'whatsapp',
   name: 'WhatsApp',
@@ -264,6 +269,15 @@ export function StartCaptcha() {
   );
 }
 
+export function StartWallets() {
+  return (
+    <ScreenPanel
+      screen='start'
+      start={{ socialProviders: [...socialProviders, ...walletProviders] }}
+    />
+  );
+}
+
 export function StartProviderPending() {
   return (
     <ScreenPanel
@@ -449,6 +463,24 @@ export function WalletsSingle() {
         onSelectWallet: noop,
         onBack: noop,
       }}
+    />
+  );
+}
+
+export function WalletsLoading() {
+  return (
+    <ScreenPanel
+      screen='wallets'
+      wallets={{ options: [], loading: true, isDisabled: false, onSelectWallet: noop, onBack: noop }}
+    />
+  );
+}
+
+export function WalletsNone() {
+  return (
+    <ScreenPanel
+      screen='wallets'
+      wallets={{ options: [], isDisabled: false, onSelectWallet: noop, onBack: noop }}
     />
   );
 }
