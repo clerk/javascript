@@ -21,6 +21,8 @@ import {
   IntersectionType,
   OptionalType,
   ReferenceType,
+  ReflectionFlag,
+  ReflectionFlags,
   ReflectionKind,
   ReflectionType,
   UnionType,
@@ -827,22 +829,42 @@ function collectLiteralStringKeys(t) {
 }
 
 /**
+ * Shallow copy of `prop` with the optional flag set, so marking a union-merged row optional does not change other pages that render the same reflection.
+ *
+ * @param {import('typedoc').DeclarationReflection} prop
+ * @returns {import('typedoc').DeclarationReflection}
+ */
+function withOptionalFlag(prop) {
+  if (prop.flags.isOptional) {
+    return prop;
+  }
+  const flags = new ReflectionFlags();
+  flags.flags = prop.flags.flags;
+  flags.setFlag(ReflectionFlag.Optional, true);
+  return Object.assign(Object.create(Object.getPrototypeOf(prop)), prop, { flags });
+}
+
+/**
  * Filter each arm to `Property` reflections and dedupe by name, returning a single sorted list
  * (or `undefined` if every arm was empty). Used for intersection / union / generic-instantiation
  * arm merges in {@link resolveDeclarationWithObjectMembers}.
  *
  * Default behavior is "later arm wins" overwrite (right for intersections + generic instantiations
  * where every arm's properties are part of the final shape). For unions, set
- * `{ skipNever: true, pickBetter: true }`: union arms often use `prop?: never` as a discriminator,
- * so we drop those and keep the documentable branch when names collide.
+ * `{ skipNever: true, pickBetter: true, optionalUnlessRequiredInEveryArm: true }`: union arms often
+ * use `prop?: never` as a discriminator, so we drop those and keep the documentable branch when
+ * names collide. A property that some arm omits or makes optional, including an arm with no
+ * properties such as `object`, is not required by the union, so its merged row is marked optional.
  *
  * @param {Array<import('typedoc').DeclarationReflection[] | undefined>} arms
- * @param {{ skipNever?: boolean, pickBetter?: boolean }} [options]
+ * @param {{ skipNever?: boolean, pickBetter?: boolean, optionalUnlessRequiredInEveryArm?: boolean }} [options]
  * @returns {import('typedoc').DeclarationReflection[] | undefined}
  */
 function mergePropertyArms(arms, options) {
   /** @type {Map<string, import('typedoc').DeclarationReflection>} */
   const byName = new Map();
+  /** @type {Map<string, number>} */
+  const requiredArmCount = new Map();
   for (const arm of arms) {
     if (!arm?.length) {
       continue;
@@ -853,6 +875,9 @@ function mergePropertyArms(arms, options) {
       }
       if (options?.skipNever && propertyReflectionTypeIsNever(c)) {
         continue;
+      }
+      if (!c.flags.isOptional) {
+        requiredArmCount.set(c.name, (requiredArmCount.get(c.name) ?? 0) + 1);
       }
       const existing = byName.get(c.name);
       if (!existing) {
@@ -865,7 +890,10 @@ function mergePropertyArms(arms, options) {
   if (byName.size === 0) {
     return undefined;
   }
-  const merged = [...byName.values()].sort((a, b) => a.name.localeCompare(b.name));
+  let merged = [...byName.values()].sort((a, b) => a.name.localeCompare(b.name));
+  if (options?.optionalUnlessRequiredInEveryArm) {
+    merged = merged.map(prop => ((requiredArmCount.get(prop.name) ?? 0) < arms.length ? withOptionalFlag(prop) : prop));
+  }
   return substituteTypeParameterDefaultsInChildren(merged);
 }
 
@@ -957,7 +985,7 @@ function resolveDeclarationWithObjectMembers(t, project) {
     const u = /** @type {import('typedoc').UnionType} */ (t);
     return mergePropertyArms(
       u.types.map(inner => resolveDeclarationWithObjectMembers(inner, project)),
-      { skipNever: true, pickBetter: true },
+      { skipNever: true, pickBetter: true, optionalUnlessRequiredInEveryArm: true },
     );
   }
   return undefined;

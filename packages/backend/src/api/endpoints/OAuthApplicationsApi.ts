@@ -37,17 +37,17 @@ export type CreateOAuthApplicationParams =
        */
       clientIdMetadataDocumentUrl: string;
       /**
-       * A descriptive name for the client. Maximum length: 256 characters. Defaults to the metadata document's `client_name`, or to the URL's host.
+       * A descriptive name for the OAuth application (e.g., "My Web App", "My Mobile App"). Maximum length: 256 characters. Required unless `clientIdMetadataDocumentUrl` is set, in which case it defaults to the metadata document's `client_name`, or to the URL's host.
        */
       name?: string;
-      /** Scopes for the client, separated by spaces. `offline_access` is always included. When omitted, a new client gets the default scopes, and an implicitly provisioned client that becomes pre-registered keeps its scopes. */
+      /** Scopes for the OAuth application that dictate the user payload of the OAuth user info endpoint. Available scopes are `profile`, `email`, `public_metadata`, `private_metadata`. Provide the requested scopes as a string, separated by spaces. When `clientIdMetadataDocumentUrl` is set, `offline_access` is always included, and if `scopes` is omitted, a new client gets the default scopes and an implicitly provisioned client that becomes pre-registered keeps its scopes. */
       scopes?: string | null | undefined;
       redirectUris?: never;
       public?: never;
     };
 
 /**
- * For a client identified by a Client ID Metadata Document (`clientIdMetadataDocument` is `true`), only `name` and `scopes` can be updated.
+ * The parameters for updating an OAuth application. For a client identified by a Client ID Metadata Document (`clientIdMetadataDocument` is `true`), only `name` and `scopes` can be updated. `scopes` replaces the complete scope set, so it must include required built-in scopes such as `offline_access`, otherwise the request is rejected.
  */
 export type UpdateOAuthApplicationParams = OAuthApplicationParams & {
   /** The ID of the OAuth application to update. */
@@ -329,7 +329,7 @@ export class OAuthApplicationsApi extends AbstractAPI {
   }
 
   /**
-   * Updates the given OAuth application. For a client identified by a Client ID Metadata Document, only `name` and `scopes` can be updated.
+   * Updates the given OAuth application. For a client identified by a Client ID Metadata Document, only `name` and `scopes` can be updated. `scopes` replaces the complete scope set, so it must include required built-in scopes such as `offline_access`, otherwise the request is rejected.
    * @returns The updated [`OAuthApplication`](https://clerk.com/docs/reference/backend/types/backend-oauth-application) object.
    */
   public async update(params: UpdateOAuthApplicationParams) {
