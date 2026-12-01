@@ -19,7 +19,7 @@ import type { MosaicComponentProps } from '../../props';
 import { mergeStyleProps, themeProps } from '../../props';
 import { reset } from '../../styles/reset.styles';
 import { Button } from '../button';
-import { ButtonContext, NO_BUTTON_DEFAULTS } from '../button/button.context';
+import { ButtonContext } from '../button/button.context';
 import { Icon } from '../icon';
 import { InputContext } from '../input';
 import { ToastProvider } from '../toast/toast';
@@ -487,7 +487,7 @@ const Popup = React.forwardRef<HTMLDivElement, DialogPopupProps>(function Dialog
   return (
     <Primitive.Portal>
       <InputContext.Provider value={null}>
-        <ButtonContext.Provider value={NO_BUTTON_DEFAULTS}>
+        <ButtonContext.Provider value={null}>
           {holdsProfile(variant) ? <ToastProvider>{viewport}</ToastProvider> : viewport}
         </ButtonContext.Provider>
       </InputContext.Provider>

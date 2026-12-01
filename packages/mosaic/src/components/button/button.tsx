@@ -74,12 +74,12 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(function 
   ref,
 ) {
   const defaults = React.useContext(ButtonContext);
-  const color = colorProp ?? defaults.color ?? 'primary';
-  const variant = variantProp ?? defaults.variant ?? 'filled';
-  const size = sizeProp ?? defaults.size ?? 'md';
-  const shape = shapeProp ?? defaults.shape ?? 'default';
-  const fullWidth = fullWidthProp ?? defaults.fullWidth ?? false;
-  const disabled = disabledProp ?? defaults.disabled ?? false;
+  const color = colorProp ?? defaults?.color ?? 'primary';
+  const variant = variantProp ?? defaults?.variant ?? 'filled';
+  const size = sizeProp ?? defaults?.size ?? 'md';
+  const shape = shapeProp ?? defaults?.shape ?? 'default';
+  const fullWidth = fullWidthProp ?? defaults?.fullWidth ?? false;
+  const disabled = disabledProp ?? defaults?.disabled ?? false;
   const isIconShape = shape === 'square' || shape === 'circle';
   const hasTouchTarget = touchTarget && variant !== 'link';
   return (
@@ -102,11 +102,11 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(function 
           isIconShape && iconSizes[size],
           hasTouchTarget && styles.touchTarget,
           hasTouchTarget && isIconShape && styles.touchTargetIcon,
-          defaults.sizeStyles,
-          isIconShape && defaults.iconStyles,
+          defaults?.sizeStyles,
+          isIconShape && defaults?.iconStyles,
           fullWidth && styles.fullWidth,
           disabled && styles.disabled,
-          defaults.styles,
+          defaults?.styles,
           xstyle,
         ),
         rest,

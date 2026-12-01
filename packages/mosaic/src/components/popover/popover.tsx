@@ -9,7 +9,7 @@ import { Popover as Primitive } from '../../primitives/popover';
 import type { MosaicComponentProps } from '../../props';
 import { mergeStyleProps, themeProps } from '../../props';
 import { reset } from '../../styles/reset.styles';
-import { ButtonContext, NO_BUTTON_DEFAULTS } from '../button/button.context';
+import { ButtonContext } from '../button/button.context';
 import { InputContext } from '../input';
 import { sizes, styles } from './popover.styles';
 
@@ -103,7 +103,7 @@ const Popup = React.forwardRef<HTMLDivElement, PopoverPopupProps>(function Popov
         {...(ariaLabelledby == null ? {} : { 'aria-labelledby': ariaLabelledby })}
       >
         <InputContext.Provider value={null}>
-          <ButtonContext.Provider value={NO_BUTTON_DEFAULTS}>
+          <ButtonContext.Provider value={null}>
             <Primitive.Popup
               ref={ref}
               {...mergeStyleProps(
