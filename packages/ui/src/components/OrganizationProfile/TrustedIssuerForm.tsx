@@ -1,3 +1,4 @@
+import { isClerkAPIResponseError } from '@clerk/shared/error';
 import { __internal_useOrganizationEnterpriseConnections } from '@clerk/shared/react';
 import type {
   CreateOAuthTrustedIssuerParams,
@@ -35,6 +36,7 @@ type TrustedIssuerFormProps = FormProps & {
 type SelectOption = { value: string; label: string };
 
 const NO_CONNECTION = '';
+const SELECT_PARAMS = ['enterprise_connection_id', 'access_token_ttl'];
 const NO_TOKEN_LIFETIME = '';
 
 const TOKEN_LIFETIME_PRESETS: { seconds: number; label: LocalizationKey }[] = [
@@ -163,6 +165,12 @@ export const TrustedIssuerForm = withCardStateProvider((props: TrustedIssuerForm
       onSuccess();
     } catch (err) {
       handleError(err as Error, fields, card.setError);
+      const selectError = isClerkAPIResponseError(err)
+        ? err.errors.find(error => SELECT_PARAMS.includes(error.meta?.paramName ?? ''))
+        : undefined;
+      if (selectError) {
+        card.setError(selectError);
+      }
     }
   };
 

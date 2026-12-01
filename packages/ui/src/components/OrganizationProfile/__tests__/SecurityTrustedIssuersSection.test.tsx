@@ -170,6 +170,32 @@ describe('Trusted identity providers', () => {
       expect(screen.getByText('Never used')).toBeInTheDocument();
     });
 
+    it('still renders an issuer whose status it does not recognize', async () => {
+      const { wrapper, fixtures } = await createFixtures(
+        withSecurityPage({ permissions: [TRUSTED_ISSUERS_PERMISSION] }),
+      );
+      fixtures.clerk.organization?.getEnterpriseConnections.mockResolvedValue([]);
+      fixtures.clerk.organization?.oauthTrustedIssuers.getIssuers.mockResolvedValue({
+        data: [
+          trustedIssuer({
+            status: {
+              state: 'paused',
+              lastUsedAt: null,
+              lastFailedAt: null,
+              lastFailureReason: null,
+              lastFailureDetail: null,
+            },
+          }),
+        ],
+        total_count: 1,
+      });
+
+      renderPage(wrapper);
+
+      expect(await screen.findByText('https://acme.okta.com')).toBeInTheDocument();
+      expect(screen.getByText('Never used')).toBeInTheDocument();
+    });
+
     it('explains why a failing issuer was refused', async () => {
       const { wrapper, fixtures } = await createFixtures(
         withSecurityPage({ permissions: [TRUSTED_ISSUERS_PERMISSION] }),
@@ -232,6 +258,37 @@ describe('Trusted identity providers', () => {
         }),
       );
       await waitFor(() => expect(fixtures.clerk.organization?.oauthTrustedIssuers.getIssuers).toHaveBeenCalledTimes(2));
+    });
+
+    it('shows a rejected connection as an error instead of dropping it', async () => {
+      const { wrapper, fixtures } = await createFixtures(
+        withSecurityPage({ permissions: [TRUSTED_ISSUERS_PERMISSION] }),
+      );
+      fixtures.clerk.organization?.getEnterpriseConnections.mockResolvedValue([connection]);
+      fixtures.clerk.organization?.oauthTrustedIssuers.getIssuers.mockResolvedValue({ data: [], total_count: 0 });
+      fixtures.clerk.organization?.oauthTrustedIssuers.createIssuer.mockRejectedValue(
+        new ClerkAPIResponseError('Unprocessable', {
+          data: [
+            {
+              code: 'form_param_value_invalid',
+              message: 'is invalid',
+              long_message: 'enterprise_connection_id is invalid',
+              meta: { param_name: 'enterprise_connection_id' },
+            },
+          ],
+          status: 422,
+        }),
+      );
+
+      const { userEvent } = renderPage(wrapper);
+
+      await userEvent.click(await screen.findByRole('button', { name: 'Add identity provider' }));
+      await userEvent.type(await screen.findByLabelText('Issuer URL'), 'https://a.co');
+      await userEvent.click(screen.getByRole('button', { name: /Enterprise connection/ }));
+      await userEvent.click(await screen.findByText('Acme Okta (acme.com)'));
+      await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+      expect(await screen.findByText('enterprise_connection_id is invalid')).toBeInTheDocument();
     });
 
     it('leaves out the connection picker when the organization has no connections', async () => {

@@ -132,6 +132,8 @@ type TrustedIssuerRowProps = {
 };
 
 const TrustedIssuerRow = ({ issuer, mutations, deleteIssuer }: TrustedIssuerRowProps): JSX.Element => {
+  const badge = STATUS_BADGES[issuer.status.state] ?? STATUS_BADGES.never_used;
+
   return (
     <Action.Root>
       <Col
@@ -168,8 +170,8 @@ const TrustedIssuerRow = ({ issuer, mutations, deleteIssuer }: TrustedIssuerRowP
             <Badge
               elementDescriptor={descriptors.organizationProfileSecurityTrustedIssuerBadge}
               elementId={descriptors.organizationProfileSecurityTrustedIssuerBadge.setId(issuer.status.state)}
-              colorScheme={STATUS_BADGES[issuer.status.state].colorScheme}
-              localizationKey={STATUS_BADGES[issuer.status.state].label}
+              colorScheme={badge.colorScheme}
+              localizationKey={badge.label}
             />
             <TrustedIssuerMenu />
           </Flex>
