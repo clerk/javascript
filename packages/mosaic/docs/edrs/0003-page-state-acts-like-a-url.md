@@ -15,7 +15,7 @@ superseded_by: null
 
 ## TL;DR
 
-In virtual mode the owner registry in `MosaicProvider` holds a map keyed by normalised base, one segment per owner. A location is one segment: it reads its own, writes its own, clears its own. A mounted `useRouterScope` counts itself in as an owner of its base and mode, in every mode; when a base's last virtual owner leaves, the registry drops the segment after the commit. A modal host keeps no open flag: `open(options)` writes `initialParts(options)` to the modal's base, `close()` clears it, and the content renders while the segment exists. Nothing a component does on mount or unmount writes to the location.
+In virtual mode the owner registry in `MosaicProvider` holds a map keyed by normalised base, one segment per owner. A location is one segment: it reads its own, writes its own, clears its own. A mounted `useRouterScope` counts itself in as an owner of its base and mode, in every mode, and so does a mounted modal host for its modal's base; when a base's last virtual owner leaves, the registry drops the segment after the commit. A modal host keeps no open flag: `open(options)` writes `initialParts(options)` to the modal's base, `close()` clears it, and the content renders while the segment exists. Nothing a component does on mount or unmount writes to the location.
 
 ## Context
 
@@ -53,3 +53,4 @@ Routing state is a map above the components. A segment lives while its base has 
 - **2026-11-24**: Amended: a virtual modal closes when the host's pathname changes.
 - **2026-11-25**: Amended: `open()` records the page every time; the mount-effect race is accepted and named; entry is now called segment; the close on a pathname change applies in every mode.
 - **2026-11-30**: Amended: the virtual store is the owner registry, where owners of every mode count themselves in; the modal host's reads moved beside the app, [MEDR-0011](./0011-reads-outside-the-app-tree.md).
+- **2026-12-01**: Amended: a modal host owns its modal's base while it is mounted, so a virtual modal's segment is swept when its host leaves; `close()` clears it before then.
