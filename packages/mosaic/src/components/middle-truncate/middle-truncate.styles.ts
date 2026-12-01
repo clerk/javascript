@@ -26,6 +26,10 @@ export const styles = stylex.create({
     whiteSpace: 'pre-wrap',
     wordBreak: 'break-all',
   },
+  wrapProbe: {
+    display: 'inline-block',
+    width: 0,
+  },
   clip: {
     gridColumn: '1',
     gridRow: '1',

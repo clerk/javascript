@@ -87,6 +87,7 @@ export const MiddleTruncate = React.forwardRef<HTMLSpanElement, MiddleTruncatePr
             {...stylex.props(styles.sizer)}
           >
             {head}
+            <span {...stylex.props(styles.wrapProbe)} />
           </span>
           <span {...stylex.props(styles.clip)}>
             <span
