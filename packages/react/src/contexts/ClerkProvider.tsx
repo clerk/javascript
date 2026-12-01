@@ -1,4 +1,5 @@
 import { ClerkContextProvider, ClerkInstanceContext } from '@clerk/shared/react';
+import { noop } from '@clerk/shared/utils';
 import React from 'react';
 
 import { errorThrower } from '../errors/errorThrower';
@@ -63,11 +64,11 @@ const useLoadedIsomorphicClerk = (mergedOptions: IsomorphicClerkOptions) => {
   const [clerkStatus, setClerkStatus] = React.useState(isomorphicClerkRef.current.status);
 
   React.useEffect(() => {
-    void isomorphicClerkRef.current.__internal_updateProps({ appearance: mergedOptions.appearance });
+    void isomorphicClerkRef.current.__internal_updateProps({ appearance: mergedOptions.appearance }).catch(noop);
   }, [mergedOptions.appearance]);
 
   React.useEffect(() => {
-    void isomorphicClerkRef.current.__internal_updateProps({ options: mergedOptions });
+    void isomorphicClerkRef.current.__internal_updateProps({ options: mergedOptions }).catch(noop);
   }, [mergedOptions.localization]);
 
   React.useEffect(() => {
