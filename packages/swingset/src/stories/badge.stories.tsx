@@ -1,5 +1,8 @@
 import type { BadgeProps } from '@clerk/mosaic/components/badge';
 import { Badge } from '@clerk/mosaic/components/badge';
+import { Icon } from '@clerk/mosaic/components/icon';
+import { Checkmark } from '@clerk/mosaic/icons/glyphs/checkmark';
+import React from 'react';
 
 import type { StoryMeta } from '@/lib/types';
 
@@ -77,20 +80,42 @@ export function WithIcon(props: Record<string, unknown>) {
       {...knobsAsProps(props)}
       color='positive'
     >
-      <svg
-        width='10'
-        height='10'
-        viewBox='0 0 24 24'
-        fill='none'
-        stroke='currentColor'
-        strokeWidth='3'
-        strokeLinecap='round'
-        strokeLinejoin='round'
-        style={{ flexShrink: 0 }}
-      >
-        <path d='M20 6 9 17l-5-5' />
-      </svg>
+      <Icon
+        glyph={Checkmark}
+        size='inherit'
+      />
       Verified
     </Badge>
+  );
+}
+
+const badgeThemes = [
+  { name: 'Default', style: {} },
+  { name: 'Large text', style: { '--cl-text-xs-size': '0.875rem' } },
+];
+
+export function Theming(props: Record<string, unknown>) {
+  const label = { fontSize: 12, color: '#71717a', alignSelf: 'center' } as const;
+  return (
+    <div style={{ display: 'grid', gap: 12, gridTemplateColumns: 'max-content max-content', alignItems: 'center' }}>
+      {badgeThemes.map(theme => (
+        <React.Fragment key={theme.name}>
+          <span style={label}>{theme.name}</span>
+          <div style={{ ...theme.style, display: 'flex', gap: 8, alignItems: 'center' }}>
+            <Badge
+              {...knobsAsProps(props)}
+              color='positive'
+            >
+              <Icon
+                glyph={Checkmark}
+                size='inherit'
+              />
+              Verified
+            </Badge>
+            <Badge {...knobsAsProps(props)}>Member</Badge>
+          </div>
+        </React.Fragment>
+      ))}
+    </div>
   );
 }

@@ -12,6 +12,9 @@ import {
 } from '../../tokens.stylex';
 import { iconScope } from '../icon/icon.markers.stylex';
 
+const border = '1px';
+const radius = `var(--_cl-button-radius, ${radiusVars['--cl-radius-md']})`;
+
 // Neutral fills are the three neutral alpha steps, shared across variants:
 //   100 — `filled-neutral` rest, `ghost-*` hover
 //   200 — `filled-neutral` hover, `ghost-*` pressed
@@ -63,9 +66,9 @@ export const styles = stylex.create({
       },
     },
     borderColor: 'transparent',
-    borderRadius: `var(--_cl-button-radius, ${radiusVars['--cl-radius-md']})`,
+    borderRadius: radius,
     borderStyle: 'solid',
-    borderWidth: '1px',
+    borderWidth: border,
     alignItems: 'center',
     // Strips UA control styling so what's below is the whole appearance, not an override.
     appearance: 'none',
@@ -101,7 +104,7 @@ export const styles = stylex.create({
   // shape — icon buttons zero their inline padding; width tracks the height. Longhands because
   // StyleX ranks a longhand above a shorthand, so `paddingInline` would lose to what `sizes` sets.
   shapeSquare: {
-    borderRadius: `var(--_cl-button-radius, ${radiusVars['--cl-radius-md']})`,
+    borderRadius: radius,
     paddingInlineEnd: 0,
     paddingInlineStart: 0,
   },
@@ -320,66 +323,77 @@ export const variants = stylex.create({
   },
 });
 
-// size — height-driven; padding sets only the inline axis. An icon's side tightens to the inset
-// it already has above and below, `(height - icon) / 2`, so it sits in a square cell.
-//
+// size — height-driven; padding sets only the inline axis, derived from the height so the
+// edges stay optical as type and tokens change. An icon's side, and the gap after it, match the
+// inset the icon already has above and below. A text side matches the inset of the cap height,
+// so the label's ink sits as far from the side as from the top, plus the room a rounded corner
+// takes from the edge, `r * (1 - pi / 4)`. The icon sizes are the ones each button size is
+// paired with.
+const xsIconInset = `calc((${space['6']} - 2 * ${border} - ${space['3.5']}) / 2)`;
+const xsTextInset = `calc((${space['6']} - 2 * ${border} - 1cap) / 2 + min(${radius}, ${space['6']} / 2) * (1 - pi / 4))`;
+const smIconInset = `calc((${space['7']} - 2 * ${border} - ${space['3.5']}) / 2)`;
+const smTextInset = `calc((${space['7']} - 2 * ${border} - 1cap) / 2 + min(${radius}, ${space['7']} / 2) * (1 - pi / 4))`;
+const mdIconInset = `calc((${space['8']} - 2 * ${border} - ${space['4']}) / 2)`;
+const mdTextInset = `calc((${space['8']} - 2 * ${border} - 1cap) / 2 + min(${radius}, ${space['8']} / 2) * (1 - pi / 4))`;
+const lgIconInset = `calc((${space['9']} - 2 * ${border} - ${space['5']}) / 2)`;
+const lgTextInset = `calc((${space['9']} - 2 * ${border} - 1cap) / 2 + min(${radius}, ${space['9']} / 2) * (1 - pi / 4))`;
+
 /* eslint-disable @stylexjs/no-lookahead-selectors -- every browser this package builds for
    supports `:has()` (`stylex-lightningcss.config.mjs`); an older one keeps the untightened padding. */
 export const sizes = stylex.create({
   xs: {
-    gap: space['1'],
+    gap: xsIconInset,
     fontSize: typeScaleVars['--cl-text-xs-size'],
     lineHeight: typeScaleVars['--cl-text-xs-leading'],
     paddingInlineEnd: {
-      default: space['2'],
-      [stylex.when.descendant(':last-child:not(:first-child)', iconScope)]: space['1.5'],
+      default: xsTextInset,
+      [stylex.when.descendant(':last-child:not(:first-child)', iconScope)]: xsIconInset,
     },
     paddingInlineStart: {
-      default: space['2'],
-      [stylex.when.descendant(':first-child:not(:last-child)', iconScope)]: space['1.5'],
+      default: xsTextInset,
+      [stylex.when.descendant(':first-child:not(:last-child)', iconScope)]: xsIconInset,
     },
     height: space['6'],
   },
   sm: {
-    // sm runs a step tighter than md on every inline measure, gap included
-    gap: space['1.5'],
+    gap: smIconInset,
     fontSize: typeScaleVars['--cl-text-xs-size'],
     lineHeight: typeScaleVars['--cl-text-xs-leading'],
     paddingInlineEnd: {
-      default: space['2.5'],
-      [stylex.when.descendant(':last-child:not(:first-child)', iconScope)]: space['2'],
+      default: smTextInset,
+      [stylex.when.descendant(':last-child:not(:first-child)', iconScope)]: smIconInset,
     },
     paddingInlineStart: {
-      default: space['2.5'],
-      [stylex.when.descendant(':first-child:not(:last-child)', iconScope)]: space['2'],
+      default: smTextInset,
+      [stylex.when.descendant(':first-child:not(:last-child)', iconScope)]: smIconInset,
     },
     height: space['7'],
   },
   md: {
-    gap: space['2'],
+    gap: mdIconInset,
     fontSize: typeScaleVars['--cl-text-sm-size'],
     lineHeight: typeScaleVars['--cl-text-sm-leading'],
     paddingInlineEnd: {
-      default: space['3'],
-      [stylex.when.descendant(':last-child:not(:first-child)', iconScope)]: space['2'],
+      default: mdTextInset,
+      [stylex.when.descendant(':last-child:not(:first-child)', iconScope)]: mdIconInset,
     },
     paddingInlineStart: {
-      default: space['3'],
-      [stylex.when.descendant(':first-child:not(:last-child)', iconScope)]: space['2'],
+      default: mdTextInset,
+      [stylex.when.descendant(':first-child:not(:last-child)', iconScope)]: mdIconInset,
     },
     height: space['8'],
   },
   lg: {
-    gap: space['2'],
+    gap: lgIconInset,
     fontSize: typeScaleVars['--cl-text-base-size'],
     lineHeight: typeScaleVars['--cl-text-base-leading'],
     paddingInlineEnd: {
-      default: space['3'],
-      [stylex.when.descendant(':last-child:not(:first-child)', iconScope)]: space['2'],
+      default: lgTextInset,
+      [stylex.when.descendant(':last-child:not(:first-child)', iconScope)]: lgIconInset,
     },
     paddingInlineStart: {
-      default: space['3'],
-      [stylex.when.descendant(':first-child:not(:last-child)', iconScope)]: space['2'],
+      default: lgTextInset,
+      [stylex.when.descendant(':first-child:not(:last-child)', iconScope)]: lgIconInset,
     },
     height: space['9'],
   },
