@@ -2,14 +2,23 @@ import type { DisplayConfigResource } from '@clerk/shared/types';
 
 import type { ApplicationLogoProps } from './application-logo';
 
-export function applicationLogo(
-  displayConfig: Pick<DisplayConfigResource, 'logoImageUrl' | 'applicationName' | 'homeUrl'>,
-): ApplicationLogoProps | undefined {
-  const { logoImageUrl, applicationName, homeUrl } = displayConfig;
+export type ApplicationLogoDisplayConfig = Pick<
+  DisplayConfigResource,
+  'logoImageUrl' | 'applicationName' | 'homeUrl'
+> & {
+  logoImageWidth?: number | null;
+  logoImageHeight?: number | null;
+};
+
+export function applicationLogo(displayConfig: ApplicationLogoDisplayConfig): ApplicationLogoProps | undefined {
+  const { logoImageUrl, applicationName, homeUrl, logoImageWidth, logoImageHeight } = displayConfig;
   if (!logoImageUrl) {
     return undefined;
   }
-  return homeUrl
-    ? { src: logoImageUrl, alt: applicationName, href: homeUrl }
-    : { src: logoImageUrl, alt: applicationName };
+  return {
+    src: logoImageUrl,
+    alt: applicationName,
+    ...(homeUrl ? { href: homeUrl } : {}),
+    ...(logoImageWidth && logoImageHeight ? { width: logoImageWidth, height: logoImageHeight } : {}),
+  };
 }

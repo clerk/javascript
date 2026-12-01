@@ -27,23 +27,7 @@ const logo = applicationLogo(environment.displayConfig);
 </Card.Root>;
 ```
 
-The image is up to 40px tall and 160px wide, scaled with `object-fit: contain`. With `size`, the box is reserved before the image loads: square and tall logos are 40px tall, and wide logos shrink toward 24px tall. Without `size`, a 40px tall box is reserved.
-
-## Wide logo
-
-<Story
-  name='Wide'
-  storyModule={Stories}
-/>
-
-## Wide logo with a known size
-
-When the logo's pixel size is known, pass it as `size`. The box is set to the logo's shape before the image loads, so nothing moves when it arrives and a wide logo leaves no empty space.
-
-<Story
-  name='WideWithSize'
-  storyModule={Stories}
-/>
+The image keeps its own size, scaled down to fit 40px tall and 160px wide. Pass the logo's pixel `width` and `height` so its box is set before the image loads. When they are unknown, the logo takes its size once it loads, which can move the content below it.
 
 ## Without a link
 
@@ -52,23 +36,82 @@ When the logo's pixel size is known, pass it as `size`. The box is set to the lo
   storyModule={Stories}
 />
 
-## Broken image
+## Sizes
 
-An image that fails to load removes the logo.
+Each example passes the size the API returns in `logo_image_width` and `logo_image_height`, so the box is set before the image loads.
+
+### Square (128×128)
+
+A square logo is 40px tall.
 
 <Story
-  name='Broken'
+  name='Square'
+  storyModule={Stories}
+/>
+
+### Wide (441×128)
+
+A wide logo is 40px tall, as wide as its shape needs.
+
+<Story
+  name='Wide'
+  storyModule={Stories}
+/>
+
+### Very wide (1000×100)
+
+A very wide logo is capped at 160px wide and is shorter than 40px.
+
+<Story
+  name='VeryWide'
+  storyModule={Stories}
+/>
+
+### Tall (100×200)
+
+A tall logo is 40px tall and narrower than it.
+
+<Story
+  name='Tall'
+  storyModule={Stories}
+/>
+
+### Short (120×30)
+
+A logo smaller than the caps keeps its own size.
+
+<Story
+  name='Short'
+  storyModule={Stories}
+/>
+
+### Small (24×24)
+
+A small logo keeps its own size.
+
+<Story
+  name='Small'
+  storyModule={Stories}
+/>
+
+## Unknown size
+
+When the API returns `null` for the size, the logo takes its size once it loads, which can move the content below it.
+
+<Story
+  name='UnknownSize'
   storyModule={Stories}
 />
 
 ## Props
 
-| Prop   | Type                                | Default      | Description                                                                                                   |
-| ------ | ----------------------------------- | ------------ | ------------------------------------------------------------------------------------------------------------- |
-| `src`  | `string`                            | — (required) | The logo's URL.                                                                                               |
-| `alt`  | `string`                            | — (required) | The application's name.                                                                                       |
-| `href` | `string`                            | —            | The home URL. Without it, the logo is no link.                                                                |
-| `size` | `{ width: number; height: number }` | —            | The logo's pixel size. With it, the box matches the logo before it loads. Without it, a 40px box is reserved. |
+| Prop     | Type             | Default      | Description                                                                   |
+| -------- | ---------------- | ------------ | ----------------------------------------------------------------------------- |
+| `src`    | `string`         | — (required) | The logo's URL.                                                               |
+| `alt`    | `string`         | — (required) | The application's name.                                                       |
+| `href`   | `string`         | —            | The home URL. Without it, the logo is no link.                                |
+| `width`  | `number \| null` | —            | The logo's pixel width.                                                       |
+| `height` | `number \| null` | —            | The logo's pixel height. With `width`, the box is set before the image loads. |
 
 ## Styling
 

@@ -1,4 +1,4 @@
-import { ApplicationLogo } from '@clerk/mosaic/blocks/application-logo';
+import { ApplicationLogo, applicationLogo } from '@clerk/mosaic/blocks/application-logo';
 import { Card } from '@clerk/mosaic/components/card';
 import React from 'react';
 
@@ -15,11 +15,34 @@ export const meta: StoryMeta = {
 
 const symbol = 'https://clerk.com/v2/downloads/symbol-primary.svg';
 const logotype = 'https://clerk.com/v2/downloads/logotype-full-primary.svg';
+const veryWide = placeholder(1000, 100);
+const tall = placeholder(100, 200);
+const short = placeholder(120, 30);
+const small = placeholder(24, 24);
 
-function Example({ logoElement }: { logoElement: React.ReactNode }) {
+function placeholder(width: number, height: number) {
+  const label =
+    height >= 30 && width >= 60
+      ? `<text x='50%' y='50%' dominant-baseline='central' text-anchor='middle' font-family='system-ui' font-size='${Math.min(height, width / 4) * 0.4}' fill='white'>${width}×${height}</text>`
+      : '';
+  return `data:image/svg+xml,${encodeURIComponent(
+    `<svg xmlns='http://www.w3.org/2000/svg' width='${width}' height='${height}'><rect width='${width}' height='${height}' rx='${Math.min(width, height) / 8}' fill='#6c47ff'/>${label}</svg>`,
+  )}`;
+}
+
+const displayConfig = {
+  applicationName: 'Clerk',
+  homeUrl: 'https://example.com',
+  logoImageUrl: symbol,
+  logoImageWidth: 128,
+  logoImageHeight: 128,
+};
+
+function Example({ environment }: { environment: { displayConfig: Parameters<typeof applicationLogo>[0] } }) {
+  const logo = applicationLogo(environment.displayConfig);
   return (
     <Card.Root>
-      {logoElement}
+      {logo ? <ApplicationLogo {...logo} /> : null}
       <Card.Header>
         <Card.Title>Sign in to Clerk</Card.Title>
         <Card.Description>Welcome back! Please sign in to continue</Card.Description>
@@ -29,85 +52,106 @@ function Example({ logoElement }: { logoElement: React.ReactNode }) {
 }
 
 /**
- * A square logo, linked to the application's home URL.
+ * A square logo with its size, linked to the application's home URL.
  */
 export function Default() {
-  return (
-    <Example
-      logoElement={
-        <ApplicationLogo
-          src={symbol}
-          alt='Clerk'
-          href='https://example.com'
-        />
-      }
-    />
-  );
-}
-
-/**
- * Without a size, a wide logo shrinks inside the reserved 48px box and leaves space around it.
- */
-export function Wide() {
-  return (
-    <Example
-      logoElement={
-        <ApplicationLogo
-          src={logotype}
-          alt='Clerk'
-          href='https://example.com'
-        />
-      }
-    />
-  );
-}
-
-/**
- * With the logo's size, the box matches the logo before the image loads: no gap and no layout shift.
- */
-export function WideWithSize() {
-  return (
-    <Example
-      logoElement={
-        <ApplicationLogo
-          src={logotype}
-          alt='Clerk'
-          href='https://example.com'
-          size={{ width: 441, height: 128 }}
-        />
-      }
-    />
-  );
+  return <Example environment={{ displayConfig }} />;
 }
 
 /**
  * Without a home URL, the logo is a plain image.
  */
 export function WithoutLink() {
+  return <Example environment={{ displayConfig: { ...displayConfig, homeUrl: '' } }} />;
+}
+
+/**
+ * A square logo is 40px tall.
+ */
+export function Square() {
   return (
     <Example
-      logoElement={
-        <ApplicationLogo
-          src={symbol}
-          alt='Clerk'
-        />
-      }
+      environment={{
+        displayConfig: { ...displayConfig, logoImageUrl: symbol, logoImageWidth: 128, logoImageHeight: 128 },
+      }}
     />
   );
 }
 
 /**
- * An image that fails to load removes the logo, so the card shows no broken image.
+ * A wide logo is 40px tall, as wide as its shape needs.
  */
-export function Broken() {
+export function Wide() {
   return (
     <Example
-      logoElement={
-        <ApplicationLogo
-          src='https://img.clerk.com/does-not-exist.png'
-          alt='Clerk'
-        />
-      }
+      environment={{
+        displayConfig: { ...displayConfig, logoImageUrl: logotype, logoImageWidth: 441, logoImageHeight: 128 },
+      }}
+    />
+  );
+}
+
+/**
+ * A very wide logo is capped at 160px wide and is shorter than 40px.
+ */
+export function VeryWide() {
+  return (
+    <Example
+      environment={{
+        displayConfig: { ...displayConfig, logoImageUrl: veryWide, logoImageWidth: 1000, logoImageHeight: 100 },
+      }}
+    />
+  );
+}
+
+/**
+ * A tall logo is 40px tall and narrower than it.
+ */
+export function Tall() {
+  return (
+    <Example
+      environment={{
+        displayConfig: { ...displayConfig, logoImageUrl: tall, logoImageWidth: 100, logoImageHeight: 200 },
+      }}
+    />
+  );
+}
+
+/**
+ * A logo smaller than the caps keeps its own size.
+ */
+export function Short() {
+  return (
+    <Example
+      environment={{
+        displayConfig: { ...displayConfig, logoImageUrl: short, logoImageWidth: 120, logoImageHeight: 30 },
+      }}
+    />
+  );
+}
+
+/**
+ * A small logo keeps its own size.
+ */
+export function Small() {
+  return (
+    <Example
+      environment={{
+        displayConfig: { ...displayConfig, logoImageUrl: small, logoImageWidth: 24, logoImageHeight: 24 },
+      }}
+    />
+  );
+}
+
+/**
+ * When the API doesn't know the logo's size, the box is set once the image loads, which can move the content below it.
+ */
+export function UnknownSize() {
+  return (
+    <Example
+      environment={{
+        displayConfig: { ...displayConfig, logoImageUrl: logotype, logoImageWidth: null, logoImageHeight: null },
+      }}
     />
   );
 }

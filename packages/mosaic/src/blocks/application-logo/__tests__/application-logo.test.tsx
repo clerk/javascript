@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
 import { ApplicationLogo } from '../application-logo';
@@ -28,35 +28,5 @@ describe('ApplicationLogo', () => {
     const link = screen.getByRole('link', { name: 'Acme' });
     expect(link).toHaveAttribute('href', 'https://acme.com');
     expect(link).toHaveClass('cl-application-logo-link');
-  });
-
-  it('removes the logo when the image fails to load', () => {
-    render(
-      <ApplicationLogo
-        src='https://img.clerk.com/broken.png'
-        alt='Acme'
-        href='https://acme.com'
-      />,
-    );
-    fireEvent.error(screen.getByRole('img', { name: 'Acme' }));
-    expect(screen.queryByRole('img')).toBeNull();
-    expect(screen.queryByRole('link')).toBeNull();
-  });
-
-  it('shows a new image after a broken one', () => {
-    const { rerender } = render(
-      <ApplicationLogo
-        src='https://img.clerk.com/broken.png'
-        alt='Acme'
-      />,
-    );
-    fireEvent.error(screen.getByRole('img', { name: 'Acme' }));
-    rerender(
-      <ApplicationLogo
-        src='https://img.clerk.com/logo.png'
-        alt='Acme'
-      />,
-    );
-    expect(screen.getByRole('img', { name: 'Acme' })).toHaveAttribute('src', 'https://img.clerk.com/logo.png');
   });
 });

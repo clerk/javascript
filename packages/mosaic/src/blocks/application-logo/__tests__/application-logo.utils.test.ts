@@ -20,4 +20,25 @@ describe('applicationLogo', () => {
       href: 'https://acme.com',
     });
   });
+
+  it('passes on the logo size from the API', () => {
+    expect(applicationLogo({ ...displayConfig, logoImageWidth: 441, logoImageHeight: 128 })).toEqual({
+      src: 'https://img.clerk.com/logo.png',
+      alt: 'Acme',
+      width: 441,
+      height: 128,
+    });
+  });
+
+  it.each([
+    { logoImageWidth: null, logoImageHeight: null },
+    { logoImageWidth: null, logoImageHeight: 128 },
+    { logoImageWidth: 441, logoImageHeight: null },
+    { logoImageWidth: 0, logoImageHeight: 128 },
+  ])('leaves the size out for width $logoImageWidth and height $logoImageHeight', size => {
+    expect(applicationLogo({ ...displayConfig, ...size })).toEqual({
+      src: 'https://img.clerk.com/logo.png',
+      alt: 'Acme',
+    });
+  });
 });

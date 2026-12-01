@@ -14,11 +14,15 @@ import {
   ProposedTable as APIKeysTableProposedTable,
 } from '../stories/api-keys-table.stories';
 import {
-  Broken as ApplicationLogoBroken,
   Default as ApplicationLogoDefault,
   meta as applicationLogoMeta,
+  Short as ApplicationLogoShort,
+  Small as ApplicationLogoSmall,
+  Square as ApplicationLogoSquare,
+  Tall as ApplicationLogoTall,
+  UnknownSize as ApplicationLogoUnknownSize,
+  VeryWide as ApplicationLogoVeryWide,
   Wide as ApplicationLogoWide,
-  WideWithSize as ApplicationLogoWideWithSize,
   WithoutLink as ApplicationLogoWithoutLink,
 } from '../stories/application-logo.stories';
 import { meta as autocompleteMeta } from '../stories/autocomplete.stories';
@@ -1316,10 +1320,14 @@ const userProfileDangerSectionModule: StoryModule = {
 const applicationLogoModule: StoryModule = {
   meta: applicationLogoMeta,
   Default: ApplicationLogoDefault,
-  Wide: ApplicationLogoWide,
-  WideWithSize: ApplicationLogoWideWithSize,
   WithoutLink: ApplicationLogoWithoutLink,
-  Broken: ApplicationLogoBroken,
+  Square: ApplicationLogoSquare,
+  Wide: ApplicationLogoWide,
+  VeryWide: ApplicationLogoVeryWide,
+  Tall: ApplicationLogoTall,
+  Short: ApplicationLogoShort,
+  Small: ApplicationLogoSmall,
+  UnknownSize: ApplicationLogoUnknownSize,
 };
 
 const confirmationModule: StoryModule = {
