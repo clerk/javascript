@@ -107,8 +107,8 @@ export function OAuthConsentView(props: OAuthConsentViewProps) {
   return (
     <>
       <VisuallyHidden role='status'>{m.loaded}</VisuallyHidden>
+      <ConsentLogos {...props} />
       <Card.Header>
-        <ConsentLogos {...props} />
         <Card.Title>{fill(m.title, { oauthApplicationName, applicationName: props.applicationName })}</Card.Title>
         <Card.Description>
           {rich(m.subtitle, {
