@@ -43,8 +43,8 @@ const AvatarRoot = React.forwardRef<HTMLSpanElement, AvatarProps>(function Mosai
   ref,
 ) {
   const defaults = React.useContext(AvatarDefaultsContext);
-  const shape = shapeProp ?? defaults.shape ?? 'circle';
-  const size = sizeProp ?? defaults.size ?? 'md';
+  const shape = shapeProp ?? defaults?.shape ?? 'circle';
+  const size = sizeProp ?? defaults?.size ?? 'md';
   const [status, setStatus] = React.useState<ImageLoadingStatus>('idle');
   const value = React.useMemo<AvatarContextValue>(
     () => ({ bordered, status, onStatusChange: setStatus }),
@@ -66,7 +66,7 @@ const AvatarRoot = React.forwardRef<HTMLSpanElement, AvatarProps>(function Mosai
           sizes[size],
           interactive && styles.interactive,
           interactive && focusOutline.visible,
-          defaults.styles,
+          defaults?.styles,
           xstyle,
         ),
         rest,

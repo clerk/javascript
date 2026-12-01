@@ -9,4 +9,4 @@ type AvatarDefaults = Pick<AvatarProps, 'size' | 'shape'> & {
   styles?: XStyle;
 };
 
-export const AvatarContext = React.createContext<AvatarDefaults>({});
+export const AvatarContext = React.createContext<AvatarDefaults | null>(null);
