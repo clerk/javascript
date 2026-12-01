@@ -109,7 +109,7 @@ export const styles = stylex.create({
     paddingBlockEnd: `calc(env(safe-area-inset-bottom, 0px) + ${BLEED})`,
     transitionDuration: {
       default: durationVars['--cl-duration-slow'],
-      ':where([data-ending-style])': `calc(${durationVars['--cl-duration-base']} * ${STRENGTH})`,
+      ':where([data-ending-style])': `max(${durationVars['--cl-duration-base']}, calc(${durationVars['--cl-duration-slow']} * ${STRENGTH}))`,
       ':where([data-swiping])': '0s',
     },
     transitionProperty: {
