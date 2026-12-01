@@ -359,6 +359,14 @@ export interface OauthAccessTokenJSON {
   id_token?: string;
 }
 
+export interface OAuthApplicationClientIdMetadataDocumentDetailsJSON {
+  pre_registered: boolean;
+  status: 'explicitly_allowed' | 'implicitly_allowed' | 'blocked';
+  metadata_status: 'ok' | 'error' | 'metadata_unavailable';
+  metadata_fetched_at: number | null;
+  metadata_error: string | null;
+}
+
 export interface OAuthApplicationJSON extends ClerkResourceJSON {
   object: typeof ObjectType.OAuthApplication;
   id: string;
@@ -368,6 +376,8 @@ export interface OAuthApplicationJSON extends ClerkResourceJSON {
   client_uri: string | null;
   client_image_url: string | null;
   dynamically_registered: boolean;
+  client_id_metadata_document: boolean;
+  client_id_metadata_document_details: OAuthApplicationClientIdMetadataDocumentDetailsJSON | null;
   consent_screen_enabled: boolean;
   pkce_required: boolean;
   public: boolean;

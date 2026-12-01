@@ -12,8 +12,8 @@ import type { WithSign } from './util-types';
 
 const basePath = '/oauth_applications';
 
-/** @generateWithEmptyComment */
-export type CreateOAuthApplicationParams = {
+/** @inline */
+export type OAuthApplicationParams = {
   /**
    * A descriptive name for the OAuth application (e.g., "My Web App", "My Mobile App"). Maximum length: 256 characters.
    */
@@ -27,7 +27,29 @@ export type CreateOAuthApplicationParams = {
 };
 
 /** @generateWithEmptyComment */
-export type UpdateOAuthApplicationParams = CreateOAuthApplicationParams & {
+export type CreateOAuthApplicationParams =
+  | (OAuthApplicationParams & {
+      clientIdMetadataDocumentUrl?: never;
+    })
+  | {
+      /**
+       * The HTTPS URL of a [Client ID Metadata Document (CIMD)](https://datatracker.ietf.org/doc/draft-ietf-oauth-client-id-metadata-document/), at most 512 bytes, with a path and without credentials or a fragment. Pre-registers the client the document describes, using the URL as its `clientId`. The metadata document defines the redirect URIs, and Clerk makes the client public with the consent screen and PKCE required. If the instance already has an implicitly allowed client for the URL, that client becomes pre-registered. Requires the new OAuth provider.
+       */
+      clientIdMetadataDocumentUrl: string;
+      /**
+       * A descriptive name for the client. Maximum length: 256 characters. Defaults to the metadata document's `client_name`, or to the URL's host.
+       */
+      name?: string;
+      /** Scopes for the client, separated by spaces. `offline_access` is always included. When omitted, a new client gets the default scopes, and a client that was implicitly allowed keeps its scopes. */
+      scopes?: string | null | undefined;
+      redirectUris?: never;
+      public?: never;
+    };
+
+/**
+ * For a client identified by a Client ID Metadata Document (`clientIdMetadataDocument` is `true`), only `name` and `scopes` can be updated.
+ */
+export type UpdateOAuthApplicationParams = OAuthApplicationParams & {
   /** The ID of the OAuth application to update. */
   oauthApplicationId: string;
 };
@@ -91,13 +113,17 @@ export type ExchangeOAuthApplicationTokenResult = {
 /** @generateWithEmptyComment */
 export type GetOAuthApplicationListParams = ClerkPaginationRequest<{
   /**
-   * Filters by a case-insensitive substring of the application name or an exact client ID.
+   * Filters by a case-insensitive substring of the application name or an exact client ID. To look up a client by its Client ID Metadata Document URL, also set `clientIdMetadataDocument` to `true`.
    */
   nameQuery?: string;
   /**
    * Returns OAuth applications in a particular order. Prefix a value with `+` to sort in ascending order, or `-` to sort in descending order. Defaults to `-created_at`.
    */
   orderBy?: WithSign<'name' | 'created_at'>;
+  /**
+   * When `true`, returns only clients identified by a Client ID Metadata Document (CIMD), both pre-registered and implicitly allowed. When omitted or `false`, returns only regular OAuth applications.
+   */
+  clientIdMetadataDocument?: boolean;
 }>;
 
 type TokenExchangeResponseJSON = {
@@ -280,6 +306,17 @@ export class OAuthApplicationsApi extends AbstractAPI {
 
   /**
    * Creates a new OAuth application.
+   *
+   * To pre-register a client identified by a Client ID Metadata Document (CIMD), set `clientIdMetadataDocumentUrl`. Only `name` and `scopes` can be set alongside it. The response has no client secret. Requires the new OAuth provider: otherwise the request fails with `feature_requires_oidc_provider`. If the client is already pre-registered, the request fails with `cimd_client_already_exists`.
+   *
+   * @example
+   * ```ts
+   * const client = await clerkClient.oauthApplications.create({
+   *   clientIdMetadataDocumentUrl: 'https://mcp-client.example.com/oauth/client-metadata.json',
+   *   scopes: 'profile email',
+   * });
+   * ```
+   *
    * @param params - The parameters to create the OAuth application with.
    * @returns The created [`OAuthApplication`](https://clerk.com/docs/reference/backend/types/backend-oauth-application) object.
    */
@@ -292,7 +329,7 @@ export class OAuthApplicationsApi extends AbstractAPI {
   }
 
   /**
-   * Updates the given OAuth application.
+   * Updates the given OAuth application. For a client identified by a Client ID Metadata Document, only `name` and `scopes` can be updated.
    * @returns The updated [`OAuthApplication`](https://clerk.com/docs/reference/backend/types/backend-oauth-application) object.
    */
   public async update(params: UpdateOAuthApplicationParams) {
@@ -322,7 +359,7 @@ export class OAuthApplicationsApi extends AbstractAPI {
   }
 
   /**
-   * Rotates the secret of the given OAuth application. When the client secret is rotated, ensure that you update it in your authorized OAuth clients.
+   * Rotates the secret of the given OAuth application. When the client secret is rotated, ensure that you update it in your authorized OAuth clients. Clients identified by a Client ID Metadata Document have no secret, and the request fails with `cimd_client_operation_not_supported`.
    * @param oauthApplicationId - The ID of the OAuth application to rotate the secret of.
    * @returns The [`OAuthApplication`](https://clerk.com/docs/reference/backend/types/backend-oauth-application) object.
    */
