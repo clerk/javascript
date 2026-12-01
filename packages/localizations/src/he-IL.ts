@@ -2177,7 +2177,7 @@ export const heIL: LocalizationResource = {
     password_confirmation_attempt_remaining: 'סיסמה שגויה. נותר לך ניסיון אחד.',
     password_confirmation_attempts_remaining: 'סיסמה שגויה. נותרו לך {{remainingAttempts}} ניסיונות.',
     password_confirmation_session_ended:
-      'הסשן שלך הסתיים מכיוון שהגעת למגבלת ניסיונות אימות הסיסמה. התחבר שוב כדי להמשיך.',
+      'הסשן שלך הסתיים מכיוון שהגעת למגבלת ניסיונות אימות הסיסמה. החשבון שלך נעול. פנה לתמיכה כדי לבטל את הנעילה.',
     phone_number_exists: 'מספר הטלפון הזה כבר בשימוש. אנא נסה מספר אחר.',
     protect_check_aborted: undefined,
     protect_check_already_resolved: undefined,

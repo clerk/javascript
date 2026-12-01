@@ -37,6 +37,7 @@ Read every line that matches your task. Paths below are relative to this package
 - Add or change a transition, a hover or press color change, or reduced-motion handling → [Motion](docs/motion.md)
 - Add or change a loading skeleton → [Skeletons](docs/skeletons.md)
 - Write or change a headless primitive under `src/primitives/` → [Headless primitives](docs/headless.md)
+- Add or change a React context in `src/components/` or `src/primitives/`, or a component that takes default props from one → [Component contexts](docs/contexts.md)
 - Add or rename a public prop that shows, hides or configures part of a component → [Public visibility props](docs/public-props.md)
 - Write, move or review a test → [Testing](docs/testing.md)
 - Fix or silence a lint error → [Lint](docs/lint.md)

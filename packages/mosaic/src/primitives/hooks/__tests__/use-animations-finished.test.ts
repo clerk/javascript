@@ -20,7 +20,9 @@ describe('useAnimationsFinished', () => {
     const { result } = renderHook(() => useAnimationsFinished(ref, false));
 
     const callback = vi.fn();
-    act(() => result.current(callback));
+    act(() => {
+      result.current(callback);
+    });
     expect(callback).toHaveBeenCalledTimes(1);
   });
 
@@ -32,7 +34,9 @@ describe('useAnimationsFinished', () => {
     const { result } = renderHook(() => useAnimationsFinished(ref, false));
 
     const callback = vi.fn();
-    act(() => result.current(callback));
+    act(() => {
+      result.current(callback);
+    });
     expect(callback).toHaveBeenCalledTimes(1);
   });
 
@@ -43,7 +47,9 @@ describe('useAnimationsFinished', () => {
     const { result } = renderHook(() => useAnimationsFinished(ref, false));
 
     const callback = vi.fn();
-    act(() => result.current(callback));
+    act(() => {
+      result.current(callback);
+    });
     expect(callback).toHaveBeenCalledTimes(1);
   });
 
@@ -58,12 +64,14 @@ describe('useAnimationsFinished', () => {
     const { result } = renderHook(() => useAnimationsFinished(ref, false));
 
     const callback = vi.fn();
-    act(() => result.current(callback));
+    act(() => {
+      result.current(callback);
+    });
 
     expect(callback).not.toHaveBeenCalled();
 
     // After animations finish, change getAnimations to return empty
-    el.getAnimations = vi.fn(() => [] as unknown as Animation[]);
+    el.getAnimations = vi.fn(() => []);
     await act(() => resolveAnim());
 
     expect(callback).toHaveBeenCalledTimes(1);
@@ -80,12 +88,16 @@ describe('useAnimationsFinished', () => {
     const { result } = renderHook(() => useAnimationsFinished(ref, false));
 
     const firstCallback = vi.fn();
-    act(() => result.current(firstCallback));
+    act(() => {
+      result.current(firstCallback);
+    });
 
     // Call again — should abort the first
     const secondCallback = vi.fn();
-    el.getAnimations = vi.fn(() => [] as unknown as Animation[]);
-    act(() => result.current(secondCallback));
+    el.getAnimations = vi.fn(() => []);
+    act(() => {
+      result.current(secondCallback);
+    });
 
     expect(secondCallback).toHaveBeenCalledTimes(1);
 
@@ -105,12 +117,14 @@ describe('useAnimationsFinished', () => {
     const { result } = renderHook(() => useAnimationsFinished(ref, false));
 
     const callback = vi.fn();
-    act(() => result.current(callback));
+    act(() => {
+      result.current(callback);
+    });
 
     expect(callback).not.toHaveBeenCalled();
 
     // Cancel the animation — hook should re-check and find no new animations
-    el.getAnimations = vi.fn(() => [] as unknown as Animation[]);
+    el.getAnimations = vi.fn(() => []);
     await act(async () => {
       rejectAnim();
       // Let microtask queue flush
@@ -132,7 +146,9 @@ describe('useAnimationsFinished', () => {
       const { result } = renderHook(() => useAnimationsFinished(ref, false, isHeightTransition));
 
       const callback = vi.fn();
-      act(() => result.current(callback));
+      act(() => {
+        result.current(callback);
+      });
       expect(callback).toHaveBeenCalledTimes(1);
     });
 
@@ -150,7 +166,9 @@ describe('useAnimationsFinished', () => {
       const { result } = renderHook(() => useAnimationsFinished(ref, false, isHeightTransition));
 
       const callback = vi.fn();
-      act(() => result.current(callback));
+      act(() => {
+        result.current(callback);
+      });
       expect(callback).not.toHaveBeenCalled();
 
       await act(() => resolveHeight());
@@ -168,7 +186,9 @@ describe('useAnimationsFinished', () => {
       const { result } = renderHook(() => useAnimationsFinished(ref, false, isHeightTransition));
 
       const callback = vi.fn();
-      act(() => result.current(callback));
+      act(() => {
+        result.current(callback);
+      });
 
       el.getAnimations = vi.fn(() => [{ animationName: 'pulse', finished: neverFinishes }] as unknown as Animation[]);
       await act(async () => {
@@ -187,7 +207,9 @@ describe('useAnimationsFinished', () => {
     const { result } = renderHook(() => useAnimationsFinished(ref, true));
 
     const callback = vi.fn();
-    act(() => result.current(callback));
+    act(() => {
+      result.current(callback);
+    });
 
     // Should not fire yet — waiting for attribute removal
     expect(callback).not.toHaveBeenCalled();
@@ -220,7 +242,7 @@ describe('useAnimationsFinished', () => {
 
     act(() => cancel());
 
-    el.getAnimations = vi.fn(() => [] as unknown as Animation[]);
+    el.getAnimations = vi.fn(() => []);
     await act(async () => {
       resolveAnim();
       await new Promise(r => setTimeout(r, 0));
@@ -240,7 +262,9 @@ describe('useAnimationsFinished', () => {
     const { result, unmount } = renderHook(() => useAnimationsFinished(ref, false));
 
     const callback = vi.fn();
-    act(() => result.current(callback));
+    act(() => {
+      result.current(callback);
+    });
 
     // Unmount should abort
     unmount();

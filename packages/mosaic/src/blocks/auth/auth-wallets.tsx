@@ -1,6 +1,6 @@
 import { useMergeRefs } from '@floating-ui/react';
 import * as stylex from '@stylexjs/stylex';
-import type { Ref } from 'react';
+import type { ReactNode, Ref } from 'react';
 
 import { Button } from '../../components/button';
 import { Card } from '../../components/card';
@@ -35,6 +35,23 @@ interface AuthWalletsProps {
   loading?: boolean;
 }
 
+function renderSolanaWalletsLink(children: ReactNode) {
+  return (
+    <Link
+      href='https://solana.com/solana-wallets'
+      target='_blank'
+      rel='noopener noreferrer'
+      color='negative'
+    >
+      {children}
+    </Link>
+  );
+}
+
+const NONE_AVAILABLE_COMPONENTS = {
+  link: renderSolanaWalletsLink,
+};
+
 export function AuthWallets({
   messages,
   wallets,
@@ -60,20 +77,7 @@ export function AuthWallets({
       >
         {globalErrorMessage ??
           (!loading && wallets.length === 0
-            ? rich(messages.noneAvailable, {
-                components: {
-                  link: children => (
-                    <Link
-                      href='https://solana.com/solana-wallets'
-                      target='_blank'
-                      rel='noopener noreferrer'
-                      color='negative'
-                    >
-                      {children}
-                    </Link>
-                  ),
-                },
-              })
+            ? rich(messages.noneAvailable, { components: NONE_AVAILABLE_COMPONENTS })
             : undefined)}
       </Card.Banner>
       <Card.Content>

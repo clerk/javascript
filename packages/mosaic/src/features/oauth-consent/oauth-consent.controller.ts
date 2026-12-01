@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 
 import { fill } from '../../localization';
 import type { OAuthConsentMessages, OAuthConsentReadyModel, OAuthConsentViewProps } from './oauth-consent.types';
@@ -14,6 +14,7 @@ export function useOAuthConsentController(
   const [selectedOrganizationId, setSelectedOrganizationId] = useState<string | null>(null);
   const [isRedirectUrlOpen, setIsRedirectUrlOpen] = useState(false);
   const [pendingAction, setPendingAction] = useState<'allow' | 'deny'>();
+  const formId = useId();
 
   useEffect(() => {
     const onPageShow = (event: PageTransitionEvent) => {
@@ -33,6 +34,7 @@ export function useOAuthConsentController(
   return {
     ...model,
     messages,
+    formId,
     scopes: scopes.map(({ scope, description }) => ({
       scope,
       label:

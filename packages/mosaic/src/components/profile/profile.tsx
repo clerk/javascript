@@ -191,7 +191,7 @@ const Root = React.forwardRef<HTMLDivElement, ProfileRootProps>(function Profile
             ref={setSentinel}
             {...mergeStyleProps(themeProps('profile-sentinel'), stylex.props(reset.base, styles.sentinel))}
           />
-          {/* First in the DOM so it takes the dialog's opening focus, as in `Card.Header`. */}
+          {/* First in the DOM so it takes the dialog's opening focus, as in `Card.Root`. */}
           {dismiss === 'corner' ? <Dialog.CloseButton /> : null}
           <div
             {...mergeStyleProps(

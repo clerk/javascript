@@ -46,6 +46,11 @@
       "import": "./dist/components/avatar.js",
       "default": "./dist/components/avatar.js"
     },
+    "./components/avatar-group": {
+      "types": "./dist/components/avatar-group.d.ts",
+      "import": "./dist/components/avatar-group.js",
+      "default": "./dist/components/avatar-group.js"
+    },
     "./components/badge": {
       "types": "./dist/components/badge.d.ts",
       "import": "./dist/components/badge.js",
@@ -150,6 +155,11 @@
       "types": "./dist/components/menu.d.ts",
       "import": "./dist/components/menu.js",
       "default": "./dist/components/menu.js"
+    },
+    "./components/middle-truncate": {
+      "types": "./dist/components/middle-truncate.d.ts",
+      "import": "./dist/components/middle-truncate.js",
+      "default": "./dist/components/middle-truncate.js"
     },
     "./components/otp": {
       "types": "./dist/components/otp.d.ts",
@@ -501,6 +511,7 @@
     "build:css": "tsdown --config tsdown.css.config.mts",
     "build:js": "tsdown --config tsdown.config.mts",
     "bundlewatch": "node ./scripts/bundle-for-size.mjs && FORCE_COLOR=1 bundlewatch --config bundlewatch.config.json",
+    "bundlewatch:fix": "node ./scripts/bundle-for-size.mjs && bundlewatch update-max-sizes --write --headroom 1KB --config bundlewatch.config.json && git -c color.ui=always --no-pager diff -- bundlewatch.config.json",
     "check:bundle": "node ./scripts/check-bundle.mjs",
     "check:docs-exports": "node ./scripts/check-docs-exports.mjs",
     "clean": "rimraf ./dist ./dist-css",
@@ -526,10 +537,10 @@
   },
   "devDependencies": {
     "@clerk/clerk-js": "workspace:^",
-    "@stylexjs/eslint-plugin": "0.19.0",
-    "@stylexjs/rollup-plugin": "0.19.0",
-    "@stylexjs/stylex": "0.19.0",
-    "@stylexjs/unplugin": "0.19.0",
+    "@stylexjs/eslint-plugin": "0.19.2",
+    "@stylexjs/rollup-plugin": "0.19.2",
+    "@stylexjs/stylex": "0.19.2",
+    "@stylexjs/unplugin": "0.19.2",
     "@testing-library/dom": "^10.4.1",
     "@testing-library/jest-dom": "^6.9.1",
     "@testing-library/react": "^16.3.2",
@@ -537,7 +548,7 @@
     "@types/react": "catalog:react",
     "@types/react-dom": "catalog:react",
     "axe-core": "^4.11.3",
-    "bundlewatch": "^0.4.2",
+    "bundlewatch": "^1.2.0",
     "eslint-plugin-boundaries": "7.3.0",
     "eslint-plugin-react-you-might-not-need-an-effect": "1.0.2",
     "happy-dom": "^20.8.9",

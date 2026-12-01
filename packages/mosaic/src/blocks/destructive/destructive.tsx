@@ -82,7 +82,7 @@ function DestructiveStep<Payload>({
           </Field.Root>
         </Form>
       </Card.Content>
-      <Card.Footer>
+      <Card.Actions>
         <Dialog.Close
           render={
             <Button
@@ -102,7 +102,7 @@ function DestructiveStep<Payload>({
         >
           {actionLabel}
         </SubmitButton>
-      </Card.Footer>
+      </Card.Actions>
     </>
   );
 }

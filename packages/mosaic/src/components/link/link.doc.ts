@@ -20,7 +20,10 @@ export default {
           doc: '`primary`, `neutral` or `negative`.',
           default: "'primary'",
         },
-        size: { type: "'xs' | 'sm' | 'md' | 'lg'", doc: '`xs`, `sm`, `md` or `lg`.', default: "'md'" },
+        size: {
+          type: "'xs' | 'sm' | 'md' | 'lg'",
+          doc: '`xs`, `sm`, `md` or `lg`. Without one, the link takes the size of the text around it.',
+        },
         target: { type: 'string', doc: '`_blank` adds the external-link icon after the text.' },
       },
     },

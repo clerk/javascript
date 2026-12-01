@@ -100,7 +100,7 @@ export function UserProfileEditNameDialog({
               />
             ) : null}
           </Card.Content>
-          <Card.Footer>
+          <Card.Actions>
             <Dialog.Close
               render={
                 <Button
@@ -119,7 +119,7 @@ export function UserProfileEditNameDialog({
             >
               {m.name.save}
             </SubmitButton>
-          </Card.Footer>
+          </Card.Actions>
         </Card.Root>
       </Dialog.Popup>
     </Dialog.Root>

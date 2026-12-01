@@ -18,7 +18,7 @@ export default {
   parts: {
     Otp: {
       description:
-        'A `role="group"` of inputs. Carries `data-status` and `data-disabled`; each box is a `cl-otp-slot`.',
+        'A `role="group"` of inputs. Carries `data-status`, `data-size` and `data-disabled`; each box is a `cl-otp-slot`. Centered in a centered `Card`.',
       slot: 'cl-otp',
       props: {
         length: { type: 'number', doc: 'The number of boxes.', default: '6' },
@@ -30,6 +30,15 @@ export default {
           type: "'numeric' | 'alpha' | 'alphanumeric'",
           doc: '`numeric`, `alpha` or `alphanumeric`. Other characters are dropped.',
           default: "'numeric'",
+        },
+        size: {
+          type: "'sm' | 'md'",
+          doc: 'The size of each box. Boxes stay square and shrink on a narrow row.',
+          default: "'md'",
+        },
+        groupSize: {
+          type: 'number',
+          doc: 'Splits the boxes into groups of this many, with a dash between groups, like a device code.',
         },
         mask: { type: 'boolean', doc: 'Masks each box like a password.', default: 'false' },
         status: {

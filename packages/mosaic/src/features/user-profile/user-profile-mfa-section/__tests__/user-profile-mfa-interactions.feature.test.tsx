@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { describe, expect, it, vi } from 'vitest';
 
+import { openDialog } from '../../../../__tests__/feature/dialog';
 import { fapiUrl, holdRequests, serveFapi, worker } from '../../../../__tests__/feature/fake-fapi';
 import { fapiClient, fapiSession, fapiUser } from '../../../../__tests__/feature/fapi';
 import { renderWithClerk } from '../../../../__tests__/feature/render';
@@ -133,7 +134,7 @@ describe('User profile MFA interaction boundaries', () => {
   it('focuses SMS selection and new phone entry', async () => {
     await renderMfa();
     const user = userEvent.setup();
-    await user.click(screen.getByRole('button', { name: 'Add verification method' }));
+    await openDialog(user, screen.getByRole('button', { name: 'Add verification method' }));
     await user.click(screen.getByRole('button', { name: /SMS verification/ }));
     const selection = screen.getByRole('combobox', { name: /Phone number/ });
     await waitFor(() => expect(selection).toHaveFocus());
