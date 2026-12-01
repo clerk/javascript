@@ -175,9 +175,9 @@ The URL is attacker-controlled input: anyone can send a user a link. That covers
 - **Base** (base path): the part of the location a component sits under, `/user` for the profile. Set with the `path` prop, defaulted per component. One owner per base per page.
 - **Segment**: a component's piece of the location: its base and the parts under it. `/user/security` and `?.user=security` are the same segment spelled in two modes. A component has a segment or has none, and a segment with no parts is still one, which is what keeps a modal open at its root. Written by a navigation or from outside; in virtual mode dropped when the base's last owner leaves.
 - **Parts**: the segment's value as decoded parts, `['billing', 'statement', 'st_1']`, as `useSegmentParts()` returns it. `undefined` when there is no segment.
-- **Owner**: a mounted `useRouterScope` under a base. The only router that redirects, and what keeps the base's segment alive. It counts itself in with the owner registry, with its base and mode.
+- **Owner**: a mounted `useRouterScope` under a base, the only router that redirects, or a mounted modal host for its modal's base. What keeps the base's segment alive. It counts itself in with the owner registry, with its base and mode.
 - **Owner registry**: what `MosaicProvider` keeps for the page's routing: every owner's base and mode, and the segments of virtual mode. Not a store of the URL modes' segments; those live in the URL.
-- **Link**: a `__clerk_link.<base>` query param that lands an owner on a page from outside, in any mode. Removed as the page loads and held for an owner of its base on that page ([MEDR-0010](../edrs/0010-links.md)).
+- **Link**: an `l.<base>` or `__clerk_link.<base>` query param that lands an owner on a page from outside, in any mode. Removed as the page loads and held for an owner of its base on that page ([MEDR-0010](../edrs/0010-links.md)).
 - **Route table**: a component's typed map from route names to patterns. The only place patterns are declared.
 - **Route name**: how code refers to a route: `factorOne`, `statement`. What `go()` takes, what views switch on, what machine states map to. Never a URL.
 - **Pattern**: the shape of a segment, `billing/statement/:statementId`. Only the codec sees it. Param types are derived from it.

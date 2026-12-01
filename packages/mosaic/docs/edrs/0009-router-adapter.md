@@ -31,7 +31,7 @@ The adapter is a plain object on `MosaicProvider`, with per-method fallback to `
 - A component calls only the adapter hook for the field its mode owns: `usePathname` in path mode, `useSearchParams` in query mode, nothing in hash mode. A missing hook is filled with a no-op hook by the provider, so the call is unconditional and `window` fills in for what comes back empty.
 - `usePathname` and `useHash` return the URL percent-encoded, with or without the leading `#`. `useSearchParams` returns the query string with or without its `?`, or a `URLSearchParams`, or `undefined` where it cannot read, and that read falls back to `window`. The hash from `useHash` is ignored until the page has hydrated: a server has no hash, and a client that read one through the adapter hydrated onto a different page than the server rendered.
 - A write composes from the address bar, whoever performs it, so the adapter's reads never reach a write and a `URLSearchParams` read cannot respell the host's params. `readUrl`, a plain synchronous function returning `{ pathname, search, hash }`, is for a router whose location is not the address bar, a memory router: with it, a write through `push` or `replace` composes from the router's own location. It is paired with `push` and `replace`, since a write that lands in `history` composes from `history`; that pairing is documented, not enforced. A write through `push` or `replace` is seen through the adapter's hooks, and through `window.location` for a field the adapter does not read, read right after the call returns.
-- `keyPrefix` sets what goes in front of the hash and query param names, which start with a dot on their own; empty by default. It does not name the links of [MEDR-0010](./0010-links.md), which have a fixed name.
+- `keyPrefix` sets what goes in front of the hash and query param names, which start with a dot on their own; empty by default. `keyPrefix.link` names the links of [MEDR-0010](./0010-links.md), `l` by default; `__clerk_link` links are read whatever it is.
 
 ## Consequences
 
@@ -57,3 +57,4 @@ The adapter is a plain object on `MosaicProvider`, with per-method fallback to `
 - **2026-11-24**: Amended: the adapter's hash waits for hydration; the base path recipe prefixes the pathname instead of supplying `push` and `replace`; `query` renders on the server too.
 - **2026-11-25**: Amended: the whole adapter is taken from the first render; one hook per mode; writes compose from the address bar or `readUrl`; `readUrl` added.
 - **2026-11-30**: Amended: the query prefix no longer names links; Mosaic's own reads sit in boundaries of their own; a link applies after hydration.
+- **2026-12-01**: Amended: `keyPrefix.link` names links.
