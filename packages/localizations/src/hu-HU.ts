@@ -2219,7 +2219,7 @@ export const huHU: LocalizationResource = {
     password_confirmation_attempt_remaining: 'Helytelen jelszó. 1 próbálkozásod maradt.',
     password_confirmation_attempts_remaining: 'Helytelen jelszó. {{remainingAttempts}} próbálkozásod maradt.',
     password_confirmation_session_ended:
-      'A munkameneted véget ért, mert elérted a jelszó-megerősítési kísérletek korlátját. A folytatáshoz jelentkezz be újra.',
+      'A munkameneted véget ért, mert elérted a jelszó-megerősítési kísérletek korlátját. A fiókod zárolva van. A feloldásához vedd fel a kapcsolatot az ügyfélszolgálattal.',
     phone_number_exists: 'Ez a telefonszám már foglalt. Kérlek próbálj meg egy másikat.',
     protect_check_aborted: undefined,
     protect_check_already_resolved: undefined,

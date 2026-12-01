@@ -2179,7 +2179,7 @@ export const kkKZ: LocalizationResource = {
     password_confirmation_attempt_remaining: 'Құпиясөз қате. Сізде 1 әрекет қалды.',
     password_confirmation_attempts_remaining: 'Құпиясөз қате. Сізде {{remainingAttempts}} әрекет қалды.',
     password_confirmation_session_ended:
-      'Құпиясөзді растау әрекеттерінің шегіне жеткендіктен, сеансыңыз аяқталды. Жалғастыру үшін қайта кіріңіз.',
+      'Құпиясөзді растау әрекеттерінің шегіне жеткендіктен, сеансыңыз аяқталды. Есептік жазбаңыз құлыпталды. Құлыпты ашу үшін қолдау қызметіне хабарласыңыз.',
     phone_number_exists: 'Бұл телефон нөмірі тіркелген. Басқасын қолданыңыз.',
     protect_check_aborted: undefined,
     protect_check_already_resolved: undefined,

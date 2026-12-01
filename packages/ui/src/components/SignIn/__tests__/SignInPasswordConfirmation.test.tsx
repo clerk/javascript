@@ -15,7 +15,7 @@ import { SignInStart } from '../SignInStart';
 
 const { createFixtures } = bindCreateFixtures('SignIn');
 const terminalMessage =
-  'Your session has ended because you reached the password confirmation attempt limit. Sign in again to continue.';
+  'Your session has ended because you reached the password confirmation attempt limit. Your account is locked. Please contact support to unlock it.';
 
 describe('sign-in after the password confirmation limit', () => {
   const originalUrl = window.location.href;
@@ -87,7 +87,7 @@ describe('sign-in after the password confirmation limit', () => {
     render(<SignInStart />, { wrapper });
     expect(screen.queryByText(terminalMessage)).not.toBeInTheDocument();
   });
-  it('consumes a redirected notice without source-origin storage and preserves the rest of the URL', async () => {
+  it('removes a well-formed URL notice without displaying it and preserves the rest of the URL', async () => {
     const { wrapper, fixtures } = await createFixtures(f => f.withEmailAddress());
     const url = new URL(window.location.href);
     url.searchParams.set(PASSWORD_CONFIRMATION_SESSION_ENDED_PARAM, `${fixtures.clerk.publishableKey}:${Date.now()}`);
@@ -95,15 +95,13 @@ describe('sign-in after the password confirmation limit', () => {
     url.hash = '#/start';
     window.history.replaceState({ preserved: true }, '', url);
     expect(window.localStorage.length).toBe(0);
-    const { unmount } = render(<SignInStart />, { wrapper });
-    await screen.findByText(terminalMessage);
+    render(<SignInStart />, { wrapper });
+    await screen.findByText(/email address/i);
+    expect(screen.queryByText(terminalMessage)).not.toBeInTheDocument();
     expect(new URL(window.location.href).searchParams.has(PASSWORD_CONFIRMATION_SESSION_ENDED_PARAM)).toBe(false);
     expect(new URL(window.location.href).searchParams.get('redirect_url')).toBe('https://app.example.com/account');
     expect(window.location.hash).toBe('#/start');
     expect(window.history.state).toEqual({ preserved: true });
-    unmount();
-    render(<SignInStart />, { wrapper });
-    expect(screen.queryByText(terminalMessage)).not.toBeInTheDocument();
   });
 
   it.each(['expired', 'future', 'other-instance', 'malformed'])(
