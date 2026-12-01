@@ -20,17 +20,25 @@ export type OAuthApplicationParams = {
   name: string;
   /** An array of redirect URIs for the OAuth application. */
   redirectUris?: Array<string> | null | undefined;
-  /** Scopes for the OAuth application that dictate the user payload of the OAuth user info endpoint. Available scopes are `profile`, `email`, `public_metadata`, `private_metadata`. Provide the requested scopes as a string, separated by spaces. */
+  /** The scopes of the OAuth application, as a space-separated string of built-in scopes, such as `profile`, `email`, `public_metadata` and `private_metadata`, and custom scope keys from the instance's OAuth scope catalog. `offline_access` is always included. */
   scopes?: string | null | undefined;
   /** Whether the OAuth application is public. If `true`, the Proof Key of Code Exchange (PKCE) flow can be used. */
   public?: boolean | null | undefined;
 };
 
 /** @generateWithEmptyComment */
-export type CreateOAuthApplicationParams =
-  | (OAuthApplicationParams & {
+export type CreateOAuthApplicationParams = (
+  | {
+      /**
+       * A descriptive name for the OAuth application (e.g., "My Web App", "My Mobile App"). Maximum length: 256 characters. Required unless `clientIdMetadataDocumentUrl` is set, in which case it defaults to the metadata document's `client_name`, or to the URL's host.
+       */
+      name: string;
+      /** An array of redirect URIs for the OAuth application. Not allowed with `clientIdMetadataDocumentUrl`, because the metadata document defines the redirect URIs. */
+      redirectUris?: Array<string> | null | undefined;
+      /** Whether the OAuth application is public. If `true`, the Proof Key of Code Exchange (PKCE) flow can be used. Not allowed with `clientIdMetadataDocumentUrl`, because Clerk always makes those clients public. */
+      public?: boolean | null | undefined;
       clientIdMetadataDocumentUrl?: never;
-    })
+    }
   | {
       /**
        * The HTTPS URL of a [Client ID Metadata Document (CIMD)](https://datatracker.ietf.org/doc/draft-ietf-oauth-client-id-metadata-document/), at most 512 bytes, with a path and without credentials or a fragment. Pre-registers the client the document describes, using the URL as its `clientId`. The metadata document defines the redirect URIs, and Clerk makes the client public with the consent screen and PKCE required. If the instance already has an implicitly provisioned client for the URL, including a blocked one, that client becomes pre-registered. Requires the new OAuth provider.
@@ -40,14 +48,16 @@ export type CreateOAuthApplicationParams =
        * A descriptive name for the OAuth application (e.g., "My Web App", "My Mobile App"). Maximum length: 256 characters. Required unless `clientIdMetadataDocumentUrl` is set, in which case it defaults to the metadata document's `client_name`, or to the URL's host.
        */
       name?: string;
-      /** Scopes for the OAuth application that dictate the user payload of the OAuth user info endpoint. Available scopes are `profile`, `email`, `public_metadata`, `private_metadata`. Provide the requested scopes as a string, separated by spaces. When `clientIdMetadataDocumentUrl` is set, `offline_access` is always included, and if `scopes` is omitted, a new client gets the default scopes and an implicitly provisioned client that becomes pre-registered keeps its scopes. */
-      scopes?: string | null | undefined;
       redirectUris?: never;
       public?: never;
-    };
+    }
+) & {
+  /** The scopes of the OAuth application, as a space-separated string of built-in scopes, such as `profile`, `email`, `public_metadata` and `private_metadata`, and custom scope keys from the instance's OAuth scope catalog. `offline_access` is always included. When `clientIdMetadataDocumentUrl` is set and `scopes` is omitted, a new client gets the default scopes, and an implicitly provisioned client that becomes pre-registered keeps its scopes. */
+  scopes?: string | null | undefined;
+};
 
 /**
- * The parameters for updating an OAuth application. For a client identified by a Client ID Metadata Document (`clientIdMetadataDocument` is `true`), only `name` and `scopes` can be updated. `scopes` replaces the complete scope set, so it must include required built-in scopes such as `offline_access`, otherwise the request is rejected.
+ * The parameters for updating an OAuth application. For a client identified by a Client ID Metadata Document (`clientIdMetadataDocument` is `true`), only `name` and `scopes` can be updated.
  */
 export type UpdateOAuthApplicationParams = OAuthApplicationParams & {
   /** The ID of the OAuth application to update. */
@@ -329,7 +339,7 @@ export class OAuthApplicationsApi extends AbstractAPI {
   }
 
   /**
-   * Updates the given OAuth application. For a client identified by a Client ID Metadata Document, only `name` and `scopes` can be updated. `scopes` replaces the complete scope set, so it must include required built-in scopes such as `offline_access`, otherwise the request is rejected.
+   * Updates the given OAuth application. For a client identified by a Client ID Metadata Document, only `name` and `scopes` can be updated. `scopes` replaces the complete scope set, and `offline_access` is always kept. For a CIMD client, an empty `scopes` resets it to the default scopes.
    * @returns The updated [`OAuthApplication`](https://clerk.com/docs/reference/backend/types/backend-oauth-application) object.
    */
   public async update(params: UpdateOAuthApplicationParams) {

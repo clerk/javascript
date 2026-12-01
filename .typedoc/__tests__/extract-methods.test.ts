@@ -55,6 +55,16 @@ describe('extract-methods snapshots', () => {
     expect(updateOAuthApplication).toContain('| `name` |');
   });
 
+  it('marks union-merged properties optional on standalone type pages', async () => {
+    const createOAuthApplicationParams = await readGenerated('backend/create-o-auth-application-params.mdx');
+    expect(createOAuthApplicationParams).toMatch(/\| `clientIdMetadataDocumentUrl\?` +\| `string`/);
+    expect(createOAuthApplicationParams).toMatch(/\| `redirectUris\?` +\| <code>string\[\] \\\| null<\/code>/);
+    expect(createOAuthApplicationParams).not.toContain('`never`');
+
+    const getOrganizationParams = await readGenerated('backend/get-organization-params.mdx');
+    expect(getOrganizationParams).toMatch(/\| `organizationId\?` +\|/);
+  });
+
   it('simple callable: clerk.signOut()', async () => {
     const content = await readGenerated('shared/clerk/methods/sign-out.mdx');
     await expect(content).toMatchFileSnapshot('./__snapshots__/clerk-methods-sign-out.mdx');
