@@ -5,6 +5,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 
 import { holdRequests, worker } from '../../../__tests__/feature/fake-fapi';
 import { fapiClient, fapiSession, fapiSignUp, fapiUser, fapiVerification } from '../../../__tests__/feature/fapi';
+import { renderWithClerk } from '../../../__tests__/feature/render';
 import { SignUp } from '../sign-up';
 import {
   continueButton,
@@ -377,6 +378,27 @@ describe('SignUp', () => {
       }
       visitWithQuery(`?${query.toString()}`);
     }
+
+    it('signs in from a link sent after a rejected invitation, although the invitation page carried its own status', async () => {
+      visitWithQuery('?__clerk_ticket=tkt_unknown&__clerk_status=sign_up');
+      const { fapi, user, unmount } = await renderSignUp({ environment: byLink() });
+      await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent(/no longer valid/));
+      const checks = holdChecks();
+      await submitStart(user);
+      await waitFor(() => expect(checks.requests).toHaveLength(1));
+      unmount();
+      checks.abandon();
+
+      const landing = new URL(fapi.signUp.openEmailLink());
+      window.history.replaceState(null, '', `${landing.pathname}${landing.search}`);
+      const sawInvalid = watchForHeading('This verification link is invalid');
+      const { navigate, clerk } = await renderWithClerk(<SignUp />, { signUpFallbackRedirectUrl: '/welcome' });
+
+      await waitFor(() => expect(navigate).toHaveBeenCalledWith(expect.stringContaining('/welcome')));
+      expect(clerk.session?.id).toBe(fapi.client.sessions[0].id);
+      expect(sawInvalid()).toBe(false);
+      expect(returnParams()).toEqual([]);
+    });
 
     it('activates the session the link created in this browser, leaves once, and forgets the link', async () => {
       openLink('verified', newSession.id);

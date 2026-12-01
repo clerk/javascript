@@ -650,7 +650,7 @@ export function signUpHandlers(
   state.signUp.openEmailLink = (clientId = state.client.id) => {
     const { signUp, verifications, pending, landing } = emailLink();
     if (pending.status === 'expired') {
-      landing.searchParams.set('__clerk_status', 'expired');
+      landing.searchParams.append('__clerk_status', 'expired');
       return landing.toString();
     }
     if (pending.status !== 'unverified') {
@@ -664,9 +664,9 @@ export function signUpHandlers(
       },
     });
     store(verified);
-    landing.searchParams.set('__clerk_status', 'verified');
+    landing.searchParams.append('__clerk_status', 'verified');
     if (verified.created_session_id) {
-      landing.searchParams.set('__clerk_created_session', verified.created_session_id);
+      landing.searchParams.append('__clerk_created_session', verified.created_session_id);
     }
     return landing.toString();
   };

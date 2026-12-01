@@ -204,6 +204,7 @@ const DETAILS_FIELDS = [...signUpFieldOrder, 'legalAccepted'] as const;
 const PREFILL_NAMES = ['emailAddress', 'phoneNumber', 'username', 'firstName', 'lastName'] as const;
 
 const ABSOLUTE_URL = /^https?:\/\//;
+const CLERK_PARAM_PREFIX = '__clerk_';
 const RETURN_PARAM = '__clerk_mosaic_sign_up';
 const ENTERPRISE_CONNECTION_REQUIRED = 'enterprise_connection_id_is_required_with_multiple_connections';
 const SSO_RETURN = 'sso-callback';
@@ -251,6 +252,11 @@ function transferRoute(signIn: Pick<SignInFutureResource, 'status' | 'protectChe
 
 function callbackUrl(marker: typeof SSO_RETURN | typeof EMAIL_LINK_RETURN): string {
   const url = new URL(window.location.href);
+  for (const name of [...url.searchParams.keys()]) {
+    if (name.startsWith(CLERK_PARAM_PREFIX)) {
+      url.searchParams.delete(name);
+    }
+  }
   url.searchParams.set(RETURN_PARAM, marker);
   return url.toString();
 }
