@@ -1,6 +1,6 @@
 # Component contexts
 
-Read this when you add or change a React context in `src/components/` or `src/primitives/`, or a component that takes default props from one, such as `ButtonContext`, `InputContext` or `TextContext`. It covers which kind of context to use, and how contexts that set another component's default props are provided, read and reset. Providing and reading follow React Aria Components ([Contexts](https://react-aria.adobe.com/customization.md), [Consuming component contexts](https://react-aria.adobe.com/hooks.md)). The popup reset is Mosaic's own: React Aria's `Popover` clears only the contexts passed in its `clearContexts` prop.
+Read this when you add or change a React context in `src/components/` or `src/primitives/`, or a component that takes default props from one, such as `ButtonContext`, `InputContext` or `TextContext`. It covers which kind of context to use, and how contexts that set another component's default props are provided, read and reset.
 
 Worked examples: `Card.Root` and `Card.Actions` in `src/components/card/card.tsx`, which set button and input defaults, and `Popover.Popup` in `src/components/popover/popover.tsx`, which resets them.
 
