@@ -18,6 +18,7 @@ import {
   Default as ApplicationLogoDefault,
   meta as applicationLogoMeta,
   Wide as ApplicationLogoWide,
+  WideWithSize as ApplicationLogoWideWithSize,
   WithoutLink as ApplicationLogoWithoutLink,
 } from '../stories/application-logo.stories';
 import { meta as autocompleteMeta } from '../stories/autocomplete.stories';
@@ -1316,6 +1317,7 @@ const applicationLogoModule: StoryModule = {
   meta: applicationLogoMeta,
   Default: ApplicationLogoDefault,
   Wide: ApplicationLogoWide,
+  WideWithSize: ApplicationLogoWideWithSize,
   WithoutLink: ApplicationLogoWithoutLink,
   Broken: ApplicationLogoBroken,
 };
