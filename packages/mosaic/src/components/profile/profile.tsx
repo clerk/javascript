@@ -4,12 +4,13 @@ import { useSafeLayoutEffect } from '@clerk/shared/react';
 import { useMergeRefs } from '@floating-ui/react';
 import * as stylex from '@stylexjs/stylex';
 import React from 'react';
+import { createPortal } from 'react-dom';
 
 import { useAccessibleNameWarning } from '../../hooks/use-accessible-name-warning';
 import { ArrowLeft } from '../../icons/glyphs/arrow-left';
 import { ChevronDown } from '../../icons/glyphs/chevron-down';
 import { fill, useMessages } from '../../localization';
-import { useFlowAutoFocus } from '../../primitives/flow/flow-step-context';
+import { useFlowAutoFocus, useFlowStepActive } from '../../primitives/flow/flow-step-context';
 import { Select as SelectPrimitive } from '../../primitives/select';
 import type { TabsProps } from '../../primitives/tabs';
 import { Tabs } from '../../primitives/tabs';
@@ -34,7 +35,7 @@ import { Icon } from '../icon';
 import { SelectPopup } from '../select/select';
 import { VisuallyHidden } from '../visually-hidden';
 import type { ProfileContextValue, ProfileDismiss, ProfileNavLayout } from './profile.context';
-import { ContentPanelContext, ProfileContext, SubPagesContext } from './profile.context';
+import { ContentPanelContext, ProfileContentContext, ProfileContext, SubPagesContext } from './profile.context';
 import { contentScroll, contentViewportScroll, styles } from './profile.styles';
 
 // The sentinel's width (1/2/3px) carries the CSS breakpoints into JS; unmeasured is wide.
@@ -615,7 +616,8 @@ const Content = React.forwardRef<HTMLDivElement, ProfileContentProps>(function P
   ref,
 ) {
   const { inline, compact, renderBranding } = useProfileContext('Profile.Content');
-  return useRender({
+  const [footerContainer, setFooterContainer] = React.useState<HTMLDivElement | null>(null);
+  const element = useRender({
     defaultTagName: 'div',
     render,
     ref,
@@ -626,33 +628,81 @@ const Content = React.forwardRef<HTMLDivElement, ProfileContentProps>(function P
         rest,
       ),
       children: (
-        <div
-          {...mergeStyleProps(
-            themeProps('profile-content-viewport'),
-            stylex.props(
-              reset.base,
-              styles.contentViewport,
-              ...(inline ? [styles.contentViewportInline] : contentViewportScroll),
-            ),
-          )}
-        >
-          <div {...mergeStyleProps(themeProps('profile-content-body'), stylex.props(reset.base, styles.contentBody))}>
-            {children}
-            {inline && renderBranding && !compact ? (
-              <div
-                {...mergeStyleProps(
-                  themeProps('profile-branding'),
-                  stylex.props(reset.base, styles.branding, styles.contentBranding),
-                )}
-              >
-                <Branding />
-              </div>
-            ) : null}
+        <>
+          <div
+            {...mergeStyleProps(
+              themeProps('profile-content-viewport'),
+              stylex.props(
+                reset.base,
+                styles.contentViewport,
+                ...(inline ? [styles.contentViewportInline] : contentViewportScroll),
+              ),
+            )}
+          >
+            <div {...mergeStyleProps(themeProps('profile-content-body'), stylex.props(reset.base, styles.contentBody))}>
+              {children}
+              {inline && renderBranding && !compact ? (
+                <div
+                  {...mergeStyleProps(
+                    themeProps('profile-branding'),
+                    stylex.props(reset.base, styles.branding, styles.contentBranding),
+                  )}
+                >
+                  <Branding />
+                </div>
+              ) : null}
+            </div>
           </div>
+          <div
+            ref={setFooterContainer}
+            {...stylex.props(styles.footerSlot)}
+          />
+        </>
+      ),
+    },
+  });
+
+  return <ProfileContentContext.Provider value={footerContainer}>{element}</ProfileContentContext.Provider>;
+});
+
+export type ProfileFooterProps = MosaicComponentProps<'div'>;
+
+const Footer = React.forwardRef<HTMLDivElement, ProfileFooterProps>(function ProfileFooter(
+  { children, render, xstyle, ...rest },
+  ref,
+) {
+  const profile = React.useContext(ProfileContext);
+  const footerContainer = React.useContext(ProfileContentContext);
+  const page = React.useContext(ContentPanelContext);
+  const stepActive = useFlowStepActive();
+  const inline = profile?.inline ?? false;
+  const shouldPortal = footerContainer !== undefined;
+  const active = page ? page.active && stepActive : true;
+
+  const element = useRender({
+    defaultTagName: 'div',
+    render,
+    ref,
+    enabled: !shouldPortal || (active && footerContainer !== null),
+    props: {
+      ...mergeStyleProps(
+        themeProps('profile-footer', { inline }),
+        stylex.props(reset.base, styles.footer, inline && styles.footerInline, xstyle),
+        rest,
+      ),
+      children: (
+        <div {...mergeStyleProps(themeProps('profile-footer-body'), stylex.props(reset.base, styles.footerBody))}>
+          {children}
         </div>
       ),
     },
   });
+
+  if (shouldPortal) {
+    return active && footerContainer ? createPortal(element, footerContainer) : null;
+  }
+
+  return element;
 });
 
 interface ProfileContentPanelSubPagesProps {
@@ -662,12 +712,14 @@ interface ProfileContentPanelSubPagesProps {
   subPage: string | null;
   /** Called with the sub-page to open, or `null` to go back to the page. */
   onSubPageChange: (subPage: string | null) => void;
+  subPageDirection?: 1 | -1;
 }
 
 interface ProfileContentPanelNoSubPagesProps {
   label?: never;
   subPage?: never;
   onSubPageChange?: never;
+  subPageDirection?: never;
 }
 
 export type ProfileContentPanelProps = MosaicComponentProps<'div'> & {
@@ -675,7 +727,7 @@ export type ProfileContentPanelProps = MosaicComponentProps<'div'> & {
 } & (ProfileContentPanelSubPagesProps | ProfileContentPanelNoSubPagesProps);
 
 const ContentPanel = React.forwardRef<HTMLDivElement, ProfileContentPanelProps>(function ProfileContentPanel(
-  { value, label, subPage, onSubPageChange, children, xstyle, ...rest },
+  { value, label, subPage, onSubPageChange, subPageDirection, children, xstyle, ...rest },
   ref,
 ) {
   const { compact, pageTitleId, value: selected } = useProfileContext('Profile.ContentPanel');
@@ -724,7 +776,7 @@ const ContentPanel = React.forwardRef<HTMLDivElement, ProfileContentPanelProps>(
             <SubPagesContext.Provider value={subPages}>
               <Flow.Root
                 value={stepId(subPages.subPage)}
-                direction={subPages.subPage === null ? -1 : 1}
+                direction={subPageDirection ?? (subPages.subPage === null ? -1 : 1)}
                 state={null}
               >
                 {() => children}
@@ -746,6 +798,9 @@ function stepId(subPage: string | null): string {
 export interface ProfileSubPageProps {
   /** The sub-page it shows for, or `null` for the page itself. Matches the `Profile.ContentPanel` `subPage`. */
   value: string | null;
+  backLabel?: string;
+  onBack?: () => void;
+  backDisabled?: boolean;
   children?: React.ReactNode;
 }
 
@@ -754,7 +809,7 @@ export interface ProfileSubPageProps {
  * A sub-page's `Panel.Title` gets a back button to the page above it, and never opens the
  * navigation on compact layouts.
  */
-function SubPage({ value, children }: ProfileSubPageProps) {
+function SubPage({ value, backLabel, onBack, backDisabled, children }: ProfileSubPageProps) {
   const subPages = React.useContext(SubPagesContext);
   const page = React.useContext(ContentPanelContext);
   if (!subPages || !page) {
@@ -762,6 +817,7 @@ function SubPage({ value, children }: ProfileSubPageProps) {
   }
   const { label, onSubPageChange } = subPages;
   const { active } = page;
+  const parent = backLabel ?? label;
   const subPage = React.useMemo(
     () => ({
       active,
@@ -769,12 +825,13 @@ function SubPage({ value, children }: ProfileSubPageProps) {
         <SubPageTitle
           title={title}
           claim={claim}
-          parent={label}
-          onBack={() => onSubPageChange(null)}
+          parent={parent}
+          disabled={backDisabled}
+          onBack={() => (onBack ? onBack() : onSubPageChange(null))}
         />
       ),
     }),
-    [active, label, onSubPageChange],
+    [active, parent, backDisabled, onBack, onSubPageChange],
   );
   return (
     <Flow.Step ids={[stepId(value)]}>
@@ -791,11 +848,13 @@ function SubPageTitle({
   title,
   claim,
   parent,
+  disabled,
   onBack,
 }: {
   title: React.ReactNode;
   claim: boolean;
   parent: string;
+  disabled?: boolean;
   onBack: () => void;
 }) {
   const { pageTitleId, pageTitleRef } = useProfileContext('Profile.SubPage');
@@ -809,6 +868,7 @@ function SubPageTitle({
         color='neutral'
         variant='ghost'
         size='sm'
+        disabled={disabled}
         onClick={onBack}
         aria-label={fill(m.backTo, { page: parent })}
         xstyle={styles.subPageBack}
@@ -841,6 +901,7 @@ export {
   NavGroup as ProfileNavGroup,
   NavItem as ProfileNavItem,
   Content as ProfileContent,
+  Footer as ProfileFooter,
   ContentPanel as ProfileContentPanel,
   SubPage as ProfileSubPage,
 };

@@ -5,6 +5,7 @@ export {
   ProfileNavGroup as NavGroup,
   ProfileNavItem as NavItem,
   ProfileContent as Content,
+  ProfileFooter as Footer,
   ProfileContentPanel as ContentPanel,
   ProfileSubPage as SubPage,
 } from './profile';

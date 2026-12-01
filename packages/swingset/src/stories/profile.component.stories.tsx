@@ -424,3 +424,163 @@ export function SubPages() {
     </Profile.Root>
   );
 }
+
+const footerSections = ['Domains', 'Authentication', 'Enrollment', 'Fallback rules', 'Audit notifications'];
+
+export function Footer() {
+  const [page, setPage] = useState('security');
+  const [nav, setNav] = useState<{ subPage: string | null; direction: 1 | -1 }>({
+    subPage: 'policy',
+    direction: 1,
+  });
+  const [saving, setSaving] = useState(false);
+
+  const openSubPage = (subPage: string | null, direction: 1 | -1) => setNav({ subPage, direction });
+
+  return (
+    <Profile.Root
+      value={page}
+      onValueChange={setPage}
+    >
+      <Profile.Title>Settings</Profile.Title>
+      <Profile.Nav>
+        {pages.map(item => (
+          <Profile.NavItem
+            key={item.id}
+            value={item.id}
+            icon={<Icon glyph={item.icon} />}
+          >
+            {item.label}
+          </Profile.NavItem>
+        ))}
+      </Profile.Nav>
+      <Profile.Content>
+        <Profile.ContentPanel value='general'>
+          <Placeholder title='General' />
+        </Profile.ContentPanel>
+        <Profile.ContentPanel
+          value='security'
+          label='Security'
+          subPage={nav.subPage}
+          subPageDirection={nav.direction}
+          onSubPageChange={next => openSubPage(next, -1)}
+        >
+          <Profile.SubPage value={null}>
+            <Panel.Root>
+              <Panel.Title>Security</Panel.Title>
+              <Section.Root>
+                <Section.Group>
+                  <Section.Body>
+                    <Section.Row>
+                      <Section.Item>
+                        <Section.Content>
+                          <Section.Label>Access policy</Section.Label>
+                          <Section.Description>acme.com · SSO required</Section.Description>
+                        </Section.Content>
+                        <Section.Actions>
+                          <Button
+                            color='neutral'
+                            size='sm'
+                            variant='outline'
+                            onClick={() => openSubPage('policy', 1)}
+                          >
+                            Edit
+                          </Button>
+                        </Section.Actions>
+                      </Section.Item>
+                    </Section.Row>
+                  </Section.Body>
+                </Section.Group>
+              </Section.Root>
+            </Panel.Root>
+          </Profile.SubPage>
+          <Profile.SubPage
+            value='policy'
+            backDisabled={saving}
+          >
+            <Panel.Root>
+              <Panel.Title>Edit policy</Panel.Title>
+              <Panel.Sections>
+                {footerSections.map(title => (
+                  <Section.Root key={title}>
+                    <Section.Group>
+                      <Section.Header>
+                        <Section.Content>
+                          <Section.Title>{title}</Section.Title>
+                          <Section.Description>
+                            Scroll down to verify the footer stays pinned below the viewport.
+                          </Section.Description>
+                        </Section.Content>
+                      </Section.Header>
+                      <Section.Body>
+                        <Section.Row>
+                          <Section.Item>
+                            <Section.Content>
+                              <Section.Label>{title} configuration</Section.Label>
+                              <Section.Description>Active for acme.com</Section.Description>
+                            </Section.Content>
+                            {title === 'Enrollment' ? (
+                              <Section.Actions>
+                                <Button
+                                  color='neutral'
+                                  size='sm'
+                                  variant='outline'
+                                  onClick={() => openSubPage('directory', 1)}
+                                >
+                                  Configure directory
+                                </Button>
+                              </Section.Actions>
+                            ) : null}
+                          </Section.Item>
+                        </Section.Row>
+                      </Section.Body>
+                    </Section.Group>
+                  </Section.Root>
+                ))}
+              </Panel.Sections>
+              <Profile.Footer>
+                <Button
+                  color='neutral'
+                  variant='outline'
+                  onClick={() => setSaving(current => !current)}
+                >
+                  {saving ? 'Unlock back button' : 'Simulate saving'}
+                </Button>
+                <Button
+                  disabled={saving}
+                  onClick={() => openSubPage(null, -1)}
+                >
+                  Save policy
+                </Button>
+              </Profile.Footer>
+            </Panel.Root>
+          </Profile.SubPage>
+          <Profile.SubPage
+            value='directory'
+            backLabel='Edit policy'
+            backDisabled={saving}
+            onBack={() => openSubPage('policy', -1)}
+          >
+            <Panel.Root>
+              <Panel.Title>Directory sync</Panel.Title>
+              <Text>Nested sub-page with a custom back label, back handler, and its own pinned footer.</Text>
+              <Profile.Footer>
+                <Button
+                  color='neutral'
+                  variant='outline'
+                  onClick={() => openSubPage('policy', -1)}
+                >
+                  Cancel
+                </Button>
+                <Button onClick={() => openSubPage('policy', -1)}>Save directory</Button>
+              </Profile.Footer>
+            </Panel.Root>
+          </Profile.SubPage>
+        </Profile.ContentPanel>
+        <Profile.ContentPanel value='billing'>
+          <Placeholder title='Billing' />
+        </Profile.ContentPanel>
+      </Profile.Content>
+    </Profile.Root>
+  );
+}

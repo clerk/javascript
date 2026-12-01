@@ -2,6 +2,7 @@ import type { ComponentDoc } from '../../docs-schema';
 import type {
   ProfileContentPanelProps,
   ProfileContentProps,
+  ProfileFooterProps,
   ProfileNavGroupProps,
   ProfileNavItemProps,
   ProfileNavProps,
@@ -90,6 +91,11 @@ export default {
         "The scrolling page area. Each page's `Panel.Title` is its page title, and the navigation's trigger on compact layouts.",
       slot: 'cl-profile-content',
     },
+    'Profile.Footer': {
+      description:
+        'Actions pinned below the scrolling content area. Inside `Profile.Content`, only the active page or sub-page owns the footer; outside `Profile.Content`, it renders inline.',
+      slot: 'cl-profile-footer',
+    },
     'Profile.ContentPanel': {
       description: 'One page, shown while its `value` is selected. Sets the heading level one below the page title.',
       slot: 'cl-profile-content-panel',
@@ -107,6 +113,10 @@ export default {
           type: '(subPage: string | null) => void',
           doc: 'Called with `null` when the user goes back to the page. Required with `subPage`.',
         },
+        subPageDirection: {
+          type: '1 | -1',
+          doc: 'Overrides the transition direction between sub-pages. Defaults to `-1` when returning to `null` and `1` otherwise.',
+        },
       },
     },
     'Profile.SubPage': {
@@ -114,6 +124,9 @@ export default {
         'One view of a `Profile.ContentPanel` with sub-pages, shown while its `value` is the open `subPage`, in a `Flow.Step`. A sub-page\'s `Panel.Title` gets a small back button above it, read as "Back to {label}", and never opens the navigation on compact layouts.',
       props: {
         value: { type: 'string | null', doc: 'The sub-page it shows for, or `null` for the page itself.' },
+        backLabel: { type: 'string', doc: 'Overrides the parent label on the back button.' },
+        onBack: { type: '() => void', doc: 'Overrides the back button handler for nested sub-pages.' },
+        backDisabled: { type: 'boolean', doc: 'Disables the back button while an action is pending.' },
       },
     },
   },
@@ -161,6 +174,7 @@ export default {
   'Profile.NavGroup': ProfileNavGroupProps;
   'Profile.NavItem': ProfileNavItemProps;
   'Profile.Content': ProfileContentProps;
+  'Profile.Footer': ProfileFooterProps;
   'Profile.ContentPanel': ProfileContentPanelProps;
   'Profile.SubPage': ProfileSubPageProps;
 }>;

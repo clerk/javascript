@@ -736,6 +736,188 @@ describe('Profile', () => {
 
       expect(screen.getByRole('heading', { name: 'Passkeys' })).toHaveFocus();
     });
+
+    it('supports nested sub-page back overrides and disabled state on Profile.SubPage', async () => {
+      const user = userEvent.setup();
+      const onSubPageChange = vi.fn();
+      const onBack = vi.fn();
+
+      const { rerender } = render(
+        <MosaicProvider>
+          <Profile.Root value='access'>
+            <Profile.Title>Organization profile</Profile.Title>
+            <Profile.Content>
+              <Profile.ContentPanel
+                value='access'
+                label='Access'
+                subPage='directory'
+                subPageDirection={-1}
+                onSubPageChange={onSubPageChange}
+              >
+                <Profile.SubPage value={null}>
+                  <Panel.Root>
+                    <Panel.Title>Access</Panel.Title>
+                  </Panel.Root>
+                </Profile.SubPage>
+                <Profile.SubPage
+                  value='directory'
+                  backLabel='Edit policy'
+                  onBack={onBack}
+                  backDisabled
+                >
+                  <Panel.Root>
+                    <Panel.Title>Directory sync</Panel.Title>
+                  </Panel.Root>
+                </Profile.SubPage>
+              </Profile.ContentPanel>
+            </Profile.Content>
+          </Profile.Root>
+        </MosaicProvider>,
+      );
+
+      expect(screen.getByRole('button', { name: 'Back to Edit policy' })).toBeDisabled();
+
+      rerender(
+        <MosaicProvider>
+          <Profile.Root value='access'>
+            <Profile.Title>Organization profile</Profile.Title>
+            <Profile.Content>
+              <Profile.ContentPanel
+                value='access'
+                label='Access'
+                subPage='directory'
+                onSubPageChange={onSubPageChange}
+              >
+                <Profile.SubPage value={null}>
+                  <Panel.Root>
+                    <Panel.Title>Access</Panel.Title>
+                  </Panel.Root>
+                </Profile.SubPage>
+                <Profile.SubPage
+                  value='directory'
+                  backLabel='Edit policy'
+                  onBack={onBack}
+                >
+                  <Panel.Root>
+                    <Panel.Title>Directory sync</Panel.Title>
+                  </Panel.Root>
+                </Profile.SubPage>
+              </Profile.ContentPanel>
+            </Profile.Content>
+          </Profile.Root>
+        </MosaicProvider>,
+      );
+
+      await user.click(screen.getByRole('button', { name: 'Back to Edit policy' }));
+      expect(onBack).toHaveBeenCalledOnce();
+      expect(onSubPageChange).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('footer', () => {
+    it('portals only the active page or sub-page footer outside the scroll viewport', () => {
+      function FooterSurface({
+        value,
+        subPage,
+        elevation = 'card',
+      }: {
+        value: string;
+        subPage: string | null;
+        elevation?: 'card' | 'flush';
+      }) {
+        return (
+          <MosaicProvider>
+            <Profile.Root
+              value={value}
+              elevation={elevation}
+            >
+              <Profile.Title>Organization profile</Profile.Title>
+              <Profile.Nav>
+                <Profile.NavItem value='general'>General</Profile.NavItem>
+                <Profile.NavItem value='access'>Access</Profile.NavItem>
+              </Profile.Nav>
+              <Profile.Content>
+                <Profile.ContentPanel value='general'>
+                  <Panel.Root>
+                    <Panel.Title>General</Panel.Title>
+                    <Profile.Footer>
+                      <button type='button'>Save general</button>
+                    </Profile.Footer>
+                  </Panel.Root>
+                </Profile.ContentPanel>
+                <Profile.ContentPanel
+                  value='access'
+                  label='Access'
+                  subPage={subPage}
+                  onSubPageChange={() => {}}
+                >
+                  <Profile.SubPage value={null}>
+                    <Panel.Root>
+                      <Panel.Title>Access</Panel.Title>
+                    </Panel.Root>
+                  </Profile.SubPage>
+                  <Profile.SubPage value='editor'>
+                    <Panel.Root>
+                      <Panel.Title>Edit policy</Panel.Title>
+                      <Profile.Footer>
+                        <button type='button'>Save policy</button>
+                      </Profile.Footer>
+                    </Panel.Root>
+                  </Profile.SubPage>
+                </Profile.ContentPanel>
+              </Profile.Content>
+            </Profile.Root>
+          </MosaicProvider>
+        );
+      }
+
+      const { rerender } = render(
+        <FooterSurface
+          value='access'
+          subPage='editor'
+        />,
+      );
+
+      const savePolicy = screen.getByRole('button', { name: 'Save policy' });
+      const footer = savePolicy.closest('.cl-profile-footer');
+      const content = document.querySelector('.cl-profile-content');
+      const viewport = document.querySelector('.cl-profile-content-viewport');
+      expect(footer).toBeInTheDocument();
+      expect(content).toContainElement(footer);
+      expect(viewport).not.toContainElement(footer);
+      expect(footer).not.toHaveAttribute('data-inline');
+      expect(screen.queryByRole('button', { name: 'Save general' })).not.toBeInTheDocument();
+
+      rerender(
+        <FooterSurface
+          value='access'
+          subPage={null}
+        />,
+      );
+      expect(screen.queryByRole('button', { name: 'Save policy' })).not.toBeInTheDocument();
+
+      rerender(
+        <FooterSurface
+          value='general'
+          subPage={null}
+          elevation='flush'
+        />,
+      );
+      const generalFooter = screen.getByRole('button', { name: 'Save general' }).closest('.cl-profile-footer');
+      expect(generalFooter).toHaveAttribute('data-inline');
+    });
+
+    it('renders inline outside Profile.Content and supports render', () => {
+      render(
+        <Profile.Footer render={<footer />}>
+          <button type='button'>Save</button>
+        </Profile.Footer>,
+      );
+
+      const footer = screen.getByRole('contentinfo');
+      expect(footer).toHaveClass('cl-profile-footer');
+      expect(footer).toContainElement(screen.getByRole('button', { name: 'Save' }));
+    });
   });
 
   // The sentinel reports 1px column, 2px select, 3px sheet.

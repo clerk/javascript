@@ -85,6 +85,7 @@ layouts opens the navigation.
 | —                      | group label `div`       | `cl-profile-nav-group-label` |
 | `Profile.NavItem`      | `button[role=tab]`      | `cl-profile-nav-item`        |
 | `Profile.Content`      | `div` (scroll region)   | `cl-profile-content`         |
+| `Profile.Footer`       | `div` (pinned footer)   | `cl-profile-footer`          |
 | —                      | page title heading      | `cl-profile-page-title`      |
 | —                      | compact title `button`  | `cl-profile-nav-trigger`     |
 | `Profile.ContentPanel` | `div[role=tabpanel]`    | `cl-profile-content-panel`   |
@@ -93,6 +94,10 @@ layouts opens the navigation.
 label, so two tabs with the same name stay distinct; the label itself is hidden from assistive
 technology, so the tablist holds only tabs. In the compact listbox the group is a `role=group` named
 by its label.
+
+`Profile.Footer` pins actions below the scrolling content viewport for the active page or sub-page,
+and falls back to rendering inline outside `Profile.Content`. For nested sub-pages, `Profile.ContentPanel`
+accepts `subPageDirection` and `Profile.SubPage` accepts `backLabel`, `onBack`, and `backDisabled`.
 
 `Content` is a plain `div`, not a `main`: the profile is usually the content of the host's own
 `main`, or of a dialog. While compact, `ContentPanel` is a `div[role=group]` named by the page title.
@@ -135,6 +140,17 @@ back.
 
 <Story
   name='SubPages'
+  storyModule={ProfileStories}
+/>
+
+## Pinned footer and nested sub-pages
+
+Render `Profile.Footer` inside any page or `Profile.SubPage` to pin actions below the scrolling
+content viewport. For multi-level sub-pages, set `subPageDirection` on `Profile.ContentPanel` and
+`backLabel`, `onBack`, and `backDisabled` on `Profile.SubPage`.
+
+<Story
+  name='Footer'
   storyModule={ProfileStories}
 />
 

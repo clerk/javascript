@@ -25,6 +25,8 @@ export interface ProfileContextValue {
 
 export const ProfileContext = React.createContext<ProfileContextValue | null>(null);
 
+export const ProfileContentContext = React.createContext<HTMLDivElement | null | undefined>(undefined);
+
 export interface ContentPanelContextValue {
   active: boolean;
   renderTitle: (title: React.ReactNode, claim: boolean) => React.ReactNode;

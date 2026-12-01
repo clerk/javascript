@@ -81,4 +81,33 @@ describe('Profile SSR', () => {
     expect(html).toContain(`<span id="${id}-label">${title}</span>`);
     expect(html.includes('aria-label="Back to Security"')).toBe(back);
   });
+
+  it('renders Profile.Footer inline outside Profile.Content and skips portaling on the server', () => {
+    const insideHtml = renderToString(
+      <MosaicProvider>
+        <Profile.Root value='account'>
+          <Profile.Title>User profile</Profile.Title>
+          <Profile.Content>
+            <Profile.ContentPanel value='account'>
+              <Panel.Root>
+                <Panel.Title>Account</Panel.Title>
+                <Profile.Footer>
+                  <button type='button'>Save</button>
+                </Profile.Footer>
+              </Panel.Root>
+            </Profile.ContentPanel>
+          </Profile.Content>
+        </Profile.Root>
+      </MosaicProvider>,
+    );
+    expect(insideHtml).not.toContain('cl-profile-footer');
+
+    const standaloneHtml = renderToString(
+      <Profile.Footer>
+        <button type='button'>Save</button>
+      </Profile.Footer>,
+    );
+    expect(standaloneHtml).toContain('cl-profile-footer');
+    expect(standaloneHtml).toContain('Save');
+  });
 });
