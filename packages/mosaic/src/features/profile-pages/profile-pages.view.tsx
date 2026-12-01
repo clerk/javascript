@@ -10,6 +10,8 @@ export interface ProfilePage {
   label: string;
   icon: ReactNode;
   content: ReactNode;
+  /** Lets the content open sub-pages with `Profile.useSubPages`, each in a `Profile.SubPage`. */
+  subPages?: boolean;
 }
 
 /** A run of pages in the navigation. A labelled group is set apart under its label. */
@@ -36,12 +38,18 @@ export const ProfilePagesView = React.forwardRef<HTMLDivElement, ProfilePagesVie
 ) {
   const pages = groups.flatMap(group => group.pages);
   const activeEntry = pages.find(page => page.id === activePage) ?? pages[0];
+  const [openSubPage, setOpenSubPage] = React.useState<{ page: string; subPage: string | null } | null>(null);
+  const subPageOf = (page: ProfilePage) =>
+    openSubPage !== null && openSubPage.page === page.id && page.id === activeEntry?.id ? openSubPage.subPage : null;
 
   return (
     <Profile.Root
       ref={ref}
       value={activeEntry?.id ?? activePage}
-      onValueChange={onPageChange}
+      onValueChange={page => {
+        setOpenSubPage(null);
+        onPageChange(page);
+      }}
       {...rest}
     >
       <Profile.Title>{label}</Profile.Title>
@@ -63,14 +71,26 @@ export const ProfilePagesView = React.forwardRef<HTMLDivElement, ProfilePagesVie
         )}
       </Profile.Nav>
       <Profile.Content>
-        {pages.map(page => (
-          <Profile.ContentPanel
-            key={page.id}
-            value={page.id}
-          >
-            {page.content}
-          </Profile.ContentPanel>
-        ))}
+        {pages.map(page =>
+          page.subPages ? (
+            <Profile.ContentPanel
+              key={page.id}
+              value={page.id}
+              label={page.label}
+              subPage={subPageOf(page)}
+              onSubPageChange={subPage => setOpenSubPage({ page: page.id, subPage })}
+            >
+              {page.content}
+            </Profile.ContentPanel>
+          ) : (
+            <Profile.ContentPanel
+              key={page.id}
+              value={page.id}
+            >
+              {page.content}
+            </Profile.ContentPanel>
+          ),
+        )}
       </Profile.Content>
     </Profile.Root>
   );

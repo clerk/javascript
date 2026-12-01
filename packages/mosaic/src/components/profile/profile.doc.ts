@@ -154,6 +154,12 @@ export default {
     },
   ],
   related: ['Panel', 'Dialog', 'Tabs'],
+  exports: {
+    'Profile.useSubPages': {
+      description:
+        'Returns `{ subPage, onSubPageChange }` for the `Profile.ContentPanel` around it, so content inside can read the open sub-page and open another. Throws outside a panel with sub-pages.',
+    },
+  },
 } satisfies ComponentDoc<{
   'Profile.Root': ProfileRootProps;
   'Profile.Title': ProfileTitleProps;

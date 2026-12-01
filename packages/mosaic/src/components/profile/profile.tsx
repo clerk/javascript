@@ -787,6 +787,25 @@ function SubPage({ value, children }: ProfileSubPageProps) {
   );
 }
 
+export interface ProfileSubPagesState {
+  /** The open sub-page, or `null` for the page itself. */
+  subPage: string | null;
+  /** Opens a sub-page, or goes back to the page with `null`. */
+  onSubPageChange: (subPage: string | null) => void;
+}
+
+/**
+ * The open sub-page of the `Profile.ContentPanel` around it, and a way to open another, for content
+ * that decides which `Profile.SubPage` shows.
+ */
+export function useProfileSubPages(): ProfileSubPagesState {
+  const subPages = React.useContext(SubPagesContext);
+  if (!subPages) {
+    throw new Error('Profile.useSubPages must be called inside a Profile.ContentPanel with subPage');
+  }
+  return { subPage: subPages.subPage, onSubPageChange: subPages.onSubPageChange };
+}
+
 function SubPageTitle({
   title,
   claim,

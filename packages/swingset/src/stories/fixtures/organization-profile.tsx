@@ -15,6 +15,7 @@ import { chaosCompany, chaosSlug } from '@/lib/chaos';
 import { APIKeysPanelExample, useAPIKeysTableFixture } from './api-keys-table';
 import { useInvitationsTableFixture } from './invitations-table-tab';
 import { useMembersTableFixture } from './members-table-tab';
+import { AccessPanelExample } from './organization-profile-access-panel';
 import { useInviteMembersFixture } from './organization-profile-invite-members';
 import { SecurityPanelExample } from './organization-profile-security-panel';
 import { useRequestsTableFixture } from './requests-table-tab';
@@ -97,6 +98,7 @@ export function useOrganizationProfileFixture({ failWith }: OrganizationProfileF
         inviteDialog={inviteDialog}
       />
     ),
+    access: <AccessPanelExample />,
     security: <SecurityPanelExample />,
     billing: <OrganizationProfilePlaceholderPanelView page='billing' />,
     apiKeys: <APIKeysPanelExample {...apiKeys} />,

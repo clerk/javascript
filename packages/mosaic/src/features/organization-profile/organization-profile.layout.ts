@@ -3,6 +3,7 @@ import { Building } from '../../icons/glyphs/building';
 import { CreditCard } from '../../icons/glyphs/credit-card';
 import { Key } from '../../icons/glyphs/key';
 import { SecurityLockSquare } from '../../icons/glyphs/security-lock-square';
+import { ShieldCheck } from '../../icons/glyphs/shield-check';
 import { Users } from '../../icons/glyphs/users';
 import { applyOrder } from '../../utils/apply-order';
 import { withRoutablePaths, withUniquePaths } from '../profile-pages/profile-pages.layout';
@@ -16,6 +17,7 @@ import type {
 export const ORGANIZATION_PROFILE_PAGE_IDS: readonly OrganizationProfilePageId[] = [
   'general',
   'members',
+  'access',
   'security',
   'billing',
   'apiKeys',
@@ -24,10 +26,13 @@ export const ORGANIZATION_PROFILE_PAGE_IDS: readonly OrganizationProfilePageId[]
 export const ORGANIZATION_PROFILE_PAGE_ICONS: Record<OrganizationProfilePageId, IconComponent> = {
   general: Building,
   members: Users,
+  access: ShieldCheck,
   security: SecurityLockSquare,
   billing: CreditCard,
   apiKeys: Key,
 };
+
+export const ORGANIZATION_PROFILE_SUB_PAGE_IDS: ReadonlySet<OrganizationProfilePageId> = new Set(['access']);
 
 export type OrganizationProfileNavEntry =
   | { id: OrganizationProfilePageId; custom?: undefined }

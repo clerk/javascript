@@ -6,7 +6,11 @@ import { Panel } from '../../components/panel';
 import { useMessages } from '../../localization';
 import type { ProfilePage, ProfilePagesViewProps } from '../profile-pages/profile-pages.view';
 import { ProfilePagesView } from '../profile-pages/profile-pages.view';
-import { ORGANIZATION_PROFILE_PAGE_ICONS, organizationProfileNavEntries } from './organization-profile.layout';
+import {
+  ORGANIZATION_PROFILE_PAGE_ICONS,
+  ORGANIZATION_PROFILE_SUB_PAGE_IDS,
+  organizationProfileNavEntries,
+} from './organization-profile.layout';
 import type { OrganizationProfilePageId, OrganizationProfilePageListOptions } from './organization-profile.types';
 
 export interface OrganizationProfileViewProps
@@ -60,6 +64,7 @@ export function organizationProfilePageList(
           label: labels[entry.id],
           icon: <Icon glyph={ORGANIZATION_PROFILE_PAGE_ICONS[entry.id]} />,
           content: options.pages[entry.id],
+          subPages: ORGANIZATION_PROFILE_SUB_PAGE_IDS.has(entry.id),
         },
   );
 }

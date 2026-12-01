@@ -3,6 +3,7 @@ export const organizationProfileMessages = {
   pages: {
     general: 'General',
     members: 'Members',
+    access: 'Access',
     security: 'Security',
     billing: 'Billing',
     apiKeys: 'API Keys',

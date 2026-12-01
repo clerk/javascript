@@ -9,6 +9,8 @@ const ID_KEYED_MAPS = [
   'userProfile.mfa.methods',
   'userProfile.mfa.addDialog.methods',
   'apiKeys.expirationOptions',
+  'organizationProfile.access.enrollment.modes',
+  'organizationProfile.access.setup.saml',
 ];
 
 describe('mosaicMessages', () => {

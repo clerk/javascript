@@ -23,5 +23,6 @@ export type {
   ProfileContentPanelProps,
   ProfileRootProps,
   ProfileSubPageProps,
+  ProfileSubPagesState,
   ProfileTitleProps,
 } from './profile';

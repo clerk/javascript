@@ -7,4 +7,5 @@ export {
   ProfileContent as Content,
   ProfileContentPanel as ContentPanel,
   ProfileSubPage as SubPage,
+  useProfileSubPages as useSubPages,
 } from './profile';
