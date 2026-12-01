@@ -38,7 +38,7 @@ A component in `path` mode calls `usePathname`, in `query` mode `useSearchParams
 
 Under Next.js App Router, copy `packages/swingset/src/lib/mosaic-next-router-adapter.ts`: `usePathname` and `useSearchParams` from `next/navigation`, nothing else. Leave out `push` and `replace`; Mosaic writes `window.history` and Next picks the change up without the server round trip `router.push` would make. Three things to know:
 
-- A component in `query` mode calls `useSearchParams`, so a statically rendered route that hosts one needs a `Suspense` boundary above it or `next build` fails, as it does for any component that calls that hook. The other modes do not call it.
+- A component in `query` mode calls `useSearchParams`, so a statically rendered route that hosts one needs a `Suspense` boundary above it or `next build` fails, as it does for any component that calls that hook. Under Cache Components a component in `path` mode on a dynamic segment needs one too, for `usePathname`. `MosaicProvider` itself needs none: its own reads, for links and modals, sit in boundaries of their own.
 - Under a `basePath`, hash and query need nothing. Path mode needs the base path in both places Next leaves it out: `usePathname: () => basePath + usePathname()` in the adapter and `path={basePath + '/account'}` on the component.
 - With `trailingSlash` on, a URL Mosaic wrote gets one redirect when it is loaded. A write itself makes no request.
 
@@ -91,18 +91,18 @@ export const userProfileModal = defineModalSurface<UserProfileModalOptions>({
 });
 ```
 
-`useModal(userProfileModal).open({ page: 'security' })` opens a profile on a page. A segment written from outside, by a link or a URL, opens the modal too, and its content loads whenever it is open.
+`useModal(userProfileModal).open({ page: 'security' })` opens a profile on a page. A segment written from outside, by a link or a URL, opens the modal too, and its content loads whenever it is open. The handle has `open`, `close` and `preload` and nothing that reads: a modal's reads and its dialog render beside the app in a `Suspense` boundary of their own, so a modal never holds up the page. Content that suspends needs a boundary of its own inside the modal.
 
 Mosaic's own modals are virtual by default; `routing={{ modals: 'query' }}` on the provider puts them in the query string, `'hash'` in the hash, for every modal at once. In those modes opening pushes a history entry and closing replaces it, so Back closes the modal and a URL with the param opens it. Modals never use the pathname. In every mode a modal closes when the host moves to another pathname, even when the navigation carries its param along; a change of the query string or the hash alone leaves it open. A URL in hash or query mode can carry segments for more than one modal, so two can be open at once; the host keeps them in opening order and an outside press or Escape closes the one on top only.
 
 ## Links
 
-A link to a component's page is the query mode's param, in every mode. `?.user=security` lands the owner of `/user` on Security, and `?.modal.user=account` opens the profile modal on Account, whether they route in memory, the pathname, the hash or the query string. A host links to a page with it, and a redirect returns through it.
+A link opens a component on a page from outside it, in every mode. `?__clerk_link.user=security` lands the owner of `/user` on Security, and `?__clerk_link.modal.user=account` opens the profile modal on Account, whether they route in memory, the pathname, the hash or the query string. The name is `__clerk_link` and the base with dots for slashes, `__clerk_link` alone for the root; the value is the parts, as in a query-mode param. `keyPrefix` does not change it. A host links to a page with it, and a redirect returns through it.
 
-- In query mode the param is the component's segment and stays in the URL. In the other modes the owner moves the page to its own place and removes the param.
-- Links are read from the query string only, and whenever the URL changes, so a `<Link href="?.user=security">` on a page that stays mounted works.
-- When the owner mounts with a page already in its own place, that page wins and the link is removed unused: a reload of a URL that already names the page. A link that arrives after mount is followed whatever page is open.
-- A link for a base nothing owns stays in the URL until an owner mounts.
+- The link is removed from the URL as the page loads, and held until a component that owns its base is on the page. It is then written to that component in its own mode, once, and wins over the page the component was on.
+- A component that appears later on the same page, behind a tab or once its data loads, still opens on the linked page. When the pathname changes first, the link is dropped. A reload before the component shows does not bring it back.
+- Mosaic reads links inside a `Suspense` boundary of its own, so a host needs nothing for them. They apply after the page hydrates; the server renders the component's own page.
+- A base with a dot in it cannot be linked to.
 
 ### Returning after a redirect
 
@@ -114,7 +114,7 @@ const returnUrl = useReturnUrl(routes);
 await user.createExternalAccount({ strategy, redirectUrl: returnUrl('account') });
 ```
 
-`returnUrl(name, params)` is typed like `go` and returns the page's URL as it is when called, with the route for the scope's owner written into it. It never navigates. Outside a scope it returns the page's URL unchanged.
+`returnUrl(name, params)` is typed like `go` and returns the page's absolute URL as it is when called, with the route written in: as a link for a component in virtual mode, in the component's own place otherwise. It never navigates. Outside a scope it returns the page's URL unchanged. Call it from a handler: it throws where there is no `window`. A host that cannot redirect the page, a desktop app, returns through `__internal_oauthTransport` instead, as the connected accounts section does.
 
 What comes back is the route and nothing else. A modal reopened by a link gets the provider's `profile` options, a flow's machine starts in its first state, and a section reads its resources again, which is what shows the result of the redirect. The profile sections that redirect return to the account page of the profile they left, modal or inline.
 
@@ -125,5 +125,5 @@ The swingset has a Routing section at `/routing`, `packages/swingset/src/app/(ex
 ## Tests
 
 - The contract every mode keeps is in `src/routing/__tests__/location-contract.test.tsx`, run for all four modes. Add a behaviour there when it should hold in every mode, and add a mode there before anything else.
-- To test routing in a hook, wrap it in `RoutingConfigProvider` and `VirtualStoreProvider` with an `initial` map of base to parts, and read the store with `useVirtualEntries` or `useVirtualSegment`. Both providers are needed: writes to `window.history` wait for the provider to settle.
+- To test routing in a hook, wrap it in `RoutingConfigProvider` and `OwnerRegistryProvider` with an `initial` map of base to parts, and read virtual segments with `useVirtualEntries` or `useVirtualSegment`. Both providers are needed: writes to `window.history` wait for the provider to settle, and the registry renders the link consumer.
 - Feature tests render inside `MosaicProvider` and read segments the same way. `useVirtualSegment` returns `undefined` for a base with no segment, which is how a test tells "cleared" from "empty".
