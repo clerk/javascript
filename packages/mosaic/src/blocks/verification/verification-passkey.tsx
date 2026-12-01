@@ -45,7 +45,7 @@ export function VerificationPasskey({
       >
         {errorMessage}
       </Card.Banner>
-      <Card.Footer>
+      <Card.Actions>
         {onCancel ? (
           <Button
             type='button'
@@ -66,7 +66,7 @@ export function VerificationPasskey({
         >
           {messages.primaryActionLabel}
         </SubmitButton>
-      </Card.Footer>
+      </Card.Actions>
     </>
   );
 }

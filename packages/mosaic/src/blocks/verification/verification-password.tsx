@@ -95,7 +95,7 @@ export function VerificationPassword({
           </Field.Root>
         </Form>
       </Card.Content>
-      <Card.Footer>
+      <Card.Actions>
         {onCancel ? (
           <Button
             type='button'
@@ -115,7 +115,7 @@ export function VerificationPassword({
         >
           {messages.primaryActionLabel}
         </SubmitButton>
-      </Card.Footer>
+      </Card.Actions>
     </>
   );
 }
