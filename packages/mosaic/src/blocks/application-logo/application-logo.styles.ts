@@ -13,4 +13,9 @@ export const styles = stylex.create({
     maxInlineSize: space['40'],
     objectFit: 'contain',
   },
+  sized: (ratio: number) => ({
+    aspectRatio: ratio,
+    blockSize: 'auto',
+    inlineSize: `min(${space['40']}, ${space['12']} * ${ratio})`,
+  }),
 });

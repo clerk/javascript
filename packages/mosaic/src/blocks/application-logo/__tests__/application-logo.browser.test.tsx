@@ -70,6 +70,44 @@ describe('ApplicationLogo sizing', () => {
   });
 });
 
+describe('ApplicationLogo with a known size', () => {
+  afterEach(cleanup);
+
+  it.each([
+    { size: { width: 200, height: 200 }, box: { width: 48, height: 48 } },
+    { size: { width: 1000, height: 100 }, box: { width: 160, height: 16 } },
+    { size: { width: 120, height: 60 }, box: { width: 96, height: 48 } },
+  ])(
+    'reserves $box.width×$box.height for a $size.width×$size.height logo before it loads',
+    ({ size, box: expected }) => {
+      render(
+        <ApplicationLogo
+          src='https://img.clerk.com/never-loads.png'
+          alt='Acme'
+          size={size}
+        />,
+      );
+      expect(box(screen.getByRole('img', { name: 'Acme' }))).toEqual(expected);
+    },
+  );
+
+  it('keeps the reserved box once the image loads', async () => {
+    render(
+      <ApplicationLogo
+        src={svg(1000, 100)}
+        alt='Acme'
+        size={{ width: 1000, height: 100 }}
+      />,
+    );
+    const image = screen.getByRole('img', { name: 'Acme' });
+    if (!(image instanceof HTMLImageElement)) {
+      throw new Error('not an image');
+    }
+    await waitFor(() => expect(image.complete).toBe(true));
+    expect(box(image)).toEqual({ width: 160, height: 16 });
+  });
+});
+
 describe('ApplicationLogo hydration', () => {
   it('removes a logo whose image failed before hydration', async () => {
     const ui = (

@@ -52,16 +52,34 @@ export function Default() {
 }
 
 /**
- * A wide logo keeps the reserved height until it hits the width cap, then shrinks to fit.
+ * Without a size, a wide logo shrinks inside the reserved 48px box and leaves space around it.
  */
 export function Wide() {
   return (
     <Example
       logoElement={
         <ApplicationLogo
-          src={logo(400, 100)}
+          src={logo(600, 100)}
           alt='Acme'
           href='https://example.com'
+        />
+      }
+    />
+  );
+}
+
+/**
+ * With the logo's size, the box matches the logo before the image loads: no gap and no layout shift.
+ */
+export function WideWithSize() {
+  return (
+    <Example
+      logoElement={
+        <ApplicationLogo
+          src={logo(600, 100)}
+          alt='Acme'
+          href='https://example.com'
+          size={{ width: 600, height: 100 }}
         />
       }
     />

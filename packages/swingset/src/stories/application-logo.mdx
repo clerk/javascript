@@ -36,6 +36,15 @@ The image is 48px tall and up to 160px wide, scaled with `object-fit: contain`. 
   storyModule={Stories}
 />
 
+## Wide logo with a known size
+
+When the logo's pixel size is known, pass it as `size`. The box is set to the logo's shape before the image loads, so nothing moves when it arrives and a wide logo leaves no empty space.
+
+<Story
+  name='WideWithSize'
+  storyModule={Stories}
+/>
+
 ## Without a link
 
 <Story
@@ -54,11 +63,12 @@ An image that fails to load removes the logo.
 
 ## Props
 
-| Prop   | Type     | Default      | Description                                    |
-| ------ | -------- | ------------ | ---------------------------------------------- |
-| `src`  | `string` | — (required) | The logo's URL.                                |
-| `alt`  | `string` | — (required) | The application's name.                        |
-| `href` | `string` | —            | The home URL. Without it, the logo is no link. |
+| Prop   | Type                                | Default      | Description                                                                                                   |
+| ------ | ----------------------------------- | ------------ | ------------------------------------------------------------------------------------------------------------- |
+| `src`  | `string`                            | — (required) | The logo's URL.                                                                                               |
+| `alt`  | `string`                            | — (required) | The application's name.                                                                                       |
+| `href` | `string`                            | —            | The home URL. Without it, the logo is no link.                                                                |
+| `size` | `{ width: number; height: number }` | —            | The logo's pixel size. With it, the box matches the logo before it loads. Without it, a 48px box is reserved. |
 
 ## Styling
 

@@ -11,9 +11,10 @@ export type ApplicationLogoProps = {
   src: string;
   alt: string;
   href?: string;
+  size?: { width: number; height: number };
 };
 
-export function ApplicationLogo({ src, alt, href }: ApplicationLogoProps): React.ReactNode {
+export function ApplicationLogo({ src, alt, href, size }: ApplicationLogoProps): React.ReactNode {
   const [failedSrc, setFailedSrc] = React.useState<string>();
   if (failedSrc === src) {
     return null;
@@ -29,7 +30,10 @@ export function ApplicationLogo({ src, alt, href }: ApplicationLogoProps): React
           node.decode().catch(() => setFailedSrc(src));
         }
       }}
-      {...mergeStyleProps(themeProps('application-logo'), stylex.props(styles.image))}
+      {...mergeStyleProps(
+        themeProps('application-logo'),
+        stylex.props(styles.image, size && styles.sized(size.width / size.height)),
+      )}
     />
   );
 
