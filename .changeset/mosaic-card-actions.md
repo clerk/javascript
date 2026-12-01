@@ -22,8 +22,6 @@ The `lg` size of `Button`, `Input` and `InputGroup` keeps `sm` text and only add
 
 Export `InputContext`. `Input`, `InputGroup`, `Combobox.Input`, `PasswordInput` and `PhoneInput` read their size from it, and `SubmitButton` and `ProviderButton` read their size from `ButtonContext`. A control's own `size` wins.
 
-The nearest provider of `InputContext` wins. A `Card` sets the control size for its contents, `lg` when `relaxed` and the default otherwise, so an `InputContext` around a card does not reach the inputs inside it. A `Dialog` or `Popover` popup resets `InputContext`, so the inputs inside it are not sized by a card or provider around it.
-
 **Breaking:** `Link` without a `size` now takes the size of the text around it, instead of `md`. Pass `size='md'` to keep the old size.
 
 | Before            | After                       |
