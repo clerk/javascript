@@ -58,6 +58,22 @@ describe('findUnsupportedVersion', () => {
     expect(findUnsupportedVersion('next', NEXT_PEER_RANGE, dir)).toBe(expected);
   });
 
+  it.each([
+    ['npm:15.1.0', '15.1.0'],
+    ['virtual:abc123#npm:15.1.0', '15.1.0'],
+    ['virtual:abc123#npm:15.3.8', null],
+  ])('reads Yarn PnP locked reference %s', (reference, expected) => {
+    declareNext('^15.1.0');
+    write(
+      '.pnp.cjs',
+      `module.exports = {
+        findPackageLocator: () => ({ name: 'app', reference: 'workspace:.' }),
+        getPackageInformation: () => ({ packageDependencies: new Map([['next', '${reference}']]) }),
+      };`,
+    );
+    expect(findUnsupportedVersion('next', NEXT_PEER_RANGE, dir)).toBe(expected);
+  });
+
   it('rejects a declared version that a stale install hides', () => {
     declareNext('14.2.16');
     installNext('15.3.8');

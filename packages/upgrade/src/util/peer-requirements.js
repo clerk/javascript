@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import { createRequire } from 'node:module';
 import path from 'node:path';
 
 import { readPackageSync } from 'read-pkg';
@@ -13,11 +14,27 @@ function findInstalledVersion(packageName, dir) {
     if (fs.existsSync(manifest)) {
       return JSON.parse(fs.readFileSync(manifest, 'utf8')).version;
     }
+    const pnpFile = path.join(current, '.pnp.cjs');
+    if (fs.existsSync(pnpFile)) {
+      return findPnpVersion(pnpFile, packageName, dir);
+    }
     const parent = path.dirname(current);
     if (parent === current) {
       return null;
     }
     current = parent;
+  }
+}
+
+// Yarn Plug'n'Play keeps packages in zip archives, so read the locked version from the project's PnP API
+function findPnpVersion(pnpFile, packageName, dir) {
+  try {
+    const pnp = createRequire(import.meta.url)(pnpFile);
+    const issuer = pnp.findPackageLocator(path.resolve(dir) + path.sep);
+    const reference = issuer && pnp.getPackageInformation(issuer)?.packageDependencies.get(packageName);
+    return (typeof reference === 'string' && reference.match(/npm:([^#]+)$/)?.[1]) || null;
+  } catch {
+    return null;
   }
 }
 
