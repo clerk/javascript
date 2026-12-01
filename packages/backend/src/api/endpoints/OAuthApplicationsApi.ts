@@ -33,14 +33,14 @@ export type CreateOAuthApplicationParams =
     })
   | {
       /**
-       * The HTTPS URL of a [Client ID Metadata Document (CIMD)](https://datatracker.ietf.org/doc/draft-ietf-oauth-client-id-metadata-document/), at most 512 bytes, with a path and without credentials or a fragment. Pre-registers the client the document describes, using the URL as its `clientId`. The metadata document defines the redirect URIs, and Clerk makes the client public with the consent screen and PKCE required. If the instance already has an implicitly allowed client for the URL, that client becomes pre-registered. Requires the new OAuth provider.
+       * The HTTPS URL of a [Client ID Metadata Document (CIMD)](https://datatracker.ietf.org/doc/draft-ietf-oauth-client-id-metadata-document/), at most 512 bytes, with a path and without credentials or a fragment. Pre-registers the client the document describes, using the URL as its `clientId`. The metadata document defines the redirect URIs, and Clerk makes the client public with the consent screen and PKCE required. If the instance already has an implicitly provisioned client for the URL, including a blocked one, that client becomes pre-registered. Requires the new OAuth provider.
        */
       clientIdMetadataDocumentUrl: string;
       /**
        * A descriptive name for the client. Maximum length: 256 characters. Defaults to the metadata document's `client_name`, or to the URL's host.
        */
       name?: string;
-      /** Scopes for the client, separated by spaces. `offline_access` is always included. When omitted, a new client gets the default scopes, and a client that was implicitly allowed keeps its scopes. */
+      /** Scopes for the client, separated by spaces. `offline_access` is always included. When omitted, a new client gets the default scopes, and an implicitly provisioned client that becomes pre-registered keeps its scopes. */
       scopes?: string | null | undefined;
       redirectUris?: never;
       public?: never;
@@ -121,7 +121,7 @@ export type GetOAuthApplicationListParams = ClerkPaginationRequest<{
    */
   orderBy?: WithSign<'name' | 'created_at'>;
   /**
-   * When `true`, returns only clients identified by a Client ID Metadata Document (CIMD), both pre-registered and implicitly allowed. When omitted or `false`, returns only regular OAuth applications.
+   * When `true`, returns only clients identified by a Client ID Metadata Document (CIMD), both pre-registered and implicitly provisioned, including blocked ones. When omitted or `false`, returns only regular OAuth applications.
    */
   clientIdMetadataDocument?: boolean;
 }>;
