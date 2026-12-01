@@ -98,12 +98,14 @@ export const sizes = stylex.create({
 
 const HEADER_ROW_GAP = 'var(--_cl-card-header-gap)';
 const CLOSE_BUTTON_RESERVE = `calc(${space['7']} + ${space['1']})`;
-const RESERVED_INSET = `calc(${INSET_INLINE} + ${CLOSE_BUTTON_RESERVE})`;
+const HEADER_INSET = 'var(--_cl-card-header-inset)';
+const RESERVED_INSET = `calc(${HEADER_INSET} + ${CLOSE_BUTTON_RESERVE})`;
 
 export const header = stylex.create({
   base: {
+    '--_cl-card-header-inset': INSET_INLINE,
     paddingBlock: HALF_GAP,
-    paddingInline: INSET_INLINE,
+    paddingInline: HEADER_INSET,
     display: 'flex',
   },
   content: {
@@ -116,13 +118,13 @@ export const header = stylex.create({
   besideCloseButton: {
     paddingInlineEnd: {
       default: RESERVED_INSET,
-      [stylex.when.siblingBefore(':where(*)', cardMediaMarker)]: INSET_INLINE,
+      [stylex.when.siblingBefore(':where(*)', cardMediaMarker)]: HEADER_INSET,
     },
   },
   centeredBesideCloseButton: {
     paddingInlineStart: {
       default: RESERVED_INSET,
-      [stylex.when.siblingBefore(':where(*)', cardMediaMarker)]: INSET_INLINE,
+      [stylex.when.siblingBefore(':where(*)', cardMediaMarker)]: HEADER_INSET,
     },
   },
   title: {
