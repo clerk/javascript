@@ -385,8 +385,8 @@ export const sizes = stylex.create({
   },
   lg: {
     gap: lgIconInset,
-    fontSize: typeScaleVars['--cl-text-base-size'],
-    lineHeight: typeScaleVars['--cl-text-base-leading'],
+    fontSize: typeScaleVars['--cl-text-sm-size'],
+    lineHeight: typeScaleVars['--cl-text-sm-leading'],
     paddingInlineEnd: {
       default: lgTextInset,
       [stylex.when.descendant(':last-child:not(:first-child)', iconScope)]: lgIconInset,

@@ -19,41 +19,84 @@ import * as CardStories from './card.component.stories';
 import { Card } from '@clerk/mosaic/components/card';
 
 <Card.Root>
+  <Card.Media>Logo</Card.Media>
   <Card.Header>
     <Card.Title>Title</Card.Title>
     <Card.Description>Description</Card.Description>
   </Card.Header>
   <Card.Banner role='alert' color='negative'>{errorMessage}</Card.Banner>
   <Card.Content>Body content.</Card.Content>
-  <Card.Footer>Footer actions</Card.Footer>
+  <Card.Actions>Buttons</Card.Actions>
+  <Card.Footer>Secondary text or links</Card.Footer>
 </Card.Root>
 ```
 
-`Card.Media` goes first in `Card.Header`, above the title, for a logo, icon or image. It leaves 24px below it.
+`Card.Media` goes first in the card, above `Card.Header`, for a logo, icon or image. It is always centered, so pair it with `align='center'` on `Card.Root` to center the header and footer under it.
 
-`Card.Root` takes `align='center'` to center the content of every `Card.Header` in the card.
+`Card.Root` takes `density='relaxed'` for a card that is the whole page, like sign-in. It widens the space around the parts, enlarges the title, always centers every `Card.Header` and `Card.Footer`, and makes the inputs and buttons inside `lg`. Pass a `size` to a control to opt it out.
+
+`Card.Root` takes `align='center'` to center every `Card.Header` and `Card.Footer` at the default density.
 
 `Card.Banner` sits between the header and the content and is always rendered. While its children hold a message, a `Banner` of the given `color` expands into it; once they are empty it collapses again. Give it `role='alert'` so the message is announced.
 
-Buttons in `Card.Footer` are full width by default. Pass `fullWidth={false}` to opt out. A `Dialog.Popup` or `Popover.Popup` rendered inside the footer doesn't inherit this.
+`Card.Actions` holds the card's buttons. Its `layout` is `column`, `row` or `row-end`. It defaults to `row`, or `row-end` in a `size='lg'` card. In `column` and `row` its buttons are full width; in `row-end` they keep their own width and align to the end. Pass `fullWidth={false}` to opt a button out. A `Dialog.Popup` or `Popover.Popup` rendered inside it doesn't inherit this.
+
+`Card.Footer` holds secondary text or links below the actions.
 
 ---
 
 ## Examples
 
+### Header and actions
+
+<Story
+  name='HeaderAndActions'
+  storyModule={CardStories}
+/>
+
+### Footer
+
+<Story
+  name='WithFooter'
+  storyModule={CardStories}
+/>
+
+### Actions layout
+
+`column` stacks the buttons at full width, for a primary action with a fallback below it.
+
+<Story
+  name='ActionsColumn'
+  storyModule={CardStories}
+/>
+
+`row` shares the row between the buttons at full width, for a choice between two actions.
+
+<Story
+  name='ActionsRow'
+  storyModule={CardStories}
+/>
+
+`row-end` keeps each button at its own width, aligned to the end. It is the default in a `size='lg'` card, like Invite members.
+
+<Story
+  name='ActionsRowEnd'
+  storyModule={CardStories}
+/>
+
+### Flow
+
+Put `Card.Media` outside `Flow.Root` so it stays in place while the steps change below it. Each `Flow.Step` holds its own header, content, actions and footer.
+
+<Story
+  name='WithFlow'
+  storyModule={CardStories}
+/>
+
 ### Media
 
 <Story
   name='WithMedia'
-  storyModule={CardStories}
-/>
-
-### OAuth consent
-
-`Card.Media` can hold more than one logo. Here it shows the two apps being connected.
-
-<Story
-  name='OAuthConsent'
   storyModule={CardStories}
 />
 
