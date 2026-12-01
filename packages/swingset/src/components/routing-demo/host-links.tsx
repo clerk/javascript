@@ -13,9 +13,9 @@ export interface HostSegment {
 
 /**
  * The URL a host would link to for these segments in this mode, in the shape the codec reads:
- * the pathname under the page in path mode, one param per base in hash and query mode, and a
- * `__clerk_link` param per base in virtual mode, which Mosaic removes as the page loads and hands
- * to the owner of that base. The pathname holds one segment, so path mode takes the first.
+ * the pathname under the page in path mode, one param per base in hash and query mode, and an
+ * `l.` link per base in virtual mode, which Mosaic removes as the page loads and hands to the
+ * owner of that base. The pathname holds one segment, so path mode takes the first.
  */
 export function hostUrl({
   mode,
@@ -42,7 +42,7 @@ export function hostUrl({
     case 'query':
       return `${pagePath}?${search}&${pairs('').join('&')}`;
     case 'virtual':
-      return `${pagePath}?${search}&${pairs('__clerk_link').join('&')}`;
+      return `${pagePath}?${search}&${pairs('l').join('&')}`;
   }
 }
 
