@@ -2,6 +2,7 @@ import { DEBOUNCE_MS } from '@clerk/shared/internal/clerk-js/constants';
 import type { PhoneCodeChannel, Web3Strategy } from '@clerk/shared/types';
 import { useState } from 'react';
 
+import type { AuthProvider } from '../../../blocks/auth';
 import type { FieldFeedback, FieldsConfig } from '../../../components/form';
 import { useForm } from '../../../components/form';
 import { useDebouncedAsync } from '../../../hooks/use-debounced-async';
@@ -116,7 +117,7 @@ interface SignUpDetailsOptions {
   onSignIn: () => void;
   startEnterpriseSso: () => Promise<SignUpCreateResult | undefined>;
   solanaWallets: SolanaWalletDiscovery;
-  onChooseWallet: () => void;
+  walletsInHand: readonly AuthProvider[] | undefined;
   onLeaveWallets: () => void;
 }
 
@@ -131,7 +132,7 @@ export function useSignUpDetailsController(
     onSignIn,
     startEnterpriseSso,
     solanaWallets,
-    onChooseWallet,
+    walletsInHand,
     onLeaveWallets,
   }: SignUpDetailsOptions,
 ) {
@@ -265,8 +266,8 @@ export function useSignUpDetailsController(
     options:
       solanaWallets.status === 'ready'
         ? solanaWallets.wallets.map(({ name, icon }) => ({ id: name, name, iconUrl: icon }))
-        : [],
-    loading: solanaWallets.status === 'loading',
+        : (walletsInHand ?? []),
+    loading: solanaWallets.status === 'loading' && walletsInHand === undefined,
     pendingWalletId: providerActions.pendingKey,
     isDisabled: isPending,
     globalErrorMessage: providerActions.error ?? (solanaWallets.status === 'error' ? genericError : undefined),
@@ -295,8 +296,7 @@ export function useSignUpDetailsController(
         }
         const web3 = details.web3Providers.find(provider => provider.id === id);
         if (web3?.walletPicker) {
-          providerActions.reset();
-          onChooseWallet();
+          void providerActions.run(web3.id, async () => onNext(await details.listWallets()));
           return;
         }
         if (web3) {

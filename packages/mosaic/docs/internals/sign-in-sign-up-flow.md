@@ -82,7 +82,14 @@ The model's `web3(strategy, { legalAccepted, walletName })` follows `clerk.authe
 - A failed sign-up resets the client's sign-up before it rejects. `getSignUpNextStep` has no branch for an unverified wallet, so the half-made sign-up would show Start over instead of the error on `start`.
 - A wallet's own rejection (code `4001`) becomes `web3_signature_request_rejected`, the same copy the Solana helper throws. `action_blocked` resolves with `blocked`. Anything else shows in the start screen's banner.
 
-Solana opens the wallet chooser on the `wallets` route (`choose-wallet`). It lists the wallet-standard wallets that can sign in with Solana, from `useSolanaWallets` (`mosaic/src/hooks/use-solana-wallets.ts`), which the flow controller enables only while the chooser shows, so installed wallets are not asked to register before then. Picking one runs `web3` with that wallet's name and the start form's consent. Back returns to `start`. The route is allowed whatever the step, like `start`, and only a signed-out visitor sees it.
+Solana opens the wallet chooser on the `wallets` route (`choose-wallet`), the way a submit opens the enterprise connection chooser ([Entry actions](#entry-actions)). The chooser lists the wallet-standard wallets that can sign in with Solana.
+
+- The Solana button runs the model's `listWallets` under the start screen's provider action, so the button is pending and the rest of the screen disabled while the list loads. `listWallets` awaits `loadSolanaWallets` (`mosaic/src/hooks/use-solana-wallets.ts`) and resolves with `wallets`. `next` keeps the list for this mount and goes to `wallets` with a plain `go`, as it does for the connection chooser.
+- The chooser shows that list until `useSolanaWallets`, which the flow controller enables only while the chooser shows, has loaded, then follows wallets that register or unregister. Opened from the button it never shows its spinner. Opened directly, by a link or a reload, it has no list yet and shows the spinner until discovery is ready.
+- A list that fails to load stays on `start` with the provider action's error. Pressing Solana again runs the action again, but a browser keeps a module whose fetch failed failed for the rest of the page, so it fails the same way until a reload.
+- Installed wallets are not asked to register before the user presses Solana.
+
+Picking a wallet runs `web3` with that wallet's name and the start form's consent. Back drops the list and returns to `start`. The route is allowed whatever the step, like `start`, and only a signed-out visitor sees it.
 
 ## Routes and steps
 

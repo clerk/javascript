@@ -50,6 +50,7 @@ import { FormSubmitError } from '../../components/form';
 import { useMosaicEnvironment } from '../../hooks/use-mosaic-environment';
 import { useMosaicRouter } from '../../hooks/use-mosaic-router';
 import { useMosaicSupportEmail } from '../../hooks/use-mosaic-support-email';
+import { loadSolanaWallets } from '../../hooks/use-solana-wallets';
 import { useErrorText, useLocale, useMessages } from '../../localization';
 import { save, SaveError, UNEXPECTED_ERROR } from '../../utils/errors';
 import type { AuthSessionPhase } from '../auth-flow/auth-flow.types';
@@ -121,6 +122,11 @@ export interface SignUpEnterpriseConnectionsResult {
   connections: readonly AuthProvider[];
 }
 
+export interface SignUpWalletsResult {
+  type: 'wallets';
+  wallets: readonly AuthProvider[];
+}
+
 export interface SignUpEmailLinkStatusResult {
   type: 'email_link_status';
   status: Exclude<AuthEmailLinkStatusValue, 'loading'>;
@@ -130,6 +136,7 @@ export type SignUpCreateResult =
   | SignUpNextStep
   | { type: 'blocked'; details: AuthActionBlockedDetails }
   | SignUpEnterpriseConnectionsResult
+  | SignUpWalletsResult
   | SignUpEmailLinkStatusResult
   | { type: 'session'; sessionId: string }
   | { type: 'signed_in'; sessionId: string | undefined };
@@ -170,6 +177,7 @@ export interface SignUpDetailsModel {
     strategy: Web3Strategy,
     options: { legalAccepted?: boolean; walletName?: string },
   ) => Promise<SignUpCreateResult | undefined>;
+  listWallets: () => Promise<SignUpWalletsResult>;
   inTicketSignUp: boolean;
   create: (values: SignUpDetailsValues, options?: { channel?: PhoneCodeChannel }) => Promise<SignUpCreateResult>;
   update: (values: SignUpDetailsValues) => Promise<SignUpNextStep>;
@@ -868,6 +876,10 @@ export function useSignUpModel({
         return undefined;
       },
       web3Providers,
+      listWallets: async () => ({
+        type: 'wallets',
+        wallets: (await loadSolanaWallets()).map(({ name, icon }) => ({ id: name, name, iconUrl: icon })),
+      }),
       web3: async (strategy, options) => {
         try {
           return await authenticateWithWeb3(strategy, options);

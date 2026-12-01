@@ -6,12 +6,11 @@ import { deferred } from '../../../__tests__/async';
 import { type FakeFapiSeed, holdRequests, serveFapi, worker } from '../../../__tests__/feature/fake-fapi';
 import { web3Signature } from '../../../__tests__/feature/fake-fapi/sign-up';
 import { renderWithClerk } from '../../../__tests__/feature/render';
-import { registerWallets, stubEvmModules } from '../../../__tests__/feature/wallets';
+import { registerWallets, SOLANA_WALLET, solanaWallet, stubEvmModules } from '../../../__tests__/feature/wallets';
 import { SignUp } from '../sign-up';
 import { continueButton, EMAIL, emailField, RouteProbe, watchFor, web3Environment } from './sign-up.fixtures';
 
 const WALLET = '0x52908400098527886E0F7030069857D2E4169EE7';
-const SOLANA_WALLET = 'So11111111111111111111111111111111111111112';
 const NO_SOLANA_WALLET = 'No Solana Web3 wallets detected.';
 const MISSING_WALLET = 'A Web3 Wallet extension cannot be found. Please install one to continue.';
 const REJECTED = 'You have rejected the signature request. Please try again to continue.';
@@ -376,46 +375,6 @@ describe('when the wallet cannot sign up', () => {
   });
 });
 
-function solanaWallet(
-  name: string,
-  {
-    features = ['standard:connect', 'solana:signMessage'],
-    chains = ['solana:mainnet'],
-    sign,
-  }: {
-    features?: Array<'standard:connect' | 'solana:signMessage'>;
-    chains?: Array<`${string}:${string}`>;
-    sign?: () => Promise<never>;
-  } = {},
-) {
-  const account = {
-    address: SOLANA_WALLET,
-    publicKey: new Uint8Array(32),
-    chains,
-    features: ['solana:signMessage' as const],
-  };
-  const connect = { version: '1.0.0' as const, connect: () => Promise.resolve({ accounts: [account] }) };
-  const signMessage = {
-    version: '1.0.0' as const,
-    signMessage: ({ message }: { message: Uint8Array }) =>
-      sign?.() ??
-      Promise.resolve([
-        { signature: new TextEncoder().encode(web3Signature(SOLANA_WALLET, new TextDecoder().decode(message))) },
-      ]),
-  };
-  return {
-    version: '1.0.0' as const,
-    name,
-    icon: 'data:image/svg+xml;base64,' as const,
-    chains,
-    accounts: [account],
-    features: {
-      ...(features.includes('standard:connect') ? { 'standard:connect': connect } : {}),
-      ...(features.includes('solana:signMessage') ? { 'solana:signMessage': signMessage } : {}),
-    },
-  };
-}
-
 function installSolanaWallets(...wallets: Array<ReturnType<typeof solanaWallet>>) {
   const unregister = registerWallets(...wallets);
   onTestFinished(unregister);
@@ -581,6 +540,22 @@ describe('signing up with a Solana wallet', () => {
 
     expect(await screen.findByRole('heading', { name: 'Request blocked' })).toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'Sign up with Solana' })).toBeNull();
+  });
+
+  it('opens the chooser again with its wallets, without its spinner, after going back', async () => {
+    installSolanaWallets(solanaWallet('Phantom'));
+    const { user } = await renderWeb3SignUp({ environment: solanaEnvironment() });
+    await user.click(await walletButton(/Solana/));
+    await chooser();
+    await user.click(screen.getByRole('button', { name: 'Back' }));
+    await screen.findByRole('heading', { name: 'Create your account' });
+    const chooserSpinner = watchFor(() => screen.queryByRole('progressbar', { name: 'Loading…' }) !== null);
+
+    await user.click(await walletButton(/Solana/));
+
+    expect(await chooser()).toBeInTheDocument();
+    expect(await walletButton(/Phantom/)).toBeInTheDocument();
+    expect(chooserSpinner()).toBe(false);
   });
 
   it('says the user rejected the signature and keeps the chooser open', async () => {

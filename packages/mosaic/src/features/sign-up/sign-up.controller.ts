@@ -398,6 +398,7 @@ export function useSignUpController(
   });
   const [blockedDetails, block] = useBlockedOn(route);
   const hasLeft = useRef(false);
+  const [wallets, setWallets] = useState<readonly AuthProvider[]>();
   const connectionActions = usePendingAction<string>();
   const expiredProtectReloads = useRef(0);
   const override = sessionOverride({
@@ -492,6 +493,13 @@ export function useSignUpController(
       sendActivity({ type: 'COMPLETE_RETURN' });
       return;
     }
+    if (result.type === 'wallets') {
+      setWallets(result.wallets);
+      if (route !== 'wallets') {
+        go('wallets');
+      }
+      return;
+    }
     if (result.type === 'enterprise_connections') {
       sendActivity({ type: 'CHOOSE_CONNECTION', connections: result.connections });
       if (route !== 'enterpriseConnections') {
@@ -531,8 +539,11 @@ export function useSignUpController(
     onSignIn: navigation.goToSignIn,
     startEnterpriseSso: attempt.startEnterpriseSso,
     solanaWallets,
-    onChooseWallet: () => go('wallets'),
-    onLeaveWallets: () => go('start'),
+    walletsInHand: wallets,
+    onLeaveWallets: () => {
+      setWallets(undefined);
+      go('start');
+    },
   });
   // The form outlives its screens. Any route change off it, ours or the host's, clears the password, and leaving
   // start ends a phone channel such as WhatsApp picked there.
