@@ -117,7 +117,7 @@ The decisions are recorded in [the routing EDRs](../edrs/README.md) and the usag
 - Names are the API, patterns are the codec. `go()` takes a name and params, never a URL, which is what enforces the step/exit split
 - The seam is `useSegmentParts()`, `write()`, `clear()` and `own()`. Each location implements how React learns about its changes: with a framework adapter that is `usePathname`/`useLocation`, so the host's transitions apply; `virtual` is plain React state; only the `window` fallback needs `useSyncExternalStore`, since its source is outside React
 - Two hooks: `useRouterScope` for the segment's owner, `useRouter` for everything inside it. The owner renders the `scope` it gets back around its children; nested routers read mode and base from it. The owner names its `root`, the route that lives at the base: an unknown segment shows the root and is replaced with the base, so owners of one base always agree and cannot loop. An owner whose table depends on data that has not arrived passes `ready` and reports no route, writing nothing, until it has. The scope is where nesting lands later: a sub-surface's base is the parent's base plus its current segment
-- The page's routing state is a map from base to parts, held above the components. A segment lives while its base has an owner, and a parked component keeps its segment in its own state so it resumes where it was; a modal is open while its segment exists. Virtual holds the map as state in `MosaicProvider`. A URL mode holds nothing of its own: it reads its segment from the URL and writes the URL back at once ([MEDR-0008](../edrs/0008-url-carriers.md)); several segments fit in the hash or the query string, exactly one in the pathname. A second pathname owner on a page is a configuration error
+- The page's routing state is a map from base to parts, held above the components. A segment lives while its base has an owner, and a parked component keeps its segment in its own state so it resumes where it was; a modal is open while its segment exists. The owner registry in `MosaicProvider` holds the virtual map as state, and knows the base and mode of every mounted owner, in every mode. A URL mode holds nothing of its own: it reads its segment from the URL and writes the URL back at once ([MEDR-0008](../edrs/0008-url-carriers.md)); several segments fit in the hash or the query string, exactly one in the pathname. A second pathname owner on a page is a configuration error
 - The profiles use legacy's segments with the first page as the root, and there is no `defaultPage`. The modal `page` option is the host writing the segment before the content mounts
 - No `<Route>` component. Legacy's `<Route>` tree did matching, rendering, `canActivate` guards and nesting with relative paths. The table does the matching, the view switches on `route`, guards live in the component or machine, and a nested surface is a nested scope with its own table
 - Framework adapters
@@ -126,12 +126,12 @@ The decisions are recorded in [the routing EDRs](../edrs/README.md) and the usag
   - Without a `window` the fallback is inert: virtual mode works on its own, a URL mode needs an adapter that is the location
   - Later when `<ClerkProvider>` starts rendering `<MosaicProvider>` it comes in that way via the framework SDKs instead. Same adapter, different supplier
   - These are also what would provide the server URL
-- SSR status: `virtual` renders the same on server and client. `path` and `query` with an adapter read the request URL through the host's hooks; `hash` and the `window` fallback render the root on the server and correct once after hydration
+- SSR status: `virtual` renders the same on server and client. `path` and `query` with an adapter read the request URL through the host's hooks; `hash` and the `window` fallback render the root on the server and correct once after hydration. Nothing that wraps the app reads routing state; links and modals read beside it in boundaries of their own, and apply after hydration ([MEDR-0011](../edrs/0011-reads-outside-the-app-tree.md))
 - `query` mode is one param per base, `.user=security`, not one reserved param: two components keep apart and a modal's param can be dropped on its own. It is sent to the server, so it is the candidate for modal state that survives a refresh or a redirect
 
 ## Security
 
-The URL is attacker-controlled input: anyone can send a user a link. That covers the path, the hash, the query string, and anything that seeds the virtual store from them. The routing layer treats all of it as untrusted and keeps the handling of it inside a few boundaries, so the rest of Mosaic never has to reason about encoding, canonical forms or redirects.
+The URL is attacker-controlled input: anyone can send a user a link. That covers the path, the hash, the query string, and anything that seeds the owner registry from them. The routing layer treats all of it as untrusted and keeps the handling of it inside a few boundaries, so the rest of Mosaic never has to reason about encoding, canonical forms or redirects.
 
 ### Boundaries
 
@@ -153,7 +153,7 @@ The URL is attacker-controlled input: anyone can send a user a link. That covers
 
 - A param is opaque, untrusted text. Use it as an id to look something up, or render it as text. Do not decode it, encode it, split it, or build a URL from it
 - Never navigate to a value from the URL. A step is `go(name)`. Anything else is an exit, built as a full URL and passed to clerk-js, which is where open-redirect protection lives. A param, a query value or a hash is never a destination
-- Do not read `window.location`, `location.hash` or the query string in a feature. Go through the router, or a location. A state-carrying query param, such as the return after an OAuth redirect, is read in one place, matched against an allowlist of known values, and stripped. Its value is never interpreted as a path or a URL
+- Do not read `window.location`, `location.hash` or the query string in a feature. Go through the router, or a location. A link, such as the return after an OAuth redirect, is read in one place, the link consumer, applied only to a base an owner has registered, and stripped. Its value is parts for that owner's table, never a path or a URL
 - Custom page paths are configuration, not URL input, but they become pattern literals, so they are validated where they enter: decoded, no leading colon, not a built-in page's segment
 - An unknown route is a fallback page, not an error to repair. Do not try to recover by decoding differently or guessing a route
 - The same rules apply to every mode. Values from the hash or a query param are URL input in exactly the way path parts are
@@ -162,6 +162,8 @@ The URL is attacker-controlled input: anyone can send a user a link. That covers
 
 - How routing and machines work together. The URL proposes a step and the machine decides, but the contract is undefined: how a proposal enters the machine, how the decision is written back, and whether the runtime can move to an earlier state on request. A deep link, a back press and a redirect return are the three cases.
 - Whether sub-routes nest, for subcomponents with their own steps inside a host-owned container
+- Whether a link applies before the first render. Today the owner renders its own page, registers, and the link consumer writes the link after the commit, so on the client a virtual owner may show its root for a frame, and the server never shows the linked page. Applying earlier is the consumer's concern; owners only read their segment.
+- Whether a component renders a `Suspense` boundary of its own around its routing reads, and how a host folds a component's loading into its own boundary.
 - Whether the exit seam returns `clerk-js`'s navigation promise. Four models await it today for busy states, all of them exits. Returning it keeps a dependency on the awaitable navigate; dropping it means busy states end on unmount or a timeout instead. This is desirable to move away from awaitable navigation, but there's some details to figure out.
 - Typed page ids for the profiles. A `const` type parameter on `UserProfile` can infer custom page paths from an inline `customPages` literal, so `pageOrder`, the modal `page` option and the pages controller's `route`/`go` become a union of built-in ids and the consumer's paths instead of `string`. It only narrows for inline or `as const` pages and must drop the `(string & {})` escape hatch, so it is one change across the props, the modal options and the controller
 
@@ -173,7 +175,9 @@ The URL is attacker-controlled input: anyone can send a user a link. That covers
 - **Base** (base path): the part of the location a component sits under, `/user` for the profile. Set with the `path` prop, defaulted per component. One owner per base per page.
 - **Segment**: a component's piece of the location: its base and the parts under it. `/user/security` and `?.user=security` are the same segment spelled in two modes. A component has a segment or has none, and a segment with no parts is still one, which is what keeps a modal open at its root. Written by a navigation or from outside; in virtual mode dropped when the base's last owner leaves.
 - **Parts**: the segment's value as decoded parts, `['billing', 'statement', 'st_1']`, as `useSegmentParts()` returns it. `undefined` when there is no segment.
-- **Owner**: a mounted `useRouterScope` under a base. The only router that redirects, and what keeps the base's segment alive.
+- **Owner**: a mounted `useRouterScope` under a base. The only router that redirects, and what keeps the base's segment alive. It counts itself in with the owner registry, with its base and mode.
+- **Owner registry**: what `MosaicProvider` keeps for the page's routing: every owner's base and mode, and the segments of virtual mode. Not a store of the URL modes' segments; those live in the URL.
+- **Link**: a `__clerk_link.<base>` query param that lands an owner on a page from outside, in any mode. Removed as the page loads and held for an owner of its base on that page ([MEDR-0010](../edrs/0010-links.md)).
 - **Route table**: a component's typed map from route names to patterns. The only place patterns are declared.
 - **Route name**: how code refers to a route: `factorOne`, `statement`. What `go()` takes, what views switch on, what machine states map to. Never a URL.
 - **Pattern**: the shape of a segment, `billing/statement/:statementId`. Only the codec sees it. Param types are derived from it.
