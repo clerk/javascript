@@ -185,8 +185,8 @@ export class Session extends BaseResource implements SessionResource {
    * @internal
    */
   __internal_touch = async ({ intent }: SessionTouchParams = {}): Promise<ClientResource | undefined> => {
-    const json = await this._touchPost({ intent, skipUpdateClient: true });
     const clientChanged = clientChangedBasedOnUats(() => BaseResource.clerk?.client);
+    const json = await this._touchPost({ intent, skipUpdateClient: true });
     const client = getClientResourceFromPayload(json);
     if (clientChanged()) {
       eventBus.emit(events.ClientChanged, null);

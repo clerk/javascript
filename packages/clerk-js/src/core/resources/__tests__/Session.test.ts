@@ -1670,9 +1670,9 @@ describe('Session', () => {
         });
 
         it('emits ClientChanged when a setActive touch brings a changed client', async () => {
-          const session = new Session(sessionJSON('org_before'));
+          const session = Client.getOrCreateInstance().sessions[0];
           requestSpy.mockResolvedValue({
-            payload: { response: sessionJSON('org_after'), client: changedClient() },
+            payload: { response: changedClient().sessions[0], client: changedClient() },
             status: 200,
           });
 
