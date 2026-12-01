@@ -97,6 +97,27 @@ const toTokenLifetimeChange = (selected: string, current: number | null): number
 const canInferIssuer = (connection: EnterpriseConnectionResource | undefined): boolean =>
   Boolean(connection?.oauthConfig?.discoveryUrl);
 
+const CLAUDE_ISSUER_HOST = 'identity.anthropic.com';
+const CLAUDE_ISSUER_PATH = /^\/issuers\/[^/]+$/;
+
+const isClaudeIssuer = (value: string): boolean => {
+  let url: URL;
+  try {
+    url = new URL(value.trim());
+  } catch {
+    return false;
+  }
+  return (
+    url.protocol === 'https:' &&
+    url.host === CLAUDE_ISSUER_HOST &&
+    !url.username &&
+    !url.password &&
+    !url.search &&
+    !url.hash &&
+    CLAUDE_ISSUER_PATH.test(url.pathname)
+  );
+};
+
 export const TrustedIssuerForm = withCardStateProvider((props: TrustedIssuerFormProps) => {
   const { issuer, mutations, onSuccess, onReset } = props;
   const card = useCardState();
@@ -106,15 +127,16 @@ export const TrustedIssuerForm = withCardStateProvider((props: TrustedIssuerForm
   const [connectionId, setConnectionId] = useState(issuer?.enterpriseConnectionId ?? NO_CONNECTION);
   const [tokenLifetime, setTokenLifetime] = useState(toTokenLifetimeValue(issuer?.accessTokenTtl));
 
-  const selectedConnection = connections?.find(connection => connection.id === connectionId);
-  const issuerIsInferred = !isEditing && canInferIssuer(selectedConnection);
-
   const issuerField = useFormControl('issuer', '', {
     type: 'text',
     label: localizationKeys('organizationProfile.securityPage.trustedIssuersSection.form.issuerLabel'),
     placeholder: localizationKeys('organizationProfile.securityPage.trustedIssuersSection.form.issuerPlaceholder'),
-    isRequired: !issuerIsInferred,
   });
+
+  const isClaude = isClaudeIssuer(issuer?.issuer ?? issuerField.value);
+  const selectedConnection = isClaude ? undefined : connections?.find(connection => connection.id === connectionId);
+  const issuerIsInferred = !isEditing && canInferIssuer(selectedConnection);
+
   const tenantField = useFormControl('tenant', '', {
     type: 'text',
     label: localizationKeys('organizationProfile.securityPage.trustedIssuersSection.form.tenantLabel'),
@@ -125,7 +147,7 @@ export const TrustedIssuerForm = withCardStateProvider((props: TrustedIssuerForm
     infoText: isEditing
       ? undefined
       : localizationKeys('organizationProfile.securityPage.trustedIssuersSection.form.jwksUriHint'),
-    isRequired: isEditing,
+    isRequired: isEditing && !isClaude,
   });
   const allowedClientIdsField = useFormControl('allowedClientIds', issuer?.allowedClientIds.join(', ') ?? '', {
     type: 'text',
@@ -135,7 +157,9 @@ export const TrustedIssuerForm = withCardStateProvider((props: TrustedIssuerForm
 
   const fields = [issuerField, tenantField, jwksUriField, allowedClientIdsField];
 
-  const canSubmit = isEditing ? jwksUriField.value.trim() !== '' : issuerField.value.trim() !== '' || issuerIsInferred;
+  const canSubmit = isEditing
+    ? isClaude || jwksUriField.value.trim() !== ''
+    : issuerField.value.trim() !== '' || issuerIsInferred;
 
   const onSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -147,17 +171,19 @@ export const TrustedIssuerForm = withCardStateProvider((props: TrustedIssuerForm
     try {
       if (issuer) {
         await mutations.updateIssuer(issuer.id, {
-          jwksUri: jwksUri !== issuer.jwksUri ? jwksUri : undefined,
-          enterpriseConnectionId: toConnectionChange(connectionId, issuer.enterpriseConnectionId),
+          jwksUri: isClaude || jwksUri === issuer.jwksUri ? undefined : jwksUri,
+          enterpriseConnectionId: isClaude
+            ? undefined
+            : toConnectionChange(connectionId, issuer.enterpriseConnectionId),
           allowedClientIds: sameClientIds(allowedClientIds, issuer.allowedClientIds) ? undefined : allowedClientIds,
           accessTokenTtl: toTokenLifetimeChange(tokenLifetime, issuer.accessTokenTtl),
         });
       } else {
         await mutations.createIssuer({
           issuer: issuerField.value.trim() || undefined,
-          tenant: tenantField.value.trim() || undefined,
-          jwksUri: jwksUri || undefined,
-          enterpriseConnectionId: connectionId || undefined,
+          tenant: isClaude ? undefined : tenantField.value.trim() || undefined,
+          jwksUri: isClaude ? undefined : jwksUri || undefined,
+          enterpriseConnectionId: isClaude ? undefined : connectionId || undefined,
           allowedClientIds,
           accessTokenTtl: tokenLifetime ? Number(tokenLifetime) : undefined,
         });
@@ -174,7 +200,8 @@ export const TrustedIssuerForm = withCardStateProvider((props: TrustedIssuerForm
     }
   };
 
-  const showConnectionSelect = !connectionsError && (Boolean(connections?.length) || connectionId !== NO_CONNECTION);
+  const showConnectionSelect =
+    !isClaude && !connectionsError && (Boolean(connections?.length) || connectionId !== NO_CONNECTION);
 
   return (
     <FormContainer
@@ -205,10 +232,20 @@ export const TrustedIssuerForm = withCardStateProvider((props: TrustedIssuerForm
               <Form.ControlRow elementId={issuerField.id}>
                 <Form.PlainInput
                   {...issuerField.props}
+                  isRequired={!issuerIsInferred}
                   isOptional={issuerIsInferred}
                   ignorePasswordManager
                 />
               </Form.ControlRow>
+              {isClaude && (
+                <Text
+                  variant='caption'
+                  colorScheme='secondary'
+                  localizationKey={localizationKeys(
+                    'organizationProfile.securityPage.trustedIssuersSection.form.issuerHint__claude',
+                  )}
+                />
+              )}
               {issuerIsInferred && selectedConnection && (
                 <Text
                   variant='caption'
@@ -220,22 +257,26 @@ export const TrustedIssuerForm = withCardStateProvider((props: TrustedIssuerForm
                 />
               )}
             </Col>
-            <Form.ControlRow elementId={tenantField.id}>
-              <Form.PlainInput
-                {...tenantField.props}
-                isOptional
-                ignorePasswordManager
-              />
-            </Form.ControlRow>
+            {!isClaude && (
+              <Form.ControlRow elementId={tenantField.id}>
+                <Form.PlainInput
+                  {...tenantField.props}
+                  isOptional
+                  ignorePasswordManager
+                />
+              </Form.ControlRow>
+            )}
           </>
         )}
-        <Form.ControlRow elementId={jwksUriField.id}>
-          <Form.PlainInput
-            {...jwksUriField.props}
-            isOptional={!isEditing}
-            ignorePasswordManager
-          />
-        </Form.ControlRow>
+        {!isClaude && (
+          <Form.ControlRow elementId={jwksUriField.id}>
+            <Form.PlainInput
+              {...jwksUriField.props}
+              isOptional={!isEditing}
+              ignorePasswordManager
+            />
+          </Form.ControlRow>
+        )}
         <TokenLifetimeSelect
           value={tokenLifetime}
           onChange={setTokenLifetime}

@@ -1560,6 +1560,7 @@ export const esUY: LocalizationResource = {
           allowedClientIdsLabel: undefined,
           connectionLabel: undefined,
           connectionOption__none: undefined,
+          issuerHint__claude: undefined,
           issuerHint__fromConnection: undefined,
           issuerLabel: undefined,
           issuerPlaceholder: undefined,

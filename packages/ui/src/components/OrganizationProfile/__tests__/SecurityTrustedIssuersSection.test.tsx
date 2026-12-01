@@ -395,6 +395,101 @@ describe('Trusted identity providers', () => {
       );
     });
 
+    it('drops the tenant, keys and connection for a Claude issuer', async () => {
+      const { wrapper, fixtures } = await createFixtures(
+        withSecurityPage({ permissions: [TRUSTED_ISSUERS_PERMISSION] }),
+      );
+      fixtures.clerk.organization?.getEnterpriseConnections.mockResolvedValue([connection]);
+      fixtures.clerk.organization?.oauthTrustedIssuers.getIssuers.mockResolvedValue({ data: [], total_count: 0 });
+      fixtures.clerk.organization?.oauthTrustedIssuers.createIssuer.mockResolvedValue(trustedIssuer());
+
+      const { userEvent } = renderPage(wrapper);
+
+      await userEvent.click(await screen.findByRole('button', { name: 'Add identity provider' }));
+      await userEvent.click(await screen.findByRole('button', { name: /Enterprise connection/ }));
+      await userEvent.click(await screen.findByText('Acme Okta (acme.com)'));
+      await userEvent.type(screen.getByLabelText(/Tenant/), 'acme');
+      await userEvent.type(screen.getByLabelText(/JWKS URL/), 'https://attacker.test/jwks');
+      await userEvent.type(screen.getByLabelText('Issuer URL'), 'https://identity.anthropic.com/issuers/acme');
+
+      expect(await screen.findByText(/Claude reads its keys from the issuer/)).toBeInTheDocument();
+      expect(screen.queryByLabelText(/Tenant/)).not.toBeInTheDocument();
+      expect(screen.queryByLabelText(/JWKS URL/)).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /Enterprise connection/ })).not.toBeInTheDocument();
+
+      await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+      await waitFor(() =>
+        expect(fixtures.clerk.organization?.oauthTrustedIssuers.createIssuer).toHaveBeenCalledWith({
+          issuer: 'https://identity.anthropic.com/issuers/acme',
+          tenant: undefined,
+          jwksUri: undefined,
+          enterpriseConnectionId: undefined,
+          allowedClientIds: [],
+          accessTokenTtl: undefined,
+        }),
+      );
+    });
+
+    it('keeps the tenant, keys and connection for a look-alike of a Claude issuer', async () => {
+      const { wrapper, fixtures } = await createFixtures(
+        withSecurityPage({ permissions: [TRUSTED_ISSUERS_PERMISSION] }),
+      );
+      fixtures.clerk.organization?.getEnterpriseConnections.mockResolvedValue([connection]);
+      fixtures.clerk.organization?.oauthTrustedIssuers.getIssuers.mockResolvedValue({ data: [], total_count: 0 });
+
+      const { userEvent } = renderPage(wrapper);
+
+      await userEvent.click(await screen.findByRole('button', { name: 'Add identity provider' }));
+      await userEvent.type(
+        await screen.findByLabelText('Issuer URL'),
+        'https://identity.anthropic.com.evil.test/issuers/acme',
+      );
+
+      expect(screen.getByLabelText(/Tenant/)).toBeInTheDocument();
+      expect(screen.getByLabelText(/JWKS URL/)).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /Enterprise connection/ })).toBeInTheDocument();
+      expect(screen.queryByText(/Claude reads its keys from the issuer/)).not.toBeInTheDocument();
+    });
+
+    it('edits a Claude issuer without its keys or connection', async () => {
+      const { wrapper, fixtures } = await createFixtures(
+        withSecurityPage({ permissions: [TRUSTED_ISSUERS_PERMISSION] }),
+      );
+      fixtures.clerk.organization?.getEnterpriseConnections.mockResolvedValue([connection]);
+      fixtures.clerk.organization?.oauthTrustedIssuers.getIssuers.mockResolvedValue({
+        data: [
+          trustedIssuer({
+            issuer: 'https://identity.anthropic.com/issuers/acme',
+            jwksUri: 'https://identity.anthropic.com/issuers/acme/jwks',
+          }),
+        ],
+        total_count: 1,
+      });
+      fixtures.clerk.organization?.oauthTrustedIssuers.updateIssuer.mockResolvedValue(trustedIssuer());
+
+      const { userEvent } = renderPage(wrapper);
+
+      await screen.findByText('https://identity.anthropic.com/issuers/acme');
+      await openRowMenu(userEvent, 'Edit');
+
+      expect(await screen.findByText('Edit identity provider')).toBeInTheDocument();
+      expect(screen.queryByLabelText(/JWKS URL/)).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /Enterprise connection/ })).not.toBeInTheDocument();
+
+      await userEvent.type(screen.getByLabelText(/Allowed client IDs/), 'client_1');
+      await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+      await waitFor(() =>
+        expect(fixtures.clerk.organization?.oauthTrustedIssuers.updateIssuer).toHaveBeenCalledWith('oti_1', {
+          jwksUri: undefined,
+          enterpriseConnectionId: undefined,
+          allowedClientIds: ['client_1'],
+          accessTokenTtl: undefined,
+        }),
+      );
+    });
+
     it('removes the token lifetime cap of an existing issuer', async () => {
       const { wrapper, fixtures } = await createFixtures(
         withSecurityPage({ permissions: [TRUSTED_ISSUERS_PERMISSION] }),

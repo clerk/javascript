@@ -1605,6 +1605,8 @@ export const enUS: LocalizationResource = {
           allowedClientIdsLabel: 'Allowed client IDs',
           connectionLabel: 'Enterprise connection',
           connectionOption__none: 'None (match members by verified domain)',
+          issuerHint__claude:
+            'Claude reads its keys from the issuer and matches members by their verified email, so it takes no tenant, JWKS URL or connection.',
           issuerHint__fromConnection: 'Leave empty to use the issuer of the {{connection}} connection.',
           issuerLabel: 'Issuer URL',
           issuerPlaceholder: 'https://acme.okta.com',

@@ -1269,6 +1269,7 @@ export type __internal_LocalizationResource = {
         form: {
           issuerLabel: LocalizationValue;
           issuerPlaceholder: LocalizationValue;
+          issuerHint__claude: LocalizationValue;
           issuerHint__fromConnection: LocalizationValue<'connection'>;
           tenantLabel: LocalizationValue;
           jwksUriLabel: LocalizationValue;
