@@ -1588,6 +1588,64 @@ describe('Session', () => {
         });
       };
 
+      it('sends _include_client=true on a focus touch when the client is stale', async () => {
+        const session = new Session(sessionJSON('org_before'));
+        requestSpy.mockResolvedValue({ payload: { response: sessionJSON('org_before') }, status: 200 });
+        Client.markStale();
+
+        await session.touch({ intent: 'focus' });
+
+        expect(new URLSearchParams(requestSpy.mock.calls[0][0].search).get('_include_client')).toBe('true');
+      });
+
+      it('does not send _include_client on a focus touch when the client is fresh', async () => {
+        const session = new Session(sessionJSON('org_before'));
+        requestSpy.mockResolvedValue({ payload: { response: sessionJSON('org_before') }, status: 200 });
+
+        await session.touch({ intent: 'focus' });
+
+        expect(new URLSearchParams(requestSpy.mock.calls[0][0].search).get('_include_client')).toBeNull();
+      });
+
+      it('keeps the client stale until a focus touch brings a client', async () => {
+        const session = new Session(sessionJSON('org_before'));
+        requestSpy.mockResolvedValue({ payload: { response: sessionJSON('org_before') }, status: 200 });
+        Client.markStale();
+
+        await session.touch({ intent: 'focus' });
+        expect(Client.isStale()).toBe(true);
+
+        requestSpy.mockResolvedValue({
+          payload: {
+            response: sessionJSON('org_after'),
+            client: clientJSON('client_touch', [sessionJSON('org_after')]),
+          },
+          status: 200,
+        });
+        await session.touch({ intent: 'focus' });
+        expect(Client.isStale()).toBe(false);
+      });
+
+      it('keeps the client stale when another tab changes it during the focus touch', async () => {
+        const session = new Session(sessionJSON('org_before'));
+        Client.markStale();
+        requestSpy.mockImplementation(() => {
+          Client.markStale();
+          return Promise.resolve({
+            payload: {
+              response: sessionJSON('org_after'),
+              client: clientJSON('client_touch', [sessionJSON('org_after')]),
+            },
+            status: 200,
+          });
+        });
+
+        await session.touch({ intent: 'focus' });
+
+        expect(updateClient).not.toHaveBeenCalled();
+        expect(Client.isStale()).toBe(true);
+      });
+
       it('applies a focus touch without a client', async () => {
         const session = new Session(sessionJSON('org_before'));
         requestSpy.mockResolvedValue({ payload: { response: sessionJSON('org_after') }, status: 200 });

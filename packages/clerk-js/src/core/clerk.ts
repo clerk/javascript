@@ -3889,11 +3889,14 @@ export class Clerk implements ClerkInterface {
     });
 
     /**
-     * Background tabs get notified of cross-tab signout events.
+     * Background tabs get notified of cross-tab signout and client change events.
      */
     this.#broadcastChannel?.addEventListener('message', (event: MessageEvent) => {
       if (event.data?.type === 'signout') {
         void this.handleUnauthenticated({ broadcast: false });
+      }
+      if (event.data?.type === 'client-changed') {
+        Client.markStale();
       }
     });
 
@@ -3902,6 +3905,14 @@ export class Clerk implements ClerkInterface {
      */
     eventBus.on(events.UserSignOut, () => {
       this.#broadcastChannel?.postMessage({ type: 'signout' });
+    });
+
+    eventBus.on(events.ClientChanged, () => {
+      try {
+        this.#broadcastChannel?.postMessage({ type: 'client-changed' });
+      } catch (error) {
+        debugLogger.warn('Failed to notify other tabs of a client change', { error }, 'clerk');
+      }
     });
 
     eventBus.on(events.EnvironmentUpdate, () => {

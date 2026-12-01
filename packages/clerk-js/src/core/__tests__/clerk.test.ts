@@ -5708,6 +5708,59 @@ describe('Clerk singleton', () => {
       });
     });
 
+    describe('cross-tab client changes', () => {
+      class FakeBroadcastChannel {
+        static instances: FakeBroadcastChannel[] = [];
+        listeners: Array<(event: MessageEvent) => void> = [];
+        postMessage = vi.fn();
+        constructor() {
+          FakeBroadcastChannel.instances.push(this);
+        }
+        addEventListener(_type: string, listener: (event: MessageEvent) => void) {
+          this.listeners.push(listener);
+        }
+      }
+
+      beforeEach(() => {
+        FakeBroadcastChannel.instances = [];
+        vi.stubGlobal('BroadcastChannel', FakeBroadcastChannel);
+        vi.mocked(Client.markStale).mockClear();
+      });
+
+      afterEach(() => {
+        vi.unstubAllGlobals();
+      });
+
+      it('marks the client stale on a client-changed message from another tab', async () => {
+        const sut = new Clerk(productionPublishableKey);
+        await sut.load();
+
+        const channel = FakeBroadcastChannel.instances.at(-1)!;
+        channel.listeners.forEach(listener => listener({ data: { type: 'client-changed' } } as MessageEvent));
+
+        expect(Client.markStale).toHaveBeenCalledTimes(1);
+      });
+
+      it('posts client-changed to other tabs when the client changed', async () => {
+        const sut = new Clerk(productionPublishableKey);
+        await sut.load();
+
+        eventBus.emit(events.ClientChanged, null);
+
+        expect(FakeBroadcastChannel.instances.at(-1)!.postMessage).toHaveBeenCalledWith({ type: 'client-changed' });
+      });
+
+      it('does not throw when notifying other tabs fails', async () => {
+        const sut = new Clerk(productionPublishableKey);
+        await sut.load();
+        FakeBroadcastChannel.instances.at(-1)!.postMessage.mockImplementation(() => {
+          throw new Error('closed');
+        });
+
+        expect(() => eventBus.emit(events.ClientChanged, null)).not.toThrow();
+      });
+    });
+
     it('does not touch the session on focus when touchSession is false', async () => {
       const sut = new Clerk(productionPublishableKey);
       await sut.load({ touchSession: false });

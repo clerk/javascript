@@ -28,8 +28,23 @@ export class Client extends BaseResource implements ClientResource {
   // Bumped on every write to the client, so an in-flight request can tell whether newer client state landed.
   private static revision = 0;
 
+  private static stale = false;
+
   static getRevision(): number {
     return Client.revision;
+  }
+
+  static markStale(): void {
+    Client.stale = true;
+    Client.revision++;
+  }
+
+  static clearStale(): void {
+    Client.stale = false;
+  }
+
+  static isStale(): boolean {
+    return Client.stale;
   }
 
   pathRoot = '/client';
@@ -53,6 +68,7 @@ export class Client extends BaseResource implements ClientResource {
 
   static clearInstance() {
     Client.revision++;
+    Client.stale = false;
     Client.instance = null;
   }
 
