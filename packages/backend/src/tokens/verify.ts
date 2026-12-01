@@ -124,14 +124,24 @@ export async function verifyToken(
   // (reciprocal of the machine verifier's `cat` check) and uncategorized tokens such as OIDC
   // `id_token`s (AISEC-21). JWT-template tokens stay verifiable here for direct callers.
   if (header.cat !== JWT_CATEGORY_JWT_TEMPLATE && isNonSessionJwtCategory(header.cat)) {
+    if (OAUTH_ACCESS_TOKEN_TYPES.includes(header.typ as string)) {
+      return {
+        errors: [
+          new TokenVerificationError({
+            reason: TokenVerificationErrorReason.TokenInvalid,
+            message:
+              "OAuth access tokens cannot be verified with verifyToken(). Use authenticateRequest(request, { acceptsToken: 'oauth_token' }) instead.",
+          }),
+        ],
+      };
+    }
+
     return {
       errors: [
         new TokenVerificationError({
           action: TokenVerificationErrorAction.EnsureClerkJWT,
           reason: TokenVerificationErrorReason.TokenInvalid,
-          message: OAUTH_ACCESS_TOKEN_TYPES.includes(header.typ as string)
-            ? "OAuth access tokens cannot be verified with verifyToken(). Use authenticateRequest(request, { acceptsToken: 'oauth_token' }) instead."
-            : 'Invalid session token category.',
+          message: 'Invalid session token category.',
         }),
       ],
     };
