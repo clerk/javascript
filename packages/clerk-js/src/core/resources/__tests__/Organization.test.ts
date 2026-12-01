@@ -589,6 +589,7 @@ describe('Organization', () => {
       jwks_uri: 'https://acme.okta.com/oauth2/v1/keys',
       enterprise_connection_id: 'entconn_1',
       allowed_client_ids: ['client_1'],
+      access_token_ttl: 3600,
       status: {
         state: 'failing' as const,
         last_used_at: 1700000000000,
@@ -618,6 +619,7 @@ describe('Organization', () => {
       expect(issuer.jwksUri).toBe('https://acme.okta.com/oauth2/v1/keys');
       expect(issuer.enterpriseConnectionId).toBe('entconn_1');
       expect(issuer.allowedClientIds).toEqual(['client_1']);
+      expect(issuer.accessTokenTtl).toBe(3600);
       expect(issuer.status).toEqual({
         state: 'failing',
         lastUsedAt: new Date(1700000000000),
@@ -664,6 +666,7 @@ describe('Organization', () => {
         issuer: 'https://acme.okta.com',
         enterpriseConnectionId: 'entconn_1',
         allowedClientIds: ['client_1', 'client_2'],
+        accessTokenTtl: 900,
       });
 
       // @ts-ignore
@@ -676,6 +679,7 @@ describe('Organization', () => {
           jwks_uri: undefined,
           enterprise_connection_id: 'entconn_1',
           allowed_client_ids: ['client_1', 'client_2'],
+          access_token_ttl: 900,
         },
       });
     });
@@ -691,6 +695,24 @@ describe('Organization', () => {
       expect(BaseResource._fetch.mock.calls[0][0].body.allowed_client_ids).toBeUndefined();
     });
 
+    it('creates an issuer from a connection without sending an issuer', async () => {
+      // @ts-ignore
+      BaseResource._fetch = vi.fn().mockReturnValue(Promise.resolve({ response: issuerJSON }));
+
+      const organization = createOrganization();
+      await organization.oauthTrustedIssuers.createIssuer({ enterpriseConnectionId: 'entconn_1' });
+
+      // @ts-ignore
+      expect(BaseResource._fetch.mock.calls[0][0].body).toEqual({
+        issuer: undefined,
+        tenant: undefined,
+        jwks_uri: undefined,
+        enterprise_connection_id: 'entconn_1',
+        allowed_client_ids: undefined,
+        access_token_ttl: undefined,
+      });
+    });
+
     it('sends blank values to unlink the connection and admit every client', async () => {
       // @ts-ignore
       BaseResource._fetch = vi.fn().mockReturnValue(Promise.resolve({ response: issuerJSON }));
@@ -699,6 +721,7 @@ describe('Organization', () => {
       await organization.oauthTrustedIssuers.updateIssuer('oti_1', {
         enterpriseConnectionId: null,
         allowedClientIds: [],
+        accessTokenTtl: null,
       });
 
       // @ts-ignore
@@ -709,6 +732,7 @@ describe('Organization', () => {
           jwks_uri: undefined,
           enterprise_connection_id: '',
           allowed_client_ids: [''],
+          access_token_ttl: 0,
         },
       });
     });
@@ -725,6 +749,7 @@ describe('Organization', () => {
         jwks_uri: 'https://acme.okta.com/keys',
         enterprise_connection_id: undefined,
         allowed_client_ids: undefined,
+        access_token_ttl: undefined,
       });
     });
 

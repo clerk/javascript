@@ -19,6 +19,7 @@ export interface OAuthTrustedIssuerJSON {
   jwks_uri: string;
   enterprise_connection_id: string | null;
   allowed_client_ids: string[];
+  access_token_ttl: number | null;
   status: OAuthTrustedIssuerStatusJSON;
   created_at: number;
   updated_at: number;
@@ -41,6 +42,7 @@ export interface OAuthTrustedIssuerResource {
   jwksUri: string;
   enterpriseConnectionId: string | null;
   allowedClientIds: string[];
+  accessTokenTtl: number | null;
   status: OAuthTrustedIssuerStatus;
   createdAt: Date;
   updatedAt: Date;
@@ -48,17 +50,19 @@ export interface OAuthTrustedIssuerResource {
 }
 
 export type CreateOAuthTrustedIssuerParams = {
-  issuer: string;
+  issuer?: string;
   tenant?: string;
   jwksUri?: string;
   enterpriseConnectionId?: string;
   allowedClientIds?: string[];
+  accessTokenTtl?: number;
 };
 
 export type UpdateOAuthTrustedIssuerParams = {
   jwksUri?: string;
   enterpriseConnectionId?: string | null;
   allowedClientIds?: string[];
+  accessTokenTtl?: number | null;
 };
 
 export interface OAuthTrustedIssuersResource {
@@ -72,12 +76,14 @@ export interface OAuthTrustedIssuersResource {
    */
   getIssuer: (issuerId: string) => Promise<OAuthTrustedIssuerResource>;
   /**
-   * Trusts an identity provider. Its `issuer` and `tenant` cannot be changed afterwards.
+   * Trusts an identity provider. Its `issuer` and `tenant` cannot be changed afterwards. The `issuer` may be omitted
+   * when `enterpriseConnectionId` names an OIDC connection with a discovery URL, in which case Clerk reads it from
+   * that connection. `accessTokenTtl` caps, in seconds, how long access tokens from this provider live.
    */
   createIssuer: (params: CreateOAuthTrustedIssuerParams) => Promise<OAuthTrustedIssuerResource>;
   /**
-   * Updates a trusted identity provider. A `null` `enterpriseConnectionId` unlinks the connection, and an empty
-   * `allowedClientIds` admits every client.
+   * Updates a trusted identity provider. A `null` `enterpriseConnectionId` unlinks the connection, an empty
+   * `allowedClientIds` admits every client, and a `null` or `0` `accessTokenTtl` removes the lifetime cap.
    */
   updateIssuer: (issuerId: string, params: UpdateOAuthTrustedIssuerParams) => Promise<OAuthTrustedIssuerResource>;
   /**

@@ -42,6 +42,16 @@ const connection = {
   domains: ['acme.com'],
 } as any;
 
+const oidcConnection = {
+  id: 'ent_2',
+  name: 'Globex Entra',
+  provider: 'oidc_custom',
+  active: true,
+  organizationId: 'Org1',
+  domains: [],
+  oauthConfig: { discoveryUrl: 'https://login.globex.com/.well-known/openid-configuration' },
+} as any;
+
 const trustedIssuer = (overrides: Record<string, unknown> = {}) =>
   ({
     id: 'oti_1',
@@ -50,6 +60,7 @@ const trustedIssuer = (overrides: Record<string, unknown> = {}) =>
     jwksUri: 'https://acme.okta.com/oauth2/v1/keys',
     enterpriseConnectionId: null,
     allowedClientIds: [],
+    accessTokenTtl: null,
     status: {
       state: 'working',
       lastUsedAt: new Date(Date.now() - 2 * 60 * 60 * 1000),
@@ -217,6 +228,7 @@ describe('Trusted identity providers', () => {
           jwksUri: undefined,
           enterpriseConnectionId: 'ent_1',
           allowedClientIds: ['c1', 'c2'],
+          accessTokenTtl: undefined,
         }),
       );
       await waitFor(() => expect(fixtures.clerk.organization?.oauthTrustedIssuers.getIssuers).toHaveBeenCalledTimes(2));
@@ -266,6 +278,92 @@ describe('Trusted identity providers', () => {
           jwksUri: undefined,
           enterpriseConnectionId: null,
           allowedClientIds: [],
+          accessTokenTtl: undefined,
+        }),
+      );
+    });
+
+    it('caps the token lifetime of a new issuer', async () => {
+      const { wrapper, fixtures } = await createFixtures(
+        withSecurityPage({ permissions: [TRUSTED_ISSUERS_PERMISSION] }),
+      );
+      fixtures.clerk.organization?.getEnterpriseConnections.mockResolvedValue([]);
+      fixtures.clerk.organization?.oauthTrustedIssuers.getIssuers.mockResolvedValue({ data: [], total_count: 0 });
+      fixtures.clerk.organization?.oauthTrustedIssuers.createIssuer.mockResolvedValue(trustedIssuer());
+
+      const { userEvent } = renderPage(wrapper);
+
+      await userEvent.click(await screen.findByRole('button', { name: 'Add identity provider' }));
+      await userEvent.type(await screen.findByLabelText('Issuer URL'), 'https://a.co');
+      await userEvent.click(screen.getByRole('button', { name: /Token lifetime/ }));
+      await userEvent.click(await screen.findByText('1 hour'));
+      await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+      await waitFor(() =>
+        expect(fixtures.clerk.organization?.oauthTrustedIssuers.createIssuer).toHaveBeenCalledWith(
+          expect.objectContaining({ issuer: 'https://a.co', accessTokenTtl: 3600 }),
+        ),
+      );
+    });
+
+    it('lets an OIDC connection with discovery stand in for the issuer', async () => {
+      const { wrapper, fixtures } = await createFixtures(
+        withSecurityPage({ permissions: [TRUSTED_ISSUERS_PERMISSION] }),
+      );
+      fixtures.clerk.organization?.getEnterpriseConnections.mockResolvedValue([connection, oidcConnection]);
+      fixtures.clerk.organization?.oauthTrustedIssuers.getIssuers.mockResolvedValue({ data: [], total_count: 0 });
+      fixtures.clerk.organization?.oauthTrustedIssuers.createIssuer.mockResolvedValue(trustedIssuer());
+
+      const { userEvent } = renderPage(wrapper);
+
+      await userEvent.click(await screen.findByRole('button', { name: 'Add identity provider' }));
+      expect(await screen.findByRole('button', { name: 'Save' })).toBeDisabled();
+
+      await userEvent.click(screen.getByRole('button', { name: /Enterprise connection/ }));
+      await userEvent.click(await screen.findByText('Acme Okta (acme.com)'));
+      expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
+
+      await userEvent.click(screen.getByRole('button', { name: /Enterprise connection/ }));
+      await userEvent.click(await screen.findByRole('option', { name: 'Globex Entra' }));
+      expect(
+        await screen.findByText('Leave empty to use the issuer of the Globex Entra connection.'),
+      ).toBeInTheDocument();
+
+      await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+      await waitFor(() =>
+        expect(fixtures.clerk.organization?.oauthTrustedIssuers.createIssuer).toHaveBeenCalledWith(
+          expect.objectContaining({ issuer: undefined, enterpriseConnectionId: 'ent_2' }),
+        ),
+      );
+    });
+
+    it('removes the token lifetime cap of an existing issuer', async () => {
+      const { wrapper, fixtures } = await createFixtures(
+        withSecurityPage({ permissions: [TRUSTED_ISSUERS_PERMISSION] }),
+      );
+      fixtures.clerk.organization?.getEnterpriseConnections.mockResolvedValue([]);
+      fixtures.clerk.organization?.oauthTrustedIssuers.getIssuers.mockResolvedValue({
+        data: [trustedIssuer({ accessTokenTtl: 600 })],
+        total_count: 1,
+      });
+      fixtures.clerk.organization?.oauthTrustedIssuers.updateIssuer.mockResolvedValue(trustedIssuer());
+
+      const { userEvent } = renderPage(wrapper);
+
+      await screen.findByText('https://acme.okta.com');
+      await openRowMenu(userEvent, 'Edit');
+
+      await userEvent.click(await screen.findByRole('button', { name: /Token lifetime/ }));
+      await userEvent.click(await screen.findByText("No limit (use the client's lifetime)"));
+      await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+      await waitFor(() =>
+        expect(fixtures.clerk.organization?.oauthTrustedIssuers.updateIssuer).toHaveBeenCalledWith('oti_1', {
+          jwksUri: undefined,
+          enterpriseConnectionId: undefined,
+          allowedClientIds: undefined,
+          accessTokenTtl: null,
         }),
       );
     });

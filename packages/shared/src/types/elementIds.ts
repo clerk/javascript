@@ -117,4 +117,10 @@ export type CardActionId =
   | 'ssoBypass';
 
 export type MenuId = 'invitation' | 'member' | ProfileSectionId;
-export type SelectId = 'countryCode' | 'role' | 'paymentMethod' | 'apiKeyExpiration' | 'enterpriseConnection';
+export type SelectId =
+  | 'countryCode'
+  | 'role'
+  | 'paymentMethod'
+  | 'apiKeyExpiration'
+  | 'enterpriseConnection'
+  | 'tokenLifetime';

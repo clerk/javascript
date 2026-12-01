@@ -1269,6 +1269,7 @@ export type __internal_LocalizationResource = {
         form: {
           issuerLabel: LocalizationValue;
           issuerPlaceholder: LocalizationValue;
+          issuerHint__fromConnection: LocalizationValue<'connection'>;
           tenantLabel: LocalizationValue;
           jwksUriLabel: LocalizationValue;
           jwksUriHint: LocalizationValue;
@@ -1276,6 +1277,16 @@ export type __internal_LocalizationResource = {
           connectionOption__none: LocalizationValue;
           allowedClientIdsLabel: LocalizationValue;
           allowedClientIdsHint: LocalizationValue;
+          tokenLifetimeLabel: LocalizationValue;
+          tokenLifetimeHint: LocalizationValue;
+          tokenLifetimeOption__none: LocalizationValue;
+          tokenLifetimeOption__5m: LocalizationValue;
+          tokenLifetimeOption__15m: LocalizationValue;
+          tokenLifetimeOption__1h: LocalizationValue;
+          tokenLifetimeOption__8h: LocalizationValue;
+          tokenLifetimeOption__1d: LocalizationValue;
+          tokenLifetimeOption__7d: LocalizationValue;
+          tokenLifetimeOption__seconds: LocalizationValue<'seconds'>;
         };
       };
       ssoBypassSection: {

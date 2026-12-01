@@ -3,6 +3,7 @@ import type {
   CreateOAuthTrustedIssuerParams,
   EnterpriseConnectionResource,
   OAuthTrustedIssuerResource,
+  SelectId,
   UpdateOAuthTrustedIssuerParams,
 } from '@clerk/shared/types';
 import type { FormEvent } from 'react';
@@ -18,6 +19,7 @@ import { ChevronUpDown } from '@/ui/icons';
 import { handleError } from '@/ui/utils/errorHandler';
 import { useFormControl } from '@/ui/utils/useFormControl';
 
+import type { LocalizationKey } from '../../customizables';
 import { Col, FormLabel, localizationKeys, Text, useLocalizations } from '../../customizables';
 
 export type TrustedIssuerMutations = {
@@ -30,7 +32,37 @@ type TrustedIssuerFormProps = FormProps & {
   mutations: TrustedIssuerMutations;
 };
 
+type SelectOption = { value: string; label: string };
+
 const NO_CONNECTION = '';
+const NO_TOKEN_LIFETIME = '';
+
+const TOKEN_LIFETIME_PRESETS: { seconds: number; label: LocalizationKey }[] = [
+  {
+    seconds: 5 * 60,
+    label: localizationKeys('organizationProfile.securityPage.trustedIssuersSection.form.tokenLifetimeOption__5m'),
+  },
+  {
+    seconds: 15 * 60,
+    label: localizationKeys('organizationProfile.securityPage.trustedIssuersSection.form.tokenLifetimeOption__15m'),
+  },
+  {
+    seconds: 60 * 60,
+    label: localizationKeys('organizationProfile.securityPage.trustedIssuersSection.form.tokenLifetimeOption__1h'),
+  },
+  {
+    seconds: 8 * 60 * 60,
+    label: localizationKeys('organizationProfile.securityPage.trustedIssuersSection.form.tokenLifetimeOption__8h'),
+  },
+  {
+    seconds: 24 * 60 * 60,
+    label: localizationKeys('organizationProfile.securityPage.trustedIssuersSection.form.tokenLifetimeOption__1d'),
+  },
+  {
+    seconds: 7 * 24 * 60 * 60,
+    label: localizationKeys('organizationProfile.securityPage.trustedIssuersSection.form.tokenLifetimeOption__7d'),
+  },
+];
 
 const parseClientIds = (value: string): string[] => [...new Set(value.split(/[\s,]+/).filter(Boolean))];
 
@@ -47,16 +79,39 @@ const toConnectionChange = (selectedId: string, currentId: string | null): strin
   return selectedId;
 };
 
+const toTokenLifetimeValue = (seconds: number | null | undefined): string =>
+  seconds ? String(seconds) : NO_TOKEN_LIFETIME;
+
+const toTokenLifetimeChange = (selected: string, current: number | null): number | null | undefined => {
+  if (selected === toTokenLifetimeValue(current)) {
+    return undefined;
+  }
+  if (selected === NO_TOKEN_LIFETIME) {
+    return null;
+  }
+  return Number(selected);
+};
+
+const canInferIssuer = (connection: EnterpriseConnectionResource | undefined): boolean =>
+  Boolean(connection?.oauthConfig?.discoveryUrl);
+
 export const TrustedIssuerForm = withCardStateProvider((props: TrustedIssuerFormProps) => {
   const { issuer, mutations, onSuccess, onReset } = props;
   const card = useCardState();
   const isEditing = Boolean(issuer);
 
+  const { data: connections, error: connectionsError } = __internal_useOrganizationEnterpriseConnections();
+  const [connectionId, setConnectionId] = useState(issuer?.enterpriseConnectionId ?? NO_CONNECTION);
+  const [tokenLifetime, setTokenLifetime] = useState(toTokenLifetimeValue(issuer?.accessTokenTtl));
+
+  const selectedConnection = connections?.find(connection => connection.id === connectionId);
+  const issuerIsInferred = !isEditing && canInferIssuer(selectedConnection);
+
   const issuerField = useFormControl('issuer', '', {
     type: 'text',
     label: localizationKeys('organizationProfile.securityPage.trustedIssuersSection.form.issuerLabel'),
     placeholder: localizationKeys('organizationProfile.securityPage.trustedIssuersSection.form.issuerPlaceholder'),
-    isRequired: true,
+    isRequired: !issuerIsInferred,
   });
   const tenantField = useFormControl('tenant', '', {
     type: 'text',
@@ -75,11 +130,10 @@ export const TrustedIssuerForm = withCardStateProvider((props: TrustedIssuerForm
     label: localizationKeys('organizationProfile.securityPage.trustedIssuersSection.form.allowedClientIdsLabel'),
     infoText: localizationKeys('organizationProfile.securityPage.trustedIssuersSection.form.allowedClientIdsHint'),
   });
-  const [connectionId, setConnectionId] = useState(issuer?.enterpriseConnectionId ?? NO_CONNECTION);
 
   const fields = [issuerField, tenantField, jwksUriField, allowedClientIdsField];
 
-  const canSubmit = isEditing ? jwksUriField.value.trim() !== '' : issuerField.value.trim() !== '';
+  const canSubmit = isEditing ? jwksUriField.value.trim() !== '' : issuerField.value.trim() !== '' || issuerIsInferred;
 
   const onSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -94,14 +148,16 @@ export const TrustedIssuerForm = withCardStateProvider((props: TrustedIssuerForm
           jwksUri: jwksUri !== issuer.jwksUri ? jwksUri : undefined,
           enterpriseConnectionId: toConnectionChange(connectionId, issuer.enterpriseConnectionId),
           allowedClientIds: sameClientIds(allowedClientIds, issuer.allowedClientIds) ? undefined : allowedClientIds,
+          accessTokenTtl: toTokenLifetimeChange(tokenLifetime, issuer.accessTokenTtl),
         });
       } else {
         await mutations.createIssuer({
-          issuer: issuerField.value.trim(),
+          issuer: issuerField.value.trim() || undefined,
           tenant: tenantField.value.trim() || undefined,
           jwksUri: jwksUri || undefined,
           enterpriseConnectionId: connectionId || undefined,
           allowedClientIds,
+          accessTokenTtl: tokenLifetime ? Number(tokenLifetime) : undefined,
         });
       }
       onSuccess();
@@ -109,6 +165,8 @@ export const TrustedIssuerForm = withCardStateProvider((props: TrustedIssuerForm
       handleError(err as Error, fields, card.setError);
     }
   };
+
+  const showConnectionSelect = !connectionsError && (Boolean(connections?.length) || connectionId !== NO_CONNECTION);
 
   return (
     <FormContainer
@@ -126,15 +184,34 @@ export const TrustedIssuerForm = withCardStateProvider((props: TrustedIssuerForm
       }
     >
       <Form.Root onSubmit={onSubmit}>
+        {showConnectionSelect && (
+          <EnterpriseConnectionSelect
+            connections={connections ?? []}
+            value={connectionId}
+            onChange={setConnectionId}
+          />
+        )}
         {!issuer && (
           <>
-            <Form.ControlRow elementId={issuerField.id}>
-              <Form.PlainInput
-                {...issuerField.props}
-                autoFocus
-                ignorePasswordManager
-              />
-            </Form.ControlRow>
+            <Col gap={2}>
+              <Form.ControlRow elementId={issuerField.id}>
+                <Form.PlainInput
+                  {...issuerField.props}
+                  isOptional={issuerIsInferred}
+                  ignorePasswordManager
+                />
+              </Form.ControlRow>
+              {issuerIsInferred && selectedConnection && (
+                <Text
+                  variant='caption'
+                  colorScheme='secondary'
+                  localizationKey={localizationKeys(
+                    'organizationProfile.securityPage.trustedIssuersSection.form.issuerHint__fromConnection',
+                    { connection: selectedConnection.name },
+                  )}
+                />
+              )}
+            </Col>
             <Form.ControlRow elementId={tenantField.id}>
               <Form.PlainInput
                 {...tenantField.props}
@@ -151,9 +228,9 @@ export const TrustedIssuerForm = withCardStateProvider((props: TrustedIssuerForm
             ignorePasswordManager
           />
         </Form.ControlRow>
-        <EnterpriseConnectionSelect
-          value={connectionId}
-          onChange={setConnectionId}
+        <TokenLifetimeSelect
+          value={tokenLifetime}
+          onChange={setTokenLifetime}
         />
         <Form.ControlRow elementId={allowedClientIdsField.id}>
           <Form.PlainInput
@@ -171,61 +248,110 @@ export const TrustedIssuerForm = withCardStateProvider((props: TrustedIssuerForm
   );
 });
 
-type ConnectionOption = { value: string; label: string };
+const EnterpriseConnectionSelect = ({
+  connections,
+  value,
+  onChange,
+}: {
+  connections: EnterpriseConnectionResource[];
+  value: string;
+  onChange: (value: string) => void;
+}): JSX.Element => {
+  const { t } = useLocalizations();
 
-const toConnectionOptions = (
-  connections: EnterpriseConnectionResource[],
-  currentId: string,
-  noneLabel: string,
-): ConnectionOption[] => {
-  const options = [
-    { value: NO_CONNECTION, label: noneLabel },
+  const options: SelectOption[] = [
+    {
+      value: NO_CONNECTION,
+      label: t(localizationKeys('organizationProfile.securityPage.trustedIssuersSection.form.connectionOption__none')),
+    },
     ...connections.map(connection => ({
       value: connection.id,
       label: connection.domains.length > 0 ? `${connection.name} (${connection.domains.join(', ')})` : connection.name,
     })),
   ];
 
-  if (currentId !== NO_CONNECTION && !connections.some(connection => connection.id === currentId)) {
-    options.push({ value: currentId, label: currentId });
+  if (value !== NO_CONNECTION && !connections.some(connection => connection.id === value)) {
+    options.push({ value, label: value });
   }
 
-  return options;
+  return (
+    <LabeledSelect
+      id='enterprise-connection-field'
+      elementId='enterpriseConnection'
+      label={localizationKeys('organizationProfile.securityPage.trustedIssuersSection.form.connectionLabel')}
+      options={options}
+      value={value}
+      onChange={onChange}
+    />
+  );
 };
 
-const EnterpriseConnectionSelect = ({
+const TokenLifetimeSelect = ({
   value,
   onChange,
 }: {
   value: string;
   onChange: (value: string) => void;
-}): JSX.Element | null => {
-  const buttonRef = useRef<HTMLButtonElement>(null);
+}): JSX.Element => {
   const { t } = useLocalizations();
-  const { data: connections, error } = __internal_useOrganizationEnterpriseConnections();
 
-  if (error || (!connections?.length && value === NO_CONNECTION)) {
-    return null;
+  const options: SelectOption[] = [
+    {
+      value: NO_TOKEN_LIFETIME,
+      label: t(
+        localizationKeys('organizationProfile.securityPage.trustedIssuersSection.form.tokenLifetimeOption__none'),
+      ),
+    },
+    ...TOKEN_LIFETIME_PRESETS.map(preset => ({ value: String(preset.seconds), label: t(preset.label) })),
+  ];
+
+  if (!options.some(option => option.value === value)) {
+    options.push({
+      value,
+      label: t(
+        localizationKeys('organizationProfile.securityPage.trustedIssuersSection.form.tokenLifetimeOption__seconds', {
+          seconds: value,
+        }),
+      ),
+    });
   }
 
-  const options = toConnectionOptions(
-    connections ?? [],
-    value,
-    t(localizationKeys('organizationProfile.securityPage.trustedIssuersSection.form.connectionOption__none')),
+  return (
+    <LabeledSelect
+      id='token-lifetime-field'
+      elementId='tokenLifetime'
+      label={localizationKeys('organizationProfile.securityPage.trustedIssuersSection.form.tokenLifetimeLabel')}
+      hint={localizationKeys('organizationProfile.securityPage.trustedIssuersSection.form.tokenLifetimeHint')}
+      options={options}
+      value={value}
+      onChange={onChange}
+    />
   );
+};
+
+type LabeledSelectProps = {
+  id: string;
+  elementId: SelectId;
+  label: LocalizationKey;
+  hint?: LocalizationKey;
+  options: SelectOption[];
+  value: string;
+  onChange: (value: string) => void;
+};
+
+const LabeledSelect = ({ id, elementId, label, hint, options, value, onChange }: LabeledSelectProps): JSX.Element => {
+  const buttonRef = useRef<HTMLButtonElement>(null);
 
   return (
     <Col gap={2}>
       <FormLabel
         sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexDirection: 'row' }}
-        htmlFor='enterprise-connection-field'
+        htmlFor={id}
       >
         <Text
           as='span'
           variant='subtitle'
-          localizationKey={localizationKeys(
-            'organizationProfile.securityPage.trustedIssuersSection.form.connectionLabel',
-          )}
+          localizationKey={label}
         />
         <Text
           variant='caption'
@@ -234,7 +360,7 @@ const EnterpriseConnectionSelect = ({
         />
       </FormLabel>
       <Select
-        elementId='enterpriseConnection'
+        elementId={elementId}
         options={options}
         value={value}
         onChange={option => onChange(option.value)}
@@ -247,7 +373,7 @@ const EnterpriseConnectionSelect = ({
             justifyContent: 'space-between',
             backgroundColor: t.colors.$colorBackground,
           })}
-          id='enterprise-connection-field'
+          id={id}
         />
         <SelectOptionList
           sx={t => ({
@@ -256,6 +382,13 @@ const EnterpriseConnectionSelect = ({
           })}
         />
       </Select>
+      {hint && (
+        <Text
+          variant='caption'
+          colorScheme='secondary'
+          localizationKey={hint}
+        />
+      )}
     </Col>
   );
 };

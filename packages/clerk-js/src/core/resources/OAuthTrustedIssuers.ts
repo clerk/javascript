@@ -67,6 +67,7 @@ export class OAuthTrustedIssuers implements OAuthTrustedIssuersResource {
           jwks_uri: params.jwksUri,
           enterprise_connection_id: params.enterpriseConnectionId,
           allowed_client_ids: params.allowedClientIds?.length ? params.allowedClientIds : undefined,
+          access_token_ttl: params.accessTokenTtl,
         } as any,
       })
     )?.response as unknown as OAuthTrustedIssuerJSON;
@@ -86,6 +87,7 @@ export class OAuthTrustedIssuers implements OAuthTrustedIssuersResource {
           jwks_uri: params.jwksUri,
           enterprise_connection_id: params.enterpriseConnectionId === null ? '' : params.enterpriseConnectionId,
           allowed_client_ids: toClientIdsBody(params.allowedClientIds),
+          access_token_ttl: params.accessTokenTtl === null ? 0 : params.accessTokenTtl,
         } as any,
       })
     )?.response as unknown as OAuthTrustedIssuerJSON;

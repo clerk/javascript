@@ -16,6 +16,7 @@ export class OAuthTrustedIssuer implements OAuthTrustedIssuerResource {
   jwksUri!: string;
   enterpriseConnectionId: string | null = null;
   allowedClientIds: string[] = [];
+  accessTokenTtl: number | null = null;
   status!: OAuthTrustedIssuerStatus;
   createdAt!: Date;
   updatedAt!: Date;
@@ -35,6 +36,7 @@ export class OAuthTrustedIssuer implements OAuthTrustedIssuerResource {
     this.jwksUri = data.jwks_uri;
     this.enterpriseConnectionId = data.enterprise_connection_id ?? null;
     this.allowedClientIds = data.allowed_client_ids ?? [];
+    this.accessTokenTtl = data.access_token_ttl ?? null;
     this.status = {
       state: data.status?.state ?? 'never_used',
       lastUsedAt: toDateOrNull(data.status?.last_used_at ?? null),
@@ -57,6 +59,7 @@ export class OAuthTrustedIssuer implements OAuthTrustedIssuerResource {
       jwks_uri: this.jwksUri,
       enterprise_connection_id: this.enterpriseConnectionId,
       allowed_client_ids: this.allowedClientIds,
+      access_token_ttl: this.accessTokenTtl,
       status: {
         state: this.status.state,
         last_used_at: this.status.lastUsedAt?.getTime() ?? null,
