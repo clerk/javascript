@@ -348,12 +348,6 @@ export function useSignUpController(
   });
   const isHolding = override.type === 'hold';
   const isLeaving = override.type === 'leave';
-  const isHidden = isLeaving || (override.type === 'done' && emailLinkStatus === undefined);
-  const isHiddenNow = useRef(isHidden);
-
-  useEffect(() => {
-    isHiddenNow.current = isHidden;
-  }, [isHidden]);
 
   useEffect(() => {
     if (isLeaving && !hasLeft.current) {
@@ -371,13 +365,23 @@ export function useSignUpController(
     activitySnapshot.value === 'startingEnterpriseSso';
   const correctedRoute = correctRoute(route, override, attempt.step);
   const heldScreen = isHolding ? activitySnapshot.context.frozenScreen : undefined;
+  const linkActivationFailed = activitySnapshot.value === 'failed' && activitySnapshot.context.sessionId !== undefined;
+  const shownEmailLinkStatus: SignUpEmailLinkStatusScreen | undefined =
+    emailLinkStatus ?? (linkActivationFailed ? { status: 'failed' } : undefined);
+  const isHidden = isLeaving || (override.type === 'done' && shownEmailLinkStatus === undefined);
+  const isHiddenNow = useRef(isHidden);
+
+  useEffect(() => {
+    isHiddenNow.current = isHidden;
+  }, [isHidden]);
+
   const screen = isLoading
     ? 'loading'
     : (heldScreen ??
       screenFor(correctedRoute, model, {
         isBlocked: blockedDetails !== undefined,
         hasConnections: connections !== undefined,
-        hasEmailLinkStatus: emailLinkStatus !== undefined,
+        hasEmailLinkStatus: shownEmailLinkStatus !== undefined,
       }));
 
   useRouteGuard({ route, go }, correctedRoute);
@@ -519,7 +523,7 @@ export function useSignUpController(
       onSignIn: navigation.goToSignIn,
     },
     actionBlocked: blockedDetails,
-    emailLinkStatus,
+    emailLinkStatus: shownEmailLinkStatus,
     enterpriseConnections: connections && {
       options: connections,
       pendingConnectionId: connectionActions.pendingKey,

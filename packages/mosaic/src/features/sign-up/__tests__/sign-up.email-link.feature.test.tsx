@@ -3,7 +3,7 @@ import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { holdRequests, worker } from '../../../__tests__/feature/fake-fapi';
+import { holdRequests, serveFapi, worker } from '../../../__tests__/feature/fake-fapi';
 import { fapiClient, fapiSession, fapiSignUp, fapiUser, fapiVerification } from '../../../__tests__/feature/fapi';
 import { renderWithClerk } from '../../../__tests__/feature/render';
 import { SignUp } from '../sign-up';
@@ -431,6 +431,30 @@ describe('SignUp', () => {
       expect(navigate).toHaveBeenCalledTimes(1);
       expect(sawForm()).toBe(false);
     });
+
+    it.each([
+      ['single-session', true],
+      ['multi-session', false],
+    ])(
+      'shows the link as failed when the session it created cannot be activated, in %s mode',
+      async (_, singleSession) => {
+        openLink('verified', newSession.id);
+        serveFapi({
+          environment: environment({ auth_config: { single_session_mode: singleSession } }),
+          client: fapiClient([newSession]),
+        });
+        const activation = holdRequests('post', ACTIVATION);
+        const { navigate } = await renderWithClerk(<SignUp />);
+        await waitFor(() => expect(activation.requests).toHaveLength(1));
+
+        activation.fail('form_param_invalid', ACTIVATION_ERROR);
+
+        expect(await screen.findByRole('heading', { name: 'This verification link is invalid' })).toBeInTheDocument();
+        expect(screen.getByText('Return to the original tab to continue.')).toBeInTheDocument();
+        expect(screen.queryByText(ACTIVATION_ERROR)).toBeNull();
+        expect(navigate).not.toHaveBeenCalled();
+      },
+    );
 
     it('says the sign-up is done and points back to the original tab when the session belongs to another browser', async () => {
       openLink('verified', 'sess_elsewhere');
