@@ -151,6 +151,11 @@
       "import": "./dist/components/menu.js",
       "default": "./dist/components/menu.js"
     },
+    "./components/middle-truncate": {
+      "types": "./dist/components/middle-truncate.d.ts",
+      "import": "./dist/components/middle-truncate.js",
+      "default": "./dist/components/middle-truncate.js"
+    },
     "./components/otp": {
       "types": "./dist/components/otp.d.ts",
       "import": "./dist/components/otp.js",
