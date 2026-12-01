@@ -10,9 +10,10 @@ const NESTED_SCRIM = 'color-mix(in oklab, oklch(0 0 0) 46.67%, transparent)';
 // Safari 26 samples the bar color once, at mount, and skips layers under ~0.15 opacity.
 const SCRIM_ENTER_OPACITY = 0.2;
 
-/** The live drag delta and the resting snap offset the headless layer writes; the sheet rides both. */
+/** The live drag delta and the resting snap offset the headless layer writes; the sheet rides both. The snap offset drops to 0 while the keyboard is up, so the sheet opens fully above it. */
 const SWIPE = 'var(--cl-drawer-swipe-movement-y, 0px)';
-const SNAP = 'var(--cl-drawer-snap-point-offset, 0px)';
+const SNAP =
+  'min(var(--cl-drawer-snap-point-offset, 0px), max(0px, calc((1px - var(--_cl-keyboard-inset, 0px)) * 100000)))';
 /** 0..1 dismiss progress of a drag; the scrim thins with it. */
 const PROGRESS = 'var(--cl-drawer-swipe-progress, 0)';
 /** 0.1..1 from release velocity; a flick leaves faster than a slow drag. */
@@ -63,6 +64,7 @@ export const styles = stylex.create({
     alignItems: 'end',
     display: 'grid',
     justifyItems: 'stretch',
+    paddingBlockStart: 'var(--_cl-keyboard-offset, 0px)',
     position: 'fixed',
   },
 
@@ -101,7 +103,7 @@ export const styles = stylex.create({
     overflowWrap: 'anywhere',
     // The bottom keeps clear of the home indicator, and carries the bleed. Inline padding belongs to
     // `content`, so the grip can span the sheet's own width.
-    paddingBlockEnd: `calc(env(safe-area-inset-bottom, 0px) + ${BLEED})`,
+    paddingBlockEnd: `calc(max(env(safe-area-inset-bottom, 0px), var(--_cl-keyboard-inset, 0px)) + ${BLEED})`,
     transitionDuration: {
       default: durationVars['--cl-duration-slow'],
       ':where([data-ending-style])': `calc(${durationVars['--cl-duration-base']} * ${STRENGTH})`,

@@ -33,10 +33,10 @@ beforeEach(() => {
   Object.defineProperty(HTMLElement.prototype, 'offsetHeight', {
     configurable: true,
     get(this: HTMLElement) {
-      if (this.style.height === '100svh') {
-        return smallViewportHeight;
+      if (this.style.position !== 'fixed') {
+        return 0;
       }
-      return this.style.position === 'fixed' && this.style.bottom === '0px' ? fixedBoxHeight : 0;
+      return this.style.bottom === '0px' ? fixedBoxHeight : smallViewportHeight;
     },
   });
 });

@@ -1,4 +1,4 @@
-import { opensKeyboard } from '../../primitives/utils';
+import { opensKeyboard } from './dom';
 import { measureKeyboardInset } from './keyboard-inset';
 
 export function guardKeyboardFocus(element: HTMLElement): () => void {

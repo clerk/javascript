@@ -25,7 +25,6 @@ import {
 } from './drawer-context';
 import type { DrawerHandle } from './drawer-handle';
 import { useDrawerDrag } from './use-drawer-drag';
-import { useRepositionInputs } from './use-reposition-inputs';
 import { useSnapPoints } from './use-snap-points';
 
 export interface DrawerProps {
@@ -181,8 +180,6 @@ function DrawerInner(props: DrawerProps) {
     registerDrawerCssVars();
   }, []);
 
-  useRepositionInputs({ enabled: repositionInputs && open, popupRef });
-
   // Nested wiring: count open children (for the parent's stack vars) and notify
   // our own parent when this drawer opens/closes.
   const [nestedOpenCount, setNestedOpenCount] = useState(0);
@@ -242,6 +239,7 @@ function DrawerInner(props: DrawerProps) {
       dismissible,
       handleOnly,
       autoFocus,
+      repositionInputs,
       snapPoints,
       activeSnapPointIndex: snap ? snap.activeIndex : -1,
       setActiveSnapPointIndex: snap ? snap.setActiveIndex : noopSetIndex,
@@ -267,6 +265,7 @@ function DrawerInner(props: DrawerProps) {
       dismissible,
       handleOnly,
       autoFocus,
+      repositionInputs,
       snapPoints,
       snap,
       onNested,

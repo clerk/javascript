@@ -2,7 +2,8 @@
 
 import { useLayoutEffect } from 'react';
 
-import { getComputedStyle } from '../utils/dom';
+import { canScrollToward, getComputedStyle } from '../utils/dom';
+import { isIOS } from '../utils/platform';
 
 let lockCount = 0;
 let unlock = (): void => {};
@@ -14,7 +15,12 @@ export function useScrollLock(enabled: boolean): void {
     }
     lockCount += 1;
     if (lockCount === 1) {
-      unlock = lockPageScroll();
+      const restoreOverflow = lockPageScroll();
+      const removeTouchGuard = isIOS() ? guardTouchScroll() : () => {};
+      unlock = () => {
+        restoreOverflow();
+        removeTouchGuard();
+      };
     }
     return () => {
       lockCount -= 1;
@@ -41,6 +47,72 @@ function lockPageScroll(): () => void {
     html.style.scrollbarGutter = previousGutter;
     Object.assign(scroller.style, previousOverflow);
   };
+}
+
+/**
+ * Cancels a one-finger drag unless something under it can scroll that way or takes the drag itself.
+ * `overflow: hidden` does not stop iOS from rubber-banding the locked page, and with an on-screen
+ * keyboard up it pans the visual viewport over the page instead. Listens on the document in the
+ * capture phase, so it sees every drag, whichever overlay it starts in. A drag that starts on a
+ * text selection passes, so its handles can still be dragged.
+ */
+function guardTouchScroll(): () => void {
+  let startX = 0;
+  let startY = 0;
+  let onSelection = false;
+  const onTouchStart = (event: TouchEvent) => {
+    startX = event.touches[0]?.clientX ?? 0;
+    startY = event.touches[0]?.clientY ?? 0;
+    onSelection = holdsSelection(event.target);
+  };
+  const onTouchMove = (event: TouchEvent) => {
+    const touch = event.touches[0];
+    if (!touch || event.touches.length > 1 || !event.cancelable || onSelection) {
+      return;
+    }
+    const deltaX = touch.clientX - startX;
+    const deltaY = touch.clientY - startY;
+    for (let node = event.target instanceof Element ? event.target : null; node; node = node.parentElement) {
+      if (handlesOwnDrag(node) || canScrollToward(node, deltaX, deltaY)) {
+        return;
+      }
+    }
+    event.preventDefault();
+  };
+  document.addEventListener('touchstart', onTouchStart, { capture: true, passive: true });
+  document.addEventListener('touchmove', onTouchMove, { capture: true, passive: false });
+  return () => {
+    document.removeEventListener('touchstart', onTouchStart, { capture: true });
+    document.removeEventListener('touchmove', onTouchMove, { capture: true });
+  };
+}
+
+function holdsSelection(target: EventTarget | null): boolean {
+  if (!(target instanceof Node)) {
+    return false;
+  }
+  const selection = document.getSelection();
+  if (selection && !selection.isCollapsed) {
+    for (let index = 0; index < selection.rangeCount; index += 1) {
+      if (selection.getRangeAt(index).intersectsNode(target)) {
+        return true;
+      }
+    }
+  }
+  return (
+    (target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement) &&
+    target === document.activeElement &&
+    (target.selectionStart ?? 0) < (target.selectionEnd ?? 0)
+  );
+}
+
+/** A native slider, or anything that opts out of the browser's panning to take the drag itself. */
+function handlesOwnDrag(element: Element): boolean {
+  if (element instanceof HTMLInputElement && element.type === 'range') {
+    return true;
+  }
+  const { touchAction } = getComputedStyle(element);
+  return touchAction === 'none' || touchAction === 'pinch-zoom';
 }
 
 function hasOwnOverflow(element: Element): boolean {

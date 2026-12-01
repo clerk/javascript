@@ -15,6 +15,7 @@ import type {
 import { Dialog as Primitive } from '../../primitives/dialog';
 import { useDialogContext as useHeadlessDialogContext } from '../../primitives/dialog/dialog-context';
 import type { TriggerPayloadRequirement } from '../../primitives/dialog/dialog-trigger';
+import { acquireKeyboardInset, guardKeyboardFocus, guardKeyboardTouch } from '../../primitives/utils';
 import type { MosaicComponentProps } from '../../props';
 import { mergeStyleProps, themeProps } from '../../props';
 import { reset } from '../../styles/reset.styles';
@@ -35,9 +36,6 @@ import {
   viewportCompactPlacements,
   viewportVariants,
 } from './dialog.styles';
-import { guardKeyboardFocus } from './keyboard-focus';
-import { acquireKeyboardInset } from './keyboard-inset';
-import { guardKeyboardTouch } from './keyboard-touch';
 
 /**
  * Which surface the dialog holds, and so the geometry it is given: `card` is a `Card` at the
@@ -308,7 +306,7 @@ function Backdrop({ variant, stacked }: { variant: DialogVariant; stacked: boole
  * itself: the width-dependent rules have to sit one level inside the element that is the
  * container. The viewport also locks body scroll and — because the track is what owns the inset —
  * publishes the on-screen keyboard's share of the viewport for the track's bottom padding to
- * consume. See `keyboard-inset.ts`.
+ * consume. See `primitives/utils/keyboard-inset.ts`.
  */
 function Viewport({
   variant,

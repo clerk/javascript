@@ -114,21 +114,21 @@ sheet resists overshooting.
 
 ### `Drawer.Root`
 
-| Prop                      | Type                      | Default | Description                                     |
-| ------------------------- | ------------------------- | ------- | ----------------------------------------------- |
-| `open`                    | `boolean`                 | —       | Controlled open state                           |
-| `defaultOpen`             | `boolean`                 | `false` | Initial open state (uncontrolled)               |
-| `onOpenChange`            | `(open: boolean) => void` | —       | Called when open state changes                  |
-| `modal`                   | `boolean`                 | `true`  | Traps focus and blocks page interaction         |
-| `dismissible`             | `boolean`                 | `true`  | Allow drag / outside-press / Escape to close    |
-| `handleOnly`              | `boolean`                 | `false` | Only `Drawer.Handle` starts a drag              |
-| `handle`                  | `DrawerHandle`            | —       | Shared handle for a detached trigger            |
-| `snapPoints`              | `number[]`                | —       | Ascending viewport fractions (0..1) to rest at  |
-| `activeSnapPoint`         | `number`                  | —       | Controlled active snap index                    |
-| `defaultActiveSnapPoint`  | `number`                  | last    | Uncontrolled initial active snap index          |
-| `onActiveSnapPointChange` | `(index: number) => void` | —       | Called when the active snap index changes       |
-| `repositionInputs`        | `boolean`                 | `true`  | Keep a focused field above the virtual keyboard |
-| `autoFocus`               | `boolean`                 | `false` | Move focus into the sheet on open (see notes)   |
+| Prop                      | Type                      | Default | Description                                                                                                     |
+| ------------------------- | ------------------------- | ------- | --------------------------------------------------------------------------------------------------------------- |
+| `open`                    | `boolean`                 | —       | Controlled open state                                                                                           |
+| `defaultOpen`             | `boolean`                 | `false` | Initial open state (uncontrolled)                                                                               |
+| `onOpenChange`            | `(open: boolean) => void` | —       | Called when open state changes                                                                                  |
+| `modal`                   | `boolean`                 | `true`  | Traps focus and blocks page interaction                                                                         |
+| `dismissible`             | `boolean`                 | `true`  | Allow drag / outside-press / Escape to close                                                                    |
+| `handleOnly`              | `boolean`                 | `false` | Only `Drawer.Handle` starts a drag                                                                              |
+| `handle`                  | `DrawerHandle`            | —       | Shared handle for a detached trigger                                                                            |
+| `snapPoints`              | `number[]`                | —       | Ascending viewport fractions (0..1) to rest at                                                                  |
+| `activeSnapPoint`         | `number`                  | —       | Controlled active snap index                                                                                    |
+| `defaultActiveSnapPoint`  | `number`                  | last    | Uncontrolled initial active snap index                                                                          |
+| `onActiveSnapPointChange` | `(index: number) => void` | —       | Called when the active snap index changes                                                                       |
+| `repositionInputs`        | `boolean`                 | `true`  | Publish `--_cl-keyboard-inset` on `<html>` and keep focus and taps on fields working above the virtual keyboard |
+| `autoFocus`               | `boolean`                 | `false` | Move focus into the sheet on open (see notes)                                                                   |
 
 ### `Drawer.Trigger`
 
