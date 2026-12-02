@@ -1137,6 +1137,9 @@ importers:
       '@clerk/backend':
         specifier: workspace:^
         version: link:../backend
+      '@clerk/mosaic':
+        specifier: workspace:^
+        version: link:../mosaic
       '@clerk/react':
         specifier: workspace:^
         version: link:../react

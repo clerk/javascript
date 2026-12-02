@@ -491,6 +491,11 @@
       "import": "./dist/primitives/tooltip.js",
       "default": "./dist/primitives/tooltip.js"
     },
+    "./ui": {
+      "types": "./dist/ui.d.ts",
+      "import": "./dist/ui.js",
+      "default": "./dist/ui.js"
+    },
     "./styles.css": {
       "types": "./styles.css.d.ts",
       "default": "./dist/styles.css"

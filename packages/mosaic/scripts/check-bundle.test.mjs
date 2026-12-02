@@ -9,6 +9,7 @@ const script = resolve(import.meta.dirname, 'check-bundle.mjs');
 
 const validDist = {
   'index.js': `'use client';\nimport { a } from "@clerk/shared/react";\nimport { b } from "@floating-ui/react";\nexport { a, b };\n`,
+  'ui.js': `'use client';\nimport { Root } from "./components/thing/thing.js";\nexport { Root };\n`,
   'components/thing.js': `import { thing_parts_exports } from "./thing/thing.parts.js";\nexport { thing_parts_exports as Thing };\n`,
   'components/thing/thing.parts.js': `import { Root } from "./thing.js";\nexport { Root };\n`,
   'components/thing/thing.js': `'use client';\nimport React from "react";\nfunction Root() {}\nexport { Root };\n`,
@@ -23,6 +24,7 @@ function checkBundle(dist) {
     JSON.stringify({
       exports: {
         '.': { types: './dist/index.d.ts', import: './dist/index.js' },
+        './ui': { types: './dist/ui.d.ts', import: './dist/ui.js' },
         './components/thing': { types: './dist/components/thing.d.ts', import: './dist/components/thing.js' },
         './icons/glyphs/thing': { types: './dist/icons/glyphs/thing.d.ts', import: './dist/icons/glyphs/thing.js' },
       },

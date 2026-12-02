@@ -54,12 +54,12 @@ yarn add --exact @clerk/mosaic
 
 ## Usage
 
-Import the stylesheet and render Mosaic components beneath the SDK `ClerkProvider`:
+Import the stylesheet and render the components from `@clerk/nextjs/preview` beneath `ClerkProvider`:
 
 ```tsx
-import { ClerkProvider } from '@clerk/react';
-import { Switcher } from '@clerk/mosaic';
-import '@clerk/mosaic/styles.css';
+import { ClerkProvider } from '@clerk/nextjs';
+import { Switcher } from '@clerk/nextjs/preview';
+import '@clerk/nextjs/preview/styles.css';
 
 export function App({ children }) {
   return (
@@ -74,7 +74,7 @@ export function App({ children }) {
 If you want to use custom CSS to theme the components, instead import the stylesheet into a cascade layer:
 
 ```css
-@import '@clerk/mosaic/styles.css' layer(components);
+@import '@clerk/nextjs/preview/styles.css' layer(components);
 ```
 
 This ensures your unlayered custom CSS takes priority. Expect more documentation on custom theming soon.
