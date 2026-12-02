@@ -21,13 +21,16 @@ import { correctRoute, detailsRouteFor, isSignedOutOnlyRoute, routeFor, signUpRo
 import type { SignUpProtectScreen, SignUpScreen, SignUpVerifyScreen, SignUpViewProps } from './sign-up.types';
 import { useSignUpDetailsController } from './sign-up-details/sign-up-details.controller';
 
-type SignUpArrivalIntent = 'visit' | 'ticket' | 'return';
+type SignUpArrivalIntent = 'visit' | 'ticket' | 'return' | 'enterpriseSso';
 
 interface ActivityContext {
   arrivalIntent: SignUpArrivalIntent;
   redeemTicket: () => Promise<void>;
   completeReturn: () => Promise<void>;
   canRedeemTicket: () => boolean;
+  startEnterpriseSso: () => Promise<void>;
+  hasStartedEnterpriseSso: boolean;
+  connections: readonly AuthProvider[] | undefined;
   frozenModel: SignUpReadyModel | null;
   activate: (() => Promise<void>) | undefined;
   frozenScreen: 'loading' | undefined;
@@ -43,7 +46,16 @@ type FinalizeStart = {
   onFinalized: () => void;
 };
 
-type ActivityEvent = FinalizeStart | { type: 'COMPLETE_RETURN' } | { type: 'DISMISS' } | { type: 'SUBMIT' };
+type ChooseConnection = { type: 'CHOOSE_CONNECTION'; connections: readonly AuthProvider[] };
+
+type ActivityEvent =
+  | FinalizeStart
+  | ChooseConnection
+  | { type: 'COMPLETE_RETURN' }
+  | { type: 'START_ENTERPRISE_SSO' }
+  | { type: 'CANCEL_CONNECTIONS' }
+  | { type: 'DISMISS' }
+  | { type: 'SUBMIT' };
 
 const activity = setup<ActivityContext, ActivityEvent>();
 
@@ -71,10 +83,28 @@ const arrivalFailed = {
 
 const startCompletingReturn = { COMPLETE_RETURN: { target: 'completingReturn' as const } };
 
+// Enterprise SSO starts once per mount, and not while the user has connections to choose from.
+const startEnterpriseSso = {
+  START_ENTERPRISE_SSO: {
+    target: 'startingEnterpriseSso' as const,
+    guard: (context: ActivityContext) => !context.hasStartedEnterpriseSso && context.connections === undefined,
+  },
+};
+
+const chooseConnection = {
+  CHOOSE_CONNECTION: {
+    target: 'choosingConnection' as const,
+    actions: activity.assign<ChooseConnection>((_, event) => ({ connections: event.connections })),
+  },
+};
+
+const whileIdle = { ...startFinalizing, ...startCompletingReturn, ...startEnterpriseSso, ...chooseConnection };
+
 const FIRST_STATE = {
   visit: 'idle',
   ticket: 'redeemingTicket',
   return: 'completingReturn',
+  enterpriseSso: 'startingEnterpriseSso',
 } as const satisfies Record<SignUpArrivalIntent, string>;
 
 const activityMachine = activity.createMachine({
@@ -85,6 +115,9 @@ const activityMachine = activity.createMachine({
     redeemTicket: () => Promise.resolve(),
     completeReturn: () => Promise.resolve(),
     canRedeemTicket: () => false,
+    startEnterpriseSso: () => Promise.resolve(),
+    hasStartedEnterpriseSso: false,
+    connections: undefined,
     frozenModel: null,
     activate: undefined,
     frozenScreen: undefined,
@@ -93,7 +126,7 @@ const activityMachine = activity.createMachine({
   },
   states: {
     idle: {
-      on: { ...startFinalizing, ...startCompletingReturn },
+      on: whileIdle,
     },
     redeemingTicket: {
       invoke: activity.fromPromise(context => context.redeemTicket(), {
@@ -101,7 +134,7 @@ const activityMachine = activity.createMachine({
         onError: arrivalFailed,
       }),
       // An invitation that completes on redemption finalizes before it settles. Arrival work has no screen to freeze, so loading stays up.
-      on: finalizeShowing('loading'),
+      on: { ...finalizeShowing('loading'), ...startEnterpriseSso, ...chooseConnection },
     },
     completingReturn: {
       invoke: activity.fromPromise(context => context.completeReturn(), {
@@ -109,12 +142,25 @@ const activityMachine = activity.createMachine({
         onDone: [{ target: 'redeemingTicket', guard: context => context.canRedeemTicket() }, { target: 'idle' }],
         onError: arrivalFailed,
       }),
-      on: startFinalizing,
+      on: { ...startFinalizing, ...startEnterpriseSso, ...chooseConnection },
+    },
+    startingEnterpriseSso: {
+      entry: activity.assign(() => ({ hasStartedEnterpriseSso: true })),
+      invoke: activity.fromPromise(context => context.startEnterpriseSso(), {
+        onDone: { target: 'idle' },
+        onError: arrivalFailed,
+      }),
+      on: chooseConnection,
+    },
+    choosingConnection: {
+      on: {
+        ...whileIdle,
+        CANCEL_CONNECTIONS: { target: 'idle', actions: activity.assign(() => ({ connections: undefined })) },
+      },
     },
     arrivalFailed: {
       on: {
-        ...startFinalizing,
-        ...startCompletingReturn,
+        ...whileIdle,
         SUBMIT: { target: 'idle', actions: clearError },
         DISMISS: { target: 'idle', actions: clearError },
       },
@@ -135,8 +181,7 @@ const activityMachine = activity.createMachine({
     },
     failed: {
       on: {
-        ...startFinalizing,
-        ...startCompletingReturn,
+        ...whileIdle,
         DISMISS: { target: 'idle', actions: clearError },
       },
     },
@@ -153,6 +198,8 @@ const FINALIZE_STATUS = {
   idle: 'idle',
   redeemingTicket: 'idle',
   completingReturn: 'idle',
+  startingEnterpriseSso: 'idle',
+  choosingConnection: 'idle',
   arrivalFailed: 'idle',
   finalizing: 'running',
   failed: 'failed',
@@ -196,6 +243,9 @@ function arrivalIntentFor(
   if (model.attempt.hasPendingReturn && override.type !== 'leave') {
     return 'return';
   }
+  if (override.type === 'none' && correctRoute(route, override, model.attempt.step) === 'enterpriseConnections') {
+    return 'enterpriseSso';
+  }
   return redeemsTicket(model, route, override) ? 'ticket' : 'visit';
 }
 
@@ -226,7 +276,7 @@ export function useSignUpController(
   { isTaskLoaded, ...options }: MosaicLocationOptions & { isTaskLoaded: boolean },
 ): SignUpControllerResult {
   const { route, go } = useRouterScope(signUpRoutes, { ...options, root: 'start' });
-  const actions = usePendingAction<'startOver' | 'enterpriseSso'>();
+  const actions = usePendingAction<'startOver'>();
   const errorText = useErrorText();
   const facts = {
     session: liveModel.session,
@@ -267,11 +317,18 @@ export function useSignUpController(
           flushSync(() => next(result));
         }
       },
+      startEnterpriseSso: async () => {
+        const result = await attempt.startEnterpriseSso();
+        if (result) {
+          flushSync(() => next(result));
+          return;
+        }
+        await new Promise(resolve => setTimeout(resolve, REDIRECT_HOLD_MS));
+      },
     },
   });
   const [blockedDetails, block] = useBlockedOn(route);
   const hasLeft = useRef(false);
-  const [connections, setConnections] = useState<readonly AuthProvider[]>();
   const connectionActions = usePendingAction<string>();
   const expiredProtectReloads = useRef(0);
   const override = sessionOverride({
@@ -297,18 +354,16 @@ export function useSignUpController(
 
   const model = isHolding ? (activitySnapshot.context.frozenModel ?? liveModel) : liveModel;
   const { attempt, navigation, verification } = model;
-  const isArriving = activitySnapshot.value === 'redeemingTicket' || activitySnapshot.value === 'completingReturn';
+  const { connections } = activitySnapshot.context;
+  const isLoading =
+    activitySnapshot.value === 'redeemingTicket' ||
+    activitySnapshot.value === 'completingReturn' ||
+    activitySnapshot.value === 'startingEnterpriseSso';
   const correctedRoute = correctRoute(route, override, attempt.step);
-  const startsEnterpriseSso =
-    override.type === 'none' &&
-    correctedRoute === 'enterpriseConnections' &&
-    connections === undefined &&
-    actions.lastKey !== 'enterpriseSso';
   const heldScreen = isHolding ? activitySnapshot.context.frozenScreen : undefined;
-  const screen =
-    isArriving || startsEnterpriseSso || actions.pendingKey === 'enterpriseSso'
-      ? 'loading'
-      : (heldScreen ?? screenFor(correctedRoute, model, blockedDetails !== undefined, connections !== undefined));
+  const screen = isLoading
+    ? 'loading'
+    : (heldScreen ?? screenFor(correctedRoute, model, blockedDetails !== undefined, connections !== undefined));
 
   useRouteGuard({ route, go }, correctedRoute);
 
@@ -346,7 +401,7 @@ export function useSignUpController(
       return;
     }
     if (result.type === 'enterprise_connections') {
-      setConnections(result.connections);
+      sendActivity({ type: 'CHOOSE_CONNECTION', connections: result.connections });
       if (route !== 'enterpriseConnections') {
         go('enterpriseConnections');
       }
@@ -357,14 +412,18 @@ export function useSignUpController(
       details.clearPassword();
       go(nextRoute);
     }
+    if (nextRoute === 'enterpriseConnections') {
+      sendActivity({ type: 'START_ENTERPRISE_SSO' });
+    }
   };
 
   const activityError = activitySnapshot.context.error ? errorText(activitySnapshot.context.error) : undefined;
   const finalizeError = activitySnapshot.value === 'failed' ? activityError : undefined;
+  const arrivalError = activitySnapshot.value === 'arrivalFailed' ? activityError : undefined;
   const screenError = activityError ?? actions.error;
   const details = useSignUpDetailsController(model.details, {
     purpose: screen === 'continue' ? 'continue' : 'start',
-    isBusy: actions.isPending || isHolding || isArriving,
+    isBusy: actions.isPending || isHolding || isLoading,
     globalErrorMessage: screenError,
     onSubmit: () => {
       actions.reset();
@@ -383,21 +442,6 @@ export function useSignUpController(
       details.leaveChannel();
     }
   });
-
-  /* eslint-disable react-you-might-not-need-an-effect/no-event-handler -- Starts the enterprise SSO redirect once when the enterprise route opens; a submit, a ticket and a return all arrive on the enterprise route, and arriving is not an event a handler could run from. */
-  useEffect(() => {
-    if (startsEnterpriseSso && !isArriving && !actions.isPending) {
-      void actions.run('enterpriseSso', async () => {
-        const result = await attempt.startEnterpriseSso();
-        if (result) {
-          next(result);
-          return;
-        }
-        await new Promise(resolve => setTimeout(resolve, REDIRECT_HOLD_MS));
-      });
-    }
-  });
-  /* eslint-enable react-you-might-not-need-an-effect/no-event-handler */
 
   const verify = {
     onNext: next,
@@ -449,13 +493,13 @@ export function useSignUpController(
       onCancel: () => {
         details.clearPassword();
         go('start');
-        setConnections(undefined);
+        sendActivity({ type: 'CANCEL_CONNECTIONS' });
         connectionActions.reset();
       },
     },
     startOver: {
       isPending: actions.isPending,
-      globalErrorMessage: actions.error,
+      globalErrorMessage: actions.error ?? arrivalError,
       onStartOver: () =>
         void actions.run('startOver', async () => {
           await attempt.reset();
