@@ -9,10 +9,13 @@ import { Panel } from './index';
 
 afterEach(() => cleanup());
 
-function Page({ step, rows }: { step: string; rows: number }) {
+function Page({ step, rows, elevation = 'card' }: { step: string; rows: number; elevation?: 'card' | 'flush' }) {
   return (
     <MosaicProvider>
-      <Profile.Root value='security'>
+      <Profile.Root
+        value='security'
+        elevation={elevation}
+      >
         <Profile.Title>User profile</Profile.Title>
         <Profile.Nav>
           <Profile.NavItem value='security'>Security</Profile.NavItem>
@@ -115,6 +118,32 @@ describe('Panel in a profile, in a real browser', () => {
   });
 });
 
+describe('Panel steps in a profile, in a real browser', () => {
+  it.each(['card', 'flush'] as const)('swaps steps without a transition in a %s profile', async elevation => {
+    await page.viewport(1280, 900);
+    const { rerender } = render(
+      <Page
+        step='policy'
+        rows={40}
+        elevation={elevation}
+      />,
+    );
+    const lastRow = screen.getByText('Row 39');
+    rerender(
+      <Page
+        step='page'
+        rows={40}
+        elevation={elevation}
+      />,
+    );
+    await new Promise(resolve => requestAnimationFrame(resolve));
+    const title = screen.getByRole('heading', { name: 'Security' });
+    expect(lastRow.checkVisibility({ opacityProperty: true })).toBe(false);
+    expect(title.checkVisibility({ opacityProperty: true })).toBe(true);
+    expect(getComputedStyle(title.closest('.cl-panel-step') ?? title).opacity).toBe('1');
+  });
+});
+
 describe('Panel steps on their own, in a real browser', () => {
   it('fills its container when that container centres its children', () => {
     render(
@@ -138,5 +167,51 @@ describe('Panel steps on their own, in a real browser', () => {
 
     const panel = screen.getByRole('heading', { name: 'Security' }).closest('.cl-panel');
     expect(panel?.getBoundingClientRect().width).toBe(700);
+  });
+});
+
+describe('Panel steps with a transition the caller adds, in a real browser', () => {
+  it('keeps the leaving step for its fade and gives it the direction', async () => {
+    const fade = document.createElement('style');
+    fade.textContent =
+      '.cl-panel-step { transition: opacity 200ms } .cl-panel-step:is([data-starting-style], [data-ending-style]) { opacity: 0 }';
+    document.head.append(fade);
+    function Security({ step }: { step: string }) {
+      return (
+        <MosaicProvider>
+          <Panel.Steps
+            value={step}
+            direction={step === 'page' ? -1 : 1}
+          >
+            <Panel.Step ids={['page']}>
+              <Panel.Root>
+                <Panel.Body>
+                  <Panel.Title>Security</Panel.Title>
+                </Panel.Body>
+              </Panel.Root>
+            </Panel.Step>
+            <Panel.Step ids={['policy']}>
+              <Panel.Root>
+                <Panel.Body>
+                  <Panel.Title>Policy</Panel.Title>
+                </Panel.Body>
+              </Panel.Root>
+            </Panel.Step>
+          </Panel.Steps>
+        </MosaicProvider>
+      );
+    }
+    const { rerender } = render(<Security step='policy' />);
+    const leaving = screen.getByRole('heading', { name: 'Policy' }).closest('.cl-panel-step');
+    rerender(<Security step='page' />);
+    await new Promise(resolve => requestAnimationFrame(resolve));
+
+    expect(leaving?.isConnected).toBe(true);
+    expect(leaving?.hasAttribute('data-ending-style')).toBe(true);
+    expect(leaving instanceof HTMLElement && leaving.style.getPropertyValue('--cl-flow-transition-direction')).toBe(
+      '-1',
+    );
+    await expect.poll(() => leaving?.isConnected).toBe(false);
+    fade.remove();
   });
 });

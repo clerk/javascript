@@ -300,6 +300,18 @@ export const styles = stylex.create({
     flexShrink: 0,
   },
 
+  steps: {
+    flex: '1',
+    display: 'flex',
+    flexDirection: 'column',
+    minHeight: 0,
+  },
+
+  step: {
+    flex: '1',
+    minHeight: 0,
+  },
+
   footerInline: {
     paddingInline: 0,
     marginBlockStart: space['6'],

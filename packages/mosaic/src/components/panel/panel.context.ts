@@ -20,6 +20,8 @@ export interface PanelHostValue {
   bodyContent: PanelHostPart;
   footer: PanelHostPart;
   footerContent: PanelHostPart;
+  steps: XStyle;
+  step: XStyle;
 }
 
 export const PanelHostContext = React.createContext<PanelHostValue | null>(null);

@@ -34,7 +34,7 @@ export default {
     },
     {
       do: false,
-      text: 'Switch sub-pages with a conditional or your own `Flow`. `Panel.Steps` fades between them and focuses the new title.',
+      text: 'Switch sub-pages with a conditional or your own `Flow`. `Panel.Steps` swaps them in place and focuses the new title.',
     },
   ],
   parts: {
@@ -66,14 +66,22 @@ export default {
       slot: 'cl-panel-footer',
     },
     'Panel.Steps': {
-      description: 'Shows the `Panel.Step` whose `ids` hold `value`, fading between steps.',
+      description:
+        'Shows the `Panel.Step` whose `ids` hold `value`, without a transition. Carries `data-value`, and `data-transitioning` while a step you animate is leaving.',
       props: {
         value: { type: 'string', doc: 'The open step. Matches a `Panel.Step` id.' },
-        direction: { type: '-1 | 1', doc: 'The direction of travel. Pass `-1` when going back.' },
+        direction: {
+          type: 'FlowDirection',
+          doc: '`1` forward or `-1` back, for a step transition you add. Each step gets it as `--cl-flow-transition-direction`.',
+          default: '1',
+        },
       },
+      slot: 'cl-panel-steps',
     },
     'Panel.Step': {
-      description: 'One page or sub-page in `Panel.Steps`.',
+      description:
+        'One page or sub-page in `Panel.Steps`. To fade or slide steps, style `[data-starting-style]` and `[data-ending-style]` with `xstyle`; the leaving step stays mounted until its transition ends. `data-open` and `data-closed` mark its state.',
+      slot: 'cl-panel-step',
       props: { ids: { type: 'readonly string[]', doc: 'The `Panel.Steps` values it shows for.' } },
     },
   },

@@ -380,10 +380,7 @@ export function SubPages() {
           <Placeholder title='General' />
         </Profile.ContentPanel>
         <Profile.ContentPanel value='security'>
-          <Panel.Steps
-            value={subPage ?? 'page'}
-            direction={subPage === null ? -1 : 1}
-          >
+          <Panel.Steps value={subPage ?? 'page'}>
             <Panel.Step ids={['page']}>
               <Panel.Root>
                 <Panel.Body>
@@ -436,16 +433,23 @@ export function SubPages() {
 const footerSections = ['Domains', 'Authentication', 'Enrollment', 'Fallback rules', 'Audit notifications'];
 
 export function Footer() {
-  const [page, setPage] = useState('security');
-  const [nav, setNav] = useState<{ step: string; direction: 1 | -1 }>({ step: 'policy', direction: 1 });
-  const [saving, setSaving] = useState(false);
+  return <FooterSurface elevation='card' />;
+}
 
-  const open = (step: string, direction: 1 | -1) => setNav({ step, direction });
+export function FooterFlush() {
+  return <FooterSurface elevation='flush' />;
+}
+
+function FooterSurface({ elevation }: { elevation: 'card' | 'flush' }) {
+  const [page, setPage] = useState('security');
+  const [step, setStep] = useState('policy');
+  const [saving, setSaving] = useState(false);
 
   return (
     <Profile.Root
       value={page}
       onValueChange={setPage}
+      elevation={elevation}
     >
       <Profile.Title>Settings</Profile.Title>
       <Profile.Nav>
@@ -464,10 +468,7 @@ export function Footer() {
           <Placeholder title='General' />
         </Profile.ContentPanel>
         <Profile.ContentPanel value='security'>
-          <Panel.Steps
-            value={nav.step}
-            direction={nav.direction}
-          >
+          <Panel.Steps value={step}>
             <Panel.Step ids={['page']}>
               <Panel.Root>
                 <Panel.Body>
@@ -486,7 +487,7 @@ export function Footer() {
                                 color='neutral'
                                 size='sm'
                                 variant='outline'
-                                onClick={() => open('policy', 1)}
+                                onClick={() => setStep('policy')}
                               >
                                 Edit
                               </Button>
@@ -500,7 +501,7 @@ export function Footer() {
               </Panel.Root>
             </Panel.Step>
             <Panel.Step ids={['policy']}>
-              <Panel.Root back={{ label: 'Security', onClick: () => open('page', -1), disabled: saving }}>
+              <Panel.Root back={{ label: 'Security', onClick: () => setStep('page'), disabled: saving }}>
                 <Panel.Body>
                   <Panel.Title>Edit policy</Panel.Title>
                   <Panel.Sections>
@@ -528,7 +529,7 @@ export function Footer() {
                                       color='neutral'
                                       size='sm'
                                       variant='outline'
-                                      onClick={() => open('directory', 1)}
+                                      onClick={() => setStep('directory')}
                                     >
                                       Configure directory
                                     </Button>
@@ -552,7 +553,7 @@ export function Footer() {
                   </Button>
                   <Button
                     disabled={saving}
-                    onClick={() => open('page', -1)}
+                    onClick={() => setStep('page')}
                   >
                     Save policy
                   </Button>
@@ -560,7 +561,7 @@ export function Footer() {
               </Panel.Root>
             </Panel.Step>
             <Panel.Step ids={['directory']}>
-              <Panel.Root back={{ label: 'Edit policy', onClick: () => open('policy', -1), disabled: saving }}>
+              <Panel.Root back={{ label: 'Edit policy', onClick: () => setStep('policy'), disabled: saving }}>
                 <Panel.Body>
                   <Panel.Title>Directory sync</Panel.Title>
                   <Text>Nested sub-page with its own back label and pinned footer.</Text>
@@ -569,11 +570,11 @@ export function Footer() {
                   <Button
                     color='neutral'
                     variant='outline'
-                    onClick={() => open('policy', -1)}
+                    onClick={() => setStep('policy')}
                   >
                     Cancel
                   </Button>
-                  <Button onClick={() => open('policy', -1)}>Save directory</Button>
+                  <Button onClick={() => setStep('policy')}>Save directory</Button>
                 </Panel.Footer>
               </Panel.Root>
             </Panel.Step>

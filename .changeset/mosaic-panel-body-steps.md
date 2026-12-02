@@ -19,7 +19,7 @@
 | --- | --- |
 | `Panel.Body` | The page content. In a profile it scrolls. |
 | `Panel.Footer` | Actions after the body. In a profile it stays pinned below the scrolling body. |
-| `Panel.Steps`, `Panel.Step` | Fade between a page and its sub-pages, and focus the new title. |
+| `Panel.Steps`, `Panel.Step` | Swap between a page and its sub-pages in place, and focus the new title. |
 | `back` on `Panel.Root` | A back button above `Panel.Title`, read as "Back to {label}". |
 
 These replace `Profile.Footer`, `Profile.SubPage`, and the `label`, `subPage`, `onSubPageChange` and `subPageDirection` props of `Profile.ContentPanel`.

@@ -45,20 +45,9 @@ export const styles = stylex.create({
   steps: {
     width: '100%',
   },
-  stepsInHost: {
-    flex: '1',
+  step: {
     display: 'flex',
     flexDirection: 'column',
-    height: 'auto',
-    minHeight: 0,
-  },
-  step: {
-    transform: 'none',
-    transitionProperty: 'opacity',
-  },
-  stepInHost: {
-    flex: '1',
-    insetBlockEnd: { default: null, ':where([data-closed])': 0 },
-    minHeight: 0,
+    minWidth: 0,
   },
 });

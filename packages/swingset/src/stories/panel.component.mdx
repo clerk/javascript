@@ -5,7 +5,7 @@ import * as PanelStories from './panel.component.stories';
 Panel lays out one page of content: a body that holds the title and sections, and an optional
 footer for the page's actions. `Panel.Body` is required. `Panel.Title` renders the page's heading,
 and `Panel.Sections` stacks a column of [Section](/components/section)s one heading level below it.
-`Panel.Steps` and `Panel.Step` move between a page and its sub-pages with a fade, and a `back` on
+`Panel.Steps` and `Panel.Step` swap a page for its sub-pages in place, and a `back` on
 `Panel.Root` puts a back button above the title.
 
 Panel works on its own. Inside a [Profile](/components/profile) page, the body becomes the page's
@@ -31,7 +31,9 @@ Wrap the title in [Skeleton](/components/skeleton) for a loading state:
 Put each view in a `Panel.Step` inside `Panel.Steps`, and give the open view's id as `value`. A
 sub-page passes `back` to its `Panel.Root`: a `label` naming the page it goes back to, an `onClick`,
 and `disabled` while it can't leave. Opening a sub-page focuses its title, and going back focuses the
-page's title. Steps only fade. Set `direction` to `-1` when going back.
+page's title. Steps swap without a transition. To add one, style `[data-starting-style]` and
+`[data-ending-style]` on `Panel.Step`, and pass `direction` (`-1` going back) to read
+`--cl-flow-transition-direction`.
 
 <Story
   name='Steps'
@@ -95,7 +97,7 @@ import { Panel } from '@clerk/mosaic/components/panel';
 | `Panel.Title`    | `<div>` | Holds the page heading, at the level from the nearest `HeadingLevelProvider`. |
 | `Panel.Sections` | `<div>` | Stacks sections, one heading level below the title.                           |
 | `Panel.Footer`   | `<div>` | Holds the page's actions; pinned below the body in a profile.                 |
-| `Panel.Steps`    | `<div>` | Shows the `Panel.Step` whose ids include `value`, with a fade between steps.  |
+| `Panel.Steps`    | `<div>` | Shows the `Panel.Step` whose ids include `value`, without a transition.       |
 | `Panel.Step`     | `<div>` | One view, shown while `ids` includes the open step.                           |
 
 Every part takes `xstyle`, `ref`, and `render` along with its element's props.

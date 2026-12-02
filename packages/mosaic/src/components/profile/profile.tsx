@@ -685,6 +685,8 @@ const ContentPanel = React.forwardRef<HTMLDivElement, ProfileContentPanelProps>(
         style: [styles.footer, inline && styles.footerInline],
       },
       footerContent: { theme: themeProps('profile-footer-body'), style: styles.footerBody },
+      steps: inline ? null : styles.steps,
+      step: inline ? null : styles.step,
     }),
     [active, inline],
   );

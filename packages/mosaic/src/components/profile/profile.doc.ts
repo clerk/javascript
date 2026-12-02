@@ -41,7 +41,7 @@ export default {
     },
     {
       do: false,
-      text: 'Wrap a sub-page in your own `Flow`. `Panel.Steps` fades between steps and focuses the new title.',
+      text: 'Wrap a sub-page in your own `Flow`. `Panel.Steps` swaps steps in place and focuses the new title.',
     },
   ],
   parts: {

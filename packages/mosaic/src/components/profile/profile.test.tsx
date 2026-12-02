@@ -108,10 +108,7 @@ function SubPageSurface({
           </Panel.Root>
         </Profile.ContentPanel>
         <Profile.ContentPanel value='security'>
-          <Panel.Steps
-            value={subPage ?? 'page'}
-            direction={subPage === null ? -1 : 1}
-          >
+          <Panel.Steps value={subPage ?? 'page'}>
             <Panel.Step ids={['page']}>
               <Panel.Root>
                 <Panel.Body>

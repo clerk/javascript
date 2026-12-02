@@ -65,12 +65,9 @@ export function Default() {
 }
 
 export function Steps() {
-  const [step, setStep] = useState<{ value: string; direction: 1 | -1 }>({ value: 'page', direction: 1 });
+  const [step, setStep] = useState('page');
   return (
-    <Panel.Steps
-      value={step.value}
-      direction={step.direction}
-    >
+    <Panel.Steps value={step}>
       <Panel.Step ids={['page']}>
         <Panel.Root>
           <Panel.Body>
@@ -89,7 +86,7 @@ export function Steps() {
                           color='neutral'
                           size='sm'
                           variant='outline'
-                          onClick={() => setStep({ value: 'passkeys', direction: 1 })}
+                          onClick={() => setStep('passkeys')}
                         >
                           Manage
                         </Button>
@@ -103,7 +100,7 @@ export function Steps() {
         </Panel.Root>
       </Panel.Step>
       <Panel.Step ids={['passkeys']}>
-        <Panel.Root back={{ label: 'Security', onClick: () => setStep({ value: 'page', direction: -1 }) }}>
+        <Panel.Root back={{ label: 'Security', onClick: () => setStep('page') }}>
           <Panel.Body>
             <Panel.Title>Passkeys</Panel.Title>
             <Section.Root>

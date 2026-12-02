@@ -6,6 +6,7 @@ import React from 'react';
 
 import { ArrowLeft } from '../../icons/glyphs/arrow-left';
 import { fill, useMessages } from '../../localization';
+import { Flow, type FlowDirection } from '../../primitives/flow';
 import { useFlowAutoFocus, useFlowStepActive } from '../../primitives/flow/flow-step-context';
 import { useRender } from '../../primitives/utils';
 import type { MosaicComponentProps } from '../../props';
@@ -13,7 +14,6 @@ import { mergeStyleProps, themeProps } from '../../props';
 import { reset } from '../../styles/reset.styles';
 import { rtl } from '../../styles/rtl.styles';
 import { Button } from '../button';
-import { Flow, type FlowDirection } from '../flow';
 import { Heading, HeadingLevelProvider, useHeadingLevel } from '../heading';
 import { Icon } from '../icon';
 import type { PanelHostValue } from './panel.context';
@@ -39,6 +39,7 @@ export type PanelSectionsProps = MosaicComponentProps<'div'>;
 export interface PanelStepsProps extends Omit<MosaicComponentProps<'div'>, 'children'> {
   /** The open step. Matches a `Panel.Step` id. */
   value: string;
+  /** Direction of travel between steps. */
   direction?: FlowDirection;
   children: React.ReactNode;
 }
@@ -272,26 +273,37 @@ const Steps = React.forwardRef<HTMLDivElement, PanelStepsProps>(function PanelSt
   const host = React.useContext(PanelHostContext);
   return (
     <Flow.Root
+      {...mergeStyleProps(
+        themeProps('panel-steps', { value }),
+        stylex.props(reset.base, styles.steps, host?.steps, xstyle),
+        rest,
+      )}
       ref={ref}
       value={value}
       direction={direction}
-      state={null}
-      xstyle={[styles.steps, host && styles.stepsInHost, xstyle]}
-      {...rest}
     >
-      {() => children}
+      {children}
     </Flow.Root>
   );
 });
 
-const Step = React.forwardRef<HTMLDivElement, PanelStepProps>(function PanelStep({ xstyle, ...rest }, ref) {
+const Step = React.forwardRef<HTMLDivElement, PanelStepProps>(function PanelStep(
+  { ids, xstyle, children, ...rest },
+  ref,
+) {
   const host = React.useContext(PanelHostContext);
   return (
     <Flow.Step
+      {...mergeStyleProps(
+        themeProps('panel-step', { step: ids[0] }),
+        stylex.props(reset.base, styles.step, host?.step, xstyle),
+        rest,
+      )}
       ref={ref}
-      xstyle={[styles.step, host && styles.stepInHost, xstyle]}
-      {...rest}
-    />
+      ids={ids}
+    >
+      {children}
+    </Flow.Step>
   );
 });
 

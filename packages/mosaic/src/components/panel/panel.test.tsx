@@ -149,10 +149,7 @@ describe('Panel', () => {
 
 function SecurityPage({ step, onStep }: { step: string; onStep: (step: string) => void }) {
   return (
-    <Panel.Steps
-      value={step}
-      direction={step === 'page' ? -1 : 1}
-    >
+    <Panel.Steps value={step}>
       <Panel.Step ids={['page']}>
         <Panel.Root>
           <Panel.Body>
