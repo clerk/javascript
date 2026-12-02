@@ -4,6 +4,7 @@ import { colorVars, fontWeightVars, radiusVars, space } from '../../tokens.style
 
 export const styles = stylex.create({
   logos: { gap: space['3'], alignItems: 'center' },
+  logoContain: { objectFit: 'contain' },
   skeletonCentered: { marginInline: 'auto' },
   skeletonFill: { width: '100%' },
   organizationAccess: { gap: space['3'], display: 'flex', flexDirection: 'column' },

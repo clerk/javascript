@@ -249,6 +249,34 @@ describe('OAuthConsent', () => {
       expect(arrow(container)).not.toBeNull();
     });
 
+    it('shows a placeholder for each logo while it loads', async () => {
+      const SLOW_OAUTH_LOGO = 'https://images.example.com/oauth.png';
+      const SLOW_APP_LOGOMARK = 'https://images.example.com/logomark.png';
+      let release = () => {};
+      const loaded = new Promise<void>(resolve => {
+        release = resolve;
+      });
+      onTestFinished(release);
+      worker.use(
+        http.get(SLOW_OAUTH_LOGO, () => loaded.then(() => HttpResponse.error())),
+        http.get(SLOW_APP_LOGOMARK, () => loaded.then(() => HttpResponse.error())),
+      );
+      visitOAuthConsent();
+      const { container } = await renderOAuthConsent(
+        signedIn({
+          oauthConsent: consent({ oauth_application_logo_url: SLOW_OAUTH_LOGO }),
+          environment: fapiEnvironment({ display_config: { logomark_image_url: SLOW_APP_LOGOMARK } }),
+        }),
+      );
+
+      await ready();
+      const avatars = container.querySelectorAll('.cl-card-media .cl-avatar');
+      expect(avatars).toHaveLength(2);
+      for (const avatar of avatars) {
+        expect(avatar.querySelector('.cl-avatar-fallback')).toHaveAttribute('data-pending');
+      }
+    });
+
     it('fits the application logo inside the avatar without cropping it', async () => {
       visitOAuthConsent();
       await renderOAuthConsent(withLogos(OAUTH_LOGO, APP_LOGO));

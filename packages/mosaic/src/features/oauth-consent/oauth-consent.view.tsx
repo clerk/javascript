@@ -23,7 +23,6 @@ import { VisuallyHidden } from '../../components/visually-hidden';
 import { ArrowLeftRight } from '../../icons/glyphs/arrow-left-right';
 import { ExclamationCircle } from '../../icons/glyphs/exclamation-circle';
 import { fill, plural, rich, useLocale } from '../../localization';
-import { Logomark, useLogomark } from '../../logomark/logomark';
 import { Form } from '../../primitives/form';
 import { mergeStyleProps, themeProps } from '../../props';
 import { reset } from '../../styles/reset.styles';
@@ -47,8 +46,15 @@ function getClientLogo({ oauthApplicationLogoUrl, knownClient }: OAuthConsentVie
   return knownClient ? { render: knownOAuthClientLogo(knownClient) } : undefined;
 }
 
+function getApplicationLogo({ applicationLogomarkUrl, applicationLogoUrl }: OAuthConsentViewProps) {
+  if (applicationLogomarkUrl) {
+    return { src: applicationLogomarkUrl, contain: false };
+  }
+  return applicationLogoUrl ? { src: applicationLogoUrl, contain: true } : undefined;
+}
+
 function ConsentLogos(props: OAuthConsentViewProps) {
-  const logomark = useLogomark({ logomarkUrl: props.applicationLogomarkUrl, logoUrl: props.applicationLogoUrl });
+  const applicationLogo = getApplicationLogo(props);
   const clientLogo = getClientLogo(props);
   return (
     <Card.Media xstyle={styles.logos}>
@@ -67,18 +73,21 @@ function ConsentLogos(props: OAuthConsentViewProps) {
           {initials(props.oauthApplicationName)}
         </Avatar.Fallback>
       </Avatar.Root>
-      {logomark ? (
+      {applicationLogo ? (
         <Icon
           glyph={ArrowLeftRight}
           aria-hidden
         />
       ) : null}
-      {logomark ? (
-        <Logomark
-          size='lg'
-          logomark={logomark}
-          alt={props.applicationName}
-        />
+      {applicationLogo ? (
+        <Avatar.Root size='lg'>
+          <Avatar.Image
+            alt={props.applicationName}
+            src={applicationLogo.src}
+            xstyle={applicationLogo.contain && styles.logoContain}
+          />
+          <Avatar.Fallback aria-hidden />
+        </Avatar.Root>
       ) : null}
     </Card.Media>
   );
