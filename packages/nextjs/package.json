@@ -1,6 +1,6 @@
 {
   "name": "@clerk/nextjs",
-  "version": "7.10.11",
+  "version": "7.10.12",
   "description": "Clerk SDK for NextJS",
   "keywords": [
     "clerk",
