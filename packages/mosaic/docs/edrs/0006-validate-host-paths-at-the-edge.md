@@ -1,7 +1,7 @@
 ---
 id: 6
 title: 'Validate host-supplied paths where they enter, not in the codec'
-summary: "A custom page's path must be exactly its segment: no stray slashes, no leading colon, no percent-encoding, not a built-in page's segment. One that is not is left out with a warning saying what to write. The codec still throws on a bad pattern, because that is Mosaic's own bug."
+summary: "A custom page's path must be exactly its segment: no stray slashes, leading colon, percent-encoding or built-in page's segment. One that is not is left out with a warning saying what to write. The codec throws only on Mosaic's own bugs."
 status: accepted
 implementation: shipped
 implementation_note: 'withRoutablePaths in src/features/profile-pages/profile-pages.layout.ts.'
@@ -41,3 +41,4 @@ Reject at the edge with a warning that says what to write, checked per profile a
 
 - **2026-11-06**: Accepted.
 - **2026-11-06**: Amended after review: paths checked as segments against the profile's own built-ins; messages reworded.
+- **2026-12-01**: Summary shortened to the 240-character limit.

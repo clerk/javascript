@@ -1,7 +1,7 @@
 ---
 id: 4
 title: "Let the segment's owner name its root and decide the rest; nested routers never write"
-summary: 'useRouterScope is for the one component that owns a segment: it names the root that lives at the base, an unknown segment shows the root and is replaced with the base, and an unsettled table reports no route. useRouter is for anything inside: it never writes.'
+summary: 'useRouterScope is for the one component that owns a segment: it names the root at the base, shows the root for an unknown segment and replaces it with the base, and reports no route while its table is unsettled. useRouter never writes.'
 status: accepted
 implementation: shipped
 implementation_note: 'src/routing/use-router.ts; MosaicRoutingScope is rendered only in tests until a nested consumer exists.'
@@ -50,3 +50,4 @@ Two hooks with an opaque scope between them. The owner names its `root`, redirec
 - **2026-11-12**: Amended: `notFound` as an owner option recorded; a route it names that needs params shows the root with a warning; two owners of one base whose `notFound` disagree can loop.
 - **2026-11-17**: Amended: owners of one base in different modes share a link's param.
 - **2026-11-30**: Amended: links have a param of their own; one to a base owned in several modes goes to the first in a fixed order.
+- **2026-12-01**: Summary shortened to the 240-character limit.
