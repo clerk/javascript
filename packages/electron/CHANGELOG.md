@@ -1,5 +1,14 @@
 # @clerk/electron
 
+## 0.1.23
+
+### Patch Changes
+
+- Updated dependencies [[`bf4b90d`](https://github.com/clerk/javascript/commit/bf4b90de46f2b3a95d35891ca2c8b8fce0e12659), [`a2b4de1`](https://github.com/clerk/javascript/commit/a2b4de11d0ed5cd31f59dfbe24e88c67a0a45b4a), [`15d0c6d`](https://github.com/clerk/javascript/commit/15d0c6d948a1ba248a2d6afe8e66d2c3ef72f81b), [`35510fa`](https://github.com/clerk/javascript/commit/35510faffc4a1658f5c7e6ac41bee94d5da75eba)]:
+  - @clerk/clerk-js@6.49.0
+  - @clerk/shared@4.51.0
+  - @clerk/react@6.19.8
+
 ## 0.1.22
 
 ### Patch Changes

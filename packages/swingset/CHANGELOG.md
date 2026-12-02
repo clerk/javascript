@@ -1,5 +1,14 @@
 # @clerk/swingset
 
+## 0.0.85
+
+### Patch Changes
+
+- Updated dependencies [[`bf4b90d`](https://github.com/clerk/javascript/commit/bf4b90de46f2b3a95d35891ca2c8b8fce0e12659), [`bf4b90d`](https://github.com/clerk/javascript/commit/bf4b90de46f2b3a95d35891ca2c8b8fce0e12659), [`2e49025`](https://github.com/clerk/javascript/commit/2e49025665157d3e0e51f11b615551c36f311ef1), [`bf4b90d`](https://github.com/clerk/javascript/commit/bf4b90de46f2b3a95d35891ca2c8b8fce0e12659), [`74fc74b`](https://github.com/clerk/javascript/commit/74fc74b5350d75fb2438133c1988442a84d2f3b7), [`bd3575b`](https://github.com/clerk/javascript/commit/bd3575b1370f0b7182ba2888133190500f4d7613), [`4b675df`](https://github.com/clerk/javascript/commit/4b675df41f5fdb8fe283271363a45a26f903532a), [`4b675df`](https://github.com/clerk/javascript/commit/4b675df41f5fdb8fe283271363a45a26f903532a), [`0092ab1`](https://github.com/clerk/javascript/commit/0092ab19e4c707c3f8b33238924e0546d04d1cf4), [`1515065`](https://github.com/clerk/javascript/commit/1515065abe714eadde0f84b00012b77ce771d716), [`cee6bb3`](https://github.com/clerk/javascript/commit/cee6bb3b7b271404c184f7ff40921791f37fae5f), [`e751b4a`](https://github.com/clerk/javascript/commit/e751b4ac350a3cde3f81d660b51d8ab9e6c1518a), [`816af5e`](https://github.com/clerk/javascript/commit/816af5ea6728da4bd24eb63f05f8048ef8e7440e), [`bf4b90d`](https://github.com/clerk/javascript/commit/bf4b90de46f2b3a95d35891ca2c8b8fce0e12659), [`d00c544`](https://github.com/clerk/javascript/commit/d00c544169b2a08131275809407d1489b38f61ef), [`f897b85`](https://github.com/clerk/javascript/commit/f897b850168b08bf96644e3c80a9cf13f1dd0c3c), [`49ff25d`](https://github.com/clerk/javascript/commit/49ff25daeff1abdc65d45e2893a694a67bba94d9), [`e3d3079`](https://github.com/clerk/javascript/commit/e3d3079c0611165c355f89901a306fb40c21686c), [`35510fa`](https://github.com/clerk/javascript/commit/35510faffc4a1658f5c7e6ac41bee94d5da75eba)]:
+  - @clerk/shared@4.51.0
+  - @clerk/mosaic@0.14.0
+  - @clerk/nextjs@7.10.12
+
 ## 0.0.84
 
 ### Patch Changes
