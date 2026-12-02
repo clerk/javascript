@@ -94,6 +94,7 @@ export function OAuthConsentSkeleton({ messages: m }: { messages: OAuthConsentMe
       </Card.Content>
       <Card.Actions>
         <Button
+          color='neutral'
           variant='outline'
           disabled
         >

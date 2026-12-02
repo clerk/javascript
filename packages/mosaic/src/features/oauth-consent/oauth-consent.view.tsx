@@ -209,6 +209,7 @@ export function OAuthConsentView(props: OAuthConsentViewProps) {
           isPending={props.pendingAction === 'deny'}
           pendingLabel={m.denying}
           onClick={props.onDeny}
+          color='neutral'
           variant='outline'
         >
           {m.deny}
