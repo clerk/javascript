@@ -22,7 +22,7 @@ const { route } = useRouterScope(signInRoutes, { routing, path, root: 'start' })
 const shown = step.type === 'unknown' ? undefined : allowedRoute(route, step) ? route : routeFor(step);
 ```
 
-The flow's `*.routes.ts` exports this rule as one function, so the controller and the unit test share it (`shownRoute` in `mosaic/src/features/sign-up/sign-up.routes.ts`). Sign-up's also takes the flow outcome and reads the step only when the outcome is `resource` ([Routes and steps](#routes-and-steps)). No route means "Start over".
+The flow's `*.routes.ts` exports this rule as one function, so the controller and the unit test share it (`correctRoute` in `mosaic/src/features/sign-up/sign-up.routes.ts`). Sign-up's also takes the session override and reads the step only when the override is `none` ([Routes and steps](#routes-and-steps)). No route means "Start over".
 
 - `routeFor(step)` returns the step's route, from the lists below. Sign-up's also takes the current route, so a verify step reached from `continue` stays under it.
 - `allowedRoute(route, step)` is `true` for `start`, for the step's own route, and for `continue` while sign-up verifies, so the user can edit a field. `complete` and `transfer` have no route, so they allow any route: the current screen stays up while `next` runs, and shows the error if it fails.
@@ -83,17 +83,17 @@ Sign-up:
 - `verify_phone` (`target`, `sent`) → `verifyPhone`, or `continueVerifyPhone` when reached from `continue`
 - `fields` (`fields`) → `continue`
 
-The step is the sign-up resource's and says nothing about the session. The model returns the session beside it as `flow.session`: `none`, `activating` while `setActive` runs and Clerk reports no session, `task` (`key`) for a pending task sign-up shows in its own card, or `active`. A task the application gave a URL in `taskUrls`, or one sign-up has no screen for, is `active`, not `task`: the flow leaves for its URL.
+The step is the sign-up resource's and says nothing about the session. The model returns the session beside it as `session`: `none`, `activating` while `setActive` runs and Clerk reports no session, `task` (`key`) for a pending task sign-up shows in its own card, or `active`. A task the application gave a URL in `taskUrls`, or one sign-up has no screen for, is `active`, not `task`: the flow leaves for its URL.
 
-The controller passes the session to `flowOutcome` (`features/auth-flow/auth-flow.utils.ts`, shared with sign-in) with the three facts only it holds: the session when the component mounted, where its finish machine is, and whether the route is one only a signed-out visitor sees. The outcome is decided before the step is read, so an unfinished sign-up left on the client cannot override it:
+The controller passes the session to `sessionOverride` (`features/auth-flow/auth-flow.utils.ts`, shared with sign-in) with the three facts only it holds: the session when the component mounted, where its finish machine is, and whether the route is one only a signed-out visitor sees. The override is decided before the step is read, so an unfinished sign-up left on the client cannot override it:
 
-- `resource`: the step picks the route, as listed above. This is also the outcome for a visitor who arrived signed in, in multi-session mode, so `start` shows and the user can add an account.
+- `none`: the step picks the route, as listed above. This is also the override for a visitor who arrived signed in, in multi-session mode, so `start` shows and the user can add an account.
 - `task` → `taskChooseOrganization`: only the task route is shown, so a visit to `start` with the task pending moves to it, and the task shows its skeleton until its data loads.
 - `hold`: keeps the current route and screen, pending. It covers `finalize()` running, the session activating before this flow has finished, and a task after a sign-up whose data has not loaded.
 - `leave`: the visitor arrived signed in, in single-session mode. Sign-up leaves for the task URL or the after sign-up URL and renders nothing, as `ui`'s `withRedirectToAfterSignUp` does.
 - `done`: the session this flow created is signed in, or the task the visitor arrived with is finished. Sign-up renders nothing. Once this flow has finished, a session that goes away is `done` too, not `hold`: that is a sign-out, not this flow's activation, and `ui` renders nothing while Clerk reports no session (`withCoreSessionSwitchGuard`).
 
-A session that another tab signs in while the form is open depends on the route, in single-session mode. On `start` it is `done`: the form goes and nothing navigates, as `ui`'s `withRedirectToAfterSignUp` does once `SignUpStart` has mounted, because FAPI rejects a new sign-up from a signed-in client. Past `start` it is `resource`, so a sign-up already under way can finish; `ui` puts no such guard on `SignUpContinue` or the verify screens. `ui` does guard `SignUpProtectCheck` and `SignUpEnterpriseConnections`, so those routes join `start` in `isSignedOutOnlyRoute` (`sign-up.routes.ts`) when they are built. In multi-session mode it is always `resource`, so the form stays. Each case is a row in `auth-flow/__tests__/auth-flow.utils.test.ts`.
+A session that another tab signs in while the form is open depends on the route, in single-session mode. On `start` it is `done`: the form goes and nothing navigates, as `ui`'s `withRedirectToAfterSignUp` does once `SignUpStart` has mounted, because FAPI rejects a new sign-up from a signed-in client. Past `start` it is `none`, so a sign-up already under way can finish; `ui` puts no such guard on `SignUpContinue` or the verify screens. `ui` does guard `SignUpProtectCheck` and `SignUpEnterpriseConnections`, so those routes join `start` in `isSignedOutOnlyRoute` (`sign-up.routes.ts`) when they are built. In multi-session mode it is always `none`, so the form stays. Each case is a row in `auth-flow/__tests__/auth-flow.utils.test.ts`.
 
 Back from a sign-up verify screen goes to the details route above it: `continue` for the two nested routes, `start` for the others (`detailsRouteFor`).
 

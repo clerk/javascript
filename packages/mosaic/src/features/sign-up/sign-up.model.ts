@@ -54,16 +54,17 @@ export interface SignUpModelOptions {
   showOptionalFields?: boolean;
 }
 
-export interface SignUpFlowModel {
-  signUpId: string | undefined;
+export interface SignUpAttemptModel {
+  id: string | undefined;
   step: SignUpNextStep;
-  session: AuthSessionPhase<SignUpTaskKey>;
-  singleSession: boolean;
-  mode: 'public' | 'restricted' | 'waitlist';
-  afterSignUpUrl: string;
-  leave: () => void;
   finalize: () => Promise<void>;
   reset: () => Promise<void>;
+}
+
+export interface SignUpInstanceModel {
+  isSingleSession: boolean;
+  signUpMode: 'public' | 'restricted' | 'waitlist';
+  afterSignUpUrl: string;
 }
 
 export interface SignUpAppModel {
@@ -74,6 +75,7 @@ export interface SignUpAppModel {
 
 export interface SignUpNavigationModel {
   goToSignIn: () => void;
+  goToAfterSignUp: () => void;
   joinWaitlist?: () => void;
   emailSupport?: () => void;
 }
@@ -104,7 +106,9 @@ export interface SignUpVerificationModel {
 
 export interface SignUpReadyModel {
   status: 'ready';
-  flow: SignUpFlowModel;
+  attempt: SignUpAttemptModel;
+  session: AuthSessionPhase<SignUpTaskKey>;
+  instance: SignUpInstanceModel;
   app: SignUpAppModel;
   navigation: SignUpNavigationModel;
   details: SignUpDetailsModel;
@@ -133,7 +137,10 @@ function toViewFields(
   return result;
 }
 
-function emailSupportFor(mode: SignUpFlowModel['mode'], address: string | undefined): (() => void) | undefined {
+function emailSupportFor(
+  mode: SignUpInstanceModel['signUpMode'],
+  address: string | undefined,
+): (() => void) | undefined {
   if (mode !== 'restricted' || !address) {
     return undefined;
   }
@@ -317,17 +324,9 @@ export function useSignUpModel({
 
   return {
     status: 'ready',
-    flow: {
-      signUpId: signUp.id,
+    attempt: {
+      id: signUp.id,
       step,
-      session: sessionPhase(),
-      singleSession: environment.authConfig.singleSessionMode,
-      mode,
-      afterSignUpUrl,
-      leave: () => {
-        const task = session?.currentTask;
-        void router.navigate(task ? taskUrl(task) : afterSignUpUrl);
-      },
       finalize: async () => {
         await run(() =>
           signUp.finalize({
@@ -352,6 +351,12 @@ export function useSignUpModel({
       },
       reset: () => run(() => signUp.reset()),
     },
+    session: sessionPhase(),
+    instance: {
+      isSingleSession: environment.authConfig.singleSessionMode,
+      signUpMode: mode,
+      afterSignUpUrl,
+    },
     app: {
       applicationName: displayConfig.applicationName,
       applicationLogoUrl: displayConfig.logoImageUrl || undefined,
@@ -359,6 +364,10 @@ export function useSignUpModel({
     },
     navigation: {
       goToSignIn: () => void router.navigate(signInUrl()),
+      goToAfterSignUp: () => {
+        const task = session?.currentTask;
+        void router.navigate(task ? taskUrl(task) : afterSignUpUrl);
+      },
       joinWaitlist:
         mode === 'waitlist'
           ? () =>

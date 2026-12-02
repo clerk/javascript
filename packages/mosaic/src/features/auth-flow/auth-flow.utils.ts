@@ -1,6 +1,6 @@
 import { stringToFormattedPhoneString } from '@clerk/shared/phone';
 
-import type { AuthFlowFacts, AuthFlowOutcome } from './auth-flow.types';
+import type { AuthSessionOverride, AuthSessionOverrideFacts } from './auth-flow.types';
 
 export function formatPhoneIdentifier(identifier: string): string {
   if (!identifier || identifier.includes('*')) {
@@ -9,34 +9,34 @@ export function formatPhoneIdentifier(identifier: string): string {
   return stringToFormattedPhoneString(identifier);
 }
 
-export function flowOutcome<TaskKey extends string>({
+export function sessionOverride<TaskKey extends string>({
   session,
-  entry,
+  sessionOnArrival,
   finish,
-  singleSession,
-  isTaskReady,
+  isSingleSession,
+  isTaskLoaded,
   isSignedOutOnly,
-}: AuthFlowFacts<TaskKey>): AuthFlowOutcome<TaskKey> {
+}: AuthSessionOverrideFacts<TaskKey>): AuthSessionOverride<TaskKey> {
   if (finish === 'finishing') {
     return { type: 'hold' };
   }
   switch (session.type) {
     case 'none':
-      return { type: 'resource' };
+      return { type: 'none' };
     case 'activating':
       return finish === 'finalized' ? { type: 'done' } : { type: 'hold' };
     case 'task':
-      return finish === 'finalized' && !isTaskReady ? { type: 'hold' } : session;
+      return finish === 'finalized' && !isTaskLoaded ? { type: 'hold' } : session;
     case 'active':
-      if (finish === 'finalized' || entry === 'task') {
+      if (finish === 'finalized' || sessionOnArrival === 'task') {
         return { type: 'done' };
       }
-      if (!singleSession) {
-        return { type: 'resource' };
+      if (!isSingleSession) {
+        return { type: 'none' };
       }
-      if (entry === 'active') {
+      if (sessionOnArrival === 'active') {
         return { type: 'leave' };
       }
-      return isSignedOutOnly ? { type: 'done' } : { type: 'resource' };
+      return isSignedOutOnly ? { type: 'done' } : { type: 'none' };
   }
 }

@@ -1,7 +1,7 @@
 import type { SignUpNextStep } from '@clerk/shared/internal/clerk-js/nextStep';
 
 import type { RouteName } from '../../routing/routes';
-import type { AuthFlowOutcome } from '../auth-flow/auth-flow.types';
+import type { AuthSessionOverride } from '../auth-flow/auth-flow.types';
 
 export type SignUpTaskKey = 'choose-organization';
 
@@ -68,13 +68,13 @@ function stepRoute(route: SignUpRoute, step: SignUpNextStep): SignUpRoute | unde
   return allowedRoute(route, step) ? route : routeFor(step, route);
 }
 
-export function shownRoute(
+export function correctRoute(
   route: SignUpRoute,
-  outcome: AuthFlowOutcome<SignUpTaskKey>,
+  override: AuthSessionOverride<SignUpTaskKey>,
   step: SignUpNextStep,
 ): SignUpRoute | undefined {
-  switch (outcome.type) {
-    case 'resource':
+  switch (override.type) {
+    case 'none':
       return stepRoute(route, step);
     case 'task':
       return 'taskChooseOrganization';

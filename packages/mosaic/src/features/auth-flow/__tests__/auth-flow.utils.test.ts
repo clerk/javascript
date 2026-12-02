@@ -1,22 +1,22 @@
 import { describe, expect, it } from 'vitest';
 
-import type { AuthFlowFacts, AuthFlowOutcome } from '../auth-flow.types';
-import { flowOutcome } from '../auth-flow.utils';
+import type { AuthSessionOverride, AuthSessionOverrideFacts } from '../auth-flow.types';
+import { sessionOverride } from '../auth-flow.utils';
 
 const task = { type: 'task', key: 'choose-organization' } as const;
-const resource: AuthFlowOutcome = { type: 'resource' };
-const facts: AuthFlowFacts = {
+const noOverride: AuthSessionOverride = { type: 'none' };
+const facts: AuthSessionOverrideFacts = {
   session: { type: 'none' },
-  entry: 'none',
+  sessionOnArrival: 'none',
   finish: 'idle',
-  singleSession: false,
-  isTaskReady: true,
+  isSingleSession: false,
+  isTaskLoaded: true,
   isSignedOutOnly: true,
 };
 
-describe('auth flow outcome', () => {
-  it.each<[string, Partial<AuthFlowFacts>, AuthFlowOutcome]>([
-    ['follows the resource while signed out', {}, resource],
+describe('session override', () => {
+  it.each<[string, Partial<AuthSessionOverrideFacts>, AuthSessionOverride]>([
+    ['follows the resource while signed out', {}, noOverride],
     ['holds the screen while the session activates', { session: { type: 'activating' } }, { type: 'hold' }],
     ['holds the screen while the flow finishes', { finish: 'finishing' }, { type: 'hold' }],
     [
@@ -24,11 +24,11 @@ describe('auth flow outcome', () => {
       { session: { type: 'activating' }, finish: 'finalized' },
       { type: 'done' },
     ],
-    ['follows the resource again after the activation failed', { finish: 'failed' }, resource],
-    ['shows a task the visitor arrived with', { session: task, entry: 'task', isTaskReady: false }, task],
+    ['follows the resource again after the activation failed', { finish: 'failed' }, noOverride],
+    ['shows a task the visitor arrived with', { session: task, sessionOnArrival: 'task', isTaskLoaded: false }, task],
     [
       'holds the screen until the task after the flow has loaded',
-      { session: task, finish: 'finalized', isTaskReady: false },
+      { session: task, finish: 'finalized', isTaskLoaded: false },
       { type: 'hold' },
     ],
     ['shows the task after the flow once it has loaded', { session: task, finish: 'finalized' }, task],
@@ -39,40 +39,40 @@ describe('auth flow outcome', () => {
     ],
     [
       'is done once a second account is signed in',
-      { session: { type: 'active' }, entry: 'active', finish: 'finalized' },
+      { session: { type: 'active' }, sessionOnArrival: 'active', finish: 'finalized' },
       { type: 'done' },
     ],
     [
       'is done once the task the visitor arrived with is',
-      { session: { type: 'active' }, entry: 'task' },
+      { session: { type: 'active' }, sessionOnArrival: 'task' },
       { type: 'done' },
     ],
     [
       'leaves when the visitor arrived signed in, in single-session mode',
-      { session: { type: 'active' }, entry: 'active', singleSession: true },
+      { session: { type: 'active' }, sessionOnArrival: 'active', isSingleSession: true },
       { type: 'leave' },
     ],
     [
       'follows the resource to add an account, in multi-session mode',
-      { session: { type: 'active' }, entry: 'active' },
-      resource,
+      { session: { type: 'active' }, sessionOnArrival: 'active' },
+      noOverride,
     ],
     [
       'is done when another tab signs in on a screen for signed-out visitors, in single-session mode',
-      { session: { type: 'active' }, entry: 'none', singleSession: true },
+      { session: { type: 'active' }, sessionOnArrival: 'none', isSingleSession: true },
       { type: 'done' },
     ],
     [
       'follows the resource when another tab signs in on any other screen, in single-session mode',
-      { session: { type: 'active' }, entry: 'none', singleSession: true, isSignedOutOnly: false },
-      resource,
+      { session: { type: 'active' }, sessionOnArrival: 'none', isSingleSession: true, isSignedOutOnly: false },
+      noOverride,
     ],
     [
       'follows the resource when another tab signs in, in multi-session mode',
-      { session: { type: 'active' }, entry: 'none' },
-      resource,
+      { session: { type: 'active' }, sessionOnArrival: 'none' },
+      noOverride,
     ],
   ])('%s', (_, changed, expected) => {
-    expect(flowOutcome({ ...facts, ...changed })).toEqual(expected);
+    expect(sessionOverride({ ...facts, ...changed })).toEqual(expected);
   });
 });

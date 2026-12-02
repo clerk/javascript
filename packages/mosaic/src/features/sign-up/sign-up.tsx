@@ -61,13 +61,13 @@ function SignUpFlow({
   path,
 }: Required<MosaicLocationOptions> & { model: SignUpReadyModel }): ReactElement | null {
   const task = useTaskChooseOrganizationFlow({
-    redirectUrlComplete: model.flow.afterSignUpUrl,
-    enabled: model.flow.session.type === 'task',
+    redirectUrlComplete: model.instance.afterSignUpUrl,
+    enabled: model.session.type === 'task',
   });
   const controller = useSignUpController(model, {
     routing,
     path,
-    isTaskReady: isTaskChooseOrganizationReady(task),
+    isTaskLoaded: isTaskChooseOrganizationReady(task),
   });
 
   if (controller.status === 'hidden') {

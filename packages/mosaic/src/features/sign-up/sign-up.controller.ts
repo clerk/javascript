@@ -11,10 +11,10 @@ import type { MosaicLocationOptions } from '../../routing/use-mosaic-location';
 import { useRouteGuard } from '../../routing/use-route-guard';
 import { useRouterScope } from '../../routing/use-router';
 import { toLocalizableError } from '../../utils/errors';
-import { flowOutcome } from '../auth-flow/auth-flow.utils';
-import type { SignUpCreateResult, SignUpFlowModel, SignUpReadyModel } from './sign-up.model';
+import { sessionOverride } from '../auth-flow/auth-flow.utils';
+import type { SignUpCreateResult, SignUpInstanceModel, SignUpReadyModel } from './sign-up.model';
 import type { SignUpRoute } from './sign-up.routes';
-import { detailsRouteFor, isSignedOutOnlyRoute, routeFor, shownRoute, signUpRoutes } from './sign-up.routes';
+import { correctRoute, detailsRouteFor, isSignedOutOnlyRoute, routeFor, signUpRoutes } from './sign-up.routes';
 import type { SignUpScreen, SignUpVerifyScreen, SignUpViewProps } from './sign-up.types';
 import { useSignUpDetailsController } from './sign-up-details/sign-up-details.controller';
 
@@ -54,7 +54,7 @@ const finishMachine = finish.createMachine({
       on: startFinishing,
     },
     finishing: {
-      invoke: finish.fromPromise(context => context.frozenModel?.flow.finalize() ?? Promise.resolve(), {
+      invoke: finish.fromPromise(context => context.frozenModel?.attempt.finalize() ?? Promise.resolve(), {
         onDone: { target: 'finalized', actions: context => context.onFinalized?.() },
         onError: {
           target: 'failed',
@@ -77,7 +77,11 @@ const finishMachine = finish.createMachine({
   },
 });
 
-function screenFor(route: SignUpRoute | undefined, mode: SignUpFlowModel['mode'], isBlocked: boolean): SignUpScreen {
+function screenFor(
+  route: SignUpRoute | undefined,
+  mode: SignUpInstanceModel['signUpMode'],
+  isBlocked: boolean,
+): SignUpScreen {
   if (route === undefined || route === 'enterpriseConnections' || route === 'protectCheck') {
     return 'startOver';
   }
@@ -113,25 +117,25 @@ type SignUpControllerResult =
 
 export function useSignUpController(
   liveModel: SignUpReadyModel,
-  { isTaskReady, ...options }: MosaicLocationOptions & { isTaskReady: boolean },
+  { isTaskLoaded, ...options }: MosaicLocationOptions & { isTaskLoaded: boolean },
 ): SignUpControllerResult {
   const { route, go } = useRouterScope(signUpRoutes, { ...options, root: 'start' });
   const actions = usePendingAction<'startOver'>();
   const errorText = useErrorText();
   const [finishSnapshot, sendFinish] = useMachine(finishMachine);
-  const [arrival] = useState(() => ({ session: liveModel.flow.session.type, leave: liveModel.flow.leave }));
+  const [arrival] = useState(() => ({ session: liveModel.session.type, leave: liveModel.navigation.goToAfterSignUp }));
   const [blockedDetails, block] = useBlockedOn(route);
   const hasLeft = useRef(false);
-  const outcome = flowOutcome({
-    session: liveModel.flow.session,
-    entry: arrival.session,
+  const override = sessionOverride({
+    session: liveModel.session,
+    sessionOnArrival: arrival.session,
     finish: finishSnapshot.value,
-    singleSession: liveModel.flow.singleSession,
-    isTaskReady,
+    isSingleSession: liveModel.instance.isSingleSession,
+    isTaskLoaded,
     isSignedOutOnly: isSignedOutOnlyRoute(route),
   });
-  const isHolding = outcome.type === 'hold';
-  const isLeaving = outcome.type === 'leave';
+  const isHolding = override.type === 'hold';
+  const isLeaving = override.type === 'leave';
 
   useEffect(() => {
     if (isLeaving && !hasLeft.current) {
@@ -141,11 +145,11 @@ export function useSignUpController(
   }, [isLeaving, arrival]);
 
   const model = isHolding ? (finishSnapshot.context.frozenModel ?? liveModel) : liveModel;
-  const { flow, navigation, verification } = model;
-  const shown = shownRoute(route, outcome, flow.step);
-  const screen = screenFor(shown, flow.mode, blockedDetails !== undefined);
+  const { attempt, instance, navigation, verification } = model;
+  const correctedRoute = correctRoute(route, override, attempt.step);
+  const screen = screenFor(correctedRoute, instance.signUpMode, blockedDetails !== undefined);
 
-  useRouteGuard({ route, go }, shown);
+  useRouteGuard({ route, go }, correctedRoute);
 
   const next = (result: SignUpCreateResult) => {
     if (result.type === 'blocked') {
@@ -182,14 +186,14 @@ export function useSignUpController(
     },
   };
 
-  if (isLeaving || outcome.type === 'done') {
+  if (isLeaving || override.type === 'done') {
     return { status: 'hidden' };
   }
 
   return {
     status: 'ready',
     screen,
-    attempt: flow.signUpId,
+    attempt: attempt.id,
     start: details.start,
     continue: details.continue,
     verifyEmail: { ...verify, verification: verification.email },
@@ -206,7 +210,7 @@ export function useSignUpController(
       globalErrorMessage: actions.error,
       onStartOver: () =>
         void actions.run('startOver', async () => {
-          await flow.reset();
+          await attempt.reset();
           details.reset();
           go('start');
         }),

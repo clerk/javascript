@@ -26,18 +26,18 @@ export type AuthSessionPhase<TaskKey extends string = string> =
 
 export type AuthFinishPhase = 'idle' | 'finishing' | 'failed' | 'finalized';
 
-export type AuthFlowOutcome<TaskKey extends string = string> =
-  | { type: 'resource' }
+export type AuthSessionOverride<TaskKey extends string = string> =
+  | { type: 'none' }
   | { type: 'hold' }
   | { type: 'task'; key: TaskKey }
   | { type: 'leave' }
   | { type: 'done' };
 
-export interface AuthFlowFacts<TaskKey extends string = string> {
+export interface AuthSessionOverrideFacts<TaskKey extends string = string> {
   session: AuthSessionPhase<TaskKey>;
-  entry: AuthSessionPhase['type'];
+  sessionOnArrival: AuthSessionPhase['type'];
   finish: AuthFinishPhase;
-  singleSession: boolean;
-  isTaskReady: boolean;
+  isSingleSession: boolean;
+  isTaskLoaded: boolean;
   isSignedOutOnly: boolean;
 }
