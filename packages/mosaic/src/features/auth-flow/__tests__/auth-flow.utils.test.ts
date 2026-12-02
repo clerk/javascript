@@ -8,7 +8,7 @@ const noOverride: AuthSessionOverride = { type: 'none' };
 const facts: AuthSessionOverrideFacts = {
   session: { type: 'none' },
   sessionOnArrival: 'none',
-  finish: 'idle',
+  finalizeStatus: 'idle',
   isSingleSession: false,
   isTaskLoaded: true,
   isSignedOutOnly: true,
@@ -18,28 +18,28 @@ describe('session override', () => {
   it.each<[string, Partial<AuthSessionOverrideFacts>, AuthSessionOverride]>([
     ['follows the resource while signed out', {}, noOverride],
     ['holds the screen while the session activates', { session: { type: 'activating' } }, { type: 'hold' }],
-    ['holds the screen while the flow finishes', { finish: 'finishing' }, { type: 'hold' }],
+    ['holds the screen while the flow finishes', { finalizeStatus: 'running' }, { type: 'hold' }],
     [
       'is done when the session goes away after the flow finished',
-      { session: { type: 'activating' }, finish: 'finalized' },
+      { session: { type: 'activating' }, finalizeStatus: 'succeeded' },
       { type: 'done' },
     ],
-    ['follows the resource again after the activation failed', { finish: 'failed' }, noOverride],
+    ['follows the resource again after the activation failed', { finalizeStatus: 'failed' }, noOverride],
     ['shows a task the visitor arrived with', { session: task, sessionOnArrival: 'task', isTaskLoaded: false }, task],
     [
       'holds the screen until the task after the flow has loaded',
-      { session: task, finish: 'finalized', isTaskLoaded: false },
+      { session: task, finalizeStatus: 'succeeded', isTaskLoaded: false },
       { type: 'hold' },
     ],
-    ['shows the task after the flow once it has loaded', { session: task, finish: 'finalized' }, task],
+    ['shows the task after the flow once it has loaded', { session: task, finalizeStatus: 'succeeded' }, task],
     [
       'is done once the flow it finished is signed in',
-      { session: { type: 'active' }, finish: 'finalized' },
+      { session: { type: 'active' }, finalizeStatus: 'succeeded' },
       { type: 'done' },
     ],
     [
       'is done once a second account is signed in',
-      { session: { type: 'active' }, sessionOnArrival: 'active', finish: 'finalized' },
+      { session: { type: 'active' }, sessionOnArrival: 'active', finalizeStatus: 'succeeded' },
       { type: 'done' },
     ],
     [

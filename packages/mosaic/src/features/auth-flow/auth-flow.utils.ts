@@ -12,23 +12,23 @@ export function formatPhoneIdentifier(identifier: string): string {
 export function sessionOverride<TaskKey extends string>({
   session,
   sessionOnArrival,
-  finish,
+  finalizeStatus,
   isSingleSession,
   isTaskLoaded,
   isSignedOutOnly,
 }: AuthSessionOverrideFacts<TaskKey>): AuthSessionOverride<TaskKey> {
-  if (finish === 'finishing') {
+  if (finalizeStatus === 'running') {
     return { type: 'hold' };
   }
   switch (session.type) {
     case 'none':
       return { type: 'none' };
     case 'activating':
-      return finish === 'finalized' ? { type: 'done' } : { type: 'hold' };
+      return finalizeStatus === 'succeeded' ? { type: 'done' } : { type: 'hold' };
     case 'task':
-      return finish === 'finalized' && !isTaskLoaded ? { type: 'hold' } : session;
+      return finalizeStatus === 'succeeded' && !isTaskLoaded ? { type: 'hold' } : session;
     case 'active':
-      if (finish === 'finalized' || sessionOnArrival === 'task') {
+      if (finalizeStatus === 'succeeded' || sessionOnArrival === 'task') {
         return { type: 'done' };
       }
       if (!isSingleSession) {

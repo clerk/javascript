@@ -85,7 +85,7 @@ Sign-up:
 
 The step is the sign-up resource's and says nothing about the session. The model returns the session beside it as `session`: `none`, `activating` while `setActive` runs and Clerk reports no session, `task` (`key`) for a pending task sign-up shows in its own card, or `active`. A task the application gave a URL in `taskUrls`, or one sign-up has no screen for, is `active`, not `task`: the flow leaves for its URL.
 
-The controller passes the session to `sessionOverride` (`features/auth-flow/auth-flow.utils.ts`, shared with sign-in) with the three facts only it holds: the session when the component mounted, where its finish machine is, and whether the route is one only a signed-out visitor sees. The override is decided before the step is read, so an unfinished sign-up left on the client cannot override it:
+The controller passes the session to `sessionOverride` (`features/auth-flow/auth-flow.utils.ts`, shared with sign-in) with the three facts only it holds: the session when the component mounted, where its `finalize()` is (`idle`, `running`, `failed` or `succeeded`), and whether the route is one only a signed-out visitor sees. The override is decided before the step is read, so an unfinished sign-up left on the client cannot override it:
 
 - `none`: the step picks the route, as listed above. This is also the override for a visitor who arrived signed in, in multi-session mode, so `start` shows and the user can add an account.
 - `task` → `taskChooseOrganization`: only the task route is shown, so a visit to `start` with the task pending moves to it, and the task shows its skeleton until its data loads.

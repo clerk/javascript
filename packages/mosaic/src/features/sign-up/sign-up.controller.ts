@@ -5,12 +5,13 @@ import { usePendingAction } from '../../hooks/use-pending-action';
 import type { ErrorDescription } from '../../localization';
 import { useErrorText } from '../../localization';
 import { setup } from '../../machine/setup';
-import type { ErrorInvokeEvent } from '../../machine/types';
+import type { ErrorInvokeEvent, StateMachine } from '../../machine/types';
 import { useMachine } from '../../machine/use-machine';
 import type { MosaicLocationOptions } from '../../routing/use-mosaic-location';
 import { useRouteGuard } from '../../routing/use-route-guard';
 import { useRouterScope } from '../../routing/use-router';
 import { toLocalizableError } from '../../utils/errors';
+import type { AuthFinalizeStatus } from '../auth-flow/auth-flow.types';
 import { sessionOverride } from '../auth-flow/auth-flow.utils';
 import type { SignUpCreateResult, SignUpInstanceModel, SignUpReadyModel } from './sign-up.model';
 import type { SignUpRoute } from './sign-up.routes';
@@ -18,48 +19,57 @@ import { correctRoute, detailsRouteFor, isSignedOutOnlyRoute, routeFor, signUpRo
 import type { SignUpScreen, SignUpVerifyScreen, SignUpViewProps } from './sign-up.types';
 import { useSignUpDetailsController } from './sign-up-details/sign-up-details.controller';
 
-interface FinishContext {
+interface ActivityContext {
   frozenModel: SignUpReadyModel | null;
+  activate: (() => Promise<void>) | undefined;
   error: ErrorDescription | undefined;
   onFinalized: (() => void) | undefined;
 }
 
-type FinishStart = { type: 'FINISH'; frozenModel: SignUpReadyModel; onFinalized: () => void };
+type FinalizeStart = {
+  type: 'FINALIZE';
+  frozenModel: SignUpReadyModel;
+  activate: () => Promise<void>;
+  onFinalized: () => void;
+};
 
-type FinishEvent = FinishStart | { type: 'DISMISS' };
+type ActivityEvent = FinalizeStart | { type: 'DISMISS' };
 
-const finish = setup<FinishContext, FinishEvent>();
+const activity = setup<ActivityContext, ActivityEvent>();
 
-const startFinishing = {
-  FINISH: {
-    target: 'finishing' as const,
-    actions: finish.assign<FinishStart>((_, event) => ({
+const startFinalizing = {
+  FINALIZE: {
+    target: 'finalizing' as const,
+    actions: activity.assign<FinalizeStart>((_, event) => ({
       frozenModel: event.frozenModel,
+      activate: event.activate,
       onFinalized: event.onFinalized,
       error: undefined,
     })),
   },
 };
 
-const finishMachine = finish.createMachine({
-  id: 'signUpFinish',
+const activityMachine = activity.createMachine({
+  id: 'signUpActivity',
   initial: 'idle',
   context: {
     frozenModel: null,
+    activate: undefined,
     error: undefined,
     onFinalized: undefined,
   },
   states: {
     idle: {
-      on: startFinishing,
+      on: startFinalizing,
     },
-    finishing: {
-      invoke: finish.fromPromise(context => context.frozenModel?.attempt.finalize() ?? Promise.resolve(), {
+    finalizing: {
+      invoke: activity.fromPromise(context => context.activate?.() ?? Promise.resolve(), {
         onDone: { target: 'finalized', actions: context => context.onFinalized?.() },
         onError: {
           target: 'failed',
-          actions: finish.assign<ErrorInvokeEvent>((_, event) => ({
+          actions: activity.assign<ErrorInvokeEvent>((_, event) => ({
             frozenModel: null,
+            activate: undefined,
             error: toLocalizableError(event.error),
           })),
         },
@@ -67,15 +77,25 @@ const finishMachine = finish.createMachine({
     },
     failed: {
       on: {
-        ...startFinishing,
-        DISMISS: { target: 'idle', actions: finish.assign(() => ({ error: undefined })) },
+        ...startFinalizing,
+        DISMISS: { target: 'idle', actions: activity.assign(() => ({ error: undefined })) },
       },
     },
     finalized: {
-      on: startFinishing,
+      on: startFinalizing,
     },
   },
 });
+
+type ActivityState =
+  typeof activityMachine extends StateMachine<ActivityContext, ActivityEvent, infer State> ? State : never;
+
+const FINALIZE_STATUS = {
+  idle: 'idle',
+  finalizing: 'running',
+  failed: 'failed',
+  finalized: 'succeeded',
+} as const satisfies Record<ActivityState, AuthFinalizeStatus>;
 
 function screenFor(
   route: SignUpRoute | undefined,
@@ -122,14 +142,14 @@ export function useSignUpController(
   const { route, go } = useRouterScope(signUpRoutes, { ...options, root: 'start' });
   const actions = usePendingAction<'startOver'>();
   const errorText = useErrorText();
-  const [finishSnapshot, sendFinish] = useMachine(finishMachine);
+  const [activitySnapshot, sendActivity] = useMachine(activityMachine);
   const [arrival] = useState(() => ({ session: liveModel.session.type, leave: liveModel.navigation.goToAfterSignUp }));
   const [blockedDetails, block] = useBlockedOn(route);
   const hasLeft = useRef(false);
   const override = sessionOverride({
     session: liveModel.session,
     sessionOnArrival: arrival.session,
-    finish: finishSnapshot.value,
+    finalizeStatus: FINALIZE_STATUS[activitySnapshot.value],
     isSingleSession: liveModel.instance.isSingleSession,
     isTaskLoaded,
     isSignedOutOnly: isSignedOutOnlyRoute(route),
@@ -144,7 +164,7 @@ export function useSignUpController(
     }
   }, [isLeaving, arrival]);
 
-  const model = isHolding ? (finishSnapshot.context.frozenModel ?? liveModel) : liveModel;
+  const model = isHolding ? (activitySnapshot.context.frozenModel ?? liveModel) : liveModel;
   const { attempt, instance, navigation, verification } = model;
   const correctedRoute = correctRoute(route, override, attempt.step);
   const screen = screenFor(correctedRoute, instance.signUpMode, blockedDetails !== undefined);
@@ -157,7 +177,12 @@ export function useSignUpController(
       return;
     }
     if (result.type === 'complete') {
-      sendFinish({ type: 'FINISH', frozenModel: model, onFinalized: details.clear });
+      sendActivity({
+        type: 'FINALIZE',
+        frozenModel: model,
+        activate: model.attempt.finalize,
+        onFinalized: details.clear,
+      });
       return;
     }
     const nextRoute = routeFor(result, route);
@@ -167,8 +192,8 @@ export function useSignUpController(
     }
   };
 
-  const finishError = finishSnapshot.context.error ? errorText(finishSnapshot.context.error) : undefined;
-  const screenError = finishError ?? actions.error;
+  const finalizeError = activitySnapshot.context.error ? errorText(activitySnapshot.context.error) : undefined;
+  const screenError = finalizeError ?? actions.error;
   const details = useSignUpDetailsController(model.details, {
     purpose: screen === 'continue' ? 'continue' : 'start',
     isBusy: actions.isPending || isHolding,
@@ -179,9 +204,9 @@ export function useSignUpController(
   const verify = {
     onNext: next,
     isPending: isHolding,
-    globalErrorMessage: finishError,
+    globalErrorMessage: finalizeError,
     onEditIdentifier: () => {
-      sendFinish({ type: 'DISMISS' });
+      sendActivity({ type: 'DISMISS' });
       go(detailsRouteFor(route));
     },
   };
