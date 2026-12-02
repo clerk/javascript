@@ -1669,18 +1669,6 @@ describe('Session', () => {
           emitSpy.mockRestore();
         });
 
-        it('emits ClientChanged when a setActive touch brings a changed client', async () => {
-          const session = Client.getOrCreateInstance().sessions[0];
-          requestSpy.mockResolvedValue({
-            payload: { response: changedClient().sessions[0], client: changedClient() },
-            status: 200,
-          });
-
-          await session.__internal_touch({ intent: 'select_org' });
-
-          expect(emitSpy).toHaveBeenCalledWith(events.ClientChanged, null);
-        });
-
         it('does not emit ClientChanged when a focus touch brings a changed client', async () => {
           const session = new Session(sessionJSON('org_before'));
           requestSpy.mockResolvedValue({

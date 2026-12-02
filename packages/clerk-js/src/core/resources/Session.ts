@@ -56,15 +56,7 @@ import { eventBus, events } from '../events';
 import type { FapiResponseJSON } from '../fapiClient';
 import { SessionTokenCache } from '../tokenCache';
 import { shouldKeepExistingLastActiveToken } from '../tokenFreshness';
-import {
-  BaseResource,
-  Client,
-  clientChangedBasedOnUats,
-  getClientResourceFromPayload,
-  PublicUserData,
-  Token,
-  User,
-} from './internal';
+import { BaseResource, Client, getClientResourceFromPayload, PublicUserData, Token, User } from './internal';
 import { SessionVerification } from './SessionVerification';
 
 const TOKEN_REQUEST_TIMEOUT_MS = 10_000;
@@ -185,13 +177,8 @@ export class Session extends BaseResource implements SessionResource {
    * @internal
    */
   __internal_touch = async ({ intent }: SessionTouchParams = {}): Promise<ClientResource | undefined> => {
-    const clientChanged = clientChangedBasedOnUats(() => BaseResource.clerk?.client);
     const json = await this._touchPost({ intent, skipUpdateClient: true });
-    const client = getClientResourceFromPayload(json);
-    if (clientChanged()) {
-      eventBus.emit(events.ClientChanged, null);
-    }
-    return client;
+    return getClientResourceFromPayload(json);
   };
 
   clearCache = (): void => {

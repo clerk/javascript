@@ -322,7 +322,7 @@ function clientUats(client: ClientResource | null | undefined): string {
     .join();
 }
 
-export function clientChangedBasedOnUats(getClient: () => ClientResource | null | undefined): () => boolean {
+function clientChangedBasedOnUats(getClient: () => ClientResource | null | undefined): () => boolean {
   const before = clientUats(getClient());
   return () => clientUats(getClient()) !== before;
 }
