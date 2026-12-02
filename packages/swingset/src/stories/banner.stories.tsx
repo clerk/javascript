@@ -1,5 +1,6 @@
 import type { BannerRootProps } from '@clerk/mosaic/components/banner';
 import { Banner } from '@clerk/mosaic/components/banner';
+import React from 'react';
 
 import type { StoryMeta } from '@/lib/types';
 
@@ -83,5 +84,30 @@ export function Announced() {
       <Banner.Label>Payment failed</Banner.Label>
       <Banner.Description>We could not charge your card. Update your payment method to continue.</Banner.Description>
     </Banner.Root>
+  );
+}
+
+const bannerThemes = [
+  { name: 'Default', style: {} },
+  { name: 'Tall line height', style: { '--cl-text-sm-leading': '1.9' } },
+  { name: 'Large text', style: { '--cl-text-sm-size': '1rem' } },
+];
+
+export function Theming() {
+  const label = { fontSize: 12, color: '#71717a' } as const;
+  return (
+    <div style={{ display: 'grid', gap: 12, gridTemplateColumns: 'max-content 1fr', alignItems: 'start' }}>
+      {bannerThemes.map(theme => (
+        <React.Fragment key={theme.name}>
+          <span style={label}>{theme.name}</span>
+          <div style={theme.style}>
+            <Banner.Root color='positive'>
+              <Banner.Label>Domain verified</Banner.Label>
+              <Banner.Description>Members with this email domain can now join automatically.</Banner.Description>
+            </Banner.Root>
+          </div>
+        </React.Fragment>
+      ))}
+    </div>
   );
 }

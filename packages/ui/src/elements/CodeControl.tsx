@@ -52,6 +52,7 @@ export const useFieldOTP: UseFieldOTP = params => {
   const codeControlState = useFormControl(id, '');
   const codeControl = useCodeControl(codeControlState);
   const status = useLoadingStatus();
+  const submission = React.useRef<{ inFlight: string | null; queued: string | null }>({ inFlight: null, queued: null });
 
   const resolve = async (param: any) => {
     // TODO: Localize this
@@ -61,16 +62,33 @@ export const useFieldOTP: UseFieldOTP = params => {
   };
 
   const reject = async (err: any) => {
+    const { inFlight: failed, queued } = submission.current;
+    submission.current = { inFlight: null, queued: null };
     handleError(err, [codeControlState], card.setError);
     status.setIdle();
+    if (queued !== null && queued !== failed) {
+      submit(queued);
+      return;
+    }
     await sleep(750);
     codeControl.reset();
   };
 
-  codeControl.onCodeEntryFinished(code => {
+  const submit = (code: string) => {
+    submission.current = { inFlight: code, queued: null };
     status.setLoading();
     codeControlState.clearFeedback();
     paramsOnCodeEntryFinished(code, resolve, reject);
+  };
+
+  React.useLayoutEffect(() => {
+    codeControl.onCodeEntryFinished(code => {
+      if (submission.current.inFlight !== null) {
+        submission.current.queued = code;
+        return;
+      }
+      submit(code);
+    });
   });
 
   const onFakeContinue = () => {

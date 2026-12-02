@@ -15,12 +15,14 @@ import type {
 import { Dialog as Primitive } from '../../primitives/dialog';
 import { useDialogContext as useHeadlessDialogContext } from '../../primitives/dialog/dialog-context';
 import type { TriggerPayloadRequirement } from '../../primitives/dialog/dialog-trigger';
+import { acquireKeyboardInset, guardKeyboardFocus, guardKeyboardTouch } from '../../primitives/utils';
 import type { MosaicComponentProps } from '../../props';
 import { mergeStyleProps, themeProps } from '../../props';
 import { reset } from '../../styles/reset.styles';
 import { Button } from '../button';
-import { ButtonContext, NO_BUTTON_DEFAULTS } from '../button/button.context';
+import { ButtonContext } from '../button/button.context';
 import { Icon } from '../icon';
+import { InputContext } from '../input';
 import { ToastProvider } from '../toast/toast';
 import {
   backdropMotion,
@@ -34,9 +36,6 @@ import {
   viewportCompactPlacements,
   viewportVariants,
 } from './dialog.styles';
-import { guardKeyboardFocus } from './keyboard-focus';
-import { acquireKeyboardInset } from './keyboard-inset';
-import { guardKeyboardTouch } from './keyboard-touch';
 
 /**
  * Which surface the dialog holds, and so the geometry it is given: `card` is a `Card` at the
@@ -85,7 +84,7 @@ export interface DialogContextValue {
    * the one way out an alert must not offer.
    */
   role: DialogRole;
-  /** Whether `Card.Header` renders its dismiss. From `showCloseButton` on the root. */
+  /** Whether `Card.Root` renders its dismiss. From `showCloseButton` on the root. */
   showCloseButton: boolean;
 }
 
@@ -307,7 +306,7 @@ function Backdrop({ variant, stacked }: { variant: DialogVariant; stacked: boole
  * itself: the width-dependent rules have to sit one level inside the element that is the
  * container. The viewport also locks body scroll and — because the track is what owns the inset —
  * publishes the on-screen keyboard's share of the viewport for the track's bottom padding to
- * consume. See `keyboard-inset.ts`.
+ * consume. See `primitives/utils/keyboard-inset.ts`.
  */
 function Viewport({
   variant,
@@ -485,9 +484,11 @@ const Popup = React.forwardRef<HTMLDivElement, DialogPopupProps>(function Dialog
 
   return (
     <Primitive.Portal>
-      <ButtonContext.Provider value={NO_BUTTON_DEFAULTS}>
-        {holdsProfile(variant) ? <ToastProvider>{viewport}</ToastProvider> : viewport}
-      </ButtonContext.Provider>
+      <InputContext.Provider value={null}>
+        <ButtonContext.Provider value={null}>
+          {holdsProfile(variant) ? <ToastProvider>{viewport}</ToastProvider> : viewport}
+        </ButtonContext.Provider>
+      </InputContext.Provider>
     </Primitive.Portal>
   );
 });

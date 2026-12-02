@@ -127,14 +127,29 @@ phone's viewport as well.
 
 ## Sub-pages
 
-Give a page's `Profile.ContentPanel` a `label`, `subPage` and `onSubPageChange`, and wrap each of
-its views in a `Profile.SubPage`, with `value={null}` for the page itself. A sub-page's
-`Panel.Title` gets a small back button above it, named "Back to" the page's `label`. On compact
-layouts a sub-page's title doesn't open the navigation; the page's title does again once you go
-back.
+Put a page's views in [`Panel.Steps`](/components/panel), and pass `back` to a sub-page's
+`Panel.Root`. On compact layouts a sub-page's title doesn't open the navigation; the page's title
+does again once you go back.
 
 <Story
   name='SubPages'
+  storyModule={ProfileStories}
+/>
+
+## Footer
+
+A `Panel.Footer` inside a page stays pinned below the scrolling body.
+
+<Story
+  name='Footer'
+  storyModule={ProfileStories}
+/>
+
+With `elevation='flush'` outside a dialog, the profile is part of the page and the page scrolls. The
+body grows with its content, and the footer sits after it, at the end of the content.
+
+<Story
+  name='FooterFlush'
   storyModule={ProfileStories}
 />
 

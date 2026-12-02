@@ -15,13 +15,12 @@
  */
 export * as Profile from './profile.parts';
 export type {
+  ProfileContentPanelProps,
   ProfileContentProps,
   ProfileElevation,
   ProfileNavGroupProps,
   ProfileNavItemProps,
   ProfileNavProps,
-  ProfileContentPanelProps,
   ProfileRootProps,
-  ProfileSubPageProps,
   ProfileTitleProps,
 } from './profile';

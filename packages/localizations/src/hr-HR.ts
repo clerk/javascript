@@ -2220,7 +2220,7 @@ export const hrHR: LocalizationResource = {
     password_confirmation_attempt_remaining: 'Neispravna lozinka. Preostao vam je 1 pokušaj.',
     password_confirmation_attempts_remaining: 'Neispravna lozinka. Preostalo pokušaja: {{remainingAttempts}}.',
     password_confirmation_session_ended:
-      'Vaša sesija je završena jer ste dosegnuli ograničenje pokušaja potvrde lozinke. Ponovno se prijavite za nastavak.',
+      'Vaša sesija je završena jer ste dosegnuli ograničenje pokušaja potvrde lozinke. Vaš je račun zaključan. Za otključavanje se obratite podršci.',
     phone_number_exists: 'Ovaj telefonski broj je zauzet. Molimo pokušajte s drugim.',
     protect_check_aborted: undefined,
     protect_check_already_resolved: undefined,
@@ -2415,6 +2415,10 @@ export const hrHR: LocalizationResource = {
         successMessage: 'E-pošta {{identifier}} je dodana vašem računu.',
       },
       emailLink: {
+        clientMismatch: {
+          subtitle:
+            'Za potvrdu ove adrese e-pošte otvorite poveznicu na uređaju i u pregledniku s kojeg ste je zatražili',
+        },
         formHint: 'Poruka s verifikacijskom poveznicom bit će poslana na ovu adresu e-pošte.',
         formSubtitle: 'Kliknite na verifikacijsku poveznicu u e-pošti poslanoj na {{identifier}}',
         formTitle: 'Verifikacijska poveznica',

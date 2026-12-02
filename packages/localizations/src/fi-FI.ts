@@ -2216,7 +2216,7 @@ export const fiFI: LocalizationResource = {
     password_confirmation_attempt_remaining: 'Väärä salasana. Sinulla on 1 yritys jäljellä.',
     password_confirmation_attempts_remaining: 'Väärä salasana. Sinulla on {{remainingAttempts}} yritystä jäljellä.',
     password_confirmation_session_ended:
-      'Istuntosi päättyi, koska saavutit salasanan vahvistusyritysten rajan. Kirjaudu uudelleen sisään jatkaaksesi.',
+      'Istuntosi päättyi, koska saavutit salasanan vahvistusyritysten rajan. Tilisi on lukittu. Ota yhteyttä tukeen lukituksen avaamiseksi.',
     phone_number_exists: 'Tämä puhelinnumero on jo käytössä. Kokeile toista.',
     protect_check_aborted: undefined,
     protect_check_already_resolved: undefined,
@@ -2413,6 +2413,9 @@ export const fiFI: LocalizationResource = {
         successMessage: 'Sähköpostiosoitteesi {{identifier}} on nyt lisätty tilillesi.',
       },
       emailLink: {
+        clientMismatch: {
+          subtitle: 'Vahvistaaksesi tämän sähköpostiosoitteen avaa linkki laitteella ja selaimella, josta pyysit sen',
+        },
         formHint: 'Vahvistuslinkki lähetetään tähän sähköpostiosoitteeseen.',
         formSubtitle: 'Käytä sähköpostiisi lähetettyä vahvistuslinkkiä',
         formTitle: 'Vahvistuslinkki',

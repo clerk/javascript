@@ -2206,7 +2206,7 @@ export const ruRU: LocalizationResource = {
     password_confirmation_attempt_remaining: 'Неверный пароль. У вас осталась 1 попытка.',
     password_confirmation_attempts_remaining: 'Неверный пароль. Осталось попыток: {{remainingAttempts}}.',
     password_confirmation_session_ended:
-      'Ваш сеанс завершён, так как вы достигли лимита попыток подтверждения пароля. Войдите снова, чтобы продолжить.',
+      'Ваш сеанс завершён, так как вы достигли лимита попыток подтверждения пароля. Ваша учётная запись заблокирована. Свяжитесь с поддержкой, чтобы разблокировать её.',
     phone_number_exists: 'Этот номер телефона уже занят. Пожалуйста, попробуйте другой.',
     protect_check_aborted: undefined,
     protect_check_already_resolved: undefined,
@@ -2403,6 +2403,10 @@ export const ruRU: LocalizationResource = {
         successMessage: 'Адрес электронной почты {{identifier}} был добавлен в вашу учетную запись.',
       },
       emailLink: {
+        clientMismatch: {
+          subtitle:
+            'Чтобы подтвердить этот адрес электронной почты, откройте ссылку на устройстве и в браузере, с которых вы её запросили.',
+        },
         formHint: 'На этот адрес электронной почты будет отправлена верификационная ссылка.',
         formSubtitle: 'Нажмите на верификационную ссылку в письме, отправленном на {{identifier}}',
         formTitle: 'Верификационная ссылка',

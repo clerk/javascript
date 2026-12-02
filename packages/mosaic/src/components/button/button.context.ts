@@ -11,6 +11,4 @@ type ButtonDefaults = Pick<ButtonProps, 'size' | 'shape' | 'variant' | 'color' |
   iconStyles?: StyleXStyles;
 };
 
-export const NO_BUTTON_DEFAULTS: ButtonDefaults = {};
-
-export const ButtonContext = React.createContext<ButtonDefaults>(NO_BUTTON_DEFAULTS);
+export const ButtonContext = React.createContext<ButtonDefaults | null>(null);

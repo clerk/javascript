@@ -4,7 +4,15 @@ import { FloatingFocusManager } from '@floating-ui/react';
 import React, { useEffect } from 'react';
 
 import { type FocusTarget, useFinalFocus } from '../hooks/use-focus-target';
-import { type ComponentProps, type DefaultProps, mergeProps, useRender } from '../utils';
+import {
+  acquireKeyboardInset,
+  type ComponentProps,
+  type DefaultProps,
+  guardKeyboardFocus,
+  guardKeyboardTouch,
+  mergeProps,
+  useRender,
+} from '../utils';
 import { DrawerAttrs, DrawerCssVars } from './css-vars';
 import { useDrawerContext } from './drawer-context';
 
@@ -38,6 +46,7 @@ export const DrawerPopup = React.forwardRef<HTMLDivElement, DrawerPopupProps>(fu
     transitionProps,
     drag,
     autoFocus,
+    repositionInputs,
     snapPoints,
     activeSnapPointIndex,
     snapRestOffset,
@@ -59,6 +68,21 @@ export const DrawerPopup = React.forwardRef<HTMLDivElement, DrawerPopupProps>(fu
     }
     popupRef.current?.style.setProperty(DrawerCssVars.snapOffset, `${snapRestOffset}px`);
   }, [popupRef, snapRestOffset]);
+
+  useEffect(() => {
+    const popup = popupRef.current;
+    if (!repositionInputs || !mounted || !popup) {
+      return;
+    }
+    const releaseInset = acquireKeyboardInset();
+    const releaseTouch = guardKeyboardTouch(popup);
+    const releaseFocus = guardKeyboardFocus(popup);
+    return () => {
+      releaseFocus();
+      releaseTouch();
+      releaseInset();
+    };
+  }, [popupRef, repositionInputs, mounted]);
 
   const ownProps = {
     tabIndex: -1,

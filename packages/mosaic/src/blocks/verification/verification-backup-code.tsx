@@ -92,7 +92,7 @@ export function VerificationBackupCode({
           </Field.Root>
         </Form>
       </Card.Content>
-      <Card.Footer>
+      <Card.Actions>
         {onCancel ? (
           <Button
             type='button'
@@ -112,7 +112,7 @@ export function VerificationBackupCode({
         >
           {messages.primaryActionLabel}
         </SubmitButton>
-      </Card.Footer>
+      </Card.Actions>
     </>
   );
 }

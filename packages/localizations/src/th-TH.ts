@@ -2187,7 +2187,7 @@ export const thTH: LocalizationResource = {
     password_confirmation_attempt_remaining: 'รหัสผ่านไม่ถูกต้อง คุณเหลือโอกาสอีก 1 ครั้ง',
     password_confirmation_attempts_remaining: 'รหัสผ่านไม่ถูกต้อง คุณเหลือโอกาสอีก {{remainingAttempts}} ครั้ง',
     password_confirmation_session_ended:
-      'เซสชันของคุณสิ้นสุดลงเนื่องจากคุณพยายามยืนยันรหัสผ่านครบตามจำนวนครั้งที่อนุญาตแล้ว โปรดลงชื่อเข้าใช้อีกครั้งเพื่อดำเนินการต่อ',
+      'เซสชันของคุณสิ้นสุดลงเนื่องจากคุณพยายามยืนยันรหัสผ่านครบตามจำนวนครั้งที่อนุญาตแล้ว บัญชีของคุณถูกล็อก โปรดติดต่อฝ่ายสนับสนุนเพื่อปลดล็อก',
     phone_number_exists: undefined,
     protect_check_aborted: undefined,
     protect_check_already_resolved: undefined,
@@ -2380,6 +2380,9 @@ export const thTH: LocalizationResource = {
         successMessage: 'อีเมล {{identifier}} ได้ถูกเพิ่มไปยังบัญชีของคุณแล้ว',
       },
       emailLink: {
+        clientMismatch: {
+          subtitle: 'เพื่อยืนยันที่อยู่อีเมลนี้ ให้เปิดลิงก์ในอุปกรณ์และเบราว์เซอร์ที่คุณใช้ขอลิงก์',
+        },
         formHint: 'อีเมลที่มีลิงก์ยืนยันจะถูกส่งไปยังที่อยู่อีเมลนี้',
         formSubtitle: 'คลิกที่ลิงก์ยืนยันในอีเมลที่ส่งไปยัง {{identifier}}',
         formTitle: 'ลิงก์ยืนยัน',

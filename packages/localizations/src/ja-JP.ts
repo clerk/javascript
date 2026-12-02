@@ -2213,7 +2213,7 @@ export const jaJP: LocalizationResource = {
     password_confirmation_attempt_remaining: 'パスワードが正しくありません。残り1回試行できます。',
     password_confirmation_attempts_remaining: 'パスワードが正しくありません。残り{{remainingAttempts}}回試行できます。',
     password_confirmation_session_ended:
-      'パスワード確認の試行回数の上限に達したため、セッションが終了しました。続行するには再度サインインしてください。',
+      'パスワード確認の試行回数の上限に達したため、セッションが終了しました。アカウントがロックされています。ロックを解除するには、サポートまでご連絡ください。',
     phone_number_exists: 'この電話番号は既に使用されています。別のものをお試しください。',
     protect_check_aborted: undefined,
     protect_check_already_resolved: undefined,
@@ -2406,6 +2406,9 @@ export const jaJP: LocalizationResource = {
         successMessage: 'メールアドレス{{identifier}}がアカウントに追加されました。',
       },
       emailLink: {
+        clientMismatch: {
+          subtitle: 'このメールアドレスを検証するには、リンクをリクエストしたデバイスとブラウザで開いてください',
+        },
         formHint: 'このメールアドレスには検証リンクが含まれたメールが送信されます。',
         formSubtitle: '{{identifier}}に送信されたメールの検証リンクをクリックしてください。',
         formTitle: '検証リンク',

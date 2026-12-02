@@ -241,7 +241,7 @@ function SuccessStep({
           </div>
         </Card.Content>
       ) : null}
-      <Card.Footer>
+      <Card.Actions>
         <SubmitButton
           ref={continueRef}
           type='button'
@@ -253,7 +253,7 @@ function SuccessStep({
         >
           {m.continue}
         </SubmitButton>
-      </Card.Footer>
+      </Card.Actions>
     </>
   );
 }

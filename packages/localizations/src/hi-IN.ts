@@ -2215,7 +2215,7 @@ export const hiIN: LocalizationResource = {
     password_confirmation_attempt_remaining: 'गलत पासवर्ड। आपके पास 1 प्रयास शेष है।',
     password_confirmation_attempts_remaining: 'गलत पासवर्ड। आपके पास {{remainingAttempts}} प्रयास शेष हैं।',
     password_confirmation_session_ended:
-      'पासवर्ड पुष्टि प्रयासों की सीमा पूरी होने के कारण आपका सत्र समाप्त हो गया है। जारी रखने के लिए फिर से साइन इन करें।',
+      'पासवर्ड पुष्टि प्रयासों की सीमा पूरी होने के कारण आपका सत्र समाप्त हो गया है। आपका खाता लॉक कर दिया गया है। इसे अनलॉक करने के लिए सहायता से संपर्क करें।',
     phone_number_exists: 'यह फोन नंबर पहले से लिया गया है। कृपया दूसरा प्रयास करें।',
     protect_check_aborted: undefined,
     protect_check_already_resolved: undefined,
@@ -2411,6 +2411,10 @@ export const hiIN: LocalizationResource = {
         successMessage: 'ईमेल {{identifier}} को आपके खाते में जोड़ दिया गया है।',
       },
       emailLink: {
+        clientMismatch: {
+          subtitle:
+            'इस ईमेल पते को सत्यापित करने के लिए, लिंक को उसी डिवाइस और ब्राउज़र पर खोलें जिससे आपने इसका अनुरोध किया था',
+        },
         formHint: 'इस ईमेल पते पर एक सत्यापन लिंक वाला ईमेल भेजा जाएगा।',
         formSubtitle: '{{identifier}} पर भेजे गए ईमेल में सत्यापन लिंक पर क्लिक करें',
         formTitle: 'सत्यापन लिंक',

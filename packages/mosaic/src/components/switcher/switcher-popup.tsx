@@ -33,7 +33,12 @@ export const SwitcherPopup = React.forwardRef<HTMLDivElement, SwitcherPopupProps
       xstyle={[styles.popup, xstyle]}
       {...rest}
     >
-      <Card.Root renderBranding={renderBranding}>{children}</Card.Root>
+      <Card.Root
+        renderBranding={renderBranding}
+        xstyle={styles.card}
+      >
+        {children}
+      </Card.Root>
     </Popover.Popup>
   );
 });

@@ -2203,7 +2203,7 @@ export const esUY: LocalizationResource = {
     password_confirmation_attempt_remaining: 'Contraseña incorrecta. Te queda 1 intento.',
     password_confirmation_attempts_remaining: 'Contraseña incorrecta. Te quedan {{remainingAttempts}} intentos.',
     password_confirmation_session_ended:
-      'Tu sesión finalizó porque alcanzaste el límite de intentos de confirmación de contraseña. Volvé a iniciar sesión para continuar.',
+      'Tu sesión finalizó porque alcanzaste el límite de intentos de confirmación de contraseña. Tu cuenta está bloqueada. Contactá al soporte para desbloquearla.',
     phone_number_exists: 'Este número de teléfono ya está en uso. Por favor, probá con otro.',
     protect_check_aborted: undefined,
     protect_check_already_resolved: undefined,
@@ -2397,6 +2397,10 @@ export const esUY: LocalizationResource = {
         successMessage: 'El correo {{identifier}} ha sido agregado a tu cuenta.',
       },
       emailLink: {
+        clientMismatch: {
+          subtitle:
+            'Para verificar este correo electrónico, abrí el enlace en el dispositivo y navegador desde el cual lo solicitaste',
+        },
         formHint: 'Se enviará un correo con un enlace de verificación a este correo electrónico.',
         formSubtitle: 'Hacé clic en el enlace de verificación enviado a {{identifier}}',
         formTitle: 'Enlace de verificación',
