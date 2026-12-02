@@ -45,7 +45,7 @@ When one screen replaces another on the same card or dialog, render both as step
 - **Name step kinds for what the user does,** not for what the screen looks like: `credential`, `code`, `choice`. Before adding a member to a kind, check the name still fits it (a passkey is a credential but not a secret).
 - **Hold the primary action while it runs.** A step's async action is a `SubmitButton` with `isPending` and a `pendingLabel`, and it stays pending until the next step renders. Every other action on the step takes `disabled={isPending}` (`reverification.view.tsx`).
 - **Mark what takes focus with `useFlowAutoFocus`.** Focus moves only for a step that transitions in, so a flow that opens on a step does not take focus.
-- **A multi-step flow gets derived props.** The view renders the `step`, `form` and flags the controller passes and does not work out the step itself. Every step's `Form` uses `id={form.id}` and the controller's `onSubmit`, and its footer action is a `SubmitButton form={form.id}`: `isPending={isTesting}` and `disabled={!canContinue}` on a middle step, `isPending={form.isSubmitting}` and `disabled={!form.canSubmit}` on the last. The controller side is in [Controllers → Multi-step flows](controllers.md#multi-step-flows).
+- **A multi-step flow gets derived props.** The view renders the `step`, `form` and flags the controller passes and does not work out the step itself. Every step's `Form` uses `id={form.id}` and the controller's `onSubmit`, and its `Card.Actions` holds a `SubmitButton form={form.id}`: `isPending={isTesting}` and `disabled={!canContinue}` on a middle step, `isPending={form.isSubmitting}` and `disabled={!form.canSubmit}` on the last. The controller side is in [Controllers → Multi-step flows](controllers.md#multi-step-flows).
 - A loading or error state of one screen is not a step, and neither is the skeleton shown before a feature has data. Those stay conditionals.
 
 The parts, data attributes and CSS variables are in `src/primitives/flow/README.md`.
@@ -54,15 +54,15 @@ The parts, data attributes and CSS variables are in `src/primitives/flow/README.
 
 Only the part that creates the surface renders `Card.Root`, and cards do not nest.
 
-| Layer   | Renders                                                        | Example                   |
-| ------- | -------------------------------------------------------------- | ------------------------- |
-| Surface | `Card.Root`, inside a dialog or popover when there is one      | `CreateOrganizationView`  |
-| Steps   | `Flow.Root` and its steps, no card                             | `CreateOrganizationSteps` |
-| Screen  | `Card.Header`, `Card.Banner`, `Card.Content` and `Card.Footer` | A step of the flow        |
+| Layer   | Renders                                                                        | Example                   |
+| ------- | ------------------------------------------------------------------------------ | ------------------------- |
+| Surface | `Card.Root`, inside a dialog or popover when there is one                      | `CreateOrganizationView`  |
+| Steps   | `Flow.Root` and its steps, no card                                             | `CreateOrganizationSteps` |
+| Screen  | `Card.Header`, `Card.Banner`, `Card.Content`, `Card.Actions` and `Card.Footer` | A step of the flow        |
 
 A feature's skeleton is a surface too. A feature another feature can embed exports its steps, and its view is `Card.Root` around them.
 
-Chrome that stays across steps goes under the surface, outside the flow. A step's `Card.Footer` must be a sibling of its `Card.Content`, so a step on a surface with a shared footer puts its submit button in `Card.Content` (`waitlist.view.tsx`).
+Chrome that stays across steps goes under the surface, outside the flow. A step's buttons go in its own `Card.Actions`, and text or links every step shares go in one `Card.Footer` on the surface (`waitlist.view.tsx`).
 
 ### Header or content
 
@@ -74,7 +74,7 @@ Chrome that stays across steps goes under the surface, outside the flow. A step'
 
 The controller owns the form with `useForm`, including what `canSubmit` allows, and passes `form` to the view whole. The view does not check values, call `preventDefault` or create the form's id. Worked example: `organization-profile-edit-name.dialog.tsx`.
 
-- **Wiring:** `Card.Content render={<Form id={form.id} onSubmit={form.handleSubmit} />}` holds the fields, and `Card.Footer` holds the cancel `Button` and a `SubmitButton form={form.id}` with `isPending={form.isSubmitting}`, `disabled={!form.canSubmit}` and `focusableWhenDisabled`.
+- **Wiring:** `Card.Content render={<Form id={form.id} onSubmit={form.handleSubmit} />}` holds the fields, and `Card.Actions` holds the cancel `Button` and a `SubmitButton form={form.id}` with `isPending={form.isSubmitting}`, `disabled={!form.canSubmit}` and `focusableWhenDisabled`.
 - **Fields:** `Field.Root` takes `disabled={form.isSubmitting}` and `invalid` from the field's feedback, and the input spreads `form.register(name)`.
 - **Errors:** a form-level error goes in `Card.Banner role='alert'`, and a field error in `Field.Feedback`.
 - **Focus:** `initialFocus` on `Dialog.Popup` covers the step a dialog opens on, and `useFlowAutoFocus` covers each step entered after it. A field that can be either uses both.
@@ -123,6 +123,7 @@ A block is a view fragment that owns one piece of state nothing outside it can u
 - `blocks/destructive` (`Destructive`) holds the half-typed confirmation phrase and compares it.
 - `blocks/confirmation` (`Confirmation`) is a confirm step with no typed phrase.
 - `blocks/avatar-upload` (`AvatarUpload`) is an avatar or logo picker. Its parts share the file input, so the caller places them in its own layout.
+- `blocks/application-logo` (`ApplicationLogo`) is the application's logo in `Card.Media`, linked to the home URL when there is one. It removes itself when the image fails to load. The model gets its props from `applicationLogo(displayConfig)` and the view renders it before `Card.Header`.
 - `blocks/verification` holds the steps that verify a factor, such as `VerificationCode`. Each renders the inside of a card and takes its copy as `messages`, so reverification and sign-in show them with their own strings.
 - `blocks/auth` holds the screens sign-in and sign-up share, such as `AuthEmailLink`. Each renders the inside of a card and takes its copy as `messages`, so sign-up shows them with its own strings.
 

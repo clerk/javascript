@@ -2217,7 +2217,7 @@ export const viVN: LocalizationResource = {
     password_confirmation_attempt_remaining: 'Mật khẩu không đúng. Bạn còn 1 lần thử.',
     password_confirmation_attempts_remaining: 'Mật khẩu không đúng. Bạn còn {{remainingAttempts}} lần thử.',
     password_confirmation_session_ended:
-      'Phiên của bạn đã kết thúc vì bạn đã đạt đến giới hạn số lần xác nhận mật khẩu. Hãy đăng nhập lại để tiếp tục.',
+      'Phiên của bạn đã kết thúc vì bạn đã đạt đến giới hạn số lần xác nhận mật khẩu. Tài khoản của bạn đã bị khóa. Vui lòng liên hệ hỗ trợ để mở khóa.',
     password_reset_required: 'Bạn cần đặt lại mật khẩu trước khi có thể sử dụng lại.',
     phone_number_exists: undefined,
     protect_check_aborted: undefined,

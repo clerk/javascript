@@ -2206,7 +2206,7 @@ export const plPL: LocalizationResource = {
     password_confirmation_attempt_remaining: 'Nieprawidłowe hasło. Pozostała 1 próba.',
     password_confirmation_attempts_remaining: 'Nieprawidłowe hasło. Pozostałe próby: {{remainingAttempts}}.',
     password_confirmation_session_ended:
-      'Twoja sesja została zakończona, ponieważ osiągnięto limit prób potwierdzenia hasła. Zaloguj się ponownie, aby kontynuować.',
+      'Twoja sesja została zakończona, ponieważ osiągnięto limit prób potwierdzenia hasła. Twoje konto zostało zablokowane. Skontaktuj się z pomocą, aby je odblokować.',
     password_reset_required: 'Przed ponownym użyciem hasła musisz je zresetować.',
     phone_number_exists: 'Numer telefonu jest już zajęty. Proszę spróbować innego.',
     protect_check_aborted: undefined,

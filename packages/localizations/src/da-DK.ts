@@ -2194,7 +2194,7 @@ export const daDK: LocalizationResource = {
     password_confirmation_attempt_remaining: 'Forkert adgangskode. Du har 1 forsøg tilbage.',
     password_confirmation_attempts_remaining: 'Forkert adgangskode. Du har {{remainingAttempts}} forsøg tilbage.',
     password_confirmation_session_ended:
-      'Din session er afsluttet, fordi du har nået grænsen for forsøg på at bekræfte adgangskoden. Log ind igen for at fortsætte.',
+      'Din session er afsluttet, fordi du har nået grænsen for forsøg på at bekræfte adgangskoden. Din konto er låst. Kontakt support for at få den låst op.',
     password_reset_required: 'Du skal nulstille din adgangskode, før du kan bruge den igen.',
     phone_number_exists: 'Dette telefonnummer er allerede taget. Prøv et andet.',
     protect_check_aborted: undefined,

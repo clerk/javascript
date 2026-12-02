@@ -97,7 +97,7 @@ function ChooseStep({ error, onCreateOrganization, ...rows }: ChooseStepProps) {
         />
       </Card.Content>
       {onCreateOrganization ? (
-        <Card.Footer>
+        <Card.Actions>
           <Button
             ref={createButton}
             variant='outline'
@@ -110,7 +110,7 @@ function ChooseStep({ error, onCreateOrganization, ...rows }: ChooseStepProps) {
             <Icon glyph={Plus} />
             {m.createOrganization}
           </Button>
-        </Card.Footer>
+        </Card.Actions>
       ) : null}
     </>
   );

@@ -2225,7 +2225,7 @@ export const isIS: LocalizationResource = {
     password_confirmation_attempt_remaining: 'Rangt lykilorð. Þú átt 1 tilraun eftir.',
     password_confirmation_attempts_remaining: 'Rangt lykilorð. Þú átt {{remainingAttempts}} tilraunir eftir.',
     password_confirmation_session_ended:
-      'Lotunni þinni lauk vegna þess að þú náðir hámarksfjölda tilrauna til að staðfesta lykilorð. Skráðu þig inn aftur til að halda áfram.',
+      'Lotunni þinni lauk vegna þess að þú náðir hámarksfjölda tilrauna til að staðfesta lykilorð. Aðgangnum þínum hefur verið læst. Hafðu samband við stuðning til að aflæsa honum.',
     password_reset_required: 'Þú þarft að endurstilla lykilorðið þitt áður en þú getur notað það aftur.',
     phone_number_exists: 'Þetta símanúmer er þegar í notkun. Vinsamlegast reyndu annað.',
     protect_check_aborted: undefined,

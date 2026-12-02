@@ -18,6 +18,17 @@ afterAll(() => {
 });
 
 describe('Client Singleton', () => {
+  it('moves the revision when marked stale and stays stale across fromJSON', () => {
+    const revision = Client.getRevision();
+
+    Client.markClientStale();
+    expect(Client.getRevision()).toBeGreaterThan(revision);
+
+    Client.getOrCreateInstance().fromJSON({ object: 'client', id: 'client_1', sessions: [] } as any);
+    expect(Client.isClientStale()).toBe(true);
+    Client.clearInstance();
+  });
+
   describe('__internal_sendCaptchaToken', () => {
     it('sends captcha token', async () => {
       const user = createUser({ first_name: 'John', last_name: 'Doe', id: 'user_1' });

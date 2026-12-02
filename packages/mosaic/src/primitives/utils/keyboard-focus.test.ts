@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { guardKeyboardFocus } from '../keyboard-focus';
+import { guardKeyboardFocus } from './keyboard-focus';
 
 class FakeViewport extends EventTarget {
   height = 768;

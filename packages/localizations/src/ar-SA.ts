@@ -2192,7 +2192,7 @@ export const arSA: LocalizationResource = {
     password_confirmation_attempt_remaining: 'كلمة المرور غير صحيحة. لديك محاولة واحدة متبقية.',
     password_confirmation_attempts_remaining: 'كلمة المرور غير صحيحة. عدد المحاولات المتبقية: {{remainingAttempts}}.',
     password_confirmation_session_ended:
-      'انتهت جلستك لأنك وصلت إلى الحد الأقصى لمحاولات تأكيد كلمة المرور. سجّل الدخول مرة أخرى للمتابعة.',
+      'انتهت جلستك لأنك وصلت إلى الحد الأقصى لمحاولات تأكيد كلمة المرور. تم قفل حسابك. يرجى التواصل مع الدعم لإلغاء قفله.',
     password_reset_required: 'يجب عليك إعادة تعيين كلمة المرور قبل أن تتمكن من استخدامها مرة أخرى.',
     phone_number_exists: 'هذا الرقم مأخوذ الرجاء أختيار رقم آخر',
     protect_check_aborted: undefined,

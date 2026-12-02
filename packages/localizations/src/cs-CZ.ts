@@ -2209,7 +2209,7 @@ export const csCZ: LocalizationResource = {
     password_confirmation_attempt_remaining: 'Nesprávné heslo. Zbývá vám 1 pokus.',
     password_confirmation_attempts_remaining: 'Nesprávné heslo. Počet zbývajících pokusů: {{remainingAttempts}}.',
     password_confirmation_session_ended:
-      'Vaše relace byla ukončena, protože jste dosáhli limitu pokusů o potvrzení hesla. Pro pokračování se znovu přihlaste.',
+      'Vaše relace byla ukončena, protože jste dosáhli limitu pokusů o potvrzení hesla. Váš účet je uzamčen. Pro jeho odemčení kontaktujte podporu.',
     password_reset_required: 'Než budete moci heslo znovu použít, musíte ho resetovat.',
     phone_number_exists: 'Toto telefonní číslo se používá. Zkuste prosím jiný.',
     protect_check_aborted: undefined,

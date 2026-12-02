@@ -2210,7 +2210,7 @@ export const caES: LocalizationResource = {
     password_confirmation_attempt_remaining: 'Contrasenya incorrecta. Et queda 1 intent.',
     password_confirmation_attempts_remaining: 'Contrasenya incorrecta. Et queden {{remainingAttempts}} intents.',
     password_confirmation_session_ended:
-      "La teva sessió ha finalitzat perquè has arribat al límit d'intents de confirmació de la contrasenya. Torna a iniciar sessió per continuar.",
+      "La teva sessió ha finalitzat perquè has arribat al límit d'intents de confirmació de la contrasenya. El teu compte està bloquejat. Contacta amb el suport per desbloquejar-lo.",
     password_reset_required: 'Has de restablir la contrasenya abans de poder tornar-la a utilitzar.',
     phone_number_exists: "Aquest número de telèfon ja està en ús. Si us plau, prova'n un altre.",
     protect_check_aborted: undefined,

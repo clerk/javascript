@@ -1,27 +1,18 @@
-import { canScrollToward, opensKeyboard } from '../../primitives/utils';
+import { opensKeyboard } from './dom';
 
 const TAP_SLOP = 10;
 
-/** A native slider, or anything that opts out of the browser's panning to take the drag itself. */
-function handlesOwnDrag(element: Element): boolean {
-  if (element instanceof HTMLInputElement && element.type === 'range') {
-    return true;
-  }
-  const { touchAction } = getComputedStyle(element);
-  return touchAction === 'none' || touchAction === 'pinch-zoom';
-}
-
 /**
- * The dialog's touch handling around an on-screen keyboard, attached to its track.
+ * Touch handling around an on-screen keyboard, attached to the element that holds the fields: a
+ * dialog's track or a drawer's popup.
  *
  * - A tap on a text field focuses it without the browser's reveal pan. iOS's pan stops at the end
  *   of the locked page and leaves the field under the keyboard; the keyboard inset lifts the
- *   dialog instead.
+ *   overlay instead.
  * - Tapping a submit button leaves focus on the field, so the keyboard stays up while the form
  *   submits and through to whatever field comes next.
- * - A one-finger drag is cancelled unless something under it can scroll that way or takes the drag
- *   itself. With the keyboard up, iOS would otherwise pan the visual viewport over the page; with
- *   it down, the drag would only rubber-band the scroll-locked page.
+ *
+ * Cancelling a drag that would pan the page is the scroll lock's job (`useScrollLock`).
  */
 export function guardKeyboardTouch(element: HTMLElement): () => void {
   let startX = 0;
@@ -37,18 +28,7 @@ export function guardKeyboardTouch(element: HTMLElement): () => void {
     if (!touch) {
       return;
     }
-    const deltaX = touch.clientX - startX;
-    const deltaY = touch.clientY - startY;
-    moved ||= event.touches.length > 1 || Math.hypot(deltaX, deltaY) >= TAP_SLOP;
-    if (event.touches.length > 1 || !event.cancelable) {
-      return;
-    }
-    for (let node = event.target instanceof Element ? event.target : null; node; node = node.parentElement) {
-      if (handlesOwnDrag(node) || canScrollToward(node, deltaX, deltaY)) {
-        return;
-      }
-    }
-    event.preventDefault();
+    moved ||= event.touches.length > 1 || Math.hypot(touch.clientX - startX, touch.clientY - startY) >= TAP_SLOP;
   };
   const onTouchEnd = (event: TouchEvent) => {
     const target = event.target;
@@ -68,7 +48,7 @@ export function guardKeyboardTouch(element: HTMLElement): () => void {
     target.focus({ preventScroll: true });
   };
   element.addEventListener('touchstart', onTouchStart, { passive: true });
-  element.addEventListener('touchmove', onTouchMove, { passive: false });
+  element.addEventListener('touchmove', onTouchMove, { passive: true });
   element.addEventListener('touchend', onTouchEnd);
   return () => {
     element.removeEventListener('touchstart', onTouchStart);

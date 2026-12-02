@@ -2187,7 +2187,7 @@ export const kkKZ: LocalizationResource = {
     password_confirmation_attempt_remaining: 'Құпиясөз қате. Сізде 1 әрекет қалды.',
     password_confirmation_attempts_remaining: 'Құпиясөз қате. Сізде {{remainingAttempts}} әрекет қалды.',
     password_confirmation_session_ended:
-      'Құпиясөзді растау әрекеттерінің шегіне жеткендіктен, сеансыңыз аяқталды. Жалғастыру үшін қайта кіріңіз.',
+      'Құпиясөзді растау әрекеттерінің шегіне жеткендіктен, сеансыңыз аяқталды. Есептік жазбаңыз құлыпталды. Құлыпты ашу үшін қолдау қызметіне хабарласыңыз.',
     password_reset_required: 'Құпия сөзді қайта пайдалану үшін алдымен оны қалпына келтіруіңіз керек.',
     phone_number_exists: 'Бұл телефон нөмірі тіркелген. Басқасын қолданыңыз.',
     protect_check_aborted: undefined,

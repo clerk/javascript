@@ -2195,7 +2195,7 @@ export const ukUA: LocalizationResource = {
     password_confirmation_attempt_remaining: 'Неправильний пароль. У вас залишилася 1 спроба.',
     password_confirmation_attempts_remaining: 'Неправильний пароль. Залишилося спроб: {{remainingAttempts}}.',
     password_confirmation_session_ended:
-      'Ваш сеанс завершено, оскільки ви досягли ліміту спроб підтвердження пароля. Увійдіть знову, щоб продовжити.',
+      'Ваш сеанс завершено, оскільки ви досягли ліміту спроб підтвердження пароля. Ваш обліковий запис заблоковано. Зверніться до служби підтримки, щоб розблокувати його.',
     password_reset_required: 'Вам потрібно скинути пароль, перш ніж ви зможете використовувати його знову.',
     phone_number_exists: 'Цей номер телефону вже використовується. Спробуйте інший.',
     protect_check_aborted: undefined,

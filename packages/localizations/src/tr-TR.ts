@@ -2201,7 +2201,7 @@ export const trTR: LocalizationResource = {
     password_confirmation_attempt_remaining: 'Hatalı şifre. 1 deneme hakkınız kaldı.',
     password_confirmation_attempts_remaining: 'Hatalı şifre. {{remainingAttempts}} deneme hakkınız kaldı.',
     password_confirmation_session_ended:
-      'Şifre doğrulama deneme sınırına ulaştığınız için oturumunuz sona erdi. Devam etmek için tekrar giriş yapın.',
+      'Şifre doğrulama deneme sınırına ulaştığınız için oturumunuz sona erdi. Hesabınız kilitlendi. Kilidi açmak için destek ekibiyle iletişime geçin.',
     password_reset_required: 'Şifrenizi tekrar kullanabilmek için önce sıfırlamanız gerekiyor.',
     phone_number_exists: 'Bu telefon numarası zaten kullanılıyor. Lütfen başka bir numara deneyin.',
     protect_check_aborted: undefined,

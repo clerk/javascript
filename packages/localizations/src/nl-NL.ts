@@ -2198,7 +2198,7 @@ export const nlNL: LocalizationResource = {
     password_confirmation_attempt_remaining: 'Onjuist wachtwoord. Je hebt nog 1 poging.',
     password_confirmation_attempts_remaining: 'Onjuist wachtwoord. Je hebt nog {{remainingAttempts}} pogingen.',
     password_confirmation_session_ended:
-      'Je sessie is beëindigd omdat je het maximale aantal pogingen voor wachtwoordbevestiging hebt bereikt. Log opnieuw in om door te gaan.',
+      'Je sessie is beëindigd omdat je het maximale aantal pogingen voor wachtwoordbevestiging hebt bereikt. Je account is vergrendeld. Neem contact op met de ondersteuning om het te ontgrendelen.',
     password_reset_required: 'Je moet je wachtwoord resetten voordat je het weer kunt gebruiken.',
     phone_number_exists: 'Dit telefoonnummer is al in gebruik. Probeer een ander nummer.',
     protect_check_aborted: undefined,
