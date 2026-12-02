@@ -1,7 +1,7 @@
 ---
 id: 5
 title: "Give the profiles legacy's URL shape and no opening-page prop"
-summary: "The first page in navigation order is the root with no segment; every other page has legacy's segment, api-keys for apiKeys. Ids stay the API; the mapping lives in the profile layer. There is no defaultPage: a modal opens on the page passed to open."
+summary: "The first page in navigation order is the root with no segment; every other page keeps legacy's segment, api-keys for apiKeys. Ids stay the API; the mapping lives in the profile layer. No defaultPage: a modal opens on the page open names."
 status: accepted
 implementation: shipped
 implementation_note: "src/features/profile-pages; the profiles' modal surfaces write pageParts(options.page) on open."
@@ -41,3 +41,4 @@ First page as root, legacy segments for the rest, mapping in the profile layer, 
 
 - **2026-11-06**: Accepted.
 - **2026-11-06**: Amended after review: the first page is the scope's `root`; unknown page ids show the fallback instead of routing.
+- **2026-12-01**: Summary shortened to the 240-character limit.
