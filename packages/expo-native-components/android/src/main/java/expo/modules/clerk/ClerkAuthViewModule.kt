@@ -12,6 +12,9 @@ import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
@@ -21,6 +24,7 @@ import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.clerk.api.Clerk
 import com.clerk.api.FrameworkIntegrationApi
+import com.clerk.api.auth.types.Strategy
 import com.clerk.api.ui.ClerkDesign
 import com.clerk.api.ui.ClerkTheme
 import com.clerk.ui.auth.AuthMode
@@ -40,15 +44,17 @@ private fun debugLog(tag: String, message: String) {
 }
 
 class ClerkAuthNativeView(context: Context, appContext: AppContext) : ClerkComposeNativeViewHost(context, appContext) {
-  var isDismissible: Boolean = true
-  var logoMaxHeight: Float? = null
-  var mode: String? = null
-  var logoView: View? = null
-    private set
-  var hostBackButton: Boolean = false
+  var isDismissible: Boolean by mutableStateOf(true)
+  var preferredEmailStrategy: String? by mutableStateOf(null)
+  var logoMaxHeight: Float? by mutableStateOf(null)
+  var mode: String? by mutableStateOf(null)
+  private var logoViewState by mutableStateOf<View?>(null)
+  val logoView: View?
+    get() = logoViewState
+  var hostBackButton: Boolean by mutableStateOf(false)
 
-  private var logoWidth = 0
-  private var logoHeight = 0
+  private var logoWidth by mutableIntStateOf(0)
+  private var logoHeight by mutableIntStateOf(0)
   private val logoLayoutListener =
     View.OnLayoutChangeListener { view, left, top, right, bottom, _, _, _, _ ->
       val width = right - left
@@ -120,6 +126,7 @@ class ClerkAuthNativeView(context: Context, appContext: AppContext) : ClerkCompo
         { ReactLogoView(view = view, width = logoWidth, height = logoHeight) }
       },
       mode = authMode(mode),
+      preferredEmailStrategy = emailStrategy(preferredEmailStrategy),
       isDismissible = isDismissible,
       onDismiss = ::sendDismissEvent,
       onAuthComplete = {
@@ -129,9 +136,9 @@ class ClerkAuthNativeView(context: Context, appContext: AppContext) : ClerkCompo
   }
 
   fun setLogoView(view: View) {
-    if (logoView === view) return
-    logoView?.removeOnLayoutChangeListener(logoLayoutListener)
-    logoView = view
+    if (logoViewState === view) return
+    logoViewState?.removeOnLayoutChangeListener(logoLayoutListener)
+    logoViewState = view
     logoWidth = view.width
     logoHeight = view.height
     view.addOnLayoutChangeListener(logoLayoutListener)
@@ -139,9 +146,9 @@ class ClerkAuthNativeView(context: Context, appContext: AppContext) : ClerkCompo
   }
 
   fun removeLogoView(view: View) {
-    if (logoView !== view) return
+    if (logoViewState !== view) return
     view.removeOnLayoutChangeListener(logoLayoutListener)
-    logoView = null
+    logoViewState = null
     logoWidth = 0
     logoHeight = 0
     setupView()
@@ -169,6 +176,9 @@ class ClerkAuthNativeView(context: Context, appContext: AppContext) : ClerkCompo
     "signUp" -> AuthMode.SignUp
     else -> AuthMode.SignInOrUp
   }
+
+  private fun emailStrategy(strategy: String?): Strategy? =
+    listOf(Strategy.EmailCode, Strategy.EmailLink).firstOrNull { it.value == strategy }
 }
 
 @Composable
@@ -223,6 +233,10 @@ class ClerkAuthViewModule : Module() {
 
       Prop("isDismissible") { view: ClerkAuthNativeView, isDismissible: Boolean ->
         view.isDismissible = isDismissible
+      }
+
+      Prop("preferredEmailStrategy") { view: ClerkAuthNativeView, preferredEmailStrategy: String? ->
+        view.preferredEmailStrategy = preferredEmailStrategy
       }
 
       Prop("logoMaxHeight") { view: ClerkAuthNativeView, logoMaxHeight: Float? ->

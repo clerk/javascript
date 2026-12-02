@@ -5,7 +5,7 @@ interface Screen {
   getByTestId(id: string): Locator;
   getByText(text: string | RegExp): Locator;
   getByLabel(text: string): Locator;
-  getByRole(role: 'textbox'): Locator;
+  getByRole(role: 'textbox' | 'button', options?: { name?: string }): Locator;
   getByDisplayValue(value: string): Locator;
   tapAt(point: { x: number; y: number }): Promise<void>;
 }
@@ -34,6 +34,7 @@ export function nativeAuth(screen: Screen, platform: string) {
     passwordLabel: screen.getByText('Enter your password'),
     passwordField: screen.getByRole('textbox').last(),
     passwordContinue: ios ? screen.getByTestId('clerk.auth.signIn.continue') : screen.getByText('Continue'),
+    openEmailApp: ios ? screen.getByRole('button', { name: 'Open email app' }) : screen.getByText('Open email app'),
     codeScreen: ios ? screen.getByTestId('clerk.auth.signIn.code') : screen.getByText('Check your email'),
     codeField: ios ? screen.getByTestId('clerk.auth.signIn.code') : screen.getByRole('textbox').last(),
   };
@@ -97,6 +98,7 @@ export async function signInWithPassword(
 
 export function homeLinks(screen: Screen) {
   return {
+    signInPreferringEmailCode: screen.getByTestId('e2e.auth.signInPreferringEmailCode'),
     nativeAuth: screen.getByTestId('e2e.home.nativeAuth'),
     authLogo: screen.getByTestId('e2e.home.authLogo'),
     customSignIn: screen.getByTestId('e2e.home.customSignIn'),
