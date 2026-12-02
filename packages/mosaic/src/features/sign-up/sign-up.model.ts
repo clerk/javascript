@@ -15,7 +15,7 @@ import {
 } from '@clerk/shared/internal/clerk-js/signUpFormFields';
 import { __internal_useClerkSignal, useClerk, useSession } from '@clerk/shared/react';
 import type { ClerkAPIError, SessionTask, SignUpFutureResource, SignUpInitialValues } from '@clerk/shared/types';
-import { useMemo } from 'react';
+import { useMemo, useRef } from 'react';
 
 import type { AuthActionBlockedDetails } from '../../blocks/auth';
 import type { FieldFeedback, FormFieldErrors } from '../../components/form';
@@ -167,6 +167,7 @@ export function useSignUpModel({
   const supportEmail = useMosaicSupportEmail();
   const { signUp } = __internal_useClerkSignal('signUp');
   const { session } = useSession();
+  const lastCreated = useRef<string | undefined>(undefined);
   const passwordMessages = useMessages('userProfile').password;
   const genericError = useMessages('errors').generic;
   const locale = useLocale();
@@ -250,6 +251,12 @@ export function useSignUpModel({
     legalAccepted: values.legalAccepted,
     unsafeMetadata,
   });
+
+  const fingerprint = ({ password: _password, ...params }: ReturnType<typeof details>) =>
+    JSON.stringify([signUp.id, params]);
+
+  const isResubmit = (params: ReturnType<typeof details>) =>
+    signUp.status === 'complete' && lastCreated.current === fingerprint(params);
 
   const usernameBounds = {
     min_length: userSettings.usernameSettings.min_length,
@@ -387,10 +394,12 @@ export function useSignUpModel({
       continueLegalConsent: signUp.missingFields.includes('legal_accepted') ? legalConsent : undefined,
       validatePassword,
       create: async values => {
-        if (signUp.status === 'complete') {
+        const params = details(values);
+        if (isResubmit(params)) {
           return next(signUp);
         }
-        const result = await signUp.create(details(values));
+        const result = await signUp.create(params);
+        lastCreated.current = fingerprint(params);
         const blocked = blockedBy(result.error);
         if (blocked) {
           return { type: 'blocked', details: blocked };

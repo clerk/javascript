@@ -720,6 +720,29 @@ describe('SignUp', () => {
       expect(fapi.signUp.updates).toHaveLength(1);
     });
 
+    it('creates the sign-up again with the new email when the user changes it after the activation failed', async () => {
+      const { fapi, user, navigate } = await renderSignUp(
+        { environment: environment({ attributes: { email_address: { required: true, verify_at_sign_up: false } } }) },
+        {},
+        { signUpFallbackRedirectUrl: '/welcome' },
+      );
+      const activation = holdRequests('post', ACTIVATION);
+      await submitStart(user);
+      await waitFor(() => expect(activation.requests).toHaveLength(1));
+      activation.fail('form_param_invalid', ACTIVATION_ERROR);
+      await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent(ACTIVATION_ERROR));
+      const retry = holdRequests('post', ACTIVATION);
+
+      await user.clear(emailField());
+      await user.type(emailField(), OTHER_EMAIL);
+      await user.click(continueButton());
+      await waitFor(() => expect(retry.requests).toHaveLength(1));
+      retry.release();
+
+      await waitFor(() => expect(navigate).toHaveBeenCalledWith(expect.stringContaining('/welcome')));
+      expect(fapi.signUp.creations.map(body => body.get('email_address'))).toEqual([EMAIL, OTHER_EMAIL]);
+    });
+
     it('drops the activation error when the user goes back to edit the address', async () => {
       const { user } = await renderSignUp();
       await failActivation(user);
