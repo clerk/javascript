@@ -284,8 +284,11 @@ export const styles = stylex.create({
     marginBlockStart: 'auto',
   },
 
-  footerSlot: {
-    display: 'contents',
+  contentPanel: {
+    flex: '1',
+    display: { default: 'flex', ':where([hidden])': 'none' },
+    flexDirection: 'column',
+    minHeight: 0,
   },
 
   footer: {
@@ -295,6 +298,18 @@ export const styles = stylex.create({
     borderBlockStartStyle: 'solid',
     borderBlockStartWidth: '1px',
     flexShrink: 0,
+  },
+
+  steps: {
+    flex: '1',
+    display: 'flex',
+    flexDirection: 'column',
+    minHeight: 0,
+  },
+
+  step: {
+    flex: '1',
+    minHeight: 0,
   },
 
   footerInline: {
@@ -349,17 +364,6 @@ export const styles = stylex.create({
   contentBody: {
     marginInline: 'auto',
     maxInlineSize: CONTENT_MAX_WIDTH,
-  },
-
-  subPageTitle: {
-    alignItems: 'flex-start',
-    display: 'flex',
-    flexDirection: 'column',
-  },
-
-  subPageBack: {
-    marginBlockEnd: space['2'],
-    marginInlineStart: `calc(-1 * ${space['2']})`,
   },
 });
 

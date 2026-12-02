@@ -48,26 +48,28 @@ export function UserProfileBillingPanelView({
 }: UserProfileBillingPanelViewProps): ReactElement {
   return (
     <Panel.Root render={<div {...themeProps('user-profile-billing-panel')} />}>
-      <Panel.Title>Billing</Panel.Title>
-      <Panel.Sections>
-        <UserProfileSubscriptionSectionView
-          subscription={subscription}
-          onChangePlan={onChangePlan}
-        />
-        <UserProfilePaymentMethodsSectionView
-          paymentMethods={paymentMethods}
-          onAdd={onAddPaymentMethod}
-          onMakeDefault={onMakeDefaultPaymentMethod}
-          onRemove={onRemovePaymentMethod}
-        />
-        <UserProfileBillingHistorySectionView
-          items={historyItems}
-          pagination={historyPagination}
-          onPageChange={onBillingHistoryPageChange}
-          onPageSizeChange={onBillingHistoryPageSizeChange}
-          onView={onViewInvoice}
-        />
-      </Panel.Sections>
+      <Panel.Body>
+        <Panel.Title>Billing</Panel.Title>
+        <Panel.Sections>
+          <UserProfileSubscriptionSectionView
+            subscription={subscription}
+            onChangePlan={onChangePlan}
+          />
+          <UserProfilePaymentMethodsSectionView
+            paymentMethods={paymentMethods}
+            onAdd={onAddPaymentMethod}
+            onMakeDefault={onMakeDefaultPaymentMethod}
+            onRemove={onRemovePaymentMethod}
+          />
+          <UserProfileBillingHistorySectionView
+            items={historyItems}
+            pagination={historyPagination}
+            onPageChange={onBillingHistoryPageChange}
+            onPageSizeChange={onBillingHistoryPageSizeChange}
+            onView={onViewInvoice}
+          />
+        </Panel.Sections>
+      </Panel.Body>
     </Panel.Root>
   );
 }

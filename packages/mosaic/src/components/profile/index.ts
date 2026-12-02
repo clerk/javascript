@@ -18,11 +18,9 @@ export type {
   ProfileContentPanelProps,
   ProfileContentProps,
   ProfileElevation,
-  ProfileFooterProps,
   ProfileNavGroupProps,
   ProfileNavItemProps,
   ProfileNavProps,
   ProfileRootProps,
-  ProfileSubPageProps,
   ProfileTitleProps,
 } from './profile';

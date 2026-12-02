@@ -10,9 +10,6 @@ export interface ProfilePage {
   label: string;
   icon: ReactNode;
   content: ReactNode;
-  subPage?: string | null;
-  onSubPageChange?: (subPage: string | null) => void;
-  subPageDirection?: 1 | -1;
 }
 
 /** A run of pages in the navigation. A labelled group is set apart under its label. */
@@ -66,27 +63,14 @@ export const ProfilePagesView = React.forwardRef<HTMLDivElement, ProfilePagesVie
         )}
       </Profile.Nav>
       <Profile.Content>
-        {pages.map(page =>
-          page.subPage !== undefined && page.onSubPageChange !== undefined ? (
-            <Profile.ContentPanel
-              key={page.id}
-              value={page.id}
-              label={page.label}
-              subPage={page.subPage}
-              onSubPageChange={page.onSubPageChange}
-              subPageDirection={page.subPageDirection}
-            >
-              {page.content}
-            </Profile.ContentPanel>
-          ) : (
-            <Profile.ContentPanel
-              key={page.id}
-              value={page.id}
-            >
-              {page.content}
-            </Profile.ContentPanel>
-          ),
-        )}
+        {pages.map(page => (
+          <Profile.ContentPanel
+            key={page.id}
+            value={page.id}
+          >
+            {page.content}
+          </Profile.ContentPanel>
+        ))}
       </Profile.Content>
     </Profile.Root>
   );

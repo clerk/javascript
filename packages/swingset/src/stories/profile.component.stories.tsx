@@ -48,8 +48,10 @@ const pages = [
 function Placeholder({ title }: { title: string }) {
   return (
     <Panel.Root>
-      <Panel.Title>{title}</Panel.Title>
-      <Text>Content for the {title.toLowerCase()} page.</Text>
+      <Panel.Body>
+        <Panel.Title>{title}</Panel.Title>
+        <Text>Content for the {title.toLowerCase()} page.</Text>
+      </Panel.Body>
     </Panel.Root>
   );
 }
@@ -117,41 +119,43 @@ const stubSections: Record<string, { title: string; rows: { label: string; descr
 function StubPage({ id, title }: { id: string; title: string }) {
   return (
     <Panel.Root>
-      <Panel.Title>{title}</Panel.Title>
-      <Panel.Sections>
-        {stubSections[id]?.map(section => (
-          <Section.Root key={section.title}>
-            <Section.Group>
-              <Section.Header>
-                <Section.Content>
-                  <Section.Title>{section.title}</Section.Title>
-                </Section.Content>
-              </Section.Header>
-              <Section.Body>
-                {section.rows.map(row => (
-                  <Section.Row key={row.label}>
-                    <Section.Item>
-                      <Section.Content>
-                        <Section.Label>{row.label}</Section.Label>
-                        <Section.Description>{row.description}</Section.Description>
-                      </Section.Content>
-                      <Section.Actions>
-                        <Button
-                          color='neutral'
-                          size='sm'
-                          variant='outline'
-                        >
-                          Edit
-                        </Button>
-                      </Section.Actions>
-                    </Section.Item>
-                  </Section.Row>
-                ))}
-              </Section.Body>
-            </Section.Group>
-          </Section.Root>
-        ))}
-      </Panel.Sections>
+      <Panel.Body>
+        <Panel.Title>{title}</Panel.Title>
+        <Panel.Sections>
+          {stubSections[id]?.map(section => (
+            <Section.Root key={section.title}>
+              <Section.Group>
+                <Section.Header>
+                  <Section.Content>
+                    <Section.Title>{section.title}</Section.Title>
+                  </Section.Content>
+                </Section.Header>
+                <Section.Body>
+                  {section.rows.map(row => (
+                    <Section.Row key={row.label}>
+                      <Section.Item>
+                        <Section.Content>
+                          <Section.Label>{row.label}</Section.Label>
+                          <Section.Description>{row.description}</Section.Description>
+                        </Section.Content>
+                        <Section.Actions>
+                          <Button
+                            color='neutral'
+                            size='sm'
+                            variant='outline'
+                          >
+                            Edit
+                          </Button>
+                        </Section.Actions>
+                      </Section.Item>
+                    </Section.Row>
+                  ))}
+                </Section.Body>
+              </Section.Group>
+            </Section.Root>
+          ))}
+        </Panel.Sections>
+      </Panel.Body>
     </Panel.Root>
   );
 }
@@ -375,47 +379,48 @@ export function SubPages() {
         <Profile.ContentPanel value='general'>
           <Placeholder title='General' />
         </Profile.ContentPanel>
-        <Profile.ContentPanel
-          value='security'
-          label='Security'
-          subPage={subPage}
-          onSubPageChange={setSubPage}
-        >
-          <Profile.SubPage value={null}>
-            <Panel.Root>
-              <Panel.Title>Security</Panel.Title>
-              <Section.Root>
-                <Section.Group>
-                  <Section.Body>
-                    <Section.Row>
-                      <Section.Item>
-                        <Section.Content>
-                          <Section.Label>Passkeys</Section.Label>
-                          <Section.Description>MacBook Pro · iPhone</Section.Description>
-                        </Section.Content>
-                        <Section.Actions>
-                          <Button
-                            color='neutral'
-                            size='sm'
-                            variant='outline'
-                            onClick={() => setSubPage('passkeys')}
-                          >
-                            Manage
-                          </Button>
-                        </Section.Actions>
-                      </Section.Item>
-                    </Section.Row>
-                  </Section.Body>
-                </Section.Group>
-              </Section.Root>
-            </Panel.Root>
-          </Profile.SubPage>
-          <Profile.SubPage value='passkeys'>
-            <Panel.Root>
-              <Panel.Title>Passkeys</Panel.Title>
-              <Text>Your passkeys.</Text>
-            </Panel.Root>
-          </Profile.SubPage>
+        <Profile.ContentPanel value='security'>
+          <Panel.Steps value={subPage ?? 'page'}>
+            <Panel.Step ids={['page']}>
+              <Panel.Root>
+                <Panel.Body>
+                  <Panel.Title>Security</Panel.Title>
+                  <Section.Root>
+                    <Section.Group>
+                      <Section.Body>
+                        <Section.Row>
+                          <Section.Item>
+                            <Section.Content>
+                              <Section.Label>Passkeys</Section.Label>
+                              <Section.Description>MacBook Pro · iPhone</Section.Description>
+                            </Section.Content>
+                            <Section.Actions>
+                              <Button
+                                color='neutral'
+                                size='sm'
+                                variant='outline'
+                                onClick={() => setSubPage('passkeys')}
+                              >
+                                Manage
+                              </Button>
+                            </Section.Actions>
+                          </Section.Item>
+                        </Section.Row>
+                      </Section.Body>
+                    </Section.Group>
+                  </Section.Root>
+                </Panel.Body>
+              </Panel.Root>
+            </Panel.Step>
+            <Panel.Step ids={['passkeys']}>
+              <Panel.Root back={{ label: 'Security', onClick: () => setSubPage(null) }}>
+                <Panel.Body>
+                  <Panel.Title>Passkeys</Panel.Title>
+                  <Text>Your passkeys.</Text>
+                </Panel.Body>
+              </Panel.Root>
+            </Panel.Step>
+          </Panel.Steps>
         </Profile.ContentPanel>
         <Profile.ContentPanel value='billing'>
           <Placeholder title='Billing' />
@@ -428,19 +433,23 @@ export function SubPages() {
 const footerSections = ['Domains', 'Authentication', 'Enrollment', 'Fallback rules', 'Audit notifications'];
 
 export function Footer() {
-  const [page, setPage] = useState('security');
-  const [nav, setNav] = useState<{ subPage: string | null; direction: 1 | -1 }>({
-    subPage: 'policy',
-    direction: 1,
-  });
-  const [saving, setSaving] = useState(false);
+  return <FooterSurface elevation='card' />;
+}
 
-  const openSubPage = (subPage: string | null, direction: 1 | -1) => setNav({ subPage, direction });
+export function FooterFlush() {
+  return <FooterSurface elevation='flush' />;
+}
+
+function FooterSurface({ elevation }: { elevation: 'card' | 'flush' }) {
+  const [page, setPage] = useState('security');
+  const [step, setStep] = useState('policy');
+  const [saving, setSaving] = useState(false);
 
   return (
     <Profile.Root
       value={page}
       onValueChange={setPage}
+      elevation={elevation}
     >
       <Profile.Title>Settings</Profile.Title>
       <Profile.Nav>
@@ -458,124 +467,118 @@ export function Footer() {
         <Profile.ContentPanel value='general'>
           <Placeholder title='General' />
         </Profile.ContentPanel>
-        <Profile.ContentPanel
-          value='security'
-          label='Security'
-          subPage={nav.subPage}
-          subPageDirection={nav.direction}
-          onSubPageChange={next => openSubPage(next, -1)}
-        >
-          <Profile.SubPage value={null}>
-            <Panel.Root>
-              <Panel.Title>Security</Panel.Title>
-              <Section.Root>
-                <Section.Group>
-                  <Section.Body>
-                    <Section.Row>
-                      <Section.Item>
-                        <Section.Content>
-                          <Section.Label>Access policy</Section.Label>
-                          <Section.Description>acme.com · SSO required</Section.Description>
-                        </Section.Content>
-                        <Section.Actions>
-                          <Button
-                            color='neutral'
-                            size='sm'
-                            variant='outline'
-                            onClick={() => openSubPage('policy', 1)}
-                          >
-                            Edit
-                          </Button>
-                        </Section.Actions>
-                      </Section.Item>
-                    </Section.Row>
-                  </Section.Body>
-                </Section.Group>
-              </Section.Root>
-            </Panel.Root>
-          </Profile.SubPage>
-          <Profile.SubPage
-            value='policy'
-            backDisabled={saving}
-          >
-            <Panel.Root>
-              <Panel.Title>Edit policy</Panel.Title>
-              <Panel.Sections>
-                {footerSections.map(title => (
-                  <Section.Root key={title}>
+        <Profile.ContentPanel value='security'>
+          <Panel.Steps value={step}>
+            <Panel.Step ids={['page']}>
+              <Panel.Root>
+                <Panel.Body>
+                  <Panel.Title>Security</Panel.Title>
+                  <Section.Root>
                     <Section.Group>
-                      <Section.Header>
-                        <Section.Content>
-                          <Section.Title>{title}</Section.Title>
-                          <Section.Description>
-                            Scroll down to verify the footer stays pinned below the viewport.
-                          </Section.Description>
-                        </Section.Content>
-                      </Section.Header>
                       <Section.Body>
                         <Section.Row>
                           <Section.Item>
                             <Section.Content>
-                              <Section.Label>{title} configuration</Section.Label>
-                              <Section.Description>Active for acme.com</Section.Description>
+                              <Section.Label>Access policy</Section.Label>
+                              <Section.Description>acme.com · SSO required</Section.Description>
                             </Section.Content>
-                            {title === 'Enrollment' ? (
-                              <Section.Actions>
-                                <Button
-                                  color='neutral'
-                                  size='sm'
-                                  variant='outline'
-                                  onClick={() => openSubPage('directory', 1)}
-                                >
-                                  Configure directory
-                                </Button>
-                              </Section.Actions>
-                            ) : null}
+                            <Section.Actions>
+                              <Button
+                                color='neutral'
+                                size='sm'
+                                variant='outline'
+                                onClick={() => setStep('policy')}
+                              >
+                                Edit
+                              </Button>
+                            </Section.Actions>
                           </Section.Item>
                         </Section.Row>
                       </Section.Body>
                     </Section.Group>
                   </Section.Root>
-                ))}
-              </Panel.Sections>
-              <Profile.Footer>
-                <Button
-                  color='neutral'
-                  variant='outline'
-                  onClick={() => setSaving(current => !current)}
-                >
-                  {saving ? 'Unlock back button' : 'Simulate saving'}
-                </Button>
-                <Button
-                  disabled={saving}
-                  onClick={() => openSubPage(null, -1)}
-                >
-                  Save policy
-                </Button>
-              </Profile.Footer>
-            </Panel.Root>
-          </Profile.SubPage>
-          <Profile.SubPage
-            value='directory'
-            backLabel='Edit policy'
-            backDisabled={saving}
-            onBack={() => openSubPage('policy', -1)}
-          >
-            <Panel.Root>
-              <Panel.Title>Directory sync</Panel.Title>
-              <Text>Nested sub-page with a custom back label, back handler, and its own pinned footer.</Text>
-              <Profile.Footer>
-                <Button
-                  color='neutral'
-                  variant='outline'
-                  onClick={() => openSubPage('policy', -1)}
-                >
-                  Cancel
-                </Button>
-                <Button onClick={() => openSubPage('policy', -1)}>Save directory</Button>
-              </Profile.Footer>
-            </Panel.Root>
-          </Profile.SubPage>
+                </Panel.Body>
+              </Panel.Root>
+            </Panel.Step>
+            <Panel.Step ids={['policy']}>
+              <Panel.Root back={{ label: 'Security', onClick: () => setStep('page'), disabled: saving }}>
+                <Panel.Body>
+                  <Panel.Title>Edit policy</Panel.Title>
+                  <Panel.Sections>
+                    {footerSections.map(title => (
+                      <Section.Root key={title}>
+                        <Section.Group>
+                          <Section.Header>
+                            <Section.Content>
+                              <Section.Title>{title}</Section.Title>
+                              <Section.Description>
+                                Scroll down to verify the footer stays pinned below the viewport.
+                              </Section.Description>
+                            </Section.Content>
+                          </Section.Header>
+                          <Section.Body>
+                            <Section.Row>
+                              <Section.Item>
+                                <Section.Content>
+                                  <Section.Label>{title} configuration</Section.Label>
+                                  <Section.Description>Active for acme.com</Section.Description>
+                                </Section.Content>
+                                {title === 'Enrollment' ? (
+                                  <Section.Actions>
+                                    <Button
+                                      color='neutral'
+                                      size='sm'
+                                      variant='outline'
+                                      onClick={() => setStep('directory')}
+                                    >
+                                      Configure directory
+                                    </Button>
+                                  </Section.Actions>
+                                ) : null}
+                              </Section.Item>
+                            </Section.Row>
+                          </Section.Body>
+                        </Section.Group>
+                      </Section.Root>
+                    ))}
+                  </Panel.Sections>
+                </Panel.Body>
+                <Panel.Footer>
+                  <Button
+                    color='neutral'
+                    variant='outline'
+                    onClick={() => setSaving(current => !current)}
+                  >
+                    {saving ? 'Unlock back button' : 'Simulate saving'}
+                  </Button>
+                  <Button
+                    disabled={saving}
+                    onClick={() => setStep('page')}
+                  >
+                    Save policy
+                  </Button>
+                </Panel.Footer>
+              </Panel.Root>
+            </Panel.Step>
+            <Panel.Step ids={['directory']}>
+              <Panel.Root back={{ label: 'Edit policy', onClick: () => setStep('policy'), disabled: saving }}>
+                <Panel.Body>
+                  <Panel.Title>Directory sync</Panel.Title>
+                  <Text>Nested sub-page with its own back label and pinned footer.</Text>
+                </Panel.Body>
+                <Panel.Footer>
+                  <Button
+                    color='neutral'
+                    variant='outline'
+                    onClick={() => setStep('policy')}
+                  >
+                    Cancel
+                  </Button>
+                  <Button onClick={() => setStep('policy')}>Save directory</Button>
+                </Panel.Footer>
+              </Panel.Root>
+            </Panel.Step>
+          </Panel.Steps>
         </Profile.ContentPanel>
         <Profile.ContentPanel value='billing'>
           <Placeholder title='Billing' />

@@ -13,6 +13,7 @@ import { Card } from '../card';
 import { Dialog } from '../dialog';
 import { HeadingLevelProvider } from '../heading';
 import { Icon } from '../icon';
+import type { PanelBack } from '../panel';
 import { Panel } from '../panel';
 import { usePanelTitle } from '../panel/panel';
 import { Section } from '../section';
@@ -43,24 +44,28 @@ function Surface(rootProps: Partial<ProfileRootProps>) {
       <Profile.Content>
         <Profile.ContentPanel value='account'>
           <Panel.Root>
-            <Panel.Title>Account</Panel.Title>
-            <Panel.Sections>
-              <Section.Root>
-                <Section.Group>
-                  <Section.Header>
-                    <Section.Content>
-                      <Section.Title>Email addresses</Section.Title>
-                    </Section.Content>
-                  </Section.Header>
-                </Section.Group>
-              </Section.Root>
-            </Panel.Sections>
+            <Panel.Body>
+              <Panel.Title>Account</Panel.Title>
+              <Panel.Sections>
+                <Section.Root>
+                  <Section.Group>
+                    <Section.Header>
+                      <Section.Content>
+                        <Section.Title>Email addresses</Section.Title>
+                      </Section.Content>
+                    </Section.Header>
+                  </Section.Group>
+                </Section.Root>
+              </Panel.Sections>
+            </Panel.Body>
           </Panel.Root>
         </Profile.ContentPanel>
         <Profile.ContentPanel value='security'>
           <Panel.Root>
-            <Panel.Title>Security</Panel.Title>
-            Security page
+            <Panel.Body>
+              <Panel.Title>Security</Panel.Title>
+              Security page
+            </Panel.Body>
           </Panel.Root>
         </Profile.ContentPanel>
       </Profile.Content>
@@ -68,10 +73,12 @@ function Surface(rootProps: Partial<ProfileRootProps>) {
   );
 }
 
-function Passkeys() {
+function Passkeys({ back }: { back?: PanelBack }) {
   return (
-    <Panel.Root>
-      <Panel.Title>Passkeys</Panel.Title>
+    <Panel.Root back={back}>
+      <Panel.Body>
+        <Panel.Title>Passkeys</Panel.Title>
+      </Panel.Body>
     </Panel.Root>
   );
 }
@@ -95,29 +102,30 @@ function SubPageSurface({
       <Profile.Content>
         <Profile.ContentPanel value='account'>
           <Panel.Root>
-            <Panel.Title>Account</Panel.Title>
+            <Panel.Body>
+              <Panel.Title>Account</Panel.Title>
+            </Panel.Body>
           </Panel.Root>
         </Profile.ContentPanel>
-        <Profile.ContentPanel
-          value='security'
-          label='Security'
-          subPage={subPage}
-          onSubPageChange={onSubPageChange}
-        >
-          <Profile.SubPage value={null}>
-            <Panel.Root>
-              <Panel.Title>Security</Panel.Title>
-              <button
-                type='button'
-                onClick={() => onSubPageChange('passkeys')}
-              >
-                Manage
-              </button>
-            </Panel.Root>
-          </Profile.SubPage>
-          <Profile.SubPage value='passkeys'>
-            <Passkeys />
-          </Profile.SubPage>
+        <Profile.ContentPanel value='security'>
+          <Panel.Steps value={subPage ?? 'page'}>
+            <Panel.Step ids={['page']}>
+              <Panel.Root>
+                <Panel.Body>
+                  <Panel.Title>Security</Panel.Title>
+                  <button
+                    type='button'
+                    onClick={() => onSubPageChange('passkeys')}
+                  >
+                    Manage
+                  </button>
+                </Panel.Body>
+              </Panel.Root>
+            </Panel.Step>
+            <Panel.Step ids={['passkeys']}>
+              <Passkeys back={{ label: 'Security', onClick: () => onSubPageChange(null) }} />
+            </Panel.Step>
+          </Panel.Steps>
         </Profile.ContentPanel>
       </Profile.Content>
     </Profile.Root>
@@ -152,8 +160,10 @@ function GroupedSurface(rootProps: Partial<ProfileRootProps>) {
       <Profile.Content>
         <Profile.ContentPanel value='account'>
           <Panel.Root>
-            <Panel.Title>Account</Panel.Title>
-            Account page
+            <Panel.Body>
+              <Panel.Title>Account</Panel.Title>
+              Account page
+            </Panel.Body>
           </Panel.Root>
         </Profile.ContentPanel>
       </Profile.Content>
@@ -384,7 +394,9 @@ describe('Profile', () => {
           <Profile.Content>
             <Profile.ContentPanel value='account'>
               <Panel.Root>
-                <Panel.Title>Account</Panel.Title>
+                <Panel.Body>
+                  <Panel.Title>Account</Panel.Title>
+                </Panel.Body>
               </Panel.Root>
             </Profile.ContentPanel>
             <Profile.ContentPanel value='security'>Security page</Profile.ContentPanel>
@@ -400,7 +412,9 @@ describe('Profile', () => {
           <Profile.Content>
             <Profile.ContentPanel value='account'>
               <Panel.Root>
-                <Panel.Title>Account</Panel.Title>
+                <Panel.Body>
+                  <Panel.Title>Account</Panel.Title>
+                </Panel.Body>
               </Panel.Root>
             </Profile.ContentPanel>
             <Profile.ContentPanel value='security'>Security page</Profile.ContentPanel>
@@ -421,7 +435,9 @@ describe('Profile', () => {
             <Profile.Content>
               <Profile.ContentPanel value='hydrated'>
                 <Panel.Root>
-                  <Panel.Title>Account</Panel.Title>
+                  <Panel.Body>
+                    <Panel.Title>Account</Panel.Title>
+                  </Panel.Body>
                 </Panel.Root>
               </Profile.ContentPanel>
             </Profile.Content>
@@ -446,7 +462,9 @@ describe('Profile', () => {
       function Account() {
         return (
           <Panel.Root>
-            <Panel.Title>Account</Panel.Title>
+            <Panel.Body>
+              <Panel.Title>Account</Panel.Title>
+            </Panel.Body>
           </Panel.Root>
         );
       }
@@ -478,7 +496,9 @@ describe('Profile', () => {
       function Account() {
         return (
           <Panel.Root>
-            <Panel.Title>Account</Panel.Title>
+            <Panel.Body>
+              <Panel.Title>Account</Panel.Title>
+            </Panel.Body>
           </Panel.Root>
         );
       }
@@ -529,35 +549,6 @@ describe('Profile', () => {
   });
 
   describe('sub-pages', () => {
-    it('tells an empty-string sub-page apart from the page itself', () => {
-      render(
-        <Profile.Root value='security'>
-          <Profile.Title>User profile</Profile.Title>
-          <Profile.Content>
-            <Profile.ContentPanel
-              value='security'
-              label='Security'
-              subPage=''
-              onSubPageChange={() => {}}
-            >
-              <Profile.SubPage value={null}>
-                <Panel.Root>
-                  <Panel.Title>Security</Panel.Title>
-                </Panel.Root>
-              </Profile.SubPage>
-              <Profile.SubPage value=''>
-                <Panel.Root>
-                  <Panel.Title>Passkeys</Panel.Title>
-                </Panel.Root>
-              </Profile.SubPage>
-            </Profile.ContentPanel>
-          </Profile.Content>
-        </Profile.Root>,
-      );
-      expect(screen.getByRole('heading', { name: 'Passkeys' })).toBeInTheDocument();
-      expect(screen.queryByRole('heading', { name: 'Security' })).not.toBeInTheDocument();
-    });
-
     it('puts a back button to the parent page above the sub-page title', async () => {
       const onSubPageChange = vi.fn();
       render(
@@ -620,103 +611,6 @@ describe('Profile', () => {
       expect(screen.getByRole('heading', { name: 'Security' })).toHaveFocus();
     });
 
-    it.each([
-      ['forward into a sub-page', null, 'passkeys', '1'],
-      ['back to the page', 'passkeys', null, '-1'],
-    ])('moves %s', (_name, from, to, direction) => {
-      const { rerender } = render(
-        <SubPageSurface
-          value='security'
-          subPage={from}
-        />,
-      );
-      rerender(
-        <SubPageSurface
-          value='security'
-          subPage={to}
-        />,
-      );
-
-      const step = document.querySelector('.cl-flow-step:not([inert])');
-      expect(step).toHaveStyle({ '--cl-flow-transition-direction': direction });
-    });
-
-    it('warns when no sub-page matches the open one', async () => {
-      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-      render(
-        <SubPageSurface
-          value='security'
-          subPage='missing'
-        />,
-      );
-      await settle();
-      expect(warn).toHaveBeenCalledWith(
-        expect.stringContaining('<Profile.ContentPanel value="security" subPage="missing">'),
-      );
-    });
-
-    it('throws when a sub-page is outside a page with sub-pages', () => {
-      vi.spyOn(console, 'error').mockImplementation(() => {});
-      expect(() =>
-        render(
-          <Profile.Root value='account'>
-            <Profile.Content>
-              <Profile.ContentPanel value='account'>
-                <Profile.SubPage value='passkeys'>
-                  <Passkeys />
-                </Profile.SubPage>
-              </Profile.ContentPanel>
-            </Profile.Content>
-          </Profile.Root>,
-        ),
-      ).toThrow('Profile.SubPage must be rendered inside a Profile.ContentPanel with subPage');
-    });
-
-    it('names the page by the sub-page title', () => {
-      render(
-        <MosaicProvider>
-          <SubPageSurface
-            value='security'
-            subPage='passkeys'
-          />
-        </MosaicProvider>,
-      );
-
-      expect(screen.getByRole('tabpanel', { name: 'Passkeys' })).toBeInTheDocument();
-    });
-
-    it('shows no back button for the same panel outside a sub-page', () => {
-      render(
-        <MosaicProvider>
-          <Passkeys />
-          <Profile.Root value='passkeys'>
-            <Profile.Title>User profile</Profile.Title>
-            <Profile.Content>
-              <Profile.ContentPanel value='passkeys'>
-                <Passkeys />
-              </Profile.ContentPanel>
-            </Profile.Content>
-          </Profile.Root>
-        </MosaicProvider>,
-      );
-
-      expect(screen.getAllByRole('heading', { name: 'Passkeys' })).toHaveLength(2);
-      expect(screen.queryByRole('button', { name: /Back to/ })).not.toBeInTheDocument();
-    });
-
-    it('reads the back button name from the catalog', () => {
-      render(
-        <MosaicProvider localization={{ overrides: { 'profile.backTo': 'Retour à {page}' } }}>
-          <SubPageSurface
-            value='security'
-            subPage='passkeys'
-          />
-        </MosaicProvider>,
-      );
-
-      expect(screen.getByRole('button', { name: 'Retour à Security' })).toBeInTheDocument();
-    });
-
     it('focuses the sub-page title, not its back button, when the sub-page opens', () => {
       const { rerender } = render(
         <MosaicProvider>
@@ -737,190 +631,87 @@ describe('Profile', () => {
       expect(screen.getByRole('heading', { name: 'Passkeys' })).toHaveFocus();
     });
 
-    it('supports nested sub-page back overrides and disabled state on Profile.SubPage', async () => {
-      const user = userEvent.setup();
-      const onSubPageChange = vi.fn();
-      const onBack = vi.fn();
+    it('reads the back button name from the catalog', () => {
+      render(
+        <MosaicProvider localization={{ overrides: { 'profile.backTo': 'Retour à {page}' } }}>
+          <SubPageSurface
+            value='security'
+            subPage='passkeys'
+          />
+        </MosaicProvider>,
+      );
 
-      const { rerender } = render(
+      expect(screen.getByRole('button', { name: 'Retour à Security' })).toBeInTheDocument();
+    });
+
+    it('shows no back button for the same panel without back', () => {
+      render(
         <MosaicProvider>
-          <Profile.Root value='access'>
-            <Profile.Title>Organization profile</Profile.Title>
+          <Profile.Root value='passkeys'>
+            <Profile.Title>User profile</Profile.Title>
             <Profile.Content>
-              <Profile.ContentPanel
-                value='access'
-                label='Access'
-                subPage='directory'
-                subPageDirection={-1}
-                onSubPageChange={onSubPageChange}
-              >
-                <Profile.SubPage value={null}>
-                  <Panel.Root>
-                    <Panel.Title>Access</Panel.Title>
-                  </Panel.Root>
-                </Profile.SubPage>
-                <Profile.SubPage
-                  value='directory'
-                  backLabel='Edit policy'
-                  onBack={onBack}
-                  backDisabled
-                >
-                  <Panel.Root>
-                    <Panel.Title>Directory sync</Panel.Title>
-                  </Panel.Root>
-                </Profile.SubPage>
+              <Profile.ContentPanel value='passkeys'>
+                <Passkeys />
               </Profile.ContentPanel>
             </Profile.Content>
           </Profile.Root>
         </MosaicProvider>,
       );
 
-      expect(screen.getByRole('button', { name: 'Back to Edit policy' })).toBeDisabled();
-
-      rerender(
-        <MosaicProvider>
-          <Profile.Root value='access'>
-            <Profile.Title>Organization profile</Profile.Title>
-            <Profile.Content>
-              <Profile.ContentPanel
-                value='access'
-                label='Access'
-                subPage='directory'
-                onSubPageChange={onSubPageChange}
-              >
-                <Profile.SubPage value={null}>
-                  <Panel.Root>
-                    <Panel.Title>Access</Panel.Title>
-                  </Panel.Root>
-                </Profile.SubPage>
-                <Profile.SubPage
-                  value='directory'
-                  backLabel='Edit policy'
-                  onBack={onBack}
-                >
-                  <Panel.Root>
-                    <Panel.Title>Directory sync</Panel.Title>
-                  </Panel.Root>
-                </Profile.SubPage>
-              </Profile.ContentPanel>
-            </Profile.Content>
-          </Profile.Root>
-        </MosaicProvider>,
-      );
-
-      await user.click(screen.getByRole('button', { name: 'Back to Edit policy' }));
-      expect(onBack).toHaveBeenCalledOnce();
-      expect(onSubPageChange).not.toHaveBeenCalled();
+      expect(screen.getByRole('heading', { name: 'Passkeys' })).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /Back to/ })).not.toBeInTheDocument();
     });
   });
 
   describe('footer', () => {
-    it('portals only the active page or sub-page footer outside the scroll viewport', () => {
-      function FooterSurface({
-        value,
-        subPage,
-        elevation = 'card',
-      }: {
-        value: string;
-        subPage: string | null;
-        elevation?: 'card' | 'flush';
-      }) {
+    it('renders only the open step footer, after the scrolling body', () => {
+      function Steps({ step }: { step: string }) {
         return (
-          <MosaicProvider>
-            <Profile.Root
-              value={value}
-              elevation={elevation}
-            >
-              <Profile.Title>Organization profile</Profile.Title>
-              <Profile.Nav>
-                <Profile.NavItem value='general'>General</Profile.NavItem>
-                <Profile.NavItem value='access'>Access</Profile.NavItem>
-              </Profile.Nav>
-              <Profile.Content>
-                <Profile.ContentPanel value='general'>
-                  <Panel.Root>
-                    <Panel.Title>General</Panel.Title>
-                    <Profile.Footer>
-                      <button type='button'>Save general</button>
-                    </Profile.Footer>
-                  </Panel.Root>
-                </Profile.ContentPanel>
-                <Profile.ContentPanel
-                  value='access'
-                  label='Access'
-                  subPage={subPage}
-                  onSubPageChange={() => {}}
-                >
-                  <Profile.SubPage value={null}>
+          <Profile.Root value='security'>
+            <Profile.Title>User profile</Profile.Title>
+            <Profile.Content>
+              <Profile.ContentPanel value='security'>
+                <Panel.Steps value={step}>
+                  <Panel.Step ids={['page']}>
                     <Panel.Root>
-                      <Panel.Title>Access</Panel.Title>
+                      <Panel.Body>
+                        <Panel.Title>Security</Panel.Title>
+                      </Panel.Body>
+                      <Panel.Footer>
+                        <button type='button'>Save security</button>
+                      </Panel.Footer>
                     </Panel.Root>
-                  </Profile.SubPage>
-                  <Profile.SubPage value='editor'>
+                  </Panel.Step>
+                  <Panel.Step ids={['policy']}>
                     <Panel.Root>
-                      <Panel.Title>Edit policy</Panel.Title>
-                      <Profile.Footer>
+                      <Panel.Body>
+                        <Panel.Title>Policy</Panel.Title>
+                      </Panel.Body>
+                      <Panel.Footer>
                         <button type='button'>Save policy</button>
-                      </Profile.Footer>
+                      </Panel.Footer>
                     </Panel.Root>
-                  </Profile.SubPage>
-                </Profile.ContentPanel>
-              </Profile.Content>
-            </Profile.Root>
-          </MosaicProvider>
+                  </Panel.Step>
+                </Panel.Steps>
+              </Profile.ContentPanel>
+            </Profile.Content>
+          </Profile.Root>
         );
       }
-
-      const { rerender } = render(
-        <FooterSurface
-          value='access'
-          subPage='editor'
-        />,
-      );
-
-      const savePolicy = screen.getByRole('button', { name: 'Save policy' });
-      const footer = savePolicy.closest('.cl-profile-footer');
-      const content = document.querySelector('.cl-profile-content');
-      const viewport = document.querySelector('.cl-profile-content-viewport');
-      expect(footer).toBeInTheDocument();
-      expect(content).toContainElement(footer);
-      expect(viewport).not.toContainElement(footer);
-      expect(footer).not.toHaveAttribute('data-inline');
-      expect(screen.queryByRole('button', { name: 'Save general' })).not.toBeInTheDocument();
-
-      rerender(
-        <FooterSurface
-          value='access'
-          subPage={null}
-        />,
-      );
-      expect(screen.queryByRole('button', { name: 'Save policy' })).not.toBeInTheDocument();
-
-      rerender(
-        <FooterSurface
-          value='general'
-          subPage={null}
-          elevation='flush'
-        />,
-      );
-      const generalFooter = screen.getByRole('button', { name: 'Save general' }).closest('.cl-profile-footer');
-      expect(generalFooter).toHaveAttribute('data-inline');
-    });
-
-    it('renders inline outside Profile.Content and supports render', () => {
       render(
-        <Profile.Footer render={<footer />}>
-          <button type='button'>Save</button>
-        </Profile.Footer>,
+        <MosaicProvider>
+          <Steps step='policy' />
+        </MosaicProvider>,
       );
 
-      const footer = screen.getByRole('contentinfo');
-      expect(footer).toHaveClass('cl-profile-footer');
-      expect(footer).toContainElement(screen.getByRole('button', { name: 'Save' }));
+      const save = screen.getByRole('button', { name: 'Save policy' });
+      const footer = save.closest('.cl-profile-footer');
+      expect(footer).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Save security' })).not.toBeInTheDocument();
+      expect(document.querySelector('.cl-profile-content-viewport')).not.toContainElement(save);
     });
   });
 
-  // The sentinel reports 1px column, 2px select, 3px sheet.
   describe('navigation groups', () => {
     it('labels each group and describes its tabs by that label', () => {
       render(<GroupedSurface />);
@@ -1321,10 +1112,12 @@ describe('Profile', () => {
             <Profile.Content>
               <Profile.ContentPanel value='account'>
                 <Panel.Root>
-                  <Panel.Title>Account</Panel.Title>
-                  <Panel.Sections>
-                    <ReadPanelTitle />
-                  </Panel.Sections>
+                  <Panel.Body>
+                    <Panel.Title>Account</Panel.Title>
+                    <Panel.Sections>
+                      <ReadPanelTitle />
+                    </Panel.Sections>
+                  </Panel.Body>
                 </Panel.Root>
               </Profile.ContentPanel>
             </Profile.Content>
@@ -1514,7 +1307,7 @@ describe('Profile', () => {
       expect(document.querySelector('.cl-profile-content')).toHaveAttribute('data-inline');
 
       const branding = screen.getByText(/Secured by/);
-      expect(document.querySelector('.cl-profile-content-body')).toContainElement(branding);
+      expect(document.querySelector('.cl-profile-content')).toContainElement(branding);
       expect(screen.getByRole('navigation')).not.toContainElement(branding);
     });
   });
