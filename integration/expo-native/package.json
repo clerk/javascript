@@ -7,7 +7,7 @@
     "typecheck": "tsc -p ."
   },
   "devDependencies": {
-    "@clerk/internal-mobile-e2e": "github:clerk/internal-mobile-e2e#34d8187c4394cb9b5127fc54a54e6d98887f6982",
+    "@clerk/internal-mobile-e2e": "github:clerk/internal-mobile-e2e#402da6071e751ee06b000900dfa35f0c85d95d6b",
     "@types/node": "24.19.4",
     "typescript": "7.0.2"
   },
