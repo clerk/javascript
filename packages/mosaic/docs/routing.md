@@ -63,7 +63,7 @@ const { route, params, go, scope } = useRouterScope(routes, { routing: 'virtual'
 - `route` is a name from the table and never undefined. If the table depends on data that has not arrived, pass `ready: false` until it has; `route` is then `undefined` and nothing is written, so parts the table cannot match yet are kept.
 - `go('statement', { statementId })` writes the parts for a name. Param types come from the pattern. There is no way to navigate to a URL from here; anything outside the segment is an exit through `clerk-js`.
 - A pattern literal is written decoded, `api keys` not `api%20keys`; `:name` captures a part, `:name?` may be absent. The pattern `''` is the base itself. A part may contain any character, including a slash.
-- Render `<MosaicRoutingScope scope={scope}>` around children that route inside the segment. They call `useRouter(routes)` with their own table, read the same segment, and never write.
+- Render `<MosaicRoutingScope scope={scope}>` around children that route inside the segment. They call `useRouter()` and get the owner's `route`, `params` and `go`, never redirecting on their own. `useRouter<typeof routes>()` types the names; an owner module can export that as a hook beside its table.
 
 One owner per base on a page. Two owners of one base keep correcting each other; give one of them another `path`.
 
@@ -113,14 +113,14 @@ A link opens a component on a page from outside it, in every mode. `?l.user=secu
 A flow that leaves the page and comes back, such as an OAuth or enterprise connection, hands Clerk the URL to return to. Build it with `useReturnUrl`, anywhere `useRouter` can be called:
 
 ```ts
-const returnUrl = useReturnUrl(routes);
+const returnUrl = useReturnUrl();
 
-await user.createExternalAccount({ strategy, redirectUrl: returnUrl('account') });
+await user.createExternalAccount({ strategy, redirectUrl: returnUrl() });
 ```
 
-`returnUrl(name, params)` is typed like `go` and returns the page's absolute URL as it is when called, with the route written in: as a link for a component in virtual mode, in the component's own place otherwise. It never navigates. Outside a scope it returns the page's URL unchanged. Call it from a handler: it throws where there is no `window`. A host that cannot redirect the page, a desktop app, returns through `__internal_oauthTransport` instead, as the connected accounts section does.
+`returnUrl()` returns the page's absolute URL as it is when called, with the owner's current page and its params written in: as a link for a component in virtual mode, in the component's own place otherwise. A component that renders on several pages comes back to the one it was used on. `returnUrl(name, params)` names another page of the owner's instead, typed like `go` through `useReturnUrl<typeof routes>()`. Both use the owner's table, so a return to its root is the base. It never navigates. Outside a scope it returns the page's URL unchanged. Call it from a handler: it throws where there is no `window`. A host that cannot redirect the page, a desktop app, returns through `__internal_oauthTransport` instead, as the connected accounts section does.
 
-What comes back is the route and nothing else. A modal reopened by a link gets the provider's `profile` options, a flow's machine starts in its first state, and a section reads its resources again, which is what shows the result of the redirect. The profile sections that redirect return to the account page of the profile they left, modal or inline.
+What comes back is the route and nothing else. A modal reopened by a link gets the provider's `profile` options, a flow's machine starts in its first state, and a section reads its resources again, which is what shows the result of the redirect. The profile sections that redirect return to the page of the profile they left, modal or inline.
 
 ## Seeing it run
 
