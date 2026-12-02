@@ -38,6 +38,7 @@ type FinalizeStart = {
   type: 'FINALIZE';
   frozenModel: SignUpReadyModel;
   activate: () => Promise<void>;
+  frozenScreen?: 'loading';
   onFinalized: () => void;
 };
 
@@ -51,7 +52,7 @@ const finalizeShowing = (frozenScreen: 'loading' | undefined) => ({
     actions: activity.assign<FinalizeStart>((_, event) => ({
       frozenModel: event.frozenModel,
       activate: event.activate,
-      frozenScreen,
+      frozenScreen: event.frozenScreen ?? frozenScreen,
       onFinalized: event.onFinalized,
       error: undefined,
     })),
@@ -315,6 +316,17 @@ export function useSignUpController(
         type: 'FINALIZE',
         frozenModel: model,
         activate: model.attempt.finalize,
+        onFinalized: details.clear,
+      });
+      return;
+    }
+    if (result.type === 'signed_in') {
+      const { sessionId } = result;
+      sendActivity({
+        type: 'FINALIZE',
+        frozenModel: model,
+        activate: () => model.attempt.finalizeSignIn(sessionId),
+        frozenScreen: 'loading',
         onFinalized: details.clear,
       });
       return;

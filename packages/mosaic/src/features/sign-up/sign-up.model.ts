@@ -87,6 +87,7 @@ export interface SignUpAttemptModel {
   hasPendingReturn: boolean;
   completeReturn: () => Promise<SignUpCreateResult | undefined>;
   finalize: () => Promise<void>;
+  finalizeSignIn: (sessionId: string | undefined) => Promise<void>;
   reset: () => Promise<void>;
 }
 
@@ -109,7 +110,10 @@ export interface SignUpNavigationModel {
   emailSupport?: () => void;
 }
 
-export type SignUpCreateResult = SignUpNextStep | { type: 'blocked'; details: AuthActionBlockedDetails };
+export type SignUpCreateResult =
+  | SignUpNextStep
+  | { type: 'blocked'; details: AuthActionBlockedDetails }
+  | { type: 'signed_in'; sessionId: string | undefined };
 
 export interface SignUpDetailsModel {
   initialIdentifier: SignUpIdentifier;
@@ -529,16 +533,11 @@ export function useSignUpModel({
             );
             return undefined;
           }
-          await run(() => signIn.finalize({ navigate: navigateAfter(afterSignInUrl, { keepsTaskInFlow: false }) }));
-          return undefined;
+          return { type: 'signed_in', sessionId: undefined };
         }
         const existingSession = signUp.existingSession?.sessionId;
         if (existingSession) {
-          await clerk.setActive({
-            session: existingSession,
-            navigate: navigateAfter(afterSignInUrl, { keepsTaskInFlow: false }),
-          });
-          return undefined;
+          return { type: 'signed_in', sessionId: existingSession };
         }
         const failure = signUp.verifications.externalAccount.error;
         if (failure) {
@@ -559,6 +558,14 @@ export function useSignUpModel({
       finalize: async () => {
         forgetTicket();
         await run(() => signUp.finalize({ navigate: navigateAfter(afterSignUpUrl, { keepsTaskInFlow: true }) }));
+      },
+      finalizeSignIn: async sessionId => {
+        const navigate = navigateAfter(afterSignInUrl, { keepsTaskInFlow: true });
+        if (sessionId) {
+          await clerk.setActive({ session: sessionId, navigate });
+          return;
+        }
+        await run(() => signIn.finalize({ navigate }));
       },
       reset: () => {
         forgetTicket();
