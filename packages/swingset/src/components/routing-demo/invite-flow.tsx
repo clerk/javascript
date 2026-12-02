@@ -11,7 +11,7 @@ const teammates: Record<string, string> = { ada: 'Ada Lovelace', grace: 'Grace H
 const nameOf = (id: string | undefined) => (id === undefined ? undefined : (teammates[id] ?? id));
 
 function NestedReadout() {
-  const { route, params } = useRouter(inviteRoutes);
+  const { route, params } = useRouter<typeof inviteRoutes>();
   return (
     <p className='text-muted-foreground text-xs'>
       A nested <code className='font-mono'>useRouter</code> inside the scope sees:{' '}

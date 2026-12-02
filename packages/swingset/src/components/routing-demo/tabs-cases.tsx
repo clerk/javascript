@@ -44,17 +44,20 @@ export function TabsInLocation({ routing }: { routing: RoutingMode }) {
   );
 }
 
-const projectRoutes = { list: '', project: 'projects/:project/:tab?' } as const;
-const projectTabRoutes = {
+const projectRoutes = {
+  list: '',
   overview: 'projects/:project',
   activity: 'projects/:project/activity',
   settings: 'projects/:project/settings',
 } as const;
+const projectTabs = ['overview', 'activity', 'settings'] as const;
+type ProjectTab = (typeof projectTabs)[number];
+const isProjectTab = (value: string | undefined): value is ProjectTab => projectTabs.some(tab => tab === value);
 const projects: Record<string, string> = { website: 'Website', mobile: 'Mobile app' };
 const projectName = (id: string) => projects[id] ?? id;
 
 function ProjectView({ project, back }: { project: string; back: () => void }) {
-  const { route, go } = useRouter(projectTabRoutes);
+  const { route, go } = useRouter<typeof projectRoutes>();
   const name = projectName(project);
   return (
     <div className='flex flex-col gap-3'>
@@ -68,8 +71,8 @@ function ProjectView({ project, back }: { project: string; back: () => void }) {
         </Button>
       </div>
       <RoutedTabs
-        value={route ?? 'overview'}
-        onValueChange={value => isRouteName(projectTabRoutes, value) && go(value, { project })}
+        value={isProjectTab(route) ? route : 'overview'}
+        onValueChange={value => isProjectTab(value) && go(value, { project })}
         tabs={[
           { value: 'overview', label: 'Overview', content: `What the ${name} project is for.` },
           { value: 'activity', label: 'Activity', content: `Recent deployments of ${name}.` },
@@ -80,13 +83,13 @@ function ProjectView({ project, back }: { project: string; back: () => void }) {
   );
 }
 
-/** Tabs inside one step of a flow: the tab is the trailing part of the owner's segment, read by a nested router. */
+/** Tabs inside one step of a flow: the tab is the trailing part of the owner's segment, read inside through the owner's router. */
 export function TabsInStep({ routing }: { routing: RoutingMode }) {
   const { route, params, go, scope } = useRouterScope(projectRoutes, { routing, path: '/project', root: 'list' });
   return (
     <Case
       title='Tabs inside a step'
-      note='The owner routes projects/:project/:tab? and shows the project for it. Inside, a nested useRouter reads the same segment against its own table, projects/:project/activity and so on, so the tab is the last part of the step and goes along with the project in a link.'
+      note='The owner routes the list and each tab of a project, projects/:project/activity and so on, and shows the project for any of them. Inside, the project view calls useRouter() and gets the owner’s route and go, so the tab is the last part of the step and goes along with the project in a link.'
     >
       <MosaicRoutingScope scope={scope}>
         {route === 'list' ? (
@@ -94,7 +97,7 @@ export function TabsInStep({ routing }: { routing: RoutingMode }) {
             {Object.entries(projects).map(([id, name]) => (
               <Button
                 key={id}
-                onClick={() => go('project', { project: id })}
+                onClick={() => go('overview', { project: id })}
               >
                 {name}
               </Button>
