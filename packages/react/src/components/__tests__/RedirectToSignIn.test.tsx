@@ -25,10 +25,16 @@ vi.mock('../withClerk', () => {
   };
 });
 
-const navigateLikeARouter = (path: string) => vi.fn(() => window.history.pushState({}, '', path));
+const hrefsAtCall: string[] = [];
+const navigateLikeARouter = (path: string) =>
+  vi.fn(() => {
+    hrefsAtCall.push(window.location.href);
+    window.history.pushState({}, '', path);
+  });
 
 describe('<RedirectToSignIn /> and <RedirectToSignUp />', () => {
   beforeEach(() => {
+    hrefsAtCall.length = 0;
     window.history.replaceState({}, '', '/protected?tab=1');
   });
 
@@ -37,7 +43,7 @@ describe('<RedirectToSignIn /> and <RedirectToSignUp />', () => {
     window.history.replaceState({}, '', '/');
   });
 
-  it('keeps the page the user asked for as the redirect URL when StrictMode runs the effect twice', () => {
+  it('redirects to sign-in once, from the page the user asked for, when StrictMode runs the effect twice', () => {
     mockClerk.redirectToSignIn = navigateLikeARouter('/sign-in#/?redirect_url=%2Fprotected');
 
     render(
@@ -46,13 +52,9 @@ describe('<RedirectToSignIn /> and <RedirectToSignUp />', () => {
       </React.StrictMode>,
     );
 
-    expect(mockClerk.redirectToSignIn).toHaveBeenCalledTimes(2);
-    for (const [options] of mockClerk.redirectToSignIn.mock.calls) {
-      expect(options).toEqual({
-        signInFallbackRedirectUrl: '/dashboard',
-        redirectUrl: 'http://localhost:3000/protected?tab=1',
-      });
-    }
+    expect(mockClerk.redirectToSignIn).toHaveBeenCalledTimes(1);
+    expect(mockClerk.redirectToSignIn).toHaveBeenCalledWith({ signInFallbackRedirectUrl: '/dashboard' });
+    expect(hrefsAtCall).toEqual(['http://localhost:3000/protected?tab=1']);
   });
 
   it('passes an explicit redirectUrl through unchanged', () => {
@@ -63,7 +65,7 @@ describe('<RedirectToSignIn /> and <RedirectToSignUp />', () => {
     expect(mockClerk.redirectToSignIn).toHaveBeenCalledWith({ redirectUrl: '/settings' });
   });
 
-  it('keeps the page the user asked for when <RedirectToSignUp /> runs twice under StrictMode', () => {
+  it('redirects to sign-up once, from the page the user asked for, when StrictMode runs the effect twice', () => {
     mockClerk.redirectToSignUp = navigateLikeARouter('/sign-up#/?redirect_url=%2Fprotected');
 
     render(
@@ -72,9 +74,8 @@ describe('<RedirectToSignIn /> and <RedirectToSignUp />', () => {
       </React.StrictMode>,
     );
 
-    expect(mockClerk.redirectToSignUp).toHaveBeenCalledTimes(2);
-    for (const [options] of mockClerk.redirectToSignUp.mock.calls) {
-      expect(options).toEqual({ redirectUrl: 'http://localhost:3000/protected?tab=1' });
-    }
+    expect(mockClerk.redirectToSignUp).toHaveBeenCalledTimes(1);
+    expect(mockClerk.redirectToSignUp).toHaveBeenCalledWith({});
+    expect(hrefsAtCall).toEqual(['http://localhost:3000/protected?tab=1']);
   });
 });

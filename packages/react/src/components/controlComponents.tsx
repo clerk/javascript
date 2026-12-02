@@ -124,26 +124,22 @@ function checkAuthorization(
   return has(when);
 }
 
-const useInitialRedirectUrl = (redirectUrl: string | null | undefined) => {
-  const initialUrl = React.useRef<string | null>(null);
-
-  return () => {
-    initialUrl.current ??= window.location.href;
-    return redirectUrl || initialUrl.current;
-  };
-};
-
 export const RedirectToSignIn = withClerk(({ clerk, ...props }: WithClerkProp<RedirectToSignInProps>) => {
   const { client, session } = clerk;
 
   const hasSignedInSessions = (client.signedInSessions?.length ?? 0) > 0;
-  const getRedirectUrl = useInitialRedirectUrl(props.redirectUrl);
+  const hasRedirected = React.useRef(false);
 
   React.useEffect(() => {
+    if (hasRedirected.current) {
+      return;
+    }
+    hasRedirected.current = true;
+
     if (session === null && hasSignedInSessions) {
       void clerk.redirectToAfterSignOut();
     } else {
-      void clerk.redirectToSignIn({ ...props, redirectUrl: getRedirectUrl() });
+      void clerk.redirectToSignIn(props);
     }
   }, []);
 
@@ -151,10 +147,15 @@ export const RedirectToSignIn = withClerk(({ clerk, ...props }: WithClerkProp<Re
 }, 'RedirectToSignIn');
 
 export const RedirectToSignUp = withClerk(({ clerk, ...props }: WithClerkProp<RedirectToSignUpProps>) => {
-  const getRedirectUrl = useInitialRedirectUrl(props.redirectUrl);
+  const hasRedirected = React.useRef(false);
 
   React.useEffect(() => {
-    void clerk.redirectToSignUp({ ...props, redirectUrl: getRedirectUrl() });
+    if (hasRedirected.current) {
+      return;
+    }
+    hasRedirected.current = true;
+
+    void clerk.redirectToSignUp(props);
   }, []);
 
   return null;
