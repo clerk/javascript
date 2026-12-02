@@ -17,7 +17,7 @@ import {
 } from '../../../__tests__/feature/fapi';
 import { openMenu } from '../../../__tests__/feature/menu';
 import { renderWithClerk } from '../../../__tests__/feature/render';
-import { useVirtualEntries, useVirtualWrite } from '../../../routing/virtual-store';
+import { useVirtualEntries, useVirtualWrite } from '../../../routing/owner-registry';
 import { OrganizationProfile } from '../../organization-profile/organization-profile';
 import { OrganizationSwitcher } from '../../organization-switcher/organization-switcher';
 import { Profile } from '../../profile/profile';
