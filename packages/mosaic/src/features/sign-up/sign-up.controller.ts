@@ -90,6 +90,15 @@ function screenFor(route: SignUpRoute | undefined, mode: SignUpFlowModel['mode']
   return mode === 'public' ? 'start' : mode;
 }
 
+function useBlockedOn(route: SignUpRoute) {
+  const [blocked, setBlocked] = useState<{ route: SignUpRoute; details: AuthActionBlockedDetails }>();
+  if (blocked !== undefined && blocked.route !== route) {
+    setBlocked(undefined);
+  }
+  const block = (details: AuthActionBlockedDetails) => setBlocked({ route, details });
+  return [blocked?.route === route ? blocked.details : undefined, block] as const;
+}
+
 type SignUpControllerResult =
   | { status: 'hidden' }
   | (Omit<
@@ -111,7 +120,7 @@ export function useSignUpController(
   const errorText = useErrorText();
   const [finishSnapshot, sendFinish] = useMachine(finishMachine);
   const [arrival] = useState(() => ({ session: liveModel.flow.session.type, leave: liveModel.flow.leave }));
-  const [blocked, setBlocked] = useState<AuthActionBlockedDetails>();
+  const [blockedDetails, block] = useBlockedOn(route);
   const hasLeft = useRef(false);
   const outcome = flowOutcome({
     session: liveModel.flow.session,
@@ -134,13 +143,13 @@ export function useSignUpController(
   const model = isHolding ? (finishSnapshot.context.frozenModel ?? liveModel) : liveModel;
   const { flow, navigation, verification } = model;
   const shown = shownRoute(route, outcome, flow.step);
-  const screen = screenFor(shown, flow.mode, blocked !== undefined);
+  const screen = screenFor(shown, flow.mode, blockedDetails !== undefined);
 
   useRouteGuard({ route, go }, shown);
 
   const next = (result: SignUpCreateResult) => {
     if (result.type === 'blocked') {
-      setBlocked(result.details);
+      block(result.details);
       return;
     }
     if (result.type === 'complete') {
@@ -191,7 +200,7 @@ export function useSignUpController(
       onJoinWaitlist: navigation.joinWaitlist,
       onSignIn: navigation.goToSignIn,
     },
-    actionBlocked: blocked,
+    actionBlocked: blockedDetails,
     startOver: {
       isPending: actions.isPending,
       globalErrorMessage: actions.error,

@@ -322,6 +322,21 @@ describe('SignUp', () => {
       expect(await screen.findByRole('heading', { name: 'Create your account' })).toBeInTheDocument();
       expect(screen.queryByRole('heading', { name: 'Request blocked' })).toBeNull();
     });
+
+    it('shows the form again when the user leaves the blocked notice and comes back', async () => {
+      const { user } = await renderSignUpWithRouteProbe({
+        signUp: { blocked: { trace_id: 'trace_123', title: 'Request blocked', description: 'Contact support.' } },
+      });
+
+      await submitStart(user);
+      await screen.findByRole('heading', { name: 'Request blocked' });
+
+      await user.click(screen.getByRole('button', { name: 'Open the verify route' }));
+      await user.click(screen.getByRole('button', { name: 'Open the start route' }));
+
+      expect(await screen.findByRole('heading', { name: 'Create your account' })).toBeInTheDocument();
+      expect(screen.queryByRole('heading', { name: 'Request blocked' })).toBeNull();
+    });
   });
 
   describe('verifying the email', () => {
