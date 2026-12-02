@@ -104,6 +104,9 @@ describe('sign-up details route', () => {
 describe('sign-up routes only a signed-out visitor sees', () => {
   it.each<[SignUpRoute, boolean]>([
     ['start', true],
+    ['enterpriseConnections', true],
+    ['protectCheck', true],
+    ['continueProtectCheck', true],
     ['continue', false],
     ['verifyEmail', false],
     ['verifyPhone', false],

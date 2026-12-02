@@ -30,7 +30,12 @@ export function detailsRouteFor(route: SignUpRoute): 'start' | 'continue' {
 }
 
 export function isSignedOutOnlyRoute(route: SignUpRoute): boolean {
-  return route === 'start';
+  return (
+    route === 'start' ||
+    route === 'enterpriseConnections' ||
+    route === 'protectCheck' ||
+    route === 'continueProtectCheck'
+  );
 }
 
 export function routeFor(step: SignUpNextStep, from: SignUpRoute): SignUpRoute | undefined {
