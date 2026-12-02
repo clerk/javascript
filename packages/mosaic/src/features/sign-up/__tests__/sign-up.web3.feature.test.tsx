@@ -307,7 +307,20 @@ describe('signing in with a wallet that already has an account', () => {
 
   it.todo('shows the Protect check when signing in with the wallet raises one');
 
-  it.todo('shows the session task when the account the wallet signs in to has one');
+  it('takes the user to the sign-in task route when the account the wallet signs in to has a task', async () => {
+    installWallet();
+    const { user, navigate } = await renderWeb3SignUp(
+      { signUp: { existingWallets: [WALLET], sessionTasks: [{ key: 'choose-organization' }] } },
+      { signInUrl: '/sign-in' },
+    );
+
+    await user.click(await walletButton(/MetaMask/));
+
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith(expect.stringContaining('tasks/choose-organization')));
+    const target = new URL(String(navigate.mock.calls.at(-1)?.[0]), window.location.origin);
+    expect(target.pathname).toBe('/sign-in');
+    expect(navigate).not.toHaveBeenCalledWith(expect.stringContaining('/welcome'));
+  });
 });
 
 describe('when the wallet cannot sign up', () => {
