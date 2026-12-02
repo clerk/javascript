@@ -37,7 +37,7 @@ export type VerifyTokenOptions = Simplify<
       /**
        * A string or list of allowed [header types](https://datatracker.ietf.org/doc/html/rfc7515#section-4.1.9).
        * @default 'JWT'
-       * @deprecated `verifyToken()` only verifies session tokens and JWT template tokens, which always have the `JWT` header type, so this option can only make verification fail. It does not make `verifyToken()` accept other tokens. To verify OAuth access tokens, use `authenticateRequest(request, { acceptsToken: 'oauth_token' })`.
+       * @deprecated `verifyToken()` only verifies session tokens and JWT template tokens, which always have the `JWT` header type, so this option can only make verification fail. It does not make `verifyToken()` accept other tokens. To verify OAuth access tokens, use `authenticateRequest(request, { acceptsToken: 'oauth_token', audience })`.
        */
       headerType?: string | string[];
       /**
