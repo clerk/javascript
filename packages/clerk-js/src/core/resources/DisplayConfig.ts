@@ -39,6 +39,8 @@ export class DisplayConfig extends BaseResource implements DisplayConfigResource
   id: string = '';
   instanceEnvironmentType: string = '';
   logoImageUrl: string = '';
+  logoImageWidth: number | null = null;
+  logoImageHeight: number | null = null;
   organizationProfileUrl: string = '';
   preferredSignInStrategy: PreferredSignInStrategy = 'password';
   privacyPolicyUrl: string = '';
@@ -99,6 +101,8 @@ export class DisplayConfig extends BaseResource implements DisplayConfigResource
     this.id = this.withDefault(data.id, this.id);
     this.instanceEnvironmentType = this.withDefault(data.instance_environment_type, this.instanceEnvironmentType);
     this.logoImageUrl = this.withDefault(data.logo_image_url, this.logoImageUrl);
+    this.logoImageWidth = this.withDefault(data.logo_image_width, this.logoImageWidth);
+    this.logoImageHeight = this.withDefault(data.logo_image_height, this.logoImageHeight);
     this.organizationProfileUrl = this.withDefault(data.organization_profile_url, this.organizationProfileUrl);
     this.preferredSignInStrategy = this.withDefault(data.preferred_sign_in_strategy, this.preferredSignInStrategy);
     this.privacyPolicyUrl = this.withDefault(data.privacy_policy_url, this.privacyPolicyUrl);
@@ -142,6 +146,8 @@ export class DisplayConfig extends BaseResource implements DisplayConfigResource
       id: this.id,
       instance_environment_type: this.instanceEnvironmentType,
       logo_image_url: this.logoImageUrl,
+      logo_image_width: this.logoImageWidth,
+      logo_image_height: this.logoImageHeight,
       organization_profile_url: this.organizationProfileUrl,
       preferred_sign_in_strategy: this.preferredSignInStrategy,
       privacy_policy_url: this.privacyPolicyUrl,
