@@ -7,7 +7,6 @@ import { useMosaicRouter } from '../../../hooks/use-mosaic-router';
 import { useReturnUrl } from '../../../routing/use-router';
 import type { ReverificationController } from '../../reverification';
 import { useReverificationFlow } from '../../reverification';
-import { USER_PROFILE_ROUTES } from '../user-profile.layout';
 import { isMonochromeProvider, providerId } from '../user-profile-provider.utils';
 import type {
   EnterpriseAccountActionResult,
@@ -83,7 +82,7 @@ export type UserProfileEnterpriseAccountsModel =
     };
 
 export function useUserProfileEnterpriseAccountsModel(): UserProfileEnterpriseAccountsModel {
-  const returnUrl = useReturnUrl(USER_PROFILE_ROUTES);
+  const returnUrl = useReturnUrl();
   const clerk = useClerk();
   const router = useMosaicRouter();
   const [createAccount, connectReverification] = useReverificationFlow(
@@ -137,7 +136,7 @@ export function useUserProfileEnterpriseAccountsModel(): UserProfileEnterpriseAc
       if (!projection.connections.some(connection => connection.id === connectionId)) {
         throw unavailable();
       }
-      const redirectUrl = returnUrl('account');
+      const redirectUrl = returnUrl();
       const account = await createAccount(current, { enterpriseConnectionId: connectionId, redirectUrl });
       currentUser();
       const redirect = account.verification?.externalVerificationRedirectURL;

@@ -20,7 +20,6 @@ import { useReturnUrl } from '../../../routing/use-router';
 import { allowsIdentificationCreation } from '../../../utils/allows-identification-creation';
 import type { ReverificationController } from '../../reverification';
 import { useReverificationFlow } from '../../reverification';
-import { USER_PROFILE_ROUTES } from '../user-profile.layout';
 import { useUserProfileOptions } from '../user-profile.provider';
 import { isMonochromeProvider } from '../user-profile-provider.utils';
 import type {
@@ -229,7 +228,7 @@ function unavailable() {
 
 export function useUserProfileConnectedAccountsModel(): UserProfileConnectedAccountsModel {
   const { additionalOAuthScopes } = useUserProfileOptions();
-  const returnUrl = useReturnUrl(USER_PROFILE_ROUTES);
+  const returnUrl = useReturnUrl();
   const clerk = useClerk();
   const { isLoaded, user } = useUser();
   const environment = useMosaicEnvironment();
@@ -284,7 +283,7 @@ export function useUserProfileConnectedAccountsModel(): UserProfileConnectedAcco
     return current;
   };
 
-  const getRedirectUrl = async () => (transport ? String(await transport.getRedirectUrl()) : returnUrl('account'));
+  const getRedirectUrl = async () => (transport ? String(await transport.getRedirectUrl()) : returnUrl());
 
   const completeVerification = async (response: ExternalAccountResource): Promise<ConnectedAccountActionResult> => {
     const url = response.verification?.externalVerificationRedirectURL;

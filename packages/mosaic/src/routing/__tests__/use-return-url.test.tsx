@@ -8,7 +8,7 @@ import type { RoutingOptions } from '../router-adapter';
 import { RoutingConfigProvider } from '../router-adapter';
 import { MosaicRoutingScope } from '../routing-scope';
 import type { MosaicLocationOptions } from '../use-mosaic-location';
-import { useReturnUrl, useRouterScope } from '../use-router';
+import { useReturnUrl, useRouter, useRouterScope } from '../use-router';
 
 beforeEach(() => window.history.replaceState(null, '', '/page?q=a+b#top'));
 afterEach(() => vi.restoreAllMocks());
@@ -33,7 +33,7 @@ function Scope({ options, children }: { options: MosaicLocationOptions; children
 }
 
 function renderReturnUrl(options: MosaicLocationOptions | undefined, routing: RoutingOptions = {}) {
-  return renderHook(() => ({ returnUrl: useReturnUrl(routes), entries: useVirtualEntries() }), {
+  return renderHook(() => ({ returnUrl: useReturnUrl<typeof routes>(), entries: useVirtualEntries() }), {
     wrapper: ({ children }: { children: ReactNode }) => (
       <RoutingConfigProvider {...routing}>
         <OwnerRegistryProvider>
@@ -82,7 +82,38 @@ describe('useReturnUrl', () => {
   it('uses the base of the scope it is under', () => {
     const { result } = renderReturnUrl({ routing: 'virtual', path: '/modal/user' });
 
-    expect(relative(result.current.returnUrl('account'))).toBe('/page?q=a+b&l.modal.user=account#top');
+    expect(relative(result.current.returnUrl('security'))).toBe('/page?q=a+b&l.modal.user=security#top');
+  });
+
+  it('returns to the page the owner is on, with its params, when no route is named', () => {
+    const { result } = renderHook(
+      () => ({ returnUrl: useReturnUrl<typeof routes>(), router: useRouter<typeof routes>() }),
+      {
+        wrapper: ({ children }: { children: ReactNode }) => (
+          <OwnerRegistryProvider>
+            <Scope options={{ routing: 'virtual', path: '/user' }}>{children}</Scope>
+          </OwnerRegistryProvider>
+        ),
+      },
+    );
+
+    act(() => {
+      result.current.router.go('statement', { statementId: 'st_1' });
+    });
+
+    expect(relative(result.current.returnUrl())).toBe('/page?q=a+b&l.user=billing%2Fstatement%2Fst_1#top');
+  });
+
+  it('links a virtual owner back to its root when it is on it and no route is named', () => {
+    const { result } = renderReturnUrl({ routing: 'virtual', path: '/user' });
+
+    expect(relative(result.current.returnUrl())).toBe('/page?q=a+b&l.user=#top');
+  });
+
+  it('builds the parts with the owner’s table, so its root is the base', () => {
+    const { result } = renderReturnUrl({ routing: 'virtual', path: '/user' });
+
+    expect(relative(result.current.returnUrl('account'))).toBe('/page?q=a+b&l.user=#top');
   });
 
   it('names the link the same whatever the provider’s query prefix is', () => {

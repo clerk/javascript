@@ -7,7 +7,6 @@ import { useReturnUrl } from '../../../routing/use-router';
 import { allowsIdentificationCreation } from '../../../utils/allows-identification-creation';
 import { save } from '../../../utils/errors';
 import { useReverificationFlow } from '../../reverification';
-import { USER_PROFILE_ROUTES } from '../user-profile.layout';
 import type { UserProfileEmailVerification, UserProfileEmailVerifier } from '../user-profile-contact.types';
 import { byId, toContactAccess, toContacts } from '../user-profile-contact.utils';
 import { useUserProfileUserModel } from '../user-profile-user.model';
@@ -85,7 +84,7 @@ function toEmailVerifier(
 export function useUserProfileEmailSectionModel(): UserProfileEmailSectionModel {
   const model = useUserProfileUserModel();
   const router = useMosaicRouter();
-  const returnUrl = useReturnUrl(USER_PROFILE_ROUTES);
+  const returnUrl = useReturnUrl();
   const [removeEmail, removeReverification] = useReverificationFlow((user: UserResource, id: string) =>
     byId(user.emailAddresses, id, 'email address').destroy(),
   );
@@ -115,7 +114,7 @@ export function useUserProfileEmailSectionModel(): UserProfileEmailSectionModel 
   const verifiesByLink = Boolean(attributes.email_address?.verifications.includes('email_link'));
   const linkRedirectUrl = verifiesByLink ? verifyRedirectUrl(environment.displayConfig.userProfileUrl) : undefined;
   const verifierFor = (email: EmailAddressResource) =>
-    toEmailVerifier(email, linkRedirectUrl, router, () => returnUrl('account'));
+    toEmailVerifier(email, linkRedirectUrl, router, () => returnUrl());
 
   return {
     status: 'ready',

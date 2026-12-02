@@ -198,7 +198,7 @@ describe('enterprise accounts', () => {
     await waitFor(() => expect(request.requests).toHaveLength(1));
     const body = new URLSearchParams(await request.requests[0]?.text());
     const params = new URL(body.get('redirect_url') || '').searchParams;
-    expect(params.get('l.modal.user')).toBe('account');
+    expect(params.get('l.modal.user')).toBe('');
     request.fail();
   });
 

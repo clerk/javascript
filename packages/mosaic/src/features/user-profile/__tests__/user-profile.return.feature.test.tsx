@@ -93,7 +93,7 @@ describe('UserProfile return after a redirect', () => {
     await waitFor(() => expect(request.requests).toHaveLength(1));
     const body = new URLSearchParams(await request.requests[0]?.text());
     const returned = new URL(body.get('redirect_url') || '');
-    expect(returned.searchParams.get('l.user')).toBe('account');
+    expect(returned.searchParams.get('l.user')).toBe('');
     expect(returned.searchParams.get('tab')).toBe('connections');
     expect(returned.hash).toBe('#accounts');
     request.fail();

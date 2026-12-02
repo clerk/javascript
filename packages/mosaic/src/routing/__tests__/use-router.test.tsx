@@ -316,35 +316,28 @@ describe('useRouterScope', () => {
 });
 
 describe('useRouter', () => {
-  it('reads the mode and base path from the scope', () => {
-    const { result } = renderHook(() => useRouter(routes), {
-      wrapper: wrapperWith({ '/user': ['security'] }, userScope),
+  it('reads the owner’s route and params', () => {
+    const { result } = renderHook(() => useRouter<typeof routes>(), {
+      wrapper: wrapperWith({ '/user': ['billing', 'statement', 'st_1'] }, userScope),
     });
-    expect(result.current.route).toBe('security');
+    expect(result.current.route).toBe('statement');
+    expect(result.current.params).toEqual({ statementId: 'st_1' });
   });
 
-  it('shares the segment with the owner and other nested routers', () => {
-    const { result } = renderHook(() => [useRouter(routes), useRouter(routes)] as const, {
+  it('writes the owner’s segment with go and sees the owner’s route change', () => {
+    const { result } = renderHook(() => ({ router: useRouter<typeof routes>(), segment: useUserSegment() }), {
       wrapper: wrapperWith({ '/user': ['security'] }, userScope),
     });
 
     act(() => {
-      result.current[0].go('statement', { statementId: 'st_1' });
+      result.current.router.go('statement', { statementId: 'st_1' });
     });
 
-    expect(result.current[1].route).toBe('statement');
-  });
-
-  it('reports no route for a segment a sibling owns, without redirecting', () => {
-    const billing = { statement: 'billing/statement/:statementId' } as const;
-    const { result } = renderHook(() => ({ router: useRouter(billing), segment: useUserSegment() }), {
-      wrapper: wrapperWith({ '/user': ['security'] }, userScope),
-    });
-    expect(result.current.router.route).toBeUndefined();
-    expect(result.current.segment).toEqual(['security']);
+    expect(result.current.segment).toEqual(['billing', 'statement', 'st_1']);
+    expect(result.current.router.route).toBe('statement');
   });
 
   it('throws without a scope', () => {
-    expect(() => renderHook(() => useRouter(routes), { wrapper: wrapperWith() })).toThrow('useRouterScope');
+    expect(() => renderHook(() => useRouter(), { wrapper: wrapperWith() })).toThrow('useRouterScope');
   });
 });

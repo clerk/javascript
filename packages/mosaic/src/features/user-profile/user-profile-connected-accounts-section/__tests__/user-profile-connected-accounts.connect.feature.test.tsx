@@ -228,7 +228,7 @@ describe('connected accounts', () => {
     await waitFor(() => expect(request.requests).toHaveLength(1));
     const body = new URLSearchParams(await request.requests[0]?.text());
     const returned = new URL(body.get('redirect_url') || '');
-    expect(returned.searchParams.get('l.modal.user')).toBe('account');
+    expect(returned.searchParams.get('l.modal.user')).toBe('');
     expect(returned.pathname).toBe(window.location.pathname);
     request.fail();
   });

@@ -141,7 +141,7 @@ describe('Switcher with experimental.newProfiles', () => {
 
     const body = new URLSearchParams(await request.requests[0]?.text());
     const params = new URL(body.get('redirect_url') || '').searchParams;
-    expect(params.get(expected)).toBe('account');
+    expect(params.get(expected)).toBe('');
     expect(params.has('__clerk_modal_state')).toBe(false);
     request.fail();
   });

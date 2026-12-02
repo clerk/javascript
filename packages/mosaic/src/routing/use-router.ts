@@ -137,7 +137,7 @@ export interface RouterScope<Routes extends RouteTable, Name = RouteName<Routes>
   route: Name;
   params: Record<string, string>;
   go: Router<Routes>['go'];
-  scope: RoutingScope;
+  scope: RoutingScope<Routes>;
 }
 
 // For the component that owns a segment of the location. It creates the scope nested routers read,
@@ -155,7 +155,6 @@ export function useRouterScope<const Routes extends RouteTable>(
   { routing: requested, path, root, ready = true, notFound }: RouterScopeOptions<Routes>,
 ): RouterScope<Routes, RouteName<Routes> | undefined> {
   const routing = useFixedRoutingMode(requested);
-  const scope = useMemo(() => createRoutingScope({ routing, path }), [routing, path]);
   const rooted: Routes = { ...routes, [root]: '' };
   const { location, table, router, segment } = useRouting(rooted, { routing, path });
   const held = useOwnedSegment(location, segment, routing === 'virtual');
@@ -181,6 +180,16 @@ export function useRouterScope<const Routes extends RouteTable>(
     return matched ?? { name: fallback ?? root, params: EMPTY_PARAMS };
   }, [ready, matched, fallback, root]);
 
+  const scope = useMemo(
+    () =>
+      createRoutingScope<Routes>({
+        routing,
+        path,
+        router: { route: current?.name, params: current?.params ?? EMPTY_PARAMS, go: router.write, table },
+      }),
+    [routing, path, current, router, table],
+  );
+
   useEffect(() => {
     if (fallback !== undefined) {
       location.write(routeParts(table, fallback), { replace: true });
@@ -193,28 +202,31 @@ export function useRouterScope<const Routes extends RouteTable>(
   );
 }
 
-export interface NestedRouter<Routes extends RouteTable> {
+export interface OwnerRouter<Routes extends RouteTable> {
   route: RouteName<Routes> | undefined;
   params: Record<string, string>;
   go: Router<Routes>['go'];
 }
 
-// For anything rendered inside a segment owner. It matches its own table against the segment and
-// reports no route when the segment belongs to a sibling; it never redirects.
-export function useRouter<const Routes extends RouteTable>(routes: Routes): NestedRouter<Routes> {
-  const { router, segment } = useRouting(routes, useInheritedScope() ?? missingScope());
-  const { matched } = useMatch(router, segment);
+function isRouteOf<Routes extends RouteTable>(table: RouteTable, name: string | undefined): name is RouteName<Routes> {
+  return name !== undefined && isRouteName(table, name);
+}
+
+// For anything rendered inside a segment owner. It reads the owner's route and navigates with the
+// owner's go, so it never redirects. The type parameter names the owner's table.
+export function useRouter<Routes extends RouteTable = RouteTable>(): OwnerRouter<Routes> {
+  const { route, params, go, table } = (useInheritedScope() ?? missingScope()).router;
 
   return useMemo(
-    () => ({ route: matched?.name, params: matched?.params ?? EMPTY_PARAMS, go: router.go }),
-    [router, matched],
+    () => ({ route: isRouteOf<Routes>(table, route) ? route : undefined, params, go }),
+    [table, route, params, go],
   );
 }
 
-export type ReturnUrl<Routes extends RouteTable> = <Name extends RouteName<Routes>>(
-  name: Name,
-  ...args: RouteParamsArgs<Routes[Name]>
-) => string;
+export interface ReturnUrl<Routes extends RouteTable> {
+  (): string;
+  <Name extends RouteName<Routes>>(name: Name, ...args: RouteParamsArgs<Routes[Name]>): string;
+}
 
 function returnCodec(
   { routing, path = '/' }: MosaicLocationOptions,
@@ -225,24 +237,33 @@ function returnCodec(
     : createSegmentCodec(routing, path, { query: queryPrefix, hash: hashPrefix });
 }
 
-export function useReturnUrl<const Routes extends RouteTable>(routes: Routes): ReturnUrl<Routes> {
+export function useReturnUrl<Routes extends RouteTable = RouteTable>(): ReturnUrl<Routes> {
   const scope = useInheritedScope();
   const config = useRoutingConfig();
-  const table = useStableTable(routes);
-  const codec = useMemo(() => (scope === undefined ? undefined : returnCodec(scope, config)), [scope, config]);
+  const routing = scope?.routing;
+  const path = scope?.path;
+  const router = scope?.router;
+  const codec = useMemo(
+    () => (routing === undefined ? undefined : returnCodec({ routing, path }, config)),
+    [routing, path, config],
+  );
 
   return useMemo<ReturnUrl<Routes>>(
-    () =>
-      (name, ...[params]) => {
-        const page = readWindowUrl();
-        if (page === undefined) {
-          throw new Error(
-            '[Clerk] A return URL needs a browser window: call the function useReturnUrl returns from an event handler, not while rendering on the server.',
-          );
-        }
-        const url = codec === undefined ? undefined : urlWith(codec, page, routeParts(table, name, params));
-        return `${window.location.origin}${url ?? urlOf(page)}`;
-      },
-    [codec, table],
+    () => (name?: string, params?: Record<string, string | undefined>) => {
+      const page = readWindowUrl();
+      if (page === undefined) {
+        throw new Error(
+          '[Clerk] A return URL needs a browser window: call the function useReturnUrl returns from an event handler, not while rendering on the server.',
+        );
+      }
+      const target = name ?? router?.route;
+      const parts =
+        router === undefined || target === undefined
+          ? undefined
+          : routeParts(router.table, target, name === undefined ? router.params : params);
+      const url = codec === undefined || parts === undefined ? undefined : urlWith(codec, page, parts);
+      return `${window.location.origin}${url ?? urlOf(page)}`;
+    },
+    [codec, router],
   );
 }
