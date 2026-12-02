@@ -2,12 +2,15 @@ import * as PanelStories from './panel.component.stories';
 
 # Panel
 
-Panel lays out one page of content: a title, and the sections below it. `Panel.Root` stacks its
-children, `Panel.Title` renders the page's heading, and `Panel.Sections` stacks a column of
-[Section](/components/section)s one heading level below the title. Inside a
-[Profile](/components/profile) page, `Panel.Title` is the page title: it names the page, and on
-compact layouts it opens the navigation. A ref on it reaches that heading. Inside a
-`Profile.SubPage` it gets a back button to the page above it, and on its own it has none.
+Panel lays out one page of content: a body that holds the title and sections, and an optional
+footer for the page's actions. `Panel.Body` is required. `Panel.Title` renders the page's heading,
+and `Panel.Sections` stacks a column of [Section](/components/section)s one heading level below it.
+`Panel.Steps` and `Panel.Step` move between a page and its sub-pages with a fade, and a `back` on
+`Panel.Root` puts a back button above the title.
+
+Panel works on its own. Inside a [Profile](/components/profile) page, the body becomes the page's
+scrolling viewport, the footer stays pinned below it, and `Panel.Title` becomes the page title: it
+names the page, and on compact layouts it opens the navigation.
 
 Wrap the title in [Skeleton](/components/skeleton) for a loading state:
 `<Panel.Title><Skeleton show={loading}>Account</Skeleton></Panel.Title>`.
@@ -23,35 +26,77 @@ Wrap the title in [Skeleton](/components/skeleton) for a loading state:
   ]}
 />
 
+## Sub-pages
+
+Put each view in a `Panel.Step` inside `Panel.Steps`, and give the open view's id as `value`. A
+sub-page passes `back` to its `Panel.Root`: a `label` naming the page it goes back to, an `onClick`,
+and `disabled` while it can't leave. Opening a sub-page focuses its title, and going back focuses the
+page's title. Steps only fade. Set `direction` to `-1` when going back.
+
+<Story
+  name='Steps'
+  storyModule={PanelStories}
+  composition={[
+    { name: 'Section', href: '/components/section', layer: 'Components' },
+    { name: 'Button', href: '/components/button', layer: 'Components' },
+  ]}
+/>
+
+Keep the open step in the URL so a reload or a shared link opens the same sub-page. See
+[Profile](/components/profile) for sub-pages inside a profile page.
+
+## Footer
+
+`Panel.Footer` holds the page's actions after the body. Inside a profile page it stays pinned below
+the scrolling body.
+
+<Story
+  name='Footer'
+  storyModule={PanelStories}
+  composition={[
+    { name: 'Input', href: '/components/input', layer: 'Components' },
+    { name: 'Button', href: '/components/button', layer: 'Components' },
+  ]}
+/>
+
 ## Usage
 
 ```tsx
 import { Panel } from '@clerk/mosaic/components/panel';
 
-<Panel.Root>
-  <Panel.Title>Account</Panel.Title>
-  <Panel.Sections>
-    <Section.Root>
-      <Section.Group>
-        <Section.Header>
-          <Section.Content>
-            <Section.Title>Email addresses</Section.Title>
-          </Section.Content>
-        </Section.Header>
-        <Section.Body>…</Section.Body>
-      </Section.Group>
-    </Section.Root>
-  </Panel.Sections>
-</Panel.Root>;
+<Panel.Steps value={step}>
+  <Panel.Step ids={['page']}>
+    <Panel.Root>
+      <Panel.Body>
+        <Panel.Title>Security</Panel.Title>
+        <Panel.Sections>…</Panel.Sections>
+      </Panel.Body>
+    </Panel.Root>
+  </Panel.Step>
+  <Panel.Step ids={['passkeys']}>
+    <Panel.Root back={{ label: 'Security', onClick: () => setStep('page') }}>
+      <Panel.Body>
+        <Panel.Title>Passkeys</Panel.Title>
+      </Panel.Body>
+      <Panel.Footer>
+        <Button>Save</Button>
+      </Panel.Footer>
+    </Panel.Root>
+  </Panel.Step>
+</Panel.Steps>;
 ```
 
 ## Parts
 
 | Part             | Element | Notes                                                                         |
 | ---------------- | ------- | ----------------------------------------------------------------------------- |
-| `Panel.Root`     | `<div>` | Stacks the title and content.                                                 |
+| `Panel.Root`     | `<div>` | Holds the body and footer. `back` adds a back button above the title.         |
+| `Panel.Body`     | `<div>` | Required. Holds the title and content; the scrolling viewport in a profile.   |
 | `Panel.Title`    | `<div>` | Holds the page heading, at the level from the nearest `HeadingLevelProvider`. |
 | `Panel.Sections` | `<div>` | Stacks sections, one heading level below the title.                           |
+| `Panel.Footer`   | `<div>` | Holds the page's actions; pinned below the body in a profile.                 |
+| `Panel.Steps`    | `<div>` | Shows the `Panel.Step` whose ids include `value`, with a fade between steps.  |
+| `Panel.Step`     | `<div>` | One view, shown while `ids` includes the open step.                           |
 
 Every part takes `xstyle`, `ref`, and `render` along with its element's props.
 
@@ -87,7 +132,10 @@ Each part carries a stable class and reflects no state, so target the classes di
 | ------------------------------- | ------------------------------------- |
 | `.cl-panel`                     | `Panel.Root`                          |
 | `.cl-panel-title`               | `Panel.Title`                         |
+| `.cl-panel-body`                | `Panel.Body`                          |
 | `.cl-panel-sections`            | `Panel.Sections`                      |
+| `.cl-panel-footer`              | `Panel.Footer`                        |
+| `.cl-panel-back`                | The back button from `back`           |
 | `.cl-profile-nav-trigger`       | The compact title's navigation button |
 | `.cl-profile-nav-trigger-caret` | The caret beside that button's label  |
 

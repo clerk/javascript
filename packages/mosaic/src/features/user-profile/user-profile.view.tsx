@@ -90,8 +90,10 @@ function userProfilePageList(
           icon: entry.custom.icon,
           content: (
             <Panel.Root>
-              <Panel.Title>{entry.custom.label}</Panel.Title>
-              {entry.custom.content}
+              <Panel.Body>
+                <Panel.Title>{entry.custom.label}</Panel.Title>
+                {entry.custom.content}
+              </Panel.Body>
             </Panel.Root>
           ),
         }

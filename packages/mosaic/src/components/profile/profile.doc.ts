@@ -2,12 +2,10 @@ import type { ComponentDoc } from '../../docs-schema';
 import type {
   ProfileContentPanelProps,
   ProfileContentProps,
-  ProfileFooterProps,
   ProfileNavGroupProps,
   ProfileNavItemProps,
   ProfileNavProps,
   ProfileRootProps,
-  ProfileSubPageProps,
   ProfileTitleProps,
 } from './profile';
 
@@ -19,7 +17,7 @@ export default {
     'a user or organization profile with several pages',
     'a settings surface with side navigation',
     'a tabbed page layout that collapses on small screens',
-    'a page that opens sub-pages with a back button',
+    'a page that opens sub-pages with a back button, with `Panel.Steps`',
   ],
   keywords: ['profile', 'settings', 'navigation', 'sidebar', 'tabs', 'user profile', 'organization profile'],
   practices: [
@@ -31,7 +29,11 @@ export default {
     { do: true, text: 'Pass a string as a `Profile.NavItem` child, so it names the option when the nav is a select.' },
     {
       do: true,
-      text: 'For a page with sub-pages, give its `Profile.ContentPanel` a `label`, `subPage` and `onSubPageChange`, and wrap every view in a `Profile.SubPage`, the page itself as `value={null}`.',
+      text: "Wrap each page's content in `Panel.Body`, and its actions in `Panel.Footer`. Inside `Profile.Content` the body scrolls and the footer stays pinned below it.",
+    },
+    {
+      do: true,
+      text: "For a page with sub-pages, put a `Panel.Steps` in its `Profile.ContentPanel`, one `Panel.Step` per view, and give each sub-page's `Panel.Root` a `back`.",
     },
     {
       do: true,
@@ -39,7 +41,7 @@ export default {
     },
     {
       do: false,
-      text: 'Wrap a sub-page in your own `Flow`. `Profile.ContentPanel` moves between its sub-pages and focuses the new title.',
+      text: 'Wrap a sub-page in your own `Flow`. `Panel.Steps` fades between steps and focuses the new title.',
     },
   ],
   parts: {
@@ -88,45 +90,14 @@ export default {
     },
     'Profile.Content': {
       description:
-        "The scrolling page area. Each page's `Panel.Title` is its page title, and the navigation's trigger on compact layouts.",
+        "The page area. Each page's `Panel.Body` scrolls in it and its `Panel.Footer` stays pinned below. Each page's `Panel.Title` is its page title, and the navigation's trigger on compact layouts.",
       slot: 'cl-profile-content',
-    },
-    'Profile.Footer': {
-      description:
-        'Actions pinned below the scrolling content area. Inside `Profile.Content`, only the active page or sub-page owns the footer; outside `Profile.Content`, it renders inline.',
-      slot: 'cl-profile-footer',
     },
     'Profile.ContentPanel': {
       description: 'One page, shown while its `value` is selected. Sets the heading level one below the page title.',
       slot: 'cl-profile-content-panel',
       props: {
         value: { type: 'string', doc: 'The page it shows for. Matches a `Profile.NavItem` value.' },
-        label: {
-          type: 'string',
-          doc: "The page's name, shown on the back button of each of its sub-pages. Required with `subPage`.",
-        },
-        subPage: {
-          type: 'string | null',
-          doc: 'The open sub-page, or `null` for the page itself. Matches a `Profile.SubPage` value. Leave it out for a page without sub-pages.',
-        },
-        onSubPageChange: {
-          type: '(subPage: string | null) => void',
-          doc: 'Called with `null` when the user goes back to the page. Required with `subPage`.',
-        },
-        subPageDirection: {
-          type: '1 | -1',
-          doc: 'Overrides the transition direction between sub-pages. Defaults to `-1` when returning to `null` and `1` otherwise.',
-        },
-      },
-    },
-    'Profile.SubPage': {
-      description:
-        'One view of a `Profile.ContentPanel` with sub-pages, shown while its `value` is the open `subPage`, in a `Flow.Step`. A sub-page\'s `Panel.Title` gets a small back button above it, read as "Back to {label}", and never opens the navigation on compact layouts.',
-      props: {
-        value: { type: 'string | null', doc: 'The sub-page it shows for, or `null` for the page itself.' },
-        backLabel: { type: 'string', doc: 'Overrides the parent label on the back button.' },
-        onBack: { type: '() => void', doc: 'Overrides the back button handler for nested sub-pages.' },
-        backDisabled: { type: 'boolean', doc: 'Disables the back button while an action is pending.' },
       },
     },
   },
@@ -143,8 +114,10 @@ export default {
   <Profile.Content>
     <Profile.ContentPanel value='account'>
       <Panel.Root>
-        <Panel.Title>Account</Panel.Title>
-        …
+        <Panel.Body>
+          <Panel.Title>Account</Panel.Title>
+          …
+        </Panel.Body>
       </Panel.Root>
     </Profile.ContentPanel>
     <Profile.ContentPanel value='security'>…</Profile.ContentPanel>
@@ -155,13 +128,15 @@ export default {
     {
       title: 'A page with a sub-page',
       code: `
-<Profile.ContentPanel value='security' label='Security' subPage={subPage} onSubPageChange={setSubPage}>
-  <Profile.SubPage value={null}>
-    <SecurityPanel onManagePasskeys={() => setSubPage('passkeys')} />
-  </Profile.SubPage>
-  <Profile.SubPage value='passkeys'>
-    <PasskeysPanel />
-  </Profile.SubPage>
+<Profile.ContentPanel value='security'>
+  <Panel.Steps value={subPage ?? 'page'}>
+    <Panel.Step ids={['page']}>
+      <SecurityPanel onManagePasskeys={() => setSubPage('passkeys')} />
+    </Panel.Step>
+    <Panel.Step ids={['passkeys']}>
+      <PasskeysPanel back={{ label: 'Security', onClick: () => setSubPage(null) }} />
+    </Panel.Step>
+  </Panel.Steps>
 </Profile.ContentPanel>
 `,
     },
@@ -174,7 +149,5 @@ export default {
   'Profile.NavGroup': ProfileNavGroupProps;
   'Profile.NavItem': ProfileNavItemProps;
   'Profile.Content': ProfileContentProps;
-  'Profile.Footer': ProfileFooterProps;
   'Profile.ContentPanel': ProfileContentPanelProps;
-  'Profile.SubPage': ProfileSubPageProps;
 }>;
