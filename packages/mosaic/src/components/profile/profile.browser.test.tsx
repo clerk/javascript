@@ -25,12 +25,16 @@ function Controlled({ width }: { width: number }) {
         <Profile.Content>
           <Profile.ContentPanel value='account'>
             <Panel.Root>
-              <Panel.Title>Account</Panel.Title>
+              <Panel.Body>
+                <Panel.Title>Account</Panel.Title>
+              </Panel.Body>
             </Panel.Root>
           </Profile.ContentPanel>
           <Profile.ContentPanel value='security'>
             <Panel.Root>
-              <Panel.Title>Security</Panel.Title>
+              <Panel.Body>
+                <Panel.Title>Security</Panel.Title>
+              </Panel.Body>
             </Panel.Root>
           </Profile.ContentPanel>
         </Profile.Content>

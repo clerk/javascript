@@ -179,8 +179,10 @@ export function useAPIKeysTableFixture({
 export function APIKeysPanelExample(props: APIKeysTableViewProps) {
   return (
     <Panel.Root>
-      <Panel.Title>API Keys</Panel.Title>
-      <APIKeysTableView {...props} />
+      <Panel.Body>
+        <Panel.Title>API Keys</Panel.Title>
+        <APIKeysTableView {...props} />
+      </Panel.Body>
     </Panel.Root>
   );
 }

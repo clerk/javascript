@@ -162,12 +162,14 @@ function MembersProfile({
       <Profile.Content>
         <Profile.ContentPanel value='members'>
           <Panel.Root>
-            <Panel.Title>Members</Panel.Title>
-            <MembersTable
-              rows={members.length}
-              portalRoot={portalRoot}
-            />
-            <p>1–18 of 18</p>
+            <Panel.Body>
+              <Panel.Title>Members</Panel.Title>
+              <MembersTable
+                rows={members.length}
+                portalRoot={portalRoot}
+              />
+              <p>1–18 of 18</p>
+            </Panel.Body>
           </Panel.Root>
         </Profile.ContentPanel>
       </Profile.Content>
