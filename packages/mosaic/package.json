@@ -537,8 +537,7 @@
   },
   "dependencies": {
     "@clerk/shared": "workspace:^",
-    "@floating-ui/react": "catalog:repo",
-    "@wallet-standard/core": "catalog:module-manager"
+    "@floating-ui/react": "catalog:repo"
   },
   "devDependencies": {
     "@clerk/clerk-js": "workspace:^",
@@ -552,6 +551,7 @@
     "@testing-library/user-event": "^14.6.5",
     "@types/react": "catalog:react",
     "@types/react-dom": "catalog:react",
+    "@wallet-standard/core": "catalog:module-manager",
     "axe-core": "^4.11.3",
     "bundlewatch": "^1.2.0",
     "eslint-plugin-boundaries": "7.3.0",
