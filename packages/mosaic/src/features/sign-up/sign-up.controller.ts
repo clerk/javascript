@@ -28,7 +28,7 @@ import type {
 } from './sign-up.types';
 import { useSignUpDetailsController } from './sign-up-details/sign-up-details.controller';
 
-type SignUpArrivalIntent = 'visit' | 'ticket' | 'return' | 'enterpriseSso';
+type SignUpArrivalIntent = 'visit' | 'ticket' | 'return' | 'emailLink' | 'enterpriseSso';
 
 interface ActivityContext {
   arrivalIntent: SignUpArrivalIntent;
@@ -125,6 +125,7 @@ const FIRST_STATE = {
   visit: 'idle',
   ticket: 'redeemingTicket',
   return: 'completingReturn',
+  emailLink: 'completingReturn',
   enterpriseSso: 'startingEnterpriseSso',
 } as const satisfies Record<SignUpArrivalIntent, string>;
 
@@ -284,7 +285,10 @@ function arrivalIntentFor(
   route: SignUpRoute,
   override: AuthSessionOverride<SignUpTaskKey>,
 ): SignUpArrivalIntent {
-  if (model.attempt.pendingReturn !== undefined && override.type !== 'leave') {
+  if (model.attempt.pendingReturn === 'email_link') {
+    return 'emailLink';
+  }
+  if (model.attempt.pendingReturn === 'sso' && override.type !== 'leave') {
     return 'return';
   }
   if (override.type === 'none' && correctRoute(route, override, model.attempt.step) === 'enterpriseConnections') {
@@ -330,8 +334,14 @@ export function useSignUpController(
     isSignedOutOnly: isSignedOutOnlyRoute(route),
   };
   const [arrival] = useState(() => {
-    const session = liveModel.attempt.pendingReturn === 'email_link' ? 'none' : liveModel.session.type;
-    const override = sessionOverride({ ...facts, sessionOnArrival: session, finalizeStatus: 'idle' });
+    const session = liveModel.session.type;
+    const override = sessionOverride({
+      ...facts,
+      sessionOnArrival: session,
+      arrivedForResult: liveModel.attempt.pendingReturn === 'email_link',
+      isShowingResult: false,
+      finalizeStatus: 'idle',
+    });
     return {
       session,
       leave: liveModel.navigation.goToAfterSignUp,
@@ -379,6 +389,9 @@ export function useSignUpController(
   const override = sessionOverride({
     ...facts,
     sessionOnArrival: arrival.session,
+    // A page an email link opens shows the link's result whatever session the visitor has.
+    arrivedForResult: arrival.intent === 'emailLink',
+    isShowingResult: activitySnapshot.value === 'showingLinkStatus',
     finalizeStatus: FINALIZE_STATUS[activitySnapshot.value],
   });
   const isHolding = override.type === 'hold';
@@ -401,7 +414,7 @@ export function useSignUpController(
   const correctedRoute = correctRoute(route, override, attempt.step);
   const heldScreen = isHolding ? activitySnapshot.context.frozenScreen : undefined;
   const shownEmailLinkStatus = activitySnapshot.context.linkStatus;
-  const isHidden = isLeaving || (override.type === 'done' && shownEmailLinkStatus === undefined);
+  const isHidden = isLeaving || override.type === 'done';
   const isHiddenNow = useRef(isHidden);
 
   useEffect(() => {

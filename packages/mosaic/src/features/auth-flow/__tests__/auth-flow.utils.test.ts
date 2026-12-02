@@ -8,6 +8,8 @@ const noOverride: AuthSessionOverride = { type: 'none' };
 const facts: AuthSessionOverrideFacts = {
   session: { type: 'none' },
   sessionOnArrival: 'none',
+  arrivedForResult: false,
+  isShowingResult: false,
   finalizeStatus: 'idle',
   isSingleSession: false,
   isTaskLoaded: true,
@@ -51,6 +53,21 @@ describe('session override', () => {
       'leaves when the visitor arrived signed in, in single-session mode',
       { session: { type: 'active' }, sessionOnArrival: 'active', isSingleSession: true },
       { type: 'leave' },
+    ],
+    [
+      'does not leave when the visitor arrived signed in for a result, in single-session mode',
+      { session: { type: 'active' }, sessionOnArrival: 'active', arrivedForResult: true, isSingleSession: true },
+      { type: 'done' },
+    ],
+    [
+      'is not done for a task the visitor arrived with for a result',
+      { session: { type: 'active' }, sessionOnArrival: 'task', arrivedForResult: true, isSignedOutOnly: false },
+      noOverride,
+    ],
+    [
+      'lets the result show over a signed-in session, in single-session mode',
+      { session: { type: 'active' }, sessionOnArrival: 'active', isShowingResult: true, isSingleSession: true },
+      noOverride,
     ],
     [
       'follows the resource to add an account, in multi-session mode',
