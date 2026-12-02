@@ -1591,7 +1591,7 @@ describe('Session', () => {
       it('sends _include_client=true on a focus touch when the client is stale', async () => {
         const session = new Session(sessionJSON('org_before'));
         requestSpy.mockResolvedValue({ payload: { response: sessionJSON('org_before') }, status: 200 });
-        Client.markStale();
+        Client.markClientStale();
 
         await session.touch({ intent: 'focus' });
 
@@ -1610,7 +1610,7 @@ describe('Session', () => {
       it('keeps the client stale until a focus touch brings a client', async () => {
         const session = new Session(sessionJSON('org_before'));
         requestSpy.mockResolvedValue({ payload: { response: sessionJSON('org_before') }, status: 200 });
-        Client.markStale();
+        Client.markClientStale();
 
         await session.touch({ intent: 'focus' });
         expect(Client.isStale()).toBe(true);
@@ -1628,9 +1628,9 @@ describe('Session', () => {
 
       it('keeps the client stale when another tab changes it during the focus touch', async () => {
         const session = new Session(sessionJSON('org_before'));
-        Client.markStale();
+        Client.markClientStale();
         requestSpy.mockImplementation(() => {
-          Client.markStale();
+          Client.markClientStale();
           return Promise.resolve({
             payload: {
               response: sessionJSON('org_after'),

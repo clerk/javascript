@@ -5724,7 +5724,7 @@ describe('Clerk singleton', () => {
       beforeEach(() => {
         FakeBroadcastChannel.instances = [];
         vi.stubGlobal('BroadcastChannel', FakeBroadcastChannel);
-        vi.mocked(Client.markStale).mockClear();
+        vi.mocked(Client.markClientStale).mockClear();
       });
 
       afterEach(() => {
@@ -5738,7 +5738,7 @@ describe('Clerk singleton', () => {
         const channel = FakeBroadcastChannel.instances.at(-1)!;
         channel.listeners.forEach(listener => listener({ data: { type: 'client-changed' } } as MessageEvent));
 
-        expect(Client.markStale).toHaveBeenCalledTimes(1);
+        expect(Client.markClientStale).toHaveBeenCalledTimes(1);
       });
 
       it('posts client-changed to other tabs when the client changed', async () => {

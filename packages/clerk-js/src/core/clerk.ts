@@ -3896,7 +3896,7 @@ export class Clerk implements ClerkInterface {
         void this.handleUnauthenticated({ broadcast: false });
       }
       if (event.data?.type === 'client-changed') {
-        Client.markStale();
+        Client.markClientStale();
       }
     });
 

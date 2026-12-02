@@ -21,7 +21,7 @@ describe('Client Singleton', () => {
   it('moves the revision when marked stale and stays stale across fromJSON', () => {
     const revision = Client.getRevision();
 
-    Client.markStale();
+    Client.markClientStale();
     expect(Client.getRevision()).toBeGreaterThan(revision);
 
     Client.getOrCreateInstance().fromJSON({ object: 'client', id: 'client_1', sessions: [] } as any);

@@ -34,7 +34,7 @@ export class Client extends BaseResource implements ClientResource {
     return Client.revision;
   }
 
-  static markStale(): void {
+  static markClientStale(): void {
     Client.stale = true;
     Client.revision++;
   }
