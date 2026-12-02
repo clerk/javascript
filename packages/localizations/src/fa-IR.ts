@@ -2200,7 +2200,7 @@ export const faIR: LocalizationResource = {
     password_confirmation_attempt_remaining: 'رمز عبور نادرست است. ۱ تلاش دیگر باقی مانده است.',
     password_confirmation_attempts_remaining: 'رمز عبور نادرست است. {{remainingAttempts}} تلاش دیگر باقی مانده است.',
     password_confirmation_session_ended:
-      'جلسه شما به پایان رسید زیرا به حد مجاز تلاش‌های تأیید رمز عبور رسیدید. برای ادامه دوباره وارد شوید.',
+      'جلسه شما به پایان رسید زیرا به حد مجاز تلاش‌های تأیید رمز عبور رسیدید. حساب شما قفل شده است. برای باز کردن قفل آن با پشتیبانی تماس بگیرید.',
     phone_number_exists: 'این شماره تلفن قبلاً استفاده شده است.',
     protect_check_aborted: undefined,
     protect_check_already_resolved: undefined,
@@ -2395,6 +2395,9 @@ export const faIR: LocalizationResource = {
         successMessage: 'ایمیل {{identifier}} به حساب شما اضافه شد.',
       },
       emailLink: {
+        clientMismatch: {
+          subtitle: 'برای تأیید این آدرس ایمیل، لینک را در دستگاه و مرورگری که از آن درخواست کرده‌اید باز کنید.',
+        },
         formHint: 'ایمیلی حاوی لینک تأیید به این آدرس ایمیل ارسال خواهد شد.',
         formSubtitle: 'روی لینک تأیید در ایمیل ارسال شده به {{identifier}} کلیک کنید',
         formTitle: 'لینک تأیید',

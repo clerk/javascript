@@ -1746,8 +1746,9 @@ export const mnMN: LocalizationResource = {
     },
     emailLink: {
       clientMismatch: {
-        subtitle: undefined,
-        title: undefined,
+        subtitle:
+          'Үргэлжлүүлэхийн тулд нэвтрэлтийг эхлүүлсэн төхөөрөмж болон хөтөч дээрээ баталгаажуулах холбоосыг нээнэ үү',
+        title: 'Баталгаажуулах холбоос энэ төхөөрөмж дээр хүчингүй байна',
       },
       expired: {
         subtitle: 'Үргэлжлүүлэхийн тулд анхны таб руу буцна уу.',
@@ -2191,7 +2192,7 @@ export const mnMN: LocalizationResource = {
     password_confirmation_attempt_remaining: 'Нууц үг буруу байна. Танд 1 оролдлого үлдлээ.',
     password_confirmation_attempts_remaining: 'Нууц үг буруу байна. Танд {{remainingAttempts}} оролдлого үлдлээ.',
     password_confirmation_session_ended:
-      'Нууц үг баталгаажуулах оролдлогын хязгаарт хүрсэн тул таны сесс дууслаа. Үргэлжлүүлэхийн тулд дахин нэвтэрнэ үү.',
+      'Нууц үг баталгаажуулах оролдлогын хязгаарт хүрсэн тул таны сесс дууслаа. Таны бүртгэл түгжигдсэн байна. Түгжээг тайлахын тулд дэмжлэгтэй холбогдоно уу.',
     phone_number_exists: 'Энэ утасны дугаарыг авсан. Өөр оролдоно уу.',
     protect_check_aborted: undefined,
     protect_check_already_resolved: undefined,
@@ -2387,6 +2388,10 @@ export const mnMN: LocalizationResource = {
         successMessage: 'Таны бүртгэлд {{identifier}} имэйл нэмэгдлээ.',
       },
       emailLink: {
+        clientMismatch: {
+          subtitle:
+            'Энэ имэйл хаягийг баталгаажуулахын тулд холбоосыг хүсэлт илгээсэн төхөөрөмж болон хөтөч дээрээ нээнэ үү',
+        },
         formHint: 'Баталгаажуулах холбоос бүхий имэйлийг энэ имэйл хаяг руу илгээх болно.',
         formSubtitle: '{{identifier}}руу илгээсэн имэйл дэх баталгаажуулах холбоос дээр дарна уу.',
         formTitle: 'Баталгаажуулах холбоос',

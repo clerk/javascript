@@ -2192,7 +2192,7 @@ export const svSE: LocalizationResource = {
     password_confirmation_attempt_remaining: 'Felaktigt lösenord. Du har 1 försök kvar.',
     password_confirmation_attempts_remaining: 'Felaktigt lösenord. Du har {{remainingAttempts}} försök kvar.',
     password_confirmation_session_ended:
-      'Din session har avslutats eftersom du nådde gränsen för försök att bekräfta lösenordet. Logga in igen för att fortsätta.',
+      'Din session har avslutats eftersom du nådde gränsen för försök att bekräfta lösenordet. Ditt konto är låst. Kontakta supporten för att låsa upp det.',
     phone_number_exists: 'Detta telefonnummer är taget. Vänligen prova ett annat.',
     protect_check_aborted: undefined,
     protect_check_already_resolved: undefined,
@@ -2387,6 +2387,10 @@ export const svSE: LocalizationResource = {
         successMessage: 'E-postadressen {{identifier}} har lagts till i ditt konto.',
       },
       emailLink: {
+        clientMismatch: {
+          subtitle:
+            'För att verifiera den här e-postadressen, öppna länken på den enhet och i den webbläsare där du begärde den',
+        },
         formHint: 'Ett e-postmeddelande med en verifieringslänk kommer att skickas till denna e-postadress.',
         formSubtitle: 'Klicka på verifieringslänken i e-postmeddelandet som skickats till {{identifier}}',
         formTitle: 'Verifieringslänk',

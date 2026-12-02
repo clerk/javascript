@@ -2201,7 +2201,7 @@ export const csCZ: LocalizationResource = {
     password_confirmation_attempt_remaining: 'Nesprávné heslo. Zbývá vám 1 pokus.',
     password_confirmation_attempts_remaining: 'Nesprávné heslo. Počet zbývajících pokusů: {{remainingAttempts}}.',
     password_confirmation_session_ended:
-      'Vaše relace byla ukončena, protože jste dosáhli limitu pokusů o potvrzení hesla. Pro pokračování se znovu přihlaste.',
+      'Vaše relace byla ukončena, protože jste dosáhli limitu pokusů o potvrzení hesla. Váš účet je uzamčen. Pro jeho odemčení kontaktujte podporu.',
     phone_number_exists: 'Toto telefonní číslo se používá. Zkuste prosím jiný.',
     protect_check_aborted: undefined,
     protect_check_already_resolved: undefined,
@@ -2396,6 +2396,10 @@ export const csCZ: LocalizationResource = {
         successMessage: 'E-mail {{identifier}} byl přidán k vašemu účtu.',
       },
       emailLink: {
+        clientMismatch: {
+          subtitle:
+            'Pro ověření této e-mailové adresy otevřete odkaz na zařízení a v prohlížeči, ze kterých jste o něj požádali',
+        },
         formHint: 'Na tuto e-mailovou adresu bude odeslán ověřovací odkaz.',
         formSubtitle: 'Klikněte na ověřovací odkaz v e-mailu odeslaném na {{identifier}}',
         formTitle: 'Ověřovací odkaz',

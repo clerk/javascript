@@ -175,7 +175,7 @@ function handleClerkAPIError(
         break;
       default:
         code = MachineTokenVerificationErrorCode.UnexpectedError;
-        message = 'Unexpected error';
+        message = err.errors[0]?.message || 'Unexpected error';
     }
 
     return {

@@ -2186,7 +2186,7 @@ export const koKR: LocalizationResource = {
     password_confirmation_attempt_remaining: '비밀번호가 올바르지 않습니다. 남은 시도 횟수: 1회',
     password_confirmation_attempts_remaining: '비밀번호가 올바르지 않습니다. 남은 시도 횟수: {{remainingAttempts}}회',
     password_confirmation_session_ended:
-      '비밀번호 확인 시도 횟수 한도에 도달하여 세션이 종료되었습니다. 계속하려면 다시 로그인하세요.',
+      '비밀번호 확인 시도 횟수 한도에 도달하여 세션이 종료되었습니다. 계정이 잠겼습니다. 잠금을 해제하려면 지원팀에 문의하세요.',
     phone_number_exists: '이 전화번호는 이미 사용 중이에요. 다른 번호를 시도해 주세요.',
     protect_check_aborted: undefined,
     protect_check_already_resolved: undefined,
@@ -2377,6 +2377,9 @@ export const koKR: LocalizationResource = {
         successMessage: '{{identifier}} 이메일이 계정에 추가됐어요.',
       },
       emailLink: {
+        clientMismatch: {
+          subtitle: '이 이메일 주소를 인증하려면 링크를 요청한 기기와 브라우저에서 열어 주세요.',
+        },
         formHint: '인증 링크가 포함된 이메일이 이 이메일 주소로 전송돼요.',
         formSubtitle: '{{identifier}}에게 전송된 이메일의 링크를 클릭해 주세요.',
         formTitle: '인증 링크',

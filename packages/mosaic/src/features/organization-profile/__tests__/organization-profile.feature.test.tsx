@@ -16,7 +16,7 @@ import {
 } from '../../../__tests__/feature/fapi';
 import { renderWithClerk } from '../../../__tests__/feature/render';
 import { useModal } from '../../../modals/use-modal';
-import { useVirtualEntries } from '../../../routing/virtual-store';
+import { useVirtualEntries } from '../../../routing/owner-registry';
 import { OrganizationProfile } from '../organization-profile';
 import { organizationProfileModal } from '../organization-profile.modal';
 

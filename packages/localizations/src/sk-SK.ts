@@ -2197,7 +2197,7 @@ export const skSK: LocalizationResource = {
     password_confirmation_attempt_remaining: 'Nesprávne heslo. Zostáva vám 1 pokus.',
     password_confirmation_attempts_remaining: 'Nesprávne heslo. Počet zostávajúcich pokusov: {{remainingAttempts}}.',
     password_confirmation_session_ended:
-      'Vaša relácia bola ukončená, pretože ste dosiahli limit pokusov o potvrdenie hesla. Ak chcete pokračovať, znova sa prihláste.',
+      'Vaša relácia bola ukončená, pretože ste dosiahli limit pokusov o potvrdenie hesla. Váš účet je zamknutý. Ak ho chcete odomknúť, kontaktujte podporu.',
     phone_number_exists: 'Toto telefónne číslo je už obsadené. Skúste prosím iné.',
     protect_check_aborted: undefined,
     protect_check_already_resolved: undefined,
@@ -2391,6 +2391,10 @@ export const skSK: LocalizationResource = {
         successMessage: 'E-mailová adresa {{identifier}} bola pridaná k vášmu účtu.',
       },
       emailLink: {
+        clientMismatch: {
+          subtitle:
+            'Na overenie tejto e-mailovej adresy otvorte odkaz na zariadení a v prehliadači, z ktorých ste oň požiadali.',
+        },
         formHint: 'Na túto e-mailovú adresu bude odoslaný overovací odkaz.',
         formSubtitle: 'Kliknite na overovací odkaz v e-maile zaslanom na adresu {{identifier}}',
         formTitle: 'Overovací odkaz',

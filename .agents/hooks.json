@@ -1,0 +1,25 @@
+{
+  "oxlint": {
+    "Stop": [
+      {
+        "type": "command",
+        "command": "node ../scripts/agent-lint-hook.mts --format antigravity",
+        "timeout": 180
+      }
+    ]
+  },
+  "prettier": {
+    "PostToolUse": [
+      {
+        "matcher": "edit_file|write_file|replace_file_content|multi_replace_file_content|write_to_file",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node ../scripts/agent-format-hook.mts --format antigravity",
+            "timeout": 30
+          }
+        ]
+      }
+    ]
+  }
+}

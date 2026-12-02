@@ -14,6 +14,7 @@ export interface ProfilePage {
 
 /** A run of pages in the navigation. A labelled group is set apart under its label. */
 export interface ProfilePageGroup {
+  id: string;
   label?: string;
   pages: readonly ProfilePage[];
 }
@@ -46,15 +47,15 @@ export const ProfilePagesView = React.forwardRef<HTMLDivElement, ProfilePagesVie
     >
       <Profile.Title>{label}</Profile.Title>
       <Profile.Nav>
-        {groups.map((group, index) =>
+        {groups.map(group =>
           group.label === undefined ? (
             <NavItems
-              key={index}
+              key={group.id}
               pages={group.pages}
             />
           ) : (
             <Profile.NavGroup
-              key={index}
+              key={group.id}
               label={group.label}
             >
               <NavItems pages={group.pages} />

@@ -22,7 +22,7 @@ export function VerificationHelp({ messages, onEmailSupport, onBack }: Verificat
         <Card.Title>{messages.title}</Card.Title>
         <Card.Description>{messages.description}</Card.Description>
       </Card.Header>
-      <Card.Footer>
+      <Card.Actions>
         <Button
           type='button'
           variant='outline'
@@ -38,7 +38,7 @@ export function VerificationHelp({ messages, onEmailSupport, onBack }: Verificat
         >
           {messages.supportButton}
         </Button>
-      </Card.Footer>
+      </Card.Actions>
     </>
   );
 }

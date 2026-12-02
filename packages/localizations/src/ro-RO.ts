@@ -2209,7 +2209,7 @@ export const roRO: LocalizationResource = {
     password_confirmation_attempt_remaining: 'Parolă incorectă. Mai aveți 1 încercare.',
     password_confirmation_attempts_remaining: 'Parolă incorectă. Încercări rămase: {{remainingAttempts}}.',
     password_confirmation_session_ended:
-      'Sesiunea dvs. s-a încheiat deoarece ați atins limita de încercări de confirmare a parolei. Autentificați-vă din nou pentru a continua.',
+      'Sesiunea dvs. s-a încheiat deoarece ați atins limita de încercări de confirmare a parolei. Contul dvs. este blocat. Contactați suportul pentru a-l debloca.',
     phone_number_exists: undefined,
     protect_check_aborted: undefined,
     protect_check_already_resolved: undefined,
@@ -2404,6 +2404,10 @@ export const roRO: LocalizationResource = {
         successMessage: 'Adresa {{identifier}} a fost adăugată la contul tău.',
       },
       emailLink: {
+        clientMismatch: {
+          subtitle:
+            'Pentru a verifica această adresă de email, deschide linkul pe dispozitivul și în browserul de pe care l-ai solicitat',
+        },
         formHint: 'Un email cu un link de verificare va fi trimis la această adresă.',
         formSubtitle: 'Apasă pe linkul de verificare din emailul trimis la {{identifier}}',
         formTitle: 'Link de verificare',

@@ -22,7 +22,7 @@
   },
   "pnpm": {
     "overrides": {
-      "@astrojs/compiler": "2.13.1"
+      "@astrojs/compiler@^2": "2.13.1"
     }
   }
 }
