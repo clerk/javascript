@@ -72,9 +72,9 @@ export type UpdateParams = {
    */
   selfServeSsoEnabled?: boolean;
   /**
-   * Lets Organization admins set up Directory Sync in `<OrganizationProfile />`. Requires the instance's
-   * self-serve SSO and Directory Sync features, an SSO connection, and a
-   * [Pro or Business plan](/pricing) in production.
+   * Lets Organization admins set up Directory Sync in `<OrganizationProfile />`. Requires Clerk
+   * Organizations to be enabled for the instance, an SSO connection, and a
+   * [Pro or Business plan](https://clerk.com/pricing) in production.
    */
   selfServeDirectorySyncEnabled?: boolean;
   /** The name to update the Organization with. */
