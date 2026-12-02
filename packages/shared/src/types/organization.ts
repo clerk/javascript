@@ -11,6 +11,7 @@ import type {
   EnterpriseConnectionTestRunResource,
   GetEnterpriseConnectionTestRunsParams,
 } from './enterpriseConnectionTestRun';
+import type { OAuthTrustedIssuersResource } from './oauthTrustedIssuer';
 import type {
   CreateOrganizationDomainParams,
   OrganizationDomainResource,
@@ -244,6 +245,12 @@ export interface OrganizationResource extends ClerkResource, BillingPayerMethods
    * enterprise SSO is unavailable. Managing it requires the `org:sys_entconns_sso_bypass:manage` permission.
    */
   ssoBypassAllowlist: SSOBypassAllowlistResource;
+  /**
+   * The identity providers the organization trusts to issue Identity Assertion JWT Authorization Grants (ID-JAGs) for
+   * its members, which MCP enterprise-managed authorization uses. Managing them requires the
+   * `org:sys_trusted_issuers:manage` permission.
+   */
+  oauthTrustedIssuers: OAuthTrustedIssuersResource;
   /**
    * Deletes the Organization. Only administrators can delete an Organization.
    *

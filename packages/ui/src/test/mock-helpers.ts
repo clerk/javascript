@@ -71,6 +71,7 @@ export const mockClerkMethods = (clerk: LoadedClerk): DeepVitestMocked<LoadedCle
           if (m.organization) {
             mockMethodsOf(m.organization);
             mockMethodsOf(m.organization.ssoBypassAllowlist);
+            mockMethodsOf(m.organization.oauthTrustedIssuers);
           }
         });
         sessionAny.user.passkeys?.forEach((m: any) => mockMethodsOf(m));

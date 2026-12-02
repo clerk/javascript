@@ -14,6 +14,7 @@ import { EnterpriseConnectionPage } from './EnterpriseConnectionPage';
 import { SecurityBackControl } from './SecurityBackControl';
 import { SecuritySSOBypassSection } from './SecuritySSOBypassSection';
 import { SecuritySsoSection } from './SecuritySsoSection';
+import { SecurityTrustedIssuersSection } from './SecurityTrustedIssuersSection';
 import { SSOBypassAllowlistPage } from './SSOBypassAllowlistPage';
 import { useSecurityCapabilities } from './useSecurityCapabilities';
 
@@ -40,7 +41,8 @@ export const OrganizationSecurityPage = ({ contentRef }: OrganizationSecurityPag
 };
 
 const OrganizationSecurityPageContent = ({ contentRef }: OrganizationSecurityPageProps) => {
-  const { canConfigureSso, canConfigureDirectorySync, canManageSSOBypass } = useSecurityCapabilities();
+  const { canConfigureSso, canConfigureDirectorySync, canManageSSOBypass, canManageTrustedIssuers } =
+    useSecurityCapabilities();
 
   const {
     organization,
@@ -59,6 +61,8 @@ const OrganizationSecurityPageContent = ({ contentRef }: OrganizationSecurityPag
   } = useOrganizationEnterpriseConnection({ manage: canConfigureSso });
 
   const showSSOBypass = canManageSSOBypass && enterpriseConnections.length > 0;
+  const showSso =
+    canConfigureSso || canConfigureDirectorySync || canManageSSOBypass || enterpriseConnections.length > 0;
 
   const [requestedView, setRequestedView] = useState<SecurityPageView>({ kind: 'overview' });
 
@@ -151,14 +155,16 @@ const OrganizationSecurityPageContent = ({ contentRef }: OrganizationSecurityPag
 
   return (
     <SecurityPageOverview>
-      <SecuritySsoSection
-        enterpriseConnections={enterpriseConnections}
-        enterpriseConnectionMutations={enterpriseConnectionMutations}
-        organizationName={organization?.name ?? ''}
-        contentRef={contentRef}
-        onConfigure={canConfigureSso ? openWizard : undefined}
-        onOpenConnection={canConfigureSso ? openConnection : undefined}
-      />
+      {showSso && (
+        <SecuritySsoSection
+          enterpriseConnections={enterpriseConnections}
+          enterpriseConnectionMutations={enterpriseConnectionMutations}
+          organizationName={organization?.name ?? ''}
+          contentRef={contentRef}
+          onConfigure={canConfigureSso ? openWizard : undefined}
+          onOpenConnection={canConfigureSso ? openConnection : undefined}
+        />
+      )}
       {showSSOBypass && <SecuritySSOBypassSection onManage={() => setRequestedView({ kind: 'ssoBypass' })} />}
       {canConfigureDirectorySync && (
         <SecurityDirectorySyncSection
@@ -167,6 +173,7 @@ const OrganizationSecurityPageContent = ({ contentRef }: OrganizationSecurityPag
           onConfigure={() => setRequestedView({ kind: 'directorySync' })}
         />
       )}
+      {canManageTrustedIssuers && <SecurityTrustedIssuersSection />}
     </SecurityPageOverview>
   );
 };

@@ -71,7 +71,11 @@ export const useOrganizationProfileContext = (): OrganizationProfileContextType 
     !!organization?.selfServeDirectorySyncEnabled;
 
   const canManageSSOBypass = Boolean(session?.checkAuthorization({ permission: 'org:sys_entconns_sso_bypass:manage' }));
-  const shouldShowSecurityPage = shouldShowSelfServeSSO || shouldShowSelfServeDirectorySync || canManageSSOBypass;
+  const canManageTrustedIssuers = Boolean(
+    session?.checkAuthorization({ permission: 'org:sys_trusted_issuers:manage' }),
+  );
+  const shouldShowSecurityPage =
+    shouldShowSelfServeSSO || shouldShowSelfServeDirectorySync || canManageSSOBypass || canManageTrustedIssuers;
 
   const pages = useMemo(
     () =>

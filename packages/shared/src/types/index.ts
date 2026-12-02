@@ -21,6 +21,7 @@ export type * from './directorySync';
 export type * from './enterpriseConnection';
 export type * from './enterpriseConnectionTestRun';
 export type * from './ssoBypassAllowlist';
+export type * from './oauthTrustedIssuer';
 export type * from './environment';
 export type * from './errors';
 export type * from './externalAccount';

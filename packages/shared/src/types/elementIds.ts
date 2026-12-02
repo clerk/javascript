@@ -37,6 +37,10 @@ export type FieldId =
   | 'tokenUrl'
   | 'userInfoUrl'
   | 'clientId'
+  | 'issuer'
+  | 'tenant'
+  | 'jwksUri'
+  | 'allowedClientIds'
   | 'clientSecret'
   | 'redirectUri'
   | 'acsUrl'
@@ -84,6 +88,7 @@ export type ProfileSectionId =
   | 'ssoConnectionSettings'
   | 'ssoConnectionDangerZone'
   | 'ssoBypass'
+  | 'trustedIssuers'
   | 'accountCredits';
 export type ProfilePageId =
   | 'account'
@@ -112,4 +117,10 @@ export type CardActionId =
   | 'ssoBypass';
 
 export type MenuId = 'invitation' | 'member' | ProfileSectionId;
-export type SelectId = 'countryCode' | 'role' | 'paymentMethod' | 'apiKeyExpiration';
+export type SelectId =
+  | 'countryCode'
+  | 'role'
+  | 'paymentMethod'
+  | 'apiKeyExpiration'
+  | 'enterpriseConnection'
+  | 'tokenLifetime';

@@ -6,6 +6,7 @@ import type {
   FieldId,
   MenuId,
   OAuthProvider,
+  OAuthTrustedIssuerState,
   OrganizationPreviewId,
   PhoneCodeChannel,
   ProfilePageId,
@@ -392,6 +393,10 @@ export type ElementsConfig = {
   organizationProfileSecuritySsoConnectionRow: WithOptions;
   organizationProfileSecuritySsoConnectionPage: WithOptions;
   organizationProfileSecuritySsoBypassDescription: WithOptions;
+  organizationProfileSecurityTrustedIssuersDescription: WithOptions;
+  organizationProfileSecurityTrustedIssuerRow: WithOptions;
+  organizationProfileSecurityTrustedIssuerBadge: WithOptions<OAuthTrustedIssuerState>;
+  organizationProfileSecurityTrustedIssuerFailure: WithOptions;
   organizationProfileSecuritySsoBypassCountLabel: WithOptions;
   organizationProfileSecuritySsoBypassCountBadge: WithOptions;
   organizationProfileSecuritySsoBypassPage: WithOptions;
