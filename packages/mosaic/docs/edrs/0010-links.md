@@ -54,7 +54,7 @@ Links are consumed in one place, the `LinkConsumer`, and only for bases an owner
 - A link applies after the first render. The server renders the owner's own page, and on a static page the consumer runs only on the client.
 - A reload before the owner mounts does not bring the link back. A reload is a new arrival, and the link was for the one that happened.
 - A component revealed later on the same page opens on its link's page; one that never shows up loses the link at the next pathname change.
-- A host param named like a link under the app's prefix, `l.user` while a component owns `/user`, is taken as one. `keyPrefix.link` moves it.
+- Every param under the app's prefix and a dot is a link, on every page under the provider: `l.ref` is removed as the page loads whether or not anything owns `/ref`. Mosaic owns those names; a host that needs them changes `keyPrefix.link`.
 - A base with a dot cannot be linked to: `/a.b` and `/a/b` share a key, and a link reads back as the second.
 - Unknown parts go through the owner's table like any segment and show the root. Nothing in a link is ever used as a URL or a destination.
 - A redirect started before an upgrade returns with `__clerk_mosaic_modal`, which is no longer read.
@@ -70,4 +70,4 @@ Links are consumed in one place, the `LinkConsumer`, and only for bases an owner
 - **2026-11-17**: Accepted.
 - **2026-11-24**: Amended: path mode for modals is gone; a removed link leaves the query string in `URLSearchParams` form and no history state.
 - **2026-11-30**: Rewritten before merge: a link has its own `__clerk_link` param, is consumed by one `LinkConsumer` in the provider, is removed as the page loads and held for an owner on that page, and wins over the owner's segment. `useReturnUrl` throws without a `window`.
-- **2026-12-01**: Amended before merge: links also take the app's prefix, `keyPrefix.link`, `l` by default, which `useReturnUrl` writes; the root base is the prefix and a dot; a modal host owns its base while mounted, instead of the provider listing its modal bases.
+- **2026-12-01**: Amended before merge: links also take the app's prefix, `keyPrefix.link`, `l` by default, which `useReturnUrl` writes; the root base is the prefix and a dot; a modal host owns its base while mounted, instead of the provider listing its modal bases. Every param under the link prefix is Mosaic's, owned or not.
