@@ -94,7 +94,7 @@ export interface SignUpAttemptModel {
   pendingReturn: 'sso' | 'email_link' | undefined;
   completeReturn: () => Promise<SignUpCreateResult | undefined>;
   finalize: (sessionId?: string) => Promise<void>;
-  finalizeSignIn: (sessionId: string | undefined) => Promise<void>;
+  finalizeSignIn: (signedIn: SignUpSignedInResult) => Promise<void>;
   reset: () => Promise<void>;
 }
 
@@ -132,6 +132,14 @@ export interface SignUpEmailLinkStatusResult {
   status: Exclude<AuthEmailLinkStatusValue, 'loading'>;
 }
 
+export interface SignUpSignedInResult {
+  type: 'signed_in';
+  /** Where sign-up handed the user to sign-in, which decides where they land and where a task opens. */
+  from: 'return' | 'wallet';
+  /** The completed sign-in, or the ID of the session the user is already signed in to. */
+  session: SignInFutureResource | string;
+}
+
 export type SignUpCreateResult =
   | SignUpNextStep
   | { type: 'blocked'; details: AuthActionBlockedDetails }
@@ -139,7 +147,7 @@ export type SignUpCreateResult =
   | SignUpWalletsResult
   | SignUpEmailLinkStatusResult
   | { type: 'session'; sessionId: string }
-  | { type: 'signed_in'; sessionId: string | undefined };
+  | SignUpSignedInResult;
 
 export type SignUpEmailLinkOutcome = { type: 'expired' } | { type: 'verified'; result: SignUpCreateResult };
 
@@ -616,12 +624,15 @@ export function useSignUpModel({
       await router.navigate(destination);
     };
 
-  const finishSignIn = async (resource: SignInFutureResource, { landing }: { landing: string }) => {
+  const completedSignIn = async (
+    resource: SignInFutureResource,
+    from: SignUpSignedInResult['from'],
+  ): Promise<SignUpSignedInResult | undefined> => {
     if (resource.status !== 'complete') {
       await router.navigate(buildURL({ base: signInUrl(), hashPath: transferRoute(resource) }, { stringify: true }));
-      return;
+      return undefined;
     }
-    await run(() => resource.finalize({ navigate: navigateAfter(landing, { keepsTaskInFlow: false }) }));
+    return { type: 'signed_in', from, session: resource };
   };
 
   const web3Providers = inTicketSignUp
@@ -667,8 +678,7 @@ export function useSignUpModel({
       throw cause;
     });
     if (signedIn) {
-      await finishSignIn(signedIn.__internal_future, { landing: afterSignUpUrl });
-      return undefined;
+      return completedSignIn(signedIn.__internal_future, 'wallet');
     }
     const signedUp = await client.signUp
       .authenticateWithWeb3({ ...wallet, unsafeMetadata, legalAccepted: legalAccepted || undefined })
@@ -747,17 +757,11 @@ export function useSignUpModel({
         }
         if (signUp.isTransferable) {
           await run(() => signIn.create({ transfer: true }));
-          if (signIn.status !== 'complete') {
-            await router.navigate(
-              buildURL({ base: signInUrl(), hashPath: transferRoute(signIn) }, { stringify: true }),
-            );
-            return undefined;
-          }
-          return { type: 'signed_in', sessionId: undefined };
+          return completedSignIn(signIn, 'return');
         }
         const existingSession = signUp.existingSession?.sessionId;
         if (existingSession) {
-          return { type: 'signed_in', sessionId: existingSession };
+          return { type: 'signed_in', from: 'return', session: existingSession };
         }
         const failure = signUp.verifications.externalAccount.error;
         if (failure) {
@@ -774,7 +778,7 @@ export function useSignUpModel({
           });
         }
         if (returned.type === 'start' && session?.currentTask && !taskInFlow(session.currentTask)) {
-          return { type: 'signed_in', sessionId: session.id };
+          return { type: 'signed_in', from: 'return', session: session.id };
         }
         return returned;
       },
@@ -787,13 +791,17 @@ export function useSignUpModel({
         }
         await run(() => signUp.finalize({ navigate }));
       },
-      finalizeSignIn: async sessionId => {
-        const navigate = navigateAfter(afterSignInUrl, { keepsTaskInFlow: true });
-        if (sessionId) {
-          await clerk.setActive({ session: sessionId, navigate });
+      // As in legacy: a return opens a task under sign-up and lands after sign-in, and a wallet sends a task to sign-in and lands after sign-up.
+      finalizeSignIn: async ({ from, session }) => {
+        const navigate =
+          from === 'return'
+            ? navigateAfter(afterSignInUrl, { keepsTaskInFlow: true })
+            : navigateAfter(afterSignUpUrl, { keepsTaskInFlow: false });
+        if (typeof session === 'string') {
+          await clerk.setActive({ session, navigate });
           return;
         }
-        await run(() => signIn.finalize({ navigate }));
+        await run(() => session.finalize({ navigate }));
       },
       reset: () => {
         forgetTicket();

@@ -467,12 +467,12 @@ export function useSignUpController(
       return;
     }
     if (result.type === 'signed_in') {
-      const { sessionId } = result;
       sendActivity({
         type: 'FINALIZE',
         frozenModel: model,
-        activate: () => model.attempt.finalizeSignIn(sessionId),
-        frozenScreen: 'loading',
+        activate: () => model.attempt.finalizeSignIn(result),
+        // A return has no screen of its own to freeze, so the loading screen stays up.
+        frozenScreen: result.from === 'return' ? 'loading' : undefined,
         onFinalized: details.clear,
       });
       return;
