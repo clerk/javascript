@@ -40,7 +40,8 @@ interface ActivityContext {
   frozenModel: SignUpReadyModel | null;
   activate: (() => Promise<void>) | undefined;
   frozenScreen: 'loading' | undefined;
-  sessionId: string | undefined;
+  showsFailedLink: boolean;
+  linkStatus: SignUpEmailLinkStatusScreen | undefined;
   error: ErrorDescription | undefined;
   onFinalized: (() => void) | undefined;
 }
@@ -50,15 +51,18 @@ type FinalizeStart = {
   frozenModel: SignUpReadyModel;
   activate: () => Promise<void>;
   frozenScreen?: 'loading';
-  sessionId?: string;
+  showsFailedLink?: boolean;
   onFinalized: () => void;
 };
 
 type ChooseConnection = { type: 'CHOOSE_CONNECTION'; connections: readonly AuthProvider[] };
 
+type ShowLinkStatus = { type: 'SHOW_LINK_STATUS'; linkStatus: SignUpEmailLinkStatusScreen };
+
 type ActivityEvent =
   | FinalizeStart
   | ChooseConnection
+  | ShowLinkStatus
   | { type: 'COMPLETE_RETURN' }
   | { type: 'START_ENTERPRISE_SSO' }
   | { type: 'CANCEL_CONNECTIONS' }
@@ -74,7 +78,7 @@ const finalizeShowing = (frozenScreen: 'loading' | undefined) => ({
       frozenModel: event.frozenModel,
       activate: event.activate,
       frozenScreen: event.frozenScreen ?? frozenScreen,
-      sessionId: event.sessionId,
+      showsFailedLink: event.showsFailedLink ?? false,
       onFinalized: event.onFinalized,
       error: undefined,
     })),
@@ -101,7 +105,21 @@ const chooseConnection = {
   },
 };
 
-const whileIdle = { ...startFinalizing, ...startCompletingReturn, ...startEnterpriseSso, ...chooseConnection };
+// The status a page opened from an email link shows stays for the rest of the mount.
+const showLinkStatus = {
+  SHOW_LINK_STATUS: {
+    target: 'showingLinkStatus' as const,
+    actions: activity.assign<ShowLinkStatus>((_, event) => ({ linkStatus: event.linkStatus })),
+  },
+};
+
+const whileIdle = {
+  ...startFinalizing,
+  ...startCompletingReturn,
+  ...startEnterpriseSso,
+  ...chooseConnection,
+  ...showLinkStatus,
+};
 
 const FIRST_STATE = {
   visit: 'idle',
@@ -123,7 +141,8 @@ const activityMachine = activity.createMachine({
     frozenModel: null,
     activate: undefined,
     frozenScreen: undefined,
-    sessionId: undefined,
+    showsFailedLink: false,
+    linkStatus: undefined,
     error: undefined,
     onFinalized: undefined,
   },
@@ -145,7 +164,7 @@ const activityMachine = activity.createMachine({
         onDone: [{ target: 'redeemingTicket', guard: context => context.canRedeemTicket() }, { target: 'idle' }],
         onError: arrivalFailed,
       }),
-      on: { ...startFinalizing, ...startEnterpriseSso, ...chooseConnection },
+      on: { ...startFinalizing, ...startEnterpriseSso, ...chooseConnection, ...showLinkStatus },
     },
     startingEnterpriseSso: {
       invoke: activity.fromPromise(context => context.startEnterpriseSso(), {
@@ -170,16 +189,32 @@ const activityMachine = activity.createMachine({
     finalizing: {
       invoke: activity.fromPromise(context => context.activate?.() ?? Promise.resolve(), {
         onDone: { target: 'finalized', actions: context => context.onFinalized?.() },
-        onError: {
-          target: 'failed',
-          actions: activity.assign<ErrorInvokeEvent>((_, event) => ({
-            frozenModel: null,
-            activate: undefined,
-            frozenScreen: undefined,
-            error: toLocalizableError(event.error),
-          })),
-        },
+        onError: [
+          {
+            // A session an email link created that can't be activated shows the failed link, as ui does.
+            target: 'showingLinkStatus',
+            guard: context => context.showsFailedLink,
+            actions: activity.assign<ErrorInvokeEvent>(() => ({
+              frozenModel: null,
+              activate: undefined,
+              frozenScreen: undefined,
+              linkStatus: { status: 'failed' },
+            })),
+          },
+          {
+            target: 'failed',
+            actions: activity.assign<ErrorInvokeEvent>((_, event) => ({
+              frozenModel: null,
+              activate: undefined,
+              frozenScreen: undefined,
+              error: toLocalizableError(event.error),
+            })),
+          },
+        ],
       }),
+    },
+    showingLinkStatus: {
+      on: whileIdle,
     },
     failed: {
       on: {
@@ -202,6 +237,7 @@ const FINALIZE_STATUS = {
   completingReturn: 'idle',
   startingEnterpriseSso: 'idle',
   choosingConnection: 'idle',
+  showingLinkStatus: 'idle',
   arrivalFailed: 'idle',
   finalizing: 'running',
   failed: 'failed',
@@ -337,7 +373,6 @@ export function useSignUpController(
     },
   });
   const [blockedDetails, block] = useBlockedOn(route);
-  const [emailLinkStatus, setEmailLinkStatus] = useState<SignUpEmailLinkStatusScreen>();
   const hasLeft = useRef(false);
   const connectionActions = usePendingAction<string>();
   const expiredProtectReloads = useRef(0);
@@ -365,9 +400,7 @@ export function useSignUpController(
     activitySnapshot.value === 'startingEnterpriseSso';
   const correctedRoute = correctRoute(route, override, attempt.step);
   const heldScreen = isHolding ? activitySnapshot.context.frozenScreen : undefined;
-  const linkActivationFailed = activitySnapshot.value === 'failed' && activitySnapshot.context.sessionId !== undefined;
-  const shownEmailLinkStatus: SignUpEmailLinkStatusScreen | undefined =
-    emailLinkStatus ?? (linkActivationFailed ? { status: 'failed' } : undefined);
+  const shownEmailLinkStatus = activitySnapshot.context.linkStatus;
   const isHidden = isLeaving || (override.type === 'done' && shownEmailLinkStatus === undefined);
   const isHiddenNow = useRef(isHidden);
 
@@ -396,7 +429,7 @@ export function useSignUpController(
       return;
     }
     if (result.type === 'email_link_status') {
-      setEmailLinkStatus({ status: result.status });
+      sendActivity({ type: 'SHOW_LINK_STATUS', linkStatus: { status: result.status } });
       return;
     }
     if (result.type === 'complete') {
@@ -426,7 +459,7 @@ export function useSignUpController(
         frozenModel: model,
         activate: () => model.attempt.finalize(sessionId),
         frozenScreen: 'loading',
-        sessionId,
+        showsFailedLink: true,
         onFinalized: details.clear,
       });
       return;
