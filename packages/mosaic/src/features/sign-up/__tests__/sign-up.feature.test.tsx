@@ -381,7 +381,17 @@ describe('SignUp', () => {
       expect(passwordField()).toHaveValue('');
     });
 
-    it.todo('clears the password when the user goes back to the form with the browser, in a URL routing mode');
+    it('clears the password when the user gets back to the form without pressing Edit', async () => {
+      const { user } = await renderSignUpWithRouteProbe();
+
+      await submitStart(user);
+      await codeSent();
+      await user.click(screen.getByRole('button', { name: 'Open the start route' }));
+
+      expect(await screen.findByRole('heading', { name: 'Create your account' })).toBeInTheDocument();
+      expect(emailField()).toHaveValue(EMAIL);
+      expect(passwordField()).toHaveValue('');
+    });
 
     it.todo('sends an email link instead of a code whenever the instance enables the email link');
   });

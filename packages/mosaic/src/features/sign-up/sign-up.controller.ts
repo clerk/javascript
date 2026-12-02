@@ -149,6 +149,7 @@ export function useSignUpController(
     }
     const nextRoute = routeFor(result, route);
     if (nextRoute) {
+      details.clearPassword();
       go(nextRoute);
     }
   };
@@ -168,7 +169,6 @@ export function useSignUpController(
     globalErrorMessage: finishError,
     onEditIdentifier: () => {
       sendFinish({ type: 'DISMISS' });
-      details.clearPassword();
       go(detailsRouteFor(route));
     },
   };
