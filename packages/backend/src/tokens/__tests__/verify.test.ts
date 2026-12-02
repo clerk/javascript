@@ -298,7 +298,7 @@ describe('tokens.verify(token, options)', () => {
       expect(data).toBeUndefined();
       expect(errors?.[0].reason).toBe('token-invalid');
       expect(errors?.[0].message).toBe(
-        "OAuth access tokens cannot be verified with verifyToken(). Use authenticateRequest(request, { acceptsToken: 'oauth_token' }) instead.",
+        "OAuth access tokens cannot be verified with verifyToken(). Use authenticateRequest(request, { acceptsToken: 'oauth_token', audience }) instead.",
       );
       expect(errors?.[0].action).toBeUndefined();
     },
