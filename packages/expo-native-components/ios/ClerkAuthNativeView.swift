@@ -4,8 +4,8 @@ import UIKit
 public class ClerkAuthNativeView: ClerkNativeViewHost {
   private var currentMode: String = "signInOrUp"
   private var currentDismissible: Bool = true
-  private var currentPreferredEmailStrategy: String?
   private var currentLogoMaxHeight: CGFloat?
+  let strategyState = ClerkInlineAuthStrategyState()
   private let logoState = ClerkInlineAuthLogoState()
   private var logoBoundsObservation: NSKeyValueObservation?
   private var currentHostBackButton: Bool = false
@@ -29,9 +29,7 @@ public class ClerkAuthNativeView: ClerkNativeViewHost {
   }
 
   func setPreferredEmailStrategy(_ preferredEmailStrategy: String?) {
-    guard preferredEmailStrategy != currentPreferredEmailStrategy else { return }
-    currentPreferredEmailStrategy = preferredEmailStrategy
-    setNeedsHostedViewUpdate()
+    strategyState.setPreferredEmailStrategy(preferredEmailStrategy)
   }
 
   func setLogoMaxHeight(_ logoMaxHeight: CGFloat?) {
@@ -124,7 +122,7 @@ public class ClerkAuthNativeView: ClerkNativeViewHost {
     return ClerkNativeBridge.shared.makeAuthViewController(
       mode: currentMode,
       dismissible: currentDismissible,
-      preferredEmailStrategy: currentPreferredEmailStrategy,
+      strategyState: strategyState,
       logoState: logoState,
       logoMaxHeight: currentLogoMaxHeight,
       hostBackAction: hostBackAction,

@@ -12,6 +12,9 @@ import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
@@ -41,16 +44,17 @@ private fun debugLog(tag: String, message: String) {
 }
 
 class ClerkAuthNativeView(context: Context, appContext: AppContext) : ClerkComposeNativeViewHost(context, appContext) {
-  var isDismissible: Boolean = true
-  var preferredEmailStrategy: String? = null
-  var logoMaxHeight: Float? = null
-  var mode: String? = null
-  var logoView: View? = null
-    private set
-  var hostBackButton: Boolean = false
+  var isDismissible: Boolean by mutableStateOf(true)
+  var preferredEmailStrategy: String? by mutableStateOf(null)
+  var logoMaxHeight: Float? by mutableStateOf(null)
+  var mode: String? by mutableStateOf(null)
+  private var logoViewState by mutableStateOf<View?>(null)
+  val logoView: View?
+    get() = logoViewState
+  var hostBackButton: Boolean by mutableStateOf(false)
 
-  private var logoWidth = 0
-  private var logoHeight = 0
+  private var logoWidth by mutableIntStateOf(0)
+  private var logoHeight by mutableIntStateOf(0)
   private val logoLayoutListener =
     View.OnLayoutChangeListener { view, left, top, right, bottom, _, _, _, _ ->
       val width = right - left
@@ -132,9 +136,9 @@ class ClerkAuthNativeView(context: Context, appContext: AppContext) : ClerkCompo
   }
 
   fun setLogoView(view: View) {
-    if (logoView === view) return
-    logoView?.removeOnLayoutChangeListener(logoLayoutListener)
-    logoView = view
+    if (logoViewState === view) return
+    logoViewState?.removeOnLayoutChangeListener(logoLayoutListener)
+    logoViewState = view
     logoWidth = view.width
     logoHeight = view.height
     view.addOnLayoutChangeListener(logoLayoutListener)
@@ -142,9 +146,9 @@ class ClerkAuthNativeView(context: Context, appContext: AppContext) : ClerkCompo
   }
 
   fun removeLogoView(view: View) {
-    if (logoView !== view) return
+    if (logoViewState !== view) return
     view.removeOnLayoutChangeListener(logoLayoutListener)
-    logoView = null
+    logoViewState = null
     logoWidth = 0
     logoHeight = 0
     setupView()
