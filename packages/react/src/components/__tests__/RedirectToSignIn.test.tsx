@@ -25,8 +25,6 @@ vi.mock('../withClerk', () => {
   };
 });
 
-// A router-backed `routerPush` updates the URL synchronously, so the first redirect has already
-// moved the page to the sign-in URL by the time StrictMode runs the effect a second time.
 const navigateLikeARouter = (path: string) => vi.fn(() => window.history.pushState({}, '', path));
 
 describe('<RedirectToSignIn /> and <RedirectToSignUp />', () => {

@@ -124,15 +124,6 @@ function checkAuthorization(
   return has(when);
 }
 
-/**
- * Returns the `redirectUrl` to pass to `redirectToSignIn()`/`redirectToSignUp()`: the prop when set,
- * otherwise the page URL at the first redirect.
- *
- * Without a `redirectUrl`, Clerk defaults it to `window.location.href` at call time. React StrictMode
- * runs mount effects twice in development, and when `routerPush` is backed by a client-side router
- * the first redirect has already changed the URL to the sign-in page. Reusing the first URL makes
- * both runs build the same destination instead of the second one pointing back at the sign-in page.
- */
 const useInitialRedirectUrl = (redirectUrl: string | null | undefined) => {
   const initialUrl = React.useRef<string | null>(null);
 
