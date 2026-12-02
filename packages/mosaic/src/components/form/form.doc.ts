@@ -83,8 +83,8 @@ export default {
       doc: 'A `<form>` submit handler: prevents the default, then submits.',
     },
     reset: {
-      type: '(values?: TValues) => void',
-      doc: 'Clears touched state and errors and resets to the initial values, or to `values`, which become the new baseline.',
+      type: '(values?: TValues | ((current: TValues) => TValues)) => void',
+      doc: 'Clears touched state and errors and resets to the initial values, or to `values`, which become the new baseline. Pass a function to build them from the current values.',
     },
   },
   examples: [
