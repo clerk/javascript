@@ -39,11 +39,11 @@ export class Client extends BaseResource implements ClientResource {
     Client.revision++;
   }
 
-  static clearStale(): void {
+  static clearClientStale(): void {
     Client.stale = false;
   }
 
-  static isStale(): boolean {
+  static isClientStale(): boolean {
     return Client.stale;
   }
 

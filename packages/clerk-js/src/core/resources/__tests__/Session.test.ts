@@ -1613,7 +1613,7 @@ describe('Session', () => {
         Client.markClientStale();
 
         await session.touch({ intent: 'focus' });
-        expect(Client.isStale()).toBe(true);
+        expect(Client.isClientStale()).toBe(true);
 
         requestSpy.mockResolvedValue({
           payload: {
@@ -1623,7 +1623,7 @@ describe('Session', () => {
           status: 200,
         });
         await session.touch({ intent: 'focus' });
-        expect(Client.isStale()).toBe(false);
+        expect(Client.isClientStale()).toBe(false);
       });
 
       it('keeps the client stale when another tab changes it during the focus touch', async () => {
@@ -1643,7 +1643,7 @@ describe('Session', () => {
         await session.touch({ intent: 'focus' });
 
         expect(updateClient).not.toHaveBeenCalled();
-        expect(Client.isStale()).toBe(true);
+        expect(Client.isClientStale()).toBe(true);
       });
 
       describe('client changed broadcast', () => {

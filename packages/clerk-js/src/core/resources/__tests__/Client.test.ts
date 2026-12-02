@@ -25,7 +25,7 @@ describe('Client Singleton', () => {
     expect(Client.getRevision()).toBeGreaterThan(revision);
 
     Client.getOrCreateInstance().fromJSON({ object: 'client', id: 'client_1', sessions: [] } as any);
-    expect(Client.isStale()).toBe(true);
+    expect(Client.isClientStale()).toBe(true);
     Client.clearInstance();
   });
 
