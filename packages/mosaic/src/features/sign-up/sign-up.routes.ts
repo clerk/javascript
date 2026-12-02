@@ -25,6 +25,10 @@ export function detailsRouteFor(route: SignUpRoute): 'start' | 'continue' {
     : 'start';
 }
 
+export function isSignedOutOnlyRoute(route: SignUpRoute): boolean {
+  return route === 'start';
+}
+
 export function routeFor(step: SignUpNextStep, from: SignUpRoute): SignUpRoute | undefined {
   const underContinue = detailsRouteFor(from) === 'continue';
   switch (step.type) {

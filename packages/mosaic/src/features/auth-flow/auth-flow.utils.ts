@@ -15,7 +15,7 @@ export function flowOutcome<TaskKey extends string>({
   finish,
   singleSession,
   isTaskReady,
-  isAtStart,
+  isSignedOutOnly,
 }: AuthFlowFacts<TaskKey>): AuthFlowOutcome<TaskKey> {
   if (finish === 'finishing') {
     return { type: 'hold' };
@@ -37,6 +37,6 @@ export function flowOutcome<TaskKey extends string>({
       if (entry === 'active') {
         return { type: 'leave' };
       }
-      return isAtStart ? { type: 'done' } : { type: 'resource' };
+      return isSignedOutOnly ? { type: 'done' } : { type: 'resource' };
   }
 }

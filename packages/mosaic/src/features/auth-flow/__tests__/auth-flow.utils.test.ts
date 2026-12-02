@@ -11,7 +11,7 @@ const facts: AuthFlowFacts = {
   finish: 'idle',
   singleSession: false,
   isTaskReady: true,
-  isAtStart: true,
+  isSignedOutOnly: true,
 };
 
 describe('auth flow outcome', () => {
@@ -58,13 +58,13 @@ describe('auth flow outcome', () => {
       resource,
     ],
     [
-      'is done when another tab signs in on the start screen, in single-session mode',
+      'is done when another tab signs in on a screen for signed-out visitors, in single-session mode',
       { session: { type: 'active' }, entry: 'none', singleSession: true },
       { type: 'done' },
     ],
     [
-      'follows the resource when another tab signs in past the start screen, in single-session mode',
-      { session: { type: 'active' }, entry: 'none', singleSession: true, isAtStart: false },
+      'follows the resource when another tab signs in on any other screen, in single-session mode',
+      { session: { type: 'active' }, entry: 'none', singleSession: true, isSignedOutOnly: false },
       resource,
     ],
     [

@@ -14,7 +14,7 @@ import { toLocalizableError } from '../../utils/errors';
 import { flowOutcome } from '../auth-flow/auth-flow.utils';
 import type { SignUpCreateResult, SignUpFlowModel, SignUpReadyModel } from './sign-up.model';
 import type { SignUpRoute } from './sign-up.routes';
-import { detailsRouteFor, routeFor, shownRoute, signUpRoutes } from './sign-up.routes';
+import { detailsRouteFor, isSignedOutOnlyRoute, routeFor, shownRoute, signUpRoutes } from './sign-up.routes';
 import type { SignUpScreen, SignUpVerifyScreen, SignUpViewProps } from './sign-up.types';
 import { useSignUpDetailsController } from './sign-up-details/sign-up-details.controller';
 
@@ -119,7 +119,7 @@ export function useSignUpController(
     finish: finishSnapshot.value,
     singleSession: liveModel.flow.singleSession,
     isTaskReady,
-    isAtStart: route === 'start',
+    isSignedOutOnly: isSignedOutOnlyRoute(route),
   });
   const isHolding = outcome.type === 'hold';
   const isLeaving = outcome.type === 'leave';

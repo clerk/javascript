@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { AuthFlowOutcome } from '../../auth-flow/auth-flow.types';
 import type { SignUpRoute, SignUpTaskKey } from '../sign-up.routes';
-import { detailsRouteFor, routeFor, shownRoute } from '../sign-up.routes';
+import { detailsRouteFor, isSignedOutOnlyRoute, routeFor, shownRoute } from '../sign-up.routes';
 
 const verifyEmail: SignUpNextStep = { type: 'verify_email', target: 'ada@example.com', sent: true };
 const verifyPhone: SignUpNextStep = { type: 'verify_phone', target: '+15555550142', sent: true };
@@ -82,5 +82,19 @@ describe('sign-up details route', () => {
     ['continueVerifyPhone', 'continue'],
   ])('goes back from %s to %s', (route, expected) => {
     expect(detailsRouteFor(route)).toBe(expected);
+  });
+});
+
+describe('sign-up routes only a signed-out visitor sees', () => {
+  it.each<[SignUpRoute, boolean]>([
+    ['start', true],
+    ['continue', false],
+    ['verifyEmail', false],
+    ['verifyPhone', false],
+    ['continueVerifyEmail', false],
+    ['continueVerifyPhone', false],
+    ['taskChooseOrganization', false],
+  ])('%s: %s', (route, expected) => {
+    expect(isSignedOutOnlyRoute(route)).toBe(expected);
   });
 });
