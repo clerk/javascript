@@ -38,6 +38,7 @@ interface ActivityContext {
   canRedeemTicket: () => boolean;
   startEnterpriseSso: () => Promise<void>;
   connections: readonly AuthProvider[] | undefined;
+  wallets: readonly AuthProvider[] | undefined;
   frozenModel: SignUpReadyModel | null;
   activate: (() => Promise<void>) | undefined;
   frozenScreen: 'loading' | undefined;
@@ -58,6 +59,8 @@ type FinalizeStart = {
 
 type ChooseConnection = { type: 'CHOOSE_CONNECTION'; connections: readonly AuthProvider[] };
 
+type ChooseWallet = { type: 'CHOOSE_WALLET'; wallets: readonly AuthProvider[] };
+
 type ShowLinkStatus = { type: 'SHOW_LINK_STATUS'; linkStatus: SignUpEmailLinkStatusScreen };
 
 type ActivityEvent =
@@ -67,6 +70,8 @@ type ActivityEvent =
   | { type: 'COMPLETE_RETURN' }
   | { type: 'START_ENTERPRISE_SSO' }
   | { type: 'CANCEL_CONNECTIONS' }
+  | ChooseWallet
+  | { type: 'CANCEL_WALLETS' }
   | { type: 'DISMISS' }
   | { type: 'SUBMIT' };
 
@@ -106,6 +111,13 @@ const chooseConnection = {
   },
 };
 
+const chooseWallet = {
+  CHOOSE_WALLET: {
+    target: 'choosingWallet' as const,
+    actions: activity.assign<ChooseWallet>((_, event) => ({ wallets: event.wallets })),
+  },
+};
+
 // The status a page opened from an email link shows stays for the rest of the mount.
 const showLinkStatus = {
   SHOW_LINK_STATUS: {
@@ -119,6 +131,7 @@ const whileIdle = {
   ...startCompletingReturn,
   ...startEnterpriseSso,
   ...chooseConnection,
+  ...chooseWallet,
   ...showLinkStatus,
 };
 
@@ -140,6 +153,7 @@ const activityMachine = activity.createMachine({
     canRedeemTicket: () => false,
     startEnterpriseSso: () => Promise.resolve(),
     connections: undefined,
+    wallets: undefined,
     frozenModel: null,
     activate: undefined,
     frozenScreen: undefined,
@@ -179,6 +193,12 @@ const activityMachine = activity.createMachine({
       on: {
         ...whileIdle,
         CANCEL_CONNECTIONS: { target: 'idle', actions: activity.assign(() => ({ connections: undefined })) },
+      },
+    },
+    choosingWallet: {
+      on: {
+        ...whileIdle,
+        CANCEL_WALLETS: { target: 'idle', actions: activity.assign(() => ({ wallets: undefined })) },
       },
     },
     arrivalFailed: {
@@ -239,6 +259,7 @@ const FINALIZE_STATUS = {
   completingReturn: 'idle',
   startingEnterpriseSso: 'idle',
   choosingConnection: 'idle',
+  choosingWallet: 'idle',
   showingLinkStatus: 'idle',
   arrivalFailed: 'idle',
   finalizing: 'running',
@@ -398,7 +419,6 @@ export function useSignUpController(
   });
   const [blockedDetails, block] = useBlockedOn(route);
   const hasLeft = useRef(false);
-  const [wallets, setWallets] = useState<readonly AuthProvider[]>();
   const connectionActions = usePendingAction<string>();
   const expiredProtectReloads = useRef(0);
   const override = sessionOverride({
@@ -421,7 +441,7 @@ export function useSignUpController(
 
   const model = isHolding ? (activitySnapshot.context.frozenModel ?? liveModel) : liveModel;
   const { attempt, navigation, verification } = model;
-  const { connections } = activitySnapshot.context;
+  const { connections, wallets } = activitySnapshot.context;
   const isLoading =
     activitySnapshot.value === 'redeemingTicket' ||
     activitySnapshot.value === 'completingReturn' ||
@@ -494,7 +514,7 @@ export function useSignUpController(
       return;
     }
     if (result.type === 'wallets') {
-      setWallets(result.wallets);
+      sendActivity({ type: 'CHOOSE_WALLET', wallets: result.wallets });
       if (route !== 'wallets') {
         go('wallets');
       }
@@ -541,8 +561,8 @@ export function useSignUpController(
     solanaWallets,
     walletsInHand: wallets,
     onLeaveWallets: () => {
-      setWallets(undefined);
       go('start');
+      sendActivity({ type: 'CANCEL_WALLETS' });
     },
   });
   // The form outlives its screens. Any route change off it, ours or the host's, clears the password, and leaving
