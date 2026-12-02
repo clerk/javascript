@@ -68,7 +68,7 @@ export type GetOrganizationParams = (
 export type UpdateParams = {
   /**
    * Lets Organization admins set up enterprise SSO in `<OrganizationProfile />`. Requires Clerk
-   * Organizations to be enabled for the instance and a [Pro or Business plan](/pricing) in production.
+   * Organizations to be enabled for the instance and a [Pro or Business plan](https://clerk.com/pricing) in production.
    */
   selfServeSsoEnabled?: boolean;
   /**
