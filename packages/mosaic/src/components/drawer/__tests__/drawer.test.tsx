@@ -3,9 +3,9 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 
-import { MosaicProvider } from '../../mosaic-provider';
-import { Dialog } from '../dialog';
-import { Drawer } from '.';
+import { MosaicProvider } from '../../../mosaic-provider';
+import { Dialog } from '../../dialog';
+import { Drawer } from '..';
 
 function Sheet({ defaultOpen = true }: { defaultOpen?: boolean }) {
   return (
