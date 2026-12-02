@@ -136,7 +136,7 @@ export async function verifyToken(
           new TokenVerificationError({
             reason: TokenVerificationErrorReason.TokenInvalid,
             message:
-              "OAuth access tokens cannot be verified with verifyToken(). Use authenticateRequest(request, { acceptsToken: 'oauth_token' }) instead.",
+              "OAuth access tokens cannot be verified with verifyToken(). Use authenticateRequest(request, { acceptsToken: 'oauth_token', audience }) instead.",
           }),
         ],
       };
