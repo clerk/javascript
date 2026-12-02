@@ -10,7 +10,9 @@ import { createAuthenticateRequest } from './tokens/factory';
 import type { VerifyTokenOptions } from './tokens/verify';
 import { verifyToken as _verifyToken } from './tokens/verify';
 
-export const verifyToken: (token: string, options: VerifyTokenOptions) => Promise<JwtPayload> =
+type AllowUndefined<T> = { [K in keyof T]: T[K] | undefined };
+
+export const verifyToken: (token: string, options: AllowUndefined<VerifyTokenOptions>) => Promise<JwtPayload> =
   withLegacyReturn(_verifyToken);
 
 export type ClerkOptions = Omit<CreateBackendApiOptions, 'skipApiVersionInUrl' | 'useMachineSecretKey'> &
