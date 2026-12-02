@@ -25,6 +25,7 @@ import {
   RouteProbe,
   signedInSession,
   submitStart,
+  watchForHeading,
 } from './sign-up.fixtures';
 
 const GOOGLE = {
@@ -366,11 +367,31 @@ describe('coming back with an account that already has a user', () => {
     expect(fapi.client.sessions).toHaveLength(0);
   });
 
-  it('takes a user who signs in instead to their pending task', async () => {
+  it('shows the organization task in the same card when a user who signs in instead has one', async () => {
     const { fapi, first } = await startWithGoogle({
       signUp: {
         oauth: { oauth_google: { existingUser: { emailAddress: EMAIL } } },
         sessionTasks: [{ key: 'choose-organization' }],
+      },
+    });
+    const sawStart = watchForHeading('Create your account');
+
+    const { navigate } = await returnFromGoogle(fapi, first, {
+      signInUrl: '/sign-in',
+      signInFallbackRedirectUrl: '/home',
+    });
+
+    expect(await screen.findByRole('heading', { name: 'Create organization' })).toBeInTheDocument();
+    expect(fapi.signUp.transfers).toHaveLength(1);
+    expect(navigate).not.toHaveBeenCalled();
+    expect(sawStart()).toBe(false);
+  });
+
+  it('takes a user who signs in instead to the sign-in task route for a task it does not show', async () => {
+    const { fapi, first } = await startWithGoogle({
+      signUp: {
+        oauth: { oauth_google: { existingUser: { emailAddress: EMAIL } } },
+        sessionTasks: [{ key: 'setup-mfa' }],
       },
     });
 
@@ -379,8 +400,7 @@ describe('coming back with an account that already has a user', () => {
       signInFallbackRedirectUrl: '/home',
     });
 
-    await waitFor(() => expect(navigate).toHaveBeenCalledWith(expect.stringContaining('choose-organization')));
-    expect(fapi.signUp.transfers).toHaveLength(1);
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith(expect.stringContaining('tasks/setup-mfa')));
     expect(navigate).not.toHaveBeenCalledWith(expect.stringContaining('/home'));
   });
 
@@ -402,6 +422,25 @@ describe('coming back with an account that already has a user', () => {
       expect(fapi.signUp.transfers).toHaveLength(0);
     },
   );
+
+  it('shows the organization task in the same card when the session already signed in to the Google account has one', async () => {
+    const pendingSession = fapiSession({
+      ...signedInSession,
+      status: 'pending',
+      tasks: [{ key: 'choose-organization' }],
+    });
+    const otherSession = fapiSession({ id: 'sess_other', user: fapiUser({ id: 'user_other' }) });
+    const { fapi, first } = await startWithGoogle({
+      client: fapiClient([otherSession, pendingSession]),
+      signUp: { oauth: { oauth_google: { signedInSession: pendingSession.id } } },
+    });
+
+    const { clerk, navigate } = await returnFromGoogle(fapi, first, { signInFallbackRedirectUrl: '/home' });
+
+    expect(await screen.findByRole('heading', { name: 'Create organization' })).toBeInTheDocument();
+    expect(clerk.session?.id).toBe(pendingSession.id);
+    expect(navigate).not.toHaveBeenCalled();
+  });
 });
 
 describe('running the Protect check after the return', () => {
