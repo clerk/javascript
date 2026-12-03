@@ -14,16 +14,14 @@ const app = new Hono();
 
 app.use('*', clerkMiddleware());
 
-app.get('/protected', async c => {
+app.get('/protected', c => {
   const { userId } = getAuth(c);
 
   if (!userId) {
     return c.json({ error: 'Unauthorized' }, 401);
   }
 
-  const user = await c.get('clerk').users.getUser(userId);
-
-  return c.json({ user });
+  return c.json({ userId });
 });
 
 export default app;
