@@ -29,4 +29,11 @@ const chart = Chart.useBarChart({ data: rows, index: row => row.week, series });
 
 Each series names its color: a palette slot from `1` to `6` or a CSS color. `negative: true` marks a series drawn below zero. The legend lists the series top to bottom as the bars draw, and the tooltip lists a zero value with the section its series is drawn in. Children customize a part, such as a render function on `Chart.Tooltip`. `Chart.Legend items={chart.legend}` renders the same legend outside the chart.
 
-The palette ships as six new tokens, `--cl-color-chart-1` to `--cl-color-chart-6`, with separate light and dark values that meet the data-viz contrast and color-blind separation checks.
+The chart's styles ship in their own sheet, `@clerk/mosaic/chart.css`, so `styles.css` does not grow for apps that render no chart. Import it into the same cascade layer as `styles.css`:
+
+```css
+@import '@clerk/mosaic/styles.css' layer(components);
+@import '@clerk/mosaic/chart.css' layer(components);
+```
+
+The palette ships in `chart.css` as six new tokens, `--cl-color-chart-1` to `--cl-color-chart-6`, with separate light and dark values that meet the data-viz contrast and color-blind separation checks.

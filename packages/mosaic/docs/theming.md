@@ -36,7 +36,7 @@ A theme's CSS wins without any prop because the consumer imports the sheet into 
 
 ## Tokens
 
-Tokens are `stylex.defineVars` groups in `src/tokens.stylex.ts`, one exported `*Vars` const per group; the file is the list, and its comments explain each group. Keys that start with `--cl-` are emitted verbatim, so they are stable handles. `space` keys are not `--cl-*` names, so its steps are hashed and internal. The derived name unions (`ColorVarName`, …) live in `src/styles/index.ts`, because a `.stylex.ts` file may export only define-primitives.
+Tokens are `stylex.defineVars` groups in `src/tokens.stylex.ts`, one exported `*Vars` const per group; the file is the list, and its comments explain each group. A component with its own sheet keeps its tokens beside it ([CSS build](#css-build)). Keys that start with `--cl-` are emitted verbatim, so they are stable handles. `space` keys are not `--cl-*` names, so its steps are hashed and internal. The derived name unions (`ColorVarName`, …) live in `src/styles/index.ts`, because a `.stylex.ts` file may export only define-primitives.
 
 The color model, which decides which token a new style uses:
 
@@ -75,7 +75,18 @@ Components render and style without a provider. `MosaicProvider` (`src/mosaic-pr
 
 ## CSS build
 
-`src/styles/index.ts` is a StyleX-only barrel of every component, token group and styling helper. The build walks it with the StyleX rollup plugin and extracts one `dist/styles.css`, exported as `@clerk/mosaic/styles.css`. Run it with `pnpm build` in `packages/mosaic`.
+`src/styles/index.ts` is a StyleX-only barrel of every component, token group and styling helper. The build walks it with the StyleX rollup plugin and extracts `dist/styles.css`, exported as `@clerk/mosaic/styles.css`. Run it with `pnpm build` in `packages/mosaic`.
+
+A component that Clerk's own components do not render ships its own sheet, so `styles.css` does not carry it. `Chart` is the one today. `src/styles/chart.ts` is its barrel, and the build emits `dist/chart.css`, exported as `@clerk/mosaic/chart.css`. A sheet holds only the rules its barrel reaches that an earlier sheet in `tsdown.css.config.mts` does not hold, so the atoms the chart shares with `Tooltip` or `Button` stay in `styles.css`. A consumer imports both sheets into the same layer:
+
+```css
+@import '@clerk/mosaic/styles.css' layer(components);
+@import '@clerk/mosaic/chart.css' layer(components);
+```
+
+StyleX names a layer `priorityN` by its position among the priority levels in the sheet, so the build gives each sheet every level. `priority3` means the same priority in both files, and each file names all the levels in order, so the sublayer order holds whichever sheet loads first. Within each layer the chart's rules now follow the core rules. A conditional atom outranks a plain one by specificity, not by order, so the move is safe until a chart part carries a chart-only atom and a core atom for the same property at equal specificity. Give such a state its own selector rather than relying on the order.
+
+A component's sheet carries its own tokens. The chart palette, `--cl-color-chart-1` to `-6`, lives in `src/components/chart/chart.vars.stylex.ts`, not `src/tokens.stylex.ts`.
 
 Swingset consumes Mosaic from source instead. `@stylexjs/unplugin/webpack` in its `next.config` compiles the StyleX calls, and `@stylexjs/postcss-plugin` extracts the CSS by replacing `@stylex;` in `globals.css`. Both contexts must use the same StyleX babel version and options, or the atom hashes will not line up.
 
