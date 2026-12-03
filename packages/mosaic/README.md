@@ -42,6 +42,8 @@ When stable, components will move to be exported through the regular packages.
   - `@clerk/nextjs` version 7 or later
   - Other React-based Clerk SDKs may also work, but are currently untested
 - React 18 or 19
+- A bundler that supports ESM, because `@clerk/mosaic` is ESM-only
+  - With the Next.js Pages Router and webpack, set `bundlePagesRouterDependencies: true` or add `@clerk/nextjs` to `transpilePackages` in `next.config.js`
 
 ### Installation
 
