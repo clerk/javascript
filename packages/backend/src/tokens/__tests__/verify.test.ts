@@ -174,11 +174,20 @@ describe('tokens.verify(token, options)', () => {
     it.each([
       ['a one-line PEM with literal \\n escapes', () => keyA.pem.replace(/\n/g, '\\n')],
       ['a base64 body without PEM armor', () => keyA.body],
+      ['a one-line PEM wrapped in double quotes', () => `"${keyA.pem.replace(/\n/g, '\\n')}"`],
+      ['a PEM wrapped in single quotes', () => `'${keyA.pem}'`],
+      ['a base64url body', () => keyA.body.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')],
     ])('verifies with %s', async (_label, jwtKey) => {
       const { data, errors } = await verifyToken(tokenA, { jwtKey: jwtKey() });
 
       expect(errors).toBeUndefined();
       expect(data).toEqual(mockJwtPayload);
+    });
+
+    it('rejects a jwtKey that is not a public key with token-invalid-signature', async () => {
+      const { errors } = await verifyToken(tokenA, { jwtKey: 'not-a-public-key' });
+
+      expect(errors?.[0].reason).toBe('token-invalid-signature');
     });
   });
 

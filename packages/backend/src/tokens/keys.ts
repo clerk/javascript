@@ -56,13 +56,26 @@ function getRemoteCache(scope: string): RemoteJwksCache {
   return cache;
 }
 
+const PEM_HEADER = '-----BEGIN PUBLIC KEY-----';
+const PEM_TRAILER = '-----END PUBLIC KEY-----';
+
+function spkiBodyFromPem(pem: string): string {
+  return pem
+    .replace(PEM_HEADER, '')
+    .replace(PEM_TRAILER, '')
+    .replace(/\\n|\s/g, '')
+    .replace(/-/g, '+')
+    .replace(/_/g, '/')
+    .replace(/[^A-Za-z0-9+/=]/g, '');
+}
+
 type LoadVerificationKeyOptions = LoadClerkJWKFromRemoteOptions & {
   pem?: string;
 };
 
 export async function loadVerificationKey(params: LoadVerificationKeyOptions): Promise<JsonWebKey | string> {
   const { pem, ...remoteOptions } = params;
-  return pem ? pem.replace(/\\n/g, '\n') : loadClerkJWKFromRemote(remoteOptions);
+  return pem ? spkiBodyFromPem(pem) : loadClerkJWKFromRemote(remoteOptions);
 }
 
 /**
