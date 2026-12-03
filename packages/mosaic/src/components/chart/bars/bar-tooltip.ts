@@ -56,7 +56,12 @@ export function barTooltip<TDatum>({
   const positive = active.section === 'positive';
   const inSection = series.flatMap(entry => {
     const value = entry.value(active.datum);
-    if (typeof value !== 'number' || !Number.isFinite(value) || value === 0 || value > 0 !== positive) {
+    if (typeof value !== 'number' || !Number.isFinite(value)) {
+      return [];
+    }
+    // A zero belongs to its series' side of the zero line, so a period lists every series it tracks.
+    const below = value < 0 || (value === 0 && entry.negative === true);
+    if (below === positive) {
       return [];
     }
     return [{ key: entry.key, label: entry.label, color: entry.color, value: format.value(value, 'tooltip') }];

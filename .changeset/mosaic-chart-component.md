@@ -14,7 +14,10 @@ const series: ChartSeries<Row>[] = [
 
 const chart = Chart.useBarChart({ data: rows, index: row => row.week, series });
 
-<Chart.Root chart={chart} aria-label='Weekly growth'>
+<Chart.Root
+  chart={chart}
+  aria-label='Weekly growth'
+>
   <Chart.Legend />
   <Chart.Grid />
   <Chart.Bars />
@@ -24,6 +27,6 @@ const chart = Chart.useBarChart({ data: rows, index: row => row.week, series });
 </Chart.Root>;
 ```
 
-Each series names its color: a palette slot from `1` to `6` or a CSS color. `negative: true` marks a series drawn below zero, and the legend lists the series top to bottom as the bars draw. Children customize a part, such as a render function on `Chart.Tooltip`. `Chart.Legend items={chart.legend}` renders the same legend outside the chart.
+Each series names its color: a palette slot from `1` to `6` or a CSS color. `negative: true` marks a series drawn below zero. The legend lists the series top to bottom as the bars draw, and the tooltip lists a zero value with the section its series is drawn in. Children customize a part, such as a render function on `Chart.Tooltip`. `Chart.Legend items={chart.legend}` renders the same legend outside the chart.
 
 The palette ships as six new tokens, `--cl-color-chart-1` to `--cl-color-chart-6`, with separate light and dark values that meet the data-viz contrast and color-blind separation checks.
