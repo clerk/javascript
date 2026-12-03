@@ -18,15 +18,16 @@ import type { ClerkAPIError, SessionTask, SignUpFutureResource, SignUpInitialVal
 import { useMemo, useRef } from 'react';
 
 import type { AuthActionBlockedDetails } from '../../blocks/auth';
-import type { FieldFeedback, FormFieldErrors } from '../../components/form';
-import { FormSubmitError } from '../../components/form';
+import type { FieldFeedback } from '../../components/form';
 import { useMosaicEnvironment } from '../../hooks/use-mosaic-environment';
 import { useMosaicRouter } from '../../hooks/use-mosaic-router';
 import { useMosaicSupportEmail } from '../../hooks/use-mosaic-support-email';
-import { useErrorText, useLocale, useMessages } from '../../localization';
-import { save, SaveError } from '../../utils/errors';
+import { useLocale, useMessages } from '../../localization';
+import { MosaicError, UNEXPECTED_ERROR } from '../../utils/errors';
 import type { AuthSessionPhase } from '../auth-flow/auth-flow.types';
-import { passwordError } from '../user-profile/user-profile-password-section/user-profile-password-errors';
+import type { ClerkCall } from '../clerk/errors';
+import { callClerk } from '../clerk/errors';
+import { passwordIssue } from '../user-profile/user-profile-password-section/user-profile-password-errors';
 import { passwordFieldFeedback } from '../user-profile/user-profile-password-section/user-profile-password-feedback';
 import type { SignUpTaskKey } from './sign-up.routes';
 import type { SignUpFieldName, SignUpFields, SignUpLegalConsent } from './sign-up.types';
@@ -57,8 +58,8 @@ export interface SignUpModelOptions {
 export interface SignUpAttemptModel {
   id: string | undefined;
   step: SignUpNextStep;
-  finalize: () => Promise<void>;
-  reset: () => Promise<void>;
+  finalize: () => ClerkCall;
+  reset: () => ClerkCall;
 }
 
 export interface SignUpInstanceModel {
@@ -92,16 +93,16 @@ export interface SignUpDetailsModel {
   startHiddenValuesFor: (identifier: SignUpIdentifier) => Partial<SignUpPrefill>;
   legalConsent?: SignUpLegalConsent;
   continueLegalConsent?: SignUpLegalConsent;
-  validatePassword: (password: string) => Promise<FieldFeedback | undefined>;
-  create: (values: SignUpDetailsValues) => Promise<SignUpCreateResult>;
-  update: (values: SignUpDetailsValues) => Promise<SignUpNextStep>;
+  validatePassword: (password: string) => ClerkCall<FieldFeedback | undefined>;
+  create: (values: SignUpDetailsValues) => ClerkCall<SignUpCreateResult>;
+  update: (values: SignUpDetailsValues) => ClerkCall<SignUpNextStep>;
 }
 
 export interface SignUpVerificationModel {
   target: string;
   needsCode: boolean;
-  send: () => Promise<void>;
-  verify: (code: string) => Promise<SignUpNextStep>;
+  send: () => ClerkCall;
+  verify: (code: string) => ClerkCall<SignUpNextStep>;
 }
 
 export interface SignUpReadyModel {
@@ -176,9 +177,7 @@ export function useSignUpModel({
   const { session } = useSession();
   const lastCreated = useRef<string | undefined>(undefined);
   const passwordMessages = useMessages('userProfile').password;
-  const genericError = useMessages('errors').generic;
   const locale = useLocale();
-  const errorText = useErrorText();
   const query = router.getSearchParams();
   const returnUrl = query.get('redirect_url') ?? undefined;
   const afterSignUpUrl = clerk.buildAfterSignUpUrl({ params: query });
@@ -190,10 +189,10 @@ export function useSignUpModel({
   const passwordSettings = environment?.userSettings.passwordSettings;
   const moduleManager = clerk.__internal_moduleManager;
   const validatePassword = useMemo(
-    () =>
-      async (password: string): Promise<FieldFeedback | undefined> => {
+    () => (password: string) =>
+      callClerk(async (): Promise<FieldFeedback | undefined> => {
         if (!passwordSettings || !moduleManager) {
-          throw new FormSubmitError({ message: genericError });
+          throw new MosaicError([UNEXPECTED_ERROR]);
         }
         const complexity = validateComplexity(password, passwordSettings);
         if (Object.keys(complexity).length > 0 || !passwordSettings.show_zxcvbn) {
@@ -202,8 +201,8 @@ export function useSignUpModel({
         const { loadZxcvbn } = createLoadZxcvbn(moduleManager);
         const strength = createValidatePasswordStrength(passwordSettings)(await loadZxcvbn())(password);
         return passwordFieldFeedback({ complexity, strength }, passwordSettings, passwordMessages, locale);
-      },
-    [passwordSettings, moduleManager, passwordMessages, genericError, locale],
+      }),
+    [passwordSettings, moduleManager, passwordMessages, locale],
   );
 
   if (!clerk.loaded || !environment) {
@@ -280,41 +279,30 @@ export function useSignUpModel({
 
   const saveDetails = async (result: { error: ClerkError | null }) => {
     try {
-      await save(() => run(() => Promise.resolve(result)), DETAILS_FIELDS, usernameBounds);
+      await callClerk(() => run(() => Promise.resolve(result)), { fields: DETAILS_FIELDS, params: usernameBounds });
     } catch (cause) {
-      if (!(cause instanceof SaveError) || !isClerkAPIResponseError(result.error)) {
+      const errors: ClerkAPIError[] = isClerkAPIResponseError(result.error) ? result.error.errors : [];
+      const [first, ...rest] = errors.filter(error => error.meta?.paramName === 'password');
+      if (!(cause instanceof MosaicError) || !first) {
         throw cause;
       }
-      const errors: ClerkAPIError[] = result.error.errors;
-      const passwordErrors = errors.filter(error => error.meta?.paramName === 'password');
-      if (passwordErrors.length === 0) {
-        throw cause;
-      }
-      const { global, fields } = cause.formError;
-      const messages: FormFieldErrors<SignUpDetailsValues> = {};
-      for (const name of DETAILS_FIELDS) {
-        const error = fields?.[name];
-        if (error) {
-          messages[name] = errorText(error);
-        }
-      }
-      messages.password = passwordError(
-        passwordErrors,
-        userSettings.passwordSettings,
-        passwordMessages,
-        locale,
-        errorText,
-      );
-      throw new FormSubmitError({ message: global && errorText(global), fields: messages });
+      throw new MosaicError([
+        passwordIssue([first, ...rest], 'password', userSettings.passwordSettings, passwordMessages, locale),
+        ...cause.issues.filter(issue => issue.field !== 'password'),
+      ]);
     }
   };
 
-  const verify = async (attempt: () => Promise<{ error: ClerkError | null }>) => {
-    if (signUp.status !== 'complete') {
-      await save(() => run(attempt), ['code']);
-    }
-    return next(signUp);
-  };
+  const verify = (attempt: () => Promise<{ error: ClerkError | null }>) =>
+    callClerk(
+      async () => {
+        if (signUp.status !== 'complete') {
+          await run(attempt);
+        }
+        return next(signUp);
+      },
+      { fields: ['code'] },
+    );
 
   const legalConsent = legalConsentRequired
     ? { termsUrl: displayConfig.termsUrl || undefined, privacyPolicyUrl: displayConfig.privacyPolicyUrl || undefined }
@@ -327,29 +315,30 @@ export function useSignUpModel({
     attempt: {
       id: signUp.id,
       step,
-      finalize: async () => {
-        await run(() =>
-          signUp.finalize({
-            navigate: async ({ session: created, decorateUrl }) => {
-              const task = created.currentTask;
-              if (taskInFlow(task)) {
-                return;
-              }
-              if (task) {
-                await router.navigate(taskUrl(task));
-                return;
-              }
-              const decorated = decorateUrl(afterSignUpUrl);
-              if (decorated !== afterSignUpUrl && ABSOLUTE_URL.test(decorated)) {
-                router.windowNavigate(decorated);
-                return;
-              }
-              await router.navigate(afterSignUpUrl);
-            },
-          }),
-        );
-      },
-      reset: () => run(() => signUp.reset()),
+      finalize: () =>
+        callClerk(() =>
+          run(() =>
+            signUp.finalize({
+              navigate: async ({ session: created, decorateUrl }) => {
+                const task = created.currentTask;
+                if (taskInFlow(task)) {
+                  return;
+                }
+                if (task) {
+                  await router.navigate(taskUrl(task));
+                  return;
+                }
+                const decorated = decorateUrl(afterSignUpUrl);
+                if (decorated !== afterSignUpUrl && ABSOLUTE_URL.test(decorated)) {
+                  router.windowNavigate(decorated);
+                  return;
+                }
+                await router.navigate(afterSignUpUrl);
+              },
+            }),
+          ),
+        ),
+      reset: () => callClerk(() => run(() => signUp.reset())),
     },
     session: sessionPhase(),
     instance: {
@@ -402,38 +391,40 @@ export function useSignUpModel({
       legalConsent,
       continueLegalConsent: signUp.missingFields.includes('legal_accepted') ? legalConsent : undefined,
       validatePassword,
-      create: async values => {
-        const params = details(values);
-        if (isResubmit(params)) {
+      create: values =>
+        callClerk(async (): Promise<SignUpCreateResult> => {
+          const params = details(values);
+          if (isResubmit(params)) {
+            return next(signUp);
+          }
+          const result = await signUp.create(params);
+          lastCreated.current = fingerprint(params);
+          const blocked = blockedBy(result.error);
+          if (blocked) {
+            return { type: 'blocked', details: blocked };
+          }
+          await saveDetails(result);
           return next(signUp);
-        }
-        const result = await signUp.create(params);
-        lastCreated.current = fingerprint(params);
-        const blocked = blockedBy(result.error);
-        if (blocked) {
-          return { type: 'blocked', details: blocked };
-        }
-        await saveDetails(result);
-        return next(signUp);
-      },
-      update: async values => {
-        if (signUp.status !== 'complete') {
-          await saveDetails(await signUp.update(details(values)));
-        }
-        return next(signUp);
-      },
+        }),
+      update: values =>
+        callClerk(async () => {
+          if (signUp.status !== 'complete') {
+            await saveDetails(await signUp.update(details(values)));
+          }
+          return next(signUp);
+        }),
     },
     verification: {
       email: {
         target: signUp.emailAddress ?? '',
         needsCode: step.type === 'verify_email' && !step.sent,
-        send: () => run(() => signUp.verifications.sendEmailCode()),
+        send: () => callClerk(() => run(() => signUp.verifications.sendEmailCode())),
         verify: code => verify(() => signUp.verifications.verifyEmailCode({ code })),
       },
       phone: {
         target: signUp.phoneNumber ?? '',
         needsCode: step.type === 'verify_phone' && !step.sent,
-        send: () => run(() => signUp.verifications.sendPhoneCode()),
+        send: () => callClerk(() => run(() => signUp.verifications.sendPhoneCode())),
         verify: code => verify(() => signUp.verifications.verifyPhoneCode({ code })),
       },
     },

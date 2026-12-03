@@ -1,3 +1,4 @@
+import { callClerk } from '@clerk/mosaic/features/clerk/errors';
 import {
   OrganizationProfileSecurityPanelEmptyState,
   OrganizationProfileSecurityPanelView,
@@ -5,12 +6,14 @@ import {
 import { useSSOBypassSectionController } from '@clerk/mosaic/features/organization-profile/organization-profile-security-panel/sso-bypass.controller';
 import type { SSOBypassModel } from '@clerk/mosaic/features/organization-profile/organization-profile-security-panel/sso-bypass.model';
 import { SSOBypassSectionSkeleton } from '@clerk/mosaic/features/organization-profile/organization-profile-security-panel/sso-bypass.skeleton';
-import type { SSOBypassEntry } from '@clerk/mosaic/features/organization-profile/organization-profile-security-panel/sso-bypass.types';
+import type {
+  SSOBypassAddResult,
+  SSOBypassEntry,
+} from '@clerk/mosaic/features/organization-profile/organization-profile-security-panel/sso-bypass.types';
 import {
   SSOBypassConnectionsErrorView,
   SSOBypassSectionView,
 } from '@clerk/mosaic/features/organization-profile/organization-profile-security-panel/sso-bypass.view';
-import { save } from '@clerk/mosaic/utils/errors';
 import { ClerkRuntimeError } from '@clerk/shared/error';
 import { useState } from 'react';
 
@@ -166,67 +169,70 @@ export function useSSOBypassFixture({
       isError: false,
     },
     retry: () => undefined,
-    remove: async userId => {
-      await delay();
-      if (removeFails) {
-        throw new ClerkRuntimeError('Could not remove this member from the allow list.', {
-          code: 'sso_bypass_remove_failed',
-        });
-      }
-      setUserIds(current => current.filter(id => id !== userId));
-    },
-    addByEmail: async email => {
-      await save(async () => {
+    remove: userId =>
+      callClerk(async () => {
         await delay();
-        const member = members.find(item => item.identifier.toLowerCase() === email.trim().toLowerCase());
-        if (!member) {
-          throw new ClerkRuntimeError('No member of this organization has that email address.', {
-            code: 'sso_bypass_member_not_found',
+        if (removeFails) {
+          throw new ClerkRuntimeError('Could not remove this member from the allow list.', {
+            code: 'sso_bypass_remove_failed',
           });
         }
-        if (userIds.includes(member.userId)) {
-          throw new ClerkRuntimeError('This member is already on the allow list.', {
-            code: 'sso_bypass_already_added',
-          });
-        }
-        if (member.outsideConnection) {
-          throw new ClerkRuntimeError(
-            'This member could not be added because their email address is not served by a connection.',
-            {
-              code: 'sso_bypass_domain_not_served',
-            },
-          );
-        }
-        setUserIds(current => [...current, member.userId]);
-      }, ['emailAddress']);
-      return { mode: 'email', added: 1, skipped: 0, skipReason: 'unknown' };
-    },
-    addByRole: async role => {
-      let result: Awaited<ReturnType<SSOBypassModel['addByRole']>> | undefined;
-      await save(async () => {
-        await delay();
-        const candidates = members.filter(member => member.role === role && !userIds.includes(member.userId));
-        if (candidates.length === 0) {
-          throw new ClerkRuntimeError('Everyone with that role is already on the allow list.', {
-            code: 'sso_bypass_all_already_added',
-          });
-        }
-        const added = candidates.filter(member => !member.outsideConnection);
-        if (added.length === 0) {
-          throw new ClerkRuntimeError('None of these members could be added.', {
-            code: 'sso_bypass_none_added_domain_not_served',
-          });
-        }
-        setUserIds(current => [...current, ...added.map(member => member.userId)]);
-        result = {
-          mode: 'role',
-          added: added.length,
-          skipped: candidates.length - added.length,
-          skipReason: 'domainNotServed',
-        };
-      }, ['role']);
-      return result ?? { mode: 'role', added: 0, skipped: 0, skipReason: 'unknown' };
-    },
+        setUserIds(current => current.filter(id => id !== userId));
+      }),
+    addByEmail: email =>
+      callClerk(
+        async (): Promise<SSOBypassAddResult> => {
+          await delay();
+          const member = members.find(item => item.identifier.toLowerCase() === email.trim().toLowerCase());
+          if (!member) {
+            throw new ClerkRuntimeError('No member of this organization has that email address.', {
+              code: 'sso_bypass_member_not_found',
+            });
+          }
+          if (userIds.includes(member.userId)) {
+            throw new ClerkRuntimeError('This member is already on the allow list.', {
+              code: 'sso_bypass_already_added',
+            });
+          }
+          if (member.outsideConnection) {
+            throw new ClerkRuntimeError(
+              'This member could not be added because their email address is not served by a connection.',
+              {
+                code: 'sso_bypass_domain_not_served',
+              },
+            );
+          }
+          setUserIds(current => [...current, member.userId]);
+          return { mode: 'email', added: 1, skipped: 0, skipReason: 'unknown' };
+        },
+        { fields: ['emailAddress'] },
+      ),
+    addByRole: role =>
+      callClerk(
+        async (): Promise<SSOBypassAddResult> => {
+          await delay();
+          const candidates = members.filter(member => member.role === role && !userIds.includes(member.userId));
+          if (candidates.length === 0) {
+            throw new ClerkRuntimeError('Everyone with that role is already on the allow list.', {
+              code: 'sso_bypass_all_already_added',
+            });
+          }
+          const added = candidates.filter(member => !member.outsideConnection);
+          if (added.length === 0) {
+            throw new ClerkRuntimeError('None of these members could be added.', {
+              code: 'sso_bypass_none_added_domain_not_served',
+            });
+          }
+          setUserIds(current => [...current, ...added.map(member => member.userId)]);
+          return {
+            mode: 'role',
+            added: added.length,
+            skipped: candidates.length - added.length,
+            skipReason: 'domainNotServed',
+          };
+        },
+        { fields: ['role'] },
+      ),
   };
 }
 

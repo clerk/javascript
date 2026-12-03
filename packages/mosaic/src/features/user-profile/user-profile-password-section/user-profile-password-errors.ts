@@ -27,8 +27,9 @@ const passwordComplexityCodes = new Map<string, ComplexityRule>([
   ['form_password_no_special_char', 'require_special_char'],
 ]);
 
-function passwordIssue(
+export function passwordIssue(
   errors: readonly [ClerkAPIError, ...ClerkAPIError[]],
+  field: string,
   settings: Settings,
   messages: Messages,
   locale: string,
@@ -37,7 +38,7 @@ function passwordIssue(
   if (first.code === 'form_password_not_strong_enough') {
     const suggestions: { code: string }[] | undefined = first.meta?.zxcvbn?.suggestions;
     const message = passwordStrengthMessage(suggestions?.map(suggestion => suggestion.code) ?? [], messages);
-    return { code: 'password_feedback', message, field: 'newPassword' };
+    return { code: 'password_feedback', message, field };
   }
   const failures = errors.flatMap(error => {
     const code = passwordComplexityCodes.get(error.code);
@@ -46,9 +47,7 @@ function passwordIssue(
   const message = passwordComplexityCodes.has(first.code)
     ? passwordComplexityMessage(failures, settings, messages, locale)
     : undefined;
-  return message
-    ? { code: 'password_feedback', message, field: 'newPassword' }
-    : { ...toLocalizableApiError(first), field: 'newPassword' };
+  return message ? { code: 'password_feedback', message, field } : { ...toLocalizableApiError(first), field };
 }
 
 // The password field groups Clerk's complexity errors into one message and reads zxcvbn hints from `meta`, which a MosaicIssue does not carry.
@@ -77,7 +76,7 @@ export function passwordMosaicError(
   }
   const [firstPasswordError, ...otherPasswordErrors] = passwordErrors;
   if (firstPasswordError) {
-    issues.push(passwordIssue([firstPasswordError, ...otherPasswordErrors], settings, messages, locale));
+    issues.push(passwordIssue([firstPasswordError, ...otherPasswordErrors], 'newPassword', settings, messages, locale));
   }
   const [first, ...rest] = issues;
   return first ? new MosaicError([first, ...rest]) : error;

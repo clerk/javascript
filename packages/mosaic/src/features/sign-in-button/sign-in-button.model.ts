@@ -37,7 +37,11 @@ export function useSignInButtonModel({ mode = 'redirect', ...options }: SignInBu
     status: 'ready',
     onSignIn:
       mode === 'modal'
-        ? () => callClerk(async () => clerk.openSignIn({ ...options, getContainer }))
+        ? () =>
+            callClerk(() => {
+              clerk.openSignIn({ ...options, getContainer });
+              return Promise.resolve();
+            })
         : () =>
             callClerk(() =>
               clerk.redirectToSignIn({

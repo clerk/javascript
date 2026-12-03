@@ -10,7 +10,7 @@ import { useMachine } from '../../machine/use-machine';
 import type { MosaicLocationOptions } from '../../routing/use-mosaic-location';
 import { useRouteGuard } from '../../routing/use-route-guard';
 import { useRouterScope } from '../../routing/use-router';
-import { toLocalizableError } from '../../utils/errors';
+import { describeError } from '../../utils/errors';
 import type { AuthFinalizeStatus } from '../auth-flow/auth-flow.types';
 import { sessionOverride } from '../auth-flow/auth-flow.utils';
 import type { SignUpCreateResult, SignUpInstanceModel, SignUpReadyModel } from './sign-up.model';
@@ -70,7 +70,7 @@ const activityMachine = activity.createMachine({
           actions: activity.assign<ErrorInvokeEvent>((_, event) => ({
             frozenModel: null,
             activate: undefined,
-            error: toLocalizableError(event.error),
+            error: describeError(event.error),
           })),
         },
       }),

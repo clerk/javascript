@@ -37,7 +37,11 @@ export function useSignUpButtonModel({ mode = 'redirect', ...options }: SignUpBu
     status: 'ready',
     onSignUp:
       mode === 'modal'
-        ? () => callClerk(async () => clerk.openSignUp({ ...options, getContainer }))
+        ? () =>
+            callClerk(() => {
+              clerk.openSignUp({ ...options, getContainer });
+              return Promise.resolve();
+            })
         : () =>
             callClerk(() =>
               clerk.redirectToSignUp({
