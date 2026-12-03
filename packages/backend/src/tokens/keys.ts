@@ -99,9 +99,6 @@ type LoadVerificationKeyOptions = LoadClerkJWKFromRemoteOptions & {
   pem?: string;
 };
 
-/**
- * Uses the pinned `pem` when set, otherwise the JWKS.
- */
 export async function loadVerificationKey(params: LoadVerificationKeyOptions): Promise<JsonWebKey> {
   const { pem, ...remoteOptions } = params;
   return pem ? loadClerkJwkFromPem({ kid: remoteOptions.kid, pem }) : loadClerkJWKFromRemote(remoteOptions);
