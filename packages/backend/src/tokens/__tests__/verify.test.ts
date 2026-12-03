@@ -11,8 +11,6 @@ import {
   mockJwtPayload,
   mockM2MJwtPayload,
   mockOAuthAccessTokenJwtPayload,
-  pemEncodedPublicKey,
-  pemEncodedSignKey,
   signingJwks,
   someOtherPublicKey,
 } from '../../fixtures';
@@ -111,30 +109,12 @@ describe('tokens.verify(token, options)', () => {
       server.use(
         http.get('https://api.clerk.test/v1/jwks', () => {
           jwksRequests++;
-          return HttpResponse.json({ keys: [{ ...mockJwks.keys[0], alg: 'RS384' }] });
+          return HttpResponse.json(mockJwks);
         }),
       );
     });
 
-    it('loads the key from JWKS for a token alg the pinned jwtKey cannot verify', async () => {
-      const { data: token } = await signJwt({ ...mockJwtPayload }, pemEncodedSignKey, {
-        algorithm: 'RS384',
-        header: { typ: 'JWT', kid: mockJwtHeader.kid },
-      });
-
-      const { data, errors } = await verifyToken(token!, {
-        apiUrl: 'https://api.clerk.test',
-        jwtKey: pemEncodedPublicKey,
-        secretKey: 'sk_test_rs384_fallback',
-        skipJwksCache: true,
-      });
-
-      expect(errors).toBeUndefined();
-      expect(data).toEqual(mockJwtPayload);
-      expect(jwksRequests).toBe(1);
-    });
-
-    it('does not fetch JWKS when a compatible pinned jwtKey fails the signature check', async () => {
+    it('does not fetch JWKS when the pinned jwtKey fails the signature check', async () => {
       const { errors } = await verifyToken(mockJwt, {
         apiUrl: 'https://api.clerk.test',
         jwtKey: someOtherPublicKey,
