@@ -14,12 +14,12 @@ export default {
   practices: [
     {
       do: true,
-      text: "Use `SubmitButton` for any action that waits on async work. In a form it submits; outside one, pass `type='button'` and `onClick`, as `Confirmation` does.",
+      text: "Use `SubmitButton` for any action that waits on async work. In a form it submits; outside one, pass `type='button'` and `onClick`.",
     },
     { do: true, text: 'Use `Button` for actions that finish at once, such as Cancel, Back or opening a dialog.' },
     {
       do: true,
-      text: 'In a view, hold the primary action pending until the next step renders. The rules are in the Views guide (`mosaic guides inspect views`).',
+      text: 'Hold the primary action pending until the next step renders.',
     },
     { do: true, text: 'Use `ProviderButton` to sign in with a third-party provider.' },
     { do: true, text: 'Pass `focusableWhenDisabled` when a button disables itself mid-interaction.' },

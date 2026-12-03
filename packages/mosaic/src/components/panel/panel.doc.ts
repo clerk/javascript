@@ -26,7 +26,7 @@ export default {
     { do: true, text: 'Put each `Section` inside `Panel.Sections`, so its heading is one level below the title.' },
     {
       do: true,
-      text: 'For sub-pages, render one `Panel.Step` per view in `Panel.Steps`, and give each sub-page a `back`. Keep the open step in the URL.',
+      text: 'For sub-pages, render one `Panel.Step` per page in `Panel.Steps`, and give each sub-page a `back`. Keep the open step in the URL.',
     },
     {
       do: false,

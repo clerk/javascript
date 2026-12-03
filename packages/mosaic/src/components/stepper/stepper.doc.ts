@@ -11,7 +11,7 @@ export default {
     { do: true, text: 'Pass localized `label`, `countLabel` and `stepLabel`. The defaults are English.' },
     {
       do: true,
-      text: "Keep the current step in the flow's machine and pass it as `value`. See Multi-step flows (`mosaic guides inspect controllers`).",
+      text: 'Keep the current step in your own state and pass it as `value`.',
     },
   ],
   parts: {
