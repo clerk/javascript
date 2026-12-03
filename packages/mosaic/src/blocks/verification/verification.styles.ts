@@ -6,4 +6,9 @@ export const styles = stylex.create({
     justifyContent: 'center',
     textAlign: 'center',
   },
+  // Text under the code boxes lines up with them, and `Otp` follows the card's alignment.
+  belowCode: {
+    // eslint-disable-next-line @stylexjs/valid-styles -- The rule allows only keywords; a `--_cl-*` var from `Card.Root` compiles and emits correctly.
+    textAlign: 'var(--_cl-card-text-align, start)',
+  },
 });

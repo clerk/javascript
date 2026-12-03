@@ -10,6 +10,7 @@ import { Otp } from '../../components/otp';
 import { useFlowAutoFocus } from '../../primitives/flow/flow-step-context';
 import { Form } from '../../primitives/form';
 import { CODE_LENGTH } from '../../utils/verification';
+import { styles } from './verification.styles';
 
 export interface VerificationCodeMessages {
   title: string;
@@ -95,7 +96,7 @@ export function VerificationCode({
             disabled={isPending}
             focusableWhenDisabled
           >
-            <Field.Label>{messages.fieldLabel}</Field.Label>
+            <Field.Label visuallyHidden>{messages.fieldLabel}</Field.Label>
             <Otp
               ref={useMergeRefs<HTMLElement>([focusRef, useFlowAutoFocus<HTMLInputElement>()])}
               name='code'
@@ -108,11 +109,11 @@ export function VerificationCode({
                 }
               }}
             />
-            <Field.Message>
+            <Field.Message xstyle={styles.belowCode}>
               <Field.Error>{errorMessage}</Field.Error>
             </Field.Message>
             {resend ? (
-              <Field.Description>
+              <Field.Description xstyle={styles.belowCode}>
                 {resend.text}{' '}
                 <Button
                   type='button'

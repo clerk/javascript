@@ -13,6 +13,8 @@ The prompts now sit below the step's buttons instead of above them. The "Can't u
 
 The "Use another method" step lists its methods as the method picker's `.cl-item` rows instead of provider buttons. The method picker centers its "Get help" line in a start-aligned card like reverification's.
 
+The code step hides its "Verification code" label visually, keeping it for screen readers, and aligns the resend line and error with the code boxes, centered in a centered card.
+
 `SignIn` and `SignUp` render a relaxed `Card.Root` (`data-density="relaxed"`), so their inputs, provider buttons and action buttons are `lg`, the title is larger and the card's parts are spaced wider.
 
 `SignInView` and `SignUpView` take `applicationLogo` in place of `applicationLogoUrl`. Pass `applicationLogo(displayConfig)` from `@clerk/mosaic/blocks/application-logo`. Every step renders it with the `ApplicationLogo` block, so the logo links to the application's home URL and uses the `.cl-application-logo` styling hook.
