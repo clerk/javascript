@@ -10,9 +10,6 @@ export const styles = stylex.create({
     gap: space['4'],
     display: 'grid',
   },
-  footerText: {
-    textAlign: 'center',
-  },
   identity: {
     gap: space['1'],
     alignItems: 'center',

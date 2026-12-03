@@ -99,30 +99,11 @@ export function SignUpDetailsStep({
           ) : null}
         </div>
         {step.purpose === 'continue' ? null : <AuthCaptcha onInteractiveChange={setIsChallengeShown} />}
-        {onSignIn ? (
-          <Text
-            size='sm'
-            color='foreground-secondary'
-            xstyle={styles.footerText}
-          >
-            {m.signInPrompt}{' '}
-            <Button
-              type='button'
-              size='sm'
-              variant='link'
-              disabled={isDisabled}
-              onClick={onSignIn}
-            >
-              {m.signInLink}
-            </Button>
-          </Text>
-        ) : null}
       </Card.Content>
       {hasForm ? (
-        <Card.Footer xstyle={isChallengeShown && styles.spotlightHidden}>
+        <Card.Actions xstyle={isChallengeShown && styles.spotlightHidden}>
           <SubmitButton
             form={form.id}
-            fullWidth
             disabled={Boolean(pendingProviderId)}
             focusableWhenDisabled
             isPending={isPending}
@@ -130,6 +111,23 @@ export function SignUpDetailsStep({
           >
             {m.submit}
           </SubmitButton>
+        </Card.Actions>
+      ) : null}
+      {onSignIn ? (
+        <Card.Footer>
+          <Text color='foreground-secondary'>
+            {m.signInPrompt}{' '}
+            <Button
+              type='button'
+              size='sm'
+              variant='link'
+              fullWidth={false}
+              disabled={isDisabled}
+              onClick={onSignIn}
+            >
+              {m.signInLink}
+            </Button>
+          </Text>
         </Card.Footer>
       ) : null}
     </>

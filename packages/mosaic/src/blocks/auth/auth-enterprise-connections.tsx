@@ -5,7 +5,6 @@ import type { Ref } from 'react';
 import { Button } from '../../components/button';
 import { Card } from '../../components/card';
 import { ProviderButton, ProviderButtonGroup } from '../../components/provider-button';
-import { Text } from '../../components/text';
 import { useFlowAutoFocus } from '../../primitives/flow/flow-step-context';
 import { styles } from './auth.styles';
 import type { AuthProvider } from './auth.types';
@@ -86,24 +85,20 @@ export function AuthEnterpriseConnections({
             />
           ))}
         </ProviderButtonGroup>
-        {onCancel ? (
-          <Text
-            size='sm'
-            xstyle={styles.footerText}
-          >
-            <Button
-              type='button'
-              size='sm'
-              variant='link'
-              color='neutral'
-              disabled={pending}
-              onClick={onCancel}
-            >
-              {messages.secondaryActionLabel}
-            </Button>
-          </Text>
-        ) : null}
       </Card.Content>
+      {onCancel ? (
+        <Card.Actions>
+          <Button
+            type='button'
+            variant='ghost'
+            color='neutral'
+            disabled={pending}
+            onClick={onCancel}
+          >
+            {messages.secondaryActionLabel}
+          </Button>
+        </Card.Actions>
+      ) : null}
     </>
   );
 }

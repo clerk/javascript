@@ -11,7 +11,6 @@ import { Text } from '../../components/text';
 import { ChevronRight } from '../../icons/glyphs/chevron-right';
 import { useFlowAutoFocus } from '../../primitives/flow/flow-step-context';
 import { rtl } from '../../styles/rtl.styles';
-import { styles } from './verification.styles';
 
 interface VerificationMethod {
   id: string;
@@ -96,28 +95,30 @@ export function VerificationMethodPicker({
               </Item.Root>
             );
           })}
-          {onBack ? (
-            <Button
-              type='button'
-              color='neutral'
-              variant='ghost'
-              disabled={Boolean(pendingMethodId)}
-              onClick={onBack}
-            >
-              {messages.backButton}
-            </Button>
-          ) : null}
         </Item.Group>
-        <Text
-          size='xs'
-          xstyle={styles.helpText}
-        >
+      </Card.Content>
+      {onBack ? (
+        <Card.Actions>
+          <Button
+            type='button'
+            color='neutral'
+            variant='ghost'
+            disabled={Boolean(pendingMethodId)}
+            onClick={onBack}
+          >
+            {messages.backButton}
+          </Button>
+        </Card.Actions>
+      ) : null}
+      <Card.Footer>
+        <Text color='foreground-secondary'>
           {messages.helpText}{' '}
           <Button
             type='button'
             size='sm'
             color='neutral'
             variant='link'
+            fullWidth={false}
             disabled={Boolean(pendingMethodId)}
             onClick={() => {
               if (!pendingMethodId) {
@@ -128,7 +129,7 @@ export function VerificationMethodPicker({
             {messages.helpButton}
           </Button>
         </Text>
-      </Card.Content>
+      </Card.Footer>
     </>
   );
 }

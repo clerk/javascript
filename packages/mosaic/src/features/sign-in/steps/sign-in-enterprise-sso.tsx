@@ -4,7 +4,6 @@ import type { Ref } from 'react';
 
 import { Button, SubmitButton } from '../../../components/button';
 import { Card } from '../../../components/card';
-import { Text } from '../../../components/text';
 import { fill, useMessages } from '../../../localization';
 import { useFlowAutoFocus } from '../../../primitives/flow/flow-step-context';
 import { styles } from '../sign-in.styles';
@@ -52,11 +51,10 @@ export function SignInEnterpriseSso({
       >
         {globalErrorMessage}
       </Card.Banner>
-      <Card.Content>
+      <Card.Actions layout='column'>
         <SubmitButton
           ref={ref}
           type='button'
-          fullWidth
           isPending={isPending}
           pendingLabel={m.enterpriseSso.pending}
           onClick={onSubmit}
@@ -64,23 +62,17 @@ export function SignInEnterpriseSso({
           {m.enterpriseSso.continue}
         </SubmitButton>
         {onCancel ? (
-          <Text
-            size='sm'
-            xstyle={styles.footerText}
+          <Button
+            type='button'
+            variant='ghost'
+            color='neutral'
+            disabled={isPending}
+            onClick={onCancel}
           >
-            <Button
-              type='button'
-              size='sm'
-              variant='link'
-              color='neutral'
-              disabled={isPending}
-              onClick={onCancel}
-            >
-              {m.enterpriseSso.bypass}
-            </Button>
-          </Text>
+            {m.enterpriseSso.bypass}
+          </Button>
         ) : null}
-      </Card.Content>
+      </Card.Actions>
     </>
   );
 }

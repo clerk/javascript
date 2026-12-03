@@ -89,7 +89,7 @@ export function SignInAccounts({
         </Item.Group>
       </Card.Content>
       {onAddAccount || onSignOutAll ? (
-        <Card.Footer>
+        <Card.Actions>
           {onSignOutAll ? (
             <Button
               type='button'
@@ -115,7 +115,7 @@ export function SignInAccounts({
               {m.accounts.addAccount}
             </Button>
           ) : null}
-        </Card.Footer>
+        </Card.Actions>
       ) : null}
     </>
   );

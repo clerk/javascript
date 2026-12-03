@@ -7,7 +7,6 @@ import { Card } from '../../components/card';
 import { Link } from '../../components/link';
 import { ProviderButton, ProviderButtonGroup } from '../../components/provider-button';
 import { Spinner } from '../../components/spinner';
-import { Text } from '../../components/text';
 import { fill, rich } from '../../localization';
 import { useFlowAutoFocus } from '../../primitives/flow/flow-step-context';
 import { styles } from './auth.styles';
@@ -106,22 +105,18 @@ export function AuthWallets({
             />
           ))}
         </ProviderButtonGroup>
-        <Text
-          size='sm'
-          xstyle={styles.footerText}
-        >
-          <Button
-            type='button'
-            size='sm'
-            variant='link'
-            color='neutral'
-            disabled={isDisabled}
-            onClick={onBack}
-          >
-            {messages.backButton}
-          </Button>
-        </Text>
       </Card.Content>
+      <Card.Actions>
+        <Button
+          type='button'
+          variant='ghost'
+          color='neutral'
+          disabled={isDisabled}
+          onClick={onBack}
+        >
+          {messages.backButton}
+        </Button>
+      </Card.Actions>
     </>
   );
 }

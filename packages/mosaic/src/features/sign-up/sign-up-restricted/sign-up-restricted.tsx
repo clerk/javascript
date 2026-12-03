@@ -53,35 +53,33 @@ export function SignUpRestricted({
       >
         {globalErrorMessage}
       </Card.Banner>
-      <Card.Content>
-        {action.onClick ? (
+      {action.onClick ? (
+        <Card.Actions>
           <Button
             ref={ref}
             type='button'
-            fullWidth
             onClick={action.onClick}
           >
             {action.label}
           </Button>
-        ) : null}
-        {onSignIn ? (
-          <Text
-            size='sm'
-            color='foreground-secondary'
-            xstyle={styles.footerText}
-          >
+        </Card.Actions>
+      ) : null}
+      {onSignIn ? (
+        <Card.Footer>
+          <Text color='foreground-secondary'>
             {m.signInPrompt}{' '}
             <Button
               type='button'
               size='sm'
               variant='link'
+              fullWidth={false}
               onClick={onSignIn}
             >
               {m.signInLink}
             </Button>
           </Text>
-        ) : null}
-      </Card.Content>
+        </Card.Footer>
+      ) : null}
     </>
   );
 }

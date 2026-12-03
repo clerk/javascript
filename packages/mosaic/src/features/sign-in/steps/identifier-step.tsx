@@ -206,28 +206,27 @@ function IdentifierStart({
             {m.start.usePasskey}
           </Button>
         ) : null}
-        <StartPrompt
-          onSignUp={onSignUp}
-          onJoinWaitlist={onJoinWaitlist}
-          isDisabled={isDisabled}
-        />
       </Card.Content>
       {field ? (
-        <Card.Footer
+        <Card.Actions
           xstyle={isChallengeShown && styles.spotlightHidden}
           {...inertProps(isChallengeShown)}
         >
           <SubmitButton
             form={form.id}
-            fullWidth
             disabled={Boolean(pendingProviderId)}
             isPending={isPending}
             pendingLabel={m.verifying}
           >
             {m.continue}
           </SubmitButton>
-        </Card.Footer>
+        </Card.Actions>
       ) : null}
+      <StartPrompt
+        onSignUp={onSignUp}
+        onJoinWaitlist={onJoinWaitlist}
+        isDisabled={isDisabled}
+      />
     </>
   );
 }
@@ -477,21 +476,20 @@ function StartPrompt({ onSignUp, onJoinWaitlist, isDisabled }: StartPromptProps)
   }
 
   return (
-    <Text
-      size='sm'
-      color='foreground-secondary'
-      xstyle={styles.footerText}
-    >
-      {prompt.text}{' '}
-      <Button
-        type='button'
-        size='sm'
-        variant='link'
-        disabled={isDisabled}
-        onClick={prompt.onClick}
-      >
-        {prompt.link}
-      </Button>
-    </Text>
+    <Card.Footer>
+      <Text color='foreground-secondary'>
+        {prompt.text}{' '}
+        <Button
+          type='button'
+          size='sm'
+          variant='link'
+          fullWidth={false}
+          disabled={isDisabled}
+          onClick={prompt.onClick}
+        >
+          {prompt.link}
+        </Button>
+      </Text>
+    </Card.Footer>
   );
 }

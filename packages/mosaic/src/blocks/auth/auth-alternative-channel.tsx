@@ -115,13 +115,12 @@ export function AuthAlternativeChannel<TValues extends { phoneNumber: string }>(
         </Form>
         <AuthCaptcha />
       </Card.Content>
-      <Card.Footer>
+      <Card.Actions>
         {onCancel ? (
           <Button
             type='button'
             variant='outline'
             color='neutral'
-            fullWidth
             disabled={isDisabled}
             onClick={onCancel}
           >
@@ -130,7 +129,6 @@ export function AuthAlternativeChannel<TValues extends { phoneNumber: string }>(
         ) : null}
         <SubmitButton
           form={form.id}
-          fullWidth
           disabled={!form.canSubmit}
           focusableWhenDisabled
           isPending={isPending}
@@ -138,7 +136,7 @@ export function AuthAlternativeChannel<TValues extends { phoneNumber: string }>(
         >
           {messages.primaryActionLabel}
         </SubmitButton>
-      </Card.Footer>
+      </Card.Actions>
     </>
   );
 }

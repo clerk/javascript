@@ -91,7 +91,7 @@ export function NewPasswordStep({
           )}
         </div>
       </Card.Content>
-      <Card.Footer>
+      <Card.Actions>
         <Button
           type='button'
           variant='outline'
@@ -110,7 +110,7 @@ export function NewPasswordStep({
         >
           {m.newPassword.submit}
         </SubmitButton>
-      </Card.Footer>
+      </Card.Actions>
     </>
   );
 }

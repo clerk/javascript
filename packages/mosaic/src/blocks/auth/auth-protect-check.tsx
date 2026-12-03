@@ -66,17 +66,18 @@ export function AuthProtectCheck({
           {...stylex.props(styles.protectCheckContainer, !challenge && styles.protectCheckContainerEmpty)}
         />
         {spinning && !globalErrorMessage && !challenge ? <Spinner label={messages.loading} /> : null}
-        {globalErrorMessage && onRetry ? (
+      </Card.Content>
+      {globalErrorMessage && onRetry ? (
+        <Card.Actions>
           <Button
             ref={retryRef}
             type='button'
-            fullWidth
             onClick={onRetry}
           >
             {messages.retry}
           </Button>
-        ) : null}
-      </Card.Content>
+        </Card.Actions>
+      ) : null}
     </>
   );
 }

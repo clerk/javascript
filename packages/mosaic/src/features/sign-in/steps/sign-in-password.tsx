@@ -99,13 +99,12 @@ export function SignInPassword({
           </Field.Root>
         </Form>
       </Card.Content>
-      <Card.Footer>
+      <Card.Actions>
         {onCancel || onShowHelp ? (
           <Button
             type='button'
             variant='outline'
             color='neutral'
-            fullWidth
             disabled={isPending}
             onClick={onCancel ?? onShowHelp}
           >
@@ -114,13 +113,12 @@ export function SignInPassword({
         ) : null}
         <SubmitButton
           form={form.id}
-          fullWidth
           isPending={isPending}
           pendingLabel={m.verifying}
         >
           {m.continue}
         </SubmitButton>
-      </Card.Footer>
+      </Card.Actions>
     </>
   );
 }

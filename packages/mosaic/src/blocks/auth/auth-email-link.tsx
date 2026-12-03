@@ -82,7 +82,7 @@ export function AuthEmailLink({
         </Card.Content>
       ) : null}
       {onCancel ? (
-        <Card.Footer>
+        <Card.Actions>
           <Button
             ref={resend ? undefined : ref}
             type='button'
@@ -93,7 +93,7 @@ export function AuthEmailLink({
           >
             {messages.secondaryActionLabel}
           </Button>
-        </Card.Footer>
+        </Card.Actions>
       ) : null}
     </>
   );

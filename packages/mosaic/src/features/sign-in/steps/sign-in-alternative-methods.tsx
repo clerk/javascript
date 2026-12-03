@@ -106,41 +106,36 @@ export function SignInAlternativeMethods({
             ))}
           </ProviderButtonGroup>
         </div>
-        {onBack ? (
-          <Text
-            size='sm'
-            xstyle={styles.footerText}
+      </Card.Content>
+      {onBack ? (
+        <Card.Actions>
+          <Button
+            type='button'
+            variant='ghost'
+            color='neutral'
+            disabled={isDisabled}
+            onClick={onBack}
           >
-            <Button
-              type='button'
-              size='sm'
-              variant='link'
-              color='neutral'
-              disabled={isDisabled}
-              onClick={onBack}
-            >
-              {m.back}
-            </Button>
-          </Text>
-        ) : null}
-        <Text
-          size='xs'
-          color='foreground-secondary'
-          xstyle={styles.footerText}
-        >
+            {m.back}
+          </Button>
+        </Card.Actions>
+      ) : null}
+      <Card.Footer>
+        <Text color='foreground-secondary'>
           {m.alternativeMethods.helpPrompt}{' '}
           <Button
             type='button'
             size='sm'
             variant='link'
             color='neutral'
+            fullWidth={false}
             disabled={isDisabled}
             onClick={onShowHelp}
           >
             {m.alternativeMethods.helpLink}
           </Button>
         </Text>
-      </Card.Content>
+      </Card.Footer>
     </>
   );
 }

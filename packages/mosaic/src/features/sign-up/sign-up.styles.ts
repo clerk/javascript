@@ -7,9 +7,6 @@ export const styles = stylex.create({
     gap: space['4'],
     display: 'grid',
   },
-  footerText: {
-    textAlign: 'center',
-  },
   logo: {
     display: 'block',
     objectFit: 'contain',
