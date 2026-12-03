@@ -38,7 +38,7 @@ export function copiesFor(viewport: Size, chunk: Size): { columns: number; rows:
     return { columns: 1, rows: 1 };
   }
   return {
-    columns: Math.ceil(viewport.width / chunk.width) + 2,
+    columns: Math.ceil(viewport.width / chunk.width + 1.5),
     rows: Math.ceil(viewport.height / chunk.height) + 2,
   };
 }

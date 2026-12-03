@@ -17,29 +17,17 @@ export function BrandPicker({ className }: { className?: string }) {
   const [brand, setBrand] = useState<Brand>(brands[0]);
   const cancelWave = useRef<() => void>(() => {});
 
-  useEffect(
-    () => () => {
-      cancelWave.current();
-      applyBrand(brands[0]);
-    },
-    [],
-  );
+  useEffect(() => () => cancelWave.current(), []);
 
   const select = (next: Brand, event: ChangeEvent<HTMLInputElement>) => {
     setBrand(next);
     cancelWave.current();
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      applyBrand(next);
-      return;
-    }
     const swatch = event.currentTarget.parentElement?.getBoundingClientRect();
     const origin = swatch ? { x: swatch.left + swatch.width / 2, y: swatch.top + swatch.height / 2 } : { x: 0, y: 0 };
     const stage = document.querySelector<HTMLElement>('[data-brand-stage]');
-    if (!stage) {
-      applyBrand(next);
-      return;
+    if (stage) {
+      cancelWave.current = brandWave(stage, origin, next.value);
     }
-    cancelWave.current = brandWave(stage, origin, () => applyBrand(next));
   };
 
   return (
@@ -77,15 +65,4 @@ export function BrandPicker({ className }: { className?: string }) {
       ))}
     </fieldset>
   );
-}
-
-function applyBrand(brand: Brand) {
-  const root = document.documentElement.style;
-  if (brand.value) {
-    root.setProperty('--cl-color-brand', brand.value);
-    root.setProperty('--cl-color-brand-foreground', 'oklch(1 0 0)');
-  } else {
-    root.removeProperty('--cl-color-brand');
-    root.removeProperty('--cl-color-brand-foreground');
-  }
 }

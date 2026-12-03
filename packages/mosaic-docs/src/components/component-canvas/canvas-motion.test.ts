@@ -40,9 +40,64 @@ void test('glide covers the same distance at any frame rate', () => {
   assert.ok(Math.abs(at60.x - at120.x) < 0.01);
 });
 
-void test('copiesFor covers the viewport at any offset when every other row is shifted by half a chunk', () => {
-  assert.deepEqual(copiesFor({ width: 1200, height: 800 }, { width: 1500, height: 1000 }), { columns: 3, rows: 3 });
-  assert.deepEqual(copiesFor({ width: 3000, height: 800 }, { width: 1500, height: 1000 }), { columns: 4, rows: 3 });
+void test('copiesFor covers the viewport at any offset with the fewest copies, with every other row shifted by half a chunk', () => {
+  const covers = (
+    viewport: { width: number; height: number },
+    chunk: { width: number; height: number },
+    copies: { columns: number; rows: number },
+  ) => {
+    const steps = 40;
+    for (let i = 0; i < steps; i++) {
+      for (let j = 0; j < steps; j++) {
+        const x = wrap(i * (chunk.width / steps), chunk.width) - chunk.width;
+        const y = wrap(j * ((chunk.height * 2) / steps), chunk.height * 2) - chunk.height * 2;
+        for (let row = 0; row < copies.rows; row++) {
+          const top = y + row * chunk.height;
+          if (top >= viewport.height || top + chunk.height <= 0) {
+            continue;
+          }
+          const left = x - (row % 2 === 1 ? chunk.width / 2 : 0);
+          if (left > 0 || left + copies.columns * chunk.width < viewport.width) {
+            return false;
+          }
+        }
+        if (y + copies.rows * chunk.height < viewport.height) {
+          return false;
+        }
+      }
+    }
+    return true;
+  };
+  const cases = [
+    [
+      { width: 1440, height: 900 },
+      { width: 1408, height: 1320 },
+    ],
+    [
+      { width: 1200, height: 800 },
+      { width: 1500, height: 1000 },
+    ],
+    [
+      { width: 3000, height: 800 },
+      { width: 1500, height: 1000 },
+    ],
+    [
+      { width: 2560, height: 1440 },
+      { width: 1408, height: 1320 },
+    ],
+  ] as const;
+  for (const [viewport, chunk] of cases) {
+    const copies = copiesFor(viewport, chunk);
+    assert.ok(covers(viewport, chunk, copies), `${JSON.stringify(viewport)} is covered`);
+    assert.ok(
+      !covers(viewport, chunk, { ...copies, columns: copies.columns - 1 }),
+      `${JSON.stringify(viewport)} needs every column`,
+    );
+    assert.ok(
+      !covers(viewport, chunk, { ...copies, rows: copies.rows - 1 }),
+      `${JSON.stringify(viewport)} needs every row`,
+    );
+  }
   assert.deepEqual(copiesFor({ width: 1200, height: 800 }, { width: 0, height: 0 }), { columns: 1, rows: 1 });
 });
 

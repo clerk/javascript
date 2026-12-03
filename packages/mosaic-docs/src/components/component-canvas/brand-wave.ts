@@ -3,81 +3,84 @@ export interface Point {
   y: number;
 }
 
-const brandTokens = [
-  '--cl-color-brand',
-  '--cl-color-brand-foreground',
-  '--cl-color-brand-subtle',
-  '--cl-color-brand-border',
-  '--cl-color-brand-alpha-100',
-  '--cl-color-brand-alpha-200',
-  '--cl-color-brand-alpha-300',
-] as const;
-
 const waveMs = 650;
 const flipMs = 520;
 
-export function brandWave(stage: HTMLElement, origin: Point, apply: () => void): () => void {
-  const root = getComputedStyle(document.documentElement);
-  const pinned = brandTokens.map(token => [token, root.getPropertyValue(token)] as const);
+export function brandWave(stage: HTMLElement, origin: Point, brand: string | null): () => void {
   const bounds = stage.getBoundingClientRect();
-  const visible = [...stage.querySelectorAll<HTMLElement>('[data-brand-wave]')].filter(tile => {
-    const rect = tile.getBoundingClientRect();
-    return rect.right > bounds.left && rect.bottom > bounds.top && rect.left < bounds.right && rect.top < bounds.bottom;
-  });
-  const centers = visible.map(tile => {
-    const rect = tile.getBoundingClientRect();
-    return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
-  });
-  const delays = waveDelays(centers, origin, waveMs);
-
-  for (const tile of visible) {
-    for (const [token, value] of pinned) {
-      tile.style.setProperty(token, value);
-    }
+  const tiles = [...stage.querySelectorAll<HTMLElement>('[data-brand-wave]')].map(element => ({
+    element,
+    rect: element.getBoundingClientRect(),
+  }));
+  const visible = tiles.filter(
+    ({ rect }) =>
+      rect.right > bounds.left && rect.bottom > bounds.top && rect.left < bounds.right && rect.top < bounds.bottom,
+  );
+  if (brand) {
+    stage.dataset.brand = brand;
+  } else {
+    delete stage.dataset.brand;
   }
-  apply();
+  tiles.filter(tile => !visible.includes(tile)).forEach(({ element }) => paint(element, brand));
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    visible.forEach(({ element }) => paint(element, brand));
+    return () => {};
+  }
 
-  const unpin = (tile: HTMLElement) => {
-    for (const [token] of pinned) {
-      tile.style.removeProperty(token);
-    }
-  };
-  const flips: Animation[] = [];
-  const timers = visible.flatMap((tile, index) => {
-    const center = centers[index] ?? origin;
-    const length = Math.hypot(center.x - origin.x, center.y - origin.y) || 1;
-    const axis = `${-(center.y - origin.y) / length}, ${(center.x - origin.x) / length}, 0`;
-    const delay = delays[index] ?? 0;
-    const depth = `perspective(${Math.max(tile.offsetWidth, tile.offsetHeight) * 4}px)`;
-    return [
-      window.setTimeout(() => {
-        flips.push(
-          tile.animate(
-            [{ transform: `${depth} rotate3d(${axis}, 0deg)` }, { transform: `${depth} rotate3d(${axis}, 90deg)` }],
-            { duration: flipMs / 2, easing: 'cubic-bezier(0.5, 0, 0.75, 0)' },
-          ),
-        );
-      }, delay),
-      window.setTimeout(
-        () => {
-          unpin(tile);
-          flips.push(
-            tile.animate(
-              [{ transform: `${depth} rotate3d(${axis}, -90deg)` }, { transform: `${depth} rotate3d(${axis}, 0deg)` }],
-              { duration: flipMs, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' },
-            ),
-          );
-        },
-        delay + flipMs / 2,
-      ),
-    ];
+  const delays = waveDelays(
+    visible.map(({ rect }) => ({ x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 })),
+    origin,
+    waveMs,
+  );
+  const flips = visible.map(({ element, rect }, index) => {
+    const dx = rect.left + rect.width / 2 - origin.x;
+    const dy = rect.top + rect.height / 2 - origin.y;
+    const length = Math.hypot(dx, dy) || 1;
+    const turn = (deg: number) =>
+      `perspective(${Math.max(rect.width, rect.height) * 4}px) rotate3d(${-dy / length}, ${dx / length}, 0, ${deg}deg)`;
+    const out = element.animate([{ transform: turn(0) }, { transform: turn(90) }], {
+      duration: flipMs / 2,
+      delay: delays[index],
+      easing: 'cubic-bezier(0.5, 0, 0.75, 0)',
+      fill: 'forwards',
+    });
+    let back: Animation | undefined;
+    out.finished.then(
+      () => {
+        paint(element, brand);
+        back = element.animate([{ transform: turn(-90) }, { transform: turn(0) }], {
+          duration: flipMs,
+          easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+        });
+        out.cancel();
+      },
+      () => {},
+    );
+    return () => {
+      out.cancel();
+      back?.cancel();
+      paint(element, brand);
+    };
   });
 
-  return () => {
-    timers.forEach(timer => window.clearTimeout(timer));
-    flips.forEach(flip => flip.cancel());
-    visible.forEach(unpin);
-  };
+  return () => flips.forEach(finish => finish());
+}
+
+export function paintBrand(element: HTMLElement | null) {
+  const stage = element?.closest<HTMLElement>('[data-brand-stage]');
+  if (element && stage?.dataset.brand) {
+    paint(element, stage.dataset.brand);
+  }
+}
+
+function paint(element: HTMLElement, brand: string | null | undefined) {
+  if (brand) {
+    element.style.setProperty('--cl-color-brand', brand);
+    element.style.setProperty('--cl-color-brand-foreground', 'oklch(1 0 0)');
+  } else {
+    element.style.removeProperty('--cl-color-brand');
+    element.style.removeProperty('--cl-color-brand-foreground');
+  }
 }
 
 export function waveDelays(points: readonly Point[], origin: Point, duration: number): number[] {
