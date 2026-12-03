@@ -553,6 +553,9 @@ export function useSignUpModel({
               : UNEXPECTED_ERROR,
           });
         }
+        if (returned.type === 'start' && session?.currentTask && !taskInFlow(session.currentTask)) {
+          return { type: 'signed_in', sessionId: session.id };
+        }
         return returned;
       },
       finalize: async () => {

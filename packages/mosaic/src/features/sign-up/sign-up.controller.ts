@@ -191,7 +191,7 @@ function arrivalIntentFor(
   route: SignUpRoute,
   override: AuthSessionOverride<SignUpTaskKey>,
 ): SignUpArrivalIntent {
-  if (model.attempt.hasPendingReturn) {
+  if (model.attempt.hasPendingReturn && override.type !== 'leave') {
     return 'return';
   }
   return redeemsTicket(model, route, override) ? 'ticket' : 'visit';
@@ -258,7 +258,7 @@ export function useSignUpController(
           next(result);
         });
       },
-      canRedeemTicket: (): boolean => !model.details.inTicketSignUp && redeemsTicket(model, route, correctedRoute),
+      canRedeemTicket: (): boolean => !model.details.inTicketSignUp && redeemsTicket(model, route, override),
       completeReturn: async () => {
         const result = await attempt.completeReturn();
         if (result) {

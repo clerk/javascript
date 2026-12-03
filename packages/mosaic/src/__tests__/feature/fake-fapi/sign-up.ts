@@ -292,7 +292,11 @@ export function signUpHandlers(
       user,
       ...(tasks?.length ? { status: 'pending' as const, tasks } : {}),
     });
-    state.client = { ...state.client, sessions: [...state.client.sessions, session] };
+    state.client = {
+      ...state.client,
+      sessions: [...state.client.sessions, session],
+      last_active_session_id: session.id,
+    };
     if (signUp.email_address) {
       state.signUp.takenEmailAddresses = [...state.signUp.takenEmailAddresses, signUp.email_address];
     }

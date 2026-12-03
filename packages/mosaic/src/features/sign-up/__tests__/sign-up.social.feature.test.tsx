@@ -3,7 +3,9 @@ import userEvent from '@testing-library/user-event';
 import { type ReactElement, useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { type FakeFapiSeed, serveFapi } from '../../../__tests__/feature/fake-fapi';
+import { tick } from '../../../__tests__/async';
+import { resetAuthSignals } from '../../../__tests__/feature/auth-signals';
+import { type FakeFapiSeed, holdRequests, serveFapi } from '../../../__tests__/feature/fake-fapi';
 import {
   fapiClient,
   type FapiEnvironmentOverrides,
@@ -71,6 +73,7 @@ async function returnFromGoogle(
   const started = [...fapi.signUp.creations, ...fapi.signUp.updates].filter(body => body.has('redirect_url'));
   const callback = new URL(started.at(-1)?.get('redirect_url') ?? '');
   first.unmount();
+  resetAuthSignals();
   fapi.signUp.returnFromOAuth();
   window.history.replaceState(null, '', `${callback.pathname}${callback.search}`);
   return renderWithClerk(ui, options);
@@ -329,6 +332,61 @@ describe('coming back from the provider', () => {
     expect(screen.getByText('Contact support.')).toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'Create your account' })).toBeNull();
     expect(window.location.search).not.toContain('__clerk_mosaic_sign_up');
+  });
+
+  it('keeps the loading screen up until it leaves for the task route when Google finished the sign-up with a task sign-up does not show', async () => {
+    const { fapi, first } = await startWithGoogle({
+      client: fapiClient([signedInSession]),
+      signUp: { oauth: { oauth_google: { emailAddress: EMAIL } }, sessionTasks: [{ key: 'setup-mfa' }] },
+    });
+    const hold = holdRequests('post', '/v1/client/sessions/:id/touch');
+    const sawStart = watchForHeading('Create your account');
+
+    const { clerk, navigate } = await returnFromGoogle(fapi, first, { signInUrl: '/sign-in' });
+
+    await waitFor(() => expect(hold.requests).toHaveLength(1));
+    expect(fapi.client.sign_up).toBeNull();
+    expect(clerk.session?.currentTask?.key).toBe('setup-mfa');
+    expect(screen.getByRole('progressbar', { name: 'Loading…' })).toBeInTheDocument();
+    expect(navigate).not.toHaveBeenCalled();
+    hold.release();
+
+    await waitFor(() => expect(navigate).toHaveBeenCalledTimes(1));
+    expect(navigate).toHaveBeenCalledWith(expect.stringContaining('/sign-in#/tasks/setup-mfa'));
+    expect(sawStart()).toBe(false);
+  });
+
+  it('leaves for the task route once and shows nothing when Google finished the sign-up with such a task, in single-session mode', async () => {
+    const { fapi, first } = await startWithGoogle({
+      environment: socialEnvironment({ auth_config: { single_session_mode: true } }),
+      signUp: { oauth: { oauth_google: { emailAddress: EMAIL } }, sessionTasks: [{ key: 'setup-mfa' }] },
+    });
+    const hold = holdRequests('post', '/v1/client/sessions/:id/touch');
+    const sawStart = watchForHeading('Create your account');
+
+    const { container, navigate } = await returnFromGoogle(fapi, first, { signInUrl: '/sign-in' });
+
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith(expect.stringContaining('/sign-in#/tasks/setup-mfa')));
+    await tick();
+    hold.release();
+
+    expect(container).toBeEmptyDOMElement();
+    expect(navigate).toHaveBeenCalledTimes(1);
+    expect(sawStart()).toBe(false);
+  });
+
+  it('asks for what Google did not provide when another session on the client has a task', async () => {
+    const pendingSession = fapiSession({ ...signedInSession, status: 'pending', tasks: [{ key: 'setup-mfa' }] });
+    const { fapi, first } = await startWithGoogle({
+      environment: socialEnvironment({ attributes: { username: { enabled: true, required: true } } }),
+      client: fapiClient([pendingSession]),
+      signUp: { oauth: { oauth_google: { emailAddress: EMAIL } } },
+    });
+
+    const { navigate } = await returnFromGoogle(fapi, first, { signInUrl: '/sign-in' });
+
+    expect(await screen.findByRole('heading', { name: 'Fill in missing fields' })).toBeInTheDocument();
+    expect(navigate).not.toHaveBeenCalled();
   });
 });
 
