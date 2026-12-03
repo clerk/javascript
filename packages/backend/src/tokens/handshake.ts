@@ -72,7 +72,7 @@ export async function verifyHandshakeToken(
     throw errors[0];
   }
 
-  const { kid, alg } = data.header;
+  const { kid } = data.header;
 
   if (!jwtKey && !secretKey) {
     throw new TokenVerificationError({
@@ -82,7 +82,7 @@ export async function verifyHandshakeToken(
     });
   }
 
-  const key = await loadVerificationKey({ ...options, kid, alg, pem: jwtKey });
+  const key = await loadVerificationKey({ ...options, kid, pem: jwtKey });
   return verifyHandshakeJwt(token, { key });
 }
 

@@ -22,7 +22,7 @@ export type JwtMachineVerifyOptions = Pick<LoadClerkJWKFromRemoteOptions, 'secre
 /**
  * Resolves the signing key and verifies a machine JWT's signature and claims.
  *
- * Networkless when `jwtKey` (PEM) is provided and matches the token's `alg`; otherwise performs a JWKS fetch when `secretKey` is set.
+ * Networkless when `jwtKey` (PEM) is provided; performs a JWKS fetch when only `secretKey` is set.
  * Returns a discriminated union so callers can branch on `'error' in result` without try/catch.
  *
  * Note: uses `MachineTokenVerificationError`, not `TokenVerificationError` — the two error types
@@ -31,7 +31,7 @@ export type JwtMachineVerifyOptions = Pick<LoadClerkJWKFromRemoteOptions, 'secre
  */
 async function resolveKeyAndVerifyJwt(
   token: string,
-  { kid, alg }: Jwt['header'],
+  { kid }: Jwt['header'],
   options: JwtMachineVerifyOptions,
   headerType?: string[],
 ): Promise<{ payload: JwtPayload } | { error: MachineTokenVerificationError }> {
@@ -46,7 +46,7 @@ async function resolveKeyAndVerifyJwt(
   }
 
   try {
-    const key = await loadVerificationKey({ ...options, kid, alg, pem: options.jwtKey });
+    const key = await loadVerificationKey({ ...options, kid, pem: options.jwtKey });
 
     const { data: payload, errors: verifyErrors } = await verifyJwt(token, {
       ...options,

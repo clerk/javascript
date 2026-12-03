@@ -1,24 +1,10 @@
 import { http, HttpResponse } from 'msw';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { TokenVerificationError, TokenVerificationErrorAction, TokenVerificationErrorReason } from '../../errors';
-import { mockEcJwk, mockJwks, mockJwtPayload, mockRsaJwk, mockRsaJwkKid } from '../../fixtures';
+import { TokenVerificationError, TokenVerificationErrorReason } from '../../errors';
+import { mockJwks, mockJwtPayload, mockRsaJwk, mockRsaJwkKid } from '../../fixtures';
 import { server, validateHeaders } from '../../mock-server';
-import { loadClerkJwkFromPem, loadClerkJWKFromRemote } from '../keys';
-
-const MOCK_KID = 'test-kid';
-
-describe('tokens.loadClerkJWKFromLocal(localKey)', () => {
-  it('throws an error if no key has been provided', () => {
-    expect(() => loadClerkJwkFromPem({ kid: MOCK_KID })).toThrow(
-      new TokenVerificationError({
-        action: TokenVerificationErrorAction.SetClerkJWTKey,
-        message: 'Missing local JWK.',
-        reason: TokenVerificationErrorReason.LocalJWKMissing,
-      }),
-    );
-  });
-});
+import { loadClerkJWKFromRemote } from '../keys';
 
 describe('tokens.loadClerkJWKFromRemote(options)', () => {
   beforeEach(() => {
@@ -92,7 +78,8 @@ describe('tokens.loadClerkJWKFromRemote(options)', () => {
   });
 
   it('tracks the JWKS keys by kid as signing keys are added and removed', async () => {
-    let jwks = { keys: [mockRsaJwk, mockEcJwk] };
+    const secondRsaJwk = { ...mockRsaJwk, kid: 'ins_second_kid' };
+    let jwks = { keys: [mockRsaJwk, secondRsaJwk] };
     let jwksRequests = 0;
     server.use(
       http.get('https://api.clerk.com/v1/jwks', () => {
@@ -103,11 +90,11 @@ describe('tokens.loadClerkJWKFromRemote(options)', () => {
     const load = (kid: string) => loadClerkJWKFromRemote({ secretKey: 'sk_test_rotation', kid });
 
     await expect(load(mockRsaJwkKid)).resolves.toMatchObject(mockRsaJwk);
-    await expect(load(mockEcJwk.kid)).resolves.toMatchObject(mockEcJwk);
+    await expect(load(secondRsaJwk.kid)).resolves.toMatchObject(secondRsaJwk);
     expect(jwksRequests).toBe(1);
 
-    const addedJwk = { ...mockEcJwk, kid: 'ins_added_kid' };
-    jwks = { keys: [mockEcJwk, addedJwk] };
+    const addedJwk = { ...mockRsaJwk, kid: 'ins_added_kid' };
+    jwks = { keys: [secondRsaJwk, addedJwk] };
 
     await expect(load(addedJwk.kid)).resolves.toMatchObject(addedJwk);
     expect(jwksRequests).toBe(2);
@@ -120,10 +107,10 @@ describe('tokens.loadClerkJWKFromRemote(options)', () => {
     server.use(
       http.get('https://api.clerk.com/v1/jwks', () => {
         jwksRequests++;
-        return HttpResponse.json({ keys: [mockRsaJwk, mockEcJwk] });
+        return HttpResponse.json({ keys: [mockRsaJwk] });
       }),
     );
-    const load = () => loadClerkJWKFromRemote({ secretKey: 'sk_test_concurrent', kid: mockEcJwk.kid });
+    const load = () => loadClerkJWKFromRemote({ secretKey: 'sk_test_concurrent', kid: mockRsaJwkKid });
 
     await expect(Promise.all([load(), load(), load()])).resolves.toHaveLength(3);
     expect(jwksRequests).toBe(1);
