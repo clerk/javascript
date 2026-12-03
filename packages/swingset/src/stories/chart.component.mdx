@@ -18,6 +18,14 @@ Leaving the chart closes the tooltip.
 
 ## Usage
 
+The chart's styles and palette ship in their own sheet, since Clerk's components do not render a
+chart. Import it after `styles.css`, into the same cascade layer:
+
+```css
+@import '@clerk/mosaic/styles.css' layer(components);
+@import '@clerk/mosaic/chart.css' layer(components);
+```
+
 `Chart.useBarChart` takes rows, a category key and series that each name a color, and returns the
 chart for `Chart.Root`. Each part renders a sensible default with no children, so a full chart is
 one line per part. Define `series` and `index` at module level or memoize them.
