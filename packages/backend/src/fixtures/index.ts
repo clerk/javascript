@@ -168,30 +168,15 @@ export const publicJwks = {
   alg: 'RS256',
 };
 
-export const mockEcJwkKid = 'ins_2GIoQhbUpy0hX7B2cVkuTMinEcK';
-
-export const ecSigningJwk = {
-  kty: 'EC',
-  crv: 'P-256',
-  x: '1pi9Enb2PnGTbySg0tLYz147-g2UEL5vsldZofvkfko',
-  y: 'qR7vobW0VRXZ1Lz4nLBA36y2GcCUuqY5Ne7A46to1Mw',
-  d: 'KymB-boc7w7JlRsktisMsgg6ZqLNpt7a85Hn9b0WT8k',
-};
-
 export const mockEcJwk = {
   use: 'sig',
   kty: 'EC',
-  kid: mockEcJwkKid,
+  kid: 'ins_2GIoQhbUpy0hX7B2cVkuTMinEcK',
   alg: 'ES256',
   crv: 'P-256',
-  x: ecSigningJwk.x,
-  y: ecSigningJwk.y,
+  x: '1pi9Enb2PnGTbySg0tLYz147-g2UEL5vsldZofvkfko',
+  y: 'qR7vobW0VRXZ1Lz4nLBA36y2GcCUuqY5Ne7A46to1Mw',
 };
-
-export const ecPemEncodedPublicKey = `-----BEGIN PUBLIC KEY-----
-MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE1pi9Enb2PnGTbySg0tLYz147+g2U
-EL5vsldZofvkfkqpHu+htbRVFdnUvPicsEDfrLYZwJS6pjk17sDjq2jUzA==
------END PUBLIC KEY-----`;
 
 // this jwt has be signed with the keys above. The payload is mockJwtPayload and the header is mockJwtHeader
 export const signedJwt =
