@@ -189,9 +189,9 @@ export function ComponentCanvas({ className }: { className?: string }) {
                     animationDelay: `${delay}ms`,
                     animationDuration: `${duration}ms`,
                   }}
-                  className='animate-canvas-tile-in group-data-pending/canvas:[animation-play-state:paused] border-border bg-background group/tile relative flex flex-col overflow-hidden rounded-2xl border shadow-[0_1px_2px_rgb(0_0_0/0.04)] transition-[translate,box-shadow,border-color] duration-300 ease-out hover:-translate-y-0.5 hover:shadow-[0_12px_32px_-12px_rgb(0_0_0/0.18)] motion-reduce:animate-none motion-reduce:transition-none'
+                  className='animate-canvas-tile-in group-data-pending/canvas:[animation-play-state:paused] border-border bg-background relative flex flex-col overflow-hidden rounded-2xl border shadow-[0_1px_2px_rgb(0_0_0/0.04)] motion-reduce:animate-none'
                 >
-                  <span className='text-muted-foreground group-hover/tile:text-foreground px-4 pt-3 font-mono text-xs transition-colors'>
+                  <span className='text-muted-foreground px-4 pt-3 font-mono text-xs'>
                     {canvasTiles[tile.slug].name}
                   </span>
                   <div
