@@ -417,17 +417,20 @@ export function signUpHandlers(
         if (invitation === 'expired') {
           return rejected('ticket_expired_code', 'This ticket has expired and cannot be used anymore.', undefined, 400);
         }
+        const verifiesThroughSso = state.signUp.enterpriseDomains.includes(invitation.emailAddress.split('@')[1] ?? '');
         start = {
           ...blank,
           email_address: invitation.emailAddress,
-          verifications: {
-            ...blank.verifications,
-            email_address: {
-              ...blank.verifications!.email_address,
-              ...fapiVerification('ticket', { status: 'verified' }),
-              next_action: '',
-            },
-          },
+          verifications: verifiesThroughSso
+            ? blank.verifications
+            : {
+                ...blank.verifications,
+                email_address: {
+                  ...blank.verifications!.email_address,
+                  ...fapiVerification('ticket', { status: 'verified' }),
+                  next_action: '',
+                },
+              },
         };
       }
       const applied = apply(start, body);

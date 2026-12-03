@@ -1,7 +1,7 @@
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, onTestFinished } from 'vitest';
 
 import { holdRequests, serveFapi } from '../../../__tests__/feature/fake-fapi';
 import { renderWithClerk } from '../../../__tests__/feature/render';
@@ -18,6 +18,7 @@ import {
   renderSignUp,
   RouteProbe,
   submitStart,
+  watchFor,
   watchForHeading,
 } from './sign-up.fixtures';
 
@@ -30,6 +31,40 @@ afterEach(() => {
 
 function openInvitation(param: '__clerk_ticket' | '__clerk_invitation_token', ticket: string) {
   window.history.replaceState(null, '', `${window.location.pathname}?${param}=${ticket}`);
+}
+
+function restrictedEnvironment(mode: 'restricted' | 'waitlist') {
+  return environment({
+    user_settings: {
+      sign_up: { allowlist_only: false, progressive: true, captcha_enabled: false, mode, legal_consent_enabled: false },
+    },
+  });
+}
+
+function removeNavigationApi() {
+  const navigation = Object.getOwnPropertyDescriptor(window, 'navigation');
+  Object.defineProperty(window, 'navigation', { value: undefined, configurable: true });
+  onTestFinished(() => {
+    if (navigation) {
+      Object.defineProperty(window, 'navigation', navigation);
+    } else {
+      Reflect.deleteProperty(window, 'navigation');
+    }
+  });
+}
+
+function watchForAddedText(text: string) {
+  let seen = false;
+  const inspect = (records: MutationRecord[]) => {
+    seen ||= records.some(record => [...record.addedNodes].some(node => node.textContent?.includes(text)));
+  };
+  const observer = new MutationObserver(inspect);
+  observer.observe(document.body, { childList: true, subtree: true });
+  return () => {
+    inspect(observer.takeRecords());
+    observer.disconnect();
+    return seen;
+  };
 }
 
 function Reopenable() {
@@ -105,20 +140,40 @@ describe('opening an invitation', () => {
     expect(fapi.signUp.creations[1].get('ticket')).toBe('tkt_new');
   });
 
+  it('redeems a second invitation while the first invitation is still unfinished', async () => {
+    openInvitation('__clerk_ticket', 'tkt_first');
+    const fapi = serveFapi({
+      environment: environment(),
+      signUp: { tickets: { tkt_first: { emailAddress: EMAIL }, tkt_second: { emailAddress: 'bob@example.com' } } },
+    });
+    await renderWithClerk(
+      <>
+        <Reopenable />
+        <RouteProbe />
+      </>,
+    );
+    const user = userEvent.setup();
+    await screen.findByRole('heading', { name: 'Fill in missing fields' });
+
+    openInvitation('__clerk_ticket', 'tkt_second');
+    await user.click(screen.getByRole('button', { name: 'Reopen sign-up' }));
+
+    await waitFor(() =>
+      expect(fapi.signUp.creations.map(body => body.get('ticket'))).toEqual(['tkt_first', 'tkt_second']),
+    );
+    expect(await screen.findByRole('heading', { name: 'Fill in missing fields' })).toBeInTheDocument();
+    expect(fapi.client.sign_up?.email_address).toBe('bob@example.com');
+
+    await user.click(screen.getByRole('button', { name: 'Open the start route' }));
+
+    expect(await screen.findByRole('heading', { name: 'Create your account' })).toBeInTheDocument();
+    expect(emailField()).toHaveValue('bob@example.com');
+  });
+
   it('lets an invitee through restricted mode, including back on the start form', async () => {
     openInvitation('__clerk_ticket', 'tkt_restricted');
     const fapi = serveFapi({
-      environment: environment({
-        user_settings: {
-          sign_up: {
-            allowlist_only: false,
-            progressive: true,
-            captcha_enabled: false,
-            mode: 'restricted',
-            legal_consent_enabled: false,
-          },
-        },
-      }),
+      environment: restrictedEnvironment('restricted'),
       signUp: { tickets: { tkt_restricted: { emailAddress: EMAIL } } },
     });
     await renderWithClerk(
@@ -166,6 +221,55 @@ describe('opening an invitation that cannot be redeemed', () => {
     await codeSent();
   });
 
+  it.each([
+    { mode: 'restricted' as const, browser: 'any browser', prepare: () => undefined },
+    { mode: 'waitlist' as const, browser: 'any browser', prepare: () => undefined },
+    { mode: 'restricted' as const, browser: 'a browser without the Navigation API', prepare: removeNavigationApi },
+  ])(
+    'shows the restricted notice, never the form, when a rejected invitation opens in $mode mode in $browser',
+    async ({ mode, prepare }) => {
+      prepare();
+      openInvitation('__clerk_ticket', 'tkt_unknown');
+      const fapi = serveFapi({ environment: restrictedEnvironment(mode) });
+      const sawForm = watchForHeading('Create your account');
+      await renderWithClerk(<SignUp />);
+
+      await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent(INVALID_INVITATION));
+      expect(screen.getByRole('heading', { name: 'Access restricted' })).toBeInTheDocument();
+      expect(sawForm()).toBe(false);
+      expect(fapi.signUp.creations).toHaveLength(1);
+      expect(window.location.search).not.toContain('__clerk_ticket');
+    },
+  );
+
+  it('leaves a normal start form when the rejected invitation follows an unfinished one', async () => {
+    openInvitation('__clerk_ticket', 'tkt_first');
+    const fapi = serveFapi({ environment: environment(), signUp: { tickets: { tkt_first: { emailAddress: EMAIL } } } });
+    await renderWithClerk(<Reopenable />);
+    const user = userEvent.setup();
+    await screen.findByRole('heading', { name: 'Fill in missing fields' });
+
+    openInvitation('__clerk_ticket', 'tkt_unknown');
+    const sawLockedEmail = watchFor(
+      () => screen.queryByRole('textbox', { name: 'Email address' })?.getAttribute('aria-disabled') === 'true',
+    );
+    await user.click(screen.getByRole('button', { name: 'Reopen sign-up' }));
+
+    expect(await screen.findByText(INVALID_INVITATION)).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Create your account' })).toBeInTheDocument();
+    expect(emailField()).not.toHaveAttribute('aria-disabled');
+    expect(sawLockedEmail()).toBe(false);
+
+    await user.type(passwordField(), PASSWORD);
+    await user.click(continueButton());
+
+    expect(await screen.findByRole('heading', { name: 'Verify your email' })).toBeInTheDocument();
+    expect(fapi.signUp.creations).toHaveLength(3);
+    expect(fapi.signUp.creations[2].get('strategy')).toBeNull();
+    expect(fapi.signUp.updates).toHaveLength(0);
+    await codeSent();
+  });
+
   it('clears a rejected invitation error once the user submits the start form', async () => {
     openInvitation('__clerk_ticket', 'tkt_unknown');
     const { user } = await renderSignUp();
@@ -190,6 +294,7 @@ describe('opening an invitation that cannot be redeemed', () => {
     expect(await screen.findByRole('heading', { name: 'Request blocked' })).toBeInTheDocument();
     expect(screen.getByText('Contact support.')).toBeInTheDocument();
     expect(screen.queryByRole('textbox', { name: 'Email address' })).toBeNull();
+    expect(window.location.search).not.toContain('__clerk_ticket');
   });
 });
 
@@ -218,6 +323,58 @@ describe('going back to the start form after opening an invitation', () => {
     expect(fapi.signUp.creations).toHaveLength(1);
     expect(fapi.signUp.updates[0].get('password')).toBe(PASSWORD);
     expect(fapi.signUp.updates[0].get('email_address')).toBeNull();
+  });
+
+  it('finishes from the start form in restricted mode without ever showing the restricted notice', async () => {
+    openInvitation('__clerk_ticket', 'tkt_restricted');
+    serveFapi({
+      environment: restrictedEnvironment('restricted'),
+      signUp: { tickets: { tkt_restricted: { emailAddress: EMAIL } } },
+    });
+    const sawRestricted = watchForAddedText('Access restricted');
+    const { navigate } = await renderWithClerk(
+      <>
+        <SignUp />
+        <RouteProbe />
+      </>,
+    );
+    const user = userEvent.setup();
+    await screen.findByRole('heading', { name: 'Fill in missing fields' });
+    await user.click(screen.getByRole('button', { name: 'Open the start route' }));
+    await screen.findByRole('heading', { name: 'Create your account' });
+
+    await user.type(passwordField(), PASSWORD);
+    await user.click(continueButton());
+
+    await waitFor(() => expect(navigate).toHaveBeenCalled());
+    expect(sawRestricted()).toBe(false);
+  });
+
+  it('keeps an invitation whose email verifies through enterprise SSO when the user goes back to the start form', async () => {
+    openInvitation('__clerk_ticket', 'tkt_sso');
+    const fapi = serveFapi({
+      environment: environment(),
+      signUp: { enterpriseDomains: ['example.com'], tickets: { tkt_sso: { emailAddress: EMAIL } } },
+    });
+    await renderWithClerk(
+      <>
+        <SignUp />
+        <RouteProbe />
+      </>,
+    );
+    const user = userEvent.setup();
+    await screen.findByRole('button', { name: 'Start over' });
+    expect(fapi.client.sign_up?.verifications?.email_address.strategy).toBeNull();
+
+    await user.click(screen.getByRole('button', { name: 'Open the start route' }));
+    await screen.findByRole('heading', { name: 'Create your account' });
+    await user.type(passwordField(), PASSWORD);
+    await user.click(continueButton());
+
+    await screen.findByRole('button', { name: 'Start over' });
+    expect(fapi.signUp.creations).toHaveLength(1);
+    expect(fapi.signUp.updates).toHaveLength(1);
+    expect(fapi.signUp.updates[0].get('password')).toBe(PASSWORD);
   });
 
   it('starts a new sign-up when a later visit has no ticket in the URL', async () => {

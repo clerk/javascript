@@ -2,6 +2,7 @@
 
 import type { SignUpInitialValues } from '@clerk/shared/types';
 import type { ReactElement, ReactNode } from 'react';
+import { useState } from 'react';
 
 import type { MosaicLocationOptions } from '../../routing/use-mosaic-location';
 import {
@@ -11,7 +12,7 @@ import {
 } from '../task-choose-organization';
 import { useSignUpController } from './sign-up.controller';
 import type { SignUpReadyModel } from './sign-up.model';
-import { useSignUpModel } from './sign-up.model';
+import { ticketFromUrl, useSignUpModel } from './sign-up.model';
 import { SignUpView } from './sign-up.view';
 import { SignUpProtect } from './sign-up-protect/sign-up-protect';
 import { SignUpVerify } from './sign-up-verify/sign-up-verify';
@@ -41,7 +42,14 @@ export function SignUp({
   unsafeMetadata,
   showOptionalFields,
 }: SignUpProps): ReactElement | null {
-  const model = useSignUpModel({ initialValues, unsafeMetadata, showOptionalFields });
+  const [ticket, setTicket] = useState(ticketFromUrl);
+  const model = useSignUpModel({
+    initialValues,
+    unsafeMetadata,
+    showOptionalFields,
+    ticket,
+    clearTicket: () => setTicket(undefined),
+  });
 
   if (model.status === 'loading') {
     return <>{fallback}</>;

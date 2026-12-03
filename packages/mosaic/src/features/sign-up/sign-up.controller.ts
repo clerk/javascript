@@ -150,12 +150,12 @@ function screenFor(
 }
 
 function arrivalIntentFor(
-  { attempt, details }: SignUpReadyModel,
+  { attempt }: SignUpReadyModel,
   route: SignUpRoute,
   correctedRoute: SignUpRoute | undefined,
 ): SignUpArrivalIntent {
   const opensOnStart = route === 'start' || correctedRoute === 'start';
-  return attempt.ticket && !details.inTicketSignUp && opensOnStart ? 'ticket' : 'visit';
+  return attempt.ticket && opensOnStart ? 'ticket' : 'visit';
 }
 
 function useBlockedOn(route: SignUpRoute) {
@@ -206,9 +206,15 @@ export function useSignUpController(
     context: {
       arrivalIntent: arrival.intent,
       redeemTicket: async () => {
-        const { result, emailAddress } = await attempt.redeemTicket();
+        const { result, emailAddress } = await attempt.redeemTicket().catch((error: unknown) => {
+          flushSync(attempt.forgetTicket);
+          throw error;
+        });
         // The machine's store renders synchronously, so apply the route first or `start` shows for one frame.
         flushSync(() => {
+          if (result.type === 'blocked') {
+            attempt.forgetTicket();
+          }
           details.adoptInvitation(emailAddress);
           next(result);
         });

@@ -65,6 +65,8 @@ export interface SignUpModelOptions {
   initialValues?: SignUpInitialValues;
   unsafeMetadata?: SignUpUnsafeMetadata;
   showOptionalFields?: boolean;
+  ticket: string | undefined;
+  clearTicket: () => void;
 }
 
 export interface SignUpAttemptModel {
@@ -72,6 +74,7 @@ export interface SignUpAttemptModel {
   step: SignUpNextStep;
   ticket: string | undefined;
   redeemTicket: () => Promise<{ result: SignUpCreateResult; emailAddress: string }>;
+  forgetTicket: () => void;
   finalize: () => Promise<void>;
   reset: () => Promise<void>;
 }
@@ -184,6 +187,13 @@ function blockedBy(error: ClerkError | null): AuthActionBlockedDetails | undefin
   return { title, description, linkUrl, linkText, traceId };
 }
 
+export function ticketFromUrl(): string | undefined {
+  if (typeof window === 'undefined') {
+    return undefined;
+  }
+  return getClerkQueryParam('__clerk_ticket') || getClerkQueryParam('__clerk_invitation_token') || undefined;
+}
+
 async function run(call: () => Promise<{ error: ClerkError | null }>): Promise<void> {
   const { error } = await call();
   if (error) {
@@ -195,7 +205,9 @@ export function useSignUpModel({
   initialValues = {},
   unsafeMetadata,
   showOptionalFields = false,
-}: SignUpModelOptions = {}): SignUpModel {
+  ticket,
+  clearTicket,
+}: SignUpModelOptions): SignUpModel {
   const clerk = useClerk();
   const environment = useMosaicEnvironment();
   const router = useMosaicRouter();
@@ -268,10 +280,10 @@ export function useSignUpModel({
   const isShown = (name: SignUpFieldName, required: boolean) =>
     showOptionalFields || required || (canSwitchIdentifier && (name === 'emailAddress' || name === 'phoneNumber'));
 
-  const ticket = getClerkQueryParam('__clerk_ticket') || getClerkQueryParam('__clerk_invitation_token') || undefined;
-  const inTicketSignUp = Boolean(ticket) && signUp.verifications.emailAddress.strategy === 'ticket';
+  const inTicketSignUp = Boolean(ticket && signUp.id);
   const phoneCodeChannels = inTicketSignUp ? [] : userSettings.alternativePhoneCodeChannels;
   const forgetTicket = () => {
+    clearTicket();
     removeClerkQueryParam('__clerk_ticket');
     removeClerkQueryParam('__clerk_invitation_token');
   };
@@ -376,7 +388,6 @@ export function useSignUpModel({
       redeemTicket: async () => {
         const { error } = await signUp.ticket({ ticket: ticket ?? '', unsafeMetadata });
         if (error) {
-          forgetTicket();
           const blocked = blockedBy(error);
           if (!blocked) {
             throw error;
@@ -385,6 +396,7 @@ export function useSignUpModel({
         }
         return { result: next(signUp), emailAddress: signUp.emailAddress ?? '' };
       },
+      forgetTicket,
       finalize: async () => {
         forgetTicket();
         await run(() =>
