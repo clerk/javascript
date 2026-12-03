@@ -1767,7 +1767,7 @@ export const frFR: LocalizationResource = {
     emailLink: {
       clientMismatch: {
         subtitle: 'Ce lien ne correspond pas à la demande en cours.',
-        title: 'Erreur de correspondance du client',
+        title: "Ce lien de vérification n'est pas valide sur cet appareil",
       },
       expired: {
         subtitle: "Retournez à l'onglet d'origine pour continuer",
@@ -2239,6 +2239,7 @@ export const frFR: LocalizationResource = {
     ticket_invalid_code: undefined,
     too_many_requests: undefined,
     too_many_unverified_identifications: undefined,
+    verification_failed: undefined,
     web3_missing_identifier: 'Aucune extension de portefeuille Web3 trouvée. Veuillez en installer une pour continuer.',
     web3_signature_request_rejected: 'Vous avez refusé la demande de signature. Veuillez réessayer pour continuer.',
     web3_solana_signature_generation_failed:
@@ -2417,6 +2418,10 @@ export const frFR: LocalizationResource = {
         successMessage: "L'e-mail {{identifier}} a été vérifié et ajouté à votre compte.",
       },
       emailLink: {
+        clientMismatch: {
+          subtitle:
+            "Pour vérifier cette adresse e-mail, ouvrez le lien sur l'appareil et dans le navigateur depuis lesquels vous l'avez demandé",
+        },
         formHint: 'Un e-mail contenant un lien de vérification sera envoyé à cette adresse e-mail.',
         formSubtitle: "Cliquez sur le lien de vérification dans l'e-mail envoyé à {{identifier}}",
         formTitle: 'lien de vérification',

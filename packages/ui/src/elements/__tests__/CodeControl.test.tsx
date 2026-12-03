@@ -1,13 +1,15 @@
-import { ClerkRuntimeError } from '@clerk/shared/error';
+import { ClerkAPIResponseError, ClerkRuntimeError } from '@clerk/shared/error';
 import { act, fireEvent, render, waitFor } from '@testing-library/react';
 import type { UserEvent } from '@testing-library/user-event';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
 import { bindCreateFixtures } from '@/test/create-fixtures';
+import { sleep } from '@/ui/utils/sleep';
 
 import { OTPCodeControl, OTPInputSlot, OTPRoot, useFieldOTP } from '../CodeControl';
 import { withCardStateProvider } from '../contexts';
+import { Field } from '../FieldControl';
 
 const { createFixtures } = bindCreateFixtures('UserProfile');
 
@@ -29,13 +31,22 @@ const createOTPComponent = (
     });
 
     return (
-      <OTPRoot
-        otpControl={otpField.otpControl}
-        isLoading={otpField.isLoading}
-        onResendCode={otpField.onResendCode}
-      >
-        <OTPCodeControl />
-      </OTPRoot>
+      <Field.Root {...otpField.otpControl.otpInputProps}>
+        <OTPRoot
+          otpControl={otpField.otpControl}
+          isLoading={otpField.isLoading}
+          onResendCode={otpField.onResendCode}
+        >
+          <OTPCodeControl />
+          <Field.Feedback />
+          <button
+            type='button'
+            onClick={otpField.onFakeContinue}
+          >
+            Continue
+          </button>
+        </OTPRoot>
+      </Field.Root>
     );
   });
 
@@ -310,6 +321,87 @@ describe('CodeControl', () => {
       await typeCode(input, user);
       await waitFor(() => {
         expect(onCodeEntryFinished).toHaveBeenCalledWith('123456', expect.any(Function), expect.any(Function));
+      });
+    });
+
+    it('shows a local validation error instead of submitting an empty code on Continue', async () => {
+      const { wrapper } = await createFixtures();
+      const onCodeEntryFinished = vi.fn();
+      const Component = createOTPComponent(onCodeEntryFinished);
+
+      const { getByLabelText, getByRole, findByTestId } = render(<Component />, { wrapper });
+      const user = userEvent.setup();
+
+      await user.click(getByRole('button', { name: 'Continue' }));
+      expect(onCodeEntryFinished).not.toHaveBeenCalled();
+      expect(await findByTestId('form-feedback-error')).toHaveTextContent('Enter code.');
+
+      const input = getByLabelText(label);
+      await typeCode(input, user, '123');
+      await user.click(getByRole('button', { name: 'Continue' }));
+      expect(onCodeEntryFinished).not.toHaveBeenCalled();
+    });
+
+    it('does not trigger a duplicate submission when Continue is clicked while a code is in flight', async () => {
+      const { wrapper } = await createFixtures();
+      const onCodeEntryFinished = vi.fn();
+      const Component = createOTPComponent(onCodeEntryFinished);
+
+      const { getByLabelText, getByRole } = render(<Component />, { wrapper });
+      const user = userEvent.setup();
+      const input = getByLabelText(label);
+
+      await typeCode(input, user);
+      expect(onCodeEntryFinished).toHaveBeenCalledTimes(1);
+
+      await user.click(getByRole('button', { name: 'Continue' }));
+      expect(onCodeEntryFinished).toHaveBeenCalledTimes(1);
+    });
+
+    it('does not resubmit a failed code when Continue is clicked before reset completes', async () => {
+      let resolveSleep!: () => void;
+      vi.mocked(sleep).mockImplementationOnce(
+        () =>
+          new Promise<void>(resolve => {
+            resolveSleep = resolve;
+          }),
+      );
+
+      const { wrapper } = await createFixtures();
+      const onCodeEntryFinished = vi.fn((_, __, reject) => {
+        const error = new ClerkAPIResponseError('Incorrect code', {
+          data: [
+            {
+              code: 'form_code_incorrect',
+              message: 'Incorrect code',
+              long_message: 'Incorrect code',
+              meta: { param_name: 'code' },
+            },
+          ],
+          status: 422,
+        });
+        reject(error);
+      });
+
+      const Component = createOTPComponent(onCodeEntryFinished);
+      const { getByLabelText, getByRole, findByTestId } = render(<Component />, { wrapper });
+      const user = userEvent.setup();
+      const input = getByLabelText(label);
+
+      await typeCode(input, user);
+      expect(await findByTestId('form-feedback-error')).toHaveTextContent('Incorrect code');
+      expect(input).toHaveValue('123456');
+
+      await user.click(getByRole('button', { name: 'Continue' }));
+      expect(onCodeEntryFinished).toHaveBeenCalledTimes(1);
+      expect(await findByTestId('form-feedback-error')).toHaveTextContent('Incorrect code');
+
+      act(() => {
+        resolveSleep();
+      });
+
+      await waitFor(() => {
+        expect(input).toHaveValue('');
       });
     });
   });

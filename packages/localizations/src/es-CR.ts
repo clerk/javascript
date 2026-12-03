@@ -2229,6 +2229,7 @@ export const esCR: LocalizationResource = {
     ticket_invalid_code: undefined,
     too_many_requests: undefined,
     too_many_unverified_identifications: undefined,
+    verification_failed: undefined,
     web3_missing_identifier: 'No se puede encontrar la extension de la billetera Web3. Instala una para continuar',
     web3_signature_request_rejected: 'Has rechazado la solicitud de firma. Inténtalo de nuevo para continuar.',
     web3_solana_signature_generation_failed:
@@ -2406,6 +2407,10 @@ export const esCR: LocalizationResource = {
         successMessage: 'El correo electrónico {{identifier}} se ha agregado a tu cuenta.',
       },
       emailLink: {
+        clientMismatch: {
+          subtitle:
+            'Para verificar esta dirección de correo electrónico, abre el enlace en el dispositivo y navegador donde lo solicitaste',
+        },
         formHint:
           'Se enviará un correo electrónico con un enlace de verificación a esta dirección de correo electrónico.',
         formSubtitle: 'Haz clic en el enlace de verificación en el correo electrónico enviado a {{identifier}}',

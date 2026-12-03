@@ -26,10 +26,6 @@ export default {
       text: 'Add a close button to a card in a dialog. `Card.Root` renders one in its corner when the dialog shows it.',
     },
     { do: false, text: 'Pass `id` to `Card.Title` or `Card.Description` in a dialog. The dialog owns both ids.' },
-    {
-      do: false,
-      text: 'Render `Card.Root` in a screen or a `*Steps` component. The rules are in the Views guide (`mosaic guides inspect views`).',
-    },
   ],
   parts: {
     'Card.Root': {

@@ -2229,6 +2229,7 @@ export const csCZ: LocalizationResource = {
     ticket_invalid_code: undefined,
     too_many_requests: undefined,
     too_many_unverified_identifications: undefined,
+    verification_failed: undefined,
     web3_missing_identifier: 'Rozšíření peněženky Web3 nebylo nalezeno. Pro pokračování prosím nainstalujte jednu.',
     web3_signature_request_rejected: 'Odmítli jste žádost o podpis. Chcete-li pokračovat, zkuste to prosím znovu.',
     web3_solana_signature_generation_failed:
@@ -2405,6 +2406,10 @@ export const csCZ: LocalizationResource = {
         successMessage: 'E-mail {{identifier}} byl přidán k vašemu účtu.',
       },
       emailLink: {
+        clientMismatch: {
+          subtitle:
+            'Pro ověření této e-mailové adresy otevřete odkaz na zařízení a v prohlížeči, ze kterých jste o něj požádali',
+        },
         formHint: 'Na tuto e-mailovou adresu bude odeslán ověřovací odkaz.',
         formSubtitle: 'Klikněte na ověřovací odkaz v e-mailu odeslaném na {{identifier}}',
         formTitle: 'Ověřovací odkaz',

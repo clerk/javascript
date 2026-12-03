@@ -2213,6 +2213,7 @@ export const koKR: LocalizationResource = {
     ticket_invalid_code: undefined,
     too_many_requests: undefined,
     too_many_unverified_identifications: undefined,
+    verification_failed: undefined,
     web3_missing_identifier: 'Web3 지갑 확장 프로그램을 찾을 수 없어요. 계속하려면 설치해 주세요.',
     web3_signature_request_rejected: '서명 요청을 거부했어요. 계속하려면 다시 시도해 주세요.',
     web3_solana_signature_generation_failed: '서명을 생성하는 동안 오류가 발생했어요. 계속하려면 다시 시도해 주세요.',
@@ -2385,6 +2386,9 @@ export const koKR: LocalizationResource = {
         successMessage: '{{identifier}} 이메일이 계정에 추가됐어요.',
       },
       emailLink: {
+        clientMismatch: {
+          subtitle: '이 이메일 주소를 인증하려면 링크를 요청한 기기와 브라우저에서 열어 주세요.',
+        },
         formHint: '인증 링크가 포함된 이메일이 이 이메일 주소로 전송돼요.',
         formSubtitle: '{{identifier}}에게 전송된 이메일의 링크를 클릭해 주세요.',
         formTitle: '인증 링크',

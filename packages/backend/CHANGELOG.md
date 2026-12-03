@@ -1,5 +1,27 @@
 # Change Log
 
+## 3.35.1
+
+### Patch Changes
+
+- Updated dependencies [[`f54c266`](https://github.com/clerk/javascript/commit/f54c26600af2566bb580ac1a3f14b4785e2d5bfc)]:
+  - @clerk/shared@4.52.0
+
+## 3.35.0
+
+### Minor Changes
+
+- Verified OAuth access tokens expose `orgId` and `grantedOrgs`. `orgId` is the default organization of the grant, and `grantedOrgs` lists the organizations when the user granted two or more in one consent. Both are on the `oauth_token` auth object and on `IdPOAuthAccessToken`. `orgId` and `grantedOrgs` record what the user chose at consent. They are not a membership check. ([#11015](https://github.com/clerk/javascript/pull/11015)) by [@Zertsov](https://github.com/Zertsov)
+
+### Patch Changes
+
+- Fix `authenticateRequest()` sending the incoming request's `User-Agent` to the Clerk Backend API when it verifies OAuth access tokens, M2M tokens, and API keys. Some clients, such as Python's `urllib`, were blocked with a 403 and their valid tokens were rejected with `unexpected-error`. Verification now sends the SDK's own `User-Agent`, the same as `clerkClient`. ([#11051](https://github.com/clerk/javascript/pull/11051)) by [@wobsoriano](https://github.com/wobsoriano)
+
+  When verification fails with an unexpected Backend API error, the auth message now includes the API's error message.
+
+- Updated dependencies [[`bf4b90d`](https://github.com/clerk/javascript/commit/bf4b90de46f2b3a95d35891ca2c8b8fce0e12659), [`35510fa`](https://github.com/clerk/javascript/commit/35510faffc4a1658f5c7e6ac41bee94d5da75eba)]:
+  - @clerk/shared@4.51.0
+
 ## 3.34.0
 
 ### Minor Changes

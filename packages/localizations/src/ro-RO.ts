@@ -2236,6 +2236,7 @@ export const roRO: LocalizationResource = {
     ticket_invalid_code: undefined,
     too_many_requests: undefined,
     too_many_unverified_identifications: undefined,
+    verification_failed: undefined,
     web3_missing_identifier: 'Nu am găsit o extensie pentru portofel Web3. Te rugăm instalează una pentru a continua.',
     web3_signature_request_rejected: 'Ați respins solicitarea de semnătură. Încercați din nou pentru a continua.',
     web3_solana_signature_generation_failed:
@@ -2412,6 +2413,10 @@ export const roRO: LocalizationResource = {
         successMessage: 'Adresa {{identifier}} a fost adăugată la contul tău.',
       },
       emailLink: {
+        clientMismatch: {
+          subtitle:
+            'Pentru a verifica această adresă de email, deschide linkul pe dispozitivul și în browserul de pe care l-ai solicitat',
+        },
         formHint: 'Un email cu un link de verificare va fi trimis la această adresă.',
         formSubtitle: 'Apasă pe linkul de verificare din emailul trimis la {{identifier}}',
         formTitle: 'Link de verificare',

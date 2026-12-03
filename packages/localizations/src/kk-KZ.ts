@@ -2207,6 +2207,7 @@ export const kkKZ: LocalizationResource = {
     ticket_invalid_code: undefined,
     too_many_requests: undefined,
     too_many_unverified_identifications: undefined,
+    verification_failed: undefined,
     web3_missing_identifier: 'Web3 Wallet кеңейтуі табылмады. Орнатыңыз.',
     web3_signature_request_rejected: 'Сіз қолтаңба сұрауын қабылдамадыңыз. Жалғастыру үшін қайтадан көріңіз.',
     web3_solana_signature_generation_failed:
@@ -2379,6 +2380,9 @@ export const kkKZ: LocalizationResource = {
         successMessage: '{{identifier}} электрондық поштасы есептік жазбаңызға қосылды.',
       },
       emailLink: {
+        clientMismatch: {
+          subtitle: 'Бұл электрондық пошта мекенжайын растау үшін сілтемені оны сұраған құрылғы мен браузерде ашыңыз.',
+        },
         formHint: 'Растау сілтемесі осы электрондық пошта мекенжайына жіберіледі.',
         formSubtitle: '{{identifier}} жіберілген электрондық хаттағы растау сілтемесін басыңыз',
         formTitle: 'Растау сілтемесі',

@@ -1,20 +1,22 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
+import { NATIVE_BRIDGE_VERSION } from '../../constants';
+
 const mocks = vi.hoisted(() => ({
   nativeModule: undefined as unknown,
 }));
 
 const makeNativeModule = ({
   includeEventMethods = true,
-  bridgeVersion,
+  bridgeVersion = NATIVE_BRIDGE_VERSION,
 }: { includeEventMethods?: boolean; bridgeVersion?: number } = {}) => ({
-  ...(bridgeVersion === undefined ? {} : { bridgeVersion }),
+  bridgeVersion,
   ...(includeEventMethods
     ? {
         addListener: vi.fn(),
       }
     : {}),
-  configureNative: vi.fn(),
+  configure: vi.fn(),
   getDeviceToken: vi.fn(),
   setDeviceToken: vi.fn(),
   refreshClient: vi.fn(),
@@ -49,22 +51,16 @@ describe('native module loader', () => {
     expect(ClerkExpoModule).toBe(mocks.nativeModule);
   });
 
-  test('returns the native module when its bridge version matches', async () => {
-    mocks.nativeModule = makeNativeModule({ bridgeVersion: 1 });
-
-    const { ClerkExpoModule } = await importNativeModule();
-
-    expect(ClerkExpoModule).toBe(mocks.nativeModule);
-  });
-
   test('returns null when a native module reports the expected bridge version without the bridge methods', async () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => {});
-    mocks.nativeModule = { bridgeVersion: 1, configureNative: vi.fn() };
+    mocks.nativeModule = { bridgeVersion: NATIVE_BRIDGE_VERSION, configure: vi.fn() };
 
     const { ClerkExpoModule } = await importNativeModule();
 
     expect(ClerkExpoModule).toBeNull();
-    expect(error).toHaveBeenCalledWith(expect.stringContaining('native bridge version 1 is missing bridge methods'));
+    expect(error).toHaveBeenCalledWith(
+      expect.stringContaining(`native bridge version ${NATIVE_BRIDGE_VERSION} is missing bridge methods`),
+    );
   });
 
   test('returns null when the native bridge version is not an integer', async () => {
@@ -79,7 +75,7 @@ describe('native module loader', () => {
   test('returns null when no native module satisfies the bootstrap contract', async () => {
     const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
     mocks.nativeModule = {
-      configureNative: vi.fn(),
+      configure: vi.fn(),
     };
 
     const { ClerkExpoModule } = await importNativeModule();
@@ -90,7 +86,7 @@ describe('native module loader', () => {
 
   test('disables native components and tells the developer to update both packages when the bridge version differs', async () => {
     const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
-    mocks.nativeModule = makeNativeModule({ bridgeVersion: 2 });
+    mocks.nativeModule = makeNativeModule({ bridgeVersion: NATIVE_BRIDGE_VERSION + 1 });
 
     const { ClerkExpoModule } = await importNativeModule();
 
@@ -99,6 +95,23 @@ describe('native module loader', () => {
     expect(consoleError.mock.calls[0][0]).toContain('@clerk/expo 0.0.0-test');
     expect(consoleError.mock.calls[0][0]).toContain('@clerk/expo-native-components');
     expect(consoleError.mock.calls[0][0]).toContain('rebuild the app');
+  });
+
+  test('disables native components for a native build from before the bridge version existed', async () => {
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+    mocks.nativeModule = {
+      configureNative: vi.fn(),
+      getDeviceToken: vi.fn(),
+      setDeviceToken: vi.fn(),
+      refreshClient: vi.fn(),
+    };
+
+    const { ClerkExpoModule } = await importNativeModule();
+
+    expect(ClerkExpoModule).toBeNull();
+    expect(consoleError).toHaveBeenCalledWith(
+      expect.stringContaining(`native bridge version unknown, expected ${NATIVE_BRIDGE_VERSION}`),
+    );
   });
 
   test('stays silent when the app has no native Clerk module', async () => {

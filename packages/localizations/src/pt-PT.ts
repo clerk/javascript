@@ -1762,7 +1762,7 @@ export const ptPT: LocalizationResource = {
     emailLink: {
       clientMismatch: {
         subtitle: 'O cliente não corresponde ao esperado. Tente novamente.',
-        title: 'Erro de cliente',
+        title: 'Esta ligação de verificação é inválida neste dispositivo',
       },
       expired: {
         subtitle: 'Retorne para a aba original para continuar',
@@ -2242,6 +2242,7 @@ export const ptPT: LocalizationResource = {
     ticket_invalid_code: undefined,
     too_many_requests: undefined,
     too_many_unverified_identifications: undefined,
+    verification_failed: undefined,
     web3_missing_identifier: 'Falta um identificador Web3. Tente novamente.',
     web3_signature_request_rejected: 'Rejeitou o pedido de assinatura. Tente novamente para continuar.',
     web3_solana_signature_generation_failed: 'Ocorreu um erro ao gerar a assinatura. Tente novamente para continuar.',
@@ -2417,6 +2418,10 @@ export const ptPT: LocalizationResource = {
         successMessage: 'O e-mail {{identifier}} foi adicionado à sua conta.',
       },
       emailLink: {
+        clientMismatch: {
+          subtitle:
+            'Para verificar este endereço de e-mail, abra a ligação no mesmo dispositivo e navegador em que a solicitou',
+        },
         formHint: 'Será enviado um e-mail com uma ligação de verificação para este endereço de e-mail.',
         formSubtitle: 'Clique na ligação de verificação enviada para {{identifier}}',
         formTitle: 'Ligação de verificação',

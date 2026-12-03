@@ -1,5 +1,33 @@
 # @clerk/expo-native-components
 
+## 1.0.0
+
+### Major Changes
+
+- `@clerk/expo-native-components` is now stable at 1.0.0. Upgrade it together with `@clerk/expo`, then rebuild your app. ([#11052](https://github.com/clerk/javascript/pull/11052)) by [@wobsoriano](https://github.com/wobsoriano)
+
+### Patch Changes
+
+- The config plugins now load `expo/config-plugins` from your app's `expo` package instead of `@expo/config-plugins`, which they didn't declare. Prebuild no longer fails with `Cannot find module '@expo/config-plugins'` when your package manager doesn't hoist dependencies, such as pnpm with `hoist=false`. ([#11052](https://github.com/clerk/javascript/pull/11052)) by [@wobsoriano](https://github.com/wobsoriano)
+
+## 0.5.0
+
+### Minor Changes
+
+- `AuthView` accepts `preferredEmailStrategy`. On an instance that offers both the email link and the email code, a sign-in that starts on an email strategy defaults to the email link. Pass `preferredEmailStrategy="email_code"` to start on the code instead: ([#11061](https://github.com/clerk/javascript/pull/11061)) by [@swolfand](https://github.com/swolfand)
+
+  ```tsx
+  <AuthView preferredEmailStrategy='email_code' />
+  ```
+
+  It applies only when the sign-in would start on one of the two email strategies and the other is available for the same email address, so a passkey or password still comes first where it does today.
+
+### Patch Changes
+
+- Bump the bundled `clerk-android` SDK (`clerk-android-api` and `clerk-android-ui`) from `1.5.0` to `1.5.1`. See the Clerk Android release: https://github.com/clerk/clerk-android/releases/tag/v1.5.1. ([#11060](https://github.com/clerk/javascript/pull/11060)) by [@clerk-cookie](https://github.com/clerk-cookie)
+
+- Bump the bundled `clerk-ios` SDK from `1.7.5` to `1.8.0`. See the Clerk iOS release: https://github.com/clerk/clerk-ios/releases/tag/1.8.0. ([#11055](https://github.com/clerk/javascript/pull/11055)) by [@clerk-cookie](https://github.com/clerk-cookie)
+
 ## 0.4.10
 
 ### Patch Changes

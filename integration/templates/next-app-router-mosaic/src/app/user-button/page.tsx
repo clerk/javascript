@@ -1,11 +1,11 @@
 'use client';
 
-import { MosaicProvider, UserButton } from '@clerk/mosaic';
+import { UIProvider, UserButton } from '@clerk/nextjs/preview';
 
 export default function Page() {
   return (
-    <MosaicProvider experimental={{ newProfiles: true }}>
+    <UIProvider experimental={{ newProfiles: true }}>
       <UserButton customMenuItems={[{ id: 'custom-link', label: 'Custom link', href: '/custom/link-target' }]} />
-    </MosaicProvider>
+    </UIProvider>
   );
 }

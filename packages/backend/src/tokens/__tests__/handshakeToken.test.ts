@@ -1,7 +1,7 @@
 import { http, HttpResponse } from 'msw';
 import { beforeEach, describe, expect, it } from 'vitest';
 
-import { ecSigningJwk, mockEcJwk, mockJwks, mockRsaJwkKid, signingJwks } from '../../fixtures';
+import { mockJwks, mockRsaJwkKid, signingJwks } from '../../fixtures';
 import { signJwt } from '../../jwt/signJwt';
 import { server, validateHeaders } from '../../mock-server';
 import { verifyHandshakeToken } from '../handshake';
@@ -40,18 +40,6 @@ describe('tokens.verifyHandshakeToken(token, options)', () => {
     ['no category, which the edge session-minter handshake signer does not stamp', undefined],
   ])('verifies a handshake token with %s', async (_label, cat) => {
     await expect(verify(await createHandshakeJwt(cat))).resolves.toMatchObject({ handshake: directives });
-  });
-
-  it('verifies an ES256 handshake token', async () => {
-    server.use(
-      http.get('https://api.clerk.test/v1/jwks', () => HttpResponse.json({ keys: [...mockJwks.keys, mockEcJwk] })),
-    );
-    const { data: token } = await signJwt({ handshake: directives }, ecSigningJwk, {
-      algorithm: 'ES256',
-      header: { typ: 'JWT', kid: mockEcJwk.kid, cat: JWT_CATEGORY_SESSION_TOKEN },
-    });
-
-    await expect(verify(token!)).resolves.toMatchObject({ handshake: directives });
   });
 
   // Regression test for AISEC-85. A JWT template is the one customer-authorable producer of a

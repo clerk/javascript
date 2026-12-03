@@ -14,12 +14,11 @@ export default {
   practices: [
     {
       do: true,
-      text: 'Build a skeleton in its own `<feature>.skeleton.tsx` from the same components as the view. The rules are in the Skeletons guide (`mosaic guides inspect skeletons`).',
+      text: 'Build a skeleton from the same components as the content it stands in for.',
     },
     { do: true, text: 'Write placeholder strings at a typical length, one line each. Bars do not wrap.' },
     { do: true, text: 'Wrap row actions with `visible={false}` so the row keeps its height without a bone.' },
     { do: false, text: 'Leave a skeleton up when the fetch returns nothing. Render `EmptyState` instead.' },
-    { do: false, text: 'Add skeleton code to a component or view. Wrap content in `Skeleton` from the skeleton file.' },
   ],
   parts: {
     Skeleton: {

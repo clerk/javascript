@@ -40,13 +40,14 @@ When one screen replaces another on the same card or dialog, render both as step
 ```
 
 - **The surface sits outside the flow, and a step renders only what goes inside it.** A screen used as a step of another feature cannot bring its own `Card.Root`: `ConfirmShell` owns the card and `Reverification` renders only its contents.
-- **One flow per surface.** A step that has steps of its own adds them to the same flow, so the view renders one `Flow.Root`.
+- **One flow per feature.** A feature's view renders one `Flow.Root`, so a step with steps of its own adds them to that flow. A feature mounted as a step of another keeps its own, as `Reverification` does in the add-email dialog.
 - **The controller owns the step.** Going back is direction `-1`. Derive it from the step when each step has one way in, and hold it in the controller when it does not (`reverification.controller.ts`).
 - **Name step kinds for what the user does,** not for what the screen looks like: `credential`, `code`, `choice`. Before adding a member to a kind, check the name still fits it (a passkey is a credential but not a secret).
 - **Hold the primary action while it runs.** A step's async action is a `SubmitButton` with `isPending` and a `pendingLabel`, and it stays pending until the next step renders. Every other action on the step takes `disabled={isPending}` (`reverification.view.tsx`).
 - **Mark what takes focus with `useFlowAutoFocus`.** Focus moves only for a step that transitions in, so a flow that opens on a step does not take focus.
 - **A multi-step flow gets derived props.** The view renders the `step`, `form` and flags the controller passes and does not work out the step itself. Every step's `Form` uses `id={form.id}` and the controller's `onSubmit`, and its `Card.Actions` holds a `SubmitButton form={form.id}`: `isPending={isTesting}` and `disabled={!canContinue}` on a middle step, `isPending={form.isSubmitting}` and `disabled={!form.canSubmit}` on the last. The controller side is in [Controllers → Multi-step flows](controllers.md#multi-step-flows).
 - A loading or error state of one screen is not a step, and neither is the skeleton shown before a feature has data. Those stay conditionals.
+- **Exception: sign-up.** Its screens follow its routes, so each `Flow.Step` mounts that screen's component ([Mount the screen](internals/sign-in-sign-up-flow.md#mount-the-screen)).
 
 The parts, data attributes and CSS variables are in `src/primitives/flow/README.md`.
 
@@ -60,7 +61,7 @@ Only the part that creates the surface renders `Card.Root`, and cards do not nes
 | Steps   | `Flow.Root` and its steps, no card                                             | `CreateOrganizationSteps` |
 | Screen  | `Card.Header`, `Card.Banner`, `Card.Content`, `Card.Actions` and `Card.Footer` | A step of the flow        |
 
-A feature's skeleton is a surface too. A feature another feature can embed exports its steps, and its view is `Card.Root` around them.
+A feature's own skeleton is a surface too. A feature another feature mounts exports its content without the card and a `use<Feature>Flow` hook that runs it, and renders `Card.Root` only when it is shown alone (`useCreateOrganizationFlow` with `CreateOrganizationSteps`).
 
 Chrome that stays across steps goes under the surface, outside the flow. A step's buttons go in its own `Card.Actions`, and text or links every step shares go in one `Card.Footer` on the surface (`waitlist.view.tsx`).
 

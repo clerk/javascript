@@ -23,13 +23,15 @@ export function UserProfileApiKeysPanel({ perPage, showDescription, fallback }: 
 
   return (
     <Panel.Root render={<div {...themeProps('user-profile-api-keys-panel')} />}>
-      <Panel.Title>{m.pages.apiKeys}</Panel.Title>
-      <APIKeysTable
-        subject={user.id}
-        perPage={perPage}
-        showDescription={showDescription}
-        fallback={fallback}
-      />
+      <Panel.Body>
+        <Panel.Title>{m.pages.apiKeys}</Panel.Title>
+        <APIKeysTable
+          subject={user.id}
+          perPage={perPage}
+          showDescription={showDescription}
+          fallback={fallback}
+        />
+      </Panel.Body>
     </Panel.Root>
   );
 }

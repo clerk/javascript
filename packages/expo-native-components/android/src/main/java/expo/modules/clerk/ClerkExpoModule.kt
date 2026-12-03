@@ -65,7 +65,7 @@ class ClerkExpoModule : Module() {
 
         Events(NATIVE_AUTH_FLOW_CHANGED_EVENT, NATIVE_CLIENT_INVALIDATED_EVENT)
 
-        Constant("bridgeVersion") { 1 }
+        Constant("bridgeVersion") { 2 }
 
         OnCreate {
             startAuthFlowStateObserver()
@@ -79,8 +79,8 @@ class ClerkExpoModule : Module() {
             mainHandler.removeCallbacksAndMessages(null)
         }
 
-        AsyncFunction("configureNative") { pubKey: String, seedDeviceToken: String?, proxyUrl: String?, promise: Promise ->
-            configureNative(pubKey, seedDeviceToken, proxyUrl, promise)
+        AsyncFunction("configure") { pubKey: String, seedDeviceToken: String?, proxyUrl: String?, promise: Promise ->
+            configure(pubKey, seedDeviceToken, proxyUrl, promise)
         }
 
         AsyncFunction("setUpdateRequiredViewEnabled") { enabled: Boolean ->
@@ -155,7 +155,7 @@ class ClerkExpoModule : Module() {
 
     // MARK: - single-token client sync
 
-    private fun configureNative(pubKey: String, seedDeviceToken: String?, proxyUrl: String?, promise: Promise) {
+    private fun configure(pubKey: String, seedDeviceToken: String?, proxyUrl: String?, promise: Promise) {
         val context = reactContext ?: run {
             promise.reject("E_CONFIGURE_FAILED", "React context is not available", null)
             return
@@ -192,7 +192,7 @@ class ClerkExpoModule : Module() {
                     launch {
                         val result = Clerk.refreshClient()
                         if (result is ClerkResult.Failure) {
-                            debugLog(TAG, "configureNative - refresh after seed adoption failed: ${result.error}")
+                            debugLog(TAG, "configure - refresh after seed adoption failed: ${result.error}")
                         }
                         clientInvalidationTracker.observe(clientFingerprint())
                     }
@@ -273,7 +273,7 @@ class ClerkExpoModule : Module() {
         if (!isClerkConfigured()) {
             promise.reject(
                 "E_NOT_CONFIGURED",
-                "Clerk must be configured with configureNative before syncing client state.",
+                "Clerk must be configured before syncing client state.",
                 null
             )
             return

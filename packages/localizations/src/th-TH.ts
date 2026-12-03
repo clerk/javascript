@@ -2214,6 +2214,7 @@ export const thTH: LocalizationResource = {
     ticket_invalid_code: undefined,
     too_many_requests: undefined,
     too_many_unverified_identifications: undefined,
+    verification_failed: undefined,
     web3_missing_identifier: 'ไม่พบส่วนขยาย Web3 Wallet โปรดติดตั้งเพื่อดำเนินการต่อ',
     web3_signature_request_rejected: 'คุณได้ปฏิเสธคำขอการลงลายเซ็น โปรดลองอีกครั้งเพื่อดำเนินการต่อ',
     web3_solana_signature_generation_failed: 'เกิดข้อผิดพลาดขณะสร้างลายเซ็น โปรดลองอีกครั้งเพื่อดำเนินการต่อ',
@@ -2388,6 +2389,9 @@ export const thTH: LocalizationResource = {
         successMessage: 'อีเมล {{identifier}} ได้ถูกเพิ่มไปยังบัญชีของคุณแล้ว',
       },
       emailLink: {
+        clientMismatch: {
+          subtitle: 'เพื่อยืนยันที่อยู่อีเมลนี้ ให้เปิดลิงก์ในอุปกรณ์และเบราว์เซอร์ที่คุณใช้ขอลิงก์',
+        },
         formHint: 'อีเมลที่มีลิงก์ยืนยันจะถูกส่งไปยังที่อยู่อีเมลนี้',
         formSubtitle: 'คลิกที่ลิงก์ยืนยันในอีเมลที่ส่งไปยัง {{identifier}}',
         formTitle: 'ลิงก์ยืนยัน',

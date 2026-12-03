@@ -1,3 +1,4 @@
+import { useSession } from '@clerk/shared/react';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
@@ -14,7 +15,11 @@ import {
   fapiUser,
 } from '../../../__tests__/feature/fapi';
 import { renderWithClerk } from '../../../__tests__/feature/render';
-import { TaskChooseOrganization } from '../task-choose-organization';
+import {
+  TaskChooseOrganization,
+  TaskChooseOrganizationContent,
+  useTaskChooseOrganizationFlow,
+} from '../task-choose-organization';
 
 const acme = fapiOrganization({ id: 'org_1', name: 'Acme', slug: 'acme' });
 const other = fapiOrganization({ id: 'org_2', name: 'Other', slug: 'other' });
@@ -57,6 +62,13 @@ async function renderTask(seed: FakeFapiSeed = pending()) {
   const view = await renderWithClerk(<TaskChooseOrganization redirectUrlComplete='/done' />);
   await waitFor(() => expect(screen.queryByText('Loading organizations…')).toBeNull());
   return { ...view, fapi };
+}
+
+function HostCard() {
+  const { session } = useSession();
+  const task = useTaskChooseOrganizationFlow({ redirectUrlComplete: '/done' });
+
+  return session?.currentTask ? <TaskChooseOrganizationContent controller={task} /> : null;
 }
 
 const session = (fapi: ReturnType<typeof serveFapi>) => fapi.client.sessions.find(s => s.id === 'sess_1');
@@ -195,6 +207,19 @@ describe('TaskChooseOrganization', () => {
       await waitFor(() => expect(navigate).toHaveBeenCalledWith('/done'));
       expect(session(fapi)?.last_active_organization_id).toBe(fapi.memberships.at(-1)?.organization.id);
       expect(fapi.memberships.at(-1)?.organization.name).toBe('Initech');
+    });
+
+    it('sends the user on when the card holding the task drops it once the session has no task left', async () => {
+      const fapi = serveFapi(pending({ organizations: [] }));
+      const { navigate, container } = await renderWithClerk(<HostCard />);
+      const user = userEvent.setup();
+
+      await user.type(await screen.findByRole('textbox', { name: 'Name' }), 'Initech');
+      await user.click(screen.getByRole('button', { name: 'Create organization' }));
+
+      await waitFor(() => expect(session(fapi)?.status).toBe('active'));
+      await waitFor(() => expect(container).toBeEmptyDOMElement());
+      await waitFor(() => expect(navigate).toHaveBeenCalledWith('/done'));
     });
 
     it('fills the form from the organization creation defaults and shows their advisory', async () => {

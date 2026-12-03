@@ -137,7 +137,12 @@ export function readSpecFunctions(file: string) {
   return functions;
 }
 
-type Release = { tag: string; functions: Map<string, number> };
+export function parseBridgeVersion(source: string) {
+  const version = source.match(/Constant\("bridgeVersion"\)\s*\{\s*(\d+)\s*\}/)?.[1];
+  return version === undefined ? null : Number(version);
+}
+
+type Release = { tag: string; bridgeVersion: number | null; functions: Map<string, number> };
 
 export function shippedNativeFunctions(root: string, release: string, native: string): Release[] {
   const tags = execFileSync('git', ['tag', '--list', `${release}@*`, '--sort=v:refname'], {
@@ -151,13 +156,10 @@ export function shippedNativeFunctions(root: string, release: string, native: st
       `No ${release}@<version> release tag in this checkout. The native contract test reads the shipped native module from every release. Fetch them with: git fetch --depth=1 --no-tags origin 'refs/tags/${release}@*:refs/tags/${release}@*'`,
     );
   }
-  return tags.map(tag => ({
-    tag,
-    functions: parseNativeFunctions(
-      execFileSync('git', ['show', `${tag}:${native}`], { cwd: root, encoding: 'utf8' }),
-      native,
-    ),
-  }));
+  return tags.map(tag => {
+    const source = execFileSync('git', ['show', `${tag}:${native}`], { cwd: root, encoding: 'utf8' });
+    return { tag, bridgeVersion: parseBridgeVersion(source), functions: parseNativeFunctions(source, native) };
+  });
 }
 
 type ContractInput = {

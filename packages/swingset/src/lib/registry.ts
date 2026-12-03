@@ -307,6 +307,7 @@ import { meta as portalMeta } from '../stories/portal.stories';
 import {
   Customized as ProfileCustomized,
   Default as ProfileDefault,
+  Footer as ProfileFooter,
   meta as profileComponentMeta,
   SubPages as ProfileSubPages,
   Transitions as ProfileTransitions,
@@ -480,6 +481,9 @@ import {
   StartFormOnly as SignUpStartFormOnly,
   StartInvitation as SignUpStartInvitation,
   StartLegalConsent as SignUpStartLegalConsent,
+  StartOver as SignUpStartOver,
+  StartOverError as SignUpStartOverError,
+  StartOverPending as SignUpStartOverPending,
   StartProviderPending as SignUpStartProviderPending,
   StartSocialOnly as SignUpStartSocialOnly,
   VerifyEmail as SignUpVerifyEmail,
@@ -912,6 +916,7 @@ const profileComponentModule: StoryModule = {
   Customized: ProfileCustomized,
   Transitions: ProfileTransitions,
   SubPages: ProfileSubPages,
+  Footer: ProfileFooter,
 };
 const radioModule: StoryModule = {
   meta: radioMeta,
@@ -1439,6 +1444,9 @@ const signUpModule: StoryModule = {
   EnterpriseConnections: SignUpEnterpriseConnections,
   Wallets: SignUpWallets,
   Loading: SignUpLoading,
+  StartOver: SignUpStartOver,
+  StartOverPending: SignUpStartOverPending,
+  StartOverError: SignUpStartOverError,
   ProtectCheck: SignUpProtectCheck,
   ActionBlocked: SignUpActionBlocked,
 };
