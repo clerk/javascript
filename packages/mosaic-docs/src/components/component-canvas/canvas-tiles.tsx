@@ -320,7 +320,7 @@ export const canvasTiles: CanvasTile[] = [
   {
     slug: 'stepper',
     name: 'Stepper',
-    columns: 1,
+    columns: 2,
     rows: 1,
     demo: (
       <Stepper
@@ -421,9 +421,9 @@ export const canvasTiles: CanvasTile[] = [
           width={40}
           height={40}
         />
-        <div className='flex flex-1 flex-col gap-2'>
-          <Skeleton width='70%' />
-          <Skeleton width='45%' />
+        <div className='flex flex-1 flex-col gap-1.5 text-sm'>
+          <Skeleton>Ada Chen, Engineering</Skeleton>
+          <Skeleton>ada@acme.dev</Skeleton>
         </div>
       </div>
     ),
