@@ -121,7 +121,7 @@ export function AuthAlternativeChannel<TValues extends { phoneNumber: string }>(
         {onCancel ? (
           <Button
             type='button'
-            variant='ghost'
+            variant='outline'
             color='neutral'
             disabled={isDisabled}
             onClick={onCancel}

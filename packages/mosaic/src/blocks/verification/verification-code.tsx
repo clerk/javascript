@@ -146,7 +146,7 @@ export function VerificationCode({
         {onCancel ? (
           <Button
             type='button'
-            variant='ghost'
+            variant='outline'
             color='neutral'
             disabled={isPending}
             onClick={onCancel}

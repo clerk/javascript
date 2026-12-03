@@ -50,7 +50,7 @@ export function SignInForgotPassword({
         </SubmitButton>
         <Button
           type='button'
-          variant='ghost'
+          variant='outline'
           color='neutral'
           disabled={isPending}
           onClick={onBack}

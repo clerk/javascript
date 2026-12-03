@@ -51,7 +51,7 @@ export function SignInPasswordCompromised({
           <Button
             ref={onForgotPassword ? undefined : ref}
             type='button'
-            variant='ghost'
+            variant='outline'
             color='neutral'
             disabled={isPending}
             onClick={onCancel}

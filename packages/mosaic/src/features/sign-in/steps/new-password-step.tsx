@@ -99,7 +99,7 @@ export function NewPasswordStep({
         </SubmitButton>
         <Button
           type='button'
-          variant='ghost'
+          variant='outline'
           color='neutral'
           disabled={isPending}
           onClick={onBack}

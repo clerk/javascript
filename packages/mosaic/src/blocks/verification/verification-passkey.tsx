@@ -58,7 +58,7 @@ export function VerificationPasskey({
         {onCancel ? (
           <Button
             type='button'
-            variant='ghost'
+            variant='outline'
             color='neutral'
             disabled={isPending}
             onClick={onCancel}

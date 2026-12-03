@@ -110,7 +110,7 @@ export function SignInPassword({
         {onCancel || onShowHelp ? (
           <Button
             type='button'
-            variant='ghost'
+            variant='outline'
             color='neutral'
             disabled={isPending}
             onClick={onCancel ?? onShowHelp}
