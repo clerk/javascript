@@ -1,5 +1,14 @@
 # Change Log
 
+## 3.7.14
+
+### Patch Changes
+
+- Updated dependencies [[`f54c266`](https://github.com/clerk/javascript/commit/f54c26600af2566bb580ac1a3f14b4785e2d5bfc)]:
+  - @clerk/react@6.20.0
+  - @clerk/shared@4.52.0
+  - @clerk/backend@3.35.1
+
 ## 3.7.13
 
 ### Patch Changes

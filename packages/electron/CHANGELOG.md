@@ -1,5 +1,14 @@
 # @clerk/electron
 
+## 0.1.24
+
+### Patch Changes
+
+- Updated dependencies [[`f54c266`](https://github.com/clerk/javascript/commit/f54c26600af2566bb580ac1a3f14b4785e2d5bfc)]:
+  - @clerk/clerk-js@6.50.0
+  - @clerk/react@6.20.0
+  - @clerk/shared@4.52.0
+
 ## 0.1.23
 
 ### Patch Changes

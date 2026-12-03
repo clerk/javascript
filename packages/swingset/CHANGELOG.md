@@ -1,5 +1,14 @@
 # @clerk/swingset
 
+## 0.0.86
+
+### Patch Changes
+
+- Updated dependencies [[`fead3d1`](https://github.com/clerk/javascript/commit/fead3d17df177e78336da91a7471d6bdb5e6a4a0), [`4915e6f`](https://github.com/clerk/javascript/commit/4915e6f60fa19ff8a27dd5ffffca8f88cff547bd), [`f54c266`](https://github.com/clerk/javascript/commit/f54c26600af2566bb580ac1a3f14b4785e2d5bfc)]:
+  - @clerk/mosaic@0.14.1
+  - @clerk/shared@4.52.0
+  - @clerk/nextjs@7.10.13
+
 ## 0.0.85
 
 ### Patch Changes

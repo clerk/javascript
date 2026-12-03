@@ -1,5 +1,16 @@
 # @clerk/mosaic
 
+## 0.14.1
+
+### Patch Changes
+
+- Show the Deny button in `OAuthConsent` in the neutral color, matching other secondary outline buttons. ([#11089](https://github.com/clerk/javascript/pull/11089)) by [@alexcarpenter](https://github.com/alexcarpenter)
+
+- Remove the extra space above the header and above the Clerk branding in the `UserButton`, `OrganizationSwitcher` and `Switcher` popups. ([#11087](https://github.com/clerk/javascript/pull/11087)) by [@alexcarpenter](https://github.com/alexcarpenter)
+
+- Updated dependencies [[`f54c266`](https://github.com/clerk/javascript/commit/f54c26600af2566bb580ac1a3f14b4785e2d5bfc)]:
+  - @clerk/shared@4.52.0
+
 ## 0.14.0
 
 ### Minor Changes
