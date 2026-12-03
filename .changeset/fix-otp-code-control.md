@@ -2,4 +2,4 @@
 '@clerk/ui': patch
 ---
 
-Fix verification code inputs remaining visually disabled after an error, and prevent the Continue button on OTP screens from sending empty or duplicate verification requests.
+Prevent the Continue button on OTP verification screens from sending empty or duplicate verification requests, showing a local validation error instead when the code is incomplete.

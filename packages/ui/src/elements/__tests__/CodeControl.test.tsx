@@ -324,44 +324,6 @@ describe('CodeControl', () => {
       });
     });
 
-    it('keeps OTP slots enabled after a field error resolves', async () => {
-      const { wrapper } = await createFixtures();
-      const onCodeEntryFinished = vi.fn((_, __, reject) => {
-        const error = new ClerkAPIResponseError('Incorrect code', {
-          data: [
-            {
-              code: 'form_code_incorrect',
-              message: 'Incorrect code',
-              long_message: 'Incorrect code',
-              meta: { param_name: 'code' },
-            },
-          ],
-          status: 422,
-        });
-        reject(error);
-      });
-
-      const Component = createOTPComponent(onCodeEntryFinished);
-      const { getAllByTestId, getByLabelText, findByTestId } = render(<Component />, { wrapper });
-      const user = userEvent.setup();
-      const input = getByLabelText(label);
-
-      await typeCode(input, user);
-
-      const feedback = await findByTestId('form-feedback-error');
-      expect(feedback).toHaveTextContent('Incorrect code');
-
-      await waitFor(() => {
-        expect(input).toHaveValue('');
-      });
-
-      const inputDivs = getAllByTestId(testId);
-      for (const slot of inputDivs) {
-        expect(slot).not.toHaveAttribute('data-disabled');
-        expect(slot).not.toHaveAttribute('aria-disabled', 'true');
-      }
-    });
-
     it('shows a local validation error instead of submitting an empty code on Continue', async () => {
       const { wrapper } = await createFixtures();
       const onCodeEntryFinished = vi.fn();
@@ -434,7 +396,7 @@ describe('CodeControl', () => {
       expect(onCodeEntryFinished).toHaveBeenCalledTimes(1);
       expect(await findByTestId('form-feedback-error')).toHaveTextContent('Incorrect code');
 
-      await act(async () => {
+      act(() => {
         resolveSleep();
       });
 
