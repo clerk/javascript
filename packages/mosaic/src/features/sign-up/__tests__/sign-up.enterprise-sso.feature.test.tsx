@@ -15,6 +15,7 @@ import {
   EMAIL,
   emailField,
   environment,
+  passProtectCheck,
   renderSignUp,
   renderSignUpWithRouteProbe,
   submitStart,
@@ -219,6 +220,7 @@ describe('arriving on the enterprise route with no form to hold', () => {
 
     expect(await screen.findByRole('heading', { name: 'Create your account' })).toBeInTheDocument();
     expect(emailField()).toHaveValue('');
+    expect(screen.queryByText(START_FAILED)).toBeNull();
   });
 });
 
@@ -235,6 +237,44 @@ describe('a Protect check on a sign-up that needs enterprise SSO', () => {
     expect(String(leave.mock.calls[0][0])).toBe(IDP_URL);
     expect(starts(fapi)).toHaveLength(1);
     expect(fapi.signUp.proofTokens).toEqual(['proof_ptk_1']);
+  });
+
+  it('sends the user to the identity provider again when they start over with the browser still on the page', async () => {
+    const { fapi, leave, user } = await submitEnterpriseEmail({
+      signUp: { ...oneConnection.signUp, protectChecks: 1 },
+    });
+    await passProtectCheck(user);
+    await waitFor(() => expect(leave).toHaveBeenCalledTimes(1));
+
+    await act(() => vi.advanceTimersByTimeAsync(REDIRECT_HOLD_MS));
+    await user.click(await screen.findByRole('button', { name: 'Start over' }));
+    expect(await screen.findByRole('heading', { name: 'Create your account' })).toBeInTheDocument();
+    fapi.signUp.protectChecks = 2;
+    await submitStart(user);
+    await passProtectCheck(user);
+
+    await waitFor(() => expect(leave).toHaveBeenCalledTimes(2));
+    expect(starts(fapi)).toHaveLength(2);
+    expect(screen.queryByRole('button', { name: 'Start over' })).toBeNull();
+  });
+
+  it('sends the user to the identity provider when they start over after a start that failed', async () => {
+    const { fapi, leave, user } = await submitEnterpriseEmail({
+      signUp: { ...startFails.signUp, protectChecks: 1 },
+    });
+    await passProtectCheck(user);
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent(START_FAILED));
+
+    await user.click(screen.getByRole('button', { name: 'Start over' }));
+    expect(await screen.findByRole('heading', { name: 'Create your account' })).toBeInTheDocument();
+    fapi.signUp.enterpriseSsoRejected = undefined;
+    fapi.signUp.protectChecks = 2;
+    await submitStart(user);
+    await passProtectCheck(user);
+
+    await waitFor(() => expect(leave).toHaveBeenCalledTimes(1));
+    expect(String(leave.mock.calls[0][0])).toBe(IDP_URL);
+    expect(starts(fapi)).toHaveLength(2);
   });
 
   it('runs the Protect check raised on the return from the identity provider, then finishes the sign-up', async () => {

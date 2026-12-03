@@ -29,7 +29,6 @@ interface ActivityContext {
   completeReturn: () => Promise<void>;
   canRedeemTicket: () => boolean;
   startEnterpriseSso: () => Promise<void>;
-  hasStartedEnterpriseSso: boolean;
   connections: readonly AuthProvider[] | undefined;
   frozenModel: SignUpReadyModel | null;
   activate: (() => Promise<void>) | undefined;
@@ -83,11 +82,10 @@ const arrivalFailed = {
 
 const startCompletingReturn = { COMPLETE_RETURN: { target: 'completingReturn' as const } };
 
-// Enterprise SSO starts once per mount, and not while the user has connections to choose from.
 const startEnterpriseSso = {
   START_ENTERPRISE_SSO: {
     target: 'startingEnterpriseSso' as const,
-    guard: (context: ActivityContext) => !context.hasStartedEnterpriseSso && context.connections === undefined,
+    guard: (context: ActivityContext) => context.connections === undefined,
   },
 };
 
@@ -116,7 +114,6 @@ const activityMachine = activity.createMachine({
     completeReturn: () => Promise.resolve(),
     canRedeemTicket: () => false,
     startEnterpriseSso: () => Promise.resolve(),
-    hasStartedEnterpriseSso: false,
     connections: undefined,
     frozenModel: null,
     activate: undefined,
@@ -145,7 +142,6 @@ const activityMachine = activity.createMachine({
       on: { ...startFinalizing, ...startEnterpriseSso, ...chooseConnection },
     },
     startingEnterpriseSso: {
-      entry: activity.assign(() => ({ hasStartedEnterpriseSso: true })),
       invoke: activity.fromPromise(context => context.startEnterpriseSso(), {
         onDone: { target: 'idle' },
         onError: arrivalFailed,
@@ -505,6 +501,7 @@ export function useSignUpController(
           await attempt.reset();
           details.reset();
           go('start');
+          sendActivity({ type: 'DISMISS' });
         }),
     },
   };

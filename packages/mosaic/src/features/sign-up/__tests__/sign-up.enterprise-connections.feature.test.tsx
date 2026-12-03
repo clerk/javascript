@@ -199,6 +199,24 @@ describe('choosing between several enterprise connections', () => {
     expect(starts(fapi)).toHaveLength(2);
     expect(leave).not.toHaveBeenCalled();
   });
+
+  it('shows the chooser again on Continue after Back when a Protect check comes first each time', async () => {
+    const { fapi, leave, user } = await submitEnterpriseEmail({ ...severalConnections, protectChecks: 1 });
+    await passProtectCheck(user);
+    await chooser();
+
+    await user.click(screen.getByRole('button', { name: 'Back' }));
+    expect(await screen.findByRole('heading', { name: 'Create your account' })).toBeInTheDocument();
+    fapi.signUp.protectChecks = 2;
+    await user.type(passwordField(), PASSWORD);
+    await user.click(continueButton());
+    await passProtectCheck(user);
+
+    expect(await chooser()).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Start over' })).toBeNull();
+    expect(starts(fapi)).toHaveLength(2);
+    expect(leave).not.toHaveBeenCalled();
+  });
 });
 
 describe('when the connections cannot be listed', () => {
