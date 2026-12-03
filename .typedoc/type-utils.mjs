@@ -41,7 +41,7 @@ export function propertyReflectionTypeIsNever(prop) {
  *
  * @param {import('typedoc').Type | import('typedoc').SomeType | undefined} t
  */
-export function isObjectLikeUnionArm(t) {
+function isObjectLikeUnionArm(t) {
   const u = unwrapOptional(t);
   if (!u) {
     return false;
@@ -56,10 +56,47 @@ export function isObjectLikeUnionArm(t) {
 }
 
 /**
+ * Whether `collect` sees every property of a union arm. It can miss some, for example an `Omit` reference TypeDoc leaves unresolved, and an arm with missing properties says nothing about which properties are required.
+ *
+ * @param {import('typedoc').Type | import('typedoc').SomeType} t
+ * @param {(t: any) => import('typedoc').DeclarationReflection[] | undefined} collect
+ * @returns {boolean}
+ */
+function isUnionArmCollected(t, collect) {
+  const u = unwrapOptional(t);
+  if (u.type === 'intersection') {
+    return /** @type {import('typedoc').IntersectionType} */ (u).types.every(inner =>
+      isUnionArmCollected(inner, collect),
+    );
+  }
+  if (u.type === 'reflection' || u.type === 'intrinsic') {
+    return true;
+  }
+  return Boolean(collect(u)?.length);
+}
+
+/**
+ * Collect the properties of each object-like union arm. `arms` is every arm, for merging. `requirednessArms` leaves out arms whose properties could not all be collected, for {@link markOptionalUnlessRequiredInEveryArm}.
+ *
+ * @param {import('typedoc').UnionType} union
+ * @param {(t: any) => import('typedoc').DeclarationReflection[] | undefined} collect
+ */
+export function collectUnionArms(union, collect) {
+  const collected = union.types.filter(isObjectLikeUnionArm).map(t => ({
+    properties: collect(t),
+    isCollected: isUnionArmCollected(t, collect),
+  }));
+  return {
+    arms: collected.map(arm => arm.properties),
+    requirednessArms: collected.filter(arm => arm.isCollected).map(arm => arm.properties),
+  };
+}
+
+/**
  * Mark each merged union property optional unless every object-like arm requires it. Optional rows are shallow copies, so other pages that render the same reflection keep its flag.
  *
  * @param {import('typedoc').DeclarationReflection[]} merged
- * @param {Array<import('typedoc').DeclarationReflection[] | undefined>} armProperties One entry per object-like union arm.
+ * @param {Array<import('typedoc').DeclarationReflection[] | undefined>} armProperties One entry per fully collected object-like union arm.
  * @returns {import('typedoc').DeclarationReflection[]}
  */
 export function markOptionalUnlessRequiredInEveryArm(merged, armProperties) {
@@ -73,6 +110,8 @@ export function markOptionalUnlessRequiredInEveryArm(merged, armProperties) {
     const flags = new ReflectionFlags();
     flags.flags = prop.flags.flags;
     flags.setFlag(ReflectionFlag.Optional, true);
-    return Object.assign(Object.create(Object.getPrototypeOf(prop)), prop, { flags });
+    const copy = Object.create(Object.getPrototypeOf(prop), Object.getOwnPropertyDescriptors(prop));
+    copy.flags = flags;
+    return copy;
   });
 }

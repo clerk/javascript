@@ -7,7 +7,7 @@ import { backTicks, heading, htmlTable, removeLineBreaks, table } from './markdo
 import { REFERENCE_OBJECTS_LIST } from './reference-objects.mjs';
 import { isInlineModifierWithoutStandalonePage } from './standalone-page-tag.mjs';
 import {
-  isObjectLikeUnionArm,
+  collectUnionArms,
   markOptionalUnlessRequiredInEveryArm,
   propertyReflectionTypeIsNever,
   unwrapOptional,
@@ -396,20 +396,20 @@ function collectPropertyReflectionsFromUnionObjectArms(t, visitedReflectionIds, 
     return [];
   }
   const union = /** @type {import('typedoc').UnionType} */ (unwrapped);
-  const arms = union.types
-    .filter(isObjectLikeUnionArm)
-    .map(arm => collectPropertyReflectionsFromIntersectionArm(arm, visitedReflectionIds, project));
+  const { arms, requirednessArms } = collectUnionArms(union, arm =>
+    collectPropertyReflectionsFromIntersectionArm(arm, visitedReflectionIds, project),
+  );
   /** @type {Map<string, import('typedoc').DeclarationReflection>} */
   const byName = new Map();
   for (const arm of arms) {
-    for (const p of arm) {
+    for (const p of arm ?? []) {
       if (!propertyReflectionTypeIsNever(p)) {
         byName.set(p.name, p);
       }
     }
   }
   const merged = [...byName.values()].sort((a, b) => a.name.localeCompare(b.name));
-  return markOptionalUnlessRequiredInEveryArm(merged, arms);
+  return markOptionalUnlessRequiredInEveryArm(merged, requirednessArms);
 }
 
 /**

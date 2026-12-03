@@ -50,10 +50,6 @@ export class OAuthApplication {
     readonly clientImageUrl: string | null,
     /** Whether the OAuth application is dynamically registered. */
     readonly dynamicallyRegistered: boolean,
-    /** Whether the `clientId` is the HTTPS URL of the client's Client ID Metadata Document (CIMD) rather than an identifier Clerk generated. CIMD clients are always public, with PKCE and the consent screen required. */
-    readonly clientIdMetadataDocument: boolean,
-    /** The admission and metadata state of the client. `null` unless `clientIdMetadataDocument` is `true`. */
-    readonly clientIdMetadataDocumentDetails: OAuthApplicationClientIdMetadataDocumentDetails | null,
     /** Whether the consent screen should be displayed in the authentication flow. Cannot be disabled for dynamically registered OAuth applications. */
     readonly consentScreenEnabled: boolean,
     /** Whether the Proof Key of Code Exchange (PKCE) flow should be required in the authentication flow. */
@@ -80,6 +76,10 @@ export class OAuthApplication {
     readonly updatedAt: number,
     /** The client secret associated with the OAuth application. Empty if public client. */
     readonly clientSecret?: string,
+    /** Whether the `clientId` is the HTTPS URL of the client's Client ID Metadata Document (CIMD) rather than an identifier Clerk generated. CIMD clients are always public, with PKCE and the consent screen required. */
+    readonly clientIdMetadataDocument: boolean = false,
+    /** The admission and metadata state of the client. `null` unless `clientIdMetadataDocument` is `true`. */
+    readonly clientIdMetadataDocumentDetails: OAuthApplicationClientIdMetadataDocumentDetails | null = null,
   ) {}
 
   static fromJSON(data: OAuthApplicationJSON) {
@@ -91,8 +91,6 @@ export class OAuthApplication {
       data.client_uri,
       data.client_image_url,
       data.dynamically_registered,
-      data.client_id_metadata_document,
-      clientIdMetadataDocumentDetailsFromJSON(data.client_id_metadata_document_details),
       data.consent_screen_enabled,
       data.pkce_required,
       data.public,
@@ -106,6 +104,8 @@ export class OAuthApplication {
       data.created_at,
       data.updated_at,
       data.client_secret,
+      data.client_id_metadata_document,
+      clientIdMetadataDocumentDetailsFromJSON(data.client_id_metadata_document_details),
     );
   }
 }

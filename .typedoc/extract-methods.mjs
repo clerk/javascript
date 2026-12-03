@@ -52,7 +52,7 @@ function methodFormatForPageUrl(pageUrl) {
 import { toFileSlug } from './slug.mjs';
 import { isInlineModifierWithoutStandalonePage } from './standalone-page-tag.mjs';
 import {
-  isObjectLikeUnionArm,
+  collectUnionArms,
   markOptionalUnlessRequiredInEveryArm,
   propertyReflectionTypeIsNever,
   unwrapOptional,
@@ -952,9 +952,11 @@ function resolveDeclarationWithObjectMembers(t, project) {
   }
   if (t.type === 'union') {
     const u = /** @type {import('typedoc').UnionType} */ (t);
-    const arms = u.types.filter(isObjectLikeUnionArm).map(inner => resolveDeclarationWithObjectMembers(inner, project));
+    const { arms, requirednessArms } = collectUnionArms(u, inner =>
+      resolveDeclarationWithObjectMembers(inner, project),
+    );
     const merged = mergePropertyArms(arms, { skipNever: true, pickBetter: true });
-    return merged && markOptionalUnlessRequiredInEveryArm(merged, arms);
+    return merged && markOptionalUnlessRequiredInEveryArm(merged, requirednessArms);
   }
   return undefined;
 }
