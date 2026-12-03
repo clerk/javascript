@@ -218,7 +218,7 @@ describe('tokens.verify(token, options)', () => {
       expect(jwksRequests).toBe(0);
     });
 
-    it('does not fetch JWKS when a compatible pinned jwtKey fails the signature check', async () => {
+    it('does not fetch JWKS when the pinned jwtKey fails the signature check', async () => {
       const { errors } = await verifyToken(mockJwt, {
         apiUrl: 'https://api.clerk.test',
         jwtKey: someOtherPublicKey,
