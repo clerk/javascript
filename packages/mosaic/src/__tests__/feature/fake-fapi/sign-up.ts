@@ -233,8 +233,9 @@ export function signUpHandlers(
     };
   };
 
-  const inEnterpriseDomain = (signUp: SignUpJSON) =>
-    state.signUp.enterpriseDomains.includes(signUp.email_address?.split('@')[1] ?? '');
+  const ssoIdentifiers = new Map<string, string>();
+  const hasEnterpriseConnection = (emailAddress: string) =>
+    state.signUp.enterpriseDomains.includes(emailAddress.split('@')[1] ?? '');
 
   const settle = (signUp: SignUpJSON): SignUpJSON => {
     const { attributes } = settings();
@@ -276,16 +277,16 @@ export function signUpHandlers(
       identifierNames.every(name => !attributes[name].required) &&
       !identifierNames.some(name => provided(name)) &&
       !linked;
-    const enterprise = inEnterpriseDomain(signUp) && linked !== 'enterprise_sso';
+    const ssoFields: SignUpField[] = ssoIdentifiers.has(signUp.id) ? ['enterprise_sso', 'saml' as SignUpField] : [];
     const missingFields: SignUpField[] = [
       ...required_fields.filter(field => !provided(field)),
       ...(anyIdentifierMissing ? [...identifierNames, ...signInProviders] : []),
-      ...(enterprise ? (['enterprise_sso'] as const) : []),
+      ...(linked === 'enterprise_sso' ? [] : ssoFields),
       ...(signUp.protect_check ? (['protect_check'] as const) : []),
     ];
     const settled: SignUpJSON = {
       ...signUp,
-      required_fields,
+      required_fields: [...required_fields, ...ssoFields],
       optional_fields,
       missing_fields: missingFields,
       unverified_fields: unverified,
@@ -363,7 +364,7 @@ export function signUpHandlers(
     }));
 
   const startEnterpriseSso = (signUp: SignUpJSON, body: URLSearchParams): SignUpJSON | ReturnType<typeof rejected> => {
-    if (!inEnterpriseDomain(signUp)) {
+    if (!ssoIdentifiers.has(signUp.id)) {
       return rejected('form_param_value_invalid', 'strategy does not match one of the allowed values.', 'strategy');
     }
     const connectionId = body.get('enterprise_connection_id') ?? undefined;
@@ -476,13 +477,20 @@ export function signUpHandlers(
         'oauth_callback',
       ),
     );
-    state.client = { ...state.client, sign_up: returned };
+    store(returned);
   };
 
-  const apply = (signUp: SignUpJSON, body: URLSearchParams) => {
+  const apply = (signUp: SignUpJSON, sent: URLSearchParams) => {
     const { attributes, password_settings } = settings();
     const errors: ReturnType<typeof formError>[] = [];
     let next = signUp;
+    const body = new URLSearchParams(sent);
+    const sentEmail = body.get('email_address');
+    const ssoIdentifier =
+      sentEmail && attributes.email_address.enabled && hasEnterpriseConnection(sentEmail) ? sentEmail : undefined;
+    if (ssoIdentifier) {
+      body.delete('email_address');
+    }
     for (const field of TEXT_FIELDS) {
       const value = body.get(field);
       if (value === null) {
@@ -545,6 +553,9 @@ export function signUpHandlers(
     if (errors.length > 0) {
       return HttpResponse.json({ errors }, { status: 422 });
     }
+    if (ssoIdentifier) {
+      ssoIdentifiers.set(signUp.id, ssoIdentifier);
+    }
     return next;
   };
 
@@ -591,7 +602,13 @@ export function signUpHandlers(
   };
 
   if (state.client.sign_up) {
-    state.client = { ...state.client, sign_up: settle(state.client.sign_up) };
+    const seeded = state.client.sign_up;
+    const enteredEmail = seeded.email_address;
+    const needsSso = enteredEmail !== null && hasEnterpriseConnection(enteredEmail);
+    if (needsSso) {
+      ssoIdentifiers.set(seeded.id, enteredEmail);
+    }
+    state.client = { ...state.client, sign_up: settle(needsSso ? { ...seeded, email_address: null } : seeded) };
   }
 
   return [
@@ -673,21 +690,22 @@ export function signUpHandlers(
         if (invitation === 'expired') {
           return rejected('ticket_expired_code', 'This ticket has expired and cannot be used anymore.', undefined, 400);
         }
-        const verifiesThroughSso = state.signUp.enterpriseDomains.includes(invitation.emailAddress.split('@')[1] ?? '');
-        start = {
-          ...blank,
-          email_address: invitation.emailAddress,
-          verifications: verifiesThroughSso
-            ? blank.verifications
-            : {
-                ...blank.verifications,
-                email_address: {
-                  ...blank.verifications!.email_address,
-                  ...fapiVerification('ticket', { status: 'verified' }),
-                  next_action: '',
-                },
+        if (hasEnterpriseConnection(invitation.emailAddress)) {
+          ssoIdentifiers.set(blank.id, invitation.emailAddress);
+        } else {
+          start = {
+            ...blank,
+            email_address: invitation.emailAddress,
+            verifications: {
+              ...blank.verifications,
+              email_address: {
+                ...blank.verifications!.email_address,
+                ...fapiVerification('ticket', { status: 'verified' }),
+                next_action: '',
               },
-        };
+            },
+          };
+        }
       }
       if (body.get('strategy')?.startsWith('oauth_')) {
         const started = startOAuth(start, body);

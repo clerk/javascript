@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { resetAuthSignals } from '../../../__tests__/feature/auth-signals';
 import { type FakeFapiSeed, serveFapi } from '../../../__tests__/feature/fake-fapi';
 import { fapiClient, fapiSignUp } from '../../../__tests__/feature/fapi';
 import { renderWithClerk } from '../../../__tests__/feature/render';
@@ -104,7 +105,7 @@ describe('submitting the form with an email that belongs to an enterprise connec
     expect(new URL(starts(fapi)[0].get('redirect_url') ?? '').searchParams.get('__clerk_mosaic_sign_up')).toBe(
       'sso-callback',
     );
-    expect(fapi.client.sign_up?.email_address).toBe(EMAIL);
+    expect(fapi.signUp.creations[0].get('email_address')).toBe(EMAIL);
   });
 
   it('gives the form back with the email kept when the browser is still on the page, and starts again on the next Continue', async () => {
@@ -133,24 +134,6 @@ describe('submitting the form with an email that belongs to an enterprise connec
     expect(continueButton()).not.toHaveAttribute('aria-busy', 'true');
     expect(screen.queryByRole('button', { name: 'Start over' })).toBeNull();
     expect(leave).not.toHaveBeenCalled();
-  });
-
-  it('finishes the sign-up when the user comes back from the identity provider', async () => {
-    const { fapi, leave, unmount } = await submitEnterpriseEmail(oneConnection, {
-      signUpFallbackRedirectUrl: '/welcome',
-    });
-    await waitFor(() => expect(leave).toHaveBeenCalled());
-    const callback = new URL(starts(fapi)[0].get('redirect_url') ?? '');
-
-    unmount();
-    fapi.signUp.returnFromOAuth();
-    window.history.replaceState(null, '', `${callback.pathname}${callback.search}`);
-    const { navigate } = await renderWithClerk(<SignUp />, { signUpFallbackRedirectUrl: '/welcome' });
-
-    await waitFor(() => expect(navigate).toHaveBeenCalledWith('/welcome'));
-    expect(fapi.client.sessions).toHaveLength(1);
-    expect(window.location.search).not.toContain('__clerk_mosaic_sign_up');
-    expect(starts(fapi)).toHaveLength(1);
   });
 });
 
@@ -198,7 +181,9 @@ describe('submitting the continue form with an email that belongs to an enterpri
     });
 
     expect(leave).not.toHaveBeenCalled();
+    expect(emailField()).toHaveValue('');
 
+    await user.type(emailField(), EMAIL);
     await user.click(continueButton());
 
     await waitFor(() => expect(leave).toHaveBeenCalledTimes(1));
@@ -233,6 +218,7 @@ describe('arriving on the enterprise route with no form to hold', () => {
     await user.click(screen.getByRole('button', { name: 'Start over' }));
 
     expect(await screen.findByRole('heading', { name: 'Create your account' })).toBeInTheDocument();
+    expect(emailField()).toHaveValue('');
   });
 });
 
@@ -260,6 +246,7 @@ describe('a Protect check on a sign-up that needs enterprise SSO', () => {
     const callback = new URL(starts(fapi)[0].get('redirect_url') ?? '');
 
     unmount();
+    resetAuthSignals();
     fapi.signUp.returnFromOAuth();
     window.history.replaceState(null, '', `${callback.pathname}${callback.search}`);
     const { navigate } = await renderWithClerk(<SignUp />, { signUpFallbackRedirectUrl: '/welcome' });
@@ -270,6 +257,7 @@ describe('a Protect check on a sign-up that needs enterprise SSO', () => {
     await waitFor(() => expect(navigate).toHaveBeenCalledWith('/welcome'));
     expect(fapi.signUp.proofTokens).toEqual(['proof_ptk_1']);
     expect(fapi.client.sessions).toHaveLength(1);
+    expect(window.location.search).not.toContain('__clerk_mosaic_sign_up');
     expect(starts(fapi)).toHaveLength(1);
   });
 });

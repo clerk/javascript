@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { resetAuthSignals } from '../../../__tests__/feature/auth-signals';
 import { type FakeFapiSeed, serveFapi } from '../../../__tests__/feature/fake-fapi';
 import { fapiClient, fapiSignUp } from '../../../__tests__/feature/fapi';
 import { renderWithClerk } from '../../../__tests__/feature/render';
@@ -14,6 +15,7 @@ import {
   EMAIL,
   emailField,
   environment,
+  passProtectCheck,
   PASSWORD,
   passwordField,
   renderSignUp,
@@ -128,7 +130,6 @@ describe('choosing between several enterprise connections', () => {
     expect(new URL(chosen?.get('redirect_url') ?? '').searchParams.get('__clerk_mosaic_sign_up')).toBe('sso-callback');
     expect(starts(fapi)).toHaveLength(2);
     expect(fapi.signUp.creations).toHaveLength(1);
-    expect(fapi.client.sign_up?.email_address).toBe(EMAIL);
 
     await act(() => vi.advanceTimersByTimeAsync(REDIRECT_HOLD_MS));
     await waitFor(() => expect(connection(2)).not.toHaveAttribute('aria-busy', 'true'));
@@ -157,19 +158,22 @@ describe('choosing between several enterprise connections', () => {
     await waitFor(() => expect(leave).toHaveBeenCalledTimes(1));
   });
 
-  it('finishes the sign-up when the user comes back from the chosen connection', async () => {
-    const { fapi, leave, unmount, user } = await submitEnterpriseEmail(severalConnections, {
-      signUpFallbackRedirectUrl: '/welcome',
-    });
+  it('finishes the sign-up when the user comes back from the chosen connection and passes the Protect check raised there', async () => {
+    const { fapi, leave, unmount, user } = await submitEnterpriseEmail(
+      { ...severalConnections, protectChecks: 1, protectCheckOn: 'oauth_callback' },
+      { signUpFallbackRedirectUrl: '/welcome' },
+    );
     await chooser();
     await user.click(connection(1));
     await waitFor(() => expect(leave).toHaveBeenCalled());
     const callback = new URL(starts(fapi).at(-1)?.get('redirect_url') ?? '');
 
     unmount();
+    resetAuthSignals();
     fapi.signUp.returnFromOAuth();
     window.history.replaceState(null, '', `${callback.pathname}${callback.search}`);
     const { navigate } = await renderWithClerk(<SignUp />, { signUpFallbackRedirectUrl: '/welcome' });
+    await passProtectCheck(userEvent.setup());
 
     await waitFor(() => expect(navigate).toHaveBeenCalledWith('/welcome'));
     expect(fapi.client.sessions).toHaveLength(1);

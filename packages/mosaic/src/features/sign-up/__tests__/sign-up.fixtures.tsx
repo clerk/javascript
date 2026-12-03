@@ -93,6 +93,11 @@ export async function submitStart(user: ReturnType<typeof userEvent.setup>, emai
   await user.click(continueButton());
 }
 
+export async function passProtectCheck(user: ReturnType<typeof userEvent.setup>) {
+  await screen.findByRole('heading', { name: 'Verifying your request' });
+  await user.click(await screen.findByRole('button', { name: 'I am human' }));
+}
+
 export function watchFor(appeared: () => boolean) {
   let seen = false;
   const observer = new MutationObserver(() => {

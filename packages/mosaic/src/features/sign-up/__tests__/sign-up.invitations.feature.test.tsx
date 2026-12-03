@@ -429,31 +429,27 @@ describe('going back to the start form after opening an invitation', () => {
     expect(sawRestricted()).toBe(false);
   });
 
-  it('keeps an invitation whose email verifies through enterprise SSO when the user goes back to the start form', async () => {
+  it('keeps the invitation when the user goes back from choosing an enterprise connection', async () => {
     openInvitation('__clerk_ticket', 'tkt_sso');
-    const fapi = serveFapi({
-      environment: environment(),
-      signUp: { enterpriseDomains: ['example.com'], tickets: { tkt_sso: { emailAddress: EMAIL } } },
+    const { fapi, user } = await renderSignUp({
+      signUp: {
+        tickets: { tkt_sso: { emailAddress: EMAIL } },
+        enterpriseDomains: ['example.com'],
+        enterpriseConnectionCount: 2,
+      },
     });
-    await renderWithClerk(
-      <>
-        <SignUp />
-        <RouteProbe />
-      </>,
-    );
-    const user = userEvent.setup();
-    await screen.findByRole('button', { name: 'Start over' });
-    expect(fapi.client.sign_up?.verifications?.email_address.strategy).toBeNull();
+    await screen.findByRole('heading', { name: 'Choose an account' });
 
-    await user.click(screen.getByRole('button', { name: 'Open the start route' }));
-    await screen.findByRole('heading', { name: 'Create your account' });
+    await user.click(screen.getByRole('button', { name: 'Back' }));
+
+    expect(await screen.findByRole('heading', { name: 'Create your account' })).toBeInTheDocument();
+    expect(screen.queryByRole('textbox', { name: 'Email address' })).toBeNull();
     await user.type(passwordField(), PASSWORD);
     await user.click(continueButton());
 
-    await screen.findByRole('button', { name: 'Start over' });
+    expect(await screen.findByRole('heading', { name: 'Choose an account' })).toBeInTheDocument();
     expect(fapi.signUp.creations).toHaveLength(1);
-    expect(fapi.signUp.updates).toHaveLength(1);
-    expect(fapi.signUp.updates[0].get('password')).toBe(PASSWORD);
+    expect(fapi.signUp.updates.map(body => body.get('password'))).toContain(PASSWORD);
   });
 
   it('starts a new sign-up when a later visit has no ticket in the URL', async () => {
