@@ -32,6 +32,7 @@ export interface ClerkAPIErrorJSON {
     data?: Record<string, string | number | boolean>;
     provider_error?: string;
     remaining_attempts?: number;
+    lockout_expires_in_seconds?: number;
   };
 }
 
@@ -127,6 +128,11 @@ export interface ClerkAPIError {
     providerError?: string;
     /** Remaining password confirmation attempts in the current session; zero means the session has ended. */
     remainingAttempts?: number;
+    /**
+     * Seconds until a locked account can try to sign in again, counted from when the error was returned. Set on
+     * `user_locked` errors, and absent when the lockout has no expiry.
+     */
+    lockoutExpiresInSeconds?: number;
   };
 }
 
