@@ -4,6 +4,7 @@ import { inertProps } from '@clerk/shared/inert';
 import NextLink from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 
+import { canvasColumns, canvasLayout } from './canvas-layout';
 import { copiesFor, entrance, glide, type Motion, steer, type Velocity, wrap } from './canvas-motion';
 import { canvasTiles } from './canvas-tiles';
 
@@ -42,7 +43,7 @@ export function ComponentCanvas({ className }: { className?: string }) {
         return;
       }
       const x = wrap(motion.x, size.width) - size.width;
-      const y = wrap(motion.y, size.height) - size.height;
+      const y = wrap(motion.y, size.height * 2) - size.height * 2;
       layer.style.transform = `translate3d(${x}px, ${y}px, 0)`;
     };
 
@@ -132,15 +133,6 @@ export function ComponentCanvas({ className }: { className?: string }) {
       }
     };
 
-    const onWheel = (event: WheelEvent) => {
-      if (Math.abs(event.deltaX) <= Math.abs(event.deltaY)) {
-        return;
-      }
-      event.preventDefault();
-      heading = steer(heading, { vx: -event.deltaX, vy: 0 });
-      motion = { x: motion.x - event.deltaX, y: motion.y, vx: 0, vy: 0 };
-    };
-
     const resize = new ResizeObserver(measure);
     resize.observe(viewport);
     resize.observe(chunk);
@@ -153,7 +145,6 @@ export function ComponentCanvas({ className }: { className?: string }) {
     viewport.addEventListener('pointerup', onPointerUp);
     viewport.addEventListener('pointercancel', onPointerUp);
     viewport.addEventListener('click', onClick, { capture: true });
-    viewport.addEventListener('wheel', onWheel, { passive: false });
 
     return () => {
       stop();
@@ -164,7 +155,6 @@ export function ComponentCanvas({ className }: { className?: string }) {
       viewport.removeEventListener('pointerup', onPointerUp);
       viewport.removeEventListener('pointercancel', onPointerUp);
       viewport.removeEventListener('click', onClick, { capture: true });
-      viewport.removeEventListener('wheel', onWheel);
     };
   }, []);
 
@@ -186,10 +176,14 @@ export function ComponentCanvas({ className }: { className?: string }) {
           <div
             key={index}
             ref={index === 0 ? chunkRef : undefined}
-            className='grid grid-flow-dense auto-rows-[10.5rem] grid-cols-[repeat(8,10.5rem)] gap-4 p-2'
+            className='grid grid-flow-dense auto-rows-[5rem] gap-2 p-1'
+            style={{
+              gridTemplateColumns: `repeat(${canvasColumns}, 5rem)`,
+              translate: Math.floor(index / copies.columns) % 2 === 1 ? '-50% 0' : undefined,
+            }}
           >
-            {canvasTiles.map((tile, order) => {
-              const { delay, duration } = entrance(index * canvasTiles.length + order);
+            {canvasLayout.map((tile, order) => {
+              const { delay, duration } = entrance(index * canvasLayout.length + order);
               return (
                 <NextLink
                   key={tile.slug}
@@ -205,13 +199,13 @@ export function ComponentCanvas({ className }: { className?: string }) {
                   className='animate-canvas-tile-in group-data-pending/canvas:[animation-play-state:paused] border-border bg-background group/tile group-data-dragging/canvas:pointer-events-none relative flex flex-col overflow-hidden rounded-2xl border shadow-[0_1px_2px_rgb(0_0_0/0.04)] transition-[translate,box-shadow,border-color] duration-300 ease-out hover:-translate-y-0.5 hover:shadow-[0_12px_32px_-12px_rgb(0_0_0/0.18)] motion-reduce:animate-none motion-reduce:transition-none'
                 >
                   <span className='text-muted-foreground group-hover/tile:text-foreground px-4 pt-3 font-mono text-xs transition-colors'>
-                    {tile.name}
+                    {canvasTiles[tile.slug].name}
                   </span>
                   <div
                     {...inertProps(true)}
-                    className='flex flex-1 items-center justify-center px-5 pb-5 pt-2'
+                    className='flex flex-1 items-center justify-center px-4 pb-4 pt-2'
                   >
-                    {tile.demo}
+                    {canvasTiles[tile.slug].demo}
                   </div>
                 </NextLink>
               );

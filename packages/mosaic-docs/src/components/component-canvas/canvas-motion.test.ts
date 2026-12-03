@@ -40,9 +40,9 @@ void test('glide covers the same distance at any frame rate', () => {
   assert.ok(Math.abs(at60.x - at120.x) < 0.01);
 });
 
-void test('copiesFor tiles enough chunks to cover the viewport at any offset', () => {
-  assert.deepEqual(copiesFor({ width: 1200, height: 800 }, { width: 1500, height: 1000 }), { columns: 2, rows: 2 });
-  assert.deepEqual(copiesFor({ width: 3000, height: 800 }, { width: 1500, height: 1000 }), { columns: 3, rows: 2 });
+void test('copiesFor covers the viewport at any offset when every other row is shifted by half a chunk', () => {
+  assert.deepEqual(copiesFor({ width: 1200, height: 800 }, { width: 1500, height: 1000 }), { columns: 3, rows: 3 });
+  assert.deepEqual(copiesFor({ width: 3000, height: 800 }, { width: 1500, height: 1000 }), { columns: 4, rows: 3 });
   assert.deepEqual(copiesFor({ width: 1200, height: 800 }, { width: 0, height: 0 }), { columns: 1, rows: 1 });
 });
 

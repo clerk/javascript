@@ -35,11 +35,10 @@ import { ShieldCheck } from '@clerk/mosaic/icons/glyphs/shield-check';
 import { UserCircle } from '@clerk/mosaic/icons/glyphs/user-circle';
 import type { ReactNode } from 'react';
 
+import type { CanvasSlug } from './canvas-layout';
+
 export interface CanvasTile {
-  slug: string;
   name: string;
-  columns: 1 | 2 | 3;
-  rows: 1 | 2 | 3;
   demo: ReactNode;
 }
 
@@ -51,12 +50,9 @@ const people = [
   { initials: 'JK', name: 'June Kim' },
 ];
 
-export const canvasTiles: CanvasTile[] = [
-  {
-    slug: 'card',
+export const canvasTiles: Record<CanvasSlug, CanvasTile> = {
+  card: {
     name: 'Card',
-    columns: 2,
-    rows: 3,
     demo: (
       <Card.Root renderBranding={false}>
         <Card.Header>
@@ -78,11 +74,8 @@ export const canvasTiles: CanvasTile[] = [
       </Card.Root>
     ),
   },
-  {
-    slug: 'button',
+  button: {
     name: 'Button',
-    columns: 2,
-    rows: 1,
     demo: (
       <div className='flex gap-2'>
         <Button>Save changes</Button>
@@ -95,11 +88,8 @@ export const canvasTiles: CanvasTile[] = [
       </div>
     ),
   },
-  {
-    slug: 'badge',
+  badge: {
     name: 'Badge',
-    columns: 2,
-    rows: 1,
     demo: (
       <div className='flex flex-wrap justify-center gap-2'>
         <Badge color='positive'>Active</Badge>
@@ -109,11 +99,8 @@ export const canvasTiles: CanvasTile[] = [
       </div>
     ),
   },
-  {
-    slug: 'avatar-group',
+  'avatar-group': {
     name: 'AvatarGroup',
-    columns: 1,
-    rows: 1,
     demo: (
       <AvatarGroup.Root
         aria-label='Members'
@@ -128,11 +115,8 @@ export const canvasTiles: CanvasTile[] = [
       </AvatarGroup.Root>
     ),
   },
-  {
-    slug: 'switch',
+  switch: {
     name: 'Switch',
-    columns: 2,
-    rows: 1,
     demo: (
       <Field.Root orientation='horizontal'>
         <Switch defaultChecked />
@@ -142,11 +126,8 @@ export const canvasTiles: CanvasTile[] = [
       </Field.Root>
     ),
   },
-  {
-    slug: 'otp',
+  otp: {
     name: 'Otp',
-    columns: 2,
-    rows: 1,
     demo: (
       <Otp
         aria-label='Verification code'
@@ -155,18 +136,12 @@ export const canvasTiles: CanvasTile[] = [
       />
     ),
   },
-  {
-    slug: 'spinner',
+  spinner: {
     name: 'Spinner',
-    columns: 1,
-    rows: 1,
     demo: <Spinner />,
   },
-  {
-    slug: 'empty-state',
+  'empty-state': {
     name: 'EmptyState',
-    columns: 2,
-    rows: 2,
     demo: (
       <EmptyState.Root>
         <EmptyState.Icon glyph={Key} />
@@ -178,11 +153,8 @@ export const canvasTiles: CanvasTile[] = [
       </EmptyState.Root>
     ),
   },
-  {
-    slug: 'banner',
+  banner: {
     name: 'Banner',
-    columns: 2,
-    rows: 1,
     demo: (
       <Banner.Root color='negative'>
         <Banner.Label>Your payment failed</Banner.Label>
@@ -190,11 +162,8 @@ export const canvasTiles: CanvasTile[] = [
       </Banner.Root>
     ),
   },
-  {
-    slug: 'checkbox',
+  checkbox: {
     name: 'Checkbox',
-    columns: 2,
-    rows: 1,
     demo: (
       <Field.Root orientation='horizontal'>
         <Checkbox defaultChecked />
@@ -204,11 +173,8 @@ export const canvasTiles: CanvasTile[] = [
       </Field.Root>
     ),
   },
-  {
-    slug: 'segmented-control',
+  'segmented-control': {
     name: 'SegmentedControl',
-    columns: 2,
-    rows: 1,
     demo: (
       <SegmentedControl.Root
         aria-label='Billing period'
@@ -219,11 +185,8 @@ export const canvasTiles: CanvasTile[] = [
       </SegmentedControl.Root>
     ),
   },
-  {
-    slug: 'radio',
+  radio: {
     name: 'Radio',
-    columns: 2,
-    rows: 2,
     demo: (
       <Radio.Group
         name='provider'
@@ -244,11 +207,8 @@ export const canvasTiles: CanvasTile[] = [
       </Radio.Group>
     ),
   },
-  {
-    slug: 'icon',
+  icon: {
     name: 'Icon',
-    columns: 1,
-    rows: 1,
     demo: (
       <div className='grid grid-cols-2 gap-4'>
         <Icon glyph={ShieldCheck} />
@@ -258,11 +218,8 @@ export const canvasTiles: CanvasTile[] = [
       </div>
     ),
   },
-  {
-    slug: 'entity',
+  entity: {
     name: 'Entity',
-    columns: 2,
-    rows: 1,
     demo: (
       <Entity.Root>
         <Entity.Media>
@@ -277,11 +234,8 @@ export const canvasTiles: CanvasTile[] = [
       </Entity.Root>
     ),
   },
-  {
-    slug: 'password-input',
+  'password-input': {
     name: 'PasswordInput',
-    columns: 2,
-    rows: 1,
     demo: (
       <div className='w-full'>
         <Field.Root>
@@ -295,11 +249,8 @@ export const canvasTiles: CanvasTile[] = [
       </div>
     ),
   },
-  {
-    slug: 'data-list',
+  'data-list': {
     name: 'DataList',
-    columns: 2,
-    rows: 2,
     demo: (
       <DataList.Root divided>
         <DataList.Item>
@@ -317,11 +268,8 @@ export const canvasTiles: CanvasTile[] = [
       </DataList.Root>
     ),
   },
-  {
-    slug: 'stepper',
+  stepper: {
     name: 'Stepper',
-    columns: 2,
-    rows: 1,
     demo: (
       <Stepper
         value={2}
@@ -329,11 +277,8 @@ export const canvasTiles: CanvasTile[] = [
       />
     ),
   },
-  {
-    slug: 'input-group',
+  'input-group': {
     name: 'InputGroup',
-    columns: 2,
-    rows: 1,
     demo: (
       <div className='w-full'>
         <InputGroup.Root>
@@ -348,11 +293,8 @@ export const canvasTiles: CanvasTile[] = [
       </div>
     ),
   },
-  {
-    slug: 'pagination',
+  pagination: {
     name: 'Pagination',
-    columns: 3,
-    rows: 1,
     demo: (
       <Pagination
         page={3}
@@ -362,11 +304,8 @@ export const canvasTiles: CanvasTile[] = [
       />
     ),
   },
-  {
-    slug: 'provider-button',
+  'provider-button': {
     name: 'ProviderButton',
-    columns: 2,
-    rows: 1,
     demo: (
       <ProviderButtonGroup>
         <ProviderButton
@@ -382,11 +321,8 @@ export const canvasTiles: CanvasTile[] = [
       </ProviderButtonGroup>
     ),
   },
-  {
-    slug: 'tabs',
+  tabs: {
     name: 'Tabs',
-    columns: 2,
-    rows: 1,
     demo: (
       <Tabs.Root defaultValue='members'>
         <Tabs.List>
@@ -397,11 +333,8 @@ export const canvasTiles: CanvasTile[] = [
       </Tabs.Root>
     ),
   },
-  {
-    slug: 'copy-button',
+  'copy-button': {
     name: 'CopyButton',
-    columns: 1,
-    rows: 1,
     demo: (
       <CopyButton
         value='user_2x9Kq'
@@ -409,11 +342,8 @@ export const canvasTiles: CanvasTile[] = [
       />
     ),
   },
-  {
-    slug: 'skeleton',
+  skeleton: {
     name: 'Skeleton',
-    columns: 2,
-    rows: 1,
     demo: (
       <div className='flex w-full items-center gap-3'>
         <Skeleton
@@ -428,11 +358,8 @@ export const canvasTiles: CanvasTile[] = [
       </div>
     ),
   },
-  {
-    slug: 'tag-input',
+  'tag-input': {
     name: 'TagInput',
-    columns: 2,
-    rows: 1,
     demo: (
       <div className='w-full'>
         <Field.Root>
@@ -445,22 +372,16 @@ export const canvasTiles: CanvasTile[] = [
       </div>
     ),
   },
-  {
-    slug: 'avatar',
+  avatar: {
     name: 'Avatar',
-    columns: 1,
-    rows: 1,
     demo: (
       <Avatar.Root size='lg'>
         <Avatar.Fallback variant='initials'>MR</Avatar.Fallback>
       </Avatar.Root>
     ),
   },
-  {
-    slug: 'link',
+  link: {
     name: 'Link',
-    columns: 1,
-    rows: 1,
     demo: <Link render={<span />}>Read the docs</Link>,
   },
-];
+};
