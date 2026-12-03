@@ -952,8 +952,10 @@ function resolveDeclarationWithObjectMembers(t, project) {
   }
   if (t.type === 'union') {
     const u = /** @type {import('typedoc').UnionType} */ (t);
-    const { arms, requirednessArms } = collectUnionArms(u, inner =>
-      resolveDeclarationWithObjectMembers(inner, project),
+    const { arms, requirednessArms } = collectUnionArms(
+      u,
+      inner => resolveDeclarationWithObjectMembers(inner, project),
+      name => (project ? lookupInterfaceOrTypeAliasByName(project, name) : undefined),
     );
     const merged = mergePropertyArms(arms, { skipNever: true, pickBetter: true });
     return merged && markOptionalUnlessRequiredInEveryArm(merged, requirednessArms);

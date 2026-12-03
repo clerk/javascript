@@ -12,6 +12,7 @@ import { collectUnionArms, markOptionalUnlessRequiredInEveryArm } from '../type-
 
 const project = new ProjectReflection('project', new FileRegistry());
 const parent = new DeclarationReflection('Params', ReflectionKind.TypeAlias, project);
+const findNothing = () => undefined;
 const property = (name: string) => new DeclarationReflection(name, ReflectionKind.Property, parent);
 
 describe('union property merging', () => {
@@ -21,7 +22,11 @@ describe('union property merging', () => {
     const unresolved = { type: 'reference', name: 'Omit' };
     const union = { type: 'union', types: [collected, unresolved] } as any;
 
-    const { arms, requirednessArms } = collectUnionArms(union, t => (t === collected ? [strategy] : undefined));
+    const { arms, requirednessArms } = collectUnionArms(
+      union,
+      t => (t === collected ? [strategy] : undefined),
+      findNothing,
+    );
 
     expect(arms).toHaveLength(2);
     expect(markOptionalUnlessRequiredInEveryArm([strategy], requirednessArms)[0].flags.isOptional).toBe(false);
@@ -34,12 +39,16 @@ describe('union property merging', () => {
     const partial = { type: 'intersection', types: [{ type: 'reference', name: 'Other' }, unresolved] };
     const union = { type: 'union', types: [collected, partial] } as any;
 
-    const { requirednessArms } = collectUnionArms(union, t => {
-      if (t === collected) {
-        return [strategy];
-      }
-      return t === unresolved ? undefined : [property('other')];
-    });
+    const { requirednessArms } = collectUnionArms(
+      union,
+      t => {
+        if (t === collected) {
+          return [strategy];
+        }
+        return t === unresolved ? undefined : [property('other')];
+      },
+      findNothing,
+    );
 
     expect(markOptionalUnlessRequiredInEveryArm([strategy], requirednessArms)[0].flags.isOptional).toBe(false);
   });
@@ -50,7 +59,7 @@ describe('union property merging', () => {
     const omitted = { type: 'reference', name: 'Omit' };
     const union = { type: 'union', types: [base, omitted] } as any;
 
-    const { requirednessArms } = collectUnionArms(union, t => (t === base ? [x] : []));
+    const { requirednessArms } = collectUnionArms(union, t => (t === base ? [x] : []), findNothing);
 
     expect(markOptionalUnlessRequiredInEveryArm([x], requirednessArms)[0].flags.isOptional).toBe(true);
   });
@@ -71,9 +80,27 @@ describe('union property merging', () => {
       types: [base, ReferenceType.createResolvedReference('Empty', empty, project)],
     } as any;
 
-    const { requirednessArms } = collectUnionArms(union, t => (t === base ? [a] : undefined));
+    const { requirednessArms } = collectUnionArms(union, t => (t === base ? [a] : undefined), findNothing);
 
     expect(markOptionalUnlessRequiredInEveryArm([a], requirednessArms)[0].flags.isOptional).toBe(true);
+  });
+
+  it.each([
+    ['counts an empty declaration found by name', true],
+    ['ignores a reference not found by name', false],
+  ])('%s', (_, isFound) => {
+    const a = property('a');
+    const empty = new DeclarationReflection('EmptyByName', ReflectionKind.Interface, project);
+    const base = { type: 'reference', name: 'A' };
+    const union = { type: 'union', types: [base, { type: 'reference', name: 'EmptyByName' }] } as any;
+
+    const { requirednessArms } = collectUnionArms(
+      union,
+      t => (t === base ? [a] : undefined),
+      name => (isFound && name === 'EmptyByName' ? empty : undefined),
+    );
+
+    expect(markOptionalUnlessRequiredInEveryArm([a], requirednessArms)[0].flags.isOptional).toBe(isFound);
   });
 
   it('collects each arm and intersection member once', () => {
@@ -83,7 +110,7 @@ describe('union property merging', () => {
     const union = { type: 'union', types: [a, { type: 'intersection', types: [b, c] }] } as any;
     const collect = vi.fn(() => [property('x')]);
 
-    collectUnionArms(union, collect);
+    collectUnionArms(union, collect, findNothing);
 
     expect(collect.mock.calls).toEqual([[a], [b], [c]]);
   });
@@ -95,8 +122,8 @@ describe('union property merging', () => {
     const withObject = { type: 'union', types: [hashing, { type: 'intrinsic', name: 'object' }] } as any;
     const withNull = { type: 'union', types: [hashing, { type: 'literal', value: null }] } as any;
     const isOptional = (union: any) =>
-      markOptionalUnlessRequiredInEveryArm([digest], collectUnionArms(union, collect).requirednessArms)[0].flags
-        .isOptional;
+      markOptionalUnlessRequiredInEveryArm([digest], collectUnionArms(union, collect, findNothing).requirednessArms)[0]
+        .flags.isOptional;
 
     expect(isOptional(withObject)).toBe(true);
     expect(isOptional(withNull)).toBe(false);

@@ -59,10 +59,11 @@ function isObjectLikeUnionArm(t) {
  * Whether `t` is an object type TypeDoc resolved, even if it declares no properties. Collectors report an empty interface the same way as a reference they cannot resolve, so this tells the two apart.
  *
  * @param {import('typedoc').Type | import('typedoc').SomeType | undefined} t
+ * @param {(name: string) => import('typedoc').DeclarationReflection | undefined} findDeclaration
  * @param {Set<number>} [visitedIds]
  * @returns {boolean}
  */
-function isResolvedObjectType(t, visitedIds = new Set()) {
+function isResolvedObjectType(t, findDeclaration, visitedIds = new Set()) {
   const u = unwrapOptional(t);
   if (!u) {
     return false;
@@ -76,8 +77,9 @@ function isResolvedObjectType(t, visitedIds = new Set()) {
   if (u.type !== 'reference') {
     return false;
   }
+  const ref = /** @type {import('typedoc').ReferenceType} */ (u);
   const decl = /** @type {import('typedoc').DeclarationReflection | undefined} */ (
-    /** @type {import('typedoc').ReferenceType} */ (u).reflection
+    ref.reflection ?? findDeclaration(ref.name)
   );
   if (!decl || visitedIds.has(decl.id)) {
     return false;
@@ -85,7 +87,7 @@ function isResolvedObjectType(t, visitedIds = new Set()) {
   if (decl.kind === ReflectionKind.Interface || decl.kind === ReflectionKind.Class) {
     return true;
   }
-  return isResolvedObjectType(decl.type, new Set([...visitedIds, decl.id]));
+  return isResolvedObjectType(decl.type, findDeclaration, new Set([...visitedIds, decl.id]));
 }
 
 /**
@@ -93,13 +95,14 @@ function isResolvedObjectType(t, visitedIds = new Set()) {
  *
  * @param {import('typedoc').Type | import('typedoc').SomeType} t
  * @param {(t: any) => import('typedoc').DeclarationReflection[] | undefined} collect
+ * @param {(name: string) => import('typedoc').DeclarationReflection | undefined} findDeclaration
  * @returns {{ properties: import('typedoc').DeclarationReflection[], isComplete: boolean }}
  */
-function collectUnionArm(t, collect) {
+function collectUnionArm(t, collect, findDeclaration) {
   const u = unwrapOptional(t);
   if (u.type === 'intersection') {
     const members = /** @type {import('typedoc').IntersectionType} */ (u).types.map(inner =>
-      collectUnionArm(inner, collect),
+      collectUnionArm(inner, collect, findDeclaration),
     );
     return {
       properties: members.flatMap(member => member.properties),
@@ -109,7 +112,7 @@ function collectUnionArm(t, collect) {
   const properties = collect(u);
   return {
     properties: properties ?? [],
-    isComplete: properties !== undefined || isResolvedObjectType(u),
+    isComplete: properties !== undefined || isResolvedObjectType(u, findDeclaration),
   };
 }
 
@@ -118,9 +121,10 @@ function collectUnionArm(t, collect) {
  *
  * @param {import('typedoc').UnionType} union
  * @param {(t: any) => import('typedoc').DeclarationReflection[] | undefined} collect Returns `undefined` for a type it cannot resolve, and an empty list for one it resolved to no properties.
+ * @param {(name: string) => import('typedoc').DeclarationReflection | undefined} findDeclaration The lookup `collect` uses when a reference has no `reflection`.
  */
-export function collectUnionArms(union, collect) {
-  const collected = union.types.filter(isObjectLikeUnionArm).map(t => collectUnionArm(t, collect));
+export function collectUnionArms(union, collect, findDeclaration) {
+  const collected = union.types.filter(isObjectLikeUnionArm).map(t => collectUnionArm(t, collect, findDeclaration));
   return {
     arms: collected.map(arm => [...new Map(arm.properties.map(p => [p.name, p])).values()]),
     requirednessArms: collected.filter(arm => arm.isComplete).map(arm => arm.properties),
