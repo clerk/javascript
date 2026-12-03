@@ -4,7 +4,14 @@ import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { cdp, page } from 'vitest/browser';
 
 import { MosaicLocalizationProvider, resolveLocalization } from '../../../localization';
-import { type BarChartHighlight, type BarChartProjection, BarChart, type ChartSeries } from '..';
+import {
+  type ActiveBar,
+  BarChart,
+  type BarChartHighlight,
+  type BarChartProjection,
+  type ChartSeries,
+  type ChartTooltipData,
+} from '..';
 
 type Row = { period: string; a: number; b: number; c: number };
 
@@ -432,6 +439,10 @@ describe('BarChart.Root states', () => {
   });
 });
 
+function renderCustomTooltip({ heading, active }: ChartTooltipData<ActiveBar<Row>>) {
+  return <p className='custom-tooltip'>{`${heading}: ${active.datum.a + active.datum.b}`}</p>;
+}
+
 function CustomTooltipChart() {
   return (
     <div style={{ width: 640 }}>
@@ -440,9 +451,7 @@ function CustomTooltipChart() {
         data={rows}
         index={index}
         series={series}
-        tooltip={({ heading, active }) => (
-          <p className='custom-tooltip'>{`${heading}: ${active.datum.a + active.datum.b}`}</p>
-        )}
+        tooltip={renderCustomTooltip}
       >
         <BarChart.Plot>
           <BarChart.Bars />
