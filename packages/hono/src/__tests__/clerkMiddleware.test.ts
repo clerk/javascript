@@ -1,5 +1,5 @@
 import { Hono } from 'hono';
-import { beforeEach, describe, expect, test, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
 import { clerkMiddleware, getAuth } from '../index';
 
@@ -173,6 +173,81 @@ describe('clerkMiddleware()', () => {
     const response = await app.request(new Request('http://localhost/'));
 
     expect(response.status).toEqual(500);
+  });
+
+  describe('environment variables', () => {
+    const satelliteEnv = {
+      CLERK_JWT_KEY: 'jwt-key',
+      CLERK_DOMAIN: 'satellite.dev',
+      CLERK_PROXY_URL: 'https://example.com/__clerk',
+      CLERK_IS_SATELLITE: 'true',
+      CLERK_SIGN_IN_URL: 'https://primary.dev/sign-in',
+    };
+
+    const expectedOptions = {
+      jwtKey: 'jwt-key',
+      domain: 'satellite.dev',
+      proxyUrl: 'https://example.com/__clerk',
+      isSatellite: true,
+      signInUrl: 'https://primary.dev/sign-in',
+    };
+
+    const createApp = (options?: Parameters<typeof clerkMiddleware>[0]) => {
+      authenticateRequestMock.mockResolvedValueOnce({
+        headers: new Headers(),
+        toAuth: createMockSessionAuth,
+      });
+      const app = new Hono();
+      app.use('*', clerkMiddleware(options));
+      app.get('/', c => c.json({ ok: true }));
+      return app;
+    };
+
+    afterEach(() => {
+      vi.unstubAllEnvs();
+      vi.unstubAllGlobals();
+    });
+
+    test('reads satellite and JWT key settings from process.env', async () => {
+      Object.entries(satelliteEnv).forEach(([key, value]) => vi.stubEnv(key, value));
+
+      const response = await createApp().request(new Request('http://localhost/'));
+
+      expect(response.status).toEqual(200);
+      expect(authenticateRequestMock).toHaveBeenCalledWith(
+        expect.any(Request),
+        expect.objectContaining(expectedOptions),
+      );
+    });
+
+    test('reads satellite and JWT key settings from Cloudflare Workers bindings', async () => {
+      vi.stubGlobal('navigator', { userAgent: 'Cloudflare-Workers' });
+
+      const response = await createApp().request(new Request('http://localhost/'), undefined, {
+        ...EnvVariables,
+        ...satelliteEnv,
+      });
+
+      expect(response.status).toEqual(200);
+      expect(authenticateRequestMock).toHaveBeenCalledWith(
+        expect.any(Request),
+        expect.objectContaining(expectedOptions),
+      );
+    });
+
+    test('prefers options passed to clerkMiddleware() over environment variables', async () => {
+      Object.entries(satelliteEnv).forEach(([key, value]) => vi.stubEnv(key, value));
+
+      const response = await createApp({ domain: 'other.dev', isSatellite: false }).request(
+        new Request('http://localhost/'),
+      );
+
+      expect(response.status).toEqual(200);
+      expect(authenticateRequestMock).toHaveBeenCalledWith(
+        expect.any(Request),
+        expect.objectContaining({ domain: 'other.dev', isSatellite: false }),
+      );
+    });
   });
 });
 

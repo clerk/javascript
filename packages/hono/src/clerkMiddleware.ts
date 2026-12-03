@@ -3,6 +3,7 @@ import { createClerkClient } from '@clerk/backend';
 import type { AuthenticateRequestOptions, AuthOptions, GetAuthFnNoRequest } from '@clerk/backend/internal';
 import { getAuthObjectForAcceptedToken } from '@clerk/backend/internal';
 import { clerkFrontendApiProxy, DEFAULT_PROXY_PATH, matchProxyPath, stripTrailingSlashes } from '@clerk/backend/proxy';
+import { isTruthy } from '@clerk/shared/underscore';
 import type { MiddlewareHandler } from 'hono';
 import { env } from 'hono/adapter';
 
@@ -14,6 +15,14 @@ type ClerkEnv = {
   CLERK_MACHINE_SECRET_KEY?: string;
   CLERK_API_URL?: string;
   CLERK_API_VERSION?: string;
+  CLERK_JWT_KEY?: string;
+  CLERK_DOMAIN?: string;
+  CLERK_PROXY_URL?: string;
+  CLERK_IS_SATELLITE?: string;
+  CLERK_SIGN_IN_URL?: string;
+  CLERK_TELEMETRY_DISABLED?: string;
+  CLERK_TELEMETRY_DEBUG?: string;
+  NODE_ENV?: string;
 };
 
 export type ClerkMiddlewareOptions = Omit<AuthenticateRequestOptions, 'acceptsToken'> & {
@@ -47,6 +56,11 @@ export const clerkMiddleware = (options?: ClerkMiddlewareOptions): MiddlewareHan
       machineSecretKey = clerkEnv.CLERK_MACHINE_SECRET_KEY || '',
       apiUrl = clerkEnv.CLERK_API_URL,
       apiVersion = clerkEnv.CLERK_API_VERSION,
+      jwtKey = clerkEnv.CLERK_JWT_KEY,
+      domain = clerkEnv.CLERK_DOMAIN,
+      proxyUrl = clerkEnv.CLERK_PROXY_URL,
+      isSatellite = isTruthy(clerkEnv.CLERK_IS_SATELLITE),
+      signInUrl = clerkEnv.CLERK_SIGN_IN_URL,
       frontendApiProxy,
       ...rest
     } = options || {};
@@ -64,7 +78,7 @@ export const clerkMiddleware = (options?: ClerkMiddlewareOptions): MiddlewareHan
     }
 
     // Handle Frontend API proxy requests and auto-derive proxyUrl
-    let derivedProxyUrl = rest.proxyUrl;
+    let derivedProxyUrl = proxyUrl;
     if (frontendApiProxy) {
       const proxyPath = stripTrailingSlashes(frontendApiProxy.path ?? DEFAULT_PROXY_PATH) || DEFAULT_PROXY_PATH;
       const requestUrl = new URL(c.req.url);
@@ -95,7 +109,13 @@ export const clerkMiddleware = (options?: ClerkMiddlewareOptions): MiddlewareHan
       secretKey,
       publishableKey,
       machineSecretKey,
+      jwtKey,
       userAgent: `${PACKAGE_NAME}@${PACKAGE_VERSION}`,
+      sdkMetadata: { name: PACKAGE_NAME, version: PACKAGE_VERSION, environment: clerkEnv.NODE_ENV },
+      telemetry: {
+        disabled: isTruthy(clerkEnv.CLERK_TELEMETRY_DISABLED),
+        debug: isTruthy(clerkEnv.CLERK_TELEMETRY_DEBUG),
+      },
     });
 
     const requestState = await clerkClient.authenticateRequest(c.req.raw, {
@@ -103,7 +123,11 @@ export const clerkMiddleware = (options?: ClerkMiddlewareOptions): MiddlewareHan
       secretKey,
       publishableKey,
       machineSecretKey,
+      jwtKey,
+      domain,
       proxyUrl: derivedProxyUrl,
+      isSatellite,
+      signInUrl,
       acceptsToken: 'any',
     });
 
