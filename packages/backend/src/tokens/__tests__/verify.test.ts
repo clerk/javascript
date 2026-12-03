@@ -1,5 +1,5 @@
 import { http, HttpResponse } from 'msw';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { APIKey, IdPOAuthAccessToken, M2MToken } from '../../api';
 import { MachineTokenVerificationError, MachineTokenVerificationErrorCode } from '../../errors';
@@ -14,6 +14,7 @@ import {
   mockM2MJwtPayload,
   mockOAuthAccessTokenJwtPayload,
   pemEncodedPublicKey,
+  pemEncodedSignKey,
   signingJwks,
   someOtherPublicKey,
 } from '../../fixtures';
@@ -24,6 +25,7 @@ import {
 } from '../../fixtures/machine';
 import { signJwt } from '../../jwt/signJwt';
 import { server, validateHeaders } from '../../mock-server';
+import { runtime } from '../../runtime';
 import { JWT_CATEGORY_JWT_TEMPLATE, JWT_CATEGORY_M2M_TOKEN, JWT_CATEGORY_SESSION_TOKEN } from '../jwtCategories';
 import { verifyMachineAuthToken, verifyToken } from '../verify';
 
@@ -42,6 +44,35 @@ async function createSignedEs256SessionJwt() {
   const { data } = await signJwt({ ...mockJwtPayload }, ecSigningJwk, {
     algorithm: 'ES256',
     header: { typ: 'JWT', kid: mockEcJwk.kid, cat: JWT_CATEGORY_SESSION_TOKEN },
+  });
+  return data!;
+}
+
+async function createSignedRs384SessionJwt() {
+  const { data } = await signJwt({ ...mockJwtPayload }, pemEncodedSignKey, {
+    algorithm: 'RS384',
+    header: { typ: 'JWT', kid: 'ins_2GIoQhbUpy0hX7B2cVkuTMinXoD', cat: JWT_CATEGORY_SESSION_TOKEN },
+  });
+  return data!;
+}
+
+async function createRsaKeyPair(modulusLength: number) {
+  const { privateKey, publicKey } = await runtime.crypto.subtle.generateKey(
+    { name: 'RSASSA-PKCS1-v1_5', modulusLength, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' },
+    true,
+    ['sign', 'verify'],
+  );
+  const spki = new Uint8Array(await runtime.crypto.subtle.exportKey('spki', publicKey));
+  const body = btoa(String.fromCharCode(...spki));
+  const pem = `-----BEGIN PUBLIC KEY-----\n${body.match(/.{1,64}/g)!.join('\n')}\n-----END PUBLIC KEY-----`;
+  const signingJwk = await runtime.crypto.subtle.exportKey('jwk', privateKey);
+  return { body, pem, signingJwk };
+}
+
+async function createSignedSessionJwt(signingJwk: JsonWebKey, kid: string) {
+  const { data } = await signJwt({ ...mockJwtPayload }, signingJwk, {
+    algorithm: 'RS256',
+    header: { typ: 'JWT', kid, cat: JWT_CATEGORY_SESSION_TOKEN },
   });
   return data!;
 }
@@ -93,6 +124,62 @@ describe('tokens.verify(token, options)', () => {
     expect(data).toEqual(mockJwtPayload);
   });
 
+  describe('with a jwtKey', () => {
+    const kid = 'ins_jwt_key';
+    let keyA: Awaited<ReturnType<typeof createRsaKeyPair>>;
+    let keyB: Awaited<ReturnType<typeof createRsaKeyPair>>;
+    let tokenA: string;
+    let tokenB: string;
+
+    beforeAll(async () => {
+      [keyA, keyB] = await Promise.all([createRsaKeyPair(3072), createRsaKeyPair(3072)]);
+    });
+
+    beforeEach(async () => {
+      [tokenA, tokenB] = await Promise.all([
+        createSignedSessionJwt(keyA.signingJwk, kid),
+        createSignedSessionJwt(keyB.signingJwk, kid),
+      ]);
+    });
+
+    it('verifies a token signed by a 3072-bit key', async () => {
+      const { data, errors } = await verifyToken(tokenA, { jwtKey: keyA.pem });
+
+      expect(errors).toBeUndefined();
+      expect(data).toEqual(mockJwtPayload);
+    });
+
+    it('verifies only the token signed by its own key when two keys share a kid', async () => {
+      await expect(verifyToken(tokenA, { jwtKey: keyA.pem })).resolves.toMatchObject({ data: mockJwtPayload });
+      await expect(verifyToken(tokenB, { jwtKey: keyB.pem })).resolves.toMatchObject({ data: mockJwtPayload });
+
+      const { errors: errorsAB } = await verifyToken(tokenA, { jwtKey: keyB.pem });
+      const { errors: errorsBA } = await verifyToken(tokenB, { jwtKey: keyA.pem });
+      expect(errorsAB?.[0].reason).toBe('token-invalid-signature');
+      expect(errorsBA?.[0].reason).toBe('token-invalid-signature');
+    });
+
+    it.each([
+      ['a one-line PEM with literal \\n escapes', () => keyA.pem.replace(/\n/g, '\\n')],
+      ['a one-line PEM with literal \\r\\n escapes', () => keyA.pem.replace(/\n/g, '\\r\\n')],
+      ['a base64 body without PEM armor', () => keyA.body],
+      ['a one-line PEM wrapped in double quotes', () => `"${keyA.pem.replace(/\n/g, '\\n')}"`],
+      ['a PEM wrapped in single quotes', () => `'${keyA.pem}'`],
+      ['a base64url body', () => keyA.body.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')],
+    ])('verifies with %s', async (_label, jwtKey) => {
+      const { data, errors } = await verifyToken(tokenA, { jwtKey: jwtKey() });
+
+      expect(errors).toBeUndefined();
+      expect(data).toEqual(mockJwtPayload);
+    });
+
+    it.each(['not-a-public-key', 'not-a-key'])('rejects the jwtKey %s with token-invalid-signature', async jwtKey => {
+      const { errors } = await verifyToken(tokenA, { jwtKey });
+
+      expect(errors?.[0].reason).toBe('token-invalid-signature');
+    });
+  });
+
   describe('when a pinned jwtKey and secretKey are both set', () => {
     let jwksRequests: number;
 
@@ -104,6 +191,19 @@ describe('tokens.verify(token, options)', () => {
           return HttpResponse.json({ keys: [mockJwks.keys[0], mockEcJwk] });
         }),
       );
+    });
+
+    it('verifies an RS384 token with the pinned jwtKey without fetching JWKS', async () => {
+      const { data, errors } = await verifyToken(await createSignedRs384SessionJwt(), {
+        apiUrl: 'https://api.clerk.test',
+        jwtKey: pemEncodedPublicKey,
+        secretKey: 'a-valid-key',
+        skipJwksCache: true,
+      });
+
+      expect(errors).toBeUndefined();
+      expect(data).toEqual(mockJwtPayload);
+      expect(jwksRequests).toBe(0);
     });
 
     it.each([

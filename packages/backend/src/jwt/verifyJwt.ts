@@ -30,8 +30,9 @@ export async function hasValidSignature(jwt: Jwt, key: JsonWebKey | string): Pro
     return { data: false };
   }
 
+  let cryptoKey: CryptoKey | undefined;
   try {
-    const cryptoKey = await importKey(key, importParams, 'verify');
+    cryptoKey = await importKey(key, importParams, 'verify');
 
     const verified = await runtime.crypto.subtle.verify(
       signatureParams,
@@ -41,6 +42,9 @@ export async function hasValidSignature(jwt: Jwt, key: JsonWebKey | string): Pro
     );
     return { data: verified };
   } catch (error) {
+    if (typeof key === 'string' && !cryptoKey) {
+      return { data: false };
+    }
     return {
       errors: [
         new TokenVerificationError({

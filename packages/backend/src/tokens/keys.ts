@@ -63,8 +63,6 @@ function getRemoteCache(scope: string): RemoteJwksCache {
 
 const PEM_HEADER = '-----BEGIN PUBLIC KEY-----';
 const PEM_TRAILER = '-----END PUBLIC KEY-----';
-const RSA_PREFIX = 'MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA';
-const RSA_SUFFIX = 'IDAQAB';
 // The 27-byte P-256 SubjectPublicKeyInfo header, ending in 0x04 (an uncompressed point), followed by x || y.
 const P256_SPKI_PREFIX = 'MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE';
 const P256_SPKI_LENGTH = 27 + 64;
@@ -75,11 +73,11 @@ type LoadClerkJwkFromPemOptions = {
 };
 
 /**
- * Loads a local PEM key usually from process.env and transform it to JsonWebKey format.
+ * Loads a local PEM key usually from process.env. A P-256 key is transformed to JsonWebKey format, any other key is returned as a base64 SPKI body.
  * Derived fresh on every call: a cache keyed on `kid` (which comes from the untrusted token
  * header) served one instance's key to another instance's verifier, and derivation is cheap.
  */
-export function loadClerkJwkFromPem(params: LoadClerkJwkFromPemOptions): JsonWebKey {
+export function loadClerkJwkFromPem(params: LoadClerkJwkFromPemOptions): JsonWebKey | string {
   const { kid, pem } = params;
 
   if (!pem) {
@@ -90,21 +88,23 @@ export function loadClerkJwkFromPem(params: LoadClerkJwkFromPemOptions): JsonWeb
     });
   }
 
-  const body = pem
-    .replace(PEM_HEADER, '')
-    .replace(PEM_TRAILER, '')
-    .replace(/\\n|\s/g, '');
+  const body = spkiBodyFromPem(pem);
 
   if (body.startsWith(P256_SPKI_PREFIX)) {
     return p256JwkFromSpki(kid, body);
   }
 
-  const modulus = body.replace(RSA_PREFIX, '').replace(RSA_SUFFIX, '').replace(/\+/g, '-').replace(/\//g, '_');
+  return body;
+}
 
-  // https://datatracker.ietf.org/doc/html/rfc7517
-  // The 'local-' kid prefix distinguishes locally derived JWKs from remote ones.
-  const jwk: JsonWebKeyWithKid = { kid: `local-${kid}`, kty: 'RSA', alg: 'RS256', n: modulus, e: 'AQAB' };
-  return jwk;
+function spkiBodyFromPem(pem: string): string {
+  return pem
+    .replace(PEM_HEADER, '')
+    .replace(PEM_TRAILER, '')
+    .replace(/\\r|\\n|\s/g, '')
+    .replace(/-/g, '+')
+    .replace(/_/g, '/')
+    .replace(/[^A-Za-z0-9+/=]/g, '');
 }
 
 function p256JwkFromSpki(kid: string, body: string): JsonWebKey {
@@ -145,16 +145,20 @@ type LoadVerificationKeyOptions = LoadClerkJWKFromRemoteOptions & {
  * cannot verify the token's `alg`, never on a bad signature, so it keeps working while the instance signs with
  * a newer key type.
  */
-export async function loadVerificationKey(params: LoadVerificationKeyOptions): Promise<JsonWebKey> {
+export async function loadVerificationKey(params: LoadVerificationKeyOptions): Promise<JsonWebKey | string> {
   const { alg, pem, ...remoteOptions } = params;
   if (!pem) {
     return loadClerkJWKFromRemote(remoteOptions);
   }
 
-  const pinnedJwk = loadClerkJwkFromPem({ kid: remoteOptions.kid, pem });
+  const pinnedKey = loadClerkJwkFromPem({ kid: remoteOptions.kid, pem });
 
-  if (!remoteOptions.secretKey || !algs.includes(alg) || isKeyCompatibleWithAlgorithm(pinnedJwk, alg)) {
-    return pinnedJwk;
+  if (
+    !remoteOptions.secretKey ||
+    !algs.includes(alg) ||
+    isKeyCompatibleWithAlgorithm(typeof pinnedKey === 'string' ? { kty: 'RSA' } : pinnedKey, alg)
+  ) {
+    return pinnedKey;
   }
 
   const remoteJwk = await loadClerkJWKFromRemote(remoteOptions);
