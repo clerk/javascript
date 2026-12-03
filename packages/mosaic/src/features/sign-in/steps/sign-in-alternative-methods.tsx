@@ -3,21 +3,27 @@ import * as stylex from '@stylexjs/stylex';
 import type { Ref } from 'react';
 
 import { ProviderIcon } from '../../../blocks/provider-icon';
-import type { VerificationMethod } from '../../../blocks/verification';
 import { Button } from '../../../components/button';
 import { Card } from '../../../components/card';
 import { Icon } from '../../../components/icon';
 import { ProviderButton, ProviderButtonGroup } from '../../../components/provider-button';
 import { Text } from '../../../components/text';
+import type { IconComponent } from '../../../icons/glyph';
 import { fill, useMessages } from '../../../localization';
 import { useFlowAutoFocus } from '../../../primitives/flow/flow-step-context';
 import { styles } from '../sign-in.styles';
 import type { SignInProvider } from '../sign-in.types';
 
+interface SignInMethodOption {
+  id: string;
+  label: string;
+  icon: IconComponent;
+}
+
 interface SignInAlternativeMethodsProps {
   title: string;
   description: string;
-  methods: readonly VerificationMethod[];
+  methods: readonly SignInMethodOption[];
   pendingMethodId?: string;
   onSelectMethod: (id: string) => void;
   socialProviders: readonly SignInProvider[];
