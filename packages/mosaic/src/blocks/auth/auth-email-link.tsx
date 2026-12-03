@@ -3,6 +3,7 @@ import type { Ref } from 'react';
 
 import { Button } from '../../components/button';
 import { Card } from '../../components/card';
+import { Text } from '../../components/text';
 import { useFlowAutoFocus } from '../../primitives/flow/flow-step-context';
 import type { VerificationCodeResend } from '../verification';
 import { AuthIdentityPreview } from './auth-identity-preview';
@@ -50,22 +51,6 @@ export function AuthEmailLink({
           disabled={isPending}
           onEdit={onEditIdentifier}
         />
-        {resend ? (
-          <Card.Description>
-            {resend.text}{' '}
-            <Button
-              ref={ref}
-              type='button'
-              size='sm'
-              color='neutral'
-              variant='link'
-              disabled={resend.disabled || isPending}
-              onClick={resend.onClick}
-            >
-              {resend.label}
-            </Button>
-          </Card.Description>
-        ) : null}
       </Card.Header>
       <Card.Banner color='warning'>{notice}</Card.Banner>
       <Card.Banner
@@ -77,7 +62,7 @@ export function AuthEmailLink({
       {onCancel ? (
         <Card.Actions>
           <Button
-            ref={resend ? undefined : ref}
+            ref={ref}
             type='button'
             variant='outline'
             color='neutral'
@@ -87,6 +72,24 @@ export function AuthEmailLink({
             {messages.secondaryActionLabel}
           </Button>
         </Card.Actions>
+      ) : null}
+      {resend ? (
+        <Card.Footer>
+          <Text>
+            {resend.text}{' '}
+            <Button
+              ref={onCancel ? undefined : ref}
+              type='button'
+              size='sm'
+              color='neutral'
+              variant='link'
+              disabled={resend.disabled || isPending}
+              onClick={resend.onClick}
+            >
+              {resend.label}
+            </Button>
+          </Text>
+        </Card.Footer>
       ) : null}
     </>
   );

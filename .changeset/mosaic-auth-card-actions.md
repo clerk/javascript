@@ -2,7 +2,7 @@
 '@clerk/mosaic': minor
 ---
 
-**Breaking:** `SignIn`, `SignUp` and the verification method picker now render their buttons in `Card.Actions` and their "Don't have an account?", "Already have an account?" and "Get help" lines in `Card.Footer`, like the rest of the prebuilt components.
+**Breaking:** `SignIn`, `SignUp` and the verification method picker now render their buttons in `Card.Actions` and their "Don't have an account?", "Already have an account?", "Get help" and email link "Didn't receive a link?" lines in `Card.Footer`, like the rest of the prebuilt components.
 
 | Before                                                          | After                                   |
 | --------------------------------------------------------------- | --------------------------------------- |
