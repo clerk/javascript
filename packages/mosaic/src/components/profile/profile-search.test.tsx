@@ -5,17 +5,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { MosaicProvider } from '../../mosaic-provider';
 import { Dialog } from '../dialog';
+import { Panel } from '../panel';
 import { Section } from '../section';
 import type { ProfileNavProps } from './profile';
-import { Profile } from './profile';
+import { Profile } from '.';
 import { SearchTarget } from './profile-search-target';
-
-const pageTitles: Record<string, string> = {
-  account: 'Account',
-  security: 'Security',
-  billing: 'Billing',
-  usage: 'Usage',
-};
 
 const searchPages: NonNullable<ProfileNavProps['search']> = [
   {
@@ -109,33 +103,53 @@ function Surface({ initialPage = 'account', searchable = true }: { initialPage?:
         <Profile.NavItem value='billing'>Billing</Profile.NavItem>
         <Profile.NavItem value='usage'>Usage</Profile.NavItem>
       </Profile.Nav>
-      <Profile.Content pageTitle={pageTitles[page]}>
+      <Profile.Content>
         <Profile.ContentPanel value='account'>
-          <Rendered page='account'>
-            <Titled id='email'>Email addresses</Titled>
-            <Titled id='phone'>Phone numbers</Titled>
-          </Rendered>
+          <Panel.Root>
+            <Panel.Body>
+              <Panel.Title>Account</Panel.Title>
+              <Rendered page='account'>
+                <Titled id='email'>Email addresses</Titled>
+                <Titled id='phone'>Phone numbers</Titled>
+              </Rendered>
+            </Panel.Body>
+          </Panel.Root>
         </Profile.ContentPanel>
         <Profile.ContentPanel value='security'>
-          <Rendered page='security'>
-            <Titled id='password'>Password</Titled>
-            <Section.Root searchId='devices'>
-              <p>Devices list</p>
-            </Section.Root>
-            <Section.Root>
-              <SearchTarget id='recovery'>
-                <h3>Recovery codes</h3>
-              </SearchTarget>
-            </Section.Root>
-          </Rendered>
+          <Panel.Root>
+            <Panel.Body>
+              <Panel.Title>Security</Panel.Title>
+              <Rendered page='security'>
+                <Titled id='password'>Password</Titled>
+                <Section.Root searchId='devices'>
+                  <p>Devices list</p>
+                </Section.Root>
+                <Section.Root>
+                  <SearchTarget id='recovery'>
+                    <h3>Recovery codes</h3>
+                  </SearchTarget>
+                </Section.Root>
+              </Rendered>
+            </Panel.Body>
+          </Panel.Root>
         </Profile.ContentPanel>
         <Profile.ContentPanel value='billing'>
-          <Rendered page='billing'>Billing page</Rendered>
+          <Panel.Root>
+            <Panel.Body>
+              <Panel.Title>Billing</Panel.Title>
+              <Rendered page='billing'>Billing page</Rendered>
+            </Panel.Body>
+          </Panel.Root>
         </Profile.ContentPanel>
         <Profile.ContentPanel value='usage'>
-          <Rendered page='usage'>
-            <UsagePage />
-          </Rendered>
+          <Panel.Root>
+            <Panel.Body>
+              <Panel.Title>Usage</Panel.Title>
+              <Rendered page='usage'>
+                <UsagePage />
+              </Rendered>
+            </Panel.Body>
+          </Panel.Root>
         </Profile.ContentPanel>
       </Profile.Content>
     </Profile.Root>
@@ -260,7 +274,7 @@ describe('Profile search', () => {
     await user.type(screen.getByRole('combobox', { name: 'Search' }), 'zzz');
 
     expect(screen.queryByRole('option')).not.toBeInTheDocument();
-    expect(screen.getByText('No results')).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('No results');
   });
 
   it('renders no page but the open one while searching', async () => {
@@ -387,13 +401,10 @@ describe('Profile search', () => {
     await user.type(screen.getByRole('combobox', { name: 'Search' }), 'phone');
     await user.click(screen.getByRole('option', { name: 'Phone numbers' }));
     act(() => {
-      document
-        .querySelector('.cl-profile-search-highlight')
-        ?.dispatchEvent(new Event('animationend', { bubbles: true }));
+      targetOf('Phone numbers').dispatchEvent(new Event('animationend', { bubbles: true }));
     });
 
     expect(targetOf('Phone numbers')).not.toHaveAttribute('data-highlighted');
-    expect(document.querySelector('.cl-profile-search-highlight')).toBeNull();
   });
 
   it('keeps the highlight when an animation inside the target ends', async () => {
@@ -530,12 +541,12 @@ describe('Profile search', () => {
           }
           Object.defineProperty(target, 'offsetWidth', { configurable: true, value: width });
           Object.defineProperty(target, 'offsetHeight', { configurable: true, value: 600 });
-          this.callback([], this as unknown as ResizeObserver);
+          this.callback([], this);
         }
         disconnect() {}
         unobserve() {}
       }
-      globalThis.ResizeObserver = FakeResizeObserver as unknown as typeof ResizeObserver;
+      globalThis.ResizeObserver = FakeResizeObserver;
     }
 
     it.each([

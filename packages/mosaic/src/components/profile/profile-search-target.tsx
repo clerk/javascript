@@ -6,7 +6,6 @@ import { useMachine } from '../../machine/use-machine';
 import { useRender } from '../../primitives/utils';
 import type { MosaicComponentProps } from '../../props';
 import { mergeStyleProps, themeProps } from '../../props';
-import { reset } from '../../styles/reset.styles';
 import { ProfileContext } from './profile.context';
 import { styles } from './profile-search.styles';
 
@@ -52,6 +51,15 @@ export function useSearchTarget(id: string | undefined) {
     [key, registerTarget],
   );
   const highlighted = key !== null && search?.highlightedTarget === key;
+  const clearHighlight = search?.clearHighlight;
+  const onAnimationEnd = React.useCallback(
+    (event: React.AnimationEvent<HTMLElement>) => {
+      if (event.target === event.currentTarget) {
+        clearHighlight?.();
+      }
+    },
+    [clearHighlight],
+  );
 
   function props<Rest extends Record<string, unknown>>(styleProps: ReturnType<typeof stylex.props>, rest: Rest) {
     if (key === null) {
@@ -61,27 +69,16 @@ export function useSearchTarget(id: string | undefined) {
       themeProps('profile-search-target'),
       stylex.props(styles.target, highlighted && styles.targetHighlighted),
       styleProps,
-      { tabIndex: -1, 'data-highlighted': highlighted ? '' : undefined },
+      {
+        tabIndex: -1,
+        'data-highlighted': highlighted ? '' : undefined,
+        onAnimationEnd: highlighted ? onAnimationEnd : undefined,
+      },
       rest,
     );
   }
 
   return { ref, props };
-}
-
-export function SearchHighlight() {
-  const search = React.useContext(ProfileContext)?.search;
-  if (!search?.highlightedTarget) {
-    return null;
-  }
-  return (
-    <div
-      key={search.highlightedTarget}
-      aria-hidden
-      onAnimationEnd={search.clearHighlight}
-      {...mergeStyleProps(themeProps('profile-search-highlight'), stylex.props(reset.base, styles.highlight))}
-    />
-  );
 }
 
 export const SearchPageContext = React.createContext<string | null>(null);
