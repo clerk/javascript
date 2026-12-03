@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 
+import { ApplicationLogo, type ApplicationLogoProps } from '../../blocks/application-logo';
 import { Button } from '../../components/button';
 import { Card } from '../../components/card';
 import { Flow } from '../../components/flow';
@@ -19,6 +20,7 @@ export interface TaskChooseOrganizationViewProps extends Omit<
 > {
   step: TaskChooseOrganizationStep;
   renderBranding?: boolean;
+  applicationLogo?: ApplicationLogoProps;
   identifier?: string;
   error?: string;
   createSteps?: ReactNode;
@@ -28,18 +30,29 @@ export interface TaskChooseOrganizationViewProps extends Omit<
 
 type ChooseStepProps = Omit<
   TaskChooseOrganizationViewProps,
-  'step' | 'renderBranding' | 'identifier' | 'createSteps' | 'onSignOut'
+  'step' | 'renderBranding' | 'applicationLogo' | 'identifier' | 'createSteps' | 'onSignOut'
 >;
 
-export function TaskChooseOrganizationView({ renderBranding = true, ...props }: TaskChooseOrganizationViewProps) {
+export function TaskChooseOrganizationView({
+  renderBranding = true,
+  applicationLogo,
+  ...props
+}: TaskChooseOrganizationViewProps) {
   return (
-    <Card.Root renderBranding={renderBranding}>
+    <Card.Root
+      density='relaxed'
+      renderBranding={renderBranding}
+    >
+      {applicationLogo ? <ApplicationLogo {...applicationLogo} /> : null}
       <TaskChooseOrganizationSteps {...props} />
     </Card.Root>
   );
 }
 
-export type TaskChooseOrganizationStepsProps = Omit<TaskChooseOrganizationViewProps, 'renderBranding'>;
+export type TaskChooseOrganizationStepsProps = Omit<
+  TaskChooseOrganizationViewProps,
+  'renderBranding' | 'applicationLogo'
+>;
 
 export function TaskChooseOrganizationSteps({
   step,

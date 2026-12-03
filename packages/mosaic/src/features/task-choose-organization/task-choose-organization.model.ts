@@ -2,6 +2,7 @@ import { buildTaskUrl } from '@clerk/shared/internal/clerk-js/sessionTasks';
 import { useClerk, useOrganizationCreationDefaults, useSession, useUser } from '@clerk/shared/react';
 import type { DecorateUrl, SessionResource, TaskChooseOrganizationProps } from '@clerk/shared/types';
 
+import { applicationLogo } from '../../blocks/application-logo';
 import { useMosaicEnvironment } from '../../hooks/use-mosaic-environment';
 import { useMosaicRouter } from '../../hooks/use-mosaic-router';
 import { useCreateOrganizationModel } from '../create-organization/create-organization.model';
@@ -83,6 +84,7 @@ export function useTaskChooseOrganizationModel({
     status: 'ready',
     applicationName: environment.displayConfig.applicationName,
     renderBranding: environment.displayConfig.branded,
+    applicationLogo: applicationLogo(environment.displayConfig),
     hidePersonal: true,
     ...entries,
     organizationsLoading: entries.organizationsLoading || creationDefaults.isLoading,

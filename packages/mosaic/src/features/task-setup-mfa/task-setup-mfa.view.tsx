@@ -1,5 +1,6 @@
 import * as stylex from '@stylexjs/stylex';
 
+import { ApplicationLogo, type ApplicationLogoProps } from '../../blocks/application-logo';
 import { Button, SubmitButton } from '../../components/button';
 import { Card } from '../../components/card';
 import { Flow, type FlowDirection } from '../../components/flow';
@@ -57,6 +58,7 @@ export interface TaskSetupMfaViewProps {
   step: TaskSetupMfaStep;
   direction: FlowDirection;
   renderBranding: boolean;
+  applicationLogo?: ApplicationLogoProps;
   reverification: ReverificationController;
   select: TaskSetupMfaSelectProps;
   sms: UserProfileAddSmsViewProps;
@@ -72,7 +74,11 @@ const icons = {
 
 export function TaskSetupMfaView(props: TaskSetupMfaViewProps) {
   return (
-    <Card.Root renderBranding={props.renderBranding}>
+    <Card.Root
+      density='relaxed'
+      renderBranding={props.renderBranding}
+    >
+      {props.applicationLogo ? <ApplicationLogo {...props.applicationLogo} /> : null}
       <Flow.Root
         value={props.step}
         direction={props.direction}
