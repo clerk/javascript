@@ -441,7 +441,13 @@ export function useSignUpModel({
 
   const next = (resource: SignUpFutureResource): SignUpNextStep => {
     const step = getSignUpNextStep(resource);
-    return step.type === 'fields' && !continueCanSatisfy(resource, providerIds) ? { type: 'unknown' } : step;
+    if (step.type === 'fields' && !continueCanSatisfy(resource, providerIds)) {
+      return { type: 'unknown' };
+    }
+    if (step.type === 'unknown' && resource.unverifiedFields.includes('web3_wallet')) {
+      return { type: 'start' };
+    }
+    return step;
   };
 
   const sessionPhase = (): AuthSessionPhase<SignUpTaskKey> => {
@@ -680,12 +686,11 @@ export function useSignUpModel({
     if (signedIn) {
       return completedSignIn(signedIn.__internal_future, 'wallet');
     }
-    const signedUp = await client.signUp
-      .authenticateWithWeb3({ ...wallet, unsafeMetadata, legalAccepted: legalAccepted || undefined })
-      .catch(async (cause: unknown) => {
-        await run(() => signUp.reset());
-        throw cause;
-      });
+    const signedUp = await client.signUp.authenticateWithWeb3({
+      ...wallet,
+      unsafeMetadata,
+      legalAccepted: legalAccepted || undefined,
+    });
     return next(signedUp.__internal_future);
   };
 
@@ -789,7 +794,8 @@ export function useSignUpModel({
           await clerk.setActive({ session: sessionId, navigate });
           return;
         }
-        await run(() => signUp.finalize({ navigate }));
+        const current = clerk.__internal_state.signUpSignal().signUp ?? signUp;
+        await run(() => current.finalize({ navigate }));
       },
       // As in legacy: a return opens a task under sign-up and lands after sign-in, and a wallet sends a task to sign-in and lands after sign-up.
       finalizeSignIn: async ({ from, session }) => {

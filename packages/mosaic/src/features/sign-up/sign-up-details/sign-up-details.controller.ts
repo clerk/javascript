@@ -270,7 +270,8 @@ export function useSignUpDetailsController(
     loading: solanaWallets.status === 'loading' && walletsInHand === undefined,
     pendingWalletId: providerActions.pendingKey,
     isDisabled: isPending,
-    globalErrorMessage: providerActions.error ?? (solanaWallets.status === 'error' ? genericError : undefined),
+    globalErrorMessage:
+      providerActions.error ?? globalErrorMessage ?? (solanaWallets.status === 'error' ? genericError : undefined),
     onSelectWallet: name => selectWeb3(walletPicker.id, name),
     onBack: () => {
       providerActions.reset();

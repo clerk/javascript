@@ -802,7 +802,7 @@ export function signUpHandlers(
     }
     const address = walletAddress(identifier);
     if (!state.signUp.existingWallets.includes(address)) {
-      return rejected('form_identifier_not_found', "Couldn't find your account.", 'identifier');
+      return clientError(rejected('form_identifier_not_found', "Couldn't find your account.", 'identifier'));
     }
     walletSignIns.started += 1;
     const signIn = fapiSignIn({
@@ -1128,12 +1128,11 @@ export function signUpHandlers(
           ...signUp,
           verifications: { ...signUp.verifications, [field]: { ...pending, attempts, ...spent } },
         });
-        return isWeb3
-          ? rejected('form_incorrect_signature', 'Incorrect signature')
-          : HttpResponse.json(
-              { errors: [formError('form_code_incorrect', 'Incorrect code', 'code')], meta: { client: state.client } },
-              { status: 422 },
-            );
+        return clientError(
+          isWeb3
+            ? rejected('form_incorrect_signature', 'Incorrect signature')
+            : rejected('form_code_incorrect', 'Incorrect code', 'code'),
+        );
       }
       const { nonce: _nonce, message: _message, ...attempted } = pending;
       return store(
