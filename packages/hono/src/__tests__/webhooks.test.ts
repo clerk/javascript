@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
 import { verifyWebhook } from '../webhooks';
 
-const signingSecret = 'whsec_MfKQ9r8GKYqrTwjUPD8ILPZIo2LaLaSw';
+const signingSecret = `whsec_${btoa('clerk-hono-webhook-test-secret')}`;
 const payload = JSON.stringify({ type: 'user.created', data: { id: 'user_123' }, object: 'event' });
 
 const signedRequest = async () => {
