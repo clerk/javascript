@@ -26,63 +26,81 @@ chart. Import it after `styles.css`, into the same cascade layer:
 @import '@clerk/mosaic/chart.css' layer(components);
 ```
 
-`Chart.useBarChart` takes rows, a category key and series that each name a color, and returns the
-chart for `Chart.Root`. Each part renders a sensible default with no children, so a full chart is
-one line per part. Define `series` and `index` at module level or memoize them.
+`BarChart.Root` takes rows, a category key and series that each name a color. With no children it
+draws the whole chart: the legend, a grid, the bars, both axes and the tooltip. Define `series` and
+`index` at module level or memoize them.
 
 ```tsx
-import { Chart, type ChartSeries } from '@clerk/mosaic/components/chart';
+import { BarChart, type ChartSeries } from '@clerk/mosaic/components/chart';
 
 const series: ChartSeries<Day>[] = [{ key: 'agents', label: 'Active agents', color: 1, value: day => day.agents }];
 const getDay = (day: Day) => day.date;
 
 function ActiveAgents({ days }: { days: Day[] }) {
-  const chart = Chart.useBarChart({ data: days, series, index: getDay });
   return (
-    <Chart.Root
-      chart={chart}
+    <BarChart.Root
       aria-label='Active agents by day'
-    >
-      <Chart.Grid />
-      <Chart.Bars />
-      <Chart.YAxis />
-      <Chart.XAxis ticks='calendar' />
-      <Chart.Selection />
-    </Chart.Root>
+      data={days}
+      index={getDay}
+      series={series}
+    />
   );
 }
 ```
 
-One series needs no legend: the tooltip and the screen reader announcement name it by its `label`,
-as in `Nov 24, 2026, Active agents 53`. Add `Chart.Legend` once a chart has two series or a
-projection.
+One series needs no legend, so the default layout shows it only from two entries: the tooltip and the
+screen reader announcement name a lone series by its `label`, as in `Nov 24, 2026, Active agents 53`.
 
 Each series names its color: a palette slot from `1` to `6`, which reads `--cl-color-chart-<n>`, or
 any CSS color. The legend, the bars and the tooltip read that one field, so filtering the list never
 recolors the series that remain.
 
-Besides `data`, `index` and `series`, the hook takes `highlight`, `projection`, `formatValue`,
-`formatCategory`, `categoryGap`, `margin`, `selection`, `onSelectionChange` and `onActivate`. Keys in
-UTC date form, such as `2026-01-05`, format as dates; pass `formatCategory` for anything else, such
-as a month. The default `margin` leaves room for both axes, so pass a smaller one when you leave an
-axis out.
+Besides `data`, `index` and `series`, the chart takes `highlight`, `projection`, `tooltip`,
+`formatValue`, `formatCategory`, `categoryGap`, `margin`, `selection`, `onSelectionChange`,
+`onActivate`, `height`, `renderEmptyState` and `onRenderError`. Keys in UTC date form, such as
+`2026-01-05`, format as dates; pass `formatCategory` for anything else, such as a month.
 
-Children customize a part. `Chart.Tooltip` takes a render function that receives
-`{ active, heading, metrics, rows }`, and `Chart.Legend` takes one that renders each item's label.
-`Chart.Grid`, `Chart.YAxis` and `Chart.XAxis` take the primitive's render functions. Outside a chart,
-`Chart.Legend items={chart.legend}` places the legend elsewhere, such as beside an Export button.
+### Layout
+
+Children replace the default layout. `BarChart.Legend` goes anywhere, such as in a row beside an action,
+and `BarChart.Plot` holds the layers drawn on the plot, in paint order. Each axis reserves its own room
+beside the plot, so leaving one out needs no `margin`. Leaving out `BarChart.Tooltip` gives a chart that
+takes no focus, such as a preview.
+
+The `tooltip` prop renders the tooltip body from `{ active, heading, metrics, rows }`, typed from
+`data`. `BarChart.Legend` takes a function that renders each item's label, and `BarChart.Grid`,
+`BarChart.YAxis` and `BarChart.XAxis` take the primitive's render functions.
 
 ```tsx
-<Chart.Tooltip<ActiveBar<Day>>>
-  {({ active, heading, metrics, rows }) => (
-    <Chart.TooltipContent
-      heading={heading}
-      metrics={[...metrics, { label: 'Previous day', value: active.datum.previous }]}
-      rows={rows}
+<BarChart.Root
+  aria-label='Weekly active users'
+  data={weeks}
+  index={getWeek}
+  series={series}
+  tooltip={({ active, ...content }) => (
+    <BarChart.TooltipContent
+      {...content}
+      metrics={[...content.metrics, { label: 'Active users', value: total(active.datum) }]}
     />
   )}
-</Chart.Tooltip>
+>
+  <header>
+    <BarChart.Legend />
+    <Button variant='outline'>Export</Button>
+  </header>
+  <BarChart.Plot>
+    <BarChart.Grid />
+    <BarChart.Bars />
+    <BarChart.XAxis ticks='calendar' />
+    <BarChart.Tooltip />
+  </BarChart.Plot>
+</BarChart.Root>
 ```
+
+<Story
+  name='CustomLayout'
+  storyModule={ChartStories}
+/>
 
 ### Few bars
 
@@ -96,8 +114,9 @@ each month.
 
 ### Projection
 
-A projected total for one row, drawn as an opaque neutral fill with a dashed outline when it rises
-above the row's bar. A `label` adds it to the legend, the tooltip and the announcement.
+A projected total for one row, named by its category key, drawn as an opaque neutral fill with a
+dashed outline when it rises above the row's bar. A `label` adds it to the legend, the tooltip and the
+announcement.
 
 <Story
   name='Projection'
@@ -145,7 +164,7 @@ dimming stays after the pointer leaves. Hovering shows the band and tooltip and 
 ### Empty
 
 Without rows the chart shows an `EmptyState` over the plot and sets `data-state="empty"`. Replace it
-with `renderEmptyState` on `Chart.Root`. Loading is the owner's: render a `Skeleton` of the same
+with `renderEmptyState`. Loading is the owner's: render a `Skeleton` of the same
 `height`.
 
 <Story
@@ -175,21 +194,20 @@ when it changes.
 
 ## Parts
 
-| Part                      | Class                          | Description                                                                                                                                                                      |
-| ------------------------- | ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Chart.Root`              | `.cl-chart`                    | The legend above the plot (`.cl-chart-plot`). Sets the series colors and owns the empty and error states.                                                                        |
-| `Chart.Legend`            | `.cl-chart-legend`             | The series top to bottom as drawn, then a labelled projection as a dashed entry. Items are `.cl-chart-legend-item`.                                                              |
-| `Chart.Grid`              | `.cl-chart-grid`               | Dotted lines (`.cl-chart-grid-line`) at the Y ticks, below the bars.                                                                                                             |
-| `Chart.YLine`             | `.cl-chart-y-line`             | A solid line at a value, such as zero.                                                                                                                                           |
-| `Chart.Bars`              | `.cl-chart-bars`               | The Canvas, above the hover band. Defaults to `Chart.Bar`, `Chart.ProjectionOutline` and a zero line.                                                                            |
-| `Chart.Bar`               | `.cl-chart-bar`                | The hidden element the Canvas reads for color and geometry.                                                                                                                      |
-| `Chart.ProjectionOutline` | `.cl-chart-projection-outline` | A dashed outline around the projected total, painted from this hidden element's `stroke` and `stroke-dasharray`.                                                                 |
-| `Chart.YAxis`             | `.cl-chart-y-axis`             | Value labels (`Chart.YTick`, `.cl-chart-y-tick`).                                                                                                                                |
-| `Chart.XAxis`             | `.cl-chart-x-axis`             | Category labels (`Chart.XTick`, `.cl-chart-x-tick`).                                                                                                                             |
-| `Chart.Selection`         | `.cl-chart-selection`          | Pointer and keyboard selection. Defaults to `Chart.Cursor` and `Chart.Tooltip`.                                                                                                  |
-| `Chart.Cursor`            | `.cl-chart-cursor`             | The hover band, behind the bars.                                                                                                                                                 |
-| `Chart.Tooltip`           | `.cl-chart-tooltip`            | The tooltip surface. Defaults to `Chart.TooltipContent` with one row per series. Takes `side`, `sideOffset`, `collisionPadding`, `collisionBoundary` and `pinned`.               |
-| `Chart.TooltipContent`    | `.cl-chart-tooltip-content`    | Heading (`.cl-chart-tooltip-heading`), metrics (`.cl-chart-tooltip-metric`), rows (`.cl-chart-tooltip-row`) and a footer (`.cl-chart-tooltip-footer`) that wraps to their width. |
+| Part                         | Class                          | Description                                                                                                                                                                                                      |
+| ---------------------------- | ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `BarChart.Root`              | `.cl-chart`                    | A column of the legend and the plot. Sets the series colors and reflects the state.                                                                                                                              |
+| `BarChart.Plot`              | `.cl-chart-plot`               | The drawn layers. Defaults to the grid, bars, both axes and the tooltip, and owns the empty and error states.                                                                                                    |
+| `BarChart.Legend`            | `.cl-chart-legend`             | The series top to bottom as drawn, then a labelled projection as a dashed entry. Items are `.cl-chart-legend-item`.                                                                                              |
+| `BarChart.Grid`              | `.cl-chart-grid`               | Dotted lines (`.cl-chart-grid-line`) at the Y ticks, below the bars.                                                                                                                                             |
+| `BarChart.YLine`             | `.cl-chart-y-line`             | A solid line at a value, such as zero.                                                                                                                                                                           |
+| `BarChart.Bars`              | `.cl-chart-bars`               | The Canvas, above the hover band. Defaults to `BarChart.Bar`, `BarChart.ProjectionOutline` and a zero line.                                                                                                      |
+| `BarChart.Bar`               | `.cl-chart-bar`                | The hidden element the Canvas reads for color and geometry.                                                                                                                                                      |
+| `BarChart.ProjectionOutline` | `.cl-chart-projection-outline` | A dashed outline around the projected total, painted from this hidden element's `stroke` and `stroke-dasharray`.                                                                                                 |
+| `BarChart.YAxis`             | `.cl-chart-y-axis`             | Value labels (`BarChart.YTick`, `.cl-chart-y-tick`).                                                                                                                                                             |
+| `BarChart.XAxis`             | `.cl-chart-x-axis`             | Category labels (`BarChart.XTick`, `.cl-chart-x-tick`).                                                                                                                                                          |
+| `BarChart.Tooltip`           | `.cl-chart-tooltip`            | Pointer and keyboard selection (`.cl-chart-selection`), the hover band (`.cl-chart-cursor`) and the tooltip surface. Takes `cursor`, `side`, `sideOffset`, `collisionPadding`, `collisionBoundary` and `pinned`. |
+| `BarChart.TooltipContent`    | `.cl-chart-tooltip-content`    | Heading (`.cl-chart-tooltip-heading`), metrics (`.cl-chart-tooltip-metric`), rows (`.cl-chart-tooltip-row`) and a footer (`.cl-chart-tooltip-footer`) that wraps to their width.                                 |
 
 ## Styling
 

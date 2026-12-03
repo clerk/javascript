@@ -2,7 +2,6 @@
 
 import * as stylex from '@stylexjs/stylex';
 import React from 'react';
-import { createPortal } from 'react-dom';
 
 import type { MosaicElementProps } from '../../props';
 import { mergeStyleProps, themeProps } from '../../props';
@@ -41,8 +40,8 @@ export interface ChartLegendProps extends Omit<MosaicElementProps<'ul'>, 'childr
 }
 
 /**
- * A row of swatch and label pairs. Inside `Chart.Root` it reads the chart's series and renders
- * above the plot. Elsewhere it takes `items`, so it renders in a card header or beside a skeleton.
+ * A row of swatch and label pairs. Inside a chart it lists the chart's series, wherever the layout
+ * places it. Elsewhere it takes `items`, such as beside a skeleton.
  */
 export const ChartLegend = React.forwardRef<HTMLUListElement, ChartLegendProps>(function ChartLegend(
   { items, children, xstyle, ...rest },
@@ -51,9 +50,9 @@ export const ChartLegend = React.forwardRef<HTMLUListElement, ChartLegendProps>(
   const chart = React.useContext(ChartStyleContext);
   const entries = items ?? chart?.style.legend;
   if (!entries) {
-    throw new Error('<Chart.Legend> needs `items` outside <Chart.Root>');
+    throw new Error('<Legend> needs `items` outside a chart root, such as <BarChart.Root>');
   }
-  const legend = (
+  return (
     <ul
       ref={ref}
       {...mergeStyleProps(themeProps('chart-legend'), stylex.props(reset.base, legendStyles.root, xstyle), rest)}
@@ -95,11 +94,6 @@ export const ChartLegend = React.forwardRef<HTMLUListElement, ChartLegendProps>(
       })}
     </ul>
   );
-  if (!chart) {
-    return legend;
-  }
-  // Rendered from inside the plot, but placed above it: the plot's layers cover the whole plot box.
-  return chart.legendHost ? createPortal(legend, chart.legendHost) : null;
 });
 
 export interface ChartTooltipContentProps extends Omit<MosaicElementProps<'div'>, 'children'> {

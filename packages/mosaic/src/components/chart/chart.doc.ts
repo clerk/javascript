@@ -1,10 +1,9 @@
 import type { ComponentDoc } from '../../docs-schema';
+import type { BarChartRootProps } from './bars/bar-chart-root';
 import type { ChartBarProps, ChartBarsProps, ChartProjectionOutlineProps } from './bars/chart-bars';
 import type { ChartLegendProps, ChartTooltipContentProps } from './chart';
 import type {
-  ChartCursorProps,
   ChartGridProps,
-  ChartSelectionProps,
   ChartTooltipProps,
   ChartXAxisProps,
   ChartXTickProps,
@@ -12,18 +11,19 @@ import type {
   ChartYLineProps,
   ChartYTickProps,
 } from './chart-parts';
-import type { ChartRootProps } from './chart-root';
+import type { ChartPlotProps } from './chart-root';
 
 export default {
-  name: 'Chart',
+  name: 'BarChart',
   description:
-    'Styled charts: the parts of the headless `Chart` primitive with Mosaic styles applied, plus `Chart.Legend` and `Chart.TooltipContent`. `Chart.useBarChart` takes rows, a category key and series that each name a color, and returns the chart for `Chart.Root`. Each part renders a sensible default with no children: a dotted grid, formatted ticks, the bars with their projection and zero line, the hover band behind the bars, and a tooltip with one row per series. `Chart.Root` sets each series color, reflects `data-chart` and `data-state` (`ready`, `empty` or `error`), shows the empty state and offers a retry when the Canvas fails. A series color is a palette slot `1` to `6`, which reads `--cl-color-chart-<n>`, or any CSS color. Its styles and palette ship in `@clerk/mosaic/chart.css`, not `styles.css`. Import that sheet into the same cascade layer as `styles.css`.',
+    'Styled charts on the headless `Chart` primitive. `BarChart.Root` takes rows, a category key and series that each name a color. With no children it draws the whole chart: the legend, a dotted grid, the bars with their projection and zero line, both axes, and a tooltip with one row per series behind a hover band. Children replace that layout: `BarChart.Legend` goes anywhere, and `BarChart.Plot` holds the drawn layers. Each axis reserves its own room beside the plot. The chart sets each series color, reflects `data-chart` and `data-state` (`ready`, `empty` or `error`), shows the empty state and offers a retry when the Canvas fails. A series color is a palette slot `1` to `6`, which reads `--cl-color-chart-<n>`, or any CSS color. Its styles and palette ship in `@clerk/mosaic/chart.css`, not `styles.css`. Import that sheet into the same cascade layer as `styles.css`.',
   useFor: [
     'a stacked bar chart over a category or time axis',
     'bars with values above and below zero, such as sign-ups and churn',
     'a chart that dims every bar but the selected period or series',
     'a projected total for the current period',
-    'a chart legend placed outside the chart, such as in a card header beside an action',
+    'a chart legend in a row beside an action, such as Export',
+    'a preview chart without a tooltip or an axis',
     'a custom chart tooltip with a total, a change badge or a banner',
   ],
   keywords: [
@@ -42,7 +42,7 @@ export default {
   practices: [
     {
       do: true,
-      text: 'Write the parts in paint order: `Chart.Legend`, `Chart.Grid`, `Chart.Bars`, `Chart.YAxis`, `Chart.XAxis`, then `Chart.Selection` last.',
+      text: 'Start from `<BarChart.Root />` with no children. Add children only to change the layout, and write the `BarChart.Plot` layers in paint order: `BarChart.Grid`, `BarChart.Bars`, `BarChart.YAxis`, `BarChart.XAxis`, then `BarChart.Tooltip` last.',
     },
     {
       do: true,
@@ -55,15 +55,11 @@ export default {
     },
     {
       do: true,
-      text: 'Fold anything past eight series into one "Other" series. The hook throws on a ninth series and on a repeated key.',
+      text: 'Fold anything past eight series into one "Other" series. The chart throws on a ninth series and on a repeated key.',
     },
     {
       do: true,
-      text: 'Pass `margin` to `Chart.useBarChart` when you leave out an axis. The default leaves room for both.',
-    },
-    {
-      do: true,
-      text: 'Leave out `Chart.Selection` for a decorative chart. It then has no tooltip and takes no focus.',
+      text: 'Leave out `BarChart.Tooltip` for a decorative chart, such as a preview. It then takes no focus.',
     },
     {
       do: true,
@@ -76,13 +72,51 @@ export default {
     { do: false, text: 'Use the status colors for series. They mean success, failure and warning.' },
   ],
   parts: {
-    'Chart.Root': {
+    'BarChart.Root': {
       description:
-        'A column (`cl-chart`) with the legend above the plot (`cl-chart-plot`, the headless root). Carries `data-chart="bar"` and `data-state`. Sets `--_cl-chart-series-<i>` for each series, covers the plot with `cl-chart-empty` without rows, and with `cl-chart-error`, a negative `Banner` with a retry, when the Canvas fails. The legend is left out in the error state.',
+        'A column (`cl-chart`) of the legend and the plot. Carries `data-chart="bar"` and `data-state`, and sets `--_cl-chart-series-<i>` for each series.',
       slot: 'cl-chart',
       props: {
-        chart: { type: 'ChartInstance', doc: 'The result of `Chart.useBarChart`.' },
+        data: { type: 'readonly TDatum[]', doc: 'The rows, one per category.' },
+        index: {
+          type: '(datum: TDatum, index: number) => string',
+          doc: 'Returns a unique, stable category key. Define it at module level or memoize it.',
+        },
+        series: {
+          type: 'readonly ChartSeries<TDatum>[]',
+          doc: 'Stack order, bottom first: `{ key, label, color, value, description?, negative? }`. Define it at module level or memoize it.',
+        },
         'aria-label': { type: 'string', doc: 'Names the chart for assistive technology.' },
+        highlight: {
+          type: 'BarChartHighlight | null',
+          doc: '`{ category?, section?, series? }`. Keeps the matching bars at full strength and dims the rest.',
+        },
+        projection: {
+          type: 'BarChartProjection',
+          doc: '`{ category, value, label?, description? }`. A projected total for the row with that category key. `label` names it in the legend and tooltip.',
+        },
+        tooltip: {
+          type: '(tooltip: ChartTooltipData<ActiveBar<TDatum>>) => React.ReactNode',
+          doc: 'Renders the tooltip body from `{ active, heading, metrics, rows }`. Return null to hide it.',
+          default: '`BarChart.TooltipContent` with the heading, metrics and rows',
+        },
+        onActivate: {
+          type: '(active: ActiveBar<TDatum>, event) => void',
+          doc: 'Called on click, Enter or Space. Makes the plot a button.',
+        },
+        formatValue: {
+          type: "(value: number, place: 'axis' | 'tooltip') => string",
+          doc: 'Formats a value for an axis tick or a tooltip row and announcement.',
+        },
+        formatCategory: {
+          type: "(key: string, place: 'axis' | 'tooltip') => string",
+          doc: 'Formats a category key.',
+          default: 'a UTC date key as a date, any other key as is',
+        },
+        margin: {
+          type: 'Partial<ChartMargin>',
+          doc: 'Overrides the room around the plot. Each axis reserves its own by default.',
+        },
         height: { type: 'number | string', doc: 'Total height, legend included.', default: '320' },
         renderEmptyState: {
           type: '() => React.ReactNode',
@@ -92,17 +126,34 @@ export default {
           type: '(error: Error) => void',
           doc: 'Called when the Canvas fails to paint, before the built-in retry appears.',
         },
+        children: {
+          type: 'React.ReactNode',
+          doc: 'The layout: `BarChart.Legend`, `BarChart.Plot` and anything beside them.',
+          default: 'the legend from two entries, then `BarChart.Plot`',
+        },
       },
     },
-    'Chart.Legend': {
+    'BarChart.Plot': {
       description:
-        'A `ul` of swatch and label pairs. Inside `Chart.Root` it lists the chart series top to bottom as the bars draw (the stack above zero from its top, then `negative` series from the zero line down), then a labelled projection as a dashed entry, above the plot. Elsewhere it takes `items`, such as `chart.legend`. Each item is `cl-chart-legend-item` with `data-series`, and `data-described` when it has a description, which makes it a focusable tooltip trigger. Swatches are `cl-chart-swatch` with `data-swatch`.',
+        'The plot area (`cl-chart-plot-area`), which takes the height the column leaves and holds the headless root (`cl-chart-plot`). Covers the plot with `cl-chart-empty` without rows, and with `cl-chart-error`, a negative `Banner` with a retry, when the Canvas fails.',
+      slot: 'cl-chart-plot-area',
+      props: {
+        children: {
+          type: 'React.ReactNode',
+          doc: 'The drawn layers, in paint order.',
+          default: '`BarChart.Grid`, `BarChart.Bars`, `BarChart.YAxis`, `BarChart.XAxis` and `BarChart.Tooltip`',
+        },
+      },
+    },
+    'BarChart.Legend': {
+      description:
+        'A `ul` of swatch and label pairs. Inside a chart it lists the chart series top to bottom as the bars draw (the stack above zero from its top, then `negative` series from the zero line down), then a labelled projection as a dashed entry, wherever the layout places it. Elsewhere it takes `items`, such as beside a skeleton. Each item is `cl-chart-legend-item` with `data-series`, and `data-described` when it has a description, which makes it a focusable tooltip trigger. Swatches are `cl-chart-swatch` with `data-swatch`.',
       slot: 'cl-chart-legend',
       props: {
         items: {
           type: 'readonly ChartLegendItem[]',
           doc: 'The entries, in order: `{ key, label, color, description?, swatch? }`. A `ChartSeries` fits as is.',
-          default: '`chart.legend`',
+          default: "the chart's series and projection",
         },
         children: {
           type: '(item: ChartLegendItem) => React.ReactNode',
@@ -111,7 +162,7 @@ export default {
         },
       },
     },
-    'Chart.Grid': {
+    'BarChart.Grid': {
       description: 'Dotted lines (`cl-chart-grid-line`) at the Y ticks, below the bars.',
       slot: 'cl-chart-grid',
       props: {
@@ -121,49 +172,49 @@ export default {
         },
       },
     },
-    'Chart.YLine': {
-      description: 'A solid line at a Y value, such as the zero line inside `Chart.Bars`.',
+    'BarChart.YLine': {
+      description: 'A solid line at a Y value, such as the zero line inside `BarChart.Bars`.',
       slot: 'cl-chart-y-line',
       props: {
         value: { type: 'number', doc: 'The value on the Y axis the line marks.' },
       },
     },
-    'Chart.Bars': {
+    'BarChart.Bars': {
       description:
-        'Paints the bars on Canvas above the cursor, so the hover band shows only in the gaps. Without children it renders `Chart.Bar`, `Chart.ProjectionOutline` and a zero `Chart.YLine`.',
+        'Paints the bars on Canvas above the cursor, so the hover band shows only in the gaps. Without children it renders `BarChart.Bar`, `BarChart.ProjectionOutline` and a zero `BarChart.YLine`.',
       slot: 'cl-chart-bars',
     },
-    'Chart.Bar': {
+    'BarChart.Bar': {
       description:
         'The hidden element the Canvas reads. Its `color` is the series color, an opaque mix toward `--cl-color-surface` under `data-inactive` that keeps 40% of it; its `max-width`, `row-gap` and corner radii set the bar geometry.',
       slot: 'cl-chart-bar',
     },
-    'Chart.ProjectionOutline': {
+    'BarChart.ProjectionOutline': {
       description:
         "A dashed outline around the projected total. The Canvas paints it from this hidden element's `stroke`, `stroke-width` and `stroke-dasharray`.",
       slot: 'cl-chart-projection-outline',
     },
-    'Chart.YAxis': {
+    'BarChart.YAxis': {
       description: 'Value labels beside the plot, left out while the chart has no rows.',
       slot: 'cl-chart-y-axis',
       props: {
         format: {
           type: '(value: number) => React.ReactNode',
           doc: 'Formats a tick value.',
-          default: "the hook's `formatValue(value, 'axis')`",
+          default: "the chart's `formatValue(value, 'axis')`",
         },
         children: {
           type: '(ticks: readonly ChartYTickItem[]) => React.ReactNode',
-          doc: 'Replaces the labels, usually with one `Chart.YTick` per entry.',
+          doc: 'Replaces the labels, usually with one `BarChart.YTick` per entry.',
         },
       },
     },
-    'Chart.YTick': {
+    'BarChart.YTick': {
       description: 'One value label, in the secondary color with tabular figures.',
       slot: 'cl-chart-y-tick',
-      props: { tick: { type: 'ChartYTickItem', doc: 'An entry from the `Chart.YAxis` children function.' } },
+      props: { tick: { type: 'ChartYTickItem', doc: 'An entry from the `BarChart.YAxis` children function.' } },
     },
-    'Chart.XAxis': {
+    'BarChart.XAxis': {
       description: 'Category labels below the plot.',
       slot: 'cl-chart-x-axis',
       props: {
@@ -175,37 +226,25 @@ export default {
         format: {
           type: '(value: string) => string | null',
           doc: 'Returns the label for a category key, or null to omit it.',
-          default: "the hook's `formatCategory(key, 'axis')`",
+          default: "the chart's `formatCategory(key, 'axis')`",
         },
         children: {
           type: '(ticks: readonly XTick[]) => React.ReactNode',
-          doc: 'Replaces the labels, usually with one `Chart.XTick` per entry.',
+          doc: 'Replaces the labels, usually with one `BarChart.XTick` per entry.',
         },
       },
     },
-    'Chart.XTick': {
+    'BarChart.XTick': {
       description: 'One category label. Takes the foreground color under `data-active`.',
       slot: 'cl-chart-x-tick',
-      props: { tick: { type: 'XTick', doc: 'An entry from the `Chart.XAxis` children function.' } },
+      props: { tick: { type: 'XTick', doc: 'An entry from the `BarChart.XAxis` children function.' } },
     },
-    'Chart.Selection': {
+    'BarChart.Tooltip': {
       description:
-        'Pointer and keyboard selection, with a focus ring and a pointer cursor when the hook has `onActivate`. Without children it renders `Chart.Cursor` and `Chart.Tooltip`.',
-      slot: 'cl-chart-selection',
-    },
-    'Chart.Cursor': {
-      description: 'The hover band, behind the bars.',
-      slot: 'cl-chart-cursor',
-    },
-    'Chart.Tooltip': {
-      description: 'The tooltip surface for the selected period, fading in and out.',
+        "Pointer and keyboard selection (`cl-chart-selection`), with a focus ring and a pointer cursor when the chart has `onActivate`, the hover band behind the bars (`cl-chart-cursor`), and the tooltip surface for the selected period, fading in and out. The body is what the chart's `tooltip` prop renders.",
       slot: 'cl-chart-tooltip',
       props: {
-        children: {
-          type: '(tooltip: ChartTooltipData<TActive>) => React.ReactNode',
-          doc: 'Renders the body from `{ active, heading, metrics, rows }`. Return null to hide the tooltip.',
-          default: '`Chart.TooltipContent` with the heading, metrics and rows',
-        },
+        cursor: { type: 'boolean', doc: 'Draws the hover band behind the bars.', default: 'true' },
         side: { type: "'left' | 'right'", doc: 'The side tried first.', default: "'right'" },
         sideOffset: { type: 'number', doc: 'Distance in px from the period center.', default: '16' },
         collisionPadding: { type: 'number', doc: 'Space in px kept from the boundary edges.', default: '8' },
@@ -221,7 +260,7 @@ export default {
         },
       },
     },
-    'Chart.TooltipContent': {
+    'BarChart.TooltipContent': {
       description:
         'The body of a chart tooltip (`cl-chart-tooltip-content`): a heading row (`cl-chart-tooltip-heading`), metrics (`cl-chart-tooltip-metric`), one row per series (`cl-chart-tooltip-row` with `data-series`) and a footer (`cl-chart-tooltip-footer`) that wraps to the width the heading and rows set, so a long `Banner` never widens the tooltip. Values use tabular figures in the foreground color; labels use the secondary color.',
       slot: 'cl-chart-tooltip-content',
@@ -251,82 +290,71 @@ const series: ChartSeries<Row>[] = [
   { key: 'churned', label: 'Churned', color: 3, value: row => row.churned, negative: true },
 ];
 
-const chart = Chart.useBarChart({ data: rows, index: getWeek, series });
-
-<Chart.Root chart={chart} aria-label='Weekly growth'>
-  <Chart.Legend />
-  <Chart.Grid />
-  <Chart.Bars />
-  <Chart.YAxis />
-  <Chart.XAxis ticks='calendar' />
-  <Chart.Selection />
-</Chart.Root>
+<BarChart.Root aria-label='Weekly growth' data={rows} index={getWeek} series={series} />
 `,
     },
     {
       title: 'A highlight and a projection',
       code: `
-const chart = Chart.useBarChart({
-  data: rows,
-  index: getWeek,
-  series,
-  highlight: { category: '2026-02-02', section: 'positive' },
-  projection: { datumIndex: rows.length - 1, value: 95, label: 'Projected' },
-});
+<BarChart.Root
+  aria-label='Weekly growth'
+  data={rows}
+  index={getWeek}
+  series={series}
+  highlight={{ category: '2026-02-02', section: 'positive' }}
+  projection={{ category: '2026-02-09', value: 95, label: 'Projected' }}
+/>
 `,
     },
     {
       title: 'A tooltip with a total',
       code: `
-<Chart.Selection>
-  <Chart.Cursor />
-  <Chart.Tooltip<ActiveBar<Row>>>
-    {({ active, heading, metrics, rows }) => (
-      <Chart.TooltipContent
-        heading={heading}
-        metrics={[...metrics, { label: 'Total', value: active.datum.signups + active.datum.returning }]}
-        rows={rows}
-      />
-    )}
-  </Chart.Tooltip>
-</Chart.Selection>
+<BarChart.Root
+  aria-label='Weekly growth'
+  data={rows}
+  index={getWeek}
+  series={series}
+  tooltip={({ active, ...content }) => (
+    <BarChart.TooltipContent
+      {...content}
+      metrics={[...content.metrics, { label: 'Total', value: active.datum.signups + active.datum.returning }]}
+    />
+  )}
+/>
 `,
     },
     {
-      title: 'A legend in a card header',
+      title: 'A legend beside an action, without a Y axis',
       code: `
-<header>
-  <Chart.Legend items={chart.legend} />
-  <Button variant='outline'>Export</Button>
-</header>
-<Chart.Root chart={chart} aria-label='Weekly sign-ups'>
-  <Chart.Grid />
-  <Chart.Bars />
-</Chart.Root>
+<BarChart.Root aria-label='Weekly sign-ups' data={rows} index={getWeek} series={series}>
+  <header>
+    <BarChart.Legend />
+    <Button variant='outline'>Export</Button>
+  </header>
+  <BarChart.Plot>
+    <BarChart.Grid />
+    <BarChart.Bars />
+    <BarChart.XAxis ticks='calendar' />
+    <BarChart.Tooltip />
+  </BarChart.Plot>
+</BarChart.Root>
 `,
     },
   ],
   related: ['Tooltip', 'EmptyState'],
-  exports: {
-    'Chart.useBarChart': {
-      description:
-        'The headless `Chart.useBarChart` with styled data: `Chart.useBarChart({ data, index, series })`, where each series is `{ key, label, color, value, description?, negative? }` and `negative` marks a series drawn below zero, plus `highlight` (`{ category?, section?, series? }`, which dims every other bar), `projection` (`{ datumIndex, value, label?, description? }`), `formatValue`, `formatCategory`, `categoryGap`, `margin`, `selection`, `onSelectionChange` and `onActivate`. Returns the chart for `Chart.Root`, with `legend`: its entries top to bottom as the bars draw, for `Chart.Legend items` outside the chart.',
-    },
-  },
 } satisfies ComponentDoc<{
-  'Chart.Root': ChartRootProps;
-  'Chart.Legend': ChartLegendProps;
-  'Chart.Grid': ChartGridProps;
-  'Chart.YLine': ChartYLineProps;
-  'Chart.Bars': ChartBarsProps;
-  'Chart.Bar': ChartBarProps;
-  'Chart.ProjectionOutline': ChartProjectionOutlineProps;
-  'Chart.YAxis': ChartYAxisProps;
-  'Chart.YTick': ChartYTickProps;
-  'Chart.XAxis': ChartXAxisProps;
-  'Chart.XTick': ChartXTickProps;
-  'Chart.Selection': ChartSelectionProps;
-  'Chart.Cursor': ChartCursorProps;
-  'Chart.Tooltip': ChartTooltipProps;
-  'Chart.TooltipContent': ChartTooltipContentProps;
+  'BarChart.Root': BarChartRootProps<unknown>;
+  'BarChart.Plot': ChartPlotProps;
+  'BarChart.Legend': ChartLegendProps;
+  'BarChart.Grid': ChartGridProps;
+  'BarChart.YLine': ChartYLineProps;
+  'BarChart.Bars': ChartBarsProps;
+  'BarChart.Bar': ChartBarProps;
+  'BarChart.ProjectionOutline': ChartProjectionOutlineProps;
+  'BarChart.YAxis': ChartYAxisProps;
+  'BarChart.YTick': ChartYTickProps;
+  'BarChart.XAxis': ChartXAxisProps;
+  'BarChart.XTick': ChartXTickProps;
+  'BarChart.Tooltip': ChartTooltipProps;
+  'BarChart.TooltipContent': ChartTooltipContentProps;
 }>;

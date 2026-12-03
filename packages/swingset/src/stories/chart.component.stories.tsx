@@ -1,7 +1,12 @@
 'use client';
 
 import { Button } from '@clerk/mosaic/components/button';
-import { type BarChartHighlight, Chart, type ChartSeries } from '@clerk/mosaic/components/chart';
+import {
+  type BarChartHighlight,
+  type BarChartProjection,
+  BarChart,
+  type ChartSeries,
+} from '@clerk/mosaic/components/chart';
 import { useRef, useState } from 'react';
 
 import type { StoryMeta } from '@/lib/types';
@@ -48,67 +53,43 @@ const monthName = new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', month: 'sh
 const formatMonth = (key: string) => monthName.format(new Date(key));
 
 export function Default() {
-  const chart = Chart.useBarChart({ data: dailyAgents, series: agentsByDay, index: getDay });
   return (
-    <Chart.Root
-      chart={chart}
+    <BarChart.Root
       aria-label='Active agents by day'
-    >
-      <Chart.Grid />
-      <Chart.Bars />
-      <Chart.YAxis />
-      <Chart.XAxis ticks='calendar' />
-      <Chart.Selection />
-    </Chart.Root>
+      data={dailyAgents}
+      index={getDay}
+      series={agentsByDay}
+    />
   );
 }
 
 export function FewBars() {
-  const chart = Chart.useBarChart({
-    data: monthlyAgents,
-    series: agentsByMonth,
-    index: getMonth,
-    formatCategory: formatMonth,
-  });
   return (
-    <Chart.Root
-      chart={chart}
+    <BarChart.Root
       aria-label='Active agents by month'
-    >
-      <Chart.Grid />
-      <Chart.Bars />
-      <Chart.YAxis />
-      <Chart.XAxis />
-      <Chart.Selection />
-    </Chart.Root>
+      data={monthlyAgents}
+      index={getMonth}
+      series={agentsByMonth}
+      formatCategory={formatMonth}
+    />
   );
 }
 
 export function Projection() {
-  const chart = Chart.useBarChart({
-    data: monthlyAgents,
-    series: agentsByMonth,
-    index: getMonth,
-    formatCategory: formatMonth,
-    projection: {
-      datumIndex: monthlyAgents.length - 1,
-      value: 410,
-      label: 'Projected',
-      description: 'Projected active agents for the month in progress',
-    },
-  });
   return (
-    <Chart.Root
-      chart={chart}
+    <BarChart.Root
       aria-label='Active agents by month'
-    >
-      <Chart.Legend />
-      <Chart.Grid />
-      <Chart.Bars />
-      <Chart.YAxis />
-      <Chart.XAxis />
-      <Chart.Selection />
-    </Chart.Root>
+      data={monthlyAgents}
+      index={getMonth}
+      series={agentsByMonth}
+      formatCategory={formatMonth}
+      projection={{
+        category: '2026-11-01',
+        value: 410,
+        label: 'Projected',
+        description: 'Projected active agents for the month in progress',
+      }}
+    />
   );
 }
 
@@ -232,27 +213,31 @@ const growthSeries: ChartSeries<GrowthRow>[] = [
 const getWeek = (row: GrowthRow) => row.week;
 
 /** The week in progress, projected from its pace so far. */
-const growthProjection = {
-  datumIndex: growth.length - 1,
+const growthProjection: BarChartProjection = {
+  category: '2026-02-23',
   value: 245,
   label: 'Projected',
   description: 'Projected active users for the week in progress',
 };
 
 export function Stacked() {
-  const chart = Chart.useBarChart({ data: growth, series: growthSeries, index: getWeek, projection: growthProjection });
   return (
-    <Chart.Root
-      chart={chart}
+    <BarChart.Root
       aria-label='Weekly active users'
+      data={growth}
+      index={getWeek}
+      series={growthSeries}
+      projection={growthProjection}
     >
-      <Chart.Legend />
-      <Chart.Grid />
-      <Chart.Bars />
-      <Chart.YAxis />
-      <Chart.XAxis ticks='calendar' />
-      <Chart.Selection />
-    </Chart.Root>
+      <BarChart.Legend />
+      <BarChart.Plot>
+        <BarChart.Grid />
+        <BarChart.Bars />
+        <BarChart.YAxis />
+        <BarChart.XAxis ticks='calendar' />
+        <BarChart.Tooltip />
+      </BarChart.Plot>
+    </BarChart.Root>
   );
 }
 
@@ -280,69 +265,95 @@ const palette: ChartSeries<Weekday>[] = [
 const getWeekday = (day: Weekday) => day.day;
 
 export function Palette() {
-  const chart = Chart.useBarChart({ data: weekdays, series: palette, index: getWeekday });
   return (
-    <Chart.Root
-      chart={chart}
+    <BarChart.Root
       aria-label='The six palette slots'
-    >
-      <Chart.Legend />
-      <Chart.Grid />
-      <Chart.Bars />
-      <Chart.YAxis />
-      <Chart.XAxis />
-      <Chart.Selection />
-    </Chart.Root>
+      data={weekdays}
+      index={getWeekday}
+      series={palette}
+    />
   );
 }
 
 export function Highlight() {
   const [highlight, setHighlight] = useState<BarChartHighlight | null>(null);
-  const chart = Chart.useBarChart({
-    data: growth,
-    series: growthSeries,
-    index: getWeek,
-    highlight,
-    // Clicking the highlighted section again clears it.
-    onActivate: ({ category, section }) =>
-      setHighlight(current =>
-        current?.category === category && current.section === section ? null : { category, section },
-      ),
-  });
   return (
-    <Chart.Root
-      chart={chart}
+    <BarChart.Root
       aria-label='Weekly active users'
+      data={growth}
+      index={getWeek}
+      series={growthSeries}
+      highlight={highlight}
+      // Clicking the highlighted section again clears it.
+      onActivate={({ category, section }) =>
+        setHighlight(current =>
+          current?.category === category && current.section === section ? null : { category, section },
+        )
+      }
     >
-      <Chart.Legend />
-      <Chart.Grid />
-      <Chart.Bars />
-      <Chart.YAxis />
-      <Chart.XAxis ticks='calendar' />
-      <Chart.Selection />
-    </Chart.Root>
+      <BarChart.Legend />
+      <BarChart.Plot>
+        <BarChart.Grid />
+        <BarChart.Bars />
+        <BarChart.YAxis />
+        <BarChart.XAxis ticks='calendar' />
+        <BarChart.Tooltip />
+      </BarChart.Plot>
+    </BarChart.Root>
+  );
+}
+
+/** The legend shares a row with an action, the Y axis is left out and the tooltip adds a total. */
+export function CustomLayout() {
+  return (
+    <BarChart.Root
+      aria-label='Weekly active users'
+      data={growth}
+      index={getWeek}
+      series={growthSeries}
+      projection={growthProjection}
+      tooltip={({ active, ...content }) => (
+        <BarChart.TooltipContent
+          {...content}
+          metrics={[
+            ...content.metrics,
+            { label: 'Active users', value: active.datum.retained + active.datum.reactivated + active.datum.new },
+          ]}
+        />
+      )}
+    >
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'start', gap: 16 }}>
+        <BarChart.Legend />
+        <Button
+          variant='outline'
+          size='sm'
+        >
+          Export
+        </Button>
+      </div>
+      <BarChart.Plot>
+        <BarChart.Grid />
+        <BarChart.Bars />
+        <BarChart.XAxis ticks='calendar' />
+        <BarChart.Tooltip />
+      </BarChart.Plot>
+    </BarChart.Root>
   );
 }
 
 export function Empty() {
-  const chart = Chart.useBarChart({ data: [], series: agentsByDay, index: getDay });
   return (
-    <Chart.Root
-      chart={chart}
+    <BarChart.Root
       aria-label='Active agents by day'
-    >
-      <Chart.Grid />
-      <Chart.Bars />
-      <Chart.YAxis />
-      <Chart.XAxis />
-      <Chart.Selection />
-    </Chart.Root>
+      data={[]}
+      index={getDay}
+      series={agentsByDay}
+    />
   );
 }
 
 export function RenderError() {
   const root = useRef<HTMLDivElement>(null);
-  const chart = Chart.useBarChart({ data: dailyAgents, series: agentsByDay, index: getDay });
   return (
     <div style={{ display: 'grid', gap: 12, justifyItems: 'start', width: '100%' }}>
       <Button
@@ -352,23 +363,18 @@ export function RenderError() {
       >
         Lose the Canvas context
       </Button>
-      <Chart.Root
+      <BarChart.Root
         ref={root}
-        chart={chart}
         aria-label='Active agents by day'
-      >
-        <Chart.Grid />
-        <Chart.Bars />
-        <Chart.YAxis />
-        <Chart.XAxis ticks='calendar' />
-        <Chart.Selection />
-      </Chart.Root>
+        data={dailyAgents}
+        index={getDay}
+        series={agentsByDay}
+      />
     </div>
   );
 }
 
 export function DarkMode() {
-  const chart = Chart.useBarChart({ data: growth, series: growthSeries, index: getWeek, projection: growthProjection });
   return (
     <div
       style={{
@@ -380,17 +386,22 @@ export function DarkMode() {
         width: '100%',
       }}
     >
-      <Chart.Root
-        chart={chart}
+      <BarChart.Root
         aria-label='Weekly active users'
+        data={growth}
+        index={getWeek}
+        series={growthSeries}
+        projection={growthProjection}
       >
-        <Chart.Legend />
-        <Chart.Grid />
-        <Chart.Bars />
-        <Chart.YAxis />
-        <Chart.XAxis ticks='calendar' />
-        <Chart.Selection />
-      </Chart.Root>
+        <BarChart.Legend />
+        <BarChart.Plot>
+          <BarChart.Grid />
+          <BarChart.Bars />
+          <BarChart.YAxis />
+          <BarChart.XAxis ticks='calendar' />
+          <BarChart.Tooltip />
+        </BarChart.Plot>
+      </BarChart.Root>
     </div>
   );
 }

@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
 
-import { Chart, type ChartSeries } from '..';
+import { BarChart, type ChartSeries } from '..';
 
 const weeks = [
   { week: '2026-01-05', signups: 40, returning: 22, churned: -14 },
@@ -28,32 +28,28 @@ afterEach(() => {
 });
 
 function WeeklyGrowth() {
-  const chart = Chart.useBarChart({
-    data: weeks,
-    index: getWeek,
-    series,
-    highlight: { category: '2026-01-26' },
-    projection: { datumIndex: 5, value: 120, label: 'Projected' },
-  });
   return (
-    <Chart.Root
-      chart={chart}
+    <BarChart.Root
       aria-label='Weekly growth'
+      data={weeks}
+      index={getWeek}
+      series={series}
+      highlight={{ category: '2026-01-26' }}
+      projection={{ category: '2026-02-09', value: 120, label: 'Projected' }}
     >
-      <Chart.Legend />
-      <Chart.Grid />
-      <Chart.Bars>
-        <Chart.Bar />
-        <Chart.ProjectionOutline />
-        <Chart.YLine value={0} />
-      </Chart.Bars>
-      <Chart.YAxis />
-      <Chart.XAxis ticks='calendar' />
-      <Chart.Selection>
-        <Chart.Cursor />
-        <Chart.Tooltip />
-      </Chart.Selection>
-    </Chart.Root>
+      <BarChart.Legend />
+      <BarChart.Plot>
+        <BarChart.Grid />
+        <BarChart.Bars>
+          <BarChart.Bar />
+          <BarChart.ProjectionOutline />
+          <BarChart.YLine value={0} />
+        </BarChart.Bars>
+        <BarChart.YAxis />
+        <BarChart.XAxis ticks='calendar' />
+        <BarChart.Tooltip />
+      </BarChart.Plot>
+    </BarChart.Root>
   );
 }
 

@@ -77,7 +77,7 @@ Components render and style without a provider. `MosaicProvider` (`src/mosaic-pr
 
 `src/styles/index.ts` is a StyleX-only barrel of every component, token group and styling helper. The build walks it with the StyleX rollup plugin and extracts `dist/styles.css`, exported as `@clerk/mosaic/styles.css`. Run it with `pnpm build` in `packages/mosaic`.
 
-A component that Clerk's own components do not render ships its own sheet, so `styles.css` does not carry it. `Chart` is the one today. `src/styles/chart.ts` is its barrel, and the build emits `dist/chart.css`, exported as `@clerk/mosaic/chart.css`. A sheet holds only the rules its barrel reaches that an earlier sheet in `tsdown.css.config.mts` does not hold, so the atoms the chart shares with `Tooltip` or `Button` stay in `styles.css`. A consumer imports both sheets into the same layer:
+A component that Clerk's own components do not render ships its own sheet, so `styles.css` does not carry it. The chart components are the ones today. `src/styles/chart.ts` is its barrel, and the build emits `dist/chart.css`, exported as `@clerk/mosaic/chart.css`. A sheet holds only the rules its barrel reaches that an earlier sheet in `tsdown.css.config.mts` does not hold, so the atoms the chart shares with `Tooltip` or `Button` stay in `styles.css`. A consumer imports both sheets into the same layer:
 
 ```css
 @import '@clerk/mosaic/styles.css' layer(components);

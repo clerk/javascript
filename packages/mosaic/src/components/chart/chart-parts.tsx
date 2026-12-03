@@ -5,10 +5,7 @@ import React from 'react';
 
 import {
   Chart as Primitive,
-  type ChartActive,
-  type ChartCursorProps as PrimitiveChartCursorProps,
   type ChartGridProps as PrimitiveChartGridProps,
-  type ChartSelectionProps as PrimitiveChartSelectionProps,
   type ChartTooltipProps as PrimitiveChartTooltipProps,
   type ChartXAxisProps as PrimitiveChartXAxisProps,
   type ChartXTickProps as PrimitiveChartXTickProps,
@@ -20,11 +17,18 @@ import type { MosaicStyleProps } from '../../props';
 import { mergeStyleProps, themeProps } from '../../props';
 import { focusOutline } from '../../styles/focus-outline.styles';
 import { reset } from '../../styles/reset.styles';
-import { ChartTooltipContent } from './chart';
 import { partStyles } from './chart-parts.styles';
-import { type ChartTooltipData, useChartStyle } from './internal/chart-style';
+import { type ChartAxis, usePlotStyle } from './internal/chart-style';
 
 type Styled<Props> = Omit<Props, 'className' | 'style'> & MosaicStyleProps;
+
+/** Reserves an axis gutter beside the plot while the axis is mounted. */
+function useAxisGutter(axis: ChartAxis, part: string) {
+  const context = usePlotStyle(part);
+  const { registerAxis } = context;
+  React.useLayoutEffect(() => registerAxis(axis), [axis, registerAxis]);
+  return context;
+}
 
 export type ChartGridProps = Styled<PrimitiveChartGridProps>;
 
@@ -33,7 +37,7 @@ export const ChartGrid = React.forwardRef<SVGSVGElement, ChartGridProps>(functio
   { children, xstyle, ...rest },
   ref,
 ) {
-  useChartStyle('Grid');
+  usePlotStyle('Grid');
   return (
     <Primitive.Grid
       ref={ref}
@@ -54,7 +58,7 @@ export const ChartGrid = React.forwardRef<SVGSVGElement, ChartGridProps>(functio
 
 export type ChartYLineProps = Styled<PrimitiveChartYLineProps>;
 
-/** A solid line at a Y value, such as the zero line inside `Chart.Bars`. */
+/** A solid line at a Y value, such as the zero line inside `BarChart.Bars`. */
 export const ChartYLine = React.forwardRef<SVGLineElement, ChartYLineProps>(function ChartYLine(
   { xstyle, ...rest },
   ref,
@@ -91,7 +95,7 @@ export const ChartYAxis = React.forwardRef<SVGSVGElement, ChartYAxisProps>(funct
   { format, children, xstyle, ...rest },
   ref,
 ) {
-  const { style } = useChartStyle('YAxis');
+  const { style } = useAxisGutter('y', 'YAxis');
   const formatValue = style.format.value;
   const formatTick = React.useCallback((value: number) => formatValue(value, 'axis'), [formatValue]);
   return (
@@ -135,7 +139,7 @@ export const ChartXAxis = React.forwardRef<SVGSVGElement, ChartXAxisProps>(funct
   { format, children, xstyle, ...rest },
   ref,
 ) {
-  const { style } = useChartStyle('XAxis');
+  const { style } = useAxisGutter('x', 'XAxis');
   const formatCategory = style.format.category;
   const formatTick = React.useCallback((key: string) => formatCategory(key, 'axis'), [formatCategory]);
   return (
@@ -156,77 +160,43 @@ export const ChartXAxis = React.forwardRef<SVGSVGElement, ChartXAxisProps>(funct
   );
 });
 
-export type ChartSelectionProps = Styled<PrimitiveChartSelectionProps>;
+/** The hover band behind the bars. */
+function ChartCursor() {
+  return <Primitive.Cursor {...mergeStyleProps(themeProps('chart-cursor'), stylex.props(partStyles.cursor))} />;
+}
 
-/** Pointer and keyboard selection. Without children it renders `Chart.Cursor` and `Chart.Tooltip`. */
-export const ChartSelection = React.forwardRef<HTMLDivElement, ChartSelectionProps>(function ChartSelection(
-  { children, xstyle, ...rest },
+export type ChartTooltipProps = Styled<Omit<PrimitiveChartTooltipProps, 'children'>> & {
+  /**
+   * Draws the hover band behind the bars.
+   *
+   * @default true
+   */
+  cursor?: boolean;
+};
+
+/**
+ * Pointer and keyboard selection, the hover band and the tooltip, which shows what the chart's
+ * `tooltip` prop renders. Leave it out for a chart that takes no focus.
+ */
+export const ChartTooltip = React.forwardRef<HTMLDivElement, ChartTooltipProps>(function ChartTooltip(
+  { cursor = true, xstyle, ...rest },
   ref,
 ) {
-  const { style } = useChartStyle('Selection');
+  const { style } = usePlotStyle('Tooltip');
   return (
     <Primitive.Selection
-      ref={ref}
       {...mergeStyleProps(
         themeProps('chart-selection'),
-        stylex.props(partStyles.selection, focusOutline.within, style.activatable && partStyles.activatable, xstyle),
-        rest,
+        stylex.props(partStyles.selection, focusOutline.within, style.activatable && partStyles.activatable),
       )}
     >
-      {children ?? (
-        <>
-          <ChartCursor />
-          <ChartTooltip />
-        </>
-      )}
+      {cursor ? <ChartCursor /> : null}
+      <Primitive.Tooltip
+        ref={ref}
+        {...mergeStyleProps(themeProps('chart-tooltip'), stylex.props(reset.base, partStyles.tooltip, xstyle), rest)}
+      >
+        {() => style.tooltip}
+      </Primitive.Tooltip>
     </Primitive.Selection>
   );
 });
-
-export type ChartCursorProps = Styled<PrimitiveChartCursorProps>;
-
-/** The hover band behind the bars. */
-export const ChartCursor = React.forwardRef<HTMLDivElement, ChartCursorProps>(function ChartCursor(
-  { xstyle, ...rest },
-  ref,
-) {
-  return (
-    <Primitive.Cursor
-      ref={ref}
-      {...mergeStyleProps(themeProps('chart-cursor'), stylex.props(partStyles.cursor, xstyle), rest)}
-    />
-  );
-});
-
-export type ChartTooltipProps<TActive extends ChartActive = ChartActive> = Styled<
-  Omit<PrimitiveChartTooltipProps<TActive>, 'children'>
-> & {
-  /** Renders the tooltip body. Return null to hide it. Default: `Chart.TooltipContent` with the rows */
-  children?: (tooltip: ChartTooltipData<TActive>) => React.ReactNode;
-};
-
-const renderTooltipContent = ({ heading, metrics, rows }: ChartTooltipData) => (
-  <ChartTooltipContent
-    heading={heading}
-    metrics={metrics}
-    rows={rows}
-  />
-);
-
-// eslint-disable-next-line typescript/consistent-type-assertions -- The ref wrapper drops the active type parameter; the caller names the type its chart-type hook selects, as with the primitive.
-export const ChartTooltip = React.forwardRef<HTMLDivElement, ChartTooltipProps>(function ChartTooltip(
-  { children = renderTooltipContent, xstyle, ...rest },
-  ref,
-) {
-  const { tooltip } = useChartStyle('Tooltip').style;
-  return (
-    <Primitive.Tooltip
-      ref={ref}
-      {...mergeStyleProps(themeProps('chart-tooltip'), stylex.props(reset.base, partStyles.tooltip, xstyle), rest)}
-    >
-      {() => (tooltip ? children(tooltip) : null)}
-    </Primitive.Tooltip>
-  );
-}) as <TActive extends ChartActive = ChartActive>(
-  props: ChartTooltipProps<TActive> & { ref?: React.Ref<HTMLDivElement> },
-) => React.ReactElement | null;
