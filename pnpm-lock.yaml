@@ -1051,6 +1051,9 @@ importers:
       '@clerk/mosaic':
         specifier: workspace:*
         version: link:../mosaic
+      '@clerk/shared':
+        specifier: workspace:^
+        version: link:../shared
       '@mdx-js/loader':
         specifier: ^3.1.1
         version: 3.1.1(supports-color@10.2.2)(webpack@5.102.1(esbuild@0.28.1)(uglify-js@3.19.3))

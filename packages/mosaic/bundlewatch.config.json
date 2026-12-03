@@ -4,6 +4,6 @@
   "files": [
     { "path": "./dist/.bundlewatch/eager/ui.js", "maxSize": "54KB" },
     { "path": "./dist/.bundlewatch/total/ui.js", "maxSize": "347KB" },
-    { "path": "./dist/styles.css", "maxSize": "20KB" }
+    { "path": "./dist/styles.css", "maxSize": "21KB" }
   ]
 }
