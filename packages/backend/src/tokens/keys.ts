@@ -88,7 +88,7 @@ export function loadClerkJwkFromPem(params: LoadClerkJwkFromPemOptions): JsonWeb
     });
   }
 
-  const body = toSpkiBody(pem);
+  const body = spkiBodyFromPem(pem);
 
   if (body.startsWith(P256_SPKI_PREFIX)) {
     return p256JwkFromSpki(kid, body);
@@ -97,11 +97,11 @@ export function loadClerkJwkFromPem(params: LoadClerkJwkFromPemOptions): JsonWeb
   return body;
 }
 
-function toSpkiBody(pem: string): string {
+function spkiBodyFromPem(pem: string): string {
   return pem
     .replace(PEM_HEADER, '')
     .replace(PEM_TRAILER, '')
-    .replace(/\\n|\s/g, '')
+    .replace(/\\r|\\n|\s/g, '')
     .replace(/-/g, '+')
     .replace(/_/g, '/')
     .replace(/[^A-Za-z0-9+/=]/g, '');
@@ -159,7 +159,7 @@ export async function loadVerificationKey(params: LoadVerificationKeyOptions): P
   }
 
   if (!remoteOptions.secretKey || !algs.includes(alg)) {
-    return pinnedJwk;
+    return pinnedKey;
   }
 
   const remoteJwk = await loadClerkJWKFromRemote(remoteOptions);

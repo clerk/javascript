@@ -29,19 +29,21 @@ export async function hasValidSignature(jwt: Jwt, key: JsonWebKey | string): Pro
     return { data: false };
   }
 
+  let cryptoKey: CryptoKey | undefined;
   try {
-    const cryptoKey = await importKey(key, importParams, 'verify').catch((error: unknown) => {
-      if (typeof key === 'object') {
-        throw error;
-      }
-    });
-    if (!cryptoKey) {
-      return { data: false };
-    }
+    cryptoKey = await importKey(key, importParams, 'verify');
 
-    const verified = await runtime.crypto.subtle.verify(signatureParams, cryptoKey, signature, data);
+    const verified = await runtime.crypto.subtle.verify(
+      signatureParams,
+      cryptoKey,
+      signature as Uint8Array<ArrayBuffer>,
+      data,
+    );
     return { data: verified };
   } catch (error) {
+    if (typeof key === 'string' && !cryptoKey) {
+      return { data: false };
+    }
     return {
       errors: [
         new TokenVerificationError({
