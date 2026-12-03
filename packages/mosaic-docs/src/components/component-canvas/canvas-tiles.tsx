@@ -56,36 +56,29 @@ export const canvasTiles: Record<CanvasSlug, CanvasTile> = {
     demo: (
       <Card.Root renderBranding={false}>
         <Card.Header>
-          <Card.Title>Sign in to Acme</Card.Title>
-          <Card.Description>Welcome back. Pick a way to continue.</Card.Description>
+          <Card.Title>Create organization</Card.Title>
+          <Card.Description>Invite your team and share access.</Card.Description>
         </Card.Header>
         <Card.Content>
           <div className='flex flex-col gap-4'>
             <Field.Root>
-              <Field.Label>Email address</Field.Label>
-              <Input
-                type='email'
-                defaultValue='ada@acme.dev'
-              />
+              <Field.Label>Name</Field.Label>
+              <Input defaultValue='Acme Inc.' />
             </Field.Root>
             <Field.Root>
-              <Field.Label>Password</Field.Label>
-              <PasswordInput
-                defaultValue='correct-horse'
-                showPasswordLabel='Show password'
-                hidePasswordLabel='Hide password'
-              />
+              <Field.Label>Slug</Field.Label>
+              <Input defaultValue='acme' />
             </Field.Root>
             <Field.Root orientation='horizontal'>
               <Checkbox defaultChecked />
               <Field.Content>
-                <Field.Label>Remember me</Field.Label>
+                <Field.Label>Let members invite others</Field.Label>
               </Field.Content>
             </Field.Root>
           </div>
         </Card.Content>
         <Card.Actions>
-          <Button>Continue</Button>
+          <Button>Create organization</Button>
         </Card.Actions>
       </Card.Root>
     ),
@@ -257,6 +250,7 @@ export const canvasTiles: Record<CanvasSlug, CanvasTile> = {
         <Field.Root>
           <Field.Label>Password</Field.Label>
           <PasswordInput
+            data-1p-ignore
             defaultValue='correct-horse'
             showPasswordLabel='Show password'
             hidePasswordLabel='Hide password'
