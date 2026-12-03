@@ -437,7 +437,11 @@ export function signUpHandlers(
       if (applied instanceof HttpResponse) {
         return applied;
       }
-      const created = issueProtectCheck(applied);
+      const created = issueProtectCheck(
+        body.get('strategy') === 'ticket'
+          ? { ...applied, email_address: start.email_address, verifications: start.verifications }
+          : applied,
+      );
       const prepared = body.get('strategy') === 'phone_code' ? prepare(created, body) : created;
       if (prepared instanceof HttpResponse) {
         store(settle(created));

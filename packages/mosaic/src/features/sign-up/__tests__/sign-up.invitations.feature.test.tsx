@@ -1,3 +1,4 @@
+import { __internal_useClerkSignal } from '@clerk/shared/react';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
@@ -83,6 +84,18 @@ function Reopenable() {
         Reopen sign-up
       </button>
     </>
+  );
+}
+
+function AppReset() {
+  const { signUp } = __internal_useClerkSignal('signUp');
+  return (
+    <button
+      type='button'
+      onClick={() => void signUp.reset()}
+    >
+      Reset the sign-up
+    </button>
   );
 }
 
@@ -400,6 +413,89 @@ describe('going back to the start form after opening an invitation', () => {
     expect(fapi.signUp.creations[1].get('email_address')).toBe('bob@example.com');
     expect(fapi.signUp.updates).toHaveLength(0);
     await codeSent();
+  });
+});
+
+describe('signing up after the app resets the sign-up an invitation started', () => {
+  it.each([
+    { mode: 'restricted', instance: () => restrictedEnvironment('restricted') },
+    { mode: 'waitlist', instance: () => restrictedEnvironment('waitlist') },
+    { mode: 'public', instance: () => environment() },
+  ])('sends the invitation with the new sign-up in $mode mode', async ({ instance }) => {
+    openInvitation('__clerk_ticket', 'tkt_reset');
+    const fapi = serveFapi({ environment: instance(), signUp: { tickets: { tkt_reset: { emailAddress: EMAIL } } } });
+    const sawError = watchFor(() => screen.queryAllByRole('alert').some(alert => alert.textContent !== ''));
+    const { navigate } = await renderWithClerk(
+      <>
+        <SignUp />
+        <AppReset />
+      </>,
+    );
+    const user = userEvent.setup();
+    await screen.findByRole('heading', { name: 'Fill in missing fields' });
+
+    await user.click(screen.getByRole('button', { name: 'Reset the sign-up' }));
+    await screen.findByRole('heading', { name: 'Create your account' });
+    await user.type(passwordField(), PASSWORD);
+    await user.click(continueButton());
+
+    await waitFor(() => expect(fapi.signUp.creations).toHaveLength(2));
+    expect(fapi.signUp.creations[1].get('strategy')).toBe('ticket');
+    expect(fapi.signUp.creations[1].get('ticket')).toBe('tkt_reset');
+    expect(fapi.signUp.creations[1].get('password')).toBe(PASSWORD);
+    await waitFor(() => expect(navigate).toHaveBeenCalled());
+    expect(fapi.client.sessions).toHaveLength(1);
+    expect(sawError()).toBe(false);
+  });
+
+  it('keeps the invited email on the start form, locked', async () => {
+    openInvitation('__clerk_ticket', 'tkt_reset');
+    serveFapi({ environment: environment(), signUp: { tickets: { tkt_reset: { emailAddress: EMAIL } } } });
+    await renderWithClerk(
+      <>
+        <SignUp />
+        <AppReset />
+      </>,
+    );
+    const user = userEvent.setup();
+    await screen.findByRole('heading', { name: 'Fill in missing fields' });
+
+    await user.click(screen.getByRole('button', { name: 'Reset the sign-up' }));
+    await screen.findByRole('heading', { name: 'Create your account' });
+
+    expect(emailField()).toHaveValue(EMAIL);
+    expect(emailField()).toHaveAttribute('aria-disabled', 'true');
+  });
+
+  it('offers no other channel for the phone code', async () => {
+    openInvitation('__clerk_ticket', 'tkt_reset');
+    serveFapi({
+      environment: environment({
+        attributes: {
+          phone_number: {
+            enabled: true,
+            verifications: ['phone_code'],
+            used_for_first_factor: true,
+            first_factors: ['phone_code'],
+            channels: ['sms', 'whatsapp'],
+          },
+        },
+      }),
+      signUp: { tickets: { tkt_reset: { emailAddress: EMAIL } } },
+    });
+    await renderWithClerk(
+      <>
+        <SignUp />
+        <AppReset />
+      </>,
+    );
+    const user = userEvent.setup();
+    await screen.findByRole('heading', { name: 'Fill in missing fields' });
+
+    await user.click(screen.getByRole('button', { name: 'Reset the sign-up' }));
+    await screen.findByRole('heading', { name: 'Create your account' });
+
+    expect(screen.queryByRole('button', { name: /WhatsApp/ })).toBeNull();
   });
 });
 

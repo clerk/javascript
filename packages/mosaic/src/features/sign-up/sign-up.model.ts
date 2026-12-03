@@ -104,7 +104,7 @@ export interface SignUpDetailsModel {
   initialIdentifier: SignUpIdentifier;
   canSwitchIdentifier: boolean;
   prefill: SignUpPrefill;
-  startFieldsFor: (identifier: SignUpIdentifier) => SignUpFields;
+  startFieldsFor: (identifier: SignUpIdentifier, form: { hasEmail: boolean }) => SignUpFields;
   continueFieldsFor: (identifier: SignUpIdentifier) => SignUpFields;
   continueCanSwitchIdentifier: boolean;
   startHiddenValuesFor: (identifier: SignUpIdentifier) => Partial<SignUpPrefill>;
@@ -281,19 +281,19 @@ export function useSignUpModel({
     showOptionalFields || required || (canSwitchIdentifier && (name === 'emailAddress' || name === 'phoneNumber'));
 
   const inTicketSignUp = Boolean(ticket && signUp.id);
-  const phoneCodeChannels = inTicketSignUp ? [] : userSettings.alternativePhoneCodeChannels;
+  const phoneCodeChannels = ticket ? [] : userSettings.alternativePhoneCodeChannels;
   const forgetTicket = () => {
     clearTicket();
     removeClerkQueryParam('__clerk_ticket');
     removeClerkQueryParam('__clerk_invitation_token');
   };
 
-  const activeFields = (identifier: SignUpIdentifier) =>
+  const activeFields = (identifier: SignUpIdentifier, hasEmail: boolean) =>
     determineActiveFields({
       attributes,
       activeCommIdentifierType: identifier,
-      hasTicket: inTicketSignUp,
-      hasEmail: Boolean(prefill.emailAddress),
+      hasTicket: Boolean(ticket),
+      hasEmail,
       isProgressiveSignUp,
       legalConsentRequired,
     });
@@ -459,11 +459,11 @@ export function useSignUpModel({
         }) ?? null,
       canSwitchIdentifier,
       prefill,
-      startFieldsFor: identifier => toViewFields(activeFields(identifier), isShown),
+      startFieldsFor: (identifier, { hasEmail }) => toViewFields(activeFields(identifier, hasEmail), isShown),
       continueFieldsFor: identifier => continueFields(signUp, identifier),
       continueCanSwitchIdentifier: missesEitherIdentifier(signUp),
       startHiddenValuesFor: identifier => {
-        const fields = activeFields(identifier);
+        const fields = activeFields(identifier, Boolean(prefill.emailAddress));
         const hidden: Partial<SignUpPrefill> = {};
         for (const name of PREFILL_NAMES) {
           const field = fields[name];
@@ -487,10 +487,9 @@ export function useSignUpModel({
           return next(signUp);
         }
         const sendOver = channel ?? preferredPhoneChannel(values.phoneNumber);
-        const result = await signUp.create({
-          ...params,
-          ...(sendOver ? { strategy: 'phone_code' as const, channel: sendOver } : {}),
-        });
+        const invitation = ticket ? { strategy: 'ticket' as const, ticket } : undefined;
+        const phoneCode = sendOver ? { strategy: 'phone_code' as const, channel: sendOver } : undefined;
+        const result = await signUp.create({ ...params, ...(invitation ?? phoneCode) });
         lastCreated.current = fingerprint(params);
         const blocked = blockedBy(result.error);
         if (blocked) {
