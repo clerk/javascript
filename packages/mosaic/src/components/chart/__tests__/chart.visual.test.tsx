@@ -18,7 +18,7 @@ type Week = (typeof weeks)[number];
 const series: ChartSeries<Week>[] = [
   { key: 'signups', label: 'Sign-ups', color: 1, value: week => week.signups },
   { key: 'returning', label: 'Returning', color: 2, value: week => week.returning },
-  { key: 'churned', label: 'Churned', color: 3, value: week => week.churned },
+  { key: 'churned', label: 'Churned', color: 3, value: week => week.churned, negative: true },
 ];
 
 const getWeek = (week: Week) => week.week;

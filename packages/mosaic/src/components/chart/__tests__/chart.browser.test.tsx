@@ -322,11 +322,47 @@ function WeekChart({
   );
 }
 
+type Flow = { week: string; retained: number; added: number; lost: number; returned: number };
+
+const flows: Flow[] = [{ week: '2026-01-05', retained: 30, added: 12, lost: -9, returned: -4 }];
+
+// Stack order, bottom first: `lost` sits against the zero line and `returned` below it.
+const flowSeries: ChartSeries<Flow>[] = [
+  { key: 'lost', label: 'Lost', color: 4, value: row => row.lost, negative: true },
+  { key: 'retained', label: 'Retained', color: 1, value: row => row.retained },
+  { key: 'returned', label: 'Returned', color: 5, value: row => row.returned, negative: true },
+  { key: 'added', label: 'Added', color: 2, value: row => row.added },
+];
+
+const getFlowWeek = (row: Flow) => row.week;
+
+function FlowChart({ outside = false }: Readonly<{ outside?: boolean }>) {
+  const chart = Chart.useBarChart({
+    data: flows,
+    index: getFlowWeek,
+    series: flowSeries,
+    projection: { datumIndex: 0, value: 50, label: 'Projected' },
+  });
+  return (
+    <>
+      {outside ? <Chart.Legend items={chart.legend} /> : null}
+      <Chart.Root
+        chart={chart}
+        aria-label='Flows'
+      >
+        {outside ? null : <Chart.Legend />}
+      </Chart.Root>
+    </>
+  );
+}
+
+const legendLabels = () => screen.getAllByRole('listitem').map(item => item.textContent);
+
 describe('Chart.Legend in a chart', () => {
-  it('reads the series from the chart and sits above the plot', () => {
+  it('lists the series top to bottom as the bars draw, above the plot', () => {
     render(<WeekChart />);
 
-    expect(screen.getAllByRole('listitem').map(item => item.textContent)).toEqual(['Sign-ups', 'Returning']);
+    expect(legendLabels()).toEqual(['Returning', 'Sign-ups']);
     const legend = document.querySelector('.cl-chart-legend');
     const plot = document.querySelector('.cl-chart-plot');
     expect(legend?.closest('.cl-chart-plot')).toBeNull();
@@ -336,11 +372,7 @@ describe('Chart.Legend in a chart', () => {
   it('adds a labelled projection as a dashed entry', () => {
     render(<WeekChart projection={{ datumIndex: 0, value: 80, label: 'Projected' }} />);
 
-    expect(screen.getAllByRole('listitem').map(item => item.textContent)).toEqual([
-      'Sign-ups',
-      'Returning',
-      'Projected',
-    ]);
+    expect(legendLabels()).toEqual(['Returning', 'Sign-ups', 'Projected']);
     expect(screen.getByText('Projected').querySelector('.cl-chart-swatch')).toHaveAttribute('data-swatch', 'dashed');
   });
 
@@ -348,8 +380,21 @@ describe('Chart.Legend in a chart', () => {
     render(<WeekChart>{<Chart.Legend>{item => `${item.label} (weekly)`}</Chart.Legend>}</WeekChart>);
 
     const items = screen.getAllByRole('listitem');
-    expect(items.map(item => item.textContent)).toEqual(['Sign-ups (weekly)', 'Returning (weekly)']);
+    expect(items.map(item => item.textContent)).toEqual(['Returning (weekly)', 'Sign-ups (weekly)']);
     expect(items[0]?.querySelector('.cl-chart-swatch')).toHaveAttribute('data-swatch', 'square');
+  });
+
+  it('lists negative series after the stack above zero, from the zero line down', () => {
+    render(<FlowChart />);
+
+    expect(legendLabels()).toEqual(['Added', 'Retained', 'Lost', 'Returned', 'Projected']);
+  });
+
+  it('gives a legend outside the chart the same entries through chart.legend', () => {
+    render(<FlowChart outside />);
+
+    expect(document.querySelector('.cl-chart-legend')?.closest('.cl-chart')).toBeNull();
+    expect(legendLabels()).toEqual(['Added', 'Retained', 'Lost', 'Returned', 'Projected']);
   });
 });
 
