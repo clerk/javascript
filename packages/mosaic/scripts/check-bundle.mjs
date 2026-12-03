@@ -84,6 +84,24 @@ if (!sources.some(source => /(?:from|import)\s*['"]@floating-ui\/react(?:\/[^'"]
   throw new Error('Published Mosaic JS does not import @floating-ui/react; it should be an external dependency.');
 }
 
+const css = await readFile(resolve(distDir, 'styles.css'), 'utf8');
+const definedClasses = new Set([...css.matchAll(/\.(x[a-z0-9]+)/g)].map(m => m[1]));
+const unstyled = jsFiles
+  .map((file, index) => ({ file, source: sources[index] ?? '' }))
+  .filter(({ file }) => file.endsWith('.styles.js'))
+  .map(({ file, source }) => {
+    const classes = [...source.matchAll(/\{([^{}]*?)\$\$css: true\s*\}/g)].flatMap(([, block]) =>
+      [...(block ?? '').matchAll(/:\s*"([^"]*)"/g)].flatMap(m => (m[1] ?? '').split(' ')),
+    );
+    return { file, missing: classes.filter(name => name && !definedClasses.has(name)) };
+  })
+  .filter(({ missing }) => missing.length > 0);
+if (unstyled.length > 0) {
+  throw new Error(
+    `styles.css is missing StyleX classes used by ${unstyled.map(({ file, missing }) => `${file} (${missing.length})`).join(', ')}. Export the component from src/styles/index.ts so the CSS build extracts its styles.`,
+  );
+}
+
 console.log(
-  '✅ Mosaic bundle is client-boundaried, imports @clerk/shared and @floating-ui/react, and is free of UI, Emotion, and StyleX runtime imports',
+  '✅ Mosaic bundle is client-boundaried, imports @clerk/shared and @floating-ui/react, is free of UI, Emotion, and StyleX runtime imports, and every StyleX class ships in styles.css',
 );
