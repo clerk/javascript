@@ -73,7 +73,7 @@ type LoadClerkJwkFromPemOptions = {
 };
 
 /**
- * Loads a local PEM key usually from process.env. A P-256 key is transformed to JsonWebKey format, any other key is returned as a PEM string.
+ * Loads a local PEM key usually from process.env. A P-256 key is transformed to JsonWebKey format, any other key is returned as a base64 SPKI body.
  * Derived fresh on every call: a cache keyed on `kid` (which comes from the untrusted token
  * header) served one instance's key to another instance's verifier, and derivation is cheap.
  */
@@ -88,16 +88,23 @@ export function loadClerkJwkFromPem(params: LoadClerkJwkFromPemOptions): JsonWeb
     });
   }
 
-  const body = pem
-    .replace(PEM_HEADER, '')
-    .replace(PEM_TRAILER, '')
-    .replace(/\\n|\s/g, '');
+  const body = toSpkiBody(pem);
 
   if (body.startsWith(P256_SPKI_PREFIX)) {
     return p256JwkFromSpki(kid, body);
   }
 
-  return pem.replace(/\\n/g, '\n');
+  return body;
+}
+
+function toSpkiBody(pem: string): string {
+  return pem
+    .replace(PEM_HEADER, '')
+    .replace(PEM_TRAILER, '')
+    .replace(/\\n|\s/g, '')
+    .replace(/-/g, '+')
+    .replace(/_/g, '/')
+    .replace(/[^A-Za-z0-9+/=]/g, '');
 }
 
 function p256JwkFromSpki(kid: string, body: string): JsonWebKey {
