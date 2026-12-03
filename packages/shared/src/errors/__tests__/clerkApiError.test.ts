@@ -41,16 +41,22 @@ describe('ClerkAPIError lockoutExpiresInSeconds metadata', () => {
     ).toBe(0);
   });
 
-  it('serializes lockoutExpiresInSeconds as lockout_expires_in_seconds', () => {
-    const error = new ClerkAPIError({ ...userLocked, meta: { lockout_expires_in_seconds: 1800 } });
+  it('keeps lockoutExpiresInSeconds through a JSON round trip, including zero', () => {
+    for (const seconds of [1800, 0]) {
+      const error = new ClerkAPIError({ ...userLocked, meta: { lockout_expires_in_seconds: seconds } });
+      const wire = JSON.parse(JSON.stringify(errorToJSON(error)));
 
-    expect(errorToJSON(error).meta?.lockout_expires_in_seconds).toBe(1800);
+      expect(wire.meta.lockout_expires_in_seconds).toBe(seconds);
+      expect(new ClerkAPIError(wire).meta.lockoutExpiresInSeconds).toBe(seconds);
+    }
   });
 
   it('is undefined when the lockout has no expiry', () => {
-    const error = new ClerkAPIError(userLocked);
+    for (const json of [userLocked, { ...userLocked, meta: {} }]) {
+      const error = new ClerkAPIError(json);
 
-    expect(error.meta.lockoutExpiresInSeconds).toBeUndefined();
-    expect(errorToJSON(error).meta?.lockout_expires_in_seconds).toBeUndefined();
+      expect(error.meta.lockoutExpiresInSeconds).toBeUndefined();
+      expect(JSON.parse(JSON.stringify(errorToJSON(error))).meta).not.toHaveProperty('lockout_expires_in_seconds');
+    }
   });
 });

@@ -129,8 +129,8 @@ export interface ClerkAPIError {
     /** Remaining password confirmation attempts in the current session; zero means the session has ended. */
     remainingAttempts?: number;
     /**
-     * Seconds until a locked account can try to sign in again, counted from when the error was returned. Set on
-     * `user_locked` errors, and absent when the lockout has no expiry.
+     * Whole seconds until the locked account can try to sign in again, as of when the API returned this `user_locked`
+     * error. It is `undefined` when the lockout has no expiry.
      */
     lockoutExpiresInSeconds?: number;
   };
