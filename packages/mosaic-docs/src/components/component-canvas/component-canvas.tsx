@@ -4,7 +4,7 @@ import { inertProps } from '@clerk/shared/inert';
 import NextLink from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 
-import { copiesFor, glide, type Motion, type Velocity, wrap } from './canvas-motion';
+import { copiesFor, glide, type Motion, steer, type Velocity, wrap } from './canvas-motion';
 import { canvasTiles } from './canvas-tiles';
 
 const drift: Velocity = { vx: -0.014, vy: -0.007 };
@@ -32,6 +32,7 @@ export function ComponentCanvas({ className }: { className?: string }) {
     let motion: Motion = { x: 0, y: 0, vx: 0, vy: 0 };
     let pointer: { id: number; x: number; y: number; t: number } | null = null;
     let dragged = false;
+    let heading = drift;
     let frame = 0;
     let last = 0;
 
@@ -48,7 +49,7 @@ export function ComponentCanvas({ className }: { className?: string }) {
       const dt = Math.min(now - last, 50);
       last = now;
       if (!pointer) {
-        motion = glide(motion, reducedMotion.matches ? still : drift, dt);
+        motion = glide(motion, reducedMotion.matches ? still : heading, dt);
       }
       render();
       frame = requestAnimationFrame(tick);
@@ -110,6 +111,9 @@ export function ComponentCanvas({ className }: { className?: string }) {
       if (!pointer || event.pointerId !== pointer.id) {
         return;
       }
+      if (dragged) {
+        heading = steer(heading, motion);
+      }
       const thrown = event.timeStamp - pointer.t < throwWindowMs && !reducedMotion.matches;
       if (!thrown) {
         motion = { ...motion, vx: 0, vy: 0 };
@@ -130,6 +134,7 @@ export function ComponentCanvas({ className }: { className?: string }) {
         return;
       }
       event.preventDefault();
+      heading = steer(heading, { vx: -event.deltaX, vy: 0 });
       motion = { x: motion.x - event.deltaX, y: motion.y, vx: 0, vy: 0 };
     };
 

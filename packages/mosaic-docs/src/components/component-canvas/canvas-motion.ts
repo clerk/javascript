@@ -42,3 +42,12 @@ export function copiesFor(viewport: Size, chunk: Size): { columns: number; rows:
     rows: Math.ceil(viewport.height / chunk.height) + 1,
   };
 }
+
+export function steer(drift: Velocity, toward: Velocity): Velocity {
+  const length = Math.hypot(toward.vx, toward.vy);
+  if (length === 0) {
+    return drift;
+  }
+  const speed = Math.hypot(drift.vx, drift.vy) / length;
+  return { vx: toward.vx * speed, vy: toward.vy * speed };
+}

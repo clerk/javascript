@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { copiesFor, glide, wrap } from './canvas-motion.ts';
+import { copiesFor, glide, steer, wrap } from './canvas-motion.ts';
 
 void test('wrap keeps any offset inside one chunk, including negative ones', () => {
   assert.equal(wrap(0, 100), 0);
@@ -44,4 +44,16 @@ void test('copiesFor tiles enough chunks to cover the viewport at any offset', (
   assert.deepEqual(copiesFor({ width: 1200, height: 800 }, { width: 1500, height: 1000 }), { columns: 2, rows: 2 });
   assert.deepEqual(copiesFor({ width: 3000, height: 800 }, { width: 1500, height: 1000 }), { columns: 3, rows: 2 });
   assert.deepEqual(copiesFor({ width: 1200, height: 800 }, { width: 0, height: 0 }), { columns: 1, rows: 1 });
+});
+
+void test('steer points the drift along the drag at the same speed', () => {
+  const drift = { vx: -0.03, vy: -0.04 };
+  const next = steer(drift, { vx: 2, vy: 0 });
+  assert.ok(Math.abs(next.vx - 0.05) < 1e-9);
+  assert.equal(next.vy, 0);
+});
+
+void test('steer keeps the drift when the drag had no direction', () => {
+  const drift = { vx: -0.03, vy: -0.04 };
+  assert.deepEqual(steer(drift, { vx: 0, vy: 0 }), drift);
 });
