@@ -33,7 +33,8 @@ export function barActivity<TDatum>(
 
 /** A projected total for one row, drawn when it rises above that row's positive stack. */
 export interface BarChartProjection {
-  datumIndex: number;
+  /** The row's category key, as `index` returns it. */
+  category: string;
   value: number;
   /** Names the projection in the legend and tooltip. Without it neither mentions the projection. */
   label?: string;
@@ -50,7 +51,7 @@ export function barTooltip<TDatum>({
 }: Readonly<{
   active: ActiveBar<TDatum>;
   series: readonly ChartSeries<TDatum>[];
-  projection: BarChartProjection | undefined;
+  projection: Readonly<{ value: number; label?: string }> | undefined;
   format: ChartFormat;
 }>): ChartTooltipData<ActiveBar<TDatum>> | null {
   const positive = active.section === 'positive';

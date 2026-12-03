@@ -1,10 +1,8 @@
-export { useBarChart } from './bars/use-bar-chart';
-export { ChartRoot as Root } from './chart-root';
+export { BarChartRoot as Root } from './bars/bar-chart-root';
+export { ChartPlot as Plot } from './chart-root';
 export { ChartLegend as Legend, ChartTooltipContent as TooltipContent } from './chart';
 export {
-  ChartCursor as Cursor,
   ChartGrid as Grid,
-  ChartSelection as Selection,
   ChartTooltip as Tooltip,
   ChartXAxis as XAxis,
   ChartXTick as XTick,

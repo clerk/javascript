@@ -81,7 +81,7 @@ If you want to use custom CSS to theme the components, instead import the styles
 
 This ensures your unlayered custom CSS takes priority. Expect more documentation on custom theming soon.
 
-If you render `Chart` from `@clerk/mosaic/components/chart`, also import `@clerk/mosaic/chart.css` after `styles.css`, into the same layer. `styles.css` does not include the chart's styles.
+If you render `BarChart` from `@clerk/mosaic/components/chart`, also import `@clerk/mosaic/chart.css` after `styles.css`, into the same layer. `styles.css` does not include the chart's styles.
 
 ### Set a color scheme
 

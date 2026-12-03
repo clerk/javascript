@@ -4,7 +4,7 @@ import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { cdp, page } from 'vitest/browser';
 
 import { MosaicLocalizationProvider, resolveLocalization } from '../../../localization';
-import { type ActiveBar, type BarChartHighlight, Chart, type ChartSeries } from '..';
+import { type BarChartHighlight, type BarChartProjection, BarChart, type ChartSeries } from '..';
 
 type Row = { period: string; a: number; b: number; c: number };
 
@@ -49,21 +49,16 @@ function GrowthChart({
   highlight?: BarChartHighlight;
   onRenderError?: (error: Error) => void;
 }>) {
-  const chart = Chart.useBarChart({ data: rows, index, series: growthSeries, highlight });
   return (
     <div style={{ width: 640, colorScheme: 'light dark' }}>
-      <Chart.Root
-        chart={chart}
+      <BarChart.Root
         aria-label='Growth'
+        data={rows}
+        index={index}
+        series={growthSeries}
+        highlight={highlight}
         onRenderError={onRenderError}
-      >
-        <Chart.Legend />
-        <Chart.Grid />
-        <Chart.Bars />
-        <Chart.YAxis />
-        <Chart.XAxis />
-        <Chart.Selection />
-      </Chart.Root>
+      />
     </div>
   );
 }
@@ -131,13 +126,13 @@ function hover({ x, y }: { x: number; y: number }) {
   );
 }
 
-describe('Chart.Legend', () => {
+describe('BarChart.Legend', () => {
   it('grows a described item to a fingertip-sized target under a coarse pointer', async () => {
     await cdp().send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 });
     try {
       render(
         <div style={{ padding: 40 }}>
-          <Chart.Legend items={[{ key: 'a', label: 'Series A', color: 1, description: 'About A' }]} />
+          <BarChart.Legend items={[{ key: 'a', label: 'Series A', color: 1, description: 'About A' }]} />
         </div>,
       );
       const trigger = screen.getByRole('button', { name: 'Series A' });
@@ -303,22 +298,24 @@ function WeekChart({
   data = weeks,
   projection,
   renderEmptyState,
-  children = <Chart.Legend />,
+  children,
 }: Readonly<{
   data?: Week[];
-  projection?: { datumIndex: number; value: number; label?: string };
+  projection?: BarChartProjection;
   renderEmptyState?: () => React.ReactNode;
   children?: React.ReactNode;
 }>) {
-  const chart = Chart.useBarChart({ data, index: getWeek, series: weekSeries, projection });
   return (
-    <Chart.Root
-      chart={chart}
+    <BarChart.Root
       aria-label='Growth'
+      data={data}
+      index={getWeek}
+      series={weekSeries}
+      projection={projection}
       renderEmptyState={renderEmptyState}
     >
       {children}
-    </Chart.Root>
+    </BarChart.Root>
   );
 }
 
@@ -336,29 +333,23 @@ const flowSeries: ChartSeries<Flow>[] = [
 
 const getFlowWeek = (row: Flow) => row.week;
 
-function FlowChart({ outside = false }: Readonly<{ outside?: boolean }>) {
-  const chart = Chart.useBarChart({
-    data: flows,
-    index: getFlowWeek,
-    series: flowSeries,
-    projection: { datumIndex: 0, value: 50, label: 'Projected' },
-  });
+function FlowChart({ children }: Readonly<{ children?: React.ReactNode }>) {
   return (
-    <>
-      {outside ? <Chart.Legend items={chart.legend} /> : null}
-      <Chart.Root
-        chart={chart}
-        aria-label='Flows'
-      >
-        {outside ? null : <Chart.Legend />}
-      </Chart.Root>
-    </>
+    <BarChart.Root
+      aria-label='Flows'
+      data={flows}
+      index={getFlowWeek}
+      series={flowSeries}
+      projection={{ category: '2026-01-05', value: 50, label: 'Projected' }}
+    >
+      {children}
+    </BarChart.Root>
   );
 }
 
 const legendLabels = () => screen.getAllByRole('listitem').map(item => item.textContent);
 
-describe('Chart.Legend in a chart', () => {
+describe('BarChart.Legend in a chart', () => {
   it('lists the series top to bottom as the bars draw, above the plot', () => {
     render(<WeekChart />);
 
@@ -370,14 +361,14 @@ describe('Chart.Legend in a chart', () => {
   });
 
   it('adds a labelled projection as a dashed entry', () => {
-    render(<WeekChart projection={{ datumIndex: 0, value: 80, label: 'Projected' }} />);
+    render(<WeekChart projection={{ category: '2026-01-05', value: 80, label: 'Projected' }} />);
 
     expect(legendLabels()).toEqual(['Returning', 'Sign-ups', 'Projected']);
     expect(screen.getByText('Projected').querySelector('.cl-chart-swatch')).toHaveAttribute('data-swatch', 'dashed');
   });
 
   it('renders each label through its children and keeps the swatch', () => {
-    render(<WeekChart>{<Chart.Legend>{item => `${item.label} (weekly)`}</Chart.Legend>}</WeekChart>);
+    render(<WeekChart>{<BarChart.Legend>{item => `${item.label} (weekly)`}</BarChart.Legend>}</WeekChart>);
 
     const items = screen.getAllByRole('listitem');
     expect(items.map(item => item.textContent)).toEqual(['Returning (weekly)', 'Sign-ups (weekly)']);
@@ -390,15 +381,29 @@ describe('Chart.Legend in a chart', () => {
     expect(legendLabels()).toEqual(['Added', 'Retained', 'Lost', 'Returned', 'Projected']);
   });
 
-  it('gives a legend outside the chart the same entries through chart.legend', () => {
-    render(<FlowChart outside />);
+  it('goes wherever the layout places it, such as in a row beside an action', () => {
+    render(
+      <FlowChart>
+        <header className='chart-header'>
+          <BarChart.Legend />
+          <button type='button'>Export</button>
+        </header>
+        <BarChart.Plot />
+      </FlowChart>,
+    );
 
-    expect(document.querySelector('.cl-chart-legend')?.closest('.cl-chart')).toBeNull();
+    expect(document.querySelector('.cl-chart-legend')?.parentElement).toHaveClass('chart-header');
     expect(legendLabels()).toEqual(['Added', 'Retained', 'Lost', 'Returned', 'Projected']);
+  });
+
+  it('leaves out a projection whose category is not in the data', () => {
+    render(<WeekChart projection={{ category: '2026-02-02', value: 80, label: 'Projected' }} />);
+
+    expect(legendLabels()).toEqual(['Returning', 'Sign-ups']);
   });
 });
 
-describe('Chart.Root states', () => {
+describe('BarChart.Root states', () => {
   it('is ready with rows', () => {
     render(<WeekChart />);
 
@@ -428,27 +433,96 @@ describe('Chart.Root states', () => {
 });
 
 function CustomTooltipChart() {
-  const chart = Chart.useBarChart({ data: rows, index, series });
   return (
     <div style={{ width: 640 }}>
-      <Chart.Root
-        chart={chart}
+      <BarChart.Root
         aria-label='Growth'
+        data={rows}
+        index={index}
+        series={series}
+        tooltip={({ heading, active }) => (
+          <p className='custom-tooltip'>{`${heading}: ${active.datum.a + active.datum.b}`}</p>
+        )}
       >
-        <Chart.Bars />
-        <Chart.Selection>
-          <Chart.Tooltip<ActiveBar<Row>>>
-            {({ heading, active }) => (
-              <p className='custom-tooltip'>{`${heading}: ${active.datum.a + active.datum.b}`}</p>
-            )}
-          </Chart.Tooltip>
-        </Chart.Selection>
-      </Chart.Root>
+        <BarChart.Plot>
+          <BarChart.Bars />
+          <BarChart.Tooltip />
+        </BarChart.Plot>
+      </BarChart.Root>
     </div>
   );
 }
 
-describe('Chart.Selection', () => {
+/** A chart with only the layers given, so a test can leave an axis or the tooltip out. */
+function LayeredChart({ children }: Readonly<{ children: React.ReactNode }>) {
+  return (
+    <div style={{ width: 640 }}>
+      <BarChart.Root
+        aria-label='Growth'
+        data={rows}
+        index={index}
+        series={series}
+      >
+        <BarChart.Plot>{children}</BarChart.Plot>
+      </BarChart.Root>
+    </div>
+  );
+}
+
+/** How far the plot sits from the left and bottom of `cl-chart-plot`: the room the axes take. */
+function plotInset() {
+  const root = document.querySelector('.cl-chart-plot')?.getBoundingClientRect();
+  const box = plot();
+  if (!root) {
+    throw new Error('No plot');
+  }
+  return { left: Math.round(box.left - root.left), bottom: Math.round(root.bottom - box.bottom) };
+}
+
+describe('BarChart.Plot', () => {
+  it('leaves room beside the plot only for the axes it draws', async () => {
+    const { rerender } = await renderChart(
+      <LayeredChart>
+        <BarChart.Bars />
+        <BarChart.YAxis />
+        <BarChart.XAxis />
+        <BarChart.Tooltip />
+      </LayeredChart>,
+    );
+    expect(plotInset()).toEqual({ left: 44, bottom: 32 });
+
+    rerender(
+      <LayeredChart>
+        <BarChart.Bars />
+        <BarChart.XAxis />
+        <BarChart.Tooltip />
+      </LayeredChart>,
+    );
+    await expect.poll(plotInset).toEqual({ left: 0, bottom: 32 });
+
+    rerender(
+      <LayeredChart>
+        <BarChart.Bars />
+        <BarChart.Tooltip />
+      </LayeredChart>,
+    );
+    await expect.poll(plotInset).toEqual({ left: 0, bottom: 0 });
+  });
+
+  it('takes no focus without BarChart.Tooltip', async () => {
+    await renderChart(
+      <LayeredChart>
+        <BarChart.Bars />
+      </LayeredChart>,
+    );
+
+    expect(screen.queryByRole('group', { name: 'Growth' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Growth' })).toBeNull();
+    expect(document.querySelector('.cl-chart-selection')).toBeNull();
+  });
+});
+
+describe('BarChart.Tooltip keyboard', () => {
   it('describes the keys in the language of the localization', async () => {
     await renderChart(
       <MosaicLocalizationProvider
@@ -475,11 +549,11 @@ describe('Chart.Selection', () => {
   });
 });
 
-describe('Chart.TooltipContent', () => {
+describe('BarChart.TooltipContent', () => {
   // Floats like a tooltip: an absolutely positioned box sizes to its content.
   const Floating = ({ footer }: Readonly<{ footer?: React.ReactNode }>) => (
     <div style={{ position: 'absolute', top: 0, left: 0 }}>
-      <Chart.TooltipContent
+      <BarChart.TooltipContent
         heading='Jan 5, 2026'
         rows={[{ key: 'signups', label: 'Sign-ups', color: 1, value: '40' }]}
         footer={footer}
@@ -499,8 +573,8 @@ describe('Chart.TooltipContent', () => {
   });
 });
 
-describe('Chart.Tooltip', () => {
-  it('renders its children with the selected period instead of the default rows', async () => {
+describe('BarChart.Root tooltip', () => {
+  it('renders the tooltip prop with the selected period instead of the default rows', async () => {
     await renderChart(<CustomTooltipChart />);
 
     hover(segmentCenter(1, 1));
