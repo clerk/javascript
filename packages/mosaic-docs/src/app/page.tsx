@@ -11,19 +11,19 @@ export default function HomePage() {
           id='content'
           className='flex flex-1 flex-col'
         >
-          <section className='relative isolate flex min-h-[max(40rem,calc(100dvh-6.25rem))] flex-1 flex-col overflow-hidden'>
-            <ComponentCanvas className='absolute inset-0 -z-20' />
+          <section className='relative isolate flex flex-1 flex-col overflow-hidden lg:min-h-[max(40rem,calc(100dvh-6.25rem))]'>
+            <ComponentCanvas className='absolute inset-0 -z-20 hidden lg:block' />
             <div
               aria-hidden
-              className='fade-eased pointer-events-none absolute inset-0 -z-10 [--fade-from:35%] [--fade-to:85%] lg:[--fade-direction:to_right] lg:[--fade-from:25%] lg:[--fade-to:75%]'
+              className='fade-eased pointer-events-none absolute inset-0 -z-10 hidden [--fade-direction:to_right] [--fade-from:25%] [--fade-to:75%] lg:block'
             />
             <div
               aria-hidden
-              className='fade-eased pointer-events-none absolute inset-x-0 top-0 -z-10 h-16'
+              className='fade-eased pointer-events-none absolute inset-x-0 top-0 -z-10 hidden h-16 lg:block'
             />
             <div
               aria-hidden
-              className='fade-eased pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-24 [--fade-direction:to_top]'
+              className='fade-eased pointer-events-none absolute inset-x-0 bottom-0 -z-10 hidden h-24 [--fade-direction:to_top] lg:block'
             />
             <div className='max-w-350 pointer-events-none mx-auto w-full px-6 pb-16 pt-16 sm:pb-20 sm:pt-24'>
               <div className='pointer-events-auto w-fit max-w-xl'>
