@@ -108,13 +108,12 @@ export function SignUpDetailsStep({
       ) : null}
       {onSignIn ? (
         <Card.Footer>
-          <Text color='foreground-secondary'>
+          <Text>
             {m.signInPrompt}{' '}
             <Button
               type='button'
               size='sm'
               variant='link'
-              fullWidth={false}
               disabled={isDisabled}
               onClick={onSignIn}
             >

@@ -95,7 +95,7 @@ export default {
     },
     'Card.Footer': {
       description:
-        'Secondary text or links below the actions. `Text` inside defaults to `xs`. Buttons inside default to `fullWidth`. Carries `data-elevation`.',
+        'Secondary text or links below the actions. `Text` inside defaults to `xs` and `foreground-secondary`. Buttons inside default to `fullWidth`, except a `link` button, which stays in its line of text. Carries `data-elevation`.',
       slot: 'cl-card-footer',
     },
   },

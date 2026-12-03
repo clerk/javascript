@@ -470,13 +470,12 @@ function StartPrompt({ onSignUp, onJoinWaitlist, isDisabled }: StartPromptProps)
 
   return (
     <Card.Footer>
-      <Text color='foreground-secondary'>
+      <Text>
         {prompt.text}{' '}
         <Button
           type='button'
           size='sm'
           variant='link'
-          fullWidth={false}
           disabled={isDisabled}
           onClick={prompt.onClick}
         >

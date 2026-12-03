@@ -111,14 +111,13 @@ export function VerificationMethodPicker({
         </Card.Actions>
       ) : null}
       <Card.Footer>
-        <Text color='foreground-secondary'>
+        <Text>
           {messages.helpText}{' '}
           <Button
             type='button'
             size='sm'
             color='neutral'
             variant='link'
-            fullWidth={false}
             disabled={Boolean(pendingMethodId)}
             onClick={() => {
               if (!pendingMethodId) {

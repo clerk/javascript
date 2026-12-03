@@ -60,7 +60,6 @@ export function SignInEnterpriseSso({
             size='sm'
             variant='link'
             color='neutral'
-            fullWidth={false}
             disabled={isPending}
             onClick={onCancel}
           >

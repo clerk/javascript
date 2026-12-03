@@ -121,14 +121,13 @@ export function SignInAlternativeMethods({
         </Card.Actions>
       ) : null}
       <Card.Footer>
-        <Text color='foreground-secondary'>
+        <Text>
           {m.alternativeMethods.helpPrompt}{' '}
           <Button
             type='button'
             size='sm'
             variant='link'
             color='neutral'
-            fullWidth={false}
             disabled={isDisabled}
             onClick={onShowHelp}
           >

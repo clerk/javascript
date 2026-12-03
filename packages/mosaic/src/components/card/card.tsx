@@ -36,7 +36,7 @@ export type CardAlign = keyof typeof slots.headerAlign;
 export type CardActionsLayout = keyof typeof slots.actionsLayout;
 
 const DEFAULT_ELEVATION: CardElevation = 'card';
-const FOOTER_TEXT_DEFAULTS: Partial<TextProps> = { size: 'xs' };
+const FOOTER_TEXT_DEFAULTS: Partial<TextProps> = { size: 'xs', color: 'foreground-secondary' };
 const CONTROL_DEFAULTS: Record<CardDensity, { size?: 'lg' }> = { default: {}, relaxed: { size: 'lg' } };
 const FOOTER_BUTTON_DEFAULTS: Record<CardDensity, { size?: 'lg'; fullWidth: true }> = {
   default: { fullWidth: true },

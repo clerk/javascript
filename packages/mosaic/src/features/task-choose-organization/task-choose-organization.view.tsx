@@ -147,16 +147,10 @@ export function TaskChooseOrganizationSignOut({
   const m = useMessages('taskChooseOrganization').signOut;
   return (
     <Card.Footer xstyle={styles.footer}>
-      <Text
-        size='xs'
-        color='foreground-secondary'
-        xstyle={styles.signOut}
-      >
+      <Text xstyle={styles.signOut}>
         {identifier ? (
           <Text
             render={<span />}
-            size='xs'
-            color='foreground-secondary'
             xstyle={styles.identifier}
           >
             {fill(m.signedInAs, { identifier })}

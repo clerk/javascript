@@ -275,7 +275,6 @@ function SignOutFooter({ identifier, onSignOut, isPending, errorMessage }: TaskS
   return (
     <Card.Footer xstyle={styles.footer}>
       <Text
-        size='xs'
         color={errorMessage ? 'negative' : 'foreground-secondary'}
         role={errorMessage ? 'alert' : undefined}
         xstyle={styles.footerText}
@@ -285,7 +284,6 @@ function SignOutFooter({ identifier, onSignOut, isPending, errorMessage }: TaskS
           type='button'
           variant='link'
           size='sm'
-          fullWidth={false}
           disabled={isPending}
           onClick={onSignOut}
         >

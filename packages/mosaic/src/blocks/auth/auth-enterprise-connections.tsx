@@ -86,7 +86,6 @@ export function AuthEnterpriseConnections({
             size='sm'
             variant='link'
             color='neutral'
-            fullWidth={false}
             disabled={pending}
             onClick={onCancel}
           >

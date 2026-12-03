@@ -57,13 +57,12 @@ export function SignUpRestricted({
       ) : null}
       {onSignIn ? (
         <Card.Footer>
-          <Text color='foreground-secondary'>
+          <Text>
             {m.signInPrompt}{' '}
             <Button
               type='button'
               size='sm'
               variant='link'
-              fullWidth={false}
               onClick={onSignIn}
             >
               {m.signInLink}
