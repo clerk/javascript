@@ -1,6 +1,7 @@
 import type { SignUpNextStep } from '@clerk/shared/internal/clerk-js/nextStep';
 import type { ReactNode, Ref } from 'react';
 
+import type { ApplicationLogoProps } from '../../blocks/application-logo';
 import type { AuthActionBlockedDetails, AuthEmailLinkStatusValue, AuthProvider } from '../../blocks/auth';
 import type { FieldFeedback, UseFormResult } from '../../components/form';
 import type { AuthFlowSubmitEvent, AuthFlowValues } from '../auth-flow/auth-flow.types';
@@ -136,7 +137,8 @@ export interface SignUpProtectCheckScreen {
 export interface SignUpViewProps {
   screen: SignUpScreen;
   applicationName: string;
-  applicationLogoUrl?: string;
+  /** The application's logo, from `applicationLogo(displayConfig)`. */
+  applicationLogo?: ApplicationLogoProps;
   renderBranding?: boolean;
   start: SignUpDetailsScreen;
   continue: SignUpDetailsScreen;

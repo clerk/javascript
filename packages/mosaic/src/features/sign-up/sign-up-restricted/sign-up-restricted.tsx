@@ -1,18 +1,17 @@
 import { useMergeRefs } from '@floating-ui/react';
-import * as stylex from '@stylexjs/stylex';
 import type { Ref } from 'react';
 
+import { ApplicationLogo, type ApplicationLogoProps } from '../../../blocks/application-logo';
 import { Button } from '../../../components/button';
 import { Card } from '../../../components/card';
 import { Text } from '../../../components/text';
 import { useMessages } from '../../../localization';
 import { useFlowAutoFocus } from '../../../primitives/flow/flow-step-context';
-import { styles } from '../sign-up.styles';
 import type { SignUpRestrictedScreen } from '../sign-up.types';
 
 interface SignUpRestrictedProps extends SignUpRestrictedScreen {
   waitlist: boolean;
-  logo?: { src: string; alt: string };
+  logo?: ApplicationLogoProps;
   focusRef?: Ref<HTMLElement>;
 }
 
@@ -34,16 +33,8 @@ export function SignUpRestricted({
 
   return (
     <>
+      {logo ? <ApplicationLogo {...logo} /> : null}
       <Card.Header>
-        {logo ? (
-          <Card.Media>
-            <img
-              src={logo.src}
-              alt={logo.alt}
-              {...stylex.props(styles.logo)}
-            />
-          </Card.Media>
-        ) : null}
         <Card.Title>{copy.title}</Card.Title>
         <Card.Description>{copy.description}</Card.Description>
       </Card.Header>

@@ -1,16 +1,15 @@
 import { useMergeRefs } from '@floating-ui/react';
-import * as stylex from '@stylexjs/stylex';
 import type { Ref } from 'react';
 
+import { ApplicationLogo, type ApplicationLogoProps } from '../../../blocks/application-logo';
 import { Button, SubmitButton } from '../../../components/button';
 import { Card } from '../../../components/card';
 import { fill, useMessages } from '../../../localization';
 import { useFlowAutoFocus } from '../../../primitives/flow/flow-step-context';
-import { styles } from '../sign-in.styles';
 
 interface SignInEnterpriseSsoProps {
   applicationName: string;
-  logo?: { src: string; alt: string };
+  logo?: ApplicationLogoProps;
   globalErrorMessage?: string;
   isPending: boolean;
   onSubmit: () => void;
@@ -32,16 +31,8 @@ export function SignInEnterpriseSso({
 
   return (
     <>
+      {logo ? <ApplicationLogo {...logo} /> : null}
       <Card.Header>
-        {logo ? (
-          <Card.Media>
-            <img
-              src={logo.src}
-              alt={logo.alt}
-              {...stylex.props(styles.logo)}
-            />
-          </Card.Media>
-        ) : null}
         <Card.Title>{fill(m.start.title, { applicationName })}</Card.Title>
         <Card.Description>{m.start.description}</Card.Description>
       </Card.Header>

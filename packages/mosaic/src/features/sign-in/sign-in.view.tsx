@@ -31,7 +31,7 @@ export function SignInView({
   step,
   direction,
   applicationName,
-  applicationLogoUrl,
+  applicationLogo,
   combined,
   socialProviders,
   pendingProviderId,
@@ -79,7 +79,6 @@ export function SignInView({
   const resendFor = (copy: VerificationResendMessages) =>
     verificationResend(copy, { onResend, canResend, remainingSeconds: resendRemainingSeconds });
 
-  const logo = applicationLogoUrl ? { src: applicationLogoUrl, alt: applicationName } : undefined;
   const code = form.registerValue('code');
 
   const codeStep = (current: Extract<SignInStep, { kind: 'code' }>) => {
@@ -134,7 +133,7 @@ export function SignInView({
                 onSwitchField={onSwitchField}
                 onForgotPassword={onForgotPassword}
                 focusRef={focusRef}
-                logo={logo}
+                logo={applicationLogo}
                 applicationName={applicationName}
                 combined={combined}
                 socialProviders={socialProviders}
@@ -191,7 +190,7 @@ export function SignInView({
                     onSelectFactor={onSelectFactor}
                     onShowHelp={onShowHelp}
                     onBack={onBack}
-                    logo={logo}
+                    logo={applicationLogo}
                     globalErrorMessage={globalErrorMessage}
                     socialProviders={socialProviders}
                     pendingProviderId={pendingProviderId}
@@ -212,7 +211,7 @@ export function SignInView({
                     focusRef={focusRef}
                     step={current}
                     applicationName={applicationName}
-                    logo={logo}
+                    logo={applicationLogo}
                     globalErrorMessage={globalErrorMessage}
                     isPending={isPending}
                     resend={
@@ -253,7 +252,7 @@ export function SignInView({
                   <SignUpDetailsStep
                     focusRef={focusRef}
                     step={current}
-                    logo={logo}
+                    logo={applicationLogo}
                     onSwitchField={onSwitchField}
                     socialProviders={socialProviders}
                     pendingProviderId={pendingProviderId}

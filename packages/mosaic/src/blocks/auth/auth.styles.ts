@@ -25,12 +25,6 @@ export const styles = stylex.create({
     paddingBlockEnd: space['10'],
     paddingBlockStart: space['10'],
   },
-  logo: {
-    display: 'block',
-    objectFit: 'contain',
-    height: space['8'],
-    maxWidth: '100%',
-  },
   protectCheck: {
     justifyItems: 'center',
   },

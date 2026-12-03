@@ -1,3 +1,4 @@
+import { applicationLogo } from '@clerk/mosaic/blocks/application-logo';
 import { useForm } from '@clerk/mosaic/components/form';
 import type { SignInProvider } from '@clerk/mosaic/features/sign-in';
 import type {
@@ -25,7 +26,11 @@ export const meta: StoryMeta = {
 };
 
 const APPLICATION_NAME = 'Acme';
-const APPLICATION_LOGO_URL = 'https://avatars.githubusercontent.com/u/49538330?v=4';
+const APPLICATION_LOGO = applicationLogo({
+  logoImageUrl: 'https://avatars.githubusercontent.com/u/49538330?v=4',
+  applicationName: APPLICATION_NAME,
+  homeUrl: 'https://example.com',
+});
 const EMAIL = 'new@acme.com';
 const PHONE = '+1 555 555 0123';
 
@@ -87,7 +92,7 @@ function verifyScreen(target: string): SignUpVerifyScreen {
 type DetailsOverrides = Partial<Omit<SignUpDetailsScreen, 'form'>>;
 
 type ScreenOverrides = Partial<
-  Omit<SignUpViewProps, 'screen' | 'start' | 'continue' | 'alternativePhone' | 'applicationName' | 'applicationLogoUrl'>
+  Omit<SignUpViewProps, 'screen' | 'start' | 'continue' | 'alternativePhone' | 'applicationName' | 'applicationLogo'>
 >;
 
 function ScreenPanel({
@@ -123,7 +128,7 @@ function ScreenPanel({
     <SignUpView
       screen={screen}
       applicationName={APPLICATION_NAME}
-      applicationLogoUrl={APPLICATION_LOGO_URL}
+      applicationLogo={APPLICATION_LOGO}
       start={{ ...details, ...start }}
       continue={{ ...details, ...continueDetails }}
       verifyEmail={

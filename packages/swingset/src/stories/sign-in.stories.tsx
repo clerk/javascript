@@ -1,3 +1,4 @@
+import { applicationLogo } from '@clerk/mosaic/blocks/application-logo';
 import { Button } from '@clerk/mosaic/components/button';
 import type { FieldFeedback, FieldsConfig } from '@clerk/mosaic/components/form';
 import { useForm } from '@clerk/mosaic/components/form';
@@ -29,7 +30,11 @@ export const meta: StoryMeta = {
 };
 
 const APPLICATION_NAME = 'Acme';
-const APPLICATION_LOGO_URL = 'https://avatars.githubusercontent.com/u/49538330?v=4';
+const APPLICATION_LOGO = applicationLogo({
+  logoImageUrl: 'https://avatars.githubusercontent.com/u/49538330?v=4',
+  applicationName: APPLICATION_NAME,
+  homeUrl: 'https://example.com',
+});
 const IDENTIFIER = 'jane@acme.com';
 const PHONE = '+1******0123';
 
@@ -399,7 +404,7 @@ function WorkingExample({ onComplete }: { onComplete: (outcome: Outcome) => void
         step={step}
         direction={direction}
         applicationName={APPLICATION_NAME}
-        applicationLogoUrl={APPLICATION_LOGO_URL}
+        applicationLogo={APPLICATION_LOGO}
         combined
         socialProviders={socialProviders}
         pendingProviderId={pendingProviderId}
@@ -538,7 +543,7 @@ function StepPanel({
     <SignInView
       step={step}
       applicationName={APPLICATION_NAME}
-      applicationLogoUrl={APPLICATION_LOGO_URL}
+      applicationLogo={APPLICATION_LOGO}
       combined={combined}
       socialProviders={providers}
       pendingProviderId={pendingProviderId}

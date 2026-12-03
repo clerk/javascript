@@ -1,5 +1,6 @@
 import type { Ref } from 'react';
 
+import type { ApplicationLogoProps } from '../../../blocks/application-logo';
 import { AuthEnterpriseConnections, AuthWallets } from '../../../blocks/auth';
 import { VerificationMethodPicker } from '../../../blocks/verification';
 import type { IconComponent } from '../../../icons/glyph';
@@ -32,7 +33,7 @@ interface ChoiceStepProps {
   onSelectFactor: (id: string) => void;
   onShowHelp: () => void;
   onBack: () => void;
-  logo?: { src: string; alt: string };
+  logo?: ApplicationLogoProps;
   globalErrorMessage?: string;
   socialProviders: readonly SignInProvider[];
   pendingProviderId?: string;

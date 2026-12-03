@@ -10,6 +10,7 @@ import { PhoneInput } from '../../components/phone-input';
 import { fill } from '../../localization';
 import { useFlowAutoFocus } from '../../primitives/flow/flow-step-context';
 import { Form } from '../../primitives/form';
+import { ApplicationLogo, type ApplicationLogoProps } from '../application-logo';
 import { styles } from './auth.styles';
 import type { AuthProvider } from './auth.types';
 import { AuthCaptcha } from './auth-captcha';
@@ -33,7 +34,7 @@ interface AuthAlternativeChannelProps<TValues extends { phoneNumber: string }> {
   messages: AuthAlternativeChannelMessages;
   channel: AuthProvider;
   applicationName: string;
-  logo?: { src: string; alt: string };
+  logo?: ApplicationLogoProps;
   form: UseFormResult<TValues>;
   globalErrorMessage?: string;
   isPending: boolean;
@@ -65,16 +66,8 @@ export function AuthAlternativeChannel<TValues extends { phoneNumber: string }>(
 
   return (
     <>
+      {logo ? <ApplicationLogo {...logo} /> : null}
       <Card.Header>
-        {logo ? (
-          <Card.Media>
-            <img
-              src={logo.src}
-              alt={logo.alt}
-              {...stylex.props(styles.logo)}
-            />
-          </Card.Media>
-        ) : null}
         <Card.Title>{fill(messages.title, { applicationName, provider })}</Card.Title>
         <Card.Description>{fill(messages.description, { provider })}</Card.Description>
       </Card.Header>

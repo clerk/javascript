@@ -1,5 +1,6 @@
 import type { Ref } from 'react';
 
+import type { ApplicationLogoProps } from '../../../blocks/application-logo';
 import {
   AuthActionBlocked,
   AuthEmailLink,
@@ -21,7 +22,7 @@ import { SignInPasswordCompromised } from './sign-in-password-compromised';
 interface NoticeStepProps {
   step: Extract<SignInStep, { kind: 'notice' }>;
   applicationName: string;
-  logo?: { src: string; alt: string };
+  logo?: ApplicationLogoProps;
   globalErrorMessage?: string;
   isPending: boolean;
   resend?: VerificationCodeResend;

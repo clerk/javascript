@@ -3,6 +3,7 @@ import { useMergeRefs } from '@floating-ui/react';
 import * as stylex from '@stylexjs/stylex';
 import React, { type Ref } from 'react';
 
+import { ApplicationLogo, type ApplicationLogoProps } from '../../../blocks/application-logo';
 import { AuthAlternativeChannel, AuthCaptcha } from '../../../blocks/auth';
 import { Badge } from '../../../components/badge';
 import { Button, SubmitButton } from '../../../components/button';
@@ -99,7 +100,7 @@ interface IdentifierStartProps {
   onSwitchField?: () => void;
   applicationName: string;
   combined: boolean;
-  logo?: { src: string; alt: string };
+  logo?: ApplicationLogoProps;
   socialProviders: readonly SignInProvider[];
   pendingProviderId?: string;
   onSelectProvider: (id: string) => void;
@@ -145,16 +146,8 @@ function IdentifierStart({
 
   return (
     <>
+      {logo ? <ApplicationLogo {...logo} /> : null}
       <Card.Header>
-        {logo ? (
-          <Card.Media>
-            <img
-              src={logo.src}
-              alt={logo.alt}
-              {...stylex.props(styles.logo)}
-            />
-          </Card.Media>
-        ) : null}
         <Card.Title>{fill(combined ? m.start.titleCombined : m.start.title, { applicationName })}</Card.Title>
         <Card.Description>{combined ? m.start.descriptionCombined : m.start.description}</Card.Description>
       </Card.Header>
