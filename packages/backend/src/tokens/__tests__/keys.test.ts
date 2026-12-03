@@ -1,22 +1,10 @@
 import { http, HttpResponse } from 'msw';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { TokenVerificationError, TokenVerificationErrorAction, TokenVerificationErrorReason } from '../../errors';
+import { TokenVerificationError, TokenVerificationErrorReason } from '../../errors';
 import { mockJwks, mockJwtPayload, mockRsaJwk, mockRsaJwkKid } from '../../fixtures';
 import { server, validateHeaders } from '../../mock-server';
-import { loadClerkJWKFromRemote, loadClerkPublicKeyFromPem } from '../keys';
-
-describe('tokens.loadClerkPublicKeyFromPem(options)', () => {
-  it('throws an error if no key has been provided', () => {
-    expect(() => loadClerkPublicKeyFromPem({})).toThrow(
-      new TokenVerificationError({
-        action: TokenVerificationErrorAction.SetClerkJWTKey,
-        message: 'Missing local JWK.',
-        reason: TokenVerificationErrorReason.LocalJWKMissing,
-      }),
-    );
-  });
-});
+import { loadClerkJWKFromRemote } from '../keys';
 
 describe('tokens.loadClerkJWKFromRemote(options)', () => {
   beforeEach(() => {

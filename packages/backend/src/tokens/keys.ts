@@ -56,31 +56,13 @@ function getRemoteCache(scope: string): RemoteJwksCache {
   return cache;
 }
 
-type LoadClerkPublicKeyFromPemOptions = {
-  pem?: string;
-};
-
-export function loadClerkPublicKeyFromPem(params: LoadClerkPublicKeyFromPemOptions): string {
-  const { pem } = params;
-
-  if (!pem) {
-    throw new TokenVerificationError({
-      action: TokenVerificationErrorAction.SetClerkJWTKey,
-      message: 'Missing local JWK.',
-      reason: TokenVerificationErrorReason.LocalJWKMissing,
-    });
-  }
-
-  return pem.replace(/\\n/g, '\n');
-}
-
 type LoadVerificationKeyOptions = LoadClerkJWKFromRemoteOptions & {
   pem?: string;
 };
 
 export async function loadVerificationKey(params: LoadVerificationKeyOptions): Promise<JsonWebKey | string> {
   const { pem, ...remoteOptions } = params;
-  return pem ? loadClerkPublicKeyFromPem({ pem }) : loadClerkJWKFromRemote(remoteOptions);
+  return pem ? pem.replace(/\\n/g, '\n') : loadClerkJWKFromRemote(remoteOptions);
 }
 
 /**
