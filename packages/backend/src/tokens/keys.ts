@@ -101,7 +101,7 @@ function spkiBodyFromPem(pem: string): string {
   return pem
     .replace(PEM_HEADER, '')
     .replace(PEM_TRAILER, '')
-    .replace(/\\n|\s/g, '')
+    .replace(/\\r|\\n|\s/g, '')
     .replace(/-/g, '+')
     .replace(/_/g, '/')
     .replace(/[^A-Za-z0-9+/=]/g, '');
@@ -152,14 +152,13 @@ export async function loadVerificationKey(params: LoadVerificationKeyOptions): P
   }
 
   const pinnedKey = loadClerkJwkFromPem({ kid: remoteOptions.kid, pem });
-  const pinnedJwk = typeof pinnedKey === 'string' ? { kty: 'RSA' } : pinnedKey;
 
-  if (isKeyCompatibleWithAlgorithm(pinnedJwk, alg)) {
+  if (
+    !remoteOptions.secretKey ||
+    !algs.includes(alg) ||
+    isKeyCompatibleWithAlgorithm(typeof pinnedKey === 'string' ? { kty: 'RSA' } : pinnedKey, alg)
+  ) {
     return pinnedKey;
-  }
-
-  if (!remoteOptions.secretKey || !algs.includes(alg)) {
-    return pinnedJwk;
   }
 
   const remoteJwk = await loadClerkJWKFromRemote(remoteOptions);
