@@ -18,6 +18,7 @@ const createMockSessionAuth = () => ({
 });
 
 const authenticateRequestMock = vi.fn();
+const createClerkClientMock = vi.fn();
 
 const { mockClerkFrontendApiProxy } = vi.hoisted(() => ({
   mockClerkFrontendApiProxy: vi.fn(),
@@ -37,6 +38,7 @@ vi.mock(import('@clerk/backend'), async importOriginal => {
   return {
     ...original,
     createClerkClient(options: Parameters<typeof original.createClerkClient>[0]) {
+      createClerkClientMock(options);
       const client = original.createClerkClient(options);
       vi.spyOn(client, 'authenticateRequest').mockImplementation(authenticateRequestMock);
       return client;
@@ -247,6 +249,48 @@ describe('clerkMiddleware()', () => {
         expect.any(Request),
         expect.objectContaining({ domain: 'other.dev', isSatellite: false }),
       );
+    });
+
+    test("configures the client from c.get('clerk') with the same settings", async () => {
+      Object.entries(satelliteEnv).forEach(([key, value]) => vi.stubEnv(key, value));
+
+      const response = await createApp().request(new Request('http://localhost/'));
+
+      expect(response.status).toEqual(200);
+      expect(createClerkClientMock).toHaveBeenCalledWith(
+        expect.objectContaining({
+          jwtKey: 'jwt-key',
+          domain: 'satellite.dev',
+          proxyUrl: 'https://example.com/__clerk',
+          isSatellite: true,
+        }),
+      );
+    });
+
+    test.each([
+      { flags: {}, isEnabled: true, isDebug: false },
+      { flags: { CLERK_TELEMETRY_DISABLED: '1', CLERK_TELEMETRY_DEBUG: '1' }, isEnabled: false, isDebug: true },
+      { flags: { CLERK_TELEMETRY_DISABLED: 'false', CLERK_TELEMETRY_DEBUG: 'false' }, isEnabled: true, isDebug: false },
+    ])('reads telemetry flags $flags from Cloudflare Workers bindings', async ({ flags, isEnabled, isDebug }) => {
+      vi.stubGlobal('navigator', { userAgent: 'Cloudflare-Workers' });
+      authenticateRequestMock.mockResolvedValueOnce({
+        headers: new Headers(),
+        toAuth: createMockSessionAuth,
+      });
+      const app = new Hono();
+      app.use('*', clerkMiddleware());
+      app.get('/', c => {
+        const { telemetry } = c.get('clerk');
+        return c.json({ isEnabled: telemetry.isEnabled, isDebug: telemetry.isDebug });
+      });
+
+      const response = await app.request(new Request('http://localhost/'), undefined, {
+        CLERK_SECRET_KEY: 'sk_test_secret',
+        CLERK_PUBLISHABLE_KEY: `pk_test_${btoa('example.clerk.accounts.dev$')}`,
+        ...flags,
+      });
+
+      expect(await response.json()).toEqual({ isEnabled, isDebug });
     });
   });
 });

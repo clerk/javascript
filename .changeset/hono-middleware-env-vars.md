@@ -12,4 +12,4 @@
 - `CLERK_TELEMETRY_DISABLED`
 - `CLERK_TELEMETRY_DEBUG`
 
-An option passed to `clerkMiddleware()` overrides the matching variable. With `CLERK_JWT_KEY` set, the middleware verifies session tokens without fetching the JWKS.
+An option passed to `clerkMiddleware()` overrides the matching variable. With `CLERK_JWT_KEY` set, the middleware verifies session tokens without fetching the JWKS when the key type matches the token's algorithm.

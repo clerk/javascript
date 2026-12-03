@@ -110,6 +110,9 @@ export const clerkMiddleware = (options?: ClerkMiddlewareOptions): MiddlewareHan
       publishableKey,
       machineSecretKey,
       jwtKey,
+      domain,
+      proxyUrl: derivedProxyUrl,
+      isSatellite,
       userAgent: `${PACKAGE_NAME}@${PACKAGE_VERSION}`,
       sdkMetadata: { name: PACKAGE_NAME, version: PACKAGE_VERSION, environment: clerkEnv.NODE_ENV },
       telemetry: {
