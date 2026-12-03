@@ -4,7 +4,7 @@ import { inertProps } from '@clerk/shared/inert';
 import NextLink from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 
-import { copiesFor, glide, type Motion, steer, type Velocity, wrap } from './canvas-motion';
+import { copiesFor, entrance, glide, type Motion, steer, type Velocity, wrap } from './canvas-motion';
 import { canvasTiles } from './canvas-tiles';
 
 const drift: Velocity = { vx: -0.014, vy: -0.007 };
@@ -17,7 +17,8 @@ export function ComponentCanvas({ className }: { className?: string }) {
   const viewportRef = useRef<HTMLDivElement>(null);
   const layerRef = useRef<HTMLDivElement>(null);
   const chunkRef = useRef<HTMLDivElement>(null);
-  const [copies, setCopies] = useState({ columns: 1, rows: 1 });
+  const [measured, setMeasured] = useState<{ columns: number; rows: number } | null>(null);
+  const copies = measured ?? { columns: 1, rows: 1 };
 
   useEffect(() => {
     const viewport = viewportRef.current;
@@ -70,7 +71,9 @@ export function ComponentCanvas({ className }: { className?: string }) {
     const measure = () => {
       size = { width: chunk.offsetWidth, height: chunk.offsetHeight };
       const next = copiesFor({ width: viewport.clientWidth, height: viewport.clientHeight }, size);
-      setCopies(current => (current.columns === next.columns && current.rows === next.rows ? current : next));
+      setMeasured(current =>
+        current && current.columns === next.columns && current.rows === next.rows ? current : next,
+      );
       render();
     };
 
@@ -171,6 +174,7 @@ export function ComponentCanvas({ className }: { className?: string }) {
     <div
       ref={viewportRef}
       aria-hidden
+      data-pending={measured ? undefined : ''}
       className={`group/canvas data-dragging:cursor-grabbing cursor-grab touch-pan-y select-none overflow-hidden ${className ?? ''}`}
     >
       <div
@@ -184,30 +188,34 @@ export function ComponentCanvas({ className }: { className?: string }) {
             ref={index === 0 ? chunkRef : undefined}
             className='grid grid-flow-dense auto-rows-[10.5rem] grid-cols-[repeat(8,10.5rem)] gap-4 p-2'
           >
-            {canvasTiles.map((tile, order) => (
-              <NextLink
-                key={tile.slug}
-                href={`/docs/components/${tile.slug}`}
-                tabIndex={-1}
-                draggable={false}
-                style={{
-                  gridColumn: `span ${tile.columns}`,
-                  gridRow: `span ${tile.rows}`,
-                  animationDelay: `${order * 30}ms`,
-                }}
-                className='animate-canvas-tile-in border-border bg-background group/tile group-data-dragging/canvas:pointer-events-none relative flex flex-col overflow-hidden rounded-2xl border shadow-[0_1px_2px_rgb(0_0_0/0.04)] transition-[translate,box-shadow,border-color] duration-300 ease-out hover:-translate-y-0.5 hover:shadow-[0_12px_32px_-12px_rgb(0_0_0/0.18)] motion-reduce:animate-none motion-reduce:transition-none'
-              >
-                <span className='text-muted-foreground group-hover/tile:text-foreground px-4 pt-3 font-mono text-xs transition-colors'>
-                  {tile.name}
-                </span>
-                <div
-                  {...inertProps(true)}
-                  className='flex flex-1 items-center justify-center px-5 pb-5 pt-2'
+            {canvasTiles.map((tile, order) => {
+              const { delay, duration } = entrance(index * canvasTiles.length + order);
+              return (
+                <NextLink
+                  key={tile.slug}
+                  href={`/docs/components/${tile.slug}`}
+                  tabIndex={-1}
+                  draggable={false}
+                  style={{
+                    gridColumn: `span ${tile.columns}`,
+                    gridRow: `span ${tile.rows}`,
+                    animationDelay: `${delay}ms`,
+                    animationDuration: `${duration}ms`,
+                  }}
+                  className='animate-canvas-tile-in group-data-pending/canvas:[animation-play-state:paused] border-border bg-background group/tile group-data-dragging/canvas:pointer-events-none relative flex flex-col overflow-hidden rounded-2xl border shadow-[0_1px_2px_rgb(0_0_0/0.04)] transition-[translate,box-shadow,border-color] duration-300 ease-out hover:-translate-y-0.5 hover:shadow-[0_12px_32px_-12px_rgb(0_0_0/0.18)] motion-reduce:animate-none motion-reduce:transition-none'
                 >
-                  {tile.demo}
-                </div>
-              </NextLink>
-            ))}
+                  <span className='text-muted-foreground group-hover/tile:text-foreground px-4 pt-3 font-mono text-xs transition-colors'>
+                    {tile.name}
+                  </span>
+                  <div
+                    {...inertProps(true)}
+                    className='flex flex-1 items-center justify-center px-5 pb-5 pt-2'
+                  >
+                    {tile.demo}
+                  </div>
+                </NextLink>
+              );
+            })}
           </div>
         ))}
       </div>

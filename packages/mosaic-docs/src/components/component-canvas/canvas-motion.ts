@@ -51,3 +51,8 @@ export function steer(drift: Velocity, toward: Velocity): Velocity {
   const speed = Math.hypot(drift.vx, drift.vy) / length;
   return { vx: toward.vx * speed, vy: toward.vy * speed };
 }
+
+export function entrance(seed: number): { delay: number; duration: number } {
+  const spread = (multiplier: number) => ((((seed + 1) * multiplier) % 1) + 1) % 1;
+  return { delay: Math.round(spread(0.618034) * 700), duration: Math.round(800 + spread(0.754878) * 1000) };
+}

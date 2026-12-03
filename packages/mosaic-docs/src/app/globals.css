@@ -9,12 +9,35 @@
 }
 
 @theme {
-  --animate-canvas-tile-in: canvas-tile-in 900ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  --animate-canvas-tile-in: canvas-tile-in 1200ms cubic-bezier(0.16, 1, 0.3, 1) both;
 
   @keyframes canvas-tile-in {
     from {
       opacity: 0;
-      scale: 0.94;
     }
   }
+}
+
+@utility fade-eased {
+  --fade-direction: to bottom;
+  --fade-from: 0%;
+  --fade-to: 100%;
+  --fade-span: calc(var(--fade-to) - var(--fade-from));
+  background-color: var(--color-background);
+  mask-image: linear-gradient(
+    var(--fade-direction),
+    #000 var(--fade-from),
+    rgb(0 0 0 / 0.738) calc(var(--fade-from) + var(--fade-span) * 0.19),
+    rgb(0 0 0 / 0.541) calc(var(--fade-from) + var(--fade-span) * 0.34),
+    rgb(0 0 0 / 0.382) calc(var(--fade-from) + var(--fade-span) * 0.47),
+    rgb(0 0 0 / 0.278) calc(var(--fade-from) + var(--fade-span) * 0.565),
+    rgb(0 0 0 / 0.194) calc(var(--fade-from) + var(--fade-span) * 0.65),
+    rgb(0 0 0 / 0.126) calc(var(--fade-from) + var(--fade-span) * 0.73),
+    rgb(0 0 0 / 0.075) calc(var(--fade-from) + var(--fade-span) * 0.802),
+    rgb(0 0 0 / 0.042) calc(var(--fade-from) + var(--fade-span) * 0.861),
+    rgb(0 0 0 / 0.021) calc(var(--fade-from) + var(--fade-span) * 0.91),
+    rgb(0 0 0 / 0.008) calc(var(--fade-from) + var(--fade-span) * 0.952),
+    rgb(0 0 0 / 0.002) calc(var(--fade-from) + var(--fade-span) * 0.982),
+    transparent var(--fade-to)
+  );
 }

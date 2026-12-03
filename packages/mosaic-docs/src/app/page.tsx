@@ -15,15 +15,15 @@ export default function HomePage() {
             <ComponentCanvas className='absolute inset-0 -z-20' />
             <div
               aria-hidden
-              className='from-background via-background/80 bg-linear-to-b lg:bg-linear-to-r pointer-events-none absolute inset-0 -z-10 from-35% via-55% to-transparent to-80% lg:from-25% lg:via-45% lg:to-70%'
+              className='fade-eased pointer-events-none absolute inset-0 -z-10 [--fade-from:35%] [--fade-to:85%] lg:[--fade-direction:to_right] lg:[--fade-from:25%] lg:[--fade-to:75%]'
             />
             <div
               aria-hidden
-              className='from-background bg-linear-to-b pointer-events-none absolute inset-x-0 top-0 -z-10 h-16 to-transparent'
+              className='fade-eased pointer-events-none absolute inset-x-0 top-0 -z-10 h-16'
             />
             <div
               aria-hidden
-              className='from-background bg-linear-to-t pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-24 to-transparent'
+              className='fade-eased pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-24 [--fade-direction:to_top]'
             />
             <div className='max-w-350 pointer-events-none mx-auto w-full px-6 pb-16 pt-16 sm:pb-20 sm:pt-24'>
               <div className='pointer-events-auto w-fit max-w-xl'>

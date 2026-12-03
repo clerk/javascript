@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { copiesFor, glide, steer, wrap } from './canvas-motion.ts';
+import { copiesFor, entrance, glide, steer, wrap } from './canvas-motion.ts';
 
 void test('wrap keeps any offset inside one chunk, including negative ones', () => {
   assert.equal(wrap(0, 100), 0);
@@ -56,4 +56,15 @@ void test('steer points the drift along the drag at the same speed', () => {
 void test('steer keeps the drift when the drag had no direction', () => {
   const drift = { vx: -0.03, vy: -0.04 };
   assert.deepEqual(steer(drift, { vx: 0, vy: 0 }), drift);
+});
+
+void test('entrance spreads tiles over different delays and durations, the same on server and client', () => {
+  const timings = Array.from({ length: 60 }, (_, seed) => entrance(seed));
+  assert.deepEqual(entrance(7), entrance(7));
+  for (const { delay, duration } of timings) {
+    assert.ok(delay >= 0 && delay <= 700);
+    assert.ok(duration >= 800 && duration <= 1800);
+  }
+  assert.ok(new Set(timings.map(t => Math.round(t.duration / 100))).size >= 8);
+  assert.ok(new Set(timings.map(t => Math.round(t.delay / 100))).size >= 6);
 });
