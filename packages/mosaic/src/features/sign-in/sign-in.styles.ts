@@ -12,9 +12,6 @@ export const styles = stylex.create({
     gap: space['4'],
     display: 'grid',
   },
-  passkeyAction: {
-    alignSelf: 'center',
-  },
   providerIcon: {
     display: 'block',
     objectFit: 'contain',

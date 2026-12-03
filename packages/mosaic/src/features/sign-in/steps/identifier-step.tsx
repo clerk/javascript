@@ -9,6 +9,7 @@ import { Badge } from '../../../components/badge';
 import { Button, SubmitButton } from '../../../components/button';
 import { Card } from '../../../components/card';
 import { Field } from '../../../components/field';
+import { Icon } from '../../../components/icon';
 import type { FieldFeedback, UseFormResult } from '../../../components/form';
 import { Input } from '../../../components/input';
 import { PasswordInput } from '../../../components/password-input';
@@ -16,6 +17,7 @@ import { PhoneInput } from '../../../components/phone-input';
 import { ProviderButton, ProviderButtonGroup } from '../../../components/provider-button';
 import { Separator } from '../../../components/separator';
 import { Text } from '../../../components/text';
+import { SecurityPasskey } from '../../../icons/glyphs/security-passkey';
 import { fill, useMessages } from '../../../localization';
 import { useFlowAutoFocus } from '../../../primitives/flow/flow-step-context';
 import { Form } from '../../../primitives/form';
@@ -169,6 +171,7 @@ function IdentifierStart({
             lastUsedProviderId={lastUsedProviderId}
             isDisabled={isDisabled}
             onSelectProvider={onSelectProvider}
+            onPasskey={onPasskey}
           />
           {field ? (
             <StartForm
@@ -187,18 +190,6 @@ function IdentifierStart({
           ) : null}
         </div>
         <AuthCaptcha onInteractiveChange={setIsChallengeShown} />
-        {onPasskey ? (
-          <Button
-            type='button'
-            size='sm'
-            variant='link'
-            disabled={isDisabled}
-            onClick={onPasskey}
-            xstyle={styles.passkeyAction}
-          >
-            {m.start.usePasskey}
-          </Button>
-        ) : null}
       </Card.Content>
       {field ? (
         <Card.Actions
@@ -407,6 +398,7 @@ interface SignInProvidersProps {
   lastUsedProviderId?: string;
   isDisabled: boolean;
   onSelectProvider: (id: string) => void;
+  onPasskey?: () => void;
   showDivider: boolean;
 }
 
@@ -416,10 +408,11 @@ function SignInProviders({
   lastUsedProviderId,
   isDisabled,
   onSelectProvider,
+  onPasskey,
   showDivider,
 }: SignInProvidersProps) {
   const m = useMessages('signIn');
-  if (providers.length === 0) {
+  if (providers.length === 0 && !onPasskey) {
     return null;
   }
   const { lastUsed: lastUsedProvider, others: otherProviders } = splitLastUsedProvider(providers, lastUsedProviderId);
@@ -444,12 +437,27 @@ function SignInProviders({
 
   return (
     <>
-      <ProviderButtonGroup
-        disabled={isDisabled}
-        lastUsed={lastUsedProvider ? providerButton(lastUsedProvider, m.start.lastUsed) : undefined}
-      >
-        {otherProviders.map(provider => providerButton(provider))}
-      </ProviderButtonGroup>
+      <div {...stylex.props(styles.buttonStack)}>
+        {providers.length > 0 ? (
+          <ProviderButtonGroup
+            disabled={isDisabled}
+            lastUsed={lastUsedProvider ? providerButton(lastUsedProvider, m.start.lastUsed) : undefined}
+          >
+            {otherProviders.map(provider => providerButton(provider))}
+          </ProviderButtonGroup>
+        ) : null}
+        {onPasskey ? (
+          // Its own row, so the social buttons keep their labels instead of shrinking to icons.
+          <ProviderButtonGroup disabled={isDisabled}>
+            <ProviderButton
+              icon={<Icon glyph={SecurityPasskey} />}
+              longLabel={m.start.usePasskey}
+              shortLabel={m.start.usePasskey}
+              onClick={onPasskey}
+            />
+          </ProviderButtonGroup>
+        ) : null}
+      </div>
       {showDivider ? <Separator>{m.start.divider}</Separator> : null}
     </>
   );

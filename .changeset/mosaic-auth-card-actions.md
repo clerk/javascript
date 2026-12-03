@@ -17,6 +17,8 @@ The code step hides its "Verification code" label visually, keeping it for scree
 
 The new-device and SSO bypass warnings on the code and email link steps moved from a `Banner` in `.cl-card-content` to a `.cl-card-banner` under the header, above the error banner.
 
+The sign-in start step's passkey action is a provider button with the passkey icon, on its own row below the social buttons, in place of the "Use passkey instead" link under the form. `signIn.start.usePasskey` now reads "Continue with a passkey".
+
 `SignIn` and `SignUp` render a relaxed `Card.Root` (`data-density="relaxed"`), so their inputs, provider buttons and action buttons are `lg`, the title is larger and the card's parts are spaced wider.
 
 `SignInView` and `SignUpView` take `applicationLogo` in place of `applicationLogoUrl`. Pass `applicationLogo(displayConfig)` from `@clerk/mosaic/blocks/application-logo`. Every step renders it with the `ApplicationLogo` block, so the logo links to the application's home URL and uses the `.cl-application-logo` styling hook.

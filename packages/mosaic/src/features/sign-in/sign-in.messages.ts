@@ -24,7 +24,7 @@ export const signInMessages = {
     searchCountries: 'Search countries',
     countrySearchPlaceholder: 'Search',
     noCountries: 'No countries found',
-    usePasskey: 'Use passkey instead',
+    usePasskey: 'Continue with a passkey',
     signUpPrompt: 'Don’t have an account?',
     signUpLink: 'Sign up',
     waitlistPrompt: 'Want early access?',
