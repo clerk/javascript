@@ -491,6 +491,11 @@
       "import": "./dist/primitives/tooltip.js",
       "default": "./dist/primitives/tooltip.js"
     },
+    "./ui": {
+      "types": "./dist/ui.d.ts",
+      "import": "./dist/ui.js",
+      "default": "./dist/ui.js"
+    },
     "./styles.css": {
       "types": "./styles.css.d.ts",
       "default": "./dist/styles.css"
@@ -532,8 +537,7 @@
   },
   "dependencies": {
     "@clerk/shared": "workspace:^",
-    "@floating-ui/react": "catalog:repo",
-    "@wallet-standard/core": "catalog:module-manager"
+    "@floating-ui/react": "catalog:repo"
   },
   "devDependencies": {
     "@clerk/clerk-js": "workspace:^",
@@ -547,6 +551,7 @@
     "@testing-library/user-event": "^14.6.5",
     "@types/react": "catalog:react",
     "@types/react-dom": "catalog:react",
+    "@wallet-standard/core": "catalog:module-manager",
     "axe-core": "^4.11.3",
     "bundlewatch": "^1.2.0",
     "eslint-plugin-boundaries": "7.3.0",
