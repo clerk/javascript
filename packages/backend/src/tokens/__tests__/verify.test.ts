@@ -283,6 +283,55 @@ describe('tokens.verify(token, options)', () => {
     expect(errors).toBeUndefined();
     expect(data).toEqual(payloadWithoutSid);
   });
+
+  it.each(['at+jwt', 'application/at+jwt'] as const)(
+    'rejects an OAuth JWT access token with typ %s and points to authenticateRequest',
+    async typ => {
+      const token = await createSignedOAuthJwt(mockOAuthAccessTokenJwtPayload, typ);
+
+      const { data, errors } = await verifyToken(token, {
+        apiUrl: 'https://api.clerk.test',
+        secretKey: 'a-valid-key',
+        skipJwksCache: true,
+      });
+
+      expect(data).toBeUndefined();
+      expect(errors?.[0].reason).toBe('token-invalid');
+      expect(errors?.[0].message).toBe(
+        "OAuth access tokens cannot be verified with verifyToken(). Use authenticateRequest(request, { acceptsToken: 'oauth_token', audience }) instead.",
+      );
+      expect(errors?.[0].action).toBeUndefined();
+    },
+  );
+
+  it('keeps the category error for a non-OAuth token when headerType requests OAuth types', async () => {
+    const uncategorizedJwt = await createSignedOAuthJwt(mockOAuthAccessTokenJwtPayload, 'JWT');
+
+    const { data, errors } = await verifyToken(uncategorizedJwt, {
+      apiUrl: 'https://api.clerk.test',
+      secretKey: 'a-valid-key',
+      headerType: ['at+jwt', 'application/at+jwt'],
+      skipJwksCache: true,
+    });
+
+    expect(data).toBeUndefined();
+    expect(errors?.[0].reason).toBe('token-invalid');
+    expect(errors?.[0].message).toBe('Invalid session token category.');
+  });
+
+  it('still verifies a session JWT when headerType includes JWT alongside OAuth types', async () => {
+    server.use(http.get('https://api.clerk.test/v1/jwks', () => HttpResponse.json(mockJwks)));
+
+    const { data, errors } = await verifyToken(mockJwt, {
+      apiUrl: 'https://api.clerk.test',
+      secretKey: 'a-valid-key',
+      headerType: ['JWT', 'at+jwt'],
+      skipJwksCache: true,
+    });
+
+    expect(errors).toBeUndefined();
+    expect(data).toEqual(mockJwtPayload);
+  });
 });
 
 describe('tokens.verifyMachineAuthToken(token, options)', () => {
