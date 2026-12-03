@@ -2,6 +2,7 @@
 
 import type { ReactNode } from 'react';
 
+import { SearchTarget } from '../../components/profile';
 import { MosaicRoutingScope } from '../../routing/routing-scope';
 import type { RoutingMode } from '../../routing/use-mosaic-location';
 import type { APIKeysPageProps } from '../api-keys/api-keys-table';
@@ -128,6 +129,8 @@ export function Profile(props: ProfileProps): ReactNode {
     />
   );
 }
+
+Profile.SearchTarget = SearchTarget;
 
 function withUserDefaults(
   props: UserProfileProps,
@@ -256,7 +259,12 @@ function CombinedUserProfileView({
   const model = useOrganizationProfileModel();
   const organization =
     model.status === 'ready'
-      ? { pages: organizationProfilePanels(model.pages, apiKeysProps), customPages, pageOrder }
+      ? {
+          pages: organizationProfilePanels(model.pages, apiKeysProps),
+          searchSections: model.searchSections,
+          customPages,
+          pageOrder,
+        }
       : undefined;
   const pageIds = model.status === 'loading' ? undefined : userProfilePageIds({ ...viewProps, organization });
   const { activePage, onPageChange, scope } = useProfilePagesController(pageIds, {
@@ -321,6 +329,7 @@ export function OrganizationProfileSurface({
           pageOrder={pageOrder}
           showSearch={showSearch}
           pages={pages}
+          searchSections={model.status === 'ready' ? model.searchSections : undefined}
         />
       </MosaicRoutingScope>
     </OrganizationProfileProvider>

@@ -278,6 +278,34 @@ describe('OrganizationProfile', () => {
     expect(within(screen.getByRole('group', { name: 'General' })).getByRole('option')).toHaveTextContent('Danger zone');
   });
 
+  it('finds SSO bypass on the security page and brings it into view', async () => {
+    serve({
+      permissions: ['org:sys_entconns_sso_bypass:manage'],
+      enterpriseConnections: [fapiEnterpriseConnection({ id: 'ent_1', organization_id: acme.id })],
+    });
+    const user = userEvent.setup();
+    await renderWithClerk(<OrganizationProfile showSearch />);
+
+    await user.type(screen.getByRole('combobox', { name: 'Search' }), 'bypass');
+    await user.click(
+      within(screen.getByRole('group', { name: 'Security' })).getByRole('option', { name: 'SSO bypass' }),
+    );
+
+    expect(profileNav().getByRole('tab', { name: 'Security' })).toHaveAttribute('aria-selected', 'true');
+    const heading = await screen.findByRole('heading', { name: 'SSO bypass' });
+    await waitFor(() => expect(heading.closest('.cl-profile-search-target')).toHaveFocus());
+  });
+
+  it('does not find SSO bypass without permission to manage it', async () => {
+    serve();
+    const user = userEvent.setup();
+    await renderWithClerk(<OrganizationProfile showSearch />);
+
+    await user.type(screen.getByRole('combobox', { name: 'Search' }), 'bypass');
+
+    expect(screen.queryByRole('option', { name: 'SSO bypass' })).toBeNull();
+  });
+
   it('adds custom pages in the requested order and opens on the first', async () => {
     serve();
     await renderWithClerk(

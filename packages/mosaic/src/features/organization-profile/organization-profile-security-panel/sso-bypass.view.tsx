@@ -40,7 +40,10 @@ export function SSOBypassSectionView({
   const showPagination = !isError && Math.ceil(totalCount / pageSize) > 1;
 
   return (
-    <Section.Root {...themeProps('organization-profile-sso-bypass')}>
+    <Section.Root
+      searchId='ssoBypass'
+      {...themeProps('organization-profile-sso-bypass')}
+    >
       <Section.Group
         ref={sectionRef}
         tabIndex={-1}
@@ -146,7 +149,10 @@ export interface SSOBypassConnectionsErrorViewProps {
 export function SSOBypassConnectionsErrorView({ isRetrying, onRetry }: SSOBypassConnectionsErrorViewProps) {
   const m = useMessages('organizationProfile').security.ssoBypass;
   return (
-    <Section.Root {...themeProps('organization-profile-sso-bypass')}>
+    <Section.Root
+      searchId='ssoBypass'
+      {...themeProps('organization-profile-sso-bypass')}
+    >
       <Section.Group>
         <Section.Header>
           <Section.Content>

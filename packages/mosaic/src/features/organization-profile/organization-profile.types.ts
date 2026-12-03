@@ -4,6 +4,12 @@ import type { ProfileSearchTarget } from '../../components/profile';
 
 export type OrganizationProfilePageId = 'general' | 'members' | 'security' | 'billing' | 'apiKeys';
 
+export type OrganizationProfileSectionId = 'profile' | 'danger' | 'ssoBypass';
+
+export type OrganizationProfileSearchSections = Partial<
+  Record<OrganizationProfilePageId, readonly OrganizationProfileSectionId[]>
+>;
+
 export interface OrganizationProfilePages {
   general: ReactNode;
   members?: ReactNode;
@@ -29,6 +35,8 @@ export interface CustomOrganizationProfilePage {
 export interface OrganizationProfilePageListOptions {
   /** The built-in pages. One left undefined is left out of the navigation. */
   pages: OrganizationProfilePages;
+  /** The sections each built-in page shows, for the search to find. */
+  searchSections?: OrganizationProfileSearchSections;
   /** Pages of the consumer's own, added to the navigation after the built-ins. */
   customPages?: readonly CustomOrganizationProfilePage[];
   /**
