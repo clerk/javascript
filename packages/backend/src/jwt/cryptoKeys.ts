@@ -23,7 +23,7 @@ export function pemToBuffer(secret: string): Uint8Array<ArrayBuffer> {
 
 export function importKey(
   key: JsonWebKey | string,
-  algorithm: RsaHashedImportParams | EcKeyImportParams,
+  algorithm: RsaHashedImportParams,
   keyUsage: 'verify' | 'sign',
 ): Promise<CryptoKey> {
   if (typeof key === 'object') {

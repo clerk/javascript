@@ -14,10 +14,8 @@ import {
   TokenVerificationErrorReason,
 } from '../errors';
 import { algs, isKeyCompatibleWithAlgorithm } from '../jwt/algorithms';
-import { pemToBuffer } from '../jwt/cryptoKeys';
 import { runtime } from '../runtime';
 import { joinPaths } from '../util/path';
-import { base64url } from '../util/rfc4648';
 import { retry } from '../util/shared';
 
 type JsonWebKeyWithKid = JsonWebKey & { kid: string };
@@ -65,9 +63,6 @@ const PEM_HEADER = '-----BEGIN PUBLIC KEY-----';
 const PEM_TRAILER = '-----END PUBLIC KEY-----';
 const RSA_PREFIX = 'MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA';
 const RSA_SUFFIX = 'IDAQAB';
-// The 27-byte P-256 SubjectPublicKeyInfo header, ending in 0x04 (an uncompressed point), followed by x || y.
-const P256_SPKI_PREFIX = 'MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE';
-const P256_SPKI_LENGTH = 27 + 64;
 
 type LoadClerkJwkFromPemOptions = {
   kid: string;
@@ -95,43 +90,11 @@ export function loadClerkJwkFromPem(params: LoadClerkJwkFromPemOptions): JsonWeb
     .replace(PEM_TRAILER, '')
     .replace(/\\n|\s/g, '');
 
-  if (body.startsWith(P256_SPKI_PREFIX)) {
-    return p256JwkFromSpki(kid, body);
-  }
-
   const modulus = body.replace(RSA_PREFIX, '').replace(RSA_SUFFIX, '').replace(/\+/g, '-').replace(/\//g, '_');
 
   // https://datatracker.ietf.org/doc/html/rfc7517
   // The 'local-' kid prefix distinguishes locally derived JWKs from remote ones.
   const jwk: JsonWebKeyWithKid = { kid: `local-${kid}`, kty: 'RSA', alg: 'RS256', n: modulus, e: 'AQAB' };
-  return jwk;
-}
-
-function p256JwkFromSpki(kid: string, body: string): JsonWebKey {
-  let spki: Uint8Array | undefined;
-  try {
-    spki = pemToBuffer(body);
-  } catch {
-    spki = undefined;
-  }
-
-  if (spki?.length !== P256_SPKI_LENGTH) {
-    throw new TokenVerificationError({
-      action: TokenVerificationErrorAction.SetClerkJWTKey,
-      message: 'Unsupported public key type for jwtKey. Expected an RSA or P-256 (ES256) public key.',
-      reason: TokenVerificationErrorReason.JWKFailedToResolve,
-    });
-  }
-
-  const point = spki.subarray(-64);
-  const jwk: JsonWebKeyWithKid = {
-    kid: `local-${kid}`,
-    kty: 'EC',
-    crv: 'P-256',
-    x: base64url.stringify(point.subarray(0, 32), { pad: false }),
-    y: base64url.stringify(point.subarray(32), { pad: false }),
-    alg: 'ES256',
-  };
   return jwk;
 }
 
@@ -141,9 +104,8 @@ type LoadVerificationKeyOptions = LoadClerkJWKFromRemoteOptions & {
 };
 
 /**
- * Uses the pinned `pem` when set, otherwise the JWKS. A pinned key falls back to the JWKS only when its type
- * cannot verify the token's `alg`, never on a bad signature, so it keeps working while the instance signs with
- * a newer key type.
+ * Uses the pinned `pem` when set, otherwise the JWKS. A pinned key falls back to the JWKS only when it cannot
+ * verify the token's `alg`, never on a bad signature.
  */
 export async function loadVerificationKey(params: LoadVerificationKeyOptions): Promise<JsonWebKey> {
   const { alg, pem, ...remoteOptions } = params;
