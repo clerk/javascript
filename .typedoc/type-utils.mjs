@@ -1,6 +1,6 @@
 // @ts-check — JSDoc-typed plugin helpers shared between custom-theme.mjs and extract-methods.mjs.
 
-import { ReflectionFlag, ReflectionFlags } from 'typedoc';
+import { ReflectionFlag, ReflectionFlags, ReflectionKind } from 'typedoc';
 
 /**
  * Strip one (or, with `{ deep: true }`, all) `OptionalType` layers and return the inner type. Returns `t` unchanged when it isn't an `OptionalType`, or when `t` is nullish.
@@ -56,6 +56,39 @@ function isObjectLikeUnionArm(t) {
 }
 
 /**
+ * Whether `t` is an object type TypeDoc resolved, even if it declares no properties. Collectors report an empty interface the same way as a reference they cannot resolve, so this tells the two apart.
+ *
+ * @param {import('typedoc').Type | import('typedoc').SomeType | undefined} t
+ * @param {Set<number>} [visitedIds]
+ * @returns {boolean}
+ */
+function isResolvedObjectType(t, visitedIds = new Set()) {
+  const u = unwrapOptional(t);
+  if (!u) {
+    return false;
+  }
+  if (u.type === 'reflection') {
+    return true;
+  }
+  if (u.type === 'intrinsic') {
+    return /** @type {import('typedoc').IntrinsicType} */ (u).name === 'object';
+  }
+  if (u.type !== 'reference') {
+    return false;
+  }
+  const decl = /** @type {import('typedoc').DeclarationReflection | undefined} */ (
+    /** @type {import('typedoc').ReferenceType} */ (u).reflection
+  );
+  if (!decl || visitedIds.has(decl.id)) {
+    return false;
+  }
+  if (decl.kind === ReflectionKind.Interface || decl.kind === ReflectionKind.Class) {
+    return true;
+  }
+  return isResolvedObjectType(decl.type, new Set([...visitedIds, decl.id]));
+}
+
+/**
  * Collect one union arm, visiting each intersection member once. An arm is complete when every member resolved.
  *
  * @param {import('typedoc').Type | import('typedoc').SomeType} t
@@ -76,7 +109,7 @@ function collectUnionArm(t, collect) {
   const properties = collect(u);
   return {
     properties: properties ?? [],
-    isComplete: properties !== undefined || u.type === 'reflection' || u.type === 'intrinsic',
+    isComplete: properties !== undefined || isResolvedObjectType(u),
   };
 }
 

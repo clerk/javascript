@@ -1,4 +1,11 @@
-import { DeclarationReflection, FileRegistry, ProjectReflection, ReflectionKind } from 'typedoc';
+import {
+  DeclarationReflection,
+  FileRegistry,
+  ProjectReflection,
+  ReferenceType,
+  ReflectionKind,
+  ReflectionType,
+} from 'typedoc';
 import { describe, expect, it, vi } from 'vitest';
 
 import { collectUnionArms, markOptionalUnlessRequiredInEveryArm } from '../type-utils.mjs';
@@ -46,6 +53,27 @@ describe('union property merging', () => {
     const { requirednessArms } = collectUnionArms(union, t => (t === base ? [x] : []));
 
     expect(markOptionalUnlessRequiredInEveryArm([x], requirednessArms)[0].flags.isOptional).toBe(true);
+  });
+
+  it.each([
+    ['an empty interface', ReflectionKind.Interface],
+    ['an alias of an empty object type', ReflectionKind.TypeAlias],
+  ])('counts %s that the collector reports as undefined', (_, kind) => {
+    const a = property('a');
+    const empty = new DeclarationReflection('Empty', kind, project);
+    project.registerReflection(empty, undefined, undefined);
+    if (kind === ReflectionKind.TypeAlias) {
+      empty.type = new ReflectionType(new DeclarationReflection('__type', ReflectionKind.TypeLiteral, empty));
+    }
+    const base = { type: 'reference', name: 'A' };
+    const union = {
+      type: 'union',
+      types: [base, ReferenceType.createResolvedReference('Empty', empty, project)],
+    } as any;
+
+    const { requirednessArms } = collectUnionArms(union, t => (t === base ? [a] : undefined));
+
+    expect(markOptionalUnlessRequiredInEveryArm([a], requirednessArms)[0].flags.isOptional).toBe(true);
   });
 
   it('collects each arm and intersection member once', () => {
