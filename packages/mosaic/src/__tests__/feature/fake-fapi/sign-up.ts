@@ -14,6 +14,7 @@ import {
 import { envelope, missing, VERIFICATION_CODE } from './shared';
 
 type Identifier = 'email_address' | 'phone_number';
+type ProtectCheckOrigin = 'create' | 'update' | 'attemptVerification';
 
 export interface FakeSignUpSeed {
   takenEmailAddresses?: string[];
@@ -22,7 +23,7 @@ export interface FakeSignUpSeed {
   blocked?: Record<string, string>;
   weakPasswords?: Record<string, string[]>;
   protectChecks?: number;
-  protectCheckOn?: 'create' | 'update';
+  protectCheckOn?: ProtectCheckOrigin;
   protectCheckExpired?: boolean;
   protectCheckResolvedElsewhere?: boolean;
   protectCheckBlocked?: Record<string, string>;
@@ -36,7 +37,7 @@ export interface FakeSignUpState {
   blocked?: Record<string, string>;
   weakPasswords: Record<string, string[]>;
   protectChecks: number;
-  protectCheckOn?: 'create' | 'update';
+  protectCheckOn?: ProtectCheckOrigin;
   protectCheckExpired?: boolean;
   protectCheckResolvedElsewhere?: boolean;
   protectCheckBlocked?: Record<string, string>;
@@ -119,7 +120,7 @@ export function signUpHandlers(
       ...(expired ? { expires_at: 1 } : {}),
     };
   };
-  const issueProtectCheck = (signUp: SignUpJSON, on: 'create' | 'update' = 'create'): SignUpJSON => {
+  const issueProtectCheck = (signUp: SignUpJSON, on: ProtectCheckOrigin = 'create'): SignUpJSON => {
     if (
       (state.signUp.protectCheckOn ?? 'create') !== on ||
       state.signUp.issuedProtectChecks >= state.signUp.protectChecks
@@ -485,13 +486,18 @@ export function signUpHandlers(
         );
       }
       return store(
-        settle({
-          ...signUp,
-          verifications: {
-            ...signUp.verifications,
-            [field]: { ...pending, status: 'verified', next_action: '', attempts: (pending.attempts ?? 0) + 1 },
-          },
-        }),
+        settle(
+          issueProtectCheck(
+            {
+              ...signUp,
+              verifications: {
+                ...signUp.verifications,
+                [field]: { ...pending, status: 'verified', next_action: '', attempts: (pending.attempts ?? 0) + 1 },
+              },
+            },
+            'attemptVerification',
+          ),
+        ),
       );
     }),
   ];

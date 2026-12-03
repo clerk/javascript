@@ -7,6 +7,7 @@ import {
   codeSent,
   continueButton,
   EMAIL,
+  enterCode,
   environment,
   renderSignUp,
   renderSignUpWithRouteProbe,
@@ -19,6 +20,8 @@ function completedByProtectCheck(): FakeFapiSeed {
     signUp: { protectChecks: 1 },
   };
 }
+
+const BLOCKED = { trace_id: 'trace_123', title: 'Request blocked', description: 'Contact support.' };
 
 describe('passing the Protect check', () => {
   it('runs the protect check before verifying the email', async () => {
@@ -218,19 +221,55 @@ export default (container, { setWidgetVisible }) => {
   });
 
   it('replaces the Protect check with the blocked notice when the proof is blocked', async () => {
-    const { user } = await renderSignUp({
-      signUp: {
-        protectChecks: 1,
-        protectCheckBlocked: { trace_id: 'trace_123', title: 'Request blocked', description: 'Contact support.' },
-      },
-    });
+    const { user } = await renderSignUp({ signUp: { protectChecks: 1, protectCheckBlocked: BLOCKED } });
 
     await submitStart(user);
     await user.click(await screen.findByRole('button', { name: 'I am human' }));
 
     expect(await screen.findByRole('heading', { name: 'Request blocked' })).toBeInTheDocument();
     expect(screen.getByText('Contact support.')).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Verifying your request' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
+  });
+
+  it('replaces a Protect check raised on the continue screen with the blocked notice when the proof is blocked', async () => {
+    const { fapi, user } = await renderSignUpWithRouteProbe({
+      environment: environment({
+        attributes: { email_address: { required: false }, phone_number: { enabled: true, required: false } },
+      }),
+      client: { ...fapiClient(), sign_up: fapiSignUp({ has_password: true }) },
+      signUp: { protectChecks: 1, protectCheckOn: 'update', protectCheckBlocked: BLOCKED },
+    });
+    await user.click(screen.getByRole('button', { name: 'Open the continue route' }));
+    await user.type(await screen.findByRole('textbox', { name: 'Email address' }), EMAIL);
+    await user.click(continueButton());
+
+    expect(await screen.findByRole('heading', { name: 'Verifying your request' })).toBeInTheDocument();
+    await user.click(await screen.findByRole('button', { name: 'I am human' }));
+
+    expect(await screen.findByRole('heading', { name: 'Request blocked' })).toBeInTheDocument();
+    expect(screen.getByText('Contact support.')).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Verifying your request' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
+    expect(fapi.signUp.updates).toHaveLength(1);
+  });
+
+  it('replaces a Protect check raised by the email code with the blocked notice when the proof is blocked', async () => {
+    const { fapi, user } = await renderSignUp({
+      signUp: { protectChecks: 1, protectCheckOn: 'attemptVerification', protectCheckBlocked: BLOCKED },
+    });
+
+    await submitStart(user);
+    await enterCode(user);
+
+    expect(await screen.findByRole('heading', { name: 'Verifying your request' })).toBeInTheDocument();
+    await user.click(await screen.findByRole('button', { name: 'I am human' }));
+
+    expect(await screen.findByRole('heading', { name: 'Request blocked' })).toBeInTheDocument();
+    expect(screen.getByText('Contact support.')).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Verifying your request' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
+    expect(fapi.signUp.preparations).toEqual(['email_code']);
   });
 });
 

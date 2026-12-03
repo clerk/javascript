@@ -115,12 +115,12 @@ function screenFor(
 }
 
 function useBlockedOn(route: SignUpRoute) {
-  const [blocked, setBlocked] = useState<{ route: SignUpRoute; details: AuthActionBlockedDetails }>();
-  if (blocked !== undefined && blocked.route !== route) {
-    setBlocked(undefined);
+  const [blocked, setBlocked] = useState<{ route: SignUpRoute; details?: AuthActionBlockedDetails }>({ route });
+  if (blocked.route !== route) {
+    setBlocked({ route });
   }
-  const block = (details: AuthActionBlockedDetails) => setBlocked({ route, details });
-  return [blocked?.route === route ? blocked.details : undefined, block] as const;
+  const block = (details: AuthActionBlockedDetails) => setBlocked(current => ({ ...current, details }));
+  return [blocked.route === route ? blocked.details : undefined, block] as const;
 }
 
 type SignUpControllerResult =
