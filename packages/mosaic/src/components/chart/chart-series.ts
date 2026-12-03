@@ -47,8 +47,9 @@ export interface ChartSeries<TDatum> {
   /** Shown in a tooltip on the legend item, which becomes focusable. */
   description?: string;
   /**
-   * Drawn below the zero line, such as churn. The legend reads top to bottom as the bars draw, so
-   * it lists these after the series above zero. Default: `false`
+   * Drawn below the zero line, such as churn. The legend lists it after the series above zero, top
+   * to bottom as the bars draw, and the tooltip lists its zero values with the negative section.
+   * Default: `false`
    */
   negative?: boolean;
 }
