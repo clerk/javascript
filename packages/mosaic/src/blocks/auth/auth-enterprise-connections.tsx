@@ -1,5 +1,4 @@
 import { useMergeRefs } from '@floating-ui/react';
-import { ProviderIcon } from '../provider-icon';
 import type { Ref } from 'react';
 
 import { Button } from '../../components/button';
@@ -7,6 +6,7 @@ import { Card } from '../../components/card';
 import { ProviderButton, ProviderButtonGroup } from '../../components/provider-button';
 import { useFlowAutoFocus } from '../../primitives/flow/flow-step-context';
 import { ApplicationLogo, type ApplicationLogoProps } from '../application-logo';
+import { ProviderIcon } from '../provider-icon';
 import type { AuthProvider } from './auth.types';
 
 export interface AuthEnterpriseConnectionsMessages {

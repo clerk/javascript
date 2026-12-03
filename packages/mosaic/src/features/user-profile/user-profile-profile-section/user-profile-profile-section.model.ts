@@ -2,10 +2,10 @@ import { getFullName } from '@clerk/shared/internal/clerk-js/user';
 import type { AttributeData, EnterpriseAccountResource, UserResource } from '@clerk/shared/types';
 
 import { save } from '../../../utils/errors';
+import { providerId } from '../../../utils/provider';
 import { useReverificationFlow } from '../../reverification';
 import { isAttributeAvailable } from '../user-profile.utils';
 import type { UserProfileManagedBy } from '../user-profile-managed-by';
-import { providerId } from '../../../utils/provider';
 import { useUserProfileUserModel } from '../user-profile-user.model';
 import type { UserProfileEditNameField } from './user-profile-edit-name.dialog';
 import type { UserProfileEditUsernameField } from './user-profile-edit-username.dialog';

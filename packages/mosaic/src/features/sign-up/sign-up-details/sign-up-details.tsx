@@ -1,5 +1,4 @@
 import { inertProps } from '@clerk/shared/inert';
-import { ProviderIcon } from '../../../blocks/provider-icon';
 import { useMergeRefs } from '@floating-ui/react';
 import * as stylex from '@stylexjs/stylex';
 import type { Ref } from 'react';
@@ -8,6 +7,7 @@ import { useCallback, useRef, useState } from 'react';
 import { ApplicationLogo, type ApplicationLogoProps } from '../../../blocks/application-logo';
 import type { AuthProvider } from '../../../blocks/auth';
 import { AuthCaptcha } from '../../../blocks/auth';
+import { ProviderIcon } from '../../../blocks/provider-icon';
 import { Button, SubmitButton } from '../../../components/button';
 import { Card } from '../../../components/card';
 import { Field } from '../../../components/field';

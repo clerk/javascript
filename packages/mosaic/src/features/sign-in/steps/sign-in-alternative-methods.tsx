@@ -1,8 +1,8 @@
 import { useMergeRefs } from '@floating-ui/react';
-import { ProviderIcon } from '../../../blocks/provider-icon';
 import * as stylex from '@stylexjs/stylex';
 import type { Ref } from 'react';
 
+import { ProviderIcon } from '../../../blocks/provider-icon';
 import type { VerificationMethod } from '../../../blocks/verification';
 import { VerificationMethodList } from '../../../blocks/verification';
 import { Button } from '../../../components/button';

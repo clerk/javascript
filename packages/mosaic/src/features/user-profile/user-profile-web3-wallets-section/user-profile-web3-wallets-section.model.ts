@@ -7,8 +7,8 @@ import { WEB3_PROVIDERS } from '@clerk/shared/web3';
 
 import { useMosaicEnvironment } from '../../../hooks/use-mosaic-environment';
 import { allowsIdentificationCreation } from '../../../utils/allows-identification-creation';
-import { useReverificationFlow } from '../../reverification';
 import { isMonochromeProvider } from '../../../utils/provider';
+import { useReverificationFlow } from '../../reverification';
 import type {
   UserProfileWeb3Provider,
   UserProfileWeb3Wallet,

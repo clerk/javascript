@@ -5,9 +5,9 @@ import { Button } from '../../components/button';
 import { Card } from '../../components/card';
 import { Text } from '../../components/text';
 import { useFlowAutoFocus } from '../../primitives/flow/flow-step-context';
+import { styles } from './verification.styles';
 import type { VerificationMethod } from './verification-method-list';
 import { VerificationMethodList } from './verification-method-list';
-import { styles } from './verification.styles';
 
 export interface VerificationMethodPickerMessages {
   title: string;

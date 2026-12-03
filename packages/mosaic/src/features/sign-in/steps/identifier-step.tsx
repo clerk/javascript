@@ -1,17 +1,17 @@
 import { inertProps } from '@clerk/shared/inert';
-import { ProviderIcon } from '../../../blocks/provider-icon';
 import { useMergeRefs } from '@floating-ui/react';
 import * as stylex from '@stylexjs/stylex';
 import React, { type Ref } from 'react';
 
 import { ApplicationLogo, type ApplicationLogoProps } from '../../../blocks/application-logo';
 import { AuthAlternativeChannel, AuthCaptcha } from '../../../blocks/auth';
+import { ProviderIcon } from '../../../blocks/provider-icon';
 import { Badge } from '../../../components/badge';
 import { Button, SubmitButton } from '../../../components/button';
 import { Card } from '../../../components/card';
 import { Field } from '../../../components/field';
-import { Icon } from '../../../components/icon';
 import type { FieldFeedback, UseFormResult } from '../../../components/form';
+import { Icon } from '../../../components/icon';
 import { Input } from '../../../components/input';
 import { PasswordInput } from '../../../components/password-input';
 import { PhoneInput } from '../../../components/phone-input';

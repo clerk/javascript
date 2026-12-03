@@ -1,5 +1,4 @@
 import { useMergeRefs } from '@floating-ui/react';
-import { ProviderIcon } from '../provider-icon';
 import * as stylex from '@stylexjs/stylex';
 import type { ReactNode, Ref } from 'react';
 
@@ -10,6 +9,7 @@ import { ProviderButton, ProviderButtonGroup } from '../../components/provider-b
 import { Spinner } from '../../components/spinner';
 import { fill, rich } from '../../localization';
 import { useFlowAutoFocus } from '../../primitives/flow/flow-step-context';
+import { ProviderIcon } from '../provider-icon';
 import { styles } from './auth.styles';
 import type { AuthProvider } from './auth.types';
 
