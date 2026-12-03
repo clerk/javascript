@@ -4,9 +4,9 @@ import type { Ref } from 'react';
 
 import { ProviderIcon } from '../../../blocks/provider-icon';
 import type { VerificationMethod } from '../../../blocks/verification';
-import { VerificationMethodList } from '../../../blocks/verification';
 import { Button } from '../../../components/button';
 import { Card } from '../../../components/card';
+import { Icon } from '../../../components/icon';
 import { ProviderButton, ProviderButtonGroup } from '../../../components/provider-button';
 import { Text } from '../../../components/text';
 import { fill, useMessages } from '../../../localization';
@@ -77,14 +77,23 @@ export function SignInAlternativeMethods({
               ))}
             </ProviderButtonGroup>
           ) : null}
-          <VerificationMethodList
-            methods={methods}
-            pendingMethodId={pendingMethodId}
-            pendingLabel={m.verifying}
+          <ProviderButtonGroup
+            layout='stacked'
             disabled={isDisabled}
-            onSelect={onSelectMethod}
-            firstMethodRef={firstMethodRef}
-          />
+          >
+            {methods.map((method, index) => (
+              <ProviderButton
+                key={method.id}
+                ref={index === 0 ? firstMethodRef : undefined}
+                icon={<Icon glyph={method.icon} />}
+                longLabel={method.label}
+                shortLabel={method.label}
+                isPending={pendingMethodId === method.id}
+                pendingLabel={m.verifying}
+                onClick={() => onSelectMethod(method.id)}
+              />
+            ))}
+          </ProviderButtonGroup>
         </div>
       </Card.Content>
       {onBack ? (
