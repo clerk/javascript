@@ -97,7 +97,7 @@
   },
   "dependencies": {
     "@clerk/backend": "workspace:^",
-    "@clerk/mosaic": "workspace:^",
+    "@clerk/mosaic": "workspace:*",
     "@clerk/react": "workspace:^",
     "@clerk/shared": "workspace:^",
     "server-only": "0.0.1"
