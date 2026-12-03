@@ -4,24 +4,33 @@ import * as stylex from '@stylexjs/stylex';
 import React from 'react';
 
 import { useMessages } from '../../localization/context';
-import { Chart as Primitive } from '../../primitives/chart';
+import { Chart as Primitive, type ChartInstance } from '../../primitives/chart';
 import type { MosaicElementProps } from '../../props';
 import { mergeStyleProps, themeProps } from '../../props';
 import { reset } from '../../styles/reset.styles';
 import { Banner } from '../banner';
 import { Button } from '../button';
 import { EmptyState } from '../empty-state';
+import { ChartBars } from './bars/chart-bars';
+import { ChartLegend } from './chart';
+import { ChartGrid, ChartTooltip, ChartXAxis, ChartYAxis } from './chart-parts';
 import { rootStyles } from './chart-root.styles';
-import { CHART_STYLE, type ChartInstance, ChartStyleContext } from './internal/chart-style';
+import {
+  type ChartAxis,
+  ChartPlotContext,
+  type ChartStyle,
+  ChartStyleContext,
+  type ChartStyleContextValue,
+  useChartStyle,
+} from './internal/chart-style';
 import { seriesColors } from './internal/series.styles';
 import { SERIES_SLOTS } from './internal/series-bridge';
 
 /** `ready` once there is data to draw, `empty` without rows, `error` when painting failed. */
 export type ChartState = 'ready' | 'empty' | 'error';
 
-export interface ChartRootProps extends Omit<MosaicElementProps<'div'>, 'aria-label'> {
-  /** The result of a styled chart-type hook, such as `Chart.useBarChart`. */
-  chart: ChartInstance;
+/** The props every styled chart type shares. */
+export interface ChartFrameProps extends Omit<MosaicElementProps<'div'>, 'aria-label'> {
   /** Names the chart for assistive technology. */
   'aria-label': string;
   /**
@@ -34,23 +43,70 @@ export interface ChartRootProps extends Omit<MosaicElementProps<'div'>, 'aria-la
   renderEmptyState?: () => React.ReactNode;
   /** Called when the Canvas fails to paint, before the built-in retry appears. */
   onRenderError?: (error: Error) => void;
+  /**
+   * The layout: `BarChart.Legend`, `BarChart.Plot` and anything beside them. Default: the legend when
+   * there are two entries or more, then the plot
+   */
+  children?: React.ReactNode;
 }
 
+interface PlotState {
+  renderError: Error | null;
+  attempt: number;
+  fail: (error: Error) => void;
+  retry: () => void;
+  renderEmptyState: (() => React.ReactNode) | undefined;
+}
+
+const PlotStateContext = React.createContext<PlotState | null>(null);
+
+type FrameProps = ChartFrameProps &
+  Readonly<{
+    chart: ChartInstance;
+    style: ChartStyle;
+    registerAxis: (axis: ChartAxis) => () => void;
+    forwardedRef: React.ForwardedRef<HTMLDivElement>;
+  }>;
+
 /**
- * The `cl-chart` root: a column with the legend above the plot. It sets each series color for the
- * parts inside, reflects `data-state`, and covers the plot with the empty state or, after a Canvas
- * failure, a retry.
+ * The `cl-chart` root of a styled chart type: a column that sets each series color, reflects
+ * `data-chart` and `data-state`, and gives its parts the chart.
  */
-export const ChartRoot = React.forwardRef<HTMLDivElement, ChartRootProps>(function ChartRoot(
-  { chart, 'aria-label': ariaLabel, height = 320, renderEmptyState, onRenderError, children, xstyle, ...rest },
-  ref,
-) {
-  const style = chart[CHART_STYLE];
-  const messages = useMessages('chart');
+export function ChartFrame({
+  chart,
+  style,
+  registerAxis,
+  forwardedRef,
+  'aria-label': ariaLabel,
+  height = 320,
+  renderEmptyState,
+  onRenderError,
+  children,
+  xstyle,
+  ...rest
+}: FrameProps) {
   const [renderError, setRenderError] = React.useState<Error | null>(null);
   const [attempt, setAttempt] = React.useState(0);
-  const [legendHost, setLegendHost] = React.useState<HTMLDivElement | null>(null);
-  const context = React.useMemo(() => ({ style, legendHost }), [legendHost, style]);
+  const context = React.useMemo(
+    (): ChartStyleContextValue => ({ chart, style, ariaLabel, registerAxis }),
+    [ariaLabel, chart, registerAxis, style],
+  );
+  const plotState = React.useMemo(
+    (): PlotState => ({
+      renderError,
+      attempt,
+      fail: error => {
+        onRenderError?.(error);
+        setRenderError(error);
+      },
+      retry: () => {
+        setRenderError(null);
+        setAttempt(count => count + 1);
+      },
+      renderEmptyState,
+    }),
+    [attempt, onRenderError, renderEmptyState, renderError],
+  );
   const state: ChartState = renderError ? 'error' : style.empty ? 'empty' : 'ready';
   const colorStyles = style.colors.flatMap((color, position) => {
     const slot = SERIES_SLOTS[position];
@@ -59,7 +115,7 @@ export const ChartRoot = React.forwardRef<HTMLDivElement, ChartRootProps>(functi
 
   return (
     <div
-      ref={ref}
+      ref={forwardedRef}
       {...mergeStyleProps(
         themeProps('chart', { chart: style.type, state }),
         stylex.props(
@@ -72,63 +128,100 @@ export const ChartRoot = React.forwardRef<HTMLDivElement, ChartRootProps>(functi
         rest,
       )}
     >
-      <div
-        ref={setLegendHost}
-        {...stylex.props(rootStyles.legendHost)}
-      />
-      <div {...stylex.props(rootStyles.plotArea)}>
-        {renderError ? (
-          <ChartOverlay slot='chart-error'>
-            <Banner.Root
-              color='negative'
-              role='alert'
-            >
-              <Banner.Label>{messages.renderError}</Banner.Label>
-              <Button
-                variant='outline'
-                size='sm'
-                xstyle={rootStyles.retry}
-                onClick={() => {
-                  setRenderError(null);
-                  setAttempt(count => count + 1);
-                }}
-              >
-                {messages.retry}
-              </Button>
-            </Banner.Root>
-          </ChartOverlay>
-        ) : (
-          <CanvasErrorBoundary
-            key={attempt}
-            onError={error => {
-              onRenderError?.(error);
-              setRenderError(error);
-            }}
+      <ChartStyleContext.Provider value={context}>
+        <PlotStateContext.Provider value={plotState}>
+          {children ?? (
+            <>
+              {style.legend.length > 1 ? <ChartLegend /> : null}
+              <ChartPlot />
+            </>
+          )}
+        </PlotStateContext.Provider>
+      </ChartStyleContext.Provider>
+    </div>
+  );
+}
+
+export interface ChartPlotProps extends MosaicElementProps<'div'> {
+  /** The layers drawn on the plot, in paint order. Default: grid, bars, both axes and the tooltip */
+  children?: React.ReactNode;
+}
+
+/**
+ * The plot area (`cl-chart-plot-area`): takes the height the column leaves and holds the drawn
+ * layers on the headless root (`cl-chart-plot`). It shows the empty state without rows and offers a
+ * retry when the Canvas fails.
+ */
+export const ChartPlot = React.forwardRef<HTMLDivElement, ChartPlotProps>(function ChartPlot(
+  { children, xstyle, ...rest },
+  ref,
+) {
+  const { chart, ariaLabel, style } = useChartStyle('Plot');
+  const plotState = React.useContext(PlotStateContext);
+  const messages = useMessages('chart');
+  if (!plotState) {
+    throw new Error('<Plot> must be used within a chart root, such as <BarChart.Root>');
+  }
+  const { renderError, attempt, fail, retry, renderEmptyState } = plotState;
+
+  return (
+    <div
+      ref={ref}
+      {...mergeStyleProps(themeProps('chart-plot-area'), stylex.props(rootStyles.plotArea, xstyle), rest)}
+    >
+      {renderError ? (
+        <ChartOverlay slot='chart-error'>
+          <Banner.Root
+            color='negative'
+            role='alert'
           >
-            <ChartStyleContext.Provider value={context}>
-              <Primitive.Root
-                chart={chart}
-                aria-label={ariaLabel}
-                height='100%'
-                {...mergeStyleProps(themeProps('chart-plot'), stylex.props(rootStyles.plot))}
-              >
-                {children}
-              </Primitive.Root>
-            </ChartStyleContext.Provider>
-            {style.empty ? (
-              <ChartOverlay slot='chart-empty'>
-                {renderEmptyState ? (
-                  renderEmptyState()
-                ) : (
-                  <EmptyState.Root>
-                    <EmptyState.Label>{messages.empty}</EmptyState.Label>
-                  </EmptyState.Root>
-                )}
-              </ChartOverlay>
-            ) : null}
-          </CanvasErrorBoundary>
-        )}
-      </div>
+            <Banner.Label>{messages.renderError}</Banner.Label>
+            <Button
+              variant='outline'
+              size='sm'
+              xstyle={rootStyles.retry}
+              onClick={retry}
+            >
+              {messages.retry}
+            </Button>
+          </Banner.Root>
+        </ChartOverlay>
+      ) : (
+        <CanvasErrorBoundary
+          key={attempt}
+          onError={fail}
+        >
+          <ChartPlotContext.Provider value>
+            <Primitive.Root
+              chart={chart}
+              aria-label={ariaLabel}
+              height='100%'
+              {...mergeStyleProps(themeProps('chart-plot'), stylex.props(rootStyles.plot))}
+            >
+              {children ?? (
+                <>
+                  <ChartGrid />
+                  <ChartBars />
+                  <ChartYAxis />
+                  <ChartXAxis />
+                  <ChartTooltip />
+                </>
+              )}
+            </Primitive.Root>
+          </ChartPlotContext.Provider>
+          {style.empty ? (
+            <ChartOverlay slot='chart-empty'>
+              {renderEmptyState ? (
+                renderEmptyState()
+              ) : (
+                <EmptyState.Root>
+                  <EmptyState.Label>{messages.empty}</EmptyState.Label>
+                </EmptyState.Root>
+              )}
+            </ChartOverlay>
+          ) : null}
+        </CanvasErrorBoundary>
+      )}
     </div>
   );
 });

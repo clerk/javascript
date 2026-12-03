@@ -19,7 +19,7 @@ export type ChartBarsProps = Omit<PrimitiveChartBarsProps, 'className' | 'style'
 
 /**
  * Paints the bars on Canvas above the cursor, so the hover band shows only in the gaps. Without
- * children it renders `Chart.Bar`, `Chart.ProjectionOutline` and a zero line.
+ * children it renders `BarChart.Bar`, `BarChart.ProjectionOutline` and a zero line.
  */
 export const ChartBars = React.forwardRef<HTMLDivElement, ChartBarsProps>(function ChartBars(
   { children, xstyle, ...rest },

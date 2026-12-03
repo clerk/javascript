@@ -1,10 +1,9 @@
-export * as Chart from './chart.parts';
+export * as BarChart from './bar-chart.parts';
+export type { BarChartRootProps } from './bars/bar-chart-root';
 export type { ChartLegendProps, ChartTooltipContentProps } from './chart';
-export type { ChartRootProps, ChartState } from './chart-root';
+export type { ChartFrameProps, ChartPlotProps, ChartState } from './chart-root';
 export type {
-  ChartCursorProps,
   ChartGridProps,
-  ChartSelectionProps,
   ChartTooltipProps,
   ChartXAxisProps,
   ChartXTickProps,
@@ -13,9 +12,8 @@ export type {
   ChartYTickProps,
 } from './chart-parts';
 export type { ChartBarProps, ChartBarsProps, ChartProjectionOutlineProps } from './bars/chart-bars';
-export type { BarChartInstance, UseBarChartOptions } from './bars/use-bar-chart';
 export type { BarChartHighlight, BarChartProjection } from './bars/bar-tooltip';
-export type { ChartInstance, ChartTooltipData } from './internal/chart-style';
+export type { ChartTooltipData } from './internal/chart-style';
 export type {
   ChartColor,
   ChartCustomColor,

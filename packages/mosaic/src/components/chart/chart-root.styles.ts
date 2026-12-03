@@ -11,10 +11,6 @@ export const rootStyles = stylex.create({
     width: '100%',
   },
   height: (height: string) => ({ height }),
-  // `Chart.Legend` renders here. Without one the host has no box, so the root's gap stays out.
-  legendHost: {
-    display: 'contents',
-  },
   plotArea: {
     flexGrow: 1,
     position: 'relative',

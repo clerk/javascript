@@ -1,7 +1,7 @@
 import { act, cleanup, render, renderHook, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { Chart, type ChartSeries } from '..';
+import { BarChart, type ChartSeries } from '..';
 import { bridgeSeries } from '../internal/series-bridge';
 import { useChartFormat } from '../internal/use-chart-format';
 
@@ -16,9 +16,9 @@ const series: ChartSeries<Row>[] = [
   { key: 'churned', label: 'Churned', color: 'var(--brand-red)', value: row => row.churned, description: 'Lost users' },
 ];
 
-describe('Chart.Legend', () => {
+describe('BarChart.Legend', () => {
   it('lists each series by label, keyed by its series key', () => {
-    render(<Chart.Legend items={series} />);
+    render(<BarChart.Legend items={series} />);
 
     const items = screen.getAllByRole('listitem');
     expect(items.map(item => item.textContent)).toEqual(['Sign-ups', 'Churned']);
@@ -26,7 +26,7 @@ describe('Chart.Legend', () => {
   });
 
   it('makes an item with a description a button that shows it in a tooltip', async () => {
-    render(<Chart.Legend items={series} />);
+    render(<BarChart.Legend items={series} />);
 
     const trigger = screen.getByRole('button', { name: 'Churned' });
     await act(() => trigger.focus());
@@ -37,7 +37,7 @@ describe('Chart.Legend', () => {
 
   it('draws a dashed swatch for a projection entry', () => {
     render(
-      <Chart.Legend
+      <BarChart.Legend
         items={[{ key: 'projection', label: 'Projected', color: 'var(--cl-color-foreground)', swatch: 'dashed' }]}
       />,
     );
@@ -46,16 +46,31 @@ describe('Chart.Legend', () => {
   });
 });
 
-describe('Chart parts outside a root', () => {
+describe('Chart parts outside their container', () => {
   it('throws, naming the part', () => {
-    expect(() => render(<Chart.Grid />)).toThrow('<Chart.Grid> must be used within <Chart.Root>');
+    expect(() => render(<BarChart.Grid />)).toThrow('<Grid> must be used within a chart root, such as <BarChart.Root>');
+  });
+
+  it('throws for a drawn layer outside the plot', () => {
+    expect(() =>
+      render(
+        <BarChart.Root
+          aria-label='Growth'
+          data={[]}
+          index={() => ''}
+          series={series}
+        >
+          <BarChart.Grid />
+        </BarChart.Root>,
+      ),
+    ).toThrow('<Grid> must be used within <BarChart.Plot>');
   });
 });
 
-describe('Chart.TooltipContent', () => {
+describe('BarChart.TooltipContent', () => {
   it('shows the heading, the metrics and one row per series with its value', () => {
     render(
-      <Chart.TooltipContent
+      <BarChart.TooltipContent
         heading='Jan 5, 2026'
         trailing={<span>+12%</span>}
         metrics={[{ label: 'Total', value: '1,204' }]}
