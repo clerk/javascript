@@ -1,5 +1,3 @@
-import { logger } from '@clerk/shared/logger';
-
 import {
   API_URL,
   API_VERSION,
@@ -13,7 +11,6 @@ import {
   TokenVerificationErrorCode,
   TokenVerificationErrorReason,
 } from '../errors';
-import { algs, isKeyCompatibleWithAlgorithm } from '../jwt/algorithms';
 import { runtime } from '../runtime';
 import { joinPaths } from '../util/path';
 import { retry } from '../util/shared';
@@ -99,33 +96,15 @@ export function loadClerkJwkFromPem(params: LoadClerkJwkFromPemOptions): JsonWeb
 }
 
 type LoadVerificationKeyOptions = LoadClerkJWKFromRemoteOptions & {
-  alg: string;
   pem?: string;
 };
 
 /**
- * Uses the pinned `pem` when set, otherwise the JWKS. A pinned key falls back to the JWKS only when it cannot
- * verify the token's `alg`, never on a bad signature.
+ * Uses the pinned `pem` when set, otherwise the JWKS.
  */
 export async function loadVerificationKey(params: LoadVerificationKeyOptions): Promise<JsonWebKey> {
-  const { alg, pem, ...remoteOptions } = params;
-  if (!pem) {
-    return loadClerkJWKFromRemote(remoteOptions);
-  }
-
-  const pinnedJwk = loadClerkJwkFromPem({ kid: remoteOptions.kid, pem });
-
-  if (!remoteOptions.secretKey || !algs.includes(alg) || isKeyCompatibleWithAlgorithm(pinnedJwk, alg)) {
-    return pinnedJwk;
-  }
-
-  const remoteJwk = await loadClerkJWKFromRemote(remoteOptions);
-  if (isKeyCompatibleWithAlgorithm(remoteJwk, alg)) {
-    logger.warnOnce(
-      `Clerk: A token used ${alg}, which the configured jwtKey cannot verify, so its key was loaded from JWKS. If your instance's signing key changed, update CLERK_JWT_KEY to the current JWT public key from the Clerk Dashboard.`,
-    );
-  }
-  return remoteJwk;
+  const { pem, ...remoteOptions } = params;
+  return pem ? loadClerkJwkFromPem({ kid: remoteOptions.kid, pem }) : loadClerkJWKFromRemote(remoteOptions);
 }
 
 /**

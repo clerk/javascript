@@ -35,7 +35,7 @@ export type VerifyTokenOptions = Simplify<
   Omit<VerifyJwtOptions, 'key'> &
     Omit<LoadClerkJWKFromRemoteOptions, 'kid'> & {
       /**
-       * Used to verify the session token in a networkless manner. If it cannot verify a token's `alg` and `secretKey` is also set, the key is loaded from the JWKS instead. Supply the PEM public key from the **[**API keys**](https://dashboard.clerk.com/~/api-keys) page -> Show JWT public key -> PEM Public Key** section in the Clerk Dashboard. **It's recommended to use [the environment variable](https://clerk.com/docs/guides/development/clerk-environment-variables) instead.** For more information, refer to [Manual JWT verification](https://clerk.com/docs/guides/sessions/manual-jwt-verification).
+       * Used to verify the session token in a networkless manner. Supply the PEM public key from the **[**API keys**](https://dashboard.clerk.com/~/api-keys) page -> Show JWT public key -> PEM Public Key** section in the Clerk Dashboard. **It's recommended to use [the environment variable](https://clerk.com/docs/guides/development/clerk-environment-variables) instead.** For more information, refer to [Manual JWT verification](https://clerk.com/docs/guides/sessions/manual-jwt-verification).
        */
       jwtKey?: string;
     }
@@ -45,7 +45,7 @@ export type VerifyTokenOptions = Simplify<
  * > [!WARNING]
  * > This is a lower-level method intended for more advanced use-cases. It's recommended to use [`authenticateRequest()`](https://clerk.com/docs/reference/backend/authenticate-request), which fully authenticates a token passed from the `request` object.
  *
- * Verifies a Clerk-generated token signature. Networkless if the `jwtKey` is provided and can verify the token's `alg`. Otherwise, performs a network call to retrieve the JWKS from the [Backend API](https://clerk.com/docs/reference/backend-api/tag/jwks/GET/jwks){{ target: '_blank' }}.
+ * Verifies a Clerk-generated token signature. Networkless if the `jwtKey` is provided. Otherwise, performs a network call to retrieve the JWKS from the [Backend API](https://clerk.com/docs/reference/backend-api/tag/jwks/GET/jwks){{ target: '_blank' }}.
  *
  * @param token - The token to verify.
  * @param options - Options for verifying the token. It is recommended to set these options as [environment variables](/docs/guides/development/clerk-environment-variables#api-and-sdk-configuration) where possible, and then pass them to the function. For example, you can set the `secretKey` option using the `CLERK_SECRET_KEY` environment variable, and then pass it to the function like this: `verifyToken(token, { secretKey: process.env.CLERK_SECRET_KEY })`.
@@ -118,7 +118,7 @@ export async function verifyToken(
   }
 
   const { header } = decodedResult;
-  const { kid, alg } = header;
+  const { kid } = header;
 
   // Reject JWTs signed by the same instance key that are not session tokens: machine JWTs
   // (reciprocal of the machine verifier's `cat` check) and uncategorized tokens such as OIDC
@@ -148,7 +148,7 @@ export async function verifyToken(
   }
 
   try {
-    const key = await loadVerificationKey({ ...options, kid, alg, pem: options.jwtKey });
+    const key = await loadVerificationKey({ ...options, kid, pem: options.jwtKey });
     return await verifyJwt(token, { ...options, key });
   } catch (error) {
     return { errors: [error as TokenVerificationError] };

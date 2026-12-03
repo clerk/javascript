@@ -127,7 +127,7 @@ describe('tokens.verify(token, options)', () => {
       );
     });
 
-    it('loads the key from JWKS for an RS384 token with a pinned RS256 jwtKey', async () => {
+    it('does not fetch JWKS for an RS384 token with a pinned RS256 jwtKey', async () => {
       const { errors } = await verifyToken(await createSignedRs384SessionJwt(), {
         apiUrl: 'https://api.clerk.test',
         jwtKey: pemEncodedPublicKey,
@@ -136,7 +136,7 @@ describe('tokens.verify(token, options)', () => {
       });
 
       expect(errors?.[0].reason).toBe('token-invalid-signature');
-      expect(jwksRequests).toBe(1);
+      expect(jwksRequests).toBe(0);
     });
 
     it('does not fetch JWKS when a compatible pinned jwtKey fails the signature check', async () => {
