@@ -51,7 +51,7 @@ export function SignInEnterpriseSso({
       >
         {globalErrorMessage}
       </Card.Banner>
-      <Card.Actions layout='column'>
+      <Card.Actions>
         <SubmitButton
           ref={ref}
           type='button'
@@ -61,18 +61,22 @@ export function SignInEnterpriseSso({
         >
           {m.enterpriseSso.continue}
         </SubmitButton>
-        {onCancel ? (
+      </Card.Actions>
+      {onCancel ? (
+        <Card.Footer>
           <Button
             type='button'
-            variant='ghost'
+            size='sm'
+            variant='link'
             color='neutral'
+            fullWidth={false}
             disabled={isPending}
             onClick={onCancel}
           >
             {m.enterpriseSso.bypass}
           </Button>
-        ) : null}
-      </Card.Actions>
+        </Card.Footer>
+      ) : null}
     </>
   );
 }

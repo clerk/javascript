@@ -69,7 +69,7 @@ Chrome that stays across steps goes under the surface, outside the flow. A step'
 
 - `Card.Description` holds text that describes the card, and may hold an inline link or an extra line such as the identity preview or a "Didn't receive a link? Resend" line. On a centered card the header centers every line in it.
 - `Card.Content` does not follow the card's `align`. A prompt that links elsewhere, such as "Don't have any of these? Get help" or "Already have an account? Sign in", goes in `Card.Footer`, which does. Its link `Button` takes `fullWidth={false}`, because buttons in the footer default to full width (`verification-method-picker.tsx`).
-- A screen's buttons go in `Card.Actions`, including a lone "Back" or "Use another method", which takes `variant='ghost'` and `color='neutral'`. Content holds no button that leaves the screen.
+- A screen's buttons go in `Card.Actions`, including a lone "Back" or "Use another method", which takes `variant='ghost'` and `color='neutral'`. A link phrased as a question, such as "Can't use SSO?", is a prompt and goes in `Card.Footer`. Content holds no button that leaves the screen.
 - A field, a list or a copyable value goes in `Card.Content`, never in the header.
 
 ## Forms on a card

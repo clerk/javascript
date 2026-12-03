@@ -87,17 +87,19 @@ export function AuthEnterpriseConnections({
         </ProviderButtonGroup>
       </Card.Content>
       {onCancel ? (
-        <Card.Actions>
+        <Card.Footer>
           <Button
             type='button'
-            variant='ghost'
+            size='sm'
+            variant='link'
             color='neutral'
+            fullWidth={false}
             disabled={pending}
             onClick={onCancel}
           >
             {messages.secondaryActionLabel}
           </Button>
-        </Card.Actions>
+        </Card.Footer>
       ) : null}
     </>
   );
