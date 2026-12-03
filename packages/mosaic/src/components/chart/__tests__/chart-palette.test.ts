@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 
 import { assertChartPalette, oklchToSrgb8, type PaletteMode, type Srgb8 } from './palette-checks';
 
-const tokens = readFileSync(resolve(import.meta.dirname, '../../../tokens.stylex.ts'), 'utf8');
+const tokens = readFileSync(resolve(import.meta.dirname, '../chart.vars.stylex.ts'), 'utf8');
 
 const OKLCH = String.raw`oklch\(([\d.]+) ([\d.]+) ([\d.]+)\)`;
 const TOKEN = new RegExp(String.raw`'--cl-color-chart-(\d+)': 'light-dark\(${OKLCH}, ${OKLCH}\)'`, 'g');
