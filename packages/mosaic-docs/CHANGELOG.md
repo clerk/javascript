@@ -1,5 +1,12 @@
 # @clerk/mosaic-docs
 
+## 0.0.10
+
+### Patch Changes
+
+- Updated dependencies [[`fead3d1`](https://github.com/clerk/javascript/commit/fead3d17df177e78336da91a7471d6bdb5e6a4a0), [`4915e6f`](https://github.com/clerk/javascript/commit/4915e6f60fa19ff8a27dd5ffffca8f88cff547bd)]:
+  - @clerk/mosaic@0.14.1
+
 ## 0.0.9
 
 ### Patch Changes

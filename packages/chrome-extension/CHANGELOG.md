@@ -1,5 +1,15 @@
 # Change Log
 
+## 3.1.119
+
+### Patch Changes
+
+- Updated dependencies [[`f54c266`](https://github.com/clerk/javascript/commit/f54c26600af2566bb580ac1a3f14b4785e2d5bfc)]:
+  - @clerk/clerk-js@6.50.0
+  - @clerk/react@6.20.0
+  - @clerk/shared@4.52.0
+  - @clerk/ui@1.47.1
+
 ## 3.1.118
 
 ### Patch Changes
