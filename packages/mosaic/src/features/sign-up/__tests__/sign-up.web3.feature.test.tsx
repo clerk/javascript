@@ -277,6 +277,7 @@ describe('signing up with an Ethereum wallet', () => {
     await waitFor(() => expect(screen.getByRole('button', { name: /MetaMask/ })).toHaveAttribute('aria-busy', 'true'));
     expect(screen.getByRole('button', { name: /Google/ })).toBeDisabled();
     expect(continueButton()).toHaveAttribute('aria-disabled', 'true');
+    expect(continueButton()).not.toHaveAttribute('aria-busy');
     expect(navigate).not.toHaveBeenCalled();
 
     signature.resolve('not the signature');
@@ -380,6 +381,31 @@ describe('signing in with a wallet that already has an account', () => {
     await waitFor(() => expect(activation.requests).toHaveLength(1));
 
     expect(screen.getByRole('button', { name: /MetaMask/ })).toHaveAttribute('aria-busy', 'true');
+
+    activation.release();
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith(expect.stringContaining('/welcome')));
+  });
+
+  it('leaves Continue disabled but not busy while the wallet holds the screen for the sign-in', async () => {
+    installWallet();
+    const { user, navigate } = await renderWeb3SignUp({
+      environment: web3Environment(['web3_metamask_signature'], {
+        attributes: {
+          email_address: { required: true },
+          password: { required: true },
+          web3_wallet: { required: false },
+        },
+      }),
+      signUp: { existingWallets: [WALLET] },
+    });
+    const activation = holdRequests('post', '/v1/client/sessions/:id/touch');
+
+    await user.click(await walletButton(/MetaMask/));
+    await waitFor(() => expect(activation.requests).toHaveLength(1));
+
+    expect(screen.getByRole('button', { name: /MetaMask/ })).toHaveAttribute('aria-busy', 'true');
+    expect(continueButton()).toHaveAttribute('aria-disabled', 'true');
+    expect(continueButton()).not.toHaveAttribute('aria-busy');
 
     activation.release();
     await waitFor(() => expect(navigate).toHaveBeenCalledWith(expect.stringContaining('/welcome')));
