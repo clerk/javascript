@@ -62,7 +62,7 @@ axis out.
 Children customize a part. `Chart.Tooltip` takes a render function that receives
 `{ active, heading, metrics, rows }`, and `Chart.Legend` takes one that renders each item's label.
 `Chart.Grid`, `Chart.YAxis` and `Chart.XAxis` take the primitive's render functions. Outside a chart,
-`Chart.Legend items={series}` places the legend elsewhere, such as beside an Export button.
+`Chart.Legend items={chart.legend}` places the legend elsewhere, such as beside an Export button.
 
 ```tsx
 <Chart.Tooltip<ActiveBar<Day>>>
@@ -100,7 +100,8 @@ above the row's bar. A `label` adds it to the legend, the tooltip and the announ
 
 Several series stack in order, and negative values stack below the zero line. Give unrelated series
 separate slots. Give related series, such as a measure and its churn, steps of one hue, so the chart
-reads as gains and losses rather than six categories. Up and Down move the keyboard between the
+reads as gains and losses rather than six categories. Mark each series drawn below zero `negative: true`,
+so the legend lists it after the stack above zero, top to bottom as the bars draw. Up and Down move the keyboard between the
 positive and negative sections, and the announcement names the section:
 `Feb 16, 2026, negative values, Retained churned -31, Reactivated churned -14, New churned -21`.
 
@@ -168,7 +169,7 @@ when it changes.
 | Part                      | Class                          | Description                                                                                                                                                        |
 | ------------------------- | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `Chart.Root`              | `.cl-chart`                    | The legend above the plot (`.cl-chart-plot`). Sets the series colors and owns the empty and error states.                                                          |
-| `Chart.Legend`            | `.cl-chart-legend`             | The series, then a labelled projection as a dashed entry. Items are `.cl-chart-legend-item`.                                                                       |
+| `Chart.Legend`            | `.cl-chart-legend`             | The series top to bottom as drawn, then a labelled projection as a dashed entry. Items are `.cl-chart-legend-item`.                                                |
 | `Chart.Grid`              | `.cl-chart-grid`               | Dotted lines (`.cl-chart-grid-line`) at the Y ticks, below the bars.                                                                                               |
 | `Chart.YLine`             | `.cl-chart-y-line`             | A solid line at a value, such as zero.                                                                                                                             |
 | `Chart.Bars`              | `.cl-chart-bars`               | The Canvas, above the hover band. Defaults to `Chart.Bar`, `Chart.ProjectionOutline` and a zero line.                                                              |

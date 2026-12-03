@@ -96,13 +96,13 @@ export default {
     },
     'Chart.Legend': {
       description:
-        'A `ul` of swatch and label pairs. Inside `Chart.Root` it lists the chart series, then a labelled projection as a dashed entry, above the plot. Elsewhere it takes `items`. Each item is `cl-chart-legend-item` with `data-series`, and `data-described` when it has a description, which makes it a focusable tooltip trigger. Swatches are `cl-chart-swatch` with `data-swatch`.',
+        'A `ul` of swatch and label pairs. Inside `Chart.Root` it lists the chart series top to bottom as the bars draw (the stack above zero from its top, then `negative` series from the zero line down), then a labelled projection as a dashed entry, above the plot. Elsewhere it takes `items`, such as `chart.legend`. Each item is `cl-chart-legend-item` with `data-series`, and `data-described` when it has a description, which makes it a focusable tooltip trigger. Swatches are `cl-chart-swatch` with `data-swatch`.',
       slot: 'cl-chart-legend',
       props: {
         items: {
           type: 'readonly ChartLegendItem[]',
           doc: 'The entries, in order: `{ key, label, color, description?, swatch? }`. A `ChartSeries` fits as is.',
-          default: 'the chart series',
+          default: '`chart.legend`',
         },
         children: {
           type: '(item: ChartLegendItem) => React.ReactNode',
@@ -248,7 +248,7 @@ export default {
       code: `
 const series: ChartSeries<Row>[] = [
   { key: 'signups', label: 'Sign-ups', color: 1, value: row => row.signups },
-  { key: 'churned', label: 'Churned', color: 3, value: row => row.churned },
+  { key: 'churned', label: 'Churned', color: 3, value: row => row.churned, negative: true },
 ];
 
 const chart = Chart.useBarChart({ data: rows, index: getWeek, series });
@@ -296,7 +296,7 @@ const chart = Chart.useBarChart({
       title: 'A legend in a card header',
       code: `
 <header>
-  <Chart.Legend items={series} />
+  <Chart.Legend items={chart.legend} />
   <Button variant='outline'>Export</Button>
 </header>
 <Chart.Root chart={chart} aria-label='Weekly sign-ups'>
@@ -310,7 +310,7 @@ const chart = Chart.useBarChart({
   exports: {
     'Chart.useBarChart': {
       description:
-        'The headless `Chart.useBarChart` with styled data: `Chart.useBarChart({ data, index, series })`, where each series is `{ key, label, color, value, description? }`, plus `highlight` (`{ category?, section?, series? }`, which dims every other bar), `projection` (`{ datumIndex, value, label?, description? }`), `formatValue`, `formatCategory`, `categoryGap`, `margin`, `selection`, `onSelectionChange` and `onActivate`. Returns the chart for `Chart.Root`.',
+        'The headless `Chart.useBarChart` with styled data: `Chart.useBarChart({ data, index, series })`, where each series is `{ key, label, color, value, description?, negative? }` and `negative` marks a series drawn below zero, plus `highlight` (`{ category?, section?, series? }`, which dims every other bar), `projection` (`{ datumIndex, value, label?, description? }`), `formatValue`, `formatCategory`, `categoryGap`, `margin`, `selection`, `onSelectionChange` and `onActivate`. Returns the chart for `Chart.Root`, with `legend`: its entries top to bottom as the bars draw, for `Chart.Legend items` outside the chart.',
     },
   },
 } satisfies ComponentDoc<{

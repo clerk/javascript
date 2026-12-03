@@ -45,12 +45,27 @@ export interface UseBarChartOptions<TDatum> extends Omit<
 
 /** A styled stacked bar chart from `Chart.useBarChart`. */
 export type BarChartInstance<TDatum = unknown> = PrimitiveBarChartInstance<TDatum> &
-  Readonly<{ [CHART_STYLE]: ChartStyle<ActiveBar<TDatum>> }>;
+  Readonly<{
+    /**
+     * The entries the chart's legend shows, top to bottom as the bars draw. Pass it to
+     * `Chart.Legend items` to place the legend outside `Chart.Root`.
+     */
+    legend: readonly ChartLegendItem[];
+    [CHART_STYLE]: ChartStyle<ActiveBar<TDatum>>;
+  }>;
 
 /** Room for the axes the styled parts draw. */
 const MARGIN = { top: 8, right: 0, bottom: 32, left: 44 };
 
 const PROJECTION_COLOR = 'var(--cl-color-foreground-secondary)';
+
+/**
+ * Top to bottom as the bars draw: the stack above zero from its top, then the `negative` series
+ * from the zero line down, which is the order the tooltip lists a period's rows in.
+ */
+function legendOrder<TDatum>(series: readonly ChartSeries<TDatum>[]): ChartLegendItem[] {
+  return [...series.filter(entry => !entry.negative).reverse(), ...series.filter(entry => entry.negative)];
+}
 
 /**
  * The headless `Chart.useBarChart` with series colors, a highlight, formatting and the legend and
@@ -98,9 +113,9 @@ export function useBarChart<TDatum>(options: UseBarChartOptions<TDatum>): BarCha
   const legend = React.useMemo(
     (): readonly ChartLegendItem[] =>
       projectionLabel === undefined
-        ? series
+        ? legendOrder(series)
         : [
-            ...series,
+            ...legendOrder(series),
             {
               key: 'projection',
               label: projectionLabel,
@@ -130,5 +145,5 @@ export function useBarChart<TDatum>(options: UseBarChartOptions<TDatum>): BarCha
     }),
     [activatable, bridge.colors, empty, format, legend, tooltip],
   );
-  return { ...chart, [CHART_STYLE]: style };
+  return { ...chart, legend, [CHART_STYLE]: style };
 }
