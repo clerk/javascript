@@ -4,7 +4,8 @@ import type { OrganizationResource, SSOBypassAllowlistUserResource } from '@cler
 
 import { useOrganizationRoleMemberCountsQuery } from '../../../queries/use-organization-role-member-counts-query';
 import { useOrganizationRolesQuery } from '../../../queries/use-organization-roles-query';
-import { save } from '../../../utils/errors';
+import type { ClerkCall } from '../../clerk/errors';
+import { callClerk } from '../../clerk/errors';
 import type { SSOBypassAddResult, SSOBypassAllowlistData, SSOBypassEntry, SSOBypassRoles } from './sso-bypass.types';
 import { skipReason } from './sso-bypass.utils';
 
@@ -20,9 +21,9 @@ export interface SSOBypassModel extends SSOBypassAllowlistData {
   isFeatureDisabled: boolean;
   roles: SSOBypassRoles;
   retry: () => void;
-  remove: (userId: string) => Promise<void>;
-  addByEmail: (email: string) => Promise<SSOBypassAddResult>;
-  addByRole: (role: string) => Promise<SSOBypassAddResult>;
+  remove: (userId: string) => ClerkCall;
+  addByEmail: (email: string) => ClerkCall<SSOBypassAddResult>;
+  addByRole: (role: string) => ClerkCall<SSOBypassAddResult>;
 }
 
 export function useSSOBypassModel({
@@ -65,55 +66,58 @@ export function useSSOBypassModel({
       isError: Boolean(rolesQuery.error),
     },
     retry: () => void allowlist.revalidate(),
-    remove: async userId => {
-      await allowlist.removeUser(userId);
-    },
-    addByEmail: async email => {
-      await save(async () => {
-        const member = await findMemberByEmail(requireOrganization(), email.trim());
-        const userId = member?.publicUserData?.userId;
-        if (!userId) {
-          throw new ClerkRuntimeError('No member of this organization has that email address.', {
-            code: 'sso_bypass_member_not_found',
-          });
-        }
-        if (allowlistedUserIds.has(userId)) {
-          throw new ClerkRuntimeError('This member is already on the allow list.', {
-            code: 'sso_bypass_already_added',
-          });
-        }
-        await allowlist.addUser({ userId });
-      }, ['emailAddress']);
-      return { mode: 'email', added: 1, skipped: 0, skipReason: 'unknown' };
-    },
-    addByRole: async role => {
-      let result: SSOBypassAddResult = { mode: 'role', added: 0, skipped: 0, skipReason: 'unknown' };
-      await save(async () => {
-        const userIds = (await collectUserIdsByRole(requireOrganization(), role)).filter(
-          userId => !allowlistedUserIds.has(userId),
-        );
-        if (userIds.length === 0) {
-          throw new ClerkRuntimeError('Everyone with that role is already on the allow list.', {
-            code: 'sso_bypass_all_already_added',
-          });
-        }
-        const response = await allowlist.addUsers({ userIds });
-        const skipped = response?.errors ?? [];
-        const reason = skipReason(skipped.map(error => error.code));
-        const added = response?.data.length ?? 0;
-        if (added === 0) {
-          throw new ClerkRuntimeError('None of these members could be added.', {
-            code: NONE_ADDED_CODES[reason],
-          });
-        }
-        result = { mode: 'role', added, skipped: skipped.length, skipReason: reason };
-      }, ['role']);
-      return result;
-    },
+    remove: userId =>
+      callClerk(async () => {
+        await allowlist.removeUser(userId);
+      }),
+    addByEmail: email =>
+      callClerk(
+        async (): Promise<SSOBypassAddResult> => {
+          const member = await findMemberByEmail(requireOrganization(), email.trim());
+          const userId = member?.publicUserData?.userId;
+          if (!userId) {
+            throw new ClerkRuntimeError('No member of this organization has that email address.', {
+              code: 'sso_bypass_member_not_found',
+            });
+          }
+          if (allowlistedUserIds.has(userId)) {
+            throw new ClerkRuntimeError('This member is already on the allow list.', {
+              code: 'sso_bypass_already_added',
+            });
+          }
+          await allowlist.addUser({ userId });
+          return { mode: 'email', added: 1, skipped: 0, skipReason: 'unknown' };
+        },
+        { fields: ['emailAddress'] },
+      ),
+    addByRole: role =>
+      callClerk(
+        async (): Promise<SSOBypassAddResult> => {
+          const userIds = (await collectUserIdsByRole(requireOrganization(), role)).filter(
+            userId => !allowlistedUserIds.has(userId),
+          );
+          if (userIds.length === 0) {
+            throw new ClerkRuntimeError('Everyone with that role is already on the allow list.', {
+              code: 'sso_bypass_all_already_added',
+            });
+          }
+          const response = await allowlist.addUsers({ userIds });
+          const skipped = response?.errors ?? [];
+          const reason = skipReason(skipped.map(error => error.code));
+          const added = response?.data.length ?? 0;
+          if (added === 0) {
+            throw new ClerkRuntimeError('None of these members could be added.', {
+              code: NONE_ADDED_CODES[reason],
+            });
+          }
+          return { mode: 'role', added, skipped: skipped.length, skipReason: reason };
+        },
+        { fields: ['role'] },
+      ),
   };
 }
 
-export function useSSOBypassAvailabilityModel({ enabled }: { enabled: boolean }) {
+export function useSSOBypassAvailabilityModel({ enabled }: { enabled: boolean }): { isFeatureDisabled: boolean } {
   const allowlist = __internal_useOrganizationSSOBypassAllowlist({ enabled });
   return { isFeatureDisabled: isFeatureNotEnabled(allowlist.error) };
 }

@@ -7,7 +7,7 @@ import { useErrorText } from '../../../localization';
 import { setup } from '../../../machine/setup';
 import type { ErrorInvokeEvent } from '../../../machine/types';
 import { useMachine } from '../../../machine/use-machine';
-import { toLocalizableError } from '../../../utils/errors';
+import { describeError } from '../../../utils/errors';
 import { CODE_RESEND_SECONDS, isResendUnlocked, resendUnlockTime } from '../../../utils/verification';
 import type { SignUpVerifyScreen } from '../sign-up.types';
 
@@ -42,7 +42,7 @@ const codeMachine = code.createMachine({
         onDone: { target: 'sent', actions: startCooldown },
         onError: {
           target: 'sent',
-          actions: code.assign<ErrorInvokeEvent>((_, event) => ({ error: toLocalizableError(event.error) })),
+          actions: code.assign<ErrorInvokeEvent>((_, event) => ({ error: describeError(event.error) })),
         },
       }),
     },

@@ -1,4 +1,5 @@
 import { useForm } from '@clerk/mosaic/components/form';
+import { callClerk } from '@clerk/mosaic/features/clerk/errors';
 import type { SignInProvider } from '@clerk/mosaic/features/sign-in';
 import type {
   SignUpDetails,
@@ -75,8 +76,8 @@ function verifyScreen(target: string): SignUpVerifyScreen {
     verification: {
       target,
       needsCode: false,
-      send: () => Promise.resolve(),
-      verify: () => Promise.resolve({ type: 'unknown' }),
+      send: () => callClerk(() => Promise.resolve()),
+      verify: () => callClerk(() => Promise.resolve({ type: 'unknown' })),
     },
     onNext: noop,
     isPending: false,
