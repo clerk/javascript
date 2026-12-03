@@ -9,10 +9,12 @@ import {
   mockEcJwk,
   mockJwks,
   mockJwt,
+  mockJwtHeader,
   mockJwtPayload,
   mockM2MJwtPayload,
   mockOAuthAccessTokenJwtPayload,
   pemEncodedPublicKey,
+  pemEncodedSignKey,
   signingJwks,
   someOtherPublicKey,
 } from '../../fixtures';
@@ -42,6 +44,25 @@ async function createSignedEs256SessionJwt() {
     header: { typ: 'JWT', kid: mockEcJwk.kid, cat: JWT_CATEGORY_SESSION_TOKEN },
   });
   return data!;
+}
+
+function toPem(der: ArrayBuffer, label: string) {
+  const base64 = btoa(String.fromCharCode(...new Uint8Array(der)));
+  return `-----BEGIN ${label}-----\n${base64.match(/.{1,64}/g)!.join('\n')}\n-----END ${label}-----`;
+}
+
+async function createRsaKeyAndToken(modulusLength: number) {
+  const { publicKey, privateKey } = await crypto.subtle.generateKey(
+    { name: 'RSASSA-PKCS1-v1_5', modulusLength, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' },
+    true,
+    ['sign', 'verify'],
+  );
+  const privatePem = toPem(await crypto.subtle.exportKey('pkcs8', privateKey), 'PRIVATE KEY');
+  const { data: token } = await signJwt({ ...mockJwtPayload }, privatePem, {
+    algorithm: 'RS256',
+    header: { typ: 'JWT', kid: mockJwtHeader.kid },
+  });
+  return { publicPem: toPem(await crypto.subtle.exportKey('spki', publicKey), 'PUBLIC KEY'), token: token! };
 }
 
 async function createSignedM2MJwt(payload = mockM2MJwtPayload) {
@@ -150,6 +171,99 @@ describe('tokens.verify(token, options)', () => {
 
       expect(errors?.[0].reason).toBe('token-invalid-signature');
       expect(jwksRequests).toBe(0);
+    });
+
+    it('verifies an RS384 token with the pinned jwtKey without fetching JWKS', async () => {
+      const { data: token } = await signJwt({ ...mockJwtPayload }, pemEncodedSignKey, {
+        algorithm: 'RS384',
+        header: { typ: 'JWT', kid: mockJwtHeader.kid },
+      });
+
+      const { data, errors } = await verifyToken(token!, {
+        apiUrl: 'https://api.clerk.test',
+        jwtKey: pemEncodedPublicKey,
+        secretKey: 'a-valid-key',
+        skipJwksCache: true,
+      });
+
+      expect(errors).toBeUndefined();
+      expect(data).toEqual(mockJwtPayload);
+      expect(jwksRequests).toBe(0);
+    });
+  });
+
+  describe('with a pinned jwtKey', () => {
+    let rsa3072: ReturnType<typeof createRsaKeyAndToken> | undefined;
+    const getRsa3072 = () => (rsa3072 ??= createRsaKeyAndToken(3072));
+
+    it('verifies a 3072-bit RS256 token with a 3072-bit PEM', async () => {
+      const { publicPem, token } = await getRsa3072();
+
+      const { data, errors } = await verifyToken(token, { jwtKey: publicPem });
+
+      expect(errors).toBeUndefined();
+      expect(data).toEqual(mockJwtPayload);
+    });
+
+    it('verifies with a one-line PEM that uses literal \\n escapes', async () => {
+      const { publicPem, token } = await getRsa3072();
+      const oneLinePem = publicPem.replace(/\n/g, '\\n');
+
+      const { data, errors } = await verifyToken(token, { jwtKey: oneLinePem });
+
+      expect(errors).toBeUndefined();
+      expect(data).toEqual(mockJwtPayload);
+    });
+
+    it('verifies with a bare base64 SPKI body without BEGIN and END lines', async () => {
+      const { publicPem, token } = await getRsa3072();
+      const bareBody = publicPem.replace(/-----(BEGIN|END) PUBLIC KEY-----|\n/g, '');
+
+      const { data, errors } = await verifyToken(token, { jwtKey: bareBody });
+
+      expect(errors).toBeUndefined();
+      expect(data).toEqual(mockJwtPayload);
+    });
+
+    it.each([
+      ['double quotes', (pem: string) => `"${pem.replace(/\n/g, '\\n')}"`],
+      ['single quotes', (pem: string) => `'${pem.replace(/\n/g, '\\n')}'`],
+      ['a one-line PEM with literal \\r\\n escapes', (pem: string) => pem.replace(/\n/g, '\\r\\n')],
+      [
+        'a base64url body',
+        (pem: string) =>
+          pem
+            .replace(/-----(BEGIN|END) PUBLIC KEY-----|\n|=/g, '')
+            .replace(/\+/g, '-')
+            .replace(/\//g, '_'),
+      ],
+    ])('verifies with a jwtKey in %s', async (_label, format) => {
+      const { publicPem, token } = await getRsa3072();
+
+      const { data, errors } = await verifyToken(token, { jwtKey: format(publicPem) });
+
+      expect(errors).toBeUndefined();
+      expect(data).toEqual(mockJwtPayload);
+    });
+
+    it.each(['not-a-public-key', 'not-a-key'])(
+      'rejects the token with an invalid signature for a jwtKey that cannot be imported (%s)',
+      async jwtKey => {
+        const { errors } = await verifyToken(mockJwt, { jwtKey });
+
+        expect(errors?.[0].reason).toBe('token-invalid-signature');
+      },
+    );
+
+    it('verifies only the token signed by the key of the provided PEM when the kid is the same', async () => {
+      const { publicPem, token } = await getRsa3072();
+
+      expect((await verifyToken(mockJwt, { jwtKey: pemEncodedPublicKey })).data).toEqual(mockJwtPayload);
+      expect((await verifyToken(token, { jwtKey: pemEncodedPublicKey })).errors?.[0].reason).toBe(
+        'token-invalid-signature',
+      );
+      expect((await verifyToken(token, { jwtKey: publicPem })).data).toEqual(mockJwtPayload);
+      expect((await verifyToken(mockJwt, { jwtKey: publicPem })).errors?.[0].reason).toBe('token-invalid-signature');
     });
   });
 
