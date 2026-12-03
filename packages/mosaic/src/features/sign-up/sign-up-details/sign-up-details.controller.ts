@@ -177,14 +177,15 @@ export function useSignUpDetailsController(
     ? { type: 'error', message: genericError }
     : strength.data;
   const isPending = form.isSubmitting || isBusy || providerActions.isPending;
+  const pendingProviderId = providerActions.pendingKey;
 
   const screen: Omit<SignUpDetailsScreen, 'step' | 'onSwitchField' | 'socialProviders' | 'onSelectProvider'> = {
     form,
     onSubmit: form.handleSubmit,
-    isPending,
+    isPending: isPending && !pendingProviderId,
     isDisabled: isPending,
     globalErrorMessage: form.error ?? providerActions.error ?? globalErrorMessage,
-    pendingProviderId: providerActions.pendingKey,
+    pendingProviderId,
     passwordFeedback,
     onSignIn,
   };

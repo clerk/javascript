@@ -196,6 +196,29 @@ describe('starting with a social provider', () => {
     expect(screen.queryByRole('textbox')).toBeNull();
   });
 
+  it('shows Google as busy and leaves Continue disabled but not busy while Google starts', async () => {
+    serveFapi({ environment: socialEnvironment() });
+    const { clerk } = await renderWithClerk(<SignUp />);
+    const leave = vi.spyOn(clerk, '__internal_windowNavigate').mockImplementation(() => {});
+    const hold = holdRequests('post', '/v1/client/sign_ups');
+    const user = userEvent.setup();
+    const submit = () => screen.getByRole('button', { name: /^Continue(?! with)/ });
+
+    await user.click(await screen.findByRole('button', { name: /Google/ }));
+
+    await waitFor(() => expect(hold.requests).toHaveLength(1));
+    expect(screen.getByRole('button', { name: /Google/ })).toHaveAttribute('aria-busy', 'true');
+    expect(submit()).toHaveAttribute('aria-disabled', 'true');
+    expect(submit()).not.toHaveAttribute('aria-busy');
+
+    hold.release();
+
+    await waitFor(() => expect(leave).toHaveBeenCalled());
+    expect(screen.getByRole('button', { name: /Google/ })).toHaveAttribute('aria-busy', 'true');
+    expect(submit()).toHaveAttribute('aria-disabled', 'true');
+    expect(submit()).not.toHaveAttribute('aria-busy');
+  });
+
   it('replaces the form with the blocked notice when starting with Google is blocked', async () => {
     serveFapi({
       environment: socialEnvironment(),
