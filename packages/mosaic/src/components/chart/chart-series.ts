@@ -1,8 +1,8 @@
 import type React from 'react';
 
-import type { colorVars } from '../../tokens.stylex';
+import { chartColorVars } from './chart.vars.stylex';
 
-type ChartTokenName = Extract<keyof typeof colorVars, `--cl-color-chart-${number}`>;
+type ChartTokenName = Extract<keyof typeof chartColorVars, `--cl-color-chart-${number}`>;
 
 /**
  * A palette slot, `n` for `--cl-color-chart-n`. Derived from the tokens, so a new slot token widens
@@ -26,9 +26,13 @@ export type ChartCustomColor =
 
 export type ChartColor = ChartPaletteSlot | ChartCustomColor;
 
-/** Slot `n` becomes `var(--cl-color-chart-n)`. A custom color passes through. */
+/**
+ * Slot `n` becomes `var(--cl-color-chart-n)`. A custom color passes through. Reading the slot from
+ * `chartColorVars` keeps the palette in the module graph, so a StyleX build that follows imports
+ * emits it.
+ */
 export function resolveChartColor(color: ChartColor): string {
-  return typeof color === 'number' ? `var(--cl-color-chart-${color})` : color;
+  return typeof color === 'number' ? chartColorVars[`--cl-color-chart-${color}`] : color;
 }
 
 /**
