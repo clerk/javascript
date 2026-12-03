@@ -66,7 +66,7 @@ export type SwitcherProps =
  *
  * @example
  * ```tsx
- * import { Switcher } from '@clerk/mosaic';
+ * import { Switcher } from '@clerk/nextjs/preview';
  *
  * <Switcher />
  * ```

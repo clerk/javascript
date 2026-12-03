@@ -17,7 +17,7 @@
  *   `useSearchParams` opts the tree up to the nearest `<Suspense>` boundary into client rendering, and
  *   with Cache Components so does `usePathname` on a dynamic segment, so such a component needs one.
  */
-import type { RouterAdapter } from '@clerk/mosaic';
+import type { RouterAdapter } from '@clerk/mosaic/ui';
 import { usePathname, useSearchParams } from 'next/navigation';
 
 export const nextRouterAdapter: RouterAdapter = {

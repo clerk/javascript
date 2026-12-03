@@ -3,7 +3,7 @@ import { isomorphicAtob } from '@clerk/shared/isomorphicAtob';
 import { runtime } from '../runtime';
 
 // https://developer.mozilla.org/en-US/docs/Web/API/SubtleCrypto/importKey#pkcs_8_import
-export function pemToBuffer(secret: string): Uint8Array<ArrayBuffer> {
+function pemToBuffer(secret: string): Uint8Array<ArrayBuffer> {
   const trimmed = secret
     .replace(/-----BEGIN.*?-----/g, '')
     .replace(/-----END.*?-----/g, '')
@@ -23,7 +23,7 @@ export function pemToBuffer(secret: string): Uint8Array<ArrayBuffer> {
 
 export function importKey(
   key: JsonWebKey | string,
-  algorithm: RsaHashedImportParams | EcKeyImportParams,
+  algorithm: RsaHashedImportParams,
   keyUsage: 'verify' | 'sign',
 ): Promise<CryptoKey> {
   if (typeof key === 'object') {

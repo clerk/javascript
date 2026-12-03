@@ -10,10 +10,6 @@ export default {
   practices: [
     { do: true, text: 'Render it inside `Field.Root` so the label targets the first box and errors mark it invalid.' },
     { do: true, text: 'Pass `name` when it sits in a plain `<form>`. A hidden input submits the whole code.' },
-    {
-      do: false,
-      text: 'Build a verification step from it by hand. Use the steps in `src/blocks/verification/`, such as `VerificationCode`.',
-    },
   ],
   parts: {
     Otp: {
@@ -61,5 +57,5 @@ export default {
 `,
     },
   ],
-  related: ['VerificationCode', 'Field'],
+  related: ['Field'],
 } satisfies ComponentDoc<{ Otp: OtpProps }>;

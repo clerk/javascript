@@ -12,11 +12,11 @@ export default {
   ],
   keywords: ['toast', 'notification', 'snackbar', 'flash message', 'success message', 'copied'],
   practices: [
-    { do: true, text: 'Call it in the controller and add the toast when the action resolves.' },
+    { do: true, text: 'Add the toast when the action resolves.' },
     { do: true, text: 'Pass the same `id` to `add` to refresh an open toast instead of stacking a copy.' },
     {
       do: false,
-      text: 'Show an error that belongs on a form or row in a toast. Use the owners in "Reuse before you write" instead.',
+      text: 'Show an error that belongs on a form or row in a toast. Show it on the form or the row instead.',
     },
   ],
   returns: {

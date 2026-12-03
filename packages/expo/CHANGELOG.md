@@ -1,5 +1,22 @@
 # Change Log
 
+## 4.18.0
+
+### Minor Changes
+
+- Remove the `__experimental_disableNativeClientSync` prop from `ClerkProvider`. Native client sync only runs when `@clerk/expo-native-components` is installed, so apps without native components don't need the prop. Remove it from your `ClerkProvider` if you pass it. ([#11050](https://github.com/clerk/javascript/pull/11050)) by [@wobsoriano](https://github.com/wobsoriano)
+
+- If you use `@clerk/expo-native-components`, `@clerk/expo` now requires version 1.0.0 or later. Upgrade both packages together, then rebuild your app. If your app runs a native build from an older `@clerk/expo-native-components`, native components are disabled and an error explains the mismatch. ([#11052](https://github.com/clerk/javascript/pull/11052)) by [@wobsoriano](https://github.com/wobsoriano)
+
+### Patch Changes
+
+- The config plugins now load `expo/config-plugins` from your app's `expo` package instead of `@expo/config-plugins`, which they didn't declare. Prebuild no longer fails with `Cannot find module '@expo/config-plugins'` when your package manager doesn't hoist dependencies, such as pnpm with `hoist=false`. ([#11052](https://github.com/clerk/javascript/pull/11052)) by [@wobsoriano](https://github.com/wobsoriano)
+
+- Updated dependencies [[`f54c266`](https://github.com/clerk/javascript/commit/f54c26600af2566bb580ac1a3f14b4785e2d5bfc)]:
+  - @clerk/clerk-js@6.50.0
+  - @clerk/react@6.20.0
+  - @clerk/shared@4.52.0
+
 ## 4.17.9
 
 ### Patch Changes
