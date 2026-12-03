@@ -9,7 +9,7 @@ import { Chart, type ChartSeries } from '@clerk/mosaic/components/chart';
 
 const series: ChartSeries<Row>[] = [
   { key: 'signups', label: 'Sign-ups', color: 1, value: row => row.signups },
-  { key: 'churned', label: 'Churned', color: 3, value: row => row.churned },
+  { key: 'churned', label: 'Churned', color: 3, value: row => row.churned, negative: true },
 ];
 
 const chart = Chart.useBarChart({ data: rows, index: row => row.week, series });
@@ -24,6 +24,6 @@ const chart = Chart.useBarChart({ data: rows, index: row => row.week, series });
 </Chart.Root>;
 ```
 
-Each series names its color: a palette slot from `1` to `6` or a CSS color. Children customize a part, such as a render function on `Chart.Tooltip`. `Chart.Legend items={series}` renders a legend outside the chart.
+Each series names its color: a palette slot from `1` to `6` or a CSS color. `negative: true` marks a series drawn below zero, and the legend lists the series top to bottom as the bars draw. Children customize a part, such as a render function on `Chart.Tooltip`. `Chart.Legend items={chart.legend}` renders the same legend outside the chart.
 
 The palette ships as six new tokens, `--cl-color-chart-1` to `--cl-color-chart-6`, with separate light and dark values that meet the data-viz contrast and color-blind separation checks.
