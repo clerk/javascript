@@ -56,24 +56,7 @@ function getRemoteCache(scope: string): RemoteJwksCache {
   return cache;
 }
 
-const PEM_HEADER = '-----BEGIN PUBLIC KEY-----';
-const PEM_TRAILER = '-----END PUBLIC KEY-----';
-const RSA_PREFIX = 'MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA';
-const RSA_SUFFIX = 'IDAQAB';
-
-type LoadClerkJwkFromPemOptions = {
-  kid: string;
-  pem?: string;
-};
-
-/**
- * Loads a local PEM key usually from process.env and transform it to JsonWebKey format.
- * Derived fresh on every call: a cache keyed on `kid` (which comes from the untrusted token
- * header) served one instance's key to another instance's verifier, and derivation is cheap.
- */
-export function loadClerkJwkFromPem(params: LoadClerkJwkFromPemOptions): JsonWebKey {
-  const { kid, pem } = params;
-
+export function loadClerkPemKey(pem?: string): string {
   if (!pem) {
     throw new TokenVerificationError({
       action: TokenVerificationErrorAction.SetClerkJWTKey,
@@ -82,26 +65,16 @@ export function loadClerkJwkFromPem(params: LoadClerkJwkFromPemOptions): JsonWeb
     });
   }
 
-  const body = pem
-    .replace(PEM_HEADER, '')
-    .replace(PEM_TRAILER, '')
-    .replace(/\\n|\s/g, '');
-
-  const modulus = body.replace(RSA_PREFIX, '').replace(RSA_SUFFIX, '').replace(/\+/g, '-').replace(/\//g, '_');
-
-  // https://datatracker.ietf.org/doc/html/rfc7517
-  // The 'local-' kid prefix distinguishes locally derived JWKs from remote ones.
-  const jwk: JsonWebKeyWithKid = { kid: `local-${kid}`, kty: 'RSA', alg: 'RS256', n: modulus, e: 'AQAB' };
-  return jwk;
+  return pem.replace(/\\n/g, '\n');
 }
 
 type LoadVerificationKeyOptions = LoadClerkJWKFromRemoteOptions & {
   pem?: string;
 };
 
-export async function loadVerificationKey(params: LoadVerificationKeyOptions): Promise<JsonWebKey> {
+export async function loadVerificationKey(params: LoadVerificationKeyOptions): Promise<JsonWebKey | string> {
   const { pem, ...remoteOptions } = params;
-  return pem ? loadClerkJwkFromPem({ kid: remoteOptions.kid, pem }) : loadClerkJWKFromRemote(remoteOptions);
+  return pem ? loadClerkPemKey(pem) : loadClerkJWKFromRemote(remoteOptions);
 }
 
 /**
