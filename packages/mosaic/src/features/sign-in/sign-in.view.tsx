@@ -1,5 +1,6 @@
 import type { Ref } from 'react';
 
+import { ApplicationLogo } from '../../blocks/application-logo';
 import { AuthIdentityPreview } from '../../blocks/auth';
 import type { VerificationResendMessages } from '../../blocks/verification';
 import { VerificationCode, verificationResend } from '../../blocks/verification';
@@ -119,6 +120,7 @@ export function SignInView({
 
   return (
     <Card.Root density='relaxed'>
+      {applicationLogo ? <ApplicationLogo {...applicationLogo} /> : null}
       <Flow.Root
         value={stepKey(step)}
         direction={direction}
@@ -133,7 +135,6 @@ export function SignInView({
                 onSwitchField={onSwitchField}
                 onForgotPassword={onForgotPassword}
                 focusRef={focusRef}
-                logo={applicationLogo}
                 applicationName={applicationName}
                 combined={combined}
                 socialProviders={socialProviders}
@@ -190,7 +191,6 @@ export function SignInView({
                     onSelectFactor={onSelectFactor}
                     onShowHelp={onShowHelp}
                     onBack={onBack}
-                    logo={applicationLogo}
                     globalErrorMessage={globalErrorMessage}
                     socialProviders={socialProviders}
                     pendingProviderId={pendingProviderId}
@@ -211,7 +211,6 @@ export function SignInView({
                     focusRef={focusRef}
                     step={current}
                     applicationName={applicationName}
-                    logo={applicationLogo}
                     globalErrorMessage={globalErrorMessage}
                     isPending={isPending}
                     resend={
@@ -252,7 +251,6 @@ export function SignInView({
                   <SignUpDetailsStep
                     focusRef={focusRef}
                     step={current}
-                    logo={applicationLogo}
                     onSwitchField={onSwitchField}
                     socialProviders={socialProviders}
                     pendingProviderId={pendingProviderId}

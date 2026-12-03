@@ -5,7 +5,6 @@ import { Button } from '../../components/button';
 import { Card } from '../../components/card';
 import { ProviderButton, ProviderButtonGroup } from '../../components/provider-button';
 import { useFlowAutoFocus } from '../../primitives/flow/flow-step-context';
-import { ApplicationLogo, type ApplicationLogoProps } from '../application-logo';
 import { ProviderIcon } from '../provider-icon';
 import type { AuthProvider } from './auth.types';
 
@@ -18,7 +17,6 @@ export interface AuthEnterpriseConnectionsMessages {
 
 interface AuthEnterpriseConnectionsProps {
   messages: AuthEnterpriseConnectionsMessages;
-  logo?: ApplicationLogoProps;
   connections: readonly AuthProvider[];
   globalErrorMessage?: string;
   pendingConnectionId?: string;
@@ -29,7 +27,6 @@ interface AuthEnterpriseConnectionsProps {
 
 export function AuthEnterpriseConnections({
   messages,
-  logo,
   connections,
   globalErrorMessage,
   pendingConnectionId,
@@ -42,7 +39,6 @@ export function AuthEnterpriseConnections({
 
   return (
     <>
-      {logo ? <ApplicationLogo {...logo} /> : null}
       <Card.Header>
         <Card.Title>{messages.title}</Card.Title>
         <Card.Description>{messages.description}</Card.Description>

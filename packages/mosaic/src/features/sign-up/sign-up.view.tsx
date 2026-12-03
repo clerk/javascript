@@ -1,3 +1,4 @@
+import { ApplicationLogo } from '../../blocks/application-logo';
 import {
   AuthActionBlocked,
   AuthAlternativeChannel,
@@ -20,13 +21,14 @@ import { SignUpRestricted } from './sign-up-restricted/sign-up-restricted';
 
 export function SignUpView(props: SignUpViewProps) {
   const m = useMessages('signUp');
-  const { applicationName, applicationLogo: logo } = props;
+  const { applicationName, applicationLogo } = props;
 
   return (
     <Card.Root
       density='relaxed'
       renderBranding={props.renderBranding}
     >
+      {applicationLogo ? <ApplicationLogo {...applicationLogo} /> : null}
       <Flow.Root
         value={props.screen}
         state={props}
@@ -49,17 +51,11 @@ export function SignUpView(props: SignUpViewProps) {
         }) => (
           <>
             <Flow.Step ids={['start']}>
-              <SignUpDetailsStep
-                {...start}
-                logo={logo}
-              />
+              <SignUpDetailsStep {...start} />
             </Flow.Step>
 
             <Flow.Step ids={['continue']}>
-              <SignUpDetailsStep
-                {...continueDetails}
-                logo={logo}
-              />
+              <SignUpDetailsStep {...continueDetails} />
             </Flow.Step>
 
             <Flow.Step ids={['verifyEmail', 'continueVerifyEmail']}>{verifyEmail}</Flow.Step>
@@ -70,7 +66,6 @@ export function SignUpView(props: SignUpViewProps) {
               <SignUpRestricted
                 {...restricted}
                 waitlist={false}
-                logo={logo}
               />
             </Flow.Step>
 
@@ -78,7 +73,6 @@ export function SignUpView(props: SignUpViewProps) {
               <SignUpRestricted
                 {...restricted}
                 waitlist
-                logo={logo}
               />
             </Flow.Step>
 
@@ -121,7 +115,6 @@ export function SignUpView(props: SignUpViewProps) {
                   }}
                   channel={alternativePhone.channel}
                   applicationName={applicationName}
-                  logo={logo}
                   form={alternativePhone.form}
                   globalErrorMessage={alternativePhone.globalErrorMessage}
                   isPending={alternativePhone.isPending}
@@ -180,7 +173,6 @@ export function SignUpView(props: SignUpViewProps) {
                     description: m.enterpriseConnections.description,
                     pendingLabel: m.enterpriseConnections.pending,
                   }}
-                  logo={logo}
                   connections={enterpriseConnections.options}
                   globalErrorMessage={enterpriseConnections.globalErrorMessage}
                   pendingConnectionId={enterpriseConnections.pendingConnectionId}
@@ -208,7 +200,6 @@ export function SignUpView(props: SignUpViewProps) {
                 <AuthProtectCheck
                   messages={{ ...m.protectCheck, loading: m.loading }}
                   challenge={protectCheck.challenge}
-                  logo={logo}
                   globalErrorMessage={protectCheck.globalErrorMessage}
                   isPending={protectCheck.isPending}
                   containerRef={protectCheck.containerRef}

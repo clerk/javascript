@@ -1,7 +1,6 @@
 import { useMergeRefs } from '@floating-ui/react';
 import type { Ref } from 'react';
 
-import { ApplicationLogo, type ApplicationLogoProps } from '../../../blocks/application-logo';
 import { Button, SubmitButton } from '../../../components/button';
 import { Card } from '../../../components/card';
 import { fill, useMessages } from '../../../localization';
@@ -9,7 +8,6 @@ import { useFlowAutoFocus } from '../../../primitives/flow/flow-step-context';
 
 interface SignInEnterpriseSsoProps {
   applicationName: string;
-  logo?: ApplicationLogoProps;
   globalErrorMessage?: string;
   isPending: boolean;
   onSubmit: () => void;
@@ -19,7 +17,6 @@ interface SignInEnterpriseSsoProps {
 
 export function SignInEnterpriseSso({
   applicationName,
-  logo,
   globalErrorMessage,
   isPending,
   onSubmit,
@@ -31,7 +28,6 @@ export function SignInEnterpriseSso({
 
   return (
     <>
-      {logo ? <ApplicationLogo {...logo} /> : null}
       <Card.Header>
         <Card.Title>{fill(m.start.title, { applicationName })}</Card.Title>
         <Card.Description>{m.start.description}</Card.Description>

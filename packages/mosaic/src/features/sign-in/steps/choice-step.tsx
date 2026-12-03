@@ -1,6 +1,5 @@
 import type { Ref } from 'react';
 
-import type { ApplicationLogoProps } from '../../../blocks/application-logo';
 import { AuthEnterpriseConnections, AuthWallets } from '../../../blocks/auth';
 import { VerificationMethodPicker } from '../../../blocks/verification';
 import type { IconComponent } from '../../../icons/glyph';
@@ -33,7 +32,6 @@ interface ChoiceStepProps {
   onSelectFactor: (id: string) => void;
   onShowHelp: () => void;
   onBack: () => void;
-  logo?: ApplicationLogoProps;
   globalErrorMessage?: string;
   socialProviders: readonly SignInProvider[];
   pendingProviderId?: string;
@@ -53,7 +51,6 @@ export function ChoiceStep({
   onSelectFactor,
   onShowHelp,
   onBack,
-  logo,
   globalErrorMessage,
   socialProviders,
   pendingProviderId,
@@ -109,7 +106,6 @@ export function ChoiceStep({
           pendingLabel: m.enterpriseSso.pending,
           secondaryActionLabel: m.enterpriseSso.bypass,
         }}
-        logo={logo}
         connections={step.options}
         globalErrorMessage={globalErrorMessage}
         pendingConnectionId={pendingProviderId}

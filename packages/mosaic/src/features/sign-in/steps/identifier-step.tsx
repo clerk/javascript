@@ -3,7 +3,6 @@ import { useMergeRefs } from '@floating-ui/react';
 import * as stylex from '@stylexjs/stylex';
 import React, { type Ref } from 'react';
 
-import { ApplicationLogo, type ApplicationLogoProps } from '../../../blocks/application-logo';
 import { AuthAlternativeChannel, AuthCaptcha } from '../../../blocks/auth';
 import { ProviderIcon } from '../../../blocks/provider-icon';
 import { Badge } from '../../../components/badge';
@@ -63,7 +62,6 @@ export function IdentifierStep({ step, onCancel, ...props }: IdentifierStepProps
         }}
         channel={step.channel}
         applicationName={props.applicationName}
-        logo={props.logo}
         form={props.form}
         globalErrorMessage={props.globalErrorMessage}
         isPending={props.isPending}
@@ -103,7 +101,6 @@ interface IdentifierStartProps {
   onSwitchField?: () => void;
   applicationName: string;
   combined: boolean;
-  logo?: ApplicationLogoProps;
   socialProviders: readonly SignInProvider[];
   pendingProviderId?: string;
   onSelectProvider: (id: string) => void;
@@ -129,7 +126,6 @@ function IdentifierStart({
   onSwitchField,
   applicationName,
   combined,
-  logo,
   socialProviders,
   pendingProviderId,
   onSelectProvider,
@@ -149,7 +145,6 @@ function IdentifierStart({
 
   return (
     <>
-      {logo ? <ApplicationLogo {...logo} /> : null}
       <Card.Header>
         <Card.Title>{fill(combined ? m.start.titleCombined : m.start.title, { applicationName })}</Card.Title>
         <Card.Description>{combined ? m.start.descriptionCombined : m.start.description}</Card.Description>

@@ -4,7 +4,6 @@ import * as stylex from '@stylexjs/stylex';
 import type { Ref } from 'react';
 import { useCallback, useRef, useState } from 'react';
 
-import { ApplicationLogo, type ApplicationLogoProps } from '../../../blocks/application-logo';
 import type { AuthProvider } from '../../../blocks/auth';
 import { AuthCaptcha } from '../../../blocks/auth';
 import { ProviderIcon } from '../../../blocks/provider-icon';
@@ -28,7 +27,6 @@ import { SignUpLegalConsentField } from './sign-up-legal-consent';
 
 interface SignUpDetailsProps extends SignUpDetailsScreen {
   focusRef?: Ref<HTMLElement>;
-  logo?: ApplicationLogoProps;
 }
 
 export function SignUpDetailsStep({
@@ -45,7 +43,6 @@ export function SignUpDetailsStep({
   passwordFeedback,
   onSignIn,
   focusRef,
-  logo,
 }: SignUpDetailsProps) {
   const m = useMessages('signUp');
   const { fields, legalConsent } = step;
@@ -57,7 +54,6 @@ export function SignUpDetailsStep({
   const [isChallengeShown, setIsChallengeShown] = useState(false);
   return (
     <>
-      {logo ? <ApplicationLogo {...logo} /> : null}
       <Card.Header>
         <Card.Title>{heading.title}</Card.Title>
         <Card.Description>{heading.description}</Card.Description>

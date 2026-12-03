@@ -125,7 +125,7 @@ A block is a view fragment that owns one piece of state nothing outside it can u
 - `blocks/destructive` (`Destructive`) holds the half-typed confirmation phrase and compares it.
 - `blocks/confirmation` (`Confirmation`) is a confirm step with no typed phrase.
 - `blocks/avatar-upload` (`AvatarUpload`) is an avatar or logo picker. Its parts share the file input, so the caller places them in its own layout.
-- `blocks/application-logo` (`ApplicationLogo`) is the application's logo in `Card.Media`, linked to the home URL when there is one. It removes itself when the image fails to load. The model gets its props from `applicationLogo(displayConfig)` and the view renders it before `Card.Header`.
+- `blocks/application-logo` (`ApplicationLogo`) is the application's logo in `Card.Media`, linked to the home URL when there is one. It removes itself when the image fails to load. The model gets its props from `applicationLogo(displayConfig)`. The view renders it once, first in `Card.Root`: before `Card.Header`, or before `Flow.Root` in a card with steps, so the logo stays in place while the steps change.
 - `blocks/verification` holds the steps that verify a factor, such as `VerificationCode`. Each renders the inside of a card and takes its copy as `messages`, so reverification and sign-in show them with their own strings.
 - `blocks/auth` holds the screens sign-in and sign-up share, such as `AuthEmailLink`. Each renders the inside of a card and takes its copy as `messages`, so sign-up shows them with its own strings.
 

@@ -6,7 +6,6 @@ import { Card } from '../../components/card';
 import { Spinner } from '../../components/spinner';
 import { useSpinDelay } from '../../hooks/use-spin-delay';
 import { useFlowAutoFocus } from '../../primitives/flow/flow-step-context';
-import { ApplicationLogo, type ApplicationLogoProps } from '../application-logo';
 import { styles } from './auth.styles';
 
 export interface AuthProtectCheckMessages {
@@ -19,7 +18,6 @@ export interface AuthProtectCheckMessages {
 interface AuthProtectCheckProps {
   messages: AuthProtectCheckMessages;
   challenge: boolean;
-  logo?: ApplicationLogoProps;
   globalErrorMessage?: string;
   isPending: boolean;
   containerRef?: Ref<HTMLDivElement>;
@@ -29,7 +27,6 @@ interface AuthProtectCheckProps {
 export function AuthProtectCheck({
   messages,
   challenge,
-  logo,
   globalErrorMessage,
   isPending,
   containerRef,
@@ -40,7 +37,6 @@ export function AuthProtectCheck({
 
   return (
     <>
-      {logo ? <ApplicationLogo {...logo} /> : null}
       <Card.Header>
         <Card.Title>{messages.title}</Card.Title>
         <Card.Description>{messages.description}</Card.Description>

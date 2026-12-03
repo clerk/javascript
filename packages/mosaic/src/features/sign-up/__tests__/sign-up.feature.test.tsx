@@ -1099,6 +1099,25 @@ describe('SignUp', () => {
     });
   });
 
+  describe('seeing the application logo', () => {
+    it('shows one logo on every step and keeps it in place while the step changes', async () => {
+      const { user } = await renderSignUp({
+        environment: environment({
+          display_config: { logo_image_url: 'https://img.clerk.com/acme-logo.png', home_url: 'https://acme.com' },
+        }),
+      });
+
+      await screen.findByRole('heading', { name: 'Create your account' });
+      const logo = screen.getByRole('img', { name: 'Acme' });
+      expect(screen.getByRole('link', { name: 'Acme' })).toHaveAttribute('href', 'https://acme.com');
+
+      await submitStart(user);
+      await screen.findByRole('heading', { name: 'Verify your email' });
+
+      expect(screen.getAllByRole('img', { name: 'Acme' })).toEqual([logo]);
+    });
+  });
+
   describe('seeing the Clerk signature', () => {
     it('signs the card when the instance is branded and carries no signature when the branding is paid off', async () => {
       const branded = await renderSignUp({ environment: environment({ display_config: { branded: true } }) });

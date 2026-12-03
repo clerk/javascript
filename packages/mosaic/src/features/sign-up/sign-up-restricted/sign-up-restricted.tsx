@@ -1,7 +1,6 @@
 import { useMergeRefs } from '@floating-ui/react';
 import type { Ref } from 'react';
 
-import { ApplicationLogo, type ApplicationLogoProps } from '../../../blocks/application-logo';
 import { Button } from '../../../components/button';
 import { Card } from '../../../components/card';
 import { Text } from '../../../components/text';
@@ -11,13 +10,11 @@ import type { SignUpRestrictedScreen } from '../sign-up.types';
 
 interface SignUpRestrictedProps extends SignUpRestrictedScreen {
   waitlist: boolean;
-  logo?: ApplicationLogoProps;
   focusRef?: Ref<HTMLElement>;
 }
 
 export function SignUpRestricted({
   waitlist,
-  logo,
   globalErrorMessage,
   onEmailSupport,
   onJoinWaitlist,
@@ -33,7 +30,6 @@ export function SignUpRestricted({
 
   return (
     <>
-      {logo ? <ApplicationLogo {...logo} /> : null}
       <Card.Header>
         <Card.Title>{copy.title}</Card.Title>
         <Card.Description>{copy.description}</Card.Description>
