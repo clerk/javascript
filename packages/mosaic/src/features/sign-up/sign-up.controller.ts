@@ -497,6 +497,16 @@ export function useSignUpController(
       });
       return;
     }
+    if (result.type === 'signed_up') {
+      const { signUp } = result;
+      sendActivity({
+        type: 'FINALIZE',
+        frozenModel: model,
+        activate: () => model.attempt.finalize(signUp),
+        onFinalized: details.clear,
+      });
+      return;
+    }
     if (result.type === 'session') {
       const { sessionId } = result;
       sendActivity({

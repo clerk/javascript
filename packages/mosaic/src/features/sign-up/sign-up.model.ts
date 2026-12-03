@@ -93,7 +93,7 @@ export interface SignUpAttemptModel {
   startEnterpriseSso: (connectionId?: string) => Promise<SignUpEnterpriseConnectionsResult | undefined>;
   pendingReturn: 'sso' | 'email_link' | undefined;
   completeReturn: () => Promise<SignUpCreateResult | undefined>;
-  finalize: (sessionId?: string) => Promise<void>;
+  finalize: (created?: string | SignUpFutureResource) => Promise<void>;
   finalizeSignIn: (signedIn: SignUpSignedInResult) => Promise<void>;
   reset: () => Promise<void>;
 }
@@ -140,6 +140,11 @@ export interface SignUpSignedInResult {
   session: SignInFutureResource | string;
 }
 
+export interface SignUpSignedUpResult {
+  type: 'signed_up';
+  signUp: SignUpFutureResource;
+}
+
 export type SignUpCreateResult =
   | SignUpNextStep
   | { type: 'blocked'; details: AuthActionBlockedDetails }
@@ -147,7 +152,8 @@ export type SignUpCreateResult =
   | SignUpWalletsResult
   | SignUpEmailLinkStatusResult
   | { type: 'session'; sessionId: string }
-  | SignUpSignedInResult;
+  | SignUpSignedInResult
+  | SignUpSignedUpResult;
 
 export type SignUpEmailLinkOutcome = { type: 'expired' } | { type: 'verified'; result: SignUpCreateResult };
 
@@ -691,7 +697,9 @@ export function useSignUpModel({
       unsafeMetadata,
       legalAccepted: legalAccepted || undefined,
     });
-    return next(signedUp.__internal_future);
+    const created = signedUp.__internal_future;
+    const step = next(created);
+    return step.type === 'complete' ? { type: 'signed_up', signUp: created } : step;
   };
 
   const step = next(signUp);
@@ -787,15 +795,14 @@ export function useSignUpModel({
         }
         return returned;
       },
-      finalize: async sessionId => {
+      finalize: async created => {
         forgetTicket();
         const navigate = navigateAfter(afterSignUpUrl, { keepsTaskInFlow: true });
-        if (sessionId) {
-          await clerk.setActive({ session: sessionId, navigate });
+        if (typeof created === 'string') {
+          await clerk.setActive({ session: created, navigate });
           return;
         }
-        const current = clerk.__internal_state.signUpSignal().signUp ?? signUp;
-        await run(() => current.finalize({ navigate }));
+        await run(() => (created ?? signUp).finalize({ navigate }));
       },
       // As in legacy: a return opens a task under sign-up and lands after sign-in, and a wallet sends a task to sign-in and lands after sign-up.
       finalizeSignIn: async ({ from, session }) => {
