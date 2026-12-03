@@ -1,5 +1,15 @@
 # Change Log
 
+## 4.53.0
+
+### Minor Changes
+
+- Expose `meta.lockoutExpiresInSeconds` on `ClerkAPIError`. When a lockout has an expiry, `user_locked` errors hold the number of seconds until the account can try to sign in again, so custom sign-in flows can show their own message or countdown instead of rendering `longMessage`. ([#11109](https://github.com/clerk/javascript/pull/11109)) by [@mwickett](https://github.com/mwickett)
+
+### Patch Changes
+
+- Add `verification_failed` to `localization.unstable__errors` so TypeScript consumers can override the message without a type assertion. ([#11086](https://github.com/clerk/javascript/pull/11086)) by [@jescalan](https://github.com/jescalan)
+
 ## 4.52.0
 
 ### Minor Changes
