@@ -33,7 +33,7 @@ export default {
     },
     {
       do: true,
-      text: "For a page with sub-pages, put a `Panel.Steps` in its `Profile.ContentPanel`, one `Panel.Step` per view, and give each sub-page's `Panel.Root` a `back`.",
+      text: "For a page with sub-pages, put a `Panel.Steps` in its `Profile.ContentPanel`, one `Panel.Step` per page, and give each sub-page's `Panel.Root` a `back`.",
     },
     {
       do: true,
