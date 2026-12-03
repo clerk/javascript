@@ -7,8 +7,8 @@ import { MosaicProvider } from '../../mosaic-provider';
 import { Dialog } from '../dialog';
 import { Panel } from '../panel';
 import { Section } from '../section';
-import type { ProfileNavProps } from './profile';
 import { Profile } from '.';
+import type { ProfileNavProps } from './profile';
 import { SearchTarget } from './profile-search-target';
 
 const searchPages: NonNullable<ProfileNavProps['search']> = [

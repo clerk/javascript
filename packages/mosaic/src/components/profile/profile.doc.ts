@@ -8,6 +8,7 @@ import type {
   ProfileRootProps,
   ProfileTitleProps,
 } from './profile';
+import type { SearchTargetProps } from './profile-search-target';
 
 export default {
   name: 'Profile',
@@ -72,6 +73,12 @@ export default {
       description:
         'A `nav` of `Profile.NavItem`s or `Profile.NavGroup`s. Renders as a tablist, the options of the page title select, or a tablist in a sheet.',
       slot: 'cl-profile-nav',
+      props: {
+        search: {
+          type: 'readonly ProfileSearchPage[]',
+          doc: 'The pages the search lists, with the sections each one declares. Without it the nav has no search.',
+        },
+      },
     },
     'Profile.NavGroup': {
       description: 'A labelled run of nav items. As tabs the label describes each item; as options it names the group.',
@@ -98,6 +105,14 @@ export default {
       slot: 'cl-profile-content-panel',
       props: {
         value: { type: 'string', doc: 'The page it shows for. Matches a `Profile.NavItem` value.' },
+      },
+    },
+    SearchTarget: {
+      description:
+        "The element the profile's search scrolls to, focuses and highlights for a section. `Section.Root searchId` makes one for you. Pass your own element as `render` to make it the target.",
+      slot: 'cl-profile-search-target',
+      props: {
+        id: { type: 'string', doc: "The `id` of a target in the page's `search` entry." },
       },
     },
   },
@@ -150,4 +165,5 @@ export default {
   'Profile.NavItem': ProfileNavItemProps;
   'Profile.Content': ProfileContentProps;
   'Profile.ContentPanel': ProfileContentPanelProps;
+  SearchTarget: SearchTargetProps;
 }>;

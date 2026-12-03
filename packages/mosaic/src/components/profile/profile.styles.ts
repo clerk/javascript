@@ -290,12 +290,12 @@ export const styles = stylex.create({
 
   contentPanel: {
     flex: '1',
+    insetInline: 0,
     display: { default: 'flex', ':where([hidden])': 'none' },
     flexDirection: 'column',
-    minHeight: 0,
-    insetInline: 0,
     insetBlockStart: 0,
     position: { default: null, ':where([data-closed])': 'absolute' },
+    minHeight: 0,
   },
 
   footer: {
