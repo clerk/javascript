@@ -50,6 +50,7 @@ export function createSignUpState(seed: FakeSignUpSeed = {}): FakeSignUpState {
 const STRATEGIES: Record<string, Identifier> = { email_code: 'email_address', phone_code: 'phone_number' };
 const TEXT_FIELDS = ['email_address', 'phone_number', 'username', 'first_name', 'last_name'] as const;
 const createdAt = Date.UTC(2026, 0, 1);
+const MAX_CODE_ATTEMPTS = 3;
 
 function formError(code: string, message: string, paramName?: string, meta: Record<string, unknown> = {}) {
   return { code, message, long_message: message, meta: { ...(paramName ? { param_name: paramName } : {}), ...meta } };
@@ -335,6 +336,14 @@ export function signUpHandlers(
         );
       }
       const pending = signUp.verifications[field];
+      if (pending.strategy === strategy && pending.status === 'failed') {
+        return rejected(
+          'verification_failed',
+          'Too many failed attempts. You have to try again with the same or another method.',
+          undefined,
+          400,
+        );
+      }
       if (pending.strategy !== strategy || pending.next_action !== 'needs_attempt') {
         return rejected(
           'verification_missing',
@@ -344,11 +353,17 @@ export function signUpHandlers(
         );
       }
       if (code !== VERIFICATION_CODE) {
+        const attempts = (pending.attempts ?? 0) + 1;
+        const spent =
+          attempts >= MAX_CODE_ATTEMPTS ? ({ status: 'failed', next_action: 'needs_prepare' } as const) : {};
         store({
           ...signUp,
-          verifications: { ...signUp.verifications, [field]: { ...pending, attempts: (pending.attempts ?? 0) + 1 } },
+          verifications: { ...signUp.verifications, [field]: { ...pending, attempts, ...spent } },
         });
-        return rejected('form_code_incorrect', 'Incorrect code', 'code');
+        return HttpResponse.json(
+          { errors: [formError('form_code_incorrect', 'Incorrect code', 'code')], meta: { client: state.client } },
+          { status: 422 },
+        );
       }
       return store(
         settle({

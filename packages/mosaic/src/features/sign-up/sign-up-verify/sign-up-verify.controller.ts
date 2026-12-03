@@ -48,7 +48,6 @@ const codeMachine = code.createMachine({
     },
     sent: {
       on: {
-        SEND: { target: 'sending', actions: clearError },
         RESEND: {
           target: 'sending',
           guard: context => isResendUnlocked(context.resendAvailableAt),
@@ -67,7 +66,8 @@ export function useSignUpVerifyController({
   isPending: isFlowPending,
   globalErrorMessage,
 }: SignUpVerifyOptions) {
-  const { needsCode, send: sendCode } = verification;
+  const { send: sendCode } = verification;
+  const [neededCodeOnArrival] = useState(verification.needsCode);
   const [value, setValue] = useState('');
   const actions = usePendingAction<'code'>();
   const errorText = useErrorText();
@@ -75,8 +75,8 @@ export function useSignUpVerifyController({
   const resendSeconds = useResendSeconds(snapshot.context.resendAvailableAt, CODE_RESEND_SECONDS);
 
   useEffect(() => {
-    send({ type: needsCode ? 'SEND' : 'ALREADY_SENT' });
-  }, [needsCode, send]);
+    send({ type: neededCodeOnArrival ? 'SEND' : 'ALREADY_SENT' });
+  }, [neededCodeOnArrival, send]);
 
   const isPending = actions.isPending || isFlowPending;
   const submit = (submitted: string) =>

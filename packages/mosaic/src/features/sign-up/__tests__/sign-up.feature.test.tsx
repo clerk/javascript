@@ -384,6 +384,24 @@ describe('SignUp', () => {
       expect(fapi.client.sessions).toHaveLength(1);
     });
 
+    it('sends no new code after the third wrong one, and refuses a fourth try', async () => {
+      const { fapi, user } = await renderSignUp();
+
+      await submitStart(user);
+      await codeSent();
+      const field = screen.getByRole('textbox', { name: 'Verification code' });
+      for (let tries = 1; tries <= 4; tries += 1) {
+        await user.clear(field);
+        await user.click(field);
+        await user.keyboard('111111');
+        await waitFor(() => expect(field).toBeInvalid());
+      }
+
+      expect(fapi.signUp.preparations).toEqual(['email_code']);
+      expect(screen.getByText(/Too many failed attempts/)).toBeInTheDocument();
+      expect(screen.getByRole('heading', { name: 'Verify your email' })).toBeInTheDocument();
+    });
+
     it('returns to the form with the address kept and the password cleared when the user edits it', async () => {
       const { user } = await renderSignUp();
 
