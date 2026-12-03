@@ -60,13 +60,29 @@ export const canvasTiles: Record<CanvasSlug, CanvasTile> = {
           <Card.Description>Welcome back. Pick a way to continue.</Card.Description>
         </Card.Header>
         <Card.Content>
-          <Field.Root>
-            <Field.Label>Email address</Field.Label>
-            <Input
-              type='email'
-              defaultValue='ada@acme.dev'
-            />
-          </Field.Root>
+          <div className='flex flex-col gap-4'>
+            <Field.Root>
+              <Field.Label>Email address</Field.Label>
+              <Input
+                type='email'
+                defaultValue='ada@acme.dev'
+              />
+            </Field.Root>
+            <Field.Root>
+              <Field.Label>Password</Field.Label>
+              <PasswordInput
+                defaultValue='correct-horse'
+                showPasswordLabel='Show password'
+                hidePasswordLabel='Hide password'
+              />
+            </Field.Root>
+            <Field.Root orientation='horizontal'>
+              <Checkbox defaultChecked />
+              <Field.Content>
+                <Field.Label>Remember me</Field.Label>
+              </Field.Content>
+            </Field.Root>
+          </div>
         </Card.Content>
         <Card.Actions>
           <Button>Continue</Button>

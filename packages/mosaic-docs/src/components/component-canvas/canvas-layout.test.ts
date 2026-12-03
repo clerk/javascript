@@ -47,3 +47,29 @@ void test('no two tiles of the same size sit side by side along a full edge', ()
   );
   assert.deepEqual(twins, []);
 });
+
+void test('brand tiles never touch, even across the repeated, brick-offset copies', () => {
+  const placed = pack(canvasLayout, canvasColumns);
+  const height = Math.max(...placed.map(({ row, rows }) => row + rows));
+  const brand = placed.filter(tile => 'brand' in tile);
+  const touching = brand.flatMap(a =>
+    brand.flatMap(b =>
+      [-1, 0, 1].flatMap(copyRow =>
+        [-1, 0, 1]
+          .filter(copyColumn => a !== b || copyRow !== 0 || copyColumn !== 0)
+          .filter(copyColumn => {
+            const column = b.column + copyColumn * canvasColumns + (copyRow === 0 ? 0 : canvasColumns / 2);
+            const row = b.row + copyRow * height;
+            return (
+              column <= a.column + a.columns &&
+              a.column <= column + b.columns &&
+              row <= a.row + a.rows &&
+              a.row <= row + b.rows
+            );
+          })
+          .map(() => `${a.slug}/${b.slug}`),
+      ),
+    ),
+  );
+  assert.deepEqual(touching, []);
+});
