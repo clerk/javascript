@@ -461,6 +461,6 @@ export const canvasTiles: CanvasTile[] = [
     name: 'Link',
     columns: 1,
     rows: 1,
-    demo: <Link href='/docs/setup'>Read the docs</Link>,
+    demo: <Link render={<span />}>Read the docs</Link>,
   },
 ];
