@@ -23,7 +23,7 @@ export default {
   practices: [
     {
       do: false,
-      text: 'Use the primitive in a feature. Use the styled `Drawer` from `src/components/drawer` instead.',
+      text: 'Use the primitive where the styled `Drawer` fits. Use `Drawer` instead.',
     },
     {
       do: true,
