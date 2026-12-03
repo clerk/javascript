@@ -99,11 +99,16 @@ export default {
         'The search `input`, rendered as `Input`. Inside an input group it is `ghost` and takes the group size.',
       slot: 'cl-combobox-input',
       props: {
-        size: { type: 'ComboboxSize', doc: '`sm`, `md` or `lg`. Ignored inside an input group.', default: "'md'" },
+        size: {
+          type: 'ComboboxSize',
+          doc: '`sm`, `md` or `lg`. Ignored inside an input group.',
+          default:
+            "The `InputGroup` size inside a group, else from `InputContext`, which a relaxed `Card` sets to `'lg'`, else `'md'`",
+        },
         variant: {
           type: 'InputVariant',
           doc: 'The `Input` variant.',
-          default: '`ghost` in an input group, else `default`',
+          default: 'From `InputContext`, else `ghost` in an input group, else `default`',
         },
       },
     },

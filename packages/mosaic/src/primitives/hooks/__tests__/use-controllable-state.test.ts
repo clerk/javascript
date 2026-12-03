@@ -48,7 +48,7 @@ describe('useControllableState', () => {
 
     it('reflects new controlled value on rerender', () => {
       const { result, rerender } = renderHook(({ controlled }) => useControllableState(controlled, 'default'), {
-        initialProps: { controlled: 'a' as string | undefined },
+        initialProps: { controlled: 'a' },
       });
 
       expect(result.current[0]).toBe('a');

@@ -1,17 +1,17 @@
 import type { ComponentDoc } from '../../docs-schema';
 import type { MosaicComponentProps } from '../../props';
-import type { CardBannerProps, CardProps } from './card';
+import type { CardActionsProps, CardBannerProps, CardProps } from './card';
 
 export default {
   name: 'Card',
   description:
-    'The surface a flow renders on: header, message slot, content and footer, signed with "Secured by Clerk". Rendered as the content of a `Dialog.Popup`, the title and description name the dialog and the header carries its close button.',
+    'The surface a flow renders on: media, header, message slot, content, actions and footer, signed with "Secured by Clerk". Rendered as the content of a `Dialog.Popup`, the title and description name the dialog and the card carries its close button in the corner.',
   useFor: [
     'the surface a sign-in, sign-up or profile screen renders on',
-    'the content of a dialog, with a title, description and footer actions',
+    'the content of a dialog, with a title, description and actions',
     'a form-level error above a form, with `Card.Banner`',
   ],
-  keywords: ['card', 'panel', 'surface', 'container', 'dialog content', 'header', 'footer'],
+  keywords: ['card', 'panel', 'surface', 'container', 'dialog content', 'header', 'actions', 'footer'],
   practices: [
     {
       do: true,
@@ -23,13 +23,9 @@ export default {
     },
     {
       do: false,
-      text: 'Add a close button to a card in a dialog. `Card.Header` renders one when the dialog shows it.',
+      text: 'Add a close button to a card in a dialog. `Card.Root` renders one in its corner when the dialog shows it.',
     },
     { do: false, text: 'Pass `id` to `Card.Title` or `Card.Description` in a dialog. The dialog owns both ids.' },
-    {
-      do: false,
-      text: 'Render `Card.Root` in a screen or a `*Steps` component. The rules are in the Views guide (`mosaic guides inspect views`).',
-    },
   ],
   parts: {
     'Card.Root': {
@@ -44,12 +40,17 @@ export default {
         },
         size: {
           type: "'md' | 'lg'",
-          doc: 'Width. `lg` is for forms that need the room, like a tag input.',
+          doc: 'Width. `lg` is for forms that need the room, like a tag input, and lays out `Card.Actions` at `row-end` by default.',
           default: "'md'",
+        },
+        density: {
+          type: "'default' | 'relaxed'",
+          doc: 'The space around the parts. `relaxed` is for a whole-page card, like sign-in. It centers every `Card.Header` and `Card.Footer`, enlarges the title, and makes inputs and buttons inside `lg`.',
+          default: "'default'",
         },
         align: {
           type: "'start' | 'center'",
-          doc: 'Aligns every `Card.Header`: `start` or `center`.',
+          doc: 'Aligns every `Card.Header` and `Card.Footer`. A `relaxed` card is always `center`.',
           default: "'start'",
         },
         renderBranding: {
@@ -61,10 +62,10 @@ export default {
     },
     'Card.Header': {
       description:
-        "Holds the media, title and description in `cl-card-header-content`. Inside a dialog with `showCloseButton`, renders a close button first, so it takes the dialog's opening focus.",
+        'Holds the title and description in `cl-card-header-content`. Inside a dialog with `showCloseButton`, keeps its title clear of the corner close button unless `Card.Media` is above it.',
       slot: 'cl-card-header',
     },
-    'Card.Media': { description: 'An icon or image above the title, aligned with the header.', slot: 'cl-card-media' },
+    'Card.Media': { description: 'An icon or image above the header, always centered.', slot: 'cl-card-media' },
     'Card.Title': {
       description: 'An `h2`. In a dialog, on the active flow step, takes the id the popup is labelled by.',
       slot: 'cl-card-title',
@@ -80,8 +81,21 @@ export default {
       props: { color: { type: "BannerRootProps['color']", doc: 'The banner color.', default: "'neutral'" } },
     },
     'Card.Content': { description: 'The body.', slot: 'cl-card-content' },
+    'Card.Actions': {
+      description:
+        "The card's buttons. In `column` and `row` they default to `fullWidth`; in `row-end` they keep their own width. Carries `data-layout`.",
+      slot: 'cl-card-actions',
+      props: {
+        layout: {
+          type: "'column' | 'row' | 'row-end'",
+          doc: 'How the buttons lay out.',
+          default: "'row', or 'row-end' in a `lg` card",
+        },
+      },
+    },
     'Card.Footer': {
-      description: 'The actions row. Buttons inside default to `fullWidth`. Carries `data-elevation`.',
+      description:
+        'Secondary text or links below the actions. `Text` inside defaults to `xs`. Buttons inside default to `fullWidth`. Carries `data-elevation`.',
       slot: 'cl-card-footer',
     },
   },
@@ -97,10 +111,10 @@ export default {
           ],
         },
         {
-          __element: 'Card.Footer',
+          __element: 'Card.Actions',
           children: [
-            { __element: 'Button', props: { variant: 'outline' }, children: 'Cancel' },
-            { __element: 'Button', children: 'Delete' },
+            { __element: 'Button', props: { variant: 'outline', color: 'neutral' }, children: 'Cancel' },
+            { __element: 'Button', props: { color: 'negative' }, children: 'Delete' },
           ],
         },
       ],
@@ -119,6 +133,7 @@ export default {
     {form.error}
   </Card.Banner>
   <Card.Content>…</Card.Content>
+  <Card.Actions>…</Card.Actions>
   <Card.Footer>…</Card.Footer>
 </Card.Root>
 `,
@@ -133,5 +148,6 @@ export default {
   'Card.Description': MosaicComponentProps<'p'>;
   'Card.Banner': CardBannerProps;
   'Card.Content': MosaicComponentProps<'div'>;
+  'Card.Actions': CardActionsProps;
   'Card.Footer': MosaicComponentProps<'div'>;
 }>;

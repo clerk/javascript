@@ -15,9 +15,11 @@ const { default: getTypeScriptExecutablePath } = await import(
 export default defineConfig({
   entry: {
     index: './src/index.ts',
+    ui: './src/ui.ts',
     'components/action-bar': './src/components/action-bar/index.ts',
     'components/action-menu': './src/components/action-menu/index.ts',
     'components/avatar': './src/components/avatar/index.ts',
+    'components/avatar-group': './src/components/avatar-group/index.ts',
     'components/badge': './src/components/badge/index.ts',
     'components/banner': './src/components/banner/index.ts',
     'components/button': './src/components/button/index.ts',
@@ -39,6 +41,7 @@ export default defineConfig({
     'components/item': './src/components/item/index.ts',
     'components/link': './src/components/link/index.ts',
     'components/menu': './src/components/menu/index.ts',
+    'components/middle-truncate': './src/components/middle-truncate/index.ts',
     'components/otp': './src/components/otp/index.ts',
     'components/pagination': './src/components/pagination/index.ts',
     'components/panel': './src/components/panel/index.ts',

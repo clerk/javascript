@@ -30,7 +30,7 @@ export interface SignInWithMetamaskButtonProps
  *
  * @example
  * ```tsx
- * import { SignInWithMetamaskButton } from '@clerk/mosaic/features/sign-in-with-metamask-button/sign-in-with-metamask-button';
+ * import { SignInWithMetamaskButton } from '@clerk/nextjs/preview';
  *
  * <SignInWithMetamaskButton />
  * ```

@@ -30,7 +30,7 @@ export type OAuthConsentProps = OAuthConsentModelOptions & {
  *
  * @example
  * ```tsx
- * import { OAuthConsent } from '@clerk/mosaic';
+ * import { OAuthConsent } from '@clerk/nextjs/preview';
  *
  * <OAuthConsent />
  * ```

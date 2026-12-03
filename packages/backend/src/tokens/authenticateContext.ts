@@ -23,7 +23,6 @@ interface AuthenticateContext extends AuthenticateRequestOptions {
   referrer: string | undefined;
   secFetchDest: string | undefined;
   tokenInHeader: string | undefined;
-  userAgent: string | undefined;
 
   // cookie-based values
   clientUat: number;
@@ -302,7 +301,6 @@ class AuthenticateContext implements AuthenticateContext {
     this.forwardedProto =
       this.getHeader(constants.Headers.CloudFrontForwardedProto) || this.getHeader(constants.Headers.ForwardedProto);
     this.referrer = this.getHeader(constants.Headers.Referrer);
-    this.userAgent = this.getHeader(constants.Headers.UserAgent);
     this.secFetchDest = this.getHeader(constants.Headers.SecFetchDest);
     this.accept = this.getHeader(constants.Headers.Accept);
   }

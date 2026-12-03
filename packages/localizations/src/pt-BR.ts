@@ -2208,7 +2208,7 @@ export const ptBR: LocalizationResource = {
     password_confirmation_attempt_remaining: 'Senha incorreta. Você tem mais 1 tentativa.',
     password_confirmation_attempts_remaining: 'Senha incorreta. Você tem mais {{remainingAttempts}} tentativas.',
     password_confirmation_session_ended:
-      'Sua sessão foi encerrada porque você atingiu o limite de tentativas de confirmação de senha. Faça login novamente para continuar.',
+      'Sua sessão foi encerrada porque você atingiu o limite de tentativas de confirmação de senha. Sua conta está bloqueada. Entre em contato com o suporte para desbloqueá-la.',
     phone_number_exists: 'Este número de telefone já está em uso. Por favor, tente outro.',
     protect_check_aborted: undefined,
     protect_check_already_resolved: undefined,
@@ -2227,6 +2227,7 @@ export const ptBR: LocalizationResource = {
     ticket_invalid_code: undefined,
     too_many_requests: undefined,
     too_many_unverified_identifications: undefined,
+    verification_failed: undefined,
     web3_missing_identifier:
       'Uma extensão de carteira Web3 não pode ser encontrada. Por favor, instale uma para continuar.',
     web3_signature_request_rejected: 'Você rejeitou a solicitação de assinatura. Tente novamente para continuar.',
@@ -2404,6 +2405,10 @@ export const ptBR: LocalizationResource = {
         successMessage: 'O e-mail {{identifier}} foi adicionado na sua conta.',
       },
       emailLink: {
+        clientMismatch: {
+          subtitle:
+            'Para verificar este endereço de e-mail, abra o link no mesmo dispositivo e navegador em que você o solicitou',
+        },
         formHint: 'Um e-mail contendo um link de verificação será enviado para este endereço de e-mail.',
         formSubtitle: 'Clique no link de verificação enviado para {{identifier}}',
         formTitle: 'Link de verificação',

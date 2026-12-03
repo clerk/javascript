@@ -51,12 +51,12 @@ Each feature file starts with an H1 title and one paragraph describing the user-
 
 ## Features
 
-- [Native AuthView](./native-auth-view.md) covers opening, closing, and signing in through the native AuthView, and its React Native logo.
+- [Native AuthView](./native-auth-view.md) covers opening, closing, and signing in through the native AuthView, preferring the email code over the email link, and its React Native logo.
 - [User button and profile](./user-button-and-profile.md) covers the native UserButton, the profile it opens, the home's sign-out button, and an inline UserProfileView with `onHostBack` and a custom page.
 - [Custom sign-in flow](./custom-flow-sign-in.md) covers an email code sign-in built on `useSignIn`.
 - [Custom sign-up flow](./custom-flow-sign-up.md) covers an email and password sign-up built on `useSignUp`.
 - [Token cache persistence](./token-cache-persistence.md) covers restoring the same session after a relaunch.
-- [Native and JS session sync](./native-js-sync.md) covers a native sign-out and a native password sign-in reaching `useAuth`, `useUser`, and `useSession`, that sign-in surviving a relaunch, a second native sign-in in one process, a native sign-in whose first client fetch fails, a ticket sign-in reaching the native profile, and a JS sign-out clearing the hooks, and it lists the active organization's sync and the foreground repair as states no spec reaches.
+- [Native and JS session sync](./native-js-sync.md) covers a native sign-out and a native password sign-in reaching `useAuth`, `useUser`, and `useSession`, that sign-in surviving a relaunch, a second native sign-in in one process, a native sign-in whose first client fetch fails, a ticket sign-in reaching the native profile, a JS sign-out clearing the hooks, and a JS sign-out whose request fails letting another user sign in, and it lists the active organization's sync and the foreground repair as states no spec reaches.
 - [Native modules](./native-modules.md) covers `useSignInWithGoogle` opening the native Google sign-in, a cancel of it on iOS, and on Android when Google's page closes, by back or by itself, and `useBiometricCredentials` reporting what its native module found on the device.
 - [Update required](./update-required.md) covers the update screen for a signed-in and a signed-out user on a build below the minimum, the same session returning once the minimum is lowered, and a build at the minimum, on both platforms, and it lists the states no spec reaches.
 - [Native to Web SSO](./native-to-web-sso.md) covers the test app's own screen that loads the Account Portal in a WebView with `useAuthenticatedWebView`, signed in as the native user, and a transfer refused with `feature_not_enabled` when session transfers are off, on both platforms, and it lists the states no spec reaches.

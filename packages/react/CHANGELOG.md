@@ -1,5 +1,23 @@
 # Change Log
 
+## 6.20.0
+
+### Minor Changes
+
+- Add experimental organization methods to read, create, and update access policies and verify domain affiliation and ownership, along with experimental React hooks (`useOrganizationAccessPolicies` and `useOrganizationAccessPolicy`) for the active organization. ([#11071](https://github.com/clerk/javascript/pull/11071)) by [@dstaley](https://github.com/dstaley)
+
+### Patch Changes
+
+- Updated dependencies [[`f54c266`](https://github.com/clerk/javascript/commit/f54c26600af2566bb580ac1a3f14b4785e2d5bfc)]:
+  - @clerk/shared@4.52.0
+
+## 6.19.8
+
+### Patch Changes
+
+- Updated dependencies [[`bf4b90d`](https://github.com/clerk/javascript/commit/bf4b90de46f2b3a95d35891ca2c8b8fce0e12659), [`35510fa`](https://github.com/clerk/javascript/commit/35510faffc4a1658f5c7e6ac41bee94d5da75eba)]:
+  - @clerk/shared@4.51.0
+
 ## 6.19.7
 
 ### Patch Changes

@@ -134,7 +134,7 @@ describe('Tooltip', () => {
       expect(document.querySelector('[data-testid="tooltip-popup"]')).toBeInTheDocument();
       // Tooltip must not steal focus — active element should not be inside the tooltip
       const popup = document.querySelector('[data-testid="tooltip-popup"]');
-      expect(popup).not.toContainElement(document.activeElement as HTMLElement);
+      expect(popup).not.toContainElement(document.activeElement);
     });
 
     it('keeps trigger/positioner aria-describedby intact when a custom id is passed to the positioner', async () => {

@@ -4,7 +4,7 @@ import type { UseFormOptions, UseFormResult } from './use-form';
 export default {
   name: 'useForm',
   description:
-    "Owns a form's values, validation, submit and errors in a machine. Field errors show once a field is touched; submit touches every field, waits for pending async checks and focuses the first invalid control.",
+    "Owns a form's values, validation, submit and errors. Field errors show once a field is touched; submit touches every field, waits for pending async checks and focuses the first invalid control.",
   useFor: [
     'a form: values, validation, submit, field errors, success UI',
     'a server check on a field as the user types, with `validateAsync`',
@@ -14,14 +14,14 @@ export default {
   practices: [
     {
       do: true,
-      text: 'Reject `onSubmit` with `FormSubmitError` (exported from this unit), or use `save` in the model, so errors land on fields and the banner.',
+      text: 'Reject `onSubmit` with `FormSubmitError` (exported from this unit), so errors land on fields and the banner.',
     },
     { do: true, text: 'Use `onSuccess` for success UI that stays mounted, such as a done step.' },
     {
       do: true,
       text: 'Spread `register(name)` on an `onChange` control and `registerValue(name)` on an `onValueChange` one.',
     },
-    { do: true, text: 'Pass `form` whole to the view.' },
+    { do: true, text: 'Pass `form` whole to the component that renders the fields.' },
     { do: false, text: 'Wrap `onSubmit` in `try`/`catch`. Reject, and the form shows why.' },
     { do: false, text: 'Track a submitting flag in `useState`. Read `isSubmitting`.' },
   ],
@@ -89,7 +89,7 @@ export default {
   },
   examples: [
     {
-      title: 'A form in a view',
+      title: 'A form',
       code: `
 <Form id={form.id} onSubmit={form.handleSubmit}>
   <Card.Banner color='negative'>{form.error}</Card.Banner>

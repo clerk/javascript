@@ -1,6 +1,6 @@
 {
   "name": "@clerk/nuxt",
-  "version": "3.1.33",
+  "version": "3.1.36",
   "description": "Clerk SDK for Nuxt",
   "keywords": [
     "clerk",

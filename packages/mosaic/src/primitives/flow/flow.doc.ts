@@ -15,11 +15,11 @@ export default {
   practices: [
     {
       do: false,
-      text: 'Use the primitive in a feature. Use the styled `Flow` from `src/components/flow` instead, as the Views guide says (`mosaic guides inspect views`).',
+      text: 'Use the primitive where the styled `Flow` fits. Use `Flow` instead.',
     },
     {
       do: true,
-      text: 'List every controller state a screen covers in one `Flow.Step` `ids`, such as its pending and error states, so moving between them does not transition.',
+      text: 'List every state a step covers in its `ids`, such as its pending and error states, so moving between them does not transition.',
     },
     { do: true, text: 'Attach `Flow.useFlowAutoFocus()` to the field a step should focus when it enters.' },
     {
@@ -36,7 +36,7 @@ export default {
       description:
         'Renders a `div`, or the `render` element. Carries `data-initial` through the first measured frame, `data-transitioning` from a step change until its own `height` transition ends, and `data-height-change` of `grow` or `shrink`.',
       props: {
-        value: { type: 'string', doc: 'The active controller state. The step whose `ids` include it is shown.' },
+        value: { type: 'string', doc: 'The active state. The step whose `ids` include it is shown.' },
         direction: {
           type: 'FlowDirection',
           doc: '`1` forward or `-1` back. Each step exposes it as `--cl-flow-transition-direction`.',
@@ -48,7 +48,7 @@ export default {
       description:
         'Renders while active or exiting, with `data-open`, `data-closed`, `data-starting-style` and `data-ending-style`. An exiting step keeps the children of its last active render. The first active step gets no `data-starting-style`.',
       props: {
-        ids: { type: 'readonly string[]', doc: 'The controller states this step shows for.' },
+        ids: { type: 'readonly string[]', doc: 'The states this step shows for.' },
       },
     },
   },
@@ -58,10 +58,10 @@ export default {
       code: `
 <Flow.Root value={status} direction={direction}>
   <Flow.Step ids={['password', 'password-pending']}>
-    <PasswordView />
+    <PasswordForm />
   </Flow.Step>
   <Flow.Step ids={['code', 'code-pending']}>
-    <CodeView />
+    <CodeForm />
   </Flow.Step>
 </Flow.Root>
 `,

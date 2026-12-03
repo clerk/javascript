@@ -1519,6 +1519,32 @@ describe('Switcher custom trigger badges', () => {
     expect(trigger()).not.toHaveTextContent('Previous plan');
   });
 
+  it('shows a badge once a new callback returns one for the same organization', async () => {
+    const { rerender } = await renderSwitcher({ triggerBadge: () => Promise.resolve(null) });
+    await act(() => Promise.resolve());
+    expect(trigger()).not.toHaveTextContent('Pro plan');
+
+    rerender(tree({ triggerBadge: () => Promise.resolve({ id: 'pro', label: 'Pro plan' }) }));
+
+    await waitFor(() => expect(within(trigger()).getByText('Pro plan')).toBeInTheDocument());
+  });
+
+  it('keeps the previous badge until a new callback resolves for the same organization', async () => {
+    const { rerender } = await renderSwitcher({
+      triggerBadge: () => Promise.resolve({ id: 'pro', label: 'Pro plan' }),
+    });
+    await waitFor(() => expect(within(trigger()).getByText('Pro plan')).toBeInTheDocument());
+
+    const next = deferred<{ id: string; label: string } | null>();
+    rerender(tree({ triggerBadge: () => next.promise }));
+    await act(() => Promise.resolve());
+    expect(within(trigger()).getByText('Pro plan')).toBeInTheDocument();
+
+    await act(() => next.resolve({ id: 'enterprise', label: 'Enterprise plan' }));
+    await waitFor(() => expect(within(trigger()).getByText('Enterprise plan')).toBeInTheDocument());
+    expect(trigger()).not.toHaveTextContent('Pro plan');
+  });
+
   it('keeps the badge mounted when opened with an inline callback', async () => {
     const calls = vi.fn();
     const inline = () => {
@@ -1538,10 +1564,10 @@ describe('Switcher custom trigger badges', () => {
     await open();
     rerender(tree({ triggerBadge: () => inline() }));
     expect(within(trigger()).getByText('Enterprise plan')).toBeInTheDocument();
+    await waitFor(() => expect(calls).toHaveBeenCalledTimes(2));
     await act(() => Promise.resolve());
 
     expect(dropped).toBe(false);
-    expect(calls).toHaveBeenCalledTimes(1);
   });
 
   it('hides the badge for false or on failure', async () => {

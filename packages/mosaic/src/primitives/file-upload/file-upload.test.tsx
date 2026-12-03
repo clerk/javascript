@@ -413,7 +413,6 @@ describe('FileUpload', () => {
         <FileUpload.Root>
           <FileUpload.Trigger
             render={props => (
-              // eslint-disable-next-line react/button-has-type -- `type` comes from the spread props; the Trigger sets type="button".
               <button
                 {...props}
                 data-custom='yes'

@@ -13,6 +13,18 @@ import {
   Organization as APIKeysTableOrganization,
   ProposedTable as APIKeysTableProposedTable,
 } from '../stories/api-keys-table.stories';
+import {
+  Default as ApplicationLogoDefault,
+  meta as applicationLogoMeta,
+  Short as ApplicationLogoShort,
+  Small as ApplicationLogoSmall,
+  Square as ApplicationLogoSquare,
+  Tall as ApplicationLogoTall,
+  UnknownSize as ApplicationLogoUnknownSize,
+  VeryWide as ApplicationLogoVeryWide,
+  Wide as ApplicationLogoWide,
+  WithoutLink as ApplicationLogoWithoutLink,
+} from '../stories/application-logo.stories';
 import { meta as autocompleteMeta } from '../stories/autocomplete.stories';
 import {
   Fallback as AvatarFallbackStory,
@@ -22,6 +34,14 @@ import {
   Shapes as AvatarShapes,
   Sizes as AvatarSizes,
 } from '../stories/avatar.stories';
+import {
+  InteractiveOverflow as AvatarGroupInteractiveOverflow,
+  meta as avatarGroupMeta,
+  OnColor as AvatarGroupOnColor,
+  Primary as AvatarGroupPrimary,
+  Shapes as AvatarGroupShapes,
+  Sizes as AvatarGroupSizes,
+} from '../stories/avatar-group.stories';
 import {
   Colors as BadgeColors,
   meta as badgeMeta,
@@ -169,6 +189,14 @@ import {
 } from '../stories/localization.stories';
 import { Default as MenuComponentDefault, meta as menuComponentMeta } from '../stories/menu.component.stories';
 import { meta as menuMeta } from '../stories/menu.stories';
+import {
+  Default as MiddleTruncateDefault,
+  InlineInText as MiddleTruncateInlineInText,
+  InsideButton as MiddleTruncateInsideButton,
+  InsideEntity as MiddleTruncateInsideEntity,
+  meta as middleTruncateMeta,
+  RightToLeft as MiddleTruncateRightToLeft,
+} from '../stories/middle-truncate.stories';
 import { meta as mosaicProviderMeta } from '../stories/mosaic-provider.stories';
 import {
   Default as OAuthConsentDefault,
@@ -279,6 +307,7 @@ import { meta as portalMeta } from '../stories/portal.stories';
 import {
   Customized as ProfileCustomized,
   Default as ProfileDefault,
+  Footer as ProfileFooter,
   meta as profileComponentMeta,
   SubPages as ProfileSubPages,
   Transitions as ProfileTransitions,
@@ -779,6 +808,15 @@ const avatarModule: StoryModule = {
   Shapes: AvatarShapes,
 };
 
+const avatarGroupModule: StoryModule = {
+  meta: avatarGroupMeta,
+  Primary: AvatarGroupPrimary,
+  Sizes: AvatarGroupSizes,
+  Shapes: AvatarGroupShapes,
+  OnColor: AvatarGroupOnColor,
+  InteractiveOverflow: AvatarGroupInteractiveOverflow,
+};
+
 const skeletonModule: StoryModule = {
   meta: skeletonMeta,
   Primary: SkeletonPrimary,
@@ -875,6 +913,7 @@ const profileComponentModule: StoryModule = {
   Customized: ProfileCustomized,
   Transitions: ProfileTransitions,
   SubPages: ProfileSubPages,
+  Footer: ProfileFooter,
 };
 const radioModule: StoryModule = {
   meta: radioMeta,
@@ -1061,6 +1100,15 @@ const fieldModule: StoryModule = {
 const captchaModule: StoryModule = {
   meta: captchaMeta,
   Default: CaptchaDefault,
+};
+
+const middleTruncateModule: StoryModule = {
+  meta: middleTruncateMeta,
+  Default: MiddleTruncateDefault,
+  InsideEntity: MiddleTruncateInsideEntity,
+  InsideButton: MiddleTruncateInsideButton,
+  RightToLeft: MiddleTruncateRightToLeft,
+  InlineInText: MiddleTruncateInlineInText,
 };
 
 const visuallyHiddenModule: StoryModule = {
@@ -1305,6 +1353,19 @@ const userProfileDangerSectionModule: StoryModule = {
   WithError: UserProfileDangerSectionWithError,
 };
 
+const applicationLogoModule: StoryModule = {
+  meta: applicationLogoMeta,
+  Default: ApplicationLogoDefault,
+  WithoutLink: ApplicationLogoWithoutLink,
+  Square: ApplicationLogoSquare,
+  Wide: ApplicationLogoWide,
+  VeryWide: ApplicationLogoVeryWide,
+  Tall: ApplicationLogoTall,
+  Short: ApplicationLogoShort,
+  Small: ApplicationLogoSmall,
+  UnknownSize: ApplicationLogoUnknownSize,
+};
+
 const confirmationModule: StoryModule = {
   meta: confirmationMeta,
   Default: ConfirmationDefault,
@@ -1528,11 +1589,13 @@ export const registry: StoryModule[] = [
   signInModule,
   signUpModule,
   // Blocks — flows assembled from components, wired by the caller's machine.
+  applicationLogoModule,
   confirmationModule,
   destructiveModule,
   // Components
   actionBarModule,
   avatarModule,
+  avatarGroupModule,
   badgeModule,
   skeletonModule,
   bannerModule,
@@ -1579,6 +1642,7 @@ export const registry: StoryModule[] = [
   tooltipComponentModule,
   fieldModule,
   captchaModule,
+  middleTruncateModule,
   visuallyHiddenModule,
   // Primitives
   accordionModule,

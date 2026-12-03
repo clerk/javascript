@@ -1743,8 +1743,9 @@ export const ukUA: LocalizationResource = {
     },
     emailLink: {
       clientMismatch: {
-        subtitle: undefined,
-        title: undefined,
+        subtitle:
+          'Щоб продовжити, відкрийте посилання для підтвердження на пристрої та в браузері, з яких ви почали вхід',
+        title: 'Посилання для підтвердження недійсне для цього пристрою',
       },
       expired: {
         subtitle: 'Поверніться на початкову вкладку, щоб продовжити.',
@@ -2187,7 +2188,7 @@ export const ukUA: LocalizationResource = {
     password_confirmation_attempt_remaining: 'Неправильний пароль. У вас залишилася 1 спроба.',
     password_confirmation_attempts_remaining: 'Неправильний пароль. Залишилося спроб: {{remainingAttempts}}.',
     password_confirmation_session_ended:
-      'Ваш сеанс завершено, оскільки ви досягли ліміту спроб підтвердження пароля. Увійдіть знову, щоб продовжити.',
+      'Ваш сеанс завершено, оскільки ви досягли ліміту спроб підтвердження пароля. Ваш обліковий запис заблоковано. Зверніться до служби підтримки, щоб розблокувати його.',
     phone_number_exists: 'Цей номер телефону вже використовується. Спробуйте інший.',
     protect_check_aborted: undefined,
     protect_check_already_resolved: undefined,
@@ -2206,6 +2207,7 @@ export const ukUA: LocalizationResource = {
     ticket_invalid_code: undefined,
     too_many_requests: undefined,
     too_many_unverified_identifications: undefined,
+    verification_failed: undefined,
     web3_missing_identifier: undefined,
     web3_signature_request_rejected: 'Ви відхилили запит на підпис. Будь ласка, спробуйте ще раз, щоб продовжити.',
     web3_solana_signature_generation_failed:
@@ -2382,6 +2384,10 @@ export const ukUA: LocalizationResource = {
         successMessage: 'Адресу електронної пошти {{identifier}} було додано до вашого облікового запису.',
       },
       emailLink: {
+        clientMismatch: {
+          subtitle:
+            'Щоб підтвердити цю адресу електронної пошти, відкрийте посилання на пристрої та в браузері, з яких ви його запитали',
+        },
         formHint: 'На цю адресу електронної пошти буде надіслано верифікаційне посилання.',
         formSubtitle: 'Натисніть на верифікаційне посилання в листі, відправленому на {{identifier}}',
         formTitle: 'Верифікаційне посилання',

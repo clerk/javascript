@@ -9,10 +9,4 @@ export const styles = stylex.create({
     display: 'flex',
     justifyContent: 'center',
   },
-  footer: {
-    justifyContent: 'center',
-  },
-  footerText: {
-    textAlign: 'center',
-  },
 });

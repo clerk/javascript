@@ -41,7 +41,7 @@ export default {
     { do: false, text: 'Wrap `Section.Note` in `Section.Actions`. It holds its own trailing position.' },
     {
       do: false,
-      text: 'Swap rows for a loading state with a conditional in the view. Build a skeleton with `Skeleton` (`mosaic guides inspect skeletons`).',
+      text: 'Swap rows for a loading state with a conditional. Build a skeleton with `Skeleton`.',
     },
   ],
   parts: {

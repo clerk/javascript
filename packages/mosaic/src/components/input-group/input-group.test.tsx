@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { Button } from '../button';
 import { Field } from '../field';
-import { Input } from '../input';
+import { Input, InputContext } from '../input';
 import { InputGroup } from '.';
 
 describe('Mosaic InputGroup', () => {
@@ -201,6 +201,39 @@ describe('Mosaic InputGroup', () => {
     );
 
     expect(screen.getByRole('textbox', { name: 'Value' })).toHaveAttribute('data-variant', 'default');
+  });
+
+  it('reads its size from InputContext, with its own size winning', () => {
+    render(
+      <InputContext.Provider value={{ size: 'lg' }}>
+        <InputGroup.Root data-testid='from-context'>
+          <Input aria-label='Value' />
+        </InputGroup.Root>
+        <InputGroup.Root
+          size='sm'
+          data-testid='own'
+        >
+          <Input aria-label='Other' />
+        </InputGroup.Root>
+      </InputContext.Provider>,
+    );
+
+    expect(screen.getByTestId('from-context')).toHaveAttribute('data-size', 'lg');
+    expect(screen.getByRole('textbox', { name: 'Value' })).toHaveAttribute('data-size', 'lg');
+    expect(screen.getByTestId('own')).toHaveAttribute('data-size', 'sm');
+    expect(screen.getByRole('textbox', { name: 'Other' })).toHaveAttribute('data-size', 'sm');
+  });
+
+  it('lets an input set its own size', () => {
+    render(
+      <InputGroup.Root size='sm'>
+        <InputGroup.Input
+          aria-label='Value'
+          size='lg'
+        />
+      </InputGroup.Root>,
+    );
+    expect(screen.getByRole('textbox', { name: 'Value' })).toHaveAttribute('data-size', 'lg');
   });
 
   it.each(['sm', 'md', 'lg'] as const)('shares the %s size with its parts', size => {

@@ -21,13 +21,15 @@ Before you begin writing tests, you should already have:
 - WebKit installed. Run `pnpm playwright install webkit`.
 - pkglab installed. Run `npm install -g pkglab`.
 
-Integration tests install Clerk packages from a local registry managed by pkglab. Before running tests:
+Integration tests install Clerk packages from a local registry managed by pkglab. The exact pkglab version is pinned in the repo as a dev dependency, so using a globally installed `pkglab` with a different version might fail. Use `pnpm exec pkglab` or the pnpm-commands to ensure you use the correct version and if things still fail, ensure you don't have a pkglab server running in the background with a different version.
+
+Before running tests:
 
 1. Build packages: `pnpm build`
-2. Publish to local registry: `pkglab pub`
+2. Publish to local registry: `pnpm pub`
 3. Run tests: `pnpm test:integration:base`
 
-After making changes to packages, re-run `pnpm build && pkglab pub` to update the registry.
+After making changes to packages, re-run `pnpm build && pnpm pub` to update the registry.
 
 ## Initial setup
 
