@@ -37,6 +37,23 @@ describe('fake FAPI isolation between tests', () => {
     memberships.release();
   });
 
+  let previousClient: unknown;
+
+  it('leaves a Client holding a session when the test ends', async () => {
+    const user = fapiUser({ id: 'user_1' });
+    serveFapi({ client: fapiClient([fapiSession({ id: 'sess_1', user })]) });
+    const { clerk } = await renderWithClerk(<div />);
+    previousClient = clerk.client;
+    expect(clerk.client?.sessions).toHaveLength(1);
+  });
+
+  it('does not hand the previous test’s Client to this test’s Clerk', async () => {
+    serveFapi();
+    const { clerk } = await renderWithClerk(<div />);
+    expect(clerk.client).not.toBe(previousClient);
+    expect(clerk.client?.sessions).toHaveLength(0);
+  });
+
   it('does not let any Clerk write session cookies', async () => {
     const user = fapiUser({ id: 'user_1' });
     serveFapi({ client: fapiClient([fapiSession({ id: 'sess_1', user })]) });

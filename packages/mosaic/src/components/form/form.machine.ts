@@ -235,6 +235,9 @@ export function createFormMachine<TValues extends object>(deps: FormDeps<TValues
         },
       },
       submitting: {
+        on: {
+          RESET: ({ context, event }) => ({ context: resetTo(context, event) }),
+        },
         invoke: fromPromise(async ctx => ctx.onSubmit(ctx.values), {
           onDone: {
             target: 'editing',
