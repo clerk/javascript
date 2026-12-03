@@ -87,16 +87,7 @@ export function NewPasswordStep({
           </Field.Root>
         )}
       </Card.Content>
-      <Card.Actions>
-        <Button
-          type='button'
-          variant='outline'
-          color='neutral'
-          disabled={isPending}
-          onClick={onBack}
-        >
-          {m.forgotPassword.back}
-        </Button>
+      <Card.Actions layout='column'>
         <SubmitButton
           form={form.id}
           isPending={isPending}
@@ -106,6 +97,15 @@ export function NewPasswordStep({
         >
           {m.newPassword.submit}
         </SubmitButton>
+        <Button
+          type='button'
+          variant='ghost'
+          color='neutral'
+          disabled={isPending}
+          onClick={onBack}
+        >
+          {m.forgotPassword.back}
+        </Button>
       </Card.Actions>
     </>
   );

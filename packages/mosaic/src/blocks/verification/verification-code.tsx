@@ -134,18 +134,7 @@ export function VerificationCode({
           </Banner.Root>
         ) : null}
       </Card.Content>
-      <Card.Actions>
-        {onCancel ? (
-          <Button
-            type='button'
-            variant='outline'
-            color='neutral'
-            disabled={isPending}
-            onClick={onCancel}
-          >
-            {messages.secondaryActionLabel}
-          </Button>
-        ) : null}
+      <Card.Actions layout='column'>
         <SubmitButton
           form={formId}
           disabled={!canSubmit}
@@ -154,6 +143,17 @@ export function VerificationCode({
         >
           {messages.primaryActionLabel}
         </SubmitButton>
+        {onCancel ? (
+          <Button
+            type='button'
+            variant='ghost'
+            color='neutral'
+            disabled={isPending}
+            onClick={onCancel}
+          >
+            {messages.secondaryActionLabel}
+          </Button>
+        ) : null}
       </Card.Actions>
     </>
   );

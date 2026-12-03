@@ -89,19 +89,7 @@ export function SignInAccounts({
         </Item.Group>
       </Card.Content>
       {onAddAccount || onSignOutAll ? (
-        <Card.Actions>
-          {onSignOutAll ? (
-            <Button
-              type='button'
-              variant='ghost'
-              color='neutral'
-              disabled={isDisabled}
-              focusableWhenDisabled
-              onClick={onSignOutAll}
-            >
-              {m.accounts.signOutAll}
-            </Button>
-          ) : null}
+        <Card.Actions layout='column'>
           {onAddAccount ? (
             <Button
               type='button'
@@ -113,6 +101,18 @@ export function SignInAccounts({
             >
               <Icon glyph={Plus} />
               {m.accounts.addAccount}
+            </Button>
+          ) : null}
+          {onSignOutAll ? (
+            <Button
+              type='button'
+              variant='ghost'
+              color='neutral'
+              disabled={isDisabled}
+              focusableWhenDisabled
+              onClick={onSignOutAll}
+            >
+              {m.accounts.signOutAll}
             </Button>
           ) : null}
         </Card.Actions>

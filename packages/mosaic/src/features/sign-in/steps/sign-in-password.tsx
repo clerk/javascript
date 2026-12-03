@@ -99,18 +99,7 @@ export function SignInPassword({
           </Field.Root>
         </Form>
       </Card.Content>
-      <Card.Actions>
-        {onCancel || onShowHelp ? (
-          <Button
-            type='button'
-            variant='outline'
-            color='neutral'
-            disabled={isPending}
-            onClick={onCancel ?? onShowHelp}
-          >
-            {onCancel ? m.useAnotherMethod : m.alternativeMethods.helpLink}
-          </Button>
-        ) : null}
+      <Card.Actions layout='column'>
         <SubmitButton
           form={form.id}
           isPending={isPending}
@@ -118,6 +107,17 @@ export function SignInPassword({
         >
           {m.continue}
         </SubmitButton>
+        {onCancel || onShowHelp ? (
+          <Button
+            type='button'
+            variant='ghost'
+            color='neutral'
+            disabled={isPending}
+            onClick={onCancel ?? onShowHelp}
+          >
+            {onCancel ? m.useAnotherMethod : m.alternativeMethods.helpLink}
+          </Button>
+        ) : null}
       </Card.Actions>
     </>
   );

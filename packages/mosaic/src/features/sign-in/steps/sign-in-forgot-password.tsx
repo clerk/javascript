@@ -38,16 +38,7 @@ export function SignInForgotPassword({
       >
         {globalErrorMessage}
       </Card.Banner>
-      <Card.Actions>
-        <Button
-          type='button'
-          variant='outline'
-          color='neutral'
-          disabled={isPending}
-          onClick={onBack}
-        >
-          {m.forgotPassword.back}
-        </Button>
+      <Card.Actions layout='column'>
         <SubmitButton
           ref={ref}
           type='button'
@@ -57,6 +48,15 @@ export function SignInForgotPassword({
         >
           {m.continue}
         </SubmitButton>
+        <Button
+          type='button'
+          variant='ghost'
+          color='neutral'
+          disabled={isPending}
+          onClick={onBack}
+        >
+          {m.forgotPassword.back}
+        </Button>
       </Card.Actions>
     </>
   );

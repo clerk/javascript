@@ -45,18 +45,7 @@ export function VerificationPasskey({
       >
         {errorMessage}
       </Card.Banner>
-      <Card.Actions>
-        {onCancel ? (
-          <Button
-            type='button'
-            variant='outline'
-            color='neutral'
-            disabled={isPending}
-            onClick={onCancel}
-          >
-            {messages.secondaryActionLabel}
-          </Button>
-        ) : null}
+      <Card.Actions layout='column'>
         <SubmitButton
           ref={useMergeRefs<HTMLElement>([focusRef, useFlowAutoFocus<HTMLButtonElement>()])}
           type='button'
@@ -66,6 +55,17 @@ export function VerificationPasskey({
         >
           {messages.primaryActionLabel}
         </SubmitButton>
+        {onCancel ? (
+          <Button
+            type='button'
+            variant='ghost'
+            color='neutral'
+            disabled={isPending}
+            onClick={onCancel}
+          >
+            {messages.secondaryActionLabel}
+          </Button>
+        ) : null}
       </Card.Actions>
     </>
   );

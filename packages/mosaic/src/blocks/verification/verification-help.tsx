@@ -22,21 +22,21 @@ export function VerificationHelp({ messages, onEmailSupport, onBack }: Verificat
         <Card.Title>{messages.title}</Card.Title>
         <Card.Description>{messages.description}</Card.Description>
       </Card.Header>
-      <Card.Actions>
-        <Button
-          type='button'
-          variant='outline'
-          color='neutral'
-          onClick={onBack}
-        >
-          {messages.backButton}
-        </Button>
+      <Card.Actions layout='column'>
         <Button
           ref={useFlowAutoFocus<HTMLButtonElement>()}
           type='button'
           onClick={onEmailSupport}
         >
           {messages.supportButton}
+        </Button>
+        <Button
+          type='button'
+          variant='ghost'
+          color='neutral'
+          onClick={onBack}
+        >
+          {messages.backButton}
         </Button>
       </Card.Actions>
     </>
