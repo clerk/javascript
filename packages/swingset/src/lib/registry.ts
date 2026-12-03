@@ -13,6 +13,18 @@ import {
   Organization as APIKeysTableOrganization,
   ProposedTable as APIKeysTableProposedTable,
 } from '../stories/api-keys-table.stories';
+import {
+  Default as ApplicationLogoDefault,
+  meta as applicationLogoMeta,
+  Short as ApplicationLogoShort,
+  Small as ApplicationLogoSmall,
+  Square as ApplicationLogoSquare,
+  Tall as ApplicationLogoTall,
+  UnknownSize as ApplicationLogoUnknownSize,
+  VeryWide as ApplicationLogoVeryWide,
+  Wide as ApplicationLogoWide,
+  WithoutLink as ApplicationLogoWithoutLink,
+} from '../stories/application-logo.stories';
 import { meta as autocompleteMeta } from '../stories/autocomplete.stories';
 import {
   Fallback as AvatarFallbackStory,
@@ -295,6 +307,7 @@ import { meta as portalMeta } from '../stories/portal.stories';
 import {
   Customized as ProfileCustomized,
   Default as ProfileDefault,
+  Footer as ProfileFooter,
   meta as profileComponentMeta,
   SubPages as ProfileSubPages,
   Transitions as ProfileTransitions,
@@ -900,6 +913,7 @@ const profileComponentModule: StoryModule = {
   Customized: ProfileCustomized,
   Transitions: ProfileTransitions,
   SubPages: ProfileSubPages,
+  Footer: ProfileFooter,
 };
 const radioModule: StoryModule = {
   meta: radioMeta,
@@ -1339,6 +1353,19 @@ const userProfileDangerSectionModule: StoryModule = {
   WithError: UserProfileDangerSectionWithError,
 };
 
+const applicationLogoModule: StoryModule = {
+  meta: applicationLogoMeta,
+  Default: ApplicationLogoDefault,
+  WithoutLink: ApplicationLogoWithoutLink,
+  Square: ApplicationLogoSquare,
+  Wide: ApplicationLogoWide,
+  VeryWide: ApplicationLogoVeryWide,
+  Tall: ApplicationLogoTall,
+  Short: ApplicationLogoShort,
+  Small: ApplicationLogoSmall,
+  UnknownSize: ApplicationLogoUnknownSize,
+};
+
 const confirmationModule: StoryModule = {
   meta: confirmationMeta,
   Default: ConfirmationDefault,
@@ -1562,6 +1589,7 @@ export const registry: StoryModule[] = [
   signInModule,
   signUpModule,
   // Blocks — flows assembled from components, wired by the caller's machine.
+  applicationLogoModule,
   confirmationModule,
   destructiveModule,
   // Components

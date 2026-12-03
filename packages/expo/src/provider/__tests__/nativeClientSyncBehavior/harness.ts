@@ -15,7 +15,6 @@ export type NativeSyncScenario = {
   nativeModule?: 'present' | 'absent';
   /** The native SDK fails to configure, e.g. a native build that cannot initialize Clerk. */
   failNativeConfigure?: boolean;
-  disableNativeClientSync?: boolean;
   delayNativeStartup?: boolean;
   strictMode?: boolean;
 };

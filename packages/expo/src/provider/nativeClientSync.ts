@@ -11,7 +11,6 @@ import type { ClerkExpoNativeModule } from '../utils/native-module';
 import { waitUntilAppIsActive } from '../utils/runtime';
 
 const CONFIGURE_TIMEOUT_MS = 3_000;
-const IDLE_TIMEOUT_MS = 5_000;
 const INVALIDATED_EVENT = 'clerkNativeClientInvalidated';
 
 type FetchableClient = ClientResource & { fetch?: (options?: { fetchMaxTries?: number }) => Promise<ClientResource> };
@@ -36,12 +35,6 @@ export type ClientTokenCache = TokenCache & {
 
 type SingleFlight = { run: () => Promise<void>; current: () => Promise<void> | null };
 
-type Engine = {
-  settled: () => Promise<void>;
-  pull: () => Promise<void>;
-  refreshFailure: () => { error: unknown } | null;
-};
-
 const noop = () => undefined;
 
 let configuration: {
@@ -50,7 +43,6 @@ let configuration: {
   ready: () => Promise<boolean>;
   settled: () => Promise<boolean>;
 } | null = null;
-let activeEngine: Engine | null = null;
 
 function warn(message: string, error?: unknown): void {
   if (__DEV__) {
@@ -157,8 +149,8 @@ function configureOnce(
         .setUpdateRequiredViewEnabled?.(updateRequiredViewEnabled)
         .catch(error => warn('Failed to set whether the native SDK shows its update screen.', error));
       await native
-        .configureNative(publishableKey, seed, proxyUrl)
-        .catch(() => native.configureNative(publishableKey, seed, proxyUrl));
+        .configure(publishableKey, seed, proxyUrl)
+        .catch(() => native.configure(publishableKey, seed, proxyUrl));
       const latest = timedOut ? ((await tokenCache.getToken(CLERK_CLIENT_JWT_KEY)) ?? null) : seed;
       const didHandOff = !!latest && latest !== seed && (await native.setDeviceToken(latest, seed));
       configured = true;
@@ -208,7 +200,6 @@ export function createNativeClientSync(
   let mirroredToken: string | null = null;
   const discardedClientIds = new Set<string>();
   let lastFingerprint: string | undefined;
-  let refreshFailure: { error: unknown } | null = null;
 
   const isDiscarded = (token: string | null) => {
     const clientId = clientIdOf(token);
@@ -397,10 +388,8 @@ export function createNativeClientSync(
       lastFingerprint = next;
       try {
         await native.refreshClient();
-        refreshFailure = null;
       } catch (error) {
         lastFingerprint = undefined;
-        refreshFailure = { error };
         throw error;
       }
     });
@@ -498,17 +487,6 @@ export function createNativeClientSync(
       }
     });
 
-    const engine: Engine = {
-      settled: async () => {
-        while (toNative.current() || fromNative.current()) {
-          await Promise.all([toNative.current()?.catch(noop), fromNative.current()?.catch(noop)]);
-        }
-      },
-      pull: fromNative.run,
-      refreshFailure: () => refreshFailure,
-    };
-    activeEngine = engine;
-
     return () => {
       attached = false;
       removeClerkListener();
@@ -523,36 +501,8 @@ export function createNativeClientSync(
       if (signOut && clerk.signOut === signOut) {
         clerk.signOut = originalSignOut;
       }
-      if (activeEngine === engine) {
-        activeEngine = null;
-      }
     };
   };
 
   return { tokenCache, attach };
-}
-
-/**
- * Resolves once pending JS→native and native→JS syncs have settled. Rejects with the latest native
- * refresh failure until a later refresh succeeds, or with `environment_unavailable` after a timeout.
- */
-export async function idle(): Promise<void> {
-  const engine = activeEngine;
-  if (!engine) {
-    return;
-  }
-  await withTimeout(engine.settled(), IDLE_TIMEOUT_MS, () =>
-    Object.assign(new Error('Timed out waiting for the native Clerk client to synchronize.'), {
-      code: 'environment_unavailable' as const,
-    }),
-  );
-  const failure = engine.refreshFailure();
-  if (failure) {
-    throw failure.error;
-  }
-}
-
-/** Refetches the JS client after a native operation and resolves once it has been applied. */
-export function pullFromNative(): Promise<void> {
-  return activeEngine?.pull() ?? Promise.resolve();
 }

@@ -1,5 +1,23 @@
 # @clerk/testing
 
+## 2.3.12
+
+### Patch Changes
+
+- Updated dependencies [[`f54c266`](https://github.com/clerk/javascript/commit/f54c26600af2566bb580ac1a3f14b4785e2d5bfc)]:
+  - @clerk/shared@4.52.0
+  - @clerk/backend@3.35.1
+
+## 2.3.11
+
+### Patch Changes
+
+- Fix `setupClerkTestingToken()` repeating Frontend API navigations, such as invitation links, when they redirect to an HTML page. The browser now follows the redirect itself, so a single-use ticket is accepted once. ([#10999](https://github.com/clerk/javascript/pull/10999)) by [@wobsoriano](https://github.com/wobsoriano)
+
+- Updated dependencies [[`bf4b90d`](https://github.com/clerk/javascript/commit/bf4b90de46f2b3a95d35891ca2c8b8fce0e12659), [`421925b`](https://github.com/clerk/javascript/commit/421925bf742c3332498a3f831d62d254c6c054e9), [`fc5167e`](https://github.com/clerk/javascript/commit/fc5167eca085332d953b9a8b99444dad985c63b7), [`35510fa`](https://github.com/clerk/javascript/commit/35510faffc4a1658f5c7e6ac41bee94d5da75eba)]:
+  - @clerk/shared@4.51.0
+  - @clerk/backend@3.35.0
+
 ## 2.3.10
 
 ### Patch Changes

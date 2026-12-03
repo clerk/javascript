@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { renderModule, toEntries } from './generate-docs.mjs';
+import { renderGuides, renderModule, toEntries } from './generate-docs.mjs';
 
 test('maps doc paths to a kind and slug', () => {
   assert.deepEqual(
@@ -62,4 +62,12 @@ test('renders forward-slash imports from a Windows Mosaic directory', () => {
   ]);
   assert.match(source, /from '\.\.\/\.\.\/mosaic\/src\/docs-schema';/);
   assert.match(source, /import doc0 from '\.\.\/\.\.\/mosaic\/src\/components\/button\/button\.doc';/);
+});
+
+test('renders one import per guide, named by its file', () => {
+  const source = renderGuides(['src/content/setup.mdx', 'src\\content\\agents.mdx']);
+  assert.match(source, /import \* as guide0 from '@\/content\/agents\.mdx';/);
+  assert.match(source, /import \* as guide1 from '@\/content\/setup\.mdx';/);
+  assert.match(source, /\{\n {4}slug: 'agents',\n {4}content: guide0,\n {2}\}/);
+  assert.match(source, /\{\n {4}slug: 'setup',\n {4}content: guide1,\n {2}\}/);
 });

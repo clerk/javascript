@@ -3,10 +3,10 @@ import { renderHook } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
-import { useVirtualSegment, VirtualStoreProvider } from '../../../routing/virtual-store';
+import { OwnerRegistryProvider, useVirtualSegment } from '../../../routing/owner-registry';
 import { useProfilePagesController } from '../profile-pages.controller';
 
-const wrapper = ({ children }: { children: ReactNode }) => <VirtualStoreProvider>{children}</VirtualStoreProvider>;
+const wrapper = ({ children }: { children: ReactNode }) => <OwnerRegistryProvider>{children}</OwnerRegistryProvider>;
 
 describe('useProfilePagesController', () => {
   it('routes nothing and warns about nothing while there are no pages', () => {
@@ -45,7 +45,7 @@ describe('useProfilePagesController', () => {
       {
         initialProps: { pageIds: undefined },
         wrapper: ({ children }) => (
-          <VirtualStoreProvider initial={{ '/organization': ['members'] }}>{children}</VirtualStoreProvider>
+          <OwnerRegistryProvider initial={{ '/organization': ['members'] }}>{children}</OwnerRegistryProvider>
         ),
       },
     );
@@ -65,7 +65,7 @@ describe('useProfilePagesController', () => {
       }),
       {
         wrapper: ({ children }) => (
-          <VirtualStoreProvider initial={{ '/organization': ['general'] }}>{children}</VirtualStoreProvider>
+          <OwnerRegistryProvider initial={{ '/organization': ['general'] }}>{children}</OwnerRegistryProvider>
         ),
       },
     );

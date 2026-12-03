@@ -8,8 +8,14 @@ import { useMessages } from '../localization';
 import { useActor } from '../machine/use-machine';
 import type { PortalContainer } from '../primitives/portal';
 import { PortalProvider } from '../primitives/portal';
+import { useOwnerRegistry } from '../routing/owner-registry';
 import { useRoutingConfig } from '../routing/router-adapter';
-import { useFixedRoutingMode, useHostPathname, useMosaicLocation } from '../routing/use-mosaic-location';
+import {
+  useFixedRoutingMode,
+  useHostPathname,
+  useMosaicLocation,
+  useMosaicLocationWriter,
+} from '../routing/use-mosaic-location';
 import type { ModalHandle, ModalRoutingMode, ModalSurface, ModalSurfaces } from './modal.types';
 
 // The open modals in the order they opened. Modals are hosted side by side rather than inside
@@ -50,6 +56,8 @@ export function ModalHost({
   );
 }
 
+// Wraps the app and provides the modal's handle. It only writes, never reads the routing state, so
+// nothing in the app it wraps suspends on a routing read; the reads live in ModalSurfaceRoute.
 export function ModalSurfaceHost<Options>({
   surface,
   children,
@@ -57,35 +65,83 @@ export function ModalSurfaceHost<Options>({
   surface: ModalSurface<Options>;
   children: React.ReactNode;
 }): React.ReactElement {
+  const routing = useFixedRoutingMode(useRoutingConfig().modals ?? 'virtual', {
+    name: '"routing.modals"',
+    remount: 'Remount the provider to change it.',
+  });
+  const writer = useMosaicLocationWriter({ routing, path: surface.base });
+  const { own } = useOwnerRegistry();
+  React.useEffect(() => own({ base: surface.base, mode: routing }), [own, surface.base, routing]);
+  const [request, setRequest] = React.useState<ModalRequest<Options> | undefined>(undefined);
+
+  const modal = React.useMemo<ModalHandle<Options>>(() => {
+    const preload = () => surface.loader.send({ type: 'LOAD' });
+    return {
+      open: (options, container) => {
+        preload();
+        setRequest({ options, container });
+        writer.write(surface.initialParts?.(options) ?? []);
+      },
+      close: () => {
+        writer.clear();
+        setRequest(undefined);
+      },
+      preload,
+    };
+  }, [surface, writer]);
+
+  return (
+    <surface.context.Provider value={modal}>
+      {children}
+      <React.Suspense fallback={null}>
+        <ModalSurfaceRoute
+          surface={surface}
+          routing={routing}
+          request={request}
+          close={modal.close}
+        />
+      </React.Suspense>
+    </surface.context.Provider>
+  );
+}
+
+// Reads the routing state, decides whether the modal is open and renders it. It sits beside the
+// app in its own Suspense boundary, so a read that suspends, such as Next's `useSearchParams` on a
+// static page, holds up only the modal.
+function ModalSurfaceRoute<Options>({
+  surface,
+  routing,
+  request,
+  close,
+}: {
+  surface: ModalSurface<Options>;
+  routing: ModalRoutingMode;
+  request: ModalRequest<Options> | undefined;
+  close: () => void;
+}) {
   const [state, setState] = React.useState<ModalState<Options>>({
-    options: undefined,
-    container: undefined,
-    openCount: 0,
-    openRequested: false,
     wasOpen: false,
     openedOn: undefined,
+    taken: undefined,
+    content: { key: 0, options: undefined, container: undefined },
   });
 
   // The modal open state is derived from the routing state, so there is no state to sync and
   // opening/closing is just writing to the appropriate routing state. This means that in a mode
   // that writes to the url, the modal opens automatically on page load if the url says so,
   // the Back button just works etc. The public modal open/close are just routing writes.
-  const routing = useFixedRoutingMode(useRoutingConfig().modals ?? 'virtual', {
-    name: '"routing.modals"',
-    remount: 'Remount the provider to change it.',
-  });
-  const base = surface.path ?? `/modal/${surface.id}`;
-  const location = useMosaicLocation({ routing, path: base });
+  const location = useMosaicLocation({ routing, path: surface.base });
   const isOpen = location.useSegmentParts() !== undefined;
   const page = useHostPathname(routing);
+  const pending = request !== undefined && request !== state.taken ? request : undefined;
 
   // Close the modal when the host moves to another pathname, in every mode
   const leftPage = isOpen && state.openedOn !== undefined && page !== undefined && state.openedOn !== page;
   React.useEffect(() => {
     if (leftPage) {
-      location.clear();
+      close();
     }
-  }, [leftPage, location]);
+  }, [leftPage, close]);
   const shown = isOpen && !leftPage;
 
   // Register/unregister the modal to the stack and determine if it's the top one
@@ -97,24 +153,18 @@ export function ModalSurfaceHost<Options>({
   }, [shown, register, surface.id]);
   const isTop = stack === null || stack.top === surface.id;
 
-  // wasOpen guarantees this only runs once as we are opening the modal
-  if (isOpen && !state.wasOpen) {
-    setState(previous =>
-      // openRequested tracks if it was opened through an explicit open() call,
-      // if it was we want to use the options/container from there, otherwise the
-      // modal is rendering because the routing state says so, and we reset whatever
-      // options/container state was lying around since last time the modal was open.
-      previous.openRequested
-        ? { ...previous, openRequested: false, wasOpen: true, openedOn: page }
-        : {
-            options: undefined,
-            container: undefined,
-            openCount: previous.openCount + 1,
-            openRequested: false,
-            wasOpen: true,
-            openedOn: page,
-          },
-    );
+  // Runs once as the modal opens, and again when `open` is called while it is open. An opening
+  // `open` asked for shows the options/container from that call; otherwise the modal is rendering
+  // because the routing state says so, and it starts fresh without whatever was lying around since
+  // last time the modal was open.
+  if (isOpen && (!state.wasOpen || pending !== undefined)) {
+    setState(previous => ({
+      ...previous,
+      wasOpen: true,
+      openedOn: page,
+      taken: pending ?? previous.taken,
+      content: { key: previous.content.key + 1, options: pending?.options, container: pending?.container },
+    }));
   } else if (!isOpen && state.wasOpen) {
     // Runs once as we are closing, only records wasOpen: false, we can't clear the
     // full state here as we need it around for the exit transition
@@ -127,49 +177,23 @@ export function ModalSurfaceHost<Options>({
       surface.loader.send({ type: 'LOAD' });
     }
   }, [isOpen, surface]);
-  const modal = React.useMemo<ModalHandle<Options>>(() => {
-    const preload = () => surface.loader.send({ type: 'LOAD' });
-    return {
-      open: (options, container) => {
-        preload();
-        setState(previous => ({
-          ...previous,
-          options,
-          container,
-          openCount: previous.openCount + 1,
-          openRequested: !isOpen,
-          openedOn: page,
-        }));
-        location.write(surface.initialParts?.(options) ?? []);
-      },
-      close: () => {
-        location.clear();
-        setState(previous => (previous.openRequested ? { ...previous, openRequested: false } : previous));
-      },
-      preload,
-      isOpen,
-    };
-  }, [surface, location, isOpen, page]);
 
   return (
-    <surface.context.Provider value={modal}>
-      {children}
-      <ModalSlot
-        surface={surface}
-        state={state}
-        open={shown}
-        base={base}
-        routing={routing}
-        close={modal.close}
-        dismissible={isTop}
-      />
-    </surface.context.Provider>
+    <ModalSlot
+      surface={surface}
+      content={state.content}
+      open={shown}
+      base={surface.base}
+      routing={routing}
+      close={close}
+      dismissible={isTop}
+    />
   );
 }
 
 function ModalSlot<Options>({
   surface,
-  state,
+  content,
   open,
   base,
   routing,
@@ -177,16 +201,16 @@ function ModalSlot<Options>({
   dismissible,
 }: {
   surface: ModalSurface<Options>;
-  state: ModalState<Options>;
+  content: ModalContent<Options>;
   open: boolean;
   base: string;
   routing: ModalRoutingMode;
   close: () => void;
   dismissible: boolean;
 }) {
-  const [content] = useActor(surface.loader);
-  const { Content } = content.context;
-  const failed = content.value === 'failed';
+  const [loaded] = useActor(surface.loader);
+  const { Content } = loaded.context;
+  const failed = loaded.value === 'failed';
 
   const dialog = (
     <Dialog.Root
@@ -200,8 +224,8 @@ function ModalSlot<Options>({
       <Dialog.Popup variant={surface.variant}>
         {Content ? (
           <Content
-            key={state.openCount}
-            options={state.options}
+            key={content.key}
+            options={content.options}
             close={close}
             path={base}
             routing={routing}
@@ -213,7 +237,11 @@ function ModalSlot<Options>({
     </Dialog.Root>
   );
 
-  return state.container === undefined ? dialog : <PortalProvider container={state.container}>{dialog}</PortalProvider>;
+  return content.container === undefined ? (
+    dialog
+  ) : (
+    <PortalProvider container={content.container}>{dialog}</PortalProvider>
+  );
 }
 
 function LoadFailed() {
@@ -227,14 +255,24 @@ function LoadFailed() {
   );
 }
 
-interface ModalState<Options> {
+// What the last `open` call asked for, until `close` withdraws it. Each call is a new object, so the
+// surface can tell a request it has already taken up from a new one.
+interface ModalRequest<Options> {
   options: Options | undefined;
   container: PortalContainer | undefined;
-  openCount: number;
-  // Set by `open()` until the opening it asked for happens. An opening without it came from outside.
-  openRequested: boolean;
+}
+
+interface ModalContent<Options> {
+  key: number;
+  options: Options | undefined;
+  container: PortalContainer | undefined;
+}
+
+interface ModalState<Options> {
   // `isOpen` as of the previous render, kept only to tell the opening and closing edges apart. The
   // segment alone decides whether the modal renders.
   wasOpen: boolean;
   openedOn: string | undefined;
+  taken: ModalRequest<Options> | undefined;
+  content: ModalContent<Options>;
 }

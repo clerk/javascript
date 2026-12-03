@@ -1,6 +1,9 @@
 import { fileURLToPath } from 'node:url';
 
 import createMDX from '@next/mdx';
+import { PHASE_DEVELOPMENT_SERVER } from 'next/constants.js';
+
+import { watchGuides } from './scripts/generate-docs.mjs';
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
@@ -25,4 +28,9 @@ const withMDX = createMDX({
   },
 });
 
-export default withMDX(nextConfig);
+export default function config(phase) {
+  if (phase === PHASE_DEVELOPMENT_SERVER) {
+    watchGuides();
+  }
+  return withMDX(nextConfig);
+}

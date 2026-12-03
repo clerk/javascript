@@ -683,7 +683,7 @@ describe('native client sync behavior', () => {
 
       const h = await start({ server, jsDeviceToken: token, strictMode: true });
 
-      expect(h.nativeModuleCalls.filter(call => call === 'configureNative')).toHaveLength(1);
+      expect(h.nativeModuleCalls.filter(call => call === 'configure')).toHaveLength(1);
       expect(h.js.session?.id).toBe(sessionIds.user_1);
       await expectConverged(h);
     });
@@ -701,7 +701,7 @@ describe('native client sync behavior', () => {
       expect(rotatedToken).not.toBe(token);
       expect(await h.jsDeviceToken()).toBe(rotatedToken);
       expect(h.native.token).toBe(token);
-      expect(h.nativeModuleCalls.filter(call => call !== 'configureNative' && call !== 'addListener')).toEqual([]);
+      expect(h.nativeModuleCalls.filter(call => call !== 'configure' && call !== 'addListener')).toEqual([]);
     });
 
     it('mirrors the shared device token into the app token cache', async () => {
@@ -729,11 +729,8 @@ describe('native client sync behavior', () => {
   });
 
   describe('without native client sync', () => {
-    it.each([
-      ['sync is disabled', { disableNativeClientSync: true }],
-      ['the native module is absent', { nativeModule: 'absent' as const }],
-    ])('makes no native calls and persists the JS device token in the token cache when %s', async (_, scenario) => {
-      const h = await start({ persistentTokenCache: true, ...scenario });
+    it('makes no native calls and persists the JS device token in the token cache when the native module is absent', async () => {
+      const h = await start({ persistentTokenCache: true, nativeModule: 'absent' });
 
       const sessionId = await h.run(() => h.js.signIn('user_1'));
       await h.settle();
