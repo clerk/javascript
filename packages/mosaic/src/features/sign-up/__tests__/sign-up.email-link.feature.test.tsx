@@ -8,6 +8,7 @@ import { fapiClient, fapiSession, fapiSignUp, fapiUser, fapiVerification } from 
 import { renderWithClerk } from '../../../__tests__/feature/render';
 import { SignUp } from '../sign-up';
 import {
+  codeSent,
   continueButton,
   EMAIL,
   emailField,
@@ -56,7 +57,20 @@ const linkOut = (hasPassword = true) => ({
   signUp: { emailLinkRedirectUrl: LINK_URL },
 });
 
+const linkOutWithPhone = () => ({
+  ...linkOut(),
+  environment: environment({
+    attributes: {
+      email_address: { required: true, verifications: ['email_link'] },
+      phone_number: { enabled: true, required: true, verifications: ['phone_code'], verify_at_sign_up: true },
+    },
+  }),
+  client: { ...fapiClient(), sign_up: { ...signUpWithLink({}), phone_number: '+15555550123' } },
+});
+
 const linkSent = () => screen.findByRole('button', { name: /^Resend \(\d+\)$/ });
+
+const settle = () => new Promise(resolve => setTimeout(resolve, 100));
 
 const checkedSignUp = (request: Request) => CHECK_PATH.exec(new URL(request.url).pathname)?.[1];
 
@@ -262,6 +276,21 @@ describe('SignUp', () => {
       expect(navigate).not.toHaveBeenCalled();
     });
 
+    it('moves on to the phone and sends one code when the link is opened in another browser with the phone still to verify', async () => {
+      const { fapi, user } = await renderSignUpWithRouteProbe(linkOutWithPhone());
+      const checks = holdChecks();
+
+      await user.click(screen.getByRole('button', { name: 'Open the verify route' }));
+      await waitFor(() => expect(checks.requests).toHaveLength(1));
+      fapi.signUp.openEmailLink('client_other');
+      checks.release();
+
+      expect(await screen.findByRole('heading', { name: 'Verify your phone' })).toBeInTheDocument();
+      expect(await codeSent()).toBeDisabled();
+      await settle();
+      expect(fapi.signUp.preparations).toEqual(['email_link', 'phone_code:sms']);
+    });
+
     it('tells the user to go to the other tab when the link is opened in this browser, and signs nobody in here', async () => {
       const { fapi, user, navigate, clerk } = await renderSignUp({ environment: byLink() });
       const checks = holdChecks();
@@ -277,6 +306,23 @@ describe('SignUp', () => {
       expect(fapi.client.sessions).toHaveLength(1);
       expect(clerk.session).toBeNull();
       expect(navigate).not.toHaveBeenCalled();
+    });
+
+    it('sends no phone code from the tab that waits when the link is opened in this browser with the phone still to verify', async () => {
+      const { fapi, user } = await renderSignUpWithRouteProbe(linkOutWithPhone());
+      const checks = holdChecks();
+      const sawPhoneScreen = watchForHeading('Verify your phone');
+
+      await user.click(screen.getByRole('button', { name: 'Open the verify route' }));
+      await waitFor(() => expect(checks.requests).toHaveLength(1));
+      fapi.signUp.openEmailLink();
+      checks.release();
+
+      expect(await screen.findByRole('heading', { name: 'Successfully verified email' })).toBeInTheDocument();
+      expect(screen.getByText('Return to previous tab to continue')).toBeInTheDocument();
+      await settle();
+      expect(fapi.signUp.preparations).toEqual(['email_link']);
+      expect(sawPhoneScreen()).toBe(false);
     });
 
     it('says the link expired without sending another, then sends a new one on Resend', async () => {

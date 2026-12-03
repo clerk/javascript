@@ -16,7 +16,7 @@ import { REDIRECT_HOLD_MS } from '../../utils/redirect';
 import type { AuthFinalizeStatus, AuthSessionOverride } from '../auth-flow/auth-flow.types';
 import { sessionOverride } from '../auth-flow/auth-flow.utils';
 import type { SignUpCreateResult, SignUpReadyModel } from './sign-up.model';
-import type { SignUpRoute, SignUpTaskKey } from './sign-up.routes';
+import type { SignUpRoute, SignUpRouteFacts, SignUpTaskKey } from './sign-up.routes';
 import { correctRoute, detailsRouteFor, isSignedOutOnlyRoute, routeFor, signUpRoutes } from './sign-up.routes';
 import type {
   SignUpEmailLinkScreen,
@@ -269,15 +269,19 @@ function screenFor(
   return instance.signUpMode === 'public' || attempt.ticket ? 'start' : instance.signUpMode;
 }
 
+function routeFacts({ verification }: SignUpReadyModel): SignUpRouteFacts {
+  return { hasEmailLink: Boolean(verification.emailLink?.target) };
+}
+
 function redeemsTicket(
-  { attempt }: SignUpReadyModel,
+  model: SignUpReadyModel,
   route: SignUpRoute,
   override: AuthSessionOverride<SignUpTaskKey>,
 ): boolean {
-  if (!attempt.ticket || override.type !== 'none') {
+  if (!model.attempt.ticket || override.type !== 'none') {
     return false;
   }
-  return route === 'start' || correctRoute(route, override, attempt.step) === 'start';
+  return route === 'start' || correctRoute(route, override, model.attempt.step, routeFacts(model)) === 'start';
 }
 
 function arrivalIntentFor(
@@ -291,7 +295,10 @@ function arrivalIntentFor(
   if (model.attempt.pendingReturn === 'sso' && override.type !== 'leave') {
     return 'return';
   }
-  if (override.type === 'none' && correctRoute(route, override, model.attempt.step) === 'enterpriseConnections') {
+  if (
+    override.type === 'none' &&
+    correctRoute(route, override, model.attempt.step, routeFacts(model)) === 'enterpriseConnections'
+  ) {
     return 'enterpriseSso';
   }
   return redeemsTicket(model, route, override) ? 'ticket' : 'visit';
@@ -411,7 +418,7 @@ export function useSignUpController(
     activitySnapshot.value === 'redeemingTicket' ||
     activitySnapshot.value === 'completingReturn' ||
     activitySnapshot.value === 'startingEnterpriseSso';
-  const correctedRoute = correctRoute(route, override, attempt.step);
+  const correctedRoute = correctRoute(route, override, attempt.step, routeFacts(model));
   const heldScreen = isHolding ? activitySnapshot.context.frozenScreen : undefined;
   const shownEmailLinkStatus = activitySnapshot.context.linkStatus;
   const isHidden = isLeaving || override.type === 'done';

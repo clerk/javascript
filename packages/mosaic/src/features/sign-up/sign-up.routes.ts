@@ -60,7 +60,11 @@ export function routeFor(step: SignUpNextStep, from: SignUpRoute): SignUpRoute |
   }
 }
 
-function allowedRoute(route: SignUpRoute, step: SignUpNextStep): boolean {
+export interface SignUpRouteFacts {
+  hasEmailLink: boolean;
+}
+
+function allowedRoute(route: SignUpRoute, step: SignUpNextStep, { hasEmailLink }: SignUpRouteFacts): boolean {
   if (route === 'start' || step.type === 'complete' || step.type === 'transfer') {
     return true;
   }
@@ -70,24 +74,28 @@ function allowedRoute(route: SignUpRoute, step: SignUpNextStep): boolean {
   ) {
     return true;
   }
+  if (hasEmailLink && (route === 'verifyEmail' || route === 'continueVerifyEmail')) {
+    return true;
+  }
   return route === routeFor(step, route);
 }
 
-function stepRoute(route: SignUpRoute, step: SignUpNextStep): SignUpRoute | undefined {
+function stepRoute(route: SignUpRoute, step: SignUpNextStep, facts: SignUpRouteFacts): SignUpRoute | undefined {
   if (step.type === 'unknown') {
     return undefined;
   }
-  return allowedRoute(route, step) ? route : routeFor(step, route);
+  return allowedRoute(route, step, facts) ? route : routeFor(step, route);
 }
 
 export function correctRoute(
   route: SignUpRoute,
   override: AuthSessionOverride<SignUpTaskKey>,
   step: SignUpNextStep,
+  facts: SignUpRouteFacts,
 ): SignUpRoute | undefined {
   switch (override.type) {
     case 'none':
-      return stepRoute(route, step);
+      return stepRoute(route, step, facts);
     case 'task':
       return 'taskChooseOrganization';
     case 'hold':
