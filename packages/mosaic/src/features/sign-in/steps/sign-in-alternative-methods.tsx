@@ -2,27 +2,21 @@ import { useMergeRefs } from '@floating-ui/react';
 import * as stylex from '@stylexjs/stylex';
 import type { Ref } from 'react';
 
+import type { VerificationMethod } from '../../../blocks/verification';
+import { VerificationMethodList } from '../../../blocks/verification';
 import { Button } from '../../../components/button';
 import { Card } from '../../../components/card';
-import { Icon } from '../../../components/icon';
 import { ProviderButton, ProviderButtonGroup } from '../../../components/provider-button';
 import { Text } from '../../../components/text';
-import type { IconComponent } from '../../../icons/glyph';
 import { fill, useMessages } from '../../../localization';
 import { useFlowAutoFocus } from '../../../primitives/flow/flow-step-context';
 import { styles } from '../sign-in.styles';
 import type { SignInProvider } from '../sign-in.types';
 
-interface SignInMethodOption {
-  id: string;
-  label: string;
-  icon: IconComponent;
-}
-
 interface SignInAlternativeMethodsProps {
   title: string;
   description: string;
-  methods: readonly SignInMethodOption[];
+  methods: readonly VerificationMethod[];
   pendingMethodId?: string;
   onSelectMethod: (id: string) => void;
   socialProviders: readonly SignInProvider[];
@@ -88,23 +82,14 @@ export function SignInAlternativeMethods({
               ))}
             </ProviderButtonGroup>
           ) : null}
-          <ProviderButtonGroup
-            layout='stacked'
+          <VerificationMethodList
+            methods={methods}
+            pendingMethodId={pendingMethodId}
+            pendingLabel={m.verifying}
             disabled={isDisabled}
-          >
-            {methods.map((method, index) => (
-              <ProviderButton
-                key={method.id}
-                ref={index === 0 ? firstMethodRef : undefined}
-                icon={<Icon glyph={method.icon} />}
-                longLabel={method.label}
-                shortLabel={method.label}
-                isPending={pendingMethodId === method.id}
-                pendingLabel={m.verifying}
-                onClick={() => onSelectMethod(method.id)}
-              />
-            ))}
-          </ProviderButtonGroup>
+            onSelect={onSelectMethod}
+            firstMethodRef={firstMethodRef}
+          />
         </div>
       </Card.Content>
       {onBack ? (

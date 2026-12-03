@@ -3,21 +3,11 @@ import type { Ref } from 'react';
 
 import { Button } from '../../components/button';
 import { Card } from '../../components/card';
-import type { IconProps } from '../../components/icon';
-import { Icon, IconFrame } from '../../components/icon';
-import { Item } from '../../components/item';
-import { Spinner } from '../../components/spinner';
 import { Text } from '../../components/text';
-import { ChevronRight } from '../../icons/glyphs/chevron-right';
 import { useFlowAutoFocus } from '../../primitives/flow/flow-step-context';
-import { rtl } from '../../styles/rtl.styles';
-
-interface VerificationMethod {
-  id: string;
-  label: string;
-  description?: string;
-  icon: IconProps['glyph'];
-}
+import type { VerificationMethod } from './verification-method-list';
+import { VerificationMethodList } from './verification-method-list';
+import { styles } from './verification.styles';
 
 export interface VerificationMethodPickerMessages {
   title: string;
@@ -55,47 +45,13 @@ export function VerificationMethodPicker({
         <Card.Description>{messages.description}</Card.Description>
       </Card.Header>
       <Card.Content>
-        <Item.Group>
-          {methods.map((method, index) => {
-            const isPending = pendingMethodId === method.id;
-            return (
-              <Item.Root
-                key={method.id}
-                ref={index === 0 ? firstMethodRef : undefined}
-                render={
-                  <button
-                    type='button'
-                    disabled={Boolean(pendingMethodId)}
-                    onClick={() => onSelect(method.id)}
-                  />
-                }
-              >
-                <Item.Media>
-                  <IconFrame
-                    filled
-                    bordered={false}
-                  >
-                    <Icon glyph={method.icon} />
-                  </IconFrame>
-                </Item.Media>
-                <Item.Content>
-                  <Item.Label>{method.label}</Item.Label>
-                  {method.description ? <Item.Description>{method.description}</Item.Description> : null}
-                </Item.Content>
-                <Item.Actions>
-                  {isPending ? (
-                    <Spinner size='sm' />
-                  ) : (
-                    <Icon
-                      glyph={ChevronRight}
-                      xstyle={rtl.mirror}
-                    />
-                  )}
-                </Item.Actions>
-              </Item.Root>
-            );
-          })}
-        </Item.Group>
+        <VerificationMethodList
+          methods={methods}
+          pendingMethodId={pendingMethodId}
+          disabled={Boolean(pendingMethodId)}
+          onSelect={onSelect}
+          firstMethodRef={firstMethodRef}
+        />
       </Card.Content>
       {onBack ? (
         <Card.Actions>
@@ -110,7 +66,7 @@ export function VerificationMethodPicker({
           </Button>
         </Card.Actions>
       ) : null}
-      <Card.Footer>
+      <Card.Footer xstyle={styles.footer}>
         <Text>
           {messages.helpText}{' '}
           <Button
