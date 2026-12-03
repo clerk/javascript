@@ -56,39 +56,41 @@ function isObjectLikeUnionArm(t) {
 }
 
 /**
- * Whether `collect` sees every property of a union arm. It can miss some, for example an `Omit` reference TypeDoc leaves unresolved, and an arm with missing properties says nothing about which properties are required.
+ * Collect one union arm, visiting each intersection member once. An arm is complete when every member resolved.
  *
  * @param {import('typedoc').Type | import('typedoc').SomeType} t
  * @param {(t: any) => import('typedoc').DeclarationReflection[] | undefined} collect
- * @returns {boolean}
+ * @returns {{ properties: import('typedoc').DeclarationReflection[], isComplete: boolean }}
  */
-function isUnionArmCollected(t, collect) {
+function collectUnionArm(t, collect) {
   const u = unwrapOptional(t);
   if (u.type === 'intersection') {
-    return /** @type {import('typedoc').IntersectionType} */ (u).types.every(inner =>
-      isUnionArmCollected(inner, collect),
+    const members = /** @type {import('typedoc').IntersectionType} */ (u).types.map(inner =>
+      collectUnionArm(inner, collect),
     );
+    return {
+      properties: members.flatMap(member => member.properties),
+      isComplete: members.every(member => member.isComplete),
+    };
   }
-  if (u.type === 'reflection' || u.type === 'intrinsic') {
-    return true;
-  }
-  return Boolean(collect(u)?.length);
+  const properties = collect(u);
+  return {
+    properties: properties ?? [],
+    isComplete: properties !== undefined || u.type === 'reflection' || u.type === 'intrinsic',
+  };
 }
 
 /**
- * Collect the properties of each object-like union arm. `arms` is every arm, for merging. `requirednessArms` leaves out arms whose properties could not all be collected, for {@link markOptionalUnlessRequiredInEveryArm}.
+ * Collect the properties of each object-like union arm. `arms` is every arm, for merging. `requirednessArms` leaves out arms with a member that could not be resolved, for {@link markOptionalUnlessRequiredInEveryArm}: an `Omit` reference TypeDoc leaves unresolved says nothing about which properties are required.
  *
  * @param {import('typedoc').UnionType} union
- * @param {(t: any) => import('typedoc').DeclarationReflection[] | undefined} collect
+ * @param {(t: any) => import('typedoc').DeclarationReflection[] | undefined} collect Returns `undefined` for a type it cannot resolve, and an empty list for one it resolved to no properties.
  */
 export function collectUnionArms(union, collect) {
-  const collected = union.types.filter(isObjectLikeUnionArm).map(t => ({
-    properties: collect(t),
-    isCollected: isUnionArmCollected(t, collect),
-  }));
+  const collected = union.types.filter(isObjectLikeUnionArm).map(t => collectUnionArm(t, collect));
   return {
-    arms: collected.map(arm => arm.properties),
-    requirednessArms: collected.filter(arm => arm.isCollected).map(arm => arm.properties),
+    arms: collected.map(arm => [...new Map(arm.properties.map(p => [p.name, p])).values()]),
+    requirednessArms: collected.filter(arm => arm.isComplete).map(arm => arm.properties),
   };
 }
 
@@ -96,13 +98,13 @@ export function collectUnionArms(union, collect) {
  * Mark each merged union property optional unless every object-like arm requires it. Optional rows are shallow copies, so other pages that render the same reflection keep its flag.
  *
  * @param {import('typedoc').DeclarationReflection[]} merged
- * @param {Array<import('typedoc').DeclarationReflection[] | undefined>} armProperties One entry per fully collected object-like union arm.
+ * @param {import('typedoc').DeclarationReflection[][]} armProperties One entry per fully collected object-like union arm.
  * @returns {import('typedoc').DeclarationReflection[]}
  */
 export function markOptionalUnlessRequiredInEveryArm(merged, armProperties) {
   return merged.map(prop => {
     const requiredInEveryArm = armProperties.every(arm =>
-      arm?.some(p => p.name === prop.name && !p.flags.isOptional && !propertyReflectionTypeIsNever(p)),
+      arm.some(p => p.name === prop.name && !p.flags.isOptional && !propertyReflectionTypeIsNever(p)),
     );
     if (requiredInEveryArm || prop.flags.isOptional) {
       return prop;

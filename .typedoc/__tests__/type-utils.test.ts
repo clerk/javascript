@@ -1,5 +1,5 @@
 import { DeclarationReflection, FileRegistry, ProjectReflection, ReflectionKind } from 'typedoc';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { collectUnionArms, markOptionalUnlessRequiredInEveryArm } from '../type-utils.mjs';
 
@@ -14,7 +14,7 @@ describe('union property merging', () => {
     const unresolved = { type: 'reference', name: 'Omit' };
     const union = { type: 'union', types: [collected, unresolved] } as any;
 
-    const { arms, requirednessArms } = collectUnionArms(union, t => (t === collected ? [strategy] : []));
+    const { arms, requirednessArms } = collectUnionArms(union, t => (t === collected ? [strategy] : undefined));
 
     expect(arms).toHaveLength(2);
     expect(markOptionalUnlessRequiredInEveryArm([strategy], requirednessArms)[0].flags.isOptional).toBe(false);
@@ -31,16 +31,39 @@ describe('union property merging', () => {
       if (t === collected) {
         return [strategy];
       }
-      return t === unresolved ? [] : [property('other')];
+      return t === unresolved ? undefined : [property('other')];
     });
 
     expect(markOptionalUnlessRequiredInEveryArm([strategy], requirednessArms)[0].flags.isOptional).toBe(false);
   });
 
+  it('counts an arm that resolved to no properties', () => {
+    const x = property('x');
+    const base = { type: 'reference', name: 'X' };
+    const omitted = { type: 'reference', name: 'Omit' };
+    const union = { type: 'union', types: [base, omitted] } as any;
+
+    const { requirednessArms } = collectUnionArms(union, t => (t === base ? [x] : []));
+
+    expect(markOptionalUnlessRequiredInEveryArm([x], requirednessArms)[0].flags.isOptional).toBe(true);
+  });
+
+  it('collects each arm and intersection member once', () => {
+    const a = { type: 'reference', name: 'A' };
+    const b = { type: 'reference', name: 'B' };
+    const c = { type: 'reference', name: 'C' };
+    const union = { type: 'union', types: [a, { type: 'intersection', types: [b, c] }] } as any;
+    const collect = vi.fn(() => [property('x')]);
+
+    collectUnionArms(union, collect);
+
+    expect(collect.mock.calls).toEqual([[a], [b], [c]]);
+  });
+
   it('treats `object` as an arm that requires nothing, and ignores null', () => {
     const digest = property('passwordDigest');
     const hashing = { type: 'reference', name: 'UserPasswordHashingParams' };
-    const collect = (t: unknown) => (t === hashing ? [digest] : []);
+    const collect = (t: unknown) => (t === hashing ? [digest] : undefined);
     const withObject = { type: 'union', types: [hashing, { type: 'intrinsic', name: 'object' }] } as any;
     const withNull = { type: 'union', types: [hashing, { type: 'literal', value: null }] } as any;
     const isOptional = (union: any) =>

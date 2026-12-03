@@ -396,13 +396,14 @@ function collectPropertyReflectionsFromUnionObjectArms(t, visitedReflectionIds, 
     return [];
   }
   const union = /** @type {import('typedoc').UnionType} */ (unwrapped);
-  const { arms, requirednessArms } = collectUnionArms(union, arm =>
-    collectPropertyReflectionsFromIntersectionArm(arm, visitedReflectionIds, project),
-  );
+  const { arms, requirednessArms } = collectUnionArms(union, arm => {
+    const properties = collectPropertyReflectionsFromIntersectionArm(arm, visitedReflectionIds, project);
+    return properties.length ? properties : undefined;
+  });
   /** @type {Map<string, import('typedoc').DeclarationReflection>} */
   const byName = new Map();
   for (const arm of arms) {
-    for (const p of arm ?? []) {
+    for (const p of arm) {
       if (!propertyReflectionTypeIsNever(p)) {
         byName.set(p.name, p);
       }
