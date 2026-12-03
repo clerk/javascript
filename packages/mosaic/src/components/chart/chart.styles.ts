@@ -98,4 +98,9 @@ export const tooltipContentStyles = stylex.create({
     fontWeight: fontWeightVars['--cl-font-medium'],
     textAlign: 'end',
   },
+  // Takes the width the heading and rows set, so a long footer wraps instead of widening the tooltip.
+  footer: {
+    minWidth: '100%',
+    width: 0,
+  },
 });

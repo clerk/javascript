@@ -223,7 +223,7 @@ export default {
     },
     'Chart.TooltipContent': {
       description:
-        'The body of a chart tooltip (`cl-chart-tooltip-content`): a heading row (`cl-chart-tooltip-heading`), metrics (`cl-chart-tooltip-metric`), one row per series (`cl-chart-tooltip-row` with `data-series`) and a footer. Values use tabular figures in the foreground color; labels use the secondary color.',
+        'The body of a chart tooltip (`cl-chart-tooltip-content`): a heading row (`cl-chart-tooltip-heading`), metrics (`cl-chart-tooltip-metric`), one row per series (`cl-chart-tooltip-row` with `data-series`) and a footer (`cl-chart-tooltip-footer`) that wraps to the width the heading and rows set, so a long `Banner` never widens the tooltip. Values use tabular figures in the foreground color; labels use the secondary color.',
       slot: 'cl-chart-tooltip-content',
       props: {
         heading: { type: 'ReactNode', doc: 'The period or category the tooltip describes.' },
@@ -238,7 +238,7 @@ export default {
           doc: 'One row per series: `{ key, label, color, value, swatch? }`, with `value` already formatted.',
           default: '[]',
         },
-        footer: { type: 'ReactNode', doc: 'Sits below the rows, such as a `Banner`.' },
+        footer: { type: 'ReactNode', doc: 'Sits below the rows, such as a `Banner`, and wraps to their width.' },
       },
     },
   },
