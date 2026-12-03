@@ -1,7 +1,6 @@
 'use client';
 
 import { inertProps } from '@clerk/shared/inert';
-import NextLink from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 
 import { paintBrand } from './brand-wave';
@@ -129,13 +128,6 @@ export function ComponentCanvas({ className }: { className?: string }) {
       shield.hidden = true;
     };
 
-    const onClick = (event: MouseEvent) => {
-      if (dragged) {
-        event.preventDefault();
-        event.stopPropagation();
-      }
-    };
-
     const resize = new ResizeObserver(measure);
     resize.observe(viewport);
     resize.observe(chunk);
@@ -147,7 +139,6 @@ export function ComponentCanvas({ className }: { className?: string }) {
     viewport.addEventListener('pointermove', onPointerMove);
     viewport.addEventListener('pointerup', onPointerUp);
     viewport.addEventListener('pointercancel', onPointerUp);
-    viewport.addEventListener('click', onClick, { capture: true });
 
     return () => {
       stop();
@@ -157,7 +148,6 @@ export function ComponentCanvas({ className }: { className?: string }) {
       viewport.removeEventListener('pointermove', onPointerMove);
       viewport.removeEventListener('pointerup', onPointerUp);
       viewport.removeEventListener('pointercancel', onPointerUp);
-      viewport.removeEventListener('click', onClick, { capture: true });
     };
   }, []);
 
@@ -189,11 +179,8 @@ export function ComponentCanvas({ className }: { className?: string }) {
             {canvasLayout.map((tile, order) => {
               const { delay, duration } = entrance(index * canvasLayout.length + order);
               return (
-                <NextLink
+                <div
                   key={tile.slug}
-                  href={`/docs/components/${tile.slug}`}
-                  tabIndex={-1}
-                  draggable={false}
                   ref={'brand' in tile ? paintBrand : undefined}
                   data-brand-wave={'brand' in tile ? '' : undefined}
                   style={{
@@ -213,7 +200,7 @@ export function ComponentCanvas({ className }: { className?: string }) {
                   >
                     {canvasTiles[tile.slug].demo}
                   </div>
-                </NextLink>
+                </div>
               );
             })}
           </div>
