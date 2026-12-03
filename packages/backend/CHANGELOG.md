@@ -1,5 +1,22 @@
 # Change Log
 
+## 3.36.0
+
+### Minor Changes
+
+- The ES256 support added in 3.34.0 is removed, so tokens signed with ES256 are no longer accepted. `jwtKey` no longer accepts P-256 public keys; if you set one, use your instance's RSA public key from the Clerk Dashboard or remove `jwtKey`. `signJwt` and `verifyJwt` no longer accept `ES256`. ([#11105](https://github.com/clerk/javascript/pull/11105)) by [@nikosdouvlis](https://github.com/nikosdouvlis)
+
+  A configured `jwtKey` is always used to verify and no longer falls back to loading the key from the JWKS.
+
+### Patch Changes
+
+- `jwtKey` / `CLERK_JWT_KEY` accepts RSA public keys of any size, such as 3072-bit keys, given as a PEM (quoted or not), a bare base64 body or a base64url body. A `jwtKey` also verifies RS384 and RS512 tokens signed by the same key. `verifyJwt` reports a PEM key that can't be imported as an invalid signature (`token-invalid-signature`), and `hasValidSignature` returns `false` for it instead of throwing. ([#11107](https://github.com/clerk/javascript/pull/11107)) by [@nikosdouvlis](https://github.com/nikosdouvlis)
+
+- Correct the documented Directory Sync prerequisites for `updateOrganization()` and clarify that `verifyToken()` requires `secretKey` whenever `jwtKey` is omitted, including when JWKS is cached. ([#11041](https://github.com/clerk/javascript/pull/11041)) by [@SarahSoutoul](https://github.com/SarahSoutoul)
+
+- Updated dependencies [[`ac220ee`](https://github.com/clerk/javascript/commit/ac220ee68c36180a2811b0a199b2faeac69c7c4b), [`47e5807`](https://github.com/clerk/javascript/commit/47e58071f639b71174e8efc572242381cc24232b)]:
+  - @clerk/shared@4.53.0
+
 ## 3.35.1
 
 ### Patch Changes

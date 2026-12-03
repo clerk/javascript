@@ -1,5 +1,19 @@
 # Change Log
 
+## 7.11.0
+
+### Minor Changes
+
+- Add the `@clerk/nextjs/preview` entry point for trying out Clerk's new UI components. If you try them out, make sure to pin your version as these components can have breaking changes in any release, including patch releases. ([#11080](https://github.com/clerk/javascript/pull/11080)) by [@Ephem](https://github.com/Ephem)
+
+### Patch Changes
+
+- Updated dependencies [[`ac220ee`](https://github.com/clerk/javascript/commit/ac220ee68c36180a2811b0a199b2faeac69c7c4b), [`a070563`](https://github.com/clerk/javascript/commit/a07056322f4f30c5140d94d7cd4405039e3048bf), [`067e582`](https://github.com/clerk/javascript/commit/067e5823c43f4c1ebae0a297a472c7ca2273a136), [`274506f`](https://github.com/clerk/javascript/commit/274506f007adb6bd29fe4ee0382089972679f410), [`47e5807`](https://github.com/clerk/javascript/commit/47e58071f639b71174e8efc572242381cc24232b), [`8a46d28`](https://github.com/clerk/javascript/commit/8a46d28cfccd1fbe39ee6a03cbc41eae22b14012), [`5d0d2e5`](https://github.com/clerk/javascript/commit/5d0d2e5ee952c70cfcdc85f9d397e5e5064419c9), [`8a46d28`](https://github.com/clerk/javascript/commit/8a46d28cfccd1fbe39ee6a03cbc41eae22b14012), [`a80a38d`](https://github.com/clerk/javascript/commit/a80a38db5bfbdb56f700cf4b4e22a77ce4f4bba3)]:
+  - @clerk/shared@4.53.0
+  - @clerk/backend@3.36.0
+  - @clerk/mosaic@0.15.0
+  - @clerk/react@6.20.1
+
 ## 7.10.13
 
 ### Patch Changes
