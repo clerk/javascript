@@ -111,6 +111,7 @@ function detailsValues(
 interface SignUpDetailsOptions {
   purpose: 'start' | 'continue';
   isBusy: boolean;
+  isHeldByProvider: boolean;
   globalErrorMessage?: string;
   onSubmit?: () => void;
   onNext: (result: SignUpCreateResult) => void;
@@ -126,6 +127,7 @@ export function useSignUpDetailsController(
   {
     purpose,
     isBusy,
+    isHeldByProvider,
     globalErrorMessage,
     onSubmit,
     onNext,
@@ -204,7 +206,7 @@ export function useSignUpDetailsController(
     ? { type: 'error', message: genericError }
     : strength.data;
   const isPending = form.isSubmitting || isBusy || providerActions.isPending;
-  const pendingProviderId = providerActions.pendingKey;
+  const pendingProviderId = providerActions.pendingKey ?? (isHeldByProvider ? providerActions.lastKey : undefined);
 
   const screen: Omit<SignUpDetailsScreen, 'step' | 'onSwitchField' | 'socialProviders' | 'onSelectProvider'> = {
     form,
@@ -268,7 +270,7 @@ export function useSignUpDetailsController(
         ? solanaWallets.wallets.map(({ name, icon }) => ({ id: name, name, iconUrl: icon }))
         : (walletsInHand ?? []),
     loading: solanaWallets.status === 'loading' && walletsInHand === undefined,
-    pendingWalletId: providerActions.pendingKey,
+    pendingWalletId: pendingProviderId,
     isDisabled: isPending,
     globalErrorMessage:
       providerActions.error ?? globalErrorMessage ?? (solanaWallets.status === 'error' ? genericError : undefined),

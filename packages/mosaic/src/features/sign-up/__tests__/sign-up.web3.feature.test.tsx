@@ -9,7 +9,16 @@ import { fapiClient, fapiSignUp } from '../../../__tests__/feature/fapi';
 import { renderWithClerk } from '../../../__tests__/feature/render';
 import { registerWallets, SOLANA_WALLET, solanaWallet, stubEvmModules } from '../../../__tests__/feature/wallets';
 import { SignUp } from '../sign-up';
-import { continueButton, EMAIL, emailField, RouteProbe, watchFor, web3Environment } from './sign-up.fixtures';
+import {
+  continueButton,
+  EMAIL,
+  emailField,
+  PASSWORD,
+  passwordField,
+  RouteProbe,
+  watchFor,
+  web3Environment,
+} from './sign-up.fixtures';
 
 const WALLET = '0x52908400098527886E0F7030069857D2E4169EE7';
 const NO_SOLANA_WALLET = 'No Solana Web3 wallets detected.';
@@ -294,6 +303,27 @@ describe('signing up with an Ethereum wallet', () => {
     expect(sawStartOver()).toBe(false);
   });
 
+  it('keeps the wallet button busy while the session activates and the organization task loads', async () => {
+    installWallet();
+    const { user } = await renderWeb3SignUp({ signUp: { sessionTasks: [{ key: 'choose-organization' }] } });
+    const activation = holdRequests('post', '/v1/client/sessions/:id/touch');
+    const memberships = holdRequests('get', '/v1/me/organization_memberships');
+
+    await user.click(await walletButton(/MetaMask/));
+    await waitFor(() => expect(activation.requests).toHaveLength(1));
+
+    expect(screen.getByRole('button', { name: /MetaMask/ })).toHaveAttribute('aria-busy', 'true');
+
+    activation.release();
+    await waitFor(() => expect(memberships.requests).toHaveLength(1));
+
+    expect(screen.getByRole('button', { name: /MetaMask/ })).toHaveAttribute('aria-busy', 'true');
+    expect(screen.getByRole('heading', { name: 'Create your account' })).toBeInTheDocument();
+
+    memberships.release();
+    expect(await screen.findByRole('heading', { name: 'Create organization' })).toBeInTheDocument();
+  });
+
   it('opens on the start screen, and signs up, when the client still holds a sign-up the wallet never signed', async () => {
     installWallet();
     const { user, navigate } = await renderWeb3SignUp({
@@ -339,6 +369,20 @@ describe('signing in with a wallet that already has an account', () => {
     ]);
     expect(fapi.signUp.creations).toHaveLength(0);
     expect(clerk.session?.user.id).toBe('user_wallet');
+  });
+
+  it('keeps the wallet button busy while that user is signed in', async () => {
+    installWallet();
+    const { user, navigate } = await renderWeb3SignUp({ signUp: { existingWallets: [WALLET] } });
+    const activation = holdRequests('post', '/v1/client/sessions/:id/touch');
+
+    await user.click(await walletButton(/MetaMask/));
+    await waitFor(() => expect(activation.requests).toHaveLength(1));
+
+    expect(screen.getByRole('button', { name: /MetaMask/ })).toHaveAttribute('aria-busy', 'true');
+
+    activation.release();
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith(expect.stringContaining('/welcome')));
   });
 
   it.todo('goes to the second factor when the account the wallet signs in to needs one');
@@ -396,6 +440,35 @@ describe('when the wallet cannot sign up', () => {
 
     await user.click(await walletButton(/MetaMask/));
 
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith(expect.stringContaining('/welcome')));
+  });
+
+  it('keeps only Continue busy when the form finishes the sign-up after the wallet was rejected', async () => {
+    installWallet({
+      sign: () => Promise.reject(Object.assign(new Error('User denied message signature.'), { code: 4001 })),
+    });
+    const { user, navigate } = await renderWeb3SignUp({
+      environment: web3Environment(['web3_metamask_signature'], {
+        attributes: {
+          username: { enabled: true, required: true },
+          password: { enabled: true, required: true },
+          web3_wallet: { required: false },
+        },
+      }),
+    });
+    await user.click(await walletButton(/MetaMask/));
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent(REJECTED));
+    const activation = holdRequests('post', '/v1/client/sessions/:id/touch');
+
+    await user.type(screen.getByRole('textbox', { name: 'Username' }), 'alice');
+    await user.type(passwordField(), PASSWORD);
+    await user.click(continueButton());
+    await waitFor(() => expect(activation.requests).toHaveLength(1));
+
+    expect(continueButton()).toHaveAttribute('aria-busy', 'true');
+    expect(screen.getByRole('button', { name: /MetaMask/ })).not.toHaveAttribute('aria-busy');
+
+    activation.release();
     await waitFor(() => expect(navigate).toHaveBeenCalledWith(expect.stringContaining('/welcome')));
   });
 
@@ -680,6 +753,32 @@ describe('signing up with a Solana wallet', () => {
     expect(await screen.findByRole('heading', { name: 'Create organization' })).toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'Sign up with Solana' })).toBeNull();
     expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it('keeps the picked wallet busy while the session activates and the organization task loads', async () => {
+    installSolanaWallets(solanaWallet('Phantom'));
+    const { user } = await renderWeb3SignUp({
+      environment: solanaEnvironment(),
+      signUp: { sessionTasks: [{ key: 'choose-organization' }] },
+    });
+    await user.click(await walletButton(/Solana/));
+    const activation = holdRequests('post', '/v1/client/sessions/:id/touch');
+    const memberships = holdRequests('get', '/v1/me/organization_memberships');
+
+    await user.click(await walletButton(/Phantom/));
+    await waitFor(() => expect(activation.requests).toHaveLength(1));
+
+    expect(screen.getByRole('button', { name: /Phantom/ })).toHaveAttribute('aria-busy', 'true');
+
+    activation.release();
+    await waitFor(() => expect(memberships.requests).toHaveLength(1));
+
+    expect(screen.getByRole('button', { name: /Phantom/ })).toHaveAttribute('aria-busy', 'true');
+    expect(screen.getByRole('button', { name: 'Back' })).toBeDisabled();
+    expect(screen.getByRole('heading', { name: 'Sign up with Solana' })).toBeInTheDocument();
+
+    memberships.release();
+    expect(await screen.findByRole('heading', { name: 'Create organization' })).toBeInTheDocument();
   });
 
   it.todo('loads the Solana wallets again when Solana is pressed after they failed to load');

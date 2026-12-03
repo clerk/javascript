@@ -71,7 +71,7 @@ submitPassword: async (password: string) => {
 
 ## Web3 wallets
 
-On an instance with web3 first factors, `start` shows a button for each one after the social providers and before the other phone channels, in the order the instance lists them, as `ui`'s `SignUpStart` does. The buttons are hidden during an invitation's sign-up, and `continue` never shows them. A wallet is not a redirect, so the button stays pending while the call runs and the rest of the screen is disabled; there is no `REDIRECT_HOLD_MS` hold.
+On an instance with web3 first factors, `start` shows a button for each one after the social providers and before the other phone channels, in the order the instance lists them, as `ui`'s `SignUpStart` does. The buttons are hidden during an invitation's sign-up, and `continue` never shows them. A wallet is not a redirect, so the button stays pending while the call runs and the rest of the screen is disabled; there is no `REDIRECT_HOLD_MS` hold. When the wallet completes the sign-up or signs the user in, the button the user pressed, on `start` or in the chooser, stays pending through `finalize()` and the wait for a task, as Continue does after a submit. The provider action has settled by then, so `FINALIZE` carries `keepsProviderPending` and the details controller shows the action's `lastKey` as pending while that hold lasts. The hold alone can't say which control started it: a submit can finish a sign-up after a wallet press that failed, and that wallet must stay idle.
 
 The model's `web3(strategy, { legalAccepted, walletName })` follows `clerk.authenticateWithWeb3` (`clerk-js/src/core/clerk.ts`) without its navigation:
 

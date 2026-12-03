@@ -42,6 +42,7 @@ interface ActivityContext {
   frozenModel: SignUpReadyModel | null;
   activate: (() => Promise<void>) | undefined;
   frozenScreen: 'loading' | undefined;
+  keepsProviderPending: boolean;
   showsFailedLink: boolean;
   linkStatus: SignUpEmailLinkStatusScreen | undefined;
   error: ErrorDescription | undefined;
@@ -53,6 +54,7 @@ type FinalizeStart = {
   frozenModel: SignUpReadyModel;
   activate: () => Promise<void>;
   frozenScreen?: 'loading';
+  keepsProviderPending?: boolean;
   showsFailedLink?: boolean;
   onFinalized: () => void;
 };
@@ -84,6 +86,7 @@ const finalizeShowing = (frozenScreen: 'loading' | undefined) => ({
       frozenModel: event.frozenModel,
       activate: event.activate,
       frozenScreen: event.frozenScreen ?? frozenScreen,
+      keepsProviderPending: event.keepsProviderPending ?? false,
       showsFailedLink: event.showsFailedLink ?? false,
       onFinalized: event.onFinalized,
       error: undefined,
@@ -157,6 +160,7 @@ const activityMachine = activity.createMachine({
     frozenModel: null,
     activate: undefined,
     frozenScreen: undefined,
+    keepsProviderPending: false,
     showsFailedLink: false,
     linkStatus: undefined,
     error: undefined,
@@ -229,6 +233,7 @@ const activityMachine = activity.createMachine({
               frozenModel: null,
               activate: undefined,
               frozenScreen: undefined,
+              keepsProviderPending: false,
               error: toLocalizableError(event.error),
             })),
           },
@@ -493,6 +498,7 @@ export function useSignUpController(
         activate: () => model.attempt.finalizeSignIn(result),
         // A return has no screen of its own to freeze, so the loading screen stays up.
         frozenScreen: result.from === 'return' ? 'loading' : undefined,
+        keepsProviderPending: result.from === 'wallet',
         onFinalized: details.clear,
       });
       return;
@@ -503,6 +509,7 @@ export function useSignUpController(
         type: 'FINALIZE',
         frozenModel: model,
         activate: () => model.attempt.finalize(signUp),
+        keepsProviderPending: true,
         onFinalized: details.clear,
       });
       return;
@@ -560,6 +567,7 @@ export function useSignUpController(
   const details = useSignUpDetailsController(model.details, {
     purpose: screen === 'continue' ? 'continue' : 'start',
     isBusy: actions.isPending || isHolding || isLoading,
+    isHeldByProvider: isHolding && activitySnapshot.context.keepsProviderPending,
     globalErrorMessage: screenError,
     onSubmit: () => {
       actions.reset();
