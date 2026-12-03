@@ -475,6 +475,30 @@ describe('Chart.Selection', () => {
   });
 });
 
+describe('Chart.TooltipContent', () => {
+  // Floats like a tooltip: an absolutely positioned box sizes to its content.
+  const Floating = ({ footer }: Readonly<{ footer?: React.ReactNode }>) => (
+    <div style={{ position: 'absolute', top: 0, left: 0 }}>
+      <Chart.TooltipContent
+        heading='Jan 5, 2026'
+        rows={[{ key: 'signups', label: 'Sign-ups', color: 1, value: '40' }]}
+        footer={footer}
+      />
+    </div>
+  );
+  const contentWidth = () => document.querySelector('.cl-chart-tooltip-content')?.getBoundingClientRect().width;
+
+  it('wraps a long footer to the width of the rows', () => {
+    const { rerender } = render(<Floating />);
+    const width = contentWidth();
+
+    rerender(<Floating footer={<p>Churned users were active last period but did not return this period</p>} />);
+
+    expect(contentWidth()).toBe(width);
+    expect(screen.getByText(/Churned users/).getBoundingClientRect().height).toBeGreaterThan(30);
+  });
+});
+
 describe('Chart.Tooltip', () => {
   it('renders its children with the selected period instead of the default rows', async () => {
     await renderChart(<CustomTooltipChart />);

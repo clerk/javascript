@@ -110,7 +110,7 @@ export interface ChartTooltipContentProps extends Omit<MosaicElementProps<'div'>
   /** Summary rows between the heading and the series rows. */
   metrics?: readonly ChartTooltipMetric[];
   rows?: readonly ChartTooltipRow[];
-  /** Sits below the rows, such as a `Banner`. */
+  /** Sits below the rows, such as a `Banner`. It wraps to the width the heading and rows set. */
   footer?: React.ReactNode;
 }
 
@@ -175,7 +175,16 @@ export const ChartTooltipContent = React.forwardRef<HTMLDivElement, ChartTooltip
             ))}
           </ul>
         ) : null}
-        {footer}
+        {footer ? (
+          <div
+            {...mergeStyleProps(
+              themeProps('chart-tooltip-footer'),
+              stylex.props(reset.base, tooltipContentStyles.footer),
+            )}
+          >
+            {footer}
+          </div>
+        ) : null}
       </div>
     );
   },
