@@ -7,7 +7,7 @@ import { useMosaicRouter } from '../../../hooks/use-mosaic-router';
 import { useReturnUrl } from '../../../routing/use-router';
 import type { ReverificationController } from '../../reverification';
 import { useReverificationFlow } from '../../reverification';
-import { isMonochromeProvider, providerId } from '../user-profile-provider.utils';
+import { isMonochromeProvider, providerId } from '../../../utils/provider';
 import type {
   EnterpriseAccountActionResult,
   UserProfileEnterpriseAccount,

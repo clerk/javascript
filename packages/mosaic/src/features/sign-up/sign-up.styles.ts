@@ -12,12 +12,6 @@ export const styles = stylex.create({
     display: 'grid',
     gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
   },
-  providerIcon: {
-    display: 'block',
-    objectFit: 'contain',
-    height: space['4'],
-    width: space['4'],
-  },
   spotlightGroup: {
     display: 'contents',
   },

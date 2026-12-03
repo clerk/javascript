@@ -21,7 +21,7 @@ import { allowsIdentificationCreation } from '../../../utils/allows-identificati
 import type { ReverificationController } from '../../reverification';
 import { useReverificationFlow } from '../../reverification';
 import { useUserProfileOptions } from '../user-profile.provider';
-import { isMonochromeProvider } from '../user-profile-provider.utils';
+import { isMonochromeProvider } from '../../../utils/provider';
 import type {
   ConnectedAccountActionResult,
   ConnectedAccountProviderDisplay,

@@ -40,6 +40,13 @@ export const styles = stylex.create({
     height: space['4'],
     width: space['4'],
   },
+  providerIconMasked: {
+    backgroundColor: 'currentColor',
+    maskPosition: 'center',
+    maskRepeat: 'no-repeat',
+    maskSize: 'contain',
+  },
+  providerIconMask: (url: string) => ({ maskImage: `url(${JSON.stringify(url)})` }),
   status: {
     alignItems: 'center',
     display: 'flex',

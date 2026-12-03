@@ -36,7 +36,7 @@ const PHONE = '+1 555 555 0123';
 
 const socialProviders: SignInProvider[] = [
   { id: 'oauth_google', name: 'Google', iconUrl: 'https://img.clerk.com/static/google.svg' },
-  { id: 'oauth_github', name: 'GitHub', iconUrl: 'https://img.clerk.com/static/github.svg' },
+  { id: 'oauth_github', name: 'GitHub', iconUrl: 'https://img.clerk.com/static/github.svg', monochromeIcon: true },
 ];
 
 const whatsApp: SignInProvider = {
@@ -383,7 +383,12 @@ export function EnterpriseConnections() {
       screen='enterpriseConnections'
       enterpriseConnections={{
         options: [
-          { id: 'acme-okta', name: 'Acme Okta', iconUrl: 'https://img.clerk.com/static/okta.svg' },
+          {
+            id: 'acme-okta',
+            name: 'Acme Okta',
+            iconUrl: 'https://img.clerk.com/static/okta.svg',
+            monochromeIcon: true,
+          },
           { id: 'acme-google', name: 'Acme Google Workspace', iconUrl: 'https://img.clerk.com/static/google.svg' },
         ],
         onSelectConnection: noop,

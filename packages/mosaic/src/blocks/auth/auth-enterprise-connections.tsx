@@ -1,5 +1,5 @@
 import { useMergeRefs } from '@floating-ui/react';
-import * as stylex from '@stylexjs/stylex';
+import { AuthProviderIcon } from './auth-provider-icon';
 import type { Ref } from 'react';
 
 import { Button } from '../../components/button';
@@ -7,7 +7,6 @@ import { Card } from '../../components/card';
 import { ProviderButton, ProviderButtonGroup } from '../../components/provider-button';
 import { useFlowAutoFocus } from '../../primitives/flow/flow-step-context';
 import { ApplicationLogo, type ApplicationLogoProps } from '../application-logo';
-import { styles } from './auth.styles';
 import type { AuthProvider } from './auth.types';
 
 export interface AuthEnterpriseConnectionsMessages {
@@ -63,13 +62,7 @@ export function AuthEnterpriseConnections({
             <ProviderButton
               key={connection.id}
               ref={index === 0 ? firstRef : undefined}
-              icon={
-                <img
-                  src={connection.iconUrl}
-                  alt=''
-                  {...stylex.props(styles.providerIcon)}
-                />
-              }
+              icon={<AuthProviderIcon provider={connection} />}
               longLabel={connection.name}
               shortLabel={connection.name}
               isPending={pendingConnectionId === connection.id}

@@ -1,3 +1,4 @@
+import { AuthProviderIcon } from '@clerk/mosaic/blocks/auth';
 import { Avatar } from '@clerk/mosaic/components/avatar';
 import { Button } from '@clerk/mosaic/components/button';
 import type { CardProps } from '@clerk/mosaic/components/card';
@@ -26,8 +27,8 @@ import type { StoryMeta } from '@/lib/types';
 export { default as __source } from './card.component.stories?raw';
 
 const PROVIDERS = [
-  { name: 'Google', iconUrl: 'https://img.clerk.com/static/google.svg' },
-  { name: 'GitHub', iconUrl: 'https://img.clerk.com/static/github.svg' },
+  { id: 'oauth_google', name: 'Google', iconUrl: 'https://img.clerk.com/static/google.svg' },
+  { id: 'oauth_github', name: 'GitHub', iconUrl: 'https://img.clerk.com/static/github.svg', monochromeIcon: true },
 ];
 
 const styles = stylex.create({
@@ -94,14 +95,7 @@ export function Default(props: Record<string, unknown>) {
           {PROVIDERS.map(provider => (
             <ProviderButton
               key={provider.name}
-              icon={
-                <img
-                  src={provider.iconUrl}
-                  alt=''
-                  width={16}
-                  height={16}
-                />
-              }
+              icon={<AuthProviderIcon provider={provider} />}
               longLabel={`Continue with ${provider.name}`}
               shortLabel={provider.name}
             />

@@ -12,12 +12,6 @@ export const styles = stylex.create({
     gap: space['4'],
     display: 'grid',
   },
-  providerIcon: {
-    display: 'block',
-    objectFit: 'contain',
-    height: space['4'],
-    width: space['4'],
-  },
   spotlightGroup: {
     display: 'contents',
   },
