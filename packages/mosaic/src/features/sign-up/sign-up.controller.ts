@@ -272,15 +272,26 @@ const FINALIZE_STATUS = {
   finalized: 'succeeded',
 } as const satisfies Record<ActivityState, AuthFinalizeStatus>;
 
+interface SignUpScreenFacts {
+  isLoading: boolean;
+  heldScreen: 'loading' | undefined;
+  isBlocked: boolean;
+  hasConnections: boolean;
+  hasEmailLinkStatus: boolean;
+  hasAlternativePhone: boolean;
+}
+
 function screenFor(
   route: SignUpRoute | undefined,
   { attempt, instance }: SignUpReadyModel,
-  {
-    isBlocked,
-    hasConnections,
-    hasEmailLinkStatus,
-  }: { isBlocked: boolean; hasConnections: boolean; hasEmailLinkStatus: boolean },
+  { isLoading, heldScreen, isBlocked, hasConnections, hasEmailLinkStatus, hasAlternativePhone }: SignUpScreenFacts,
 ): SignUpScreen {
+  if (isLoading) {
+    return 'loading';
+  }
+  if (heldScreen) {
+    return heldScreen;
+  }
   if (hasEmailLinkStatus) {
     return 'emailLinkStatus';
   }
@@ -296,7 +307,10 @@ function screenFor(
   if (route !== 'start') {
     return route;
   }
-  return instance.signUpMode === 'public' || attempt.ticket ? 'start' : instance.signUpMode;
+  if (instance.signUpMode !== 'public' && !attempt.ticket) {
+    return instance.signUpMode;
+  }
+  return hasAlternativePhone ? 'alternativePhone' : 'start';
 }
 
 function routeFacts({ verification, details }: SignUpReadyModel): SignUpRouteFacts {
@@ -452,7 +466,6 @@ export function useSignUpController(
     activitySnapshot.value === 'completingReturn' ||
     activitySnapshot.value === 'startingEnterpriseSso';
   const correctedRoute = correctRoute(route, override, attempt.step, routeFacts(model));
-  const heldScreen = isHolding ? activitySnapshot.context.frozenScreen : undefined;
   const shownEmailLinkStatus = activitySnapshot.context.linkStatus;
   const isHidden = isLeaving || override.type === 'done';
   const isHiddenNow = useRef(isHidden);
@@ -460,15 +473,6 @@ export function useSignUpController(
   useEffect(() => {
     isHiddenNow.current = isHidden;
   }, [isHidden]);
-
-  const screen = isLoading
-    ? 'loading'
-    : (heldScreen ??
-      screenFor(correctedRoute, model, {
-        isBlocked: blockedDetails !== undefined,
-        hasConnections: connections !== undefined,
-        hasEmailLinkStatus: shownEmailLinkStatus !== undefined,
-      }));
 
   useRouteGuard({ route, go }, correctedRoute);
   const solanaWallets = useSolanaWallets({ enabled: correctedRoute === 'wallets' });
@@ -565,7 +569,7 @@ export function useSignUpController(
   const arrivalError = activitySnapshot.value === 'arrivalFailed' ? activityError : undefined;
   const screenError = activityError ?? actions.error;
   const details = useSignUpDetailsController(model.details, {
-    purpose: screen === 'continue' ? 'continue' : 'start',
+    purpose: correctedRoute === 'continue' ? 'continue' : 'start',
     isBusy: actions.isPending || isHolding || isLoading,
     isHeldByProvider: isHolding && activitySnapshot.context.keepsProviderPending,
     globalErrorMessage: screenError,
@@ -617,7 +621,14 @@ export function useSignUpController(
 
   return {
     status: 'ready',
-    screen: screen === 'start' && details.alternativePhone ? 'alternativePhone' : screen,
+    screen: screenFor(correctedRoute, model, {
+      isLoading,
+      heldScreen: isHolding ? activitySnapshot.context.frozenScreen : undefined,
+      isBlocked: blockedDetails !== undefined,
+      hasConnections: connections !== undefined,
+      hasEmailLinkStatus: shownEmailLinkStatus !== undefined,
+      hasAlternativePhone: details.alternativePhone !== undefined,
+    }),
     attempt: attempt.id,
     alternativePhone: details.alternativePhone,
     start: details.start,
