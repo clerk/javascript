@@ -19,6 +19,7 @@ import {
   PASSWORD,
   passwordField,
   renderSignUp,
+  renderSignUpWithRouteProbe,
   submitStart,
 } from './sign-up.fixtures';
 
@@ -178,6 +179,18 @@ describe('choosing between several enterprise connections', () => {
     await waitFor(() => expect(navigate).toHaveBeenCalledWith('/welcome'));
     expect(fapi.client.sessions).toHaveLength(1);
     expect(starts(fapi)).toHaveLength(2);
+  });
+
+  it('clears the password when the user gets back to the form without pressing Back', async () => {
+    const { user } = await renderSignUpWithRouteProbe({ signUp: severalConnections });
+    await submitStart(user);
+    await chooser();
+
+    await user.click(screen.getByRole('button', { name: 'Open the start route' }));
+
+    expect(await screen.findByRole('heading', { name: 'Create your account' })).toBeInTheDocument();
+    expect(emailField()).toHaveValue(EMAIL);
+    expect(passwordField()).toHaveValue('');
   });
 
   it('goes back to the form with the email kept and the password cleared, and shows the chooser again on Continue', async () => {

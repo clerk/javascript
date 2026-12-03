@@ -363,6 +363,13 @@ export function useSignUpController(
 
   useRouteGuard({ route, go }, correctedRoute);
 
+  const leaveForm = (target: SignUpRoute) => {
+    details.clearPassword();
+    if (route !== target) {
+      go(target);
+    }
+  };
+
   // A screen's action keeps running after the flow hides, and may hold the `next` from when it mounted.
   const next = (result: SignUpCreateResult) => {
     if (isHiddenNow.current) {
@@ -398,15 +405,12 @@ export function useSignUpController(
     }
     if (result.type === 'enterprise_connections') {
       sendActivity({ type: 'CHOOSE_CONNECTION', connections: result.connections });
-      if (route !== 'enterpriseConnections') {
-        go('enterpriseConnections');
-      }
+      leaveForm('enterpriseConnections');
       return;
     }
     const nextRoute = routeFor(result, route);
     if (nextRoute) {
-      details.clearPassword();
-      go(nextRoute);
+      leaveForm(nextRoute);
     }
     if (nextRoute === 'enterpriseConnections') {
       sendActivity({ type: 'START_ENTERPRISE_SSO' });
@@ -487,7 +491,6 @@ export function useSignUpController(
           await new Promise(resolve => setTimeout(resolve, REDIRECT_HOLD_MS));
         }),
       onCancel: () => {
-        details.clearPassword();
         go('start');
         sendActivity({ type: 'CANCEL_CONNECTIONS' });
         connectionActions.reset();
