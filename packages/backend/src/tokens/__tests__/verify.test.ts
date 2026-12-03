@@ -189,6 +189,16 @@ describe('tokens.verify(token, options)', () => {
       expect(data).toEqual(mockJwtPayload);
     });
 
+    it('verifies with a bare base64 SPKI body without BEGIN and END lines', async () => {
+      const { publicPem, token } = await getRsa3072();
+      const bareBody = publicPem.replace(/-----(BEGIN|END) PUBLIC KEY-----|\n/g, '');
+
+      const { data, errors } = await verifyToken(token, { jwtKey: bareBody });
+
+      expect(errors).toBeUndefined();
+      expect(data).toEqual(mockJwtPayload);
+    });
+
     it('verifies only the token signed by the key of the provided PEM when the kid is the same', async () => {
       const { publicPem, token } = await getRsa3072();
 
