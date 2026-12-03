@@ -18,6 +18,18 @@
   }
 }
 
+@utility glass {
+  background-color: color-mix(in oklab, var(--color-background) 40%, transparent);
+  box-shadow:
+    0 0 0 1px light-dark(rgb(0 0 0 / 0.08), rgb(255 255 255 / 0.1)),
+    0 1px 1px rgb(0 0 0 / 0.04),
+    0 2px 4px -1px rgb(0 0 0 / 0.06),
+    0 8px 16px -4px rgb(0 0 0 / 0.08),
+    0 24px 48px -12px rgb(0 0 0 / 0.16),
+    inset 0 1px 0 light-dark(rgb(255 255 255 / 0.6), rgb(255 255 255 / 0.06));
+  backdrop-filter: blur(6px) saturate(1.5);
+}
+
 @utility fade-eased {
   --fade-direction: to bottom;
   --fade-from: 0%;

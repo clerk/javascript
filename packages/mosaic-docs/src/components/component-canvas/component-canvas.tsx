@@ -164,6 +164,7 @@ export function ComponentCanvas({ className }: { className?: string }) {
     <div
       ref={viewportRef}
       aria-hidden
+      data-brand-stage
       data-pending={measured ? undefined : ''}
       className={`group/canvas data-dragging:cursor-grabbing cursor-grab touch-pan-y select-none overflow-hidden ${className ?? ''}`}
     >
@@ -190,6 +191,7 @@ export function ComponentCanvas({ className }: { className?: string }) {
                   href={`/docs/components/${tile.slug}`}
                   tabIndex={-1}
                   draggable={false}
+                  data-brand-wave={'brand' in tile ? '' : undefined}
                   style={{
                     gridColumn: `span ${tile.columns}`,
                     gridRow: `span ${tile.rows}`,

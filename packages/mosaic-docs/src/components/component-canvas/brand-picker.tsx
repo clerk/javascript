@@ -1,6 +1,8 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { type ChangeEvent, useEffect, useRef, useState } from 'react';
+
+import { brandWave } from './brand-wave';
 
 const brands = [
   { name: 'Default', value: null },
@@ -13,24 +15,35 @@ type Brand = (typeof brands)[number];
 
 export function BrandPicker({ className }: { className?: string }) {
   const [brand, setBrand] = useState<Brand>(brands[0]);
+  const cancelWave = useRef<() => void>(() => {});
 
-  useEffect(() => {
-    if (!brand.value) {
+  useEffect(
+    () => () => {
+      cancelWave.current();
+      applyBrand(brands[0]);
+    },
+    [],
+  );
+
+  const select = (next: Brand, event: ChangeEvent<HTMLInputElement>) => {
+    setBrand(next);
+    cancelWave.current();
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      applyBrand(next);
       return;
     }
-    const root = document.documentElement.style;
-    root.setProperty('--cl-color-brand', brand.value);
-    root.setProperty('--cl-color-brand-foreground', 'oklch(1 0 0)');
-    return () => {
-      root.removeProperty('--cl-color-brand');
-      root.removeProperty('--cl-color-brand-foreground');
-    };
-  }, [brand]);
+    const swatch = event.currentTarget.parentElement?.getBoundingClientRect();
+    const origin = swatch ? { x: swatch.left + swatch.width / 2, y: swatch.top + swatch.height / 2 } : { x: 0, y: 0 };
+    const stage = document.querySelector<HTMLElement>('[data-brand-stage]');
+    if (!stage) {
+      applyBrand(next);
+      return;
+    }
+    cancelWave.current = brandWave(stage, origin, () => applyBrand(next));
+  };
 
   return (
-    <fieldset
-      className={`bg-background/40 flex min-w-0 items-center gap-1.5 rounded-full p-1.5 shadow-[0_0_0_1px_light-dark(rgb(0_0_0/0.08),rgb(255_255_255/0.1)),0_1px_1px_rgb(0_0_0/0.04),0_2px_4px_-1px_rgb(0_0_0/0.06),0_8px_16px_-4px_rgb(0_0_0/0.08),0_24px_48px_-12px_rgb(0_0_0/0.16),inset_0_1px_0_light-dark(rgb(255_255_255/0.6),rgb(255_255_255/0.06))] backdrop-blur-xl backdrop-saturate-150 ${className ?? ''}`}
-    >
+    <fieldset className={`glass flex min-w-0 items-center gap-1.5 rounded-full p-1.5 ${className ?? ''}`}>
       <legend className='sr-only'>Brand color</legend>
       {brands.map(option => (
         <label
@@ -43,7 +56,7 @@ export function BrandPicker({ className }: { className?: string }) {
             name='brand'
             aria-label={option.name}
             checked={option === brand}
-            onChange={() => setBrand(option)}
+            onChange={event => select(option, event)}
             className='peer sr-only'
           />
           <svg
@@ -64,4 +77,15 @@ export function BrandPicker({ className }: { className?: string }) {
       ))}
     </fieldset>
   );
+}
+
+function applyBrand(brand: Brand) {
+  const root = document.documentElement.style;
+  if (brand.value) {
+    root.setProperty('--cl-color-brand', brand.value);
+    root.setProperty('--cl-color-brand-foreground', 'oklch(1 0 0)');
+  } else {
+    root.removeProperty('--cl-color-brand');
+    root.removeProperty('--cl-color-brand-foreground');
+  }
 }
