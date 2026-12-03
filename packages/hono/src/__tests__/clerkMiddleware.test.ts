@@ -272,6 +272,8 @@ describe('clerkMiddleware()', () => {
       { flags: { CLERK_TELEMETRY_DISABLED: '1', CLERK_TELEMETRY_DEBUG: '1' }, isEnabled: false, isDebug: true },
       { flags: { CLERK_TELEMETRY_DISABLED: 'false', CLERK_TELEMETRY_DEBUG: 'false' }, isEnabled: true, isDebug: false },
     ])('reads telemetry flags $flags from Cloudflare Workers bindings', async ({ flags, isEnabled, isDebug }) => {
+      vi.stubEnv('CLERK_TELEMETRY_DISABLED', '');
+      vi.stubEnv('CLERK_TELEMETRY_DEBUG', '');
       vi.stubGlobal('navigator', { userAgent: 'Cloudflare-Workers' });
       authenticateRequestMock.mockResolvedValueOnce({
         headers: new Headers(),
