@@ -63,7 +63,7 @@ const PlotStateContext = React.createContext<PlotState | null>(null);
 type FrameProps = ChartFrameProps &
   Readonly<{
     chart: ChartInstance;
-    style: ChartStyle;
+    chartStyle: ChartStyle;
     registerAxis: (axis: ChartAxis) => () => void;
     forwardedRef: React.ForwardedRef<HTMLDivElement>;
   }>;
@@ -74,7 +74,7 @@ type FrameProps = ChartFrameProps &
  */
 export function ChartFrame({
   chart,
-  style,
+  chartStyle: style,
   registerAxis,
   forwardedRef,
   'aria-label': ariaLabel,

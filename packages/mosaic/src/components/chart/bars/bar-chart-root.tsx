@@ -69,7 +69,7 @@ export const BarChartRoot = React.forwardRef<HTMLDivElement, BarChartRootProps<u
       <ChartFrame
         {...frame}
         chart={chart}
-        style={style}
+        chartStyle={style}
         registerAxis={registerAxis}
         forwardedRef={ref}
       />
