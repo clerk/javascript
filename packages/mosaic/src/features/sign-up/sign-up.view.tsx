@@ -24,7 +24,7 @@ export function SignUpView(props: SignUpViewProps) {
 
   return (
     <Card.Root
-      align='center'
+      density='relaxed'
       renderBranding={props.renderBranding}
     >
       <Flow.Root

@@ -118,7 +118,7 @@ export function SignInView({
   };
 
   return (
-    <Card.Root align='center'>
+    <Card.Root density='relaxed'>
       <Flow.Root
         value={stepKey(step)}
         direction={direction}
