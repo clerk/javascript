@@ -1,5 +1,5 @@
 import { inertProps } from '@clerk/shared/inert';
-import { AuthProviderIcon } from '../../../blocks/auth';
+import { ProviderIcon } from '../../../blocks/provider-icon';
 import { useMergeRefs } from '@floating-ui/react';
 import * as stylex from '@stylexjs/stylex';
 import type { Ref } from 'react';
@@ -246,7 +246,7 @@ function SignUpProviders({
         {providers.map(provider => (
           <ProviderButton
             key={provider.id}
-            icon={<AuthProviderIcon provider={provider} />}
+            icon={<ProviderIcon {...provider} />}
             longLabel={fill(m.form.socialButton, { provider: provider.name })}
             shortLabel={provider.name}
             isPending={pendingProviderId === provider.id}

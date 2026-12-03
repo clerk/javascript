@@ -1,5 +1,5 @@
 import { useMergeRefs } from '@floating-ui/react';
-import { AuthProviderIcon } from '../../../blocks/auth';
+import { ProviderIcon } from '../../../blocks/provider-icon';
 import * as stylex from '@stylexjs/stylex';
 import type { Ref } from 'react';
 
@@ -67,7 +67,7 @@ export function SignInAlternativeMethods({
               {socialProviders.map(provider => (
                 <ProviderButton
                   key={provider.id}
-                  icon={<AuthProviderIcon provider={provider} />}
+                  icon={<ProviderIcon {...provider} />}
                   longLabel={fill(m.start.socialButton, { provider: provider.name })}
                   shortLabel={provider.name}
                   isPending={pendingProviderId === provider.id}

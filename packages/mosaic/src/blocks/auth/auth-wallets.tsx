@@ -1,5 +1,5 @@
 import { useMergeRefs } from '@floating-ui/react';
-import { AuthProviderIcon } from './auth-provider-icon';
+import { ProviderIcon } from '../provider-icon';
 import * as stylex from '@stylexjs/stylex';
 import type { ReactNode, Ref } from 'react';
 
@@ -91,7 +91,7 @@ export function AuthWallets({
             <ProviderButton
               key={wallet.id}
               ref={index === 0 ? firstRef : undefined}
-              icon={<AuthProviderIcon provider={wallet} />}
+              icon={<ProviderIcon {...wallet} />}
               longLabel={wallets.length === 1 ? fill(messages.continueWith, { wallet: wallet.name }) : wallet.name}
               shortLabel={wallet.name}
               isPending={pendingWalletId === wallet.id}

@@ -1,5 +1,5 @@
 import { inertProps } from '@clerk/shared/inert';
-import { AuthProviderIcon } from '../../../blocks/auth';
+import { ProviderIcon } from '../../../blocks/provider-icon';
 import { useMergeRefs } from '@floating-ui/react';
 import * as stylex from '@stylexjs/stylex';
 import React, { type Ref } from 'react';
@@ -420,7 +420,7 @@ function SignInProviders({
   const providerButton = (provider: SignInProvider, badge?: string) => (
     <ProviderButton
       key={provider.id}
-      icon={<AuthProviderIcon provider={provider} />}
+      icon={<ProviderIcon {...provider} />}
       longLabel={fill(m.start.socialButton, { provider: provider.name })}
       shortLabel={provider.name}
       badge={badge}

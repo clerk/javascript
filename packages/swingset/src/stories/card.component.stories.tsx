@@ -1,4 +1,4 @@
-import { AuthProviderIcon } from '@clerk/mosaic/blocks/auth';
+import { ProviderIcon } from '@clerk/mosaic/blocks/provider-icon';
 import { Avatar } from '@clerk/mosaic/components/avatar';
 import { Button } from '@clerk/mosaic/components/button';
 import type { CardProps } from '@clerk/mosaic/components/card';
@@ -95,7 +95,7 @@ export function Default(props: Record<string, unknown>) {
           {PROVIDERS.map(provider => (
             <ProviderButton
               key={provider.name}
-              icon={<AuthProviderIcon provider={provider} />}
+              icon={<ProviderIcon {...provider} />}
               longLabel={`Continue with ${provider.name}`}
               shortLabel={provider.name}
             />

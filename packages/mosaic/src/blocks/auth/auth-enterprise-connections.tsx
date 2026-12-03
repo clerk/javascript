@@ -1,5 +1,5 @@
 import { useMergeRefs } from '@floating-ui/react';
-import { AuthProviderIcon } from './auth-provider-icon';
+import { ProviderIcon } from '../provider-icon';
 import type { Ref } from 'react';
 
 import { Button } from '../../components/button';
@@ -62,7 +62,7 @@ export function AuthEnterpriseConnections({
             <ProviderButton
               key={connection.id}
               ref={index === 0 ? firstRef : undefined}
-              icon={<AuthProviderIcon provider={connection} />}
+              icon={<ProviderIcon {...connection} />}
               longLabel={connection.name}
               shortLabel={connection.name}
               isPending={pendingConnectionId === connection.id}
