@@ -84,8 +84,9 @@ describe('Profile with an active organization', () => {
     await user.type(screen.getByRole('combobox', { name: 'Search' }), 'bypass');
     await user.click(screen.getByRole('option', { name: 'SSO bypass' }));
 
-    const heading = await screen.findByRole('heading', { name: 'SSO bypass' });
-    await waitFor(() => expect(heading.closest('.cl-profile-search-target')).toHaveFocus());
+    await waitFor(() =>
+      expect(screen.getByRole('heading', { name: 'SSO bypass' }).closest('.cl-profile-search-target')).toHaveFocus(),
+    );
   });
 
   it('brings a section marked with Profile.SearchTarget into view', async () => {

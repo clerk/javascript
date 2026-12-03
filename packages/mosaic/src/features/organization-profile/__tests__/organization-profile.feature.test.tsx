@@ -292,8 +292,9 @@ describe('OrganizationProfile', () => {
     );
 
     expect(profileNav().getByRole('tab', { name: 'Security' })).toHaveAttribute('aria-selected', 'true');
-    const heading = await screen.findByRole('heading', { name: 'SSO bypass' });
-    await waitFor(() => expect(heading.closest('.cl-profile-search-target')).toHaveFocus());
+    await waitFor(() =>
+      expect(screen.getByRole('heading', { name: 'SSO bypass' }).closest('.cl-profile-search-target')).toHaveFocus(),
+    );
   });
 
   it('does not find SSO bypass without permission to manage it', async () => {
