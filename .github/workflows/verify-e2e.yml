@@ -14,9 +14,33 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  changes:
+    name: Check whether the device tests changed
+    if: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      expo-native: ${{ steps.changed.outputs.expo-native }}
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4.4.0
+        with:
+          persist-credentials: false
+          fetch-depth: 2 # The pull request merge commit and its parents, to see what the PR changes
+          fetch-tags: false
+          show-progress: false
+
+      - name: Check whether the device tests or their workflow changed
+        id: changed
+        run: |
+          if ! git diff --quiet HEAD^1 HEAD -- integration/expo-native .github/workflows/verify-e2e.yml; then
+            echo "expo-native=true" >> "$GITHUB_OUTPUT"
+          fi
+
   e2e-tests:
     name: Device tests (${{ matrix.platform }})
-    if: ${{ github.event_name == 'workflow_dispatch' || (github.head_ref == 'changeset-release/main' && github.event.pull_request.head.repo.full_name == github.repository) }}
+    needs: changes
+    if: ${{ !cancelled() && (github.event_name == 'workflow_dispatch' || (github.event.pull_request.head.repo.full_name == github.repository && (github.head_ref == 'changeset-release/main' || needs.changes.outputs.expo-native == 'true'))) }}
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 75
     permissions:
