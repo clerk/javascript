@@ -47,7 +47,7 @@ export function UserProfileEmailSectionView({
   ) : undefined;
 
   return (
-    <Section.Root>
+    <Section.Root searchId='email'>
       <UserProfileContactListRowView
         rowRef={rowRef}
         triggerRef={registerTrigger}

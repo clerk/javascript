@@ -201,6 +201,10 @@ export const styles = stylex.create({
     lineHeight: typeScaleVars['--cl-text-xs-leading'],
   },
 
+  navListHidden: {
+    display: 'none',
+  },
+
   navItem: {
     borderColor: 'transparent',
     borderRadius: radiusVars['--cl-radius-md'],
@@ -286,8 +290,11 @@ export const styles = stylex.create({
 
   contentPanel: {
     flex: '1',
+    insetInline: 0,
     display: { default: 'flex', ':where([hidden])': 'none' },
     flexDirection: 'column',
+    insetBlockStart: 0,
+    position: { default: null, ':where([data-closed])': 'absolute' },
     minHeight: 0,
   },
 
@@ -364,6 +371,7 @@ export const styles = stylex.create({
   contentBody: {
     marginInline: 'auto',
     maxInlineSize: CONTENT_MAX_WIDTH,
+    position: 'relative',
   },
 });
 

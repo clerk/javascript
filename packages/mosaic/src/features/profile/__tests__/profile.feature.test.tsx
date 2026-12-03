@@ -7,6 +7,7 @@ import { openDialog } from '../../../__tests__/feature/dialog';
 import { serveFapi } from '../../../__tests__/feature/fake-fapi';
 import {
   fapiClient,
+  fapiEnterpriseConnection,
   fapiEnvironment,
   fapiMembership,
   fapiOrganization,
@@ -37,11 +38,13 @@ describe('Profile with an active organization', () => {
     userAPIKeysEnabled = false,
     orgAPIKeysEnabled = false,
     activeOrganizationId = acme.id,
+    enterpriseConnections = [],
   }: {
     permissions?: string[];
     userAPIKeysEnabled?: boolean;
     orgAPIKeysEnabled?: boolean;
     activeOrganizationId?: string | null;
+    enterpriseConnections?: ReturnType<typeof fapiEnterpriseConnection>[];
   } = {}) {
     const memberships = [fapiMembership(acme, { permissions })];
     const user = fapiUser({ id: 'user_1', organization_memberships: memberships });
@@ -51,6 +54,7 @@ describe('Profile with an active organization', () => {
       }),
       client: fapiClient([fapiSession({ id: 'sess_1', user, last_active_organization_id: activeOrganizationId })]),
       memberships,
+      enterpriseConnections,
     });
   }
 
@@ -67,6 +71,52 @@ describe('Profile with an active organization', () => {
     await renderWithClerk(<Profile />);
     expect(tabsDescribedBy('Account')).toEqual(['Account', 'Security']);
     expect(tabsDescribedBy('Organization')).toEqual(['General', 'Members']);
+  });
+
+  it('finds the sections of the organization pages', async () => {
+    serveWithOrganization({
+      permissions: ['org:sys_entconns_sso_bypass:manage'],
+      enterpriseConnections: [fapiEnterpriseConnection({ id: 'ent_1', organization_id: acme.id })],
+    });
+    const user = userEvent.setup();
+    await renderWithClerk(<Profile showSearch />);
+
+    await user.type(screen.getByRole('combobox', { name: 'Search' }), 'bypass');
+    await user.click(screen.getByRole('option', { name: 'SSO bypass' }));
+
+    await waitFor(() =>
+      expect(screen.getByRole('heading', { name: 'SSO bypass' }).closest('.cl-profile-search-target')).toHaveFocus(),
+    );
+  });
+
+  it('brings a section marked with Profile.SearchTarget into view', async () => {
+    serveWithOrganization();
+    const user = userEvent.setup();
+    await renderWithClerk(
+      <Profile
+        showSearch
+        customPages={[
+          {
+            path: 'usage',
+            label: 'Usage',
+            search: [{ id: 'quota', label: 'Quota' }],
+            content: (
+              <Profile.SearchTarget
+                id='quota'
+                render={<section />}
+              >
+                <h3>Quota</h3>
+              </Profile.SearchTarget>
+            ),
+          },
+        ]}
+      />,
+    );
+
+    await user.type(screen.getByRole('combobox', { name: 'Search' }), 'quota');
+    await user.click(screen.getByRole('option', { name: 'Quota' }));
+
+    expect(screen.getByRole('heading', { name: 'Quota' }).parentElement).toHaveFocus();
   });
 
   it('lists only the organization pages the user may see', async () => {

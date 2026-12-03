@@ -2,6 +2,7 @@
 
 import type { ReactNode } from 'react';
 
+import { SearchTarget } from '../../components/profile';
 import { MosaicRoutingScope } from '../../routing/routing-scope';
 import type { RoutingMode } from '../../routing/use-mosaic-location';
 import type { APIKeysPageProps } from '../api-keys/api-keys-table';
@@ -28,6 +29,7 @@ import type { UserProfileViewProps } from '../user-profile/user-profile.view';
 import { UserProfileView } from '../user-profile/user-profile.view';
 import { UserProfileApiKeysPanel } from '../user-profile/user-profile-api-keys-panel';
 import { UserProfileProfilePanel } from '../user-profile/user-profile-profile-panel';
+import { useUserProfileSearchModel } from '../user-profile/user-profile-search.model';
 import { UserProfileSecurityPanel } from '../user-profile/user-profile-security-panel';
 import { useUserProfileUserModel } from '../user-profile/user-profile-user.model';
 
@@ -72,6 +74,12 @@ export type ProfileProps =
  * ```tsx
  * <Profile mode='user' />
  * <Profile mode='organization' afterLeaveOrganizationUrl='/organizations' />
+ * ```
+ *
+ * @example
+ * `showSearch` adds a search field above the navigation that finds pages, and the sections on them.
+ * ```tsx
+ * <Profile showSearch />
  * ```
  *
  * @example
@@ -122,6 +130,8 @@ export function Profile(props: ProfileProps): ReactNode {
   );
 }
 
+Profile.SearchTarget = SearchTarget;
+
 function withUserDefaults(
   props: UserProfileProps,
   defaults: Pick<
@@ -137,8 +147,9 @@ function withUserDefaults(
     path = defaults.path,
     routing = defaults.routing,
     fallback,
+    showSearch,
   } = props;
-  return { customPages, pageOrder, additionalOAuthScopes, apiKeysProps, path, routing, fallback };
+  return { customPages, pageOrder, additionalOAuthScopes, apiKeysProps, path, routing, fallback, showSearch };
 }
 
 function withOrganizationDefaults<Props extends NonNullable<CombinedProfileProps['organizationProfileProps']>>(
@@ -163,10 +174,12 @@ export function UserProfileSurface({
   routing = 'virtual',
   additionalOAuthScopes,
   fallback,
+  showSearch,
   apiKeysProps: { hide: hideAPIKeys = false, ...apiKeysProps } = {},
 }: CombinedProfileProps & { combined: boolean }) {
   const model = useUserProfileUserModel();
   const builtInPages = useUserProfilePages();
+  const searchSections = useUserProfileSearchModel();
 
   if (model.status === 'loading') {
     return fallback ?? null;
@@ -181,6 +194,8 @@ export function UserProfileSurface({
     routing,
     customPages,
     pageOrder,
+    showSearch,
+    searchSections,
     pages: {
       account: <UserProfileProfilePanel />,
       security: <UserProfileSecurityPanel />,
@@ -244,7 +259,12 @@ function CombinedUserProfileView({
   const model = useOrganizationProfileModel();
   const organization =
     model.status === 'ready'
-      ? { pages: organizationProfilePanels(model.pages, apiKeysProps), customPages, pageOrder }
+      ? {
+          pages: organizationProfilePanels(model.pages, apiKeysProps),
+          searchSections: model.searchSections,
+          customPages,
+          pageOrder,
+        }
       : undefined;
   const pageIds = model.status === 'loading' ? undefined : userProfilePageIds({ ...viewProps, organization });
   const { activePage, onPageChange, scope } = useProfilePagesController(pageIds, {
@@ -281,6 +301,7 @@ export function OrganizationProfileSurface({
   routing = 'virtual',
   afterLeaveOrganizationUrl,
   fallback,
+  showSearch,
   apiKeysProps,
 }: OrganizationProfileProps) {
   const model = useOrganizationProfileModel();
@@ -306,7 +327,9 @@ export function OrganizationProfileSurface({
           onPageChange={onPageChange}
           customPages={customPages}
           pageOrder={pageOrder}
+          showSearch={showSearch}
           pages={pages}
+          searchSections={model.status === 'ready' ? model.searchSections : undefined}
         />
       </MosaicRoutingScope>
     </OrganizationProfileProvider>

@@ -2,14 +2,14 @@ import { useOrganization } from '@clerk/shared/react';
 
 import { useMosaicEnvironment } from '../../hooks/use-mosaic-environment';
 import { useAPIKeysAccess } from '../api-keys/api-keys-table.model';
-import type { OrganizationProfilePageId } from './organization-profile.types';
+import type { OrganizationProfilePageId, OrganizationProfileSearchSections } from './organization-profile.types';
 import { useMembersPanelAccessModel } from './organization-profile-members-panel/organization-profile-members-panel.model';
 import { useSecurityPanelAccessModel } from './organization-profile-security-panel/organization-profile-security-panel-access.model';
 
 export type OrganizationProfileModel =
   | { status: 'loading' }
   | { status: 'hidden' }
-  | { status: 'ready'; pages: OrganizationProfilePageId[] };
+  | { status: 'ready'; pages: OrganizationProfilePageId[]; searchSections: OrganizationProfileSearchSections };
 
 export function useOrganizationProfileModel(): OrganizationProfileModel {
   const { isLoaded, organization } = useOrganization();
@@ -35,5 +35,9 @@ export function useOrganizationProfileModel(): OrganizationProfileModel {
   if (apiKeysAccess.isAvailable) {
     pages.push('apiKeys');
   }
-  return { status: 'ready', pages };
+  const searchSections: OrganizationProfileSearchSections = {
+    general: ['profile', 'danger'],
+    security: securityAccess.status === 'ready' && securityAccess.canManageSSOBypass ? ['ssoBypass'] : [],
+  };
+  return { status: 'ready', pages, searchSections };
 }
