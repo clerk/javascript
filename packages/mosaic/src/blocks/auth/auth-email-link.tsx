@@ -1,7 +1,6 @@
 import { useMergeRefs } from '@floating-ui/react';
 import type { Ref } from 'react';
 
-import { Banner } from '../../components/banner';
 import { Button } from '../../components/button';
 import { Card } from '../../components/card';
 import { useFlowAutoFocus } from '../../primitives/flow/flow-step-context';
@@ -68,19 +67,13 @@ export function AuthEmailLink({
           </Card.Description>
         ) : null}
       </Card.Header>
+      <Card.Banner color='warning'>{notice}</Card.Banner>
       <Card.Banner
         role='alert'
         color='negative'
       >
         {globalErrorMessage}
       </Card.Banner>
-      {notice ? (
-        <Card.Content>
-          <Banner.Root color='warning'>
-            <Banner.Label>{notice}</Banner.Label>
-          </Banner.Root>
-        </Card.Content>
-      ) : null}
       {onCancel ? (
         <Card.Actions>
           <Button

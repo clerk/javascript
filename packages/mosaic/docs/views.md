@@ -78,7 +78,7 @@ The controller owns the form with `useForm`, including what `canSubmit` allows, 
 
 - **Wiring:** `Card.Content render={<Form id={form.id} onSubmit={form.handleSubmit} />}` holds the fields, and `Card.Actions` holds the cancel `Button` and a `SubmitButton form={form.id}` with `isPending={form.isSubmitting}`, `disabled={!form.canSubmit}` and `focusableWhenDisabled`.
 - **Fields:** `Field.Root` takes `disabled={form.isSubmitting}` and `invalid` from the field's feedback, and the input spreads `form.register(name)`.
-- **Errors:** a form-level error goes in `Card.Banner role='alert'`, and a field error in `Field.Feedback`.
+- **Errors:** a form-level error goes in `Card.Banner role='alert'`, and a field error in `Field.Feedback`. A warning about the whole step, such as a new-device notice, goes in its own `Card.Banner color='warning'` above the error banner, without `role='alert'` (`verification-code.tsx`).
 - **Focus:** `initialFocus` on `Dialog.Popup` covers the step a dialog opens on, and `useFlowAutoFocus` covers each step entered after it. A field that can be either uses both.
 - **Closing while pending:** the controller's `onOpenChange` ignores the close, and the view does not guard it again.
 - **No values to submit:** a step with no values does not need `useForm` (`CopyKeyStep` uses `Form` only so Enter copies the key).

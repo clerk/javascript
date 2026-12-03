@@ -2,7 +2,6 @@ import { useMergeRefs } from '@floating-ui/react';
 import type { FormEvent, ReactNode, Ref } from 'react';
 import { useId } from 'react';
 
-import { Banner } from '../../components/banner';
 import { Button, SubmitButton } from '../../components/button';
 import { Card } from '../../components/card';
 import { Field } from '../../components/field';
@@ -79,6 +78,7 @@ export function VerificationCode({
         <Card.Description>{messages.description}</Card.Description>
         {identity}
       </Card.Header>
+      <Card.Banner color='warning'>{notice}</Card.Banner>
       <Card.Banner
         role='alert'
         color='negative'
@@ -129,11 +129,6 @@ export function VerificationCode({
             ) : null}
           </Field.Root>
         </Form>
-        {notice ? (
-          <Banner.Root color='warning'>
-            <Banner.Label>{notice}</Banner.Label>
-          </Banner.Root>
-        ) : null}
       </Card.Content>
       <Card.Actions layout='column'>
         <SubmitButton
