@@ -199,6 +199,32 @@ describe('tokens.verify(token, options)', () => {
       expect(data).toEqual(mockJwtPayload);
     });
 
+    it.each([
+      ['double quotes', (pem: string) => `"${pem.replace(/\n/g, '\\n')}"`],
+      ['single quotes', (pem: string) => `'${pem.replace(/\n/g, '\\n')}'`],
+      [
+        'a base64url body',
+        (pem: string) =>
+          pem
+            .replace(/-----(BEGIN|END) PUBLIC KEY-----|\n|=/g, '')
+            .replace(/\+/g, '-')
+            .replace(/\//g, '_'),
+      ],
+    ])('verifies with a jwtKey in %s', async (_label, format) => {
+      const { publicPem, token } = await getRsa3072();
+
+      const { data, errors } = await verifyToken(token, { jwtKey: format(publicPem) });
+
+      expect(errors).toBeUndefined();
+      expect(data).toEqual(mockJwtPayload);
+    });
+
+    it('rejects the token with an invalid signature for a jwtKey that cannot be imported', async () => {
+      const { errors } = await verifyToken(mockJwt, { jwtKey: 'not-a-public-key' });
+
+      expect(errors?.[0].reason).toBe('token-invalid-signature');
+    });
+
     it('verifies only the token signed by the key of the provided PEM when the kid is the same', async () => {
       const { publicPem, token } = await getRsa3072();
 
