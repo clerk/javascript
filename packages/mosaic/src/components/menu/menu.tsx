@@ -23,6 +23,7 @@ import { useRender } from '../../primitives/utils';
 import type { MosaicComponentProps, MosaicStyleProps } from '../../props';
 import { mergeStyleProps, themeProps } from '../../props';
 import { focusOutline } from '../../styles/focus-outline.styles';
+import { listItem } from '../../styles/list-item.styles';
 import { reset } from '../../styles/reset.styles';
 import { truncationStyles } from '../../styles/typography.styles';
 import { Button } from '../button';
@@ -133,7 +134,7 @@ export const MenuMedia = React.forwardRef<HTMLSpanElement, MenuMediaProps>(funct
     render,
     ref,
     props: {
-      ...mergeStyleProps(themeProps('menu-item-media'), stylex.props(reset.base, slots.media.base, xstyle), rest),
+      ...mergeStyleProps(themeProps('menu-item-media'), stylex.props(reset.base, listItem.media, xstyle), rest),
     },
   });
 });
@@ -157,7 +158,7 @@ export const MenuLabel = React.forwardRef<HTMLSpanElement, MenuLabelProps>(funct
     props: {
       ...mergeStyleProps(
         themeProps('menu-item-label'),
-        stylex.props(reset.base, slots.label.base, truncationStyles.singleLine, xstyle),
+        stylex.props(reset.base, listItem.label, truncationStyles.singleLine, xstyle),
         rest,
       ),
     },
@@ -193,6 +194,7 @@ export const MenuItem = React.forwardRef<HTMLButtonElement, MenuItemProps>(funct
         stylex.props(
           reset.base,
           focusOutline.visible,
+          listItem.base,
           slots.item.base,
           color === 'negative' && slots.item.negative,
           xstyle,
@@ -222,7 +224,7 @@ export const MenuCheckboxItem = React.forwardRef<HTMLButtonElement, MenuCheckbox
         ref={ref}
         {...mergeStyleProps(
           themeProps('menu-checkbox-item'),
-          stylex.props(reset.base, focusOutline.visible, slots.item.base, xstyle),
+          stylex.props(reset.base, focusOutline.visible, listItem.base, slots.item.base, xstyle),
           rest,
         )}
       />
@@ -267,7 +269,7 @@ export const MenuRadioItem = React.forwardRef<HTMLButtonElement, MenuRadioItemPr
       ref={ref}
       {...mergeStyleProps(
         themeProps('menu-radio-item'),
-        stylex.props(reset.base, focusOutline.visible, slots.item.base, xstyle),
+        stylex.props(reset.base, focusOutline.visible, listItem.base, slots.item.base, xstyle),
         rest,
       )}
     />
@@ -299,7 +301,7 @@ export const MenuCheckboxItemIndicator = React.forwardRef<HTMLSpanElement, MenuC
         }
         {...mergeStyleProps(
           themeProps('menu-checkbox-item-indicator'),
-          stylex.props(reset.base, menuIndicatorScope, slots.indicator.base, xstyle),
+          stylex.props(reset.base, menuIndicatorScope, listItem.media, slots.indicator.base, xstyle),
           rest,
         )}
       >
@@ -339,7 +341,7 @@ export const MenuRadioItemIndicator = React.forwardRef<HTMLSpanElement, MenuRadi
         }
         {...mergeStyleProps(
           themeProps('menu-radio-item-indicator'),
-          stylex.props(reset.base, menuIndicatorScope, slots.indicator.base, xstyle),
+          stylex.props(reset.base, menuIndicatorScope, listItem.media, slots.indicator.base, xstyle),
           rest,
         )}
       >
