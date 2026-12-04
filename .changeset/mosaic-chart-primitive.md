@@ -16,5 +16,3 @@ const chart = Chart.useBarChart({ data, series, index });
   <Chart.XAxis>{ticks => ticks.map(tick => <Chart.XTick key={tick.key} tick={tick} />)}</Chart.XAxis>
 </Chart.Root>;
 ```
-
-`d3-scale` and `d3-shape` are new dependencies of `@clerk/mosaic/primitives/chart`.

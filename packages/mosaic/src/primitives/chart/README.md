@@ -2,7 +2,7 @@
 
 Headless charts. A chart-type hook owns the layout and selection and returns a chart object. `Chart.Root` takes any chart object, and the parts render from it. The shared parts draw the root, grid, axes, Y lines, and pointer and keyboard selection with its cursor and tooltip. The parts emit no visual styles: style each one with `className` and `data-*` attributes.
 
-The one chart type today is stacked bars: `Chart.useBarChart` owns the layout and selection, and its marks paint the bars. D3 computes the diverging stacks and scales, Canvas paints the bars and the projection fill, and one SVG over the Canvas holds the projection outline and any `Chart.YLine`.
+The one chart type today is stacked bars: `Chart.useBarChart` owns the layout and selection, and its marks paint the bars. The hook computes the diverging stacks and scales itself, Canvas paints the bars and the projection fill, and one SVG over the Canvas holds the projection outline and any `Chart.YLine`.
 
 ## When to use
 
@@ -387,7 +387,7 @@ A lost or missing 2D context throws `Chart.CanvasRenderError`, with the original
 
 ## Dependencies and bundle size
 
-`d3-scale` and `d3-shape` compute the bar stacks and scales. Every `Chart` consumer currently bundles the bar code and d3, about 19KB gzip, even one that uses only the shared parts. The published `Chart` namespace is a single object, so webpack, Rollup and esbuild cannot drop its unused members.
+The chart has no runtime dependencies beyond Mosaic's own. `internal/scales.ts` ports the tick, nice, linear and band math from d3-array and d3-scale, and `prepareStackedBars` stacks values above and below zero as d3-shape's diverging offset does. Tests compare both with d3, which stays a dev dependency for that purpose only. Every `Chart` consumer currently bundles the bar code, even one that uses only the shared parts. The published `Chart` namespace is a single object, so webpack, Rollup and esbuild cannot drop its unused members.
 
 ## Adding a chart type
 

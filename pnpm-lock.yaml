@@ -969,12 +969,6 @@ importers:
       '@floating-ui/react':
         specifier: catalog:repo
         version: 0.27.20(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
-      d3-scale:
-        specifier: 4.0.2
-        version: 4.0.2
-      d3-shape:
-        specifier: 3.2.0
-        version: 3.2.0
     devDependencies:
       '@clerk/clerk-js':
         specifier: workspace:^
@@ -1024,6 +1018,12 @@ importers:
       bundlewatch:
         specifier: ^1.2.0
         version: 1.2.0
+      d3-scale:
+        specifier: 4.0.2
+        version: 4.0.2
+      d3-shape:
+        specifier: 3.2.0
+        version: 3.2.0
       eslint-plugin-boundaries:
         specifier: 7.3.0
         version: 7.3.0(@typescript-eslint/parser@8.58.0(eslint@9.31.0(jiti@2.7.0)(supports-color@10.2.2))(supports-color@10.2.2)(typescript@6.0.3))(eslint-import-resolver-typescript@3.10.1)(eslint@9.31.0(jiti@2.7.0)(supports-color@10.2.2))(supports-color@10.2.2)
