@@ -321,13 +321,25 @@ export interface CardActionsProps extends MosaicComponentProps<'div'> {
   layout?: CardActionsLayout;
 }
 
+/**
+ * The layout `Card.Actions` takes when it has no `layout` prop. A block rendered in cards of more
+ * than one kind reads it to order its buttons: primary first in a `column`, last in a row.
+ */
+export function useCardActionsLayout(): CardActionsLayout {
+  const card = React.useContext(CardContext);
+  if (card?.size === 'lg') {
+    return 'row-end';
+  }
+  return card?.density === 'relaxed' ? 'column' : 'row';
+}
+
 const Actions = React.forwardRef<HTMLDivElement, CardActionsProps>(function CardActions(
   { layout: layoutProp, render, xstyle, ...rest },
   ref,
 ) {
-  const card = React.useContext(CardContext);
-  const density = card?.density ?? 'default';
-  const layout = layoutProp ?? (card?.size === 'lg' ? 'row-end' : density === 'relaxed' ? 'column' : 'row');
+  const density = React.useContext(CardContext)?.density ?? 'default';
+  const defaultLayout = useCardActionsLayout();
+  const layout = layoutProp ?? defaultLayout;
   const fullWidth = layout !== 'row-end';
   const buttonDefaults = React.useMemo(() => ({ ...CONTROL_DEFAULTS[density], fullWidth }), [density, fullWidth]);
   const element = useRender({
