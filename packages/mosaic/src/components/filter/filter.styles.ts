@@ -71,9 +71,8 @@ export const styles = stylex.create({
     color: colorVars['--cl-color-foreground-secondary'],
   },
   value: {
-    overflow: 'hidden',
     flexShrink: 1,
-    textOverflow: 'ellipsis',
+    maxWidth: '16rem',
     minWidth: 0,
   },
   placeholder: {

@@ -30,4 +30,28 @@ describe('Filter', () => {
     expect(height(clear)).toBe(height(add));
     expect(fontSize(chip)).toBe(fontSize(add));
   });
+
+  it('caps a long value and cuts it with an ellipsis', () => {
+    const long = 'example.com'.repeat(20);
+    render(
+      <MosaicProvider>
+        <div style={{ width: 2000 }}>
+          <Filter.Root
+            fields={[{ id: 'email', label: 'Email', type: 'text' }]}
+            defaultValue={[{ id: 'a', field: 'email', operator: 'contains', value: long }]}
+          >
+            <Filter.Bar />
+          </Filter.Root>
+        </div>
+      </MosaicProvider>,
+    );
+
+    const value = screen.getByRole('button', { name: `Email value: ${long}` });
+    const text = value.firstElementChild;
+
+    expect(value.getBoundingClientRect().width).toBeLessThan(400);
+    expect(text).not.toBeNull();
+    expect(text && getComputedStyle(text).textOverflow).toBe('ellipsis');
+    expect(text && text.scrollWidth > text.clientWidth).toBe(true);
+  });
 });

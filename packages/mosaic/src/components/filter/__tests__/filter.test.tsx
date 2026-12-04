@@ -87,6 +87,20 @@ describe('Mosaic Filter', () => {
     expect(applied()).toEqual([['role', 'isNot', ['admin']]]);
   });
 
+  it('leads each option with a checkbox and each operator with a radio', async () => {
+    const user = userEvent.setup();
+    render(<Harness initial={[{ id: 'a', field: 'role', operator: 'is', value: ['admin'] }]} />);
+
+    await user.click(screen.getByRole('button', { name: 'Role value: Admin' }));
+    const admin = await screen.findByRole('menuitemcheckbox', { name: 'Admin' });
+    expect(admin.firstElementChild?.querySelector('.cl-checkbox')).toBeInTheDocument();
+    await user.keyboard('{Escape}');
+
+    await user.click(screen.getByRole('button', { name: 'Role operator: is' }));
+    const is = await screen.findByRole('menuitemradio', { name: 'is' });
+    expect(is.firstElementChild?.querySelector('.cl-radio')).toBeInTheDocument();
+  });
+
   it('opens a draft text filter and applies it on submit', async () => {
     const user = userEvent.setup();
     const onValueChange = vi.fn();

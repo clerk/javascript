@@ -19,13 +19,16 @@ import { mergeStyleProps, themeProps } from '../../props';
 import { focusOutline } from '../../styles/focus-outline.styles';
 import { reset } from '../../styles/reset.styles';
 import { rtl } from '../../styles/rtl.styles';
+import { truncationStyles } from '../../styles/typography.styles';
 import { formatDate } from '../../utils/format-date';
 import { Button } from '../button';
+import { Checkbox } from '../checkbox';
 import { Icon } from '../icon';
 import { Input } from '../input';
 import { Menu } from '../menu';
 import { item as menuItem } from '../menu/menu.styles';
 import { Popover } from '../popover';
+import { Radio } from '../radio';
 import { VisuallyHidden } from '../visually-hidden';
 import type { FilterContextValue, FilterUpdateOptions } from './filter.context';
 import {
@@ -488,13 +491,15 @@ function OptionItems({
           checked={picked.includes(option.value)}
           onCheckedChange={checked => onToggle(option.value, checked)}
         >
+          <Menu.CheckboxItemIndicator>
+            <Checkbox />
+          </Menu.CheckboxItemIndicator>
           {option.icon ? (
             <Menu.Media>
               <Icon glyph={option.icon} />
             </Menu.Media>
           ) : null}
           <Menu.Label>{option.label}</Menu.Label>
-          <Menu.CheckboxItemIndicator />
         </Menu.CheckboxItem>
       ))}
     </>
@@ -676,8 +681,10 @@ const ChipOperator = React.forwardRef<HTMLButtonElement, FilterChipOperatorProps
               label={m.operators[operator]}
               closeOnClick
             >
+              <Menu.RadioItemIndicator>
+                <Radio.Item />
+              </Menu.RadioItemIndicator>
               <Menu.Label>{m.operators[operator]}</Menu.Label>
-              <Menu.RadioItemIndicator />
             </Menu.RadioItem>
           ))}
         </Menu.RadioGroup>
@@ -723,7 +730,7 @@ const ChipValue = React.forwardRef<HTMLButtonElement, FilterChipValueProps>(func
       ),
       rest,
     ),
-    children: children ?? value ?? m.emptyValue,
+    children: <span {...stylex.props(truncationStyles.singleLine)}>{children ?? value ?? m.emptyValue}</span>,
   };
 
   if (field.type === 'option') {
@@ -765,16 +772,20 @@ const ChipValue = React.forwardRef<HTMLButtonElement, FilterChipValueProps>(func
               label={m.yes}
               closeOnClick
             >
+              <Menu.RadioItemIndicator>
+                <Radio.Item />
+              </Menu.RadioItemIndicator>
               <Menu.Label>{m.yes}</Menu.Label>
-              <Menu.RadioItemIndicator />
             </Menu.RadioItem>
             <Menu.RadioItem
               value='false'
               label={m.no}
               closeOnClick
             >
+              <Menu.RadioItemIndicator>
+                <Radio.Item />
+              </Menu.RadioItemIndicator>
               <Menu.Label>{m.no}</Menu.Label>
-              <Menu.RadioItemIndicator />
             </Menu.RadioItem>
           </Menu.RadioGroup>
         </Menu.Popup>
