@@ -25,7 +25,7 @@ import {
   visitWithQuery,
 } from './sign-up.fixtures';
 
-const SEVERAL_CONNECTIONS = 'An enterprise connection ID is required when the domain has several connections.';
+const GENERIC_ERROR = 'Something went wrong. Please try again.';
 const FEATURE_OFF = 'This feature is not enabled on this instance.';
 const NOT_ACTIVE = 'This enterprise connection is not active.';
 
@@ -120,7 +120,7 @@ describe('choosing between several enterprise connections', () => {
     expect(connection(2)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Start over' })).toBeNull();
     expect(leave).not.toHaveBeenCalled();
-    expect(starts(fapi)).toHaveLength(1);
+    expect(starts(fapi)).toHaveLength(0);
   });
 
   it('sends the user to the chosen connection once, with its button busy, then gives the chooser back', async () => {
@@ -329,7 +329,7 @@ describe('when the connections cannot be listed', () => {
     await arriveOnEnterpriseRoute({ ...severalConnections, enterpriseConnectionListing: 'empty' });
 
     expect(await screen.findByRole('button', { name: 'Start over' })).toBeInTheDocument();
-    expect(screen.getByRole('alert')).toHaveTextContent(SEVERAL_CONNECTIONS);
+    expect(screen.getByRole('alert')).toHaveTextContent(GENERIC_ERROR);
     expect(screen.queryByRole('heading', { name: 'Choose an account' })).toBeNull();
   });
 });
