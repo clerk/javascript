@@ -9,6 +9,7 @@ import { validate as validateComplexity } from '@clerk/shared/internal/clerk-js/
 import { createLoadZxcvbn } from '@clerk/shared/internal/clerk-js/passwords/loadZxcvbn';
 import { createValidatePasswordStrength } from '@clerk/shared/internal/clerk-js/passwords/strength';
 import { runProtectCheck } from '@clerk/shared/internal/clerk-js/protectCheckRunner';
+import { getClerkQueryParam, removeClerkQueryParam } from '@clerk/shared/internal/clerk-js/queryParams';
 import { buildTaskUrl } from '@clerk/shared/internal/clerk-js/sessionTasks';
 import type { ActiveIdentifier } from '@clerk/shared/internal/clerk-js/signUpFormFields';
 import {
@@ -64,11 +65,16 @@ export interface SignUpModelOptions {
   initialValues?: SignUpInitialValues;
   unsafeMetadata?: SignUpUnsafeMetadata;
   showOptionalFields?: boolean;
+  ticket: string | undefined;
+  clearTicket: () => void;
 }
 
 export interface SignUpAttemptModel {
   id: string | undefined;
   step: SignUpNextStep;
+  ticket: string | undefined;
+  redeemTicket: () => Promise<{ result: SignUpCreateResult; emailAddress: string }>;
+  forgetTicket: () => void;
   finalize: () => Promise<void>;
   reset: () => Promise<void>;
 }
@@ -98,7 +104,7 @@ export interface SignUpDetailsModel {
   initialIdentifier: SignUpIdentifier;
   canSwitchIdentifier: boolean;
   prefill: SignUpPrefill;
-  startFieldsFor: (identifier: SignUpIdentifier) => SignUpFields;
+  startFieldsFor: (identifier: SignUpIdentifier, form: { hasEmail: boolean }) => SignUpFields;
   continueFieldsFor: (identifier: SignUpIdentifier) => SignUpFields;
   continueCanSwitchIdentifier: boolean;
   startHiddenValuesFor: (identifier: SignUpIdentifier) => Partial<SignUpPrefill>;
@@ -106,6 +112,7 @@ export interface SignUpDetailsModel {
   continueLegalConsent?: SignUpLegalConsent;
   validatePassword: (password: string) => Promise<FieldFeedback | undefined>;
   alternativeChannels: Array<AuthProvider & { id: PhoneCodeChannel }>;
+  inTicketSignUp: boolean;
   create: (values: SignUpDetailsValues, options?: { channel?: PhoneCodeChannel }) => Promise<SignUpCreateResult>;
   update: (values: SignUpDetailsValues) => Promise<SignUpNextStep>;
 }
@@ -180,6 +187,13 @@ function blockedBy(error: ClerkError | null): AuthActionBlockedDetails | undefin
   return { title, description, linkUrl, linkText, traceId };
 }
 
+export function ticketFromUrl(): string | undefined {
+  if (typeof window === 'undefined') {
+    return undefined;
+  }
+  return getClerkQueryParam('__clerk_ticket') || getClerkQueryParam('__clerk_invitation_token') || undefined;
+}
+
 async function run(call: () => Promise<{ error: ClerkError | null }>): Promise<void> {
   const { error } = await call();
   if (error) {
@@ -191,7 +205,9 @@ export function useSignUpModel({
   initialValues = {},
   unsafeMetadata,
   showOptionalFields = false,
-}: SignUpModelOptions = {}): SignUpModel {
+  ticket,
+  clearTicket,
+}: SignUpModelOptions): SignUpModel {
   const clerk = useClerk();
   const environment = useMosaicEnvironment();
   const router = useMosaicRouter();
@@ -264,10 +280,20 @@ export function useSignUpModel({
   const isShown = (name: SignUpFieldName, required: boolean) =>
     showOptionalFields || required || (canSwitchIdentifier && (name === 'emailAddress' || name === 'phoneNumber'));
 
-  const activeFields = (identifier: SignUpIdentifier) =>
+  const inTicketSignUp = Boolean(ticket && signUp.id);
+  const phoneCodeChannels = ticket ? [] : userSettings.alternativePhoneCodeChannels;
+  const forgetTicket = () => {
+    clearTicket();
+    removeClerkQueryParam('__clerk_ticket');
+    removeClerkQueryParam('__clerk_invitation_token');
+  };
+
+  const activeFields = (identifier: SignUpIdentifier, hasEmail: boolean) =>
     determineActiveFields({
       attributes,
       activeCommIdentifierType: identifier,
+      hasTicket: Boolean(ticket),
+      hasEmail,
       isProgressiveSignUp,
       legalConsentRequired,
     });
@@ -358,7 +384,21 @@ export function useSignUpModel({
     attempt: {
       id: signUp.id,
       step,
+      ticket,
+      redeemTicket: async () => {
+        const { error } = await signUp.ticket({ ticket: ticket ?? '', unsafeMetadata });
+        if (error) {
+          const blocked = blockedBy(error);
+          if (!blocked) {
+            throw error;
+          }
+          return { result: { type: 'blocked', details: blocked }, emailAddress: '' };
+        }
+        return { result: next(signUp), emailAddress: signUp.emailAddress ?? '' };
+      },
+      forgetTicket,
       finalize: async () => {
+        forgetTicket();
         await run(() =>
           signUp.finalize({
             navigate: async ({ session: created, decorateUrl }) => {
@@ -380,7 +420,10 @@ export function useSignUpModel({
           }),
         );
       },
-      reset: () => run(() => signUp.reset()),
+      reset: () => {
+        forgetTicket();
+        return run(() => signUp.reset());
+      },
     },
     session: sessionPhase(),
     instance: {
@@ -416,11 +459,11 @@ export function useSignUpModel({
         }) ?? null,
       canSwitchIdentifier,
       prefill,
-      startFieldsFor: identifier => toViewFields(activeFields(identifier), isShown),
+      startFieldsFor: (identifier, { hasEmail }) => toViewFields(activeFields(identifier, hasEmail), isShown),
       continueFieldsFor: identifier => continueFields(signUp, identifier),
       continueCanSwitchIdentifier: missesEitherIdentifier(signUp),
       startHiddenValuesFor: identifier => {
-        const fields = activeFields(identifier);
+        const fields = activeFields(identifier, Boolean(prefill.emailAddress));
         const hidden: Partial<SignUpPrefill> = {};
         for (const name of PREFILL_NAMES) {
           const field = fields[name];
@@ -433,7 +476,8 @@ export function useSignUpModel({
       legalConsent,
       continueLegalConsent: signUp.missingFields.includes('legal_accepted') ? legalConsent : undefined,
       validatePassword,
-      alternativeChannels: userSettings.alternativePhoneCodeChannels.flatMap(channel => {
+      inTicketSignUp,
+      alternativeChannels: phoneCodeChannels.flatMap(channel => {
         const provider = getAlternativePhoneCodeProviderData(channel);
         return provider ? [{ id: channel, name: provider.name, iconUrl: iconImageUrl(channel) }] : [];
       }),
@@ -443,10 +487,9 @@ export function useSignUpModel({
           return next(signUp);
         }
         const sendOver = channel ?? preferredPhoneChannel(values.phoneNumber);
-        const result = await signUp.create({
-          ...params,
-          ...(sendOver ? { strategy: 'phone_code' as const, channel: sendOver } : {}),
-        });
+        const invitation = ticket ? { strategy: 'ticket' as const, ticket } : undefined;
+        const phoneCode = sendOver ? { strategy: 'phone_code' as const, channel: sendOver } : undefined;
+        const result = await signUp.create({ ...params, ...(invitation ?? phoneCode) });
         lastCreated.current = fingerprint(params);
         const blocked = blockedBy(result.error);
         if (blocked) {

@@ -16,7 +16,7 @@ import type {
   SignUpFields,
   SignUpValues,
 } from '../sign-up.types';
-import { signUpFieldNames } from '../sign-up.utils';
+import { signUpFieldOrder } from '../sign-up.utils';
 
 const ALTERNATIVE_PHONE_FIELDS: SignUpFields = { phoneNumber: { required: true } };
 
@@ -59,17 +59,18 @@ function detailsStep(
 }
 
 function requiredFields(
-  fields: SignUpFields,
+  fieldsFor: (values: SignUpValues) => SignUpFields,
   consentRequired: boolean,
   m: MosaicMessages['signUp'],
 ): FieldsConfig<SignUpValues> {
   const config: FieldsConfig<SignUpValues> = {};
-  for (const name of signUpFieldNames(fields)) {
-    if (fields[name]?.required) {
-      config[name] = {
-        validate: value => (value.trim() === '' ? { type: 'error', message: m.form.required[name] } : undefined),
-      };
-    }
+  for (const name of signUpFieldOrder) {
+    config[name] = {
+      validate: (value, values) =>
+        fieldsFor(values)[name]?.required && value.trim() === ''
+          ? { type: 'error', message: m.form.required[name] }
+          : undefined,
+    };
   }
   if (consentRequired) {
     config.legalAccepted = {
@@ -84,7 +85,13 @@ function detailsValues(
   fields: SignUpFields,
   hidden: Partial<Record<SignUpFieldName, string>> = {},
 ): SignUpDetailsValues {
-  const pick = (name: SignUpFieldName) => (fields[name] ? values[name] : hidden[name]);
+  const pick = (name: SignUpFieldName) => {
+    const field = fields[name];
+    if (!field) {
+      return hidden[name];
+    }
+    return field.disabled ? undefined : values[name];
+  };
   return {
     emailAddress: pick('emailAddress'),
     phoneNumber: pick('phoneNumber'),
@@ -100,39 +107,49 @@ interface SignUpDetailsOptions {
   purpose: 'start' | 'continue';
   isBusy: boolean;
   globalErrorMessage?: string;
+  onSubmit?: () => void;
   onNext: (result: SignUpCreateResult) => void;
   onSignIn: () => void;
 }
 
 export function useSignUpDetailsController(
   details: SignUpDetailsModel,
-  { purpose, isBusy, globalErrorMessage, onNext, onSignIn }: SignUpDetailsOptions,
+  { purpose, isBusy, globalErrorMessage, onSubmit, onNext, onSignIn }: SignUpDetailsOptions,
 ) {
   const [chosenIdentifier, setChosenIdentifier] = useState<SignUpIdentifier | undefined>(undefined);
   const [chosenChannel, setChosenChannel] = useState<PhoneCodeChannel | undefined>(undefined);
   const genericError = useMessages('errors').generic;
   const m = useMessages('signUp');
   const identifier = chosenIdentifier ?? details.initialIdentifier;
-  const startFields = details.startFieldsFor(identifier);
+  const startFieldsFor = (values: SignUpValues) =>
+    details.startFieldsFor(identifier, { hasEmail: values.emailAddress !== '' });
   const continueFields = details.continueFieldsFor(identifier);
   const channel = purpose === 'start' ? chosenChannel : undefined;
   const alternativeChannel = details.alternativeChannels.find(provider => provider.id === channel);
-  const fields = alternativeChannel ? ALTERNATIVE_PHONE_FIELDS : purpose === 'continue' ? continueFields : startFields;
+  const fieldsFor = (values: SignUpValues) =>
+    alternativeChannel ? ALTERNATIVE_PHONE_FIELDS : purpose === 'continue' ? continueFields : startFieldsFor(values);
 
   const consentRequired = Boolean(purpose === 'continue' ? details.continueLegalConsent : details.legalConsent);
 
   const form = useForm<SignUpValues, SignUpCreateResult | undefined>({
     initialValues: { ...emptyValues, ...details.prefill },
-    fields: requiredFields(fields, consentRequired, m),
+    fields: requiredFields(fieldsFor, consentRequired, m),
     onSubmit: values => {
-      if (purpose === 'continue') {
-        return details.update(detailsValues(values, fields));
+      onSubmit?.();
+      const submitFields = fieldsFor(values);
+      if (purpose === 'continue' || details.inTicketSignUp) {
+        return details.update(detailsValues(values, submitFields));
       }
       const createIdentifier = alternativeChannel ? 'phoneNumber' : identifier;
       return details.create(
         detailsValues(
           values,
-          alternativeChannel ? { ...details.startFieldsFor(createIdentifier), ...fields } : fields,
+          alternativeChannel
+            ? {
+                ...details.startFieldsFor(createIdentifier, { hasEmail: values.emailAddress !== '' }),
+                ...submitFields,
+              }
+            : submitFields,
           details.startHiddenValuesFor(createIdentifier),
         ),
         { channel: alternativeChannel?.id },
@@ -145,6 +162,8 @@ export function useSignUpDetailsController(
     },
   });
 
+  const startFields = startFieldsFor(form.values);
+  const fields = fieldsFor(form.values);
   const password = form.values.password;
   const strength = useDebouncedAsync(password, value => details.validatePassword(value), {
     delayMs: DEBOUNCE_MS,
@@ -205,6 +224,7 @@ export function useSignUpDetailsController(
     },
     error: form.error,
     leaveChannel: () => switchChannel(undefined),
+    adoptInvitation: (emailAddress: string) => form.setValue('emailAddress', emailAddress),
     reset: () => {
       form.reset();
       setChosenChannel(undefined);
