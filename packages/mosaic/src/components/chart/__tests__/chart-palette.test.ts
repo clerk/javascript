@@ -32,7 +32,7 @@ describe('chart palette tokens', () => {
   });
 
   it.each<Mode>(['light', 'dark'])(
-    'steps each %s slot from the neutral toward the surface, at least 4 lightness points apart',
+    'steps each %s slot from the neutral toward the surface, at least 9 lightness points apart',
     mode => {
       const towardSurface = SURFACE[mode] > NEUTRAL[mode] ? 100 : -100;
       const steps = slots.slice(1).map(({ share }, index) => {
@@ -40,20 +40,20 @@ describe('chart palette tokens', () => {
         return Math.round((lightness(mode, share[mode]) - previous) * towardSurface * 10) / 10;
       });
       expect(
-        steps.every(step => step >= 4),
+        steps.every(step => step >= 9),
         `steps toward the surface: ${steps.join(', ')}`,
       ).toBe(true);
     },
   );
 
-  // Only the first two slots reach 3:1. The later slots are deliberately quiet, so the tooltip, the
-  // legend and the keyboard announcements carry their values.
+  // Stacked segments sit side by side, so neighboring slots need clear steps more than every slot
+  // needs 3:1. The tooltip, the legend and the keyboard announcements carry the later slots' values.
   it.each<[Mode, number]>([
     ['light', SURFACE.light],
     ['dark', SURFACE.dark],
     ['dark', DARK_PAGE],
-  ])('keeps slots 1 and 2 at 3:1 or more against %s lightness %f', (mode, background) => {
-    const ratios = slots.slice(0, 2).map(({ share }) => contrast(lightness(mode, share[mode]), background));
+  ])('keeps slots 1 to 3 at 3:1 or more against %s lightness %f', (mode, background) => {
+    const ratios = slots.slice(0, 3).map(({ share }) => contrast(lightness(mode, share[mode]), background));
     expect(Math.min(...ratios)).toBeGreaterThanOrEqual(3);
   });
 });

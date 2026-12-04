@@ -34,8 +34,8 @@ type Rgba = readonly [number, number, number, number];
 // Slots 1 to 3 of the gray palette on the light surface, slot 1's 40% mix with that surface, and
 // slot 1 in dark mode.
 const SLOT_1: Rgba = [13, 13, 13, 255];
-const SLOT_2: Rgba = [116, 116, 116, 255];
-const SLOT_3: Rgba = [158, 158, 158, 255];
+const SLOT_2: Rgba = [56, 56, 56, 255];
+const SLOT_3: Rgba = [99, 99, 99, 255];
 const SLOT_1_DIMMED: Rgba = [147, 147, 147, 255];
 const SLOT_1_DARK: Rgba = [213, 213, 213, 255];
 
