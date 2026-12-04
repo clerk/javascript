@@ -477,6 +477,12 @@ export function useSignUpController(
   useRouteGuard({ route, go }, correctedRoute);
   const solanaWallets = useSolanaWallets({ enabled: correctedRoute === 'wallets' });
 
+  const goTo = (target: SignUpRoute) => {
+    if (route !== target) {
+      go(target);
+    }
+  };
+
   const advance = (result: SignUpCreateResult) => {
     if (result.type === 'blocked') {
       block(result.details);
@@ -536,16 +542,12 @@ export function useSignUpController(
     }
     if (result.type === 'wallets') {
       sendActivity({ type: 'CHOOSE_WALLET', wallets: result.wallets });
-      if (route !== 'wallets') {
-        go('wallets');
-      }
+      goTo('wallets');
       return;
     }
     if (result.type === 'enterprise_connections') {
       sendActivity({ type: 'CHOOSE_CONNECTION', connections: result.connections });
-      if (route !== 'enterpriseConnections') {
-        go('enterpriseConnections');
-      }
+      goTo('enterpriseConnections');
       return;
     }
     const nextRoute = routeFor(result, route);
