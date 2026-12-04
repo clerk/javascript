@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import { resetAuthSignals } from '../../../__tests__/feature/auth-signals';
 import { holdRequests } from '../../../__tests__/feature/fake-fapi';
+import { fapiClient, fapiSignUp } from '../../../__tests__/feature/fapi';
 import { renderWithClerk } from '../../../__tests__/feature/render';
 import type { RoutingMode } from '../../../routing/use-mosaic-location';
 import { SignUp, type SignUpProps } from '../sign-up';
@@ -124,6 +125,39 @@ describe('opening a route the sign-up does not allow', () => {
     await waitFor(() => expect(window.location.pathname).toBe('/sign-up'));
     expect(window.location.search).toBe('?keep=1');
     expect(window.history.length).toBe(entries);
+  });
+});
+
+describe('opening a URL Clerk built with the route in its hash, in path routing', () => {
+  const props: SignUpProps = { routing: 'path', path: '/sign-up' };
+
+  it('shows the continue screen at the continue pathname, with the params in the query', async () => {
+    visitWithQuery('/sign-up#/continue?sign_up_force_redirect_url=%2Fafter');
+    await renderSignUp(
+      {
+        environment: environment({
+          attributes: { email_address: { required: false }, phone_number: { enabled: true, required: false } },
+        }),
+        client: { ...fapiClient(), sign_up: fapiSignUp({ has_password: true }) },
+      },
+      props,
+    );
+
+    expect(await screen.findByRole('heading', { name: 'Fill in missing fields' })).toBeInTheDocument();
+    expect(window.location.pathname).toBe('/sign-up/continue');
+    expect(new URLSearchParams(window.location.search).get('sign_up_force_redirect_url')).toBe('/after');
+    expect(window.location.hash).toBe('');
+  });
+
+  it('leaves for the redirect_url from the hash after sign-up', async () => {
+    visitWithQuery('/sign-up#/?redirect_url=%2Fafter');
+    const { user, navigate } = await renderSignUp({}, props, { signUpFallbackRedirectUrl: '/welcome' });
+
+    await submitStart(user);
+    await enterCode(user);
+
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith('/after'));
+    expect(navigate).not.toHaveBeenCalledWith(expect.stringContaining('/welcome'));
   });
 });
 
