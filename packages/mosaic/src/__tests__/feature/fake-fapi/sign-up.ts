@@ -205,14 +205,15 @@ export function signUpHandlers(
     if (combined) {
       required.push('email_address_or_phone_number');
     }
+    const optional: SignUpField[] = enabled.filter(name => !attributes[name].required);
     for (const provider of Object.values(settings().social)) {
-      if (sign_up.progressive && provider?.enabled && provider.required) {
-        required.push(provider.strategy);
+      if (sign_up.progressive && provider?.enabled) {
+        (provider.required ? required : optional).push(provider.strategy);
       }
     }
     return {
       required_fields: sign_up.legal_consent_enabled ? [...required, 'legal_accepted'] : required,
-      optional_fields: enabled.filter(name => !attributes[name].required),
+      optional_fields: optional,
     };
   };
 
@@ -246,14 +247,20 @@ export function signUpHandlers(
     const identifierNames = (['email_address', 'phone_number', 'username'] as const).filter(
       name => attributes[name].enabled,
     );
+    // FAPI's pick-one rule: with every identifier optional, a sign-up needs one of them, a linked
+    // provider counts as one, and every provider that can sign the user in is offered as one.
+    const signInProviders = Object.values(settings().social)
+      .filter(provider => provider?.enabled && provider.authenticatable && !provider.required)
+      .map(provider => provider!.strategy);
     const anyIdentifierMissing =
       settings().sign_up.progressive &&
       identifierNames.every(name => !attributes[name].required) &&
-      !identifierNames.some(name => provided(name));
+      !identifierNames.some(name => provided(name)) &&
+      !linked;
     const enterprise = state.signUp.enterpriseDomains.includes(signUp.email_address?.split('@')[1] ?? '');
     const missingFields: SignUpField[] = [
       ...required_fields.filter(field => !provided(field)),
-      ...(anyIdentifierMissing ? identifierNames : []),
+      ...(anyIdentifierMissing ? [...identifierNames, ...signInProviders] : []),
       ...(enterprise ? (['enterprise_sso'] as const) : []),
       ...(signUp.protect_check ? (['protect_check'] as const) : []),
     ];

@@ -280,6 +280,25 @@ describe('coming back from the provider', () => {
     expect(fapi.client.sessions).toHaveLength(1);
   });
 
+  it('creates the account once Google returns when the instance signs up with Google alone', async () => {
+    const { fapi } = await startWithGoogle({
+      environment: socialEnvironment({
+        attributes: {
+          email_address: { enabled: false },
+          password: { enabled: false },
+          username: { enabled: false },
+        },
+      }),
+      signUp: { oauth: { oauth_google: { emailAddress: EMAIL } } },
+    });
+    expect(fapi.client.sessions).toHaveLength(0);
+
+    fapi.signUp.returnFromOAuth();
+
+    expect(fapi.client.sessions).toHaveLength(1);
+    expect(fapi.client.sessions[0].user?.email_addresses[0].email_address).toBe(EMAIL);
+  });
+
   it('completes the return when sign-up opens on the continue route', async () => {
     function OpenOnContinue() {
       const write = useVirtualWrite();
