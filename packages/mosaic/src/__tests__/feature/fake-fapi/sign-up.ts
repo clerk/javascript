@@ -486,6 +486,9 @@ export function signUpHandlers(
     let next = signUp;
     const body = new URLSearchParams(sent);
     const sentEmail = body.get('email_address');
+    if (sentEmail !== null && attributes.email_address.enabled && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(sentEmail)) {
+      return rejected('form_param_format_invalid', 'email_address must be a valid email address.', 'email_address');
+    }
     const ssoIdentifier =
       sentEmail && attributes.email_address.enabled && hasEnterpriseConnection(sentEmail) ? sentEmail : undefined;
     if (ssoIdentifier) {
@@ -502,15 +505,10 @@ export function signUpHandlers(
       next = { ...next, [field]: value || null };
     }
     const email = body.get('email_address');
-    if (email !== null) {
-      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
-        return rejected('form_param_format_invalid', 'email_address must be a valid email address.', 'email_address');
-      }
-      if (state.signUp.takenEmailAddresses.includes(email)) {
-        errors.push(
-          formError('form_identifier_exists', 'That email address is taken. Please try another.', 'email_address'),
-        );
-      }
+    if (email !== null && state.signUp.takenEmailAddresses.includes(email)) {
+      errors.push(
+        formError('form_identifier_exists', 'That email address is taken. Please try another.', 'email_address'),
+      );
     }
     for (const field of ['email_address', 'phone_number'] as const) {
       if (body.get(field) && next.verifications) {
