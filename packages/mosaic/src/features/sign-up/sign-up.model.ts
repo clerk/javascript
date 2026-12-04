@@ -27,6 +27,7 @@ import { Poller } from '@clerk/shared/poller';
 import { __internal_useClerkSignal, useClerk, useSession } from '@clerk/shared/react';
 import type {
   ClerkAPIError,
+  ClerkOptions,
   LoadedClerk,
   OAuthStrategy,
   PhoneCodeChannel,
@@ -279,7 +280,7 @@ const TRANSFER_ROUTES: Partial<Record<SignInStatus, string>> = {
   needs_protect_check: '/protect-check',
 };
 
-export function transferRoute(signIn: Pick<SignInFutureResource, 'status' | 'protectCheck'>): string {
+function transferRoute(signIn: Pick<SignInFutureResource, 'status' | 'protectCheck'>): string {
   return signIn.protectCheck ? '/protect-check' : (TRANSFER_ROUTES[signIn.status] ?? '');
 }
 
@@ -300,6 +301,16 @@ function forgetReturn(): void {
     url.searchParams.delete(RETURN_PARAM);
     window.history.replaceState(window.history.state, '', url);
   }
+}
+
+export function redirectOptions(clerk: LoadedClerk): ClerkOptions {
+  return {
+    signInForceRedirectUrl: clerk.__internal_getOption('signInForceRedirectUrl'),
+    signInFallbackRedirectUrl: clerk.__internal_getOption('signInFallbackRedirectUrl'),
+    signUpForceRedirectUrl: clerk.__internal_getOption('signUpForceRedirectUrl'),
+    signUpFallbackRedirectUrl: clerk.__internal_getOption('signUpFallbackRedirectUrl'),
+    allowedRedirectOrigins: clerk.__internal_getOption('allowedRedirectOrigins'),
+  };
 }
 
 export function taskUrlFor(clerk: LoadedClerk, task: SessionTask, signInUrl: string): string {
@@ -326,16 +337,6 @@ export function navigateAfter(
     }
     await router.navigate(destination);
   };
-}
-
-export function signUpResumeUrl(signUpUrl: string, afterSignUpUrl: string): string {
-  return buildURL(
-    {
-      base: signUpUrl,
-      searchParams: new URLSearchParams({ sign_up_force_redirect_url: afterSignUpUrl }),
-    },
-    { stringify: true },
-  );
 }
 
 function continueProviders<T extends AuthProvider & { id: OAuthStrategy }>(

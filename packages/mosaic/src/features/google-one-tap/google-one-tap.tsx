@@ -14,9 +14,9 @@ export type GoogleOneTapProps = Omit<ClerkGoogleOneTapProps, 'appearance'>;
  * Shows Google's One Tap prompt to a signed-out visitor and signs them in, or up, with the Google
  * account they pick. It renders nothing of its own. The prompt shows only when the instance has
  * Google One Tap configured. A user who finishes lands on the current page unless a force redirect
- * URL or a `redirect_url` says otherwise. A new user who still owes the sign-up something, such as a
- * username or legal consent, goes to the sign-up page to finish, and a user who needs another factor
- * goes to the sign-in page.
+ * URL, from these props or Clerk's options, says otherwise. A new user who still owes the sign-up
+ * something, such as a username or legal consent, goes to the sign-up page to finish, and a user who
+ * needs another factor goes to the sign-in page.
  *
  * @example
  * ```tsx
