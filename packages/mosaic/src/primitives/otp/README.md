@@ -2,10 +2,9 @@
 
 A headless one-time-password (OTP / PIN) input. The value is a single string; each character is
 rendered by its own `<Otp.Input>` slot, so you style each box yourself. Typing advances focus,
-`Backspace` clears a filled slot or walks back from an empty one, arrows/Home/End move between
-slots, and pasting a full code distributes it across the slots. Supports controlled/uncontrolled
-value, a character `pattern`, masking, a `disabled` state, and optional `<form>` submission via
-`name`.
+`Backspace` walks back, arrows/Home/End move between slots, and pasting a full code distributes it
+across the slots. Supports controlled/uncontrolled value, a character `pattern`, masking, a
+`disabled` state, and optional `<form>` submission via `name`.
 
 ## When to Use
 

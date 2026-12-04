@@ -5,7 +5,7 @@ import type { OtpProps } from './otp-root';
 export default {
   name: 'Otp',
   description:
-    'Headless, unstyled one-time-code input, one `input` per character over a single string value. Typing advances focus, `Backspace` clears a filled slot or walks back from an empty one, and a paste or SMS autofill fills every slot. `Otp.useOtp()` reads the value and the slot list inside the root.',
+    'Headless, unstyled one-time-code input, one `input` per character over a single string value. Typing advances focus, `Backspace` walks back, and a paste or SMS autofill fills every slot. `Otp.useOtp()` reads the value and the slot list inside the root.',
   useFor: [
     'entering a verification code sent by SMS or email',
     'an authenticator (TOTP) code field',

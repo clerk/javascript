@@ -149,22 +149,6 @@ describe('Otp', () => {
       expect(inputs()[0]).toHaveFocus();
     });
 
-    it('clears a filled slot in place on Backspace', async () => {
-      const user = userEvent.setup();
-      render(
-        <Harness
-          length={4}
-          defaultValue='12'
-        />,
-      );
-
-      await user.click(inputs()[1]);
-      await user.keyboard('{Backspace}');
-      expect(inputs()[1]).toHaveValue('');
-      expect(inputs()[0]).toHaveValue('1');
-      expect(inputs()[1]).toHaveFocus();
-    });
-
     it('moves focus with arrow keys', async () => {
       const user = userEvent.setup();
       render(
