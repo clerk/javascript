@@ -189,6 +189,36 @@ describe('choosing SMS or WhatsApp for the phone code', () => {
     expect(fapi.signUp.creations[0].get('phone_number')).toBe('+15555550123');
   });
 
+  it('signs up with the WhatsApp phone number alone when the instance asks for an email or a phone number', async () => {
+    const { fapi, user } = await renderSignUp({
+      environment: fapiEnvironment({
+        attributes: {
+          email_address: { required: false },
+          password: { enabled: false },
+          phone_number: {
+            enabled: true,
+            required: false,
+            verifications: ['phone_code'],
+            used_for_first_factor: true,
+            first_factors: ['phone_code'],
+            verify_at_sign_up: true,
+            channels: ['sms', 'whatsapp'],
+          },
+        },
+      }),
+    });
+
+    await user.type(await screen.findByRole('textbox', { name: 'Email address' }), 'ada@example.com');
+    await user.click(screen.getByRole('button', { name: /WhatsApp/ }));
+    await user.type(await screen.findByRole('textbox', { name: 'WhatsApp phone number' }), '5555550123');
+    await user.click(continueButton());
+
+    expect(await screen.findByRole('heading', { name: 'Verify your WhatsApp' })).toBeInTheDocument();
+    expect(fapi.signUp.creations).toHaveLength(1);
+    expect(fapi.signUp.creations[0].get('phone_number')).toBe('+15555550123');
+    expect(fapi.signUp.creations[0].has('email_address')).toBe(false);
+  });
+
   it('sends the code to the number the user changed a prefilled phone to on the WhatsApp phone screen', async () => {
     const { fapi, user } = await renderSignUp(
       {

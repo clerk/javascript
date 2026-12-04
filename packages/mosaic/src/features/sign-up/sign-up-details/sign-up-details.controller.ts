@@ -128,11 +128,12 @@ export function useSignUpDetailsController(
       if (purpose === 'continue') {
         return details.update(detailsValues(values, fields));
       }
+      const createIdentifier = alternativeChannel ? 'phoneNumber' : identifier;
       return details.create(
         detailsValues(
           values,
-          alternativeChannel ? { ...startFields, ...fields } : fields,
-          details.startHiddenValuesFor(identifier),
+          alternativeChannel ? { ...details.startFieldsFor(createIdentifier), ...fields } : fields,
+          details.startHiddenValuesFor(createIdentifier),
         ),
         { channel: alternativeChannel?.id },
       );
