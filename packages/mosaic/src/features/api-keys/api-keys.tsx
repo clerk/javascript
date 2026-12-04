@@ -7,7 +7,7 @@ import type { APIKeysTableProps } from './api-keys-table';
 import { APIKeysTable } from './api-keys-table';
 
 /** Everything `<APIKeys />` takes. */
-export interface APIKeysProps extends Pick<APIKeysTableProps, 'perPage' | 'showDescription' | 'messages'> {
+export interface APIKeysProps extends Pick<APIKeysTableProps, 'perPage' | 'showDescription'> {
   /**
    * Fallback while loading.
    *
