@@ -4,22 +4,16 @@ Clerk's JavaScript SDK and library monorepo.
 
 ## Rules
 
-- Non-major releases in `packages/clerk-js` and `packages/ui` are pushed out to consuming applications without requiring explicit package updates. This means a new `clerk-js` runtime can load into an app pinned to an older `@clerk/nextjs` (or any other framework SDK) version, so changes must remain backwards-compatible with SDK versions already in the wild, not just the current monorepo state. Removing or renaming anything an older SDK still calls will break production for those users. Extra care must be put into any changes to these packages.
-- The API exposed from the core Clerk class in `packages/clerk-js/src/core/clerk.ts` is a contract that is depended on by internal and external consumers (including older SDK versions still loading the latest `clerk-js`). Changes to this API must be done in a major version to avoid breakage.
-- Unless specifically instructed to do so by the user, _do not write any code comments_. The only permissible time to edit existing comments is when the behavior they describe has been modified in such a way that the comment is no longer accurate. When another rule instructs you to write a JSDoc comment, specifically call out the content of the comment to the user for review.
-- Use `pnpm` only. `npm` and `yarn` are blocked by `preinstall`. Node `>=24.15`, pnpm `>=12.18.0`.
-- Every PR needs a changeset. Agents write `.changeset/<name>.md` directly, because `pnpm changeset` prompts interactively. Empty changesets, for tooling/repo-only changes, are two `---` delimiters with no body. A changeset is a changelog entry for users upgrading the package, not a summary of the work done in the PR. Describe the user-facing change (what changed for someone consuming the library and how it affects them) rather than the implementation details of the diff. If a change has no user-facing impact, use an empty changeset.
-- Reuse existing patterns before writing new ones. Before adding a helper, hook, or a local way of handling errors, pending state, focus or similar cross-cutting concerns, search the package for one that already solves it. If none fits, stop and ask the user before introducing a new pattern: say what the problem is, what you checked, and what you propose.
-- PR descriptions follow `.github/PULL_REQUEST_TEMPLATE.md` and add no sections of their own. Never add a "Testing" (or "Test plan" / "How to test") section summarizing the tests written or the checks run; the Checklist covers that and reviewers read the diff. Describe the change, not the work done on it.
-- Before editing any file under `packages/mosaic`, read `packages/mosaic/AGENTS.md`. It names the guide to read for each kind of file.
+- **Runtime backwards compatibility (`packages/clerk-js`, `packages/ui`)**: Non-major releases push to apps pinned on older framework SDKs. Never remove, rename, or alter runtime behavior (including event names, error shapes, or option semantics) that older SDKs rely on.
+- **Core Clerk contract**: Treat the public API of `packages/clerk-js/src/core/clerk.ts` as frozen outside coordinated major releases. Use `__internal_`, `__experimental_`, or `/experimental` subpaths for unstable APIs.
+- **Code comments**: Unless explicitly instructed by the user, do not write code comments. Only edit existing comments invalidated by your change. When public-export JSDoc is required, call out its content to the user for review.
+- **Changesets**: Write `.changeset/<name>.md` directly (`pnpm changeset` is interactive). List only packages whose own source changed (never dependents or private packages). Describe the consumer-facing change rather than diff mechanics; use an empty changeset (`---\n---`) when there is no user-facing impact. Amend an existing branch changeset for the same logical change instead of adding a duplicate file.
+- **Bundlewatch**: Never silently raise `bundlewatch.config.json` limits. Investigate unexpected growth, call out any bump in the PR description, and confirm with the user before committing any >10 KB increase.
+- **Reuse before inventing**: Search the package for existing helpers, hooks, or patterns before introducing a new cross-cutting pattern. If none fits, stop and ask the user with what you checked and what you propose.
+- **PR descriptions**: Follow `.github/PULL_REQUEST_TEMPLATE.md` and add no extra sections (never add a "Testing", "Test plan", or "How to test" section). Describe the change, not the work done on it.
+- **Testing filter quirk**: Pass single-file test filters without `--` (`pnpm --filter @clerk/shared test path/to/file.test.ts`); target `test:node` or `test:edge-runtime` for `@clerk/backend`.
 
-## Verifying changes
+## Package guides
 
-To prove a change to `@clerk/expo` or `@clerk/expo-native-components` on a simulator or emulator, read the `Verifying changes` section of `packages/expo/AGENTS.md`.
-The skill is `.claude/skills/verify-clerk-expo/`, and the tests and the CLI that runs them are in `integration/expo-native/`.
-
-## References
-
-- For the Mosaic design system (tokens, StyleX authoring, `MosaicProvider`, the model/controller/view split, migration from the existing system), start at `packages/mosaic/AGENTS.md`, which routes each task to its guide in `packages/mosaic/docs/`.
-- For dev setup, testing, JSDoc/Typedoc, publishing, changesets, and commit conventions, see `docs/CONTRIBUTING.md`.
-- For working in the repo day to day (setup ordering and footguns, the package map, dev-loop recipes, and the breaking-change checklist), the `clerk-monorepo` Claude Code skill in `.claude/skills/clerk-monorepo/` restates these rules in actionable form.
+- `packages/mosaic`: read `packages/mosaic/AGENTS.md` before editing files there.
+- `packages/expo` / `packages/expo-native-components`: read `packages/expo/AGENTS.md` for simulator/emulator verification requirements.

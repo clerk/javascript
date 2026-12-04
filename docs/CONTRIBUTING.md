@@ -38,7 +38,7 @@ The current monorepo setup is based on:
 - [Changesets](https://github.com/changesets/changesets), used for package versioning, publishing and changelog generation.
 - [GitHub Actions](https://docs.github.com/en/actions), used for quality checks and automated release orchestration.
 - [pkglab](https://github.com/pkglab/pkglab), used for publishing packages locally and testing them in other local projects.
-- [Jest](https://jestjs.io/) or [Vitest](https://vitest.dev/), used for running unit tests.
+- [Vitest](https://vitest.dev/), used for running unit tests.
 - [Playwright](https://playwright.dev/), used for running the [integration](../integration/) test suite.
 
 All packages of the monorepo are inside [packages](../packages). For package specific details on installation, architecture and usage, you can refer to the package's README file.
@@ -94,11 +94,7 @@ If you want to run the `dev` script of an individual package, navigate to the fo
 
 ### Working with AI assistants
 
-The repo ships configuration for AI coding agents, picked up automatically from the checkout with no setup:
-
-- [`AGENTS.md`](../AGENTS.md) holds the hard rules (package manager, changesets, commit conventions, backwards compatibility) and is read by most agents.
-- Claude Code also loads the `clerk-monorepo` skill from [`.claude/skills/`](../.claude/skills/README.md). It activates on its own for monorepo questions, or explicitly via `/clerk-monorepo`. The README in that directory explains how skills work and how to maintain them.
-- Cursor reads the rules in `.cursor/rules/`.
+The repo ships [`AGENTS.md`](../AGENTS.md) at the root (and package-scoped `AGENTS.md` files where needed), paired with automated lint and test checks.
 
 ### Documenting your changes
 
@@ -215,7 +211,7 @@ In some cases, we might need to add new methods to our publicly exposed APIs tha
 1. Create your feature branch (`git checkout -b feat/amazing_feature`)
 1. It's highly recommended to [write tests](#writing-tests) to ensure your change works and will continue to work in the future
 1. If required, create a `changeset` that describes your changes (`pnpm changeset`). In cases where a changeset is not required, an empty changeset can be created instead (`pnpm changeset:empty`) - an empty changeset will not generate a changelog entry for the change, so please use it as an escape hatch or for internal refactors only.
-1. Commit your changes (`git commit -m 'feat: Add amazing_feature'`)
+1. Commit your changes (`git commit -m 'feat(nextjs): Add amazing_feature'`)
 1. Push to the branch (`git push origin feat/amazing_feature`)
 1. [Open a Pull Request](https://github.com/clerk/javascript/compare?expand=1). Make sure the description includes enough information for the reviewer to understand what the PR is about.
 1. Follow the instructions of the pull request template

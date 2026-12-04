@@ -16,10 +16,9 @@ To release a new stable version of all Clerk packages, find the "ci(repo): Versi
 
 An automated canary release will be take place every time a PR gets merged into `main`.
 
-- Staging versions use the following format: `@clerk/package@x.y.z-canary.commit`, where `package` is the package name, `x`,`y`,`z` are the major, minor and patch versions respectively, `canary` is a stable prerelease name and `commit` is the id of the last commit in the branch.
-- Currently, canary version changes are _not_ committed to the repo and no git tags will be generated. Using this strategy, we avoid merge conflicts, allowing us to constantly deploy canary versions without switching the repo to a "prerelease" mode.
-- During a canary release, `@clerk/clerk-js` will also be released. If needed, use the `clerkJSVersion` prop to use a specific version, eg: `<ClerkProvider clerkJSVersion='4.1.1-canary.90012' />`
-- A package will not be published if it's not affected by a changeset.
+- Staging versions use the format `@clerk/package@x.y.z-canary.v<datetime>` (configured via `prereleaseTemplate` in `.changeset/config.json`).
+- Currently, canary version changes are _not_ committed to the repo and no git tags will be generated.
+- During a canary release, every non-ignored package (including `@clerk/clerk-js` and `@clerk/ui`) is published via `scripts/canary.mjs`.
 
 **Note:** If the `main` branch is in [prerelease mode](https://github.com/changesets/changesets/blob/main/docs/prereleases.md) merges into the latest `release/` branch will be released under the `@canary` tag.
 
@@ -37,12 +36,9 @@ To perform a snapshot release, simply comment `!snapshot` in your PR. The commen
 
 Notes:
 
-- Snapshot versions use the following format: `@clerk/package@x.y.z-snapshot.commit`, where `package` is the package name, `x`,`y`,`z` are the major, minor and patch versions respectively, `snapshot` is a stable prerelease name and `commit` is the id of the last commit in the branch.
-- If you want to name your snapshot release, you can pass an argument to the snapshot comment, eg `!snapshot myname` will use `myname` instead of `snapshot`, eg: `@clerk/clerk-js@4.1.1-myname.90012`. Please note: When using a custom name, the underlying id stays the same and only the tag changes. This has the consequence that npm resolves versions alphabetically. You should pin your versions and not rely on resolving through `^` or `~`.
-- Snapshot version changes are _not_ committed to the repo and no git tags will be generated - they are meant to be used as "snapshots" of the repo at a particular state for testing purposes.
-- During a snapshot release, `@clerk/clerk-js` will also be released. If needed, use the `clerkJSVersion` prop to use a specific version, eg: `<ClerkProvider clerkJSVersion='4.1.1-snapshot.90012' />`
-- To make iterations faster, tests will not run for snapshot versions.
-- A package will not be published if it's not affected by a changeset.
+- Snapshot versions use the format `@clerk/package@x.y.z-snapshot.v<datetime>` (or a custom tag via `!snapshot myname`). Always pin exact snapshot versions rather than `^` or `~`.
+- Snapshot version changes are _not_ committed to the repo and no git tags will be generated.
+- Every non-ignored package (including `@clerk/clerk-js` and `@clerk/ui`) is published via `scripts/snapshot.mjs`; tests are skipped for faster iteration.
 
 ## Backporting PRs
 
@@ -57,13 +53,3 @@ node backport.mjs release/v4 1234
 ```
 
 The command above will backport the PR `1234` to the branch `release/v4`.
-
-## Previewing PRs
-
-Deploy previews enable you to give yourself and others reviewing the PR a chance to see your changes deployed in a live environment. Your changes are applied to a test site and deployed to a URL one can visit. This is especially helpful for e.g. visual changes made inside the UI components.
-
-**Important:** Before requesting a deploy preview, ensure that your Clerk organization membership status is set to "Public". Otherwise, the preview will fail. To set your status to "Public", follow [these steps](https://docs.github.com/en/account-and-profile/setting-up-and-managing-your-personal-account-on-github/managing-your-membership-in-organizations/publicizing-or-hiding-organization-membership).
-
-You can request a deploy preview by commenting `!preview` in your PR. A GitHub workflow will take your current PR, install the current state of the packages into a test site, and deploy that test site to Vercel. Once the deployment is done, a GitHub comment will point you to the deployed URL.
-
-**Important:** In order for you (or others) to visit the preview URL, you’ll need to be part of the Clerk Vercel team and logged into Vercel.

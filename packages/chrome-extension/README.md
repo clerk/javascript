@@ -73,7 +73,7 @@ Please see the latest extension [authentication support matrix](https://clerk.co
 
 6. **Add Clerk to your app:** Though not required, we generally suggest using Plasmo for browser extension development. This will enforce common standards across your extension as well as allow for easier integration with other browsers in the future.
    1. [**Via `ClerkProvider`:**](/packages/chrome-extension/docs/clerk-provider.md) This is the general approach to all extensions. From here you'll be able to support extension-only authentication as well as sharing authentication with a website in the same browser.
-   2. [**Via service workers**:](/packages/chrome-extension/docs/service-workers.md) If you also require the use of background service workers, this will allow you to access the Clerk client from the extension context.
+   2. [**Via service workers**:](/packages/chrome-extension/docs/service-worker.md) If you also require the use of background service workers, this will allow you to access the Clerk client from the extension context.
 
 ## Example repositories
 
