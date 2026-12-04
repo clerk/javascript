@@ -82,12 +82,7 @@ const arrivalFailed = {
 
 const startCompletingReturn = { COMPLETE_RETURN: { target: 'completingReturn' as const } };
 
-const startEnterpriseSso = {
-  START_ENTERPRISE_SSO: {
-    target: 'startingEnterpriseSso' as const,
-    guard: (context: ActivityContext) => context.connections === undefined,
-  },
-};
+const startEnterpriseSso = { START_ENTERPRISE_SSO: { target: 'startingEnterpriseSso' as const } };
 
 const chooseConnection = {
   CHOOSE_CONNECTION: {

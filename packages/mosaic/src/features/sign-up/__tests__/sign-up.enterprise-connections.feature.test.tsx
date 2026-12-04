@@ -264,6 +264,27 @@ describe('choosing between several enterprise connections', () => {
     expect(starts(fapi)).toHaveLength(2);
     expect(leave).not.toHaveBeenCalled();
   });
+
+  it('starts enterprise SSO again after the user leaves the chooser without pressing Back', async () => {
+    const { clerk, fapi, user } = await renderSignUpWithRouteProbe({
+      signUp: { ...severalConnections, protectChecks: 1 },
+    });
+    const leave = vi.spyOn(clerk, '__internal_windowNavigate').mockImplementation(() => {});
+    await submitStart(user);
+    await passProtectCheck(user);
+    await chooser();
+
+    await user.click(screen.getByRole('button', { name: 'Open the start route' }));
+    expect(await screen.findByRole('heading', { name: 'Create your account' })).toBeInTheDocument();
+    fapi.signUp.protectChecks = 2;
+    await user.type(passwordField(), PASSWORD);
+    await user.click(continueButton());
+    await passProtectCheck(user);
+
+    expect(await chooser()).toBeInTheDocument();
+    expect(starts(fapi)).toHaveLength(2);
+    expect(leave).not.toHaveBeenCalled();
+  });
 });
 
 describe('when the connections cannot be listed', () => {
