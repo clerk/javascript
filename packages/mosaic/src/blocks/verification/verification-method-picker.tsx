@@ -103,7 +103,7 @@ export function VerificationMethodPicker({
           <Button
             type='button'
             color='neutral'
-            variant='ghost'
+            variant='outline'
             disabled={Boolean(pendingMethodId)}
             onClick={onBack}
           >

@@ -108,7 +108,7 @@ export function AuthWallets({
       <Card.Actions>
         <Button
           type='button'
-          variant='ghost'
+          variant='outline'
           color='neutral'
           disabled={isDisabled}
           onClick={onBack}

@@ -32,7 +32,7 @@ export function VerificationHelp({ messages, onEmailSupport, onBack }: Verificat
         </Button>
         <Button
           type='button'
-          variant='ghost'
+          variant='outline'
           color='neutral'
           onClick={onBack}
         >
