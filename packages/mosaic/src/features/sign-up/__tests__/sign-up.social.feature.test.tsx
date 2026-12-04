@@ -23,6 +23,7 @@ import {
   enterCode,
   environment,
   legacyNextStepRoute,
+  OpenOnClick,
   renderSignUp,
   renderSignUpWithRouteProbe,
   RouteProbe,
@@ -44,6 +45,9 @@ const GOOGLE = {
 const TEST_PAGE = window.location.pathname;
 
 const PATH_ROUTING = { routing: 'path', path: '/sign-up' } as const;
+
+const enterpriseStarts = (fapi: ReturnType<typeof serveFapi>) =>
+  [...fapi.signUp.creations, ...fapi.signUp.updates].filter(body => body.get('strategy') === 'enterprise_sso');
 
 const DASHBOARD = encodeURIComponent(`${window.location.origin}/dashboard`);
 
@@ -476,6 +480,36 @@ describe('coming back from the provider', () => {
 
     expect(await screen.findByRole('heading', { name: 'Verify your email' })).toBeInTheDocument();
     expect(window.location.pathname).toBe('/sign-up/continue/verify-email-address');
+  });
+
+  it('shows the enterprise connection to choose after the return, even when there is only one, as legacy does', async () => {
+    const { fapi, first } = await startWithGoogle({
+      signUp: { enterpriseDomains: ['example.com'], oauth: { oauth_google: { emailAddress: EMAIL } } },
+    });
+
+    const { clerk } = await returnFromGoogle(
+      fapi,
+      first,
+      undefined,
+      <OpenOnClick>
+        <SignUp {...PATH_ROUTING} />
+      </OpenOnClick>,
+    );
+    const leave = vi.spyOn(clerk, '__internal_windowNavigate').mockImplementation(() => {});
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: 'Open sign-up' }));
+
+    expect(await screen.findByRole('heading', { name: 'Choose an account' })).toBeInTheDocument();
+    expect(window.location.pathname).toBe('/sign-up/enterprise-connections');
+    expect(await legacyNextStepRoute(clerk.client!.signUp)).toBe('enterprise-connections');
+    expect(leave).not.toHaveBeenCalled();
+    expect(enterpriseStarts(fapi)).toHaveLength(0);
+
+    await user.click(screen.getByRole('button', { name: /^Acme SSO 1/ }));
+
+    await waitFor(() => expect(leave).toHaveBeenCalledTimes(1));
+    expect(String(leave.mock.calls[0][0])).toBe('https://idp.example/sso?strategy=enterprise_sso&connection=entc_1');
+    expect(enterpriseStarts(fapi).map(body => body.get('enterprise_connection_id'))).toEqual(['entc_1']);
   });
 
   it('shows what went wrong at Google on the start form', async () => {
