@@ -1,3 +1,4 @@
+import { hasUrlInFragment, mergeFragmentIntoUrl } from '@clerk/shared/internal/clerk-js/url';
 import { logger } from '@clerk/shared/logger';
 
 import { normalizeBase } from './base-path';
@@ -124,4 +125,26 @@ export function urlWith(codec: SegmentCodec, url: HostUrl, parts: SegmentParts):
 
 export function urlWithout(codec: SegmentCodec, url: HostUrl): string {
   return urlOf({ ...url, [codec.field]: codec.clear(url[codec.field]) });
+}
+
+export function hasLegacyFragment(hash: string): boolean {
+  return hasUrlInFragment(`#${hash}`);
+}
+
+export function urlWithFragmentMerged(url: HostUrl): string | undefined {
+  if (!hasLegacyFragment(url.hash)) {
+    return undefined;
+  }
+  const merged = mergeFragmentIntoUrl(`http://localhost${urlOf(url)}`);
+  return `${merged.pathname}${merged.search}`;
+}
+
+export function urlWithFragmentRouted(codec: SegmentCodec, url: HostUrl): string | undefined {
+  if (!hasLegacyFragment(url.hash)) {
+    return undefined;
+  }
+  const merged = mergeFragmentIntoUrl(`http://localhost${urlOf({ ...url, pathname: '/' })}`);
+  const unrouted = { pathname: url.pathname, search: merged.search.slice(1), hash: '' };
+  const parts = decodeParts(merged.pathname.slice(1));
+  return parts.length === 0 ? urlOf(unrouted) : urlWith(codec, unrouted, parts);
 }
