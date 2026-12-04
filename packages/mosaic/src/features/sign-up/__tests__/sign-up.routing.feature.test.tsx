@@ -11,6 +11,7 @@ import {
   EMAIL,
   emailField,
   enterCode,
+  environment,
   passwordField,
   renderSignUp,
   submitStart,
@@ -29,6 +30,10 @@ const MODES: Array<{ routing: RoutingMode; page: string; props: SignUpProps }> =
 
 const URL_MODES = MODES.filter(({ routing }) => routing !== 'virtual');
 
+const linkSent = () => screen.findByRole('button', { name: /^Resend \(\d+\)$/ });
+
+const DASHBOARD = encodeURIComponent(`${window.location.origin}/dashboard`);
+
 describe('reloading on the code screen', () => {
   it.each(URL_MODES)('shows the code screen and sends no second code, in $routing routing', async ({ page, props }) => {
     visitWithQuery(page);
@@ -46,6 +51,48 @@ describe('reloading on the code screen', () => {
     expect(window.location.href).toBe(verifyUrl);
     expect(fapi.signUp.preparations).toEqual(['email_code']);
   });
+});
+
+describe('sending an email link', () => {
+  const byLink = () =>
+    environment({ attributes: { email_address: { required: true, verifications: ['email_link'] } } });
+
+  it.each([
+    { ...MODES[0], link: `/sign-up#/verify?redirect_url=${DASHBOARD}` },
+    { ...MODES[1], link: `/sign-up/verify?redirect_url=${DASHBOARD}` },
+    { ...MODES[2], link: `/app?redirect_url=${DASHBOARD}#.sign-up=verify` },
+    { ...MODES[3], link: `/app?redirect_url=${DASHBOARD}&.sign-up=verify` },
+  ])('sends a link to the verify route, in $routing routing', async ({ page, props, link }) => {
+    visitWithQuery(`${page}?redirect_url=%2Fdashboard`);
+    const { fapi, user } = await renderSignUp({ environment: byLink() }, props);
+    await submitStart(user);
+
+    expect(await screen.findByRole('heading', { name: 'Verify your email' })).toBeInTheDocument();
+    await linkSent();
+    expect(fapi.signUp.emailLinkRedirectUrl).toBe(`${window.location.origin}${link}`);
+  });
+
+  it.each(URL_MODES)(
+    'activates the sign-up the opened link completed and leaves, in $routing routing',
+    async ({ page, props }) => {
+      visitWithQuery(`${page}?redirect_url=%2Fdashboard`);
+      const { fapi, user, unmount } = await renderSignUp({ environment: byLink() }, props);
+      await submitStart(user);
+      await screen.findByRole('heading', { name: 'Verify your email' });
+      await linkSent();
+      unmount();
+      resetAuthSignals();
+
+      const landing = new URL(fapi.signUp.openEmailLink());
+      window.history.replaceState(null, '', `${landing.pathname}${landing.search}${landing.hash}`);
+      const { navigate, clerk } = await renderWithClerk(<SignUp {...props} />);
+
+      await waitFor(() => expect(navigate).toHaveBeenCalledWith(expect.stringContaining('/dashboard')));
+      expect(clerk.session?.id).toBe(fapi.client.sessions[0].id);
+      expect(window.location.search).not.toContain('__clerk_status');
+      expect(window.location.search).not.toContain('__clerk_created_session');
+    },
+  );
 });
 
 describe('going back from the code screen', () => {
