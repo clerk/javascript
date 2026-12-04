@@ -1,6 +1,4 @@
-import { scaleBand, scaleLinear } from 'd3-scale';
-import { stack, stackOffsetDiverging } from 'd3-shape';
-
+import { bandScale, linearScale, niceDomain, ticks } from '../internal/scales';
 import type { ChartMargin, ChartSize } from '../types';
 import type { BarCategory, BarMark, BarProjection, BarSeries } from './types';
 
@@ -63,41 +61,42 @@ export function prepareStackedBars<TDatum>({
   index,
 }: PrepareOptions<TDatum>): PreparedStackedBars<TDatum> {
   const indexes = data.map(index);
-  const seriesByKey = new Map(series.map(item => [item.key, item]));
-  const stackGenerator = stack<TDatum>()
-    .keys(series.map(item => item.key))
-    .value((datum, key) => readValue(seriesByKey.get(key), datum))
-    .offset(stackOffsetDiverging);
+  // Each category stacks its positive values up from zero and its negative values down from it, in
+  // series order. The points come out series by series, bottom of each stack first.
+  const positiveTops = data.map(() => 0);
+  const negativeBottoms = data.map(() => 0);
   const points: PreparedPoint<TDatum>[] = [];
   let domainMin = 0;
   let domainMax = 0;
 
-  for (const layer of stackGenerator(data)) {
-    const definition = seriesByKey.get(layer.key);
-    if (!definition) {
-      continue;
-    }
-    layer.forEach((point, datumIndex) => {
-      // D3 represents each stacked value as a cumulative [start, end] tuple. The diverging offset
-      // grows positive tuples above zero and negative tuples below zero.
-      domainMin = Math.min(domainMin, point[0], point[1]);
-      domainMax = Math.max(domainMax, point[0], point[1]);
-      const datum = point.data;
+  for (const definition of series) {
+    data.forEach((datum, datumIndex) => {
       const value = readValue(definition, datum);
       if (value === 0) {
         return;
       }
       const positive = value > 0;
+      const top = positiveTops[datumIndex] ?? 0;
+      const bottom = negativeBottoms[datumIndex] ?? 0;
+      const start = positive ? top : bottom + value;
+      const end = positive ? top + value : bottom;
+      if (positive) {
+        positiveTops[datumIndex] = end;
+      } else {
+        negativeBottoms[datumIndex] = start;
+      }
+      domainMin = Math.min(domainMin, start);
+      domainMax = Math.max(domainMax, end);
       points.push({
-        seriesKey: layer.key,
+        seriesKey: definition.key,
         datum,
         datumIndex,
         value,
-        start: point[0],
-        end: point[1],
+        start,
+        end,
         positive,
-        hasNeighbour: positive ? point[0] > 0 : point[1] < 0,
-        zeroAdjacent: positive ? point[0] === 0 : point[1] === 0,
+        hasNeighbour: positive ? start > 0 : end < 0,
+        zeroAdjacent: positive ? start === 0 : end === 0,
       });
     });
   }
@@ -122,11 +121,10 @@ function createStackedBarScales({
 }>) {
   const innerWidth = Math.max(0, size.width - margin.left - margin.right);
   const innerHeight = Math.max(0, size.height - margin.top - margin.bottom);
-  const x = scaleBand<string>()
-    .domain(indexes)
-    .range([margin.left, margin.left + innerWidth])
-    .paddingInner(Math.min(0.95, Math.max(0, categoryGap)))
-    .paddingOuter(Math.min(0.5, Math.max(0, categoryGap / 2)));
+  const band = bandScale(indexes, [margin.left, margin.left + innerWidth], {
+    paddingInner: Math.min(0.95, Math.max(0, categoryGap)),
+    paddingOuter: Math.min(0.5, Math.max(0, categoryGap / 2)),
+  });
   const domain: [number, number] = [
     Math.min(0, preparedDomain[0]),
     Math.max(0, preparedDomain[1], projection?.value ?? 0),
@@ -134,12 +132,10 @@ function createStackedBarScales({
   if (domain[0] === domain[1]) {
     domain[1] = domain[0] + 1;
   }
-  const y = scaleLinear()
-    .domain(domain)
-    .range([margin.top + innerHeight, margin.top])
-    .nice(Y_TICK_COUNT);
+  const yDomain = niceDomain(domain, Y_TICK_COUNT);
+  const y = linearScale(yDomain, [margin.top + innerHeight, margin.top]);
 
-  return { x, y, innerWidth, innerHeight };
+  return { band, y, yDomain, innerWidth, innerHeight };
 }
 
 type StackedBarScales = ReturnType<typeof createStackedBarScales>;
@@ -260,12 +256,12 @@ function applyCornerRadii<TDatum>(marks: readonly BarMark<TDatum>[], { outerRadi
 function projectOptionalProjection(
   indexes: readonly string[],
   projection: BarProjection | undefined,
-  { x, y }: StackedBarScales,
+  { band, y }: StackedBarScales,
 ) {
   if (!projection) {
     return null;
   }
-  const categoryX = x(indexes[projection.datumIndex] ?? '');
+  const categoryX = band.x(indexes[projection.datumIndex] ?? '');
   if (categoryX === undefined) {
     return null;
   }
@@ -274,7 +270,7 @@ function projectOptionalProjection(
     datumIndex: projection.datumIndex,
     x: categoryX,
     y: top,
-    width: x.bandwidth(),
+    width: band.bandwidth,
     height: Math.max(0, y(0) - top),
   };
 }
@@ -302,7 +298,7 @@ function acceptProjection(
 function projectCategories(
   { indexes, points }: PreparedStackedBars<unknown>,
   projection: ReturnType<typeof projectOptionalProjection>,
-  { x }: StackedBarScales,
+  { band }: StackedBarScales,
 ): BarCategory[] {
   const positive = new Set<number>();
   const negative = new Set<number>();
@@ -311,13 +307,13 @@ function projectCategories(
   }
   const projected = projection && projection.width > 0 && projection.height > 0 ? projection.datumIndex : undefined;
   return indexes.map((key, datumIndex) => {
-    const bandX = x(key) ?? 0;
+    const bandX = band.x(key) ?? 0;
     return {
       key,
       datumIndex,
       x: bandX,
-      width: x.bandwidth(),
-      center: bandX + x.bandwidth() / 2,
+      width: band.bandwidth,
+      center: bandX + band.bandwidth / 2,
       sections: {
         positive: positive.has(datumIndex) || projected === datumIndex,
         negative: negative.has(datumIndex),
@@ -349,15 +345,15 @@ export function projectStackedBars<TDatum>(
     categoryGap,
     projection: acceptedProjection,
   });
-  const { y, innerWidth, innerHeight } = scales;
+  const { y, yDomain, innerWidth, innerHeight } = scales;
   const projectedBar = projectOptionalProjection(prepared.indexes, acceptedProjection, scales);
 
   return {
     prepared,
-    scaleY: (value: number) => y(value),
+    scaleY: y,
     categories: projectCategories(prepared, projectedBar, scales),
     zeroY: y(0),
-    yTicks: y.ticks(Y_TICK_COUNT).map(value => ({ value, y: y(value) })),
+    yTicks: ticks(yDomain, Y_TICK_COUNT).map(value => ({ value, y: y(value) })),
     plot: {
       x: margin.left,
       y: margin.top,

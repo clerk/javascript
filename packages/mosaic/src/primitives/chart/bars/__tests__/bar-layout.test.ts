@@ -1,3 +1,4 @@
+import { stack, stackOffsetDiverging } from 'd3-shape';
 import { describe, expect, it } from 'vitest';
 
 import { DEFAULT_CHART_MARGIN } from '../../internal/use-chart-instance';
@@ -88,5 +89,44 @@ describe('projection acceptance', () => {
       sections: { positive: true, negative: false },
       hasValues: { positive: false, negative: false },
     });
+  });
+});
+
+describe('diverging stacks', () => {
+  it('stacks values above and below zero exactly as d3-shape does', () => {
+    let seed = 10953;
+    const random = () => {
+      seed = (seed * 16807) % 2147483647;
+      return seed / 2147483647;
+    };
+    const pick = () => {
+      const roll = random();
+      return roll < 0.15 ? 0 : roll < 0.2 ? NaN : (random() - 0.4) * Math.pow(10, Math.floor(random() * 8) - 2);
+    };
+    for (let trial = 0; trial < 300; trial++) {
+      const keys = Array.from({ length: 1 + Math.floor(random() * 6) }, (_, i) => `s${i}`);
+      const rows = Array.from({ length: Math.floor(random() * 30) }, () => keys.map(pick));
+      const series = keys.map((key, i) => ({ key, value: (row: number[]) => row[i] }));
+      const prepared = prepareStackedBars({ data: rows, series, index: (_, i) => String(i) });
+
+      const layers = stack<number[]>()
+        .keys(keys)
+        .value((row, key) => {
+          const value = row[keys.indexOf(key)];
+          return Number.isFinite(value) ? value : 0;
+        })
+        .offset(stackOffsetDiverging)(rows);
+      const expected = layers.flatMap(layer =>
+        layer.flatMap(([start, end], datumIndex) =>
+          start === end ? [] : [{ seriesKey: layer.key, datumIndex, start, end }],
+        ),
+      );
+      const ends = layers.flatMap(layer => layer.flatMap(point => [point[0], point[1]]));
+
+      expect(
+        prepared.points.map(({ seriesKey, datumIndex, start, end }) => ({ seriesKey, datumIndex, start, end })),
+      ).toEqual(expected);
+      expect(prepared.domain).toEqual([Math.min(0, ...ends), Math.max(0, ...ends)]);
+    }
   });
 });

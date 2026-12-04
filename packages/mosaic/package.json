@@ -553,9 +553,7 @@
   },
   "dependencies": {
     "@clerk/shared": "workspace:^",
-    "@floating-ui/react": "catalog:repo",
-    "d3-scale": "4.0.2",
-    "d3-shape": "3.2.0"
+    "@floating-ui/react": "catalog:repo"
   },
   "devDependencies": {
     "@clerk/clerk-js": "workspace:^",
@@ -575,6 +573,8 @@
     "@wallet-standard/core": "catalog:module-manager",
     "axe-core": "^4.11.3",
     "bundlewatch": "^1.2.0",
+    "d3-scale": "4.0.2",
+    "d3-shape": "3.2.0",
     "eslint-plugin-boundaries": "7.3.0",
     "eslint-plugin-react-you-might-not-need-an-effect": "1.0.2",
     "happy-dom": "^20.8.9",
