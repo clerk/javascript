@@ -22,6 +22,7 @@ import {
 import { buildURL } from '@clerk/shared/internal/clerk-js/url';
 import { OAUTH_PROVIDERS } from '@clerk/shared/oauth';
 import { getPreferredPhoneCodeChannelByCountry } from '@clerk/shared/phone';
+import { Poller } from '@clerk/shared/poller';
 import { __internal_useClerkSignal, useClerk, useSession } from '@clerk/shared/react';
 import type {
   ClerkAPIError,
@@ -40,7 +41,7 @@ import { useMemo, useRef } from 'react';
 
 import type { ApplicationLogoProps } from '../../blocks/application-logo';
 import { applicationLogo } from '../../blocks/application-logo';
-import type { AuthActionBlockedDetails, AuthProvider } from '../../blocks/auth';
+import type { AuthActionBlockedDetails, AuthEmailLinkStatusValue, AuthProvider } from '../../blocks/auth';
 import type { FieldFeedback, FormFieldErrors } from '../../components/form';
 import { FormSubmitError } from '../../components/form';
 import { useMosaicEnvironment } from '../../hooks/use-mosaic-environment';
@@ -86,9 +87,9 @@ export interface SignUpAttemptModel {
   redeemTicket: () => Promise<{ result: SignUpCreateResult; emailAddress: string }>;
   forgetTicket: () => void;
   startEnterpriseSso: (connectionId?: string) => Promise<SignUpEnterpriseConnectionsResult | undefined>;
-  hasPendingReturn: boolean;
+  pendingReturn: 'sso' | 'email_link' | undefined;
   completeReturn: () => Promise<SignUpCreateResult | undefined>;
-  finalize: () => Promise<void>;
+  finalize: (sessionId?: string) => Promise<void>;
   finalizeSignIn: (sessionId: string | undefined) => Promise<void>;
   reset: () => Promise<void>;
 }
@@ -117,11 +118,31 @@ export interface SignUpEnterpriseConnectionsResult {
   connections: readonly AuthProvider[];
 }
 
+export interface SignUpEmailLinkStatusResult {
+  type: 'email_link_status';
+  status: Exclude<AuthEmailLinkStatusValue, 'loading'>;
+}
+
 export type SignUpCreateResult =
   | SignUpNextStep
   | { type: 'blocked'; details: AuthActionBlockedDetails }
   | SignUpEnterpriseConnectionsResult
+  | SignUpEmailLinkStatusResult
+  | { type: 'session'; sessionId: string }
   | { type: 'signed_in'; sessionId: string | undefined };
+
+export type SignUpEmailLinkOutcome = { type: 'expired' } | { type: 'verified'; result: SignUpCreateResult };
+
+export interface SignUpEmailLinkWait {
+  outcome: Promise<SignUpEmailLinkOutcome>;
+  cancel: () => void;
+}
+
+export interface SignUpEmailLinkModel {
+  target: string;
+  send: () => Promise<void>;
+  wait: () => SignUpEmailLinkWait;
+}
 
 export interface SignUpDetailsModel {
   initialIdentifier: SignUpIdentifier;
@@ -171,7 +192,7 @@ export interface SignUpReadyModel {
   app: SignUpAppModel;
   navigation: SignUpNavigationModel;
   details: SignUpDetailsModel;
-  verification: { email: SignUpVerificationModel; phone: SignUpVerificationModel };
+  verification: { email: SignUpVerificationModel; phone: SignUpVerificationModel; emailLink?: SignUpEmailLinkModel };
   protect: SignUpProtectModel;
 }
 
@@ -182,9 +203,20 @@ const DETAILS_FIELDS = [...signUpFieldOrder, 'legalAccepted'] as const;
 const PREFILL_NAMES = ['emailAddress', 'phoneNumber', 'username', 'firstName', 'lastName'] as const;
 
 const ABSOLUTE_URL = /^https?:\/\//;
+const CLERK_PARAM_PREFIX = '__clerk_';
 const RETURN_PARAM = '__clerk_mosaic_sign_up';
 const ENTERPRISE_CONNECTION_REQUIRED = 'enterprise_connection_id_is_required_with_multiple_connections';
 const SSO_RETURN = 'sso-callback';
+const EMAIL_LINK_RETURN = 'verify';
+const RETURNS: Partial<Record<string, SignUpAttemptModel['pendingReturn']>> = {
+  [SSO_RETURN]: 'sso',
+  [EMAIL_LINK_RETURN]: 'email_link',
+};
+const EMAIL_LINK_STATUSES: Partial<Record<string, SignUpEmailLinkStatusResult['status']>> = {
+  expired: 'expired',
+  client_mismatch: 'client-mismatch',
+  transferable: 'transferable',
+};
 const OAUTH_PREFIX = /^oauth_(custom_)?/;
 const SHOWN_RETURN_ERRORS: readonly string[] = [
   ERROR_CODES.NOT_ALLOWED_TO_SIGN_UP,
@@ -217,9 +249,14 @@ function transferRoute(signIn: Pick<SignInFutureResource, 'status' | 'protectChe
   return signIn.protectCheck ? '/protect-check' : (TRANSFER_ROUTES[signIn.status] ?? '');
 }
 
-function ssoCallbackUrl(): string {
+function callbackUrl(marker: typeof SSO_RETURN | typeof EMAIL_LINK_RETURN): string {
   const url = new URL(window.location.href);
-  url.searchParams.set(RETURN_PARAM, SSO_RETURN);
+  for (const name of [...url.searchParams.keys()]) {
+    if (name.startsWith(CLERK_PARAM_PREFIX)) {
+      url.searchParams.delete(name);
+    }
+  }
+  url.searchParams.set(RETURN_PARAM, marker);
   return url.toString();
 }
 
@@ -326,6 +363,7 @@ export function useSignUpModel({
   const errorText = useErrorText();
   const query = router.getSearchParams();
   const returnUrl = query.get('redirect_url') ?? undefined;
+  const returning = RETURNS[query.get(RETURN_PARAM) ?? ''];
   const afterSignUpUrl = clerk.buildAfterSignUpUrl({ params: query });
   const afterSignInUrl = clerk.buildAfterSignInUrl({ params: query });
   const signInUrl = () => clerk.buildSignInUrl(returnUrl ? { redirectUrl: returnUrl } : undefined);
@@ -369,9 +407,6 @@ export function useSignUpModel({
 
   const next = (resource: SignUpFutureResource): SignUpNextStep => {
     const step = getSignUpNextStep(resource);
-    if (step.type === 'verify_email' && verifiesEmailByLink) {
-      return { type: 'unknown' };
-    }
     return step.type === 'fields' && !continueCanSatisfy(resource, providerIds) ? { type: 'unknown' } : step;
   };
 
@@ -475,6 +510,61 @@ export function useSignUpModel({
     return next(signUp);
   };
 
+  const waitForEmailLink = (): SignUpEmailLinkWait => {
+    const resource = clerk.client?.signUp;
+    const { run: poll, stop } = Poller();
+    let cancelled = false;
+    const cancel = () => {
+      cancelled = true;
+      stop();
+    };
+    const outcome = new Promise<SignUpEmailLinkOutcome>((resolve, reject) => {
+      void poll(async () => {
+        if (cancelled) {
+          stop();
+          return;
+        }
+        try {
+          const reloaded = await resource?.reload();
+          const verification = reloaded?.verifications.emailAddress;
+          if (verification?.status === 'expired') {
+            cancel();
+            resolve({ type: 'expired' });
+          } else if (reloaded && verification?.status === 'verified') {
+            cancel();
+            resolve({
+              type: 'verified',
+              result: verification.verifiedFromTheSameClient()
+                ? { type: 'email_link_status', status: 'signed-in-other-tab' }
+                : next(reloaded.__internal_future),
+            });
+          }
+        } catch (cause) {
+          cancel();
+          reject(cause instanceof Error ? cause : new Error(String(cause)));
+        }
+      });
+    });
+    return { outcome, cancel };
+  };
+
+  const completeEmailLinkReturn = (): SignUpCreateResult => {
+    const status = getClerkQueryParam('__clerk_status');
+    const createdSessionId = getClerkQueryParam('__clerk_created_session');
+    removeClerkQueryParam('__clerk_status');
+    removeClerkQueryParam('__clerk_created_session');
+    if (status !== 'verified') {
+      return { type: 'email_link_status', status: EMAIL_LINK_STATUSES[status ?? ''] ?? 'failed' };
+    }
+    if (createdSessionId) {
+      return clerk.client?.sessions.some(({ id }) => id === createdSessionId)
+        ? { type: 'session', sessionId: createdSessionId }
+        : { type: 'email_link_status', status: 'signed-in' };
+    }
+    const returned = next(signUp);
+    return returned.type === 'start' ? { type: 'email_link_status', status: 'signed-in-other-tab' } : returned;
+  };
+
   const legalConsent = legalConsentRequired
     ? { termsUrl: displayConfig.termsUrl || undefined, privacyPolicyUrl: displayConfig.privacyPolicyUrl || undefined }
     : undefined;
@@ -531,7 +621,7 @@ export function useSignUpModel({
         const result = await signUp.sso({
           strategy: 'enterprise_sso',
           enterpriseConnectionId: connectionId,
-          redirectCallbackUrl: ssoCallbackUrl(),
+          redirectCallbackUrl: callbackUrl(SSO_RETURN),
           redirectUrl: afterSignUpUrl,
         });
         const needsConnection =
@@ -556,9 +646,12 @@ export function useSignUpModel({
         }
         return undefined;
       },
-      hasPendingReturn: query.get(RETURN_PARAM) === SSO_RETURN,
+      pendingReturn: returning,
       completeReturn: async () => {
         forgetReturn();
+        if (returning === 'email_link') {
+          return completeEmailLinkReturn();
+        }
         const returned = next(signUp);
         if (returned.type === 'protect') {
           return returned;
@@ -596,9 +689,14 @@ export function useSignUpModel({
         }
         return returned;
       },
-      finalize: async () => {
+      finalize: async sessionId => {
         forgetTicket();
-        await run(() => signUp.finalize({ navigate: navigateAfter(afterSignUpUrl, { keepsTaskInFlow: true }) }));
+        const navigate = navigateAfter(afterSignUpUrl, { keepsTaskInFlow: true });
+        if (sessionId) {
+          await clerk.setActive({ session: sessionId, navigate });
+          return;
+        }
+        await run(() => signUp.finalize({ navigate }));
       },
       finalizeSignIn: async sessionId => {
         const navigate = navigateAfter(afterSignInUrl, { keepsTaskInFlow: true });
@@ -676,7 +774,7 @@ export function useSignUpModel({
         }
         const result = await target.sso({
           strategy,
-          redirectCallbackUrl: ssoCallbackUrl(),
+          redirectCallbackUrl: callbackUrl(SSO_RETURN),
           redirectUrl: afterSignUpUrl,
           unsafeMetadata,
           legalAccepted: legalAccepted || undefined,
@@ -766,6 +864,14 @@ export function useSignUpModel({
         send: ({ channel } = {}) => run(() => signUp.verifications.sendPhoneCode({ channel: channel ?? phoneChannel })),
         verify: code => verify(() => signUp.verifications.verifyPhoneCode({ code })),
       },
+      emailLink: verifiesEmailByLink
+        ? {
+            target: signUp.emailAddress ?? '',
+            send: () =>
+              run(() => signUp.verifications.sendEmailLink({ verificationUrl: callbackUrl(EMAIL_LINK_RETURN) })),
+            wait: waitForEmailLink,
+          }
+        : undefined,
     },
   };
 }

@@ -16,12 +16,19 @@ import { REDIRECT_HOLD_MS } from '../../utils/redirect';
 import type { AuthFinalizeStatus, AuthSessionOverride } from '../auth-flow/auth-flow.types';
 import { sessionOverride } from '../auth-flow/auth-flow.utils';
 import type { SignUpCreateResult, SignUpReadyModel } from './sign-up.model';
-import type { SignUpRoute, SignUpTaskKey } from './sign-up.routes';
+import type { SignUpRoute, SignUpRouteFacts, SignUpTaskKey } from './sign-up.routes';
 import { correctRoute, detailsRouteFor, isSignedOutOnlyRoute, routeFor, signUpRoutes } from './sign-up.routes';
-import type { SignUpProtectScreen, SignUpScreen, SignUpVerifyScreen, SignUpViewProps } from './sign-up.types';
+import type {
+  SignUpEmailLinkScreen,
+  SignUpEmailLinkStatusScreen,
+  SignUpProtectScreen,
+  SignUpScreen,
+  SignUpVerifyScreen,
+  SignUpViewProps,
+} from './sign-up.types';
 import { useSignUpDetailsController } from './sign-up-details/sign-up-details.controller';
 
-type SignUpArrivalIntent = 'visit' | 'ticket' | 'return' | 'enterpriseSso';
+type SignUpArrivalIntent = 'visit' | 'ticket' | 'return' | 'emailLink' | 'enterpriseSso';
 
 interface ActivityContext {
   arrivalIntent: SignUpArrivalIntent;
@@ -33,6 +40,8 @@ interface ActivityContext {
   frozenModel: SignUpReadyModel | null;
   activate: (() => Promise<void>) | undefined;
   frozenScreen: 'loading' | undefined;
+  showsFailedLink: boolean;
+  linkStatus: SignUpEmailLinkStatusScreen | undefined;
   error: ErrorDescription | undefined;
   onFinalized: (() => void) | undefined;
 }
@@ -42,14 +51,18 @@ type FinalizeStart = {
   frozenModel: SignUpReadyModel;
   activate: () => Promise<void>;
   frozenScreen?: 'loading';
+  showsFailedLink?: boolean;
   onFinalized: () => void;
 };
 
 type ChooseConnection = { type: 'CHOOSE_CONNECTION'; connections: readonly AuthProvider[] };
 
+type ShowLinkStatus = { type: 'SHOW_LINK_STATUS'; linkStatus: SignUpEmailLinkStatusScreen };
+
 type ActivityEvent =
   | FinalizeStart
   | ChooseConnection
+  | ShowLinkStatus
   | { type: 'COMPLETE_RETURN' }
   | { type: 'START_ENTERPRISE_SSO' }
   | { type: 'CANCEL_CONNECTIONS' }
@@ -65,6 +78,7 @@ const finalizeShowing = (frozenScreen: 'loading' | undefined) => ({
       frozenModel: event.frozenModel,
       activate: event.activate,
       frozenScreen: event.frozenScreen ?? frozenScreen,
+      showsFailedLink: event.showsFailedLink ?? false,
       onFinalized: event.onFinalized,
       error: undefined,
     })),
@@ -91,12 +105,27 @@ const chooseConnection = {
   },
 };
 
-const whileIdle = { ...startFinalizing, ...startCompletingReturn, ...startEnterpriseSso, ...chooseConnection };
+// The status a page opened from an email link shows stays for the rest of the mount.
+const showLinkStatus = {
+  SHOW_LINK_STATUS: {
+    target: 'showingLinkStatus' as const,
+    actions: activity.assign<ShowLinkStatus>((_, event) => ({ linkStatus: event.linkStatus })),
+  },
+};
+
+const whileIdle = {
+  ...startFinalizing,
+  ...startCompletingReturn,
+  ...startEnterpriseSso,
+  ...chooseConnection,
+  ...showLinkStatus,
+};
 
 const FIRST_STATE = {
   visit: 'idle',
   ticket: 'redeemingTicket',
   return: 'completingReturn',
+  emailLink: 'completingReturn',
   enterpriseSso: 'startingEnterpriseSso',
 } as const satisfies Record<SignUpArrivalIntent, string>;
 
@@ -113,6 +142,8 @@ const activityMachine = activity.createMachine({
     frozenModel: null,
     activate: undefined,
     frozenScreen: undefined,
+    showsFailedLink: false,
+    linkStatus: undefined,
     error: undefined,
     onFinalized: undefined,
   },
@@ -134,7 +165,7 @@ const activityMachine = activity.createMachine({
         onDone: [{ target: 'redeemingTicket', guard: context => context.canRedeemTicket() }, { target: 'idle' }],
         onError: arrivalFailed,
       }),
-      on: { ...startFinalizing, ...startEnterpriseSso, ...chooseConnection },
+      on: { ...startFinalizing, ...startEnterpriseSso, ...chooseConnection, ...showLinkStatus },
     },
     startingEnterpriseSso: {
       invoke: activity.fromPromise(context => context.startEnterpriseSso(), {
@@ -159,16 +190,32 @@ const activityMachine = activity.createMachine({
     finalizing: {
       invoke: activity.fromPromise(context => context.activate?.() ?? Promise.resolve(), {
         onDone: { target: 'finalized', actions: context => context.onFinalized?.() },
-        onError: {
-          target: 'failed',
-          actions: activity.assign<ErrorInvokeEvent>((_, event) => ({
-            frozenModel: null,
-            activate: undefined,
-            frozenScreen: undefined,
-            error: toLocalizableError(event.error),
-          })),
-        },
+        onError: [
+          {
+            // A session an email link created that can't be activated shows the failed link, as ui does.
+            target: 'showingLinkStatus',
+            guard: context => context.showsFailedLink,
+            actions: activity.assign<ErrorInvokeEvent>(() => ({
+              frozenModel: null,
+              activate: undefined,
+              frozenScreen: undefined,
+              linkStatus: { status: 'failed' },
+            })),
+          },
+          {
+            target: 'failed',
+            actions: activity.assign<ErrorInvokeEvent>((_, event) => ({
+              frozenModel: null,
+              activate: undefined,
+              frozenScreen: undefined,
+              error: toLocalizableError(event.error),
+            })),
+          },
+        ],
       }),
+    },
+    showingLinkStatus: {
+      on: whileIdle,
     },
     failed: {
       on: {
@@ -191,6 +238,7 @@ const FINALIZE_STATUS = {
   completingReturn: 'idle',
   startingEnterpriseSso: 'idle',
   choosingConnection: 'idle',
+  showingLinkStatus: 'idle',
   arrivalFailed: 'idle',
   finalizing: 'running',
   failed: 'failed',
@@ -200,9 +248,15 @@ const FINALIZE_STATUS = {
 function screenFor(
   route: SignUpRoute | undefined,
   { attempt, instance }: SignUpReadyModel,
-  isBlocked: boolean,
-  hasConnections: boolean,
+  {
+    isBlocked,
+    hasConnections,
+    hasEmailLinkStatus,
+  }: { isBlocked: boolean; hasConnections: boolean; hasEmailLinkStatus: boolean },
 ): SignUpScreen {
+  if (hasEmailLinkStatus) {
+    return 'emailLinkStatus';
+  }
   if (route === undefined || (route === 'enterpriseConnections' && !hasConnections)) {
     return 'startOver';
   }
@@ -215,15 +269,19 @@ function screenFor(
   return instance.signUpMode === 'public' || attempt.ticket ? 'start' : instance.signUpMode;
 }
 
+function routeFacts({ verification }: SignUpReadyModel): SignUpRouteFacts {
+  return { hasEmailLink: Boolean(verification.emailLink?.target) };
+}
+
 function redeemsTicket(
-  { attempt }: SignUpReadyModel,
+  model: SignUpReadyModel,
   route: SignUpRoute,
   override: AuthSessionOverride<SignUpTaskKey>,
 ): boolean {
-  if (!attempt.ticket || override.type !== 'none') {
+  if (!model.attempt.ticket || override.type !== 'none') {
     return false;
   }
-  return route === 'start' || correctRoute(route, override, attempt.step) === 'start';
+  return route === 'start' || correctRoute(route, override, model.attempt.step, routeFacts(model)) === 'start';
 }
 
 function arrivalIntentFor(
@@ -231,10 +289,16 @@ function arrivalIntentFor(
   route: SignUpRoute,
   override: AuthSessionOverride<SignUpTaskKey>,
 ): SignUpArrivalIntent {
-  if (model.attempt.hasPendingReturn && override.type !== 'leave') {
+  if (model.attempt.pendingReturn === 'email_link') {
+    return 'emailLink';
+  }
+  if (model.attempt.pendingReturn === 'sso' && override.type !== 'leave') {
     return 'return';
   }
-  if (override.type === 'none' && correctRoute(route, override, model.attempt.step) === 'enterpriseConnections') {
+  if (
+    override.type === 'none' &&
+    correctRoute(route, override, model.attempt.step, routeFacts(model)) === 'enterpriseConnections'
+  ) {
     return 'enterpriseSso';
   }
   return redeemsTicket(model, route, override) ? 'ticket' : 'visit';
@@ -258,6 +322,7 @@ type SignUpControllerResult =
       status: 'ready';
       attempt?: string;
       verifyEmail: SignUpVerifyScreen;
+      verifyEmailLink?: SignUpEmailLinkScreen;
       verifyPhone: SignUpVerifyScreen;
       protectCheck: SignUpProtectScreen;
     });
@@ -277,7 +342,13 @@ export function useSignUpController(
   };
   const [arrival] = useState(() => {
     const session = liveModel.session.type;
-    const override = sessionOverride({ ...facts, sessionOnArrival: session, finalizeStatus: 'idle' });
+    const override = sessionOverride({
+      ...facts,
+      sessionOnArrival: session,
+      arrivedForResult: liveModel.attempt.pendingReturn === 'email_link',
+      isShowingResult: false,
+      finalizeStatus: 'idle',
+    });
     return {
       session,
       leave: liveModel.navigation.goToAfterSignUp,
@@ -298,20 +369,20 @@ export function useSignUpController(
             attempt.forgetTicket();
           }
           details.adoptInvitation(emailAddress);
-          next(result);
+          advance(result);
         });
       },
       canRedeemTicket: (): boolean => !model.details.inTicketSignUp && redeemsTicket(model, route, override),
       completeReturn: async () => {
         const result = await attempt.completeReturn();
         if (result) {
-          flushSync(() => next(result));
+          flushSync(() => advance(result));
         }
       },
       startEnterpriseSso: async () => {
         const result = await attempt.startEnterpriseSso();
         if (result) {
-          flushSync(() => next(result));
+          flushSync(() => advance(result));
           return;
         }
         await new Promise(resolve => setTimeout(resolve, REDIRECT_HOLD_MS));
@@ -325,16 +396,13 @@ export function useSignUpController(
   const override = sessionOverride({
     ...facts,
     sessionOnArrival: arrival.session,
+    // A page an email link opens shows the link's result whatever session the visitor has.
+    arrivedForResult: arrival.intent === 'emailLink',
+    isShowingResult: activitySnapshot.value === 'showingLinkStatus',
     finalizeStatus: FINALIZE_STATUS[activitySnapshot.value],
   });
   const isHolding = override.type === 'hold';
   const isLeaving = override.type === 'leave';
-  const isHidden = isLeaving || override.type === 'done';
-  const isHiddenNow = useRef(isHidden);
-
-  useEffect(() => {
-    isHiddenNow.current = isHidden;
-  }, [isHidden]);
 
   useEffect(() => {
     if (isLeaving && !hasLeft.current) {
@@ -350,21 +418,34 @@ export function useSignUpController(
     activitySnapshot.value === 'redeemingTicket' ||
     activitySnapshot.value === 'completingReturn' ||
     activitySnapshot.value === 'startingEnterpriseSso';
-  const correctedRoute = correctRoute(route, override, attempt.step);
+  const correctedRoute = correctRoute(route, override, attempt.step, routeFacts(model));
   const heldScreen = isHolding ? activitySnapshot.context.frozenScreen : undefined;
+  const shownEmailLinkStatus = activitySnapshot.context.linkStatus;
+  const isHidden = isLeaving || override.type === 'done';
+  const isHiddenNow = useRef(isHidden);
+
+  useEffect(() => {
+    isHiddenNow.current = isHidden;
+  }, [isHidden]);
+
   const screen = isLoading
     ? 'loading'
-    : (heldScreen ?? screenFor(correctedRoute, model, blockedDetails !== undefined, connections !== undefined));
+    : (heldScreen ??
+      screenFor(correctedRoute, model, {
+        isBlocked: blockedDetails !== undefined,
+        hasConnections: connections !== undefined,
+        hasEmailLinkStatus: shownEmailLinkStatus !== undefined,
+      }));
 
   useRouteGuard({ route, go }, correctedRoute);
 
-  // A screen's action keeps running after the flow hides, and may hold the `next` from when it mounted.
-  const next = (result: SignUpCreateResult) => {
-    if (isHiddenNow.current) {
-      return;
-    }
+  const advance = (result: SignUpCreateResult) => {
     if (result.type === 'blocked') {
       block(result.details);
+      return;
+    }
+    if (result.type === 'email_link_status') {
+      sendActivity({ type: 'SHOW_LINK_STATUS', linkStatus: { status: result.status } });
       return;
     }
     if (result.type === 'complete') {
@@ -387,6 +468,18 @@ export function useSignUpController(
       });
       return;
     }
+    if (result.type === 'session') {
+      const { sessionId } = result;
+      sendActivity({
+        type: 'FINALIZE',
+        frozenModel: model,
+        activate: () => model.attempt.finalize(sessionId),
+        frozenScreen: 'loading',
+        showsFailedLink: true,
+        onFinalized: details.clear,
+      });
+      return;
+    }
     if (result.type === 'transfer') {
       sendActivity({ type: 'COMPLETE_RETURN' });
       return;
@@ -404,6 +497,13 @@ export function useSignUpController(
     }
     if (nextRoute === 'enterpriseConnections') {
       sendActivity({ type: 'START_ENTERPRISE_SSO' });
+    }
+  };
+
+  // A screen's action keeps running after the flow hides, and may hold the `next` from when it mounted.
+  const next = (result: SignUpCreateResult) => {
+    if (!isHiddenNow.current) {
+      advance(result);
     }
   };
 
@@ -463,6 +563,7 @@ export function useSignUpController(
     start: details.start,
     continue: details.continue,
     verifyEmail: { ...verify, verification: verification.email },
+    verifyEmailLink: verification.emailLink && { ...verify, link: verification.emailLink },
     verifyPhone: { ...verify, verification: verification.phone },
     protectCheck: {
       protect: model.protect,
@@ -478,6 +579,7 @@ export function useSignUpController(
       onSignIn: navigation.goToSignIn,
     },
     actionBlocked: blockedDetails,
+    emailLinkStatus: shownEmailLinkStatus,
     enterpriseConnections: connections && {
       options: connections,
       pendingConnectionId: connectionActions.pendingKey,

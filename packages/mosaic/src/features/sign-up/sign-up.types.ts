@@ -5,7 +5,12 @@ import type { ApplicationLogoProps } from '../../blocks/application-logo';
 import type { AuthActionBlockedDetails, AuthEmailLinkStatusValue, AuthProvider } from '../../blocks/auth';
 import type { FieldFeedback, UseFormResult } from '../../components/form';
 import type { AuthFlowSubmitEvent, AuthFlowValues } from '../auth-flow/auth-flow.types';
-import type { SignUpCreateResult, SignUpProtectModel, SignUpVerificationModel } from './sign-up.model';
+import type {
+  SignUpCreateResult,
+  SignUpEmailLinkModel,
+  SignUpProtectModel,
+  SignUpVerificationModel,
+} from './sign-up.model';
 import type { SignUpRoute } from './sign-up.routes';
 
 export type SignUpFieldName = 'firstName' | 'lastName' | 'username' | 'emailAddress' | 'phoneNumber' | 'password';
@@ -41,7 +46,6 @@ export type SignUpScreen =
   | 'restricted'
   | 'waitlist'
   | 'alternativePhone'
-  | 'verifyEmailLink'
   | 'emailLinkStatus'
   | 'wallets'
   | 'loading';
@@ -95,13 +99,11 @@ export interface SignUpAlternativePhoneScreen {
 }
 
 export interface SignUpEmailLinkScreen {
-  identifier: string;
+  link: SignUpEmailLinkModel;
+  onNext: (result: SignUpCreateResult) => void;
   isPending: boolean;
   globalErrorMessage?: string;
   onEditIdentifier: () => void;
-  onResend?: () => void;
-  canResend: boolean;
-  resendRemainingSeconds?: number;
 }
 
 export interface SignUpEmailLinkStatusScreen {
@@ -148,7 +150,6 @@ export interface SignUpViewProps {
   actionBlocked?: AuthActionBlockedDetails;
   startOver: SignUpStartOverScreen;
   alternativePhone?: SignUpAlternativePhoneScreen;
-  verifyEmailLink?: SignUpEmailLinkScreen;
   emailLinkStatus?: SignUpEmailLinkStatusScreen;
   enterpriseConnections?: SignUpEnterpriseConnectionsScreen;
   wallets?: SignUpWalletsScreen;

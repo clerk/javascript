@@ -2,14 +2,12 @@ import { ApplicationLogo } from '../../blocks/application-logo';
 import {
   AuthActionBlocked,
   AuthAlternativeChannel,
-  AuthEmailLink,
   AuthEmailLinkStatus,
   AuthEnterpriseConnections,
   AuthLoading,
   AuthStartOver,
   AuthWallets,
 } from '../../blocks/auth';
-import { verificationResend } from '../../blocks/verification';
 import { Card } from '../../components/card';
 import { Flow } from '../../components/flow';
 import { useMessages } from '../../localization';
@@ -41,7 +39,6 @@ export function SignUpView(props: SignUpViewProps) {
           actionBlocked,
           startOver,
           alternativePhone,
-          verifyEmailLink,
           emailLinkStatus,
           enterpriseConnections,
           wallets,
@@ -129,28 +126,6 @@ export function SignUpView(props: SignUpViewProps) {
                     />
                   ) : null}
                 </AuthAlternativeChannel>
-              ) : null}
-            </Flow.Step>
-
-            <Flow.Step ids={['verifyEmailLink']}>
-              {verifyEmailLink ? (
-                <AuthEmailLink
-                  messages={{
-                    title: m.verifyEmailLink.title,
-                    description: m.verifyEmailLink.description,
-                    editIdentifier: m.editIdentifier,
-                    secondaryActionLabel: m.useAnotherMethod,
-                  }}
-                  identifier={verifyEmailLink.identifier}
-                  onEditIdentifier={verifyEmailLink.onEditIdentifier}
-                  globalErrorMessage={verifyEmailLink.globalErrorMessage}
-                  isPending={verifyEmailLink.isPending}
-                  resend={verificationResend(m.verifyEmailLink, {
-                    onResend: verifyEmailLink.onResend,
-                    canResend: verifyEmailLink.canResend,
-                    remainingSeconds: verifyEmailLink.resendRemainingSeconds,
-                  })}
-                />
               ) : null}
             </Flow.Step>
 

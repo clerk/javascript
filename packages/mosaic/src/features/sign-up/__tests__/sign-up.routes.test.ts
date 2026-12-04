@@ -10,6 +10,8 @@ const verifyPhone: SignUpNextStep = { type: 'verify_phone', target: '+1555555014
 const fields: SignUpNextStep = { type: 'fields', fields: ['username'] };
 const task = { type: 'task', key: 'choose-organization' } as const;
 const noOverride = { type: 'none' } as const;
+const byCode = { hasEmailLink: false };
+const byLink = { hasEmailLink: true };
 
 describe('sign-up corrected route', () => {
   it.each<[string, SignUpRoute, SignUpNextStep, SignUpRoute | undefined]>([
@@ -53,7 +55,20 @@ describe('sign-up corrected route', () => {
     ['has no route for an unknown step', 'verifyEmail', { type: 'unknown' }, undefined],
     ['moves a task route back to start once signed out', 'taskChooseOrganization', { type: 'start' }, 'start'],
   ])('%s', (_, route, step, expected) => {
-    expect(correctRoute(route, noOverride, step)).toBe(expected);
+    expect(correctRoute(route, noOverride, step, byCode)).toBe(expected);
+  });
+
+  it.each<[string, SignUpRoute, SignUpNextStep, SignUpRoute | undefined]>([
+    ['keeps the link screen once the phone is next', 'verifyEmail', verifyPhone, 'verifyEmail'],
+    ['keeps the link screen once fields are next', 'verifyEmail', fields, 'verifyEmail'],
+    ['keeps the link screen once a protect check is next', 'verifyEmail', { type: 'protect' }, 'verifyEmail'],
+    ['keeps the link screen once enterprise SSO is next', 'verifyEmail', { type: 'enterprise_sso' }, 'verifyEmail'],
+    ['keeps the link screen under continue', 'continueVerifyEmail', verifyPhone, 'continueVerifyEmail'],
+    ['has no route for an unknown step', 'verifyEmail', { type: 'unknown' }, undefined],
+    ['moves the phone screen to the link screen', 'verifyPhone', verifyEmail, 'verifyEmail'],
+    ['moves the form ahead of the attempt to the step route', 'continue', { type: 'protect' }, 'continueProtectCheck'],
+  ])('%s, when the email verifies by link', (_, route, step, expected) => {
+    expect(correctRoute(route, noOverride, step, byLink)).toBe(expected);
   });
 
   it.each<[string, SignUpRoute, AuthSessionOverride<SignUpTaskKey>, SignUpRoute]>([
@@ -67,7 +82,11 @@ describe('sign-up corrected route', () => {
     ],
     ['keeps the route once the flow is done', 'verifyEmail', { type: 'done' }, 'verifyEmail'],
   ])('%s', (_, route, override, expected) => {
-    expect(correctRoute(route, override, verifyEmail)).toBe(expected);
+    expect(correctRoute(route, override, verifyEmail, byCode)).toBe(expected);
+  });
+
+  it('sends a session task from the link screen to its route', () => {
+    expect(correctRoute('verifyEmail', task, verifyPhone, byLink)).toBe('taskChooseOrganization');
   });
 });
 
