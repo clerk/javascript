@@ -19,5 +19,9 @@ export function useAPIKeysModel(): APIKeysModel {
     return { status: 'hidden' };
   }
 
+  if (organization === undefined) {
+    return { status: 'loading' };
+  }
+
   return { status: 'ready', subject: organization?.id ?? user.id };
 }
