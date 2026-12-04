@@ -3,14 +3,18 @@ import { iconImageUrl } from '@clerk/shared/constants';
 import type { ClerkError } from '@clerk/shared/error';
 import { ClerkRuntimeError, isClerkAPIResponseError } from '@clerk/shared/error';
 import { actionBlockedDetailsFrom } from '@clerk/shared/internal/clerk-js/actionBlocked';
-import { ERROR_CODES } from '@clerk/shared/internal/clerk-js/constants';
+import { ERROR_CODES, SIGN_UP_INITIAL_VALUE_KEYS } from '@clerk/shared/internal/clerk-js/constants';
 import type { SignUpNextStep } from '@clerk/shared/internal/clerk-js/nextStep';
 import { getSignUpNextStep } from '@clerk/shared/internal/clerk-js/nextStep';
 import { validate as validateComplexity } from '@clerk/shared/internal/clerk-js/passwords/complexity';
 import { createLoadZxcvbn } from '@clerk/shared/internal/clerk-js/passwords/loadZxcvbn';
 import { createValidatePasswordStrength } from '@clerk/shared/internal/clerk-js/passwords/strength';
 import { runProtectCheck } from '@clerk/shared/internal/clerk-js/protectCheckRunner';
-import { getClerkQueryParam, removeClerkQueryParam } from '@clerk/shared/internal/clerk-js/queryParams';
+import {
+  getClerkQueryParam,
+  getInitialValuesFromQueryParams,
+  removeClerkQueryParam,
+} from '@clerk/shared/internal/clerk-js/queryParams';
 import { RedirectUrls } from '@clerk/shared/internal/clerk-js/redirectUrls';
 import type { ActiveIdentifier } from '@clerk/shared/internal/clerk-js/signUpFormFields';
 import {
@@ -364,7 +368,7 @@ async function run(call: () => Promise<{ error: ClerkError | null }>): Promise<v
 }
 
 export function useSignUpModel({
-  initialValues = {},
+  initialValues: initialValuesProp,
   unsafeMetadata,
   showOptionalFields = false,
   ticket,
@@ -384,6 +388,10 @@ export function useSignUpModel({
   const locale = useLocale();
   const errorText = useErrorText();
   const query = router.getSearchParams();
+  const initialValues: SignUpInitialValues = {
+    ...initialValuesProp,
+    ...getInitialValuesFromQueryParams(query.toString(), SIGN_UP_INITIAL_VALUE_KEYS),
+  };
   const returnUrl = query.get('redirect_url') ?? undefined;
   const afterSignUpUrl = clerk.buildAfterSignUpUrl({ params: query });
   const afterSignInUrl = clerk.buildAfterSignInUrl({ params: query });
