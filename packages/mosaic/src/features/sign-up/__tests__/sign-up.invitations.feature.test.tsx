@@ -101,10 +101,21 @@ function AppReset() {
   );
 }
 
-function serveCompleteInvitation() {
+function serveCompleteInvitation(mode: 'public' | 'restricted' | 'waitlist' = 'public') {
   openInvitation('__clerk_ticket', 'tkt_complete');
   return serveFapi({
-    environment: environment({ attributes: { password: { enabled: false } } }),
+    environment: environment({
+      attributes: { password: { enabled: false } },
+      user_settings: {
+        sign_up: {
+          allowlist_only: false,
+          progressive: true,
+          captcha_enabled: false,
+          mode,
+          legal_consent_enabled: false,
+        },
+      },
+    }),
     signUp: { tickets: { tkt_complete: { emailAddress: EMAIL } } },
   });
 }
@@ -589,4 +600,24 @@ describe('when the invitation is all the sign-up needs', () => {
     expect(navigate).not.toHaveBeenCalled();
     expect(fapi.signUp.creations).toHaveLength(1);
   });
+
+  it.each(['restricted', 'waitlist'] as const)(
+    'shows why on the restricted notice, as a visit without the invitation does, when the new session cannot be activated in %s mode',
+    async mode => {
+      const fapi = serveCompleteInvitation(mode);
+      const hold = holdRequests('post', '/v1/client/sessions/:id/touch');
+      const { navigate } = await renderWithClerk(<SignUp />);
+
+      await waitFor(() => expect(hold.requests).toHaveLength(1));
+      hold.fail('form_param_invalid', 'The session could not be activated.');
+
+      await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('The session could not be activated.'));
+      expect(screen.getByRole('heading', { name: 'Access restricted' })).toBeInTheDocument();
+      expect(screen.queryByRole('heading', { name: 'Create your account' })).toBeNull();
+      expect(screen.queryByRole('progressbar', { name: 'Loading…' })).toBeNull();
+      expect(navigate).not.toHaveBeenCalled();
+      expect(fapi.signUp.creations).toHaveLength(1);
+      expect(window.location.search).not.toContain('__clerk_ticket');
+    },
+  );
 });
