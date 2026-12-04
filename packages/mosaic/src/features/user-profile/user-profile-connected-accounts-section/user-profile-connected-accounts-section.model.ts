@@ -18,10 +18,10 @@ import { useMosaicEnvironment } from '../../../hooks/use-mosaic-environment';
 import { useMosaicRouter } from '../../../hooks/use-mosaic-router';
 import { useReturnUrl } from '../../../routing/use-router';
 import { allowsIdentificationCreation } from '../../../utils/allows-identification-creation';
+import { isMonochromeProvider } from '../../../utils/provider';
 import type { ReverificationController } from '../../reverification';
 import { useReverificationFlow } from '../../reverification';
 import { useUserProfileOptions } from '../user-profile.provider';
-import { isMonochromeProvider } from '../user-profile-provider.utils';
 import type {
   ConnectedAccountActionResult,
   ConnectedAccountProviderDisplay,

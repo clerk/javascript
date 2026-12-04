@@ -92,11 +92,12 @@ Most problems a feature hits already have a shared answer. Find the line for you
 - Data read from a Clerk resource that should be cached across mounts → A query hook in `src/queries/`, called from the model (`src/queries/use-user-sessions-query.ts`)
 - The seconds left on a resend cooldown, for display → `useResendSeconds` (`src/hooks/`), from a `resendAvailableAt` time kept in the machine
 - The Resend link on a code or email link step, with its countdown → `verificationResend` (`src/blocks/verification/`), passed to the step as `resend`
-- The application's logo above a card header, linked to its home URL → `applicationLogo` in the model and `ApplicationLogo` before `Card.Header` (`src/blocks/application-logo/`)
+- The application's logo above a card header, linked to its home URL → `applicationLogo` in the model and `ApplicationLogo` once, first in `Card.Root`, before `Flow.Root` when the card has steps (`src/blocks/application-logo/`)
+- A provider's logo on a `ProviderButton` or a row's media (social, wallet, enterprise) → `ProviderIcon` (`src/blocks/provider-icon/`), with `monochromeIcon` set from `isMonochromeProvider` in the model
 - An avatar or logo row: picker, drop target, crop dialog, Upload button or manage menu → `AvatarUpload` (`src/blocks/avatar-upload/`), laid out by the caller
 - Any other file picker or drop zone, such as a metadata or key file → `FileUpload` (`src/primitives/file-upload/`), see its `README.md`
 - Cropping an image to a square: pan, zoom, rotate, then draw the result → `ImageCropper`, with `ImageCropper.cropImage` (`src/primitives/image-cropper/`), see its `README.md`
-- An inline notice inside content: info, warning, error or success → `Banner` (`src/components/banner/`); a form-level error on a card uses `Card.Banner`
+- An inline notice inside content: info, warning, error or success → `Banner` (`src/components/banner/`); a form-level error on a card, or a warning about the whole step, uses `Card.Banner` (see [Views](docs/views.md))
 - Siblings that slide when an item is added or removed → `useLayoutAnimation` (`src/primitives/hooks/`)
 - An input that reformats as the user types without moving the caret → `useFormattedInput` (`src/primitives/hooks/`)
 - Arrow-key navigation with one tab stop across a group of items → `useComposite`, with `useCompositeItems` and `useCompositeItem` (`src/primitives/hooks/`)

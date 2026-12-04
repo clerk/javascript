@@ -4,17 +4,20 @@ import * as stylex from '@stylexjs/stylex';
 import React, { type Ref } from 'react';
 
 import { AuthAlternativeChannel, AuthCaptcha } from '../../../blocks/auth';
+import { ProviderIcon } from '../../../blocks/provider-icon';
 import { Badge } from '../../../components/badge';
 import { Button, SubmitButton } from '../../../components/button';
 import { Card } from '../../../components/card';
 import { Field } from '../../../components/field';
 import type { FieldFeedback, UseFormResult } from '../../../components/form';
+import { Icon } from '../../../components/icon';
 import { Input } from '../../../components/input';
 import { PasswordInput } from '../../../components/password-input';
 import { PhoneInput } from '../../../components/phone-input';
 import { ProviderButton, ProviderButtonGroup } from '../../../components/provider-button';
 import { Separator } from '../../../components/separator';
 import { Text } from '../../../components/text';
+import { SecurityPasskey } from '../../../icons/glyphs/security-passkey';
 import { fill, useMessages } from '../../../localization';
 import { useFlowAutoFocus } from '../../../primitives/flow/flow-step-context';
 import { Form } from '../../../primitives/form';
@@ -59,7 +62,6 @@ export function IdentifierStep({ step, onCancel, ...props }: IdentifierStepProps
         }}
         channel={step.channel}
         applicationName={props.applicationName}
-        logo={props.logo}
         form={props.form}
         globalErrorMessage={props.globalErrorMessage}
         isPending={props.isPending}
@@ -99,7 +101,6 @@ interface IdentifierStartProps {
   onSwitchField?: () => void;
   applicationName: string;
   combined: boolean;
-  logo?: { src: string; alt: string };
   socialProviders: readonly SignInProvider[];
   pendingProviderId?: string;
   onSelectProvider: (id: string) => void;
@@ -125,7 +126,6 @@ function IdentifierStart({
   onSwitchField,
   applicationName,
   combined,
-  logo,
   socialProviders,
   pendingProviderId,
   onSelectProvider,
@@ -146,15 +146,6 @@ function IdentifierStart({
   return (
     <>
       <Card.Header>
-        {logo ? (
-          <Card.Media>
-            <img
-              src={logo.src}
-              alt={logo.alt}
-              {...stylex.props(styles.logo)}
-            />
-          </Card.Media>
-        ) : null}
         <Card.Title>{fill(combined ? m.start.titleCombined : m.start.title, { applicationName })}</Card.Title>
         <Card.Description>{combined ? m.start.descriptionCombined : m.start.description}</Card.Description>
       </Card.Header>
@@ -176,6 +167,7 @@ function IdentifierStart({
             lastUsedProviderId={lastUsedProviderId}
             isDisabled={isDisabled}
             onSelectProvider={onSelectProvider}
+            onPasskey={onPasskey}
           />
           {field ? (
             <StartForm
@@ -194,40 +186,27 @@ function IdentifierStart({
           ) : null}
         </div>
         <AuthCaptcha onInteractiveChange={setIsChallengeShown} />
-        {onPasskey ? (
-          <Button
-            type='button'
-            size='sm'
-            variant='link'
-            disabled={isDisabled}
-            onClick={onPasskey}
-            xstyle={styles.passkeyAction}
-          >
-            {m.start.usePasskey}
-          </Button>
-        ) : null}
-        <StartPrompt
-          onSignUp={onSignUp}
-          onJoinWaitlist={onJoinWaitlist}
-          isDisabled={isDisabled}
-        />
       </Card.Content>
       {field ? (
-        <Card.Footer
+        <Card.Actions
           xstyle={isChallengeShown && styles.spotlightHidden}
           {...inertProps(isChallengeShown)}
         >
           <SubmitButton
             form={form.id}
-            fullWidth
             disabled={Boolean(pendingProviderId)}
             isPending={isPending}
             pendingLabel={m.verifying}
           >
             {m.continue}
           </SubmitButton>
-        </Card.Footer>
+        </Card.Actions>
       ) : null}
+      <StartPrompt
+        onSignUp={onSignUp}
+        onJoinWaitlist={onJoinWaitlist}
+        isDisabled={isDisabled}
+      />
     </>
   );
 }
@@ -415,6 +394,7 @@ interface SignInProvidersProps {
   lastUsedProviderId?: string;
   isDisabled: boolean;
   onSelectProvider: (id: string) => void;
+  onPasskey?: () => void;
   showDivider: boolean;
 }
 
@@ -424,23 +404,18 @@ function SignInProviders({
   lastUsedProviderId,
   isDisabled,
   onSelectProvider,
+  onPasskey,
   showDivider,
 }: SignInProvidersProps) {
   const m = useMessages('signIn');
-  if (providers.length === 0) {
+  if (providers.length === 0 && !onPasskey) {
     return null;
   }
   const { lastUsed: lastUsedProvider, others: otherProviders } = splitLastUsedProvider(providers, lastUsedProviderId);
   const providerButton = (provider: SignInProvider, badge?: string) => (
     <ProviderButton
       key={provider.id}
-      icon={
-        <img
-          src={provider.iconUrl}
-          alt=''
-          {...stylex.props(styles.providerIcon)}
-        />
-      }
+      icon={<ProviderIcon {...provider} />}
       longLabel={fill(m.start.socialButton, { provider: provider.name })}
       shortLabel={provider.name}
       badge={badge}
@@ -452,12 +427,27 @@ function SignInProviders({
 
   return (
     <>
-      <ProviderButtonGroup
-        disabled={isDisabled}
-        lastUsed={lastUsedProvider ? providerButton(lastUsedProvider, m.start.lastUsed) : undefined}
-      >
-        {otherProviders.map(provider => providerButton(provider))}
-      </ProviderButtonGroup>
+      <div {...stylex.props(styles.buttonStack)}>
+        {providers.length > 0 ? (
+          <ProviderButtonGroup
+            disabled={isDisabled}
+            lastUsed={lastUsedProvider ? providerButton(lastUsedProvider, m.start.lastUsed) : undefined}
+          >
+            {otherProviders.map(provider => providerButton(provider))}
+          </ProviderButtonGroup>
+        ) : null}
+        {onPasskey ? (
+          // Its own row, so the social buttons keep their labels instead of shrinking to icons.
+          <ProviderButtonGroup disabled={isDisabled}>
+            <ProviderButton
+              icon={<Icon glyph={SecurityPasskey} />}
+              longLabel={m.start.usePasskey}
+              shortLabel={m.start.usePasskey}
+              onClick={onPasskey}
+            />
+          </ProviderButtonGroup>
+        ) : null}
+      </div>
       {showDivider ? <Separator>{m.start.divider}</Separator> : null}
     </>
   );
@@ -477,21 +467,19 @@ function StartPrompt({ onSignUp, onJoinWaitlist, isDisabled }: StartPromptProps)
   }
 
   return (
-    <Text
-      size='sm'
-      color='foreground-secondary'
-      xstyle={styles.footerText}
-    >
-      {prompt.text}{' '}
-      <Button
-        type='button'
-        size='sm'
-        variant='link'
-        disabled={isDisabled}
-        onClick={prompt.onClick}
-      >
-        {prompt.link}
-      </Button>
-    </Text>
+    <Card.Footer>
+      <Text>
+        {prompt.text}{' '}
+        <Button
+          type='button'
+          size='sm'
+          variant='link'
+          disabled={isDisabled}
+          onClick={prompt.onClick}
+        >
+          {prompt.link}
+        </Button>
+      </Text>
+    </Card.Footer>
   );
 }

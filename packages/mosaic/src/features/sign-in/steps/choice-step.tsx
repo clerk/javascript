@@ -32,7 +32,6 @@ interface ChoiceStepProps {
   onSelectFactor: (id: string) => void;
   onShowHelp: () => void;
   onBack: () => void;
-  logo?: { src: string; alt: string };
   globalErrorMessage?: string;
   socialProviders: readonly SignInProvider[];
   pendingProviderId?: string;
@@ -52,7 +51,6 @@ export function ChoiceStep({
   onSelectFactor,
   onShowHelp,
   onBack,
-  logo,
   globalErrorMessage,
   socialProviders,
   pendingProviderId,
@@ -108,7 +106,6 @@ export function ChoiceStep({
           pendingLabel: m.enterpriseSso.pending,
           secondaryActionLabel: m.enterpriseSso.bypass,
         }}
-        logo={logo}
         connections={step.options}
         globalErrorMessage={globalErrorMessage}
         pendingConnectionId={pendingProviderId}

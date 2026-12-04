@@ -1,3 +1,4 @@
+import type { ApplicationLogoProps } from '../../blocks/application-logo';
 import type { ReverificationController } from '../reverification';
 import type {
   MfaEnrollmentResult,
@@ -24,6 +25,7 @@ export type TaskSetupMfaModel =
       isOnTask: boolean;
       onLeave: () => void;
       renderBranding: boolean;
+      applicationLogo?: ApplicationLogoProps;
       applicationName: string;
       identifier: string;
       methods: readonly TaskSetupMfaMethod[];

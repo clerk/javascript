@@ -24,7 +24,7 @@ export const signInMessages = {
     searchCountries: 'Search countries',
     countrySearchPlaceholder: 'Search',
     noCountries: 'No countries found',
-    usePasskey: 'Use passkey instead',
+    usePasskey: 'Continue with a passkey',
     signUpPrompt: 'Don’t have an account?',
     signUpLink: 'Sign up',
     waitlistPrompt: 'Want early access?',
@@ -58,7 +58,6 @@ export const signInMessages = {
     title: 'Forgot password',
     description: 'We’ll send a one-time code to {identifier}',
     pending: 'Sending code',
-    back: 'Back to sign in',
   },
   noAvailableMethods: {
     title: 'Cannot sign in',

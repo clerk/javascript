@@ -4,6 +4,7 @@ import { useId } from 'react';
 
 import { Button, SubmitButton } from '../../components/button';
 import { Card } from '../../components/card';
+import { useCardActionsLayout } from '../../components/card/card';
 import { Field } from '../../components/field';
 import { Input } from '../../components/input';
 import { useFlowAutoFocus } from '../../primitives/flow/flow-step-context';
@@ -52,6 +53,30 @@ export function VerificationBackupCode({
     }
   };
 
+  // Stacked, the primary goes first. In a row it goes last, as in every Mosaic dialog.
+  const primaryFirst = useCardActionsLayout() === 'column';
+  const primary = (
+    <SubmitButton
+      form={formId}
+      disabled={!canSubmit}
+      isPending={isPending}
+      pendingLabel={messages.pendingLabel}
+    >
+      {messages.primaryActionLabel}
+    </SubmitButton>
+  );
+  const cancel = onCancel ? (
+    <Button
+      type='button'
+      variant='outline'
+      color='neutral'
+      disabled={isPending}
+      onClick={onCancel}
+    >
+      {messages.secondaryActionLabel}
+    </Button>
+  ) : null;
+
   return (
     <>
       <Card.Header>
@@ -93,25 +118,8 @@ export function VerificationBackupCode({
         </Form>
       </Card.Content>
       <Card.Actions>
-        {onCancel ? (
-          <Button
-            type='button'
-            variant='outline'
-            color='neutral'
-            disabled={isPending}
-            onClick={onCancel}
-          >
-            {messages.secondaryActionLabel}
-          </Button>
-        ) : null}
-        <SubmitButton
-          form={formId}
-          disabled={!canSubmit}
-          isPending={isPending}
-          pendingLabel={messages.pendingLabel}
-        >
-          {messages.primaryActionLabel}
-        </SubmitButton>
+        {primaryFirst ? primary : cancel}
+        {primaryFirst ? cancel : primary}
       </Card.Actions>
     </>
   );

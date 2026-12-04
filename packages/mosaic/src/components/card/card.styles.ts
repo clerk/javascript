@@ -82,8 +82,8 @@ export const density = stylex.create({
 });
 
 export const rootAlign = stylex.create({
-  start: { '--_cl-card-justify': 'flex-start' },
-  center: { '--_cl-card-justify': 'center' },
+  start: { '--_cl-card-justify': 'flex-start', '--_cl-card-text-align': 'start' },
+  center: { '--_cl-card-justify': 'center', '--_cl-card-text-align': 'center' },
 });
 
 export const flushInset = stylex.create({

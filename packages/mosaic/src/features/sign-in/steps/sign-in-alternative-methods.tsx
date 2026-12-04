@@ -2,6 +2,7 @@ import { useMergeRefs } from '@floating-ui/react';
 import * as stylex from '@stylexjs/stylex';
 import type { Ref } from 'react';
 
+import { ProviderIcon } from '../../../blocks/provider-icon';
 import { Button } from '../../../components/button';
 import { Card } from '../../../components/card';
 import { Icon } from '../../../components/icon';
@@ -72,13 +73,7 @@ export function SignInAlternativeMethods({
               {socialProviders.map(provider => (
                 <ProviderButton
                   key={provider.id}
-                  icon={
-                    <img
-                      src={provider.iconUrl}
-                      alt=''
-                      {...stylex.props(styles.providerIcon)}
-                    />
-                  }
+                  icon={<ProviderIcon {...provider} />}
                   longLabel={fill(m.start.socialButton, { provider: provider.name })}
                   shortLabel={provider.name}
                   isPending={pendingProviderId === provider.id}
@@ -88,46 +83,42 @@ export function SignInAlternativeMethods({
               ))}
             </ProviderButtonGroup>
           ) : null}
-          <ProviderButtonGroup
-            layout='stacked'
-            disabled={isDisabled}
-          >
-            {methods.map((method, index) => (
-              <ProviderButton
-                key={method.id}
-                ref={index === 0 ? firstMethodRef : undefined}
-                icon={<Icon glyph={method.icon} />}
-                longLabel={method.label}
-                shortLabel={method.label}
-                isPending={pendingMethodId === method.id}
-                pendingLabel={m.verifying}
-                onClick={() => onSelectMethod(method.id)}
-              />
-            ))}
-          </ProviderButtonGroup>
-        </div>
-        {onBack ? (
-          <Text
-            size='sm'
-            xstyle={styles.footerText}
-          >
-            <Button
-              type='button'
-              size='sm'
-              variant='link'
-              color='neutral'
+          {methods.length > 0 ? (
+            <ProviderButtonGroup
+              layout='stacked'
               disabled={isDisabled}
-              onClick={onBack}
             >
-              {m.back}
-            </Button>
-          </Text>
-        ) : null}
-        <Text
-          size='xs'
-          color='foreground-secondary'
-          xstyle={styles.footerText}
-        >
+              {methods.map((method, index) => (
+                <ProviderButton
+                  key={method.id}
+                  ref={index === 0 ? firstMethodRef : undefined}
+                  icon={<Icon glyph={method.icon} />}
+                  longLabel={method.label}
+                  shortLabel={method.label}
+                  isPending={pendingMethodId === method.id}
+                  pendingLabel={m.verifying}
+                  onClick={() => onSelectMethod(method.id)}
+                />
+              ))}
+            </ProviderButtonGroup>
+          ) : null}
+        </div>
+      </Card.Content>
+      {onBack ? (
+        <Card.Actions>
+          <Button
+            type='button'
+            variant='outline'
+            color='neutral'
+            disabled={isDisabled}
+            onClick={onBack}
+          >
+            {m.back}
+          </Button>
+        </Card.Actions>
+      ) : null}
+      <Card.Footer>
+        <Text>
           {m.alternativeMethods.helpPrompt}{' '}
           <Button
             type='button'
@@ -140,7 +131,7 @@ export function SignInAlternativeMethods({
             {m.alternativeMethods.helpLink}
           </Button>
         </Text>
-      </Card.Content>
+      </Card.Footer>
     </>
   );
 }

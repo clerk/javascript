@@ -3,6 +3,7 @@
 import type { ReactElement, ReactNode } from 'react';
 import { useEffect } from 'react';
 
+import { ApplicationLogo } from '../../blocks/application-logo';
 import { Card } from '../../components/card';
 import { fill, useMessages } from '../../localization';
 import { useCreateOrganizationFlow } from '../create-organization/create-organization';
@@ -52,7 +53,11 @@ export function TaskChooseOrganization({ fallback, ...options }: TaskChooseOrgan
 
   if (task.status === 'ready') {
     return (
-      <Card.Root renderBranding={task.renderBranding}>
+      <Card.Root
+        density='relaxed'
+        renderBranding={task.renderBranding}
+      >
+        {task.applicationLogo ? <ApplicationLogo {...task.applicationLogo} /> : null}
         <TaskChooseOrganizationContent controller={task} />
       </Card.Root>
     );

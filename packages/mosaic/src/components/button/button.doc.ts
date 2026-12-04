@@ -52,7 +52,11 @@ export default {
           doc: '`default`, `square` or `circle`. Use `square` or `circle` for an icon-only button.',
           default: "'default'",
         },
-        fullWidth: { type: 'boolean', doc: 'Stretches to the width of the container.', default: 'false' },
+        fullWidth: {
+          type: 'boolean',
+          doc: 'Stretches to the width of the container. A `link` button takes it only from this prop, never from a surrounding default.',
+          default: 'false',
+        },
         touchTarget: {
           type: 'boolean',
           doc: 'Floors the hit area at the touch target size under a coarse pointer, without changing the rendered size. No effect on `link`.',
