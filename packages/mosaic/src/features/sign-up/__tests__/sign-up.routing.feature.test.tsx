@@ -161,6 +161,26 @@ describe('opening a URL Clerk built with the route in its hash, in path routing'
   });
 });
 
+describe('opening a URL Clerk built with the route in its hash, in hash routing', () => {
+  it('shows the continue screen with its route in the hash param and the params in the query', async () => {
+    visitWithQuery('/app#/continue?sign_up_force_redirect_url=%2Fafter');
+    await renderSignUp(
+      {
+        environment: environment({
+          attributes: { email_address: { required: false }, phone_number: { enabled: true, required: false } },
+        }),
+        client: { ...fapiClient(), sign_up: fapiSignUp({ has_password: true }) },
+      },
+      { routing: 'hash' },
+    );
+
+    expect(await screen.findByRole('heading', { name: 'Fill in missing fields' })).toBeInTheDocument();
+    expect(window.location.pathname).toBe('/app');
+    expect(window.location.hash).toBe('#.sign-up=continue');
+    expect(new URLSearchParams(window.location.search).get('sign_up_force_redirect_url')).toBe('/after');
+  });
+});
+
 describe('opening sign-up on a sign-up that is already complete', () => {
   it.each(MODES)(
     'activates the session once behind the loading screen, in $routing routing',

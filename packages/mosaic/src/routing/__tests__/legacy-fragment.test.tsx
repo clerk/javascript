@@ -107,15 +107,80 @@ describe('a path-routed scope opened at a URL with a route in its fragment', () 
 });
 
 describe('a hash-routed scope opened at a URL with a route in its fragment', () => {
-  it('leaves the URL alone and reads its own param', async () => {
-    await open('/page#/continue?x=1', 'hash');
-    expect(url()).toBe('/page#/continue?x=1');
+  it('moves the route into its own hash param and the params into the query, replacing the entry', async () => {
+    const { entries } = await open('/page?a=1&b=1#/continue?b=2&c=3', 'hash');
+
+    expect(url()).toBe('/page?a=1&b=2&c=3#.sign-up=continue');
+    expect(window.history.length).toBe(entries);
+    expect(screen.getByRole('status')).toHaveTextContent('continue');
+  });
+
+  it('moves a nested route whole', async () => {
+    await open('/page#/continue/verify', 'hash');
+
+    expect(url()).toBe('/page#.sign-up=continue%2Fverify');
+    expect(screen.getByRole('status')).toHaveTextContent('verify');
+  });
+
+  it('names its param with the hash key prefix', async () => {
+    await open('/page#/continue', 'hash', { keyPrefix: { hash: 'clerk' } });
+
+    expect(url()).toBe('/page#clerk.sign-up=continue');
+    expect(screen.getByRole('status')).toHaveTextContent('continue');
+  });
+
+  it('renders nothing under the scope until the route has moved', async () => {
+    await open('/page#/continue', 'hash');
+
+    expect(rendered.every(route => route === 'continue')).toBe(true);
+    expect(screen.getByRole('status')).toHaveTextContent('continue');
+  });
+
+  it('moves params alone into the query from a fragment of just a slash', async () => {
+    await open('/page#/?redirect_url=%2Fafter', 'hash');
+
+    expect(url()).toBe('/page?redirect_url=%2Fafter');
     expect(screen.getByRole('status')).toHaveTextContent('start');
   });
 
-  it('reads its own param as before', async () => {
-    await open('/page#.sign-up=continue', 'hash');
-    expect(url()).toBe('/page#.sign-up=continue');
+  it('hands the converted URL to the host router to replace with', async () => {
+    const replace = vi.fn((next: string) => window.history.replaceState(null, '', next));
+    await open('/page#/continue?x=1', 'hash', { adapter: { replace } });
+
+    expect(replace).toHaveBeenCalledTimes(1);
+    expect(replace).toHaveBeenCalledWith('/page?x=1#.sign-up=continue');
     expect(screen.getByRole('status')).toHaveTextContent('continue');
   });
+
+  it.each(['/page#.sign-up=continue', '/page?x=1#.sign-up=continue&section'])('leaves %s alone', async page => {
+    const replaceState = vi.spyOn(window.history, 'replaceState');
+    await open(page, 'hash');
+
+    expect(replaceState).toHaveBeenCalledTimes(1);
+    expect(url()).toBe(page);
+    expect(screen.getByRole('status')).toHaveTextContent('continue');
+  });
+
+  it('leaves #section alone', async () => {
+    const replaceState = vi.spyOn(window.history, 'replaceState');
+    await open('/page#section', 'hash');
+
+    expect(replaceState).toHaveBeenCalledTimes(1);
+    expect(url()).toBe('/page#section');
+    expect(screen.getByRole('status')).toHaveTextContent('start');
+  });
 });
+
+describe.each<RoutingMode>(['query', 'virtual'])(
+  'a %s-routed scope opened at a URL with a route in its fragment',
+  routing => {
+    it('leaves the URL alone', async () => {
+      const replaceState = vi.spyOn(window.history, 'replaceState');
+      await open('/page#/continue?x=1', routing);
+
+      expect(replaceState).toHaveBeenCalledTimes(1);
+      expect(url()).toBe('/page#/continue?x=1');
+      expect(screen.getByRole('status')).toHaveTextContent('start');
+    });
+  },
+);
