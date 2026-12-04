@@ -6,6 +6,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { Field } from '../field';
 import { Radio } from '.';
+import { RadioContext } from './radio.context';
 
 const atoms = stylex.create({
   spaced: { marginTop: '8px' },
@@ -17,6 +18,32 @@ describe('Mosaic Radio', () => {
     const input = screen.getByRole('radio', { name: 'All organizations' });
     expect(input).toHaveClass('cl-radio-input');
     expect(input.parentElement).toHaveClass('cl-radio');
+  });
+
+  it('takes defaults from RadioContext, with its own props winning', () => {
+    render(
+      <RadioContext.Provider value={{ checked: true, disabled: true, size: 'sm' }}>
+        <Radio.Item
+          aria-label='Defaults'
+          readOnly
+        />
+        <Radio.Item
+          aria-label='Overrides'
+          checked={false}
+          disabled={false}
+          size='md'
+          readOnly
+        />
+      </RadioContext.Provider>,
+    );
+    const defaults = screen.getByRole('radio', { name: 'Defaults' });
+    expect(defaults).toBeChecked();
+    expect(defaults).toBeDisabled();
+    expect(defaults.parentElement).toHaveAttribute('data-size', 'sm');
+    const overrides = screen.getByRole('radio', { name: 'Overrides' });
+    expect(overrides).not.toBeChecked();
+    expect(overrides).toBeEnabled();
+    expect(overrides.parentElement).toHaveAttribute('data-size', 'md');
   });
 
   it('checks one radio at a time within a name', async () => {

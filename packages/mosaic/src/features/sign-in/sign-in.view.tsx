@@ -1,5 +1,6 @@
 import type { Ref } from 'react';
 
+import { ApplicationLogo } from '../../blocks/application-logo';
 import { AuthIdentityPreview } from '../../blocks/auth';
 import type { VerificationResendMessages } from '../../blocks/verification';
 import { VerificationCode, verificationResend } from '../../blocks/verification';
@@ -31,7 +32,7 @@ export function SignInView({
   step,
   direction,
   applicationName,
-  applicationLogoUrl,
+  applicationLogo,
   combined,
   socialProviders,
   pendingProviderId,
@@ -79,7 +80,6 @@ export function SignInView({
   const resendFor = (copy: VerificationResendMessages) =>
     verificationResend(copy, { onResend, canResend, remainingSeconds: resendRemainingSeconds });
 
-  const logo = applicationLogoUrl ? { src: applicationLogoUrl, alt: applicationName } : undefined;
   const code = form.registerValue('code');
 
   const codeStep = (current: Extract<SignInStep, { kind: 'code' }>) => {
@@ -119,7 +119,8 @@ export function SignInView({
   };
 
   return (
-    <Card.Root align='center'>
+    <Card.Root density='relaxed'>
+      {applicationLogo ? <ApplicationLogo {...applicationLogo} /> : null}
       <Flow.Root
         value={stepKey(step)}
         direction={direction}
@@ -134,7 +135,6 @@ export function SignInView({
                 onSwitchField={onSwitchField}
                 onForgotPassword={onForgotPassword}
                 focusRef={focusRef}
-                logo={logo}
                 applicationName={applicationName}
                 combined={combined}
                 socialProviders={socialProviders}
@@ -191,7 +191,6 @@ export function SignInView({
                     onSelectFactor={onSelectFactor}
                     onShowHelp={onShowHelp}
                     onBack={onBack}
-                    logo={logo}
                     globalErrorMessage={globalErrorMessage}
                     socialProviders={socialProviders}
                     pendingProviderId={pendingProviderId}
@@ -212,7 +211,6 @@ export function SignInView({
                     focusRef={focusRef}
                     step={current}
                     applicationName={applicationName}
-                    logo={logo}
                     globalErrorMessage={globalErrorMessage}
                     isPending={isPending}
                     resend={
@@ -253,7 +251,6 @@ export function SignInView({
                   <SignUpDetailsStep
                     focusRef={focusRef}
                     step={current}
-                    logo={logo}
                     onSwitchField={onSwitchField}
                     socialProviders={socialProviders}
                     pendingProviderId={pendingProviderId}

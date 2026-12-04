@@ -163,6 +163,14 @@ export default {
           doc: 'Keeps its column, with the check hidden, while unchecked, so labels line up. Pass `false` to render it only while checked.',
           default: 'true',
         },
+        children: {
+          type: 'ReactNode',
+          doc: 'Replaces the check and stays visible while unchecked. A `Checkbox` placed here takes its checked state, disabled state and size from the item and never takes focus or a click.',
+        },
+        render: {
+          type: '(props, state) => ReactElement | ReactElement',
+          doc: "Replaces the element. A function also receives the item's `checked` and `disabled` state.",
+        },
       },
     },
     'Menu.RadioItemIndicator': {
@@ -174,6 +182,14 @@ export default {
           type: 'boolean',
           doc: 'Keeps its column, with the check hidden, while unchecked, so labels line up. Pass `false` to render it only while checked.',
           default: 'true',
+        },
+        children: {
+          type: 'ReactNode',
+          doc: 'Replaces the check and stays visible while unchecked. A `Radio.Item` placed here takes its checked state, disabled state and size from the item and never takes focus or a click.',
+        },
+        render: {
+          type: '(props, state) => ReactElement | ReactElement',
+          doc: "Replaces the element. A function also receives the item's `checked` and `disabled` state.",
         },
       },
     },

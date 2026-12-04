@@ -68,7 +68,8 @@ Chrome that stays across steps goes under the surface, outside the flow. A step'
 ### Header or content
 
 - `Card.Description` holds text that describes the card, and may hold an inline link or an extra line such as the identity preview or a "Didn't receive a link? Resend" line. On a centered card the header centers every line in it.
-- `Card.Content` does not follow the card's `align`. A line that should sit centered under content, such as "Don't have any of these? Get help", centers itself (`verification-method-picker.tsx`).
+- `Card.Content` does not follow the card's `align`. A prompt that links elsewhere, such as "Don't have any of these? Get help" or "Already have an account? Sign in", goes in `Card.Footer`, which does. The footer gives its `Text` the size and color, and its link `Button` stays inline (`verification-method-picker.tsx`).
+- A screen's buttons go in `Card.Actions`. A `relaxed` card, like sign-in and sign-up, stacks them in a column with the primary first; a default card, like reverification, sets them in a row with the primary last. Every secondary, "Back" included, is `variant='outline'` and `color='neutral'`. A block rendered in both reads `useCardActionsLayout()` to order its buttons (`verification-code.tsx`). A link phrased as a question, such as "Can't use SSO?", is a prompt and goes in `Card.Footer`. Content holds no button that leaves the screen.
 - A field, a list or a copyable value goes in `Card.Content`, never in the header.
 
 ## Forms on a card
@@ -77,7 +78,7 @@ The controller owns the form with `useForm`, including what `canSubmit` allows, 
 
 - **Wiring:** `Card.Content render={<Form id={form.id} onSubmit={form.handleSubmit} />}` holds the fields, and `Card.Actions` holds the cancel `Button` and a `SubmitButton form={form.id}` with `isPending={form.isSubmitting}`, `disabled={!form.canSubmit}` and `focusableWhenDisabled`.
 - **Fields:** `Field.Root` takes `disabled={form.isSubmitting}` and `invalid` from the field's feedback, and the input spreads `form.register(name)`.
-- **Errors:** a form-level error goes in `Card.Banner role='alert'`, and a field error in `Field.Feedback`.
+- **Errors:** a form-level error goes in `Card.Banner role='alert'`, and a field error in `Field.Feedback`. A warning about the whole step, such as a new-device notice, goes in its own `Card.Banner color='warning'` above the error banner, without `role='alert'` (`verification-code.tsx`).
 - **Focus:** `initialFocus` on `Dialog.Popup` covers the step a dialog opens on, and `useFlowAutoFocus` covers each step entered after it. A field that can be either uses both.
 - **Closing while pending:** the controller's `onOpenChange` ignores the close, and the view does not guard it again.
 - **No values to submit:** a step with no values does not need `useForm` (`CopyKeyStep` uses `Form` only so Enter copies the key).
@@ -124,7 +125,7 @@ A block is a view fragment that owns one piece of state nothing outside it can u
 - `blocks/destructive` (`Destructive`) holds the half-typed confirmation phrase and compares it.
 - `blocks/confirmation` (`Confirmation`) is a confirm step with no typed phrase.
 - `blocks/avatar-upload` (`AvatarUpload`) is an avatar or logo picker. Its parts share the file input, so the caller places them in its own layout.
-- `blocks/application-logo` (`ApplicationLogo`) is the application's logo in `Card.Media`, linked to the home URL when there is one. It removes itself when the image fails to load. The model gets its props from `applicationLogo(displayConfig)` and the view renders it before `Card.Header`.
+- `blocks/application-logo` (`ApplicationLogo`) is the application's logo in `Card.Media`, linked to the home URL when there is one. It removes itself when the image fails to load. The model gets its props from `applicationLogo(displayConfig)`. The view renders it once, first in `Card.Root`: before `Card.Header`, or before `Flow.Root` in a card with steps, so the logo stays in place while the steps change.
 - `blocks/verification` holds the steps that verify a factor, such as `VerificationCode`. Each renders the inside of a card and takes its copy as `messages`, so reverification and sign-in show them with their own strings.
 - `blocks/auth` holds the screens sign-in and sign-up share, such as `AuthEmailLink`. Each renders the inside of a card and takes its copy as `messages`, so sign-up shows them with its own strings.
 

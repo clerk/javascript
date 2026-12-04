@@ -1,5 +1,7 @@
 'use client';
 
+export type { APIKeysProps } from './features/api-keys/api-keys';
+export { APIKeys } from './features/api-keys/api-keys';
 export type { CreateOrganizationProps } from './features/create-organization/create-organization';
 export { CreateOrganization } from './features/create-organization/create-organization';
 export type { InviteMembersButtonProps } from './features/invite-members-button/invite-members-button';

@@ -1,8 +1,10 @@
 import { Avatar } from '@clerk/mosaic/components/avatar';
 import { Button } from '@clerk/mosaic/components/button';
+import { Checkbox } from '@clerk/mosaic/components/checkbox';
 import { Icon } from '@clerk/mosaic/components/icon';
 import { Menu } from '@clerk/mosaic/components/menu';
 import { Popover } from '@clerk/mosaic/components/popover';
+import { Radio } from '@clerk/mosaic/components/radio';
 import { Building } from '@clerk/mosaic/icons/glyphs/building';
 import { LogOut } from '@clerk/mosaic/icons/glyphs/log-out';
 import { Plus } from '@clerk/mosaic/icons/glyphs/plus';
@@ -120,6 +122,71 @@ export function CheckboxItems() {
           <Menu.Label>Show pending</Menu.Label>
           <Menu.CheckboxItemIndicator />
         </Menu.CheckboxItem>
+      </Menu.Popup>
+    </Menu.Root>
+  );
+}
+
+export function CheckboxIndicators() {
+  const [columns, setColumns] = useState({ email: true, role: true, joined: false });
+  const items = [
+    { key: 'email', label: 'Email' },
+    { key: 'role', label: 'Role' },
+    { key: 'joined', label: 'Joined' },
+  ] as const;
+
+  return (
+    <Menu.Root>
+      <Menu.Trigger>Columns</Menu.Trigger>
+      <Menu.Popup>
+        {items.map(item => (
+          <Menu.CheckboxItem
+            key={item.key}
+            label={item.label}
+            checked={columns[item.key]}
+            onCheckedChange={checked => setColumns(current => ({ ...current, [item.key]: checked }))}
+          >
+            <Menu.CheckboxItemIndicator>
+              <Checkbox />
+            </Menu.CheckboxItemIndicator>
+            <Menu.Label>{item.label}</Menu.Label>
+          </Menu.CheckboxItem>
+        ))}
+      </Menu.Popup>
+    </Menu.Root>
+  );
+}
+
+export function RadioIndicators() {
+  const [sort, setSort] = useState('newest');
+  const options = [
+    { value: 'newest', label: 'Newest first' },
+    { value: 'oldest', label: 'Oldest first' },
+    { value: 'name', label: 'Name' },
+  ];
+
+  return (
+    <Menu.Root>
+      <Menu.Trigger>Sort by</Menu.Trigger>
+      <Menu.Popup>
+        <Menu.RadioGroup
+          aria-label='Sort by'
+          value={sort}
+          onValueChange={setSort}
+        >
+          {options.map(option => (
+            <Menu.RadioItem
+              key={option.value}
+              value={option.value}
+              label={option.label}
+            >
+              <Menu.RadioItemIndicator>
+                <Radio.Item />
+              </Menu.RadioItemIndicator>
+              <Menu.Label>{option.label}</Menu.Label>
+            </Menu.RadioItem>
+          ))}
+        </Menu.RadioGroup>
       </Menu.Popup>
     </Menu.Root>
   );

@@ -12,7 +12,7 @@ import * as Stories from './application-logo.stories';
 
 ## Usage
 
-The application's logo at the top of a card, linked to its home URL when the instance has one. The model gets its props from the instance's display config with `applicationLogo`, which returns `undefined` when no logo is set, and the view renders the block before `Card.Header`.
+The application's logo at the top of a card, linked to its home URL when the instance has one. The model gets its props from the instance's display config with `applicationLogo`, which returns `undefined` when no logo is set, and the view renders the block once, first in `Card.Root`. In a card with steps it goes before `Flow.Root`, so the logo stays in place while the steps change.
 
 ```tsx
 import { ApplicationLogo, applicationLogo } from '@clerk/mosaic/blocks/application-logo';

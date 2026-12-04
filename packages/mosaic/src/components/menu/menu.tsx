@@ -1,5 +1,6 @@
 'use client';
 
+import { inertProps } from '@clerk/shared/inert';
 import * as stylex from '@stylexjs/stylex';
 import React from 'react';
 
@@ -25,8 +26,11 @@ import { focusOutline } from '../../styles/focus-outline.styles';
 import { reset } from '../../styles/reset.styles';
 import { truncationStyles } from '../../styles/typography.styles';
 import { Button } from '../button';
+import { CheckboxContext } from '../checkbox/checkbox.context';
 import { Icon } from '../icon';
+import { RadioContext } from '../radio/radio.context';
 import { scrollAreaRoot, scrollAreaViewport } from '../scroll-area';
+import { menuIndicatorScope } from './menu.markers.stylex';
 import * as slots from './menu.styles';
 
 export type { MenuProps };
@@ -275,18 +279,36 @@ export type MenuCheckboxItemIndicatorProps = Omit<PrimitiveMenuCheckboxItemIndic
 
 /** Square column with a check in the secondary icon color, in every row and shown only while its `Menu.CheckboxItem` is checked. */
 export const MenuCheckboxItemIndicator = React.forwardRef<HTMLSpanElement, MenuCheckboxItemIndicatorProps>(
-  function MosaicMenuCheckboxItemIndicator({ xstyle, children, keepMounted = true, ...rest }, ref) {
+  function MosaicMenuCheckboxItemIndicator({ xstyle, children, keepMounted = true, render, ...rest }, ref) {
     return (
       <Primitive.CheckboxItemIndicator
         ref={ref}
         keepMounted={keepMounted}
+        render={
+          render ??
+          ((props, { checked, disabled }) => (
+            <span
+              {...props}
+              {...inertProps(true)}
+            >
+              <CheckboxContext.Provider value={{ checked, disabled, readOnly: true, size: 'sm' }}>
+                {props.children}
+              </CheckboxContext.Provider>
+            </span>
+          ))
+        }
         {...mergeStyleProps(
           themeProps('menu-checkbox-item-indicator'),
-          stylex.props(reset.base, slots.indicator.base, xstyle),
+          stylex.props(reset.base, menuIndicatorScope, slots.indicator.base, xstyle),
           rest,
         )}
       >
-        {children ?? <Icon glyph={Checkmark} />}
+        {children ?? (
+          <Icon
+            glyph={Checkmark}
+            xstyle={slots.indicator.check}
+          />
+        )}
       </Primitive.CheckboxItemIndicator>
     );
   },
@@ -297,18 +319,36 @@ export type MenuRadioItemIndicatorProps = Omit<PrimitiveMenuRadioItemIndicatorPr
 
 /** Square column with a check in the secondary icon color, in every row and shown only while its `Menu.RadioItem` is checked. */
 export const MenuRadioItemIndicator = React.forwardRef<HTMLSpanElement, MenuRadioItemIndicatorProps>(
-  function MosaicMenuRadioItemIndicator({ xstyle, children, keepMounted = true, ...rest }, ref) {
+  function MosaicMenuRadioItemIndicator({ xstyle, children, keepMounted = true, render, ...rest }, ref) {
     return (
       <Primitive.RadioItemIndicator
         ref={ref}
         keepMounted={keepMounted}
+        render={
+          render ??
+          ((props, { checked, disabled }) => (
+            <span
+              {...props}
+              {...inertProps(true)}
+            >
+              <RadioContext.Provider value={{ checked, disabled, readOnly: true, size: 'sm' }}>
+                {props.children}
+              </RadioContext.Provider>
+            </span>
+          ))
+        }
         {...mergeStyleProps(
           themeProps('menu-radio-item-indicator'),
-          stylex.props(reset.base, slots.indicator.base, xstyle),
+          stylex.props(reset.base, menuIndicatorScope, slots.indicator.base, xstyle),
           rest,
         )}
       >
-        {children ?? <Icon glyph={Checkmark} />}
+        {children ?? (
+          <Icon
+            glyph={Checkmark}
+            xstyle={slots.indicator.check}
+          />
+        )}
       </Primitive.RadioItemIndicator>
     );
   },

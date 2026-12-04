@@ -36,7 +36,7 @@ export type CardAlign = keyof typeof slots.headerAlign;
 export type CardActionsLayout = keyof typeof slots.actionsLayout;
 
 const DEFAULT_ELEVATION: CardElevation = 'card';
-const FOOTER_TEXT_DEFAULTS: Partial<TextProps> = { size: 'xs' };
+const FOOTER_TEXT_DEFAULTS: Partial<TextProps> = { size: 'xs', color: 'foreground-secondary' };
 const CONTROL_DEFAULTS: Record<CardDensity, { size?: 'lg' }> = { default: {}, relaxed: { size: 'lg' } };
 const FOOTER_BUTTON_DEFAULTS: Record<CardDensity, { size?: 'lg'; fullWidth: true }> = {
   default: { fullWidth: true },
@@ -69,7 +69,7 @@ export interface CardProps extends MosaicComponentProps<'div'> {
   elevation?: CardElevation;
   /** The card's width. `lg` is for forms that need the room, like a tag input, and lays out `Card.Actions` at `row-end` by default. @default 'md' */
   size?: CardSize;
-  /** The space around the card's parts. `relaxed` is for a card that is the whole page, like sign-in. It centers every `Card.Header` and `Card.Footer` whatever `align` says, enlarges the title, and makes inputs and buttons inside `lg`. @default 'default' */
+  /** The space around the card's parts. `relaxed` is for a card that is the whole page, like sign-in. It centers every `Card.Header` and `Card.Footer` whatever `align` says, enlarges the title, makes inputs and buttons inside `lg`, and stacks `Card.Actions` in a `column` by default. @default 'default' */
   density?: CardDensity;
   /** Aligns the content of every `Card.Header` and `Card.Footer` in the card. A `relaxed` card is always `center`. @default 'start' */
   align?: CardAlign;
@@ -316,18 +316,30 @@ export interface CardActionsProps extends MosaicComponentProps<'div'> {
    * How the buttons lay out. `column` and `row` make them full width; `row-end` keeps their own
    * width and aligns them to the end.
    *
-   * @default 'row', or 'row-end' in a `lg` card
+   * @default 'row', 'column' in a `relaxed` card, or 'row-end' in a `lg` card
    */
   layout?: CardActionsLayout;
+}
+
+/**
+ * The layout `Card.Actions` takes when it has no `layout` prop. A block rendered in cards of more
+ * than one kind reads it to order its buttons: primary first in a `column`, last in a row.
+ */
+export function useCardActionsLayout(): CardActionsLayout {
+  const card = React.useContext(CardContext);
+  if (card?.size === 'lg') {
+    return 'row-end';
+  }
+  return card?.density === 'relaxed' ? 'column' : 'row';
 }
 
 const Actions = React.forwardRef<HTMLDivElement, CardActionsProps>(function CardActions(
   { layout: layoutProp, render, xstyle, ...rest },
   ref,
 ) {
-  const card = React.useContext(CardContext);
-  const layout = layoutProp ?? (card?.size === 'lg' ? 'row-end' : 'row');
-  const density = card?.density ?? 'default';
+  const density = React.useContext(CardContext)?.density ?? 'default';
+  const defaultLayout = useCardActionsLayout();
+  const layout = layoutProp ?? defaultLayout;
   const fullWidth = layout !== 'row-end';
   const buttonDefaults = React.useMemo(() => ({ ...CONTROL_DEFAULTS[density], fullWidth }), [density, fullWidth]);
   const element = useRender({

@@ -2,14 +2,15 @@
 
 import React from 'react';
 
-import { type ComponentProps, type DefaultProps, mergeProps, useRender } from '../utils';
+import { type ComponentProps, type DefaultProps, mergeProps, type RenderProps, useRender } from '../utils';
 import {
   type MenuCheckableItemState,
   useMenuCheckboxItemContext,
   useMenuRadioItemContext,
 } from './menu-checkable-context';
 
-export interface MenuItemIndicatorProps extends ComponentProps<'span'> {
+export interface MenuItemIndicatorProps extends Omit<ComponentProps<'span'>, 'render'> {
+  render?: ((props: RenderProps, state: MenuCheckableItemState) => React.ReactElement) | React.ReactElement;
   /**
    * Keeps the element in the DOM while its item is unchecked, marked `data-unchecked`.
    *
@@ -27,7 +28,7 @@ function useIndicator(
   const ownProps = { 'aria-hidden': true } satisfies DefaultProps<'span'>;
   return useRender({
     defaultTagName: 'span',
-    render,
+    render: typeof render === 'function' ? (renderProps: RenderProps) => render(renderProps, item) : render,
     ref,
     enabled: keepMounted || item.checked,
     state: item,

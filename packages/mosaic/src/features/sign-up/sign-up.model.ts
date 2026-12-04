@@ -17,6 +17,8 @@ import { __internal_useClerkSignal, useClerk, useSession } from '@clerk/shared/r
 import type { ClerkAPIError, SessionTask, SignUpFutureResource, SignUpInitialValues } from '@clerk/shared/types';
 import { useMemo, useRef } from 'react';
 
+import type { ApplicationLogoProps } from '../../blocks/application-logo';
+import { applicationLogo } from '../../blocks/application-logo';
 import type { AuthActionBlockedDetails } from '../../blocks/auth';
 import type { FieldFeedback, FormFieldErrors } from '../../components/form';
 import { FormSubmitError } from '../../components/form';
@@ -69,7 +71,7 @@ export interface SignUpInstanceModel {
 
 export interface SignUpAppModel {
   applicationName: string;
-  applicationLogoUrl?: string;
+  applicationLogo?: ApplicationLogoProps;
   renderBranding: boolean;
 }
 
@@ -359,7 +361,7 @@ export function useSignUpModel({
     },
     app: {
       applicationName: displayConfig.applicationName,
-      applicationLogoUrl: displayConfig.logoImageUrl || undefined,
+      applicationLogo: applicationLogo(displayConfig),
       renderBranding: displayConfig.branded,
     },
     navigation: {

@@ -414,6 +414,7 @@ export function useTaskSetupMfaController(model: TaskSetupMfaReadyModel): TaskSe
     step: stepFor(flow, reverifying),
     direction: context.direction,
     renderBranding: model.renderBranding,
+    applicationLogo: model.applicationLogo,
     reverification,
     select: {
       methods: model.methods,

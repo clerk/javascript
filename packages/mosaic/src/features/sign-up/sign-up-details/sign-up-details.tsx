@@ -6,6 +6,7 @@ import { useCallback, useRef, useState } from 'react';
 
 import type { AuthProvider } from '../../../blocks/auth';
 import { AuthCaptcha } from '../../../blocks/auth';
+import { ProviderIcon } from '../../../blocks/provider-icon';
 import { Button, SubmitButton } from '../../../components/button';
 import { Card } from '../../../components/card';
 import { Field } from '../../../components/field';
@@ -26,7 +27,6 @@ import { SignUpLegalConsentField } from './sign-up-legal-consent';
 
 interface SignUpDetailsProps extends SignUpDetailsScreen {
   focusRef?: Ref<HTMLElement>;
-  logo?: { src: string; alt: string };
 }
 
 export function SignUpDetailsStep({
@@ -43,7 +43,6 @@ export function SignUpDetailsStep({
   passwordFeedback,
   onSignIn,
   focusRef,
-  logo,
 }: SignUpDetailsProps) {
   const m = useMessages('signUp');
   const { fields, legalConsent } = step;
@@ -52,19 +51,11 @@ export function SignUpDetailsStep({
   const onlyLegalConsent = Boolean(legalConsent) && !first;
   const hasFields = Boolean(first) || Boolean(legalConsent);
   const hasForm = hasFields || step.purpose === 'continue';
+  const isEmpty = !hasFields && socialProviders.length === 0 && step.purpose === 'continue';
   const [isChallengeShown, setIsChallengeShown] = useState(false);
   return (
     <>
       <Card.Header>
-        {logo ? (
-          <Card.Media>
-            <img
-              src={logo.src}
-              alt={logo.alt}
-              {...stylex.props(styles.logo)}
-            />
-          </Card.Media>
-        ) : null}
         <Card.Title>{heading.title}</Card.Title>
         <Card.Description>{heading.description}</Card.Description>
       </Card.Header>
@@ -74,7 +65,7 @@ export function SignUpDetailsStep({
       >
         {globalErrorMessage}
       </Card.Banner>
-      <Card.Content>
+      <Card.Content xstyle={isEmpty && styles.contentEmpty}>
         <div
           {...stylex.props(isChallengeShown ? styles.spotlightHidden : styles.spotlightGroup)}
           {...inertProps(isChallengeShown)}
@@ -99,12 +90,23 @@ export function SignUpDetailsStep({
           ) : null}
         </div>
         {step.purpose === 'continue' ? null : <AuthCaptcha onInteractiveChange={setIsChallengeShown} />}
-        {onSignIn ? (
-          <Text
-            size='sm'
-            color='foreground-secondary'
-            xstyle={styles.footerText}
+      </Card.Content>
+      {hasForm ? (
+        <Card.Actions xstyle={isChallengeShown && styles.spotlightHidden}>
+          <SubmitButton
+            form={form.id}
+            disabled={Boolean(pendingProviderId)}
+            focusableWhenDisabled
+            isPending={isPending}
+            pendingLabel={m.verifying}
           >
+            {m.submit}
+          </SubmitButton>
+        </Card.Actions>
+      ) : null}
+      {onSignIn ? (
+        <Card.Footer>
+          <Text>
             {m.signInPrompt}{' '}
             <Button
               type='button'
@@ -116,20 +118,6 @@ export function SignUpDetailsStep({
               {m.signInLink}
             </Button>
           </Text>
-        ) : null}
-      </Card.Content>
-      {hasForm ? (
-        <Card.Footer xstyle={isChallengeShown && styles.spotlightHidden}>
-          <SubmitButton
-            form={form.id}
-            fullWidth
-            disabled={Boolean(pendingProviderId)}
-            focusableWhenDisabled
-            isPending={isPending}
-            pendingLabel={m.verifying}
-          >
-            {m.submit}
-          </SubmitButton>
         </Card.Footer>
       ) : null}
     </>
@@ -255,13 +243,7 @@ function SignUpProviders({
         {providers.map(provider => (
           <ProviderButton
             key={provider.id}
-            icon={
-              <img
-                src={provider.iconUrl}
-                alt=''
-                {...stylex.props(styles.providerIcon)}
-              />
-            }
+            icon={<ProviderIcon {...provider} />}
             longLabel={fill(m.form.socialButton, { provider: provider.name })}
             shortLabel={provider.name}
             isPending={pendingProviderId === provider.id}

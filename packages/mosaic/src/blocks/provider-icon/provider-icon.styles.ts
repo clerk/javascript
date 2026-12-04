@@ -4,7 +4,7 @@ import { colorVars, radiusVars, space } from '../../tokens.stylex';
 
 export const styles = stylex.create({
   icon: { display: 'block', objectFit: 'contain', height: space['4'], width: space['4'] },
-  maskedIcon: {
+  masked: {
     backgroundColor: 'currentColor',
     display: 'block',
     maskPosition: 'center',
@@ -13,10 +13,10 @@ export const styles = stylex.create({
     height: space['4'],
     width: space['4'],
   },
+  mask: (url: string) => ({ maskImage: `url(${JSON.stringify(url)})` }),
   appleOffset: {
     transform: 'translateY(-1px)',
   },
-  maskImage: (url: string) => ({ maskImage: `url(${JSON.stringify(url)})` }),
   fallback: {
     borderRadius: radiusVars['--cl-radius-sm'],
     alignItems: 'center',

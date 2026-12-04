@@ -1,3 +1,4 @@
+import { applicationLogo } from '@clerk/mosaic/blocks/application-logo';
 import { Button } from '@clerk/mosaic/components/button';
 import type { FieldFeedback, FieldsConfig } from '@clerk/mosaic/components/form';
 import { useForm } from '@clerk/mosaic/components/form';
@@ -29,7 +30,11 @@ export const meta: StoryMeta = {
 };
 
 const APPLICATION_NAME = 'Acme';
-const APPLICATION_LOGO_URL = 'https://avatars.githubusercontent.com/u/49538330?v=4';
+const APPLICATION_LOGO = applicationLogo({
+  logoImageUrl: 'https://avatars.githubusercontent.com/u/49538330?v=4',
+  applicationName: APPLICATION_NAME,
+  homeUrl: 'https://example.com',
+});
 const IDENTIFIER = 'jane@acme.com';
 const PHONE = '+1******0123';
 
@@ -37,7 +42,7 @@ const settleAfter = (ms: number) => new Promise<void>(resolve => setTimeout(reso
 
 const socialProviders: SignInProvider[] = [
   { id: 'oauth_google', name: 'Google', iconUrl: 'https://img.clerk.com/static/google.svg' },
-  { id: 'oauth_github', name: 'GitHub', iconUrl: 'https://img.clerk.com/static/github.svg' },
+  { id: 'oauth_github', name: 'GitHub', iconUrl: 'https://img.clerk.com/static/github.svg', monochromeIcon: true },
 ];
 
 const firstFactors: SignInFactor[] = [
@@ -399,7 +404,7 @@ function WorkingExample({ onComplete }: { onComplete: (outcome: Outcome) => void
         step={step}
         direction={direction}
         applicationName={APPLICATION_NAME}
-        applicationLogoUrl={APPLICATION_LOGO_URL}
+        applicationLogo={APPLICATION_LOGO}
         combined
         socialProviders={socialProviders}
         pendingProviderId={pendingProviderId}
@@ -538,7 +543,7 @@ function StepPanel({
     <SignInView
       step={step}
       applicationName={APPLICATION_NAME}
-      applicationLogoUrl={APPLICATION_LOGO_URL}
+      applicationLogo={APPLICATION_LOGO}
       combined={combined}
       socialProviders={providers}
       pendingProviderId={pendingProviderId}
@@ -598,7 +603,7 @@ export function IdentifierManyProviders() {
       step={{ kind: 'identifier', field: 'email' }}
       providers={[
         ...socialProviders,
-        { id: 'oauth_apple', name: 'Apple', iconUrl: 'https://img.clerk.com/static/apple.svg' },
+        { id: 'oauth_apple', name: 'Apple', iconUrl: 'https://img.clerk.com/static/apple.svg', monochromeIcon: true },
         { id: 'oauth_microsoft', name: 'Microsoft', iconUrl: 'https://img.clerk.com/static/microsoft.svg' },
       ]}
     />
@@ -731,7 +736,10 @@ export function IdentifierLastUsed() {
     <StepPanel
       combined={false}
       step={{ kind: 'identifier', field: 'email' }}
-      providers={[...socialProviders, { id: 'oauth_x', name: 'X', iconUrl: 'https://img.clerk.com/static/x.svg' }]}
+      providers={[
+        ...socialProviders,
+        { id: 'oauth_x', name: 'X', iconUrl: 'https://img.clerk.com/static/x.svg', monochromeIcon: true },
+      ]}
       lastUsedProviderId='oauth_github'
     />
   );
@@ -904,7 +912,7 @@ export function ChoiceEnterpriseConnections() {
         kind: 'choice',
         purpose: 'enterprise-connections',
         options: [
-          { id: 'okta', name: 'Acme Okta', iconUrl: 'https://img.clerk.com/static/okta.svg' },
+          { id: 'okta', name: 'Acme Okta', iconUrl: 'https://img.clerk.com/static/okta.svg', monochromeIcon: true },
           { id: 'entra', name: 'Acme Contractors (Entra ID)', iconUrl: 'https://img.clerk.com/static/microsoft.svg' },
         ],
       }}

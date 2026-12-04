@@ -227,21 +227,13 @@ export function OAuthConsentView(props: OAuthConsentViewProps) {
         </SubmitButton>
       </Card.Actions>
       <Card.Footer xstyle={styles.footer}>
-        <Text
-          size='xs'
-          color='foreground-secondary'
-        >
+        <Text>
           {rich(m.redirectNotice, {
             values: { domain },
           })}
           {props.hasOfflineAccess ? ` ${m.offlineAccessNotice}` : null}
         </Text>
-        <Text
-          size='xs'
-          color='foreground-secondary'
-        >
-          {fill(m.signedInAs, { identifier: props.identifier })}
-        </Text>
+        <Text>{fill(m.signedInAs, { identifier: props.identifier })}</Text>
       </Card.Footer>
       <RedirectUrlDialog
         messages={m}
@@ -598,7 +590,6 @@ function RedirectDomainButton({ domain, label, onClick }: { domain: string; labe
           <Button
             type='button'
             variant='link'
-            fullWidth={false}
             onClick={onClick}
             xstyle={styles.inlineLink}
           />

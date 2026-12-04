@@ -1,3 +1,4 @@
+import { ApplicationLogo, type ApplicationLogoProps } from '../../blocks/application-logo';
 import { Card } from '../../components/card';
 import { Item } from '../../components/item';
 import { Skeleton } from '../../components/skeleton';
@@ -15,10 +16,15 @@ interface TaskChooseOrganizationSkeletonStepsProps {
 
 export function TaskChooseOrganizationSkeleton({
   renderBranding,
+  applicationLogo,
   ...props
-}: TaskChooseOrganizationSkeletonStepsProps & { renderBranding: boolean }) {
+}: TaskChooseOrganizationSkeletonStepsProps & { renderBranding: boolean; applicationLogo?: ApplicationLogoProps }) {
   return (
-    <Card.Root renderBranding={renderBranding}>
+    <Card.Root
+      density='relaxed'
+      renderBranding={renderBranding}
+    >
+      {applicationLogo ? <ApplicationLogo {...applicationLogo} /> : null}
       <TaskChooseOrganizationSkeletonSteps {...props} />
     </Card.Root>
   );
