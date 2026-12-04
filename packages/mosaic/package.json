@@ -391,6 +391,11 @@
       "import": "./dist/primitives/button.js",
       "default": "./dist/primitives/button.js"
     },
+    "./primitives/chart": {
+      "types": "./dist/primitives/chart.d.ts",
+      "import": "./dist/primitives/chart.js",
+      "default": "./dist/primitives/chart.js"
+    },
     "./primitives/collapsible": {
       "types": "./dist/primitives/collapsible.d.ts",
       "import": "./dist/primitives/collapsible.js",
@@ -549,11 +554,15 @@
     "@testing-library/jest-dom": "^6.9.1",
     "@testing-library/react": "^16.3.2",
     "@testing-library/user-event": "^14.6.5",
+    "@types/d3-scale": "4.0.9",
+    "@types/d3-shape": "3.1.7",
     "@types/react": "catalog:react",
     "@types/react-dom": "catalog:react",
     "@wallet-standard/core": "catalog:module-manager",
     "axe-core": "^4.11.3",
     "bundlewatch": "^1.2.0",
+    "d3-scale": "4.0.2",
+    "d3-shape": "3.2.0",
     "eslint-plugin-boundaries": "7.3.0",
     "eslint-plugin-react-you-might-not-need-an-effect": "1.0.2",
     "happy-dom": "^20.8.9",
