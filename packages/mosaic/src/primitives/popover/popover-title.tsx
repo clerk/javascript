@@ -3,13 +3,14 @@
 import React, { useEffect } from 'react';
 
 import { type ComponentProps, mergeProps, useRender } from '../utils';
-import { usePopoverContext } from './popover-context';
+import { PopoverContext } from './popover-context';
+import { useRequiredContext } from '../../utils/context';
 
 export type PopoverTitleProps = Omit<ComponentProps<'h2'>, 'id'>;
 
 export const PopoverTitle = React.forwardRef<HTMLHeadingElement, PopoverTitleProps>(function PopoverTitle(props, ref) {
   const { render, ...otherProps } = props;
-  const { labelId, setHasTitle } = usePopoverContext();
+  const { labelId, setHasTitle } = useRequiredContext(PopoverContext, 'Popover.Root');
 
   useEffect(() => {
     setHasTitle(true);

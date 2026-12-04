@@ -4,7 +4,8 @@ import { useListItem } from '@floating-ui/react';
 import React, { useEffect, useId } from 'react';
 
 import { type ComponentProps, type DefaultProps, isHTMLElement, mergeProps, useRender } from '../utils';
-import { useAutocompleteHighlightContext, useAutocompleteOptionsContext } from './autocomplete-context';
+import { AutocompleteHighlightContext, AutocompleteOptionsContext } from './autocomplete-context';
+import { useRequiredContext } from '../../utils/context';
 
 export interface AutocompleteOptionProps extends ComponentProps<'div'> {
   value: string;
@@ -14,7 +15,7 @@ export interface AutocompleteOptionProps extends ComponentProps<'div'> {
 
 export const AutocompleteOption = React.forwardRef<HTMLDivElement, AutocompleteOptionProps>(
   function AutocompleteOption(props, ref) {
-    const { activeIndex, selectedValue } = useAutocompleteHighlightContext();
+    const { activeIndex, selectedValue } = useRequiredContext(AutocompleteHighlightContext, 'Autocomplete.Root');
     const { ref: itemRef, index } = useListItem({ label: props.label ?? props.value });
     return (
       <AutocompleteOptionBody
@@ -40,7 +41,10 @@ interface AutocompleteOptionBodyProps extends AutocompleteOptionProps {
 const AutocompleteOptionBody = React.memo(function AutocompleteOptionBody(bodyProps: AutocompleteOptionBodyProps) {
   const { forwardedRef: ref, listItemRef: itemRef, index, isActive, isSelected, ...props } = bodyProps;
   const { render, value, label, disabled, ...otherProps } = props;
-  const { getItemProps, handleSelect, valuesByIndexRef, registerSelectedIndex, refs } = useAutocompleteOptionsContext();
+  const { getItemProps, handleSelect, valuesByIndexRef, registerSelectedIndex, refs } = useRequiredContext(
+    AutocompleteOptionsContext,
+    'Autocomplete.Root',
+  );
 
   const id = useId();
   const displayLabel = label ?? value;

@@ -4,13 +4,14 @@ import { useListItem } from '@floating-ui/react';
 import React from 'react';
 
 import { type ComponentProps, type DefaultProps, mergeProps, useRender } from '../utils';
-import { useMenuContext } from './menu-context';
+import { MenuContext } from './menu-context';
+import { useRequiredContext } from '../../utils/context';
 
 export type MenuTriggerProps = ComponentProps<'button'>;
 
 export const MenuTrigger = React.forwardRef<HTMLButtonElement, MenuTriggerProps>(function MenuTrigger(props, ref) {
   const { render, ...otherProps } = props;
-  const { open, isNested, refs, getReferenceProps, parentContext } = useMenuContext();
+  const { open, isNested, refs, getReferenceProps, parentContext } = useRequiredContext(MenuContext, 'Menu.Root');
 
   const item = useListItem();
 

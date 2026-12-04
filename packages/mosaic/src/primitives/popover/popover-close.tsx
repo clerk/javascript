@@ -3,13 +3,14 @@
 import React from 'react';
 
 import { type ComponentProps, mergeProps, useRender } from '../utils';
-import { usePopoverContext } from './popover-context';
+import { PopoverContext } from './popover-context';
+import { useRequiredContext } from '../../utils/context';
 
 export type PopoverCloseProps = ComponentProps<'button'>;
 
 export const PopoverClose = React.forwardRef<HTMLButtonElement, PopoverCloseProps>(function PopoverClose(props, ref) {
   const { render, ...otherProps } = props;
-  const { setOpen } = usePopoverContext();
+  const { setOpen } = useRequiredContext(PopoverContext, 'Popover.Root');
 
   const defaultProps = {
     type: 'button' as const,

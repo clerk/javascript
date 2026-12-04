@@ -6,8 +6,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Menu } from '../menu';
 import { Popover } from '../popover';
 import { axe } from '../test-utils/axe';
-import { useDialogContext } from './dialog-context';
+import { DialogContext } from './dialog-context';
 import { Dialog } from './index';
+import { useRequiredContext } from '../../utils/context';
 
 afterEach(() => cleanup());
 
@@ -905,7 +906,7 @@ describe('Dialog', () => {
     it('publishes the role on the context', () => {
       const seen: string[] = [];
       function Probe() {
-        seen.push(useDialogContext().role);
+        seen.push(useRequiredContext(DialogContext, 'Dialog.Root').role);
         return null;
       }
       render(

@@ -3,8 +3,9 @@
 import React from 'react';
 
 import { type ComponentProps, type DefaultProps, mergeProps, useRender } from '../utils';
-import { useCellIndex, useTableContext } from './table-context';
+import { useCellIndex, TableContext } from './table-context';
 import { isOwnClick } from './table-dom';
+import { useRequiredContext } from '../../utils/context';
 
 export interface TableColumnProps extends ComponentProps<'th'> {
   /** Identifies the column in the sort state. */
@@ -17,7 +18,10 @@ export interface TableColumnProps extends ComponentProps<'th'> {
 
 export const TableColumn = React.forwardRef<HTMLTableCellElement, TableColumnProps>(function TableColumn(props, ref) {
   const { render, value, sortable = false, rowHeader = false, ...otherProps } = props;
-  const { sort, sortBy, registerColumn, registerInteractive, registerRowHeaderColumn } = useTableContext();
+  const { sort, sortBy, registerColumn, registerInteractive, registerRowHeaderColumn } = useRequiredContext(
+    TableContext,
+    'Table.Root',
+  );
   const [elementRef, index] = useCellIndex();
   const canSort = sortable && value !== undefined;
   const sortDirection = canSort && sort?.column === value ? sort.direction : undefined;

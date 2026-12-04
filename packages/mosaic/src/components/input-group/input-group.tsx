@@ -12,9 +12,10 @@ import { ButtonContext } from '../button/button.context';
 import { useOptionalFieldContext } from '../field/field.context';
 import { Input, InputContext } from '../input';
 import type { InputGroupSize } from './input-group.context';
-import { InputGroupContext, useInputGroupContext } from './input-group.context';
+import { InputGroupContext } from './input-group.context';
 import { inputGroupScope } from './input-group.markers.stylex';
 import { sizes, styles, textSizes } from './input-group.styles';
+import { useRequiredContext } from '../../utils/context';
 
 export interface InputGroupRootProps extends MosaicComponentProps<'div'> {
   disabled?: boolean;
@@ -85,7 +86,7 @@ function useAddon(
   { render, xstyle, ...props }: InputGroupAddonProps,
   ref: React.ForwardedRef<HTMLSpanElement>,
 ) {
-  const group = useInputGroupContext();
+  const group = useRequiredContext(InputGroupContext, 'InputGroup.Root');
   const defaults = React.useMemo(
     () =>
       ({

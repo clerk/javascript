@@ -3,8 +3,9 @@
 import React from 'react';
 
 import { type ComponentProps, type DefaultProps, mergeProps, useRender } from '../utils';
-import { useFileUploadItemContext } from './file-upload-context';
+import { FileUploadItemContext } from './file-upload-context';
 import { useObjectUrl } from './use-object-url';
+import { useRequiredContext } from '../../utils/context';
 
 export type FileUploadItemPreviewProps = ComponentProps<'img'>;
 
@@ -15,7 +16,7 @@ export type FileUploadItemPreviewProps = ComponentProps<'img'>;
 export const FileUploadItemPreview = React.forwardRef<HTMLImageElement, FileUploadItemPreviewProps>(
   function FileUploadItemPreview(props, ref) {
     const { render, ...otherProps } = props;
-    const { file } = useFileUploadItemContext();
+    const { file } = useRequiredContext(FileUploadItemContext, 'FileUpload.Item');
 
     const isImage = file.type.startsWith('image/');
     const objectUrl = useObjectUrl(isImage ? file : undefined);

@@ -5,7 +5,8 @@ import React from 'react';
 
 import { type ComponentProps, type DefaultProps, mergeProps, useRender } from '../utils';
 import { withInteractionOrigin } from '../utils/interaction-origin';
-import { useMenuContext } from './menu-context';
+import { MenuContext } from './menu-context';
+import { useRequiredContext } from '../../utils/context';
 
 export interface MenuItemProps extends ComponentProps<'button'> {
   label: string;
@@ -15,7 +16,7 @@ export interface MenuItemProps extends ComponentProps<'button'> {
 
 export const MenuItem = React.forwardRef<HTMLButtonElement, MenuItemProps>(function MenuItem(props, ref) {
   const { render, label, disabled, closeOnClick = true, onClick: consumerOnClick, ...otherProps } = props;
-  const { activeIndex, getItemProps, refs } = useMenuContext();
+  const { activeIndex, getItemProps, refs } = useRequiredContext(MenuContext, 'Menu.Root');
   // When disabled, omit the consumer onClick entirely so mergeProps doesn't chain it.
   // When not disabled, add it back only if it's a function (avoids spreading onClick: undefined
   // which would overwrite the internal getItemProps handler via mergeProps). It runs with the

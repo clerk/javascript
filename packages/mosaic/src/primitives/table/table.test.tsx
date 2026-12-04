@@ -1369,6 +1369,6 @@ describe('Table', () => {
           </tbody>
         </table>,
       ),
-    ).toThrow('Table compound components must be used within <Table.Root>');
+    ).toThrow('Must be rendered inside <Table.Root>.');
   });
 });

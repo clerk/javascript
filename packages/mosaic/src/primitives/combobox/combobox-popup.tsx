@@ -3,13 +3,14 @@
 import React from 'react';
 
 import { type ComponentProps, Freeze, mergeProps, useRender } from '../utils';
-import { useComboboxContext } from './combobox-context';
+import { ComboboxContext } from './combobox-context';
+import { useRequiredContext } from '../../utils/context';
 
 export type ComboboxPopupProps = ComponentProps<'div'>;
 
 export const ComboboxPopup = React.forwardRef<HTMLDivElement, ComboboxPopupProps>(function ComboboxPopup(props, ref) {
   const { render, children, ...otherProps } = props;
-  const { open, popupRef, transitionProps } = useComboboxContext();
+  const { open, popupRef, transitionProps } = useRequiredContext(ComboboxContext, 'Combobox.Root');
 
   const defaultProps = {
     ...transitionProps,

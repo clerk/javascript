@@ -3,14 +3,15 @@
 import React from 'react';
 
 import { type ComponentProps, type DefaultProps, mergeProps, useRender } from '../utils';
-import { useComboboxContext } from './combobox-context';
+import { ComboboxContext } from './combobox-context';
+import { useRequiredContext } from '../../utils/context';
 
 export type ComboboxTriggerProps = ComponentProps<'button'>;
 
 export const ComboboxTrigger = React.forwardRef<HTMLButtonElement, ComboboxTriggerProps>(
   function ComboboxTrigger(props, ref) {
     const { render, ...otherProps } = props;
-    const { open, setOpen, focusInput, popupId, triggerRef } = useComboboxContext();
+    const { open, setOpen, focusInput, popupId, triggerRef } = useRequiredContext(ComboboxContext, 'Combobox.Root');
     const state = { open };
 
     const defaultProps = {

@@ -64,14 +64,6 @@ export interface DrawerContextValue extends Omit<
 
 export const DrawerContext = createContext<DrawerContextValue | null>(null);
 
-export function useDrawerContext(): DrawerContextValue {
-  const ctx = useContext(DrawerContext);
-  if (!ctx) {
-    throw new Error('Drawer compound components must be used within <Drawer.Root>');
-  }
-  return ctx;
-}
-
 /** Reads the parent drawer context without throwing — `null` when not nested. */
 export function useParentDrawerContext(): DrawerContextValue | null {
   return useContext(DrawerContext);

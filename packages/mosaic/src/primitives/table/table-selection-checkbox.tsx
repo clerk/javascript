@@ -3,7 +3,8 @@
 import React from 'react';
 
 import { type ComponentProps, type DefaultProps, mergeProps, useRender } from '../utils';
-import { TableHeaderContext, TableRowContext, useRowHeaderLabel, useTableContext } from './table-context';
+import { TableHeaderContext, TableRowContext, useRowHeaderLabel, TableContext } from './table-context';
+import { useRequiredContext } from '../../utils/context';
 
 export type TableSelectionCheckboxProps = ComponentProps<'input'>;
 
@@ -51,7 +52,7 @@ export const TableSelectionCheckbox = React.forwardRef<HTMLInputElement, TableSe
 );
 
 function useSelectionCheckboxState() {
-  const table = useTableContext();
+  const table = useRequiredContext(TableContext, 'Table.Root');
   const row = React.useContext(TableRowContext);
   const inHeader = React.useContext(TableHeaderContext);
 

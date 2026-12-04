@@ -3,7 +3,8 @@
 import React from 'react';
 
 import { type ComponentProps, type DefaultProps, mergeProps, useRender } from '../utils';
-import { useDialogContext } from './dialog-context';
+import { DialogContext } from './dialog-context';
+import { useRequiredContext } from '../../utils/context';
 
 /** Props for {@link DialogClose}. */
 export type DialogCloseProps = ComponentProps<'button'>;
@@ -11,7 +12,7 @@ export type DialogCloseProps = ComponentProps<'button'>;
 /** Button that closes the dialog when clicked, forwarding the event so `finalFocus` sees the interaction type behind the close. */
 export const DialogClose = React.forwardRef<HTMLButtonElement, DialogCloseProps>(function DialogClose(props, ref) {
   const { render, ...otherProps } = props;
-  const { setOpen } = useDialogContext();
+  const { setOpen } = useRequiredContext(DialogContext, 'Dialog.Root');
 
   const defaultProps = {
     type: 'button' as const,

@@ -4,14 +4,18 @@ import React from 'react';
 
 import { type ComponentProps, type DefaultProps, mergeProps, useRender } from '../utils';
 import { parsePlacement } from '../utils/side-offset';
-import { useTooltipContext } from './tooltip-context';
+import { TooltipContext } from './tooltip-context';
+import { useRequiredContext } from '../../utils/context';
 
 export type TooltipPositionerProps = ComponentProps<'div'>;
 
 export const TooltipPositioner = React.forwardRef<HTMLDivElement, TooltipPositionerProps>(
   function TooltipPositioner(props, ref) {
     const { render, ...otherProps } = props;
-    const { mounted, refs, floatingStyles, placement, getFloatingProps } = useTooltipContext();
+    const { mounted, refs, floatingStyles, placement, getFloatingProps } = useRequiredContext(
+      TooltipContext,
+      'Tooltip.Root',
+    );
 
     const side = parsePlacement(placement).side;
     const floatingProps = getFloatingProps();

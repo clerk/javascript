@@ -5,7 +5,8 @@ import React from 'react';
 
 import { useScrollLock } from '../hooks/use-scroll-lock';
 import { type ComponentProps, type DefaultProps, mergeProps, useRender } from '../utils';
-import { useDrawerContext } from './drawer-context';
+import { DrawerContext } from './drawer-context';
+import { useRequiredContext } from '../../utils/context';
 
 /** Props for {@link DrawerViewport}. */
 export interface DrawerViewportProps extends ComponentProps<'div'> {
@@ -22,7 +23,7 @@ export interface DrawerViewportProps extends ComponentProps<'div'> {
 export const DrawerViewport = React.forwardRef<HTMLDivElement, DrawerViewportProps>(
   function DrawerViewport(props, ref) {
     const { render, lockScroll = true, ...otherProps } = props;
-    const { open, mounted, transitionProps, modal } = useDrawerContext();
+    const { open, mounted, transitionProps, modal } = useRequiredContext(DrawerContext, 'Drawer.Root');
     useScrollLock(mounted && lockScroll);
 
     const state = { open };

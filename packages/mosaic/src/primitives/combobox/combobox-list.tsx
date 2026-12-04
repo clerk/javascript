@@ -4,13 +4,17 @@ import { FloatingList } from '@floating-ui/react';
 import React, { useEffect } from 'react';
 
 import { type ComponentProps, type DefaultProps, mergeProps, useRender } from '../utils';
-import { useComboboxContext } from './combobox-context';
+import { ComboboxContext } from './combobox-context';
+import { useRequiredContext } from '../../utils/context';
 
 export type ComboboxListProps = ComponentProps<'div'>;
 
 export const ComboboxList = React.forwardRef<HTMLDivElement, ComboboxListProps>(function ComboboxList(props, ref) {
   const { render, ...otherProps } = props;
-  const { elementsRef, labelsRef, refs, getFloatingProps, setInlineMode } = useComboboxContext();
+  const { elementsRef, labelsRef, refs, getFloatingProps, setInlineMode } = useRequiredContext(
+    ComboboxContext,
+    'Combobox.Root',
+  );
 
   useEffect(() => {
     setInlineMode(true);

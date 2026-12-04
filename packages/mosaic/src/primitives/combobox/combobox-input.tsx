@@ -3,7 +3,8 @@
 import React from 'react';
 
 import { type ComponentProps, mergeProps, useRender } from '../utils';
-import { useComboboxContext } from './combobox-context';
+import { ComboboxContext } from './combobox-context';
+import { useRequiredContext } from '../../utils/context';
 
 export type ComboboxInputProps = ComponentProps<'input'>;
 
@@ -19,7 +20,7 @@ export const ComboboxInput = React.forwardRef<HTMLInputElement, ComboboxInputPro
     handleSelect,
     labelsRef,
     valuesByIndexRef,
-  } = useComboboxContext();
+  } = useRequiredContext(ComboboxContext, 'Combobox.Root');
 
   const state = { open };
 

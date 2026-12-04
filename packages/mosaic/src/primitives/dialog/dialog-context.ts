@@ -52,14 +52,6 @@ export interface DialogContextValue {
 
 export const DialogContext = createContext<DialogContextValue | null>(null);
 
-export function useDialogContext() {
-  const ctx = useContext(DialogContext);
-  if (!ctx) {
-    throw new Error('Dialog compound components must be used within <Dialog.Root>');
-  }
-  return ctx;
-}
-
 /** Context access for parts that can also live outside the root — a trigger given a `handle`. */
 export function useOptionalDialogContext() {
   return useContext(DialogContext);

@@ -3,7 +3,8 @@
 import React, { useCallback } from 'react';
 
 import { type ComponentProps, mergeProps, useRender } from '../utils';
-import { useTabsContext } from './tabs-context';
+import { TabsContext } from './tabs-context';
+import { useRequiredContext } from '../../utils/context';
 
 export interface TabsTriggerProps extends ComponentProps<'button'> {
   value: string;
@@ -12,7 +13,7 @@ export interface TabsTriggerProps extends ComponentProps<'button'> {
 
 export const TabsTrigger = React.forwardRef<HTMLButtonElement, TabsTriggerProps>(function TabsTrigger(props, ref) {
   const { render, value: tabValue, disabled, ...otherProps } = props;
-  const { value: selectedValue, setValue, tabsId, registerTab } = useTabsContext();
+  const { value: selectedValue, setValue, tabsId, registerTab } = useRequiredContext(TabsContext, 'Tabs.Root');
 
   const isSelected = selectedValue === tabValue;
   const tabId = `${tabsId}-tab-${tabValue}`;

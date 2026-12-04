@@ -477,7 +477,7 @@ describe('Otp', () => {
         return null;
       }
       vi.spyOn(console, 'error').mockImplementation(() => {});
-      expect(() => render(<Orphan />)).toThrow(/within <Otp.Root>/);
+      expect(() => render(<Orphan />)).toThrow(/inside <Otp.Root>/);
     });
   });
 

@@ -13,6 +13,7 @@ import { reset } from '../../styles/reset.styles';
 import { AvatarContext } from '../avatar/avatar.context';
 import { shapes, sizes as avatarSizes, styles as avatarStyles } from '../avatar/avatar.styles';
 import { itemShapes, sizes, styles } from './avatar-group.styles';
+import { useRequiredContext } from '../../utils/context';
 
 type AvatarGroupShape = 'circle' | 'square';
 type AvatarGroupSize = 'xs' | 'sm' | 'md' | 'lg';
@@ -64,10 +65,7 @@ export interface AvatarGroupOverflowProps extends MosaicComponentProps<'span'> {
 
 const AvatarGroupOverflow = React.forwardRef<HTMLSpanElement, AvatarGroupOverflowProps>(
   function MosaicAvatarGroupOverflow({ count, label = '{count} more', render, children, xstyle, ...rest }, ref) {
-    const group = React.useContext(AvatarGroupContext);
-    if (!group) {
-      throw new Error('<AvatarGroup.Overflow> must be rendered inside <AvatarGroup.Root>');
-    }
+    const group = useRequiredContext(AvatarGroupContext, 'AvatarGroup.Root');
     const { shape, size } = group;
     const interactive = Boolean(render);
 

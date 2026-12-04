@@ -13,11 +13,12 @@ import type {
   DialogRole,
 } from '../../primitives/dialog';
 import { Dialog as Primitive } from '../../primitives/dialog';
-import { useDialogContext as useHeadlessDialogContext } from '../../primitives/dialog/dialog-context';
+import { DialogContext as HeadlessDialogContext } from '../../primitives/dialog/dialog-context';
 import type { TriggerPayloadRequirement } from '../../primitives/dialog/dialog-trigger';
 import { acquireKeyboardInset, guardKeyboardFocus, guardKeyboardTouch } from '../../primitives/utils';
 import type { MosaicComponentProps } from '../../props';
 import { mergeStyleProps, themeProps } from '../../props';
+import { useRequiredContext } from '../../utils/context';
 import { reset } from '../../styles/reset.styles';
 import { Button } from '../button';
 import { ButtonContext } from '../button/button.context';
@@ -258,7 +259,7 @@ const CloseButton = React.forwardRef<HTMLButtonElement, DialogCloseButtonProps>(
 ) {
   const surface = React.useContext(DialogContext);
   const showCloseButton = React.useContext(ShowCloseButtonContext);
-  const { role } = useHeadlessDialogContext();
+  const { role } = useRequiredContext(HeadlessDialogContext, 'Dialog.Root');
   const variant = surface?.variant ?? 'card';
   useCloseButtonWarning(role === 'alertdialog' && !showCloseButton);
   return (
@@ -402,7 +403,12 @@ const Popup = React.forwardRef<HTMLDivElement, DialogPopupProps>(function Dialog
   const host = React.useContext(DialogContext);
   // The headless flag, not the stack check below — the variant rule is about opening a dialog inside
   // ANY dialog, which is broader than the card-on-card case the stacking styles cover.
-  const { role, isStacked: isNestedInDialog, labelId, descriptionId } = useHeadlessDialogContext();
+  const {
+    role,
+    isStacked: isNestedInDialog,
+    labelId,
+    descriptionId,
+  } = useRequiredContext(HeadlessDialogContext, 'Dialog.Root');
   const showCloseButton = React.useContext(ShowCloseButtonContext);
   const isAlert = role === 'alertdialog';
   // A profile has its own compact-band treatment and takes no placement; the warning says so.

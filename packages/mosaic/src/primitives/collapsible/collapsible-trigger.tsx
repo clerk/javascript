@@ -3,14 +3,15 @@
 import React from 'react';
 
 import { type ComponentProps, type DefaultProps, mergeProps, useRender } from '../utils';
-import { useCollapsibleContext } from './collapsible-context';
+import { CollapsibleContext } from './collapsible-context';
+import { useRequiredContext } from '../../utils/context';
 
 export type CollapsibleTriggerProps = ComponentProps<'button'>;
 
 export const CollapsibleTrigger = React.forwardRef<HTMLButtonElement, CollapsibleTriggerProps>(
   function CollapsibleTrigger(props, ref) {
     const { render, ...otherProps } = props;
-    const { open, setOpen, disabled, triggerId, panelId } = useCollapsibleContext();
+    const { open, setOpen, disabled, triggerId, panelId } = useRequiredContext(CollapsibleContext, 'Collapsible.Root');
 
     const state = { open, disabled };
 

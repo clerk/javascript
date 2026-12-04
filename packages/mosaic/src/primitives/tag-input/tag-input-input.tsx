@@ -4,8 +4,9 @@ import React from 'react';
 
 import { readingDirectionKeys, useDirection } from '../direction-provider';
 import { type ComponentProps, type DefaultProps, mergeProps, useRender } from '../utils';
-import { useTagInputContext } from './tag-input-context';
+import { TagInputContext } from './tag-input-context';
 import { splitTags } from './tag-input-utils';
+import { useRequiredContext } from '../../utils/context';
 
 export type TagInputInputProps = Omit<ComponentProps<'input'>, 'value' | 'defaultValue'>;
 
@@ -22,7 +23,7 @@ export const TagInputInput = React.forwardRef<HTMLInputElement, TagInputInputPro
       add,
       focusTag,
       registerInput,
-    } = useTagInputContext();
+    } = useRequiredContext(TagInputContext, 'TagInput.Root');
     const { previousKey } = readingDirectionKeys(useDirection());
 
     const commit = () => {

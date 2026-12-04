@@ -3,7 +3,8 @@
 import type { ReactNode } from 'react';
 
 import { Portal } from '../portal';
-import { usePopoverContext } from './popover-context';
+import { PopoverContext } from './popover-context';
+import { useRequiredContext } from '../../utils/context';
 
 export interface PopoverPortalProps {
   children: ReactNode;
@@ -11,7 +12,7 @@ export interface PopoverPortalProps {
 }
 
 export function PopoverPortal(props: PopoverPortalProps) {
-  const { mounted } = usePopoverContext();
+  const { mounted } = useRequiredContext(PopoverContext, 'Popover.Root');
   if (!mounted) {
     return null;
   }

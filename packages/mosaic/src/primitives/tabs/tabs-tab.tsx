@@ -4,7 +4,8 @@ import React, { useCallback } from 'react';
 
 import { useCompositeItem } from '../hooks/use-composite';
 import { type ComponentProps, type DefaultProps, mergeProps, useRender } from '../utils';
-import { useTabsContext } from './tabs-context';
+import { TabsContext } from './tabs-context';
+import { useRequiredContext } from '../../utils/context';
 
 export interface TabsTabProps extends ComponentProps<'button'> {
   value: string;
@@ -13,7 +14,13 @@ export interface TabsTabProps extends ComponentProps<'button'> {
 
 export const TabsTab = React.forwardRef<HTMLButtonElement, TabsTabProps>(function TabsTab(props, ref) {
   const { render, value: tabValue, disabled, ...otherProps } = props;
-  const { value: selectedValue, setValue, activationMode, tabsId, registerTab } = useTabsContext();
+  const {
+    value: selectedValue,
+    setValue,
+    activationMode,
+    tabsId,
+    registerTab,
+  } = useRequiredContext(TabsContext, 'Tabs.Root');
 
   const compositeItem = useCompositeItem(tabValue);
 

@@ -3,7 +3,8 @@
 import React from 'react';
 
 import { type ComponentProps, type DefaultProps, mergeProps, useRender } from '../utils';
-import { useDrawerContext } from './drawer-context';
+import { DrawerContext } from './drawer-context';
+import { useRequiredContext } from '../../utils/context';
 
 /** Props for {@link DrawerDescription}. */
 export type DrawerDescriptionProps = Omit<ComponentProps<'p'>, 'id'>;
@@ -12,7 +13,7 @@ export type DrawerDescriptionProps = Omit<ComponentProps<'p'>, 'id'>;
 export const DrawerDescription = React.forwardRef<HTMLParagraphElement, DrawerDescriptionProps>(
   function DrawerDescription(props, ref) {
     const { render, ...otherProps } = props;
-    const { descriptionId } = useDrawerContext();
+    const { descriptionId } = useRequiredContext(DrawerContext, 'Drawer.Root');
 
     const defaultProps = {
       id: descriptionId,

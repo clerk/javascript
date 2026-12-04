@@ -4,7 +4,8 @@ import React from 'react';
 
 import { useCompositeItem } from '../hooks/use-composite';
 import { type ComponentProps, type DefaultProps, mergeProps, useRender } from '../utils';
-import { useSegmentedControlContext } from './segmented-control-context';
+import { SegmentedControlContext } from './segmented-control-context';
+import { useRequiredContext } from '../../utils/context';
 
 export interface SegmentedControlItemProps extends Omit<ComponentProps<'button'>, 'value'> {
   value: unknown;
@@ -14,7 +15,11 @@ export interface SegmentedControlItemProps extends Omit<ComponentProps<'button'>
 export const SegmentedControlItem = React.forwardRef<HTMLButtonElement, SegmentedControlItemProps>(
   function SegmentedControlItem(props, ref) {
     const { render, value: itemValue, disabled: disabledProp, ...otherProps } = props;
-    const { value: selectedValue, select, disabled: groupDisabled } = useSegmentedControlContext();
+    const {
+      value: selectedValue,
+      select,
+      disabled: groupDisabled,
+    } = useRequiredContext(SegmentedControlContext, 'SegmentedControl.Root');
 
     const compositeItem = useCompositeItem(itemValue);
 

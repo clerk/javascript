@@ -1,6 +1,7 @@
 'use client';
 
-import { createContext, useContext } from 'react';
+import { createContext } from 'react';
+import { useRequiredContext } from '../../utils/context';
 
 export interface FileUploadContextValue {
   /** The currently selected files. */
@@ -23,14 +24,6 @@ export interface FileUploadContextValue {
 
 export const FileUploadContext = createContext<FileUploadContextValue | null>(null);
 
-export function useFileUploadContext(): FileUploadContextValue {
-  const ctx = useContext(FileUploadContext);
-  if (!ctx) {
-    throw new Error('FileUpload compound components must be used within <FileUpload.Root>');
-  }
-  return ctx;
-}
-
 export interface FileUploadItemContextValue {
   /** The file this item represents. */
   file: File;
@@ -39,14 +32,6 @@ export interface FileUploadItemContextValue {
 }
 
 export const FileUploadItemContext = createContext<FileUploadItemContextValue | null>(null);
-
-export function useFileUploadItemContext(): FileUploadItemContextValue {
-  const ctx = useContext(FileUploadItemContext);
-  if (!ctx) {
-    throw new Error('FileUpload item parts must be used within <FileUpload.Item>');
-  }
-  return ctx;
-}
 
 /**
  * Reads the current upload state and actions. Use this to render your own list
@@ -57,6 +42,9 @@ export function useFileUpload(): Pick<
   FileUploadContextValue,
   'files' | 'addFiles' | 'removeFile' | 'clearFiles' | 'openFilePicker' | 'disabled'
 > {
-  const { files, addFiles, removeFile, clearFiles, openFilePicker, disabled } = useFileUploadContext();
+  const { files, addFiles, removeFile, clearFiles, openFilePicker, disabled } = useRequiredContext(
+    FileUploadContext,
+    'FileUpload.Root',
+  );
   return { files, addFiles, removeFile, clearFiles, openFilePicker, disabled };
 }

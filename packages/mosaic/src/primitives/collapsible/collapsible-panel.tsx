@@ -4,14 +4,15 @@ import React, { type CSSProperties } from 'react';
 
 import { usePanelSize } from '../hooks/use-panel-size';
 import { type ComponentProps, type DefaultProps, mergeProps, useRender } from '../utils';
-import { useCollapsibleContext } from './collapsible-context';
+import { CollapsibleContext } from './collapsible-context';
+import { useRequiredContext } from '../../utils/context';
 
 export type CollapsiblePanelProps = ComponentProps<'div'>;
 
 export const CollapsiblePanel = React.forwardRef<HTMLDivElement, CollapsiblePanelProps>(
   function CollapsiblePanel(props, ref) {
     const { render, ...otherProps } = props;
-    const { open, triggerId, panelId } = useCollapsibleContext();
+    const { open, triggerId, panelId } = useRequiredContext(CollapsibleContext, 'Collapsible.Root');
 
     const { panelRef, mounted, transitionProps, height, width } = usePanelSize(open);
 

@@ -3,7 +3,8 @@
 import type { ReactNode, RefObject } from 'react';
 
 import { Portal } from '../portal';
-import { useTooltipContext } from './tooltip-context';
+import { TooltipContext } from './tooltip-context';
+import { useRequiredContext } from '../../utils/context';
 
 export interface TooltipPortalProps {
   children: ReactNode;
@@ -11,7 +12,7 @@ export interface TooltipPortalProps {
 }
 
 export function TooltipPortal(props: TooltipPortalProps) {
-  const { mounted } = useTooltipContext();
+  const { mounted } = useRequiredContext(TooltipContext, 'Tooltip.Root');
   if (!mounted) {
     return null;
   }

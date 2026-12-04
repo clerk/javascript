@@ -3,13 +3,14 @@
 import React from 'react';
 
 import { type ComponentProps, Freeze, mergeProps, useRender } from '../utils';
-import { usePopoverContext } from './popover-context';
+import { PopoverContext } from './popover-context';
+import { useRequiredContext } from '../../utils/context';
 
 export type PopoverPopupProps = ComponentProps<'div'>;
 
 export const PopoverPopup = React.forwardRef<HTMLDivElement, PopoverPopupProps>(function PopoverPopup(props, ref) {
   const { render, children, ...otherProps } = props;
-  const { open, popupRef, transitionProps } = usePopoverContext();
+  const { open, popupRef, transitionProps } = useRequiredContext(PopoverContext, 'Popover.Root');
 
   const defaultProps = {
     ...transitionProps,

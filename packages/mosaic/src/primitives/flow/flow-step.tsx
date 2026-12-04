@@ -5,8 +5,9 @@ import React, { useCallback, useContext, useLayoutEffect, useMemo, useRef, useSt
 
 import { useTransition } from '../hooks/use-transition';
 import { type ComponentProps, mergeProps, useRender } from '../utils';
-import { useFlowContext } from './flow-context';
+import { FlowContext } from './flow-context';
 import { FlowStepContext, type FlowStepContextValue } from './flow-step-context';
+import { useRequiredContext } from '../../utils/context';
 
 export interface FlowStepProps extends ComponentProps<'div'> {
   ids: readonly string[];
@@ -36,7 +37,10 @@ export const FlowStep = React.forwardRef<HTMLDivElement, FlowStepProps>(function
   const parentActive = parentStep?.active ?? true;
   const registerWithParent = parentStep?.registerFocusTarget;
   const unregisterWithParent = parentStep?.unregisterFocusTarget;
-  const { value, direction, rootRef, registerActiveStep, unregisterActiveStep } = useFlowContext();
+  const { value, direction, rootRef, registerActiveStep, unregisterActiveStep } = useRequiredContext(
+    FlowContext,
+    'Flow.Root',
+  );
   const open = ids.includes(value);
   const stepRef = useRef<HTMLDivElement | null>(null);
   const [activeChildren, setActiveChildren] = useState(() => children);

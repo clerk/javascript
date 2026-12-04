@@ -3,8 +3,9 @@
 import React, { type CSSProperties } from 'react';
 
 import { type ComponentProps, type DefaultProps, mergeProps, useRender } from '../utils';
-import { TableRowContext, type TableRowContextValue, useTableContext, useTableItem } from './table-context';
+import { TableRowContext, type TableRowContextValue, TableContext, TableItemContext } from './table-context';
 import { focusIsInChildRows, isOwnClick, isRtl, openLink, type TableLink } from './table-dom';
+import { useRequiredContext } from '../../utils/context';
 
 export interface TableRowProps extends ComponentProps<'tr'>, Partial<TableLink> {
   /** Removes the row from keyboard navigation, selection and its action. @default false */
@@ -15,8 +16,8 @@ export interface TableRowProps extends ComponentProps<'tr'>, Partial<TableLink> 
 
 export const TableRow = React.forwardRef<HTMLTableRowElement, TableRowProps>(function TableRow(props, ref) {
   const { render, disabled = false, expandable = false, href, target, rel, download, onClick, ...otherProps } = props;
-  const table = useTableContext();
-  const item = useTableItem();
+  const table = useRequiredContext(TableContext, 'Table.Root');
+  const item = useRequiredContext(TableItemContext, 'Table.Body');
   const { value } = item;
   const { registerDisabled, registerInteractive } = table;
   const elementRef = React.useRef<HTMLTableRowElement | null>(null);

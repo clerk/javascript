@@ -3,7 +3,8 @@
 import type { ReactNode } from 'react';
 
 import { Portal } from '../portal';
-import { useDialogContext } from './dialog-context';
+import { DialogContext } from './dialog-context';
+import { useRequiredContext } from '../../utils/context';
 
 export interface DialogPortalProps {
   children: ReactNode;
@@ -11,7 +12,7 @@ export interface DialogPortalProps {
 }
 
 export function DialogPortal(props: DialogPortalProps) {
-  const { mounted } = useDialogContext();
+  const { mounted } = useRequiredContext(DialogContext, 'Dialog.Root');
 
   if (!mounted) {
     return null;

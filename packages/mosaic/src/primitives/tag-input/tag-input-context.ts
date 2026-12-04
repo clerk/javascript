@@ -1,8 +1,9 @@
 'use client';
 
-import { createContext, useContext } from 'react';
+import { createContext } from 'react';
 
 import type { CompositeKeyEvent } from '../hooks/use-composite';
+import { useRequiredContext } from '../../utils/context';
 
 export interface TagInputTag {
   value: string;
@@ -32,25 +33,9 @@ export interface TagInputContextValue {
 
 export const TagInputContext = createContext<TagInputContextValue | null>(null);
 
-export function useTagInputContext(): TagInputContextValue {
-  const ctx = useContext(TagInputContext);
-  if (!ctx) {
-    throw new Error('TagInput compound components must be used within <TagInput.Root>');
-  }
-  return ctx;
-}
-
 export function useTagInput(): Pick<TagInputContextValue, 'value' | 'tags' | 'disabled' | 'add' | 'remove'> {
-  const { value, tags, disabled, add, remove } = useTagInputContext();
+  const { value, tags, disabled, add, remove } = useRequiredContext(TagInputContext, 'TagInput.Root');
   return { value, tags, disabled, add, remove };
 }
 
 export const TagContext = createContext<string | null>(null);
-
-export function useTagValue(): string {
-  const value = useContext(TagContext);
-  if (value === null) {
-    throw new Error('<TagInput.TagRemove> must be used within <TagInput.Tag>');
-  }
-  return value;
-}

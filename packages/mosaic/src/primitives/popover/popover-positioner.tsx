@@ -5,7 +5,8 @@ import React from 'react';
 
 import { type ComponentProps, type DefaultProps, isKeyboardOpen, mergeProps, useRender } from '../utils';
 import { parsePlacement } from '../utils/side-offset';
-import { usePopoverContext } from './popover-context';
+import { PopoverContext } from './popover-context';
+import { useRequiredContext } from '../../utils/context';
 
 export interface PopoverPositionerProps extends ComponentProps<'div'> {
   /** Positions against this element instead of the trigger. */
@@ -29,7 +30,7 @@ export const PopoverPositioner = React.forwardRef<HTMLDivElement, PopoverPositio
       descriptionId,
       hasTitle,
       hasDescription,
-    } = usePopoverContext();
+    } = useRequiredContext(PopoverContext, 'Popover.Root');
 
     const restoreReference = React.useCallback(() => refs.setPositionReference(refs.domReference.current), [refs]);
 

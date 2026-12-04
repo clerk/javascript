@@ -4,7 +4,8 @@ import React from 'react';
 
 import { type ComponentProps, type DefaultProps, mergeProps, useRender } from '../utils';
 import { DrawerAttrs } from './css-vars';
-import { useDrawerContext } from './drawer-context';
+import { DrawerContext } from './drawer-context';
+import { useRequiredContext } from '../../utils/context';
 
 /** Props for {@link DrawerBackdrop}. */
 export type DrawerBackdropProps = ComponentProps<'div'>;
@@ -13,7 +14,7 @@ export type DrawerBackdropProps = ComponentProps<'div'>;
 export const DrawerBackdrop = React.forwardRef<HTMLDivElement, DrawerBackdropProps>(
   function DrawerBackdrop(props, ref) {
     const { render, ...otherProps } = props;
-    const { open, mounted, transitionProps, backdropRef, drag } = useDrawerContext();
+    const { open, mounted, transitionProps, backdropRef, drag } = useRequiredContext(DrawerContext, 'Drawer.Root');
 
     const state = { open, swiping: drag.isDragging };
 
