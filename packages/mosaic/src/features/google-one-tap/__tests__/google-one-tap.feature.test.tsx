@@ -75,19 +75,17 @@ async function renderOneTap(
 
 describe('GoogleOneTap', () => {
   describe('prompting', () => {
-    it('prompts once with the instance client id and the GIS options', async () => {
+    it('prompts once with the instance client id and leaves the GIS options it is not given to Google', async () => {
       const { google } = await renderOneTap({});
 
       await google.prompted();
 
       expect(google.initialize).toHaveBeenCalledTimes(1);
-      expect(google.initialize.mock.calls[0][0]).toMatchObject({
-        client_id: CLIENT_ID,
-        itp_support: true,
-        cancel_on_tap_outside: true,
-        auto_select: false,
-        use_fedcm_for_prompt: true,
-      });
+      const options = google.initialize.mock.calls[0][0];
+      expect(options).toMatchObject({ client_id: CLIENT_ID, auto_select: false });
+      expect(options.itp_support).toBeUndefined();
+      expect(options.cancel_on_tap_outside).toBeUndefined();
+      expect(options.use_fedcm_for_prompt).toBeUndefined();
       expect(google.prompt).toHaveBeenCalledTimes(1);
     });
 
