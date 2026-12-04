@@ -1,3 +1,4 @@
+import type { SignUpNextStep } from '@clerk/shared/internal/clerk-js/nextStep';
 import type { SignUpField, SignUpFutureResource } from '@clerk/shared/types';
 
 import type { MosaicMessages } from '../../localization';
@@ -113,6 +114,23 @@ export function continueCanSatisfy(signUp: SignUpFieldLists, providers: readonly
       CONTINUE_REQUIREMENTS.includes(field) ||
       (asksForIdentifier && signUp.optionalFields.includes(field)),
   );
+}
+
+export type SignUpArrival = 'action' | 'return';
+
+const FIELDS_COME_BEFORE: Record<SignUpArrival, ReadonlyArray<SignUpNextStep['type']>> = {
+  action: [],
+  return: ['verify_email', 'verify_phone'],
+};
+
+export function stepOnArrival(
+  step: SignUpNextStep,
+  missingFields: readonly SignUpField[],
+  arrival: SignUpArrival,
+): SignUpNextStep {
+  return missingFields.length > 0 && FIELDS_COME_BEFORE[arrival].includes(step.type)
+    ? { type: 'fields', fields: [...missingFields] }
+    : step;
 }
 
 export function missesEitherIdentifier(signUp: SignUpFieldLists): boolean {
