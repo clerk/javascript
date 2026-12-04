@@ -36,9 +36,7 @@ export type AuthSessionOverride<TaskKey extends string = string> =
 export interface AuthSessionOverrideFacts<TaskKey extends string = string> {
   session: AuthSessionPhase<TaskKey>;
   sessionOnArrival: AuthSessionPhase['type'];
-  /** The visitor arrived to see the result of something they started elsewhere, such as an email link, not as a visitor who is signed in. */
   arrivedForResult: boolean;
-  /** The flow is showing that result, which the session does not override. */
   isShowingResult: boolean;
   finalizeStatus: AuthFinalizeStatus;
   isSingleSession: boolean;

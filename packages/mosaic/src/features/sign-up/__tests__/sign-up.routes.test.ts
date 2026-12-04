@@ -2,7 +2,7 @@ import type { SignUpNextStep } from '@clerk/shared/internal/clerk-js/nextStep';
 import { describe, expect, it } from 'vitest';
 
 import type { AuthSessionOverride } from '../../auth-flow/auth-flow.types';
-import type { SignUpRoute, SignUpTaskKey } from '../sign-up.routes';
+import type { SignUpRoute, SignUpRouteFacts, SignUpTaskKey } from '../sign-up.routes';
 import { correctRoute, detailsRouteFor, isSignedOutOnlyRoute, routeFor } from '../sign-up.routes';
 
 const verifyEmail: SignUpNextStep = { type: 'verify_email', target: 'ada@example.com', sent: true };
@@ -10,8 +10,8 @@ const verifyPhone: SignUpNextStep = { type: 'verify_phone', target: '+1555555014
 const fields: SignUpNextStep = { type: 'fields', fields: ['username'] };
 const task = { type: 'task', key: 'choose-organization' } as const;
 const noOverride = { type: 'none' } as const;
-const byCode = { hasEmailLink: false, canChooseWallet: true };
-const byLink = { hasEmailLink: true, canChooseWallet: true };
+const byCode = { hasEmailLink: false, canChooseWallet: true, isCompletingReturn: false };
+const byLink = { hasEmailLink: true, canChooseWallet: true, isCompletingReturn: false };
 
 describe('sign-up corrected route', () => {
   it.each<[string, SignUpRoute, SignUpNextStep, SignUpRoute | undefined]>([
@@ -97,6 +97,55 @@ describe('sign-up corrected route', () => {
   it('sends a session task from the link screen to its route', () => {
     expect(correctRoute('verifyEmail', task, verifyPhone, byLink)).toBe('taskChooseOrganization');
   });
+
+  it.each<[string, SignUpRoute, SignUpNextStep, SignUpRouteFacts, SignUpRoute | undefined]>([
+    ['moves a provider return to start while the sign-up needs fields', 'ssoCallback', fields, byCode, 'start'],
+    [
+      'moves a provider return to start while the sign-up transfers',
+      'ssoCallback',
+      { type: 'transfer' },
+      byCode,
+      'start',
+    ],
+    [
+      'moves an opened email link to the screen that waits for it while the sign-up completes',
+      'verify',
+      { type: 'complete', createdSessionId: 'sess_1' },
+      byLink,
+      'verifyEmail',
+    ],
+    [
+      'moves an opened email link to the screen that waits for it while fields are next',
+      'verify',
+      fields,
+      byLink,
+      'verifyEmail',
+    ],
+    ['moves an opened email link to start when there is no sign-up', 'verify', { type: 'start' }, byCode, 'start'],
+    [
+      'keeps a provider return while it runs',
+      'ssoCallback',
+      fields,
+      { ...byCode, isCompletingReturn: true },
+      'ssoCallback',
+    ],
+    [
+      'keeps an opened email link while it runs',
+      'verify',
+      { type: 'start' },
+      { ...byLink, isCompletingReturn: true },
+      'verify',
+    ],
+    [
+      'still corrects a route that is not a return route while a return runs',
+      'protectCheck',
+      { type: 'start' },
+      { ...byCode, isCompletingReturn: true },
+      'start',
+    ],
+  ])('%s', (_, route, step, facts, expected) => {
+    expect(correctRoute(route, noOverride, step, facts)).toBe(expected);
+  });
 });
 
 describe('sign-up route after a submit', () => {
@@ -143,6 +192,8 @@ describe('sign-up routes only a signed-out visitor sees', () => {
     ['continueVerifyEmail', false],
     ['continueVerifyPhone', false],
     ['taskChooseOrganization', false],
+    ['ssoCallback', false],
+    ['verify', false],
   ])('%s: %s', (route, expected) => {
     expect(isSignedOutOnlyRoute(route)).toBe(expected);
   });

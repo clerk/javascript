@@ -9,16 +9,22 @@ import { useErrorText } from '../../localization';
 import { setup } from '../../machine/setup';
 import type { ErrorInvokeEvent, StateMachine } from '../../machine/types';
 import { useMachine } from '../../machine/use-machine';
-import type { MosaicLocationOptions } from '../../routing/use-mosaic-location';
 import { useRouteGuard } from '../../routing/use-route-guard';
-import { useRouterScope } from '../../routing/use-router';
+import type { RouterScope } from '../../routing/use-router';
 import { toLocalizableError } from '../../utils/errors';
 import { REDIRECT_HOLD_MS } from '../../utils/redirect';
 import type { AuthFinalizeStatus, AuthSessionOverride } from '../auth-flow/auth-flow.types';
 import { sessionOverride } from '../auth-flow/auth-flow.utils';
 import type { SignUpCreateResult, SignUpReadyModel } from './sign-up.model';
-import type { SignUpRoute, SignUpRouteFacts, SignUpTaskKey } from './sign-up.routes';
-import { correctRoute, detailsRouteFor, isSignedOutOnlyRoute, routeFor, signUpRoutes } from './sign-up.routes';
+import type { SignUpRoute, SignUpRouteFacts, signUpRoutes, SignUpTaskKey } from './sign-up.routes';
+import {
+  correctRoute,
+  detailsRouteFor,
+  isReturnRoute,
+  isSignedOutOnlyRoute,
+  landingRoute,
+  routeFor,
+} from './sign-up.routes';
 import type {
   SignUpEmailLinkScreen,
   SignUpEmailLinkStatusScreen,
@@ -29,12 +35,14 @@ import type {
 } from './sign-up.types';
 import { useSignUpDetailsController } from './sign-up-details/sign-up-details.controller';
 
-type SignUpArrivalIntent = 'visit' | 'ticket' | 'return' | 'emailLink' | 'enterpriseSso';
+type SignUpArrivalIntent = 'visit' | 'ticket' | 'return' | 'emailLink' | 'enterpriseSso' | 'finish';
 
 interface ActivityContext {
   arrivalIntent: SignUpArrivalIntent;
   redeemTicket: () => Promise<void>;
   completeReturn: () => Promise<void>;
+  completeEmailLink: () => Promise<void>;
+  finish: () => Promise<void>;
   canRedeemTicket: () => boolean;
   startEnterpriseSso: () => Promise<void>;
   connections: readonly AuthProvider[] | undefined;
@@ -121,7 +129,6 @@ const chooseWallet = {
   },
 };
 
-// The status a page opened from an email link shows stays for the rest of the mount.
 const showLinkStatus = {
   SHOW_LINK_STATUS: {
     target: 'showingLinkStatus' as const,
@@ -138,12 +145,20 @@ const whileIdle = {
   ...showLinkStatus,
 };
 
+const returnDone = [
+  { target: 'redeemingTicket' as const, guard: (context: ActivityContext) => context.canRedeemTicket() },
+  { target: 'idle' as const },
+];
+
+const whileReturning = { ...startFinalizing, ...startEnterpriseSso, ...chooseConnection, ...showLinkStatus };
+
 const FIRST_STATE = {
   visit: 'idle',
   ticket: 'redeemingTicket',
   return: 'completingReturn',
-  emailLink: 'completingReturn',
+  emailLink: 'completingEmailLink',
   enterpriseSso: 'startingEnterpriseSso',
+  finish: 'finishing',
 } as const satisfies Record<SignUpArrivalIntent, string>;
 
 const activityMachine = activity.createMachine({
@@ -153,6 +168,8 @@ const activityMachine = activity.createMachine({
     arrivalIntent: 'visit',
     redeemTicket: () => Promise.resolve(),
     completeReturn: () => Promise.resolve(),
+    completeEmailLink: () => Promise.resolve(),
+    finish: () => Promise.resolve(),
     canRedeemTicket: () => false,
     startEnterpriseSso: () => Promise.resolve(),
     connections: undefined,
@@ -181,10 +198,17 @@ const activityMachine = activity.createMachine({
     completingReturn: {
       invoke: activity.fromPromise(context => context.completeReturn(), {
         // A ticket that came back with the return is redeemed once the return is done.
-        onDone: [{ target: 'redeemingTicket', guard: context => context.canRedeemTicket() }, { target: 'idle' }],
+        onDone: returnDone,
         onError: arrivalFailed,
       }),
-      on: { ...startFinalizing, ...startEnterpriseSso, ...chooseConnection, ...showLinkStatus },
+      on: whileReturning,
+    },
+    completingEmailLink: {
+      invoke: activity.fromPromise(context => context.completeEmailLink(), {
+        onDone: returnDone,
+        onError: arrivalFailed,
+      }),
+      on: whileReturning,
     },
     startingEnterpriseSso: {
       invoke: activity.fromPromise(context => context.startEnterpriseSso(), {
@@ -205,6 +229,13 @@ const activityMachine = activity.createMachine({
         CANCEL_WALLETS: { target: 'idle', actions: activity.assign(() => ({ wallets: undefined })) },
       },
     },
+    finishing: {
+      invoke: activity.fromPromise(context => context.finish(), {
+        onDone: { target: 'idle' },
+        onError: arrivalFailed,
+      }),
+      on: { ...finalizeShowing('loading'), ...startCompletingReturn },
+    },
     arrivalFailed: {
       on: {
         ...whileIdle,
@@ -217,7 +248,6 @@ const activityMachine = activity.createMachine({
         onDone: { target: 'finalized', actions: context => context.onFinalized?.() },
         onError: [
           {
-            // A session an email link created that can't be activated shows the failed link, as ui does.
             target: 'showingLinkStatus',
             guard: context => context.showsFailedLink,
             actions: activity.assign<ErrorInvokeEvent>(() => ({
@@ -262,10 +292,12 @@ const FINALIZE_STATUS = {
   idle: 'idle',
   redeemingTicket: 'idle',
   completingReturn: 'idle',
+  completingEmailLink: 'idle',
   startingEnterpriseSso: 'idle',
   choosingConnection: 'idle',
   choosingWallet: 'idle',
   showingLinkStatus: 'idle',
+  finishing: 'idle',
   arrivalFailed: 'idle',
   finalizing: 'running',
   failed: 'failed',
@@ -298,6 +330,9 @@ function screenFor(
   if (route === undefined || (route === 'enterpriseConnections' && !hasConnections)) {
     return 'startOver';
   }
+  if (isReturnRoute(route)) {
+    return 'loading';
+  }
   if (
     isBlocked &&
     (route === 'start' || route === 'wallets' || route === 'protectCheck' || route === 'continueProtectCheck')
@@ -313,8 +348,9 @@ function screenFor(
   return hasAlternativePhone ? 'alternativePhone' : 'start';
 }
 
-function routeFacts({ verification, details }: SignUpReadyModel): SignUpRouteFacts {
+function routeFacts({ verification, details }: SignUpReadyModel, isCompletingReturn = false): SignUpRouteFacts {
   return {
+    isCompletingReturn,
     hasEmailLink: Boolean(verification.emailLink?.target),
     canChooseWallet: details.web3Providers.some(provider => provider.walletPicker),
   };
@@ -336,16 +372,17 @@ function arrivalIntentFor(
   route: SignUpRoute,
   override: AuthSessionOverride<SignUpTaskKey>,
 ): SignUpArrivalIntent {
-  if (model.attempt.pendingReturn === 'email_link') {
+  if (route === 'verify') {
     return 'emailLink';
   }
-  if (model.attempt.pendingReturn === 'sso' && override.type !== 'leave') {
+  if (route === 'ssoCallback' && override.type !== 'leave') {
     return 'return';
   }
-  if (
-    override.type === 'none' &&
-    correctRoute(route, override, model.attempt.step, routeFacts(model)) === 'enterpriseConnections'
-  ) {
+  const { step } = model.attempt;
+  if (override.type === 'none' && (step.type === 'complete' || step.type === 'transfer')) {
+    return 'finish';
+  }
+  if (override.type === 'none' && correctRoute(route, override, step, routeFacts(model)) === 'enterpriseConnections') {
     return 'enterpriseSso';
   }
   return redeemsTicket(model, route, override) ? 'ticket' : 'visit';
@@ -376,9 +413,8 @@ type SignUpControllerResult =
 
 export function useSignUpController(
   liveModel: SignUpReadyModel,
-  { isTaskLoaded, ...options }: MosaicLocationOptions & { isTaskLoaded: boolean },
+  { router: { route, go }, isTaskLoaded }: { router: RouterScope<typeof signUpRoutes>; isTaskLoaded: boolean },
 ): SignUpControllerResult {
-  const { route, go } = useRouterScope(signUpRoutes, { ...options, root: 'start' });
   const actions = usePendingAction<'startOver'>();
   const errorText = useErrorText();
   const facts = {
@@ -392,7 +428,7 @@ export function useSignUpController(
     const override = sessionOverride({
       ...facts,
       sessionOnArrival: session,
-      arrivedForResult: liveModel.attempt.pendingReturn === 'email_link',
+      arrivedForResult: route === 'verify',
       isShowingResult: false,
       finalizeStatus: 'idle',
     });
@@ -419,12 +455,21 @@ export function useSignUpController(
           advance(result);
         });
       },
+      finish: () => {
+        flushSync(() => advance(attempt.step));
+        return Promise.resolve();
+      },
       canRedeemTicket: (): boolean => !model.details.inTicketSignUp && redeemsTicket(model, route, override),
       completeReturn: async () => {
         const result = await attempt.completeReturn();
         if (result) {
           flushSync(() => advance(result));
         }
+      },
+      completeEmailLink: () => {
+        const result = attempt.completeEmailLink();
+        flushSync(() => advance(result));
+        return Promise.resolve();
       },
       startEnterpriseSso: async () => {
         const result = await attempt.startEnterpriseSso();
@@ -436,14 +481,13 @@ export function useSignUpController(
       },
     },
   });
-  const [blockedDetails, block] = useBlockedOn(route);
+  const [blockedDetails, block] = useBlockedOn(landingRoute(route));
   const hasLeft = useRef(false);
   const connectionActions = usePendingAction<string>();
   const expiredProtectReloads = useRef(0);
   const override = sessionOverride({
     ...facts,
     sessionOnArrival: arrival.session,
-    // A page an email link opens shows the link's result whatever session the visitor has.
     arrivedForResult: arrival.intent === 'emailLink',
     isShowingResult: activitySnapshot.value === 'showingLinkStatus',
     finalizeStatus: FINALIZE_STATUS[activitySnapshot.value],
@@ -461,11 +505,14 @@ export function useSignUpController(
   const model = isHolding ? (activitySnapshot.context.frozenModel ?? liveModel) : liveModel;
   const { attempt, navigation, verification } = model;
   const { connections, wallets } = activitySnapshot.context;
+  const isCompletingReturn =
+    activitySnapshot.value === 'completingReturn' || activitySnapshot.value === 'completingEmailLink';
   const isLoading =
+    isCompletingReturn ||
     activitySnapshot.value === 'redeemingTicket' ||
-    activitySnapshot.value === 'completingReturn' ||
-    activitySnapshot.value === 'startingEnterpriseSso';
-  const correctedRoute = correctRoute(route, override, attempt.step, routeFacts(model));
+    activitySnapshot.value === 'startingEnterpriseSso' ||
+    activitySnapshot.value === 'finishing';
+  const correctedRoute = correctRoute(route, override, attempt.step, routeFacts(model, isCompletingReturn));
   const shownEmailLinkStatus = activitySnapshot.context.linkStatus;
   const isHidden = isLeaving || override.type === 'done';
   const isHiddenNow = useRef(isHidden);
@@ -559,7 +606,6 @@ export function useSignUpController(
     }
   };
 
-  // A screen's action keeps running after the flow hides, and may hold the `next` from when it mounted.
   const next = (result: SignUpCreateResult) => {
     if (!isHiddenNow.current) {
       advance(result);

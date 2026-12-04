@@ -9,7 +9,7 @@ import { fapiClient, fapiSignUp } from '../../../__tests__/feature/fapi';
 import { renderWithClerk } from '../../../__tests__/feature/render';
 import { useVirtualWrite } from '../../../routing/owner-registry';
 import { REDIRECT_HOLD_MS } from '../../../utils/redirect';
-import { SignUp } from '../sign-up';
+import { SignUp, type SignUpProps } from '../sign-up';
 import {
   continueButton,
   EMAIL,
@@ -44,16 +44,21 @@ beforeEach(() => {
   vi.useFakeTimers({ shouldAdvanceTime: true });
 });
 
+const TEST_PAGE = window.location.pathname;
+
+const PATH_ROUTING = { routing: 'path', path: '/sign-up' } as const;
+
 afterEach(() => {
   vi.useRealTimers();
-  window.history.replaceState(null, '', window.location.pathname);
+  window.history.replaceState(null, '', TEST_PAGE);
 });
 
 async function submitEnterpriseEmail(
   signUp: FakeFapiSeed['signUp'] = severalConnections,
   options?: Parameters<typeof renderWithClerk>[1],
+  props: SignUpProps = {},
 ) {
-  const first = await renderSignUp({ signUp }, {}, options);
+  const first = await renderSignUp({ signUp }, props, options);
   const leave = vi.spyOn(first.clerk, '__internal_windowNavigate').mockImplementation(() => {});
   await submitStart(first.user);
   return { ...first, leave };
@@ -129,7 +134,7 @@ describe('choosing between several enterprise connections', () => {
     expect(connection(1)).toBeDisabled();
     const chosen = starts(fapi).at(-1);
     expect(chosen?.get('enterprise_connection_id')).toBe('entc_2');
-    expect(new URL(chosen?.get('redirect_url') ?? '').searchParams.get('__clerk_mosaic_sign_up')).toBe('sso-callback');
+    expect(chosen?.get('redirect_url')).toBe(`${window.location.origin}/sign-up#/sso-callback`);
     expect(starts(fapi)).toHaveLength(2);
     expect(fapi.signUp.creations).toHaveLength(1);
 
@@ -164,17 +169,21 @@ describe('choosing between several enterprise connections', () => {
     const { fapi, leave, unmount, user } = await submitEnterpriseEmail(
       { ...severalConnections, protectChecks: 1, protectCheckOn: 'oauth_callback' },
       { signUpFallbackRedirectUrl: '/welcome' },
+      PATH_ROUTING,
     );
     await chooser();
     await user.click(connection(1));
     await waitFor(() => expect(leave).toHaveBeenCalled());
     const callback = new URL(starts(fapi).at(-1)?.get('redirect_url') ?? '');
+    expect(callback.pathname).toBe('/sign-up/sso-callback');
 
     unmount();
     resetAuthSignals();
     fapi.signUp.returnFromOAuth();
     window.history.replaceState(null, '', `${callback.pathname}${callback.search}`);
-    const { navigate } = await renderWithClerk(<SignUp />, { signUpFallbackRedirectUrl: '/welcome' });
+    const { navigate } = await renderWithClerk(<SignUp {...PATH_ROUTING} />, {
+      signUpFallbackRedirectUrl: '/welcome',
+    });
     await passProtectCheck(userEvent.setup());
 
     await waitFor(() => expect(navigate).toHaveBeenCalledWith('/welcome'));
