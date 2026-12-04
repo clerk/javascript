@@ -57,10 +57,20 @@ export interface FakeSignUpSeed {
 }
 
 export type FakeOAuthAccount =
-  | { emailAddress: string; firstName?: string; lastName?: string }
-  | { existingUser: { emailAddress: string; secondFactor?: boolean } }
+  | { emailAddress: string; firstName?: string; lastName?: string; emailVerified?: boolean }
+  | { existingUser: FakeExistingUser }
   | { signedInSession: string }
   | { error: { code: string; message: string; meta?: ClerkAPIErrorJSON['meta'] } };
+
+export interface FakeExistingUser {
+  emailAddress: string;
+  signInStatus?:
+    | 'complete'
+    | 'needs_first_factor'
+    | 'needs_second_factor'
+    | 'needs_new_password'
+    | 'needs_protect_check';
+}
 
 export interface FakeEnterpriseSsoRejection {
   connectionId?: string;
@@ -575,11 +585,13 @@ export function signUpHandlers(
             email_address:
               signUp.email_address && external.strategy !== 'enterprise_sso'
                 ? linked.verifications!.email_address
-                : {
-                    ...fapiUnpreparedVerification(),
-                    ...fapiVerification(`from_${external.strategy}`, { status: 'verified' }),
-                    next_action: '',
-                  },
+                : account.emailVerified === false
+                  ? fapiUnpreparedVerification()
+                  : {
+                      ...fapiUnpreparedVerification(),
+                      ...fapiVerification(`from_${external.strategy}`, { status: 'verified' }),
+                      next_action: '',
+                    },
           },
         },
         'oauth_callback',
@@ -827,12 +839,9 @@ export function signUpHandlers(
   };
 
   const currentSignIn = (id: unknown) => (state.client.sign_in?.id === id ? state.client.sign_in : undefined);
-  const signInExisting = (
-    { emailAddress, secondFactor = false }: { emailAddress: string; secondFactor?: boolean },
-    id: string,
-  ) => {
+  const signInExisting = ({ emailAddress, signInStatus = 'complete' }: FakeExistingUser, id: string) => {
     let createdSessionId: string | null = null;
-    if (!secondFactor) {
+    if (signInStatus === 'complete') {
       const tasks = state.signUp.sessionTasks;
       const session = fapiSession({
         ...(tasks?.length ? { status: 'pending' as const, tasks } : {}),
@@ -848,18 +857,21 @@ export function signUpHandlers(
     const signIn = {
       object: 'sign_in',
       id: `sia_${id}`,
-      status: secondFactor ? 'needs_second_factor' : 'complete',
+      status: signInStatus,
       supported_identifiers: [],
       identifier: emailAddress,
       user_data: { first_name: null, last_name: null, image_url: '', has_image: false },
-      supported_first_factors: [],
-      supported_second_factors: secondFactor ? [{ strategy: 'totp' }] : [],
+      supported_first_factors:
+        signInStatus === 'needs_first_factor'
+          ? [{ strategy: 'email_code', safe_identifier: emailAddress, email_address_id: 'email_existing' }]
+          : [],
+      supported_second_factors: signInStatus === 'needs_second_factor' ? [{ strategy: 'totp' }] : [],
       first_factor_verification: null,
       second_factor_verification: null,
       created_session_id: createdSessionId,
       timezone: null,
     } as unknown as SignInJSON;
-    state.client = { ...state.client, sign_up: null, sign_in: secondFactor ? signIn : null };
+    state.client = { ...state.client, sign_up: null, sign_in: signInStatus === 'complete' ? null : signIn };
     return envelope(signIn, state.client);
   };
 
@@ -904,7 +916,8 @@ export function signUpHandlers(
       legal_accepted_at: body.get('legal_accepted') === 'true' ? createdAt : null,
       verifications: {
         ...blank.verifications!,
-        email_address: verified('from_oauth_google'),
+        email_address:
+          account.emailVerified === false ? blank.verifications!.email_address : verified('from_oauth_google'),
         external_account: verified('google_one_tap'),
       },
     };

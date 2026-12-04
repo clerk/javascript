@@ -18,7 +18,7 @@ const EMAIL = 'happy@mocker.test';
 const PAGE = '/pricing?plan=pro';
 const NEW_USER: FakeOAuthAccount = { emailAddress: EMAIL, firstName: 'Happy', lastName: 'Mocker' };
 const EXISTING_USER: FakeOAuthAccount = { existingUser: { emailAddress: EMAIL } };
-const MFA_USER: FakeOAuthAccount = { existingUser: { emailAddress: EMAIL, secondFactor: true } };
+const MFA_USER: FakeOAuthAccount = { existingUser: { emailAddress: EMAIL, signInStatus: 'needs_second_factor' } };
 
 interface GisPrompt {
   client_id: string;

@@ -676,7 +676,9 @@ describe('coming back with an account that already has a user', () => {
   it('hands a transfer that still needs a second factor to the sign-in factor-two route, keeping redirect_url', async () => {
     window.history.replaceState(null, '', `${window.location.pathname}?redirect_url=%2Fdashboard`);
     const { fapi, first } = await startWithGoogle({
-      signUp: { oauth: { oauth_google: { existingUser: { emailAddress: EMAIL, secondFactor: true } } } },
+      signUp: {
+        oauth: { oauth_google: { existingUser: { emailAddress: EMAIL, signInStatus: 'needs_second_factor' } } },
+      },
     });
 
     const { navigate } = await returnFromGoogle(fapi, first, { signInUrl: '/sign-in' });
