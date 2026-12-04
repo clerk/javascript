@@ -11,6 +11,7 @@ import {
   space,
   typeScaleVars,
 } from '../../tokens.stylex';
+import { menuIndicatorScope } from './menu.markers.stylex';
 
 const popupRadius = radiusVars['--cl-radius-xl'];
 const inset = space['1.5'];
@@ -155,8 +156,13 @@ export const indicator = stylex.create({
     display: 'flex',
     flexShrink: 0,
     justifyContent: 'center',
-    visibility: { default: 'hidden', ':is([data-checked])': 'visible' },
     width: space['5'],
+  },
+  check: {
+    visibility: {
+      default: 'hidden',
+      [stylex.when.ancestor('[data-checked]', menuIndicatorScope)]: 'visible',
+    },
   },
 });
 

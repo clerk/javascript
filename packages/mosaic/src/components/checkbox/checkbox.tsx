@@ -9,8 +9,10 @@ import type { MosaicStyleProps } from '../../props';
 import { mergeStyleProps, themeProps } from '../../props';
 import { focusOutline } from '../../styles/focus-outline.styles';
 import { reset } from '../../styles/reset.styles';
+import { useContextProps } from '../../utils/context';
 import { useOptionalFieldContext, useOptionalFieldControlProps } from '../field/field.context';
 import { Icon } from '../icon';
+import { CheckboxContext } from './checkbox.context';
 import { checkboxInputMarker } from './checkbox.markers.stylex';
 import { firstLine, indicatorSizes, sizes, styles } from './checkbox.styles';
 
@@ -20,8 +22,8 @@ export interface CheckboxProps
   indeterminate?: boolean;
 }
 
-export const Checkbox = React.forwardRef<HTMLInputElement, CheckboxProps>(function MosaicCheckbox(
-  {
+export const Checkbox = React.forwardRef<HTMLInputElement, CheckboxProps>(function MosaicCheckbox(rawProps, ref) {
+  const {
     size = 'md',
     indeterminate = false,
     disabled: disabledProp,
@@ -32,9 +34,7 @@ export const Checkbox = React.forwardRef<HTMLInputElement, CheckboxProps>(functi
     'aria-describedby': ariaDescribedBy,
     xstyle,
     ...rest
-  },
-  ref,
-) {
+  } = useContextProps(rawProps, CheckboxContext);
   const horizontalField = useOptionalFieldContext()?.orientation === 'horizontal';
   const fieldProps = useOptionalFieldControlProps({
     id,
