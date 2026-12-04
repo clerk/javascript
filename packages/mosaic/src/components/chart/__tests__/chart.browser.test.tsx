@@ -31,12 +31,13 @@ const index = (row: Row) => row.period;
 
 type Rgba = readonly [number, number, number, number];
 
-// The palette and its 40% mix with the surface, as tokens.md lists them.
-const VIOLET: Rgba = [124, 58, 237, 255];
-const SKY: Rgba = [1, 132, 188, 255];
-const ORANGE: Rgba = [212, 94, 0, 255];
-const VIOLET_DIMMED: Rgba = [197, 183, 254, 255];
-const VIOLET_DARK: Rgba = [139, 86, 249, 255];
+// Slots 1 to 3 of the gray palette on the light surface, slot 1's 40% mix with that surface, and
+// slot 1 in dark mode.
+const SLOT_1: Rgba = [3, 3, 3, 255];
+const SLOT_2: Rgba = [41, 41, 41, 255];
+const SLOT_3: Rgba = [82, 82, 82, 255];
+const SLOT_1_DIMMED: Rgba = [140, 140, 140, 255];
+const SLOT_1_DARK: Rgba = [242, 242, 242, 255];
 
 beforeAll(async () => {
   await page.viewport(1280, 900);
@@ -160,7 +161,7 @@ describe('Chart parts', () => {
     await renderChart(<GrowthChart />);
     expect(document.querySelector('.cl-chart')).toHaveAttribute('data-state', 'ready');
 
-    for (const [position, color] of [VIOLET, SKY, ORANGE].entries()) {
+    for (const [position, color] of [SLOT_1, SLOT_2, SLOT_3].entries()) {
       await expect.poll(() => near(canvasPixel(segmentCenter(1, position)), color)).toBe(true);
     }
   });
@@ -177,16 +178,16 @@ describe('Chart parts', () => {
     }
     const onLine = { x: segmentCenter(0, 0).x, y: gridLine.getBoundingClientRect().top + 0.5 };
 
-    await expect.poll(() => near(canvasPixel(onLine), VIOLET_DIMMED)).toBe(true);
-    expect(near(await screenPixel(onLine), VIOLET_DIMMED)).toBe(true);
-    expect(near(canvasPixel(segmentCenter(1, 0)), VIOLET)).toBe(true);
+    await expect.poll(() => near(canvasPixel(onLine), SLOT_1_DIMMED)).toBe(true);
+    expect(near(await screenPixel(onLine), SLOT_1_DIMMED)).toBe(true);
+    expect(near(canvasPixel(segmentCenter(1, 0)), SLOT_1)).toBe(true);
   });
 
   it('keeps the highlighted series at full strength and dims the others', async () => {
     await renderChart(<GrowthChart highlight={{ series: 'b' }} />);
 
-    await expect.poll(() => near(canvasPixel(segmentCenter(1, 1)), SKY)).toBe(true);
-    expect(near(canvasPixel(segmentCenter(1, 0)), VIOLET_DIMMED)).toBe(true);
+    await expect.poll(() => near(canvasPixel(segmentCenter(1, 1)), SLOT_2)).toBe(true);
+    expect(near(canvasPixel(segmentCenter(1, 0)), SLOT_1_DIMMED)).toBe(true);
   });
 
   it('colors the grid, labels and tooltip from the border, secondary text and surface tokens', async () => {
@@ -220,7 +221,7 @@ describe('Chart parts', () => {
   it('does not dim on hover without a highlight, and draws the hover band behind the bars', async () => {
     await renderChart(<GrowthChart />);
     const bar = segmentCenter(1, 0);
-    await expect.poll(() => near(canvasPixel(bar), VIOLET)).toBe(true);
+    await expect.poll(() => near(canvasPixel(bar), SLOT_1)).toBe(true);
     const besideBar = { x: bar.x + 40, y: bar.y };
     const bandBefore = await screenPixel(besideBar);
 
@@ -228,8 +229,8 @@ describe('Chart parts', () => {
 
     await expect.poll(() => document.querySelector('.cl-chart-cursor')).toBeTruthy();
     await expect.poll(async () => near(await screenPixel(besideBar), bandBefore)).toBe(false);
-    expect(near(await screenPixel(bar), VIOLET)).toBe(true);
-    expect(near(canvasPixel(segmentCenter(0, 0)), VIOLET)).toBe(true);
+    expect(near(await screenPixel(bar), SLOT_1)).toBe(true);
+    expect(near(canvasPixel(segmentCenter(0, 0)), SLOT_1)).toBe(true);
     expect(document.elementFromPoint(bar.x, bar.y)).toBe(surface());
   });
 
@@ -252,11 +253,11 @@ describe('Chart parts', () => {
     await cdp().send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: 'light' }] });
     await renderChart(<GrowthChart />);
     const bar = segmentCenter(1, 0);
-    await expect.poll(() => near(canvasPixel(bar), VIOLET)).toBe(true);
+    await expect.poll(() => near(canvasPixel(bar), SLOT_1)).toBe(true);
 
     await cdp().send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: 'dark' }] });
 
-    await expect.poll(() => near(canvasPixel(bar), VIOLET_DARK)).toBe(true);
+    await expect.poll(() => near(canvasPixel(bar), SLOT_1_DARK)).toBe(true);
   });
 
   it('offers a retry when the Canvas cannot paint, and paints again after it', async () => {
@@ -275,18 +276,18 @@ describe('Chart parts', () => {
     screen.getByRole('button', { name: 'Try again' }).click();
 
     await expect.poll(() => screen.queryByRole('img', { name: 'Growth' })).toBeTruthy();
-    await expect.poll(() => near(canvasPixel(segmentCenter(1, 0)), VIOLET)).toBe(true);
+    await expect.poll(() => near(canvasPixel(segmentCenter(1, 0)), SLOT_1)).toBe(true);
     expect(document.querySelector('.cl-chart')).toHaveAttribute('data-state', 'ready');
   });
 
   it('repaints when a series changes color', async () => {
     const { rerender } = await renderChart(<GrowthChart />);
     const bar = segmentCenter(1, 0);
-    await expect.poll(() => near(canvasPixel(bar), VIOLET)).toBe(true);
+    await expect.poll(() => near(canvasPixel(bar), SLOT_1)).toBe(true);
 
     rerender(<GrowthChart series={series.map(entry => (entry.key === 'a' ? { ...entry, color: 3 } : entry))} />);
 
-    await expect.poll(() => near(canvasPixel(bar), ORANGE)).toBe(true);
+    await expect.poll(() => near(canvasPixel(bar), SLOT_3)).toBe(true);
   });
 });
 

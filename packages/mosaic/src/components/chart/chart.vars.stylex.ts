@@ -1,14 +1,18 @@
 import * as stylex from '@stylexjs/stylex';
 
-// The categorical chart palette, named by slot rather than hue so an override never makes a name
-// wrong. Each step is chosen per mode to pass the data-viz checks against the surface;
-// `__tests__/chart-palette.test.ts` reruns them on these values. It lives beside the chart rather
-// than in `tokens.stylex.ts` so it ships in `chart.css`, not `styles.css`.
+// The chart palette, named by slot rather than hue so an override never makes a name wrong. Each
+// slot mixes `--cl-color-neutral` into `--cl-color-surface`, like every other gray in Mosaic, so a
+// retinted neutral retints the chart. Slot 1 is darkest in light mode and lightest in dark mode,
+// and each slot steps toward the surface. It lives beside the chart rather than in
+// `tokens.stylex.ts` so it ships in `chart.css`, not `styles.css`.
+const neutralMix = (light: number, dark: number) =>
+  `light-dark(color-mix(in oklab, var(--cl-color-neutral) ${light}%, var(--cl-color-surface)), color-mix(in oklab, var(--cl-color-neutral) ${dark}%, var(--cl-color-surface)))`;
+
 export const chartColorVars = stylex.defineVars({
-  '--cl-color-chart-1': 'light-dark(oklch(0.5413 0.2466 293.01), oklch(0.5995 0.2298 293.13))',
-  '--cl-color-chart-2': 'light-dark(oklch(0.5814 0.1271 237.19), oklch(0.6004 0.1307 237.14))',
-  '--cl-color-chart-3': 'light-dark(oklch(0.6198 0.1695 47.72), oklch(0.6198 0.1695 47.72))',
-  '--cl-color-chart-4': 'light-dark(oklch(0.6498 0.115 215.37), oklch(0.6646 0.1167 214.95))',
-  '--cl-color-chart-5': 'light-dark(oklch(0.6608 0.1347 85.9), oklch(0.665 0.136 85.61))',
-  '--cl-color-chart-6': 'light-dark(oklch(0.4802 0.1034 256.97), oklch(0.5389 0.1039 257.52))',
+  '--cl-color-chart-1': neutralMix(90, 95),
+  '--cl-color-chart-2': neutralMix(72, 79),
+  '--cl-color-chart-3': neutralMix(56, 65),
+  '--cl-color-chart-4': neutralMix(42, 53),
+  '--cl-color-chart-5': neutralMix(30, 44),
+  '--cl-color-chart-6': neutralMix(20, 37),
 });

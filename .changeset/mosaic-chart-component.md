@@ -46,4 +46,4 @@ The chart's styles ship in their own sheet, `@clerk/mosaic/chart.css`, so `style
 @import '@clerk/mosaic/chart.css' layer(components);
 ```
 
-The palette ships in `chart.css` as six new tokens, `--cl-color-chart-1` to `--cl-color-chart-6`, with separate light and dark values that meet the data-viz contrast and color-blind separation checks.
+The palette ships in `chart.css` as six new tokens, `--cl-color-chart-1` to `--cl-color-chart-6`, a gray ramp that mixes `--cl-color-neutral` into `--cl-color-surface`, so it follows the theme in light and dark mode. Set the tokens to give series hues.
