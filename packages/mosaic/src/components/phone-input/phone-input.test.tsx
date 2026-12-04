@@ -48,6 +48,23 @@ describe('Mosaic PhoneInput', () => {
     await waitFor(() => expect(screen.getByRole('combobox', { name: 'Search countries' })).toHaveFocus());
   });
 
+  it('does not focus the country search when opened by touch', async () => {
+    const user = userEvent.setup();
+    render(
+      <PhoneInput
+        {...labels}
+        aria-label='Phone number'
+      />,
+    );
+
+    await user.pointer({ keys: '[TouchA]', target: screen.getByRole('button', { name: 'Country, United States' }) });
+    await new Promise(r => requestAnimationFrame(r));
+
+    const search = screen.getByRole('combobox', { name: 'Search countries' });
+    expect(search).toBeInTheDocument();
+    expect(search).not.toHaveFocus();
+  });
+
   it('shows Search as the default country search placeholder', async () => {
     const user = userEvent.setup();
     render(

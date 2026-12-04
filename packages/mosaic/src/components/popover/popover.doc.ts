@@ -41,7 +41,7 @@ export default {
         modal: { type: 'boolean', doc: 'Traps focus inside the popup.', default: 'false' },
         initialFocus: {
           type: "'auto' | 'first'",
-          doc: '`auto` focuses the first tabbable element after a key press and the popup after a pointer press. `first` always focuses the first tabbable element.',
+          doc: '`auto` focuses the first tabbable element after a key press and the popup after a pointer press. `first` focuses the first tabbable element, except after a touch or pen press, which focuses the popup so the on-screen keyboard stays closed.',
           default: "'auto'",
         },
       },
