@@ -35,9 +35,9 @@ beforeAll(() => {
     .tick { fill: #525252; }
     .projection-outline { fill: none; stroke: #525252; stroke-dasharray: 3 3; }
     .bar { max-width: 32px; row-gap: 2px; border-radius: 4px 4px 2px 2px; color: var(--bar); }
-    .bar[data-series='signups'] { --bar: #6d28d9; }
-    .bar[data-series='returning'] { --bar: #0ea5e9; }
-    .bar[data-series='churned'] { --bar: #f97316; }
+    .bar[data-series='signups'] { --bar: #030303; }
+    .bar[data-series='returning'] { --bar: #292929; }
+    .bar[data-series='churned'] { --bar: #525252; }
     .bar[data-inactive] { color: color-mix(in srgb, var(--bar) 40%, white); }
     .bar[data-projection] { color: #e5e5e5; }
     .cursor { background: #a3a3a3; opacity: 0.15; }
