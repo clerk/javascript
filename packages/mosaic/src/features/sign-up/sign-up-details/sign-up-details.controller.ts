@@ -79,8 +79,12 @@ function requiredFields(
   return config;
 }
 
-function detailsValues(values: SignUpValues, fields: SignUpFields): SignUpDetailsValues {
-  const pick = (name: SignUpFieldName) => (fields[name] ? values[name] : undefined);
+function detailsValues(
+  values: SignUpValues,
+  fields: SignUpFields,
+  hidden: Partial<Record<SignUpFieldName, string>> = {},
+): SignUpDetailsValues {
+  const pick = (name: SignUpFieldName) => (fields[name] ? values[name] : hidden[name]);
   return {
     emailAddress: pick('emailAddress'),
     phoneNumber: pick('phoneNumber'),
@@ -121,12 +125,15 @@ export function useSignUpDetailsController(
     initialValues: { ...emptyValues, ...details.prefill },
     fields: requiredFields(fields, consentRequired, m),
     onSubmit: values => {
-      const submitted = detailsValues(values, alternativeChannel ? { ...startFields, ...fields } : fields);
       if (purpose === 'continue') {
-        return details.update(submitted);
+        return details.update(detailsValues(values, fields));
       }
       return details.create(
-        { ...submitted, ...details.startHiddenValuesFor(identifier) },
+        detailsValues(
+          values,
+          alternativeChannel ? { ...startFields, ...fields } : fields,
+          details.startHiddenValuesFor(identifier),
+        ),
         { channel: alternativeChannel?.id },
       );
     },
