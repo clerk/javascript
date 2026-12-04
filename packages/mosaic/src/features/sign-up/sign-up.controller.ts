@@ -129,7 +129,6 @@ const chooseWallet = {
   },
 };
 
-// The status a page opened from an email link shows stays for the rest of the mount.
 const showLinkStatus = {
   SHOW_LINK_STATUS: {
     target: 'showingLinkStatus' as const,
@@ -249,7 +248,6 @@ const activityMachine = activity.createMachine({
         onDone: { target: 'finalized', actions: context => context.onFinalized?.() },
         onError: [
           {
-            // A session an email link created that can't be activated shows the failed link, as ui does.
             target: 'showingLinkStatus',
             guard: context => context.showsFailedLink,
             actions: activity.assign<ErrorInvokeEvent>(() => ({
@@ -490,7 +488,6 @@ export function useSignUpController(
   const override = sessionOverride({
     ...facts,
     sessionOnArrival: arrival.session,
-    // A page an email link opens shows the link's result whatever session the visitor has.
     arrivedForResult: arrival.intent === 'emailLink',
     isShowingResult: activitySnapshot.value === 'showingLinkStatus',
     finalizeStatus: FINALIZE_STATUS[activitySnapshot.value],
@@ -609,7 +606,6 @@ export function useSignUpController(
     }
   };
 
-  // A screen's action keeps running after the flow hides, and may hold the `next` from when it mounted.
   const next = (result: SignUpCreateResult) => {
     if (!isHiddenNow.current) {
       advance(result);
