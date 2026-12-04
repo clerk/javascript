@@ -717,6 +717,39 @@ describe('signing up with a Solana wallet', () => {
     expect(passwordField()).toHaveValue('');
   });
 
+  it('clears a password typed again when the route moves to the chooser and back', async () => {
+    installSolanaWallets(solanaWallet('Phantom'));
+    serveFapi({
+      environment: web3Environment(['web3_metamask_signature', 'web3_solana_signature'], {
+        attributes: {
+          email_address: { required: true },
+          password: { required: true },
+          web3_wallet: { required: false },
+        },
+      }),
+    });
+    await renderWithClerk(
+      <>
+        <SignUp />
+        <RouteProbe />
+      </>,
+    );
+    const user = userEvent.setup();
+    await user.type(await screen.findByRole('textbox', { name: 'Email address' }), EMAIL);
+    await user.click(await walletButton(/Solana/));
+    await chooser();
+    await user.click(screen.getByRole('button', { name: 'Open the start route' }));
+    await user.type(await screen.findByLabelText('Password', { selector: 'input' }), PASSWORD);
+
+    await user.click(screen.getByRole('button', { name: 'Open the wallet chooser route' }));
+    await chooser();
+    await user.click(screen.getByRole('button', { name: 'Open the start route' }));
+
+    expect(await screen.findByRole('heading', { name: 'Create your account' })).toBeInTheDocument();
+    expect(emailField()).toHaveValue(EMAIL);
+    expect(passwordField()).toHaveValue('');
+  });
+
   it('shows the blocked notice in place of the chooser when Clerk blocks the sign-up', async () => {
     installSolanaWallets(solanaWallet('Phantom'));
     const { user } = await renderWeb3SignUp({
