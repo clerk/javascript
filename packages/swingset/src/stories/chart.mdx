@@ -12,11 +12,19 @@ It ships **no styles**. Every part, including the Canvas bars, takes its appeara
 
 ## Example
 
-Move the pointer over the chart, or focus it and use the arrow keys, to select a week. The chart is
-unstyled, so the bars take the inherited text color and the grid and zero lines have no stroke.
+Move the pointer over a day's column, or focus the chart and use the arrow keys, to select a day. The
+chart is unstyled, so the bars take the inherited text color and the
+zero line has no stroke.
 
 <Story
   name='Default'
+  storyModule={ChartStories}
+/>
+
+Several series stack in order, with negative values below the zero line:
+
+<Story
+  name='Stacked'
   storyModule={ChartStories}
 />
 
@@ -74,7 +82,8 @@ const chart = Chart.useBarChart({ data, series, index, onActivate: openPeriod })
 </Chart.Root>;
 ```
 
-`series` is an ordered list of `{ key, value }`, where `value` reads a number from a row. `index`
+`series` is an ordered list of `{ key, label, value }`, where `value` reads a number from a row and
+`label` names the series in screen reader announcements. `index`
 returns each row's unique category key. Memoize `series`, `index` and `isBarActive`.
 
 ### Dimming bars
@@ -183,12 +192,17 @@ items. `Chart.YTick` and `Chart.XTick` take `tick`.
 
 ### `Chart.Tooltip`
 
-| Prop                     | Type                                              | Default      | Description                                 |
-| ------------------------ | ------------------------------------------------- | ------------ | ------------------------------------------- |
-| <code>children</code>    | <code>(active: TActive) => ReactNode</code>       | — (required) | Content for the selected bar; null hides it |
-| <code>boundaryRef</code> | <code>RefObject&lt;HTMLElement \| null&gt;</code> | the chart    | Element the tooltip stays inside            |
+| Prop                           | Type                                              | Default              | Description                                              |
+| ------------------------------ | ------------------------------------------------- | -------------------- | -------------------------------------------------------- |
+| <code>children</code>          | <code>(active: TActive) => ReactNode</code>       | — (required)         | Content for the selected bar; null hides it              |
+| <code>side</code>              | <code>'left' \| 'right'</code>                    | <code>'right'</code> | The side tried first; it flips when that side won't fit  |
+| <code>sideOffset</code>        | <code>number</code>                               | <code>16</code>      | Distance in px from the bar's center                     |
+| <code>collisionPadding</code>  | <code>number</code>                               | <code>8</code>       | Space in px kept from the boundary edges                 |
+| <code>collisionBoundary</code> | <code>RefObject&lt;HTMLElement \| null&gt;</code> | the chart            | Element the tooltip stays inside                         |
+| <code>pinned</code>            | <code>boolean \| 'auto'</code>                    | <code>'auto'</code>  | Pins to the top left of the boundary; `auto` below 416px |
 
-Name the active type the hook selects: `<Chart.Tooltip<ActiveBar<Row>>>`.
+Return null from `children` to leave a period without a tooltip. Name the active type the hook
+selects: `<Chart.Tooltip<ActiveBar<Row>>>`.
 
 ## Styling
 
@@ -215,7 +229,7 @@ rounds a stack's outer end and its bottom corner radius rounds every other corne
 
 ```css
 .bar[data-series='signups'] {
-  --bar: #7c3aed;
+  --bar: #0d0d0d;
 }
 .bar {
   max-width: 32px;

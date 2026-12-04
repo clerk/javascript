@@ -17,6 +17,7 @@ const validDist = {
   'icons/glyph.js': `import * as React from "react";\nfunction glyph() {}\nexport { glyph };\n`,
   'components/thing/thing.styles.js': `const styles = {\n\troot: {\n\t\tk1xSpc: "x3nfvp2",\n\t\tkWkggS: "x1wquz4v x11105b",\n\t\t$$css: true\n\t}\n};\nexport { styles };\n`,
   'styles.css': `@layer priority2{.x3nfvp2{display:inline-flex}}\n@layer priority3{.x1wquz4v{background-color:red}.x11105b:checked{background-color:blue}}\n`,
+  'chart.css': '',
 };
 
 function checkBundle(dist) {
@@ -90,5 +91,14 @@ describe('check-bundle', () => {
     expect(result.status).not.toBe(0);
     expect(result.stderr).toContain('components/thing/thing.styles.js');
     expect(result.stderr).toContain('src/styles/index.ts');
+  });
+
+  it('passes when chart.css defines the StyleX classes that styles.css does not', () => {
+    const result = checkBundle({
+      ...validDist,
+      'styles.css': `@layer priority2{.x3nfvp2{display:inline-flex}}\n`,
+      'chart.css': `@layer priority3{.x1wquz4v{background-color:red}.x11105b:checked{background-color:blue}}\n`,
+    });
+    expect(result.status).toBe(0);
   });
 });
