@@ -369,20 +369,20 @@ export function useSignUpController(
             attempt.forgetTicket();
           }
           details.adoptInvitation(emailAddress);
-          next(result);
+          advance(result);
         });
       },
       canRedeemTicket: (): boolean => !model.details.inTicketSignUp && redeemsTicket(model, route, override),
       completeReturn: async () => {
         const result = await attempt.completeReturn();
         if (result) {
-          flushSync(() => next(result));
+          flushSync(() => advance(result));
         }
       },
       startEnterpriseSso: async () => {
         const result = await attempt.startEnterpriseSso();
         if (result) {
-          flushSync(() => next(result));
+          flushSync(() => advance(result));
           return;
         }
         await new Promise(resolve => setTimeout(resolve, REDIRECT_HOLD_MS));
@@ -439,11 +439,7 @@ export function useSignUpController(
 
   useRouteGuard({ route, go }, correctedRoute);
 
-  // A screen's action keeps running after the flow hides, and may hold the `next` from when it mounted.
-  const next = (result: SignUpCreateResult) => {
-    if (isHiddenNow.current) {
-      return;
-    }
+  const advance = (result: SignUpCreateResult) => {
     if (result.type === 'blocked') {
       block(result.details);
       return;
@@ -501,6 +497,13 @@ export function useSignUpController(
     }
     if (nextRoute === 'enterpriseConnections') {
       sendActivity({ type: 'START_ENTERPRISE_SSO' });
+    }
+  };
+
+  // A screen's action keeps running after the flow hides, and may hold the `next` from when it mounted.
+  const next = (result: SignUpCreateResult) => {
+    if (!isHiddenNow.current) {
+      advance(result);
     }
   };
 
