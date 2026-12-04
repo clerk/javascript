@@ -60,6 +60,12 @@ export function RouteProbe() {
       >
         Open the continue route
       </button>
+      <button
+        type='button'
+        onClick={() => write('/sign-up', ['enterprise-connections'])}
+      >
+        Open the enterprise connections route
+      </button>
     </>
   );
 }
@@ -91,6 +97,11 @@ export async function submitStart(user: ReturnType<typeof userEvent.setup>, emai
   await user.type(await screen.findByRole('textbox', { name: 'Email address' }), email);
   await user.type(passwordField(), PASSWORD);
   await user.click(continueButton());
+}
+
+export async function passProtectCheck(user: ReturnType<typeof userEvent.setup>) {
+  await screen.findByRole('heading', { name: 'Verifying your request' });
+  await user.click(await screen.findByRole('button', { name: 'I am human' }));
 }
 
 export function watchFor(appeared: () => boolean) {

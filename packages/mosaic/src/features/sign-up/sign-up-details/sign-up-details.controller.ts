@@ -112,11 +112,12 @@ interface SignUpDetailsOptions {
   onSubmit?: () => void;
   onNext: (result: SignUpCreateResult) => void;
   onSignIn: () => void;
+  startEnterpriseSso: () => Promise<SignUpCreateResult | undefined>;
 }
 
 export function useSignUpDetailsController(
   details: SignUpDetailsModel,
-  { purpose, isBusy, globalErrorMessage, onSubmit, onNext, onSignIn }: SignUpDetailsOptions,
+  { purpose, isBusy, globalErrorMessage, onSubmit, onNext, onSignIn, startEnterpriseSso }: SignUpDetailsOptions,
 ) {
   const [chosenIdentifier, setChosenIdentifier] = useState<SignUpIdentifier | undefined>(undefined);
   const [chosenChannel, setChosenChannel] = useState<PhoneCodeChannel | undefined>(undefined);
@@ -137,27 +138,36 @@ export function useSignUpDetailsController(
   const form = useForm<SignUpValues, SignUpCreateResult | undefined>({
     initialValues: { ...emptyValues, ...details.prefill },
     fields: requiredFields(fieldsFor, consentRequired, m),
-    onSubmit: values => {
+    onSubmit: async values => {
       onSubmit?.();
       providerActions.reset();
       const submitFields = fieldsFor(values);
-      if (purpose === 'continue' || details.inTicketSignUp) {
-        return details.update(detailsValues(values, submitFields));
-      }
       const createIdentifier = alternativeChannel ? 'phoneNumber' : identifier;
-      return details.create(
-        detailsValues(
-          values,
-          alternativeChannel
-            ? {
-                ...details.startFieldsFor(createIdentifier, { hasEmail: values.emailAddress !== '' }),
-                ...submitFields,
-              }
-            : submitFields,
-          details.startHiddenValuesFor(createIdentifier),
-        ),
-        { channel: alternativeChannel?.id },
-      );
+      const result =
+        purpose === 'continue' || details.inTicketSignUp
+          ? await details.update(detailsValues(values, submitFields))
+          : await details.create(
+              detailsValues(
+                values,
+                alternativeChannel
+                  ? {
+                      ...details.startFieldsFor(createIdentifier, { hasEmail: values.emailAddress !== '' }),
+                      ...submitFields,
+                    }
+                  : submitFields,
+                details.startHiddenValuesFor(createIdentifier),
+              ),
+              { channel: alternativeChannel?.id },
+            );
+      if (result.type !== 'enterprise_sso') {
+        return result;
+      }
+      const connections = await startEnterpriseSso();
+      if (connections) {
+        return connections;
+      }
+      await new Promise(resolve => setTimeout(resolve, REDIRECT_HOLD_MS));
+      return undefined;
     },
     onSuccess: result => {
       if (result) {

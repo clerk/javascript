@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 
-import type { AuthActionBlockedDetails } from '../../blocks/auth';
+import type { AuthActionBlockedDetails, AuthProvider } from '../../blocks/auth';
 import { usePendingAction } from '../../hooks/use-pending-action';
 import type { ErrorDescription } from '../../localization';
 import { useErrorText } from '../../localization';
@@ -12,6 +12,7 @@ import type { MosaicLocationOptions } from '../../routing/use-mosaic-location';
 import { useRouteGuard } from '../../routing/use-route-guard';
 import { useRouterScope } from '../../routing/use-router';
 import { toLocalizableError } from '../../utils/errors';
+import { REDIRECT_HOLD_MS } from '../../utils/redirect';
 import type { AuthFinalizeStatus, AuthSessionOverride } from '../auth-flow/auth-flow.types';
 import { sessionOverride } from '../auth-flow/auth-flow.utils';
 import type { SignUpCreateResult, SignUpReadyModel } from './sign-up.model';
@@ -20,13 +21,15 @@ import { correctRoute, detailsRouteFor, isSignedOutOnlyRoute, routeFor, signUpRo
 import type { SignUpProtectScreen, SignUpScreen, SignUpVerifyScreen, SignUpViewProps } from './sign-up.types';
 import { useSignUpDetailsController } from './sign-up-details/sign-up-details.controller';
 
-type SignUpArrivalIntent = 'visit' | 'ticket' | 'return';
+type SignUpArrivalIntent = 'visit' | 'ticket' | 'return' | 'enterpriseSso';
 
 interface ActivityContext {
   arrivalIntent: SignUpArrivalIntent;
   redeemTicket: () => Promise<void>;
   completeReturn: () => Promise<void>;
   canRedeemTicket: () => boolean;
+  startEnterpriseSso: () => Promise<void>;
+  connections: readonly AuthProvider[] | undefined;
   frozenModel: SignUpReadyModel | null;
   activate: (() => Promise<void>) | undefined;
   frozenScreen: 'loading' | undefined;
@@ -42,7 +45,16 @@ type FinalizeStart = {
   onFinalized: () => void;
 };
 
-type ActivityEvent = FinalizeStart | { type: 'COMPLETE_RETURN' } | { type: 'DISMISS' } | { type: 'SUBMIT' };
+type ChooseConnection = { type: 'CHOOSE_CONNECTION'; connections: readonly AuthProvider[] };
+
+type ActivityEvent =
+  | FinalizeStart
+  | ChooseConnection
+  | { type: 'COMPLETE_RETURN' }
+  | { type: 'START_ENTERPRISE_SSO' }
+  | { type: 'CANCEL_CONNECTIONS' }
+  | { type: 'DISMISS' }
+  | { type: 'SUBMIT' };
 
 const activity = setup<ActivityContext, ActivityEvent>();
 
@@ -70,10 +82,22 @@ const arrivalFailed = {
 
 const startCompletingReturn = { COMPLETE_RETURN: { target: 'completingReturn' as const } };
 
+const startEnterpriseSso = { START_ENTERPRISE_SSO: { target: 'startingEnterpriseSso' as const } };
+
+const chooseConnection = {
+  CHOOSE_CONNECTION: {
+    target: 'choosingConnection' as const,
+    actions: activity.assign<ChooseConnection>((_, event) => ({ connections: event.connections })),
+  },
+};
+
+const whileIdle = { ...startFinalizing, ...startCompletingReturn, ...startEnterpriseSso, ...chooseConnection };
+
 const FIRST_STATE = {
   visit: 'idle',
   ticket: 'redeemingTicket',
   return: 'completingReturn',
+  enterpriseSso: 'startingEnterpriseSso',
 } as const satisfies Record<SignUpArrivalIntent, string>;
 
 const activityMachine = activity.createMachine({
@@ -84,6 +108,8 @@ const activityMachine = activity.createMachine({
     redeemTicket: () => Promise.resolve(),
     completeReturn: () => Promise.resolve(),
     canRedeemTicket: () => false,
+    startEnterpriseSso: () => Promise.resolve(),
+    connections: undefined,
     frozenModel: null,
     activate: undefined,
     frozenScreen: undefined,
@@ -92,7 +118,7 @@ const activityMachine = activity.createMachine({
   },
   states: {
     idle: {
-      on: { ...startFinalizing, ...startCompletingReturn },
+      on: whileIdle,
     },
     redeemingTicket: {
       invoke: activity.fromPromise(context => context.redeemTicket(), {
@@ -100,7 +126,7 @@ const activityMachine = activity.createMachine({
         onError: arrivalFailed,
       }),
       // An invitation that completes on redemption finalizes before it settles. Arrival work has no screen to freeze, so loading stays up.
-      on: finalizeShowing('loading'),
+      on: { ...finalizeShowing('loading'), ...startEnterpriseSso, ...chooseConnection },
     },
     completingReturn: {
       invoke: activity.fromPromise(context => context.completeReturn(), {
@@ -108,12 +134,24 @@ const activityMachine = activity.createMachine({
         onDone: [{ target: 'redeemingTicket', guard: context => context.canRedeemTicket() }, { target: 'idle' }],
         onError: arrivalFailed,
       }),
-      on: startFinalizing,
+      on: { ...startFinalizing, ...startEnterpriseSso, ...chooseConnection },
+    },
+    startingEnterpriseSso: {
+      invoke: activity.fromPromise(context => context.startEnterpriseSso(), {
+        onDone: { target: 'idle' },
+        onError: arrivalFailed,
+      }),
+      on: chooseConnection,
+    },
+    choosingConnection: {
+      on: {
+        ...whileIdle,
+        CANCEL_CONNECTIONS: { target: 'idle', actions: activity.assign(() => ({ connections: undefined })) },
+      },
     },
     arrivalFailed: {
       on: {
-        ...startFinalizing,
-        ...startCompletingReturn,
+        ...whileIdle,
         SUBMIT: { target: 'idle', actions: clearError },
         DISMISS: { target: 'idle', actions: clearError },
       },
@@ -134,8 +172,7 @@ const activityMachine = activity.createMachine({
     },
     failed: {
       on: {
-        ...startFinalizing,
-        ...startCompletingReturn,
+        ...whileIdle,
         DISMISS: { target: 'idle', actions: clearError },
       },
     },
@@ -152,6 +189,8 @@ const FINALIZE_STATUS = {
   idle: 'idle',
   redeemingTicket: 'idle',
   completingReturn: 'idle',
+  startingEnterpriseSso: 'idle',
+  choosingConnection: 'idle',
   arrivalFailed: 'idle',
   finalizing: 'running',
   failed: 'failed',
@@ -162,8 +201,9 @@ function screenFor(
   route: SignUpRoute | undefined,
   { attempt, instance }: SignUpReadyModel,
   isBlocked: boolean,
+  hasConnections: boolean,
 ): SignUpScreen {
-  if (route === undefined || route === 'enterpriseConnections') {
+  if (route === undefined || (route === 'enterpriseConnections' && !hasConnections)) {
     return 'startOver';
   }
   if (isBlocked && (route === 'start' || route === 'protectCheck' || route === 'continueProtectCheck')) {
@@ -193,6 +233,9 @@ function arrivalIntentFor(
 ): SignUpArrivalIntent {
   if (model.attempt.hasPendingReturn && override.type !== 'leave') {
     return 'return';
+  }
+  if (override.type === 'none' && correctRoute(route, override, model.attempt.step) === 'enterpriseConnections') {
+    return 'enterpriseSso';
   }
   return redeemsTicket(model, route, override) ? 'ticket' : 'visit';
 }
@@ -265,10 +308,19 @@ export function useSignUpController(
           flushSync(() => next(result));
         }
       },
+      startEnterpriseSso: async () => {
+        const result = await attempt.startEnterpriseSso();
+        if (result) {
+          flushSync(() => next(result));
+          return;
+        }
+        await new Promise(resolve => setTimeout(resolve, REDIRECT_HOLD_MS));
+      },
     },
   });
   const [blockedDetails, block] = useBlockedOn(route);
   const hasLeft = useRef(false);
+  const connectionActions = usePendingAction<string>();
   const expiredProtectReloads = useRef(0);
   const override = sessionOverride({
     ...facts,
@@ -293,12 +345,16 @@ export function useSignUpController(
 
   const model = isHolding ? (activitySnapshot.context.frozenModel ?? liveModel) : liveModel;
   const { attempt, navigation, verification } = model;
-  const isArriving = activitySnapshot.value === 'redeemingTicket' || activitySnapshot.value === 'completingReturn';
+  const { connections } = activitySnapshot.context;
+  const isLoading =
+    activitySnapshot.value === 'redeemingTicket' ||
+    activitySnapshot.value === 'completingReturn' ||
+    activitySnapshot.value === 'startingEnterpriseSso';
   const correctedRoute = correctRoute(route, override, attempt.step);
   const heldScreen = isHolding ? activitySnapshot.context.frozenScreen : undefined;
-  const screen = isArriving
+  const screen = isLoading
     ? 'loading'
-    : (heldScreen ?? screenFor(correctedRoute, model, blockedDetails !== undefined));
+    : (heldScreen ?? screenFor(correctedRoute, model, blockedDetails !== undefined, connections !== undefined));
 
   useRouteGuard({ route, go }, correctedRoute);
 
@@ -335,19 +391,29 @@ export function useSignUpController(
       sendActivity({ type: 'COMPLETE_RETURN' });
       return;
     }
+    if (result.type === 'enterprise_connections') {
+      sendActivity({ type: 'CHOOSE_CONNECTION', connections: result.connections });
+      if (route !== 'enterpriseConnections') {
+        go('enterpriseConnections');
+      }
+      return;
+    }
     const nextRoute = routeFor(result, route);
     if (nextRoute) {
-      details.clearPassword();
       go(nextRoute);
+    }
+    if (nextRoute === 'enterpriseConnections') {
+      sendActivity({ type: 'START_ENTERPRISE_SSO' });
     }
   };
 
   const activityError = activitySnapshot.context.error ? errorText(activitySnapshot.context.error) : undefined;
   const finalizeError = activitySnapshot.value === 'failed' ? activityError : undefined;
+  const arrivalError = activitySnapshot.value === 'arrivalFailed' ? activityError : undefined;
   const screenError = activityError ?? actions.error;
   const details = useSignUpDetailsController(model.details, {
     purpose: screen === 'continue' ? 'continue' : 'start',
-    isBusy: actions.isPending || isHolding || isArriving,
+    isBusy: actions.isPending || isHolding || isLoading,
     globalErrorMessage: screenError,
     onSubmit: () => {
       actions.reset();
@@ -355,14 +421,22 @@ export function useSignUpController(
     },
     onNext: next,
     onSignIn: navigation.goToSignIn,
+    startEnterpriseSso: attempt.startEnterpriseSso,
   });
-  // The WhatsApp phone screen sits on the start route, so a channel picked there ends when the route leaves it.
+  // The form outlives its screens. Any route change off it, ours or the host's, clears the password, and leaving
+  // start ends a phone channel such as WhatsApp picked there.
   const lastRoute = useRef(correctedRoute);
   useEffect(() => {
     const left = lastRoute.current;
     lastRoute.current = correctedRoute;
-    if (left === 'start' && correctedRoute !== 'start') {
+    if (left === correctedRoute) {
+      return;
+    }
+    if (left === 'start') {
       details.leaveChannel();
+    }
+    if (!isHolding && (left === 'start' || left === 'continue')) {
+      details.clearPassword();
     }
   });
 
@@ -404,14 +478,30 @@ export function useSignUpController(
       onSignIn: navigation.goToSignIn,
     },
     actionBlocked: blockedDetails,
+    enterpriseConnections: connections && {
+      options: connections,
+      pendingConnectionId: connectionActions.pendingKey,
+      globalErrorMessage: connectionActions.error,
+      onSelectConnection: (id: string) =>
+        void connectionActions.run(id, async () => {
+          await attempt.startEnterpriseSso(id);
+          await new Promise(resolve => setTimeout(resolve, REDIRECT_HOLD_MS));
+        }),
+      onCancel: () => {
+        go('start', undefined, { replace: true });
+        sendActivity({ type: 'CANCEL_CONNECTIONS' });
+        connectionActions.reset();
+      },
+    },
     startOver: {
       isPending: actions.isPending,
-      globalErrorMessage: actions.error,
+      globalErrorMessage: actions.error ?? arrivalError,
       onStartOver: () =>
         void actions.run('startOver', async () => {
           await attempt.reset();
           details.reset();
           go('start');
+          sendActivity({ type: 'DISMISS' });
         }),
     },
   };
