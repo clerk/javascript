@@ -21,6 +21,7 @@ import {
   renderSignUp,
   renderSignUpWithRouteProbe,
   submitStart,
+  visitWithQuery,
 } from './sign-up.fixtures';
 
 const SEVERAL_CONNECTIONS = 'An enterprise connection ID is required when the domain has several connections.';
@@ -227,6 +228,23 @@ describe('choosing between several enterprise connections', () => {
     expect(await chooser()).toBeInTheDocument();
     expect(starts(fapi)).toHaveLength(2);
     expect(leave).not.toHaveBeenCalled();
+  });
+
+  it("leaves no chooser behind in the browser's history after its Back", async () => {
+    visitWithQuery('/sign-up');
+    const { user } = await renderSignUp({ signUp: severalConnections }, { routing: 'path', path: '/sign-up' });
+    await submitStart(user);
+    await chooser();
+    await user.click(screen.getByRole('button', { name: 'Back' }));
+    expect(await screen.findByRole('heading', { name: 'Create your account' })).toBeInTheDocument();
+
+    const popped = new Promise(resolve => window.addEventListener('popstate', resolve, { once: true }));
+    window.history.back();
+    await act(() => popped);
+
+    expect(window.location.pathname).toBe('/sign-up');
+    expect(await screen.findByRole('heading', { name: 'Create your account' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Start over' })).toBeNull();
   });
 
   it('shows the chooser again on Continue after Back when a Protect check comes first each time', async () => {

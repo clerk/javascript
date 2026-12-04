@@ -493,7 +493,7 @@ export function useSignUpController(
           await new Promise(resolve => setTimeout(resolve, REDIRECT_HOLD_MS));
         }),
       onCancel: () => {
-        go('start');
+        go('start', undefined, { replace: true });
         sendActivity({ type: 'CANCEL_CONNECTIONS' });
         connectionActions.reset();
       },
