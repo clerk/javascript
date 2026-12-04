@@ -48,7 +48,6 @@ export function SignUpDetailsStep({
   const { fields, legalConsent } = step;
   const heading = signUpDetailsHeading(step, m);
   const [first] = signUpFieldNames(fields);
-  const onlyLegalConsent = Boolean(legalConsent) && !first;
   const hasFields = Boolean(first) || Boolean(legalConsent);
   const hasForm = hasFields || step.purpose === 'continue';
   const isEmpty = !hasFields && socialProviders.length === 0 && step.purpose === 'continue';
@@ -71,7 +70,7 @@ export function SignUpDetailsStep({
           {...inertProps(isChallengeShown)}
         >
           <SignUpProviders
-            providers={onlyLegalConsent ? [] : socialProviders}
+            providers={socialProviders}
             showDivider={hasFields}
             pendingProviderId={pendingProviderId}
             isDisabled={isDisabled}

@@ -20,11 +20,13 @@ import { correctRoute, detailsRouteFor, isSignedOutOnlyRoute, routeFor, signUpRo
 import type { SignUpProtectScreen, SignUpScreen, SignUpVerifyScreen, SignUpViewProps } from './sign-up.types';
 import { useSignUpDetailsController } from './sign-up-details/sign-up-details.controller';
 
-type SignUpArrivalIntent = 'visit' | 'ticket';
+type SignUpArrivalIntent = 'visit' | 'ticket' | 'return';
 
 interface ActivityContext {
   arrivalIntent: SignUpArrivalIntent;
   redeemTicket: () => Promise<void>;
+  completeReturn: () => Promise<void>;
+  canRedeemTicket: () => boolean;
   frozenModel: SignUpReadyModel | null;
   activate: (() => Promise<void>) | undefined;
   frozenScreen: 'loading' | undefined;
@@ -36,10 +38,11 @@ type FinalizeStart = {
   type: 'FINALIZE';
   frozenModel: SignUpReadyModel;
   activate: () => Promise<void>;
+  frozenScreen?: 'loading';
   onFinalized: () => void;
 };
 
-type ActivityEvent = FinalizeStart | { type: 'DISMISS' } | { type: 'SUBMIT' };
+type ActivityEvent = FinalizeStart | { type: 'COMPLETE_RETURN' } | { type: 'DISMISS' } | { type: 'SUBMIT' };
 
 const activity = setup<ActivityContext, ActivityEvent>();
 
@@ -49,7 +52,7 @@ const finalizeShowing = (frozenScreen: 'loading' | undefined) => ({
     actions: activity.assign<FinalizeStart>((_, event) => ({
       frozenModel: event.frozenModel,
       activate: event.activate,
-      frozenScreen,
+      frozenScreen: event.frozenScreen ?? frozenScreen,
       onFinalized: event.onFinalized,
       error: undefined,
     })),
@@ -60,12 +63,27 @@ const startFinalizing = finalizeShowing(undefined);
 
 const clearError = activity.assign(() => ({ error: undefined }));
 
+const arrivalFailed = {
+  target: 'arrivalFailed' as const,
+  actions: activity.assign<ErrorInvokeEvent>((_, event) => ({ error: toLocalizableError(event.error) })),
+};
+
+const startCompletingReturn = { COMPLETE_RETURN: { target: 'completingReturn' as const } };
+
+const FIRST_STATE = {
+  visit: 'idle',
+  ticket: 'redeemingTicket',
+  return: 'completingReturn',
+} as const satisfies Record<SignUpArrivalIntent, string>;
+
 const activityMachine = activity.createMachine({
   id: 'signUpActivity',
-  initial: context => (context.arrivalIntent === 'ticket' ? 'redeemingTicket' : 'idle'),
+  initial: context => FIRST_STATE[context.arrivalIntent],
   context: {
     arrivalIntent: 'visit',
     redeemTicket: () => Promise.resolve(),
+    completeReturn: () => Promise.resolve(),
+    canRedeemTicket: () => false,
     frozenModel: null,
     activate: undefined,
     frozenScreen: undefined,
@@ -74,22 +92,28 @@ const activityMachine = activity.createMachine({
   },
   states: {
     idle: {
-      on: startFinalizing,
+      on: { ...startFinalizing, ...startCompletingReturn },
     },
     redeemingTicket: {
       invoke: activity.fromPromise(context => context.redeemTicket(), {
         onDone: { target: 'idle' },
-        onError: {
-          target: 'redeemFailed',
-          actions: activity.assign<ErrorInvokeEvent>((_, event) => ({ error: toLocalizableError(event.error) })),
-        },
+        onError: arrivalFailed,
       }),
       // An invitation that completes on redemption finalizes before it settles. Arrival work has no screen to freeze, so loading stays up.
       on: finalizeShowing('loading'),
     },
-    redeemFailed: {
+    completingReturn: {
+      invoke: activity.fromPromise(context => context.completeReturn(), {
+        // A ticket that came back with the return is redeemed once the return is done.
+        onDone: [{ target: 'redeemingTicket', guard: context => context.canRedeemTicket() }, { target: 'idle' }],
+        onError: arrivalFailed,
+      }),
+      on: startFinalizing,
+    },
+    arrivalFailed: {
       on: {
         ...startFinalizing,
+        ...startCompletingReturn,
         SUBMIT: { target: 'idle', actions: clearError },
         DISMISS: { target: 'idle', actions: clearError },
       },
@@ -111,6 +135,7 @@ const activityMachine = activity.createMachine({
     failed: {
       on: {
         ...startFinalizing,
+        ...startCompletingReturn,
         DISMISS: { target: 'idle', actions: clearError },
       },
     },
@@ -126,7 +151,8 @@ type ActivityState =
 const FINALIZE_STATUS = {
   idle: 'idle',
   redeemingTicket: 'idle',
-  redeemFailed: 'idle',
+  completingReturn: 'idle',
+  arrivalFailed: 'idle',
   finalizing: 'running',
   failed: 'failed',
   finalized: 'succeeded',
@@ -149,15 +175,26 @@ function screenFor(
   return instance.signUpMode === 'public' || attempt.ticket ? 'start' : instance.signUpMode;
 }
 
-function arrivalIntentFor(
+function redeemsTicket(
   { attempt }: SignUpReadyModel,
   route: SignUpRoute,
   override: AuthSessionOverride<SignUpTaskKey>,
-): SignUpArrivalIntent {
+): boolean {
   if (!attempt.ticket || override.type !== 'none') {
-    return 'visit';
+    return false;
   }
-  return route === 'start' || correctRoute(route, override, attempt.step) === 'start' ? 'ticket' : 'visit';
+  return route === 'start' || correctRoute(route, override, attempt.step) === 'start';
+}
+
+function arrivalIntentFor(
+  model: SignUpReadyModel,
+  route: SignUpRoute,
+  override: AuthSessionOverride<SignUpTaskKey>,
+): SignUpArrivalIntent {
+  if (model.attempt.hasPendingReturn && override.type !== 'leave') {
+    return 'return';
+  }
+  return redeemsTicket(model, route, override) ? 'ticket' : 'visit';
 }
 
 function useBlockedOn(route: SignUpRoute) {
@@ -221,6 +258,13 @@ export function useSignUpController(
           next(result);
         });
       },
+      canRedeemTicket: (): boolean => !model.details.inTicketSignUp && redeemsTicket(model, route, override),
+      completeReturn: async () => {
+        const result = await attempt.completeReturn();
+        if (result) {
+          flushSync(() => next(result));
+        }
+      },
     },
   });
   const [blockedDetails, block] = useBlockedOn(route);
@@ -249,12 +293,12 @@ export function useSignUpController(
 
   const model = isHolding ? (activitySnapshot.context.frozenModel ?? liveModel) : liveModel;
   const { attempt, navigation, verification } = model;
+  const isArriving = activitySnapshot.value === 'redeemingTicket' || activitySnapshot.value === 'completingReturn';
   const correctedRoute = correctRoute(route, override, attempt.step);
   const heldScreen = isHolding ? activitySnapshot.context.frozenScreen : undefined;
-  const screen =
-    activitySnapshot.value === 'redeemingTicket'
-      ? 'loading'
-      : (heldScreen ?? screenFor(correctedRoute, model, blockedDetails !== undefined));
+  const screen = isArriving
+    ? 'loading'
+    : (heldScreen ?? screenFor(correctedRoute, model, blockedDetails !== undefined));
 
   useRouteGuard({ route, go }, correctedRoute);
 
@@ -276,6 +320,21 @@ export function useSignUpController(
       });
       return;
     }
+    if (result.type === 'signed_in') {
+      const { sessionId } = result;
+      sendActivity({
+        type: 'FINALIZE',
+        frozenModel: model,
+        activate: () => model.attempt.finalizeSignIn(sessionId),
+        frozenScreen: 'loading',
+        onFinalized: details.clear,
+      });
+      return;
+    }
+    if (result.type === 'transfer') {
+      sendActivity({ type: 'COMPLETE_RETURN' });
+      return;
+    }
     const nextRoute = routeFor(result, route);
     if (nextRoute) {
       details.clearPassword();
@@ -288,7 +347,7 @@ export function useSignUpController(
   const screenError = activityError ?? actions.error;
   const details = useSignUpDetailsController(model.details, {
     purpose: screen === 'continue' ? 'continue' : 'start',
-    isBusy: actions.isPending || isHolding,
+    isBusy: actions.isPending || isHolding || isArriving,
     globalErrorMessage: screenError,
     onSubmit: () => {
       actions.reset();
