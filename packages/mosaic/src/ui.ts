@@ -4,6 +4,8 @@ export type { APIKeysProps } from './features/api-keys/api-keys';
 export { APIKeys } from './features/api-keys/api-keys';
 export type { CreateOrganizationProps } from './features/create-organization/create-organization';
 export { CreateOrganization } from './features/create-organization/create-organization';
+export type { GoogleOneTapProps } from './features/google-one-tap/google-one-tap';
+export { GoogleOneTap } from './features/google-one-tap/google-one-tap';
 export type { InviteMembersButtonProps } from './features/invite-members-button/invite-members-button';
 export { InviteMembersButton } from './features/invite-members-button/invite-members-button';
 export type { OAuthConsentProps } from './features/oauth-consent/oauth-consent';
