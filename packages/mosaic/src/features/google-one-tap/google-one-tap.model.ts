@@ -119,7 +119,7 @@ export function useGoogleOneTapModel({
           );
           return;
         case 'continue_sign_up':
-          await router.navigate(signUpResumeUrl(signUpUrl, afterSignUpUrl));
+          await router.navigate(clerk.buildUrlWithAuth(signUpResumeUrl(signUpUrl, afterSignUpUrl)));
           return;
       }
     },
