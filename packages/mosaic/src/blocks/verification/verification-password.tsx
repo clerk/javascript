@@ -4,11 +4,11 @@ import { useId } from 'react';
 
 import { Button, SubmitButton } from '../../components/button';
 import { Card } from '../../components/card';
-import { useCardActionsLayout } from '../../components/card/card';
 import { Field } from '../../components/field';
 import { PasswordInput } from '../../components/password-input';
 import { useFlowAutoFocus } from '../../primitives/flow/flow-step-context';
 import { Form } from '../../primitives/form';
+import { VerificationActions } from './verification-actions';
 
 interface VerificationPasswordMessages {
   title: string;
@@ -56,30 +56,6 @@ export function VerificationPassword({
     }
   };
 
-  // Stacked, the primary goes first. In a row it goes last, as in every Mosaic dialog.
-  const primaryFirst = useCardActionsLayout() === 'column';
-  const primary = (
-    <SubmitButton
-      form={formId}
-      disabled={!canSubmit}
-      isPending={isPending}
-      pendingLabel={messages.pendingLabel}
-    >
-      {messages.primaryActionLabel}
-    </SubmitButton>
-  );
-  const cancel = onCancel ? (
-    <Button
-      type='button'
-      variant='outline'
-      color='neutral'
-      disabled={isPending}
-      onClick={onCancel}
-    >
-      {messages.secondaryActionLabel}
-    </Button>
-  ) : null;
-
   return (
     <>
       <Card.Header>
@@ -120,10 +96,31 @@ export function VerificationPassword({
           </Field.Root>
         </Form>
       </Card.Content>
-      <Card.Actions>
-        {primaryFirst ? primary : cancel}
-        {primaryFirst ? cancel : primary}
-      </Card.Actions>
+      <VerificationActions
+        primary={
+          <SubmitButton
+            form={formId}
+            disabled={!canSubmit}
+            isPending={isPending}
+            pendingLabel={messages.pendingLabel}
+          >
+            {messages.primaryActionLabel}
+          </SubmitButton>
+        }
+        secondary={
+          onCancel ? (
+            <Button
+              type='button'
+              variant='outline'
+              color='neutral'
+              disabled={isPending}
+              onClick={onCancel}
+            >
+              {messages.secondaryActionLabel}
+            </Button>
+          ) : null
+        }
+      />
     </>
   );
 }

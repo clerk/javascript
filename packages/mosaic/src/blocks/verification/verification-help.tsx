@@ -1,7 +1,7 @@
 import { Button } from '../../components/button';
 import { Card } from '../../components/card';
-import { useCardActionsLayout } from '../../components/card/card';
 import { useFlowAutoFocus } from '../../primitives/flow/flow-step-context';
+import { VerificationActions } from './verification-actions';
 
 export interface VerificationHelpMessages {
   title: string;
@@ -17,38 +17,33 @@ interface VerificationHelpProps {
 }
 
 export function VerificationHelp({ messages, onEmailSupport, onBack }: VerificationHelpProps) {
-  // Stacked, the primary goes first. In a row it goes last, as in every Mosaic dialog.
-  const primaryFirst = useCardActionsLayout() === 'column';
-  const primary = (
-    <Button
-      ref={useFlowAutoFocus<HTMLButtonElement>()}
-      type='button'
-      onClick={onEmailSupport}
-    >
-      {messages.supportButton}
-    </Button>
-  );
-  const back = (
-    <Button
-      type='button'
-      variant='outline'
-      color='neutral'
-      onClick={onBack}
-    >
-      {messages.backButton}
-    </Button>
-  );
-
   return (
     <>
       <Card.Header>
         <Card.Title>{messages.title}</Card.Title>
         <Card.Description>{messages.description}</Card.Description>
       </Card.Header>
-      <Card.Actions>
-        {primaryFirst ? primary : back}
-        {primaryFirst ? back : primary}
-      </Card.Actions>
+      <VerificationActions
+        primary={
+          <Button
+            ref={useFlowAutoFocus<HTMLButtonElement>()}
+            type='button'
+            onClick={onEmailSupport}
+          >
+            {messages.supportButton}
+          </Button>
+        }
+        secondary={
+          <Button
+            type='button'
+            variant='outline'
+            color='neutral'
+            onClick={onBack}
+          >
+            {messages.backButton}
+          </Button>
+        }
+      />
     </>
   );
 }

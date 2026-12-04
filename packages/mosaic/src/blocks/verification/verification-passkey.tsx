@@ -3,8 +3,8 @@ import type { ReactNode, Ref } from 'react';
 
 import { Button, SubmitButton } from '../../components/button';
 import { Card } from '../../components/card';
-import { useCardActionsLayout } from '../../components/card/card';
 import { useFlowAutoFocus } from '../../primitives/flow/flow-step-context';
+import { VerificationActions } from './verification-actions';
 
 interface VerificationPasskeyMessages {
   title: string;
@@ -33,31 +33,6 @@ export function VerificationPasskey({
   onCancel,
   focusRef,
 }: VerificationPasskeyProps) {
-  // Stacked, the primary goes first. In a row it goes last, as in every Mosaic dialog.
-  const primaryFirst = useCardActionsLayout() === 'column';
-  const primary = (
-    <SubmitButton
-      ref={useMergeRefs<HTMLElement>([focusRef, useFlowAutoFocus<HTMLButtonElement>()])}
-      type='button'
-      isPending={isPending}
-      pendingLabel={messages.pendingLabel}
-      onClick={onSubmit}
-    >
-      {messages.primaryActionLabel}
-    </SubmitButton>
-  );
-  const cancel = onCancel ? (
-    <Button
-      type='button'
-      variant='outline'
-      color='neutral'
-      disabled={isPending}
-      onClick={onCancel}
-    >
-      {messages.secondaryActionLabel}
-    </Button>
-  ) : null;
-
   return (
     <>
       <Card.Header>
@@ -71,10 +46,32 @@ export function VerificationPasskey({
       >
         {errorMessage}
       </Card.Banner>
-      <Card.Actions>
-        {primaryFirst ? primary : cancel}
-        {primaryFirst ? cancel : primary}
-      </Card.Actions>
+      <VerificationActions
+        primary={
+          <SubmitButton
+            ref={useMergeRefs<HTMLElement>([focusRef, useFlowAutoFocus<HTMLButtonElement>()])}
+            type='button'
+            isPending={isPending}
+            pendingLabel={messages.pendingLabel}
+            onClick={onSubmit}
+          >
+            {messages.primaryActionLabel}
+          </SubmitButton>
+        }
+        secondary={
+          onCancel ? (
+            <Button
+              type='button'
+              variant='outline'
+              color='neutral'
+              disabled={isPending}
+              onClick={onCancel}
+            >
+              {messages.secondaryActionLabel}
+            </Button>
+          ) : null
+        }
+      />
     </>
   );
 }
