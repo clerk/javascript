@@ -153,6 +153,32 @@ describe('starting with a social provider', () => {
     },
   );
 
+  it('completes a virtual-routed sign-up on a path-routed sign-up page at the sign-up URL', async () => {
+    window.history.replaceState(null, '', `${TEST_PAGE}?redirect_url=%2Fdashboard`);
+    const { fapi, first } = await startWithGoogle(
+      {
+        environment: socialEnvironment({ attributes: { username: { enabled: true, required: true } } }),
+        signUp: { oauth: { oauth_google: { emailAddress: EMAIL } } },
+      },
+      undefined,
+      /Google/,
+      <SignUp />,
+    );
+
+    const { navigate } = await returnFromGoogle(fapi, first);
+
+    expect(await screen.findByRole('heading', { name: 'Fill in missing fields' })).toBeInTheDocument();
+    expect(window.location.pathname).toBe('/sign-up/continue');
+    expect(window.location.hash).toBe('');
+    const user = userEvent.setup();
+    await user.type(screen.getByRole('textbox', { name: 'Username' }), 'alice');
+    await user.click(continueButton());
+
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith(expect.stringContaining('/dashboard')));
+    expect(fapi.signUp.creations).toHaveLength(1);
+    expect(fapi.client.sessions).toHaveLength(1);
+  });
+
   it('sends the accepted legal terms and the unsafe metadata with the Google sign-up', async () => {
     const fapi = serveFapi({
       environment: socialEnvironment({
