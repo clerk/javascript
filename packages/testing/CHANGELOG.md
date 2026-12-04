@@ -1,5 +1,12 @@
 # @clerk/testing
 
+## 1.14.14
+
+### Patch Changes
+
+- Updated dependencies [[`d77afaf`](https://github.com/clerk/javascript/commit/d77afaf496b74e573c36e3c76a5f0dbdddd94307), [`d82484e`](https://github.com/clerk/javascript/commit/d82484ea0ec999ebfd23470b2d0ef9bc341dd822)]:
+  - @clerk/backend@2.35.0
+
 ## 1.14.13
 
 ### Patch Changes

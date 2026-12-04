@@ -1,5 +1,17 @@
 # Change Log
 
+## 2.35.0
+
+### Minor Changes
+
+- The ES256 support added in 2.34.0 is removed, and tokens signed with ES256 are no longer accepted. `jwtKey` no longer accepts P-256 public keys; if you set one, use your instance's RSA public key from the Clerk Dashboard or remove `jwtKey`. `signJwt` and `verifyJwt` no longer accept `ES256`. ([#11106](https://github.com/clerk/javascript/pull/11106)) by [@nikosdouvlis](https://github.com/nikosdouvlis)
+
+  A configured `jwtKey` is always used to verify and no longer falls back to loading the key from the JWKS.
+
+### Patch Changes
+
+- `jwtKey` / `CLERK_JWT_KEY` accepts RSA public keys of any size, such as 3072-bit keys, given as a PEM (quoted or not), a bare base64 body or a base64url body. A `jwtKey` also verifies RS384 and RS512 tokens signed by the same key. `verifyJwt` reports a PEM key that can't be imported as an invalid signature (`token-invalid-signature`), and `hasValidSignature` returns `false` for it instead of throwing. ([#11108](https://github.com/clerk/javascript/pull/11108)) by [@nikosdouvlis](https://github.com/nikosdouvlis)
+
 ## 2.34.0
 
 ### Minor Changes
