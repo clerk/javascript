@@ -121,6 +121,11 @@ import {
   VisuallyHiddenLabel as FieldVisuallyHiddenLabel,
 } from '../stories/field.component.stories';
 import { meta as fileUploadMeta } from '../stories/file-upload.stories';
+import {
+  CustomChip as FilterCustomChip,
+  Default as FilterDefault,
+  meta as filterMeta,
+} from '../stories/filter.component.stories';
 import { Default as FlowDefault, meta as flowComponentMeta } from '../stories/flow.component.stories';
 import { meta as flowMeta } from '../stories/flow.stories';
 import {
@@ -1100,6 +1105,12 @@ const fieldModule: StoryModule = {
   VisuallyHiddenLabel: FieldVisuallyHiddenLabel,
 };
 
+const filterModule: StoryModule = {
+  meta: filterMeta,
+  Default: FilterDefault,
+  CustomChip: FilterCustomChip,
+};
+
 const captchaModule: StoryModule = {
   meta: captchaMeta,
   Default: CaptchaDefault,
@@ -1647,6 +1658,7 @@ export const registry: StoryModule[] = [
   toastModule,
   tooltipComponentModule,
   fieldModule,
+  filterModule,
   captchaModule,
   middleTruncateModule,
   visuallyHiddenModule,
