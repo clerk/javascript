@@ -8,7 +8,7 @@ Worked examples: `Select.Root` in `src/primitives/select/select-root.tsx`, which
 
 ### Every context
 
-- **Export the context and read it with `useContext`.** Do not wrap a read in a hook, such as `useFieldContext()` or `useHeadingLevel()`, and do not export a helper that derives from a context. One way to read every context keeps parts, features and callers alike.
+- **Export the context and read it with `useContext`.** Do not wrap a read in a hook, such as `useFieldContext()` or `useHeadingLevel()`, and do not export a helper that derives from a context. One way to read every context keeps parts, features and callers alike. The one exception is `useGetPortalContainer`, which turns the provided container into a getter that resolves it on each call.
 - **A part that needs its root reads with `useRequiredContext(Context, 'Root')`.** The context defaults to `null`, and the second argument names the root as the user writes it: `useRequiredContext(SelectContext, 'Select.Root')` throws "Must be rendered inside <Select.Root>." Do not write the `null` check and `throw` by hand.
 - **A part that works with or without a parent reads with `useContext` and handles `null`**: `React.useContext(FieldContext)?.orientation`.
 - **A context with a safe default needs no `null`.** `DirectionContext` defaults to `'ltr'` and `FlowStepContext` to an active step, so readers use the value as is.
