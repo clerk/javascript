@@ -60,7 +60,14 @@ import { passwordError } from '../user-profile/user-profile-password-section/use
 import { passwordFieldFeedback } from '../user-profile/user-profile-password-section/user-profile-password-feedback';
 import type { SignUpReturnRoute, signUpRoutes, SignUpTaskKey } from './sign-up.routes';
 import type { SignUpFieldName, SignUpFields, SignUpLegalConsent } from './sign-up.types';
-import { continueCanSatisfy, continueFields, missesEitherIdentifier, signUpFieldOrder } from './sign-up.utils';
+import type { SignUpArrival } from './sign-up.utils';
+import {
+  continueCanSatisfy,
+  continueFields,
+  missesEitherIdentifier,
+  signUpFieldOrder,
+  stepOnArrival,
+} from './sign-up.utils';
 
 export interface SignUpDetailsValues {
   emailAddress?: string;
@@ -420,8 +427,8 @@ export function useSignUpModel({
   const providerIds = oauthProviders.map(provider => provider.id);
   const showForm = showFormFields(userSettings);
 
-  const next = (resource: SignUpFutureResource): SignUpNextStep => {
-    const step = getSignUpNextStep(resource);
+  const next = (resource: SignUpFutureResource, arrival: SignUpArrival = 'action'): SignUpNextStep => {
+    const step = stepOnArrival(getSignUpNextStep(resource), resource.missingFields, arrival);
     if (step.type === 'fields' && !continueCanSatisfy(resource, providerIds)) {
       return { type: 'unknown' };
     }
@@ -747,7 +754,7 @@ export function useSignUpModel({
         return undefined;
       },
       completeReturn: async () => {
-        const returned = next(signUp);
+        const returned = next(signUp, 'return');
         if (returned.type === 'protect') {
           return returned;
         }

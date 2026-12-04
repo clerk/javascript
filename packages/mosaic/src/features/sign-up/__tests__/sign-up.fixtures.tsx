@@ -1,6 +1,8 @@
-import type { Web3Strategy } from '@clerk/shared/types';
+import { navigateToNextStepSignUp } from '@clerk/shared/internal/clerk-js/navigateToNextStepSignUp';
+import type { SignUpResource, Web3Strategy } from '@clerk/shared/types';
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { type ReactNode, useState } from 'react';
 import { onTestFinished } from 'vitest';
 
 import { type FakeFapiSeed, serveFapi, VERIFICATION_CODE } from '../../../__tests__/feature/fake-fapi';
@@ -105,6 +107,37 @@ export function RouteProbe() {
       </button>
     </>
   );
+}
+
+export function OpenOnClick({ children }: { children: ReactNode }) {
+  const [opened, setOpened] = useState(false);
+  return opened ? (
+    children
+  ) : (
+    <button
+      type='button'
+      onClick={() => setOpened(true)}
+    >
+      Open sign-up
+    </button>
+  );
+}
+
+export async function legacyNextStepRoute(signUp: SignUpResource): Promise<string> {
+  let target = '';
+  await navigateToNextStepSignUp({
+    signUp,
+    continueSignUpUrl: 'continue',
+    verifyEmailAddressUrl: 'verify-email-address',
+    verifyPhoneNumberUrl: 'verify-phone-number',
+    signUpProtectCheckUrl: 'protect-check',
+    enterpriseConnectionsUrl: 'enterprise-connections',
+    navigate: to => {
+      target = to;
+      return Promise.resolve();
+    },
+  });
+  return target;
 }
 
 export async function renderSignUpWithRouteProbe(seed: FakeFapiSeed = {}) {
