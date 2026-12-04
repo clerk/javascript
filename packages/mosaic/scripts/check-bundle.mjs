@@ -89,7 +89,9 @@ if (!sources.some(source => /(?:from|import)\s*['"]@floating-ui\/react(?:\/[^'"]
   throw new Error('Published Mosaic JS does not import @floating-ui/react; it should be an external dependency.');
 }
 
-const stylesheets = await Promise.all(['styles.css', 'chart.css'].map(name => readFile(resolve(distDir, name), 'utf8')));
+const stylesheets = await Promise.all(
+  ['styles.css', 'chart.css'].map(name => readFile(resolve(distDir, name), 'utf8')),
+);
 const definedClasses = new Set(stylesheets.flatMap(css => [...css.matchAll(/\.(x[a-z0-9]+)/g)].map(m => m[1])));
 const unstyled = jsFiles
   .map((file, index) => ({ file, source: sources[index] ?? '' }))
