@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react';
+import { act, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
 import { type FakeFapiSeed, holdRequests, serveFapi } from '../../../__tests__/feature/fake-fapi';
@@ -11,7 +11,9 @@ import {
   environment,
   renderSignUp,
   renderSignUpWithRouteProbe,
+  signedInSession,
   submitStart,
+  watchForHeading,
 } from './sign-up.fixtures';
 
 function completedByProtectCheck(): FakeFapiSeed {
@@ -20,6 +22,8 @@ function completedByProtectCheck(): FakeFapiSeed {
     signUp: { protectChecks: 1 },
   };
 }
+
+const settle = () => new Promise(resolve => setTimeout(resolve, 100));
 
 const BLOCKED = { trace_id: 'trace_123', title: 'Request blocked', description: 'Contact support.' };
 
@@ -309,6 +313,34 @@ describe('finishing the sign-up from the Protect check', () => {
     await waitFor(() => expect(container).toBeEmptyDOMElement());
     expect(navigate).toHaveBeenCalledTimes(1);
     expect(retry.signUp.proofTokens).toEqual([]);
+  });
+
+  it('stays hidden and keeps the session another tab signed in when the check completes later, in single-session mode', async () => {
+    const { fapi, user, navigate, container, clerk } = await renderSignUp({
+      ...completedByProtectCheck(),
+      environment: environment({
+        auth_config: { single_session_mode: true },
+        attributes: { email_address: { required: true, verify_at_sign_up: false } },
+      }),
+    });
+    const proof = holdRequests('post', '/v1/client/sign_ups/:id/protect_check', { _method: 'PATCH' });
+
+    await submitStart(user);
+    await user.click(await screen.findByRole('button', { name: 'I am human' }));
+    await waitFor(() => expect(proof.requests).toHaveLength(1));
+    fapi.client = { ...fapi.client, sessions: [...fapi.client.sessions, signedInSession] };
+    await act(() => clerk.setActive({ session: signedInSession.id }));
+    await waitFor(() => expect(container).toBeEmptyDOMElement());
+    const showedCheck = watchForHeading('Verifying your request');
+
+    proof.release();
+    await waitFor(() => expect(fapi.signUp.proofTokens).toEqual(['proof_ptk_1']));
+    await act(settle);
+
+    expect(showedCheck()).toBe(false);
+    expect(container).toBeEmptyDOMElement();
+    expect(clerk.session?.id).toBe(signedInSession.id);
+    expect(navigate).not.toHaveBeenCalled();
   });
 
   it('leaves once when the Protect check completes the sign-up', async () => {

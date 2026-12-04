@@ -158,6 +158,12 @@ export function useSignUpController(
   });
   const isHolding = override.type === 'hold';
   const isLeaving = override.type === 'leave';
+  const isHidden = isLeaving || override.type === 'done';
+  const isHiddenNow = useRef(isHidden);
+
+  useEffect(() => {
+    isHiddenNow.current = isHidden;
+  }, [isHidden]);
 
   useEffect(() => {
     if (isLeaving && !hasLeft.current) {
@@ -173,7 +179,11 @@ export function useSignUpController(
 
   useRouteGuard({ route, go }, correctedRoute);
 
+  // A screen's action keeps running after the flow hides, and may hold the `next` from when it mounted.
   const next = (result: SignUpCreateResult) => {
+    if (isHiddenNow.current) {
+      return;
+    }
     if (result.type === 'blocked') {
       block(result.details);
       return;
@@ -213,7 +223,7 @@ export function useSignUpController(
     },
   };
 
-  if (isLeaving || override.type === 'done') {
+  if (isHidden) {
     return { status: 'hidden' };
   }
 
