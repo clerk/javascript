@@ -250,6 +250,10 @@ export default defineConfig({
             message: "Please always import from '@clerk/shared/<module>' instead of '@clerk/shared'.",
             name: '@clerk/shared',
           },
+          {
+            message: "Import types from '@clerk/shared/types' instead of the removed '@clerk/types' package.",
+            name: '@clerk/types',
+          },
         ],
         patterns: [
           {

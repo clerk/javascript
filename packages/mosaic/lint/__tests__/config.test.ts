@@ -51,6 +51,31 @@ describe('Mosaic rule configuration', () => {
       files: ['src/**/*.{ts,tsx}'],
       excludeFiles: ['src/hooks/use-now.ts', 'src/mosaic-provider.tsx', ...testFiles, 'src/**/*.test-d.{ts,tsx}'],
     },
+    {
+      rule: 'mosaic/no-stylex-create-outside-styles',
+      files: ['src/**/*.{ts,tsx}'],
+      excludeFiles: ['src/**/*.styles.ts', ...testFiles, 'src/**/*.test-d.{ts,tsx}'],
+    },
+    {
+      rule: 'mosaic/hover-not-active',
+      files: ['src/**/*.styles.ts'],
+      excludeFiles: [],
+    },
+    {
+      rule: 'mosaic/no-context-merge-provide',
+      files: ['src/primitives/**/*.tsx', 'src/components/**/*.tsx'],
+      excludeFiles: testFiles,
+    },
+    {
+      rule: 'mosaic/no-manual-message-interpolation',
+      files: ['src/**/*.view.tsx'],
+      excludeFiles: [],
+    },
+    {
+      rule: 'mosaic/public-visibility-props',
+      files: ['src/components/**/*.{ts,tsx}', 'src/features/**/*.{ts,tsx}'],
+      excludeFiles: [...testFiles, 'src/**/*.test-d.{ts,tsx}'],
+    },
   ])('enables $rule only in its intended files', ({ rule, files, excludeFiles }) => {
     const matching = overrides.filter(override => rule in override.rules);
     expect(matching).toHaveLength(1);
@@ -114,6 +139,9 @@ describe('Mosaic rule configuration', () => {
       ['src/features/**/*', 'src/blocks/**/*'],
       ['src/**/*.styles.ts'],
       ['src/primitives/**/*'],
+      ['src/**/*.doc.ts'],
+      ['src/**/*.controller.{ts,tsx}'],
+      ['src/**/*.feature.test.tsx'],
     ]);
     for (const override of syntaxOverrides) {
       expect(ruleOptions(override, 'eslint-compat/no-restricted-syntax')[0]).toBe('error');

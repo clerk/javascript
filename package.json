@@ -22,6 +22,7 @@
     "integration:secrets": "node ./scripts/1password-keys.mjs",
     "lint": "node ./scripts/lint.mjs",
     "lint:attw": "FORCE_COLOR=1 turbo lint:attw",
+    "lint:changesets": "node ./scripts/check-changesets.mjs",
     "lint:dashboard-links": "node ./scripts/check-dashboard-links.mjs",
     "lint:fix": "FORCE_COLOR=1 turbo lint -- --fix",
     "lint:inspect": "pnpx @eslint/config-inspector@latest",

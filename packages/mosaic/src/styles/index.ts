@@ -3,6 +3,14 @@
 // StyleX rollup plugin can walk this graph and extract one static `styles.css`.
 
 export type { MosaicComponentProps, MosaicElementProps } from '../props';
+export { ActionBar } from '../components/action-bar';
+export type {
+  ActionBarActionProps,
+  ActionBarCountProps,
+  ActionBarDismissProps,
+  ActionBarRootProps,
+  ActionBarSeparatorProps,
+} from '../components/action-bar';
 export { Avatar } from '../components/avatar';
 export type { AvatarProps, AvatarImageProps, AvatarFallbackProps, AvatarIconProps } from '../components/avatar';
 export { AvatarGroup } from '../components/avatar-group';
@@ -20,6 +28,8 @@ export type { CaptchaProps } from '../components/captcha';
 export { Card } from '../components/card';
 export { Checkbox } from '../components/checkbox';
 export type { CheckboxProps } from '../components/checkbox';
+export { CopyButton } from '../components/copy-button';
+export type { CopyButtonProps } from '../components/copy-button';
 export type { CardProps } from '../components/card';
 export { Drawer } from '../components/drawer';
 export type {
@@ -170,6 +180,10 @@ export type {
 } from '../components/section';
 export { Spinner } from '../components/spinner';
 export type { SpinnerProps } from '../components/spinner';
+export { Skeleton } from '../components/skeleton';
+export type { SkeletonProps, SkeletonShape } from '../components/skeleton';
+export { Stepper } from '../components/stepper';
+export type { StepperProps } from '../components/stepper';
 export { Text, TextContext } from '../components/text';
 export type { TextProps } from '../components/text';
 export { useToastManager } from '../components/toast';

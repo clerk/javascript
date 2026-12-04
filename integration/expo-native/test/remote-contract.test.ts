@@ -46,6 +46,12 @@ describe('the session workflow and the driver agree', () => {
     assert.match(workflow, /^  session:\n    needs: plan$/m);
   });
 
+  it('scopes VERIFY_EVIDENCE_TOKEN in verify-attach.yml to the verify-evidence environment', () => {
+    const repoRoot = execFileSync('git', ['rev-parse', '--show-toplevel'], { cwd: import.meta.dirname, encoding: 'utf8' }).trim();
+    const attachWorkflow = readFileSync(join(repoRoot, '.github', 'workflows', 'verify-attach.yml'), 'utf8');
+    assert.match(attachWorkflow, /^\s+environment: verify-evidence$/m);
+  });
+
   it('lets the plan step ask GitHub whether a requested commit is on the dispatched branch, with the read-only token of the run', () => {
     const planStep = workflow.split(/\n(?= {6}- )/).find((step) => step.includes('internal-mobile-e2e-session-agent" plan'))!;
     assert.match(planStep, /^ {10}GITHUB_TOKEN: \$\{\{ github\.token \}\}$/m);

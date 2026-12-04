@@ -1,6 +1,6 @@
 import { describe, test } from 'vitest';
 
-import { Dialog } from '../index';
+import { Dialog } from './index';
 
 describe('Dialog.Trigger payload', () => {
   test('a detached trigger must pass the payload its handle carries', () => {

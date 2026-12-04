@@ -85,6 +85,12 @@ jobs:
       - name: Check Dashboard links
         run: pnpm lint:dashboard-links
 
+      - name: Check Changesets, Mosaic docs links, and Swingset invariants
+        run: |
+          pnpm lint:changesets
+          pnpm --filter @clerk/mosaic check:docs-links
+          pnpm --filter @clerk/swingset check:swingset
+
       - name: Verify localizations are generated
         run: |
           pnpm --filter @clerk/localizations generate

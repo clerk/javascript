@@ -38,4 +38,18 @@ describe('the committed specs', () => {
     assert.deepEqual([...new Set(uses)], ['runPassword(host.runId)']);
     assert.equal(runPassword(SAMPLE_RUN).use('device-input', (plain) => plain), 'Cliff-Pond-6425');
   });
+
+  it('never call agent.act or agent.assert so CI runs stay deterministic', () => {
+    const offenders = featureSources()
+      .filter(([, source]) => /\bagent\.(act|assert)\s*\(/.test(source))
+      .map(([file]) => file);
+    assert.deepEqual(offenders, []);
+  });
+
+  it('contain at least one exact assertion', () => {
+    const missing = featureSources()
+      .filter(([, source]) => !/\b(expect|host\.expect\w*)\s*\(/.test(source))
+      .map(([file]) => file);
+    assert.deepEqual(missing, []);
+  });
 });

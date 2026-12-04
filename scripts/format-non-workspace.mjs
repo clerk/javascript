@@ -5,6 +5,8 @@ import { $ } from 'zx';
 
 const ROOT_FILE_PATTERNS = ['*.cjs', '*.js', '*.json', '*.md', '*.mjs', '*.ts', '*.yaml'];
 const NON_WORKSPACE_PATTERNS = [
+  '.claude/**/*.md',
+  '.cursor/**/*.{md,mdc}',
   'docs/**/*.{js,jsx,ts,tsx,json,md,mdx}',
   'integration/**/*.{js,jsx,ts,tsx,json,md,mdx}',
   'scripts/**/*.{js,jsx,ts,tsx,json,md,mdx}',

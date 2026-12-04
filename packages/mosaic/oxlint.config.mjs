@@ -52,6 +52,26 @@ const jsxGuards = [
     message:
       'Mosaic parts take the atoms as `xstyle`, not a `stylex.props(...)` spread. Define them with `stylex.create` in the sibling `*.styles.ts` file and pass `xstyle={styles.root}`.',
   },
+  {
+    selector:
+      "JSXElement[openingElement.name.object.name='Flow'] JSXElement > JSXOpeningElement[name.object.name='Card'][name.property.name='Root']",
+    message: 'Put `Card.Root` on the surface outside `Flow`, never inside a step.',
+  },
+  {
+    selector:
+      "JSXElement[openingElement.name.object.name='Card'][openingElement.name.property.name='Root'] JSXElement > JSXOpeningElement[name.object.name='Card'][name.property.name='Root']",
+    message: 'Do not nest `Card.Root` inside another `Card.Root`.',
+  },
+  {
+    selector:
+      "JSXElement[openingElement.name.object.name='Flow'][openingElement.name.property.name='Root'] JSXElement > JSXOpeningElement[name.object.name='Flow'][name.property.name='Root']",
+    message: 'Use one `Flow.Root` per surface; do not nest `Flow.Root`.',
+  },
+  {
+    selector:
+      "JSXElement[openingElement.name.object.name='Card'][openingElement.name.property.name='Header'] JSXElement > JSXOpeningElement[name.name=/^(Field|Table|DataList)$/]",
+    message: 'Put fields and lists in `Card.Content`, not `Card.Header`.',
+  },
 ];
 const renderProp = "JSXAttribute[name.name='render'] > JSXExpressionContainer";
 const renderCallback = `${renderProp} > :matches(ArrowFunctionExpression, FunctionExpression)`;
@@ -306,6 +326,10 @@ export default defineConfig({
             message: "Please always import from '@clerk/shared/<module>' instead of '@clerk/shared'.",
             name: '@clerk/shared',
           },
+          {
+            message: "Import types from '@clerk/shared/types' instead of the removed '@clerk/types' package.",
+            name: '@clerk/types',
+          },
         ],
         patterns: [
           {
@@ -430,6 +454,8 @@ export default defineConfig({
       { category: 'messages', pattern: '**/*.messages.ts' },
       { category: 'css-entry', pattern: 'src/styles/index.ts' },
       { category: 'doc', pattern: '**/*.doc.ts' },
+      { category: 'pure', pattern: '**/*.{layout,utils}.ts' },
+      { category: 'icon-registry', pattern: 'src/icons/registry.ts' },
     ],
     'import/resolver': {
       node: true,
@@ -517,6 +543,7 @@ export default defineConfig({
           'error',
           { object: 'Reflect', property: 'get', message: 'Use typed property access or parse at the boundary.' },
           { object: 'Reflect', property: 'apply', message: 'Call the function directly.' },
+          { object: 'stylex', property: 'attrs', message: 'Use `stylex.props` fused through `mergeStyleProps`.' },
         ],
         '@stylexjs/enforce-extension': 'error',
         '@stylexjs/no-legacy-contextual-styles': 'error',
@@ -534,41 +561,100 @@ export default defineConfig({
       files: ['src/features/**/*', 'src/blocks/**/*'],
       excludeFiles: ['src/**/__tests__/**', 'src/**/*.test.{ts,tsx}'],
       rules: {
-        'eslint-compat/no-restricted-syntax': ['error', ...jsxGuards, ...rawElementGuards],
+        'eslint-compat/no-restricted-syntax': [
+          'error',
+          ...jsxGuards,
+          ...rawElementGuards,
+          {
+            selector:
+              "JSXExpressionContainer MemberExpression[property.name='message'][object.name=/err|error|cause/i]",
+            message: 'Never render `error.message` directly; resolve localized copy through `useErrorText`.',
+          },
+          {
+            selector: "CallExpression[callee.name='setTimeout']",
+            message:
+              'Use `useDebouncedAsync`, `useSpinDelay`, or machine timers instead of raw `setTimeout` in features.',
+          },
+        ],
+      },
+    },
+    {
+      files: ['src/**/*.{ts,tsx}'],
+      excludeFiles: ['src/**/*.styles.ts', 'src/**/__tests__/**', 'src/**/*.test.{ts,tsx}', 'src/**/*.test-d.{ts,tsx}'],
+      rules: {
+        'mosaic/no-stylex-create-outside-styles': 'error',
       },
     },
     {
       files: ['src/**/*.styles.ts'],
       rules: {
+        'mosaic/hover-not-active': 'error',
         'eslint-compat/no-restricted-syntax': [
           'error',
           {
             selector: "Property[key.value=/:hover/]:not(Property[key.value='@media (hover: hover)'] Property)",
-            message:
-              "Put :hover inside '@media (hover: hover)' so it does not stick after a tap on touch devices (docs/stylex.md).",
+            message: "Put :hover inside '@media (hover: hover)' so it does not stick after a tap on touch devices.",
           },
           {
             selector: 'Property[key.value=/:hover/]:not([key.value=/:not\\([^)]*disabled/])',
             message:
-              'Skip disabled controls in a :hover key, e.g. \':hover:not(:disabled, [data-disabled], [aria-disabled="true"])\'. Browsers still match :hover on disabled elements (docs/stylex.md).',
+              'Skip disabled controls in a :hover key, e.g. \':hover:not(:disabled, [data-disabled], [aria-disabled="true"])\'. Browsers still match :hover on disabled elements.',
+          },
+          {
+            selector: 'Property[key.value=/prefers-color-scheme/]',
+            message: 'Use `light-dark()` in tokens instead of `@media (prefers-color-scheme: ...)`.',
+          },
+          {
+            selector: 'Property[key.name=/^outline(Width|Style|Color|Offset)?$/] Property[key.value=/:focus-within/]',
+            message:
+              'Use `focusOutline.within` (`:has(:focus-visible)`) from `src/styles/focus-outline.styles.ts` instead of `:focus-within` for focus rings.',
+          },
+          {
+            selector: 'Property[key.value=/^@(layer|property)\\b/]',
+            message: 'Do not write manual `@layer` or `@property` rules inside `*.styles.ts`.',
+          },
+          {
+            selector: "Property[key.name='transitionTimingFunction'] Literal[value=/cubic-bezier/]",
+            message: 'Stay on `easingVars` from `src/tokens.stylex.ts` instead of raw `cubic-bezier(...)`.',
+          },
+          {
+            selector:
+              'Property[key.name=/^(transitionDuration|transitionDelay|--cl-layout-duration)$/] Literal[value=/^(?!0s$)\\d+(\\.\\d+)?m?s$/]',
+            message:
+              'Stay on `durationVars` from `src/tokens.stylex.ts` instead of raw durations (only `0s` is allowed).',
+          },
+          {
+            selector:
+              "Property[key.name='transitionTimingFunction'] Property[key.value=/data-ending-style/] MemberExpression[property.value=/--cl-ease-(enter|default)/]",
+            message:
+              'Exits must use `--cl-ease-exit` (or `--cl-ease-in-out` for layout collapse), never enter/default easing.',
+          },
+          {
+            selector: "Property[key.value='--cl-transform-origin']",
+            message: 'Never redefine `--cl-transform-origin`; read it from the positioner.',
+          },
+          {
+            selector:
+              "Property[key.name='transitionProperty'] Literal[value=/\\b(mask-size|text-decoration-thickness|text-underline-offset)\\b/]",
+            message: 'Do not animate `mask-size`, `text-decoration-thickness`, or `text-underline-offset`.',
           },
           {
             selector:
               "Property[key.name='transitionProperty']:not(:has(Property[key.value=/prefers-reduced-motion: reduce/])) Literal[value=/(^|,)\\s*(transform|translate|scale|rotate|all)\\s*(,|$)/]:not(Property[key.value=/prefers-reduced-motion: no-preference/] Literal)",
             message:
-              "A transition that moves something must drop the moving property under '@media (prefers-reduced-motion: reduce)' (docs/motion.md).",
+              "A transition that moves something must drop the moving property under '@media (prefers-reduced-motion: reduce)'.",
           },
           {
             selector:
               "Property[key.name='transitionProperty'] Property[key.value=/prefers-reduced-motion: reduce/] Literal[value=/(^|,)\\s*(transform|translate|scale|rotate|all)\\s*(,|$)/]",
             message:
-              "A transition that moves something must drop the moving property under '@media (prefers-reduced-motion: reduce)' (docs/motion.md).",
+              "A transition that moves something must drop the moving property under '@media (prefers-reduced-motion: reduce)'.",
           },
           {
             selector:
               'Property[key.name=/^(transform|translate|scale|rotate)$/]:not(:has(Property[key.value=/prefers-reduced-motion: reduce/])) Property[key.value=/data-(starting|ending)-style/]:not(Property[key.value=/prefers-reduced-motion: no-preference/] Property)',
             message:
-              "An enter or exit offset must restate the enter and exit values inside '@media (prefers-reduced-motion: reduce)', or it snaps there instead (docs/motion.md).",
+              "An enter or exit offset must restate the enter and exit values inside '@media (prefers-reduced-motion: reduce)', or it snaps there instead.",
           },
         ],
       },
@@ -577,7 +663,84 @@ export default defineConfig({
       files: ['src/primitives/**/*'],
       excludeFiles: ['src/**/*.test.{ts,tsx}'],
       rules: {
-        'eslint-compat/no-restricted-syntax': ['error', noLeakedConditionalJsx],
+        'eslint-compat/no-restricted-syntax': [
+          'error',
+          noLeakedConditionalJsx,
+          {
+            selector: "CallExpression[callee.property.name='getAttribute'][arguments.0.value='dir']",
+            message: 'Read text direction with `useDirection()`, never from the DOM.',
+          },
+          {
+            selector:
+              "JSXOpeningElement[name.name='Freeze'] > JSXAttribute[name.name='frozen'] UnaryExpression[operator='!'][argument.name='mounted']",
+            message: 'Gate `<Freeze frozen={...}>` on `!open`, never `!mounted`.',
+          },
+        ],
+      },
+    },
+    {
+      files: ['src/**/*.doc.ts'],
+      rules: {
+        'eslint-compat/no-restricted-syntax': [
+          'error',
+          {
+            selector: "ImportDeclaration[importKind!='type']",
+            message: 'Doc files must use `import type` only so Node can load them without JSX or StyleX.',
+          },
+          {
+            selector: 'ExportDefaultDeclaration > :not(TSSatisfiesExpression)',
+            message: 'End the default export with `satisfies ComponentDoc<...>` or `satisfies HookDoc<...>`.',
+          },
+          {
+            selector: "TSSatisfiesExpression TSTypeReference[typeName.name='Record']",
+            message: 'Type docs against real exported props types, never `Record<...>`.',
+          },
+        ],
+      },
+    },
+    {
+      files: ['src/**/*.view.tsx'],
+      rules: {
+        'mosaic/no-manual-message-interpolation': 'error',
+      },
+    },
+    {
+      files: ['src/components/**/*.{ts,tsx}', 'src/features/**/*.{ts,tsx}'],
+      excludeFiles: ['src/**/__tests__/**', 'src/**/*.test.{ts,tsx}', 'src/**/*.test-d.{ts,tsx}'],
+      rules: {
+        'mosaic/public-visibility-props': 'error',
+      },
+    },
+    {
+      files: ['src/**/*.controller.{ts,tsx}'],
+      rules: {
+        'eslint-compat/no-restricted-syntax': [
+          'error',
+          ...jsxGuards,
+          ...rawElementGuards,
+          {
+            selector:
+              "CallExpression[callee.name='assign'] :matches(AwaitExpression, FunctionExpression[async=true], ArrowFunctionExpression[async=true])",
+            message: 'Keep machine `assign` pure; run async work in `invoke: fromPromise(...)`.',
+          },
+          {
+            selector: 'ReturnStatement > ObjectExpression > Property[key.name=/^(snapshot|send|actor)$/]',
+            message:
+              'Expose plain data and callbacks from a controller, never a machine `snapshot`, `send`, or `actor`.',
+          },
+        ],
+      },
+    },
+    {
+      files: ['src/**/*.feature.test.tsx'],
+      rules: {
+        'eslint-compat/no-restricted-syntax': [
+          'error',
+          {
+            selector: "CallExpression[callee.object.name='vi'][callee.property.name=/^(mock|doMock)$/]",
+            message: 'Feature tests drive real Clerk through fake FAPI; do not mock hooks or modules with `vi.mock`.',
+          },
+        ],
       },
     },
     {
@@ -603,6 +766,7 @@ export default defineConfig({
       excludeFiles: ['src/**/__tests__/**', 'src/**/*.test.{ts,tsx}'],
       rules: {
         'mosaic/forward-ref-parts': 'error',
+        'mosaic/no-context-merge-provide': 'error',
       },
     },
     {
@@ -739,6 +903,46 @@ export default defineConfig({
                 from: { file: { categories: 'controller' } },
                 disallow: { to: { file: { categories: 'view' } }, dependency: { kind: 'value' } },
                 message: 'A controller hands props to the view. Import only types from the view.',
+              },
+              {
+                from: { file: { categories: 'view' } },
+                disallow: { to: { file: { categories: 'model' } }, dependency: { kind: 'value' } },
+                message: 'A view never calls a model hook directly; compose them in the wrapper or controller.',
+              },
+              {
+                from: { file: { categories: ['view', 'model'] } },
+                disallow: { to: { element: { type: 'machine' } }, dependency: { kind: 'value' } },
+                message: 'Only controllers run state machines; keep machine imports out of views and models.',
+              },
+              {
+                from: { file: { categories: 'view' } },
+                disallow: {
+                  dependency: {
+                    kind: 'value',
+                    specifiers: ['useConfirmController', 'useForm', 'toLocalizableError', 'toLocalizableErrors'],
+                  },
+                },
+                message: 'Controllers own forms, confirms, and error mapping; pass plain props to views.',
+              },
+              {
+                from: { element: { type: 'primitives' } },
+                disallow: { dependency: { source: '@stylexjs/stylex' } },
+                message: 'Headless primitives emit no styles; put StyleX atoms in `src/components/`.',
+              },
+              {
+                from: { file: { categories: 'pure' } },
+                disallow: { dependency: { source: 'react', kind: 'value' } },
+                message: 'Pure `*.layout.ts` and `*.utils.ts` files must not import React at runtime.',
+              },
+              {
+                from: { element: { type: '*' } },
+                disallow: { to: { file: { categories: 'icon-registry' } }, dependency: { kind: 'value' } },
+                message: 'Never import `src/icons/registry.ts` in shipped code; import individual glyphs.',
+              },
+              {
+                from: { element: { type: '*' } },
+                disallow: { dependency: { source: '@clerk/mosaic/*' } },
+                message: 'Import Mosaic modules by relative path inside `packages/mosaic`.',
               },
             ],
           },
