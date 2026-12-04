@@ -2,9 +2,9 @@
 
 import { Button } from '@clerk/mosaic/components/button';
 import {
+  BarChart,
   type BarChartHighlight,
   type BarChartProjection,
-  BarChart,
   type ChartSeries,
 } from '@clerk/mosaic/components/chart';
 import { useRef, useState } from 'react';
