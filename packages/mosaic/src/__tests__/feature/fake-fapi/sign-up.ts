@@ -568,11 +568,16 @@ export function signUpHandlers(
     }
     const linked = withExternal({ status: 'verified' });
     state.signUp.linkedStrategy = external.strategy;
+    const providerEmail = signUp.email_address ? undefined : account.emailAddress;
+    const needsSso = external.strategy !== 'enterprise_sso' && providerEmail && hasEnterpriseConnection(providerEmail);
+    if (needsSso) {
+      ssoIdentifiers.set(signUp.id, providerEmail);
+    }
     const returned = settle(
       runProtectCheck(
         {
           ...linked,
-          email_address: signUp.email_address ?? account.emailAddress,
+          email_address: needsSso ? null : (signUp.email_address ?? account.emailAddress),
           first_name: signUp.first_name ?? account.firstName ?? null,
           last_name: signUp.last_name ?? account.lastName ?? null,
           verifications: {
