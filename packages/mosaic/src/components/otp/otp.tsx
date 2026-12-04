@@ -116,7 +116,10 @@ export const Otp = React.forwardRef<HTMLInputElement, OtpProps>(function MosaicO
       focusableWhenDisabled={fieldProps?.focusableWhenDisabled}
       required={required}
       id={fieldProps?.id ?? id}
-      {...mergeStyleProps(themeProps('otp', { status, size, disabled }), stylex.props(reset.base, styles.root, xstyle))}
+      {...mergeStyleProps(
+        themeProps('otp', { status, size, disabled }),
+        stylex.props(reset.base, styles.root, status === 'error' && styles.rejected, xstyle),
+      )}
       aria-labelledby={fieldProps?.['aria-labelledby'] ?? ariaLabelledBy}
       aria-describedby={fieldProps?.['aria-describedby'] ?? ariaDescribedBy}
     >

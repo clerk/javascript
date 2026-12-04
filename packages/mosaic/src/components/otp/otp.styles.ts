@@ -3,6 +3,7 @@ import * as stylex from '@stylexjs/stylex';
 import {
   colorVars,
   durationVars,
+  easingVars,
   fontFamilyVars,
   fontWeightVars,
   radiusVars,
@@ -12,6 +13,14 @@ import {
 
 const positiveFocusShadow = `0 0 0 3px ${colorVars['--cl-color-positive-alpha-300']}`;
 
+const shake = stylex.keyframes({
+  '0%, 100%': { translate: '0 0' },
+  '20%': { translate: '-4px 0' },
+  '40%': { translate: '4px 0' },
+  '60%': { translate: '-3px 0' },
+  '80%': { translate: '2px 0' },
+});
+
 export const styles = stylex.create({
   root: {
     gap: space['2'],
@@ -20,6 +29,14 @@ export const styles = stylex.create({
     // eslint-disable-next-line @stylexjs/valid-styles -- The rule allows only keywords; a `--_cl-*` var from `Card.Root` compiles and emits correctly.
     justifyContent: 'var(--_cl-card-justify, flex-start)',
     width: '100%',
+  },
+  rejected: {
+    animationDuration: durationVars['--cl-duration-slower'],
+    animationName: {
+      default: shake,
+      '@media (prefers-reduced-motion: reduce)': 'none',
+    },
+    animationTimingFunction: easingVars['--cl-ease-default'],
   },
   separator: {
     color: colorVars['--cl-color-foreground-secondary'],
