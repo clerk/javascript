@@ -147,8 +147,22 @@ describe('Mosaic ProviderButton', () => {
 });
 
 describe('Mosaic ProviderButtonGroup', () => {
+  it('renders nothing without buttons, so an empty group takes no gap in its parent', () => {
+    const { container } = render(<ProviderButtonGroup>{[]}</ProviderButtonGroup>);
+    expect(container).toBeEmptyDOMElement();
+  });
+
+  it('renders a lastUsed button on its own', () => {
+    render(<ProviderButtonGroup lastUsed={<ProviderButton {...googleProps} />} />);
+    expect(screen.getByRole('button', { name: 'Continue with Google' })).toBeInTheDocument();
+  });
+
   it('defaults to the inline layout', () => {
-    render(<ProviderButtonGroup data-testid='group' />);
+    render(
+      <ProviderButtonGroup data-testid='group'>
+        <ProviderButton {...googleProps} />
+      </ProviderButtonGroup>,
+    );
     expect(screen.getByTestId('group')).toHaveClass('cl-provider-button-group');
     expect(screen.getByTestId('group')).toHaveAttribute('data-layout', 'inline');
   });
@@ -158,7 +172,9 @@ describe('Mosaic ProviderButtonGroup', () => {
       <ProviderButtonGroup
         data-testid='group'
         layout='stacked'
-      />,
+      >
+        <ProviderButton {...googleProps} />
+      </ProviderButtonGroup>,
     );
     expect(screen.getByTestId('group')).toHaveAttribute('data-layout', 'stacked');
   });

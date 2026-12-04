@@ -30,6 +30,7 @@ export interface ProviderButtonGroupProps extends MosaicElementProps<'div'> {
 
 /**
  * Lays out `ProviderButton`s, which must be its direct children. Only `lastUsed` sits outside them.
+ * With neither, it renders nothing.
  *
  * @example
  * <ProviderButtonGroup disabled={isBusy}>
@@ -49,6 +50,12 @@ export const ProviderButtonGroup = React.forwardRef<HTMLDivElement, ProviderButt
       ...rest
     } = useContextProps(props, ProviderButtonGroupContext);
     const buttonDefaults = React.useMemo(() => ({ size, disabled }), [size, disabled]);
+    const hasButtons = React.Children.toArray(children).length > 0;
+
+    // Empty, the group would still take a gap in its parent, so it renders nothing.
+    if (!hasButtons && !lastUsed) {
+      return null;
+    }
 
     return (
       <ButtonContext.Provider value={buttonDefaults}>
@@ -61,7 +68,7 @@ export const ProviderButtonGroup = React.forwardRef<HTMLDivElement, ProviderButt
           )}
         >
           {lastUsed}
-          {React.Children.toArray(children).length > 0 ? (
+          {hasButtons ? (
             <div
               {...mergeStyleProps(
                 themeProps('provider-button-group-row'),

@@ -87,22 +87,20 @@ export function AuthWallets({
               <Spinner label={messages.loading} />
             </div>
           ) : null}
-          {wallets.length > 0 ? (
-            <ProviderButtonGroup disabled={isDisabled}>
-              {wallets.map((wallet, index) => (
-                <ProviderButton
-                  key={wallet.id}
-                  ref={index === 0 ? firstRef : undefined}
-                  icon={<ProviderIcon {...wallet} />}
-                  longLabel={wallets.length === 1 ? fill(messages.continueWith, { wallet: wallet.name }) : wallet.name}
-                  shortLabel={wallet.name}
-                  isPending={pendingWalletId === wallet.id}
-                  pendingLabel={messages.pendingLabel}
-                  onClick={() => onSelectWallet(wallet.id)}
-                />
-              ))}
-            </ProviderButtonGroup>
-          ) : null}
+          <ProviderButtonGroup disabled={isDisabled}>
+            {wallets.map((wallet, index) => (
+              <ProviderButton
+                key={wallet.id}
+                ref={index === 0 ? firstRef : undefined}
+                icon={<ProviderIcon {...wallet} />}
+                longLabel={wallets.length === 1 ? fill(messages.continueWith, { wallet: wallet.name }) : wallet.name}
+                shortLabel={wallet.name}
+                isPending={pendingWalletId === wallet.id}
+                pendingLabel={messages.pendingLabel}
+                onClick={() => onSelectWallet(wallet.id)}
+              />
+            ))}
+          </ProviderButtonGroup>
         </Card.Content>
       ) : null}
       <Card.Actions>

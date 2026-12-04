@@ -68,40 +68,36 @@ export function SignInAlternativeMethods({
       </Card.Banner>
       <Card.Content>
         <div {...stylex.props(styles.buttonStack)}>
-          {socialProviders.length > 0 ? (
-            <ProviderButtonGroup disabled={isDisabled}>
-              {socialProviders.map(provider => (
-                <ProviderButton
-                  key={provider.id}
-                  icon={<ProviderIcon {...provider} />}
-                  longLabel={fill(m.start.socialButton, { provider: provider.name })}
-                  shortLabel={provider.name}
-                  isPending={pendingProviderId === provider.id}
-                  pendingLabel={m.verifying}
-                  onClick={() => onSelectProvider(provider.id)}
-                />
-              ))}
-            </ProviderButtonGroup>
-          ) : null}
-          {methods.length > 0 ? (
-            <ProviderButtonGroup
-              layout='stacked'
-              disabled={isDisabled}
-            >
-              {methods.map((method, index) => (
-                <ProviderButton
-                  key={method.id}
-                  ref={index === 0 ? firstMethodRef : undefined}
-                  icon={<Icon glyph={method.icon} />}
-                  longLabel={method.label}
-                  shortLabel={method.label}
-                  isPending={pendingMethodId === method.id}
-                  pendingLabel={m.verifying}
-                  onClick={() => onSelectMethod(method.id)}
-                />
-              ))}
-            </ProviderButtonGroup>
-          ) : null}
+          <ProviderButtonGroup disabled={isDisabled}>
+            {socialProviders.map(provider => (
+              <ProviderButton
+                key={provider.id}
+                icon={<ProviderIcon {...provider} />}
+                longLabel={fill(m.start.socialButton, { provider: provider.name })}
+                shortLabel={provider.name}
+                isPending={pendingProviderId === provider.id}
+                pendingLabel={m.verifying}
+                onClick={() => onSelectProvider(provider.id)}
+              />
+            ))}
+          </ProviderButtonGroup>
+          <ProviderButtonGroup
+            layout='stacked'
+            disabled={isDisabled}
+          >
+            {methods.map((method, index) => (
+              <ProviderButton
+                key={method.id}
+                ref={index === 0 ? firstMethodRef : undefined}
+                icon={<Icon glyph={method.icon} />}
+                longLabel={method.label}
+                shortLabel={method.label}
+                isPending={pendingMethodId === method.id}
+                pendingLabel={m.verifying}
+                onClick={() => onSelectMethod(method.id)}
+              />
+            ))}
+          </ProviderButtonGroup>
         </div>
       </Card.Content>
       {onBack ? (

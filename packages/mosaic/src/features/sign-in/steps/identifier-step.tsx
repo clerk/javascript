@@ -428,14 +428,12 @@ function SignInProviders({
   return (
     <>
       <div {...stylex.props(styles.buttonStack)}>
-        {providers.length > 0 ? (
-          <ProviderButtonGroup
-            disabled={isDisabled}
-            lastUsed={lastUsedProvider ? providerButton(lastUsedProvider, m.start.lastUsed) : undefined}
-          >
-            {otherProviders.map(provider => providerButton(provider))}
-          </ProviderButtonGroup>
-        ) : null}
+        <ProviderButtonGroup
+          disabled={isDisabled}
+          lastUsed={lastUsedProvider ? providerButton(lastUsedProvider, m.start.lastUsed) : undefined}
+        >
+          {otherProviders.map(provider => providerButton(provider))}
+        </ProviderButtonGroup>
         {onPasskey ? (
           // Its own row, so the social buttons keep their labels instead of shrinking to icons.
           <ProviderButtonGroup disabled={isDisabled}>
