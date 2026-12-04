@@ -138,3 +138,13 @@ export function urlWithFragmentMerged(url: HostUrl): string | undefined {
   const merged = mergeFragmentIntoUrl(`http://localhost${urlOf(url)}`);
   return `${merged.pathname}${merged.search}`;
 }
+
+export function urlWithFragmentRouted(codec: SegmentCodec, url: HostUrl): string | undefined {
+  if (!hasLegacyFragment(url.hash)) {
+    return undefined;
+  }
+  const merged = mergeFragmentIntoUrl(`http://localhost${urlOf({ ...url, pathname: '/' })}`);
+  const unrouted = { pathname: url.pathname, search: merged.search.slice(1), hash: '' };
+  const parts = decodeParts(merged.pathname.slice(1));
+  return parts.length === 0 ? urlOf(unrouted) : urlWith(codec, unrouted, parts);
+}
