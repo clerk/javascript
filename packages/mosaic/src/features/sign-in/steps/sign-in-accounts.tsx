@@ -89,7 +89,7 @@ export function SignInAccounts({
         </Item.Group>
       </Card.Content>
       {onAddAccount || onSignOutAll ? (
-        <Card.Actions layout='column'>
+        <Card.Actions>
           {onAddAccount ? (
             <Button
               type='button'

@@ -35,7 +35,7 @@ export function SignInPasswordCompromised({
       >
         {globalErrorMessage ?? m.passwordCompromised.message}
       </Card.Banner>
-      <Card.Actions layout='column'>
+      <Card.Actions>
         {onForgotPassword ? (
           <SubmitButton
             ref={ref}

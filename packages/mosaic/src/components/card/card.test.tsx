@@ -1052,6 +1052,33 @@ describe('Card.Actions buttons', () => {
     expect(screen.getByRole('button', { name: 'Cancel' })).not.toHaveAttribute('data-full-width');
   });
 
+  it('stacks a relaxed card in a column by default', () => {
+    render(
+      <Card.Root density='relaxed'>
+        <Card.Actions data-testid='actions'>
+          <Button>Continue</Button>
+        </Card.Actions>
+      </Card.Root>,
+    );
+
+    expect(screen.getByTestId('actions')).toHaveAttribute('data-layout', 'column');
+  });
+
+  it('keeps an explicit layout in a relaxed card', () => {
+    render(
+      <Card.Root density='relaxed'>
+        <Card.Actions
+          data-testid='actions'
+          layout='row'
+        >
+          <Button>Continue</Button>
+        </Card.Actions>
+      </Card.Root>,
+    );
+
+    expect(screen.getByTestId('actions')).toHaveAttribute('data-layout', 'row');
+  });
+
   it('keeps an explicit layout in a large card', () => {
     render(
       <Card.Root size='lg'>

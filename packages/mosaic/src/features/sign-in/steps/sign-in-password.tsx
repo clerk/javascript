@@ -99,7 +99,7 @@ export function SignInPassword({
           </Field.Root>
         </Form>
       </Card.Content>
-      <Card.Actions layout='column'>
+      <Card.Actions>
         <SubmitButton
           form={form.id}
           isPending={isPending}

@@ -38,7 +38,7 @@ export function SignInForgotPassword({
       >
         {globalErrorMessage}
       </Card.Banner>
-      <Card.Actions layout='column'>
+      <Card.Actions>
         <SubmitButton
           ref={ref}
           type='button'

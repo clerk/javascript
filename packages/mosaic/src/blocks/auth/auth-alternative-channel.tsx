@@ -104,7 +104,7 @@ export function AuthAlternativeChannel<TValues extends { phoneNumber: string }>(
         </Form>
         <AuthCaptcha />
       </Card.Content>
-      <Card.Actions layout='column'>
+      <Card.Actions>
         <SubmitButton
           form={form.id}
           disabled={!form.canSubmit}

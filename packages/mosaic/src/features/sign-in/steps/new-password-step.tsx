@@ -87,7 +87,7 @@ export function NewPasswordStep({
           </Field.Root>
         )}
       </Card.Content>
-      <Card.Actions layout='column'>
+      <Card.Actions>
         <SubmitButton
           form={form.id}
           isPending={isPending}
