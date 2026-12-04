@@ -25,6 +25,7 @@ export interface FilterContextValue {
     options?: FilterUpdateOptions,
   ) => FilterCondition | null;
   finish: (id: string) => void;
+  cancel: (id: string) => void;
   remove: (id: string) => void;
   clear: () => void;
   registerRemove: (id: string) => (element: HTMLButtonElement | null) => void;
@@ -78,6 +79,7 @@ export interface UseFilterChipResult {
   setOperator: (operator: FilterOperator) => void;
   setValue: (value: FilterValue, options?: FilterUpdateOptions) => void;
   finish: () => void;
+  cancel: () => void;
   remove: () => void;
 }
 export function useFilterChip(): UseFilterChipResult {
@@ -99,6 +101,10 @@ export function useFilterChip(): UseFilterChipResult {
     setValue: (value, options) => context.update(id, { value }, options),
     finish: () => {
       context.finish(id);
+      context.setEditing(null);
+    },
+    cancel: () => {
+      context.cancel(id);
       context.setEditing(null);
     },
     remove: () => context.remove(id),

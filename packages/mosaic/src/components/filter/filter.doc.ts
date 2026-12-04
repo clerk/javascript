@@ -8,15 +8,15 @@ import type {
   FilterChipRemoveProps,
   FilterChipValueProps,
   FilterClearProps,
-  FilterEditorProps,
   FilterListProps,
   FilterRootProps,
 } from './filter';
+import type { FilterEditorProps } from './filter-editor';
 
 export default {
   name: 'Filter',
   description:
-    'A filter builder for the space above a table or list. Each condition is a field, an operator and a value, shown as a chip whose parts open their own menus. `Filter.Root` owns the conditions; the parts read them, so a custom chip or toolbar composes the same parts. Option fields are picked from a submenu of `Filter.Add` and apply as they are checked; text, number and date fields open an editor that applies on submit. A draft that is closed without a value is dropped.',
+    'A filter builder for the space above a table or list. Each condition is a field, an operator and a value, shown as a chip whose parts open their own menus. `Filter.Root` owns the conditions; the parts read them, so a custom chip or toolbar composes the same parts. Option fields are picked from a submenu of `Filter.Add` and apply as they are checked, and unchecking the last option stops applying the filter. Text, number and date fields open an editor that applies on submit. Escape discards the edit, and a draft that is closed without a value is dropped.',
   useFor: [
     'narrowing the rows of a table, such as members by role or join date',
     'several conditions on different fields at once',
@@ -97,7 +97,7 @@ export default {
     },
     'Filter.Editor': {
       description:
-        'A `form` with the input for a text, number or date value, two for `between`, and an Apply button. Rendered by `Filter.ChipValue`; render it yourself inside a custom value popover.',
+        "A `form` with the input for a text, number or date value, two for `between`, and an Apply button. A value outside the field's `min`, `max` or `step` keeps it open, marks the input invalid and explains why under it. Rendered by `Filter.ChipValue`; render it yourself inside a custom value popover.",
       slot: 'cl-filter-editor',
     },
     'Filter.Clear': {

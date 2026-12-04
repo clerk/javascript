@@ -54,7 +54,7 @@ Pass `operators` to narrow a field to the ones your data source can answer. A fi
 
 ### Drafts
 
-Option values apply as they are checked, from the `Filter.Add` submenu or the chip. Other fields add a draft chip, drawn with a dashed border, and open its editor; the condition applies on Apply or when the editor closes with a complete value, and a draft closed without one is removed. `onValueChange` never sees a draft.
+Option values apply as they are checked, from the `Filter.Add` submenu or the chip. Unchecking the last option stops applying the filter at once, and the chip keeps its place until its menu closes. Other fields add a draft chip, drawn with a dashed border, and open its editor; the condition applies on Apply or when the editor closes with a complete value, and a draft closed without one is removed. Escape discards the edit: an applied filter keeps its value, and a draft is removed. A value outside the field's `min`, `max` or `step` keeps the editor open, and the input is marked invalid with the reason under it. `onValueChange` never sees a draft.
 
 ### Custom chips
 
@@ -110,7 +110,7 @@ Each part carries its `.cl-<slot>` class. Override from a layer that wins over `
 ```css
 @layer overrides {
   .cl-filter-chip[data-field='role'] {
-    border-color: var(--cl-color-primary);
+    border-color: var(--cl-color-brand);
   }
 }
 ```

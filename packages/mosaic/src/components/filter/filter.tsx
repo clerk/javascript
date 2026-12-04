@@ -10,7 +10,6 @@ import { Plus } from '../../icons/glyphs/plus';
 import { X } from '../../icons/glyphs/x';
 import type { MosaicMessages } from '../../localization';
 import { fill, plural, useLocale, useMessages } from '../../localization';
-import { Form } from '../../primitives/form';
 import { useControllableState } from '../../primitives/hooks/use-controllable-state';
 import { Menu as MenuPrimitive } from '../../primitives/menu';
 import { useRender } from '../../primitives/utils';
@@ -24,7 +23,6 @@ import { formatDate } from '../../utils/format-date';
 import { Button } from '../button';
 import { Checkbox } from '../checkbox';
 import { Icon } from '../icon';
-import { Input } from '../input';
 import { Menu } from '../menu';
 import { item as menuItem } from '../menu/menu.styles';
 import { Popover } from '../popover';
@@ -40,7 +38,6 @@ import {
 } from './filter.context';
 import type { FilterCondition, FilterField, FilterOptionField, FilterValue } from './filter.state';
 import {
-  arity,
   defaultOperator,
   emptyValue,
   isConditionComplete,
@@ -50,6 +47,7 @@ import {
   toStrings,
 } from './filter.state';
 import { styles } from './filter.styles';
+import { Editor } from './filter-editor';
 
 const EMPTY: FilterCondition[] = [];
 
@@ -77,6 +75,7 @@ function FilterRoot({
   const m = useMessages('filter');
   const [value, setValue] = useControllableState(valueProp, defaultValue ?? EMPTY, onValueChange);
   const [working, setWorking] = React.useState<Record<string, FilterCondition>>({});
+  const [slots, setSlots] = React.useState<Record<string, number>>({});
   const [editing, setEditing] = React.useState<string | null>(null);
   const [announcement, setAnnouncement] = React.useState('');
   const [focusRequest, setFocusRequest] = React.useState<FocusRequest>({ kind: null, tick: 0 });
@@ -86,10 +85,12 @@ function FilterRoot({
 
   const valueRef = React.useRef(value);
   const workingRef = React.useRef(working);
+  const slotsRef = React.useRef(slots);
   React.useLayoutEffect(() => {
     valueRef.current = value;
     workingRef.current = working;
-  }, [value, working]);
+    slotsRef.current = slots;
+  }, [value, working, slots]);
 
   const fieldsById = React.useMemo(() => new Map(fields.map(field => [field.id, field])), [fields]);
   const getField = React.useCallback((id: string) => fieldsById.get(id), [fieldsById]);
@@ -97,8 +98,13 @@ function FilterRoot({
   const items = React.useMemo(() => {
     const applied = value.map(condition => working[condition.id] ?? condition);
     const drafts = Object.values(working).filter(condition => !value.some(item => item.id === condition.id));
-    return [...applied, ...drafts].filter(condition => fieldsById.has(condition.field));
-  }, [value, working, fieldsById]);
+    const ordered = [...applied];
+    for (const draft of drafts) {
+      const slot = slots[draft.id];
+      ordered.splice(slot === undefined ? ordered.length : Math.min(slot, ordered.length), 0, draft);
+    }
+    return ordered.filter(condition => fieldsById.has(condition.field));
+  }, [value, working, slots, fieldsById]);
 
   const apply = (next: FilterCondition[]) => {
     valueRef.current = next;
@@ -114,6 +120,11 @@ function FilterRoot({
     }
     workingRef.current = next;
     setWorking(next);
+    if (!condition && id in slotsRef.current) {
+      const { [id]: _, ...rest } = slotsRef.current;
+      slotsRef.current = rest;
+      setSlots(rest);
+    }
   };
 
   const find = (id: string) => workingRef.current[id] ?? valueRef.current.find(item => item.id === id);
@@ -122,11 +133,31 @@ function FilterRoot({
   const commit = (condition: FilterCondition) => {
     const list = valueRef.current;
     const applied = isApplied(condition.id);
+    const slot = slotsRef.current[condition.id];
     setWorkingEntry(condition.id, null);
-    apply(applied ? list.map(item => (item.id === condition.id ? condition : item)) : [...list, condition]);
+    apply(
+      applied
+        ? list.map(item => (item.id === condition.id ? condition : item))
+        : slot === undefined
+          ? [...list, condition]
+          : [...list.slice(0, slot), condition, ...list.slice(slot)],
+    );
     const field = getField(condition.field);
     if (field) {
       setAnnouncement(fill(applied ? m.announcements.changed : m.announcements.added, { field: field.label }));
+    }
+  };
+
+  const unapply = (condition: FilterCondition) => {
+    const index = valueRef.current.findIndex(item => item.id === condition.id);
+    const nextSlots = { ...slotsRef.current, [condition.id]: index };
+    slotsRef.current = nextSlots;
+    setSlots(nextSlots);
+    setWorkingEntry(condition.id, condition);
+    apply(valueRef.current.filter(item => item.id !== condition.id));
+    const field = getField(condition.field);
+    if (field) {
+      setAnnouncement(fill(m.announcements.removed, { field: field.label }));
     }
   };
 
@@ -165,12 +196,15 @@ function FilterRoot({
 
   const requestFocus = (kind: FocusRequest['kind']) => setFocusRequest(current => ({ kind, tick: current.tick + 1 }));
 
+  const dismiss = (id: string) => {
+    const placed = isApplied(id) || id in slotsRef.current;
+    void removal.remove(id).then(() => requestFocus(placed ? 'removal' : 'add'));
+  };
+
   const remove = (id: string) => {
-    if (disabled) {
-      return;
+    if (!disabled) {
+      dismiss(id);
     }
-    const applied = isApplied(id);
-    void removal.remove(id).then(() => requestFocus(applied ? 'removal' : 'add'));
   };
 
   const update: FilterContextValue['update'] = (id, patch, options) => {
@@ -182,10 +216,23 @@ function FilterRoot({
     const next = normalizeCondition(field, { ...current, ...patch });
     if (options?.commit && isConditionComplete(field, next)) {
       commit(next);
+    } else if (options?.commit && isApplied(id)) {
+      unapply(next);
     } else {
       setWorkingEntry(id, next);
     }
     return next;
+  };
+
+  const cancel = (id: string) => {
+    if (!workingRef.current[id]) {
+      return;
+    }
+    if (isApplied(id)) {
+      setWorkingEntry(id, null);
+    } else {
+      dismiss(id);
+    }
   };
 
   const finish = (id: string) => {
@@ -194,10 +241,12 @@ function FilterRoot({
       return;
     }
     const field = getField(condition.field);
-    if (field && isConditionComplete(field, condition)) {
+    if (disabled) {
+      cancel(id);
+    } else if (field && isConditionComplete(field, condition)) {
       commit(condition);
     } else {
-      remove(id);
+      dismiss(id);
     }
   };
 
@@ -240,6 +289,8 @@ function FilterRoot({
     }
     workingRef.current = {};
     setWorking({});
+    slotsRef.current = {};
+    setSlots({});
     setEditing(null);
     apply([]);
     setAnnouncement(m.announcements.cleared);
@@ -258,6 +309,7 @@ function FilterRoot({
     add,
     update,
     finish,
+    cancel,
     remove,
     clear,
     registerRemove: removal.registerTrigger,
@@ -811,93 +863,6 @@ const ChipValue = React.forwardRef<HTMLButtonElement, FilterChipValueProps>(func
   );
 });
 
-function toValue(field: FilterField, texts: string[]): FilterValue {
-  switch (field.type) {
-    case 'number':
-      return texts.map(text => (text.trim() === '' ? Number.NaN : Number(text)));
-    case 'date':
-      return texts;
-    case 'text':
-    case 'option':
-    case 'boolean':
-      return texts[0] ?? '';
-  }
-}
-
-function inputProps(field: FilterField) {
-  switch (field.type) {
-    case 'number':
-      return { type: 'number', min: field.min, max: field.max, step: field.step };
-    case 'date':
-      return { type: 'date', min: field.min, max: field.max };
-    case 'text':
-      return { type: 'text', placeholder: field.placeholder };
-    case 'option':
-    case 'boolean':
-      return { type: 'text' };
-  }
-}
-
-export type FilterEditorProps = MosaicComponentProps<'form'>;
-
-const Editor = React.forwardRef<HTMLFormElement, FilterEditorProps>(function MosaicFilterEditor(
-  { xstyle, render, ...rest },
-  ref,
-) {
-  const chip = useFilterChip();
-  const m = useMessages('filter');
-  const { field, condition } = chip;
-  const range = arity(condition.operator) === 2;
-  const initial = toStrings(Array.isArray(condition.value) ? condition.value.map(String) : condition.value);
-  const [start, setStart] = React.useState(initial[0] ?? '');
-  const [end, setEnd] = React.useState(initial[1] ?? '');
-
-  const change = (nextStart: string, nextEnd: string) => {
-    setStart(nextStart);
-    setEnd(nextEnd);
-    chip.setValue(toValue(field, range ? [nextStart, nextEnd] : [nextStart]));
-  };
-
-  const shared = { size: 'sm' as const, xstyle: styles.panelInput, ...inputProps(field) };
-
-  return (
-    <Form
-      ref={ref}
-      render={render}
-      onSubmit={event => {
-        event.preventDefault();
-        chip.finish();
-      }}
-      {...mergeStyleProps(themeProps('filter-editor'), stylex.props(reset.base, styles.panel, xstyle), rest)}
-    >
-      <div {...stylex.props(reset.base, styles.panelRow)}>
-        <Input
-          {...shared}
-          aria-label={range ? m.from : field.label}
-          value={start}
-          onChange={event => change(event.currentTarget.value, end)}
-        />
-        {range ? (
-          <Input
-            {...shared}
-            aria-label={m.to}
-            value={end}
-            onChange={event => change(start, event.currentTarget.value)}
-          />
-        ) : null}
-      </div>
-      <div {...stylex.props(reset.base, styles.panelActions)}>
-        <Button
-          type='submit'
-          size='sm'
-        >
-          {m.apply}
-        </Button>
-      </div>
-    </Form>
-  );
-});
-
 export interface FilterChipRemoveProps extends MosaicComponentProps<'button'> {
   'aria-label'?: string;
 }
@@ -1005,6 +970,5 @@ export {
   ChipOperator as FilterChipOperator,
   ChipValue as FilterChipValue,
   ChipRemove as FilterChipRemove,
-  Editor as FilterEditor,
   Clear as FilterClear,
 };

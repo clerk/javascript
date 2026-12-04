@@ -21,6 +21,8 @@ import { Shield } from '@clerk/mosaic/icons/glyphs/shield';
 import { UserCircle } from '@clerk/mosaic/icons/glyphs/user-circle';
 import * as React from 'react';
 
+import { useChaosFixture } from '@/components/ChaosProvider';
+import { chaosEmail, chaosName, chaosPlace, chaosRows } from '@/lib/chaos';
 import type { StoryMeta } from '@/lib/types';
 
 export { default as __source } from './filter.component.stories?raw';
@@ -144,11 +146,15 @@ function MembersTable({ rows }: { rows: Member[] }) {
   );
 }
 
+function chaosMembers(items: Member[]) {
+  return chaosRows(items).map((member, index) => ({ ...member, name: chaosName(index), email: chaosEmail(index) }));
+}
+
 function useFilteredMembers(filters: FilterCondition[]) {
+  const [seed] = React.useState(useChaosFixture(members, chaosMembers));
   return React.useMemo(
-    () =>
-      members.filter(member => Filter.matches(filters, { fields, getValue: field => member[field as keyof Member] })),
-    [filters],
+    () => seed.filter(member => Filter.matches(filters, { fields, getValue: field => member[field as keyof Member] })),
+    [seed, filters],
   );
 }
 
@@ -388,17 +394,28 @@ type Log = {
 
 const logsNow = Date.UTC(2026, 9, 21, 18, 30);
 
-const logs: Log[] = logEventRows.map(([type, actor, target, hoursAgo], index) => ({
-  id: `log_${String(logEventRows.length - index).padStart(6, '0')}`,
-  type,
-  actor,
-  target,
-  occurredAt: new Date(logsNow - hoursAgo * 60 * 60 * 1000),
-}));
+function toLogs(actors: LogActor[]): Log[] {
+  return logEventRows.map(([type, actor, target, hoursAgo], index) => ({
+    id: `log_${String(logEventRows.length - index).padStart(6, '0')}`,
+    type,
+    actor: actors.find(item => item.id === actor.id) ?? actor,
+    target,
+    occurredAt: new Date(logsNow - hoursAgo * 60 * 60 * 1000),
+  }));
+}
+
+function chaosActors(actors: LogActor[]) {
+  return actors.map((actor, index) => ({
+    ...actor,
+    name: chaosName(index),
+    email: chaosEmail(index),
+    location: chaosPlace(index),
+  }));
+}
 
 const logTimestamp = new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' });
 
-const logFields: FilterField[] = [
+const toLogFields = (actors: LogActor[]): FilterField[] => [
   {
     id: 'event',
     label: 'Event',
@@ -411,7 +428,7 @@ const logFields: FilterField[] = [
     label: 'Member',
     type: 'option',
     icon: UserCircle,
-    options: logActors.map(actor => ({ value: actor.id, label: actor.name })),
+    options: actors.map(actor => ({ value: actor.id, label: actor.name })),
   },
   { id: 'ipAddress', label: 'IP address', type: 'text', icon: Globe, placeholder: '203.0.113' },
   { id: 'occurredAt', label: 'Timestamp', type: 'date', icon: Calendar },
@@ -432,7 +449,7 @@ function logFieldValue(log: Log, field: string) {
   }
 }
 
-function logMatches(log: Log, filters: FilterCondition[], query: string) {
+function logMatches(log: Log, filters: FilterCondition[], query: string, logFields: FilterField[]) {
   const event = logEvents[log.type];
   const text = [event.label, event.code, log.actor.name, log.actor.email, log.actor.ipAddress, log.target ?? '']
     .join(' ')
@@ -448,7 +465,13 @@ const logDetails = Dialog.createDialogHandle<Log>();
 export function Logs() {
   const [query, setQuery] = React.useState('');
   const [filters, setFilters] = React.useState<FilterCondition[]>([]);
-  const rows = React.useMemo(() => logs.filter(log => logMatches(log, filters, query)), [filters, query]);
+  const [actors] = React.useState(useChaosFixture(logActors, chaosActors));
+  const logs = React.useMemo(() => toLogs(actors), [actors]);
+  const logFields = React.useMemo(() => toLogFields(actors), [actors]);
+  const rows = React.useMemo(
+    () => logs.filter(log => logMatches(log, filters, query, logFields)),
+    [logs, logFields, filters, query],
+  );
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 12, width: '100%', maxWidth: 960 }}>

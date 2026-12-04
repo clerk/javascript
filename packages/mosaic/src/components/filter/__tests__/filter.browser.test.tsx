@@ -1,5 +1,6 @@
 import { cleanup, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import userEvent from '@testing-library/user-event';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { MosaicProvider } from '../../../mosaic-provider';
 import { Filter } from '../index';
@@ -53,5 +54,48 @@ describe('Filter', () => {
     expect(text).not.toBeNull();
     expect(text && getComputedStyle(text).textOverflow).toBe('ellipsis');
     expect(text && text.scrollWidth > text.clientWidth).toBe(true);
+  });
+
+  it('returns focus to the value button when Apply is clicked', async () => {
+    const user = userEvent.setup();
+    render(
+      <MosaicProvider>
+        <Filter.Root
+          fields={[{ id: 'email', label: 'Email', type: 'text' }]}
+          defaultValue={[{ id: 'a', field: 'email', operator: 'contains', value: 'ada' }]}
+        >
+          <Filter.Bar />
+        </Filter.Root>
+      </MosaicProvider>,
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Email value: ada' }));
+    const input = await screen.findByRole('textbox', { name: 'Email' });
+    await user.type(input, 'm');
+    await user.click(screen.getByRole('button', { name: 'Apply' }));
+
+    const value = screen.getByRole('button', { name: 'Email value: adam' });
+    await vi.waitFor(() => expect(document.activeElement).toBe(value));
+  });
+
+  it('moves focus to the new chip when a draft is applied', async () => {
+    const user = userEvent.setup();
+    render(
+      <MosaicProvider>
+        <Filter.Root fields={[{ id: 'email', label: 'Email', type: 'text' }]}>
+          <Filter.Add />
+          <Filter.Bar />
+        </Filter.Root>
+      </MosaicProvider>,
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Add filter' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Email' }));
+    const input = await screen.findByRole('textbox', { name: 'Email' });
+    await user.type(input, 'ada');
+    await user.click(screen.getByRole('button', { name: 'Apply' }));
+
+    const value = screen.getByRole('button', { name: 'Email value: ada' });
+    await vi.waitFor(() => expect(document.activeElement).toBe(value));
   });
 });

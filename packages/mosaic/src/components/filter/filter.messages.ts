@@ -14,6 +14,13 @@ export const filterMessages = {
   apply: 'Apply',
   from: 'From',
   to: 'To',
+  errors: {
+    rangeUnderflow: 'Enter {min} or more',
+    rangeOverflow: 'Enter {max} or less',
+    stepMismatch: 'Enter a value in steps of {step}',
+    dateUnderflow: 'Pick {min} or later',
+    dateOverflow: 'Pick {max} or earlier',
+  },
   operators: {
     is: 'is',
     isNot: 'is not',

@@ -94,7 +94,61 @@ export function toStrings(value: FilterValue): string[] {
 }
 
 export function toNumbers(value: FilterValue): number[] {
-  return Array.isArray(value) ? value.map(Number) : [];
+  return Array.isArray(value)
+    ? value.map(item => (typeof item === 'string' && item.trim() === '' ? Number.NaN : Number(item)))
+    : [];
+}
+
+function isIsoDay(input: string): boolean {
+  if (!ISO_DATE.test(input)) {
+    return false;
+  }
+  const date = new Date(`${input}T00:00:00Z`);
+  return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === input;
+}
+
+export type FilterConditionError = 'rangeUnderflow' | 'rangeOverflow' | 'stepMismatch';
+
+function boundError<T extends number | string>(item: T, min: T | undefined, max: T | undefined) {
+  if (min !== undefined && item < min) {
+    return 'rangeUnderflow';
+  }
+  if (max !== undefined && item > max) {
+    return 'rangeOverflow';
+  }
+  return null;
+}
+
+function offStep(item: number, step: number | undefined, base: number): boolean {
+  if (step === undefined || step <= 0) {
+    return false;
+  }
+  const steps = (item - base) / step;
+  return Math.abs(steps - Math.round(steps)) > 1e-9;
+}
+
+export function valueError(field: FilterField, item: number | string): FilterConditionError | null {
+  if (field.type === 'number' && typeof item === 'number') {
+    return (
+      boundError(item, field.min, field.max) ?? (offStep(item, field.step, field.min ?? 0) ? 'stepMismatch' : null)
+    );
+  }
+  if (field.type === 'date' && typeof item === 'string') {
+    return boundError(item, field.min, field.max);
+  }
+  return null;
+}
+
+export function conditionError(field: FilterField, condition: FilterCondition): FilterConditionError | null {
+  const items =
+    field.type === 'number' ? toNumbers(condition.value) : field.type === 'date' ? toStrings(condition.value) : [];
+  for (const item of items) {
+    const error = valueError(field, item);
+    if (error) {
+      return error;
+    }
+  }
+  return null;
 }
 
 function allowed(field: FilterField): FilterOperator[] {
@@ -183,11 +237,11 @@ export function isConditionComplete(field: FilterField, condition: FilterConditi
       return typeof value === 'string' && value.trim().length > 0;
     case 'number': {
       const numbers = toNumbers(value);
-      return numbers.length === arity(operator) && numbers.every(Number.isFinite);
+      return numbers.length === arity(operator) && numbers.every(Number.isFinite) && !conditionError(field, condition);
     }
     case 'date': {
       const dates = toStrings(value);
-      return dates.length === arity(operator) && dates.every(date => ISO_DATE.test(date));
+      return dates.length === arity(operator) && dates.every(isIsoDay) && !conditionError(field, condition);
     }
     case 'boolean':
       return typeof value === 'boolean';
@@ -195,7 +249,7 @@ export function isConditionComplete(field: FilterField, condition: FilterConditi
 }
 
 function toDay(input: unknown): string | null {
-  if (typeof input === 'string' && ISO_DATE.test(input)) {
+  if (typeof input === 'string' && isIsoDay(input)) {
     return input;
   }
   if (input instanceof Date || typeof input === 'string' || typeof input === 'number') {

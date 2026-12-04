@@ -25,15 +25,20 @@ const fields: FilterField[] = [
 function Harness({
   initial = [],
   onValueChange,
+  fields: fieldList = fields,
+  disabled,
 }: {
   initial?: FilterCondition[];
   onValueChange?: (value: FilterCondition[]) => void;
+  fields?: FilterField[];
+  disabled?: boolean;
 }) {
   const [value, setValue] = useState(initial);
   return (
     <MosaicProvider>
       <Filter.Root
-        fields={fields}
+        fields={fieldList}
+        disabled={disabled}
         value={value}
         onValueChange={next => {
           setValue(next);
@@ -188,5 +193,82 @@ describe('Mosaic Filter', () => {
 
     expect(await screen.findByRole('textbox', { name: 'Name' })).toHaveValue('ada');
     expect(screen.getAllByRole('button', { name: /^Remove/ })).toHaveLength(1);
+  });
+
+  it('discards an edit to an applied value on Escape and returns focus to the chip', async () => {
+    const user = userEvent.setup();
+    render(<Harness initial={[{ id: 'n', field: 'name', operator: 'contains', value: 'ada' }]} />);
+
+    await user.click(screen.getByRole('button', { name: 'Name value: ada' }));
+    await user.type(await screen.findByRole('textbox', { name: 'Name' }), 'm');
+    await user.keyboard('{Escape}');
+
+    expect(applied()).toEqual([['name', 'contains', 'ada']]);
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Name value: ada' })).toHaveFocus());
+  });
+
+  it('removes a new draft on Escape', async () => {
+    const user = userEvent.setup();
+    render(<Harness />);
+
+    await openField(user, 'Name');
+    await user.keyboard('{Enter}');
+    await user.type(await screen.findByRole('textbox', { name: 'Name' }), 'ada');
+    await user.keyboard('{Escape}');
+
+    expect(applied()).toEqual([]);
+    await waitFor(() => expect(screen.queryByRole('button', { name: /^Name value/ })).not.toBeInTheDocument());
+  });
+
+  it('stops applying an option filter as soon as its last option is unchecked', async () => {
+    const user = userEvent.setup();
+    render(<Harness initial={[{ id: 'r', field: 'role', operator: 'is', value: ['admin'] }]} />);
+
+    await user.click(screen.getByRole('button', { name: 'Role value: Admin' }));
+    await user.click(await screen.findByRole('menuitemcheckbox', { name: 'Admin' }));
+
+    expect(applied()).toEqual([]);
+    await user.click(screen.getByRole('menuitemcheckbox', { name: 'Member' }));
+    expect(applied()).toEqual([['role', 'is', ['member']]]);
+  });
+
+  it('does not apply an edit once the filter is disabled', async () => {
+    const user = userEvent.setup();
+    const initial = [{ id: 'n', field: 'name', operator: 'contains' as const, value: 'ada' }];
+    const { rerender } = render(<Harness initial={initial} />);
+
+    await user.click(screen.getByRole('button', { name: 'Name value: ada' }));
+    await user.type(await screen.findByRole('textbox', { name: 'Name' }), 'm');
+    rerender(
+      <Harness
+        initial={initial}
+        disabled
+      />,
+    );
+    await user.click(document.body);
+
+    expect(applied()).toEqual([['name', 'contains', 'ada']]);
+  });
+
+  it('keeps the editor open and explains a value outside the field bounds', async () => {
+    const user = userEvent.setup();
+    render(<Harness fields={[{ id: 'seats', label: 'Seats', type: 'number', min: 1, max: 5 }]} />);
+
+    await openField(user, 'Seats');
+    await user.keyboard('{Enter}');
+    const input = await screen.findByRole('spinbutton', { name: 'Seats' });
+    await user.type(input, '9');
+    await user.click(screen.getByRole('button', { name: 'Apply' }));
+
+    expect(applied()).toEqual([]);
+    expect(input).toHaveAttribute('aria-invalid', 'true');
+    expect(input).toHaveAccessibleDescription('Enter 5 or less');
+    expect(input).toHaveFocus();
+
+    await user.clear(input);
+    await user.type(input, '4');
+    expect(input).not.toHaveAttribute('aria-invalid');
+    await user.click(screen.getByRole('button', { name: 'Apply' }));
+    expect(applied()).toEqual([['seats', 'is', [4]]]);
   });
 });

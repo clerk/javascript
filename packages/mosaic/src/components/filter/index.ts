@@ -8,11 +8,11 @@ export type {
   FilterChipRemoveProps,
   FilterChipValueProps,
   FilterClearProps,
-  FilterEditorProps,
   FilterListProps,
   FilterRootProps,
   FilterUpdateOptions,
 } from './filter';
+export type { FilterEditorProps } from './filter-editor';
 export type { UseFilterChipResult, UseFilterResult } from './filter.context';
 export type {
   FilterBooleanField,

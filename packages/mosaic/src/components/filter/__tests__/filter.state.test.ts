@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import type { FilterCondition, FilterField } from '../filter.state';
-import { isConditionComplete, matchesFilter, normalizeCondition, operatorsFor } from '../filter.state';
+import { conditionError, isConditionComplete, matchesFilter, normalizeCondition, operatorsFor } from '../filter.state';
 
 const role: FilterField = {
   id: 'role',
@@ -70,6 +70,44 @@ describe('isConditionComplete', () => {
     expect(isConditionComplete(joined, condition('joined', 'before', ['2024-13']))).toBe(false);
     expect(isConditionComplete(joined, condition('joined', 'before', ['2024-03-01']))).toBe(true);
     expect(isConditionComplete(verified, condition('verified', 'is', false))).toBe(true);
+  });
+});
+
+describe('isConditionComplete with blank and impossible values', () => {
+  it('keeps a blank number incomplete and accepts zero', () => {
+    expect(isConditionComplete(seats, condition('seats', 'is', ['']))).toBe(false);
+    expect(isConditionComplete(seats, condition('seats', 'is', [' ']))).toBe(false);
+    expect(isConditionComplete(seats, condition('seats', 'is', ['0']))).toBe(true);
+    expect(isConditionComplete(seats, condition('seats', 'is', [0]))).toBe(true);
+  });
+
+  it('rejects dates that are not on the calendar', () => {
+    expect(isConditionComplete(joined, condition('joined', 'is', ['2024-13-01']))).toBe(false);
+    expect(isConditionComplete(joined, condition('joined', 'is', ['2023-02-29']))).toBe(false);
+    expect(isConditionComplete(joined, condition('joined', 'is', ['2024-02-30']))).toBe(false);
+    expect(isConditionComplete(joined, condition('joined', 'is', ['2024-02-29']))).toBe(true);
+  });
+});
+
+describe('conditionError', () => {
+  const bounded: FilterField = { id: 'seats', label: 'Seats', type: 'number', min: 1, max: 5, step: 2 };
+  const window: FilterField = { id: 'joined', label: 'Joined', type: 'date', min: '2024-01-01', max: '2024-12-31' };
+
+  it('names the bound a number breaks', () => {
+    expect(conditionError(bounded, condition('seats', 'is', [0]))).toBe('rangeUnderflow');
+    expect(conditionError(bounded, condition('seats', 'is', [9]))).toBe('rangeOverflow');
+    expect(conditionError(bounded, condition('seats', 'is', [2]))).toBe('stepMismatch');
+    expect(conditionError(bounded, condition('seats', 'between', [1, 5]))).toBeNull();
+  });
+
+  it('names the bound a date breaks', () => {
+    expect(conditionError(window, condition('joined', 'is', ['2023-12-31']))).toBe('rangeUnderflow');
+    expect(conditionError(window, condition('joined', 'is', ['2025-01-01']))).toBe('rangeOverflow');
+    expect(conditionError(window, condition('joined', 'is', ['2024-06-01']))).toBeNull();
+  });
+
+  it('leaves a condition that breaks a bound incomplete', () => {
+    expect(isConditionComplete(bounded, condition('seats', 'is', [9]))).toBe(false);
   });
 });
 

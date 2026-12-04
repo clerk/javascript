@@ -1,6 +1,6 @@
 import { cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { Checkbox } from '../../checkbox';
 import { Radio } from '../../radio';
@@ -158,5 +158,35 @@ describe('Menu.RadioItemIndicator', () => {
 
     none?.focus();
     expect(none).not.toHaveFocus();
+  });
+});
+
+describe('Menu closing', () => {
+  it('leaves focus where it went when the pointer leaves an item of a closing menu', async () => {
+    const user = userEvent.setup();
+    render(
+      <>
+        <Menu.Root>
+          <Menu.Trigger aria-label='Actions' />
+          <Menu.Popup>
+            <Menu.Item
+              label='Rename'
+              onClick={() => requestAnimationFrame(() => screen.getByRole('textbox', { name: 'Name' }).focus())}
+            >
+              <Menu.Label>Rename</Menu.Label>
+            </Menu.Item>
+          </Menu.Popup>
+        </Menu.Root>
+        <input aria-label='Name' />
+      </>,
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Actions' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Rename' }));
+    const input = screen.getByRole('textbox', { name: 'Name' });
+    await vi.waitFor(() => expect(document.activeElement).toBe(input));
+    await user.hover(input);
+
+    expect(document.activeElement).toBe(input);
   });
 });
