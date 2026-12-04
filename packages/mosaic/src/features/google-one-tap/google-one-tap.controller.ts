@@ -77,7 +77,7 @@ const oneTapMachine = createMachine({
 
 export function useGoogleOneTapController(
   { clientId, load, authenticate }: GoogleOneTapReadyModel,
-  { cancelOnTapOutside = true, itpSupport = true, fedCmSupport = true }: GoogleOneTapPromptOptions,
+  { cancelOnTapOutside, itpSupport, fedCmSupport }: GoogleOneTapPromptOptions,
 ): void {
   const [, , actor] = useMachine(oneTapMachine, {
     context: {
