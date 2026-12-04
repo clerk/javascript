@@ -16,7 +16,7 @@ import { sessionOverride } from '../auth-flow/auth-flow.utils';
 import type { SignUpCreateResult, SignUpInstanceModel, SignUpReadyModel } from './sign-up.model';
 import type { SignUpRoute } from './sign-up.routes';
 import { correctRoute, detailsRouteFor, isSignedOutOnlyRoute, routeFor, signUpRoutes } from './sign-up.routes';
-import type { SignUpScreen, SignUpVerifyScreen, SignUpViewProps } from './sign-up.types';
+import type { SignUpProtectScreen, SignUpScreen, SignUpVerifyScreen, SignUpViewProps } from './sign-up.types';
 import { useSignUpDetailsController } from './sign-up-details/sign-up-details.controller';
 
 interface ActivityContext {
@@ -102,37 +102,38 @@ function screenFor(
   mode: SignUpInstanceModel['signUpMode'],
   isBlocked: boolean,
 ): SignUpScreen {
-  if (route === undefined || route === 'enterpriseConnections' || route === 'protectCheck') {
+  if (route === undefined || route === 'enterpriseConnections') {
     return 'startOver';
+  }
+  if (isBlocked && (route === 'start' || route === 'protectCheck' || route === 'continueProtectCheck')) {
+    return 'actionBlocked';
   }
   if (route !== 'start') {
     return route;
-  }
-  if (isBlocked) {
-    return 'actionBlocked';
   }
   return mode === 'public' ? 'start' : mode;
 }
 
 function useBlockedOn(route: SignUpRoute) {
-  const [blocked, setBlocked] = useState<{ route: SignUpRoute; details: AuthActionBlockedDetails }>();
-  if (blocked !== undefined && blocked.route !== route) {
-    setBlocked(undefined);
+  const [blocked, setBlocked] = useState<{ route: SignUpRoute; details?: AuthActionBlockedDetails }>({ route });
+  if (blocked.route !== route) {
+    setBlocked({ route });
   }
-  const block = (details: AuthActionBlockedDetails) => setBlocked({ route, details });
-  return [blocked?.route === route ? blocked.details : undefined, block] as const;
+  const block = (details: AuthActionBlockedDetails) => setBlocked(current => ({ ...current, details }));
+  return [blocked.route === route ? blocked.details : undefined, block] as const;
 }
 
 type SignUpControllerResult =
   | { status: 'hidden' }
   | (Omit<
       SignUpViewProps,
-      'applicationName' | 'applicationLogo' | 'taskChooseOrganization' | 'verifyEmail' | 'verifyPhone'
+      'applicationName' | 'applicationLogo' | 'taskChooseOrganization' | 'verifyEmail' | 'verifyPhone' | 'protectCheck'
     > & {
       status: 'ready';
       attempt?: string;
       verifyEmail: SignUpVerifyScreen;
       verifyPhone: SignUpVerifyScreen;
+      protectCheck: SignUpProtectScreen;
     });
 
 export function useSignUpController(
@@ -146,6 +147,7 @@ export function useSignUpController(
   const [arrival] = useState(() => ({ session: liveModel.session.type, leave: liveModel.navigation.goToAfterSignUp }));
   const [blockedDetails, block] = useBlockedOn(route);
   const hasLeft = useRef(false);
+  const expiredProtectReloads = useRef(0);
   const override = sessionOverride({
     session: liveModel.session,
     sessionOnArrival: arrival.session,
@@ -156,6 +158,12 @@ export function useSignUpController(
   });
   const isHolding = override.type === 'hold';
   const isLeaving = override.type === 'leave';
+  const isHidden = isLeaving || override.type === 'done';
+  const isHiddenNow = useRef(isHidden);
+
+  useEffect(() => {
+    isHiddenNow.current = isHidden;
+  }, [isHidden]);
 
   useEffect(() => {
     if (isLeaving && !hasLeft.current) {
@@ -171,7 +179,11 @@ export function useSignUpController(
 
   useRouteGuard({ route, go }, correctedRoute);
 
+  // A screen's action keeps running after the flow hides, and may hold the `next` from when it mounted.
   const next = (result: SignUpCreateResult) => {
+    if (isHiddenNow.current) {
+      return;
+    }
     if (result.type === 'blocked') {
       block(result.details);
       return;
@@ -211,7 +223,7 @@ export function useSignUpController(
     },
   };
 
-  if (isLeaving || override.type === 'done') {
+  if (isHidden) {
     return { status: 'hidden' };
   }
 
@@ -223,6 +235,13 @@ export function useSignUpController(
     continue: details.continue,
     verifyEmail: { ...verify, verification: verification.email },
     verifyPhone: { ...verify, verification: verification.phone },
+    protectCheck: {
+      protect: model.protect,
+      expiredReloads: expiredProtectReloads,
+      onNext: next,
+      isPending: isHolding,
+      globalErrorMessage: finalizeError,
+    },
     restricted: {
       globalErrorMessage: details.error ?? screenError,
       onEmailSupport: navigation.emailSupport,

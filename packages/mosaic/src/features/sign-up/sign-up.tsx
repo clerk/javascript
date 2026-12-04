@@ -13,6 +13,7 @@ import { useSignUpController } from './sign-up.controller';
 import type { SignUpReadyModel } from './sign-up.model';
 import { useSignUpModel } from './sign-up.model';
 import { SignUpView } from './sign-up.view';
+import { SignUpProtect } from './sign-up-protect/sign-up-protect';
 import { SignUpVerify } from './sign-up-verify/sign-up-verify';
 
 export interface SignUpProps {
@@ -74,7 +75,7 @@ function SignUpFlow({
     return null;
   }
 
-  const { status: _status, attempt, verifyEmail, verifyPhone, ...view } = controller;
+  const { status: _status, attempt, verifyEmail, verifyPhone, protectCheck, ...view } = controller;
 
   return (
     <SignUpView
@@ -91,6 +92,12 @@ function SignUpFlow({
           key={attempt}
           channel='phone'
           {...verifyPhone}
+        />
+      }
+      protectCheck={
+        <SignUpProtect
+          key={protectCheck.protect.challengeId}
+          {...protectCheck}
         />
       }
       applicationName={model.app.applicationName}
