@@ -19,6 +19,7 @@ export interface ScopeRouter {
 
 export interface ScopeState extends MosaicLocationOptions {
   router: ScopeRouter;
+  converting: boolean;
 }
 
 export interface RoutingScope<Routes extends RouteTable = RouteTable> {
@@ -38,6 +39,9 @@ export interface MosaicRoutingScopeProps {
 const MosaicRoutingScopeContext = createContext<RoutingScope | undefined>(undefined);
 
 export function MosaicRoutingScope({ scope, children }: MosaicRoutingScopeProps) {
+  if (scope[scopeBrand].converting) {
+    return null;
+  }
   return <MosaicRoutingScopeContext.Provider value={scope}>{children}</MosaicRoutingScopeContext.Provider>;
 }
 

@@ -84,6 +84,14 @@ describe('a path-routed scope opened at a URL with a route in its fragment', () 
     expect(screen.getByRole('status')).toHaveTextContent('continue');
   });
 
+  it('makes no other write while the host router has yet to move the route', async () => {
+    const replace = vi.fn();
+    await open('/sign-up/nowhere#/continue', 'path', { adapter: { replace } });
+
+    expect(replace.mock.calls).toEqual([['/sign-up/nowhere/continue']]);
+    expect(screen.queryByRole('status')).toBeNull();
+  });
+
   it.each(['/sign-up/continue#section', '/sign-up/continue#.sign-up=verify', '/sign-up/continue?x=1'])(
     'leaves %s alone',
     async page => {

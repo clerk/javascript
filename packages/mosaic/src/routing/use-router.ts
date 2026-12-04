@@ -11,10 +11,17 @@ import { isRouteName, routeParts } from './routes';
 import type { RoutingScope } from './routing-scope';
 import { createRoutingScope, useInheritedScope } from './routing-scope';
 import type { SegmentCodec } from './url-location';
-import { createLinkCodec, createSegmentCodec, urlOf, urlWith } from './url-location';
-import type { MosaicLocationOptions } from './use-mosaic-location';
-import { useFixedRoutingMode, useMosaicLocation } from './use-mosaic-location';
-import { readWindowUrl } from './window-location';
+import {
+  createLinkCodec,
+  createSegmentCodec,
+  hasLegacyFragment,
+  urlOf,
+  urlWith,
+  urlWithFragmentMerged,
+} from './url-location';
+import type { MosaicLocationOptions, RoutingMode } from './use-mosaic-location';
+import { navigateTo, useFixedRoutingMode, useMosaicLocation } from './use-mosaic-location';
+import { readWindowUrl, useWindowUrl } from './window-location';
 
 const EMPTY_PARAMS: Record<string, string> = Object.freeze({});
 const EMPTY_PARTS: SegmentParts = Object.freeze([]);
@@ -113,6 +120,18 @@ function useMatch<Routes extends RouteTable>(router: Router<Routes>, segment: Se
   return { parts, matched };
 }
 
+function useLegacyFragmentConversion(routing: RoutingMode): boolean {
+  const { replace, readUrl } = useRoutingConfig();
+  const hash = useWindowUrl(routing === 'path')?.hash;
+  const converting = hash !== undefined && hasLegacyFragment(hash);
+  useEffect(() => {
+    if (converting) {
+      navigateTo(urlWithFragmentMerged, true, replace, readUrl);
+    }
+  }, [converting, replace, readUrl]);
+  return converting;
+}
+
 export interface RouterScopeOptions<Routes extends RouteTable> {
   routing: MosaicLocationOptions['routing'];
   path?: string;
@@ -158,9 +177,10 @@ export function useRouterScope<const Routes extends RouteTable>(
   const rooted: Routes = { ...routes, [root]: '' };
   const { location, table, router, segment } = useRouting(rooted, { routing, path });
   const held = useOwnedSegment(location, segment, routing === 'virtual');
+  const converting = useLegacyFragmentConversion(routing);
   const { parts, matched } = useMatch(router, held);
   const fallback = useMemo<RouteName<Routes> | undefined>(() => {
-    if (!ready || matched !== undefined) {
+    if (!ready || converting || matched !== undefined) {
       return undefined;
     }
     const name = notFound?.(parts);
@@ -172,7 +192,7 @@ export function useRouterScope<const Routes extends RouteTable>(
       return root;
     }
     return name;
-  }, [ready, matched, notFound, parts, table, router, root]);
+  }, [ready, converting, matched, notFound, parts, table, router, root]);
   const current = useMemo<Route<Routes> | undefined>(() => {
     if (!ready) {
       return undefined;
@@ -185,9 +205,10 @@ export function useRouterScope<const Routes extends RouteTable>(
       createRoutingScope<Routes>({
         routing,
         path,
+        converting,
         router: { route: current?.name, params: current?.params ?? EMPTY_PARAMS, go: router.write, table },
       }),
-    [routing, path, current, router, table],
+    [routing, path, converting, current, router, table],
   );
 
   useEffect(() => {
