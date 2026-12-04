@@ -328,6 +328,16 @@ export function navigateAfter(
   };
 }
 
+export function signUpResumeUrl(signUpUrl: string, afterSignUpUrl: string): string {
+  return buildURL(
+    {
+      base: signUpUrl,
+      searchParams: new URLSearchParams({ sign_up_force_redirect_url: afterSignUpUrl }),
+    },
+    { stringify: true },
+  );
+}
+
 function continueProviders<T extends AuthProvider & { id: OAuthStrategy }>(
   signUp: SignUpFutureResource,
   providers: T[],
