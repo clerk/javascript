@@ -33,11 +33,11 @@ type Rgba = readonly [number, number, number, number];
 
 // Slots 1 to 3 of the gray palette on the light surface, slot 1's 40% mix with that surface, and
 // slot 1 in dark mode.
-const SLOT_1: Rgba = [3, 3, 3, 255];
-const SLOT_2: Rgba = [41, 41, 41, 255];
-const SLOT_3: Rgba = [82, 82, 82, 255];
-const SLOT_1_DIMMED: Rgba = [140, 140, 140, 255];
-const SLOT_1_DARK: Rgba = [242, 242, 242, 255];
+const SLOT_1: Rgba = [13, 13, 13, 255];
+const SLOT_2: Rgba = [116, 116, 116, 255];
+const SLOT_3: Rgba = [158, 158, 158, 255];
+const SLOT_1_DIMMED: Rgba = [147, 147, 147, 255];
+const SLOT_1_DARK: Rgba = [213, 213, 213, 255];
 
 beforeAll(async () => {
   await page.viewport(1280, 900);
