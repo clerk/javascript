@@ -40,9 +40,9 @@ export const styles = stylex.create({
     color: colorVars['--cl-color-foreground'],
     display: 'inline-flex',
     fontFamily: fontFamilyVars['--cl-font-family-sans'],
-    fontSize: typeScaleVars['--cl-text-xs-size'],
-    lineHeight: typeScaleVars['--cl-text-xs-leading'],
-    height: space['7'],
+    fontSize: typeScaleVars['--cl-text-sm-size'],
+    lineHeight: typeScaleVars['--cl-text-sm-leading'],
+    height: space['8'],
     maxWidth: '100%',
   },
   segment: {
@@ -94,7 +94,7 @@ export const styles = stylex.create({
   remove: {
     paddingInline: 0,
     justifyContent: 'center',
-    width: space['7'],
+    width: space['8'],
   },
   panel: {
     padding: space['3'],

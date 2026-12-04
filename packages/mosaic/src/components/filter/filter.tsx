@@ -368,7 +368,7 @@ const Add = React.forwardRef<HTMLButtonElement, FilterAddProps>(function MosaicF
           <Button
             color='neutral'
             variant='outline'
-            size='sm'
+            size='md'
             {...props}
           />
         )}
@@ -943,7 +943,7 @@ const Clear = React.forwardRef<HTMLButtonElement, FilterClearProps>(function Mos
       ref={ref}
       color='neutral'
       variant='ghost'
-      size='sm'
+      size='md'
       disabled={context.disabled}
       onClick={event => {
         onClick?.(event);
