@@ -69,12 +69,12 @@ export const styles = stylex.create({
     position: 'absolute',
     transform: 'translateX(var(--_cl-otp-ring-x, 0px))',
     transitionDuration: {
-      default: `${durationVars['--cl-duration-base']}, ${durationVars['--cl-duration-fast']}`,
-      ':where([data-rapid])': `var(--_cl-otp-ring-duration, ${durationVars['--cl-duration-fast']}), ${durationVars['--cl-duration-fast']}`,
-      ':where([data-snap])': `${durationVars['--cl-duration-instant']}, ${durationVars['--cl-duration-fast']}`,
+      default: `${durationVars['--cl-duration-fast']}, ${durationVars['--cl-duration-base']}`,
+      ':where([data-rapid])': `${durationVars['--cl-duration-fast']}, var(--_cl-otp-ring-duration, ${durationVars['--cl-duration-fast']})`,
+      ':where([data-snap])': `${durationVars['--cl-duration-fast']}, ${durationVars['--cl-duration-instant']}`,
     },
     transitionProperty: {
-      default: 'transform, opacity',
+      default: 'opacity, transform',
       '@media (prefers-reduced-motion: reduce)': 'opacity',
     },
     transitionTimingFunction: {

@@ -9,14 +9,13 @@ import * as OtpStories from './otp.component.stories';
   storyModule={OtpStories}
 />
 
-Type `123456` to pass. Any other code is rejected, and the row shakes once. Pick a status in the knobs to hold that state instead.
+Type `123456` (or `12345678` at length 8) to pass. Any other code shakes the row.
 
 ## Props
 
 <PropTable
   meta={OtpStories.meta}
   extra={[
-    { name: 'length', type: 'number', default: '6' },
     { name: 'value', type: 'string', default: '—' },
     { name: 'defaultValue', type: 'string', default: "''" },
     { name: 'onValueChange', type: '(value: string) => void', default: '—' },
