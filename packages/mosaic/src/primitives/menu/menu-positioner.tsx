@@ -24,6 +24,10 @@ export const MenuPositioner = React.forwardRef<HTMLDivElement, MenuPositionerPro
       isNested,
       returnFocusRef,
       setActiveIndex,
+      hasInput,
+      inputRef,
+      touchPressRef,
+      triggerId,
     } = useMenuContext();
 
     const side = parsePlacement(placement).side;
@@ -52,6 +56,7 @@ export const MenuPositioner = React.forwardRef<HTMLDivElement, MenuPositionerPro
     });
 
     const ownProps = {
+      ...(hasInput && { 'aria-labelledby': triggerId }),
       'data-side': side,
       style: floatingStyles,
     } satisfies DefaultProps<'div'>;
@@ -59,6 +64,10 @@ export const MenuPositioner = React.forwardRef<HTMLDivElement, MenuPositionerPro
     const defaultProps = { ...ownProps, ...floatingProps };
 
     const merged = mergeProps<'div'>(defaultProps, otherProps);
+    if (hasInput) {
+      delete merged['aria-activedescendant'];
+      delete merged['aria-orientation'];
+    }
     // The menu id is owned by floating-ui's menu role: a consumer-supplied id must
     // not override it, or the trigger's aria-controls pairing would silently break.
     const wiredId = floatingProps['id'];
@@ -79,13 +88,25 @@ export const MenuPositioner = React.forwardRef<HTMLDivElement, MenuPositionerPro
       return null;
     }
 
+    function initialFocus() {
+      const keyboardOpen = isKeyboardOpen(floatingContext);
+      if (isHoverOpen(floatingContext)) {
+        return -1;
+      }
+      if (hasInput) {
+        return touchPressRef.current && !keyboardOpen ? -1 : inputRef;
+      }
+      if (isNested) {
+        return -1;
+      }
+      return keyboardOpen ? 0 : refs.floating;
+    }
+
     return (
       <FloatingFocusManager
         context={floatingContext}
         modal={false}
-        initialFocus={
-          isNested || isHoverOpen(floatingContext) ? -1 : isKeyboardOpen(floatingContext) ? 0 : refs.floating
-        }
+        initialFocus={initialFocus()}
         returnFocus={isNested ? false : returnFocusRef}
       >
         <FloatingList

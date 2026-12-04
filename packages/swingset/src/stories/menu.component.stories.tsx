@@ -339,3 +339,93 @@ export function OpenOnHoverInPopover() {
     </Popover.Root>
   );
 }
+
+const members = [
+  'Colin Sidoti',
+  'Braden Wiggins',
+  'José Martínez',
+  'Zoë Fischer',
+  'Nikos Douvlis',
+  'Laura Beatris',
+  'Alex Carpenter',
+  'Mary Zhong',
+];
+
+export function Filtering() {
+  const [assignee, setAssignee] = useState('Colin Sidoti');
+
+  return (
+    <Menu.Root>
+      <Menu.Trigger>Assign to {assignee}</Menu.Trigger>
+      <Menu.Popup>
+        <Menu.Input
+          aria-label='Filter members'
+          placeholder='Search'
+        />
+        <Menu.Empty>No members found</Menu.Empty>
+        <Menu.List>
+          <Menu.RadioGroup
+            aria-label='Assignee'
+            value={assignee}
+            onValueChange={setAssignee}
+          >
+            {members.map(name => (
+              <Menu.RadioItem
+                key={name}
+                label={name}
+                value={name}
+                closeOnClick
+              >
+                <Menu.Media>
+                  <Avatar.Root
+                    shape='circle'
+                    size='fit'
+                  >
+                    <Avatar.Fallback>{name[0]}</Avatar.Fallback>
+                  </Avatar.Root>
+                </Menu.Media>
+                <Menu.Label>{name}</Menu.Label>
+                <Menu.RadioItemIndicator />
+              </Menu.RadioItem>
+            ))}
+          </Menu.RadioGroup>
+        </Menu.List>
+      </Menu.Popup>
+    </Menu.Root>
+  );
+}
+
+export function FilteringWithHighlight() {
+  return (
+    <Menu.Root autoHighlight>
+      <Menu.Trigger>Actions</Menu.Trigger>
+      <Menu.Popup>
+        <Menu.Input
+          aria-label='Filter actions'
+          placeholder='Search'
+        />
+        <Menu.Empty>No actions found</Menu.Empty>
+        <Menu.List>
+          <Menu.Item label='Add organization'>
+            <Menu.Media>
+              <Icon glyph={Plus} />
+            </Menu.Media>
+            <Menu.Label>Add organization</Menu.Label>
+          </Menu.Item>
+          <Menu.Item label='Manage profile'>
+            <Menu.Media>
+              <Icon glyph={UserCircle} />
+            </Menu.Media>
+            <Menu.Label>Manage profile</Menu.Label>
+          </Menu.Item>
+          <Menu.Item label='Sign out'>
+            <Menu.Media>
+              <Icon glyph={LogOut} />
+            </Menu.Media>
+            <Menu.Label>Sign out</Menu.Label>
+          </Menu.Item>
+        </Menu.List>
+      </Menu.Popup>
+    </Menu.Root>
+  );
+}

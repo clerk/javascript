@@ -286,6 +286,42 @@ would clip its own background and drop shadow along with the overflowing rows.
   storyModule={MenuStories}
 />
 
+### Filtering
+
+Add `Menu.Input` to filter the items as the user types, and wrap the items in `Menu.List`. Each item
+matches on its `label`, ignoring case and accents. The input renders as a search row pinned above
+the items, with a clear button while it has text. `Menu.Empty` shows its children when nothing
+matches.
+
+While the input is mounted, focus stays in it: the arrow keys move the highlight, `Enter` picks the
+highlighted item, and typing filters instead of jumping. A radio group hides when none of its items
+match, and separators hide while there is a query. The query clears once the menu closes.
+
+```tsx
+<Menu.Popup>
+  <Menu.Input
+    aria-label='Filter members'
+    placeholder='Search'
+  />
+  <Menu.Empty>No members found</Menu.Empty>
+  <Menu.List>…</Menu.List>
+</Menu.Popup>
+```
+
+<Story
+  name='Filtering'
+  storyModule={MenuStories}
+/>
+
+`autoHighlight` highlights the first match as you type, so `Enter` picks it right away. Pass
+`filter` to match differently, such as `(label, query) => label.startsWith(query)`, or `filter={null}`
+to filter the items yourself from `inputValue` and `onInputValueChange`.
+
+<Story
+  name='FilteringWithHighlight'
+  storyModule={MenuStories}
+/>
+
 ### Controlled
 
 ```tsx

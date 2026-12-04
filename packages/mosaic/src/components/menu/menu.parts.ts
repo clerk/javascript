@@ -11,4 +11,7 @@ export {
   MenuMedia as Media,
   MenuLabel as Label,
   MenuSeparator as Separator,
+  MenuInput as Input,
+  MenuList as List,
+  MenuEmpty as Empty,
 } from './menu';
