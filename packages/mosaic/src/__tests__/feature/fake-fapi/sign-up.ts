@@ -3,12 +3,14 @@ import type {
   ClientJSON,
   PhoneCodeChannel,
   SessionJSON,
+  SignInFirstFactorJSON,
   SignInJSON,
   SignUpEnterpriseConnectionJSON,
   SignUpField,
   SignUpIdentificationField,
   SignUpJSON,
   SignUpVerificationJSON,
+  Web3Strategy,
 } from '@clerk/shared/types';
 import { http, HttpResponse } from 'msw';
 
@@ -17,15 +19,18 @@ import {
   type FapiEnvironment,
   fapiPhoneNumber,
   fapiSession,
+  fapiSignIn,
   fapiSignUp,
   fapiUnpreparedVerification,
   fapiUser,
   fapiVerification,
+  fapiWeb3Wallet,
 } from '../fapi';
 import { envelope, missing, VERIFICATION_CODE } from './shared';
 
 type Identifier = 'email_address' | 'phone_number';
 type ProtectCheckOrigin = 'create' | 'update' | 'attemptVerification' | 'oauth_callback';
+type VerifiedField = Identifier | 'web3_wallet';
 
 export interface FakeSignUpSeed {
   takenEmailAddresses?: string[];
@@ -47,6 +52,7 @@ export interface FakeSignUpSeed {
   tickets?: Record<string, FakeTicket>;
   oauth?: Record<string, FakeOAuthAccount>;
   emailLinkRedirectUrl?: string;
+  existingWallets?: string[];
 }
 
 export type FakeOAuthAccount =
@@ -94,6 +100,7 @@ export interface FakeSignUpState {
   creations: URLSearchParams[];
   updates: URLSearchParams[];
   preparations: string[];
+  existingWallets: string[];
 }
 
 export function createSignUpState(seed: FakeSignUpSeed = {}): FakeSignUpState {
@@ -125,6 +132,7 @@ export function createSignUpState(seed: FakeSignUpSeed = {}): FakeSignUpState {
     updates: [],
     preparations: [],
     ...seed,
+    existingWallets: (seed.existingWallets ?? []).map(walletAddress),
   };
 }
 
@@ -154,15 +162,54 @@ export default (container, { token, setWidgetVisible }) =>
 
 let scriptIds = 0;
 
-const STRATEGIES: Record<string, Identifier> = {
+const WEB3_STRATEGIES: readonly Web3Strategy[] = [
+  'web3_metamask_signature',
+  'web3_coinbase_wallet_signature',
+  'web3_okx_wallet_signature',
+  'web3_base_signature',
+  'web3_solana_signature',
+];
+const STRATEGIES: Record<string, VerifiedField> = {
   email_code: 'email_address',
   email_link: 'email_address',
   phone_code: 'phone_number',
+  ...Object.fromEntries(WEB3_STRATEGIES.map(strategy => [strategy, 'web3_wallet'])),
 };
+const EVM_WALLET = /^0x[a-fA-F0-9]{40}$/;
+const BASE58 = /^[1-9A-HJ-NP-Za-km-z]+$/;
+const BASE58_ALPHABET = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
 const EMAIL_LINK_LIFETIME_MS = 600_000;
 const TEXT_FIELDS = ['email_address', 'phone_number', 'username', 'first_name', 'last_name'] as const;
 const createdAt = Date.UTC(2026, 0, 1);
 const MAX_CODE_ATTEMPTS = 3;
+
+function base58Length(value: string): number {
+  let number = BigInt(0);
+  for (const char of value) {
+    number = number * BigInt(58) + BigInt(BASE58_ALPHABET.indexOf(char));
+  }
+  const leadingZeros = value.length - value.replace(/^1+/, '').length;
+  return leadingZeros + (number === BigInt(0) ? 0 : Math.ceil(number.toString(16).length / 2));
+}
+
+function walletAddress(value: string): string {
+  const trimmed = value.trim();
+  return /^0x/i.test(trimmed) ? trimmed.toLowerCase() : trimmed;
+}
+
+function isWalletAddress(value: string): boolean {
+  const address = walletAddress(value);
+  return EVM_WALLET.test(address) || (BASE58.test(address) && base58Length(address) === 32);
+}
+
+export function web3Signature(address: string, message: string): string {
+  return `signed:${walletAddress(address)}:${message}`;
+}
+
+function expectedSignature(strategy: string, address: string, message: string): string {
+  const signed = web3Signature(address, message);
+  return strategy === 'web3_solana_signature' ? btoa(signed) : signed;
+}
 
 function formError(code: string, message: string, paramName?: string, meta: Record<string, unknown> = {}) {
   return { code, message, long_message: message, meta: { ...(paramName ? { param_name: paramName } : {}), ...meta } };
@@ -232,7 +279,15 @@ export function signUpHandlers(
 
   const requirements = (): Pick<SignUpJSON, 'required_fields' | 'optional_fields'> => {
     const { attributes, sign_up } = settings();
-    const names = ['email_address', 'phone_number', 'username', 'first_name', 'last_name', 'password'] as const;
+    const names = [
+      'email_address',
+      'phone_number',
+      'username',
+      'web3_wallet',
+      'first_name',
+      'last_name',
+      'password',
+    ] as const;
     const combined = combinesEmailOrPhone();
     const enabled = names.filter(
       name => attributes[name].enabled && !(combined && (name === 'email_address' || name === 'phone_number')),
@@ -262,9 +317,13 @@ export function signUpHandlers(
     const { required_fields, optional_fields } = requirements();
     const external = signUp.verifications?.external_account;
     const linked = external?.status === 'verified' ? external.strategy : state.signUp.linkedStrategy;
+    const walletVerified = signUp.verifications?.web3_wallet.status === 'verified';
     const provided = (field: SignUpField) => {
       if (field === 'password') {
-        return signUp.has_password || Boolean(linked);
+        return signUp.has_password || Boolean(linked) || walletVerified;
+      }
+      if (field === 'web3_wallet') {
+        return Boolean(signUp.web3_wallet);
       }
       if (field.startsWith('oauth_')) {
         return field === linked;
@@ -277,14 +336,16 @@ export function signUpHandlers(
       }
       return Boolean(signUp[field as (typeof TEXT_FIELDS)[number]]);
     };
-    const identifiers: SignUpIdentificationField[] = ['email_address', 'phone_number'];
+    const identifiers: Array<SignUpIdentificationField & VerifiedField> = [
+      'email_address',
+      'phone_number',
+      'web3_wallet',
+    ];
     const unverified = identifiers.filter(
       field =>
-        signUp[field as Identifier] &&
-        attributes[field as Identifier].verify_at_sign_up &&
-        signUp.verifications?.[field as Identifier].status !== 'verified',
+        signUp[field] && attributes[field].verify_at_sign_up && signUp.verifications?.[field].status !== 'verified',
     );
-    const identifierNames = (['email_address', 'phone_number', 'username'] as const).filter(
+    const identifierNames = (['email_address', 'phone_number', 'username', 'web3_wallet'] as const).filter(
       name => attributes[name].enabled,
     );
     // FAPI's pick-one rule: with every identifier optional, a sign-up needs one of them, a linked
@@ -332,6 +393,18 @@ export function signUpHandlers(
       phone_numbers: signUp.phone_number
         ? [fapiPhoneNumber({ id: `phone_signed_up_${number}`, phone_number: signUp.phone_number })]
         : [],
+      web3_wallets: signUp.web3_wallet
+        ? [
+            fapiWeb3Wallet({
+              id: `web3_wallet_signed_up_${number}`,
+              web3_wallet: signUp.web3_wallet,
+              verification: fapiVerification(signUp.verifications?.web3_wallet.strategy ?? '', {
+                object: 'verification_web3',
+                status: 'verified',
+              }),
+            }),
+          ]
+        : [],
     });
     const tasks = state.signUp.sessionTasks;
     const session = fapiSession({
@@ -346,6 +419,9 @@ export function signUpHandlers(
     };
     if (signUp.email_address) {
       state.signUp.takenEmailAddresses = [...state.signUp.takenEmailAddresses, signUp.email_address];
+    }
+    if (signUp.web3_wallet) {
+      state.signUp.existingWallets = [...state.signUp.existingWallets, signUp.web3_wallet];
     }
     return { ...settled, status: 'complete', created_session_id: session.id, created_user_id: user.id };
   };
@@ -530,7 +606,22 @@ export function signUpHandlers(
         formError('form_identifier_exists', 'That email address is taken. Please try another.', 'email_address'),
       );
     }
-    for (const field of ['email_address', 'phone_number'] as const) {
+    const wallet = body.get('web3_wallet');
+    if (wallet !== null) {
+      if (!attributes.web3_wallet.enabled) {
+        return rejected('form_param_unknown', 'web3_wallet is not a valid parameter for this request.', 'web3_wallet');
+      }
+      if (!isWalletAddress(wallet)) {
+        return rejected('form_param_format_invalid', 'Web3 wallet must be a valid web3 wallet address.', 'web3_wallet');
+      }
+      if (state.signUp.existingWallets.includes(walletAddress(wallet))) {
+        errors.push(
+          formError('form_identifier_exists', 'That web3 wallet is taken. Please try another.', 'web3_wallet'),
+        );
+      }
+      next = { ...next, web3_wallet: walletAddress(wallet) };
+    }
+    for (const field of ['email_address', 'phone_number', 'web3_wallet'] as const) {
       if (body.get(field) && next.verifications) {
         next = {
           ...next,
@@ -592,6 +683,7 @@ export function signUpHandlers(
       return rejected('verification_already_verified', 'This verification has already been verified.', undefined, 400);
     }
     const isLink = strategy === 'email_link';
+    const isWeb3 = field === 'web3_wallet';
     const redirectUrl = body.get('redirect_url');
     if (isLink && !redirectUrl) {
       return rejected('form_conditional_param_missing', 'redirect_url must be included.', 'redirect_url');
@@ -614,6 +706,10 @@ export function signUpHandlers(
     if (isLink && redirectUrl) {
       state.signUp.emailLinkRedirectUrl = redirectUrl;
     }
+    const nonce = `nonce_${state.signUp.preparations.length}`;
+    const challenge: Partial<SignUpVerificationJSON> = isWeb3
+      ? { object: 'verification_web3', nonce, message: `Sign in as ${signUp.web3_wallet}\nNonce: ${nonce}` }
+      : {};
     return {
       ...signUp,
       verifications: {
@@ -627,7 +723,7 @@ export function signUpHandlers(
                   object: 'verification_email_link',
                   expire_at: linkStillOut ? pending.expire_at : Date.now() + EMAIL_LINK_LIFETIME_MS,
                 }
-              : {},
+              : challenge,
           ),
           next_action: 'needs_attempt',
           supported_strategies: [strategy],
@@ -692,9 +788,41 @@ export function signUpHandlers(
     state.client = { ...state.client, sign_up: settle(needsSso ? { ...seeded, email_address: null } : seeded) };
   }
 
+  const walletSignIns = { started: 0 };
+  const EXISTING_WALLET_ID = 'web3_wallet_existing';
+  const web3Factor = (strategy: Web3Strategy) =>
+    ({ strategy, web3_wallet_id: EXISTING_WALLET_ID }) as unknown as SignInFirstFactorJSON;
+
+  const startWalletSignIn = (identifier: string) => {
+    const strategies = WEB3_STRATEGIES.filter(strategy =>
+      settings().attributes.web3_wallet.first_factors.includes(strategy),
+    );
+    if (!isWalletAddress(identifier) || strategies.length === 0) {
+      return rejected('form_param_missing', 'Only transfers and web3 wallet sign-ins are supported by the fake FAPI.');
+    }
+    const address = walletAddress(identifier);
+    if (!state.signUp.existingWallets.includes(address)) {
+      return clientError(rejected('form_identifier_not_found', "Couldn't find your account.", 'identifier'));
+    }
+    walletSignIns.started += 1;
+    const signIn = fapiSignIn({
+      id: `sia_wallet_${walletSignIns.started}`,
+      identifier: address,
+      supported_first_factors: strategies.map(web3Factor),
+    });
+    state.client = { ...state.client, sign_in: signIn };
+    return envelope(signIn, state.client);
+  };
+
+  const currentSignIn = (id: unknown) => (state.client.sign_in?.id === id ? state.client.sign_in : undefined);
+
   return [
     http.post(fapiUrl('/v1/client/sign_ins'), async ({ request }) => {
       const body = new URLSearchParams(await request.text());
+      const identifier = body.get('identifier');
+      if (identifier !== null && body.get('transfer') !== 'true') {
+        return startWalletSignIn(identifier);
+      }
       const external = state.client.sign_up?.verifications?.external_account;
       const account = external ? state.signUp.oauth[external.strategy] : undefined;
       if (
@@ -737,6 +865,66 @@ export function signUpHandlers(
       } as unknown as SignInJSON;
       state.client = { ...state.client, sign_up: null, sign_in: secondFactor ? signIn : null };
       return envelope(signIn, state.client);
+    }),
+    http.post(fapiUrl('/v1/client/sign_ins/:id/prepare_first_factor'), async ({ params, request }) => {
+      const signIn = currentSignIn(params.id);
+      if (!signIn) {
+        return missing();
+      }
+      const body = new URLSearchParams(await request.text());
+      const strategy = body.get('strategy') ?? '';
+      const factor = signIn.supported_first_factors.find(supported => supported.strategy === strategy);
+      if (!factor || body.get('web3_wallet_id') !== EXISTING_WALLET_ID) {
+        return rejected(
+          'form_param_value_invalid',
+          `${strategy} does not match one of the allowed values.`,
+          'strategy',
+        );
+      }
+      const nonce = `nonce_sign_in_${walletSignIns.started}`;
+      const prepared: SignInJSON = {
+        ...signIn,
+        first_factor_verification: fapiVerification(strategy, {
+          object: 'verification_web3',
+          nonce,
+          message: `Sign in as ${signIn.identifier}\nNonce: ${nonce}`,
+        }),
+      };
+      state.client = { ...state.client, sign_in: prepared };
+      return envelope(prepared, state.client);
+    }),
+    http.post(fapiUrl('/v1/client/sign_ins/:id/attempt_first_factor'), async ({ params, request }) => {
+      const signIn = currentSignIn(params.id);
+      const verification = signIn?.first_factor_verification;
+      if (!signIn || !verification) {
+        return missing();
+      }
+      const body = new URLSearchParams(await request.text());
+      const strategy = body.get('strategy') ?? '';
+      if (strategy !== verification.strategy) {
+        return rejected('verification_missing', 'This verification has not been prepared.', undefined, 400);
+      }
+      if (body.get('signature') !== expectedSignature(strategy, signIn.identifier, verification.message ?? '')) {
+        return rejected('form_incorrect_signature', 'Incorrect signature');
+      }
+      const tasks = state.signUp.sessionTasks;
+      const session = fapiSession({
+        ...(tasks?.length ? { status: 'pending' as const, tasks } : {}),
+        id: `sess_wallet_${walletSignIns.started}`,
+        user: fapiUser({
+          id: 'user_wallet',
+          web3_wallets: [fapiWeb3Wallet({ id: EXISTING_WALLET_ID, web3_wallet: signIn.identifier })],
+        }),
+      });
+      const { nonce: _nonce, message: _message, ...attempted } = verification;
+      const complete: SignInJSON = {
+        ...signIn,
+        status: 'complete',
+        first_factor_verification: { ...attempted, status: 'verified' },
+        created_session_id: session.id,
+      };
+      state.client = { ...state.client, sessions: [...state.client.sessions, session], sign_in: null };
+      return envelope(complete, state.client);
     }),
     http.post(fapiUrl('/v1/client/sign_ups'), async ({ request }) => {
       const body = new URLSearchParams(await request.text());
@@ -928,7 +1116,11 @@ export function signUpHandlers(
           400,
         );
       }
-      if (code !== VERIFICATION_CODE) {
+      const isWeb3 = field === 'web3_wallet';
+      const accepted = isWeb3
+        ? body.get('signature') === expectedSignature(strategy, signUp.web3_wallet ?? '', pending.message ?? '')
+        : code === VERIFICATION_CODE;
+      if (!accepted) {
         const attempts = (pending.attempts ?? 0) + 1;
         const spent =
           attempts >= MAX_CODE_ATTEMPTS ? ({ status: 'failed', next_action: 'needs_prepare' } as const) : {};
@@ -936,19 +1128,21 @@ export function signUpHandlers(
           ...signUp,
           verifications: { ...signUp.verifications, [field]: { ...pending, attempts, ...spent } },
         });
-        return HttpResponse.json(
-          { errors: [formError('form_code_incorrect', 'Incorrect code', 'code')], meta: { client: state.client } },
-          { status: 422 },
+        return clientError(
+          isWeb3
+            ? rejected('form_incorrect_signature', 'Incorrect signature')
+            : rejected('form_code_incorrect', 'Incorrect code', 'code'),
         );
       }
+      const { nonce: _nonce, message: _message, ...attempted } = pending;
       return store(
         settle(
-          issueProtectCheck(
+          runProtectCheck(
             {
               ...signUp,
               verifications: {
                 ...signUp.verifications,
-                [field]: { ...pending, status: 'verified', next_action: '', attempts: (pending.attempts ?? 0) + 1 },
+                [field]: { ...attempted, status: 'verified', next_action: '', attempts: (pending.attempts ?? 0) + 1 },
               },
             },
             'attemptVerification',

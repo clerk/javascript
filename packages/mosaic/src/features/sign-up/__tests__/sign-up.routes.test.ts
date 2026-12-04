@@ -10,8 +10,8 @@ const verifyPhone: SignUpNextStep = { type: 'verify_phone', target: '+1555555014
 const fields: SignUpNextStep = { type: 'fields', fields: ['username'] };
 const task = { type: 'task', key: 'choose-organization' } as const;
 const noOverride = { type: 'none' } as const;
-const byCode = { hasEmailLink: false };
-const byLink = { hasEmailLink: true };
+const byCode = { hasEmailLink: false, canChooseWallet: true };
+const byLink = { hasEmailLink: true, canChooseWallet: true };
 
 describe('sign-up corrected route', () => {
   it.each<[string, SignUpRoute, SignUpNextStep, SignUpRoute | undefined]>([
@@ -35,6 +35,8 @@ describe('sign-up corrected route', () => {
     ],
     ['returns to continue for fields missing after a verify under it', 'continueVerifyPhone', fields, 'continue'],
     ['always allows start', 'start', verifyEmail, 'start'],
+    ['allows the wallet chooser before a sign-up exists', 'wallets', { type: 'start' }, 'wallets'],
+    ['allows the wallet chooser while another sign-up is in progress', 'wallets', fields, 'wallets'],
     [
       'keeps the screen while the sign-up completes',
       'verifyEmail',
@@ -69,6 +71,13 @@ describe('sign-up corrected route', () => {
     ['moves the form ahead of the attempt to the step route', 'continue', { type: 'protect' }, 'continueProtectCheck'],
   ])('%s, when the email verifies by link', (_, route, step, expected) => {
     expect(correctRoute(route, noOverride, step, byLink)).toBe(expected);
+  });
+
+  it.each<[string, SignUpNextStep]>([
+    ['before a sign-up exists', { type: 'start' }],
+    ['while another sign-up is in progress', fields],
+  ])('replaces the wallet chooser with start when there is no wallet to choose, %s', (_, step) => {
+    expect(correctRoute('wallets', noOverride, step, { ...byCode, canChooseWallet: false })).toBe('start');
   });
 
   it.each<[string, SignUpRoute, AuthSessionOverride<SignUpTaskKey>, SignUpRoute]>([
@@ -124,6 +133,7 @@ describe('sign-up details route', () => {
 describe('sign-up routes only a signed-out visitor sees', () => {
   it.each<[SignUpRoute, boolean]>([
     ['start', true],
+    ['wallets', true],
     ['enterpriseConnections', true],
     ['protectCheck', true],
     ['continueProtectCheck', true],

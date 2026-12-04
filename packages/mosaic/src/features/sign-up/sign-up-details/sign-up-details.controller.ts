@@ -1,11 +1,13 @@
 import { DEBOUNCE_MS } from '@clerk/shared/internal/clerk-js/constants';
-import type { PhoneCodeChannel } from '@clerk/shared/types';
+import type { PhoneCodeChannel, Web3Strategy } from '@clerk/shared/types';
 import { useState } from 'react';
 
+import type { AuthProvider } from '../../../blocks/auth';
 import type { FieldFeedback, FieldsConfig } from '../../../components/form';
 import { useForm } from '../../../components/form';
 import { useDebouncedAsync } from '../../../hooks/use-debounced-async';
 import { usePendingAction } from '../../../hooks/use-pending-action';
+import type { SolanaWalletDiscovery } from '../../../hooks/use-solana-wallets';
 import type { MosaicMessages } from '../../../localization';
 import { useMessages } from '../../../localization';
 import { REDIRECT_HOLD_MS } from '../../../utils/redirect';
@@ -17,6 +19,7 @@ import type {
   SignUpFieldName,
   SignUpFields,
   SignUpValues,
+  SignUpWalletsScreen,
 } from '../sign-up.types';
 import { signUpFieldOrder } from '../sign-up.utils';
 
@@ -108,16 +111,32 @@ function detailsValues(
 interface SignUpDetailsOptions {
   purpose: 'start' | 'continue';
   isBusy: boolean;
+  isHeldByProvider: boolean;
   globalErrorMessage?: string;
   onSubmit?: () => void;
   onNext: (result: SignUpCreateResult) => void;
   onSignIn: () => void;
   startEnterpriseSso: () => Promise<SignUpCreateResult | undefined>;
+  solanaWallets: SolanaWalletDiscovery;
+  walletsInHand: readonly AuthProvider[] | undefined;
+  onLeaveWallets: () => void;
 }
 
 export function useSignUpDetailsController(
   details: SignUpDetailsModel,
-  { purpose, isBusy, globalErrorMessage, onSubmit, onNext, onSignIn, startEnterpriseSso }: SignUpDetailsOptions,
+  {
+    purpose,
+    isBusy,
+    isHeldByProvider,
+    globalErrorMessage,
+    onSubmit,
+    onNext,
+    onSignIn,
+    startEnterpriseSso,
+    solanaWallets,
+    walletsInHand,
+    onLeaveWallets,
+  }: SignUpDetailsOptions,
 ) {
   const [chosenIdentifier, setChosenIdentifier] = useState<SignUpIdentifier | undefined>(undefined);
   const [chosenChannel, setChosenChannel] = useState<PhoneCodeChannel | undefined>(undefined);
@@ -187,7 +206,7 @@ export function useSignUpDetailsController(
     ? { type: 'error', message: genericError }
     : strength.data;
   const isPending = form.isSubmitting || isBusy || providerActions.isPending;
-  const pendingProviderId = providerActions.pendingKey;
+  const pendingProviderId = providerActions.pendingKey ?? (isHeldByProvider ? providerActions.lastKey : undefined);
 
   const screen: Omit<SignUpDetailsScreen, 'step' | 'onSwitchField' | 'socialProviders' | 'onSelectProvider'> = {
     form,
@@ -236,6 +255,32 @@ export function useSignUpDetailsController(
     });
   };
 
+  const selectWeb3 = (strategy: Web3Strategy, walletName?: string) =>
+    void providerActions.run(walletName ?? strategy, async () => {
+      const result = await details.web3(strategy, { legalAccepted: form.values.legalAccepted, walletName });
+      if (result) {
+        onNext(result);
+      }
+    });
+
+  const walletPicker = details.web3Providers.find(provider => provider.walletPicker);
+  const wallets: SignUpWalletsScreen | undefined = walletPicker && {
+    options:
+      solanaWallets.status === 'ready'
+        ? solanaWallets.wallets.map(({ name, icon }) => ({ id: name, name, iconUrl: icon }))
+        : (walletsInHand ?? []),
+    loading: solanaWallets.status === 'loading' && walletsInHand === undefined,
+    pendingWalletId: pendingProviderId,
+    isDisabled: isPending,
+    globalErrorMessage:
+      providerActions.error ?? globalErrorMessage ?? (solanaWallets.status === 'error' ? genericError : undefined),
+    onSelectWallet: name => selectWeb3(walletPicker.id, name),
+    onBack: () => {
+      providerActions.reset();
+      onLeaveWallets();
+    },
+  };
+
   const switchField = (purpose: 'start' | 'continue') =>
     canSwitch(purpose, details) ? () => setChosenIdentifier(otherIdentifier(identifier)) : undefined;
 
@@ -245,11 +290,20 @@ export function useSignUpDetailsController(
       ...screen,
       step: detailsStep('start', startFields, details, identifier),
       onSwitchField: switchField('start'),
-      socialProviders: [...details.oauthProviders, ...details.alternativeChannels],
+      socialProviders: [...details.oauthProviders, ...details.web3Providers, ...details.alternativeChannels],
       onSelectProvider: (id: string) => {
         const channel = details.alternativeChannels.find(provider => provider.id === id)?.id;
         if (channel) {
           switchChannel(channel);
+          return;
+        }
+        const web3 = details.web3Providers.find(provider => provider.id === id);
+        if (web3?.walletPicker) {
+          void providerActions.run(web3.id, async () => onNext(await details.listWallets()));
+          return;
+        }
+        if (web3) {
+          selectWeb3(web3.id);
           return;
         }
         selectOAuth(id);
@@ -262,6 +316,7 @@ export function useSignUpDetailsController(
       socialProviders: details.continueOAuthProviders,
       onSelectProvider: selectOAuth,
     },
+    wallets,
     error: form.error,
     leaveChannel: () => switchChannel(undefined),
     adoptInvitation: (emailAddress: string) => form.setValue('emailAddress', emailAddress),

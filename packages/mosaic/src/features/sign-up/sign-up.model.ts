@@ -1,7 +1,7 @@
 import { getAlternativePhoneCodeProviderData } from '@clerk/shared/alternativePhoneCode';
 import { iconImageUrl } from '@clerk/shared/constants';
 import type { ClerkError } from '@clerk/shared/error';
-import { isClerkAPIResponseError } from '@clerk/shared/error';
+import { ClerkRuntimeError, isClerkAPIResponseError } from '@clerk/shared/error';
 import { actionBlockedDetailsFrom } from '@clerk/shared/internal/clerk-js/actionBlocked';
 import { ERROR_CODES } from '@clerk/shared/internal/clerk-js/constants';
 import type { SignUpNextStep } from '@clerk/shared/internal/clerk-js/nextStep';
@@ -20,6 +20,7 @@ import {
   showFormFields,
 } from '@clerk/shared/internal/clerk-js/signUpFormFields';
 import { buildURL } from '@clerk/shared/internal/clerk-js/url';
+import { createWeb3 } from '@clerk/shared/internal/clerk-js/web3';
 import { OAUTH_PROVIDERS } from '@clerk/shared/oauth';
 import { getPreferredPhoneCodeChannelByCountry } from '@clerk/shared/phone';
 import { Poller } from '@clerk/shared/poller';
@@ -36,7 +37,9 @@ import type {
   SignUpFutureResource,
   SignUpInitialValues,
   UserSettingsResource,
+  Web3Strategy,
 } from '@clerk/shared/types';
+import { WEB3_PROVIDERS } from '@clerk/shared/web3';
 import { useMemo, useRef } from 'react';
 
 import type { ApplicationLogoProps } from '../../blocks/application-logo';
@@ -47,6 +50,7 @@ import { FormSubmitError } from '../../components/form';
 import { useMosaicEnvironment } from '../../hooks/use-mosaic-environment';
 import { useMosaicRouter } from '../../hooks/use-mosaic-router';
 import { useMosaicSupportEmail } from '../../hooks/use-mosaic-support-email';
+import { loadSolanaWallets } from '../../hooks/use-solana-wallets';
 import { useErrorText, useLocale, useMessages } from '../../localization';
 import { save, SaveError, UNEXPECTED_ERROR } from '../../utils/errors';
 import type { AuthSessionPhase } from '../auth-flow/auth-flow.types';
@@ -89,8 +93,8 @@ export interface SignUpAttemptModel {
   startEnterpriseSso: (connectionId?: string) => Promise<SignUpEnterpriseConnectionsResult | undefined>;
   pendingReturn: 'sso' | 'email_link' | undefined;
   completeReturn: () => Promise<SignUpCreateResult | undefined>;
-  finalize: (sessionId?: string) => Promise<void>;
-  finalizeSignIn: (sessionId: string | undefined) => Promise<void>;
+  finalize: (created?: string | SignUpFutureResource) => Promise<void>;
+  finalizeSignIn: (signedIn: SignUpSignedInResult) => Promise<void>;
   reset: () => Promise<void>;
 }
 
@@ -118,18 +122,38 @@ export interface SignUpEnterpriseConnectionsResult {
   connections: readonly AuthProvider[];
 }
 
+export interface SignUpWalletsResult {
+  type: 'wallets';
+  wallets: readonly AuthProvider[];
+}
+
 export interface SignUpEmailLinkStatusResult {
   type: 'email_link_status';
   status: Exclude<AuthEmailLinkStatusValue, 'loading'>;
+}
+
+export interface SignUpSignedInResult {
+  type: 'signed_in';
+  /** Where sign-up handed the user to sign-in, which decides where they land and where a task opens. */
+  from: 'return' | 'wallet';
+  /** The completed sign-in, or the ID of the session the user is already signed in to. */
+  session: SignInFutureResource | string;
+}
+
+export interface SignUpSignedUpResult {
+  type: 'signed_up';
+  signUp: SignUpFutureResource;
 }
 
 export type SignUpCreateResult =
   | SignUpNextStep
   | { type: 'blocked'; details: AuthActionBlockedDetails }
   | SignUpEnterpriseConnectionsResult
+  | SignUpWalletsResult
   | SignUpEmailLinkStatusResult
   | { type: 'session'; sessionId: string }
-  | { type: 'signed_in'; sessionId: string | undefined };
+  | SignUpSignedInResult
+  | SignUpSignedUpResult;
 
 export type SignUpEmailLinkOutcome = { type: 'expired' } | { type: 'verified'; result: SignUpCreateResult };
 
@@ -162,6 +186,12 @@ export interface SignUpDetailsModel {
     strategy: OAuthStrategy,
     options: { legalAccepted?: boolean; continueSignUp: boolean },
   ) => Promise<SignUpCreateResult | undefined>;
+  web3Providers: Array<AuthProvider & { id: Web3Strategy; walletPicker?: 'solana' }>;
+  web3: (
+    strategy: Web3Strategy,
+    options: { legalAccepted?: boolean; walletName?: string },
+  ) => Promise<SignUpCreateResult | undefined>;
+  listWallets: () => Promise<SignUpWalletsResult>;
   inTicketSignUp: boolean;
   create: (values: SignUpDetailsValues, options?: { channel?: PhoneCodeChannel }) => Promise<SignUpCreateResult>;
   update: (values: SignUpDetailsValues) => Promise<SignUpNextStep>;
@@ -237,6 +267,8 @@ const SHOWN_RETURN_ERRORS: readonly string[] = [
   ERROR_CODES.USER_BANNED,
   ERROR_CODES.USER_DEACTIVATED,
 ];
+
+const WALLET_REJECTED = 4001;
 
 const TRANSFER_ROUTES: Partial<Record<SignInStatus, string>> = {
   needs_first_factor: '/factor-one',
@@ -335,6 +367,14 @@ export function ticketFromUrl(): string | undefined {
   return getClerkQueryParam('__clerk_ticket') || getClerkQueryParam('__clerk_invitation_token') || undefined;
 }
 
+function isNotFound(cause: unknown): boolean {
+  return isClerkAPIResponseError(cause) && cause.errors[0]?.code === ERROR_CODES.FORM_IDENTIFIER_NOT_FOUND;
+}
+
+function walletRejected(cause: unknown): boolean {
+  return typeof cause === 'object' && cause !== null && 'code' in cause && cause.code === WALLET_REJECTED;
+}
+
 async function run(call: () => Promise<{ error: ClerkError | null }>): Promise<void> {
   const { error } = await call();
   if (error) {
@@ -407,7 +447,13 @@ export function useSignUpModel({
 
   const next = (resource: SignUpFutureResource): SignUpNextStep => {
     const step = getSignUpNextStep(resource);
-    return step.type === 'fields' && !continueCanSatisfy(resource, providerIds) ? { type: 'unknown' } : step;
+    if (step.type === 'fields' && !continueCanSatisfy(resource, providerIds)) {
+      return { type: 'unknown' };
+    }
+    if (step.type === 'unknown' && resource.unverifiedFields.includes('web3_wallet')) {
+      return { type: 'start' };
+    }
+    return step;
   };
 
   const sessionPhase = (): AuthSessionPhase<SignUpTaskKey> => {
@@ -590,6 +636,72 @@ export function useSignUpModel({
       await router.navigate(destination);
     };
 
+  const completedSignIn = async (
+    resource: SignInFutureResource,
+    from: SignUpSignedInResult['from'],
+  ): Promise<SignUpSignedInResult | undefined> => {
+    if (resource.status !== 'complete') {
+      await router.navigate(buildURL({ base: signInUrl(), hashPath: transferRoute(resource) }, { stringify: true }));
+      return undefined;
+    }
+    return { type: 'signed_in', from, session: resource };
+  };
+
+  const web3Providers = inTicketSignUp
+    ? []
+    : userSettings.web3FirstFactors.flatMap(strategy => {
+        const known = WEB3_PROVIDERS.find(provider => provider.strategy === strategy);
+        if (!known) {
+          return [];
+        }
+        const { name, provider } = known;
+        return [
+          {
+            id: strategy,
+            name,
+            iconUrl: iconImageUrl(provider),
+            walletPicker: provider === 'solana' ? provider : undefined,
+          },
+        ];
+      });
+
+  const authenticateWithWeb3 = async (
+    strategy: Web3Strategy,
+    { legalAccepted, walletName }: { legalAccepted?: boolean; walletName?: string },
+  ): Promise<SignUpCreateResult | undefined> => {
+    const provider = WEB3_PROVIDERS.find(candidate => candidate.strategy === strategy);
+    const manager = clerk.__internal_moduleManager;
+    const client = clerk.client;
+    if (!provider || !manager || !client) {
+      throw new ClerkRuntimeError('This wallet provider is unavailable.', { code: 'web3_provider_unavailable' });
+    }
+    const { getWeb3Identifier, generateWeb3Signature } = createWeb3(manager);
+    const identifier = await getWeb3Identifier({ provider: provider.provider, walletName });
+    if (!identifier) {
+      throw new ClerkRuntimeError('A Web3 Wallet extension cannot be found. Please install one to continue.', {
+        code: 'web3_missing_identifier',
+      });
+    }
+    const wallet = { identifier, generateSignature: generateWeb3Signature, strategy, walletName };
+    const signedIn = await client.signIn.authenticateWithWeb3(wallet).catch((cause: unknown) => {
+      if (isNotFound(cause)) {
+        return undefined;
+      }
+      throw cause;
+    });
+    if (signedIn) {
+      return completedSignIn(signedIn.__internal_future, 'wallet');
+    }
+    const signedUp = await client.signUp.authenticateWithWeb3({
+      ...wallet,
+      unsafeMetadata,
+      legalAccepted: legalAccepted || undefined,
+    });
+    const created = signedUp.__internal_future;
+    const step = next(created);
+    return step.type === 'complete' ? { type: 'signed_up', signUp: created } : step;
+  };
+
   const step = next(signUp);
   const phoneChannel = signUp.verifications.phoneNumber.channel;
   const preferredPhoneChannel = (phoneNumber: string | undefined): PhoneCodeChannel | undefined => {
@@ -658,17 +770,11 @@ export function useSignUpModel({
         }
         if (signUp.isTransferable) {
           await run(() => signIn.create({ transfer: true }));
-          if (signIn.status !== 'complete') {
-            await router.navigate(
-              buildURL({ base: signInUrl(), hashPath: transferRoute(signIn) }, { stringify: true }),
-            );
-            return undefined;
-          }
-          return { type: 'signed_in', sessionId: undefined };
+          return completedSignIn(signIn, 'return');
         }
         const existingSession = signUp.existingSession?.sessionId;
         if (existingSession) {
-          return { type: 'signed_in', sessionId: existingSession };
+          return { type: 'signed_in', from: 'return', session: existingSession };
         }
         const failure = signUp.verifications.externalAccount.error;
         if (failure) {
@@ -685,26 +791,30 @@ export function useSignUpModel({
           });
         }
         if (returned.type === 'start' && session?.currentTask && !taskInFlow(session.currentTask)) {
-          return { type: 'signed_in', sessionId: session.id };
+          return { type: 'signed_in', from: 'return', session: session.id };
         }
         return returned;
       },
-      finalize: async sessionId => {
+      finalize: async created => {
         forgetTicket();
         const navigate = navigateAfter(afterSignUpUrl, { keepsTaskInFlow: true });
-        if (sessionId) {
-          await clerk.setActive({ session: sessionId, navigate });
+        if (typeof created === 'string') {
+          await clerk.setActive({ session: created, navigate });
           return;
         }
-        await run(() => signUp.finalize({ navigate }));
+        await run(() => (created ?? signUp).finalize({ navigate }));
       },
-      finalizeSignIn: async sessionId => {
-        const navigate = navigateAfter(afterSignInUrl, { keepsTaskInFlow: true });
-        if (sessionId) {
-          await clerk.setActive({ session: sessionId, navigate });
+      // As in legacy: a return opens a task under sign-up and lands after sign-in, and a wallet sends a task to sign-in and lands after sign-up.
+      finalizeSignIn: async ({ from, session }) => {
+        const navigate =
+          from === 'return'
+            ? navigateAfter(afterSignInUrl, { keepsTaskInFlow: true })
+            : navigateAfter(afterSignUpUrl, { keepsTaskInFlow: false });
+        if (typeof session === 'string') {
+          await clerk.setActive({ session, navigate });
           return;
         }
-        await run(() => signIn.finalize({ navigate }));
+        await run(() => session.finalize({ navigate }));
       },
       reset: () => {
         forgetTicket();
@@ -785,6 +895,27 @@ export function useSignUpModel({
         }
         await run(() => Promise.resolve(result));
         return undefined;
+      },
+      web3Providers,
+      listWallets: async () => ({
+        type: 'wallets',
+        wallets: (await loadSolanaWallets()).map(({ name, icon }) => ({ id: name, name, iconUrl: icon })),
+      }),
+      web3: async (strategy, options) => {
+        try {
+          return await authenticateWithWeb3(strategy, options);
+        } catch (cause) {
+          const blocked = isClerkAPIResponseError(cause) ? blockedBy(cause) : undefined;
+          if (blocked) {
+            return { type: 'blocked', details: blocked };
+          }
+          if (walletRejected(cause)) {
+            throw new ClerkRuntimeError('Web3 signature request was rejected by the user.', {
+              code: 'web3_signature_request_rejected',
+            });
+          }
+          throw cause;
+        }
       },
       alternativeChannels: phoneCodeChannels.flatMap(channel => {
         const provider = getAlternativePhoneCodeProviderData(channel);

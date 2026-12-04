@@ -47,7 +47,6 @@ export type SignUpScreen =
   | 'waitlist'
   | 'alternativePhone'
   | 'emailLinkStatus'
-  | 'wallets'
   | 'loading';
 
 export interface SignUpDetailsScreen {
@@ -121,6 +120,7 @@ export interface SignUpEnterpriseConnectionsScreen {
 
 export interface SignUpWalletsScreen {
   options: readonly AuthProvider[];
+  loading?: boolean;
   pendingWalletId?: string;
   isDisabled: boolean;
   globalErrorMessage?: string;

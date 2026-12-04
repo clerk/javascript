@@ -1,3 +1,4 @@
+import type { Web3Strategy } from '@clerk/shared/types';
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { onTestFinished } from 'vitest';
@@ -19,6 +20,36 @@ export function environment({ attributes, ...overrides }: FapiEnvironmentOverrid
     attributes: { email_address: { required: true }, password: { required: true }, ...attributes },
     ...overrides,
   });
+}
+
+export function web3Environment(
+  firstFactors: readonly Web3Strategy[] = ['web3_metamask_signature'],
+  { attributes: { web3_wallet: wallet, ...attributes } = {}, ...overrides }: FapiEnvironmentOverrides = {},
+) {
+  const base = environment({
+    attributes: { email_address: { enabled: false }, password: { enabled: false }, ...attributes },
+    ...overrides,
+  });
+  const { user_settings } = base;
+  return {
+    ...base,
+    user_settings: {
+      ...user_settings,
+      attributes: {
+        ...user_settings.attributes,
+        web3_wallet: {
+          ...user_settings.attributes.web3_wallet,
+          enabled: true,
+          required: true,
+          used_for_first_factor: true,
+          first_factors: [...firstFactors],
+          verifications: [...firstFactors],
+          verify_at_sign_up: true,
+          ...wallet,
+        },
+      },
+    },
+  };
 }
 
 export function minimumPasswordLength(min_length: number) {
@@ -65,6 +96,12 @@ export function RouteProbe() {
         onClick={() => write('/sign-up', ['enterprise-connections'])}
       >
         Open the enterprise connections route
+      </button>
+      <button
+        type='button'
+        onClick={() => write('/sign-up', ['choose-wallet'])}
+      >
+        Open the wallet chooser route
       </button>
     </>
   );
