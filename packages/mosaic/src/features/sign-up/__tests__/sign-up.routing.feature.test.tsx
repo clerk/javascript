@@ -13,10 +13,12 @@ import {
   emailField,
   enterCode,
   environment,
+  legacyNextStepRoute,
   passwordField,
   renderSignUp,
   submitStart,
   visitWithQuery,
+  watchForHeading,
 } from './sign-up.fixtures';
 
 const ACTIVATION = '/v1/client/sessions/:id/touch';
@@ -178,6 +180,26 @@ describe('opening a URL Clerk built with the route in its hash, in hash routing'
     expect(window.location.pathname).toBe('/app');
     expect(window.location.hash).toBe('#.sign-up=continue');
     expect(new URLSearchParams(window.location.search).get('sign_up_force_redirect_url')).toBe('/after');
+  });
+});
+
+describe('opening the continue route for a sign-up that needs fields and an email code, in path routing', () => {
+  it.each(['/sign-up/continue', '/sign-up#/continue'])('stays on continue at %s, as legacy does', async url => {
+    visitWithQuery(url);
+    const sawVerify = watchForHeading('Verify your email');
+    const { clerk } = await renderSignUp(
+      {
+        environment: environment({ attributes: { username: { enabled: true, required: true } } }),
+        client: { ...fapiClient(), sign_up: fapiSignUp({ email_address: EMAIL, has_password: true }) },
+      },
+      { routing: 'path', path: '/sign-up' },
+    );
+
+    expect(await screen.findByRole('heading', { name: 'Fill in missing fields' })).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: 'Username' })).toBeInTheDocument();
+    expect(window.location.pathname).toBe('/sign-up/continue');
+    expect(sawVerify()).toBe(false);
+    expect(await legacyNextStepRoute(clerk.client!.signUp)).toBe('continue');
   });
 });
 
