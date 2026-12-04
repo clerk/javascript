@@ -11,6 +11,7 @@ import { createLoadZxcvbn } from '@clerk/shared/internal/clerk-js/passwords/load
 import { createValidatePasswordStrength } from '@clerk/shared/internal/clerk-js/passwords/strength';
 import { runProtectCheck } from '@clerk/shared/internal/clerk-js/protectCheckRunner';
 import { getClerkQueryParam, removeClerkQueryParam } from '@clerk/shared/internal/clerk-js/queryParams';
+import { RedirectUrls } from '@clerk/shared/internal/clerk-js/redirectUrls';
 import type { ActiveIdentifier } from '@clerk/shared/internal/clerk-js/signUpFormFields';
 import {
   determineActiveFields,
@@ -50,12 +51,16 @@ import { useMosaicRouter } from '../../hooks/use-mosaic-router';
 import { useMosaicSupportEmail } from '../../hooks/use-mosaic-support-email';
 import { loadSolanaWallets } from '../../hooks/use-solana-wallets';
 import { useErrorText, useLocale, useMessages } from '../../localization';
+import type { UrlRoutingMode } from '../../routing/url-location';
+import type { RoutingMode } from '../../routing/use-mosaic-location';
+import { useReturnUrl } from '../../routing/use-router';
 import { save, SaveError, UNEXPECTED_ERROR } from '../../utils/errors';
 import { navigateAfter, taskUrlFor } from '../../utils/redirect';
 import type { AuthSessionPhase } from '../auth-flow/auth-flow.types';
 import { passwordError } from '../user-profile/user-profile-password-section/user-profile-password-errors';
 import { passwordFieldFeedback } from '../user-profile/user-profile-password-section/user-profile-password-feedback';
-import type { SignUpTaskKey } from './sign-up.routes';
+import type { SignUpReturnRoute, SignUpTaskKey } from './sign-up.routes';
+import { signUpRoutes } from './sign-up.routes';
 import type { SignUpFieldName, SignUpFields, SignUpLegalConsent } from './sign-up.types';
 import { continueCanSatisfy, continueFields, missesEitherIdentifier, signUpFieldOrder } from './sign-up.utils';
 
@@ -76,6 +81,7 @@ export type SignUpPrefill = Required<
 >;
 
 export interface SignUpModelOptions {
+  routing: RoutingMode;
   initialValues?: SignUpInitialValues;
   unsafeMetadata?: SignUpUnsafeMetadata;
   showOptionalFields?: boolean;
@@ -90,8 +96,8 @@ export interface SignUpAttemptModel {
   redeemTicket: () => Promise<{ result: SignUpCreateResult; emailAddress: string }>;
   forgetTicket: () => void;
   startEnterpriseSso: (connectionId?: string) => Promise<SignUpEnterpriseConnectionsResult | undefined>;
-  pendingReturn: 'sso' | 'email_link' | undefined;
   completeReturn: () => Promise<SignUpCreateResult | undefined>;
+  completeEmailLink: () => SignUpCreateResult;
   finalize: (created?: string | SignUpFutureResource) => Promise<void>;
   finalizeSignIn: (signedIn: SignUpSignedInResult) => Promise<void>;
   reset: () => Promise<void>;
@@ -232,14 +238,7 @@ const DETAILS_FIELDS = [...signUpFieldOrder, 'legalAccepted'] as const;
 const PREFILL_NAMES = ['emailAddress', 'phoneNumber', 'username', 'firstName', 'lastName'] as const;
 
 const CLERK_PARAM_PREFIX = '__clerk_';
-const RETURN_PARAM = '__clerk_mosaic_sign_up';
 const ENTERPRISE_CONNECTION_REQUIRED = 'enterprise_connection_id_is_required_with_multiple_connections';
-const SSO_RETURN = 'sso-callback';
-const EMAIL_LINK_RETURN = 'verify';
-const RETURNS: Partial<Record<string, SignUpAttemptModel['pendingReturn']>> = {
-  [SSO_RETURN]: 'sso',
-  [EMAIL_LINK_RETURN]: 'email_link',
-};
 const EMAIL_LINK_STATUSES: Partial<Record<string, SignUpEmailLinkStatusResult['status']>> = {
   expired: 'expired',
   client_mismatch: 'client-mismatch',
@@ -279,23 +278,19 @@ function transferRoute(signIn: Pick<SignInFutureResource, 'status' | 'protectChe
   return signIn.protectCheck ? '/protect-check' : (TRANSFER_ROUTES[signIn.status] ?? '');
 }
 
-function callbackUrl(marker: typeof SSO_RETURN | typeof EMAIL_LINK_RETURN): string {
-  const url = new URL(window.location.href);
+function withRedirectParams(routeUrl: string, routing: UrlRoutingMode, redirectParams: URLSearchParams): string {
+  const url = new URL(routeUrl);
+  if (routing === 'path') {
+    url.search = redirectParams.toString();
+    return url.toString();
+  }
   for (const name of [...url.searchParams.keys()]) {
     if (name.startsWith(CLERK_PARAM_PREFIX)) {
       url.searchParams.delete(name);
     }
   }
-  url.searchParams.set(RETURN_PARAM, marker);
+  redirectParams.forEach((value, name) => url.searchParams.set(name, value));
   return url.toString();
-}
-
-function forgetReturn(): void {
-  const url = new URL(window.location.href);
-  if (url.searchParams.has(RETURN_PARAM)) {
-    url.searchParams.delete(RETURN_PARAM);
-    window.history.replaceState(window.history.state, '', url);
-  }
 }
 
 function continueProviders<T extends AuthProvider & { id: OAuthStrategy }>(
@@ -381,6 +376,7 @@ async function run(call: () => Promise<{ error: ClerkError | null }>): Promise<v
 }
 
 export function useSignUpModel({
+  routing,
   initialValues = {},
   unsafeMetadata,
   showOptionalFields = false,
@@ -390,6 +386,7 @@ export function useSignUpModel({
   const clerk = useClerk();
   const environment = useMosaicEnvironment();
   const router = useMosaicRouter();
+  const routeUrl = useReturnUrl<typeof signUpRoutes>();
   const supportEmail = useMosaicSupportEmail();
   const { signUp } = __internal_useClerkSignal('signUp');
   const { signIn } = __internal_useClerkSignal('signIn');
@@ -401,7 +398,6 @@ export function useSignUpModel({
   const errorText = useErrorText();
   const query = router.getSearchParams();
   const returnUrl = query.get('redirect_url') ?? undefined;
-  const returning = RETURNS[query.get(RETURN_PARAM) ?? ''];
   const afterSignUpUrl = clerk.buildAfterSignUpUrl({ params: query });
   const afterSignInUrl = clerk.buildAfterSignInUrl({ params: query });
   const signInUrl = () => clerk.buildSignInUrl(returnUrl ? { redirectUrl: returnUrl } : undefined);
@@ -591,7 +587,32 @@ export function useSignUpModel({
     return { outcome, cancel };
   };
 
-  const completeEmailLinkReturn = (): SignUpCreateResult => {
+  const callbackUrl = (route: SignUpReturnRoute): string => {
+    const redirectParams = new RedirectUrls(
+      {
+        signInForceRedirectUrl: clerk.__internal_getOption('signInForceRedirectUrl'),
+        signInFallbackRedirectUrl: clerk.__internal_getOption('signInFallbackRedirectUrl'),
+        signUpForceRedirectUrl: clerk.__internal_getOption('signUpForceRedirectUrl'),
+        signUpFallbackRedirectUrl: clerk.__internal_getOption('signUpFallbackRedirectUrl'),
+        allowedRedirectOrigins: clerk.__internal_getOption('allowedRedirectOrigins'),
+      },
+      {},
+      query,
+    ).toSearchParams();
+    if (routing !== 'virtual') {
+      return withRedirectParams(routeUrl(route), routing, redirectParams);
+    }
+    const search = redirectParams.toString();
+    return buildURL(
+      {
+        base: clerk.__internal_getOption('signUpUrl') || displayConfig.signUpUrl,
+        hash: `/${signUpRoutes[route]}${search && `?${search}`}`,
+      },
+      { stringify: true },
+    );
+  };
+
+  const completeEmailLink = (): SignUpCreateResult => {
     const status = getClerkQueryParam('__clerk_status');
     const createdSessionId = getClerkQueryParam('__clerk_created_session');
     removeClerkQueryParam('__clerk_status');
@@ -714,7 +735,7 @@ export function useSignUpModel({
         const result = await signUp.sso({
           strategy: 'enterprise_sso',
           enterpriseConnectionId: connectionId,
-          redirectCallbackUrl: callbackUrl(SSO_RETURN),
+          redirectCallbackUrl: callbackUrl('ssoCallback'),
           redirectUrl: afterSignUpUrl,
         });
         const needsConnection =
@@ -739,12 +760,7 @@ export function useSignUpModel({
         }
         return undefined;
       },
-      pendingReturn: returning,
       completeReturn: async () => {
-        forgetReturn();
-        if (returning === 'email_link') {
-          return completeEmailLinkReturn();
-        }
         const returned = next(signUp);
         if (returned.type === 'protect') {
           return returned;
@@ -776,6 +792,7 @@ export function useSignUpModel({
         }
         return returned;
       },
+      completeEmailLink,
       finalize: async created => {
         forgetTicket();
         const navigate = afterActivation(afterSignUpUrl, { keepsTaskInFlow: true });
@@ -865,7 +882,7 @@ export function useSignUpModel({
         }
         const result = await target.sso({
           strategy,
-          redirectCallbackUrl: callbackUrl(SSO_RETURN),
+          redirectCallbackUrl: callbackUrl('ssoCallback'),
           redirectUrl: afterSignUpUrl,
           unsafeMetadata,
           legalAccepted: legalAccepted || undefined,
@@ -979,8 +996,7 @@ export function useSignUpModel({
       emailLink: verifiesEmailByLink
         ? {
             target: signUp.emailAddress ?? '',
-            send: () =>
-              run(() => signUp.verifications.sendEmailLink({ verificationUrl: callbackUrl(EMAIL_LINK_RETURN) })),
+            send: () => run(() => signUp.verifications.sendEmailLink({ verificationUrl: callbackUrl('verify') })),
             wait: waitForEmailLink,
           }
         : undefined,

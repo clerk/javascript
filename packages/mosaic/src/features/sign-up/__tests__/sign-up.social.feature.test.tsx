@@ -40,8 +40,14 @@ const GOOGLE = {
   logo_url: null,
 };
 
+const TEST_PAGE = window.location.pathname;
+
+const PATH_ROUTING = { routing: 'path', path: '/sign-up' } as const;
+
+const DASHBOARD = encodeURIComponent(`${window.location.origin}/dashboard`);
+
 afterEach(() => {
-  window.history.replaceState(null, '', window.location.pathname);
+  window.history.replaceState(null, '', TEST_PAGE);
 });
 
 function socialEnvironment(overrides: FapiEnvironmentOverrides = {}) {
@@ -55,7 +61,7 @@ async function startWithGoogle(
   seed: FakeFapiSeed,
   options?: Parameters<typeof renderWithClerk>[1],
   provider: RegExp = /Google/,
-  ui: ReactElement = <SignUp />,
+  ui: ReactElement = <SignUp {...PATH_ROUTING} />,
 ) {
   const fapi = serveFapi({ environment: socialEnvironment(), ...seed });
   const first = await renderWithClerk(ui, options);
@@ -70,7 +76,7 @@ async function returnFromGoogle(
   fapi: ReturnType<typeof serveFapi>,
   first: Awaited<ReturnType<typeof renderWithClerk>>,
   options?: Parameters<typeof renderWithClerk>[1],
-  ui: ReactElement = <SignUp />,
+  ui: ReactElement = <SignUp {...PATH_ROUTING} />,
 ) {
   const started = [...fapi.signUp.creations, ...fapi.signUp.updates].filter(body => body.has('redirect_url'));
   const callback = new URL(started.at(-1)?.get('redirect_url') ?? '');
@@ -123,6 +129,27 @@ describe('starting with a social provider', () => {
       expect(fapi.signUp.creations[0].get('strategy')).toBe('oauth_google');
       expect(fapi.signUp.creations[0].get('redirect_url')).toBeTruthy();
       expect(new URL(fapi.signUp.creations[0].get('action_complete_redirect_url') ?? '').pathname).toBe(pathname);
+    },
+  );
+
+  it.each([
+    { signUpUrl: undefined, base: `${window.location.origin}/sign-up` },
+    { signUpUrl: 'https://accounts.example.com/sign-up', base: 'https://accounts.example.com/sign-up' },
+  ])(
+    'starts Google with a callback to the sso-callback route of the sign-up URL $signUpUrl, in virtual routing',
+    async ({ signUpUrl, base }) => {
+      window.history.replaceState(null, '', `${TEST_PAGE}?redirect_url=%2Fdashboard`);
+
+      const { fapi } = await startWithGoogle(
+        {},
+        { signUpUrl, signUpFallbackRedirectUrl: '/welcome' },
+        /Google/,
+        <SignUp />,
+      );
+
+      expect(fapi.signUp.creations[0].get('redirect_url')).toBe(
+        `${base}#/sso-callback?sign_up_fallback_redirect_url=${encodeURIComponent(`${window.location.origin}/welcome`)}&redirect_url=${DASHBOARD}`,
+      );
     },
   );
 
@@ -269,7 +296,7 @@ describe('coming back from the provider', () => {
     const { navigate } = await returnFromGoogle(fapi, first);
 
     expect(await screen.findByRole('heading', { name: 'Fill in missing fields' })).toBeInTheDocument();
-    expect(window.location.search).not.toContain('__clerk_mosaic_sign_up');
+    expect(window.location.pathname).toBe('/sign-up/continue');
     expect(screen.queryByRole('button', { name: /Google/ })).toBeNull();
     expect(screen.queryByLabelText('Password')).toBeNull();
 
@@ -302,99 +329,99 @@ describe('coming back from the provider', () => {
   });
 
   it.each([
-    { routing: 'path', page: '/sign-up', props: { routing: 'path', path: '/sign-up' } },
-    { routing: 'hash', page: '/app', props: { routing: 'hash' } },
-    { routing: 'query', page: '/app', props: { routing: 'query' } },
-  ] as const)('comes back to the sign-up page and completes, in $routing routing', async ({ page, props }) => {
-    visitWithQuery(page);
-    const { fapi, first } = await startWithGoogle(
-      {
-        environment: socialEnvironment({ attributes: { username: { enabled: true, required: true } } }),
-        signUp: { oauth: { oauth_google: { emailAddress: EMAIL } } },
-      },
-      undefined,
-      /Google/,
-      <SignUp {...props} />,
-    );
-
-    const { navigate } = await returnFromGoogle(fapi, first, undefined, <SignUp {...props} />);
-
-    expect(await screen.findByRole('heading', { name: 'Fill in missing fields' })).toBeInTheDocument();
-    expect(window.location.pathname).toBe(props.routing === 'path' ? '/sign-up/continue' : page);
-    expect(window.location.search).not.toContain('__clerk_mosaic_sign_up');
-    const user = userEvent.setup();
-    await user.type(screen.getByRole('textbox', { name: 'Username' }), 'alice');
-    await user.click(continueButton());
-
-    await waitFor(() => expect(navigate).toHaveBeenCalled());
-    expect(fapi.signUp.creations).toHaveLength(1);
-    expect(fapi.signUp.updates.at(-1)?.get('username')).toBe('alice');
-    expect(fapi.client.sessions).toHaveLength(1);
-  });
-
-  it.each([
-    { routing: 'virtual', page: '/app', props: {} },
-    { routing: 'path', page: '/sign-up/continue', props: { routing: 'path', path: '/sign-up' } },
+    {
+      routing: 'path',
+      page: '/sign-up',
+      props: PATH_ROUTING,
+      callback: `/sign-up/sso-callback?redirect_url=${DASHBOARD}`,
+    },
+    {
+      routing: 'hash',
+      page: '/app',
+      props: { routing: 'hash' },
+      callback: `/app?redirect_url=${DASHBOARD}#.sign-up=sso-callback`,
+    },
+    {
+      routing: 'query',
+      page: '/app',
+      props: { routing: 'query' },
+      callback: `/app?redirect_url=${DASHBOARD}&.sign-up=sso-callback`,
+    },
   ] as const)(
-    'comes back to the continue route it left from and completes, in $routing routing',
-    async ({ page, props }) => {
-      visitWithQuery(page);
-      const fapi = serveFapi({
-        environment: socialEnvironment({ attributes: { username: { enabled: true, required: true } } }),
-        client: {
-          ...fapiClient(),
-          sign_up: fapiSignUp({
-            email_address: EMAIL,
-            has_password: true,
-            verifications: {
-              ...fapiSignUp().verifications!,
-              email_address: {
-                ...fapiSignUp().verifications!.email_address,
-                ...fapiVerification('email_code', { status: 'verified' }),
-                next_action: '',
-              },
-            },
-          }),
+    'comes back to the sign-up page and completes, in $routing routing',
+    async ({ page, props, callback }) => {
+      visitWithQuery(`${page}?redirect_url=%2Fdashboard`);
+      const { fapi, first } = await startWithGoogle(
+        {
+          environment: socialEnvironment({ attributes: { username: { enabled: true, required: true } } }),
+          signUp: { oauth: { oauth_google: { emailAddress: EMAIL } } },
         },
-        signUp: { oauth: { oauth_google: { emailAddress: EMAIL } } },
-      });
-      const first = await renderWithClerk(
-        <>
-          <SignUp {...props} />
-          <RouteProbe />
-        </>,
-      );
-      const leave = vi.spyOn(first.clerk, '__internal_windowNavigate').mockImplementation(() => {});
-      const user = userEvent.setup();
-      if (props.routing === undefined) {
-        await screen.findByRole('heading', { name: 'Create your account' });
-        await user.click(screen.getByRole('button', { name: 'Open the continue route' }));
-      }
-      await screen.findByRole('heading', { name: 'Fill in missing fields' });
-      await user.click(screen.getByRole('button', { name: /Google/ }));
-      await waitFor(() => expect(leave).toHaveBeenCalled());
-
-      const { navigate } = await returnFromGoogle(
-        fapi,
-        first,
-        { signUpFallbackRedirectUrl: '/welcome' },
+        undefined,
+        /Google/,
         <SignUp {...props} />,
       );
 
+      expect(fapi.signUp.creations[0].get('redirect_url')).toBe(`${window.location.origin}${callback}`);
+
+      const { navigate } = await returnFromGoogle(fapi, first, undefined, <SignUp {...props} />);
+
       expect(await screen.findByRole('heading', { name: 'Fill in missing fields' })).toBeInTheDocument();
-      expect(screen.queryByRole('button', { name: /Google/ })).toBeNull();
+      expect(window.location.pathname).toBe(props.routing === 'path' ? '/sign-up/continue' : page);
+      expect(window.location.href).not.toContain('sso-callback');
+      const user = userEvent.setup();
       await user.type(screen.getByRole('textbox', { name: 'Username' }), 'alice');
       await user.click(continueButton());
 
-      await waitFor(() => expect(navigate).toHaveBeenCalledWith(expect.stringContaining('/welcome')));
-      expect(fapi.signUp.creations).toHaveLength(0);
-      expect(fapi.signUp.updates.map(update => update.get('strategy') ?? update.get('username'))).toEqual([
-        'oauth_google',
-        'alice',
-      ]);
+      await waitFor(() => expect(navigate).toHaveBeenCalled());
+      expect(fapi.signUp.creations).toHaveLength(1);
+      expect(fapi.signUp.updates.at(-1)?.get('username')).toBe('alice');
       expect(fapi.client.sessions).toHaveLength(1);
     },
   );
+
+  it('comes back from a Google sign-up started on the continue route and completes', async () => {
+    visitWithQuery('/sign-up/continue');
+    const fapi = serveFapi({
+      environment: socialEnvironment({ attributes: { username: { enabled: true, required: true } } }),
+      client: {
+        ...fapiClient(),
+        sign_up: fapiSignUp({
+          email_address: EMAIL,
+          has_password: true,
+          verifications: {
+            ...fapiSignUp().verifications!,
+            email_address: {
+              ...fapiSignUp().verifications!.email_address,
+              ...fapiVerification('email_code', { status: 'verified' }),
+              next_action: '',
+            },
+          },
+        }),
+      },
+      signUp: { oauth: { oauth_google: { emailAddress: EMAIL } } },
+    });
+    const first = await renderWithClerk(<SignUp {...PATH_ROUTING} />);
+    const leave = vi.spyOn(first.clerk, '__internal_windowNavigate').mockImplementation(() => {});
+    const user = userEvent.setup();
+    await screen.findByRole('heading', { name: 'Fill in missing fields' });
+    await user.click(screen.getByRole('button', { name: /Google/ }));
+    await waitFor(() => expect(leave).toHaveBeenCalled());
+
+    const { navigate } = await returnFromGoogle(fapi, first, { signUpFallbackRedirectUrl: '/welcome' });
+
+    expect(await screen.findByRole('heading', { name: 'Fill in missing fields' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Google/ })).toBeNull();
+    await user.type(screen.getByRole('textbox', { name: 'Username' }), 'alice');
+    await user.click(continueButton());
+
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith(expect.stringContaining('/welcome')));
+    expect(fapi.signUp.creations).toHaveLength(0);
+    expect(fapi.signUp.updates.map(update => update.get('strategy') ?? update.get('username'))).toEqual([
+      'oauth_google',
+      'alice',
+    ]);
+    expect(fapi.client.sessions).toHaveLength(1);
+  });
 
   it('shows what went wrong at Google on the start form', async () => {
     const { fapi, first } = await startWithGoogle({
@@ -407,7 +434,7 @@ describe('coming back from the provider', () => {
 
     expect(await screen.findByText('You did not grant access to your account.')).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Create your account' })).toBeInTheDocument();
-    expect(window.location.search).not.toContain('__clerk_mosaic_sign_up');
+    expect(window.location.pathname).toBe('/sign-up');
   });
 
   it('shows a generic error when Google returns one that is not meant for users', async () => {
@@ -461,7 +488,7 @@ describe('coming back from the provider', () => {
     expect(await screen.findByRole('heading', { name: 'Request blocked' })).toBeInTheDocument();
     expect(screen.getByText('Contact support.')).toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'Create your account' })).toBeNull();
-    expect(window.location.search).not.toContain('__clerk_mosaic_sign_up');
+    expect(window.location.pathname).toBe('/sign-up');
   });
 
   it('keeps the loading screen up until it leaves for the task route when Google finished the sign-up with a task sign-up does not show', async () => {
@@ -538,7 +565,7 @@ describe('coming back with an account that already has a user', () => {
     },
   );
 
-  it('signs in instead when sign-up opens again without the marker before the transfer ran', async () => {
+  it('signs in instead when sign-up opens again off the sso-callback route before the transfer ran', async () => {
     const { fapi, first } = await startWithGoogle({
       signUp: { oauth: { oauth_google: { existingUser: { emailAddress: EMAIL } } } },
     });
