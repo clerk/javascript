@@ -4,6 +4,7 @@ import { useMergeRefs } from '@floating-ui/react';
 import * as stylex from '@stylexjs/stylex';
 import React from 'react';
 
+import { useSpinDelay } from '../../hooks/use-spin-delay';
 import type { OtpProps as PrimitiveOtpProps } from '../../primitives/otp';
 import { Otp as Primitive } from '../../primitives/otp';
 import { autoUpdate } from '../../primitives/utils/dom';
@@ -180,6 +181,9 @@ export const Otp = React.forwardRef<HTMLInputElement, OtpProps>(function MosaicO
   const required = fieldProps?.required ?? requiredProp;
   const ariaInvalid = fieldProps?.['aria-invalid'] ?? ariaInvalidProp;
   const status = statusProp ?? (ariaInvalid === true || ariaInvalid === 'true' ? 'error' : 'neutral');
+  const focusableWhenDisabled = Boolean(fieldProps?.focusableWhenDisabled);
+  const pending = disabled && focusableWhenDisabled;
+  const slowCheck = useSpinDelay(pending || null) !== null;
   const [seenStatus, setSeenStatus] = React.useState(status);
   const [rejected, setRejected] = React.useState(false);
   if (status !== seenStatus) {
@@ -192,12 +196,12 @@ export const Otp = React.forwardRef<HTMLInputElement, OtpProps>(function MosaicO
       {...rest}
       length={length}
       disabled={disabled}
-      focusableWhenDisabled={fieldProps?.focusableWhenDisabled}
+      focusableWhenDisabled={focusableWhenDisabled}
       required={required}
       data-rejected={rejected ? '' : undefined}
       id={fieldProps?.id ?? id}
       {...mergeStyleProps(
-        themeProps('otp', { status, size, disabled }),
+        themeProps('otp', { status, size, disabled, pending }),
         stylex.props(reset.base, styles.root, styles.rejected, xstyle),
       )}
       aria-labelledby={fieldProps?.['aria-labelledby'] ?? ariaLabelledBy}
@@ -207,7 +211,7 @@ export const Otp = React.forwardRef<HTMLInputElement, OtpProps>(function MosaicO
         status={status}
         size={size}
         groupSize={groupSize}
-        dimmed={disabled && !fieldProps?.focusableWhenDisabled}
+        dimmed={(disabled && !focusableWhenDisabled) || slowCheck}
         firstSlotRef={ref}
       />
     </Primitive.Root>

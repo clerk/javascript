@@ -3,7 +3,7 @@ import type { OtpProps, OtpStatus } from '@clerk/mosaic/components/otp';
 import { Otp } from '@clerk/mosaic/components/otp';
 import { space } from '@clerk/mosaic/tokens.stylex';
 import * as stylex from '@stylexjs/stylex';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import type { StoryMeta } from '@/lib/types';
 
@@ -31,6 +31,7 @@ export const meta: StoryMeta = {
 };
 
 const CORRECT_DIGITS = '12345678';
+const CHECK_DELAY_MS = 800;
 
 const styles = stylex.create({
   codeField: {
@@ -52,22 +53,31 @@ function knobsAsProps(props: Record<string, unknown>) {
 }
 
 export function Default(props: Record<string, unknown>) {
-  const { status: statusKnob, length: lengthKnob, ...rest } = knobsAsProps(props);
+  const { length: lengthKnob, ...rest } = knobsAsProps(props);
   const length = Number(lengthKnob ?? 6);
+  return (
+    <CodePlayground
+      key={length}
+      {...rest}
+      length={length}
+    />
+  );
+}
+
+function CodePlayground({ status: statusKnob, length, ...rest }: OtpProps) {
   const correctCode = CORRECT_DIGITS.slice(0, length);
   const [value, setValue] = useState('');
   const [result, setResult] = useState<OtpStatus>('neutral');
-  const [seenLength, setSeenLength] = useState(length);
-  if (length !== seenLength) {
-    setSeenLength(length);
-    setValue('');
-    setResult('neutral');
-  }
+  const [checking, setChecking] = useState(false);
+  const check = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(check.current), []);
   const status = statusKnob && statusKnob !== 'neutral' ? statusKnob : result;
 
   return (
     <Field.Root
       invalid={status === 'error'}
+      disabled={checking}
+      focusableWhenDisabled
       xstyle={styles.codeField}
     >
       <Otp
@@ -81,7 +91,13 @@ export function Default(props: Record<string, unknown>) {
           setValue(next);
           setResult('neutral');
         }}
-        onComplete={code => setResult(code === correctCode ? 'success' : 'error')}
+        onComplete={code => {
+          setChecking(true);
+          check.current = window.setTimeout(() => {
+            setChecking(false);
+            setResult(code === correctCode ? 'success' : 'error');
+          }, CHECK_DELAY_MS);
+        }}
       />
       <Field.Message>
         <Field.Error>{status === 'error' ? 'Incorrect code. Try again.' : undefined}</Field.Error>
@@ -129,6 +145,21 @@ export function Error() {
       <Field.Message>
         <Field.Error>Incorrect code</Field.Error>
       </Field.Message>
+    </Field.Root>
+  );
+}
+
+export function Pending() {
+  return (
+    <Field.Root
+      disabled
+      focusableWhenDisabled
+      xstyle={styles.stack}
+    >
+      <Otp
+        defaultValue='123456'
+        aria-label='Verification code'
+      />
     </Field.Root>
   );
 }

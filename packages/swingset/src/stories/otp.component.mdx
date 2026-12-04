@@ -9,7 +9,7 @@ import * as OtpStories from './otp.component.stories';
   storyModule={OtpStories}
 />
 
-Type `123456` (or `12345678` at length 8) to pass. Any other code shakes the row.
+Type `123456` (or `12345678` at length 8) to pass. Each code is checked after a short delay, like a real server, and any other code shakes the row.
 
 ## Props
 
@@ -95,6 +95,15 @@ Inside a `Field.Root`, the field's `disabled`, `required`, and `invalid` flow in
 
 <Story
   name='Error'
+  storyModule={OtpStories}
+/>
+
+### Pending
+
+While a code is checked, the field is disabled but stays focusable. If the check takes longer than a moment, the boxes dim until it finishes, so a quick check never flashes.
+
+<Story
+  name='Pending'
   storyModule={OtpStories}
 />
 

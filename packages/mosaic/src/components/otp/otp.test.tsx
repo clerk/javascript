@@ -324,7 +324,8 @@ describe('Mosaic Otp', () => {
     expect(group).not.toHaveAttribute('data-rejected');
   });
 
-  it('keeps the focus ring on a field that is only waiting on a check', () => {
+  it('dims only once a check outlasts the spin delay, so a quick check never flashes', () => {
+    vi.useFakeTimers();
     render(
       <Field.Root
         disabled
@@ -336,8 +337,16 @@ describe('Mosaic Otp', () => {
         />
       </Field.Root>,
     );
+    const ring = () => document.querySelector('.cl-otp > [aria-hidden]');
 
     act(() => slots()[0].focus());
-    expect(document.querySelector('.cl-otp > [aria-hidden]')).toHaveAttribute('data-visible');
+    expect(screen.getByRole('group', { name: 'Code' })).toHaveAttribute('data-pending');
+    expect(ring()).toHaveAttribute('data-visible');
+
+    act(() => {
+      vi.advanceTimersByTime(200);
+    });
+    expect(ring()).not.toHaveAttribute('data-visible');
+    vi.useRealTimers();
   });
 });
