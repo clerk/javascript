@@ -333,6 +333,19 @@ describe('changing the channel or the number from the WhatsApp code screen', () 
     expect(await screen.findByRole('heading', { name: 'Create your account' })).toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: /with WhatsApp/ })).toBeNull();
   });
+
+  it('returns to the main form when the user gets back to the start route without pressing Edit', async () => {
+    const { user } = await renderSignUpWithRouteProbe({ environment: phoneEnvironment() });
+
+    await user.click(await screen.findByRole('button', { name: /WhatsApp/ }));
+    await user.type(await screen.findByRole('textbox', { name: 'WhatsApp phone number' }), '5555550123');
+    await user.click(continueButton());
+    await codeSent();
+    await user.click(screen.getByRole('button', { name: 'Open the start route' }));
+
+    expect(await screen.findByRole('heading', { name: 'Create your account' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: /with WhatsApp/ })).toBeNull();
+  });
 });
 
 describe('resending the phone code', () => {

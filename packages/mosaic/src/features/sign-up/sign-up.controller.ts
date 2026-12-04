@@ -213,6 +213,15 @@ export function useSignUpController(
     onNext: next,
     onSignIn: navigation.goToSignIn,
   });
+  // The WhatsApp phone screen sits on the start route, so a channel picked there ends when the route leaves it.
+  const lastRoute = useRef(correctedRoute);
+  useEffect(() => {
+    const left = lastRoute.current;
+    lastRoute.current = correctedRoute;
+    if (left === 'start' && correctedRoute !== 'start') {
+      details.leaveChannel();
+    }
+  });
   const verify = {
     onNext: next,
     isPending: isHolding,
