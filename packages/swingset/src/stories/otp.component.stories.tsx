@@ -1,7 +1,8 @@
 import { Field } from '@clerk/mosaic/components/field';
-import type { OtpProps } from '@clerk/mosaic/components/otp';
+import type { OtpProps, OtpStatus } from '@clerk/mosaic/components/otp';
 import { Otp } from '@clerk/mosaic/components/otp';
 import * as stylex from '@stylexjs/stylex';
+import { useState } from 'react';
 
 import type { StoryMeta } from '@/lib/types';
 
@@ -26,7 +27,16 @@ export const meta: StoryMeta = {
   },
 };
 
+const CORRECT_CODE = '123456';
+
 const styles = stylex.create({
+  codeField: {
+    alignContent: 'start',
+    display: 'grid',
+    gap: 8,
+    justifyItems: 'start',
+    minHeight: 80,
+  },
   stack: {
     display: 'grid',
     gap: 8,
@@ -39,11 +49,31 @@ function knobsAsProps(props: Record<string, unknown>) {
 }
 
 export function Default(props: Record<string, unknown>) {
+  const { status: statusKnob, ...rest } = knobsAsProps(props);
+  const [value, setValue] = useState('');
+  const [result, setResult] = useState<OtpStatus>('neutral');
+  const status = statusKnob && statusKnob !== 'neutral' ? statusKnob : result;
+
   return (
-    <Otp
-      {...knobsAsProps(props)}
-      aria-label='Verification code'
-    />
+    <Field.Root
+      invalid={status === 'error'}
+      xstyle={styles.codeField}
+    >
+      <Otp
+        {...rest}
+        aria-label='Verification code'
+        value={value}
+        status={status}
+        onValueChange={next => {
+          setValue(next);
+          setResult('neutral');
+        }}
+        onComplete={code => setResult(code === CORRECT_CODE ? 'success' : 'error')}
+      />
+      <Field.Message>
+        <Field.Error>{status === 'error' ? 'Incorrect code. Try again.' : undefined}</Field.Error>
+      </Field.Message>
+    </Field.Root>
   );
 }
 
