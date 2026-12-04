@@ -57,7 +57,7 @@ export function BadgedAvatar({ name, imageUrl, badge, size }: SwitcherBadgedAvat
       <RowAvatar
         name={name}
         imageUrl={imageUrl}
-        shape='square'
+        shape='circle'
         size='fit'
         xstyle={styles.lead}
       />
@@ -65,7 +65,7 @@ export function BadgedAvatar({ name, imageUrl, badge, size }: SwitcherBadgedAvat
         <RowAvatar
           name={badge.name}
           imageUrl={badge.imageUrl}
-          shape='circle'
+          shape='square'
           size='fit'
           xstyle={styles.badgeAvatar}
         />

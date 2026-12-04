@@ -27,8 +27,8 @@ import type { SwitcherData, SwitcherMode } from './switcher.types';
  * app's own rows join. An
  * organization is managed and invited to, an account is managed, and signed out of at the foot. A
  * combined surface leads with the account until an organization is active. Then it leads with the
- * organization, badged with the account, invites to it, and its Settings opens onto both the
- * organization's settings and the account's.
+ * organization, shown as the account marked with the organization's avatar, invites to it, and its
+ * Settings opens onto both the organization's settings and the account's.
  */
 
 /** The three places an action can land. Which of them a mode fills varies. */
@@ -38,7 +38,7 @@ export type SwitcherAction =
   | 'addAccount'
   | 'createOrganization'
   | 'inviteMembers'
-  /** Settings. Manages the lead's organization and, where it badges the account, the account too. */
+  /** Settings. Manages the lead's organization and, where it carries the account's avatar, the account too. */
   | 'settings'
   | 'signOut'
   /** The flyout of signed-in accounts, adding one, and signing out of all of them. */
@@ -96,8 +96,8 @@ const modes = {
  */
 export interface SwitcherLayout {
   lead: SwitcherLead;
-  /** The organization lead is badged with the user, and its gear manages both. */
-  userBadge: boolean;
+  /** The organization lead is shown as the user, marked with the organization, and its gear manages both. */
+  showsUser: boolean;
   /** The organization rows: the personal account, the organizations, and what is on offer. */
   showOrganizations: boolean;
   /** What each slot carries, in the order it renders. */
@@ -130,7 +130,7 @@ export function resolveSwitcherLayout(mode: SwitcherMode, data: SwitcherData): S
 
   return {
     lead,
-    userBadge: mode === 'combined' && lead === 'organization',
+    showsUser: mode === 'combined' && lead === 'organization',
     showOrganizations: declared.organizations !== false && hasOrganizations,
     actions: {
       organizationsFooter: [...organizationsFooter],

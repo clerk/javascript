@@ -61,6 +61,21 @@ export const styles = stylex.create({
     maxWidth: '12rem',
   },
 
+  triggerContent: {
+    display: 'flex',
+    flexDirection: 'column',
+    textAlign: 'start',
+    minWidth: 0,
+  },
+
+  triggerDescription: {
+    color: colorVars['--cl-color-foreground-secondary'],
+    fontSize: typeScaleVars['--cl-text-xs-size'],
+    fontWeight: fontWeightVars['--cl-font-normal'],
+    lineHeight: typeScaleVars['--cl-text-xs-leading'],
+    maxWidth: '12rem',
+  },
+
   triggerCaret: {
     '--_cl-icon-color': colorVars['--cl-color-foreground-secondary'],
     marginInline: space['1'],

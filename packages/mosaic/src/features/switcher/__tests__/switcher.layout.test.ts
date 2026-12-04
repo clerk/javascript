@@ -51,7 +51,7 @@ describe('resolveSwitcherLayout, what the data settles', () => {
     const layout = resolve('organization');
 
     expect(layout.lead).toBe('organization');
-    expect(layout.userBadge).toBe(false);
+    expect(layout.showsUser).toBe(false);
   });
 
   it('leads with the account where no organization is active', () => {
@@ -85,11 +85,11 @@ describe('resolveSwitcherLayout, what the data settles', () => {
 });
 
 describe('resolveSwitcherLayout, a combined surface', () => {
-  it('leads with its active organization, badged with the user, inviting to that organization', () => {
+  it('leads with its active organization, carrying the user, inviting to that organization', () => {
     const layout = resolve('combined');
 
     expect(layout.lead).toBe('organization');
-    expect(layout.userBadge).toBe(true);
+    expect(layout.showsUser).toBe(true);
     expect(layout.actions.manage).toEqual(['settings', 'inviteMembers']);
   });
 

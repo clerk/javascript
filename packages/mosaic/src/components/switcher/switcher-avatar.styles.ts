@@ -4,7 +4,7 @@ import { spacingVars } from '../../tokens.stylex';
 
 const step = (multiple: number) => `calc(${spacingVars['--cl-spacing']} * ${multiple})`;
 
-const cutout = `url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 2 2'><circle cx='1' cy='1' r='1'/></svg>")`;
+const cutout = `url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='28'/></svg>")`;
 
 const cutoutEdge = 'calc(-1 * (var(--_cl-avatar-badge-offset) + var(--_cl-avatar-badge-gap)))';
 
@@ -54,6 +54,7 @@ export const styles = stylex.create({
   },
 
   badgeAvatar: {
+    '--_cl-media-radius': 'calc(var(--_cl-avatar-badge-size) * 0.25)',
     fontSize: 'calc(var(--_cl-avatar-badge-size) * 0.4)',
     height: 'var(--_cl-avatar-badge-size)',
     width: 'var(--_cl-avatar-badge-size)',

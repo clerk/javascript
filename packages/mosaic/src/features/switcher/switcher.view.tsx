@@ -23,6 +23,7 @@ import {
   SwitcherSeparator,
 } from '../../components/switcher/switcher-item';
 import type { SwitcherTriggerVariant } from '../../components/switcher/switcher-trigger';
+import { VisuallyHidden } from '../../components/visually-hidden';
 import type { IconComponent } from '../../icons/glyph';
 import { Building } from '../../icons/glyphs/building';
 import { Checkmark } from '../../icons/glyphs/checkmark';
@@ -123,7 +124,7 @@ function leadSelection(
       imageUrl: activeOrganization.imageUrl,
       shape: 'square',
       organization: activeOrganization,
-      user: layout.userBadge ? activeSession : undefined,
+      user: layout.showsUser ? activeSession : undefined,
     };
   }
   if (layout.lead === 'none') {
@@ -156,7 +157,7 @@ function membershipSubtitle(membership: SwitcherMembership, m: Messages, locale:
 function headerSubtitle(lead: LeadSelection, identifier: string, m: Messages, locale: string): string {
   if (lead.kind === 'organization') {
     return lead.user
-      ? joinDetails(identifier, lead.organization.roleName)
+      ? joinDetails(identifier === lead.user.name ? undefined : identifier, lead.organization.roleName)
       : membershipSubtitle(lead.organization, m, locale);
   }
   if (lead.kind === 'none') {
@@ -330,23 +331,28 @@ function Header() {
   return (
     <SwitcherHeader
       avatar={
-        user ? (
-          <BadgedAvatar
-            name={lead.name}
-            imageUrl={lead.imageUrl}
-            badge={user}
-            size='md'
-          />
-        ) : (
-          <RowAvatar
-            name={lead.name}
-            imageUrl={lead.imageUrl}
-            shape={lead.shape}
-            size='md'
-          />
-        )
+        <RowAvatar
+          name={user?.name ?? lead.name}
+          imageUrl={user ? user.imageUrl : lead.imageUrl}
+          shape={user ? 'circle' : lead.shape}
+          size='md'
+        />
       }
-      title={lead.name}
+      title={user?.name ?? lead.name}
+      titleBadge={
+        user ? (
+          <>
+            <RowAvatar
+              name={lead.name}
+              imageUrl={lead.imageUrl}
+              shape='square'
+              size='fit'
+              xstyle={styles.titleBadge}
+            />
+            <VisuallyHidden>{lead.name}</VisuallyHidden>
+          </>
+        ) : undefined
+      }
       description={headerSubtitle(lead, data.activeSession.identifier, m, locale)}
     />
   );
@@ -965,8 +971,9 @@ export function SwitcherRoot(props: SwitcherRootProps): ReactElement {
 
 export interface SwitcherTriggerOptions {
   /**
-   * Names the lead beside its avatar — the organization wherever one heads the trigger, no
-   * selection when personal is hidden and none is active, the account otherwise. Turn it off for the avatar alone.
+   * Names the lead beside its avatar — the organization wherever one heads the trigger, under the
+   * account's name on a `full` trigger; no selection when personal is hidden and none is active; the
+   * account otherwise. Turn it off for the avatar alone.
    *
    * @default true
    */
@@ -1003,6 +1010,7 @@ export function SwitcherTrigger({
   const planLabel =
     typeof triggerBadge === 'function' ? badge?.label : triggerBadge ? leadOrganization(lead)?.planLabel : undefined;
   const user = leadUser(lead);
+  const titled = showTriggerLabel && triggerVariant === 'full' ? user : undefined;
 
   return (
     <Switcher.Trigger
@@ -1010,13 +1018,15 @@ export function SwitcherTrigger({
       avatar={
         <TriggerAvatar
           lead={lead}
-          variant={showTriggerLabel ? triggerVariant : 'avatarOnly'}
+          variant={triggerVariant}
+          showLabel={showTriggerLabel}
         />
       }
-      name={showTriggerLabel ? name : undefined}
+      name={showTriggerLabel ? (titled?.name ?? name) : undefined}
+      description={titled ? name : undefined}
       badge={typeof planLabel === 'string' ? planLabel : undefined}
       badgeId={badge?.id}
-      shape={shape}
+      shape={triggerVariant === 'full' && user ? 'circle' : shape}
       variant={triggerVariant}
     />
   );
@@ -1025,17 +1035,20 @@ export function SwitcherTrigger({
 function TriggerAvatar({
   lead,
   variant,
+  showLabel,
 }: {
   lead: LeadSelection;
-  variant: SwitcherTriggerVariant | 'avatarOnly';
+  variant: SwitcherTriggerVariant;
+  showLabel: boolean;
 }): ReactElement {
   const user = leadUser(lead);
+  const compact = showLabel && variant === 'condensed';
   if (variant === 'full' && user) {
     return (
       <BadgedAvatar
-        name={lead.name}
-        imageUrl={lead.imageUrl}
-        badge={user}
+        name={user.name}
+        imageUrl={user.imageUrl}
+        badge={lead}
         size='sm'
       />
     );
@@ -1045,8 +1058,8 @@ function TriggerAvatar({
       name={lead.name}
       imageUrl={lead.imageUrl}
       shape={lead.shape}
-      size={variant === 'condensed' ? 'fit' : 'sm'}
-      xstyle={variant === 'condensed' ? styles.rowAvatar : undefined}
+      size={compact ? 'fit' : 'sm'}
+      xstyle={compact ? styles.rowAvatar : undefined}
     />
   );
 }

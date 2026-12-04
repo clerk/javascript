@@ -58,6 +58,10 @@ export default {
       props: {
         avatar: { type: 'ReactNode', doc: "The lead's mark, such as a `Switcher.BadgedAvatar`." },
         name: { type: 'string', doc: "The lead's name. Leave it out for the avatar-only trigger." },
+        description: {
+          type: 'string',
+          doc: 'A second line under the name, such as the organization the account is on. Needs `name`.',
+        },
         badge: { type: 'string', doc: 'A plan or status label beside the name.' },
         badgeId: { type: 'string', doc: 'Set as `data-badge-id` on the badge.' },
         shape: {
@@ -87,6 +91,10 @@ export default {
       props: {
         avatar: { type: 'ReactNode', doc: 'The leading mark.' },
         title: { type: 'string', doc: 'The name, on one line.' },
+        titleBadge: {
+          type: 'ReactNode',
+          doc: 'A small mark beside the title, such as the avatar of the organization the account is on.',
+        },
         description: { type: 'string', doc: 'A second line, such as an email address.' },
       },
     },
@@ -101,12 +109,12 @@ export default {
       },
     },
     'Switcher.BadgedAvatar': {
-      description: "An organization's square avatar with a person's round avatar cut into its corner.",
+      description: "A person's round avatar with an organization's square avatar cut into its corner.",
       slot: 'cl-switcher-avatar',
       props: {
-        name: { type: 'string', doc: 'The lead name.' },
-        imageUrl: { type: 'string', doc: 'The lead image.' },
-        badge: { type: '{ name: string; imageUrl?: string }', doc: 'The person in the corner.' },
+        name: { type: 'string', doc: "The person's name." },
+        imageUrl: { type: 'string', doc: "The person's image." },
+        badge: { type: '{ name: string; imageUrl?: string }', doc: 'The organization in the corner.' },
         size: { type: "'sm' | 'md'", doc: 'Box size.' },
       },
     },
@@ -157,15 +165,17 @@ export default {
 <Switcher.Root>
   <Switcher.Trigger
     aria-label='Open account menu'
-    avatar={<Switcher.BadgedAvatar name='Acme' badge={{ name: 'Alice Smith' }} size='sm' />}
-    name='Acme'
+    avatar={<Switcher.BadgedAvatar name='Alice Smith' badge={{ name: 'Acme' }} size='sm' />}
+    name='Alice Smith'
+    description='Acme'
     badge='Pro'
     variant='full'
   />
   <Switcher.Popup aria-label='Account menu'>
     <Switcher.Header
-      avatar={<Switcher.BadgedAvatar name='Acme' badge={{ name: 'Alice Smith' }} size='md' />}
-      title='Acme'
+      avatar={<Switcher.Avatar name='Alice Smith' shape='circle' size='md' />}
+      title='Alice Smith'
+      titleBadge={<Switcher.Avatar name='Acme' shape='square' size='fit' />}
       description='alice@example.com'
     />
     <Switcher.Separator />

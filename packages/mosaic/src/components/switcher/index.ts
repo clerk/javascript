@@ -8,15 +8,17 @@
  * <Switcher.Root>
  *   <Switcher.Trigger
  *     aria-label='Open account menu'
- *     avatar={<Switcher.BadgedAvatar name='Acme' badge={{ name: 'Alice Smith' }} size='sm' />}
- *     name='Acme'
+ *     avatar={<Switcher.BadgedAvatar name='Alice Smith' badge={{ name: 'Acme' }} size='sm' />}
+ *     name='Alice Smith'
+ *     description='Acme'
  *     badge='Pro'
  *     variant='full'
  *   />
  *   <Switcher.Popup aria-label='Account menu'>
  *     <Switcher.Header
- *       avatar={<Switcher.BadgedAvatar name='Acme' badge={{ name: 'Alice Smith' }} size='md' />}
- *       title='Acme'
+ *       avatar={<Switcher.Avatar name='Alice Smith' shape='circle' size='md' />}
+ *       title='Alice Smith'
+ *       titleBadge={<Switcher.Avatar name='Acme' shape='square' size='fit' />}
  *       description='alice@example.com'
  *     />
  *     <Switcher.Separator />

@@ -2,8 +2,8 @@ import * as SwitcherStories from './switcher.stories';
 
 # Switcher
 
-The account & organization switcher behind the user avatar. The active organization heads the surface,
-badged with the account. The account's organizations sit under it: every one it belongs to, plus
+The account & organization switcher behind the user avatar. With an organization active, the account
+heads the surface, marked with that organization's avatar. The account's organizations sit under it: every one it belongs to, plus
 **suggested** and **invited** ones it can Join. **Settings** and **Invite members** follow them, and
 **Switch account** at the foot opens the signed-in
 accounts as a flyout — the active one checked — so an account never reads as an organization. The
@@ -77,9 +77,10 @@ Exports are flat (not `Switcher.Trigger`) so each part declares its own `'use cl
 ## Trigger
 
 The avatar and name of whatever leads the popup. With an organization active in `combined`, the
-trigger leads with the organization, badged with the account.
+trigger names the account over the organization, beside the account's avatar badged with the
+organization's.
 
-`triggerVariant='condensed'` makes the trigger smaller and drops the account's badge. It applies to
+`triggerVariant='condensed'` makes the trigger smaller and shows the organization's avatar and name alone. It applies to
 `combined` only; the other modes are always condensed.
 
 <Story
@@ -87,8 +88,10 @@ trigger leads with the organization, badged with the account.
   storyModule={SwitcherStories}
 />
 
-`showTriggerLabel={false}` leaves the avatar alone. A user's avatar on its own rounds the trigger
-fully to match it; see [UserButton](/misc/user-button).
+`showTriggerLabel={false}` leaves the avatar alone: the account's badged with the organization's, or the
+organization's on its own with `triggerVariant='condensed'`. The badged avatar sits on a round trigger with
+room around it, so the focus ring clears the badge. A user's avatar on its own rounds the trigger fully to
+match it; see [UserButton](/misc/user-button).
 
 <Story
   name='CombinedIconTrigger'
@@ -142,7 +145,7 @@ Everything else is data. Each mode takes only the props that apply to it, so Typ
 
 | Mode                 | Popup                                   | Leads with                               | Same as                    |
 | -------------------- | --------------------------------------- | ---------------------------------------- | -------------------------- |
-| `combined` (default) | Organizations and accounts together.    | The active org, badged with the account. |                            |
+| `combined` (default) | Organizations and accounts together.    | The account, marked with the active org. |                            |
 | `user`               | Accounts only; never shows an org.      | The account.                             | `<UserButton />`           |
 | `organization`       | Organizations and the personal account. | The active org, or the account.          | `<OrganizationSwitcher />` |
 
@@ -154,11 +157,13 @@ import { Switcher, OrganizationSwitcher, UserButton } from '@clerk/mosaic';
 <Switcher mode='organization' hidePersonal /> // or <OrganizationSwitcher hidePersonal />
 ```
 
-What a mode leads with is named in the trigger and heads the popup — the two always agree.
+What a mode leads with is named in the trigger and heads the popup. In `combined` with an organization
+active, the popup and the full trigger name the account over the organization, and a condensed trigger
+names the organization alone.
 
 ### Combined
 
-The active org heads it, badged with the account. The organizations sit under it, with **Add
+The account heads it, marked with the active org's avatar. The organizations sit under it, with **Add
 organization** at their foot, then **Settings** and **Invite members**. **Switch account** opens the signed-in
 accounts, with **Add account** and **Sign out of all accounts**, and **Sign out** at the foot signs
 out of the active account.
@@ -258,28 +263,32 @@ than an error, so one order can cover every mode.
 These are the `combined` mode's slots. `UserButton` and `OrganizationSwitcher` have the same parts
 under their own prefixes, `.cl-user-button-*` and `.cl-organization-switcher-*`.
 
-| Slot                              | Attributes                              |
-| --------------------------------- | --------------------------------------- |
-| `.cl-switcher-trigger`            |                                         |
-| `.cl-switcher-popover`            |                                         |
-| `.cl-switcher-header`             |                                         |
-| `.cl-switcher-header-content`     |                                         |
-| `.cl-switcher-header-title`       |                                         |
-| `.cl-switcher-header-description` |                                         |
-| `.cl-switcher-avatar`             |                                         |
-| `.cl-switcher-avatar-badge`       |                                         |
-| `.cl-switcher-group`              |                                         |
-| `.cl-switcher-separator`          |                                         |
-| `.cl-switcher-item`               | `data-interactive`                      |
-| `.cl-switcher-item-media`         |                                         |
-| `.cl-switcher-item-content`       |                                         |
-| `.cl-switcher-item-label`         | `data-variant="default \| interactive"` |
-| `.cl-switcher-item-description`   |                                         |
-| `.cl-switcher-item-trailing`      |                                         |
+| Slot                               | Attributes                              |
+| ---------------------------------- | --------------------------------------- |
+| `.cl-switcher-trigger`             |                                         |
+| `.cl-switcher-trigger-content`     |                                         |
+| `.cl-switcher-trigger-label`       |                                         |
+| `.cl-switcher-trigger-description` |                                         |
+| `.cl-switcher-popover`             |                                         |
+| `.cl-switcher-header`              |                                         |
+| `.cl-switcher-header-content`      |                                         |
+| `.cl-switcher-header-title`        |                                         |
+| `.cl-switcher-header-title-badge`  |                                         |
+| `.cl-switcher-header-description`  |                                         |
+| `.cl-switcher-avatar`              |                                         |
+| `.cl-switcher-avatar-badge`        |                                         |
+| `.cl-switcher-group`               |                                         |
+| `.cl-switcher-separator`           |                                         |
+| `.cl-switcher-item`                | `data-interactive`                      |
+| `.cl-switcher-item-media`          |                                         |
+| `.cl-switcher-item-content`        |                                         |
+| `.cl-switcher-item-label`          | `data-variant="default \| interactive"` |
+| `.cl-switcher-item-description`    |                                         |
+| `.cl-switcher-item-trailing`       |                                         |
 
 ### Avatar
 
-`.cl-switcher-avatar` holds the account's badge on the organization's avatar. The cutout behind
+`.cl-switcher-avatar` holds the organization's badge on the account's avatar. The cutout behind
 the badge follows its size, so resizing either keeps the gap even. Set `width` and `height` on
 `.cl-switcher-avatar` to resize it, and these variables on it to place the badge:
 
@@ -298,7 +307,7 @@ the badge follows its size, so resizing either keeps the gap even. Set `width` a
 }
 ```
 
-The trigger's avatar and the header's both read the sliders. A slider left at **default** sets
+The trigger's avatar and the larger one beside it both read the sliders. A slider left at **default** sets
 nothing. Swingset injects its styles at a specificity a plain rule cannot beat, so this example marks
 the size `!important`; an app importing the layered stylesheet does not need to. Turn on **RTL** to
 see the badge move to the other corner.

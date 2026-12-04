@@ -17,8 +17,8 @@ function PopupContent() {
       <Switcher.Header
         avatar={
           <Switcher.BadgedAvatar
-            name='Acme'
-            badge={{ name: 'Alice Smith' }}
+            name='Alice Smith'
+            badge={{ name: 'Acme' }}
             size='md'
           />
         }
@@ -197,6 +197,37 @@ describe('Switcher', () => {
     expect(avatarOnly.querySelector('.cl-avatar')).toHaveAttribute('data-shape', 'circle');
   });
 
+  it('stacks a description under the name, and sets a badge beside the header title', () => {
+    const { container } = render(
+      <MosaicProvider>
+        <Switcher.Trigger
+          aria-label='Open account menu'
+          avatar={null}
+          name='Alice Smith'
+          description='Acme'
+        />
+        <Switcher.Header
+          avatar={null}
+          title='Alice Smith'
+          titleBadge={
+            <Switcher.Avatar
+              name='Acme'
+              shape='square'
+              size='fit'
+            />
+          }
+        />
+      </MosaicProvider>,
+    );
+
+    const content = container.querySelector('.cl-switcher-trigger-content');
+    expect(content?.querySelector('.cl-switcher-trigger-label')).toHaveTextContent('Alice Smith');
+    expect(content?.querySelector('.cl-switcher-trigger-description')).toHaveTextContent('Acme');
+    const title = container.querySelector('.cl-switcher-header-title');
+    expect(title).toHaveTextContent('Alice Smith');
+    expect(title?.querySelector('.cl-switcher-header-title-badge .cl-avatar')).toHaveAttribute('data-shape', 'square');
+  });
+
   it('keeps the label and an empty badge when given empty strings', () => {
     render(
       <MosaicProvider>
@@ -223,8 +254,8 @@ describe('Switcher', () => {
               aria-label='Open account menu'
               avatar={
                 <Switcher.BadgedAvatar
-                  name='Acme'
-                  badge={{ name: 'Alice Smith' }}
+                  name='Alice Smith'
+                  badge={{ name: 'Acme' }}
                   size='sm'
                 />
               }
@@ -316,8 +347,8 @@ describe('Switcher', () => {
           aria-label='Open account menu'
           avatar={
             <Switcher.BadgedAvatar
-              name='Acme'
-              badge={{ name: 'Alice Smith' }}
+              name='Alice Smith'
+              badge={{ name: 'Acme' }}
               size='sm'
             />
           }
