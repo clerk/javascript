@@ -33,6 +33,9 @@ export interface OtpProps
 }
 
 const RAPID_ENTRY_MS = 150;
+const RAPID_GLIDE_SHARE = 0.8;
+const RAPID_GLIDE_MIN_MS = 16;
+const RAPID_GLIDE_MAX_MS = 80;
 
 const subscribeNothing = () => () => undefined;
 
@@ -77,9 +80,17 @@ function OtpSlots({
     }
     const now = performance.now();
     const previous = lastMove.current;
-    const snap =
-      previous.index === null || Math.abs(activeIndex - previous.index) > 1 || now - previous.at < RAPID_ENTRY_MS;
-    ring.toggleAttribute('data-snap', snap);
+    const distance = previous.index === null ? null : Math.abs(activeIndex - previous.index);
+    const elapsed = now - previous.at;
+    const rapid = distance === 1 && elapsed < RAPID_ENTRY_MS;
+    ring.toggleAttribute('data-snap', distance === null || distance > 1);
+    ring.toggleAttribute('data-rapid', rapid);
+    if (rapid) {
+      const glide = Math.min(RAPID_GLIDE_MAX_MS, Math.max(RAPID_GLIDE_MIN_MS, elapsed * RAPID_GLIDE_SHARE));
+      ring.style.setProperty('--_cl-otp-ring-duration', `${Math.round(glide)}ms`);
+    } else {
+      ring.style.removeProperty('--_cl-otp-ring-duration');
+    }
     const place = () => {
       ring.style.setProperty('--_cl-otp-ring-x', `${slot.offsetLeft}px`);
       ring.style.setProperty('--_cl-otp-ring-width', `${slot.offsetWidth}px`);

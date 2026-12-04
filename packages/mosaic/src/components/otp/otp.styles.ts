@@ -70,13 +70,17 @@ export const styles = stylex.create({
     transform: 'translateX(var(--_cl-otp-ring-x, 0px))',
     transitionDuration: {
       default: `${durationVars['--cl-duration-base']}, ${durationVars['--cl-duration-fast']}`,
+      ':where([data-rapid])': `var(--_cl-otp-ring-duration, ${durationVars['--cl-duration-fast']}), ${durationVars['--cl-duration-fast']}`,
       ':where([data-snap])': `${durationVars['--cl-duration-instant']}, ${durationVars['--cl-duration-fast']}`,
     },
     transitionProperty: {
       default: 'transform, opacity',
       '@media (prefers-reduced-motion: reduce)': 'opacity',
     },
-    transitionTimingFunction: easingVars['--cl-ease-enter'],
+    transitionTimingFunction: {
+      default: easingVars['--cl-ease-enter'],
+      ':where([data-rapid])': 'linear',
+    },
     height: 'var(--_cl-otp-ring-height, 0px)',
     width: 'var(--_cl-otp-ring-width, 0px)',
   },

@@ -322,4 +322,23 @@ describe('Mosaic Otp', () => {
     );
     expect(group).not.toHaveAttribute('data-rejected');
   });
+
+  it('glides the focus ring at the typing pace when moving one box at a time quickly', async () => {
+    const user = userEvent.setup();
+    render(
+      <Otp
+        length={4}
+        aria-label='Code'
+      />,
+    );
+
+    await user.click(slots()[0]);
+    await user.keyboard('12');
+    const ring = document.querySelector('.cl-otp > [aria-hidden]');
+    expect(ring).toHaveAttribute('data-rapid');
+    expect(ring).not.toHaveAttribute('data-snap');
+    const duration = Number.parseInt((ring as HTMLElement).style.getPropertyValue('--_cl-otp-ring-duration'), 10);
+    expect(duration).toBeGreaterThanOrEqual(16);
+    expect(duration).toBeLessThanOrEqual(80);
+  });
 });
