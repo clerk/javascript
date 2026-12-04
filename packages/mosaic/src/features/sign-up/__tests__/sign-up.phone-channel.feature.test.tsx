@@ -151,6 +151,43 @@ describe('choosing SMS or WhatsApp for the phone code', () => {
     await codeSent();
     expect(fapi.signUp.creations[0].get('first_name')).toBe('Ada');
   });
+
+  it('sends the details typed on the start form with the WhatsApp phone number', async () => {
+    const { fapi, user } = await renderSignUp(
+      {
+        environment: fapiEnvironment({
+          attributes: {
+            email_address: { enabled: false },
+            password: { enabled: false },
+            username: { enabled: true, required: true },
+            first_name: { enabled: true, required: false },
+            phone_number: {
+              enabled: true,
+              required: true,
+              verifications: ['phone_code'],
+              used_for_first_factor: true,
+              first_factors: ['phone_code'],
+              verify_at_sign_up: true,
+              channels: ['sms', 'whatsapp'],
+            },
+          },
+        }),
+      },
+      { showOptionalFields: true },
+    );
+
+    await user.type(await screen.findByRole('textbox', { name: /First name/ }), 'Ada');
+    await user.type(screen.getByRole('textbox', { name: 'Username' }), 'ada');
+    await user.click(screen.getByRole('button', { name: /WhatsApp/ }));
+    await user.type(await screen.findByRole('textbox', { name: 'WhatsApp phone number' }), '5555550123');
+    await user.click(continueButton());
+
+    expect(await screen.findByRole('heading', { name: 'Verify your WhatsApp' })).toBeInTheDocument();
+    expect(fapi.signUp.creations).toHaveLength(1);
+    expect(fapi.signUp.creations[0].get('first_name')).toBe('Ada');
+    expect(fapi.signUp.creations[0].get('username')).toBe('ada');
+    expect(fapi.signUp.creations[0].get('phone_number')).toBe('+15555550123');
+  });
 });
 
 describe('changing the channel or the number from the WhatsApp code screen', () => {

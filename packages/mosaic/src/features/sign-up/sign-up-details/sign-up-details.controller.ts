@@ -121,7 +121,7 @@ export function useSignUpDetailsController(
     initialValues: { ...emptyValues, ...details.prefill },
     fields: requiredFields(fields, consentRequired, m),
     onSubmit: values => {
-      const submitted = detailsValues(values, fields);
+      const submitted = detailsValues(values, alternativeChannel ? { ...startFields, ...fields } : fields);
       if (purpose === 'continue') {
         return details.update(submitted);
       }
