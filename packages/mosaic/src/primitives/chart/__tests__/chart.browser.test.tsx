@@ -624,6 +624,7 @@ describe('the tooltip', () => {
     const tooltip = screen.getByTestId('tooltip');
     expect(tooltip).toHaveAttribute('data-side', 'left');
     expect(centerOfCategory(3).x - tooltip.getBoundingClientRect().right).toBeCloseTo(24, 0);
+    await userEvent.unhover(surface());
   });
 
   it('lines up with the top of the plot when an ancestor scales the chart', async () => {
