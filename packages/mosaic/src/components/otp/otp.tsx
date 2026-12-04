@@ -54,11 +54,13 @@ function OtpSlots({
   status,
   size,
   groupSize,
+  dimmed,
   firstSlotRef,
 }: {
   status: OtpStatus;
   size: OtpSize;
   groupSize: number | undefined;
+  dimmed: boolean;
   firstSlotRef: React.ForwardedRef<HTMLInputElement>;
 }) {
   const { slots, disabled, activeIndex } = Primitive.useOtp();
@@ -125,7 +127,7 @@ function OtpSlots({
                 sizes[size],
                 glides && styles.ringed,
                 status === 'success' && styles.success,
-                disabled && inputStyles.disabled,
+                dimmed && inputStyles.disabled,
               ),
             )}
           />
@@ -136,7 +138,7 @@ function OtpSlots({
           ref={ringRef}
           aria-hidden
           data-status={status}
-          data-visible={activeIndex !== null && status !== 'success' && !disabled ? '' : undefined}
+          data-visible={activeIndex !== null && status !== 'success' && !dimmed ? '' : undefined}
           {...stylex.props(reset.base, styles.ring)}
         />
       ) : null}
@@ -205,6 +207,7 @@ export const Otp = React.forwardRef<HTMLInputElement, OtpProps>(function MosaicO
         status={status}
         size={size}
         groupSize={groupSize}
+        dimmed={disabled && !fieldProps?.focusableWhenDisabled}
         firstSlotRef={ref}
       />
     </Primitive.Root>

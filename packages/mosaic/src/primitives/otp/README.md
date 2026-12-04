@@ -2,7 +2,7 @@
 
 A headless one-time-password (OTP / PIN) input. The value is a single string; each character is
 rendered by its own `<Otp.Input>` slot, so you style each box yourself. Typing advances focus,
-`Backspace` walks back, arrows/Home/End move between slots, and pasting a full code distributes it
+`Backspace` clears a filled slot or walks back from an empty one, arrows/Home/End move between slots, and pasting a full code distributes it
 across the slots. Supports controlled/uncontrolled value, a character `pattern`, masking, a
 `disabled` state, and optional `<form>` submission via `name`.
 
@@ -104,17 +104,17 @@ called inside `Otp.Root`.
 
 ### `Otp.Root`
 
-| Prop            | Type                                     | Default     | Description                                         |
-| --------------- | ---------------------------------------- | ----------- | --------------------------------------------------- |
-| `length`        | `number`                                 | —           | Number of slots (required)                          |
-| `value`         | `string`                                 | —           | Controlled value                                    |
-| `defaultValue`  | `string`                                 | `''`        | Initial value (uncontrolled)                        |
-| `onValueChange` | `(value: string) => void`                | —           | Called with the full value on every change          |
-| `onComplete`    | `(value: string) => void`                | —           | Called once every slot is filled                    |
-| `pattern`       | `'numeric' \| 'alpha' \| 'alphanumeric'` | `'numeric'` | Allowed characters; others are stripped             |
-| `mask`          | `boolean`                                | `false`     | Render slots as password inputs                     |
-| `name`          | `string`                                 | —           | Submit the value via a hidden input under this name |
-| `disabled`      | `boolean`                                | `false`     | Disable every slot                                  |
+| Prop            | Type                                     | Default     | Description                                                      |
+| --------------- | ---------------------------------------- | ----------- | ---------------------------------------------------------------- |
+| `length`        | `number`                                 | —           | Number of slots (required)                                       |
+| `value`         | `string`                                 | —           | Controlled value                                                 |
+| `defaultValue`  | `string`                                 | `''`        | Initial value (uncontrolled)                                     |
+| `onValueChange` | `(value: string) => void`                | —           | Called with the full value on every change                       |
+| `onComplete`    | `(value: string) => void`                | —           | Called when every slot fills, and on any later change while full |
+| `pattern`       | `'numeric' \| 'alpha' \| 'alphanumeric'` | `'numeric'` | Allowed characters; others are stripped                          |
+| `mask`          | `boolean`                                | `false`     | Render slots as password inputs                                  |
+| `name`          | `string`                                 | —           | Submit the value via a hidden input under this name              |
+| `disabled`      | `boolean`                                | `false`     | Disable every slot                                               |
 
 ### `Otp.Input`
 

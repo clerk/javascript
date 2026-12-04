@@ -5,7 +5,7 @@ import type { OtpProps } from './otp-root';
 export default {
   name: 'Otp',
   description:
-    'Headless, unstyled one-time-code input, one `input` per character over a single string value. Typing advances focus, `Backspace` walks back, and a paste or SMS autofill fills every slot. `Otp.useOtp()` reads the value and the slot list inside the root.',
+    'Headless, unstyled one-time-code input, one `input` per character over a single string value. Typing advances focus, `Backspace` clears a filled slot or walks back from an empty one, and a paste or SMS autofill fills every slot. `Otp.useOtp()` reads the value and the slot list inside the root.',
   useFor: [
     'entering a verification code sent by SMS or email',
     'an authenticator (TOTP) code field',
@@ -37,7 +37,10 @@ export default {
         value: { type: 'string', doc: 'The code, when controlled.' },
         defaultValue: { type: 'string', doc: 'The code on mount, when uncontrolled.', default: "''" },
         onValueChange: { type: '(value: string) => void', doc: 'Called with the full value on every change.' },
-        onComplete: { type: '(value: string) => void', doc: 'Called once when the last slot fills.' },
+        onComplete: {
+          type: '(value: string) => void',
+          doc: 'Called when the last slot fills, and again whenever a full value changes.',
+        },
         pattern: {
           type: 'OtpPattern',
           doc: 'The allowed characters. Others and whitespace are stripped.',

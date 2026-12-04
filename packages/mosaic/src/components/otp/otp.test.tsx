@@ -1,5 +1,5 @@
 import * as stylex from '@stylexjs/stylex';
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import React from 'react';
 import { describe, expect, it, vi } from 'vitest';
@@ -340,5 +340,22 @@ describe('Mosaic Otp', () => {
     const duration = Number.parseInt((ring as HTMLElement).style.getPropertyValue('--_cl-otp-ring-duration'), 10);
     expect(duration).toBeGreaterThanOrEqual(16);
     expect(duration).toBeLessThanOrEqual(80);
+  });
+
+  it('keeps the focus ring on a field that is only waiting on a check', () => {
+    render(
+      <Field.Root
+        disabled
+        focusableWhenDisabled
+      >
+        <Otp
+          length={3}
+          aria-label='Code'
+        />
+      </Field.Root>,
+    );
+
+    act(() => slots()[0].focus());
+    expect(document.querySelector('.cl-otp > [aria-hidden]')).toHaveAttribute('data-visible');
   });
 });

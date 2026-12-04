@@ -102,6 +102,7 @@ export const styles = stylex.create({
     textAlign: 'center',
     minHeight: 0,
     width: '100%',
+    '::selection': { backgroundColor: 'transparent' },
   },
   // The success cell restates the focus shadow so a verified code keeps its colour
   // while focused, mirroring how the shared surface handles `aria-invalid`.
