@@ -1,6 +1,7 @@
 'use client';
 
 export {
+  APIKeys,
   CreateOrganization,
   InviteMembersButton,
   OAuthConsent,
@@ -24,6 +25,7 @@ export {
 } from '@clerk/mosaic/ui';
 
 export type {
+  APIKeysProps,
   CreateOrganizationProps,
   InviteMembersButtonProps,
   ModalRoutingMode,
