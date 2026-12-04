@@ -14,6 +14,7 @@ import {
   enterCode,
   environment,
   legacyNextStepRoute,
+  OTHER_EMAIL,
   PASSWORD,
   passwordField,
   renderSignUp,
@@ -173,6 +174,30 @@ describe('opening the continue route for a sign-up that needs fields and an emai
     expect(window.location.pathname).toBe('/sign-up/continue');
     expect(sawVerify()).toBe(false);
     expect(await legacyNextStepRoute(clerk.client!.signUp)).toBe('continue');
+  });
+});
+
+describe('prefilling the form from the URL', () => {
+  const QUERY_EMAIL = encodeURIComponent(OTHER_EMAIL);
+
+  it.each(MODES)('prefills the email from the query, in $routing routing', async ({ page, props }) => {
+    visitWithQuery(`${page}?email_address=${QUERY_EMAIL}`);
+    await renderSignUp({}, props);
+
+    expect(await screen.findByRole('heading', { name: 'Create your account' })).toBeInTheDocument();
+    expect(emailField()).toHaveValue(OTHER_EMAIL);
+  });
+
+  it('takes a value from the query over the same value from initialValues, and keeps the rest of initialValues', async () => {
+    visitWithQuery(`/sign-up?email_address=${QUERY_EMAIL}`);
+    await renderSignUp(
+      { environment: environment({ attributes: { username: { enabled: true, required: true } } }) },
+      { routing: 'path', path: '/sign-up', initialValues: { emailAddress: EMAIL, username: 'alice' } },
+    );
+
+    expect(await screen.findByRole('heading', { name: 'Create your account' })).toBeInTheDocument();
+    expect(emailField()).toHaveValue(OTHER_EMAIL);
+    expect(screen.getByRole('textbox', { name: 'Username' })).toHaveValue('alice');
   });
 });
 
