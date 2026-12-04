@@ -9,10 +9,10 @@ const neutralMix = (light: number, dark: number) =>
   `light-dark(color-mix(in oklab, var(--cl-color-neutral) ${light}%, var(--cl-color-surface)), color-mix(in oklab, var(--cl-color-neutral) ${dark}%, var(--cl-color-surface)))`;
 
 export const chartColorVars = stylex.defineVars({
-  '--cl-color-chart-1': neutralMix(90, 95),
-  '--cl-color-chart-2': neutralMix(72, 79),
-  '--cl-color-chart-3': neutralMix(56, 65),
-  '--cl-color-chart-4': neutralMix(42, 53),
-  '--cl-color-chart-5': neutralMix(30, 44),
-  '--cl-color-chart-6': neutralMix(20, 37),
+  '--cl-color-chart-1': neutralMix(84, 84),
+  '--cl-color-chart-2': neutralMix(44, 44),
+  '--cl-color-chart-3': neutralMix(30, 30),
+  '--cl-color-chart-4': neutralMix(21, 21),
+  '--cl-color-chart-5': neutralMix(14, 14),
+  '--cl-color-chart-6': neutralMix(8, 8),
 });
