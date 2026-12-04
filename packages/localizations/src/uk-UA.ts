@@ -1606,6 +1606,7 @@ export const ukUA: LocalizationResource = {
       actionText: undefined,
       blockButton__backupCode: undefined,
       blockButton__emailCode: undefined,
+      blockButton__enterpriseSSO: undefined,
       blockButton__passkey: undefined,
       blockButton__password: undefined,
       blockButton__phoneCode: undefined,
@@ -1625,6 +1626,10 @@ export const ukUA: LocalizationResource = {
     emailCode: {
       formTitle: undefined,
       resendButton: undefined,
+      subtitle: undefined,
+      title: undefined,
+    },
+    enterpriseSSO: {
       subtitle: undefined,
       title: undefined,
     },
@@ -2199,6 +2204,7 @@ export const ukUA: LocalizationResource = {
     protect_check_script_load_failed: undefined,
     protect_check_timed_out: undefined,
     protect_check_unsupported_environment: undefined,
+    reverification_enterprise_sso_failed: undefined,
     session_exists: 'Ви вже увійшли в систему.',
     signup_rate_limit_exceeded: undefined,
     something_went_wrong: undefined,

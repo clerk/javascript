@@ -1607,6 +1607,7 @@ export const skSK: LocalizationResource = {
       actionText: 'Nemáte prístup k žiadnej z týchto metód?',
       blockButton__backupCode: 'Použiť záložný kód',
       blockButton__emailCode: 'Odoslať overovací kód na email {{identifier}}',
+      blockButton__enterpriseSSO: undefined,
       blockButton__passkey: 'Použiť Passkey',
       blockButton__password: 'Pokračovať pomocou hesla',
       blockButton__phoneCode: 'Poslať SMS kód na telefónne číslo {{identifier}}',
@@ -1629,6 +1630,10 @@ export const skSK: LocalizationResource = {
       resendButton: 'Nedostali ste kód? Znova odoslať',
       subtitle: 'Pre pokračovanie vložte kód odoslaný na váš email',
       title: 'Vyžaduje sa overenie',
+    },
+    enterpriseSSO: {
+      subtitle: undefined,
+      title: undefined,
     },
     noAvailableMethods: {
       message: 'Nemožno pokračovať v overení. Nie je nastavená žiadna dostupná autentifikačná metóda.',
@@ -2208,6 +2213,7 @@ export const skSK: LocalizationResource = {
     protect_check_script_load_failed: undefined,
     protect_check_timed_out: undefined,
     protect_check_unsupported_environment: undefined,
+    reverification_enterprise_sso_failed: undefined,
     session_exists: 'Jste už přihlášen.',
     signup_rate_limit_exceeded: undefined,
     something_went_wrong: undefined,
