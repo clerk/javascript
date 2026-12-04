@@ -29,12 +29,13 @@ import type {
 } from './sign-up.types';
 import { useSignUpDetailsController } from './sign-up-details/sign-up-details.controller';
 
-type SignUpArrivalIntent = 'visit' | 'ticket' | 'return' | 'emailLink' | 'enterpriseSso';
+type SignUpArrivalIntent = 'visit' | 'ticket' | 'return' | 'emailLink' | 'enterpriseSso' | 'finish';
 
 interface ActivityContext {
   arrivalIntent: SignUpArrivalIntent;
   redeemTicket: () => Promise<void>;
   completeReturn: () => Promise<void>;
+  finish: () => Promise<void>;
   canRedeemTicket: () => boolean;
   startEnterpriseSso: () => Promise<void>;
   connections: readonly AuthProvider[] | undefined;
@@ -144,6 +145,7 @@ const FIRST_STATE = {
   return: 'completingReturn',
   emailLink: 'completingReturn',
   enterpriseSso: 'startingEnterpriseSso',
+  finish: 'finishing',
 } as const satisfies Record<SignUpArrivalIntent, string>;
 
 const activityMachine = activity.createMachine({
@@ -153,6 +155,7 @@ const activityMachine = activity.createMachine({
     arrivalIntent: 'visit',
     redeemTicket: () => Promise.resolve(),
     completeReturn: () => Promise.resolve(),
+    finish: () => Promise.resolve(),
     canRedeemTicket: () => false,
     startEnterpriseSso: () => Promise.resolve(),
     connections: undefined,
@@ -204,6 +207,13 @@ const activityMachine = activity.createMachine({
         ...whileIdle,
         CANCEL_WALLETS: { target: 'idle', actions: activity.assign(() => ({ wallets: undefined })) },
       },
+    },
+    finishing: {
+      invoke: activity.fromPromise(context => context.finish(), {
+        onDone: { target: 'idle' },
+        onError: arrivalFailed,
+      }),
+      on: { ...finalizeShowing('loading'), ...startCompletingReturn },
     },
     arrivalFailed: {
       on: {
@@ -266,6 +276,7 @@ const FINALIZE_STATUS = {
   choosingConnection: 'idle',
   choosingWallet: 'idle',
   showingLinkStatus: 'idle',
+  finishing: 'idle',
   arrivalFailed: 'idle',
   finalizing: 'running',
   failed: 'failed',
@@ -342,10 +353,11 @@ function arrivalIntentFor(
   if (model.attempt.pendingReturn === 'sso' && override.type !== 'leave') {
     return 'return';
   }
-  if (
-    override.type === 'none' &&
-    correctRoute(route, override, model.attempt.step, routeFacts(model)) === 'enterpriseConnections'
-  ) {
+  const { step } = model.attempt;
+  if (override.type === 'none' && (step.type === 'complete' || step.type === 'transfer')) {
+    return 'finish';
+  }
+  if (override.type === 'none' && correctRoute(route, override, step, routeFacts(model)) === 'enterpriseConnections') {
     return 'enterpriseSso';
   }
   return redeemsTicket(model, route, override) ? 'ticket' : 'visit';
@@ -419,6 +431,10 @@ export function useSignUpController(
           advance(result);
         });
       },
+      finish: () => {
+        flushSync(() => advance(attempt.step));
+        return Promise.resolve();
+      },
       canRedeemTicket: (): boolean => !model.details.inTicketSignUp && redeemsTicket(model, route, override),
       completeReturn: async () => {
         const result = await attempt.completeReturn();
@@ -464,7 +480,8 @@ export function useSignUpController(
   const isLoading =
     activitySnapshot.value === 'redeemingTicket' ||
     activitySnapshot.value === 'completingReturn' ||
-    activitySnapshot.value === 'startingEnterpriseSso';
+    activitySnapshot.value === 'startingEnterpriseSso' ||
+    activitySnapshot.value === 'finishing';
   const correctedRoute = correctRoute(route, override, attempt.step, routeFacts(model));
   const shownEmailLinkStatus = activitySnapshot.context.linkStatus;
   const isHidden = isLeaving || override.type === 'done';
