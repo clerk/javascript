@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import { resetAuthSignals } from '../../../__tests__/feature/auth-signals';
 import { holdRequests } from '../../../__tests__/feature/fake-fapi';
+import { fapiClient, fapiSignUp } from '../../../__tests__/feature/fapi';
 import { renderWithClerk } from '../../../__tests__/feature/render';
 import type { RoutingMode } from '../../../routing/use-mosaic-location';
 import { SignUp, type SignUpProps } from '../sign-up';
@@ -12,11 +13,13 @@ import {
   emailField,
   enterCode,
   environment,
+  legacyNextStepRoute,
   PASSWORD,
   passwordField,
   renderSignUp,
   submitStart,
   visitWithQuery,
+  watchForHeading,
 } from './sign-up.fixtures';
 
 const ACTIVATION = '/v1/client/sessions/:id/touch';
@@ -150,6 +153,26 @@ describe('opening a route the sign-up does not allow', () => {
     await waitFor(() => expect(window.location.pathname).toBe('/sign-up'));
     expect(window.location.search).toBe('?keep=1');
     expect(window.history.length).toBe(entries);
+  });
+});
+
+describe('opening the continue route for a sign-up that needs fields and an email code, in path routing', () => {
+  it('stays on continue, as legacy does', async () => {
+    visitWithQuery('/sign-up/continue');
+    const sawVerify = watchForHeading('Verify your email');
+    const { clerk } = await renderSignUp(
+      {
+        environment: environment({ attributes: { username: { enabled: true, required: true } } }),
+        client: { ...fapiClient(), sign_up: fapiSignUp({ email_address: EMAIL, has_password: true }) },
+      },
+      { routing: 'path', path: '/sign-up' },
+    );
+
+    expect(await screen.findByRole('heading', { name: 'Fill in missing fields' })).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: 'Username' })).toBeInTheDocument();
+    expect(window.location.pathname).toBe('/sign-up/continue');
+    expect(sawVerify()).toBe(false);
+    expect(await legacyNextStepRoute(clerk.client!.signUp)).toBe('continue');
   });
 });
 
