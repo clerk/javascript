@@ -74,6 +74,11 @@ export default {
           doc: 'Which mark the trigger carries, set as `data-variant`: `full` for a `Switcher.BadgedAvatar`, `condensed` for a `Switcher.Avatar`.',
           default: "'condensed'",
         },
+        ringsAvatar: {
+          type: 'boolean',
+          doc: 'The avatar draws the keyboard focus ring, as a `Switcher.BadgedAvatar` with `focusRing` does, so the trigger leaves its own off.',
+          default: 'false',
+        },
       },
     },
     'Switcher.Popup': {
@@ -109,13 +114,24 @@ export default {
       },
     },
     'Switcher.BadgedAvatar': {
-      description: "A person's round avatar with an organization's square avatar cut into its corner.",
+      description:
+        "An organization's square avatar with a person's round avatar cut into its corner, or the other way round with `shape='circle'`.",
       slot: 'cl-switcher-avatar',
       props: {
-        name: { type: 'string', doc: "The person's name." },
-        imageUrl: { type: 'string', doc: "The person's image." },
-        badge: { type: '{ name: string; imageUrl?: string }', doc: 'The organization in the corner.' },
+        name: { type: 'string', doc: 'The lead name.' },
+        imageUrl: { type: 'string', doc: 'The lead image.' },
+        badge: { type: '{ name: string; imageUrl?: string }', doc: 'The person or organization in the corner.' },
         size: { type: "'sm' | 'md'", doc: 'Box size.' },
+        shape: {
+          type: "'circle' | 'square'",
+          doc: "The lead's shape: `square` for an organization badged with a person, `circle` for a person badged with an organization.",
+          default: "'square'",
+        },
+        focusRing: {
+          type: 'boolean',
+          doc: 'Draws the keyboard focus ring around the lead avatar while the `Switcher.Trigger` it sits in has focus, with the badge over it. Pair it with `ringsAvatar` on the trigger.',
+          default: 'false',
+        },
       },
     },
     'Switcher.Group': {
@@ -165,17 +181,15 @@ export default {
 <Switcher.Root>
   <Switcher.Trigger
     aria-label='Open account menu'
-    avatar={<Switcher.BadgedAvatar name='Alice Smith' badge={{ name: 'Acme' }} size='sm' />}
-    name='Alice Smith'
-    description='Acme'
+    avatar={<Switcher.BadgedAvatar name='Acme' badge={{ name: 'Alice Smith' }} size='sm' />}
+    name='Acme'
     badge='Pro'
     variant='full'
   />
   <Switcher.Popup aria-label='Account menu'>
     <Switcher.Header
-      avatar={<Switcher.Avatar name='Alice Smith' shape='circle' size='md' />}
-      title='Alice Smith'
-      titleBadge={<Switcher.Avatar name='Acme' shape='square' size='fit' />}
+      avatar={<Switcher.BadgedAvatar name='Acme' badge={{ name: 'Alice Smith' }} size='md' />}
+      title='Acme'
       description='alice@example.com'
     />
     <Switcher.Separator />

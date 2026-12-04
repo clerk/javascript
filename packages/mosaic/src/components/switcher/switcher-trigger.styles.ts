@@ -48,8 +48,8 @@ export const styles = stylex.create({
     transitionProperty: 'opacity',
   },
 
-  triggerAvatarOnlyFull: {
-    padding: space['2'],
+  triggerRinglessAvatar: {
+    outlineStyle: 'none',
   },
 
   triggerRound: {
@@ -57,7 +57,7 @@ export const styles = stylex.create({
   },
 
   // Capped, because the trigger sits in a host app's chrome and a long organization name would push it apart.
-  triggerName: {
+  triggerLabel: {
     color: colorVars['--cl-color-foreground'],
     fontSize: typeScaleVars['--cl-text-sm-size'],
     fontWeight: fontWeightVars['--cl-font-medium'],

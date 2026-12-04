@@ -17,8 +17,8 @@ function PopupContent() {
       <Switcher.Header
         avatar={
           <Switcher.BadgedAvatar
-            name='Alice Smith'
-            badge={{ name: 'Acme' }}
+            name='Acme'
+            badge={{ name: 'Alice Smith' }}
             size='md'
           />
         }
@@ -228,6 +228,33 @@ describe('Switcher', () => {
     expect(title?.querySelector('.cl-switcher-header-title-badge .cl-avatar')).toHaveAttribute('data-shape', 'square');
   });
 
+  it('badges a round lead with a square, and rings the lead in place of the trigger', () => {
+    render(
+      <MosaicProvider>
+        <Switcher.Trigger
+          aria-label='Open account menu'
+          avatar={
+            <Switcher.BadgedAvatar
+              name='Alice Smith'
+              badge={{ name: 'Acme' }}
+              size='sm'
+              shape='circle'
+              focusRing
+            />
+          }
+          shape='circle'
+          ringsAvatar
+        />
+      </MosaicProvider>,
+    );
+
+    const trigger = screen.getByRole('button', { name: 'Open account menu' });
+    const avatar = trigger.querySelector('.cl-switcher-avatar');
+    expect(avatar?.querySelector(':scope > [data-shape]')).toHaveAttribute('data-shape', 'circle');
+    expect(avatar?.querySelector('.cl-switcher-avatar-badge > [data-shape]')).toHaveAttribute('data-shape', 'square');
+    expect(avatar?.children).toHaveLength(3);
+  });
+
   it('keeps the label and an empty badge when given empty strings', () => {
     render(
       <MosaicProvider>
@@ -254,8 +281,8 @@ describe('Switcher', () => {
               aria-label='Open account menu'
               avatar={
                 <Switcher.BadgedAvatar
-                  name='Alice Smith'
-                  badge={{ name: 'Acme' }}
+                  name='Acme'
+                  badge={{ name: 'Alice Smith' }}
                   size='sm'
                 />
               }
@@ -347,8 +374,8 @@ describe('Switcher', () => {
           aria-label='Open account menu'
           avatar={
             <Switcher.BadgedAvatar
-              name='Alice Smith'
-              badge={{ name: 'Acme' }}
+              name='Acme'
+              badge={{ name: 'Alice Smith' }}
               size='sm'
             />
           }

@@ -11,7 +11,7 @@ import type {
 } from './switcher.model';
 import { useSwitcherModel } from './switcher.model';
 import { useCustomPages, useOrganizationProfilePages, useUserProfilePages } from './switcher.pages';
-import type { SwitcherMenuProps, SwitcherMode } from './switcher.types';
+import type { SwitcherMenuProps, SwitcherMode, SwitcherModePriority } from './switcher.types';
 import type { SwitcherTriggerOptions, SwitcherTriggerVariant } from './switcher.view';
 import { SwitcherView } from './switcher.view';
 
@@ -29,13 +29,20 @@ type SwitcherBaseProps = SwitcherTriggerOptions &
 type CombinedSwitcherProps = SwitcherBaseProps &
   SwitcherModelOptions & {
     /**
-     * How much the trigger carries: `full` shows the account's avatar badged with the active
-     * organization at a larger size, and when labelled names the account over the organization.
-     * `condensed` shows the lead's avatar and name alone.
+     * How much the labelled trigger carries: `full` badges the active organization with the account at a
+     * larger size, `condensed` shows the lead's avatar alone.
      *
      * @default 'full'
      */
     triggerVariant?: SwitcherTriggerVariant;
+    /**
+     * Which switcher the surface leads with in the trigger and the popup's header. Leading with the
+     * account while an organization is active badges the account's avatar with it and names the
+     * organization on the trigger's second line.
+     *
+     * @default 'organization'
+     */
+    modePriority?: SwitcherModePriority;
   };
 
 /** Everything `<UserButton />`, or `<Switcher mode='user' />`, takes. */
@@ -52,9 +59,11 @@ export type OrganizationSwitcherProps = SwitcherBaseProps & OrganizationSwitcher
  */
 export type SwitcherProps =
   | ({ mode?: 'combined' } & CombinedSwitcherProps)
-  | ({ mode: 'user'; triggerVariant?: never } & UserButtonProps)
-  | ({ mode: 'organization'; triggerVariant?: never } & OrganizationSwitcherProps)
-  | ({ mode: SwitcherMode } & SwitcherBaseProps & { [K in keyof SwitcherModelOptions | 'triggerVariant']?: never });
+  | ({ mode: 'user'; triggerVariant?: never; modePriority?: never } & UserButtonProps)
+  | ({ mode: 'organization'; triggerVariant?: never; modePriority?: never } & OrganizationSwitcherProps)
+  | ({ mode: SwitcherMode } & SwitcherBaseProps & {
+        [K in keyof SwitcherModelOptions | 'triggerVariant' | 'modePriority']?: never;
+      });
 
 /**
  * The signed-in user's avatar, and the menu behind it: switch organization, switch or add an account,
@@ -125,6 +134,7 @@ export function Switcher(props: SwitcherProps = {}): ReactElement | null {
     triggerBadge,
     mode = 'combined',
     triggerVariant: requestedTriggerVariant,
+    modePriority,
     customMenuItems,
     menuItemOrder,
     fallback,
@@ -183,6 +193,7 @@ export function Switcher(props: SwitcherProps = {}): ReactElement | null {
         showTriggerLabel={showTriggerLabel}
         triggerBadge={triggerBadge}
         triggerVariant={triggerVariant}
+        modePriority={modePriority}
       />
       {portals}
     </>

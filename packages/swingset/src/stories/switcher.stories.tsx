@@ -63,7 +63,46 @@ export function CombinedIconTrigger(_args: Record<string, unknown>) {
       {...prototype}
       mode='combined'
       showTriggerLabel={false}
+    />
+  );
+}
+
+export function CombinedUserPriority(_args: Record<string, unknown>) {
+  const prototype = usePrototype({ hidePersonal: true });
+
+  return (
+    <SwitcherView
+      {...prototype}
+      mode='combined'
+      modePriority='user'
       triggerVariant='full'
+    />
+  );
+}
+
+export function CombinedUserPriorityCondensedTrigger(_args: Record<string, unknown>) {
+  const prototype = usePrototype({ hidePersonal: true });
+
+  return (
+    <SwitcherView
+      {...prototype}
+      mode='combined'
+      modePriority='user'
+      triggerVariant='condensed'
+    />
+  );
+}
+
+export function CombinedUserPriorityIconTrigger(_args: Record<string, unknown>) {
+  const prototype = usePrototype({ hidePersonal: true });
+
+  return (
+    <SwitcherView
+      {...prototype}
+      mode='combined'
+      modePriority='user'
+      triggerVariant='full'
+      showTriggerLabel={false}
     />
   );
 }
@@ -75,7 +114,6 @@ export function CombinedSingleAccount(_args: Record<string, unknown>) {
     <SwitcherView
       {...prototype}
       mode='combined'
-      triggerVariant='full'
     />
   );
 }
@@ -139,9 +177,9 @@ export function CustomizedAvatar(_args: Record<string, unknown>) {
         />
         {activeOrganization ? (
           <Switcher.BadgedAvatar
-            name={activeSession.name}
-            imageUrl={activeSession.imageUrl}
-            badge={activeOrganization}
+            name={activeOrganization.name}
+            imageUrl={activeOrganization.imageUrl}
+            badge={activeSession}
             size='md'
           />
         ) : null}
@@ -192,7 +230,6 @@ export function SingleSession(_args: Record<string, unknown>) {
     <SwitcherView
       {...prototype}
       mode='combined'
-      triggerVariant='full'
       onAddAccount={undefined}
       onSignOutAll={undefined}
     />
@@ -208,7 +245,6 @@ export function CustomMenuItems(_args: Record<string, unknown>) {
     <SwitcherView
       {...prototype}
       mode='combined'
-      triggerVariant='full'
       customMenuItems={[
         {
           id: 'app-settings',
@@ -295,7 +331,6 @@ function ProfileModalTriggers() {
       <SwitcherView
         {...prototype}
         mode='combined'
-        triggerVariant='full'
         onManageAccount={() => {
           prototype.onManageAccount?.();
           userProfile.open({ customPages: [integrationsPage] });
@@ -363,7 +398,6 @@ export function LoadingOrganizations(_args: Record<string, unknown>) {
     <SwitcherView
       {...prototype}
       mode='combined'
-      triggerVariant='full'
       organizationsLoading={organizationsLoading}
     />
   );
