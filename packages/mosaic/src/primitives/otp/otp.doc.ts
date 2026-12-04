@@ -37,7 +37,10 @@ export default {
         value: { type: 'string', doc: 'The code, when controlled.' },
         defaultValue: { type: 'string', doc: 'The code on mount, when uncontrolled.', default: "''" },
         onValueChange: { type: '(value: string) => void', doc: 'Called with the full value on every change.' },
-        onComplete: { type: '(value: string) => void', doc: 'Called once when the last slot fills.' },
+        onComplete: {
+          type: '(value: string) => void',
+          doc: 'Called when the last slot fills, and again whenever a full value changes.',
+        },
         pattern: {
           type: 'OtpPattern',
           doc: 'The allowed characters. Others and whitespace are stripped.',

@@ -9,12 +9,13 @@ import * as OtpStories from './otp.component.stories';
   storyModule={OtpStories}
 />
 
+Type `123456` (or `12345678` at length 8) to pass.
+
 ## Props
 
 <PropTable
   meta={OtpStories.meta}
   extra={[
-    { name: 'length', type: 'number', default: '6' },
     { name: 'value', type: 'string', default: '—' },
     { name: 'defaultValue', type: 'string', default: "''" },
     { name: 'onValueChange', type: '(value: string) => void', default: '—' },
@@ -70,7 +71,7 @@ Inside a `Field.Root`, the field's `disabled`, `required`, and `invalid` flow in
 </Field.Root>
 ```
 
-`status` overrides that: `'error'` marks every box invalid and colours it negative, `'success'` colours a verified code positive.
+`status` overrides that: `'error'` marks every box invalid, colours it negative and shakes the row once when it first appears, `'success'` colours a verified code positive.
 
 ---
 
@@ -94,6 +95,15 @@ Inside a `Field.Root`, the field's `disabled`, `required`, and `invalid` flow in
 
 <Story
   name='Error'
+  storyModule={OtpStories}
+/>
+
+### Pending
+
+While a code is checked, the field is disabled but stays focusable. If the check takes longer than a moment, the boxes dim until it finishes, so a quick check never flashes.
+
+<Story
+  name='Pending'
   storyModule={OtpStories}
 />
 
