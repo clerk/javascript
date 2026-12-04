@@ -34,6 +34,7 @@ export function AuthProtectCheck({
 }: AuthProtectCheckProps) {
   const retryRef = useFlowAutoFocus<HTMLButtonElement>();
   const spinning = useSpinDelay(isPending ? true : null, { delay: 300 });
+  const showSpinner = spinning && !globalErrorMessage && !challenge;
 
   return (
     <>
@@ -47,14 +48,14 @@ export function AuthProtectCheck({
       >
         {globalErrorMessage}
       </Card.Banner>
-      <Card.Content xstyle={styles.protectCheck}>
+      <Card.Content xstyle={[styles.protectCheck, !challenge && !showSpinner && styles.protectCheckIdle]}>
         <div
           ref={containerRef}
           id='clerk-protect-check'
           aria-busy={isPending}
           {...stylex.props(styles.protectCheckContainer, !challenge && styles.protectCheckContainerEmpty)}
         />
-        {spinning && !globalErrorMessage && !challenge ? <Spinner label={messages.loading} /> : null}
+        {showSpinner ? <Spinner label={messages.loading} /> : null}
       </Card.Content>
       {globalErrorMessage && onRetry ? (
         <Card.Actions>

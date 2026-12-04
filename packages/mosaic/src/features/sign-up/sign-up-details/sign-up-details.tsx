@@ -51,6 +51,7 @@ export function SignUpDetailsStep({
   const onlyLegalConsent = Boolean(legalConsent) && !first;
   const hasFields = Boolean(first) || Boolean(legalConsent);
   const hasForm = hasFields || step.purpose === 'continue';
+  const isEmpty = !hasFields && socialProviders.length === 0 && step.purpose === 'continue';
   const [isChallengeShown, setIsChallengeShown] = useState(false);
   return (
     <>
@@ -64,7 +65,7 @@ export function SignUpDetailsStep({
       >
         {globalErrorMessage}
       </Card.Banner>
-      <Card.Content>
+      <Card.Content xstyle={isEmpty && styles.contentEmpty}>
         <div
           {...stylex.props(isChallengeShown ? styles.spotlightHidden : styles.spotlightGroup)}
           {...inertProps(isChallengeShown)}

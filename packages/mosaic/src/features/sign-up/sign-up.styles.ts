@@ -18,4 +18,8 @@ export const styles = stylex.create({
   spotlightHidden: {
     display: 'none',
   },
+  // Holds only the empty form that Continue submits, so it keeps no gap.
+  contentEmpty: {
+    paddingBlock: 0,
+  },
 });

@@ -80,27 +80,31 @@ export function AuthWallets({
             ? rich(messages.noneAvailable, { components: NONE_AVAILABLE_COMPONENTS })
             : undefined)}
       </Card.Banner>
-      <Card.Content>
-        {loading ? (
-          <div {...stylex.props(styles.walletsLoading)}>
-            <Spinner label={messages.loading} />
-          </div>
-        ) : null}
-        <ProviderButtonGroup disabled={isDisabled}>
-          {wallets.map((wallet, index) => (
-            <ProviderButton
-              key={wallet.id}
-              ref={index === 0 ? firstRef : undefined}
-              icon={<ProviderIcon {...wallet} />}
-              longLabel={wallets.length === 1 ? fill(messages.continueWith, { wallet: wallet.name }) : wallet.name}
-              shortLabel={wallet.name}
-              isPending={pendingWalletId === wallet.id}
-              pendingLabel={messages.pendingLabel}
-              onClick={() => onSelectWallet(wallet.id)}
-            />
-          ))}
-        </ProviderButtonGroup>
-      </Card.Content>
+      {loading || wallets.length > 0 ? (
+        <Card.Content>
+          {loading ? (
+            <div {...stylex.props(styles.walletsLoading)}>
+              <Spinner label={messages.loading} />
+            </div>
+          ) : null}
+          {wallets.length > 0 ? (
+            <ProviderButtonGroup disabled={isDisabled}>
+              {wallets.map((wallet, index) => (
+                <ProviderButton
+                  key={wallet.id}
+                  ref={index === 0 ? firstRef : undefined}
+                  icon={<ProviderIcon {...wallet} />}
+                  longLabel={wallets.length === 1 ? fill(messages.continueWith, { wallet: wallet.name }) : wallet.name}
+                  shortLabel={wallet.name}
+                  isPending={pendingWalletId === wallet.id}
+                  pendingLabel={messages.pendingLabel}
+                  onClick={() => onSelectWallet(wallet.id)}
+                />
+              ))}
+            </ProviderButtonGroup>
+          ) : null}
+        </Card.Content>
+      ) : null}
       <Card.Actions>
         <Button
           type='button'

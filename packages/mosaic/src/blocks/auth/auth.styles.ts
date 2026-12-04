@@ -28,6 +28,10 @@ export const styles = stylex.create({
   protectCheck: {
     justifyItems: 'center',
   },
+  // The challenge container stays mounted for the script, so an idle check keeps the part but not its gap.
+  protectCheckIdle: {
+    paddingBlock: 0,
+  },
   protectCheckContainer: {
     display: 'block',
   },
