@@ -3,7 +3,7 @@ import type { OtpProps, OtpStatus } from '@clerk/mosaic/components/otp';
 import { Otp } from '@clerk/mosaic/components/otp';
 import { space } from '@clerk/mosaic/tokens.stylex';
 import * as stylex from '@stylexjs/stylex';
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 
 import type { StoryMeta } from '@/lib/types';
 
@@ -31,7 +31,6 @@ export const meta: StoryMeta = {
 };
 
 const CORRECT_DIGITS = '12345678';
-const CHECK_DELAY_MS = 800;
 
 const styles = stylex.create({
   codeField: {
@@ -68,16 +67,11 @@ function CodePlayground({ status: statusKnob, length, ...rest }: OtpProps) {
   const correctCode = CORRECT_DIGITS.slice(0, length);
   const [value, setValue] = useState('');
   const [result, setResult] = useState<OtpStatus>('neutral');
-  const [checking, setChecking] = useState(false);
-  const check = useRef<number | undefined>(undefined);
-  useEffect(() => () => window.clearTimeout(check.current), []);
   const status = statusKnob && statusKnob !== 'neutral' ? statusKnob : result;
 
   return (
     <Field.Root
       invalid={status === 'error'}
-      disabled={checking}
-      focusableWhenDisabled
       xstyle={styles.codeField}
     >
       <Otp
@@ -91,13 +85,7 @@ function CodePlayground({ status: statusKnob, length, ...rest }: OtpProps) {
           setValue(next);
           setResult('neutral');
         }}
-        onComplete={code => {
-          setChecking(true);
-          check.current = window.setTimeout(() => {
-            setChecking(false);
-            setResult(code === correctCode ? 'success' : 'error');
-          }, CHECK_DELAY_MS);
-        }}
+        onComplete={code => setResult(code === correctCode ? 'success' : 'error')}
       />
       <Field.Message>
         <Field.Error>{status === 'error' ? 'Incorrect code. Try again.' : undefined}</Field.Error>
