@@ -22,6 +22,8 @@ import {
   EMAIL,
   enterCode,
   environment,
+  legacyNextStepRoute,
+  OpenOnClick,
   renderSignUp,
   renderSignUpWithRouteProbe,
   RouteProbe,
@@ -43,6 +45,9 @@ const GOOGLE = {
 const TEST_PAGE = window.location.pathname;
 
 const PATH_ROUTING = { routing: 'path', path: '/sign-up' } as const;
+
+const enterpriseStarts = (fapi: ReturnType<typeof serveFapi>) =>
+  [...fapi.signUp.creations, ...fapi.signUp.updates].filter(body => body.get('strategy') === 'enterprise_sso');
 
 const DASHBOARD = encodeURIComponent(`${window.location.origin}/dashboard`);
 
@@ -447,6 +452,64 @@ describe('coming back from the provider', () => {
       'alice',
     ]);
     expect(fapi.client.sessions).toHaveLength(1);
+  });
+
+  it('asks for the missing fields before it verifies the email after the return, as legacy does', async () => {
+    visitWithQuery('/sign-up/continue');
+    const fapi = serveFapi({
+      environment: socialEnvironment({ attributes: { username: { enabled: true, required: true } } }),
+      client: { ...fapiClient(), sign_up: fapiSignUp({ email_address: EMAIL, has_password: true }) },
+      signUp: { oauth: { oauth_google: { emailAddress: EMAIL } } },
+    });
+    const first = await renderWithClerk(<SignUp {...PATH_ROUTING} />);
+    const leave = vi.spyOn(first.clerk, '__internal_windowNavigate').mockImplementation(() => {});
+    const user = userEvent.setup();
+    await screen.findByRole('heading', { name: 'Fill in missing fields' });
+    await user.click(screen.getByRole('button', { name: /Google/ }));
+    await waitFor(() => expect(leave).toHaveBeenCalled());
+
+    const { clerk } = await returnFromGoogle(fapi, first);
+
+    expect(await screen.findByRole('heading', { name: 'Fill in missing fields' })).toBeInTheDocument();
+    expect(window.location.pathname).toBe('/sign-up/continue');
+    expect(clerk.client?.signUp.unverifiedFields).toEqual(['email_address']);
+    expect(await legacyNextStepRoute(clerk.client!.signUp)).toBe('continue');
+
+    await user.type(screen.getByRole('textbox', { name: 'Username' }), 'alice');
+    await user.click(continueButton());
+
+    expect(await screen.findByRole('heading', { name: 'Verify your email' })).toBeInTheDocument();
+    expect(window.location.pathname).toBe('/sign-up/continue/verify-email-address');
+  });
+
+  it('shows the enterprise connection to choose after the return, even when there is only one, as legacy does', async () => {
+    const { fapi, first } = await startWithGoogle({
+      signUp: { enterpriseDomains: ['example.com'], oauth: { oauth_google: { emailAddress: EMAIL } } },
+    });
+
+    const { clerk } = await returnFromGoogle(
+      fapi,
+      first,
+      undefined,
+      <OpenOnClick>
+        <SignUp {...PATH_ROUTING} />
+      </OpenOnClick>,
+    );
+    const leave = vi.spyOn(clerk, '__internal_windowNavigate').mockImplementation(() => {});
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: 'Open sign-up' }));
+
+    expect(await screen.findByRole('heading', { name: 'Choose an account' })).toBeInTheDocument();
+    expect(window.location.pathname).toBe('/sign-up/enterprise-connections');
+    expect(await legacyNextStepRoute(clerk.client!.signUp)).toBe('enterprise-connections');
+    expect(leave).not.toHaveBeenCalled();
+    expect(enterpriseStarts(fapi)).toHaveLength(0);
+
+    await user.click(screen.getByRole('button', { name: /^Acme SSO 1/ }));
+
+    await waitFor(() => expect(leave).toHaveBeenCalledTimes(1));
+    expect(String(leave.mock.calls[0][0])).toBe('https://idp.example/sso?strategy=enterprise_sso&connection=entc_1');
+    expect(enterpriseStarts(fapi).map(body => body.get('enterprise_connection_id'))).toEqual(['entc_1']);
   });
 
   it('shows what went wrong at Google on the start form', async () => {

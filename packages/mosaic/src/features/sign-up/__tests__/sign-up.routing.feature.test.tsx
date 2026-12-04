@@ -13,10 +13,13 @@ import {
   emailField,
   enterCode,
   environment,
+  legacyNextStepRoute,
+  OTHER_EMAIL,
   passwordField,
   renderSignUp,
   submitStart,
   visitWithQuery,
+  watchForHeading,
 } from './sign-up.fixtures';
 
 const ACTIVATION = '/v1/client/sessions/:id/touch';
@@ -178,6 +181,64 @@ describe('opening a URL Clerk built with the route in its hash, in hash routing'
     expect(window.location.pathname).toBe('/app');
     expect(window.location.hash).toBe('#.sign-up=continue');
     expect(new URLSearchParams(window.location.search).get('sign_up_force_redirect_url')).toBe('/after');
+  });
+});
+
+describe('opening the continue route for a sign-up that needs fields and an email code, in path routing', () => {
+  it.each(['/sign-up/continue', '/sign-up#/continue'])('stays on continue at %s, as legacy does', async url => {
+    visitWithQuery(url);
+    const sawVerify = watchForHeading('Verify your email');
+    const { clerk } = await renderSignUp(
+      {
+        environment: environment({ attributes: { username: { enabled: true, required: true } } }),
+        client: { ...fapiClient(), sign_up: fapiSignUp({ email_address: EMAIL, has_password: true }) },
+      },
+      { routing: 'path', path: '/sign-up' },
+    );
+
+    expect(await screen.findByRole('heading', { name: 'Fill in missing fields' })).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: 'Username' })).toBeInTheDocument();
+    expect(window.location.pathname).toBe('/sign-up/continue');
+    expect(sawVerify()).toBe(false);
+    expect(await legacyNextStepRoute(clerk.client!.signUp)).toBe('continue');
+  });
+});
+
+describe('prefilling the form from the URL', () => {
+  const QUERY_EMAIL = encodeURIComponent(OTHER_EMAIL);
+
+  it.each(MODES)('prefills the email from the query, in $routing routing', async ({ page, props }) => {
+    visitWithQuery(`${page}?email_address=${QUERY_EMAIL}`);
+    await renderSignUp({}, props);
+
+    expect(await screen.findByRole('heading', { name: 'Create your account' })).toBeInTheDocument();
+    expect(emailField()).toHaveValue(OTHER_EMAIL);
+  });
+
+  it.each([
+    { routing: 'path', url: `/sign-up#/?email_address=${QUERY_EMAIL}`, props: { routing: 'path', path: '/sign-up' } },
+    { routing: 'hash', url: `/app#/?email_address=${QUERY_EMAIL}`, props: { routing: 'hash' } },
+  ] as const)(
+    'prefills the email from the params Clerk put in the hash, in $routing routing',
+    async ({ url, props }) => {
+      visitWithQuery(url);
+      await renderSignUp({}, props);
+
+      expect(await screen.findByRole('heading', { name: 'Create your account' })).toBeInTheDocument();
+      expect(emailField()).toHaveValue(OTHER_EMAIL);
+    },
+  );
+
+  it('takes a value from the query over the same value from initialValues, and keeps the rest of initialValues', async () => {
+    visitWithQuery(`/sign-up?email_address=${QUERY_EMAIL}`);
+    await renderSignUp(
+      { environment: environment({ attributes: { username: { enabled: true, required: true } } }) },
+      { routing: 'path', path: '/sign-up', initialValues: { emailAddress: EMAIL, username: 'alice' } },
+    );
+
+    expect(await screen.findByRole('heading', { name: 'Create your account' })).toBeInTheDocument();
+    expect(emailField()).toHaveValue(OTHER_EMAIL);
+    expect(screen.getByRole('textbox', { name: 'Username' })).toHaveValue('alice');
   });
 });
 

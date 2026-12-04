@@ -1,5 +1,6 @@
 import type { EmailLinkErrorCodeStatus } from '../../error';
 import { CLERK_NETLIFY_CACHE_BUST_PARAM } from '../../netlifyCacheHandler';
+import { snakeToCamel } from '../../underscore';
 import { CLERK_SATELLITE_URL, CLERK_SUFFIXED_COOKIES, CLERK_SYNCED } from './constants';
 import { PASSWORD_CONFIRMATION_SESSION_ENDED_PARAM } from './passwordConfirmation';
 
@@ -81,4 +82,16 @@ export function forwardClerkQueryParams(params?: URLSearchParams): URLSearchPara
   }
 
   return newParams;
+}
+
+export function getInitialValuesFromQueryParams(queryString: string, params: string[]) {
+  const props: Record<string, string> = {};
+  const searchParams = new URLSearchParams(queryString);
+  searchParams.forEach((value, key) => {
+    if (params.includes(key) && typeof value === 'string') {
+      props[snakeToCamel(key)] = value;
+    }
+  });
+
+  return props;
 }
