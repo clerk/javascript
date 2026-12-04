@@ -48,6 +48,10 @@ export const styles = stylex.create({
     transitionProperty: 'opacity',
   },
 
+  triggerAvatarOnlyFull: {
+    padding: space['2'],
+  },
+
   triggerRound: {
     borderRadius: radiusVars['--cl-radius-full'],
   },

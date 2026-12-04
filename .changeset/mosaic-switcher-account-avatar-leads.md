@@ -4,7 +4,7 @@
 
 **Breaking:** With an organization active, the combined `Switcher` now shows the account first and the organization second.
 
-- The trigger shows the account's avatar badged with the organization's, and names the account with the organization on a second line. Before, it showed the organization's avatar badged with the account's, and named the organization alone. With `showTriggerLabel={false}` it shows that badged avatar alone, where before it showed the organization's avatar. `triggerVariant='condensed'` still shows the organization's avatar and name alone.
+- The trigger shows the account's avatar badged with the organization's, and names the account with the organization on a second line. Before, it showed the organization's avatar badged with the account's, and named the organization alone. With `showTriggerLabel={false}` it shows that badged avatar alone on a round trigger padded to 3rem, so the focus ring clears the badge. Before, it showed the organization's avatar on a 2rem trigger. `triggerVariant='condensed'` still shows the organization's avatar and name alone.
 - The popup header shows the account's avatar and name, with the organization's avatar beside the name. Before, it showed the organization's avatar and name. When the account has no name, its identifier is the title and is no longer repeated underneath.
 
 `Switcher.BadgedAvatar` draws a person's round avatar with an organization's square avatar in its corner, so its props swap meaning:
