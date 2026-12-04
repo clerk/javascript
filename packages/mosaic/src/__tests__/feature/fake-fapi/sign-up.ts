@@ -865,7 +865,7 @@ export function signUpHandlers(
         return missing();
       }
       state.signUp.reloads += 1;
-      return store(signUp);
+      return envelope(signUp, state.client);
     }),
     http.post(fapiUrl('/v1/client/sign_ups/:id'), async ({ params, request }) => {
       if (new URL(request.url).searchParams.get('_method') !== 'PATCH') {
