@@ -83,23 +83,25 @@ export function SignInAlternativeMethods({
               ))}
             </ProviderButtonGroup>
           ) : null}
-          <ProviderButtonGroup
-            layout='stacked'
-            disabled={isDisabled}
-          >
-            {methods.map((method, index) => (
-              <ProviderButton
-                key={method.id}
-                ref={index === 0 ? firstMethodRef : undefined}
-                icon={<Icon glyph={method.icon} />}
-                longLabel={method.label}
-                shortLabel={method.label}
-                isPending={pendingMethodId === method.id}
-                pendingLabel={m.verifying}
-                onClick={() => onSelectMethod(method.id)}
-              />
-            ))}
-          </ProviderButtonGroup>
+          {methods.length > 0 ? (
+            <ProviderButtonGroup
+              layout='stacked'
+              disabled={isDisabled}
+            >
+              {methods.map((method, index) => (
+                <ProviderButton
+                  key={method.id}
+                  ref={index === 0 ? firstMethodRef : undefined}
+                  icon={<Icon glyph={method.icon} />}
+                  longLabel={method.label}
+                  shortLabel={method.label}
+                  isPending={pendingMethodId === method.id}
+                  pendingLabel={m.verifying}
+                  onClick={() => onSelectMethod(method.id)}
+                />
+              ))}
+            </ProviderButtonGroup>
+          ) : null}
         </div>
       </Card.Content>
       {onBack ? (
