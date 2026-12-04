@@ -10,9 +10,9 @@ const neutralMix = (light: number, dark: number) =>
 
 export const chartColorVars = stylex.defineVars({
   '--cl-color-chart-1': neutralMix(84, 84),
-  '--cl-color-chart-2': neutralMix(44, 44),
-  '--cl-color-chart-3': neutralMix(30, 30),
-  '--cl-color-chart-4': neutralMix(21, 21),
-  '--cl-color-chart-5': neutralMix(14, 14),
-  '--cl-color-chart-6': neutralMix(8, 8),
+  '--cl-color-chart-2': neutralMix(66, 66),
+  '--cl-color-chart-3': neutralMix(50, 50),
+  '--cl-color-chart-4': neutralMix(36, 36),
+  '--cl-color-chart-5': neutralMix(24, 24),
+  '--cl-color-chart-6': neutralMix(12, 12),
 });
