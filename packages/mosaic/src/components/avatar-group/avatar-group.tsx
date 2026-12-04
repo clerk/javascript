@@ -5,7 +5,7 @@ import React from 'react';
 
 import { fill } from '../../localization/messages';
 import { useRender } from '../../primitives/utils';
-import { useRequiredContext } from '../../primitives/utils/context';
+import { Provider, useRequiredContext } from '../../primitives/utils/context';
 import type { MosaicComponentProps, MosaicElementProps } from '../../props';
 import { mergeStyleProps, themeProps } from '../../props';
 import { focusOutline } from '../../styles/focus-outline.styles';
@@ -41,19 +41,22 @@ const AvatarGroupRoot = React.forwardRef<HTMLDivElement, AvatarGroupProps>(funct
   );
 
   return (
-    <AvatarGroupContext.Provider value={group}>
-      <AvatarContext.Provider value={avatarDefaults}>
-        <div
-          ref={ref}
-          role='group'
-          {...mergeStyleProps(
-            themeProps('avatar-group', { shape, size }),
-            stylex.props(reset.base, styles.root, sizes[size], xstyle),
-            rest,
-          )}
-        />
-      </AvatarContext.Provider>
-    </AvatarGroupContext.Provider>
+    <Provider
+      values={[
+        [AvatarGroupContext, group],
+        [AvatarContext, avatarDefaults],
+      ]}
+    >
+      <div
+        ref={ref}
+        role='group'
+        {...mergeStyleProps(
+          themeProps('avatar-group', { shape, size }),
+          stylex.props(reset.base, styles.root, sizes[size], xstyle),
+          rest,
+        )}
+      />
+    </Provider>
   );
 });
 

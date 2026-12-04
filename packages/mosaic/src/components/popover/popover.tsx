@@ -6,6 +6,7 @@ import React from 'react';
 import { useAccessibleNameWarning } from '../../hooks/use-accessible-name-warning';
 import type { PopoverProps as HeadlessPopoverProps } from '../../primitives/popover';
 import { Popover as Primitive } from '../../primitives/popover';
+import { Provider } from '../../primitives/utils/context';
 import type { MosaicComponentProps } from '../../props';
 import { mergeStyleProps, themeProps } from '../../props';
 import { reset } from '../../styles/reset.styles';
@@ -102,18 +103,21 @@ const Popup = React.forwardRef<HTMLDivElement, PopoverPopupProps>(function Popov
         {...(ariaLabel == null ? {} : { 'aria-label': ariaLabel })}
         {...(ariaLabelledby == null ? {} : { 'aria-labelledby': ariaLabelledby })}
       >
-        <InputContext.Provider value={null}>
-          <ButtonContext.Provider value={null}>
-            <Primitive.Popup
-              ref={ref}
-              {...mergeStyleProps(
-                themeProps('popover-popup', { size }),
-                stylex.props(reset.base, styles.popup, sizes[size], xstyle),
-                rest,
-              )}
-            />
-          </ButtonContext.Provider>
-        </InputContext.Provider>
+        <Provider
+          values={[
+            [InputContext, null],
+            [ButtonContext, null],
+          ]}
+        >
+          <Primitive.Popup
+            ref={ref}
+            {...mergeStyleProps(
+              themeProps('popover-popup', { size }),
+              stylex.props(reset.base, styles.popup, sizes[size], xstyle),
+              rest,
+            )}
+          />
+        </Provider>
       </Positioner>
     </Primitive.Portal>
   );

@@ -16,7 +16,7 @@ import { Dialog as Primitive } from '../../primitives/dialog';
 import { DialogContext as HeadlessDialogContext } from '../../primitives/dialog/dialog-context';
 import type { TriggerPayloadRequirement } from '../../primitives/dialog/dialog-trigger';
 import { acquireKeyboardInset, guardKeyboardFocus, guardKeyboardTouch } from '../../primitives/utils';
-import { useRequiredContext } from '../../primitives/utils/context';
+import { Provider, useRequiredContext } from '../../primitives/utils/context';
 import type { MosaicComponentProps } from '../../props';
 import { mergeStyleProps, themeProps } from '../../props';
 import { reset } from '../../styles/reset.styles';
@@ -490,11 +490,14 @@ const Popup = React.forwardRef<HTMLDivElement, DialogPopupProps>(function Dialog
 
   return (
     <Primitive.Portal>
-      <InputContext.Provider value={null}>
-        <ButtonContext.Provider value={null}>
-          {holdsProfile(variant) ? <ToastProvider>{viewport}</ToastProvider> : viewport}
-        </ButtonContext.Provider>
-      </InputContext.Provider>
+      <Provider
+        values={[
+          [InputContext, null],
+          [ButtonContext, null],
+        ]}
+      >
+        {holdsProfile(variant) ? <ToastProvider>{viewport}</ToastProvider> : viewport}
+      </Provider>
     </Primitive.Portal>
   );
 });
