@@ -1,6 +1,8 @@
+import { useContext } from 'react';
+
 import { Button } from '../../components/button';
 import { Card } from '../../components/card';
-import { useCardActionsLayout } from '../../components/card/card';
+import { CardContext } from '../../components/card/card';
 import { useFlowAutoFocus } from '../../primitives/flow/flow-step-context';
 
 export interface VerificationHelpMessages {
@@ -18,7 +20,7 @@ interface VerificationHelpProps {
 
 export function VerificationHelp({ messages, onEmailSupport, onBack }: VerificationHelpProps) {
   // Stacked, the primary goes first. In a row it goes last, as in every Mosaic dialog.
-  const primaryFirst = useCardActionsLayout() === 'column';
+  const primaryFirst = useContext(CardContext)?.actionsLayout === 'column';
   const primary = (
     <Button
       ref={useFlowAutoFocus<HTMLButtonElement>()}
