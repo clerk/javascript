@@ -11,7 +11,7 @@ import type {
   SignUpProtectModel,
   SignUpVerificationModel,
 } from './sign-up.model';
-import type { SignUpRoute } from './sign-up.routes';
+import type { SignUpScreenRoute } from './sign-up.routes';
 
 export type SignUpFieldName = 'firstName' | 'lastName' | 'username' | 'emailAddress' | 'phoneNumber' | 'password';
 
@@ -40,7 +40,7 @@ export type SignUpValues = AuthFlowValues;
 export type SignUpSubmitEvent = AuthFlowSubmitEvent;
 
 export type SignUpScreen =
-  | SignUpRoute
+  | SignUpScreenRoute
   | 'startOver'
   | 'actionBlocked'
   | 'restricted'

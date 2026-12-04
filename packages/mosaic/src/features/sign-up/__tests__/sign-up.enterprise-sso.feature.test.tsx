@@ -9,7 +9,7 @@ import { fapiClient, fapiSignUp } from '../../../__tests__/feature/fapi';
 import { renderWithClerk } from '../../../__tests__/feature/render';
 import { useVirtualWrite } from '../../../routing/owner-registry';
 import { REDIRECT_HOLD_MS } from '../../../utils/redirect';
-import { SignUp } from '../sign-up';
+import { SignUp, type SignUpProps } from '../sign-up';
 import {
   continueButton,
   EMAIL,
@@ -41,16 +41,21 @@ beforeEach(() => {
   vi.useFakeTimers({ shouldAdvanceTime: true });
 });
 
+const TEST_PAGE = window.location.pathname;
+
+const PATH_ROUTING = { routing: 'path', path: '/sign-up' } as const;
+
 afterEach(() => {
   vi.useRealTimers();
-  window.history.replaceState(null, '', window.location.pathname);
+  window.history.replaceState(null, '', TEST_PAGE);
 });
 
 async function submitEnterpriseEmail(
   seed: FakeFapiSeed = oneConnection,
   options?: Parameters<typeof renderWithClerk>[1],
+  props: SignUpProps = {},
 ) {
-  const first = await renderSignUp(seed, {}, options);
+  const first = await renderSignUp(seed, props, options);
   const leave = vi.spyOn(first.clerk, '__internal_windowNavigate').mockImplementation(() => {});
   await submitStart(first.user);
   return { ...first, leave };
@@ -103,9 +108,7 @@ describe('submitting the form with an email that belongs to an enterprise connec
     expect(screen.queryByRole('button', { name: 'Start over' })).toBeNull();
     expect(fapi.signUp.creations).toHaveLength(1);
     expect(starts(fapi)).toHaveLength(1);
-    expect(new URL(starts(fapi)[0].get('redirect_url') ?? '').searchParams.get('__clerk_mosaic_sign_up')).toBe(
-      'sso-callback',
-    );
+    expect(starts(fapi)[0].get('redirect_url')).toBe(`${window.location.origin}/sign-up#/sso-callback`);
     expect(fapi.signUp.creations[0].get('email_address')).toBe(EMAIL);
   });
 
@@ -281,15 +284,19 @@ describe('a Protect check on a sign-up that needs enterprise SSO', () => {
     const { fapi, leave, unmount } = await submitEnterpriseEmail(
       { signUp: { ...oneConnection.signUp, protectChecks: 1, protectCheckOn: 'oauth_callback' } },
       { signUpFallbackRedirectUrl: '/welcome' },
+      PATH_ROUTING,
     );
     await waitFor(() => expect(leave).toHaveBeenCalled());
     const callback = new URL(starts(fapi)[0].get('redirect_url') ?? '');
+    expect(callback.pathname).toBe('/sign-up/sso-callback');
 
     unmount();
     resetAuthSignals();
     fapi.signUp.returnFromOAuth();
     window.history.replaceState(null, '', `${callback.pathname}${callback.search}`);
-    const { navigate } = await renderWithClerk(<SignUp />, { signUpFallbackRedirectUrl: '/welcome' });
+    const { navigate } = await renderWithClerk(<SignUp {...PATH_ROUTING} />, {
+      signUpFallbackRedirectUrl: '/welcome',
+    });
 
     expect(await screen.findByRole('heading', { name: 'Verifying your request' })).toBeInTheDocument();
     await userEvent.setup().click(await screen.findByRole('button', { name: 'I am human' }));
@@ -297,7 +304,7 @@ describe('a Protect check on a sign-up that needs enterprise SSO', () => {
     await waitFor(() => expect(navigate).toHaveBeenCalledWith('/welcome'));
     expect(fapi.signUp.proofTokens).toEqual(['proof_ptk_1']);
     expect(fapi.client.sessions).toHaveLength(1);
-    expect(window.location.search).not.toContain('__clerk_mosaic_sign_up');
+    expect(window.location.pathname).not.toBe('/sign-up/sso-callback');
     expect(starts(fapi)).toHaveLength(1);
   });
 });
