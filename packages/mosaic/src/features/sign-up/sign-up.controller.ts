@@ -363,13 +363,6 @@ export function useSignUpController(
 
   useRouteGuard({ route, go }, correctedRoute);
 
-  const leaveForm = (target: SignUpRoute) => {
-    details.clearPassword();
-    if (route !== target) {
-      go(target);
-    }
-  };
-
   // A screen's action keeps running after the flow hides, and may hold the `next` from when it mounted.
   const next = (result: SignUpCreateResult) => {
     if (isHiddenNow.current) {
@@ -405,12 +398,14 @@ export function useSignUpController(
     }
     if (result.type === 'enterprise_connections') {
       sendActivity({ type: 'CHOOSE_CONNECTION', connections: result.connections });
-      leaveForm('enterpriseConnections');
+      if (route !== 'enterpriseConnections') {
+        go('enterpriseConnections');
+      }
       return;
     }
     const nextRoute = routeFor(result, route);
     if (nextRoute) {
-      leaveForm(nextRoute);
+      go(nextRoute);
     }
     if (nextRoute === 'enterpriseConnections') {
       sendActivity({ type: 'START_ENTERPRISE_SSO' });
@@ -433,13 +428,20 @@ export function useSignUpController(
     onSignIn: navigation.goToSignIn,
     startEnterpriseSso: attempt.startEnterpriseSso,
   });
-  // The WhatsApp phone screen sits on the start route, so a channel picked there ends when the route leaves it.
+  // The form outlives its screens. Any route change off it, ours or the host's, clears the password, and leaving
+  // start ends a phone channel such as WhatsApp picked there.
   const lastRoute = useRef(correctedRoute);
   useEffect(() => {
     const left = lastRoute.current;
     lastRoute.current = correctedRoute;
-    if (left === 'start' && correctedRoute !== 'start') {
+    if (left === correctedRoute) {
+      return;
+    }
+    if (left === 'start') {
       details.leaveChannel();
+    }
+    if (!isHolding && (left === 'start' || left === 'continue')) {
+      details.clearPassword();
     }
   });
 

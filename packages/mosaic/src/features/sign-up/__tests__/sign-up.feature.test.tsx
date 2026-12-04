@@ -426,6 +426,22 @@ describe('SignUp', () => {
       expect(passwordField()).toHaveValue('');
     });
 
+    it('clears a password typed again when the route moves to the code screen and back', async () => {
+      const { user } = await renderSignUpWithRouteProbe();
+      await submitStart(user);
+      await codeSent();
+      await user.click(screen.getByRole('button', { name: 'Open the start route' }));
+      await user.type(await screen.findByLabelText('Password', { selector: 'input' }), PASSWORD);
+
+      await user.click(screen.getByRole('button', { name: 'Open the verify route' }));
+      expect(await screen.findByRole('heading', { name: 'Verify your email' })).toBeInTheDocument();
+      await user.click(screen.getByRole('button', { name: 'Open the start route' }));
+
+      expect(await screen.findByRole('heading', { name: 'Create your account' })).toBeInTheDocument();
+      expect(emailField()).toHaveValue(EMAIL);
+      expect(passwordField()).toHaveValue('');
+    });
+
     it.todo('sends an email link instead of a code whenever the instance enables the email link');
   });
 

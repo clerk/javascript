@@ -60,6 +60,12 @@ export function RouteProbe() {
       >
         Open the continue route
       </button>
+      <button
+        type='button'
+        onClick={() => write('/sign-up', ['enterprise-connections'])}
+      >
+        Open the enterprise connections route
+      </button>
     </>
   );
 }

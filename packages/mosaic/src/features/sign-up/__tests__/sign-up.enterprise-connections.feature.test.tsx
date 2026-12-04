@@ -193,6 +193,22 @@ describe('choosing between several enterprise connections', () => {
     expect(passwordField()).toHaveValue('');
   });
 
+  it('clears a password typed again when the route moves to the chooser and back', async () => {
+    const { user } = await renderSignUpWithRouteProbe({ signUp: severalConnections });
+    await submitStart(user);
+    await chooser();
+    await user.click(screen.getByRole('button', { name: 'Open the start route' }));
+    await user.type(await screen.findByLabelText('Password', { selector: 'input' }), PASSWORD);
+
+    await user.click(screen.getByRole('button', { name: 'Open the enterprise connections route' }));
+    expect(await chooser()).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Open the start route' }));
+
+    expect(await screen.findByRole('heading', { name: 'Create your account' })).toBeInTheDocument();
+    expect(emailField()).toHaveValue(EMAIL);
+    expect(passwordField()).toHaveValue('');
+  });
+
   it('goes back to the form with the email kept and the password cleared, and shows the chooser again on Continue', async () => {
     const { fapi, leave, user } = await submitEnterpriseEmail();
     await chooser();
