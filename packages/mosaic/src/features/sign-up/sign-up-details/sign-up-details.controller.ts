@@ -184,7 +184,7 @@ export function useSignUpDetailsController(
     onSubmit: form.handleSubmit,
     isPending: isPending && !pendingProviderId,
     isDisabled: isPending,
-    globalErrorMessage: form.error ?? providerActions.error ?? globalErrorMessage,
+    globalErrorMessage: providerActions.error ?? form.error ?? globalErrorMessage,
     pendingProviderId,
     passwordFeedback,
     onSignIn,

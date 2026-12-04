@@ -219,6 +219,27 @@ describe('starting with a social provider', () => {
     expect(submit()).not.toHaveAttribute('aria-busy');
   });
 
+  it('shows why Google failed to start in place of the error from an earlier Continue', async () => {
+    serveFapi({ environment: socialEnvironment() });
+    await renderWithClerk(<SignUp />);
+    const user = userEvent.setup();
+    const submitted = holdRequests('post', '/v1/client/sign_ups');
+    await submitStart(user);
+    await waitFor(() => expect(submitted.requests).toHaveLength(1));
+    submitted.fail('signup_rate_limit_exceeded', 'Sign-up rate limit exceeded for this instance.');
+    await waitFor(() =>
+      expect(screen.getByRole('alert')).toHaveTextContent('Too many requests. Please try again in a bit.'),
+    );
+
+    const google = holdRequests('post', '/v1/client/sign_ups');
+    await user.click(screen.getByRole('button', { name: /Google/ }));
+    await waitFor(() => expect(google.requests).toHaveLength(1));
+    google.fail('form_param_invalid', 'Google could not be reached.');
+
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Google could not be reached.'));
+    expect(screen.getByRole('alert')).not.toHaveTextContent('Too many requests');
+  });
+
   it('replaces the form with the blocked notice when starting with Google is blocked', async () => {
     serveFapi({
       environment: socialEnvironment(),
