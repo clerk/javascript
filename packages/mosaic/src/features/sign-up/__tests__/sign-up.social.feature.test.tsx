@@ -1,6 +1,6 @@
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { type ReactElement, useState } from 'react';
+import type { ReactElement } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { tick } from '../../../__tests__/async';
@@ -12,9 +12,9 @@ import {
   fapiSession,
   fapiSignUp,
   fapiUser,
+  fapiVerification,
 } from '../../../__tests__/feature/fapi';
 import { renderWithClerk } from '../../../__tests__/feature/render';
-import { useVirtualWrite } from '../../../routing/owner-registry';
 import { SignUp } from '../sign-up';
 import {
   codeSent,
@@ -27,6 +27,7 @@ import {
   RouteProbe,
   signedInSession,
   submitStart,
+  visitWithQuery,
   watchForHeading,
 } from './sign-up.fixtures';
 
@@ -54,9 +55,10 @@ async function startWithGoogle(
   seed: FakeFapiSeed,
   options?: Parameters<typeof renderWithClerk>[1],
   provider: RegExp = /Google/,
+  ui: ReactElement = <SignUp />,
 ) {
   const fapi = serveFapi({ environment: socialEnvironment(), ...seed });
-  const first = await renderWithClerk(<SignUp />, options);
+  const first = await renderWithClerk(ui, options);
   const leave = vi.spyOn(first.clerk, '__internal_windowNavigate').mockImplementation(() => {});
   const user = userEvent.setup();
   await user.click(await screen.findByRole('button', { name: provider }));
@@ -75,7 +77,7 @@ async function returnFromGoogle(
   first.unmount();
   resetAuthSignals();
   fapi.signUp.returnFromOAuth();
-  window.history.replaceState(null, '', `${callback.pathname}${callback.search}`);
+  window.history.replaceState(null, '', `${callback.pathname}${callback.search}${callback.hash}`);
   return renderWithClerk(ui, options);
 }
 
@@ -299,35 +301,100 @@ describe('coming back from the provider', () => {
     expect(fapi.client.sessions[0].user?.email_addresses[0].email_address).toBe(EMAIL);
   });
 
-  it('completes the return when sign-up opens on the continue route', async () => {
-    function OpenOnContinue() {
-      const write = useVirtualWrite();
-      const [opened, setOpened] = useState(false);
-      return opened ? (
-        <SignUp />
-      ) : (
-        <button
-          type='button'
-          onClick={() => {
-            write('/sign-up', ['continue']);
-            setOpened(true);
-          }}
-        >
-          Open sign-up on continue
-        </button>
-      );
-    }
-    const { fapi, first } = await startWithGoogle({
-      environment: socialEnvironment({ attributes: { username: { enabled: true, required: true } } }),
-      signUp: { oauth: { oauth_google: { emailAddress: EMAIL } } },
-    });
+  it.each([
+    { routing: 'path', page: '/sign-up', props: { routing: 'path', path: '/sign-up' } },
+    { routing: 'hash', page: '/app', props: { routing: 'hash' } },
+    { routing: 'query', page: '/app', props: { routing: 'query' } },
+  ] as const)('comes back to the sign-up page and completes, in $routing routing', async ({ page, props }) => {
+    visitWithQuery(page);
+    const { fapi, first } = await startWithGoogle(
+      {
+        environment: socialEnvironment({ attributes: { username: { enabled: true, required: true } } }),
+        signUp: { oauth: { oauth_google: { emailAddress: EMAIL } } },
+      },
+      undefined,
+      /Google/,
+      <SignUp {...props} />,
+    );
 
-    await returnFromGoogle(fapi, first, undefined, <OpenOnContinue />);
-    await userEvent.setup().click(screen.getByRole('button', { name: 'Open sign-up on continue' }));
+    const { navigate } = await returnFromGoogle(fapi, first, undefined, <SignUp {...props} />);
 
     expect(await screen.findByRole('heading', { name: 'Fill in missing fields' })).toBeInTheDocument();
+    expect(window.location.pathname).toBe(props.routing === 'path' ? '/sign-up/continue' : page);
     expect(window.location.search).not.toContain('__clerk_mosaic_sign_up');
+    const user = userEvent.setup();
+    await user.type(screen.getByRole('textbox', { name: 'Username' }), 'alice');
+    await user.click(continueButton());
+
+    await waitFor(() => expect(navigate).toHaveBeenCalled());
+    expect(fapi.signUp.creations).toHaveLength(1);
+    expect(fapi.signUp.updates.at(-1)?.get('username')).toBe('alice');
+    expect(fapi.client.sessions).toHaveLength(1);
   });
+
+  it.each([
+    { routing: 'virtual', page: '/app', props: {} },
+    { routing: 'path', page: '/sign-up/continue', props: { routing: 'path', path: '/sign-up' } },
+  ] as const)(
+    'comes back to the continue route it left from and completes, in $routing routing',
+    async ({ page, props }) => {
+      visitWithQuery(page);
+      const fapi = serveFapi({
+        environment: socialEnvironment({ attributes: { username: { enabled: true, required: true } } }),
+        client: {
+          ...fapiClient(),
+          sign_up: fapiSignUp({
+            email_address: EMAIL,
+            has_password: true,
+            verifications: {
+              ...fapiSignUp().verifications!,
+              email_address: {
+                ...fapiSignUp().verifications!.email_address,
+                ...fapiVerification('email_code', { status: 'verified' }),
+                next_action: '',
+              },
+            },
+          }),
+        },
+        signUp: { oauth: { oauth_google: { emailAddress: EMAIL } } },
+      });
+      const first = await renderWithClerk(
+        <>
+          <SignUp {...props} />
+          <RouteProbe />
+        </>,
+      );
+      const leave = vi.spyOn(first.clerk, '__internal_windowNavigate').mockImplementation(() => {});
+      const user = userEvent.setup();
+      if (props.routing === undefined) {
+        await screen.findByRole('heading', { name: 'Create your account' });
+        await user.click(screen.getByRole('button', { name: 'Open the continue route' }));
+      }
+      await screen.findByRole('heading', { name: 'Fill in missing fields' });
+      await user.click(screen.getByRole('button', { name: /Google/ }));
+      await waitFor(() => expect(leave).toHaveBeenCalled());
+
+      const { navigate } = await returnFromGoogle(
+        fapi,
+        first,
+        { signUpFallbackRedirectUrl: '/welcome' },
+        <SignUp {...props} />,
+      );
+
+      expect(await screen.findByRole('heading', { name: 'Fill in missing fields' })).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /Google/ })).toBeNull();
+      await user.type(screen.getByRole('textbox', { name: 'Username' }), 'alice');
+      await user.click(continueButton());
+
+      await waitFor(() => expect(navigate).toHaveBeenCalledWith(expect.stringContaining('/welcome')));
+      expect(fapi.signUp.creations).toHaveLength(0);
+      expect(fapi.signUp.updates.map(update => update.get('strategy') ?? update.get('username'))).toEqual([
+        'oauth_google',
+        'alice',
+      ]);
+      expect(fapi.client.sessions).toHaveLength(1);
+    },
+  );
 
   it('shows what went wrong at Google on the start form', async () => {
     const { fapi, first } = await startWithGoogle({
