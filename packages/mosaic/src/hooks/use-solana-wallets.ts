@@ -1,4 +1,4 @@
-// eslint-disable-next-line boundaries/dependencies -- Wallet discovery synchronizes with an external registry in this model.
+import type { Wallets } from '@wallet-standard/core';
 import { useEffect, useState } from 'react';
 
 export type InstalledSolanaWallet = { name: string; icon: string };
@@ -19,9 +19,30 @@ function isSolanaSignInWallet(wallet: {
   );
 }
 
-export function useUserProfileSolanaWalletsModel(): SolanaWalletDiscovery {
-  const [discovery, setDiscovery] = useState<SolanaWalletDiscovery>({ status: 'loading' });
+function solanaWalletsIn(registry: Wallets) {
+  return registry
+    .get()
+    .filter(isSolanaSignInWallet)
+    .map(({ name, icon }) => ({ name, icon }));
+}
+
+export async function loadSolanaWallets(): Promise<readonly InstalledSolanaWallet[]> {
+  const { getWallets } = await import('@wallet-standard/core');
+  return solanaWalletsIn(getWallets());
+}
+
+const LOADING: SolanaWalletDiscovery = { status: 'loading' };
+
+export interface SolanaWalletsOptions {
+  enabled: boolean;
+}
+
+export function useSolanaWallets({ enabled }: SolanaWalletsOptions): SolanaWalletDiscovery {
+  const [discovery, setDiscovery] = useState<SolanaWalletDiscovery>(LOADING);
   useEffect(() => {
+    if (!enabled) {
+      return;
+    }
     let disposed = false;
     let unsubscribe: (() => void) | undefined;
 
@@ -33,13 +54,7 @@ export function useUserProfileSolanaWalletsModel(): SolanaWalletDiscovery {
 
         const registry = getWallets();
         const update = () => {
-          setDiscovery({
-            status: 'ready',
-            wallets: registry
-              .get()
-              .filter(isSolanaSignInWallet)
-              .map(({ name, icon }) => ({ name, icon })),
-          });
+          setDiscovery({ status: 'ready', wallets: solanaWalletsIn(registry) });
         };
         const offRegister = registry.on('register', update);
         const offUnregister = registry.on('unregister', update);
@@ -59,8 +74,9 @@ export function useUserProfileSolanaWalletsModel(): SolanaWalletDiscovery {
     return () => {
       disposed = true;
       unsubscribe?.();
+      setDiscovery(LOADING);
     };
-  }, []);
+  }, [enabled]);
 
-  return discovery;
+  return enabled ? discovery : LOADING;
 }

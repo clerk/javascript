@@ -426,7 +426,21 @@ describe('SignUp', () => {
       expect(passwordField()).toHaveValue('');
     });
 
-    it.todo('sends an email link instead of a code whenever the instance enables the email link');
+    it('clears a password typed again when the route moves to the code screen and back', async () => {
+      const { user } = await renderSignUpWithRouteProbe();
+      await submitStart(user);
+      await codeSent();
+      await user.click(screen.getByRole('button', { name: 'Open the start route' }));
+      await user.type(await screen.findByLabelText('Password', { selector: 'input' }), PASSWORD);
+
+      await user.click(screen.getByRole('button', { name: 'Open the verify route' }));
+      expect(await screen.findByRole('heading', { name: 'Verify your email' })).toBeInTheDocument();
+      await user.click(screen.getByRole('button', { name: 'Open the start route' }));
+
+      expect(await screen.findByRole('heading', { name: 'Create your account' })).toBeInTheDocument();
+      expect(emailField()).toHaveValue(EMAIL);
+      expect(passwordField()).toHaveValue('');
+    });
   });
 
   describe('filling in missing fields', () => {
@@ -608,7 +622,7 @@ describe('SignUp', () => {
   });
 
   describe('starting over', () => {
-    it('offers Start over when the sign-up needs a requirement the continue screen cannot ask for', async () => {
+    it('offers Start over when the sign-up needs a provider that cannot sign the user in', async () => {
       const { user } = await renderSignUp({
         environment: environment({
           user_settings: {
@@ -616,7 +630,7 @@ describe('SignUp', () => {
               oauth_google: {
                 enabled: true,
                 required: true,
-                authenticatable: true,
+                authenticatable: false,
                 strategy: 'oauth_google',
                 name: 'Google',
                 logo_url: null,
@@ -631,54 +645,6 @@ describe('SignUp', () => {
 
       expect(await screen.findByRole('button', { name: 'Start over' })).toBeInTheDocument();
       expect(screen.queryByRole('heading', { name: 'Fill in missing fields' })).toBeNull();
-    });
-
-    it('offers Start over on an instance that verifies email by link', async () => {
-      const { fapi, user } = await renderSignUp({
-        environment: environment({ attributes: { email_address: { required: true, verifications: ['email_link'] } } }),
-      });
-
-      await submitStart(user);
-
-      expect(await screen.findByRole('button', { name: 'Start over' })).toBeInTheDocument();
-      expect(screen.getByRole('alert')).toHaveTextContent(
-        'We couldn’t continue signing you up. Start over to try again.',
-      );
-      expect(fapi.signUp.preparations).toEqual([]);
-
-      await user.click(screen.getByRole('button', { name: 'Start over' }));
-
-      expect(await screen.findByRole('heading', { name: 'Create your account' })).toBeInTheDocument();
-      expect(emailField()).toHaveValue('');
-    });
-
-    it('offers Start over on an instance that verifies email by code or link', async () => {
-      const { fapi, user } = await renderSignUp({
-        environment: environment({
-          attributes: { email_address: { required: true, verifications: ['email_code', 'email_link'] } },
-        }),
-      });
-
-      await submitStart(user);
-
-      expect(await screen.findByRole('button', { name: 'Start over' })).toBeInTheDocument();
-      expect(fapi.signUp.preparations).toEqual([]);
-    });
-
-    it('offers Start over when the email belongs to an enterprise connection', async () => {
-      const { fapi, user } = await renderSignUp({ signUp: { enterpriseDomains: ['example.com'] } });
-
-      await submitStart(user);
-
-      expect(await screen.findByRole('button', { name: 'Start over' })).toBeInTheDocument();
-      expect(screen.getByRole('alert')).toHaveTextContent(
-        'We couldn’t continue signing you up. Start over to try again.',
-      );
-      expect(fapi.signUp.preparations).toEqual([]);
-
-      await user.click(screen.getByRole('button', { name: 'Start over' }));
-
-      expect(await screen.findByRole('heading', { name: 'Create your account' })).toBeInTheDocument();
     });
   });
 

@@ -45,14 +45,17 @@ const FOOTER_BUTTON_DEFAULTS: Record<CardDensity, { size?: 'lg'; fullWidth: true
 
 // The enclosing card and the dialog it was rendered in. Context crosses portals, so a card in a
 // dialog opened from inside another card is still the dialog's outermost one.
-const CardContext = React.createContext<{
+interface CardContextValue {
   elevation: CardElevation;
   align: CardAlign;
   density: CardDensity;
   size: CardSize;
+  actionsLayout: CardActionsLayout;
   dialog: DialogContextValue | null;
   hasCloseButton: boolean;
-} | null>(null);
+}
+
+export const CardContext = React.createContext<CardContextValue | null>(null);
 
 function CardBranding({ flush }: { flush: boolean }) {
   return (
@@ -103,9 +106,10 @@ const Root = React.forwardRef<HTMLDivElement, CardProps>(function CardRoot(
   const isOutermostInDialog = enclosing === null || enclosing.dialog !== dialog;
   const isSurface = isOutermostInDialog && elevation !== 'flush';
   const hasCloseButton = isOutermostInDialog && isInDialog(dialog) && dialog.showCloseButton;
+  const actionsLayout: CardActionsLayout = size === 'lg' ? 'row-end' : density === 'relaxed' ? 'column' : 'row';
   const context = React.useMemo(
-    () => ({ elevation, align, density, size, dialog, hasCloseButton }),
-    [elevation, align, density, size, dialog, hasCloseButton],
+    () => ({ elevation, align, density, size, actionsLayout, dialog, hasCloseButton }),
+    [elevation, align, density, size, actionsLayout, dialog, hasCloseButton],
   );
   const controlDefaults = CONTROL_DEFAULTS[density];
   const element = useRender({
@@ -321,25 +325,13 @@ export interface CardActionsProps extends MosaicComponentProps<'div'> {
   layout?: CardActionsLayout;
 }
 
-/**
- * The layout `Card.Actions` takes when it has no `layout` prop. A block rendered in cards of more
- * than one kind reads it to order its buttons: primary first in a `column`, last in a row.
- */
-export function useCardActionsLayout(): CardActionsLayout {
-  const card = React.useContext(CardContext);
-  if (card?.size === 'lg') {
-    return 'row-end';
-  }
-  return card?.density === 'relaxed' ? 'column' : 'row';
-}
-
 const Actions = React.forwardRef<HTMLDivElement, CardActionsProps>(function CardActions(
   { layout: layoutProp, render, xstyle, ...rest },
   ref,
 ) {
-  const density = React.useContext(CardContext)?.density ?? 'default';
-  const defaultLayout = useCardActionsLayout();
-  const layout = layoutProp ?? defaultLayout;
+  const card = React.useContext(CardContext);
+  const density = card?.density ?? 'default';
+  const layout = layoutProp ?? card?.actionsLayout ?? 'row';
   const fullWidth = layout !== 'row-end';
   const buttonDefaults = React.useMemo(() => ({ ...CONTROL_DEFAULTS[density], fullWidth }), [density, fullWidth]);
   const element = useRender({

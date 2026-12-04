@@ -2,6 +2,7 @@
 
 import type { SignUpInitialValues } from '@clerk/shared/types';
 import type { ReactElement, ReactNode } from 'react';
+import { useState } from 'react';
 
 import type { MosaicLocationOptions } from '../../routing/use-mosaic-location';
 import {
@@ -11,8 +12,10 @@ import {
 } from '../task-choose-organization';
 import { useSignUpController } from './sign-up.controller';
 import type { SignUpReadyModel } from './sign-up.model';
-import { useSignUpModel } from './sign-up.model';
+import { ticketFromUrl, useSignUpModel } from './sign-up.model';
 import { SignUpView } from './sign-up.view';
+import { SignUpEmailLink } from './sign-up-email-link/sign-up-email-link';
+import { SignUpProtect } from './sign-up-protect/sign-up-protect';
 import { SignUpVerify } from './sign-up-verify/sign-up-verify';
 
 export interface SignUpProps {
@@ -40,7 +43,14 @@ export function SignUp({
   unsafeMetadata,
   showOptionalFields,
 }: SignUpProps): ReactElement | null {
-  const model = useSignUpModel({ initialValues, unsafeMetadata, showOptionalFields });
+  const [ticket, setTicket] = useState(ticketFromUrl);
+  const model = useSignUpModel({
+    initialValues,
+    unsafeMetadata,
+    showOptionalFields,
+    ticket,
+    clearTicket: () => setTicket(undefined),
+  });
 
   if (model.status === 'loading') {
     return <>{fallback}</>;
@@ -74,23 +84,36 @@ function SignUpFlow({
     return null;
   }
 
-  const { status: _status, attempt, verifyEmail, verifyPhone, ...view } = controller;
+  const { status: _status, attempt, verifyEmail, verifyEmailLink, verifyPhone, protectCheck, ...view } = controller;
 
   return (
     <SignUpView
       {...view}
       verifyEmail={
-        <SignUpVerify
-          key={attempt}
-          channel='email'
-          {...verifyEmail}
-        />
+        verifyEmailLink ? (
+          <SignUpEmailLink
+            key={attempt}
+            {...verifyEmailLink}
+          />
+        ) : (
+          <SignUpVerify
+            key={attempt}
+            channel='email'
+            {...verifyEmail}
+          />
+        )
       }
       verifyPhone={
         <SignUpVerify
           key={attempt}
           channel='phone'
           {...verifyPhone}
+        />
+      }
+      protectCheck={
+        <SignUpProtect
+          key={protectCheck.protect.challengeId}
+          {...protectCheck}
         />
       }
       applicationName={model.app.applicationName}

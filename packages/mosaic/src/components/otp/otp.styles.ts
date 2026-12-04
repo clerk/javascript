@@ -29,8 +29,8 @@ export const styles = stylex.create({
     alignItems: 'center',
     direction: 'ltr',
     display: 'flex',
-    // eslint-disable-next-line @stylexjs/valid-styles -- The rule allows only keywords; a `--_cl-*` var from `Card.Root` compiles and emits correctly.
-    justifyContent: 'var(--_cl-card-justify, flex-start)',
+    // eslint-disable-next-line @stylexjs/valid-styles -- The rule allows only keywords; a `--_cl-*` var from `Field.Root` or `Card.Root` compiles and emits correctly.
+    justifyContent: 'var(--_cl-field-justify, var(--_cl-card-justify, flex-start))',
     position: 'relative',
     width: '100%',
   },

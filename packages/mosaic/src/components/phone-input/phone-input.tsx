@@ -15,6 +15,7 @@ import { useFormattedInput } from '../../primitives/hooks';
 import type { MosaicElementProps } from '../../props';
 import { mergeStyleProps, themeProps } from '../../props';
 import { focusOutline } from '../../styles/focus-outline.styles';
+import { listItem } from '../../styles/list-item.styles';
 import { reset } from '../../styles/reset.styles';
 import { styles as buttonStyles } from '../button/button.styles';
 import { Combobox } from '../combobox';
@@ -271,7 +272,7 @@ export const PhoneInput = React.forwardRef<HTMLInputElement, PhoneInputProps>(fu
                     stylex.props(reset.base, styles.countrySearchRow),
                   )}
                 >
-                  <span {...stylex.props(reset.base, styles.countrySearchIcon)}>
+                  <span {...stylex.props(reset.base, listItem.media, styles.countrySearchIcon)}>
                     <Icon glyph={MagnifyingGlass} />
                   </span>
                   <HeadlessCombobox.Input
@@ -306,7 +307,6 @@ export const PhoneInput = React.forwardRef<HTMLInputElement, PhoneInputProps>(fu
                       value={item.iso}
                       label={item.name}
                       {...themeProps('phone-input-country-item')}
-                      xstyle={styles.item}
                     >
                       <Combobox.Media
                         aria-hidden='true'

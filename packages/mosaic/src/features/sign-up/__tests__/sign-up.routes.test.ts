@@ -10,6 +10,8 @@ const verifyPhone: SignUpNextStep = { type: 'verify_phone', target: '+1555555014
 const fields: SignUpNextStep = { type: 'fields', fields: ['username'] };
 const task = { type: 'task', key: 'choose-organization' } as const;
 const noOverride = { type: 'none' } as const;
+const byCode = { hasEmailLink: false, canChooseWallet: true };
+const byLink = { hasEmailLink: true, canChooseWallet: true };
 
 describe('sign-up corrected route', () => {
   it.each<[string, SignUpRoute, SignUpNextStep, SignUpRoute | undefined]>([
@@ -33,6 +35,8 @@ describe('sign-up corrected route', () => {
     ],
     ['returns to continue for fields missing after a verify under it', 'continueVerifyPhone', fields, 'continue'],
     ['always allows start', 'start', verifyEmail, 'start'],
+    ['allows the wallet chooser before a sign-up exists', 'wallets', { type: 'start' }, 'wallets'],
+    ['allows the wallet chooser while another sign-up is in progress', 'wallets', fields, 'wallets'],
     [
       'keeps the screen while the sign-up completes',
       'verifyEmail',
@@ -40,13 +44,40 @@ describe('sign-up corrected route', () => {
       'verifyEmail',
     ],
     ['keeps the screen while the sign-up transfers', 'continue', { type: 'transfer' }, 'continue'],
-    ['sends protect to its route', 'continue', { type: 'protect' }, 'protectCheck'],
+    [
+      'sends protect from continue to its route under continue',
+      'continue',
+      { type: 'protect' },
+      'continueProtectCheck',
+    ],
+    ['keeps the protect route under continue', 'continueProtectCheck', { type: 'protect' }, 'continueProtectCheck'],
     ['keeps start while enterprise SSO is pending', 'start', { type: 'enterprise_sso' }, 'start'],
-    ['sends enterprise SSO to its route', 'continue', { type: 'enterprise_sso' }, 'enterpriseConnections'],
+    ['keeps continue while enterprise SSO is pending', 'continue', { type: 'enterprise_sso' }, 'continue'],
+    ['sends enterprise SSO to its route', 'verifyEmail', { type: 'enterprise_sso' }, 'enterpriseConnections'],
     ['has no route for an unknown step', 'verifyEmail', { type: 'unknown' }, undefined],
     ['moves a task route back to start once signed out', 'taskChooseOrganization', { type: 'start' }, 'start'],
   ])('%s', (_, route, step, expected) => {
-    expect(correctRoute(route, noOverride, step)).toBe(expected);
+    expect(correctRoute(route, noOverride, step, byCode)).toBe(expected);
+  });
+
+  it.each<[string, SignUpRoute, SignUpNextStep, SignUpRoute | undefined]>([
+    ['keeps the link screen once the phone is next', 'verifyEmail', verifyPhone, 'verifyEmail'],
+    ['keeps the link screen once fields are next', 'verifyEmail', fields, 'verifyEmail'],
+    ['keeps the link screen once a protect check is next', 'verifyEmail', { type: 'protect' }, 'verifyEmail'],
+    ['keeps the link screen once enterprise SSO is next', 'verifyEmail', { type: 'enterprise_sso' }, 'verifyEmail'],
+    ['keeps the link screen under continue', 'continueVerifyEmail', verifyPhone, 'continueVerifyEmail'],
+    ['has no route for an unknown step', 'verifyEmail', { type: 'unknown' }, undefined],
+    ['moves the phone screen to the link screen', 'verifyPhone', verifyEmail, 'verifyEmail'],
+    ['moves the form ahead of the attempt to the step route', 'continue', { type: 'protect' }, 'continueProtectCheck'],
+  ])('%s, when the email verifies by link', (_, route, step, expected) => {
+    expect(correctRoute(route, noOverride, step, byLink)).toBe(expected);
+  });
+
+  it.each<[string, SignUpNextStep]>([
+    ['before a sign-up exists', { type: 'start' }],
+    ['while another sign-up is in progress', fields],
+  ])('replaces the wallet chooser with start when there is no wallet to choose, %s', (_, step) => {
+    expect(correctRoute('wallets', noOverride, step, { ...byCode, canChooseWallet: false })).toBe('start');
   });
 
   it.each<[string, SignUpRoute, AuthSessionOverride<SignUpTaskKey>, SignUpRoute]>([
@@ -60,7 +91,11 @@ describe('sign-up corrected route', () => {
     ],
     ['keeps the route once the flow is done', 'verifyEmail', { type: 'done' }, 'verifyEmail'],
   ])('%s', (_, route, override, expected) => {
-    expect(correctRoute(route, override, verifyEmail)).toBe(expected);
+    expect(correctRoute(route, override, verifyEmail, byCode)).toBe(expected);
+  });
+
+  it('sends a session task from the link screen to its route', () => {
+    expect(correctRoute('verifyEmail', task, verifyPhone, byLink)).toBe('taskChooseOrganization');
   });
 });
 
@@ -69,6 +104,14 @@ describe('sign-up route after a submit', () => {
     ['verifies at the base after start', 'start', verifyEmail, 'verifyEmail'],
     ['verifies under continue after continue', 'continue', verifyEmail, 'continueVerifyEmail'],
     ['verifies the phone under continue after continue', 'continue', verifyPhone, 'continueVerifyPhone'],
+    ['runs protect under continue after continue', 'continue', { type: 'protect' }, 'continueProtectCheck'],
+    [
+      'verifies under continue after a protect check under continue',
+      'continueProtectCheck',
+      verifyEmail,
+      'continueVerifyEmail',
+    ],
+    ['verifies at the base after a protect check from start', 'protectCheck', verifyEmail, 'verifyEmail'],
   ])('%s', (_, from, step, expected) => {
     expect(routeFor(step, from)).toBe(expected);
   });
@@ -80,6 +123,8 @@ describe('sign-up details route', () => {
     ['verifyPhone', 'start'],
     ['continueVerifyEmail', 'continue'],
     ['continueVerifyPhone', 'continue'],
+    ['protectCheck', 'start'],
+    ['continueProtectCheck', 'continue'],
   ])('goes back from %s to %s', (route, expected) => {
     expect(detailsRouteFor(route)).toBe(expected);
   });
@@ -88,6 +133,10 @@ describe('sign-up details route', () => {
 describe('sign-up routes only a signed-out visitor sees', () => {
   it.each<[SignUpRoute, boolean]>([
     ['start', true],
+    ['wallets', true],
+    ['enterpriseConnections', true],
+    ['protectCheck', true],
+    ['continueProtectCheck', true],
     ['continue', false],
     ['verifyEmail', false],
     ['verifyPhone', false],
