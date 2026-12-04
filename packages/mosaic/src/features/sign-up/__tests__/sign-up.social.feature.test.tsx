@@ -471,6 +471,25 @@ describe('coming back with an account that already has a user', () => {
     },
   );
 
+  it('signs in instead when sign-up opens again without the marker before the transfer ran', async () => {
+    const { fapi, first } = await startWithGoogle({
+      signUp: { oauth: { oauth_google: { existingUser: { emailAddress: EMAIL } } } },
+    });
+    first.unmount();
+    resetAuthSignals();
+    fapi.signUp.returnFromOAuth();
+    const transfer = holdRequests('post', '/v1/client/sign_ins');
+
+    const { navigate } = await renderWithClerk(<SignUp />, { signInFallbackRedirectUrl: '/home' });
+
+    expect(screen.getByRole('progressbar', { name: 'Loading…' })).toBeInTheDocument();
+    await waitFor(() => expect(transfer.requests).toHaveLength(1));
+    transfer.release();
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith(expect.stringContaining('/home')));
+    expect(fapi.signUp.transfers).toHaveLength(1);
+    expect(fapi.client.sessions).toHaveLength(1);
+  });
+
   it('hands a transfer that still needs a second factor to the sign-in factor-two route, keeping redirect_url', async () => {
     window.history.replaceState(null, '', `${window.location.pathname}?redirect_url=%2Fdashboard`);
     const { fapi, first } = await startWithGoogle({
