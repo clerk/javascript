@@ -1460,6 +1460,112 @@ describe('Switcher', () => {
       await waitFor(() => expect(screen.queryByText('Loading organizations…')).toBeNull());
     });
   });
+
+  describe('with user priority', () => {
+    it('heads the surface with the account, marked with the active organization, managing both', async () => {
+      const { clerk } = await renderSwitcher({ modePriority: 'user' });
+      const openOrganizationProfile = vi.spyOn(clerk, 'openOrganizationProfile').mockImplementation(() => {});
+
+      expect(trigger()).toHaveAccessibleName('Open account menu for Alice Smith');
+      const user = await open();
+
+      const header = requiredPopup().querySelector('.cl-switcher-header');
+      expect(header?.querySelector('.cl-switcher-header-title')).toHaveTextContent('Alice Smith');
+      expect(within(header ?? requiredPopup()).getByText('Acme')).toBeInTheDocument();
+      expect(header?.querySelector('.cl-switcher-header-description')).toHaveTextContent('alice · Member');
+      expect(header?.querySelector('[data-shape]')).toHaveAttribute('data-shape', 'circle');
+      expect(header?.querySelector('.cl-switcher-header-title-badge [data-shape]')).toHaveAttribute(
+        'data-shape',
+        'square',
+      );
+      expect(reading('Add organization', 'Settings', 'Invite members', 'Switch account', 'Sign out')).toEqual([
+        'Add organization',
+        'Settings',
+        'Invite members',
+        'Switch account',
+        'Sign out',
+      ]);
+      await openSettings(user, 'Manage organization');
+      expect(openOrganizationProfile).toHaveBeenCalled();
+    });
+
+    it('drops the identifier from beneath the account when it is all that names the account', async () => {
+      const nameless = fapiUser({ ...alice, first_name: null, last_name: null });
+      await renderSwitcher(
+        { modePriority: 'user' },
+        signedIn({ client: fapiClient([fapiSession({ ...aliceSession, user: nameless })]) }),
+      );
+      await open();
+
+      expect(requiredPopup().querySelector('.cl-switcher-header-title')).toHaveTextContent('alice');
+      expect(requiredPopup().querySelector('.cl-switcher-header-description')).toHaveTextContent(/^Member$/);
+    });
+
+    it('names the account over the active organization on a full trigger, badged with it', async () => {
+      await renderSwitcher({ modePriority: 'user' });
+
+      expect(trigger().querySelector('.cl-switcher-trigger-label')).toHaveTextContent('Alice Smith');
+      expect(trigger().querySelector('.cl-switcher-trigger-description')).toHaveTextContent('Acme');
+      expect(trigger().querySelector('.cl-switcher-avatar > [data-shape]')).toHaveAttribute('data-shape', 'circle');
+      expect(trigger().querySelector('.cl-switcher-avatar-badge > [data-shape]')).toHaveAttribute(
+        'data-shape',
+        'square',
+      );
+    });
+
+    it('names the account alone on a condensed trigger', async () => {
+      await renderSwitcher({ modePriority: 'user', triggerVariant: 'condensed' });
+
+      expect(trigger().querySelector('.cl-switcher-trigger-label')).toHaveTextContent('Alice Smith');
+      expect(within(trigger()).queryByText('Acme')).toBeNull();
+      expect(trigger().querySelector('[data-shape]')).toHaveAttribute('data-shape', 'circle');
+      expect(trigger().querySelector('.cl-switcher-avatar-badge')).toBeNull();
+    });
+
+    it('shows the account alone, badged with the active organization, when the label is off', async () => {
+      await renderSwitcher({ modePriority: 'user', showTriggerLabel: false });
+
+      expect(trigger()).toHaveAccessibleName('Open account menu for Alice Smith');
+      expect(trigger().querySelector('.cl-switcher-trigger-label')).toBeNull();
+      expect(trigger().querySelector('.cl-switcher-avatar > [data-shape]')).toHaveAttribute('data-shape', 'circle');
+      expect(trigger().querySelector('.cl-switcher-avatar-badge > [data-shape]')).toHaveAttribute(
+        'data-shape',
+        'square',
+      );
+    });
+
+    it('rings the account avatar instead of the trigger when the label is off', async () => {
+      await renderSwitcher({ modePriority: 'user', showTriggerLabel: false });
+      const user = userEvent.setup();
+
+      await user.tab();
+
+      expect(trigger()).toHaveFocus();
+      expect(trigger().matches(':focus-visible')).toBe(true);
+      const ring = trigger().querySelector('.cl-switcher-avatar > :nth-child(2)');
+      expect(getComputedStyle(trigger()).outlineStyle).toBe('none');
+      expect(ring ? getComputedStyle(ring).outlineStyle : undefined).toBe('solid');
+    });
+
+    it('keeps the ring on the trigger when the organization leads and the label is off', async () => {
+      await renderSwitcher({ showTriggerLabel: false });
+      const user = userEvent.setup();
+
+      await user.tab();
+
+      expect(trigger()).toHaveFocus();
+      expect(trigger().matches(':focus-visible')).toBe(true);
+      expect(getComputedStyle(trigger()).outlineStyle).toBe('solid');
+    });
+
+    it('leads with the account alone where no organization is active', async () => {
+      await renderSwitcher({ modePriority: 'user' }, signedIn({ client: fapiClient([personalSession]) }));
+
+      expect(within(trigger()).getByText('Alice Smith')).toBeInTheDocument();
+      expect(trigger().querySelector('.cl-switcher-trigger-description')).toBeNull();
+      expect(trigger().querySelector('.cl-switcher-avatar-badge')).toBeNull();
+    });
+  });
 });
 
 describe('Switcher custom trigger badges', () => {

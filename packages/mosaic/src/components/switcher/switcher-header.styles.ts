@@ -25,6 +25,23 @@ export const styles = stylex.create({
     lineHeight: typeScaleVars['--cl-text-sm-leading'],
   },
 
+  titleRow: {
+    gap: space['1.5'],
+    alignItems: 'center',
+    display: 'flex',
+  },
+
+  titleText: {
+    minWidth: 0,
+  },
+
+  titleBadge: {
+    display: 'flex',
+    flexShrink: 0,
+    height: space['4'],
+    width: space['4'],
+  },
+
   description: {
     color: colorVars['--cl-color-foreground-secondary'],
     fontSize: typeScaleVars['--cl-text-sm-size'],

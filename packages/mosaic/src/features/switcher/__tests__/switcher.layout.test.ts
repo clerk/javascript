@@ -1,14 +1,18 @@
 import { describe, expect, it } from 'vitest';
 
 import { resolveSwitcherLayout } from '../switcher.layout';
-import type { SwitcherData, SwitcherMode } from '../switcher.types';
+import type { SwitcherData, SwitcherMode, SwitcherModePriority } from '../switcher.types';
 
 const alice = { sessionId: 'sess_1', userId: 'user_1', name: 'Alice Smith', identifier: 'alice@example.com' };
 const bob = { sessionId: 'sess_2', userId: 'user_2', name: 'Bob Jones', identifier: 'bob@example.com' };
 const foundry = { kind: 'membership', organizationId: 'org_1', name: 'Foundry' } as const;
 
-function resolve(mode: SwitcherMode, data: Partial<SwitcherData> = {}) {
-  return resolveSwitcherLayout(mode, {
+function resolve(
+  mode: SwitcherMode,
+  data: Partial<SwitcherData> = {},
+  modePriority: SwitcherModePriority = 'organization',
+) {
+  return resolveSwitcherLayout(mode, modePriority, {
     activeSession: alice,
     activeOrganization: foundry,
     hasOrganizations: true,
@@ -98,6 +102,28 @@ describe('resolveSwitcherLayout, a combined surface', () => {
 
     expect(layout.lead).toBe('user');
     expect(layout.actions.manage).toEqual(['settings']);
+  });
+});
+
+describe('resolveSwitcherLayout, a combined surface led by the account', () => {
+  it('leads with the account inside its active organization, inviting to that organization', () => {
+    const layout = resolve('combined', {}, 'user');
+
+    expect(layout.lead).toBe('member');
+    expect(layout.userBadge).toBe(false);
+    expect(layout.actions.manage).toEqual(['settings', 'inviteMembers']);
+  });
+
+  it('leads with the account alone where no organization is active', () => {
+    const layout = resolve('combined', { activeOrganization: null }, 'user');
+
+    expect(layout.lead).toBe('user');
+    expect(layout.actions.manage).toEqual(['settings']);
+  });
+
+  it('is ignored by the single-purpose modes', () => {
+    expect(resolve('organization', {}, 'user').lead).toBe('organization');
+    expect(resolve('user', {}, 'user').lead).toBe('user');
   });
 });
 

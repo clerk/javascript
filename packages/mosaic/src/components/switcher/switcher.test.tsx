@@ -197,6 +197,64 @@ describe('Switcher', () => {
     expect(avatarOnly.querySelector('.cl-avatar')).toHaveAttribute('data-shape', 'circle');
   });
 
+  it('stacks a description under the name, and sets a badge beside the header title', () => {
+    const { container } = render(
+      <MosaicProvider>
+        <Switcher.Trigger
+          aria-label='Open account menu'
+          avatar={null}
+          name='Alice Smith'
+          description='Acme'
+        />
+        <Switcher.Header
+          avatar={null}
+          title='Alice Smith'
+          titleBadge={
+            <Switcher.Avatar
+              name='Acme'
+              shape='square'
+              size='fit'
+            />
+          }
+        />
+      </MosaicProvider>,
+    );
+
+    const content = container.querySelector('.cl-switcher-trigger-content');
+    expect(content?.querySelector('.cl-switcher-trigger-label')).toHaveTextContent('Alice Smith');
+    expect(content?.querySelector('.cl-switcher-trigger-description')).toHaveTextContent('Acme');
+    const title = container.querySelector('.cl-switcher-header-title');
+    expect(title).toHaveTextContent('Alice Smith');
+    expect(title?.querySelector('.cl-switcher-header-title-badge .cl-avatar')).toHaveAttribute('data-shape', 'square');
+  });
+
+  it('badges a round lead with a square, and rings the lead in place of the trigger', () => {
+    render(
+      <MosaicProvider>
+        <Switcher.Trigger
+          aria-label='Open account menu'
+          avatar={
+            <Switcher.BadgedAvatar
+              name='Alice Smith'
+              badge={{ name: 'Acme' }}
+              size='sm'
+              shape='circle'
+              focusRing
+            />
+          }
+          shape='circle'
+          ringsAvatar
+        />
+      </MosaicProvider>,
+    );
+
+    const trigger = screen.getByRole('button', { name: 'Open account menu' });
+    const avatar = trigger.querySelector('.cl-switcher-avatar');
+    expect(avatar?.querySelector(':scope > [data-shape]')).toHaveAttribute('data-shape', 'circle');
+    expect(avatar?.querySelector('.cl-switcher-avatar-badge > [data-shape]')).toHaveAttribute('data-shape', 'square');
+    expect(avatar?.children).toHaveLength(3);
+  });
+
   it('keeps the label and an empty badge when given empty strings', () => {
     render(
       <MosaicProvider>
