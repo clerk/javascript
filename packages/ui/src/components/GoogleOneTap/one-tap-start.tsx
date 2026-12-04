@@ -1,4 +1,5 @@
 import { clerkUnsupportedEnvironmentWarning } from '@clerk/shared/internal/clerk-js/errors';
+import type { GISCredentialResponse } from '@clerk/shared/internal/clerk-js/googleIdentityServices';
 import { useClerk, useUser } from '@clerk/shared/react';
 import { useEffect, useRef } from 'react';
 
@@ -7,8 +8,6 @@ import { withCardStateProvider } from '@/ui/elements/contexts';
 import { useEnvironment, useGoogleOneTapContext } from '../../contexts';
 import { useFetch } from '../../hooks';
 import { useRouter } from '../../router';
-import type { GISCredentialResponse } from '../../utils/one-tap';
-import { loadGIS } from '../../utils/one-tap';
 
 function OneTapStartInternal(): JSX.Element | null {
   const clerk = useClerk();
@@ -40,6 +39,7 @@ function OneTapStartInternal(): JSX.Element | null {
       return undefined;
     }
 
+    const { loadGIS } = await import('@clerk/shared/internal/clerk-js/googleIdentityServices');
     const google = await loadGIS();
 
     google.accounts.id.initialize({
