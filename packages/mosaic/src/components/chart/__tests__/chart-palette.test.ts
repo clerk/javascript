@@ -3,45 +3,55 @@ import { resolve } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
-import { assertChartPalette, oklchToSrgb8, type PaletteMode, type Srgb8 } from './palette-checks';
-
 const tokens = readFileSync(resolve(import.meta.dirname, '../chart.vars.stylex.ts'), 'utf8');
+const SLOT = /'--cl-color-chart-(\d+)': neutralMix\((\d+), (\d+)\)/g;
+const slots = [...tokens.matchAll(SLOT)].map(([, slot, light, dark]) => ({
+  slot: Number(slot),
+  share: { light: Number(light) / 100, dark: Number(dark) / 100 },
+}));
 
-const OKLCH = String.raw`oklch\(([\d.]+) ([\d.]+) ([\d.]+)\)`;
-const TOKEN = new RegExp(String.raw`'--cl-color-chart-(\d+)': 'light-dark\(${OKLCH}, ${OKLCH}\)'`, 'g');
+type Mode = 'light' | 'dark';
 
-function palette(mode: PaletteMode): Srgb8[] {
-  const slots = [...tokens.matchAll(TOKEN)];
-  return slots.map(([, , ...values]) => {
-    const [l, c, h] = (mode === 'light' ? values.slice(0, 3) : values.slice(3)).map(Number);
-    return oklchToSrgb8(l, c, h);
-  });
+// OKLab lightness of `--cl-color-surface` and `--cl-color-neutral` in `tokens.stylex.ts`. The dark
+// surface mixes 5% of the white neutral into the 0.16 page.
+const SURFACE: Record<Mode, number> = { light: 1, dark: 0.95 * 0.16 + 0.05 };
+const NEUTRAL: Record<Mode, number> = { light: 0, dark: 1 };
+const DARK_PAGE = 0.16;
+
+const lightness = (mode: Mode, share: number) => SURFACE[mode] + (NEUTRAL[mode] - SURFACE[mode]) * share;
+
+// A gray's relative luminance is its OKLab lightness cubed.
+function contrast(first: number, second: number) {
+  const [high, low] = [first ** 3, second ** 3].sort((a, b) => b - a);
+  return (high + 0.05) / (low + 0.05);
 }
 
-const white = oklchToSrgb8(1, 0, 0);
-// `--cl-color-surface` in dark mode: 5% of the white neutral mixed in OKLab into the 0.16 page.
-const darkSurface = oklchToSrgb8(0.95 * 0.16 + 0.05, 0, 0);
-const darkPage = oklchToSrgb8(0.16, 0, 0);
-
 describe('chart palette tokens', () => {
-  it('defines six slots, in order, each as one light-dark value', () => {
-    expect([...tokens.matchAll(TOKEN)].map(([, slot]) => slot)).toEqual(['1', '2', '3', '4', '5', '6']);
+  it('defines six slots, in order, each mixing the neutral into the surface', () => {
+    expect(slots.map(({ slot }) => slot)).toEqual([1, 2, 3, 4, 5, 6]);
   });
 
-  it('passes the data-viz checks in light mode on the surface', () => {
-    expect(() => assertChartPalette(palette('light'), 'light', white)).not.toThrow();
-  });
+  it.each<Mode>(['light', 'dark'])(
+    'steps each %s slot from the neutral toward the surface, at least 5 lightness points apart',
+    mode => {
+      const towardSurface = SURFACE[mode] > NEUTRAL[mode] ? 100 : -100;
+      const steps = slots.slice(1).map(({ share }, index) => {
+        const previous = lightness(mode, slots[index].share[mode]);
+        return Math.round((lightness(mode, share[mode]) - previous) * towardSurface * 10) / 10;
+      });
+      expect(
+        steps.every(step => step >= 5),
+        `steps toward the surface: ${steps.join(', ')}`,
+      ).toBe(true);
+    },
+  );
 
-  it('passes the data-viz checks in dark mode on the surface and on the page', () => {
-    expect(() => assertChartPalette(palette('dark'), 'dark', darkSurface)).not.toThrow();
-    expect(() => assertChartPalette(palette('dark'), 'dark', darkPage)).not.toThrow();
-  });
-
-  it('rejects the original story hues, which fail the band and chroma checks', () => {
-    const channel = (value: string, at: number) => parseInt(value.slice(at, at + 2), 16) / 255;
-    const hex = (value: string): Srgb8 => [channel(value, 0), channel(value, 2), channel(value, 4)];
-    const original = ['7c3aed', '0ea5e9', 'f97316', '06b6d4', 'eab308', '64748b'].map(hex);
-
-    expect(() => assertChartPalette(original, 'light', white)).toThrow(/slot 5: lightness .*\n.*slot 6: chroma/s);
+  it.each<[Mode, number]>([
+    ['light', SURFACE.light],
+    ['dark', SURFACE.dark],
+    ['dark', DARK_PAGE],
+  ])('keeps slots 1 to 4 at 3:1 or more against %s lightness %f', (mode, background) => {
+    const ratios = slots.slice(0, 4).map(({ share }) => contrast(lightness(mode, share[mode]), background));
+    expect(Math.min(...ratios)).toBeGreaterThanOrEqual(3);
   });
 });

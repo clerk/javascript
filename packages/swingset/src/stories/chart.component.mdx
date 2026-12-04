@@ -216,7 +216,10 @@ tooltip rows carry `data-series` with the series key, and swatches (`.cl-chart-s
 `data-swatch`: `square`, `line` or `dashed`. A legend item with a description carries
 `data-described`. Ticks carry `data-active` while their period is selected.
 
-The palette is `--cl-color-chart-1` to `--cl-color-chart-6`. Dimmed bars keep 40% of their color,
+The palette is `--cl-color-chart-1` to `--cl-color-chart-6`. By default it is a gray ramp: each
+slot mixes `--cl-color-neutral` into `--cl-color-surface`, so slot 1 is near black in light mode
+and near white in dark mode, and each later slot is closer to the surface. Set the tokens to give
+series hues. Dimmed bars keep 40% of their color,
 mixed with `--cl-color-surface`, so they stay opaque over the grid. The grid lines, the tick labels
 and the tooltip background read `--cl-color-border`, `--cl-color-foreground-secondary` and
 `--cl-color-surface`. To restyle them in one chart, target the part's class.
