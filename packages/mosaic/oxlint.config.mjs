@@ -656,6 +656,12 @@ export default defineConfig({
             message:
               "An enter or exit offset must restate the enter and exit values inside '@media (prefers-reduced-motion: reduce)', or it snaps there instead.",
           },
+          {
+            selector:
+              'Property[key.name=/^(transform|translate|scale|rotate)$/] Property[key.value=/prefers-reduced-motion: reduce/][value.value=null]',
+            message:
+              "Under '@media (prefers-reduced-motion: reduce)', set an explicit neutral value (e.g. 'none') instead of `null` so sibling pseudo-state motion is overridden.",
+          },
         ],
       },
     },

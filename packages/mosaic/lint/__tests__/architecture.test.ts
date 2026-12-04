@@ -122,4 +122,57 @@ describe('Mosaic filesystem & architecture invariants', () => {
 
     expect(failures).toEqual([]);
   });
+
+  test('wires every playground part and __element declared in *.doc.ts into mosaic-docs playgrounds.tsx', async () => {
+    const playgroundsPath = path.resolve(mosaicRoot, '../mosaic-docs/src/examples/playgrounds.tsx');
+    const playgroundsSource = readFileSync(playgroundsPath, 'utf8');
+    const docFiles = globSrc('**/*.doc.ts');
+    const missing: string[] = [];
+
+    function collectElements(value: unknown, out: Set<string>) {
+      if (Array.isArray(value)) {
+        for (const item of value) {
+          collectElements(item, out);
+        }
+      } else if (value && typeof value === 'object') {
+        const record = value as Record<string, unknown>;
+        if (typeof record.__element === 'string') {
+          out.add(record.__element);
+        }
+        for (const child of Object.values(record)) {
+          collectElements(child, out);
+        }
+      }
+    }
+
+    function isRegistered(name: string): boolean {
+      return (
+        playgroundsSource.includes(`'${name}':`) ||
+        playgroundsSource.includes(`"${name}":`) ||
+        new RegExp(`\\b${name}\\s*[,:]`).test(playgroundsSource)
+      );
+    }
+
+    for (const file of docFiles) {
+      const mod = (await import(pathToFileURL(path.join(srcRoot, file)).href)) as { default: Record<string, unknown> };
+      const playground = mod.default.playground as { part?: string; defaults?: unknown } | undefined;
+      if (!playground) {
+        continue;
+      }
+      const needed = new Set<string>();
+      if (typeof playground.part === 'string') {
+        needed.add(playground.part);
+      }
+      collectElements(playground.defaults, needed);
+      for (const name of needed) {
+        if (!isRegistered(name)) {
+          missing.push(
+            `${file}: playground references "${name}" which is not registered in packages/mosaic-docs/src/examples/playgrounds.tsx`,
+          );
+        }
+      }
+    }
+
+    expect(missing).toEqual([]);
+  });
 });
