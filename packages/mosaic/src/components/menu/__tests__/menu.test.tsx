@@ -4,8 +4,8 @@ import userEvent from '@testing-library/user-event';
 import React from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
-import { scrollAreaRoot, scrollAreaViewport } from '../scroll-area';
-import { Menu } from '.';
+import { scrollAreaRoot, scrollAreaViewport } from '../../scroll-area';
+import { Menu } from '..';
 
 const scrollClasses = stylex.props(...scrollAreaViewport()).className?.split(' ') ?? [];
 // The popup shares the root's atoms (both are `min-height: 0` flex columns), so only what the
