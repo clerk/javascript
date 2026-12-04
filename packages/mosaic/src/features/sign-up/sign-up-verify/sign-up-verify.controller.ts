@@ -111,6 +111,9 @@ export function useSignUpVerifyController({
     },
     onSendSms: verification.provider
       ? () => {
+          if (snapshot.value === 'sending') {
+            return;
+          }
           setValue('');
           actions.reset();
           send({ type: 'SEND_SMS' });

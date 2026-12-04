@@ -242,6 +242,39 @@ describe('changing the channel or the number from the WhatsApp code screen', () 
     await codeSent();
   });
 
+  it('keeps the typed code when Send code via SMS is pressed while a WhatsApp resend is still sending', async () => {
+    const { fapi, user } = await renderSignUp({ environment: phoneEnvironment() });
+    const typedCode = () =>
+      screen
+        .getAllByRole('textbox')
+        .map(slot => (slot as HTMLInputElement).value)
+        .join('');
+    await user.click(await screen.findByRole('button', { name: /WhatsApp/ }));
+    await user.type(await screen.findByRole('textbox', { name: 'WhatsApp phone number' }), '5555550123');
+    await user.click(continueButton());
+    await codeSent();
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+
+    try {
+      await act(() => vi.advanceTimersByTimeAsync(30_000));
+      const hold = holdRequests('post', '/v1/client/sign_ups/:id/prepare_verification');
+      await user.click(await screen.findByRole('button', { name: 'Resend' }));
+      await waitFor(() => expect(hold.requests).toHaveLength(1));
+      await user.click(screen.getByRole('textbox', { name: 'Verification code' }));
+      await user.keyboard('12');
+      await user.click(screen.getByRole('button', { name: 'Send code via SMS instead' }));
+
+      expect(typedCode()).toBe('12');
+      hold.release();
+      await codeSent();
+      expect(fapi.signUp.preparations).toEqual(['phone_code:whatsapp', 'phone_code:whatsapp']);
+      expect(screen.getByRole('heading', { name: 'Verify your WhatsApp' })).toBeInTheDocument();
+      expect(typedCode()).toBe('12');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('leaves a wrong WhatsApp code error behind when the code is sent by SMS instead', async () => {
     const { fapi, user } = await renderSignUp({ environment: phoneEnvironment() });
     await user.click(await screen.findByRole('button', { name: /WhatsApp/ }));
