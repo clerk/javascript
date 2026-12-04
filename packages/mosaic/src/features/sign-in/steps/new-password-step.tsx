@@ -104,7 +104,7 @@ export function NewPasswordStep({
           disabled={isPending}
           onClick={onBack}
         >
-          {m.forgotPassword.back}
+          {m.back}
         </Button>
       </Card.Actions>
     </>

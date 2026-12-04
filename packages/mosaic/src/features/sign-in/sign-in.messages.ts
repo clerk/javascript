@@ -58,7 +58,6 @@ export const signInMessages = {
     title: 'Forgot password',
     description: 'We’ll send a one-time code to {identifier}',
     pending: 'Sending code',
-    back: 'Back to sign in',
   },
   noAvailableMethods: {
     title: 'Cannot sign in',

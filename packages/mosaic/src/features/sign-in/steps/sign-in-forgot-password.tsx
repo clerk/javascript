@@ -55,7 +55,7 @@ export function SignInForgotPassword({
           disabled={isPending}
           onClick={onBack}
         >
-          {m.forgotPassword.back}
+          {m.back}
         </Button>
       </Card.Actions>
     </>
