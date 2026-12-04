@@ -24,6 +24,7 @@ export const PopoverPositioner = React.forwardRef<HTMLDivElement, PopoverPositio
       getFloatingProps,
       modal,
       initialFocus,
+      touchOpen,
       returnFocusRef,
       labelId,
       descriptionId,
@@ -69,7 +70,7 @@ export const PopoverPositioner = React.forwardRef<HTMLDivElement, PopoverPositio
       <FloatingFocusManager
         context={floatingContext}
         modal={modal}
-        initialFocus={initialFocus === 'first' || isKeyboardOpen(floatingContext) ? 0 : refs.floating}
+        initialFocus={(initialFocus === 'first' && !touchOpen) || isKeyboardOpen(floatingContext) ? 0 : refs.floating}
         returnFocus={returnFocusRef}
       >
         {element}

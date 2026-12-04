@@ -22,6 +22,7 @@ export interface PopoverContextValue {
   arrowRef: React.MutableRefObject<SVGSVGElement | null>;
   modal: boolean;
   initialFocus: 'auto' | 'first';
+  touchOpen: boolean;
   /** Where focus goes when the popup closes, or `null` to leave focus alone. */
   returnFocusRef: React.MutableRefObject<HTMLElement | null>;
   labelId: string;

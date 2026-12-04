@@ -3,6 +3,7 @@
 import {
   arrow,
   autoUpdate,
+  type ElementProps,
   flip,
   FloatingNode,
   FloatingTree,
@@ -17,6 +18,7 @@ import {
   useInteractions,
   useRole,
 } from '@floating-ui/react';
+import { isVirtualPointerEvent } from '@floating-ui/react/utils';
 import { type ReactNode, useCallback, useId, useMemo, useRef, useState } from 'react';
 
 import { useControllableState } from '../hooks/use-controllable-state';
@@ -39,8 +41,9 @@ export interface PopoverProps {
    * - `'auto'` (default): the first tabbable element when opened with the keyboard,
    *   the popup itself when opened with a pointer, so a mouse click never puts a
    *   focus ring on a control the user did not navigate to.
-   * - `'first'`: always the first tabbable element. Use it for popups whose content
-   *   is meant to be typed into immediately, such as a combobox.
+   * - `'first'`: the first tabbable element, except after a touch or pen press,
+   *   which focuses the popup itself so the on-screen keyboard stays closed. Use it
+   *   for popups whose content is meant to be typed into immediately, such as a combobox.
    */
   initialFocus?: 'auto' | 'first';
   children: ReactNode;
@@ -58,6 +61,15 @@ function PopoverInner(props: PopoverProps) {
   } = props;
 
   const [open, setOpen] = useControllableState(props.open, props.defaultOpen ?? false, props.onOpenChange);
+  const touchPressRef = useRef(false);
+  const [touchOpen, setTouchOpen] = useState(false);
+  const handleOpenChange = useCallback(
+    (next: boolean) => {
+      setTouchOpen(next && touchPressRef.current);
+      setOpen(next);
+    },
+    [setOpen],
+  );
 
   const labelId = useId();
   const descriptionId = useId();
@@ -76,7 +88,7 @@ function PopoverInner(props: PopoverProps) {
   } = useFloating({
     nodeId,
     open,
-    onOpenChange: setOpen,
+    onOpenChange: handleOpenChange,
     placement: placementProp,
     middleware: [
       offset({ mainAxis: sideOffset, alignmentAxis: alignOffset }),
@@ -103,8 +115,19 @@ function PopoverInner(props: PopoverProps) {
   const click = useClick(floatingContext);
   const dismiss = useDismiss(floatingContext);
   const role = useRole(floatingContext);
+  const pressType = useMemo<ElementProps>(
+    () => ({
+      reference: {
+        onPointerDown(event) {
+          touchPressRef.current =
+            (event.pointerType === 'touch' || event.pointerType === 'pen') && !isVirtualPointerEvent(event.nativeEvent);
+        },
+      },
+    }),
+    [],
+  );
 
-  const { getReferenceProps, getFloatingProps } = useInteractions([click, dismiss, role]);
+  const { getReferenceProps, getFloatingProps } = useInteractions([click, dismiss, role, pressType]);
 
   const contextValue = useMemo<PopoverContextValue>(
     () => ({
@@ -120,6 +143,7 @@ function PopoverInner(props: PopoverProps) {
       arrowRef,
       modal,
       initialFocus,
+      touchOpen,
       returnFocusRef,
       labelId,
       descriptionId,
@@ -141,6 +165,7 @@ function PopoverInner(props: PopoverProps) {
       getFloatingProps,
       modal,
       initialFocus,
+      touchOpen,
       returnFocusRef,
       labelId,
       descriptionId,
