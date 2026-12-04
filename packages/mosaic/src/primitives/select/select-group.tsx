@@ -3,7 +3,7 @@
 import React, { createContext, useId } from 'react';
 
 import { type ComponentProps, mergeProps, useRender } from '../utils';
-import { useRequiredContext } from '../../utils/context';
+import { useRequiredContext } from '../utils/context';
 
 const SelectGroupContext = createContext<string | null>(null);
 

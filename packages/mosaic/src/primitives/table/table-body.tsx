@@ -3,8 +3,8 @@
 import React from 'react';
 
 import { type ComponentProps, mergeProps, useRender } from '../utils';
-import { type TableItem, TableItemContext, TableContext } from './table-context';
-import { useRequiredContext } from '../../utils/context';
+import { useRequiredContext } from '../utils/context';
+import { TableContext, type TableItem, TableItemContext } from './table-context';
 
 export interface TableBodyProps<Item> extends Omit<ComponentProps<'tbody'>, 'children'> {
   /** The records to render, one row each. */

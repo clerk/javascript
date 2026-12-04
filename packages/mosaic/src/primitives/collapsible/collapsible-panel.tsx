@@ -4,8 +4,8 @@ import React, { type CSSProperties } from 'react';
 
 import { usePanelSize } from '../hooks/use-panel-size';
 import { type ComponentProps, type DefaultProps, mergeProps, useRender } from '../utils';
+import { useRequiredContext } from '../utils/context';
 import { CollapsibleContext } from './collapsible-context';
-import { useRequiredContext } from '../../utils/context';
 
 export type CollapsiblePanelProps = ComponentProps<'div'>;
 

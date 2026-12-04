@@ -3,8 +3,8 @@
 import React from 'react';
 
 import { type ComponentProps, mergeProps, useRender } from '../utils';
+import { useRequiredContext } from '../utils/context';
 import { SelectItemContext } from './select-item-context';
-import { useRequiredContext } from '../../utils/context';
 
 export interface SelectItemIndicatorProps extends ComponentProps<'span'> {
   keepMounted?: boolean;

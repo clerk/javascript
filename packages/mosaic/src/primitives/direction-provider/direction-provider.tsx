@@ -11,14 +11,10 @@ export interface DirectionProviderProps {
   children: ReactNode;
 }
 
-const DirectionContext = React.createContext<TextDirection | undefined>(undefined);
+export const DirectionContext = React.createContext<TextDirection>('ltr');
 
 export function DirectionProvider({ direction = 'ltr', children }: DirectionProviderProps): React.ReactElement {
   return <DirectionContext.Provider value={direction}>{children}</DirectionContext.Provider>;
-}
-
-export function useDirection(): TextDirection {
-  return React.useContext(DirectionContext) ?? 'ltr';
 }
 
 export function readingDirectionKeys(direction: TextDirection) {

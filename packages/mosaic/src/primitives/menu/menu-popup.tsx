@@ -4,8 +4,8 @@ import { inertProps } from '@clerk/shared/inert';
 import React from 'react';
 
 import { type ComponentProps, Freeze, mergeProps, useRender } from '../utils';
+import { useRequiredContext } from '../utils/context';
 import { MenuContext } from './menu-context';
-import { useRequiredContext } from '../../utils/context';
 
 export type MenuPopupProps = ComponentProps<'div'>;
 

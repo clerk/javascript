@@ -3,9 +3,9 @@
 import React from 'react';
 
 import { type ComponentProps, type DefaultProps, mergeProps, useRender } from '../utils';
+import { useRequiredContext } from '../utils/context';
 import { FileUploadItemContext } from './file-upload-context';
 import { useObjectUrl } from './use-object-url';
-import { useRequiredContext } from '../../utils/context';
 
 export type FileUploadItemPreviewProps = ComponentProps<'img'>;
 

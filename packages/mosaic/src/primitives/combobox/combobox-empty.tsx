@@ -3,8 +3,8 @@
 import React, { useEffect, useRef } from 'react';
 
 import { type ComponentProps, type DefaultProps, isIOS, mergeProps, useRender } from '../utils';
+import { useRequiredContext } from '../utils/context';
 import { ComboboxContext } from './combobox-context';
-import { useRequiredContext } from '../../utils/context';
 
 export type ComboboxEmptyProps = ComponentProps<'div'>;
 

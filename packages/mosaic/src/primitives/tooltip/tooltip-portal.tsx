@@ -3,8 +3,8 @@
 import type { ReactNode, RefObject } from 'react';
 
 import { Portal } from '../portal';
+import { useRequiredContext } from '../utils/context';
 import { TooltipContext } from './tooltip-context';
-import { useRequiredContext } from '../../utils/context';
 
 export interface TooltipPortalProps {
   children: ReactNode;

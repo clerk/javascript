@@ -14,6 +14,7 @@ import { Select as SelectPrimitive } from '../../primitives/select';
 import type { TabsProps } from '../../primitives/tabs';
 import { Tabs } from '../../primitives/tabs';
 import { useRender } from '../../primitives/utils';
+import { useRequiredContext } from '../../primitives/utils/context';
 import { autoUpdate, getDimensions } from '../../primitives/utils/dom';
 import type { MosaicComponentProps } from '../../props';
 import { mergeStyleProps, themeProps } from '../../props';
@@ -27,7 +28,7 @@ import type { DialogContextValue } from '../dialog';
 import { Dialog } from '../dialog';
 import { DialogContext, isInDialog } from '../dialog/dialog';
 import { Drawer } from '../drawer';
-import { Heading, HeadingLevelProvider, useHeadingLevel } from '../heading';
+import { Heading, HeadingLevelContext, HeadingLevelProvider } from '../heading';
 import { Icon } from '../icon';
 import type { PanelHostValue } from '../panel/panel.context';
 import { PanelHostContext } from '../panel/panel.context';
@@ -36,7 +37,6 @@ import { VisuallyHidden } from '../visually-hidden';
 import type { ProfileDismiss, ProfileNavLayout } from './profile.context';
 import { ProfileContext } from './profile.context';
 import { contentScroll, contentViewportScroll, styles } from './profile.styles';
-import { useRequiredContext } from '../../utils/context';
 
 // The sentinel's width (1/2/3px) carries the CSS breakpoints into JS; unmeasured is wide.
 function navLayoutFor(sentinelWidth: number): ProfileNavLayout {
@@ -227,7 +227,7 @@ const Title = React.forwardRef<HTMLHeadingElement, ProfileTitleProps>(function P
   ref,
 ) {
   const { titleId } = useRequiredContext(ProfileContext, 'Profile.Root');
-  const Tag = `h${useHeadingLevel()}` as const;
+  const Tag = `h${React.useContext(HeadingLevelContext)}` as const;
   return (
     <VisuallyHidden
       ref={ref}
@@ -539,7 +539,7 @@ function PageTitle({
     pageTitleRef,
     navTriggerRef,
   } = useRequiredContext(ProfileContext, 'Profile.Root');
-  const level = useHeadingLevel();
+  const level = React.useContext(HeadingLevelContext);
   const focusRef = useFlowAutoFocus<HTMLHeadingElement>();
   const headingRef = useMergeRefs([claim ? pageTitleRef : undefined, titleRef, focusRef]);
   const label = <span id={claim ? `${pageTitleId}-label` : undefined}>{title}</span>;

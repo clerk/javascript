@@ -3,9 +3,9 @@
 import React from 'react';
 
 import { type ComponentProps, type DefaultProps, mergeProps, useRender } from '../utils';
+import { useRequiredContext } from '../utils/context';
 import { DrawerAttrs } from './css-vars';
 import { DrawerContext } from './drawer-context';
-import { useRequiredContext } from '../../utils/context';
 
 /** Props for {@link DrawerBackdrop}. */
 export type DrawerBackdropProps = ComponentProps<'div'>;

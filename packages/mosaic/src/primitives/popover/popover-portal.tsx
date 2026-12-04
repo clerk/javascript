@@ -3,8 +3,8 @@
 import type { ReactNode } from 'react';
 
 import { Portal } from '../portal';
+import { useRequiredContext } from '../utils/context';
 import { PopoverContext } from './popover-context';
-import { useRequiredContext } from '../../utils/context';
 
 export interface PopoverPortalProps {
   children: ReactNode;

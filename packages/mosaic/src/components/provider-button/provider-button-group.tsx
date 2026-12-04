@@ -3,10 +3,10 @@
 import * as stylex from '@stylexjs/stylex';
 import React from 'react';
 
+import { useContextProps } from '../../primitives/utils/context';
 import type { MosaicElementProps } from '../../props';
 import { mergeStyleProps, themeProps } from '../../props';
 import { reset } from '../../styles/reset.styles';
-import { useContextProps } from '../../utils/context';
 import type { ButtonProps } from '../button';
 import { ButtonContext } from '../button/button.context';
 import { inlineGroupScope } from './provider-button.markers.stylex';

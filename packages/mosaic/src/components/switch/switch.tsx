@@ -7,7 +7,7 @@ import type { MosaicStyleProps } from '../../props';
 import { mergeStyleProps, themeProps } from '../../props';
 import { focusOutline } from '../../styles/focus-outline.styles';
 import { reset } from '../../styles/reset.styles';
-import { useOptionalFieldContext, useOptionalFieldControlProps } from '../field/field.context';
+import { FieldContext, useOptionalFieldControlProps } from '../field/field.context';
 import { switchInputMarker } from './switch.markers.stylex';
 import { firstLine, sizes, styles } from './switch.styles';
 
@@ -32,7 +32,7 @@ export const Switch = React.forwardRef<HTMLInputElement, SwitchProps>(function M
   },
   ref,
 ) {
-  const horizontalField = useOptionalFieldContext()?.orientation === 'horizontal';
+  const horizontalField = React.useContext(FieldContext)?.orientation === 'horizontal';
   const fieldProps = useOptionalFieldControlProps({
     id,
     disabled: disabledProp,

@@ -3,8 +3,8 @@
 import type { ReactNode } from 'react';
 
 import { Portal } from '../portal';
+import { useRequiredContext } from '../utils/context';
 import { ComboboxContext } from './combobox-context';
-import { useRequiredContext } from '../../utils/context';
 
 export interface ComboboxPortalProps {
   children: ReactNode;

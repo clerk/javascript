@@ -4,8 +4,8 @@ import { FloatingList } from '@floating-ui/react';
 import React, { useEffect } from 'react';
 
 import { type ComponentProps, type DefaultProps, mergeProps, useRender } from '../utils';
+import { useRequiredContext } from '../utils/context';
 import { ComboboxContext } from './combobox-context';
-import { useRequiredContext } from '../../utils/context';
 
 export type ComboboxListProps = ComponentProps<'div'>;
 

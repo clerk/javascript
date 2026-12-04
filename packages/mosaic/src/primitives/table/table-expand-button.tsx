@@ -3,8 +3,8 @@
 import React from 'react';
 
 import { type ComponentProps, type DefaultProps, mergeProps, useRender } from '../utils';
-import { TableRowContext, useRowHeaderLabel, TableContext } from './table-context';
-import { useRequiredContext } from '../../utils/context';
+import { useRequiredContext } from '../utils/context';
+import { TableContext, TableRowContext, useRowHeaderLabel } from './table-context';
 
 export type TableExpandButtonProps = ComponentProps<'button'>;
 

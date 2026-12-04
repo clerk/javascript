@@ -3,8 +3,8 @@
 import React from 'react';
 
 import { type ComponentProps, type DefaultProps, mergeProps, type RenderProps, useRender } from '../utils';
+import { useRequiredContext } from '../utils/context';
 import { type MenuCheckableItemState, MenuCheckboxItemContext, MenuRadioItemContext } from './menu-checkable-context';
-import { useRequiredContext } from '../../utils/context';
 
 export interface MenuItemIndicatorProps extends Omit<ComponentProps<'span'>, 'render'> {
   render?: ((props: RenderProps, state: MenuCheckableItemState) => React.ReactElement) | React.ReactElement;

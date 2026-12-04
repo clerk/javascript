@@ -5,8 +5,8 @@ import React from 'react';
 
 import { type FocusTarget, type ResolvedInitialFocus, useFinalFocus, useInitialFocus } from '../hooks/use-focus-target';
 import { type ComponentProps, type DefaultProps, Freeze, mergeProps, opensKeyboard, useRender } from '../utils';
+import { useRequiredContext } from '../utils/context';
 import { DialogContext } from './dialog-context';
-import { useRequiredContext } from '../../utils/context';
 
 /** Where a popup's focus goes on open (`initialFocus`) or close (`finalFocus`); see `useFocusTarget`. */
 export type DialogFocusTarget = FocusTarget;

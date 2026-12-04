@@ -6,9 +6,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Menu } from '../menu';
 import { Popover } from '../popover';
 import { axe } from '../test-utils/axe';
+import { useRequiredContext } from '../utils/context';
 import { DialogContext } from './dialog-context';
 import { Dialog } from './index';
-import { useRequiredContext } from '../../utils/context';
 
 afterEach(() => cleanup());
 

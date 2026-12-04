@@ -1,7 +1,8 @@
 'use client';
 
 import { createContext } from 'react';
-import { useRequiredContext } from '../../utils/context';
+
+import { useRequiredContext } from '../utils/context';
 
 export interface FileUploadContextValue {
   /** The currently selected files. */

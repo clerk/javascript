@@ -3,8 +3,8 @@
 import React, { useCallback } from 'react';
 
 import { type ComponentProps, mergeProps, useRender } from '../utils';
+import { useRequiredContext } from '../utils/context';
 import { TabsContext } from './tabs-context';
-import { useRequiredContext } from '../../utils/context';
 
 export interface TabsTriggerProps extends ComponentProps<'button'> {
   value: string;

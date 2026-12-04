@@ -12,7 +12,3 @@ interface InputGroupContextValue {
 }
 
 export const InputGroupContext = React.createContext<InputGroupContextValue | null>(null);
-
-export function useOptionalInputGroupContext(): InputGroupContextValue | null {
-  return React.useContext(InputGroupContext);
-}

@@ -26,7 +26,7 @@ interface FieldContextValue {
   setMessageIds: React.Dispatch<React.SetStateAction<string[]>>;
 }
 
-const FieldContext = React.createContext<FieldContextValue | null>(null);
+export const FieldContext = React.createContext<FieldContextValue | null>(null);
 
 export function mergeIds(...values: Array<string | undefined>): string | undefined {
   const ids = Array.from(new Set(values.flatMap(value => value?.split(/\s+/).filter(Boolean) ?? [])));
@@ -114,10 +114,6 @@ export function FieldProvider({
   return <FieldContext.Provider value={context}>{children}</FieldContext.Provider>;
 }
 
-export function useOptionalFieldContext() {
-  return React.useContext(FieldContext);
-}
-
 export function useRegisterFieldPartId(
   id: string | undefined,
   setIds: React.Dispatch<React.SetStateAction<string[]>> | undefined,
@@ -174,7 +170,7 @@ export function useOptionalFieldControlProps({
   ariaDescribedBy,
   labelElementType = 'label',
 }: FieldControlProps) {
-  const context = useOptionalFieldContext();
+  const context = React.useContext(FieldContext);
   const registerControlId = context?.registerControlId;
   const source = React.useRef(Symbol('field-control'));
 

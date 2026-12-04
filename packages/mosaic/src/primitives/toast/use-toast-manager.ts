@@ -2,9 +2,9 @@
 
 import { useMemo } from 'react';
 
+import { useRequiredContext } from '../utils/context';
 import { ToastContext } from './toast-context';
 import type { ToastManager, ToastObject } from './toast-manager';
-import { useRequiredContext } from '../../utils/context';
 
 export interface UseToastManagerReturn extends ToastManager {
   toasts: ToastObject[];

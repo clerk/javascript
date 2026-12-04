@@ -3,9 +3,9 @@
 import React from 'react';
 
 import { type ComponentProps, type DefaultProps, mergeProps, useRender } from '../utils';
+import { useRequiredContext } from '../utils/context';
 import { ZOOM_STEP } from './crop';
 import { ImageCropperContext } from './image-cropper-context';
-import { useRequiredContext } from '../../utils/context';
 
 export type ImageCropperZoomInProps = ComponentProps<'button'>;
 export type ImageCropperZoomOutProps = ComponentProps<'button'>;

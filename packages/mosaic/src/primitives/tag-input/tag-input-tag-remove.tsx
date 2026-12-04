@@ -3,8 +3,8 @@
 import React from 'react';
 
 import { type ComponentProps, type DefaultProps, mergeProps, useRender } from '../utils';
-import { TagInputContext, TagContext } from './tag-input-context';
-import { useRequiredContext } from '../../utils/context';
+import { useRequiredContext } from '../utils/context';
+import { TagContext, TagInputContext } from './tag-input-context';
 
 export type TagInputTagRemoveProps = ComponentProps<'button'>;
 

@@ -3,7 +3,7 @@
 import * as stylex from '@stylexjs/stylex';
 import React from 'react';
 
-import { useFlowStepActive } from '../../primitives/flow/flow-step-context';
+import { FlowStepContext } from '../../primitives/flow/flow-step-context';
 import { useTransition } from '../../primitives/hooks';
 import { useRender } from '../../primitives/utils';
 import type { MosaicComponentProps } from '../../props';
@@ -215,7 +215,7 @@ const Title = React.forwardRef<HTMLHeadingElement, MosaicComponentProps<'h2'>>(f
 ) {
   const density = React.useContext(CardContext)?.density ?? 'default';
   const dialog = React.useContext(DialogContext);
-  const stepActive = useFlowStepActive();
+  const stepActive = React.useContext(FlowStepContext).active;
   return useRender({
     defaultTagName: 'h2',
     render,
@@ -239,7 +239,7 @@ const Description = React.forwardRef<HTMLParagraphElement, MosaicComponentProps<
   ref,
 ) {
   const dialog = React.useContext(DialogContext);
-  const stepActive = useFlowStepActive();
+  const stepActive = React.useContext(FlowStepContext).active;
   return useRender({
     defaultTagName: 'p',
     render,

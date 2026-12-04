@@ -4,9 +4,9 @@ import type { ReactNode } from 'react';
 import React from 'react';
 
 import { type ComponentProps, mergeProps, useRender } from '../utils';
+import { useRequiredContext } from '../utils/context';
 import type { SelectItem } from './select-context';
 import { SelectContext } from './select-context';
-import { useRequiredContext } from '../../utils/context';
 
 function resolveLabel(
   value: unknown,

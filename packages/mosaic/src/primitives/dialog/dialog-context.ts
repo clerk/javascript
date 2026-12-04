@@ -1,7 +1,7 @@
 'use client';
 
 import type { ExtendedRefs, FloatingContext, ReferenceType, UseInteractionsReturn } from '@floating-ui/react';
-import { createContext, useContext } from 'react';
+import { createContext } from 'react';
 
 import type { TransitionProps } from '../hooks/use-transition';
 import type { DialogHandle } from './dialog-handle';
@@ -51,8 +51,3 @@ export interface DialogContextValue {
 }
 
 export const DialogContext = createContext<DialogContextValue | null>(null);
-
-/** Context access for parts that can also live outside the root — a trigger given a `handle`. */
-export function useOptionalDialogContext() {
-  return useContext(DialogContext);
-}

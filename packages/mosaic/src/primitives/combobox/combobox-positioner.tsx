@@ -4,9 +4,9 @@ import { FloatingFocusManager, FloatingList } from '@floating-ui/react';
 import React from 'react';
 
 import { type ComponentProps, type DefaultProps, mergeProps, useRender } from '../utils';
+import { useRequiredContext } from '../utils/context';
 import { parsePlacement } from '../utils/side-offset';
 import { ComboboxContext } from './combobox-context';
-import { useRequiredContext } from '../../utils/context';
 
 export interface ComboboxPositionerProps extends ComponentProps<'div'> {
   /** Element used for popup positioning. Defaults to the input group, then the input. */

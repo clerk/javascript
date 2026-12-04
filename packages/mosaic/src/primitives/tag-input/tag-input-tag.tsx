@@ -5,8 +5,8 @@ import React, { useCallback, useEffect, useRef } from 'react';
 
 import { useTransition } from '../hooks/use-transition';
 import { type ComponentProps, type DefaultProps, mergeProps, useRender } from '../utils';
+import { useRequiredContext } from '../utils/context';
 import { TagContext, TagInputContext } from './tag-input-context';
-import { useRequiredContext } from '../../utils/context';
 
 export interface TagInputTagProps extends ComponentProps<'div'> {
   value: string;

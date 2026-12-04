@@ -3,8 +3,8 @@
 import React from 'react';
 
 import { type ComponentProps, mergeProps, useRender } from '../utils';
+import { useRequiredContext } from '../utils/context';
 import { ComboboxItemContext } from './combobox-item-context';
-import { useRequiredContext } from '../../utils/context';
 
 export interface ComboboxItemIndicatorProps extends ComponentProps<'span'> {
   keepMounted?: boolean;

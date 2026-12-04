@@ -3,8 +3,8 @@
 import React from 'react';
 
 import { type ComponentProps, useRender } from '../utils';
+import { useRequiredContext } from '../utils/context';
 import { ToastContext, ToastRootContext } from './toast-context';
-import { useRequiredContext } from '../../utils/context';
 
 export type ToastContentProps = ComponentProps<'div'>;
 

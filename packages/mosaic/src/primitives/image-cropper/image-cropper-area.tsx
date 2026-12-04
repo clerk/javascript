@@ -3,8 +3,8 @@
 import React from 'react';
 
 import { type ComponentProps, mergeProps, useRender } from '../utils';
+import { useRequiredContext } from '../utils/context';
 import { ImageCropperContext } from './image-cropper-context';
-import { useRequiredContext } from '../../utils/context';
 
 export type ImageCropperAreaProps = ComponentProps<'div'>;
 

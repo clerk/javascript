@@ -1,6 +1,6 @@
 import React from 'react';
 
-import { keysOf } from '../primitives/utils/object';
+import { keysOf } from './object';
 
 export function useContextProps<T extends object>(props: T, context: React.Context<Partial<T> | null>): T {
   const ctx = React.useContext(context);

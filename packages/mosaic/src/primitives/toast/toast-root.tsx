@@ -15,10 +15,10 @@ import React, {
 
 import { useTransition } from '../hooks/use-transition';
 import { type ComponentProps, type DefaultProps, mergeProps, useRender } from '../utils';
+import { useRequiredContext } from '../utils/context';
 import { autoUpdate, getDimensions } from '../utils/dom';
-import { ToastRootContext, type ToastRootContextValue, ToastContext } from './toast-context';
+import { ToastContext, ToastRootContext, type ToastRootContextValue } from './toast-context';
 import { isAnchored, type ToastObject } from './toast-manager';
-import { useRequiredContext } from '../../utils/context';
 
 export interface ToastRootProps extends ComponentProps<'div'> {
   toast: ToastObject;

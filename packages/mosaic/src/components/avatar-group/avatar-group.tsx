@@ -5,6 +5,7 @@ import React from 'react';
 
 import { fill } from '../../localization/messages';
 import { useRender } from '../../primitives/utils';
+import { useRequiredContext } from '../../primitives/utils/context';
 import type { MosaicComponentProps, MosaicElementProps } from '../../props';
 import { mergeStyleProps, themeProps } from '../../props';
 import { focusOutline } from '../../styles/focus-outline.styles';
@@ -13,7 +14,6 @@ import { reset } from '../../styles/reset.styles';
 import { AvatarContext } from '../avatar/avatar.context';
 import { shapes, sizes as avatarSizes, styles as avatarStyles } from '../avatar/avatar.styles';
 import { itemShapes, sizes, styles } from './avatar-group.styles';
-import { useRequiredContext } from '../../utils/context';
 
 type AvatarGroupShape = 'circle' | 'square';
 type AvatarGroupSize = 'xs' | 'sm' | 'md' | 'lg';

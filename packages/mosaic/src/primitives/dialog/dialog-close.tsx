@@ -3,8 +3,8 @@
 import React from 'react';
 
 import { type ComponentProps, type DefaultProps, mergeProps, useRender } from '../utils';
+import { useRequiredContext } from '../utils/context';
 import { DialogContext } from './dialog-context';
-import { useRequiredContext } from '../../utils/context';
 
 /** Props for {@link DialogClose}. */
 export type DialogCloseProps = ComponentProps<'button'>;

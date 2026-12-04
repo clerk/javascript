@@ -2,9 +2,9 @@
 
 import React from 'react';
 
-import { MenuRadioItemContext, MenuRadioGroupContext } from './menu-checkable-context';
+import { useRequiredContext } from '../utils/context';
+import { MenuRadioGroupContext, MenuRadioItemContext } from './menu-checkable-context';
 import { MenuItem, type MenuItemProps } from './menu-item';
-import { useRequiredContext } from '../../utils/context';
 
 export interface MenuRadioItemProps extends MenuItemProps {
   value: string;

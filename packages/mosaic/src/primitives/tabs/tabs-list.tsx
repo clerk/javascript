@@ -2,18 +2,18 @@
 
 import React, { useState } from 'react';
 
-import { useDirection } from '../direction-provider';
+import { DirectionContext } from '../direction-provider';
 import { CompositeItemsProvider, useComposite, useCompositeItems } from '../hooks/use-composite';
 import { type ComponentProps, mergeProps, useRender } from '../utils';
+import { useRequiredContext } from '../utils/context';
 import { TabsContext } from './tabs-context';
-import { useRequiredContext } from '../../utils/context';
 
 export type TabsListProps = ComponentProps<'div'>;
 
 export const TabsList = React.forwardRef<HTMLDivElement, TabsListProps>(function TabsList(props, ref) {
   const { render, ...otherProps } = props;
   const { orientation, value } = useRequiredContext(TabsContext, 'Tabs.Root');
-  const direction = useDirection();
+  const direction = React.useContext(DirectionContext);
   const [element, setElement] = useState<HTMLDivElement | null>(null);
 
   const items = useCompositeItems();

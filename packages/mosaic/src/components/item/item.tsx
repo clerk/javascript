@@ -9,7 +9,7 @@ import { mergeStyleProps, themeProps } from '../../props';
 import { focusOutline } from '../../styles/focus-outline.styles';
 import { reset } from '../../styles/reset.styles';
 import { truncationStyles } from '../../styles/typography.styles';
-import { useOptionalFieldContext, useRegisterFieldPartId } from '../field/field.context';
+import { FieldContext, useRegisterFieldPartId } from '../field/field.context';
 import * as slots from './item.styles';
 
 export type ItemProps = MosaicComponentProps<'div'>;
@@ -95,7 +95,7 @@ const Label = React.forwardRef<HTMLDivElement, ItemLabelProps>(function MosaicIt
   { variant = DEFAULT_LABEL_VARIANT, render, xstyle, id: idProp, ...rest },
   ref,
 ) {
-  const context = useOptionalFieldContext();
+  const context = React.useContext(FieldContext);
   const generatedId = React.useId();
   const id = idProp ?? (context ? `cl-item-${generatedId}-label` : undefined);
   useRegisterFieldPartId(id, context?.setLabelIds);
@@ -119,7 +119,7 @@ const Description = React.forwardRef<HTMLDivElement, MosaicComponentProps<'div'>
   { render, xstyle, id: idProp, ...rest },
   ref,
 ) {
-  const context = useOptionalFieldContext();
+  const context = React.useContext(FieldContext);
   const generatedId = React.useId();
   const id = idProp ?? (context ? `cl-item-${generatedId}-description` : undefined);
   useRegisterFieldPartId(id, context?.setMessageIds);

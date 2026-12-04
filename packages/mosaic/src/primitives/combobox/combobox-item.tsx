@@ -4,9 +4,9 @@ import { useListItem } from '@floating-ui/react';
 import React, { useEffect, useId } from 'react';
 
 import { type ComponentProps, type DefaultProps, isHTMLElement, mergeProps, useRender } from '../utils';
+import { useRequiredContext } from '../utils/context';
 import { ComboboxHighlightContext, ComboboxItemsContext } from './combobox-context';
 import { ComboboxItemContext } from './combobox-item-context';
-import { useRequiredContext } from '../../utils/context';
 
 export interface ComboboxItemProps extends ComponentProps<'div'> {
   value: string;

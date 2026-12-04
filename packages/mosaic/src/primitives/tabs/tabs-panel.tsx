@@ -5,8 +5,8 @@ import React, { useRef } from 'react';
 
 import { useTransition } from '../hooks/use-transition';
 import { type ComponentProps, Freeze, mergeProps, useRender } from '../utils';
+import { useRequiredContext } from '../utils/context';
 import { TabsContext } from './tabs-context';
-import { useRequiredContext } from '../../utils/context';
 
 export interface TabsPanelProps extends ComponentProps<'div'> {
   value: string;

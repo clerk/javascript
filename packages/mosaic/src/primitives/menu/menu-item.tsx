@@ -4,9 +4,9 @@ import { useFloatingTree, useListItem } from '@floating-ui/react';
 import React from 'react';
 
 import { type ComponentProps, type DefaultProps, mergeProps, useRender } from '../utils';
+import { useRequiredContext } from '../utils/context';
 import { withInteractionOrigin } from '../utils/interaction-origin';
 import { MenuContext } from './menu-context';
-import { useRequiredContext } from '../../utils/context';
 
 export interface MenuItemProps extends ComponentProps<'button'> {
   label: string;

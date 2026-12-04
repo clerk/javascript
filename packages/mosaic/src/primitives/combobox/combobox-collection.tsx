@@ -2,8 +2,8 @@
 
 import type { ReactNode } from 'react';
 
+import { useRequiredContext } from '../utils/context';
 import { ComboboxContext } from './combobox-context';
-import { useRequiredContext } from '../../utils/context';
 
 export interface ComboboxCollectionProps<Item> {
   /** Renders one matching item. Annotate `item` with the type of `Root`'s `items`. */

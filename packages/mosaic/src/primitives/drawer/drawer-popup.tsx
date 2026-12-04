@@ -13,9 +13,9 @@ import {
   mergeProps,
   useRender,
 } from '../utils';
+import { useRequiredContext } from '../utils/context';
 import { DrawerAttrs, DrawerCssVars } from './css-vars';
 import { DrawerContext } from './drawer-context';
-import { useRequiredContext } from '../../utils/context';
 
 /** Props for {@link DrawerPopup}. */
 export interface DrawerPopupProps extends ComponentProps<'div'> {

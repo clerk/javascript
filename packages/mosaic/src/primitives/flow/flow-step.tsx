@@ -5,9 +5,9 @@ import React, { useCallback, useContext, useLayoutEffect, useMemo, useRef, useSt
 
 import { useTransition } from '../hooks/use-transition';
 import { type ComponentProps, mergeProps, useRender } from '../utils';
+import { useRequiredContext } from '../utils/context';
 import { FlowContext } from './flow-context';
 import { FlowStepContext, type FlowStepContextValue } from './flow-step-context';
-import { useRequiredContext } from '../../utils/context';
 
 export interface FlowStepProps extends ComponentProps<'div'> {
   ids: readonly string[];
@@ -34,9 +34,9 @@ function firstFocusableInDocumentOrder(elements: Iterable<HTMLElement>): HTMLEle
 export const FlowStep = React.forwardRef<HTMLDivElement, FlowStepProps>(function FlowStep(props, forwardedRef) {
   const { render, ids, children, ...otherProps } = props;
   const parentStep = useContext(FlowStepContext);
-  const parentActive = parentStep?.active ?? true;
-  const registerWithParent = parentStep?.registerFocusTarget;
-  const unregisterWithParent = parentStep?.unregisterFocusTarget;
+  const parentActive = parentStep.active;
+  const registerWithParent = parentStep.registerFocusTarget;
+  const unregisterWithParent = parentStep.unregisterFocusTarget;
   const { value, direction, rootRef, registerActiveStep, unregisterActiveStep } = useRequiredContext(
     FlowContext,
     'Flow.Root',
@@ -82,14 +82,14 @@ export const FlowStep = React.forwardRef<HTMLDivElement, FlowStepProps>(function
   const registerFocusTarget = useCallback(
     (element: HTMLElement) => {
       focusTargetsRef.current.add(element);
-      registerWithParent?.(element);
+      registerWithParent(element);
     },
     [registerWithParent],
   );
   const unregisterFocusTarget = useCallback(
     (element: HTMLElement) => {
       focusTargetsRef.current.delete(element);
-      unregisterWithParent?.(element);
+      unregisterWithParent(element);
     },
     [unregisterWithParent],
   );

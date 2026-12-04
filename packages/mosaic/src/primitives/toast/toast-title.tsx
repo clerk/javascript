@@ -3,8 +3,8 @@
 import React, { useLayoutEffect } from 'react';
 
 import { type ComponentProps, type DefaultProps, mergeProps, useRender } from '../utils';
+import { useRequiredContext } from '../utils/context';
 import { ToastRootContext } from './toast-context';
-import { useRequiredContext } from '../../utils/context';
 
 export type ToastTitleProps = Omit<ComponentProps<'h2'>, 'id'>;
 

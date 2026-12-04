@@ -6,7 +6,7 @@ import type { MosaicIconOverrides } from '../icons/overrides';
 import { useMosaicIcons } from '../icons/overrides';
 import { useLocale, useMessages } from '../localization';
 import { MosaicProvider } from '../mosaic-provider';
-import { useDirection } from '../primitives/direction-provider';
+import { DirectionContext } from '../primitives/direction-provider';
 
 describe('MosaicProvider icons', () => {
   it('exposes the icon overrides via useMosaicIcons', () => {
@@ -52,15 +52,15 @@ describe('MosaicProvider localization', () => {
 });
 
 describe('MosaicProvider direction', () => {
-  it('passes the direction prop to useDirection', () => {
-    const { result } = renderHook(() => useDirection(), {
+  it('passes the direction prop to DirectionContext', () => {
+    const { result } = renderHook(() => React.useContext(DirectionContext), {
       wrapper: ({ children }) => React.createElement(MosaicProvider, { direction: 'rtl' }, children),
     });
     expect(result.current).toBe('rtl');
   });
 
   it('defaults to ltr', () => {
-    const { result } = renderHook(() => useDirection(), {
+    const { result } = renderHook(() => React.useContext(DirectionContext), {
       wrapper: ({ children }) => React.createElement(MosaicProvider, {}, children),
     });
     expect(result.current).toBe('ltr');

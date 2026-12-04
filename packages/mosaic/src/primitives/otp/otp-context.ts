@@ -2,8 +2,8 @@
 
 import { createContext } from 'react';
 
+import { useRequiredContext } from '../utils/context';
 import type { OtpPattern } from './otp-utils';
-import { useRequiredContext } from '../../utils/context';
 
 /** A single Otp slot, as read through {@link useOtp}. */
 export interface OtpSlot {

@@ -5,9 +5,9 @@ import React from 'react';
 
 import { useScrollLock } from '../hooks/use-scroll-lock';
 import { type ComponentProps, type DefaultProps, mergeProps, useRender } from '../utils';
+import { useRequiredContext } from '../utils/context';
 import { parsePlacement } from '../utils/side-offset';
 import { SelectContext } from './select-context';
-import { useRequiredContext } from '../../utils/context';
 
 export type SelectPositionerProps = ComponentProps<'div'>;
 

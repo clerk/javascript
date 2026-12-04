@@ -3,9 +3,9 @@
 import React, { type DragEvent, useRef, useState } from 'react';
 
 import { type ComponentProps, type DefaultProps, mergeProps, useRender } from '../utils';
+import { useRequiredContext } from '../utils/context';
 import { mayAcceptType } from './accept';
 import { FileUploadContext } from './file-upload-context';
-import { useRequiredContext } from '../../utils/context';
 
 export type FileUploadDropzoneProps = ComponentProps<'div'>;
 

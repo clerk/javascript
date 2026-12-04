@@ -5,8 +5,8 @@ import React from 'react';
 
 import { useScrollLock } from '../hooks/use-scroll-lock';
 import { type ComponentProps, type DefaultProps, mergeProps, useRender } from '../utils';
+import { useRequiredContext } from '../utils/context';
 import { DrawerContext } from './drawer-context';
-import { useRequiredContext } from '../../utils/context';
 
 /** Props for {@link DrawerViewport}. */
 export interface DrawerViewportProps extends ComponentProps<'div'> {

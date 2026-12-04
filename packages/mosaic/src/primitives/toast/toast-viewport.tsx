@@ -3,8 +3,8 @@
 import React, { type CSSProperties, type FocusEvent, useEffect } from 'react';
 
 import { type ComponentProps, type DefaultProps, mergeProps, useRender } from '../utils';
+import { useRequiredContext } from '../utils/context';
 import { ToastContext } from './toast-context';
-import { useRequiredContext } from '../../utils/context';
 
 export type ToastViewportProps = ComponentProps<'div'>;
 

@@ -3,7 +3,7 @@
 import { createContext } from 'react';
 
 import type { CompositeKeyEvent } from '../hooks/use-composite';
-import { useRequiredContext } from '../../utils/context';
+import { useRequiredContext } from '../utils/context';
 
 export interface TagInputTag {
   value: string;

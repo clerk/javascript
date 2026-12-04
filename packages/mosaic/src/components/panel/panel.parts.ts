@@ -6,5 +6,5 @@ export {
   PanelSections as Sections,
   PanelSteps as Steps,
   PanelStep as Step,
-  usePanelTitle,
+  PanelContext as Context,
 } from './panel';

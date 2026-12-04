@@ -20,6 +20,7 @@ import { FileUpload } from '../../primitives/file-upload';
 import { type Crop, ImageCropper } from '../../primitives/image-cropper';
 import { INITIAL_CROP } from '../../primitives/image-cropper/crop';
 import { useRender } from '../../primitives/utils';
+import { useRequiredContext } from '../../primitives/utils/context';
 import type { MosaicComponentProps } from '../../props';
 import { mergeStyleProps, themeProps } from '../../props';
 import { focusOutline } from '../../styles/focus-outline.styles';
@@ -28,7 +29,6 @@ import { AVATAR_UPLOAD, cropAvatar, croppedFile, skipsCrop } from '../../utils/a
 import { initials } from '../../utils/initials';
 import { avatarUploadDropzoneScope } from './avatar-upload.markers.stylex';
 import { styles } from './avatar-upload.styles';
-import { useRequiredContext } from '../../utils/context';
 
 export interface AvatarUploadRootProps extends Omit<
   FileUploadProps,

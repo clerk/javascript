@@ -3,9 +3,9 @@
 import { FloatingArrow, useMergeRefs } from '@floating-ui/react';
 import React from 'react';
 
+import { useRequiredContext } from '../utils/context';
 import { parsePlacement } from '../utils/side-offset';
 import { TooltipContext } from './tooltip-context';
-import { useRequiredContext } from '../../utils/context';
 
 export type TooltipArrowProps = Omit<React.ComponentPropsWithRef<typeof FloatingArrow>, 'context'>;
 

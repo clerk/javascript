@@ -3,8 +3,8 @@
 import React, { useCallback, useMemo } from 'react';
 
 import { type ComponentProps, type DefaultProps, mergeProps, useRender } from '../utils';
-import { FileUploadItemContext, type FileUploadItemContextValue, FileUploadContext } from './file-upload-context';
-import { useRequiredContext } from '../../utils/context';
+import { useRequiredContext } from '../utils/context';
+import { FileUploadContext, FileUploadItemContext, type FileUploadItemContextValue } from './file-upload-context';
 
 export interface FileUploadItemProps extends ComponentProps<'div'> {
   /** The file this item represents (typically from `useFileUpload().files`). */

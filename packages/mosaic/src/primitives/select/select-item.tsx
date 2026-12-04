@@ -4,9 +4,9 @@ import { useListItem } from '@floating-ui/react';
 import React, { useEffect } from 'react';
 
 import { type ComponentProps, type DefaultProps, mergeProps, useRender } from '../utils';
+import { useRequiredContext } from '../utils/context';
 import { SelectHighlightContext, SelectItemsContext } from './select-context';
 import { SelectItemContext } from './select-item-context';
-import { useRequiredContext } from '../../utils/context';
 
 export interface SelectItemProps extends Omit<ComponentProps<'button'>, 'value'> {
   value: unknown;

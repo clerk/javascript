@@ -3,9 +3,9 @@
 import React from 'react';
 
 import { type ComponentProps, type DefaultProps, mergeProps, useRender } from '../utils';
-import { useCellIndex, TableContext } from './table-context';
+import { useRequiredContext } from '../utils/context';
+import { TableContext, useCellIndex } from './table-context';
 import { isOwnClick } from './table-dom';
-import { useRequiredContext } from '../../utils/context';
 
 export interface TableColumnProps extends ComponentProps<'th'> {
   /** Identifies the column in the sort state. */

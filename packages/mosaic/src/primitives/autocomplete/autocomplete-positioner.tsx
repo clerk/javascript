@@ -4,9 +4,9 @@ import { FloatingFocusManager, FloatingList } from '@floating-ui/react';
 import React from 'react';
 
 import { type ComponentProps, type DefaultProps, mergeProps, useRender } from '../utils';
+import { useRequiredContext } from '../utils/context';
 import { parsePlacement } from '../utils/side-offset';
 import { AutocompleteContext } from './autocomplete-context';
-import { useRequiredContext } from '../../utils/context';
 
 export type AutocompletePositionerProps = ComponentProps<'div'>;
 

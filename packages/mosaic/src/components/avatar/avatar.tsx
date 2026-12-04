@@ -5,6 +5,7 @@ import * as stylex from '@stylexjs/stylex';
 import React from 'react';
 
 import { useRender } from '../../primitives/utils';
+import { useRequiredContext } from '../../primitives/utils/context';
 import type { MosaicComponentProps, MosaicElementProps } from '../../props';
 import { mergeStyleProps, themeProps } from '../../props';
 import { focusOutline } from '../../styles/focus-outline.styles';
@@ -13,7 +14,6 @@ import { reset } from '../../styles/reset.styles';
 import { skeletonStyles } from '../../styles/skeleton.styles';
 import { AvatarContext as AvatarDefaultsContext } from './avatar.context';
 import { shapes, sizes, styles } from './avatar.styles';
-import { useRequiredContext } from '../../utils/context';
 
 type ImageLoadingStatus = 'idle' | 'loading' | 'loaded' | 'error';
 

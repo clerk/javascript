@@ -3,8 +3,8 @@
 import type { ReactNode } from 'react';
 
 import { Portal } from '../portal';
+import { useRequiredContext } from '../utils/context';
 import { DrawerContext } from './drawer-context';
-import { useRequiredContext } from '../../utils/context';
 
 export interface DrawerPortalProps {
   children: ReactNode;

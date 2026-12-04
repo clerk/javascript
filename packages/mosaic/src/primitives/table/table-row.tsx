@@ -3,9 +3,9 @@
 import React, { type CSSProperties } from 'react';
 
 import { type ComponentProps, type DefaultProps, mergeProps, useRender } from '../utils';
-import { TableRowContext, type TableRowContextValue, TableContext, TableItemContext } from './table-context';
+import { useRequiredContext } from '../utils/context';
+import { TableContext, TableItemContext, TableRowContext, type TableRowContextValue } from './table-context';
 import { focusIsInChildRows, isOwnClick, isRtl, openLink, type TableLink } from './table-dom';
-import { useRequiredContext } from '../../utils/context';
 
 export interface TableRowProps extends ComponentProps<'tr'>, Partial<TableLink> {
   /** Removes the row from keyboard navigation, selection and its action. @default false */

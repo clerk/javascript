@@ -3,8 +3,8 @@
 import React from 'react';
 
 import { type ComponentProps, Freeze, mergeProps, useRender } from '../utils';
+import { useRequiredContext } from '../utils/context';
 import { SelectContext } from './select-context';
-import { useRequiredContext } from '../../utils/context';
 
 export type SelectPopupProps = ComponentProps<'div'>;
 

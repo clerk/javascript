@@ -3,8 +3,8 @@
 import React from 'react';
 
 import { type ComponentProps, type DefaultProps, mergeProps, useRender } from '../utils';
+import { useRequiredContext } from '../utils/context';
 import { DrawerContext } from './drawer-context';
-import { useRequiredContext } from '../../utils/context';
 
 /** Props for {@link DrawerTitle}. */
 export type DrawerTitleProps = Omit<ComponentProps<'h2'>, 'id'>;

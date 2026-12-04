@@ -4,8 +4,8 @@ import { useListItem } from '@floating-ui/react';
 import React, { useEffect, useId } from 'react';
 
 import { type ComponentProps, type DefaultProps, isHTMLElement, mergeProps, useRender } from '../utils';
+import { useRequiredContext } from '../utils/context';
 import { AutocompleteHighlightContext, AutocompleteOptionsContext } from './autocomplete-context';
-import { useRequiredContext } from '../../utils/context';
 
 export interface AutocompleteOptionProps extends ComponentProps<'div'> {
   value: string;

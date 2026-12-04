@@ -3,8 +3,8 @@
 import React from 'react';
 
 import { type ComponentProps, useRender } from '../utils';
-import { type SegmentedControlDirection, SegmentedControlContext } from './segmented-control-context';
-import { useRequiredContext } from '../../utils/context';
+import { useRequiredContext } from '../utils/context';
+import { SegmentedControlContext, type SegmentedControlDirection } from './segmented-control-context';
 
 export type SegmentedControlIndicatorProps = ComponentProps<'span'>;
 

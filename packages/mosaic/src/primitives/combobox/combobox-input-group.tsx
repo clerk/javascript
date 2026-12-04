@@ -3,8 +3,8 @@
 import React from 'react';
 
 import { type ComponentProps, useRender } from '../utils';
+import { useRequiredContext } from '../utils/context';
 import { ComboboxContext } from './combobox-context';
-import { useRequiredContext } from '../../utils/context';
 
 export type ComboboxInputGroupProps = ComponentProps<'div'>;
 

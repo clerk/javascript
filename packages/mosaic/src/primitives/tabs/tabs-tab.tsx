@@ -4,8 +4,8 @@ import React, { useCallback } from 'react';
 
 import { useCompositeItem } from '../hooks/use-composite';
 import { type ComponentProps, type DefaultProps, mergeProps, useRender } from '../utils';
+import { useRequiredContext } from '../utils/context';
 import { TabsContext } from './tabs-context';
-import { useRequiredContext } from '../../utils/context';
 
 export interface TabsTabProps extends ComponentProps<'button'> {
   value: string;

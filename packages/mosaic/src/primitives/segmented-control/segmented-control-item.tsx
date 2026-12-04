@@ -4,8 +4,8 @@ import React from 'react';
 
 import { useCompositeItem } from '../hooks/use-composite';
 import { type ComponentProps, type DefaultProps, mergeProps, useRender } from '../utils';
+import { useRequiredContext } from '../utils/context';
 import { SegmentedControlContext } from './segmented-control-context';
-import { useRequiredContext } from '../../utils/context';
 
 export interface SegmentedControlItemProps extends Omit<ComponentProps<'button'>, 'value'> {
   value: unknown;

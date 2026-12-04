@@ -12,7 +12,7 @@ import { truncationStyles } from '../../styles/typography.styles';
 import { Badge } from '../badge';
 import { Icon } from '../icon';
 import { Popover } from '../popover';
-import { useInSwitcherRoot, useSlot } from './switcher.context';
+import { SwitcherRootContext, useSlot } from './switcher.context';
 import { styles } from './switcher-trigger.styles';
 
 function triggerStyles(showLabel: boolean, shape: 'circle' | 'square') {
@@ -97,7 +97,7 @@ export const SwitcherTrigger = React.forwardRef<HTMLButtonElement, SwitcherTrigg
   ref,
 ) {
   const slot = useSlot();
-  const inRoot = useInSwitcherRoot();
+  const inRoot = React.useContext(SwitcherRootContext);
   const showLabel = name !== undefined;
   const content = (
     <SwitcherTriggerContent

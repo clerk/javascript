@@ -2,7 +2,7 @@ import { render, renderHook, screen } from '@testing-library/react';
 import React from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
-import { Provider, useRequiredContext } from '../context';
+import { Provider, useRequiredContext } from './context';
 
 const NumberContext = React.createContext<number | null>(null);
 const LabelContext = React.createContext<string | null>(null);

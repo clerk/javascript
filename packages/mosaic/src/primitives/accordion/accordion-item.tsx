@@ -3,8 +3,8 @@
 import React, { useMemo } from 'react';
 
 import { type ComponentProps, mergeProps, useRender } from '../utils';
-import { AccordionItemContext, type AccordionItemContextValue, AccordionContext } from './accordion-context';
-import { useRequiredContext } from '../../utils/context';
+import { useRequiredContext } from '../utils/context';
+import { AccordionContext, AccordionItemContext, type AccordionItemContextValue } from './accordion-context';
 
 export interface AccordionItemProps extends ComponentProps<'div'> {
   /** Unique value identifying this item. */
