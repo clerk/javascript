@@ -65,6 +65,24 @@ Option values apply as they are checked, from the `Filter.Add` submenu or the ch
   storyModule={FilterStories}
 />
 
+### Building your own controls
+
+`Filter.useFilter` reads the fields and complete conditions of the nearest `Filter.Root`, with `add`, `remove` and `clear`. `add` takes a field id; it adds a draft chip and opens its editor, or opens the field's existing chip. These buttons offer each field not yet in use, in place of `Filter.Add`.
+
+<Story
+  name='UseFilter'
+  storyModule={FilterStories}
+/>
+
+### Logs
+
+A logs table with search and filters in one toolbar. `Filter.Add` and `Filter.Clear` sit beside `Table.Search`, and `Filter.List` renders the chips full width below it. Filters and the search narrow the rows together. Each row opens the event's details.
+
+<Story
+  name='Logs'
+  storyModule={FilterStories}
+/>
+
 ### Keyboard and announcements
 
 Each chip is a `group` named by its summary, such as "Role is any of Admin, Member". Backspace or Delete on one of its buttons removes it, and focus moves to the next chip's remove button, or to `Filter.Add` after the last. Adding, changing, removing and clearing filters are announced in a polite live region.
