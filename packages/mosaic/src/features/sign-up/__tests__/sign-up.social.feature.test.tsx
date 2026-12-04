@@ -22,6 +22,7 @@ import {
   EMAIL,
   enterCode,
   environment,
+  legacyNextStepRoute,
   renderSignUp,
   renderSignUpWithRouteProbe,
   RouteProbe,
@@ -447,6 +448,34 @@ describe('coming back from the provider', () => {
       'alice',
     ]);
     expect(fapi.client.sessions).toHaveLength(1);
+  });
+
+  it('asks for the missing fields before it verifies the email after the return, as legacy does', async () => {
+    visitWithQuery('/sign-up/continue');
+    const fapi = serveFapi({
+      environment: socialEnvironment({ attributes: { username: { enabled: true, required: true } } }),
+      client: { ...fapiClient(), sign_up: fapiSignUp({ email_address: EMAIL, has_password: true }) },
+      signUp: { oauth: { oauth_google: { emailAddress: EMAIL } } },
+    });
+    const first = await renderWithClerk(<SignUp {...PATH_ROUTING} />);
+    const leave = vi.spyOn(first.clerk, '__internal_windowNavigate').mockImplementation(() => {});
+    const user = userEvent.setup();
+    await screen.findByRole('heading', { name: 'Fill in missing fields' });
+    await user.click(screen.getByRole('button', { name: /Google/ }));
+    await waitFor(() => expect(leave).toHaveBeenCalled());
+
+    const { clerk } = await returnFromGoogle(fapi, first);
+
+    expect(await screen.findByRole('heading', { name: 'Fill in missing fields' })).toBeInTheDocument();
+    expect(window.location.pathname).toBe('/sign-up/continue');
+    expect(clerk.client?.signUp.unverifiedFields).toEqual(['email_address']);
+    expect(await legacyNextStepRoute(clerk.client!.signUp)).toBe('continue');
+
+    await user.type(screen.getByRole('textbox', { name: 'Username' }), 'alice');
+    await user.click(continueButton());
+
+    expect(await screen.findByRole('heading', { name: 'Verify your email' })).toBeInTheDocument();
+    expect(window.location.pathname).toBe('/sign-up/continue/verify-email-address');
   });
 
   it('shows what went wrong at Google on the start form', async () => {
