@@ -11,6 +11,8 @@ import {
   typeScaleVars,
 } from '../../tokens.stylex';
 
+const focusBorderColor = 'light-dark(#bebebe, #525252)';
+const focusShadow = '0 0 0 3px light-dark(rgb(23 23 23 / 8%), rgb(255 255 255 / 8%))';
 const positiveFocusShadow = `0 0 0 3px ${colorVars['--cl-color-positive-alpha-300']}`;
 
 const shake = stylex.keyframes({
@@ -25,18 +27,58 @@ export const styles = stylex.create({
   root: {
     gap: space['2'],
     alignItems: 'center',
+    direction: 'ltr',
     display: 'flex',
     // eslint-disable-next-line @stylexjs/valid-styles -- The rule allows only keywords; a `--_cl-*` var from `Card.Root` compiles and emits correctly.
     justifyContent: 'var(--_cl-card-justify, flex-start)',
+    position: 'relative',
     width: '100%',
   },
   rejected: {
     animationDuration: durationVars['--cl-duration-slower'],
     animationName: {
-      default: shake,
+      default: null,
+      ':where([data-rejected])': shake,
       '@media (prefers-reduced-motion: reduce)': 'none',
     },
     animationTimingFunction: easingVars['--cl-ease-default'],
+  },
+  ringed: {
+    borderColor: {
+      default: null,
+      ':focus-visible': colorVars['--cl-color-border'],
+      ':focus-visible:where([aria-invalid="true"])': colorVars['--cl-color-negative'],
+      ':where([aria-invalid="true"])': colorVars['--cl-color-negative'],
+    },
+    boxShadow: {
+      default: null,
+      ':focus-visible': 'none',
+      ':focus-visible:where([aria-invalid="true"])': 'none',
+    },
+  },
+  ring: {
+    borderRadius: radiusVars['--cl-radius-lg'],
+    boxShadow: {
+      default: `inset 0 0 0 1px ${focusBorderColor}, ${focusShadow}`,
+      ':where([data-status="error"])': `inset 0 0 0 1px ${colorVars['--cl-color-negative']}, 0 0 0 3px ${colorVars['--cl-color-negative-alpha-300']}`,
+    },
+    insetBlockStart: 0,
+    insetInlineStart: 0,
+    opacity: { default: 0, ':where([data-visible])': 1 },
+    pointerEvents: 'none',
+    position: 'absolute',
+    transform: 'translateX(var(--_cl-otp-ring-x, 0px))',
+    transitionDuration: {
+      default: `${durationVars['--cl-duration-base']}, ${durationVars['--cl-duration-fast']}`,
+      ':where([data-snap])': `${durationVars['--cl-duration-instant']}, ${durationVars['--cl-duration-fast']}`,
+    },
+    transitionProperty: {
+      default: 'transform, opacity',
+      '@media (prefers-reduced-motion: reduce)': 'opacity',
+    },
+    transitionTimingFunction: easingVars['--cl-ease-enter'],
+    height: 'var(--_cl-otp-ring-height, 0px)',
+    width: 'var(--_cl-otp-ring-width, 0px)',
   },
   separator: {
     color: colorVars['--cl-color-foreground-secondary'],

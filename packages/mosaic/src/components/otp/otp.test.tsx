@@ -286,4 +286,40 @@ describe('Mosaic Otp', () => {
       expect(onValueChange).toHaveBeenLastCalledWith('BCDFGHJK');
     });
   });
+  it('marks the group as rejected when it enters the error state, and not when it mounts in error', () => {
+    const { rerender } = render(
+      <Otp
+        length={3}
+        status='error'
+        aria-label='Code'
+      />,
+    );
+    const group = screen.getByRole('group', { name: 'Code' });
+    expect(group).not.toHaveAttribute('data-rejected');
+
+    rerender(
+      <Otp
+        length={3}
+        status='neutral'
+        aria-label='Code'
+      />,
+    );
+    rerender(
+      <Otp
+        length={3}
+        status='error'
+        aria-label='Code'
+      />,
+    );
+    expect(group).toHaveAttribute('data-rejected');
+
+    rerender(
+      <Otp
+        length={3}
+        status='neutral'
+        aria-label='Code'
+      />,
+    );
+    expect(group).not.toHaveAttribute('data-rejected');
+  });
 });
