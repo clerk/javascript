@@ -37,9 +37,14 @@ export default {
   ],
   parts: {
     'Field.Root': {
-      description: 'Holds the field state for its parts and control. Carries `data-orientation`.',
+      description: 'Holds the field state for its parts and control. Carries `data-orientation` and `data-align`.',
       slot: 'cl-field-root',
       props: {
+        align: {
+          type: 'FieldAlign',
+          doc: 'Aligns the label, description, feedback and `Otp` boxes, such as `center` for a verification code.',
+          default: "'start'",
+        },
         orientation: {
           type: 'FieldOrientation',
           doc: '`horizontal` puts the control beside a `Field.Content` that stacks the label and text.',
@@ -76,15 +81,8 @@ export default {
       slot: 'cl-field-content',
     },
     'Field.Description': {
-      description: 'Supporting text, as a `p`. The control is described by it. Carries `data-align`.',
+      description: 'Supporting text, as a `p`. The control is described by it.',
       slot: 'cl-field-description',
-      props: {
-        align: {
-          type: "'start' | 'center'",
-          doc: 'Aligns the text, such as `center` under a centered control.',
-          default: "'start'",
-        },
-      },
     },
     'Field.Message': {
       description:
