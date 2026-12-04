@@ -4,7 +4,8 @@ import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { afterEach, describe, expect, it, onTestFinished } from 'vitest';
 
-import { holdRequests, serveFapi } from '../../../__tests__/feature/fake-fapi';
+import { type HeldRequests, holdRequests, serveFapi } from '../../../__tests__/feature/fake-fapi';
+import { fapiClient, fapiMembership, fapiOrganization, fapiSession, fapiUser } from '../../../__tests__/feature/fapi';
 import { renderWithClerk } from '../../../__tests__/feature/render';
 import { useVirtualWrite } from '../../../routing/owner-registry';
 import { SignUp } from '../sign-up';
@@ -18,6 +19,7 @@ import {
   passwordField,
   renderSignUp,
   RouteProbe,
+  signedInSession,
   submitStart,
   watchFor,
   watchForHeading,
@@ -204,6 +206,59 @@ describe('opening an invitation', () => {
     expect(screen.queryByRole('heading', { name: 'Access restricted' })).toBeNull();
     expect(emailField()).toHaveAttribute('aria-disabled', 'true');
     expect(fapi.signUp.creations).toHaveLength(1);
+  });
+});
+
+describe('opening an invitation while signed in', () => {
+  // Sign-up redeems on mount, so a client reload sent after that reaches FAPI after any redemption.
+  async function signUpsCreatedBy(clerk: { client?: { reload: () => Promise<unknown> } }, hold: HeldRequests) {
+    await clerk.client?.reload();
+    hold.release();
+    return hold.requests;
+  }
+
+  it('leaves for the after sign-up URL without redeeming it, in single-session mode', async () => {
+    openInvitation('__clerk_ticket', 'tkt_complete');
+    serveFapi({
+      environment: environment({
+        attributes: { password: { enabled: false } },
+        auth_config: { single_session_mode: true },
+      }),
+      client: fapiClient([signedInSession]),
+      signUp: { tickets: { tkt_complete: { emailAddress: EMAIL } } },
+    });
+    const creations = holdRequests('post', '/v1/client/sign_ups');
+    const sawForm = watchForHeading('Create your account');
+    const { clerk, navigate } = await renderWithClerk(<SignUp />, { signUpFallbackRedirectUrl: '/welcome' });
+
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith('/welcome'));
+
+    expect(await signUpsCreatedBy(clerk, creations)).toEqual([]);
+    expect(navigate).toHaveBeenCalledTimes(1);
+    expect(sawForm()).toBe(false);
+  });
+
+  it('shows the pending organization task without redeeming it', async () => {
+    openInvitation('__clerk_ticket', 'tkt_invite');
+    const acme = fapiOrganization({ id: 'org_1', name: 'Acme', slug: 'acme' });
+    serveFapi({
+      environment: environment(),
+      client: fapiClient([
+        fapiSession({
+          id: 'sess_pending',
+          user: fapiUser({ id: 'user_existing' }),
+          status: 'pending',
+          tasks: [{ key: 'choose-organization' }],
+        }),
+      ]),
+      memberships: [fapiMembership(acme)],
+      signUp: { tickets: { tkt_invite: { emailAddress: EMAIL } } },
+    });
+    const creations = holdRequests('post', '/v1/client/sign_ups');
+    const { clerk } = await renderWithClerk(<SignUp />);
+
+    expect(await screen.findByRole('button', { name: 'Acme' })).toBeInTheDocument();
+    expect(await signUpsCreatedBy(clerk, creations)).toEqual([]);
   });
 });
 

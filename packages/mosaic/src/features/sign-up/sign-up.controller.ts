@@ -12,10 +12,10 @@ import type { MosaicLocationOptions } from '../../routing/use-mosaic-location';
 import { useRouteGuard } from '../../routing/use-route-guard';
 import { useRouterScope } from '../../routing/use-router';
 import { toLocalizableError } from '../../utils/errors';
-import type { AuthFinalizeStatus } from '../auth-flow/auth-flow.types';
+import type { AuthFinalizeStatus, AuthSessionOverride } from '../auth-flow/auth-flow.types';
 import { sessionOverride } from '../auth-flow/auth-flow.utils';
 import type { SignUpCreateResult, SignUpReadyModel } from './sign-up.model';
-import type { SignUpRoute } from './sign-up.routes';
+import type { SignUpRoute, SignUpTaskKey } from './sign-up.routes';
 import { correctRoute, detailsRouteFor, isSignedOutOnlyRoute, routeFor, signUpRoutes } from './sign-up.routes';
 import type { SignUpProtectScreen, SignUpScreen, SignUpVerifyScreen, SignUpViewProps } from './sign-up.types';
 import { useSignUpDetailsController } from './sign-up-details/sign-up-details.controller';
@@ -152,10 +152,12 @@ function screenFor(
 function arrivalIntentFor(
   { attempt }: SignUpReadyModel,
   route: SignUpRoute,
-  correctedRoute: SignUpRoute | undefined,
+  override: AuthSessionOverride<SignUpTaskKey>,
 ): SignUpArrivalIntent {
-  const opensOnStart = route === 'start' || correctedRoute === 'start';
-  return attempt.ticket && opensOnStart ? 'ticket' : 'visit';
+  if (!attempt.ticket || override.type !== 'none') {
+    return 'visit';
+  }
+  return route === 'start' || correctRoute(route, override, attempt.step) === 'start' ? 'ticket' : 'visit';
 }
 
 function useBlockedOn(route: SignUpRoute) {
@@ -199,7 +201,7 @@ export function useSignUpController(
     return {
       session,
       leave: liveModel.navigation.goToAfterSignUp,
-      intent: arrivalIntentFor(liveModel, route, correctRoute(route, override, liveModel.attempt.step)),
+      intent: arrivalIntentFor(liveModel, route, override),
     };
   });
   const [activitySnapshot, sendActivity] = useMachine(activityMachine, {
