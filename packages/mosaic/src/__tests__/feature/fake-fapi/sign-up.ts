@@ -53,6 +53,7 @@ export interface FakeSignUpSeed {
   oauth?: Record<string, FakeOAuthAccount>;
   emailLinkRedirectUrl?: string;
   existingWallets?: string[];
+  googleOneTap?: Record<string, FakeOAuthAccount>;
 }
 
 export type FakeOAuthAccount =
@@ -88,6 +89,7 @@ export interface FakeSignUpState {
   whatsAppQuotaExceeded: boolean;
   tickets: Record<string, FakeTicket>;
   oauth: Record<string, FakeOAuthAccount>;
+  googleOneTap: Record<string, FakeOAuthAccount>;
   transfers: URLSearchParams[];
   linkedStrategy?: string;
   returnFromOAuth: () => void;
@@ -115,6 +117,7 @@ export function createSignUpState(seed: FakeSignUpSeed = {}): FakeSignUpState {
     whatsAppQuotaExceeded: false,
     tickets: {},
     oauth: {},
+    googleOneTap: {},
     transfers: [],
     returnFromOAuth: () => {
       throw new Error('The fake FAPI has not started');
@@ -219,6 +222,10 @@ function rejected(code: string, message: string, paramName?: string, status = 42
   return HttpResponse.json({ errors: [formError(code, message, paramName, meta)] }, { status });
 }
 
+function linkedProvider(strategy: string): string {
+  return strategy === 'google_one_tap' ? 'oauth_google' : strategy;
+}
+
 function apiError(code: string, message: string): ClerkAPIErrorJSON {
   return { code, message, long_message: message, meta: {} };
 }
@@ -316,7 +323,7 @@ export function signUpHandlers(
     const { attributes } = settings();
     const { required_fields, optional_fields } = requirements();
     const external = signUp.verifications?.external_account;
-    const linked = external?.status === 'verified' ? external.strategy : state.signUp.linkedStrategy;
+    const linked = external?.status === 'verified' ? linkedProvider(external.strategy) : state.signUp.linkedStrategy;
     const walletVerified = signUp.verifications?.web3_wallet.status === 'verified';
     const provided = (field: SignUpField) => {
       if (field === 'password') {
@@ -820,10 +827,96 @@ export function signUpHandlers(
   };
 
   const currentSignIn = (id: unknown) => (state.client.sign_in?.id === id ? state.client.sign_in : undefined);
+  const signInExisting = (
+    { emailAddress, secondFactor = false }: { emailAddress: string; secondFactor?: boolean },
+    id: string,
+  ) => {
+    let createdSessionId: string | null = null;
+    if (!secondFactor) {
+      const tasks = state.signUp.sessionTasks;
+      const session = fapiSession({
+        ...(tasks?.length ? { status: 'pending' as const, tasks } : {}),
+        id: `sess_${id}`,
+        user: fapiUser({
+          id: 'user_existing',
+          email_addresses: [fapiEmailAddress({ id: 'email_existing', email_address: emailAddress })],
+        }),
+      });
+      state.client = { ...state.client, sessions: [...state.client.sessions, session] };
+      createdSessionId = session.id;
+    }
+    const signIn = {
+      object: 'sign_in',
+      id: `sia_${id}`,
+      status: secondFactor ? 'needs_second_factor' : 'complete',
+      supported_identifiers: [],
+      identifier: emailAddress,
+      user_data: { first_name: null, last_name: null, image_url: '', has_image: false },
+      supported_first_factors: [],
+      supported_second_factors: secondFactor ? [{ strategy: 'totp' }] : [],
+      first_factor_verification: null,
+      second_factor_verification: null,
+      created_session_id: createdSessionId,
+      timezone: null,
+    } as unknown as SignInJSON;
+    state.client = { ...state.client, sign_up: null, sign_in: secondFactor ? signIn : null };
+    return envelope(signIn, state.client);
+  };
+
+  const invalidOneTapToken = () =>
+    rejected('google_one_tap_token_invalid', 'The Google One Tap token is invalid.', undefined, 400);
+
+  const oneTapAccount = (body: URLSearchParams) => state.signUp.googleOneTap[body.get('token') ?? ''];
+
+  const signInWithGoogleOneTap = (body: URLSearchParams) => {
+    const account = oneTapAccount(body);
+    if (!account || 'signedInSession' in account) {
+      return invalidOneTapToken();
+    }
+    if ('error' in account) {
+      return rejected(account.error.code, account.error.message, undefined, 400, account.error.meta);
+    }
+    if (!('existingUser' in account)) {
+      return rejected('external_account_not_found', 'The External Account was not found.', undefined, 404);
+    }
+    return signInExisting(account.existingUser, `one_tap_${state.client.sessions.length + 1}`);
+  };
+
+  const signUpWithGoogleOneTap = (body: URLSearchParams) => {
+    const account = oneTapAccount(body);
+    if (!account || 'signedInSession' in account || 'error' in account) {
+      return invalidOneTapToken();
+    }
+    if ('existingUser' in account) {
+      return rejected('external_account_exists', 'This account already exists.', undefined, 400);
+    }
+    const blank = fapiSignUp({ id: `sua_${state.signUp.creations.length}` });
+    const verified = (strategy: string) => ({
+      ...fapiUnpreparedVerification(),
+      ...fapiVerification(strategy, { status: 'verified' }),
+      next_action: '',
+    });
+    const signUp: SignUpJSON = {
+      ...blank,
+      email_address: account.emailAddress,
+      first_name: account.firstName ?? null,
+      last_name: account.lastName ?? null,
+      legal_accepted_at: body.get('legal_accepted') === 'true' ? createdAt : null,
+      verifications: {
+        ...blank.verifications!,
+        email_address: verified('from_oauth_google'),
+        external_account: verified('google_one_tap'),
+      },
+    };
+    return store(settle(issueProtectCheck(signUp)));
+  };
 
   return [
     http.post(fapiUrl('/v1/client/sign_ins'), async ({ request }) => {
       const body = new URLSearchParams(await request.text());
+      if (body.get('strategy') === 'google_one_tap') {
+        return signInWithGoogleOneTap(body);
+      }
       const identifier = body.get('identifier');
       if (identifier !== null && body.get('transfer') !== 'true') {
         return startWalletSignIn(identifier);
@@ -839,37 +932,7 @@ export function signUpHandlers(
         return rejected('form_param_missing', 'Only sign-up transfers are supported by the fake FAPI.');
       }
       state.signUp.transfers.push(body);
-      const { emailAddress, secondFactor = false } = account.existingUser;
-      let createdSessionId: string | null = null;
-      if (!secondFactor) {
-        const tasks = state.signUp.sessionTasks;
-        const session = fapiSession({
-          ...(tasks?.length ? { status: 'pending' as const, tasks } : {}),
-          id: `sess_transferred_${state.signUp.transfers.length}`,
-          user: fapiUser({
-            id: 'user_existing',
-            email_addresses: [fapiEmailAddress({ id: 'email_existing', email_address: emailAddress })],
-          }),
-        });
-        state.client = { ...state.client, sessions: [...state.client.sessions, session] };
-        createdSessionId = session.id;
-      }
-      const signIn = {
-        object: 'sign_in',
-        id: `sia_transfer_${state.signUp.transfers.length}`,
-        status: secondFactor ? 'needs_second_factor' : 'complete',
-        supported_identifiers: [],
-        identifier: emailAddress,
-        user_data: { first_name: null, last_name: null, image_url: '', has_image: false },
-        supported_first_factors: [],
-        supported_second_factors: secondFactor ? [{ strategy: 'totp' }] : [],
-        first_factor_verification: null,
-        second_factor_verification: null,
-        created_session_id: createdSessionId,
-        timezone: null,
-      } as unknown as SignInJSON;
-      state.client = { ...state.client, sign_up: null, sign_in: secondFactor ? signIn : null };
-      return envelope(signIn, state.client);
+      return signInExisting(account.existingUser, `transfer_${state.signUp.transfers.length}`);
     }),
     http.post(fapiUrl('/v1/client/sign_ins/:id/prepare_first_factor'), async ({ params, request }) => {
       const signIn = currentSignIn(params.id);
@@ -948,6 +1011,9 @@ export function signUpHandlers(
       }
       if (state.signUp.blocked) {
         return rejected('action_blocked', 'This request was blocked.', undefined, 403, state.signUp.blocked);
+      }
+      if (body.get('strategy') === 'google_one_tap') {
+        return signUpWithGoogleOneTap(body);
       }
       const blank = fapiSignUp({ id: `sua_${state.signUp.creations.length}` });
       let start = blank;
