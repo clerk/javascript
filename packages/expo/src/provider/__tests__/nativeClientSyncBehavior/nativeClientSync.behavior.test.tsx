@@ -991,6 +991,24 @@ describe('native client sync behavior', () => {
       },
     );
 
+    it('signs JS in on the native client when the app returns to the foreground after failing to sign out an inactive session', async () => {
+      vi.useFakeTimers();
+      const { h, cached } = await bootOnCachedClientWhileNativeConfigures(['user_2', 'user_3']);
+      h.server.failNextRequests('js', 'GET /client', 3);
+      await whileTimersRun(h, () => h.releaseNativeConfigure());
+      await skipRetryBackoff(h);
+      expect(h.js.session?.id).toBe(cached.sessionIds.user_2);
+
+      h.server.failNextRequests('js', 'POST /client/sessions/:id/remove');
+      await whileTimersRun(h, () => h.js.signOut({ sessionId: cached.sessionIds.user_3 }).catch(() => undefined));
+      expect(h.js.session?.id).toBe(cached.sessionIds.user_2);
+      await returnToForeground(h);
+      await skipRetryBackoff(h);
+
+      expect(h.js.client?.id).toBe(h.server.clientIdForToken(h.native.token));
+      expect(h.js.session?.id).toBe(h.native.activeSessionId);
+    });
+
     it('delivers a JS sign-in that happens while native is still starting up', async () => {
       const h = await start({ delayNativeStartup: true });
 

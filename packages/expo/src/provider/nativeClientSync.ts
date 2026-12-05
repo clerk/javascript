@@ -503,9 +503,11 @@ export function createNativeClientSync(
         const options = args.find(arg => !!arg && typeof arg === 'object') as { sessionId?: string } | undefined;
         const client = clerk.client;
         const signsOutEverySession = !options?.sessionId || (client?.signedInSessions.length ?? 0) <= 1;
-        signedOutInJs = true;
-        jsSignOuts += 1;
-        needsRepair = false;
+        if (signsOutEverySession || options?.sessionId === clerk.session?.id) {
+          signedOutInJs = true;
+          jsSignOuts += 1;
+          needsRepair = false;
+        }
         let failure: { error: unknown } | null = null;
         try {
           await originalSignOut(...args);
