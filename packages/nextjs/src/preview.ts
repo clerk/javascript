@@ -3,6 +3,7 @@
 export {
   APIKeys,
   CreateOrganization,
+  GoogleOneTap,
   InviteMembersButton,
   OAuthConsent,
   OrganizationList,
@@ -27,6 +28,7 @@ export {
 export type {
   APIKeysProps,
   CreateOrganizationProps,
+  GoogleOneTapProps,
   InviteMembersButtonProps,
   ModalRoutingMode,
   OAuthConsentProps,
