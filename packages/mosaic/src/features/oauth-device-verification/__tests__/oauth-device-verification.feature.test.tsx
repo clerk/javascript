@@ -12,6 +12,7 @@ import {
   fapiMembership,
   fapiOAuthDeviceVerificationInfo,
   fapiOrganization,
+  fapiPhoneNumber,
   fapiSession,
   fapiUser,
 } from '../../../__tests__/feature/fapi';
@@ -160,7 +161,23 @@ describe('OAuthDeviceVerification', () => {
 
       expect(await screen.findByText("We couldn't find that code. Check it and try again.")).toBeVisible();
       expect(codeSlots().every(slot => !slot.disabled && !slot.readOnly)).toBe(true);
+      expect(enteredCode()).toBe('GHJKLMNP');
       expect(lookedUp(fapi)).toEqual(['GHJKLMNP']);
+    });
+
+    it('offers another code when the lookup fails unexpectedly', async () => {
+      const { user } = await renderDeviceVerification();
+      const held = holdRequests('post', LOOKUP_PATH);
+
+      await typeCode(user, CODE);
+      await user.click(continueButton());
+      await waitFor(() => expect(held.requests).toHaveLength(1));
+      held.fail('internal_clerk_error');
+
+      expect(await screen.findByRole('heading', { name: 'We could not verify this code' })).toBeVisible();
+      expect(screen.getByText('Check your connection and try again.')).toBeVisible();
+      await user.click(screen.getByRole('button', { name: 'Enter another code' }));
+      expect(await screen.findByRole('heading', { name: 'Verify a device' })).toBeVisible();
     });
 
     it('holds Continue and the field while the code is checked', async () => {
@@ -251,6 +268,21 @@ describe('OAuthDeviceVerification', () => {
       expect(
         within(screen.getByRole('list', { name: 'This will allow TV App access to:' })).getByText('openid'),
       ).toBeVisible();
+    });
+
+    it('names the user by phone number when they have no email address', async () => {
+      arriveWithCode();
+      const phoneOnly = fapiUser({
+        id: 'user_2',
+        phone_numbers: [fapiPhoneNumber({ id: 'idn_phone', phone_number: '+15555550100' })],
+        primary_phone_number_id: 'idn_phone',
+      });
+      await renderDeviceVerification(
+        signedIn({}, { client: fapiClient([fapiSession({ id: 'sess_2', user: phoneOnly })]) }),
+      );
+
+      await confirmation();
+      expect(screen.getByText('Confirm this request for +15555550100')).toBeVisible();
     });
 
     it('shows the OAuth application logo beside the application logo', async () => {
@@ -423,6 +455,7 @@ describe('OAuthDeviceVerification', () => {
       expect(await screen.findByRole('heading', { name: title })).toBeVisible();
       expect(screen.getByText(description)).toBeVisible();
       expect(lookedUp(fapi)).toEqual([CODE]);
+      await waitFor(() => expect(screen.queryAllByRole('button')).toEqual([]));
     });
 
     it('offers another code when the Frontend API reports a status it does not know', async () => {
