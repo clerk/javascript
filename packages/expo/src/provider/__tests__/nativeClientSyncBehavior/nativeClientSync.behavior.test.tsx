@@ -1009,6 +1009,40 @@ describe('native client sync behavior', () => {
       expect(h.js.session?.id).toBe(h.native.activeSessionId);
     });
 
+    it('keeps JS signed out when it signs out while activating the session of the native client it converged onto', async () => {
+      vi.useFakeTimers();
+      const { h } = await bootOnCachedClientWhileNativeConfigures(['user_2']);
+      const held = h.server.holdNextResponse('js', 'POST /client/sessions/:id/touch');
+      await whileTimersRun(h, () => h.releaseNativeConfigure());
+      await whileTimersRun(h, () => held.handled);
+
+      await whileTimersRun(h, () => h.js.signOut());
+      expect(h.js.session).toBeNull();
+      held.release();
+      await skipRetryBackoff(h);
+
+      expect(h.server.inspectClient(h.native.token)?.sessions).toEqual([]);
+      expect(h.js.session).toBeNull();
+    });
+
+    it('keeps the JS client without sessions when the pull onto the native client lands after signing out of every session', async () => {
+      vi.useFakeTimers();
+      const { h } = await bootOnCachedClientWhileNativeConfigures(['user_2']);
+      const held = h.server.holdNextResponse('js', 'GET /client');
+      await whileTimersRun(h, () => h.releaseNativeConfigure());
+      await whileTimersRun(h, () => held.handled);
+      await whileTimersRun(h, () => h.js.signOut());
+      const emissionIndex = h.js.emissions.length;
+
+      held.release();
+      await h.run(() => vi.advanceTimersByTimeAsync(1));
+
+      expect(h.js.client?.signedInSessions).toEqual([]);
+      await skipRetryBackoff(h);
+      expect(signedInEmissionsSince(h, emissionIndex)).toEqual([]);
+      expect(h.js.session).toBeNull();
+    });
+
     it('delivers a JS sign-in that happens while native is still starting up', async () => {
       const h = await start({ delayNativeStartup: true });
 
