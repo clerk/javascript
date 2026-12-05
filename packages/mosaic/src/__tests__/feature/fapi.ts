@@ -13,6 +13,7 @@ import type {
   EnvironmentJSON,
   ExternalAccountJSON,
   OAuthConsentInfoJSON,
+  OAuthDeviceVerificationInfoJSON,
   OAuthProviders,
   OrganizationJSON,
   OrganizationMembershipJSON,
@@ -673,6 +674,20 @@ export function fapiOAuthConsentInfo(
     state: '',
     redirect_domain: null,
     scopes: [],
+    ...overrides,
+  };
+}
+
+export function fapiOAuthDeviceVerificationInfo(
+  overrides: Partial<OAuthDeviceVerificationInfoJSON> = {},
+): OAuthDeviceVerificationInfoJSON {
+  return {
+    oauth_application_name: 'TV App',
+    oauth_application_logo_url: null,
+    client_id: 'client_device',
+    scopes: [],
+    status: 'pending',
+    expires_at: 4_102_444_800_000,
     ...overrides,
   };
 }
