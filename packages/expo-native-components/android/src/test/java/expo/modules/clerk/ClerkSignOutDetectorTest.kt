@@ -59,6 +59,14 @@ class ClerkSignOutDetectorTest {
     fun `a session that has passed its expiry is not a sign-out`() {
         assertEquals(listOf(false, false), detect(client(session("sess_1", "user_alice", expireAt = now)), signedOut))
         assertEquals(listOf(false, true), detect(client(session("sess_1", "user_alice", expireAt = now + 1)), signedOut))
+        assertEquals(
+            listOf(false, false, false),
+            detect(
+                client(session("sess_1", "user_alice", expireAt = now + 1)),
+                client(session("sess_1", "user_alice", Session.SessionStatus.EXPIRED, expireAt = now + 1)),
+                signedOut,
+            ),
+        )
     }
 
     private fun detect(vararg clients: Client?): List<Boolean> {

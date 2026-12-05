@@ -13,8 +13,14 @@ internal class ClerkSignOutDetector {
         val remaining = client.signedInSessions()
         val remainingSessionIds = remaining.mapTo(mutableSetOf()) { it.id }
         val remainingUsers = remaining.mapTo(mutableSetOf()) { it.userKey() }
+        val expiredSessionIds = client.sessions
+            .filter { it.status == Session.SessionStatus.EXPIRED }
+            .mapTo(mutableSetOf()) { it.id }
         return previous?.signedInSessions().orEmpty().any {
-            it.id !in remainingSessionIds && it.userKey() !in remainingUsers && !it.hasExpiredBy(nowMillis)
+            it.id !in remainingSessionIds &&
+                it.userKey() !in remainingUsers &&
+                it.id !in expiredSessionIds &&
+                !it.hasExpiredBy(nowMillis)
         }
     }
 }
