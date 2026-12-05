@@ -401,31 +401,36 @@ export function createNativeClientSync(
     const pullInBackground = () =>
       void fromNative.run().catch(error => warn('Failed to refresh the client from native.', error));
 
-    const nativeClientToAdopt = async () => {
-      const nativeClientId = clientIdOf(await native.getDeviceToken().catch(() => null));
-      return nativeClientId && !signedOutInJs && !discardedClientIds.has(nativeClientId) ? nativeClientId : null;
-    };
+    const shouldConverge = () =>
+      usedFallbackTokenCache && attached && !!clerk.client?.id && !clerk.session && !signedOutInJs;
 
-    let convergingOn: string | null = null;
     const convergeOnNative = async () => {
-      if (!usedFallbackTokenCache || !attached || !clerk.client?.id || !(await ready())) {
+      if (!shouldConverge() || !(await ready())) {
         return;
       }
-      const signOutsAtStart = jsSignOuts;
-      const nativeClientId = await nativeClientToAdopt();
-      if (!nativeClientId || jsSignOuts !== signOutsAtStart) {
+      const nativeToken = await native.getDeviceToken().catch(() => undefined);
+      if (!shouldConverge()) {
         return;
       }
-      if (nativeClientId === clerk.client?.id) {
-        usedFallbackTokenCache = false;
-        convergingOn = null;
+      if (nativeToken === undefined) {
+        needsRepair = true;
         return;
       }
-      if (nativeClientId === convergingOn) {
+      const nativeClientId = clientIdOf(nativeToken);
+      if (!nativeClientId || discardedClientIds.has(nativeClientId)) {
         return;
       }
-      convergingOn = nativeClientId;
-      pullInBackground();
+      usedFallbackTokenCache = false;
+      if (nativeClientId !== clerk.client?.id) {
+        pullInBackground();
+        return;
+      }
+      await activateDefaultSession().catch(error => {
+        if (!signedOutInJs) {
+          needsRepair = true;
+        }
+        warn('Failed to activate the native session.', error);
+      });
     };
 
     const toNative = singleFlight(async () => {
