@@ -13,7 +13,12 @@ import {
 
 const focusBorderColor = 'light-dark(#bebebe, #525252)';
 const focusShadow = '0 0 0 3px light-dark(rgb(23 23 23 / 8%), rgb(255 255 255 / 8%))';
+const invalidFocusShadow = `0 0 0 3px ${colorVars['--cl-color-negative-alpha-300']}`;
 const positiveFocusShadow = `0 0 0 3px ${colorVars['--cl-color-positive-alpha-300']}`;
+
+const anchors = '@supports (anchor-scope: all) and (not (-moz-appearance: none))' as const;
+const noAnchors = '@supports not ((anchor-scope: all) and (not (-moz-appearance: none)))' as const;
+const activeAnchor = '--_cl-otp-active';
 
 const shake = stylex.keyframes({
   '0%, 100%': { translate: '0 0' },
@@ -25,9 +30,10 @@ const shake = stylex.keyframes({
 
 export const styles = stylex.create({
   root: {
+    // eslint-disable-next-line @stylexjs/valid-styles -- `anchor-scope`: anchor positioning postdates StyleX's property allowlist; it compiles and emits correctly.
+    anchorScope: activeAnchor,
     gap: space['2'],
     alignItems: 'center',
-    direction: 'ltr',
     display: 'flex',
     // eslint-disable-next-line @stylexjs/valid-styles -- The rule allows only keywords; a `--_cl-*` var from `Field.Root` or `Card.Root` compiles and emits correctly.
     justifyContent: 'var(--_cl-field-justify, var(--_cl-card-justify, flex-start))',
@@ -45,44 +51,61 @@ export const styles = stylex.create({
   },
   ringed: {
     borderColor: {
-      default: null,
-      ':focus-visible': colorVars['--cl-color-border'],
-      ':focus-visible:where([aria-invalid="true"])': colorVars['--cl-color-negative'],
+      default: colorVars['--cl-color-border'],
+      [noAnchors]: {
+        default: null,
+        ':focus-visible': focusBorderColor,
+        ':focus-visible:where([aria-invalid="true"])': colorVars['--cl-color-negative'],
+        ':where([data-active])': focusBorderColor,
+        ':where([data-active][aria-invalid="true"])': colorVars['--cl-color-negative'],
+      },
       ':where([aria-invalid="true"])': colorVars['--cl-color-negative'],
+      '@media (hover: hover)': {
+        ':hover:not(:disabled, [data-disabled], [aria-disabled="true"], :read-only):not([aria-invalid="true"])':
+          focusBorderColor,
+      },
     },
     boxShadow: {
       default: null,
-      ':focus-visible': 'none',
-      ':focus-visible:where([aria-invalid="true"])': 'none',
+      [noAnchors]: {
+        default: null,
+        ':focus-visible': focusShadow,
+        ':focus-visible:where([aria-invalid="true"])': invalidFocusShadow,
+        ':where([data-active])': focusShadow,
+        ':where([data-active][aria-invalid="true"])': invalidFocusShadow,
+      },
     },
   },
+  anchor: {
+    // eslint-disable-next-line @stylexjs/valid-styles -- `anchor-name`: anchor positioning postdates StyleX's property allowlist; it compiles and emits correctly.
+    anchorName: { default: null, ':where([data-active])': activeAnchor },
+  },
   ring: {
+    // eslint-disable-next-line @stylexjs/valid-styles -- `position-anchor`: anchor positioning postdates StyleX's property allowlist; it compiles and emits correctly.
+    positionAnchor: activeAnchor,
     borderRadius: radiusVars['--cl-radius-lg'],
     boxShadow: {
       default: `inset 0 0 0 1px ${focusBorderColor}, ${focusShadow}`,
       ':where([data-status="error"])': `inset 0 0 0 1px ${colorVars['--cl-color-negative']}, 0 0 0 3px ${colorVars['--cl-color-negative-alpha-300']}`,
     },
-    insetBlockStart: 0,
-    insetInlineStart: 0,
+    display: { [anchors]: 'block', default: 'none' },
+    insetBlockEnd: 'anchor(end)',
+    insetBlockStart: 'anchor(start)',
+    insetInlineEnd: 'anchor(end)',
+    insetInlineStart: 'anchor(start)',
     opacity: { default: 0, ':where([data-visible])': 1 },
     pointerEvents: 'none',
     position: 'absolute',
-    transform: 'translateX(var(--_cl-otp-ring-x, 0px))',
     transitionDuration: {
-      default: `${durationVars['--cl-duration-fast']}, ${durationVars['--cl-duration-base']}`,
-      ':where([data-rapid])': `${durationVars['--cl-duration-fast']}, var(--_cl-otp-ring-duration, ${durationVars['--cl-duration-fast']})`,
-      ':where([data-snap])': `${durationVars['--cl-duration-fast']}, ${durationVars['--cl-duration-instant']}`,
+      default: '0s',
+      ':where([data-visible])': `${durationVars['--cl-duration-fast']}, 0s, 0s, 0s, 0s`,
+      ':where([data-visible][data-glide])': `${durationVars['--cl-duration-fast']}, ${durationVars['--cl-duration-base']}, ${durationVars['--cl-duration-base']}, ${durationVars['--cl-duration-base']}, ${durationVars['--cl-duration-base']}`,
     },
     transitionProperty: {
-      default: 'opacity, transform',
+      default: 'opacity, inset-inline-start, inset-inline-end, inset-block-start, inset-block-end',
       '@media (prefers-reduced-motion: reduce)': 'opacity',
     },
-    transitionTimingFunction: {
-      default: easingVars['--cl-ease-enter'],
-      ':where([data-rapid])': 'linear',
-    },
-    height: 'var(--_cl-otp-ring-height, 0px)',
-    width: 'var(--_cl-otp-ring-width, 0px)',
+    transitionTimingFunction: easingVars['--cl-ease-enter'],
   },
   separator: {
     color: colorVars['--cl-color-foreground-secondary'],

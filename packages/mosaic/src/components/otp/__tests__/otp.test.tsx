@@ -4,8 +4,9 @@ import userEvent from '@testing-library/user-event';
 import React from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
-import { Field } from '../field';
-import { Otp } from './otp';
+import { DirectionProvider } from '../../../primitives/direction-provider';
+import { Field } from '../../field';
+import { Otp } from '../otp';
 
 const slots = () => screen.getAllByRole('textbox');
 
@@ -348,5 +349,107 @@ describe('Mosaic Otp', () => {
     });
     expect(ring()).not.toHaveAttribute('data-visible');
     vi.useRealTimers();
+  });
+});
+
+describe('Otp focus ring glide', () => {
+  function setup(defaultValue = '') {
+    render(
+      <>
+        <button type='button'>Before</button>
+        <Otp
+          length={4}
+          aria-label='Code'
+          defaultValue={defaultValue}
+        />
+      </>,
+    );
+    const ring = screen.getByRole('group', { name: 'Code' }).querySelector(':scope > [aria-hidden]');
+    if (!(ring instanceof HTMLElement)) {
+      throw new Error('ring not rendered');
+    }
+    return { user: userEvent.setup(), ring };
+  }
+
+  it.each([
+    ['a character is typed', '1'],
+    ['Backspace is pressed', '{Backspace}'],
+    ['an arrow key is pressed', '{ArrowRight}'],
+  ])('glides when %s', async (_, keys) => {
+    const { user, ring } = setup('12');
+    await user.click(slots()[1]);
+    await user.keyboard(keys);
+    expect(ring).toHaveAttribute('data-glide');
+  });
+
+  it('glides when typing the character a clicked slot already holds', async () => {
+    const { user, ring } = setup('1234');
+    await user.click(slots()[1]);
+    let glidingWhenFocusMoved = false;
+    slots()[2].addEventListener('focus', () => {
+      glidingWhenFocusMoved = ring.hasAttribute('data-glide');
+    });
+    await user.keyboard('2');
+    expect(slots()[2]).toHaveFocus();
+    expect(glidingWhenFocusMoved).toBe(true);
+  });
+
+  it('snaps on a click after typing', async () => {
+    const { user, ring } = setup();
+    await user.click(slots()[0]);
+    await user.keyboard('12');
+    await user.click(slots()[0]);
+    expect(ring).not.toHaveAttribute('data-glide');
+  });
+
+  it('snaps on a paste after typing', async () => {
+    const { user, ring } = setup();
+    await user.click(slots()[0]);
+    await user.keyboard('1');
+    await user.paste('23');
+    expect(ring).not.toHaveAttribute('data-glide');
+  });
+
+  it('snaps when focus leaves and comes back with Tab after typing', async () => {
+    const { user, ring } = setup();
+    await user.click(slots()[0]);
+    await user.keyboard('12');
+    await user.click(screen.getByRole('button', { name: 'Before' }));
+    expect(ring).not.toHaveAttribute('data-glide');
+    await user.tab();
+    expect(slots()[2]).toHaveFocus();
+    expect(ring).not.toHaveAttribute('data-glide');
+  });
+});
+
+describe('Otp on a right-to-left page', () => {
+  it('keeps the code left to right', () => {
+    render(
+      <DirectionProvider direction='rtl'>
+        <Otp
+          length={4}
+          aria-label='Code'
+        />
+      </DirectionProvider>,
+    );
+    expect(screen.getByRole('group', { name: 'Code' })).toHaveAttribute('dir', 'ltr');
+  });
+
+  it('moves to the next slot with ArrowRight and back with ArrowLeft', async () => {
+    const user = userEvent.setup();
+    render(
+      <DirectionProvider direction='rtl'>
+        <Otp
+          length={4}
+          aria-label='Code'
+          defaultValue='12'
+        />
+      </DirectionProvider>,
+    );
+    await user.click(slots()[0]);
+    await user.keyboard('{ArrowRight}');
+    expect(slots()[1]).toHaveFocus();
+    await user.keyboard('{ArrowLeft}');
+    expect(slots()[0]).toHaveFocus();
   });
 });
