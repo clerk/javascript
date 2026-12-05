@@ -89,10 +89,16 @@ export function installNativeConfigureFault(): void {
     return;
   }
   const cache = tokenCache;
-  const armedAtLaunch = cache.getToken(slowConfigureKey).then(async armed => {
-    await cache.clearToken?.(slowConfigureKey);
-    return armed !== null;
-  });
+  const armedAtLaunch = cache
+    .getToken(slowConfigureKey)
+    .then(async armed => {
+      await cache.clearToken?.(slowConfigureKey);
+      return armed !== null;
+    })
+    .catch(error => {
+      console.warn('verify: could not read the slow configure flag', error);
+      return false;
+    });
   native.configure = async (...args) => {
     if (slowedConfigures === 0 && (await armedAtLaunch)) {
       slowedConfigures += 1;
