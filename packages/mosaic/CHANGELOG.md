@@ -1,5 +1,69 @@
 # @clerk/mosaic
 
+## 0.16.0
+
+### Minor Changes
+
+- **Breaking:** Move `align` from `Field.Description` to `Field.Root`. The label, description, feedback messages (error, hint, success) and the boxes of an `Otp` inside the field all follow it, so an error under a centered code now centers too. The sign-in and sign-up code steps now center their error under the code. Values and default (`'start'`) are unchanged. `data-align` moves from `.cl-field-description` to `.cl-field-root`, and the `FieldDescriptionAlign` type is now `FieldAlign`. ([#11122](https://github.com/clerk/javascript/pull/11122)) by [@alexcarpenter](https://github.com/alexcarpenter)
+
+  | Before                               | After                         |
+  | ------------------------------------ | ----------------------------- |
+  | `<Field.Description align='center'>` | `<Field.Root align='center'>` |
+  | `.cl-field-description[data-align]`  | `.cl-field-root[data-align]`  |
+  | `FieldDescriptionAlign`              | `FieldAlign`                  |
+
+  Find usages with `git grep -nE "Field.Description[^>]*align|FieldDescriptionAlign|field-description\[data-align"`.
+
+- `SignIn` and `SignUp`, which aren't exported yet, now use the shared card layout: buttons in `Card.Actions`, sign-in, sign-up and help prompts in `Card.Footer`, step warnings in `Card.Banner`, a relaxed card, and one application logo above every step that stays in place while the steps change. Steps with two buttons stack them, the start step's passkey action is a provider button, and monochrome provider logos such as GitHub's take the button's text color, so they show in dark themes. ([#11096](https://github.com/clerk/javascript/pull/11096)) by [@austincalvelage](https://github.com/austincalvelage)
+
+- **Breaking:** `Card.Footer` changes two defaults. `Text` inside it is now `foreground-secondary` as well as `xs`, and a `Button` with `variant='link'` no longer takes `fullWidth` from a surrounding default, such as `Card.Footer` or `Card.Actions`. A footer prompt like "Already have an account? Sign in" no longer needs `color` or `fullWidth={false}`. ([#11096](https://github.com/clerk/javascript/pull/11096)) by [@austincalvelage](https://github.com/austincalvelage)
+
+  | Before                                                                   | After                                                   |
+  | ------------------------------------------------------------------------ | ------------------------------------------------------- |
+  | `Text` in `Card.Footer` is `foreground`                                  | `foreground-secondary`; pass `color` to override        |
+  | `Button variant='link'` in `Card.Footer` or `Card.Actions` fills the row | Inline at its own width; pass `fullWidth` to stretch it |
+
+  Find usages with `git grep -n -e "Card.Footer" -e "Card.Actions"`.
+
+- A `Checkbox` placed inside `Menu.CheckboxItemIndicator` now follows its menu item: it takes the item's checked and disabled state and a matching size, and never takes focus or a click, so the row stays the only control. ([#11115](https://github.com/clerk/javascript/pull/11115)) by [@alexcarpenter](https://github.com/alexcarpenter)
+
+  ```tsx
+  <Menu.CheckboxItemIndicator>
+    <Checkbox />
+  </Menu.CheckboxItemIndicator>
+  ```
+
+  A `Radio.Item` placed inside `Menu.RadioItemIndicator` follows its item the same way.
+
+  ```tsx
+  <Menu.RadioItemIndicator>
+    <Radio.Item />
+  </Menu.RadioItemIndicator>
+  ```
+
+  Content passed as `children` to `Menu.CheckboxItemIndicator` or `Menu.RadioItemIndicator` now stays visible while the item is unchecked; only the default check hides. A `render` function on either indicator now receives the item's `checked` and `disabled` state as its second argument.
+
+  `Checkbox` now keeps its tick color when placed inside a component that tints icons, such as a menu item or a button.
+
+- `Card.Actions` in a `density='relaxed'` card now stacks its buttons in a `column` by default. Pass `layout='row'` to keep them side by side. ([#11096](https://github.com/clerk/javascript/pull/11096)) by [@austincalvelage](https://github.com/austincalvelage)
+
+- `TaskSetupMFA` and `TaskChooseOrganization` now show the application's logo at the top of the card, linked to the home URL when there is one, and render in a relaxed card with a centered header, matching sign-in and sign-up. The logo stays in place while the task moves between steps. Style it with `.cl-application-logo` and `.cl-application-logo-link`. ([#11096](https://github.com/clerk/javascript/pull/11096)) by [@austincalvelage](https://github.com/austincalvelage)
+
+- Export `APIKeys` and its `APIKeysProps` type from `@clerk/nextjs/preview`. `<APIKeys />` lists the active organization's API keys, or the signed-in user's when no organization is active, with search, create and revoke. ([#11116](https://github.com/clerk/javascript/pull/11116)) by [@kylemac](https://github.com/kylemac)
+
+  ```tsx
+  import { APIKeys } from '@clerk/nextjs/preview';
+
+  <APIKeys
+    perPage={20}
+    showDescription
+  />;
+  ```
+
+### Patch Changes
+
+- Make `Combobox`, `PhoneInput`, `Select` and `Menu` items look and line up the same. Every item now uses a 20px media column with an 8px gap before the text, normal font weight, the same hover and active background, and primary text color. Combobox and phone input country items move their text right to match, and Combobox and Select items lose their medium font weight. The flag in the `PhoneInput` country trigger moves 2px right to stay lined up with the flags in its list. Menu items without media now start their text at the same edge as Select and Combobox items. ([#11117](https://github.com/clerk/javascript/pull/11117)) by [@alexcarpenter](https://github.com/alexcarpenter)
+
 ## 0.15.0
 
 ### Minor Changes
