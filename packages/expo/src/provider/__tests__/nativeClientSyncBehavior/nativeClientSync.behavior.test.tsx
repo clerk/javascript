@@ -802,6 +802,32 @@ describe('native client sync behavior', () => {
       expect(h.js.session).toBeNull();
     });
 
+    it('boots JS on the native client during a slow native configure after JS followed a native sign-in on the previous launch', async () => {
+      const server = new FakeClerkServer();
+      server.omitUnrotatedTokenOnReadAndTouch = true;
+      const previousLaunch = await start({ server, persistentTokenCache: true });
+      const sessionId = await previousLaunch.run(() => previousLaunch.native.signIn('user_1'));
+      await waitFor(() => expect(previousLaunch.js.session?.id).toBe(sessionId));
+      await previousLaunch.settle();
+      const nativeToken = previousLaunch.native.token;
+      const cachedToken = previousLaunch.persistentTokenCache?.read(CLERK_CLIENT_JWT_KEY) ?? null;
+      previousLaunch.unmount();
+
+      vi.useFakeTimers();
+      server.createClientForMissingToken = true;
+      const h = await start({
+        server,
+        nativeDeviceToken: nativeToken,
+        jsDeviceToken: cachedToken,
+        delayNativeConfigure: true,
+        skipInitialLoad: true,
+      });
+      await outlastConfigureTimeout(h);
+
+      expect(h.js.client?.id).toBe(server.clientIdForToken(nativeToken));
+      expect(h.js.session?.id).toBe(sessionId);
+    });
+
     it('signs JS in on the native client when JS booted on the app token cache because reading the native device token failed', async () => {
       const { server, token, clientId, sessionIds } = seedDevice(['user_1']);
       const foreign = server.seedClient();

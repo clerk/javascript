@@ -99,6 +99,7 @@ export class FakeClerkServer {
   }
 
   createClientForMissingToken = false;
+  omitUnrotatedTokenOnReadAndTouch = false;
 
   #authenticate(token: string | null): { client: FakeServerClientJSON | null; token: string | null } {
     if ((token && this.#retiredTokens.has(token)) || (!token && this.createClientForMissingToken)) {
@@ -125,6 +126,14 @@ export class FakeClerkServer {
     return { status, client: client ? cloneClient(client) : null, token: responseToken };
   }
 
+  #withoutUnrotatedToken<T extends FapiResponse>(operation: string, token: string | null, response: T): T {
+    const omitsToken =
+      this.omitUnrotatedTokenOnReadAndTouch &&
+      (operation === 'GET /client' || operation === 'POST /client/sessions/:id/touch') &&
+      response.token === token;
+    return omitsToken ? { ...response, token: null } : response;
+  }
+
   async #send<T extends FapiResponse>(
     caller: FapiCaller,
     operation: string,
@@ -143,7 +152,7 @@ export class FakeClerkServer {
       }
       throw new TypeError('Network request failed');
     }
-    const response = handle();
+    const response = this.#withoutUnrotatedToken(operation, token, handle());
     const holdIndex = this.#responseHolds.findIndex(hold => hold.caller === caller && hold.operation === operation);
     if (holdIndex >= 0) {
       const [hold] = this.#responseHolds.splice(holdIndex, 1);

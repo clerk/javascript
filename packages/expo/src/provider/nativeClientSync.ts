@@ -246,11 +246,17 @@ export function createNativeClientSync(
         usedFallbackTokenCache = true;
         return fallback().getToken(key);
       }
-      return native.getDeviceToken().catch(error => {
-        warn('Failed to read the native device token.', error);
-        usedFallbackTokenCache = true;
-        return fallback().getToken(key);
-      });
+      return native.getDeviceToken().then(
+        token => {
+          mirror(token);
+          return token;
+        },
+        error => {
+          warn('Failed to read the native device token.', error);
+          usedFallbackTokenCache = true;
+          return fallback().getToken(key);
+        },
+      );
     },
     saveToken: async (key, token) => {
       if (key !== CLERK_CLIENT_JWT_KEY) {
