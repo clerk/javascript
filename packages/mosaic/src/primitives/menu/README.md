@@ -89,10 +89,13 @@ Nest a `<Menu.Root>` inside a parent `<Menu.Root>` — the nested trigger automa
 
 ### Filtering
 
-Add `Menu.Input` to filter the items as the user types. Wrap the items in `Menu.List`. Each item is matched on its `label`; give a submenu's `Menu.Trigger` a `label` to filter it too. Separators hide while the query has text, and a `Menu.RadioGroup` hides when none of its items match.
+Pass `items` and `itemToStringLabel` to `Menu.Root`, add `Menu.Input`, and render the items through `Menu.Collection` inside `Menu.List`. Only `items` are filtered, the same way `Combobox` filters its `items`. Separators hide while the query has text.
 
 ```tsx
-<Menu.Root>
+<Menu.Root
+  items={actions}
+  itemToStringLabel={action => action.label}
+>
   <Menu.Trigger>Actions</Menu.Trigger>
   <Menu.Positioner>
     <Menu.Popup>
@@ -100,8 +103,16 @@ Add `Menu.Input` to filter the items as the user types. Wrap the items in `Menu.
       <Menu.Clear />
       <Menu.Empty>No actions found</Menu.Empty>
       <Menu.List>
-        <Menu.Item label='Edit'>Edit</Menu.Item>
-        <Menu.Item label='Delete'>Delete</Menu.Item>
+        <Menu.Collection>
+          {(action: Action) => (
+            <Menu.Item
+              key={action.id}
+              label={action.label}
+            >
+              {action.label}
+            </Menu.Item>
+          )}
+        </Menu.Collection>
       </Menu.List>
     </Menu.Popup>
   </Menu.Positioner>
@@ -110,7 +121,8 @@ Add `Menu.Input` to filter the items as the user types. Wrap the items in `Menu.
 
 - While `Menu.Input` is mounted, focus stays in the input and the arrow keys move a virtual highlight (`aria-activedescendant`). Typeahead is off.
 - A press or keyboard open focuses the input. A hover open leaves focus where it was.
-- The default `filter` matches anywhere in the label, ignoring case and accents, on the trimmed query. Pass your own `(label, query) => boolean`, or `null` to show every item and filter the list yourself.
+- Matches come best first: the whole label, then its start, then the start of a word, then anywhere. Case, accents and punctuation are ignored. Each change highlights the best match.
+- Pass `filteredItems` to render your own matches, in your order, instead.
 - The query resets to `''` once the close animation finishes.
 
 ### Controlled
@@ -142,8 +154,9 @@ const [open, setOpen] = useState(false);
 | `Menu.CheckboxItemIndicator` | `<span>`        | Rendered while its checkbox item is checked |
 | `Menu.RadioItemIndicator`    | `<span>`        | Rendered while its radio item is checked    |
 | `Menu.Separator`             | `<div>`         | Visual divider between items                |
-| `Menu.Input`                 | `<input>`       | Filters the items by their `label`          |
+| `Menu.Input`                 | `<input>`       | Searches the root `items`                   |
 | `Menu.List`                  | `<div>`         | Holds the items when the menu has an input  |
+| `Menu.Collection`            | —               | Renders the matching `items`, best first    |
 | `Menu.Empty`                 | `<div>`         | Shows its children when nothing matches     |
 | `Menu.Clear`                 | `<button>`      | Empties the input, shown while it has text  |
 | `Menu.Arrow`                 | `<svg>`         | Optional floating arrow                     |
@@ -163,19 +176,14 @@ const [open, setOpen] = useState(false);
 
 Filtering props, used with `Menu.Input`:
 
-| Prop                 | Type                                                  | Default                        | Description                                      |
-| -------------------- | ----------------------------------------------------- | ------------------------------ | ------------------------------------------------ |
-| `inputValue`         | `string`                                              | —                              | Controlled query                                 |
-| `defaultInputValue`  | `string`                                              | `''`                           | Initial query (uncontrolled)                     |
-| `onInputValueChange` | `(value: string) => void`                             | —                              | Called when the query changes or resets          |
-| `filter`             | `((label: string, query: string) => boolean) \| null` | contains, ignoring case/accent | Whether a label matches; `null` shows all        |
-| `autoHighlight`      | `boolean`                                             | `false`                        | Highlight the first match when the query changes |
-
-### `Menu.Trigger`
-
-| Prop    | Type     | Default | Description                                                          |
-| ------- | -------- | ------- | -------------------------------------------------------------------- |
-| `label` | `string` | —       | Submenu trigger only: the text the parent's filter and typeahead use |
+| Prop                 | Type                      | Default | Description                                   |
+| -------------------- | ------------------------- | ------- | --------------------------------------------- |
+| `items`              | `readonly Item[]`         | —       | Every item; `Menu.Collection` renders matches |
+| `itemToStringLabel`  | `(item: Item) => string`  | —       | The label an item is searched by              |
+| `filteredItems`      | `readonly Item[]`         | —       | Rendered in place of the built-in matching    |
+| `inputValue`         | `string`                  | —       | Controlled query                              |
+| `defaultInputValue`  | `string`                  | `''`    | Initial query (uncontrolled)                  |
+| `onInputValueChange` | `(value: string) => void` | —       | Called when the query changes or resets       |
 
 ### `Menu.Item`
 

@@ -2,6 +2,7 @@ import type { ComponentDoc } from '../../docs-schema';
 import type { MenuArrowProps } from './menu-arrow';
 import type { MenuCheckboxItemProps } from './menu-checkbox-item';
 import type { MenuClearProps } from './menu-clear';
+import type { MenuCollectionProps } from './menu-collection';
 import type { MenuEmptyProps } from './menu-empty';
 import type { MenuInputProps } from './menu-input';
 import type { MenuItemProps } from './menu-item';
@@ -27,7 +28,7 @@ export default {
     'a menu that opens on hover',
     'a setting toggled on or off from a menu',
     'picking one option, such as the active account, from a menu',
-    'a menu filtered by a search input',
+    'a menu of items filtered and ranked by a search input',
   ],
   keywords: ['menu', 'dropdown', 'actions', 'context menu', 'submenu', 'kebab', 'overflow menu', 'filter', 'search'],
   practices: [
@@ -50,7 +51,7 @@ export default {
     },
     {
       do: true,
-      text: 'With `Menu.Input`, wrap the items in `Menu.List` and pass `label` to a submenu’s `Menu.Trigger`, so the submenu is filtered with the items.',
+      text: 'With `Menu.Input`, pass `items` and `itemToStringLabel` to `Menu.Root` and render them through `Menu.Collection` inside `Menu.List`. Only `items` are filtered.',
     },
     { do: false, text: 'Pass `id` to `Menu.Positioner`. The primitive owns it to pair the trigger’s `aria-controls`.' },
     {
@@ -97,31 +98,27 @@ export default {
           type: '(value: string) => void',
           doc: "Called with the new text, including `''` when the query resets after the menu closes.",
         },
-        filter: {
-          type: '((label: string, query: string) => boolean) | null',
-          doc: 'Whether an item’s `label` matches the query. `null` shows every item, for filtering outside the menu.',
-          default: 'a match anywhere in the label, ignoring case and accents',
+        items: {
+          type: 'readonly Item[]',
+          doc: 'Every item. `Collection` renders the ones that match the text in `Menu.Input`, best match first: the whole label, then its start, then the start of a word, then anywhere. Case, accents and punctuation are ignored.',
         },
-        autoHighlight: {
-          type: 'boolean',
-          doc: 'Highlights the first match each time the query changes.',
-          default: 'false',
+        itemToStringLabel: {
+          type: '(item: Item) => string',
+          doc: 'The label `items` are searched by. Required with `items`.',
+        },
+        filteredItems: {
+          type: 'readonly Item[]',
+          doc: 'The items `Collection` renders, in this order, in place of the built-in matching.',
         },
       },
     },
     'Menu.Trigger': {
       description:
-        'A `button` that toggles the menu. Carries `data-open` or `data-closed`. Inside a parent menu it renders as `role="menuitem"`.',
-      props: {
-        label: {
-          type: 'string',
-          doc: 'For a submenu trigger, the text typeahead and the parent’s filter match on. Without it, the submenu trigger stays visible while filtering.',
-        },
-      },
+        'A `button` that toggles the menu. Carries `data-open` or `data-closed`. Inside a parent menu it renders as `role="menuitem"`, and typeahead matches its text.',
     },
     'Menu.Input': {
       description:
-        'A text `input` with `role="searchbox"` that filters the items. While it is mounted the popup is a `dialog`, focus stays in the input and arrow keys move the highlight through `aria-activedescendant`. Typeahead is off. Name it with `aria-label`.',
+        'A text `input` with `role="searchbox"` that searches the root `items`. While it is mounted the popup is a `dialog`, focus stays in the input, each change highlights the best match, and arrow keys move the highlight through `aria-activedescendant`. Typeahead is off. Name it with `aria-label`.',
     },
     'Menu.List': {
       description:
@@ -129,7 +126,16 @@ export default {
     },
     'Menu.Empty': {
       description:
-        'A polite `role="status"` `div` that renders its children only when no item matches the query. Keep it mounted, so the change is announced.',
+        'A polite `role="status"` `div` that renders its children only when no root `items` match the query. Keep it mounted, so the change is announced.',
+    },
+    'Menu.Collection': {
+      description: 'Renders the root `items` that match the search, best match first. Renders no element.',
+      props: {
+        children: {
+          type: '(item: Item) => ReactNode',
+          doc: 'Renders one item. Annotate the parameter with the item type.',
+        },
+      },
     },
     'Menu.Clear': {
       description:
@@ -216,7 +222,9 @@ export default {
         },
       },
     },
-    'Menu.Separator': { description: 'A `div` with `role="separator"` between items.' },
+    'Menu.Separator': {
+      description: 'A `div` with `role="separator"` between items. Hidden while `items` are filtered by a query.',
+    },
     'Menu.Arrow': { description: 'An optional `FloatingArrow` `svg` pointing at the trigger. Carries `data-side`.' },
   },
   examples: [
@@ -242,7 +250,7 @@ export default {
     {
       title: 'Filtered menu',
       code: `
-<Menu.Root>
+<Menu.Root items={actions} itemToStringLabel={action => action.label}>
   <Menu.Trigger>Actions</Menu.Trigger>
   <Menu.Positioner>
     <Menu.Popup>
@@ -250,12 +258,13 @@ export default {
       <Menu.Clear />
       <Menu.Empty>No actions found</Menu.Empty>
       <Menu.List>
-        <Menu.Item label='Edit' onClick={onEdit}>
-          Edit
-        </Menu.Item>
-        <Menu.Item label='Delete' onClick={onDelete}>
-          Delete
-        </Menu.Item>
+        <Menu.Collection>
+          {(action: Action) => (
+            <Menu.Item key={action.id} label={action.label} onClick={action.run}>
+              {action.label}
+            </Menu.Item>
+          )}
+        </Menu.Collection>
       </Menu.List>
     </Menu.Popup>
   </Menu.Positioner>
@@ -282,4 +291,5 @@ export default {
   'Menu.List': MenuListProps;
   'Menu.Empty': MenuEmptyProps;
   'Menu.Clear': MenuClearProps;
+  'Menu.Collection': MenuCollectionProps<unknown>;
 }>;

@@ -16,7 +16,7 @@ export {
 export { type MenuSeparatorProps, MenuSeparator as Separator } from './menu-separator';
 export { type MenuInputProps, MenuInput as Input } from './menu-input';
 export { type MenuListProps, MenuList as List } from './menu-list';
+export { type MenuCollectionProps, MenuCollection as Collection } from './menu-collection';
 export { type MenuEmptyProps, MenuEmpty as Empty } from './menu-empty';
 export { type MenuClearProps, MenuClear as Clear } from './menu-clear';
 export { type MenuArrowProps, MenuArrow as Arrow } from './menu-arrow';
-export type { MenuFilter } from './menu-filter';

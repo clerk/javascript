@@ -1,9 +1,10 @@
 'use client';
 
-import { FloatingFocusManager, FloatingList } from '@floating-ui/react';
+import { FloatingFocusManager } from '@floating-ui/react';
 import React from 'react';
 
 import { type ComponentProps, type DefaultProps, isHoverOpen, isKeyboardOpen, mergeProps, useRender } from '../utils';
+import { OrderedList } from '../utils/ordered-list';
 import { parsePlacement } from '../utils/side-offset';
 import { useMenuContext } from './menu-context';
 
@@ -109,12 +110,12 @@ export const MenuPositioner = React.forwardRef<HTMLDivElement, MenuPositionerPro
         initialFocus={initialFocus()}
         returnFocus={isNested ? false : returnFocusRef}
       >
-        <FloatingList
+        <OrderedList
           elementsRef={elementsRef}
           labelsRef={labelsRef}
         >
           {element}
-        </FloatingList>
+        </OrderedList>
       </FloatingFocusManager>
     );
   },

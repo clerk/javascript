@@ -5,8 +5,6 @@ import React from 'react';
 import { useControllableState } from '../hooks/use-controllable-state';
 import { type ComponentProps, type DefaultProps, mergeProps, useRender } from '../utils';
 import { MenuRadioGroupContext } from './menu-checkable-context';
-import { useMenuContext } from './menu-context';
-import { someMatch, useLabelRegistry } from './menu-filter';
 
 export interface MenuRadioGroupProps extends Omit<ComponentProps<'div'>, 'defaultValue' | 'onChange'> {
   value?: string;
@@ -23,18 +21,11 @@ export const MenuRadioGroup = React.forwardRef<HTMLDivElement, MenuRadioGroupPro
         onValueChange?.(next);
       }
     });
-    const [labels, registerLabel] = useLabelRegistry();
-    const { inputValue, matches } = useMenuContext();
-    const context = React.useMemo(
-      () => ({ value, setValue, disabled, registerLabel }),
-      [value, setValue, disabled, registerLabel],
-    );
-    const hidden = inputValue !== '' && !someMatch(labels, matches);
+    const context = React.useMemo(() => ({ value, setValue, disabled }), [value, setValue, disabled]);
 
     const ownProps = {
       role: 'group',
       ...(disabled && { 'aria-disabled': true }),
-      ...(hidden && { hidden: true }),
     } satisfies DefaultProps<'div'>;
 
     const element = useRender({

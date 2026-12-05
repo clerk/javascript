@@ -39,14 +39,14 @@ export function cssVars(opts?: { sideOffset?: SideOffset }): Middleware {
             ? rects.floating.height - overflow.top
             : side === 'bottom'
               ? rects.floating.height - overflow.bottom
-              : rects.floating.height - Math.max(overflow.top, 0) - Math.max(overflow.bottom, 0);
+              : rects.floating.height - overflow.top - overflow.bottom;
 
       const availableWidth =
         side === 'left'
           ? rects.floating.width - overflow.left
           : side === 'right'
             ? rects.floating.width - overflow.right
-            : rects.floating.width - Math.max(overflow.left, 0) - Math.max(overflow.right, 0);
+            : rects.floating.width - overflow.left - overflow.right;
 
       style.setProperty('--cl-available-width', `${availableWidth}px`);
       style.setProperty('--cl-available-height', `${availableHeight}px`);

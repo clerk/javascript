@@ -1,7 +1,5 @@
 import { createContext, useContext } from 'react';
 
-import type { RegisterLabel } from './menu-filter';
-
 export type MenuCheckableItemState = {
   checked: boolean;
   disabled: boolean;
@@ -11,7 +9,6 @@ export interface MenuRadioGroupContextValue {
   value: string | undefined;
   setValue: (value: string) => void;
   disabled: boolean;
-  registerLabel: RegisterLabel;
 }
 
 export const MenuCheckboxItemContext = createContext<MenuCheckableItemState | null>(null);

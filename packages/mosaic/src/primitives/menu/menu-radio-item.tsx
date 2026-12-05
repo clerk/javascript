@@ -13,10 +13,6 @@ export const MenuRadioItem = React.forwardRef<HTMLButtonElement, MenuRadioItemPr
   function MenuRadioItem(props, ref) {
     const { value, closeOnClick = false, disabled: disabledProp = false, onClick, ...otherProps } = props;
     const group = useMenuRadioGroupContext();
-    const id = React.useId();
-    const { registerLabel } = group;
-    const { label } = otherProps;
-    React.useLayoutEffect(() => registerLabel(id, label), [registerLabel, id, label]);
     const checked = group.value === value;
     const disabled = group.disabled || disabledProp;
     const state = React.useMemo(() => ({ checked, disabled }), [checked, disabled]);

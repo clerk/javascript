@@ -3,7 +3,10 @@ import type { MenuProps } from '../../primitives/menu/menu-root';
 import type {
   MenuCheckboxItemIndicatorProps,
   MenuCheckboxItemProps,
+  MenuClearProps,
+  MenuCollectionProps,
   MenuEmptyProps,
+  MenuInputGroupProps,
   MenuInputProps,
   MenuItemProps,
   MenuLabelProps,
@@ -27,7 +30,7 @@ export default {
     'a destructive action among others, with `color="negative"`',
     'a setting toggled on or off, with `Menu.CheckboxItem`',
     'marking the current choice, such as the active account, with `Menu.RadioItem`',
-    'a long list of choices filtered by a search input, with `Menu.Input`',
+    'a long list of choices filtered and ranked by a search input, with `Menu.Input`',
   ],
   keywords: [
     'menu',
@@ -62,7 +65,7 @@ export default {
     },
     {
       do: true,
-      text: 'With `Menu.Input`, wrap the items in `Menu.List` and give the input an `aria-label` and a localized `clearLabel`. Items match on their `label`.',
+      text: 'With `Menu.Input`, pass `items` and `itemToStringLabel` to `Menu.Root` and render them through `Menu.Collection` inside `Menu.List`. Put the input and `Menu.Clear` in `Menu.InputGroup`, and give each a localized `aria-label`.',
     },
     { do: false, text: 'Use it as a form field that picks a value. Use `Select` instead.' },
   ],
@@ -99,15 +102,17 @@ export default {
           type: '(value: string) => void',
           doc: "Called with the new text, including `''` when the query resets after the menu closes.",
         },
-        filter: {
-          type: '((label: string, query: string) => boolean) | null',
-          doc: 'Whether an item’s `label` matches the query. `null` shows every item, for filtering outside the menu.',
-          default: 'a match anywhere in the label, ignoring case and accents',
+        items: {
+          type: 'readonly Item[]',
+          doc: 'Every item. `Collection` renders the ones that match the text in `Menu.Input`, best match first: the whole label, then its start, then the start of a word, then anywhere. Case, accents and punctuation are ignored.',
         },
-        autoHighlight: {
-          type: 'boolean',
-          doc: 'Highlights the first match each time the query changes.',
-          default: 'false',
+        itemToStringLabel: {
+          type: '(item: Item) => string',
+          doc: 'The label `items` are searched by. Required with `items`.',
+        },
+        filteredItems: {
+          type: 'readonly Item[]',
+          doc: 'The items `Collection` renders, in this order, in place of the built-in matching.',
         },
       },
     },
@@ -235,16 +240,23 @@ export default {
       },
     },
     'Menu.Separator': {
-      description: 'A full-width divider between groups of items. Hidden while the query has text.',
+      description: 'A full-width divider between groups of items. Hidden while `items` are filtered by a query.',
       slot: 'cl-menu-separator',
+    },
+    'Menu.InputGroup': {
+      description:
+        'The full-width search row above the scrolling items, with a search icon before `Menu.Input` and `Menu.Clear`. A `label`, so pressing the icon focuses the input.',
+      slot: 'cl-menu-input-group',
     },
     'Menu.Input': {
       description:
-        'Filters the items as the user types. Renders a full-width search row above the scrolling items, with a search icon and a clear button that shows while it has text. Focus stays in it while arrow keys move the highlight. Name it with `aria-label`.',
+        'Searches the root `items` as the user types. Each change highlights the best match, and focus stays in it while arrow keys move the highlight. Name it with `aria-label`.',
       slot: 'cl-menu-input',
-      props: {
-        clearLabel: { type: 'string', doc: "The clear button's accessible name." },
-      },
+    },
+    'Menu.Clear': {
+      description:
+        'Empties `Menu.Input` and keeps focus in it. Rendered only while the input has text, as a small ghost `Button` with an X. Name it with `aria-label`.',
+      slot: 'cl-menu-clear',
     },
     'Menu.List': {
       description: 'Holds the items when the menu has a `Menu.Input`, and scrolls them under the search row.',
@@ -252,8 +264,17 @@ export default {
     },
     'Menu.Empty': {
       description:
-        'Shows its children when no item matches the query, and collapses otherwise. Keep it mounted, so the change is announced.',
+        'Shows its children when no root `items` match the query, and collapses otherwise. Keep it mounted, so the change is announced.',
       slot: 'cl-menu-empty',
+    },
+    'Menu.Collection': {
+      description: 'Renders the root `items` that match the search, best match first. Renders no element.',
+      props: {
+        children: {
+          type: '(item: Item) => ReactNode',
+          doc: 'Renders one item. Annotate the parameter with the item type.',
+        },
+      },
     },
   },
   examples: [
@@ -290,17 +311,22 @@ export default {
     {
       title: 'Filtering the items',
       code: `
-<Menu.Root>
+<Menu.Root items={members} itemToStringLabel={member => member.name}>
   <Menu.Trigger>Assign</Menu.Trigger>
   <Menu.Popup>
-    <Menu.Input aria-label='Filter members' clearLabel='Clear search' placeholder='Search' />
+    <Menu.InputGroup>
+      <Menu.Input aria-label='Filter members' placeholder='Search' />
+      <Menu.Clear aria-label='Clear search' />
+    </Menu.InputGroup>
     <Menu.Empty>No members found</Menu.Empty>
     <Menu.List>
-      {members.map(member => (
-        <Menu.Item key={member.id} label={member.name} onClick={() => assign(member.id)}>
-          <Menu.Label>{member.name}</Menu.Label>
-        </Menu.Item>
-      ))}
+      <Menu.Collection>
+        {(member: Member) => (
+          <Menu.Item key={member.id} label={member.name} onClick={() => assign(member.id)}>
+            <Menu.Label>{member.name}</Menu.Label>
+          </Menu.Item>
+        )}
+      </Menu.Collection>
     </Menu.List>
   </Menu.Popup>
 </Menu.Root>
@@ -321,7 +347,10 @@ export default {
   'Menu.CheckboxItemIndicator': MenuCheckboxItemIndicatorProps;
   'Menu.RadioItemIndicator': MenuRadioItemIndicatorProps;
   'Menu.Separator': MenuSeparatorProps;
+  'Menu.InputGroup': MenuInputGroupProps;
   'Menu.Input': MenuInputProps;
+  'Menu.Clear': MenuClearProps;
+  'Menu.Collection': MenuCollectionProps<unknown>;
   'Menu.List': MenuListProps;
   'Menu.Empty': MenuEmptyProps;
 }>;

@@ -45,23 +45,32 @@ function renderMenu(props?: { onSignOut?: () => void }) {
   );
 }
 
+const members = ['Colin', 'Mary'];
+
 function renderFilteredMenu() {
   return render(
-    <Menu.Root>
+    <Menu.Root
+      items={members}
+      itemToStringLabel={member => member}
+    >
       <Menu.Trigger>Assign</Menu.Trigger>
       <Menu.Popup>
-        <Menu.Input
-          aria-label='Filter members'
-          clearLabel='Clear search'
-        />
+        <Menu.InputGroup>
+          <Menu.Input aria-label='Filter members' />
+          <Menu.Clear aria-label='Clear search' />
+        </Menu.InputGroup>
         <Menu.Empty>No members found</Menu.Empty>
         <Menu.List>
-          <Menu.Item label='Colin'>
-            <Menu.Label>Colin</Menu.Label>
-          </Menu.Item>
-          <Menu.Item label='Mary'>
-            <Menu.Label>Mary</Menu.Label>
-          </Menu.Item>
+          <Menu.Collection>
+            {(member: string) => (
+              <Menu.Item
+                key={member}
+                label={member}
+              >
+                <Menu.Label>{member}</Menu.Label>
+              </Menu.Item>
+            )}
+          </Menu.Collection>
         </Menu.List>
       </Menu.Popup>
     </Menu.Root>,
@@ -178,18 +187,22 @@ describe('Mosaic Menu', () => {
     expect(screen.getByRole('searchbox', { name: 'Filter members' }).closest('.cl-menu-list')).toBeNull();
   });
 
-  it('shows a clear button in the search row while it has text, and clearing keeps focus', async () => {
+  it('keeps the clear button in the search row, marked empty until it has text, and clearing keeps focus', async () => {
     const user = userEvent.setup();
     renderFilteredMenu();
 
     await user.click(screen.getByRole('button', { name: 'Assign' }));
     const search = screen.getByRole('searchbox', { name: 'Filter members' });
-    expect(screen.queryByRole('button', { name: 'Clear search' })).not.toBeInTheDocument();
+    const clear = screen.getByRole('button', { name: 'Clear search' });
+    expect(clear).toHaveAttribute('data-empty', '');
+    expect(search.closest('.cl-menu-input-group')).not.toBeNull();
 
     await user.type(search, 'zzz');
     expect(screen.getByRole('status')).toHaveTextContent('No members found');
+    expect(clear).not.toHaveAttribute('data-empty');
 
-    await user.click(screen.getByRole('button', { name: 'Clear search' }));
+    await user.click(clear);
+    expect(clear).toHaveAttribute('data-empty', '');
     expect(search).toHaveValue('');
     expect(search).toHaveFocus();
     expect(screen.getByRole('menuitem', { name: 'Colin' })).toBeInTheDocument();

@@ -9,13 +9,13 @@ export type MenuEmptyProps = ComponentProps<'div'>;
 
 export const MenuEmpty = React.forwardRef<HTMLDivElement, MenuEmptyProps>(function MenuEmpty(props, ref) {
   const { render, children, ...otherProps } = props;
-  const { hasMatches } = useMenuContext();
+  const { filteredItems } = useMenuContext();
 
   const ownProps = {
     role: 'status',
     'aria-live': 'polite',
     'aria-atomic': true,
-    children: hasMatches ? null : children,
+    children: filteredItems.length === 0 ? children : null,
   } satisfies DefaultProps<'div'>;
 
   return useRender({

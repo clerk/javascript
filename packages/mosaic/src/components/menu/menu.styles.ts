@@ -190,6 +190,18 @@ export const search = stylex.create({
       color: colorVars['--cl-color-foreground-secondary'],
     },
   },
+  clear: {
+    backgroundColor: 'transparent',
+    color: {
+      default: colorVars['--cl-color-input-placeholder'],
+      '@media (hover: hover)': {
+        default: null,
+        ':not([data-disabled]):hover': colorVars['--cl-color-foreground'],
+      },
+    },
+    visibility: { default: null, ':where([data-empty])': 'hidden' },
+    width: space['5.5'],
+  },
 });
 
 // Collapses while empty, so a menu with matches shows no gap where the message would be.

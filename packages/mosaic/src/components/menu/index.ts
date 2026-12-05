@@ -2,8 +2,10 @@ export * as Menu from './menu.parts';
 export type {
   MenuCheckboxItemIndicatorProps,
   MenuCheckboxItemProps,
+  MenuClearProps,
+  MenuCollectionProps,
   MenuEmptyProps,
-  MenuFilter,
+  MenuInputGroupProps,
   MenuInputProps,
   MenuItemProps,
   MenuLabelProps,

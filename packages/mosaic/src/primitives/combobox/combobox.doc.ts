@@ -55,11 +55,15 @@ export default {
       props: {
         items: {
           type: 'readonly Item[]',
-          doc: 'Every item. `Collection` renders the ones whose label contains the search text.',
+          doc: 'Every item. `Collection` renders the ones that match the search text, best match first: the whole label, then its start, then the start of a word, then anywhere. Case, accents and punctuation are ignored.',
         },
         itemToStringLabel: {
           type: '(item: Item) => string',
           doc: 'The label `items` are searched by. Required with `items`.',
+        },
+        filteredItems: {
+          type: 'readonly Item[]',
+          doc: 'The items `Collection` renders, in this order, in place of the built-in matching.',
         },
         value: { type: 'string | null', doc: 'The selected value, or `null` for none, when controlled.' },
         defaultValue: {
@@ -136,7 +140,7 @@ export default {
     },
     'Combobox.Collection': {
       description:
-        'Renders the root `items` that match the search. Renders all of them when the input shows the selected label.',
+        'Renders the root `items` that match the search, best match first. Renders all of them when the input shows the selected label.',
       props: {
         children: {
           type: '(item: Item) => ReactNode',

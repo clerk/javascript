@@ -107,7 +107,14 @@ export const MenuInput = React.forwardRef<HTMLInputElement, MenuInputProps>(func
         event.stopPropagation();
         return;
       }
-      keyHandlers[event.key]?.(event, event.currentTarget);
+      const handler = keyHandlers[event.key];
+      if (handler) {
+        handler(event, event.currentTarget);
+        return;
+      }
+      if (isPrintable(event)) {
+        event.stopPropagation();
+      }
     },
   } satisfies DefaultProps<'input'>;
 
@@ -122,4 +129,8 @@ export const MenuInput = React.forwardRef<HTMLInputElement, MenuInputProps>(func
 function caretAt(input: HTMLInputElement, edge: 'start' | 'end') {
   const position = edge === 'start' ? 0 : input.value.length;
   return input.selectionStart === position && input.selectionEnd === position;
+}
+
+function isPrintable(event: React.KeyboardEvent) {
+  return event.key.length === 1 && !event.ctrlKey && !event.metaKey;
 }

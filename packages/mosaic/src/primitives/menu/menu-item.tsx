@@ -1,10 +1,11 @@
 'use client';
 
-import { useFloatingTree, useListItem } from '@floating-ui/react';
+import { useFloatingTree } from '@floating-ui/react';
 import React, { useId, useLayoutEffect } from 'react';
 
 import { type ComponentProps, type DefaultProps, mergeProps, useRender } from '../utils';
 import { withInteractionOrigin } from '../utils/interaction-origin';
+import { useOrderedListItem } from '../utils/ordered-list';
 import { useMenuContext } from './menu-context';
 
 export interface MenuItemProps extends ComponentProps<'button'> {
@@ -14,19 +15,6 @@ export interface MenuItemProps extends ComponentProps<'button'> {
 }
 
 export const MenuItem = React.forwardRef<HTMLButtonElement, MenuItemProps>(function MenuItem(props, ref) {
-  const { matches, registerLabel } = useMenuContext();
-  const registryId = useId();
-  useLayoutEffect(() => registerLabel(registryId, props.label), [registerLabel, registryId, props.label]);
-
-  return matches(props.label) ? (
-    <MenuItemElement
-      ref={ref}
-      {...props}
-    />
-  ) : null;
-});
-
-const MenuItemElement = React.forwardRef<HTMLButtonElement, MenuItemProps>(function MenuItemElement(props, ref) {
   const { render, label, disabled, closeOnClick = true, onClick: consumerOnClick, id: idProp, ...otherProps } = props;
   const { activeIndex, getItemProps, refs, hasInput, focusInput, setActiveItemId } = useMenuContext();
   const generatedId = useId();
@@ -46,7 +34,7 @@ const MenuItemElement = React.forwardRef<HTMLButtonElement, MenuItemProps>(funct
         }
       : otherProps;
   const tree = useFloatingTree();
-  const item = useListItem({ label: disabled ? null : label });
+  const item = useOrderedListItem({ label: disabled ? null : label });
   const isActive = item.index === activeIndex;
   useLayoutEffect(() => {
     if (!isActive) {

@@ -556,6 +556,126 @@ describe('Combobox', () => {
       expect(onValueChange).toHaveBeenCalledExactlyOnceWith('apple');
     });
 
+    it('ranks matching items, ignoring accents and punctuation', async () => {
+      const user = userEvent.setup();
+      const drinks = ['Pineapple juice', 'Café au lait', 'Green apple', 'Apple'];
+      render(
+        <Combobox.Root
+          items={drinks}
+          itemToStringLabel={drink => drink}
+        >
+          <Combobox.Input aria-label='Drink' />
+          <Combobox.Positioner>
+            <Combobox.Popup>
+              <Combobox.Collection>
+                {(drink: string) => (
+                  <Combobox.Item
+                    key={drink}
+                    value={drink}
+                    label={drink}
+                  >
+                    {drink}
+                  </Combobox.Item>
+                )}
+              </Combobox.Collection>
+            </Combobox.Popup>
+          </Combobox.Positioner>
+        </Combobox.Root>,
+      );
+      const input = screen.getByRole('combobox', { name: 'Drink' });
+
+      await user.type(input, 'apple');
+      expect(screen.getAllByRole('option').map(option => option.textContent)).toEqual([
+        'Apple',
+        'Green apple',
+        'Pineapple juice',
+      ]);
+
+      expect(screen.getByRole('option', { name: 'Apple' })).toHaveAttribute('data-active');
+
+      await user.clear(input);
+      await user.type(input, 'cafe-au');
+      expect(screen.getAllByRole('option').map(option => option.textContent)).toEqual(['Café au lait']);
+    });
+
+    it('renders filteredItems in place of its own matching', async () => {
+      const user = userEvent.setup();
+      const drinks = ['Apple', 'Café au lait', 'Tea'];
+      render(
+        <Combobox.Root
+          items={drinks}
+          itemToStringLabel={drink => drink}
+          filteredItems={['Tea', 'Apple']}
+        >
+          <Combobox.Input aria-label='Drink' />
+          <Combobox.Positioner>
+            <Combobox.Popup>
+              <Combobox.Empty>No drinks</Combobox.Empty>
+              <Combobox.Collection>
+                {(drink: string) => (
+                  <Combobox.Item
+                    key={drink}
+                    value={drink}
+                    label={drink}
+                  >
+                    {drink}
+                  </Combobox.Item>
+                )}
+              </Combobox.Collection>
+            </Combobox.Popup>
+          </Combobox.Positioner>
+        </Combobox.Root>,
+      );
+
+      await user.type(screen.getByRole('combobox', { name: 'Drink' }), 'zzz');
+
+      expect(screen.getAllByRole('option').map(option => option.textContent)).toEqual(['Tea', 'Apple']);
+      expect(screen.getByRole('option', { name: 'Tea' })).toHaveAttribute('data-active');
+      expect(screen.queryByText('No drinks')).toBeNull();
+    });
+
+    it('highlights the best match after the ranking reorders the items', async () => {
+      const user = userEvent.setup();
+      const actions = ['Asset library', 'Reset password', 'Settings'];
+      render(
+        <Combobox.Root
+          items={actions}
+          itemToStringLabel={action => action}
+        >
+          <Combobox.Input aria-label='Action' />
+          <Combobox.Positioner>
+            <Combobox.Popup>
+              <Combobox.Collection>
+                {(action: string) => (
+                  <Combobox.Item
+                    key={action}
+                    value={action}
+                    label={action}
+                  >
+                    {action}
+                  </Combobox.Item>
+                )}
+              </Combobox.Collection>
+            </Combobox.Popup>
+          </Combobox.Positioner>
+        </Combobox.Root>,
+      );
+
+      const input = screen.getByRole('combobox', { name: 'Action' });
+      await user.type(input, 'e');
+      expect(screen.getAllByRole('option').map(option => option.textContent)).toEqual(actions);
+
+      await user.clear(input);
+      await user.type(input, 'set');
+
+      expect(screen.getAllByRole('option').map(option => option.textContent)).toEqual([
+        'Settings',
+        'Asset library',
+        'Reset password',
+      ]);
+      expect(screen.getByRole('option', { name: 'Settings' })).toHaveAttribute('data-active');
+    });
+
     it('discards unmatched text when there is no selection', async () => {
       const user = userEvent.setup();
       const onValueChange = vi.fn();

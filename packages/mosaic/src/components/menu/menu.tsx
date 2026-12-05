@@ -11,7 +11,7 @@ import { X } from '../../icons/glyphs/x';
 import type {
   MenuCheckboxItemIndicatorProps as PrimitiveMenuCheckboxItemIndicatorProps,
   MenuCheckboxItemProps as PrimitiveMenuCheckboxItemProps,
-  MenuFilter,
+  MenuCollectionProps,
   MenuItemProps as PrimitiveMenuItemProps,
   MenuPopupProps as PrimitiveMenuPopupProps,
   MenuPortalProps,
@@ -39,7 +39,7 @@ import { scrollAreaRoot, scrollAreaViewport } from '../scroll-area';
 import { menuIndicatorScope } from './menu.markers.stylex';
 import * as slots from './menu.styles';
 
-export type { MenuFilter, MenuProps };
+export type { MenuCollectionProps, MenuProps };
 
 export type MenuTriggerProps = MosaicComponentProps<'button'> & {
   /**
@@ -381,48 +381,77 @@ export const MenuSeparator = React.forwardRef<HTMLDivElement, MenuSeparatorProps
   );
 });
 
-export interface MenuInputProps extends Omit<MosaicComponentProps<'input'>, 'value' | 'defaultValue'> {
-  /** The clear button's accessible name. */
-  clearLabel: string;
-}
+export type MenuInputGroupProps = MosaicComponentProps<'label'>;
 
 /**
- * Filters the items by their `label` as the user types. Renders a full-width search row above the
- * items, with a search icon and a clear button. Name it with `aria-label`, and the clear button with `clearLabel`.
+ * The full-width search row above the items: a search icon, then `Menu.Input` and `Menu.Clear`.
+ * A `label`, so pressing the icon focuses the input.
  */
+export const MenuInputGroup = React.forwardRef<HTMLLabelElement, MenuInputGroupProps>(function MosaicMenuInputGroup(
+  { render, xstyle, children, ...rest },
+  ref,
+) {
+  return useRender({
+    defaultTagName: 'label',
+    render,
+    ref,
+    props: mergeStyleProps(themeProps('menu-input-group'), stylex.props(reset.base, slots.search.row, xstyle), {
+      ...rest,
+      children: (
+        <>
+          <span {...stylex.props(reset.base, slots.search.icon)}>
+            <Icon glyph={MagnifyingGlass} />
+          </span>
+          {children}
+        </>
+      ),
+    }),
+  });
+});
+
+export type MenuInputProps = Omit<MosaicComponentProps<'input'>, 'value' | 'defaultValue'>;
+
+/** Searches the root's `items` as the user types. Name it with `aria-label`. */
 export const MenuInput = React.forwardRef<HTMLInputElement, MenuInputProps>(function MosaicMenuInput(
-  { xstyle, clearLabel, ...rest },
+  { xstyle, ...rest },
   ref,
 ) {
   return (
-    <label {...mergeStyleProps(themeProps('menu-search'), stylex.props(reset.base, slots.search.row))}>
-      <span {...stylex.props(reset.base, slots.search.icon)}>
-        <Icon glyph={MagnifyingGlass} />
-      </span>
-      <Primitive.Input
-        ref={ref}
-        {...mergeStyleProps(
-          themeProps('menu-input'),
-          stylex.props(reset.base, inputStyles.base, inputSizes.md, inputStyles.ghost, slots.search.input, xstyle),
-          rest,
-        )}
-      />
-      <Primitive.Clear
-        render={props => (
+    <Primitive.Input
+      ref={ref}
+      {...mergeStyleProps(
+        themeProps('menu-input'),
+        stylex.props(reset.base, inputStyles.base, inputSizes.md, inputStyles.ghost, slots.search.input, xstyle),
+        rest,
+      )}
+    />
+  );
+});
+
+export type MenuClearProps = MosaicComponentProps<'button'>;
+
+/** Clears `Menu.Input`, shown only while it has text and holding its space while hidden so the menu keeps its width. Renders a transparent `Button` with an X by default. Name it with `aria-label`. */
+export const MenuClear = React.forwardRef<HTMLButtonElement, MenuClearProps>(function MosaicMenuClear(
+  { xstyle, render, children, ...rest },
+  ref,
+) {
+  return (
+    <Primitive.Clear
+      ref={ref}
+      keepMounted
+      render={
+        render ??
+        (props => (
           <Button
-            color='neutral'
-            variant='ghost'
-            size='xs'
-            shape='square'
+            xstyle={slots.search.clear}
             {...props}
           />
-        )}
-        aria-label={clearLabel}
-        {...themeProps('menu-clear')}
-      >
-        <Icon glyph={X} />
-      </Primitive.Clear>
-    </label>
+        ))
+      }
+      {...mergeStyleProps(themeProps('menu-clear'), stylex.props(xstyle), rest)}
+    >
+      {children ?? <Icon glyph={X} />}
+    </Primitive.Clear>
   );
 });
 
@@ -464,3 +493,5 @@ export const MenuEmpty = React.forwardRef<HTMLDivElement, MenuEmptyProps>(functi
 // alongside the styled parts.
 const MenuRoot = Primitive.Root;
 export { MenuRoot };
+
+export const MenuCollection = Primitive.Collection;

@@ -8,7 +8,6 @@ import type {
 import { createContext, type CSSProperties, useContext } from 'react';
 
 import type { TransitionProps } from '../hooks/use-transition';
-import type { RegisterLabel } from './menu-filter';
 
 export interface MenuContextValue {
   open: boolean;
@@ -34,10 +33,8 @@ export interface MenuContextValue {
   parentContext: MenuContextValue | null;
   inputValue: string;
   setInputValue: (value: string) => void;
-  matches: (label: string) => boolean;
-  hasMatches: boolean;
+  filteredItems: readonly unknown[];
   isFiltering: boolean;
-  registerLabel: RegisterLabel;
   hasInput: boolean;
   setHasInput: (hasInput: boolean) => void;
   inputRef: React.MutableRefObject<HTMLInputElement | null>;

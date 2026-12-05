@@ -130,6 +130,25 @@ describe('cssVars middleware', () => {
     });
   });
 
+  describe('available size across the placement side', () => {
+    it.each(['right', 'right-start', 'left-end'])(
+      'gives the clipping height on %s, not the popup height, so a popup that shrank can grow back',
+      async placement => {
+        const state = createMockState({ placement, floatingHeight: 40 });
+        await cssVars().fn(state);
+
+        expect(getVars(state).get('--cl-available-height')).toBe('758px');
+      },
+    );
+
+    it.each(['bottom', 'top-start'])('gives the clipping width on %s, not the popup width', async placement => {
+      const state = createMockState({ placement, floatingWidth: 200 });
+      await cssVars().fn(state);
+
+      expect(getVars(state).get('--cl-available-width')).toBe('1014px');
+    });
+  });
+
   describe('--cl-transform-origin', () => {
     it('centers on anchor when no arrow (bottom)', async () => {
       const mw = cssVars({ sideOffset: 8 });

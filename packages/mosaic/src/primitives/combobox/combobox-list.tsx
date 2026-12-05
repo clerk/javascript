@@ -1,9 +1,9 @@
 'use client';
 
-import { FloatingList } from '@floating-ui/react';
 import React, { useEffect } from 'react';
 
 import { type ComponentProps, type DefaultProps, mergeProps, useRender } from '../utils';
+import { OrderedList } from '../utils/ordered-list';
 import { useComboboxContext } from './combobox-context';
 
 export type ComboboxListProps = ComponentProps<'div'>;
@@ -32,7 +32,7 @@ export const ComboboxList = React.forwardRef<HTMLDivElement, ComboboxListProps>(
   }
 
   return (
-    <FloatingList
+    <OrderedList
       elementsRef={elementsRef}
       labelsRef={labelsRef}
     >
@@ -43,6 +43,6 @@ export const ComboboxList = React.forwardRef<HTMLDivElement, ComboboxListProps>(
         ref: [refs.setFloating, ref],
         props: merged,
       })}
-    </FloatingList>
+    </OrderedList>
   );
 });

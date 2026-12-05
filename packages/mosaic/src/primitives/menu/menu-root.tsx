@@ -33,11 +33,27 @@ import { useReturnFocus } from '../hooks/use-return-focus';
 import { useTransition } from '../hooks/use-transition';
 import { cssVars } from '../utils/css-vars';
 import { isHoverOpen } from '../utils/interaction-modality';
+import { matchSorter } from '../utils/match-sorter';
 import { resolveSideOffset, type SideOffset } from '../utils/side-offset';
 import { MenuContext, type MenuContextValue } from './menu-context';
-import { containsFilter, createMatcher, type MenuFilter, someMatch, useLabelRegistry } from './menu-filter';
 
-export interface MenuProps {
+interface MenuItemsProps<Item> {
+  /** Every item. `Collection` renders the ones that match the text in `Menu.Input`, best match first, and `Empty` shows when none do. */
+  items: readonly Item[];
+  itemToStringLabel: (item: Item) => string;
+  /** The items `Collection` renders, in order, in place of the root's own matching. */
+  filteredItems?: readonly Item[];
+}
+
+interface MenuNoItemsProps {
+  items?: undefined;
+  itemToStringLabel?: undefined;
+  filteredItems?: undefined;
+}
+
+export type MenuProps<Item = unknown> = MenuBaseProps & (MenuItemsProps<Item> | MenuNoItemsProps);
+
+interface MenuBaseProps {
   open?: boolean;
   defaultOpen?: boolean;
   onOpenChange?: (open: boolean) => void;
@@ -70,31 +86,11 @@ export interface MenuProps {
    */
   defaultInputValue?: string;
   onInputValueChange?: (value: string) => void;
-  /**
-   * Decides whether an item stays rendered for the text in `Menu.Input`, from the item's `label`.
-   * Defaults to a match anywhere in the label that ignores case and accents. `null` renders every
-   * item, for a menu that filters its items itself.
-   */
-  filter?: MenuFilter | null;
-  /**
-   * Highlights the first matching item whenever the text in `Menu.Input` changes.
-   *
-   * @default false
-   */
-  autoHighlight?: boolean;
   children: ReactNode;
 }
 
-function MenuInner(props: MenuProps) {
-  const {
-    placement: placementProp,
-    sideOffset,
-    fallbackPlacements,
-    openOnHover = false,
-    filter = containsFilter,
-    autoHighlight = false,
-    children,
-  } = props;
+function MenuInner<Item>(props: MenuProps<Item>) {
+  const { placement: placementProp, sideOffset, fallbackPlacements, openOnHover = false, children } = props;
 
   const parentContext = useContext(MenuContext);
   const tree = useFloatingTree();
@@ -118,13 +114,17 @@ function MenuInner(props: MenuProps) {
   const [queriedValue, setQueriedValue] = useState(inputValue);
   if (queriedValue !== inputValue) {
     setQueriedValue(inputValue);
-    setActiveIndex(autoHighlight ? 0 : null);
+    setActiveIndex(0);
   }
   const [hasInput, setHasInput] = useState(false);
-  const [labels, registerLabel] = useLabelRegistry();
-  const matches = useMemo(() => createMatcher(inputValue, filter), [inputValue, filter]);
-  const hasMatches = useMemo(() => someMatch(labels, matches), [labels, matches]);
-  const isFiltering = filter !== null && inputValue !== '';
+  const { items, itemToStringLabel, filteredItems: filteredItemsProp } = props;
+  const filteredItems = useMemo(() => {
+    if (!items) {
+      return [];
+    }
+    return filteredItemsProp ?? matchSorter(items, inputValue, item => [itemToStringLabel(item)]);
+  }, [items, itemToStringLabel, filteredItemsProp, inputValue]);
+  const isFiltering = items !== undefined && inputValue !== '';
   const inputRef = useRef<HTMLInputElement | null>(null);
   const focusInput = useCallback(() => {
     inputRef.current?.focus({ preventScroll: true });
@@ -143,7 +143,9 @@ function MenuInner(props: MenuProps) {
   const openFrameRef = useRef<number | null>(null);
   const popupRef = useRef<HTMLDivElement | null>(null);
 
-  const resolvedPlacement = placementProp ?? (isNested ? 'right-start' : 'bottom-start');
+  const requestedPlacement = placementProp ?? (isNested ? 'right-start' : 'bottom-start');
+  const [lockedPlacement, setLockedPlacement] = useState<Placement | null>(null);
+  const resolvedPlacement = lockedPlacement ?? requestedPlacement;
   const resolvedOffset = sideOffset ?? (isNested ? 0 : 4);
 
   const {
@@ -161,7 +163,7 @@ function MenuInner(props: MenuProps) {
         mainAxis: resolveSideOffset(resolvedOffset, state.placement),
         alignmentAxis: isNested ? -4 : 0,
       })),
-      flip({ fallbackPlacements }),
+      flip({ fallbackPlacements, crossAxis: 'alignment', padding: 5 }),
       shift({ padding: 5 }),
       // eslint-disable-next-line react/refs -- This ref holds an imperative resource or the latest callback outside React state.
       arrow({ element: arrowRef }),
@@ -176,6 +178,13 @@ function MenuInner(props: MenuProps) {
     open,
     ref: popupRef,
   });
+
+  if (!mounted && lockedPlacement !== null) {
+    setLockedPlacement(null);
+  }
+  if (items !== undefined && mounted && floatingContext.isPositioned && placement !== resolvedPlacement) {
+    setLockedPlacement(placement);
+  }
 
   const wasMountedRef = useRef(mounted);
   useEffect(() => {
@@ -336,10 +345,8 @@ function MenuInner(props: MenuProps) {
       parentContext,
       inputValue,
       setInputValue,
-      matches,
+      filteredItems,
       isFiltering,
-      hasMatches,
-      registerLabel,
       hasInput,
       setHasInput,
       inputRef,
@@ -367,10 +374,8 @@ function MenuInner(props: MenuProps) {
       parentContext,
       inputValue,
       setInputValue,
-      matches,
+      filteredItems,
       isFiltering,
-      hasMatches,
-      registerLabel,
       hasInput,
       listId,
       triggerId,
@@ -386,7 +391,7 @@ function MenuInner(props: MenuProps) {
   );
 }
 
-export function MenuRoot(props: MenuProps) {
+export function MenuRoot<Item>(props: MenuProps<Item>) {
   const parentId = useFloatingParentNodeId();
 
   if (parentId === null) {

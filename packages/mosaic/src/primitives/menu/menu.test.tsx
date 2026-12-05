@@ -1396,6 +1396,97 @@ describe('Menu', () => {
       expect(screen.getByText('Share')).toHaveAttribute('data-open', '');
     });
 
+    function ItemsPopup({ label }: { label: string }) {
+      return (
+        <Menu.Popup>
+          <Menu.Input aria-label={label} />
+          <Menu.List>
+            <Menu.Collection>
+              {(item: string) => (
+                <Menu.Item
+                  key={item}
+                  label={item}
+                >
+                  {item}
+                </Menu.Item>
+              )}
+            </Menu.Collection>
+          </Menu.List>
+        </Menu.Popup>
+      );
+    }
+
+    it('filters a menu it opened, as the user moves to the input and types', async () => {
+      const user = userEvent.setup();
+      const actions = ['Cut', 'Copy', 'Paste'];
+      render(
+        <Menu.Root
+          openOnHover
+          items={actions}
+          itemToStringLabel={action => action}
+        >
+          <Menu.Trigger>Actions</Menu.Trigger>
+          <Menu.Positioner>
+            <ItemsPopup label='Filter actions' />
+          </Menu.Positioner>
+        </Menu.Root>,
+      );
+      place(screen.getByText('Actions'), 0, 0, 100, 20);
+
+      await user.pointer({ target: screen.getByText('Actions'), coords: { clientX: 50, clientY: 10 } });
+      const input = await screen.findByRole('searchbox', { name: 'Filter actions' });
+      place(positionerOf('Cut'), 0, 24, 160, 120);
+      place(input, 0, 24, 160, 32);
+      await user.pointer([
+        { target: document.documentElement, coords: { clientX: 50, clientY: 22 } },
+        { target: input, coords: { clientX: 60, clientY: 40 }, keys: '[MouseLeft]' },
+      ]);
+      await user.keyboard('pa');
+
+      expect(input).toHaveValue('pa');
+      expect(screen.getAllByRole('menuitem').map(item => item.textContent)).toEqual(['Paste']);
+      expect(screen.getByText('Actions')).toHaveAttribute('data-open', '');
+    });
+
+    it('filters a submenu it opened, as the user moves to its input and types', async () => {
+      const user = userEvent.setup();
+      const channels = ['Copy link', 'Email', 'Slack'];
+      renderHoverMenu(
+        <Menu.Root
+          items={channels}
+          itemToStringLabel={channel => channel}
+        >
+          <Menu.Trigger>Share</Menu.Trigger>
+          <Menu.Positioner>
+            <ItemsPopup label='Filter channels' />
+          </Menu.Positioner>
+        </Menu.Root>,
+      );
+      place(screen.getByText('Actions'), 0, 0, 100, 20);
+
+      await user.pointer({ target: screen.getByText('Actions'), coords: { clientX: 50, clientY: 10 } });
+      await screen.findByText('Share');
+      place(positionerOf('Cut'), 0, 24, 160, 100);
+      place(screen.getByText('Share'), 4, 60, 152, 28);
+      await user.pointer([
+        { target: document.documentElement, coords: { clientX: 50, clientY: 22 } },
+        { target: screen.getByText('Share'), coords: { clientX: 80, clientY: 74 } },
+      ]);
+      const input = await screen.findByRole('searchbox', { name: 'Filter channels' });
+      place(positionerOf('Copy link'), 160, 56, 160, 120);
+      place(input, 160, 56, 160, 32);
+      await user.pointer([
+        { target: document.documentElement, coords: { clientX: 158, clientY: 74 } },
+        { target: input, coords: { clientX: 200, clientY: 70 }, keys: '[MouseLeft]' },
+      ]);
+      await user.keyboard('sl');
+
+      expect(input).toHaveValue('sl');
+      expect(screen.queryByRole('menuitem', { name: 'Email' })).toBeNull();
+      expect(screen.getByRole('menuitem', { name: 'Slack' })).toBeInTheDocument();
+      expect(screen.getByText('Share')).toHaveAttribute('data-open', '');
+    });
+
     it('leaves the popover it sits in open when the mouse leaves', async () => {
       const user = userEvent.setup();
       render(
@@ -1558,26 +1649,41 @@ describe('Menu', () => {
   });
 
   describe('filtering', () => {
-    function FilteredMenu(props: Partial<React.ComponentProps<typeof Menu.Root>> & { onEdit?: () => void }) {
-      const { onEdit, ...rootProps } = props;
+    const actions = ['Edit', 'Café settings', 'Delete'];
+
+    function FilteredMenu(
+      props: Partial<React.ComponentProps<typeof Menu.Root<string>>> & {
+        onEdit?: () => void;
+        keepClearMounted?: boolean;
+      },
+    ) {
+      const { onEdit, keepClearMounted, ...rootProps } = props;
       return (
-        <Menu.Root {...rootProps}>
+        <Menu.Root
+          items={actions}
+          itemToStringLabel={action => action}
+          {...rootProps}
+        >
           <Menu.Trigger>Actions</Menu.Trigger>
           <Menu.Positioner>
             <Menu.Popup>
               <Menu.Input aria-label='Filter actions' />
-              <Menu.Clear />
+              <Menu.Clear keepMounted={keepClearMounted} />
               <Menu.Empty>No actions found</Menu.Empty>
               <Menu.List>
-                <Menu.Item
-                  label='Edit'
-                  onClick={onEdit}
-                >
-                  Edit
-                </Menu.Item>
-                <Menu.Item label='Café settings'>Café settings</Menu.Item>
-                <Menu.Separator />
-                <Menu.Item label='Delete'>Delete</Menu.Item>
+                <Menu.Collection>
+                  {(action: string) => (
+                    <React.Fragment key={action}>
+                      {action === 'Delete' && <Menu.Separator />}
+                      <Menu.Item
+                        label={action}
+                        onClick={action === 'Edit' ? onEdit : undefined}
+                      >
+                        {action}
+                      </Menu.Item>
+                    </React.Fragment>
+                  )}
+                </Menu.Collection>
               </Menu.List>
             </Menu.Popup>
           </Menu.Positioner>
@@ -1624,37 +1730,6 @@ describe('Menu', () => {
       expect(input()).not.toHaveFocus();
     });
 
-    it('ignores punctuation when matching', async () => {
-      const user = userEvent.setup();
-      render(
-        <Menu.Root>
-          <Menu.Trigger>Actions</Menu.Trigger>
-          <Menu.Positioner>
-            <Menu.Popup>
-              <Menu.Input aria-label='Filter actions' />
-              <Menu.List>
-                <Menu.Item label='Read-only'>Read-only</Menu.Item>
-                <Menu.Item label='Email'>Email</Menu.Item>
-                <Menu.Item label='Editor'>Editor</Menu.Item>
-              </Menu.List>
-            </Menu.Popup>
-          </Menu.Positioner>
-        </Menu.Root>,
-      );
-      await openWithKeyboard(user);
-
-      await user.keyboard('read only');
-      expect(itemNames()).toEqual(['Read-only']);
-
-      await user.clear(input());
-      await user.keyboard('readonly');
-      expect(itemNames()).toEqual(['Read-only']);
-
-      await user.clear(input());
-      await user.keyboard('e-mail');
-      expect(itemNames()).toEqual(['Email']);
-    });
-
     it('shows only the items whose label contains the query, ignoring case and accents', async () => {
       const user = userEvent.setup();
       render(<FilteredMenu />);
@@ -1675,27 +1750,15 @@ describe('Menu', () => {
       expect(itemNames()).toEqual(['Delete']);
     });
 
-    it('matches with a custom filter', async () => {
+    it('renders filteredItems in place of its own matching', async () => {
       const user = userEvent.setup();
-      render(<FilteredMenu filter={(label, query) => label.startsWith(query)} />);
-      await openWithKeyboard(user);
-
-      await user.keyboard('e');
-      expect(itemNames()).toEqual([]);
-
-      await user.clear(input());
-      await user.keyboard('E');
-      expect(itemNames()).toEqual(['Edit']);
-    });
-
-    it('leaves every item rendered when filter is null', async () => {
-      const user = userEvent.setup();
-      render(<FilteredMenu filter={null} />);
+      render(<FilteredMenu filteredItems={['Delete', 'Edit']} />);
       await openWithKeyboard(user);
 
       await user.keyboard('zzz');
 
-      expect(itemNames()).toEqual(['Edit', 'Café settings', 'Delete']);
+      expect(itemNames()).toEqual(['Delete', 'Edit']);
+      expect(screen.getByRole('menuitem', { name: 'Delete' })).toHaveAttribute('data-active', '');
     });
 
     it('hides separators while the query has text', async () => {
@@ -1710,16 +1773,6 @@ describe('Menu', () => {
       expect(screen.getByRole('separator')).toBeInTheDocument();
     });
 
-    it('keeps separators when filter is null', async () => {
-      const user = userEvent.setup();
-      render(<FilteredMenu filter={null} />);
-      await openWithKeyboard(user);
-
-      await user.keyboard('del');
-
-      expect(screen.getByRole('separator')).toBeInTheDocument();
-    });
-
     it('types characters into the input instead of running typeahead', async () => {
       const user = userEvent.setup();
       render(<FilteredMenu />);
@@ -1729,7 +1782,6 @@ describe('Menu', () => {
 
       expect(input()).toHaveValue('d');
       expect(input()).toHaveFocus();
-      expect(input()).not.toHaveAttribute('aria-activedescendant');
     });
 
     it('moves the highlight with the arrow keys while the input keeps focus', async () => {
@@ -1799,7 +1851,7 @@ describe('Menu', () => {
       );
       await openWithKeyboard(user);
 
-      await user.keyboard('ed{Enter}');
+      await user.keyboard('zzz{Enter}');
 
       expect(onEdit).not.toHaveBeenCalled();
       expect(onSubmit).not.toHaveBeenCalled();
@@ -1817,7 +1869,7 @@ describe('Menu', () => {
       expect(onEdit).not.toHaveBeenCalled();
 
       await user.clear(input());
-      await user.keyboard('{ArrowDown} ');
+      await user.keyboard(' ');
       expect(onEdit).toHaveBeenCalledTimes(1);
     });
 
@@ -1831,31 +1883,87 @@ describe('Menu', () => {
       await user.keyboard('{Home}');
       expect(screen.getByRole('menuitem', { name: 'Edit' })).toHaveAttribute('data-active', '');
 
-      await user.keyboard('e{ArrowDown}{End}');
+      await user.keyboard('e{End}');
       expect(screen.getByRole('menuitem', { name: 'Edit' })).toHaveAttribute('data-active', '');
     });
 
-    it('clears the highlight when the query changes', async () => {
+    it('highlights the best match whenever the query changes', async () => {
       const user = userEvent.setup();
       render(<FilteredMenu />);
       await openWithKeyboard(user);
 
-      await user.keyboard('{ArrowDown}e');
-
-      expect(screen.getAllByRole('menuitem').some(item => item.hasAttribute('data-active'))).toBe(false);
-      expect(input()).not.toHaveAttribute('aria-activedescendant');
-    });
-
-    it('highlights the first match when autoHighlight is set', async () => {
-      const user = userEvent.setup();
-      render(<FilteredMenu autoHighlight />);
-      await openWithKeyboard(user);
-
-      await user.keyboard('set');
+      await user.keyboard('{ArrowDown}{ArrowDown}set');
 
       const cafe = screen.getByRole('menuitem', { name: 'Café settings' });
       expect(cafe).toHaveAttribute('data-active', '');
       expect(input()).toHaveAttribute('aria-activedescendant', cafe.id);
+    });
+
+    describe('with items', () => {
+      const actions = ['Asset library', 'Reset password', 'Settings'];
+
+      function ItemsMenu() {
+        return (
+          <Menu.Root
+            items={actions}
+            itemToStringLabel={action => action}
+          >
+            <Menu.Trigger>Actions</Menu.Trigger>
+            <Menu.Positioner>
+              <Menu.Popup>
+                <Menu.Input aria-label='Filter actions' />
+                <Menu.Empty>No actions found</Menu.Empty>
+                <Menu.List>
+                  <Menu.Collection>
+                    {(action: string) => (
+                      <Menu.Item
+                        key={action}
+                        label={action}
+                      >
+                        {action}
+                      </Menu.Item>
+                    )}
+                  </Menu.Collection>
+                </Menu.List>
+              </Menu.Popup>
+            </Menu.Positioner>
+          </Menu.Root>
+        );
+      }
+
+      it('renders every item in order, then the matches with the best first', async () => {
+        const user = userEvent.setup();
+        render(<ItemsMenu />);
+        await openWithKeyboard(user);
+        expect(itemNames()).toEqual(actions);
+
+        await user.keyboard('set');
+
+        expect(itemNames()).toEqual(['Settings', 'Asset library', 'Reset password']);
+      });
+
+      it('highlights the best match after the ranking reorders the items', async () => {
+        const user = userEvent.setup();
+        render(<ItemsMenu />);
+        await openWithKeyboard(user);
+
+        await user.keyboard('set');
+
+        const settings = screen.getByRole('menuitem', { name: 'Settings' });
+        expect(settings).toHaveAttribute('data-active', '');
+        expect(input()).toHaveAttribute('aria-activedescendant', settings.id);
+      });
+
+      it('shows Empty when no item matches', async () => {
+        const user = userEvent.setup();
+        render(<ItemsMenu />);
+        await openWithKeyboard(user);
+
+        await user.keyboard('zzz');
+
+        expect(itemNames()).toEqual([]);
+        expect(screen.getByRole('status')).toHaveTextContent('No actions found');
+      });
     });
 
     it('shows Empty as a polite status only when nothing matches', async () => {
@@ -1883,6 +1991,23 @@ describe('Menu', () => {
       expect(input()).toHaveValue('');
       expect(input()).toHaveFocus();
       expect(itemNames()).toEqual(['Edit', 'Café settings', 'Delete']);
+    });
+
+    it('keeps Clear mounted with keepMounted, marked data-empty while the input has no text', async () => {
+      const user = userEvent.setup();
+      render(<FilteredMenu keepClearMounted />);
+      await openWithKeyboard(user);
+      const clear = screen.getByRole('button', { name: 'Clear' });
+
+      expect(clear).toHaveAttribute('data-empty', '');
+      await user.keyboard('del');
+      expect(clear).not.toHaveAttribute('data-empty');
+      await user.click(clear);
+
+      expect(screen.getByRole('button', { name: 'Clear' })).toBe(clear);
+      expect(clear).toHaveAttribute('data-empty', '');
+      expect(input()).toHaveValue('');
+      expect(input()).toHaveFocus();
     });
 
     it('resets the query after the menu closes', async () => {
@@ -1921,7 +2046,7 @@ describe('Menu', () => {
       expect(itemNames()).toEqual(['Edit']);
     });
 
-    it('hides a radio group with no matching items, and filters checkbox and radio items', async () => {
+    it('toggles a checkbox item and keeps focus in the input', async () => {
       const user = userEvent.setup();
       render(
         <Menu.Root>
@@ -1931,23 +2056,6 @@ describe('Menu', () => {
               <Menu.Input aria-label='Filter actions' />
               <Menu.List>
                 <Menu.CheckboxItem label='Show archived'>Show archived</Menu.CheckboxItem>
-                <Menu.RadioGroup
-                  aria-label='Sort by'
-                  defaultValue='name'
-                >
-                  <Menu.RadioItem
-                    label='Name'
-                    value='name'
-                  >
-                    Name
-                  </Menu.RadioItem>
-                  <Menu.RadioItem
-                    label='Date'
-                    value='date'
-                  >
-                    Date
-                  </Menu.RadioItem>
-                </Menu.RadioGroup>
               </Menu.List>
             </Menu.Popup>
           </Menu.Positioner>
@@ -1956,16 +2064,8 @@ describe('Menu', () => {
       await user.click(screen.getByRole('button', { name: 'View' }));
       await new Promise(r => requestAnimationFrame(r));
 
-      await user.keyboard('dat');
-      expect(screen.getByLabelText('Sort by')).not.toHaveAttribute('hidden');
-      expect(screen.getAllByRole('menuitemradio').map(item => item.textContent)).toEqual(['Date']);
-      expect(screen.queryByRole('menuitemcheckbox')).toBeNull();
-
-      await user.clear(input());
-      await user.keyboard('arch');
-      expect(screen.getByLabelText('Sort by')).toHaveAttribute('hidden');
-
       await user.click(screen.getByRole('menuitemcheckbox', { name: 'Show archived' }));
+
       expect(screen.getByRole('menuitemcheckbox', { name: 'Show archived' })).toHaveAttribute('aria-checked', 'true');
       expect(input()).toHaveFocus();
     });
@@ -1991,7 +2091,7 @@ describe('Menu', () => {
       expect(screen.getByRole('button', { name: 'Actions' })).toHaveFocus();
     });
 
-    it('filters a submenu trigger by its label and opens it with ArrowRight at the end of the query', async () => {
+    it('opens a highlighted submenu with ArrowRight only at the end of the query', async () => {
       const user = userEvent.setup();
       render(
         <Menu.Root>
@@ -2002,7 +2102,7 @@ describe('Menu', () => {
               <Menu.List>
                 <Menu.Item label='Edit'>Edit</Menu.Item>
                 <Menu.Root>
-                  <Menu.Trigger label='Share'>Share</Menu.Trigger>
+                  <Menu.Trigger>Share</Menu.Trigger>
                   <Menu.Positioner>
                     <Menu.Popup>
                       <Menu.Item label='Email'>Email</Menu.Item>
@@ -2016,10 +2116,10 @@ describe('Menu', () => {
       );
       await openWithKeyboard(user);
 
-      await user.keyboard('sha');
-      expect(itemNames()).toEqual(['Share']);
+      await user.keyboard('sha{ArrowDown}');
+      expect(input()).toHaveAttribute('aria-activedescendant', screen.getByRole('menuitem', { name: 'Share' }).id);
 
-      await user.keyboard('{ArrowDown}{ArrowLeft}{ArrowRight}');
+      await user.keyboard('{ArrowLeft}{ArrowRight}');
       expect(screen.queryByRole('menuitem', { name: 'Email' })).toBeNull();
       expect(input()).toHaveValue('sha');
 
@@ -2063,6 +2163,121 @@ describe('Menu', () => {
 
       expect(screen.queryByRole('searchbox', { name: 'Filter people' })).toBeNull();
       expect(screen.getByRole('menuitem', { name: 'Share' })).toHaveFocus();
+    });
+
+    describe('in a submenu', () => {
+      const people = ['Colin', 'Zoë', 'Nikos'];
+
+      function SubmenuFilter({ onPick }: { onPick?: (name: string) => void }) {
+        return (
+          <Menu.Root>
+            <Menu.Trigger>Actions</Menu.Trigger>
+            <Menu.Positioner>
+              <Menu.Popup>
+                <Menu.Item label='Edit'>Edit</Menu.Item>
+                <Menu.Root
+                  items={people}
+                  itemToStringLabel={name => name}
+                >
+                  <Menu.Trigger>Share</Menu.Trigger>
+                  <Menu.Positioner>
+                    <Menu.Popup>
+                      <Menu.Input aria-label='Filter people' />
+                      <Menu.Clear />
+                      <Menu.Empty>No people found</Menu.Empty>
+                      <Menu.List>
+                        <Menu.Collection>
+                          {(name: string) => (
+                            <Menu.Item
+                              key={name}
+                              label={name}
+                              onClick={() => onPick?.(name)}
+                            >
+                              {name}
+                            </Menu.Item>
+                          )}
+                        </Menu.Collection>
+                      </Menu.List>
+                    </Menu.Popup>
+                  </Menu.Positioner>
+                </Menu.Root>
+                <Menu.Item label='Delete'>Delete</Menu.Item>
+              </Menu.Popup>
+            </Menu.Positioner>
+          </Menu.Root>
+        );
+      }
+
+      function submenuInput() {
+        return screen.getByRole('searchbox', { name: 'Filter people' });
+      }
+
+      async function openSubmenuWithKeyboard(user: ReturnType<typeof userEvent.setup>) {
+        await openWithKeyboard(user);
+        await user.keyboard('{ArrowDown}');
+        expect(screen.getByRole('menuitem', { name: 'Share' })).toHaveFocus();
+        await user.keyboard('{ArrowRight}');
+        await new Promise(r => requestAnimationFrame(r));
+      }
+
+      it('filters the submenu items as the user types, leaving the parent items alone', async () => {
+        const user = userEvent.setup();
+        render(<SubmenuFilter />);
+        await openSubmenuWithKeyboard(user);
+        expect(submenuInput()).toHaveFocus();
+
+        await user.keyboard('zo');
+
+        expect(submenuInput()).toHaveValue('zo');
+        expect(submenuInput()).toHaveFocus();
+        expect(screen.getByRole('menuitem', { name: 'Zoë' })).toHaveAttribute('data-active', '');
+        expect(screen.queryByRole('menuitem', { name: 'Colin' })).toBeNull();
+        expect(screen.getByRole('menuitem', { name: 'Edit' })).toBeInTheDocument();
+        expect(screen.getByRole('menuitem', { name: 'Delete' })).toBeInTheDocument();
+      });
+
+      it('moves the highlight with the arrow keys and picks with Enter', async () => {
+        const user = userEvent.setup();
+        const onPick = vi.fn();
+        render(<SubmenuFilter onPick={onPick} />);
+        await openSubmenuWithKeyboard(user);
+
+        await user.keyboard('o{ArrowDown}');
+
+        expect(submenuInput()).toHaveAttribute(
+          'aria-activedescendant',
+          screen.getByRole('menuitem', { name: 'Zoë' }).id,
+        );
+
+        await user.keyboard('{Enter}');
+
+        expect(onPick).toHaveBeenCalledWith('Zoë');
+      });
+
+      it('keeps the submenu and its parent open when Clear is clicked', async () => {
+        const user = userEvent.setup();
+        render(<SubmenuFilter />);
+        await openSubmenuWithKeyboard(user);
+        await user.keyboard('zo');
+
+        await user.click(screen.getByRole('button', { name: 'Clear' }));
+
+        expect(submenuInput()).toHaveValue('');
+        expect(submenuInput()).toHaveFocus();
+        expect(screen.getByRole('menuitem', { name: 'Colin' })).toBeInTheDocument();
+        expect(screen.getByRole('menuitem', { name: 'Share' })).toHaveAttribute('data-open', '');
+      });
+
+      it('shows Empty when nothing in the submenu matches', async () => {
+        const user = userEvent.setup();
+        render(<SubmenuFilter />);
+        await openSubmenuWithKeyboard(user);
+
+        await user.keyboard('xyz');
+
+        expect(screen.getByText('No people found')).toBeInTheDocument();
+        expect(screen.getByRole('menuitem', { name: 'Edit' })).toBeInTheDocument();
+      });
     });
 
     it('labels the popup as a dialog holding a searchbox and a menu', async () => {

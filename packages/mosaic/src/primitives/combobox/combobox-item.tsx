@@ -1,9 +1,9 @@
 'use client';
 
-import { useListItem } from '@floating-ui/react';
 import React, { useEffect, useId } from 'react';
 
 import { type ComponentProps, type DefaultProps, isHTMLElement, mergeProps, useRender } from '../utils';
+import { useOrderedListItem } from '../utils/ordered-list';
 import { useComboboxHighlightContext, useComboboxItemsContext } from './combobox-context';
 import { ComboboxItemContext } from './combobox-item-context';
 
@@ -15,7 +15,7 @@ export interface ComboboxItemProps extends ComponentProps<'div'> {
 
 export const ComboboxItem = React.forwardRef<HTMLDivElement, ComboboxItemProps>(function ComboboxItem(props, ref) {
   const { activeIndex, selectedValue } = useComboboxHighlightContext();
-  const { ref: itemRef, index } = useListItem({ label: props.label ?? props.value });
+  const { ref: itemRef, index } = useOrderedListItem({ label: props.label ?? props.value });
   return (
     <ComboboxItemBody
       {...props}
