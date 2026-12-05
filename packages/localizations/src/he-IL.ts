@@ -1651,6 +1651,10 @@ export const heIL: LocalizationResource = {
       subtitle__saveNewPassword: undefined,
       title: undefined,
     },
+    passwordResetRequired: {
+      subtitle__saveNewPassword: 'יש לאפס את הסיסמה הנוכחית שלך. אשר את זהותך כדי לשמור את הסיסמה החדשה.',
+      title: 'נדרש איפוס סיסמה',
+    },
     phoneCode: {
       formTitle: 'קוד אימות',
       resendButton: 'לא קיבלת קוד? שלח שוב',
@@ -1824,6 +1828,9 @@ export const heIL: LocalizationResource = {
     },
     passwordPwned: {
       title: undefined,
+    },
+    passwordResetRequired: {
+      title: 'נדרש איפוס סיסמה',
     },
     passwordUntrusted: {
       title: undefined,
@@ -2178,6 +2185,7 @@ export const heIL: LocalizationResource = {
     password_confirmation_attempts_remaining: 'סיסמה שגויה. נותרו לך {{remainingAttempts}} ניסיונות.',
     password_confirmation_session_ended:
       'הסשן שלך הסתיים מכיוון שהגעת למגבלת ניסיונות אימות הסיסמה. החשבון שלך נעול. פנה לתמיכה כדי לבטל את הנעילה.',
+    password_reset_required: 'יש לאפס את הסיסמה לפני שניתן יהיה להשתמש בה שוב.',
     phone_number_exists: 'מספר הטלפון הזה כבר בשימוש. אנא נסה מספר אחר.',
     protect_check_aborted: undefined,
     protect_check_already_resolved: undefined,

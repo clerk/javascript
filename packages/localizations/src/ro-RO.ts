@@ -1669,6 +1669,10 @@ export const roRO: LocalizationResource = {
       subtitle__saveNewPassword: undefined,
       title: undefined,
     },
+    passwordResetRequired: {
+      subtitle__saveNewPassword: 'Parola ta actuală trebuie resetată. Confirmă că ești tu pentru a salva parola nouă.',
+      title: 'Este necesară resetarea parolei',
+    },
     phoneCode: {
       formTitle: 'Cod de verificare',
       resendButton: 'Nu ai primit un cod? Retrimite',
@@ -1846,6 +1850,9 @@ export const roRO: LocalizationResource = {
     },
     passwordPwned: {
       title: 'Parola este compromisă',
+    },
+    passwordResetRequired: {
+      title: 'Este necesară resetarea parolei',
     },
     passwordUntrusted: {
       title: undefined,
@@ -2210,6 +2217,7 @@ export const roRO: LocalizationResource = {
     password_confirmation_attempts_remaining: 'Parolă incorectă. Încercări rămase: {{remainingAttempts}}.',
     password_confirmation_session_ended:
       'Sesiunea dvs. s-a încheiat deoarece ați atins limita de încercări de confirmare a parolei. Contul dvs. este blocat. Contactați suportul pentru a-l debloca.',
+    password_reset_required: 'Trebuie să îți resetezi parola înainte de a o putea folosi din nou.',
     phone_number_exists: undefined,
     protect_check_aborted: undefined,
     protect_check_already_resolved: undefined,

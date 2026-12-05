@@ -1665,6 +1665,11 @@ export const ruRU: LocalizationResource = {
       subtitle__saveNewPassword: undefined,
       title: undefined,
     },
+    passwordResetRequired: {
+      subtitle__saveNewPassword:
+        'Ваш текущий пароль необходимо сбросить. Подтвердите, что это вы, чтобы сохранить новый пароль.',
+      title: 'Требуется сброс пароля',
+    },
     phoneCode: {
       formTitle: 'Верификационный код',
       resendButton: 'Не получили код? Отправить повторно',
@@ -1842,6 +1847,9 @@ export const ruRU: LocalizationResource = {
     },
     passwordPwned: {
       title: 'Пароль скомпрометирован',
+    },
+    passwordResetRequired: {
+      title: 'Требуется сброс пароля',
     },
     passwordUntrusted: {
       title: undefined,
@@ -2207,6 +2215,7 @@ export const ruRU: LocalizationResource = {
     password_confirmation_attempts_remaining: 'Неверный пароль. Осталось попыток: {{remainingAttempts}}.',
     password_confirmation_session_ended:
       'Ваш сеанс завершён, так как вы достигли лимита попыток подтверждения пароля. Ваша учётная запись заблокирована. Свяжитесь с поддержкой, чтобы разблокировать её.',
+    password_reset_required: 'Вам необходимо сбросить пароль, прежде чем вы сможете снова его использовать.',
     phone_number_exists: 'Этот номер телефона уже занят. Пожалуйста, попробуйте другой.',
     protect_check_aborted: undefined,
     protect_check_already_resolved: undefined,

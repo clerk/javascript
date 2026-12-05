@@ -1669,6 +1669,11 @@ export const teIN: LocalizationResource = {
       subtitle__saveNewPassword: undefined,
       title: undefined,
     },
+    passwordResetRequired: {
+      subtitle__saveNewPassword:
+        'మీ ప్రస్తుత పాస్‌వర్డ్‌ను రీసెట్ చేయాలి. మీ కొత్త పాస్‌వర్డ్‌ను సేవ్ చేయడానికి ఇది మీరేనని నిర్ధారించండి.',
+      title: 'పాస్‌వర్డ్ రీసెట్ అవసరం',
+    },
     phoneCode: {
       formTitle: 'ధృవీకరణ కోడ్',
       resendButton: 'కోడ్ అందలేదా? మళ్ళీ పంపండి',
@@ -1845,6 +1850,9 @@ export const teIN: LocalizationResource = {
     },
     passwordPwned: {
       title: 'పాస్‌వర్డ్ ప్రమాదంలో ఉంది',
+    },
+    passwordResetRequired: {
+      title: 'పాస్‌వర్డ్ రీసెట్ అవసరం',
     },
     passwordUntrusted: {
       title: 'పాస్‌వర్డ్ విశ్వసనీయం కాదు',
@@ -2220,6 +2228,7 @@ export const teIN: LocalizationResource = {
     password_confirmation_attempts_remaining: 'తప్పు పాస్‌వర్డ్. మీకు {{remainingAttempts}} ప్రయత్నాలు మిగిలి ఉన్నాయి.',
     password_confirmation_session_ended:
       'పాస్‌వర్డ్ నిర్ధారణ ప్రయత్నాల పరిమితిని చేరుకున్నందున మీ సెషన్ ముగిసింది. మీ ఖాతా లాక్ చేయబడింది. దాన్ని అన్‌లాక్ చేయడానికి మద్దతును సంప్రదించండి.',
+    password_reset_required: 'మీ పాస్‌వర్డ్‌ను మళ్లీ ఉపయోగించే ముందు మీరు దాన్ని రీసెట్ చేయాలి.',
     phone_number_exists: 'ఈ ఫోన్ నంబర్ తీసుకోబడింది. దయచేసి మరొకదాన్ని ప్రయత్నించండి.',
     protect_check_aborted: undefined,
     protect_check_already_resolved: undefined,

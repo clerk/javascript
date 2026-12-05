@@ -1659,6 +1659,11 @@ export const mnMN: LocalizationResource = {
       subtitle__saveNewPassword: undefined,
       title: undefined,
     },
+    passwordResetRequired: {
+      subtitle__saveNewPassword:
+        'Таны одоогийн нууц үгийг шинэчлэх шаардлагатай. Шинэ нууц үгээ хадгалахын тулд өөрийгөө баталгаажуулна уу.',
+      title: 'Нууц үгээ шинэчлэх шаардлагатай',
+    },
     phoneCode: {
       formTitle: undefined,
       resendButton: undefined,
@@ -1836,6 +1841,9 @@ export const mnMN: LocalizationResource = {
     },
     passwordPwned: {
       title: undefined,
+    },
+    passwordResetRequired: {
+      title: 'Нууц үгээ шинэчлэх шаардлагатай',
     },
     passwordUntrusted: {
       title: undefined,
@@ -2193,6 +2201,7 @@ export const mnMN: LocalizationResource = {
     password_confirmation_attempts_remaining: 'Нууц үг буруу байна. Танд {{remainingAttempts}} оролдлого үлдлээ.',
     password_confirmation_session_ended:
       'Нууц үг баталгаажуулах оролдлогын хязгаарт хүрсэн тул таны сесс дууслаа. Таны бүртгэл түгжигдсэн байна. Түгжээг тайлахын тулд дэмжлэгтэй холбогдоно уу.',
+    password_reset_required: 'Нууц үгээ дахин ашиглахын өмнө түүнийг шинэчлэх шаардлагатай.',
     phone_number_exists: 'Энэ утасны дугаарыг авсан. Өөр оролдоно уу.',
     protect_check_aborted: undefined,
     protect_check_already_resolved: undefined,

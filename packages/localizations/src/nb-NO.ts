@@ -1669,6 +1669,11 @@ export const nbNO: LocalizationResource = {
       subtitle__saveNewPassword: undefined,
       title: undefined,
     },
+    passwordResetRequired: {
+      subtitle__saveNewPassword:
+        'Det nåværende passordet ditt må tilbakestilles. Bekreft at det er deg for å lagre det nye passordet ditt.',
+      title: 'Passordet må tilbakestilles',
+    },
     phoneCode: {
       formTitle: 'Verifiseringskode',
       resendButton: 'Ikke mottatt kode? Send på nytt',
@@ -1845,6 +1850,9 @@ export const nbNO: LocalizationResource = {
     },
     passwordPwned: {
       title: 'Passordet er kompromittert',
+    },
+    passwordResetRequired: {
+      title: 'Passordet må tilbakestilles',
     },
     passwordUntrusted: {
       title: 'Passordet er ikke pålitelig',
@@ -2218,6 +2226,7 @@ export const nbNO: LocalizationResource = {
     password_confirmation_attempts_remaining: 'Feil passord. Du har {{remainingAttempts}} forsøk igjen.',
     password_confirmation_session_ended:
       'Økten din er avsluttet fordi du nådde grensen for forsøk på passordbekreftelse. Kontoen din er låst. Kontakt brukerstøtte for å låse den opp.',
+    password_reset_required: 'Du må tilbakestille passordet ditt før du kan bruke det igjen.',
     phone_number_exists: 'Dette telefonnummeret er allerede i bruk. Vennligst bruk et annet telefonnummer.',
     protect_check_aborted: undefined,
     protect_check_already_resolved: undefined,
