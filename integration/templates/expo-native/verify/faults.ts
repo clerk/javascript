@@ -1,3 +1,5 @@
+import { tokenCache } from '@clerk/expo/token-cache';
+import { requireOptionalNativeModule } from 'expo';
 import { useSyncExternalStore } from 'react';
 
 type FetchInput = Parameters<typeof fetch>[0];
@@ -8,6 +10,11 @@ let armed = 0;
 let dropped = 0;
 let signOutArmed = false;
 let droppedSignOuts = 0;
+let slowedConfigures = 0;
+let slowConfigureArmed = false;
+
+const slowConfigureKey = 'verify.slowNextNativeConfigure';
+const slowConfigureMs = 5_000;
 
 function isClientFetch(input: FetchInput, init: RequestInit | undefined): boolean {
   const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
@@ -70,5 +77,55 @@ export function useDroppedSignOuts(): number {
       return () => listeners.delete(onChange);
     },
     () => droppedSignOuts,
+  );
+}
+
+type NativeConfigure = (...args: unknown[]) => Promise<unknown>;
+
+export function installNativeConfigureFault(): void {
+  const native = requireOptionalNativeModule<{ configure?: NativeConfigure }>('ClerkExpo');
+  const configure = native?.configure;
+  if (!native || !configure || !tokenCache) {
+    return;
+  }
+  const cache = tokenCache;
+  const armedAtLaunch = cache.getToken(slowConfigureKey).then(async armed => {
+    await cache.clearToken?.(slowConfigureKey);
+    return armed !== null;
+  });
+  native.configure = async (...args) => {
+    if (slowedConfigures === 0 && (await armedAtLaunch)) {
+      slowedConfigures += 1;
+      listeners.forEach(listener => listener());
+      await new Promise(resolve => setTimeout(resolve, slowConfigureMs));
+    }
+    return configure.apply(native, args);
+  };
+}
+
+export function armSlowNativeConfigure(): void {
+  void tokenCache?.saveToken(slowConfigureKey, 'armed').then(() => {
+    slowConfigureArmed = true;
+    listeners.forEach(listener => listener());
+  });
+}
+
+export function useSlowConfigureArmed(): boolean {
+  return useSyncExternalStore(
+    onChange => {
+      listeners.add(onChange);
+      return () => listeners.delete(onChange);
+    },
+    () => slowConfigureArmed,
+  );
+}
+
+export function useSlowedNativeConfigures(): number {
+  return useSyncExternalStore(
+    onChange => {
+      listeners.add(onChange);
+      return () => listeners.delete(onChange);
+    },
+    () => slowedConfigures,
   );
 }
