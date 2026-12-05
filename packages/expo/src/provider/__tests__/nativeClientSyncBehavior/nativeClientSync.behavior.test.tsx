@@ -130,6 +130,33 @@ function returnToForeground(h: NativeSyncHarness): Promise<void> {
   });
 }
 
+function signOutAfterNextNativeDeviceTokenRead(h: NativeSyncHarness, microtasks: number) {
+  let token = h.native.token;
+  let markStarted!: (started: boolean) => void;
+  const started = new Promise<boolean>(resolve => {
+    markStarted = resolve;
+  });
+  let armed = true;
+  Object.defineProperty(h.native, 'token', {
+    configurable: true,
+    get() {
+      if (armed && h.nativeModuleCalls.at(-1) === 'getDeviceToken') {
+        armed = false;
+        let delay = Promise.resolve();
+        for (let i = 0; i < microtasks; i++) {
+          delay = delay.then();
+        }
+        void delay.then(() => h.js.signOut().catch(() => undefined)).then(() => markStarted(true));
+      }
+      return token;
+    },
+    set(value: string | null) {
+      token = value;
+    },
+  });
+  return { started };
+}
+
 function seedDevice(users: string[] = ['user_1'], activeUser?: string) {
   const server = new FakeClerkServer();
   return { server, ...server.seedClient({ users, activeUser }) };
@@ -947,6 +974,22 @@ describe('native client sync behavior', () => {
 
       expect(h.js.session?.id).toBe(sessionId);
     });
+
+    it.each([0, 1, 2, 3, 4, 5, 6, 7])(
+      'keeps JS signed out when it signs out %i microtasks after convergence reads the native device token',
+      async microtasks => {
+        vi.useFakeTimers();
+        const { h } = await bootOnCachedClientWhileNativeConfigures(['user_2']);
+        h.server.failNextRequests('js', 'DELETE /client/sessions');
+        const signingOut = signOutAfterNextNativeDeviceTokenRead(h, microtasks);
+
+        await whileTimersRun(h, () => h.releaseNativeConfigure());
+        expect(await whileTimersRun(h, () => signingOut.started)).toBe(true);
+        await skipRetryBackoff(h);
+
+        expect(h.js.session).toBeNull();
+      },
+    );
 
     it('delivers a JS sign-in that happens while native is still starting up', async () => {
       const h = await start({ delayNativeStartup: true });

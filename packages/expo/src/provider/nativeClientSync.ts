@@ -411,8 +411,9 @@ export function createNativeClientSync(
       if (!usedFallbackTokenCache || !attached || !clerk.client?.id || !(await ready())) {
         return;
       }
+      const signOutsAtStart = jsSignOuts;
       const nativeClientId = await nativeClientToAdopt();
-      if (!nativeClientId) {
+      if (!nativeClientId || jsSignOuts !== signOutsAtStart) {
         return;
       }
       if (nativeClientId === clerk.client?.id) {
