@@ -400,7 +400,9 @@ export function createNativeClientSync(
             return;
           }
           await activateDefaultSession();
-          needsRepair = false;
+          if (isCurrent()) {
+            needsRepair = false;
+          }
         } catch (error) {
           if (!isCurrent()) {
             return;

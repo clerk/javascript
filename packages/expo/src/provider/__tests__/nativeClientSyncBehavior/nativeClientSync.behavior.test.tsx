@@ -438,6 +438,27 @@ describe('native client sync behavior', () => {
       expect(h.js.client?.signedInSessions).toEqual([]);
     });
 
+    it('signs JS out on the next foreground when a pull from before a ClerkProvider remount lands after the new pull failed', async () => {
+      const { server, token, sessionIds } = seedDevice(['user_1', 'user_2'], 'user_1');
+      const h = await start({ server, jsDeviceToken: token, nativeDeviceToken: token });
+      vi.useFakeTimers();
+      const held = server.holdNextResponse('js', 'POST /client/sessions/:id/touch');
+      await whileTimersRun(h, () => h.native.setActiveSession(sessionIds.user_2));
+      await whileTimersRun(h, () => held.handled);
+
+      await h.run(() => h.remount());
+      await skipRetryBackoff(h);
+      server.failNextRequests('js', 'GET /client', 3);
+      await whileTimersRun(h, () => h.native.signOut());
+      await skipRetryBackoff(h);
+      held.release();
+      await skipRetryBackoff(h);
+      await returnToForeground(h);
+      await skipRetryBackoff(h);
+
+      expect(h.js.session).toBeNull();
+    });
+
     it('does not reactivate the session JS failed to sign out of when ClerkProvider remounts while JS was fetching a native change', async () => {
       const { server, token, sessionIds } = seedDevice(['user_1', 'user_2'], 'user_1');
       const h = await start({ server, jsDeviceToken: token, nativeDeviceToken: token });
