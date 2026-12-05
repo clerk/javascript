@@ -217,6 +217,7 @@ export type {
 // Aliased: `Switcher` below is the feature.
 export { Switcher as SwitcherParts } from '../components/switcher';
 export { OAuthConsent } from '../features/oauth-consent/oauth-consent';
+export { OAuthDeviceVerification } from '../features/oauth-device-verification/oauth-device-verification';
 export { CreateOrganization } from '../features/create-organization/create-organization';
 export { OrganizationList } from '../features/organization-list/organization-list';
 export { OrganizationSwitcher } from '../features/organization-switcher/organization-switcher';
