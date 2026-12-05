@@ -743,6 +743,37 @@ describe('native client sync behavior', () => {
       expect(await h.run(() => h.jsDeviceToken())).toBe(h.native.token);
     });
 
+    it('keeps JS signed out after a sign-out made while native was still configuring', async () => {
+      vi.useFakeTimers();
+      const { server, token } = seedDevice(['user_1']);
+      server.singleSessionMode = true;
+      const cached = server.seedClient({ users: ['user_2'] });
+      const h = await start({
+        server,
+        nativeDeviceToken: token,
+        jsDeviceToken: cached.token,
+        delayNativeConfigure: true,
+        manualClock: true,
+      });
+      h.native.client = server.inspectClient(token);
+
+      // Configure outlives the startup timeout, so JS boots on the client in the app token cache.
+      await h.run(() => vi.advanceTimersByTimeAsync(3_500));
+      expect(h.js.session?.id).toBe(cached.sessionIds.user_2);
+      // Each request still waits out the configure timeout before it reads the app token cache.
+      await h.run(async () => {
+        const signingOut = h.js.signOut();
+        await vi.advanceTimersByTimeAsync(3_500);
+        await signingOut;
+      });
+      expect(h.js.session).toBeNull();
+      await h.run(() => h.releaseNativeConfigure());
+      await skipRetryBackoff(h);
+
+      expect(h.js.client?.id).toBe(cached.clientId);
+      expect(h.js.session).toBeNull();
+    });
+
     it('delivers a JS sign-in that happens while native is still starting up', async () => {
       const h = await start({ delayNativeStartup: true });
 

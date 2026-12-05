@@ -198,6 +198,10 @@ export function createNativeClientSync(
   const fallback = () => getUserTokenCache() ?? MemoryTokenCache;
   const ready = () => configureOnce(native, publishableKey, proxyUrl, fallback(), getNativeUpdateRequiredViewEnabled());
   let mirroredToken: string | null = null;
+  // Set when the client JWT was read or written before native finished configuring, so JS may be on another client.
+  let startedOnFallback = false;
+  // A JS sign-out is deliberate, so JS never converges back onto native's signed-in client after one.
+  let signedOutInJs = false;
   const discardedClientIds = new Set<string>();
   let lastFingerprint: string | undefined;
 
@@ -237,7 +241,11 @@ export function createNativeClientSync(
 
   const tokenCache: ClientTokenCache = {
     getToken: async key => {
-      if (key !== CLERK_CLIENT_JWT_KEY || !(await ready())) {
+      if (key !== CLERK_CLIENT_JWT_KEY) {
+        return fallback().getToken(key);
+      }
+      if (!(await ready())) {
+        startedOnFallback = true;
         return fallback().getToken(key);
       }
       return native.getDeviceToken().catch(error => {
@@ -246,7 +254,11 @@ export function createNativeClientSync(
       });
     },
     saveToken: async (key, token) => {
-      if (key !== CLERK_CLIENT_JWT_KEY || !(await ready())) {
+      if (key !== CLERK_CLIENT_JWT_KEY) {
+        return fallback().saveToken(key, token);
+      }
+      if (!(await ready())) {
+        startedOnFallback = true;
         return fallback().saveToken(key, token);
       }
       await tokenCache.saveClientToken(token, await native.getDeviceToken().catch(() => null));
@@ -262,6 +274,7 @@ export function createNativeClientSync(
         return;
       }
       if (!isReady) {
+        startedOnFallback = true;
         return fallback().saveToken(CLERK_CLIENT_JWT_KEY, token);
       }
       if (token === requestToken && token === mirroredToken) {
@@ -378,6 +391,24 @@ export function createNativeClientSync(
     const pullInBackground = () =>
       void fromNative.run().catch(error => warn('Failed to refresh the client from native.', error));
 
+    // After a startup that fell back to the app token cache, JS may have loaded another client than native's.
+    const convergeOnNative = async () => {
+      const jsClientId = clerk.client?.id;
+      if (!startedOnFallback || !attached || !jsClientId || !(await ready())) {
+        return;
+      }
+      const nativeClientId = clientIdOf(await native.getDeviceToken().catch(() => null));
+      // Checked after the awaits so a sign-out that lands during them still wins.
+      if (!nativeClientId || discardedClientIds.has(nativeClientId) || signedOutInJs) {
+        return;
+      }
+      if (nativeClientId === clerk.client?.id) {
+        startedOnFallback = false;
+        return;
+      }
+      pullInBackground();
+    };
+
     const toNative = singleFlight(async () => {
       // Let an in-flight native pull settle first so one refresh covers what it applied.
       await fromNative.current()?.catch(noop);
@@ -453,6 +484,7 @@ export function createNativeClientSync(
         const options = args.find(arg => !!arg && typeof arg === 'object') as { sessionId?: string } | undefined;
         const client = clerk.client;
         const signsOutEverySession = !options?.sessionId || (client?.signedInSessions.length ?? 0) <= 1;
+        signedOutInJs = true;
         let failure: { error: unknown } | null = null;
         try {
           await originalSignOut(...args);
@@ -477,9 +509,13 @@ export function createNativeClientSync(
     if (signOut) {
       clerk.signOut = signOut;
     }
-    const removeClerkListener = clerk.addListener(
-      () => void toNative.run().catch(error => warn('Failed to refresh the native client.', error)),
-    );
+    const removeClerkListener = clerk.addListener(() => {
+      void toNative.run().catch(error => warn('Failed to refresh the native client.', error));
+      void convergeOnNative();
+    });
+    void ready()
+      .then(() => configuration?.settled())
+      .then(convergeOnNative);
     const subscription = native.addListener?.(INVALIDATED_EVENT, pullInBackground);
     const appStateSubscription = AppState.addEventListener('change', state => {
       if (state === 'active' && needsRepair) {
