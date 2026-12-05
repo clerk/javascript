@@ -98,7 +98,6 @@ export class FakeClerkServer {
     return { client, token: this.#mintToken(client.id) };
   }
 
-  /** Set to answer GET /client without a device token like FAPI does: with a brand new client. */
   createClientForMissingToken = false;
 
   #authenticate(token: string | null): { client: FakeServerClientJSON | null; token: string | null } {

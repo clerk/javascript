@@ -2,6 +2,7 @@ import { waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { CLERK_CLIENT_JWT_KEY } from '../../../constants';
+import { CONFIGURE_TIMEOUT_MS } from '../../nativeClientSync';
 import { FakeClerkServer, type NativeSyncHarness, renderWithNativeSync } from './index';
 
 vi.mock('../../../polyfills', () => ({}));
@@ -86,6 +87,10 @@ afterEach(() => {
   appState.currentState = 'active';
   vi.useRealTimers();
 });
+
+async function outlastConfigureTimeout(h: NativeSyncHarness): Promise<void> {
+  await h.run(() => vi.advanceTimersByTimeAsync(CONFIGURE_TIMEOUT_MS + 500));
+}
 
 async function skipRetryBackoff(h: NativeSyncHarness): Promise<void> {
   await h.run(() => vi.advanceTimersByTimeAsync(10_000));
@@ -727,13 +732,11 @@ describe('native client sync behavior', () => {
         nativeDeviceToken: token,
         persistentTokenCache: true,
         delayNativeConfigure: true,
-        manualClock: true,
+        skipInitialLoad: true,
       });
-      // Native restores its signed-in client from the keychain before JS can see it.
-      h.native.client = server.inspectClient(token);
+      h.native.restoreClientFromKeychain(server.inspectClient(token));
 
-      // Configure outlives the startup timeout, so the boot request reads the empty app token cache.
-      await h.run(() => vi.advanceTimersByTimeAsync(3_500));
+      await outlastConfigureTimeout(h);
       expect(h.js.client?.id).not.toBe(clientId);
       await h.run(() => h.releaseNativeConfigure());
       await skipRetryBackoff(h);
@@ -753,17 +756,15 @@ describe('native client sync behavior', () => {
         nativeDeviceToken: token,
         jsDeviceToken: cached.token,
         delayNativeConfigure: true,
-        manualClock: true,
+        skipInitialLoad: true,
       });
-      h.native.client = server.inspectClient(token);
+      h.native.restoreClientFromKeychain(server.inspectClient(token));
 
-      // Configure outlives the startup timeout, so JS boots on the client in the app token cache.
-      await h.run(() => vi.advanceTimersByTimeAsync(3_500));
+      await outlastConfigureTimeout(h);
       expect(h.js.session?.id).toBe(cached.sessionIds.user_2);
-      // Each request still waits out the configure timeout before it reads the app token cache.
       await h.run(async () => {
         const signingOut = h.js.signOut();
-        await vi.advanceTimersByTimeAsync(3_500);
+        await vi.advanceTimersByTimeAsync(CONFIGURE_TIMEOUT_MS + 500);
         await signingOut;
       });
       expect(h.js.session).toBeNull();

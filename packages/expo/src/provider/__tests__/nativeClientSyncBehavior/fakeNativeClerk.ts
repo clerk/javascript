@@ -142,6 +142,10 @@ export class FakeNativeClerk {
     await this.#observe(() => this.server.getClient('native', this.token));
   }
 
+  restoreClientFromKeychain(client: FakeServerClientJSON | null): void {
+    this.client = client;
+  }
+
   /** Native ends up on a brand new client with no sessions, e.g. after losing its keychain entry. */
   async switchToForeignSessionlessClient(): Promise<void> {
     await this.#observe(() => this.server.createSessionlessClient('native'));

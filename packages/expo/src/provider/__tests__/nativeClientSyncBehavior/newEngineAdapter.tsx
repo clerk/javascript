@@ -101,7 +101,7 @@ export const renderWithNativeSync: RenderWithNativeSync = async (scenario = {}) 
       : null;
   const releaseNativeStartup = scenario.delayNativeStartup ? native.delayStartup() : () => undefined;
   const nativeModuleCalls: string[] = [];
-  let releaseNativeConfigure = () => undefined as void;
+  let releaseNativeConfigure: () => void = () => {};
   const configureGate = scenario.delayNativeConfigure
     ? new Promise<void>(resolve => {
         releaseNativeConfigure = resolve;
@@ -142,7 +142,7 @@ export const renderWithNativeSync: RenderWithNativeSync = async (scenario = {}) 
     }
   };
 
-  if (!scenario.manualClock) {
+  if (!scenario.skipInitialLoad) {
     await waitFor(() => {
       if (!js.loaded) {
         throw new Error('Clerk has not loaded yet');

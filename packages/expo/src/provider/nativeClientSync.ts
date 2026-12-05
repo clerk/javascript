@@ -10,7 +10,7 @@ import { CLERK_CLIENT_JWT_KEY } from '../constants';
 import type { ClerkExpoNativeModule } from '../utils/native-module';
 import { waitUntilAppIsActive } from '../utils/runtime';
 
-const CONFIGURE_TIMEOUT_MS = 3_000;
+export const CONFIGURE_TIMEOUT_MS = 3_000;
 const INVALIDATED_EVENT = 'clerkNativeClientInvalidated';
 
 type FetchableClient = ClientResource & { fetch?: (options?: { fetchMaxTries?: number }) => Promise<ClientResource> };
@@ -198,9 +198,7 @@ export function createNativeClientSync(
   const fallback = () => getUserTokenCache() ?? MemoryTokenCache;
   const ready = () => configureOnce(native, publishableKey, proxyUrl, fallback(), getNativeUpdateRequiredViewEnabled());
   let mirroredToken: string | null = null;
-  // Set when the client JWT was read or written before native finished configuring, so JS may be on another client.
-  let startedOnFallback = false;
-  // A JS sign-out is deliberate, so JS never converges back onto native's signed-in client after one.
+  let usedFallbackTokenCache = false;
   let signedOutInJs = false;
   const discardedClientIds = new Set<string>();
   let lastFingerprint: string | undefined;
@@ -245,7 +243,7 @@ export function createNativeClientSync(
         return fallback().getToken(key);
       }
       if (!(await ready())) {
-        startedOnFallback = true;
+        usedFallbackTokenCache = true;
         return fallback().getToken(key);
       }
       return native.getDeviceToken().catch(error => {
@@ -258,7 +256,7 @@ export function createNativeClientSync(
         return fallback().saveToken(key, token);
       }
       if (!(await ready())) {
-        startedOnFallback = true;
+        usedFallbackTokenCache = true;
         return fallback().saveToken(key, token);
       }
       await tokenCache.saveClientToken(token, await native.getDeviceToken().catch(() => null));
@@ -274,7 +272,7 @@ export function createNativeClientSync(
         return;
       }
       if (!isReady) {
-        startedOnFallback = true;
+        usedFallbackTokenCache = true;
         return fallback().saveToken(CLERK_CLIENT_JWT_KEY, token);
       }
       if (token === requestToken && token === mirroredToken) {
@@ -391,19 +389,21 @@ export function createNativeClientSync(
     const pullInBackground = () =>
       void fromNative.run().catch(error => warn('Failed to refresh the client from native.', error));
 
-    // After a startup that fell back to the app token cache, JS may have loaded another client than native's.
+    const nativeClientToAdopt = async () => {
+      const nativeClientId = clientIdOf(await native.getDeviceToken().catch(() => null));
+      return nativeClientId && !signedOutInJs && !discardedClientIds.has(nativeClientId) ? nativeClientId : null;
+    };
+
     const convergeOnNative = async () => {
-      const jsClientId = clerk.client?.id;
-      if (!startedOnFallback || !attached || !jsClientId || !(await ready())) {
+      if (!usedFallbackTokenCache || !attached || !clerk.client?.id || !(await ready())) {
         return;
       }
-      const nativeClientId = clientIdOf(await native.getDeviceToken().catch(() => null));
-      // Checked after the awaits so a sign-out that lands during them still wins.
-      if (!nativeClientId || discardedClientIds.has(nativeClientId) || signedOutInJs) {
+      const nativeClientId = await nativeClientToAdopt();
+      if (!nativeClientId) {
         return;
       }
       if (nativeClientId === clerk.client?.id) {
-        startedOnFallback = false;
+        usedFallbackTokenCache = false;
         return;
       }
       pullInBackground();
