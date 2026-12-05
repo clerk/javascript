@@ -26,6 +26,12 @@ import { setupWorker } from 'msw/browser';
 
 import { enterpriseHandlers, type FakeEnterpriseLinking } from './fake-fapi/enterprise';
 import { createMfaState, type FakeMfaState, mfaHandlers } from './fake-fapi/mfa';
+import {
+  createOAuthDeviceState,
+  type FakeOAuthDeviceSeed,
+  type FakeOAuthDeviceState,
+  oauthDeviceHandlers,
+} from './fake-fapi/oauth-device';
 import { organizationMemberHandlers } from './fake-fapi/organization-members';
 import {
   createSSOBypassState,
@@ -97,6 +103,7 @@ export interface FakeFapiState {
   organizationCreationDefaults?: OrganizationCreationDefaultsJSON;
   oauthConsent?: OAuthConsentInfoJSON;
   oauthConsentRequests: URL[];
+  oauthDevice: FakeOAuthDeviceState;
 }
 
 export interface ActiveDeviceRecord extends SessionWithActivitiesJSON {
@@ -108,13 +115,14 @@ export interface ActiveDeviceRecord extends SessionWithActivitiesJSON {
 }
 
 export type FakeFapiSeed = Partial<
-  Omit<FakeFapiState, 'verification' | 'enterpriseLinking' | 'ssoBypass' | 'signUp'>
+  Omit<FakeFapiState, 'verification' | 'enterpriseLinking' | 'ssoBypass' | 'signUp' | 'oauthDevice'>
 > & {
   signUp?: FakeSignUpSeed;
   verification?: FakeVerificationSeed;
   enterpriseLinking?: Partial<FakeEnterpriseLinking>;
   ssoBypass?: Partial<FakeSSOBypassState>;
   passkeys?: FakePasskeysSeed;
+  oauthDevice?: FakeOAuthDeviceSeed;
 };
 
 const unhandled: string[] = [];
@@ -322,7 +330,7 @@ export function verifyEmailOutOfBand(state: FakeFapiState, id: string): void {
 }
 
 export function serveFapi(seed: FakeFapiSeed = {}): FakeFapiState {
-  const { verification, enterpriseLinking, passkeys, ssoBypass, signUp, ...rest } = seed;
+  const { verification, enterpriseLinking, passkeys, ssoBypass, signUp, oauthDevice, ...rest } = seed;
   const state: FakeFapiState = {
     environment: fapiEnvironment(),
     client: fapiClient(),
@@ -344,6 +352,7 @@ export function serveFapi(seed: FakeFapiSeed = {}): FakeFapiState {
     verification: createVerificationState(verification),
     ssoBypass: createSSOBypassState(ssoBypass),
     signUp: createSignUpState(signUp),
+    oauthDevice: createOAuthDeviceState(oauthDevice),
     enterpriseLinking: {
       enabled: false,
       preparations: {},
@@ -362,6 +371,7 @@ export function serveFapi(seed: FakeFapiSeed = {}): FakeFapiState {
     ...passkeyHandlers(state, fapiUrl, passkeys),
     ...mfaHandlers(state, fapiUrl),
     ...signUpHandlers(state, fapiUrl),
+    ...oauthDeviceHandlers(state, fapiUrl),
     http.get(fapiUrl('/v1/environment'), () =>
       HttpResponse.json(state.environment, state.country ? { headers: { 'x-country': state.country } } : undefined),
     ),
