@@ -65,7 +65,17 @@ function visit(path: string) {
 
 async function renderOneTap(
   accounts: Record<string, FakeOAuthAccount>,
-  { props = {}, seed = {}, page = PAGE }: { props?: GoogleOneTapProps; seed?: FakeFapiSeed; page?: string } = {},
+  {
+    props = {},
+    seed = {},
+    page = PAGE,
+    options = {},
+  }: {
+    props?: GoogleOneTapProps;
+    seed?: FakeFapiSeed;
+    page?: string;
+    options?: Parameters<typeof renderWithClerk>[1];
+  } = {},
 ) {
   visit(page);
   const google = stubGoogle();
@@ -74,7 +84,11 @@ async function renderOneTap(
     ...seed,
     signUp: { ...seed.signUp, googleOneTap: accounts },
   });
-  const view = await renderWithClerk(<GoogleOneTap {...props} />, { signInUrl: '/sign-in', signUpUrl: '/sign-up' });
+  const view = await renderWithClerk(<GoogleOneTap {...props} />, {
+    signInUrl: '/sign-in',
+    signUpUrl: '/sign-up',
+    ...options,
+  });
   return { ...view, fapi, google };
 }
 
@@ -339,6 +353,60 @@ describe('GoogleOneTap', () => {
     });
   });
 
+  describe("handing off to the sign-in and sign-up URLs from Clerk's options", () => {
+    it.each([
+      {
+        needs: 'a sign-in that needs a first factor',
+        account: { existingUser: { emailAddress: EMAIL, signInStatus: 'needs_first_factor' } },
+        seed: {},
+        to: `/login#/factor-one?sign_in_force_redirect_url=${PAGE_URL}`,
+      },
+      {
+        needs: 'a sign-in that needs a new password',
+        account: { existingUser: { emailAddress: EMAIL, signInStatus: 'needs_new_password' } },
+        seed: {},
+        to: '/sign-in#/reset-password',
+      },
+      {
+        needs: 'a sign-up that needs a missing field',
+        account: NEW_USER,
+        seed: needsUsername(),
+        to: `/register#/continue?sign_up_force_redirect_url=${PAGE_URL}`,
+      },
+      {
+        needs: 'a sign-up that needs an email code',
+        account: UNVERIFIED_EMAIL_USER,
+        seed: {},
+        to: '/sign-up#/verify-email-address',
+      },
+    ] satisfies Array<{ needs: string; account: FakeOAuthAccount; seed: FakeFapiSeed; to: string }>)(
+      'sends $needs to the URL legacy sends it to',
+      async ({ account, seed, to }) => {
+        const { handedOffTo } = await handOff(
+          { token_x: account },
+          { seed, options: { signInUrl: '/login', signUpUrl: '/register' } },
+        );
+
+        expect(handedOffTo).toBe(to);
+      },
+    );
+
+    it('goes to the task on the sign-in URL from the options', async () => {
+      const { google, navigate } = await renderOneTap(
+        { token_x: EXISTING_USER },
+        {
+          seed: { signUp: { sessionTasks: [{ key: 'choose-organization' }] } },
+          options: { signInUrl: '/login', signUpUrl: '/register' },
+        },
+      );
+
+      await google.choose('token_x');
+
+      await waitFor(() => expect(navigate).toHaveBeenCalled());
+      expect(navigate.mock.calls).toEqual([['/login#/tasks/choose-organization']]);
+    });
+  });
+
   describe('landing after signing in or up', () => {
     it.each([
       {
@@ -360,6 +428,42 @@ describe('GoogleOneTap', () => {
 
       await waitFor(() => expect(navigate).toHaveBeenCalledWith(expect.stringContaining(to)));
       expect(navigate).not.toHaveBeenCalledWith(expect.stringContaining(PAGE));
+    });
+
+    it.each([
+      { name: "Clerk's force redirect URL after a sign-up", account: NEW_USER, props: {}, to: '/home' },
+      { name: "Clerk's force redirect URL after a sign-in", account: EXISTING_USER, props: {}, to: '/home' },
+      {
+        name: "the prop's force redirect URL over Clerk's",
+        account: EXISTING_USER,
+        props: { signInForceRedirectUrl: '/dashboard' },
+        to: '/dashboard',
+      },
+    ])('lands on $name', async ({ account, props, to }) => {
+      const { google, navigate } = await renderOneTap(
+        { token_x: account },
+        { props, options: { signInForceRedirectUrl: '/home', signUpForceRedirectUrl: '/home' } },
+      );
+
+      await google.choose('token_x');
+
+      await waitFor(() => expect(navigate).toHaveBeenCalled());
+      expect(navigate.mock.calls).toEqual([[to]]);
+    });
+
+    it.each([
+      { flow: 'sign-up', account: NEW_USER },
+      { flow: 'sign-in', account: EXISTING_USER },
+    ])("stays on the current page after a $flow when Clerk's options set fallback URLs", async ({ account }) => {
+      const { google, navigate } = await renderOneTap(
+        { token_x: account },
+        { options: { signInFallbackRedirectUrl: '/home', signUpFallbackRedirectUrl: '/home' } },
+      );
+
+      await google.choose('token_x');
+
+      await waitFor(() => expect(navigate).toHaveBeenCalled());
+      expect(navigate.mock.calls).toEqual([[PAGE]]);
     });
 
     it('lands on the current page when its query has a redirect_url, as legacy does', async () => {
