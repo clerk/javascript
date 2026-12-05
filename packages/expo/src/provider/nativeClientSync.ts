@@ -394,6 +394,7 @@ export function createNativeClientSync(
       return nativeClientId && !signedOutInJs && !discardedClientIds.has(nativeClientId) ? nativeClientId : null;
     };
 
+    let convergingOn: string | null = null;
     const convergeOnNative = async () => {
       if (!usedFallbackTokenCache || !attached || !clerk.client?.id || !(await ready())) {
         return;
@@ -404,8 +405,13 @@ export function createNativeClientSync(
       }
       if (nativeClientId === clerk.client?.id) {
         usedFallbackTokenCache = false;
+        convergingOn = null;
         return;
       }
+      if (nativeClientId === convergingOn) {
+        return;
+      }
+      convergingOn = nativeClientId;
       pullInBackground();
     };
 

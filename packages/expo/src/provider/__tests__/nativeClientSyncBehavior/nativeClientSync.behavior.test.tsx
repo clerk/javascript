@@ -775,6 +775,36 @@ describe('native client sync behavior', () => {
       expect(h.js.session).toBeNull();
     });
 
+    it('refetches the JS client a bounded number of times when native holds a retired token it cannot replace', async () => {
+      const { server, token, clientId } = seedDevice(['user_1']);
+      server.createClientForMissingToken = true;
+      server.rotateTokenOnNextResponse(token);
+      await server.getClient('native', token);
+      vi.useFakeTimers();
+      const h = await start({
+        server,
+        nativeDeviceToken: token,
+        persistentTokenCache: true,
+        delayNativeConfigure: true,
+        delayNativeStartup: true,
+        skipInitialLoad: true,
+      });
+      h.native.deviceTokenWritesFail = true;
+
+      await outlastConfigureTimeout(h);
+      const jsClientFetchesBefore = server.requestCount('js', 'GET /client');
+      await h.run(async () => {
+        h.releaseNativeConfigure();
+        for (let timer = 0; timer < 200; timer++) {
+          await vi.advanceTimersToNextTimerAsync();
+        }
+      });
+
+      expect(h.server.clientIdForToken(h.native.token)).toBeNull();
+      expect(h.js.client?.id).not.toBe(clientId);
+      expect(server.requestCount('js', 'GET /client') - jsClientFetchesBefore).toBe(2);
+    });
+
     it('delivers a JS sign-in that happens while native is still starting up', async () => {
       const h = await start({ delayNativeStartup: true });
 

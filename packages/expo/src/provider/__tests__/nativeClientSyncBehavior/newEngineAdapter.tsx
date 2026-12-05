@@ -69,7 +69,7 @@ function createNativeModule(
     },
     setDeviceToken: async (token, expected) => {
       calls.push('setDeviceToken');
-      if (native.token !== expected) {
+      if (native.deviceTokenWritesFail || native.token !== expected) {
         return false;
       }
       await notifyIfChanged(() => {
