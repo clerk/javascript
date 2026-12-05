@@ -51,6 +51,23 @@ describe('TaskResetPassword', () => {
       expect(screen.queryByRole('button', { name: 'Sign out' })).toBeNull();
     });
 
+    it('leaves for redirectUrlComplete when the current task is a different one', async () => {
+      const { navigate } = await renderTask({
+        sessions: [pendingSession(alice, [{ key: 'setup-mfa' }, { key: 'reset-password' }])],
+      });
+
+      await waitFor(() => expect(navigate).toHaveBeenCalledWith('/dashboard'));
+      expect(screen.queryByLabelText('New password')).toBeNull();
+    });
+
+    it('leaves for the after-sign-in URL when no redirectUrlComplete is given', async () => {
+      serveFapi({ client: fapiClient([fapiSession({ id: 'sess_1', user: alice })]) });
+      const { navigate } = await renderWithClerk(<TaskResetPassword />, { signInFallbackRedirectUrl: '/home' });
+
+      await waitFor(() => expect(navigate).toHaveBeenCalledWith('/home'));
+      expect(screen.queryByLabelText('New password')).toBeNull();
+    });
+
     it('sends a visitor with no session to sign in', async () => {
       const { navigate } = await renderTask({ sessions: [] });
 
@@ -108,6 +125,18 @@ describe('TaskResetPassword', () => {
       expect(navigate).not.toHaveBeenCalledWith('/dashboard');
     });
 
+    it('shows the application logo above the form', async () => {
+      await renderTask({
+        environment: fapiEnvironment({
+          display_config: { logo_image_url: 'https://img.clerk.com/acme-logo.png', home_url: 'https://acme.com' },
+        }),
+      });
+
+      await screen.findByRole('heading', { name: 'Reset your password' });
+      expect(screen.getByRole('img', { name: 'Acme' })).toBeVisible();
+      expect(screen.getByRole('link', { name: 'Acme' })).toHaveAttribute('href', 'https://acme.com');
+    });
+
     it('stays busy until the reset finishes and sends it once', async () => {
       const { navigate } = await renderTask();
       const user = await fillPasswords();
@@ -141,6 +170,44 @@ describe('TaskResetPassword', () => {
     });
   });
 
+  describe('when the reset fails', () => {
+    it('shows an error Clerk returns for the whole request above the form and keeps the draft', async () => {
+      const { navigate } = await renderTask();
+      const user = await fillPasswords();
+      const update = holdRequests('post', '/v1/me/change_password');
+
+      await user.click(screen.getByRole('button', { name: 'Reset password' }));
+      await waitFor(() => expect(update.requests).toHaveLength(1));
+      update.fail('unexpected_failure', 'Your password could not be reset right now.');
+
+      await waitFor(() =>
+        expect(screen.getByRole('alert')).toHaveTextContent('Your password could not be reset right now.'),
+      );
+      expect(screen.getByLabelText('New password')).toHaveValue('new-password-123');
+      expect(navigate).not.toHaveBeenCalled();
+    });
+
+    it('returns to the form with the draft and no error when the user closes a verification that could not start', async () => {
+      const { fapi } = await renderTask({
+        environment: fapiEnvironment({ auth_config: { reverification: true } }),
+        verification: { secrets: { password: 'hunter2' }, firstFactors: [{ strategy: 'password' }] },
+      });
+      demandReverificationOnce('/v1/me/change_password');
+      const user = await fillPasswords();
+      const start = holdRequests('post', '/v1/client/sessions/:id/verify');
+
+      await user.click(screen.getByRole('button', { name: 'Reset password' }));
+      await waitFor(() => expect(start.requests).toHaveLength(1));
+      start.fail('verification_failed', 'Unable to start verification.');
+      await user.click(await screen.findByRole('button', { name: 'Close' }));
+
+      expect(await screen.findByLabelText('New password')).toHaveValue('new-password-123');
+      expect(screen.getByLabelText('Confirm password')).toHaveValue('new-password-123');
+      expect(screen.getByRole('alert')).toHaveTextContent('');
+      expect(fapi.passwordUpdates).toHaveLength(0);
+    });
+  });
+
   describe('checking the password', () => {
     it('keeps the reset disabled until the confirmation matches', async () => {
       const { fapi } = await renderTask();
@@ -160,6 +227,20 @@ describe('TaskResetPassword', () => {
 
       await user.type(screen.getByLabelText('New password'), '4');
       expect(screen.getByRole('button', { name: 'Reset password' })).toHaveAttribute('aria-disabled', 'true');
+    });
+
+    it('advises a weak password when the instance checks strength, without blocking the reset', async () => {
+      const environment = fapiEnvironment();
+      environment.user_settings.password_settings.show_zxcvbn = true;
+      environment.user_settings.password_settings.min_zxcvbn_strength = 3;
+      const { fapi } = await renderTask({ environment });
+      const user = await fillPasswords('password123');
+
+      await waitFor(() =>
+        expect(screen.getByLabelText('New password')).toHaveAccessibleDescription(/Your password is not strong enough/),
+      );
+      await user.click(screen.getByRole('button', { name: 'Reset password' }));
+      await waitFor(() => expect(fapi.passwordUpdates).toHaveLength(1));
     });
 
     it('lists the configured requirements beside the new password as the user types', async () => {
@@ -225,6 +306,15 @@ describe('TaskResetPassword', () => {
         'alice@example.com',
       );
     });
+
+    it('gives password managers the username when the user has no email address', async () => {
+      const { container } = await renderTask({
+        sessions: [pendingSession(fapiUser({ id: 'user_1', username: 'alice' }))],
+      });
+
+      await screen.findByLabelText('New password');
+      expect(container.querySelector('input[name="identifier"][autocomplete="username"]')).toHaveValue('alice');
+    });
   });
 
   describe('signing out', () => {
@@ -245,6 +335,13 @@ describe('TaskResetPassword', () => {
       await renderTask({ sessions: [pendingSession(fapiUser({ id: 'user_1', username: 'alice' }))] });
 
       expect(await screen.findByText('Signed in as alice')).toBeVisible();
+    });
+
+    it('offers only the sign-out action when the user has neither an email address nor a username', async () => {
+      await renderTask({ sessions: [pendingSession(fapiUser({ id: 'user_1' }))] });
+
+      expect(await screen.findByRole('button', { name: 'Sign out' })).toBeVisible();
+      expect(screen.queryByText(/Signed in as/)).toBeNull();
     });
 
     it('signs out only this account when other accounts are signed in', async () => {
