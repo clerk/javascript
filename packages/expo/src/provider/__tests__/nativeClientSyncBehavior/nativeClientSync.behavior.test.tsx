@@ -802,6 +802,26 @@ describe('native client sync behavior', () => {
       expect(h.js.session).toBeNull();
     });
 
+    it('signs JS in on the native client when JS booted on the app token cache because reading the native device token failed', async () => {
+      const { server, token, clientId, sessionIds } = seedDevice(['user_1']);
+      const foreign = server.seedClient();
+      const h = await start({
+        server,
+        nativeDeviceToken: token,
+        jsDeviceToken: foreign.token,
+        delayNativeConfigure: true,
+        skipInitialLoad: true,
+      });
+      h.native.restoreClientFromKeychain(server.inspectClient(token));
+      h.native.deviceTokenReadFailures = 1;
+
+      await h.run(() => h.releaseNativeConfigure());
+      await h.settle();
+
+      expect(h.js.client?.id).toBe(clientId);
+      expect(h.js.session?.id).toBe(sessionIds.user_1);
+    });
+
     it('refetches the JS client a bounded number of times when native holds a retired token it cannot replace', async () => {
       const { server, token, clientId } = seedDevice(['user_1']);
       server.createClientForMissingToken = true;

@@ -248,6 +248,7 @@ export function createNativeClientSync(
       }
       return native.getDeviceToken().catch(error => {
         warn('Failed to read the native device token.', error);
+        usedFallbackTokenCache = true;
         return fallback().getToken(key);
       });
     },

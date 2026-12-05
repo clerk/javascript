@@ -65,6 +65,10 @@ function createNativeModule(
     },
     getDeviceToken: () => {
       calls.push('getDeviceToken');
+      if (native.deviceTokenReadFailures > 0) {
+        native.deviceTokenReadFailures -= 1;
+        return Promise.reject(new Error('native device token read failed'));
+      }
       return Promise.resolve(native.token);
     },
     setDeviceToken: async (token, expected) => {

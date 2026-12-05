@@ -25,6 +25,7 @@ export class FakeNativeClerk {
   isConfigured = false;
   clientRefreshCount = 0;
   deviceTokenWritesFail = false;
+  deviceTokenReadFailures = 0;
   #listeners = new Set<NativeClientChangeListener>();
   #heldChanges: Array<[NativeClientChange, NativeChangeOrigin]> | null = null;
   #startupGate: Promise<void> | null = null;
