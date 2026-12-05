@@ -13,7 +13,9 @@ import { waitUntilAppIsActive } from '../utils/runtime';
 export const CONFIGURE_TIMEOUT_MS = 3_000;
 const INVALIDATED_EVENT = 'clerkNativeClientInvalidated';
 
-type FetchableClient = ClientResource & { fetch?: (options?: { fetchMaxTries?: number }) => Promise<ClientResource> };
+type FetchableClient = ClientResource & {
+  fetch?: (options?: { fetchMaxTries?: number; abortSignal?: AbortSignal }) => Promise<ClientResource>;
+};
 
 export type SyncableClerk = {
   addListener: (listener: () => void) => () => void;
@@ -31,6 +33,7 @@ export type SyncableClerk = {
 export type ClientTokenCache = TokenCache & {
   saveClientToken: (token: string, requestToken: string | null) => Promise<void>;
   isDiscardedClient: (clientId: string) => boolean;
+  isStaleRequest: (signal: AbortSignal) => boolean;
 };
 
 type SingleFlight = { run: () => Promise<void>; current: () => Promise<void> | null };
@@ -43,6 +46,8 @@ let configuration: {
   ready: () => Promise<boolean>;
   settled: () => Promise<boolean>;
 } | null = null;
+
+const pullRequests = new WeakMap<AbortSignal, () => boolean>();
 
 function warn(message: string, error?: unknown): void {
   if (__DEV__) {
@@ -270,6 +275,7 @@ export function createNativeClientSync(
     },
     clearToken: key => fallback().clearToken?.(key),
     isDiscardedClient: clientId => discardedClientIds.has(clientId),
+    isStaleRequest: signal => pullRequests.get(signal)?.() === false,
     saveClientToken: async (token, requestToken) => {
       if (isDiscarded(token)) {
         return;
@@ -341,10 +347,12 @@ export function createNativeClientSync(
     const refetchClient = async (isCurrent: () => boolean = () => true) => {
       const client = clerk.client as FetchableClient | null | undefined;
       if (typeof client?.fetch === 'function') {
-        let fetched = await client.fetch({ fetchMaxTries: 1 });
+        const abortSignal = new AbortController().signal;
+        pullRequests.set(abortSignal, isCurrent);
+        let fetched = await client.fetch({ fetchMaxTries: 1, abortSignal });
         const sharedClientId = clientIdOf(await native.getDeviceToken().catch(() => null));
         if (sharedClientId && fetched.id && fetched.id !== sharedClientId) {
-          fetched = await client.fetch({ fetchMaxTries: 1 });
+          fetched = await client.fetch({ fetchMaxTries: 1, abortSignal });
         }
         if (isCurrent()) {
           clerk.updateClient(fetched);
@@ -392,7 +400,10 @@ export function createNativeClientSync(
           await activateDefaultSession();
           needsRepair = false;
         } catch (error) {
-          needsRepair = isCurrent();
+          if (!isCurrent()) {
+            return;
+          }
+          needsRepair = true;
           throw error;
         }
         await reconciling;
