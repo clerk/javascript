@@ -6,12 +6,9 @@ import { Button, Modal, StyleSheet, Text, View } from 'react-native';
 import {
   armClientFetchDrop,
   armSignOutDrop,
-  armSlowNativeConfigure,
   fetchFaultsInstalled,
   useDroppedClientFetches,
   useDroppedSignOuts,
-  useSlowConfigureArmed,
-  useSlowedNativeConfigures,
 } from '../verify/faults';
 import { AuthLogo } from './AuthLogo';
 import { type Destination, homeLinksFor } from './destinations';
@@ -24,8 +21,6 @@ export function Home({ authMode, onOpen }: HomeProps): ReactElement {
   const { session } = useSession();
   const dropped = useDroppedClientFetches();
   const droppedSignOuts = useDroppedSignOuts();
-  const slowedConfigures = useSlowedNativeConfigures();
-  const slowConfigureArmed = useSlowConfigureArmed();
   const [authSheet, setAuthSheet] = useState<'closed' | 'plain' | 'withLogo'>('closed');
   const closeAuth = (): void => setAuthSheet('closed');
 
@@ -85,21 +80,6 @@ export function Home({ authMode, onOpen }: HomeProps): ReactElement {
               onPress={armSignOutDrop}
             />
           )}
-          {fetchFaultsInstalled() && (
-            <Button
-              testID='verify.fault.slowConfigure'
-              title='Slow the next native configure'
-              onPress={armSlowNativeConfigure}
-            />
-          )}
-          {slowConfigureArmed && (
-            <Text
-              testID='verify.fault.slowConfigureArmed'
-              style={styles.detailText}
-            >
-              The next launch configures native 5 seconds late
-            </Text>
-          )}
         </>
       ) : (
         <>
@@ -137,14 +117,6 @@ export function Home({ authMode, onOpen }: HomeProps): ReactElement {
           style={styles.detailText}
         >
           {String(droppedSignOuts)}
-        </Text>
-      )}
-      {fetchFaultsInstalled() && (
-        <Text
-          testID='verify.fault.slowedConfigures'
-          style={styles.detailText}
-        >
-          {String(slowedConfigures)}
         </Text>
       )}
       <View style={styles.links}>
