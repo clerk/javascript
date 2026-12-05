@@ -56,7 +56,7 @@ function OtpSlots({
         data-status={status}
         data-visible={activeIndex !== null && status !== 'success' && !dimmed ? '' : undefined}
         ref={ringRef}
-        {...stylex.props(reset.base, styles.ring)}
+        {...mergeStyleProps(themeProps('otp-ring'), stylex.props(reset.base, styles.ring))}
       />
       {slots.map(slot => (
         <React.Fragment key={slot.index}>

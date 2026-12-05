@@ -47,3 +47,33 @@ describe('Otp on a right-to-left page', () => {
     await expect.poll(() => left(ring)).toBe(left(slots[2]));
   });
 });
+
+describe('Otp ring duration', () => {
+  async function glideDurations(ringDuration?: string) {
+    const { container } = render(
+      <Otp
+        length={4}
+        aria-label='Code'
+      />,
+    );
+    if (ringDuration !== undefined) {
+      container.style.setProperty('--cl-otp-ring-duration', ringDuration);
+    }
+    const ring = screen.getByRole('group', { name: 'Code' }).querySelector(':scope > .cl-otp-ring');
+    if (!(ring instanceof HTMLElement)) {
+      throw new Error('ring not rendered');
+    }
+    await userEvent.click(screen.getAllByRole('textbox')[0]);
+    await userEvent.keyboard('1');
+    expect(ring).toHaveAttribute('data-glide');
+    return getComputedStyle(ring).transitionDuration.split(', ');
+  }
+
+  it('glides at the base duration by default', async () => {
+    expect(await glideDurations()).toEqual(['0.1s', '0.15s', '0.15s', '0.15s', '0.15s']);
+  });
+
+  it('takes the glide duration from --cl-otp-ring-duration', async () => {
+    expect(await glideDurations('0s')).toEqual(['0.1s', '0s', '0s', '0s', '0s']);
+  });
+});

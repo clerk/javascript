@@ -19,6 +19,7 @@ const positiveFocusShadow = `0 0 0 3px ${colorVars['--cl-color-positive-alpha-30
 const anchors = '@supports (anchor-scope: all) and (not (-moz-appearance: none))' as const;
 const noAnchors = '@supports not ((anchor-scope: all) and (not (-moz-appearance: none)))' as const;
 const activeAnchor = '--_cl-otp-active';
+const ringGlide = `var(--cl-otp-ring-duration, ${durationVars['--cl-duration-base']})`;
 
 const shake = stylex.keyframes({
   '0%, 100%': { translate: '0 0' },
@@ -99,7 +100,7 @@ export const styles = stylex.create({
     transitionDuration: {
       default: '0s',
       ':where([data-visible])': `${durationVars['--cl-duration-fast']}, 0s, 0s, 0s, 0s`,
-      ':where([data-visible][data-glide])': `${durationVars['--cl-duration-fast']}, ${durationVars['--cl-duration-base']}, ${durationVars['--cl-duration-base']}, ${durationVars['--cl-duration-base']}, ${durationVars['--cl-duration-base']}`,
+      ':where([data-visible][data-glide])': `${durationVars['--cl-duration-fast']}, ${ringGlide}, ${ringGlide}, ${ringGlide}, ${ringGlide}`,
     },
     transitionProperty: {
       default: 'opacity, inset-inline-start, inset-inline-end, inset-block-start, inset-block-end',

@@ -364,7 +364,7 @@ describe('Otp focus ring glide', () => {
         />
       </>,
     );
-    const ring = screen.getByRole('group', { name: 'Code' }).querySelector(':scope > [aria-hidden]');
+    const ring = screen.getByRole('group', { name: 'Code' }).querySelector(':scope > .cl-otp-ring');
     if (!(ring instanceof HTMLElement)) {
       throw new Error('ring not rendered');
     }
