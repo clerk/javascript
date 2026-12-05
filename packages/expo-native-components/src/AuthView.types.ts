@@ -67,8 +67,8 @@ export interface AuthViewProps extends EmbeddedNavigationProps {
    * other is available for the same email address, so a passkey or password
    * still comes first where it does today. When omitted, the starting strategy
    * is unchanged — for sign-ins starting on an email strategy, that is the
-   * email link. This only affects sign-in and does not change sign-up email
-   * verification, which continues to start on the email link when enabled.
+   * email link. Sign-up email verification also uses this preference when enabled
+   * for the instance. An existing verification keeps its current strategy.
    */
   preferredEmailStrategy?: AuthViewEmailStrategy;
 
