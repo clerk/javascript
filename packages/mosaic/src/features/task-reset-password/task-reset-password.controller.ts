@@ -24,8 +24,12 @@ export function useTaskResetPasswordController(model: TaskResetPasswordReadyMode
     initialValues,
     fields: {
       confirmPassword: {
-        validate: (value, values) =>
-          value !== values.newPassword ? { type: 'error', message: m.errors.mismatch } : undefined,
+        validate: (value, values) => {
+          if (value !== values.newPassword) {
+            return { type: 'error', message: m.errors.mismatch };
+          }
+          return value ? { type: 'success', message: m.passwordsMatch } : undefined;
+        },
       },
     },
     canSubmit: values => values.newPassword !== '',
