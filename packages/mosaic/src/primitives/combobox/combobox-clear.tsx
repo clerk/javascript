@@ -3,14 +3,15 @@
 import React from 'react';
 
 import { type ComponentProps, type DefaultProps, mergeProps, useRender } from '../utils';
-import { useComboboxContext } from './combobox-context';
+import { useRequiredContext } from '../utils/context';
+import { ComboboxContext } from './combobox-context';
 
 export type ComboboxClearProps = ComponentProps<'button'>;
 
 export const ComboboxClear = React.forwardRef<HTMLButtonElement, ComboboxClearProps>(
   function ComboboxClear(props, ref) {
     const { render, ...otherProps } = props;
-    const { inputValue, selectedValue, clear } = useComboboxContext();
+    const { inputValue, selectedValue, clear } = useRequiredContext(ComboboxContext, 'Combobox.Root');
 
     const defaultProps = {
       type: 'button',

@@ -2,9 +2,10 @@
 
 import React, { useCallback } from 'react';
 
-import { readingDirectionKeys, useDirection } from '../direction-provider';
+import { DirectionContext, readingDirectionKeys } from '../direction-provider';
 import { type ComponentProps, type DefaultProps, mergeProps, useRender } from '../utils';
-import { useOtpContext } from './otp-context';
+import { useRequiredContext } from '../utils/context';
+import { OtpContext } from './otp-context';
 import { inputModeForPattern, removeAt, replaceAt, sanitize } from './otp-utils';
 
 export interface OtpInputProps extends ComponentProps<'input'> {
@@ -31,8 +32,8 @@ export const OtpInput = React.forwardRef<HTMLInputElement, OtpInputProps>(functi
     registerInput,
     onSlotFocus,
     onSlotBlur,
-  } = useOtpContext();
-  const { previousKey, nextKey } = readingDirectionKeys(useDirection());
+  } = useRequiredContext(OtpContext, 'Otp.Root');
+  const { previousKey, nextKey } = readingDirectionKeys(React.useContext(DirectionContext));
 
   const char = value[index] ?? '';
 

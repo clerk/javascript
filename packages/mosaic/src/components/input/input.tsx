@@ -9,7 +9,7 @@ import { mergeStyleProps, themeProps } from '../../props';
 import { inputStyles } from '../../styles/input.styles';
 import { reset } from '../../styles/reset.styles';
 import { useOptionalFieldControlProps } from '../field/field.context';
-import { useOptionalInputGroupContext } from '../input-group/input-group.context';
+import { InputGroupContext } from '../input-group/input-group.context';
 import { sizes, styles } from './input.styles';
 
 /** `default` provides field chrome; `ghost` keeps input sizing while its container provides chrome and focus styling. */
@@ -40,7 +40,7 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(function Mos
     ...rest
   } = props;
   const defaults = React.useContext(InputContext);
-  const inputGroup = useOptionalInputGroupContext();
+  const inputGroup = React.useContext(InputGroupContext);
   const variant = variantProp ?? defaults?.variant ?? (inputGroup ? 'ghost' : 'default');
   const fieldProps = useOptionalFieldControlProps({
     id,

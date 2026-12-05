@@ -7,14 +7,14 @@ import React from 'react';
 import { ArrowLeft } from '../../icons/glyphs/arrow-left';
 import { fill, useMessages } from '../../localization';
 import { Flow, type FlowDirection } from '../../primitives/flow';
-import { useFlowAutoFocus, useFlowStepActive } from '../../primitives/flow/flow-step-context';
+import { FlowStepContext, useFlowAutoFocus } from '../../primitives/flow/flow-step-context';
 import { useRender } from '../../primitives/utils';
 import type { MosaicComponentProps } from '../../props';
 import { mergeStyleProps, themeProps } from '../../props';
 import { reset } from '../../styles/reset.styles';
 import { rtl } from '../../styles/rtl.styles';
 import { Button } from '../button';
-import { Heading, HeadingLevelProvider, useHeadingLevel } from '../heading';
+import { Heading, HeadingLevelContext, HeadingLevelProvider } from '../heading';
 import { Icon } from '../icon';
 import type { PanelHostValue } from './panel.context';
 import { PanelHostContext } from './panel.context';
@@ -54,12 +54,7 @@ interface PanelContextValue {
   registerBody: () => void;
 }
 
-const PanelContext = React.createContext<PanelContextValue | null>(null);
-
-export function usePanelTitle(): () => HTMLElement | null {
-  const panel = React.useContext(PanelContext);
-  return () => panel?.titleRef.current ?? null;
-}
+export const PanelContext = React.createContext<PanelContextValue | null>(null);
 
 const Root = React.forwardRef<HTMLDivElement, PanelRootProps>(function PanelRoot(
   { back, render, xstyle, ...rest },
@@ -145,8 +140,8 @@ function TitleHeading({
   titleRef: React.Ref<HTMLElement> | undefined;
   children: React.ReactNode;
 }) {
-  const stepActive = useFlowStepActive();
-  const level = useHeadingLevel();
+  const stepActive = React.useContext(FlowStepContext).active;
+  const level = React.useContext(HeadingLevelContext);
   const focusRef = useFlowAutoFocus<HTMLHeadingElement>();
   if (host) {
     const claim = host.active && stepActive;

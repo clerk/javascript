@@ -5,6 +5,7 @@ import * as stylex from '@stylexjs/stylex';
 import React from 'react';
 
 import { useRender } from '../../primitives/utils';
+import { useRequiredContext } from '../../primitives/utils/context';
 import type { MosaicComponentProps, MosaicElementProps } from '../../props';
 import { mergeStyleProps, themeProps } from '../../props';
 import { focusOutline } from '../../styles/focus-outline.styles';
@@ -23,14 +24,6 @@ interface AvatarContextValue {
 }
 
 const AvatarContext = React.createContext<AvatarContextValue | null>(null);
-
-function useAvatarContext(part: string): AvatarContextValue {
-  const context = React.useContext(AvatarContext);
-  if (!context) {
-    throw new Error(`<${part}> must be rendered inside <Avatar.Root>`);
-  }
-  return context;
-}
 
 export interface AvatarProps extends MosaicComponentProps<'span'> {
   bordered?: boolean;
@@ -83,7 +76,7 @@ const AvatarImage = React.forwardRef<HTMLImageElement, AvatarImageProps>(functio
   { src, alt = '', render, xstyle, ...rest },
   ref,
 ) {
-  const { bordered, status, onStatusChange } = useAvatarContext('Avatar.Image');
+  const { bordered, status, onStatusChange } = useRequiredContext(AvatarContext, 'Avatar.Root');
 
   // Preload `src` and report status to the root, so the fallback shows until the image resolves.
   // A layout effect, because it also has to catch the case below before anything is painted.
@@ -157,7 +150,7 @@ const AvatarFallback = React.forwardRef<HTMLSpanElement, AvatarFallbackProps>(fu
   { delayMs, variant = 'skeleton', xstyle, children, ...rest },
   ref,
 ) {
-  const { bordered, status } = useAvatarContext('Avatar.Fallback');
+  const { bordered, status } = useRequiredContext(AvatarContext, 'Avatar.Root');
   const [canRender, setCanRender] = React.useState(delayMs === undefined);
 
   React.useEffect(() => {
@@ -205,7 +198,7 @@ const AvatarIcon = React.forwardRef<HTMLSpanElement, AvatarIconProps>(function M
   { xstyle, ...rest },
   ref,
 ) {
-  useAvatarContext('Avatar.Icon');
+  useRequiredContext(AvatarContext, 'Avatar.Root');
 
   return (
     <span

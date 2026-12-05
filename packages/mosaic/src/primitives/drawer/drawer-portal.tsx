@@ -3,7 +3,8 @@
 import type { ReactNode } from 'react';
 
 import { Portal } from '../portal';
-import { useDrawerContext } from './drawer-context';
+import { useRequiredContext } from '../utils/context';
+import { DrawerContext } from './drawer-context';
 
 export interface DrawerPortalProps {
   children: ReactNode;
@@ -11,7 +12,7 @@ export interface DrawerPortalProps {
 }
 
 export function DrawerPortal(props: DrawerPortalProps) {
-  const { mounted } = useDrawerContext();
+  const { mounted } = useRequiredContext(DrawerContext, 'Drawer.Root');
 
   if (!mounted) {
     return null;

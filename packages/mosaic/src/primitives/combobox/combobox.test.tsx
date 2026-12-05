@@ -193,9 +193,7 @@ describe('Combobox', () => {
 
   it('requires an item around the selection indicator', () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
-    expect(() => render(<Combobox.ItemIndicator />)).toThrow(
-      'Combobox.ItemIndicator must be used within Combobox.Item',
-    );
+    expect(() => render(<Combobox.ItemIndicator />)).toThrow('Must be rendered inside <Combobox.Item>.');
   });
 
   it('measures a custom popup anchor while keeping keyboard focus on the input', async () => {

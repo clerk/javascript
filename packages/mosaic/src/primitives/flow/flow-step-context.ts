@@ -8,11 +8,11 @@ export interface FlowStepContextValue {
   unregisterFocusTarget: (element: HTMLElement) => void;
 }
 
-export const FlowStepContext = createContext<FlowStepContextValue | null>(null);
-
-export function useFlowStepActive(): boolean {
-  return useContext(FlowStepContext)?.active ?? true;
-}
+export const FlowStepContext = createContext<FlowStepContextValue>({
+  active: true,
+  registerFocusTarget: () => {},
+  unregisterFocusTarget: () => {},
+});
 
 /**
  * Marks an element as the one to focus when the enclosing `Flow.Step` enters.
@@ -27,11 +27,11 @@ export function useFlowAutoFocus<T extends HTMLElement = HTMLElement>(): RefCall
     (element: T | null) => {
       if (element) {
         elementRef.current = element;
-        context?.registerFocusTarget(element);
+        context.registerFocusTarget(element);
         return;
       }
       if (elementRef.current) {
-        context?.unregisterFocusTarget(elementRef.current);
+        context.unregisterFocusTarget(elementRef.current);
         elementRef.current = null;
       }
     },

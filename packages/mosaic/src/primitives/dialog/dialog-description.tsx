@@ -3,7 +3,8 @@
 import React from 'react';
 
 import { type ComponentProps, type DefaultProps, mergeProps, useRender } from '../utils';
-import { useDialogContext } from './dialog-context';
+import { useRequiredContext } from '../utils/context';
+import { DialogContext } from './dialog-context';
 
 /** Props for {@link DialogDescription}. */
 export type DialogDescriptionProps = Omit<ComponentProps<'p'>, 'id'>;
@@ -12,7 +13,7 @@ export type DialogDescriptionProps = Omit<ComponentProps<'p'>, 'id'>;
 export const DialogDescription = React.forwardRef<HTMLParagraphElement, DialogDescriptionProps>(
   function DialogDescription(props, ref) {
     const { render, ...otherProps } = props;
-    const { descriptionId } = useDialogContext();
+    const { descriptionId } = useRequiredContext(DialogContext, 'Dialog.Root');
 
     const defaultProps = {
       id: descriptionId,

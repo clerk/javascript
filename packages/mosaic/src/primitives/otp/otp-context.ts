@@ -1,7 +1,8 @@
 'use client';
 
-import { createContext, useContext } from 'react';
+import { createContext } from 'react';
 
+import { useRequiredContext } from '../utils/context';
 import type { OtpPattern } from './otp-utils';
 
 /** A single Otp slot, as read through {@link useOtp}. */
@@ -66,14 +67,6 @@ export interface OtpContextValue {
 
 export const OtpContext = createContext<OtpContextValue | null>(null);
 
-export function useOtpContext(): OtpContextValue {
-  const ctx = useContext(OtpContext);
-  if (!ctx) {
-    throw new Error('Otp compound components must be used within <Otp.Root>');
-  }
-  return ctx;
-}
-
 /**
  * Reads the current Otp state and actions. Use it to render one
  * `<Otp.Input>` per slot, show a completion state, or drive a custom clear
@@ -83,6 +76,9 @@ export function useOtp(): Pick<
   OtpContextValue,
   'value' | 'length' | 'disabled' | 'complete' | 'slots' | 'activeIndex' | 'clear' | 'focus'
 > {
-  const { value, length, disabled, complete, slots, activeIndex, clear, focus } = useOtpContext();
+  const { value, length, disabled, complete, slots, activeIndex, clear, focus } = useRequiredContext(
+    OtpContext,
+    'Otp.Root',
+  );
   return { value, length, disabled, complete, slots, activeIndex, clear, focus };
 }

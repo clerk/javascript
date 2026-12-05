@@ -1,8 +1,9 @@
 'use client';
 
-import React, { useContext } from 'react';
+import React from 'react';
 
 import { type ComponentProps, mergeProps, useRender } from '../utils';
+import { useRequiredContext } from '../utils/context';
 import { SelectItemContext } from './select-item-context';
 
 export interface SelectItemIndicatorProps extends ComponentProps<'span'> {
@@ -11,10 +12,7 @@ export interface SelectItemIndicatorProps extends ComponentProps<'span'> {
 
 export const SelectItemIndicator = React.forwardRef<HTMLSpanElement, SelectItemIndicatorProps>(
   function SelectItemIndicator({ render, keepMounted = false, ...props }, ref) {
-    const selected = useContext(SelectItemContext);
-    if (selected === null) {
-      throw new Error('Select.ItemIndicator must be used within Select.Item');
-    }
+    const selected = useRequiredContext(SelectItemContext, 'Select.Item');
     return useRender({
       defaultTagName: 'span',
       render,

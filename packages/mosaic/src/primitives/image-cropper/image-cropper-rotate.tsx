@@ -3,14 +3,15 @@
 import React from 'react';
 
 import { type ComponentProps, type DefaultProps, mergeProps, useRender } from '../utils';
-import { useImageCropperContext } from './image-cropper-context';
+import { useRequiredContext } from '../utils/context';
+import { ImageCropperContext } from './image-cropper-context';
 
 export type ImageCropperRotateProps = ComponentProps<'button'>;
 
 export const ImageCropperRotate = React.forwardRef<HTMLButtonElement, ImageCropperRotateProps>(
   function ImageCropperRotate(props, ref) {
     const { render, ...otherProps } = props;
-    const { size, disabled, rotate } = useImageCropperContext();
+    const { size, disabled, rotate } = useRequiredContext(ImageCropperContext, 'ImageCropper.Root');
     const inactive = disabled || size === undefined;
 
     const defaultProps = {

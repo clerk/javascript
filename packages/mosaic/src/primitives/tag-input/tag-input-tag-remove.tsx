@@ -3,15 +3,16 @@
 import React from 'react';
 
 import { type ComponentProps, type DefaultProps, mergeProps, useRender } from '../utils';
-import { useTagInputContext, useTagValue } from './tag-input-context';
+import { useRequiredContext } from '../utils/context';
+import { TagContext, TagInputContext } from './tag-input-context';
 
 export type TagInputTagRemoveProps = ComponentProps<'button'>;
 
 export const TagInputTagRemove = React.forwardRef<HTMLButtonElement, TagInputTagRemoveProps>(
   function TagInputTagRemove(props, forwardedRef) {
     const { render, ...otherProps } = props;
-    const { disabled, remove } = useTagInputContext();
-    const tagValue = useTagValue();
+    const { disabled, remove } = useRequiredContext(TagInputContext, 'TagInput.Root');
+    const tagValue = useRequiredContext(TagContext, 'TagInput.Tag');
 
     const defaultProps = {
       type: 'button',

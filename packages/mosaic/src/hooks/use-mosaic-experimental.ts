@@ -1,4 +1,4 @@
-import { createContext, useContext } from 'react';
+import { createContext } from 'react';
 
 export interface MosaicExperimental {
   /**
@@ -10,10 +10,6 @@ export interface MosaicExperimental {
   newProfiles?: boolean;
 }
 
-const MosaicExperimentalContext = createContext<MosaicExperimental>({});
+export const MosaicExperimentalContext = createContext<MosaicExperimental>({});
 
 export const MosaicExperimentalProvider = MosaicExperimentalContext.Provider;
-
-export function useMosaicExperimental(): MosaicExperimental {
-  return useContext(MosaicExperimentalContext);
-}

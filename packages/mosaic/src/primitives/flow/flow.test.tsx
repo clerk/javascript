@@ -219,7 +219,7 @@ describe('Flow', () => {
 
   it('throws when a step is rendered outside the root', () => {
     expect(() => render(<Flow.Step ids={['password']}>Password</Flow.Step>)).toThrow(
-      'Flow compound components must be used within <Flow.Root>',
+      'Must be rendered inside <Flow.Root>.',
     );
   });
 

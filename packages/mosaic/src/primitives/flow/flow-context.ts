@@ -1,4 +1,4 @@
-import { createContext, type RefObject, useContext } from 'react';
+import { createContext, type RefObject } from 'react';
 
 export type FlowDirection = -1 | 1;
 
@@ -11,11 +11,3 @@ export interface FlowContextValue {
 }
 
 export const FlowContext = createContext<FlowContextValue | null>(null);
-
-export function useFlowContext(): FlowContextValue {
-  const context = useContext(FlowContext);
-  if (!context) {
-    throw new Error('Flow compound components must be used within <Flow.Root>');
-  }
-  return context;
-}

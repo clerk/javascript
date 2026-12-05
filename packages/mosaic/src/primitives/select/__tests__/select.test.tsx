@@ -1402,7 +1402,7 @@ describe('Select.ItemIndicator', () => {
 
   it('requires an item around it', () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
-    expect(() => render(<Select.ItemIndicator />)).toThrow('Select.ItemIndicator must be used within Select.Item');
+    expect(() => render(<Select.ItemIndicator />)).toThrow('Must be rendered inside <Select.Item>.');
   });
 });
 
@@ -1489,7 +1489,9 @@ describe('Select.Group', () => {
 
   it('throws when the label is used outside <Select.Group>', () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
-    expect(() => render(<Select.GroupLabel>Fruits</Select.GroupLabel>)).toThrow(/within <Select.Group>/);
+    expect(() => render(<Select.GroupLabel>Fruits</Select.GroupLabel>)).toThrow(
+      'Must be rendered inside <Select.Group>.',
+    );
   });
 });
 

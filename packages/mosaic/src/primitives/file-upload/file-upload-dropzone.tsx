@@ -3,15 +3,16 @@
 import React, { type DragEvent, useRef, useState } from 'react';
 
 import { type ComponentProps, type DefaultProps, mergeProps, useRender } from '../utils';
+import { useRequiredContext } from '../utils/context';
 import { mayAcceptType } from './accept';
-import { useFileUploadContext } from './file-upload-context';
+import { FileUploadContext } from './file-upload-context';
 
 export type FileUploadDropzoneProps = ComponentProps<'div'>;
 
 export const FileUploadDropzone = React.forwardRef<HTMLDivElement, FileUploadDropzoneProps>(
   function FileUploadDropzone(props, ref) {
     const { render, ...otherProps } = props;
-    const { disabled, multiple, accept, addFiles } = useFileUploadContext();
+    const { disabled, multiple, accept, addFiles } = useRequiredContext(FileUploadContext, 'FileUpload.Root');
 
     const [dragging, setDragging] = useState(false);
     const [dragRejected, setDragRejected] = useState(false);

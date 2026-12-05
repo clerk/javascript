@@ -5,6 +5,7 @@ import React from 'react';
 
 import { fill } from '../../localization/messages';
 import { useRender } from '../../primitives/utils';
+import { Provider, useRequiredContext } from '../../primitives/utils/context';
 import type { MosaicComponentProps, MosaicElementProps } from '../../props';
 import { mergeStyleProps, themeProps } from '../../props';
 import { focusOutline } from '../../styles/focus-outline.styles';
@@ -40,19 +41,22 @@ const AvatarGroupRoot = React.forwardRef<HTMLDivElement, AvatarGroupProps>(funct
   );
 
   return (
-    <AvatarGroupContext.Provider value={group}>
-      <AvatarContext.Provider value={avatarDefaults}>
-        <div
-          ref={ref}
-          role='group'
-          {...mergeStyleProps(
-            themeProps('avatar-group', { shape, size }),
-            stylex.props(reset.base, styles.root, sizes[size], xstyle),
-            rest,
-          )}
-        />
-      </AvatarContext.Provider>
-    </AvatarGroupContext.Provider>
+    <Provider
+      values={[
+        [AvatarGroupContext, group],
+        [AvatarContext, avatarDefaults],
+      ]}
+    >
+      <div
+        ref={ref}
+        role='group'
+        {...mergeStyleProps(
+          themeProps('avatar-group', { shape, size }),
+          stylex.props(reset.base, styles.root, sizes[size], xstyle),
+          rest,
+        )}
+      />
+    </Provider>
   );
 });
 
@@ -64,10 +68,7 @@ export interface AvatarGroupOverflowProps extends MosaicComponentProps<'span'> {
 
 const AvatarGroupOverflow = React.forwardRef<HTMLSpanElement, AvatarGroupOverflowProps>(
   function MosaicAvatarGroupOverflow({ count, label = '{count} more', render, children, xstyle, ...rest }, ref) {
-    const group = React.useContext(AvatarGroupContext);
-    if (!group) {
-      throw new Error('<AvatarGroup.Overflow> must be rendered inside <AvatarGroup.Root>');
-    }
+    const group = useRequiredContext(AvatarGroupContext, 'AvatarGroup.Root');
     const { shape, size } = group;
     const interactive = Boolean(render);
 

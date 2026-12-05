@@ -18,9 +18,9 @@ import { FeedbackBody, hasMessage, useHeldMessage, useMessageHeight } from '../.
 import type { FieldFeedback as FormFieldFeedback } from '../form';
 import type { FieldOrientation } from './field.context';
 import {
+  FieldContext,
   FieldMessageProvider,
   FieldProvider,
-  useOptionalFieldContext,
   useRegisterFieldMessage,
   useRegisterFieldPartId,
 } from './field.context';
@@ -112,7 +112,7 @@ const Label = React.forwardRef<HTMLElement, FieldLabelProps>(function MosaicFiel
   { render, xstyle, id: idProp, htmlFor: htmlForProp, visuallyHidden: isVisuallyHidden = false, onClick, ...rest },
   ref,
 ) {
-  const context = useOptionalFieldContext();
+  const context = React.useContext(FieldContext);
   const generatedId = React.useId();
   const id = idProp ?? (context ? `cl-field-${generatedId}-label` : undefined);
   // A `<label>` activates the control it names, which would open a select; those get a span
@@ -190,7 +190,7 @@ const Description = React.forwardRef<HTMLParagraphElement, FieldDescriptionProps
   { render, xstyle, id: idProp, ...rest },
   ref,
 ) {
-  const context = useOptionalFieldContext();
+  const context = React.useContext(FieldContext);
   const generatedId = React.useId();
   const id = idProp ?? (context ? `cl-field-${generatedId}-description` : undefined);
   useRegisterFieldPartId(id, context?.setMessageIds);
@@ -264,7 +264,7 @@ const FieldFeedback = React.forwardRef<HTMLParagraphElement, FieldFeedbackPartPr
   ref,
 ) {
   const { slot, icon, color } = FEEDBACK[kind];
-  const context = useOptionalFieldContext();
+  const context = React.useContext(FieldContext);
   const generatedId = React.useId();
   const id = idProp ?? (context ? `cl-field-${generatedId}-${kind}` : undefined);
   const open = hasMessage(children);

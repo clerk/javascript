@@ -4,13 +4,13 @@ import * as stylex from '@stylexjs/stylex';
 import React from 'react';
 
 import { useControllableState } from '../../primitives/hooks';
+import { useContextProps } from '../../primitives/utils/context';
 import type { MosaicStyleProps } from '../../props';
 import { mergeStyleProps, themeProps } from '../../props';
 import { focusOutline } from '../../styles/focus-outline.styles';
 import { reset } from '../../styles/reset.styles';
 import { visuallyHidden } from '../../styles/visually-hidden.styles';
-import { useContextProps } from '../../utils/context';
-import { FieldProvider, useOptionalFieldContext, useOptionalFieldControlProps } from '../field/field.context';
+import { FieldContext, FieldProvider, useOptionalFieldControlProps } from '../field/field.context';
 import { Item } from '../item';
 import { Text } from '../text';
 import { RadioContext } from './radio.context';
@@ -92,7 +92,7 @@ const RadioItem = React.forwardRef<HTMLInputElement, RadioItemProps>(function Mo
     xstyle,
     ...rest
   } = useContextProps(rawProps, RadioContext);
-  const horizontalField = useOptionalFieldContext()?.orientation === 'horizontal';
+  const horizontalField = React.useContext(FieldContext)?.orientation === 'horizontal';
   const fieldProps = useOptionalFieldControlProps({
     id,
     disabled: disabledProp,

@@ -4,15 +4,16 @@ import * as stylex from '@stylexjs/stylex';
 import React from 'react';
 
 import { useRender } from '../../primitives/utils';
+import { useRequiredContext } from '../../primitives/utils/context';
 import type { MosaicComponentProps } from '../../props';
 import { mergeStyleProps, themeProps } from '../../props';
 import { inputStyles } from '../../styles/input.styles';
 import { reset } from '../../styles/reset.styles';
 import { ButtonContext } from '../button/button.context';
-import { useOptionalFieldContext } from '../field/field.context';
+import { FieldContext } from '../field/field.context';
 import { Input, InputContext } from '../input';
 import type { InputGroupSize } from './input-group.context';
-import { InputGroupContext, useInputGroupContext } from './input-group.context';
+import { InputGroupContext } from './input-group.context';
 import { inputGroupScope } from './input-group.markers.stylex';
 import { sizes, styles, textSizes } from './input-group.styles';
 
@@ -28,7 +29,7 @@ const Root = React.forwardRef<HTMLDivElement, InputGroupRootProps>(function Mosa
 ) {
   const inputDefaults = React.useContext(InputContext);
   const size = sizeProp ?? inputDefaults?.size ?? 'md';
-  const field = useOptionalFieldContext();
+  const field = React.useContext(FieldContext);
   const disabled = disabledProp ?? field?.disabled ?? false;
   const invalid = invalidProp ?? field?.invalid ?? false;
   const inputElementRef = React.useRef<HTMLInputElement | null>(null);
@@ -85,7 +86,7 @@ function useAddon(
   { render, xstyle, ...props }: InputGroupAddonProps,
   ref: React.ForwardedRef<HTMLSpanElement>,
 ) {
-  const group = useInputGroupContext();
+  const group = useRequiredContext(InputGroupContext, 'InputGroup.Root');
   const defaults = React.useMemo(
     () =>
       ({

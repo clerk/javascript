@@ -3,7 +3,8 @@
 import type { ReactNode } from 'react';
 
 import { Portal } from '../portal';
-import { useMenuContext } from './menu-context';
+import { useRequiredContext } from '../utils/context';
+import { MenuContext } from './menu-context';
 
 export interface MenuPortalProps {
   children: ReactNode;
@@ -11,7 +12,7 @@ export interface MenuPortalProps {
 }
 
 export function MenuPortal(props: MenuPortalProps) {
-  const { mounted } = useMenuContext();
+  const { mounted } = useRequiredContext(MenuContext, 'Menu.Root');
   if (!mounted) {
     return null;
   }

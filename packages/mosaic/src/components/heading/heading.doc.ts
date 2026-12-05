@@ -8,13 +8,13 @@ export default {
     'A themeable heading with `size` and `color` from the typography scale. Renders an `h2` unless `level` says otherwise. `HeadingLevelProvider` sets the level for headings nested below it.',
   useFor: [
     'a section or page title',
-    'a heading whose level follows its nesting, with `HeadingLevelProvider` and `useHeadingLevel`',
+    'a heading whose level follows its nesting, with `HeadingLevelProvider` and `HeadingLevelContext`',
   ],
   keywords: ['heading', 'title', 'h1', 'h2', 'h3', 'level', 'outline'],
   practices: [
     {
       do: true,
-      text: 'Pass `level={useHeadingLevel()}` from a component rendered inside the `HeadingLevelProvider` when the heading should follow its nesting. `Heading` does not read the level from context on its own.',
+      text: 'Pass `level={useContext(HeadingLevelContext)}` from a component rendered inside the `HeadingLevelProvider` when the heading should follow its nesting. `Heading` does not read the level from context on its own.',
     },
     { do: true, text: 'Wrap a nested region in `HeadingLevelProvider` so headings inside it sit one level deeper.' },
     { do: false, text: 'Pick `level` for its look. Use `size` for the look and `level` for the outline.' },
@@ -30,7 +30,7 @@ export default {
       },
     },
     HeadingLevelProvider: {
-      description: 'Sets the level `useHeadingLevel` returns below it. Renders no element.',
+      description: 'Sets the level `HeadingLevelContext` holds below it. Renders no element.',
       props: {
         level: {
           type: 'HeadingLevel',
@@ -45,7 +45,7 @@ export default {
       title: 'A nested heading',
       code: `
 function SectionHeading({ children }: { children: React.ReactNode }) {
-  return <Heading level={useHeadingLevel()}>{children}</Heading>;
+  return <Heading level={useContext(HeadingLevelContext)}>{children}</Heading>;
 }
 
 <HeadingLevelProvider>
@@ -57,6 +57,8 @@ function SectionHeading({ children }: { children: React.ReactNode }) {
   related: ['Panel', 'Text'],
   exports: {
     HeadingContext: { description: 'Supplies default props to every `Heading` below it.' },
-    useHeadingLevel: { description: 'Returns the heading level set by the nearest `HeadingLevelProvider`.' },
+    HeadingLevelContext: {
+      description: 'Holds the heading level set by the nearest `HeadingLevelProvider`. Read it with `useContext`.',
+    },
   },
 } satisfies ComponentDoc<{ Heading: HeadingProps; HeadingLevelProvider: HeadingLevelProviderProps }>;

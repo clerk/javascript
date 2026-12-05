@@ -3,14 +3,15 @@
 import React from 'react';
 
 import { type ComponentProps, type DefaultProps, mergeProps, useRender } from '../utils';
-import { useSelectContext } from './select-context';
+import { useRequiredContext } from '../utils/context';
+import { SelectContext } from './select-context';
 
 export type SelectTriggerProps = ComponentProps<'button'>;
 
 export const SelectTrigger = React.forwardRef<HTMLButtonElement, SelectTriggerProps>(
   function SelectTrigger(props, ref) {
     const { render, ...otherProps } = props;
-    const { open, refs, getReferenceProps, openMethodRef } = useSelectContext();
+    const { open, refs, getReferenceProps, openMethodRef } = useRequiredContext(SelectContext, 'Select.Root');
 
     const state = { open };
 

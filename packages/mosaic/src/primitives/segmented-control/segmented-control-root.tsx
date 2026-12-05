@@ -2,7 +2,7 @@
 
 import React, { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 
-import { useDirection } from '../direction-provider';
+import { DirectionContext } from '../direction-provider';
 import { CompositeItemsProvider, useComposite, useCompositeItems } from '../hooks/use-composite';
 import { useControllableState } from '../hooks/use-controllable-state';
 import { type ComponentProps, mergeProps, useRender } from '../utils';
@@ -26,7 +26,7 @@ export const SegmentedControlRoot = React.forwardRef<HTMLDivElement, SegmentedCo
 
     const [value, setValue] = useControllableState(valueProp, defaultValue, onValueChange);
     const [direction, setDirection] = useState<SegmentedControlDirection>('forward');
-    const readingDirection = useDirection();
+    const readingDirection = React.useContext(DirectionContext);
     const [element, setElement] = useState<HTMLDivElement | null>(null);
     const selectedIndexRef = useRef(-1);
 

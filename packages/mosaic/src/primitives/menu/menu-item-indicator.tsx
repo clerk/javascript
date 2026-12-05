@@ -3,11 +3,8 @@
 import React from 'react';
 
 import { type ComponentProps, type DefaultProps, mergeProps, type RenderProps, useRender } from '../utils';
-import {
-  type MenuCheckableItemState,
-  useMenuCheckboxItemContext,
-  useMenuRadioItemContext,
-} from './menu-checkable-context';
+import { useRequiredContext } from '../utils/context';
+import { type MenuCheckableItemState, MenuCheckboxItemContext, MenuRadioItemContext } from './menu-checkable-context';
 
 export interface MenuItemIndicatorProps extends Omit<ComponentProps<'span'>, 'render'> {
   render?: ((props: RenderProps, state: MenuCheckableItemState) => React.ReactElement) | React.ReactElement;
@@ -44,7 +41,7 @@ export type MenuCheckboxItemIndicatorProps = MenuItemIndicatorProps;
 
 export const MenuCheckboxItemIndicator = React.forwardRef<HTMLSpanElement, MenuCheckboxItemIndicatorProps>(
   function MenuCheckboxItemIndicator(props, ref) {
-    return useIndicator(useMenuCheckboxItemContext(), props, ref);
+    return useIndicator(useRequiredContext(MenuCheckboxItemContext, 'Menu.CheckboxItem'), props, ref);
   },
 );
 
@@ -52,6 +49,6 @@ export type MenuRadioItemIndicatorProps = MenuItemIndicatorProps;
 
 export const MenuRadioItemIndicator = React.forwardRef<HTMLSpanElement, MenuRadioItemIndicatorProps>(
   function MenuRadioItemIndicator(props, ref) {
-    return useIndicator(useMenuRadioItemContext(), props, ref);
+    return useIndicator(useRequiredContext(MenuRadioItemContext, 'Menu.RadioItem'), props, ref);
   },
 );

@@ -36,7 +36,7 @@ Mirror `src/primitives/select/`:
 
 - `<name>-root.tsx`, the context provider
 - one `<name>-<part>.tsx` per part
-- `<name>-context.ts`, with a guard hook that throws outside `Root`
+- `<name>-context.ts`, which exports the context; parts read it with `useRequiredContext` ([Component contexts](contexts.md))
 - `parts.ts`, aliasing each part
 - `index.ts`, exporting the namespace and every public prop type
 - a test and a `README.md`

@@ -3,14 +3,15 @@
 import React from 'react';
 
 import { type ComponentProps, type DefaultProps, mergeProps, useRender } from '../utils';
-import { TableRowContext, useRowHeaderLabel, useTableContext } from './table-context';
+import { useRequiredContext } from '../utils/context';
+import { TableContext, TableRowContext, useRowHeaderLabel } from './table-context';
 
 export type TableExpandButtonProps = ComponentProps<'button'>;
 
 export const TableExpandButton = React.forwardRef<HTMLButtonElement, TableExpandButtonProps>(
   function TableExpandButton(props, ref) {
     const { render, ...otherProps } = props;
-    const { excludeFromNavigation } = useTableContext();
+    const { excludeFromNavigation } = useRequiredContext(TableContext, 'Table.Root');
     const row = React.useContext(TableRowContext);
     const expanded = row?.expanded ?? false;
     const labelProps = useRowHeaderLabel(otherProps.id, otherProps['aria-label']);

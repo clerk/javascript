@@ -1,10 +1,11 @@
 'use client';
 
-import React, { createContext, useContext, useId } from 'react';
+import React, { createContext, useId } from 'react';
 
 import { type ComponentProps, mergeProps, useRender } from '../utils';
+import { useRequiredContext } from '../utils/context';
 
-const SelectGroupContext = createContext<string | undefined>(undefined);
+const SelectGroupContext = createContext<string | null>(null);
 
 export type SelectGroupProps = ComponentProps<'div'>;
 
@@ -36,10 +37,7 @@ export type SelectGroupLabelProps = ComponentProps<'div'>;
 export const SelectGroupLabel = React.forwardRef<HTMLDivElement, SelectGroupLabelProps>(
   function SelectGroupLabel(props, ref) {
     const { render, ...otherProps } = props;
-    const labelId = useContext(SelectGroupContext);
-    if (labelId === undefined) {
-      throw new Error('Select.GroupLabel must be used within <Select.Group>');
-    }
+    const labelId = useRequiredContext(SelectGroupContext, 'Select.Group');
 
     return useRender({
       defaultTagName: 'div',

@@ -3,13 +3,14 @@
 import React, { useLayoutEffect } from 'react';
 
 import { type ComponentProps, type DefaultProps, mergeProps, useRender } from '../utils';
-import { useToastRootContext } from './toast-context';
+import { useRequiredContext } from '../utils/context';
+import { ToastRootContext } from './toast-context';
 
 export type ToastTitleProps = Omit<ComponentProps<'h2'>, 'id'>;
 
 export const ToastTitle = React.forwardRef<HTMLHeadingElement, ToastTitleProps>(function ToastTitle(props, ref) {
   const { render, children, ...otherProps } = props;
-  const { toast, rootId, setTitleId } = useToastRootContext();
+  const { toast, rootId, setTitleId } = useRequiredContext(ToastRootContext, 'Toast.Root');
 
   const id = `${rootId}title`;
   const content = children ?? toast.title;

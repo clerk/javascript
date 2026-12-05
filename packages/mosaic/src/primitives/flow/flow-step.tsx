@@ -5,7 +5,8 @@ import React, { useCallback, useContext, useLayoutEffect, useMemo, useRef, useSt
 
 import { useTransition } from '../hooks/use-transition';
 import { type ComponentProps, mergeProps, useRender } from '../utils';
-import { useFlowContext } from './flow-context';
+import { useRequiredContext } from '../utils/context';
+import { FlowContext } from './flow-context';
 import { FlowStepContext, type FlowStepContextValue } from './flow-step-context';
 
 export interface FlowStepProps extends ComponentProps<'div'> {
@@ -33,10 +34,13 @@ function firstFocusableInDocumentOrder(elements: Iterable<HTMLElement>): HTMLEle
 export const FlowStep = React.forwardRef<HTMLDivElement, FlowStepProps>(function FlowStep(props, forwardedRef) {
   const { render, ids, children, ...otherProps } = props;
   const parentStep = useContext(FlowStepContext);
-  const parentActive = parentStep?.active ?? true;
-  const registerWithParent = parentStep?.registerFocusTarget;
-  const unregisterWithParent = parentStep?.unregisterFocusTarget;
-  const { value, direction, rootRef, registerActiveStep, unregisterActiveStep } = useFlowContext();
+  const parentActive = parentStep.active;
+  const registerWithParent = parentStep.registerFocusTarget;
+  const unregisterWithParent = parentStep.unregisterFocusTarget;
+  const { value, direction, rootRef, registerActiveStep, unregisterActiveStep } = useRequiredContext(
+    FlowContext,
+    'Flow.Root',
+  );
   const open = ids.includes(value);
   const stepRef = useRef<HTMLDivElement | null>(null);
   const [activeChildren, setActiveChildren] = useState(() => children);
@@ -78,14 +82,14 @@ export const FlowStep = React.forwardRef<HTMLDivElement, FlowStepProps>(function
   const registerFocusTarget = useCallback(
     (element: HTMLElement) => {
       focusTargetsRef.current.add(element);
-      registerWithParent?.(element);
+      registerWithParent(element);
     },
     [registerWithParent],
   );
   const unregisterFocusTarget = useCallback(
     (element: HTMLElement) => {
       focusTargetsRef.current.delete(element);
-      unregisterWithParent?.(element);
+      unregisterWithParent(element);
     },
     [unregisterWithParent],
   );

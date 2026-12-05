@@ -4,14 +4,15 @@ import React, { type CSSProperties } from 'react';
 
 import { usePanelSize } from '../hooks/use-panel-size';
 import { type ComponentProps, type DefaultProps, mergeProps, useRender } from '../utils';
-import { useAccordionItemContext } from './accordion-context';
+import { useRequiredContext } from '../utils/context';
+import { AccordionItemContext } from './accordion-context';
 
 export type AccordionPanelProps = ComponentProps<'div'>;
 
 export const AccordionPanel = React.forwardRef<HTMLDivElement, AccordionPanelProps>(
   function AccordionPanel(props, ref) {
     const { render, ...otherProps } = props;
-    const { open, triggerId, panelId } = useAccordionItemContext();
+    const { open, triggerId, panelId } = useRequiredContext(AccordionItemContext, 'Accordion.Item');
 
     const { panelRef, mounted, transitionProps, height } = usePanelSize(open);
 
