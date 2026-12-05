@@ -24,6 +24,8 @@ export class FakeNativeClerk {
   client: FakeServerClientJSON | null = null;
   isConfigured = false;
   clientRefreshCount = 0;
+  deviceTokenWritesFail = false;
+  deviceTokenReadFailures = 0;
   #listeners = new Set<NativeClientChangeListener>();
   #heldChanges: Array<[NativeClientChange, NativeChangeOrigin]> | null = null;
   #startupGate: Promise<void> | null = null;
@@ -140,6 +142,10 @@ export class FakeNativeClerk {
       this.server.rotateTokenOnNextResponse(this.token);
     }
     await this.#observe(() => this.server.getClient('native', this.token));
+  }
+
+  restoreClientFromKeychain(client: FakeServerClientJSON | null): void {
+    this.client = client;
   }
 
   /** Native ends up on a brand new client with no sessions, e.g. after losing its keychain entry. */
