@@ -1,5 +1,7 @@
 # Change Log
 
+## 4.18.2
+
 ## 4.18.1
 
 ### Patch Changes

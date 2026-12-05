@@ -1,5 +1,25 @@
 # Change Log
 
+## 7.12.0
+
+### Minor Changes
+
+- Export `APIKeys` and its `APIKeysProps` type from `@clerk/nextjs/preview`. `<APIKeys />` lists the active organization's API keys, or the signed-in user's when no organization is active, with search, create and revoke. ([#11116](https://github.com/clerk/javascript/pull/11116)) by [@kylemac](https://github.com/kylemac)
+
+  ```tsx
+  import { APIKeys } from '@clerk/nextjs/preview';
+
+  <APIKeys
+    perPage={20}
+    showDescription
+  />;
+  ```
+
+### Patch Changes
+
+- Updated dependencies [[`f1e5a9b`](https://github.com/clerk/javascript/commit/f1e5a9b9b451cf85ddf6badccfaf99fbd2c51eb8), [`400d00a`](https://github.com/clerk/javascript/commit/400d00ae972082a14fb8bfcdc119ec9f5998a037), [`400d00a`](https://github.com/clerk/javascript/commit/400d00ae972082a14fb8bfcdc119ec9f5998a037), [`b149473`](https://github.com/clerk/javascript/commit/b14947383b8cb57b26df23694da680530c50b5cd), [`688190c`](https://github.com/clerk/javascript/commit/688190ce55af9d709eff25cfd1fd40ddec2be1b8), [`400d00a`](https://github.com/clerk/javascript/commit/400d00ae972082a14fb8bfcdc119ec9f5998a037), [`400d00a`](https://github.com/clerk/javascript/commit/400d00ae972082a14fb8bfcdc119ec9f5998a037), [`529d99e`](https://github.com/clerk/javascript/commit/529d99e02219679236524b8e22b44e066608b757)]:
+  - @clerk/mosaic@0.16.0
+
 ## 7.11.0
 
 ### Minor Changes
