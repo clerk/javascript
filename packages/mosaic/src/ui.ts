@@ -29,6 +29,8 @@ export type { SwitcherProps } from './features/switcher/switcher';
 export { Switcher } from './features/switcher/switcher';
 export type { TaskChooseOrganizationProps } from './features/task-choose-organization/task-choose-organization';
 export { TaskChooseOrganization } from './features/task-choose-organization/task-choose-organization';
+export type { TaskResetPasswordProps } from './features/task-reset-password/task-reset-password';
+export { TaskResetPassword } from './features/task-reset-password/task-reset-password';
 export type { TaskSetupMFAProps } from './features/task-setup-mfa/task-setup-mfa';
 export { TaskSetupMFA } from './features/task-setup-mfa/task-setup-mfa';
 export type { UserAvatarProps } from './features/user-avatar/user-avatar';
