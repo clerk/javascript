@@ -52,6 +52,7 @@ export const useFieldOTP: UseFieldOTP = params => {
   const codeControlState = useFormControl(id, '');
   const codeControl = useCodeControl(codeControlState);
   const status = useLoadingStatus();
+  const submission = React.useRef<{ inFlight: string | null; queued: string | null }>({ inFlight: null, queued: null });
 
   const resolve = async (param: any) => {
     // TODO: Localize this
@@ -61,21 +62,51 @@ export const useFieldOTP: UseFieldOTP = params => {
   };
 
   const reject = async (err: any) => {
+    const { inFlight: failed, queued } = submission.current;
+    submission.current = { inFlight: null, queued: null };
     handleError(err, [codeControlState], card.setError);
     status.setIdle();
+    if (queued !== null && queued !== failed) {
+      submit(queued);
+      return;
+    }
     await sleep(750);
     codeControl.reset();
   };
 
-  codeControl.onCodeEntryFinished(code => {
+  const submit = (code: string) => {
+    submission.current = { inFlight: code, queued: null };
     status.setLoading();
     codeControlState.clearFeedback();
     paramsOnCodeEntryFinished(code, resolve, reject);
+  };
+
+  React.useLayoutEffect(() => {
+    codeControl.onCodeEntryFinished(code => {
+      if (submission.current.inFlight !== null) {
+        submission.current.queued = code;
+        return;
+      }
+      submit(code);
+    });
   });
 
   const onFakeContinue = () => {
-    codeControlState.clearFeedback();
-    paramsOnCodeEntryFinished('', resolve, reject);
+    if (submission.current.inFlight !== null) {
+      return;
+    }
+
+    const code = codeControl.otpInputProps.values.filter(Boolean).join('');
+    if (code.length === codeControl.otpInputProps.length) {
+      return;
+    }
+
+    codeControlState.setError({
+      code: 'form_param_nil',
+      message: 'Enter code.',
+      longMessage: 'Enter code.',
+      meta: { paramName: id },
+    });
   };
 
   const onResendCode = useCallback<React.MouseEventHandler<HTMLButtonElement>>(
@@ -164,16 +195,9 @@ export const OTPResendButton = () => {
 };
 
 export const OTPCodeControl = () => {
-  const [disabled, setDisabled] = React.useState(false);
   const { otpControl, isLoading, isDisabled } = useOTPInputContext();
   const { autoFocus: optionAutoFocus } = useAppearance().parsedOptions;
-  const { feedback, values, setValues, feedbackType, length } = otpControl.otpInputProps;
-
-  React.useEffect(() => {
-    if (feedback) {
-      setDisabled(true);
-    }
-  }, [feedback]);
+  const { values, setValues, feedbackType, length } = otpControl.otpInputProps;
 
   return (
     <Box
@@ -206,7 +230,7 @@ export const OTPCodeControl = () => {
                 // eslint-disable-next-line react/no-array-index-key
                 key={index}
                 elementDescriptor={descriptors.otpCodeFieldInput}
-                isDisabled={isDisabled || isLoading || disabled || feedbackType === 'success'}
+                isDisabled={isDisabled || isLoading || feedbackType === 'success'}
                 hasError={feedbackType === 'error'}
                 isSuccessfullyFilled={feedbackType === 'success'}
                 {...slot}

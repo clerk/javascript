@@ -5,6 +5,14 @@ import {
   EmailLinkErrorCodeStatus,
 } from '@clerk/shared/error';
 import { ERROR_CODES } from '@clerk/shared/internal/clerk-js/constants';
+import {
+  PASSWORD_CONFIRMATION_ERROR_STORAGE_ENTRY,
+  SafeLocalStorage,
+} from '@clerk/shared/internal/clerk-js/localStorage';
+import {
+  PASSWORD_CONFIRMATION_NOTICE_TTL,
+  PASSWORD_CONFIRMATION_SESSION_ENDED_PARAM,
+} from '@clerk/shared/internal/clerk-js/passwordConfirmation';
 import type {
   ActiveSessionResource,
   PendingSessionResource,
@@ -259,6 +267,41 @@ describe('Clerk singleton', () => {
         await sut.load();
         await sut.setActive({ session: mockSession as any as ActiveSessionResource });
         expect(mockSession.touch).toHaveBeenCalledWith({ intent: 'select_session' });
+      });
+
+      it('sets a session id active after reloading a client that does not list it yet', async () => {
+        mockSession.touch.mockReturnValue(Promise.resolve());
+        const client = {
+          sessions: [] as (typeof mockSession)[],
+          signedInSessions: [] as (typeof mockSession)[],
+          reload: vi.fn(),
+        };
+        client.reload.mockImplementation(() => {
+          client.sessions = [mockSession];
+          client.signedInSessions = [mockSession];
+          return Promise.resolve(client);
+        });
+        mockClientFetch.mockReturnValue(Promise.resolve(client));
+
+        const sut = new Clerk(productionPublishableKey);
+        await sut.load();
+        await sut.setActive({ session: mockSession.id });
+
+        expect(client.reload).toHaveBeenCalledTimes(1);
+        expect(sut.session).toBe(mockSession);
+      });
+
+      it('does not reload the client when it lists the session id', async () => {
+        mockSession.touch.mockReturnValue(Promise.resolve());
+        const client = { sessions: [mockSession], signedInSessions: [mockSession], reload: vi.fn() };
+        mockClientFetch.mockReturnValue(Promise.resolve(client));
+
+        const sut = new Clerk(productionPublishableKey);
+        await sut.load();
+        await sut.setActive({ session: mockSession.id });
+
+        expect(client.reload).not.toHaveBeenCalled();
+        expect(sut.session).toBe(mockSession);
       });
 
       it('mounts OAuthConsent when mounted while navigating to redirectUrl', async () => {
@@ -1095,6 +1138,47 @@ describe('Clerk singleton', () => {
           expect(sut.status).toBe('degraded');
         });
 
+        describe('when the initial requests stall', () => {
+          beforeEach(() => {
+            vi.useFakeTimers();
+          });
+
+          afterEach(() => {
+            vi.useRealTimers();
+          });
+
+          it('aborts them and falls back to the cached resources', async () => {
+            const clientInstance = { fetch: mockClientFetch, signedInSessions: [] };
+            vi.mocked(Client.getOrCreateInstance)
+              .mockReturnValueOnce(clientInstance as any)
+              .mockReturnValueOnce(clientInstance as any);
+            mockEnvironmentFetch.mockReturnValueOnce(new Promise(() => {}));
+
+            const sut = new Clerk(productionPublishableKey);
+            sut.__internal_getCachedResources = vi.fn(() => Promise.resolve({ client: null, environment: null }));
+            let settled = false;
+            void sut.load({ standardBrowser: false }).finally(() => (settled = true));
+            await vi.advanceTimersByTimeAsync(7_000);
+
+            expect(settled).toBe(true);
+            expect(sut.status).toBe('degraded');
+            expect(mockEnvironmentFetch).toHaveBeenCalledWith(
+              expect.objectContaining({ abortSignal: expect.objectContaining({ aborted: true }) }),
+            );
+          });
+
+          it('keeps waiting for them when there is no cached-resources fallback', async () => {
+            mockEnvironmentFetch.mockReturnValueOnce(new Promise(() => {}));
+
+            const sut = new Clerk(productionPublishableKey);
+            let settled = false;
+            void sut.load({ standardBrowser: false }).finally(() => (settled = true));
+            await vi.advanceTimersByTimeAsync(60_000);
+
+            expect(settled).toBe(false);
+          });
+        });
+
         it('does not fall back to the cached resources on a 4xx API response', async () => {
           const error = new ClerkAPIResponseError('Bad Request', { data: [], status: 400 });
           mockClientFetch.mockRejectedValue(error);
@@ -1105,6 +1189,172 @@ describe('Clerk singleton', () => {
 
           expect(sut.__internal_getCachedResources).not.toHaveBeenCalled();
         });
+      });
+
+      describe('__internal_reloadInitialResources after a failed load', () => {
+        const unsupportedAppVersion = () =>
+          new ClerkAPIResponseError('Unsupported app version', { data: [], status: 403 });
+
+        const loadFailingSut = async () => {
+          const sut = new Clerk(productionPublishableKey);
+          mockClientFetch.mockRejectedValueOnce(unsupportedAppVersion());
+          await expect(sut.load({ standardBrowser: false })).rejects.toBeInstanceOf(ClerkAPIResponseError);
+          const statuses: string[] = [];
+          sut.on('status', status => statuses.push(status));
+          return { sut, statuses };
+        };
+
+        it('finishes loading the same instance once the reload succeeds', async () => {
+          const { sut, statuses } = await loadFailingSut();
+          const client = { signedInSessions: [] };
+          mockClientFetch.mockResolvedValueOnce(client);
+
+          await sut.__internal_reloadInitialResources();
+
+          expect(sut.status).toBe('ready');
+          expect(sut.loaded).toBe(true);
+          expect(sut.client).toBe(client);
+          expect(statuses).toEqual(['ready']);
+        });
+
+        it('stays failed while the reload is rejected, and finishes on a later reload', async () => {
+          const { sut, statuses } = await loadFailingSut();
+          mockClientFetch.mockRejectedValueOnce(unsupportedAppVersion());
+
+          await expect(sut.__internal_reloadInitialResources()).rejects.toBeInstanceOf(ClerkAPIResponseError);
+          expect(sut.status).toBe('error');
+
+          mockClientFetch.mockResolvedValueOnce({ signedInSessions: [] });
+          await sut.__internal_reloadInitialResources();
+
+          expect(sut.status).toBe('ready');
+          expect(statuses).toEqual(['ready']);
+        });
+
+        it('rejects a stalled reload with a network error', async () => {
+          vi.useFakeTimers();
+          try {
+            const { sut } = await loadFailingSut();
+            mockClientFetch.mockReturnValueOnce(new Promise(() => {}));
+
+            let error: unknown;
+            void sut.__internal_reloadInitialResources().catch(e => (error = e));
+            await vi.advanceTimersByTimeAsync(7_000);
+
+            expect(error).toMatchObject({ code: 'network_error' });
+            expect(sut.status).toBe('error');
+          } finally {
+            vi.useRealTimers();
+          }
+        });
+
+        it('finishes loading once when reloads overlap', async () => {
+          const { sut, statuses } = await loadFailingSut();
+          mockClientFetch.mockResolvedValue({ signedInSessions: [] });
+
+          await Promise.all([sut.__internal_reloadInitialResources(), sut.__internal_reloadInitialResources()]);
+
+          expect(sut.status).toBe('ready');
+          expect(statuses).toEqual(['ready']);
+        });
+
+        it('finishes a load that fails after a reload succeeded while it was running', async () => {
+          const sut = new Clerk(productionPublishableKey);
+          const firstClientFetch = createDeferredPromise();
+          const client = { signedInSessions: [] };
+          mockClientFetch.mockReturnValueOnce(firstClientFetch.promise).mockResolvedValueOnce(client);
+          const statuses: string[] = [];
+          sut.on('status', status => statuses.push(status));
+
+          const load = sut.load({ standardBrowser: false });
+          await sut.__internal_reloadInitialResources();
+          expect(sut.status).toBe('loading');
+
+          firstClientFetch.reject(unsupportedAppVersion());
+          await expect(load).resolves.toBeUndefined();
+          expect(sut.status).toBe('ready');
+          expect(sut.client).toBe(client);
+          expect(statuses.filter(status => status === 'ready')).toHaveLength(1);
+          expect(statuses).not.toContain('error');
+        });
+
+        it('lets a load fail when no reload succeeded while it was running', async () => {
+          const sut = new Clerk(productionPublishableKey);
+          const firstClientFetch = createDeferredPromise();
+          mockClientFetch.mockReturnValueOnce(firstClientFetch.promise).mockRejectedValueOnce(unsupportedAppVersion());
+
+          const load = sut.load({ standardBrowser: false });
+          await expect(sut.__internal_reloadInitialResources()).rejects.toBeInstanceOf(ClerkAPIResponseError);
+
+          firstClientFetch.reject(unsupportedAppVersion());
+          await expect(load).rejects.toBeInstanceOf(ClerkAPIResponseError);
+          expect(sut.status).toBe('error');
+        });
+
+        it('finishes a load that failed while the reload was running', async () => {
+          const sut = new Clerk(productionPublishableKey);
+          const firstClientFetch = createDeferredPromise();
+          const reloadClientFetch = createDeferredPromise();
+          mockClientFetch.mockReturnValueOnce(firstClientFetch.promise).mockReturnValueOnce(reloadClientFetch.promise);
+
+          const load = sut.load({ standardBrowser: false });
+          const reload = sut.__internal_reloadInitialResources();
+          firstClientFetch.reject(unsupportedAppVersion());
+          await expect(load).rejects.toBeInstanceOf(ClerkAPIResponseError);
+          expect(sut.status).toBe('error');
+
+          reloadClientFetch.resolve({ signedInSessions: [] });
+          await reload;
+
+          expect(sut.status).toBe('ready');
+        });
+
+        it('does not report ready again after a load that succeeded', async () => {
+          const sut = new Clerk(productionPublishableKey);
+          mockClientFetch.mockResolvedValue({ signedInSessions: [] });
+          await sut.load({ standardBrowser: false });
+          const statuses: string[] = [];
+          sut.on('status', status => statuses.push(status));
+
+          await sut.__internal_reloadInitialResources();
+
+          expect(sut.status).toBe('ready');
+          expect(statuses).toEqual([]);
+        });
+      });
+    });
+
+    describe('__internal_reloadInitialResources after a failed standard browser load', () => {
+      const unsupportedAppVersion = () =>
+        new ClerkAPIResponseError('Unsupported app version', { data: [], status: 403 });
+
+      it('does not finish the failed load', async () => {
+        const sut = new Clerk(productionPublishableKey);
+        mockClientFetch.mockRejectedValueOnce(unsupportedAppVersion());
+        await expect(sut.load()).rejects.toBeInstanceOf(ClerkAPIResponseError);
+        const statuses: string[] = [];
+        sut.on('status', status => statuses.push(status));
+        mockClientFetch.mockResolvedValueOnce({ signedInSessions: [] });
+
+        await sut.__internal_reloadInitialResources();
+
+        expect(sut.status).toBe('error');
+        expect(statuses).toEqual([]);
+      });
+
+      it('does not finish a load that fails after a reload succeeded during it', async () => {
+        const sut = new Clerk(productionPublishableKey);
+        const loadClientFetch = createDeferredPromise();
+        mockClientFetch.mockReturnValueOnce(loadClientFetch.promise);
+
+        const load = sut.load();
+        await vi.waitFor(() => expect(mockClientFetch).toHaveBeenCalledTimes(1));
+        mockClientFetch.mockResolvedValueOnce({ signedInSessions: [] });
+        await sut.__internal_reloadInitialResources();
+        loadClientFetch.reject(unsupportedAppVersion());
+
+        await expect(load).rejects.toBeInstanceOf(ClerkAPIResponseError);
+        expect(sut.status).toBe('error');
       });
     });
   });
@@ -1273,6 +1523,7 @@ describe('Clerk singleton', () => {
   describe('.signOut()', () => {
     const mockClientDestroy = vi.fn();
     const mockClientRemoveSessions = vi.fn();
+    const mockClientSignOut = vi.fn();
     const mockSession1 = { id: '1', remove: vi.fn(), status: 'active', user: {}, getToken: vi.fn() };
     const mockSession2 = { id: '2', remove: vi.fn(), status: 'active', user: {}, getToken: vi.fn() };
     const mockSession3 = { id: '3', remove: vi.fn(), status: 'pending', user: {}, getToken: vi.fn() };
@@ -1287,9 +1538,334 @@ describe('Clerk singleton', () => {
     beforeEach(() => {
       mockClientDestroy.mockReset();
       mockClientRemoveSessions.mockReset();
+      mockClientSignOut.mockReset();
+      vi.mocked(Client.isClientResource).mockReturnValue(false);
       mockSession1.remove.mockReset();
       mockSession2.remove.mockReset();
       mockSession3.remove.mockReset();
+    });
+
+    describe('satellite sign-out', () => {
+      beforeEach(() => {
+        Object.defineProperty(window, 'location', { value: new URL('https://satellite.test') });
+        vi.mocked(Client.isClientResource).mockReturnValue(true);
+        mockClientSignOut.mockResolvedValue({ signOutUrl: 'https://primary.test/v1/client/sign_out' });
+        mockClientFetch.mockResolvedValue({
+          ...clientTouchDefaults,
+          cookieExpiresAt: new Date(Date.now() + 300 * 24 * 60 * 60 * 1000),
+          signedInSessions: [mockSession1, mockSession2],
+          sessions: [mockSession1, mockSession2],
+          destroy: mockClientDestroy,
+          removeSessions: mockClientRemoveSessions,
+          __internal_signOut: mockClientSignOut,
+        });
+      });
+
+      it('uses the backend URL even with a long-lived cookie', async () => {
+        const sut = new Clerk(productionPublishableKey, { domain: 'satellite.test' });
+        sut.navigate = vi.fn();
+        await sut.load({ isSatellite: true });
+        await sut.signOut({ redirectUrl: '/after-sign-out?tab=security#settings' });
+
+        expect(mockClientSignOut).toHaveBeenCalledWith({
+          redirectUrl: 'https://satellite.test/after-sign-out?tab=security#settings',
+        });
+        expect(sut.navigate).toHaveBeenCalledExactlyOnceWith('https://primary.test/v1/client/sign_out');
+        expect(mockClientRemoveSessions).not.toHaveBeenCalled();
+        expect(mockClientDestroy).not.toHaveBeenCalled();
+      });
+
+      it.each([false, true])(
+        'does not request repair when persistence is disabled and callback=%s',
+        async withCallback => {
+          const callback = withCallback ? vi.fn() : undefined;
+          const sut = new Clerk(productionPublishableKey, { domain: 'satellite.test' });
+          sut.navigate = vi.fn();
+          await sut.load({ isSatellite: true, experimental: { persistClient: false } });
+          const options = { __internal_satelliteSignOutRedirectUrl: 'https://satellite.test/signed-out' };
+          await (callback ? sut.signOut(callback, options) : sut.signOut(options));
+
+          expect(mockClientDestroy).toHaveBeenCalledOnce();
+          expect(mockClientSignOut).not.toHaveBeenCalled();
+          expect(mockClientRemoveSessions).not.toHaveBeenCalled();
+          if (callback) {
+            expect(callback).toHaveBeenCalledExactlyOnceWith();
+            expect(sut.navigate).not.toHaveBeenCalled();
+          } else {
+            expect(sut.navigate).toHaveBeenCalledExactlyOnceWith('/');
+          }
+        },
+      );
+
+      it.each(['http://satellite.test/signed-out', 'my-app://signed-out', 'https://user:password@satellite.test/'])(
+        'keeps unsupported destination %s on the existing sign-out path',
+        async redirectUrl => {
+          const sut = new Clerk(productionPublishableKey, { domain: 'satellite.test' });
+          sut.navigate = vi.fn();
+          await sut.load({ isSatellite: true });
+          await sut.signOut({ redirectUrl });
+
+          expect(mockClientRemoveSessions).toHaveBeenCalledOnce();
+          expect(mockClientSignOut).not.toHaveBeenCalled();
+          expect(sut.navigate).toHaveBeenCalledExactlyOnceWith(redirectUrl);
+        },
+      );
+
+      it.each([true, false])(
+        'removes sessions before malformed destination navigation fails with persistClient=%s',
+        async persistClient => {
+          const error = new TypeError('Invalid navigation URL');
+          const sut = new Clerk(productionPublishableKey, { domain: 'satellite.test' });
+          sut.navigate = vi.fn().mockRejectedValue(error);
+          await sut.load({ isSatellite: true, experimental: { persistClient } });
+          await expect(sut.signOut({ redirectUrl: 'https://' })).rejects.toBe(error);
+
+          expect(persistClient ? mockClientRemoveSessions : mockClientDestroy).toHaveBeenCalledOnce();
+          expect(mockClientSignOut).not.toHaveBeenCalled();
+          expect(sut.navigate).toHaveBeenCalledExactlyOnceWith('https://');
+        },
+      );
+
+      it.each([true, false])(
+        'preserves callbacks with malformed redirect options and persistClient=%s',
+        async persistClient => {
+          const callback = vi.fn();
+          const sut = new Clerk(productionPublishableKey, { domain: 'satellite.test' });
+          sut.navigate = vi.fn();
+          await sut.load({ isSatellite: true, experimental: { persistClient } });
+          await sut.signOut(callback, {
+            redirectUrl: 'https://',
+            __internal_satelliteSignOutRedirectUrl: 'https://',
+          });
+
+          expect(persistClient ? mockClientRemoveSessions : mockClientDestroy).toHaveBeenCalledOnce();
+          expect(mockClientSignOut).not.toHaveBeenCalled();
+          expect(callback).toHaveBeenCalledExactlyOnceWith();
+          expect(sut.navigate).not.toHaveBeenCalled();
+        },
+      );
+
+      it('prefers the backend URL over a cookie refresh', async () => {
+        const client = await mockClientFetch();
+        client.isEligibleForTouch = () => true;
+        const sut = new Clerk(productionPublishableKey, { domain: 'satellite.test' });
+        sut.navigate = vi.fn();
+        await sut.load({ isSatellite: true });
+        await sut.signOut();
+
+        expect(sut.navigate).toHaveBeenCalledExactlyOnceWith('https://primary.test/v1/client/sign_out');
+      });
+
+      it('keeps the existing redirect when an older backend omits the URL', async () => {
+        mockClientSignOut.mockResolvedValue({});
+        const sut = new Clerk(productionPublishableKey, { domain: 'satellite.test' });
+        sut.navigate = vi.fn();
+        await sut.load({ isSatellite: true });
+        await sut.signOut({ redirectUrl: '/after?tab=security#settings' });
+
+        expect(sut.navigate).toHaveBeenCalledExactlyOnceWith('/after?tab=security#settings');
+      });
+
+      it('keeps the cookie refresh fallback when an older backend omits the URL', async () => {
+        mockClientSignOut.mockResolvedValue({});
+        const client = await mockClientFetch();
+        client.isEligibleForTouch = () => true;
+        const sut = new Clerk(productionPublishableKey, { domain: 'satellite.test' });
+        sut.navigate = vi.fn();
+        await sut.load({ isSatellite: true });
+        await sut.signOut();
+
+        expect(sut.navigate).toHaveBeenCalledExactlyOnceWith('https://clerk.example.com/v1/client/touch');
+      });
+
+      it.each([true, false])(
+        'completes local sign-out after a network error with persistClient=%s',
+        async persistClient => {
+          (persistClient ? mockClientSignOut : mockClientDestroy).mockRejectedValue(
+            new ClerkRuntimeError('Offline', { code: 'network_error' }),
+          );
+          const sut = new Clerk(productionPublishableKey, { domain: 'satellite.test' });
+          sut.navigate = vi.fn();
+          await sut.load({ isSatellite: true, experimental: { persistClient } });
+          await expect(sut.signOut()).resolves.toBeUndefined();
+
+          expect(sut.session).toBeNull();
+          expect(sut.navigate).toHaveBeenCalledExactlyOnceWith('/');
+        },
+      );
+
+      it('repairs a built-in callback sign-out', async () => {
+        const callback = vi.fn();
+        const sut = new Clerk(productionPublishableKey, { domain: 'satellite.test' });
+        sut.navigate = vi.fn();
+        await sut.load({ isSatellite: true });
+        await sut.signOut(callback, {
+          __internal_satelliteSignOutRedirectUrl: 'https://satellite.test/signed-out?tab=security#settings',
+        });
+
+        expect(mockClientSignOut).toHaveBeenCalledExactlyOnceWith({
+          redirectUrl: 'https://satellite.test/signed-out?tab=security#settings',
+        });
+        expect(sut.navigate).toHaveBeenCalledExactlyOnceWith('https://primary.test/v1/client/sign_out');
+        expect(callback).not.toHaveBeenCalled();
+      });
+
+      it.each([
+        undefined,
+        '',
+        '/relative',
+        'not a URL',
+        'https://',
+        'javascript:alert(1)',
+        'http://primary.test/repair',
+      ])('preserves the original callback when the repair URL is %s', async signOutUrl => {
+        mockClientSignOut.mockResolvedValue({ signOutUrl });
+        const client = await mockClientFetch();
+        client.isEligibleForTouch = () => true;
+        const callback = vi.fn();
+        const sut = new Clerk(productionPublishableKey, { domain: 'satellite.test' });
+        sut.navigate = vi.fn();
+        await sut.load({ isSatellite: true });
+        await sut.signOut(callback, {
+          __internal_satelliteSignOutRedirectUrl: 'https://satellite.test/signed-out',
+        });
+
+        expect(mockClientSignOut).toHaveBeenCalledOnce();
+        expect(callback).toHaveBeenCalledExactlyOnceWith();
+        expect(sut.navigate).not.toHaveBeenCalled();
+        expect(mockClientRemoveSessions).not.toHaveBeenCalled();
+      });
+
+      it('propagates the original callback rejection without retrying sign-out', async () => {
+        mockClientSignOut.mockResolvedValue({});
+        const error = new Error('Callback failed');
+        const callback = vi.fn().mockRejectedValue(error);
+        const sut = new Clerk(productionPublishableKey, { domain: 'satellite.test' });
+        sut.navigate = vi.fn();
+        await sut.load({ isSatellite: true });
+        await expect(
+          sut.signOut(callback, {
+            __internal_satelliteSignOutRedirectUrl: 'https://satellite.test/signed-out',
+          }),
+        ).rejects.toBe(error);
+
+        expect(callback).toHaveBeenCalledExactlyOnceWith();
+        expect(mockClientSignOut).toHaveBeenCalledOnce();
+        expect(mockClientRemoveSessions).not.toHaveBeenCalled();
+        expect(sut.navigate).not.toHaveBeenCalled();
+      });
+
+      it('preserves the callback after a repair request network error', async () => {
+        mockClientSignOut.mockRejectedValue(new ClerkRuntimeError('Offline', { code: 'network_error' }));
+        const callback = vi.fn();
+        const sut = new Clerk(productionPublishableKey, { domain: 'satellite.test' });
+        sut.navigate = vi.fn();
+        await sut.load({ isSatellite: true });
+        await sut.signOut(callback, { __internal_satelliteSignOutRedirectUrl: 'https://satellite.test/signed-out' });
+
+        expect(callback).toHaveBeenCalledExactlyOnceWith();
+        expect(mockClientSignOut).toHaveBeenCalledOnce();
+        expect(mockClientRemoveSessions).not.toHaveBeenCalled();
+        expect(sut.navigate).not.toHaveBeenCalled();
+      });
+
+      it('preserves a custom callback with redirect options and an expiring cookie', async () => {
+        const client = await mockClientFetch();
+        client.isEligibleForTouch = () => true;
+        const callback = vi.fn();
+        const sut = new Clerk(productionPublishableKey, { domain: 'satellite.test' });
+        sut.navigate = vi.fn();
+        await sut.load({ isSatellite: true });
+        await sut.signOut(callback, { redirectUrl: '/signed-out' });
+
+        expect(callback).toHaveBeenCalledExactlyOnceWith();
+        expect(mockClientSignOut).not.toHaveBeenCalled();
+        expect(mockClientRemoveSessions).toHaveBeenCalledOnce();
+        expect(sut.navigate).not.toHaveBeenCalled();
+      });
+
+      it('keeps sign-out working when an older client resource has no repair method', async () => {
+        const client = await mockClientFetch();
+        delete client.__internal_signOut;
+        vi.mocked(Client.isClientResource).mockReturnValue(false);
+        const sut = new Clerk(productionPublishableKey, { domain: 'satellite.test' });
+        sut.navigate = vi.fn();
+        await sut.load({ isSatellite: true });
+        await sut.signOut({ redirectUrl: '/signed-out' });
+
+        expect(mockClientRemoveSessions).toHaveBeenCalledOnce();
+        expect(sut.navigate).toHaveBeenCalledExactlyOnceWith('/signed-out');
+      });
+
+      it('preserves arbitrary callbacks without opting in', async () => {
+        const callback = vi.fn();
+        const sut = new Clerk(productionPublishableKey, { domain: 'satellite.test' });
+        sut.navigate = vi.fn();
+        await sut.load({ isSatellite: true });
+        await sut.signOut(callback);
+
+        expect(callback).toHaveBeenCalledExactlyOnceWith();
+        expect(mockClientSignOut).not.toHaveBeenCalled();
+        expect(mockClientRemoveSessions).toHaveBeenCalledOnce();
+        expect(sut.navigate).not.toHaveBeenCalled();
+      });
+
+      it('does not opt in on a primary domain', async () => {
+        const sut = new Clerk(productionPublishableKey);
+        sut.navigate = vi.fn();
+        await sut.load();
+        await sut.signOut();
+
+        expect(mockClientSignOut).not.toHaveBeenCalled();
+        expect(mockClientRemoveSessions).toHaveBeenCalledOnce();
+        expect(sut.navigate).toHaveBeenCalledExactlyOnceWith('/');
+      });
+
+      it('does not opt in for a nonstandard browser', async () => {
+        const sut = new Clerk(productionPublishableKey, { domain: 'satellite.test' });
+        sut.navigate = vi.fn();
+        await sut.load({ isSatellite: true, standardBrowser: false });
+        await sut.signOut();
+
+        expect(mockClientSignOut).not.toHaveBeenCalled();
+        expect(mockClientRemoveSessions).toHaveBeenCalledOnce();
+        expect(sut.navigate).toHaveBeenCalledExactlyOnceWith('/');
+      });
+
+      it('does not opt in for development satellites', async () => {
+        const sut = new Clerk(developmentPublishableKey, { domain: 'satellite.test' });
+        sut.navigate = vi.fn();
+        await sut.load({ isSatellite: true, signInUrl: 'https://primary.test/sign-in' });
+        await sut.signOut();
+
+        expect(mockClientSignOut).not.toHaveBeenCalled();
+        expect(mockClientRemoveSessions).toHaveBeenCalledOnce();
+        expect(sut.navigate).toHaveBeenCalledExactlyOnceWith('/');
+      });
+
+      it('keeps targeted multisession removal on a satellite', async () => {
+        const sut = new Clerk(productionPublishableKey, { domain: 'satellite.test' });
+        sut.navigate = vi.fn();
+        await sut.load({ isSatellite: true });
+        await sut.signOut({ sessionId: '1' });
+
+        expect(mockClientSignOut).not.toHaveBeenCalled();
+        expect(mockSession1.remove).toHaveBeenCalledOnce();
+        expect(sut.navigate).toHaveBeenCalledExactlyOnceWith('/');
+      });
+
+      mockNativeRuntime(() => {
+        it('does not opt in for native runtimes', async () => {
+          const sut = new Clerk(productionPublishableKey, { domain: 'satellite.test' });
+          sut.navigate = vi.fn();
+          await sut.load({ isSatellite: true, standardBrowser: false });
+          await sut.signOut();
+
+          expect(mockClientSignOut).not.toHaveBeenCalled();
+          expect(mockClientRemoveSessions).toHaveBeenCalledOnce();
+          expect(sut.navigate).toHaveBeenCalledExactlyOnceWith('/');
+        });
+      });
     });
 
     it('has no effect if called when no sessions exist', async () => {
@@ -1781,6 +2357,136 @@ describe('Clerk singleton', () => {
       await waitFor(() => {
         expect(mockSignUpCreate).toHaveBeenCalledWith({ transfer: true, unsafeMetadata });
         expect(mockSetActive).toHaveBeenCalled();
+      });
+    });
+
+    describe('when called again while a callback is in flight', () => {
+      const loadTransferableClerk = async () => {
+        mockEnvironmentFetch.mockReturnValue(
+          Promise.resolve({
+            authConfig: {},
+            userSettings: mockUserSettings,
+            displayConfig: mockDisplayConfig,
+            isSingleSession: () => false,
+            isProduction: () => false,
+            isDevelopmentOrStaging: () => true,
+            onWindowLocationHost: () => false,
+          }),
+        );
+
+        mockClientFetch.mockReturnValue(
+          Promise.resolve({
+            signedInSessions: [],
+            signIn: new SignIn({
+              status: 'needs_identifier',
+              first_factor_verification: {
+                status: 'transferable',
+                strategy: 'oauth_google',
+                external_verification_redirect_url: '',
+                error: {
+                  code: 'external_account_not_found',
+                  long_message: 'The External Account was not found.',
+                  message: 'Invalid external account',
+                },
+              },
+              second_factor_verification: null,
+              identifier: '',
+              user_data: null,
+              created_session_id: null,
+              created_user_id: null,
+            } as any as SignInJSON),
+            signUp: new SignUp(null),
+          }),
+        );
+
+        const sut = new Clerk(productionPublishableKey);
+        await sut.load(mockedLoadOptions);
+        if (!sut.client) {
+          fail('we should always have a client');
+        }
+        sut.setActive = vi.fn();
+        return sut;
+      };
+
+      it('transfers once and resolves both callers', async () => {
+        const sut = await loadTransferableClerk();
+        let resolveTransfer: (value: unknown) => void = () => {};
+        const mockSignUpCreate = vi.fn().mockReturnValue(
+          new Promise(resolve => {
+            resolveTransfer = resolve;
+          }),
+        );
+        sut.client!.signUp.create = mockSignUpCreate;
+
+        const first = sut.handleRedirectCallback();
+        const second = sut.handleRedirectCallback();
+        resolveTransfer({ status: 'complete', createdSessionId: '123' });
+        await Promise.all([first, second]);
+
+        expect(mockSignUpCreate).toHaveBeenCalledTimes(1);
+        expect(sut.setActive).toHaveBeenCalledTimes(1);
+      });
+
+      it('rejects both callers when the transfer fails', async () => {
+        const sut = await loadTransferableClerk();
+        const error = new Error('transfer failed');
+        const mockSignUpCreate = vi.fn().mockRejectedValue(error);
+        sut.client!.signUp.create = mockSignUpCreate;
+
+        const first = sut.handleRedirectCallback();
+        const second = sut.handleRedirectCallback();
+
+        await expect(first).rejects.toBe(error);
+        await expect(second).rejects.toBe(error);
+        expect(mockSignUpCreate).toHaveBeenCalledTimes(1);
+      });
+
+      it.each([
+        ['succeeded', () => Promise.resolve({ status: 'complete', createdSessionId: '123' })],
+        ['failed', () => Promise.reject(new Error('transfer failed'))],
+      ])('runs a later call once the previous one has %s', async (_, transfer) => {
+        const sut = await loadTransferableClerk();
+        const mockSignUpCreate = vi.fn().mockImplementation(transfer);
+        sut.client!.signUp.create = mockSignUpCreate;
+
+        await sut.handleRedirectCallback().catch(() => {});
+        await sut.handleRedirectCallback().catch(() => {});
+
+        expect(mockSignUpCreate).toHaveBeenCalledTimes(2);
+      });
+
+      it('ignores the params and customNavigate of a call that joins a running one', async () => {
+        const sut = await loadTransferableClerk();
+        const mockSignUpCreate = vi.fn();
+        sut.client!.signUp.create = mockSignUpCreate;
+        const firstNavigate = vi.fn().mockResolvedValue(undefined);
+        const secondNavigate = vi.fn().mockResolvedValue(undefined);
+
+        const first = sut.handleRedirectCallback({ transferable: false }, firstNavigate);
+        const second = sut.handleRedirectCallback({}, secondNavigate);
+        await Promise.all([first, second]);
+
+        expect(firstNavigate).toHaveBeenCalledTimes(1);
+        expect(secondNavigate).not.toHaveBeenCalled();
+        expect(mockSignUpCreate).not.toHaveBeenCalled();
+      });
+
+      it('does not make __internal_resumeAfterProtectCheck join a running call', async () => {
+        const sut = await loadTransferableClerk();
+        let resolveTransfer: (value: unknown) => void = () => {};
+        const mockSignUpCreate = vi.fn().mockReturnValue(
+          new Promise(resolve => {
+            resolveTransfer = resolve;
+          }),
+        );
+        sut.client!.signUp.create = mockSignUpCreate;
+
+        const callback = sut.handleRedirectCallback();
+        const resume = sut.__internal_resumeAfterProtectCheck();
+        resolveTransfer({ status: 'complete', createdSessionId: '123' });
+        await Promise.all([callback, resume]);
+
+        expect(mockSignUpCreate).toHaveBeenCalledTimes(2);
       });
     });
 
@@ -4391,6 +5097,133 @@ describe('Clerk singleton', () => {
     });
   });
 
+  describe('password confirmation sign-in redirects', () => {
+    beforeEach(() => window.localStorage.clear());
+    afterEach(() => window.localStorage.clear());
+
+    it('keeps the notice out of the sign-in URL and clears it when redirecting to another origin', async () => {
+      const sut = new Clerk(productionPublishableKey);
+      await sut.load({
+        signInUrl: 'https://accounts.example.com/sign-in?existing=value#/start',
+        allowedRedirectOrigins: ['https://app.example.com'],
+      });
+      const key = `${PASSWORD_CONFIRMATION_ERROR_STORAGE_ENTRY}:${sut.publishableKey}`;
+      const notice = `${sut.publishableKey}:${Date.now()}`;
+      SafeLocalStorage.setItem(key, notice, PASSWORD_CONFIRMATION_NOTICE_TTL);
+      const url = new URL(sut.buildSignInUrl({ redirectUrl: 'https://app.example.com/account' }));
+      expect(url.origin).toBe('https://accounts.example.com');
+      expect(url.searchParams.has(PASSWORD_CONFIRMATION_SESSION_ENDED_PARAM)).toBe(false);
+      expect(url.searchParams.get('existing')).toBe('value');
+      expect(SafeLocalStorage.getItem(key, null)).toBe(notice);
+      const navigate = vi.spyOn(sut, 'navigate').mockResolvedValue(undefined);
+      await sut.redirectToSignIn({ redirectUrl: 'https://app.example.com/account' });
+      expect(navigate).toHaveBeenCalledWith(url.href);
+      expect(SafeLocalStorage.getItem(key, null)).toBeNull();
+      navigate.mockRestore();
+    });
+
+    it('keeps the notice in local storage when redirecting to same-origin sign-in', async () => {
+      const sut = new Clerk(productionPublishableKey);
+      await sut.load({ signInUrl: `${window.location.origin}/sign-in` });
+      const key = `${PASSWORD_CONFIRMATION_ERROR_STORAGE_ENTRY}:${sut.publishableKey}`;
+      const notice = `${sut.publishableKey}:${Date.now()}`;
+      SafeLocalStorage.setItem(key, notice, PASSWORD_CONFIRMATION_NOTICE_TTL);
+      const navigate = vi.spyOn(sut, 'navigate').mockResolvedValue(undefined);
+      await sut.redirectToSignIn();
+      expect(new URL(navigate.mock.calls[0][0] as string).origin).toBe(window.location.origin);
+      expect(SafeLocalStorage.getItem(key, null)).toBe(notice);
+      navigate.mockRestore();
+    });
+
+    it.each(['initialization', 'activation'])(
+      'does not replay a direct-builder notice after session %s',
+      async mode => {
+        const sut = new Clerk(productionPublishableKey);
+        const options = { signInUrl: 'https://accounts.example.com/sign-in' };
+        await sut.load(options);
+        const key = `${PASSWORD_CONFIRMATION_ERROR_STORAGE_ENTRY}:${sut.publishableKey}`;
+        const otherKey = `${PASSWORD_CONFIRMATION_ERROR_STORAGE_ENTRY}:another_instance`;
+        const notice = `${sut.publishableKey}:${Date.now()}`;
+        SafeLocalStorage.setItem(key, notice, PASSWORD_CONFIRMATION_NOTICE_TTL);
+        SafeLocalStorage.setItem(otherKey, 'other-notice', PASSWORD_CONFIRMATION_NOTICE_TTL);
+
+        expect(SafeLocalStorage.getItem(key, null)).toBe(notice);
+
+        const session = {
+          id: 'session_new',
+          status: 'active',
+          user: { id: 'user_1' },
+          touch: vi.fn().mockResolvedValue(undefined),
+          getToken: vi.fn().mockResolvedValue('token_new'),
+          lastActiveToken: { getRawString: () => 'token_new' },
+        };
+        const client = { sessions: [session], signedInSessions: [session], lastActiveSessionId: session.id };
+        let returningClerk = sut;
+        if (mode === 'initialization') {
+          mockClientFetch.mockResolvedValue(client);
+          returningClerk = new Clerk(productionPublishableKey);
+          await returningClerk.load(options);
+        } else {
+          sut.updateClient(client as any);
+          expect(SafeLocalStorage.getItem(key, null)).toBe(notice);
+          await sut.setActive({ session: session.id });
+        }
+
+        expect(returningClerk.session?.id).toBe(session.id);
+        expect(SafeLocalStorage.getItem(key, null)).toBeNull();
+        expect(SafeLocalStorage.getItem(otherKey, null)).toBe('other-notice');
+      },
+    );
+  });
+
+  describe('__internal_handleSessionEnded', () => {
+    afterEach(() => {
+      (window as any).__internal_onAfterSetActive = null;
+    });
+
+    it.each([false, true])(
+      'preserves the notice and signs out when the response retains the active session: %s',
+      async retainsSession => {
+        const mockOnAfterSetActive = vi.fn().mockReturnValue(Promise.resolve());
+        (window as any).__internal_onAfterSetActive = mockOnAfterSetActive;
+        const eventBusSpy = vi.spyOn(eventBus, 'emit');
+        const mockSession = {
+          id: 'session_1',
+          status: 'active',
+          user: { id: 'user_1' },
+          lastActiveToken: { getRawString: () => 'token_1' },
+        };
+
+        const sut = new Clerk(productionPublishableKey);
+        sut.updateClient({ sessions: [mockSession], signedInSessions: [mockSession] } as any);
+        const key = `${PASSWORD_CONFIRMATION_ERROR_STORAGE_ENTRY}:${sut.publishableKey}`;
+        const updateClient = sut.updateClient;
+        const updateClientSpy = vi.spyOn(sut, 'updateClient').mockImplementation(client => {
+          expect(SafeLocalStorage.getItem(key, null)).toMatch(new RegExp(`^${sut.publishableKey}:\\d+$`));
+          updateClient(client);
+        });
+
+        await sut.__internal_handleSessionEnded({
+          sessions: retainsSession ? [mockSession] : [],
+          signedInSessions: retainsSession ? [mockSession] : [],
+        } as any);
+
+        expect(updateClientSpy).toHaveBeenCalledTimes(1);
+        expect(SafeLocalStorage.getItem(key, null)).toMatch(new RegExp(`^${sut.publishableKey}:\\d+$`));
+        const now = Date.now();
+        const nowSpy = vi.spyOn(Date, 'now').mockReturnValue(now + 5 * 60 * 1000 + 1);
+        expect(SafeLocalStorage.getItem(key, false)).toBe(false);
+        nowSpy.mockRestore();
+        updateClientSpy.mockRestore();
+
+        expect(sut.session).toBeNull();
+        expect(eventBusSpy).toHaveBeenCalledWith(events.UserSignOut, null);
+        expect(mockOnAfterSetActive).toHaveBeenCalled();
+        eventBusSpy.mockRestore();
+      },
+    );
+  });
+
   describe('__internal_attemptToEnableEnvironmentSetting', () => {
     afterEach(() => {
       mockEnvironmentFetch.mockReset();
@@ -4864,6 +5697,59 @@ describe('Clerk singleton', () => {
 
       await waitFor(() => {
         expect(handleUnauthenticated).toHaveBeenCalled();
+      });
+    });
+
+    describe('cross-tab client changes', () => {
+      class FakeBroadcastChannel {
+        static instances: FakeBroadcastChannel[] = [];
+        listeners: Array<(event: MessageEvent) => void> = [];
+        postMessage = vi.fn();
+        constructor() {
+          FakeBroadcastChannel.instances.push(this);
+        }
+        addEventListener(_type: string, listener: (event: MessageEvent) => void) {
+          this.listeners.push(listener);
+        }
+      }
+
+      beforeEach(() => {
+        FakeBroadcastChannel.instances = [];
+        vi.stubGlobal('BroadcastChannel', FakeBroadcastChannel);
+        vi.mocked(Client.markClientStale).mockClear();
+      });
+
+      afterEach(() => {
+        vi.unstubAllGlobals();
+      });
+
+      it('marks the client stale on a client-changed message from another tab', async () => {
+        const sut = new Clerk(productionPublishableKey);
+        await sut.load();
+
+        const channel = FakeBroadcastChannel.instances.at(-1)!;
+        channel.listeners.forEach(listener => listener({ data: { type: 'client-changed' } } as MessageEvent));
+
+        expect(Client.markClientStale).toHaveBeenCalledTimes(1);
+      });
+
+      it('posts client-changed to other tabs when the client changed', async () => {
+        const sut = new Clerk(productionPublishableKey);
+        await sut.load();
+
+        eventBus.emit(events.ClientChanged, null);
+
+        expect(FakeBroadcastChannel.instances.at(-1)!.postMessage).toHaveBeenCalledWith({ type: 'client-changed' });
+      });
+
+      it('does not throw when notifying other tabs fails', async () => {
+        const sut = new Clerk(productionPublishableKey);
+        await sut.load();
+        FakeBroadcastChannel.instances.at(-1)!.postMessage.mockImplementation(() => {
+          throw new Error('closed');
+        });
+
+        expect(() => eventBus.emit(events.ClientChanged, null)).not.toThrow();
       });
     });
 

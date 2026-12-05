@@ -25,7 +25,7 @@ import {
 } from './drawer-context';
 import type { DrawerHandle } from './drawer-handle';
 import { useDrawerDrag } from './use-drawer-drag';
-import { useRepositionInputs } from './use-reposition-inputs';
+import { useKeyboardOpen } from './use-keyboard-open';
 import { useSnapPoints } from './use-snap-points';
 
 export interface DrawerProps {
@@ -80,6 +80,7 @@ function DrawerInner(props: DrawerProps) {
   // Stable clock wrapper so the engine's handlers/effects don't churn when a test
   // passes a fresh `_now` each render.
   const nowRef = useRef(defaultNow);
+  // eslint-disable-next-line react/refs -- This ref holds an imperative resource or the latest callback outside React state.
   nowRef.current = props._now ?? defaultNow;
   const now = useCallback(() => nowRef.current(), []);
 
@@ -92,8 +93,10 @@ function DrawerInner(props: DrawerProps) {
   // Read via refs so the handle connection stays stable across renders even when
   // the consumer passes a fresh `onOpenChange` (which re-creates `setOpen`).
   const openRef = useRef(open);
+  // eslint-disable-next-line react/refs -- This ref holds an imperative resource or the latest callback outside React state.
   openRef.current = open;
   const setOpenRef = useRef(setOpen);
+  // eslint-disable-next-line react/refs -- This ref holds an imperative resource or the latest callback outside React state.
   setOpenRef.current = setOpen;
   useEffect(() => {
     if (!handle) {
@@ -156,6 +159,7 @@ function DrawerInner(props: DrawerProps) {
     setVar,
     setSwipe,
     open,
+    keyboardOpen: useKeyboardOpen(repositionInputs && open),
   });
 
   const drag = useDrawerDrag({
@@ -177,8 +181,6 @@ function DrawerInner(props: DrawerProps) {
   useEffect(() => {
     registerDrawerCssVars();
   }, []);
-
-  useRepositionInputs({ enabled: repositionInputs && open, popupRef });
 
   // Nested wiring: count open children (for the parent's stack vars) and notify
   // our own parent when this drawer opens/closes.
@@ -239,6 +241,7 @@ function DrawerInner(props: DrawerProps) {
       dismissible,
       handleOnly,
       autoFocus,
+      repositionInputs,
       snapPoints,
       activeSnapPointIndex: snap ? snap.activeIndex : -1,
       setActiveSnapPointIndex: snap ? snap.setActiveIndex : noopSetIndex,
@@ -264,6 +267,7 @@ function DrawerInner(props: DrawerProps) {
       dismissible,
       handleOnly,
       autoFocus,
+      repositionInputs,
       snapPoints,
       snap,
       onNested,

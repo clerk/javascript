@@ -1,16 +1,20 @@
 'use client';
 
-import { MosaicProvider, OrganizationSwitcher } from '@clerk/mosaic';
+import { UIProvider, OrganizationSwitcher } from '@clerk/nextjs/preview';
 
 export default function Page() {
   return (
-    <MosaicProvider>
+    <UIProvider
+      experimental={{ newProfiles: true }}
+      profile={{
+        organizationProfileProps: {
+          customPages: [{ label: 'Custom page', path: 'custom-page', content: <p>custom-page-content</p> }],
+        },
+      }}
+    >
       <OrganizationSwitcher
         customMenuItems={[{ id: 'custom-link', label: 'Custom link', href: '/custom/link-target' }]}
-        organizationProfileProps={{
-          customPages: [{ label: 'Custom page', path: 'custom-page', content: <p>custom-page-content</p> }],
-        }}
       />
-    </MosaicProvider>
+    </UIProvider>
   );
 }

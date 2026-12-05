@@ -13,10 +13,12 @@ export function OrganizationProfilePlaceholderPanelView({ page }: OrganizationPr
 
   return (
     <Panel.Root>
-      <Panel.Title>{title}</Panel.Title>
-      <EmptyState.Root>
-        <EmptyState.Label>{fill(m.placeholder, { page: title })}</EmptyState.Label>
-      </EmptyState.Root>
+      <Panel.Body>
+        <Panel.Title>{title}</Panel.Title>
+        <EmptyState.Root>
+          <EmptyState.Label>{fill(m.placeholder, { page: title })}</EmptyState.Label>
+        </EmptyState.Root>
+      </Panel.Body>
     </Panel.Root>
   );
 }

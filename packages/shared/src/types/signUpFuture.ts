@@ -66,6 +66,14 @@ export interface SignUpFutureCreateParams extends SignUpFutureAdditionalParams {
     | AppleIdTokenStrategy
     | PhoneCodeStrategy;
   /**
+   * The mechanism to use to send the code to `phoneNumber` when `strategy` is `'phone_code'`. The sign-up is created and the code is sent in the same request. Defaults to `'sms'`.
+   */
+  channel?: PhoneCodeChannel;
+  /**
+   * Optional per-attempt Slack workspace hint. Only supported with the `oauth_slack` strategy.
+   */
+  slackTeamIdHint?: string;
+  /**
    * The user's email address. Only supported if [Email address](https://clerk.com/docs/guides/configure/auth-strategies/sign-up-sign-in-options#email) is enabled in the instance settings. Keep in mind that the email address requires an extra verification process.
    */
   emailAddress?: string;
@@ -117,6 +125,10 @@ export interface SignUpFutureUpdateParams extends SignUpFutureAdditionalParams {
    * The user's username. Only supported if [username](https://clerk.com/docs/guides/configure/auth-strategies/sign-up-sign-in-options#username) is enabled in the instance settings.
    */
   username?: string;
+  /**
+   * The user's password. [Password](https://clerk.com/docs/guides/configure/auth-strategies/sign-up-sign-in-options#password) must be enabled in the instance settings.
+   */
+  password?: string;
 }
 
 /** @generateWithEmptyComment */
@@ -248,6 +260,10 @@ export interface SignUpFutureSSOParams extends SignUpFutureAdditionalParams {
    * The value to pass to the [OIDC prompt parameter](https://openid.net/specs/openid-connect-core-1_0.html#:~:text=prompt,reauthentication%20and%20consent.) in the generated OAuth redirect URL.
    */
   oidcPrompt?: string;
+  /**
+   * Optional per-attempt Slack workspace hint. Only supported with the `oauth_slack` strategy.
+   */
+  slackTeamIdHint?: string;
   /**
    * The identifier of the enterprise connection to target when using the `enterprise_sso` strategy.
    * @experimental

@@ -5,22 +5,26 @@ import {
   durationVars,
   easingVars,
   fontFamilyVars,
-  fontWeightVars,
   radiusVars,
   shadowVars,
   space,
   typeScaleVars,
 } from '../../tokens.stylex';
+import { inputGroupScope } from '../input-group/input-group.markers.stylex';
+
+const popupRadius = radiusVars['--cl-radius-xl'];
+const inset = space['1.5'];
+const itemRadius = `max(0px, calc(${popupRadius} - ${inset}))`;
 
 export const styles = stylex.create({
   positioner: {
     outline: 'none',
   },
   popup: {
-    borderRadius: radiusVars['--cl-radius-lg'],
+    borderRadius: popupRadius,
     outline: 'none',
     overflow: 'hidden',
-    backgroundColor: colorVars['--cl-color-background'],
+    backgroundColor: colorVars['--cl-color-surface'],
     boxShadow: shadowVars['--cl-shadow-md'],
     color: colorVars['--cl-color-foreground'],
     opacity: {
@@ -53,22 +57,21 @@ export const styles = stylex.create({
     minWidth: '12.5rem',
   },
   viewport: {
-    padding: space['1'],
+    padding: inset,
     gap: space['0.5'],
     display: 'flex',
     flexDirection: 'column',
     maxHeight: '16rem',
   },
   list: {
-    padding: space['1'],
+    padding: inset,
     gap: space['0.5'],
     display: 'flex',
     flexDirection: 'column',
     maxHeight: '16rem',
   },
-  option: {
-    borderRadius: radiusVars['--cl-radius-md'],
-    gap: space['2'],
+  item: {
+    borderRadius: itemRadius,
     outline: {
       default: 'none',
       '@media (forced-colors: active)': {
@@ -76,42 +79,53 @@ export const styles = stylex.create({
         ':is([data-active])': '2px solid CanvasText',
       },
     },
-    paddingInline: space['2'],
-    alignItems: 'center',
-    backgroundColor: {
-      default: 'transparent',
-      ':is([data-active])': `color-mix(in oklab, ${colorVars['--cl-color-neutral']} 4%, transparent)`,
-      '@media (hover: hover)': {
-        ':hover': `color-mix(in oklab, ${colorVars['--cl-color-neutral']} 4%, transparent)`,
-      },
-    },
-    cursor: {
-      default: 'pointer',
-      ':is([data-disabled])': 'not-allowed',
-    },
-    display: 'flex',
-    flexShrink: 0,
-    fontFamily: fontFamilyVars['--cl-font-family-sans'],
-    fontSize: typeScaleVars['--cl-text-sm-size'],
-    fontWeight: fontWeightVars['--cl-font-medium'],
-    opacity: {
-      default: 1,
-      ':is([data-disabled])': 0.5,
-    },
-    height: space['9'],
   },
   empty: {
-    paddingBlock: space['6'],
-    paddingInline: space['3'],
+    paddingBlock: {
+      default: space['6'],
+      ':empty': 0,
+    },
+    paddingInline: {
+      default: space['3'],
+      ':empty': 0,
+    },
     color: colorVars['--cl-color-foreground-secondary'],
     fontFamily: fontFamilyVars['--cl-font-family-sans'],
     fontSize: typeScaleVars['--cl-text-sm-size'],
+    position: {
+      default: null,
+      ':empty': 'absolute',
+    },
     textAlign: 'center',
   },
-  indicator: {
-    alignItems: 'center',
-    display: 'inline-flex',
+  detail: {
+    color: colorVars['--cl-color-foreground-secondary'],
     flexShrink: 0,
-    marginInlineStart: 'auto',
+    fontVariantNumeric: 'tabular-nums',
+    whiteSpace: 'nowrap',
+  },
+});
+
+export const trigger = stylex.create({
+  base: {
+    backgroundColor: 'transparent',
+    color: {
+      default: colorVars['--cl-color-input-placeholder'],
+      '@media (hover: hover)': {
+        default: null,
+        [stylex.when.ancestor(':hover', inputGroupScope)]: colorVars['--cl-color-foreground'],
+      },
+    },
+  },
+  clear: {
+    color: {
+      default: colorVars['--cl-color-input-placeholder'],
+      '@media (hover: hover)': {
+        default: null,
+        ':not([data-disabled]):hover': colorVars['--cl-color-foreground'],
+      },
+    },
+    marginInlineEnd: `calc(-1 * ${space['2']})`,
+    width: space['5.5'],
   },
 });

@@ -1,17 +1,12 @@
 'use client';
 
 import type { ReactNode } from 'react';
-import { useState } from 'react';
 
+import type { RoutingMode } from '../../routing/use-mosaic-location';
 import type { APIKeysPageProps } from '../api-keys/api-keys-table';
-import { useOrganizationProfileModel } from './organization-profile.model';
+import { Profile } from '../profile/profile';
 import type { OrganizationProfileOptions } from './organization-profile.provider';
-import { OrganizationProfileProvider } from './organization-profile.provider';
 import type { OrganizationProfileViewProps } from './organization-profile.view';
-import { OrganizationProfileView } from './organization-profile.view';
-import { OrganizationProfileApiKeysPanel } from './organization-profile-api-keys-panel';
-import { OrganizationProfileGeneralPanel } from './organization-profile-general-panel';
-import { OrganizationProfileMembersPanel } from './organization-profile-members-panel/organization-profile-members-panel';
 
 /** Everything `<OrganizationProfile />` takes: your own pages and their order, the page it opens on, and where leaving the organization lands. */
 export interface OrganizationProfileProps
@@ -19,13 +14,18 @@ export interface OrganizationProfileProps
     Pick<OrganizationProfileViewProps, 'customPages' | 'pageOrder'>,
     Pick<OrganizationProfileOptions, 'afterLeaveOrganizationUrl'> {
   /**
-   * The page the profile opens on: a built-in page's id, or a custom page's `path`. Unlike
-   * `pageOrder`, it leaves the navigation order alone. A page the navigation does not list opens
-   * the first page instead.
+   * The base the profile's pages are nested under. Two profiles on one page need different bases.
    *
-   * @default the first page in the navigation
+   * @default '/organization'
    */
-  defaultPage?: OrganizationProfileViewProps['activePage'];
+  path?: string;
+  /**
+   * Where the profile keeps the page that is open. `virtual` keeps it in memory, so the URL does not
+   * change. `path` puts it in the URL's pathname, `query` and `hash` in a param of the query string or the hash.
+   *
+   * @default 'virtual'
+   */
+  routing?: RoutingMode;
   /**
    * Rendered while Clerk is loading. Nothing renders once the answer is that there is no active
    * organization.
@@ -39,7 +39,7 @@ export interface OrganizationProfileProps
 }
 
 /**
- * The active organization's profile: General, Members when the user may read or manage
+ * The active organization's profile, the same as `<Profile mode='organization' />`: General, Members when the user may read or manage
  * memberships, and API keys when the instance enables them and the user may use them, with your own
  * pages alongside. It reads the organization from Clerk, so it takes no data. It renders `fallback`
  * until Clerk answers, and nothing at all when there is no active organization or nobody is signed in.
@@ -57,12 +57,6 @@ export interface OrganizationProfileProps
  * ```
  *
  * @example
- * `defaultPage` picks the page the profile opens on without moving it in the navigation.
- * ```tsx
- * <OrganizationProfile defaultPage='members' />
- * ```
- *
- * @example
  * `customPages` adds your own pages; `pageOrder` places them among the built-in ones.
  * ```tsx
  * <OrganizationProfile
@@ -77,43 +71,11 @@ export interface OrganizationProfileProps
  * <OrganizationProfile afterLeaveOrganizationUrl='/organizations' />
  * ```
  */
-export function OrganizationProfile({
-  customPages,
-  pageOrder,
-  defaultPage,
-  afterLeaveOrganizationUrl,
-  fallback,
-  apiKeysProps: { hide: hideAPIKeys = false, ...apiKeysProps } = {},
-}: OrganizationProfileProps) {
-  const model = useOrganizationProfileModel();
-  const [activePage, setActivePage] = useState<OrganizationProfileViewProps['activePage']>(
-    defaultPage ?? pageOrder?.[0] ?? 'general',
-  );
-
-  if (model.status === 'loading') {
-    return fallback ?? null;
-  }
-  if (model.status === 'hidden') {
-    return null;
-  }
-
+export function OrganizationProfile(props: OrganizationProfileProps): ReactNode {
   return (
-    <OrganizationProfileProvider afterLeaveOrganizationUrl={afterLeaveOrganizationUrl}>
-      <OrganizationProfileView
-        elevation='flush'
-        activePage={activePage}
-        onPageChange={setActivePage}
-        customPages={customPages}
-        pageOrder={pageOrder}
-        pages={{
-          general: <OrganizationProfileGeneralPanel />,
-          members: model.pages.includes('members') ? <OrganizationProfileMembersPanel /> : undefined,
-          apiKeys:
-            model.pages.includes('apiKeys') && !hideAPIKeys ? (
-              <OrganizationProfileApiKeysPanel {...apiKeysProps} />
-            ) : undefined,
-        }}
-      />
-    </OrganizationProfileProvider>
+    <Profile
+      {...props}
+      mode='organization'
+    />
   );
 }

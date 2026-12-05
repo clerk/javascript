@@ -20,6 +20,7 @@ import {
   fapiVerification,
 } from '../../../../__tests__/feature/fapi';
 import { renderWithClerk } from '../../../../__tests__/feature/render';
+import { InRoutingScope } from '../../../../__tests__/feature/routing';
 import { MosaicProvider } from '../../../../mosaic-provider';
 import { UserProfileProvider } from '../../user-profile.provider';
 import { UserProfileConnectedAccountsSection } from '../user-profile-connected-accounts-section';
@@ -214,24 +215,21 @@ describe('connected accounts', () => {
     expect(await screen.findByText('The connection could not start. Please try again.')).toBeInTheDocument();
   });
 
-  it('preserves modal state when connecting', async () => {
+  it('returns to the account page of the profile it is in', async () => {
     serveFapi(signedIn([]));
     await renderWithClerk(
-      <UserProfileProvider mode='modal'>
+      <InRoutingScope path='/modal/user'>
         <UserProfileConnectedAccountsSection />
-      </UserProfileProvider>,
+      </InRoutingScope>,
     );
     const request = holdRequests('post', '/v1/me/external_accounts');
 
     await userEvent.setup().click(screen.getByRole('button', { name: 'Connect GitHub' }));
     await waitFor(() => expect(request.requests).toHaveLength(1));
     const body = new URLSearchParams(await request.requests[0]?.text());
-    const encoded = new URL(body.get('redirect_url') || '').searchParams.get('__clerk_modal_state');
-    expect(encoded).toBeTruthy();
-    expect(JSON.parse(window.atob(encoded || ''))).toMatchObject({
-      componentName: 'UserProfile',
-      socialProvider: 'github',
-    });
+    const returned = new URL(body.get('redirect_url') || '');
+    expect(returned.searchParams.get('l.modal.user')).toBe('');
+    expect(returned.pathname).toBe(window.location.pathname);
     request.fail();
   });
 
@@ -565,7 +563,7 @@ describe('connected accounts', () => {
     serveFapi(signedIn([]));
     await renderWithClerk(
       <MosaicProvider
-        localization={{ overrides: { 'userProfileConnectedAccounts.errors.generic': 'Try the connection again.' } }}
+        localization={{ overrides: { 'userProfile.connectedAccounts.errors.generic': 'Try the connection again.' } }}
       >
         <UserProfileConnectedAccountsSection />
       </MosaicProvider>,

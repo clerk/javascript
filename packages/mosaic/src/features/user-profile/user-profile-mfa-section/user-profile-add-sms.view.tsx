@@ -6,9 +6,11 @@ import { useId } from 'react';
 import { Button, SubmitButton } from '../../../components/button';
 import { Card } from '../../../components/card';
 import { Field } from '../../../components/field';
-import { Flow, type FlowDirection, useFlowAutoFocus } from '../../../components/flow';
+import { Flow, type FlowDirection } from '../../../components/flow';
 import { Select } from '../../../components/select';
 import { useMessages } from '../../../localization';
+import { useFlowAutoFocus } from '../../../primitives/flow/flow-step-context';
+import { Form } from '../../../primitives/form';
 import { EnterPhoneStep, VerifyPhoneStep } from '../user-profile-phone.steps';
 
 export interface UserProfileAddSmsViewProps {
@@ -32,7 +34,7 @@ export interface UserProfileAddSmsViewProps {
 }
 
 export function UserProfileAddSmsView(props: UserProfileAddSmsViewProps) {
-  const m = useMessages('userProfileAddSms');
+  const m = useMessages('userProfile').mfa.addSms;
   const selectRef = useFlowAutoFocus<HTMLButtonElement>();
   const phoneRef = useFlowAutoFocus<HTMLInputElement>();
   return (
@@ -95,7 +97,7 @@ export function UserProfileAddSmsView(props: UserProfileAddSmsViewProps) {
 }
 
 function SelectPhoneStep(props: UserProfileAddSmsViewProps & { inputRef?: Ref<HTMLButtonElement> }) {
-  const m = useMessages('userProfileAddSms');
+  const m = useMessages('userProfile').mfa.addSms;
   const formId = useId();
   const inputRef = useMergeRefs([props.inputRef, useFlowAutoFocus<HTMLButtonElement>()]);
   return (
@@ -106,7 +108,7 @@ function SelectPhoneStep(props: UserProfileAddSmsViewProps & { inputRef?: Ref<HT
       </Card.Header>
       <Card.Content
         render={
-          <form
+          <Form
             id={formId}
             onSubmit={event => {
               event.preventDefault();
@@ -141,24 +143,25 @@ function SelectPhoneStep(props: UserProfileAddSmsViewProps & { inputRef?: Ref<HT
           <Field.Message>
             <Field.Error>{props.errorMessage}</Field.Error>
           </Field.Message>
+          <Field.Description>
+            <Button
+              type='button'
+              variant='link'
+              color='neutral'
+              size='sm'
+              disabled={props.isPending}
+              onClick={props.onAddPhone}
+            >
+              {m.addPhone}
+            </Button>
+          </Field.Description>
         </Field.Root>
-        <Button
-          type='button'
-          variant='link'
-          color='neutral'
-          size='sm'
-          disabled={props.isPending}
-          onClick={props.onAddPhone}
-        >
-          {m.addPhone}
-        </Button>
       </Card.Content>
-      <Card.Footer>
+      <Card.Actions>
         <Button
           type='button'
           variant='outline'
           color='neutral'
-          fullWidth
           disabled={props.isPending}
           onClick={props.onBack}
         >
@@ -166,14 +169,13 @@ function SelectPhoneStep(props: UserProfileAddSmsViewProps & { inputRef?: Ref<HT
         </Button>
         <SubmitButton
           form={formId}
-          fullWidth
           isPending={props.isPending}
           disabled={!props.selectedPhoneId}
           pendingLabel={m.pending}
         >
           {m.continue}
         </SubmitButton>
-      </Card.Footer>
+      </Card.Actions>
     </>
   );
 }

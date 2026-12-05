@@ -10,12 +10,13 @@ import { SaveError } from '@clerk/mosaic/utils/errors';
 import { useState } from 'react';
 
 import { useChaosFixture } from '@/components/ChaosProvider';
-import { chaosName } from '@/lib/chaos';
+import { chaosCompany, chaosSlug } from '@/lib/chaos';
 
 import { APIKeysPanelExample, useAPIKeysTableFixture } from './api-keys-table';
 import { useInvitationsTableFixture } from './invitations-table-tab';
 import { useMembersTableFixture } from './members-table-tab';
 import { useInviteMembersFixture } from './organization-profile-invite-members';
+import { SecurityPanelExample } from './organization-profile-security-panel';
 import { useRequestsTableFixture } from './requests-table-tab';
 import { usePreviewImage } from './use-preview-image';
 
@@ -44,8 +45,8 @@ export interface OrganizationProfileFixtureOptions {
 export function useOrganizationProfileFixture({ failWith }: OrganizationProfileFixtureOptions = {}) {
   const [activePage, setActivePage] = useState<OrganizationProfileViewProps['activePage']>('general');
   const organization = useChaosFixture(exampleOrganization, () => ({
-    name: chaosName(0),
-    slug: 'a-really-long-organization-slug-that-never-seems-to-end-177654156132154',
+    name: chaosCompany(0),
+    slug: chaosSlug(0),
     memberCount: 1_234_567,
   }));
   const [name, setName] = useState(organization.name);
@@ -96,7 +97,7 @@ export function useOrganizationProfileFixture({ failWith }: OrganizationProfileF
         inviteDialog={inviteDialog}
       />
     ),
-    security: <OrganizationProfilePlaceholderPanelView page='security' />,
+    security: <SecurityPanelExample />,
     billing: <OrganizationProfilePlaceholderPanelView page='billing' />,
     apiKeys: <APIKeysPanelExample {...apiKeys} />,
   };

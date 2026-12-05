@@ -2,11 +2,11 @@ import * as stylex from '@stylexjs/stylex';
 
 import {
   colorVars,
+  durationVars,
   fontFamilyVars,
   fontWeightVars,
   radiusVars,
   space,
-  targetVars,
   typeScaleVars,
 } from '../../tokens.stylex';
 
@@ -17,19 +17,27 @@ export const styles = stylex.create({
     gap: space['2'],
     alignItems: 'center',
     display: 'flex',
+    // eslint-disable-next-line @stylexjs/valid-styles -- The rule allows only keywords; a `--_cl-*` var from `Field.Root` or `Card.Root` compiles and emits correctly.
+    justifyContent: 'var(--_cl-field-justify, var(--_cl-card-justify, flex-start))',
     width: '100%',
+  },
+  separator: {
+    color: colorVars['--cl-color-foreground-secondary'],
+    flexShrink: 0,
+    fontSize: typeScaleVars['--cl-text-lg-size'],
+    lineHeight: typeScaleVars['--cl-text-lg-leading'],
   },
   slot: {
     borderRadius: radiusVars['--cl-radius-lg'],
+    aspectRatio: '1',
     caretColor: colorVars['--cl-color-brand'],
     color: colorVars['--cl-color-foreground'],
     fontFamily: fontFamilyVars['--cl-font-family-sans'],
-    fontSize: typeScaleVars['--cl-text-lg-size'],
     fontVariantNumeric: 'tabular-nums',
     fontWeight: fontWeightVars['--cl-font-medium'],
-    lineHeight: typeScaleVars['--cl-text-lg-leading'],
+    lineHeight: 1,
     textAlign: 'center',
-    height: space['14'],
+    minHeight: 0,
     width: '100%',
   },
   // The success cell restates the focus shadow so a verified code keeps its colour
@@ -39,16 +47,24 @@ export const styles = stylex.create({
       default: colorVars['--cl-color-positive'],
       ':focus-visible': colorVars['--cl-color-positive'],
       '@media (hover: hover)': {
-        ':hover': colorVars['--cl-color-positive'],
+        ':hover:not(:disabled, [data-disabled], [aria-disabled="true"])': colorVars['--cl-color-positive'],
       },
     },
     boxShadow: {
       default: null,
       ':focus-visible': positiveFocusShadow,
     },
+    transitionDuration: durationVars['--cl-duration-base'],
   },
-  touchTarget: {
-    minHeight: { default: null, '@media (pointer: coarse)': targetVars['--cl-target-coarse'] },
-    minWidth: { default: null, '@media (pointer: coarse)': targetVars['--cl-target-coarse'] },
+});
+
+export const sizes = stylex.create({
+  sm: {
+    fontSize: typeScaleVars['--cl-text-base-size'],
+    maxWidth: space['8'],
+  },
+  md: {
+    fontSize: typeScaleVars['--cl-text-lg-size'],
+    maxWidth: space['12'],
   },
 });

@@ -51,12 +51,12 @@ export function Confirmation<Payload = void>({ color = 'negative', ...props }: C
           >
             {errorMessage}
           </Card.Banner>
-          <Card.Footer>
+          <Card.Actions>
             <Dialog.Close
               render={
                 <Button
+                  color='neutral'
                   variant='outline'
-                  fullWidth
                 >
                   {cancelLabel}
                 </Button>
@@ -64,14 +64,13 @@ export function Confirmation<Payload = void>({ color = 'negative', ...props }: C
             />
             <SubmitButton
               type='button'
-              fullWidth
               color={color}
               isPending={isPending}
               onClick={confirm}
             >
               {actionLabel}
             </SubmitButton>
-          </Card.Footer>
+          </Card.Actions>
         </>
       )}
     </ConfirmShell>

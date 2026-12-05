@@ -1,0 +1,20 @@
+{
+  "name": "verify-clerk-expo",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test test/*.test.ts",
+    "typecheck": "tsc -p ."
+  },
+  "devDependencies": {
+    "@clerk/internal-mobile-e2e": "github:clerk/internal-mobile-e2e#ca55e6ef273a7cbf45d8ecda9ed14ed4feec2248",
+    "@types/node": "24.19.4",
+    "typescript": "7.0.2"
+  },
+  "engines": {
+    "node": ">=24.8.0 <25"
+  },
+  "allowScripts": {
+    "github:clerk/internal-mobile-e2e": true
+  }
+}

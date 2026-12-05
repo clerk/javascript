@@ -44,6 +44,7 @@ export function AuthView({
   logo,
   mode = 'signInOrUp',
   isDismissible = true,
+  preferredEmailStrategy,
   logoMaxHeight,
   enableRestoreCredentials = false,
   onDismiss,
@@ -75,6 +76,7 @@ export function AuthView({
       style={{ flex: 1 }}
       mode={mode}
       isDismissible={isDismissible}
+      preferredEmailStrategy={preferredEmailStrategy}
       logoMaxHeight={logoMaxHeight}
       enableRestoreCredentials={Platform.OS === 'android' ? enableRestoreCredentials : undefined}
       hostBackButton={!!onHostBack}

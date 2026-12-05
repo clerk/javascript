@@ -7,6 +7,7 @@ type AuthEvent = Readonly<{ type: string }>;
 interface NativeProps extends ViewProps {
   mode?: string;
   isDismissible?: boolean;
+  preferredEmailStrategy?: string;
   logoMaxHeight?: number;
   enableRestoreCredentials?: boolean;
   hostBackButton?: boolean;

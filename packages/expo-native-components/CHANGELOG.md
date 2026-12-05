@@ -1,5 +1,107 @@
 # @clerk/expo-native-components
 
+## 1.0.0
+
+### Major Changes
+
+- `@clerk/expo-native-components` is now stable at 1.0.0. Upgrade it together with `@clerk/expo`, then rebuild your app. ([#11052](https://github.com/clerk/javascript/pull/11052)) by [@wobsoriano](https://github.com/wobsoriano)
+
+### Patch Changes
+
+- The config plugins now load `expo/config-plugins` from your app's `expo` package instead of `@expo/config-plugins`, which they didn't declare. Prebuild no longer fails with `Cannot find module '@expo/config-plugins'` when your package manager doesn't hoist dependencies, such as pnpm with `hoist=false`. ([#11052](https://github.com/clerk/javascript/pull/11052)) by [@wobsoriano](https://github.com/wobsoriano)
+
+## 0.5.0
+
+### Minor Changes
+
+- `AuthView` accepts `preferredEmailStrategy`. On an instance that offers both the email link and the email code, a sign-in that starts on an email strategy defaults to the email link. Pass `preferredEmailStrategy="email_code"` to start on the code instead: ([#11061](https://github.com/clerk/javascript/pull/11061)) by [@swolfand](https://github.com/swolfand)
+
+  ```tsx
+  <AuthView preferredEmailStrategy='email_code' />
+  ```
+
+  It applies only when the sign-in would start on one of the two email strategies and the other is available for the same email address, so a passkey or password still comes first where it does today.
+
+### Patch Changes
+
+- Bump the bundled `clerk-android` SDK (`clerk-android-api` and `clerk-android-ui`) from `1.5.0` to `1.5.1`. See the Clerk Android release: https://github.com/clerk/clerk-android/releases/tag/v1.5.1. ([#11060](https://github.com/clerk/javascript/pull/11060)) by [@clerk-cookie](https://github.com/clerk-cookie)
+
+- Bump the bundled `clerk-ios` SDK from `1.7.5` to `1.8.0`. See the Clerk iOS release: https://github.com/clerk/clerk-ios/releases/tag/1.8.0. ([#11055](https://github.com/clerk/javascript/pull/11055)) by [@clerk-cookie](https://github.com/clerk-cookie)
+
+## 0.4.10
+
+### Patch Changes
+
+- Log an error that tells you to update `@clerk/expo` and `@clerk/expo-native-components` together and rebuild when the app's native build doesn't match `@clerk/expo`. Native components used to render blank with no explanation in that case, including in release builds that get `@clerk/expo` through an over-the-air update. ([#11011](https://github.com/clerk/javascript/pull/11011)) by [@wobsoriano](https://github.com/wobsoriano)
+
+## 0.4.9
+
+### Patch Changes
+
+- Bump the bundled `clerk-ios` SDK from `1.7.4` to `1.7.5`. See the Clerk iOS release: https://github.com/clerk/clerk-ios/releases/tag/1.7.5. ([#11009](https://github.com/clerk/javascript/pull/11009)) by [@clerk-cookie](https://github.com/clerk-cookie)
+
+- Fix switching organizations in JS or in a native component not reaching the other side. Both now show the same active organization after a switch. ([#10988](https://github.com/clerk/javascript/pull/10988)) by [@wobsoriano](https://github.com/wobsoriano)
+
+- Fix a custom page in the iOS `UserProfileView` closing right after it opens when the profile was shown before the native SDK finished picking up the signed-in session. ([#11003](https://github.com/clerk/javascript/pull/11003)) by [@wobsoriano](https://github.com/wobsoriano)
+
+## 0.4.8
+
+### Patch Changes
+
+- Bump the bundled `clerk-ios` SDK from `1.7.2` to `1.7.4`. See the Clerk iOS release: https://github.com/clerk/clerk-ios/releases/tag/1.7.4. ([#10974](https://github.com/clerk/javascript/pull/10974)) by [@clerk-cookie](https://github.com/clerk-cookie)
+
+## 0.4.7
+
+### Patch Changes
+
+- Bump the bundled `clerk-android` SDK (`clerk-android-api` and `clerk-android-ui`) from `1.4.1` to `1.5.0`. See the Clerk Android release: https://github.com/clerk/clerk-android/releases/tag/v1.5.0. ([#10938](https://github.com/clerk/javascript/pull/10938)) by [@clerk-cookie](https://github.com/clerk-cookie)
+
+## 0.4.6
+
+### Patch Changes
+
+- Fix a custom page in the Android `UserProfileView` closing right after it opens when the profile was shown before the native SDK finished picking up the signed-in session. ([#10899](https://github.com/clerk/javascript/pull/10899)) by [@wobsoriano](https://github.com/wobsoriano)
+
+## 0.4.5
+
+### Patch Changes
+
+- Bump the bundled `clerk-ios` SDK from `1.7.1` to `1.7.2`. See the Clerk iOS release: https://github.com/clerk/clerk-ios/releases/tag/1.7.2. ([#10819](https://github.com/clerk/javascript/pull/10819)) by [@clerk-cookie](https://github.com/clerk-cookie)
+
+## 0.4.4
+
+### Patch Changes
+
+- Published packages no longer include compiled test files, test type declarations, or test fixtures. ([#10522](https://github.com/clerk/javascript/pull/10522)) by [@dominic-clerk](https://github.com/dominic-clerk)
+
+- Bump the bundled `clerk-android` SDK (`clerk-android-api` and `clerk-android-ui`) from `1.3.0` to `1.4.0`. See the Clerk Android release: https://github.com/clerk/clerk-android/releases/tag/v1.4.0. ([#10594](https://github.com/clerk/javascript/pull/10594)) by [@clerk-cookie](https://github.com/clerk-cookie)
+
+- Bump the bundled `clerk-android` SDK (`clerk-android-api` and `clerk-android-ui`) from `1.4.0` to `1.4.1`. See the Clerk Android release: https://github.com/clerk/clerk-android/releases/tag/v1.4.1. ([#10611](https://github.com/clerk/javascript/pull/10611)) by [@clerk-cookie](https://github.com/clerk-cookie)
+
+- Bump the bundled `clerk-ios` SDK from `1.6.2` to `1.7.0`. See the Clerk iOS release: https://github.com/clerk/clerk-ios/releases/tag/1.7.0. ([#10595](https://github.com/clerk/javascript/pull/10595)) by [@clerk-cookie](https://github.com/clerk-cookie)
+
+- Bump the bundled `clerk-ios` SDK from `1.7.0` to `1.7.1`. See the Clerk iOS release: https://github.com/clerk/clerk-ios/releases/tag/1.7.1. ([#10606](https://github.com/clerk/javascript/pull/10606)) by [@clerk-cookie](https://github.com/clerk-cookie)
+
+- Let `@clerk/expo` turn off the native iOS and Android SDKs' own update-required screens. `<ClerkProvider>` turns them off when it shows its own update screen, or when you set `updateRequiredViewEnabled={false}`, so an app whose version is older than its minimum sees one screen. Older versions of `@clerk/expo`, and apps without `expo-application`, which `@clerk/expo` needs to identify the app, keep the native screen. ([#10343](https://github.com/clerk/javascript/pull/10343)) by [@seanperez29](https://github.com/seanperez29)
+
+## 0.4.3
+
+### Patch Changes
+
+- `tslib` is no longer installed as a runtime dependency. The published builds never imported it. ([#10521](https://github.com/clerk/javascript/pull/10521)) by [@dominic-clerk](https://github.com/dominic-clerk)
+
+## 0.4.2
+
+### Patch Changes
+
+- Bump the bundled `clerk-ios` SDK from `1.6.1` to `1.6.2`. See the Clerk iOS release: https://github.com/clerk/clerk-ios/releases/tag/1.6.2. ([#10457](https://github.com/clerk/javascript/pull/10457)) by [@clerk-cookie](https://github.com/clerk-cookie)
+
+## 0.4.1
+
+### Patch Changes
+
+- Bump the bundled `clerk-android` SDK (`clerk-android-api` and `clerk-android-ui`) from `1.2.1` to `1.3.0`. See the Clerk Android release: https://github.com/clerk/clerk-android/releases/tag/v1.3.0. by [@clerk-cookie](https://github.com/clerk-cookie)
+
 ## 0.4.0
 
 ### Minor Changes

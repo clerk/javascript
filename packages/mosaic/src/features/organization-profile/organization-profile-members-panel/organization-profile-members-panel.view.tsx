@@ -31,9 +31,9 @@ export function OrganizationProfileMembersPanelView({
   inviteDialog,
 }: OrganizationProfileMembersPanelViewProps) {
   const m = useMessages('organizationProfile');
-  const membersMessages = useMessages('membersTableTab');
-  const invitationsMessages = useMessages('invitationsTableTab');
-  const requestsMessages = useMessages('requestsTableTab');
+  const membersMessages = useMessages('organizationProfile').members.list;
+  const invitationsMessages = useMessages('organizationProfile').members.invitations;
+  const requestsMessages = useMessages('organizationProfile').members.requests;
   const tabs = [
     {
       id: 'members',
@@ -72,30 +72,32 @@ export function OrganizationProfileMembersPanelView({
 
   return (
     <Panel.Root render={<div {...themeProps('organization-profile-members-panel')} />}>
-      <Panel.Title>{m.pages.members}</Panel.Title>
-      {tabs.length > 0 ? (
-        <Tabs.Root defaultValue={tabs[0]?.id}>
-          <Tabs.List aria-label={m.pages.members}>
+      <Panel.Body>
+        <Panel.Title>{m.pages.members}</Panel.Title>
+        {tabs.length > 0 ? (
+          <Tabs.Root defaultValue={tabs[0]?.id}>
+            <Tabs.List aria-label={m.pages.members}>
+              {tabs.map(tab => (
+                <Tabs.Tab
+                  key={tab.id}
+                  value={tab.id}
+                >
+                  {tab.label}
+                </Tabs.Tab>
+              ))}
+            </Tabs.List>
             {tabs.map(tab => (
-              <Tabs.Tab
+              <Tabs.Panel
                 key={tab.id}
                 value={tab.id}
               >
-                {tab.label}
-              </Tabs.Tab>
+                {tab.content}
+              </Tabs.Panel>
             ))}
-          </Tabs.List>
-          {tabs.map(tab => (
-            <Tabs.Panel
-              key={tab.id}
-              value={tab.id}
-            >
-              {tab.content}
-            </Tabs.Panel>
-          ))}
-        </Tabs.Root>
-      ) : null}
-      {inviteDialog ? <OrganizationProfileInviteMembersDialog {...inviteDialog} /> : null}
+          </Tabs.Root>
+        ) : null}
+        {inviteDialog ? <OrganizationProfileInviteMembersDialog {...inviteDialog} /> : null}
+      </Panel.Body>
     </Panel.Root>
   );
 }

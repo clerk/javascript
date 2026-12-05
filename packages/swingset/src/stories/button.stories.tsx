@@ -195,29 +195,17 @@ export function Icons(props: Record<string, unknown>) {
   return (
     <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
       <Button {...knobsAsProps(props)}>
-        <Icon
-          glyph={Checkmark}
-          placement='inline-start'
-        />
+        <Icon glyph={Checkmark} />
         Approve
       </Button>
       <Button {...knobsAsProps(props)}>
         Options
-        <Icon
-          glyph={ChevronDown}
-          placement='inline-end'
-        />
+        <Icon glyph={ChevronDown} />
       </Button>
       <Button {...knobsAsProps(props)}>
-        <Icon
-          glyph={Checkmark}
-          placement='inline-start'
-        />
+        <Icon glyph={Checkmark} />
         Both sides
-        <Icon
-          glyph={ChevronDown}
-          placement='inline-end'
-        />
+        <Icon glyph={ChevronDown} />
       </Button>
     </div>
   );
@@ -239,7 +227,6 @@ export function IconSizes(props: Record<string, unknown>) {
           >
             <Icon
               glyph={Checkmark}
-              placement='inline-start'
               size={size === 'xs' ? 'sm' : size}
             />
             Approve
@@ -257,11 +244,39 @@ export function IconSizes(props: Record<string, unknown>) {
             Options
             <Icon
               glyph={ChevronDown}
-              placement='inline-end'
               size={size === 'xs' ? 'sm' : size}
             />
           </Button>
         </div>
+      ))}
+    </div>
+  );
+}
+
+const buttonThemes = [
+  { name: 'Default', style: {} },
+  { name: 'Pill corners', style: { '--cl-radius-md': '999px' } },
+];
+
+export function Theming(props: Record<string, unknown>) {
+  const label = { fontSize: 12, color: '#71717a', alignSelf: 'center' } as const;
+  return (
+    <div style={{ display: 'grid', gap: 12, gridTemplateColumns: 'max-content max-content', alignItems: 'center' }}>
+      {buttonThemes.map(theme => (
+        <React.Fragment key={theme.name}>
+          <span style={label}>{theme.name}</span>
+          <div style={{ ...theme.style, display: 'flex', gap: 8, alignItems: 'center' }}>
+            <Button {...knobsAsProps(props)}>
+              <Icon glyph={Checkmark} />
+              Approve
+            </Button>
+            <Button {...knobsAsProps(props)}>No icon</Button>
+            <Button {...knobsAsProps(props)}>
+              Options
+              <Icon glyph={ChevronDown} />
+            </Button>
+          </div>
+        </React.Fragment>
       ))}
     </div>
   );
@@ -289,10 +304,7 @@ export function Truncation(props: Record<string, unknown>) {
         {...knobsAsProps(props)}
         fullWidth
       >
-        <Icon
-          glyph={Checkmark}
-          placement='inline-start'
-        />
+        <Icon glyph={Checkmark} />
         Save this organization&rsquo;s billing details
       </Button>
     </div>

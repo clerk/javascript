@@ -1,6 +1,6 @@
 {
   "name": "@clerk/hono",
-  "version": "0.1.92",
+  "version": "1.0.0",
   "description": "Clerk SDK for Hono",
   "keywords": [
     "auth",
@@ -78,10 +78,10 @@
     "@clerk/shared": "workspace:^"
   },
   "devDependencies": {
-    "hono": "^4.12.34"
+    "hono": "^4.13.7"
   },
   "peerDependencies": {
-    "hono": ">=4"
+    "hono": "^4.0.0 || ^5.0.0"
   },
   "engines": {
     "node": ">=20.9.0"

@@ -1112,7 +1112,16 @@ export const msMY: LocalizationResource = {
   oauthConsent: {
     action__allow: undefined,
     action__deny: undefined,
+    clientIdentity: {
+      dynamic: undefined,
+      metadataDocument: undefined,
+    },
     offlineAccessNotice: undefined,
+    organizationSelect: {
+      limit: undefined,
+      placeholder: undefined,
+      selectedCount: undefined,
+    },
     redirectNotice: undefined,
     redirectUriModal: {
       subtitle: undefined,
@@ -1587,12 +1596,14 @@ export const msMY: LocalizationResource = {
     },
   },
   organizationSwitcher: {
+    accountListLabel: 'Senarai semua akaun',
     action__closeOrganizationSwitcher: 'Tutup penukar organisasi',
     action__createOrganization: 'Cipta organisasi',
     action__invitationAccept: 'Sertai',
     action__manageOrganization: 'Urus',
     action__openOrganizationSwitcher: 'Buka penukar organisasi',
     action__suggestionsAccept: 'Minta untuk menyertai',
+    membershipListLabel: 'Senarai semua keahlian organisasi',
     notSelected: 'Tiada organisasi dipilih',
     personalWorkspace: 'Akaun peribadi',
     suggestionsAcceptedLabel: 'Menunggu kelulusan',
@@ -1651,6 +1662,14 @@ export const msMY: LocalizationResource = {
       subtitle: 'Masukkan kata laluan semasa anda untuk meneruskan',
       title: 'Pengesahan diperlukan',
     },
+    passwordCompromised: {
+      subtitle__saveNewPassword: undefined,
+      title: undefined,
+    },
+    passwordPwned: {
+      subtitle__saveNewPassword: undefined,
+      title: undefined,
+    },
     phoneCode: {
       formTitle: 'Kod pengesahan',
       resendButton: 'Tidak menerima kod? Hantar semula',
@@ -1662,6 +1681,22 @@ export const msMY: LocalizationResource = {
       resendButton: 'Tidak menerima kod? Hantar semula',
       subtitle: 'Masukkan kod yang dihantar ke telefon anda untuk meneruskan',
       title: 'Pengesahan diperlukan',
+    },
+    resetPassword: {
+      formButtonPrimary: undefined,
+      title: undefined,
+    },
+    resetPasswordAlternativeMethods: {
+      blockButton__resetPassword: undefined,
+      label__alternativeMethods: undefined,
+    },
+    resetPasswordCode: {
+      formTitle: undefined,
+      resendButton: undefined,
+      subtitle__saveNewPassword_email: undefined,
+      subtitle__saveNewPassword_phone: undefined,
+      title__saveNewPassword_email: undefined,
+      title__saveNewPassword_phone: undefined,
     },
     totpMfa: {
       formTitle: 'Kod pengesahan',
@@ -2113,6 +2148,7 @@ export const msMY: LocalizationResource = {
       'Pendaftaran tidak berjaya kerana pengesahan keselamatan gagal. Sila muat semula halaman untuk mencuba lagi atau hubungi sokongan untuk bantuan lebih lanjut.',
     captcha_unavailable:
       'Pendaftaran tidak berjaya kerana pengesahan bot gagal. Sila muat semula halaman untuk mencuba lagi atau hubungi sokongan untuk bantuan lebih lanjut.',
+    external_account_not_found: undefined,
     form_code_incorrect: undefined,
     form_email_address_blocked:
       'Perkhidmatan e-mel sementara tidak disokong. Sila gunakan alamat e-mel biasa anda untuk membuat akaun.',
@@ -2185,6 +2221,10 @@ export const msMY: LocalizationResource = {
       requireUppercase: 'huruf besar',
       sentencePrefix: 'Kata laluan anda mesti mengandungi',
     },
+    password_confirmation_attempt_remaining: 'Kata laluan salah. Anda mempunyai 1 percubaan lagi.',
+    password_confirmation_attempts_remaining: 'Kata laluan salah. Anda mempunyai {{remainingAttempts}} percubaan lagi.',
+    password_confirmation_session_ended:
+      'Sesi anda telah tamat kerana anda telah mencapai had percubaan pengesahan kata laluan. Akaun anda telah dikunci. Hubungi sokongan untuk membuka kuncinya.',
     phone_number_exists: 'Nombor telefon ini telah diambil. Sila cuba yang lain.',
     protect_check_aborted: undefined,
     protect_check_already_resolved: undefined,
@@ -2196,10 +2236,14 @@ export const msMY: LocalizationResource = {
     protect_check_timed_out: undefined,
     protect_check_unsupported_environment: undefined,
     session_exists: undefined,
+    signup_rate_limit_exceeded: undefined,
+    something_went_wrong: undefined,
     sso_bypass_domain_not_served: undefined,
     ticket_expired_code: undefined,
     ticket_invalid_code: undefined,
+    too_many_requests: undefined,
     too_many_unverified_identifications: undefined,
+    verification_failed: undefined,
     web3_missing_identifier: 'Sambungan Dompet Web3 tidak dapat dijumpai. Sila pasang satu untuk meneruskan.',
     web3_signature_request_rejected: 'Anda telah menolak permintaan tandatangan. Sila cuba lagi untuk meneruskan.',
     web3_solana_signature_generation_failed:
@@ -2377,6 +2421,9 @@ export const msMY: LocalizationResource = {
         successMessage: 'E-mel {{identifier}} telah ditambah ke akaun anda.',
       },
       emailLink: {
+        clientMismatch: {
+          subtitle: 'Untuk mengesahkan alamat e-mel ini, buka pautan pada peranti dan pelayar tempat anda memintanya',
+        },
         formHint: 'E-mel yang mengandungi pautan pengesahan akan dihantar ke alamat e-mel ini.',
         formSubtitle: 'Klik pada pautan pengesahan dalam e-mel yang dihantar ke {{identifier}}',
         formTitle: 'Pautan pengesahan',

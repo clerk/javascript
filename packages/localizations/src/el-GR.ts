@@ -1106,7 +1106,16 @@ export const elGR: LocalizationResource = {
   oauthConsent: {
     action__allow: undefined,
     action__deny: undefined,
+    clientIdentity: {
+      dynamic: undefined,
+      metadataDocument: undefined,
+    },
     offlineAccessNotice: undefined,
+    organizationSelect: {
+      limit: undefined,
+      placeholder: undefined,
+      selectedCount: undefined,
+    },
     redirectNotice: undefined,
     redirectUriModal: {
       subtitle: undefined,
@@ -1580,12 +1589,14 @@ export const elGR: LocalizationResource = {
     },
   },
   organizationSwitcher: {
+    accountListLabel: 'Λίστα όλων των λογαριασμών',
     action__closeOrganizationSwitcher: 'Κλείσιμο επιλογέα οργανισμού',
     action__createOrganization: 'Δημιουργία οργανισμού',
     action__invitationAccept: 'Συμμετοχή',
     action__manageOrganization: 'Διαχείριση οργανισμού',
     action__openOrganizationSwitcher: 'Άνοιγμα επιλογέα οργανισμού',
     action__suggestionsAccept: 'Αίτηση συμμετοχής',
+    membershipListLabel: 'Λίστα όλων των συμμετοχών σε οργανισμούς',
     notSelected: 'Δεν επιλέχθηκε οργανισμός',
     personalWorkspace: 'Προσωπικός χώρος εργασίας',
     suggestionsAcceptedLabel: 'Εκκρεμεί έγκριση',
@@ -1645,6 +1656,14 @@ export const elGR: LocalizationResource = {
       subtitle: 'για να συνεχίσετε',
       title: 'Εισάγετε τον κωδικό πρόσβασής σας',
     },
+    passwordCompromised: {
+      subtitle__saveNewPassword: undefined,
+      title: undefined,
+    },
+    passwordPwned: {
+      subtitle__saveNewPassword: undefined,
+      title: undefined,
+    },
     phoneCode: {
       formTitle: 'Κωδικός επαλήθευσης',
       resendButton: 'Δεν λάβατε κωδικό; Επαναποστολή',
@@ -1656,6 +1675,22 @@ export const elGR: LocalizationResource = {
       resendButton: 'Δεν λάβατε κωδικό; Επαναποστολή',
       subtitle: 'για να συνεχίσετε',
       title: 'Ελέγξτε το τηλέφωνό σας',
+    },
+    resetPassword: {
+      formButtonPrimary: undefined,
+      title: undefined,
+    },
+    resetPasswordAlternativeMethods: {
+      blockButton__resetPassword: undefined,
+      label__alternativeMethods: undefined,
+    },
+    resetPasswordCode: {
+      formTitle: undefined,
+      resendButton: undefined,
+      subtitle__saveNewPassword_email: undefined,
+      subtitle__saveNewPassword_phone: undefined,
+      title__saveNewPassword_email: undefined,
+      title__saveNewPassword_phone: undefined,
     },
     totpMfa: {
       formTitle: 'Κωδικός επαλήθευσης',
@@ -1719,7 +1754,7 @@ export const elGR: LocalizationResource = {
       clientMismatch: {
         subtitle:
           'Για να συνεχίσετε, ανοίξτε το σύνδεσμο επαλήθευσης στην ίδια συσκευή και φυλλομετρητή που τον ζητήσατε.',
-        title: 'Δεν βρέθηκε έγκυρος σύνδεσμος επαλήθευσης',
+        title: 'Αυτός ο σύνδεσμος επαλήθευσης δεν είναι έγκυρος σε αυτήν τη συσκευή',
       },
       expired: {
         subtitle: 'Επιστροφή στην αρχική καρτέλα για να συνεχίσετε.',
@@ -2100,6 +2135,7 @@ export const elGR: LocalizationResource = {
       'Η εγγραφή απέτυχε λόγω αποτυχημένων ελέγχων ασφαλείας. Ανανεώστε τη σελίδα για να δοκιμάσετε ξανά ή επικοινωνήστε με το κέντρο υποστήριξης για περισσότερη βοήθεια.',
     captcha_unavailable:
       'Η εγγραφή απέτυχε λόγω αποτυχημένης επαλήθευσης bot. Παρακαλώ ανανεώστε τη σελίδα για να δοκιμάσετε ξανά ή επικοινωνήστε με την υποστήριξη για περισσότερη βοήθεια.',
+    external_account_not_found: undefined,
     form_code_incorrect: 'Ο κωδικός δεν είναι σωστός.',
     form_email_address_blocked:
       'Οι προσωρινές υπηρεσίες email δεν υποστηρίζονται. Παρακαλώ χρησιμοποιήστε τη συνηθισμένη διεύθυνση email σας για να δημιουργήσετε λογαριασμό.',
@@ -2171,6 +2207,11 @@ export const elGR: LocalizationResource = {
       requireUppercase: 'ένα κεφαλαίο γράμμα',
       sentencePrefix: 'Ο κωδικός πρόσβασής σας πρέπει να περιέχει',
     },
+    password_confirmation_attempt_remaining: 'Λανθασμένος κωδικός πρόσβασης. Σας απομένει 1 προσπάθεια.',
+    password_confirmation_attempts_remaining:
+      'Λανθασμένος κωδικός πρόσβασης. Σας απομένουν {{remainingAttempts}} προσπάθειες.',
+    password_confirmation_session_ended:
+      'Η συνεδρία σας έληξε επειδή φτάσατε το όριο προσπαθειών επιβεβαίωσης κωδικού πρόσβασης. Ο λογαριασμός σας είναι κλειδωμένος. Επικοινωνήστε με την υποστήριξη για να τον ξεκλειδώσετε.',
     phone_number_exists: 'Αυτός ο αριθμός τηλεφώνου χρησιμοποιείται ήδη. Δοκιμάστε έναν άλλο.',
     protect_check_aborted: undefined,
     protect_check_already_resolved: undefined,
@@ -2182,10 +2223,14 @@ export const elGR: LocalizationResource = {
     protect_check_timed_out: undefined,
     protect_check_unsupported_environment: undefined,
     session_exists: 'Έχετε ήδη συνδεθεί.',
+    signup_rate_limit_exceeded: undefined,
+    something_went_wrong: undefined,
     sso_bypass_domain_not_served: undefined,
     ticket_expired_code: undefined,
     ticket_invalid_code: undefined,
+    too_many_requests: undefined,
     too_many_unverified_identifications: undefined,
+    verification_failed: undefined,
     web3_missing_identifier: 'Δεν εντοπίστηκε αναγνωριστικό Web3. Παρακαλώ δοκιμάστε ξανά.',
     web3_signature_request_rejected: 'Απορρίψατε το αίτημα υπογραφής. Δοκιμάστε ξανά για να συνεχίσετε.',
     web3_solana_signature_generation_failed:
@@ -2365,6 +2410,10 @@ export const elGR: LocalizationResource = {
         successMessage: 'Το email {{identifier}} έχει προστεθεί στον λογαριασμό σας.',
       },
       emailLink: {
+        clientMismatch: {
+          subtitle:
+            'Για να επαληθεύσετε αυτήν τη διεύθυνση email, ανοίξτε τον σύνδεσμο στη συσκευή και τον φυλλομετρητή από τον οποίο τον ζητήσατε.',
+        },
         formHint: 'Θα σταλεί ένα email που περιέχει έναν σύνδεσμο επαλήθευσης σε αυτήν τη διεύθυνση email.',
         formSubtitle: 'Κάντε κλικ στον σύνδεσμο επαλήθευσης στο email που εστάλη στην {{identifier}}',
         formTitle: 'Σύνδεσμος επαλήθευσης',

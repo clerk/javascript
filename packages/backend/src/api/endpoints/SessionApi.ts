@@ -43,6 +43,18 @@ export type CreateSessionParams = {
   userId: string;
 };
 
+/** @inline */
+export type UpdateSessionParams = {
+  /** When the session should expire. Must be at least 5 minutes and at most 10 years from now. */
+  expireAt: Date;
+};
+
+/** @inline */
+export type RevokeSessionParams = {
+  /** When set to `true`, Clerk also forgets the device the session was signed in on, even if the session is already revoked. For a session that a native application received through hosted auth, Clerk also forgets the browser the user signed in on. The user's next sign-in on a forgotten device counts as a new device. That sign-in can require a Device Trust challenge, and Clerk can email the user about the new device. Other users on the same device are unaffected. Defaults to `false`. */
+  resetDeviceTrust?: boolean;
+};
+
 /** @generateWithEmptyComment */
 export class SessionAPI extends AbstractAPI {
   /**
@@ -82,15 +94,34 @@ export class SessionAPI extends AbstractAPI {
   }
 
   /**
+   * Changes when the given session expires. The new expiry applies to this session only and can exceed the instance's session lifetime. Only active and pending sessions can be updated.
+   *
+   * Take the session ID from the `sid` claim of a verified session token, never from an unverified client request.
+   * @param sessionId - The ID of the session to update.
+   * @param params - The parameters to update the session with.
+   * @returns The updated [`Session`](https://clerk.com/docs/reference/backend/types/backend-session).
+   */
+  public async updateSession(sessionId: string, params: UpdateSessionParams) {
+    this.requireId(sessionId);
+    return this.request<Session>({
+      method: 'PATCH',
+      path: joinPaths(basePath, sessionId),
+      bodyParams: params,
+    });
+  }
+
+  /**
    * Revokes the given session. The user will be signed out from the client the session is associated with.
    * @param sessionId - The ID of the session to revoke.
+   * @param params - The parameters to revoke the session with.
    * @returns The revoked [`Session`](https://clerk.com/docs/reference/backend/types/backend-session).
    */
-  public async revokeSession(sessionId: string) {
+  public async revokeSession(sessionId: string, params: RevokeSessionParams = {}) {
     this.requireId(sessionId);
     return this.request<Session>({
       method: 'POST',
       path: joinPaths(basePath, sessionId, 'revoke'),
+      bodyParams: params,
     });
   }
 

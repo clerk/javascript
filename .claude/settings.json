@@ -17,11 +17,11 @@
       "Edit(./**/*.key)",
       "Edit(./**/.keys.json)",
       "Bash(cat .env:*)",
-      "Bash(cat **/credentials.json:*)",
-      "Bash(cat **/*.pem:*)",
-      "Bash(cat **/*.key:*)",
-      "Bash(cat secrets/**:*)",
-      "Bash(cat **/.keys.json:*)"
+      "Bash(cat *credentials.json*)",
+      "Bash(cat *.pem*)",
+      "Bash(cat *.key*)",
+      "Bash(cat secrets/**)",
+      "Bash(cat *.keys.json*)"
     ]
   },
   "hooks": {
@@ -31,6 +31,29 @@
           {
             "type": "command",
             "command": "echo '{\"hookSpecificOutput\":{\"hookEventName\":\"SessionStart\",\"additionalContext\":\"This is the clerk/javascript SDK monorepo. A project skill named clerk-monorepo documents the repo setup, the pnpm + turbo dev loop, the package map, and the hard rules for changesets, conventional commits, and PRs. Invoke it via the Skill tool (skill: clerk-monorepo) before building, testing, committing, changing any package, or opening a PR in this repo.\"}}'"
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$(git rev-parse --show-toplevel)/scripts/agent-format-hook.mts\"",
+            "timeout": 30
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$(git rev-parse --show-toplevel)/scripts/agent-lint-hook.mts\"",
+            "timeout": 180
           }
         ]
       }

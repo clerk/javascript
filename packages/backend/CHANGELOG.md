@@ -1,5 +1,268 @@
 # Change Log
 
+## 3.36.0
+
+### Minor Changes
+
+- The ES256 support added in 3.34.0 is removed, so tokens signed with ES256 are no longer accepted. `jwtKey` no longer accepts P-256 public keys; if you set one, use your instance's RSA public key from the Clerk Dashboard or remove `jwtKey`. `signJwt` and `verifyJwt` no longer accept `ES256`. ([#11105](https://github.com/clerk/javascript/pull/11105)) by [@nikosdouvlis](https://github.com/nikosdouvlis)
+
+  A configured `jwtKey` is always used to verify and no longer falls back to loading the key from the JWKS.
+
+### Patch Changes
+
+- `jwtKey` / `CLERK_JWT_KEY` accepts RSA public keys of any size, such as 3072-bit keys, given as a PEM (quoted or not), a bare base64 body or a base64url body. A `jwtKey` also verifies RS384 and RS512 tokens signed by the same key. `verifyJwt` reports a PEM key that can't be imported as an invalid signature (`token-invalid-signature`), and `hasValidSignature` returns `false` for it instead of throwing. ([#11107](https://github.com/clerk/javascript/pull/11107)) by [@nikosdouvlis](https://github.com/nikosdouvlis)
+
+- Correct the documented Directory Sync prerequisites for `updateOrganization()` and clarify that `verifyToken()` requires `secretKey` whenever `jwtKey` is omitted, including when JWKS is cached. ([#11041](https://github.com/clerk/javascript/pull/11041)) by [@SarahSoutoul](https://github.com/SarahSoutoul)
+
+- Updated dependencies [[`ac220ee`](https://github.com/clerk/javascript/commit/ac220ee68c36180a2811b0a199b2faeac69c7c4b), [`47e5807`](https://github.com/clerk/javascript/commit/47e58071f639b71174e8efc572242381cc24232b)]:
+  - @clerk/shared@4.53.0
+
+## 3.35.1
+
+### Patch Changes
+
+- Updated dependencies [[`f54c266`](https://github.com/clerk/javascript/commit/f54c26600af2566bb580ac1a3f14b4785e2d5bfc)]:
+  - @clerk/shared@4.52.0
+
+## 3.35.0
+
+### Minor Changes
+
+- Verified OAuth access tokens expose `orgId` and `grantedOrgs`. `orgId` is the default organization of the grant, and `grantedOrgs` lists the organizations when the user granted two or more in one consent. Both are on the `oauth_token` auth object and on `IdPOAuthAccessToken`. `orgId` and `grantedOrgs` record what the user chose at consent. They are not a membership check. ([#11015](https://github.com/clerk/javascript/pull/11015)) by [@Zertsov](https://github.com/Zertsov)
+
+### Patch Changes
+
+- Fix `authenticateRequest()` sending the incoming request's `User-Agent` to the Clerk Backend API when it verifies OAuth access tokens, M2M tokens, and API keys. Some clients, such as Python's `urllib`, were blocked with a 403 and their valid tokens were rejected with `unexpected-error`. Verification now sends the SDK's own `User-Agent`, the same as `clerkClient`. ([#11051](https://github.com/clerk/javascript/pull/11051)) by [@wobsoriano](https://github.com/wobsoriano)
+
+  When verification fails with an unexpected Backend API error, the auth message now includes the API's error message.
+
+- Updated dependencies [[`bf4b90d`](https://github.com/clerk/javascript/commit/bf4b90de46f2b3a95d35891ca2c8b8fce0e12659), [`35510fa`](https://github.com/clerk/javascript/commit/35510faffc4a1658f5c7e6ac41bee94d5da75eba)]:
+  - @clerk/shared@4.51.0
+
+## 3.34.0
+
+### Minor Changes
+
+- Add support for ES256-signed tokens and for instances with multiple signing keys. ([#11036](https://github.com/clerk/javascript/pull/11036)) by [@nikosdouvlis](https://github.com/nikosdouvlis)
+  - Tokens signed with ES256 are verified against EC keys from the JWKS and against a P-256 PEM `jwtKey`.
+  - Keys added to the JWKS are picked up by `kid`, and keys removed from the JWKS stop being trusted after the next refetch. Concurrent refetches share a single request.
+  - A JWK whose type or `alg` does not match the token's `alg` is rejected as an invalid signature (`token-invalid-signature`).
+  - When `jwtKey` is set but cannot verify a token's `alg` (a different key type or algorithm) and `secretKey` is set, the key for the token's `kid` is loaded from the JWKS instead. This makes a network request where `jwtKey` previously never did. A pinned `jwtKey` is still trusted while it is set, so update or remove `CLERK_JWT_KEY` when your signing keys rotate.
+  - A session cookie signed by a key that is no longer in the JWKS now triggers a handshake to refresh the session instead of signing the user out. Cookie requests that cannot perform a handshake are signed out with the new reason `session-token-kid-mismatch` instead of `jwk-kid-mismatch`.
+  - `JwksKeyJSON` adds optional `crv`, `x` and `y` fields for EC keys.
+
+### Patch Changes
+
+- Document the self-serve SSO and Directory Sync options for `updateOrganization()`, including their setup requirements. ([#11028](https://github.com/clerk/javascript/pull/11028)) by [@SarahSoutoul](https://github.com/SarahSoutoul)
+
+## 3.33.1
+
+### Patch Changes
+
+- `authenticateRequest()` now returns a signed-out or handshake state instead of throwing when a token's header or payload is valid JSON but not a JSON object. For such tokens, `decodeJwt()`, `verifyJwt()`, and `verifyToken()` now throw a `TokenVerificationError` with reason `token-invalid`. ([#11013](https://github.com/clerk/javascript/pull/11013)) by [@tmilewski](https://github.com/tmilewski)
+
+- Updated dependencies [[`7c8fdc3`](https://github.com/clerk/javascript/commit/7c8fdc3116284ec4888002ba304589be1055952a), [`02a65cd`](https://github.com/clerk/javascript/commit/02a65cde13e22ddef85bce29a10531d90ad6ae34), [`125302a`](https://github.com/clerk/javascript/commit/125302ac5534da32909a19680792cdee00fabc4e), [`125302a`](https://github.com/clerk/javascript/commit/125302ac5534da32909a19680792cdee00fabc4e)]:
+  - @clerk/shared@4.50.0
+
+## 3.33.0
+
+### Minor Changes
+
+- Add a `resetDeviceTrust` option to `sessions.revokeSession()` and `users.updateUser()`. When it is `true`, Clerk forgets the affected devices, so the user's next sign-in on them counts as a new device. `updateUser()` accepts it only with a new `password` or `passwordDigest` and `signOutOfOtherSessions: true`. ([#10942](https://github.com/clerk/javascript/pull/10942)) by [@tmilewski](https://github.com/tmilewski)
+
+### Patch Changes
+
+- Clean up `auth().debug()` output so it handles all configured keys the same way. ([#10946](https://github.com/clerk/javascript/pull/10946)) by [@wobsoriano](https://github.com/wobsoriano)
+
+- Correct the `UserSearchMetadataFilter` JSDoc. A negated `equals` filter matches users that hold the key with a different value, not every user the filter does not match, and `equals` matches any item when the key holds an array. ([#10968](https://github.com/clerk/javascript/pull/10968)) by [@dmoerner](https://github.com/dmoerner)
+
+- Updated dependencies [[`63864a8`](https://github.com/clerk/javascript/commit/63864a8a9262f24b15bd4626b1a49f1dbab83989)]:
+  - @clerk/shared@4.49.0
+
+## 3.32.0
+
+### Minor Changes
+
+- Add `clerkClient.users.getUserListWithoutCount()`, which takes the same parameters as `getUserList()` and returns `{ data }` with the same page of users, without the request to count them. Use it when you don't need `totalCount`: counting can be slow for a search over many users, and `getUserList()` fails when the count does and the page is full. ([#10880](https://github.com/clerk/javascript/pull/10880)) by [@dmoerner](https://github.com/dmoerner)
+
+- Add `clerkClient.users.searchUsers()`, a faster way to list and filter users on large instances. ([#10880](https://github.com/clerk/javascript/pull/10880)) by [@dmoerner](https://github.com/dmoerner)
+
+  ```ts
+  const { data, cursor } = await clerkClient.users.searchUsers({
+    metadata: [{ scope: 'public', key: 'plan', match: 'equals', value: 'pro' }],
+  });
+
+  // Next page: the same filters, plus the cursor
+  if (cursor.startingAfter) {
+    await clerkClient.users.searchUsers({
+      metadata: [{ scope: 'public', key: 'plan', match: 'equals', value: 'pro' }],
+      startingAfter: cursor.startingAfter,
+    });
+  }
+  ```
+
+  Compared with `getUserList()`:
+  - It pages with a cursor instead of an offset, so later pages are as fast as the first.
+  - It can also filter on public, private and unsafe metadata, on an external account's provider and provider user ID, and on banned or deprovisioned users.
+  - It returns no `totalCount`. Pass `remainingCount` to get a count of the users from the current page onward.
+  - Results can lag a recent change by a short time. To read a user right after you change them, get them by ID with `getUser()`.
+
+  `getUserList()` is unchanged.
+
+### Patch Changes
+
+- Update the `lockUser()` JSDoc to link to the **Sign-in security** page under **Protect** (`/~/protect/sign-in-security`) in the Clerk Dashboard, where the lockout settings now live. ([#10745](https://github.com/clerk/javascript/pull/10745)) by [@brunol95](https://github.com/brunol95)
+
+## 3.31.4
+
+### Patch Changes
+
+- Fix `debug()` returning empty values on the auth object you get back when a request's token type doesn't match `acceptsToken`. It now returns the same redacted debug data as the original auth object. ([#10855](https://github.com/clerk/javascript/pull/10855)) by [@wobsoriano](https://github.com/wobsoriano)
+
+- `authenticateRequest()` now logs a warning when `acceptsToken` is set to an invalid value. A future major version will throw an error instead. ([#10856](https://github.com/clerk/javascript/pull/10856)) by [@wobsoriano](https://github.com/wobsoriano)
+
+- Fix `auth().debug()` in route handlers not redacting its data for requests authenticated with an M2M token, OAuth token or API key. Debug data is now redacted the same way as for session tokens. ([#10872](https://github.com/clerk/javascript/pull/10872)) by [@wobsoriano](https://github.com/wobsoriano)
+
+- Updated dependencies [[`2619870`](https://github.com/clerk/javascript/commit/26198706450d42a827b77282b8b1efc6bb44458f), [`d3f7ab5`](https://github.com/clerk/javascript/commit/d3f7ab5bd4254ed41fe7ad3241ec1ff12555384e), [`e9ed081`](https://github.com/clerk/javascript/commit/e9ed081fa357fc070b5a8839016e956153ad9716)]:
+  - @clerk/shared@4.48.3
+
+## 3.31.3
+
+### Patch Changes
+
+- Updated dependencies [[`8066057`](https://github.com/clerk/javascript/commit/80660572f80ff05150ce15d1d47f75122ea4561a), [`6977a93`](https://github.com/clerk/javascript/commit/6977a938f11a2618fe01923eae87a10fef64e420)]:
+  - @clerk/shared@4.48.2
+
+## 3.31.2
+
+### Patch Changes
+
+- Updated dependencies [[`0a49e7e`](https://github.com/clerk/javascript/commit/0a49e7e71d8799f5dd0eecf1bece3e19c3b2d71b)]:
+  - @clerk/shared@4.48.1
+
+## 3.31.1
+
+### Patch Changes
+
+- Updated dependencies [[`9f40d5c`](https://github.com/clerk/javascript/commit/9f40d5cb48807e6e4223f233e8b6e8bba96be2db)]:
+  - @clerk/shared@4.48.0
+
+## 3.31.0
+
+### Minor Changes
+
+- Add `transactional_email_blocked` to the `ClerkPolicy` reasons of the `email.suppressed` webhook event type. Clerk sends this reason when a queued transactional email is suppressed because sending was blocked for the instance. ([#10849](https://github.com/clerk/javascript/pull/10849)) by [@jescalan](https://github.com/jescalan)
+
+- Add an optional `secondFactorVerification` parameter (`'fresh' | 'stale'`) to `createSignInToken()`, which lets a user with a second factor enabled complete the sign-in without being prompted for it. `expiresInSeconds` is now optional. ([#10265](https://github.com/clerk/javascript/pull/10265)) by [@dmoerner](https://github.com/dmoerner)
+
+### Patch Changes
+
+- `users.getUserList()` no longer waits for the user count when the page it lists already shows the total: a page with fewer users than its `limit`, or no users at all. The count can be slow for a search over many users, and before this change `getUserList()` failed whenever the count did. Both requests are still sent together, so a page that fills its `limit` takes as long as before. ([#10803](https://github.com/clerk/javascript/pull/10803)) by [@dmoerner](https://github.com/dmoerner)
+
+- Updated dependencies [[`c71b7d3`](https://github.com/clerk/javascript/commit/c71b7d389f28393511b92e8d416bb6641d6b0ab0), [`2ab3bb8`](https://github.com/clerk/javascript/commit/2ab3bb881435dee9cf520e2e230f932e2c13b443)]:
+  - @clerk/shared@4.47.0
+
+## 3.30.0
+
+### Minor Changes
+
+- Add an experimental `clerkClient.oauthApplications.__experimental_exchangeToken()` method for performing an OAuth 2.0 Token Exchange (RFC 8693) on behalf of an OAuth application. Pass your publishable key, the application's client ID and client secret, a user's OAuth access token, and the target `resource` to receive a new access token for that resource, for example to call a downstream API on a user's behalf. The request goes to your instance's token endpoint, derived from the publishable key (or from `proxyUrl` when set), so it does not require a secret key. A `proxyUrl` must be an absolute HTTPS URL without a query or fragment, including for loopback hosts. Token exchange requests do not follow redirects, so credentials and tokens are never forwarded to another endpoint; a redirect response throws an `OAuthTokenExchangeError` with code `invalid_response`. ([#10762](https://github.com/clerk/javascript/pull/10762)) by [@wyattjoh](https://github.com/wyattjoh)
+
+  The method checks its inputs before making any request: `resource` must be an absolute URI without a fragment that uses `https` (or `http` on `localhost`, `127.0.0.1` or `[::1]`), and each `scope` element must be a single scope token, without spaces, `"`, `\` or non-ASCII characters. Invalid input throws an `OAuthTokenExchangeError` with code `invalid_request` and no `status`. Only a `200` response with a well-formed token response counts as success; any other success status, or a response with missing or mistyped members, throws an `OAuthTokenExchangeError` with code `invalid_response`. If the token endpoint rejects the exchange, the error carries the OAuth error code in `code` (also available as `error`), `errorDescription`, and HTTP `status`. `OAuthTokenExchangeError` is exported from `@clerk/backend/errors`. Network failures from `fetch` are not wrapped.
+
+### Patch Changes
+
+- Updated dependencies [[`23ac615`](https://github.com/clerk/javascript/commit/23ac615a5f566c03685fb99dcef9b3ff58deadca), [`23ac615`](https://github.com/clerk/javascript/commit/23ac615a5f566c03685fb99dcef9b3ff58deadca)]:
+  - @clerk/shared@4.46.0
+
+## 3.29.0
+
+### Minor Changes
+
+- Fetch the Poppy JSON artifact with the Clerk-defined `clerkClient.artifacts.getPoppyJson()` method. ([#10810](https://github.com/clerk/javascript/pull/10810)) by [@thiskevinwang](https://github.com/thiskevinwang)
+
+- Add support for Personal Agent Protocol signed-in browser sessions. Enable the Clerk-defined `poppy: true` option on `clerkMiddleware()` to publish Poppy and OAuth protected resource discovery on the application domain. ([#10702](https://github.com/clerk/javascript/pull/10702)) by [@thiskevinwang](https://github.com/thiskevinwang)
+
+  Expose `agent` on the auth object when an agent session is active.
+
+- Add `sessions.updateSession()` to change when a single session expires, and `users.mergeUser()` to merge one user into another. The `user.merged` webhook event is now part of `UserWebhookEvent`, with a payload typed as `UserMergedJSON`. ([#10793](https://github.com/clerk/javascript/pull/10793)) by [@dmoerner](https://github.com/dmoerner)
+
+### Patch Changes
+
+- Add `selfServeSsoEnabled` and `selfServeDirectorySyncEnabled` to the parameters accepted by `updateOrganization()`. ([#10094](https://github.com/clerk/javascript/pull/10094)) by [@dstaley](https://github.com/dstaley)
+
+- Updated dependencies [[`eb24fb0`](https://github.com/clerk/javascript/commit/eb24fb0a4bf55d25e8d7b19fc1d16bc4089cac35), [`eb24fb0`](https://github.com/clerk/javascript/commit/eb24fb0a4bf55d25e8d7b19fc1d16bc4089cac35)]:
+  - @clerk/shared@4.45.1
+
+## 3.28.0
+
+### Minor Changes
+
+- JWTs without a `cat` header are no longer accepted as session tokens: `authenticateRequest()` returns signed out (`token-type-mismatch`) and `verifyToken()` returns `token-invalid`. This includes OIDC `id_token`s issued by Clerk. Tests that sign their own session tokens must add `cat: 'cl_B7d4PD111AAA'` to the header. ([#10257](https://github.com/clerk/javascript/pull/10257)) by [@dominic-clerk](https://github.com/dominic-clerk)
+
+- Add `startingAfter` to `users.getUserList()` so applications can page through user lists with a cursor. ([#10200](https://github.com/clerk/javascript/pull/10200)) by [@SarahSoutoul](https://github.com/SarahSoutoul)
+
+### Patch Changes
+
+- Updated dependencies [[`12ef401`](https://github.com/clerk/javascript/commit/12ef401940fc71bd45a6c635f8e670cc5d556d35), [`57b4e0b`](https://github.com/clerk/javascript/commit/57b4e0bfef0dcddc9428efab949547f15600a0f6), [`6bb6ecb`](https://github.com/clerk/javascript/commit/6bb6ecb2b159e98fbebe768f898bdb64cecb007c), [`85afdd1`](https://github.com/clerk/javascript/commit/85afdd1ae903adbf04ec9529de4496423f77343d)]:
+  - @clerk/shared@4.45.0
+
+## 3.27.0
+
+### Minor Changes
+
+- Add `DirectoryGroupWebhookEvent` and `DirectoryGroupMembershipWebhookEvent` to `WebhookEvent`, so `verifyWebhook()` narrows the `directoryGroup.created`, `directoryGroup.updated`, `directoryGroup.synced`, `directoryGroup.deleted`, `directoryGroupMembership.created` and `directoryGroupMembership.deleted` events that Directory Sync sends. Their payload types are exported as `DirectoryGroupWebhookEventJSON`, `DirectoryGroupMembershipWebhookEventJSON` and `DeletedDirectoryGroupMembershipWebhookEventJSON`. ([#10378](https://github.com/clerk/javascript/pull/10378)) by [@mauricioabreu](https://github.com/mauricioabreu)
+
+### Patch Changes
+
+- Updated dependencies [[`88c99e3`](https://github.com/clerk/javascript/commit/88c99e3762d6f8ce8e198ee027bd3b1c77414ffc)]:
+  - @clerk/shared@4.44.1
+
+## 3.26.6
+
+### Patch Changes
+
+- Published packages no longer include compiled test files, test type declarations, or test fixtures. ([#10522](https://github.com/clerk/javascript/pull/10522)) by [@dominic-clerk](https://github.com/dominic-clerk)
+
+- Updated dependencies [[`917748a`](https://github.com/clerk/javascript/commit/917748ab54aa75ae073bfb07b31938a1c193794a), [`064bab8`](https://github.com/clerk/javascript/commit/064bab8220547de81c98d8f9d521968228935598)]:
+  - @clerk/shared@4.44.0
+
+## 3.26.5
+
+### Patch Changes
+
+- `tslib` is no longer installed as a runtime dependency. The published builds never imported it. ([#10521](https://github.com/clerk/javascript/pull/10521)) by [@dominic-clerk](https://github.com/dominic-clerk)
+
+- Add `bcrypt_peppered`, `md5_salted`, `pbkdf2_sha512`, `pbkdf2_sha512_hex`, `sha256_salted`, and `sha512_symfony` to the `PasswordHasher` type, so TypeScript accepts every hasher the `createUser()` JSDoc documents. The JSDoc for `md5_salted` and `sha256_salted` now also shows the `password_digest` format the Backend API accepts: `hash$salt`, not `salt$hash`. ([#10504](https://github.com/clerk/javascript/pull/10504)) by [@manovotny](https://github.com/manovotny)
+
+- Updated dependencies [[`debfc72`](https://github.com/clerk/javascript/commit/debfc72bc2f49a004b20365773824b283bc3cda0)]:
+  - @clerk/shared@4.43.1
+
+## 3.26.4
+
+### Patch Changes
+
+- Updated dependencies [[`4ce996f`](https://github.com/clerk/javascript/commit/4ce996ff283e6bee334109a245aaa7384b7e38e5)]:
+  - @clerk/shared@4.43.0
+
+## 3.26.3
+
+### Patch Changes
+
+- Update the `lockUser()` JSDoc to link to the **Protections** page under **Protect** (`/~/protect/protections`) in the Clerk Dashboard. Point the user lock links in the `lockUser()`, `unlockUser()`, `CreateUserParams.locked`, and `User.locked` JSDoc to the current guide on user locks. ([#10395](https://github.com/clerk/javascript/pull/10395)) by [@mwickett](https://github.com/mwickett)
+
+- Session `expireAt` and `abandonAt` no longer special-case a `0` deadline; the backend now always sends a real deadline. ([#10389](https://github.com/clerk/javascript/pull/10389)) by [@swolfand](https://github.com/swolfand)
+
+- Updated dependencies [[`0a6e367`](https://github.com/clerk/javascript/commit/0a6e3678ccc032ce9f00908bc125510e98b5a835), [`cf9c897`](https://github.com/clerk/javascript/commit/cf9c897afb10c0a8a8155ddc8b3bc2534032bcff)]:
+  - @clerk/shared@4.42.0
+
+## 3.26.2
+
+### Patch Changes
+
+- Updated dependencies [[`8c3739d`](https://github.com/clerk/javascript/commit/8c3739dd7027335dc0a625e856daf5b3e482b8df), [`0334b05`](https://github.com/clerk/javascript/commit/0334b0539bd7058a5e02520d519a20eefe84659c)]:
+  - @clerk/shared@4.41.1
+
 ## 3.26.1
 
 ### Patch Changes

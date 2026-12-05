@@ -3,6 +3,7 @@ import * as matchers from '@testing-library/jest-dom/matchers';
 import { cleanup, configure } from '@testing-library/react';
 import { afterAll, afterEach, beforeAll, beforeEach, expect } from 'vitest';
 
+import { resetAuthSignals } from './src/__tests__/feature/auth-signals';
 import {
   startWorker,
   takeUnhandledRequests,
@@ -61,8 +62,17 @@ beforeAll(async () => {
 
 beforeEach(() => {
   switchFapiHost();
+  resetAuthSignals();
   window.focus();
 });
+
+function clearCookies() {
+  for (const cookie of document.cookie.split('; ').filter(Boolean)) {
+    document.cookie = `${cookie.split('=')[0]}=; max-age=0; path=/`;
+  }
+}
+
+window.addEventListener('pagehide', clearCookies);
 
 afterEach(() => {
   cleanup();
@@ -70,9 +80,7 @@ afterEach(() => {
   for (const channel of [...openChannels]) {
     channel.close();
   }
-  for (const cookie of document.cookie.split('; ').filter(Boolean)) {
-    document.cookie = `${cookie.split('=')[0]}=; max-age=0; path=/`;
-  }
+  clearCookies();
   localStorage.clear();
   sessionStorage.clear();
   worker.resetHandlers();

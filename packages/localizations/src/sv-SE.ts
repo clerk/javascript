@@ -1104,7 +1104,16 @@ export const svSE: LocalizationResource = {
   oauthConsent: {
     action__allow: undefined,
     action__deny: undefined,
+    clientIdentity: {
+      dynamic: undefined,
+      metadataDocument: undefined,
+    },
     offlineAccessNotice: undefined,
+    organizationSelect: {
+      limit: undefined,
+      placeholder: undefined,
+      selectedCount: undefined,
+    },
     redirectNotice: undefined,
     redirectUriModal: {
       subtitle: undefined,
@@ -1576,12 +1585,14 @@ export const svSE: LocalizationResource = {
     },
   },
   organizationSwitcher: {
+    accountListLabel: 'Lista över alla konton',
     action__closeOrganizationSwitcher: undefined,
     action__createOrganization: 'Skapa organisation',
     action__invitationAccept: 'Join',
     action__manageOrganization: 'Hantera organisation',
     action__openOrganizationSwitcher: undefined,
     action__suggestionsAccept: 'Request to join',
+    membershipListLabel: 'Lista över alla organisationsmedlemskap',
     notSelected: 'Ingen organisation vald',
     personalWorkspace: 'Personligt Arbetsområde',
     suggestionsAcceptedLabel: 'Pending approval',
@@ -1639,6 +1650,14 @@ export const svSE: LocalizationResource = {
       subtitle: 'Ange lösenordet som är kopplat till ditt konto',
       title: 'Ange ditt lösenord',
     },
+    passwordCompromised: {
+      subtitle__saveNewPassword: undefined,
+      title: undefined,
+    },
+    passwordPwned: {
+      subtitle__saveNewPassword: undefined,
+      title: undefined,
+    },
     phoneCode: {
       formTitle: 'Verifieringskod',
       resendButton: 'Fick du ingen kod? Skicka igen',
@@ -1650,6 +1669,22 @@ export const svSE: LocalizationResource = {
       resendButton: 'Fick du ingen kod? Skicka igen',
       subtitle: 'För att fortsätta, vänligen ange verifieringskoden som skickats till din telefon',
       title: 'Kontrollera din telefon',
+    },
+    resetPassword: {
+      formButtonPrimary: undefined,
+      title: undefined,
+    },
+    resetPasswordAlternativeMethods: {
+      blockButton__resetPassword: undefined,
+      label__alternativeMethods: undefined,
+    },
+    resetPasswordCode: {
+      formTitle: undefined,
+      resendButton: undefined,
+      subtitle__saveNewPassword_email: undefined,
+      subtitle__saveNewPassword_phone: undefined,
+      title__saveNewPassword_email: undefined,
+      title__saveNewPassword_phone: undefined,
     },
     totpMfa: {
       formTitle: 'Verifieringskod',
@@ -2091,6 +2126,7 @@ export const svSE: LocalizationResource = {
       'Registrering misslyckades på grund av säkerhetskontroller. Vänligen uppdatera sidan och försök igen eller kontakta supporten för mer hjälp.',
     captcha_unavailable:
       'Registrering misslyckades på grund av misslyckad bot-validering. Vänligen uppdatera sidan och försök igen eller kontakta supporten för mer hjälp.',
+    external_account_not_found: undefined,
     form_code_incorrect: 'Koden är felaktig',
     form_email_address_blocked:
       'Tillfälliga e-posttjänster stöds inte. Använd din vanliga e-postadress för att skapa ett konto.',
@@ -2153,6 +2189,10 @@ export const svSE: LocalizationResource = {
       requireUppercase: 'Kräver stora bokstäver',
       sentencePrefix: 'Lösenordet måste innehålla',
     },
+    password_confirmation_attempt_remaining: 'Felaktigt lösenord. Du har 1 försök kvar.',
+    password_confirmation_attempts_remaining: 'Felaktigt lösenord. Du har {{remainingAttempts}} försök kvar.',
+    password_confirmation_session_ended:
+      'Din session har avslutats eftersom du nådde gränsen för försök att bekräfta lösenordet. Ditt konto är låst. Kontakta supporten för att låsa upp det.',
     phone_number_exists: 'Detta telefonnummer är taget. Vänligen prova ett annat.',
     protect_check_aborted: undefined,
     protect_check_already_resolved: undefined,
@@ -2164,10 +2204,14 @@ export const svSE: LocalizationResource = {
     protect_check_timed_out: undefined,
     protect_check_unsupported_environment: undefined,
     session_exists: 'Du är redan inloggad.',
+    signup_rate_limit_exceeded: undefined,
+    something_went_wrong: undefined,
     sso_bypass_domain_not_served: undefined,
     ticket_expired_code: undefined,
     ticket_invalid_code: undefined,
+    too_many_requests: undefined,
     too_many_unverified_identifications: undefined,
+    verification_failed: undefined,
     web3_missing_identifier: undefined,
     web3_signature_request_rejected: 'Du avvisade signaturbegäran. Försök igen för att fortsätta.',
     web3_solana_signature_generation_failed:
@@ -2344,6 +2388,10 @@ export const svSE: LocalizationResource = {
         successMessage: 'E-postadressen {{identifier}} har lagts till i ditt konto.',
       },
       emailLink: {
+        clientMismatch: {
+          subtitle:
+            'För att verifiera den här e-postadressen, öppna länken på den enhet och i den webbläsare där du begärde den',
+        },
         formHint: 'Ett e-postmeddelande med en verifieringslänk kommer att skickas till denna e-postadress.',
         formSubtitle: 'Klicka på verifieringslänken i e-postmeddelandet som skickats till {{identifier}}',
         formTitle: 'Verifieringslänk',

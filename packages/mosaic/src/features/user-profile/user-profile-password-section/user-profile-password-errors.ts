@@ -9,7 +9,7 @@ import { toLocalizableError } from '../../../utils/errors';
 import { passwordComplexityMessage, passwordStrengthMessage } from './user-profile-password-feedback';
 import type { UserProfileEditPasswordValues } from './user-profile-password-section.types';
 
-type Messages = MosaicMessages['userProfilePasswordSection'];
+type Messages = MosaicMessages['userProfile']['password'];
 type Settings = Pick<PasswordSettingsData, 'min_length' | 'max_length'>;
 type ComplexityRule =
   | 'min_length'
@@ -28,7 +28,7 @@ const passwordComplexityCodes = new Map<string, ComplexityRule>([
   ['form_password_no_special_char', 'require_special_char'],
 ]);
 
-function passwordError(
+export function passwordError(
   errors: ClerkAPIError[],
   settings: Settings,
   messages: Messages,

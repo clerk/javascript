@@ -43,6 +43,12 @@ describe('AuthView', () => {
     expect(mocks.NativeClerkAuthView.mock.calls[0]?.[0]).toMatchObject({ logoMaxHeight: 64 });
   });
 
+  test('passes preferredEmailStrategy to the native auth view', () => {
+    render(<AuthView preferredEmailStrategy='email_code' />);
+
+    expect(mocks.NativeClerkAuthView.mock.calls[0]?.[0]).toMatchObject({ preferredEmailStrategy: 'email_code' });
+  });
+
   test('turns off restore credentials by default on Android', () => {
     render(<AuthView />);
 

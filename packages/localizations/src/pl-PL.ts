@@ -1104,7 +1104,16 @@ export const plPL: LocalizationResource = {
   oauthConsent: {
     action__allow: undefined,
     action__deny: undefined,
+    clientIdentity: {
+      dynamic: undefined,
+      metadataDocument: undefined,
+    },
     offlineAccessNotice: undefined,
+    organizationSelect: {
+      limit: undefined,
+      placeholder: undefined,
+      selectedCount: undefined,
+    },
     redirectNotice: undefined,
     redirectUriModal: {
       subtitle: undefined,
@@ -1576,12 +1585,14 @@ export const plPL: LocalizationResource = {
     },
   },
   organizationSwitcher: {
+    accountListLabel: 'Lista wszystkich kont',
     action__closeOrganizationSwitcher: 'Zamknij',
     action__createOrganization: 'Utwórz organizację',
     action__invitationAccept: 'Dołącz',
     action__manageOrganization: 'Zarządzaj organizacją',
     action__openOrganizationSwitcher: 'Otwórz',
     action__suggestionsAccept: 'Poproś o dołączenie',
+    membershipListLabel: 'Lista wszystkich członkostw w organizacjach',
     notSelected: 'Nie wybrano organizacji',
     personalWorkspace: 'Przestrzeń osobista',
     suggestionsAcceptedLabel: 'Oczekiwanie na zatwierdzenie',
@@ -1639,6 +1650,14 @@ export const plPL: LocalizationResource = {
       subtitle: 'Wprowadź hasło, aby kontynuować',
       title: 'Wymagana weryfikacja',
     },
+    passwordCompromised: {
+      subtitle__saveNewPassword: undefined,
+      title: undefined,
+    },
+    passwordPwned: {
+      subtitle__saveNewPassword: undefined,
+      title: undefined,
+    },
     phoneCode: {
       formTitle: 'Kod weryfikacyjny',
       resendButton: 'Nie otrzymałeś kodu? Wyślij ponownie',
@@ -1650,6 +1669,22 @@ export const plPL: LocalizationResource = {
       resendButton: 'Nie otrzymałeś kodu? Wyślij ponownie',
       subtitle: 'Aby kontynuować, wprowadź kod weryfikacyjny wysłany na twój telefon',
       title: 'Wymagana weryfikacja',
+    },
+    resetPassword: {
+      formButtonPrimary: undefined,
+      title: undefined,
+    },
+    resetPasswordAlternativeMethods: {
+      blockButton__resetPassword: undefined,
+      label__alternativeMethods: undefined,
+    },
+    resetPasswordCode: {
+      formTitle: undefined,
+      resendButton: undefined,
+      subtitle__saveNewPassword_email: undefined,
+      subtitle__saveNewPassword_phone: undefined,
+      title__saveNewPassword_email: undefined,
+      title__saveNewPassword_phone: undefined,
     },
     totpMfa: {
       formTitle: 'Kod weryfikacyjny',
@@ -2093,6 +2128,7 @@ export const plPL: LocalizationResource = {
       'Rejestracja nie powiodła się z powodu niepowodzenia weryfikacji zabezpieczeń. Odśwież stronę, aby spróbować ponownie lub skontaktuj się z pomocą, aby uzyskać wsparcie.',
     captcha_unavailable:
       'Rejestracja nie powiodła się z powodu niedostępności weryfikacji botów. Odśwież stronę, aby spróbować ponownie lub skontaktuj się z pomocą, aby uzyskać wsparcie.',
+    external_account_not_found: undefined,
     form_code_incorrect: undefined,
     form_email_address_blocked:
       'Tymczasowe usługi e-mail nie są obsługiwane. Proszę użyć zwykłego adresu e-mail, aby utworzyć konto.',
@@ -2159,6 +2195,10 @@ export const plPL: LocalizationResource = {
       requireUppercase: 'wielką literę',
       sentencePrefix: 'Twoje hasło musi zawierać',
     },
+    password_confirmation_attempt_remaining: 'Nieprawidłowe hasło. Pozostała 1 próba.',
+    password_confirmation_attempts_remaining: 'Nieprawidłowe hasło. Pozostałe próby: {{remainingAttempts}}.',
+    password_confirmation_session_ended:
+      'Twoja sesja została zakończona, ponieważ osiągnięto limit prób potwierdzenia hasła. Twoje konto zostało zablokowane. Skontaktuj się z pomocą, aby je odblokować.',
     phone_number_exists: 'Numer telefonu jest już zajęty. Proszę spróbować innego.',
     protect_check_aborted: undefined,
     protect_check_already_resolved: undefined,
@@ -2170,10 +2210,14 @@ export const plPL: LocalizationResource = {
     protect_check_timed_out: undefined,
     protect_check_unsupported_environment: undefined,
     session_exists: 'Jesteś już zalogowany.',
+    signup_rate_limit_exceeded: undefined,
+    something_went_wrong: undefined,
     sso_bypass_domain_not_served: undefined,
     ticket_expired_code: undefined,
     ticket_invalid_code: undefined,
+    too_many_requests: undefined,
     too_many_unverified_identifications: undefined,
+    verification_failed: undefined,
     web3_missing_identifier: 'Nie można znaleźć rozszerzenia Web3 Wallet. Zainstaluj je, aby kontynuować.',
     web3_signature_request_rejected: 'Odrzuciłeś prośbę o podpis. Spróbuj ponownie, aby kontynuować.',
     web3_solana_signature_generation_failed:
@@ -2350,6 +2394,10 @@ export const plPL: LocalizationResource = {
         successMessage: 'Adres e-mail {{identifier}} został dodany do twojego konta.',
       },
       emailLink: {
+        clientMismatch: {
+          subtitle:
+            'Aby zweryfikować ten adres e-mail, otwórz link na urządzeniu i w przeglądarce, z których o niego poproszono',
+        },
         formHint: 'E-mail zawierający link weryfikacyjny zostanie wysłany na ten adres e-mail.',
         formSubtitle: 'Kliknij w link weryfikacyjny w e-mailu wysłanym na adres {{identifier}}',
         formTitle: 'Link weryfikacyjny',

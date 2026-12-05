@@ -1,20 +1,20 @@
 import { ClerkRuntimeError } from '@clerk/shared/error';
-import { appendModalState } from '@clerk/shared/internal/clerk-js/queryStateParams';
 import { __internal_useUserEnterpriseConnections, useClerk, useUser } from '@clerk/shared/react';
 import type { EnterpriseAccountResource, EnterpriseConnectionResource, UserResource } from '@clerk/shared/types';
 
 import { useMosaicEnvironment } from '../../../hooks/use-mosaic-environment';
 import { useMosaicRouter } from '../../../hooks/use-mosaic-router';
+import { useReturnUrl } from '../../../routing/use-router';
+import { isMonochromeProvider, providerId } from '../../../utils/provider';
 import type { ReverificationController } from '../../reverification';
 import { useReverificationFlow } from '../../reverification';
-import { useUserProfileOptions } from '../user-profile.provider';
 import type {
   EnterpriseAccountActionResult,
   UserProfileEnterpriseAccount,
   UserProfileEnterpriseConnection,
 } from './user-profile-enterprise-accounts-section.types';
 
-type Account = Pick<EnterpriseAccountResource, 'id' | 'emailAddress' | 'enterpriseConnectionId'> & {
+type Account = Pick<EnterpriseAccountResource, 'id' | 'emailAddress' | 'enterpriseConnectionId' | 'provider'> & {
   verification?: { error?: { longMessage?: string | null } | null } | null;
   enterpriseConnection: {
     active: boolean;
@@ -23,7 +23,7 @@ type Account = Pick<EnterpriseAccountResource, 'id' | 'emailAddress' | 'enterpri
   } | null;
 };
 
-type Connection = Pick<EnterpriseConnectionResource, 'id' | 'name' | 'allowOrganizationAccountLinking'> & {
+type Connection = Pick<EnterpriseConnectionResource, 'id' | 'name' | 'provider' | 'allowOrganizationAccountLinking'> & {
   logoPublicUrl?: string | null;
 };
 
@@ -51,12 +51,18 @@ export function projectEnterpriseAccounts({
       id: account.id ?? '',
       name: account.enterpriseConnection?.name ?? '',
       iconUrl: account.enterpriseConnection?.logoPublicUrl ?? undefined,
+      monochromeIcon: isMonochromeProvider(providerId(account.provider)),
       emailAddress: account.emailAddress,
       requiresAction: Boolean(account.verification?.error?.longMessage),
     }));
   const linkableConnections = connections
     .filter(connection => connection.allowOrganizationAccountLinking && !linkedConnectionIds.has(connection.id))
-    .map(connection => ({ id: connection.id, name: connection.name, iconUrl: connection.logoPublicUrl ?? undefined }));
+    .map(connection => ({
+      id: connection.id,
+      name: connection.name,
+      iconUrl: connection.logoPublicUrl ?? undefined,
+      monochromeIcon: isMonochromeProvider(providerId(connection.provider)),
+    }));
 
   return visibleAccounts.length || linkableConnections.length
     ? { status: 'ready', accounts: visibleAccounts, connections: linkableConnections }
@@ -76,7 +82,7 @@ export type UserProfileEnterpriseAccountsModel =
     };
 
 export function useUserProfileEnterpriseAccountsModel(): UserProfileEnterpriseAccountsModel {
-  const { mode } = useUserProfileOptions();
+  const returnUrl = useReturnUrl();
   const clerk = useClerk();
   const router = useMosaicRouter();
   const [createAccount, connectReverification] = useReverificationFlow(
@@ -130,8 +136,7 @@ export function useUserProfileEnterpriseAccountsModel(): UserProfileEnterpriseAc
       if (!projection.connections.some(connection => connection.id === connectionId)) {
         throw unavailable();
       }
-      const url = window.location.href;
-      const redirectUrl = mode === 'modal' ? appendModalState({ url, componentName: 'UserProfile' }) : url;
+      const redirectUrl = returnUrl();
       const account = await createAccount(current, { enterpriseConnectionId: connectionId, redirectUrl });
       currentUser();
       const redirect = account.verification?.externalVerificationRedirectURL;

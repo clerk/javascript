@@ -1,19 +1,21 @@
 import type { ComponentProps } from 'react';
 
 import { Dialog } from '../../../components/dialog';
-import { useUserProfileSolanaWalletsModel } from './user-profile-solana-wallet.model';
+import { useSolanaWallets } from '../../../hooks/use-solana-wallets';
 import { UserProfileSolanaWalletView } from './user-profile-solana-wallet.view';
 
 type SolanaWalletContentProps = Omit<ComponentProps<typeof UserProfileSolanaWalletView>, 'discovery'>;
 
 export function UserProfileSolanaWalletDialog({
   open,
+  finalFocus,
   pendingWalletName,
   error,
   onOpenChange,
   onConnect,
 }: SolanaWalletContentProps & {
   open: boolean;
+  finalFocus?: ComponentProps<typeof Dialog.Popup>['finalFocus'];
   onOpenChange: (open: boolean) => void;
 }) {
   const pending = pendingWalletName !== undefined;
@@ -28,7 +30,10 @@ export function UserProfileSolanaWalletDialog({
         onOpenChange(nextOpen);
       }}
     >
-      <Dialog.Popup variant='card'>
+      <Dialog.Popup
+        variant='card'
+        finalFocus={finalFocus}
+      >
         <SolanaWalletContent
           pendingWalletName={pendingWalletName}
           error={error}
@@ -40,7 +45,7 @@ export function UserProfileSolanaWalletDialog({
 }
 
 function SolanaWalletContent(props: SolanaWalletContentProps) {
-  const discovery = useUserProfileSolanaWalletsModel();
+  const discovery = useSolanaWallets({ enabled: true });
   return (
     <UserProfileSolanaWalletView
       {...props}

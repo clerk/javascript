@@ -1,3 +1,5 @@
+'use client';
+
 import * as stylex from '@stylexjs/stylex';
 import React from 'react';
 
@@ -22,7 +24,7 @@ import {
   useRegisterFieldMessage,
   useRegisterFieldPartId,
 } from './field.context';
-import { styles } from './field.styles';
+import { rootAlign, styles } from './field.styles';
 
 function useNativeLabelWarning(label: HTMLElement | null) {
   React.useEffect(() => {
@@ -32,8 +34,15 @@ function useNativeLabelWarning(label: HTMLElement | null) {
   }, [label]);
 }
 
+export type FieldAlign = 'start' | 'center';
+
 /** Props for a field container that associates exactly one form control. */
 export interface FieldRootProps extends MosaicComponentProps<'div'> {
+  /**
+   * Aligns the label, description, feedback and `Otp` boxes, such as `center` for a verification code.
+   * @default 'start'
+   */
+  align?: FieldAlign;
   /** `horizontal` places the control beside a `Field.Content` that stacks the label and supporting text. */
   orientation?: FieldOrientation;
   disabled?: boolean;
@@ -52,6 +61,7 @@ const Root = React.forwardRef<HTMLDivElement, FieldRootProps>(function MosaicFie
     render,
     xstyle,
     orientation = 'vertical',
+    align = 'start',
     disabled = false,
     focusableWhenDisabled = false,
     required = false,
@@ -66,10 +76,11 @@ const Root = React.forwardRef<HTMLDivElement, FieldRootProps>(function MosaicFie
     ref,
     props: {
       ...mergeStyleProps(
-        themeProps('field-root', { orientation }),
+        themeProps('field-root', { orientation, align }),
         stylex.props(
           reset.base,
           styles.root,
+          rootAlign[align],
           orientation === 'horizontal' && [typographySizes.sm, styles.horizontal],
           xstyle,
         ),
@@ -139,6 +150,21 @@ const Label = React.forwardRef<HTMLElement, FieldLabelProps>(function MosaicFiel
       htmlFor,
       onClick: handleClick,
     },
+  });
+});
+
+/** Props for the row that puts a field's label at the start and an action, such as a link, at the end. */
+export type FieldHeaderProps = MosaicComponentProps<'div'>;
+
+const Header = React.forwardRef<HTMLDivElement, FieldHeaderProps>(function MosaicFieldHeader(
+  { render, xstyle, ...rest },
+  ref,
+) {
+  return useRender({
+    defaultTagName: 'div',
+    render,
+    ref,
+    props: mergeStyleProps(themeProps('field-header'), stylex.props(reset.base, styles.header, xstyle), rest),
   });
 });
 
@@ -255,7 +281,15 @@ const FieldFeedback = React.forwardRef<HTMLParagraphElement, FieldFeedbackPartPr
     props: {
       ...mergeStyleProps(
         themeProps(slot),
-        stylex.props(reset.base, typographyStyles.base, typographySizes.xs, feedbackStyles.message, color, xstyle),
+        stylex.props(
+          reset.base,
+          typographyStyles.base,
+          typographySizes.xs,
+          feedbackStyles.message,
+          styles.feedback,
+          color,
+          xstyle,
+        ),
         { 'aria-hidden': open ? undefined : true, ...transitionProps },
         rest,
       ),
@@ -323,15 +357,15 @@ const Feedback = React.forwardRef<HTMLDivElement, FieldFeedbackProps>(function M
   );
 });
 
-/** Styled parts for composing an automatically associated single-control field. */
-export const Field = {
-  Root,
-  Label,
-  Content,
-  Description,
-  Message,
-  Feedback,
-  Error: FieldError,
-  Success: FieldSuccess,
-  Hint: FieldHint,
+export {
+  Root as FieldRoot,
+  Header as FieldHeader,
+  Label as FieldLabel,
+  Content as FieldContent,
+  Description as FieldDescription,
+  Message as FieldMessage,
+  Feedback as FieldFeedback,
+  FieldError,
+  FieldSuccess,
+  FieldHint,
 };

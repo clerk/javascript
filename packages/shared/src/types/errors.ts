@@ -30,6 +30,9 @@ export interface ClerkAPIErrorJSON {
     link_url?: string;
     link_text?: string;
     data?: Record<string, string | number | boolean>;
+    provider_error?: string;
+    remaining_attempts?: number;
+    lockout_expires_in_seconds?: number;
   };
 }
 
@@ -122,6 +125,14 @@ export interface ClerkAPIError {
      * sensitive.
      */
     data?: Record<string, string | number | boolean>;
+    providerError?: string;
+    /** Remaining password confirmation attempts in the current session; zero means the session has ended. */
+    remainingAttempts?: number;
+    /**
+     * Whole seconds until the locked account can try to sign in again, as of when the API returned this `user_locked`
+     * error. It is `undefined` when the lockout has no expiry.
+     */
+    lockoutExpiresInSeconds?: number;
   };
 }
 

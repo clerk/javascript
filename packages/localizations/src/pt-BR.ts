@@ -1111,7 +1111,16 @@ export const ptBR: LocalizationResource = {
   oauthConsent: {
     action__allow: undefined,
     action__deny: undefined,
+    clientIdentity: {
+      dynamic: undefined,
+      metadataDocument: undefined,
+    },
     offlineAccessNotice: undefined,
+    organizationSelect: {
+      limit: undefined,
+      placeholder: undefined,
+      selectedCount: undefined,
+    },
     redirectNotice: undefined,
     redirectUriModal: {
       subtitle: undefined,
@@ -1586,12 +1595,14 @@ export const ptBR: LocalizationResource = {
     },
   },
   organizationSwitcher: {
+    accountListLabel: 'Lista de todas as contas',
     action__closeOrganizationSwitcher: 'Fechar seletor de organização',
     action__createOrganization: 'Criar organização',
     action__invitationAccept: 'Participar',
     action__manageOrganization: 'Gerenciar organização',
     action__openOrganizationSwitcher: 'Abrir seletor de organização',
     action__suggestionsAccept: 'Solicitar participação',
+    membershipListLabel: 'Lista de todas as associações a organizações',
     notSelected: 'Nenhuma organização selecionada',
     personalWorkspace: 'Conta pessoal',
     suggestionsAcceptedLabel: 'Aprovação pendente',
@@ -1649,6 +1660,14 @@ export const ptBR: LocalizationResource = {
       subtitle: 'Digite sua senha para continuar.',
       title: 'Digite sua senha',
     },
+    passwordCompromised: {
+      subtitle__saveNewPassword: undefined,
+      title: undefined,
+    },
+    passwordPwned: {
+      subtitle__saveNewPassword: undefined,
+      title: undefined,
+    },
     phoneCode: {
       formTitle: 'Código de verificação',
       resendButton: 'Reenviar código',
@@ -1660,6 +1679,22 @@ export const ptBR: LocalizationResource = {
       resendButton: 'Reenviar código',
       subtitle: 'Verifique seu celular para o código de verificação.',
       title: 'Verifique seu celular',
+    },
+    resetPassword: {
+      formButtonPrimary: undefined,
+      title: undefined,
+    },
+    resetPasswordAlternativeMethods: {
+      blockButton__resetPassword: undefined,
+      label__alternativeMethods: undefined,
+    },
+    resetPasswordCode: {
+      formTitle: undefined,
+      resendButton: undefined,
+      subtitle__saveNewPassword_email: undefined,
+      subtitle__saveNewPassword_phone: undefined,
+      title__saveNewPassword_email: undefined,
+      title__saveNewPassword_phone: undefined,
     },
     totpMfa: {
       formTitle: 'Código de verificação TOTP',
@@ -2103,6 +2138,7 @@ export const ptBR: LocalizationResource = {
       'Não foi possível se inscrever devido a falhas nas validações de segurança. Por favor, atualize a página para tentar novamente ou entre em contato com o suporte para obter mais ajuda.',
     captcha_unavailable:
       'Não foi possível se inscrever devido à indisponibilidade do captcha. Por favor atualize a página para tentar novamente ou entre em contato com o suporte para obter mais ajuda.',
+    external_account_not_found: undefined,
     form_code_incorrect: 'Código incorreto.',
     form_email_address_blocked:
       'Serviços de e-mail temporários não são suportados. Por favor, use seu endereço de e-mail regular para criar uma conta.',
@@ -2169,6 +2205,10 @@ export const ptBR: LocalizationResource = {
       requireUppercase: 'uma letra maiúscula',
       sentencePrefix: 'Sua senha deve conter',
     },
+    password_confirmation_attempt_remaining: 'Senha incorreta. Você tem mais 1 tentativa.',
+    password_confirmation_attempts_remaining: 'Senha incorreta. Você tem mais {{remainingAttempts}} tentativas.',
+    password_confirmation_session_ended:
+      'Sua sessão foi encerrada porque você atingiu o limite de tentativas de confirmação de senha. Sua conta está bloqueada. Entre em contato com o suporte para desbloqueá-la.',
     phone_number_exists: 'Este número de telefone já está em uso. Por favor, tente outro.',
     protect_check_aborted: undefined,
     protect_check_already_resolved: undefined,
@@ -2180,10 +2220,14 @@ export const ptBR: LocalizationResource = {
     protect_check_timed_out: undefined,
     protect_check_unsupported_environment: undefined,
     session_exists: 'Você já está conectado.',
+    signup_rate_limit_exceeded: undefined,
+    something_went_wrong: undefined,
     sso_bypass_domain_not_served: undefined,
     ticket_expired_code: undefined,
     ticket_invalid_code: undefined,
+    too_many_requests: undefined,
     too_many_unverified_identifications: undefined,
+    verification_failed: undefined,
     web3_missing_identifier:
       'Uma extensão de carteira Web3 não pode ser encontrada. Por favor, instale uma para continuar.',
     web3_signature_request_rejected: 'Você rejeitou a solicitação de assinatura. Tente novamente para continuar.',
@@ -2361,6 +2405,10 @@ export const ptBR: LocalizationResource = {
         successMessage: 'O e-mail {{identifier}} foi adicionado na sua conta.',
       },
       emailLink: {
+        clientMismatch: {
+          subtitle:
+            'Para verificar este endereço de e-mail, abra o link no mesmo dispositivo e navegador em que você o solicitou',
+        },
         formHint: 'Um e-mail contendo um link de verificação será enviado para este endereço de e-mail.',
         formSubtitle: 'Clique no link de verificação enviado para {{identifier}}',
         formTitle: 'Link de verificação',

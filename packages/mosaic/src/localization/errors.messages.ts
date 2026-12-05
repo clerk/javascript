@@ -17,7 +17,8 @@ export const errorMessages: { readonly generic: string } & Readonly<Record<strin
   form_param_format_invalid__email_address: 'Email address must be a valid email address.',
   form_param_format_invalid__phone_number: 'Phone number must be in a valid international format.',
   form_param_value_invalid__role: 'This role cannot be assigned here.',
-  form_password_incorrect: 'Your current password is incorrect.',
+  form_password_incorrect: 'Password is incorrect.',
+  form_password_incorrect__current_password: 'Your current password is incorrect.',
   form_password_length_too_short: 'Your password is too short. It must be at least 8 characters long.',
   form_password_matches_identifier:
     'Password cannot match your email address, phone number or username. For account safety, please use a different password.',
@@ -54,6 +55,8 @@ export const errorMessages: { readonly generic: string } & Readonly<Record<strin
   not_a_member_in_organization: 'You are no longer a member of this organization.',
   not_allowed_access: 'Some of these email addresses are not allowed to access this application.',
   oauth_access_denied: 'You did not grant access to your account.',
+  oauth_consent_missing_client_id: 'The client ID is missing.',
+  oauth_consent_missing_redirect_uri: 'The redirect URI is missing.',
   oauth_missing_verification_url: 'The connection could not start. Please try again.',
   organization_changed: 'The active organization changed. Please try again.',
   organization_invitation_not_unique: 'An invitation is already pending for this email address.',
@@ -81,6 +84,14 @@ export const errorMessages: { readonly generic: string } & Readonly<Record<strin
   protect_check_unsupported_environment:
     "Verification isn't supported in this environment. Please continue in a standard browser or contact support.",
   role_unavailable: 'This role is no longer available.',
+  signup_rate_limit_exceeded: 'Too many requests. Please try again in a bit.',
+  sso_bypass_member_not_found: 'No member of this organization has that email address.',
+  sso_bypass_already_added: 'This member is already on the allow list.',
+  sso_bypass_all_already_added: 'Everyone with that role is already on the allow list.',
+  sso_bypass_none_added_domain_not_served:
+    'No members could be added because their email addresses are not served by a connection.',
+  sso_bypass_none_added_not_member: 'No members could be added because they are no longer in the organization.',
+  sso_bypass_none_added: 'No members could be added.',
   sso_bypass_domain_not_served:
     'This member could not be added because their email address is not served by a connection.',
   resource_not_found__role: 'This role is no longer available.',
@@ -94,6 +105,7 @@ export const errorMessages: { readonly generic: string } & Readonly<Record<strin
   web3_missing_identifier: 'A Web3 Wallet extension cannot be found. Please install one to continue.',
   web3_provider_unavailable: 'This wallet provider is unavailable.',
   web3_wallet_creation_failed: 'The wallet could not be created.',
+  web3_wallet_account_mismatch: 'Select the wallet account that matches this address.',
   web3_verification_message_unavailable: 'The wallet verification message is unavailable.',
   web3_signature_unavailable: 'The wallet signature is unavailable.',
   web3_signature_request_rejected: 'You have rejected the signature request. Please try again to continue.',

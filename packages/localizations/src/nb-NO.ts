@@ -1112,7 +1112,16 @@ export const nbNO: LocalizationResource = {
   oauthConsent: {
     action__allow: undefined,
     action__deny: undefined,
+    clientIdentity: {
+      dynamic: undefined,
+      metadataDocument: undefined,
+    },
     offlineAccessNotice: undefined,
+    organizationSelect: {
+      limit: undefined,
+      placeholder: undefined,
+      selectedCount: undefined,
+    },
     redirectNotice: undefined,
     redirectUriModal: {
       subtitle: undefined,
@@ -1586,12 +1595,14 @@ export const nbNO: LocalizationResource = {
     },
   },
   organizationSwitcher: {
+    accountListLabel: 'Liste over alle kontoer',
     action__closeOrganizationSwitcher: 'Lukk organisasjonsvelger',
     action__createOrganization: 'Opprett organisasjon',
     action__invitationAccept: 'Bli med',
     action__manageOrganization: 'Administrer organisasjon',
     action__openOrganizationSwitcher: 'Åpne organisasjonsvelger',
     action__suggestionsAccept: 'Spør om å bli med',
+    membershipListLabel: 'Liste over alle organisasjonsmedlemskap',
     notSelected: 'Ingen organisasjon valgt',
     personalWorkspace: 'Personlig arbeidsområde',
     suggestionsAcceptedLabel: 'Venter på godkjenning',
@@ -1650,6 +1661,14 @@ export const nbNO: LocalizationResource = {
       subtitle: 'Skriv inn ditt nåværende passord for å fortsette',
       title: 'Verifisering påkrevd',
     },
+    passwordCompromised: {
+      subtitle__saveNewPassword: undefined,
+      title: undefined,
+    },
+    passwordPwned: {
+      subtitle__saveNewPassword: undefined,
+      title: undefined,
+    },
     phoneCode: {
       formTitle: 'Verifiseringskode',
       resendButton: 'Ikke mottatt kode? Send på nytt',
@@ -1661,6 +1680,22 @@ export const nbNO: LocalizationResource = {
       resendButton: 'Ikke mottatt kode? Send på nytt',
       subtitle: 'Skriv inn koden sendt til telefonen din for å fortsette',
       title: 'Verifisering påkrevd',
+    },
+    resetPassword: {
+      formButtonPrimary: undefined,
+      title: undefined,
+    },
+    resetPasswordAlternativeMethods: {
+      blockButton__resetPassword: undefined,
+      label__alternativeMethods: undefined,
+    },
+    resetPasswordCode: {
+      formTitle: undefined,
+      resendButton: undefined,
+      subtitle__saveNewPassword_email: undefined,
+      subtitle__saveNewPassword_phone: undefined,
+      title__saveNewPassword_email: undefined,
+      title__saveNewPassword_phone: undefined,
     },
     totpMfa: {
       formTitle: 'Verifiseringskode',
@@ -2110,6 +2145,7 @@ export const nbNO: LocalizationResource = {
       'Registreringen mislyktes på grunn av mislykkede sikkerhetsvalideringer. Vennligst oppdater siden og prøv igjen, eller ta kontakt med brukerstøtte for mer hjelp.',
     captcha_unavailable:
       'Registreringen mislyktes på grunn av mislykkede bot-valideringer. Vennligst oppdater siden og prøv igjen, eller ta kontakt med brukerstøtte for mer hjelp.',
+    external_account_not_found: undefined,
     form_code_incorrect: undefined,
     form_email_address_blocked:
       'Midlertidige e-posttjenester støttes ikke. Vennligst bruk din vanlige e-postadresse for å opprette en konto.',
@@ -2178,6 +2214,10 @@ export const nbNO: LocalizationResource = {
       requireUppercase: 'en stor bokstav',
       sentencePrefix: 'Passordet ditt må inneholde',
     },
+    password_confirmation_attempt_remaining: 'Feil passord. Du har 1 forsøk igjen.',
+    password_confirmation_attempts_remaining: 'Feil passord. Du har {{remainingAttempts}} forsøk igjen.',
+    password_confirmation_session_ended:
+      'Økten din er avsluttet fordi du nådde grensen for forsøk på passordbekreftelse. Kontoen din er låst. Kontakt brukerstøtte for å låse den opp.',
     phone_number_exists: 'Dette telefonnummeret er allerede i bruk. Vennligst bruk et annet telefonnummer.',
     protect_check_aborted: undefined,
     protect_check_already_resolved: undefined,
@@ -2189,10 +2229,14 @@ export const nbNO: LocalizationResource = {
     protect_check_timed_out: undefined,
     protect_check_unsupported_environment: undefined,
     session_exists: 'Du er allerede logget inn.',
+    signup_rate_limit_exceeded: undefined,
+    something_went_wrong: undefined,
     sso_bypass_domain_not_served: undefined,
     ticket_expired_code: undefined,
     ticket_invalid_code: undefined,
+    too_many_requests: undefined,
     too_many_unverified_identifications: undefined,
+    verification_failed: undefined,
     web3_missing_identifier: 'En Web3-lommebokutvidelse ble ikke funnet. Installer en for å fortsette.',
     web3_signature_request_rejected: 'Du avviste signaturforespørselen. Prøv igjen for å fortsette.',
     web3_solana_signature_generation_failed:
@@ -2370,6 +2414,9 @@ export const nbNO: LocalizationResource = {
         successMessage: 'E-posten {{identifier}} har blitt lagt til kontoen din.',
       },
       emailLink: {
+        clientMismatch: {
+          subtitle: 'For å verifisere denne e-postadressen, åpne lenken på enheten og i nettleseren der du ba om den',
+        },
         formHint: 'En e-post med en verifiseringslenke vil bli sendt til denne e-postadressen.',
         formSubtitle: 'Klikk på verifiseringslenken i e-posten sendt til {{identifier}}',
         formTitle: 'Verifiseringslenke',

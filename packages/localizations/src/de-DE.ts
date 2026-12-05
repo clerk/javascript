@@ -1114,7 +1114,16 @@ export const deDE: LocalizationResource = {
   oauthConsent: {
     action__allow: undefined,
     action__deny: undefined,
+    clientIdentity: {
+      dynamic: undefined,
+      metadataDocument: undefined,
+    },
     offlineAccessNotice: undefined,
+    organizationSelect: {
+      limit: undefined,
+      placeholder: undefined,
+      selectedCount: undefined,
+    },
     redirectNotice: undefined,
     redirectUriModal: {
       subtitle: undefined,
@@ -1590,12 +1599,14 @@ export const deDE: LocalizationResource = {
     },
   },
   organizationSwitcher: {
+    accountListLabel: 'Liste aller Konten',
     action__closeOrganizationSwitcher: undefined,
     action__createOrganization: 'Organisation erstellen',
     action__invitationAccept: 'Beitreten',
     action__manageOrganization: 'Organisation verwalten',
     action__openOrganizationSwitcher: undefined,
     action__suggestionsAccept: 'Beitritt anfragen',
+    membershipListLabel: 'Liste aller Organisationsmitgliedschaften',
     notSelected: 'Keine Organisation ausgewählt',
     personalWorkspace: 'Persönlicher Arbeitsbereich',
     suggestionsAcceptedLabel: 'Genehmigung ausstehend',
@@ -1654,6 +1665,14 @@ export const deDE: LocalizationResource = {
       subtitle: 'Geben Sie Ihr Passwort ein, um fortzufahren.',
       title: 'Passwort-Verifizierung',
     },
+    passwordCompromised: {
+      subtitle__saveNewPassword: undefined,
+      title: undefined,
+    },
+    passwordPwned: {
+      subtitle__saveNewPassword: undefined,
+      title: undefined,
+    },
     phoneCode: {
       formTitle: 'Geben Sie den Code ein, den wir an Ihre Telefonnummer gesendet haben.',
       resendButton: 'Code erneut senden',
@@ -1665,6 +1684,22 @@ export const deDE: LocalizationResource = {
       resendButton: 'Code erneut senden',
       subtitle: 'Überprüfen Sie Ihre SMS auf den Verifizierungscode.',
       title: 'SMS-Code (MFA) Verifizierung',
+    },
+    resetPassword: {
+      formButtonPrimary: undefined,
+      title: undefined,
+    },
+    resetPasswordAlternativeMethods: {
+      blockButton__resetPassword: undefined,
+      label__alternativeMethods: undefined,
+    },
+    resetPasswordCode: {
+      formTitle: undefined,
+      resendButton: undefined,
+      subtitle__saveNewPassword_email: undefined,
+      subtitle__saveNewPassword_phone: undefined,
+      title__saveNewPassword_email: undefined,
+      title__saveNewPassword_phone: undefined,
     },
     totpMfa: {
       formTitle: 'Geben Sie den Code aus Ihrer Authentifikator-App ein.',
@@ -1726,7 +1761,7 @@ export const deDE: LocalizationResource = {
     emailLink: {
       clientMismatch: {
         subtitle: 'Die Anfrage stammt von einem nicht kompatiblen Client.',
-        title: 'Client-Kompatibilitätsfehler',
+        title: 'Dieser Bestätigungslink ist auf diesem Gerät ungültig',
       },
       expired: {
         subtitle: 'Kehren Sie zum ursprünglichen Tab zurück, um fortzufahren.',
@@ -2108,6 +2143,7 @@ export const deDE: LocalizationResource = {
       'Anmeldung aufgrund fehlgeschlagener Sicherheitsüberprüfung nicht erfolgreich. Bitte versuchen Sie es erneut oder kontaktieren Sie uns für weitere Unterstützung.',
     captcha_unavailable:
       'Die Anmeldung ist aufgrund einer fehlgeschlagenen Bot-Validierung fehlgeschlagen. Bitte aktualisieren Sie die Seite, um es erneut zu versuchen, oder wenden Sie sich an den Support, um weitere Unterstützung zu erhalten.',
+    external_account_not_found: undefined,
     form_code_incorrect: 'Der eingegebene Code ist falsch. Bitte überprüfen Sie ihn und versuchen Sie es erneut.',
     form_email_address_blocked:
       'Temporäre E-Mail-Dienste werden nicht unterstützt. Bitte verwenden Sie Ihre reguläre E-Mail-Adresse, um ein Konto zu erstellen.',
@@ -2180,6 +2216,10 @@ export const deDE: LocalizationResource = {
       requireUppercase: 'einen Großbuchstaben enthalten',
       sentencePrefix: 'Das Passwort muss',
     },
+    password_confirmation_attempt_remaining: 'Falsches Passwort. Sie haben noch 1 Versuch.',
+    password_confirmation_attempts_remaining: 'Falsches Passwort. Sie haben noch {{remainingAttempts}} Versuche.',
+    password_confirmation_session_ended:
+      'Ihre Sitzung wurde beendet, da Sie die maximale Anzahl an Versuchen zur Passwortbestätigung erreicht haben. Ihr Konto ist gesperrt. Bitte kontaktieren Sie den Support, um es entsperren zu lassen.',
     phone_number_exists: 'Diese Telefonnummer ist bereits vergeben. Bitte wählen Sie eine Andere.',
     protect_check_aborted: undefined,
     protect_check_already_resolved: undefined,
@@ -2191,10 +2231,14 @@ export const deDE: LocalizationResource = {
     protect_check_timed_out: undefined,
     protect_check_unsupported_environment: undefined,
     session_exists: 'Sie sind bereits angemeldet.',
+    signup_rate_limit_exceeded: undefined,
+    something_went_wrong: undefined,
     sso_bypass_domain_not_served: undefined,
     ticket_expired_code: undefined,
     ticket_invalid_code: undefined,
+    too_many_requests: undefined,
     too_many_unverified_identifications: undefined,
+    verification_failed: undefined,
     web3_missing_identifier:
       'Eine Web3 Wallet-Erweiterung wurde nicht gefunden. Bitte installieren Sie eine, um fortzufahren.',
     web3_signature_request_rejected:
@@ -2375,6 +2419,10 @@ export const deDE: LocalizationResource = {
         successMessage: 'Die E-Mail-Adresse {{identifier}} wurde Ihrem Konto hinzugefügt.',
       },
       emailLink: {
+        clientMismatch: {
+          subtitle:
+            'Um diese E-Mail-Adresse zu bestätigen, öffnen Sie den Link auf demselben Gerät und im selben Browser, mit dem Sie ihn angefordert haben',
+        },
         formHint: 'An diese E-Mail-Adresse wird eine E-Mail mit einem Bestätigungslink gesendet.',
         formSubtitle: 'Klicken Sie auf den Bestätigungslink in der an {{identifier}} gesendeten E-Mail',
         formTitle: 'Bestätigungslink',

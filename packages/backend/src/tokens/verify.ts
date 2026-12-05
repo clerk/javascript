@@ -14,9 +14,9 @@ import type { VerifyJwtOptions } from '../jwt';
 import type { JwtReturnType, MachineTokenReturnType } from '../jwt/types';
 import { decodeJwt, verifyJwt } from '../jwt/verifyJwt';
 import { verifyM2MJwt, verifyOAuthJwt } from '../jwt/verifyMachineJwt';
-import { JWT_CATEGORY_M2M_TOKEN } from './jwtCategories';
+import { isNonSessionJwtCategory, JWT_CATEGORY_JWT_TEMPLATE } from './jwtCategories';
 import type { LoadClerkJWKFromRemoteOptions } from './keys';
-import { loadClerkJwkFromPem, loadClerkJWKFromRemote } from './keys';
+import { loadVerificationKey } from './keys';
 import {
   API_KEY_PREFIX,
   isJwtFormat,
@@ -45,7 +45,7 @@ export type VerifyTokenOptions = Simplify<
  * > [!WARNING]
  * > This is a lower-level method intended for more advanced use-cases. It's recommended to use [`authenticateRequest()`](https://clerk.com/docs/reference/backend/authenticate-request), which fully authenticates a token passed from the `request` object.
  *
- * Verifies a Clerk-generated token signature. Networkless if the `jwtKey` is provided. Otherwise, performs a network call to retrieve the JWKS from the [Backend API](https://clerk.com/docs/reference/backend-api/tag/jwks/GET/jwks){{ target: '_blank' }}.
+ * Verifies a Clerk-generated token signature. Networkless if `jwtKey` is provided. Otherwise, it requires `secretKey` and makes a network call to retrieve the JWKS from the [Backend API](https://clerk.com/docs/reference/backend-api/tag/jwks/GET/jwks){{ target: '_blank' }} when the key isn't cached.
  *
  * @param token - The token to verify.
  * @param options - Options for verifying the token. It is recommended to set these options as [environment variables](/docs/guides/development/clerk-environment-variables#api-and-sdk-configuration) where possible, and then pass them to the function. For example, you can set the `secretKey` option using the `CLERK_SECRET_KEY` environment variable, and then pass it to the function like this: `verifyToken(token, { secretKey: process.env.CLERK_SECRET_KEY })`.
@@ -120,9 +120,10 @@ export async function verifyToken(
   const { header } = decodedResult;
   const { kid } = header;
 
-  // Reject machine JWTs (e.g. M2M) tagged with a non-session category but signed by the same
-  // instance key, regardless of transport. Reciprocal of the machine verifier's `cat` check.
-  if (header.cat === JWT_CATEGORY_M2M_TOKEN) {
+  // Reject JWTs signed by the same instance key that are not session tokens: machine JWTs
+  // (reciprocal of the machine verifier's `cat` check) and uncategorized tokens such as OIDC
+  // `id_token`s (AISEC-21). JWT-template tokens stay verifiable here for direct callers.
+  if (header.cat !== JWT_CATEGORY_JWT_TEMPLATE && isNonSessionJwtCategory(header.cat)) {
     return {
       errors: [
         new TokenVerificationError({
@@ -134,25 +135,20 @@ export async function verifyToken(
     };
   }
 
+  if (!options.jwtKey && !options.secretKey) {
+    return {
+      errors: [
+        new TokenVerificationError({
+          action: TokenVerificationErrorAction.SetClerkJWTKey,
+          message: 'Failed to resolve JWK during verification.',
+          reason: TokenVerificationErrorReason.JWKFailedToResolve,
+        }),
+      ],
+    };
+  }
+
   try {
-    let key: JsonWebKey;
-
-    if (options.jwtKey) {
-      key = loadClerkJwkFromPem({ kid, pem: options.jwtKey });
-    } else if (options.secretKey) {
-      key = await loadClerkJWKFromRemote({ ...options, kid });
-    } else {
-      return {
-        errors: [
-          new TokenVerificationError({
-            action: TokenVerificationErrorAction.SetClerkJWTKey,
-            message: 'Failed to resolve JWK during verification.',
-            reason: TokenVerificationErrorReason.JWKFailedToResolve,
-          }),
-        ],
-      };
-    }
-
+    const key = await loadVerificationKey({ ...options, kid, pem: options.jwtKey });
     return await verifyJwt(token, { ...options, key });
   } catch (error) {
     return { errors: [error as TokenVerificationError] };
@@ -179,7 +175,7 @@ function handleClerkAPIError(
         break;
       default:
         code = MachineTokenVerificationErrorCode.UnexpectedError;
-        message = 'Unexpected error';
+        message = err.errors[0]?.message || 'Unexpected error';
     }
 
     return {

@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { TokenVerificationError } from '../../errors';
 import {
   createJwt,
+  mockEcJwk,
   mockJwks,
   mockJwt,
   mockJwtHeader,
@@ -16,6 +17,7 @@ import {
   someOtherPublicKey,
 } from '../../fixtures';
 import { mockSignedOAuthAccessTokenJwt, mockSignedOAuthAccessTokenJwtApplicationTyp } from '../../fixtures/machine';
+import { base64url } from '../../util/rfc4648';
 import { signJwt } from '../signJwt';
 import { decodeJwt, hasValidSignature, verifyJwt } from '../verifyJwt';
 
@@ -98,6 +100,20 @@ describe('decodeJwt(jwt)', () => {
     expect(error).toBeInstanceOf(TokenVerificationError);
     expect(error).toMatchObject({ reason: 'token-invalid' });
   });
+
+  describe.each([
+    [0, 'header'],
+    [1, 'payload'],
+  ])('when segment %i (%s) is not a JSON object', segmentIndex => {
+    it.each([[null], [42], ['str'], [true], [[]]])('returns an error if it decodes to %j', value => {
+      const parts = mockJwt.split('.');
+      parts[segmentIndex] = base64url.stringify(new TextEncoder().encode(JSON.stringify(value)), { pad: false });
+
+      const { errors: [error] = [] } = decodeJwt(parts.join('.'));
+      expect(error).toBeInstanceOf(TokenVerificationError);
+      expect(error).toMatchObject({ reason: 'token-invalid' });
+    });
+  });
 });
 
 describe('verifyJwt(jwt, options)', () => {
@@ -117,6 +133,14 @@ describe('verifyJwt(jwt, options)', () => {
     };
     const { data } = await verifyJwt(mockJwt, inputVerifyJwtOptions);
     expect(data).toEqual(mockJwtPayload);
+  });
+
+  it('rejects an RS256 JWT with an EC JWK as an invalid signature', async () => {
+    const token = createJwt({ header: { ...mockJwtHeader, alg: 'RS256' } });
+
+    const { errors } = await verifyJwt(token, { key: mockEcJwk });
+
+    expect(errors?.[0].reason).toBe('token-invalid-signature');
   });
 
   it('returns the valid JWT payload if valid key & issuer list & azp is given', async () => {

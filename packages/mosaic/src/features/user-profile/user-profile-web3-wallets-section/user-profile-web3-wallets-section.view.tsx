@@ -10,8 +10,10 @@ export function UserProfileWeb3WalletsSectionView({
   wallets,
   sectionRef,
   availableProviders = [],
-  pendingId,
+  isDisabled = false,
+  error,
   onConnect,
+  onVerify,
   onSetPrimary,
   registerTrigger,
   remove,
@@ -21,9 +23,8 @@ export function UserProfileWeb3WalletsSectionView({
   createReverification,
   createFinalFocus,
 }: UserProfileWeb3WalletsSectionViewProps) {
-  const m = useMessages('userProfileWeb3Wallets');
-  const hasRows = wallets.length > 0 || (availableProviders.length > 0 && Boolean(onConnect));
-  const isBusy = pendingId !== undefined;
+  const m = useMessages('userProfile').web3Wallets;
+  const hasRows = wallets.length > 0 || (availableProviders.length > 0 && Boolean(onConnect)) || Boolean(error);
 
   return (
     <>
@@ -44,7 +45,8 @@ export function UserProfileWeb3WalletsSectionView({
                   key={wallet.id}
                   wallet={wallet}
                   triggerRef={registerTrigger(wallet.id)}
-                  isDisabled={isBusy}
+                  isDisabled={isDisabled}
+                  onVerify={onVerify}
                   onSetPrimary={onSetPrimary}
                   onRemove={remove ? wallet => remove.open(wallet) : undefined}
                 />
@@ -55,12 +57,12 @@ export function UserProfileWeb3WalletsSectionView({
                       key={provider.id}
                       wallet={provider}
                       triggerRef={registerTrigger(provider.id)}
-                      isPending={pendingId === provider.id}
-                      isDisabled={isBusy}
+                      isDisabled={isDisabled}
                       onConnect={onConnect}
                     />
                   ))
                 : null}
+              <Section.Error>{error}</Section.Error>
             </Section.Body>
           </Section.Group>
         </Section.Root>

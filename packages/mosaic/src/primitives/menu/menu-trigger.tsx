@@ -19,7 +19,7 @@ export const MenuTrigger = React.forwardRef<HTMLButtonElement, MenuTriggerProps>
   let referenceProps: Record<string, unknown>;
 
   if (isNested && parentContext) {
-    referenceProps = getReferenceProps(parentContext.getItemProps() as React.HTMLProps<HTMLElement>);
+    referenceProps = getReferenceProps(parentContext.getItemProps());
   } else {
     referenceProps = getReferenceProps();
   }

@@ -2,6 +2,7 @@ import { getFullName } from '@clerk/shared/internal/clerk-js/user';
 import type { AttributeData, EnterpriseAccountResource, UserResource } from '@clerk/shared/types';
 
 import { save } from '../../../utils/errors';
+import { providerId } from '../../../utils/provider';
 import { useReverificationFlow } from '../../reverification';
 import { isAttributeAvailable } from '../user-profile.utils';
 import type { UserProfileManagedBy } from '../user-profile-managed-by';
@@ -18,7 +19,7 @@ function toManagedBy(account: EnterpriseAccountResource | undefined): UserProfil
     return undefined;
   }
   const connection = account.enterpriseConnection;
-  return { name: connection?.name || account.provider.replace(/^(oauth_|saml_)/, '') };
+  return { name: connection?.name || providerId(account.provider) };
 }
 
 function toNameAttribute(attribute: AttributeData | undefined): UserProfileNameAttribute {

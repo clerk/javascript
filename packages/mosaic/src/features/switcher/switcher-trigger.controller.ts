@@ -7,29 +7,29 @@ export function useSwitcherTriggerController({
   kind,
   id,
   sessionId,
-  renderTriggerBadge,
-  renderTriggerLabel,
+  triggerBadge,
+  showTriggerLabel,
 }: {
   kind: 'user' | 'organization' | 'none';
   id: string | undefined;
   sessionId: string;
-  renderTriggerBadge: SwitcherTriggerBadge;
-  renderTriggerLabel: boolean;
+  triggerBadge: SwitcherTriggerBadge;
+  showTriggerLabel: boolean;
 }) {
-  const request = useMemo(() => {
-    const shouldRequestBadge = renderTriggerLabel && kind !== 'none' && id && typeof renderTriggerBadge === 'function';
+  const scope = useMemo(
+    () => (kind !== 'none' && id ? { options: { kind, id }, sessionId } : undefined),
+    [kind, id, sessionId],
+  );
+  const request = useMemo(
+    () => (scope && typeof triggerBadge === 'function' ? { scope, triggerBadge } : undefined),
+    [scope, triggerBadge],
+  );
 
-    if (!shouldRequestBadge) {
-      return undefined;
-    }
+  const result = useDebouncedAsync(
+    request,
+    async value => (value ? { scope: value.scope, badge: await value.triggerBadge(value.scope.options) } : undefined),
+    { delayMs: 0, enabled: showTriggerLabel && request !== undefined },
+  );
 
-    return { options: { kind, id }, resolve: renderTriggerBadge, sessionId };
-  }, [kind, id, renderTriggerBadge, renderTriggerLabel, sessionId]);
-
-  const result = useDebouncedAsync(request, async value => value?.resolve(value.options), {
-    delayMs: 0,
-    enabled: request !== undefined,
-  });
-
-  return { badge: result.isPending ? undefined : result.data };
+  return { badge: result.data?.scope === scope ? result.data?.badge : undefined };
 }

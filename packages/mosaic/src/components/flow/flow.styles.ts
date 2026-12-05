@@ -4,7 +4,6 @@ import { durationVars, easingVars, space, typeScaleVars } from '../../tokens.sty
 
 export const styles = stylex.create({
   root: {
-    overflow: 'clip',
     position: 'relative',
     transitionDuration: {
       default: durationVars['--cl-duration-slow'],
@@ -20,6 +19,7 @@ export const styles = stylex.create({
       ':where([data-height-change="shrink"])': easingVars['--cl-ease-in-out'],
     },
     height: 'var(--cl-flow-step-height)',
+    overflowY: { default: 'visible', ':where([data-transitioning])': 'clip' },
   },
   step: {
     display: 'flex',
@@ -66,7 +66,6 @@ export const styles = stylex.create({
       default: easingVars['--cl-ease-enter'],
       ':where([data-ending-style])': easingVars['--cl-ease-in-out'],
     },
-    willChange: 'transform',
     minWidth: 0,
     width: '100%',
   },

@@ -1,8 +1,9 @@
-import { cleanup, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { DirectionProvider } from '../direction-provider';
 import { Popover } from '../popover';
 import { axe } from '../test-utils/axe';
 import { Menu } from './index';
@@ -235,6 +236,295 @@ describe('Menu', () => {
     });
   });
 
+  describe('checkbox and radio items', () => {
+    function Checkable({
+      checked,
+      onCheckedChange,
+      value,
+      onValueChange,
+      groupDisabled,
+      itemDisabled,
+      closeOnClick,
+      keepMounted,
+    }: {
+      checked?: boolean;
+      onCheckedChange?: (checked: boolean) => void;
+      value?: string;
+      onValueChange?: (value: string) => void;
+      groupDisabled?: boolean;
+      itemDisabled?: boolean;
+      closeOnClick?: boolean;
+      keepMounted?: boolean;
+    }) {
+      return (
+        <Menu.Root>
+          <Menu.Trigger>Actions</Menu.Trigger>
+          <Menu.Positioner>
+            <Menu.Popup>
+              <Menu.Item label='Edit'>Edit</Menu.Item>
+              <Menu.CheckboxItem
+                label='Archived'
+                checked={checked}
+                onCheckedChange={onCheckedChange}
+                disabled={itemDisabled}
+                closeOnClick={closeOnClick}
+              >
+                Archived
+                <Menu.CheckboxItemIndicator
+                  data-testid='archived-indicator'
+                  keepMounted={keepMounted}
+                />
+              </Menu.CheckboxItem>
+              <Menu.RadioGroup
+                aria-label='Sort'
+                defaultValue={value === undefined ? 'name' : undefined}
+                value={value}
+                onValueChange={onValueChange}
+                disabled={groupDisabled}
+              >
+                <Menu.RadioItem
+                  label='Name'
+                  value='name'
+                >
+                  Name
+                  <Menu.RadioItemIndicator data-testid='name-indicator' />
+                </Menu.RadioItem>
+                <Menu.RadioItem
+                  label='Date'
+                  value='date'
+                  closeOnClick={closeOnClick}
+                >
+                  Date
+                  <Menu.RadioItemIndicator data-testid='date-indicator' />
+                </Menu.RadioItem>
+              </Menu.RadioGroup>
+            </Menu.Popup>
+          </Menu.Positioner>
+        </Menu.Root>
+      );
+    }
+
+    async function open(ui: React.ReactElement) {
+      const user = userEvent.setup();
+      render(ui);
+      await user.click(screen.getByText('Actions'));
+      return user;
+    }
+
+    it('toggles a checkbox item by click, Enter and Space, and keeps the menu open', async () => {
+      const onCheckedChange = vi.fn();
+      const user = await open(<Checkable onCheckedChange={onCheckedChange} />);
+      const item = screen.getByRole('menuitemcheckbox', { name: 'Archived' });
+      expect(item).toHaveAttribute('aria-checked', 'false');
+
+      await user.click(item);
+      expect(item).toHaveAttribute('aria-checked', 'true');
+      expect(item).toHaveAttribute('data-checked', '');
+      expect(onCheckedChange).toHaveBeenLastCalledWith(true);
+
+      item.focus();
+      await user.keyboard('{Enter}');
+      expect(item).toHaveAttribute('aria-checked', 'false');
+      expect(item).toHaveAttribute('data-unchecked', '');
+
+      await user.keyboard(' ');
+      expect(item).toHaveAttribute('aria-checked', 'true');
+      expect(onCheckedChange).toHaveBeenCalledTimes(3);
+      expect(screen.getByRole('menu')).toBeInTheDocument();
+    });
+
+    it('leaves a controlled checkbox item to its owner', async () => {
+      const onCheckedChange = vi.fn();
+      const user = await open(
+        <Checkable
+          checked
+          onCheckedChange={onCheckedChange}
+        />,
+      );
+      const item = screen.getByRole('menuitemcheckbox', { name: 'Archived' });
+
+      await user.click(item);
+
+      expect(onCheckedChange).toHaveBeenCalledWith(false);
+      expect(item).toHaveAttribute('aria-checked', 'true');
+    });
+
+    it('checks one radio item in its group and keeps the menu open', async () => {
+      const onValueChange = vi.fn();
+      const user = await open(<Checkable onValueChange={onValueChange} />);
+      expect(screen.getByRole('group', { name: 'Sort' })).toBeInTheDocument();
+      const name = screen.getByRole('menuitemradio', { name: 'Name' });
+      const date = screen.getByRole('menuitemradio', { name: 'Date' });
+      expect(name).toHaveAttribute('aria-checked', 'true');
+      expect(date).toHaveAttribute('aria-checked', 'false');
+
+      await user.click(date);
+
+      expect(onValueChange).toHaveBeenCalledWith('date');
+      expect(date).toHaveAttribute('aria-checked', 'true');
+      expect(name).toHaveAttribute('aria-checked', 'false');
+      expect(screen.getByRole('menu')).toBeInTheDocument();
+    });
+
+    it('closes the menu when an item asks to', async () => {
+      const user = await open(<Checkable closeOnClick />);
+
+      await user.click(screen.getByRole('menuitemradio', { name: 'Date' }));
+
+      expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+    });
+
+    it('ignores a disabled checkbox item and a disabled radio group', async () => {
+      const onCheckedChange = vi.fn();
+      const onValueChange = vi.fn();
+      const user = await open(
+        <Checkable
+          itemDisabled
+          groupDisabled
+          value='name'
+          onCheckedChange={onCheckedChange}
+          onValueChange={onValueChange}
+        />,
+      );
+      const archived = screen.getByRole('menuitemcheckbox', { name: 'Archived' });
+      const date = screen.getByRole('menuitemradio', { name: 'Date' });
+      expect(archived).toHaveAttribute('aria-disabled', 'true');
+      expect(date).toHaveAttribute('aria-disabled', 'true');
+
+      await user.click(archived);
+      await user.click(date);
+
+      expect(onCheckedChange).not.toHaveBeenCalled();
+      expect(onValueChange).not.toHaveBeenCalled();
+      expect(archived).toHaveAttribute('aria-checked', 'false');
+      expect(date).toHaveAttribute('aria-checked', 'false');
+    });
+
+    it('renders an indicator only while its item is checked, unless kept mounted', async () => {
+      const user = await open(<Checkable />);
+      expect(screen.getByTestId('name-indicator')).toHaveAttribute('aria-hidden', 'true');
+      expect(screen.queryByTestId('date-indicator')).not.toBeInTheDocument();
+      expect(screen.queryByTestId('archived-indicator')).not.toBeInTheDocument();
+
+      await user.click(screen.getByRole('menuitemradio', { name: 'Date' }));
+
+      expect(screen.getByTestId('date-indicator')).toBeInTheDocument();
+      expect(screen.queryByTestId('name-indicator')).not.toBeInTheDocument();
+    });
+
+    it('keeps a kept-mounted indicator in the DOM, marked unchecked', async () => {
+      await open(<Checkable keepMounted />);
+
+      expect(screen.getByTestId('archived-indicator')).toHaveAttribute('data-unchecked', '');
+    });
+
+    it('passes the item state to an indicator render function', async () => {
+      const user = userEvent.setup();
+      render(
+        <Menu.Root defaultOpen>
+          <Menu.Trigger>Actions</Menu.Trigger>
+          <Menu.Positioner>
+            <Menu.Popup>
+              <Menu.CheckboxItem label='Archived'>
+                Archived
+                <Menu.CheckboxItemIndicator
+                  keepMounted
+                  render={(props, state) => <span {...props}>{state.checked ? 'on' : 'off'}</span>}
+                  data-testid='archived-indicator'
+                />
+              </Menu.CheckboxItem>
+              <Menu.RadioGroup defaultValue='name'>
+                <Menu.RadioItem
+                  label='Name'
+                  value='name'
+                  disabled
+                >
+                  Name
+                  <Menu.RadioItemIndicator
+                    render={(props, state) => <span {...props}>{state.disabled ? 'disabled' : 'enabled'}</span>}
+                    data-testid='name-indicator'
+                  />
+                </Menu.RadioItem>
+              </Menu.RadioGroup>
+            </Menu.Popup>
+          </Menu.Positioner>
+        </Menu.Root>,
+      );
+
+      expect(screen.getByTestId('archived-indicator')).toHaveTextContent('off');
+      expect(screen.getByTestId('name-indicator')).toHaveTextContent('disabled');
+
+      await user.click(screen.getByRole('menuitemcheckbox', { name: 'Archived' }));
+
+      expect(screen.getByTestId('archived-indicator')).toHaveTextContent('on');
+    });
+
+    it('navigates and typeaheads across plain, checkbox and radio items alike', async () => {
+      const user = await open(<Checkable />);
+
+      await user.keyboard('{ArrowDown}');
+      expect(screen.getByRole('menuitem', { name: 'Edit' })).toHaveFocus();
+      await user.keyboard('{ArrowDown}');
+      expect(screen.getByRole('menuitemcheckbox', { name: 'Archived' })).toHaveFocus();
+      await user.keyboard('{ArrowDown}');
+      expect(screen.getByRole('menuitemradio', { name: 'Name' })).toHaveFocus();
+      await user.keyboard('d');
+      expect(screen.getByRole('menuitemradio', { name: 'Date' })).toHaveFocus();
+    });
+
+    it('throws when an indicator or radio item is used outside its owner', () => {
+      vi.spyOn(console, 'error').mockImplementation(() => undefined);
+      expect(() => render(<Menu.CheckboxItemIndicator />)).toThrow('must be used within <Menu.CheckboxItem>');
+      expect(() => render(<Menu.RadioItemIndicator />)).toThrow('must be used within <Menu.RadioItem>');
+      expect(() =>
+        render(
+          <Menu.Root defaultOpen>
+            <Menu.Trigger>Actions</Menu.Trigger>
+            <Menu.Positioner>
+              <Menu.Popup>
+                <Menu.RadioItem
+                  label='Name'
+                  value='name'
+                >
+                  Name
+                </Menu.RadioItem>
+              </Menu.Popup>
+            </Menu.Positioner>
+          </Menu.Root>,
+        ),
+      ).toThrow('must be used within <Menu.RadioGroup>');
+      vi.mocked(console.error).mockRestore();
+    });
+
+    it('has no axe violations', async () => {
+      await open(<Checkable />);
+
+      expect(await axe(document.body, { rules: { region: { enabled: false } } })).toHaveNoViolations();
+    });
+  });
+
+  describe('Arrow', () => {
+    it('forwards a ref to the arrow element', async () => {
+      const user = userEvent.setup();
+      const ref = React.createRef<SVGSVGElement>();
+      render(
+        <Menu.Root>
+          <Menu.Trigger>Actions</Menu.Trigger>
+          <Menu.Positioner>
+            <Menu.Popup>
+              <Menu.Arrow ref={ref} />
+              <Menu.Item label='Cut'>Cut</Menu.Item>
+            </Menu.Popup>
+          </Menu.Positioner>
+        </Menu.Root>,
+      );
+
+      await user.click(screen.getByText('Actions'));
+
+      expect(ref.current).toBeInstanceOf(SVGSVGElement);
+    });
+  });
+
   describe('disabled items', () => {
     it('marks disabled item with data-disabled', async () => {
       const user = userEvent.setup();
@@ -376,6 +666,51 @@ describe('Menu', () => {
       expect(screen.getByText('Cut')).toHaveAttribute('data-active', '');
     });
 
+    function renderWithEnabledAriaFlag(flagged: 'first' | 'last') {
+      render(
+        <Menu.Root>
+          <Menu.Trigger>Actions</Menu.Trigger>
+          <Menu.Positioner>
+            <Menu.Popup>
+              <Menu.Item
+                label='Cut'
+                aria-disabled={flagged === 'first' ? false : undefined}
+              >
+                Cut
+              </Menu.Item>
+              <Menu.Item label='Copy'>Copy</Menu.Item>
+              <Menu.Item
+                label='Paste'
+                aria-disabled={flagged === 'last' ? false : undefined}
+              >
+                Paste
+              </Menu.Item>
+            </Menu.Popup>
+          </Menu.Positioner>
+        </Menu.Root>,
+      );
+    }
+
+    it('treats aria-disabled="false" as enabled when pressing Home', async () => {
+      const user = userEvent.setup();
+      renderWithEnabledAriaFlag('first');
+
+      await user.click(screen.getByText('Actions'));
+      await user.keyboard('{ArrowDown}{Home}');
+
+      expect(screen.getByRole('menuitem', { name: 'Cut' })).toHaveAttribute('data-active');
+    });
+
+    it('treats aria-disabled="false" as enabled when pressing End', async () => {
+      const user = userEvent.setup();
+      renderWithEnabledAriaFlag('last');
+
+      await user.click(screen.getByText('Actions'));
+      await user.keyboard('{End}');
+
+      expect(screen.getByRole('menuitem', { name: 'Paste' })).toHaveAttribute('data-active');
+    });
+
     it('Home moves to first item', async () => {
       const user = userEvent.setup();
       render(
@@ -500,7 +835,7 @@ describe('Menu', () => {
     });
   });
 
-  describe('ARIA attributes', () => {
+  describe('ARIA roles and states', () => {
     it('trigger has aria-expanded', async () => {
       const user = userEvent.setup();
       render(
@@ -736,6 +1071,43 @@ describe('Menu', () => {
       expect(screen.getByText('Share')).toHaveAttribute('data-closed', '');
       expect(screen.getByText('Actions')).toHaveAttribute('data-open', '');
     });
+
+    it('opens and closes a submenu with the reading-direction arrow keys in RTL', async () => {
+      const user = userEvent.setup();
+      render(
+        <DirectionProvider direction='rtl'>
+          <Menu.Root>
+            <Menu.Trigger>Actions</Menu.Trigger>
+            <Menu.Positioner>
+              <Menu.Popup>
+                <Menu.Root>
+                  <Menu.Trigger>Share</Menu.Trigger>
+                  <Menu.Positioner>
+                    <Menu.Popup>
+                      <Menu.Item label='Email'>Email</Menu.Item>
+                    </Menu.Popup>
+                  </Menu.Positioner>
+                </Menu.Root>
+              </Menu.Popup>
+            </Menu.Positioner>
+          </Menu.Root>
+        </DirectionProvider>,
+      );
+
+      await user.click(screen.getByText('Actions'));
+      await new Promise(r => requestAnimationFrame(r));
+      await user.keyboard('{ArrowDown}');
+      await user.keyboard('{ArrowRight}');
+      expect(screen.getByText('Share')).not.toHaveAttribute('data-open');
+
+      await user.keyboard('{ArrowLeft}');
+      expect(screen.getByText('Share')).toHaveAttribute('data-open', '');
+
+      await new Promise(r => requestAnimationFrame(r));
+      await user.keyboard('{ArrowRight}');
+      expect(screen.getByText('Share')).toHaveAttribute('data-closed', '');
+      expect(screen.getByText('Actions')).toHaveAttribute('data-open', '');
+    });
   });
 
   describe('inside a popover', () => {
@@ -795,17 +1167,9 @@ describe('Menu', () => {
       vi.spyOn(document.documentElement, 'clientHeight', 'get').mockReturnValue(768);
     });
 
-    afterEach(() => {
-      vi.restoreAllMocks();
-    });
-
     beforeEach(() => {
       vi.spyOn(document.documentElement, 'clientWidth', 'get').mockReturnValue(1024);
       vi.spyOn(document.documentElement, 'clientHeight', 'get').mockReturnValue(768);
-    });
-
-    afterEach(() => {
-      vi.restoreAllMocks();
     });
 
     function renderHoverMenu(children?: React.ReactNode) {
@@ -846,8 +1210,8 @@ describe('Menu', () => {
       expect(await screen.findByText('Cut')).toBeInTheDocument();
     });
 
-    it('does not open on hover without openOnHover', async () => {
-      const user = userEvent.setup();
+    it('does not open on hover without openOnHover', () => {
+      vi.useFakeTimers();
       render(
         <Menu.Root>
           <Menu.Trigger>Actions</Menu.Trigger>
@@ -859,10 +1223,16 @@ describe('Menu', () => {
         </Menu.Root>,
       );
 
-      await user.hover(screen.getByText('Actions'));
-      await new Promise(r => setTimeout(r, 150));
+      try {
+        fireEvent.mouseEnter(screen.getByText('Actions'));
+        act(() => {
+          vi.runAllTimers();
+        });
 
-      expect(screen.queryByText('Cut')).toBeNull();
+        expect(screen.queryByText('Cut')).toBeNull();
+      } finally {
+        vi.useRealTimers();
+      }
     });
 
     it('stays open as the mouse moves from the trigger into the menu', async () => {
@@ -920,6 +1290,33 @@ describe('Menu', () => {
       await user.hover(screen.getByText('Elsewhere'));
 
       expect(screen.getByText('Actions')).toHaveAttribute('data-open', '');
+    });
+
+    it('stays open when the mouse leaves a menu pressed open just before the hover delay ran out', () => {
+      vi.useFakeTimers();
+      try {
+        renderHoverMenu();
+        const trigger = screen.getByText('Actions');
+
+        fireEvent.pointerEnter(trigger, { pointerType: 'mouse' });
+        fireEvent.mouseEnter(trigger);
+        fireEvent.pointerDown(trigger, { pointerType: 'mouse' });
+        fireEvent.mouseDown(trigger, { button: 0 });
+        act(() => {
+          vi.advanceTimersByTime(100);
+        });
+        expect(trigger).toHaveAttribute('data-open', '');
+
+        fireEvent.pointerLeave(trigger, { pointerType: 'mouse' });
+        fireEvent.mouseLeave(trigger, { relatedTarget: screen.getByText('Elsewhere') });
+        act(() => {
+          vi.runAllTimers();
+        });
+
+        expect(trigger).toHaveAttribute('data-open', '');
+      } finally {
+        vi.useRealTimers();
+      }
     });
 
     it('closes on a second press of the trigger', async () => {
@@ -1141,5 +1538,22 @@ describe('Menu', () => {
 
       expect(await axe(document.body, { rules: { region: { enabled: false } } })).toHaveNoViolations();
     });
+  });
+
+  it('forwards a ref to the separator', () => {
+    const ref = React.createRef<HTMLDivElement>();
+    render(
+      <Menu.Root defaultOpen>
+        <Menu.Trigger>Actions</Menu.Trigger>
+        <Menu.Positioner>
+          <Menu.Popup>
+            <Menu.Item label='Cut'>Cut</Menu.Item>
+            <Menu.Separator ref={ref} />
+            <Menu.Item label='Copy'>Copy</Menu.Item>
+          </Menu.Popup>
+        </Menu.Positioner>
+      </Menu.Root>,
+    );
+    expect(ref.current).toBe(screen.getByRole('separator'));
   });
 });

@@ -34,9 +34,13 @@ function Web3Wallets({ model }: { model: ReadyWeb3WalletsModel }) {
         wallets={controller.wallets}
         sectionRef={controller.sectionRef}
         availableProviders={controller.availableProviders}
-        pendingId={controller.pendingId}
+        isDisabled={controller.isDisabled}
+        error={controller.error}
         onConnect={id => {
           void controller.onConnect(id);
+        }}
+        onVerify={id => {
+          void controller.onVerify(id);
         }}
         onSetPrimary={id => {
           void controller.onSetPrimary(id);
@@ -51,6 +55,7 @@ function Web3Wallets({ model }: { model: ReadyWeb3WalletsModel }) {
       />
       <UserProfileSolanaWalletDialog
         open={controller.solanaPickerOpen}
+        finalFocus={controller.solanaFinalFocus}
         pendingWalletName={controller.pendingWalletName}
         error={controller.solanaPickerError}
         onOpenChange={open => {

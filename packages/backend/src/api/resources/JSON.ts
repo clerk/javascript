@@ -33,6 +33,8 @@ export const ObjectType = {
   BlocklistIdentifier: 'blocklist_identifier',
   Client: 'client',
   Cookies: 'cookies',
+  DirectoryGroup: 'directory_group',
+  DirectoryGroupMembership: 'directory_group_membership',
   Domain: 'domain',
   Email: 'email',
   EnterpriseAccount: 'enterprise_account',
@@ -270,6 +272,9 @@ export interface JwksKeyJSON {
   alg: string;
   n: string;
   e: string;
+  crv?: string;
+  x?: string;
+  y?: string;
 }
 
 export interface JwtTemplateJSON extends ClerkResourceJSON {
@@ -761,9 +766,79 @@ export interface UserDeletedJSON extends DeletedObjectJSON {
   external_id?: string;
 }
 
+/**
+ * The result of merging one user into another.
+ * Used for `user.merged` webhook events and the response of the merge user endpoint.
+ */
+export interface UserMergedJSON {
+  /**
+   * The user that remains, as it is after the merge.
+   */
+  user: UserJSON;
+  /**
+   * The merged user as it was before it was deleted.
+   */
+  deleted_user: UserJSON;
+}
+
+/**
+ * Directory group webhook event payload: a group as the identity provider reported it to a directory.
+ * Used for `directoryGroup.created`, `directoryGroup.updated`, `directoryGroup.synced` and `directoryGroup.deleted` webhook events.
+ */
+export interface DirectoryGroupWebhookEventJSON {
+  object: typeof ObjectType.DirectoryGroup;
+  /**
+   * The group ID, as assigned by the directory.
+   */
+  id: string;
+  directory_id: string;
+  display_name: string;
+  updated_at: number;
+}
+
+/**
+ * Directory group membership webhook event payload: one user's membership in a directory group.
+ * `user_id` is null until the member has been provisioned into Clerk.
+ * Used for `directoryGroupMembership.created` webhook events.
+ */
+export interface DirectoryGroupMembershipWebhookEventJSON {
+  object: typeof ObjectType.DirectoryGroupMembership;
+  /**
+   * Never set: the payload has no ID. Declared so `event.data.id` keeps the same type across every `WebhookEvent`.
+   */
+  id?: never;
+  directory_id: string;
+  group: {
+    object: typeof ObjectType.DirectoryGroup;
+    id: string;
+    display_name: string;
+  };
+  directory_user_id: string;
+  user_id: string | null;
+  updated_at: number;
+}
+
+/**
+ * Directory group membership deletion webhook event payload that extends `DirectoryGroupMembershipWebhookEventJSON`
+ * with `cause`: `group_deleted` when the whole group is gone, `member_removed` when the identity provider took this
+ * user out of it. Used for `directoryGroupMembership.deleted` webhook events.
+ */
+export interface DeletedDirectoryGroupMembershipWebhookEventJSON extends DirectoryGroupMembershipWebhookEventJSON {
+  cause: 'group_deleted' | 'member_removed';
+}
+
+export interface PaginationCursorJSON {
+  starting_after: string | null;
+  ending_before: string | null;
+  has_next_page: boolean;
+  remaining_count_exact?: number;
+  remaining_count_at_least?: number;
+}
+
 export interface PaginatedResponseJSON {
   data: object[];
   total_count?: number;
+  cursor?: PaginationCursorJSON;
 }
 
 export interface EnterpriseConnectionSamlConnectionLoginHintJSON {
@@ -978,12 +1053,19 @@ export interface IdPOAuthAccessTokenJSON extends ClerkResourceJSON {
   updated_at: number;
   aud?: string[];
   act?: IdPOAuthAccessTokenActorJSON;
+  org_id?: string;
+  granted_orgs?: IdPOAuthAccessTokenGrantedOrgJSON[];
 }
 
 export interface IdPOAuthAccessTokenActorJSON {
   iss?: string;
   sub: string;
   act?: IdPOAuthAccessTokenActorJSON;
+}
+
+export interface IdPOAuthAccessTokenGrantedOrgJSON {
+  id: string;
+  name: string;
 }
 
 export interface BillingPayerJSON extends ClerkResourceJSON {

@@ -1105,7 +1105,16 @@ export const beBY: LocalizationResource = {
   oauthConsent: {
     action__allow: undefined,
     action__deny: undefined,
+    clientIdentity: {
+      dynamic: undefined,
+      metadataDocument: undefined,
+    },
     offlineAccessNotice: undefined,
+    organizationSelect: {
+      limit: undefined,
+      placeholder: undefined,
+      selectedCount: undefined,
+    },
     redirectNotice: undefined,
     redirectUriModal: {
       subtitle: undefined,
@@ -1580,12 +1589,14 @@ export const beBY: LocalizationResource = {
     },
   },
   organizationSwitcher: {
+    accountListLabel: 'Спіс усіх уліковых запісаў',
     action__closeOrganizationSwitcher: undefined,
     action__createOrganization: 'Стварыць арганізацыю',
     action__invitationAccept: 'Join',
     action__manageOrganization: 'Кіраванне арганізацыяй',
     action__openOrganizationSwitcher: undefined,
     action__suggestionsAccept: 'Request to join',
+    membershipListLabel: 'Спіс усіх членстваў у арганізацыях',
     notSelected: 'Арганізацыя не выбрана',
     personalWorkspace: 'Асабістае працоўнае прастора',
     suggestionsAcceptedLabel: 'У чаканні адабрэння',
@@ -1642,6 +1653,14 @@ export const beBY: LocalizationResource = {
       subtitle: 'Калі вы памятаеце свой пароль, вы можаце ўвесці яго для завершэння верыфікацыі.',
       title: 'Падцвердзіць праз пароль',
     },
+    passwordCompromised: {
+      subtitle__saveNewPassword: undefined,
+      title: undefined,
+    },
+    passwordPwned: {
+      subtitle__saveNewPassword: undefined,
+      title: undefined,
+    },
     phoneCode: {
       formTitle: 'Увядзіце код, які быў адпраўлены на ваш тэлефон.',
       resendButton: 'Пераадправіць код на тэлефон',
@@ -1653,6 +1672,22 @@ export const beBY: LocalizationResource = {
       resendButton: 'Пераадправіць код MFA',
       subtitle: 'Праверце смс-паведамленне для атрымання кода MFA.',
       title: 'Код MFA з тэлефона',
+    },
+    resetPassword: {
+      formButtonPrimary: undefined,
+      title: undefined,
+    },
+    resetPasswordAlternativeMethods: {
+      blockButton__resetPassword: undefined,
+      label__alternativeMethods: undefined,
+    },
+    resetPasswordCode: {
+      formTitle: undefined,
+      resendButton: undefined,
+      subtitle__saveNewPassword_email: undefined,
+      subtitle__saveNewPassword_phone: undefined,
+      title__saveNewPassword_email: undefined,
+      title__saveNewPassword_phone: undefined,
     },
     totpMfa: {
       formTitle: 'Увядзіце код TOTP з вашага прыкладання.',
@@ -1715,7 +1750,7 @@ export const beBY: LocalizationResource = {
       clientMismatch: {
         subtitle:
           'Гэтая сесія не адпавядае вашаму кліенту або прыладзе. Калі ласка, пераканайцеся, што вы выкарыстоўваеце правільны запіс.',
-        title: 'Несумяшчальнасць з кліентам',
+        title: 'Гэтая верыфікацыйная спасылка несапраўдная на гэтай прыладзе',
       },
       expired: {
         subtitle: 'Верніцеся на пачатковую ўкладку, каб працягнуць.',
@@ -2094,6 +2129,7 @@ export const beBY: LocalizationResource = {
       'Рэгістрацыя не ўдалася з-за памылак бяспекі. Калі ласка, абнавіце старонку, каб паспрабаваць яшчэ раз, або звяжыцеся са службай падтрымкі для атрымання дапамогі.',
     captcha_unavailable:
       'Рэгістрацыя не ўдалася з-за памылак праверкі ботаў. Калі ласка, абнавіце старонку, каб паспрабаваць яшчэ раз або звяжыцеся са службай падтрымкі для атрымання дапамогі.',
+    external_account_not_found: undefined,
     form_code_incorrect: 'Невядомы код. Пераканайцеся, што вы ўвялі правільны код.',
     form_email_address_blocked:
       'Часовая пошта не падтрымліваецца. Калі ласка, выкарыстоўвайце свой звычайны адрас электроннай пошты для стварэння акаўнта.',
@@ -2157,6 +2193,10 @@ export const beBY: LocalizationResource = {
       requireUppercase: 'літару ў верхнім рэгістры',
       sentencePrefix: 'Ваш пароль павінен утрымліваць',
     },
+    password_confirmation_attempt_remaining: 'Няправільны пароль. У вас засталася 1 спроба.',
+    password_confirmation_attempts_remaining: 'Няправільны пароль. Засталося спроб: {{remainingAttempts}}.',
+    password_confirmation_session_ended:
+      'Ваш сеанс завершаны, бо вы дасягнулі ліміту спроб пацвярджэння пароля. Ваш уліковы запіс заблакаваны. Звярніцеся ў службу падтрымкі, каб разблакаваць яго.',
     phone_number_exists: 'Гэты нумар тэлефона ўжо заняты. Калі ласка, паспрабуйце іншы.',
     protect_check_aborted: undefined,
     protect_check_already_resolved: undefined,
@@ -2168,10 +2208,14 @@ export const beBY: LocalizationResource = {
     protect_check_timed_out: undefined,
     protect_check_unsupported_environment: undefined,
     session_exists: 'Вы ўжо ўвайшлі.',
+    signup_rate_limit_exceeded: undefined,
+    something_went_wrong: undefined,
     sso_bypass_domain_not_served: undefined,
     ticket_expired_code: undefined,
     ticket_invalid_code: undefined,
+    too_many_requests: undefined,
     too_many_unverified_identifications: undefined,
+    verification_failed: undefined,
     web3_missing_identifier: undefined,
     web3_signature_request_rejected: 'Вы адхілілі запыт на подпіс. Калі ласка, паспрабуйце яшчэ раз, каб працягнуць.',
     web3_solana_signature_generation_failed:
@@ -2349,6 +2393,10 @@ export const beBY: LocalizationResource = {
         successMessage: 'Адрас электроннай пошты {{identifier}} быў дададзены ў ваш уліковы запіс.',
       },
       emailLink: {
+        clientMismatch: {
+          subtitle:
+            'Каб пацвердзіць гэты адрас электроннай пошты, адкрыйце спасылку на той прыладзе і ў тым браўзеры, дзе вы яе запыталі',
+        },
         formHint: 'На гэты адрас электроннай пошты будзе адпраўлена верифікацыйная спасылка.',
         formSubtitle: 'Націсніце на верифікацыйную спасылку ў лісьце, адпраўленым на {{identifier}}',
         formTitle: 'Верифікацыйная спасылка',

@@ -1110,7 +1110,16 @@ export const caES: LocalizationResource = {
   oauthConsent: {
     action__allow: undefined,
     action__deny: undefined,
+    clientIdentity: {
+      dynamic: undefined,
+      metadataDocument: undefined,
+    },
     offlineAccessNotice: undefined,
+    organizationSelect: {
+      limit: undefined,
+      placeholder: undefined,
+      selectedCount: undefined,
+    },
     redirectNotice: undefined,
     redirectUriModal: {
       subtitle: undefined,
@@ -1584,12 +1593,14 @@ export const caES: LocalizationResource = {
     },
   },
   organizationSwitcher: {
+    accountListLabel: 'Llista de tots els comptes',
     action__closeOrganizationSwitcher: undefined,
     action__createOrganization: 'Crea organització',
     action__invitationAccept: 'Uneix-te',
     action__manageOrganization: 'Gestiona',
     action__openOrganizationSwitcher: undefined,
     action__suggestionsAccept: 'Sol·licita unir-te',
+    membershipListLabel: 'Llista de totes les pertinences a organitzacions',
     notSelected: "No s'ha seleccionat cap organització",
     personalWorkspace: 'Compte personal',
     suggestionsAcceptedLabel: 'Aprovació pendent',
@@ -1647,6 +1658,14 @@ export const caES: LocalizationResource = {
       subtitle: 'Utilitza la teva contrasenya per verificar la teva identitat.',
       title: 'Verificació per contrasenya',
     },
+    passwordCompromised: {
+      subtitle__saveNewPassword: undefined,
+      title: undefined,
+    },
+    passwordPwned: {
+      subtitle__saveNewPassword: undefined,
+      title: undefined,
+    },
     phoneCode: {
       formTitle: 'Introdueix el codi enviat al teu telèfon.',
       resendButton: 'Reenvia codi',
@@ -1658,6 +1677,22 @@ export const caES: LocalizationResource = {
       resendButton: 'Reenvia codi',
       subtitle: 'Introdueix el codi de verificació de dos factors enviat al teu telèfon.',
       title: 'Verificació per telèfon (2FA)',
+    },
+    resetPassword: {
+      formButtonPrimary: undefined,
+      title: undefined,
+    },
+    resetPasswordAlternativeMethods: {
+      blockButton__resetPassword: undefined,
+      label__alternativeMethods: undefined,
+    },
+    resetPasswordCode: {
+      formTitle: undefined,
+      resendButton: undefined,
+      subtitle__saveNewPassword_email: undefined,
+      subtitle__saveNewPassword_phone: undefined,
+      title__saveNewPassword_email: undefined,
+      title__saveNewPassword_phone: undefined,
     },
     totpMfa: {
       formTitle: 'Codi TOTP',
@@ -1718,8 +1753,9 @@ export const caES: LocalizationResource = {
     },
     emailLink: {
       clientMismatch: {
-        subtitle: undefined,
-        title: undefined,
+        subtitle:
+          "Per continuar, obre l'enllaç de verificació al dispositiu i al navegador des d'on has iniciat la sessió",
+        title: "L'enllaç de verificació no és vàlid per a aquest dispositiu",
       },
       expired: {
         subtitle: 'Torna a la pestanya original per continuar.',
@@ -2098,6 +2134,7 @@ export const caES: LocalizationResource = {
       "El registre no ha estat exitós a causa de validacions de seguretat fallides. Si us plau, actualitza la pàgina per tornar-ho a intentar o posa't en contacte amb el suport per obtenir més assistència.",
     captcha_unavailable:
       "El registre no ha estat exitós a causa de la validació fallida de bot. Si us plau, actualitza la pàgina per tornar-ho a intentar o posa't en contacte amb el suport per obtenir més assistència.",
+    external_account_not_found: undefined,
     form_code_incorrect: 'El codi introduït no és vàlid. Si us plau, comprova el codi i torna-ho a intentar.',
     form_email_address_blocked:
       'Els serveis de correu electrònic temporal no estan suportats. Si us plau, utilitzeu la vostra adreça de correu electrònic habitual per crear un compte.',
@@ -2163,6 +2200,10 @@ export const caES: LocalizationResource = {
       requireUppercase: 'una lletra majúscula',
       sentencePrefix: 'La teva contrasenya ha de contenir',
     },
+    password_confirmation_attempt_remaining: 'Contrasenya incorrecta. Et queda 1 intent.',
+    password_confirmation_attempts_remaining: 'Contrasenya incorrecta. Et queden {{remainingAttempts}} intents.',
+    password_confirmation_session_ended:
+      "La teva sessió ha finalitzat perquè has arribat al límit d'intents de confirmació de la contrasenya. El teu compte està bloquejat. Contacta amb el suport per desbloquejar-lo.",
     phone_number_exists: "Aquest número de telèfon ja està en ús. Si us plau, prova'n un altre.",
     protect_check_aborted: undefined,
     protect_check_already_resolved: undefined,
@@ -2174,10 +2215,14 @@ export const caES: LocalizationResource = {
     protect_check_timed_out: undefined,
     protect_check_unsupported_environment: undefined,
     session_exists: 'Ja estàs connectat.',
+    signup_rate_limit_exceeded: undefined,
+    something_went_wrong: undefined,
     sso_bypass_domain_not_served: undefined,
     ticket_expired_code: undefined,
     ticket_invalid_code: undefined,
+    too_many_requests: undefined,
     too_many_unverified_identifications: undefined,
+    verification_failed: undefined,
     web3_missing_identifier: undefined,
     web3_signature_request_rejected: 'Has rebutjat la sol·licitud de signatura. Torna-ho a provar per continuar.',
     web3_solana_signature_generation_failed:
@@ -2357,6 +2402,10 @@ export const caES: LocalizationResource = {
         successMessage: "El correu electrònic {{identifier}} s'ha afegit al teu compte.",
       },
       emailLink: {
+        clientMismatch: {
+          subtitle:
+            "Per verificar aquesta adreça de correu electrònic, obre l'enllaç al dispositiu i al navegador des d'on l'has sol·licitat",
+        },
         formHint:
           "S'enviarà un correu electrònic que conté un enllaç de verificació a aquesta adreça de correu electrònic.",
         formSubtitle: "Fes clic a l'enllaç de verificació al correu enviat a {{identifier}}",

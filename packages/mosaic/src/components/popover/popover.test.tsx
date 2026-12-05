@@ -4,7 +4,11 @@ import userEvent from '@testing-library/user-event';
 import React from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { Popover } from './popover';
+import { Button } from '../button';
+import { ButtonContext } from '../button/button.context';
+import { Card } from '../card';
+import { Input } from '../input';
+import { Popover } from '.';
 
 afterEach(() => cleanup());
 
@@ -13,6 +17,52 @@ const settle = () =>
   act(async () => {
     await new Promise(resolve => setTimeout(resolve, 0));
   });
+
+describe('button defaults', () => {
+  it('does not inherit full width from a card footer it is opened from', () => {
+    render(
+      <Card.Footer>
+        <Popover.Root defaultOpen>
+          <Popover.Popup aria-label='Panel'>
+            <Button>Inside popup</Button>
+          </Popover.Popup>
+        </Popover.Root>
+      </Card.Footer>,
+    );
+
+    expect(screen.getByRole('button', { name: 'Inside popup' })).not.toHaveAttribute('data-full-width');
+  });
+
+  it('does not inherit disabled from an enclosing provider', () => {
+    render(
+      <ButtonContext.Provider value={{ disabled: true }}>
+        <Popover.Root defaultOpen>
+          <Popover.Popup aria-label='Panel'>
+            <Button>Inside popup</Button>
+          </Popover.Popup>
+        </Popover.Root>
+      </ButtonContext.Provider>,
+    );
+
+    expect(screen.getByRole('button', { name: 'Inside popup' })).toBeEnabled();
+  });
+
+  it('does not inherit the control size of a relaxed card it is opened from', () => {
+    render(
+      <Card.Root density='relaxed'>
+        <Popover.Root defaultOpen>
+          <Popover.Popup aria-label='Panel'>
+            <Button>Inside popup</Button>
+            <Input aria-label='Inside popup' />
+          </Popover.Popup>
+        </Popover.Root>
+      </Card.Root>,
+    );
+
+    expect(screen.getByRole('button', { name: 'Inside popup' })).toHaveAttribute('data-size', 'md');
+    expect(screen.getByRole('textbox', { name: 'Inside popup' })).toHaveAttribute('data-size', 'md');
+  });
+});
 
 describe('Mosaic Popover', () => {
   it('uses a custom anchor and restores the trigger when it is removed', async () => {
@@ -226,7 +276,6 @@ describe('Mosaic Popover', () => {
     expect(screen.getByRole('dialog', { name: 'Account' })).toBeInTheDocument();
     await settle();
     expect(warn).not.toHaveBeenCalled();
-    warn.mockRestore();
   });
 
   it('warns when the dialog has no accessible name', async () => {
@@ -242,7 +291,6 @@ describe('Mosaic Popover', () => {
 
     await settle();
     expect(warn).toHaveBeenCalledWith(expect.stringContaining('no accessible name'));
-    warn.mockRestore();
   });
 
   it('does not warn when a Popover.Title supplies the name', async () => {
@@ -259,7 +307,6 @@ describe('Mosaic Popover', () => {
     expect(screen.getByRole('dialog', { name: 'Account' })).toBeInTheDocument();
     await settle();
     expect(warn).not.toHaveBeenCalled();
-    warn.mockRestore();
   });
 
   it('forwards the ref to the popup element', () => {

@@ -8,7 +8,7 @@ import { Card } from '../../../components/card';
 import type { DialogFocusTarget, DialogHandle } from '../../../components/dialog';
 import { Dialog } from '../../../components/dialog';
 import { Field } from '../../../components/field';
-import { Flow, useFlowAutoFocus } from '../../../components/flow';
+import { Flow } from '../../../components/flow';
 import { Icon } from '../../../components/icon';
 import { Input } from '../../../components/input';
 import { Item } from '../../../components/item';
@@ -16,15 +16,11 @@ import { Otp } from '../../../components/otp';
 import { Text } from '../../../components/text';
 import { ArrowUpRight } from '../../../icons/glyphs/arrow-up-right';
 import { fill, rich, useMessages } from '../../../localization';
+import { useFlowAutoFocus } from '../../../primitives/flow/flow-step-context';
+import { Form } from '../../../primitives/form';
+import { tabularNumbersStyle } from '../../../styles/typography.styles';
 import type { ReverificationController } from '../../reverification';
 import { Reverification } from '../../reverification';
-import { styles as panelStyles } from '../user-profile-profile-panel.styles';
-
-const styles = stylex.create({
-  ssoConnection: {
-    paddingInline: 0,
-  },
-});
 
 export interface UserProfileAddEmailDialogProps {
   open: boolean;
@@ -38,6 +34,7 @@ export interface UserProfileAddEmailDialogProps {
   canSubmitEmail?: boolean;
   code: string;
   onCodeChange: (value: string) => void;
+  canSubmitCode?: boolean;
   onSubmit: (code?: string) => void;
   onResend: () => void;
   onConnect: () => void;
@@ -64,10 +61,7 @@ export function UserProfileAddEmailDialog(props: UserProfileAddEmailDialogProps)
         initialFocus={props.step === 'email' ? emailRef : props.step === 'verify' ? codeRef : undefined}
         finalFocus={props.finalFocus}
       >
-        <Card.Root
-          elevation='overlay'
-          renderBranding={false}
-        >
+        <Card.Root renderBranding={false}>
           <Flow.Root
             value={props.step}
             state={props}
@@ -86,7 +80,7 @@ export function UserProfileAddEmailDialog(props: UserProfileAddEmailDialogProps)
                   />
                 </Flow.Step>
                 <Flow.Step ids={['reverify']}>
-                  <ReverifyStep
+                  <Reverification
                     controller={current.reverification}
                     onClose={() => current.onOpenChange(false)}
                   />
@@ -113,6 +107,7 @@ export function UserProfileAddEmailDialog(props: UserProfileAddEmailDialogProps)
                     emailAddress={current.emailAddress}
                     code={current.code}
                     onCodeChange={current.onCodeChange}
+                    canSubmit={current.canSubmitCode !== false}
                     onSubmit={current.onSubmit}
                     onResend={current.onResend}
                     isPending={current.isPending}
@@ -130,17 +125,6 @@ export function UserProfileAddEmailDialog(props: UserProfileAddEmailDialogProps)
   );
 }
 
-function ReverifyStep(props: { controller: ReverificationController; onClose: () => void }) {
-  const initialFocusRef = useFlowAutoFocus<HTMLElement>();
-
-  return (
-    <Reverification
-      {...props}
-      initialFocusRef={initialFocusRef}
-    />
-  );
-}
-
 interface EnterEmailStepProps {
   inputRef: Ref<HTMLInputElement>;
   emailAddress: string;
@@ -152,7 +136,7 @@ interface EnterEmailStepProps {
 }
 
 function EnterEmailStep(props: EnterEmailStepProps) {
-  const m = useMessages('userProfileAddEmail');
+  const m = useMessages('userProfile').email.addDialog;
   const emailFormId = useId();
   const inputRef = useMergeRefs([props.inputRef, useFlowAutoFocus<HTMLInputElement>()]);
 
@@ -169,7 +153,7 @@ function EnterEmailStep(props: EnterEmailStepProps) {
       </Card.Header>
       <Card.Content
         render={
-          <form
+          <Form
             id={emailFormId}
             onSubmit={handleSubmit}
           />
@@ -195,17 +179,16 @@ function EnterEmailStep(props: EnterEmailStepProps) {
           </Field.Message>
         </Field.Root>
       </Card.Content>
-      <Card.Footer>
+      <Card.Actions>
         <SubmitButton
           form={emailFormId}
-          fullWidth
           disabled={!props.canSubmit}
           isPending={props.isPending}
           pendingLabel={m.email.pending}
         >
           {m.email.submit}
         </SubmitButton>
-      </Card.Footer>
+      </Card.Actions>
     </>
   );
 }
@@ -215,6 +198,7 @@ interface VerifyEmailStepProps {
   emailAddress: string;
   code: string;
   onCodeChange: (value: string) => void;
+  canSubmit: boolean;
   onSubmit: (code?: string) => void;
   onResend: () => void;
   isPending?: boolean;
@@ -224,7 +208,7 @@ interface VerifyEmailStepProps {
 }
 
 function VerifyEmailStep(props: VerifyEmailStepProps) {
-  const m = useMessages('userProfileAddEmail');
+  const m = useMessages('userProfile').email.addDialog;
   const verifyFormId = useId();
   const inputRef = useMergeRefs([props.inputRef, useFlowAutoFocus<HTMLInputElement>()]);
 
@@ -241,7 +225,7 @@ function VerifyEmailStep(props: VerifyEmailStepProps) {
       </Card.Header>
       <Card.Content
         render={
-          <form
+          <Form
             id={verifyFormId}
             onSubmit={handleSubmit}
           />
@@ -264,22 +248,24 @@ function VerifyEmailStep(props: VerifyEmailStepProps) {
           <Field.Message>
             <Field.Error>{props.errorMessage}</Field.Error>
           </Field.Message>
-          <ResendButton
-            labels={m.verify}
-            onResend={props.onResend}
-            disabled={props.isPending}
-            isResending={props.isResending}
-            resendSeconds={props.resendSeconds}
-          />
+          <Field.Description>
+            {m.verify.resendText}{' '}
+            <ResendButton
+              labels={m.verify}
+              onResend={props.onResend}
+              disabled={props.isPending}
+              isResending={props.isResending}
+              resendSeconds={props.resendSeconds}
+            />
+          </Field.Description>
         </Field.Root>
       </Card.Content>
-      <Card.Footer>
+      <Card.Actions>
         <Dialog.Close
           render={
             <Button
               variant='outline'
               color='neutral'
-              fullWidth
             />
           }
         >
@@ -287,14 +273,13 @@ function VerifyEmailStep(props: VerifyEmailStepProps) {
         </Dialog.Close>
         <SubmitButton
           form={verifyFormId}
-          fullWidth
           isPending={props.isPending}
-          disabled={props.isResending}
+          disabled={!props.canSubmit || props.isResending}
           pendingLabel={m.verify.pending}
         >
           {m.verify.submit}
         </SubmitButton>
-      </Card.Footer>
+      </Card.Actions>
     </>
   );
 }
@@ -307,7 +292,7 @@ interface VerifyLinkStepProps {
 }
 
 function VerifyLinkStep(props: VerifyLinkStepProps) {
-  const m = useMessages('userProfileAddEmail');
+  const m = useMessages('userProfile').email.addDialog;
 
   return (
     <>
@@ -330,19 +315,18 @@ function VerifyLinkStep(props: VerifyLinkStepProps) {
           resendSeconds={props.resendSeconds}
         />
       </Card.Content>
-      <Card.Footer>
+      <Card.Actions>
         <Dialog.Close
           render={
             <Button
               variant='outline'
               color='neutral'
-              fullWidth
             />
           }
         >
           {m.link.cancel}
         </Dialog.Close>
-      </Card.Footer>
+      </Card.Actions>
     </>
   );
 }
@@ -355,7 +339,7 @@ interface VerifySsoStepProps {
 }
 
 function VerifySsoStep(props: VerifySsoStepProps) {
-  const m = useMessages('userProfileAddEmail');
+  const m = useMessages('userProfile').email.addDialog;
   const domain = props.emailAddress.split('@')[1] ?? props.emailAddress;
 
   return (
@@ -382,7 +366,7 @@ function VerifySsoStep(props: VerifySsoStepProps) {
           logoPublicUrl }) to the email address — the connections sign-in would offer for it, oldest
           first — which is the data to render once it lands.
         */}
-        <Item.Root xstyle={styles.ssoConnection}>
+        <Item.Root>
           <Item.Content>
             <Item.Label>{domain}</Item.Label>
             <Item.Description>{m.sso.connection}</Item.Description>
@@ -395,28 +379,23 @@ function VerifySsoStep(props: VerifySsoStepProps) {
               onClick={props.onConnect}
             >
               {m.sso.connect}
-              <Icon
-                glyph={ArrowUpRight}
-                placement='inline-end'
-                size='sm'
-              />
+              <Icon glyph={ArrowUpRight} />
             </Button>
           </Item.Actions>
         </Item.Root>
       </Card.Content>
-      <Card.Footer>
+      <Card.Actions>
         <Dialog.Close
           render={
             <Button
               variant='outline'
               color='neutral'
-              fullWidth
             />
           }
         >
           {m.sso.cancel}
         </Dialog.Close>
-      </Card.Footer>
+      </Card.Actions>
     </>
   );
 }
@@ -446,7 +425,7 @@ function ResendButton(props: ResendButtonProps) {
       ) : resendSeconds > 0 ? (
         <span>
           {rich(props.labels.resendCountdown, {
-            values: { seconds: <span {...stylex.props(panelStyles.countdown)}>{resendSeconds}</span> },
+            values: { seconds: <span {...stylex.props(tabularNumbersStyle.enabled)}>{resendSeconds}</span> },
           })}
         </span>
       ) : (

@@ -22,7 +22,6 @@ setClerkJSLoadingErrorPackageName(PACKAGE_NAME);
 export function ClerkProvider<TUi extends Ui = Ui>({ children, ...props }: NextClerkProviderProps<TUi>): JSX.Element {
   const { __internal_invokeMiddlewareOnAuthStateChange = true } = props;
   const { push, replace } = useRouter();
-  ReactClerkProvider.displayName = 'ReactClerkProvider';
 
   useSafeLayoutEffect(() => {
     window.__internal_onBeforeSetActive = invalidateNextRouterCache;
