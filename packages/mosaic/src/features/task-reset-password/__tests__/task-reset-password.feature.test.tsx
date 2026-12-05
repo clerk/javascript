@@ -229,6 +229,15 @@ describe('TaskResetPassword', () => {
       expect(screen.getByRole('button', { name: 'Reset password' })).toHaveAttribute('aria-disabled', 'true');
     });
 
+    it('confirms the passwords match once the confirmation is typed', async () => {
+      await renderTask();
+      await fillPasswords();
+
+      await waitFor(() =>
+        expect(screen.getByLabelText('Confirm password')).toHaveAccessibleDescription('Passwords match.'),
+      );
+    });
+
     it('advises a weak password when the instance checks strength, without blocking the reset', async () => {
       const environment = fapiEnvironment();
       environment.user_settings.password_settings.show_zxcvbn = true;

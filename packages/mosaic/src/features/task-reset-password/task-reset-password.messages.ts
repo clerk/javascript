@@ -8,6 +8,7 @@ export const taskResetPasswordMessages = {
   signOutOfOtherSessionsLabel: 'Sign out of all other devices',
   submit: 'Reset password',
   pending: 'Resetting password',
+  passwordsMatch: 'Passwords match.',
   errors: {
     mismatch: "Passwords don't match.",
   },

@@ -152,7 +152,7 @@ function PasswordField({
   const m = useMessages('taskResetPassword');
   const [focused, setFocused] = useState(false);
   const { feedback } = form.fields[name];
-  const message = feedback?.type === 'error' ? feedback : advisoryFeedback;
+  const message = feedback?.type === 'error' ? feedback : (advisoryFeedback ?? feedback);
   const feedbackType = message?.type === 'info' && !focused ? 'error' : message?.type;
   const { ref, ...control } = form.register(name);
   const flowAutoFocusRef = useFlowAutoFocus<HTMLInputElement>();
