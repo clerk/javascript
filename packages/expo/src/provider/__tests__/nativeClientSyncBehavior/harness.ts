@@ -16,6 +16,10 @@ export type NativeSyncScenario = {
   /** The native SDK fails to configure, e.g. a native build that cannot initialize Clerk. */
   failNativeConfigure?: boolean;
   delayNativeStartup?: boolean;
+  /** Native `configure` does not resolve until `releaseNativeConfigure`. */
+  delayNativeConfigure?: boolean;
+  /** The test drives fake timers itself, so the harness neither waits for load nor settles on real timers. */
+  manualClock?: boolean;
   strictMode?: boolean;
 };
 
@@ -33,6 +37,7 @@ export type NativeSyncHarness = {
   run: <T>(action: () => T | Promise<T>) => Promise<T>;
   settle: () => Promise<void>;
   releaseNativeStartup: () => void;
+  releaseNativeConfigure: () => void;
   unmount: () => void;
 };
 

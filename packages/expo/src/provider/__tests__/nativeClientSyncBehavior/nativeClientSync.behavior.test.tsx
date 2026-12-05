@@ -717,6 +717,32 @@ describe('native client sync behavior', () => {
       expect(h.native.token).not.toBe(signedIn.token);
     });
 
+    it('signs JS in on the native client when native finishes configuring after JS booted without a device token', async () => {
+      vi.useFakeTimers();
+      const { server, token, clientId, sessionIds } = seedDevice(['user_1']);
+      server.singleSessionMode = true;
+      server.createClientForMissingToken = true;
+      const h = await start({
+        server,
+        nativeDeviceToken: token,
+        persistentTokenCache: true,
+        delayNativeConfigure: true,
+        manualClock: true,
+      });
+      // Native restores its signed-in client from the keychain before JS can see it.
+      h.native.client = server.inspectClient(token);
+
+      // Configure outlives the startup timeout, so the boot request reads the empty app token cache.
+      await h.run(() => vi.advanceTimersByTimeAsync(3_500));
+      expect(h.js.client?.id).not.toBe(clientId);
+      await h.run(() => h.releaseNativeConfigure());
+      await skipRetryBackoff(h);
+
+      expect(h.js.client?.id).toBe(clientId);
+      expect(h.js.session?.id).toBe(sessionIds.user_1);
+      expect(await h.run(() => h.jsDeviceToken())).toBe(h.native.token);
+    });
+
     it('delivers a JS sign-in that happens while native is still starting up', async () => {
       const h = await start({ delayNativeStartup: true });
 

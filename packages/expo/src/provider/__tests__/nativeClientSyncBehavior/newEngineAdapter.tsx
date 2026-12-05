@@ -21,7 +21,7 @@ const nativeClientInvalidatedEvent = 'clerkNativeClientInvalidated';
 function createNativeModule(
   native: FakeNativeClerk,
   calls: string[],
-  { failConfigure }: { failConfigure: boolean },
+  { failConfigure, configureGate }: { failConfigure: boolean; configureGate: Promise<void> | null },
 ): ClerkExpoNativeModule {
   const listeners = new Set<() => void>();
   native.onChange(() => {
@@ -54,14 +54,14 @@ function createNativeModule(
       listeners.add(invalidated);
       return { remove: () => listeners.delete(invalidated) };
     },
-    configure: (_publishableKey, seedDeviceToken) => {
+    configure: async (_publishableKey, seedDeviceToken) => {
       calls.push('configure');
+      await configureGate;
       if (failConfigure) {
-        return Promise.reject(new Error('native configure failed'));
+        throw new Error('native configure failed');
       }
       native.token ??= seedDeviceToken;
       native.isConfigured = true;
-      return Promise.resolve();
     },
     getDeviceToken: () => {
       calls.push('getDeviceToken');
@@ -101,6 +101,12 @@ export const renderWithNativeSync: RenderWithNativeSync = async (scenario = {}) 
       : null;
   const releaseNativeStartup = scenario.delayNativeStartup ? native.delayStartup() : () => undefined;
   const nativeModuleCalls: string[] = [];
+  let releaseNativeConfigure = () => undefined as void;
+  const configureGate = scenario.delayNativeConfigure
+    ? new Promise<void>(resolve => {
+        releaseNativeConfigure = resolve;
+      })
+    : null;
 
   // Fresh engine modules per scenario: the native module is resolved at import time and the native
   // configuration, active engine and Clerk instance are module singletons.
@@ -113,7 +119,10 @@ export const renderWithNativeSync: RenderWithNativeSync = async (scenario = {}) 
     nativeModule:
       scenario.nativeModule === 'absent'
         ? null
-        : createNativeModule(native, nativeModuleCalls, { failConfigure: !!scenario.failNativeConfigure }),
+        : createNativeModule(native, nativeModuleCalls, {
+            failConfigure: !!scenario.failNativeConfigure,
+            configureGate,
+          }),
   });
   const { ClerkProvider } = await import('../../ClerkProvider');
 
@@ -133,12 +142,14 @@ export const renderWithNativeSync: RenderWithNativeSync = async (scenario = {}) 
     }
   };
 
-  await waitFor(() => {
-    if (!js.loaded) {
-      throw new Error('Clerk has not loaded yet');
-    }
-  });
-  await settle();
+  if (!scenario.manualClock) {
+    await waitFor(() => {
+      if (!js.loaded) {
+        throw new Error('Clerk has not loaded yet');
+      }
+    });
+    await settle();
+  }
 
   const harness: NativeSyncHarness = {
     server,
@@ -156,6 +167,7 @@ export const renderWithNativeSync: RenderWithNativeSync = async (scenario = {}) 
     },
     settle,
     releaseNativeStartup,
+    releaseNativeConfigure: () => releaseNativeConfigure(),
     unmount: () => view.unmount(),
   };
   return harness;
