@@ -52,6 +52,10 @@ export const MenuInput = React.forwardRef<HTMLInputElement, MenuInputProps>(func
     }
   };
 
+  const focusTrigger = (input: HTMLInputElement) => {
+    input.ownerDocument.getElementById(triggerId)?.focus();
+  };
+
   const closeSubmenu: KeyHandler = (event, input) => {
     event.stopPropagation();
     if (!isNested || !caretAt(input, 'start')) {
@@ -59,7 +63,7 @@ export const MenuInput = React.forwardRef<HTMLInputElement, MenuInputProps>(func
     }
     event.preventDefault();
     floatingContext.onOpenChange(false, event.nativeEvent, 'list-navigation');
-    input.ownerDocument.getElementById(triggerId)?.focus();
+    focusTrigger(input);
   };
 
   const jump: KeyHandler = (event, input) => {
@@ -71,10 +75,14 @@ export const MenuInput = React.forwardRef<HTMLInputElement, MenuInputProps>(func
   const keyHandlers: Record<string, KeyHandler> = {
     Enter: activate,
     ' ': (event, input) => (input.value === '' ? activate(event, input) : event.stopPropagation()),
-    Tab: event => {
-      if (event.shiftKey) {
-        event.preventDefault();
-        floatingContext.onOpenChange(false, event.nativeEvent, 'focus-out');
+    Tab: (event, input) => {
+      if (!event.shiftKey) {
+        return;
+      }
+      event.preventDefault();
+      floatingContext.onOpenChange(false, event.nativeEvent, 'focus-out');
+      if (isNested) {
+        focusTrigger(input);
       }
     },
     Home: jump,

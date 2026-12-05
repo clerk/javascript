@@ -381,14 +381,17 @@ export const MenuSeparator = React.forwardRef<HTMLDivElement, MenuSeparatorProps
   );
 });
 
-export type MenuInputProps = Omit<MosaicComponentProps<'input'>, 'value' | 'defaultValue'>;
+export interface MenuInputProps extends Omit<MosaicComponentProps<'input'>, 'value' | 'defaultValue'> {
+  /** The clear button's accessible name. */
+  clearLabel: string;
+}
 
 /**
  * Filters the items by their `label` as the user types. Renders a full-width search row above the
- * items, with a search icon and a clear button. Name it with `aria-label`.
+ * items, with a search icon and a clear button. Name it with `aria-label`, and the clear button with `clearLabel`.
  */
 export const MenuInput = React.forwardRef<HTMLInputElement, MenuInputProps>(function MosaicMenuInput(
-  { xstyle, ...rest },
+  { xstyle, clearLabel, ...rest },
   ref,
 ) {
   return (
@@ -414,6 +417,7 @@ export const MenuInput = React.forwardRef<HTMLInputElement, MenuInputProps>(func
             {...props}
           />
         )}
+        aria-label={clearLabel}
         {...themeProps('menu-clear')}
       >
         <Icon glyph={X} />

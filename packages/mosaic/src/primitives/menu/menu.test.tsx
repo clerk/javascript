@@ -1634,6 +1634,7 @@ describe('Menu', () => {
               <Menu.Input aria-label='Filter actions' />
               <Menu.List>
                 <Menu.Item label='Read-only'>Read-only</Menu.Item>
+                <Menu.Item label='Email'>Email</Menu.Item>
                 <Menu.Item label='Editor'>Editor</Menu.Item>
               </Menu.List>
             </Menu.Popup>
@@ -1643,8 +1644,15 @@ describe('Menu', () => {
       await openWithKeyboard(user);
 
       await user.keyboard('read only');
-
       expect(itemNames()).toEqual(['Read-only']);
+
+      await user.clear(input());
+      await user.keyboard('readonly');
+      expect(itemNames()).toEqual(['Read-only']);
+
+      await user.clear(input());
+      await user.keyboard('e-mail');
+      expect(itemNames()).toEqual(['Email']);
     });
 
     it('shows only the items whose label contains the query, ignoring case and accents', async () => {
@@ -1747,6 +1755,37 @@ describe('Menu', () => {
 
       expect(onEdit).toHaveBeenCalledTimes(1);
       expect(screen.queryByRole('searchbox')).toBeNull();
+    });
+
+    it('activates a highlighted item that has its own id with Enter', async () => {
+      const user = userEvent.setup();
+      const onEdit = vi.fn();
+      render(
+        <Menu.Root>
+          <Menu.Trigger>Actions</Menu.Trigger>
+          <Menu.Positioner>
+            <Menu.Popup>
+              <Menu.Input aria-label='Filter actions' />
+              <Menu.List>
+                <Menu.Item
+                  id='edit-item'
+                  label='Edit'
+                  onClick={onEdit}
+                >
+                  Edit
+                </Menu.Item>
+              </Menu.List>
+            </Menu.Popup>
+          </Menu.Positioner>
+        </Menu.Root>,
+      );
+      await openWithKeyboard(user);
+
+      await user.keyboard('{ArrowDown}');
+      expect(input()).toHaveAttribute('aria-activedescendant', 'edit-item');
+
+      await user.keyboard('{Enter}');
+      expect(onEdit).toHaveBeenCalledTimes(1);
     });
 
     it('does nothing on Enter when no item is highlighted', async () => {
@@ -1987,6 +2026,43 @@ describe('Menu', () => {
       await user.keyboard('{ArrowRight}');
       await new Promise(r => requestAnimationFrame(r));
       expect(screen.getByRole('menuitem', { name: 'Email' })).toBeInTheDocument();
+    });
+
+    it.each([
+      ['ArrowLeft', '{ArrowLeft}'],
+      ['Shift+Tab', '{Shift>}{Tab}{/Shift}'],
+    ])('closes a searchable submenu with %s and returns focus to its trigger', async (_, keys) => {
+      const user = userEvent.setup();
+      render(
+        <Menu.Root>
+          <Menu.Trigger>Actions</Menu.Trigger>
+          <Menu.Positioner>
+            <Menu.Popup>
+              <Menu.Item label='Edit'>Edit</Menu.Item>
+              <Menu.Root>
+                <Menu.Trigger id='share-trigger'>Share</Menu.Trigger>
+                <Menu.Positioner>
+                  <Menu.Popup>
+                    <Menu.Input aria-label='Filter people' />
+                    <Menu.List>
+                      <Menu.Item label='Colin'>Colin</Menu.Item>
+                    </Menu.List>
+                  </Menu.Popup>
+                </Menu.Positioner>
+              </Menu.Root>
+            </Menu.Popup>
+          </Menu.Positioner>
+        </Menu.Root>,
+      );
+      await openWithKeyboard(user);
+      await user.keyboard('{ArrowDown}{ArrowDown}{ArrowRight}');
+      await new Promise(r => requestAnimationFrame(r));
+      expect(screen.getByRole('searchbox', { name: 'Filter people' })).toHaveFocus();
+
+      await user.keyboard(keys);
+
+      expect(screen.queryByRole('searchbox', { name: 'Filter people' })).toBeNull();
+      expect(screen.getByRole('menuitem', { name: 'Share' })).toHaveFocus();
     });
 
     it('labels the popup as a dialog holding a searchbox and a menu', async () => {

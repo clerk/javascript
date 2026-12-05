@@ -131,7 +131,9 @@ function MenuInner(props: MenuProps) {
   }, []);
   const [activeItemId, setActiveItemId] = useState<string | null>(null);
   const listId = useId();
-  const triggerId = useId();
+  const generatedTriggerId = useId();
+  const [consumerTriggerId, setTriggerId] = useState<string | null>(null);
+  const triggerId = consumerTriggerId ?? generatedTriggerId;
 
   const elementsRef = useRef<Array<HTMLElement | null>>([]);
   const labelsRef = useRef<Array<string | null>>([]);
@@ -344,6 +346,7 @@ function MenuInner(props: MenuProps) {
       focusInput,
       listId,
       triggerId,
+      setTriggerId,
       activeItemId,
       setActiveItemId,
     }),

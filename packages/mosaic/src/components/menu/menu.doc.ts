@@ -62,7 +62,7 @@ export default {
     },
     {
       do: true,
-      text: 'With `Menu.Input`, wrap the items in `Menu.List` and give the input an `aria-label`. Items match on their `label`.',
+      text: 'With `Menu.Input`, wrap the items in `Menu.List` and give the input an `aria-label` and a localized `clearLabel`. Items match on their `label`.',
     },
     { do: false, text: 'Use it as a form field that picks a value. Use `Select` instead.' },
   ],
@@ -242,6 +242,9 @@ export default {
       description:
         'Filters the items as the user types. Renders a full-width search row above the scrolling items, with a search icon and a clear button that shows while it has text. Focus stays in it while arrow keys move the highlight. Name it with `aria-label`.',
       slot: 'cl-menu-input',
+      props: {
+        clearLabel: { type: 'string', doc: "The clear button's accessible name." },
+      },
     },
     'Menu.List': {
       description: 'Holds the items when the menu has a `Menu.Input`, and scrolls them under the search row.',
@@ -290,7 +293,7 @@ export default {
 <Menu.Root>
   <Menu.Trigger>Assign</Menu.Trigger>
   <Menu.Popup>
-    <Menu.Input aria-label='Filter members' placeholder='Search' />
+    <Menu.Input aria-label='Filter members' clearLabel='Clear search' placeholder='Search' />
     <Menu.Empty>No members found</Menu.Empty>
     <Menu.List>
       {members.map(member => (

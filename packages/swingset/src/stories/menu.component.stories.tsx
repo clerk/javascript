@@ -360,6 +360,7 @@ export function Filtering() {
       <Menu.Popup>
         <Menu.Input
           aria-label='Filter members'
+          clearLabel='Clear search'
           placeholder='Search'
         />
         <Menu.Empty>No members found</Menu.Empty>
@@ -402,6 +403,7 @@ export function FilteringWithHighlight() {
       <Menu.Popup>
         <Menu.Input
           aria-label='Filter actions'
+          clearLabel='Clear search'
           placeholder='Search'
         />
         <Menu.Empty>No actions found</Menu.Empty>

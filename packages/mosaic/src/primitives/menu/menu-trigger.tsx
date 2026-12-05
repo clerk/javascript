@@ -37,8 +37,17 @@ export const MenuTrigger = React.forwardRef<HTMLButtonElement, MenuTriggerProps>
 
 const MenuTriggerElement = React.forwardRef<HTMLButtonElement, MenuTriggerProps>(
   function MenuTriggerElement(props, ref) {
-    const { render, label, ...otherProps } = props;
-    const { open, isNested, refs, getReferenceProps, parentContext, hasInput, triggerId: id } = useMenuContext();
+    const { render, label, id: idProp, ...otherProps } = props;
+    const { open, isNested, refs, getReferenceProps, parentContext, hasInput, triggerId, setTriggerId } =
+      useMenuContext();
+    const id = idProp ?? triggerId;
+    useLayoutEffect(() => {
+      if (idProp == null) {
+        return;
+      }
+      setTriggerId(idProp);
+      return () => setTriggerId(null);
+    }, [idProp, setTriggerId]);
 
     const item = useListItem({ label });
     const isActive = isNested && parentContext?.activeIndex === item.index;

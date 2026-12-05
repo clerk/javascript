@@ -27,9 +27,10 @@ export const MenuItem = React.forwardRef<HTMLButtonElement, MenuItemProps>(funct
 });
 
 const MenuItemElement = React.forwardRef<HTMLButtonElement, MenuItemProps>(function MenuItemElement(props, ref) {
-  const { render, label, disabled, closeOnClick = true, onClick: consumerOnClick, ...otherProps } = props;
+  const { render, label, disabled, closeOnClick = true, onClick: consumerOnClick, id: idProp, ...otherProps } = props;
   const { activeIndex, getItemProps, refs, hasInput, focusInput, setActiveItemId } = useMenuContext();
-  const id = useId();
+  const generatedId = useId();
+  const id = idProp ?? generatedId;
   // When disabled, omit the consumer onClick entirely so mergeProps doesn't chain it.
   // When not disabled, add it back only if it's a function (avoids spreading onClick: undefined
   // which would overwrite the internal getItemProps handler via mergeProps). It runs with the

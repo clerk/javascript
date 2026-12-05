@@ -46,6 +46,7 @@ export interface MenuContextValue {
   setActiveItemId: (id: string | null) => void;
   listId: string;
   triggerId: string;
+  setTriggerId: (id: string | null) => void;
 }
 
 export const MenuContext = createContext<MenuContextValue | null>(null);

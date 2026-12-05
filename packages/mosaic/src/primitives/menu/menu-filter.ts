@@ -2,20 +2,16 @@ import { useCallback, useState } from 'react';
 
 export type MenuFilter = (label: string, query: string) => boolean;
 
-let collator: Intl.Collator | null = null;
-
 export function containsFilter(label: string, query: string): boolean {
-  const needle = query.trim();
-  if (needle === '') {
-    return true;
-  }
-  collator ??= new Intl.Collator(undefined, { usage: 'search', sensitivity: 'base', ignorePunctuation: true });
-  for (let start = 0; start + needle.length <= label.length; start++) {
-    if (collator.compare(label.slice(start, start + needle.length), needle) === 0) {
-      return true;
-    }
-  }
-  return false;
+  const needle = searchable(query);
+  return needle === '' || searchable(label).includes(needle);
+}
+
+function searchable(text: string): string {
+  return text
+    .normalize('NFD')
+    .replace(/[\p{M}\p{P}\s]/gu, '')
+    .toLocaleLowerCase();
 }
 
 export function createMatcher(query: string, filter: MenuFilter | null): (label: string) => boolean {

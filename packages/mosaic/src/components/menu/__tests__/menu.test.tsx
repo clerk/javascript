@@ -50,7 +50,10 @@ function renderFilteredMenu() {
     <Menu.Root>
       <Menu.Trigger>Assign</Menu.Trigger>
       <Menu.Popup>
-        <Menu.Input aria-label='Filter members' />
+        <Menu.Input
+          aria-label='Filter members'
+          clearLabel='Clear search'
+        />
         <Menu.Empty>No members found</Menu.Empty>
         <Menu.List>
           <Menu.Item label='Colin'>
@@ -181,12 +184,12 @@ describe('Mosaic Menu', () => {
 
     await user.click(screen.getByRole('button', { name: 'Assign' }));
     const search = screen.getByRole('searchbox', { name: 'Filter members' });
-    expect(screen.queryByRole('button', { name: 'Clear' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Clear search' })).not.toBeInTheDocument();
 
     await user.type(search, 'zzz');
     expect(screen.getByRole('status')).toHaveTextContent('No members found');
 
-    await user.click(screen.getByRole('button', { name: 'Clear' }));
+    await user.click(screen.getByRole('button', { name: 'Clear search' }));
     expect(search).toHaveValue('');
     expect(search).toHaveFocus();
     expect(screen.getByRole('menuitem', { name: 'Colin' })).toBeInTheDocument();
