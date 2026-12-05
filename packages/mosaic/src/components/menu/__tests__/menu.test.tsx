@@ -18,6 +18,9 @@ const noShrinkClass = (stylex.props(stylex.create({ base: { flexShrink: 0 } }).b
   .split(' ')
   .filter(name => /^x[a-z0-9]+$/.test(name));
 const viewportOnlyClasses = scrollClasses.filter(name => !rootClasses.includes(name));
+const scrollsClass = (stylex.props(stylex.create({ base: { overflowY: 'auto' } }).base).className ?? '')
+  .split(' ')
+  .filter(name => /^x[a-z0-9]+$/.test(name));
 
 function renderMenu(props?: { onSignOut?: () => void }) {
   return render(
@@ -37,6 +40,29 @@ function renderMenu(props?: { onSignOut?: () => void }) {
         >
           <Menu.Label>Sign out</Menu.Label>
         </Menu.Item>
+      </Menu.Popup>
+    </Menu.Root>,
+  );
+}
+
+function renderFilteredMenu() {
+  return render(
+    <Menu.Root>
+      <Menu.Trigger>Assign</Menu.Trigger>
+      <Menu.Popup>
+        <Menu.Input
+          aria-label='Filter members'
+          clearLabel='Clear search'
+        />
+        <Menu.Empty>No members found</Menu.Empty>
+        <Menu.List>
+          <Menu.Item label='Colin'>
+            <Menu.Label>Colin</Menu.Label>
+          </Menu.Item>
+          <Menu.Item label='Mary'>
+            <Menu.Label>Mary</Menu.Label>
+          </Menu.Item>
+        </Menu.List>
       </Menu.Popup>
     </Menu.Root>,
   );
@@ -137,6 +163,36 @@ describe('Mosaic Menu', () => {
     expect(viewportOnlyClasses).not.toHaveLength(0);
     expect(viewportOnlyClasses.filter(name => popup?.classList.contains(name))).toEqual([]);
     expect(screen.getByRole('menuitem', { name: 'Sign out' }).closest('.cl-menu-viewport')).toBe(viewport);
+  });
+
+  it('pins the search row and scrolls only the items under it', async () => {
+    const user = userEvent.setup();
+    renderFilteredMenu();
+
+    await user.click(screen.getByRole('button', { name: 'Assign' }));
+
+    const viewport = screen.getByRole('dialog').querySelector('.cl-menu-viewport');
+    const list = screen.getByRole('menu');
+    expect(list).toHaveClass('cl-menu-list', ...scrollClasses);
+    expect(viewport).not.toHaveClass(...scrollsClass);
+    expect(screen.getByRole('searchbox', { name: 'Filter members' }).closest('.cl-menu-list')).toBeNull();
+  });
+
+  it('shows a clear button in the search row while it has text, and clearing keeps focus', async () => {
+    const user = userEvent.setup();
+    renderFilteredMenu();
+
+    await user.click(screen.getByRole('button', { name: 'Assign' }));
+    const search = screen.getByRole('searchbox', { name: 'Filter members' });
+    expect(screen.queryByRole('button', { name: 'Clear search' })).not.toBeInTheDocument();
+
+    await user.type(search, 'zzz');
+    expect(screen.getByRole('status')).toHaveTextContent('No members found');
+
+    await user.click(screen.getByRole('button', { name: 'Clear search' }));
+    expect(search).toHaveValue('');
+    expect(search).toHaveFocus();
+    expect(screen.getByRole('menuitem', { name: 'Colin' })).toBeInTheDocument();
   });
 
   it('holds row height inside the capped viewport rather than letting flex squash it', async () => {
