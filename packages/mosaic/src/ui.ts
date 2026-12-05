@@ -8,6 +8,8 @@ export type { InviteMembersButtonProps } from './features/invite-members-button/
 export { InviteMembersButton } from './features/invite-members-button/invite-members-button';
 export type { OAuthConsentProps } from './features/oauth-consent/oauth-consent';
 export { OAuthConsent } from './features/oauth-consent/oauth-consent';
+export type { OAuthDeviceVerificationProps } from './features/oauth-device-verification/oauth-device-verification';
+export { OAuthDeviceVerification } from './features/oauth-device-verification/oauth-device-verification';
 export type { OrganizationListProps } from './features/organization-list/organization-list';
 export { OrganizationList } from './features/organization-list/organization-list';
 export type { OrganizationProfileProps } from './features/organization-profile/organization-profile';

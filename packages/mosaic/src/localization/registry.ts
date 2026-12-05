@@ -4,6 +4,7 @@ import { apiKeysTableMessages } from '../features/api-keys/api-keys-table.messag
 import { createOrganizationMessages } from '../features/create-organization/create-organization.messages';
 import { inviteMembersButtonMessages } from '../features/invite-members-button/invite-members-button.messages';
 import { oauthConsentMessages } from '../features/oauth-consent/oauth-consent.messages';
+import { oauthDeviceVerificationMessages } from '../features/oauth-device-verification/oauth-device-verification.messages';
 import { organizationListMessages } from '../features/organization-list/organization-list.messages';
 import { organizationProfileMessages } from '../features/organization-profile/organization-profile.messages';
 import { organizationProfileDangerSectionMessages } from '../features/organization-profile/organization-profile-danger-section/organization-profile-danger-section.messages';
@@ -94,6 +95,7 @@ export const mosaicMessages = {
   errors: errorMessages,
   roles: roleMessages,
   oauthConsent: oauthConsentMessages,
+  oauthDeviceVerification: oauthDeviceVerificationMessages,
   waitlist: waitlistMessages,
   signIn: signInMessages,
   taskSetupMfa: taskSetupMfaMessages,
