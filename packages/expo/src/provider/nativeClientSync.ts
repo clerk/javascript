@@ -331,7 +331,7 @@ export function createNativeClientSync(
     let reconciling: Promise<void> | null = null;
 
     // Refetches the JS client with the shared device token.
-    const refetchClient = async () => {
+    const refetchClient = async (isCurrent: () => boolean = () => true) => {
       const client = clerk.client as FetchableClient | null | undefined;
       if (typeof client?.fetch === 'function') {
         let fetched = await client.fetch({ fetchMaxTries: 1 });
@@ -339,7 +339,9 @@ export function createNativeClientSync(
         if (sharedClientId && fetched.id && fetched.id !== sharedClientId) {
           fetched = await client.fetch({ fetchMaxTries: 1 });
         }
-        clerk.updateClient(fetched);
+        if (isCurrent()) {
+          clerk.updateClient(fetched);
+        }
       } else {
         await clerk.__internal_reloadInitialResources?.();
       }
@@ -359,28 +361,31 @@ export function createNativeClientSync(
 
     let attached = true;
     let needsRepair = false;
+    let jsSignOuts = 0;
     const fromNative = singleFlight(async () => {
+      const signOutsAtStart = jsSignOuts;
+      const isCurrent = () => attached && jsSignOuts === signOutsAtStart;
       if (await ready()) {
         try {
           await retry(
             async () => {
-              if (attached) {
-                await refetchClient();
+              if (isCurrent()) {
+                await refetchClient(isCurrent);
               }
             },
             {
               initialDelay: 300,
               maxDelayBetweenRetries: 2_000,
-              shouldRetry: (error, iterations) => attached && iterations <= 2 && !is4xxError(error),
+              shouldRetry: (error, iterations) => isCurrent() && iterations <= 2 && !is4xxError(error),
             },
           );
-          if (!attached) {
+          if (!isCurrent()) {
             return;
           }
           await activateDefaultSession();
           needsRepair = false;
         } catch (error) {
-          needsRepair = true;
+          needsRepair = isCurrent();
           throw error;
         }
         await reconciling;
@@ -491,6 +496,8 @@ export function createNativeClientSync(
         const client = clerk.client;
         const signsOutEverySession = !options?.sessionId || (client?.signedInSessions.length ?? 0) <= 1;
         signedOutInJs = true;
+        jsSignOuts += 1;
+        needsRepair = false;
         let failure: { error: unknown } | null = null;
         try {
           await originalSignOut(...args);
