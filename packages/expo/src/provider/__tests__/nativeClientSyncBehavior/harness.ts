@@ -36,6 +36,7 @@ export type NativeSyncHarness = {
   settle: () => Promise<void>;
   releaseNativeStartup: () => void;
   releaseNativeConfigure: () => void;
+  remount: () => void;
   unmount: () => void;
 };
 

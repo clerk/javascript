@@ -48,6 +48,7 @@ let configuration: {
 } | null = null;
 
 const pullRequests = new WeakMap<AbortSignal, () => boolean>();
+let needsRepair = false;
 
 function warn(message: string, error?: unknown): void {
   if (__DEV__) {
@@ -146,6 +147,7 @@ function configureOnce(
   updateRequiredViewEnabled: boolean,
 ) {
   if (configuration?.publishableKey !== publishableKey || configuration.proxyUrl !== proxyUrl) {
+    needsRepair = false;
     let configured = false;
     let timedOut = false;
     const configuring = (async () => {
@@ -375,11 +377,11 @@ export function createNativeClientSync(
     };
 
     let attached = true;
-    let needsRepair = false;
     let jsSignOuts = 0;
+    let signOutsAtPull = 0;
+    const isCurrent = () => attached && jsSignOuts === signOutsAtPull;
     const fromNative = singleFlight(async () => {
-      const signOutsAtStart = jsSignOuts;
-      const isCurrent = () => attached && jsSignOuts === signOutsAtStart;
+      signOutsAtPull = jsSignOuts;
       if (await ready()) {
         try {
           await retry(
@@ -561,8 +563,14 @@ export function createNativeClientSync(
         pullInBackground();
       }
     });
+    if (needsRepair) {
+      pullInBackground();
+    }
 
     return () => {
+      if (fromNative.current() && isCurrent()) {
+        needsRepair = true;
+      }
       attached = false;
       removeClerkListener();
       subscription?.remove();

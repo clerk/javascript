@@ -136,7 +136,8 @@ export const renderWithNativeSync: RenderWithNativeSync = async (scenario = {}) 
       tokenCache={persistentTokenCache ?? undefined}
     />
   );
-  const view = render(scenario.strictMode ? <StrictMode>{provider}</StrictMode> : provider);
+  const element = scenario.strictMode ? <StrictMode>{provider}</StrictMode> : provider;
+  let view = render(element);
 
   const settle = async () => {
     for (let round = 0; round < 8; round++) {
@@ -172,6 +173,10 @@ export const renderWithNativeSync: RenderWithNativeSync = async (scenario = {}) 
     settle,
     releaseNativeStartup,
     releaseNativeConfigure: () => releaseNativeConfigure(),
+    remount: () => {
+      view.unmount();
+      view = render(element);
+    },
     unmount: () => view.unmount(),
   };
   return harness;

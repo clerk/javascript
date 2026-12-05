@@ -421,6 +421,46 @@ describe('native client sync behavior', () => {
       expect(h.native.activeSessionId).toBe(sessionIds.user_2);
     });
 
+    it('signs JS out when ClerkProvider remounts while JS is fetching a native sign-out', async () => {
+      const { server, token, sessionIds } = seedDevice(['user_1']);
+      const h = await start({ server, jsDeviceToken: token, nativeDeviceToken: token });
+      expect(h.js.session?.id).toBe(sessionIds.user_1);
+      vi.useFakeTimers();
+      const held = server.holdNextResponse('js', 'GET /client');
+      await whileTimersRun(h, () => h.native.signOut());
+      await whileTimersRun(h, () => held.handled);
+
+      await h.run(() => h.remount());
+      held.release();
+      await skipRetryBackoff(h);
+
+      expect(h.js.session).toBeNull();
+      expect(h.js.client?.signedInSessions).toEqual([]);
+    });
+
+    it('does not reactivate the session JS failed to sign out of when ClerkProvider remounts while JS was fetching a native change', async () => {
+      const { server, token, sessionIds } = seedDevice(['user_1', 'user_2'], 'user_1');
+      const h = await start({ server, jsDeviceToken: token, nativeDeviceToken: token });
+      vi.useFakeTimers();
+      const held = server.holdNextResponse('js', 'GET /client');
+      await whileTimersRun(h, () => h.native.emitChange({ client: true, deviceToken: false }, { kind: 'native' }));
+      await whileTimersRun(h, () => held.handled);
+      server.failNextRequests('js', 'POST /client/sessions/:id/remove');
+      h.native.failNextClientRefresh(new Error('The network connection was lost.'));
+      await whileTimersRun(h, () => h.js.signOut({ sessionId: sessionIds.user_1 }).catch(() => undefined));
+      expect(h.js.session).toBeNull();
+      const emissionIndex = h.js.emissions.length;
+
+      await h.run(() => h.remount());
+      held.release();
+      await skipRetryBackoff(h);
+
+      expect(h.js.emissions.slice(emissionIndex).filter(emission => emission.sessionId === sessionIds.user_1)).toEqual(
+        [],
+      );
+      expect(h.js.session).toBeNull();
+    });
+
     it('signs JS out when native signs out of the only session', async () => {
       const { server, token } = seedDevice(['user_1']);
       const h = await start({ server, jsDeviceToken: token, nativeDeviceToken: token });
