@@ -133,6 +133,13 @@ export class FakeNativeClerk {
     await this.#observe(() => this.server.removeAllSessions('native', this.token));
   }
 
+  /** Native signs out on the device after the sign-out request failed, so the server session stays active. */
+  signOutOnDevice(): void {
+    this.token = null;
+    this.client = null;
+    this.emitChange({ client: true, deviceToken: true }, { kind: 'native' });
+  }
+
   async refresh(): Promise<void> {
     await this.#observe(() => this.server.getClient('native', this.token));
   }
