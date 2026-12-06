@@ -45,16 +45,12 @@ export function WaitlistView({ step, form, renderBranding, isRedirecting, onSign
         )}
       </Flow.Root>
       <Card.Footer>
-        <Text
-          size='xs'
-          color='foreground-secondary'
-        >
+        <Text>
           {m.signIn.text}{' '}
           <Button
             type='button'
             variant='link'
             size='sm'
-            fullWidth={false}
             onClick={onSignIn}
           >
             {m.signIn.action}

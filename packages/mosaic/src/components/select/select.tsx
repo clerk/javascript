@@ -20,6 +20,7 @@ import { useRender } from '../../primitives/utils';
 import type { MosaicComponentProps, MosaicStyleProps } from '../../props';
 import { mergeStyleProps, themeProps } from '../../props';
 import { focusOutline } from '../../styles/focus-outline.styles';
+import { listItem } from '../../styles/list-item.styles';
 import { reset } from '../../styles/reset.styles';
 import { truncationStyles } from '../../styles/typography.styles';
 import { Button } from '../button';
@@ -268,7 +269,14 @@ export const SelectItem = React.forwardRef<HTMLButtonElement, SelectItemProps>(f
       aria-describedby={mergeIds(...descriptionIds)}
       {...mergeStyleProps(
         themeProps('select-item', { described }),
-        stylex.props(reset.base, focusOutline.visible, slots.item.base, described && slots.item.described, xstyle),
+        stylex.props(
+          reset.base,
+          focusOutline.visible,
+          listItem.base,
+          slots.item.base,
+          described && slots.item.described,
+          xstyle,
+        ),
         rest,
       )}
     >
@@ -297,7 +305,7 @@ export const SelectItemIndicator = React.forwardRef<HTMLSpanElement, SelectItemI
       <Primitive.ItemIndicator
         ref={ref}
         keepMounted={keepMounted}
-        {...mergeStyleProps(themeProps('select-item-indicator'), stylex.props(slots.indicator.base, xstyle), rest)}
+        {...mergeStyleProps(themeProps('select-item-indicator'), stylex.props(listItem.indicator, xstyle), rest)}
       >
         {children ?? <Icon glyph={Checkmark} />}
       </Primitive.ItemIndicator>
@@ -331,7 +339,7 @@ export const SelectSelectAll = React.forwardRef<HTMLButtonElement, SelectSelectA
       label={label}
       {...mergeStyleProps(
         themeProps('select-select-all'),
-        stylex.props(reset.base, focusOutline.visible, selectAllScope, slots.item.base, xstyle),
+        stylex.props(reset.base, focusOutline.visible, selectAllScope, listItem.base, slots.item.base, xstyle),
         rest,
       )}
     >
@@ -341,13 +349,13 @@ export const SelectSelectAll = React.forwardRef<HTMLButtonElement, SelectSelectA
       <Icon
         glyph={Checkmark}
         size='md'
-        xstyle={[slots.indicator.base, slots.selectAllIndicator.checked]}
+        xstyle={[listItem.indicator, slots.selectAllIndicator.checked]}
         {...themeProps('select-select-all-indicator', { state: 'checked' })}
       />
       <Icon
         glyph={Minus}
         size='md'
-        xstyle={[slots.indicator.base, slots.selectAllIndicator.indeterminate]}
+        xstyle={[listItem.indicator, slots.selectAllIndicator.indeterminate]}
         {...themeProps('select-select-all-indicator', { state: 'indeterminate' })}
       />
     </Primitive.SelectAll>
@@ -381,7 +389,7 @@ export const SelectMedia = React.forwardRef<HTMLSpanElement, SelectMediaProps>(f
     defaultTagName: 'span',
     render,
     ref,
-    props: mergeStyleProps(themeProps('select-item-media'), stylex.props(reset.base, slots.media.base, xstyle), rest),
+    props: mergeStyleProps(themeProps('select-item-media'), stylex.props(reset.base, listItem.media, xstyle), rest),
   });
 });
 
@@ -396,11 +404,7 @@ export const SelectContent = React.forwardRef<HTMLSpanElement, SelectContentProp
     defaultTagName: 'span',
     render,
     ref,
-    props: mergeStyleProps(
-      themeProps('select-item-content'),
-      stylex.props(reset.base, slots.content.base, xstyle),
-      rest,
-    ),
+    props: mergeStyleProps(themeProps('select-item-content'), stylex.props(reset.base, listItem.content, xstyle), rest),
   });
 });
 
@@ -448,7 +452,7 @@ export const SelectDescription = React.forwardRef<HTMLSpanElement, SelectDescrip
       props: {
         ...mergeStyleProps(
           themeProps('select-item-description'),
-          stylex.props(reset.base, slots.description.base, xstyle),
+          stylex.props(reset.base, listItem.description, xstyle),
           rest,
         ),
         id,

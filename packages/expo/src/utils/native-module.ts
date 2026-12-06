@@ -16,16 +16,13 @@ export type ClerkExpoNativeModule = {
   Partial<NativeAuthFlowModule> &
   Partial<NativeUpdateRequiredViewModule>;
 
-const BRIDGE_METHODS = ['configureNative', 'getDeviceToken', 'setDeviceToken', 'refreshClient'] as const;
+const BRIDGE_METHODS = ['configure', 'getDeviceToken', 'setDeviceToken', 'refreshClient'] as const;
 
 function hasBridgeMethods(module: Record<string, unknown>) {
   return BRIDGE_METHODS.every(name => typeof module[name] === 'function');
 }
 
 function readBridgeVersion(module: Record<string, unknown>): number | null {
-  if (module.bridgeVersion === undefined) {
-    return hasBridgeMethods(module) ? 1 : null;
-  }
   return Number.isInteger(module.bridgeVersion) ? (module.bridgeVersion as number) : null;
 }
 

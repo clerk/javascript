@@ -1,5 +1,32 @@
 # @clerk/nuxt
 
+## 3.1.37
+
+### Patch Changes
+
+- Updated dependencies [[`ac220ee`](https://github.com/clerk/javascript/commit/ac220ee68c36180a2811b0a199b2faeac69c7c4b), [`a070563`](https://github.com/clerk/javascript/commit/a07056322f4f30c5140d94d7cd4405039e3048bf), [`067e582`](https://github.com/clerk/javascript/commit/067e5823c43f4c1ebae0a297a472c7ca2273a136), [`274506f`](https://github.com/clerk/javascript/commit/274506f007adb6bd29fe4ee0382089972679f410), [`47e5807`](https://github.com/clerk/javascript/commit/47e58071f639b71174e8efc572242381cc24232b)]:
+  - @clerk/shared@4.53.0
+  - @clerk/backend@3.36.0
+  - @clerk/vue@2.5.32
+
+## 3.1.36
+
+### Patch Changes
+
+- Updated dependencies [[`f54c266`](https://github.com/clerk/javascript/commit/f54c26600af2566bb580ac1a3f14b4785e2d5bfc)]:
+  - @clerk/shared@4.52.0
+  - @clerk/backend@3.35.1
+  - @clerk/vue@2.5.31
+
+## 3.1.35
+
+### Patch Changes
+
+- Updated dependencies [[`bf4b90d`](https://github.com/clerk/javascript/commit/bf4b90de46f2b3a95d35891ca2c8b8fce0e12659), [`421925b`](https://github.com/clerk/javascript/commit/421925bf742c3332498a3f831d62d254c6c054e9), [`fc5167e`](https://github.com/clerk/javascript/commit/fc5167eca085332d953b9a8b99444dad985c63b7), [`35510fa`](https://github.com/clerk/javascript/commit/35510faffc4a1658f5c7e6ac41bee94d5da75eba)]:
+  - @clerk/shared@4.51.0
+  - @clerk/backend@3.35.0
+  - @clerk/vue@2.5.30
+
 ## 3.1.34
 
 ### Patch Changes

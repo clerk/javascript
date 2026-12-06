@@ -48,6 +48,7 @@ export interface DrawerContextValue extends Omit<
   handleOnly: boolean;
   /** When true, focus moves into the popup on open. Defaults to `false` (unlike Dialog). */
   autoFocus: boolean;
+  repositionInputs: boolean;
   /** Ascending fractions (0..1) of the viewport the drawer rests at, if snap points are enabled. */
   snapPoints?: number[];
   /** Index into `snapPoints` of the resting snap point. `-1` when no snap points. */

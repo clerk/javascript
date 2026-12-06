@@ -24,7 +24,7 @@ import {
   useRegisterFieldMessage,
   useRegisterFieldPartId,
 } from './field.context';
-import { descriptionAlign, styles } from './field.styles';
+import { rootAlign, styles } from './field.styles';
 
 function useNativeLabelWarning(label: HTMLElement | null) {
   React.useEffect(() => {
@@ -34,8 +34,15 @@ function useNativeLabelWarning(label: HTMLElement | null) {
   }, [label]);
 }
 
+export type FieldAlign = 'start' | 'center';
+
 /** Props for a field container that associates exactly one form control. */
 export interface FieldRootProps extends MosaicComponentProps<'div'> {
+  /**
+   * Aligns the label, description, feedback and `Otp` boxes, such as `center` for a verification code.
+   * @default 'start'
+   */
+  align?: FieldAlign;
   /** `horizontal` places the control beside a `Field.Content` that stacks the label and supporting text. */
   orientation?: FieldOrientation;
   disabled?: boolean;
@@ -54,6 +61,7 @@ const Root = React.forwardRef<HTMLDivElement, FieldRootProps>(function MosaicFie
     render,
     xstyle,
     orientation = 'vertical',
+    align = 'start',
     disabled = false,
     focusableWhenDisabled = false,
     required = false,
@@ -68,10 +76,11 @@ const Root = React.forwardRef<HTMLDivElement, FieldRootProps>(function MosaicFie
     ref,
     props: {
       ...mergeStyleProps(
-        themeProps('field-root', { orientation }),
+        themeProps('field-root', { orientation, align }),
         stylex.props(
           reset.base,
           styles.root,
+          rootAlign[align],
           orientation === 'horizontal' && [typographySizes.sm, styles.horizontal],
           xstyle,
         ),
@@ -174,19 +183,11 @@ const Content = React.forwardRef<HTMLDivElement, FieldContentProps>(function Mos
   });
 });
 
-export type FieldDescriptionAlign = 'start' | 'center';
-
 /** Props for supporting field text. */
-export interface FieldDescriptionProps extends MosaicComponentProps<'p'> {
-  /**
-   * Aligns the text, such as `center` under a centered control.
-   * @default 'start'
-   */
-  align?: FieldDescriptionAlign;
-}
+export type FieldDescriptionProps = MosaicComponentProps<'p'>;
 
 const Description = React.forwardRef<HTMLParagraphElement, FieldDescriptionProps>(function MosaicFieldDescription(
-  { render, xstyle, id: idProp, align = 'start', ...rest },
+  { render, xstyle, id: idProp, ...rest },
   ref,
 ) {
   const context = useOptionalFieldContext();
@@ -199,16 +200,8 @@ const Description = React.forwardRef<HTMLParagraphElement, FieldDescriptionProps
     ref,
     props: {
       ...mergeStyleProps(
-        themeProps('field-description', { align }),
-        stylex.props(
-          reset.base,
-          typographyStyles.base,
-          typographySizes.xs,
-          styles.message,
-          styles.description,
-          descriptionAlign[align],
-          xstyle,
-        ),
+        themeProps('field-description'),
+        stylex.props(reset.base, typographyStyles.base, typographySizes.xs, styles.message, styles.description, xstyle),
         rest,
       ),
       id,
@@ -288,7 +281,15 @@ const FieldFeedback = React.forwardRef<HTMLParagraphElement, FieldFeedbackPartPr
     props: {
       ...mergeStyleProps(
         themeProps(slot),
-        stylex.props(reset.base, typographyStyles.base, typographySizes.xs, feedbackStyles.message, color, xstyle),
+        stylex.props(
+          reset.base,
+          typographyStyles.base,
+          typographySizes.xs,
+          feedbackStyles.message,
+          styles.feedback,
+          color,
+          xstyle,
+        ),
         { 'aria-hidden': open ? undefined : true, ...transitionProps },
         rest,
       ),

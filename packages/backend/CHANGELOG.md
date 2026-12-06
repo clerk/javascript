@@ -1,5 +1,44 @@
 # Change Log
 
+## 3.36.0
+
+### Minor Changes
+
+- The ES256 support added in 3.34.0 is removed, so tokens signed with ES256 are no longer accepted. `jwtKey` no longer accepts P-256 public keys; if you set one, use your instance's RSA public key from the Clerk Dashboard or remove `jwtKey`. `signJwt` and `verifyJwt` no longer accept `ES256`. ([#11105](https://github.com/clerk/javascript/pull/11105)) by [@nikosdouvlis](https://github.com/nikosdouvlis)
+
+  A configured `jwtKey` is always used to verify and no longer falls back to loading the key from the JWKS.
+
+### Patch Changes
+
+- `jwtKey` / `CLERK_JWT_KEY` accepts RSA public keys of any size, such as 3072-bit keys, given as a PEM (quoted or not), a bare base64 body or a base64url body. A `jwtKey` also verifies RS384 and RS512 tokens signed by the same key. `verifyJwt` reports a PEM key that can't be imported as an invalid signature (`token-invalid-signature`), and `hasValidSignature` returns `false` for it instead of throwing. ([#11107](https://github.com/clerk/javascript/pull/11107)) by [@nikosdouvlis](https://github.com/nikosdouvlis)
+
+- Correct the documented Directory Sync prerequisites for `updateOrganization()` and clarify that `verifyToken()` requires `secretKey` whenever `jwtKey` is omitted, including when JWKS is cached. ([#11041](https://github.com/clerk/javascript/pull/11041)) by [@SarahSoutoul](https://github.com/SarahSoutoul)
+
+- Updated dependencies [[`ac220ee`](https://github.com/clerk/javascript/commit/ac220ee68c36180a2811b0a199b2faeac69c7c4b), [`47e5807`](https://github.com/clerk/javascript/commit/47e58071f639b71174e8efc572242381cc24232b)]:
+  - @clerk/shared@4.53.0
+
+## 3.35.1
+
+### Patch Changes
+
+- Updated dependencies [[`f54c266`](https://github.com/clerk/javascript/commit/f54c26600af2566bb580ac1a3f14b4785e2d5bfc)]:
+  - @clerk/shared@4.52.0
+
+## 3.35.0
+
+### Minor Changes
+
+- Verified OAuth access tokens expose `orgId` and `grantedOrgs`. `orgId` is the default organization of the grant, and `grantedOrgs` lists the organizations when the user granted two or more in one consent. Both are on the `oauth_token` auth object and on `IdPOAuthAccessToken`. `orgId` and `grantedOrgs` record what the user chose at consent. They are not a membership check. ([#11015](https://github.com/clerk/javascript/pull/11015)) by [@Zertsov](https://github.com/Zertsov)
+
+### Patch Changes
+
+- Fix `authenticateRequest()` sending the incoming request's `User-Agent` to the Clerk Backend API when it verifies OAuth access tokens, M2M tokens, and API keys. Some clients, such as Python's `urllib`, were blocked with a 403 and their valid tokens were rejected with `unexpected-error`. Verification now sends the SDK's own `User-Agent`, the same as `clerkClient`. ([#11051](https://github.com/clerk/javascript/pull/11051)) by [@wobsoriano](https://github.com/wobsoriano)
+
+  When verification fails with an unexpected Backend API error, the auth message now includes the API's error message.
+
+- Updated dependencies [[`bf4b90d`](https://github.com/clerk/javascript/commit/bf4b90de46f2b3a95d35891ca2c8b8fce0e12659), [`35510fa`](https://github.com/clerk/javascript/commit/35510faffc4a1658f5c7e6ac41bee94d5da75eba)]:
+  - @clerk/shared@4.51.0
+
 ## 3.34.0
 
 ### Minor Changes

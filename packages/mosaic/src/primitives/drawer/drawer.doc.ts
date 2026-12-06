@@ -23,7 +23,7 @@ export default {
   practices: [
     {
       do: false,
-      text: 'Use the primitive in a feature. Use the styled `Drawer` from `src/components/drawer` instead.',
+      text: 'Use the primitive where the styled `Drawer` fits. Use `Drawer` instead.',
     },
     {
       do: true,
@@ -82,7 +82,7 @@ export default {
         onActiveSnapPointChange: { type: '(index: number) => void', doc: 'Called with the new snap point index.' },
         repositionInputs: {
           type: 'boolean',
-          doc: 'Keeps a focused field above the virtual keyboard.',
+          doc: 'Publishes the keyboard height as `--_cl-keyboard-inset` on `<html>` for the styled layer to pad by, rests fully open while the keyboard is up, and keeps focus and taps on fields working above it.',
           default: 'true',
         },
         autoFocus: {

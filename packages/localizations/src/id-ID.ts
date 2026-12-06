@@ -2219,6 +2219,7 @@ export const idID: LocalizationResource = {
     ticket_invalid_code: undefined,
     too_many_requests: undefined,
     too_many_unverified_identifications: undefined,
+    verification_failed: undefined,
     web3_missing_identifier: undefined,
     web3_signature_request_rejected: 'Anda menolak permintaan tanda tangan. Silakan coba lagi untuk melanjutkan.',
     web3_solana_signature_generation_failed:
@@ -2395,6 +2396,9 @@ export const idID: LocalizationResource = {
         successMessage: 'Email {{identifier}} telah ditambahkan ke akun Anda.',
       },
       emailLink: {
+        clientMismatch: {
+          subtitle: 'Untuk memverifikasi alamat email ini, buka tautan di perangkat dan browser tempat Anda memintanya',
+        },
         formHint: 'Email berisi tautan verifikasi akan dikirim ke alamat email ini.',
         formSubtitle: 'Klik tautan verifikasi di email yang dikirim ke {{identifier}}',
         formTitle: 'Tautan verifikasi',

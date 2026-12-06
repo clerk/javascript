@@ -1,5 +1,4 @@
 import type { UserJSON, Web3Strategy } from '@clerk/shared/types';
-import type { WindowAppReadyEventAPI } from '@wallet-standard/core';
 
 import type { FakeFapiSeed } from '../../../../__tests__/feature/fake-fapi';
 import { fapiClient, fapiEnvironment, fapiSession, fapiUser } from '../../../../__tests__/feature/fapi';
@@ -30,21 +29,5 @@ export function signedInWallets(
     environment: web3Environment(firstFactors),
     client: fapiClient([fapiSession({ id: 'sess_1', user: fapiUser({ id: 'user_1', ...user }) })]),
     ...overrides,
-  };
-}
-
-export function registerWallets(...wallets: Array<Parameters<WindowAppReadyEventAPI['register']>[0]>) {
-  const unregister: Array<() => void> = [];
-  const register = (api: WindowAppReadyEventAPI) => unregister.push(...wallets.map(wallet => api.register(wallet)));
-  const onAppReady = (event: Event & { detail?: WindowAppReadyEventAPI }) => {
-    if (event.detail) {
-      register(event.detail);
-    }
-  };
-  window.addEventListener('wallet-standard:app-ready', onAppReady);
-  window.dispatchEvent(new CustomEvent('wallet-standard:register-wallet', { detail: register }));
-  return () => {
-    window.removeEventListener('wallet-standard:app-ready', onAppReady);
-    unregister.forEach(remove => remove());
   };
 }

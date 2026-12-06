@@ -12,7 +12,6 @@ import {
 
 const popupRadius = radiusVars['--cl-radius-xl'];
 const listInset = space['1.5'];
-const itemRadius = `max(0px, calc(${popupRadius} - ${listInset}))`;
 
 export const styles = stylex.create({
   triggerStart: {
@@ -39,7 +38,7 @@ export const styles = stylex.create({
     justifyContent: 'center',
     outlineOffset: { default: null, ':focus-visible': 0 },
     paddingInlineEnd: 0,
-    paddingInlineStart: `calc(${space['2']} + var(--_cl-input-group-inset))`,
+    paddingInlineStart: `calc(${space['2.5']} + var(--_cl-input-group-inset))`,
     userSelect: 'none',
   },
   triggerContent: {
@@ -94,12 +93,7 @@ export const styles = stylex.create({
     height: space['9'],
   },
   countrySearchIcon: {
-    alignItems: 'center',
-    display: 'flex',
-    flexShrink: 0,
-    justifyContent: 'center',
-    height: space['4'],
-    width: space['4'],
+    alignSelf: 'center',
   },
   countrySearchInput: {
     borderRadius: 0,
@@ -130,40 +124,6 @@ export const styles = stylex.create({
     display: 'flex',
     flexDirection: 'column',
     maxHeight: '16rem',
-  },
-  item: {
-    borderRadius: itemRadius,
-    gap: space['2'],
-    outline: {
-      default: 'none',
-      '@media (forced-colors: active)': {
-        default: null,
-        ':is([data-active])': '2px solid CanvasText',
-      },
-    },
-    paddingBlock: space['1'],
-    alignItems: 'center',
-    backgroundColor: {
-      default: 'transparent',
-      ':is([data-active])': colorVars['--cl-color-neutral-alpha-100'],
-      '@media (hover: hover)': {
-        ':hover:not(:disabled, [data-disabled], [aria-disabled="true"])': colorVars['--cl-color-neutral-alpha-100'],
-      },
-    },
-    color: {
-      default: colorVars['--cl-color-foreground-secondary'],
-      ':where([data-active])': colorVars['--cl-color-foreground'],
-    },
-    cursor: 'pointer',
-    display: 'flex',
-    flexShrink: 0,
-    fontFamily: fontFamilyVars['--cl-font-family-sans'],
-    fontSize: typeScaleVars['--cl-text-sm-size'],
-    fontWeight: fontWeightVars['--cl-font-normal'],
-    lineHeight: typeScaleVars['--cl-text-sm-leading'],
-    paddingInlineEnd: space['1.5'],
-    paddingInlineStart: space['1.5'],
-    height: space['8'],
   },
   empty: {
     paddingBlock: space['6'],

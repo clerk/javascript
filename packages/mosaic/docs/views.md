@@ -40,13 +40,14 @@ When one screen replaces another on the same card or dialog, render both as step
 ```
 
 - **The surface sits outside the flow, and a step renders only what goes inside it.** A screen used as a step of another feature cannot bring its own `Card.Root`: `ConfirmShell` owns the card and `Reverification` renders only its contents.
-- **One flow per surface.** A step that has steps of its own adds them to the same flow, so the view renders one `Flow.Root`.
+- **One flow per feature.** A feature's view renders one `Flow.Root`, so a step with steps of its own adds them to that flow. A feature mounted as a step of another keeps its own, as `Reverification` does in the add-email dialog.
 - **The controller owns the step.** Going back is direction `-1`. Derive it from the step when each step has one way in, and hold it in the controller when it does not (`reverification.controller.ts`).
 - **Name step kinds for what the user does,** not for what the screen looks like: `credential`, `code`, `choice`. Before adding a member to a kind, check the name still fits it (a passkey is a credential but not a secret).
 - **Hold the primary action while it runs.** A step's async action is a `SubmitButton` with `isPending` and a `pendingLabel`, and it stays pending until the next step renders. Every other action on the step takes `disabled={isPending}` (`reverification.view.tsx`).
 - **Mark what takes focus with `useFlowAutoFocus`.** Focus moves only for a step that transitions in, so a flow that opens on a step does not take focus.
 - **A multi-step flow gets derived props.** The view renders the `step`, `form` and flags the controller passes and does not work out the step itself. Every step's `Form` uses `id={form.id}` and the controller's `onSubmit`, and its `Card.Actions` holds a `SubmitButton form={form.id}`: `isPending={isTesting}` and `disabled={!canContinue}` on a middle step, `isPending={form.isSubmitting}` and `disabled={!form.canSubmit}` on the last. The controller side is in [Controllers → Multi-step flows](controllers.md#multi-step-flows).
 - A loading or error state of one screen is not a step, and neither is the skeleton shown before a feature has data. Those stay conditionals.
+- **Exception: sign-up.** Its screens follow its routes, so each `Flow.Step` mounts that screen's component ([Mount the screen](internals/sign-in-sign-up-flow.md#mount-the-screen)).
 
 The parts, data attributes and CSS variables are in `src/primitives/flow/README.md`.
 
@@ -60,14 +61,15 @@ Only the part that creates the surface renders `Card.Root`, and cards do not nes
 | Steps   | `Flow.Root` and its steps, no card                                             | `CreateOrganizationSteps` |
 | Screen  | `Card.Header`, `Card.Banner`, `Card.Content`, `Card.Actions` and `Card.Footer` | A step of the flow        |
 
-A feature's skeleton is a surface too. A feature another feature can embed exports its steps, and its view is `Card.Root` around them.
+A feature's own skeleton is a surface too. A feature another feature mounts exports its content without the card and a `use<Feature>Flow` hook that runs it, and renders `Card.Root` only when it is shown alone (`useCreateOrganizationFlow` with `CreateOrganizationSteps`).
 
 Chrome that stays across steps goes under the surface, outside the flow. A step's buttons go in its own `Card.Actions`, and text or links every step shares go in one `Card.Footer` on the surface (`waitlist.view.tsx`).
 
 ### Header or content
 
 - `Card.Description` holds text that describes the card, and may hold an inline link or an extra line such as the identity preview or a "Didn't receive a link? Resend" line. On a centered card the header centers every line in it.
-- `Card.Content` does not follow the card's `align`. A line that should sit centered under content, such as "Don't have any of these? Get help", centers itself (`verification-method-picker.tsx`).
+- `Card.Content` does not follow the card's `align`. A prompt that links elsewhere, such as "Don't have any of these? Get help" or "Already have an account? Sign in", goes in `Card.Footer`, which does. The footer gives its `Text` the size and color, and its link `Button` stays inline (`verification-method-picker.tsx`).
+- A screen's buttons go in `Card.Actions`. A `relaxed` card, like sign-in and sign-up, stacks them in a column with the primary first; a default card, like reverification, sets them in a row with the primary last. Every secondary, "Back" included, is `variant='outline'` and `color='neutral'`. A block rendered in both reads `useCardActionsLayout()` to order its buttons (`verification-code.tsx`). A link phrased as a question, such as "Can't use SSO?", is a prompt and goes in `Card.Footer`. Content holds no button that leaves the screen.
 - A field, a list or a copyable value goes in `Card.Content`, never in the header.
 
 ## Forms on a card
@@ -76,7 +78,7 @@ The controller owns the form with `useForm`, including what `canSubmit` allows, 
 
 - **Wiring:** `Card.Content render={<Form id={form.id} onSubmit={form.handleSubmit} />}` holds the fields, and `Card.Actions` holds the cancel `Button` and a `SubmitButton form={form.id}` with `isPending={form.isSubmitting}`, `disabled={!form.canSubmit}` and `focusableWhenDisabled`.
 - **Fields:** `Field.Root` takes `disabled={form.isSubmitting}` and `invalid` from the field's feedback, and the input spreads `form.register(name)`.
-- **Errors:** a form-level error goes in `Card.Banner role='alert'`, and a field error in `Field.Feedback`.
+- **Errors:** a form-level error goes in `Card.Banner role='alert'`, and a field error in `Field.Feedback`. A warning about the whole step, such as a new-device notice, goes in its own `Card.Banner color='warning'` above the error banner, without `role='alert'` (`verification-code.tsx`).
 - **Focus:** `initialFocus` on `Dialog.Popup` covers the step a dialog opens on, and `useFlowAutoFocus` covers each step entered after it. A field that can be either uses both.
 - **Closing while pending:** the controller's `onOpenChange` ignores the close, and the view does not guard it again.
 - **No values to submit:** a step with no values does not need `useForm` (`CopyKeyStep` uses `Form` only so Enter copies the key).
@@ -123,6 +125,7 @@ A block is a view fragment that owns one piece of state nothing outside it can u
 - `blocks/destructive` (`Destructive`) holds the half-typed confirmation phrase and compares it.
 - `blocks/confirmation` (`Confirmation`) is a confirm step with no typed phrase.
 - `blocks/avatar-upload` (`AvatarUpload`) is an avatar or logo picker. Its parts share the file input, so the caller places them in its own layout.
+- `blocks/application-logo` (`ApplicationLogo`) is the application's logo in `Card.Media`, linked to the home URL when there is one. It removes itself when the image fails to load. The model gets its props from `applicationLogo(displayConfig)`. The view renders it once, first in `Card.Root`: before `Card.Header`, or before `Flow.Root` in a card with steps, so the logo stays in place while the steps change.
 - `blocks/verification` holds the steps that verify a factor, such as `VerificationCode`. Each renders the inside of a card and takes its copy as `messages`, so reverification and sign-in show them with their own strings.
 - `blocks/auth` holds the screens sign-in and sign-up share, such as `AuthEmailLink`. Each renders the inside of a card and takes its copy as `messages`, so sign-up shows them with its own strings.
 

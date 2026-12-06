@@ -32,10 +32,19 @@ export const signUpMessages = {
     passwordPlaceholder: 'Create a password',
     showPassword: 'Show password',
     hidePassword: 'Hide password',
+    required: {
+      firstName: 'First name is required.',
+      lastName: 'Last name is required.',
+      username: 'Username is required.',
+      emailAddress: 'Email address is required.',
+      phoneNumber: 'Phone number is required.',
+      password: 'Password is required.',
+    },
   },
   legalConsent: {
     title: 'Legal consent',
     description: 'Please read and accept the terms to continue',
+    required: 'Accept the terms to continue.',
     termsAndPrivacy: 'I agree to the {#terms}Terms of Service{/terms} and {#privacy}Privacy Policy{/privacy}',
     termsOnly: 'I agree to the {#terms}Terms of Service{/terms}',
     privacyOnly: 'I agree to the {#privacy}Privacy Policy{/privacy}',
@@ -78,6 +87,7 @@ export const signUpMessages = {
   verifyEmailLink: {
     title: 'Verify your email',
     description: 'Use the verification link sent to your email address',
+    expired: 'The verification link expired. Please request a new link.',
     resendText: 'Didn’t receive a link?',
     resend: 'Resend',
     resendCountdown: 'Resend ({seconds})',
@@ -129,6 +139,12 @@ export const signUpMessages = {
     title: 'Verifying your request',
     description: 'Please wait while we verify your request.',
     retry: 'Try again',
+  },
+  startOver: {
+    title: 'Something went wrong',
+    description: 'We couldn’t continue signing you up. Start over to try again.',
+    action: 'Start over',
+    pending: 'Starting over',
   },
   actionBlocked: {
     title: 'We couldn’t complete this request',

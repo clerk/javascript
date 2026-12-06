@@ -15,7 +15,7 @@ const {
   withInfoPlist,
   withAppBuildGradle,
   withGradleProperties,
-} = require('@expo/config-plugins');
+} = require('expo/config-plugins');
 const path = require('path');
 const fs = require('fs');
 const packageJson = require('./package.json');

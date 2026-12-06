@@ -13,6 +13,18 @@ import {
   Organization as APIKeysTableOrganization,
   ProposedTable as APIKeysTableProposedTable,
 } from '../stories/api-keys-table.stories';
+import {
+  Default as ApplicationLogoDefault,
+  meta as applicationLogoMeta,
+  Short as ApplicationLogoShort,
+  Small as ApplicationLogoSmall,
+  Square as ApplicationLogoSquare,
+  Tall as ApplicationLogoTall,
+  UnknownSize as ApplicationLogoUnknownSize,
+  VeryWide as ApplicationLogoVeryWide,
+  Wide as ApplicationLogoWide,
+  WithoutLink as ApplicationLogoWithoutLink,
+} from '../stories/application-logo.stories';
 import { meta as autocompleteMeta } from '../stories/autocomplete.stories';
 import {
   Fallback as AvatarFallbackStory,
@@ -295,6 +307,7 @@ import { meta as portalMeta } from '../stories/portal.stories';
 import {
   Customized as ProfileCustomized,
   Default as ProfileDefault,
+  Footer as ProfileFooter,
   meta as profileComponentMeta,
   SubPages as ProfileSubPages,
   Transitions as ProfileTransitions,
@@ -459,6 +472,8 @@ import {
   Default as SignUpDefault,
   EmailLinkSignedUp as SignUpEmailLinkSignedUp,
   EnterpriseConnections as SignUpEnterpriseConnections,
+  EnterpriseConnectionsError as SignUpEnterpriseConnectionsError,
+  EnterpriseConnectionsPending as SignUpEnterpriseConnectionsPending,
   Loading as SignUpLoading,
   meta as signUpMeta,
   ProtectCheck as SignUpProtectCheck,
@@ -468,14 +483,21 @@ import {
   StartFormOnly as SignUpStartFormOnly,
   StartInvitation as SignUpStartInvitation,
   StartLegalConsent as SignUpStartLegalConsent,
+  StartOver as SignUpStartOver,
+  StartOverError as SignUpStartOverError,
+  StartOverPending as SignUpStartOverPending,
   StartProviderPending as SignUpStartProviderPending,
   StartSocialOnly as SignUpStartSocialOnly,
+  StartWallets as SignUpStartWallets,
   VerifyEmail as SignUpVerifyEmail,
   VerifyEmailLink as SignUpVerifyEmailLink,
   VerifyPhone as SignUpVerifyPhone,
   VerifyPhoneAlternativeChannel as SignUpVerifyPhoneAlternativeChannel,
   Waitlist as SignUpWaitlist,
   Wallets as SignUpWallets,
+  WalletsLoading as SignUpWalletsLoading,
+  WalletsNone as SignUpWalletsNone,
+  WalletsSingle as SignUpWalletsSingle,
 } from '../stories/sign-up.stories';
 import {
   CustomElement as SignUpButtonCustomElement,
@@ -900,6 +922,7 @@ const profileComponentModule: StoryModule = {
   Customized: ProfileCustomized,
   Transitions: ProfileTransitions,
   SubPages: ProfileSubPages,
+  Footer: ProfileFooter,
 };
 const radioModule: StoryModule = {
   meta: radioMeta,
@@ -1339,6 +1362,19 @@ const userProfileDangerSectionModule: StoryModule = {
   WithError: UserProfileDangerSectionWithError,
 };
 
+const applicationLogoModule: StoryModule = {
+  meta: applicationLogoMeta,
+  Default: ApplicationLogoDefault,
+  WithoutLink: ApplicationLogoWithoutLink,
+  Square: ApplicationLogoSquare,
+  Wide: ApplicationLogoWide,
+  VeryWide: ApplicationLogoVeryWide,
+  Tall: ApplicationLogoTall,
+  Short: ApplicationLogoShort,
+  Small: ApplicationLogoSmall,
+  UnknownSize: ApplicationLogoUnknownSize,
+};
+
 const confirmationModule: StoryModule = {
   meta: confirmationMeta,
   Default: ConfirmationDefault,
@@ -1400,6 +1436,7 @@ const signUpModule: StoryModule = {
   StartEmailOrPhone: SignUpStartEmailOrPhone,
   StartLegalConsent: SignUpStartLegalConsent,
   StartCaptcha: SignUpStartCaptcha,
+  StartWallets: SignUpStartWallets,
   StartProviderPending: SignUpStartProviderPending,
   Continue: SignUpContinue,
   ContinueLegalConsentOnly: SignUpContinueLegalConsentOnly,
@@ -1412,8 +1449,16 @@ const signUpModule: StoryModule = {
   VerifyEmailLink: SignUpVerifyEmailLink,
   EmailLinkSignedUp: SignUpEmailLinkSignedUp,
   EnterpriseConnections: SignUpEnterpriseConnections,
+  EnterpriseConnectionsPending: SignUpEnterpriseConnectionsPending,
+  EnterpriseConnectionsError: SignUpEnterpriseConnectionsError,
   Wallets: SignUpWallets,
+  WalletsSingle: SignUpWalletsSingle,
+  WalletsLoading: SignUpWalletsLoading,
+  WalletsNone: SignUpWalletsNone,
   Loading: SignUpLoading,
+  StartOver: SignUpStartOver,
+  StartOverPending: SignUpStartOverPending,
+  StartOverError: SignUpStartOverError,
   ProtectCheck: SignUpProtectCheck,
   ActionBlocked: SignUpActionBlocked,
 };
@@ -1562,6 +1607,7 @@ export const registry: StoryModule[] = [
   signInModule,
   signUpModule,
   // Blocks — flows assembled from components, wired by the caller's machine.
+  applicationLogoModule,
   confirmationModule,
   destructiveModule,
   // Components

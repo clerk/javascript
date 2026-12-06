@@ -17,7 +17,7 @@ export type NativeUpdateRequiredViewModule = {
  */
 export type NativeClientSyncModule = {
   bridgeVersion?: number;
-  configureNative(publishableKey: string, seedDeviceToken: string | null, proxyUrl: string | null): Promise<void>;
+  configure(publishableKey: string, seedDeviceToken: string | null, proxyUrl: string | null): Promise<void>;
   getDeviceToken(): Promise<string | null>;
   setDeviceToken(token: string | null, expected: string | null): Promise<boolean>;
   refreshClient(): Promise<void>;

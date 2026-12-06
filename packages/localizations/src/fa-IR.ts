@@ -2219,6 +2219,7 @@ export const faIR: LocalizationResource = {
     ticket_invalid_code: undefined,
     too_many_requests: undefined,
     too_many_unverified_identifications: undefined,
+    verification_failed: undefined,
     web3_missing_identifier: 'افزونه‌ی کیف پول وب۳ پیدا نشد. برای ادامه، لطفاً یکی نصب کنید.',
     web3_signature_request_rejected: 'درخواست امضا را رد کرده‌اید. برای ادامه دوباره تلاش کنید.',
     web3_solana_signature_generation_failed: 'هنگام ایجاد امضا خطایی رخ داد. برای ادامه دوباره تلاش کنید.',
@@ -2395,6 +2396,9 @@ export const faIR: LocalizationResource = {
         successMessage: 'ایمیل {{identifier}} به حساب شما اضافه شد.',
       },
       emailLink: {
+        clientMismatch: {
+          subtitle: 'برای تأیید این آدرس ایمیل، لینک را در دستگاه و مرورگری که از آن درخواست کرده‌اید باز کنید.',
+        },
         formHint: 'ایمیلی حاوی لینک تأیید به این آدرس ایمیل ارسال خواهد شد.',
         formSubtitle: 'روی لینک تأیید در ایمیل ارسال شده به {{identifier}} کلیک کنید',
         formTitle: 'لینک تأیید',

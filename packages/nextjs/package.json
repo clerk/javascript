@@ -1,6 +1,6 @@
 {
   "name": "@clerk/nextjs",
-  "version": "7.10.11",
+  "version": "7.12.0",
   "description": "Clerk SDK for NextJS",
   "keywords": [
     "clerk",
@@ -23,7 +23,9 @@
   },
   "license": "MIT",
   "author": "Clerk",
-  "sideEffects": false,
+  "sideEffects": [
+    "./preview/styles.css"
+  ],
   "exports": {
     ".": {
       "types": "./dist/types/index.d.ts",
@@ -55,6 +57,15 @@
       "import": "./dist/esm/experimental.js",
       "require": "./dist/cjs/experimental.js"
     },
+    "./preview": {
+      "types": "./dist/types/preview.d.ts",
+      "import": "./dist/esm/preview.js",
+      "require": "./dist/cjs/preview.js"
+    },
+    "./preview/styles.css": {
+      "types": "./preview/styles.css.d.ts",
+      "default": "./preview/styles.css"
+    },
     "./legacy": {
       "types": "./dist/types/legacy.d.ts",
       "import": "./dist/esm/legacy.js",
@@ -67,6 +78,7 @@
     "dist",
     "server",
     "errors",
+    "preview",
     "webhooks"
   ],
   "scripts": {
@@ -85,6 +97,7 @@
   },
   "dependencies": {
     "@clerk/backend": "workspace:^",
+    "@clerk/mosaic": "workspace:*",
     "@clerk/react": "workspace:^",
     "@clerk/shared": "workspace:^",
     "server-only": "0.0.1"

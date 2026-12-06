@@ -2238,6 +2238,7 @@ export const teIN: LocalizationResource = {
     ticket_invalid_code: undefined,
     too_many_requests: undefined,
     too_many_unverified_identifications: undefined,
+    verification_failed: undefined,
     web3_missing_identifier: 'Web3 వాలెట్ పొడిగింపు కనుగొనబడలేదు. కొనసాగించడానికి దయచేసి ఒకదాన్ని ఇన్‌స్టాల్ చేయండి.',
     web3_signature_request_rejected: 'మీరు సంతకం అభ్యర్థనను తిరస్కరించారు. కొనసాగేందుకు దయచేసి మళ్లీ ప్రయత్నించండి.',
     web3_solana_signature_generation_failed:
@@ -2415,6 +2416,10 @@ export const teIN: LocalizationResource = {
         successMessage: 'ఇమెయిల్ {{identifier}} మీ ఖాతాకు జోడించబడింది.',
       },
       emailLink: {
+        clientMismatch: {
+          subtitle:
+            'ఈ ఇమెయిల్ చిరునామాను ధృవీకరించడానికి, మీరు లింక్‌ను అభ్యర్థించిన పరికరం మరియు బ్రౌజర్‌లో దాన్ని తెరవండి',
+        },
         formHint: 'ధృవీకరణ లింక్‌తో ఈమెయిల్ ఈ ఇమెయిల్ చిరునామాకు పంపబడుతుంది.',
         formSubtitle: '{{identifier}}కి పంపిన ఇమెయిల్‌లోని ధృవీకరణ లింక్‌పై క్లిక్ చేయండి',
         formTitle: 'ధృవీకరణ లింక్',

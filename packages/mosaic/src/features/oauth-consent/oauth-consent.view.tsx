@@ -1,6 +1,7 @@
 import * as stylex from '@stylexjs/stylex';
 import { type ReactNode, useId } from 'react';
 
+import { Avatar } from '../../components/avatar';
 import { Badge } from '../../components/badge';
 import { Banner } from '../../components/banner';
 import { Button, SubmitButton } from '../../components/button';
@@ -9,6 +10,7 @@ import { Checkbox } from '../../components/checkbox';
 import { Dialog } from '../../components/dialog';
 import { EmptyState } from '../../components/empty-state';
 import { Field } from '../../components/field';
+import { Icon } from '../../components/icon';
 import { Input } from '../../components/input';
 import { Radio } from '../../components/radio';
 import { Reveal } from '../../components/reveal';
@@ -18,11 +20,14 @@ import { RowAvatar } from '../../components/switcher/switcher-avatar';
 import { Text } from '../../components/text';
 import { Tooltip } from '../../components/tooltip';
 import { VisuallyHidden } from '../../components/visually-hidden';
+import { ArrowLeftRight } from '../../icons/glyphs/arrow-left-right';
 import { ExclamationCircle } from '../../icons/glyphs/exclamation-circle';
 import { fill, plural, rich, useLocale } from '../../localization';
 import { Form } from '../../primitives/form';
 import { mergeStyleProps, themeProps } from '../../props';
 import { reset } from '../../styles/reset.styles';
+import { initials } from '../../utils/initials';
+import { knownOAuthClientLogo } from './known-clients';
 import { styles } from './oauth-consent.styles';
 import type {
   OAuthConsentClientIdentity,
@@ -33,6 +38,60 @@ import type {
   OAuthConsentScopeSelection,
   OAuthConsentViewProps,
 } from './oauth-consent.types';
+
+function getClientLogo({ oauthApplicationLogoUrl, knownClient }: OAuthConsentViewProps) {
+  if (oauthApplicationLogoUrl) {
+    return { src: oauthApplicationLogoUrl };
+  }
+  return knownClient ? { render: knownOAuthClientLogo(knownClient) } : undefined;
+}
+
+function getApplicationLogo({ applicationLogomarkUrl, applicationLogoUrl }: OAuthConsentViewProps) {
+  if (applicationLogomarkUrl) {
+    return { src: applicationLogomarkUrl, contain: false };
+  }
+  return applicationLogoUrl ? { src: applicationLogoUrl, contain: true } : undefined;
+}
+
+function ConsentLogos(props: OAuthConsentViewProps) {
+  const applicationLogo = getApplicationLogo(props);
+  const clientLogo = getClientLogo(props);
+  return (
+    <Card.Media xstyle={styles.logos}>
+      <Avatar.Root size='lg'>
+        {clientLogo ? (
+          <Avatar.Image
+            alt={props.oauthApplicationName}
+            {...clientLogo}
+          />
+        ) : null}
+        {/* The title already names the OAuth application, so its initials stay out of the accessibility tree. */}
+        <Avatar.Fallback
+          variant={clientLogo ? 'skeleton' : 'initials'}
+          aria-hidden
+        >
+          {initials(props.oauthApplicationName)}
+        </Avatar.Fallback>
+      </Avatar.Root>
+      {applicationLogo ? (
+        <Icon
+          glyph={ArrowLeftRight}
+          aria-hidden
+        />
+      ) : null}
+      {applicationLogo ? (
+        <Avatar.Root size='lg'>
+          <Avatar.Image
+            alt={props.applicationName}
+            src={applicationLogo.src}
+            xstyle={applicationLogo.contain && styles.logoContain}
+          />
+          <Avatar.Fallback aria-hidden />
+        </Avatar.Root>
+      ) : null}
+    </Card.Media>
+  );
+}
 
 export function OAuthConsentView(props: OAuthConsentViewProps) {
   const { messages: m, oauthApplicationName } = props;
@@ -57,6 +116,7 @@ export function OAuthConsentView(props: OAuthConsentViewProps) {
   return (
     <>
       <VisuallyHidden role='status'>{m.loaded}</VisuallyHidden>
+      <ConsentLogos {...props} />
       <Card.Header>
         <Card.Title>{fill(m.title, { oauthApplicationName, applicationName: props.applicationName })}</Card.Title>
         <Card.Description>
@@ -149,6 +209,7 @@ export function OAuthConsentView(props: OAuthConsentViewProps) {
           isPending={props.pendingAction === 'deny'}
           pendingLabel={m.denying}
           onClick={props.onDeny}
+          color='neutral'
           variant='outline'
         >
           {m.deny}
@@ -166,21 +227,13 @@ export function OAuthConsentView(props: OAuthConsentViewProps) {
         </SubmitButton>
       </Card.Actions>
       <Card.Footer xstyle={styles.footer}>
-        <Text
-          size='xs'
-          color='foreground-secondary'
-        >
+        <Text>
           {rich(m.redirectNotice, {
             values: { domain },
           })}
           {props.hasOfflineAccess ? ` ${m.offlineAccessNotice}` : null}
         </Text>
-        <Text
-          size='xs'
-          color='foreground-secondary'
-        >
-          {fill(m.signedInAs, { identifier: props.identifier })}
-        </Text>
+        <Text>{fill(m.signedInAs, { identifier: props.identifier })}</Text>
       </Card.Footer>
       <RedirectUrlDialog
         messages={m}
@@ -537,7 +590,6 @@ function RedirectDomainButton({ domain, label, onClick }: { domain: string; labe
           <Button
             type='button'
             variant='link'
-            fullWidth={false}
             onClick={onClick}
             xstyle={styles.inlineLink}
           />

@@ -62,6 +62,7 @@ export const styles = stylex.create({
     },
   },
   indicator: {
+    '--_cl-icon-color': colorVars['--cl-color-brand-foreground'],
     inset: 0,
     alignItems: 'center',
     color: colorVars['--cl-color-brand-foreground'],

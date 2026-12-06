@@ -185,10 +185,6 @@ catalogs:
     '@zxcvbn-ts/language-common':
       specifier: 3.0.4
       version: 3.0.4
-  peer-expo:
-    expo:
-      specifier: '>=54 <59'
-      version: 54.0.36
   react:
     '@types/react':
       specifier: 18.3.28
@@ -456,8 +452,8 @@ importers:
         specifier: 7.0.2005
         version: 7.0.2005
       pkglab:
-        specifier: 0.17.1
-        version: 0.17.1
+        specifier: 0.18.0
+        version: 0.18.0
       prettier:
         specifier: 3.8.3
         version: 3.8.3
@@ -793,9 +789,6 @@ importers:
       base-64:
         specifier: ^1.0.0
         version: 1.0.0
-      expo:
-        specifier: catalog:peer-expo
-        version: 54.0.36(@babel/core@7.29.7(supports-color@10.2.2))(bufferutil@4.1.0)(graphql@16.14.1)(react-native-webview@14.0.1(react-native@0.86.0(@babel/core@7.29.7(supports-color@10.2.2))(@react-native-community/cli@12.3.7(bufferutil@4.1.0)(supports-color@10.2.2)(utf-8-validate@5.0.10))(@types/react@18.3.28)(bufferutil@4.1.0)(react@18.3.1)(supports-color@10.2.2)(utf-8-validate@5.0.10))(react@18.3.1))(react-native@0.86.0(@babel/core@7.29.7(supports-color@10.2.2))(@react-native-community/cli@12.3.7(bufferutil@4.1.0)(supports-color@10.2.2)(utf-8-validate@5.0.10))(@types/react@18.3.28)(bufferutil@4.1.0)(react@18.3.1)(supports-color@10.2.2)(utf-8-validate@5.0.10))(react@18.3.1)(supports-color@10.2.2)(typescript@5.9.3)(utf-8-validate@5.0.10)
       react:
         specifier: 18.3.1
         version: 18.3.1
@@ -818,12 +811,12 @@ importers:
       '@clerk/expo-passkeys':
         specifier: workspace:*
         version: link:../expo-passkeys
-      '@expo/config-plugins':
-        specifier: ^54.0.4
-        version: 54.0.5(supports-color@10.2.2)
       '@types/base-64':
         specifier: ^1.0.2
         version: 1.0.2
+      expo:
+        specifier: ~54.0.36
+        version: 54.0.36(@babel/core@7.29.7(supports-color@10.2.2))(bufferutil@4.1.0)(graphql@16.14.1)(react-native-webview@14.0.1(react-native@0.86.0(@babel/core@7.29.7(supports-color@10.2.2))(@react-native-community/cli@12.3.7(bufferutil@4.1.0)(supports-color@10.2.2)(utf-8-validate@5.0.10))(@types/react@18.3.28)(bufferutil@4.1.0)(react@18.3.1)(supports-color@10.2.2)(utf-8-validate@5.0.10))(react@18.3.1))(react-native@0.86.0(@babel/core@7.29.7(supports-color@10.2.2))(@react-native-community/cli@12.3.7(bufferutil@4.1.0)(supports-color@10.2.2)(utf-8-validate@5.0.10))(@types/react@18.3.28)(bufferutil@4.1.0)(react@18.3.1)(supports-color@10.2.2)(utf-8-validate@5.0.10))(react@18.3.1)(supports-color@10.2.2)(typescript@5.9.3)(utf-8-validate@5.0.10)
       expo-apple-authentication:
         specifier: ^8.0.8
         version: 8.0.8(cf5e99b460473b4cfad5bfd24c3e414a)
@@ -869,25 +862,19 @@ importers:
 
   packages/expo-google-signin:
     devDependencies:
-      '@expo/config-plugins':
-        specifier: ^54.0.4
-        version: 54.0.5(supports-color@10.2.2)
       expo:
         specifier: ~54.0.36
         version: 54.0.36(@babel/core@7.29.7(supports-color@10.2.2))(bufferutil@4.1.0)(graphql@16.14.1)(react-native-webview@14.0.1(react-native@0.86.0(@babel/core@7.29.7(supports-color@10.2.2))(@react-native-community/cli@12.3.7(bufferutil@4.1.0)(supports-color@10.2.2)(utf-8-validate@5.0.10))(@types/react@18.3.28)(bufferutil@4.1.0)(react@18.3.1)(supports-color@10.2.2)(utf-8-validate@5.0.10))(react@18.3.1))(react-native@0.86.0(@babel/core@7.29.7(supports-color@10.2.2))(@react-native-community/cli@12.3.7(bufferutil@4.1.0)(supports-color@10.2.2)(utf-8-validate@5.0.10))(@types/react@18.3.28)(bufferutil@4.1.0)(react@18.3.1)(supports-color@10.2.2)(utf-8-validate@5.0.10))(react@18.3.1)(supports-color@10.2.2)(typescript@5.9.3)(utf-8-validate@5.0.10)
 
   packages/expo-native-components:
     dependencies:
-      expo:
-        specifier: catalog:peer-expo
-        version: 54.0.36(@babel/core@7.29.7(supports-color@10.2.2))(bufferutil@4.1.0)(graphql@16.14.1)(react-native-webview@14.0.1(react-native@0.86.0(@babel/core@7.29.7(supports-color@10.2.2))(@react-native-community/cli@12.3.7(bufferutil@4.1.0)(supports-color@10.2.2)(utf-8-validate@5.0.10))(@types/react@18.3.28)(bufferutil@4.1.0)(react@18.3.1)(supports-color@10.2.2)(utf-8-validate@5.0.10))(react@18.3.1))(react-native@0.86.0(@babel/core@7.29.7(supports-color@10.2.2))(@react-native-community/cli@12.3.7(bufferutil@4.1.0)(supports-color@10.2.2)(utf-8-validate@5.0.10))(@types/react@18.3.28)(bufferutil@4.1.0)(react@18.3.1)(supports-color@10.2.2)(utf-8-validate@5.0.10))(react@18.3.1)(supports-color@10.2.2)(typescript@5.9.3)(utf-8-validate@5.0.10)
       react:
         specifier: 18.3.1
         version: 18.3.1
     devDependencies:
-      '@expo/config-plugins':
-        specifier: ^54.0.4
-        version: 54.0.5(supports-color@10.2.2)
+      expo:
+        specifier: ~54.0.36
+        version: 54.0.36(@babel/core@7.29.7(supports-color@10.2.2))(bufferutil@4.1.0)(graphql@16.14.1)(react-native-webview@14.0.1(react-native@0.86.0(@babel/core@7.29.7(supports-color@10.2.2))(@react-native-community/cli@12.3.7(bufferutil@4.1.0)(supports-color@10.2.2)(utf-8-validate@5.0.10))(@types/react@18.3.28)(bufferutil@4.1.0)(react@18.3.1)(supports-color@10.2.2)(utf-8-validate@5.0.10))(react@18.3.1))(react-native@0.86.0(@babel/core@7.29.7(supports-color@10.2.2))(@react-native-community/cli@12.3.7(bufferutil@4.1.0)(supports-color@10.2.2)(utf-8-validate@5.0.10))(@types/react@18.3.28)(bufferutil@4.1.0)(react@18.3.1)(supports-color@10.2.2)(utf-8-validate@5.0.10))(react@18.3.1)(supports-color@10.2.2)(typescript@5.9.3)(utf-8-validate@5.0.10)
       react-native:
         specifier: ^0.86.0
         version: 0.86.0(@babel/core@7.29.7(supports-color@10.2.2))(@react-native-community/cli@12.3.7(bufferutil@4.1.0)(supports-color@10.2.2)(utf-8-validate@5.0.10))(@types/react@18.3.28)(bufferutil@4.1.0)(react@18.3.1)(supports-color@10.2.2)(utf-8-validate@5.0.10)
@@ -982,9 +969,6 @@ importers:
       '@floating-ui/react':
         specifier: catalog:repo
         version: 0.27.20(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
-      '@wallet-standard/core':
-        specifier: catalog:module-manager
-        version: 1.1.1
     devDependencies:
       '@clerk/clerk-js':
         specifier: workspace:^
@@ -1019,6 +1003,9 @@ importers:
       '@types/react-dom':
         specifier: catalog:react
         version: 18.3.7(@types/react@18.3.28)
+      '@wallet-standard/core':
+        specifier: catalog:module-manager
+        version: 1.1.1
       axe-core:
         specifier: ^4.11.3
         version: 4.11.4
@@ -1064,6 +1051,9 @@ importers:
       '@clerk/mosaic':
         specifier: workspace:*
         version: link:../mosaic
+      '@clerk/shared':
+        specifier: workspace:^
+        version: link:../shared
       '@mdx-js/loader':
         specifier: ^3.1.1
         version: 3.1.1(supports-color@10.2.2)(webpack@5.102.1(esbuild@0.28.1)(uglify-js@3.19.3))
@@ -1150,6 +1140,9 @@ importers:
       '@clerk/backend':
         specifier: workspace:^
         version: link:../backend
+      '@clerk/mosaic':
+        specifier: workspace:*
+        version: link:../mosaic
       '@clerk/react':
         specifier: workspace:^
         version: link:../react
@@ -12546,32 +12539,32 @@ packages:
     resolution: {integrity: sha512-nDywThFk1i4BQK4twPQ6TA4RT8bDY96yeuCVBWL3ePARCiEKDRSrNGbFIgUJpLp+XeIR65v8ra7WuJOFUBtkMA==}
     engines: {node: '>=8'}
 
-  pkglab-darwin-arm64@0.17.1:
-    resolution: {integrity: sha512-7cy7ck7iQW6xYDBkV3NHW1wz4bub9sikFkrMj11AT/1PXVYFDhI7SaaZ6jxQgL3Mcvj34rQlUXKyVWrAzhrUDw==}
+  pkglab-darwin-arm64@0.18.0:
+    resolution: {integrity: sha512-7Pt46vkf1cnyPIuyeJZ7cn5TBXUcptsEvjMuQR/Gb+n5xQx8d6o4VmSbyop8N9h6/LNskdDpl/CTq87ABJW4Gg==}
     engines: {node: '>=18'}
     cpu: [arm64]
     os: [darwin]
 
-  pkglab-darwin-x64@0.17.1:
-    resolution: {integrity: sha512-vxIIU8GUE7kgoAPmu1xaMQxwxCPBSNHi1wtIvMiqMDZ/nGkXPPAlqt5HsK48PKa1QHtPMiu1i/spMfBdsvy+ew==}
+  pkglab-darwin-x64@0.18.0:
+    resolution: {integrity: sha512-ol8mf5gol7zYnTOQb8qEbMjn8xzWOFKt4uQH2NPhWkUwRyQo3dmuNDx1QVPIMyEX+qFeMQakLO/8Na3cDBy/MA==}
     engines: {node: '>=18'}
     cpu: [x64]
     os: [darwin]
 
-  pkglab-linux-arm64@0.17.1:
-    resolution: {integrity: sha512-iTwkrcY48GcKRdiWy6HYebkAZ599QIsniRHz3uNS53F0WtmCD/HIlBYSG7wDribkphBGMDEvaPx7CMNHsTR1NA==}
+  pkglab-linux-arm64@0.18.0:
+    resolution: {integrity: sha512-KaCn0ePXoeA99Rt9cxuWxs75efcBGRqFbyfJTpgSUHo9qg74+dj+cZ6ofn+vY6q0IsVIOn+l9f89Jy36S0zwWg==}
     engines: {node: '>=18'}
     cpu: [arm64]
     os: [linux]
 
-  pkglab-linux-x64@0.17.1:
-    resolution: {integrity: sha512-LWZv5/K9AyTz/gZwgI2cbG8RYBofIuDmBw5GcDKN8ERqfRBPj57/iRenn4IYdNMRgMAwIj0/DTVvi/KQf5kd5w==}
+  pkglab-linux-x64@0.18.0:
+    resolution: {integrity: sha512-sSQiim1YXT2wgphHMf3QM2+YnenblqispG4E3NYQlLToGpb2xZPvjMW8ArY1YDoRm/hdL6s5cT2JLkavZZU5yA==}
     engines: {node: '>=18'}
     cpu: [x64]
     os: [linux]
 
-  pkglab@0.17.1:
-    resolution: {integrity: sha512-3ftBapEnSwn/+zM7+ls4y9eb5fDcAzRNUJN9q+y7R0zX9HoRBBPokOnl1VZkCzxLEzyzwottWlEGWX8mZocc7w==}
+  pkglab@0.18.0:
+    resolution: {integrity: sha512-fP6PrVeM6XQvnJ+aQLdbg/Kl5Ub3WTNDED6UrlUU0YwjPOSk+uX6shQ8X4csIpaS1ZycGiNjPJyMeRRW1d8Qqg==}
     engines: {node: '>=18'}
     hasBin: true
 
@@ -29234,24 +29227,24 @@ snapshots:
     dependencies:
       find-up: 3.0.0
 
-  pkglab-darwin-arm64@0.17.1:
+  pkglab-darwin-arm64@0.18.0:
     optional: true
 
-  pkglab-darwin-x64@0.17.1:
+  pkglab-darwin-x64@0.18.0:
     optional: true
 
-  pkglab-linux-arm64@0.17.1:
+  pkglab-linux-arm64@0.18.0:
     optional: true
 
-  pkglab-linux-x64@0.17.1:
+  pkglab-linux-x64@0.18.0:
     optional: true
 
-  pkglab@0.17.1:
+  pkglab@0.18.0:
     optionalDependencies:
-      pkglab-darwin-arm64: 0.17.1
-      pkglab-darwin-x64: 0.17.1
-      pkglab-linux-arm64: 0.17.1
-      pkglab-linux-x64: 0.17.1
+      pkglab-darwin-arm64: 0.18.0
+      pkglab-darwin-x64: 0.18.0
+      pkglab-linux-arm64: 0.18.0
+      pkglab-linux-x64: 0.18.0
 
   playwright-core@1.62.1: {}
 

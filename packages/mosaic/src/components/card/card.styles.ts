@@ -26,17 +26,18 @@ const EDGE = 'calc(var(--_cl-card-inset) - var(--_cl-card-gap) / 2)';
 
 export const root = stylex.create({
   base: {
+    '--_cl-card-edge': EDGE,
     '--_cl-card-inset': 'var(--_cl-card-density-inset)',
     color: colorVars['--cl-color-foreground'],
     containerName: 'card',
     containerType: 'inline-size',
     display: 'flex',
     flexDirection: 'column',
-    paddingBlockStart: EDGE,
+    paddingBlockStart: 'var(--_cl-card-edge)',
     maxWidth: '100%',
   },
   end: {
-    paddingBlockEnd: EDGE,
+    paddingBlockEnd: 'var(--_cl-card-edge)',
   },
   card: {
     borderRadius: radiusVars['--cl-radius-xl'],
@@ -81,8 +82,8 @@ export const density = stylex.create({
 });
 
 export const rootAlign = stylex.create({
-  start: { '--_cl-card-justify': 'flex-start' },
-  center: { '--_cl-card-justify': 'center' },
+  start: { '--_cl-card-justify': 'flex-start', '--_cl-card-text-align': 'start' },
+  center: { '--_cl-card-justify': 'center', '--_cl-card-text-align': 'center' },
 });
 
 export const flushInset = stylex.create({
@@ -284,7 +285,7 @@ export const footerAlign = stylex.create({
 export const branding = stylex.create({
   // Placement only; the mark itself is `Branding`.
   base: {
-    paddingBlockStart: EDGE,
+    paddingBlockStart: 'var(--_cl-card-edge)',
   },
   mark: {
     paddingBlock: space['3'],

@@ -33,7 +33,6 @@ interface AuthAlternativeChannelProps<TValues extends { phoneNumber: string }> {
   messages: AuthAlternativeChannelMessages;
   channel: AuthProvider;
   applicationName: string;
-  logo?: { src: string; alt: string };
   form: UseFormResult<TValues>;
   globalErrorMessage?: string;
   isPending: boolean;
@@ -48,7 +47,6 @@ export function AuthAlternativeChannel<TValues extends { phoneNumber: string }>(
   messages,
   channel,
   applicationName,
-  logo,
   form,
   globalErrorMessage,
   isPending,
@@ -66,15 +64,6 @@ export function AuthAlternativeChannel<TValues extends { phoneNumber: string }>(
   return (
     <>
       <Card.Header>
-        {logo ? (
-          <Card.Media>
-            <img
-              src={logo.src}
-              alt={logo.alt}
-              {...stylex.props(styles.logo)}
-            />
-          </Card.Media>
-        ) : null}
         <Card.Title>{fill(messages.title, { applicationName, provider })}</Card.Title>
         <Card.Description>{fill(messages.description, { provider })}</Card.Description>
       </Card.Header>
@@ -115,22 +104,9 @@ export function AuthAlternativeChannel<TValues extends { phoneNumber: string }>(
         </Form>
         <AuthCaptcha />
       </Card.Content>
-      <Card.Footer>
-        {onCancel ? (
-          <Button
-            type='button'
-            variant='outline'
-            color='neutral'
-            fullWidth
-            disabled={isDisabled}
-            onClick={onCancel}
-          >
-            {messages.secondaryActionLabel}
-          </Button>
-        ) : null}
+      <Card.Actions>
         <SubmitButton
           form={form.id}
-          fullWidth
           disabled={!form.canSubmit}
           focusableWhenDisabled
           isPending={isPending}
@@ -138,7 +114,18 @@ export function AuthAlternativeChannel<TValues extends { phoneNumber: string }>(
         >
           {messages.primaryActionLabel}
         </SubmitButton>
-      </Card.Footer>
+        {onCancel ? (
+          <Button
+            type='button'
+            variant='outline'
+            color='neutral'
+            disabled={isDisabled}
+            onClick={onCancel}
+          >
+            {messages.secondaryActionLabel}
+          </Button>
+        ) : null}
+      </Card.Actions>
     </>
   );
 }

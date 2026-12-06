@@ -1,5 +1,47 @@
 # @clerk/ui
 
+## 1.47.2
+
+### Patch Changes
+
+- Avoid attempting password sign-in on Enterprise SSO instances when an autofilled password is present for a user who does not support password authentication. ([#11085](https://github.com/clerk/javascript/pull/11085)) by [@jescalan](https://github.com/jescalan)
+
+- Prevent the Continue button on OTP verification screens from sending empty or duplicate verification requests, showing a local validation error instead when the code is incomplete. ([#11084](https://github.com/clerk/javascript/pull/11084)) by [@jescalan](https://github.com/jescalan)
+
+- Updated dependencies [[`ac220ee`](https://github.com/clerk/javascript/commit/ac220ee68c36180a2811b0a199b2faeac69c7c4b), [`47e5807`](https://github.com/clerk/javascript/commit/47e58071f639b71174e8efc572242381cc24232b)]:
+  - @clerk/localizations@4.29.2
+  - @clerk/shared@4.53.0
+
+## 1.47.1
+
+### Patch Changes
+
+- Updated dependencies [[`f54c266`](https://github.com/clerk/javascript/commit/f54c26600af2566bb580ac1a3f14b4785e2d5bfc)]:
+  - @clerk/shared@4.52.0
+  - @clerk/localizations@4.29.1
+
+## 1.47.0
+
+### Minor Changes
+
+- The page that opens from a `<UserProfile />` email verification link now shows whether the verification worked. Until now it always said the email was verified, even when the link had expired or could not be used. It now says when the link has expired, is invalid, or must be opened on the device and browser where it was requested. ([#10927](https://github.com/clerk/javascript/pull/10927)) by [@tmilewski](https://github.com/tmilewski)
+
+  Adds the localization key `userProfile.emailAddressPage.emailLink.clientMismatch.subtitle`, translated for every locale.
+
+  Translates the sign-in email link message for a link opened on another device into Bulgarian, Catalan, Mongolian, Serbian, Ukrainian and Simplified Chinese. The profile page reuses its title.
+
+  Corrects that message's title in Belarusian, Danish, Dutch, French, German, Greek, Italian, Portuguese (Portugal) and Spanish (Spain), where it described a client error instead of a link opened on another device.
+
+### Patch Changes
+
+- Fix verification code inputs submitting several codes at once when the input changes while a code is being verified, which could lock users out with "Too many failed attempts". This happened on iOS 26 when autofilling an SMS code with an external keyboard connected. A code entered while another is being verified now waits, and is submitted only if the first one fails. ([#11048](https://github.com/clerk/javascript/pull/11048)) by [@alexcarpenter](https://github.com/alexcarpenter)
+
+- The `<SignIn />` component no longer shows the password confirmation lockout message because of a URL parameter, so a crafted link can't make it claim an account is locked. The message still appears when sign-in opens on the same origin after the lockout. When sign-in is on another origin, such as the Account Portal, the user sees the account locked error after entering their email address or username. ([#11069](https://github.com/clerk/javascript/pull/11069)) by [@tmilewski](https://github.com/tmilewski)
+
+- Updated dependencies [[`bf4b90d`](https://github.com/clerk/javascript/commit/bf4b90de46f2b3a95d35891ca2c8b8fce0e12659), [`15d0c6d`](https://github.com/clerk/javascript/commit/15d0c6d948a1ba248a2d6afe8e66d2c3ef72f81b), [`35510fa`](https://github.com/clerk/javascript/commit/35510faffc4a1658f5c7e6ac41bee94d5da75eba)]:
+  - @clerk/shared@4.51.0
+  - @clerk/localizations@4.29.0
+
 ## 1.46.0
 
 ### Minor Changes

@@ -1753,8 +1753,9 @@ export const caES: LocalizationResource = {
     },
     emailLink: {
       clientMismatch: {
-        subtitle: undefined,
-        title: undefined,
+        subtitle:
+          "Per continuar, obre l'enllaç de verificació al dispositiu i al navegador des d'on has iniciat la sessió",
+        title: "L'enllaç de verificació no és vàlid per a aquest dispositiu",
       },
       expired: {
         subtitle: 'Torna a la pestanya original per continuar.',
@@ -2221,6 +2222,7 @@ export const caES: LocalizationResource = {
     ticket_invalid_code: undefined,
     too_many_requests: undefined,
     too_many_unverified_identifications: undefined,
+    verification_failed: undefined,
     web3_missing_identifier: undefined,
     web3_signature_request_rejected: 'Has rebutjat la sol·licitud de signatura. Torna-ho a provar per continuar.',
     web3_solana_signature_generation_failed:
@@ -2400,6 +2402,10 @@ export const caES: LocalizationResource = {
         successMessage: "El correu electrònic {{identifier}} s'ha afegit al teu compte.",
       },
       emailLink: {
+        clientMismatch: {
+          subtitle:
+            "Per verificar aquesta adreça de correu electrònic, obre l'enllaç al dispositiu i al navegador des d'on l'has sol·licitat",
+        },
         formHint:
           "S'enviarà un correu electrònic que conté un enllaç de verificació a aquesta adreça de correu electrònic.",
         formSubtitle: "Fes clic a l'enllaç de verificació al correu enviat a {{identifier}}",

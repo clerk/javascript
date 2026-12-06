@@ -2217,6 +2217,7 @@ export const plPL: LocalizationResource = {
     ticket_invalid_code: undefined,
     too_many_requests: undefined,
     too_many_unverified_identifications: undefined,
+    verification_failed: undefined,
     web3_missing_identifier: 'Nie można znaleźć rozszerzenia Web3 Wallet. Zainstaluj je, aby kontynuować.',
     web3_signature_request_rejected: 'Odrzuciłeś prośbę o podpis. Spróbuj ponownie, aby kontynuować.',
     web3_solana_signature_generation_failed:
@@ -2393,6 +2394,10 @@ export const plPL: LocalizationResource = {
         successMessage: 'Adres e-mail {{identifier}} został dodany do twojego konta.',
       },
       emailLink: {
+        clientMismatch: {
+          subtitle:
+            'Aby zweryfikować ten adres e-mail, otwórz link na urządzeniu i w przeglądarce, z których o niego poproszono',
+        },
         formHint: 'E-mail zawierający link weryfikacyjny zostanie wysłany na ten adres e-mail.',
         formSubtitle: 'Kliknij w link weryfikacyjny w e-mailu wysłanym na adres {{identifier}}',
         formTitle: 'Link weryfikacyjny',

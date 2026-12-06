@@ -2243,6 +2243,7 @@ export const msMY: LocalizationResource = {
     ticket_invalid_code: undefined,
     too_many_requests: undefined,
     too_many_unverified_identifications: undefined,
+    verification_failed: undefined,
     web3_missing_identifier: 'Sambungan Dompet Web3 tidak dapat dijumpai. Sila pasang satu untuk meneruskan.',
     web3_signature_request_rejected: 'Anda telah menolak permintaan tandatangan. Sila cuba lagi untuk meneruskan.',
     web3_solana_signature_generation_failed:
@@ -2420,6 +2421,9 @@ export const msMY: LocalizationResource = {
         successMessage: 'E-mel {{identifier}} telah ditambah ke akaun anda.',
       },
       emailLink: {
+        clientMismatch: {
+          subtitle: 'Untuk mengesahkan alamat e-mel ini, buka pautan pada peranti dan pelayar tempat anda memintanya',
+        },
         formHint: 'E-mel yang mengandungi pautan pengesahan akan dihantar ke alamat e-mel ini.',
         formSubtitle: 'Klik pada pautan pengesahan dalam e-mel yang dihantar ke {{identifier}}',
         formTitle: 'Pautan pengesahan',

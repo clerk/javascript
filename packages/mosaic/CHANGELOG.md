@@ -1,5 +1,193 @@
 # @clerk/mosaic
 
+## 0.16.0
+
+### Minor Changes
+
+- **Breaking:** Move `align` from `Field.Description` to `Field.Root`. The label, description, feedback messages (error, hint, success) and the boxes of an `Otp` inside the field all follow it, so an error under a centered code now centers too. The sign-in and sign-up code steps now center their error under the code. Values and default (`'start'`) are unchanged. `data-align` moves from `.cl-field-description` to `.cl-field-root`, and the `FieldDescriptionAlign` type is now `FieldAlign`. ([#11122](https://github.com/clerk/javascript/pull/11122)) by [@alexcarpenter](https://github.com/alexcarpenter)
+
+  | Before                               | After                         |
+  | ------------------------------------ | ----------------------------- |
+  | `<Field.Description align='center'>` | `<Field.Root align='center'>` |
+  | `.cl-field-description[data-align]`  | `.cl-field-root[data-align]`  |
+  | `FieldDescriptionAlign`              | `FieldAlign`                  |
+
+  Find usages with `git grep -nE "Field.Description[^>]*align|FieldDescriptionAlign|field-description\[data-align"`.
+
+- `SignIn` and `SignUp`, which aren't exported yet, now use the shared card layout: buttons in `Card.Actions`, sign-in, sign-up and help prompts in `Card.Footer`, step warnings in `Card.Banner`, a relaxed card, and one application logo above every step that stays in place while the steps change. Steps with two buttons stack them, the start step's passkey action is a provider button, and monochrome provider logos such as GitHub's take the button's text color, so they show in dark themes. ([#11096](https://github.com/clerk/javascript/pull/11096)) by [@austincalvelage](https://github.com/austincalvelage)
+
+- **Breaking:** `Card.Footer` changes two defaults. `Text` inside it is now `foreground-secondary` as well as `xs`, and a `Button` with `variant='link'` no longer takes `fullWidth` from a surrounding default, such as `Card.Footer` or `Card.Actions`. A footer prompt like "Already have an account? Sign in" no longer needs `color` or `fullWidth={false}`. ([#11096](https://github.com/clerk/javascript/pull/11096)) by [@austincalvelage](https://github.com/austincalvelage)
+
+  | Before                                                                   | After                                                   |
+  | ------------------------------------------------------------------------ | ------------------------------------------------------- |
+  | `Text` in `Card.Footer` is `foreground`                                  | `foreground-secondary`; pass `color` to override        |
+  | `Button variant='link'` in `Card.Footer` or `Card.Actions` fills the row | Inline at its own width; pass `fullWidth` to stretch it |
+
+  Find usages with `git grep -n -e "Card.Footer" -e "Card.Actions"`.
+
+- A `Checkbox` placed inside `Menu.CheckboxItemIndicator` now follows its menu item: it takes the item's checked and disabled state and a matching size, and never takes focus or a click, so the row stays the only control. ([#11115](https://github.com/clerk/javascript/pull/11115)) by [@alexcarpenter](https://github.com/alexcarpenter)
+
+  ```tsx
+  <Menu.CheckboxItemIndicator>
+    <Checkbox />
+  </Menu.CheckboxItemIndicator>
+  ```
+
+  A `Radio.Item` placed inside `Menu.RadioItemIndicator` follows its item the same way.
+
+  ```tsx
+  <Menu.RadioItemIndicator>
+    <Radio.Item />
+  </Menu.RadioItemIndicator>
+  ```
+
+  Content passed as `children` to `Menu.CheckboxItemIndicator` or `Menu.RadioItemIndicator` now stays visible while the item is unchecked; only the default check hides. A `render` function on either indicator now receives the item's `checked` and `disabled` state as its second argument.
+
+  `Checkbox` now keeps its tick color when placed inside a component that tints icons, such as a menu item or a button.
+
+- `Card.Actions` in a `density='relaxed'` card now stacks its buttons in a `column` by default. Pass `layout='row'` to keep them side by side. ([#11096](https://github.com/clerk/javascript/pull/11096)) by [@austincalvelage](https://github.com/austincalvelage)
+
+- `TaskSetupMFA` and `TaskChooseOrganization` now show the application's logo at the top of the card, linked to the home URL when there is one, and render in a relaxed card with a centered header, matching sign-in and sign-up. The logo stays in place while the task moves between steps. Style it with `.cl-application-logo` and `.cl-application-logo-link`. ([#11096](https://github.com/clerk/javascript/pull/11096)) by [@austincalvelage](https://github.com/austincalvelage)
+
+- Export `APIKeys` and its `APIKeysProps` type from `@clerk/nextjs/preview`. `<APIKeys />` lists the active organization's API keys, or the signed-in user's when no organization is active, with search, create and revoke. ([#11116](https://github.com/clerk/javascript/pull/11116)) by [@kylemac](https://github.com/kylemac)
+
+  ```tsx
+  import { APIKeys } from '@clerk/nextjs/preview';
+
+  <APIKeys
+    perPage={20}
+    showDescription
+  />;
+  ```
+
+### Patch Changes
+
+- Make `Combobox`, `PhoneInput`, `Select` and `Menu` items look and line up the same. Every item now uses a 20px media column with an 8px gap before the text, normal font weight, the same hover and active background, and primary text color. Combobox and phone input country items move their text right to match, and Combobox and Select items lose their medium font weight. The flag in the `PhoneInput` country trigger moves 2px right to stay lined up with the flags in its list. Menu items without media now start their text at the same edge as Select and Combobox items. ([#11117](https://github.com/clerk/javascript/pull/11117)) by [@alexcarpenter](https://github.com/alexcarpenter)
+
+## 0.15.0
+
+### Minor Changes
+
+- **Breaking:** The root `@clerk/mosaic` entry no longer exports the feature components or `MosaicProvider`. Import them from `@clerk/nextjs/preview` instead, where `MosaicProvider` is now called `UIProvider`. Design-components exported from `@clerk/mosaic/components/*` and `@clerk/mosaic/primitives/*` stay as is and `PortalProvider` is now both exported from the `@clerk/mosaic` root and re-exported through `@clerk/nextjs/preview`. ([#11080](https://github.com/clerk/javascript/pull/11080)) by [@Ephem](https://github.com/Ephem)
+
+  | Before                                               | After                                                         |
+  | ---------------------------------------------------- | ------------------------------------------------------------- |
+  | `import { UserButton } from '@clerk/mosaic'`         | `import { UserButton } from '@clerk/nextjs/preview'`          |
+  | `import { MosaicProvider } from '@clerk/mosaic'`     | `import { UIProvider } from '@clerk/nextjs/preview'`          |
+  | `import type { MosaicProfile } from '@clerk/mosaic'` | `import type { ProfileOptions } from '@clerk/nextjs/preview'` |
+
+  The same applies to `OAuthConsent`, `OrganizationProfile`, `OrganizationSwitcher`, `Profile`, `Switcher`, `UserAvatar`, `UserProfile`, their props types, and the `RouterAdapter`, `RoutingOptions`, `RoutingMode` and `ModalRoutingMode` types.
+
+  Import the stylesheet from `@clerk/nextjs/preview/styles.css` instead of `@clerk/mosaic/styles.css` when using these components.
+
+  Find usages with `git grep -n "from '@clerk/mosaic'"`.
+
+### Patch Changes
+
+- Stop installing `@wallet-standard/core` and its dependencies alongside `@clerk/mosaic`. The wallet discovery code the Web3 wallets section uses now ships inside the package and still loads only when that section renders. ([#11080](https://github.com/clerk/javascript/pull/11080)) by [@Ephem](https://github.com/Ephem)
+
+- Fix `Switch`, `Stepper`, and `ActionBar` rendering unstyled when using `@clerk/mosaic/styles.css`. Their styles were missing from the stylesheet. ([#11097](https://github.com/clerk/javascript/pull/11097)) by [@alexcarpenter](https://github.com/alexcarpenter)
+
+- Updated dependencies [[`ac220ee`](https://github.com/clerk/javascript/commit/ac220ee68c36180a2811b0a199b2faeac69c7c4b), [`47e5807`](https://github.com/clerk/javascript/commit/47e58071f639b71174e8efc572242381cc24232b)]:
+  - @clerk/shared@4.53.0
+
+## 0.14.1
+
+### Patch Changes
+
+- Show the Deny button in `OAuthConsent` in the neutral color, matching other secondary outline buttons. ([#11089](https://github.com/clerk/javascript/pull/11089)) by [@alexcarpenter](https://github.com/alexcarpenter)
+
+- Remove the extra space above the header and above the Clerk branding in the `UserButton`, `OrganizationSwitcher` and `Switcher` popups. ([#11087](https://github.com/clerk/javascript/pull/11087)) by [@alexcarpenter](https://github.com/alexcarpenter)
+
+- Updated dependencies [[`f54c266`](https://github.com/clerk/javascript/commit/f54c26600af2566bb580ac1a3f14b4785e2d5bfc)]:
+  - @clerk/shared@4.52.0
+
+## 0.14.0
+
+### Minor Changes
+
+- Add `logomarkImageUrl` to `DisplayConfig`. ([#10965](https://github.com/clerk/javascript/pull/10965)) by [@alexcarpenter](https://github.com/alexcarpenter)
+
+- Add `variant` to `Avatar.Fallback`. `'initials'` paints its children; `'skeleton'`, the default, keeps the blank fill. ([#10965](https://github.com/clerk/javascript/pull/10965)) by [@alexcarpenter](https://github.com/alexcarpenter)
+
+- Add `AvatarGroup`, which stacks avatars in an overlapping row with an optional "+N" overflow count. ([#11019](https://github.com/clerk/javascript/pull/11019)) by [@alexcarpenter](https://github.com/alexcarpenter)
+
+- Add `Card.Actions` for a card's buttons, with `layout` set to `column`, `row` or `row-end`. ([#11047](https://github.com/clerk/javascript/pull/11047)) by [@alexcarpenter](https://github.com/alexcarpenter)
+
+  Add `density='relaxed'` to `Card.Root` for a card that fills the page, like sign-in. It adds space around the parts, centers the header and footer, and makes the inputs and buttons inside `lg`.
+
+  Add `align` to `Field.Description`.
+
+  Add `size='sm'` and `groupSize` to `Otp`. `groupSize` splits the slots into groups, like a device code.
+
+  Export `InputContext`, which sets the default `size` and `variant` of the inputs inside it.
+
+  **Breaking:** `Link` without a `size` now takes the size of the text around it, instead of `md`. Pass `size='md'` to keep the old size.
+
+- **Breaking:** Prebuilt components now render their buttons in `Card.Actions` instead of `Card.Footer`, so the button row's styling hook changed. `Card.Footer` now holds only text and links below the buttons. ([#11064](https://github.com/clerk/javascript/pull/11064)) by [@alexcarpenter](https://github.com/alexcarpenter)
+
+  | Before                                    | After                                   |
+  | ----------------------------------------- | --------------------------------------- |
+  | `.cl-card-footer` around a card's buttons | `.cl-card-actions` (with `data-layout`) |
+
+  The invite-members dialog's Cancel and Send invites buttons now sit at the end of the row at their own width, instead of filling it, and the email hint now shows below the field instead of beside its label. On `OAuthConsent`, the redirect notice moved below the Deny and Allow buttons, into the footer above "Signed in as". `Waitlist` now centers its header. `Card.Title` and `Heading` no longer show the browser's focus outline when a flow moves focus to them, such as the `Waitlist` success title.
+
+  Find affected styles with `git grep -n "cl-card-footer"`.
+
+- Adds links that open a Mosaic component on a given page, in every routing mode. ([#10860](https://github.com/clerk/javascript/pull/10860)) by [@Ephem](https://github.com/Ephem)
+
+  A link is a query param named after the component's base: `?l.user=security` opens the `UserProfile` at `/user` on its security page, and `?l.modal.user=account` opens the profile modal. `routing={{ keyPrefix: { link: 'back' } }}` on `MosaicProvider` changes the `l` prefix, and links named `__clerk_link.user` are read as well. The param is removed as the page loads, and the component opens on that page when it appears, even if it mounts later. The link is dropped if the pathname changes first.
+
+  Redirect flows in `UserProfile` (connecting an OAuth or enterprise account, and verifying an email address through an identity provider) return to the page and modal they started from, through such a link in `virtual` mode and through the component's own URL in the other modes. The `__clerk_mosaic_modal` query param is no longer written or read. `MosaicProvider` now reads the URL for links and modals inside its own Suspense boundaries, so it no longer makes the app under it need one, under Next.js Cache Components included.
+
+- Add `MiddleTruncate`, which truncates text in the middle and keeps the last `tail` characters visible. ([#11020](https://github.com/clerk/javascript/pull/11020)) by [@alexcarpenter](https://github.com/alexcarpenter)
+
+- `OAuthConsent` shows the Claude or ChatGPT logo when the OAuth application has no logo and redirects to one of those clients, and the OAuth application's initials otherwise. ([#10965](https://github.com/clerk/javascript/pull/10965)) by [@alexcarpenter](https://github.com/alexcarpenter)
+
+- **Breaking:** A `Panel.Root` inside a `Profile.ContentPanel` now needs a `Panel.Body` around its title and content. The body is the page's scrolling area. Without one, a development warning tells you to add it. ([#11073](https://github.com/clerk/javascript/pull/11073)) by [@dstaley](https://github.com/dstaley)
+
+  ```tsx
+  <Panel.Root>
+    <Panel.Body>
+      <Panel.Title>Account</Panel.Title>…
+    </Panel.Body>
+  </Panel.Root>
+  ```
+
+  `Panel` adds these parts, which also work outside a `Profile`:
+
+  | Part                        | Use                                                                            |
+  | --------------------------- | ------------------------------------------------------------------------------ |
+  | `Panel.Body`                | The page content. In a profile it scrolls.                                     |
+  | `Panel.Footer`              | Actions after the body. In a profile it stays pinned below the scrolling body. |
+  | `Panel.Steps`, `Panel.Step` | Swap between a page and its sub-pages in place, and focus the new title.       |
+  | `back` on `Panel.Root`      | A back button above `Panel.Title`, read as "Back to {label}".                  |
+
+  These replace `Profile.Footer`, `Profile.SubPage`, and the `label`, `subPage`, `onSubPageChange` and `subPageDirection` props of `Profile.ContentPanel`.
+
+- `OAuthConsent` now lets users grant access to more than one organization. ([#10970](https://github.com/clerk/javascript/pull/10970)) by [@alexcarpenter](https://github.com/alexcarpenter)
+
+### Patch Changes
+
+- Darken the edge ring on bordered avatars so it stays visible against light and dark images. ([#10965](https://github.com/clerk/javascript/pull/10965)) by [@alexcarpenter](https://github.com/alexcarpenter)
+
+- A `Card` in a dialog now shows its close button in the top corner instead of in `Card.Header`. ([#11056](https://github.com/clerk/javascript/pull/11056)) by [@alexcarpenter](https://github.com/alexcarpenter)
+
+- `Drawer` now keeps a focused field above the on-screen keyboard the same way `Dialog` does, including when the sheet rests at a lower snap point: the sheet opens fully while the keyboard is up and returns to its snap point when it closes. On iOS, open overlays that lock scrolling (`Dialog`, `Drawer`, `Select`) now stop a touch drag from panning the page behind them, while still letting you drag a text selection's handles. ([#11059](https://github.com/clerk/javascript/pull/11059)) by [@alexcarpenter](https://github.com/alexcarpenter)
+
+- Swiping a `Drawer` closed now slides it off the screen instead of making it vanish. A faster swipe still closes it faster. ([#11059](https://github.com/clerk/javascript/pull/11059)) by [@alexcarpenter](https://github.com/alexcarpenter)
+
+- Fix `TagInput` and other input groups showing the gray read-only background, and losing their hover border, when they contain a hidden form input. Only a visible read-only input now gives a group the read-only background. ([#11058](https://github.com/clerk/javascript/pull/11058)) by [@alexcarpenter](https://github.com/alexcarpenter)
+
+- `OAuthConsent` now shows a loading placeholder in place of the application logomark until the image loads, instead of an empty space. ([#11082](https://github.com/clerk/javascript/pull/11082)) by [@alexcarpenter](https://github.com/alexcarpenter)
+
+- `Button`, `Badge` and `Banner` now derive their inline padding and icon gap from the font's line and cap height, so icons sit as far from the side as from the top and labels stay balanced when a theme changes the font, type scale, spacing or radius. `Badge` icons should use `<Icon size='inherit'>`. ([#11044](https://github.com/clerk/javascript/pull/11044)) by [@alexcarpenter](https://github.com/alexcarpenter)
+
+- Fix the switcher trigger badge not updating when the `triggerBadge` callback changes. A new callback now requests the badge again, and the previous badge stays visible until the new one resolves. Wrap the callback in `useCallback` to avoid a request on every render. ([#11063](https://github.com/clerk/javascript/pull/11063)) by [@alexcarpenter](https://github.com/alexcarpenter)
+
+- Updated dependencies [[`bf4b90d`](https://github.com/clerk/javascript/commit/bf4b90de46f2b3a95d35891ca2c8b8fce0e12659), [`35510fa`](https://github.com/clerk/javascript/commit/35510faffc4a1658f5c7e6ac41bee94d5da75eba)]:
+  - @clerk/shared@4.51.0
+
 ## 0.13.0
 
 ### Minor Changes

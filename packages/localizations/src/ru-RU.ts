@@ -2225,6 +2225,7 @@ export const ruRU: LocalizationResource = {
     ticket_invalid_code: undefined,
     too_many_requests: undefined,
     too_many_unverified_identifications: undefined,
+    verification_failed: undefined,
     web3_missing_identifier: undefined,
     web3_signature_request_rejected:
       'Вы отклонили запрос на подпись. Пожалуйста, попробуйте ещё раз, чтобы продолжить.',
@@ -2403,6 +2404,10 @@ export const ruRU: LocalizationResource = {
         successMessage: 'Адрес электронной почты {{identifier}} был добавлен в вашу учетную запись.',
       },
       emailLink: {
+        clientMismatch: {
+          subtitle:
+            'Чтобы подтвердить этот адрес электронной почты, откройте ссылку на устройстве и в браузере, с которых вы её запросили.',
+        },
         formHint: 'На этот адрес электронной почты будет отправлена верификационная ссылка.',
         formSubtitle: 'Нажмите на верификационную ссылку в письме, отправленном на {{identifier}}',
         formTitle: 'Верификационная ссылка',

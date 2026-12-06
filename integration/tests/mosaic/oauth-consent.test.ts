@@ -135,18 +135,32 @@ testAgainstRunningApps({ withPattern: ['next.appRouterMosaic.*'] })('Mosaic OAut
     expect(params.get('state')).toBe(state);
   });
 
-  test('grants access for the organization the user picks', async ({ page, context }) => {
+  test('grants access for every organization the user picks', async ({ page, context }) => {
     const u = await signIn({ page, context });
     await page.evaluate(orgId => window.Clerk?.setActive({ organization: orgId }), organization.id);
     await page.waitForFunction(orgId => window.Clerk?.session?.lastActiveOrganizationId === orgId, organization.id);
+    const consentInfoResponse = page.waitForResponse(
+      response =>
+        response.request().method() === 'GET' &&
+        new URL(response.url()).pathname.endsWith(`/me/oauth/consent/${oauthApp.clientId}`),
+    );
     await u.page.goToRelative(path, { searchParams: authorizeParams('profile email user:org:read') });
+    const consentInfoResult = await consentInfoResponse;
+    expect(consentInfoResult.ok()).toBe(true);
+    const consentInfo = await consentInfoResult.json();
+    const maxOrganizations = (consentInfo.response ?? consentInfo).max_organizations;
+    test.skip(
+      !Number.isInteger(maxOrganizations) || maxOrganizations <= 1,
+      'The instance allows only one organization per consent',
+    );
     await expect(heading(page)).toBeVisible();
     const picker = page.getByRole('combobox', { name: /^Grant access for:/ });
     await expect(picker).toHaveText(organization.name);
 
     await picker.click();
     await page.getByRole('option', { name: otherOrganization.name }).click();
-    await expect(picker).toHaveText(otherOrganization.name);
+    await page.keyboard.press('Escape');
+    await expect(picker).toHaveText('2 organizations');
 
     const consentRequest = page.waitForRequest(
       request => request.method() === 'POST' && request.url().includes(`/me/oauth/consent/`),
@@ -154,7 +168,7 @@ testAgainstRunningApps({ withPattern: ['next.appRouterMosaic.*'] })('Mosaic OAut
     await page.getByRole('button', { name: 'Allow' }).click();
 
     const posted = new URLSearchParams((await consentRequest).postData() ?? '');
-    expect(posted.getAll('organization_id')).toEqual([otherOrganization.id]);
+    expect(posted.getAll('organization_id')).toEqual([`${organization.id} ${otherOrganization.id}`]);
     const params = await waitForCallback(page);
     expect(params.get('code')).toBeTruthy();
     expect(params.get('state')).toBe(state);

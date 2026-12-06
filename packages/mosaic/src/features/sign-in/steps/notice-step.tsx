@@ -11,7 +11,7 @@ import {
 import type { VerificationCodeResend } from '../../../blocks/verification';
 import { VerificationHelp } from '../../../blocks/verification';
 import { useMessages } from '../../../localization';
-import { SignUpRestricted } from '../../sign-up/steps/sign-up-restricted';
+import { SignUpRestricted } from '../../sign-up/sign-up-restricted/sign-up-restricted';
 import type { SignInStep } from '../sign-in.types';
 import { emailLinkStatusMessages } from '../sign-in.utils';
 import { SignInEnterpriseSso } from './sign-in-enterprise-sso';
@@ -21,7 +21,6 @@ import { SignInPasswordCompromised } from './sign-in-password-compromised';
 interface NoticeStepProps {
   step: Extract<SignInStep, { kind: 'notice' }>;
   applicationName: string;
-  logo?: { src: string; alt: string };
   globalErrorMessage?: string;
   isPending: boolean;
   resend?: VerificationCodeResend;
@@ -41,7 +40,6 @@ interface NoticeStepProps {
 export function NoticeStep({
   step,
   applicationName,
-  logo,
   globalErrorMessage,
   isPending,
   resend,
@@ -121,7 +119,6 @@ export function NoticeStep({
         <SignInEnterpriseSso
           focusRef={focusRef}
           applicationName={applicationName}
-          logo={logo}
           globalErrorMessage={globalErrorMessage}
           isPending={isPending}
           onSubmit={onSubmit}
@@ -160,7 +157,6 @@ export function NoticeStep({
         <SignUpRestricted
           focusRef={focusRef}
           waitlist={step.purpose === 'waitlist'}
-          logo={logo}
           globalErrorMessage={globalErrorMessage}
           onEmailSupport={onEmailSupport}
           onJoinWaitlist={onJoinWaitlist}
@@ -179,7 +175,6 @@ export function NoticeStep({
         <AuthProtectCheck
           messages={{ ...m.protectCheck, loading: m.loading }}
           challenge={step.challenge}
-          logo={logo}
           globalErrorMessage={globalErrorMessage}
           isPending={isPending}
           containerRef={protectCheckRef}

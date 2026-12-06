@@ -56,7 +56,7 @@ export function AgentPrompt() {
           () => flash('failed'),
         )
       }
-      className='border-border hover:bg-muted/50 inline-flex cursor-pointer items-center gap-3 rounded-full border py-2 pl-2 pr-4 text-left transition-colors'
+      className='glass hover:bg-muted/50 inline-flex cursor-pointer items-center gap-3 rounded-full py-2 pl-2 pr-4 text-left transition-colors'
     >
       <span
         aria-hidden

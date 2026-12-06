@@ -1754,7 +1754,7 @@ export const elGR: LocalizationResource = {
       clientMismatch: {
         subtitle:
           'Για να συνεχίσετε, ανοίξτε το σύνδεσμο επαλήθευσης στην ίδια συσκευή και φυλλομετρητή που τον ζητήσατε.',
-        title: 'Δεν βρέθηκε έγκυρος σύνδεσμος επαλήθευσης',
+        title: 'Αυτός ο σύνδεσμος επαλήθευσης δεν είναι έγκυρος σε αυτήν τη συσκευή',
       },
       expired: {
         subtitle: 'Επιστροφή στην αρχική καρτέλα για να συνεχίσετε.',
@@ -2230,6 +2230,7 @@ export const elGR: LocalizationResource = {
     ticket_invalid_code: undefined,
     too_many_requests: undefined,
     too_many_unverified_identifications: undefined,
+    verification_failed: undefined,
     web3_missing_identifier: 'Δεν εντοπίστηκε αναγνωριστικό Web3. Παρακαλώ δοκιμάστε ξανά.',
     web3_signature_request_rejected: 'Απορρίψατε το αίτημα υπογραφής. Δοκιμάστε ξανά για να συνεχίσετε.',
     web3_solana_signature_generation_failed:
@@ -2409,6 +2410,10 @@ export const elGR: LocalizationResource = {
         successMessage: 'Το email {{identifier}} έχει προστεθεί στον λογαριασμό σας.',
       },
       emailLink: {
+        clientMismatch: {
+          subtitle:
+            'Για να επαληθεύσετε αυτήν τη διεύθυνση email, ανοίξτε τον σύνδεσμο στη συσκευή και τον φυλλομετρητή από τον οποίο τον ζητήσατε.',
+        },
         formHint: 'Θα σταλεί ένα email που περιέχει έναν σύνδεσμο επαλήθευσης σε αυτήν τη διεύθυνση email.',
         formSubtitle: 'Κάντε κλικ στον σύνδεσμο επαλήθευσης στο email που εστάλη στην {{identifier}}',
         formTitle: 'Σύνδεσμος επαλήθευσης',

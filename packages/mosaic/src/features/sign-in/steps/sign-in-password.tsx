@@ -99,28 +99,26 @@ export function SignInPassword({
           </Field.Root>
         </Form>
       </Card.Content>
-      <Card.Footer>
+      <Card.Actions>
+        <SubmitButton
+          form={form.id}
+          isPending={isPending}
+          pendingLabel={m.verifying}
+        >
+          {m.continue}
+        </SubmitButton>
         {onCancel || onShowHelp ? (
           <Button
             type='button'
             variant='outline'
             color='neutral'
-            fullWidth
             disabled={isPending}
             onClick={onCancel ?? onShowHelp}
           >
             {onCancel ? m.useAnotherMethod : m.alternativeMethods.helpLink}
           </Button>
         ) : null}
-        <SubmitButton
-          form={form.id}
-          fullWidth
-          isPending={isPending}
-          pendingLabel={m.verifying}
-        >
-          {m.continue}
-        </SubmitButton>
-      </Card.Footer>
+      </Card.Actions>
     </>
   );
 }

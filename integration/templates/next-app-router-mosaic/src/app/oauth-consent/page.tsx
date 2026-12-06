@@ -1,11 +1,11 @@
 'use client';
 
-import { MosaicProvider, OAuthConsent } from '@clerk/mosaic';
+import { UIProvider, OAuthConsent } from '@clerk/nextjs/preview';
 
 export default function Page() {
   return (
-    <MosaicProvider>
+    <UIProvider>
       <OAuthConsent fallback={<p>consent-loading</p>} />
-    </MosaicProvider>
+    </UIProvider>
   );
 }

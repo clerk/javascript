@@ -7,30 +7,19 @@ export const styles = stylex.create({
     gap: space['4'],
     display: 'grid',
   },
-  footerText: {
-    textAlign: 'center',
-  },
-  logo: {
-    display: 'block',
-    objectFit: 'contain',
-    height: space['8'],
-    maxWidth: '100%',
-  },
   nameRow: {
     gap: space['4'],
     display: 'grid',
     gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
-  },
-  providerIcon: {
-    display: 'block',
-    objectFit: 'contain',
-    height: space['4'],
-    width: space['4'],
   },
   spotlightGroup: {
     display: 'contents',
   },
   spotlightHidden: {
     display: 'none',
+  },
+  // Holds only the empty form that Continue submits, so it keeps no gap.
+  contentEmpty: {
+    paddingBlock: 0,
   },
 });

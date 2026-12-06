@@ -83,12 +83,15 @@ export function VisuallyHiddenLabel() {
   );
 }
 
-export function CenteredDescription() {
+export function Centered() {
   return (
-    <Field.Root xstyle={styles.stack}>
+    <Field.Root
+      align='center'
+      xstyle={styles.stack}
+    >
       <Field.Label visuallyHidden>Verification code</Field.Label>
       <Otp name='code' />
-      <Field.Description align='center'>
+      <Field.Description>
         Didn’t receive a code?{' '}
         <Button
           type='button'
