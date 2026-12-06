@@ -963,6 +963,16 @@ describe('native client sync behavior', () => {
       expect(h.js.session?.id).toBe(sessionIds.user_1);
     });
 
+    it('keeps JS on the shared client while reads of the native device token fail', async () => {
+      const { server, token, sessionIds } = seedDevice(['user_1']);
+      const h = await start({ server, jsDeviceToken: token, nativeDeviceToken: token, skipInitialLoad: true });
+      failNativeReads(h, [1, 2, 3, 4, 5, 6, 7, 8]);
+      await h.settle();
+
+      expect(h.persistentTokenCache?.read(CLERK_CLIENT_JWT_KEY)).toBe(token);
+      expect(h.js.session?.id).toBe(sessionIds.user_1);
+    });
+
     it('mirrors the shared device token into the app token cache', async () => {
       const server = new FakeClerkServer();
       const stale = server.seedClient();

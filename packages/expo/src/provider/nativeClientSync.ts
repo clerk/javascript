@@ -218,11 +218,20 @@ export function createNativeClientSync(
     return !!clientId && discardedClientIds.has(clientId);
   };
 
-  const clearCachedToken = () => {
+  let cacheWrites: Promise<void> = Promise.resolve();
+  const writeCachedToken = (token: string | null) => {
     const cache = fallback();
-    return Promise.resolve().then(() =>
-      cache.clearToken ? cache.clearToken(CLERK_CLIENT_JWT_KEY) : cache.saveToken(CLERK_CLIENT_JWT_KEY, ''),
-    );
+    const write = cacheWrites.then(async () => {
+      if (token) {
+        await cache.saveToken(CLERK_CLIENT_JWT_KEY, token);
+      } else if (cache.clearToken) {
+        await cache.clearToken(CLERK_CLIENT_JWT_KEY);
+      } else {
+        await cache.saveToken(CLERK_CLIENT_JWT_KEY, '');
+      }
+    });
+    cacheWrites = write.catch(noop);
+    return write;
   };
 
   const mirror = (token: string | null) => {
@@ -230,7 +239,7 @@ export function createNativeClientSync(
       return;
     }
     mirroredToken = token;
-    void (token ? Promise.resolve(fallback().saveToken(CLERK_CLIENT_JWT_KEY, token)) : clearCachedToken()).catch(noop);
+    void writeCachedToken(token).catch(noop);
   };
 
   const setDeviceToken = (token: string | null, expected: string | null) =>
@@ -308,9 +317,11 @@ export function createNativeClientSync(
         mirror(token);
         return;
       }
-      const current = await native.getDeviceToken().catch(() => null);
-      const didReclaim = token !== requestToken && (await reclaimRotatedToken(token, requestToken, current));
-      mirror(didReclaim ? token : current);
+      const current = await native.getDeviceToken().catch(() => undefined);
+      const didReclaim = token !== requestToken && (await reclaimRotatedToken(token, requestToken, current ?? null));
+      if (didReclaim || current !== undefined) {
+        mirror(didReclaim ? token : (current ?? null));
+      }
       if (didReclaim) {
         void native.refreshClient().catch(error => warn('Failed to refresh the native client.', error));
       }
@@ -337,7 +348,7 @@ export function createNativeClientSync(
       discardedClientIds.add(clientId);
     }
     mirroredToken = null;
-    await clearCachedToken().catch(error => warn('Failed to clear the cached device token.', error));
+    await writeCachedToken(null).catch(error => warn('Failed to clear the cached device token.', error));
     if (await ready()) {
       await clearNativeDeviceToken(clientId);
       return;
