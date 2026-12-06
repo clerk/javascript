@@ -38,4 +38,39 @@ describe('the committed specs', () => {
     assert.deepEqual([...new Set(uses)], ['runPassword(host.runId)']);
     assert.equal(runPassword(SAMPLE_RUN).use('device-input', (plain) => plain), 'Cliff-Pond-6425');
   });
+
+  it('never call agent.act or agent.assert', () => {
+    const violations = featureSources()
+      .filter(([, source]) => /\bagent\.(act|assert)\b/.test(source))
+      .map(([file]) => file);
+    assert.deepEqual(violations, []);
+  });
+
+  it('only use +clerk_test test email addresses', () => {
+    const badEmails = featureSources().flatMap(([file, source]) =>
+      [...source.matchAll(/['"`]([^'"`\s]+@[^'"`\s]+\.[a-z]{2,})['"`]/gi)]
+        .map((match) => match[1]!)
+        .filter((email) => !email.includes('+clerk_test@'))
+        .map((email) => `${file}: ${email}`),
+    );
+    assert.deepEqual(badEmails, []);
+  });
+
+  it('never embed Platform API keys or 1Password secret references', () => {
+    const violations = featureSources()
+      .filter(([, source]) => /MOBILE_VERIFICATION_PLATFORM_API_KEY|\bop:\/\//.test(source))
+      .map(([file]) => file);
+    assert.deepEqual(violations, []);
+  });
+
+  it('use host.tap and host.back inside host.evidence blocks', () => {
+    const violations = featureSources()
+      .filter(([, source]) =>
+        [...source.matchAll(/host\.evidence\([^)]*,\s*async\s*\([^)]*\)\s*=>\s*\{([\s\S]*?)\n\s*\}\)/g)].some((match) =>
+          /(?<!host)\.tap\(|\bdevice\.back\(/.test(match[1]!),
+        ),
+      )
+      .map(([file]) => file);
+    assert.deepEqual(violations, []);
+  });
 });
