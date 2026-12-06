@@ -69,7 +69,7 @@
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {
-    "@types/node": "^22.20.1",
+    "@types/node": "^22.20.7",
     "@typescript-eslint/parser": "8.58.0",
     "@typescript-eslint/utils": "8.58.0",
     "eslint": "9.31.0",
