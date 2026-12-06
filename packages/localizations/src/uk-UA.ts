@@ -1656,6 +1656,11 @@ export const ukUA: LocalizationResource = {
       subtitle__saveNewPassword: undefined,
       title: undefined,
     },
+    passwordResetRequired: {
+      subtitle__saveNewPassword:
+        'Ваш поточний пароль потрібно скинути. Підтвердьте, що це ви, щоб зберегти новий пароль.',
+      title: 'Потрібно скинути пароль',
+    },
     phoneCode: {
       formTitle: undefined,
       resendButton: undefined,
@@ -1832,6 +1837,9 @@ export const ukUA: LocalizationResource = {
     },
     passwordPwned: {
       title: undefined,
+    },
+    passwordResetRequired: {
+      title: 'Потрібно скинути пароль',
     },
     passwordUntrusted: {
       title: undefined,
@@ -2189,6 +2197,7 @@ export const ukUA: LocalizationResource = {
     password_confirmation_attempts_remaining: 'Неправильний пароль. Залишилося спроб: {{remainingAttempts}}.',
     password_confirmation_session_ended:
       'Ваш сеанс завершено, оскільки ви досягли ліміту спроб підтвердження пароля. Ваш обліковий запис заблоковано. Зверніться до служби підтримки, щоб розблокувати його.',
+    password_reset_required: 'Вам потрібно скинути пароль, перш ніж ви зможете використовувати його знову.',
     phone_number_exists: 'Цей номер телефону вже використовується. Спробуйте інший.',
     protect_check_aborted: undefined,
     protect_check_already_resolved: undefined,

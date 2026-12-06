@@ -1658,6 +1658,10 @@ export const thTH: LocalizationResource = {
       subtitle__saveNewPassword: undefined,
       title: undefined,
     },
+    passwordResetRequired: {
+      subtitle__saveNewPassword: 'ต้องรีเซ็ตรหัสผ่านปัจจุบันของคุณ ยืนยันว่าเป็นคุณเพื่อบันทึกรหัสผ่านใหม่',
+      title: 'ต้องรีเซ็ตรหัสผ่าน',
+    },
     phoneCode: {
       formTitle: 'รหัสยืนยัน',
       resendButton: 'ไม่ได้รับรหัส? ส่งใหม่',
@@ -1833,6 +1837,9 @@ export const thTH: LocalizationResource = {
     },
     passwordPwned: {
       title: 'รหัสผ่านถูกโจรกรรม',
+    },
+    passwordResetRequired: {
+      title: 'ต้องรีเซ็ตรหัสผ่าน',
     },
     passwordUntrusted: {
       title: undefined,
@@ -2188,6 +2195,7 @@ export const thTH: LocalizationResource = {
     password_confirmation_attempts_remaining: 'รหัสผ่านไม่ถูกต้อง คุณเหลือโอกาสอีก {{remainingAttempts}} ครั้ง',
     password_confirmation_session_ended:
       'เซสชันของคุณสิ้นสุดลงเนื่องจากคุณพยายามยืนยันรหัสผ่านครบตามจำนวนครั้งที่อนุญาตแล้ว บัญชีของคุณถูกล็อก โปรดติดต่อฝ่ายสนับสนุนเพื่อปลดล็อก',
+    password_reset_required: 'คุณต้องรีเซ็ตรหัสผ่านก่อนจึงจะใช้งานได้อีกครั้ง',
     phone_number_exists: undefined,
     protect_check_aborted: undefined,
     protect_check_already_resolved: undefined,

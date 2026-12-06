@@ -1666,6 +1666,11 @@ export const bnIN: LocalizationResource = {
       subtitle__saveNewPassword: undefined,
       title: undefined,
     },
+    passwordResetRequired: {
+      subtitle__saveNewPassword:
+        'আপনার বর্তমান পাসওয়ার্ড রিসেট করতে হবে। আপনার নতুন পাসওয়ার্ড সংরক্ষণ করতে নিশ্চিত করুন যে এটি আপনি।',
+      title: 'পাসওয়ার্ড রিসেট করা প্রয়োজন',
+    },
     phoneCode: {
       formTitle: 'যাচাইকরণ কোড',
       resendButton: 'কোনো কোড পাননি? পুনরায় পাঠান',
@@ -1842,6 +1847,9 @@ export const bnIN: LocalizationResource = {
     },
     passwordPwned: {
       title: 'পাসওয়ার্ড সমঝোতা হয়েছে',
+    },
+    passwordResetRequired: {
+      title: 'পাসওয়ার্ড রিসেট করা প্রয়োজন',
     },
     passwordUntrusted: {
       title: 'পাসওয়ার্ড অবিশ্বস্ত',
@@ -2215,6 +2223,7 @@ export const bnIN: LocalizationResource = {
     password_confirmation_attempts_remaining: 'ভুল পাসওয়ার্ড। আপনার আর {{remainingAttempts}}টি প্রচেষ্টা বাকি আছে।',
     password_confirmation_session_ended:
       'পাসওয়ার্ড নিশ্চিতকরণের প্রচেষ্টার সীমায় পৌঁছানোর কারণে আপনার সেশন শেষ হয়েছে। আপনার অ্যাকাউন্ট লক করা হয়েছে। এটি আনলক করতে সাপোর্টের সাথে যোগাযোগ করুন।',
+    password_reset_required: 'আবার ব্যবহার করার আগে আপনাকে আপনার পাসওয়ার্ড রিসেট করতে হবে।',
     phone_number_exists: 'এই ফোন নম্বর ব্যবহৃত হয়েছে। দয়া করে অন্য একটি ব্যবহার করুন।',
     protect_check_aborted: undefined,
     protect_check_already_resolved: undefined,

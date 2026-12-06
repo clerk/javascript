@@ -1707,6 +1707,10 @@ export const enUS: LocalizationResource = {
         "Your current password was found in a data breach. Confirm it's you to save your new password.",
       title: 'Password compromised',
     },
+    passwordResetRequired: {
+      subtitle__saveNewPassword: "Your current password needs to be reset. Confirm it's you to save your new password.",
+      title: 'Password reset required',
+    },
     phoneCode: {
       formTitle: 'Verification code',
       resendButton: "Didn't receive a code? Resend",
@@ -1883,6 +1887,9 @@ export const enUS: LocalizationResource = {
     },
     passwordPwned: {
       title: 'Password compromised',
+    },
+    passwordResetRequired: {
+      title: 'Password reset required',
     },
     passwordUntrusted: {
       title: 'Password untrusted',
@@ -2252,6 +2259,7 @@ export const enUS: LocalizationResource = {
     password_confirmation_attempts_remaining: 'Incorrect password. You have {{remainingAttempts}} attempts remaining.',
     password_confirmation_session_ended:
       'Your session has ended because you reached the password confirmation attempt limit. Your account is locked. Please contact support to unlock it.',
+    password_reset_required: 'You need to reset your password before you can use it again.',
     phone_number_exists: undefined,
     protect_check_aborted: undefined,
     protect_check_already_resolved: undefined,

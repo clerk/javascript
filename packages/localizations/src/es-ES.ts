@@ -1667,6 +1667,11 @@ export const esES: LocalizationResource = {
       subtitle__saveNewPassword: undefined,
       title: undefined,
     },
+    passwordResetRequired: {
+      subtitle__saveNewPassword:
+        'Tienes que restablecer tu contraseña actual. Confirma que eres tú para guardar tu nueva contraseña.',
+      title: 'Es necesario restablecer la contraseña',
+    },
     phoneCode: {
       formTitle: 'Introduce el código enviado a tu teléfono.',
       resendButton: 'Reenviar código',
@@ -1842,6 +1847,9 @@ export const esES: LocalizationResource = {
     },
     passwordPwned: {
       title: 'Tu contraseña ha sido comprometida',
+    },
+    passwordResetRequired: {
+      title: 'Es necesario restablecer la contraseña',
     },
     passwordUntrusted: {
       title: undefined,
@@ -2203,6 +2211,7 @@ export const esES: LocalizationResource = {
     password_confirmation_attempts_remaining: 'Contraseña incorrecta. Te quedan {{remainingAttempts}} intentos.',
     password_confirmation_session_ended:
       'Tu sesión ha finalizado porque has alcanzado el límite de intentos de confirmación de contraseña. Tu cuenta está bloqueada. Ponte en contacto con el soporte para desbloquearla.',
+    password_reset_required: 'Tienes que restablecer tu contraseña antes de poder volver a usarla.',
     phone_number_exists: 'Este número de teléfono ya está en uso. Por favor, inténtelo con otro.',
     protect_check_aborted: undefined,
     protect_check_already_resolved: undefined,

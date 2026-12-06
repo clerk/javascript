@@ -1655,6 +1655,10 @@ export const koKR: LocalizationResource = {
       subtitle__saveNewPassword: undefined,
       title: undefined,
     },
+    passwordResetRequired: {
+      subtitle__saveNewPassword: '현재 비밀번호를 재설정해야 해요. 새 비밀번호를 저장하려면 본인 확인을 해 주세요.',
+      title: '비밀번호 재설정이 필요해요',
+    },
     phoneCode: {
       formTitle: '인증 코드',
       resendButton: '코드를 받지 못하셨나요? 다시 보내기',
@@ -1828,6 +1832,9 @@ export const koKR: LocalizationResource = {
     },
     passwordPwned: {
       title: '유출된 비밀번호예요',
+    },
+    passwordResetRequired: {
+      title: '비밀번호 재설정이 필요해요',
     },
     passwordUntrusted: {
       title: '신뢰할 수 없는 비밀번호예요',
@@ -2187,6 +2194,7 @@ export const koKR: LocalizationResource = {
     password_confirmation_attempts_remaining: '비밀번호가 올바르지 않습니다. 남은 시도 횟수: {{remainingAttempts}}회',
     password_confirmation_session_ended:
       '비밀번호 확인 시도 횟수 한도에 도달하여 세션이 종료되었습니다. 계정이 잠겼습니다. 잠금을 해제하려면 지원팀에 문의하세요.',
+    password_reset_required: '비밀번호를 다시 사용하려면 먼저 재설정해야 해요.',
     phone_number_exists: '이 전화번호는 이미 사용 중이에요. 다른 번호를 시도해 주세요.',
     protect_check_aborted: undefined,
     protect_check_already_resolved: undefined,

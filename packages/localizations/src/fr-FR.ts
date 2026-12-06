@@ -1674,6 +1674,11 @@ export const frFR: LocalizationResource = {
       subtitle__saveNewPassword: undefined,
       title: undefined,
     },
+    passwordResetRequired: {
+      subtitle__saveNewPassword:
+        'Votre mot de passe actuel doit être réinitialisé. Confirmez votre identité pour enregistrer votre nouveau mot de passe.',
+      title: 'Réinitialisation du mot de passe requise',
+    },
     phoneCode: {
       formTitle: 'Entrez le code de vérification',
       resendButton: 'Renvoyer le code',
@@ -1849,6 +1854,9 @@ export const frFR: LocalizationResource = {
     },
     passwordPwned: {
       title: 'Mot de passe compromis',
+    },
+    passwordResetRequired: {
+      title: 'Réinitialisation du mot de passe requise',
     },
     passwordUntrusted: {
       title: undefined,
@@ -2212,6 +2220,7 @@ export const frFR: LocalizationResource = {
     password_confirmation_attempts_remaining: 'Mot de passe incorrect. Il vous reste {{remainingAttempts}} tentatives.',
     password_confirmation_session_ended:
       'Votre session a pris fin, car vous avez atteint la limite de tentatives de confirmation du mot de passe. Votre compte est verrouillé. Contactez le support pour le déverrouiller.',
+    password_reset_required: "Vous devez réinitialiser votre mot de passe avant de pouvoir l'utiliser à nouveau.",
     phone_number_exists: 'Ce numéro de téléphone est déjà utilisé. Veuillez essayer un autre.',
     protect_check_aborted: undefined,
     protect_check_already_resolved: undefined,

@@ -1666,6 +1666,10 @@ export const viVN: LocalizationResource = {
       subtitle__saveNewPassword: undefined,
       title: undefined,
     },
+    passwordResetRequired: {
+      subtitle__saveNewPassword: 'Mật khẩu hiện tại của bạn cần được đặt lại. Xác nhận đó là bạn để lưu mật khẩu mới.',
+      title: 'Cần đặt lại mật khẩu',
+    },
     phoneCode: {
       formTitle: 'Mã xác minh',
       resendButton: 'Không nhận được mã? Gửi lại',
@@ -1842,6 +1846,9 @@ export const viVN: LocalizationResource = {
     },
     passwordPwned: {
       title: 'Mật khẩu bị rò rỉ',
+    },
+    passwordResetRequired: {
+      title: 'Cần đặt lại mật khẩu',
     },
     passwordUntrusted: {
       title: 'Mật khẩu không đáng tin cậy',
@@ -2211,6 +2218,7 @@ export const viVN: LocalizationResource = {
     password_confirmation_attempts_remaining: 'Mật khẩu không đúng. Bạn còn {{remainingAttempts}} lần thử.',
     password_confirmation_session_ended:
       'Phiên của bạn đã kết thúc vì bạn đã đạt đến giới hạn số lần xác nhận mật khẩu. Tài khoản của bạn đã bị khóa. Vui lòng liên hệ hỗ trợ để mở khóa.',
+    password_reset_required: 'Bạn cần đặt lại mật khẩu trước khi có thể sử dụng lại.',
     phone_number_exists: undefined,
     protect_check_aborted: undefined,
     protect_check_already_resolved: undefined,

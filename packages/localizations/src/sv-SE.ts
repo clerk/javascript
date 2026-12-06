@@ -1658,6 +1658,11 @@ export const svSE: LocalizationResource = {
       subtitle__saveNewPassword: undefined,
       title: undefined,
     },
+    passwordResetRequired: {
+      subtitle__saveNewPassword:
+        'Ditt nuvarande lösenord måste återställas. Bekräfta att det är du för att spara ditt nya lösenord.',
+      title: 'Lösenordet måste återställas',
+    },
     phoneCode: {
       formTitle: 'Verifieringskod',
       resendButton: 'Fick du ingen kod? Skicka igen',
@@ -1835,6 +1840,9 @@ export const svSE: LocalizationResource = {
     },
     passwordPwned: {
       title: 'Lösenord är för osäkert',
+    },
+    passwordResetRequired: {
+      title: 'Lösenordet måste återställas',
     },
     passwordUntrusted: {
       title: undefined,
@@ -2193,6 +2201,7 @@ export const svSE: LocalizationResource = {
     password_confirmation_attempts_remaining: 'Felaktigt lösenord. Du har {{remainingAttempts}} försök kvar.',
     password_confirmation_session_ended:
       'Din session har avslutats eftersom du nådde gränsen för försök att bekräfta lösenordet. Ditt konto är låst. Kontakta supporten för att låsa upp det.',
+    password_reset_required: 'Du måste återställa ditt lösenord innan du kan använda det igen.',
     phone_number_exists: 'Detta telefonnummer är taget. Vänligen prova ett annat.',
     protect_check_aborted: undefined,
     protect_check_already_resolved: undefined,

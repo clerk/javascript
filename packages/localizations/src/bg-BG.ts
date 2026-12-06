@@ -1658,6 +1658,11 @@ export const bgBG: LocalizationResource = {
       subtitle__saveNewPassword: undefined,
       title: undefined,
     },
+    passwordResetRequired: {
+      subtitle__saveNewPassword:
+        'Текущата ви парола трябва да бъде нулирана. Потвърдете, че сте вие, за да запазите новата си парола.',
+      title: 'Необходимо е нулиране на паролата',
+    },
     phoneCode: {
       formTitle: 'Enter the verification code sent to your phone number.',
       resendButton: "Didn't receive the code? Resend it.",
@@ -1834,6 +1839,9 @@ export const bgBG: LocalizationResource = {
     },
     passwordPwned: {
       title: undefined,
+    },
+    passwordResetRequired: {
+      title: 'Необходимо е нулиране на паролата',
     },
     passwordUntrusted: {
       title: undefined,
@@ -2191,6 +2199,7 @@ export const bgBG: LocalizationResource = {
     password_confirmation_attempts_remaining: 'Грешна парола. Остават ви {{remainingAttempts}} опита.',
     password_confirmation_session_ended:
       'Сесията ви приключи, защото достигнахте лимита на опитите за потвърждение на паролата. Акаунтът ви е заключен. Свържете се с поддръжката, за да го отключите.',
+    password_reset_required: 'Трябва да нулирате паролата си, преди да можете да я използвате отново.',
     phone_number_exists: 'Този телефонен номер е зает. Моля, опитайте с друг.',
     protect_check_aborted: undefined,
     protect_check_already_resolved: undefined,
