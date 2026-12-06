@@ -137,8 +137,8 @@ available, **Settings** opens it directly.
 
 `mode` picks which switchers the surface carries — the only prop that changes the popup's shape.
 Everything else is data. Each mode takes only the props that apply to it, so TypeScript flags
-`triggerVariant` outside `combined`, organization options on `user`, and account options on
-`organization`.
+`triggerVariant` and `modePriority` outside `combined`, organization options on `user`, and account
+options on `organization`.
 
 | Mode                 | Popup                                   | Leads with                               | Same as                    |
 | -------------------- | --------------------------------------- | ---------------------------------------- | -------------------------- |
@@ -177,6 +177,31 @@ With one account signed in, the foot is **Add account** and **Sign out**.
 
 <Story
   name='CombinedSingleAccount'
+  storyModule={SwitcherStories}
+/>
+
+### Mode priority
+
+`modePriority='user'` leads `combined` with the account instead. With an organization active, the
+trigger names the account over the organization, beside the account's avatar badged with the
+organization's. The header shows the account, with the organization's avatar beside its name.
+
+<Story
+  name='CombinedUserPriority'
+  storyModule={SwitcherStories}
+/>
+
+A condensed trigger shows the account's avatar and name alone.
+
+<Story
+  name='CombinedUserPriorityCondensedTrigger'
+  storyModule={SwitcherStories}
+/>
+
+With the label off, the focus ring outlines the account's avatar and the badge sits over it.
+
+<Story
+  name='CombinedUserPriorityIconTrigger'
   storyModule={SwitcherStories}
 />
 
@@ -258,28 +283,33 @@ than an error, so one order can cover every mode.
 These are the `combined` mode's slots. `UserButton` and `OrganizationSwitcher` have the same parts
 under their own prefixes, `.cl-user-button-*` and `.cl-organization-switcher-*`.
 
-| Slot                              | Attributes                              |
-| --------------------------------- | --------------------------------------- |
-| `.cl-switcher-trigger`            |                                         |
-| `.cl-switcher-popover`            |                                         |
-| `.cl-switcher-header`             |                                         |
-| `.cl-switcher-header-content`     |                                         |
-| `.cl-switcher-header-title`       |                                         |
-| `.cl-switcher-header-description` |                                         |
-| `.cl-switcher-avatar`             |                                         |
-| `.cl-switcher-avatar-badge`       |                                         |
-| `.cl-switcher-group`              |                                         |
-| `.cl-switcher-separator`          |                                         |
-| `.cl-switcher-item`               | `data-interactive`                      |
-| `.cl-switcher-item-media`         |                                         |
-| `.cl-switcher-item-content`       |                                         |
-| `.cl-switcher-item-label`         | `data-variant="default \| interactive"` |
-| `.cl-switcher-item-description`   |                                         |
-| `.cl-switcher-item-trailing`      |                                         |
+| Slot                               | Attributes                              |
+| ---------------------------------- | --------------------------------------- |
+| `.cl-switcher-trigger`             |                                         |
+| `.cl-switcher-trigger-content`     |                                         |
+| `.cl-switcher-trigger-label`       |                                         |
+| `.cl-switcher-trigger-description` |                                         |
+| `.cl-switcher-popover`             |                                         |
+| `.cl-switcher-header`              |                                         |
+| `.cl-switcher-header-content`      |                                         |
+| `.cl-switcher-header-title`        |                                         |
+| `.cl-switcher-header-title-badge`  |                                         |
+| `.cl-switcher-header-description`  |                                         |
+| `.cl-switcher-avatar`              |                                         |
+| `.cl-switcher-avatar-badge`        |                                         |
+| `.cl-switcher-group`               |                                         |
+| `.cl-switcher-separator`           |                                         |
+| `.cl-switcher-item`                | `data-interactive`                      |
+| `.cl-switcher-item-media`          |                                         |
+| `.cl-switcher-item-content`        |                                         |
+| `.cl-switcher-item-label`          | `data-variant="default \| interactive"` |
+| `.cl-switcher-item-description`    |                                         |
+| `.cl-switcher-item-trailing`       |                                         |
 
 ### Avatar
 
-`.cl-switcher-avatar` holds the account's badge on the organization's avatar. The cutout behind
+`.cl-switcher-avatar` holds the account's badge on the organization's avatar, or the organization's
+badge on the account's with `modePriority='user'`. The cutout behind
 the badge follows its size, so resizing either keeps the gap even. Set `width` and `height` on
 `.cl-switcher-avatar` to resize it, and these variables on it to place the badge:
 

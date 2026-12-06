@@ -9,7 +9,7 @@ import { initials } from '../../utils/initials';
 import type { AvatarProps } from '../avatar';
 import { Avatar } from '../avatar';
 import { useSlot } from './switcher.context';
-import { sizes, styles } from './switcher-avatar.styles';
+import { leads, ringedSizes, rings, sizes, styles } from './switcher-avatar.styles';
 
 export interface SwitcherAvatarProps {
   name: string;
@@ -45,27 +45,40 @@ export interface SwitcherBadgedAvatarProps {
   imageUrl?: string;
   badge: { name: string; imageUrl?: string };
   size: 'sm' | 'md';
+  shape?: 'circle' | 'square';
+  focusRing?: boolean;
 }
 
-export function BadgedAvatar({ name, imageUrl, badge, size }: SwitcherBadgedAvatarProps): ReactElement {
+export function BadgedAvatar({
+  name,
+  imageUrl,
+  badge,
+  size,
+  shape = 'square',
+  focusRing = false,
+}: SwitcherBadgedAvatarProps): ReactElement {
   const slot = useSlot();
   return (
     <span
       aria-hidden
-      {...mergeStyleProps(themeProps(slot('avatar')), stylex.props(reset.base, styles.root, sizes[size]))}
+      {...mergeStyleProps(
+        themeProps(slot('avatar')),
+        stylex.props(reset.base, styles.root, focusRing ? ringedSizes[size] : sizes[size]),
+      )}
     >
       <RowAvatar
         name={name}
         imageUrl={imageUrl}
-        shape='square'
+        shape={shape}
         size='fit'
-        xstyle={styles.lead}
+        xstyle={[styles.lead, leads[shape]]}
       />
+      {focusRing ? <span {...stylex.props(reset.base, styles.ring, rings[shape])} /> : null}
       <span {...mergeStyleProps(themeProps(slot('avatar-badge')), stylex.props(reset.base, styles.badge))}>
         <RowAvatar
           name={badge.name}
           imageUrl={badge.imageUrl}
-          shape='circle'
+          shape={shape === 'circle' ? 'square' : 'circle'}
           size='fit'
           xstyle={styles.badgeAvatar}
         />

@@ -23,6 +23,7 @@ import {
   SwitcherSeparator,
 } from '../../components/switcher/switcher-item';
 import type { SwitcherTriggerVariant } from '../../components/switcher/switcher-trigger';
+import { VisuallyHidden } from '../../components/visually-hidden';
 import type { IconComponent } from '../../icons/glyph';
 import { Building } from '../../icons/glyphs/building';
 import { Checkmark } from '../../icons/glyphs/checkmark';
@@ -50,6 +51,7 @@ import type {
   SwitcherMenuItemId,
   SwitcherMenuProps,
   SwitcherMode,
+  SwitcherModePriority,
   SwitcherSession,
   SwitcherTriggerBadge,
 } from './switcher.types';
@@ -103,7 +105,7 @@ type LeadSelection =
       organization: SwitcherMembership;
       user?: SwitcherSession;
     }
-  | { kind: 'user'; name: string; imageUrl?: string; shape: 'circle' }
+  | { kind: 'user'; name: string; imageUrl?: string; shape: 'circle'; badge?: SwitcherMembership }
   | { kind: 'none'; name: string; imageUrl?: string; shape: 'square' };
 
 /**
@@ -129,12 +131,22 @@ function leadSelection(
   if (layout.lead === 'none') {
     return { kind: 'none', name: m.organizations.notSelected, shape: 'square' };
   }
-  return { kind: 'user', name: activeSession.name, imageUrl: activeSession.imageUrl, shape: 'circle' };
+  return {
+    kind: 'user',
+    name: activeSession.name,
+    imageUrl: activeSession.imageUrl,
+    shape: 'circle',
+    badge: layout.lead === 'member' && activeOrganization ? activeOrganization : undefined,
+  };
 }
 
 /** The organization a lead shows. */
 function leadOrganization(lead: LeadSelection): SwitcherMembership | undefined {
-  return lead.kind === 'organization' ? lead.organization : undefined;
+  return lead.kind === 'organization' ? lead.organization : leadBadge(lead);
+}
+
+function leadBadge(lead: LeadSelection): SwitcherMembership | undefined {
+  return lead.kind === 'user' ? lead.badge : undefined;
 }
 
 function leadUser(lead: LeadSelection): SwitcherSession | undefined {
@@ -164,7 +176,7 @@ function headerSubtitle(lead: LeadSelection, identifier: string, m: Messages, lo
     return '';
   }
   // An account with no name is titled by its identifier, and repeating it underneath says nothing.
-  return identifier === lead.name ? '' : identifier;
+  return joinDetails(identifier === lead.name ? undefined : identifier, lead.badge?.roleName);
 }
 
 // ─── Presentational leaves ──────────────────────────────────────────────────
@@ -326,6 +338,7 @@ function Header() {
   const data = useSwitcherContext();
   const lead = leadSelection(data, m);
   const user = leadUser(lead);
+  const organization = leadBadge(lead);
 
   return (
     <SwitcherHeader
@@ -347,6 +360,20 @@ function Header() {
         )
       }
       title={lead.name}
+      titleBadge={
+        organization ? (
+          <>
+            <RowAvatar
+              name={organization.name}
+              imageUrl={organization.imageUrl}
+              shape='square'
+              size='fit'
+              xstyle={styles.titleBadge}
+            />
+            <VisuallyHidden>{organization.name}</VisuallyHidden>
+          </>
+        ) : undefined
+      }
       description={headerSubtitle(lead, data.activeSession.identifier, m, locale)}
     />
   );
@@ -810,7 +837,7 @@ function settingsTargets(data: SwitcherContextValue, lead: LeadSelection, m: Mes
   if ((lead.kind !== 'organization' || leadUser(lead)) && data.onManageAccount) {
     targets.push({ label: m.manage.account, icon: UserCircle, onClick: data.onManageAccount });
   }
-  if (lead.kind === 'organization' && data.onManageOrganization) {
+  if (leadOrganization(lead) && data.onManageOrganization) {
     targets.push({ label: m.manage.organization, icon: Building, onClick: data.onManageOrganization });
   }
   return targets;
@@ -930,6 +957,7 @@ export interface SwitcherRootProps
   extends SwitcherData, SwitcherCallbacks, SwitcherBusyState, SwitcherBrandingProps, SwitcherMenuProps {
   children: ReactNode;
   mode?: SwitcherMode;
+  modePriority?: SwitcherModePriority;
   open?: boolean;
   defaultOpen?: boolean;
   onOpenChange?: (open: boolean) => void;
@@ -943,10 +971,20 @@ export interface SwitcherRootProps
  * the data through context.
  */
 export function SwitcherRoot(props: SwitcherRootProps): ReactElement {
-  const { children, mode = 'combined', open, defaultOpen, onOpenChange, placement, sideOffset, ...data } = props;
+  const {
+    children,
+    mode = 'combined',
+    modePriority = 'organization',
+    open,
+    defaultOpen,
+    onOpenChange,
+    placement,
+    sideOffset,
+    ...data
+  } = props;
   // Resolved here so the sections below never read `mode` again: which affordance lands in which
   // slot is settled once, in one table, rather than re-derived by each part that renders one.
-  const layout = resolveSwitcherLayout(mode, data);
+  const layout = resolveSwitcherLayout(mode, modePriority, data);
 
   return (
     <Switcher.Root
@@ -993,16 +1031,19 @@ export function SwitcherTrigger({
   const data = useSwitcherContext();
   const lead = leadSelection(data, m);
   const { name, shape } = lead;
+  const organization = leadOrganization(lead);
   const { badge } = useSwitcherTriggerController({
-    kind: lead.kind,
-    id: lead.kind === 'organization' ? lead.organization.organizationId : data.activeSession.userId,
+    kind: organization ? 'organization' : lead.kind,
+    id: organization ? organization.organizationId : data.activeSession.userId,
     sessionId: data.activeSession.sessionId,
     triggerBadge,
     showTriggerLabel,
   });
   const planLabel =
-    typeof triggerBadge === 'function' ? badge?.label : triggerBadge ? leadOrganization(lead)?.planLabel : undefined;
+    typeof triggerBadge === 'function' ? badge?.label : triggerBadge ? organization?.planLabel : undefined;
   const user = leadUser(lead);
+  const organizationBadge = leadBadge(lead);
+  const ringsAvatar = !showTriggerLabel && organizationBadge !== undefined;
 
   return (
     <Switcher.Trigger
@@ -1014,10 +1055,12 @@ export function SwitcherTrigger({
         />
       }
       name={showTriggerLabel ? name : undefined}
+      description={showTriggerLabel && triggerVariant === 'full' ? organizationBadge?.name : undefined}
       badge={typeof planLabel === 'string' ? planLabel : undefined}
       badgeId={badge?.id}
       shape={shape}
       variant={triggerVariant}
+      ringsAvatar={ringsAvatar}
     />
   );
 }
@@ -1030,6 +1073,19 @@ function TriggerAvatar({
   variant: SwitcherTriggerVariant | 'avatarOnly';
 }): ReactElement {
   const user = leadUser(lead);
+  const organization = leadBadge(lead);
+  if (variant !== 'condensed' && organization) {
+    return (
+      <BadgedAvatar
+        name={lead.name}
+        imageUrl={lead.imageUrl}
+        badge={organization}
+        size='sm'
+        shape='circle'
+        focusRing={variant === 'avatarOnly'}
+      />
+    );
+  }
   if (variant === 'full' && user) {
     return (
       <BadgedAvatar
