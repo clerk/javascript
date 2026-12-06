@@ -6,7 +6,12 @@ import { applyTodoStrippingToComment } from './comment-utils.mjs';
 import { backTicks, heading, htmlTable, removeLineBreaks, table } from './markdown-helpers.mjs';
 import { REFERENCE_OBJECTS_LIST } from './reference-objects.mjs';
 import { isInlineModifierWithoutStandalonePage } from './standalone-page-tag.mjs';
-import { unwrapOptional } from './type-utils.mjs';
+import {
+  collectUnionArms,
+  markOptionalUnlessRequiredInEveryArm,
+  propertyReflectionTypeIsNever,
+  unwrapOptional,
+} from './type-utils.mjs';
 
 export { REFERENCE_OBJECTS_LIST };
 
@@ -391,14 +396,25 @@ function collectPropertyReflectionsFromUnionObjectArms(t, visitedReflectionIds, 
     return [];
   }
   const union = /** @type {import('typedoc').UnionType} */ (unwrapped);
+  const { arms, requirednessArms } = collectUnionArms(
+    union,
+    arm => {
+      const properties = collectPropertyReflectionsFromIntersectionArm(arm, visitedReflectionIds, project);
+      return properties.length ? properties : undefined;
+    },
+    name => (project ? findNamedTypeDeclaration(project, name) : undefined),
+  );
   /** @type {Map<string, import('typedoc').DeclarationReflection>} */
   const byName = new Map();
-  for (const arm of union.types) {
-    for (const p of collectPropertyReflectionsFromIntersectionArm(arm, visitedReflectionIds, project)) {
-      byName.set(p.name, p);
+  for (const arm of arms) {
+    for (const p of arm) {
+      if (!propertyReflectionTypeIsNever(p)) {
+        byName.set(p.name, p);
+      }
     }
   }
-  return [...byName.values()].sort((a, b) => a.name.localeCompare(b.name));
+  const merged = [...byName.values()].sort((a, b) => a.name.localeCompare(b.name));
+  return markOptionalUnlessRequiredInEveryArm(merged, requirednessArms);
 }
 
 /**

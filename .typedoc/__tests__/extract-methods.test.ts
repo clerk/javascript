@@ -38,6 +38,33 @@ describe('extract-methods snapshots', () => {
     expect(content).not.toContain('revoke-session-params.mdx');
   });
 
+  it('marks union-merged params optional unless every arm requires them', async () => {
+    const createOAuthApplication = await readGenerated('backend/o-auth-applications-api/methods/create.mdx');
+    expect(createOAuthApplication).toContain('| `clientIdMetadataDocumentUrl?` |');
+    expect(createOAuthApplication).toContain('| `name?` |');
+    expect(createOAuthApplication).not.toContain('`never`');
+
+    const getOrganization = await readGenerated('backend/organization-api/methods/get-organization.mdx');
+    expect(getOrganization).toContain('| `organizationId?` |');
+    expect(getOrganization).toContain('| `slug?` |');
+
+    const createUser = await readGenerated('backend/user-api/methods/create-user.mdx');
+    expect(createUser).toContain('| `passwordDigest?` |');
+
+    const updateOAuthApplication = await readGenerated('backend/o-auth-applications-api/methods/update.mdx');
+    expect(updateOAuthApplication).toContain('| `name` |');
+  });
+
+  it('marks union-merged properties optional on standalone type pages', async () => {
+    const createOAuthApplicationParams = await readGenerated('backend/create-o-auth-application-params.mdx');
+    expect(createOAuthApplicationParams).toMatch(/\| `clientIdMetadataDocumentUrl\?` +\| `string`/);
+    expect(createOAuthApplicationParams).toMatch(/\| `redirectUris\?` +\| <code>string\[\] \\\| null<\/code>/);
+    expect(createOAuthApplicationParams).not.toContain('`never`');
+
+    const getOrganizationParams = await readGenerated('backend/get-organization-params.mdx');
+    expect(getOrganizationParams).toMatch(/\| `organizationId\?` +\|/);
+  });
+
   it('simple callable: clerk.signOut()', async () => {
     const content = await readGenerated('shared/clerk/methods/sign-out.mdx');
     await expect(content).toMatchFileSnapshot('./__snapshots__/clerk-methods-sign-out.mdx');
