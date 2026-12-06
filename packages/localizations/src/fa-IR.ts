@@ -1614,6 +1614,7 @@ export const faIR: LocalizationResource = {
       actionText: 'هیچ کدام از اینها را ندارید؟',
       blockButton__backupCode: 'از کد پشتیبان استفاده کنید',
       blockButton__emailCode: 'کد را به {{identifier}} ایمیل کنید',
+      blockButton__enterpriseSSO: undefined,
       blockButton__passkey: 'از کلید عبور خود استفاده کنید',
       blockButton__password: 'با رمز عبور خود ادامه دهید',
       blockButton__phoneCode: 'ارسال کد پیامکی به {{identifier}}',
@@ -1636,6 +1637,10 @@ export const faIR: LocalizationResource = {
       resendButton: 'کدی دریافت نکردید؟ ارسال دوباره',
       subtitle: 'برای ادامه، کد ارسال شده به ایمیل خود را وارد کنید',
       title: 'تایید هویت الزامی است',
+    },
+    enterpriseSSO: {
+      subtitle: undefined,
+      title: undefined,
     },
     noAvailableMethods: {
       message: 'امکان ادامه تأیید وجود ندارد. هیچ عامل احراز هویت مناسبی پیکربندی نشده است.',
@@ -2211,6 +2216,7 @@ export const faIR: LocalizationResource = {
     protect_check_script_load_failed: undefined,
     protect_check_timed_out: undefined,
     protect_check_unsupported_environment: undefined,
+    reverification_enterprise_sso_failed: undefined,
     session_exists: 'جلسه از قبل وجود دارد.',
     signup_rate_limit_exceeded: undefined,
     something_went_wrong: undefined,

@@ -1599,6 +1599,7 @@ export const kkKZ: LocalizationResource = {
       actionText: 'Бұл опциялар жоқ па?',
       blockButton__backupCode: 'Сақтық кодын қолдану',
       blockButton__emailCode: '{{identifier}} электрондық поштасына код жіберу',
+      blockButton__enterpriseSSO: undefined,
       blockButton__passkey: 'Passkey қолдану',
       blockButton__password: 'Құпия сөзбен жалғастыру',
       blockButton__phoneCode: '{{identifier}} нөміріне SMS жіберу',
@@ -1620,6 +1621,10 @@ export const kkKZ: LocalizationResource = {
       resendButton: 'Код алмадыңыз ба? Қайта жіберу',
       subtitle: 'Жалғастыру үшін электрондық поштаңызға жіберілген кодты енгізіңіз',
       title: 'Растау қажет',
+    },
+    enterpriseSSO: {
+      subtitle: undefined,
+      title: undefined,
     },
     noAvailableMethods: {
       message: 'Растау мүмкін емес. Ешбір аутентификация әдісі қосылмаған.',
@@ -2190,6 +2195,7 @@ export const kkKZ: LocalizationResource = {
     protect_check_script_load_failed: undefined,
     protect_check_timed_out: undefined,
     protect_check_unsupported_environment: undefined,
+    reverification_enterprise_sso_failed: undefined,
     session_exists: undefined,
     signup_rate_limit_exceeded: undefined,
     something_went_wrong: undefined,

@@ -1652,6 +1652,7 @@ export const enUS: LocalizationResource = {
       actionText: 'Don’t have any of these?',
       blockButton__backupCode: 'Use a backup code',
       blockButton__emailCode: 'Email code to {{identifier}}',
+      blockButton__enterpriseSSO: 'Continue with {{name}}',
       blockButton__passkey: 'Use your passkey',
       blockButton__password: 'Continue with your password',
       blockButton__phoneCode: 'Send SMS code to {{identifier}}',
@@ -1673,6 +1674,10 @@ export const enUS: LocalizationResource = {
       formTitle: 'Verification code',
       resendButton: "Didn't receive a code? Resend",
       subtitle: 'Enter the code sent to your email to continue',
+      title: 'Verification required',
+    },
+    enterpriseSSO: {
+      subtitle: 'Continue with your enterprise account to confirm it’s you',
       title: 'Verification required',
     },
     noAvailableMethods: {
@@ -2265,6 +2270,7 @@ export const enUS: LocalizationResource = {
     protect_check_timed_out: "Verification didn't complete in time. Please try again.",
     protect_check_unsupported_environment:
       "Verification isn't supported in this environment. Please continue in a standard browser or contact support.",
+    reverification_enterprise_sso_failed: "Verification with your identity provider didn't complete. Please try again.",
     session_exists: undefined,
     signup_rate_limit_exceeded: 'Too many requests. Please try again in a bit.',
     something_went_wrong: 'Something went wrong. Please try again.',

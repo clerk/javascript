@@ -1617,6 +1617,7 @@ export const huHU: LocalizationResource = {
       actionText: 'Nincs ezekből egyik sem?',
       blockButton__backupCode: 'Tartalék kód használata',
       blockButton__emailCode: 'Email kód küldése: {{identifier}}',
+      blockButton__enterpriseSSO: undefined,
       blockButton__passkey: 'Passkey használata',
       blockButton__password: 'Folytatás jelszóval',
       blockButton__phoneCode: 'SMS kód küldése: {{identifier}}',
@@ -1639,6 +1640,10 @@ export const huHU: LocalizationResource = {
       resendButton: 'Nem kaptad meg a kódot? Újraküldés',
       subtitle: 'Írd be az e-mail címedre küldött kódot a folytatáshoz',
       title: 'Ellenőrzés szükséges',
+    },
+    enterpriseSSO: {
+      subtitle: undefined,
+      title: undefined,
     },
     noAvailableMethods: {
       message: 'Nem lehet folytatni az ellenőrzést. Nincs konfigurált hitelesítési módszer.',
@@ -2230,6 +2235,7 @@ export const huHU: LocalizationResource = {
     protect_check_script_load_failed: undefined,
     protect_check_timed_out: undefined,
     protect_check_unsupported_environment: undefined,
+    reverification_enterprise_sso_failed: undefined,
     session_exists: 'Már be vagy jelentkezve.',
     signup_rate_limit_exceeded: undefined,
     something_went_wrong: undefined,

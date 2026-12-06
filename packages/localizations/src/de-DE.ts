@@ -1621,6 +1621,7 @@ export const deDE: LocalizationResource = {
       actionText: 'Verwenden Sie eine alternative Verifizierungsmethode',
       blockButton__backupCode: 'Mit Wiederherstellungscode verifizieren',
       blockButton__emailCode: 'Mit E-Mail-Code verifizieren',
+      blockButton__enterpriseSSO: undefined,
       blockButton__passkey: 'Verwenden Sie Ihren Passkey',
       blockButton__password: 'Mit Passwort verifizieren',
       blockButton__phoneCode: 'Mit SMS-Code verifizieren',
@@ -1643,6 +1644,10 @@ export const deDE: LocalizationResource = {
       resendButton: 'Code erneut senden',
       subtitle: 'Überprüfen Sie Ihre E-Mail auf den Verifizierungscode.',
       title: 'E-Mail-Code Verifizierung',
+    },
+    enterpriseSSO: {
+      subtitle: undefined,
+      title: undefined,
     },
     noAvailableMethods: {
       message: 'Es sind keine Verifizierungsmethoden mehr verfügbar.',
@@ -2230,6 +2235,7 @@ export const deDE: LocalizationResource = {
     protect_check_script_load_failed: undefined,
     protect_check_timed_out: undefined,
     protect_check_unsupported_environment: undefined,
+    reverification_enterprise_sso_failed: undefined,
     session_exists: 'Sie sind bereits angemeldet.',
     signup_rate_limit_exceeded: undefined,
     something_went_wrong: undefined,

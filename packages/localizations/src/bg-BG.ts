@@ -1608,6 +1608,7 @@ export const bgBG: LocalizationResource = {
       actionText: "Don't have one of these?",
       blockButton__backupCode: 'Use backup code',
       blockButton__emailCode: 'Send code to email',
+      blockButton__enterpriseSSO: undefined,
       blockButton__passkey: undefined,
       blockButton__password: 'Login with password',
       blockButton__phoneCode: 'Send code to phone',
@@ -1629,6 +1630,10 @@ export const bgBG: LocalizationResource = {
       resendButton: "Didn't receive the code? Send it again.",
       subtitle: "We've sent a code to your email.",
       title: 'Email verification',
+    },
+    enterpriseSSO: {
+      subtitle: undefined,
+      title: undefined,
     },
     noAvailableMethods: {
       message: 'Unable to proceed. No available authentication methods.',
@@ -2201,6 +2206,7 @@ export const bgBG: LocalizationResource = {
     protect_check_script_load_failed: undefined,
     protect_check_timed_out: undefined,
     protect_check_unsupported_environment: undefined,
+    reverification_enterprise_sso_failed: undefined,
     session_exists: 'Вече сте влезнали.',
     signup_rate_limit_exceeded: undefined,
     something_went_wrong: undefined,
