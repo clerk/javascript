@@ -16,7 +16,7 @@ export interface MenuItemProps extends ComponentProps<'button'> {
 
 export const MenuItem = React.forwardRef<HTMLButtonElement, MenuItemProps>(function MenuItem(props, ref) {
   const { render, label, disabled, closeOnClick = true, onClick: consumerOnClick, id: idProp, ...otherProps } = props;
-  const { activeIndex, getItemProps, refs, hasInput, focusInput, setActiveItemId } = useMenuContext();
+  const { nodeId, activeIndex, getItemProps, refs, hasInput, focusInput, setActiveItemId } = useMenuContext();
   const generatedId = useId();
   const id = idProp ?? generatedId;
   // When disabled, omit the consumer onClick entirely so mergeProps doesn't chain it.
@@ -60,6 +60,9 @@ export const MenuItem = React.forwardRef<HTMLButtonElement, MenuItemProps>(funct
   const defaultProps = {
     ...ownProps,
     ...getItemProps({
+      onMouseMove(event: React.MouseEvent<HTMLButtonElement>) {
+        tree?.events.emit('itemhover', { nodeId, target: event.currentTarget });
+      },
       onClick() {
         if (!disabled && closeOnClick) {
           tree?.events.emit('click');

@@ -80,6 +80,42 @@ describe('OrderedList', () => {
     expect(labelsRef.current).toEqual(['Cherry', 'Apple', 'Banana']);
   });
 
+  it('indexes keyed items again when the list reverses', () => {
+    const names5 = ['Apple', 'Banana', 'Cherry', 'Date', 'Elder'];
+    const { elementsRef, rerender } = setup(names5.map(name => ({ name })));
+
+    rerender([...names5].reverse().map(name => ({ name })));
+
+    expect(names5.map(indexOf)).toEqual(['4', '3', '2', '1', '0']);
+    expect(names(elementsRef.current)).toEqual([...names5].reverse());
+  });
+
+  it('skips an item whose ref is never attached', () => {
+    const elementsRef: React.MutableRefObject<Array<HTMLElement | null>> = { current: [] };
+    const labelsRef: React.MutableRefObject<Array<string | null>> = { current: [] };
+    function Detached() {
+      const { index } = useOrderedListItem();
+      return (
+        <div
+          data-testid='Detached'
+          data-index={index}
+        />
+      );
+    }
+    render(
+      <OrderedList
+        elementsRef={elementsRef}
+        labelsRef={labelsRef}
+      >
+        <Item name='Apple' />
+        <Detached />
+        <Item name='Banana' />
+      </OrderedList>,
+    );
+
+    expect([indexOf('Apple'), indexOf('Detached'), indexOf('Banana')]).toEqual(['0', '-1', '1']);
+  });
+
   it('closes the gap when an item unmounts', () => {
     const { elementsRef, rerender } = setup([{ name: 'Apple' }, { name: 'Banana' }, { name: 'Cherry' }]);
 

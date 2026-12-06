@@ -255,7 +255,7 @@ export default {
     },
     'Menu.Clear': {
       description:
-        'Empties `Menu.Input` and keeps focus in it. Rendered only while the input has text, as a small ghost `Button` with an X. Name it with `aria-label`.',
+        "Empties `Menu.Input` and keeps focus in it. Stays mounted while the input is empty, hidden and marked `data-empty`, so the menu keeps its width. A transparent `Button` with an X, out of the tab order, with the default `aria-label` 'Clear'.",
       slot: 'cl-menu-clear',
     },
     'Menu.List': {

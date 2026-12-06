@@ -23,7 +23,7 @@ export const MenuClear = React.forwardRef<HTMLButtonElement, MenuClearProps>(fun
     type: 'button',
     tabIndex: -1,
     'aria-label': 'Clear',
-    onPointerDown(event: React.PointerEvent<HTMLButtonElement>) {
+    onMouseDown(event: React.MouseEvent<HTMLButtonElement>) {
       event.preventDefault();
     },
     onClick() {

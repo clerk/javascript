@@ -77,16 +77,43 @@ interface MenuBaseProps {
    * @default false
    */
   openOnHover?: boolean;
-  /**
-   * The text in `Menu.Input`. The menu clears it once it has closed.
-   */
+  /** The text in `Menu.Input`. The menu clears it once it has closed. */
   inputValue?: string;
-  /**
-   * @default ''
-   */
+  /** @default '' */
   defaultInputValue?: string;
   onInputValueChange?: (value: string) => void;
   children: ReactNode;
+}
+
+function useHoverLock(open: boolean, isNested: boolean) {
+  const [hoverEnabled, setHoverEnabled] = useState(true);
+  if (!open && !hoverEnabled) {
+    setHoverEnabled(true);
+  }
+  const hoverLock = useMemo<ElementProps>(
+    () => ({
+      floating: {
+        onMouseMove() {
+          if (isNested) {
+            setHoverEnabled(false);
+          }
+        },
+        onClick() {
+          setHoverEnabled(false);
+        },
+      },
+    }),
+    [isNested],
+  );
+  return { hoverEnabled, hoverLock };
+}
+
+function useHighlightBestMatch(inputValue: string, open: boolean, setActiveIndex: (index: number | null) => void) {
+  const [queriedValue, setQueriedValue] = useState(inputValue);
+  if (queriedValue !== inputValue) {
+    setQueriedValue(inputValue);
+    setActiveIndex(open ? 0 : null);
+  }
 }
 
 function MenuInner<Item>(props: MenuProps<Item>) {
@@ -111,11 +138,7 @@ function MenuInner<Item>(props: MenuProps<Item>) {
     props.defaultInputValue ?? '',
     props.onInputValueChange,
   );
-  const [queriedValue, setQueriedValue] = useState(inputValue);
-  if (queriedValue !== inputValue) {
-    setQueriedValue(inputValue);
-    setActiveIndex(0);
-  }
+  useHighlightBestMatch(inputValue, open, setActiveIndex);
   const [hasInput, setHasInput] = useState(false);
   const { items, itemToStringLabel, filteredItems: filteredItemsProp } = props;
   const filteredItems = useMemo(() => {
@@ -195,8 +218,9 @@ function MenuInner<Item>(props: MenuProps<Item>) {
     }
   }, [mounted, inputValue, setInputValue]);
 
+  const { hoverEnabled, hoverLock } = useHoverLock(open, isNested);
   const hover = useHover(floatingContext, {
-    enabled: isNested || openOnHover,
+    enabled: hoverEnabled && (isNested || openOnHover),
     delay: { open: 75 },
     mouseOnly: !isNested,
     handleClose: safePolygon({ blockPointerEvents: true }),
@@ -274,6 +298,7 @@ function MenuInner<Item>(props: MenuProps<Item>) {
 
   const { getReferenceProps, getFloatingProps, getItemProps } = useInteractions([
     hover,
+    hoverLock,
     click,
     mousePress,
     role,
@@ -306,14 +331,22 @@ function MenuInner<Item>(props: MenuProps<Item>) {
       }
     }
 
+    function onItemHover(event: { nodeId: string | undefined; target: Element }) {
+      if (event.nodeId === parentId && event.target !== refs.domReference.current) {
+        setOpen(false);
+      }
+    }
+
     tree.events.on('click', handleTreeClick);
     tree.events.on('menuopen', onSubMenuOpen);
+    tree.events.on('itemhover', onItemHover);
 
     return () => {
       tree.events.off('click', handleTreeClick);
       tree.events.off('menuopen', onSubMenuOpen);
+      tree.events.off('itemhover', onItemHover);
     };
-  }, [tree, nodeId, parentId, setOpen]);
+  }, [tree, nodeId, parentId, setOpen, refs]);
 
   useEffect(() => {
     if (open && tree) {
@@ -324,6 +357,7 @@ function MenuInner<Item>(props: MenuProps<Item>) {
   const contextValue = useMemo<MenuContextValue>(
     () => ({
       open,
+      nodeId,
       floatingContext,
       refs,
       floatingStyles,
@@ -359,6 +393,7 @@ function MenuInner<Item>(props: MenuProps<Item>) {
     }),
     [
       open,
+      nodeId,
       floatingContext,
       refs,
       floatingStyles,

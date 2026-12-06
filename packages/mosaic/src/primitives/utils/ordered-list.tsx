@@ -108,14 +108,7 @@ export function useOrderedListItem({ label }: { label?: string | null } = {}) {
 }
 
 function byDocumentPosition(a: HTMLElement, b: HTMLElement): number {
-  const position = a.compareDocumentPosition(b);
-  if (position & Node.DOCUMENT_POSITION_FOLLOWING || position & Node.DOCUMENT_POSITION_CONTAINED_BY) {
-    return -1;
-  }
-  if (position & Node.DOCUMENT_POSITION_PRECEDING || position & Node.DOCUMENT_POSITION_CONTAINS) {
-    return 1;
-  }
-  return 0;
+  return a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1;
 }
 
 function isSameOrder(a: readonly HTMLElement[], b: readonly HTMLElement[]): boolean {

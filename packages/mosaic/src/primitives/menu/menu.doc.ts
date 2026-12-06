@@ -56,7 +56,7 @@ export default {
     { do: false, text: 'Pass `id` to `Menu.Positioner`. The primitive owns it to pair the trigger’s `aria-controls`.' },
     {
       do: false,
-      text: 'Put `Menu.Input` in a submenu that opens on hover. A hover open leaves focus on the parent, so the input is never focused.',
+      text: 'Expect typing to filter a menu that opened on hover. A hover open leaves focus where it was, so the user clicks `Menu.Input` first.',
     },
     { do: false, text: 'Use it for arbitrary content or a form. Use `Popover` instead.' },
   ],
@@ -140,6 +140,13 @@ export default {
     'Menu.Clear': {
       description:
         'A `button` that empties `Menu.Input` and keeps focus in it. Rendered only while the input has text. Labelled "Clear" and left out of the tab order.',
+      props: {
+        keepMounted: {
+          type: 'boolean',
+          doc: 'Keeps it in the DOM while the input is empty, marked `data-empty`.',
+          default: 'false',
+        },
+      },
     },
     'Menu.Portal': {
       description: 'Portals its children while the menu is mounted.',

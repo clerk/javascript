@@ -1,4 +1,4 @@
-export const rankings = {
+const rankings = {
   none: 0,
   contains: 1,
   wordStartsWith: 2,
@@ -6,7 +6,7 @@ export const rankings = {
   equal: 4,
 } as const;
 
-export type Ranking = (typeof rankings)[keyof typeof rankings];
+type Ranking = (typeof rankings)[keyof typeof rankings];
 
 interface Searchable {
   text: string;
@@ -35,9 +35,6 @@ function toSearchable(value: string): Searchable {
 }
 
 function rank(value: string, needle: string): Ranking {
-  if (needle === '') {
-    return rankings.contains;
-  }
   const { text, wordStarts } = toSearchable(value);
   if (text === needle) {
     return rankings.equal;
@@ -58,10 +55,6 @@ function rank(value: string, needle: string): Ranking {
   return rankings.contains;
 }
 
-export function matchRank(value: string, query: string): Ranking {
-  return rank(value, toSearchable(query).text);
-}
-
 export function matchSorter<Item>(
   items: readonly Item[],
   query: string,
@@ -72,8 +65,8 @@ export function matchSorter<Item>(
     return items;
   }
   return items
-    .map((item, index) => ({ item, index, rank: Math.max(...keys(item).map(key => rank(key, needle))) }))
+    .map(item => ({ item, rank: Math.max(...keys(item).map(key => rank(key, needle))) }))
     .filter(entry => entry.rank > rankings.none)
-    .sort((a, b) => b.rank - a.rank || a.index - b.index)
+    .sort((a, b) => b.rank - a.rank)
     .map(entry => entry.item);
 }

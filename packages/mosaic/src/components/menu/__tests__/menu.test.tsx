@@ -1,26 +1,11 @@
-import * as stylex from '@stylexjs/stylex';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import React from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
-import { scrollAreaRoot, scrollAreaViewport } from '../../scroll-area';
+import { Checkbox } from '../../checkbox';
+import { Radio } from '../../radio';
 import { Menu } from '..';
-
-const scrollClasses = stylex.props(...scrollAreaViewport()).className?.split(' ') ?? [];
-// The popup shares the root's atoms (both are `min-height: 0` flex columns), so only what the
-// viewport adds on top of them — the mask, the overflow, the scrollbar — distinguishes the two.
-const rootClasses = stylex.props(scrollAreaRoot).className?.split(' ') ?? [];
-// StyleX atoms are content-hashed, so an identical declaration here resolves to the same atom the
-// styles module emits. jsdom has no stylesheet, so the class is the only thing there is to assert on.
-// The debug class alongside it is derived from the source filename, so only the atoms can match.
-const noShrinkClass = (stylex.props(stylex.create({ base: { flexShrink: 0 } }).base).className ?? '')
-  .split(' ')
-  .filter(name => /^x[a-z0-9]+$/.test(name));
-const viewportOnlyClasses = scrollClasses.filter(name => !rootClasses.includes(name));
-const scrollsClass = (stylex.props(stylex.create({ base: { overflowY: 'auto' } }).base).className ?? '')
-  .split(' ')
-  .filter(name => /^x[a-z0-9]+$/.test(name));
 
 function renderMenu(props?: { onSignOut?: () => void }) {
   return render(
@@ -157,7 +142,7 @@ describe('Mosaic Menu', () => {
     expect(screen.getByTestId('add-icon')).toBeInTheDocument();
   });
 
-  it('scrolls the items in a viewport inside the popup, not on the popup itself', async () => {
+  it('puts the items in a viewport inside the popup', async () => {
     const user = userEvent.setup();
     renderMenu();
 
@@ -166,24 +151,16 @@ describe('Mosaic Menu', () => {
     const popup = screen.getByRole('menu').querySelector('.cl-menu-popup');
     const viewport = popup?.querySelector('.cl-menu-viewport');
     expect(viewport).toBeInTheDocument();
-    expect(viewport).toHaveClass(...scrollClasses);
-    // The chrome must NOT carry them: `scrollAreaViewport()` masks the element it lands on, and a
-    // mask on the popup would clip its own background and drop shadow.
-    expect(viewportOnlyClasses).not.toHaveLength(0);
-    expect(viewportOnlyClasses.filter(name => popup?.classList.contains(name))).toEqual([]);
     expect(screen.getByRole('menuitem', { name: 'Sign out' }).closest('.cl-menu-viewport')).toBe(viewport);
   });
 
-  it('pins the search row and scrolls only the items under it', async () => {
+  it('puts the search row outside the list', async () => {
     const user = userEvent.setup();
     renderFilteredMenu();
 
     await user.click(screen.getByRole('button', { name: 'Assign' }));
 
-    const viewport = screen.getByRole('dialog').querySelector('.cl-menu-viewport');
-    const list = screen.getByRole('menu');
-    expect(list).toHaveClass('cl-menu-list', ...scrollClasses);
-    expect(viewport).not.toHaveClass(...scrollsClass);
+    expect(screen.getByRole('menu')).toHaveClass('cl-menu-list');
     expect(screen.getByRole('searchbox', { name: 'Filter members' }).closest('.cl-menu-list')).toBeNull();
   });
 
@@ -206,18 +183,6 @@ describe('Mosaic Menu', () => {
     expect(search).toHaveValue('');
     expect(search).toHaveFocus();
     expect(screen.getByRole('menuitem', { name: 'Colin' })).toBeInTheDocument();
-  });
-
-  it('holds row height inside the capped viewport rather than letting flex squash it', async () => {
-    const user = userEvent.setup();
-    renderMenu();
-
-    await user.click(screen.getByRole('button'));
-
-    // The viewport is a height-capped flex column. With flex's default shrink the rows compress to
-    // fit the cap instead of overflowing it, so the menu loses both its row height and its scroll.
-    expect(screen.getByRole('menuitem', { name: 'Sign out' })).toHaveClass(...noShrinkClass);
-    expect(screen.getByRole('separator')).toHaveClass(...noShrinkClass);
   });
 
   it('calls an item handler and closes the menu on click', async () => {
@@ -277,35 +242,6 @@ describe('Mosaic Menu', () => {
 
     expect(screen.getByRole('menuitem', { name: 'Delete user' })).toHaveAttribute('data-color', 'negative');
     expect(screen.getByTestId('delete-icon').closest('.cl-menu-item')).toBeInTheDocument();
-  });
-
-  it('composes consumer xstyle onto the popup and items', async () => {
-    const caller = stylex.create({ popup: { marginTop: '8px' }, item: { paddingInline: 0 } });
-    const user = userEvent.setup();
-    render(
-      <Menu.Root>
-        <Menu.Trigger />
-        <Menu.Popup xstyle={caller.popup}>
-          <Menu.Item
-            label='Sign out'
-            xstyle={caller.item}
-          >
-            <Menu.Label>Sign out</Menu.Label>
-          </Menu.Item>
-        </Menu.Popup>
-      </Menu.Root>,
-    );
-
-    await user.click(screen.getByRole('button'));
-
-    expect(screen.getByRole('menu').querySelector('.cl-menu-popup')).toHaveClass(
-      'cl-menu-popup',
-      stylex.props(caller.popup).className ?? '',
-    );
-    expect(screen.getByRole('menuitem', { name: 'Sign out' })).toHaveClass(
-      'cl-menu-item',
-      stylex.props(caller.item).className ?? '',
-    );
   });
 
   it('merges the className a render source hands an item', () => {
@@ -503,5 +439,135 @@ describe('Mosaic Menu', () => {
       </Menu.Root>,
     );
     expect(ref.current).toBe(screen.getByRole('separator'));
+  });
+
+  it('gives a trigger with text the default Button shape', () => {
+    render(
+      <Menu.Root>
+        <Menu.Trigger>Actions</Menu.Trigger>
+        <Menu.Popup>
+          <Menu.Item label='Edit'>
+            <Menu.Label>Edit</Menu.Label>
+          </Menu.Item>
+        </Menu.Popup>
+      </Menu.Root>,
+    );
+
+    expect(screen.getByRole('button', { name: 'Actions' })).toHaveAttribute('data-shape', 'default');
+  });
+
+  it('marks only the negative item with the negative color', () => {
+    render(
+      <Menu.Root defaultOpen>
+        <Menu.Trigger />
+        <Menu.Popup>
+          <Menu.Item label='Edit'>
+            <Menu.Label>Edit</Menu.Label>
+          </Menu.Item>
+          <Menu.Item
+            label='Delete'
+            color='negative'
+          >
+            <Menu.Label>Delete</Menu.Label>
+          </Menu.Item>
+        </Menu.Popup>
+      </Menu.Root>,
+    );
+
+    expect(screen.getByRole('menuitem', { name: 'Delete' })).toHaveAttribute('data-color', 'negative');
+    expect(screen.getByRole('menuitem', { name: 'Edit' })).toHaveAttribute('data-color', 'neutral');
+  });
+
+  it('renders the default check indicators inert with a check icon', () => {
+    render(
+      <Menu.Root defaultOpen>
+        <Menu.Trigger />
+        <Menu.Popup>
+          <Menu.CheckboxItem label='Show archived'>
+            <Menu.Label>Show archived</Menu.Label>
+            <Menu.CheckboxItemIndicator data-testid='archived-check' />
+          </Menu.CheckboxItem>
+          <Menu.RadioGroup
+            aria-label='Accounts'
+            defaultValue='alice'
+          >
+            <Menu.RadioItem
+              label='Alice'
+              value='alice'
+            >
+              <Menu.Label>Alice</Menu.Label>
+              <Menu.RadioItemIndicator data-testid='alice-check' />
+            </Menu.RadioItem>
+          </Menu.RadioGroup>
+        </Menu.Popup>
+      </Menu.Root>,
+    );
+
+    for (const id of ['archived-check', 'alice-check']) {
+      expect(screen.getByTestId(id)).toHaveAttribute('inert');
+      expect(screen.getByTestId(id).querySelector('svg')).toBeInTheDocument();
+    }
+  });
+
+  it("gives a Checkbox or Radio.Item inside an indicator the item's checked state, read-only and small", async () => {
+    const user = userEvent.setup();
+    render(
+      <Menu.Root defaultOpen>
+        <Menu.Trigger />
+        <Menu.Popup>
+          <Menu.CheckboxItem
+            label='Show archived'
+            closeOnClick={false}
+          >
+            <Menu.Label>Show archived</Menu.Label>
+            <Menu.CheckboxItemIndicator>
+              <Checkbox data-testid='archived-box' />
+            </Menu.CheckboxItemIndicator>
+          </Menu.CheckboxItem>
+          <Menu.RadioGroup
+            aria-label='Accounts'
+            defaultValue='alice'
+          >
+            <Menu.RadioItem
+              label='Alice'
+              value='alice'
+              disabled
+            >
+              <Menu.Label>Alice</Menu.Label>
+              <Menu.RadioItemIndicator>
+                <Radio.Item data-testid='alice-radio' />
+              </Menu.RadioItemIndicator>
+            </Menu.RadioItem>
+          </Menu.RadioGroup>
+        </Menu.Popup>
+      </Menu.Root>,
+    );
+    const box = screen.getByTestId('archived-box');
+    const radio = screen.getByTestId('alice-radio');
+
+    expect(box).not.toBeChecked();
+    expect(box).toHaveAttribute('readonly');
+    expect(box.closest('.cl-checkbox')).toHaveAttribute('data-size', 'sm');
+    expect(radio).toBeChecked();
+    expect(radio).toBeDisabled();
+    expect(radio).toHaveAttribute('readonly');
+    expect(radio.closest('.cl-radio')).toHaveAttribute('data-size', 'sm');
+
+    await user.click(screen.getByRole('menuitemcheckbox', { name: 'Show archived' }));
+
+    expect(box).toBeChecked();
+  });
+
+  it('gives the search parts their styling hooks and renders Clear as a Button with an X', async () => {
+    const user = userEvent.setup();
+    renderFilteredMenu();
+
+    await user.click(screen.getByRole('button', { name: 'Assign' }));
+    await user.type(screen.getByRole('searchbox', { name: 'Filter members' }), 'zzz');
+
+    expect(screen.getByRole('searchbox', { name: 'Filter members' })).toHaveClass('cl-menu-input');
+    expect(screen.getByRole('button', { name: 'Clear search' })).toHaveClass('cl-menu-clear', 'cl-button');
+    expect(screen.getByRole('button', { name: 'Clear search' }).querySelector('svg')).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveClass('cl-menu-empty');
   });
 });

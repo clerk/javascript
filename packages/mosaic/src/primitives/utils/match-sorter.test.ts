@@ -1,17 +1,37 @@
 import { describe, expect, it } from 'vitest';
 
-import { matchRank, matchSorter, rankings } from './match-sorter';
+import { matchSorter } from './match-sorter';
 
-describe('matchRank', () => {
-  it.each([
-    ['Edit', 'edit', rankings.equal],
-    ['Edit profile', 'edit', rankings.startsWith],
-    ['Read-only', 'only', rankings.wordStartsWith],
-    ['Café settings', 'sett', rankings.wordStartsWith],
-    ['Delete', 'let', rankings.contains],
-    ['Delete', 'edit', rankings.none],
-  ])('ranks %j against %j', (value, query, rank) => {
-    expect(matchRank(value, query)).toBe(rank);
+const byName = (name: string) => [name];
+
+describe('matchSorter', () => {
+  it('orders an exact label, then a prefix, then a word start, then a match anywhere', () => {
+    expect(matchSorter(['Delete', 'Read-only', 'Only child', 'Only', 'Edit'], 'only', byName)).toEqual([
+      'Only',
+      'Only child',
+      'Read-only',
+    ]);
+    expect(matchSorter(['Delete', 'Edit profile', 'Credit', 'Café settings', 'Edit'], 'edit', byName)).toEqual([
+      'Edit',
+      'Edit profile',
+      'Credit',
+    ]);
+    expect(matchSorter(['Toilet', 'Let it be', 'Delete', 'Inlet'], 'let', byName)).toEqual([
+      'Let it be',
+      'Toilet',
+      'Delete',
+      'Inlet',
+    ]);
+  });
+
+  it('ranks a later word start above a match inside an earlier word', () => {
+    expect(matchSorter(['Settled', 'Café settings'], 'sett', byName)).toEqual(['Settled', 'Café settings']);
+    expect(matchSorter(['Bassett', 'Café settings'], 'sett', byName)).toEqual(['Café settings', 'Bassett']);
+    expect(matchSorter(['Settle sett', 'Ossett settings'], 'sett', byName)).toEqual(['Settle sett', 'Ossett settings']);
+  });
+
+  it('leaves out items that do not match', () => {
+    expect(matchSorter(['Delete', 'Rename'], 'edit', byName)).toEqual([]);
   });
 
   it.each([
@@ -22,16 +42,10 @@ describe('matchRank', () => {
     ['ignores spaces', 'Read-only', 'read only'],
     ['matches a final sigma to a sigma', 'ΟΔΟΣ', 'οδοσ'],
     ['matches ß to ss', 'Straße', 'strasse'],
-  ])('%s', (_, value, query) => {
-    expect(matchRank(value, query)).toBe(rankings.equal);
+  ])('%s, ranking it as an exact label', (_, value, query) => {
+    expect(matchSorter([`${value} extra`, value], query, byName)).toEqual([value, `${value} extra`]);
   });
 
-  it('matches every value for a query with no letters', () => {
-    expect(matchRank('Edit', ' - ')).not.toBe(rankings.none);
-  });
-});
-
-describe('matchSorter', () => {
   const countries = [
     { name: 'Australia', iso: 'au', code: '61' },
     { name: 'Belarus', iso: 'by', code: '375' },
@@ -40,8 +54,11 @@ describe('matchSorter', () => {
   ];
   const keys = (country: (typeof countries)[number]) => [country.name, country.iso, `+${country.code}`];
 
-  it('returns every item in its order for an empty query', () => {
-    expect(matchSorter(countries, '  ', keys)).toBe(countries);
+  it.each([
+    ['an empty query', ''],
+    ['a query with no letters', ' - '],
+  ])('returns every item in its order for %s', (_, query) => {
+    expect(matchSorter(countries, query, keys)).toBe(countries);
   });
 
   it('orders matches by rank, best key first, keeping the original order within a rank', () => {

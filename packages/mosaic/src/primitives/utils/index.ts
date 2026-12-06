@@ -5,7 +5,7 @@ export { isHoverOpen, isKeyboardEvent, isKeyboardOpen } from './interaction-moda
 export { guardKeyboardFocus } from './keyboard-focus';
 export { acquireKeyboardInset, measureKeyboardInset } from './keyboard-inset';
 export { guardKeyboardTouch } from './keyboard-touch';
-export { matchRank, matchSorter, type Ranking, rankings } from './match-sorter';
+export { matchSorter } from './match-sorter';
 export { isIOS } from './platform';
 export { resolveSideOffset, type SideOffset } from './side-offset';
 export { unwrapLazyElement } from './unwrap-lazy-element';

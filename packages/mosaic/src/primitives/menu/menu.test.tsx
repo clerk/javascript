@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -186,6 +186,22 @@ describe('Menu', () => {
       await user.click(screen.getByText('Actions'));
       expect(onOpenChange).toHaveBeenCalledWith(true);
     });
+    it('renders nothing into a portal while closed', () => {
+      render(
+        <Menu.Root>
+          <Menu.Trigger>Actions</Menu.Trigger>
+          <Menu.Portal>
+            <Menu.Positioner>
+              <Menu.Popup>
+                <Menu.Item label='Cut'>Cut</Menu.Item>
+              </Menu.Popup>
+            </Menu.Positioner>
+          </Menu.Portal>
+        </Menu.Root>,
+      );
+
+      expect(document.body.childElementCount).toBe(1);
+    });
   });
 
   describe('item interaction', () => {
@@ -215,7 +231,33 @@ describe('Menu', () => {
       expect(onClick).toHaveBeenCalledTimes(1);
     });
 
-    it('items are buttons with role=menuitem', async () => {
+    it('items are buttons with role=menuitem that never submit a surrounding form', async () => {
+      const user = userEvent.setup();
+      const onSubmit = vi.fn((event: React.FormEvent) => event.preventDefault());
+      render(
+        <form onSubmit={onSubmit}>
+          <Menu.Root>
+            <Menu.Trigger>Actions</Menu.Trigger>
+            <Menu.Positioner>
+              <Menu.Popup>
+                <Menu.Item label='Cut'>Cut</Menu.Item>
+              </Menu.Popup>
+            </Menu.Positioner>
+          </Menu.Root>
+        </form>,
+      );
+
+      await user.click(screen.getByText('Actions'));
+      const item = screen.getByText('Cut');
+      expect(item.tagName).toBe('BUTTON');
+      expect(item).toHaveAttribute('role', 'menuitem');
+
+      await user.click(item);
+
+      expect(onSubmit).not.toHaveBeenCalled();
+    });
+
+    it('typeaheads by the label rather than the text, and skips disabled items', async () => {
       const user = userEvent.setup();
       render(
         <Menu.Root>
@@ -223,16 +265,23 @@ describe('Menu', () => {
           <Menu.Positioner>
             <Menu.Popup>
               <Menu.Item label='Cut'>Cut</Menu.Item>
+              <Menu.Item
+                label='Rename'
+                disabled
+              >
+                Rename
+              </Menu.Item>
+              <Menu.Item label='Redo'>Edit again</Menu.Item>
             </Menu.Popup>
           </Menu.Positioner>
         </Menu.Root>,
       );
-
       await user.click(screen.getByText('Actions'));
+      await user.keyboard('{ArrowDown}');
 
-      const item = screen.getByText('Cut');
-      expect(item.tagName).toBe('BUTTON');
-      expect(item).toHaveAttribute('role', 'menuitem');
+      await user.keyboard('r');
+
+      expect(screen.getByRole('menuitem', { name: 'Edit again' })).toHaveFocus();
     });
   });
 
@@ -352,7 +401,7 @@ describe('Menu', () => {
     it('checks one radio item in its group and keeps the menu open', async () => {
       const onValueChange = vi.fn();
       const user = await open(<Checkable onValueChange={onValueChange} />);
-      expect(screen.getByRole('group', { name: 'Sort' })).toBeInTheDocument();
+      expect(screen.getByRole('group', { name: 'Sort' })).not.toHaveAttribute('aria-disabled');
       const name = screen.getByRole('menuitemradio', { name: 'Name' });
       const date = screen.getByRole('menuitemradio', { name: 'Date' });
       expect(name).toHaveAttribute('aria-checked', 'true');
@@ -362,7 +411,9 @@ describe('Menu', () => {
 
       expect(onValueChange).toHaveBeenCalledWith('date');
       expect(date).toHaveAttribute('aria-checked', 'true');
+      expect(date).toHaveAttribute('data-checked', '');
       expect(name).toHaveAttribute('aria-checked', 'false');
+      expect(name).toHaveAttribute('data-unchecked', '');
       expect(screen.getByRole('menu')).toBeInTheDocument();
     });
 
@@ -390,6 +441,7 @@ describe('Menu', () => {
       const date = screen.getByRole('menuitemradio', { name: 'Date' });
       expect(archived).toHaveAttribute('aria-disabled', 'true');
       expect(date).toHaveAttribute('aria-disabled', 'true');
+      expect(screen.getByRole('group', { name: 'Sort' })).toHaveAttribute('aria-disabled', 'true');
 
       await user.click(archived);
       await user.click(date);
@@ -453,6 +505,8 @@ describe('Menu', () => {
 
       expect(screen.getByTestId('archived-indicator')).toHaveTextContent('off');
       expect(screen.getByTestId('name-indicator')).toHaveTextContent('disabled');
+      expect(screen.getByTestId('name-indicator')).toHaveAttribute('data-disabled', '');
+      expect(screen.getByTestId('archived-indicator')).not.toHaveAttribute('data-disabled');
 
       await user.click(screen.getByRole('menuitemcheckbox', { name: 'Archived' }));
 
@@ -474,6 +528,9 @@ describe('Menu', () => {
 
     it('throws when an indicator or radio item is used outside its owner', () => {
       vi.spyOn(console, 'error').mockImplementation(() => undefined);
+      expect(() => render(<Menu.Item label='Edit'>Edit</Menu.Item>)).toThrow(
+        'Menu compound components must be used within <Menu>',
+      );
       expect(() => render(<Menu.CheckboxItemIndicator />)).toThrow('must be used within <Menu.CheckboxItem>');
       expect(() => render(<Menu.RadioItemIndicator />)).toThrow('must be used within <Menu.RadioItem>');
       expect(() =>
@@ -1108,6 +1165,319 @@ describe('Menu', () => {
       expect(screen.getByText('Share')).toHaveAttribute('data-closed', '');
       expect(screen.getByText('Actions')).toHaveAttribute('data-open', '');
     });
+
+    describe('opened by hover', () => {
+      function renderHoverSubmenu() {
+        render(
+          <>
+            <button type='button'>Elsewhere</button>
+            <Menu.Root>
+              <Menu.Trigger>Actions</Menu.Trigger>
+              <Menu.Positioner>
+                <Menu.Popup>
+                  <Menu.Item label='Cut'>Cut</Menu.Item>
+                  <Menu.Root>
+                    <Menu.Trigger>Share</Menu.Trigger>
+                    <Menu.Positioner>
+                      <Menu.Popup data-testid='share-popup'>
+                        <Menu.Item label='Email'>Email</Menu.Item>
+                      </Menu.Popup>
+                    </Menu.Positioner>
+                  </Menu.Root>
+                  <Menu.Root>
+                    <Menu.Trigger>Move</Menu.Trigger>
+                    <Menu.Positioner>
+                      <Menu.Popup>
+                        <Menu.Item label='Archive'>Archive</Menu.Item>
+                      </Menu.Popup>
+                    </Menu.Positioner>
+                  </Menu.Root>
+                </Menu.Popup>
+              </Menu.Positioner>
+            </Menu.Root>
+          </>,
+        );
+      }
+
+      async function hoverOpenShare(user: ReturnType<typeof userEvent.setup>) {
+        await user.click(screen.getByText('Actions'));
+        await user.hover(screen.getByText('Share'));
+        await screen.findByText('Email');
+      }
+
+      it('stays open when the mouse leaves after moving inside it', async () => {
+        const user = userEvent.setup();
+        renderHoverSubmenu();
+        await hoverOpenShare(user);
+
+        fireEvent.mouseMove(screen.getByTestId('share-popup'));
+        await user.pointer({ target: screen.getByText('Elsewhere') });
+
+        expect(screen.getByText('Share')).toHaveAttribute('data-open', '');
+      });
+
+      it('closes when another item in its parent is hovered after moving inside it', async () => {
+        const user = userEvent.setup();
+        renderHoverSubmenu();
+        await hoverOpenShare(user);
+
+        fireEvent.mouseMove(screen.getByTestId('share-popup'));
+        await user.hover(screen.getByText('Cut'));
+
+        expect(screen.getByText('Share')).toHaveAttribute('data-closed', '');
+        expect(screen.getByText('Actions')).toHaveAttribute('data-open', '');
+      });
+
+      it('closes when a sibling submenu opens without being hovered', async () => {
+        const user = userEvent.setup();
+        function Siblings({ moveOpen }: { moveOpen: boolean }) {
+          return (
+            <Menu.Root>
+              <Menu.Trigger>Actions</Menu.Trigger>
+              <Menu.Positioner>
+                <Menu.Popup>
+                  <Menu.Root>
+                    <Menu.Trigger>Share</Menu.Trigger>
+                    <Menu.Positioner>
+                      <Menu.Popup>
+                        <Menu.Item label='Email'>Email</Menu.Item>
+                      </Menu.Popup>
+                    </Menu.Positioner>
+                  </Menu.Root>
+                  <Menu.Root open={moveOpen}>
+                    <Menu.Trigger>Move</Menu.Trigger>
+                    <Menu.Positioner>
+                      <Menu.Popup>
+                        <Menu.Item label='Archive'>Archive</Menu.Item>
+                      </Menu.Popup>
+                    </Menu.Positioner>
+                  </Menu.Root>
+                </Menu.Popup>
+              </Menu.Positioner>
+            </Menu.Root>
+          );
+        }
+        const { rerender } = render(<Siblings moveOpen={false} />);
+        await user.click(screen.getByText('Actions'));
+        await user.hover(screen.getByText('Share'));
+        await screen.findByText('Email');
+
+        rerender(<Siblings moveOpen />);
+
+        expect(await screen.findByText('Archive')).toBeInTheDocument();
+        await waitFor(() => expect(screen.queryByText('Email')).not.toBeInTheDocument());
+      });
+
+      it('closes when a sibling submenu trigger is hovered after moving inside it', async () => {
+        const user = userEvent.setup();
+        renderHoverSubmenu();
+        await hoverOpenShare(user);
+
+        fireEvent.mouseMove(screen.getByTestId('share-popup'));
+        await user.hover(screen.getByText('Move'));
+
+        expect(screen.getByText('Share')).toHaveAttribute('data-closed', '');
+      });
+
+      it('highlights a submenu trigger on hover like any other item', async () => {
+        const user = userEvent.setup();
+        renderHoverSubmenu();
+        await user.click(screen.getByText('Actions'));
+
+        await user.hover(screen.getByText('Share'));
+
+        expect(screen.getByText('Share')).toHaveFocus();
+        expect(screen.getByText('Share')).toHaveAttribute('tabindex', '0');
+      });
+
+      it('stays open when its own trigger is hovered again after moving inside it', async () => {
+        const user = userEvent.setup();
+        renderHoverSubmenu();
+        await hoverOpenShare(user);
+
+        fireEvent.mouseMove(screen.getByTestId('share-popup'));
+        await user.hover(screen.getByText('Share'));
+
+        expect(screen.getByText('Share')).toHaveAttribute('data-open', '');
+      });
+
+      it('closes on mouse leave again once it has been closed and reopened', async () => {
+        const user = userEvent.setup();
+        renderHoverSubmenu();
+        await hoverOpenShare(user);
+        fireEvent.mouseMove(screen.getByTestId('share-popup'));
+        await user.hover(screen.getByText('Cut'));
+        expect(screen.getByText('Share')).toHaveAttribute('data-closed', '');
+
+        await user.hover(screen.getByText('Share'));
+        await screen.findByText('Email');
+        await user.pointer({ target: screen.getByText('Elsewhere') });
+
+        expect(screen.getByText('Share')).toHaveAttribute('data-closed', '');
+      });
+    });
+  });
+
+  describe('pressing the trigger', () => {
+    function renderMenu(props: Partial<React.ComponentProps<typeof Menu.Root>> = {}) {
+      return render(
+        <Menu.Root {...props}>
+          <Menu.Trigger>Actions</Menu.Trigger>
+          <Menu.Positioner>
+            <Menu.Popup>
+              <Menu.Item label='Cut'>Cut</Menu.Item>
+            </Menu.Popup>
+          </Menu.Positioner>
+        </Menu.Root>,
+      );
+    }
+
+    function press(element: Element, pointerType: string, button = 0) {
+      fireEvent.pointerDown(element, { pointerType, button });
+      fireEvent.mouseDown(element, { button });
+    }
+
+    function nextFrame() {
+      return act(() => new Promise(resolve => requestAnimationFrame(resolve)));
+    }
+
+    it('opens on the frame after a mouse or pen press', async () => {
+      renderMenu();
+      const trigger = screen.getByRole('button', { name: 'Actions' });
+
+      press(trigger, 'pen');
+      expect(trigger).toHaveAttribute('data-closed', '');
+      await nextFrame();
+
+      expect(trigger).toHaveAttribute('data-open', '');
+    });
+
+    it('opens as soon as a touch press lands', () => {
+      renderMenu();
+      const trigger = screen.getByRole('button', { name: 'Actions' });
+
+      press(trigger, 'touch');
+
+      expect(trigger).toHaveAttribute('data-open', '');
+    });
+
+    it('closes on a second touch press', () => {
+      renderMenu();
+      const trigger = screen.getByRole('button', { name: 'Actions' });
+
+      press(trigger, 'touch');
+      press(trigger, 'touch');
+
+      expect(trigger).toHaveAttribute('data-closed', '');
+    });
+
+    it('ignores a press with any button but the main one', async () => {
+      renderMenu();
+      const trigger = screen.getByRole('button', { name: 'Actions' });
+
+      press(trigger, 'mouse', 2);
+      await nextFrame();
+
+      expect(trigger).toHaveAttribute('data-closed', '');
+    });
+
+    it('stays closed when pressed twice before it opens', async () => {
+      renderMenu();
+      const trigger = screen.getByRole('button', { name: 'Actions' });
+
+      press(trigger, 'mouse');
+      press(trigger, 'mouse');
+      await nextFrame();
+
+      expect(trigger).toHaveAttribute('data-closed', '');
+    });
+
+    it('does not open once it unmounts during a press', async () => {
+      const onOpenChange = vi.fn();
+      const { unmount } = renderMenu({ onOpenChange });
+
+      press(screen.getByRole('button', { name: 'Actions' }), 'mouse');
+      unmount();
+      await nextFrame();
+
+      expect(onOpenChange).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('sibling submenus', () => {
+    function renderSiblings(shareOpen = false) {
+      render(
+        <>
+          <button type='button'>Elsewhere</button>
+          <Menu.Root defaultOpen>
+            <Menu.Trigger>Actions</Menu.Trigger>
+            <Menu.Positioner>
+              <Menu.Popup>
+                <Menu.Root defaultOpen={shareOpen}>
+                  <Menu.Trigger>Share</Menu.Trigger>
+                  <Menu.Positioner>
+                    <Menu.Popup>
+                      <Menu.Item label='Email'>Email</Menu.Item>
+                    </Menu.Popup>
+                  </Menu.Positioner>
+                </Menu.Root>
+                <Menu.Root>
+                  <Menu.Trigger>Move</Menu.Trigger>
+                  <Menu.Positioner>
+                    <Menu.Popup>
+                      <Menu.Item label='Archive'>Archive</Menu.Item>
+                    </Menu.Popup>
+                  </Menu.Positioner>
+                </Menu.Root>
+              </Menu.Popup>
+            </Menu.Positioner>
+          </Menu.Root>
+        </>,
+      );
+    }
+
+    function tap(element: Element) {
+      fireEvent.pointerDown(element, { pointerType: 'touch' });
+      fireEvent.mouseDown(element);
+    }
+
+    it('keeps a submenu that starts open while its siblings stay closed', () => {
+      renderSiblings(true);
+
+      expect(screen.getByRole('menuitem', { name: 'Share' })).toHaveAttribute('data-open', '');
+    });
+
+    it('closes an open submenu when a sibling opens', async () => {
+      renderSiblings();
+      tap(screen.getByRole('menuitem', { name: 'Share' }));
+      await screen.findByText('Email');
+
+      tap(screen.getByRole('menuitem', { name: 'Move' }));
+      await screen.findByText('Archive');
+
+      expect(screen.getByRole('menuitem', { name: 'Share' })).toHaveAttribute('data-closed', '');
+    });
+
+    it('keeps a submenu open on a second tap of its trigger', async () => {
+      renderSiblings();
+      const share = screen.getByRole('menuitem', { name: 'Share' });
+      tap(share);
+      await screen.findByText('Email');
+
+      tap(share);
+
+      expect(share).toHaveAttribute('data-open', '');
+    });
+
+    it('closes every menu on a press outside them', async () => {
+      const user = userEvent.setup();
+      renderSiblings(true);
+
+      await user.click(screen.getByRole('button', { name: 'Elsewhere' }));
+
+      expect(screen.queryByText('Email')).toBeNull();
+      expect(screen.getByRole('button', { name: 'Actions' })).toHaveAttribute('data-closed', '');
+    });
   });
 
   describe('inside a popover', () => {
@@ -1352,6 +1722,58 @@ describe('Menu', () => {
       await new Promise(r => requestAnimationFrame(r));
 
       expect(document.activeElement).toBe(screen.getByText('Cut'));
+    });
+
+    it('waits before opening on hover', () => {
+      vi.useFakeTimers();
+      try {
+        renderHoverMenu();
+        const trigger = screen.getByText('Actions');
+
+        fireEvent.pointerEnter(trigger, { pointerType: 'mouse' });
+        fireEvent.mouseMove(trigger);
+        expect(trigger).toHaveAttribute('data-closed', '');
+        act(() => {
+          vi.runAllTimers();
+        });
+
+        expect(trigger).toHaveAttribute('data-open', '');
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it('does not open when a touch passes over the trigger', () => {
+      vi.useFakeTimers();
+      try {
+        renderHoverMenu();
+        const trigger = screen.getByText('Actions');
+
+        fireEvent.pointerEnter(trigger, { pointerType: 'touch' });
+        fireEvent.mouseMove(trigger);
+        act(() => {
+          vi.runAllTimers();
+        });
+
+        expect(trigger).toHaveAttribute('data-closed', '');
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it('stays open when the mouse leaves after a click inside the menu', async () => {
+      const user = userEvent.setup();
+      renderHoverMenu();
+      place(screen.getByText('Actions'), 0, 0, 100, 20);
+      await user.pointer({ target: screen.getByText('Actions'), coords: { clientX: 50, clientY: 10 } });
+      await screen.findByText('Cut');
+      place(positionerOf('Cut'), 0, 24, 160, 100);
+      await user.pointer({ target: document.documentElement, coords: { clientX: 50, clientY: 22 } });
+
+      fireEvent.click(screen.getByTestId('menu-positioner'));
+      await user.pointer({ target: screen.getByText('Elsewhere'), coords: { clientX: 400, clientY: 400 } });
+
+      expect(screen.getByText('Actions')).toHaveAttribute('data-open', '');
     });
 
     it('opens on a tap', async () => {
@@ -1887,6 +2309,21 @@ describe('Menu', () => {
       expect(screen.getByRole('menuitem', { name: 'Edit' })).toHaveAttribute('data-active', '');
     });
 
+    it('highlights nothing when reopened by a click after a query was cleared on close', async () => {
+      const user = userEvent.setup();
+      render(<FilteredMenu />);
+      const trigger = screen.getByRole('button', { name: 'Actions' });
+      await user.click(trigger);
+      await user.keyboard('e{Escape}');
+      await waitFor(() => expect(screen.queryByRole('searchbox')).not.toBeInTheDocument());
+
+      await user.click(trigger);
+
+      expect(await screen.findByRole('searchbox')).toHaveValue('');
+      expect(screen.getAllByRole('menuitem').filter(item => item.hasAttribute('data-active'))).toEqual([]);
+      expect(input()).not.toHaveAttribute('aria-activedescendant');
+    });
+
     it('highlights the best match whenever the query changes', async () => {
       const user = userEvent.setup();
       render(<FilteredMenu />);
@@ -1966,6 +2403,17 @@ describe('Menu', () => {
       });
     });
 
+    it('keeps aria-activedescendant on the input only', async () => {
+      const user = userEvent.setup();
+      render(<FilteredMenu />);
+      await openWithKeyboard(user);
+
+      await user.keyboard('{ArrowDown}');
+
+      expect(input()).toHaveAttribute('aria-activedescendant');
+      expect(document.querySelectorAll('[aria-activedescendant]')).toHaveLength(1);
+    });
+
     it('shows Empty as a polite status only when nothing matches', async () => {
       const user = userEvent.setup();
       render(<FilteredMenu />);
@@ -1973,6 +2421,7 @@ describe('Menu', () => {
 
       const status = screen.getByRole('status');
       expect(status).toHaveAttribute('aria-live', 'polite');
+      expect(status).toHaveAttribute('aria-atomic', 'true');
       expect(status).not.toHaveTextContent('No actions found');
 
       await user.keyboard('zzz');
@@ -1993,6 +2442,31 @@ describe('Menu', () => {
       expect(itemNames()).toEqual(['Edit', 'Café settings', 'Delete']);
     });
 
+    it('keeps Clear out of the tab order, out of form submits, and from taking focus on press', async () => {
+      const user = userEvent.setup();
+      render(<FilteredMenu />);
+      await openWithKeyboard(user);
+      await user.keyboard('del');
+      const clear = screen.getByRole('button', { name: 'Clear' });
+
+      expect(clear).toHaveAttribute('type', 'button');
+      expect(clear).toHaveAttribute('tabindex', '-1');
+      expect(fireEvent.mouseDown(clear)).toBe(false);
+    });
+
+    it('moves focus back to the input when Clear is pressed while it has focus', async () => {
+      const user = userEvent.setup();
+      render(<FilteredMenu />);
+      await openWithKeyboard(user);
+      await user.keyboard('del');
+      const clear = screen.getByRole('button', { name: 'Clear' });
+
+      act(() => clear.focus());
+      fireEvent.click(clear);
+
+      expect(input()).toHaveFocus();
+    });
+
     it('keeps Clear mounted with keepMounted, marked data-empty while the input has no text', async () => {
       const user = userEvent.setup();
       render(<FilteredMenu keepClearMounted />);
@@ -2008,6 +2482,17 @@ describe('Menu', () => {
       expect(clear).toHaveAttribute('data-empty', '');
       expect(input()).toHaveValue('');
       expect(input()).toHaveFocus();
+    });
+
+    it('does not report an unchanged empty query when the menu closes', async () => {
+      const user = userEvent.setup();
+      const onInputValueChange = vi.fn();
+      render(<FilteredMenu onInputValueChange={onInputValueChange} />);
+      await openWithKeyboard(user);
+
+      await user.keyboard('{Escape}');
+
+      expect(onInputValueChange).not.toHaveBeenCalled();
     });
 
     it('resets the query after the menu closes', async () => {
@@ -2165,6 +2650,173 @@ describe('Menu', () => {
       expect(screen.getByRole('menuitem', { name: 'Share' })).toHaveFocus();
     });
 
+    describe('input keys', () => {
+      function SearchableWithSubmenu() {
+        return (
+          <Menu.Root>
+            <Menu.Trigger>Actions</Menu.Trigger>
+            <Menu.Positioner>
+              <Menu.Popup>
+                <Menu.Input aria-label='Filter actions' />
+                <Menu.List>
+                  <Menu.Item label='Edit'>Edit</Menu.Item>
+                  <Menu.Root>
+                    <Menu.Trigger>Share</Menu.Trigger>
+                    <Menu.Positioner>
+                      <Menu.Popup>
+                        <Menu.Item label='Email'>Email</Menu.Item>
+                      </Menu.Popup>
+                    </Menu.Positioner>
+                  </Menu.Root>
+                </Menu.List>
+              </Menu.Popup>
+            </Menu.Positioner>
+          </Menu.Root>
+        );
+      }
+
+      it('names the search dialog after its trigger, following the trigger id as it changes', async () => {
+        const user = userEvent.setup();
+        function Labelled({ triggerId }: { triggerId?: string }) {
+          return (
+            <Menu.Root>
+              <Menu.Trigger id={triggerId}>Actions</Menu.Trigger>
+              <Menu.Positioner>
+                <Menu.Popup>
+                  <Menu.Input aria-label='Filter actions' />
+                  <Menu.List>
+                    <Menu.Item label='Edit'>Edit</Menu.Item>
+                  </Menu.List>
+                </Menu.Popup>
+              </Menu.Positioner>
+            </Menu.Root>
+          );
+        }
+        const { rerender } = render(<Labelled triggerId='first' />);
+        await user.click(screen.getByRole('button', { name: 'Actions' }));
+        expect(screen.getByRole('dialog', { name: 'Actions' })).toHaveAttribute('aria-labelledby', 'first');
+
+        rerender(<Labelled triggerId='second' />);
+        expect(screen.getByRole('dialog', { name: 'Actions' })).toHaveAttribute('aria-labelledby', 'second');
+
+        rerender(<Labelled />);
+        const trigger = screen.getByRole('button', { name: 'Actions' });
+        expect(trigger.id).not.toBe('second');
+        expect(screen.getByRole('dialog', { name: 'Actions' })).toHaveAttribute('aria-labelledby', trigger.id);
+      });
+
+      it('turns off browser autocomplete and spellcheck on a text input', async () => {
+        const user = userEvent.setup();
+        render(<FilteredMenu />);
+        await openWithKeyboard(user);
+
+        expect(input()).toHaveAttribute('type', 'text');
+        expect(input()).toHaveAttribute('autocomplete', 'off');
+        expect(input()).toHaveAttribute('spellcheck', 'false');
+      });
+
+      it('ignores Enter while an IME composition is in progress', async () => {
+        const user = userEvent.setup();
+        const onEdit = vi.fn();
+        render(<FilteredMenu onEdit={onEdit} />);
+        await openWithKeyboard(user);
+        await user.keyboard('ed');
+
+        fireEvent.keyDown(input(), { key: 'Enter', isComposing: true });
+
+        expect(onEdit).not.toHaveBeenCalled();
+        expect(input()).toBeInTheDocument();
+      });
+
+      it('stays open on ArrowLeft with the caret at the start of a root menu search', async () => {
+        const user = userEvent.setup();
+        render(<FilteredMenu />);
+        await openWithKeyboard(user);
+
+        await user.keyboard('{ArrowLeft}');
+
+        expect(input()).toHaveFocus();
+      });
+
+      it('moves focus out of the menu on Tab', async () => {
+        const user = userEvent.setup();
+        render(
+          <>
+            <FilteredMenu />
+            <button type='button'>After</button>
+          </>,
+        );
+        await openWithKeyboard(user);
+
+        await user.keyboard('{Tab}');
+
+        expect(screen.getByRole('button', { name: 'After' })).toHaveFocus();
+      });
+
+      it('returns to a plain menu when the input unmounts', async () => {
+        const user = userEvent.setup();
+        function Toggle() {
+          const [searchable, setSearchable] = React.useState(true);
+          return (
+            <Menu.Root>
+              <Menu.Trigger>Actions</Menu.Trigger>
+              <Menu.Positioner>
+                <Menu.Popup>
+                  {searchable && <Menu.Input aria-label='Filter actions' />}
+                  <Menu.List>
+                    <Menu.Item
+                      label='Plain'
+                      closeOnClick={false}
+                      onClick={() => setSearchable(false)}
+                    >
+                      Plain
+                    </Menu.Item>
+                  </Menu.List>
+                </Menu.Popup>
+              </Menu.Positioner>
+            </Menu.Root>
+          );
+        }
+        render(<Toggle />);
+        await openWithKeyboard(user);
+        expect(screen.getByRole('dialog')).toBeInTheDocument();
+
+        await user.keyboard('{ArrowDown}{Enter}');
+
+        expect(screen.queryByRole('searchbox')).toBeNull();
+        expect(screen.queryByRole('dialog')).toBeNull();
+        expect(screen.getByRole('menuitem', { name: 'Plain' })).toBeInTheDocument();
+      });
+
+      it('opens a highlighted submenu with the reading-direction arrow in RTL', async () => {
+        const user = userEvent.setup();
+        render(
+          <DirectionProvider direction='rtl'>
+            <SearchableWithSubmenu />
+          </DirectionProvider>,
+        );
+        await openWithKeyboard(user);
+        await user.keyboard('sha{ArrowDown}');
+
+        await user.keyboard('{ArrowLeft}');
+        await new Promise(r => requestAnimationFrame(r));
+
+        expect(screen.getByRole('menuitem', { name: 'Email' })).toBeInTheDocument();
+      });
+
+      it('keeps a highlighted submenu closed on ArrowRight while query text is selected', async () => {
+        const user = userEvent.setup();
+        render(<SearchableWithSubmenu />);
+        await openWithKeyboard(user);
+        await user.keyboard('sha{ArrowDown}');
+        input().setSelectionRange(0, 3);
+
+        await user.keyboard('{ArrowRight}');
+        await new Promise(r => requestAnimationFrame(r));
+
+        expect(screen.queryByRole('menuitem', { name: 'Email' })).toBeNull();
+      });
+    });
     describe('in a submenu', () => {
       const people = ['Colin', 'Zoë', 'Nikos'];
 
@@ -2277,6 +2929,76 @@ describe('Menu', () => {
 
         expect(screen.getByText('No people found')).toBeInTheDocument();
         expect(screen.getByRole('menuitem', { name: 'Edit' })).toBeInTheDocument();
+      });
+
+      it('moves the caret with ArrowLeft and closes only once the caret reaches the start', async () => {
+        const user = userEvent.setup();
+        render(<SubmenuFilter />);
+        await openSubmenuWithKeyboard(user);
+        await user.keyboard('co');
+
+        await user.keyboard('{ArrowLeft}{ArrowLeft}');
+        expect(submenuInput()).toHaveFocus();
+        expect(submenuInput()).toHaveProperty('selectionStart', 0);
+
+        await user.keyboard('{ArrowLeft}');
+        expect(screen.queryByRole('searchbox', { name: 'Filter people' })).toBeNull();
+        expect(screen.getByRole('menuitem', { name: 'Share' })).toHaveFocus();
+      });
+
+      it('keeps the submenu open on ArrowLeft while text from the start is selected', async () => {
+        const user = userEvent.setup();
+        render(<SubmenuFilter />);
+        await openSubmenuWithKeyboard(user);
+        await user.keyboard('co');
+        submenuInput().setSelectionRange(0, 2);
+
+        await user.keyboard('{ArrowLeft}');
+
+        expect(submenuInput()).toHaveFocus();
+      });
+
+      it('keeps every menu open when ArrowLeft moves the caret in a third-level search', async () => {
+        const user = userEvent.setup();
+        render(
+          <Menu.Root>
+            <Menu.Trigger>Actions</Menu.Trigger>
+            <Menu.Positioner>
+              <Menu.Popup>
+                <Menu.Root>
+                  <Menu.Trigger>Share</Menu.Trigger>
+                  <Menu.Positioner>
+                    <Menu.Popup>
+                      <Menu.Root>
+                        <Menu.Trigger>People</Menu.Trigger>
+                        <Menu.Positioner>
+                          <Menu.Popup>
+                            <Menu.Input aria-label='Filter people' />
+                            <Menu.List>
+                              <Menu.Item label='Colin'>Colin</Menu.Item>
+                            </Menu.List>
+                          </Menu.Popup>
+                        </Menu.Positioner>
+                      </Menu.Root>
+                    </Menu.Popup>
+                  </Menu.Positioner>
+                </Menu.Root>
+              </Menu.Popup>
+            </Menu.Positioner>
+          </Menu.Root>,
+        );
+        await openWithKeyboard(user);
+        await user.keyboard('{ArrowDown}{ArrowRight}');
+        await new Promise(r => requestAnimationFrame(r));
+        await user.keyboard('{ArrowRight}');
+        await new Promise(r => requestAnimationFrame(r));
+        expect(submenuInput()).toHaveFocus();
+
+        await user.keyboard('co{ArrowLeft}');
+
+        expect(submenuInput()).toHaveFocus();
+        expect(screen.getByRole('menuitem', { name: 'Share' })).toHaveAttribute('data-open', '');
+        expect(screen.getByRole('menuitem', { name: 'People' })).toHaveAttribute('data-open', '');
       });
     });
 

@@ -24,7 +24,6 @@ export const MenuPositioner = React.forwardRef<HTMLDivElement, MenuPositionerPro
       labelsRef,
       isNested,
       returnFocusRef,
-      setActiveIndex,
       hasInput,
       inputRef,
       touchPressRef,
@@ -33,28 +32,7 @@ export const MenuPositioner = React.forwardRef<HTMLDivElement, MenuPositionerPro
 
     const side = parsePlacement(placement).side;
 
-    const floatingProps = getFloatingProps({
-      onKeyDown(event: React.KeyboardEvent<HTMLElement>) {
-        if (event.key === 'Home' || event.key === 'End') {
-          event.preventDefault();
-          const items = elementsRef.current;
-          if (event.key === 'Home') {
-            const firstEnabled = items.findIndex(el => el != null && el.getAttribute('aria-disabled') !== 'true');
-            if (firstEnabled !== -1) {
-              setActiveIndex(firstEnabled);
-            }
-          } else {
-            for (let i = items.length - 1; i >= 0; i--) {
-              const item = items[i];
-              if (item != null && item.getAttribute('aria-disabled') !== 'true') {
-                setActiveIndex(i);
-                break;
-              }
-            }
-          }
-        }
-      },
-    });
+    const floatingProps = getFloatingProps();
 
     const ownProps = {
       ...(hasInput && { 'aria-labelledby': triggerId }),

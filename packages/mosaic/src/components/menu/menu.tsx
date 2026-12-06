@@ -430,7 +430,7 @@ export const MenuInput = React.forwardRef<HTMLInputElement, MenuInputProps>(func
 
 export type MenuClearProps = MosaicComponentProps<'button'>;
 
-/** Clears `Menu.Input`, shown only while it has text and holding its space while hidden so the menu keeps its width. Renders a transparent `Button` with an X by default. Name it with `aria-label`. */
+/** Clears `Menu.Input`. Stays mounted and hidden while empty, so the menu keeps its width. Has the default `aria-label` 'Clear'; pass a translated one. */
 export const MenuClear = React.forwardRef<HTMLButtonElement, MenuClearProps>(function MosaicMenuClear(
   { xstyle, render, children, ...rest },
   ref,

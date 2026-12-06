@@ -13,7 +13,6 @@ export const MenuList = React.forwardRef<HTMLDivElement, MenuListProps>(function
 
   const ownProps = {
     role: 'menu',
-    'aria-orientation': 'vertical',
   } satisfies DefaultProps<'div'>;
 
   const merged = mergeProps<'div'>(ownProps, otherProps);

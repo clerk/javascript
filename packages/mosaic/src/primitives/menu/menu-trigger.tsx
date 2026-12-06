@@ -1,5 +1,6 @@
 'use client';
 
+import { useFloatingTree } from '@floating-ui/react';
 import React, { useLayoutEffect } from 'react';
 
 import { type ComponentProps, type DefaultProps, mergeProps, useRender } from '../utils';
@@ -13,6 +14,7 @@ export const MenuTrigger = React.forwardRef<HTMLButtonElement, MenuTriggerProps>
   const { open, isNested, refs, getReferenceProps, parentContext, hasInput, triggerId, setTriggerId } =
     useMenuContext();
   const id = idProp ?? triggerId;
+  const tree = useFloatingTree();
   useLayoutEffect(() => {
     if (idProp == null) {
       return;
@@ -37,7 +39,14 @@ export const MenuTrigger = React.forwardRef<HTMLButtonElement, MenuTriggerProps>
   let referenceProps: Record<string, unknown>;
 
   if (isNested && parentContext) {
-    referenceProps = getReferenceProps(parentContext.getItemProps());
+    const parentNodeId = parentContext.nodeId;
+    referenceProps = getReferenceProps(
+      parentContext.getItemProps({
+        onMouseMove(event: React.MouseEvent<HTMLButtonElement>) {
+          tree?.events.emit('itemhover', { nodeId: parentNodeId, target: event.currentTarget });
+        },
+      }),
+    );
   } else {
     referenceProps = getReferenceProps();
   }

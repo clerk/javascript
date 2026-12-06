@@ -11,6 +11,7 @@ import type { TransitionProps } from '../hooks/use-transition';
 
 export interface MenuContextValue {
   open: boolean;
+  nodeId: string | undefined;
   floatingContext: FloatingContext;
   refs: ExtendedRefs<ReferenceType>;
   floatingStyles: CSSProperties;

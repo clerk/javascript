@@ -124,8 +124,6 @@ export const radioGroup = stylex.create({
   },
 });
 
-// The popup's viewport stops scrolling while the menu has a `Menu.Input`, so the search row stays put
-// and `Menu.List` scrolls the items under it.
 export const filteringViewport = stylex.create({
   base: {
     overflow: 'hidden',
@@ -145,8 +143,6 @@ export const list = stylex.create({
   },
 });
 
-// Lines up with the items under it: the icon box, gap and start padding match `listItem`'s media,
-// gap and inset plus item padding.
 export const search = stylex.create({
   row: {
     gap: space['2'],
@@ -204,7 +200,6 @@ export const search = stylex.create({
   },
 });
 
-// Collapses while empty, so a menu with matches shows no gap where the message would be.
 export const empty = stylex.create({
   base: {
     paddingBlock: { default: space['4'], ':empty': 0 },

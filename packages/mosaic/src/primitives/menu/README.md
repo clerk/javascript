@@ -222,7 +222,13 @@ Takes every `Menu.Item` prop plus a required `value: string`, with `closeOnClick
 | ------------- | --------- | ------- | ----------------------------------------------------------- |
 | `keepMounted` | `boolean` | `false` | Keep it in the DOM while unchecked, marked `data-unchecked` |
 
-### `Menu.Positioner`, `Menu.Popup`, `Menu.Separator`, `Menu.Input`, `Menu.List`, `Menu.Empty`, `Menu.Clear`
+### `Menu.Clear`
+
+| Prop          | Type      | Default | Description                                                      |
+| ------------- | --------- | ------- | ---------------------------------------------------------------- |
+| `keepMounted` | `boolean` | `false` | Keep it in the DOM while the input is empty, marked `data-empty` |
+
+### `Menu.Trigger`, `Menu.Positioner`, `Menu.Popup`, `Menu.Separator`, `Menu.Input`, `Menu.List`, `Menu.Empty`
 
 No additional props beyond standard HTML attributes and the `render` prop.
 
@@ -264,6 +270,7 @@ With `Menu.Input`, focus stays in the input:
 | `data-disabled`                   | Item                                 | Disabled item           |
 | `data-checked` / `data-unchecked` | Checkbox item, radio item, indicator | Checked state           |
 | `data-side`                       | Positioner, Arrow                    | Resolved placement side |
+| `data-empty`                      | Clear                                | The input has no text   |
 
 ## Open on Hover
 
