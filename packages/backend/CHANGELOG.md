@@ -1,5 +1,11 @@
 # Change Log
 
+## 3.36.2
+
+### Patch Changes
+
+- Deprecate the `headerType` option of `verifyToken()`. `verifyToken()` only verifies session tokens and JWT template tokens, which always have the `JWT` header type, so the option can only make verification fail. To verify OAuth access tokens, use `authenticateRequest(request, { acceptsToken: 'oauth_token', audience })`. Editors now also show the docs and deprecations of every `verifyToken()` option, which the published types used to drop. ([#11076](https://github.com/clerk/javascript/pull/11076)) by [@wobsoriano](https://github.com/wobsoriano)
+
 ## 3.36.1
 
 ### Patch Changes
