@@ -44,37 +44,53 @@ final class ClerkInlineAuthLogoState {
 
 @MainActor
 @Observable
-final class ClerkUserProfileCustomPageState {
-  typealias InactiveResetAction = @MainActor () -> Void
-  typealias PostInactiveReset = (@escaping InactiveResetAction) -> Void
+final class ClerkUserProfileHostModel {
+  var dismissible = true
+  var hostBackAction: (() -> Void)?
+  var customRows: [ClerkUserProfileCustomRowConfig] = []
+  var layout: String?
+}
 
-  private struct PagePresentation {
-    let path: String
-    let navigationDepth: Int?
+enum ClerkUserProfileCustomPageEvent: Equatable {
+  case presented(path: String)
+  case removed(path: String)
+  case resized(path: String, size: CGSize)
+  case tapped(path: String)
+  case userChanged
+
+  var payload: [String: Any] {
+    switch self {
+    case .presented(let path):
+      ["type": "presented", "path": path]
+    case .removed(let path):
+      ["type": "removed", "path": path]
+    case .tapped(let path):
+      ["type": "tapped", "path": path]
+    case .userChanged:
+      ["type": "userChanged"]
+    case .resized(let path, let size):
+      ["type": "resized", "path": path, "width": size.width, "height": size.height]
+    }
   }
+}
 
+@MainActor
+@Observable
+final class ClerkUserProfileCustomPageState {
   private(set) var views: [UIView] = []
   @ObservationIgnored private var navigateBackAction: (() -> Void)?
   @ObservationIgnored private var popToRootAction: (() -> Void)?
   @ObservationIgnored private var pushAction: ((String) -> Void)?
-  @ObservationIgnored private var pageEventHandler: ((String, String) -> Void)?
-  @ObservationIgnored private var pagePresentation: PagePresentation?
-  @ObservationIgnored private var retainedNavigationPath = NavigationPath()
-  @ObservationIgnored private var retainedCustomPagePathsByDepth: [Int: String] = [:]
-  @ObservationIgnored private var retainedNavigatorPaths: [String] = []
-  @ObservationIgnored private var navigatorResetGeneration = 0
+  @ObservationIgnored private var pageEventHandler: ((ClerkUserProfileCustomPageEvent) -> Void)?
+  @ObservationIgnored private var openPaths: [String] = []
+  @ObservationIgnored private var pathsLeavingScreen: Set<String> = []
+  @ObservationIgnored private var onScreenPageCounts: [String: Int] = [:]
+  @ObservationIgnored private var measuredPageSizes: [String: CGSize] = [:]
+  @ObservationIgnored private var reportedPageSizes: [String: CGSize] = [:]
   @ObservationIgnored private var observedUserID: String?
-  private let postInactiveReset: PostInactiveReset
 
-  init(
-    postInactiveReset: @escaping PostInactiveReset = { action in
-      Task { @MainActor in
-        await Task.yield()
-        action()
-      }
-    }
-  ) {
-    self.postInactiveReset = postInactiveReset
+  var stackedPaths: Set<String> {
+    Set(openPaths)
   }
 
   func insertView(_ view: UIView, at index: Int) {
@@ -88,134 +104,15 @@ final class ClerkUserProfileCustomPageState {
     views.remove(at: index)
   }
 
-  func configureNavigation(
-    _ navigator: UserProfileNavigator<String>,
-    navigateBack: @escaping () -> Void
-  ) {
+  func configureNavigation(_ navigator: UserProfileNavigator<String>) {
     configureNavigation(
-      navigateBack: navigateBack,
+      navigateBack: navigator.pop,
       popToRoot: navigator.popToRoot,
       push: navigator.push
     )
   }
 
-  func configureNavigation(_ navigationPath: Binding<NavigationPath>) {
-    configureNavigation(
-      navigateBack: {
-        guard !navigationPath.wrappedValue.isEmpty else { return }
-        navigationPath.wrappedValue.removeLast()
-      },
-      popToRoot: {
-        navigationPath.wrappedValue = NavigationPath()
-      },
-      push: {
-        navigationPath.wrappedValue.append($0)
-      }
-    )
-  }
-
-  func setPageEventHandler(_ handler: @escaping (String, String) -> Void) {
-    pageEventHandler = handler
-  }
-
-  func pageDidPresent(path: String, navigationDepth: Int? = nil) {
-    if navigationDepth == nil {
-      cancelPendingNavigatorReset()
-      retainNavigatorPath(path)
-    }
-    pagePresentation = PagePresentation(path: path, navigationDepth: navigationDepth)
-    if let navigationDepth {
-      retainedCustomPagePathsByDepth[navigationDepth] = path
-    }
-    pageEventHandler?("presented", path)
-  }
-
-  func pageDidDismiss(path: String) {
-    guard pagePresentation?.path == path else { return }
-    let usesNavigator = pagePresentation?.navigationDepth == nil
-    if usesNavigator, retainedNavigatorPaths.last == path {
-      retainedNavigatorPaths.removeLast()
-      scheduleNavigatorResetIfInactive()
-    }
-    dismissPage(path)
-  }
-
-  func navigationDepthDidChange(_ navigationDepth: Int) {
-    let removedPaths = retainedCustomPagePathsByDepth
-      .filter { $0.key > navigationDepth }
-      .sorted { $0.key > $1.key }
-      .map(\.value)
-    let remainingPathsByDepth = retainedCustomPagePathsByDepth.filter {
-      $0.key <= navigationDepth
-    }
-    let remainingPaths = Set(remainingPathsByDepth.values)
-    retainedCustomPagePathsByDepth = remainingPathsByDepth
-
-    var dismissedPaths = Set<String>()
-    for path in removedPaths where !remainingPaths.contains(path) && dismissedPaths.insert(path).inserted {
-      dismissPage(path)
-    }
-
-    if let pagePresentation,
-       let presentedDepth = pagePresentation.navigationDepth,
-       navigationDepth < presentedDepth
-    {
-      self.pagePresentation = nil
-    }
-  }
-
-  /// Expo can rebuild its hosting controller when a tab detaches. The live path starts
-  /// empty in each new controller so ClerkKitUI captures the correct zero-depth baseline,
-  /// while this retained snapshot is restored after that first appearance.
-  func navigationPathForRestoration() -> NavigationPath {
-    retainedNavigationPath
-  }
-
-  func navigationPathDidChange(_ navigationPath: NavigationPath) {
-    retainedNavigationPath = navigationPath
-    navigationDepthDidChange(navigationPath.count)
-  }
-
-  func userDidChange(to userID: String?) {
-    let previousUserID = observedUserID
-    observedUserID = userID
-    guard let previousUserID, previousUserID != userID else { return }
-    invalidateNavigation()
-  }
-
-  func reconcileCustomPagePaths(_ validPaths: Set<String>) {
-    var retainedPaths = Set(retainedCustomPagePathsByDepth.values)
-    retainedPaths.formUnion(retainedNavigatorPaths)
-    if let presentedPath = pagePresentation?.path {
-      retainedPaths.insert(presentedPath)
-    }
-    guard !retainedPaths.isSubset(of: validPaths) else { return }
-
-    invalidateNavigation()
-  }
-
-  func navigate(action: String, routeKey: String?) {
-    switch action {
-    case "back":
-      navigateBackAction?()
-    case "popToRoot":
-      popToRootAction?()
-    case "push":
-      if let routeKey {
-        guard !retainedCustomPagePathsByDepth.values.contains(routeKey),
-              !retainedNavigatorPaths.contains(routeKey)
-        else { return }
-        if let pagePresentation, pagePresentation.navigationDepth == nil {
-          retainNavigatorPath(routeKey)
-        }
-        pushAction?(routeKey)
-      }
-    default:
-      break
-    }
-  }
-
-  private func configureNavigation(
+  func configureNavigation(
     navigateBack: @escaping () -> Void,
     popToRoot: @escaping () -> Void,
     push: @escaping (String) -> Void
@@ -225,75 +122,112 @@ final class ClerkUserProfileCustomPageState {
     pushAction = push
   }
 
-  private func invalidateNavigation() {
-    var dismissedPaths = retainedCustomPagePathsByDepth
-      .sorted { $0.key > $1.key }
-      .map(\.value)
-    dismissedPaths.append(contentsOf: retainedNavigatorPaths.reversed())
-    if let presentedPath = pagePresentation?.path,
-       !dismissedPaths.contains(presentedPath)
-    {
-      dismissedPaths.insert(presentedPath, at: 0)
-    }
+  func setPageEventHandler(_ handler: @escaping (ClerkUserProfileCustomPageEvent) -> Void) {
+    pageEventHandler = handler
+  }
 
-    retainedNavigationPath = NavigationPath()
-    retainedCustomPagePathsByDepth.removeAll()
-    retainedNavigatorPaths.removeAll()
-    cancelPendingNavigatorReset()
+  var openRoutesObserver: ClerkUserProfileOpenRoutesObserver {
+    ClerkUserProfileOpenRoutesObserver { [weak self] routes in
+      self?.openRoutesDidChange(routes)
+    }
+  }
+
+  func openRoutesDidChange(_ routes: [AnyHashable]) {
+    openPathsDidChange(routes.compactMap { $0.base as? String })
+  }
+
+  func openPathsDidChange(_ paths: [String]) {
+    let previousPaths = Set(openPaths)
+    openPaths = paths
+    var seenPaths: Set<String> = []
+    for path in paths where seenPaths.insert(path).inserted && !previousPaths.contains(path) {
+      guard pathsLeavingScreen.remove(path) == nil else { continue }
+      pageEventHandler?(.presented(path: path))
+      reportMeasuredSize(of: path)
+    }
+    for path in previousPaths.subtracting(seenPaths) {
+      if onScreenPageCounts[path, default: 0] > 0 {
+        pathsLeavingScreen.insert(path)
+      } else {
+        finishRemoving(path: path)
+      }
+    }
+  }
+
+  func pageDidMoveOnScreen(path: String) {
+    onScreenPageCounts[path, default: 0] += 1
+  }
+
+  func pageDidMoveOffScreen(path: String) {
+    let count = onScreenPageCounts[path, default: 0] - 1
+    onScreenPageCounts[path] = count > 0 ? count : nil
+    guard count <= 0, pathsLeavingScreen.remove(path) != nil else { return }
+    finishRemoving(path: path)
+  }
+
+  private func finishRemoving(path: String) {
+    measuredPageSizes[path] = nil
+    reportedPageSizes[path] = nil
+    if openPaths.isEmpty, pathsLeavingScreen.isEmpty {
+      navigateBackAction = nil
+      popToRootAction = nil
+      pushAction = nil
+    }
+    pageEventHandler?(.removed(path: path))
+  }
+
+  func nativeRows(for rows: [ClerkUserProfileCustomRowConfig]) -> [UserProfileCustomRow<String>] {
+    rows.filter(\.shouldShowAsRow).map { row in
+      row.nativeRow { [weak self] path in
+        self?.rowWasTapped(path: path)
+      }
+    }
+  }
+
+  func rowWasTapped(path: String) {
+    pageEventHandler?(.tapped(path: path))
+  }
+
+  func pageDidResize(path: String, to size: CGSize) {
+    guard size.width > 0, size.height > 0 else { return }
+    measuredPageSizes[path] = size
+    reportMeasuredSize(of: path)
+  }
+
+  private func reportMeasuredSize(of path: String) {
+    guard openPaths.contains(path),
+          let size = measuredPageSizes[path],
+          reportedPageSizes[path] != size
+    else { return }
+    reportedPageSizes[path] = size
+    pageEventHandler?(.resized(path: path, size: size))
+  }
+
+  func userDidChange(to userID: String?) {
+    let previousUserID = observedUserID
+    observedUserID = userID
+    guard let previousUserID, previousUserID != userID else { return }
     popToRootAction?()
-    var uniqueDismissedPaths: [String] = []
-    for path in dismissedPaths where !uniqueDismissedPaths.contains(path) {
-      uniqueDismissedPaths.append(path)
-    }
-    for path in uniqueDismissedPaths {
-      dismissPage(path)
-    }
+    pageEventHandler?(.userChanged)
   }
 
-  private func retainNavigatorPath(_ path: String) {
-    guard let retainedIndex = retainedNavigatorPaths.lastIndex(of: path) else {
-      retainedNavigatorPaths.append(path)
-      return
-    }
-
-    let removedPaths = Array(retainedNavigatorPaths.suffix(from: retainedIndex + 1).reversed())
-    retainedNavigatorPaths.removeSubrange((retainedIndex + 1)..<retainedNavigatorPaths.endIndex)
-    for removedPath in removedPaths {
-      dismissPage(removedPath)
-    }
+  func reconcileCustomPagePaths(_ validPaths: Set<String>) {
+    guard !stackedPaths.isSubset(of: validPaths) else { return }
+    popToRootAction?()
   }
 
-  private func scheduleNavigatorResetIfInactive() {
-    navigatorResetGeneration += 1
-    let generation = navigatorResetGeneration
-    postInactiveReset { [weak self] in
-      guard let self, generation == navigatorResetGeneration else { return }
-      resetInactiveNavigatorPaths()
+  func navigate(action: String, routeKey: String?) {
+    switch action {
+    case "back":
+      navigateBackAction?()
+    case "popToRoot":
+      popToRootAction?()
+    case "push":
+      guard let routeKey, !openPaths.contains(routeKey) else { return }
+      pushAction?(routeKey)
+    default:
+      break
     }
-  }
-
-  private func cancelPendingNavigatorReset() {
-    navigatorResetGeneration += 1
-  }
-
-  private func resetInactiveNavigatorPaths() {
-    guard pagePresentation == nil else { return }
-
-    let dismissedPaths = retainedNavigatorPaths.reversed()
-    retainedNavigatorPaths.removeAll()
-    navigateBackAction = nil
-    popToRootAction = nil
-    pushAction = nil
-    for path in dismissedPaths {
-      dismissPage(path)
-    }
-  }
-
-  private func dismissPage(_ path: String) {
-    if pagePresentation?.path == path {
-      pagePresentation = nil
-    }
-    pageEventHandler?("dismissed", path)
   }
 }
 
@@ -309,18 +243,29 @@ struct ClerkUserProfileCustomRowConfig: Decodable {
   let icon: String
   let placement: Placement
   let showAsRow: Bool?
+  let opensLink: Bool?
 
   var shouldShowAsRow: Bool {
     showAsRow ?? true
   }
 
-  var nativeRow: UserProfileCustomRow<String> {
-    UserProfileCustomRow(
-      route: path,
+  @MainActor
+  func nativeRow(onTap: @escaping @MainActor (String) -> Void) -> UserProfileCustomRow<String> {
+    guard opensLink == true else {
+      return UserProfileCustomRow(
+        route: path,
+        title: label,
+        icon: .system(name: systemIconName),
+        placement: nativePlacement
+      )
+    }
+    return UserProfileCustomRow(
       title: label,
       icon: .system(name: systemIconName),
       placement: nativePlacement
-    )
+    ) { [path] in
+      onTap(path)
+    }
   }
 
   private var systemIconName: String {
@@ -725,26 +670,28 @@ final class ClerkNativeBridge {
 
   @MainActor
   func makeUserProfileViewController(
-    dismissible: Bool,
-    customRows: [ClerkUserProfileCustomRowConfig],
+    model: ClerkUserProfileHostModel,
     customPageState: ClerkUserProfileCustomPageState,
-    hostBackAction: (() -> Void)? = nil,
-    onEvent: @escaping (ClerkNativeViewEvent, [String: Any]) -> Void
+    onDismiss: @escaping () -> Void
   ) -> UIViewController? {
     guard Self.clerkConfigured else { return nil }
 
-    return makeHostingController(
+    let hostedController = ClerkHostedControllerReference()
+    let controller = makeHostingController(
       rootView: ClerkInlineProfileWrapperView(
-        dismissible: dismissible,
-        hostBackAction: hostBackAction.map(ClerkHostBackAction.init),
+        model: model,
         lightTheme: lightTheme,
         darkTheme: darkTheme,
-        customRows: customRows,
         customPageState: customPageState
       )
-      .environment(Clerk.shared),
-      onDismiss: dismissible ? { onEvent(.dismissed, [:]) } : nil
+      .environment(Clerk.shared)
+      .environment(\.clerkHostDismissAction, ClerkHostDismissAction {
+        hostedController.controller?.dismiss(animated: true)
+      }),
+      onDismiss: onDismiss
     )
+    hostedController.controller = controller
+    return controller
   }
 
   @MainActor
@@ -793,6 +740,10 @@ final class ClerkNativeBridge {
       clerkNativeAuthFlowChangedEmitter
     }
     emitter?(body)
+  }
+
+  static func userProfileLayout(from layout: String?) -> UserProfileLayout {
+    layout == "stack" ? .stack : .automatic
   }
 
   private static func authMode(from mode: String) -> AuthView.Mode {
@@ -921,23 +872,20 @@ struct ClerkInlineUserButtonWrapperView: View {
 
   var body: some View {
     let view = UserButton()
-      .userProfileRows(customRows.filter(\.shouldShowAsRow).map(\.nativeRow))
-      .userProfileDestination { routeKey in
-        ClerkReactUserProfileCustomPage(
-          path: routeKey,
-          rows: customRows,
-          state: customPageState
-        )
+      .userProfileRows(customPageState.nativeRows(for: customRows))
+      .userProfileDestination { [weak customPageState, customRows] routeKey in
+        if let customPageState {
+          ClerkReactUserProfileCustomPage(
+            path: routeKey,
+            rows: customRows,
+            state: customPageState
+          )
+        }
       }
+      .environment(\.clerkUserProfileOpenRoutesObserver, customPageState.openRoutesObserver)
     let theme = colorScheme == .dark ? (darkTheme ?? lightTheme) : lightTheme
-    let themedView = Group {
-      if let theme {
-        view.environment(\.clerkTheme, theme)
-      } else {
-        view
-      }
-    }
-    themedView
+    view
+      .clerkTheme(ifSet: theme)
       .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
       .onAppear {
         customPageState.userDidChange(to: userID)
@@ -1010,11 +958,54 @@ private struct ClerkReactLogoView: UIViewRepresentable {
   }
 }
 
-private final class ClerkReactContentContainerView: UIView {
-  private var contentView: UIView?
+// React Native delivers touches only to views below one of its touch handlers. A page that
+// SwiftUI moves into a sheet is outside the app's root view, so it needs its own handler, as
+// React Native's Modal and react-native-screens' sheets attach one. The class is looked up by
+// name, as expo-modules-core and expo-router do, so this file needs no React Native headers.
+@MainActor
+struct ClerkReactTouchHandlers {
+  let isTouchHandler: (UIGestureRecognizer) -> Bool
+  let attach: (UIView) -> UIGestureRecognizer?
+  let detach: (UIGestureRecognizer, UIView) -> Void
 
-  init(contentView: UIView) {
+  static let reactNative = ClerkReactTouchHandlers(
+    isTouchHandler: { recognizer in
+      guard let handlerClass = NSClassFromString("RCTSurfaceTouchHandler") else { return false }
+      return recognizer.isKind(of: handlerClass)
+    },
+    attach: { view in
+      guard
+        let handlerClass = NSClassFromString("RCTSurfaceTouchHandler") as? NSObject.Type,
+        let handler = handlerClass.init() as? UIGestureRecognizer
+      else { return nil }
+      _ = handler.perform(NSSelectorFromString("attachToView:"), with: view)
+      return handler
+    },
+    detach: { handler, view in
+      _ = handler.perform(NSSelectorFromString("detachFromView:"), with: view)
+    }
+  )
+}
+
+final class ClerkReactContentContainerView: UIView {
+  private static let containers = NSHashTable<ClerkReactContentContainerView>.weakObjects()
+
+  private(set) var contentView: UIView?
+  var onResize: ((CGSize) -> Void)?
+  var onScreenChange: ((Bool) -> Void)?
+  private var isOnScreen = false
+  private let touchHandlers: ClerkReactTouchHandlers
+  private(set) var ownTouchHandler: UIGestureRecognizer?
+
+  var ownsContent: Bool {
+    guard let contentView else { return false }
+    return contentView.superview === self
+  }
+
+  init(contentView: UIView, touchHandlers: ClerkReactTouchHandlers = .reactNative) {
+    self.touchHandlers = touchHandlers
     super.init(frame: .zero)
+    Self.containers.add(self)
     setContentView(contentView)
   }
 
@@ -1023,23 +1014,81 @@ private final class ClerkReactContentContainerView: UIView {
   }
 
   func setContentView(_ view: UIView) {
-    guard contentView !== view else { return }
-    contentView?.removeFromSuperview()
-    view.removeFromSuperview()
-    contentView = view
-    addSubview(view)
-    setNeedsLayout()
+    if contentView !== view {
+      if ownsContent {
+        contentView?.removeFromSuperview()
+      }
+      contentView = view
+    }
+    if window != nil || view.window == nil {
+      claimContent()
+    }
+  }
+
+  override func didMoveToWindow() {
+    super.didMoveToWindow()
+    if isOnScreen != (window != nil) {
+      isOnScreen = window != nil
+      onScreenChange?(isOnScreen)
+    }
+    if window != nil {
+      updateTouchHandler()
+      claimContent()
+    } else if ownsContent {
+      handOffContent()
+    }
+  }
+
+  private func updateTouchHandler() {
+    if hasTouchHandlerAbove {
+      guard let ownTouchHandler else { return }
+      touchHandlers.detach(ownTouchHandler, self)
+      self.ownTouchHandler = nil
+    } else if ownTouchHandler == nil {
+      ownTouchHandler = touchHandlers.attach(self)
+    }
+  }
+
+  private var hasTouchHandlerAbove: Bool {
+    var ancestor = superview
+    while let view = ancestor {
+      if view.gestureRecognizers?.contains(where: touchHandlers.isTouchHandler) == true {
+        return true
+      }
+      ancestor = view.superview
+    }
+    return false
   }
 
   override func layoutSubviews() {
     super.layoutSubviews()
+    guard ownsContent else { return }
     contentView?.frame = bounds
+    onResize?(bounds.size)
   }
+
+  private func claimContent() {
+    guard let contentView, contentView.superview !== self else { return }
+    contentView.removeFromSuperview()
+    addSubview(contentView)
+    setNeedsLayout()
+  }
+
+  private func handOffContent() {
+    let nextOwner = Self.containers.allObjects.first { container in
+      container !== self && container.contentView === contentView && container.window != nil
+    }
+    nextOwner?.claimContent()
+  }
+}
+
+@MainActor
+private final class ClerkHostedControllerReference {
+  weak var controller: UIViewController?
 }
 
 private final class ClerkNativeHostingController<Content: View>: UIHostingController<Content> {
   private let onDismiss: (() -> Void)?
-  private var didSendDismiss = false
 
   init(rootView: Content, onDismiss: (() -> Void)? = nil) {
     self.onDismiss = onDismiss
@@ -1051,14 +1100,8 @@ private final class ClerkNativeHostingController<Content: View>: UIHostingContro
   }
 
   override func dismiss(animated flag: Bool, completion: (() -> Void)? = nil) {
-    sendDismissIfNeeded()
-    super.dismiss(animated: flag, completion: completion)
-  }
-
-  private func sendDismissIfNeeded() {
-    guard !didSendDismiss else { return }
-    didSendDismiss = true
     onDismiss?()
+    super.dismiss(animated: flag, completion: completion)
   }
 }
 
@@ -1068,72 +1111,55 @@ struct ClerkInlineProfileWrapperView: View {
   @Environment(Clerk.self) private var clerk
   @Environment(\.colorScheme) private var colorScheme
 
-  let dismissible: Bool
-  let hostBackAction: ClerkHostBackAction?
+  let model: ClerkUserProfileHostModel
   let lightTheme: ClerkTheme?
   let darkTheme: ClerkTheme?
-  let customRows: [ClerkUserProfileCustomRowConfig]
   let customPageState: ClerkUserProfileCustomPageState
-
-  @State private var navigationPath = NavigationPath()
-  @State private var didRestoreNavigation = false
 
   private var userID: String? {
     clerk.user?.id
   }
 
   var body: some View {
-    let view = NavigationStack(path: $navigationPath) {
-      UserProfileView(
-        isDismissible: dismissible,
-        navigationPath: $navigationPath
-      )
-      .userProfileRows(customRows.filter(\.shouldShowAsRow).map(\.nativeRow))
-      .navigationDestination(for: String.self) { routeKey in
-        ClerkReactEmbeddedUserProfileCustomPage(
-          path: routeKey,
-          rows: customRows,
-          state: customPageState,
-          navigationPath: $navigationPath
-        )
+    let customRows = model.customRows
+    let view = UserProfileView(isDismissible: model.dismissible)
+      .userProfileRows(customPageState.nativeRows(for: customRows))
+      .userProfileDestination { [weak customPageState] routeKey in
+        if let customPageState {
+          ClerkReactUserProfileCustomPage(
+            path: routeKey,
+            rows: customRows,
+            state: customPageState
+          )
+        }
       }
-    }
-    .environment(\.clerkHostBackAction, hostBackAction)
+      .userProfileLayout(ClerkNativeBridge.userProfileLayout(from: model.layout))
+      .environment(\.clerkHostBackAction, model.hostBackAction.map(ClerkHostBackAction.init))
+      .environment(\.clerkUserProfileOpenRoutesObserver, customPageState.openRoutesObserver)
     let theme = colorScheme == .dark ? (darkTheme ?? lightTheme) : lightTheme
-    let themedView = Group {
-      if let theme {
-        view.environment(\.clerkTheme, theme)
-      } else {
-        view
-      }
-    }
-    themedView
+    view
+      .clerkTheme(ifSet: theme)
       .onAppear {
-        customPageState.configureNavigation($navigationPath)
         customPageState.userDidChange(to: userID)
-      }
-      .onChange(of: navigationPath.count) { _, _ in
-        customPageState.navigationPathDidChange(navigationPath)
       }
       .onChange(of: userID) { _, newUserID in
         customPageState.userDidChange(to: newUserID)
       }
-      .task(restoreNavigationIfNeeded)
   }
+}
 
-  @MainActor
-  private func restoreNavigationIfNeeded() async {
-    guard !didRestoreNavigation else { return }
-    await Task.yield()
-    guard !Task.isCancelled else { return }
-    navigationPath = customPageState.navigationPathForRestoration()
-    didRestoreNavigation = true
+extension View {
+  fileprivate func clerkTheme(ifSet theme: ClerkTheme?) -> some View {
+    transformEnvironment(\.self) { environment in
+      if let theme {
+        environment.clerkTheme = theme
+      }
+    }
   }
 }
 
 private struct ClerkReactUserProfileCustomPage: View {
   @Environment(UserProfileNavigator<String>.self) private var navigator
-  @Environment(\.dismiss) private var dismiss
 
   let path: String
   let rows: [ClerkUserProfileCustomRowConfig]
@@ -1142,28 +1168,7 @@ private struct ClerkReactUserProfileCustomPage: View {
   var body: some View {
     ClerkReactUserProfileCustomPageContent(path: path, rows: rows, state: state)
       .onAppear {
-        state.configureNavigation(navigator) {
-          dismiss()
-        }
-        state.pageDidPresent(path: path)
-      }
-      .onDisappear {
-        state.pageDidDismiss(path: path)
-      }
-  }
-}
-
-private struct ClerkReactEmbeddedUserProfileCustomPage: View {
-  let path: String
-  let rows: [ClerkUserProfileCustomRowConfig]
-  let state: ClerkUserProfileCustomPageState
-  @Binding var navigationPath: NavigationPath
-
-  var body: some View {
-    ClerkReactUserProfileCustomPageContent(path: path, rows: rows, state: state)
-      .onAppear {
-        state.configureNavigation($navigationPath)
-        state.pageDidPresent(path: path, navigationDepth: navigationPath.count)
+        state.configureNavigation(navigator)
       }
   }
 }
@@ -1180,7 +1185,19 @@ private struct ClerkReactUserProfileCustomPageContent: View {
       if let index = rows.firstIndex(where: { $0.path == path }),
          state.views.indices.contains(index)
       {
-        ClerkReactCustomPageView(view: state.views[index])
+        ClerkReactCustomPageView(
+          view: state.views[index],
+          onResize: { size in
+            state.pageDidResize(path: path, to: size)
+          },
+          onScreenChange: { isOnScreen in
+            if isOnScreen {
+              state.pageDidMoveOnScreen(path: path)
+            } else {
+              state.pageDidMoveOffScreen(path: path)
+            }
+          }
+        )
       }
     }
     .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -1194,12 +1211,19 @@ private struct ClerkReactUserProfileCustomPageContent: View {
 
 private struct ClerkReactCustomPageView: UIViewRepresentable {
   let view: UIView
+  let onResize: (CGSize) -> Void
+  let onScreenChange: (Bool) -> Void
 
   func makeUIView(context: Context) -> ClerkReactContentContainerView {
-    ClerkReactContentContainerView(contentView: view)
+    let container = ClerkReactContentContainerView(contentView: view)
+    container.onResize = onResize
+    container.onScreenChange = onScreenChange
+    return container
   }
 
   func updateUIView(_ uiView: ClerkReactContentContainerView, context: Context) {
+    uiView.onResize = onResize
+    uiView.onScreenChange = onScreenChange
     uiView.setContentView(view)
   }
 }

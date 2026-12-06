@@ -297,6 +297,8 @@ class ClerkUserProfileViewModule : Module() {
         view.setCustomPages(customPages)
       }
 
+      Prop("layout") { _: ClerkUserProfileNativeView, _: String? -> }
+
       AsyncFunction("navigateCustomPage") {
         view: ClerkUserProfileNativeView,
         action: String,
