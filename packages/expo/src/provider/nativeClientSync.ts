@@ -10,10 +10,12 @@ import { CLERK_CLIENT_JWT_KEY } from '../constants';
 import type { ClerkExpoNativeModule } from '../utils/native-module';
 import { waitUntilAppIsActive } from '../utils/runtime';
 
-const CONFIGURE_TIMEOUT_MS = 3_000;
+export const CONFIGURE_TIMEOUT_MS = 3_000;
 const INVALIDATED_EVENT = 'clerkNativeClientInvalidated';
 
-type FetchableClient = ClientResource & { fetch?: (options?: { fetchMaxTries?: number }) => Promise<ClientResource> };
+type FetchableClient = ClientResource & {
+  fetch?: (options?: { fetchMaxTries?: number; abortSignal?: AbortSignal }) => Promise<ClientResource>;
+};
 
 export type SyncableClerk = {
   addListener: (listener: () => void) => () => void;
@@ -31,6 +33,7 @@ export type SyncableClerk = {
 export type ClientTokenCache = TokenCache & {
   saveClientToken: (token: string, requestToken: string | null) => Promise<void>;
   isDiscardedClient: (clientId: string) => boolean;
+  isStaleRequest: (signal: AbortSignal) => boolean;
 };
 
 type SingleFlight = { run: () => Promise<void>; current: () => Promise<void> | null };
@@ -43,6 +46,9 @@ let configuration: {
   ready: () => Promise<boolean>;
   settled: () => Promise<boolean>;
 } | null = null;
+
+const pullRequests = new WeakMap<AbortSignal, () => boolean>();
+let needsRepair = false;
 
 function warn(message: string, error?: unknown): void {
   if (__DEV__) {
@@ -141,6 +147,7 @@ function configureOnce(
   updateRequiredViewEnabled: boolean,
 ) {
   if (configuration?.publishableKey !== publishableKey || configuration.proxyUrl !== proxyUrl) {
+    needsRepair = false;
     let configured = false;
     let timedOut = false;
     const configuring = (async () => {
@@ -198,6 +205,8 @@ export function createNativeClientSync(
   const fallback = () => getUserTokenCache() ?? MemoryTokenCache;
   const ready = () => configureOnce(native, publishableKey, proxyUrl, fallback(), getNativeUpdateRequiredViewEnabled());
   let mirroredToken: string | null = null;
+  let usedFallbackTokenCache = false;
+  let signedOutInJs = false;
   const discardedClientIds = new Set<string>();
   let lastFingerprint: string | undefined;
 
@@ -237,22 +246,38 @@ export function createNativeClientSync(
 
   const tokenCache: ClientTokenCache = {
     getToken: async key => {
-      if (key !== CLERK_CLIENT_JWT_KEY || !(await ready())) {
+      if (key !== CLERK_CLIENT_JWT_KEY) {
         return fallback().getToken(key);
       }
-      return native.getDeviceToken().catch(error => {
-        warn('Failed to read the native device token.', error);
+      if (!(await ready())) {
+        usedFallbackTokenCache = true;
         return fallback().getToken(key);
-      });
+      }
+      return native.getDeviceToken().then(
+        token => {
+          mirror(token);
+          return token;
+        },
+        error => {
+          warn('Failed to read the native device token.', error);
+          usedFallbackTokenCache = true;
+          return fallback().getToken(key);
+        },
+      );
     },
     saveToken: async (key, token) => {
-      if (key !== CLERK_CLIENT_JWT_KEY || !(await ready())) {
+      if (key !== CLERK_CLIENT_JWT_KEY) {
+        return fallback().saveToken(key, token);
+      }
+      if (!(await ready())) {
+        usedFallbackTokenCache = true;
         return fallback().saveToken(key, token);
       }
       await tokenCache.saveClientToken(token, await native.getDeviceToken().catch(() => null));
     },
     clearToken: key => fallback().clearToken?.(key),
     isDiscardedClient: clientId => discardedClientIds.has(clientId),
+    isStaleRequest: signal => pullRequests.get(signal)?.() === false,
     saveClientToken: async (token, requestToken) => {
       if (isDiscarded(token)) {
         return;
@@ -262,6 +287,7 @@ export function createNativeClientSync(
         return;
       }
       if (!isReady) {
+        usedFallbackTokenCache = true;
         return fallback().saveToken(CLERK_CLIENT_JWT_KEY, token);
       }
       if (token === requestToken && token === mirroredToken) {
@@ -320,15 +346,19 @@ export function createNativeClientSync(
     let reconciling: Promise<void> | null = null;
 
     // Refetches the JS client with the shared device token.
-    const refetchClient = async () => {
+    const refetchClient = async (isCurrent: () => boolean = () => true) => {
       const client = clerk.client as FetchableClient | null | undefined;
       if (typeof client?.fetch === 'function') {
-        let fetched = await client.fetch({ fetchMaxTries: 1 });
+        const abortSignal = new AbortController().signal;
+        pullRequests.set(abortSignal, isCurrent);
+        let fetched = await client.fetch({ fetchMaxTries: 1, abortSignal });
         const sharedClientId = clientIdOf(await native.getDeviceToken().catch(() => null));
         if (sharedClientId && fetched.id && fetched.id !== sharedClientId) {
-          fetched = await client.fetch({ fetchMaxTries: 1 });
+          fetched = await client.fetch({ fetchMaxTries: 1, abortSignal });
         }
-        clerk.updateClient(fetched);
+        if (isCurrent()) {
+          clerk.updateClient(fetched);
+        }
       } else {
         await clerk.__internal_reloadInitialResources?.();
       }
@@ -347,28 +377,36 @@ export function createNativeClientSync(
     };
 
     let attached = true;
-    let needsRepair = false;
+    let jsSignOuts = 0;
+    let signOutsAtPull = 0;
+    const isCurrent = () => attached && jsSignOuts === signOutsAtPull;
     const fromNative = singleFlight(async () => {
+      signOutsAtPull = jsSignOuts;
       if (await ready()) {
         try {
           await retry(
             async () => {
-              if (attached) {
-                await refetchClient();
+              if (isCurrent()) {
+                await refetchClient(isCurrent);
               }
             },
             {
               initialDelay: 300,
               maxDelayBetweenRetries: 2_000,
-              shouldRetry: (error, iterations) => attached && iterations <= 2 && !is4xxError(error),
+              shouldRetry: (error, iterations) => isCurrent() && iterations <= 2 && !is4xxError(error),
             },
           );
-          if (!attached) {
+          if (!isCurrent()) {
             return;
           }
           await activateDefaultSession();
-          needsRepair = false;
+          if (isCurrent()) {
+            needsRepair = false;
+          }
         } catch (error) {
+          if (!isCurrent()) {
+            return;
+          }
           needsRepair = true;
           throw error;
         }
@@ -377,6 +415,38 @@ export function createNativeClientSync(
     });
     const pullInBackground = () =>
       void fromNative.run().catch(error => warn('Failed to refresh the client from native.', error));
+
+    const shouldConverge = () =>
+      usedFallbackTokenCache && attached && !!clerk.client?.id && !clerk.session && !signedOutInJs;
+
+    const convergeOnNative = async () => {
+      if (!shouldConverge() || !(await ready())) {
+        return;
+      }
+      const nativeToken = await native.getDeviceToken().catch(() => undefined);
+      if (!shouldConverge()) {
+        return;
+      }
+      if (nativeToken === undefined) {
+        needsRepair = true;
+        return;
+      }
+      const nativeClientId = clientIdOf(nativeToken);
+      if (!nativeClientId || discardedClientIds.has(nativeClientId)) {
+        return;
+      }
+      usedFallbackTokenCache = false;
+      if (nativeClientId !== clerk.client?.id) {
+        pullInBackground();
+        return;
+      }
+      await activateDefaultSession().catch(error => {
+        if (!signedOutInJs) {
+          needsRepair = true;
+        }
+        warn('Failed to activate the native session.', error);
+      });
+    };
 
     const toNative = singleFlight(async () => {
       // Let an in-flight native pull settle first so one refresh covers what it applied.
@@ -453,6 +523,11 @@ export function createNativeClientSync(
         const options = args.find(arg => !!arg && typeof arg === 'object') as { sessionId?: string } | undefined;
         const client = clerk.client;
         const signsOutEverySession = !options?.sessionId || (client?.signedInSessions.length ?? 0) <= 1;
+        if (signsOutEverySession || options?.sessionId === clerk.session?.id) {
+          signedOutInJs = true;
+          jsSignOuts += 1;
+          needsRepair = false;
+        }
         let failure: { error: unknown } | null = null;
         try {
           await originalSignOut(...args);
@@ -477,17 +552,27 @@ export function createNativeClientSync(
     if (signOut) {
       clerk.signOut = signOut;
     }
-    const removeClerkListener = clerk.addListener(
-      () => void toNative.run().catch(error => warn('Failed to refresh the native client.', error)),
-    );
+    const removeClerkListener = clerk.addListener(() => {
+      void toNative.run().catch(error => warn('Failed to refresh the native client.', error));
+      void convergeOnNative();
+    });
+    void ready()
+      .then(() => configuration?.settled())
+      .then(convergeOnNative);
     const subscription = native.addListener?.(INVALIDATED_EVENT, pullInBackground);
     const appStateSubscription = AppState.addEventListener('change', state => {
       if (state === 'active' && needsRepair) {
         pullInBackground();
       }
     });
+    if (needsRepair) {
+      pullInBackground();
+    }
 
     return () => {
+      if (fromNative.current() && isCurrent()) {
+        needsRepair = true;
+      }
       attached = false;
       removeClerkListener();
       subscription?.remove();
