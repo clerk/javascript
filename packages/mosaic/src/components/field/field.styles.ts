@@ -33,6 +33,7 @@ export const styles = stylex.create({
     fontWeight: fontWeightVars['--cl-font-medium'],
     // eslint-disable-next-line @stylexjs/valid-styles -- The rule allows only keywords; a `--_cl-*` var from `Field.Root` compiles and emits correctly.
     textAlign: 'var(--_cl-field-align, start)',
+    userSelect: 'none',
   },
   message: {
     margin: 0,
