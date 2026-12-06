@@ -150,8 +150,9 @@ function configureOnce(
     needsRepair = false;
     let configured = false;
     let timedOut = false;
+    const seeding = readSeedDeviceToken(tokenCache);
     const configuring = (async () => {
-      const seed = await readSeedDeviceToken(tokenCache);
+      const seed = await seeding;
       await native
         .setUpdateRequiredViewEnabled?.(updateRequiredViewEnabled)
         .catch(error => warn('Failed to set whether the native SDK shows its update screen.', error));
@@ -167,14 +168,16 @@ function configureOnce(
     })().catch(error => {
       warn('Native client sync is disabled because the native Clerk SDK failed to configure.', error);
     });
-    const startup = withTimeout(
-      configuring,
-      CONFIGURE_TIMEOUT_MS,
-      () => new Error('Timed out configuring the native Clerk SDK.'),
-    ).catch(error => {
-      timedOut = true;
-      warn('Native client sync is waiting for the native Clerk SDK to configure.', error);
-    });
+    // A background launch can wait for the app to open before the keychain is readable.
+    const startup = seeding
+      .catch(noop)
+      .then(() =>
+        withTimeout(configuring, CONFIGURE_TIMEOUT_MS, () => new Error('Timed out configuring the native Clerk SDK.')),
+      )
+      .catch(error => {
+        timedOut = true;
+        warn('Native client sync is waiting for the native Clerk SDK to configure.', error);
+      });
     configuration = {
       publishableKey,
       proxyUrl,
@@ -204,7 +207,7 @@ export function createNativeClientSync(
 ) {
   const fallback = () => getUserTokenCache() ?? MemoryTokenCache;
   const ready = () => configureOnce(native, publishableKey, proxyUrl, fallback(), getNativeUpdateRequiredViewEnabled());
-  let mirroredToken: string | null = null;
+  let mirroredToken: string | null | undefined;
   let usedFallbackTokenCache = false;
   let signedOutInJs = false;
   const discardedClientIds = new Set<string>();
@@ -215,11 +218,19 @@ export function createNativeClientSync(
     return !!clientId && discardedClientIds.has(clientId);
   };
 
+  const clearCachedToken = () => {
+    const cache = fallback();
+    return Promise.resolve().then(() =>
+      cache.clearToken ? cache.clearToken(CLERK_CLIENT_JWT_KEY) : cache.saveToken(CLERK_CLIENT_JWT_KEY, ''),
+    );
+  };
+
   const mirror = (token: string | null) => {
-    if (token && token !== mirroredToken && !isDiscarded(token)) {
-      mirroredToken = token;
-      void Promise.resolve(fallback().saveToken(CLERK_CLIENT_JWT_KEY, token)).catch(noop);
+    if (token === mirroredToken || isDiscarded(token)) {
+      return;
     }
+    mirroredToken = token;
+    void (token ? Promise.resolve(fallback().saveToken(CLERK_CLIENT_JWT_KEY, token)) : clearCachedToken()).catch(noop);
   };
 
   const setDeviceToken = (token: string | null, expected: string | null) =>
@@ -326,12 +337,7 @@ export function createNativeClientSync(
       discardedClientIds.add(clientId);
     }
     mirroredToken = null;
-    const cache = fallback();
-    await Promise.resolve()
-      .then(() =>
-        cache.clearToken ? cache.clearToken(CLERK_CLIENT_JWT_KEY) : cache.saveToken(CLERK_CLIENT_JWT_KEY, ''),
-      )
-      .catch(error => warn('Failed to clear the cached device token.', error));
+    await clearCachedToken().catch(error => warn('Failed to clear the cached device token.', error));
     if (await ready()) {
       await clearNativeDeviceToken(clientId);
       return;

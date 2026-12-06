@@ -103,6 +103,9 @@ export const renderWithNativeSync: RenderWithNativeSync = async (scenario = {}) 
     scenario.persistentTokenCache || scenario.jsDeviceToken !== undefined
       ? new FakePersistentTokenCache(scenario.jsDeviceToken ? { [CLERK_CLIENT_JWT_KEY]: scenario.jsDeviceToken } : {})
       : null;
+  if (persistentTokenCache && scenario.lockedTokenCache) {
+    persistentTokenCache.locked = true;
+  }
   const releaseNativeStartup = scenario.delayNativeStartup ? native.delayStartup() : () => undefined;
   const nativeModuleCalls: string[] = [];
   let releaseNativeConfigure: () => void = () => {};

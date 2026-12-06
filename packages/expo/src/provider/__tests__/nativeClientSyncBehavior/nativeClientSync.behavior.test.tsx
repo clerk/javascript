@@ -49,7 +49,8 @@ vi.mock('expo-secure-store', () => ({
   setItemAsync: vi.fn(),
 }));
 
-vi.mock('../../../utils/runtime', () => ({
+vi.mock('../../../utils/runtime', async importOriginal => ({
+  ...(await importOriginal<typeof import('../../../utils/runtime')>()),
   isExpoGo: () => false,
   isNative: () => true,
   isWeb: () => false,
@@ -699,6 +700,33 @@ describe('native client sync behavior', () => {
   });
 
   describe('sign-out that never reaches the server', () => {
+    it('keeps a native sign-out that never reached Clerk on the next launch', async () => {
+      const server = new FakeClerkServer();
+      const previousLaunch = await start({ server, persistentTokenCache: true });
+      const sessionId = await previousLaunch.run(() => previousLaunch.native.signIn('user_1'));
+      await waitFor(() => expect(previousLaunch.js.session?.id).toBe(sessionId));
+      await previousLaunch.settle();
+
+      vi.useFakeTimers();
+      server.failNextRequests('js', 'GET /client', 3);
+      await whileTimersRun(previousLaunch, () => previousLaunch.native.signOutOnDevice());
+      await skipRetryBackoff(previousLaunch);
+      const cachedToken = previousLaunch.persistentTokenCache?.read(CLERK_CLIENT_JWT_KEY) ?? null;
+      previousLaunch.unmount();
+      vi.useRealTimers();
+
+      const h = await start({
+        server,
+        nativeDeviceToken: null,
+        jsDeviceToken: cachedToken,
+        persistentTokenCache: true,
+      });
+      await h.settle();
+
+      expect(h.native.token).toBeNull();
+      expect(h.js.session).toBeNull();
+    });
+
     it('lets another user sign in on a single-session instance', async () => {
       const { server, token } = seedDevice(['user_1']);
       server.singleSessionMode = true;
@@ -911,6 +939,28 @@ describe('native client sync behavior', () => {
       expect(await h.jsDeviceToken()).toBe(rotatedToken);
       expect(h.native.token).toBe(token);
       expect(h.nativeModuleCalls.filter(call => call !== 'configure' && call !== 'addListener')).toEqual([]);
+    });
+
+    it('waits for the app to open before falling back to the app token cache after a background launch with a locked keychain', async () => {
+      const { server, token, sessionIds } = seedDevice(['user_1']);
+      const stale = server.seedClient();
+      appState.currentState = 'background';
+      vi.useFakeTimers();
+      const h = await start({
+        server,
+        nativeDeviceToken: token,
+        jsDeviceToken: stale.token,
+        lockedTokenCache: true,
+        skipInitialLoad: true,
+      });
+
+      h.persistentTokenCache!.locked = false;
+      await outlastConfigureTimeout(h);
+      await h.run(() => appState.moveTo('active'));
+      await skipRetryBackoff(h);
+
+      expect(server.requests.filter(request => request.caller === 'js' && request.token === stale.token)).toEqual([]);
+      expect(h.js.session?.id).toBe(sessionIds.user_1);
     });
 
     it('mirrors the shared device token into the app token cache', async () => {

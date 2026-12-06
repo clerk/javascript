@@ -11,6 +11,8 @@ export type NativeSyncScenario = {
    */
   jsDeviceToken?: string | null;
   persistentTokenCache?: boolean;
+  /** The app token cache cannot be read until the test unlocks it. */
+  lockedTokenCache?: boolean;
   nativeDeviceToken?: string | null;
   nativeModule?: 'present' | 'absent';
   /** The native SDK fails to configure, e.g. a native build that cannot initialize Clerk. */
