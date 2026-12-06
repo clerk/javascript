@@ -1,5 +1,11 @@
 # Change Log
 
+## 3.36.1
+
+### Patch Changes
+
+- Return a descriptive `token-invalid` error from `verifyToken()` when given an OAuth 2.0 JWT access token (`typ` of `'at+jwt'` or `'application/at+jwt'`), directing callers to `authenticateRequest(request, { acceptsToken: 'oauth_token', audience })` instead of reporting `'Invalid session token category.'`. ([#11074](https://github.com/clerk/javascript/pull/11074)) by [@wobsoriano](https://github.com/wobsoriano)
+
 ## 3.36.0
 
 ### Minor Changes
