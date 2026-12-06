@@ -1,6 +1,6 @@
 {
   "name": "@clerk/react-router",
-  "version": "3.7.15",
+  "version": "3.7.16",
   "description": "Clerk SDK for React Router",
   "keywords": [
     "clerk",

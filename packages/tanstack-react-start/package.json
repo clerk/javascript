@@ -1,6 +1,6 @@
 {
   "name": "@clerk/tanstack-react-start",
-  "version": "1.7.26",
+  "version": "1.7.27",
   "description": "Clerk SDK for TanStack React Start",
   "keywords": [
     "clerk",
