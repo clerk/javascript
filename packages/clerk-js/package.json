@@ -103,14 +103,14 @@
     "@clerk/msw": "workspace:^",
     "@clerk/testing": "workspace:^",
     "@emotion/react": "11.14.0",
-    "@rsdoctor/rspack-plugin": "^1.6.2",
+    "@rsdoctor/rspack-plugin": "^1.6.5",
     "@rspack/cli": "catalog:rspack",
     "@rspack/core": "catalog:rspack",
     "@rspack/dev-server": "catalog:rspack",
     "@rspack/plugin-react-refresh": "catalog:rspack",
     "@types/cloudflare-turnstile": "^0.2.2",
     "bundlewatch": "^1.2.0",
-    "jsdom": "27.0.0",
+    "jsdom": "27.4.0",
     "webpack-merge": "^5.10.0"
   },
   "engines": {
