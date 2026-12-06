@@ -370,6 +370,24 @@ describe('Otp', () => {
       await user.keyboard('2');
       expect(onComplete).toHaveBeenCalledExactlyOnceWith('12');
     });
+
+    it('fires again when one character of a full code is replaced', async () => {
+      const user = userEvent.setup();
+      const onComplete = vi.fn();
+      render(
+        <Harness
+          length={2}
+          onComplete={onComplete}
+        />,
+      );
+
+      await user.click(inputs()[0]);
+      await user.keyboard('12');
+      await user.click(inputs()[1]);
+      await user.keyboard('3');
+      expect(onComplete).toHaveBeenLastCalledWith('13');
+      expect(onComplete).toHaveBeenCalledTimes(2);
+    });
   });
 
   describe('controlled', () => {

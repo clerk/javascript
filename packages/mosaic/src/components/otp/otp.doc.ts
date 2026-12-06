@@ -21,7 +21,10 @@ export default {
         value: { type: 'string', doc: 'The code, when controlled.' },
         defaultValue: { type: 'string', doc: 'The code on mount, when uncontrolled.', default: "''" },
         onValueChange: { type: '(value: string) => void', doc: 'Called with the whole code on every change.' },
-        onComplete: { type: '(value: string) => void', doc: 'Called with the code once every box is filled.' },
+        onComplete: {
+          type: '(value: string) => void',
+          doc: 'Called with the code when every box is filled, and again whenever a full code changes.',
+        },
         pattern: {
           type: "'numeric' | 'alpha' | 'alphanumeric'",
           doc: '`numeric`, `alpha` or `alphanumeric`. Other characters are dropped.',
