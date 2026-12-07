@@ -4,17 +4,14 @@ import type { ClerkError } from '@clerk/shared/error';
 import { ClerkRuntimeError, isClerkAPIResponseError } from '@clerk/shared/error';
 import { actionBlockedDetailsFrom } from '@clerk/shared/internal/clerk-js/actionBlocked';
 import { ERROR_CODES, SIGN_UP_INITIAL_VALUE_KEYS } from '@clerk/shared/internal/clerk-js/constants';
+import { getInitialValuesFromQueryParams } from '@clerk/shared/internal/clerk-js/initialValues';
 import type { SignUpNextStep } from '@clerk/shared/internal/clerk-js/nextStep';
 import { getSignUpNextStep } from '@clerk/shared/internal/clerk-js/nextStep';
 import { validate as validateComplexity } from '@clerk/shared/internal/clerk-js/passwords/complexity';
 import { createLoadZxcvbn } from '@clerk/shared/internal/clerk-js/passwords/loadZxcvbn';
 import { createValidatePasswordStrength } from '@clerk/shared/internal/clerk-js/passwords/strength';
 import { runProtectCheck } from '@clerk/shared/internal/clerk-js/protectCheckRunner';
-import {
-  getClerkQueryParam,
-  getInitialValuesFromQueryParams,
-  removeClerkQueryParam,
-} from '@clerk/shared/internal/clerk-js/queryParams';
+import { getClerkQueryParam, removeClerkQueryParam } from '@clerk/shared/internal/clerk-js/queryParams';
 import { RedirectUrls } from '@clerk/shared/internal/clerk-js/redirectUrls';
 import type { ActiveIdentifier } from '@clerk/shared/internal/clerk-js/signUpFormFields';
 import {
