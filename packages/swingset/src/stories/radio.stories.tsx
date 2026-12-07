@@ -246,3 +246,26 @@ const OIDC_PROVIDERS: Provider[] = [
     icon: EnterpriseConnections,
   },
 ];
+
+export function Wrapping() {
+  return (
+    <div style={{ width: 280, resize: 'horizontal', overflow: 'auto' }}>
+      <Radio.Group
+        aria-label='Session policy'
+        defaultValue='all'
+      >
+        <Field.Root orientation='horizontal'>
+          <Radio.Item
+            value='all'
+            size='sm'
+          />
+          <Field.Label>Sign out of every device, including the ones you are using right now</Field.Label>
+        </Field.Root>
+        <Field.Root orientation='horizontal'>
+          <Radio.Item value='others' />
+          <Field.Label>Sign out of every other device and keep this session signed in</Field.Label>
+        </Field.Root>
+      </Radio.Group>
+    </div>
+  );
+}

@@ -81,7 +81,8 @@ const Root = React.forwardRef<HTMLDivElement, FieldRootProps>(function MosaicFie
           reset.base,
           styles.root,
           rootAlign[align],
-          orientation === 'horizontal' && [typographySizes.sm, styles.horizontal],
+          typographySizes.sm,
+          orientation === 'horizontal' && styles.horizontal,
           xstyle,
         ),
         rest,
@@ -139,7 +140,7 @@ const Label = React.forwardRef<HTMLElement, FieldLabelProps>(function MosaicFiel
         stylex.props(
           reset.base,
           typographyStyles.base,
-          typographySizes.sm,
+          !context && typographySizes.sm,
           styles.label,
           isVisuallyHidden && visuallyHidden.base,
           xstyle,
