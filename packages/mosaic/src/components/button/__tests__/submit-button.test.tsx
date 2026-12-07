@@ -1,9 +1,9 @@
 import * as stylex from '@stylexjs/stylex';
-import { act, render, screen } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import { act, screen } from '@testing-library/react';
 import React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { click, press, query, render } from '../../../__tests__/testing';
 import { ButtonContext } from '../button.context';
 import { SubmitButton } from '../submit-button';
 
@@ -13,7 +13,7 @@ const consumerAtoms = stylex.create({
 
 /** The spinner is decorative, so it has no role or name to query — only its slot class. */
 const spinner = () => document.querySelector('.cl-spinner');
-const content = () => screen.getByRole('button').firstElementChild;
+const content = () => query.button().firstElementChild;
 
 /**
  * StyleX classes, as a set. Which atoms carry which declaration is an implementation detail, so
@@ -23,74 +23,74 @@ const atoms = (el: Element | null | undefined) => el?.className.split(' ').filte
 const isSupersetOf = (all: string[], some: string[]) => some.every(atom => all.includes(atom));
 
 describe('Mosaic SubmitButton', () => {
-  it('lets its own disabled win over ButtonContext', () => {
-    render(
+  it('lets its own disabled win over ButtonContext', async () => {
+    await render(
       <ButtonContext.Provider value={{ disabled: true }}>
         <SubmitButton>Inherited</SubmitButton>
         <SubmitButton disabled={false}>Own</SubmitButton>
       </ButtonContext.Provider>,
     );
-    expect(screen.getByRole('button', { name: 'Inherited' })).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Own' })).toBeEnabled();
+    expect(query.button('Inherited')).toBeDisabled();
+    expect(query.button('Own')).toBeEnabled();
   });
 
-  it('gives the text label a class consumers can target', () => {
-    render(<SubmitButton>Save</SubmitButton>);
-    expect(screen.getByText('Save')).toHaveClass('cl-button-label');
+  it('gives the text label a class consumers can target', async () => {
+    await render(<SubmitButton>Save</SubmitButton>);
+    expect(query.text('Save')).toHaveClass('cl-button-label');
   });
 
-  it('renders a submit button with its children', () => {
-    render(<SubmitButton>Save</SubmitButton>);
-    const button = screen.getByRole('button', { name: 'Save' });
+  it('renders a submit button with its children', async () => {
+    await render(<SubmitButton>Save</SubmitButton>);
+    const button = query.button('Save');
     expect(button).toHaveClass('cl-button');
     expect(button).toHaveAttribute('type', 'submit');
   });
 
-  it('lets the consumer override the type', () => {
-    render(<SubmitButton type='button'>Save</SubmitButton>);
-    expect(screen.getByRole('button')).toHaveAttribute('type', 'button');
+  it('lets the consumer override the type', async () => {
+    await render(<SubmitButton type='button'>Save</SubmitButton>);
+    expect(query.button()).toHaveAttribute('type', 'button');
   });
 
   // The wrapper is not an implementation detail a consumer can ignore — it is the box their
   // children actually land in — so it carries a slot class they can target.
-  it('names the content box with a slot class', () => {
-    render(<SubmitButton>Save</SubmitButton>);
+  it('names the content box with a slot class', async () => {
+    await render(<SubmitButton>Save</SubmitButton>);
     expect(content()).toHaveClass('cl-button-content');
   });
 
-  it('boxes every child in one content span', () => {
-    render(
+  it('boxes every child in one content span', async () => {
+    await render(
       <SubmitButton>
         <svg data-testid='icon' />
         Save
       </SubmitButton>,
     );
-    const button = screen.getByRole('button');
+    const button = query.button();
     expect(button.children).toHaveLength(1);
     expect(content()?.tagName).toBe('SPAN');
     expect(content()).toContainElement(screen.getByTestId('icon'));
     expect(button).toHaveAccessibleName('Save');
   });
 
-  it('still gives a text run its own box to truncate against', () => {
-    render(<SubmitButton>Save</SubmitButton>);
+  it('still gives a text run its own box to truncate against', async () => {
+    await render(<SubmitButton>Save</SubmitButton>);
     const label = content()?.firstElementChild;
     expect(label?.tagName).toBe('SPAN');
     expect(label).toHaveTextContent('Save');
   });
 
-  it('renders no spinner and announces nothing while idle', () => {
-    render(<SubmitButton>Save</SubmitButton>);
-    const button = screen.getByRole('button');
+  it('renders no spinner and announces nothing while idle', async () => {
+    await render(<SubmitButton>Save</SubmitButton>);
+    const button = query.button();
     expect(spinner()).not.toBeInTheDocument();
-    expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
+    expect(query.progressbar.maybe()).toBeNull();
     expect(button).not.toHaveAttribute('aria-busy');
     expect(button).not.toHaveAttribute('aria-disabled');
     expect(button).not.toHaveAttribute('data-pending');
   });
 
-  it('keeps the focusable-disabled marking when the button is disabled but not pending', () => {
-    render(
+  it('keeps the focusable-disabled marking when the button is disabled but not pending', async () => {
+    await render(
       <SubmitButton
         disabled
         focusableWhenDisabled
@@ -98,7 +98,7 @@ describe('Mosaic SubmitButton', () => {
         Save
       </SubmitButton>,
     );
-    const button = screen.getByRole('button');
+    const button = query.button();
     expect(button).toHaveAttribute('aria-disabled', 'true');
     expect(button).not.toHaveAttribute('disabled');
     expect(button).not.toHaveAttribute('aria-busy');
@@ -110,8 +110,8 @@ describe('Mosaic SubmitButton', () => {
     { disabled: true, focusableWhenDisabled: true, nativelyDisabled: false, ariaDisabled: 'true' },
   ])(
     'marks a pending button disabled with disabled=$disabled focusableWhenDisabled=$focusableWhenDisabled',
-    ({ disabled, focusableWhenDisabled, nativelyDisabled, ariaDisabled }) => {
-      render(
+    async ({ disabled, focusableWhenDisabled, nativelyDisabled, ariaDisabled }) => {
+      await render(
         <SubmitButton
           disabled={disabled}
           focusableWhenDisabled={focusableWhenDisabled}
@@ -120,7 +120,7 @@ describe('Mosaic SubmitButton', () => {
           Save
         </SubmitButton>,
       );
-      const button = screen.getByRole('button', { name: 'Save' });
+      const button = query.button('Save');
       expect(button).toHaveAttribute('data-disabled');
       expect(button).toHaveAttribute('aria-busy', 'true');
       expect(button.hasAttribute('disabled')).toBe(nativelyDisabled);
@@ -128,15 +128,15 @@ describe('Mosaic SubmitButton', () => {
     },
   );
 
-  it('keeps focus while pending and restores enabled behavior afterward', () => {
-    const { rerender } = render(<SubmitButton>Save</SubmitButton>);
-    const button = screen.getByRole('button', { name: 'Save' });
+  it('keeps focus while pending and restores enabled behavior afterward', async () => {
+    const { rerender } = await render(<SubmitButton>Save</SubmitButton>);
+    const button = query.button('Save');
     button.focus();
 
-    rerender(<SubmitButton isPending>Save</SubmitButton>);
+    await rerender(<SubmitButton isPending>Save</SubmitButton>);
     expect(button).toHaveFocus();
 
-    rerender(<SubmitButton isPending={false}>Save</SubmitButton>);
+    await rerender(<SubmitButton isPending={false}>Save</SubmitButton>);
     expect(button).toHaveFocus();
     expect(button).toBeEnabled();
     expect(button).not.toHaveAttribute('data-disabled');
@@ -145,10 +145,10 @@ describe('Mosaic SubmitButton', () => {
     expect(button).not.toHaveAttribute('aria-busy');
   });
 
-  it('keeps the disabled dim when a disabled button goes pending', () => {
-    const { rerender } = render(<SubmitButton disabled>Save</SubmitButton>);
-    const disabledAtoms = atoms(screen.getByRole('button'));
-    rerender(
+  it('keeps the disabled dim when a disabled button goes pending', async () => {
+    const { rerender } = await render(<SubmitButton disabled>Save</SubmitButton>);
+    const disabledAtoms = atoms(query.button());
+    await rerender(
       <SubmitButton
         disabled
         isPending
@@ -156,12 +156,12 @@ describe('Mosaic SubmitButton', () => {
         Save
       </SubmitButton>,
     );
-    expect(atoms(screen.getByRole('button'))).toEqual(disabledAtoms);
+    expect(atoms(query.button())).toEqual(disabledAtoms);
   });
 
-  it('renders the spinner and reflects the pending state', () => {
-    render(<SubmitButton isPending>Save</SubmitButton>);
-    const button = screen.getByRole('button');
+  it('renders the spinner and reflects the pending state', async () => {
+    await render(<SubmitButton isPending>Save</SubmitButton>);
+    const button = query.button();
     expect(spinner()).toBeInTheDocument();
     expect(button).toHaveAttribute('aria-busy', 'true');
     expect(button).toHaveAttribute('data-pending', '');
@@ -169,16 +169,16 @@ describe('Mosaic SubmitButton', () => {
 
   // The indicator is only decorative when nothing depends on it being announced; here it is the
   // sole signal that the action is running, so it has to reach the accessibility tree.
-  it('puts the indicator in the accessibility tree as an indeterminate progressbar', () => {
-    render(<SubmitButton isPending>Save</SubmitButton>);
-    const bar = screen.getByRole('progressbar', { name: 'pending' });
+  it('puts the indicator in the accessibility tree as an indeterminate progressbar', async () => {
+    await render(<SubmitButton isPending>Save</SubmitButton>);
+    const bar = query.progressbar('pending');
     expect(bar).toBe(spinner());
     expect(bar).not.toHaveAttribute('aria-hidden');
     expect(bar).not.toHaveAttribute('aria-valuenow');
   });
 
-  it('lets the consumer name the indicator', () => {
-    render(
+  it('lets the consumer name the indicator', async () => {
+    await render(
       <SubmitButton
         isPending
         pendingLabel='Saving'
@@ -186,40 +186,40 @@ describe('Mosaic SubmitButton', () => {
         Save
       </SubmitButton>,
     );
-    expect(screen.getByRole('progressbar', { name: 'Saving' })).toBeInTheDocument();
+    expect(query.progressbar('Saving')).toBeInTheDocument();
   });
 
   // Fading the label rather than unmounting it keeps the button named for the whole action. The
   // indicator is named separately: a `progressbar` descendant is a range role, so the name
   // computation reads its value rather than its label and it contributes nothing here.
-  it('keeps the button named by its own label while pending', () => {
-    render(<SubmitButton isPending>Save</SubmitButton>);
-    expect(screen.getByRole('button')).toHaveAccessibleName('Save');
+  it('keeps the button named by its own label while pending', async () => {
+    await render(<SubmitButton isPending>Save</SubmitButton>);
+    expect(query.button()).toHaveAccessibleName('Save');
   });
 
   // The whole point of fading the label rather than swapping it out: the button keeps the
   // width its content gives it, so nothing around it reflows when the state flips.
-  it('keeps the label mounted while pending so the button holds its width', () => {
-    render(<SubmitButton isPending>Save</SubmitButton>);
+  it('keeps the label mounted while pending so the button holds its width', async () => {
+    await render(<SubmitButton isPending>Save</SubmitButton>);
     expect(content()).toHaveTextContent('Save');
   });
 
   // `aria-disabled` rather than the `disabled` attribute: the button stays focusable, so focus
   // isn't dropped mid-action just as the progressbar is announced.
   it('marks itself disabled to assistive tech while pending but stays focusable', async () => {
-    render(<SubmitButton isPending>Save</SubmitButton>);
-    const button = screen.getByRole('button');
+    await render(<SubmitButton isPending>Save</SubmitButton>);
+    const button = query.button();
     expect(button).toHaveAttribute('aria-disabled', 'true');
     expect(button).toBeEnabled();
 
-    await userEvent.tab();
+    await press.Tab();
     expect(button).toHaveFocus();
   });
 
   it('does not submit its form while pending', async () => {
     const onSubmit = vi.fn(event => event.preventDefault());
     const onClick = vi.fn();
-    render(
+    await render(
       <form onSubmit={onSubmit}>
         <SubmitButton
           isPending
@@ -230,26 +230,26 @@ describe('Mosaic SubmitButton', () => {
       </form>,
     );
 
-    await userEvent.click(screen.getByRole('button'));
+    await click(query.button());
     expect(onClick).not.toHaveBeenCalled();
     expect(onSubmit).not.toHaveBeenCalled();
   });
 
   it('submits its form once it is no longer pending', async () => {
     const onSubmit = vi.fn(event => event.preventDefault());
-    render(
+    await render(
       <form onSubmit={onSubmit}>
         <SubmitButton>Save</SubmitButton>
       </form>,
     );
 
-    await userEvent.click(screen.getByRole('button'));
+    await click(query.button());
     expect(onSubmit).toHaveBeenCalledTimes(1);
   });
 
-  it('renders the spinner after the content so it can center over the whole button', () => {
-    render(<SubmitButton isPending>Save</SubmitButton>);
-    const button = screen.getByRole('button');
+  it('renders the spinner after the content so it can center over the whole button', async () => {
+    await render(<SubmitButton isPending>Save</SubmitButton>);
+    const button = query.button();
     expect(button.children).toHaveLength(2);
     expect(button.lastElementChild).toBe(spinner());
   });
@@ -258,8 +258,8 @@ describe('Mosaic SubmitButton', () => {
     ['sm', 'sm'],
     ['md', 'md'],
     ['lg', 'md'],
-  ] as const)('sizes the spinner to %s with the %s step', (size, expected) => {
-    render(
+  ] as const)('sizes the spinner to %s with the %s step', async (size, expected) => {
+    await render(
       <SubmitButton
         isPending
         size={size}
@@ -270,8 +270,8 @@ describe('Mosaic SubmitButton', () => {
     expect(spinner()).toHaveAttribute('data-size', expected);
   });
 
-  it('wires the button variant props and xstyle atoms through', () => {
-    render(
+  it('wires the button variant props and xstyle atoms through', async () => {
+    await render(
       <SubmitButton
         color='negative'
         variant='outline'
@@ -282,7 +282,7 @@ describe('Mosaic SubmitButton', () => {
         Save
       </SubmitButton>,
     );
-    const button = screen.getByRole('button');
+    const button = query.button();
     expect(button).toHaveAttribute('data-color', 'negative');
     expect(button).toHaveAttribute('data-variant', 'outline');
     expect(button).toHaveAttribute('data-size', 'sm');
@@ -290,21 +290,21 @@ describe('Mosaic SubmitButton', () => {
     expect(button).toHaveClass('cl-button', stylex.props(consumerAtoms.spaced).className ?? '');
   });
 
-  it('keeps the isPending prop off the element', () => {
-    render(<SubmitButton isPending>Save</SubmitButton>);
-    expect(screen.getByRole('button')).not.toHaveAttribute('ispending');
+  it('keeps the isPending prop off the element', async () => {
+    await render(<SubmitButton isPending>Save</SubmitButton>);
+    expect(query.button()).not.toHaveAttribute('ispending');
   });
 
   it('calls onClick when pressed', async () => {
     const onClick = vi.fn();
-    render(<SubmitButton onClick={onClick}>Save</SubmitButton>);
-    await userEvent.click(screen.getByRole('button'));
+    await render(<SubmitButton onClick={onClick}>Save</SubmitButton>);
+    await click(query.button());
     expect(onClick).toHaveBeenCalledTimes(1);
   });
 
-  it('forwards arbitrary button props and the ref', () => {
+  it('forwards arbitrary button props and the ref', async () => {
     const ref = React.createRef<HTMLButtonElement>();
-    render(
+    await render(
       <SubmitButton
         ref={ref}
         form='profile'
@@ -312,7 +312,7 @@ describe('Mosaic SubmitButton', () => {
         Save
       </SubmitButton>,
     );
-    const button = screen.getByRole('button');
+    const button = query.button();
     expect(ref.current).toBe(button);
     expect(button).toHaveAttribute('form', 'profile');
   });
@@ -327,9 +327,9 @@ describe('Mosaic SubmitButton spin delay', () => {
 
   const advance = (ms: number) => act(() => void vi.advanceTimersByTime(ms));
 
-  it('marks itself pending immediately, before the spinner is due to show', () => {
-    render(<SubmitButton isPending>Save</SubmitButton>);
-    const button = screen.getByRole('button');
+  it('marks itself pending immediately, before the spinner is due to show', async () => {
+    await render(<SubmitButton isPending>Save</SubmitButton>);
+    const button = query.button();
     expect(button).toHaveAttribute('aria-busy', 'true');
     expect(button).toHaveAttribute('aria-disabled', 'true');
     expect(button).toHaveAttribute('data-pending', '');
@@ -337,10 +337,10 @@ describe('Mosaic SubmitButton spin delay', () => {
 
   // `opacity`, not conditional rendering: the indicator has to be in the accessibility tree the
   // moment the action starts, whether or not it is on screen yet.
-  it('mounts the indicator immediately and reveals it once the delay elapses', () => {
-    render(<SubmitButton isPending>Save</SubmitButton>);
+  it('mounts the indicator immediately and reveals it once the delay elapses', async () => {
+    await render(<SubmitButton isPending>Save</SubmitButton>);
     const hidden = atoms(spinner());
-    expect(screen.getByRole('progressbar', { name: 'pending' })).toBeInTheDocument();
+    expect(query.progressbar('pending')).toBeInTheDocument();
 
     advance(149);
     expect(atoms(spinner())).toEqual(hidden);
@@ -351,11 +351,11 @@ describe('Mosaic SubmitButton spin delay', () => {
     expect(isSupersetOf(hidden, shown)).toBe(true);
   });
 
-  it('keeps the label at full opacity until the spinner shows', () => {
-    const { rerender } = render(<SubmitButton>Save</SubmitButton>);
+  it('keeps the label at full opacity until the spinner shows', async () => {
+    const { rerender } = await render(<SubmitButton>Save</SubmitButton>);
     const idle = atoms(content());
 
-    rerender(<SubmitButton isPending>Save</SubmitButton>);
+    await rerender(<SubmitButton isPending>Save</SubmitButton>);
     expect(atoms(content())).toEqual(idle);
 
     advance(150);
@@ -364,21 +364,21 @@ describe('Mosaic SubmitButton spin delay', () => {
     expect(isSupersetOf(faded, idle)).toBe(true);
   });
 
-  it('never shows a spinner for an action that finishes inside the delay window', () => {
-    const { rerender } = render(<SubmitButton>Save</SubmitButton>);
+  it('never shows a spinner for an action that finishes inside the delay window', async () => {
+    const { rerender } = await render(<SubmitButton>Save</SubmitButton>);
     const idle = atoms(content());
 
-    rerender(<SubmitButton isPending>Save</SubmitButton>);
+    await rerender(<SubmitButton isPending>Save</SubmitButton>);
     advance(100);
-    rerender(<SubmitButton>Save</SubmitButton>);
+    await rerender(<SubmitButton>Save</SubmitButton>);
     advance(1000);
 
     expect(spinner()).not.toBeInTheDocument();
     expect(atoms(content())).toEqual(idle);
   });
 
-  it('lets the consumer lengthen the delay', () => {
-    render(
+  it('lets the consumer lengthen the delay', async () => {
+    await render(
       <SubmitButton
         isPending
         spinDelay={{ delay: 1000 }}
@@ -398,8 +398,8 @@ describe('Mosaic SubmitButton spin delay', () => {
   // A consumer who already knows the action is slow has nothing to gain by waiting: there is no
   // delay left to outlast, so the spinner shows in the render that starts the action rather than a
   // timer's.
-  it('lets the consumer opt out of the delay', () => {
-    const { rerender } = render(
+  it('lets the consumer opt out of the delay', async () => {
+    const { rerender } = await render(
       <SubmitButton
         isPending
         spinDelay={{ delay: 1000 }}
@@ -409,7 +409,7 @@ describe('Mosaic SubmitButton spin delay', () => {
     );
     const hidden = atoms(spinner());
 
-    rerender(
+    await rerender(
       <SubmitButton
         isPending
         spinDelay={{ delay: 0 }}
@@ -421,8 +421,8 @@ describe('Mosaic SubmitButton spin delay', () => {
     expect(atoms(spinner()).length).toBeLessThan(hidden.length);
   });
 
-  it('keeps the default minimum duration when only the delay is overridden', () => {
-    const { rerender } = render(
+  it('keeps the default minimum duration when only the delay is overridden', async () => {
+    const { rerender } = await render(
       <SubmitButton
         isPending
         spinDelay={{ delay: 0 }}
@@ -432,7 +432,7 @@ describe('Mosaic SubmitButton spin delay', () => {
     );
     advance(0);
 
-    rerender(<SubmitButton spinDelay={{ delay: 0 }}>Save</SubmitButton>);
+    await rerender(<SubmitButton spinDelay={{ delay: 0 }}>Save</SubmitButton>);
     expect(spinner()).toBeInTheDocument();
 
     advance(399);
@@ -442,8 +442,8 @@ describe('Mosaic SubmitButton spin delay', () => {
     expect(spinner()).not.toBeInTheDocument();
   });
 
-  it('lets the consumer drop the minimum duration', () => {
-    const { rerender } = render(
+  it('lets the consumer drop the minimum duration', async () => {
+    const { rerender } = await render(
       <SubmitButton
         isPending
         spinDelay={{ delay: 0, minDuration: 0 }}
@@ -453,17 +453,17 @@ describe('Mosaic SubmitButton spin delay', () => {
     );
     advance(0);
 
-    rerender(<SubmitButton spinDelay={{ delay: 0, minDuration: 0 }}>Save</SubmitButton>);
+    await rerender(<SubmitButton spinDelay={{ delay: 0, minDuration: 0 }}>Save</SubmitButton>);
     expect(spinner()).not.toBeInTheDocument();
   });
 
   // Otherwise an action that resolves just after the spinner appears would flash it off again.
-  it('holds the spinner on screen briefly after the action finishes', () => {
-    const { rerender } = render(<SubmitButton isPending>Save</SubmitButton>);
+  it('holds the spinner on screen briefly after the action finishes', async () => {
+    const { rerender } = await render(<SubmitButton isPending>Save</SubmitButton>);
     advance(150);
     const shown = atoms(spinner());
 
-    rerender(<SubmitButton>Save</SubmitButton>);
+    await rerender(<SubmitButton>Save</SubmitButton>);
     expect(atoms(spinner())).toEqual(shown);
 
     advance(399);

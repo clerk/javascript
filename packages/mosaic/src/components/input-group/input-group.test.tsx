@@ -1,8 +1,8 @@
-import { fireEvent, render, screen } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import { screen } from '@testing-library/react';
 import React from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
+import { click, dispatch, query, render } from '../../__tests__/testing';
 import { Button } from '../button';
 import { Field } from '../field';
 import { Input, InputContext } from '../input';
@@ -12,10 +12,10 @@ describe('Mosaic InputGroup', () => {
   it('exposes slots rather than a separate action component', () => {
     expect(InputGroup).not.toHaveProperty('Action');
   });
-  it('exposes Input with group defaults and composed refs', () => {
+  it('exposes Input with group defaults and composed refs', async () => {
     expect(InputGroup.Input).toBe(Input);
     const ref = React.createRef<HTMLInputElement>();
-    render(
+    await render(
       <InputGroup.Root
         size='sm'
         data-testid='group'
@@ -27,17 +27,17 @@ describe('Mosaic InputGroup', () => {
         />
       </InputGroup.Root>,
     );
-    const input = screen.getByRole('textbox', { name: 'Value' });
+    const input = query.textbox('Value');
     expect(input).toHaveAttribute('data-variant', 'ghost');
     expect(input).toHaveAttribute('data-size', 'sm');
     expect(input).toHaveAttribute('name', 'value');
     expect(ref.current).toBe(input);
-    fireEvent.click(screen.getByTestId('group'));
+    await click(screen.getByTestId('group'));
     expect(input).toHaveFocus();
   });
 
-  it('focuses the input when clicking the group or non-interactive slot content', () => {
-    render(
+  it('focuses the input when clicking the group or non-interactive slot content', async () => {
+    await render(
       <InputGroup.Root data-testid='group'>
         <Input aria-label='Value' />
         <InputGroup.End>
@@ -45,16 +45,16 @@ describe('Mosaic InputGroup', () => {
         </InputGroup.End>
       </InputGroup.Root>,
     );
-    const input = screen.getByRole('textbox');
-    fireEvent.click(screen.getByTestId('group'));
+    const input = query.textbox();
+    await click(screen.getByTestId('group'));
     expect(input).toHaveFocus();
     input.blur();
-    fireEvent.click(screen.getByText('Decoration'));
+    await click(query.text('Decoration'));
     expect(input).toHaveFocus();
   });
 
-  it('does not focus the input when the group click is canceled or disabled', () => {
-    const { rerender } = render(
+  it('does not focus the input when the group click is canceled or disabled', async () => {
+    const { rerender } = await render(
       <InputGroup.Root
         data-testid='group'
         onClick={event => event.preventDefault()}
@@ -62,9 +62,9 @@ describe('Mosaic InputGroup', () => {
         <Input aria-label='Value' />
       </InputGroup.Root>,
     );
-    fireEvent.click(screen.getByTestId('group'));
-    expect(screen.getByRole('textbox')).not.toHaveFocus();
-    rerender(
+    await click(screen.getByTestId('group'));
+    expect(query.textbox()).not.toHaveFocus();
+    await rerender(
       <InputGroup.Root
         data-testid='group'
         disabled
@@ -72,14 +72,13 @@ describe('Mosaic InputGroup', () => {
         <Input aria-label='Value' />
       </InputGroup.Root>,
     );
-    fireEvent.click(screen.getByTestId('group'));
-    expect(screen.getByRole('textbox')).not.toHaveFocus();
+    await click(screen.getByTestId('group'));
+    expect(query.textbox()).not.toHaveFocus();
   });
 
   it('preserves interactive child clicks and direct input clicks', async () => {
-    const user = userEvent.setup();
     const onClick = vi.fn();
-    render(
+    await render(
       <InputGroup.Root>
         <Input aria-label='Value' />
         <InputGroup.End>
@@ -97,13 +96,13 @@ describe('Mosaic InputGroup', () => {
       </InputGroup.Root>,
     );
     for (const name of ['Action', 'Link', 'Custom control']) {
-      await user.click(screen.getByText(name));
-      expect(screen.getByRole('textbox')).not.toHaveFocus();
+      await click(query.text(name));
+      expect(query.textbox()).not.toHaveFocus();
     }
     expect(onClick).toHaveBeenCalledTimes(1);
-    const input = screen.getByRole('textbox');
+    const input = query.textbox();
     const focus = vi.spyOn(input, 'focus');
-    fireEvent.click(input);
+    await dispatch.click(input);
     expect(focus).not.toHaveBeenCalled();
   });
 
@@ -111,8 +110,8 @@ describe('Mosaic InputGroup', () => {
     ['sm', 'xs'],
     ['md', 'sm'],
     ['lg', 'md'],
-  ] as const)('uses a %s group with a %s slot button', (size, buttonSize) => {
-    render(
+  ] as const)('uses a %s group with a %s slot button', async (size, buttonSize) => {
+    await render(
       <InputGroup.Root size={size}>
         <InputGroup.Start>
           <Button>Start</Button>
@@ -123,14 +122,14 @@ describe('Mosaic InputGroup', () => {
         </InputGroup.End>
       </InputGroup.Root>,
     );
-    for (const button of screen.getAllByRole('button')) {
+    for (const button of query.button.all()) {
       expect(button).toHaveAttribute('data-size', buttonSize);
     }
   });
 
-  it.each(['Start', 'End'] as const)('provides button defaults inside %s', side => {
+  it.each(['Start', 'End'] as const)('provides button defaults inside %s', async side => {
     const Slot = { Start: InputGroup.Start, End: InputGroup.End }[side];
-    render(
+    await render(
       <InputGroup.Root disabled>
         <Input aria-label='Value' />
         <Slot>
@@ -138,7 +137,7 @@ describe('Mosaic InputGroup', () => {
         </Slot>
       </InputGroup.Root>,
     );
-    const button = screen.getByRole('button', { name: 'Action' });
+    const button = query.button('Action');
     expect(button).toHaveAttribute('data-size', 'sm');
     expect(button).toHaveAttribute('data-shape', 'square');
     expect(button).toHaveAttribute('data-variant', 'ghost');
@@ -146,8 +145,8 @@ describe('Mosaic InputGroup', () => {
     expect(button).toBeDisabled();
   });
 
-  it('allows explicit button defaults to be overridden without affecting buttons outside the slot', () => {
-    render(
+  it('allows explicit button defaults to be overridden without affecting buttons outside the slot', async () => {
+    await render(
       <>
         <InputGroup.Root>
           <InputGroup.End>
@@ -164,16 +163,16 @@ describe('Mosaic InputGroup', () => {
         <Button>Outside</Button>
       </>,
     );
-    const inside = screen.getByRole('button', { name: 'Inside' });
+    const inside = query.button('Inside');
     expect(inside).toHaveAttribute('data-size', 'xs');
     expect(inside).toHaveAttribute('data-shape', 'circle');
     expect(inside).toHaveAttribute('data-variant', 'outline');
     expect(inside).toHaveAttribute('data-color', 'primary');
-    expect(screen.getByRole('button', { name: 'Outside' })).toHaveAttribute('data-size', 'md');
-    expect(screen.getByRole('button', { name: 'Outside' })).toHaveAttribute('data-shape', 'default');
+    expect(query.button('Outside')).toHaveAttribute('data-size', 'md');
+    expect(query.button('Outside')).toHaveAttribute('data-shape', 'default');
   });
-  it('composes text and a ghost input inside one control', () => {
-    render(
+  it('composes text and a ghost input inside one control', async () => {
+    await render(
       <InputGroup.Root>
         <InputGroup.Start>https://</InputGroup.Start>
         <Input aria-label='Domain' />
@@ -182,16 +181,16 @@ describe('Mosaic InputGroup', () => {
     );
 
     const group = document.querySelector('.cl-input-group');
-    const input = screen.getByRole('textbox', { name: 'Domain' });
+    const input = query.textbox('Domain');
     expect(group).toHaveAttribute('data-size', 'md');
     expect(input).toHaveClass('cl-input');
     expect(input).toHaveAttribute('data-variant', 'ghost');
-    expect(screen.getByText('https://')).toHaveClass('cl-input-group-start');
-    expect(screen.getByText('.com')).toHaveClass('cl-input-group-end');
+    expect(query.text('https://')).toHaveClass('cl-input-group-start');
+    expect(query.text('.com')).toHaveClass('cl-input-group-end');
   });
 
-  it('preserves an explicitly supplied input variant', () => {
-    render(
+  it('preserves an explicitly supplied input variant', async () => {
+    await render(
       <InputGroup.Root>
         <Input
           variant='default'
@@ -200,11 +199,11 @@ describe('Mosaic InputGroup', () => {
       </InputGroup.Root>,
     );
 
-    expect(screen.getByRole('textbox', { name: 'Value' })).toHaveAttribute('data-variant', 'default');
+    expect(query.textbox('Value')).toHaveAttribute('data-variant', 'default');
   });
 
-  it('reads its size from InputContext, with its own size winning', () => {
-    render(
+  it('reads its size from InputContext, with its own size winning', async () => {
+    await render(
       <InputContext.Provider value={{ size: 'lg' }}>
         <InputGroup.Root data-testid='from-context'>
           <Input aria-label='Value' />
@@ -219,13 +218,13 @@ describe('Mosaic InputGroup', () => {
     );
 
     expect(screen.getByTestId('from-context')).toHaveAttribute('data-size', 'lg');
-    expect(screen.getByRole('textbox', { name: 'Value' })).toHaveAttribute('data-size', 'lg');
+    expect(query.textbox('Value')).toHaveAttribute('data-size', 'lg');
     expect(screen.getByTestId('own')).toHaveAttribute('data-size', 'sm');
-    expect(screen.getByRole('textbox', { name: 'Other' })).toHaveAttribute('data-size', 'sm');
+    expect(query.textbox('Other')).toHaveAttribute('data-size', 'sm');
   });
 
-  it('lets an input set its own size', () => {
-    render(
+  it('lets an input set its own size', async () => {
+    await render(
       <InputGroup.Root size='sm'>
         <InputGroup.Input
           aria-label='Value'
@@ -233,11 +232,11 @@ describe('Mosaic InputGroup', () => {
         />
       </InputGroup.Root>,
     );
-    expect(screen.getByRole('textbox', { name: 'Value' })).toHaveAttribute('data-size', 'lg');
+    expect(query.textbox('Value')).toHaveAttribute('data-size', 'lg');
   });
 
-  it.each(['sm', 'md', 'lg'] as const)('shares the %s size with its parts', size => {
-    render(
+  it.each(['sm', 'md', 'lg'] as const)('shares the %s size with its parts', async size => {
+    await render(
       <InputGroup.Root size={size}>
         <InputGroup.Start>Prefix</InputGroup.Start>
         <Input aria-label='Value' />
@@ -245,16 +244,16 @@ describe('Mosaic InputGroup', () => {
     );
 
     expect(document.querySelector('.cl-input-group')).toHaveAttribute('data-size', size);
-    expect(screen.getByRole('textbox', { name: 'Value' })).toHaveAttribute('data-size', size);
-    expect(screen.getByText('Prefix')).toHaveAttribute('data-size', size);
+    expect(query.textbox('Value')).toHaveAttribute('data-size', size);
+    expect(query.text('Prefix')).toHaveAttribute('data-size', size);
   });
 
   it.each([
     ['sm', 'xs'],
     ['md', 'sm'],
     ['lg', 'md'],
-  ] as const)('shares the %s group defaults with a %s slot button', (size, buttonSize) => {
-    render(
+  ] as const)('shares the %s group defaults with a %s slot button', async (size, buttonSize) => {
+    await render(
       <InputGroup.Root
         size={size}
         disabled
@@ -266,7 +265,7 @@ describe('Mosaic InputGroup', () => {
       </InputGroup.Root>,
     );
 
-    const action = screen.getByRole('button', { name: 'Show options' });
+    const action = query.button('Show options');
     expect(action).toHaveClass('cl-button');
     expect(action).toHaveAttribute('data-size', buttonSize);
     expect(action).toHaveAttribute('data-variant', 'ghost');
@@ -274,8 +273,8 @@ describe('Mosaic InputGroup', () => {
     expect(action).toBeDisabled();
   });
 
-  it('allows a slot button to use an explicit size', () => {
-    render(
+  it('allows a slot button to use an explicit size', async () => {
+    await render(
       <InputGroup.Root>
         <Input aria-label='Value' />
         <InputGroup.End>
@@ -288,11 +287,11 @@ describe('Mosaic InputGroup', () => {
       </InputGroup.Root>,
     );
 
-    expect(screen.getByRole('button', { name: 'Show options' })).toHaveAttribute('data-size', 'xs');
+    expect(query.button('Show options')).toHaveAttribute('data-size', 'xs');
   });
 
-  it('inherits Field state and associates its label and messages with the input', () => {
-    render(
+  it('inherits Field state and associates its label and messages with the input', async () => {
+    await render(
       <Field.Root
         disabled
         required
@@ -308,7 +307,7 @@ describe('Mosaic InputGroup', () => {
     );
 
     const group = document.querySelector('.cl-input-group');
-    const input = screen.getByRole('textbox', { name: 'Website' });
+    const input = query.textbox('Website');
     expect(group).toHaveAttribute('data-disabled', '');
     expect(group).toHaveAttribute('data-invalid', '');
     expect(input).toBeDisabled();
@@ -318,22 +317,21 @@ describe('Mosaic InputGroup', () => {
   });
 
   it('lets text focus the grouped input without changing its value', async () => {
-    const user = userEvent.setup();
-    render(
+    await render(
       <InputGroup.Root>
         <Input aria-label='Email username' />
         <InputGroup.End>@acme.com</InputGroup.End>
       </InputGroup.Root>,
     );
 
-    await user.click(screen.getByText('@acme.com'));
+    await click(query.text('@acme.com'));
 
-    expect(screen.getByRole('textbox', { name: 'Email username' })).toHaveFocus();
+    expect(query.textbox('Email username')).toHaveFocus();
   });
 
-  it('forwards native input props and the input ref', () => {
+  it('forwards native input props and the input ref', async () => {
     const ref = React.createRef<HTMLInputElement>();
-    render(
+    await render(
       <InputGroup.Root>
         <Input
           ref={ref}

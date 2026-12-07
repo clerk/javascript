@@ -1,9 +1,9 @@
 import * as stylex from '@stylexjs/stylex';
-import { render, screen } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import { screen } from '@testing-library/react';
 import React from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
+import { click, press, query, render } from '../../../__tests__/testing';
 import { scrollAreaRoot, scrollAreaViewport } from '../../scroll-area';
 import { Menu } from '..';
 
@@ -19,7 +19,7 @@ const noShrinkClass = (stylex.props(stylex.create({ base: { flexShrink: 0 } }).b
   .filter(name => /^x[a-z0-9]+$/.test(name));
 const viewportOnlyClasses = scrollClasses.filter(name => !rootClasses.includes(name));
 
-function renderMenu(props?: { onSignOut?: () => void }) {
+async function renderMenu(props?: { onSignOut?: () => void }) {
   return render(
     <Menu.Root>
       <Menu.Trigger />
@@ -43,9 +43,9 @@ function renderMenu(props?: { onSignOut?: () => void }) {
 }
 
 describe('Mosaic Menu', () => {
-  it('renders a ghost sm icon Button as the default trigger', () => {
-    renderMenu();
-    const trigger = screen.getByRole('button');
+  it('renders a ghost sm icon Button as the default trigger', async () => {
+    await renderMenu();
+    const trigger = query.button();
     expect(trigger).toHaveClass('cl-button', 'cl-menu-trigger');
     expect(trigger).toHaveAttribute('data-variant', 'ghost');
     expect(trigger).toHaveAttribute('data-size', 'sm');
@@ -54,7 +54,7 @@ describe('Mosaic Menu', () => {
   });
 
   it('keeps a disabled default trigger focusable and closed when focusableWhenDisabled is set', async () => {
-    render(
+    await render(
       <Menu.Root>
         <Menu.Trigger
           aria-label='Actions'
@@ -68,22 +68,21 @@ describe('Mosaic Menu', () => {
         </Menu.Popup>
       </Menu.Root>,
     );
-    const trigger = screen.getByRole('button', { name: 'Actions' });
+    const trigger = query.button('Actions');
 
     expect(trigger).toBeEnabled();
     expect(trigger).toHaveAttribute('aria-disabled', 'true');
 
-    const act = userEvent.setup();
-    await act.tab();
+    await press.Tab();
     expect(trigger).toHaveFocus();
 
-    await act.keyboard('{Enter}');
-    await act.click(trigger);
-    expect(screen.queryByRole('menu')).toBeNull();
+    await press.Enter();
+    await click(trigger);
+    expect(query.menu.maybe()).toBeNull();
   });
 
-  it('renders a consumer trigger passed via render', () => {
-    render(
+  it('renders a consumer trigger passed via render', async () => {
+    await render(
       <Menu.Root>
         <Menu.Trigger
           render={props => (
@@ -102,33 +101,31 @@ describe('Mosaic Menu', () => {
         </Menu.Popup>
       </Menu.Root>,
     );
-    const trigger = screen.getByRole('button', { name: 'Actions' });
+    const trigger = query.button('Actions');
     expect(trigger).toHaveClass('cl-menu-trigger');
     expect(trigger).not.toHaveClass('cl-button');
   });
 
   it('keeps the menu closed until the trigger is clicked', async () => {
-    const user = userEvent.setup();
-    renderMenu();
-    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+    await renderMenu();
+    expect(query.menu.maybe()).toBeNull();
 
-    await user.click(screen.getByRole('button'));
+    await click(query.button());
 
     // `role="menu"` sits on the positioner (floating-ui owns it); the popup is the surface inside.
-    expect(screen.getByRole('menu')).toHaveClass('cl-menu-positioner');
-    expect(screen.getByRole('menu').querySelector('.cl-menu-popup')).toBeInTheDocument();
-    expect(screen.getByRole('menuitem', { name: 'Add organization' })).toHaveAttribute('data-color', 'neutral');
-    expect(screen.getByRole('separator')).toHaveClass('cl-menu-separator');
+    expect(query.menu()).toHaveClass('cl-menu-positioner');
+    expect(query.menu().querySelector('.cl-menu-popup')).toBeInTheDocument();
+    expect(query.menuitem('Add organization')).toHaveAttribute('data-color', 'neutral');
+    expect(query.separator()).toHaveClass('cl-menu-separator');
     expect(screen.getByTestId('add-icon')).toBeInTheDocument();
   });
 
   it('scrolls the items in a viewport inside the popup, not on the popup itself', async () => {
-    const user = userEvent.setup();
-    renderMenu();
+    await renderMenu();
 
-    await user.click(screen.getByRole('button'));
+    await click(query.button());
 
-    const popup = screen.getByRole('menu').querySelector('.cl-menu-popup');
+    const popup = query.menu().querySelector('.cl-menu-popup');
     const viewport = popup?.querySelector('.cl-menu-viewport');
     expect(viewport).toBeInTheDocument();
     expect(viewport).toHaveClass(...scrollClasses);
@@ -136,37 +133,34 @@ describe('Mosaic Menu', () => {
     // mask on the popup would clip its own background and drop shadow.
     expect(viewportOnlyClasses).not.toHaveLength(0);
     expect(viewportOnlyClasses.filter(name => popup?.classList.contains(name))).toEqual([]);
-    expect(screen.getByRole('menuitem', { name: 'Sign out' }).closest('.cl-menu-viewport')).toBe(viewport);
+    expect(query.menuitem('Sign out').closest('.cl-menu-viewport')).toBe(viewport);
   });
 
   it('holds row height inside the capped viewport rather than letting flex squash it', async () => {
-    const user = userEvent.setup();
-    renderMenu();
+    await renderMenu();
 
-    await user.click(screen.getByRole('button'));
+    await click(query.button());
 
     // The viewport is a height-capped flex column. With flex's default shrink the rows compress to
     // fit the cap instead of overflowing it, so the menu loses both its row height and its scroll.
-    expect(screen.getByRole('menuitem', { name: 'Sign out' })).toHaveClass(...noShrinkClass);
-    expect(screen.getByRole('separator')).toHaveClass(...noShrinkClass);
+    expect(query.menuitem('Sign out')).toHaveClass(...noShrinkClass);
+    expect(query.separator()).toHaveClass(...noShrinkClass);
   });
 
   it('calls an item handler and closes the menu on click', async () => {
-    const user = userEvent.setup();
     const onSignOut = vi.fn();
-    renderMenu({ onSignOut });
+    await renderMenu({ onSignOut });
 
-    await user.click(screen.getByRole('button'));
-    await user.click(screen.getByRole('menuitem', { name: 'Sign out' }));
+    await click(query.button());
+    await click(query.menuitem('Sign out'));
 
     expect(onSignOut).toHaveBeenCalledTimes(1);
-    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+    expect(query.menu.maybe()).toBeNull();
   });
 
   it('marks a disabled item as aria-disabled and skips its handler', async () => {
-    const user = userEvent.setup();
     const onClick = vi.fn();
-    render(
+    await render(
       <Menu.Root defaultOpen>
         <Menu.Trigger />
         <Menu.Popup>
@@ -181,15 +175,15 @@ describe('Mosaic Menu', () => {
       </Menu.Root>,
     );
 
-    const item = screen.getByRole('menuitem', { name: 'Sign out' });
+    const item = query.menuitem('Sign out');
     expect(item).toHaveAttribute('aria-disabled', 'true');
 
-    await user.click(item);
+    await click(item);
     expect(onClick).not.toHaveBeenCalled();
   });
 
-  it('reflects negative color on the item', () => {
-    render(
+  it('reflects negative color on the item', async () => {
+    await render(
       <Menu.Root defaultOpen>
         <Menu.Trigger />
         <Menu.Popup>
@@ -206,14 +200,13 @@ describe('Mosaic Menu', () => {
       </Menu.Root>,
     );
 
-    expect(screen.getByRole('menuitem', { name: 'Delete user' })).toHaveAttribute('data-color', 'negative');
+    expect(query.menuitem('Delete user')).toHaveAttribute('data-color', 'negative');
     expect(screen.getByTestId('delete-icon').closest('.cl-menu-item')).toBeInTheDocument();
   });
 
   it('composes consumer xstyle onto the popup and items', async () => {
     const caller = stylex.create({ popup: { marginTop: '8px' }, item: { paddingInline: 0 } });
-    const user = userEvent.setup();
-    render(
+    await render(
       <Menu.Root>
         <Menu.Trigger />
         <Menu.Popup xstyle={caller.popup}>
@@ -227,20 +220,17 @@ describe('Mosaic Menu', () => {
       </Menu.Root>,
     );
 
-    await user.click(screen.getByRole('button'));
+    await click(query.button());
 
-    expect(screen.getByRole('menu').querySelector('.cl-menu-popup')).toHaveClass(
+    expect(query.menu().querySelector('.cl-menu-popup')).toHaveClass(
       'cl-menu-popup',
       stylex.props(caller.popup).className ?? '',
     );
-    expect(screen.getByRole('menuitem', { name: 'Sign out' })).toHaveClass(
-      'cl-menu-item',
-      stylex.props(caller.item).className ?? '',
-    );
+    expect(query.menuitem('Sign out')).toHaveClass('cl-menu-item', stylex.props(caller.item).className ?? '');
   });
 
-  it('merges the className a render source hands an item', () => {
-    render(
+  it('merges the className a render source hands an item', async () => {
+    await render(
       <Menu.Root defaultOpen>
         <Menu.Trigger />
         <Menu.Popup>
@@ -254,11 +244,11 @@ describe('Mosaic Menu', () => {
       </Menu.Root>,
     );
 
-    expect(screen.getByRole('menuitem', { name: 'Sign out' })).toHaveClass('cl-menu-item', 'from-render');
+    expect(query.menuitem('Sign out')).toHaveClass('cl-menu-item', 'from-render');
   });
 
-  it('renders the media slot as a span, so it is valid inside the item button', () => {
-    render(
+  it('renders the media slot as a span, so it is valid inside the item button', async () => {
+    await render(
       <Menu.Root defaultOpen>
         <Menu.Trigger />
         <Menu.Popup>
@@ -278,8 +268,8 @@ describe('Mosaic Menu', () => {
     expect(media?.parentElement).toHaveClass('cl-menu-item');
   });
 
-  it('holds the media column even where an item leads with nothing', () => {
-    render(
+  it('holds the media column even where an item leads with nothing', async () => {
+    await render(
       <Menu.Root defaultOpen>
         <Menu.Trigger />
         <Menu.Popup>
@@ -292,12 +282,11 @@ describe('Mosaic Menu', () => {
     );
 
     // The empty slot must not name the item, or every unillustrated row would read differently.
-    expect(screen.getByRole('menuitem', { name: 'Sign out' }).querySelector('.cl-menu-item-media')).toBeInTheDocument();
+    expect(query.menuitem('Sign out').querySelector('.cl-menu-item-media')).toBeInTheDocument();
   });
 
   it('styles checkbox and radio items as rows and marks their indicator with its own slot', async () => {
-    const user = userEvent.setup();
-    render(
+    await render(
       <Menu.Root defaultOpen>
         <Menu.Trigger />
         <Menu.Popup>
@@ -321,20 +310,20 @@ describe('Mosaic Menu', () => {
       </Menu.Root>,
     );
 
-    const archived = screen.getByRole('menuitemcheckbox', { name: 'Show archived' });
+    const archived = query.menuitemcheckbox('Show archived');
     expect(archived).toHaveClass('cl-menu-checkbox-item');
-    expect(screen.getByRole('group', { name: 'Accounts' })).toHaveClass('cl-menu-radio-group');
-    expect(screen.getByRole('menuitemradio', { name: 'Alice' })).toHaveClass('cl-menu-radio-item');
+    expect(query.group('Accounts')).toHaveClass('cl-menu-radio-group');
+    expect(query.menuitemradio('Alice')).toHaveClass('cl-menu-radio-item');
     expect(screen.getByTestId('alice-check')).toHaveClass('cl-menu-radio-item-indicator');
     expect(screen.getByTestId('archived-check')).not.toHaveAttribute('data-checked');
 
-    await user.click(archived);
+    await click(archived);
 
     expect(screen.getByTestId('archived-check')).toHaveClass('cl-menu-checkbox-item-indicator');
   });
 
-  it('keeps a check mounted in every row by default, marking only the checked one', () => {
-    render(
+  it('keeps a check mounted in every row by default, marking only the checked one', async () => {
+    await render(
       <Menu.Root defaultOpen>
         <Menu.Trigger />
         <Menu.Popup>
@@ -367,9 +356,9 @@ describe('Mosaic Menu', () => {
     expect(screen.getByTestId('bob-check')).not.toHaveAttribute('data-checked');
   });
 
-  it('forwards the media ref and swaps its element via render', () => {
+  it('forwards the media ref and swaps its element via render', async () => {
     const ref = React.createRef<HTMLSpanElement>();
-    render(
+    await render(
       <Menu.Root defaultOpen>
         <Menu.Trigger />
         <Menu.Popup>
@@ -388,8 +377,8 @@ describe('Mosaic Menu', () => {
     expect(ref.current).toHaveClass('cl-menu-item-media');
   });
 
-  it('renders the label as a span inside the item, and names it', () => {
-    render(
+  it('renders the label as a span inside the item, and names it', async () => {
+    await render(
       <Menu.Root defaultOpen>
         <Menu.Trigger />
         <Menu.Popup>
@@ -401,14 +390,14 @@ describe('Mosaic Menu', () => {
       </Menu.Root>,
     );
 
-    const label = screen.getByRole('menuitem', { name: 'colin@clerk.dev' }).querySelector('.cl-menu-item-label');
+    const label = query.menuitem('colin@clerk.dev').querySelector('.cl-menu-item-label');
     expect(label?.tagName).toBe('SPAN');
     expect(label).toHaveTextContent('colin@clerk.dev');
   });
 
-  it('forwards the trigger ref', () => {
+  it('forwards the trigger ref', async () => {
     const ref = React.createRef<HTMLButtonElement>();
-    render(
+    await render(
       <Menu.Root>
         <Menu.Trigger ref={ref} />
         <Menu.Popup>
@@ -418,12 +407,12 @@ describe('Mosaic Menu', () => {
         </Menu.Popup>
       </Menu.Root>,
     );
-    expect(ref.current).toBe(screen.getByRole('button'));
+    expect(ref.current).toBe(query.button());
   });
 
-  it('forwards a ref to the separator', () => {
+  it('forwards a ref to the separator', async () => {
     const ref = React.createRef<HTMLDivElement>();
-    render(
+    await render(
       <Menu.Root defaultOpen>
         <Menu.Trigger />
         <Menu.Popup>
@@ -433,6 +422,6 @@ describe('Mosaic Menu', () => {
         </Menu.Popup>
       </Menu.Root>,
     );
-    expect(ref.current).toBe(screen.getByRole('separator'));
+    expect(ref.current).toBe(query.separator());
   });
 });

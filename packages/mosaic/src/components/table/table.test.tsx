@@ -1,9 +1,9 @@
 import * as stylex from '@stylexjs/stylex';
-import { render, screen, within } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import { screen, within } from '@testing-library/react';
 import React from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
+import { click, query, render, type } from '../../__tests__/testing';
 import { Table } from '.';
 import { stickySides, styles } from './table.styles';
 
@@ -23,7 +23,7 @@ const keys: Key[] = [
   { id: 'beta', name: 'Beta', created: 'Yesterday' },
 ];
 
-function renderTable(props: Partial<React.ComponentProps<typeof Table.Root>> = {}) {
+async function renderTable(props: Partial<React.ComponentProps<typeof Table.Root>> = {}) {
   return render(
     <Table.Root
       aria-label='Keys'
@@ -48,7 +48,7 @@ function renderTable(props: Partial<React.ComponentProps<typeof Table.Root>> = {
   );
 }
 
-function renderSelectableTable() {
+async function renderSelectableTable() {
   return render(
     <Table.Root
       aria-label='Keys'
@@ -75,7 +75,6 @@ function renderSelectableTable() {
 
 describe('Mosaic Table', () => {
   it('reports search changes and returns focus to the input when cleared', async () => {
-    const user = userEvent.setup();
     const ref = React.createRef<HTMLInputElement>();
     const onValueChange = vi.fn();
     function Example() {
@@ -95,29 +94,29 @@ describe('Mosaic Table', () => {
         </Table.Toolbar>
       );
     }
-    render(<Example />);
-    const input = screen.getByRole('searchbox', { name: 'Search members' });
+    await render(<Example />);
+    const input = query.searchbox('Search members');
     expect(ref.current).toBe(input);
-    expect(screen.queryByRole('button', { name: 'Clear member search' })).not.toBeInTheDocument();
-    await user.type(input, 'Ada');
+    expect(query.button.maybe('Clear member search')).toBeNull();
+    await type('Ada', input);
     expect(onValueChange).toHaveBeenLastCalledWith('Ada');
-    await user.click(screen.getByRole('button', { name: 'Clear member search' }));
+    await click(query.button('Clear member search'));
     expect(onValueChange).toHaveBeenLastCalledWith('');
     expect(input).toHaveValue('');
     expect(input).toHaveFocus();
-    expect(screen.queryByRole('button', { name: 'Clear member search' })).not.toBeInTheDocument();
+    expect(query.button.maybe('Clear member search')).toBeNull();
   });
 
-  it('renders a table inside a scrolling shell', () => {
-    renderTable();
-    const table = screen.getByRole('table');
+  it('renders a table inside a scrolling shell', async () => {
+    await renderTable();
+    const table = query.table();
     expect(table).toHaveClass('cl-table');
     expect(table.parentElement).toHaveClass('cl-table-viewport');
     expect(table.parentElement?.parentElement).toHaveClass('cl-table-shell');
   });
 
-  it('opts cells into no-wrap styling without changing neighboring cells', () => {
-    render(
+  it('opts cells into no-wrap styling without changing neighboring cells', async () => {
+    await render(
       <Table.Root>
         <Table.Body
           items={keys.slice(0, 1)}
@@ -132,16 +131,16 @@ describe('Mosaic Table', () => {
         </Table.Body>
       </Table.Root>,
     );
-    const date = screen.getByRole('cell', { name: 'September 23, 2026' });
-    const description = screen.getByRole('cell', { name: 'A longer description can wrap' });
+    const date = query.cell('September 23, 2026');
+    const description = query.cell('A longer description can wrap');
     expect(date).toHaveAttribute('data-no-wrap', '');
     expect(date).toHaveClass(stylex.props(styles.noWrap).className ?? '');
     expect(description).not.toHaveAttribute('data-no-wrap');
     expect(description).not.toHaveClass(stylex.props(styles.noWrap).className ?? '');
   });
 
-  it.each(['start', 'end'] as const)('pins columns and cells to the %s edge', side => {
-    render(
+  it.each(['start', 'end'] as const)('pins columns and cells to the %s edge', async side => {
+    await render(
       <Table.Root>
         <Table.Header>
           <Table.Column>Name</Table.Column>
@@ -161,52 +160,46 @@ describe('Mosaic Table', () => {
       </Table.Root>,
     );
     const stickyClass = stylex.props(styles.sticky, stickySides[side]).className ?? '';
-    for (const cell of [
-      screen.getByRole('columnheader', { name: 'Actions' }),
-      screen.getByRole('cell', { name: 'Edit' }),
-    ]) {
+    for (const cell of [query.columnheader('Actions'), query.cell('Edit')]) {
       expect(cell).toHaveAttribute('data-sticky', side);
       expect(cell).toHaveClass(...stickyClass.split(' '));
     }
-    for (const cell of [
-      screen.getByRole('columnheader', { name: 'Name' }),
-      screen.getByRole('cell', { name: 'Alpha' }),
-    ]) {
+    for (const cell of [query.columnheader('Name'), query.cell('Alpha')]) {
       expect(cell).not.toHaveAttribute('data-sticky');
       expect(cell).not.toHaveClass(stylex.props(styles.sticky).className ?? '');
     }
   });
 
-  it('lets the keyboard reach the scrolling viewport', () => {
-    renderTable();
-    expect(screen.getByRole('table').parentElement).toHaveAttribute('tabindex', '0');
+  it('lets the keyboard reach the scrolling viewport', async () => {
+    await renderTable();
+    expect(query.table().parentElement).toHaveAttribute('tabindex', '0');
   });
 
-  it('stops the viewport from rubber banding past its edges', () => {
-    renderTable();
-    expect(screen.getByRole('table').parentElement).toHaveClass(stylex.props(styles.viewport).className ?? '');
+  it('stops the viewport from rubber banding past its edges', async () => {
+    await renderTable();
+    expect(query.table().parentElement).toHaveClass(stylex.props(styles.viewport).className ?? '');
   });
 
-  it('applies slot classes to every part', () => {
-    renderTable();
-    const [header, body] = screen.getAllByRole('rowgroup');
+  it('applies slot classes to every part', async () => {
+    await renderTable();
+    const [header, body] = query.rowgroup.all();
     expect(header).toHaveClass('cl-table-header');
     expect(body).toHaveClass('cl-table-body');
-    expect(screen.getByRole('row', { name: /Alpha/ })).toHaveClass('cl-table-row');
-    expect(screen.getByRole('columnheader', { name: 'Name' })).toHaveClass('cl-table-column');
-    expect(screen.getByRole('cell', { name: 'Alpha' })).toHaveClass('cl-table-cell');
+    expect(query.row(/Alpha/)).toHaveClass('cl-table-row');
+    expect(query.columnheader('Name')).toHaveClass('cl-table-column');
+    expect(query.cell('Alpha')).toHaveClass('cl-table-cell');
   });
 
-  it('merges xstyle atoms on the table and forwards the ref', () => {
+  it('merges xstyle atoms on the table and forwards the ref', async () => {
     const ref = React.createRef<HTMLTableElement>();
-    renderTable({ ref, xstyle: atoms.spaced });
-    expect(ref.current).toBe(screen.getByRole('table'));
+    await renderTable({ ref, xstyle: atoms.spaced });
+    expect(ref.current).toBe(query.table());
     expect(ref.current).toHaveClass('cl-table', stylex.props(atoms.spaced).className ?? '');
   });
 
-  it('forwards the body ref to the rendered tbody', () => {
+  it('forwards the body ref to the rendered tbody', async () => {
     const ref = React.createRef<HTMLTableSectionElement>();
-    const { container } = render(
+    const { container } = await render(
       <Table.Root aria-label='Keys'>
         <Table.Header>
           <Table.Column>Name</Table.Column>
@@ -227,8 +220,8 @@ describe('Mosaic Table', () => {
     expect(ref.current).toBe(container.querySelector('tbody'));
   });
 
-  it('renders row header cells with cell styling', () => {
-    render(
+  it('renders row header cells with cell styling', async () => {
+    await render(
       <Table.Root>
         <Table.Header>
           <Table.Column rowHeader>Name</Table.Column>
@@ -245,20 +238,19 @@ describe('Mosaic Table', () => {
         </Table.Body>
       </Table.Root>,
     );
-    const cell = screen.getByRole('rowheader', { name: 'Alpha' });
+    const cell = query.rowheader('Alpha');
     expect(cell).toHaveClass('cl-table-cell', ...(stylex.props(styles.cell).className ?? '').split(' '));
   });
 
   describe('sorting', () => {
-    it('leaves a column without sortable as plain text', () => {
-      renderTable();
-      const column = screen.getByRole('columnheader', { name: 'Name' });
+    it('leaves a column without sortable as plain text', async () => {
+      await renderTable();
+      const column = query.columnheader('Name');
       expect(column).not.toHaveAttribute('aria-sort');
       expect(column).not.toHaveAttribute('data-sortable');
     });
 
     it('reports the sort and reflects its direction', async () => {
-      const user = userEvent.setup();
       const onSortChange = vi.fn();
       function Example({ direction }: { direction: 'ascending' | 'descending' | null }) {
         return (
@@ -283,56 +275,54 @@ describe('Mosaic Table', () => {
           </Table.Root>
         );
       }
-      const { rerender } = render(<Example direction={null} />);
-      const name = screen.getByRole('columnheader', { name: 'Name' });
+      const { rerender } = await render(<Example direction={null} />);
+      const name = query.columnheader('Name');
       expect(name).toHaveAttribute('aria-sort', 'none');
       expect(name).toHaveAttribute('data-sortable', '');
 
-      await user.click(name);
+      await click(name);
       expect(onSortChange).toHaveBeenLastCalledWith({ column: 'name', direction: 'ascending' });
 
-      rerender(<Example direction='ascending' />);
+      await rerender(<Example direction='ascending' />);
       expect(name).toHaveAttribute('aria-sort', 'ascending');
       expect(name).toHaveAttribute('data-sort-direction', 'ascending');
-      expect(screen.getByRole('columnheader', { name: 'Created' })).toHaveAttribute('aria-sort', 'none');
+      expect(query.columnheader('Created')).toHaveAttribute('aria-sort', 'none');
 
-      await user.click(name);
+      await click(name);
       expect(onSortChange).toHaveBeenLastCalledWith({ column: 'name', direction: 'descending' });
     });
   });
 
   describe('selection', () => {
-    it('renders Mosaic checkboxes named by their labels and the row header', () => {
-      renderSelectableTable();
-      const selectAll = screen.getByRole('checkbox', { name: 'Select all keys' });
+    it('renders Mosaic checkboxes named by their labels and the row header', async () => {
+      await renderSelectableTable();
+      const selectAll = query.checkbox('Select all keys');
       expect(selectAll).toHaveClass('cl-checkbox-input');
       expect(selectAll.closest('th')).toHaveClass('cl-table-select-cell');
-      const selectRow = screen.getByRole('checkbox', { name: 'Select Alpha' });
+      const selectRow = query.checkbox('Select Alpha');
       expect(selectRow).toHaveClass('cl-checkbox-input');
       expect(selectRow.closest('td')).toHaveClass('cl-table-select-cell');
     });
 
     it('selects rows and reflects partial and full selection on the header checkbox', async () => {
-      const user = userEvent.setup();
-      renderSelectableTable();
+      await renderSelectableTable();
       const selectAll = screen.getByRole<HTMLInputElement>('checkbox', { name: 'Select all keys' });
 
-      await user.click(screen.getByRole('checkbox', { name: 'Select Alpha' }));
-      expect(screen.getByRole('row', { name: 'Alpha' })).toHaveAttribute('aria-selected', 'true');
-      expect(screen.getByRole('row', { name: 'Alpha' })).toHaveAttribute('data-selected', '');
+      await click(query.checkbox('Select Alpha'));
+      expect(query.row('Alpha')).toHaveAttribute('aria-selected', 'true');
+      expect(query.row('Alpha')).toHaveAttribute('data-selected', '');
       expect(selectAll.indeterminate).toBe(true);
 
-      await user.click(selectAll);
-      expect(screen.getByRole('checkbox', { name: 'Select Beta' })).toBeChecked();
+      await click(selectAll);
+      expect(query.checkbox('Select Beta')).toBeChecked();
       expect(selectAll).toBeChecked();
       expect(selectAll.indeterminate).toBe(false);
     });
   });
 
   it('marks rows with an action as actionable', async () => {
-    const user = userEvent.setup();
     const onClick = vi.fn();
-    render(
+    await render(
       <Table.Root>
         <Table.Header>
           <Table.Column rowHeader>Name</Table.Column>
@@ -349,14 +339,14 @@ describe('Mosaic Table', () => {
         </Table.Body>
       </Table.Root>,
     );
-    expect(screen.getByRole('row', { name: 'Alpha' })).toHaveAttribute('data-actionable', '');
-    expect(screen.getByRole('row', { name: 'Beta' })).not.toHaveAttribute('data-actionable');
-    await user.click(screen.getByText('Alpha'));
+    expect(query.row('Alpha')).toHaveAttribute('data-actionable', '');
+    expect(query.row('Beta')).not.toHaveAttribute('data-actionable');
+    await click(query.text('Alpha'));
     expect(onClick).toHaveBeenCalledTimes(1);
   });
 
-  it('renders the empty state across every column', () => {
-    render(
+  it('renders the empty state across every column', async () => {
+    await render(
       <Table.Root>
         <Table.Header>
           <Table.Column>Name</Table.Column>
@@ -376,14 +366,13 @@ describe('Mosaic Table', () => {
         </Table.Body>
       </Table.Root>,
     );
-    const cell = screen.getByRole('cell');
+    const cell = query.cell();
     expect(cell).toHaveAttribute('colspan', '2');
     expect(within(cell).getByText('No results')).toHaveClass('cl-table-empty');
   });
 
   it('expands tree rows from a button named by its label and the row header', async () => {
-    const user = userEvent.setup();
-    render(
+    await render(
       <Table.Root aria-label='Keys'>
         <Table.Header>
           <Table.Column rowHeader>Name</Table.Column>
@@ -404,11 +393,11 @@ describe('Mosaic Table', () => {
         </Table.Body>
       </Table.Root>,
     );
-    const expand = screen.getByRole('button', { name: 'Expand Alpha' });
+    const expand = query.button('Expand Alpha');
     expect(expand).toHaveClass('cl-table-expand-button');
-    expect(screen.queryByRole('row', { name: 'Beta' })).toBeNull();
-    await user.click(expand);
+    expect(query.row.maybe('Beta')).toBeNull();
+    await click(expand);
     expect(expand).toHaveAttribute('aria-expanded', 'true');
-    expect(screen.getByRole('row', { name: 'Beta' })).toBeInTheDocument();
+    expect(query.row('Beta')).toBeInTheDocument();
   });
 });

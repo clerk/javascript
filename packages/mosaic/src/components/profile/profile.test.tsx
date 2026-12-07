@@ -1,10 +1,10 @@
 import * as stylex from '@stylexjs/stylex';
-import { act, isInaccessible, render, screen, waitFor } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import { act, isInaccessible, screen } from '@testing-library/react';
 import React from 'react';
 import { renderToString } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { click, focus, press, query, render, waitFor } from '../../__tests__/testing';
 import { UserCircle } from '../../icons/glyphs/user-circle';
 import { MosaicProvider } from '../../mosaic-provider';
 import { axe } from '../../primitives/test-utils/axe';
@@ -132,7 +132,7 @@ function SubPageSurface({
   );
 }
 
-function renderSurface(props: Partial<ProfileRootProps> = {}) {
+async function renderSurface(props: Partial<ProfileRootProps> = {}) {
   return render(
     <MosaicProvider>
       <Surface {...props} />
@@ -179,8 +179,8 @@ function atomsOf(style: stylex.StyleXStyles): string[] {
 }
 
 describe('Profile', () => {
-  it('renders trailing badge content in a navigation item', () => {
-    render(
+  it('renders trailing badge content in a navigation item', async () => {
+    await render(
       <Profile.Root value='account'>
         <Profile.Title>Settings</Profile.Title>
         <Profile.Nav>
@@ -197,11 +197,11 @@ describe('Profile', () => {
       </Profile.Root>,
     );
 
-    expect(screen.getByText('3').closest('.cl-profile-nav-item-badge')).toBeInTheDocument();
+    expect(query.text('3').closest('.cl-profile-nav-item-badge')).toBeInTheDocument();
   });
 
-  it('defaults a navigation item badge to the neutral color', () => {
-    render(
+  it('defaults a navigation item badge to the neutral color', async () => {
+    await render(
       <Profile.Root value='account'>
         <Profile.Title>Settings</Profile.Title>
         <Profile.Nav>
@@ -236,111 +236,110 @@ describe('Profile', () => {
     expect(screen.getByTestId('security-badge')).toHaveAttribute('data-color', 'warning');
   });
 
-  it('is a labelled navigation of tabs beside the selected page', () => {
-    renderSurface();
+  it('is a labelled navigation of tabs beside the selected page', async () => {
+    await renderSurface();
 
     const title = screen.getByRole('heading', { level: 2, name: 'User profile' });
     expect(title).toHaveClass('cl-profile-title', 'cl-visually-hidden');
-    expect(screen.getByRole('navigation', { name: 'User profile' })).toHaveAttribute('aria-labelledby', title.id);
-    expect(screen.getByRole('tablist')).toHaveAttribute('aria-orientation', 'vertical');
-    const account = screen.getByRole('tab', { name: 'Account' });
-    const page = screen.getByRole('tabpanel');
+    expect(query.navigation('User profile')).toHaveAttribute('aria-labelledby', title.id);
+    expect(query.tablist()).toHaveAttribute('aria-orientation', 'vertical');
+    const account = query.tab('Account');
+    const page = query.tabpanel();
     expect(account).toHaveAttribute('aria-selected', 'true');
     expect(account).toHaveAttribute('aria-controls', page.id);
     expect(page).toHaveTextContent('Email addresses');
-    expect(screen.queryByText('Security page')).not.toBeInTheDocument();
+    expect(query.text.maybe('Security page')).toBeNull();
   });
 
   it('reports a selection, and moves it with the arrow keys', async () => {
     const onValueChange = vi.fn();
-    const user = userEvent.setup();
-    renderSurface({ onValueChange });
+    await renderSurface({ onValueChange });
 
-    await user.click(screen.getByRole('tab', { name: 'Security' }));
+    await click(query.tab('Security'));
     expect(onValueChange).toHaveBeenCalledWith('security');
 
-    screen.getByRole('tab', { name: 'Account' }).focus();
-    await user.keyboard('{ArrowDown}');
-    expect(screen.getByRole('tab', { name: 'Security' })).toHaveFocus();
+    await focus(query.tab('Account'));
+    await press.ArrowDown();
+    expect(query.tab('Security')).toHaveFocus();
   });
 
-  it('exposes its parts through stable slots and state attributes', () => {
+  it('exposes its parts through stable slots and state attributes', async () => {
     const probe = stylex.create({ root: { maxWidth: '900px' } });
-    const { container } = renderSurface({ value: 'security', xstyle: probe.root });
+    const { container } = await renderSurface({ value: 'security', xstyle: probe.root });
 
     expect(container.firstChild).toHaveClass('cl-profile');
     expect(Array.from(container.firstChild instanceof Element ? container.firstChild.classList : [])).toEqual(
       expect.arrayContaining(atomsOf(probe.root)),
     );
-    expect(screen.getByRole('navigation')).toHaveClass('cl-profile-nav');
-    expect(screen.getByRole('tablist')).toHaveClass('cl-profile-nav-list');
-    const security = screen.getByRole('tab', { name: 'Security' });
+    expect(query.navigation()).toHaveClass('cl-profile-nav');
+    expect(query.tablist()).toHaveClass('cl-profile-nav-list');
+    const security = query.tab('Security');
     expect(security).toHaveClass('cl-profile-nav-item');
     expect(security).toHaveAttribute('data-selected');
-    expect(screen.getByRole('tab', { name: 'Account' })).not.toHaveAttribute('data-selected');
-    expect(screen.getByRole('tabpanel')).toHaveClass('cl-profile-content-panel');
-    expect(screen.getByRole('tabpanel')).toHaveAttribute('data-value', 'security');
-    expect(container.querySelector('.cl-profile-content')).toContainElement(screen.getByRole('tabpanel'));
+    expect(query.tab('Account')).not.toHaveAttribute('data-selected');
+    expect(query.tabpanel()).toHaveClass('cl-profile-content-panel');
+    expect(query.tabpanel()).toHaveAttribute('data-value', 'security');
+    expect(container.querySelector('.cl-profile-content')).toContainElement(query.tabpanel());
   });
 
-  it('merges the className a render source hands the root', () => {
-    const { container } = renderSurface({ render: <section className='from-render' /> });
+  it('merges the className a render source hands the root', async () => {
+    const { container } = await renderSurface({ render: <section className='from-render' /> });
 
     expect(container.firstChild).toHaveClass('cl-profile', 'from-render');
   });
 
-  it('claims no main landmark', () => {
-    renderSurface();
+  it('claims no main landmark', async () => {
+    await renderSurface();
 
-    expect(screen.queryByRole('main')).not.toBeInTheDocument();
+    expect(query.main.maybe()).toBeNull();
   });
 
-  it('hides a destination icon from assistive tech', () => {
-    renderSurface();
+  it('hides a destination icon from assistive tech', async () => {
+    await renderSurface();
 
-    const icon = screen.getByRole('tab', { name: 'Account' }).querySelector('.cl-profile-nav-item-icon');
+    const icon = query.tab('Account').querySelector('.cl-profile-nav-item-icon');
     expect(icon).toHaveAttribute('aria-hidden', 'true');
     expect(icon).toContainElement(document.querySelector('.cl-icon'));
   });
 
-  it('signs the navigation with Clerk unless told not to', () => {
-    const branded = renderSurface();
-    expect(screen.getByRole('navigation')).toContainElement(screen.getByText(/Secured by/));
-    expect(screen.getByRole('link', { name: 'Clerk' })).toBeInTheDocument();
+  it('signs the navigation with Clerk unless told not to', async () => {
+    const branded = await renderSurface();
+    expect(query.navigation()).toContainElement(query.text(/Secured by/));
+    expect(query.link('Clerk')).toBeInTheDocument();
     branded.unmount();
 
-    renderSurface({ renderBranding: false });
-    expect(screen.queryByText(/Secured by/)).not.toBeInTheDocument();
+    await renderSurface({ renderBranding: false });
+    expect(query.text.maybe(/Secured by/)).toBeNull();
   });
 
-  it('is the named container its compact layout queries', () => {
+  it('is the named container its compact layout queries', async () => {
     const probe = stylex.create({ container: { containerName: 'cl-profile', containerType: 'inline-size' } });
-    const { container } = renderSurface();
+    const { container } = await renderSurface();
 
     expect(Array.from((container.firstChild as HTMLElement).classList)).toEqual(
       expect.arrayContaining(atomsOf(probe.container)),
     );
   });
 
-  it('hides the in-place navigation under the compact query', () => {
+  it('hides the in-place navigation under the compact query', async () => {
     const probe = stylex.create({
       hidden: { display: { default: 'flex', '@container (width < 48rem)': 'none' } },
     });
-    renderSurface();
+    await renderSurface();
 
-    expect(Array.from(screen.getByRole('navigation').classList)).toEqual(expect.arrayContaining(atomsOf(probe.hidden)));
+    expect(Array.from(query.navigation().classList)).toEqual(expect.arrayContaining(atomsOf(probe.hidden)));
   });
 
   describe('heading levels', () => {
-    it('nests the title, page title, and section titles one level apart', () => {
-      renderSurface();
+    it('nests the title, page title, and section titles one level apart', async () => {
+      await renderSurface();
       expect(screen.getByRole('heading', { level: 2, name: 'User profile' })).toBeInTheDocument();
       expect(screen.getByRole('heading', { level: 3, name: 'Account' })).toBeInTheDocument();
       expect(screen.getByRole('heading', { level: 4, name: 'Email addresses' })).toBeInTheDocument();
     });
 
-    it('starts from the level of an enclosing HeadingLevelProvider', () => {
-      render(
+    it('starts from the level of an enclosing HeadingLevelProvider', async () => {
+      await render(
         <MosaicProvider>
           <HeadingLevelProvider level={3}>
             <Surface />
@@ -352,8 +351,8 @@ describe('Profile', () => {
       expect(screen.getByRole('heading', { level: 5, name: 'Email addresses' })).toBeInTheDocument();
     });
 
-    it('lets the render prop override the title level', () => {
-      render(
+    it('lets the render prop override the title level', async () => {
+      await render(
         <MosaicProvider>
           <Profile.Root value='account'>
             <Profile.Title render={<h1 />}>User profile</Profile.Title>
@@ -365,30 +364,30 @@ describe('Profile', () => {
   });
 
   describe('page title', () => {
-    it('is a plain heading while the navigation is beside the content', () => {
-      renderSurface();
+    it('is a plain heading while the navigation is beside the content', async () => {
+      await renderSurface();
       expect(screen.getByRole('heading', { level: 3, name: 'Account' })).toHaveClass('cl-profile-page-title');
-      expect(screen.queryByRole('button', { name: 'Account' })).not.toBeInTheDocument();
+      expect(query.button.maybe('Account')).toBeNull();
     });
 
-    it('is the only page title, follows the selection, and names the tabpanel', () => {
-      const { rerender } = renderSurface();
+    it('is the only page title, follows the selection, and names the tabpanel', async () => {
+      const { rerender } = await renderSurface();
       expect(screen.getAllByRole('heading', { level: 3 })).toHaveLength(1);
-      expect(screen.queryByText('Account', { selector: '.cl-panel-title *' })).not.toBeInTheDocument();
-      expect(screen.getByRole('tabpanel', { name: 'Account' })).toBeInTheDocument();
+      expect(screen.queryByText('Account', { selector: '.cl-panel-title *' })).toBeNull();
+      expect(query.tabpanel('Account')).toBeInTheDocument();
 
-      rerender(
+      await rerender(
         <MosaicProvider>
           <Surface value='security' />
         </MosaicProvider>,
       );
       expect(screen.getByRole('heading', { level: 3, name: 'Security' })).toBeInTheDocument();
-      expect(screen.getByRole('tabpanel', { name: 'Security' })).toHaveTextContent('Security page');
+      expect(query.tabpanel('Security')).toHaveTextContent('Security page');
     });
 
     it('warns when the open page has no Panel.Title', async () => {
       const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-      const { rerender } = render(
+      const { rerender } = await render(
         <Profile.Root value='account'>
           <Profile.Title>User profile</Profile.Title>
           <Profile.Content>
@@ -406,7 +405,7 @@ describe('Profile', () => {
       await settle();
       expect(warn).not.toHaveBeenCalled();
 
-      rerender(
+      await rerender(
         <Profile.Root value='security'>
           <Profile.Title>User profile</Profile.Title>
           <Profile.Content>
@@ -447,7 +446,7 @@ describe('Profile', () => {
       const container = document.createElement('div');
       container.innerHTML = renderToString(page);
       document.body.append(container);
-      render(page, { container, hydrate: true });
+      await render(page, { container, hydrate: true });
       await settle();
       expect(screen.getByRole('heading', { level: 3, name: 'Account' })).toBeInTheDocument();
       expect(warn).not.toHaveBeenCalled();
@@ -469,7 +468,7 @@ describe('Profile', () => {
         );
       }
       const Lazy = React.lazy(() => ready.then(() => ({ default: Account })));
-      render(
+      await render(
         <Profile.Root value='lazy'>
           <Profile.Title>User profile</Profile.Title>
           <Profile.Content>
@@ -503,7 +502,7 @@ describe('Profile', () => {
         );
       }
       const Lazy = React.lazy(() => ready.then(() => ({ default: Account })));
-      render(
+      await render(
         <Profile.Root value='loading'>
           <Profile.Title>User profile</Profile.Title>
           <Profile.Content>
@@ -515,7 +514,7 @@ describe('Profile', () => {
           </Profile.Content>
         </Profile.Root>,
       );
-      expect(screen.getByText('Loading')).toBeInTheDocument();
+      expect(query.text('Loading')).toBeInTheDocument();
       await settle();
       expect(warn).toHaveBeenCalledWith(expect.stringContaining('<Profile.ContentPanel value="loading">'));
       await act(async () => {
@@ -526,11 +525,11 @@ describe('Profile', () => {
 
     it('does not warn when the title is inside a Flow step', async () => {
       const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-      const { rerender } = render(<SubPageSurface value='account' />);
+      const { rerender } = await render(<SubPageSurface value='account' />);
       await settle();
-      rerender(<SubPageSurface value='security' />);
+      await rerender(<SubPageSurface value='security' />);
       await settle();
-      rerender(
+      await rerender(
         <SubPageSurface
           value='security'
           subPage='passkeys'
@@ -540,18 +539,18 @@ describe('Profile', () => {
       expect(warn).not.toHaveBeenCalled();
     });
 
-    it('sits in its page, in the scrolling content', () => {
-      renderSurface();
+    it('sits in its page, in the scrolling content', async () => {
+      await renderSurface();
       const title = screen.getByRole('heading', { level: 3, name: 'Account' });
       expect(document.querySelector('.cl-profile-content-body')).toContainElement(title);
-      expect(screen.getByRole('tabpanel')).toContainElement(title);
+      expect(query.tabpanel()).toContainElement(title);
     });
   });
 
   describe('sub-pages', () => {
     it('puts a back button to the parent page above the sub-page title', async () => {
       const onSubPageChange = vi.fn();
-      render(
+      await render(
         <MosaicProvider>
           <SubPageSurface
             value='security'
@@ -561,25 +560,25 @@ describe('Profile', () => {
         </MosaicProvider>,
       );
 
-      const back = screen.getByRole('button', { name: 'Back to Security' });
+      const back = query.button('Back to Security');
       const heading = screen.getByRole('heading', { level: 3, name: 'Passkeys' });
       expect(heading).not.toContainElement(back);
       expect(back.compareDocumentPosition(heading)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
-      await userEvent.click(back);
+      await click(back);
       expect(onSubPageChange).toHaveBeenCalledExactlyOnceWith(null);
     });
 
-    it('shows only the open sub-page, and no back button on the page itself', () => {
-      const { rerender } = render(
+    it('shows only the open sub-page, and no back button on the page itself', async () => {
+      const { rerender } = await render(
         <MosaicProvider>
           <SubPageSurface value='security' />
         </MosaicProvider>,
       );
-      expect(screen.getByRole('tabpanel', { name: 'Security' })).toBeInTheDocument();
-      expect(screen.queryByRole('heading', { name: 'Passkeys' })).not.toBeInTheDocument();
-      expect(screen.queryByRole('button', { name: /Back to/ })).not.toBeInTheDocument();
+      expect(query.tabpanel('Security')).toBeInTheDocument();
+      expect(query.heading.maybe('Passkeys')).toBeNull();
+      expect(query.button.maybe(/Back to/)).toBeNull();
 
-      rerender(
+      await rerender(
         <MosaicProvider>
           <SubPageSurface
             value='security'
@@ -587,12 +586,12 @@ describe('Profile', () => {
           />
         </MosaicProvider>,
       );
-      expect(screen.getByRole('tabpanel', { name: 'Passkeys' })).toBeInTheDocument();
-      expect(screen.queryByRole('heading', { name: 'Security' })).not.toBeInTheDocument();
+      expect(query.tabpanel('Passkeys')).toBeInTheDocument();
+      expect(query.heading.maybe('Security')).toBeNull();
     });
 
-    it('focuses the page title when going back from a sub-page', () => {
-      const { rerender } = render(
+    it('focuses the page title when going back from a sub-page', async () => {
+      const { rerender } = await render(
         <MosaicProvider>
           <SubPageSurface
             value='security'
@@ -600,26 +599,26 @@ describe('Profile', () => {
           />
         </MosaicProvider>,
       );
-      screen.getByRole('button', { name: 'Back to Security' }).focus();
+      await focus(query.button('Back to Security'));
 
-      rerender(
+      await rerender(
         <MosaicProvider>
           <SubPageSurface value='security' />
         </MosaicProvider>,
       );
 
-      expect(screen.getByRole('heading', { name: 'Security' })).toHaveFocus();
+      expect(query.heading('Security')).toHaveFocus();
     });
 
-    it('focuses the sub-page title, not its back button, when the sub-page opens', () => {
-      const { rerender } = render(
+    it('focuses the sub-page title, not its back button, when the sub-page opens', async () => {
+      const { rerender } = await render(
         <MosaicProvider>
           <SubPageSurface value='security' />
         </MosaicProvider>,
       );
-      screen.getByRole('button', { name: 'Manage' }).focus();
+      await focus(query.button('Manage'));
 
-      rerender(
+      await rerender(
         <MosaicProvider>
           <SubPageSurface
             value='security'
@@ -628,11 +627,11 @@ describe('Profile', () => {
         </MosaicProvider>,
       );
 
-      expect(screen.getByRole('heading', { name: 'Passkeys' })).toHaveFocus();
+      expect(query.heading('Passkeys')).toHaveFocus();
     });
 
-    it('reads the back button name from the catalog', () => {
-      render(
+    it('reads the back button name from the catalog', async () => {
+      await render(
         <MosaicProvider localization={{ overrides: { 'profile.backTo': 'Retour à {page}' } }}>
           <SubPageSurface
             value='security'
@@ -641,11 +640,11 @@ describe('Profile', () => {
         </MosaicProvider>,
       );
 
-      expect(screen.getByRole('button', { name: 'Retour à Security' })).toBeInTheDocument();
+      expect(query.button('Retour à Security')).toBeInTheDocument();
     });
 
-    it('shows no back button for the same panel without back', () => {
-      render(
+    it('shows no back button for the same panel without back', async () => {
+      await render(
         <MosaicProvider>
           <Profile.Root value='passkeys'>
             <Profile.Title>User profile</Profile.Title>
@@ -658,13 +657,13 @@ describe('Profile', () => {
         </MosaicProvider>,
       );
 
-      expect(screen.getByRole('heading', { name: 'Passkeys' })).toBeInTheDocument();
-      expect(screen.queryByRole('button', { name: /Back to/ })).not.toBeInTheDocument();
+      expect(query.heading('Passkeys')).toBeInTheDocument();
+      expect(query.button.maybe(/Back to/)).toBeNull();
     });
   });
 
   describe('footer', () => {
-    it('renders only the open step footer, after the scrolling body', () => {
+    it('renders only the open step footer, after the scrolling body', async () => {
       function Steps({ step }: { step: string }) {
         return (
           <Profile.Root value='security'>
@@ -698,25 +697,25 @@ describe('Profile', () => {
           </Profile.Root>
         );
       }
-      render(
+      await render(
         <MosaicProvider>
           <Steps step='policy' />
         </MosaicProvider>,
       );
 
-      const save = screen.getByRole('button', { name: 'Save policy' });
+      const save = query.button('Save policy');
       const footer = save.closest('.cl-profile-footer');
       expect(footer).toBeInTheDocument();
-      expect(screen.queryByRole('button', { name: 'Save security' })).not.toBeInTheDocument();
+      expect(query.button.maybe('Save security')).toBeNull();
       expect(document.querySelector('.cl-profile-content-viewport')).not.toContainElement(save);
     });
   });
 
   describe('navigation groups', () => {
-    it('labels each group and describes its tabs by that label', () => {
-      render(<GroupedSurface />);
+    it('labels each group and describes its tabs by that label', async () => {
+      await render(<GroupedSurface />);
 
-      const label = screen.getByText('Acme Inc');
+      const label = query.text('Acme Inc');
       expect(label).toHaveClass('cl-profile-nav-group-label');
       expect(label.closest('.cl-profile-nav-group')).toContainElement(
         screen.getByRole('tab', { name: 'General', description: 'Acme Inc' }),
@@ -725,25 +724,24 @@ describe('Profile', () => {
       expect(screen.getByRole('tab', { name: 'Security', description: 'Acme Inc' })).toBeInTheDocument();
     });
 
-    it('keeps the group labels out of the tablist for assistive tech', () => {
-      render(<GroupedSurface />);
+    it('keeps the group labels out of the tablist for assistive tech', async () => {
+      await render(<GroupedSurface />);
 
-      expect(isInaccessible(screen.getByText('Personal'))).toBe(true);
-      expect(isInaccessible(screen.getByText('Acme Inc'))).toBe(true);
+      expect(isInaccessible(query.text('Personal'))).toBe(true);
+      expect(isInaccessible(query.text('Acme Inc'))).toBe(true);
     });
 
     it('moves between groups with the arrow keys', async () => {
-      const user = userEvent.setup();
-      render(<GroupedSurface />);
+      await render(<GroupedSurface />);
 
-      screen.getByRole('tab', { name: 'Security', description: 'Personal' }).focus();
-      await user.keyboard('{ArrowDown}');
+      await focus(screen.getByRole('tab', { name: 'Security', description: 'Personal' }));
+      await press.ArrowDown();
 
-      expect(screen.getByRole('tab', { name: 'General' })).toHaveFocus();
+      expect(query.tab('General')).toHaveFocus();
     });
 
     it('has no accessibility violations', async () => {
-      const { container } = render(<GroupedSurface />);
+      const { container } = await render(<GroupedSurface />);
       expect((await axe(container)).violations).toEqual([]);
     });
   });
@@ -781,33 +779,32 @@ describe('Profile', () => {
     });
 
     it('moves the tablist into a sheet the page title opens, and closes it on a choice', async () => {
-      const user = userEvent.setup();
       const onValueChange = vi.fn();
-      renderSurface({ onValueChange });
+      await renderSurface({ onValueChange });
       act(() => observe?.(3));
 
-      expect(screen.queryByRole('tablist')).not.toBeInTheDocument();
-      const headline = screen.getByRole('button', { name: 'Account' });
+      expect(query.tablist.maybe()).toBeNull();
+      const headline = query.button('Account');
       expect(headline).toHaveAttribute('aria-expanded', 'false');
       expect(headline).toHaveAttribute('aria-haspopup', 'dialog');
       expect(screen.getByRole('heading', { level: 3, name: 'Account' })).toContainElement(headline);
 
-      await user.click(headline);
-      const sheet = screen.getByRole('dialog', { name: 'User profile' });
+      await click(headline);
+      const sheet = query.dialog('User profile');
       expect(sheet).toHaveClass('cl-drawer-popup');
-      expect(sheet).toContainElement(screen.getByRole('tablist'));
-      expect(screen.queryByText(/Secured by/)).not.toBeInTheDocument();
+      expect(sheet).toContainElement(query.tablist());
+      expect(query.text.maybe(/Secured by/)).toBeNull();
 
-      await user.click(screen.getByRole('tab', { name: 'Security' }));
+      await click(query.tab('Security'));
       expect(onValueChange).toHaveBeenCalledWith('security');
-      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+      await waitFor(() => expect(query.dialog.maybe()).toBeNull());
     });
 
     it.each([
       ['select', 2],
       ['sheet', 3],
-    ])('keeps a sub-page title out of the navigation trigger in the %s layout', (_layout, width) => {
-      render(
+    ])('keeps a sub-page title out of the navigation trigger in the %s layout', async (_layout, width) => {
+      await render(
         <MosaicProvider>
           <SubPageSurface
             value='security'
@@ -817,17 +814,17 @@ describe('Profile', () => {
       );
       act(() => observe?.(width));
 
-      expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
-      expect(screen.queryByRole('button', { name: 'Passkeys' })).not.toBeInTheDocument();
+      expect(query.combobox.maybe()).toBeNull();
+      expect(query.button.maybe('Passkeys')).toBeNull();
       expect(screen.getByRole('heading', { level: 3, name: 'Passkeys' })).toBeInTheDocument();
-      expect(screen.getByRole('button', { name: 'Back to Security' })).toBeInTheDocument();
+      expect(query.button('Back to Security')).toBeInTheDocument();
     });
 
     it.each([
       ['select', 2, 'combobox'],
       ['sheet', 3, 'button'],
-    ])('gives the navigation trigger back to the page title in the %s layout', (_layout, width, role) => {
-      const { rerender } = render(
+    ])('gives the navigation trigger back to the page title in the %s layout', async (_layout, width, role) => {
+      const { rerender } = await render(
         <MosaicProvider>
           <SubPageSurface
             value='security'
@@ -837,7 +834,7 @@ describe('Profile', () => {
       );
       act(() => observe?.(width));
 
-      rerender(
+      await rerender(
         <MosaicProvider>
           <SubPageSurface value='security' />
         </MosaicProvider>,
@@ -847,49 +844,42 @@ describe('Profile', () => {
     });
 
     it('picks the page from a listbox under the page title off a phone', async () => {
-      const user = userEvent.setup();
       const onValueChange = vi.fn();
-      renderSurface({ onValueChange });
+      await renderSurface({ onValueChange });
       act(() => observe?.(2));
 
-      expect(screen.queryByRole('tablist')).not.toBeInTheDocument();
-      expect(screen.queryByRole('navigation')).not.toBeInTheDocument();
-      const headline = screen.getByRole('combobox', { name: 'Account' });
+      expect(query.tablist.maybe()).toBeNull();
+      expect(query.navigation.maybe()).toBeNull();
+      const headline = query.combobox('Account');
       expect(screen.getByRole('heading', { level: 3, name: 'Account' })).toContainElement(headline);
-      await user.click(headline);
-      const listbox = screen.getByRole('listbox');
+      await click(headline);
+      const listbox = query.listbox();
       expect(headline).toHaveAttribute('aria-expanded', 'true');
-      expect(screen.getByRole('option', { name: 'Account' })).toHaveAttribute('aria-selected', 'true');
-      expect(screen.getByRole('option', { name: 'Account' })).toHaveClass('cl-profile-nav-item');
-      expect(listbox).toContainElement(screen.getByRole('option', { name: 'Security' }));
+      expect(query.option('Account')).toHaveAttribute('aria-selected', 'true');
+      expect(query.option('Account')).toHaveClass('cl-profile-nav-item');
+      expect(listbox).toContainElement(query.option('Security'));
       expect(document.querySelector('.cl-drawer-popup')).not.toBeInTheDocument();
 
-      await user.click(screen.getByRole('option', { name: 'Security' }));
+      await click(query.option('Security'));
       expect(onValueChange).toHaveBeenCalledWith('security');
-      await waitFor(() => expect(screen.queryByRole('listbox')).not.toBeInTheDocument());
+      await waitFor(() => expect(query.listbox.maybe()).toBeNull());
     });
 
     it('groups the listbox options under each group label', async () => {
-      const user = userEvent.setup();
-      render(
+      await render(
         <MosaicProvider>
           <GroupedSurface />
         </MosaicProvider>,
       );
       act(() => observe?.(2));
 
-      await user.click(screen.getByRole('combobox', { name: 'Account' }));
+      await click(query.combobox('Account'));
 
-      expect(screen.getByRole('group', { name: 'Acme Inc' })).toContainElement(
-        screen.getByRole('option', { name: 'General' }),
-      );
-      expect(screen.getByRole('group', { name: 'Personal' })).toContainElement(
-        screen.getByRole('option', { name: 'Account' }),
-      );
+      expect(query.group('Acme Inc')).toContainElement(query.option('General'));
+      expect(query.group('Personal')).toContainElement(query.option('Account'));
     });
 
     it('opens the listbox from the keyboard, picks with the arrows, and keeps focus on the title', async () => {
-      const user = userEvent.setup();
       function Controlled() {
         const [value, setValue] = React.useState('account');
         return (
@@ -899,83 +889,79 @@ describe('Profile', () => {
           />
         );
       }
-      render(
+      await render(
         <MosaicProvider>
           <Controlled />
         </MosaicProvider>,
       );
       act(() => observe?.(2));
-      const headline = screen.getByRole('combobox', { name: 'Account' });
+      const headline = query.combobox('Account');
 
       headline.focus();
-      await user.keyboard('{Enter}');
-      await waitFor(() => expect(screen.getByRole('option', { name: 'Account' })).toHaveFocus());
-      await user.keyboard('{ArrowDown}');
-      expect(screen.getByRole('option', { name: 'Security' })).toHaveFocus();
-      await user.keyboard('{Enter}');
+      await press.Enter();
+      await waitFor(() => expect(query.option('Account')).toHaveFocus());
+      await press.ArrowDown();
+      expect(query.option('Security')).toHaveFocus();
+      await press.Enter();
 
-      await waitFor(() => expect(screen.queryByRole('listbox')).not.toBeInTheDocument());
-      expect(screen.getByRole('combobox', { name: 'Security' })).toHaveFocus();
-      expect(screen.getByRole('group', { name: 'Security' })).toHaveTextContent('Security page');
+      await waitFor(() => expect(query.listbox.maybe()).toBeNull());
+      expect(query.combobox('Security')).toHaveFocus();
+      expect(query.group('Security')).toHaveTextContent('Security page');
     });
 
     it('returns focus to the page title when the listbox is escaped', async () => {
-      const user = userEvent.setup();
-      renderSurface();
+      await renderSurface();
       act(() => observe?.(2));
-      const headline = screen.getByRole('combobox', { name: 'Account' });
+      const headline = query.combobox('Account');
 
-      await user.click(headline);
-      expect(screen.getByRole('listbox')).toBeInTheDocument();
-      await user.keyboard('{Escape}');
+      await click(headline);
+      expect(query.listbox()).toBeInTheDocument();
+      await press.Escape();
 
-      await waitFor(() => expect(screen.queryByRole('listbox')).not.toBeInTheDocument());
+      await waitFor(() => expect(query.listbox.maybe()).toBeNull());
       expect(headline).toHaveFocus();
     });
 
     it('closes the listbox when the page title is pressed again', async () => {
-      const user = userEvent.setup();
-      renderSurface();
+      await renderSurface();
       act(() => observe?.(2));
-      const headline = screen.getByRole('combobox', { name: 'Account' });
-      await user.click(headline);
-      expect(screen.getByRole('listbox')).toBeInTheDocument();
+      const headline = query.combobox('Account');
+      await click(headline);
+      expect(query.listbox()).toBeInTheDocument();
 
-      await user.click(headline);
-      await waitFor(() => expect(screen.queryByRole('listbox')).not.toBeInTheDocument());
+      await click(headline);
+      await waitFor(() => expect(query.listbox.maybe()).toBeNull());
       expect(headline).toHaveAttribute('aria-expanded', 'false');
     });
 
     it('closes the sheet on Escape and returns focus to the page title', async () => {
-      const user = userEvent.setup();
-      renderSurface();
+      await renderSurface();
       act(() => observe?.(3));
-      const headline = screen.getByRole('button', { name: 'Account' });
+      const headline = query.button('Account');
       headline.focus();
-      await user.keyboard('{Enter}');
-      expect(screen.getByRole('dialog')).toBeInTheDocument();
+      await press.Enter();
+      expect(query.dialog()).toBeInTheDocument();
 
-      await user.keyboard('{Escape}');
-      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+      await press.Escape();
+      await waitFor(() => expect(query.dialog.maybe()).toBeNull());
       expect(headline).toHaveFocus();
     });
 
     it('does not take focus on a later page change when a choice was not applied', async () => {
-      const user = userEvent.setup();
-      const { rerender } = render(
+      const { rerender } = await render(
         <MosaicProvider>
           <Surface value='account' />
           <button type='button'>Elsewhere</button>
         </MosaicProvider>,
       );
       act(() => observe?.(3));
-      await user.click(screen.getByRole('button', { name: 'Account' }));
-      await user.click(screen.getByRole('tab', { name: 'Security' }));
-      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+      await click(query.button('Account'));
+      await click(query.tab('Security'));
+      await waitFor(() => expect(query.dialog.maybe()).toBeNull());
 
-      const elsewhere = screen.getByRole('button', { name: 'Elsewhere' });
+      const elsewhere = query.button('Elsewhere');
       elsewhere.focus();
-      rerender(
+      await rerender(
         <MosaicProvider>
           <Surface value='security' />
           <button type='button'>Elsewhere</button>
@@ -986,7 +972,6 @@ describe('Profile', () => {
     });
 
     it('hands focus back to the page title once the sheet closes on a choice', async () => {
-      const user = userEvent.setup();
       function Controlled() {
         const [value, setValue] = React.useState('account');
         return (
@@ -996,26 +981,26 @@ describe('Profile', () => {
           />
         );
       }
-      render(
+      await render(
         <MosaicProvider>
           <Controlled />
         </MosaicProvider>,
       );
       act(() => observe?.(3));
 
-      const headline = screen.getByRole('button', { name: 'Account' });
-      await user.click(headline);
-      await user.click(screen.getByRole('tab', { name: 'Security' }));
-      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+      const headline = query.button('Account');
+      await click(headline);
+      await click(query.tab('Security'));
+      await waitFor(() => expect(query.dialog.maybe()).toBeNull());
 
-      await waitFor(() => expect(screen.getByRole('button', { name: 'Security' })).toHaveFocus());
+      await waitFor(() => expect(query.button('Security')).toHaveFocus());
     });
 
     it.each([
       ['sheet', 3],
       ['select', 2],
-    ])('falls back to the corner dismiss in a fullscreen dialog in the %s layout', (_, width) => {
-      render(
+    ])('falls back to the corner dismiss in a fullscreen dialog in the %s layout', async (_, width) => {
+      await render(
         <MosaicProvider>
           <Dialog.Root defaultOpen>
             <Dialog.Popup variant='fullscreen'>
@@ -1024,55 +1009,53 @@ describe('Profile', () => {
           </Dialog.Root>
         </MosaicProvider>,
       );
-      expect(screen.getByRole('button', { name: 'Back to app' })).toBeInTheDocument();
-      expect(screen.queryByRole('button', { name: 'Close' })).not.toBeInTheDocument();
+      expect(query.button('Back to app')).toBeInTheDocument();
+      expect(query.button.maybe('Close')).toBeNull();
 
       act(() => observe?.(width));
 
-      expect(screen.getByRole('button', { name: 'Close' })).toBeInTheDocument();
-      expect(screen.queryByRole('button', { name: 'Back to app' })).not.toBeInTheDocument();
+      expect(query.button('Close')).toBeInTheDocument();
+      expect(query.button.maybe('Back to app')).toBeNull();
     });
 
     it.each([
       ['sheet', 3],
       ['select', 2],
-    ])('shows the page as a group named by the page title in the %s layout', (_, width) => {
-      renderSurface();
+    ])('shows the page as a group named by the page title in the %s layout', async (_, width) => {
+      await renderSurface();
       act(() => observe?.(width));
-      expect(screen.queryByRole('tabpanel')).not.toBeInTheDocument();
-      const page = screen.getByRole('group', { name: 'Account' });
+      expect(query.tabpanel.maybe()).toBeNull();
+      const page = query.group('Account');
       expect(page).toHaveTextContent('Email addresses');
       expect(page).not.toHaveAttribute('tabindex');
     });
 
     it('closes the sheet when the layout widens, and does not bring it back on narrowing', async () => {
-      const user = userEvent.setup();
-      renderSurface();
+      await renderSurface();
       act(() => observe?.(3));
-      await user.click(screen.getByRole('button', { name: 'Account' }));
-      expect(screen.getByRole('dialog')).toBeInTheDocument();
+      await click(query.button('Account'));
+      expect(query.dialog()).toBeInTheDocument();
 
       act(() => observe?.(1));
-      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+      await waitFor(() => expect(query.dialog.maybe()).toBeNull());
       act(() => observe?.(3));
-      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      expect(query.dialog.maybe()).toBeNull();
     });
 
     it('closes the navigation when it moves between the sheet and the select', async () => {
-      const user = userEvent.setup();
-      renderSurface();
+      await renderSurface();
       act(() => observe?.(2));
-      await user.click(screen.getByRole('combobox', { name: 'Account' }));
-      expect(screen.getByRole('listbox')).toBeInTheDocument();
+      await click(query.combobox('Account'));
+      expect(query.listbox()).toBeInTheDocument();
 
       act(() => observe?.(3));
-      await waitFor(() => expect(screen.queryByRole('listbox')).not.toBeInTheDocument());
-      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      await waitFor(() => expect(query.listbox.maybe()).toBeNull());
+      expect(query.dialog.maybe()).toBeNull();
     });
 
-    it('keeps a page title ref on the page title across layouts', () => {
+    it('keeps a page title ref on the page title across layouts', async () => {
       const titleRef = React.createRef<HTMLDivElement>();
-      render(
+      await render(
         <MosaicProvider>
           <Profile.Root value='account'>
             <Profile.Title>User profile</Profile.Title>
@@ -1096,13 +1079,13 @@ describe('Profile', () => {
       expect(titleRef.current).toBe(title());
     });
 
-    it('makes the page title the panel title inside a profile page', () => {
+    it('makes the page title the panel title inside a profile page', async () => {
       let panelTitle: () => HTMLDivElement | null = () => null;
       function ReadPanelTitle() {
         panelTitle = usePanelTitle();
         return null;
       }
-      render(
+      await render(
         <MosaicProvider>
           <Profile.Root value='account'>
             <Profile.Title>User profile</Profile.Title>
@@ -1128,32 +1111,32 @@ describe('Profile', () => {
       expect(panelTitle()).toBe(screen.getByRole('heading', { level: 3, name: 'Account' }));
     });
 
-    it('returns the tablist to the column when the width comes back', () => {
-      renderSurface();
+    it('returns the tablist to the column when the width comes back', async () => {
+      await renderSurface();
       act(() => observe?.(3));
-      expect(screen.queryByRole('tablist')).not.toBeInTheDocument();
+      expect(query.tablist.maybe()).toBeNull();
       act(() => observe?.(1));
-      expect(screen.getByRole('navigation', { name: 'User profile' })).toContainElement(screen.getByRole('tablist'));
+      expect(query.navigation('User profile')).toContainElement(query.tablist());
     });
   });
 
-  it('takes the flush presentation from its elevation prop', () => {
+  it('takes the flush presentation from its elevation prop', async () => {
     const probe = stylex.create({ frameless: { borderWidth: '0px', backgroundColor: 'transparent' } });
-    const flush = renderSurface({ elevation: 'flush' });
+    const flush = await renderSurface({ elevation: 'flush' });
     expect(flush.container.querySelector('.cl-profile')).toHaveAttribute('data-elevation', 'flush');
     expect(Array.from(flush.container.querySelector('.cl-profile-layout')!.classList)).toEqual(
       expect.arrayContaining(atomsOf(probe.frameless)),
     );
     expect(flush.container.querySelector('.cl-profile-content')).toHaveAttribute('data-inline');
-    expect(screen.queryByRole('button', { name: 'Close' })).not.toBeInTheDocument();
+    expect(query.button.maybe('Close')).toBeNull();
     flush.unmount();
 
-    const framed = renderSurface();
+    const framed = await renderSurface();
     expect(framed.container.querySelector('.cl-profile')).toHaveAttribute('data-elevation', 'card');
   });
 
   describe('inside a dialog', () => {
-    function renderInDialog(props: Partial<ProfileRootProps> = {}) {
+    async function renderInDialog(props: Partial<ProfileRootProps> = {}) {
       return render(
         <MosaicProvider>
           <Dialog.Root defaultOpen>
@@ -1165,24 +1148,24 @@ describe('Profile', () => {
       );
     }
 
-    it('brings its own surface even when asked to be flush', () => {
-      renderInDialog({ elevation: 'flush' });
+    it('brings its own surface even when asked to be flush', async () => {
+      await renderInDialog({ elevation: 'flush' });
 
       expect(document.querySelector('.cl-profile')).toHaveAttribute('data-elevation', 'card');
       expect(document.querySelector('.cl-profile-content')).not.toHaveAttribute('data-inline');
     });
 
-    it('names the dialog and carries its dismiss', () => {
-      renderInDialog();
+    it('names the dialog and carries its dismiss', async () => {
+      await renderInDialog();
 
-      const popup = screen.getByRole('dialog', { name: 'User profile' });
+      const popup = query.dialog('User profile');
       expect(popup).toContainElement(document.querySelector('.cl-profile'));
-      expect(popup).toContainElement(screen.getByRole('button', { name: 'Close' }));
-      expect(popup).toContainElement(screen.getByRole('tab', { name: 'Security' }));
+      expect(popup).toContainElement(query.button('Close'));
+      expect(popup).toContainElement(query.tab('Security'));
     });
 
-    it('withholds the corner dismiss inside an alert dialog', () => {
-      render(
+    it('withholds the corner dismiss inside an alert dialog', async () => {
+      await render(
         <MosaicProvider>
           <Dialog.Root
             defaultOpen
@@ -1197,9 +1180,9 @@ describe('Profile', () => {
         </MosaicProvider>,
       );
 
-      expect(screen.getByRole('alertdialog', { name: 'User profile' })).toBeInTheDocument();
-      expect(screen.queryByRole('button', { name: 'Close', exact: true })).not.toBeInTheDocument();
-      expect(screen.getByRole('button', { name: 'Cancel' })).toBeInTheDocument();
+      expect(query.alertdialog('User profile')).toBeInTheDocument();
+      expect(query.button.maybe('Close')).toBeNull();
+      expect(query.button('Cancel')).toBeInTheDocument();
     });
 
     describe('fullscreen', () => {
@@ -1221,42 +1204,42 @@ describe('Profile', () => {
         );
       }
 
-      it('puts a back button first in the navigation in place of the corner dismiss', () => {
-        renderFullscreen();
+      it('puts a back button first in the navigation in place of the corner dismiss', async () => {
+        await renderFullscreen();
 
-        const back = screen.getByRole('button', { name: 'Back to app' });
-        expect(screen.getByRole('navigation', { name: 'User profile' })).toContainElement(back);
-        expect(screen.queryByRole('button', { name: 'Close' })).not.toBeInTheDocument();
-        expect(back.compareDocumentPosition(screen.getByRole('tablist'))).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+        const back = query.button('Back to app');
+        expect(query.navigation('User profile')).toContainElement(back);
+        expect(query.button.maybe('Close')).toBeNull();
+        expect(back.compareDocumentPosition(query.tablist())).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
       });
 
       it('dismisses the dialog from the back button', async () => {
         const onOpenChange = vi.fn();
-        renderFullscreen(onOpenChange);
+        await renderFullscreen(onOpenChange);
 
-        await userEvent.setup().click(screen.getByRole('button', { name: 'Back to app' }));
+        await click(query.button('Back to app'));
 
         expect(onOpenChange).toHaveBeenCalledWith(false, expect.anything());
       });
 
-      it('reads the back button label from the catalog', () => {
-        renderFullscreen(vi.fn(), { overrides: { 'profile.backToApp': 'Retour à l’application' } });
+      it('reads the back button label from the catalog', async () => {
+        await renderFullscreen(vi.fn(), { overrides: { 'profile.backToApp': 'Retour à l’application' } });
 
-        expect(screen.getByRole('button', { name: 'Retour à l’application' })).toBeInTheDocument();
+        expect(query.button('Retour à l’application')).toBeInTheDocument();
       });
     });
 
-    it('has no back button in a profile dialog, or standalone', () => {
-      const standalone = renderSurface();
-      expect(screen.queryByRole('button', { name: 'Back to app' })).not.toBeInTheDocument();
+    it('has no back button in a profile dialog, or standalone', async () => {
+      const standalone = await renderSurface();
+      expect(query.button.maybe('Back to app')).toBeNull();
       standalone.unmount();
 
-      renderInDialog();
-      expect(screen.queryByRole('button', { name: 'Back to app' })).not.toBeInTheDocument();
+      await renderInDialog();
+      expect(query.button.maybe('Back to app')).toBeNull();
     });
 
-    it('follows showCloseButton on the dialog', () => {
-      render(
+    it('follows showCloseButton on the dialog', async () => {
+      await render(
         <MosaicProvider>
           <Dialog.Root
             defaultOpen
@@ -1269,36 +1252,36 @@ describe('Profile', () => {
         </MosaicProvider>,
       );
 
-      expect(screen.queryByRole('button', { name: 'Close', exact: true })).not.toBeInTheDocument();
+      expect(query.button.maybe('Close')).toBeNull();
     });
 
-    it('carries no dismiss standalone', () => {
-      renderSurface();
+    it('carries no dismiss standalone', async () => {
+      await renderSurface();
 
-      expect(screen.queryByRole('button', { name: 'Close' })).not.toBeInTheDocument();
+      expect(query.button.maybe('Close')).toBeNull();
     });
 
-    it('holds a fixed height standalone, and hands it to the popup over the page', () => {
+    it('holds a fixed height standalone, and hands it to the popup over the page', async () => {
       const probe = stylex.create({ fixed: { blockSize: '45rem' }, handed: { blockSize: 'auto' } });
       const fixed = atomsOf(probe.fixed);
       const handed = atomsOf(probe.handed);
 
       const frame = () => Array.from(document.querySelector('.cl-profile-layout')!.classList);
 
-      const standalone = renderSurface();
+      const standalone = await renderSurface();
       expect(frame()).toEqual(expect.arrayContaining(fixed));
       standalone.unmount();
 
-      renderInDialog();
+      await renderInDialog();
       expect(frame()).toEqual(expect.arrayContaining(handed));
     });
 
-    it('is flush and unframed at that elevation, and scrolls with the page', () => {
+    it('is flush and unframed at that elevation, and scrolls with the page', async () => {
       const probe = stylex.create({
         frameless: { borderWidth: '0px', overflow: 'visible', backgroundColor: 'transparent', blockSize: 'auto' },
         scroller: { overflowY: 'auto' },
       });
-      renderSurface({ elevation: 'flush' });
+      await renderSurface({ elevation: 'flush' });
 
       const frame = document.querySelector('.cl-profile-layout')!;
       expect(Array.from(frame.classList)).toEqual(expect.arrayContaining(atomsOf(probe.frameless)));
@@ -1306,9 +1289,9 @@ describe('Profile', () => {
       expect(Array.from(viewport.classList)).not.toEqual(expect.arrayContaining(atomsOf(probe.scroller)));
       expect(document.querySelector('.cl-profile-content')).toHaveAttribute('data-inline');
 
-      const branding = screen.getByText(/Secured by/);
+      const branding = query.text(/Secured by/);
       expect(document.querySelector('.cl-profile-content')).toContainElement(branding);
-      expect(screen.getByRole('navigation')).not.toContainElement(branding);
+      expect(query.navigation()).not.toContainElement(branding);
     });
   });
 });

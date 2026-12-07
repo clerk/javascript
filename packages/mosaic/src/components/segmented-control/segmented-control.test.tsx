@@ -1,8 +1,7 @@
-import { render, screen } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
 import React from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
+import { click, focus, press, query, render } from '../../__tests__/testing';
 import { DirectionProvider } from '../../primitives/direction-provider';
 import { SegmentedControl } from '.';
 
@@ -19,75 +18,75 @@ function BillingPeriod(props: Partial<React.ComponentProps<typeof SegmentedContr
 }
 
 describe('Mosaic SegmentedControl', () => {
-  it('renders a radio group with styled parts', () => {
-    render(<BillingPeriod defaultValue='monthly' />);
+  it('renders a radio group with styled parts', async () => {
+    await render(<BillingPeriod defaultValue='monthly' />);
 
-    expect(screen.getByRole('radiogroup', { name: 'Billing period' })).toHaveClass('cl-segmented-control-root');
-    const monthly = screen.getByRole('radio', { name: 'Monthly' });
+    expect(query.radiogroup('Billing period')).toHaveClass('cl-segmented-control-root');
+    const monthly = query.radio('Monthly');
     expect(monthly).toHaveClass('cl-segmented-control-item');
     expect(monthly).toHaveAttribute('aria-checked', 'true');
     expect(monthly).toHaveAttribute('data-selected');
-    expect(screen.getByRole('radio', { name: 'Annual' })).toHaveAttribute('aria-checked', 'false');
+    expect(query.radio('Annual')).toHaveAttribute('aria-checked', 'false');
   });
 
   it('selects an item on click', async () => {
     const onValueChange = vi.fn();
-    render(
+    await render(
       <BillingPeriod
         defaultValue='monthly'
         onValueChange={onValueChange}
       />,
     );
 
-    await userEvent.click(screen.getByRole('radio', { name: 'Annual' }));
+    await click(query.radio('Annual'));
 
-    expect(screen.getByRole('radio', { name: 'Annual' })).toHaveAttribute('aria-checked', 'true');
+    expect(query.radio('Annual')).toHaveAttribute('aria-checked', 'true');
     expect(onValueChange).toHaveBeenCalledWith('annual');
   });
 
   it('tabs onto the selected item and moves the selection with arrow keys', async () => {
-    render(<BillingPeriod defaultValue='annual' />);
+    await render(<BillingPeriod defaultValue='annual' />);
 
-    await userEvent.tab();
-    expect(screen.getByRole('radio', { name: 'Annual' })).toHaveFocus();
+    await press.Tab();
+    expect(query.radio('Annual')).toHaveFocus();
 
-    await userEvent.keyboard('{ArrowLeft}');
-    const monthly = screen.getByRole('radio', { name: 'Monthly' });
+    await press.ArrowLeft();
+    const monthly = query.radio('Monthly');
     expect(monthly).toHaveFocus();
     expect(monthly).toHaveAttribute('aria-checked', 'true');
   });
 
   it('flips the arrow keys in a right-to-left layout', async () => {
-    render(
+    await render(
       <DirectionProvider direction='rtl'>
         <BillingPeriod defaultValue='monthly' />
       </DirectionProvider>,
     );
 
-    await userEvent.tab();
-    await userEvent.keyboard('{ArrowLeft}');
+    await press.Tab();
+    await press.ArrowLeft();
 
-    expect(screen.getByRole('radio', { name: 'Annual' })).toHaveFocus();
-    expect(screen.getByRole('radio', { name: 'Annual' })).toHaveAttribute('aria-checked', 'true');
+    expect(query.radio('Annual')).toHaveFocus();
+    expect(query.radio('Annual')).toHaveAttribute('aria-checked', 'true');
   });
 
-  it('does not select an item that is focused without keyboard navigation', () => {
+  it('does not select an item that is focused without keyboard navigation', async () => {
     const onValueChange = vi.fn();
-    render(
+    await render(
       <BillingPeriod
         value='monthly'
         onValueChange={onValueChange}
       />,
     );
 
-    screen.getByRole('radio', { name: 'Annual' }).focus();
+    await focus(query.radio('Annual'));
 
     expect(onValueChange).not.toHaveBeenCalled();
-    expect(screen.getByRole('radio', { name: 'Monthly' })).toHaveAttribute('aria-checked', 'true');
+    expect(query.radio('Monthly')).toHaveAttribute('aria-checked', 'true');
   });
 
   it('keeps a disabled item focusable and skips it with the arrow keys', async () => {
-    render(
+    await render(
       <SegmentedControl.Root
         aria-label='Billing period'
         defaultValue='monthly'
@@ -103,18 +102,18 @@ describe('Mosaic SegmentedControl', () => {
       </SegmentedControl.Root>,
     );
 
-    expect(screen.getByRole('radio', { name: 'Annual' })).not.toHaveAttribute('disabled');
-    expect(screen.getByRole('radio', { name: 'Annual' })).toHaveAttribute('aria-disabled', 'true');
+    expect(query.radio('Annual')).not.toHaveAttribute('disabled');
+    expect(query.radio('Annual')).toHaveAttribute('aria-disabled', 'true');
 
-    await userEvent.tab();
-    await userEvent.keyboard('{ArrowRight}');
+    await press.Tab();
+    await press.ArrowRight();
 
-    expect(screen.getByRole('radio', { name: 'Lifetime' })).toHaveFocus();
-    expect(screen.getByRole('radio', { name: 'Lifetime' })).toHaveAttribute('aria-checked', 'true');
+    expect(query.radio('Lifetime')).toHaveFocus();
+    expect(query.radio('Lifetime')).toHaveAttribute('aria-checked', 'true');
   });
 
   it('moves to and selects the first and last enabled items with Home and End', async () => {
-    render(
+    await render(
       <SegmentedControl.Root
         aria-label='Billing period'
         defaultValue='monthly'
@@ -136,21 +135,21 @@ describe('Mosaic SegmentedControl', () => {
       </SegmentedControl.Root>,
     );
 
-    await userEvent.tab();
-    await userEvent.keyboard('{End}');
+    await press.Tab();
+    await press.End();
 
-    expect(screen.getByRole('radio', { name: 'Annual' })).toHaveFocus();
-    expect(screen.getByRole('radio', { name: 'Annual' })).toHaveAttribute('aria-checked', 'true');
+    expect(query.radio('Annual')).toHaveFocus();
+    expect(query.radio('Annual')).toHaveAttribute('aria-checked', 'true');
 
-    await userEvent.keyboard('{Home}');
+    await press.Home();
 
-    expect(screen.getByRole('radio', { name: 'Monthly' })).toHaveFocus();
-    expect(screen.getByRole('radio', { name: 'Monthly' })).toHaveAttribute('aria-checked', 'true');
+    expect(query.radio('Monthly')).toHaveFocus();
+    expect(query.radio('Monthly')).toHaveAttribute('aria-checked', 'true');
   });
 
   it('keeps moving focus with the arrow keys when a controlled parent ignores onValueChange', async () => {
     const onValueChange = vi.fn();
-    render(
+    await render(
       <SegmentedControl.Root
         aria-label='Billing period'
         value='monthly'
@@ -162,16 +161,17 @@ describe('Mosaic SegmentedControl', () => {
       </SegmentedControl.Root>,
     );
 
-    await userEvent.tab();
-    await userEvent.keyboard('{ArrowRight}{ArrowRight}');
+    await press.Tab();
+    await press.ArrowRight();
+    await press.ArrowRight();
 
-    expect(screen.getByRole('radio', { name: 'Lifetime' })).toHaveFocus();
+    expect(query.radio('Lifetime')).toHaveFocus();
     expect(onValueChange).toHaveBeenLastCalledWith('lifetime');
-    expect(screen.getByRole('radio', { name: 'Monthly' })).toHaveAttribute('aria-checked', 'true');
+    expect(query.radio('Monthly')).toHaveAttribute('aria-checked', 'true');
   });
 
   it('does not select a disabled item', async () => {
-    render(
+    await render(
       <SegmentedControl.Root
         aria-label='Billing period'
         defaultValue='monthly'
@@ -186,28 +186,28 @@ describe('Mosaic SegmentedControl', () => {
       </SegmentedControl.Root>,
     );
 
-    await userEvent.click(screen.getByRole('radio', { name: 'Annual' }));
+    await click(query.radio('Annual'));
 
-    expect(screen.getByRole('radio', { name: 'Annual' })).toHaveAttribute('aria-checked', 'false');
-    expect(screen.getByRole('radio', { name: 'Annual' })).toHaveAttribute('data-disabled');
+    expect(query.radio('Annual')).toHaveAttribute('aria-checked', 'false');
+    expect(query.radio('Annual')).toHaveAttribute('data-disabled');
   });
 
   it('marks the indicator with the direction the selection traveled', async () => {
-    const { container } = render(<BillingPeriod defaultValue='monthly' />);
+    const { container } = await render(<BillingPeriod defaultValue='monthly' />);
     const indicator = container.querySelector('.cl-segmented-control-indicator');
 
     expect(indicator).toHaveAttribute('aria-hidden', 'true');
 
-    await userEvent.click(screen.getByRole('radio', { name: 'Annual' }));
+    await click(query.radio('Annual'));
     expect(indicator).toHaveAttribute('data-direction', 'forward');
 
-    await userEvent.click(screen.getByRole('radio', { name: 'Monthly' }));
+    await click(query.radio('Monthly'));
     expect(indicator).toHaveAttribute('data-direction', 'backward');
   });
 
-  it('marks the direction when a controlled value changes', () => {
-    const { container, rerender } = render(<BillingPeriod value='annual' />);
-    rerender(<BillingPeriod value='monthly' />);
+  it('marks the direction when a controlled value changes', async () => {
+    const { container, rerender } = await render(<BillingPeriod value='annual' />);
+    await rerender(<BillingPeriod value='monthly' />);
 
     expect(container.querySelector('.cl-segmented-control-indicator')).toHaveAttribute('data-direction', 'backward');
   });
@@ -222,17 +222,17 @@ describe('Mosaic SegmentedControl', () => {
         />
       );
     }
-    const { container } = render(<Controlled />);
+    const { container } = await render(<Controlled />);
 
-    await userEvent.click(screen.getByRole('radio', { name: 'Monthly' }));
+    await click(query.radio('Monthly'));
 
-    expect(screen.getByRole('radio', { name: 'Monthly' })).toHaveAttribute('aria-checked', 'true');
+    expect(query.radio('Monthly')).toHaveAttribute('aria-checked', 'true');
     expect(container.querySelector('.cl-segmented-control-indicator')).toHaveAttribute('data-direction', 'backward');
   });
 
-  it('emits data-selected ahead of the roving tabindex', () => {
-    render(<BillingPeriod defaultValue='monthly' />);
-    const names = Array.from(screen.getByRole('radio', { name: 'Monthly' }).attributes).map(a => a.name);
+  it('emits data-selected ahead of the roving tabindex', async () => {
+    await render(<BillingPeriod defaultValue='monthly' />);
+    const names = Array.from(query.radio('Monthly').attributes).map(a => a.name);
 
     expect(names.indexOf('data-selected')).toBeGreaterThanOrEqual(0);
     expect(names.indexOf('data-selected')).toBeLessThan(names.indexOf('tabindex'));

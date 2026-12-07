@@ -1,9 +1,9 @@
 import * as stylex from '@stylexjs/stylex';
-import { act, render, screen, waitFor } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import { act, screen } from '@testing-library/react';
 import React from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { click, query, render, sleep, waitFor } from '../../__tests__/testing';
 import { Button, SubmitButton } from '../button';
 import { ButtonContext } from '../button/button.context';
 import { Dialog } from '../dialog';
@@ -158,8 +158,8 @@ describe('Mosaic Card', () => {
     restores.splice(0).forEach(restore => restore());
   });
 
-  it('renders each compound slot with its stable class', () => {
-    render(
+  it('renders each compound slot with its stable class', async () => {
+    await render(
       <Card.Root data-testid='root'>
         <Card.Header data-testid='header'>Header</Card.Header>
         <Card.Content data-testid='content'>Content</Card.Content>
@@ -175,8 +175,8 @@ describe('Mosaic Card', () => {
     expect(screen.getByTestId('footer')).toHaveAttribute('data-elevation', 'card');
   });
 
-  it('uses grid to stack the footer only when its card container is compact', () => {
-    render(
+  it('uses grid to stack the footer only when its card container is compact', async () => {
+    await render(
       <Card.Root data-testid='root'>
         <Card.Footer data-testid='footer'>Footer</Card.Footer>
       </Card.Root>,
@@ -189,8 +189,8 @@ describe('Mosaic Card', () => {
     expect(screen.getByTestId('footer')).toHaveClass(...atoms(responsiveLayout.footer));
   });
 
-  it('reflects flush elevation on the root and footer', () => {
-    render(
+  it('reflects flush elevation on the root and footer', async () => {
+    await render(
       <Card.Root
         elevation='flush'
         data-testid='root'
@@ -203,8 +203,8 @@ describe('Mosaic Card', () => {
     expect(screen.getByTestId('footer')).toHaveAttribute('data-elevation', 'flush');
   });
 
-  it('reflects overlay elevation on the root and footer', () => {
-    render(
+  it('reflects overlay elevation on the root and footer', async () => {
+    await render(
       <Card.Root
         elevation='overlay'
         data-testid='root'
@@ -217,8 +217,8 @@ describe('Mosaic Card', () => {
     expect(screen.getByTestId('footer')).toHaveAttribute('data-elevation', 'overlay');
   });
 
-  it('defaults to overlay elevation inside a dialog', () => {
-    render(
+  it('defaults to overlay elevation inside a dialog', async () => {
+    await render(
       <Dialog.Root defaultOpen>
         <Dialog.Popup>
           <Card.Root data-testid='root'>
@@ -233,8 +233,8 @@ describe('Mosaic Card', () => {
     expect(screen.getByTestId('footer')).toHaveAttribute('data-elevation', 'overlay');
   });
 
-  it('reflects the size on the root', () => {
-    render(
+  it('reflects the size on the root', async () => {
+    await render(
       <>
         <Card.Root data-testid='md' />
         <Card.Root
@@ -248,8 +248,8 @@ describe('Mosaic Card', () => {
     expect(screen.getByTestId('lg')).toHaveAttribute('data-size', 'lg');
   });
 
-  it('reflects the density on the root, default unless set', () => {
-    render(
+  it('reflects the density on the root, default unless set', async () => {
+    await render(
       <>
         <Card.Root data-testid='default' />
         <Card.Root
@@ -263,8 +263,8 @@ describe('Mosaic Card', () => {
     expect(screen.getByTestId('relaxed')).toHaveAttribute('data-density', 'relaxed');
   });
 
-  it('reflects the alignment on the root, start unless set', () => {
-    render(
+  it('reflects the alignment on the root, start unless set', async () => {
+    await render(
       <>
         <Card.Root data-testid='default' />
         <Card.Root
@@ -278,8 +278,8 @@ describe('Mosaic Card', () => {
     expect(screen.getByTestId('center')).toHaveAttribute('data-align', 'center');
   });
 
-  it('centers a relaxed card, even when start is passed', () => {
-    render(
+  it('centers a relaxed card, even when start is passed', async () => {
+    await render(
       <Card.Root
         density='relaxed'
         align='start'
@@ -290,8 +290,8 @@ describe('Mosaic Card', () => {
     expect(screen.getByTestId('root')).toHaveAttribute('data-align', 'center');
   });
 
-  it('composes caller xstyle onto every slot', () => {
-    render(
+  it('composes caller xstyle onto every slot', async () => {
+    await render(
       <Card.Root
         xstyle={callerStyles.root}
         data-testid='root'
@@ -326,8 +326,8 @@ describe('Mosaic Card', () => {
     );
   });
 
-  it('merges the className and style a render source hands a slot', () => {
-    render(
+  it('merges the className and style a render source hands a slot', async () => {
+    await render(
       <Card.Root data-testid='root'>
         <Card.Header render={<Card.Content data-testid='header' />} />
       </Card.Root>,
@@ -338,13 +338,13 @@ describe('Mosaic Card', () => {
     expect(screen.getByTestId('header')).toHaveClass('cl-card-header', 'cl-card-content');
   });
 
-  it('forwards refs and arbitrary props from compound slots', () => {
+  it('forwards refs and arbitrary props from compound slots', async () => {
     const rootRef = React.createRef<HTMLDivElement>();
     const headerRef = React.createRef<HTMLDivElement>();
     const contentRef = React.createRef<HTMLDivElement>();
     const footerRef = React.createRef<HTMLDivElement>();
 
-    render(
+    await render(
       <Card.Root
         ref={rootRef}
         aria-label='Card'
@@ -355,16 +355,16 @@ describe('Mosaic Card', () => {
       </Card.Root>,
     );
 
-    expect(rootRef.current).toBe(screen.getByLabelText('Card'));
+    expect(rootRef.current).toBe(query.labeled('Card'));
     expect(headerRef.current).toHaveClass('cl-card-header');
     expect(contentRef.current).toHaveClass('cl-card-content');
     expect(footerRef.current).toHaveClass('cl-card-footer');
   });
 
   // The logo names the link, so the mark is what a screen reader reaches rather than an unnamed link.
-  it('can be the form itself, holding a body of more than one thing', () => {
+  it('can be the form itself, holding a body of more than one thing', async () => {
     const onSubmit = vi.fn(event => event.preventDefault());
-    render(
+    await render(
       <Card.Root>
         <Card.Header>Header</Card.Header>
         <Card.Content
@@ -389,13 +389,13 @@ describe('Mosaic Card', () => {
     expect(content).toHaveTextContent('Second');
   });
 
-  it('keeps the banner slot in the document while it holds no message', () => {
-    const { container } = render(
+  it('keeps the banner slot in the document while it holds no message', async () => {
+    const { container } = await render(
       <Card.Root>
         <Card.Banner role='alert'>{undefined}</Card.Banner>
       </Card.Root>,
     );
-    const slot = screen.getByRole('alert');
+    const slot = query.alert();
     expect(slot).toHaveClass('cl-card-banner');
     expect(slot).not.toHaveAttribute('data-open');
     expect(slot.textContent).toBe('');
@@ -403,7 +403,7 @@ describe('Mosaic Card', () => {
   });
 
   it('expands a banner into the slot while it holds a message', async () => {
-    render(
+    await render(
       <Card.Root>
         <Card.Header>
           <Card.Title>Title</Card.Title>
@@ -417,7 +417,7 @@ describe('Mosaic Card', () => {
         <Card.Content>Body</Card.Content>
       </Card.Root>,
     );
-    const slot = screen.getByRole('alert');
+    const slot = query.alert();
     expect(slot).toHaveAttribute('data-open');
     expect(slot).not.toHaveAttribute('data-starting-style');
     expect(slot.previousElementSibling).toHaveClass('cl-card-header');
@@ -425,18 +425,16 @@ describe('Mosaic Card', () => {
     const banner = slot.querySelector('.cl-banner-root');
     expect(banner).toHaveAttribute('data-color', 'negative');
     expect(banner).not.toHaveAttribute('data-starting-style');
-    expect(screen.getByText('Something went wrong.')).toHaveClass('cl-banner-label');
+    expect(query.text('Something went wrong.')).toHaveClass('cl-banner-label');
 
-    await act(async () => {
-      await new Promise(resolve => requestAnimationFrame(resolve));
-    });
+    await sleep();
     expect(slot).not.toHaveAttribute('data-starting-style');
     expect(banner).not.toHaveAttribute('data-starting-style');
     expect(banner).not.toHaveAttribute('aria-hidden');
   });
 
-  it('defaults the banner to the neutral color', () => {
-    render(
+  it('defaults the banner to the neutral color', async () => {
+    await render(
       <Card.Root>
         <Card.Banner>Heads up.</Card.Banner>
       </Card.Root>,
@@ -452,16 +450,14 @@ describe('Mosaic Card', () => {
     const getAnimations = vi.fn(() => [{ finished }]);
     stubPrototype(Element.prototype, 'getAnimations', { value: getAnimations });
 
-    const { rerender } = render(
+    const { rerender } = await render(
       <Card.Root>
         <Card.Banner role='alert'>Something went wrong.</Card.Banner>
       </Card.Root>,
     );
-    await act(async () => {
-      await new Promise(resolve => requestAnimationFrame(resolve));
-    });
+    await sleep();
 
-    rerender(
+    await rerender(
       <Card.Root>
         <Card.Banner role='alert'>{null}</Card.Banner>
       </Card.Root>,
@@ -469,7 +465,7 @@ describe('Mosaic Card', () => {
     await act(async () => {
       await new Promise(resolve => setTimeout(resolve, 0));
     });
-    const slot = screen.getByRole('alert');
+    const slot = query.alert();
     expect(slot).not.toHaveAttribute('data-open');
     expect(slot).toHaveAttribute('data-ending-style');
     const banner = slot.querySelector('.cl-banner-root');
@@ -486,8 +482,8 @@ describe('Mosaic Card', () => {
     expect(slot).toBeInTheDocument();
   });
 
-  it('signs the card with Clerk, in a tab of its own', () => {
-    render(
+  it('signs the card with Clerk, in a tab of its own', async () => {
+    await render(
       <Card.Root data-testid='root'>
         <Card.Content>Content</Card.Content>
       </Card.Root>,
@@ -497,7 +493,7 @@ describe('Mosaic Card', () => {
     const branding = screen.getByTestId('root').lastElementChild;
     expect(branding).toHaveTextContent('Secured by');
 
-    const logo = screen.getByRole('link', { name: 'Clerk' });
+    const logo = query.link('Clerk');
     expect(branding).toContainElement(logo);
     expect(logo).toHaveAttribute('href', 'https://go.clerk.com/components');
     expect(logo).toHaveAttribute('target', '_blank');
@@ -506,19 +502,19 @@ describe('Mosaic Card', () => {
 
   // An instance that has paid the branding off carries none of it, so the caller reading
   // `displayConfig.branded` turns the signature off rather than the card assuming it.
-  it('withholds the branding where the caller turns it off', () => {
-    render(
+  it('withholds the branding where the caller turns it off', async () => {
+    await render(
       <Card.Root renderBranding={false}>
         <Card.Content>Content</Card.Content>
       </Card.Root>,
     );
 
-    expect(screen.queryByText('Secured by')).toBeNull();
-    expect(screen.queryByRole('link', { name: 'Clerk' })).toBeNull();
+    expect(query.text.maybe('Secured by')).toBeNull();
+    expect(query.link.maybe('Clerk')).toBeNull();
   });
 
-  it('renders media as a part of the card, above the header', () => {
-    render(
+  it('renders media as a part of the card, above the header', async () => {
+    await render(
       <Card.Root data-testid='root'>
         <Card.Media data-testid='media'>Logo</Card.Media>
         <Card.Header data-testid='header'>
@@ -533,9 +529,9 @@ describe('Mosaic Card', () => {
     expect(media.parentElement).toBe(screen.getByTestId('root'));
   });
 
-  it('composes caller xstyle, refs and render onto the media', () => {
+  it('composes caller xstyle, refs and render onto the media', async () => {
     const ref = React.createRef<HTMLElement>();
-    render(
+    await render(
       <Card.Media
         ref={ref}
         xstyle={callerStyles.header}
@@ -550,8 +546,8 @@ describe('Mosaic Card', () => {
     expect(media).toHaveClass('cl-card-media', stylex.props(callerStyles.header).className ?? '');
   });
 
-  it('renders the title and description slots', () => {
-    render(
+  it('renders the title and description slots', async () => {
+    await render(
       <Card.Root>
         <Card.Header>
           <Card.Title data-testid='title'>Review terms</Card.Title>
@@ -567,8 +563,8 @@ describe('Mosaic Card', () => {
   });
 
   // Nothing above named the card, so the parts carry no borrowed id.
-  it('leaves the title and description unidentified outside a labelled surface', () => {
-    render(
+  it('leaves the title and description unidentified outside a labelled surface', async () => {
+    await render(
       <Card.Root>
         <Card.Title data-testid='title'>Review terms</Card.Title>
         <Card.Description data-testid='description'>Accept before you continue.</Card.Description>
@@ -579,8 +575,8 @@ describe('Mosaic Card', () => {
     expect(screen.getByTestId('description')).not.toHaveAttribute('id');
   });
 
-  it('names and describes the dialog it is rendered inside', () => {
-    render(
+  it('names and describes the dialog it is rendered inside', async () => {
+    await render(
       <Dialog.Root defaultOpen>
         <Dialog.Popup>
           <Card.Root>
@@ -593,7 +589,7 @@ describe('Mosaic Card', () => {
       </Dialog.Root>,
     );
 
-    const popup = screen.getByRole('dialog');
+    const popup = query.dialog();
     expect(popup).toHaveAttribute('aria-labelledby', screen.getByTestId('title').id);
     expect(popup).toHaveAttribute('aria-describedby', screen.getByTestId('description').id);
     expect(popup).toHaveAccessibleName('Review terms');
@@ -602,8 +598,7 @@ describe('Mosaic Card', () => {
 
   // `Dialog.Root` spans the trigger as well as the popup, so only the popup may hand out its ids.
   it('withholds the dialog ids from a card outside the popup', async () => {
-    const user = userEvent.setup();
-    render(
+    await render(
       <Dialog.Root>
         <Card.Root renderBranding={false}>
           <Card.Title data-testid='outside-title'>Terms</Card.Title>
@@ -621,13 +616,13 @@ describe('Mosaic Card', () => {
 
     expect(screen.getByTestId('outside-title')).not.toHaveAttribute('id');
 
-    await user.click(screen.getByRole('button', { name: 'Open' }));
+    await click(query.button('Open'));
 
-    expect(screen.getByRole('dialog')).toHaveAccessibleName('Review terms');
+    expect(query.dialog()).toHaveAccessibleName('Review terms');
   });
 
-  it('keeps the dialog id over an explicit one, and stays named', () => {
-    render(
+  it('keeps the dialog id over an explicit one, and stays named', async () => {
+    await render(
       <Dialog.Root defaultOpen>
         <Dialog.Popup>
           <Card.Root>
@@ -648,7 +643,7 @@ describe('Mosaic Card', () => {
       </Dialog.Root>,
     );
 
-    const dialog = screen.getByRole('dialog');
+    const dialog = query.dialog();
 
     expect(screen.getByTestId('title')).not.toHaveAttribute('id', 'custom-title');
     expect(screen.getByTestId('description')).not.toHaveAttribute('id', 'custom-description');
@@ -658,8 +653,8 @@ describe('Mosaic Card', () => {
     expect(dialog).toHaveAccessibleDescription('Read them before you continue.');
   });
 
-  it('takes an explicit id outside a dialog, where no surface claims one', () => {
-    render(
+  it('takes an explicit id outside a dialog, where no surface claims one', async () => {
+    await render(
       <Card.Root>
         <Card.Title
           id='custom-title'
@@ -675,29 +670,29 @@ describe('Mosaic Card', () => {
 
   it('names the dialog after the entering step while the previous step exits', async () => {
     const finishExit = holdExitAnimations();
-    const { rerender } = render(<SteppedDialog step='create' />);
+    const { rerender } = await render(<SteppedDialog step='create' />);
 
-    rerender(<SteppedDialog step='copy' />);
+    await rerender(<SteppedDialog step='copy' />);
 
-    const popup = screen.getByRole('dialog');
-    expect(screen.getByText('Add new API key')).toBeInTheDocument();
+    const popup = query.dialog();
+    expect(query.text('Add new API key')).toBeInTheDocument();
     expect(popup).toHaveAccessibleName('Copy your API key');
     expect(popup).toHaveAccessibleDescription('You will not see it again.');
     expectSingleOwner(popup);
 
     await finishExit();
-    expect(screen.queryByText('Add new API key')).toBeNull();
+    expect(query.text.maybe('Add new API key')).toBeNull();
     expect(popup).toHaveAccessibleName('Copy your API key');
   });
 
   it('names the dialog after the entering step when the exiting step holds a nested flow', async () => {
     const finishExit = holdExitAnimations();
-    const { rerender } = render(<NestedSteppedDialog step='sms' />);
+    const { rerender } = await render(<NestedSteppedDialog step='sms' />);
 
-    rerender(<NestedSteppedDialog step='backup' />);
+    await rerender(<NestedSteppedDialog step='backup' />);
 
-    const popup = screen.getByRole('dialog');
-    expect(screen.getByText('Set up SMS verification')).toBeInTheDocument();
+    const popup = query.dialog();
+    expect(query.text('Set up SMS verification')).toBeInTheDocument();
     expect(popup).toHaveAccessibleName('Save your backup codes');
     expect(popup).toHaveAccessibleDescription('Store them somewhere safe.');
     expectSingleOwner(popup);
@@ -707,12 +702,12 @@ describe('Mosaic Card', () => {
 
   it('names the dialog after the returning step when it comes back mid-exit', async () => {
     const finishExit = holdExitAnimations();
-    const { rerender } = render(<SteppedDialog step='create' />);
+    const { rerender } = await render(<SteppedDialog step='create' />);
 
-    rerender(<SteppedDialog step='copy' />);
-    rerender(<SteppedDialog step='create' />);
+    await rerender(<SteppedDialog step='copy' />);
+    await rerender(<SteppedDialog step='create' />);
 
-    const popup = screen.getByRole('dialog');
+    const popup = query.dialog();
     expect(popup).toHaveAccessibleName('Add new API key');
     expect(popup).toHaveAccessibleDescription('Name the key.');
     expectSingleOwner(popup);
@@ -720,13 +715,13 @@ describe('Mosaic Card', () => {
     await finishExit();
   });
 
-  it('names the dialog after the new step when nothing animates', () => {
-    const { rerender } = render(<SteppedDialog step='create' />);
+  it('names the dialog after the new step when nothing animates', async () => {
+    const { rerender } = await render(<SteppedDialog step='create' />);
 
-    rerender(<SteppedDialog step='copy' />);
+    await rerender(<SteppedDialog step='copy' />);
 
-    const popup = screen.getByRole('dialog');
-    expect(screen.queryByText('Add new API key')).toBeNull();
+    const popup = query.dialog();
+    expect(query.text.maybe('Add new API key')).toBeNull();
     expect(popup).toHaveAccessibleName('Copy your API key');
     expectSingleOwner(popup);
   });
@@ -744,11 +739,11 @@ describe('Mosaic Card', () => {
         </Dialog.Popup>
       </Dialog.Root>
     );
-    const { rerender } = render(outer('create'));
+    const { rerender } = await render(outer('create'));
 
-    rerender(outer('copy'));
+    await rerender(outer('copy'));
 
-    const [settings, stepped] = screen.getAllByRole('dialog', { hidden: true });
+    const [settings, stepped] = query.dialog.all.hidden();
     expect(settings).toHaveAccessibleName('Settings');
     expect(stepped).toHaveAccessibleName('Copy your API key');
     expectSingleOwner(settings);
@@ -757,8 +752,8 @@ describe('Mosaic Card', () => {
     await finishExit();
   });
 
-  it('leaves a card in a step outside a dialog unidentified', () => {
-    render(
+  it('leaves a card in a step outside a dialog unidentified', async () => {
+    await render(
       <Flow.Root
         value='create'
         state={null}
@@ -777,8 +772,7 @@ describe('Mosaic Card', () => {
   });
 
   it('carries the dialog dismiss button first in the card', async () => {
-    const user = userEvent.setup();
-    render(
+    await render(
       <Dialog.Root defaultOpen>
         <Dialog.Popup>
           <Card.Root>
@@ -790,17 +784,17 @@ describe('Mosaic Card', () => {
       </Dialog.Root>,
     );
 
-    const close = screen.getByRole('button', { name: 'Close' });
+    const close = query.button('Close');
     // First in the DOM, so it takes the dialog's opening focus.
     await waitFor(() => expect(close).toHaveFocus());
 
-    await user.click(close);
+    await click(close);
 
-    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    await waitFor(() => expect(query.dialog.maybe()).toBeNull());
   });
 
   it('puts the dialog dismiss button before media above the header', async () => {
-    render(
+    await render(
       <Dialog.Root defaultOpen>
         <Dialog.Popup>
           <Card.Root>
@@ -815,16 +809,14 @@ describe('Mosaic Card', () => {
       </Dialog.Root>,
     );
 
-    const close = screen.getByRole('button', { name: 'Close' });
+    const close = query.button('Close');
     expect(screen.getByTestId('header')).not.toContainElement(close);
-    expect(close.compareDocumentPosition(screen.getByRole('img', { name: 'Acme' }))).toBe(
-      Node.DOCUMENT_POSITION_FOLLOWING,
-    );
+    expect(close.compareDocumentPosition(query.img('Acme'))).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
     await waitFor(() => expect(close).toHaveFocus());
   });
 
-  it('carries a dismiss button in a dialog card without a header', () => {
-    render(
+  it('carries a dismiss button in a dialog card without a header', async () => {
+    await render(
       <Dialog.Root defaultOpen>
         <Dialog.Popup>
           <Card.Root>
@@ -834,11 +826,11 @@ describe('Mosaic Card', () => {
       </Dialog.Root>,
     );
 
-    expect(screen.getByRole('button', { name: 'Close' })).toBeInTheDocument();
+    expect(query.button('Close')).toBeInTheDocument();
   });
 
-  it('carries one dismiss button for a card nested in a card in the same dialog', () => {
-    render(
+  it('carries one dismiss button for a card nested in a card in the same dialog', async () => {
+    await render(
       <Dialog.Root defaultOpen>
         <Dialog.Popup>
           <Card.Root>
@@ -857,11 +849,11 @@ describe('Mosaic Card', () => {
       </Dialog.Root>,
     );
 
-    expect(screen.getAllByRole('button', { name: 'Close' })).toHaveLength(1);
+    expect(query.button.all('Close')).toHaveLength(1);
   });
 
-  it('carries a dismiss button inside a dialog, which is what it closes', () => {
-    render(
+  it('carries a dismiss button inside a dialog, which is what it closes', async () => {
+    await render(
       <Dialog.Root defaultOpen>
         <Dialog.Popup>
           <Card.Root>
@@ -873,12 +865,12 @@ describe('Mosaic Card', () => {
       </Dialog.Root>,
     );
 
-    expect(screen.getByRole('button', { name: 'Close' })).toBeInTheDocument();
-    expect(screen.getByRole('dialog')).toHaveAccessibleName('Account');
+    expect(query.button('Close')).toBeInTheDocument();
+    expect(query.dialog()).toHaveAccessibleName('Account');
   });
 
-  it('carries no dismiss button outside a dialog', () => {
-    render(
+  it('carries no dismiss button outside a dialog', async () => {
+    await render(
       <Card.Root>
         <Card.Header>
           <Card.Title>Review terms</Card.Title>
@@ -886,11 +878,11 @@ describe('Mosaic Card', () => {
       </Card.Root>,
     );
 
-    expect(screen.queryByRole('button', { name: 'Close' })).toBeNull();
+    expect(query.button.maybe('Close')).toBeNull();
   });
 
-  it('supports custom elements through render on every slot', () => {
-    render(
+  it('supports custom elements through render on every slot', async () => {
+    await render(
       <Card.Root render={props => <section {...props} />}>
         <Card.Header render={props => <header {...props}>Header</header>} />
         <Card.Title render={props => <h3 {...props}>Title</h3>} />
@@ -900,40 +892,40 @@ describe('Mosaic Card', () => {
       </Card.Root>,
     );
 
-    expect(screen.getByText('Header').tagName).toBe('HEADER');
-    expect(screen.getByText('Title').tagName).toBe('H3');
-    expect(screen.getByText('Description').tagName).toBe('SPAN');
-    expect(screen.getByText('Content').tagName).toBe('MAIN');
-    expect(screen.getByText('Footer').tagName).toBe('FOOTER');
-    expect(screen.getByText('Header').closest('section')).toHaveClass('cl-card-root');
+    expect(query.text('Header').tagName).toBe('HEADER');
+    expect(query.text('Title').tagName).toBe('H3');
+    expect(query.text('Description').tagName).toBe('SPAN');
+    expect(query.text('Content').tagName).toBe('MAIN');
+    expect(query.text('Footer').tagName).toBe('FOOTER');
+    expect(query.text('Header').closest('section')).toHaveClass('cl-card-root');
   });
 });
 
 describe('Card.Footer buttons', () => {
-  it('makes buttons full width by default', () => {
-    render(
+  it('makes buttons full width by default', async () => {
+    await render(
       <Card.Footer>
         <Button>Cancel</Button>
         <SubmitButton>Save</SubmitButton>
       </Card.Footer>,
     );
 
-    expect(screen.getByRole('button', { name: 'Cancel' })).toHaveAttribute('data-full-width', '');
-    expect(screen.getByRole('button', { name: 'Save' })).toHaveAttribute('data-full-width', '');
+    expect(query.button('Cancel')).toHaveAttribute('data-full-width', '');
+    expect(query.button('Save')).toHaveAttribute('data-full-width', '');
   });
 
-  it('lets a button opt out', () => {
-    render(
+  it('lets a button opt out', async () => {
+    await render(
       <Card.Footer>
         <Button fullWidth={false}>Sign in</Button>
       </Card.Footer>,
     );
 
-    expect(screen.getByRole('button', { name: 'Sign in' })).not.toHaveAttribute('data-full-width');
+    expect(query.button('Sign in')).not.toHaveAttribute('data-full-width');
   });
 
-  it('keeps a link button inline in a line of text', () => {
-    render(
+  it('keeps a link button inline in a line of text', async () => {
+    await render(
       <Card.Footer>
         <Text>
           Already have an account? <Button variant='link'>Sign up</Button>
@@ -941,11 +933,11 @@ describe('Card.Footer buttons', () => {
       </Card.Footer>,
     );
 
-    expect(screen.getByRole('button', { name: 'Sign up' })).not.toHaveAttribute('data-full-width');
+    expect(query.button('Sign up')).not.toHaveAttribute('data-full-width');
   });
 
-  it('replaces button defaults from an enclosing provider', () => {
-    render(
+  it('replaces button defaults from an enclosing provider', async () => {
+    await render(
       <ButtonContext.Provider value={{ disabled: true }}>
         <Card.Footer>
           <Button>Save</Button>
@@ -953,11 +945,11 @@ describe('Card.Footer buttons', () => {
       </ButtonContext.Provider>,
     );
 
-    expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled();
+    expect(query.button('Save')).toBeEnabled();
   });
 
-  it('leaves buttons outside the footer alone', () => {
-    render(
+  it('leaves buttons outside the footer alone', async () => {
+    await render(
       <Card.Root>
         <Card.Content>
           <Button>Inside content</Button>
@@ -966,39 +958,39 @@ describe('Card.Footer buttons', () => {
       </Card.Root>,
     );
 
-    expect(screen.getByRole('button', { name: 'Inside content' })).not.toHaveAttribute('data-full-width');
+    expect(query.button('Inside content')).not.toHaveAttribute('data-full-width');
   });
 });
 
 describe('Card.Footer text', () => {
-  it('sets xs text by default, and a size on the text wins', () => {
-    render(
+  it('sets xs text by default, and a size on the text wins', async () => {
+    await render(
       <Card.Footer>
         <Text>Already have an account?</Text>
         <Text size='sm'>Signed in as alice@example.com</Text>
       </Card.Footer>,
     );
 
-    expect(screen.getByText('Already have an account?')).toHaveAttribute('data-size', 'xs');
-    expect(screen.getByText('Signed in as alice@example.com')).toHaveAttribute('data-size', 'sm');
+    expect(query.text('Already have an account?')).toHaveAttribute('data-size', 'xs');
+    expect(query.text('Signed in as alice@example.com')).toHaveAttribute('data-size', 'sm');
   });
 
-  it('sets secondary text by default, and a color on the text wins', () => {
-    render(
+  it('sets secondary text by default, and a color on the text wins', async () => {
+    await render(
       <Card.Footer>
         <Text>Already have an account?</Text>
         <Text color='negative'>Couldn’t load your account</Text>
       </Card.Footer>,
     );
 
-    expect(screen.getByText('Already have an account?')).toHaveAttribute('data-color', 'foreground-secondary');
-    expect(screen.getByText('Couldn’t load your account')).toHaveAttribute('data-color', 'negative');
+    expect(query.text('Already have an account?')).toHaveAttribute('data-color', 'foreground-secondary');
+    expect(query.text('Couldn’t load your account')).toHaveAttribute('data-color', 'negative');
   });
 });
 
 describe('Card.Actions buttons', () => {
-  it('renders with its stable class', () => {
-    render(
+  it('renders with its stable class', async () => {
+    await render(
       <Card.Root>
         <Card.Actions data-testid='actions' />
       </Card.Root>,
@@ -1007,40 +999,40 @@ describe('Card.Actions buttons', () => {
     expect(screen.getByTestId('actions')).toHaveClass('cl-card-actions');
   });
 
-  it('makes buttons full width by default', () => {
-    render(
+  it('makes buttons full width by default', async () => {
+    await render(
       <Card.Actions>
         <Button>Cancel</Button>
         <SubmitButton>Save</SubmitButton>
       </Card.Actions>,
     );
 
-    expect(screen.getByRole('button', { name: 'Cancel' })).toHaveAttribute('data-full-width', '');
-    expect(screen.getByRole('button', { name: 'Save' })).toHaveAttribute('data-full-width', '');
+    expect(query.button('Cancel')).toHaveAttribute('data-full-width', '');
+    expect(query.button('Save')).toHaveAttribute('data-full-width', '');
   });
 
-  it('lets a button opt out', () => {
-    render(
+  it('lets a button opt out', async () => {
+    await render(
       <Card.Actions>
         <Button fullWidth={false}>Sign in</Button>
       </Card.Actions>,
     );
 
-    expect(screen.getByRole('button', { name: 'Sign in' })).not.toHaveAttribute('data-full-width');
+    expect(query.button('Sign in')).not.toHaveAttribute('data-full-width');
   });
 
-  it('keeps buttons at their own width in the row-end layout', () => {
-    render(
+  it('keeps buttons at their own width in the row-end layout', async () => {
+    await render(
       <Card.Actions layout='row-end'>
         <Button>Cancel</Button>
       </Card.Actions>,
     );
 
-    expect(screen.getByRole('button', { name: 'Cancel' })).not.toHaveAttribute('data-full-width');
+    expect(query.button('Cancel')).not.toHaveAttribute('data-full-width');
   });
 
-  it('lays out a large card at the row end by default', () => {
-    render(
+  it('lays out a large card at the row end by default', async () => {
+    await render(
       <Card.Root size='lg'>
         <Card.Actions data-testid='actions'>
           <Button>Cancel</Button>
@@ -1049,11 +1041,11 @@ describe('Card.Actions buttons', () => {
     );
 
     expect(screen.getByTestId('actions')).toHaveAttribute('data-layout', 'row-end');
-    expect(screen.getByRole('button', { name: 'Cancel' })).not.toHaveAttribute('data-full-width');
+    expect(query.button('Cancel')).not.toHaveAttribute('data-full-width');
   });
 
-  it('stacks a relaxed card in a column by default', () => {
-    render(
+  it('stacks a relaxed card in a column by default', async () => {
+    await render(
       <Card.Root density='relaxed'>
         <Card.Actions data-testid='actions'>
           <Button>Continue</Button>
@@ -1064,8 +1056,8 @@ describe('Card.Actions buttons', () => {
     expect(screen.getByTestId('actions')).toHaveAttribute('data-layout', 'column');
   });
 
-  it('keeps an explicit layout in a relaxed card', () => {
-    render(
+  it('keeps an explicit layout in a relaxed card', async () => {
+    await render(
       <Card.Root density='relaxed'>
         <Card.Actions
           data-testid='actions'
@@ -1079,8 +1071,8 @@ describe('Card.Actions buttons', () => {
     expect(screen.getByTestId('actions')).toHaveAttribute('data-layout', 'row');
   });
 
-  it('keeps an explicit layout in a large card', () => {
-    render(
+  it('keeps an explicit layout in a large card', async () => {
+    await render(
       <Card.Root size='lg'>
         <Card.Actions
           data-testid='actions'
@@ -1094,8 +1086,8 @@ describe('Card.Actions buttons', () => {
     expect(screen.getByTestId('actions')).toHaveAttribute('data-layout', 'row');
   });
 
-  it('replaces button defaults from an enclosing provider', () => {
-    render(
+  it('replaces button defaults from an enclosing provider', async () => {
+    await render(
       <ButtonContext.Provider value={{ disabled: true }}>
         <Card.Actions>
           <Button>Save</Button>
@@ -1103,13 +1095,13 @@ describe('Card.Actions buttons', () => {
       </ButtonContext.Provider>,
     );
 
-    expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled();
+    expect(query.button('Save')).toBeEnabled();
   });
 });
 
 describe('Relaxed card controls', () => {
-  it('makes inputs and buttons large', () => {
-    render(
+  it('makes inputs and buttons large', async () => {
+    await render(
       <Card.Root density='relaxed'>
         <Input aria-label='Email' />
         <Card.Actions>
@@ -1118,14 +1110,14 @@ describe('Relaxed card controls', () => {
       </Card.Root>,
     );
 
-    expect(screen.getByRole('textbox', { name: 'Email' })).toHaveAttribute('data-size', 'lg');
-    const button = screen.getByRole('button', { name: 'Continue' });
+    expect(query.textbox('Email')).toHaveAttribute('data-size', 'lg');
+    const button = query.button('Continue');
     expect(button).toHaveAttribute('data-size', 'lg');
     expect(button).toHaveAttribute('data-full-width', '');
   });
 
-  it('makes composite inputs and the submit button large', () => {
-    render(
+  it('makes composite inputs and the submit button large', async () => {
+    await render(
       <Card.Root density='relaxed'>
         <PhoneInput
           aria-label='Phone'
@@ -1147,15 +1139,15 @@ describe('Relaxed card controls', () => {
       </Card.Root>,
     );
 
-    expect(screen.getByRole('button', { name: 'Continue with Google' })).toHaveAttribute('data-size', 'lg');
+    expect(query.button('Continue with Google')).toHaveAttribute('data-size', 'lg');
 
     expect(document.querySelector('.cl-phone-input')).toHaveAttribute('data-size', 'lg');
     expect(document.querySelector('.cl-password-input')).toHaveAttribute('data-size', 'lg');
-    expect(screen.getByRole('button', { name: 'Continue' })).toHaveAttribute('data-size', 'lg');
+    expect(query.button('Continue')).toHaveAttribute('data-size', 'lg');
   });
 
-  it('lets a control keep its own size', () => {
-    render(
+  it('lets a control keep its own size', async () => {
+    await render(
       <Card.Root density='relaxed'>
         <Input
           size='sm'
@@ -1165,12 +1157,12 @@ describe('Relaxed card controls', () => {
       </Card.Root>,
     );
 
-    expect(screen.getByRole('textbox', { name: 'Email' })).toHaveAttribute('data-size', 'sm');
-    expect(screen.getByRole('button', { name: 'Resend' })).toHaveAttribute('data-size', 'sm');
+    expect(query.textbox('Email')).toHaveAttribute('data-size', 'sm');
+    expect(query.button('Resend')).toHaveAttribute('data-size', 'sm');
   });
 
-  it('resets to the default sizes in a default card nested in a relaxed one', () => {
-    render(
+  it('resets to the default sizes in a default card nested in a relaxed one', async () => {
+    await render(
       <Card.Root density='relaxed'>
         <Card.Root>
           <Input aria-label='Email' />
@@ -1179,15 +1171,15 @@ describe('Relaxed card controls', () => {
       </Card.Root>,
     );
 
-    expect(screen.getByRole('textbox', { name: 'Email' })).toHaveAttribute('data-size', 'md');
-    expect(screen.getByRole('button', { name: 'Continue' })).toHaveAttribute('data-size', 'md');
+    expect(query.textbox('Email')).toHaveAttribute('data-size', 'md');
+    expect(query.button('Continue')).toHaveAttribute('data-size', 'md');
   });
 
   it.each([
     ['default', 'md'],
     ['relaxed', 'lg'],
-  ] as const)('sizes the buttons in a provider button group in a %s card', (density, size) => {
-    render(
+  ] as const)('sizes the buttons in a provider button group in a %s card', async (density, size) => {
+    await render(
       <Card.Root density={density}>
         <ProviderButtonGroup>
           <ProviderButton
@@ -1198,13 +1190,13 @@ describe('Relaxed card controls', () => {
       </Card.Root>,
     );
 
-    expect(screen.getByRole('button', { name: 'Continue with Google' })).toHaveAttribute('data-size', size);
+    expect(query.button('Continue with Google')).toHaveAttribute('data-size', size);
   });
 
   it.each(['default', 'relaxed'] as const)(
     'replaces control defaults from an enclosing provider in a %s card',
-    density => {
-      render(
+    async density => {
+      await render(
         <InputContext.Provider value={{ size: 'sm' }}>
           <ButtonContext.Provider value={{ size: 'sm', disabled: true }}>
             <Card.Root density={density}>
@@ -1216,9 +1208,9 @@ describe('Relaxed card controls', () => {
       );
 
       const size = density === 'relaxed' ? 'lg' : 'md';
-      expect(screen.getByRole('textbox', { name: 'Email' })).toHaveAttribute('data-size', size);
-      expect(screen.getByRole('button', { name: 'Continue' })).toHaveAttribute('data-size', size);
-      expect(screen.getByRole('button', { name: 'Continue' })).toBeEnabled();
+      expect(query.textbox('Email')).toHaveAttribute('data-size', size);
+      expect(query.button('Continue')).toHaveAttribute('data-size', size);
+      expect(query.button('Continue')).toBeEnabled();
     },
   );
 });
@@ -1234,8 +1226,8 @@ describe('Card surface', () => {
       .className!.split(' ')
       .filter(name => !name.includes('__'));
 
-  it('lets only the outermost card take what a sheet publishes', () => {
-    render(
+  it('lets only the outermost card take what a sheet publishes', async () => {
+    await render(
       <Card.Root data-testid='outer'>
         <Card.Content>
           <Card.Root data-testid='inner' />
@@ -1247,8 +1239,8 @@ describe('Card surface', () => {
     expect(Array.from(screen.getByTestId('inner').classList)).not.toEqual(expect.arrayContaining(surfaceAtom()));
   });
 
-  it("treats a dialog's card as its surface when the dialog opens from inside another card", () => {
-    render(
+  it("treats a dialog's card as its surface when the dialog opens from inside another card", async () => {
+    await render(
       <Card.Root>
         <Card.Content>
           <Dialog.Root defaultOpen>

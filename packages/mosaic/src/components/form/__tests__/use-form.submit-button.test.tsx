@@ -1,9 +1,9 @@
-import { act, render, screen } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import { act } from '@testing-library/react';
 import React from 'react';
 import { describe, expect, it } from 'vitest';
 
 import { deferred } from '../../../__tests__/async';
+import { click, query, render } from '../../../__tests__/testing';
 import { Form } from '../../../primitives/form';
 import { SubmitButton } from '../../button';
 import { useForm } from '../use-form';
@@ -29,15 +29,15 @@ function SaveForm({ onSubmit }: { onSubmit: () => Promise<void> }) {
 
 describe('useForm with SubmitButton', () => {
   it('shows the submit button as pending, not disabled, while the form submits', async () => {
-    const { unmount } = render(<SubmitButton isPending>Save</SubmitButton>);
-    const pendingAtoms = atoms(screen.getByRole('button'));
+    const { unmount } = await render(<SubmitButton isPending>Save</SubmitButton>);
+    const pendingAtoms = atoms(query.button());
     unmount();
 
     const request = deferred<void>();
-    render(<SaveForm onSubmit={() => request.promise} />);
-    const button = screen.getByRole('button', { name: 'Save' });
+    await render(<SaveForm onSubmit={() => request.promise} />);
+    const button = query.button('Save');
 
-    await userEvent.click(button);
+    await click(button);
 
     expect(button).toHaveAttribute('aria-busy', 'true');
     expect(button).not.toHaveAttribute('disabled');

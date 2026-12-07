@@ -21,6 +21,7 @@ const featureTests = 'src/**/*.feature.test.tsx';
 const visualTests = 'src/**/*.visual.test.tsx';
 const webkitTests = 'src/**/*.webkit.test.tsx';
 const browserTests = 'src/**/*.browser.test.tsx';
+const happyDomTests = 'src/**/*.happy-dom.test.?(c|m)[jt]s?(x)';
 const browserDependencies = [
   '@clerk/clerk-js',
   '@wallet-standard/core',
@@ -56,7 +57,11 @@ export default defineConfig({
         test: {
           name: 'primitives',
           environment: 'happy-dom',
-          include: ['src/primitives/**/*.test.?(c|m)[jt]s?(x)', 'src/primitives/**/*.spec.?(c|m)[jt]s?(x)'],
+          include: [
+            'src/primitives/**/*.test.?(c|m)[jt]s?(x)',
+            'src/primitives/**/*.spec.?(c|m)[jt]s?(x)',
+            happyDomTests,
+          ],
           exclude: [webkitTests, browserTests, visualTests],
           setupFiles: ['./src/primitives/test-utils/vitest.setup.ts'],
         },
@@ -76,7 +81,15 @@ export default defineConfig({
         test: {
           name: 'mosaic',
           include: ['**/*.test.?(c|m)[jt]s?(x)', '**/*.spec.?(c|m)[jt]s?(x)'],
-          exclude: ['lint/**', 'src/primitives/**', featureTests, webkitTests, browserTests, visualTests],
+          exclude: [
+            'lint/**',
+            'src/primitives/**',
+            happyDomTests,
+            featureTests,
+            webkitTests,
+            browserTests,
+            visualTests,
+          ],
           setupFiles: [resolve(import.meta.dirname, 'vitest.setup.mts')],
         },
       },
@@ -156,7 +169,7 @@ export default defineConfig({
       {
         extends: true,
         plugins: [createStylexPlugin({ runtimeInjection: true })],
-        optimizeDeps: { include: ['@stylexjs/stylex/lib/stylex-inject'] },
+        optimizeDeps: { include: [...browserDependencies, '@stylexjs/stylex/lib/stylex-inject', 'axe-core'] },
         test: {
           name: 'browser',
           include: [browserTests],

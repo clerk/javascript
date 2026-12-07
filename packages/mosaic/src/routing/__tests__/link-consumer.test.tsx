@@ -1,9 +1,10 @@
 import { logger } from '@clerk/shared/logger';
-import { act, cleanup, configure, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, configure, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { useEffect, useSyncExternalStore } from 'react';
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 
+import { click, query, render } from '../../__tests__/testing';
 import { defineModalSurface } from '../../modals/define-modal-surface';
 import { ModalHost } from '../../modals/modal-host';
 import { OwnerRegistryProvider } from '../owner-registry';
@@ -60,7 +61,7 @@ function Page({ routing = {}, children }: { routing?: RoutingOptions; children: 
 describe('a link in the query string', () => {
   it('is removed as the page loads, before any component owns its base', async () => {
     window.history.replaceState(null, '', '/page?__clerk_link.user=security&a=1');
-    render(
+    await render(
       <Page>
         <p>Page</p>
       </Page>,
@@ -72,13 +73,13 @@ describe('a link in the query string', () => {
 
   it('is followed when its owner mounts later on the same page', async () => {
     window.history.replaceState(null, '', '/page?__clerk_link.user=security');
-    const view = render(
+    const view = await render(
       <Page>
         <p>Page</p>
       </Page>,
     );
     await flush();
-    view.rerender(
+    await view.rerender(
       <Page>
         <Owner routing='virtual' />
       </Page>,
@@ -91,7 +92,7 @@ describe('a link in the query string', () => {
 
   it('keeps waiting while an owner of another base mounts first', async () => {
     window.history.replaceState(null, '', '/page?__clerk_link.user=security');
-    const view = render(
+    const view = await render(
       <Page>
         <Owner
           routing='virtual'
@@ -100,7 +101,7 @@ describe('a link in the query string', () => {
       </Page>,
     );
     await flush();
-    view.rerender(
+    await view.rerender(
       <Page>
         <Owner
           routing='virtual'
@@ -117,7 +118,7 @@ describe('a link in the query string', () => {
 
   it('is followed by an owner at the root base', async () => {
     window.history.replaceState(null, '', '/page?__clerk_link.=security');
-    render(
+    await render(
       <Page>
         <Owner
           routing='virtual'
@@ -145,7 +146,7 @@ describe('a link in the query string', () => {
           () => host.pathname,
         ),
     };
-    const view = render(
+    const view = await render(
       <Page routing={{ adapter }}>
         <p>Page</p>
       </Page>,
@@ -156,7 +157,7 @@ describe('a link in the query string', () => {
       listeners.forEach(listener => listener());
     });
     await flush();
-    view.rerender(
+    await view.rerender(
       <Page routing={{ adapter }}>
         <Owner routing='virtual' />
       </Page>,
@@ -168,7 +169,7 @@ describe('a link in the query string', () => {
 
   it('is dropped when the page changes before its owner mounts', async () => {
     window.history.replaceState(null, '', '/page?__clerk_link.user=security');
-    const view = render(
+    const view = await render(
       <Page>
         <p>Page</p>
       </Page>,
@@ -179,7 +180,7 @@ describe('a link in the query string', () => {
       window.dispatchEvent(new PopStateEvent('popstate'));
     });
     await flush();
-    view.rerender(
+    await view.rerender(
       <Page>
         <Owner routing='virtual' />
       </Page>,
@@ -201,7 +202,7 @@ describe('a link in the query string', () => {
         window.history.replaceState(null, '', next);
         window.dispatchEvent(new PopStateEvent('popstate'));
       });
-      render(
+      await render(
         <Page routing={{ adapter: { replace } }}>
           <Owner routing={routing} />
         </Page>,
@@ -221,7 +222,7 @@ describe('a link in the query string', () => {
     'is applied to the prefixed param of a $routing-mode owner',
     async ({ routing, at, after }) => {
       window.history.replaceState(null, '', at);
-      render(
+      await render(
         <Page routing={{ keyPrefix: { query: 'app', hash: 'h' } }}>
           <Owner routing={routing} />
         </Page>,
@@ -235,7 +236,7 @@ describe('a link in the query string', () => {
 
   it('keeps a link waiting for another component when a path-mode link moves the page', async () => {
     window.history.replaceState(null, '', '/user?__clerk_link.user=security&__clerk_link.organization=security');
-    const view = render(
+    const view = await render(
       <Page>
         <Owner routing='path' />
       </Page>,
@@ -243,7 +244,7 @@ describe('a link in the query string', () => {
     await flush();
     expect(url()).toBe('/user/security');
 
-    view.rerender(
+    await view.rerender(
       <Page>
         <Owner routing='path' />
         <Owner
@@ -270,7 +271,7 @@ describe('a link in the query string', () => {
       useSearchParams: () => useSyncExternalStore(subscribe, () => host.search),
       replace: (next: string) => landing.push(next),
     };
-    const view = render(
+    const view = await render(
       <Page routing={{ adapter }}>
         <Owner routing='path' />
       </Page>,
@@ -278,7 +279,7 @@ describe('a link in the query string', () => {
     await flush();
     expect(landing).toEqual(['/user/security']);
 
-    view.rerender(
+    await view.rerender(
       <Page routing={{ adapter }}>
         <Owner routing='path' />
         <Owner
@@ -305,7 +306,7 @@ describe('a link in the query string', () => {
     onTestFinished(() => configure({ reactStrictMode: false }));
     window.history.replaceState(null, '', '/page?__clerk_link.user=security&a=1');
     const replaceState = vi.spyOn(window.history, 'replaceState');
-    render(
+    await render(
       <Page>
         <Owner routing='virtual' />
       </Page>,
@@ -319,7 +320,7 @@ describe('a link in the query string', () => {
 
   it('writes no history state when it is removed', async () => {
     window.history.replaceState({ __NA: true, router: 'state' }, '', '/page?__clerk_link.user=security');
-    render(
+    await render(
       <Page>
         <Owner routing='virtual' />
       </Page>,
@@ -347,7 +348,7 @@ describe('a link in the query string', () => {
       return children;
     }
 
-    render(
+    await render(
       <PatchesHistoryOnMount>
         <Page>
           <Owner routing='virtual' />
@@ -362,7 +363,7 @@ describe('a link in the query string', () => {
 
   it('follows the last of repeated pairs and removes them all', async () => {
     window.history.replaceState(null, '', '/page?__clerk_link.user=index&__clerk_link.user=security&a=1');
-    render(
+    await render(
       <Page>
         <Owner routing='virtual' />
       </Page>,
@@ -380,7 +381,7 @@ describe('a link in the query string', () => {
     'is read under $name as well as Clerk’s',
     async ({ routing, link }) => {
       window.history.replaceState(null, '', `/page?${link}=security&a=1`);
-      render(
+      await render(
         <Page routing={routing}>
           <Owner routing='virtual' />
         </Page>,
@@ -394,7 +395,7 @@ describe('a link in the query string', () => {
 
   it('follows the later of two links to one base under different prefixes and removes both', async () => {
     window.history.replaceState(null, '', '/page?__clerk_link.user=security&a=1&l.user=');
-    render(
+    await render(
       <Page>
         <Owner routing='virtual' />
       </Page>,
@@ -407,7 +408,7 @@ describe('a link in the query string', () => {
 
   it('leaves a param named only by the link prefix to the host', async () => {
     window.history.replaceState(null, '', '/page?l=security');
-    render(
+    await render(
       <Page>
         <Owner
           routing='virtual'
@@ -424,7 +425,7 @@ describe('a link in the query string', () => {
   it('leaves a query-mode param in the URL when the link prefix is the query prefix', async () => {
     const warn = vi.spyOn(logger, 'warnOnce').mockImplementation(() => {});
     window.history.replaceState(null, '', '/page?app.user=security&__clerk_link.organization=security');
-    render(
+    await render(
       <Page routing={{ keyPrefix: { query: 'app', link: 'app' } }}>
         <Owner
           routing='virtual'
@@ -442,7 +443,7 @@ describe('a link in the query string', () => {
   it('reads links under the default prefix, and warns, when the link prefix has a dot', async () => {
     const warn = vi.spyOn(logger, 'warnOnce').mockImplementation(() => {});
     window.history.replaceState(null, '', '/page?l.user=security&app.l.organization=security');
-    render(
+    await render(
       <Page routing={{ keyPrefix: { link: 'app.l' } }}>
         <Owner routing='virtual' />
         <Owner
@@ -463,7 +464,7 @@ describe('a link in the query string', () => {
 
   it('is applied once, so a later navigation inside its owner stands', async () => {
     window.history.replaceState(null, '', '/page?__clerk_link.user=security');
-    const view = render(
+    const view = await render(
       <Page>
         <Owner routing='virtual' />
       </Page>,
@@ -471,8 +472,8 @@ describe('a link in the query string', () => {
     await flush();
     expect(route()).toBe('security');
 
-    fireEvent.click(screen.getByRole('button', { name: 'Go to index /user' }));
-    view.rerender(
+    await click(query.button('Go to index /user'));
+    await view.rerender(
       <Page>
         <Owner routing='virtual' />
         <Owner
@@ -489,7 +490,7 @@ describe('a link in the query string', () => {
   it('is dropped with a warning when a path-mode owner is on a page outside its base', async () => {
     const warn = vi.spyOn(logger, 'warnOnce').mockImplementation(() => {});
     window.history.replaceState(null, '', '/settings?__clerk_link.user=security');
-    render(
+    await render(
       <Page>
         <Owner routing='path' />
       </Page>,
@@ -508,7 +509,7 @@ describe('a link in the query string', () => {
     'opens a modal in $name mode',
     async ({ routing, after }) => {
       window.history.replaceState(null, '', '/page?__clerk_link.modal.linked=&a=1');
-      render(
+      await render(
         <Page routing={routing}>
           <ModalHost surfaces={[linkedModal]}>
             <p>Page</p>
@@ -517,14 +518,14 @@ describe('a link in the query string', () => {
       );
       await flush();
 
-      expect(await screen.findByRole('heading', { name: 'Linked modal' })).toBeInTheDocument();
+      expect(await query.heading.wait('Linked modal')).toBeInTheDocument();
       expect(url()).toBe(after);
     },
   );
 
   it('opens a modal whose host mounts later on the same page', async () => {
     window.history.replaceState(null, '', '/page?__clerk_link.modal.linked=');
-    const view = render(
+    const view = await render(
       <Page>
         <p>Page</p>
       </Page>,
@@ -532,7 +533,7 @@ describe('a link in the query string', () => {
     await flush();
     expect(url()).toBe('/page');
 
-    view.rerender(
+    await view.rerender(
       <Page>
         <linkedModal.Host>
           <p>Page</p>
@@ -541,6 +542,6 @@ describe('a link in the query string', () => {
     );
     await flush();
 
-    expect(await screen.findByRole('heading', { name: 'Linked modal' })).toBeInTheDocument();
+    expect(await query.heading.wait('Linked modal')).toBeInTheDocument();
   });
 });

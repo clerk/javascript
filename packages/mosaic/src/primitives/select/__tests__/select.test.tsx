@@ -1,9 +1,8 @@
-import { cleanup, render, screen, waitFor } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import { cleanup, screen } from '@testing-library/react';
 import { createRef, Suspense, useDeferredValue, useState, useTransition } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { axe } from '../../test-utils/axe';
+import { click, expectAccessible, focus, hover, press, query, render, tap, waitFor } from '../../../__tests__/testing';
 import { Select, type SelectItem } from '../index';
 
 afterEach(() => cleanup());
@@ -14,7 +13,7 @@ const fruits: SelectItem[] = [
   { label: 'Cherry', value: 'cherry' },
 ];
 
-function renderSelect(props: Partial<React.ComponentProps<typeof Select.Root>> = {}) {
+async function renderSelect(props: Partial<React.ComponentProps<typeof Select.Root>> = {}) {
   const { children, ...rest } = props as Record<string, unknown>;
   return render(
     <Select.Root
@@ -47,8 +46,8 @@ function renderSelect(props: Partial<React.ComponentProps<typeof Select.Root>> =
 
 describe('Select', () => {
   describe('ARIA attributes', () => {
-    it('keeps the trigger/listbox aria-controls pairing intact when a custom id is passed to the positioner', () => {
-      render(
+    it('keeps the trigger/listbox aria-controls pairing intact when a custom id is passed to the positioner', async () => {
+      await render(
         <Select.Root
           items={fruits}
           alignItemWithTrigger={false}
@@ -76,7 +75,7 @@ describe('Select', () => {
         </Select.Root>,
       );
 
-      const trigger = screen.getByRole('combobox');
+      const trigger = query.combobox();
       const positioner = document.querySelector('[data-testid="select-positioner"]');
 
       // The listbox id is owned by floating-ui: a consumer-supplied id must not
@@ -87,20 +86,20 @@ describe('Select', () => {
   });
 
   describe('items prop and label resolution', () => {
-    it('shows placeholder when no value is selected', () => {
-      renderSelect();
+    it('shows placeholder when no value is selected', async () => {
+      await renderSelect();
       const value = document.querySelector('[data-testid="select-value"]');
       expect(value?.textContent).toBe('Pick a fruit...');
     });
 
-    it('shows placeholder when the controlled value is null', () => {
-      renderSelect({ value: null });
+    it('shows placeholder when the controlled value is null', async () => {
+      await renderSelect({ value: null });
       const value = document.querySelector('[data-testid="select-value"]');
       expect(value?.textContent).toBe('Pick a fruit...');
     });
 
-    it('shows placeholder over a function child when no value is selected', () => {
-      render(
+    it('shows placeholder over a function child when no value is selected', async () => {
+      await render(
         <Select.Root
           items={fruits}
           multiple
@@ -119,20 +118,20 @@ describe('Select', () => {
       expect(value?.textContent).toBe('Pick fruits...');
     });
 
-    it('resolves label from items before options mount', () => {
-      renderSelect({ defaultValue: 'banana' });
+    it('resolves label from items before options mount', async () => {
+      await renderSelect({ defaultValue: 'banana' });
       const value = document.querySelector('[data-testid="select-value"]');
       expect(value?.textContent).toBe('Banana');
     });
 
-    it('resolves label for controlled value from items', () => {
-      renderSelect({ value: 'cherry' });
+    it('resolves label for controlled value from items', async () => {
+      await renderSelect({ value: 'cherry' });
       const value = document.querySelector('[data-testid="select-value"]');
       expect(value?.textContent).toBe('Cherry');
     });
 
-    it('falls back to raw value when no items provided', () => {
-      render(
+    it('falls back to raw value when no items provided', async () => {
+      await render(
         <Select.Root
           defaultValue='banana'
           alignItemWithTrigger={false}
@@ -160,9 +159,8 @@ describe('Select', () => {
     });
 
     it('updates label after selection via option registry', async () => {
-      const user = userEvent.setup();
       // No items prop — labels only known once options mount
-      render(
+      await render(
         <Select.Root alignItemWithTrigger={false}>
           <Select.Trigger>
             <Select.Value
@@ -183,8 +181,8 @@ describe('Select', () => {
         </Select.Root>,
       );
 
-      await user.click(screen.getByRole('combobox'));
-      await user.click(screen.getByText('Special Item'));
+      await click(query.combobox());
+      await click(query.text('Special Item'));
 
       const value = document.querySelector('[data-testid="select-value"]');
       expect(value?.textContent).toBe('Special Item');
@@ -193,33 +191,30 @@ describe('Select', () => {
 
   describe('open/close', () => {
     it('opens on trigger click', async () => {
-      const user = userEvent.setup();
-      renderSelect();
+      await renderSelect();
 
-      const trigger = screen.getByRole('combobox');
-      await user.click(trigger);
+      const trigger = query.combobox();
+      await click(trigger);
 
       expect(trigger).toHaveAttribute('data-open', '');
       expect(document.querySelector('[data-testid="select-popup"]')).toBeInTheDocument();
     });
 
     it('closes on Escape', async () => {
-      const user = userEvent.setup();
-      renderSelect({ defaultOpen: true });
+      await renderSelect({ defaultOpen: true });
 
-      await user.keyboard('{Escape}');
+      await press.Escape();
 
-      const trigger = screen.getByRole('combobox');
+      const trigger = query.combobox();
       expect(trigger).toHaveAttribute('data-closed', '');
     });
 
     it('calls onOpenChange when toggled', async () => {
       const onOpenChange = vi.fn();
-      const user = userEvent.setup();
-      renderSelect({ onOpenChange });
+      await renderSelect({ onOpenChange });
 
-      const trigger = screen.getByRole('combobox');
-      await user.click(trigger);
+      const trigger = query.combobox();
+      await click(trigger);
 
       expect(onOpenChange).toHaveBeenCalledWith(true);
     });
@@ -228,24 +223,22 @@ describe('Select', () => {
   describe('selection', () => {
     it('selects option on click', async () => {
       const onValueChange = vi.fn();
-      const user = userEvent.setup();
-      renderSelect({ onValueChange });
+      await renderSelect({ onValueChange });
 
-      const trigger = screen.getByRole('combobox');
-      await user.click(trigger);
+      const trigger = query.combobox();
+      await click(trigger);
 
-      const option = screen.getByText('Banana');
-      await user.click(option);
+      const option = query.text('Banana');
+      await click(option);
 
       expect(onValueChange).toHaveBeenCalledWith('banana');
     });
 
     it('displays selected label in Value after selection', async () => {
-      const user = userEvent.setup();
-      renderSelect();
+      await renderSelect();
 
-      await user.click(screen.getByRole('combobox'));
-      await user.click(screen.getByText('Cherry'));
+      await click(query.combobox());
+      await click(query.text('Cherry'));
 
       const value = document.querySelector('[data-testid="select-value"]');
       expect(value?.textContent).toContain('Cherry');
@@ -254,10 +247,9 @@ describe('Select', () => {
 
   describe('controlled value', () => {
     it('does not display a stale label when the controlled parent rejects the change', async () => {
-      const user = userEvent.setup();
       // The parent keeps `value` pinned to 'apple' and ignores onValueChange,
       // so the displayed label must stay "Apple" even after clicking "Banana".
-      render(
+      await render(
         <Select.Root
           items={fruits}
           alignItemWithTrigger={false}
@@ -286,8 +278,8 @@ describe('Select', () => {
         </Select.Root>,
       );
 
-      await user.click(screen.getByRole('combobox'));
-      await user.click(screen.getByText('Banana'));
+      await click(query.combobox());
+      await click(query.text('Banana'));
 
       const value = document.querySelector('[data-testid="select-value"]');
       expect(value?.textContent).toBe('Apple');
@@ -296,29 +288,27 @@ describe('Select', () => {
 
   describe('keyboard navigation', () => {
     it('navigates options with arrow keys', async () => {
-      const user = userEvent.setup();
-      renderSelect();
+      await renderSelect();
 
-      const trigger = screen.getByRole('combobox');
-      await user.click(trigger);
-      await user.keyboard('{ArrowDown}');
+      const trigger = query.combobox();
+      await click(trigger);
+      await press.ArrowDown();
 
       const activeOption = document.querySelector('[role="option"][data-active]');
       expect(activeOption).toBeInTheDocument();
     });
 
-    it.each(['{ArrowDown}', '{ArrowUp}'])(
+    it.each(['ArrowDown', 'ArrowUp'] as const)(
       'opens from a focused trigger with %s and focuses the selected option',
       async key => {
-        const user = userEvent.setup();
-        renderSelect({ defaultValue: 'banana' });
+        await renderSelect({ defaultValue: 'banana' });
 
-        const trigger = screen.getByRole('combobox');
+        const trigger = query.combobox();
         trigger.focus();
 
-        await user.keyboard(key);
+        await press[key]();
 
-        const options = screen.getAllByRole('option');
+        const options = query.option.all();
         expect(options[1]).toHaveAttribute('data-selected', '');
         await waitFor(() => expect(document.activeElement).toBe(options[1]));
         expect(options[1]).toHaveAttribute('data-active', '');
@@ -327,19 +317,18 @@ describe('Select', () => {
   });
 
   describe('item state attributes', () => {
-    it('marks selected option with data-selected', () => {
-      renderSelect({ defaultValue: 'banana', defaultOpen: true });
+    it('marks selected option with data-selected', async () => {
+      await renderSelect({ defaultValue: 'banana', defaultOpen: true });
 
       const options = document.querySelectorAll('[role="option"]');
       expect(options[1]).toHaveAttribute('data-selected', '');
     });
 
     it('marks active option with data-active', async () => {
-      const user = userEvent.setup();
-      renderSelect();
+      await renderSelect();
 
-      await user.click(screen.getByRole('combobox'));
-      await user.keyboard('{ArrowDown}');
+      await click(query.combobox());
+      await press.ArrowDown();
 
       const activeOption = document.querySelector('[role="option"][data-active]');
       expect(activeOption).toBeInTheDocument();
@@ -348,8 +337,7 @@ describe('Select', () => {
 
   describe('disabled item', () => {
     it('renders disabled option with data-disabled', async () => {
-      const user = userEvent.setup();
-      render(
+      await render(
         <Select.Root alignItemWithTrigger={false}>
           <Select.Trigger>
             <Select.Value
@@ -377,17 +365,16 @@ describe('Select', () => {
         </Select.Root>,
       );
 
-      await user.click(screen.getByRole('combobox'));
+      await click(query.combobox());
 
-      const disabledOption = screen.getByText('Banana').closest("[role='option']");
+      const disabledOption = query.text('Banana').closest("[role='option']");
       expect(disabledOption).toHaveAttribute('data-disabled', '');
       expect(disabledOption).toHaveAttribute('aria-disabled', 'true');
     });
 
     it('does not select disabled option on click', async () => {
       const onValueChange = vi.fn();
-      const user = userEvent.setup();
-      render(
+      await render(
         <Select.Root
           onValueChange={onValueChange}
           alignItemWithTrigger={false}
@@ -418,89 +405,85 @@ describe('Select', () => {
         </Select.Root>,
       );
 
-      await user.click(screen.getByRole('combobox'));
-      await user.click(screen.getByText('Banana'));
+      await click(query.combobox());
+      await click(query.text('Banana'));
 
       expect(onValueChange).not.toHaveBeenCalledWith('banana');
     });
   });
 
   describe('ARIA roles and states', () => {
-    it('options have role=option', () => {
-      renderSelect({ defaultOpen: true });
+    it('options have role=option', async () => {
+      await renderSelect({ defaultOpen: true });
 
-      const options = screen.getAllByRole('option');
+      const options = query.option.all();
       expect(options).toHaveLength(3);
     });
 
-    it('selected option has aria-selected=true', () => {
-      renderSelect({ defaultValue: 'apple', defaultOpen: true });
+    it('selected option has aria-selected=true', async () => {
+      await renderSelect({ defaultValue: 'apple', defaultOpen: true });
 
-      const options = screen.getAllByRole('option');
+      const options = query.option.all();
       expect(options[0]).toHaveAttribute('aria-selected', 'true');
       expect(options[1]).toHaveAttribute('aria-selected', 'false');
     });
   });
 
   describe('animation lifecycle', () => {
-    it('positioner is not rendered when closed', () => {
-      renderSelect();
+    it('positioner is not rendered when closed', async () => {
+      await renderSelect();
       const positioner = document.querySelector('[data-testid="select-positioner"]');
       expect(positioner).not.toBeInTheDocument();
     });
 
     it('applies data-open on popup when open', async () => {
-      const user = userEvent.setup();
-      renderSelect();
+      await renderSelect();
 
-      await user.click(screen.getByRole('combobox'));
+      await click(query.combobox());
 
       const popup = document.querySelector('[data-testid="select-popup"]');
       expect(popup).toHaveAttribute('data-open', '');
     });
 
     it('positioner has data-side', async () => {
-      const user = userEvent.setup();
-      renderSelect();
+      await renderSelect();
 
-      await user.click(screen.getByRole('combobox'));
+      await click(query.combobox());
 
       const positioner = document.querySelector('[data-testid="select-positioner"]');
       expect(positioner).toHaveAttribute('data-side');
     });
 
     it('holds the options at their last frame while the popup exits', async () => {
-      const user = userEvent.setup();
-      renderSelect({ defaultValue: 'apple' });
+      await renderSelect({ defaultValue: 'apple' });
 
-      await user.click(screen.getByRole('combobox'));
+      await click(query.combobox());
       const popup = screen.getByTestId('select-popup');
       Object.defineProperty(popup, 'getAnimations', {
         value: () => [{ finished: new Promise<void>(() => {}) }],
       });
 
-      await user.click(screen.getByRole('option', { name: 'Banana' }));
+      await click(query.option('Banana'));
 
       expect(popup).toHaveAttribute('data-closed', '');
       expect(screen.getByTestId('select-value')).toHaveTextContent('Banana');
-      expect(screen.getByRole('option', { name: 'Apple', hidden: true })).toHaveAttribute('data-selected', '');
-      expect(screen.getByRole('option', { name: 'Banana', hidden: true })).not.toHaveAttribute('data-selected');
+      expect(query.option.hidden('Apple')).toHaveAttribute('data-selected', '');
+      expect(query.option.hidden('Banana')).not.toHaveAttribute('data-selected');
     });
   });
 
   describe('controlled open', () => {
-    it('respects controlled open prop', () => {
-      renderSelect({ open: true });
+    it('respects controlled open prop', async () => {
+      await renderSelect({ open: true });
 
       const positioner = document.querySelector('[data-testid="select-positioner"]');
       expect(positioner).toBeInTheDocument();
     });
 
     it('does not open when controlled open is false', async () => {
-      const user = userEvent.setup();
-      renderSelect({ open: false });
+      await renderSelect({ open: false });
 
-      await user.click(screen.getByRole('combobox'));
+      await click(query.combobox());
 
       const positioner = document.querySelector('[data-testid="select-positioner"]');
       expect(positioner).not.toBeInTheDocument();
@@ -508,9 +491,9 @@ describe('Select', () => {
   });
 
   describe('alignItemWithTrigger', () => {
-    it('defaults to true', () => {
+    it('defaults to true', async () => {
       // Render without explicitly setting alignItemWithTrigger
-      render(
+      await render(
         <Select.Root
           items={fruits}
           defaultOpen
@@ -544,10 +527,9 @@ describe('Select', () => {
     });
 
     it('uses standard floating styles when disabled', async () => {
-      const user = userEvent.setup();
-      renderSelect({ alignItemWithTrigger: false });
+      await renderSelect({ alignItemWithTrigger: false });
 
-      await user.click(screen.getByRole('combobox'));
+      await click(query.combobox());
 
       const positioner = document.querySelector('[data-testid="select-positioner"]') as HTMLElement;
       // Standard Floating UI positioning uses position: absolute with transform
@@ -557,50 +539,46 @@ describe('Select', () => {
 
   describe('alignItemWithTrigger positioning', () => {
     it('marks the positioner with data-side="none" and blocks page scrolling while open', async () => {
-      const user = userEvent.setup();
-      renderSelect({ alignItemWithTrigger: true, defaultValue: 'banana' });
-      const trigger = screen.getByRole('combobox');
+      await renderSelect({ alignItemWithTrigger: true, defaultValue: 'banana' });
+      const trigger = query.combobox();
       trigger.getBoundingClientRect = () => new DOMRect(0, 300, 120, 32);
 
-      await user.click(trigger);
+      await click(trigger);
 
       expect(screen.getByTestId('select-positioner')).toHaveAttribute('data-side', 'none');
       expect(document.body).toHaveStyle({ overflowY: 'hidden' });
 
-      await user.keyboard('{Escape}');
+      await press.Escape();
       await waitFor(() => expect(screen.queryByTestId('select-positioner')).not.toBeInTheDocument());
       expect(document.body).not.toHaveStyle({ overflowY: 'hidden' });
     });
 
     it('positions like a menu when nothing is selected', async () => {
-      const user = userEvent.setup();
-      renderSelect({ alignItemWithTrigger: true, value: null });
+      await renderSelect({ alignItemWithTrigger: true, value: null });
 
-      await user.click(screen.getByRole('combobox'));
+      await click(query.combobox());
 
       await waitFor(() => expect(screen.getByTestId('select-positioner')).toHaveAttribute('data-side', 'bottom'));
       expect(document.body).not.toHaveStyle({ overflowY: 'hidden' });
     });
 
     it('positions like a menu when opened by touch', async () => {
-      const user = userEvent.setup();
-      renderSelect({ alignItemWithTrigger: true });
-      const trigger = screen.getByRole('combobox');
+      await renderSelect({ alignItemWithTrigger: true });
+      const trigger = query.combobox();
 
-      await user.pointer({ keys: '[TouchA]', target: trigger });
+      await tap(trigger);
 
       expect(screen.getByTestId('select-positioner')).toHaveAttribute('data-side', 'bottom');
       expect(document.body).not.toHaveStyle({ overflowY: 'hidden' });
     });
 
     it('positions like a menu when the trigger hugs the viewport edge', async () => {
-      const user = userEvent.setup();
-      renderSelect({ alignItemWithTrigger: true, defaultValue: 'banana' });
-      const trigger = screen.getByRole('combobox');
+      await renderSelect({ alignItemWithTrigger: true, defaultValue: 'banana' });
+      const trigger = query.combobox();
       // jsdom lays everything out at 0,0: as close to the top edge as it gets.
       expect(trigger.getBoundingClientRect().top).toBe(0);
 
-      await user.click(trigger);
+      await click(trigger);
 
       await waitFor(() => expect(screen.getByTestId('select-positioner')).toHaveAttribute('data-side', 'bottom'));
     });
@@ -608,7 +586,7 @@ describe('Select', () => {
 
   describe('accessibility (axe)', () => {
     it('has no violations when closed', async () => {
-      const { container } = render(
+      const { container } = await render(
         <Select.Root
           items={fruits}
           alignItemWithTrigger={false}
@@ -631,11 +609,11 @@ describe('Select', () => {
           </Select.Positioner>
         </Select.Root>,
       );
-      expect(await axe(container)).toHaveNoViolations();
+      await expectAccessible(container);
     });
 
     it('has no violations when open', async () => {
-      render(
+      await render(
         <Select.Root
           items={fruits}
           alignItemWithTrigger={false}
@@ -659,11 +637,11 @@ describe('Select', () => {
           </Select.Positioner>
         </Select.Root>,
       );
-      expect(await axe(document.body, { rules: { region: { enabled: false } } })).toHaveNoViolations();
+      await expectAccessible(document.body);
     });
 
     it('has no violations with a selected value', async () => {
-      const { container } = render(
+      const { container } = await render(
         <Select.Root
           items={fruits}
           alignItemWithTrigger={false}
@@ -687,14 +665,14 @@ describe('Select', () => {
           </Select.Positioner>
         </Select.Root>,
       );
-      expect(await axe(container)).toHaveNoViolations();
+      await expectAccessible(container);
     });
   });
 
   describe('item button type', () => {
-    it('renders options with type="button" so they do not submit a wrapping form', () => {
-      renderSelect({ defaultOpen: true });
-      const options = screen.getAllByRole('option');
+    it('renders options with type="button" so they do not submit a wrapping form', async () => {
+      await renderSelect({ defaultOpen: true });
+      const options = query.option.all();
       expect(options).toHaveLength(3);
       for (const option of options) {
         expect(option).toHaveAttribute('type', 'button');
@@ -704,9 +682,8 @@ describe('Select', () => {
 
   describe('Arrow', () => {
     it('forwards a ref to the arrow element', async () => {
-      const user = userEvent.setup();
       const ref = createRef<SVGSVGElement>();
-      render(
+      await render(
         <Select.Root
           items={fruits}
           alignItemWithTrigger={false}
@@ -728,7 +705,7 @@ describe('Select', () => {
         </Select.Root>,
       );
 
-      await user.click(screen.getByRole('combobox'));
+      await click(query.combobox());
 
       expect(ref.current).toBeInstanceOf(SVGSVGElement);
     });
@@ -736,8 +713,7 @@ describe('Select', () => {
 
   describe('Home/End navigation honors aria-disabled value', () => {
     it('treats aria-disabled="false" as enabled when pressing Home', async () => {
-      const user = userEvent.setup();
-      render(
+      await render(
         <Select.Root
           items={fruits}
           alignItemWithTrigger={false}
@@ -774,17 +750,17 @@ describe('Select', () => {
         </Select.Root>,
       );
 
-      await user.click(screen.getByRole('combobox'));
-      await user.keyboard('{Home}');
+      await click(query.combobox());
+      await press.Home();
 
-      const options = screen.getAllByRole('option');
+      const options = query.option.all();
       expect(options[0]).toHaveAttribute('aria-disabled', 'false');
       expect(options[0]).toHaveAttribute('data-active');
     });
   });
 
   describe('multiple', () => {
-    function renderMultiple(
+    async function renderMultiple(
       props: Omit<React.ComponentProps<typeof Select.Root>, 'multiple' | 'children'> & {
         value?: string[];
         defaultValue?: string[];
@@ -833,59 +809,57 @@ describe('Select', () => {
 
     it('adds and removes values on click and keeps the popup open', async () => {
       const onValueChange = vi.fn();
-      const user = userEvent.setup();
-      renderMultiple({ defaultValue: ['apple'], onValueChange });
+      await renderMultiple({ defaultValue: ['apple'], onValueChange });
 
-      await user.click(screen.getByRole('combobox'));
-      await user.click(screen.getByText('Cherry'));
+      await click(query.combobox());
+      await click(query.text('Cherry'));
       expect(onValueChange).toHaveBeenLastCalledWith(['apple', 'cherry']);
 
-      await user.click(screen.getByText('Apple'));
+      await click(query.text('Apple'));
       expect(onValueChange).toHaveBeenLastCalledWith(['cherry']);
 
-      expect(screen.getByRole('combobox')).toHaveAttribute('data-open', '');
-      const options = screen.getAllByRole('option');
+      expect(query.combobox()).toHaveAttribute('data-open', '');
+      const options = query.option.all();
       expect(options[0]).toHaveAttribute('aria-selected', 'false');
       expect(options[2]).toHaveAttribute('aria-selected', 'true');
     });
 
     it('toggles the active option with Enter and keeps the popup open', async () => {
       const onValueChange = vi.fn();
-      const user = userEvent.setup();
-      renderMultiple({ onValueChange });
+      await renderMultiple({ onValueChange });
 
-      await user.click(screen.getByRole('combobox'));
-      await user.keyboard('{ArrowDown}');
-      await user.keyboard('{Enter}');
+      await click(query.combobox());
+      await press.ArrowDown();
+      await press.Enter();
 
       expect(onValueChange).toHaveBeenCalledTimes(1);
       expect(onValueChange.mock.calls[0]?.[0]).toHaveLength(1);
-      expect(screen.getByRole('combobox')).toHaveAttribute('data-open', '');
+      expect(query.combobox()).toHaveAttribute('data-open', '');
 
-      await user.keyboard('{Escape}');
-      expect(screen.getByRole('combobox')).toHaveAttribute('data-closed', '');
+      await press.Escape();
+      expect(query.combobox()).toHaveAttribute('data-closed', '');
     });
 
-    it('marks every selected option and the listbox as multiselectable', () => {
-      renderMultiple({ defaultValue: ['apple', 'cherry'], defaultOpen: true });
+    it('marks every selected option and the listbox as multiselectable', async () => {
+      await renderMultiple({ defaultValue: ['apple', 'cherry'], defaultOpen: true });
 
-      const options = screen.getAllByRole('option');
+      const options = query.option.all();
       expect(options.map(option => option.getAttribute('aria-selected'))).toEqual(['true', 'false', 'true']);
-      expect(screen.getByRole('listbox')).toHaveAttribute('aria-multiselectable', 'true');
+      expect(query.listbox()).toHaveAttribute('aria-multiselectable', 'true');
     });
 
-    it('shows the placeholder for an empty selection', () => {
-      renderMultiple({ defaultValue: [] });
+    it('shows the placeholder for an empty selection', async () => {
+      await renderMultiple({ defaultValue: [] });
       expect(valueText()).toBe('Pick fruits...');
     });
 
-    it('joins the selected labels in value order', () => {
-      renderMultiple({ defaultValue: ['cherry', 'apple'] });
+    it('joins the selected labels in value order', async () => {
+      await renderMultiple({ defaultValue: ['cherry', 'apple'] });
       expect(valueText()).toBe('Cherry, Apple');
     });
 
-    it('passes the selected values to a Value render function', () => {
-      renderMultiple({
+    it('passes the selected values to a Value render function', async () => {
+      await renderMultiple({
         defaultValue: ['banana', 'cherry'],
         renderValue: value => `${value.length} selected`,
       });
@@ -893,72 +867,67 @@ describe('Select', () => {
     });
 
     it('keeps the labels after the popup closes', async () => {
-      const user = userEvent.setup();
-      renderMultiple({});
+      await renderMultiple({});
 
-      await user.click(screen.getByRole('combobox'));
-      await user.click(screen.getByText('Banana'));
-      await user.click(screen.getByText('Apple'));
-      await user.keyboard('{Escape}');
+      await click(query.combobox());
+      await click(query.text('Banana'));
+      await click(query.text('Apple'));
+      await press.Escape();
 
       expect(valueText()).toBe('Banana, Apple');
     });
 
     it('keeps the displayed values when the controlled parent rejects the change', async () => {
-      const user = userEvent.setup();
-      renderMultiple({ value: ['apple'], onValueChange: () => {} });
+      await renderMultiple({ value: ['apple'], onValueChange: () => {} });
 
-      await user.click(screen.getByRole('combobox'));
-      await user.click(screen.getByText('Banana'));
+      await click(query.combobox());
+      await click(query.text('Banana'));
 
       expect(valueText()).toBe('Apple');
-      expect(screen.getAllByRole('option')[1]).toHaveAttribute('aria-selected', 'false');
+      expect(query.option.all()[1]).toHaveAttribute('aria-selected', 'false');
     });
 
     it('does not toggle a disabled option', async () => {
       const onValueChange = vi.fn();
-      const user = userEvent.setup();
-      renderMultiple({ onValueChange, disabledValue: 'banana' });
+      await renderMultiple({ onValueChange, disabledValue: 'banana' });
 
-      await user.click(screen.getByRole('combobox'));
-      await user.click(screen.getByText('Banana'));
+      await click(query.combobox());
+      await click(query.text('Banana'));
 
       expect(onValueChange).not.toHaveBeenCalled();
     });
 
     it('opens on the last selected value', async () => {
-      const user = userEvent.setup();
-      renderMultiple({ defaultValue: ['apple', 'cherry'] });
+      await renderMultiple({ defaultValue: ['apple', 'cherry'] });
 
-      const trigger = screen.getByRole('combobox');
+      const trigger = query.combobox();
       trigger.focus();
-      await user.keyboard('{ArrowDown}');
+      await press.ArrowDown();
 
-      const options = screen.getAllByRole('option');
+      const options = query.option.all();
       await waitFor(() => expect(document.activeElement).toBe(options[2]));
       expect(options[2]).toHaveAttribute('data-active', '');
     });
 
     it('reopens on the first option after the last value is removed', async () => {
-      const user = userEvent.setup();
-      renderMultiple({ defaultValue: ['cherry'] });
+      await renderMultiple({ defaultValue: ['cherry'] });
 
-      const trigger = screen.getByRole('combobox');
-      await user.click(trigger);
-      await user.click(screen.getByRole('option', { name: 'Cherry' }));
-      await user.keyboard('{Escape}');
-      await waitFor(() => expect(screen.queryByRole('listbox')).not.toBeInTheDocument());
+      const trigger = query.combobox();
+      await click(trigger);
+      await click(query.option('Cherry'));
+      await press.Escape();
+      await waitFor(() => expect(query.listbox.maybe()).toBeNull());
 
       trigger.focus();
-      await user.keyboard('{ArrowDown}');
+      await press.ArrowDown();
 
-      const options = screen.getAllByRole('option');
+      const options = query.option.all();
       await waitFor(() => expect(document.activeElement).toBe(options[0]));
     });
   });
 
   describe('select all', () => {
-    function renderSelectAll(
+    async function renderSelectAll(
       props: {
         value?: string[];
         defaultValue?: string[];
@@ -999,23 +968,22 @@ describe('Select', () => {
     }
 
     function selectAllOption() {
-      return screen.getByRole('option', { name: 'Select all' });
+      return query.option('Select all');
     }
 
     it('selects every option, keeping the popup open, then clears them on a second press', async () => {
       const onValueChange = vi.fn();
-      const user = userEvent.setup();
-      renderSelectAll({ onValueChange });
+      await renderSelectAll({ onValueChange });
 
-      await user.click(screen.getByRole('combobox'));
-      await user.click(selectAllOption());
+      await click(query.combobox());
+      await click(selectAllOption());
       expect(onValueChange).toHaveBeenLastCalledWith(['apple', 'banana', 'cherry']);
       expect(selectAllOption()).toHaveAttribute('aria-selected', 'true');
       expect(selectAllOption()).toHaveAttribute('aria-checked', 'true');
       expect(selectAllOption()).toHaveAttribute('data-checked', '');
-      expect(screen.getByRole('combobox')).toHaveAttribute('data-open', '');
+      expect(query.combobox()).toHaveAttribute('data-open', '');
 
-      await user.click(selectAllOption());
+      await click(selectAllOption());
       expect(onValueChange).toHaveBeenLastCalledWith([]);
       expect(selectAllOption()).toHaveAttribute('aria-selected', 'false');
       expect(selectAllOption()).toHaveAttribute('aria-checked', 'false');
@@ -1024,72 +992,66 @@ describe('Select', () => {
 
     it('shows the mixed state while some options are selected, and selects the rest on press', async () => {
       const onValueChange = vi.fn();
-      const user = userEvent.setup();
-      renderSelectAll({ defaultValue: ['cherry'], onValueChange });
+      await renderSelectAll({ defaultValue: ['cherry'], onValueChange });
 
-      await user.click(screen.getByRole('combobox'));
+      await click(query.combobox());
       expect(selectAllOption()).toHaveAttribute('data-indeterminate', '');
       expect(selectAllOption()).toHaveAttribute('aria-selected', 'false');
       expect(selectAllOption()).toHaveAttribute('aria-checked', 'mixed');
 
-      await user.click(selectAllOption());
+      await click(selectAllOption());
       expect(onValueChange).toHaveBeenLastCalledWith(['cherry', 'apple', 'banana']);
       expect(selectAllOption()).not.toHaveAttribute('data-indeterminate');
     });
 
     it('leaves disabled options as they are', async () => {
       const onValueChange = vi.fn();
-      const user = userEvent.setup();
-      renderSelectAll({ defaultValue: ['banana'], disabledValues: ['banana', 'cherry'], onValueChange });
+      await renderSelectAll({ defaultValue: ['banana'], disabledValues: ['banana', 'cherry'], onValueChange });
 
-      await user.click(screen.getByRole('combobox'));
-      await user.click(selectAllOption());
+      await click(query.combobox());
+      await click(selectAllOption());
       expect(onValueChange).toHaveBeenLastCalledWith(['banana', 'apple']);
       expect(selectAllOption()).toHaveAttribute('data-checked', '');
 
-      await user.click(selectAllOption());
+      await click(selectAllOption());
       expect(onValueChange).toHaveBeenLastCalledWith(['banana']);
     });
 
     it('is disabled when every option is disabled', async () => {
       const onValueChange = vi.fn();
-      const user = userEvent.setup();
-      renderSelectAll({ disabledValues: ['apple', 'banana', 'cherry'], onValueChange });
+      await renderSelectAll({ disabledValues: ['apple', 'banana', 'cherry'], onValueChange });
 
-      await user.click(screen.getByRole('combobox'));
+      await click(query.combobox());
       expect(selectAllOption()).toHaveAttribute('aria-disabled', 'true');
       expect(selectAllOption()).toHaveAttribute('data-disabled', '');
 
-      await user.click(selectAllOption());
+      await click(selectAllOption());
       expect(onValueChange).not.toHaveBeenCalled();
     });
 
     it('is disabled by its disabled prop, whatever element it renders', async () => {
       const onValueChange = vi.fn();
-      const user = userEvent.setup();
-      renderSelectAll({ selectAll: { disabled: true, render: <div /> }, onValueChange });
+      await renderSelectAll({ selectAll: { disabled: true, render: <div /> }, onValueChange });
 
-      await user.click(screen.getByRole('combobox'));
+      await click(query.combobox());
       expect(selectAllOption()).toHaveAttribute('aria-disabled', 'true');
       expect(selectAllOption()).toHaveAttribute('data-disabled', '');
 
-      await user.click(selectAllOption());
+      await click(selectAllOption());
       expect(onValueChange).not.toHaveBeenCalled();
     });
 
     it('stays checked while disabled when every option is selected', async () => {
-      const user = userEvent.setup();
-      renderSelectAll({ selectAll: { disabled: true }, defaultValue: ['apple', 'banana', 'cherry'] });
+      await renderSelectAll({ selectAll: { disabled: true }, defaultValue: ['apple', 'banana', 'cherry'] });
 
-      await user.click(screen.getByRole('combobox'));
+      await click(query.combobox());
       expect(selectAllOption()).toHaveAttribute('aria-checked', 'true');
       expect(selectAllOption()).toHaveAttribute('data-checked', '');
       expect(selectAllOption()).not.toHaveAttribute('data-indeterminate');
     });
 
     it('keeps the label of a selected value whose option is not rendered', async () => {
-      const user = userEvent.setup();
-      render(
+      await render(
         <Select.Root
           items={[...fruits, { label: 'Durian', value: 'durian' }]}
           alignItemWithTrigger={false}
@@ -1116,74 +1078,69 @@ describe('Select', () => {
         </Select.Root>,
       );
 
-      await user.click(screen.getByRole('combobox'));
-      await user.click(selectAllOption());
+      await click(query.combobox());
+      await click(selectAllOption());
 
       expect(screen.getByTestId('select-value')).toHaveTextContent('Durian, Apple, Banana, Cherry');
     });
 
     it('is reached with the arrow keys and pressed with Enter', async () => {
       const onValueChange = vi.fn();
-      const user = userEvent.setup();
-      renderSelectAll({ onValueChange });
+      await renderSelectAll({ onValueChange });
 
-      screen.getByRole('combobox').focus();
-      await user.keyboard('{ArrowDown}');
+      await focus(query.combobox());
+      await press.ArrowDown();
       await waitFor(() => expect(document.activeElement).toBe(selectAllOption()));
-      await user.keyboard('{Enter}');
+      await press.Enter();
 
       expect(onValueChange).toHaveBeenLastCalledWith(['apple', 'banana', 'cherry']);
     });
 
     it('hides the separator from assistive tech and skips it with the arrow keys', async () => {
-      const user = userEvent.setup();
-      renderSelectAll();
+      await renderSelectAll();
 
-      screen.getByRole('combobox').focus();
-      await user.keyboard('{ArrowDown}');
+      await focus(query.combobox());
+      await press.ArrowDown();
       await waitFor(() => expect(document.activeElement).toBe(selectAllOption()));
-      await user.keyboard('{ArrowDown}');
+      await press.ArrowDown();
 
-      expect(document.activeElement).toBe(screen.getByRole('option', { name: 'Apple' }));
-      expect(screen.queryByRole('separator')).toBeNull();
+      expect(query.option('Apple')).toHaveFocus();
+      expect(query.separator.maybe()).toBeNull();
     });
 
     it.each([
-      ['Control', '{Control>}a{/Control}'],
-      ['Meta', '{Meta>}a{/Meta}'],
-    ])('toggles every option with %s+A', async (_, keys) => {
+      ['Control', { ctrlKey: true }],
+      ['Meta', { metaKey: true }],
+    ] as const)('toggles every option with %s+A', async (_, modifiers) => {
       const onValueChange = vi.fn();
-      const user = userEvent.setup();
-      renderSelectAll({ onValueChange });
+      await renderSelectAll({ onValueChange });
 
-      screen.getByRole('combobox').focus();
-      await user.keyboard('{ArrowDown}');
+      await focus(query.combobox());
+      await press.ArrowDown();
       await waitFor(() => expect(document.activeElement).toBe(selectAllOption()));
 
-      await user.keyboard(keys);
+      await press('a', modifiers);
       expect(onValueChange).toHaveBeenLastCalledWith(['apple', 'banana', 'cherry']);
 
-      await user.keyboard(keys);
+      await press('a', modifiers);
       expect(onValueChange).toHaveBeenLastCalledWith([]);
     });
 
     it('leaves the value alone on Control+A while the Select all row is disabled', async () => {
       const onValueChange = vi.fn();
-      const user = userEvent.setup();
-      renderSelectAll({ selectAll: { disabled: true }, onValueChange });
+      await renderSelectAll({ selectAll: { disabled: true }, onValueChange });
 
-      screen.getByRole('combobox').focus();
-      await user.keyboard('{ArrowDown}');
-      await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('option', { name: 'Apple' })));
-      await user.keyboard('{Control>}a{/Control}');
+      await focus(query.combobox());
+      await press.ArrowDown();
+      await waitFor(() => expect(document.activeElement).toBe(query.option('Apple')));
+      await press('a', { ctrlKey: true });
 
       expect(onValueChange).not.toHaveBeenCalled();
     });
 
     it('leaves the value alone on Control+A without a Select all row', async () => {
       const onValueChange = vi.fn();
-      const user = userEvent.setup();
-      render(
+      await render(
         <Select.Root
           items={fruits}
           alignItemWithTrigger={false}
@@ -1209,16 +1166,15 @@ describe('Select', () => {
         </Select.Root>,
       );
 
-      screen.getByRole('combobox').focus();
-      await user.keyboard('{ArrowDown}');
-      await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('option', { name: 'Apple' })));
-      await user.keyboard('{Control>}a{/Control}');
+      await focus(query.combobox());
+      await press.ArrowDown();
+      await waitFor(() => expect(document.activeElement).toBe(query.option('Apple')));
+      await press('a', { ctrlKey: true });
 
       expect(onValueChange).not.toHaveBeenCalled();
     });
 
     it('follows a controlled value', async () => {
-      const user = userEvent.setup();
       function Controlled() {
         const [value, setValue] = useState<string[]>(['apple']);
         return (
@@ -1252,23 +1208,22 @@ describe('Select', () => {
           </>
         );
       }
-      render(<Controlled />);
+      await render(<Controlled />);
 
-      await user.click(screen.getByRole('combobox'));
-      await user.click(selectAllOption());
+      await click(query.combobox());
+      await click(selectAllOption());
       expect(screen.getByTestId('value')).toHaveTextContent('apple,banana,cherry');
-      expect(screen.getByRole('combobox')).toHaveTextContent('Apple, Banana, Cherry');
+      expect(query.combobox()).toHaveTextContent('Apple, Banana, Cherry');
     });
 
     it('has no axe violations in the mixed state', async () => {
-      const user = userEvent.setup();
-      const { container } = renderSelectAll({ defaultValue: ['apple'] });
-      await user.click(screen.getByRole('combobox'));
-      expect(await axe(container)).toHaveNoViolations();
+      const { container } = await renderSelectAll({ defaultValue: ['apple'] });
+      await click(query.combobox());
+      await expectAccessible(container);
     });
 
-    it('renders nothing without multiple', () => {
-      render(
+    it('renders nothing without multiple', async () => {
+      await render(
         <Select.Root
           items={fruits}
           defaultOpen
@@ -1280,14 +1235,14 @@ describe('Select', () => {
           </Select.Positioner>
         </Select.Root>,
       );
-      expect(screen.queryByRole('option', { name: 'Select all' })).not.toBeInTheDocument();
+      expect(query.option.maybe('Select all')).toBeNull();
     });
   });
 
-  it('forwards refs to the value and the options', () => {
+  it('forwards refs to the value and the options', async () => {
     const value = createRef<HTMLSpanElement>();
     const option = createRef<HTMLButtonElement>();
-    render(
+    await render(
       <Select.Root
         items={fruits}
         defaultOpen
@@ -1314,12 +1269,16 @@ describe('Select', () => {
       </Select.Root>,
     );
     expect(value.current).toBe(screen.getByTestId('select-value'));
-    expect(option.current).toBe(screen.getByRole('option', { name: 'Apple' }));
+    expect(option.current).toBe(query.option('Apple'));
   });
 });
 
 describe('Select.ItemIndicator', () => {
-  function renderIndicators(props: { keepMounted?: boolean; multiple?: boolean; defaultValue?: string | string[] }) {
+  async function renderIndicators(props: {
+    keepMounted?: boolean;
+    multiple?: boolean;
+    defaultValue?: string | string[];
+  }) {
     const { keepMounted, multiple, defaultValue } = props;
     const items = fruits.map(({ label, value }) => (
       <Select.Item
@@ -1370,16 +1329,16 @@ describe('Select.ItemIndicator', () => {
     );
   }
 
-  it('renders only inside the selected item, hidden from assistive technology', () => {
-    renderIndicators({ defaultValue: 'banana' });
+  it('renders only inside the selected item, hidden from assistive technology', async () => {
+    await renderIndicators({ defaultValue: 'banana' });
 
     expect(screen.queryByTestId('indicator-apple')).not.toBeInTheDocument();
     expect(screen.getByTestId('indicator-banana')).toHaveAttribute('aria-hidden', 'true');
     expect(screen.queryByTestId('indicator-cherry')).not.toBeInTheDocument();
   });
 
-  it('renders in every item with keepMounted, marking only the selected one', () => {
-    renderIndicators({ keepMounted: true, defaultValue: 'banana' });
+  it('renders in every item with keepMounted, marking only the selected one', async () => {
+    await renderIndicators({ keepMounted: true, defaultValue: 'banana' });
 
     expect(screen.getByTestId('indicator-apple')).not.toHaveAttribute('data-selected');
     expect(screen.getByTestId('indicator-apple')).toHaveAttribute('aria-hidden', 'true');
@@ -1388,26 +1347,27 @@ describe('Select.ItemIndicator', () => {
   });
 
   it('follows the selection as items are toggled with multiple', async () => {
-    const user = userEvent.setup();
-    renderIndicators({ multiple: true, defaultValue: ['apple'] });
+    await renderIndicators({ multiple: true, defaultValue: ['apple'] });
 
-    await user.click(screen.getByRole('option', { name: 'Banana' }));
+    await click(query.option('Banana'));
     expect(screen.getByTestId('indicator-apple')).toBeInTheDocument();
     expect(screen.getByTestId('indicator-banana')).toBeInTheDocument();
 
-    await user.click(screen.getByRole('option', { name: 'Apple' }));
+    await click(query.option('Apple'));
     expect(screen.queryByTestId('indicator-apple')).not.toBeInTheDocument();
     expect(screen.getByTestId('indicator-banana')).toBeInTheDocument();
   });
 
-  it('requires an item around it', () => {
+  it('requires an item around it', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
-    expect(() => render(<Select.ItemIndicator />)).toThrow('Select.ItemIndicator must be used within Select.Item');
+    await expect(render(<Select.ItemIndicator />)).rejects.toThrow(
+      'Select.ItemIndicator must be used within Select.Item',
+    );
   });
 });
 
 describe('Select.Group', () => {
-  function renderGrouped(props: { defaultOpen?: boolean; defaultValue?: string } = { defaultOpen: true }) {
+  async function renderGrouped(props: { defaultOpen?: boolean; defaultValue?: string } = { defaultOpen: true }) {
     return render(
       <Select.Root
         items={fruits}
@@ -1449,56 +1409,54 @@ describe('Select.Group', () => {
     );
   }
 
-  it('names each group by its label', () => {
-    renderGrouped();
-    const pome = screen.getByRole('group', { name: 'Pome' });
-    const other = screen.getByRole('group', { name: 'Other' });
-    expect(pome).toContainElement(screen.getByRole('option', { name: 'Apple' }));
-    expect(other).toContainElement(screen.getByRole('option', { name: 'Cherry' }));
+  it('names each group by its label', async () => {
+    await renderGrouped();
+    const pome = query.group('Pome');
+    const other = query.group('Other');
+    expect(pome).toContainElement(query.option('Apple'));
+    expect(other).toContainElement(query.option('Cherry'));
   });
 
   it('moves the active option across groups with the arrow keys', async () => {
-    const user = userEvent.setup();
-    renderGrouped({ defaultValue: 'apple' });
-    screen.getByRole('combobox').focus();
-    await user.keyboard('{ArrowDown}');
-    await waitFor(() => expect(screen.getByRole('option', { name: 'Apple' })).toHaveFocus());
+    await renderGrouped({ defaultValue: 'apple' });
+    await focus(query.combobox());
+    await press.ArrowDown();
+    await waitFor(() => expect(query.option('Apple')).toHaveFocus());
 
-    await user.keyboard('{ArrowDown}');
+    await press.ArrowDown();
 
-    expect(screen.getByRole('option', { name: 'Banana' })).toHaveFocus();
+    expect(query.option('Banana')).toHaveFocus();
   });
 
   it('has no violations when open', async () => {
-    renderGrouped();
-    expect(await axe(document.body, { rules: { region: { enabled: false } } })).toHaveNoViolations();
+    await renderGrouped();
+    await expectAccessible(document.body);
   });
 
-  it('forwards refs to the group and its label', () => {
+  it('forwards refs to the group and its label', async () => {
     const groupRef = createRef<HTMLDivElement>();
     const labelRef = createRef<HTMLDivElement>();
-    render(
+    await render(
       <Select.Group ref={groupRef}>
         <Select.GroupLabel ref={labelRef}>Pome</Select.GroupLabel>
       </Select.Group>,
     );
 
-    expect(groupRef.current).toBe(screen.getByRole('group', { name: 'Pome' }));
+    expect(groupRef.current).toBe(query.group('Pome'));
     expect(labelRef.current).toHaveTextContent('Pome');
   });
 
-  it('throws when the label is used outside <Select.Group>', () => {
+  it('throws when the label is used outside <Select.Group>', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
-    expect(() => render(<Select.GroupLabel>Fruits</Select.GroupLabel>)).toThrow(/within <Select.Group>/);
+    await expect(render(<Select.GroupLabel>Fruits</Select.GroupLabel>)).rejects.toThrow(/within <Select.Group>/);
   });
 });
 
 describe('Select item renders', () => {
   it('re-renders only the options whose highlight changes in a multiple select', async () => {
-    const user = userEvent.setup();
     const renders: string[] = [];
     const options = [...fruits, { label: 'Date', value: 'date' }];
-    render(
+    await render(
       <Select.Root
         items={options}
         alignItemWithTrigger={false}
@@ -1532,23 +1490,22 @@ describe('Select item renders', () => {
         </Select.Positioner>
       </Select.Root>,
     );
-    await user.click(screen.getByRole('combobox'));
-    await waitFor(() => expect(screen.getByRole('option', { name: 'Banana' })).toHaveAttribute('data-active'));
+    await click(query.combobox());
+    await waitFor(() => expect(query.option('Banana')).toHaveAttribute('data-active'));
 
     renders.length = 0;
-    await user.keyboard('{ArrowDown}');
-    expect(screen.getByRole('option', { name: 'Cherry' })).toHaveAttribute('data-active');
+    await press.ArrowDown();
+    expect(query.option('Cherry')).toHaveAttribute('data-active');
     expect(new Set(renders)).toEqual(new Set(['banana', 'cherry']));
 
-    await user.keyboard('{Enter}');
-    expect(screen.getByRole('option', { name: 'Cherry' })).toHaveAttribute('aria-selected', 'true');
-    expect(screen.getByRole('option', { name: 'Banana' })).toHaveAttribute('aria-selected', 'true');
+    await press.Enter();
+    expect(query.option('Cherry')).toHaveAttribute('aria-selected', 'true');
+    expect(query.option('Banana')).toHaveAttribute('aria-selected', 'true');
   });
 
   it('re-renders only the options whose highlight changes in a controlled single select', async () => {
-    const user = userEvent.setup();
     const renders: string[] = [];
-    render(
+    await render(
       <Select.Root
         items={fruits}
         alignItemWithTrigger={false}
@@ -1582,12 +1539,12 @@ describe('Select item renders', () => {
         </Select.Positioner>
       </Select.Root>,
     );
-    await user.click(screen.getByRole('combobox'));
-    await waitFor(() => expect(screen.getByRole('option', { name: 'Banana' })).toHaveAttribute('data-active'));
+    await click(query.combobox());
+    await waitFor(() => expect(query.option('Banana')).toHaveAttribute('data-active'));
 
     renders.length = 0;
-    await user.keyboard('{ArrowDown}');
-    expect(screen.getByRole('option', { name: 'Cherry' })).toHaveAttribute('data-active');
+    await press.ArrowDown();
+    expect(query.option('Cherry')).toHaveAttribute('data-active');
     expect(new Set(renders)).toEqual(new Set(['banana', 'cherry']));
   });
 });
@@ -1691,103 +1648,93 @@ describe('Select selection in a transition', () => {
 
   describe.each(['transition', 'deferred'] as const)('when the parent updates the value with %s', update => {
     it('renders each option with the selection its parent passed down', async () => {
-      const user = userEvent.setup();
       const renders: ItemRender[] = [];
-      render(
+      await render(
         <Fixture
           update={update}
           onRenderItem={entry => renders.push(entry)}
         />,
       );
 
-      await user.click(await screen.findByRole('option', { name: 'Banana' }));
+      await click(await query.option.wait('Banana'));
 
-      await waitFor(() =>
-        expect(screen.getByRole('option', { name: 'Banana' })).toHaveAttribute('aria-selected', 'true'),
-      );
+      await waitFor(() => expect(query.option('Banana')).toHaveAttribute('aria-selected', 'true'));
       expect(renders).not.toContainEqual({ item: 'banana', parentValue: 'banana', selected: false });
     });
 
     it('renders the new selection in the same render as its parent, with no second pass', async () => {
-      const user = userEvent.setup();
       const renders: ItemRender[] = [];
-      render(
+      await render(
         <Fixture
           update={update}
           onRenderItem={entry => renders.push(entry)}
         />,
       );
 
-      await user.click(await screen.findByRole('option', { name: 'Banana' }));
+      await click(await query.option.wait('Banana'));
 
-      await waitFor(() =>
-        expect(screen.getByRole('option', { name: 'Banana' })).toHaveAttribute('aria-selected', 'true'),
-      );
+      await waitFor(() => expect(query.option('Banana')).toHaveAttribute('aria-selected', 'true'));
       expect(renders.filter(entry => entry.item === 'banana' && entry.parentValue === 'banana')).toEqual([
         { item: 'banana', parentValue: 'banana', selected: true },
       ]);
     });
 
     it('keeps the current options on screen while a selection suspends', async () => {
-      const user = userEvent.setup();
-      render(
+      await render(
         <Fixture
           update={update}
           suspendSelected
         />,
       );
 
-      await user.click(await screen.findByRole('option', { name: 'Banana' }));
+      await click(await query.option.wait('Banana'));
 
-      await waitFor(() => expect(screen.getByText('Pending')).toBeInTheDocument());
-      expect(screen.queryByText('Loading')).not.toBeInTheDocument();
-      expect(screen.getByRole('option', { name: 'Banana' })).toHaveAttribute('aria-selected', 'false');
+      await waitFor(() => expect(query.text('Pending')).toBeInTheDocument());
+      expect(query.text.maybe('Loading')).toBeNull();
+      expect(query.option('Banana')).toHaveAttribute('aria-selected', 'false');
     });
   });
 
   it('moves the highlight with arrow keys while an unrelated transition is pending', async () => {
-    const user = userEvent.setup();
-    render(<Fixture />);
+    await render(<Fixture />);
 
-    await user.click(screen.getByRole('button', { name: 'Load more' }));
-    await waitFor(() => expect(screen.getByText('Loading more')).toBeInTheDocument());
+    await click(query.button('Load more'));
+    await waitFor(() => expect(query.text('Loading more')).toBeInTheDocument());
 
-    screen.getByRole('option', { name: 'Apple' }).focus();
-    await user.keyboard('{ArrowDown}');
+    await focus(query.option('Apple'));
+    await press.ArrowDown();
 
-    expect(screen.getByRole('option', { name: 'Banana' })).toHaveAttribute('data-active');
-    expect(screen.getByText('Loading more')).toBeInTheDocument();
+    expect(query.option('Banana')).toHaveAttribute('data-active');
+    expect(query.text('Loading more')).toBeInTheDocument();
   });
 
   it('renders the hovered option as active in the same render as a hover transition', async () => {
-    const user = userEvent.setup();
     const renders: HoverRender[] = [];
-    render(
+    await render(
       <Fixture
         hoverInTransition
         onRenderHover={entry => renders.push(entry)}
       />,
     );
 
-    await user.hover(screen.getByRole('option', { name: 'Banana' }));
+    await hover(query.option('Banana'));
 
-    await waitFor(() => expect(screen.getByRole('option', { name: 'Banana' })).toHaveAttribute('data-active'));
+    await waitFor(() => expect(query.option('Banana')).toHaveAttribute('data-active'));
     expect(renders).not.toContainEqual({ item: 'banana', hovered: 'banana', active: false });
   });
 
   it('keeps the current options on screen while a hover transition suspends', async () => {
-    const user = userEvent.setup();
-    render(
+    await render(
       <Fixture
         hoverInTransition
         suspendWhenActive='banana'
       />,
     );
 
-    await user.hover(screen.getByRole('option', { name: 'Banana' }));
+    await hover(query.option('Banana'));
 
-    await waitFor(() => expect(screen.getByText('Pending')).toBeInTheDocument());
-    expect(screen.queryByText('Loading')).not.toBeInTheDocument();
-    expect(screen.getByRole('option', { name: 'Banana' })).not.toHaveAttribute('data-active');
+    await waitFor(() => expect(query.text('Pending')).toBeInTheDocument());
+    expect(query.text.maybe('Loading')).toBeNull();
+    expect(query.option('Banana')).not.toHaveAttribute('data-active');
   });
 });

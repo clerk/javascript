@@ -1,5 +1,5 @@
 import { logger } from '@clerk/shared/logger';
-import { act, cleanup, configure, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, configure, render, screen } from '@testing-library/react';
 import type { ComponentType, ReactNode } from 'react';
 import { useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -266,7 +266,7 @@ describe.each(modes)('$name location', mode => {
     const route = (path = '/user') => screen.getByTestId(`route${path}`).textContent;
     const other = (path = '/user') => screen.getByTestId(`other${path}`).textContent;
     const entry = (base = '/user') => JSON.parse(screen.getByTestId(`entry${base}`).textContent ?? 'null');
-    const click = (name: string) => fireEvent.click(screen.getByRole('button', { name }));
+    const click = (name: string) => act(() => screen.getByRole('button', { name }).click());
 
     it('shows the root on a fresh mount and writes nothing', () => {
       render(
@@ -513,7 +513,7 @@ describe.each(modes)('$name location', mode => {
       click('Go to security /user');
 
       act(() => {
-        fireEvent.click(screen.getByRole('button', { name: 'Write then replace' }));
+        screen.getByRole('button', { name: 'Write then replace' }).click();
         view.rerender(<Tree generation={2} />);
       });
 

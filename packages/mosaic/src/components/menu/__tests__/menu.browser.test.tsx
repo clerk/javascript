@@ -1,7 +1,7 @@
-import { cleanup, render, screen } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import { cleanup, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 
+import { click, query, render } from '../../../__tests__/testing';
 import { Checkbox } from '../../checkbox';
 import { Radio } from '../../radio';
 import { Menu } from '..';
@@ -9,8 +9,8 @@ import { Menu } from '..';
 afterEach(() => cleanup());
 
 describe('Menu.CheckboxItemIndicator', () => {
-  it('shows the default check only on the checked item', () => {
-    render(
+  it('shows the default check only on the checked item', async () => {
+    await render(
       <Menu.Root defaultOpen>
         <Menu.Trigger />
         <Menu.Popup>
@@ -38,8 +38,7 @@ describe('Menu.CheckboxItemIndicator', () => {
   });
 
   it('composes a checkbox that stays visible, follows the item and never takes focus', async () => {
-    const user = userEvent.setup();
-    render(
+    await render(
       <Menu.Root defaultOpen>
         <Menu.Trigger />
         <Menu.Popup>
@@ -58,18 +57,18 @@ describe('Menu.CheckboxItemIndicator', () => {
     expect(getComputedStyle(indicator).visibility).toBe('visible');
     expect(box).not.toBeChecked();
 
-    await user.click(screen.getByRole('menuitemcheckbox', { name: 'Drafts' }));
+    await click(query.menuitemcheckbox('Drafts'));
 
     expect(box).toBeChecked();
-    expect(screen.getByRole('menuitemcheckbox', { name: 'Drafts' })).toHaveAttribute('aria-checked', 'true');
-    expect(screen.queryByRole('checkbox')).toBeNull();
+    expect(query.menuitemcheckbox('Drafts')).toHaveAttribute('aria-checked', 'true');
+    expect(query.checkbox.maybe()).toBeNull();
 
     box?.focus();
     expect(box).not.toHaveFocus();
   });
 
-  it('draws the composed checkbox tick in the checkbox color, not the menu icon color', () => {
-    render(
+  it('draws the composed checkbox tick in the checkbox color, not the menu icon color', async () => {
+    await render(
       <>
         <Checkbox
           defaultChecked
@@ -108,8 +107,7 @@ describe('Menu.CheckboxItemIndicator', () => {
 
 describe('Menu.RadioItemIndicator', () => {
   it('composes a radio that stays visible, follows the group and never takes focus', async () => {
-    const user = userEvent.setup();
-    render(
+    await render(
       <>
         <Radio.Item
           size='sm'
@@ -150,11 +148,11 @@ describe('Menu.RadioItemIndicator', () => {
     expect(none).not.toBeChecked();
     expect(none?.getBoundingClientRect().width).toBe(screen.getByTestId('standalone').getBoundingClientRect().width);
 
-    await user.click(screen.getByRole('menuitemradio', { name: 'is none of' }));
+    await click(query.menuitemradio('is none of'));
 
     expect(any).not.toBeChecked();
     expect(none).toBeChecked();
-    expect(screen.getAllByRole('radio')).toHaveLength(1);
+    expect(query.radio.all()).toHaveLength(1);
 
     none?.focus();
     expect(none).not.toHaveFocus();

@@ -1,8 +1,8 @@
-import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import { act, cleanup } from '@testing-library/react';
 import React from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { click, press, query, render, waitFor } from '../../../__tests__/testing';
 import { Card } from '../../card';
 import { Dialog } from '..';
 import type { DialogRootProps } from '../dialog';
@@ -39,15 +39,15 @@ function Confirm({ onOpenChange }: Pick<DialogRootProps, 'onOpenChange'> = {}) {
 }
 
 describe('role="alertdialog"', () => {
-  it('renders as an alertdialog, named and described by the card inside it', () => {
-    render(<Confirm />);
+  it('renders as an alertdialog, named and described by the card inside it', async () => {
+    await render(<Confirm />);
 
-    const popup = screen.getByRole('alertdialog', { name: 'Discard changes?' });
+    const popup = query.alertdialog('Discard changes?');
     expect(popup).toHaveAccessibleDescription('This address has not been saved.');
   });
 
-  it('keeps the alertdialog role when a consumer passes one to the popup', () => {
-    render(
+  it('keeps the alertdialog role when a consumer passes one to the popup', async () => {
+    await render(
       <Dialog.Root
         defaultOpen
         role='alertdialog'
@@ -63,12 +63,12 @@ describe('role="alertdialog"', () => {
       </Dialog.Root>,
     );
 
-    expect(screen.getByRole('alertdialog', { name: 'Discard changes?' })).toBeInTheDocument();
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(query.alertdialog('Discard changes?')).toBeInTheDocument();
+    expect(query.dialog.maybe()).toBeNull();
   });
 
-  it('carries the dialog slot classes, so it inherits the surface and its motion', () => {
-    render(<Confirm />);
+  it('carries the dialog slot classes, so it inherits the surface and its motion', async () => {
+    await render(<Confirm />);
 
     expect(document.querySelector('.cl-dialog-backdrop')).toBeInTheDocument();
     expect(document.querySelector('.cl-dialog-viewport')).toBeInTheDocument();
@@ -77,21 +77,21 @@ describe('role="alertdialog"', () => {
 
   // The role decides the dismissal policy, and nothing else: an alert is a `Card` at the card
   // size like every other dialog, and may be asked for any size and placement.
-  it('takes the size it is given, like any other dialog', () => {
+  it('takes the size it is given, like any other dialog', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-    render(<Confirm />);
+    await render(<Confirm />);
 
     expect(document.querySelector('.cl-dialog-popup')).toHaveAttribute('data-variant', 'card');
     expect(warn).not.toHaveBeenCalled();
   });
 
   // A corner X answers the question by leaving, which is the one thing an alert must not offer.
-  it('renders no dismiss in the card header, unlike a plain dialog', () => {
-    const { unmount } = render(<Confirm />);
-    expect(screen.queryByRole('button', { name: 'Close' })).not.toBeInTheDocument();
+  it('renders no dismiss in the card header, unlike a plain dialog', async () => {
+    const { unmount } = await render(<Confirm />);
+    expect(query.button.maybe('Close')).toBeNull();
     unmount();
 
-    render(
+    await render(
       <Dialog.Root defaultOpen>
         <Dialog.Popup>
           <Card.Root>
@@ -103,12 +103,11 @@ describe('role="alertdialog"', () => {
       </Dialog.Root>,
     );
 
-    expect(screen.getByRole('button', { name: 'Close' })).toBeInTheDocument();
+    expect(query.button('Close')).toBeInTheDocument();
   });
 
   it('opens from a trigger', async () => {
-    const user = userEvent.setup();
-    render(
+    await render(
       <Dialog.Root role='alertdialog'>
         <Dialog.Trigger>Delete</Dialog.Trigger>
         <Dialog.Popup>
@@ -122,32 +121,31 @@ describe('role="alertdialog"', () => {
       </Dialog.Root>,
     );
 
-    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+    expect(query.alertdialog.maybe()).toBeNull();
 
-    await user.click(screen.getByRole('button', { name: 'Delete' }));
+    await click(query.button('Delete'));
 
-    expect(screen.getByRole('alertdialog')).toBeInTheDocument();
+    expect(query.alertdialog()).toBeInTheDocument();
   });
 
   // With no corner dismiss to take it, the opening focus lands on the first button in the footer
   // — which is why the cancel is rendered first.
   it('opens focused on the cancel button, as the first element in the footer', async () => {
-    render(<Confirm />);
+    await render(<Confirm />);
 
     // `FloatingFocusManager` moves focus asynchronously after mount, so this waits rather than
     // letting a single task elapse — under a loaded run the one task is not always enough.
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Keep editing' })).toHaveFocus());
+    await waitFor(() => expect(query.button('Keep editing')).toHaveFocus());
   });
 
   it('closes on Dialog.Close, reporting it through onOpenChange', async () => {
-    const user = userEvent.setup();
     const onOpenChange = vi.fn();
-    render(<Confirm onOpenChange={onOpenChange} />);
+    await render(<Confirm onOpenChange={onOpenChange} />);
 
-    await user.click(screen.getByRole('button', { name: 'Keep editing' }));
+    await click(query.button('Keep editing'));
 
     expect(onOpenChange).toHaveBeenCalledWith(false, expect.anything());
-    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+    expect(query.alertdialog.maybe()).toBeNull();
   });
 });
 
@@ -155,8 +153,6 @@ describe('role="alertdialog"', () => {
 // return to and answering the question drops the user on the body.
 describe('focus', () => {
   it('returns focus where finalFocus points when it closes', async () => {
-    const user = userEvent.setup();
-
     function Guarded() {
       const [confirmOpen, setConfirmOpen] = React.useState(true);
       const inputRef = React.useRef<HTMLInputElement>(null);
@@ -186,11 +182,11 @@ describe('focus', () => {
         </>
       );
     }
-    render(<Guarded />);
+    await render(<Guarded />);
 
-    await user.click(screen.getByRole('button', { name: 'Keep editing' }));
+    await click(query.button('Keep editing'));
 
-    await waitFor(() => expect(screen.getByRole('textbox', { name: 'Email address' })).toHaveFocus());
+    await waitFor(() => expect(query.textbox('Email address')).toHaveFocus());
   });
 });
 
@@ -198,26 +194,22 @@ describe('focus', () => {
 // answered by clicking next to it, but Escape — the keyboard's cancel — still works.
 describe('dismissal', () => {
   it('does not close on an outside press', async () => {
-    const user = userEvent.setup();
-    render(<Confirm />);
+    await render(<Confirm />);
 
-    await user.click(document.querySelector('.cl-dialog-backdrop') as HTMLElement);
+    await click(document.querySelector('.cl-dialog-backdrop') as HTMLElement);
 
-    expect(screen.getByRole('alertdialog')).toBeInTheDocument();
+    expect(query.alertdialog()).toBeInTheDocument();
   });
 
   it('closes on Escape', async () => {
-    const user = userEvent.setup();
-    render(<Confirm />);
+    await render(<Confirm />);
 
-    await user.keyboard('{Escape}');
+    await press.Escape();
 
-    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+    expect(query.alertdialog.maybe()).toBeNull();
   });
 
   it('lets a controlled consumer decline a close', async () => {
-    const user = userEvent.setup();
-
     function Guarded() {
       const [open, setOpen] = React.useState(true);
       return (
@@ -244,19 +236,19 @@ describe('dismissal', () => {
         </Dialog.Root>
       );
     }
-    render(<Guarded />);
+    await render(<Guarded />);
 
-    await user.keyboard('{Escape}');
-    await user.click(screen.getByRole('button', { name: 'Keep editing' }));
+    await press.Escape();
+    await click(query.button('Keep editing'));
 
-    expect(screen.getByRole('alertdialog')).toBeInTheDocument();
+    expect(query.alertdialog()).toBeInTheDocument();
   });
 });
 
 describe('dev warnings', () => {
   it('warns when the alert dialog has no description', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-    render(
+    await render(
       <Dialog.Root
         defaultOpen
         role='alertdialog'
@@ -279,7 +271,7 @@ describe('dev warnings', () => {
 
   it('does not ask a plain dialog for a description', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-    render(
+    await render(
       <Dialog.Root defaultOpen>
         <Dialog.Popup>
           <Card.Root>
@@ -300,7 +292,7 @@ describe('dev warnings', () => {
   // made it silently inert for every one of them.
   it('warns when it has no accessible name', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-    render(
+    await render(
       <Dialog.Root
         defaultOpen
         role='alertdialog'
@@ -323,7 +315,7 @@ describe('dev warnings', () => {
 
   it('stays quiet when both are supplied', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-    render(<Confirm />);
+    await render(<Confirm />);
 
     await settle();
 
@@ -335,8 +327,7 @@ describe('dev warnings', () => {
 describe('stacked on another dialog', () => {
   it('stacks on a card without warning, and marks the surface beneath', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-    const user = userEvent.setup();
-    render(
+    await render(
       <Dialog.Root defaultOpen>
         <Dialog.Popup>
           <Card.Root>
@@ -359,7 +350,7 @@ describe('stacked on another dialog', () => {
       </Dialog.Root>,
     );
 
-    await user.click(screen.getByRole('button', { name: 'Discard' }));
+    await click(query.button('Discard'));
     await settle();
 
     const popups = document.querySelectorAll('.cl-dialog-popup');
@@ -390,27 +381,26 @@ describe('showCloseButton', () => {
   }
 
   it('renders the card header dismiss in an alert dialog that opts in', async () => {
-    const user = userEvent.setup();
-    render(<Verify showCloseButton />);
+    await render(<Verify showCloseButton />);
 
-    await user.click(screen.getByRole('button', { name: 'Close' }));
+    await click(query.button('Close'));
 
-    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+    expect(query.alertdialog.maybe()).toBeNull();
   });
 
-  it('shows and hides the dismiss as the prop changes while open', () => {
-    const { rerender } = render(<Verify />);
-    expect(screen.queryByRole('button', { name: 'Close' })).not.toBeInTheDocument();
+  it('shows and hides the dismiss as the prop changes while open', async () => {
+    const { rerender } = await render(<Verify />);
+    expect(query.button.maybe('Close')).toBeNull();
 
-    rerender(<Verify showCloseButton />);
-    expect(screen.getByRole('button', { name: 'Close' })).toBeInTheDocument();
+    await rerender(<Verify showCloseButton />);
+    expect(query.button('Close')).toBeInTheDocument();
 
-    rerender(<Verify showCloseButton={false} />);
-    expect(screen.queryByRole('button', { name: 'Close' })).not.toBeInTheDocument();
+    await rerender(<Verify showCloseButton={false} />);
+    expect(query.button.maybe('Close')).toBeNull();
   });
 
-  it('hides the card header dismiss in a plain dialog that opts out', () => {
-    render(
+  it('hides the card header dismiss in a plain dialog that opts out', async () => {
+    await render(
       <Dialog.Root
         defaultOpen
         showCloseButton={false}
@@ -425,12 +415,12 @@ describe('showCloseButton', () => {
       </Dialog.Root>,
     );
 
-    expect(screen.queryByRole('button', { name: 'Close' })).not.toBeInTheDocument();
+    expect(query.button.maybe('Close')).toBeNull();
   });
 
   it('does not warn about Dialog.CloseButton in an alert dialog that opts in', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-    render(
+    await render(
       <Dialog.Root
         defaultOpen
         role='alertdialog'

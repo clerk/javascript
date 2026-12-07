@@ -1,14 +1,13 @@
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import { cleanup } from '@testing-library/react';
 import { createRef } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { axe } from '../test-utils/axe';
+import { advance, expectAccessible, focus, hover, press, query, render, waitFor } from '../../__tests__/testing';
 import { Tooltip } from './index';
 
 afterEach(() => cleanup());
 
-function renderTooltip(props: Partial<React.ComponentProps<typeof Tooltip.Root>> = {}) {
+async function renderTooltip(props: Partial<React.ComponentProps<typeof Tooltip.Root>> = {}) {
   return render(
     <Tooltip.Root
       delay={0}
@@ -25,75 +24,68 @@ function renderTooltip(props: Partial<React.ComponentProps<typeof Tooltip.Root>>
 describe('Tooltip', () => {
   describe('open/close', () => {
     it('opens on hover', async () => {
-      const user = userEvent.setup();
-      renderTooltip();
+      await renderTooltip();
 
-      const trigger = screen.getByRole('button', { name: 'Hover me' });
-      await user.hover(trigger);
+      const trigger = query.button('Hover me');
+      await hover(trigger);
 
       expect(document.querySelector('[data-testid="tooltip-popup"]')).toBeInTheDocument();
     });
 
     it('closes on unhover', async () => {
-      const user = userEvent.setup();
-      renderTooltip();
+      await renderTooltip();
 
-      const trigger = screen.getByRole('button', { name: 'Hover me' });
-      await user.hover(trigger);
+      const trigger = query.button('Hover me');
+      await hover(trigger);
 
       expect(document.querySelector('[data-testid="tooltip-popup"]')).toBeInTheDocument();
 
-      await user.unhover(trigger);
+      await hover(document.body);
 
-      const triggerEl = screen.getByRole('button', { name: 'Hover me' });
+      const triggerEl = query.button('Hover me');
       expect(triggerEl).toHaveAttribute('data-closed', '');
     });
 
     it('opens on focus', async () => {
-      renderTooltip();
+      await renderTooltip();
 
-      const trigger = screen.getByRole('button', { name: 'Hover me' });
-      await act(() => {
-        trigger.focus();
-      });
+      const trigger = query.button('Hover me');
+      await focus(trigger);
 
       expect(document.querySelector('[data-testid="tooltip-popup"]')).toBeInTheDocument();
     });
 
     it('closes on Escape', async () => {
-      const user = userEvent.setup();
-      renderTooltip({ defaultOpen: true });
+      await renderTooltip({ defaultOpen: true });
 
-      await user.keyboard('{Escape}');
+      await press.Escape();
 
-      const trigger = screen.getByRole('button', { name: 'Hover me' });
+      const trigger = query.button('Hover me');
       expect(trigger).toHaveAttribute('data-closed', '');
     });
 
     it('calls onOpenChange when toggled', async () => {
       const onOpenChange = vi.fn();
-      const user = userEvent.setup();
-      renderTooltip({ onOpenChange });
+      await renderTooltip({ onOpenChange });
 
-      const trigger = screen.getByRole('button', { name: 'Hover me' });
-      await user.hover(trigger);
+      const trigger = query.button('Hover me');
+      await hover(trigger);
 
       expect(onOpenChange).toHaveBeenCalledWith(true);
     });
   });
 
   describe('controlled open', () => {
-    it('respects controlled open prop', () => {
-      renderTooltip({ open: true });
+    it('respects controlled open prop', async () => {
+      await renderTooltip({ open: true });
 
       expect(document.querySelector('[data-testid="tooltip-positioner"]')).toBeInTheDocument();
     });
 
     it('does not open when controlled open is false', async () => {
-      const user = userEvent.setup();
-      renderTooltip({ open: false });
+      await renderTooltip({ open: false });
 
-      await user.hover(screen.getByRole('button', { name: 'Hover me' }));
+      await hover(query.button('Hover me'));
 
       expect(document.querySelector('[data-testid="tooltip-positioner"]')).not.toBeInTheDocument();
     });
@@ -101,11 +93,10 @@ describe('Tooltip', () => {
 
   describe('ARIA attributes', () => {
     it('trigger has tooltip role association', async () => {
-      const user = userEvent.setup();
-      renderTooltip();
+      await renderTooltip();
 
-      const trigger = screen.getByRole('button', { name: 'Hover me' });
-      await user.hover(trigger);
+      const trigger = query.button('Hover me');
+      await hover(trigger);
 
       // aria-describedby must reference the tooltip positioner's id
       const positioner = document.querySelector('[data-testid="tooltip-positioner"]');
@@ -116,20 +107,18 @@ describe('Tooltip', () => {
     });
 
     it('tooltip content has role=tooltip', async () => {
-      const user = userEvent.setup();
-      renderTooltip();
+      await renderTooltip();
 
-      await user.hover(screen.getByRole('button', { name: 'Hover me' }));
+      await hover(query.button('Hover me'));
 
-      expect(screen.getByRole('tooltip')).toBeInTheDocument();
+      expect(query.tooltip()).toBeInTheDocument();
     });
 
     it('focus stays on trigger when tooltip is open', async () => {
-      const user = userEvent.setup();
-      renderTooltip();
+      await renderTooltip();
 
-      const trigger = screen.getByRole('button', { name: 'Hover me' });
-      await user.hover(trigger);
+      const trigger = query.button('Hover me');
+      await hover(trigger);
 
       expect(document.querySelector('[data-testid="tooltip-popup"]')).toBeInTheDocument();
       // Tooltip must not steal focus — active element should not be inside the tooltip
@@ -138,8 +127,7 @@ describe('Tooltip', () => {
     });
 
     it('keeps trigger/positioner aria-describedby intact when a custom id is passed to the positioner', async () => {
-      const user = userEvent.setup();
-      render(
+      await render(
         <Tooltip.Root delay={0}>
           <Tooltip.Trigger>Hover me</Tooltip.Trigger>
           <Tooltip.Positioner
@@ -151,8 +139,8 @@ describe('Tooltip', () => {
         </Tooltip.Root>,
       );
 
-      const trigger = screen.getByRole('button', { name: 'Hover me' });
-      await user.hover(trigger);
+      const trigger = query.button('Hover me');
+      await hover(trigger);
 
       const positioner = document.querySelector('[data-testid="tooltip-positioner"]');
       expect(positioner).toBeInTheDocument();
@@ -165,26 +153,24 @@ describe('Tooltip', () => {
   });
 
   describe('animation lifecycle', () => {
-    it('positioner is not rendered when closed', () => {
-      renderTooltip();
+    it('positioner is not rendered when closed', async () => {
+      await renderTooltip();
       expect(document.querySelector('[data-testid="tooltip-positioner"]')).not.toBeInTheDocument();
     });
 
     it('applies data-open on popup when open', async () => {
-      const user = userEvent.setup();
-      renderTooltip();
+      await renderTooltip();
 
-      await user.hover(screen.getByRole('button', { name: 'Hover me' }));
+      await hover(query.button('Hover me'));
 
       const popup = document.querySelector('[data-testid="tooltip-popup"]');
       expect(popup).toHaveAttribute('data-open', '');
     });
 
     it('positioner has data-side', async () => {
-      const user = userEvent.setup();
-      renderTooltip();
+      await renderTooltip();
 
-      await user.hover(screen.getByRole('button', { name: 'Hover me' }));
+      await hover(query.button('Hover me'));
 
       const positioner = document.querySelector('[data-testid="tooltip-positioner"]');
       expect(positioner).toHaveAttribute('data-side');
@@ -192,15 +178,15 @@ describe('Tooltip', () => {
   });
 
   describe('placement', () => {
-    it('accepts custom placement', () => {
-      renderTooltip({ defaultOpen: true, placement: 'bottom-end' });
+    it('accepts custom placement', async () => {
+      await renderTooltip({ defaultOpen: true, placement: 'bottom-end' });
 
       const positioner = document.querySelector('[data-testid="tooltip-positioner"]');
       expect(positioner).toHaveAttribute('data-side', 'bottom');
     });
 
-    it('defaults to top placement', () => {
-      renderTooltip({ defaultOpen: true });
+    it('defaults to top placement', async () => {
+      await renderTooltip({ defaultOpen: true });
 
       const positioner = document.querySelector('[data-testid="tooltip-positioner"]');
       expect(positioner).toHaveAttribute('data-side', 'top');
@@ -209,53 +195,51 @@ describe('Tooltip', () => {
 
   describe('trigger state attributes', () => {
     it('trigger has data-open when tooltip is visible', async () => {
-      const user = userEvent.setup();
-      renderTooltip();
+      await renderTooltip();
 
-      const trigger = screen.getByRole('button', { name: 'Hover me' });
-      await user.hover(trigger);
+      const trigger = query.button('Hover me');
+      await hover(trigger);
 
       expect(trigger).toHaveAttribute('data-open', '');
     });
 
-    it('trigger has data-closed when tooltip is hidden', () => {
-      renderTooltip();
+    it('trigger has data-closed when tooltip is hidden', async () => {
+      await renderTooltip();
 
-      const trigger = screen.getByRole('button', { name: 'Hover me' });
+      const trigger = query.button('Hover me');
       expect(trigger).toHaveAttribute('data-closed', '');
     });
   });
 
   describe('content rendering', () => {
     it('renders children content when open', async () => {
-      const user = userEvent.setup();
-      renderTooltip();
+      await renderTooltip();
 
-      await user.hover(screen.getByRole('button', { name: 'Hover me' }));
+      await hover(query.button('Hover me'));
 
-      expect(screen.getByText('Tooltip content')).toBeInTheDocument();
+      expect(query.text('Tooltip content')).toBeInTheDocument();
     });
 
-    it('does not render content when closed', () => {
-      renderTooltip();
-      expect(screen.queryByText('Tooltip content')).not.toBeInTheDocument();
+    it('does not render content when closed', async () => {
+      await renderTooltip();
+      expect(query.text.maybe('Tooltip content')).toBeNull();
     });
   });
 
   describe('accessibility (axe)', () => {
     it('has no violations when closed', async () => {
-      const { container } = renderTooltip();
-      expect(await axe(container)).toHaveNoViolations();
+      const { container } = await renderTooltip();
+      await expectAccessible(container);
     });
 
     it('has no violations when open', async () => {
-      renderTooltip({ defaultOpen: true });
-      expect(await axe(document.body, { rules: { region: { enabled: false } } })).toHaveNoViolations();
+      await renderTooltip({ defaultOpen: true });
+      await expectAccessible(document.body);
     });
   });
 
   describe('Tooltip.Group', () => {
-    function renderTooltipGroup() {
+    async function renderTooltipGroup() {
       return render(
         <Tooltip.Group delay={{ open: 0, close: 0 }}>
           <Tooltip.Root delay={0}>
@@ -274,53 +258,50 @@ describe('Tooltip', () => {
       );
     }
 
-    it('renders grouped tooltips', () => {
-      renderTooltipGroup();
+    it('renders grouped tooltips', async () => {
+      await renderTooltipGroup();
 
-      expect(screen.getByRole('button', { name: 'Button A' })).toBeInTheDocument();
-      expect(screen.getByRole('button', { name: 'Button B' })).toBeInTheDocument();
+      expect(query.button('Button A')).toBeInTheDocument();
+      expect(query.button('Button B')).toBeInTheDocument();
     });
 
     it('opens tooltip within a group on hover', async () => {
-      const user = userEvent.setup();
-      renderTooltipGroup();
+      await renderTooltipGroup();
 
-      const triggerA = screen.getByRole('button', { name: 'Button A' });
-      await user.hover(triggerA);
+      const triggerA = query.button('Button A');
+      await hover(triggerA);
 
       await waitFor(() => {
-        expect(screen.getByText('Tooltip A')).toBeInTheDocument();
+        expect(query.text('Tooltip A')).toBeInTheDocument();
       });
     });
 
     it('switches between grouped tooltips without full delay', async () => {
-      const user = userEvent.setup();
-      renderTooltipGroup();
+      await renderTooltipGroup();
 
-      const triggerA = screen.getByRole('button', { name: 'Button A' });
-      const triggerB = screen.getByRole('button', { name: 'Button B' });
+      const triggerA = query.button('Button A');
+      const triggerB = query.button('Button B');
 
       // Open first tooltip (wait for it to appear)
-      await user.hover(triggerA);
+      await hover(triggerA);
       await waitFor(() => {
-        expect(screen.getByText('Tooltip A')).toBeInTheDocument();
+        expect(query.text('Tooltip A')).toBeInTheDocument();
       });
 
       // Move to second tooltip — group instant phase should show it quickly
-      await user.unhover(triggerA);
-      await user.hover(triggerB);
+      await hover(triggerB);
 
       await waitFor(() => {
-        expect(screen.getByText('Tooltip B')).toBeInTheDocument();
+        expect(query.text('Tooltip B')).toBeInTheDocument();
       });
 
       // First tooltip should no longer be visible
-      expect(screen.queryByText('Tooltip A')).not.toBeInTheDocument();
+      expect(query.text.maybe('Tooltip A')).toBeNull();
     });
 
-    it('applies the group delay to its members and switches between them instantly', () => {
+    it('applies the group delay to its members and switches between them instantly', async () => {
       vi.useFakeTimers();
-      render(
+      await render(
         <Tooltip.Group delay={{ open: 500, close: 0 }}>
           <Tooltip.Root>
             <Tooltip.Trigger>Button A</Tooltip.Trigger>
@@ -338,23 +319,16 @@ describe('Tooltip', () => {
       );
 
       try {
-        fireEvent.mouseEnter(screen.getByRole('button', { name: 'Button A' }));
-        act(() => {
-          vi.advanceTimersByTime(499);
-        });
-        expect(screen.queryByText('Tooltip A')).not.toBeInTheDocument();
-        act(() => {
-          vi.advanceTimersByTime(1);
-        });
-        expect(screen.getByText('Tooltip A')).toBeInTheDocument();
+        await hover(query.button('Button A'));
+        await advance(499);
+        expect(query.text.maybe('Tooltip A')).toBeNull();
+        await advance(1);
+        expect(query.text('Tooltip A')).toBeInTheDocument();
 
-        fireEvent.mouseLeave(screen.getByRole('button', { name: 'Button A' }));
-        fireEvent.mouseEnter(screen.getByRole('button', { name: 'Button B' }));
-        act(() => {
-          vi.advanceTimersByTime(1);
-        });
-        expect(screen.getByText('Tooltip B')).toBeInTheDocument();
-        expect(screen.queryByText('Tooltip A')).not.toBeInTheDocument();
+        await hover(query.button('Button B'));
+        await advance(1);
+        expect(query.text('Tooltip B')).toBeInTheDocument();
+        expect(query.text.maybe('Tooltip A')).toBeNull();
       } finally {
         vi.useRealTimers();
       }
@@ -362,9 +336,9 @@ describe('Tooltip', () => {
   });
 
   describe('Arrow ref', () => {
-    it('merges a consumer ref with the internal arrow ref', () => {
+    it('merges a consumer ref with the internal arrow ref', async () => {
       const ref = createRef<SVGSVGElement>();
-      render(
+      await render(
         <Tooltip.Root defaultOpen>
           <Tooltip.Trigger>Hover me</Tooltip.Trigger>
           <Tooltip.Positioner>

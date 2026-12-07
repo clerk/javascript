@@ -1,8 +1,8 @@
-import { render, screen, waitFor } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import { screen } from '@testing-library/react';
 import React from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
+import { click, paste, press, query, render, type, waitFor } from '../../__tests__/testing';
 import { Field } from '../field';
 import { PhoneInput } from './phone-input';
 
@@ -14,58 +14,54 @@ const labels = {
 
 describe('Mosaic PhoneInput', () => {
   it('opens the country picker from the keyboard and restores focus when dismissed', async () => {
-    const user = userEvent.setup();
-    render(
+    await render(
       <PhoneInput
         {...labels}
         aria-label='Phone number'
       />,
     );
-    const trigger = screen.getByRole('button', { name: 'Country, United States' });
+    const trigger = query.button('Country, United States');
 
-    await user.tab();
+    await press.Tab();
     expect(trigger).toHaveFocus();
     expect(trigger).toHaveTextContent('🇺🇸');
-    await user.keyboard('{Enter}');
-    await waitFor(() => expect(screen.getByRole('combobox', { name: 'Search countries' })).toHaveFocus());
-    await user.keyboard('{Escape}');
+    await press.Enter();
+    await waitFor(() => expect(query.combobox('Search countries')).toHaveFocus());
+    await press.Escape();
 
     await waitFor(() => expect(trigger).toHaveFocus());
     expect(trigger).toHaveAttribute('aria-expanded', 'false');
   });
 
   it('focuses the country search when opened with a pointer', async () => {
-    const user = userEvent.setup();
-    render(
+    await render(
       <PhoneInput
         {...labels}
         aria-label='Phone number'
       />,
     );
 
-    await user.click(screen.getByRole('button', { name: 'Country, United States' }));
+    await click(query.button('Country, United States'));
 
-    await waitFor(() => expect(screen.getByRole('combobox', { name: 'Search countries' })).toHaveFocus());
+    await waitFor(() => expect(query.combobox('Search countries')).toHaveFocus());
   });
 
   it('shows Search as the default country search placeholder', async () => {
-    const user = userEvent.setup();
-    render(
+    await render(
       <PhoneInput
         {...labels}
         aria-label='Phone number'
       />,
     );
 
-    await user.click(screen.getByRole('button', { name: 'Country, United States' }));
+    await click(query.button('Country, United States'));
 
-    expect(screen.getByRole('dialog', { name: 'Choose a country' })).toBeInTheDocument();
-    expect(screen.getByRole('combobox', { name: 'Search countries' })).toHaveAttribute('placeholder', 'Search');
+    expect(query.dialog('Choose a country')).toBeInTheDocument();
+    expect(query.combobox('Search countries')).toHaveAttribute('placeholder', 'Search');
   });
 
   it('uses custom accessible names for the country trigger, popup, and search', async () => {
-    const user = userEvent.setup();
-    render(
+    await render(
       <PhoneInput
         aria-label='Phone number'
         countryTriggerLabel='{country} selected'
@@ -74,18 +70,18 @@ describe('Mosaic PhoneInput', () => {
       />,
     );
 
-    await user.click(screen.getByRole('button', { name: 'United States selected' }));
+    await click(query.button('United States selected'));
 
-    expect(screen.getByRole('dialog', { name: 'Pick a region' })).toBeInTheDocument();
-    await user.type(screen.getByRole('combobox', { name: 'Filter regions' }), 'Greece');
-    await user.keyboard('{ArrowDown}{Enter}');
+    expect(query.dialog('Pick a region')).toBeInTheDocument();
+    await type('Greece', query.combobox('Filter regions'));
+    await press.ArrowDown();
+    await press.Enter();
 
-    expect(screen.getByRole('button', { name: 'Greece selected' })).toBeInTheDocument();
+    expect(query.button('Greece selected')).toBeInTheDocument();
   });
 
   it('uses a custom country search placeholder', async () => {
-    const user = userEvent.setup();
-    render(
+    await render(
       <PhoneInput
         {...labels}
         aria-label='Phone number'
@@ -93,35 +89,35 @@ describe('Mosaic PhoneInput', () => {
       />,
     );
 
-    await user.click(screen.getByRole('button', { name: 'Country, United States' }));
+    await click(query.button('Country, United States'));
 
-    expect(screen.getByRole('combobox', { name: 'Search countries' })).toHaveAttribute('placeholder', 'Find a country');
+    expect(query.combobox('Search countries')).toHaveAttribute('placeholder', 'Find a country');
   });
 
-  it('forwards object refs and clears them on unmount', () => {
+  it('forwards object refs and clears them on unmount', async () => {
     const ref = React.createRef<HTMLInputElement>();
-    const { unmount } = render(
+    const { unmount } = await render(
       <PhoneInput
         {...labels}
         ref={ref}
         aria-label='Phone number'
       />,
     );
-    expect(ref.current).toBe(screen.getByRole('textbox'));
+    expect(ref.current).toBe(query.textbox());
     unmount();
     expect(ref.current).toBeNull();
   });
 
-  it('forwards callback refs and clears them on unmount', () => {
+  it('forwards callback refs and clears them on unmount', async () => {
     const ref = vi.fn();
-    const { unmount } = render(
+    const { unmount } = await render(
       <PhoneInput
         {...labels}
         ref={ref}
         aria-label='Phone number'
       />,
     );
-    expect(ref).toHaveBeenLastCalledWith(screen.getByRole('textbox'));
+    expect(ref).toHaveBeenLastCalledWith(query.textbox());
     unmount();
     expect(ref).toHaveBeenLastCalledWith(null);
   });
@@ -129,48 +125,46 @@ describe('Mosaic PhoneInput', () => {
   it.each(['sm', 'md', 'lg'] as const)(
     'opens and dismisses the country picker with Space for a %s input',
     async size => {
-      const user = userEvent.setup();
-      render(
+      await render(
         <PhoneInput
           {...labels}
           size={size}
           aria-label='Phone number'
         />,
       );
-      const trigger = screen.getByRole('button', { name: 'Country, United States' });
+      const trigger = query.button('Country, United States');
 
-      await user.tab();
+      await press.Tab();
       expect(trigger).toHaveFocus();
-      await user.keyboard(' ');
-      await waitFor(() => expect(screen.getByRole('combobox', { name: 'Search countries' })).toHaveFocus());
-      await user.keyboard('{Escape}');
+      await press.Space();
+      await waitFor(() => expect(query.combobox('Search countries')).toHaveFocus());
+      await press.Escape();
 
       await waitFor(() => expect(trigger).toHaveFocus());
       expect(trigger).toHaveAttribute('aria-expanded', 'false');
     },
   );
-  it('renders a telephone input with the default country and calling code', () => {
-    render(
+  it('renders a telephone input with the default country and calling code', async () => {
+    await render(
       <PhoneInput
         {...labels}
         aria-label='Phone number'
       />,
     );
 
-    const input = screen.getByRole('textbox', { name: 'Phone number' });
+    const input = query.textbox('Phone number');
     expect(input).toHaveAttribute('type', 'tel');
     expect(input).toHaveAttribute('autocomplete', 'tel-national');
-    const countryTrigger = screen.getByRole('button', { name: 'Country, United States' });
+    const countryTrigger = query.button('Country, United States');
     expect(countryTrigger).toBeInTheDocument();
-    expect(screen.queryByText('us')).not.toBeInTheDocument();
+    expect(query.text.maybe('us')).toBeNull();
     expect(document.querySelector('.cl-phone-input-divider')).toHaveAttribute('aria-hidden', 'true');
-    expect(screen.getByText('+1')).toBeInTheDocument();
+    expect(query.text('+1')).toBeInTheDocument();
   });
 
   it('starts on the given default country and dials the number with its code', async () => {
-    const user = userEvent.setup();
     const onValueChange = vi.fn();
-    render(
+    await render(
       <PhoneInput
         {...labels}
         defaultCountry='de'
@@ -179,16 +173,16 @@ describe('Mosaic PhoneInput', () => {
       />,
     );
 
-    expect(screen.getByRole('button', { name: 'Country, Germany' })).toBeInTheDocument();
-    expect(screen.getByText('+49')).toBeInTheDocument();
+    expect(query.button('Country, Germany')).toBeInTheDocument();
+    expect(query.text('+49')).toBeInTheDocument();
 
-    await user.type(screen.getByRole('textbox', { name: 'Phone number' }), '15123456789');
+    await type('15123456789', query.textbox('Phone number'));
 
     expect(onValueChange).toHaveBeenLastCalledWith('+4915123456789');
   });
 
-  it('prefers the number it is given over the default country', () => {
-    render(
+  it('prefers the number it is given over the default country', async () => {
+    await render(
       <PhoneInput
         {...labels}
         defaultCountry='de'
@@ -197,13 +191,12 @@ describe('Mosaic PhoneInput', () => {
       />,
     );
 
-    expect(screen.getByRole('button', { name: 'Country, United States' })).toBeInTheDocument();
+    expect(query.button('Country, United States')).toBeInTheDocument();
   });
 
   it('emits an E.164 value while displaying the national number', async () => {
-    const user = userEvent.setup();
     const onValueChange = vi.fn();
-    render(
+    await render(
       <PhoneInput
         {...labels}
         aria-label='Phone number'
@@ -211,17 +204,16 @@ describe('Mosaic PhoneInput', () => {
       />,
     );
 
-    await user.type(screen.getByRole('textbox', { name: 'Phone number' }), '202 555 0123');
+    await type('202 555 0123', query.textbox('Phone number'));
 
-    expect(screen.getByRole('textbox', { name: 'Phone number' })).toHaveValue('(202) 555-0123');
+    expect(query.textbox('Phone number')).toHaveValue('(202) 555-0123');
     expect(onValueChange).toHaveBeenLastCalledWith('+12025550123');
   });
 
   it('searches countries, preserves the number, and returns focus after selection', async () => {
-    const user = userEvent.setup();
     const onValueChange = vi.fn();
     const onCountryChange = vi.fn();
-    render(
+    await render(
       <PhoneInput
         {...labels}
         aria-label='Phone number'
@@ -231,156 +223,151 @@ describe('Mosaic PhoneInput', () => {
       />,
     );
 
-    await user.click(screen.getByRole('button', { name: 'Country, United States' }));
-    const searchInput = screen.getByRole('combobox', { name: 'Search countries' });
-    await user.type(searchInput, 'Greece');
-    expect(screen.getByRole('option', { name: /Greece/ })).toBeInTheDocument();
-    await user.keyboard('{ArrowDown}{Enter}');
+    await click(query.button('Country, United States'));
+    const searchInput = query.combobox('Search countries');
+    await type('Greece', searchInput);
+    expect(query.option(/Greece/)).toBeInTheDocument();
+    await press.ArrowDown();
+    await press.Enter();
 
-    expect(screen.getByRole('button', { name: 'Country, Greece' })).toBeInTheDocument();
-    expect(screen.getByText('+30')).toBeInTheDocument();
+    expect(query.button('Country, Greece')).toBeInTheDocument();
+    expect(query.text('+30')).toBeInTheDocument();
     expect(onCountryChange).toHaveBeenCalledWith('gr');
     expect(onValueChange).toHaveBeenLastCalledWith('+302025550123');
-    expect(screen.getByRole('textbox', { name: 'Phone number' })).toHaveFocus();
+    expect(query.textbox('Phone number')).toHaveFocus();
   });
 
   it('links the country search to its list and active item through selection', async () => {
-    const user = userEvent.setup();
-    render(
+    await render(
       <PhoneInput
         {...labels}
         aria-label='Phone number'
       />,
     );
 
-    await user.click(screen.getByRole('button', { name: 'Country, United States' }));
-    const searchInput = screen.getByRole('combobox', { name: 'Search countries' });
-    const list = screen.getByRole('listbox');
-    const item = screen.getByRole('option', { name: /United Kingdom/ });
+    await click(query.button('Country, United States'));
+    const searchInput = query.combobox('Search countries');
+    const list = query.listbox();
+    const item = query.option(/United Kingdom/);
     expect(list.id).toBeTruthy();
     expect(searchInput).toHaveAttribute('aria-controls', list.id);
 
-    await user.keyboard('{ArrowDown}');
+    await press.ArrowDown();
     expect(item.id).toBeTruthy();
     expect(searchInput).toHaveAttribute('aria-activedescendant', item.id);
 
-    await user.keyboard('{Enter}');
-    expect(screen.getByRole('button', { name: 'Country, United Kingdom' })).toBeInTheDocument();
-    expect(screen.getByRole('textbox', { name: 'Phone number' })).toHaveFocus();
+    await press.Enter();
+    expect(query.button('Country, United Kingdom')).toBeInTheDocument();
+    expect(query.textbox('Phone number')).toHaveFocus();
   });
 
   it('clears the country search when the popup is dismissed', async () => {
-    const user = userEvent.setup();
-    render(
+    await render(
       <PhoneInput
         {...labels}
         aria-label='Phone number'
       />,
     );
 
-    await user.click(screen.getByRole('button', { name: 'Country, United States' }));
-    await user.type(screen.getByRole('combobox', { name: 'Search countries' }), 'Greece');
-    await user.keyboard('{Escape}');
-    await waitFor(() => expect(screen.queryByRole('combobox', { name: 'Search countries' })).not.toBeInTheDocument());
-    await user.click(screen.getByRole('button', { name: 'Country, United States' }));
+    await click(query.button('Country, United States'));
+    await type('Greece', query.combobox('Search countries'));
+    await press.Escape();
+    await waitFor(() => expect(query.combobox.maybe('Search countries')).toBeNull());
+    await click(query.button('Country, United States'));
 
-    expect(screen.getByRole('combobox', { name: 'Search countries' })).toHaveValue('');
+    expect(query.combobox('Search countries')).toHaveValue('');
   });
 
   it('focuses the search when clicking its row after dismissing and reopening', async () => {
-    const user = userEvent.setup();
-    render(
+    await render(
       <PhoneInput
         {...labels}
         aria-label='Phone number'
       />,
     );
 
-    await user.click(screen.getByRole('button', { name: 'Country, United States' }));
-    await user.keyboard('{Escape}');
-    await waitFor(() => expect(screen.queryByRole('combobox', { name: 'Search countries' })).not.toBeInTheDocument());
-    await user.click(screen.getByRole('button', { name: 'Country, United States' }));
+    await click(query.button('Country, United States'));
+    await press.Escape();
+    await waitFor(() => expect(query.combobox.maybe('Search countries')).toBeNull());
+    await click(query.button('Country, United States'));
 
-    const searchInput = screen.getByRole('combobox', { name: 'Search countries' });
+    const searchInput = query.combobox('Search countries');
     const searchRow = searchInput.closest('.cl-phone-input-country-search');
     if (!searchRow) {
       throw new Error('Country search row missing');
     }
     searchInput.blur();
-    await user.click(searchRow);
+    await click(searchRow);
 
     expect(searchInput).toHaveFocus();
   });
 
   it('focuses the phone input when clicking its group after the search is dismissed', async () => {
-    const user = userEvent.setup();
-    render(
+    await render(
       <PhoneInput
         {...labels}
         aria-label='Phone number'
       />,
     );
-    const phoneInput = screen.getByRole('textbox', { name: 'Phone number' });
+    const phoneInput = query.textbox('Phone number');
     const phoneGroup = phoneInput.closest('.cl-phone-input');
     if (!phoneGroup) {
       throw new Error('Phone input group missing');
     }
 
-    await user.click(screen.getByRole('button', { name: 'Country, United States' }));
-    await user.keyboard('{Escape}');
-    await waitFor(() => expect(screen.queryByRole('combobox', { name: 'Search countries' })).not.toBeInTheDocument());
-    await user.click(phoneGroup);
+    await click(query.button('Country, United States'));
+    await press.Escape();
+    await waitFor(() => expect(query.combobox.maybe('Search countries')).toBeNull());
+    await click(phoneGroup);
 
     expect(phoneInput).toHaveFocus();
   });
 
   it('clears the country search after a country is chosen', async () => {
-    const user = userEvent.setup();
-    render(
+    await render(
       <PhoneInput
         {...labels}
         aria-label='Phone number'
       />,
     );
 
-    await user.click(screen.getByRole('button', { name: 'Country, United States' }));
-    await user.type(screen.getByRole('combobox', { name: 'Search countries' }), 'Greece');
-    await user.keyboard('{ArrowDown}{Enter}');
-    await user.click(screen.getByRole('button', { name: 'Country, Greece' }));
+    await click(query.button('Country, United States'));
+    await type('Greece', query.combobox('Search countries'));
+    await press.ArrowDown();
+    await press.Enter();
+    await click(query.button('Country, Greece'));
 
-    expect(screen.getByRole('combobox', { name: 'Search countries' })).toHaveValue('');
+    expect(query.combobox('Search countries')).toHaveValue('');
   });
 
   it('renders the country list inside the popup', async () => {
-    const user = userEvent.setup();
-    render(
+    await render(
       <PhoneInput
         {...labels}
         aria-label='Phone number'
       />,
     );
 
-    await user.click(screen.getByRole('button', { name: 'Country, United States' }));
+    await click(query.button('Country, United States'));
 
     const popup = document.querySelector('.cl-phone-input-popup');
-    const list = screen.getByRole('listbox');
+    const list = query.listbox();
     expect(popup).toBeInTheDocument();
     expect(popup).toContainElement(list);
   });
 
   it('builds each country item from the combobox item parts', async () => {
-    const user = userEvent.setup();
-    render(
+    await render(
       <PhoneInput
         {...labels}
         aria-label='Phone number'
       />,
     );
 
-    await user.click(screen.getByRole('button', { name: 'Country, United States' }));
-    await user.type(screen.getByRole('combobox', { name: 'Search countries' }), 'Algeria');
+    await click(query.button('Country, United States'));
+    await type('Algeria', query.combobox('Search countries'));
 
-    const item = await screen.findByRole('option', { name: /Algeria/ });
+    const item = await query.option.wait(/Algeria/);
     expect(item).toHaveClass('cl-combobox-item', 'cl-phone-input-country-item');
     expect(item.querySelector('.cl-combobox-item-media')).toHaveTextContent('🇩🇿');
     expect(item.querySelector('.cl-combobox-item-label')).toHaveTextContent('Algeria');
@@ -389,24 +376,22 @@ describe('Mosaic PhoneInput', () => {
 
   it('keeps the country search in its own Field scope', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-    const user = userEvent.setup();
-    render(
+    await render(
       <Field.Root>
         <Field.Label>Phone number</Field.Label>
         <PhoneInput {...labels} />
       </Field.Root>,
     );
 
-    await user.click(screen.getByRole('button', { name: 'Country, United States' }));
+    await click(query.button('Country, United States'));
 
-    expect(screen.getByRole('combobox', { name: 'Search countries' })).toBeInTheDocument();
+    expect(query.combobox('Search countries')).toBeInTheDocument();
     expect(warn).not.toHaveBeenCalledWith(expect.stringContaining('supports a single form control'));
   });
 
   it('parses a pasted international number', async () => {
-    const user = userEvent.setup();
     const onValueChange = vi.fn();
-    render(
+    await render(
       <PhoneInput
         {...labels}
         aria-label='Phone number'
@@ -414,18 +399,17 @@ describe('Mosaic PhoneInput', () => {
       />,
     );
 
-    const input = screen.getByRole('textbox', { name: 'Phone number' });
-    await user.click(input);
-    await user.paste('+30 690 123 4567');
+    const input = query.textbox('Phone number');
+    await click(input);
+    await paste('+30 690 123 4567');
 
-    expect(screen.getByRole('button', { name: 'Country, Greece' })).toBeInTheDocument();
+    expect(query.button('Country, Greece')).toBeInTheDocument();
     expect(input).toHaveValue('690 1234567');
     expect(onValueChange).toHaveBeenLastCalledWith('+306901234567');
   });
 
   it('keeps the caret after a digit inserted mid-number', async () => {
-    const user = userEvent.setup();
-    render(
+    await render(
       <PhoneInput
         {...labels}
         aria-label='Phone number'
@@ -434,18 +418,17 @@ describe('Mosaic PhoneInput', () => {
     );
 
     const input = screen.getByRole<HTMLInputElement>('textbox', { name: 'Phone number' });
-    await user.click(input);
+    await click(input);
     input.setSelectionRange(1, 1);
-    await user.keyboard('9');
+    await press('9');
 
     expect(input).toHaveValue('(920) 255-5012');
     expect(input.selectionStart).toBe(2);
   });
 
   it('stores only the digits it displays', async () => {
-    const user = userEvent.setup();
     const onValueChange = vi.fn();
-    render(
+    await render(
       <PhoneInput
         {...labels}
         aria-label='Phone number'
@@ -453,17 +436,16 @@ describe('Mosaic PhoneInput', () => {
       />,
     );
 
-    const input = screen.getByRole('textbox', { name: 'Phone number' });
-    await user.type(input, '2025550123456789');
+    const input = query.textbox('Phone number');
+    await type('2025550123456789', input);
 
     expect(input).toHaveValue('(202) 555-01234567');
     expect(onValueChange).toHaveBeenLastCalledWith('+120255501234567');
   });
 
   it('caps a number without a pattern at the E.164 length', async () => {
-    const user = userEvent.setup();
     const onValueChange = vi.fn();
-    render(
+    await render(
       <PhoneInput
         {...labels}
         aria-label='Phone number'
@@ -472,15 +454,14 @@ describe('Mosaic PhoneInput', () => {
       />,
     );
 
-    const input = screen.getByRole('textbox', { name: 'Phone number' });
-    await user.type(input, '1234567890123456');
+    const input = query.textbox('Phone number');
+    await type('1234567890123456', input);
 
     expect(input).toHaveValue('1234567890123');
     expect(onValueChange).toHaveBeenLastCalledWith('+931234567890123');
   });
 
   it('keeps a chosen country that shares its calling code while a controlled number is typed', async () => {
-    const user = userEvent.setup();
     function ControlledPhoneInput() {
       const [value, setValue] = React.useState('');
       return (
@@ -493,15 +474,15 @@ describe('Mosaic PhoneInput', () => {
         />
       );
     }
-    render(<ControlledPhoneInput />);
+    await render(<ControlledPhoneInput />);
 
-    await user.type(screen.getByRole('textbox', { name: 'Phone number' }), '6045');
+    await type('6045', query.textbox('Phone number'));
 
-    expect(screen.getByRole('button', { name: 'Country, Canada' })).toBeInTheDocument();
+    expect(query.button('Country, Canada')).toBeInTheDocument();
   });
 
-  it('follows an outside value from another calling code', () => {
-    const { rerender } = render(
+  it('follows an outside value from another calling code', async () => {
+    const { rerender } = await render(
       <PhoneInput
         {...labels}
         aria-label='Phone number'
@@ -509,7 +490,7 @@ describe('Mosaic PhoneInput', () => {
       />,
     );
 
-    rerender(
+    await rerender(
       <PhoneInput
         {...labels}
         aria-label='Phone number'
@@ -517,12 +498,12 @@ describe('Mosaic PhoneInput', () => {
       />,
     );
 
-    expect(screen.getByRole('button', { name: 'Country, Greece' })).toBeInTheDocument();
-    expect(screen.getByRole('textbox', { name: 'Phone number' })).toHaveValue('690 1234567');
+    expect(query.button('Country, Greece')).toBeInTheDocument();
+    expect(query.textbox('Phone number')).toHaveValue('690 1234567');
   });
 
-  it('follows an outside value from another country with the same calling code', () => {
-    const { rerender } = render(
+  it('follows an outside value from another country with the same calling code', async () => {
+    const { rerender } = await render(
       <PhoneInput
         {...labels}
         aria-label='Phone number'
@@ -530,7 +511,7 @@ describe('Mosaic PhoneInput', () => {
       />,
     );
 
-    rerender(
+    await rerender(
       <PhoneInput
         {...labels}
         aria-label='Phone number'
@@ -538,11 +519,10 @@ describe('Mosaic PhoneInput', () => {
       />,
     );
 
-    expect(screen.getByRole('button', { name: 'Country, Canada' })).toBeInTheDocument();
+    expect(query.button('Country, Canada')).toBeInTheDocument();
   });
 
   it('follows an outside value that restores a number typed earlier', async () => {
-    const user = userEvent.setup();
     function ControlledPhoneInput() {
       const [value, setValue] = React.useState('');
       return (
@@ -568,19 +548,18 @@ describe('Mosaic PhoneInput', () => {
         </>
       );
     }
-    render(<ControlledPhoneInput />);
+    await render(<ControlledPhoneInput />);
 
-    await user.type(screen.getByRole('textbox', { name: 'Phone number' }), '2025550123');
-    await user.click(screen.getByRole('button', { name: 'Use Greek number' }));
-    await user.click(screen.getByRole('button', { name: 'Use US number' }));
+    await type('2025550123', query.textbox('Phone number'));
+    await click(query.button('Use Greek number'));
+    await click(query.button('Use US number'));
 
-    expect(screen.getByRole('button', { name: 'Country, United States' })).toBeInTheDocument();
-    expect(screen.getByRole('textbox', { name: 'Phone number' })).toHaveValue('(202) 555-0123');
+    expect(query.button('Country, United States')).toBeInTheDocument();
+    expect(query.textbox('Phone number')).toHaveValue('(202) 555-0123');
   });
 
   it('submits the normalized value through a hidden input', async () => {
-    const user = userEvent.setup();
-    render(
+    await render(
       <form data-testid='form'>
         <PhoneInput
           {...labels}
@@ -590,7 +569,7 @@ describe('Mosaic PhoneInput', () => {
       </form>,
     );
 
-    await user.type(screen.getByRole('textbox', { name: 'Phone number' }), '2025550123');
+    await type('2025550123', query.textbox('Phone number'));
 
     const form = screen.getByTestId('form');
     if (!(form instanceof HTMLFormElement)) {
@@ -599,8 +578,8 @@ describe('Mosaic PhoneInput', () => {
     expect(new FormData(form).get('phoneNumber')).toBe('+12025550123');
   });
 
-  it('inherits Field state and associates its label and messages with the telephone input', () => {
-    render(
+  it('inherits Field state and associates its label and messages with the telephone input', async () => {
+    await render(
       <Field.Root
         disabled
         required
@@ -612,18 +591,17 @@ describe('Mosaic PhoneInput', () => {
       </Field.Root>,
     );
 
-    const input = screen.getByRole('textbox', { name: 'Phone number' });
+    const input = query.textbox('Phone number');
     expect(input).toBeDisabled();
     expect(input).toBeRequired();
     expect(input).toHaveAttribute('aria-invalid', 'true');
     expect(input).toHaveAccessibleDescription('Enter a valid phone number');
-    expect(screen.getByRole('button', { name: 'Country, United States' })).toBeDisabled();
+    expect(query.button('Country, United States')).toBeDisabled();
   });
 
   it('supports controlled values', async () => {
-    const user = userEvent.setup();
     const onValueChange = vi.fn();
-    render(
+    await render(
       <PhoneInput
         {...labels}
         value='+12025550123'
@@ -632,10 +610,10 @@ describe('Mosaic PhoneInput', () => {
       />,
     );
 
-    const input = screen.getByRole('textbox', { name: 'Phone number' });
+    const input = query.textbox('Phone number');
     expect(input).toHaveValue('(202) 555-0123');
 
-    await user.type(input, '4');
+    await type('4', input);
 
     expect(onValueChange).toHaveBeenLastCalledWith('+120255501234');
     expect(input).toHaveValue('(202) 555-0123');

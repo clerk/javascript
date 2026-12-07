@@ -1,11 +1,11 @@
 import * as stylex from '@stylexjs/stylex';
-import { act, render, screen } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import { act, render as renderFirstFrame, screen } from '@testing-library/react';
 import React from 'react';
 import { hydrateRoot } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { click, query, render, sleep } from '../../../__tests__/testing';
 import { space } from '../../../tokens.stylex';
 import { Checkbox } from '../../checkbox';
 import type { FieldFeedback } from '../../form';
@@ -44,20 +44,20 @@ describe('Mosaic Field', () => {
     { type: 'success', slot: 'cl-field-success' },
     { type: 'info', slot: 'cl-field-info' },
     { type: 'warning', slot: 'cl-field-info' },
-  ])('associates $type feedback with its control', ({ type, slot }) => {
-    render(
+  ])('associates $type feedback with its control', async ({ type, slot }) => {
+    await render(
       <Field.Root>
         <Field.Label>Password</Field.Label>
         <Input />
         <Field.Feedback feedback={{ type, message: 'Password feedback' }} />
       </Field.Root>,
     );
-    expect(screen.getByRole('textbox', { name: 'Password' })).toHaveAccessibleDescription('Password feedback');
-    expect(screen.getByText('Password feedback').closest('p')).toHaveClass(slot);
-    expect(screen.getByRole('status')).toHaveTextContent('Password feedback');
+    expect(query.textbox('Password')).toHaveAccessibleDescription('Password feedback');
+    expect(query.text('Password feedback').closest('p')).toHaveClass(slot);
+    expect(query.status()).toHaveTextContent('Password feedback');
   });
-  it('associates text-only info feedback with the control in a live region', () => {
-    render(
+  it('associates text-only info feedback with the control in a live region', async () => {
+    await render(
       <Field.Root>
         <Field.Label>Password</Field.Label>
         <Input />
@@ -67,9 +67,9 @@ describe('Mosaic Field', () => {
       </Field.Root>,
     );
 
-    expect(screen.getByRole('textbox', { name: 'Password' })).toHaveAccessibleDescription('Try a longer password.');
-    expect(screen.getByRole('status')).toHaveTextContent('Try a longer password.');
-    const info = screen.getByText('Try a longer password.').closest('p');
+    expect(query.textbox('Password')).toHaveAccessibleDescription('Try a longer password.');
+    expect(query.status()).toHaveTextContent('Try a longer password.');
+    const info = query.text('Try a longer password.').closest('p');
     expect(info).toHaveClass('cl-field-info');
     expect(info?.querySelector('svg')).toBeNull();
   });
@@ -78,8 +78,8 @@ describe('Mosaic Field', () => {
     restores.splice(0).forEach(restore => restore());
   });
 
-  it('generates native label and message relationships', () => {
-    render(
+  it('generates native label and message relationships', async () => {
+    await render(
       <Field.Root>
         <Field.Label>Email</Field.Label>
         <Input aria-invalid='true' />
@@ -88,10 +88,10 @@ describe('Mosaic Field', () => {
       </Field.Root>,
     );
 
-    const control = screen.getByRole('textbox', { name: 'Email' });
-    const label = screen.getByText('Email');
-    const description = screen.getByText('Used for account notifications.');
-    const error = screen.getByText('Enter a valid email.').closest('p');
+    const control = query.textbox('Email');
+    const label = query.text('Email');
+    const description = query.text('Used for account notifications.');
+    const error = query.text('Enter a valid email.').closest('p');
     expect(control.id).not.toBe('');
     expect(label.id).not.toBe('');
     expect(label).toHaveAttribute('for', control.id);
@@ -102,8 +102,8 @@ describe('Mosaic Field', () => {
     expect(control).toHaveAttribute('aria-invalid', 'true');
   });
 
-  it('preserves caller-provided IDs and merges ARIA relationships', () => {
-    render(
+  it('preserves caller-provided IDs and merges ARIA relationships', async () => {
+    await render(
       <Field.Root aria-label='Account details'>
         <Field.Label
           id='custom-label'
@@ -131,23 +131,20 @@ describe('Mosaic Field', () => {
       </Field.Root>,
     );
 
-    expect(screen.getByLabelText('Account details')).toHaveClass('cl-field-root');
-    expect(screen.getByText('Account')).toHaveAttribute('id', 'custom-label');
-    expect(screen.getByText('Account')).toHaveAttribute('for', 'custom-control');
-    expect(screen.getByText('Account')).toHaveAttribute('aria-hidden', 'false');
-    expect(screen.getByRole('textbox')).toHaveAttribute('id', 'custom-control');
-    expect(screen.getByRole('textbox')).toHaveAttribute('aria-labelledby', 'external-label custom-label');
-    expect(screen.getByRole('textbox')).toHaveAttribute(
-      'aria-describedby',
-      'external-description custom-description custom-error',
-    );
-    expect(screen.getByText('Description')).toHaveAttribute('id', 'custom-description');
-    expect(screen.getByText('Description')).toHaveAttribute('aria-live', 'polite');
-    expect(screen.getByRole('alert')).toHaveAttribute('id', 'custom-error');
+    expect(query.labeled('Account details')).toHaveClass('cl-field-root');
+    expect(query.text('Account')).toHaveAttribute('id', 'custom-label');
+    expect(query.text('Account')).toHaveAttribute('for', 'custom-control');
+    expect(query.text('Account')).toHaveAttribute('aria-hidden', 'false');
+    expect(query.textbox()).toHaveAttribute('id', 'custom-control');
+    expect(query.textbox()).toHaveAttribute('aria-labelledby', 'external-label custom-label');
+    expect(query.textbox()).toHaveAttribute('aria-describedby', 'external-description custom-description custom-error');
+    expect(query.text('Description')).toHaveAttribute('id', 'custom-description');
+    expect(query.text('Description')).toHaveAttribute('aria-live', 'polite');
+    expect(query.alert()).toHaveAttribute('id', 'custom-error');
   });
 
-  it('allows every part to render independently of Root', () => {
-    render(
+  it('allows every part to render independently of Root', async () => {
+    await render(
       <>
         <Field.Label htmlFor='standalone'>Standalone label</Field.Label>
         <Field.Description id='standalone-description'>Standalone description</Field.Description>
@@ -155,12 +152,12 @@ describe('Mosaic Field', () => {
       </>,
     );
 
-    expect(screen.getByText('Standalone label')).toHaveClass('cl-field-label');
-    expect(screen.getByText('Standalone description')).toHaveClass('cl-field-description');
-    expect(screen.getByText('Standalone error').closest('p')).toHaveClass('cl-field-error');
+    expect(query.text('Standalone label')).toHaveClass('cl-field-label');
+    expect(query.text('Standalone description')).toHaveClass('cl-field-description');
+    expect(query.text('Standalone error').closest('p')).toHaveClass('cl-field-error');
   });
 
-  it('keeps Input native and ARIA behavior identical inside and outside Field', () => {
+  it('keeps Input native and ARIA behavior identical inside and outside Field', async () => {
     const props = {
       id: 'account-email',
       name: 'email',
@@ -175,7 +172,7 @@ describe('Mosaic Field', () => {
       'aria-required': 'true' as const,
     };
 
-    render(
+    await render(
       <>
         <Input
           {...props}
@@ -215,7 +212,7 @@ describe('Mosaic Field', () => {
   });
 
   it('associates a checkbox laid out beside its label', async () => {
-    render(
+    await render(
       <Field.Root
         orientation='horizontal'
         data-testid='root'
@@ -228,20 +225,17 @@ describe('Mosaic Field', () => {
       </Field.Root>,
     );
 
-    const checkbox = screen.getByRole('checkbox', { name: 'Sign out of all devices' });
+    const checkbox = query.checkbox('Sign out of all devices');
     expect(screen.getByTestId('root')).toHaveAttribute('data-orientation', 'horizontal');
     expect(screen.getByTestId('content')).toHaveClass('cl-field-content');
-    expect(checkbox).toHaveAttribute(
-      'aria-describedby',
-      screen.getByText('Recommended after changing your password.').id,
-    );
-    await userEvent.click(screen.getByText('Sign out of all devices'));
+    expect(checkbox).toHaveAttribute('aria-describedby', query.text('Recommended after changing your password.').id);
+    await click(query.text('Sign out of all devices'));
     expect(checkbox).toBeChecked();
   });
 
   it('keeps the label associated when it shares a header row with an action', async () => {
     const onAction = vi.fn();
-    render(
+    await render(
       <Field.Root>
         <Field.Header>
           <Field.Label>Password</Field.Label>
@@ -256,16 +250,16 @@ describe('Mosaic Field', () => {
       </Field.Root>,
     );
 
-    const input = screen.getByRole('textbox', { name: 'Password' });
-    await userEvent.click(screen.getByRole('button', { name: 'Forgot password?' }));
+    const input = query.textbox('Password');
+    await click(query.button('Forgot password?'));
     expect(onAction).toHaveBeenCalledOnce();
     expect(input).not.toHaveFocus();
-    await userEvent.click(screen.getByText('Password'));
+    await click(query.text('Password'));
     expect(input).toHaveFocus();
   });
 
   it('toggles a checkbox wrapped in its label', async () => {
-    render(
+    await render(
       <Field.Root>
         <Field.Label>
           <Checkbox />
@@ -274,12 +268,12 @@ describe('Mosaic Field', () => {
       </Field.Root>,
     );
 
-    await userEvent.click(screen.getByText('Stay signed in'));
-    expect(screen.getByRole('checkbox', { name: 'Stay signed in' })).toBeChecked();
+    await click(query.text('Stay signed in'));
+    expect(query.checkbox('Stay signed in')).toBeChecked();
   });
 
-  it('propagates semantic state to a checkbox', () => {
-    render(
+  it('propagates semantic state to a checkbox', async () => {
+    await render(
       <Field.Root
         disabled
         required
@@ -289,15 +283,15 @@ describe('Mosaic Field', () => {
       </Field.Root>,
     );
 
-    const checkbox = screen.getByRole('checkbox');
+    const checkbox = query.checkbox();
     expect(checkbox).toBeDisabled();
     expect(checkbox).toBeRequired();
     expect(checkbox).toHaveAttribute('aria-invalid', 'true');
     expect(checkbox.parentElement).toHaveAttribute('data-disabled');
   });
 
-  it('propagates semantic state while preserving explicit control props', () => {
-    render(
+  it('propagates semantic state while preserving explicit control props', async () => {
+    await render(
       <>
         <Field.Root
           disabled
@@ -359,10 +353,10 @@ describe('Mosaic Field', () => {
     await act(() => root?.unmount());
   });
 
-  it('warns when Root contains more than one form control', () => {
+  it('warns when Root contains more than one form control', async () => {
     const consoleWarn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
 
-    render(
+    await render(
       <Field.Root>
         <Input />
         <Input />
@@ -375,32 +369,32 @@ describe('Mosaic Field', () => {
     );
   });
 
-  it('updates registered control and message IDs as parts change', () => {
-    const { rerender } = render(
+  it('updates registered control and message IDs as parts change', async () => {
+    const { rerender } = await render(
       <Field.Root>
         <Field.Label>Email</Field.Label>
         <Input id='account-email' />
         <Field.Description>Description</Field.Description>
       </Field.Root>,
     );
-    const descriptionId = screen.getByText('Description').id;
+    const descriptionId = query.text('Description').id;
 
-    expect(screen.getByRole('textbox', { name: 'Email' })).toHaveAttribute('aria-describedby', descriptionId);
+    expect(query.textbox('Email')).toHaveAttribute('aria-describedby', descriptionId);
 
-    rerender(
+    await rerender(
       <Field.Root>
         <Field.Label>Email</Field.Label>
         <Input id='billing-email' />
       </Field.Root>,
     );
 
-    const control = screen.getByRole('textbox', { name: 'Email' });
+    const control = query.textbox('Email');
     expect(control).toHaveAttribute('id', 'billing-email');
     expect(control).not.toHaveAttribute('aria-describedby');
-    expect(screen.getByText('Email')).toHaveAttribute('for', 'billing-email');
+    expect(query.text('Email')).toHaveAttribute('for', 'billing-email');
   });
 
-  it('forwards refs and native props from every part', () => {
+  it('forwards refs and native props from every part', async () => {
     const rootRef = React.createRef<HTMLDivElement>();
     const labelRef = React.createRef<HTMLLabelElement>();
     const descriptionRef = React.createRef<HTMLParagraphElement>();
@@ -408,7 +402,7 @@ describe('Mosaic Field', () => {
     const headerRef = React.createRef<HTMLDivElement>();
     const errorRef = React.createRef<HTMLParagraphElement>();
 
-    render(
+    await render(
       <Field.Root
         ref={rootRef}
         data-root='field'
@@ -450,8 +444,8 @@ describe('Mosaic Field', () => {
     expect(errorRef.current).toHaveAttribute('role', 'status');
   });
 
-  it('applies xstyle on every part without prescribing layout', () => {
-    render(
+  it('applies xstyle on every part without prescribing layout', async () => {
+    await render(
       <Field.Root
         xstyle={overrides.root}
         data-testid='root'
@@ -468,36 +462,36 @@ describe('Mosaic Field', () => {
 
     expect(screen.getByTestId('root')).toHaveClass('cl-field-root', ...atoms(overrides.root));
     expect(screen.getByTestId('content')).toHaveClass('cl-field-content', ...atoms(overrides.content));
-    expect(screen.getByText('Email')).toHaveClass('cl-field-label', ...atoms(overrides.label));
-    expect(screen.getByText('Description')).toHaveClass('cl-field-description', ...atoms(overrides.description));
-    expect(screen.getByText('Error').closest('p')).toHaveClass('cl-field-error', ...atoms(overrides.error));
+    expect(query.text('Email')).toHaveClass('cl-field-label', ...atoms(overrides.label));
+    expect(query.text('Description')).toHaveClass('cl-field-description', ...atoms(overrides.description));
+    expect(query.text('Error').closest('p')).toHaveClass('cl-field-error', ...atoms(overrides.error));
   });
 
-  it('merges a render-sourced className instead of clobbering its own', () => {
-    render(
+  it('merges a render-sourced className instead of clobbering its own', async () => {
+    await render(
       <Field.Root>
         <Field.Description render={<Field.Error />}>Description</Field.Description>
       </Field.Root>,
     );
 
-    expect(screen.getByText('Description').closest('p')).toHaveClass('cl-field-description', 'cl-field-error');
+    expect(query.text('Description').closest('p')).toHaveClass('cl-field-description', 'cl-field-error');
   });
 
-  it('hides the label visually while keeping it associated with the control', () => {
-    render(
+  it('hides the label visually while keeping it associated with the control', async () => {
+    await render(
       <Field.Root>
         <Field.Label visuallyHidden>Email</Field.Label>
         <Input />
       </Field.Root>,
     );
 
-    const label = screen.getByText('Email');
+    const label = query.text('Email');
     expect(label).toHaveAttribute('data-visually-hidden', '');
-    expect(screen.getByRole('textbox', { name: 'Email' })).toHaveAttribute('id', label.getAttribute('for'));
+    expect(query.textbox('Email')).toHaveAttribute('id', label.getAttribute('for'));
   });
 
-  it('reflects its alignment on the root', () => {
-    render(
+  it('reflects its alignment on the root', async () => {
+    await render(
       <>
         <Field.Root data-testid='start'>
           <Input />
@@ -515,8 +509,8 @@ describe('Mosaic Field', () => {
     expect(screen.getByTestId('center')).toHaveAttribute('data-align', 'center');
   });
 
-  it('supports render escape hatches on every part', () => {
-    render(
+  it('supports render escape hatches on every part', async () => {
+    await render(
       <Field.Root render={props => <section {...props} />}>
         <Field.Label render={props => <label {...props} />}>Biography</Field.Label>
         <Field.Description render={props => <div {...props} />}>Description</Field.Description>
@@ -526,23 +520,23 @@ describe('Mosaic Field', () => {
       </Field.Root>,
     );
 
-    expect(screen.getByText('Biography').closest('section')).not.toBeNull();
-    expect(screen.getByText('Description').tagName).toBe('DIV');
-    expect(screen.getByText('Content').tagName).toBe('SECTION');
-    expect(screen.getByText('Header').tagName).toBe('HEADER');
-    expect(screen.getByText('Error').closest('div')).toHaveClass('cl-field-error');
+    expect(query.text('Biography').closest('section')).not.toBeNull();
+    expect(query.text('Description').tagName).toBe('DIV');
+    expect(query.text('Content').tagName).toBe('SECTION');
+    expect(query.text('Header').tagName).toBe('HEADER');
+    expect(query.text('Error').closest('div')).toHaveClass('cl-field-error');
   });
 
-  it('preserves the opt-in error presentation and icon', () => {
-    render(<Field.Error>Email is invalid.</Field.Error>);
+  it('preserves the opt-in error presentation and icon', async () => {
+    await render(<Field.Error>Email is invalid.</Field.Error>);
 
-    const error = screen.getByText('Email is invalid.').closest('p');
+    const error = query.text('Email is invalid.').closest('p');
     expect(error).not.toHaveAttribute('role');
     expect(error).not.toHaveAttribute('aria-live');
     expect(error?.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
   });
 
-  it('animates the registered message height while initially present feedback stays at rest', () => {
+  it('animates the registered message height while initially present feedback stays at rest', async () => {
     const probe = stylex.create({
       message: {
         transitionProperty: {
@@ -560,7 +554,7 @@ describe('Mosaic Field', () => {
       },
     });
 
-    const { container } = render(
+    const { container } = renderFirstFrame(
       <Field.Root>
         <Field.Message>
           <Field.Error>Enter a valid email.</Field.Error>
@@ -569,7 +563,7 @@ describe('Mosaic Field', () => {
     );
 
     const message = container.querySelector('.cl-field-message');
-    const error = screen.getByText('Enter a valid email.').closest('p');
+    const error = query.text('Enter a valid email.').closest('p');
     expect(atoms(probe.message)).toHaveLength(4);
     expect(message).toHaveClass(...atoms(probe.message));
     expect(message).toHaveAttribute('data-open');
@@ -580,8 +574,8 @@ describe('Mosaic Field', () => {
     expect(error).not.toHaveAttribute('data-starting-style');
   });
 
-  it('renders nothing without a message', () => {
-    const { container } = render(
+  it('renders nothing without a message', async () => {
+    const { container } = await render(
       <Field.Root>
         <Field.Error>{null}</Field.Error>
         <Field.Error>{''}</Field.Error>
@@ -597,7 +591,7 @@ describe('Mosaic Field', () => {
       value: () => [{ finished: new Promise<void>(() => undefined) }],
     });
 
-    const { container, rerender } = render(
+    const { container, rerender } = renderFirstFrame(
       <Field.Root>
         <Input />
         <Field.Message>
@@ -606,9 +600,7 @@ describe('Mosaic Field', () => {
         </Field.Message>
       </Field.Root>,
     );
-    await act(async () => {
-      await new Promise(resolve => requestAnimationFrame(resolve));
-    });
+    await sleep();
     expect(container.querySelector('.cl-field-success')).toBeNull();
 
     rerender(
@@ -631,17 +623,17 @@ describe('Mosaic Field', () => {
     expect(success).toHaveTextContent('Password verified.');
     expect(success).toHaveAttribute('data-starting-style');
     expect(success).not.toHaveAttribute('aria-hidden');
-    expect(screen.getByRole('textbox')).toHaveAttribute('aria-describedby', success?.id);
+    expect(query.textbox()).toHaveAttribute('aria-describedby', success?.id);
   });
 
-  it('re-measures when an open message swaps its rendered element', () => {
+  it('re-measures when an open message swaps its rendered element', async () => {
     stubPrototype(HTMLElement.prototype, 'offsetHeight', {
       get(this: HTMLElement) {
         return this.tagName === 'DIV' ? 40 : 24;
       },
     });
 
-    const { container, rerender } = render(
+    const { container, rerender } = await render(
       <Field.Root>
         <Input />
         <Field.Message>
@@ -653,7 +645,7 @@ describe('Mosaic Field', () => {
     expect(message).toHaveAttribute('data-open');
     expect(message?.getAttribute('style')).toContain('24px');
 
-    rerender(
+    await rerender(
       <Field.Root>
         <Input />
         <Field.Message>
@@ -662,14 +654,14 @@ describe('Mosaic Field', () => {
       </Field.Root>,
     );
 
-    expect(screen.getByText('Enter a valid email.').closest('div')).toHaveClass('cl-field-error');
+    expect(query.text('Enter a valid email.').closest('div')).toHaveClass('cl-field-error');
     expect(message).toHaveAttribute('data-open');
     expect(message).not.toHaveAttribute('data-ending-style');
     expect(message?.getAttribute('style')).toContain('40px');
   });
 
-  it('announces messages from a persistent polite live region that callers can escalate', () => {
-    const { container, rerender } = render(
+  it('announces messages from a persistent polite live region that callers can escalate', async () => {
+    const { container, rerender } = await render(
       <Field.Root>
         <Input />
         <Field.Message>
@@ -682,7 +674,7 @@ describe('Mosaic Field', () => {
     expect(message).toHaveAttribute('role', 'status');
     expect(message).toBeEmptyDOMElement();
 
-    rerender(
+    await rerender(
       <Field.Root>
         <Input />
         <Field.Message role='alert'>
@@ -704,7 +696,7 @@ describe('Mosaic Field', () => {
     const getAnimations = vi.fn(() => [{ finished }]);
     stubPrototype(Element.prototype, 'getAnimations', { value: getAnimations });
 
-    const { container, rerender } = render(
+    const { container, rerender } = await render(
       <Field.Root>
         <Input />
         <Field.Message>
@@ -712,14 +704,12 @@ describe('Mosaic Field', () => {
         </Field.Message>
       </Field.Root>,
     );
-    const error = screen.getByText('Enter a valid email.').closest('p');
-    await act(async () => {
-      await new Promise(resolve => requestAnimationFrame(resolve));
-    });
+    const error = query.text('Enter a valid email.').closest('p');
+    await sleep();
     expect(error).not.toHaveAttribute('data-starting-style');
-    expect(screen.getByRole('textbox')).toHaveAttribute('aria-describedby', error?.id);
+    expect(query.textbox()).toHaveAttribute('aria-describedby', error?.id);
 
-    rerender(
+    await rerender(
       <Field.Root>
         <Input />
         <Field.Message>
@@ -731,9 +721,9 @@ describe('Mosaic Field', () => {
       await new Promise(resolve => setTimeout(resolve, 0));
     });
 
-    expect(screen.getByText('Enter a valid email.').closest('p')).toHaveAttribute('data-ending-style');
+    expect(query.text('Enter a valid email.').closest('p')).toHaveAttribute('data-ending-style');
     expect(container.querySelector('.cl-field-message')).toHaveAttribute('data-ending-style');
-    expect(screen.getByRole('textbox')).not.toHaveAttribute('aria-describedby');
+    expect(query.textbox()).not.toHaveAttribute('aria-describedby');
 
     getAnimations.mockReturnValue([]);
     await act(async () => {
@@ -741,13 +731,12 @@ describe('Mosaic Field', () => {
       await new Promise(resolve => setTimeout(resolve, 0));
     });
 
-    expect(screen.queryByText('Enter a valid email.')).toBeNull();
+    expect(query.text.maybe('Enter a valid email.')).toBeNull();
   });
 
   it('renders a span label that focuses a control which cannot be natively labelled', async () => {
-    const user = userEvent.setup();
     const consoleWarn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-    render(
+    await render(
       <Field.Root>
         <Field.Label>Role</Field.Label>
         <Select.Root
@@ -760,8 +749,8 @@ describe('Mosaic Field', () => {
       </Field.Root>,
     );
 
-    const label = screen.getByText('Role');
-    const trigger = screen.getByRole('combobox');
+    const label = query.text('Role');
+    const trigger = query.combobox();
     expect(label.tagName).toBe('SPAN');
     expect(label).toHaveClass('cl-field-label');
     expect(label).not.toHaveAttribute('for');
@@ -769,14 +758,14 @@ describe('Mosaic Field', () => {
     expect(trigger.id).not.toBe('');
     expect(trigger.getAttribute('aria-labelledby')).toContain(label.id);
 
-    await user.click(label);
+    await click(label);
     expect(trigger).toHaveFocus();
-    expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+    expect(query.listbox.maybe()).toBeNull();
     expect(consoleWarn).not.toHaveBeenCalled();
   });
 
-  it('keeps a native label for a select when htmlFor is explicit', () => {
-    render(
+  it('keeps a native label for a select when htmlFor is explicit', async () => {
+    await render(
       <Field.Root>
         <Field.Label htmlFor='elsewhere'>Role</Field.Label>
         <Select.Root items={[{ value: 'admin', label: 'Admin' }]}>
@@ -786,15 +775,15 @@ describe('Mosaic Field', () => {
       </Field.Root>,
     );
 
-    const label = screen.getByText('Role');
+    const label = query.text('Role');
     expect(label.tagName).toBe('LABEL');
     expect(label).toHaveAttribute('for', 'elsewhere');
   });
 
-  it('warns when Field.Label does not render a native label', () => {
+  it('warns when Field.Label does not render a native label', async () => {
     const consoleWarn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
 
-    render(<Field.Label render={<div />}>Email</Field.Label>);
+    await render(<Field.Label render={<div />}>Email</Field.Label>);
 
     expect(consoleWarn).toHaveBeenCalledWith('[Clerk] <Field.Label> must render a native `<label>` element.');
   });
@@ -812,12 +801,11 @@ describe('Field focusableWhenDisabled', () => {
   );
 
   it('keeps a focused input focused and uneditable while disabled', async () => {
-    const user = userEvent.setup();
-    const { rerender } = render(renderEmailField(false));
-    const input = screen.getByRole('textbox', { name: 'Email' });
-    await user.click(input);
+    const { rerender } = await render(renderEmailField(false));
+    const input = query.textbox('Email');
+    await click(input);
 
-    rerender(renderEmailField(true));
+    await rerender(renderEmailField(true));
 
     expect(input).toHaveFocus();
     expect(input).not.toBeDisabled();

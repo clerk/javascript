@@ -1,14 +1,13 @@
-import { cleanup, render, screen } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import { cleanup, screen } from '@testing-library/react';
 import { createRef } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { axe } from '../test-utils/axe';
+import { click, expectAccessible, query, render } from '../../__tests__/testing';
 import { Collapsible } from './index';
 
 afterEach(() => cleanup());
 
-function renderCollapsible(props: Partial<React.ComponentProps<typeof Collapsible.Root>> = {}) {
+async function renderCollapsible(props: Partial<React.ComponentProps<typeof Collapsible.Root>> = {}) {
   return render(
     <Collapsible.Root
       data-testid='collapsible-root'
@@ -23,100 +22,96 @@ function renderCollapsible(props: Partial<React.ComponentProps<typeof Collapsibl
 describe('Collapsible', () => {
   describe('open/close', () => {
     it('opens panel on trigger click', async () => {
-      const user = userEvent.setup();
-      renderCollapsible();
+      await renderCollapsible();
 
-      await user.click(screen.getByRole('button', { name: 'Toggle' }));
+      await click(query.button('Toggle'));
 
-      expect(screen.getByText('Content')).toBeInTheDocument();
+      expect(query.text('Content')).toBeInTheDocument();
       expect(document.querySelector('[data-testid="collapsible-root"]')).toHaveAttribute('data-open', '');
     });
 
     it('closes panel on second trigger click', async () => {
-      const user = userEvent.setup();
-      renderCollapsible({ defaultOpen: true });
+      await renderCollapsible({ defaultOpen: true });
 
-      await user.click(screen.getByRole('button', { name: 'Toggle' }));
+      await click(query.button('Toggle'));
 
       expect(document.querySelector('[data-testid="collapsible-root"]')).toHaveAttribute('data-closed', '');
     });
 
     it('calls onOpenChange when toggled', async () => {
       const onOpenChange = vi.fn();
-      const user = userEvent.setup();
-      renderCollapsible({ onOpenChange });
+      await renderCollapsible({ onOpenChange });
 
-      await user.click(screen.getByRole('button', { name: 'Toggle' }));
+      await click(query.button('Toggle'));
 
       expect(onOpenChange).toHaveBeenCalledWith(true);
     });
 
-    it('starts closed by default', () => {
-      renderCollapsible();
-      expect(screen.queryByText('Content')).not.toBeInTheDocument();
+    it('starts closed by default', async () => {
+      await renderCollapsible();
+      expect(query.text.maybe('Content')).toBeNull();
       expect(document.querySelector('[data-testid="collapsible-root"]')).toHaveAttribute('data-closed', '');
     });
 
-    it('starts open with defaultOpen=true', () => {
-      renderCollapsible({ defaultOpen: true });
-      expect(screen.getByText('Content')).toBeInTheDocument();
+    it('starts open with defaultOpen=true', async () => {
+      await renderCollapsible({ defaultOpen: true });
+      expect(query.text('Content')).toBeInTheDocument();
     });
   });
 
   describe('controlled value', () => {
-    it('respects controlled open prop', () => {
-      renderCollapsible({ open: true });
-      expect(screen.getByText('Content')).toBeInTheDocument();
+    it('respects controlled open prop', async () => {
+      await renderCollapsible({ open: true });
+      expect(query.text('Content')).toBeInTheDocument();
     });
 
     it('does not change when controlled', async () => {
-      const user = userEvent.setup();
-      renderCollapsible({ open: false });
+      await renderCollapsible({ open: false });
 
-      await user.click(screen.getByRole('button', { name: 'Toggle' }));
+      await click(query.button('Toggle'));
 
-      expect(screen.queryByText('Content')).not.toBeInTheDocument();
+      expect(query.text.maybe('Content')).toBeNull();
     });
   });
 
   describe('ARIA attributes', () => {
-    it('trigger has aria-expanded=false when closed', () => {
-      renderCollapsible();
-      expect(screen.getByRole('button', { name: 'Toggle' })).toHaveAttribute('aria-expanded', 'false');
+    it('trigger has aria-expanded=false when closed', async () => {
+      await renderCollapsible();
+      expect(query.button('Toggle')).toHaveAttribute('aria-expanded', 'false');
     });
 
-    it('trigger has aria-expanded=true when open', () => {
-      renderCollapsible({ defaultOpen: true });
-      expect(screen.getByRole('button', { name: 'Toggle' })).toHaveAttribute('aria-expanded', 'true');
+    it('trigger has aria-expanded=true when open', async () => {
+      await renderCollapsible({ defaultOpen: true });
+      expect(query.button('Toggle')).toHaveAttribute('aria-expanded', 'true');
     });
 
-    it('trigger has aria-controls linked to panel id', () => {
-      renderCollapsible({ defaultOpen: true });
-      const trigger = screen.getByRole('button', { name: 'Toggle' });
+    it('trigger has aria-controls linked to panel id', async () => {
+      await renderCollapsible({ defaultOpen: true });
+      const trigger = query.button('Toggle');
       const panel = document.querySelector('[data-testid="collapsible-panel"]');
       expect(trigger).toHaveAttribute('aria-controls', panel?.getAttribute('id'));
     });
 
-    it('panel has aria-labelledby linked to trigger id', () => {
-      renderCollapsible({ defaultOpen: true });
-      const trigger = screen.getByRole('button', { name: 'Toggle' });
+    it('panel has aria-labelledby linked to trigger id', async () => {
+      await renderCollapsible({ defaultOpen: true });
+      const trigger = query.button('Toggle');
       const panel = document.querySelector('[data-testid="collapsible-panel"]');
       expect(panel).toHaveAttribute('aria-labelledby', trigger.getAttribute('id'));
     });
 
-    it('panel has role=region', () => {
-      renderCollapsible({ defaultOpen: true });
-      expect(screen.getByRole('region')).toBeInTheDocument();
+    it('panel has role=region', async () => {
+      await renderCollapsible({ defaultOpen: true });
+      expect(query.region()).toBeInTheDocument();
     });
 
-    it('keeps trigger/panel association intact when a custom id is passed to the trigger', () => {
-      render(
+    it('keeps trigger/panel association intact when a custom id is passed to the trigger', async () => {
+      await render(
         <Collapsible.Root defaultOpen>
           <Collapsible.Trigger id='consumer-trigger-id'>Toggle</Collapsible.Trigger>
           <Collapsible.Panel data-testid='collapsible-panel'>Content</Collapsible.Panel>
         </Collapsible.Root>,
       );
-      const trigger = screen.getByRole('button', { name: 'Toggle' });
+      const trigger = query.button('Toggle');
       const panel = document.querySelector('[data-testid="collapsible-panel"]');
 
       // The wired ids are owned by the primitive: a consumer-supplied id must
@@ -127,31 +122,31 @@ describe('Collapsible', () => {
   });
 
   describe('animation lifecycle', () => {
-    it('panel is not in DOM when closed', () => {
-      renderCollapsible();
+    it('panel is not in DOM when closed', async () => {
+      await renderCollapsible();
       expect(document.querySelector('[data-testid="collapsible-panel"]')).not.toBeInTheDocument();
     });
 
-    it('applies data-open on panel when open', () => {
-      renderCollapsible({ defaultOpen: true });
+    it('applies data-open on panel when open', async () => {
+      await renderCollapsible({ defaultOpen: true });
       const panel = document.querySelector('[data-testid="collapsible-panel"]');
       expect(panel).toHaveAttribute('data-open', '');
     });
 
-    it('does not apply starting-style on initially open panel', () => {
-      renderCollapsible({ defaultOpen: true });
+    it('does not apply starting-style on initially open panel', async () => {
+      await renderCollapsible({ defaultOpen: true });
       const panel = document.querySelector('[data-testid="collapsible-panel"]');
       expect(panel).not.toHaveAttribute('data-starting-style');
     });
 
-    it('pins --collapsible-panel-height/width while the open animation is in progress', () => {
+    it('pins --collapsible-panel-height/width while the open animation is in progress', async () => {
       // Keep an animation pending so the idle reset (which clears the vars) holds off.
       const original = (Element.prototype as { getAnimations?: unknown }).getAnimations;
       (Element.prototype as { getAnimations?: unknown }).getAnimations = () => [
         { finished: new Promise<void>(() => {}) },
       ];
       try {
-        renderCollapsible({ defaultOpen: true });
+        await renderCollapsible({ defaultOpen: true });
         const panel = document.querySelector('[data-testid="collapsible-panel"]') as HTMLElement;
         expect(panel.getAttribute('style')).toContain('--collapsible-panel-height');
         expect(panel.getAttribute('style')).toContain('--collapsible-panel-width');
@@ -164,10 +159,10 @@ describe('Collapsible', () => {
       }
     });
 
-    it('clears the pinned dimensions once the panel settles open (flows at auto)', () => {
+    it('clears the pinned dimensions once the panel settles open (flows at auto)', async () => {
       // With no running animations the panel drops the measured pixel dimensions so
       // it flows naturally with its content.
-      renderCollapsible({ defaultOpen: true });
+      await renderCollapsible({ defaultOpen: true });
       const panel = document.querySelector('[data-testid="collapsible-panel"]') as HTMLElement;
       const style = panel.getAttribute('style') ?? '';
       expect(style).not.toContain('--collapsible-panel-height');
@@ -178,21 +173,20 @@ describe('Collapsible', () => {
   describe('disabled', () => {
     it('prevents toggle when disabled', async () => {
       const onOpenChange = vi.fn();
-      const user = userEvent.setup();
-      renderCollapsible({ disabled: true, onOpenChange });
+      await renderCollapsible({ disabled: true, onOpenChange });
 
-      await user.click(screen.getByRole('button', { name: 'Toggle' }));
+      await click(query.button('Toggle'));
 
       expect(onOpenChange).not.toHaveBeenCalled();
     });
 
-    it('applies aria-disabled on trigger', () => {
-      renderCollapsible({ disabled: true });
-      expect(screen.getByRole('button', { name: 'Toggle' })).toHaveAttribute('aria-disabled', 'true');
+    it('applies aria-disabled on trigger', async () => {
+      await renderCollapsible({ disabled: true });
+      expect(query.button('Toggle')).toHaveAttribute('aria-disabled', 'true');
     });
 
-    it('applies data-disabled on root and trigger', () => {
-      renderCollapsible({ disabled: true });
+    it('applies data-disabled on root and trigger', async () => {
+      await renderCollapsible({ disabled: true });
       expect(document.querySelector('[data-testid="collapsible-root"]')).toHaveAttribute('data-disabled', '');
       expect(document.querySelector('[data-testid="collapsible-trigger"]')).toHaveAttribute('data-disabled', '');
     });
@@ -200,20 +194,20 @@ describe('Collapsible', () => {
 
   describe('accessibility (axe)', () => {
     it('has no violations when closed', async () => {
-      const { container } = renderCollapsible();
-      expect(await axe(container)).toHaveNoViolations();
+      const { container } = await renderCollapsible();
+      await expectAccessible(container);
     });
 
     it('has no violations when open', async () => {
-      const { container } = renderCollapsible({ defaultOpen: true });
-      expect(await axe(container)).toHaveNoViolations();
+      const { container } = await renderCollapsible({ defaultOpen: true });
+      await expectAccessible(container);
     });
   });
 
-  it('forwards refs to the root and trigger', () => {
+  it('forwards refs to the root and trigger', async () => {
     const root = createRef<HTMLDivElement>();
     const trigger = createRef<HTMLButtonElement>();
-    render(
+    await render(
       <Collapsible.Root
         ref={root}
         data-testid='collapsible-root'
@@ -223,6 +217,6 @@ describe('Collapsible', () => {
       </Collapsible.Root>,
     );
     expect(root.current).toBe(screen.getByTestId('collapsible-root'));
-    expect(trigger.current).toBe(screen.getByRole('button', { name: 'Toggle' }));
+    expect(trigger.current).toBe(query.button('Toggle'));
   });
 });

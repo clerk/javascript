@@ -1,9 +1,9 @@
 import * as stylex from '@stylexjs/stylex';
-import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import { act, cleanup, screen } from '@testing-library/react';
 import React from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { click, press, query, render, waitFor } from '../../../__tests__/testing';
 import type { MosaicComponentProps } from '../../../props';
 import { colorVars, radiusVars, space } from '../../../tokens.stylex';
 import { Button } from '../../button';
@@ -46,23 +46,22 @@ const nativeTrigger = (label: string) => (props: MosaicComponentProps<'button'>)
 
 describe('Mosaic Dialog', () => {
   it('renders the trigger and opens the dialog on click', async () => {
-    const user = userEvent.setup();
-    render(
+    await render(
       <Dialog.Root>
         <Dialog.Trigger render={nativeTrigger('Open')} />
         <Dialog.Popup>Body</Dialog.Popup>
       </Dialog.Root>,
     );
 
-    expect(screen.queryByText('Body')).not.toBeInTheDocument();
+    expect(query.text.maybe('Body')).toBeNull();
 
-    await user.click(screen.getByRole('button', { name: 'Open' }));
+    await click(query.button('Open'));
 
-    expect(screen.getByText('Body')).toBeInTheDocument();
+    expect(query.text('Body')).toBeInTheDocument();
   });
 
-  it('renders the whole floating tree from the popup: backdrop, viewport and popup carry the slots', () => {
-    render(
+  it('renders the whole floating tree from the popup: backdrop, viewport and popup carry the slots', async () => {
+    await render(
       <div data-testid='host'>
         <Dialog.Root defaultOpen>
           <Dialog.Popup>Body</Dialog.Popup>
@@ -78,8 +77,8 @@ describe('Mosaic Dialog', () => {
     expect(screen.getByTestId('host')).not.toContainElement(document.querySelector('.cl-dialog-viewport'));
   });
 
-  it('defaults the popup to the card variant and reflects it as data-variant', () => {
-    render(
+  it('defaults the popup to the card variant and reflects it as data-variant', async () => {
+    await render(
       <Dialog.Root defaultOpen>
         <Dialog.Popup>Body</Dialog.Popup>
       </Dialog.Root>,
@@ -88,8 +87,8 @@ describe('Mosaic Dialog', () => {
     expect(document.querySelector('.cl-dialog-popup')).toHaveAttribute('data-variant', 'card');
   });
 
-  it('reflects an explicit variant as data-variant on the popup and the viewport', () => {
-    render(
+  it('reflects an explicit variant as data-variant on the popup and the viewport', async () => {
+    await render(
       <Dialog.Root defaultOpen>
         <Dialog.Popup variant='profile'>Body</Dialog.Popup>
       </Dialog.Root>,
@@ -99,8 +98,8 @@ describe('Mosaic Dialog', () => {
     expect(document.querySelector('.cl-dialog-viewport')).toHaveAttribute('data-variant', 'profile');
   });
 
-  it('reflects the fullscreen variant as data-variant on the popup and the viewport', () => {
-    render(
+  it('reflects the fullscreen variant as data-variant on the popup and the viewport', async () => {
+    await render(
       <Dialog.Root defaultOpen>
         <Dialog.Popup variant='fullscreen'>Body</Dialog.Popup>
       </Dialog.Root>,
@@ -110,9 +109,9 @@ describe('Mosaic Dialog', () => {
     expect(document.querySelector('.cl-dialog-viewport')).toHaveAttribute('data-variant', 'fullscreen');
   });
 
-  it('composes consumer xstyle onto the popup', () => {
+  it('composes consumer xstyle onto the popup', async () => {
     const caller = stylex.create({ popup: { marginTop: '8px' } });
-    render(
+    await render(
       <Dialog.Root defaultOpen>
         <Dialog.Popup xstyle={caller.popup}>Body</Dialog.Popup>
       </Dialog.Root>,
@@ -124,8 +123,8 @@ describe('Mosaic Dialog', () => {
     );
   });
 
-  it('merges the className a render source hands the popup', () => {
-    render(
+  it('merges the className a render source hands the popup', async () => {
+    await render(
       <Dialog.Root defaultOpen>
         <Dialog.Popup render={<div className='from-render' />}>Body</Dialog.Popup>
       </Dialog.Root>,
@@ -135,9 +134,8 @@ describe('Mosaic Dialog', () => {
   });
 
   it('closes on Dialog.Close, reporting it through onOpenChange', async () => {
-    const user = userEvent.setup();
     const onOpenChange = vi.fn();
-    render(
+    await render(
       <Dialog.Root
         defaultOpen
         onOpenChange={onOpenChange}
@@ -148,14 +146,14 @@ describe('Mosaic Dialog', () => {
       </Dialog.Root>,
     );
 
-    await user.click(screen.getByRole('button', { name: 'Dismiss' }));
+    await click(query.button('Dismiss'));
 
     expect(onOpenChange).toHaveBeenCalledWith(false, expect.anything());
-    expect(screen.queryByRole('button', { name: 'Dismiss' })).not.toBeInTheDocument();
+    expect(query.button.maybe('Dismiss')).toBeNull();
   });
 
-  it('names the dialog from the card inside it', () => {
-    render(
+  it('names the dialog from the card inside it', async () => {
+    await render(
       <Dialog.Root defaultOpen>
         <Dialog.Popup>
           <Surface title='Confirm action' />
@@ -163,12 +161,12 @@ describe('Mosaic Dialog', () => {
       </Dialog.Root>,
     );
 
-    expect(screen.getByRole('dialog', { name: 'Confirm action' })).toBeInTheDocument();
+    expect(query.dialog('Confirm action')).toBeInTheDocument();
   });
 
-  it('forwards the ref to the popup element', () => {
+  it('forwards the ref to the popup element', async () => {
     const ref = React.createRef<HTMLDivElement>();
-    render(
+    await render(
       <Dialog.Root defaultOpen>
         <Dialog.Popup ref={ref}>Body</Dialog.Popup>
       </Dialog.Root>,
@@ -193,39 +191,35 @@ describe('shouldCloseOnInteractOutside', () => {
   }
 
   it('closes on an outside press by default', async () => {
-    const user = userEvent.setup();
-    render(<Verify />);
+    await render(<Verify />);
 
-    await user.click(document.querySelector('.cl-dialog-backdrop') as HTMLElement);
+    await click(document.querySelector('.cl-dialog-backdrop') as HTMLElement);
 
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(query.dialog.maybe()).toBeNull();
   });
 
   it('stays open on an outside press when false', async () => {
-    const user = userEvent.setup();
-    render(<Verify shouldCloseOnInteractOutside={false} />);
+    await render(<Verify shouldCloseOnInteractOutside={false} />);
 
-    await user.click(document.querySelector('.cl-dialog-backdrop') as HTMLElement);
+    await click(document.querySelector('.cl-dialog-backdrop') as HTMLElement);
 
-    expect(screen.getByRole('dialog', { name: 'Verify it is you' })).toBeInTheDocument();
+    expect(query.dialog('Verify it is you')).toBeInTheDocument();
   });
 
   it('still closes on Escape when false', async () => {
-    const user = userEvent.setup();
-    render(<Verify shouldCloseOnInteractOutside={false} />);
+    await render(<Verify shouldCloseOnInteractOutside={false} />);
 
-    await user.keyboard('{Escape}');
+    await press.Escape();
 
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(query.dialog.maybe()).toBeNull();
   });
 
   it('keeps the corner dismiss when false', async () => {
-    const user = userEvent.setup();
-    render(<Verify shouldCloseOnInteractOutside={false} />);
+    await render(<Verify shouldCloseOnInteractOutside={false} />);
 
-    await user.click(screen.getByRole('button', { name: 'Close' }));
+    await click(query.button('Close'));
 
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(query.dialog.maybe()).toBeNull();
   });
 });
 
@@ -253,74 +247,68 @@ describe('nested Mosaic Dialogs', () => {
   }
 
   it('opens an inner dialog from inside an outer one', async () => {
-    const user = userEvent.setup();
-    render(<Nested />);
+    await render(<Nested />);
 
-    await user.click(screen.getByRole('button', { name: 'Add email' }));
+    await click(query.button('Add email'));
 
-    expect(screen.getByText('Inner body')).toBeInTheDocument();
-    expect(screen.getByText('Outer body')).toBeInTheDocument();
+    expect(query.text('Inner body')).toBeInTheDocument();
+    expect(query.text('Outer body')).toBeInTheDocument();
   });
 
   it('closes only the inner dialog on Escape, then the outer', async () => {
-    const user = userEvent.setup();
-    render(<Nested />);
+    await render(<Nested />);
 
-    await user.click(screen.getByRole('button', { name: 'Add email' }));
-    await user.keyboard('{Escape}');
+    await click(query.button('Add email'));
+    await press.Escape();
 
-    expect(screen.queryByText('Inner body')).not.toBeInTheDocument();
-    expect(screen.getByText('Outer body')).toBeInTheDocument();
+    expect(query.text.maybe('Inner body')).toBeNull();
+    expect(query.text('Outer body')).toBeInTheDocument();
 
-    await user.keyboard('{Escape}');
-    expect(screen.queryByText('Outer body')).not.toBeInTheDocument();
+    await press.Escape();
+    expect(query.text.maybe('Outer body')).toBeNull();
   });
 
   it('closes only the inner dialog when its backdrop is pressed', async () => {
-    const user = userEvent.setup();
-    render(<Nested />);
+    await render(<Nested />);
 
-    await user.click(screen.getByRole('button', { name: 'Add email' }));
+    await click(query.button('Add email'));
 
     const backdrops = document.querySelectorAll('.cl-dialog-backdrop');
     expect(backdrops).toHaveLength(2);
 
-    await user.click(backdrops[1]);
+    await click(backdrops[1]);
 
-    expect(screen.queryByText('Inner body')).not.toBeInTheDocument();
-    expect(screen.getByText('Outer body')).toBeInTheDocument();
+    expect(query.text.maybe('Inner body')).toBeNull();
+    expect(query.text('Outer body')).toBeInTheDocument();
   });
 
   it('keeps the body scroll-locked until the last dialog closes', async () => {
-    const user = userEvent.setup();
-    render(<Nested />);
+    await render(<Nested />);
 
-    await user.click(screen.getByRole('button', { name: 'Add email' }));
+    await click(query.button('Add email'));
     expect(document.body.style.overflowY).toBe('hidden');
 
-    await user.keyboard('{Escape}');
+    await press.Escape();
     expect(document.body.style.overflowY).toBe('hidden');
 
-    await user.keyboard('{Escape}');
+    await press.Escape();
     expect(document.body.style.overflowY).toBe('');
   });
 
   it('warns when a profile opens inside another dialog', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-    const user = userEvent.setup();
-    render(<Nested innerVariant='profile' />);
+    await render(<Nested innerVariant='profile' />);
 
-    await user.click(screen.getByRole('button', { name: 'Add email' }));
+    await click(query.button('Add email'));
 
     expect(warn).toHaveBeenCalledWith(expect.stringContaining('variant="profile"'));
   });
 
   it('warns when a fullscreen profile opens inside another dialog', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-    const user = userEvent.setup();
-    render(<Nested innerVariant='fullscreen' />);
+    await render(<Nested innerVariant='fullscreen' />);
 
-    await user.click(screen.getByRole('button', { name: 'Add email' }));
+    await click(query.button('Add email'));
 
     expect(warn).toHaveBeenCalledWith(expect.stringContaining('variant="fullscreen"'));
   });
@@ -328,10 +316,9 @@ describe('nested Mosaic Dialogs', () => {
   // A card over a profile is the delete-account confirmation: a `Card` inside a `card` dialog.
   it('does not warn for a card over a profile, or for the profile itself', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-    const user = userEvent.setup();
-    render(<Nested innerVariant='card' />);
+    await render(<Nested innerVariant='card' />);
 
-    await user.click(screen.getByRole('button', { name: 'Add email' }));
+    await click(query.button('Add email'));
 
     expect(warn).not.toHaveBeenCalled();
   });
@@ -339,8 +326,7 @@ describe('nested Mosaic Dialogs', () => {
 
 describe('stacked backdrops', () => {
   async function innerBackdropClasses(host: { variant?: DialogVariant }) {
-    const user = userEvent.setup();
-    render(
+    await render(
       <Dialog.Root defaultOpen>
         <Dialog.Popup variant={host.variant}>
           <Surface title='Host' />
@@ -353,7 +339,7 @@ describe('stacked backdrops', () => {
         </Dialog.Popup>
       </Dialog.Root>,
     );
-    await user.click(screen.getByRole('button', { name: 'Add email' }));
+    await click(query.button('Add email'));
     // The host paints one too, so the inner dialog's is the last.
     const backdrops = document.querySelectorAll('.cl-dialog-backdrop');
     const classes = Array.from(backdrops[backdrops.length - 1].classList);
@@ -372,8 +358,7 @@ describe('stacked backdrops', () => {
   });
 
   it('marks the popup beneath as the stack base, so it can recede', async () => {
-    const user = userEvent.setup();
-    render(
+    await render(
       <Dialog.Root defaultOpen>
         <Dialog.Popup variant='profile'>
           <Surface title='Account' />
@@ -390,7 +375,7 @@ describe('stacked backdrops', () => {
     const outerPopup = document.querySelector('.cl-dialog-popup');
     expect(outerPopup).not.toHaveAttribute('data-stack-base');
 
-    await user.click(screen.getByRole('button', { name: 'Add email' }));
+    await click(query.button('Add email'));
 
     const popups = document.querySelectorAll('.cl-dialog-popup');
     expect(popups[0]).toHaveAttribute('data-stack-base', '');
@@ -399,8 +384,8 @@ describe('stacked backdrops', () => {
 });
 
 describe('button defaults', () => {
-  it('does not inherit full width from a card footer it is opened from', () => {
-    render(
+  it('does not inherit full width from a card footer it is opened from', async () => {
+    await render(
       <Card.Footer>
         <Dialog.Root defaultOpen>
           <Dialog.Popup>
@@ -411,11 +396,11 @@ describe('button defaults', () => {
       </Card.Footer>,
     );
 
-    expect(screen.getByRole('button', { name: 'Inside popup' })).not.toHaveAttribute('data-full-width');
+    expect(query.button('Inside popup')).not.toHaveAttribute('data-full-width');
   });
 
-  it('does not inherit disabled from an enclosing provider', () => {
-    render(
+  it('does not inherit disabled from an enclosing provider', async () => {
+    await render(
       <ButtonContext.Provider value={{ disabled: true }}>
         <Dialog.Root defaultOpen>
           <Dialog.Popup>
@@ -426,11 +411,11 @@ describe('button defaults', () => {
       </ButtonContext.Provider>,
     );
 
-    expect(screen.getByRole('button', { name: 'Inside popup' })).toBeEnabled();
+    expect(query.button('Inside popup')).toBeEnabled();
   });
 
-  it('does not inherit the control size of a relaxed card it is opened from', () => {
-    render(
+  it('does not inherit the control size of a relaxed card it is opened from', async () => {
+    await render(
       <Card.Root density='relaxed'>
         <Dialog.Root defaultOpen>
           <Dialog.Popup>
@@ -442,15 +427,14 @@ describe('button defaults', () => {
       </Card.Root>,
     );
 
-    expect(screen.getByRole('button', { name: 'Inside popup' })).toHaveAttribute('data-size', 'md');
-    expect(screen.getByRole('textbox', { name: 'Inside popup' })).toHaveAttribute('data-size', 'md');
+    expect(query.button('Inside popup')).toHaveAttribute('data-size', 'md');
+    expect(query.textbox('Inside popup')).toHaveAttribute('data-size', 'md');
   });
 });
 
 describe('Dialog.CloseButton', () => {
   it('closes the dialog and carries a default accessible name', async () => {
-    const user = userEvent.setup();
-    render(
+    await render(
       <Dialog.Root defaultOpen>
         <Dialog.Popup>
           <Dialog.CloseButton />
@@ -459,15 +443,15 @@ describe('Dialog.CloseButton', () => {
       </Dialog.Root>,
     );
 
-    const close = screen.getByRole('button', { name: 'Close' });
+    const close = query.button('Close');
     expect(close).toHaveClass('cl-dialog-close-button');
 
-    await user.click(close);
-    expect(screen.queryByText('Body')).not.toBeInTheDocument();
+    await click(close);
+    expect(query.text.maybe('Body')).toBeNull();
   });
 
-  it('takes an overridable label, ready for a localized string', () => {
-    render(
+  it('takes an overridable label, ready for a localized string', async () => {
+    await render(
       <Dialog.Root defaultOpen>
         <Dialog.Popup>
           <Dialog.CloseButton aria-label='Fermer' />
@@ -475,11 +459,11 @@ describe('Dialog.CloseButton', () => {
       </Dialog.Root>,
     );
 
-    expect(screen.getByRole('button', { name: 'Fermer' })).toBeInTheDocument();
+    expect(query.button('Fermer')).toBeInTheDocument();
   });
 
   it('is the first tabbable element when rendered first — see initialFocus', async () => {
-    render(
+    await render(
       <Dialog.Root defaultOpen>
         <Dialog.Popup>
           <Dialog.CloseButton />
@@ -491,12 +475,12 @@ describe('Dialog.CloseButton', () => {
     // Pinning the default: a corner X rendered before the form is what the dialog opens
     // focused on unless `initialFocus` on `Dialog.Popup` says otherwise (next test).
     // `FloatingFocusManager` moves focus in an effect, hence the wait.
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Close' })).toHaveFocus());
+    await waitFor(() => expect(query.button('Close')).toHaveFocus());
   });
 
-  it('warns inside an alert dialog, where a corner X is a way out without answering', () => {
+  it('warns inside an alert dialog, where a corner X is a way out without answering', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-    render(
+    await render(
       <Dialog.Root
         defaultOpen
         role='alertdialog'
@@ -517,9 +501,8 @@ describe('Dialog.CloseButton', () => {
 
 describe('composition APIs', () => {
   it('opens from a detached trigger through a handle', async () => {
-    const user = userEvent.setup();
     const handle = Dialog.createDialogHandle();
-    render(
+    await render(
       <>
         <Dialog.Trigger handle={handle}>Open detached</Dialog.Trigger>
         <Dialog.Root handle={handle}>
@@ -530,15 +513,14 @@ describe('composition APIs', () => {
       </>,
     );
 
-    await user.click(screen.getByRole('button', { name: 'Open detached' }));
+    await click(query.button('Open detached'));
 
-    expect(screen.getByRole('dialog', { name: 'Detached' })).toBeInTheDocument();
+    expect(query.dialog('Detached')).toBeInTheDocument();
   });
 
   it('renders per-trigger content from the payload', async () => {
-    const user = userEvent.setup();
     const handle = Dialog.createDialogHandle<string>();
-    render(
+    await render(
       <>
         <Dialog.Trigger
           handle={handle}
@@ -556,9 +538,9 @@ describe('composition APIs', () => {
       </>,
     );
 
-    await user.click(screen.getByRole('button', { name: 'Open A' }));
+    await click(query.button('Open A'));
 
-    expect(screen.getByRole('dialog', { name: 'from-a' })).toBeInTheDocument();
+    expect(query.dialog('from-a')).toBeInTheDocument();
   });
 
   it('initialFocus on the popup redirects the open focus past the close button', async () => {
@@ -576,9 +558,9 @@ describe('composition APIs', () => {
         </Dialog.Root>
       );
     }
-    render(<Fixture />);
+    await render(<Fixture />);
 
-    await waitFor(() => expect(screen.getByRole('textbox', { name: 'Email' })).toHaveFocus());
+    await waitFor(() => expect(query.textbox('Email')).toHaveFocus());
   });
 });
 
@@ -593,7 +575,7 @@ const atomFor = (style: Parameters<typeof stylex.props>[0]) =>
 
 const classesOf = (selector: string) => Array.from(document.querySelector(selector)!.classList);
 
-function renderVariant(variant: DialogVariant) {
+async function renderVariant(variant: DialogVariant) {
   return render(
     <Dialog.Root defaultOpen>
       <Dialog.Popup variant={variant}>
@@ -610,8 +592,8 @@ describe('popup padding', () => {
     six: { padding: space['6'] },
   });
 
-  const popupClassesFor = (variant: DialogVariant) => {
-    const { unmount } = renderVariant(variant);
+  const popupClassesFor = async (variant: DialogVariant) => {
+    const { unmount } = await renderVariant(variant);
     const classes = classesOf('.cl-dialog-popup');
     unmount();
     return classes;
@@ -621,8 +603,8 @@ describe('popup padding', () => {
   // the `Profile`, so the popup must emit NO padding atom at all — a competing value would put
   // two atoms for the same property on the element, and StyleX cannot dedupe across the two
   // `stylex.props` calls involved.
-  it.each(['card', 'profile'] as const)('emits no padding at all for a %s, deferring to its surface', variant => {
-    const classes = popupClassesFor(variant);
+  it.each(['card', 'profile'] as const)('emits no padding at all for a %s, deferring to its surface', async variant => {
+    const classes = await popupClassesFor(variant);
 
     for (const value of [probe.zero, probe.four, probe.six]) {
       expect(classes).not.toEqual(expect.arrayContaining(atomFor(value)));
@@ -640,22 +622,22 @@ describe('popup surface', () => {
     radius: { borderRadius: radiusVars['--cl-radius-xl'] },
   });
 
-  it.each(['card', 'profile'] as const)('emits no background for a %s, deferring to its surface', variant => {
-    renderVariant(variant);
+  it.each(['card', 'profile'] as const)('emits no background for a %s, deferring to its surface', async variant => {
+    await renderVariant(variant);
 
     expect(classesOf('.cl-dialog-popup')).not.toEqual(expect.arrayContaining(atomFor(probe.background)));
   });
 
   // The radius is the exception to "the popup does not paint": the stacking veil and the
   // forced-colors border are drawn by the popup and have to follow the card's corners.
-  it('keeps the radius for a card, which the veil and the forced-colors edge trace', () => {
-    renderVariant('card');
+  it('keeps the radius for a card, which the veil and the forced-colors edge trace', async () => {
+    await renderVariant('card');
 
     expect(classesOf('.cl-dialog-popup')).toEqual(expect.arrayContaining(atomFor(probe.radius)));
   });
 
-  it('leaves the radius to the surface for a profile, which owns its corners at every band', () => {
-    renderVariant('profile');
+  it('leaves the radius to the surface for a profile, which owns its corners at every band', async () => {
+    await renderVariant('profile');
 
     expect(classesOf('.cl-dialog-popup')).not.toEqual(expect.arrayContaining(atomFor(probe.radius)));
   });
@@ -674,8 +656,8 @@ describe('compactPlacement', () => {
     clipped: { overflow: { [SHEET]: 'clip', default: null } },
   });
 
-  const renderPlacement = (compactPlacement: 'center' | 'sheet' | undefined, variant: DialogVariant = 'card') =>
-    render(
+  const renderPlacement = async (compactPlacement: 'center' | 'sheet' | undefined, variant: DialogVariant = 'card') =>
+    await render(
       <Dialog.Root defaultOpen>
         <Dialog.Popup
           variant={variant}
@@ -686,45 +668,45 @@ describe('compactPlacement', () => {
       </Dialog.Root>,
     );
 
-  it('makes a card a sheet by default', () => {
-    renderPlacement(undefined);
+  it('makes a card a sheet by default', async () => {
+    await renderPlacement(undefined);
 
     expect(classesOf('.cl-dialog-popup')).toEqual(expect.arrayContaining(atomFor(probe.anchored)));
   });
 
-  it('centers when asked, anchoring nothing to the bottom edge', () => {
-    renderPlacement('center');
+  it('centers when asked, anchoring nothing to the bottom edge', async () => {
+    await renderPlacement('center');
 
     expect(classesOf('.cl-dialog-popup')).not.toEqual(expect.arrayContaining(atomFor(probe.anchored)));
     expect(classesOf('.cl-dialog-track')).not.toEqual(expect.arrayContaining(atomFor(probe.clipped)));
   });
 
-  it('anchors the sheet to the bottom edge and clips the track it slides through', () => {
-    renderPlacement('sheet');
+  it('anchors the sheet to the bottom edge and clips the track it slides through', async () => {
+    await renderPlacement('sheet');
 
     expect(classesOf('.cl-dialog-popup')).toEqual(expect.arrayContaining(atomFor(probe.anchored)));
     expect(classesOf('.cl-dialog-track')).toEqual(expect.arrayContaining(atomFor(probe.clipped)));
   });
 
   // A profile fills the compact band, with no room to be anchored anywhere else.
-  it('ignores a placement on a profile, and warns', () => {
+  it('ignores a placement on a profile, and warns', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-    renderPlacement('sheet', 'profile');
+    await renderPlacement('sheet', 'profile');
 
     expect(classesOf('.cl-dialog-popup')).not.toEqual(expect.arrayContaining(atomFor(probe.anchored)));
     expect(warn).toHaveBeenCalledWith(expect.stringContaining('takes no placement'));
   });
 
-  it('warns when a fullscreen profile is given a placement', () => {
+  it('warns when a fullscreen profile is given a placement', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-    renderPlacement('sheet', 'fullscreen');
+    await renderPlacement('sheet', 'fullscreen');
 
     expect(warn).toHaveBeenCalledWith(expect.stringContaining('variant="fullscreen"'));
   });
 
-  it('keeps a profile centered by default without warning', () => {
+  it('keeps a profile centered by default without warning', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-    renderPlacement(undefined, 'profile');
+    await renderPlacement(undefined, 'profile');
 
     expect(classesOf('.cl-dialog-popup')).not.toEqual(expect.arrayContaining(atomFor(probe.anchored)));
     expect(warn).not.toHaveBeenCalledWith(expect.stringContaining('takes no placement'));
@@ -742,22 +724,22 @@ describe('viewport scroll behaviour', () => {
     grows: { minHeight: '100%' },
   });
 
-  const viewportClassesFor = (variant: DialogVariant) => {
-    const { unmount } = renderVariant(variant);
+  const viewportClassesFor = async (variant: DialogVariant) => {
+    const { unmount } = await renderVariant(variant);
     const classes = classesOf('.cl-dialog-viewport');
     unmount();
     return classes;
   };
 
-  it('lets the viewport grow for a card, so the inset survives', () => {
-    const viewport = viewportClassesFor('card');
+  it('lets the viewport grow for a card, so the inset survives', async () => {
+    const viewport = await viewportClassesFor('card');
 
     expect(viewport).toEqual(expect.arrayContaining(atomFor(probe.grows)));
     expect(viewport).not.toEqual(expect.arrayContaining(atomFor(probe.fixed)));
   });
 
-  it('pins the viewport for a profile, which scrolls inside instead', () => {
-    const viewport = viewportClassesFor('profile');
+  it('pins the viewport for a profile, which scrolls inside instead', async () => {
+    const viewport = await viewportClassesFor('profile');
 
     expect(viewport).toEqual(expect.arrayContaining(atomFor(probe.fixed)));
     expect(viewport).not.toEqual(expect.arrayContaining(atomFor(probe.grows)));
@@ -773,8 +755,8 @@ describe('sizing container', () => {
     phoneSides: { paddingInline: { default: space['4'], '@container cl-dialog (max-width: 47.99rem)': null } },
   });
 
-  it('makes the viewport the named inline-size container the bands query', () => {
-    renderVariant('card');
+  it('makes the viewport the named inline-size container the bands query', async () => {
+    await renderVariant('card');
 
     expect(classesOf('.cl-dialog-viewport')).toEqual(expect.arrayContaining(atomFor(probe.container)));
   });
@@ -782,8 +764,8 @@ describe('sizing container', () => {
   // An element is never its own query container. A band declared on the viewport would resolve
   // against an OUTER dialog's container, or nothing — so every banded rule has to sit on the track
   // inside it, and none may sit on the viewport.
-  it('keeps every banded rule inside the container, on the track', () => {
-    renderVariant('card');
+  it('keeps every banded rule inside the container, on the track', async () => {
+    await renderVariant('card');
 
     const viewport = document.querySelector('.cl-dialog-viewport')!;
     const track = document.querySelector('.cl-dialog-track')!;
@@ -799,7 +781,7 @@ describe('accessible name warning', () => {
     ['profile', 'Profile.Title'],
   ] as const)('recommends the title part for an unnamed %s dialog', async (variant, titlePart) => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-    render(
+    await render(
       <Dialog.Root defaultOpen>
         <Dialog.Popup variant={variant}>Body</Dialog.Popup>
       </Dialog.Root>,
@@ -813,7 +795,7 @@ describe('accessible name warning', () => {
 
   it('does not warn when the card inside it supplies the name', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-    render(
+    await render(
       <Dialog.Root defaultOpen>
         <Dialog.Popup>
           <Surface title='Confirm action' />
@@ -830,7 +812,7 @@ describe('accessible name warning', () => {
   // is the documented way to do that.
   it('does not warn when aria-label supplies the name', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-    render(
+    await render(
       <Dialog.Root defaultOpen>
         <Dialog.Popup aria-label='Confirm action'>Body</Dialog.Popup>
       </Dialog.Root>,

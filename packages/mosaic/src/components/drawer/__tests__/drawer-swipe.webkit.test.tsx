@@ -2,6 +2,7 @@ import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
 
+import { sleep } from '../../../__tests__/testing';
 import { OPEN_GRACE_PERIOD } from '../../../primitives/drawer/constants';
 import { Drawer } from '..';
 
@@ -36,7 +37,7 @@ describe('drawer swipe to dismiss in WebKit', () => {
       pointer(title, 'pointermove', y);
     }
     pointer(title, 'pointerup', 420);
-    await new Promise(requestAnimationFrame);
+    await sleep();
 
     const exit = document
       .getAnimations()
@@ -61,7 +62,6 @@ function pointer(target: Element, type: 'pointerdown' | 'pointermove' | 'pointer
 }
 
 async function settle() {
-  await new Promise(requestAnimationFrame);
-  await new Promise(requestAnimationFrame);
+  await sleep();
   await Promise.all(document.getAnimations().map(animation => animation.finished));
 }
