@@ -325,7 +325,7 @@ describe('when the connections cannot be listed', () => {
     expect(await screen.findByRole('heading', { name: 'Create your account' })).toBeInTheDocument();
   });
 
-  it('offers Start over with the reason when the list comes back empty', async () => {
+  it('offers Start over with a generic error when the list comes back empty, since no FAPI error names a reason', async () => {
     await arriveOnEnterpriseRoute({ ...severalConnections, enterpriseConnectionListing: 'empty' });
 
     expect(await screen.findByRole('button', { name: 'Start over' })).toBeInTheDocument();
