@@ -1,7 +1,7 @@
-import { render, screen, waitFor } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import { waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
+import { clear, click, query, render, type } from '../../../../__tests__/testing';
 import { Button } from '../../../../components/button';
 import { MosaicProvider } from '../../../../mosaic-provider';
 import { SaveError } from '../../../../utils/errors';
@@ -29,14 +29,14 @@ function View({ onSubmit, ...props }: ViewProps) {
   );
 }
 
-function renderView(overrides: Partial<ViewProps> = {}) {
+async function renderView(overrides: Partial<ViewProps> = {}) {
   const props: ViewProps = {
     open: true,
     onOpenChange: vi.fn(),
     onSubmit: vi.fn(() => Promise.resolve()),
     ...overrides,
   };
-  render(
+  await render(
     <MosaicProvider>
       <View {...props} />
     </MosaicProvider>,
@@ -44,88 +44,83 @@ function renderView(overrides: Partial<ViewProps> = {}) {
   return props;
 }
 
-const firstNameField = () => screen.getByLabelText('First name');
-const lastNameField = () => screen.getByLabelText('Last name');
-const saveButton = () => screen.getByRole('button', { name: 'Save changes' });
+const firstNameField = () => query.labeled('First name');
+const lastNameField = () => query.labeled('Last name');
+const saveButton = () => query.button('Save changes');
 
 describe('UserProfileEditNameDialog', () => {
-  it('renders nothing until the caller opens it', () => {
-    renderView({ open: false });
+  it('renders nothing until the caller opens it', async () => {
+    await renderView({ open: false });
 
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(query.dialog.maybe()).toBeNull();
   });
 
-  it('names the dialog and shows the saved name', () => {
-    renderView();
+  it('names the dialog and shows the saved name', async () => {
+    await renderView();
 
-    expect(screen.getByRole('dialog', { name: 'Edit name' })).toBeInTheDocument();
+    expect(query.dialog('Edit name')).toBeInTheDocument();
     expect(firstNameField()).toHaveValue('Preston');
     expect(lastNameField()).toHaveValue('Booth');
   });
 
   it('opens on the first name rather than the corner dismiss', async () => {
-    renderView();
+    await renderView();
 
     await waitFor(() => expect(firstNameField()).toHaveFocus());
   });
 
   it('asks to open from the trigger', async () => {
-    const user = userEvent.setup();
-    const props = renderView({ open: false, trigger: <Button>Edit name</Button> });
+    const props = await renderView({ open: false, trigger: <Button>Edit name</Button> });
 
-    await user.click(screen.getByRole('button', { name: 'Edit name' }));
+    await click(query.button('Edit name'));
 
     expect(props.onOpenChange).toHaveBeenCalledWith(true, expect.anything());
   });
 
   it('withholds the save until the name changes, then submits what was typed', async () => {
-    const user = userEvent.setup();
-    const props = renderView();
+    const props = await renderView();
     expect(saveButton()).toHaveAttribute('aria-disabled', 'true');
 
-    await user.type(lastNameField(), 'x');
-    await user.click(saveButton());
+    await type('x', lastNameField());
+    await click(saveButton());
 
     expect(props.onSubmit).toHaveBeenCalledExactlyOnceWith({ firstName: 'Preston', lastName: 'Boothx' });
   });
 
-  it('renders both fields optional unless told otherwise', () => {
-    renderView();
+  it('renders both fields optional unless told otherwise', async () => {
+    await renderView();
 
     expect(firstNameField()).not.toBeRequired();
     expect(lastNameField()).not.toBeRequired();
   });
 
   it('holds the submit while a required field is empty', async () => {
-    const user = userEvent.setup();
-    const props = renderView({ firstNameAttribute: { required: true } });
+    const props = await renderView({ firstNameAttribute: { required: true } });
     expect(firstNameField()).toBeRequired();
 
-    await user.clear(firstNameField());
-    await user.click(saveButton());
+    await clear(firstNameField());
+    await click(saveButton());
 
     expect(props.onSubmit).not.toHaveBeenCalled();
   });
 
   it('drops a field the instance has disabled, and opens on the one that remains', async () => {
-    renderView({ firstNameAttribute: { enabled: false } });
+    await renderView({ firstNameAttribute: { enabled: false } });
 
-    expect(screen.queryByLabelText('First name')).not.toBeInTheDocument();
+    expect(query.labeled.maybe('First name')).toBeNull();
     await waitFor(() => expect(lastNameField()).toHaveFocus());
   });
 
   it('asks to close from cancel', async () => {
-    const user = userEvent.setup();
-    const props = renderView();
+    const props = await renderView();
 
-    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+    await click(query.button('Cancel'));
 
     expect(props.onOpenChange).toHaveBeenCalledWith(false, expect.anything());
   });
 
   it('announces the failure in a negative banner and marks the blamed field invalid', async () => {
-    const user = userEvent.setup();
-    renderView({
+    await renderView({
       onSubmit: () =>
         Promise.reject(
           new SaveError({
@@ -135,10 +130,10 @@ describe('UserProfileEditNameDialog', () => {
         ),
     });
 
-    await user.type(lastNameField(), 'x');
-    await user.click(saveButton());
+    await type('x', lastNameField());
+    await click(saveButton());
 
-    const banner = screen.getByRole('alert');
+    const banner = query.alert();
     await waitFor(() => expect(banner).toHaveTextContent('Your name could not be updated.'));
     expect(banner.querySelector('.cl-banner-root')).toHaveAttribute('data-color', 'negative');
     expect(lastNameField()).toHaveAccessibleDescription('Last name must be 64 characters or fewer.');
@@ -147,30 +142,28 @@ describe('UserProfileEditNameDialog', () => {
   });
 
   it('leaves the banner empty when only a field is blamed', async () => {
-    const user = userEvent.setup();
-    renderView({
+    await renderView({
       onSubmit: () => Promise.reject(new SaveError({ fields: { firstName: { message: 'First name is required.' } } })),
     });
 
-    await user.type(lastNameField(), 'x');
-    await user.click(saveButton());
+    await type('x', lastNameField());
+    await click(saveButton());
 
     await waitFor(() => expect(firstNameField()).toHaveAttribute('aria-invalid', 'true'));
     expect(firstNameField()).toHaveAccessibleDescription('First name is required.');
-    expect(screen.getByRole('alert').textContent).toBe('');
+    expect(query.alert().textContent).toBe('');
   });
 
   it('stays inert while the save runs', async () => {
-    const user = userEvent.setup();
-    const props = renderView({ onSubmit: vi.fn(() => new Promise<void>(() => {})) });
+    const props = await renderView({ onSubmit: vi.fn(() => new Promise<void>(() => {})) });
 
-    await user.type(firstNameField(), 'x');
-    await user.click(saveButton());
+    await type('x', firstNameField());
+    await click(saveButton());
 
     expect(firstNameField()).toHaveAttribute('aria-disabled', 'true');
     expect(firstNameField()).toHaveAttribute('readonly');
     expect(saveButton()).toHaveAttribute('aria-busy', 'true');
-    await user.click(saveButton());
+    await click(saveButton());
     expect(props.onSubmit).toHaveBeenCalledOnce();
   });
 });

@@ -1,5 +1,4 @@
-import { screen, waitFor } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import { waitFor } from '@testing-library/react';
 import { type ReactElement, useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -14,6 +13,7 @@ import {
   fapiUser,
 } from '../../../__tests__/feature/fapi';
 import { renderWithClerk } from '../../../__tests__/feature/render';
+import { click, query, type } from '../../../__tests__/testing';
 import { useVirtualWrite } from '../../../routing/owner-registry';
 import { SignUp } from '../sign-up';
 import {
@@ -58,10 +58,9 @@ async function startWithGoogle(
   const fapi = serveFapi({ environment: socialEnvironment(), ...seed });
   const first = await renderWithClerk(<SignUp />, options);
   const leave = vi.spyOn(first.clerk, '__internal_windowNavigate').mockImplementation(() => {});
-  const user = userEvent.setup();
-  await user.click(await screen.findByRole('button', { name: provider }));
+  await click(await query.button.wait(provider));
   await waitFor(() => expect(leave).toHaveBeenCalled());
-  return { fapi, first, leave, user };
+  return { fapi, first, leave };
 }
 
 async function returnFromGoogle(
@@ -141,10 +140,9 @@ describe('starting with a social provider', () => {
     });
     const { clerk } = await renderWithClerk(<SignUp unsafeMetadata={{ plan: 'pro' }} />);
     vi.spyOn(clerk, '__internal_windowNavigate').mockImplementation(() => {});
-    const user = userEvent.setup();
 
-    await user.click(await screen.findByRole('checkbox'));
-    await user.click(screen.getByRole('button', { name: /Google/ }));
+    await click(await query.checkbox.wait());
+    await click(query.button(/Google/));
 
     await waitFor(() => expect(fapi.signUp.creations).toHaveLength(1));
     expect(fapi.signUp.creations[0].get('legal_accepted')).toBe('true');
@@ -160,13 +158,12 @@ describe('starting with a social provider', () => {
       </>,
     );
     const leave = vi.spyOn(clerk, '__internal_windowNavigate').mockImplementation(() => {});
-    const user = userEvent.setup();
-    await submitStart(user);
-    await screen.findByRole('heading', { name: 'Verify your email' });
+    await submitStart();
+    await query.heading.wait('Verify your email');
     await codeSent();
 
-    await user.click(screen.getByRole('button', { name: 'Open the start route' }));
-    await user.click(await screen.findByRole('button', { name: /Google/ }));
+    await click(query.button('Open the start route'));
+    await click(await query.button.wait(/Google/));
 
     await waitFor(() => expect(leave).toHaveBeenCalled());
     expect(fapi.signUp.creations).toHaveLength(2);
@@ -191,9 +188,9 @@ describe('starting with a social provider', () => {
       }),
     });
 
-    expect(await screen.findByRole('button', { name: /Google/ })).toBeInTheDocument();
-    expect(screen.queryByRole('checkbox')).toBeNull();
-    expect(screen.queryByRole('textbox')).toBeNull();
+    expect(await query.button.wait(/Google/)).toBeInTheDocument();
+    expect(query.checkbox.maybe()).toBeNull();
+    expect(query.textbox.maybe()).toBeNull();
   });
 
   it('shows Google as busy and leaves Continue disabled but not busy while Google starts', async () => {
@@ -201,20 +198,19 @@ describe('starting with a social provider', () => {
     const { clerk } = await renderWithClerk(<SignUp />);
     const leave = vi.spyOn(clerk, '__internal_windowNavigate').mockImplementation(() => {});
     const hold = holdRequests('post', '/v1/client/sign_ups');
-    const user = userEvent.setup();
-    const submit = () => screen.getByRole('button', { name: /^Continue(?! with)/ });
+    const submit = () => query.button(/^Continue(?! with)/);
 
-    await user.click(await screen.findByRole('button', { name: /Google/ }));
+    await click(await query.button.wait(/Google/));
 
     await waitFor(() => expect(hold.requests).toHaveLength(1));
-    expect(screen.getByRole('button', { name: /Google/ })).toHaveAttribute('aria-busy', 'true');
+    expect(query.button(/Google/)).toHaveAttribute('aria-busy', 'true');
     expect(submit()).toHaveAttribute('aria-disabled', 'true');
     expect(submit()).not.toHaveAttribute('aria-busy');
 
     hold.release();
 
     await waitFor(() => expect(leave).toHaveBeenCalled());
-    expect(screen.getByRole('button', { name: /Google/ })).toHaveAttribute('aria-busy', 'true');
+    expect(query.button(/Google/)).toHaveAttribute('aria-busy', 'true');
     expect(submit()).toHaveAttribute('aria-disabled', 'true');
     expect(submit()).not.toHaveAttribute('aria-busy');
   });
@@ -222,22 +218,19 @@ describe('starting with a social provider', () => {
   it('shows why Google failed to start in place of the error from an earlier Continue', async () => {
     serveFapi({ environment: socialEnvironment() });
     await renderWithClerk(<SignUp />);
-    const user = userEvent.setup();
     const submitted = holdRequests('post', '/v1/client/sign_ups');
-    await submitStart(user);
+    await submitStart();
     await waitFor(() => expect(submitted.requests).toHaveLength(1));
     submitted.fail('signup_rate_limit_exceeded', 'Sign-up rate limit exceeded for this instance.');
-    await waitFor(() =>
-      expect(screen.getByRole('alert')).toHaveTextContent('Too many requests. Please try again in a bit.'),
-    );
+    await waitFor(() => expect(query.alert()).toHaveTextContent('Too many requests. Please try again in a bit.'));
 
     const google = holdRequests('post', '/v1/client/sign_ups');
-    await user.click(screen.getByRole('button', { name: /Google/ }));
+    await click(query.button(/Google/));
     await waitFor(() => expect(google.requests).toHaveLength(1));
     google.fail('form_param_invalid', 'Google could not be reached.');
 
-    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Google could not be reached.'));
-    expect(screen.getByRole('alert')).not.toHaveTextContent('Too many requests');
+    await waitFor(() => expect(query.alert()).toHaveTextContent('Google could not be reached.'));
+    expect(query.alert()).not.toHaveTextContent('Too many requests');
   });
 
   it('replaces the form with the blocked notice when starting with Google is blocked', async () => {
@@ -246,13 +239,12 @@ describe('starting with a social provider', () => {
       signUp: { blocked: { trace_id: 'trace_123', title: 'Request blocked', description: 'Contact support.' } },
     });
     await renderWithClerk(<SignUp />);
-    const user = userEvent.setup();
 
-    await user.click(await screen.findByRole('button', { name: /Google/ }));
+    await click(await query.button.wait(/Google/));
 
-    expect(await screen.findByRole('heading', { name: 'Request blocked' })).toBeInTheDocument();
-    expect(screen.getByText('Contact support.')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /Google/ })).toBeNull();
+    expect(await query.heading.wait('Request blocked')).toBeInTheDocument();
+    expect(query.text('Contact support.')).toBeInTheDocument();
+    expect(query.button.maybe(/Google/)).toBeNull();
   });
 });
 
@@ -266,14 +258,13 @@ describe('coming back from the provider', () => {
 
     const { navigate } = await returnFromGoogle(fapi, first);
 
-    expect(await screen.findByRole('heading', { name: 'Fill in missing fields' })).toBeInTheDocument();
+    expect(await query.heading.wait('Fill in missing fields')).toBeInTheDocument();
     expect(window.location.search).not.toContain('__clerk_mosaic_sign_up');
-    expect(screen.queryByRole('button', { name: /Google/ })).toBeNull();
-    expect(screen.queryByLabelText('Password')).toBeNull();
+    expect(query.button.maybe(/Google/)).toBeNull();
+    expect(query.labeled.maybe('Password')).toBeNull();
 
-    const user = userEvent.setup();
-    await user.type(screen.getByRole('textbox', { name: 'Username' }), 'alice');
-    await user.click(continueButton());
+    await type('alice', query.textbox('Username'));
+    await click(continueButton());
 
     await waitFor(() => expect(navigate).toHaveBeenCalled());
     expect(fapi.signUp.updates.at(-1)?.get('username')).toBe('alice');
@@ -323,9 +314,9 @@ describe('coming back from the provider', () => {
     });
 
     await returnFromGoogle(fapi, first, undefined, <OpenOnContinue />);
-    await userEvent.setup().click(screen.getByRole('button', { name: 'Open sign-up on continue' }));
+    await click(query.button('Open sign-up on continue'));
 
-    expect(await screen.findByRole('heading', { name: 'Fill in missing fields' })).toBeInTheDocument();
+    expect(await query.heading.wait('Fill in missing fields')).toBeInTheDocument();
     expect(window.location.search).not.toContain('__clerk_mosaic_sign_up');
   });
 
@@ -338,8 +329,8 @@ describe('coming back from the provider', () => {
 
     await returnFromGoogle(fapi, first);
 
-    expect(await screen.findByText('You did not grant access to your account.')).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'Create your account' })).toBeInTheDocument();
+    expect(await query.text.wait('You did not grant access to your account.')).toBeInTheDocument();
+    expect(query.heading('Create your account')).toBeInTheDocument();
     expect(window.location.search).not.toContain('__clerk_mosaic_sign_up');
   });
 
@@ -352,8 +343,8 @@ describe('coming back from the provider', () => {
 
     await returnFromGoogle(fapi, first);
 
-    expect(await screen.findByText('Something went wrong. Please try again.')).toBeInTheDocument();
-    expect(screen.queryByText('Raw server detail.')).toBeNull();
+    expect(await query.text.wait('Something went wrong. Please try again.')).toBeInTheDocument();
+    expect(query.text.maybe('Raw server detail.')).toBeNull();
   });
 
   it('keeps the denial on screen when an invitee comes back from Google, and does not redeem the ticket again', async () => {
@@ -368,9 +359,9 @@ describe('coming back from the provider', () => {
 
     await returnFromGoogle(fapi, first);
 
-    expect(await screen.findByText('You did not grant access to your account.')).toBeInTheDocument();
+    expect(await query.text.wait('You did not grant access to your account.')).toBeInTheDocument();
     await waitFor(() => expect(window.location.search).not.toContain('__clerk_ticket'));
-    expect(screen.getByText('You did not grant access to your account.')).toBeInTheDocument();
+    expect(query.text('You did not grant access to your account.')).toBeInTheDocument();
     expect(fapi.signUp.creations.filter(body => body.get('strategy') === 'ticket')).toHaveLength(1);
   });
 
@@ -391,9 +382,9 @@ describe('coming back from the provider', () => {
 
     await returnFromGoogle(fapi, first);
 
-    expect(await screen.findByRole('heading', { name: 'Request blocked' })).toBeInTheDocument();
-    expect(screen.getByText('Contact support.')).toBeInTheDocument();
-    expect(screen.queryByRole('heading', { name: 'Create your account' })).toBeNull();
+    expect(await query.heading.wait('Request blocked')).toBeInTheDocument();
+    expect(query.text('Contact support.')).toBeInTheDocument();
+    expect(query.heading.maybe('Create your account')).toBeNull();
     expect(window.location.search).not.toContain('__clerk_mosaic_sign_up');
   });
 
@@ -410,7 +401,7 @@ describe('coming back from the provider', () => {
     await waitFor(() => expect(hold.requests).toHaveLength(1));
     expect(fapi.client.sign_up).toBeNull();
     expect(clerk.session?.currentTask?.key).toBe('setup-mfa');
-    expect(screen.getByRole('progressbar', { name: 'Loading…' })).toBeInTheDocument();
+    expect(query.progressbar('Loading…')).toBeInTheDocument();
     expect(navigate).not.toHaveBeenCalled();
     hold.release();
 
@@ -448,7 +439,7 @@ describe('coming back from the provider', () => {
 
     const { navigate } = await returnFromGoogle(fapi, first, { signInUrl: '/sign-in' });
 
-    expect(await screen.findByRole('heading', { name: 'Fill in missing fields' })).toBeInTheDocument();
+    expect(await query.heading.wait('Fill in missing fields')).toBeInTheDocument();
     expect(navigate).not.toHaveBeenCalled();
   });
 });
@@ -502,7 +493,7 @@ describe('coming back with an account that already has a user', () => {
       signInFallbackRedirectUrl: '/home',
     });
 
-    expect(await screen.findByRole('heading', { name: 'Create organization' })).toBeInTheDocument();
+    expect(await query.heading.wait('Create organization')).toBeInTheDocument();
     expect(fapi.signUp.transfers).toHaveLength(1);
     expect(navigate).not.toHaveBeenCalled();
     expect(sawStart()).toBe(false);
@@ -558,7 +549,7 @@ describe('coming back with an account that already has a user', () => {
 
     const { clerk, navigate } = await returnFromGoogle(fapi, first, { signInFallbackRedirectUrl: '/home' });
 
-    expect(await screen.findByRole('heading', { name: 'Create organization' })).toBeInTheDocument();
+    expect(await query.heading.wait('Create organization')).toBeInTheDocument();
     expect(clerk.session?.id).toBe(pendingSession.id);
     expect(navigate).not.toHaveBeenCalled();
   });
@@ -573,9 +564,9 @@ describe('running the Protect check after the return', () => {
 
     await returnFromGoogle(fapi, first);
 
-    expect(await screen.findByRole('heading', { name: 'Verifying your request' })).toBeInTheDocument();
-    await userEvent.setup().click(await screen.findByRole('button', { name: 'I am human' }));
-    expect(await screen.findByRole('heading', { name: 'Fill in missing fields' })).toBeInTheDocument();
+    expect(await query.heading.wait('Verifying your request')).toBeInTheDocument();
+    await click(await query.button.wait('I am human'));
+    expect(await query.heading.wait('Fill in missing fields')).toBeInTheDocument();
     expect(fapi.signUp.proofTokens).toEqual(['proof_ptk_1']);
   });
 
@@ -587,9 +578,9 @@ describe('running the Protect check after the return', () => {
 
     const { navigate } = await returnFromGoogle(fapi, first);
 
-    expect(await screen.findByRole('heading', { name: 'Verifying your request' })).toBeInTheDocument();
+    expect(await query.heading.wait('Verifying your request')).toBeInTheDocument();
     expect(fapi.client.sign_up?.missing_fields).toEqual(['protect_check']);
-    await userEvent.setup().click(await screen.findByRole('button', { name: 'I am human' }));
+    await click(await query.button.wait('I am human'));
 
     await waitFor(() => expect(navigate).toHaveBeenCalled());
     expect(fapi.signUp.proofTokens).toEqual(['proof_ptk_1']);
@@ -603,9 +594,9 @@ describe('running the Protect check after the return', () => {
 
     const { navigate } = await returnFromGoogle(fapi, first, { signInFallbackRedirectUrl: '/home' });
 
-    expect(await screen.findByRole('heading', { name: 'Verifying your request' })).toBeInTheDocument();
+    expect(await query.heading.wait('Verifying your request')).toBeInTheDocument();
     expect(fapi.signUp.transfers).toHaveLength(0);
-    await userEvent.setup().click(await screen.findByRole('button', { name: 'I am human' }));
+    await click(await query.button.wait('I am human'));
 
     await waitFor(() => expect(navigate).toHaveBeenCalledWith(expect.stringContaining('/home')));
     expect(fapi.signUp.proofTokens).toEqual(['proof_ptk_1']);
@@ -617,7 +608,7 @@ describe('running the Protect check after the return', () => {
 describe('linking a provider the instance requires', () => {
   it('asks only for the provider the sign-up still needs on the continue screen', async () => {
     const provider = { enabled: true, authenticatable: true, logo_url: null };
-    const { clerk, fapi, user } = await renderSignUp({
+    const { clerk, fapi } = await renderSignUp({
       environment: environment({
         user_settings: {
           social: {
@@ -629,13 +620,13 @@ describe('linking a provider the instance requires', () => {
     });
     const leave = vi.spyOn(clerk, '__internal_windowNavigate').mockImplementation(() => {});
 
-    await submitStart(user);
-    await enterCode(user);
+    await submitStart();
+    await enterCode();
 
-    expect(await screen.findByRole('heading', { name: 'Fill in missing fields' })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /GitHub/ })).toBeNull();
+    expect(await query.heading.wait('Fill in missing fields')).toBeInTheDocument();
+    expect(query.button.maybe(/GitHub/)).toBeNull();
 
-    await user.click(screen.getByRole('button', { name: /Google/ }));
+    await click(query.button(/Google/));
 
     await waitFor(() => expect(leave).toHaveBeenCalled());
     expect(fapi.signUp.creations).toHaveLength(1);
@@ -643,29 +634,29 @@ describe('linking a provider the instance requires', () => {
   });
 
   it('offers the provider the sign-up still needs alongside legal consent', async () => {
-    const { user } = await renderSignUpWithRouteProbe({
+    await renderSignUpWithRouteProbe({
       environment: legalConsentEnvironment({ required: true }),
       client: signUpWithPassword,
     });
 
-    await user.click(screen.getByRole('button', { name: 'Open the verify route' }));
-    await enterCode(user);
+    await click(query.button('Open the verify route'));
+    await enterCode();
 
-    expect(await screen.findByRole('checkbox')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Google/ })).toBeInTheDocument();
+    expect(await query.checkbox.wait()).toBeInTheDocument();
+    expect(query.button(/Google/)).toBeInTheDocument();
   });
 
   it('offers no provider when legal consent is all the sign-up needs', async () => {
-    const { user } = await renderSignUpWithRouteProbe({
+    await renderSignUpWithRouteProbe({
       environment: legalConsentEnvironment({ required: false }),
       client: signUpWithPassword,
     });
 
-    await user.click(screen.getByRole('button', { name: 'Open the verify route' }));
-    await enterCode(user);
+    await click(query.button('Open the verify route'));
+    await enterCode();
 
-    expect(await screen.findByRole('heading', { name: 'Legal consent' })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /Google/ })).toBeNull();
+    expect(await query.heading.wait('Legal consent')).toBeInTheDocument();
+    expect(query.button.maybe(/Google/)).toBeNull();
   });
 
   it('asks for the required provider after the user signed up with another one', async () => {
@@ -683,22 +674,22 @@ describe('linking a provider the instance requires', () => {
 
     await returnFromGoogle(fapi, first);
 
-    expect(await screen.findByRole('heading', { name: 'Fill in missing fields' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Google/ })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /GitHub/ })).toBeNull();
+    expect(await query.heading.wait('Fill in missing fields')).toBeInTheDocument();
+    expect(query.button(/Google/)).toBeInTheDocument();
+    expect(query.button.maybe(/GitHub/)).toBeNull();
   });
 
   it('offers Start over when the instance requires two providers a sign-up cannot both link', async () => {
     const github = { ...GOOGLE, strategy: 'oauth_github' as const, name: 'GitHub', required: true };
-    const { user } = await renderSignUp({
+    await renderSignUp({
       environment: socialEnvironment({
         user_settings: { social: { oauth_google: { ...GOOGLE, required: true }, oauth_github: github } },
       }),
     });
 
-    await submitStart(user);
-    await enterCode(user);
+    await submitStart();
+    await enterCode();
 
-    expect(await screen.findByRole('button', { name: 'Start over' })).toBeInTheDocument();
+    expect(await query.button.wait('Start over')).toBeInTheDocument();
   });
 });

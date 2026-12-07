@@ -1,5 +1,4 @@
 import { act, screen, waitFor, within } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
 
@@ -15,6 +14,7 @@ import {
   fapiUser,
 } from '../../../__tests__/feature/fapi';
 import { renderWithClerk } from '../../../__tests__/feature/render';
+import { click, query, type } from '../../../__tests__/testing';
 import { useModal } from '../../../modals/use-modal';
 import { useVirtualEntries } from '../../../routing/owner-registry';
 import { OrganizationProfile } from '../organization-profile';
@@ -48,7 +48,7 @@ function serve({
 beforeAll(() => page.viewport(1280, 800));
 
 function profileNav() {
-  return within(screen.getByRole('navigation', { name: 'Organization' }));
+  return within(query.navigation('Organization'));
 }
 
 function tabNames() {
@@ -73,10 +73,10 @@ describe('OrganizationProfile', () => {
     serve();
     const environment = holdRequests('get', '/v1/environment');
     const rendering = renderWithClerk(<OrganizationProfile fallback={<p>Loading profile</p>} />);
-    expect(await screen.findByText('Loading profile')).toBeVisible();
+    expect(await query.text.wait('Loading profile')).toBeVisible();
     environment.release();
     await rendering;
-    expect(screen.queryByText('Loading profile')).toBeNull();
+    expect(query.text.maybe('Loading profile')).toBeNull();
     expect(profileNav().getByRole('tab', { name: 'General' })).toHaveAttribute('aria-selected', 'true');
     expect(screen.getByRole('heading', { level: 3, name: 'General' })).toBeVisible();
   });
@@ -101,8 +101,8 @@ describe('OrganizationProfile', () => {
   it('renders nothing without an active organization', async () => {
     serve({ activeOrganizationId: null });
     await renderWithClerk(<OrganizationProfile fallback={<p>Loading profile</p>} />);
-    expect(screen.queryByRole('navigation', { name: 'Organization' })).toBeNull();
-    expect(screen.queryByText('Loading profile')).toBeNull();
+    expect(query.navigation.maybe('Organization')).toBeNull();
+    expect(query.text.maybe('Loading profile')).toBeNull();
   });
 
   it("adds the provider's organization pages", async () => {
@@ -118,8 +118,8 @@ describe('OrganizationProfile', () => {
     const fapi = serve();
     fapi.client = fapiClient();
     await renderWithClerk(<OrganizationProfile fallback={<p>Loading profile</p>} />);
-    expect(screen.queryByRole('navigation', { name: 'Organization' })).toBeNull();
-    expect(screen.queryByText('Loading profile')).toBeNull();
+    expect(query.navigation.maybe('Organization')).toBeNull();
+    expect(query.text.maybe('Loading profile')).toBeNull();
   });
 
   it.each([
@@ -157,11 +157,10 @@ describe('OrganizationProfile', () => {
   it('passes the API keys options to the API keys page', async () => {
     serve({ orgAPIKeysEnabled: true, permissions: ['org:sys_api_keys:read', 'org:sys_api_keys:manage'] });
     await renderWithClerk(<OrganizationProfile apiKeysProps={{ showDescription: true }} />);
-    const user = userEvent.setup();
 
-    await user.click(profileNav().getByRole('tab', { name: 'API Keys' }));
-    await screen.findByText('API keys loaded');
-    const dialog = await openDialog(user, screen.getByRole('button', { name: 'Create API key' }), {
+    await click(profileNav().getByRole('tab', { name: 'API Keys' }));
+    await query.text.wait('API keys loaded');
+    const dialog = await openDialog(query.button('Create API key'), {
       name: 'Add new API key',
     });
     expect(within(dialog).getByRole('textbox', { name: 'Description' })).toBeVisible();
@@ -170,11 +169,10 @@ describe('OrganizationProfile', () => {
   it('starts on the first page again after it was unmounted', async () => {
     serve();
     const { rerender } = await renderWithClerk(<OrganizationProfile key='first' />);
-    const user = userEvent.setup();
 
-    await user.click(profileNav().getByRole('tab', { name: 'Members' }));
-    rerender(<p>Elsewhere</p>);
-    rerender(<OrganizationProfile key='second' />);
+    await click(profileNav().getByRole('tab', { name: 'Members' }));
+    await rerender(<p>Elsewhere</p>);
+    await rerender(<OrganizationProfile key='second' />);
 
     expect(profileNav().getByRole('tab', { name: 'General' })).toHaveAttribute('aria-selected', 'true');
     expect(screen.getByRole('heading', { level: 3, name: 'General' })).toBeVisible();
@@ -188,10 +186,9 @@ describe('OrganizationProfile', () => {
         <OrganizationProfile path='/second' />
       </>,
     );
-    const user = userEvent.setup();
-    const [first, second] = screen.getAllByRole('navigation', { name: 'Organization' }).map(nav => within(nav));
+    const [first, second] = query.navigation.all('Organization').map(nav => within(nav));
 
-    await user.click(first.getByRole('tab', { name: 'Members' }));
+    await click(first.getByRole('tab', { name: 'Members' }));
 
     expect(first.getByRole('tab', { name: 'Members' })).toHaveAttribute('aria-selected', 'true');
     expect(second.getByRole('tab', { name: 'General' })).toHaveAttribute('aria-selected', 'true');
@@ -205,10 +202,9 @@ describe('OrganizationProfile', () => {
         <Entry base='/modal/organization' />
       </>,
     );
-    const user = userEvent.setup();
 
-    await user.click(screen.getByRole('button', { name: 'Open profile' }));
-    const dialog = await screen.findByRole('dialog');
+    await click(query.button('Open profile'));
+    const dialog = await query.dialog.wait();
 
     expect(await within(dialog).findByRole('tab', { name: 'API Keys' })).toHaveAttribute('aria-selected', 'true');
     expect(entry()).toEqual(['api-keys']);
@@ -217,13 +213,12 @@ describe('OrganizationProfile', () => {
   it('switches pages from the navigation', async () => {
     serve({ orgAPIKeysEnabled: true, permissions: ['org:sys_memberships:read', 'org:sys_api_keys:read'] });
     await renderWithClerk(<OrganizationProfile />);
-    const user = userEvent.setup();
 
-    await user.click(profileNav().getByRole('tab', { name: 'Members' }));
+    await click(profileNav().getByRole('tab', { name: 'Members' }));
     expect(profileNav().getByRole('tab', { name: 'Members' })).toHaveAttribute('aria-selected', 'true');
     expect(screen.getByRole('heading', { level: 3, name: 'Members' })).toBeVisible();
 
-    await user.click(profileNav().getByRole('tab', { name: 'API Keys' }));
+    await click(profileNav().getByRole('tab', { name: 'API Keys' }));
     expect(screen.getByRole('heading', { level: 3, name: 'API Keys' })).toBeVisible();
   });
 
@@ -237,19 +232,18 @@ describe('OrganizationProfile', () => {
     );
     expect(tabNames()).toEqual(['Usage', 'General', 'Members']);
     expect(profileNav().getByRole('tab', { name: 'Usage' })).toHaveAttribute('aria-selected', 'true');
-    expect(screen.getByText('Usage this month')).toBeVisible();
+    expect(query.text('Usage this month')).toBeVisible();
   });
 
   it('sends the user to afterLeaveOrganizationUrl after leaving from the general page', async () => {
     const fapi = serve();
     const { navigate } = await renderWithClerk(<OrganizationProfile afterLeaveOrganizationUrl='/organizations' />);
-    const user = userEvent.setup();
-    const dialog = await openDialog(user, await screen.findByRole('button', { name: 'Leave organization' }), {
+    const dialog = await openDialog(await query.button.wait('Leave organization'), {
       role: 'alertdialog',
     });
 
-    await user.type(within(dialog).getByRole('textbox'), 'Acme');
-    await user.click(within(dialog).getByRole('button', { name: 'Leave organization' }));
+    await type('Acme', within(dialog).getByRole('textbox'));
+    await click(within(dialog).getByRole('button', { name: 'Leave organization' }));
 
     await waitFor(() => expect(fapi.memberships).toHaveLength(0));
     await waitFor(() => expect(navigate).toHaveBeenCalledWith('/organizations'));
@@ -268,7 +262,7 @@ describe('OrganizationProfile', () => {
       memberships,
     });
     const { clerk } = await renderWithClerk(<OrganizationProfile />);
-    await userEvent.setup().click(profileNav().getByRole('tab', { name: 'Members' }));
+    await click(profileNav().getByRole('tab', { name: 'Members' }));
 
     await act(() => clerk.setActive({ organization: globex.id }));
     await waitFor(() => expect(tabNames()).toEqual(['General']));

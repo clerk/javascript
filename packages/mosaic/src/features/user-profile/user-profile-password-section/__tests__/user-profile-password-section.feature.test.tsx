@@ -1,5 +1,4 @@
 import { act, screen, waitFor } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
 import { demandReverificationOnce, holdRequests, serveFapi } from '../../../../__tests__/feature/fake-fapi';
@@ -12,6 +11,7 @@ import {
   fapiUser,
 } from '../../../../__tests__/feature/fapi';
 import { renderWithClerk } from '../../../../__tests__/feature/render';
+import { clear, click, press, query, type } from '../../../../__tests__/testing';
 import { UserProfilePasswordSection } from '../user-profile-password-section';
 
 const email = fapiEmailAddress({ id: 'idn_1', email_address: 'person@example.com' });
@@ -32,21 +32,18 @@ async function renderWithReverification(prepare?: () => void) {
   prepare?.();
   demandReverificationOnce('/v1/me/change_password');
   await renderWithClerk(<UserProfilePasswordSection />);
-  const user = userEvent.setup();
-  await user.click(screen.getByRole('button', { name: 'Change password' }));
-  await user.type(screen.getByLabelText('New password'), 'new-password-123');
-  await user.type(screen.getByLabelText('Confirm password'), 'new-password-123');
-  await user.click(screen.getByRole('button', { name: 'Save changes' }));
-  return { fapi, user };
+  await click(query.button('Change password'));
+  await type('new-password-123', query.labeled('New password'));
+  await type('new-password-123', query.labeled('Confirm password'));
+  await click(query.button('Save changes'));
+  return { fapi };
 }
 
 async function fillPassword() {
-  const user = userEvent.setup();
-  await user.click(screen.getByRole('button', { name: 'Change password' }));
-  await user.type(screen.getByLabelText('Current password'), 'old-secret');
-  await user.type(screen.getByLabelText('New password'), 'new-password-123');
-  await user.type(screen.getByLabelText('Confirm password'), 'new-password-123');
-  return user;
+  await click(query.button('Change password'));
+  await type('old-secret', query.labeled('Current password'));
+  await type('new-password-123', query.labeled('New password'));
+  await type('new-password-123', query.labeled('Confirm password'));
 }
 
 describe('Changing a password', () => {
@@ -54,12 +51,12 @@ describe('Changing a password', () => {
     serveFapi({ client: fapiClient([fapiSession({ id: 'sess_1', user: alice })]) });
     const loading = renderWithClerk(<UserProfilePasswordSection fallback={0} />);
     try {
-      const hasFallback = screen.queryByText('0') !== null;
+      const hasFallback = query.text.maybe('0') !== null;
       expect(hasFallback).toBe(false);
     } finally {
       await loading;
     }
-    expect(screen.getByText('Password')).toBeInTheDocument();
+    expect(query.text('Password')).toBeInTheDocument();
   });
 
   it.each(['sign out', 'switch user', 'switch session'] as const)(
@@ -72,20 +69,20 @@ describe('Changing a password', () => {
         ]),
       });
       const { clerk } = await renderWithClerk(<UserProfilePasswordSection />);
-      const user = await fillPassword();
+      await fillPassword();
 
       await act(() => (change === 'sign out' ? clerk.signOut() : clerk.setActive({ session: 'sess_2' })));
 
-      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+      await waitFor(() => expect(query.dialog.maybe()).toBeNull());
       expect(fapi.passwordUpdates).toHaveLength(0);
       if (change === 'sign out') {
-        expect(screen.queryByText('Password')).toBeNull();
+        expect(query.text.maybe('Password')).toBeNull();
       } else {
         expect(clerk.session?.id).toBe('sess_2');
-        await user.click(screen.getByRole('button', { name: 'Change password' }));
-        expect(screen.getByLabelText('Current password')).toHaveValue('');
-        expect(screen.getByLabelText('New password')).toHaveValue('');
-        expect(screen.getByLabelText('Confirm password')).toHaveValue('');
+        await click(query.button('Change password'));
+        expect(query.labeled('Current password')).toHaveValue('');
+        expect(query.labeled('New password')).toHaveValue('');
+        expect(query.labeled('Confirm password')).toHaveValue('');
       }
     },
   );
@@ -105,8 +102,8 @@ describe('Changing a password', () => {
         ]),
       });
       const { clerk } = await renderWithClerk(<UserProfilePasswordSection />);
-      const user = await fillPassword();
-      const dialog = screen.getByRole('dialog');
+      await fillPassword();
+      const dialog = query.dialog();
       const currentUser = clerk.user;
       const account = currentUser?.enterpriseAccounts[0];
       if (!currentUser || !account) {
@@ -117,13 +114,11 @@ describe('Changing a password', () => {
       } else {
         account.active = true;
       }
-      await user.click(screen.getByRole('button', { name: 'Save changes' }));
+      await click(query.button('Save changes'));
 
-      await waitFor(() =>
-        expect(screen.getByRole('alert')).toHaveTextContent('Password update is no longer available.'),
-      );
-      expect(screen.getByRole('dialog')).toBe(dialog);
-      expect(screen.getByLabelText('New password')).toHaveValue('new-password-123');
+      await waitFor(() => expect(query.alert()).toHaveTextContent('Password update is no longer available.'));
+      expect(query.dialog()).toBe(dialog);
+      expect(query.labeled('New password')).toHaveValue('new-password-123');
       expect(fapi.passwordUpdates).toHaveLength(0);
     },
   );
@@ -135,19 +130,19 @@ describe('Changing a password', () => {
       throw new Error('Expected a signed-in user');
     }
     vi.spyOn(clerk.user, 'updatePassword').mockRejectedValueOnce(new Error('Connection interrupted'));
-    const user = await fillPassword();
-    const dialog = screen.getByRole('dialog');
-    await user.click(screen.getByRole('button', { name: 'Save changes' }));
+    await fillPassword();
+    const dialog = query.dialog();
+    await click(query.button('Save changes'));
 
-    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Something went wrong. Please try again.'));
+    await waitFor(() => expect(query.alert()).toHaveTextContent('Something went wrong. Please try again.'));
     expect(dialog).not.toHaveTextContent('Connection interrupted');
-    expect(screen.getByLabelText('Current password')).toHaveValue('old-secret');
-    expect(screen.getByLabelText('New password')).toHaveValue('new-password-123');
-    expect(screen.getByLabelText('Confirm password')).toHaveValue('new-password-123');
+    expect(query.labeled('Current password')).toHaveValue('old-secret');
+    expect(query.labeled('New password')).toHaveValue('new-password-123');
+    expect(query.labeled('Confirm password')).toHaveValue('new-password-123');
     expect(fapi.passwordUpdates).toHaveLength(0);
 
-    await user.click(screen.getByRole('button', { name: 'Save changes' }));
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await click(query.button('Save changes'));
+    await waitFor(() => expect(query.dialog.maybe()).toBeNull());
     expect(fapi.passwordUpdates).toHaveLength(1);
   });
 
@@ -161,31 +156,28 @@ describe('Changing a password', () => {
       throw new Error('Expected a module manager');
     }
     vi.spyOn(modules, 'import').mockRejectedValue(new Error('Failed to load password strength checker'));
-    const user = userEvent.setup();
-    await user.click(screen.getByRole('button', { name: 'Change password' }));
-    await waitFor(() => expect(screen.getByLabelText('Current password')).toHaveFocus());
-    await user.type(screen.getByLabelText('New password'), 'new');
+    await click(query.button('Change password'));
+    await waitFor(() => expect(query.labeled('Current password')).toHaveFocus());
+    await type('new', query.labeled('New password'));
     await waitFor(() =>
-      expect(screen.getByLabelText('New password')).toHaveAccessibleDescription(
+      expect(query.labeled('New password')).toHaveAccessibleDescription(
         'Your password must contain 8 or more characters.',
       ),
     );
-    await user.type(screen.getByLabelText('New password'), '-password-123');
+    await type('-password-123', query.labeled('New password'));
 
     await waitFor(() =>
-      expect(screen.getByLabelText('New password')).toHaveAccessibleDescription(
-        'Something went wrong. Please try again.',
-      ),
+      expect(query.labeled('New password')).toHaveAccessibleDescription('Something went wrong. Please try again.'),
     );
   });
 
   it('sends the update to Clerk and closes after it succeeds', async () => {
     const fapi = await renderPassword();
-    const user = await fillPassword();
-    await user.click(screen.getByRole('checkbox', { name: 'Sign out of all other devices' }));
-    await user.click(screen.getByRole('button', { name: 'Save changes' }));
+    await fillPassword();
+    await click(query.checkbox('Sign out of all other devices'));
+    await click(query.button('Save changes'));
 
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await waitFor(() => expect(query.dialog.maybe()).toBeNull());
     expect(fapi.passwordUpdates[0]?.get('current_password')).toBe('old-secret');
     expect(fapi.passwordUpdates[0]?.get('new_password')).toBe('new-password-123');
     expect(fapi.passwordUpdates[0]?.get('sign_out_of_other_sessions')).toBe('false');
@@ -193,46 +185,46 @@ describe('Changing a password', () => {
 
   it('stays busy until the update finishes and prevents duplicate saves', async () => {
     await renderPassword();
-    const user = await fillPassword();
+    await fillPassword();
     const update = holdRequests('post', '/v1/me/change_password');
 
-    await user.click(screen.getByRole('button', { name: 'Save changes' }));
+    await click(query.button('Save changes'));
     await waitFor(() => expect(update.requests).toHaveLength(1));
-    expect(screen.getByLabelText('New password')).toHaveAttribute('aria-disabled', 'true');
-    expect(screen.getByLabelText('New password')).toHaveAttribute('readonly');
-    expect(screen.getByRole('button', { name: 'Save changes' })).toHaveAttribute('aria-busy', 'true');
-    expect(screen.getByRole('button', { name: 'Save changes' })).toHaveAttribute('aria-disabled', 'true');
-    await user.keyboard('{Enter}');
+    expect(query.labeled('New password')).toHaveAttribute('aria-disabled', 'true');
+    expect(query.labeled('New password')).toHaveAttribute('readonly');
+    expect(query.button('Save changes')).toHaveAttribute('aria-busy', 'true');
+    expect(query.button('Save changes')).toHaveAttribute('aria-disabled', 'true');
+    await press.Enter();
     expect(update.requests).toHaveLength(1);
-    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    expect(query.dialog()).toBeInTheDocument();
 
     update.release();
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await waitFor(() => expect(query.dialog.maybe()).toBeNull());
   });
 
   it('skips the current password and asks to verify before saving when reverification is on', async () => {
-    const { fapi, user } = await renderWithReverification();
+    const { fapi } = await renderWithReverification();
 
-    expect(screen.queryByLabelText('Current password')).toBeNull();
+    expect(query.labeled.maybe('Current password')).toBeNull();
     const field = await screen.findByPlaceholderText('Enter your password');
     expect(fapi.passwordUpdates).toHaveLength(0);
-    await user.type(field, 'hunter2{Enter}');
+    await type('hunter2\n', field);
 
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await waitFor(() => expect(query.dialog.maybe()).toBeNull());
     expect(fapi.passwordUpdates).toHaveLength(1);
   });
 
   it('closes without saving when verification is dismissed, and reopens on an empty form', async () => {
-    const { fapi, user } = await renderWithReverification();
+    const { fapi } = await renderWithReverification();
 
     await screen.findByPlaceholderText('Enter your password');
-    await user.keyboard('{Escape}');
+    await press.Escape();
 
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await waitFor(() => expect(query.dialog.maybe()).toBeNull());
     expect(fapi.passwordUpdates).toHaveLength(0);
-    await user.click(screen.getByRole('button', { name: 'Change password' }));
-    expect(screen.getByLabelText('New password')).toHaveValue('');
-    expect(screen.getByRole('button', { name: 'Save changes' })).toBeVisible();
+    await click(query.button('Change password'));
+    expect(query.labeled('New password')).toHaveValue('');
+    expect(query.button('Save changes')).toBeVisible();
   });
 
   it('cancels an in-progress password verification when the active session changes', async () => {
@@ -243,31 +235,30 @@ describe('Changing a password', () => {
     });
     demandReverificationOnce('/v1/me/change_password');
     const { clerk } = await renderWithClerk(<UserProfilePasswordSection />);
-    const user = userEvent.setup();
-    await user.click(screen.getByRole('button', { name: 'Change password' }));
-    await user.type(screen.getByLabelText('New password'), 'new-password-123');
-    await user.type(screen.getByLabelText('Confirm password'), 'new-password-123');
-    await user.click(screen.getByRole('button', { name: 'Save changes' }));
+    await click(query.button('Change password'));
+    await type('new-password-123', query.labeled('New password'));
+    await type('new-password-123', query.labeled('Confirm password'));
+    await click(query.button('Save changes'));
     await screen.findByPlaceholderText('Enter your password');
 
     await act(() => clerk.setActive({ session: 'sess_2' }));
 
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await waitFor(() => expect(query.dialog.maybe()).toBeNull());
     expect(fapi.passwordUpdates).toHaveLength(0);
   });
 
   it('returns to the form with the field error when the save fails after verifying', async () => {
     const updates: Array<ReturnType<typeof holdRequests>> = [];
-    const { fapi, user } = await renderWithReverification(() => {
+    const { fapi } = await renderWithReverification(() => {
       updates.push(holdRequests('post', '/v1/me/change_password'));
     });
     const update = updates[0];
 
-    await user.type(await screen.findByPlaceholderText('Enter your password'), 'hunter2{Enter}');
+    await type('hunter2\n', await screen.findByPlaceholderText('Enter your password'));
     await waitFor(() => expect(update.requests).toHaveLength(1));
     update.fail('form_password_pwned', undefined, 'new_password');
 
-    const field = await screen.findByLabelText('New password');
+    const field = await query.labeled.wait('New password');
     expect(field).toHaveValue('new-password-123');
     await waitFor(() => expect(field).toHaveAccessibleDescription(/found as part of a breach/));
     await waitFor(() => expect(field).toHaveFocus());
@@ -275,86 +266,83 @@ describe('Changing a password', () => {
   });
 
   it('closes the dialog from the verification error card', async () => {
-    const { fapi, user } = await renderWithReverification(() =>
+    const { fapi } = await renderWithReverification(() =>
       holdRequests('post', '/v1/client/sessions/sess_1/verify').fail('some_new_error', 'Nope'),
     );
 
-    expect(await screen.findByText('Something went wrong')).toBeVisible();
-    const buttons = screen.getAllByRole('button', { name: 'Close' });
-    await user.click(buttons[buttons.length - 1]);
+    expect(await query.text.wait('Something went wrong')).toBeVisible();
+    const buttons = query.button.all('Close');
+    await click(buttons[buttons.length - 1]);
 
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await waitFor(() => expect(query.dialog.maybe()).toBeNull());
     expect(fapi.passwordUpdates).toHaveLength(0);
   });
 
   it('shows a direct API error and keeps the draft without retrying automatically', async () => {
     const fapi = await renderPassword();
-    const user = await fillPassword();
+    await fillPassword();
     const update = holdRequests('post', '/v1/me/change_password');
 
-    await user.click(screen.getByRole('button', { name: 'Save changes' }));
+    await click(query.button('Save changes'));
     await waitFor(() => expect(update.requests).toHaveLength(1));
     update.fail('form_param_invalid');
 
-    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('form_param_invalid'));
-    expect(screen.getByLabelText('New password')).toHaveValue('new-password-123');
+    await waitFor(() => expect(query.alert()).toHaveTextContent('form_param_invalid'));
+    expect(query.labeled('New password')).toHaveValue('new-password-123');
     expect(update.requests).toHaveLength(1);
     serveFapi(fapi);
-    await user.click(screen.getByRole('button', { name: 'Save changes' }));
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await click(query.button('Save changes'));
+    await waitFor(() => expect(query.dialog.maybe()).toBeNull());
     expect(fapi.passwordUpdates).toHaveLength(1);
   });
 
   it('shows a password error at the field and keeps the draft', async () => {
     await renderPassword();
-    const user = await fillPassword();
+    await fillPassword();
     const update = holdRequests('post', '/v1/me/change_password');
 
-    await user.click(screen.getByRole('button', { name: 'Save changes' }));
+    await click(query.button('Save changes'));
     await waitFor(() => expect(update.requests).toHaveLength(1));
     update.fail('form_password_pwned', undefined, 'new_password');
 
     await waitFor(() =>
-      expect(screen.getByLabelText('New password')).toHaveAccessibleDescription(
+      expect(query.labeled('New password')).toHaveAccessibleDescription(
         'This password has been found as part of a breach and can not be used, please try another password instead.',
       ),
     );
-    expect(screen.getByLabelText('Confirm password')).toHaveValue('new-password-123');
-    expect(screen.getByRole('alert').textContent).toBe('');
+    expect(query.labeled('Confirm password')).toHaveValue('new-password-123');
+    expect(query.alert().textContent).toBe('');
   });
 
   it('shows an incorrect current password error at the field and keeps the draft', async () => {
     await renderPassword();
-    const user = await fillPassword();
+    await fillPassword();
     const update = holdRequests('post', '/v1/me/change_password');
 
-    await user.click(screen.getByRole('button', { name: 'Save changes' }));
+    await click(query.button('Save changes'));
     await waitFor(() => expect(update.requests).toHaveLength(1));
     update.fail('form_password_incorrect', undefined, 'current_password');
 
     await waitFor(() =>
-      expect(screen.getByLabelText('Current password')).toHaveAccessibleDescription(
-        'Your current password is incorrect.',
-      ),
+      expect(query.labeled('Current password')).toHaveAccessibleDescription('Your current password is incorrect.'),
     );
-    expect(screen.getByLabelText('Current password')).toHaveValue('old-secret');
-    expect(screen.getByLabelText('New password')).toHaveValue('new-password-123');
-    expect(screen.getByLabelText('Confirm password')).toHaveValue('new-password-123');
-    expect(screen.getByRole('alert').textContent).toBe('');
+    expect(query.labeled('Current password')).toHaveValue('old-secret');
+    expect(query.labeled('New password')).toHaveValue('new-password-123');
+    expect(query.labeled('Confirm password')).toHaveValue('new-password-123');
+    expect(query.alert().textContent).toBe('');
   });
 
   it('sets a first password without asking for the current one', async () => {
     const fapi = await renderPassword(fapiUser({ ...alice, password_enabled: false }));
-    const user = userEvent.setup();
-    await user.click(screen.getByRole('button', { name: 'Set password' }));
-    expect(screen.queryByLabelText('Current password')).toBeNull();
-    await user.type(screen.getByLabelText('New password'), 'new-password-123');
-    await user.type(screen.getByLabelText('Confirm password'), 'new-password-123');
-    await user.click(screen.getByRole('button', { name: 'Save changes' }));
+    await click(query.button('Set password'));
+    expect(query.labeled.maybe('Current password')).toBeNull();
+    await type('new-password-123', query.labeled('New password'));
+    await type('new-password-123', query.labeled('Confirm password'));
+    await click(query.button('Save changes'));
 
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await waitFor(() => expect(query.dialog.maybe()).toBeNull());
     expect(fapi.passwordUpdates[0]?.has('current_password')).toBe(false);
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Change password' })).toBeInTheDocument());
+    await waitFor(() => expect(query.button('Change password')).toBeInTheDocument());
   });
 
   it('hides the section when a loaded user has no active session', async () => {
@@ -367,17 +355,17 @@ describe('Changing a password', () => {
       ]),
     });
     const { clerk, rerender } = await renderWithClerk(<UserProfilePasswordSection />);
-    expect(screen.getByText('Managed by Company SSO')).toBeInTheDocument();
+    expect(query.text('Managed by Company SSO')).toBeInTheDocument();
     const resources = clerk.__internal_lastEmittedResources;
     if (!resources?.user) {
       throw new Error('Expected a loaded user resource');
     }
     clerk.__internal_lastEmittedResources = { ...resources, session: null };
 
-    rerender(<UserProfilePasswordSection />);
+    await rerender(<UserProfilePasswordSection />);
 
-    expect(screen.queryByText('Password')).toBeNull();
-    expect(screen.queryByText('Managed by Company SSO')).toBeNull();
+    expect(query.text.maybe('Password')).toBeNull();
+    expect(query.text.maybe('Managed by Company SSO')).toBeNull();
   });
 
   it('hides the section when instance passwords are disabled', async () => {
@@ -385,7 +373,7 @@ describe('Changing a password', () => {
     environment.user_settings.attributes.password.enabled = false;
     await renderPassword(alice, environment);
 
-    expect(screen.queryByRole('button', { name: 'Change password' })).toBeNull();
+    expect(query.button.maybe('Change password')).toBeNull();
   });
 
   it.each([true, false])('shows the managed view when passwordEnabled is %s', async passwordEnabled => {
@@ -400,12 +388,12 @@ describe('Changing a password', () => {
       }),
     );
 
-    expect(screen.getByText(/Managed by|Your password can currently/)).toHaveTextContent('Managed by Company SSO');
+    expect(query.text(/Managed by|Your password can currently/)).toHaveTextContent('Managed by Company SSO');
     if (!passwordEnabled) {
-      expect(screen.getByText('No password set')).toBeVisible();
+      expect(query.text('No password set')).toBeVisible();
     }
-    expect(screen.queryByRole('button', { name: 'Change password' })).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Set password' })).toBeNull();
+    expect(query.button.maybe('Change password')).toBeNull();
+    expect(query.button.maybe('Set password')).toBeNull();
   });
 
   it('keeps the managed view when connection details are unavailable', async () => {
@@ -416,8 +404,8 @@ describe('Changing a password', () => {
       }),
     );
 
-    expect(screen.getByText('Managed by your enterprise connection')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Change password' })).toBeNull();
+    expect(query.text('Managed by your enterprise connection')).toBeInTheDocument();
+    expect(query.button.maybe('Change password')).toBeNull();
   });
 
   it('shows the generic provider label when the enterprise connection name is blank', async () => {
@@ -428,56 +416,53 @@ describe('Changing a password', () => {
     account.enterprise_connection.name = '';
     await renderPassword(fapiUser({ ...alice, enterprise_accounts: [account] }));
 
-    expect(screen.getByText('Managed by your enterprise connection')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Change password' })).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Set password' })).toBeNull();
+    expect(query.text('Managed by your enterprise connection')).toBeInTheDocument();
+    expect(query.button.maybe('Change password')).toBeNull();
+    expect(query.button.maybe('Set password')).toBeNull();
   });
 
   it('focuses the current password and clears the draft after cancellation', async () => {
     await renderPassword();
-    const user = userEvent.setup();
-    await user.click(screen.getByRole('button', { name: 'Change password' }));
-    await waitFor(() => expect(screen.getByLabelText('Current password')).toHaveFocus());
-    await user.type(screen.getByLabelText('New password'), 'draft-secret');
-    await user.click(screen.getByRole('button', { name: 'Cancel' }));
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await click(query.button('Change password'));
+    await waitFor(() => expect(query.labeled('Current password')).toHaveFocus());
+    await type('draft-secret', query.labeled('New password'));
+    await click(query.button('Cancel'));
+    await waitFor(() => expect(query.dialog.maybe()).toBeNull());
 
-    await user.click(screen.getByRole('button', { name: 'Change password' }));
-    expect(screen.getByLabelText('New password')).toHaveValue('');
-    await waitFor(() => expect(screen.getByLabelText('Current password')).toHaveFocus());
+    await click(query.button('Change password'));
+    expect(query.labeled('New password')).toHaveValue('');
+    await waitFor(() => expect(query.labeled('Current password')).toHaveFocus());
   });
 
   it('keeps a confirmation mismatch visible after its field is cleared', async () => {
     await renderPassword();
-    const user = userEvent.setup();
-    await user.click(screen.getByRole('button', { name: 'Change password' }));
-    await waitFor(() => expect(screen.getByLabelText('Current password')).toHaveFocus());
-    await user.type(screen.getByLabelText('New password'), 'new-password-123');
-    await user.type(screen.getByLabelText('Confirm password'), 'new-password-12');
-    await user.click(screen.getByLabelText('New password'));
+    await click(query.button('Change password'));
+    await waitFor(() => expect(query.labeled('Current password')).toHaveFocus());
+    await type('new-password-123', query.labeled('New password'));
+    await type('new-password-12', query.labeled('Confirm password'));
+    await click(query.labeled('New password'));
     await waitFor(() =>
-      expect(screen.getByLabelText('Confirm password')).toHaveAccessibleDescription("Passwords don't match."),
+      expect(query.labeled('Confirm password')).toHaveAccessibleDescription("Passwords don't match."),
     );
-    await user.clear(screen.getByLabelText('Confirm password'));
+    await clear(query.labeled('Confirm password'));
 
-    expect(screen.getByLabelText('New password')).toHaveValue('new-password-123');
-    expect(screen.getByLabelText('Confirm password')).toHaveValue('');
+    expect(query.labeled('New password')).toHaveValue('new-password-123');
+    expect(query.labeled('Confirm password')).toHaveValue('');
     await waitFor(() =>
-      expect(screen.getByLabelText('Confirm password')).toHaveAccessibleDescription("Passwords don't match."),
+      expect(query.labeled('Confirm password')).toHaveAccessibleDescription("Passwords don't match."),
     );
-    expect(screen.getByRole('button', { name: 'Save changes' })).toHaveAttribute('aria-disabled', 'true');
+    expect(query.button('Save changes')).toHaveAttribute('aria-disabled', 'true');
   });
 
   it('reveals and hides the current password on request', async () => {
     await renderPassword();
-    const user = userEvent.setup();
-    await user.click(screen.getByRole('button', { name: 'Change password' }));
-    const current = screen.getByLabelText('Current password');
+    await click(query.button('Change password'));
+    const current = query.labeled('Current password');
     expect(current).toHaveAttribute('type', 'password');
 
-    await user.click(screen.getAllByRole('button', { name: 'Show password' })[0]);
+    await click(query.button.all('Show password')[0]);
     expect(current).toHaveAttribute('type', 'text');
-    await user.click(screen.getByRole('button', { name: 'Hide password' }));
+    await click(query.button('Hide password'));
     expect(current).toHaveAttribute('type', 'password');
   });
 
@@ -485,17 +470,16 @@ describe('Changing a password', () => {
     const environment = fapiEnvironment();
     environment.user_settings.password_settings.min_length = 8;
     const fapi = await renderPassword(alice, environment);
-    const user = userEvent.setup();
-    await user.click(screen.getByRole('button', { name: 'Change password' }));
-    await user.type(screen.getByLabelText('Current password'), 'old-secret');
-    await user.type(screen.getByLabelText('New password'), 'short');
+    await click(query.button('Change password'));
+    await type('old-secret', query.labeled('Current password'));
+    await type('short', query.labeled('New password'));
     await waitFor(() =>
-      expect(screen.getByLabelText('New password')).toHaveAccessibleDescription(
+      expect(query.labeled('New password')).toHaveAccessibleDescription(
         'Your password must contain 8 or more characters.',
       ),
     );
-    await user.type(screen.getByLabelText('Confirm password'), 'short');
-    await user.click(screen.getByRole('button', { name: 'Save changes' }));
+    await type('short', query.labeled('Confirm password'));
+    await click(query.button('Save changes'));
 
     await waitFor(() => expect(fapi.passwordUpdates).toHaveLength(1));
     expect(fapi.passwordUpdates[0]?.get('new_password')).toBe('short');
@@ -503,22 +487,21 @@ describe('Changing a password', () => {
 
   it('shows the minimum length as an error after an empty new password is left', async () => {
     await renderPassword();
-    const user = userEvent.setup();
-    await user.click(screen.getByRole('button', { name: 'Change password' }));
-    await waitFor(() => expect(screen.getByLabelText('Current password')).toHaveFocus());
-    await user.click(screen.getByLabelText('New password'));
-    expect(screen.getByLabelText('New password')).not.toHaveAccessibleDescription(
+    await click(query.button('Change password'));
+    await waitFor(() => expect(query.labeled('Current password')).toHaveFocus());
+    await click(query.labeled('New password'));
+    expect(query.labeled('New password')).not.toHaveAccessibleDescription(
       'Your password must contain 8 or more characters.',
     );
 
-    await user.click(screen.getByLabelText('Confirm password'));
+    await click(query.labeled('Confirm password'));
 
     await waitFor(() =>
-      expect(screen.getByLabelText('New password')).toHaveAccessibleDescription(
+      expect(query.labeled('New password')).toHaveAccessibleDescription(
         'Your password must contain 8 or more characters.',
       ),
     );
-    expect(screen.getByLabelText('New password')).toHaveAttribute('aria-invalid', 'true');
+    expect(query.labeled('New password')).toHaveAttribute('aria-invalid', 'true');
   });
 
   it('lists the configured complexity requirements beside the new password', async () => {
@@ -526,13 +509,12 @@ describe('Changing a password', () => {
     environment.user_settings.password_settings.require_uppercase = true;
     environment.user_settings.password_settings.require_numbers = true;
     await renderPassword(alice, environment);
-    const user = userEvent.setup();
-    await user.click(screen.getByRole('button', { name: 'Change password' }));
-    await waitFor(() => expect(screen.getByLabelText('Current password')).toHaveFocus());
-    await user.type(screen.getByLabelText('New password'), 'longpassword');
+    await click(query.button('Change password'));
+    await waitFor(() => expect(query.labeled('Current password')).toHaveFocus());
+    await type('longpassword', query.labeled('New password'));
 
     await waitFor(() =>
-      expect(screen.getByLabelText('New password')).toHaveAccessibleDescription(
+      expect(query.labeled('New password')).toHaveAccessibleDescription(
         'Your password must contain a number and an uppercase letter.',
       ),
     );
@@ -543,16 +525,15 @@ describe('Changing a password', () => {
     environment.user_settings.password_settings.show_zxcvbn = true;
     environment.user_settings.password_settings.min_zxcvbn_strength = 3;
     const fapi = await renderPassword(alice, environment);
-    const user = userEvent.setup();
-    await user.click(screen.getByRole('button', { name: 'Change password' }));
-    await user.type(screen.getByLabelText('Current password'), 'old-secret');
-    await user.type(screen.getByLabelText('New password'), 'password123');
-    await user.type(screen.getByLabelText('Confirm password'), 'password123');
+    await click(query.button('Change password'));
+    await type('old-secret', query.labeled('Current password'));
+    await type('password123', query.labeled('New password'));
+    await type('password123', query.labeled('Confirm password'));
 
     await waitFor(() =>
-      expect(screen.getByLabelText('New password')).toHaveAccessibleDescription(/Your password is not strong enough/),
+      expect(query.labeled('New password')).toHaveAccessibleDescription(/Your password is not strong enough/),
     );
-    await user.click(screen.getByRole('button', { name: 'Save changes' }));
+    await click(query.button('Save changes'));
     await waitFor(() => expect(fapi.passwordUpdates).toHaveLength(1));
   });
 
@@ -560,12 +541,11 @@ describe('Changing a password', () => {
     const environment = fapiEnvironment();
     environment.user_settings.password_settings.min_zxcvbn_strength = 3;
     await renderPassword(alice, environment);
-    const user = userEvent.setup();
-    await user.click(screen.getByRole('button', { name: 'Change password' }));
-    await user.type(screen.getByLabelText('New password'), 'password123');
+    await click(query.button('Change password'));
+    await type('password123', query.labeled('New password'));
 
     await waitFor(() =>
-      expect(screen.getByLabelText('New password')).toHaveAccessibleDescription(
+      expect(query.labeled('New password')).toHaveAccessibleDescription(
         'Your password meets all the necessary requirements.',
       ),
     );

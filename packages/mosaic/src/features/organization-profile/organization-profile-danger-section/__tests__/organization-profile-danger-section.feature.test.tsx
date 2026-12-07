@@ -1,6 +1,5 @@
 import type { OrganizationJSON } from '@clerk/shared/types';
-import { act, screen, waitFor, within } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import { act, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
 import { openDialog } from '../../../../__tests__/feature/dialog';
@@ -14,13 +13,12 @@ import {
   fapiUser,
 } from '../../../../__tests__/feature/fapi';
 import { renderWithClerk } from '../../../../__tests__/feature/render';
+import { clear, click, query, type } from '../../../../__tests__/testing';
 import { OrganizationProfileProvider } from '../../organization-profile.provider';
 import { OrganizationProfileDangerSection } from '../organization-profile-danger-section';
 
 const acme = fapiOrganization({ id: 'org_1', name: 'Acme', members_count: 20 });
 const deletePermission = ['org:sys_profile:delete'];
-
-type User = ReturnType<typeof userEvent.setup>;
 
 function signedIn({
   organizations = [acme],
@@ -42,9 +40,9 @@ async function renderSection(seed: FakeFapiSeed = signedIn()) {
   return { ...view, fapi };
 }
 
-async function confirm(user: User, dialog: HTMLElement, action: string, name = 'Acme') {
-  await user.type(within(dialog).getByRole('textbox'), name);
-  await user.click(within(dialog).getByRole('button', { name: action }));
+async function confirm(dialog: HTMLElement, action: string, name = 'Acme') {
+  await type(name, within(dialog).getByRole('textbox'));
+  await click(within(dialog).getByRole('button', { name: action }));
 }
 
 const memberOf = (seed: { memberships: { organization: { id: string } }[] }, organizationId: string) =>
@@ -61,16 +59,16 @@ describe('OrganizationProfileDangerSection', () => {
     it('offers leaving and deleting to a member who can delete the organization', async () => {
       await renderSection();
 
-      expect(await screen.findByRole('heading', { name: 'Danger zone' })).toBeVisible();
-      expect(screen.getByRole('button', { name: 'Leave organization' })).toBeVisible();
-      expect(screen.getByRole('button', { name: 'Delete organization' })).toBeVisible();
+      expect(await query.heading.wait('Danger zone')).toBeVisible();
+      expect(query.button('Leave organization')).toBeVisible();
+      expect(query.button('Delete organization')).toBeVisible();
     });
 
     it('only offers leaving without the delete permission', async () => {
       await renderSection(signedIn({ permissions: [] }));
 
-      expect(await screen.findByRole('button', { name: 'Leave organization' })).toBeVisible();
-      expect(screen.queryByRole('button', { name: 'Delete organization' })).toBeNull();
+      expect(await query.button.wait('Leave organization')).toBeVisible();
+      expect(query.button.maybe('Delete organization')).toBeNull();
     });
 
     it('only offers leaving when admins may not delete the organization', async () => {
@@ -78,24 +76,23 @@ describe('OrganizationProfileDangerSection', () => {
         signedIn({ organizations: [fapiOrganization({ id: 'org_1', name: 'Acme', admin_delete_enabled: false })] }),
       );
 
-      expect(await screen.findByRole('button', { name: 'Leave organization' })).toBeVisible();
-      expect(screen.queryByRole('button', { name: 'Delete organization' })).toBeNull();
+      expect(await query.button.wait('Leave organization')).toBeVisible();
+      expect(query.button.maybe('Delete organization')).toBeNull();
     });
   });
 
   describe('leaving', () => {
     it('leaves once the name is typed, then sends the user to the after-leave url', async () => {
       const { fapi, navigate } = await renderSection();
-      const user = userEvent.setup();
-      const dialog = await openDialog(user, await screen.findByRole('button', { name: 'Leave organization' }), {
+      const dialog = await openDialog(await query.button.wait('Leave organization'), {
         role: 'alertdialog',
       });
 
-      await confirm(user, dialog, 'Leave organization', 'Acme Inc');
+      await confirm(dialog, 'Leave organization', 'Acme Inc');
       expect(memberOf(fapi, 'org_1')).toBe(true);
 
-      await user.clear(within(dialog).getByRole('textbox'));
-      await confirm(user, dialog, 'Leave organization');
+      await clear(within(dialog).getByRole('textbox'));
+      await confirm(dialog, 'Leave organization');
 
       await waitFor(() => expect(memberOf(fapi, 'org_1')).toBe(false));
       await waitFor(() => expect(navigate).toHaveBeenCalledWith('/after-leave'));
@@ -103,13 +100,12 @@ describe('OrganizationProfileDangerSection', () => {
 
     it('keeps the dialog open with the Clerk error when leaving fails', async () => {
       const { navigate } = await renderSection();
-      const user = userEvent.setup();
-      const dialog = await openDialog(user, await screen.findByRole('button', { name: 'Leave organization' }), {
+      const dialog = await openDialog(await query.button.wait('Leave organization'), {
         role: 'alertdialog',
       });
       const leave = holdRequests('post', '/v1/me/organization_memberships/:organizationId');
 
-      await confirm(user, dialog, 'Leave organization');
+      await confirm(dialog, 'Leave organization');
       leave.fail(
         'organization_minimum_permissions_needed',
         'There has to be at least one organization member with the minimum required permissions.',
@@ -122,7 +118,7 @@ describe('OrganizationProfileDangerSection', () => {
           ),
         ),
       );
-      expect(screen.getByRole('alertdialog')).toBeVisible();
+      expect(query.alertdialog()).toBeVisible();
       expect(navigate).not.toHaveBeenCalled();
     });
   });
@@ -130,8 +126,7 @@ describe('OrganizationProfileDangerSection', () => {
   describe('deleting', () => {
     it('warns how many members are removed', async () => {
       await renderSection();
-      const user = userEvent.setup();
-      const dialog = await openDialog(user, await screen.findByRole('button', { name: 'Delete organization' }), {
+      const dialog = await openDialog(await query.button.wait('Delete organization'), {
         role: 'alertdialog',
       });
 
@@ -142,8 +137,7 @@ describe('OrganizationProfileDangerSection', () => {
 
     it('names a single member in the warning', async () => {
       await renderSection(signedIn({ organizations: [fapiOrganization({ id: 'org_1', name: 'Acme' })] }));
-      const user = userEvent.setup();
-      const dialog = await openDialog(user, await screen.findByRole('button', { name: 'Delete organization' }), {
+      const dialog = await openDialog(await query.button.wait('Delete organization'), {
         role: 'alertdialog',
       });
 
@@ -157,12 +151,11 @@ describe('OrganizationProfileDangerSection', () => {
           <OrganizationProfileDangerSection />
         </OrganizationProfileProvider>,
       );
-      const user = userEvent.setup();
-      const dialog = await openDialog(user, await screen.findByRole('button', { name: 'Delete organization' }), {
+      const dialog = await openDialog(await query.button.wait('Delete organization'), {
         role: 'alertdialog',
       });
 
-      await confirm(user, dialog, 'Delete organization');
+      await confirm(dialog, 'Delete organization');
 
       await waitFor(() => expect(memberOf(fapi, 'org_1')).toBe(false));
       await waitFor(() => expect(navigate).toHaveBeenCalledWith('/organizations'));
@@ -170,13 +163,12 @@ describe('OrganizationProfileDangerSection', () => {
 
     it('holds the dialog open while the delete is in flight', async () => {
       await renderSection();
-      const user = userEvent.setup();
-      const dialog = await openDialog(user, await screen.findByRole('button', { name: 'Delete organization' }), {
+      const dialog = await openDialog(await query.button.wait('Delete organization'), {
         role: 'alertdialog',
       });
       const destroy = holdRequests('post', '/v1/organizations/:organizationId');
 
-      await confirm(user, dialog, 'Delete organization');
+      await confirm(dialog, 'Delete organization');
 
       await waitFor(() =>
         expect(within(dialog).getByRole('button', { name: 'Delete organization' })).toHaveAttribute(
@@ -184,26 +176,25 @@ describe('OrganizationProfileDangerSection', () => {
           'true',
         ),
       );
-      await user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
-      expect(screen.getByRole('alertdialog')).toBeVisible();
+      await click(within(dialog).getByRole('button', { name: 'Cancel' }));
+      expect(query.alertdialog()).toBeVisible();
 
       destroy.release();
-      await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+      await waitFor(() => expect(query.alertdialog.maybe()).toBeNull());
     });
 
     it('drops a pending confirmation when the active organization changes', async () => {
       const twin = fapiOrganization({ id: 'org_2', name: 'Acme', members_count: 20 });
       const { clerk, fapi } = await renderSection(signedIn({ organizations: [acme, twin] }));
-      const user = userEvent.setup();
-      const dialog = await openDialog(user, await screen.findByRole('button', { name: 'Delete organization' }), {
+      const dialog = await openDialog(await query.button.wait('Delete organization'), {
         role: 'alertdialog',
       });
-      await user.type(within(dialog).getByRole('textbox'), 'Acme');
+      await type('Acme', within(dialog).getByRole('textbox'));
 
       await act(() => clerk.setActive({ organization: 'org_2' }));
 
-      await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
-      const reopened = await openDialog(user, await screen.findByRole('button', { name: 'Delete organization' }), {
+      await waitFor(() => expect(query.alertdialog.maybe()).toBeNull());
+      const reopened = await openDialog(await query.button.wait('Delete organization'), {
         role: 'alertdialog',
       });
       expect(within(reopened).getByRole('textbox')).toHaveValue('');

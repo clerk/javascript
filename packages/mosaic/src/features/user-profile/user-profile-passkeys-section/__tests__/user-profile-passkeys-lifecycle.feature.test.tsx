@@ -1,5 +1,4 @@
-import { act, screen, waitFor, within } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import { act, waitFor, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { openDialog } from '../../../../__tests__/feature/dialog';
@@ -12,8 +11,8 @@ import {
   fapiSession,
   fapiUser,
 } from '../../../../__tests__/feature/fapi';
-import { openMenu } from '../../../../__tests__/feature/menu';
 import { renderWithClerk } from '../../../../__tests__/feature/render';
+import { clear, click, press, query, type } from '../../../../__tests__/testing';
 import { MosaicProvider } from '../../../../mosaic-provider';
 import { UserProfilePasskeysSection } from '../user-profile-passkeys-section';
 
@@ -66,9 +65,9 @@ describe('Passkey action errors', () => {
       throw new Error('Expected the signed-in user');
     }
     vi.spyOn(current, 'createPasskey').mockRejectedValue(new Error('Private authenticator details'));
-    await userEvent.setup().click(screen.getByRole('button', { name: 'Add passkey' }));
-    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Could not add this passkey.'));
-    expect(screen.queryByText('Private authenticator details')).toBeNull();
+    await click(query.button('Add passkey'));
+    await waitFor(() => expect(query.alert()).toHaveTextContent('Could not add this passkey.'));
+    expect(query.text.maybe('Private authenticator details')).toBeNull();
     view.rerender(
       <MosaicProvider
         localization={{ messages: { userProfile: { passkeys: { saveError: 'Impossible de créer cette clé.' } } } }}
@@ -76,7 +75,7 @@ describe('Passkey action errors', () => {
         <UserProfilePasskeysSection />
       </MosaicProvider>,
     );
-    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Impossible de créer cette clé.'));
+    await waitFor(() => expect(query.alert()).toHaveTextContent('Impossible de créer cette clé.'));
   });
 });
 
@@ -85,56 +84,52 @@ describe('Changing the active passkey account', () => {
     serveAccounts();
     const { clerk } = await renderWithClerk(<UserProfilePasskeysSection />);
     const creation = holdRequests('post', '/v1/me/passkeys');
-    const user = userEvent.setup();
-    await user.click(screen.getByRole('button', { name: 'Add passkey' }));
+    await click(query.button('Add passkey'));
     await waitFor(() => expect(creation.requests).toHaveLength(1));
     creation.fail('form_param_invalid', 'Alice credential failed');
-    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Alice credential failed'));
+    await waitFor(() => expect(query.alert()).toHaveTextContent('Alice credential failed'));
     await act(() => clerk.setActive({ session: 'sess_b' }));
-    expect(await screen.findByText('Bob phone')).toBeVisible();
-    expect(screen.queryByRole('alert')).toBeNull();
+    expect(await query.text.wait('Bob phone')).toBeVisible();
+    expect(query.alert.maybe()).toBeNull();
   });
 
   it('drops a held creation failure after switching users', async () => {
     serveAccounts();
     const { clerk } = await renderWithClerk(<UserProfilePasskeysSection />);
     const creation = holdRequests('post', '/v1/me/passkeys');
-    const user = userEvent.setup();
-    await user.click(screen.getByRole('button', { name: 'Add passkey' }));
+    await click(query.button('Add passkey'));
     await waitFor(() => expect(creation.requests).toHaveLength(1));
     await act(() => clerk.setActive({ session: 'sess_b' }));
-    expect(await screen.findByText('Bob phone')).toBeVisible();
+    expect(await query.text.wait('Bob phone')).toBeVisible();
     creation.fail('form_param_invalid', 'Alice pending credential failed');
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Add passkey' })).toBeEnabled());
-    expect(screen.queryByRole('alert')).toBeNull();
+    await waitFor(() => expect(query.button('Add passkey')).toBeEnabled());
+    expect(query.alert.maybe()).toBeNull();
   });
 
   it('clears a failed Add after signing out the active account', async () => {
     serveAccounts();
     const { clerk } = await renderWithClerk(<UserProfilePasskeysSection />);
     const creation = holdRequests('post', '/v1/me/passkeys');
-    const user = userEvent.setup();
-    await user.click(screen.getByRole('button', { name: 'Add passkey' }));
+    await click(query.button('Add passkey'));
     await waitFor(() => expect(creation.requests).toHaveLength(1));
     creation.fail('form_param_invalid', 'Signed-out account error');
-    expect(await screen.findByRole('alert')).toBeVisible();
+    expect(await query.alert.wait()).toBeVisible();
     await act(() => clerk.signOut({ sessionId: 'sess_a' }));
     await act(() => clerk.setActive({ session: 'sess_b' }));
-    expect(await screen.findByText('Bob phone')).toBeVisible();
-    expect(screen.queryByRole('alert')).toBeNull();
+    expect(await query.text.wait('Bob phone')).toBeVisible();
+    expect(query.alert.maybe()).toBeNull();
   });
 
   it('hides the section during sign-out even with a held request', async () => {
     serveAccounts();
     const { clerk } = await renderWithClerk(<UserProfilePasskeysSection />);
     const creation = holdRequests('post', '/v1/me/passkeys');
-    const user = userEvent.setup();
-    await user.click(screen.getByRole('button', { name: 'Add passkey' }));
+    await click(query.button('Add passkey'));
     await waitFor(() => expect(creation.requests).toHaveLength(1));
     await act(() => clerk.signOut());
     creation.fail('form_param_invalid');
-    await waitFor(() => expect(screen.queryByRole('group', { name: 'Passkeys' })).toBeNull());
-    expect(screen.queryByRole('alert')).toBeNull();
+    await waitFor(() => expect(query.group.maybe('Passkeys')).toBeNull());
+    expect(query.alert.maybe()).toBeNull();
   });
 
   it('does not verify Alice pending credentials onto Bob in the FAPI fake', async () => {
@@ -142,8 +137,7 @@ describe('Changing the active passkey account', () => {
     authenticator();
     const { clerk } = await renderWithClerk(<UserProfilePasskeysSection />);
     const verification = holdRequests('post', '/v1/me/passkeys/passkey_1/attempt_verification');
-    const user = userEvent.setup();
-    await user.click(screen.getByRole('button', { name: 'Add passkey' }));
+    await click(query.button('Add passkey'));
     await waitFor(() => expect(verification.requests).toHaveLength(1));
     await act(() => clerk.setActive({ session: 'sess_b' }));
     verification.release();
@@ -162,8 +156,8 @@ describe('Composing passkeys in Security', () => {
   it('checks disabled passkey absence against the real group DOM', async () => {
     serveAccounts(false);
     await renderWithClerk(<UserProfilePasskeysSection />);
-    expect(screen.queryByRole('group', { name: 'Passkeys' })).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Add passkey' })).toBeNull();
+    expect(query.group.maybe('Passkeys')).toBeNull();
+    expect(query.button.maybe('Add passkey')).toBeNull();
   });
 });
 
@@ -171,21 +165,22 @@ describe('Submitting passkey actions', () => {
   it('deduplicates keyboard rename submissions while a request is held', async () => {
     serveAccounts();
     await renderWithClerk(<UserProfilePasskeysSection />);
-    const user = userEvent.setup();
-    await openMenu(user, screen.getByRole('button', { name: 'Manage Alice laptop' }));
-    await user.keyboard('{ArrowDown}{Enter}');
-    const dialog = await screen.findByRole('dialog');
+    await click(query.button('Manage Alice laptop'));
+    await press.ArrowDown();
+    await press.Enter();
+    const dialog = await query.dialog.wait();
     const input = within(dialog).getByRole('textbox', { name: 'Passkey name' });
-    await user.clear(input);
-    await user.type(input, 'Alice work laptop');
+    await clear(input);
+    await type('Alice work laptop', input);
     const rename = holdRequests('post', '/v1/me/passkeys/pk_a');
-    await user.keyboard('{Enter}{Enter}');
+    await press.Enter();
+    await press.Enter();
     await waitFor(() => expect(rename.requests).toHaveLength(1));
-    await user.keyboard('{Escape}');
+    await press.Escape();
     expect(dialog).toBeVisible();
     rename.release();
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
-    expect(screen.getByText('Alice work laptop')).toBeVisible();
+    await waitFor(() => expect(query.dialog.maybe()).toBeNull());
+    expect(query.text('Alice work laptop')).toBeVisible();
   });
 
   it('rejects passkey creation in the fake when instance passkeys are disabled', async () => {
@@ -213,9 +208,8 @@ describe('Submitting passkey actions', () => {
         <UserProfilePasskeysSection />
       </MosaicProvider>,
     );
-    const user = userEvent.setup();
-    await user.click(screen.getByRole('button', { name: 'Add passkey' }));
-    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Création annulée.'));
+    await click(query.button('Add passkey'));
+    await waitFor(() => expect(query.alert()).toHaveTextContent('Création annulée.'));
   });
 });
 
@@ -315,47 +309,44 @@ describe('Passkey identity and policy at action time', () => {
     fapi.client = fapiClient([...fapi.client.sessions, fapiSession({ id: 'sess_a2', user: alice })]);
     const { clerk } = await renderWithClerk(<UserProfilePasskeysSection />);
     const creation = holdRequests('post', '/v1/me/passkeys');
-    const user = userEvent.setup();
-    await user.click(screen.getByRole('button', { name: 'Add passkey' }));
+    await click(query.button('Add passkey'));
     await waitFor(() => expect(creation.requests).toHaveLength(1));
     creation.fail('form_param_invalid', 'Old session error');
-    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Old session error'));
+    await waitFor(() => expect(query.alert()).toHaveTextContent('Old session error'));
     await act(() => clerk.setActive({ session: 'sess_a2' }));
     expect(clerk.session?.id).toBe('sess_a2');
-    expect(screen.queryByRole('alert')).toBeNull();
-    expect(screen.getByRole('button', { name: 'Add passkey' })).toBeEnabled();
+    expect(query.alert.maybe()).toBeNull();
+    expect(query.button('Add passkey')).toBeEnabled();
   });
 
   it('closes an old account rename dialog when the active user changes', async () => {
     serveAccounts();
     const { clerk } = await renderWithClerk(<UserProfilePasskeysSection />);
-    const user = userEvent.setup();
-    await openMenu(user, screen.getByRole('button', { name: 'Manage Alice laptop' }));
-    await user.click(screen.getByRole('menuitem', { name: 'Rename' }));
-    await waitFor(() => expect(screen.getByRole('dialog')).toBeVisible());
+    await click(query.button('Manage Alice laptop'));
+    await click(query.menuitem('Rename'));
+    await waitFor(() => expect(query.dialog()).toBeVisible());
     await act(() => clerk.setActive({ session: 'sess_b' }));
-    expect(await screen.findByText('Bob phone')).toBeVisible();
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(await query.text.wait('Bob phone')).toBeVisible();
+    await waitFor(() => expect(query.dialog.maybe()).toBeNull());
   });
 
   it('rejects a rename if passkeys become disabled before Save', async () => {
     serveAccounts();
     const { clerk } = await renderWithClerk(<UserProfilePasskeysSection />);
-    const user = userEvent.setup();
-    await openMenu(user, screen.getByRole('button', { name: 'Manage Alice laptop' }));
-    const dialog = await openDialog(user, screen.getByRole('menuitem', { name: 'Rename' }));
+    await click(query.button('Manage Alice laptop'));
+    const dialog = await openDialog(query.menuitem('Rename'));
     const input = within(dialog).getByRole('textbox', { name: 'Passkey name' });
-    await user.clear(input);
-    await user.type(input, 'Blocked rename');
+    await clear(input);
+    await type('Blocked rename', input);
     const environment = clerk.__internal_environment;
     if (!environment) {
       throw new Error('Missing environment');
     }
     environment.userSettings.attributes.passkey.enabled = false;
     const rename = holdRequests('post', '/v1/me/passkeys/pk_a');
-    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await click(query.button('Save'));
     rename.release();
-    expect(await screen.findByRole('alert')).toBeVisible();
+    expect(await query.alert.wait()).toBeVisible();
     expect(rename.requests).toHaveLength(0);
     expect(clerk.user?.passkeys.find(passkey => passkey.id === 'pk_a')?.name).toBe('Alice laptop');
   });
@@ -407,21 +398,20 @@ describe('Replacing instance policy while editing', () => {
         <UserProfilePasskeysSection />
       </MosaicProvider>,
     );
-    const user = userEvent.setup();
-    await openMenu(user, screen.getByRole('button', { name: 'Manage Alice laptop' }));
-    const dialog = await openDialog(user, screen.getByRole('menuitem', { name: 'Rename' }));
+    await click(query.button('Manage Alice laptop'));
+    const dialog = await openDialog(query.menuitem('Rename'));
     const input = within(dialog).getByRole('textbox', { name: 'Passkey name' });
-    await user.clear(input);
-    await user.type(input, 'Blocked rename');
+    await clear(input);
+    await type('Blocked rename', input);
     const nextEnvironment = fapiEnvironment();
     nextEnvironment.user_settings.attributes.passkey.enabled = false;
     fapi.environment = nextEnvironment;
     const rename = holdRequests('post', '/v1/me/passkeys/pk_a');
     await act(() => clerk.__internal_setEnvironment(nextEnvironment));
     expect(input).toHaveValue('Blocked rename');
-    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await click(query.button('Save'));
     rename.release();
-    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Ce compte ne permet plus cette action.'));
+    await waitFor(() => expect(query.alert()).toHaveTextContent('Ce compte ne permet plus cette action.'));
     expect(input).toHaveValue('Blocked rename');
     expect(rename.requests).toHaveLength(0);
     expect(clerk.user?.passkeys.find(passkey => passkey.id === 'pk_a')?.name).toBe('Alice laptop');

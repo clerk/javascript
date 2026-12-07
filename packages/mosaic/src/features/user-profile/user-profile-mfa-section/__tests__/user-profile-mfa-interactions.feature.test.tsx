@@ -1,5 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import { waitFor, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -7,24 +6,22 @@ import { openDialog } from '../../../../__tests__/feature/dialog';
 import { fapiUrl, holdRequests, serveFapi, worker } from '../../../../__tests__/feature/fake-fapi';
 import { fapiClient, fapiSession, fapiUser } from '../../../../__tests__/feature/fapi';
 import { renderWithClerk } from '../../../../__tests__/feature/render';
+import { click, press, query, type } from '../../../../__tests__/testing';
 import { UserProfileMfaSection } from '../user-profile-mfa-section';
 import { mfaEnvironment, renderMfa } from './mfa-feature-setup';
 
 describe('User profile MFA interaction boundaries', () => {
   it('restores Add focus after cancelling the method picker', async () => {
     await renderMfa();
-    const user = userEvent.setup();
-    const add = screen.getByRole('button', { name: 'Add verification method' });
-    await user.click(add);
-    expect(screen.getByRole('dialog', { name: 'Add 2-step verification' })).toHaveAccessibleDescription(
-      'Choose a verification method',
-    );
-    await user.keyboard('{Escape}');
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    const add = query.button('Add verification method');
+    await click(add);
+    expect(query.dialog('Add 2-step verification')).toHaveAccessibleDescription('Choose a verification method');
+    await press.Escape();
+    await waitFor(() => expect(query.dialog.maybe()).toBeNull());
     expect(add).toHaveFocus();
-    await user.click(add);
-    await user.click(screen.getByRole('button', { name: 'Close' }));
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await click(add);
+    await click(query.button('Close'));
+    await waitFor(() => expect(query.dialog.maybe()).toBeNull());
     expect(add).toHaveFocus();
   });
 
@@ -42,131 +39,122 @@ describe('User profile MFA interaction boundaries', () => {
           : undefined;
       }),
     );
-    const user = userEvent.setup();
-    await user.click(screen.getByRole('button', { name: 'Add verification method' }));
-    await user.click(screen.getByRole('button', { name: /Authenticator app/ }));
-    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Please try again.'));
-    const retry = screen.getByRole('button', { name: /Authenticator app/ });
+    await click(query.button('Add verification method'));
+    await click(query.button(/Authenticator app/));
+    await waitFor(() => expect(query.alert()).toHaveTextContent('Please try again.'));
+    const retry = query.button(/Authenticator app/);
     expect(retry).toBeEnabled();
-    await user.click(retry);
-    expect(await screen.findByRole('img', { name: /QR code/i })).toBeVisible();
-    const code = screen.getByRole('textbox', { name: 'Verification code' });
+    await click(retry);
+    expect(await query.img.wait(/QR code/i)).toBeVisible();
+    const code = query.textbox('Verification code');
     await waitFor(() => expect(code).toHaveFocus());
-    await user.type(code, '123');
+    await type('123', code);
     const form = code.closest('form');
     if (!form) {
       throw new Error('Verification form missing');
     }
     form.requestSubmit();
     expect(fapi.mfa.totpAttempts).toHaveLength(0);
-    await user.click(screen.getByRole('button', { name: 'Can’t scan? View setup key' }));
-    const secret = screen.getByRole('textbox', { name: 'Setup key' });
-    const uri = screen.getByRole('textbox', { name: 'Setup URI' });
+    await click(query.button('Can’t scan? View setup key'));
+    const secret = query.textbox('Setup key');
+    const uri = query.textbox('Setup URI');
     expect(secret).toHaveAttribute('readonly');
     expect(uri).toHaveAttribute('readonly');
     const originalSecret = secret.getAttribute('value');
-    await user.click(screen.getByRole('button', { name: 'Scan QR code instead' }));
-    expect(screen.getByRole('img', { name: /QR code/i })).toBeVisible();
-    await user.click(screen.getByRole('button', { name: 'Can’t scan? View setup key' }));
-    expect(screen.getByRole('textbox', { name: 'Setup key' })).toHaveAttribute('value', originalSecret);
-    expect(screen.getByRole('textbox', { name: 'Verification code' })).toHaveValue('1');
-    expect(screen.getByRole('textbox', { name: 'Character 2 of 6' })).toHaveValue('2');
-    expect(screen.getByRole('textbox', { name: 'Character 3 of 6' })).toHaveValue('3');
+    await click(query.button('Scan QR code instead'));
+    expect(query.img(/QR code/i)).toBeVisible();
+    await click(query.button('Can’t scan? View setup key'));
+    expect(query.textbox('Setup key')).toHaveAttribute('value', originalSecret);
+    expect(query.textbox('Verification code')).toHaveValue('1');
+    expect(query.textbox('Character 2 of 6')).toHaveValue('2');
+    expect(query.textbox('Character 3 of 6')).toHaveValue('3');
     expect(fapi.mfa.totpCreations).toBe(1);
   });
 
   it('disables method choices and prevents duplicate authenticator preparation', async () => {
     await renderMfa();
     const held = holdRequests('post', '/v1/me/totp');
-    const user = userEvent.setup();
-    await user.click(screen.getByRole('button', { name: 'Add verification method' }));
-    await user.click(screen.getByRole('button', { name: /Authenticator app/ }));
+    await click(query.button('Add verification method'));
+    await click(query.button(/Authenticator app/));
     await waitFor(() => expect(held.requests).toHaveLength(1));
     try {
       await waitFor(() => {
-        expect(screen.getByRole('button', { name: /Authenticator app/ })).toHaveAttribute('aria-busy', 'true');
-        expect(screen.getByRole('button', { name: /Authenticator app/ })).toBeDisabled();
-        expect(screen.getByRole('button', { name: /SMS verification/ })).toBeDisabled();
+        expect(query.button(/Authenticator app/)).toHaveAttribute('aria-busy', 'true');
+        expect(query.button(/Authenticator app/)).toBeDisabled();
+        expect(query.button(/SMS verification/)).toBeDisabled();
       });
-      await user.click(screen.getByRole('button', { name: /Authenticator app/ }));
+      await click(query.button(/Authenticator app/));
       expect(held.requests).toHaveLength(1);
     } finally {
       held.release();
     }
-    expect(await screen.findByRole('img', { name: /QR code/i })).toBeVisible();
+    expect(await query.img.wait(/QR code/i)).toBeVisible();
   });
 
   it('keeps the dialog open until authenticator preparation responds', async () => {
     const fapi = await renderMfa();
     const held = holdRequests('post', '/v1/me/totp');
-    const user = userEvent.setup();
-    await user.click(screen.getByRole('button', { name: 'Add verification method' }));
-    await user.click(screen.getByRole('button', { name: /Authenticator app/ }));
+    await click(query.button('Add verification method'));
+    await click(query.button(/Authenticator app/));
     await waitFor(() => expect(held.requests).toHaveLength(1));
-    const dialog = screen.getByRole('dialog');
+    const dialog = query.dialog();
     try {
       expect(within(dialog).queryByRole('button', { name: 'Close' })).toBeNull();
-      await user.keyboard('{Escape}');
+      await press.Escape();
       expect(dialog).toBeVisible();
     } finally {
       held.release();
     }
-    expect(await screen.findByRole('img', { name: /QR code/i })).toBeVisible();
+    expect(await query.img.wait(/QR code/i)).toBeVisible();
     expect(fapi.mfa.totpCreations).toBe(1);
   });
 
   it('shows backup codes when dismissed while authenticator verification is pending', async () => {
     const fapi = await renderMfa();
-    const user = userEvent.setup();
-    await user.click(screen.getByRole('button', { name: 'Add verification method' }));
-    await user.click(screen.getByRole('button', { name: /Authenticator app/ }));
-    const code = await screen.findByRole('textbox', { name: 'Verification code' });
+    await click(query.button('Add verification method'));
+    await click(query.button(/Authenticator app/));
+    const code = await query.textbox.wait('Verification code');
     const held = holdRequests('post', '/v1/me/totp/attempt_verification');
-    await user.type(code, '123456');
+    await type('123456', code);
     await waitFor(() => expect(held.requests).toHaveLength(1));
-    await user.keyboard('{Escape}');
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await press.Escape();
+    await waitFor(() => expect(query.dialog.maybe()).toBeNull());
     held.release();
-    await waitFor(() => expect(screen.getByText('CODE0001')).toBeVisible());
+    await waitFor(() => expect(query.text('CODE0001')).toBeVisible());
     expect(fapi.mfa.totpAttempts).toEqual(['123456']);
   });
 
   it('focuses SMS selection and new phone entry', async () => {
     await renderMfa();
-    const user = userEvent.setup();
-    await openDialog(user, screen.getByRole('button', { name: 'Add verification method' }));
-    await user.click(screen.getByRole('button', { name: /SMS verification/ }));
-    const selection = screen.getByRole('combobox', { name: /Phone number/ });
+    await openDialog(query.button('Add verification method'));
+    await click(query.button(/SMS verification/));
+    const selection = query.combobox(/Phone number/);
     await waitFor(() => expect(selection).toHaveFocus());
-    await user.click(screen.getByRole('button', { name: 'Add a new phone number' }));
-    await waitFor(() => expect(screen.getByRole('textbox', { name: 'Phone' })).toHaveFocus());
+    await click(query.button('Add a new phone number'));
+    await waitFor(() => expect(query.textbox('Phone')).toHaveFocus());
   });
 
   it('keeps the chosen phone after backing out of new phone entry', async () => {
     await renderMfa();
-    const user = userEvent.setup();
-    await user.click(screen.getByRole('button', { name: 'Add verification method' }));
-    await user.click(screen.getByRole('button', { name: /SMS verification/ }));
-    expect(screen.getByRole('combobox', { name: /Phone number/ })).toHaveTextContent('+1 (555) 555-0101');
-    await user.click(screen.getByRole('button', { name: 'Add a new phone number' }));
-    await user.click(await screen.findByRole('button', { name: 'Back' }));
-    await waitFor(() =>
-      expect(screen.getByRole('combobox', { name: /Phone number/ })).toHaveTextContent('+1 (555) 555-0101'),
-    );
+    await click(query.button('Add verification method'));
+    await click(query.button(/SMS verification/));
+    expect(query.combobox(/Phone number/)).toHaveTextContent('+1 (555) 555-0101');
+    await click(query.button('Add a new phone number'));
+    await click(await query.button.wait('Back'));
+    await waitFor(() => expect(query.combobox(/Phone number/)).toHaveTextContent('+1 (555) 555-0101'));
   });
 
   it('keeps focus on the code field while authenticator verification is pending', async () => {
     const fapi = await renderMfa();
     const held = holdRequests('post', '/v1/me/totp/attempt_verification');
-    const user = userEvent.setup();
-    await user.click(screen.getByRole('button', { name: 'Add verification method' }));
-    await user.click(screen.getByRole('button', { name: /Authenticator app/ }));
-    const code = await screen.findByRole('textbox', { name: 'Verification code' });
-    await user.type(code, '123456');
+    await click(query.button('Add verification method'));
+    await click(query.button(/Authenticator app/));
+    const code = await query.textbox.wait('Verification code');
+    await type('123456', code);
     await waitFor(() => expect(held.requests).toHaveLength(1));
     try {
-      await waitFor(() => expect(screen.getByRole('progressbar', { name: 'Verifying code' })).toBeVisible());
-      expect(screen.getByRole('textbox', { name: 'Character 6 of 6' })).toHaveFocus();
+      await waitFor(() => expect(query.progressbar('Verifying code')).toBeVisible());
+      expect(query.textbox('Character 6 of 6')).toHaveFocus();
     } finally {
       held.release();
     }
@@ -176,15 +164,14 @@ describe('User profile MFA interaction boundaries', () => {
   it('blocks duplicate authenticator verification through the native form while pending', async () => {
     const fapi = await renderMfa();
     const held = holdRequests('post', '/v1/me/totp/attempt_verification');
-    const user = userEvent.setup();
-    await user.click(screen.getByRole('button', { name: 'Add verification method' }));
-    await user.click(screen.getByRole('button', { name: /Authenticator app/ }));
-    const code = await screen.findByRole('textbox', { name: 'Verification code' });
-    await user.type(code, '123456');
+    await click(query.button('Add verification method'));
+    await click(query.button(/Authenticator app/));
+    const code = await query.textbox.wait('Verification code');
+    await type('123456', code);
     await waitFor(() => expect(held.requests).toHaveLength(1));
     try {
-      await waitFor(() => expect(screen.getByRole('progressbar', { name: 'Verifying code' })).toBeVisible());
-      expect(screen.getByRole('button', { name: 'Back' })).toBeDisabled();
+      await waitFor(() => expect(query.progressbar('Verifying code')).toBeVisible());
+      expect(query.button('Back')).toBeDisabled();
       const form = code.closest('form');
       if (!form) {
         throw new Error('Verification form missing');
@@ -218,66 +205,60 @@ describe('User profile MFA interaction boundaries', () => {
           : undefined;
       }),
     );
-    const user = userEvent.setup();
-    await user.click(screen.getByRole('button', { name: 'Add verification method' }));
-    await user.click(screen.getByRole('button', { name: /Backup codes/ }));
-    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Please try again.'));
-    expect(screen.queryByRole('button', { name: 'Copy and close' })).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Download' })).toBeNull();
-    const retry = screen.getByRole('button', { name: /Backup codes/ });
+    await click(query.button('Add verification method'));
+    await click(query.button(/Backup codes/));
+    await waitFor(() => expect(query.alert()).toHaveTextContent('Please try again.'));
+    expect(query.button.maybe('Copy and close')).toBeNull();
+    expect(query.button.maybe('Download')).toBeNull();
+    const retry = query.button(/Backup codes/);
     expect(retry).toBeEnabled();
     const held = holdRequests('post', '/v1/me/backup_codes/');
-    await user.click(retry);
+    await click(retry);
     await waitFor(() => expect(held.requests).toHaveLength(1));
     try {
       expect(retry).toBeDisabled();
       expect(retry).toHaveAttribute('aria-busy', 'true');
-      expect(screen.queryByRole('list', { name: 'Backup codes' })).toBeNull();
-      await user.click(retry);
+      expect(query.list.maybe('Backup codes')).toBeNull();
+      await click(retry);
       expect(held.requests).toHaveLength(1);
     } finally {
       held.release();
     }
-    expect(await screen.findByText('CODE0100')).toBeVisible();
+    expect(await query.text.wait('CODE0100')).toBeVisible();
   });
 
   it('keeps the selected backup choice while the account refresh completes', async () => {
     await renderMfa(fapiUser({ id: 'user_1', totp_enabled: true, two_factor_enabled: true }));
-    const user = userEvent.setup();
-    await user.click(screen.getByRole('button', { name: 'Add verification method' }));
+    await click(query.button('Add verification method'));
     const held = holdRequests('get', '/v1/me');
-    await user.click(screen.getByRole('button', { name: /Backup codes/ }));
+    await click(query.button(/Backup codes/));
     await waitFor(() => expect(held.requests).toHaveLength(1));
     try {
-      expect(within(screen.getByRole('dialog')).getByRole('button', { name: /Backup codes/ })).toHaveAttribute(
-        'aria-busy',
-        'true',
-      );
-      expect(screen.queryByRole('list', { name: 'Backup codes' })).toBeNull();
+      expect(within(query.dialog()).getByRole('button', { name: /Backup codes/ })).toHaveAttribute('aria-busy', 'true');
+      expect(query.list.maybe('Backup codes')).toBeNull();
     } finally {
       held.release();
     }
-    expect(await screen.findByText('CODE0100')).toBeVisible();
+    expect(await query.text.wait('CODE0100')).toBeVisible();
   });
 
   it('keeps issued codes available after copy fails and lets the user retry', async () => {
     await renderMfa();
-    const user = userEvent.setup();
     const write = vi
       .spyOn(navigator.clipboard, 'writeText')
       .mockRejectedValueOnce(new Error('Clipboard unavailable'))
       .mockResolvedValue();
-    await user.click(screen.getByRole('button', { name: 'Add verification method' }));
-    await user.click(screen.getByRole('button', { name: /Authenticator app/ }));
-    await user.type(await screen.findByRole('textbox', { name: 'Verification code' }), '123456');
-    const codes = await screen.findByRole('list', { name: 'Backup codes' });
+    await click(query.button('Add verification method'));
+    await click(query.button(/Authenticator app/));
+    await type('123456', await query.textbox.wait('Verification code'));
+    const codes = await query.list.wait('Backup codes');
     expect(within(codes).getByText('CODE0001')).toBeVisible();
-    await user.click(screen.getByRole('button', { name: 'Copy and close' }));
-    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Something went wrong. Please try again.'));
-    expect(screen.queryByText('Clipboard unavailable')).toBeNull();
+    await click(query.button('Copy and close'));
+    await waitFor(() => expect(query.alert()).toHaveTextContent('Something went wrong. Please try again.'));
+    expect(query.text.maybe('Clipboard unavailable')).toBeNull();
     expect(within(codes).getByText('CODE0001')).toBeVisible();
-    await user.click(screen.getByRole('button', { name: 'Copy and close' }));
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await click(query.button('Copy and close'));
+    await waitFor(() => expect(query.dialog.maybe()).toBeNull());
     expect(write).toHaveBeenCalledTimes(2);
   });
 });

@@ -1,5 +1,4 @@
-import { act, screen, waitFor, within } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import { act, waitFor, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -22,6 +21,7 @@ import {
 } from '../../../../__tests__/feature/fapi';
 import { renderWithClerk } from '../../../../__tests__/feature/render';
 import { InRoutingScope } from '../../../../__tests__/feature/routing';
+import { click, press, query, type } from '../../../../__tests__/testing';
 import { MosaicProvider } from '../../../../mosaic-provider';
 import { UserProfileEnterpriseAccountsSection } from '../user-profile-enterprise-accounts-section';
 import { useUserProfileEnterpriseAccountsModel } from '../user-profile-enterprise-accounts-section.model';
@@ -55,7 +55,7 @@ describe('enterprise accounts', () => {
     }
     const cause = new Error('Failed to fetch');
     vi.spyOn(user, 'createExternalAccount').mockRejectedValue(cause);
-    await userEvent.setup().click(await screen.findByRole('button', { name: 'Connect' }));
+    await click(await query.button.wait('Connect'));
     await waitFor(() => expect(feedback).toHaveBeenCalledOnce());
     expect(feedback).toHaveBeenCalledWith(cause);
   });
@@ -66,25 +66,25 @@ describe('enterprise accounts', () => {
     const rendering = renderWithClerk(<UserProfileEnterpriseAccountsSection fallback={<p>Loading accounts</p>} />);
 
     await waitFor(() => expect(client.requests).toHaveLength(1));
-    expect(screen.getByText('Loading accounts')).toBeInTheDocument();
+    expect(query.text('Loading accounts')).toBeInTheDocument();
     client.release();
     await rendering;
-    expect(await screen.findByRole('button', { name: 'Connect Acme Okta' })).toBeInTheDocument();
+    expect(await query.button.wait('Connect Acme Okta')).toBeInTheDocument();
   });
 
   it('hides the section when SSO is disabled', async () => {
     await renderSection(signedIn({ environment: fapiEnvironment() }));
-    expect(screen.queryByRole('group', { name: 'Enterprise accounts' })).toBeNull();
+    expect(query.group.maybe('Enterprise accounts')).toBeNull();
   });
 
   it('hides the section when the user is signed out', async () => {
     await renderSection(signedIn({ client: fapiClient() }));
-    expect(screen.queryByRole('group', { name: 'Enterprise accounts' })).toBeNull();
+    expect(query.group.maybe('Enterprise accounts')).toBeNull();
   });
 
   it('hides an empty section', async () => {
     await renderSection(signedIn({ enterpriseConnections: [] }));
-    expect(screen.queryByRole('group', { name: 'Enterprise accounts' })).toBeNull();
+    expect(query.group.maybe('Enterprise accounts')).toBeNull();
   });
 
   it('shows only unlinked, organization-linkable connections', async () => {
@@ -95,9 +95,9 @@ describe('enterprise accounts', () => {
     });
     await renderSection(signedIn({ enterpriseConnections: [okta, custom, nonLinkable] }));
 
-    expect(await screen.findByRole('button', { name: 'Connect Acme Okta' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Connect Custom SAML' })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Connect Other SAML' })).toBeNull();
+    expect(await query.button.wait('Connect Acme Okta')).toBeInTheDocument();
+    expect(query.button('Connect Custom SAML')).toBeInTheDocument();
+    expect(query.button.maybe('Connect Other SAML')).toBeNull();
   });
 
   it('shows linked accounts with errors and offers only unlinked connections', async () => {
@@ -135,12 +135,12 @@ describe('enterprise accounts', () => {
       }),
     );
 
-    expect(screen.queryByText('inactive@example.com')).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Connect Inactive SAML' })).toBeNull();
-    expect(screen.getByText('linked@example.com')).toBeInTheDocument();
-    expect(screen.getByText('Requires action')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Connect Acme Okta' })).toBeNull();
-    expect(await screen.findByRole('button', { name: 'Connect Custom SAML' })).toBeInTheDocument();
+    expect(query.text.maybe('inactive@example.com')).toBeNull();
+    expect(query.button.maybe('Connect Inactive SAML')).toBeNull();
+    expect(query.text('linked@example.com')).toBeInTheDocument();
+    expect(query.text('Requires action')).toBeInTheDocument();
+    expect(query.button.maybe('Connect Acme Okta')).toBeNull();
+    expect(await query.button.wait('Connect Custom SAML')).toBeInTheDocument();
   });
 
   it('keeps linked rows visible while connections load', async () => {
@@ -152,7 +152,7 @@ describe('enterprise accounts', () => {
     const connections = holdRequests('get', '/v1/me/enterprise_connections');
     const rendering = renderWithClerk(<UserProfileEnterpriseAccountsSection />);
 
-    expect(await screen.findByText('linked@example.com')).toBeInTheDocument();
+    expect(await query.text.wait('linked@example.com')).toBeInTheDocument();
     await waitFor(() => expect(connections.requests).toHaveLength(1));
     connections.release();
     await rendering;
@@ -162,21 +162,20 @@ describe('enterprise accounts', () => {
     const { clerk } = await renderSection();
     const navigate = vi.spyOn(clerk, '__internal_windowNavigate').mockImplementation(() => {});
     const request = holdRequests('post', '/v1/me/external_accounts');
-    const user = userEvent.setup();
 
-    const connect = await screen.findByRole('button', { name: 'Connect Acme Okta' });
+    const connect = await query.button.wait('Connect Acme Okta');
     connect.focus();
-    await user.keyboard('{Enter}');
+    await press.Enter();
     await waitFor(() => expect(request.requests).toHaveLength(1));
     const body = new URLSearchParams(await request.requests[0]?.text());
     expect(body.get('enterprise_connection_id')).toBe('okta');
     expect(body.get('redirect_url')).toBe(window.location.href);
-    const pending = screen.getByRole('button', { name: 'Connect Acme Okta' });
+    const pending = query.button('Connect Acme Okta');
     expect(pending).toHaveAttribute('aria-busy', 'true');
     expect(pending).toHaveTextContent('Connect');
-    expect(screen.getByRole('progressbar', { name: 'Connecting' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Connect Custom SAML' })).toBeDisabled();
-    await user.click(screen.getByRole('button', { name: 'Connect Custom SAML' }));
+    expect(query.progressbar('Connecting')).toBeInTheDocument();
+    expect(query.button('Connect Custom SAML')).toBeDisabled();
+    await click(query.button('Connect Custom SAML'));
     expect(request.requests).toHaveLength(1);
 
     request.release();
@@ -194,7 +193,7 @@ describe('enterprise accounts', () => {
     );
     const request = holdRequests('post', '/v1/me/external_accounts');
 
-    await userEvent.setup().click(await screen.findByRole('button', { name: 'Connect Acme Okta' }));
+    await click(await query.button.wait('Connect Acme Okta'));
     await waitFor(() => expect(request.requests).toHaveLength(1));
     const body = new URLSearchParams(await request.requests[0]?.text());
     const params = new URL(body.get('redirect_url') || '').searchParams;
@@ -217,16 +216,13 @@ describe('enterprise accounts', () => {
     );
     const { clerk } = await renderWithClerk(<UserProfileEnterpriseAccountsSection />);
     const navigate = vi.spyOn(clerk, '__internal_windowNavigate').mockImplementation(() => {});
-    const user = userEvent.setup();
 
-    await user.click(await screen.findByRole('button', { name: 'Connect Acme Okta' }));
-    await waitFor(() =>
-      expect(screen.getByRole('alert')).toHaveTextContent('The connection could not start. Please try again.'),
-    );
-    expect(screen.getByRole('button', { name: 'Connect Acme Okta' })).toBeEnabled();
-    await waitFor(() => expect(screen.queryByRole('progressbar')).not.toBeInTheDocument());
+    await click(await query.button.wait('Connect Acme Okta'));
+    await waitFor(() => expect(query.alert()).toHaveTextContent('The connection could not start. Please try again.'));
+    expect(query.button('Connect Acme Okta')).toBeEnabled();
+    await waitFor(() => expect(query.progressbar.maybe()).toBeNull());
     serveFapi(signedIn());
-    await user.click(screen.getByRole('button', { name: 'Connect Acme Okta' }));
+    await click(query.button('Connect Acme Okta'));
     await waitFor(() =>
       expect(navigate).toHaveBeenCalledWith(new URL('https://accounts.example/enterprise-authorize')),
     );
@@ -236,15 +232,14 @@ describe('enterprise accounts', () => {
     const { clerk } = await renderSection();
     const navigate = vi.spyOn(clerk, '__internal_windowNavigate').mockImplementation(() => {});
     const request = holdRequests('post', '/v1/me/external_accounts');
-    const user = userEvent.setup();
 
-    await user.click(await screen.findByRole('button', { name: 'Connect Acme Okta' }));
+    await click(await query.button.wait('Connect Acme Okta'));
     await waitFor(() => expect(request.requests).toHaveLength(1));
     request.fail('enterprise_error', 'Acme is unavailable.');
-    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Acme is unavailable.'));
+    await waitFor(() => expect(query.alert()).toHaveTextContent('Acme is unavailable.'));
     expect(navigate).not.toHaveBeenCalled();
     serveFapi(signedIn());
-    await user.click(screen.getByRole('button', { name: 'Connect Acme Okta' }));
+    await click(query.button('Connect Acme Okta'));
     await waitFor(() =>
       expect(navigate).toHaveBeenCalledWith(new URL('https://accounts.example/enterprise-authorize')),
     );
@@ -254,35 +249,34 @@ describe('enterprise accounts', () => {
     const { clerk } = await renderSection(signedIn({ verification: { secrets: { password: 'hunter2' } } }));
     const navigate = vi.spyOn(clerk, '__internal_windowNavigate').mockImplementation(() => {});
     demandReverificationOnce('/v1/me/external_accounts');
-    const user = userEvent.setup();
 
-    await user.click(await screen.findByRole('button', { name: 'Connect Acme Okta' }));
-    expect(await screen.findByText('Enter your current password to continue')).toBeVisible();
-    await waitFor(() => expect(screen.getByLabelText('Password')).toHaveFocus());
-    await user.keyboard('hunter2{Enter}');
+    await click(await query.button.wait('Connect Acme Okta'));
+    expect(await query.text.wait('Enter your current password to continue')).toBeVisible();
+    await waitFor(() => expect(query.labeled('Password')).toHaveFocus());
+    await type('hunter2');
+    await press.Enter();
 
     await waitFor(() =>
       expect(navigate).toHaveBeenCalledWith(new URL('https://accounts.example/enterprise-authorize')),
     );
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await waitFor(() => expect(query.dialog.maybe()).toBeNull());
   });
 
   it('lets the user cancel enterprise connect verification quietly and connect again', async () => {
     const { clerk } = await renderSection(signedIn({ verification: { secrets: { password: 'hunter2' } } }));
     const navigate = vi.spyOn(clerk, '__internal_windowNavigate').mockImplementation(() => {});
     demandReverificationOnce('/v1/me/external_accounts');
-    const user = userEvent.setup();
 
-    await user.click(await screen.findByRole('button', { name: 'Connect Acme Okta' }));
-    await screen.findByText('Enter your current password to continue');
-    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Close' }));
+    await click(await query.button.wait('Connect Acme Okta'));
+    await query.text.wait('Enter your current password to continue');
+    await click(within(query.dialog()).getByRole('button', { name: 'Close' }));
 
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await waitFor(() => expect(query.dialog.maybe()).toBeNull());
     expect(navigate).not.toHaveBeenCalled();
-    expect(screen.queryByRole('alert')).toBeNull();
-    expect(screen.getByRole('button', { name: 'Connect Acme Okta' })).toBeEnabled();
+    expect(query.alert.maybe()).toBeNull();
+    expect(query.button('Connect Acme Okta')).toBeEnabled();
 
-    await user.click(screen.getByRole('button', { name: 'Connect Acme Okta' }));
+    await click(query.button('Connect Acme Okta'));
     await waitFor(() =>
       expect(navigate).toHaveBeenCalledWith(new URL('https://accounts.example/enterprise-authorize')),
     );
@@ -293,12 +287,10 @@ describe('enterprise accounts', () => {
     worker.use(http.post(fapiUrl('/v1/me/external_accounts'), () => HttpResponse.error()));
     await renderWithClerk(<UserProfileEnterpriseAccountsSection />);
 
-    await userEvent.setup().click(await screen.findByRole('button', { name: 'Connect Acme Okta' }));
-    await waitFor(() =>
-      expect(screen.getByRole('alert')).toHaveTextContent('The connection could not start. Please try again.'),
-    );
-    expect(screen.queryByRole('dialog')).toBeNull();
-    expect(screen.getByRole('button', { name: 'Connect Acme Okta' })).toBeEnabled();
+    await click(await query.button.wait('Connect Acme Okta'));
+    await waitFor(() => expect(query.alert()).toHaveTextContent('The connection could not start. Please try again.'));
+    expect(query.dialog.maybe()).toBeNull();
+    expect(query.button('Connect Acme Okta')).toBeEnabled();
   });
 
   it.each([
@@ -327,15 +319,15 @@ describe('enterprise accounts', () => {
         <UserProfileEnterpriseAccountsSection />
       </MosaicProvider>,
     );
-    await userEvent.setup().click(await screen.findByRole('button', { name: 'Connect Acme Okta' }));
-    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent(message));
+    await click(await query.button.wait('Connect Acme Okta'));
+    await waitFor(() => expect(query.alert()).toHaveTextContent(message));
   });
 
   it('suppresses immediate duplicate and competing clicks, then clears feedback on retry', async () => {
     await renderSection();
     const request = holdRequests('post', '/v1/me/external_accounts');
-    const connect = await screen.findByRole('button', { name: 'Connect Acme Okta' });
-    const other = screen.getByRole('button', { name: 'Connect Custom SAML' });
+    const connect = await query.button.wait('Connect Acme Okta');
+    const other = query.button('Connect Custom SAML');
     act(() => {
       connect.click();
       connect.click();
@@ -345,33 +337,32 @@ describe('enterprise accounts', () => {
     expect(connect).toHaveAttribute('aria-busy', 'true');
     expect(other).toBeDisabled();
     request.fail('enterprise_error', 'Retry this connection.');
-    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Retry this connection.'));
+    await waitFor(() => expect(query.alert()).toHaveTextContent('Retry this connection.'));
     const retry = holdRequests('post', '/v1/me/external_accounts');
-    await userEvent.setup().click(connect);
+    await click(connect);
     await waitFor(() => expect(retry.requests).toHaveLength(1));
-    expect(screen.queryByRole('alert')).toBeNull();
+    expect(query.alert.maybe()).toBeNull();
     retry.fail();
   });
 
   it('clears the previous connection error when another connection starts', async () => {
     await renderSection();
-    const user = userEvent.setup();
     const request = holdRequests('post', '/v1/me/external_accounts');
-    await user.click(await screen.findByRole('button', { name: 'Connect Acme Okta' }));
+    await click(await query.button.wait('Connect Acme Okta'));
     request.fail('enterprise_error', 'Acme is unavailable.');
-    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Acme is unavailable.'));
+    await waitFor(() => expect(query.alert()).toHaveTextContent('Acme is unavailable.'));
     const other = holdRequests('post', '/v1/me/external_accounts');
-    await user.click(screen.getByRole('button', { name: 'Connect Custom SAML' }));
+    await click(query.button('Connect Custom SAML'));
     await waitFor(() => expect(other.requests).toHaveLength(1));
-    expect(screen.queryByText('Acme is unavailable.')).toBeNull();
+    expect(query.text.maybe('Acme is unavailable.')).toBeNull();
     other.fail();
   });
 
   it('releases pending after the redirect grace period', async () => {
     const { clerk } = await renderSection();
     const navigate = vi.spyOn(clerk, '__internal_windowNavigate').mockImplementation(() => {});
-    const connect = await screen.findByRole('button', { name: 'Connect Acme Okta' });
-    await userEvent.setup().click(connect);
+    const connect = await query.button.wait('Connect Acme Okta');
+    await click(connect);
     await waitFor(() => expect(navigate).toHaveBeenCalledOnce());
     expect(connect).toHaveAttribute('aria-busy', 'true');
     await waitFor(() => expect(connect).not.toHaveAttribute('aria-busy', 'true'));
@@ -400,8 +391,8 @@ describe('enterprise accounts', () => {
         <UserProfileEnterpriseAccountsSection />
       </MosaicProvider>,
     );
-    await userEvent.setup().click(await screen.findByRole('button', { name: 'Connect Acme Okta' }));
-    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('La connexion ne peut pas démarrer.'));
+    await click(await query.button.wait('Connect Acme Okta'));
+    await waitFor(() => expect(query.alert()).toHaveTextContent('La connexion ne peut pas démarrer.'));
   });
 
   it('preserves the section generic error override for empty API errors', async () => {
@@ -422,8 +413,8 @@ describe('enterprise accounts', () => {
         <UserProfileEnterpriseAccountsSection />
       </MosaicProvider>,
     );
-    await userEvent.setup().click(await screen.findByRole('button', { name: 'Connect Acme Okta' }));
-    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('La connexion a échoué. Réessayez.'));
+    await click(await query.button.wait('Connect Acme Okta'));
+    await waitFor(() => expect(query.alert()).toHaveTextContent('La connexion a échoué. Réessayez.'));
   });
 
   it.todo('challenges for session reverification before linking, resumes after success, and allows cancellation');

@@ -1,12 +1,12 @@
 import { __internal_useClerkSignal } from '@clerk/shared/react';
 import { screen, waitFor } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { afterEach, describe, expect, it, onTestFinished } from 'vitest';
 
 import { type HeldRequests, holdRequests, serveFapi } from '../../../__tests__/feature/fake-fapi';
 import { fapiClient, fapiMembership, fapiOrganization, fapiSession, fapiUser } from '../../../__tests__/feature/fapi';
 import { renderWithClerk } from '../../../__tests__/feature/render';
+import { clear, click, query, type } from '../../../__tests__/testing';
 import { useVirtualWrite } from '../../../routing/owner-registry';
 import { SignUp } from '../sign-up';
 import {
@@ -123,18 +123,18 @@ function serveCompleteInvitation(mode: 'public' | 'restricted' | 'waitlist' = 'p
 describe('opening an invitation', () => {
   it('redeems an invitation, asks for the password it did not set, and completes', async () => {
     openInvitation('__clerk_ticket', 'tkt_invite');
-    const { fapi, user, navigate } = await renderSignUp({
+    const { fapi, navigate } = await renderSignUp({
       signUp: { tickets: { tkt_invite: { emailAddress: EMAIL } } },
     });
 
-    expect(await screen.findByRole('heading', { name: 'Fill in missing fields' })).toBeInTheDocument();
+    expect(await query.heading.wait('Fill in missing fields')).toBeInTheDocument();
     expect(fapi.signUp.creations).toHaveLength(1);
     expect(fapi.signUp.creations[0].get('strategy')).toBe('ticket');
     expect(fapi.signUp.creations[0].get('ticket')).toBe('tkt_invite');
     expect(fapi.signUp.preparations).toEqual([]);
 
-    await user.type(passwordField(), PASSWORD);
-    await user.click(continueButton());
+    await type(PASSWORD, passwordField());
+    await click(continueButton());
 
     await waitFor(() => expect(navigate).toHaveBeenCalled());
     expect(fapi.signUp.updates[0].get('password')).toBe(PASSWORD);
@@ -146,22 +146,21 @@ describe('opening an invitation', () => {
     openInvitation('__clerk_invitation_token', 'tkt_token');
     const { fapi } = await renderSignUp({ signUp: { tickets: { tkt_token: { emailAddress: EMAIL } } } });
 
-    expect(await screen.findByRole('heading', { name: 'Fill in missing fields' })).toBeInTheDocument();
+    expect(await query.heading.wait('Fill in missing fields')).toBeInTheDocument();
     expect(fapi.signUp.creations[0].get('ticket')).toBe('tkt_token');
   });
 
   it('redeems an invitation when another sign-up is already in progress', async () => {
     const fapi = serveFapi({ environment: environment(), signUp: { tickets: { tkt_new: { emailAddress: EMAIL } } } });
     await renderWithClerk(<Reopenable />);
-    const user = userEvent.setup();
-    await submitStart(user, 'bob@example.com');
-    await screen.findByRole('heading', { name: 'Verify your email' });
+    await submitStart('bob@example.com');
+    await query.heading.wait('Verify your email');
     await codeSent();
 
     openInvitation('__clerk_ticket', 'tkt_new');
-    await user.click(screen.getByRole('button', { name: 'Reopen sign-up' }));
+    await click(query.button('Reopen sign-up'));
 
-    expect(await screen.findByRole('heading', { name: 'Fill in missing fields' })).toBeInTheDocument();
+    expect(await query.heading.wait('Fill in missing fields')).toBeInTheDocument();
     expect(fapi.signUp.creations).toHaveLength(2);
     expect(fapi.signUp.creations[1].get('ticket')).toBe('tkt_new');
   });
@@ -178,21 +177,20 @@ describe('opening an invitation', () => {
         <RouteProbe />
       </>,
     );
-    const user = userEvent.setup();
-    await screen.findByRole('heading', { name: 'Fill in missing fields' });
+    await query.heading.wait('Fill in missing fields');
 
     openInvitation('__clerk_ticket', 'tkt_second');
-    await user.click(screen.getByRole('button', { name: 'Reopen sign-up' }));
+    await click(query.button('Reopen sign-up'));
 
     await waitFor(() =>
       expect(fapi.signUp.creations.map(body => body.get('ticket'))).toEqual(['tkt_first', 'tkt_second']),
     );
-    expect(await screen.findByRole('heading', { name: 'Fill in missing fields' })).toBeInTheDocument();
+    expect(await query.heading.wait('Fill in missing fields')).toBeInTheDocument();
     expect(fapi.client.sign_up?.email_address).toBe('bob@example.com');
 
-    await user.click(screen.getByRole('button', { name: 'Open the start route' }));
+    await click(query.button('Open the start route'));
 
-    expect(await screen.findByRole('heading', { name: 'Create your account' })).toBeInTheDocument();
+    expect(await query.heading.wait('Create your account')).toBeInTheDocument();
     expect(emailField()).toHaveValue('bob@example.com');
   });
 
@@ -208,13 +206,12 @@ describe('opening an invitation', () => {
         <RouteProbe />
       </>,
     );
-    const user = userEvent.setup();
-    expect(await screen.findByRole('heading', { name: 'Fill in missing fields' })).toBeInTheDocument();
+    expect(await query.heading.wait('Fill in missing fields')).toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: 'Open the start route' }));
+    await click(query.button('Open the start route'));
 
-    expect(await screen.findByRole('heading', { name: 'Create your account' })).toBeInTheDocument();
-    expect(screen.queryByRole('heading', { name: 'Access restricted' })).toBeNull();
+    expect(await query.heading.wait('Create your account')).toBeInTheDocument();
+    expect(query.heading.maybe('Access restricted')).toBeNull();
     expect(emailField()).toHaveAttribute('aria-disabled', 'true');
     expect(fapi.signUp.creations).toHaveLength(1);
   });
@@ -268,7 +265,7 @@ describe('opening an invitation while signed in', () => {
     const creations = holdRequests('post', '/v1/client/sign_ups');
     const { clerk } = await renderWithClerk(<SignUp />);
 
-    expect(await screen.findByRole('button', { name: 'Acme' })).toBeInTheDocument();
+    expect(await query.button.wait('Acme')).toBeInTheDocument();
     expect(await signUpsCreatedBy(clerk, creations)).toEqual([]);
   });
 });
@@ -284,17 +281,17 @@ describe('opening an invitation that cannot be redeemed', () => {
     },
   ])('shows an $kind invitation on the start form, then signs up normally', async ({ ticket, seed, message }) => {
     openInvitation('__clerk_ticket', ticket);
-    const { fapi, user } = await renderSignUp(seed);
+    const { fapi } = await renderSignUp(seed);
 
     expect(await screen.findByText(message)).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'Create your account' })).toBeInTheDocument();
+    expect(query.heading('Create your account')).toBeInTheDocument();
     expect(fapi.signUp.creations).toHaveLength(1);
     expect(window.location.search).not.toContain('__clerk_ticket');
     expect(emailField()).not.toHaveAttribute('aria-disabled');
 
-    await submitStart(user);
+    await submitStart();
 
-    expect(await screen.findByRole('heading', { name: 'Verify your email' })).toBeInTheDocument();
+    expect(await query.heading.wait('Verify your email')).toBeInTheDocument();
     expect(fapi.signUp.creations).toHaveLength(2);
     expect(fapi.signUp.creations[1].get('strategy')).toBeNull();
     await codeSent();
@@ -313,8 +310,8 @@ describe('opening an invitation that cannot be redeemed', () => {
       const sawForm = watchForHeading('Create your account');
       await renderWithClerk(<SignUp />);
 
-      await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent(INVALID_INVITATION));
-      expect(screen.getByRole('heading', { name: 'Access restricted' })).toBeInTheDocument();
+      await waitFor(() => expect(query.alert()).toHaveTextContent(INVALID_INVITATION));
+      expect(query.heading('Access restricted')).toBeInTheDocument();
       expect(sawForm()).toBe(false);
       expect(fapi.signUp.creations).toHaveLength(1);
       expect(window.location.search).not.toContain('__clerk_ticket');
@@ -325,24 +322,23 @@ describe('opening an invitation that cannot be redeemed', () => {
     openInvitation('__clerk_ticket', 'tkt_first');
     const fapi = serveFapi({ environment: environment(), signUp: { tickets: { tkt_first: { emailAddress: EMAIL } } } });
     await renderWithClerk(<Reopenable />);
-    const user = userEvent.setup();
-    await screen.findByRole('heading', { name: 'Fill in missing fields' });
+    await query.heading.wait('Fill in missing fields');
 
     openInvitation('__clerk_ticket', 'tkt_unknown');
     const sawLockedEmail = watchFor(
-      () => screen.queryByRole('textbox', { name: 'Email address' })?.getAttribute('aria-disabled') === 'true',
+      () => query.textbox.maybe('Email address')?.getAttribute('aria-disabled') === 'true',
     );
-    await user.click(screen.getByRole('button', { name: 'Reopen sign-up' }));
+    await click(query.button('Reopen sign-up'));
 
     expect(await screen.findByText(INVALID_INVITATION)).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'Create your account' })).toBeInTheDocument();
+    expect(query.heading('Create your account')).toBeInTheDocument();
     expect(emailField()).not.toHaveAttribute('aria-disabled');
     expect(sawLockedEmail()).toBe(false);
 
-    await user.type(passwordField(), PASSWORD);
-    await user.click(continueButton());
+    await type(PASSWORD, passwordField());
+    await click(continueButton());
 
-    expect(await screen.findByRole('heading', { name: 'Verify your email' })).toBeInTheDocument();
+    expect(await query.heading.wait('Verify your email')).toBeInTheDocument();
     expect(fapi.signUp.creations).toHaveLength(3);
     expect(fapi.signUp.creations[2].get('strategy')).toBeNull();
     expect(fapi.signUp.updates).toHaveLength(0);
@@ -351,12 +347,12 @@ describe('opening an invitation that cannot be redeemed', () => {
 
   it('clears a rejected invitation error once the user submits the start form', async () => {
     openInvitation('__clerk_ticket', 'tkt_unknown');
-    const { user } = await renderSignUp();
+    await renderSignUp();
     await screen.findByText(INVALID_INVITATION);
 
-    await user.type(emailField(), EMAIL);
-    await user.type(passwordField(), 'a');
-    await user.click(continueButton());
+    await type(EMAIL, emailField());
+    await type('a', passwordField());
+    await click(continueButton());
 
     await waitFor(() => expect(screen.queryByText(INVALID_INVITATION)).toBeNull());
   });
@@ -370,9 +366,9 @@ describe('opening an invitation that cannot be redeemed', () => {
       },
     });
 
-    expect(await screen.findByRole('heading', { name: 'Request blocked' })).toBeInTheDocument();
-    expect(screen.getByText('Contact support.')).toBeInTheDocument();
-    expect(screen.queryByRole('textbox', { name: 'Email address' })).toBeNull();
+    expect(await query.heading.wait('Request blocked')).toBeInTheDocument();
+    expect(query.text('Contact support.')).toBeInTheDocument();
+    expect(query.textbox.maybe('Email address')).toBeNull();
     expect(window.location.search).not.toContain('__clerk_ticket');
   });
 });
@@ -387,16 +383,15 @@ describe('going back to the start form after opening an invitation', () => {
         <RouteProbe />
       </>,
     );
-    const user = userEvent.setup();
-    await screen.findByRole('heading', { name: 'Fill in missing fields' });
+    await query.heading.wait('Fill in missing fields');
 
-    await user.click(screen.getByRole('button', { name: 'Open the start route' }));
+    await click(query.button('Open the start route'));
 
-    expect(await screen.findByRole('heading', { name: 'Create your account' })).toBeInTheDocument();
+    expect(await query.heading.wait('Create your account')).toBeInTheDocument();
     expect(emailField()).toHaveValue(EMAIL);
     expect(emailField()).toHaveAttribute('aria-disabled', 'true');
-    await user.type(passwordField(), PASSWORD);
-    await user.click(continueButton());
+    await type(PASSWORD, passwordField());
+    await click(continueButton());
 
     await waitFor(() => expect(navigate).toHaveBeenCalled());
     expect(fapi.signUp.creations).toHaveLength(1);
@@ -417,13 +412,12 @@ describe('going back to the start form after opening an invitation', () => {
         <RouteProbe />
       </>,
     );
-    const user = userEvent.setup();
-    await screen.findByRole('heading', { name: 'Fill in missing fields' });
-    await user.click(screen.getByRole('button', { name: 'Open the start route' }));
-    await screen.findByRole('heading', { name: 'Create your account' });
+    await query.heading.wait('Fill in missing fields');
+    await click(query.button('Open the start route'));
+    await query.heading.wait('Create your account');
 
-    await user.type(passwordField(), PASSWORD);
-    await user.click(continueButton());
+    await type(PASSWORD, passwordField());
+    await click(continueButton());
 
     await waitFor(() => expect(navigate).toHaveBeenCalled());
     expect(sawRestricted()).toBe(false);
@@ -431,23 +425,23 @@ describe('going back to the start form after opening an invitation', () => {
 
   it('keeps the invitation when the user goes back from choosing an enterprise connection', async () => {
     openInvitation('__clerk_ticket', 'tkt_sso');
-    const { fapi, user } = await renderSignUp({
+    const { fapi } = await renderSignUp({
       signUp: {
         tickets: { tkt_sso: { emailAddress: EMAIL } },
         enterpriseDomains: ['example.com'],
         enterpriseConnectionCount: 2,
       },
     });
-    await screen.findByRole('heading', { name: 'Choose an account' });
+    await query.heading.wait('Choose an account');
 
-    await user.click(screen.getByRole('button', { name: 'Back' }));
+    await click(query.button('Back'));
 
-    expect(await screen.findByRole('heading', { name: 'Create your account' })).toBeInTheDocument();
-    expect(screen.queryByRole('textbox', { name: 'Email address' })).toBeNull();
-    await user.type(passwordField(), PASSWORD);
-    await user.click(continueButton());
+    expect(await query.heading.wait('Create your account')).toBeInTheDocument();
+    expect(query.textbox.maybe('Email address')).toBeNull();
+    await type(PASSWORD, passwordField());
+    await click(continueButton());
 
-    expect(await screen.findByRole('heading', { name: 'Choose an account' })).toBeInTheDocument();
+    expect(await query.heading.wait('Choose an account')).toBeInTheDocument();
     expect(fapi.signUp.creations).toHaveLength(1);
     expect(fapi.signUp.updates.map(body => body.get('password'))).toContain(PASSWORD);
   });
@@ -459,18 +453,17 @@ describe('going back to the start form after opening an invitation', () => {
       signUp: { tickets: { tkt_abandoned: { emailAddress: EMAIL } } },
     });
     await renderWithClerk(<Reopenable />);
-    const user = userEvent.setup();
-    await screen.findByRole('heading', { name: 'Fill in missing fields' });
+    await query.heading.wait('Fill in missing fields');
 
     window.history.replaceState(null, '', window.location.pathname);
-    await user.click(screen.getByRole('button', { name: 'Reopen sign-up' }));
+    await click(query.button('Reopen sign-up'));
 
-    expect(await screen.findByRole('heading', { name: 'Create your account' })).toBeInTheDocument();
+    expect(await query.heading.wait('Create your account')).toBeInTheDocument();
     expect(emailField()).not.toHaveAttribute('aria-disabled');
-    await user.clear(emailField());
-    await submitStart(user, 'bob@example.com');
+    await clear(emailField());
+    await submitStart('bob@example.com');
 
-    expect(await screen.findByRole('heading', { name: 'Verify your email' })).toBeInTheDocument();
+    expect(await query.heading.wait('Verify your email')).toBeInTheDocument();
     expect(fapi.signUp.creations).toHaveLength(2);
     expect(fapi.signUp.creations[1].get('email_address')).toBe('bob@example.com');
     expect(fapi.signUp.updates).toHaveLength(0);
@@ -493,13 +486,12 @@ describe('signing up after the app resets the sign-up an invitation started', ()
         <AppReset />
       </>,
     );
-    const user = userEvent.setup();
-    await screen.findByRole('heading', { name: 'Fill in missing fields' });
+    await query.heading.wait('Fill in missing fields');
 
-    await user.click(screen.getByRole('button', { name: 'Reset the sign-up' }));
-    await screen.findByRole('heading', { name: 'Create your account' });
-    await user.type(passwordField(), PASSWORD);
-    await user.click(continueButton());
+    await click(query.button('Reset the sign-up'));
+    await query.heading.wait('Create your account');
+    await type(PASSWORD, passwordField());
+    await click(continueButton());
 
     await waitFor(() => expect(fapi.signUp.creations).toHaveLength(2));
     expect(fapi.signUp.creations[1].get('strategy')).toBe('ticket');
@@ -519,11 +511,10 @@ describe('signing up after the app resets the sign-up an invitation started', ()
         <AppReset />
       </>,
     );
-    const user = userEvent.setup();
-    await screen.findByRole('heading', { name: 'Fill in missing fields' });
+    await query.heading.wait('Fill in missing fields');
 
-    await user.click(screen.getByRole('button', { name: 'Reset the sign-up' }));
-    await screen.findByRole('heading', { name: 'Create your account' });
+    await click(query.button('Reset the sign-up'));
+    await query.heading.wait('Create your account');
 
     expect(emailField()).toHaveValue(EMAIL);
     expect(emailField()).toHaveAttribute('aria-disabled', 'true');
@@ -551,13 +542,12 @@ describe('signing up after the app resets the sign-up an invitation started', ()
         <AppReset />
       </>,
     );
-    const user = userEvent.setup();
-    await screen.findByRole('heading', { name: 'Fill in missing fields' });
+    await query.heading.wait('Fill in missing fields');
 
-    await user.click(screen.getByRole('button', { name: 'Reset the sign-up' }));
-    await screen.findByRole('heading', { name: 'Create your account' });
+    await click(query.button('Reset the sign-up'));
+    await query.heading.wait('Create your account');
 
-    expect(screen.queryByRole('button', { name: /WhatsApp/ })).toBeNull();
+    expect(query.button.maybe(/WhatsApp/)).toBeNull();
   });
 });
 
@@ -569,8 +559,8 @@ describe('when the invitation is all the sign-up needs', () => {
     const { navigate } = await renderWithClerk(<SignUp />);
 
     await waitFor(() => expect(hold.requests).toHaveLength(1));
-    expect(screen.queryByRole('heading', { name: 'Create your account' })).toBeNull();
-    expect(screen.getByRole('progressbar', { name: 'Loading…' })).toBeInTheDocument();
+    expect(query.heading.maybe('Create your account')).toBeNull();
+    expect(query.progressbar('Loading…')).toBeInTheDocument();
     hold.release();
 
     await waitFor(() => expect(navigate).toHaveBeenCalledTimes(1));
@@ -588,11 +578,11 @@ describe('when the invitation is all the sign-up needs', () => {
     await waitFor(() => expect(hold.requests).toHaveLength(1));
     hold.fail('form_param_invalid', 'The session could not be activated.');
 
-    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('The session could not be activated.'));
-    expect(screen.getByRole('heading', { name: 'Create your account' })).toBeInTheDocument();
-    expect(screen.queryByRole('progressbar', { name: 'Loading…' })).toBeNull();
+    await waitFor(() => expect(query.alert()).toHaveTextContent('The session could not be activated.'));
+    expect(query.heading('Create your account')).toBeInTheDocument();
+    expect(query.progressbar.maybe('Loading…')).toBeNull();
     expect(continueButton()).not.toHaveAttribute('aria-busy', 'true');
-    expect(screen.getByRole('button', { name: 'Sign in' })).toBeInTheDocument();
+    expect(query.button('Sign in')).toBeInTheDocument();
     expect(navigate).not.toHaveBeenCalled();
     expect(fapi.signUp.creations).toHaveLength(1);
   });
@@ -607,10 +597,10 @@ describe('when the invitation is all the sign-up needs', () => {
       await waitFor(() => expect(hold.requests).toHaveLength(1));
       hold.fail('form_param_invalid', 'The session could not be activated.');
 
-      await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('The session could not be activated.'));
-      expect(screen.getByRole('heading', { name: 'Access restricted' })).toBeInTheDocument();
-      expect(screen.queryByRole('heading', { name: 'Create your account' })).toBeNull();
-      expect(screen.queryByRole('progressbar', { name: 'Loading…' })).toBeNull();
+      await waitFor(() => expect(query.alert()).toHaveTextContent('The session could not be activated.'));
+      expect(query.heading('Access restricted')).toBeInTheDocument();
+      expect(query.heading.maybe('Create your account')).toBeNull();
+      expect(query.progressbar.maybe('Loading…')).toBeNull();
       expect(navigate).not.toHaveBeenCalled();
       expect(fapi.signUp.creations).toHaveLength(1);
       expect(window.location.search).not.toContain('__clerk_ticket');

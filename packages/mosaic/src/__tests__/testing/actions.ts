@@ -26,6 +26,20 @@ export async function click(element: Element, modifiers?: Modifiers): Promise<vo
 }
 
 /**
+ * Double-clicks like a user: two full clicks in one gesture, then `dblclick`. Rejects when the
+ * element has `pointer-events: none`.
+ *
+ * @example
+ * ```ts
+ * await doubleClick(query.menuitem('Set as primary'));
+ * expect(fapi.requests).toHaveLength(1);
+ * ```
+ */
+export async function doubleClick(element: Element): Promise<void> {
+  await run(user => user.dblClick(element));
+}
+
+/**
  * Moves the pointer onto an element, at the given viewport coordinates when you pass them.
  *
  * @example
@@ -135,6 +149,18 @@ export async function paste(text: string, element?: HTMLElement): Promise<void> 
     act(() => element.focus());
   }
   await run(user => user.paste(text));
+}
+
+/**
+ * Chooses an option on a native `<select>` by its value or its text, and fires `input` and `change`.
+ *
+ * @example
+ * ```ts
+ * await selectOption(query.combobox('Results per page'), '25');
+ * ```
+ */
+export async function selectOption(element: Element, option: string): Promise<void> {
+  await run(user => user.selectOptions(element, option));
 }
 
 /**

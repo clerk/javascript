@@ -1,6 +1,5 @@
 import type { OrganizationInvitationJSON, RoleJSON } from '@clerk/shared/types';
 import { act, screen, waitFor, within } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { describe, expect, it, vi } from 'vitest';
 import { userEvent as browserEvent } from 'vitest/browser';
@@ -14,8 +13,8 @@ import {
   fapiSession,
   fapiUser,
 } from '../../../../__tests__/feature/fapi';
-import { openMenu } from '../../../../__tests__/feature/menu';
 import { renderWithClerk } from '../../../../__tests__/feature/render';
+import { click, press, query, type } from '../../../../__tests__/testing';
 import { MosaicLocalizationProvider, resolveLocalization } from '../../../../localization';
 import { OrganizationProfileMembersPanel } from '../organization-profile-members-panel';
 
@@ -48,9 +47,9 @@ describe('connected organization invitations', () => {
     serve(['org:sys_memberships:read']);
     const requests = holdRequests('get', '/v1/organizations/:organizationId/invitations');
     await renderWithClerk(<OrganizationProfileMembersPanel />);
-    expect(await screen.findByRole('tab', { name: 'Members' })).toBeVisible();
-    await waitFor(() => expect(screen.queryByText('Loading members')).toBeNull());
-    expect(screen.queryByRole('tab', { name: 'Invitations' })).toBeNull();
+    expect(await query.tab.wait('Members')).toBeVisible();
+    await waitFor(() => expect(query.text.maybe('Loading members')).toBeNull());
+    expect(query.tab.maybe('Invitations')).toBeNull();
     expect(requests.requests).toHaveLength(0);
     requests.release();
   });
@@ -67,10 +66,10 @@ describe('connected organization invitations', () => {
   it('shows both tabs when both permissions are present', async () => {
     serve(['org:sys_memberships:read', 'org:sys_memberships:manage']);
     await renderWithClerk(<OrganizationProfileMembersPanel />);
-    expect(await screen.findByRole('tab', { name: 'Members' })).toBeVisible();
-    expect(screen.getByRole('tab', { name: 'Invitations' })).toBeVisible();
-    await userEvent.setup().click(screen.getByRole('tab', { name: 'Invitations' }));
-    expect(await screen.findByText('ada@example.com')).toBeVisible();
+    expect(await query.tab.wait('Members')).toBeVisible();
+    expect(query.tab('Invitations')).toBeVisible();
+    await click(query.tab('Invitations'));
+    expect(await query.text.wait('ada@example.com')).toBeVisible();
   });
 
   it('loads pending invitations for managers without fetching members', async () => {
@@ -84,9 +83,9 @@ describe('connected organization invitations', () => {
     expect(url.searchParams.getAll('status')).toEqual(['pending']);
     expect(members.requests).toHaveLength(0);
     requests.release();
-    expect(await screen.findByText('ada@example.com')).toBeVisible();
-    expect(screen.queryByRole('searchbox', { name: 'Search invitations' })).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Invited' })).toBeNull();
+    expect(await query.text.wait('ada@example.com')).toBeVisible();
+    expect(query.searchbox.maybe('Search invitations')).toBeNull();
+    expect(query.button.maybe('Invited')).toBeNull();
     members.release();
   });
 
@@ -94,16 +93,16 @@ describe('connected organization invitations', () => {
     serve(['org:sys_memberships:manage']);
     const list = holdRequests('get', '/v1/organizations/:organizationId/invitations');
     await renderWithClerk(<OrganizationProfileMembersPanel />);
-    const table = () => screen.getByRole('table', { name: 'Invitations' });
+    const table = () => query.table('Invitations');
 
-    expect(await screen.findByRole('status')).toHaveTextContent('Loading invitations');
+    expect(await query.status.wait()).toHaveTextContent('Loading invitations');
     expect(within(table()).getAllByRole('row')).toHaveLength(1);
     expect(within(table()).queryByRole('button')).toBeNull();
-    expect(screen.getByRole('button', { name: 'Invite' })).toBeDisabled();
+    expect(query.button('Invite')).toBeDisabled();
     list.release();
-    expect(await screen.findByText('ada@example.com')).toBeVisible();
-    expect(screen.getByRole('status')).toHaveTextContent('Invitations loaded');
-    expect(screen.getByRole('button', { name: 'Invite' })).toBeVisible();
+    expect(await query.text.wait('ada@example.com')).toBeVisible();
+    expect(query.status()).toHaveTextContent('Invitations loaded');
+    expect(query.button('Invite')).toBeVisible();
     expect(within(table()).getAllByRole('row')).toHaveLength(2);
   });
 
@@ -115,61 +114,53 @@ describe('connected organization invitations', () => {
     initial.fail('network_error', 'Unavailable');
     expect(await screen.findByText('Unable to load invitations', {}, { timeout: 12_000 })).toBeVisible();
     serve(['org:sys_memberships:manage']);
-    const user = userEvent.setup();
-    await user.click(screen.getByRole('button', { name: 'Try again' }));
-    expect(await screen.findByText('ada@example.com')).toBeVisible();
+    await click(query.button('Try again'));
+    expect(await query.text.wait('ada@example.com')).toBeVisible();
   }, 20_000);
 
   it('revokes only after confirmation and restores focus after the final row', async () => {
     const fapi = serve(['org:sys_memberships:manage']);
     await renderWithClerk(<OrganizationProfileMembersPanel />);
-    const user = userEvent.setup();
-    expect(await screen.findByText('ada@example.com')).toBeVisible();
-    await openMenu(user, screen.getByRole('button', { name: 'Manage ada@example.com' }));
-    await user.click(screen.getByRole('menuitem', { name: 'Revoke invitation' }));
+    expect(await query.text.wait('ada@example.com')).toBeVisible();
+    await click(query.button('Manage ada@example.com'));
+    await click(query.menuitem('Revoke invitation'));
     expect(fapi.organizationInvitations[0]?.status).toBe('pending');
-    await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Revoke invitation' }));
+    await click(within(query.alertdialog()).getByRole('button', { name: 'Revoke invitation' }));
     await waitFor(() => expect(fapi.organizationInvitations[0]?.status).toBe('revoked'));
-    expect(await screen.findByText('No pending invitations')).toBeVisible();
-    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
-    await waitFor(() =>
-      expect(screen.getByRole('group', { name: 'Invitations' })).toContainElement(document.activeElement),
-    );
+    expect(await query.text.wait('No pending invitations')).toBeVisible();
+    await waitFor(() => expect(query.alertdialog.maybe()).toBeNull());
+    await waitFor(() => expect(query.group('Invitations')).toContainElement(document.activeElement));
   }, 20_000);
 
   it('keeps a failed revoke open for retry', async () => {
     const fapi = serve(['org:sys_memberships:manage']);
     await renderWithClerk(<OrganizationProfileMembersPanel />);
-    const user = userEvent.setup();
-    await openMenu(user, await screen.findByRole('button', { name: 'Manage ada@example.com' }));
-    await user.click(screen.getByRole('menuitem', { name: 'Revoke invitation' }));
+    await click(await query.button.wait('Manage ada@example.com'));
+    await click(query.menuitem('Revoke invitation'));
     const revoke = holdRequests('post', '/v1/organizations/:organizationId/invitations/:invitationId/revoke');
-    await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Revoke invitation' }));
+    await click(within(query.alertdialog()).getByRole('button', { name: 'Revoke invitation' }));
     await waitFor(() => expect(revoke.requests).toHaveLength(1));
     revoke.fail('network_error', 'Unavailable');
     await waitFor(() =>
-      expect(within(screen.getByRole('alertdialog')).getByRole('alert')).toHaveTextContent(
+      expect(within(query.alertdialog()).getByRole('alert')).toHaveTextContent(
         'Unable to reach the server. Check your connection and try again.',
       ),
     );
     expect(fapi.organizationInvitations[0]?.status).toBe('pending');
     const retry = serve(['org:sys_memberships:manage']);
-    await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Revoke invitation' }));
+    await click(within(query.alertdialog()).getByRole('button', { name: 'Revoke invitation' }));
     await waitFor(() => expect(retry.organizationInvitations[0]?.status).toBe('revoked'));
   });
 
   it('keeps the dialog open with the server message when the invitation is no longer pending', async () => {
     const fapi = serve(['org:sys_memberships:manage']);
     await renderWithClerk(<OrganizationProfileMembersPanel />);
-    const user = userEvent.setup();
-    await openMenu(user, await screen.findByRole('button', { name: 'Manage ada@example.com' }));
-    await user.click(screen.getByRole('menuitem', { name: 'Revoke invitation' }));
+    await click(await query.button.wait('Manage ada@example.com'));
+    await click(query.menuitem('Revoke invitation'));
     fapi.organizationInvitations = [{ ...invitation, status: 'accepted' }];
-    await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Revoke invitation' }));
+    await click(within(query.alertdialog()).getByRole('button', { name: 'Revoke invitation' }));
     await waitFor(() =>
-      expect(within(screen.getByRole('alertdialog')).getByRole('alert')).toHaveTextContent(
-        'This invitation is no longer pending.',
-      ),
+      expect(within(query.alertdialog()).getByRole('alert')).toHaveTextContent('This invitation is no longer pending.'),
     );
     expect(fapi.organizationInvitations[0]?.status).toBe('accepted');
   });
@@ -177,19 +168,18 @@ describe('connected organization invitations', () => {
   it('explains a revoke failure Clerk cannot describe with the revoke error', async () => {
     const fapi = serve(['org:sys_memberships:manage']);
     await renderWithClerk(<OrganizationProfileMembersPanel />);
-    const user = userEvent.setup();
-    await openMenu(user, await screen.findByRole('button', { name: 'Manage ada@example.com' }));
-    await user.click(screen.getByRole('menuitem', { name: 'Revoke invitation' }));
+    await click(await query.button.wait('Manage ada@example.com'));
+    await click(query.menuitem('Revoke invitation'));
     worker.use(
       http.post(fapiUrl('/v1/organizations/:organizationId/invitations/:invitationId/revoke'), () =>
         HttpResponse.json({ errors: [] }, { status: 500 }),
       ),
     );
 
-    await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Revoke invitation' }));
+    await click(within(query.alertdialog()).getByRole('button', { name: 'Revoke invitation' }));
 
     await waitFor(() =>
-      expect(within(screen.getByRole('alertdialog')).getByRole('alert')).toHaveTextContent(
+      expect(within(query.alertdialog()).getByRole('alert')).toHaveTextContent(
         'Unable to revoke this invitation. Please try again.',
       ),
     );
@@ -199,17 +189,16 @@ describe('connected organization invitations', () => {
   it('sends one revoke request when confirm is pressed repeatedly', async () => {
     serve(['org:sys_memberships:manage']);
     await renderWithClerk(<OrganizationProfileMembersPanel />);
-    const user = userEvent.setup();
-    await openMenu(user, await screen.findByRole('button', { name: 'Manage ada@example.com' }));
-    await user.click(screen.getByRole('menuitem', { name: 'Revoke invitation' }));
+    await click(await query.button.wait('Manage ada@example.com'));
+    await click(query.menuitem('Revoke invitation'));
     const revoke = holdRequests('post', '/v1/organizations/:organizationId/invitations/:invitationId/revoke');
-    const confirm = within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Revoke invitation' });
-    await user.click(confirm);
+    const confirm = within(query.alertdialog()).getByRole('button', { name: 'Revoke invitation' });
+    await click(confirm);
     await waitFor(() => expect(revoke.requests).toHaveLength(1));
     confirm.click();
     confirm.click();
     revoke.release();
-    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+    await waitFor(() => expect(query.alertdialog.maybe()).toBeNull());
     expect(revoke.requests).toHaveLength(1);
   });
 
@@ -218,25 +207,24 @@ describe('connected organization invitations', () => {
     const other = { ...invitation, id: 'orginv_other', email_address: 'other@example.com' };
     fapi.organizationInvitations.push(other);
     await renderWithClerk(<OrganizationProfileMembersPanel />);
-    const user = userEvent.setup();
-    await openMenu(user, await screen.findByRole('button', { name: 'Manage ada@example.com' }));
-    await user.click(screen.getByRole('menuitem', { name: 'Revoke invitation' }));
+    await click(await query.button.wait('Manage ada@example.com'));
+    await click(query.menuitem('Revoke invitation'));
     const refresh = holdRequests('get', '/v1/organizations/:organizationId/invitations');
-    await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Revoke invitation' }));
+    await click(within(query.alertdialog()).getByRole('button', { name: 'Revoke invitation' }));
     await waitFor(() => expect(refresh.requests).toHaveLength(1));
     refresh.fail('network_error', 'Unavailable');
-    await waitFor(() => expect(screen.getByText('Unable to load invitations')).toBeVisible(), { timeout: 12_000 });
-    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+    await waitFor(() => expect(query.text('Unable to load invitations')).toBeVisible(), { timeout: 12_000 });
+    await waitFor(() => expect(query.alertdialog.maybe()).toBeNull());
     expect(fapi.organizationInvitations.find(item => item.id === invitation.id)?.status).toBe('revoked');
-    expect(screen.queryByText('other@example.com')).toBeNull();
-    const table = within(screen.getByRole('table', { name: 'Invitations' }));
+    expect(query.text.maybe('other@example.com')).toBeNull();
+    const table = within(query.table('Invitations'));
     expect(table.getByRole('alert')).toHaveTextContent('Unable to load invitations');
     const retry = serve(['org:sys_memberships:manage']);
     retry.organizationInvitations = [other];
-    await user.click(table.getByRole('button', { name: 'Try again' }));
-    await waitFor(() => expect(screen.queryByText('Unable to load invitations')).toBeNull());
-    expect(screen.getByText('other@example.com')).toBeVisible();
-    expect(screen.queryByText('ada@example.com')).toBeNull();
+    await click(table.getByRole('button', { name: 'Try again' }));
+    await waitFor(() => expect(query.text.maybe('Unable to load invitations')).toBeNull());
+    expect(query.text('other@example.com')).toBeVisible();
+    expect(query.text.maybe('ada@example.com')).toBeNull();
   }, 20_000);
 
   it('shows localized role names in invitation rows', async () => {
@@ -255,8 +243,8 @@ describe('connected organization invitations', () => {
         <OrganizationProfileMembersPanel />
       </MosaicLocalizationProvider>,
     );
-    expect(await screen.findByRole('cell', { name: 'Administrateur' })).toBeVisible();
-    const table = within(screen.getByRole('table', { name: 'Invitations' }));
+    expect(await query.cell.wait('Administrateur')).toBeVisible();
+    const table = within(query.table('Invitations'));
     expect(table.getByRole('cell', { name: 'Membre' })).toBeVisible();
     expect(table.queryByRole('cell', { name: 'Admin' })).toBeNull();
   });
@@ -265,7 +253,7 @@ describe('connected organization invitations', () => {
     const fapi = serve(['org:sys_memberships:manage']);
     fapi.organizationInvitations = [{ ...invitation, role: 'org:billing', role_name: 'Billing' }];
     await renderWithClerk(<OrganizationProfileMembersPanel />);
-    expect(await screen.findByRole('cell', { name: 'Billing' })).toBeVisible();
+    expect(await query.cell.wait('Billing')).toBeVisible();
   });
 
   it('returns to the previous page after revoking the last invitation on a later page', async () => {
@@ -279,18 +267,17 @@ describe('connected organization invitations', () => {
       invitation,
     ];
     await renderWithClerk(<OrganizationProfileMembersPanel />);
-    const user = userEvent.setup();
-    expect(await screen.findByText('user0@example.com')).toBeVisible();
+    expect(await query.text.wait('user0@example.com')).toBeVisible();
     const nextPage = holdRequests('get', '/v1/organizations/:organizationId/invitations');
-    await user.click(await screen.findByRole('button', { name: 'Next invitations page' }));
+    await click(await query.button.wait('Next invitations page'));
     await waitFor(() => expect(nextPage.requests).toHaveLength(1));
-    expect(screen.getByText('user0@example.com')).toBeVisible();
+    expect(query.text('user0@example.com')).toBeVisible();
     nextPage.release();
-    await openMenu(user, await screen.findByRole('button', { name: 'Manage ada@example.com' }));
-    await user.click(screen.getByRole('menuitem', { name: 'Revoke invitation' }));
-    await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Revoke invitation' }));
-    expect(await screen.findByText('user0@example.com')).toBeVisible();
-    expect(screen.queryByText('ada@example.com')).toBeNull();
+    await click(await query.button.wait('Manage ada@example.com'));
+    await click(query.menuitem('Revoke invitation'));
+    await click(within(query.alertdialog()).getByRole('button', { name: 'Revoke invitation' }));
+    expect(await query.text.wait('user0@example.com')).toBeVisible();
+    expect(query.text.maybe('ada@example.com')).toBeNull();
   });
 
   it('closes an obsolete revoke confirmation after switching sessions', async () => {
@@ -304,12 +291,11 @@ describe('connected organization invitations', () => {
       fapiSession({ id: 'sess_second', user: currentUser, last_active_organization_id: organization.id }),
     ]);
     const { clerk } = await renderWithClerk(<OrganizationProfileMembersPanel />);
-    const user = userEvent.setup();
-    await openMenu(user, await screen.findByRole('button', { name: 'Manage ada@example.com' }));
-    await user.click(screen.getByRole('menuitem', { name: 'Revoke invitation' }));
-    expect(await screen.findByRole('alertdialog')).toBeInTheDocument();
+    await click(await query.button.wait('Manage ada@example.com'));
+    await click(query.menuitem('Revoke invitation'));
+    expect(await query.alertdialog.wait()).toBeInTheDocument();
     await act(() => clerk.setActive({ session: 'sess_second' }));
-    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+    await waitFor(() => expect(query.alertdialog.maybe()).toBeNull());
     expect(fapi.organizationInvitations[0]?.status).toBe('pending');
   });
 
@@ -335,14 +321,13 @@ describe('connected organization invitations', () => {
       ],
     });
     const { clerk } = await renderWithClerk(<OrganizationProfileMembersPanel />);
-    const actor = userEvent.setup();
-    await openMenu(actor, await screen.findByRole('button', { name: 'Manage ada@example.com' }));
-    await actor.click(screen.getByRole('menuitem', { name: 'Revoke invitation' }));
-    expect(await screen.findByRole('alertdialog')).toBeInTheDocument();
+    await click(await query.button.wait('Manage ada@example.com'));
+    await click(query.menuitem('Revoke invitation'));
+    expect(await query.alertdialog.wait()).toBeInTheDocument();
     await act(() => clerk.setActive({ organization: otherOrganization.id }));
-    expect(await screen.findByText('other@example.com')).toBeVisible();
-    expect(screen.queryByText('ada@example.com')).toBeNull();
-    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+    expect(await query.text.wait('other@example.com')).toBeVisible();
+    expect(query.text.maybe('ada@example.com')).toBeNull();
+    await waitFor(() => expect(query.alertdialog.maybe()).toBeNull());
   });
 
   it('ignores an old revoke completion after switching organizations', async () => {
@@ -364,19 +349,18 @@ describe('connected organization invitations', () => {
       ],
     });
     const { clerk } = await renderWithClerk(<OrganizationProfileMembersPanel />);
-    const actor = userEvent.setup();
-    await openMenu(actor, await screen.findByRole('button', { name: 'Manage ada@example.com' }));
-    await actor.click(screen.getByRole('menuitem', { name: 'Revoke invitation' }));
+    await click(await query.button.wait('Manage ada@example.com'));
+    await click(query.menuitem('Revoke invitation'));
     const revoke = holdRequests('post', '/v1/organizations/:organizationId/invitations/:invitationId/revoke');
-    await actor.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Revoke invitation' }));
+    await click(within(query.alertdialog()).getByRole('button', { name: 'Revoke invitation' }));
     await waitFor(() => expect(revoke.requests).toHaveLength(1));
     await act(() => clerk.setActive({ organization: otherOrganization.id }));
-    expect(await screen.findByText('other@example.com')).toBeVisible();
+    expect(await query.text.wait('other@example.com')).toBeVisible();
     revoke.release();
     await waitFor(() => expect(fapi.organizationInvitations[0]?.status).toBe('revoked'));
-    expect(screen.getByText('other@example.com')).toBeVisible();
-    expect(screen.queryByRole('alertdialog')).toBeNull();
-    expect(screen.queryByText('ada@example.com')).toBeNull();
+    expect(query.text('other@example.com')).toBeVisible();
+    expect(query.alertdialog.maybe()).toBeNull();
+    expect(query.text.maybe('ada@example.com')).toBeNull();
   });
 });
 
@@ -433,41 +417,39 @@ function serveInvite({
 }
 
 async function openInviteDialog() {
-  const user = userEvent.setup();
-  await user.click(await screen.findByRole('tab', { name: 'Invitations' }));
-  expect(await screen.findByText('ada@example.com')).toBeVisible();
-  const invite = await screen.findByRole('button', { name: 'Invite' });
+  await click(await query.tab.wait('Invitations'));
+  expect(await query.text.wait('ada@example.com')).toBeVisible();
+  const invite = await query.button.wait('Invite');
   await waitFor(() => expect(invite).not.toHaveAttribute('aria-disabled', 'true'));
-  await user.click(invite);
-  const dialog = within(await screen.findByRole('dialog', { name: 'Invite members' }));
-  return { user, dialog };
+  await click(invite);
+  const dialog = within(await query.dialog.wait('Invite members'));
+  return { dialog };
 }
 
 async function addEmails(dialog: ReturnType<typeof within>, ...emailAddresses: string[]) {
-  const user = userEvent.setup();
-  await user.type(dialog.getByRole('textbox', { name: 'Email' }), `${emailAddresses.join(',')}{Enter}`);
+  await type(`${emailAddresses.join(',')}\n`, dialog.getByRole('textbox', { name: 'Email' }));
 }
 
 describe('inviting members', () => {
   it('invites members from the Invitations tab with a role chosen from the keyboard', async () => {
     const fapi = serveInvite();
     await renderWithClerk(<OrganizationProfileMembersPanel />);
-    const { user, dialog } = await openInviteDialog();
+    const { dialog } = await openInviteDialog();
     await addEmails(dialog, 'grace@example.com', 'linus@example.com');
     const send = dialog.getByRole('button', { name: 'Send invites' });
     expect(send).toHaveAttribute('aria-disabled', 'true');
 
     dialog.getByRole('combobox', { name: /Role/ }).focus();
-    await browserEvent.keyboard('{ArrowDown}');
-    const admin = await screen.findByRole('option', { name: 'Admin' });
+    await press.ArrowDown();
+    const admin = await query.option.wait('Admin');
     await waitFor(() => expect(admin).toHaveFocus());
-    await browserEvent.keyboard('{ArrowDown}');
-    await waitFor(() => expect(screen.getByRole('option', { name: 'Member' })).toHaveFocus());
-    await browserEvent.keyboard('{Enter}');
+    await press.ArrowDown();
+    await waitFor(() => expect(query.option('Member')).toHaveFocus());
+    await press.Enter();
     await waitFor(() => expect(dialog.getByRole('combobox', { name: /Role/ })).toHaveTextContent('Member'));
 
     const bulk = holdRequests('post', '/v1/organizations/:organizationId/invitations/bulk');
-    await user.click(send);
+    await click(send);
     await waitFor(() => expect(bulk.requests).toHaveLength(1));
     const body = new URLSearchParams(await bulk.requests[0]?.text());
     expect(body.getAll('email_address')).toEqual(['grace@example.com', 'linus@example.com']);
@@ -475,9 +457,9 @@ describe('inviting members', () => {
     expect(body.has('notify')).toBe(false);
     bulk.release();
 
-    await waitFor(() => expect(screen.getByRole('heading', { name: 'Invitations sent' })).toBeVisible());
-    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Invite members' })).toBeNull());
-    const table = within(screen.getByRole('table', { name: 'Invitations' }));
+    await waitFor(() => expect(query.heading('Invitations sent')).toBeVisible());
+    await waitFor(() => expect(query.dialog.maybe('Invite members')).toBeNull());
+    const table = within(query.table('Invitations'));
     expect(await table.findByText('grace@example.com')).toBeVisible();
     expect(table.getByText('linus@example.com')).toBeVisible();
     expect(
@@ -489,7 +471,7 @@ describe('inviting members', () => {
       ['linus@example.com', 'org:member'],
       ['ada@example.com', 'org:member'],
     ]);
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Invite' })).toHaveFocus());
+    await waitFor(() => expect(query.button('Invite')).toHaveFocus());
   });
 
   it.each([
@@ -507,21 +489,21 @@ describe('inviting members', () => {
   it('sends a valid address still in the input with the selected role', async () => {
     const fapi = serveInvite({ defaultRole: 'org:member' });
     await renderWithClerk(<OrganizationProfileMembersPanel />);
-    const { user, dialog } = await openInviteDialog();
-    await user.click(dialog.getByRole('combobox', { name: /Role/ }));
-    await user.click(await screen.findByRole('option', { name: 'Admin' }));
-    await user.type(dialog.getByRole('textbox', { name: 'Email' }), 'grace@example.com');
+    const { dialog } = await openInviteDialog();
+    await click(dialog.getByRole('combobox', { name: /Role/ }));
+    await click(await query.option.wait('Admin'));
+    await type('grace@example.com', dialog.getByRole('textbox', { name: 'Email' }));
     const send = dialog.getByRole('button', { name: 'Send invites' });
     expect(send).not.toHaveAttribute('aria-disabled', 'true');
 
     const bulk = holdRequests('post', '/v1/organizations/:organizationId/invitations/bulk');
-    await user.click(send);
+    await click(send);
     await waitFor(() => expect(bulk.requests).toHaveLength(1));
     const body = new URLSearchParams(await bulk.requests[0]?.text());
     expect(body.getAll('email_address')).toEqual(['grace@example.com']);
     expect(body.get('role')).toBe('org:admin');
     bulk.release();
-    await waitFor(() => expect(screen.getByRole('heading', { name: 'Invitation sent' })).toBeVisible());
+    await waitFor(() => expect(query.heading('Invitation sent')).toBeVisible());
     expect(fapi.organizationInvitations.filter(item => item.status === 'pending')).toHaveLength(2);
   });
 
@@ -531,15 +513,15 @@ describe('inviting members', () => {
   ])('keeps Send unavailable for an invalid address still in the input %s', async (_, tags) => {
     serveInvite({ defaultRole: 'org:member' });
     await renderWithClerk(<OrganizationProfileMembersPanel />);
-    const { user, dialog } = await openInviteDialog();
+    const { dialog } = await openInviteDialog();
     if (tags.length > 0) {
       await addEmails(dialog, ...tags);
     }
     const bulk = holdRequests('post', '/v1/organizations/:organizationId/invitations/bulk');
-    await user.type(dialog.getByRole('textbox', { name: 'Email' }), 'grace@example');
+    await type('grace@example', dialog.getByRole('textbox', { name: 'Email' }));
     const send = dialog.getByRole('button', { name: 'Send invites' });
     expect(send).toHaveAttribute('aria-disabled', 'true');
-    await user.click(send);
+    await click(send);
     expect(bulk.requests).toHaveLength(0);
     bulk.release();
   });
@@ -550,11 +532,11 @@ describe('inviting members', () => {
   ])('sends added addresses and %s still in the input once each', async (_, draft, expected) => {
     serveInvite({ defaultRole: 'org:member' });
     await renderWithClerk(<OrganizationProfileMembersPanel />);
-    const { user, dialog } = await openInviteDialog();
+    const { dialog } = await openInviteDialog();
     await addEmails(dialog, 'linus@example.com');
-    await user.type(dialog.getByRole('textbox', { name: 'Email' }), draft);
+    await type(draft, dialog.getByRole('textbox', { name: 'Email' }));
     const bulk = holdRequests('post', '/v1/organizations/:organizationId/invitations/bulk');
-    await user.click(dialog.getByRole('button', { name: 'Send invites' }));
+    await click(dialog.getByRole('button', { name: 'Send invites' }));
     await waitFor(() => expect(bulk.requests).toHaveLength(1));
     const body = new URLSearchParams(await bulk.requests[0]?.text());
     expect(body.getAll('email_address')).toEqual(expected);
@@ -564,13 +546,13 @@ describe('inviting members', () => {
   it('does not keep a typed address available after closing and reopening', async () => {
     serveInvite({ defaultRole: 'org:member' });
     await renderWithClerk(<OrganizationProfileMembersPanel />);
-    const { user, dialog } = await openInviteDialog();
-    await user.type(dialog.getByRole('textbox', { name: 'Email' }), 'grace@example.com');
-    await user.keyboard('{Escape}');
-    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Invite members' })).toBeNull());
+    const { dialog } = await openInviteDialog();
+    await type('grace@example.com', dialog.getByRole('textbox', { name: 'Email' }));
+    await press.Escape();
+    await waitFor(() => expect(query.dialog.maybe('Invite members')).toBeNull());
 
-    await user.click(screen.getByRole('button', { name: 'Invite' }));
-    const reopened = within(await screen.findByRole('dialog', { name: 'Invite members' }));
+    await click(query.button('Invite'));
+    const reopened = within(await query.dialog.wait('Invite members'));
     expect(reopened.getByRole('textbox', { name: 'Email' })).toHaveValue('');
     expect(reopened.getByRole('button', { name: 'Send invites' })).toHaveAttribute('aria-disabled', 'true');
   });
@@ -591,23 +573,23 @@ describe('inviting members', () => {
         <OrganizationProfileMembersPanel />
       </MosaicLocalizationProvider>,
     );
-    const { user, dialog } = await openInviteDialog();
-    await user.click(dialog.getByRole('combobox', { name: /Role/ }));
-    expect(await screen.findByRole('option', { name: 'Administrateur' })).toBeVisible();
-    expect(screen.getByRole('option', { name: 'Billing' })).toBeVisible();
-    expect(screen.queryByRole('option', { name: 'Admin' })).toBeNull();
+    const { dialog } = await openInviteDialog();
+    await click(dialog.getByRole('combobox', { name: /Role/ }));
+    expect(await query.option.wait('Administrateur')).toBeVisible();
+    expect(query.option('Billing')).toBeVisible();
+    expect(query.option.maybe('Admin')).toBeNull();
   });
 
   it('keeps the default role and locks the picker during a role set migration', async () => {
     const fapi = serveInvite({ defaultRole: 'org:member' });
     fapi.hasRoleSetMigration = true;
     await renderWithClerk(<OrganizationProfileMembersPanel />);
-    const { user, dialog } = await openInviteDialog();
+    const { dialog } = await openInviteDialog();
     const picker = dialog.getByRole('combobox', { name: /Role/ });
     expect(picker).toHaveTextContent('Member');
     expect(picker).toHaveAttribute('data-disabled');
     await addEmails(dialog, 'grace@example.com');
-    await user.click(dialog.getByRole('button', { name: 'Send invites' }));
+    await click(dialog.getByRole('button', { name: 'Send invites' }));
     await waitFor(() =>
       expect(fapi.organizationInvitations.find(item => item.email_address === 'grace@example.com')?.role).toBe(
         'org:member',
@@ -624,37 +606,33 @@ describe('inviting members', () => {
       },
     });
     await renderWithClerk(<OrganizationProfileMembersPanel />);
-    const user = userEvent.setup();
     for (const tab of ['Members', 'Invitations', 'Requests']) {
-      await user.click(await screen.findByRole('tab', { name: tab }));
-      await waitFor(() =>
-        expect(within(screen.getByRole('tabpanel')).getByRole('button', { name: 'Invite' })).toBeEnabled(),
-      );
+      await click(await query.tab.wait(tab));
+      await waitFor(() => expect(within(query.tabpanel()).getByRole('button', { name: 'Invite' })).toBeEnabled());
     }
   });
 
   it('does not offer Invite without the manage permission', async () => {
     serveInvite({ permissions: ['org:sys_memberships:read'] });
     await renderWithClerk(<OrganizationProfileMembersPanel />);
-    expect(await screen.findByText('Bob Smith')).toBeVisible();
-    expect(screen.queryByRole('button', { name: 'Invite' })).toBeNull();
+    expect(await query.text.wait('Bob Smith')).toBeVisible();
+    expect(query.button.maybe('Invite')).toBeNull();
   });
 
   it('offers Invite as unavailable until roles load', async () => {
     serveInvite({ permissions: ['org:sys_memberships:manage'] });
     const roles = holdRequests('get', '/v1/organizations/:organizationId/roles');
     await renderWithClerk(<OrganizationProfileMembersPanel />);
-    const user = userEvent.setup();
-    expect(await screen.findByText('ada@example.com')).toBeVisible();
+    expect(await query.text.wait('ada@example.com')).toBeVisible();
     await waitFor(() => expect(roles.requests).toHaveLength(1));
-    const invite = screen.getByRole('button', { name: 'Invite' });
+    const invite = query.button('Invite');
     expect(invite).toHaveAttribute('aria-disabled', 'true');
-    await user.click(invite);
-    expect(screen.queryByRole('dialog', { name: 'Invite members' })).toBeNull();
+    await click(invite);
+    expect(query.dialog.maybe('Invite members')).toBeNull();
     roles.release();
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Invite' })).not.toHaveAttribute('aria-disabled'));
-    await user.click(screen.getByRole('button', { name: 'Invite' }));
-    expect(await screen.findByRole('dialog', { name: 'Invite members' })).toBeVisible();
+    await waitFor(() => expect(query.button('Invite')).not.toHaveAttribute('aria-disabled'));
+    await click(query.button('Invite'));
+    expect(await query.dialog.wait('Invite members')).toBeVisible();
   });
 
   it('keeps Invite unavailable when roles fail to load', async () => {
@@ -663,24 +641,24 @@ describe('inviting members', () => {
     await renderWithClerk(<OrganizationProfileMembersPanel />);
     await waitFor(() => expect(roles.requests).toHaveLength(1));
     roles.fail('network_error', 'Unavailable');
-    await userEvent.setup().click(await screen.findByRole('tab', { name: 'Invitations' }));
-    expect(await screen.findByText('ada@example.com')).toBeVisible();
-    await waitFor(() => expect(screen.queryByRole('button', { name: 'Manage ada@example.com' })).toBeVisible());
-    expect(screen.getByRole('button', { name: 'Invite' })).toHaveAttribute('aria-disabled', 'true');
+    await click(await query.tab.wait('Invitations'));
+    expect(await query.text.wait('ada@example.com')).toBeVisible();
+    await waitFor(() => expect(query.button.maybe('Manage ada@example.com')).toBeVisible());
+    expect(query.button('Invite')).toHaveAttribute('aria-disabled', 'true');
   });
 
   it('replaces a pending invitation for the same address', async () => {
     const fapi = serveInvite({ defaultRole: 'org:admin' });
     await renderWithClerk(<OrganizationProfileMembersPanel />);
-    const { user, dialog } = await openInviteDialog();
+    const { dialog } = await openInviteDialog();
     await addEmails(dialog, 'ada@example.com');
-    await user.click(dialog.getByRole('button', { name: 'Send invites' }));
-    await waitFor(() => expect(screen.getByRole('heading', { name: 'Invitation sent' })).toBeVisible());
+    await click(dialog.getByRole('button', { name: 'Send invites' }));
+    await waitFor(() => expect(query.heading('Invitation sent')).toBeVisible());
     expect(fapi.organizationInvitations.map(item => [item.email_address, item.status, item.role])).toEqual([
       ['ada@example.com', 'pending', 'org:admin'],
       ['ada@example.com', 'revoked', 'org:member'],
     ]);
-    const table = within(screen.getByRole('table', { name: 'Invitations' }));
+    const table = within(query.table('Invitations'));
     await waitFor(() => expect(table.getByRole('cell', { name: 'Admin' })).toBeVisible());
     expect(table.getAllByText('ada@example.com')).toHaveLength(1);
   });
@@ -695,10 +673,10 @@ describe('inviting members', () => {
   ])('keeps the dialog open and marks %s as rejected', async (_, rejected, message) => {
     const fapi = serveInvite({ defaultRole: 'org:member' });
     await renderWithClerk(<OrganizationProfileMembersPanel />);
-    const { user, dialog } = await openInviteDialog();
+    const { dialog } = await openInviteDialog();
     await addEmails(dialog, 'linus@example.com', rejected);
     const send = dialog.getByRole('button', { name: 'Send invites' });
-    await user.click(send);
+    await click(send);
     await waitFor(() => expect(dialog.getByRole('alert')).toHaveTextContent(message));
     const tags = dialog.getAllByRole('listitem');
     expect(tags.find(tag => tag.textContent === rejected)).toHaveAttribute('data-invalid');
@@ -706,8 +684,8 @@ describe('inviting members', () => {
     expect(send).toHaveAttribute('aria-disabled', 'true');
     expect(fapi.organizationInvitations).toHaveLength(1);
 
-    await user.click(dialog.getByRole('button', { name: `Remove ${rejected}` }));
-    await user.click(send);
+    await click(dialog.getByRole('button', { name: `Remove ${rejected}` }));
+    await click(send);
     await waitFor(() => expect(fapi.organizationInvitations).toHaveLength(2));
     expect(fapi.organizationInvitations[0]?.email_address).toBe('linus@example.com');
   });
@@ -747,30 +725,30 @@ describe('inviting members', () => {
   ])('shows the server error in the dialog when %s', async (_, change, options, message) => {
     const fapi = serveInvite({ defaultRole: 'org:member', ...options });
     await renderWithClerk(<OrganizationProfileMembersPanel />);
-    const { user, dialog } = await openInviteDialog();
+    const { dialog } = await openInviteDialog();
     change(fapi);
     await addEmails(dialog, 'grace@example.com', 'linus@example.com');
-    await user.click(dialog.getByRole('button', { name: 'Send invites' }));
+    await click(dialog.getByRole('button', { name: 'Send invites' }));
     await waitFor(() => expect(dialog.getByRole('alert')).toHaveTextContent(message));
     expect(fapi.organizationInvitations).toHaveLength(1);
     expect(dialog.getAllByRole('listitem').some(tag => tag.hasAttribute('data-invalid'))).toBe(false);
-    expect(screen.queryByRole('heading', { name: 'Invitations sent' })).toBeNull();
+    expect(query.heading.maybe('Invitations sent')).toBeNull();
   });
 
   it('sends one request and stays open while the invite is pending', async () => {
     serveInvite({ defaultRole: 'org:member' });
     await renderWithClerk(<OrganizationProfileMembersPanel />);
-    const { user, dialog } = await openInviteDialog();
+    const { dialog } = await openInviteDialog();
     await addEmails(dialog, 'grace@example.com');
     const bulk = holdRequests('post', '/v1/organizations/:organizationId/invitations/bulk');
     const send = dialog.getByRole('button', { name: 'Send invites' });
-    await user.click(send);
+    await click(send);
     await waitFor(() => expect(bulk.requests).toHaveLength(1));
     send.click();
-    await user.keyboard('{Escape}');
-    expect(screen.getByRole('dialog', { name: 'Invite members' })).toBeVisible();
+    await press.Escape();
+    expect(query.dialog('Invite members')).toBeVisible();
     bulk.release();
-    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Invite members' })).toBeNull());
+    await waitFor(() => expect(query.dialog.maybe('Invite members')).toBeNull());
     expect(bulk.requests).toHaveLength(1);
   });
 
@@ -792,7 +770,7 @@ describe('inviting members', () => {
     } finally {
       bulk.release();
     }
-    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Invite members' })).toBeNull());
+    await waitFor(() => expect(query.dialog.maybe('Invite members')).toBeNull());
   });
 
   it('clears the draft, rejected addresses and error after closing and reopening', async () => {
@@ -800,19 +778,19 @@ describe('inviting members', () => {
     await renderWithClerk(<OrganizationProfileMembersPanel />);
     const first = await openInviteDialog();
     await addEmails(first.dialog, 'bob@example.com');
-    await first.user.click(first.dialog.getByRole('combobox', { name: /Role/ }));
-    await first.user.click(await screen.findByRole('option', { name: 'Admin' }));
-    await first.user.click(first.dialog.getByRole('button', { name: 'Send invites' }));
+    await click(first.dialog.getByRole('combobox', { name: /Role/ }));
+    await click(await query.option.wait('Admin'));
+    await click(first.dialog.getByRole('button', { name: 'Send invites' }));
     await waitFor(() =>
       expect(first.dialog.getByRole('alert')).toHaveTextContent(
         'Some of these email addresses already belong to members of this organization.',
       ),
     );
-    await first.user.click(first.dialog.getByRole('button', { name: 'Cancel' }));
-    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Invite members' })).toBeNull());
+    await click(first.dialog.getByRole('button', { name: 'Cancel' }));
+    await waitFor(() => expect(query.dialog.maybe('Invite members')).toBeNull());
 
-    await first.user.click(screen.getByRole('button', { name: 'Invite' }));
-    const dialog = within(await screen.findByRole('dialog', { name: 'Invite members' }));
+    await click(query.button('Invite'));
+    const dialog = within(await query.dialog.wait('Invite members'));
     expect(dialog.queryAllByRole('listitem')).toHaveLength(0);
     expect(dialog.getByRole('alert')).toHaveTextContent('');
     expect(dialog.getByRole('combobox', { name: /Role/ })).toHaveTextContent('Member');
@@ -823,7 +801,7 @@ describe('inviting members', () => {
   it('drops the success toast after the panel unmounts during an invite', async () => {
     const fapi = serveInvite({ defaultRole: 'org:member' });
     const { clerk, rerender } = await renderWithClerk(<OrganizationProfileMembersPanel />);
-    const { user, dialog } = await openInviteDialog();
+    const { dialog } = await openInviteDialog();
     const activeOrganization = clerk.organization;
     if (!activeOrganization) {
       throw new Error('Expected an active organization');
@@ -831,7 +809,7 @@ describe('inviting members', () => {
     const inviteMembers = vi.spyOn(activeOrganization, 'inviteMembers');
     await addEmails(dialog, 'grace@example.com');
     const bulk = holdRequests('post', '/v1/organizations/:organizationId/invitations/bulk');
-    await user.click(dialog.getByRole('button', { name: 'Send invites' }));
+    await click(dialog.getByRole('button', { name: 'Send invites' }));
     await waitFor(() => expect(bulk.requests).toHaveLength(1));
 
     expect(inviteMembers).toHaveBeenCalledOnce();
@@ -840,16 +818,16 @@ describe('inviting members', () => {
       throw new Error('Expected an invitation submission promise');
     }
 
-    rerender(<div>Members panel closed</div>);
-    expect(screen.getByText('Members panel closed')).toBeVisible();
+    await rerender(<div>Members panel closed</div>);
+    expect(query.text('Members panel closed')).toBeVisible();
     await act(async () => {
       bulk.release();
       await submission.value;
     });
 
     expect(fapi.organizationInvitations.some(item => item.email_address === 'grace@example.com')).toBe(true);
-    expect(screen.queryByRole('heading', { name: 'Invitation sent' })).toBeNull();
-    expect(screen.queryByRole('dialog', { name: 'Invite members' })).toBeNull();
+    expect(query.heading.maybe('Invitation sent')).toBeNull();
+    expect(query.dialog.maybe('Invite members')).toBeNull();
   });
 
   it.each(['session', 'organization'] as const)(
@@ -872,7 +850,7 @@ describe('inviting members', () => {
         fapiSession({ id: 'sess_second', user: sessionUser, last_active_organization_id: organization.id }),
       ]);
       const { clerk } = await renderWithClerk(<OrganizationProfileMembersPanel />);
-      const { user, dialog } = await openInviteDialog();
+      const { dialog } = await openInviteDialog();
       const activeOrganization = clerk.organization;
       if (!activeOrganization) {
         throw new Error('Expected an active organization');
@@ -880,10 +858,10 @@ describe('inviting members', () => {
       const getInvitations = vi.spyOn(activeOrganization, 'getInvitations');
       await addEmails(dialog, 'grace@example.com');
       const refresh = holdRequests('get', '/v1/organizations/:organizationId/invitations');
-      await user.click(dialog.getByRole('button', { name: 'Send invites' }));
+      await click(dialog.getByRole('button', { name: 'Send invites' }));
       await waitFor(() => expect(refresh.requests).toHaveLength(1));
       expect(fapi.organizationInvitations.some(item => item.email_address === 'grace@example.com')).toBe(true);
-      expect(screen.getByRole('dialog', { name: 'Invite members' })).toBeVisible();
+      expect(query.dialog('Invite members')).toBeVisible();
       expect(getInvitations).toHaveBeenCalledOnce();
       const revalidation = getInvitations.mock.results[0];
       if (!revalidation || revalidation.type !== 'return') {
@@ -896,14 +874,14 @@ describe('inviting members', () => {
       expect(identity === 'session' ? clerk.session?.id : clerk.organization?.id).toBe(
         identity === 'session' ? 'sess_second' : otherOrganization.id,
       );
-      await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Invite members' })).toBeNull());
+      await waitFor(() => expect(query.dialog.maybe('Invite members')).toBeNull());
       await act(async () => {
         refresh.release();
         await revalidation.value;
       });
 
-      expect(screen.queryByRole('heading', { name: 'Invitation sent' })).toBeNull();
-      expect(screen.queryByRole('dialog', { name: 'Invite members' })).toBeNull();
+      expect(query.heading.maybe('Invitation sent')).toBeNull();
+      expect(query.dialog.maybe('Invite members')).toBeNull();
     },
   );
 
@@ -950,17 +928,17 @@ describe('inviting members', () => {
       roles: [adminRole, memberRole],
     });
     const { clerk } = await renderWithClerk(<OrganizationProfileMembersPanel />);
-    const { user: actor, dialog } = await openInviteDialog();
+    const { dialog } = await openInviteDialog();
     await addEmails(dialog, 'grace@example.com');
     const bulk = holdRequests('post', '/v1/organizations/:organizationId/invitations/bulk');
-    await actor.click(dialog.getByRole('button', { name: 'Send invites' }));
+    await click(dialog.getByRole('button', { name: 'Send invites' }));
     await waitFor(() => expect(bulk.requests).toHaveLength(1));
     await act(() => change(clerk));
-    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Invite members' })).toBeNull());
+    await waitFor(() => expect(query.dialog.maybe('Invite members')).toBeNull());
     bulk.release();
     await waitFor(() => expect(fapi.organizationInvitations).toHaveLength(invitationCount));
     await act(() => new Promise(resolve => setTimeout(resolve, 300)));
-    expect(screen.queryByRole('heading', { name: 'Invitation sent' })).toBeNull();
-    expect(screen.queryByRole('dialog', { name: 'Invite members' })).toBeNull();
+    expect(query.heading.maybe('Invitation sent')).toBeNull();
+    expect(query.dialog.maybe('Invite members')).toBeNull();
   });
 });

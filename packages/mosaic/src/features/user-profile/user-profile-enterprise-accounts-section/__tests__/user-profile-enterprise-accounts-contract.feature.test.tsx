@@ -1,5 +1,4 @@
 import { act, screen, waitFor } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
 import { http } from 'msw';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -14,6 +13,7 @@ import {
   fapiVerification,
 } from '../../../../__tests__/feature/fapi';
 import { renderWithClerk } from '../../../../__tests__/feature/render';
+import { click, query } from '../../../../__tests__/testing';
 import { UserProfileEnterpriseAccountsSection } from '../user-profile-enterprise-accounts-section';
 import { enterpriseAccountSeed, enterpriseMember, okta } from './enterprise-accounts.fixtures';
 
@@ -35,8 +35,8 @@ describe('enterprise linking server contract', () => {
       }),
     ]);
     await renderWithClerk(<UserProfileEnterpriseAccountsSection />);
-    expect(await screen.findByRole('button', { name: 'Connect Acme Okta' })).toBeVisible();
-    expect(screen.getAllByRole('button', { name: /^Connect / })).toHaveLength(1);
+    expect(await query.button.wait('Connect Acme Okta')).toBeVisible();
+    expect(query.button.all(/^Connect /)).toHaveLength(1);
   });
 
   it.each(['inactive', 'unscoped', 'linking disabled', 'nonmember', 'feature disabled'] as const)(
@@ -45,7 +45,7 @@ describe('enterprise linking server contract', () => {
       const fapi = serveMember();
       const { clerk } = await renderWithClerk(<UserProfileEnterpriseAccountsSection />);
       const navigate = vi.spyOn(clerk, '__internal_windowNavigate').mockImplementation(() => {});
-      const connect = await screen.findByRole('button', { name: 'Connect Acme Okta' });
+      const connect = await query.button.wait('Connect Acme Okta');
       if (change === 'inactive') {
         fapi.enterpriseConnections = [{ ...okta, active: false }];
       } else if (change === 'unscoped') {
@@ -57,9 +57,9 @@ describe('enterprise linking server contract', () => {
       } else {
         fapi.enterpriseLinking.enabled = false;
       }
-      await userEvent.setup().click(connect);
+      await click(connect);
       await waitFor(() =>
-        expect(screen.getByRole('alert')).toHaveTextContent(
+        expect(query.alert()).toHaveTextContent(
           change === 'linking disabled' || change === 'feature disabled' ? 'Feature not enabled' : 'not found',
         ),
       );
@@ -78,21 +78,21 @@ describe('enterprise linking server contract', () => {
       }),
     );
     const { clerk } = await renderWithClerk(<UserProfileEnterpriseAccountsSection />);
-    expect(await screen.findByRole('button', { name: 'Connect Acme Okta' })).toBeVisible();
+    expect(await query.button.wait('Connect Acme Okta')).toBeVisible();
     await act(() => clerk.setActive({ session: 'sess_2' }));
-    await waitFor(() => expect(screen.queryByRole('group', { name: 'Enterprise accounts' })).toBeNull());
+    await waitFor(() => expect(query.group.maybe('Enterprise accounts')).toBeNull());
     expect(clerk.user?.id).toBe('user_2');
     expect(await clerk.user?.getEnterpriseConnections({ withOrganizationAccountLinking: true })).toEqual([]);
     await act(() => clerk.setActive({ session: 'sess_1' }));
-    expect(await screen.findByRole('button', { name: 'Connect Acme Okta' })).toBeVisible();
+    expect(await query.button.wait('Connect Acme Okta')).toBeVisible();
   });
 
   it('keeps discovery independent of the POST-only feature flag', async () => {
     serveFapi(enterpriseAccountSeed({ enterpriseLinking: {} }));
     const { clerk } = await renderWithClerk(<UserProfileEnterpriseAccountsSection />);
     const navigate = vi.spyOn(clerk, '__internal_windowNavigate').mockImplementation(() => {});
-    await userEvent.setup().click(await screen.findByRole('button', { name: 'Connect Acme Okta' }));
-    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Feature not enabled'));
+    await click(await query.button.wait('Connect Acme Okta'));
+    await waitFor(() => expect(query.alert()).toHaveTextContent('Feature not enabled'));
     expect(navigate).not.toHaveBeenCalled();
   });
 
@@ -104,7 +104,7 @@ describe('enterprise linking server contract', () => {
       throw new Error('Expected signed-in user');
     }
     const create = vi.spyOn(clerk.user, 'createExternalAccount');
-    await userEvent.setup().click(await screen.findByRole('button', { name: 'Connect Acme Okta' }));
+    await click(await query.button.wait('Connect Acme Okta'));
     await waitFor(() => expect(navigate).toHaveBeenCalledOnce());
     const account = await create.mock.results[0]?.value;
     expect(account?.verification?.strategy).toBe('saml');
@@ -183,7 +183,7 @@ describe('enterprise linking server contract', () => {
         worker.events.on('response:mocked', capture);
       });
 
-      await userEvent.setup().click(await screen.findByRole('button', { name: `Connect ${connection.name}` }));
+      await click(await screen.findByRole('button', { name: `Connect ${connection.name}` }));
       await waitFor(() => expect(navigate).toHaveBeenCalledOnce());
       if (protocol === 'oidc') {
         expect(await responsePayload).toMatchObject({
@@ -234,7 +234,7 @@ describe('enterprise linking server contract', () => {
         await view.clerk.client.reload();
         await view.clerk.setActive({ session: 'sess_1' });
       });
-      expect(await screen.findByText('linked@example.com')).toBeVisible();
+      expect(await query.text.wait('linked@example.com')).toBeVisible();
       const initialQueries = queries;
       view.rerender(<UserProfileEnterpriseAccountsSection key='returned-page' />);
       await waitFor(() => expect(queries).toBeGreaterThan(initialQueries));
@@ -247,11 +247,11 @@ describe('enterprise linking server contract', () => {
     const fapi = serveMember();
     const { clerk } = await renderWithClerk(<UserProfileEnterpriseAccountsSection />);
     const navigate = vi.spyOn(clerk, '__internal_windowNavigate').mockImplementation(() => {});
-    const connect = await screen.findByRole('button', { name: 'Connect Acme Okta' });
+    const connect = await query.button.wait('Connect Acme Okta');
     fapi.enterpriseLinking.verifiedLinks = [{ userId: 'user_1', connectionId: okta.id }];
-    await userEvent.setup().click(connect);
+    await click(connect);
     await waitFor(() =>
-      expect(screen.getByRole('alert')).toHaveTextContent(
+      expect(query.alert()).toHaveTextContent(
         'An enterprise account is already connected for this connection email: user_1@example.com',
       ),
     );
@@ -262,15 +262,15 @@ describe('enterprise linking server contract', () => {
     const fapi = serveMember();
     const { clerk } = await renderWithClerk(<UserProfileEnterpriseAccountsSection />);
     const navigate = vi.spyOn(clerk, '__internal_windowNavigate').mockImplementation(() => {});
-    const connect = await screen.findByRole('button', { name: 'Connect Acme Okta' });
+    const connect = await query.button.wait('Connect Acme Okta');
     fapi.client = fapiClient([
       fapiSession({
         id: 'sess_1',
         user: { ...enterpriseMember(), primary_email_address_id: null, email_addresses: [] },
       }),
     ]);
-    await userEvent.setup().click(connect);
-    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('not found'));
+    await click(connect);
+    await waitFor(() => expect(query.alert()).toHaveTextContent('not found'));
     expect(navigate).not.toHaveBeenCalled();
   });
 });

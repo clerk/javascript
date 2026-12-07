@@ -1,10 +1,10 @@
-import { act, screen, waitFor } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import { act, waitFor } from '@testing-library/react';
 import { describe, expect, it, onTestFinished, vi } from 'vitest';
 
 import { holdRequests, serveFapi } from '../../../__tests__/feature/fake-fapi';
 import { fapiEnvironment } from '../../../__tests__/feature/fapi';
 import { renderWithClerk } from '../../../__tests__/feature/render';
+import { click, dispatch, query, type } from '../../../__tests__/testing';
 import type { WaitlistProps } from '../waitlist';
 import { Waitlist } from '../waitlist';
 
@@ -12,14 +12,12 @@ function renderWaitlist(props: WaitlistProps = {}) {
   return renderWithClerk(<Waitlist {...props} />);
 }
 
-const emailField = () => screen.getByRole('textbox', { name: 'Email address' });
-const joinButton = () => screen.getByRole('button', { name: 'Join the waitlist' });
+const emailField = () => query.textbox('Email address');
+const joinButton = () => query.button('Join the waitlist');
 
 async function join(emailAddress: string) {
-  const user = userEvent.setup();
-  await user.type(await screen.findByRole('textbox', { name: 'Email address' }), emailAddress);
-  await user.click(joinButton());
-  return user;
+  await type(emailAddress, await query.textbox.wait('Email address'));
+  await click(joinButton());
 }
 
 describe('Waitlist', () => {
@@ -30,10 +28,10 @@ describe('Waitlist', () => {
 
       await join('alice@example.com');
 
-      expect(await screen.findByRole('heading', { name: 'Thanks for joining the waitlist!' })).toHaveFocus();
-      expect(screen.getByText('We’ll be in touch when your spot is ready')).toBeInTheDocument();
+      expect(await query.heading.wait('Thanks for joining the waitlist!')).toHaveFocus();
+      expect(query.text('We’ll be in touch when your spot is ready')).toBeInTheDocument();
       expect(fapi.waitlistEntries).toEqual(['alice@example.com']);
-      expect(screen.queryByRole('status')).toBeNull();
+      expect(query.status.maybe()).toBeNull();
     });
 
     it('holds the form while the request is in flight', async () => {
@@ -45,18 +43,18 @@ describe('Waitlist', () => {
 
       await waitFor(() => expect(request.requests).toHaveLength(1));
       expect(emailField()).toHaveAttribute('aria-disabled', 'true');
-      await userEvent.setup({ pointerEventsCheck: 0 }).click(screen.getByRole('button', { name: /Join the waitlist/ }));
+      await dispatch.click(query.button(/Join the waitlist/));
       expect(request.requests).toHaveLength(1);
 
       request.release();
-      expect(await screen.findByRole('heading', { name: 'Thanks for joining the waitlist!' })).toBeInTheDocument();
+      expect(await query.heading.wait('Thanks for joining the waitlist!')).toBeInTheDocument();
     });
 
     it('cannot be submitted without an email address', async () => {
       serveFapi();
       await renderWaitlist();
 
-      await screen.findByRole('textbox', { name: 'Email address' });
+      await query.textbox.wait('Email address');
       expect(joinButton()).toHaveAttribute('aria-disabled', 'true');
     });
 
@@ -67,10 +65,10 @@ describe('Waitlist', () => {
       const fapi = serveFapi();
       await renderWaitlist();
 
-      expect(await screen.findByRole('textbox', { name: 'Email address' })).toHaveValue('bob@example.com');
-      await userEvent.setup().click(joinButton());
+      expect(await query.textbox.wait('Email address')).toHaveValue('bob@example.com');
+      await click(joinButton());
 
-      await screen.findByRole('heading', { name: 'Thanks for joining the waitlist!' });
+      await query.heading.wait('Thanks for joining the waitlist!');
       expect(fapi.waitlistEntries).toEqual(['bob@example.com']);
     });
   });
@@ -87,7 +85,7 @@ describe('Waitlist', () => {
       );
       expect(emailField()).toHaveAttribute('aria-invalid', 'true');
       expect(fapi.waitlistEntries).toEqual([]);
-      expect(screen.queryByRole('heading', { name: 'Thanks for joining the waitlist!' })).toBeNull();
+      expect(query.heading.maybe('Thanks for joining the waitlist!')).toBeNull();
     });
 
     it('shows a failure that names no field above the form, and lets the user try again', async () => {
@@ -99,9 +97,7 @@ describe('Waitlist', () => {
       await waitFor(() => expect(request.requests).toHaveLength(1));
       request.fail('waitlist_unavailable', 'The waitlist is not accepting new entries.');
 
-      await waitFor(() =>
-        expect(screen.getByRole('alert')).toHaveTextContent('The waitlist is not accepting new entries.'),
-      );
+      await waitFor(() => expect(query.alert()).toHaveTextContent('The waitlist is not accepting new entries.'));
       expect(emailField()).toHaveValue('alice@example.com');
       expect(emailField()).not.toHaveAttribute('aria-disabled');
       expect(joinButton()).not.toHaveAttribute('aria-disabled');
@@ -117,11 +113,10 @@ describe('Waitlist', () => {
         vi.useRealTimers();
       });
 
-      const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
-      await user.type(await screen.findByRole('textbox', { name: 'Email address' }), 'alice@example.com');
-      await user.click(joinButton());
+      await type('alice@example.com', await query.textbox.wait('Email address'));
+      await click(joinButton());
 
-      await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('You will be redirected soon…'));
+      await waitFor(() => expect(query.status()).toHaveTextContent('You will be redirected soon…'));
       expect(navigate).not.toHaveBeenCalled();
 
       await act(() => vi.advanceTimersByTimeAsync(2000));
@@ -134,7 +129,7 @@ describe('Waitlist', () => {
       serveFapi({ environment: fapiEnvironment({ display_config: { sign_in_url: '/login' } }) });
       const { navigate } = await renderWaitlist();
 
-      await userEvent.setup().click(await screen.findByRole('button', { name: 'Sign in' }));
+      await click(await query.button.wait('Sign in'));
 
       await waitFor(() => expect(navigate).toHaveBeenCalledWith('/login'));
     });
@@ -143,7 +138,7 @@ describe('Waitlist', () => {
       serveFapi();
       const { navigate } = await renderWaitlist({ signInUrl: '/custom-sign-in' });
 
-      await userEvent.setup().click(await screen.findByRole('button', { name: 'Sign in' }));
+      await click(await query.button.wait('Sign in'));
 
       await waitFor(() => expect(navigate).toHaveBeenCalledWith('/custom-sign-in'));
     });
@@ -154,16 +149,16 @@ describe('Waitlist', () => {
       serveFapi({ environment: fapiEnvironment({ display_config: { branded: true } }) });
       await renderWaitlist();
 
-      await screen.findByRole('textbox', { name: 'Email address' });
-      expect(screen.getByText(/Secured by/)).toBeInTheDocument();
+      await query.textbox.wait('Email address');
+      expect(query.text(/Secured by/)).toBeInTheDocument();
     });
 
     it('carries no signature when the branding is paid off', async () => {
       serveFapi();
       await renderWaitlist();
 
-      await screen.findByRole('textbox', { name: 'Email address' });
-      expect(screen.queryByText(/Secured by/)).toBeNull();
+      await query.textbox.wait('Email address');
+      expect(query.text.maybe(/Secured by/)).toBeNull();
     });
   });
 });
