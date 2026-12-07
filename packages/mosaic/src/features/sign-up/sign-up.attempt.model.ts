@@ -79,6 +79,7 @@ export function signUpAttempt(scope: SignUpModelScope, step: SignUpNextStep): Si
     session,
     query,
     ticket,
+    dropTicketFromUrl,
     forgetTicket,
     unsafeMetadata,
     oidcPrompt,
@@ -145,6 +146,7 @@ export function signUpAttempt(scope: SignUpModelScope, step: SignUpNextStep): Si
         }
         return { result: { type: 'blocked', details: blocked }, emailAddress: '' };
       }
+      dropTicketFromUrl();
       return { result: next(signUp), emailAddress: signUp.emailAddress ?? '' };
     },
     forgetTicket,

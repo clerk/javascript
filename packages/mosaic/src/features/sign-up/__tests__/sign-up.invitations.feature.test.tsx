@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 
+import { resetAuthSignals } from '../../../__tests__/feature/auth-signals';
 import { type HeldRequests, holdRequests, serveFapi } from '../../../__tests__/feature/fake-fapi';
 import { fapiClient, fapiMembership, fapiOrganization, fapiSession, fapiUser } from '../../../__tests__/feature/fapi';
 import { renderWithClerk } from '../../../__tests__/feature/render';
@@ -141,6 +142,25 @@ describe('opening an invitation', () => {
     expect(fapi.signUp.updates[0].get('password')).toBe(PASSWORD);
     expect(fapi.client.sessions).toHaveLength(1);
     expect(window.location.search).not.toContain('__clerk_ticket');
+  });
+
+  it('takes the redeemed ticket out of the URL, so a reload does not redeem it again', async () => {
+    window.history.replaceState(null, '', '/sign-up?__clerk_ticket=tkt_invite');
+    const props = { routing: 'path', path: '/sign-up' } as const;
+    const { fapi, unmount } = await renderSignUp(
+      { signUp: { tickets: { tkt_invite: { emailAddress: EMAIL } } } },
+      props,
+    );
+    await screen.findByRole('heading', { name: 'Fill in missing fields' });
+    await waitFor(() => expect(window.location.pathname).toBe('/sign-up/continue'));
+    expect(window.location.search).not.toContain('__clerk_ticket');
+
+    unmount();
+    resetAuthSignals();
+    await renderWithClerk(<SignUp {...props} />);
+
+    expect(await screen.findByRole('heading', { name: 'Fill in missing fields' })).toBeInTheDocument();
+    expect(fapi.signUp.creations.filter(body => body.get('strategy') === 'ticket')).toHaveLength(1);
   });
 
   it('redeems a ticket passed as __clerk_invitation_token', async () => {
