@@ -2,6 +2,7 @@
 
 import type { ReactElement, ReactNode } from 'react';
 
+import { useComponentMountedTelemetry } from '../../hooks/use-component-mounted-telemetry';
 import { useMosaicProfile } from '../profile-pages/use-mosaic-profile';
 import { useSwitcherController } from './switcher.controller';
 import type {
@@ -11,6 +12,7 @@ import type {
 } from './switcher.model';
 import { useSwitcherModel } from './switcher.model';
 import { useCustomPages, useOrganizationProfilePages, useUserProfilePages } from './switcher.pages';
+import { switcherTelemetry } from './switcher.telemetry';
 import type { SwitcherMenuProps, SwitcherMode } from './switcher.types';
 import type { SwitcherTriggerOptions, SwitcherTriggerVariant } from './switcher.view';
 import { SwitcherView } from './switcher.view';
@@ -119,6 +121,11 @@ export type SwitcherProps =
  * ```
  */
 export function Switcher(props: SwitcherProps = {}): ReactElement | null {
+  useComponentMountedTelemetry('Switcher', switcherTelemetry(props));
+  return <SwitcherContent {...props} />;
+}
+
+export function SwitcherContent(props: SwitcherProps): ReactElement | null {
   const {
     showTriggerLabel,
     triggerBadge,

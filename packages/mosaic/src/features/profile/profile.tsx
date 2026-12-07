@@ -2,6 +2,7 @@
 
 import type { ReactNode } from 'react';
 
+import { useComponentMountedTelemetry } from '../../hooks/use-component-mounted-telemetry';
 import { MosaicRoutingScope } from '../../routing/routing-scope';
 import type { RoutingMode } from '../../routing/use-mosaic-location';
 import type { APIKeysPageProps } from '../api-keys/api-keys-table';
@@ -30,6 +31,7 @@ import { UserProfileApiKeysPanel } from '../user-profile/user-profile-api-keys-p
 import { UserProfileProfilePanel } from '../user-profile/user-profile-profile-panel';
 import { UserProfileSecurityPanel } from '../user-profile/user-profile-security-panel';
 import { useUserProfileUserModel } from '../user-profile/user-profile-user.model';
+import { customPagesTelemetry, profileTelemetry } from './profile.telemetry';
 
 /** Everything `<Profile />` takes in `combined` mode. */
 export interface CombinedProfileProps extends UserProfileProps {
@@ -85,6 +87,15 @@ export type ProfileProps =
  * ```
  */
 export function Profile(props: ProfileProps): ReactNode {
+  useComponentMountedTelemetry('Profile', {
+    mode: props.mode ?? 'default',
+    ...customPagesTelemetry(props),
+    ...profileTelemetry(props),
+  });
+  return <ProfileContent {...props} />;
+}
+
+export function ProfileContent(props: ProfileProps): ReactNode {
   const provider = useMosaicProfile();
 
   if (props.mode === 'organization') {

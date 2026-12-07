@@ -2,6 +2,7 @@
 
 import type { ReactElement, ReactNode } from 'react';
 
+import { useComponentMountedTelemetry } from '../../hooks/use-component-mounted-telemetry';
 import { useAPIKeysModel } from './api-keys.model';
 import type { APIKeysTableProps } from './api-keys-table';
 import { APIKeysTable } from './api-keys-table';
@@ -37,6 +38,7 @@ export interface APIKeysProps extends Pick<APIKeysTableProps, 'perPage' | 'showD
  * ```
  */
 export function APIKeys({ fallback, ...props }: APIKeysProps = {}): ReactElement | null {
+  useComponentMountedTelemetry('APIKeys', { showDescription: Boolean(props.showDescription) });
   const model = useAPIKeysModel();
 
   if (model.status === 'loading') {

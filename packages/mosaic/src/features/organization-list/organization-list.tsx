@@ -2,6 +2,7 @@
 
 import type { ReactElement, ReactNode } from 'react';
 
+import { useComponentMountedTelemetry } from '../../hooks/use-component-mounted-telemetry';
 import { useCreateOrganizationFlow } from '../create-organization/create-organization';
 import type { CreateOrganizationReadyModel } from '../create-organization/create-organization.controller';
 import { CreateOrganizationSteps } from '../create-organization/create-organization.view';
@@ -44,6 +45,10 @@ export type OrganizationListProps = OrganizationListModelOptions & {
  * ```
  */
 export function OrganizationList({ fallback, ...options }: OrganizationListProps = {}): ReactElement | null {
+  useComponentMountedTelemetry('OrganizationList', {
+    hidePersonal: Boolean(options.hidePersonal),
+    skipInvitationScreen: Boolean(options.skipInvitationScreen),
+  });
   const model = useOrganizationListModel(options);
   const controller = useOrganizationListController(model);
 

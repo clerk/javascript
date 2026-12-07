@@ -2,6 +2,7 @@
 
 import type { ReactElement, ReactNode } from 'react';
 
+import { useComponentMountedTelemetry } from '../../hooks/use-component-mounted-telemetry';
 import type { SignOutButtonReadyModel } from './sign-out-button.controller';
 import { useSignOutButtonController } from './sign-out-button.controller';
 import type { SignOutButtonOptions } from './sign-out-button.model';
@@ -45,6 +46,7 @@ export function SignOutButton({
   sessionId,
   ...props
 }: SignOutButtonProps = {}): ReactElement | null {
+  useComponentMountedTelemetry('SignOutButton', { singleSession: sessionId !== undefined });
   const model = useSignOutButtonModel({ redirectUrl, sessionId });
 
   if (model.status === 'loading') {

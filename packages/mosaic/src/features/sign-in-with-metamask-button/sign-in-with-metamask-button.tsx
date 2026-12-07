@@ -2,6 +2,7 @@
 
 import type { ReactElement, ReactNode } from 'react';
 
+import { useComponentMountedTelemetry } from '../../hooks/use-component-mounted-telemetry';
 import type { SignInWithMetamaskButtonReadyModel } from './sign-in-with-metamask-button.controller';
 import { useSignInWithMetamaskButtonController } from './sign-in-with-metamask-button.controller';
 import type { SignInWithMetamaskButtonOptions } from './sign-in-with-metamask-button.model';
@@ -46,6 +47,7 @@ export function SignInWithMetamaskButton({
   redirectUrl,
   ...props
 }: SignInWithMetamaskButtonProps = {}): ReactElement | null {
+  useComponentMountedTelemetry('SignInWithMetamaskButton');
   const model = useSignInWithMetamaskButtonModel({ redirectUrl });
 
   if (model.status === 'loading') {

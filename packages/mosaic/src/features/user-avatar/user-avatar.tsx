@@ -2,6 +2,7 @@
 
 import type { ReactElement, ReactNode } from 'react';
 
+import { useComponentMountedTelemetry } from '../../hooks/use-component-mounted-telemetry';
 import { useUserAvatarModel } from './user-avatar.model';
 import type { UserAvatarAppearanceProps } from './user-avatar.view';
 import { UserAvatarView } from './user-avatar.view';
@@ -43,6 +44,7 @@ export interface UserAvatarProps extends UserAvatarAppearanceProps {
  * ```
  */
 export function UserAvatar({ fallback, ...appearance }: UserAvatarProps = {}): ReactElement | null {
+  useComponentMountedTelemetry('UserAvatar');
   const model = useUserAvatarModel();
 
   if (model.status === 'loading') {

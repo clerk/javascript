@@ -2,8 +2,10 @@
 
 import type { ReactElement } from 'react';
 
+import { useComponentMountedTelemetry } from '../../hooks/use-component-mounted-telemetry';
 import type { OrganizationSwitcherProps } from '../switcher/switcher';
-import { Switcher } from '../switcher/switcher';
+import { SwitcherContent } from '../switcher/switcher';
+import { organizationSwitcherTelemetry, switcherMenuTelemetry } from '../switcher/switcher.telemetry';
 
 export type { OrganizationSwitcherProps };
 
@@ -49,8 +51,13 @@ export type { OrganizationSwitcherProps };
  * ```
  */
 export function OrganizationSwitcher(props: OrganizationSwitcherProps = {}): ReactElement {
+  useComponentMountedTelemetry('OrganizationSwitcher', {
+    ...switcherMenuTelemetry(props),
+    ...organizationSwitcherTelemetry(props),
+  });
+
   return (
-    <Switcher
+    <SwitcherContent
       {...props}
       mode='organization'
     />

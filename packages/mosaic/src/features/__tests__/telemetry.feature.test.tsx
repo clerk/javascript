@@ -1,0 +1,325 @@
+import { screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import type { ReactElement } from 'react';
+import { beforeAll, describe, expect, it, onTestFinished, vi } from 'vitest';
+import { page } from 'vitest/browser';
+
+import { serveFapi } from '../../__tests__/feature/fake-fapi';
+import {
+  fapiClient,
+  fapiEmailAddress,
+  fapiMembership,
+  fapiOrganization,
+  fapiSession,
+  fapiUser,
+} from '../../__tests__/feature/fapi';
+import { renderWithClerk } from '../../__tests__/feature/render';
+import { captureTelemetry, debugTelemetry } from '../../__tests__/feature/telemetry';
+import {
+  APIKeys,
+  CreateOrganization,
+  InviteMembersButton,
+  OAuthConsent,
+  OrganizationList,
+  OrganizationProfile,
+  OrganizationSwitcher,
+  Profile,
+  SignInButton,
+  SignInWithMetamaskButton,
+  SignOutButton,
+  SignUpButton,
+  Switcher,
+  TaskChooseOrganization,
+  TaskSetupMFA,
+  UserAvatar,
+  UserButton,
+  UserProfile,
+  Waitlist,
+} from '../../ui';
+import * as ui from '../../ui';
+import OrganizationProfileModalContent from '../organization-profile/organization-profile.modal-content';
+import type { MosaicProfile } from '../profile-pages/use-mosaic-profile';
+
+beforeAll(async () => {
+  await import('../profile/profile.modal-content');
+  await import('../user-profile/user-profile.modal-content');
+  await import('../organization-profile/organization-profile.modal-content');
+});
+
+const acme = fapiOrganization({ id: 'org_1', name: 'Acme' });
+
+const signedIn = {
+  client: fapiClient([
+    fapiSession({
+      id: 'sess_1',
+      user: fapiUser({
+        id: 'user_1',
+        first_name: 'Alice',
+        email_addresses: [fapiEmailAddress({ id: 'idn_alice', email_address: 'alice@example.com' })],
+        organization_memberships: [fapiMembership(acme)],
+      }),
+      last_active_organization_id: 'org_1',
+    }),
+  ]),
+  memberships: [fapiMembership(acme)],
+};
+
+const noAppearance = { appearanceProp: false, theme: false, elements: false, variables: false };
+
+const opened = (component: string) => ({ component, source: 'mosaic', ...noAppearance });
+
+async function openSettings(ui: ReactElement, profile: MosaicProfile) {
+  await page.viewport(1280, 800);
+  onTestFinished(() => page.viewport(414, 896));
+  serveFapi(signedIn);
+  await renderWithClerk(ui, debugTelemetry, undefined, { newProfiles: true }, profile);
+  const user = userEvent.setup();
+  await clickSettings(user);
+  return user;
+}
+
+async function clickSettings(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(screen.getByRole('button', { name: /Open (account|organization) menu/ }));
+  const popup = await screen.findByRole('dialog', { name: /^(Account|Organizations)$/ });
+  await user.click(await within(popup).findByRole('button', { name: 'Settings' }));
+  await screen.findAllByRole('tab');
+}
+
+const switcherDefaults = {
+  showTriggerLabel: true,
+  triggerBadge: 'default',
+  customMenuItems: 0,
+  menuItemOrder: false,
+};
+
+const organizationDefaults = {
+  hidePersonal: false,
+  skipInvitationScreen: false,
+  createOrganizationMode: 'modal',
+};
+
+const profileDefaults = {
+  routing: 'virtual',
+  customPageCount: 0,
+  pageOrder: false,
+  hideAPIKeys: false,
+};
+
+const cases: { ui: ReactElement; payload: Record<string, unknown> }[] = [
+  { ui: <APIKeys showDescription />, payload: { component: 'APIKeys', showDescription: true } },
+  {
+    ui: <CreateOrganization skipInvitationScreen />,
+    payload: { component: 'CreateOrganization', skipInvitationScreen: true },
+  },
+  {
+    ui: <InviteMembersButton />,
+    payload: { component: 'InviteMembersButton' },
+  },
+  { ui: <OAuthConsent />, payload: { component: 'OAuthConsent' } },
+  {
+    ui: <OrganizationList hidePersonal />,
+    payload: { component: 'OrganizationList', hidePersonal: true, skipInvitationScreen: false },
+  },
+  {
+    ui: <Profile mode='user' />,
+    payload: { component: 'Profile', mode: 'user', ...profileDefaults },
+  },
+  {
+    ui: <Profile />,
+    payload: { component: 'Profile', mode: 'default', ...profileDefaults },
+  },
+  {
+    ui: (
+      <UserProfile
+        routing='hash'
+        customPages={[{ path: 'usage', label: 'Usage', icon: <span />, content: <p /> }]}
+        pageOrder={['account', 'usage']}
+        apiKeysProps={{ hide: true }}
+      />
+    ),
+    payload: {
+      component: 'UserProfile',
+      customPages: true,
+      routing: 'hash',
+      customPageCount: 1,
+      pageOrder: true,
+      hideAPIKeys: true,
+    },
+  },
+  {
+    ui: <OrganizationProfile />,
+    payload: { component: 'OrganizationProfile', ...profileDefaults },
+  },
+  {
+    ui: (
+      <SignInButton
+        mode='modal'
+        withSignUp
+      />
+    ),
+    payload: { component: 'SignInButton', mode: 'modal', withSignUp: true },
+  },
+  {
+    ui: <SignUpButton />,
+    payload: { component: 'SignUpButton', mode: 'redirect' },
+  },
+  { ui: <SignInWithMetamaskButton />, payload: { component: 'SignInWithMetamaskButton' } },
+  {
+    ui: <SignOutButton sessionId='sess_1' />,
+    payload: { component: 'SignOutButton', singleSession: true },
+  },
+  {
+    ui: <Switcher triggerVariant='condensed' />,
+    payload: {
+      component: 'Switcher',
+      mode: 'combined',
+      triggerVariant: 'condensed',
+      ...switcherDefaults,
+      ...organizationDefaults,
+    },
+  },
+  {
+    ui: (
+      <UserButton
+        showTriggerLabel={false}
+        triggerBadge={() => Promise.resolve(null)}
+        customMenuItems={[{ id: 'docs', label: 'Docs', href: '/docs' }]}
+        menuItemOrder={['docs', 'settings']}
+      />
+    ),
+    payload: {
+      component: 'UserButton',
+      showTriggerLabel: false,
+      customItems: true,
+      triggerBadge: 'custom',
+      customMenuItems: 1,
+      menuItemOrder: true,
+    },
+  },
+  {
+    ui: (
+      <OrganizationSwitcher
+        hidePersonal
+        triggerBadge={false}
+        createOrganizationUrl='/orgs/new'
+      />
+    ),
+    payload: {
+      component: 'OrganizationSwitcher',
+      ...switcherDefaults,
+      triggerBadge: 'off',
+      hidePersonal: true,
+      skipInvitationScreen: false,
+      createOrganizationMode: 'navigation',
+    },
+  },
+  {
+    ui: <TaskChooseOrganization redirectUrlComplete='/dashboard' />,
+    payload: { component: 'TaskChooseOrganization' },
+  },
+  { ui: <TaskSetupMFA redirectUrlComplete='/dashboard' />, payload: { component: 'TaskSetupMFA' } },
+  { ui: <UserAvatar />, payload: { component: 'UserAvatar' } },
+  { ui: <Waitlist />, payload: { component: 'Waitlist' } },
+];
+
+describe('Component mount telemetry', () => {
+  it('covers every component the ui entry exports', () => {
+    const providers = ['PortalProvider', 'UIProvider'];
+    const exported = Object.keys(ui).filter(name => !providers.includes(name));
+
+    expect(new Set(cases.map(({ payload }) => payload.component))).toEqual(new Set(exported));
+  });
+
+  it.each(cases)('records one $payload.component mount with its configuration', async ({ ui, payload }) => {
+    const telemetry = captureTelemetry();
+    serveFapi();
+
+    await renderWithClerk(ui, debugTelemetry);
+
+    expect(telemetry.mounts()).toEqual([{ ...payload, source: 'mosaic', ...noAppearance }]);
+  });
+
+  it('does not record again when the props change', async () => {
+    const telemetry = captureTelemetry();
+    serveFapi();
+
+    const view = await renderWithClerk(<SignInButton />, debugTelemetry);
+    view.rerender(<SignInButton mode='modal' />);
+
+    expect(telemetry.mounts()).toEqual([
+      { component: 'SignInButton', source: 'mosaic', ...noAppearance, mode: 'redirect', withSignUp: false },
+    ]);
+  });
+
+  it('records nothing when Clerk opens the organization profile modal', async () => {
+    const telemetry = captureTelemetry();
+    serveFapi();
+
+    await renderWithClerk(
+      <OrganizationProfileModalContent
+        options={undefined}
+        close={vi.fn()}
+        path='/organization'
+        routing='virtual'
+      />,
+      debugTelemetry,
+    );
+
+    expect(telemetry.mounts()).toEqual([]);
+  });
+
+  it('records nothing when the app turns telemetry off', async () => {
+    const telemetry = captureTelemetry();
+    serveFapi();
+
+    await renderWithClerk(<SignInButton />, { telemetry: false });
+
+    expect(telemetry.mounts()).toEqual([]);
+  });
+});
+
+const terms = { label: 'Terms', path: 'terms', content: <p>Terms</p> };
+
+describe('Profile modal telemetry', () => {
+  it.each([
+    { ui: <Switcher />, combined: true, component: 'Profile' },
+    { ui: <UserButton />, combined: false, component: 'UserProfile' },
+    { ui: <OrganizationSwitcher />, combined: false, component: 'OrganizationProfile' },
+  ])('records one $component open when Settings opens it', async ({ ui, combined, component }) => {
+    const telemetry = captureTelemetry();
+
+    await openSettings(ui, { combined });
+
+    expect(telemetry.opens()).toEqual([opened(component)]);
+  });
+
+  it.each([
+    { ui: <Switcher />, combined: true, component: 'Profile', expected: { customPages: true } },
+    { ui: <UserButton />, combined: false, component: 'UserProfile', expected: { customPages: true } },
+    { ui: <OrganizationSwitcher />, combined: false, component: 'OrganizationProfile', expected: {} },
+  ])(
+    'marks custom pages on a $component open as the Clerk modal does',
+    async ({ ui, combined, component, expected }) => {
+      const telemetry = captureTelemetry();
+
+      await openSettings(ui, {
+        combined,
+        userProfileProps: { customPages: [terms] },
+        organizationProfileProps: { customPages: [terms] },
+      });
+
+      expect(telemetry.opens()).toEqual([{ ...opened(component), ...expected }]);
+    },
+  );
+
+  it('records each time the modal opens again', async () => {
+    const telemetry = captureTelemetry();
+    const user = await openSettings(<UserButton />, { combined: false });
+
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryAllByRole('tab')).toEqual([]));
+    await clickSettings(user);
+
+    expect(telemetry.opens()).toEqual([opened('UserProfile'), opened('UserProfile')]);
+  });
+});

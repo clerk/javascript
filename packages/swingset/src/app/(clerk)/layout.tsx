@@ -71,6 +71,7 @@ export default function ClerkLayout({ children }: { children: ReactNode }) {
       signUpFallbackRedirectUrl='/live'
       afterSignOutUrl='/live'
       taskUrls={{ 'setup-mfa': '/live/misc/task-setup-mfa' }}
+      telemetry={false}
     >
       <LiveChrome userButton={<LiveSwitcher />}>{children}</LiveChrome>
     </ClerkProvider>

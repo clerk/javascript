@@ -2,9 +2,11 @@
 
 import type { ReactNode } from 'react';
 
+import { useComponentMountedTelemetry } from '../../hooks/use-component-mounted-telemetry';
 import type { RoutingMode } from '../../routing/use-mosaic-location';
 import type { APIKeysPageProps } from '../api-keys/api-keys-table';
-import { Profile } from '../profile/profile';
+import { ProfileContent } from '../profile/profile';
+import { profileTelemetry } from '../profile/profile.telemetry';
 import type { OrganizationProfileOptions } from './organization-profile.provider';
 import type { OrganizationProfileViewProps } from './organization-profile.view';
 
@@ -72,8 +74,10 @@ export interface OrganizationProfileProps
  * ```
  */
 export function OrganizationProfile(props: OrganizationProfileProps): ReactNode {
+  useComponentMountedTelemetry('OrganizationProfile', profileTelemetry(props));
+
   return (
-    <Profile
+    <ProfileContent
       {...props}
       mode='organization'
     />

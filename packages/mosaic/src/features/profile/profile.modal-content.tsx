@@ -1,10 +1,12 @@
 import { useUser } from '@clerk/shared/react';
 import React from 'react';
 
+import { useComponentOpenedTelemetry } from '../../hooks/use-component-opened-telemetry';
 import type { RoutingMode } from '../../routing/use-mosaic-location';
 import { profileModalOptions, useMosaicProfile } from '../profile-pages/use-mosaic-profile';
 import { UserProfileSurface } from './profile';
 import type { ProfileModalContentProps, ProfileModalOptions } from './profile.modal.types';
+import { customPagesTelemetry } from './profile.telemetry';
 
 export default function ProfileModalContent({
   options,
@@ -13,9 +15,11 @@ export default function ProfileModalContent({
   routing,
 }: ProfileModalContentProps): React.ReactElement {
   const profile = useMosaicProfile();
+  const resolved = options ?? profileModalOptions(profile);
+  useComponentOpenedTelemetry('Profile', customPagesTelemetry(resolved));
   return (
     <ModalProfile
-      options={options ?? profileModalOptions(profile)}
+      options={resolved}
       close={close}
       path={path}
       routing={routing}

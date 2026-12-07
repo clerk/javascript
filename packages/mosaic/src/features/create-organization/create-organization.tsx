@@ -3,6 +3,7 @@
 import type { ReactElement, ReactNode } from 'react';
 import { useState } from 'react';
 
+import { useComponentMountedTelemetry } from '../../hooks/use-component-mounted-telemetry';
 import { useMembersPanelRolesModel } from '../organization-profile/organization-profile-members-panel/organization-profile-members-panel.model';
 import type {
   CreateOrganizationControllerOptions,
@@ -47,6 +48,7 @@ export type CreateOrganizationProps = CreateOrganizationModelOptions & {
  * ```
  */
 export function CreateOrganization({ fallback, ...options }: CreateOrganizationProps = {}): ReactElement | null {
+  useComponentMountedTelemetry('CreateOrganization', { skipInvitationScreen: Boolean(options.skipInvitationScreen) });
   const model = useCreateOrganizationModel(options);
 
   if (model.status === 'loading') {

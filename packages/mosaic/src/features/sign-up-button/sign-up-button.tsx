@@ -2,6 +2,7 @@
 
 import type { ReactElement, ReactNode } from 'react';
 
+import { useComponentMountedTelemetry } from '../../hooks/use-component-mounted-telemetry';
 import type { SignUpButtonReadyModel } from './sign-up-button.controller';
 import { useSignUpButtonController } from './sign-up-button.controller';
 import type { SignUpButtonOptions } from './sign-up-button.model';
@@ -46,6 +47,7 @@ export function SignUpButton({
   oauthFlow,
   ...props
 }: SignUpButtonProps = {}): ReactElement {
+  useComponentMountedTelemetry('SignUpButton', { mode: mode ?? 'redirect' });
   const model = useSignUpButtonModel({
     mode,
     forceRedirectUrl,
