@@ -30,6 +30,7 @@ import { passwordFieldFeedback } from '../user-profile/user-profile-password-sec
 import type { SignUpArrivalQuery } from './sign-up.arrival';
 import { signUpAttempt } from './sign-up.attempt.model';
 import { signUpNavigation, signUpUrls } from './sign-up.navigation.model';
+import type { SignUpRedirectProps } from './sign-up.redirects';
 import type { signUpRoutes, SignUpTaskKey } from './sign-up.routes';
 import type { SignUpModelScope } from './sign-up.scope.model';
 import type { SignUpFields, SignUpLegalConsent } from './sign-up.types';
@@ -55,7 +56,7 @@ export type SignUpPrefill = Required<
   Pick<SignUpDetailsValues, 'emailAddress' | 'phoneNumber' | 'username' | 'firstName' | 'lastName'>
 >;
 
-export interface SignUpModelOptions {
+export interface SignUpModelOptions extends SignUpRedirectProps {
   initialValues?: SignUpInitialValues;
   query: SignUpArrivalQuery;
   unsafeMetadata?: SignUpUnsafeMetadata;
@@ -223,6 +224,7 @@ export function useSignUpModel({
   showOptionalFields = false,
   ticket,
   clearTicket,
+  ...redirectProps
 }: SignUpModelOptions): SignUpModel {
   const clerk = useClerk();
   const environment = useMosaicEnvironment();
@@ -263,7 +265,7 @@ export function useSignUpModel({
   }
 
   const { userSettings, displayConfig } = environment;
-  const urls = signUpUrls({ clerk, router, redirectParams: pageQuery, routeUrl, displayConfig });
+  const urls = signUpUrls({ clerk, router, redirectParams: pageQuery, routeUrl, displayConfig, redirectProps });
   const providerIds = oauthProvidersFrom(userSettings).map(provider => provider.id);
 
   const shownStep = (step: SignUpNextStep, resource: SignUpFutureResource): SignUpNextStep => {

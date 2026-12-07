@@ -1,15 +1,34 @@
 import { RedirectUrls } from '@clerk/shared/internal/clerk-js/redirectUrls';
 import { buildSignUpUrls } from '@clerk/shared/internal/clerk-js/signUpUrls';
-import type { DisplayConfigResource, LoadedClerk } from '@clerk/shared/types';
+import type { DisplayConfigResource, LoadedClerk, SignUpProps as ClerkSignUpProps } from '@clerk/shared/types';
+
+export type SignUpRedirectProps = Pick<
+  ClerkSignUpProps,
+  'forceRedirectUrl' | 'fallbackRedirectUrl' | 'signInForceRedirectUrl' | 'signInFallbackRedirectUrl' | 'signInUrl'
+>;
 
 export interface SignUpRedirects {
+  afterSignUpUrl: string;
+  afterSignInUrl: string;
   signInUrl: string;
   waitlistUrl: string;
+  /** The redirect query an OAuth or email-link return carries back to sign-up. */
+  returnParams: URLSearchParams;
 }
 
-/** Where sign-up sends the user. The sign-in and waitlist links are built by the same `buildSignUpUrls` as `ui`'s sign-up context. */
+/**
+ * Where sign-up sends the user. Component props sit between the query and the app's options, and the sign-in and
+ * waitlist links are built by the same `buildSignUpUrls` as `ui`'s sign-up context.
+ */
 export function signUpRedirects(
   clerk: LoadedClerk,
+  {
+    forceRedirectUrl,
+    fallbackRedirectUrl,
+    signInForceRedirectUrl,
+    signInFallbackRedirectUrl,
+    signInUrl,
+  }: SignUpRedirectProps,
   query: URLSearchParams,
   displayConfig: DisplayConfigResource,
 ): SignUpRedirects {
@@ -21,11 +40,16 @@ export function signUpRedirects(
       signUpFallbackRedirectUrl: clerk.__internal_getOption('signUpFallbackRedirectUrl'),
       allowedRedirectOrigins: clerk.__internal_getOption('allowedRedirectOrigins'),
     },
-    {},
+    {
+      signUpForceRedirectUrl: forceRedirectUrl,
+      signUpFallbackRedirectUrl: fallbackRedirectUrl,
+      signInForceRedirectUrl,
+      signInFallbackRedirectUrl,
+    },
     query,
   );
   const links = buildSignUpUrls({
-    props: {},
+    props: { signInUrl },
     options: {
       signInUrl: clerk.__internal_getOption('signInUrl'),
       signUpUrl: clerk.__internal_getOption('signUpUrl'),
@@ -37,7 +61,10 @@ export function signUpRedirects(
   });
 
   return {
+    afterSignUpUrl: clerk.buildUrlWithAuth(redirectUrls.getAfterSignUpUrl()),
+    afterSignInUrl: clerk.buildUrlWithAuth(redirectUrls.getAfterSignInUrl()),
     signInUrl: clerk.buildUrlWithAuth(links.signInUrl),
     waitlistUrl: clerk.buildUrlWithAuth(links.waitlistUrl),
+    returnParams: redirectUrls.toSearchParams(),
   };
 }

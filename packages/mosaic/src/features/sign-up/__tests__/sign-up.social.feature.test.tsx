@@ -731,6 +731,24 @@ describe('coming back with an account that already has a user', () => {
     },
   );
 
+  it('lands on the signInFallbackRedirectUrl the sign-up was given before it left for Google', async () => {
+    const { fapi, first } = await startWithGoogle(
+      { signUp: { oauth: { oauth_google: { existingUser: { emailAddress: EMAIL } } } } },
+      { signInFallbackRedirectUrl: '/home' },
+      /Google/,
+      <SignUp
+        {...PATH_ROUTING}
+        signInFallbackRedirectUrl='/account'
+      />,
+    );
+
+    const { navigate } = await returnFromGoogle(fapi, first, { signInFallbackRedirectUrl: '/home' });
+
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith(expect.stringContaining('/account')));
+    expect(navigate).not.toHaveBeenCalledWith(expect.stringContaining('/home'));
+    expect(fapi.client.sessions).toHaveLength(1);
+  });
+
   it('signs in instead when sign-up opens again off the sso-callback route before the transfer ran', async () => {
     const { fapi, first } = await startWithGoogle({
       signUp: { oauth: { oauth_google: { existingUser: { emailAddress: EMAIL } } } },
