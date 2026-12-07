@@ -3,15 +3,17 @@ import type { UserEvent } from '@testing-library/user-event';
 import { expect } from 'vitest';
 
 export async function imageFile(name: string, { width = 200, height = 100, type = 'image/png' } = {}): Promise<File> {
-  const canvas = new OffscreenCanvas(width, height);
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
   const context = canvas.getContext('2d');
   if (!context) {
     throw new Error('expected a 2D canvas');
   }
   context.fillStyle = 'rgb(255 0 0)';
   context.fillRect(0, 0, width, height);
-  const blob = await canvas.convertToBlob({ type });
-  return new File([blob], name, { type });
+  const base64 = canvas.toDataURL(type).split(',')[1] ?? '';
+  return new File([Uint8Array.from(atob(base64), char => char.charCodeAt(0))], name, { type });
 }
 
 /** A PNG with an animation control chunk, which browsers play as an animated PNG. */
