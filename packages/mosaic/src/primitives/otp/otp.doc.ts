@@ -39,7 +39,7 @@ export default {
         onValueChange: { type: '(value: string) => void', doc: 'Called with the full value on every change.' },
         onComplete: {
           type: '(value: string) => void',
-          doc: 'Called when the last slot fills, and again whenever a full value changes.',
+          doc: 'Called when typing or pasting fills every slot, or a full code is pasted again.',
         },
         pattern: {
           type: 'OtpPattern',

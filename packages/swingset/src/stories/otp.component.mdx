@@ -130,5 +130,14 @@ Eight letters in two groups of four, with smaller slots.
 | Root      | `.cl-otp`           | The `role="group"` holding the boxes.             |
 | Slot      | `.cl-otp-slot`      | One `input` per character, one box in the row.    |
 | Separator | `.cl-otp-separator` | The hidden dash between groups, with `groupSize`. |
+| Ring      | `.cl-otp-ring`      | The focus ring that moves between boxes.          |
 
-The root carries `data-size`. Root and slots carry `data-status`, plus `data-disabled` when disabled. Each slot additionally carries the primitive's `data-active` (holds focus) and `data-filled` (holds a character).
+The root carries `data-size`. Root and slots carry `data-status`, plus `data-disabled` when disabled. Each slot additionally carries the primitive's `data-active` (holds focus) and `data-filled` (holds a character). The ring carries `data-status`, `data-visible` while a box holds focus, and `data-glide` from a key press until the next click, paste or blur, so moves glide only while typing. Browsers without CSS anchor positioning hide the ring and mark the focused box itself.
+
+`--cl-otp-ring-duration` sets how long the glide takes, and defaults to `--cl-duration-base`. Set it to `0s` to move the ring without a glide. Under `prefers-reduced-motion: reduce` the ring never glides.
+
+```css
+.cl-otp {
+  --cl-otp-ring-duration: 0s;
+}
+```

@@ -1,13 +1,12 @@
 'use client';
 
-import { useMergeRefs } from '@floating-ui/react';
 import * as stylex from '@stylexjs/stylex';
 import React from 'react';
 
 import { useSpinDelay } from '../../hooks/use-spin-delay';
+import { DirectionProvider } from '../../primitives/direction-provider';
 import type { OtpProps as PrimitiveOtpProps } from '../../primitives/otp';
 import { Otp as Primitive } from '../../primitives/otp';
-import { autoUpdate } from '../../primitives/utils/dom';
 import type { MosaicStyleProps } from '../../props';
 import { mergeStyleProps, themeProps } from '../../props';
 import { inputStyles } from '../../styles/input.styles';
@@ -33,24 +32,6 @@ export interface OtpProps
   groupSize?: number;
 }
 
-const RAPID_ENTRY_MS = 150;
-const RAPID_GLIDE_SHARE = 0.8;
-const RAPID_GLIDE_MIN_MS = 16;
-const RAPID_GLIDE_MAX_MS = 80;
-
-const subscribeNothing = () => () => undefined;
-
-function useSlotElements() {
-  const elements = React.useRef<Array<HTMLInputElement | null>>([]);
-  const refFor = React.useCallback(
-    (index: number) => (element: HTMLInputElement | null) => {
-      elements.current[index] = element;
-    },
-    [],
-  );
-  return { elements, refFor };
-}
-
 function OtpSlots({
   status,
   size,
@@ -65,46 +46,18 @@ function OtpSlots({
   firstSlotRef: React.ForwardedRef<HTMLInputElement>;
 }) {
   const { slots, disabled, activeIndex } = Primitive.useOtp();
-  const { elements, refFor } = useSlotElements();
-  const firstRef = useMergeRefs([firstSlotRef, refFor(0)]);
   const ringRef = React.useRef<HTMLSpanElement>(null);
-  const lastMove = React.useRef<{ index: number | null; at: number }>({ index: null, at: 0 });
-  const glides = React.useSyncExternalStore(
-    subscribeNothing,
-    () => true,
-    () => false,
-  );
-  React.useLayoutEffect(() => {
-    const ring = ringRef.current;
-    const slot = activeIndex === null ? null : elements.current[activeIndex];
-    if (!ring || activeIndex === null || !slot) {
-      lastMove.current = { index: null, at: 0 };
-      return;
-    }
-    const now = performance.now();
-    const previous = lastMove.current;
-    const distance = previous.index === null ? null : Math.abs(activeIndex - previous.index);
-    const elapsed = now - previous.at;
-    const rapid = distance === 1 && elapsed < RAPID_ENTRY_MS;
-    ring.toggleAttribute('data-snap', distance === null || distance > 1);
-    ring.toggleAttribute('data-rapid', rapid);
-    if (rapid) {
-      const glide = Math.min(RAPID_GLIDE_MAX_MS, Math.max(RAPID_GLIDE_MIN_MS, elapsed * RAPID_GLIDE_SHARE));
-      ring.style.setProperty('--_cl-otp-ring-duration', `${Math.round(glide)}ms`);
-    } else {
-      ring.style.removeProperty('--_cl-otp-ring-duration');
-    }
-    const place = () => {
-      ring.style.setProperty('--_cl-otp-ring-x', `${slot.offsetLeft}px`);
-      ring.style.setProperty('--_cl-otp-ring-width', `${slot.offsetWidth}px`);
-      ring.style.setProperty('--_cl-otp-ring-height', `${slot.offsetHeight}px`);
-    };
-    lastMove.current = { index: activeIndex, at: now };
-    return autoUpdate(slot, place);
-  }, [activeIndex, elements, glides]);
+  const glide = (on: boolean) => ringRef.current?.toggleAttribute('data-glide', on);
 
   return (
     <>
+      <span
+        aria-hidden
+        data-status={status}
+        data-visible={activeIndex !== null && status !== 'success' && !dimmed ? '' : undefined}
+        ref={ringRef}
+        {...mergeStyleProps(themeProps('otp-ring'), stylex.props(reset.base, styles.ring))}
+      />
       {slots.map(slot => (
         <React.Fragment key={slot.index}>
           {groupSize && slot.index > 0 && slot.index % groupSize === 0 ? (
@@ -117,8 +70,16 @@ function OtpSlots({
           ) : null}
           <Primitive.Input
             index={slot.index}
-            ref={slot.index === 0 ? firstRef : refFor(slot.index)}
+            ref={slot.index === 0 ? firstSlotRef : undefined}
             aria-invalid={status === 'error' ? true : undefined}
+            onKeyDownCapture={() => glide(true)}
+            onPointerDownCapture={() => glide(false)}
+            onPasteCapture={() => glide(false)}
+            onBlur={event => {
+              if (!event.currentTarget.parentElement?.contains(event.relatedTarget)) {
+                glide(false);
+              }
+            }}
             {...mergeStyleProps(
               themeProps('otp-slot', { status, disabled }),
               stylex.props(
@@ -126,7 +87,8 @@ function OtpSlots({
                 inputStyles.base,
                 styles.slot,
                 sizes[size],
-                glides && styles.ringed,
+                styles.anchor,
+                styles.ringed,
                 status === 'success' && styles.success,
                 dimmed && inputStyles.disabled,
               ),
@@ -134,15 +96,6 @@ function OtpSlots({
           />
         </React.Fragment>
       ))}
-      {glides ? (
-        <span
-          ref={ringRef}
-          aria-hidden
-          data-status={status}
-          data-visible={activeIndex !== null && status !== 'success' && !dimmed ? '' : undefined}
-          {...stylex.props(reset.base, styles.ring)}
-        />
-      ) : null}
     </>
   );
 }
@@ -192,28 +145,31 @@ export const Otp = React.forwardRef<HTMLInputElement, OtpProps>(function MosaicO
   }
 
   return (
-    <Primitive.Root
-      {...rest}
-      length={length}
-      disabled={disabled}
-      focusableWhenDisabled={focusableWhenDisabled}
-      required={required}
-      data-rejected={rejected ? '' : undefined}
-      id={fieldProps?.id ?? id}
-      {...mergeStyleProps(
-        themeProps('otp', { status, size, disabled, pending }),
-        stylex.props(reset.base, styles.root, styles.rejected, xstyle),
-      )}
-      aria-labelledby={fieldProps?.['aria-labelledby'] ?? ariaLabelledBy}
-      aria-describedby={fieldProps?.['aria-describedby'] ?? ariaDescribedBy}
-    >
-      <OtpSlots
-        status={status}
-        size={size}
-        groupSize={groupSize}
-        dimmed={(disabled && !focusableWhenDisabled) || slowCheck}
-        firstSlotRef={ref}
-      />
-    </Primitive.Root>
+    <DirectionProvider direction='ltr'>
+      <Primitive.Root
+        {...rest}
+        dir='ltr'
+        length={length}
+        disabled={disabled}
+        focusableWhenDisabled={focusableWhenDisabled}
+        required={required}
+        data-rejected={rejected ? '' : undefined}
+        id={fieldProps?.id ?? id}
+        {...mergeStyleProps(
+          themeProps('otp', { status, size, disabled, pending }),
+          stylex.props(reset.base, styles.root, styles.rejected, xstyle),
+        )}
+        aria-labelledby={fieldProps?.['aria-labelledby'] ?? ariaLabelledBy}
+        aria-describedby={fieldProps?.['aria-describedby'] ?? ariaDescribedBy}
+      >
+        <OtpSlots
+          status={status}
+          size={size}
+          groupSize={groupSize}
+          dimmed={(disabled && !focusableWhenDisabled) || slowCheck}
+          firstSlotRef={ref}
+        />
+      </Primitive.Root>
+    </DirectionProvider>
   );
 });

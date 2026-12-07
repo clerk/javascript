@@ -14,7 +14,7 @@ export default {
   parts: {
     Otp: {
       description:
-        'A `role="group"` of inputs. Carries `data-status`, `data-size` and `data-disabled`; each box is a `cl-otp-slot`. Centered in a centered `Card`.',
+        'A `role="group"` of inputs. Carries `data-status`, `data-size` and `data-disabled`; each box is a `cl-otp-slot`. The boxes and arrow keys stay left to right on right-to-left pages. The focus ring is `cl-otp-ring`, with `data-glide` from a key press until the next click, paste or blur; set `--cl-otp-ring-duration` to change the glide, or `0s` to turn it off. Centered in a centered `Card`.',
       slot: 'cl-otp',
       props: {
         length: { type: 'number', doc: 'The number of boxes.', default: '6' },
@@ -23,7 +23,7 @@ export default {
         onValueChange: { type: '(value: string) => void', doc: 'Called with the whole code on every change.' },
         onComplete: {
           type: '(value: string) => void',
-          doc: 'Called with the code when every box is filled, and again whenever a full code changes.',
+          doc: 'Called with the code when typing or pasting fills every box, or a full code is pasted again.',
         },
         pattern: {
           type: "'numeric' | 'alpha' | 'alphanumeric'",
