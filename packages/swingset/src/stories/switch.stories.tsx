@@ -94,10 +94,7 @@ export function WithField() {
         </Field.Content>
       </Field.Root>
       <Field.Root orientation='horizontal'>
-        <Switch
-          name='productUpdates'
-          size='sm'
-        />
+        <Switch name='productUpdates' />
         <Field.Content>
           <Field.Label>Send me product updates, feature announcements, and occasional offers by email</Field.Label>
         </Field.Content>
