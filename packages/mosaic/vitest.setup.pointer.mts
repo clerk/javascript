@@ -1,4 +1,4 @@
-import { beforeEach } from 'vitest';
+import { afterEach } from 'vitest';
 import { commands } from 'vitest/browser';
 
 declare module 'vitest/browser' {
@@ -7,6 +7,22 @@ declare module 'vitest/browser' {
   }
 }
 
-beforeEach(async () => {
+let pointerMoved = false;
+
+window.addEventListener(
+  'pointermove',
+  event => {
+    if (event.isTrusted) {
+      pointerMoved = true;
+    }
+  },
+  { capture: true },
+);
+
+afterEach(async () => {
+  if (!pointerMoved) {
+    return;
+  }
   await commands.parkPointer();
+  pointerMoved = false;
 });
