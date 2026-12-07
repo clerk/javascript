@@ -8,4 +8,4 @@ Add search filtering to `Menu`. Pass `items` to `Menu.Root` and render them with
 
 Submenus now stay open once the pointer has moved into them, and close when another item in the parent menu is hovered.
 
-A `Menu`, `Popover`, `Select` or `Combobox` placed to the left or right of its trigger can now grow to the height available on screen, instead of staying capped at the height it first opened at.
+Popups placed left or right of their trigger, such as `Menu`, `Popover`, `Select`, `Combobox`, `Autocomplete` and `Tooltip`, now grow to the available height instead of staying at the height they opened at.
