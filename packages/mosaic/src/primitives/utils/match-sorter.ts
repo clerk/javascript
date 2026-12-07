@@ -16,7 +16,7 @@ interface Searchable {
 const separator = /[\p{P}\s]/u;
 
 function toSearchable(value: string): Searchable {
-  const letters = value.normalize('NFD').replace(/\p{M}/gu, '').toLocaleUpperCase();
+  const letters = value.normalize('NFD').replace(/\p{M}/gu, '').toUpperCase();
   let text = '';
   const wordStarts = new Set<number>();
   let atWordStart = true;

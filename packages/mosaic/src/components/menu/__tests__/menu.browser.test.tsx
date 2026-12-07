@@ -170,12 +170,57 @@ describe('Menu filtering', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Assign' }));
     const input = await screen.findByRole('searchbox', { name: 'Filter members' });
     const list = screen.getByRole('menu');
+    const popup = screen.getByRole('dialog');
+    await Promise.all(popup.getAnimations().map(animation => animation.finished));
     const top = input.getBoundingClientRect().top;
 
     list.scrollTop = 200;
     await expect.poll(() => list.scrollTop).toBeGreaterThan(0);
 
     expect(input.getBoundingClientRect().top).toBe(top);
+  });
+
+  it('hides a custom Clear element while the input is empty', async () => {
+    render(
+      <MosaicProvider>
+        <Menu.Root
+          items={people}
+          itemToStringLabel={name => name}
+        >
+          <Menu.Trigger>Assign</Menu.Trigger>
+          <Menu.Popup>
+            <Menu.InputGroup>
+              <Menu.Input aria-label='Filter people' />
+              <Menu.Clear
+                aria-label='Clear search'
+                render={props => <button {...props} />}
+              />
+            </Menu.InputGroup>
+            <Menu.List>
+              <Menu.Collection>
+                {(name: string) => (
+                  <Menu.Item
+                    key={name}
+                    label={name}
+                  >
+                    <Menu.Label>{name}</Menu.Label>
+                  </Menu.Item>
+                )}
+              </Menu.Collection>
+            </Menu.List>
+          </Menu.Popup>
+        </Menu.Root>
+      </MosaicProvider>,
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Assign' }));
+    const input = await screen.findByRole('searchbox', { name: 'Filter people' });
+    const clear = screen.getByLabelText('Clear search');
+
+    expect(getComputedStyle(clear).visibility).toBe('hidden');
+
+    await userEvent.type(input, 'z');
+
+    expect(getComputedStyle(clear).visibility).toBe('visible');
   });
 });
 

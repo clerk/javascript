@@ -674,6 +674,7 @@ describe('Combobox', () => {
         'Reset password',
       ]);
       expect(screen.getByRole('option', { name: 'Settings' })).toHaveAttribute('data-active');
+      expect(input).toHaveAttribute('aria-activedescendant', screen.getByRole('option', { name: 'Settings' }).id);
     });
 
     it('discards unmatched text when there is no selection', async () => {

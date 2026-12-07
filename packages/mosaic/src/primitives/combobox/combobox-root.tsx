@@ -146,6 +146,7 @@ function ComboboxInner<Item>(props: ComboboxProps<Item>) {
   const triggerRef = useRef<HTMLButtonElement | null>(null);
   const [inputGroup, setInputGroup] = useState<HTMLElement | null>(null);
   const valuesByIndexRef = useRef<Map<number, string>>(new Map());
+  const [activeItemId, setActiveItemId] = useState<string | null>(null);
   const registerItem = useCallback((index: number) => {
     if (index === 0 && highlightFirstRef.current) {
       highlightFirstRef.current = false;
@@ -298,6 +299,7 @@ function ComboboxInner<Item>(props: ComboboxProps<Item>) {
       getReferenceProps,
       getFloatingProps,
       activeIndex,
+      activeItemId,
       selectedIndex,
       elementsRef,
       labelsRef,
@@ -329,6 +331,7 @@ function ComboboxInner<Item>(props: ComboboxProps<Item>) {
       getReferenceProps,
       getFloatingProps,
       activeIndex,
+      activeItemId,
       selectedIndex,
       inputGroup,
       setInputGroup,
@@ -350,8 +353,9 @@ function ComboboxInner<Item>(props: ComboboxProps<Item>) {
       valuesByIndexRef,
       registerSelectedIndex,
       registerItem,
+      setActiveItemId,
     }),
-    [getItemProps, handleSelect, refs, registerSelectedIndex, registerItem],
+    [getItemProps, handleSelect, refs, registerSelectedIndex, registerItem, setActiveItemId],
   );
 
   const highlightContextValue = useMemo<ComboboxHighlightContextValue>(

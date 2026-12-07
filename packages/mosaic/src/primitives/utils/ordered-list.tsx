@@ -76,26 +76,27 @@ export function useOrderedListItem({ label }: { label?: string | null } = {}) {
   const { register, unregister, indexes, elementsRef, labelsRef } = useContext(OrderedListContext);
   const [index, setIndex] = useState<number | null>(null);
   const nodeRef = useRef<HTMLElement | null>(null);
+  const [node, setNode] = useState<HTMLElement | null>(null);
 
   const ref = useCallback(
-    (node: HTMLElement | null) => {
-      nodeRef.current = node;
+    (element: HTMLElement | null) => {
+      nodeRef.current = element;
+      setNode(element);
       if (index !== null) {
-        elementsRef.current[index] = node;
-        labelsRef.current[index] = label === undefined ? (node?.textContent ?? null) : label;
+        elementsRef.current[index] = element;
+        labelsRef.current[index] = label === undefined ? (element?.textContent ?? null) : label;
       }
     },
     [index, elementsRef, labelsRef, label],
   );
 
   useLayoutEffect(() => {
-    const node = nodeRef.current;
     if (node === null) {
       return undefined;
     }
     register(node);
     return () => unregister(node);
-  }, [register, unregister]);
+  }, [node, register, unregister]);
 
   useLayoutEffect(() => {
     const next = nodeRef.current === null ? undefined : indexes.get(nodeRef.current);

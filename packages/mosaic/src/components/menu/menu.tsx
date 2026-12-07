@@ -448,7 +448,7 @@ export const MenuClear = React.forwardRef<HTMLButtonElement, MenuClearProps>(fun
           />
         ))
       }
-      {...mergeStyleProps(themeProps('menu-clear'), stylex.props(xstyle), rest)}
+      {...mergeStyleProps(themeProps('menu-clear'), stylex.props(slots.search.clearEmpty, xstyle), rest)}
     >
       {children ?? <Icon glyph={X} />}
     </Primitive.Clear>

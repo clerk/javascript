@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { matchSorter } from './match-sorter';
 
@@ -75,5 +75,21 @@ describe('matchSorter', () => {
 
   it('matches any key', () => {
     expect(matchSorter(countries, '+44', keys).map(country => country.name)).toEqual(['United Kingdom']);
+  });
+});
+
+describe('matchSorter in a Turkish runtime', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('ignores case the same way whatever the default locale', () => {
+    const upper = String.prototype.toLocaleUpperCase;
+    vi.spyOn(String.prototype, 'toLocaleUpperCase').mockImplementation(function (this: string, locales) {
+      return upper.call(this, locales ?? 'tr');
+    });
+
+    expect(matchSorter(['EDIT', 'Edit'], 'edit', byName)).toEqual(['EDIT', 'Edit']);
+    expect(matchSorter(['Edit'], 'EDIT', byName)).toEqual(['Edit']);
   });
 });

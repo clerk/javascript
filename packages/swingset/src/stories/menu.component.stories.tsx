@@ -12,6 +12,8 @@ import { UserCircle } from '@clerk/mosaic/icons/glyphs/user-circle';
 import { X } from '@clerk/mosaic/icons/glyphs/x';
 import { useState } from 'react';
 
+import { useChaosFixture } from '@/components/ChaosProvider';
+import { chaosCompany, chaosName } from '@/lib/chaos';
 import type { StoryMeta } from '@/lib/types';
 
 // Exposes this file's own source (via the `?raw` webpack rule) so each `<Story>` example
@@ -351,12 +353,17 @@ const members = [
   'Mary Zhong',
 ];
 
+function useMembers() {
+  return useChaosFixture(members, () => Array.from({ length: 60 }, (_, index) => chaosName(index)));
+}
+
 export function Filtering() {
-  const [assignee, setAssignee] = useState('Colin Sidoti');
+  const people = useMembers();
+  const [assignee, setAssignee] = useState(people[0]);
 
   return (
     <Menu.Root
-      items={members}
+      items={people}
       itemToStringLabel={name => name}
     >
       <Menu.Trigger>Assign to {assignee}</Menu.Trigger>
@@ -447,8 +454,13 @@ export function FilteringActions() {
 
 const teams = ['Design', 'Engineering', 'Marketing', 'Sales', 'Support'];
 
+function useTeams() {
+  return useChaosFixture(teams, () => Array.from({ length: 60 }, (_, index) => chaosCompany(index)));
+}
+
 export function FilteringSubmenu() {
-  const [assignee, setAssignee] = useState('Colin Sidoti');
+  const people = useMembers();
+  const [assignee, setAssignee] = useState(people[0]);
 
   return (
     <Menu.Root>
@@ -458,7 +470,7 @@ export function FilteringSubmenu() {
           <Menu.Label>Rename</Menu.Label>
         </Menu.Item>
         <Menu.Root
-          items={members}
+          items={people}
           itemToStringLabel={name => name}
         >
           <Menu.Trigger>Assign to {assignee}</Menu.Trigger>
@@ -503,10 +515,12 @@ export function FilteringSubmenu() {
 }
 
 export function FilteringOnHover() {
+  const teamNames = useTeams();
+
   return (
     <Menu.Root
       openOnHover
-      items={teams}
+      items={teamNames}
       itemToStringLabel={team => team}
     >
       <Menu.Trigger>Move to team</Menu.Trigger>

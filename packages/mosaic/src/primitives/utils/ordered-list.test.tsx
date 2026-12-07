@@ -135,6 +135,52 @@ describe('OrderedList', () => {
     expect(names(elementsRef.current)).toEqual(['Apple', 'Banana', 'Cherry']);
   });
 
+  it('follows an item whose element is replaced, then moves', () => {
+    const elementsRef: React.MutableRefObject<Array<HTMLElement | null>> = { current: [] };
+    const labelsRef: React.MutableRefObject<Array<string | null>> = { current: [] };
+    function Swappable({ name, asSpan }: { name: string; asSpan: boolean }) {
+      const { ref, index } = useOrderedListItem();
+      return asSpan ? (
+        <span
+          ref={ref}
+          data-testid={name}
+          data-index={index}
+        >
+          {name}
+        </span>
+      ) : (
+        <div
+          ref={ref}
+          data-testid={name}
+          data-index={index}
+        >
+          {name}
+        </div>
+      );
+    }
+    const ui = (order: readonly string[], spanned: string | null) => (
+      <OrderedList
+        elementsRef={elementsRef}
+        labelsRef={labelsRef}
+      >
+        {order.map(name => (
+          <Swappable
+            key={name}
+            name={name}
+            asSpan={name === spanned}
+          />
+        ))}
+      </OrderedList>
+    );
+    const { rerender } = render(ui(['Apple', 'Banana', 'Cherry'], null));
+
+    rerender(ui(['Apple', 'Banana', 'Cherry'], 'Apple'));
+    rerender(ui(['Banana', 'Cherry', 'Apple'], 'Apple'));
+
+    expect([indexOf('Banana'), indexOf('Cherry'), indexOf('Apple')]).toEqual(['0', '1', '2']);
+    expect(names(elementsRef.current)).toEqual(['Banana', 'Cherry', 'Apple']);
+  });
+
   it('stores the label it is given in place of the text, including null', () => {
     const { labelsRef } = setup([
       { name: 'Apple', label: 'Fruit' },

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useId } from 'react';
+import React, { useEffect, useId, useLayoutEffect } from 'react';
 
 import { type ComponentProps, type DefaultProps, isHTMLElement, mergeProps, useRender } from '../utils';
 import { useOrderedListItem } from '../utils/ordered-list';
@@ -38,11 +38,19 @@ interface ComboboxItemBodyProps extends ComboboxItemProps {
 
 const ComboboxItemBody = React.memo(function ComboboxItemBody(bodyProps: ComboboxItemBodyProps) {
   const { forwardedRef: ref, listItemRef: itemRef, index, isActive, isSelected, ...props } = bodyProps;
-  const { render, value, label, disabled, ...otherProps } = props;
-  const { getItemProps, handleSelect, valuesByIndexRef, registerSelectedIndex, registerItem, refs } =
+  const { render, value, label, disabled, id: idProp, ...otherProps } = props;
+  const { getItemProps, handleSelect, valuesByIndexRef, registerSelectedIndex, registerItem, refs, setActiveItemId } =
     useComboboxItemsContext();
 
-  const id = useId();
+  const generatedId = useId();
+  const id = idProp ?? generatedId;
+  useLayoutEffect(() => {
+    if (!isActive) {
+      return;
+    }
+    setActiveItemId(id);
+    return () => setActiveItemId(null);
+  }, [isActive, id, setActiveItemId]);
   const displayLabel = label ?? value;
 
   useEffect(() => {

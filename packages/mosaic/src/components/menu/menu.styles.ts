@@ -195,8 +195,10 @@ export const search = stylex.create({
         ':not([data-disabled]):hover': colorVars['--cl-color-foreground'],
       },
     },
-    visibility: { default: null, ':where([data-empty])': 'hidden' },
     width: space['5.5'],
+  },
+  clearEmpty: {
+    visibility: { default: null, ':where([data-empty])': 'hidden' },
   },
 });
 
