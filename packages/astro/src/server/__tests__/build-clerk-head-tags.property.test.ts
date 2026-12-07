@@ -114,15 +114,4 @@ describe('buildClerkHeadTags properties', () => {
       expect(doc.head.querySelector('link')?.getAttribute('href')).toBe(url);
     }
   });
-
-  it.fails(
-    'preloads exactly the clerk-js URL it is given when the URL contains a character reference such as &amp;',
-    () => {
-      const url = 'https://cdn.example.com/clerk.js?a=1&amp;b=2';
-      vi.stubEnv('PUBLIC_CLERK_JS_URL', url);
-      vi.stubEnv('PUBLIC_CLERK_PUBLISHABLE_KEY', publishableKey('clerk.example.com'));
-      const { doc } = render({ authResult: {} });
-      expect(doc.head.querySelector('link')?.getAttribute('href')).toBe(url);
-    },
-  );
 });

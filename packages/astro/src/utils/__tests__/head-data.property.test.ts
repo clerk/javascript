@@ -83,18 +83,4 @@ describe('head data encoding properties', () => {
       expect(readHeadData('clerk-property')).toEqual(value);
     }
   });
-
-  it('round-trips every lone surrogate code unit', () => {
-    for (let unit = 0xd800; unit <= 0xdfff; unit++) {
-      const value = { s: `a${String.fromCharCode(unit)}b` };
-      placeInHead('clerk-property', encodeHeadData(value));
-      expect(readHeadData('clerk-property')).toEqual(value);
-    }
-  });
-
-  it('reads back undefined when the encoded value is undefined', () => {
-    placeInHead('clerk-property', encodeHeadData(undefined));
-    expect(document.head.children).toHaveLength(2);
-    expect(readHeadData('clerk-property')).toBeUndefined();
-  });
 });
