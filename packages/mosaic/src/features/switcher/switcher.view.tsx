@@ -1012,7 +1012,8 @@ export interface SwitcherTriggerOptions {
   /**
    * Carries the active organization's plan beside the label. Part of the label, so it needs
    * `showTriggerLabel`: a plan badge with nothing to qualify says nothing.
-   * A function receives the displayed user or organization ID and returns a badge with string `id` and `label` properties.
+   * A function receives the active organization's ID where the surface shows one, including behind the account
+   * with `modePriority='user'`, and the user's ID otherwise. It returns a badge with string `id` and `label` properties.
    * The badge uses `id` for `data-badge-id` and `label` for its text.
    * The badge is hidden for a null result, while pending, or if the function fails.
    *

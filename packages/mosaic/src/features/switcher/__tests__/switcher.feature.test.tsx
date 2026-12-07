@@ -1567,6 +1567,20 @@ describe('Switcher', () => {
       expect(trigger().querySelector('.cl-switcher-trigger-description')).toBeNull();
       expect(trigger().querySelector('.cl-switcher-avatar-badge')).toBeNull();
     });
+
+    it.each(['full', 'condensed'] as const)(
+      "shows the active organization's badge beside the account on a %s trigger",
+      async triggerVariant => {
+        const triggerBadge = vi.fn(({ kind, id }: { kind: string; id: string }) =>
+          Promise.resolve({ id: 'pro', label: `${kind}:${id}` }),
+        );
+        await renderSwitcher({ modePriority: 'user', triggerVariant, triggerBadge });
+
+        await waitFor(() => expect(within(trigger()).getByText('organization:org_1')).toBeInTheDocument());
+        expect(triggerBadge).toHaveBeenCalledWith({ kind: 'organization', id: 'org_1' });
+        expect(trigger().querySelector('.cl-switcher-trigger-label')).toHaveTextContent('Alice Smith');
+      },
+    );
   });
 });
 
