@@ -87,7 +87,7 @@ export interface SignUpRouteFacts {
   isCompletingReturn: boolean;
 }
 
-function allowedRoute(route: SignUpRoute, step: SignUpNextStep, { hasEmailLink }: SignUpRouteFacts): boolean {
+export function allowedRoute(route: SignUpRoute, step: SignUpNextStep, { hasEmailLink }: SignUpRouteFacts): boolean {
   if (route === 'start' || route === 'wallets' || step.type === 'complete' || step.type === 'transfer') {
     return true;
   }
