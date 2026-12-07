@@ -12,6 +12,7 @@ import {
   emailField,
   enterCode,
   environment,
+  PASSWORD,
   passwordField,
   renderSignUp,
   submitStart,
@@ -109,6 +110,37 @@ describe('going back from the code screen', () => {
       expect(await screen.findByRole('heading', { name: 'Create your account' })).toBeInTheDocument();
       expect(emailField()).toHaveValue(EMAIL);
       expect(passwordField()).toHaveValue('');
+    },
+  );
+});
+
+describe('going back after the email code', () => {
+  const emailThenPhone = () =>
+    environment({
+      attributes: {
+        phone_number: { enabled: true, required: true, verifications: ['phone_code'], verify_at_sign_up: true },
+      },
+    });
+
+  it.each(URL_MODES)(
+    'shows the form, not the finished email code, with no new history entry, in $routing routing',
+    async ({ page, props }) => {
+      visitWithQuery(page);
+      const { user } = await renderSignUp({ environment: emailThenPhone() }, props);
+      await user.type(await screen.findByRole('textbox', { name: 'Email address' }), EMAIL);
+      await user.type(screen.getByRole('textbox', { name: 'Phone number' }), '5555550123');
+      await user.type(passwordField(), PASSWORD);
+      await user.click(screen.getByRole('button', { name: 'Continue' }));
+      await codeSent();
+      const entries = window.history.length;
+
+      await enterCode(user);
+      expect(await screen.findByRole('heading', { name: 'Verify your phone' })).toBeInTheDocument();
+      expect(window.history.length).toBe(entries);
+
+      act(() => window.history.back());
+
+      expect(await screen.findByRole('heading', { name: 'Create your account' })).toBeInTheDocument();
     },
   );
 });
