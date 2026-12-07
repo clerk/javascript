@@ -11,7 +11,7 @@ import {
   space,
   typeScaleVars,
 } from '../../tokens.stylex';
-import { tableEmptyMarker, tableStateMarker } from './table.markers.stylex';
+import { tableStateMarker } from './table.markers.stylex';
 
 const surface = 'var(--_cl-table-surface)';
 const tint = 'var(--_cl-table-row-tint)';
@@ -41,8 +41,7 @@ export const styles = stylex.create({
   viewport: {
     '--_cl-scroll-area-fade-end': { default: null, ':has([data-sticky="end"])': '0px' },
     '--_cl-scroll-area-fade-start': { default: null, ':has([data-sticky="start"])': '0px' },
-    // eslint-disable-next-line @stylexjs/no-lookahead-selectors -- every browser this package builds for supports `:has()`; an older one centers the empty state across the full table width.
-    containerType: { default: null, [stylex.when.descendant(':where(*)', tableEmptyMarker)]: 'inline-size' },
+    containerType: { default: null, ':has(.cl-table-empty)': 'inline-size' },
     overscrollBehaviorX: 'none',
   },
   table: {
