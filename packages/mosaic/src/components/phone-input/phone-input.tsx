@@ -12,6 +12,7 @@ import { fill } from '../../localization/messages';
 import { Button } from '../../primitives/button';
 import { Combobox as HeadlessCombobox } from '../../primitives/combobox';
 import { useFormattedInput } from '../../primitives/hooks';
+import { matchSorter } from '../../primitives/utils';
 import type { MosaicElementProps } from '../../props';
 import { mergeStyleProps, themeProps } from '../../props';
 import { focusOutline } from '../../styles/focus-outline.styles';
@@ -138,13 +139,10 @@ export const PhoneInput = React.forwardRef<HTMLInputElement, PhoneInputProps>(fu
     }
   }, [countryProp, valueProp]);
 
-  const filteredCountries = React.useMemo(() => {
-    const normalizedQuery = query.trim().toLowerCase();
-    if (!normalizedQuery) {
-      return countries;
-    }
-    return countries.filter(item => `${item.name} ${item.iso} +${item.code}`.toLowerCase().includes(normalizedQuery));
-  }, [query]);
+  const filteredCountries = React.useMemo(
+    () => matchSorter(countries, query, country => [country.name, country.iso, `+${country.code}`]),
+    [query],
+  );
 
   const setValue = React.useCallback(
     (nextValue: string) => {

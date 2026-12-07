@@ -23,6 +23,7 @@ import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } fro
 import { useControllableState } from '../hooks/use-controllable-state';
 import { useTransition } from '../hooks/use-transition';
 import { cssVars } from '../utils/css-vars';
+import { matchSorter } from '../utils/match-sorter';
 import {
   ComboboxContext,
   type ComboboxContextValue,
@@ -36,11 +37,14 @@ interface ComboboxItemsProps<Item> {
   /** Every item. `Collection` renders the ones that match the search and `Empty` shows when none do. */
   items: readonly Item[];
   itemToStringLabel: (item: Item) => string;
+  /** The items `Collection` renders, in order, in place of the root's own matching. */
+  filteredItems?: readonly Item[];
 }
 
 interface ComboboxNoItemsProps {
   items?: undefined;
   itemToStringLabel?: undefined;
+  filteredItems?: undefined;
 }
 
 export type ComboboxProps<Item = unknown> = ComboboxBaseProps & (ComboboxItemsProps<Item> | ComboboxNoItemsProps);
@@ -127,14 +131,13 @@ function ComboboxInner<Item>(props: ComboboxProps<Item>) {
   // eslint-disable-next-line react/refs -- This ref holds an imperative resource or the latest callback outside React state.
   const selectedLabel = selectedValue === null ? '' : (labelsByValueRef.current.get(selectedValue) ?? selectedValue);
   const filterQuery = !queryChanged && inputValue === selectedLabel ? '' : inputValue;
-  const { items, itemToStringLabel } = props;
+  const { items, itemToStringLabel, filteredItems: filteredItemsProp } = props;
   const filteredItems = useMemo(() => {
     if (!items) {
       return [];
     }
-    const query = filterQuery.trim().toLocaleLowerCase();
-    return query ? items.filter(item => itemToStringLabel(item).toLocaleLowerCase().includes(query)) : items;
-  }, [items, itemToStringLabel, filterQuery]);
+    return filteredItemsProp ?? matchSorter(items, filterQuery, item => [itemToStringLabel(item)]);
+  }, [items, itemToStringLabel, filteredItemsProp, filterQuery]);
 
   const elementsRef = useRef<Array<HTMLElement | null>>([]);
   const labelsRef = useRef<Array<string | null>>([]);
@@ -143,6 +146,7 @@ function ComboboxInner<Item>(props: ComboboxProps<Item>) {
   const triggerRef = useRef<HTMLButtonElement | null>(null);
   const [inputGroup, setInputGroup] = useState<HTMLElement | null>(null);
   const valuesByIndexRef = useRef<Map<number, string>>(new Map());
+  const [activeItemId, setActiveItemId] = useState<string | null>(null);
   const registerItem = useCallback((index: number) => {
     if (index === 0 && highlightFirstRef.current) {
       highlightFirstRef.current = false;
@@ -295,6 +299,7 @@ function ComboboxInner<Item>(props: ComboboxProps<Item>) {
       getReferenceProps,
       getFloatingProps,
       activeIndex,
+      activeItemId,
       selectedIndex,
       elementsRef,
       labelsRef,
@@ -326,6 +331,7 @@ function ComboboxInner<Item>(props: ComboboxProps<Item>) {
       getReferenceProps,
       getFloatingProps,
       activeIndex,
+      activeItemId,
       selectedIndex,
       inputGroup,
       setInputGroup,
@@ -347,8 +353,9 @@ function ComboboxInner<Item>(props: ComboboxProps<Item>) {
       valuesByIndexRef,
       registerSelectedIndex,
       registerItem,
+      setActiveItemId,
     }),
-    [getItemProps, handleSelect, refs, registerSelectedIndex, registerItem],
+    [getItemProps, handleSelect, refs, registerSelectedIndex, registerItem, setActiveItemId],
   );
 
   const highlightContextValue = useMemo<ComboboxHighlightContextValue>(

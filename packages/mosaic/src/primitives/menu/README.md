@@ -87,6 +87,44 @@ Nest a `<Menu.Root>` inside a parent `<Menu.Root>` — the nested trigger automa
 </Menu.RadioGroup>
 ```
 
+### Filtering
+
+Pass `items` and `itemToStringLabel` to `Menu.Root`, add `Menu.Input`, and render the items through `Menu.Collection` inside `Menu.List`. Only `items` are filtered, the same way `Combobox` filters its `items`. Separators hide while the query has text.
+
+```tsx
+<Menu.Root
+  items={actions}
+  itemToStringLabel={action => action.label}
+>
+  <Menu.Trigger>Actions</Menu.Trigger>
+  <Menu.Positioner>
+    <Menu.Popup>
+      <Menu.Input aria-label='Filter actions' />
+      <Menu.Clear />
+      <Menu.Empty>No actions found</Menu.Empty>
+      <Menu.List>
+        <Menu.Collection>
+          {(action: Action) => (
+            <Menu.Item
+              key={action.id}
+              label={action.label}
+            >
+              {action.label}
+            </Menu.Item>
+          )}
+        </Menu.Collection>
+      </Menu.List>
+    </Menu.Popup>
+  </Menu.Positioner>
+</Menu.Root>
+```
+
+- While `Menu.Input` is mounted, focus stays in the input and the arrow keys move a virtual highlight (`aria-activedescendant`). Typeahead is off.
+- A press or keyboard open focuses the input. A hover open leaves focus where it was.
+- Matches come best first: the whole label, then its start, then the start of a word, then anywhere. Case, accents and punctuation are ignored. Each change highlights the best match.
+- Pass `filteredItems` to render your own matches, in your order, instead.
+- The query resets to `''` once the close animation finishes.
+
 ### Controlled
 
 ```tsx
@@ -116,6 +154,11 @@ const [open, setOpen] = useState(false);
 | `Menu.CheckboxItemIndicator` | `<span>`        | Rendered while its checkbox item is checked |
 | `Menu.RadioItemIndicator`    | `<span>`        | Rendered while its radio item is checked    |
 | `Menu.Separator`             | `<div>`         | Visual divider between items                |
+| `Menu.Input`                 | `<input>`       | Searches the root `items`                   |
+| `Menu.List`                  | `<div>`         | Holds the items when the menu has an input  |
+| `Menu.Collection`            | —               | Renders the matching `items`, best first    |
+| `Menu.Empty`                 | `<div>`         | Shows its children when nothing matches     |
+| `Menu.Clear`                 | `<button>`      | Empties the input, shown while it has text  |
 | `Menu.Arrow`                 | `<svg>`         | Optional floating arrow                     |
 
 ## Props
@@ -130,6 +173,17 @@ const [open, setOpen] = useState(false);
 | `placement`    | `Placement`               | `"bottom-start"` (root), `"right-start"` (nested) | Floating UI placement              |
 | `sideOffset`   | `number`                  | `4` (root), `0` (nested)                          | Gap between trigger and popup (px) |
 | `openOnHover`  | `boolean`                 | `false`                                           | Open when a mouse rests on trigger |
+
+Filtering props, used with `Menu.Input`:
+
+| Prop                 | Type                      | Default | Description                                   |
+| -------------------- | ------------------------- | ------- | --------------------------------------------- |
+| `items`              | `readonly Item[]`         | —       | Every item; `Menu.Collection` renders matches |
+| `itemToStringLabel`  | `(item: Item) => string`  | —       | The label an item is searched by              |
+| `filteredItems`      | `readonly Item[]`         | —       | Rendered in place of the built-in matching    |
+| `inputValue`         | `string`                  | —       | Controlled query                              |
+| `defaultInputValue`  | `string`                  | `''`    | Initial query (uncontrolled)                  |
+| `onInputValueChange` | `(value: string) => void` | —       | Called when the query changes or resets       |
 
 ### `Menu.Item`
 
@@ -168,7 +222,13 @@ Takes every `Menu.Item` prop plus a required `value: string`, with `closeOnClick
 | ------------- | --------- | ------- | ----------------------------------------------------------- |
 | `keepMounted` | `boolean` | `false` | Keep it in the DOM while unchecked, marked `data-unchecked` |
 
-### `Menu.Trigger`, `Menu.Positioner`, `Menu.Popup`, `Menu.Separator`
+### `Menu.Clear`
+
+| Prop          | Type      | Default | Description                                                      |
+| ------------- | --------- | ------- | ---------------------------------------------------------------- |
+| `keepMounted` | `boolean` | `false` | Keep it in the DOM while the input is empty, marked `data-empty` |
+
+### `Menu.Trigger`, `Menu.Positioner`, `Menu.Popup`, `Menu.Separator`, `Menu.Input`, `Menu.List`, `Menu.Empty`
 
 No additional props beyond standard HTML attributes and the `render` prop.
 
@@ -188,6 +248,19 @@ Accepts all `FloatingArrow` props and forwards `ref`. `context` is injected auto
 | `Escape`          | Close the current menu level           |
 | Type a character  | Jump to matching item (typeahead)      |
 
+With `Menu.Input`, focus stays in the input:
+
+| Key                     | Action                                                                       |
+| ----------------------- | ---------------------------------------------------------------------------- |
+| `ArrowDown` / `ArrowUp` | Move the highlight                                                           |
+| `Enter`                 | Activate the highlighted item; nothing when none is highlighted              |
+| `Space`                 | Activate the highlighted item while the input is empty, else type a space    |
+| `Home` / `End`          | Jump to the first or last item while the input is empty; else move the caret |
+| `ArrowRight`            | Open the highlighted submenu when the caret is at the end                    |
+| `ArrowLeft`             | Close a submenu when the caret is at the start                               |
+| `Shift+Tab`             | Close the menu and return focus to the trigger                               |
+| `Escape`                | Close the menu                                                               |
+
 ## Data Attributes
 
 | Attribute                         | Applies To                           | Description             |
@@ -197,6 +270,7 @@ Accepts all `FloatingArrow` props and forwards `ref`. `context` is injected auto
 | `data-disabled`                   | Item                                 | Disabled item           |
 | `data-checked` / `data-unchecked` | Checkbox item, radio item, indicator | Checked state           |
 | `data-side`                       | Positioner, Arrow                    | Resolved placement side |
+| `data-empty`                      | Clear                                | The input has no text   |
 
 ## Open on Hover
 
@@ -228,3 +302,4 @@ Accepts all `FloatingArrow` props and forwards `ref`. `context` is injected auto
 - Separator: `role="separator"`
 - Trigger: `aria-expanded`, `aria-haspopup="menu"`, `aria-controls`
 - Nested trigger: `role="menuitem"` (instead of button)
+- With `Menu.Input`: the popup is `role="dialog"` labelled by the trigger, the trigger has `aria-haspopup="dialog"`, the input is `role="searchbox"` with `aria-controls` on `Menu.List` (`role="menu"`) and `aria-activedescendant` on the highlighted item, and `Menu.Empty` is `role="status"` with `aria-live="polite"`

@@ -1,6 +1,15 @@
 import * as stylex from '@stylexjs/stylex';
 
-import { colorVars, durationVars, easingVars, radiusVars, shadowVars, space } from '../../tokens.stylex';
+import {
+  colorVars,
+  durationVars,
+  easingVars,
+  fontFamilyVars,
+  radiusVars,
+  shadowVars,
+  space,
+  typeScaleVars,
+} from '../../tokens.stylex';
 import { menuIndicatorScope } from './menu.markers.stylex';
 
 const popupRadius = radiusVars['--cl-radius-xl'];
@@ -112,6 +121,97 @@ export const radioGroup = stylex.create({
     gap: space['0.5'],
     display: 'flex',
     flexDirection: 'column',
+  },
+});
+
+export const filteringViewport = stylex.create({
+  base: {
+    overflow: 'hidden',
+    display: 'flex',
+    flexDirection: 'column',
+    flexGrow: 1,
+    minHeight: 0,
+  },
+});
+
+export const list = stylex.create({
+  base: {
+    padding: inset,
+    gap: space['0.5'],
+    display: 'flex',
+    flexDirection: 'column',
+  },
+});
+
+export const search = stylex.create({
+  row: {
+    gap: space['2'],
+    alignItems: 'center',
+    borderBlockEndColor: colorVars['--cl-color-border-subtle'],
+    borderBlockEndStyle: 'solid',
+    borderBlockEndWidth: '1px',
+    display: 'flex',
+    flexShrink: 0,
+    paddingInlineEnd: space['2'],
+    paddingInlineStart: space['3'],
+    height: space['9'],
+  },
+  icon: {
+    alignItems: 'center',
+    aspectRatio: '1/1',
+    display: 'flex',
+    flexShrink: 0,
+    justifyContent: 'center',
+    width: space['5'],
+  },
+  input: {
+    borderRadius: 0,
+    outline: {
+      default: 'none',
+      '@media (forced-colors: active)': {
+        default: null,
+        ':focus-visible': '2px solid CanvasText',
+      },
+    },
+    paddingInline: 0,
+    outlineOffset: {
+      default: null,
+      '@media (forced-colors: active)': {
+        default: null,
+        ':focus-visible': '2px',
+      },
+    },
+    height: space['6'],
+    '::placeholder': {
+      color: colorVars['--cl-color-foreground-secondary'],
+    },
+  },
+  clear: {
+    backgroundColor: 'transparent',
+    color: {
+      default: colorVars['--cl-color-input-placeholder'],
+      '@media (hover: hover)': {
+        default: null,
+        ':not([data-disabled]):hover': colorVars['--cl-color-foreground'],
+      },
+    },
+    width: space['5.5'],
+  },
+  clearEmpty: {
+    visibility: { default: null, ':where([data-empty])': 'hidden' },
+  },
+});
+
+export const empty = stylex.create({
+  base: {
+    paddingBlock: { default: space['4'], ':empty': 0 },
+    paddingInline: { default: space['3'], ':empty': 0 },
+    color: colorVars['--cl-color-foreground-secondary'],
+    fontFamily: fontFamilyVars['--cl-font-family-sans'],
+    fontSize: typeScaleVars['--cl-text-sm-size'],
+    lineHeight: typeScaleVars['--cl-text-sm-leading'],
+    position: { default: null, ':empty': 'absolute' },
+    textAlign: 'center',
   },
 });
 

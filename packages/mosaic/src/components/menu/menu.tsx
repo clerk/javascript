@@ -6,9 +6,12 @@ import React from 'react';
 
 import { Checkmark } from '../../icons/glyphs/checkmark';
 import { EllipsisHorizontal } from '../../icons/glyphs/ellipsis-horizontal';
+import { MagnifyingGlass } from '../../icons/glyphs/magnifying-glass';
+import { X } from '../../icons/glyphs/x';
 import type {
   MenuCheckboxItemIndicatorProps as PrimitiveMenuCheckboxItemIndicatorProps,
   MenuCheckboxItemProps as PrimitiveMenuCheckboxItemProps,
+  MenuCollectionProps,
   MenuItemProps as PrimitiveMenuItemProps,
   MenuPopupProps as PrimitiveMenuPopupProps,
   MenuPortalProps,
@@ -19,6 +22,7 @@ import type {
   MenuSeparatorProps as PrimitiveMenuSeparatorProps,
 } from '../../primitives/menu';
 import { Menu as Primitive } from '../../primitives/menu';
+import { useMenuContext } from '../../primitives/menu/menu-context';
 import { useRender } from '../../primitives/utils';
 import type { MosaicComponentProps, MosaicStyleProps } from '../../props';
 import { mergeStyleProps, themeProps } from '../../props';
@@ -29,12 +33,13 @@ import { truncationStyles } from '../../styles/typography.styles';
 import { Button } from '../button';
 import { CheckboxContext } from '../checkbox/checkbox.context';
 import { Icon } from '../icon';
+import { sizes as inputSizes, styles as inputStyles } from '../input/input.styles';
 import { RadioContext } from '../radio/radio.context';
 import { scrollAreaRoot, scrollAreaViewport } from '../scroll-area';
 import { menuIndicatorScope } from './menu.markers.stylex';
 import * as slots from './menu.styles';
 
-export type { MenuProps };
+export type { MenuCollectionProps, MenuProps };
 
 export type MenuTriggerProps = MosaicComponentProps<'button'> & {
   /**
@@ -91,6 +96,8 @@ export const MenuPopup = React.forwardRef<HTMLDivElement, MenuPopupProps>(functi
   { portalRoot, xstyle, children, ...rest },
   ref,
 ) {
+  const { hasInput } = useMenuContext();
+
   return (
     <Primitive.Portal root={portalRoot}>
       <Primitive.Positioner
@@ -107,7 +114,10 @@ export const MenuPopup = React.forwardRef<HTMLDivElement, MenuPopupProps>(functi
           <div
             {...mergeStyleProps(
               themeProps('menu-viewport'),
-              stylex.props(reset.base, ...scrollAreaViewport(), slots.viewport.base),
+              stylex.props(
+                reset.base,
+                ...(hasInput ? [slots.filteringViewport.base] : [...scrollAreaViewport(), slots.viewport.base]),
+              ),
             )}
           >
             {children}
@@ -371,7 +381,117 @@ export const MenuSeparator = React.forwardRef<HTMLDivElement, MenuSeparatorProps
   );
 });
 
+export type MenuInputGroupProps = MosaicComponentProps<'label'>;
+
+/**
+ * The full-width search row above the items: a search icon, then `Menu.Input` and `Menu.Clear`.
+ * A `label`, so pressing the icon focuses the input.
+ */
+export const MenuInputGroup = React.forwardRef<HTMLLabelElement, MenuInputGroupProps>(function MosaicMenuInputGroup(
+  { render, xstyle, children, ...rest },
+  ref,
+) {
+  return useRender({
+    defaultTagName: 'label',
+    render,
+    ref,
+    props: mergeStyleProps(themeProps('menu-input-group'), stylex.props(reset.base, slots.search.row, xstyle), {
+      ...rest,
+      children: (
+        <>
+          <span {...stylex.props(reset.base, slots.search.icon)}>
+            <Icon glyph={MagnifyingGlass} />
+          </span>
+          {children}
+        </>
+      ),
+    }),
+  });
+});
+
+export type MenuInputProps = Omit<MosaicComponentProps<'input'>, 'value' | 'defaultValue'>;
+
+/** Searches the root's `items` as the user types. Name it with `aria-label`. */
+export const MenuInput = React.forwardRef<HTMLInputElement, MenuInputProps>(function MosaicMenuInput(
+  { xstyle, ...rest },
+  ref,
+) {
+  return (
+    <Primitive.Input
+      ref={ref}
+      {...mergeStyleProps(
+        themeProps('menu-input'),
+        stylex.props(reset.base, inputStyles.base, inputSizes.md, inputStyles.ghost, slots.search.input, xstyle),
+        rest,
+      )}
+    />
+  );
+});
+
+export type MenuClearProps = MosaicComponentProps<'button'>;
+
+/** Clears `Menu.Input`. Stays mounted and hidden while empty, so the menu keeps its width. Has the default `aria-label` 'Clear'; pass a translated one. */
+export const MenuClear = React.forwardRef<HTMLButtonElement, MenuClearProps>(function MosaicMenuClear(
+  { xstyle, render, children, ...rest },
+  ref,
+) {
+  return (
+    <Primitive.Clear
+      ref={ref}
+      keepMounted
+      render={
+        render ??
+        (props => (
+          <Button
+            xstyle={slots.search.clear}
+            {...props}
+          />
+        ))
+      }
+      {...mergeStyleProps(themeProps('menu-clear'), stylex.props(slots.search.clearEmpty, xstyle), rest)}
+    >
+      {children ?? <Icon glyph={X} />}
+    </Primitive.Clear>
+  );
+});
+
+export type MenuListProps = MosaicComponentProps<'div'>;
+
+/** Holds the items when the menu has a `Menu.Input`. */
+export const MenuList = React.forwardRef<HTMLDivElement, MenuListProps>(function MosaicMenuList(
+  { xstyle, ...rest },
+  ref,
+) {
+  return (
+    <Primitive.List
+      ref={ref}
+      {...mergeStyleProps(
+        themeProps('menu-list'),
+        stylex.props(reset.base, ...scrollAreaViewport(), slots.list.base, xstyle),
+        rest,
+      )}
+    />
+  );
+});
+
+export type MenuEmptyProps = MosaicComponentProps<'div'>;
+
+/** Shows its children when no item matches the query. Keep it mounted, so screen readers announce the change. */
+export const MenuEmpty = React.forwardRef<HTMLDivElement, MenuEmptyProps>(function MosaicMenuEmpty(
+  { xstyle, ...rest },
+  ref,
+) {
+  return (
+    <Primitive.Empty
+      ref={ref}
+      {...mergeStyleProps(themeProps('menu-empty'), stylex.props(reset.base, slots.empty.base, xstyle), rest)}
+    />
+  );
+});
+
 // Renders no element of its own; re-exported unchanged so the state provider sits
 // alongside the styled parts.
 const MenuRoot = Primitive.Root;
 export { MenuRoot };
+
+export const MenuCollection = Primitive.Collection;

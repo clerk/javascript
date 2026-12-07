@@ -1,8 +1,13 @@
 import type { ComponentDoc } from '../../docs-schema';
 import type { MenuArrowProps } from './menu-arrow';
 import type { MenuCheckboxItemProps } from './menu-checkbox-item';
+import type { MenuClearProps } from './menu-clear';
+import type { MenuCollectionProps } from './menu-collection';
+import type { MenuEmptyProps } from './menu-empty';
+import type { MenuInputProps } from './menu-input';
 import type { MenuItemProps } from './menu-item';
 import type { MenuCheckboxItemIndicatorProps, MenuRadioItemIndicatorProps } from './menu-item-indicator';
+import type { MenuListProps } from './menu-list';
 import type { MenuPopupProps } from './menu-popup';
 import type { MenuPortalProps } from './menu-portal';
 import type { MenuPositionerProps } from './menu-positioner';
@@ -23,8 +28,9 @@ export default {
     'a menu that opens on hover',
     'a setting toggled on or off from a menu',
     'picking one option, such as the active account, from a menu',
+    'a menu of items filtered and ranked by a search input',
   ],
-  keywords: ['menu', 'dropdown', 'actions', 'context menu', 'submenu', 'kebab', 'overflow menu'],
+  keywords: ['menu', 'dropdown', 'actions', 'context menu', 'submenu', 'kebab', 'overflow menu', 'filter', 'search'],
   practices: [
     { do: true, text: 'Pass `label` on every `Menu.Item`. Typeahead matches on it.' },
     {
@@ -43,7 +49,15 @@ export default {
       do: true,
       text: 'Use `Menu.RadioItem` or `Menu.CheckboxItem` for an item that shows a selected state, so `aria-checked` announces it. Pass `closeOnClick` when picking one should close the menu.',
     },
+    {
+      do: true,
+      text: 'With `Menu.Input`, pass `items` and `itemToStringLabel` to `Menu.Root` and render them through `Menu.Collection` inside `Menu.List`. Only `items` are filtered.',
+    },
     { do: false, text: 'Pass `id` to `Menu.Positioner`. The primitive owns it to pair the trigger’s `aria-controls`.' },
+    {
+      do: false,
+      text: 'Expect typing to filter a menu that opened on hover. A hover open leaves focus where it was, so the user clicks `Menu.Input` first.',
+    },
     { do: false, text: 'Use it for arbitrary content or a form. Use `Popover` instead.' },
   ],
   parts: {
@@ -74,11 +88,65 @@ export default {
           doc: 'Opens when a mouse rests on the trigger. A press still opens it and keeps it open.',
           default: 'false',
         },
+        inputValue: { type: 'string', doc: 'The text in `Menu.Input`, when controlled.' },
+        defaultInputValue: {
+          type: 'string',
+          doc: 'The text in `Menu.Input` on mount, when uncontrolled.',
+          default: "''",
+        },
+        onInputValueChange: {
+          type: '(value: string) => void',
+          doc: "Called with the new text, including `''` when the query resets after the menu closes.",
+        },
+        items: {
+          type: 'readonly Item[]',
+          doc: 'Every item. `Collection` renders the ones that match the text in `Menu.Input`, best match first: the whole label, then its start, then the start of a word, then anywhere. Case, accents and punctuation are ignored.',
+        },
+        itemToStringLabel: {
+          type: '(item: Item) => string',
+          doc: 'The label `items` are searched by. Required with `items`.',
+        },
+        filteredItems: {
+          type: 'readonly Item[]',
+          doc: 'The items `Collection` renders, in this order, in place of the built-in matching.',
+        },
       },
     },
     'Menu.Trigger': {
       description:
-        'A `button` that toggles the menu. Carries `data-open` or `data-closed`. Inside a parent menu it renders as `role="menuitem"`.',
+        'A `button` that toggles the menu. Carries `data-open` or `data-closed`. Inside a parent menu it renders as `role="menuitem"`, and typeahead matches its text.',
+    },
+    'Menu.Input': {
+      description:
+        'A text `input` with `role="searchbox"` that searches the root `items`. While it is mounted the popup is a `dialog`, focus stays in the input, each change highlights the best match, and arrow keys move the highlight through `aria-activedescendant`. Typeahead is off. Name it with `aria-label`.',
+    },
+    'Menu.List': {
+      description:
+        'A `div` with `role="menu"` that holds the items when the menu has a `Menu.Input`. The input’s `aria-controls` points at it.',
+    },
+    'Menu.Empty': {
+      description:
+        'A polite `role="status"` `div` that renders its children only when no root `items` match the query. Keep it mounted, so the change is announced.',
+    },
+    'Menu.Collection': {
+      description: 'Renders the root `items` that match the search, best match first. Renders no element.',
+      props: {
+        children: {
+          type: '(item: Item) => ReactNode',
+          doc: 'Renders one item. Annotate the parameter with the item type.',
+        },
+      },
+    },
+    'Menu.Clear': {
+      description:
+        'A `button` that empties `Menu.Input` and keeps focus in it. Rendered only while the input has text. Labelled "Clear" and left out of the tab order.',
+      props: {
+        keepMounted: {
+          type: 'boolean',
+          doc: 'Keeps it in the DOM while the input is empty, marked `data-empty`.',
+          default: 'false',
+        },
+      },
     },
     'Menu.Portal': {
       description: 'Portals its children while the menu is mounted.',
@@ -161,7 +229,9 @@ export default {
         },
       },
     },
-    'Menu.Separator': { description: 'A `div` with `role="separator"` between items.' },
+    'Menu.Separator': {
+      description: 'A `div` with `role="separator"` between items. Hidden while `items` are filtered by a query.',
+    },
     'Menu.Arrow': { description: 'An optional `FloatingArrow` `svg` pointing at the trigger. Carries `data-side`.' },
   },
   examples: [
@@ -184,6 +254,30 @@ export default {
 </Menu.Root>
 `,
     },
+    {
+      title: 'Filtered menu',
+      code: `
+<Menu.Root items={actions} itemToStringLabel={action => action.label}>
+  <Menu.Trigger>Actions</Menu.Trigger>
+  <Menu.Positioner>
+    <Menu.Popup>
+      <Menu.Input aria-label='Filter actions' />
+      <Menu.Clear />
+      <Menu.Empty>No actions found</Menu.Empty>
+      <Menu.List>
+        <Menu.Collection>
+          {(action: Action) => (
+            <Menu.Item key={action.id} label={action.label} onClick={action.run}>
+              {action.label}
+            </Menu.Item>
+          )}
+        </Menu.Collection>
+      </Menu.List>
+    </Menu.Popup>
+  </Menu.Positioner>
+</Menu.Root>
+`,
+    },
   ],
   related: ['Popover', 'Select', 'Portal'],
 } satisfies ComponentDoc<{
@@ -200,4 +294,9 @@ export default {
   'Menu.RadioItemIndicator': MenuRadioItemIndicatorProps;
   'Menu.Separator': MenuSeparatorProps;
   'Menu.Arrow': MenuArrowProps;
+  'Menu.Input': MenuInputProps;
+  'Menu.List': MenuListProps;
+  'Menu.Empty': MenuEmptyProps;
+  'Menu.Clear': MenuClearProps;
+  'Menu.Collection': MenuCollectionProps<unknown>;
 }>;

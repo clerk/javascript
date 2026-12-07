@@ -1,9 +1,10 @@
 'use client';
 
-import { FloatingFocusManager, FloatingList } from '@floating-ui/react';
+import { FloatingFocusManager } from '@floating-ui/react';
 import React from 'react';
 
 import { type ComponentProps, type DefaultProps, mergeProps, useRender } from '../utils';
+import { OrderedList } from '../utils/ordered-list';
 import { parsePlacement } from '../utils/side-offset';
 import { useComboboxContext } from './combobox-context';
 
@@ -78,12 +79,12 @@ export const ComboboxPositioner = React.forwardRef<HTMLDivElement, ComboboxPosit
         visuallyHiddenDismiss
         modal={false}
       >
-        <FloatingList
+        <OrderedList
           elementsRef={elementsRef}
           labelsRef={labelsRef}
         >
           {element}
-        </FloatingList>
+        </OrderedList>
       </FloatingFocusManager>
     );
   },

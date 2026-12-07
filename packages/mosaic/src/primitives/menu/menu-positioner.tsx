@@ -1,9 +1,10 @@
 'use client';
 
-import { FloatingFocusManager, FloatingList } from '@floating-ui/react';
+import { FloatingFocusManager } from '@floating-ui/react';
 import React from 'react';
 
 import { type ComponentProps, type DefaultProps, isHoverOpen, isKeyboardOpen, mergeProps, useRender } from '../utils';
+import { OrderedList } from '../utils/ordered-list';
 import { parsePlacement } from '../utils/side-offset';
 import { useMenuContext } from './menu-context';
 
@@ -23,35 +24,18 @@ export const MenuPositioner = React.forwardRef<HTMLDivElement, MenuPositionerPro
       labelsRef,
       isNested,
       returnFocusRef,
-      setActiveIndex,
+      hasInput,
+      inputRef,
+      touchPressRef,
+      triggerId,
     } = useMenuContext();
 
     const side = parsePlacement(placement).side;
 
-    const floatingProps = getFloatingProps({
-      onKeyDown(event: React.KeyboardEvent<HTMLElement>) {
-        if (event.key === 'Home' || event.key === 'End') {
-          event.preventDefault();
-          const items = elementsRef.current;
-          if (event.key === 'Home') {
-            const firstEnabled = items.findIndex(el => el != null && el.getAttribute('aria-disabled') !== 'true');
-            if (firstEnabled !== -1) {
-              setActiveIndex(firstEnabled);
-            }
-          } else {
-            for (let i = items.length - 1; i >= 0; i--) {
-              const item = items[i];
-              if (item != null && item.getAttribute('aria-disabled') !== 'true') {
-                setActiveIndex(i);
-                break;
-              }
-            }
-          }
-        }
-      },
-    });
+    const floatingProps = getFloatingProps();
 
     const ownProps = {
+      ...(hasInput && { 'aria-labelledby': triggerId }),
       'data-side': side,
       style: floatingStyles,
     } satisfies DefaultProps<'div'>;
@@ -59,6 +43,10 @@ export const MenuPositioner = React.forwardRef<HTMLDivElement, MenuPositionerPro
     const defaultProps = { ...ownProps, ...floatingProps };
 
     const merged = mergeProps<'div'>(defaultProps, otherProps);
+    if (hasInput) {
+      delete merged['aria-activedescendant'];
+      delete merged['aria-orientation'];
+    }
     // The menu id is owned by floating-ui's menu role: a consumer-supplied id must
     // not override it, or the trigger's aria-controls pairing would silently break.
     const wiredId = floatingProps['id'];
@@ -79,21 +67,33 @@ export const MenuPositioner = React.forwardRef<HTMLDivElement, MenuPositionerPro
       return null;
     }
 
+    function initialFocus() {
+      const keyboardOpen = isKeyboardOpen(floatingContext);
+      if (isHoverOpen(floatingContext)) {
+        return -1;
+      }
+      if (hasInput) {
+        return touchPressRef.current && !keyboardOpen ? -1 : inputRef;
+      }
+      if (isNested) {
+        return -1;
+      }
+      return keyboardOpen ? 0 : refs.floating;
+    }
+
     return (
       <FloatingFocusManager
         context={floatingContext}
         modal={false}
-        initialFocus={
-          isNested || isHoverOpen(floatingContext) ? -1 : isKeyboardOpen(floatingContext) ? 0 : refs.floating
-        }
+        initialFocus={initialFocus()}
         returnFocus={isNested ? false : returnFocusRef}
       >
-        <FloatingList
+        <OrderedList
           elementsRef={elementsRef}
           labelsRef={labelsRef}
         >
           {element}
-        </FloatingList>
+        </OrderedList>
       </FloatingFocusManager>
     );
   },

@@ -23,7 +23,8 @@ import {
   useRole,
   useTypeahead,
 } from '@floating-ui/react';
-import { type ReactNode, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { isVirtualPointerEvent } from '@floating-ui/react/utils';
+import { type ReactNode, useCallback, useContext, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 
 import { useDirection } from '../direction-provider';
@@ -32,10 +33,27 @@ import { useReturnFocus } from '../hooks/use-return-focus';
 import { useTransition } from '../hooks/use-transition';
 import { cssVars } from '../utils/css-vars';
 import { isHoverOpen } from '../utils/interaction-modality';
+import { matchSorter } from '../utils/match-sorter';
 import { resolveSideOffset, type SideOffset } from '../utils/side-offset';
 import { MenuContext, type MenuContextValue } from './menu-context';
 
-export interface MenuProps {
+interface MenuItemsProps<Item> {
+  /** Every item. `Collection` renders the ones that match the text in `Menu.Input`, best match first, and `Empty` shows when none do. */
+  items: readonly Item[];
+  itemToStringLabel: (item: Item) => string;
+  /** The items `Collection` renders, in order, in place of the root's own matching. */
+  filteredItems?: readonly Item[];
+}
+
+interface MenuNoItemsProps {
+  items?: undefined;
+  itemToStringLabel?: undefined;
+  filteredItems?: undefined;
+}
+
+export type MenuProps<Item = unknown> = MenuBaseProps & (MenuItemsProps<Item> | MenuNoItemsProps);
+
+interface MenuBaseProps {
   open?: boolean;
   defaultOpen?: boolean;
   onOpenChange?: (open: boolean) => void;
@@ -59,10 +77,46 @@ export interface MenuProps {
    * @default false
    */
   openOnHover?: boolean;
+  /** The text in `Menu.Input`. The menu clears it once it has closed. */
+  inputValue?: string;
+  /** @default '' */
+  defaultInputValue?: string;
+  onInputValueChange?: (value: string) => void;
   children: ReactNode;
 }
 
-function MenuInner(props: MenuProps) {
+function useHoverLock(open: boolean, isNested: boolean) {
+  const [hoverEnabled, setHoverEnabled] = useState(true);
+  if (!open && !hoverEnabled) {
+    setHoverEnabled(true);
+  }
+  const hoverLock = useMemo<ElementProps>(
+    () => ({
+      floating: {
+        onMouseMove() {
+          if (isNested) {
+            setHoverEnabled(false);
+          }
+        },
+        onClick() {
+          setHoverEnabled(false);
+        },
+      },
+    }),
+    [isNested],
+  );
+  return { hoverEnabled, hoverLock };
+}
+
+function useHighlightBestMatch(inputValue: string, open: boolean, setActiveIndex: (index: number | null) => void) {
+  const [queriedValue, setQueriedValue] = useState(inputValue);
+  if (queriedValue !== inputValue) {
+    setQueriedValue(inputValue);
+    setActiveIndex(open ? 0 : null);
+  }
+}
+
+function MenuInner<Item>(props: MenuProps<Item>) {
   const { placement: placementProp, sideOffset, fallbackPlacements, openOnHover = false, children } = props;
 
   const parentContext = useContext(MenuContext);
@@ -79,14 +133,42 @@ function MenuInner(props: MenuProps) {
 
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
 
+  const [inputValue, setInputValue] = useControllableState(
+    props.inputValue,
+    props.defaultInputValue ?? '',
+    props.onInputValueChange,
+  );
+  useHighlightBestMatch(inputValue, open, setActiveIndex);
+  const [hasInput, setHasInput] = useState(false);
+  const { items, itemToStringLabel, filteredItems: filteredItemsProp } = props;
+  const filteredItems = useMemo(() => {
+    if (!items) {
+      return [];
+    }
+    return filteredItemsProp ?? matchSorter(items, inputValue, item => [itemToStringLabel(item)]);
+  }, [items, itemToStringLabel, filteredItemsProp, inputValue]);
+  const isFiltering = items !== undefined && inputValue !== '';
+  const inputRef = useRef<HTMLInputElement | null>(null);
+  const focusInput = useCallback(() => {
+    inputRef.current?.focus({ preventScroll: true });
+  }, []);
+  const [activeItemId, setActiveItemId] = useState<string | null>(null);
+  const listId = useId();
+  const generatedTriggerId = useId();
+  const [consumerTriggerId, setTriggerId] = useState<string | null>(null);
+  const triggerId = consumerTriggerId ?? generatedTriggerId;
+
   const elementsRef = useRef<Array<HTMLElement | null>>([]);
   const labelsRef = useRef<Array<string | null>>([]);
   const arrowRef = useRef<SVGSVGElement | null>(null);
   const pressPointerTypeRef = useRef<string | null>(null);
+  const touchPressRef = useRef(false);
   const openFrameRef = useRef<number | null>(null);
   const popupRef = useRef<HTMLDivElement | null>(null);
 
-  const resolvedPlacement = placementProp ?? (isNested ? 'right-start' : 'bottom-start');
+  const requestedPlacement = placementProp ?? (isNested ? 'right-start' : 'bottom-start');
+  const [lockedPlacement, setLockedPlacement] = useState<Placement | null>(null);
+  const resolvedPlacement = lockedPlacement ?? requestedPlacement;
   const resolvedOffset = sideOffset ?? (isNested ? 0 : 4);
 
   const {
@@ -104,7 +186,7 @@ function MenuInner(props: MenuProps) {
         mainAxis: resolveSideOffset(resolvedOffset, state.placement),
         alignmentAxis: isNested ? -4 : 0,
       })),
-      flip({ fallbackPlacements }),
+      flip({ fallbackPlacements, crossAxis: 'alignment', padding: 5 }),
       shift({ padding: 5 }),
       // eslint-disable-next-line react/refs -- This ref holds an imperative resource or the latest callback outside React state.
       arrow({ element: arrowRef }),
@@ -120,8 +202,25 @@ function MenuInner(props: MenuProps) {
     ref: popupRef,
   });
 
+  if (!mounted && lockedPlacement !== null) {
+    setLockedPlacement(null);
+  }
+  if (items !== undefined && mounted && floatingContext.isPositioned && placement !== resolvedPlacement) {
+    setLockedPlacement(placement);
+  }
+
+  const wasMountedRef = useRef(mounted);
+  useEffect(() => {
+    const unmounted = wasMountedRef.current && !mounted;
+    wasMountedRef.current = mounted;
+    if (unmounted && inputValue !== '') {
+      setInputValue('');
+    }
+  }, [mounted, inputValue, setInputValue]);
+
+  const { hoverEnabled, hoverLock } = useHoverLock(open, isNested);
   const hover = useHover(floatingContext, {
-    enabled: isNested || openOnHover,
+    enabled: hoverEnabled && (isNested || openOnHover),
     delay: { open: 75 },
     mouseOnly: !isNested,
     handleClose: safePolygon({ blockPointerEvents: true }),
@@ -136,6 +235,8 @@ function MenuInner(props: MenuProps) {
       reference: {
         onPointerDown(event: React.PointerEvent) {
           pressPointerTypeRef.current = event.pointerType;
+          touchPressRef.current =
+            (event.pointerType === 'touch' || event.pointerType === 'pen') && !isVirtualPointerEvent(event.nativeEvent);
         },
         onMouseDown(event: React.MouseEvent) {
           const pointerType = pressPointerTypeRef.current;
@@ -165,7 +266,7 @@ function MenuInner(props: MenuProps) {
     }),
     [floatingContext, isNested, open],
   );
-  const baseRole = useRole(floatingContext, { role: 'menu' });
+  const baseRole = useRole(floatingContext, { role: hasInput ? 'dialog' : 'menu' });
   // `useRole` decides submenu-ness from the floating tree alone, so a menu inside a popover gets
   // `role="menuitem"` on its trigger with no parent menu to be an item of. `isNested` is the real answer.
   const role = useMemo(() => {
@@ -184,9 +285,12 @@ function MenuInner(props: MenuProps) {
     activeIndex,
     nested: isNested,
     rtl: direction === 'rtl',
+    virtual: hasInput,
+    selectedIndex: hasInput && activeIndex == null ? -1 : undefined,
     onNavigate: setActiveIndex,
   });
   const typeahead = useTypeahead(floatingContext, {
+    enabled: !hasInput,
     listRef: labelsRef,
     onMatch: open ? setActiveIndex : undefined,
     activeIndex,
@@ -194,6 +298,7 @@ function MenuInner(props: MenuProps) {
 
   const { getReferenceProps, getFloatingProps, getItemProps } = useInteractions([
     hover,
+    hoverLock,
     click,
     mousePress,
     role,
@@ -226,14 +331,22 @@ function MenuInner(props: MenuProps) {
       }
     }
 
+    function onItemHover(event: { nodeId: string | undefined; target: Element }) {
+      if (event.nodeId === parentId && event.target !== refs.domReference.current) {
+        setOpen(false);
+      }
+    }
+
     tree.events.on('click', handleTreeClick);
     tree.events.on('menuopen', onSubMenuOpen);
+    tree.events.on('itemhover', onItemHover);
 
     return () => {
       tree.events.off('click', handleTreeClick);
       tree.events.off('menuopen', onSubMenuOpen);
+      tree.events.off('itemhover', onItemHover);
     };
-  }, [tree, nodeId, parentId, setOpen]);
+  }, [tree, nodeId, parentId, setOpen, refs]);
 
   useEffect(() => {
     if (open && tree) {
@@ -244,6 +357,7 @@ function MenuInner(props: MenuProps) {
   const contextValue = useMemo<MenuContextValue>(
     () => ({
       open,
+      nodeId,
       floatingContext,
       refs,
       floatingStyles,
@@ -258,13 +372,28 @@ function MenuInner(props: MenuProps) {
       arrowRef,
       popupRef,
       returnFocusRef,
+      touchPressRef,
       isNested,
       mounted,
       transitionProps,
       parentContext,
+      inputValue,
+      setInputValue,
+      filteredItems,
+      isFiltering,
+      hasInput,
+      setHasInput,
+      inputRef,
+      focusInput,
+      listId,
+      triggerId,
+      setTriggerId,
+      activeItemId,
+      setActiveItemId,
     }),
     [
       open,
+      nodeId,
       floatingContext,
       refs,
       floatingStyles,
@@ -278,6 +407,15 @@ function MenuInner(props: MenuProps) {
       mounted,
       transitionProps,
       parentContext,
+      inputValue,
+      setInputValue,
+      filteredItems,
+      isFiltering,
+      hasInput,
+      listId,
+      triggerId,
+      activeItemId,
+      focusInput,
     ],
   );
 
@@ -288,7 +426,7 @@ function MenuInner(props: MenuProps) {
   );
 }
 
-export function MenuRoot(props: MenuProps) {
+export function MenuRoot<Item>(props: MenuProps<Item>) {
   const parentId = useFloatingParentNodeId();
 
   if (parentId === null) {

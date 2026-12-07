@@ -11,4 +11,10 @@ export {
   MenuMedia as Media,
   MenuLabel as Label,
   MenuSeparator as Separator,
+  MenuInputGroup as InputGroup,
+  MenuInput as Input,
+  MenuClear as Clear,
+  MenuList as List,
+  MenuCollection as Collection,
+  MenuEmpty as Empty,
 } from './menu';

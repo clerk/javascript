@@ -286,6 +286,68 @@ would clip its own background and drop shadow along with the overflowing rows.
   storyModule={MenuStories}
 />
 
+### Filtering
+
+Pass `items` and `itemToStringLabel` to `Menu.Root`, then render them through `Menu.Collection`
+inside `Menu.List`. `Menu.InputGroup` is the search row pinned above the items, holding `Menu.Input`
+and `Menu.Clear`, which shows while the input has text. `Menu.Empty` shows its children when nothing
+matches. Matching works like `Combobox`: best match first (the whole label, then its start, then
+the start of a word, then anywhere), ignoring case, accents and punctuation.
+
+While the input is mounted, focus stays in it: each change highlights the best match, the arrow keys
+move the highlight, `Enter` picks the highlighted item, and typing filters instead of jumping.
+Separators hide while there is a query. The query clears once the menu closes.
+
+```tsx
+<Menu.Root
+  items={members}
+  itemToStringLabel={member => member.name}
+>
+  <Menu.Trigger>Assign</Menu.Trigger>
+  <Menu.Popup>
+    <Menu.InputGroup>
+      <Menu.Input
+        aria-label='Filter members'
+        placeholder='Search'
+      />
+      <Menu.Clear aria-label='Clear search' />
+    </Menu.InputGroup>
+    <Menu.Empty>No members found</Menu.Empty>
+    <Menu.List>
+      <Menu.Collection>{(member: Member) => …}</Menu.Collection>
+    </Menu.List>
+  </Menu.Popup>
+</Menu.Root>
+```
+
+<Story
+  name='Filtering'
+  storyModule={MenuStories}
+/>
+
+Pass `filteredItems` to render your own matches in your own order, for example from
+`inputValue` and `onInputValueChange`.
+
+<Story
+  name='FilteringActions'
+  storyModule={MenuStories}
+/>
+
+A submenu filters the same way. Give the nested `Menu.Root` its own `items` and search row.
+
+<Story
+  name='FilteringSubmenu'
+  storyModule={MenuStories}
+/>
+
+With `openOnHover`, the menu opens while the mouse rests on the trigger. A hover open leaves focus
+where it was, so click the input to start filtering.
+
+<Story
+  name='FilteringOnHover'
+  storyModule={MenuStories}
+/>
+
 ### Controlled
 
 ```tsx

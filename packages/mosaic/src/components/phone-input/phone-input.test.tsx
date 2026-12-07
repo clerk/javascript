@@ -244,6 +244,21 @@ describe('Mosaic PhoneInput', () => {
     expect(screen.getByRole('textbox', { name: 'Phone number' })).toHaveFocus();
   });
 
+  it('lists the best country match first', async () => {
+    const user = userEvent.setup();
+    render(
+      <PhoneInput
+        {...labels}
+        aria-label='Phone number'
+      />,
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Country, United States' }));
+    await user.type(screen.getByRole('combobox', { name: 'Search countries' }), 'in');
+
+    expect(screen.getAllByRole('option')[0]).toHaveAccessibleName(/India/);
+  });
+
   it('links the country search to its list and active item through selection', async () => {
     const user = userEvent.setup();
     render(

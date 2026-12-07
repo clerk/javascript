@@ -1,38 +1,69 @@
 'use client';
 
-import { useListItem } from '@floating-ui/react';
-import React from 'react';
+import { useFloatingTree } from '@floating-ui/react';
+import React, { useLayoutEffect } from 'react';
 
 import { type ComponentProps, type DefaultProps, mergeProps, useRender } from '../utils';
+import { useOrderedListItem } from '../utils/ordered-list';
 import { useMenuContext } from './menu-context';
 
 export type MenuTriggerProps = ComponentProps<'button'>;
 
 export const MenuTrigger = React.forwardRef<HTMLButtonElement, MenuTriggerProps>(function MenuTrigger(props, ref) {
-  const { render, ...otherProps } = props;
-  const { open, isNested, refs, getReferenceProps, parentContext } = useMenuContext();
+  const { render, id: idProp, ...otherProps } = props;
+  const { open, isNested, refs, getReferenceProps, parentContext, hasInput, triggerId, setTriggerId } =
+    useMenuContext();
+  const id = idProp ?? triggerId;
+  const tree = useFloatingTree();
+  useLayoutEffect(() => {
+    if (idProp == null) {
+      return;
+    }
+    setTriggerId(idProp);
+    return () => setTriggerId(null);
+  }, [idProp, setTriggerId]);
 
-  const item = useListItem();
+  const item = useOrderedListItem();
+  const isActive = isNested && parentContext?.activeIndex === item.index;
+  const setParentActiveItemId = parentContext?.setActiveItemId;
+  useLayoutEffect(() => {
+    if (!isActive || setParentActiveItemId == null) {
+      return;
+    }
+    setParentActiveItemId(id);
+    return () => setParentActiveItemId(null);
+  }, [isActive, id, setParentActiveItemId]);
 
   const state = { open };
 
   let referenceProps: Record<string, unknown>;
 
   if (isNested && parentContext) {
-    referenceProps = getReferenceProps(parentContext.getItemProps());
+    const parentNodeId = parentContext.nodeId;
+    referenceProps = getReferenceProps(
+      parentContext.getItemProps({
+        onMouseMove(event: React.MouseEvent<HTMLButtonElement>) {
+          tree?.events.emit('itemhover', { nodeId: parentNodeId, target: event.currentTarget });
+        },
+      }),
+    );
   } else {
     referenceProps = getReferenceProps();
+  }
+
+  if (hasInput) {
+    delete referenceProps['aria-activedescendant'];
   }
 
   const ownProps = {
     type: 'button',
     ...(isNested && {
       role: 'menuitem',
-      tabIndex: parentContext?.activeIndex === item.index ? 0 : -1,
+      tabIndex: isActive ? 0 : -1,
     }),
   } satisfies DefaultProps<'button'>;
 
-  const defaultProps = { ...ownProps, ...referenceProps };
+  const defaultProps = { ...ownProps, ...referenceProps, id };
 
   return useRender({
     defaultTagName: 'button',

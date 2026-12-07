@@ -11,6 +11,7 @@ import type { TransitionProps } from '../hooks/use-transition';
 
 export interface MenuContextValue {
   open: boolean;
+  nodeId: string | undefined;
   floatingContext: FloatingContext;
   refs: ExtendedRefs<ReferenceType>;
   floatingStyles: CSSProperties;
@@ -26,10 +27,24 @@ export interface MenuContextValue {
   popupRef: React.RefObject<HTMLDivElement | null>;
   /** Where focus goes when the menu closes, or `null` to leave focus alone. */
   returnFocusRef: React.MutableRefObject<HTMLElement | null>;
+  touchPressRef: React.MutableRefObject<boolean>;
   isNested: boolean;
   mounted: boolean;
   transitionProps: TransitionProps;
   parentContext: MenuContextValue | null;
+  inputValue: string;
+  setInputValue: (value: string) => void;
+  filteredItems: readonly unknown[];
+  isFiltering: boolean;
+  hasInput: boolean;
+  setHasInput: (hasInput: boolean) => void;
+  inputRef: React.MutableRefObject<HTMLInputElement | null>;
+  focusInput: () => void;
+  activeItemId: string | null;
+  setActiveItemId: (id: string | null) => void;
+  listId: string;
+  triggerId: string;
+  setTriggerId: (id: string | null) => void;
 }
 
 export const MenuContext = createContext<MenuContextValue | null>(null);

@@ -1,10 +1,11 @@
 'use client';
 
-import { useFloatingTree, useListItem } from '@floating-ui/react';
-import React from 'react';
+import { useFloatingTree } from '@floating-ui/react';
+import React, { useId, useLayoutEffect, useRef } from 'react';
 
 import { type ComponentProps, type DefaultProps, mergeProps, useRender } from '../utils';
 import { withInteractionOrigin } from '../utils/interaction-origin';
+import { useOrderedListItem } from '../utils/ordered-list';
 import { useMenuContext } from './menu-context';
 
 export interface MenuItemProps extends ComponentProps<'button'> {
@@ -14,8 +15,11 @@ export interface MenuItemProps extends ComponentProps<'button'> {
 }
 
 export const MenuItem = React.forwardRef<HTMLButtonElement, MenuItemProps>(function MenuItem(props, ref) {
-  const { render, label, disabled, closeOnClick = true, onClick: consumerOnClick, ...otherProps } = props;
-  const { activeIndex, getItemProps, refs } = useMenuContext();
+  const { render, label, disabled, closeOnClick = true, onClick: consumerOnClick, id: idProp, ...otherProps } = props;
+  const { nodeId, activeIndex, getItemProps, refs, hasInput, focusInput, setActiveItemId } = useMenuContext();
+  const generatedId = useId();
+  const id = idProp ?? generatedId;
+  const nodeRef = useRef<HTMLButtonElement | null>(null);
   // When disabled, omit the consumer onClick entirely so mergeProps doesn't chain it.
   // When not disabled, add it back only if it's a function (avoids spreading onClick: undefined
   // which would overwrite the internal getItemProps handler via mergeProps). It runs with the
@@ -31,8 +35,19 @@ export const MenuItem = React.forwardRef<HTMLButtonElement, MenuItemProps>(funct
         }
       : otherProps;
   const tree = useFloatingTree();
-  const item = useListItem({ label: disabled ? null : label });
+  const item = useOrderedListItem({ label: disabled ? null : label });
   const isActive = item.index === activeIndex;
+  useLayoutEffect(() => {
+    if (isActive) {
+      setActiveItemId(nodeRef.current?.id ?? id);
+    }
+  });
+  useLayoutEffect(() => {
+    if (!isActive) {
+      return;
+    }
+    return () => setActiveItemId(null);
+  }, [isActive, setActiveItemId]);
 
   const state = {
     active: isActive,
@@ -40,6 +55,7 @@ export const MenuItem = React.forwardRef<HTMLButtonElement, MenuItemProps>(funct
   };
 
   const ownProps = {
+    id,
     type: 'button',
     role: 'menuitem',
     tabIndex: isActive ? 0 : -1,
@@ -49,6 +65,9 @@ export const MenuItem = React.forwardRef<HTMLButtonElement, MenuItemProps>(funct
   const defaultProps = {
     ...ownProps,
     ...getItemProps({
+      onMouseMove(event: React.MouseEvent<HTMLButtonElement>) {
+        tree?.events.emit('itemhover', { nodeId, target: event.currentTarget });
+      },
       onClick() {
         if (!disabled && closeOnClick) {
           tree?.events.emit('click');
@@ -56,16 +75,23 @@ export const MenuItem = React.forwardRef<HTMLButtonElement, MenuItemProps>(funct
       },
     }),
   };
+  const virtualFocusProps = hasInput
+    ? {
+        onClick() {
+          focusInput();
+        },
+      }
+    : {};
 
   return useRender({
     defaultTagName: 'button',
     render,
-    ref: [item.ref, ref],
+    ref: [item.ref, nodeRef, ref],
     state,
     stateAttributesMapping: {
       active: (v: boolean) => (v ? { 'data-active': '' } : null),
       disabled: (v: boolean) => (v ? { 'data-disabled': '' } : null),
     },
-    props: mergeProps<'button'>(defaultProps, safeOtherProps),
+    props: mergeProps<'button'>(mergeProps<'button'>(defaultProps, virtualFocusProps), safeOtherProps),
   });
 });

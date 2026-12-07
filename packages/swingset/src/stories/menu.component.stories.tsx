@@ -12,6 +12,8 @@ import { UserCircle } from '@clerk/mosaic/icons/glyphs/user-circle';
 import { X } from '@clerk/mosaic/icons/glyphs/x';
 import { useState } from 'react';
 
+import { useChaosFixture } from '@/components/ChaosProvider';
+import { chaosCompany, chaosName } from '@/lib/chaos';
 import type { StoryMeta } from '@/lib/types';
 
 // Exposes this file's own source (via the `?raw` webpack rule) so each `<Story>` example
@@ -337,5 +339,213 @@ export function OpenOnHoverInPopover() {
         </Menu.Root>
       </Popover.Popup>
     </Popover.Root>
+  );
+}
+
+const members = [
+  'Colin Sidoti',
+  'Braden Wiggins',
+  'José Martínez',
+  'Zoë Fischer',
+  'Nikos Douvlis',
+  'Laura Beatris',
+  'Alex Carpenter',
+  'Mary Zhong',
+];
+
+function useMembers() {
+  return useChaosFixture(members, () => Array.from({ length: 60 }, (_, index) => chaosName(index)));
+}
+
+export function Filtering() {
+  const people = useMembers();
+  const [assignee, setAssignee] = useState(people[0]);
+
+  return (
+    <Menu.Root
+      items={people}
+      itemToStringLabel={name => name}
+    >
+      <Menu.Trigger>Assign to {assignee}</Menu.Trigger>
+      <Menu.Popup>
+        <Menu.InputGroup>
+          <Menu.Input
+            aria-label='Filter members'
+            placeholder='Search'
+          />
+          <Menu.Clear aria-label='Clear search' />
+        </Menu.InputGroup>
+        <Menu.Empty>No members found</Menu.Empty>
+        <Menu.List>
+          <Menu.RadioGroup
+            aria-label='Assignee'
+            value={assignee}
+            onValueChange={setAssignee}
+          >
+            <Menu.Collection>
+              {(name: string) => (
+                <Menu.RadioItem
+                  key={name}
+                  label={name}
+                  value={name}
+                  closeOnClick
+                >
+                  <Menu.Media>
+                    <Avatar.Root
+                      shape='circle'
+                      size='fit'
+                    >
+                      <Avatar.Fallback>{name[0]}</Avatar.Fallback>
+                    </Avatar.Root>
+                  </Menu.Media>
+                  <Menu.Label>{name}</Menu.Label>
+                  <Menu.RadioItemIndicator />
+                </Menu.RadioItem>
+              )}
+            </Menu.Collection>
+          </Menu.RadioGroup>
+        </Menu.List>
+      </Menu.Popup>
+    </Menu.Root>
+  );
+}
+
+const actions = [
+  { label: 'Add organization', glyph: Plus },
+  { label: 'Manage profile', glyph: UserCircle },
+  { label: 'Sign out', glyph: LogOut },
+];
+
+export function FilteringActions() {
+  return (
+    <Menu.Root
+      items={actions}
+      itemToStringLabel={action => action.label}
+    >
+      <Menu.Trigger>Actions</Menu.Trigger>
+      <Menu.Popup>
+        <Menu.InputGroup>
+          <Menu.Input
+            aria-label='Filter actions'
+            placeholder='Search'
+          />
+          <Menu.Clear aria-label='Clear search' />
+        </Menu.InputGroup>
+        <Menu.Empty>No actions found</Menu.Empty>
+        <Menu.List>
+          <Menu.Collection>
+            {(action: (typeof actions)[number]) => (
+              <Menu.Item
+                key={action.label}
+                label={action.label}
+              >
+                <Menu.Media>
+                  <Icon glyph={action.glyph} />
+                </Menu.Media>
+                <Menu.Label>{action.label}</Menu.Label>
+              </Menu.Item>
+            )}
+          </Menu.Collection>
+        </Menu.List>
+      </Menu.Popup>
+    </Menu.Root>
+  );
+}
+
+const teams = ['Design', 'Engineering', 'Marketing', 'Sales', 'Support'];
+
+function useTeams() {
+  return useChaosFixture(teams, () => Array.from({ length: 60 }, (_, index) => chaosCompany(index)));
+}
+
+export function FilteringSubmenu() {
+  const people = useMembers();
+  const [assignee, setAssignee] = useState(people[0]);
+
+  return (
+    <Menu.Root>
+      <Menu.Trigger>Issue</Menu.Trigger>
+      <Menu.Popup>
+        <Menu.Item label='Rename'>
+          <Menu.Label>Rename</Menu.Label>
+        </Menu.Item>
+        <Menu.Root
+          items={people}
+          itemToStringLabel={name => name}
+        >
+          <Menu.Trigger>Assign to {assignee}</Menu.Trigger>
+          <Menu.Popup>
+            <Menu.InputGroup>
+              <Menu.Input
+                aria-label='Filter members'
+                placeholder='Search'
+              />
+              <Menu.Clear aria-label='Clear search' />
+            </Menu.InputGroup>
+            <Menu.Empty>No members found</Menu.Empty>
+            <Menu.List>
+              <Menu.RadioGroup
+                aria-label='Assignee'
+                value={assignee}
+                onValueChange={setAssignee}
+              >
+                <Menu.Collection>
+                  {(name: string) => (
+                    <Menu.RadioItem
+                      key={name}
+                      label={name}
+                      value={name}
+                      closeOnClick
+                    >
+                      <Menu.Label>{name}</Menu.Label>
+                      <Menu.RadioItemIndicator />
+                    </Menu.RadioItem>
+                  )}
+                </Menu.Collection>
+              </Menu.RadioGroup>
+            </Menu.List>
+          </Menu.Popup>
+        </Menu.Root>
+        <Menu.Item label='Delete'>
+          <Menu.Label>Delete</Menu.Label>
+        </Menu.Item>
+      </Menu.Popup>
+    </Menu.Root>
+  );
+}
+
+export function FilteringOnHover() {
+  const teamNames = useTeams();
+
+  return (
+    <Menu.Root
+      openOnHover
+      items={teamNames}
+      itemToStringLabel={team => team}
+    >
+      <Menu.Trigger>Move to team</Menu.Trigger>
+      <Menu.Popup>
+        <Menu.InputGroup>
+          <Menu.Input
+            aria-label='Filter teams'
+            placeholder='Search'
+          />
+          <Menu.Clear aria-label='Clear search' />
+        </Menu.InputGroup>
+        <Menu.Empty>No teams found</Menu.Empty>
+        <Menu.List>
+          <Menu.Collection>
+            {(team: string) => (
+              <Menu.Item
+                key={team}
+                label={team}
+              >
+                <Menu.Label>{team}</Menu.Label>
+              </Menu.Item>
+            )}
+          </Menu.Collection>
+        </Menu.List>
+      </Menu.Popup>
+    </Menu.Root>
   );
 }
