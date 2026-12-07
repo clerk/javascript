@@ -4,6 +4,7 @@ import stylex from '@stylexjs/unplugin/vite';
 import react from '@vitejs/plugin-react';
 import { playwright } from '@vitest/browser-playwright';
 import { defineConfig } from 'vitest/config';
+import type { BrowserCommand } from 'vitest/node';
 
 import { mosaicLightningCssTargets } from './stylex-lightningcss.config.mjs';
 
@@ -17,6 +18,11 @@ function createStylexPlugin({ runtimeInjection = false } = {}) {
     lightningcssOptions: { targets: mosaicLightningCssTargets },
   });
 }
+const parkPointer: BrowserCommand<[]> = async ({ page }) => {
+  await page.mouse.move(-1, -1);
+};
+const browserCommands = { parkPointer };
+const pointerSetup = resolve(import.meta.dirname, 'vitest.setup.pointer.mts');
 const featureTests = 'src/**/*.feature.test.tsx';
 const visualTests = 'src/**/*.visual.test.tsx';
 const webkitTests = 'src/**/*.webkit.test.tsx';
@@ -108,9 +114,10 @@ export default defineConfig({
         test: {
           name: 'feature',
           include: [featureTests],
-          setupFiles: [resolve(import.meta.dirname, 'vitest.setup.browser.mts')],
+          setupFiles: [resolve(import.meta.dirname, 'vitest.setup.browser.mts'), pointerSetup],
           browser: {
             enabled: true,
+            commands: browserCommands,
             headless: true,
             provider: playwright(),
             instances: [{ browser: 'chromium' }],
@@ -128,9 +135,11 @@ export default defineConfig({
           setupFiles: [
             resolve(import.meta.dirname, 'vitest.setup.browser.mts'),
             resolve(import.meta.dirname, 'vitest.setup.visual.mts'),
+            pointerSetup,
           ],
           browser: {
             enabled: true,
+            commands: browserCommands,
             headless: true,
             viewport: { width: 1280, height: 900 },
             provider: playwright({
@@ -158,8 +167,10 @@ export default defineConfig({
         test: {
           name: 'webkit',
           include: [webkitTests],
+          setupFiles: [pointerSetup],
           browser: {
             enabled: true,
+            commands: browserCommands,
             headless: true,
             provider: playwright(),
             instances: [{ browser: 'webkit' }],
@@ -173,8 +184,10 @@ export default defineConfig({
         test: {
           name: 'browser',
           include: [browserTests],
+          setupFiles: [pointerSetup],
           browser: {
             enabled: true,
+            commands: browserCommands,
             headless: true,
             provider: playwright(),
             instances: [{ browser: 'chromium' }],

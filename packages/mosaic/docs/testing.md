@@ -52,6 +52,7 @@ pnpm --filter @clerk/mosaic exec vitest run           # every project
 
 - jsdom and happy-dom have no layout engine, so every rect is 0 and a test on position, size or scrolling always passes there. Name it `*.browser.test.tsx` so it runs in Chromium.
 - Feature and browser tests need `pnpm playwright install chromium` once. They import the built `@clerk/clerk-js`, so run `pnpm turbo build --filter=@clerk/clerk-js` after changing it.
+- The real mouse stays where the last test left it, so every browser project moves it off the page before each test (`vitest.setup.pointer.mts`). Otherwise an element rendered under it gets a real `pointerover` on top of the one `hover` fires.
 - Failure screenshots land in `.vitest/`. Console output from passing tests shows only with `--reporter=verbose`.
 - CI runs feature and screenshot tests in separate `Mosaic Feature Tests` and `Mosaic Visual Tests` jobs, so the repo-wide unit job never needs a browser.
 
