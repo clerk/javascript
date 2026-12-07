@@ -80,6 +80,7 @@ export const ChartTooltip = React.forwardRef<HTMLDivElement, ChartTooltipProps>(
   const { chart } = useChartContext('Tooltip');
   const { plot, selected: active } = chart;
   const chartWidth = chart.size.width;
+  const chartHeight = chart.size.height;
   React.useLayoutEffect(registerTooltip, [registerTooltip]);
 
   const anchor = chart.tooltipAnchor;
@@ -119,7 +120,7 @@ export const ChartTooltip = React.forwardRef<HTMLDivElement, ChartTooltipProps>(
 
   React.useLayoutEffect(() => {
     const box = chartBoxRef.current;
-    if (anchorX === undefined || anchorY === undefined || !box || chartWidth <= 0) {
+    if (anchorX === undefined || anchorY === undefined || !box || chartWidth <= 0 || chartHeight <= 0) {
       return;
     }
     const getBoundingClientRect = () => {
@@ -129,10 +130,10 @@ export const ChartTooltip = React.forwardRef<HTMLDivElement, ChartTooltipProps>(
         return new DOMRect(boundary.left + collisionPadding, boundary.top + collisionPadding, 0, 0);
       }
       const x = Math.round((chartRect.left + (anchorX / chartWidth) * chartRect.width) * 2) / 2;
-      return new DOMRect(x, chartRect.top + anchorY, 0, 0);
+      return new DOMRect(x, chartRect.top + (anchorY / chartHeight) * chartRect.height, 0, 0);
     };
     refs.setReference({ getBoundingClientRect, contextElement: box });
-  }, [anchorX, anchorY, chartBoxRef, chartWidth, collisionBoundary, collisionPadding, pinned, refs]);
+  }, [anchorX, anchorY, chartBoxRef, chartHeight, chartWidth, collisionBoundary, collisionPadding, pinned, refs]);
 
   const { mounted, transitionProps } = useTransition({ open, ref: popupRef });
 

@@ -590,6 +590,23 @@ describe('the tooltip', () => {
     expect(centerOfCategory(3).x - tooltip.getBoundingClientRect().right).toBeCloseTo(24, 0);
   });
 
+  it('lines up with the top of the plot when an ancestor scales the chart', async () => {
+    await render(
+      <div style={{ transform: 'scale(2)', transformOrigin: 'top left' }}>
+        <Chart
+          width={500}
+          renderTooltip={active => <div style={{ width: 120 }}>{active.category}</div>}
+        />
+      </div>,
+    );
+    await focusPeriod(1);
+
+    const plot = surface().getBoundingClientRect();
+    const tooltip = screen.getByTestId('tooltip').getBoundingClientRect();
+    expect(tooltip.left).toBeGreaterThan(centerOfCategory(1).x);
+    expect(tooltip.top).toBeCloseTo(plot.top, 0);
+  });
+
   it('opens beside the selected period and shows its content', async () => {
     await render(
       <BoundedChart
