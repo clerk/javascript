@@ -8,13 +8,14 @@ import { Minus } from '../../icons/glyphs/minus';
 import type { MosaicStyleProps } from '../../props';
 import { mergeStyleProps, themeProps } from '../../props';
 import { focusOutline } from '../../styles/focus-outline.styles';
+import { iconAlign } from '../../styles/icon-align.styles';
 import { reset } from '../../styles/reset.styles';
 import { useContextProps } from '../../utils/context';
 import { useOptionalFieldContext, useOptionalFieldControlProps } from '../field/field.context';
 import { Icon } from '../icon';
 import { CheckboxContext } from './checkbox.context';
 import { checkboxInputMarker } from './checkbox.markers.stylex';
-import { firstLine, indicatorSizes, sizes, styles } from './checkbox.styles';
+import { indicatorSizes, sizes, styles } from './checkbox.styles';
 
 export interface CheckboxProps
   extends Omit<React.ComponentPropsWithoutRef<'input'>, 'type' | 'size' | 'className' | 'style'>, MosaicStyleProps {
@@ -63,7 +64,7 @@ export const Checkbox = React.forwardRef<HTMLInputElement, CheckboxProps>(functi
     <span
       {...mergeStyleProps(
         themeProps('checkbox', { size, disabled }),
-        stylex.props(reset.base, styles.root, sizes[size], horizontalField && firstLine[size], xstyle),
+        stylex.props(reset.base, styles.root, sizes[size], horizontalField && iconAlign.text, xstyle),
       )}
     >
       <input

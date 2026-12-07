@@ -6,10 +6,11 @@ import React from 'react';
 import type { MosaicStyleProps } from '../../props';
 import { mergeStyleProps, themeProps } from '../../props';
 import { focusOutline } from '../../styles/focus-outline.styles';
+import { iconAlign } from '../../styles/icon-align.styles';
 import { reset } from '../../styles/reset.styles';
 import { useOptionalFieldContext, useOptionalFieldControlProps } from '../field/field.context';
 import { switchInputMarker } from './switch.markers.stylex';
-import { firstLine, sizes, styles } from './switch.styles';
+import { sizes, styles } from './switch.styles';
 
 export interface SwitchProps
   extends
@@ -52,7 +53,7 @@ export const Switch = React.forwardRef<HTMLInputElement, SwitchProps>(function M
           styles.root,
           sizes[size],
           disabled && styles.disabled,
-          horizontalField && firstLine[size],
+          horizontalField && iconAlign.text,
           xstyle,
         ),
       )}

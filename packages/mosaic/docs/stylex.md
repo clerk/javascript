@@ -74,6 +74,15 @@ A part inset from a rounded surface gets its radius from that surface: `max(0px,
 
 Do not add a shared `concentric()` helper or a global surface-radius var. A global var inherits into nested surfaces and gives them the wrong value.
 
+### Icons beside text
+
+An icon or spinner next to text that can wrap sits on the text's first line, not the middle of the block. Put `alignItems: 'flex-start'` on the row and compose `iconAlign.text` (`styles/icon-align.styles.ts`) on the icon: `<Icon glyph={X} xstyle={iconAlign.text} />`. The atom shifts the icon by `(1lh - var(--_cl-icon-size)) / 2`, so it tracks the font, the line height and the icon size. Its end margin makes the icon take exactly one line of layout height, so a box taller than the line, such as the toast's 24px circle, does not push the row open below the text.
+
+- `Icon`, `Spinner`, `Checkbox`, `Radio` and `Switch` write `--_cl-icon-size` from their size, and the controls take the atom in a horizontal `Field`. A box around an icon, such as the toast's tinted circle, writes its own size to the var, sizes itself from it and takes the atom instead of the icon (`components/toast/toast.styles.ts`).
+- `1lh` resolves against the icon's own line height. Set the text's font size and line height on the row, and let the text beside the icon inherit them rather than set its own (`features/waitlist/waitlist.styles.ts`). `Field.Label` inside a `Field.Root` sets no size for this reason, so a size on `Field.Root` moves the label and the control together. A size set only on the text element leaves the icon on the row's line.
+- Do not wrap an icon in a `height: 1lh` box to center it, and do not hard-code a `marginTop` or a box height that only matches one line height.
+- The atom uses `transform`, so it cannot share an element with another transform. Move the other one to a child or pseudo-element: `Spinner` keeps the offset on its box and spins a `::before` ring (`components/spinner/spinner.styles.ts`).
+
 ## Conditions and state
 
 Use conditional-value objects: a `default` plus pseudo and at-rule keys.

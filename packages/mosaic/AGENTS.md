@@ -107,6 +107,7 @@ Most problems a feature hits already have a shared answer. Find the line for you
 - One screen replacing another on the same card or dialog → `Flow` (`src/components/flow/`), see [Views](docs/views.md)
 - A route the owner's state does not allow, replaced with the allowed one and no history entry → `useRouteGuard` (`src/routing/`)
 - An interaction with an async lifecycle or two values that move together → A machine in the controller file, via `setup()` (`src/machine/`)
+- An icon or spinner beside text that can wrap → `iconAlign.text` (`src/styles/icon-align.styles.ts`), see [StyleX → Icons beside text](docs/stylex.md#icons-beside-text)
 - Styles several components share → `src/styles/*.styles.ts`
 - Anything else small: a permission, verification codes, backup codes, avatar files, a list patch → List `src/utils/`, `src/hooks/` and `src/primitives/hooks/` first; most of these already have a helper
 

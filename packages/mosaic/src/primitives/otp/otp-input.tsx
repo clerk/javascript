@@ -200,7 +200,7 @@ export const OtpInput = React.forwardRef<HTMLInputElement, OtpInputProps>(functi
         return;
       }
       const next = sanitize(replaceAt(value, index, inserted), pattern, length);
-      setValue(next);
+      setValue(next, 'paste');
       queueFocus(Math.min(index + inserted.length, length - 1), next);
     },
   } satisfies DefaultProps<'input'>;

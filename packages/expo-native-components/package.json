@@ -39,6 +39,7 @@
     "ios",
     "src/specs/*.ts",
     "expo-module.config.json",
+    "Package.swift",
     "react-native.config.js",
     "app.plugin.js",
     "app.plugin.d.ts"

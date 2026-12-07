@@ -9,6 +9,7 @@ import { Text } from '../../components/text';
 import { useMessages } from '../../localization';
 import { useFlowAutoFocus } from '../../primitives/flow/flow-step-context';
 import { Form } from '../../primitives/form';
+import { iconAlign } from '../../styles/icon-align.styles';
 import { styles } from './waitlist.styles';
 import type { WaitlistStep, WaitlistValues } from './waitlist.types';
 
@@ -143,7 +144,10 @@ function WaitlistJoinedStep({ isRedirecting }: { isRedirecting: boolean }) {
           role='status'
           xstyle={styles.redirecting}
         >
-          <Spinner size='sm' />
+          <Spinner
+            size='sm'
+            xstyle={iconAlign.text}
+          />
           <Text color='foreground-secondary'>{m.redirecting}</Text>
         </Card.Content>
       ) : null}

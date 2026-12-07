@@ -30,7 +30,8 @@
     "!android/src/test",
     "ios",
     "!ios/Tests",
-    "expo-module.config.json"
+    "expo-module.config.json",
+    "Package.swift"
   ],
   "scripts": {
     "build": "tsup",
