@@ -46,12 +46,16 @@ const ComboboxItemBody = React.memo(function ComboboxItemBody(bodyProps: Combobo
   const id = idProp ?? generatedId;
   const nodeRef = useRef<HTMLDivElement | null>(null);
   useLayoutEffect(() => {
+    if (isActive) {
+      setActiveItemId(nodeRef.current?.id ?? id);
+    }
+  });
+  useLayoutEffect(() => {
     if (!isActive) {
       return;
     }
-    setActiveItemId(nodeRef.current?.id ?? id);
     return () => setActiveItemId(null);
-  }, [isActive, id, setActiveItemId]);
+  }, [isActive, setActiveItemId]);
   const displayLabel = label ?? value;
 
   useEffect(() => {

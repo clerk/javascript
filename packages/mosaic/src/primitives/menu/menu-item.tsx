@@ -38,12 +38,16 @@ export const MenuItem = React.forwardRef<HTMLButtonElement, MenuItemProps>(funct
   const item = useOrderedListItem({ label: disabled ? null : label });
   const isActive = item.index === activeIndex;
   useLayoutEffect(() => {
+    if (isActive) {
+      setActiveItemId(nodeRef.current?.id ?? id);
+    }
+  });
+  useLayoutEffect(() => {
     if (!isActive) {
       return;
     }
-    setActiveItemId(nodeRef.current?.id ?? id);
     return () => setActiveItemId(null);
-  }, [isActive, id, setActiveItemId]);
+  }, [isActive, setActiveItemId]);
 
   const state = {
     active: isActive,

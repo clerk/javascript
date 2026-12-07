@@ -712,6 +712,45 @@ describe('Combobox', () => {
       expect(input).toHaveAttribute('aria-activedescendant', 'custom-Tea');
     });
 
+    it('follows a render element id that changes while its option stays highlighted', async () => {
+      const user = userEvent.setup();
+      const drinks = ['Apple', 'Tea'];
+      function Drinks({ version }: { version: number }) {
+        return (
+          <Combobox.Root
+            items={drinks}
+            itemToStringLabel={drink => drink}
+          >
+            <Combobox.Input aria-label='Drink' />
+            <Combobox.Positioner>
+              <Combobox.Popup>
+                <Combobox.Collection>
+                  {(drink: string) => (
+                    <Combobox.Item
+                      key={drink}
+                      value={drink}
+                      label={drink}
+                      render={<div id={`${drink}-v${version}`} />}
+                    >
+                      {drink}
+                    </Combobox.Item>
+                  )}
+                </Combobox.Collection>
+              </Combobox.Popup>
+            </Combobox.Positioner>
+          </Combobox.Root>
+        );
+      }
+      const { rerender } = render(<Drinks version={1} />);
+      const input = screen.getByRole('combobox', { name: 'Drink' });
+      await user.type(input, 'te');
+
+      rerender(<Drinks version={2} />);
+
+      expect(screen.getByRole('option', { name: 'Tea' })).toHaveAttribute('data-active');
+      expect(input).toHaveAttribute('aria-activedescendant', 'Tea-v2');
+    });
+
     it('discards unmatched text when there is no selection', async () => {
       const user = userEvent.setup();
       const onValueChange = vi.fn();
