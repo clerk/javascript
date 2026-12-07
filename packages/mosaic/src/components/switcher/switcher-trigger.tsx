@@ -15,9 +15,9 @@ import { Popover } from '../popover';
 import { useInSwitcherRoot, useSlot } from './switcher.context';
 import { styles } from './switcher-trigger.styles';
 
-function triggerStyles(showLabel: boolean, shape: 'circle' | 'square', ringsAvatar: boolean) {
+function triggerStyles(showLabel: boolean, shape: 'circle' | 'square') {
   return [
-    ringsAvatar ? styles.triggerRinglessAvatar : focusOutline.visible,
+    showLabel ? focusOutline.visible : styles.triggerRinglessAvatar,
     styles.trigger,
     showLabel ? styles.triggerLabelled : styles.triggerAvatarOnly,
     !showLabel && shape === 'circle' ? styles.triggerRound : null,
@@ -108,31 +108,13 @@ export interface SwitcherTriggerProps extends Omit<MosaicElementProps<'button'>,
    * @default 'condensed'
    */
   variant?: SwitcherTriggerVariant;
-  /**
-   * The avatar draws the keyboard focus ring, as a `Switcher.BadgedAvatar` with `focusRing` does,
-   * so the trigger leaves its own off.
-   *
-   * @default false
-   */
-  ringsAvatar?: boolean;
 }
 
 export type SwitcherTriggerVariant = 'full' | 'condensed';
 
 /** Opens the popup. */
 export const SwitcherTrigger = React.forwardRef<HTMLButtonElement, SwitcherTriggerProps>(function SwitcherTrigger(
-  {
-    avatar,
-    name,
-    description,
-    badge,
-    badgeId,
-    shape = 'square',
-    variant = 'condensed',
-    ringsAvatar = false,
-    xstyle,
-    ...rest
-  },
+  { avatar, name, description, badge, badgeId, shape = 'square', variant = 'condensed', xstyle, ...rest },
   ref,
 ) {
   const slot = useSlot();
@@ -154,7 +136,7 @@ export const SwitcherTrigger = React.forwardRef<HTMLButtonElement, SwitcherTrigg
       <Popover.Trigger
         ref={ref}
         {...themeProps(slot('trigger'), { variant })}
-        xstyle={[...triggerStyles(showLabel, shape, ringsAvatar), xstyle]}
+        xstyle={[...triggerStyles(showLabel, shape), xstyle]}
         {...rest}
       >
         {content}
@@ -170,7 +152,7 @@ export const SwitcherTrigger = React.forwardRef<HTMLButtonElement, SwitcherTrigg
       type='button'
       {...mergeStyleProps(
         themeProps(slot('trigger'), { variant }),
-        stylex.props(...triggerStyles(showLabel, shape, ringsAvatar), xstyle),
+        stylex.props(...triggerStyles(showLabel, shape), xstyle),
         rest,
       )}
     >

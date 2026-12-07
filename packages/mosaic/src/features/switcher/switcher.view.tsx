@@ -1043,7 +1043,6 @@ export function SwitcherTrigger({
     typeof triggerBadge === 'function' ? badge?.label : triggerBadge ? organization?.planLabel : undefined;
   const user = leadUser(lead);
   const organizationBadge = leadBadge(lead);
-  const ringsAvatar = !showTriggerLabel && organizationBadge !== undefined;
 
   return (
     <Switcher.Trigger
@@ -1060,7 +1059,6 @@ export function SwitcherTrigger({
       badgeId={badge?.id}
       shape={shape}
       variant={triggerVariant}
-      ringsAvatar={ringsAvatar}
     />
   );
 }
@@ -1102,6 +1100,7 @@ function TriggerAvatar({
       imageUrl={lead.imageUrl}
       shape={lead.shape}
       size={variant === 'condensed' ? 'fit' : 'sm'}
+      focusRing={variant === 'avatarOnly'}
       xstyle={variant === 'condensed' ? styles.rowAvatar : undefined}
     />
   );

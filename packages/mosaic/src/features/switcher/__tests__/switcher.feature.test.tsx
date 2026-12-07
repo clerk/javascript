@@ -1470,7 +1470,7 @@ describe('Switcher', () => {
       const user = await open();
 
       const header = requiredPopup().querySelector('.cl-switcher-header');
-      expect(header?.querySelector('.cl-switcher-header-title')).toHaveTextContent('Alice Smith');
+      expect(header?.querySelector('.cl-switcher-header-title')).toHaveTextContent(/^Alice Smith$/);
       expect(within(header ?? requiredPopup()).getByText('Acme')).toBeInTheDocument();
       expect(header?.querySelector('.cl-switcher-header-description')).toHaveTextContent('alice · Member');
       expect(header?.querySelector('[data-shape]')).toHaveAttribute('data-shape', 'circle');
@@ -1497,7 +1497,7 @@ describe('Switcher', () => {
       );
       await open();
 
-      expect(requiredPopup().querySelector('.cl-switcher-header-title')).toHaveTextContent('alice');
+      expect(requiredPopup().querySelector('.cl-switcher-header-title')).toHaveTextContent(/^alice$/);
       expect(requiredPopup().querySelector('.cl-switcher-header-description')).toHaveTextContent(/^Member$/);
     });
 
@@ -1547,7 +1547,7 @@ describe('Switcher', () => {
       expect(ring ? getComputedStyle(ring).outlineStyle : undefined).toBe('solid');
     });
 
-    it('keeps the ring on the trigger when the organization leads and the label is off', async () => {
+    it('rings the organization avatar instead of the trigger when the label is off', async () => {
       await renderSwitcher({ showTriggerLabel: false });
       const user = userEvent.setup();
 
@@ -1555,7 +1555,9 @@ describe('Switcher', () => {
 
       expect(trigger()).toHaveFocus();
       expect(trigger().matches(':focus-visible')).toBe(true);
-      expect(getComputedStyle(trigger()).outlineStyle).toBe('solid');
+      const avatar = trigger().querySelector('.cl-avatar');
+      expect(getComputedStyle(trigger()).outlineStyle).toBe('none');
+      expect(avatar ? getComputedStyle(avatar).outlineStyle : undefined).toBe('solid');
     });
 
     it('leads with the account alone where no organization is active', async () => {

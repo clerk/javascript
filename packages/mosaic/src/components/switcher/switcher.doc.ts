@@ -57,7 +57,10 @@ export default {
       slot: 'cl-switcher-trigger',
       props: {
         avatar: { type: 'ReactNode', doc: "The lead's mark, such as a `Switcher.BadgedAvatar`." },
-        name: { type: 'string', doc: "The lead's name. Leave it out for the avatar-only trigger." },
+        name: {
+          type: 'string',
+          doc: "The lead's name. Leave it out for the avatar-only trigger, which draws no focus ring of its own: set `focusRing` on its avatar.",
+        },
         description: {
           type: 'string',
           doc: 'A second line under the name, such as the organization the account is on. Needs `name`.',
@@ -73,11 +76,6 @@ export default {
           type: "'full' | 'condensed'",
           doc: 'Which mark the trigger carries, set as `data-variant`: `full` for a `Switcher.BadgedAvatar`, `condensed` for a `Switcher.Avatar`.',
           default: "'condensed'",
-        },
-        ringsAvatar: {
-          type: 'boolean',
-          doc: 'The avatar draws the keyboard focus ring, as a `Switcher.BadgedAvatar` with `focusRing` does, so the trigger leaves its own off.',
-          default: 'false',
         },
       },
     },
@@ -111,6 +109,11 @@ export default {
         imageUrl: { type: 'string', doc: 'The image.' },
         shape: { type: "'circle' | 'square'", doc: 'Circle for a person, square for an organization.' },
         size: { type: "'xs' | 'sm' | 'md' | 'lg' | 'fit'", doc: 'Box size. `fit` fills the parent.' },
+        focusRing: {
+          type: 'boolean',
+          doc: 'Draws the keyboard focus ring around the avatar while the `Switcher.Trigger` it sits in has focus. Set it in a trigger with no `name`.',
+          default: 'false',
+        },
       },
     },
     'Switcher.BadgedAvatar': {
@@ -129,7 +132,7 @@ export default {
         },
         focusRing: {
           type: 'boolean',
-          doc: 'Draws the keyboard focus ring around the lead avatar while the `Switcher.Trigger` it sits in has focus, with the badge over it. Pair it with `ringsAvatar` on the trigger.',
+          doc: 'Draws the keyboard focus ring around the lead avatar while the `Switcher.Trigger` it sits in has focus, with the badge over it. Set it in a trigger with no `name`.',
           default: 'false',
         },
       },

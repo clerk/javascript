@@ -47,13 +47,16 @@ export const styles = stylex.create({
     width: leadSize,
   },
 
-  ring: {
-    insetBlockStart: 0,
-    insetInlineStart: 0,
+  focusRing: {
     outlineColor: { default: null, ':is(:focus-visible *)': colorVars['--cl-color-ring'] },
     outlineOffset: { default: null, ':is(:focus-visible *)': focusVars['--cl-focus-outline-offset'] },
     outlineStyle: { default: null, ':is(:focus-visible *)': focusVars['--cl-focus-outline-style'] },
     outlineWidth: { default: null, ':is(:focus-visible *)': focusVars['--cl-focus-outline-width'] },
+  },
+
+  ring: {
+    insetBlockStart: 0,
+    insetInlineStart: 0,
     pointerEvents: 'none',
     position: 'absolute',
     height: leadSize,

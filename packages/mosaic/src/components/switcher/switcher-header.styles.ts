@@ -31,7 +31,7 @@ export const styles = stylex.create({
     display: 'flex',
   },
 
-  titleText: {
+  titleBadged: {
     minWidth: 0,
   },
 

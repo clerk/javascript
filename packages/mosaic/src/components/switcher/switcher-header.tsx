@@ -18,18 +18,23 @@ export interface SwitcherHeaderProps {
 
 export function SwitcherHeader({ avatar, title, titleBadge, description }: SwitcherHeaderProps): ReactElement {
   const slot = useSlot();
+  const heading = (
+    <div
+      {...mergeStyleProps(
+        themeProps(slot('header-title')),
+        stylex.props(reset.base, styles.title, titleBadge ? styles.titleBadged : null, truncationStyles.singleLine),
+      )}
+    >
+      {title}
+    </div>
+  );
   return (
     <div {...mergeStyleProps(themeProps(slot('header')), stylex.props(reset.base, styles.root))}>
       {avatar}
       <div {...mergeStyleProps(themeProps(slot('header-content')), stylex.props(reset.base, styles.content))}>
         {titleBadge ? (
-          <div
-            {...mergeStyleProps(
-              themeProps(slot('header-title')),
-              stylex.props(reset.base, styles.title, styles.titleRow),
-            )}
-          >
-            <span {...stylex.props(reset.base, styles.titleText, truncationStyles.singleLine)}>{title}</span>
+          <div {...stylex.props(reset.base, styles.titleRow)}>
+            {heading}
             <span
               {...mergeStyleProps(themeProps(slot('header-title-badge')), stylex.props(reset.base, styles.titleBadge))}
             >
@@ -37,14 +42,7 @@ export function SwitcherHeader({ avatar, title, titleBadge, description }: Switc
             </span>
           </div>
         ) : (
-          <div
-            {...mergeStyleProps(
-              themeProps(slot('header-title')),
-              stylex.props(reset.base, styles.title, truncationStyles.singleLine),
-            )}
-          >
-            {title}
-          </div>
+          heading
         )}
         {description ? (
           <div

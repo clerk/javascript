@@ -16,10 +16,18 @@ export interface SwitcherAvatarProps {
   imageUrl?: string;
   shape: 'circle' | 'square';
   size: AvatarProps['size'];
+  focusRing?: boolean;
   xstyle?: AvatarProps['xstyle'];
 }
 
-export function RowAvatar({ name, imageUrl, shape, size, xstyle }: SwitcherAvatarProps): ReactElement {
+export function RowAvatar({
+  name,
+  imageUrl,
+  shape,
+  size,
+  focusRing = false,
+  xstyle,
+}: SwitcherAvatarProps): ReactElement {
   return (
     // Decorative: the same name is always in text alongside. Held at the root so the whole mark
     // stays out of the accessible name however the image resolves.
@@ -27,7 +35,7 @@ export function RowAvatar({ name, imageUrl, shape, size, xstyle }: SwitcherAvata
       aria-hidden
       size={size}
       shape={shape}
-      xstyle={xstyle}
+      xstyle={[focusRing && styles.focusRing, xstyle]}
     >
       {imageUrl ? (
         <Avatar.Image
@@ -73,7 +81,7 @@ export function BadgedAvatar({
         size='fit'
         xstyle={[styles.lead, leads[shape]]}
       />
-      {focusRing ? <span {...stylex.props(reset.base, styles.ring, rings[shape])} /> : null}
+      {focusRing ? <span {...stylex.props(reset.base, styles.focusRing, styles.ring, rings[shape])} /> : null}
       <span {...mergeStyleProps(themeProps(slot('avatar-badge')), stylex.props(reset.base, styles.badge))}>
         <RowAvatar
           name={badge.name}

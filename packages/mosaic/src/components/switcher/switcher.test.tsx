@@ -223,9 +223,11 @@ describe('Switcher', () => {
     const content = container.querySelector('.cl-switcher-trigger-content');
     expect(content?.querySelector('.cl-switcher-trigger-label')).toHaveTextContent('Alice Smith');
     expect(content?.querySelector('.cl-switcher-trigger-description')).toHaveTextContent('Acme');
-    const title = container.querySelector('.cl-switcher-header-title');
-    expect(title).toHaveTextContent('Alice Smith');
-    expect(title?.querySelector('.cl-switcher-header-title-badge .cl-avatar')).toHaveAttribute('data-shape', 'square');
+    expect(container.querySelector('.cl-switcher-header-title')).toHaveTextContent(/^Alice Smith$/);
+    expect(container.querySelector('.cl-switcher-header-title-badge .cl-avatar')).toHaveAttribute(
+      'data-shape',
+      'square',
+    );
   });
 
   it('badges a round lead with a square, and rings the lead in place of the trigger', () => {
@@ -243,7 +245,6 @@ describe('Switcher', () => {
             />
           }
           shape='circle'
-          ringsAvatar
         />
       </MosaicProvider>,
     );
