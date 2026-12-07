@@ -1,7 +1,7 @@
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactElement } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 
 import { tick } from '../../../__tests__/async';
 import { resetAuthSignals } from '../../../__tests__/feature/auth-signals';
@@ -15,6 +15,7 @@ import {
   fapiVerification,
 } from '../../../__tests__/feature/fapi';
 import { renderWithClerk } from '../../../__tests__/feature/render';
+import { registerWallets, solanaWallet } from '../../../__tests__/feature/wallets';
 import { MosaicProvider } from '../../../mosaic-provider';
 import { SignUp } from '../sign-up';
 import {
@@ -32,6 +33,7 @@ import {
   submitStart,
   visitWithQuery,
   watchForHeading,
+  web3Environment,
 } from './sign-up.fixtures';
 
 const GOOGLE = {
@@ -540,6 +542,24 @@ describe('coming back from the provider', () => {
 
     expect(await screen.findByText('You did not grant access to your account.')).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Create your account' })).toBeInTheDocument();
+  });
+
+  it('drops what went wrong at Google once the user opens the wallet chooser', async () => {
+    onTestFinished(registerWallets(solanaWallet('Phantom')));
+    const { fapi, first } = await startWithGoogle({
+      environment: web3Environment(['web3_solana_signature'], { user_settings: { social: { oauth_google: GOOGLE } } }),
+      signUp: {
+        oauth: { oauth_google: { error: { code: 'oauth_access_denied', message: 'Access was denied.' } } },
+      },
+    });
+    await returnFromGoogle(fapi, first);
+    expect(await screen.findByText('You did not grant access to your account.')).toBeInTheDocument();
+
+    await userEvent.setup().click(screen.getByRole('button', { name: /Solana/ }));
+
+    expect(await screen.findByRole('heading', { name: 'Sign up with Solana' })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: /Phantom/ })).toBeInTheDocument();
+    expect(screen.queryByText('You did not grant access to your account.')).toBeNull();
   });
 
   it('shows a generic error when Google returns one that is not meant for users', async () => {
