@@ -404,6 +404,28 @@ describe('going back to the start form after opening an invitation', () => {
     expect(fapi.signUp.updates[0].get('email_address')).toBeNull();
   });
 
+  it('sends a prefilled value for an optional field the start form does not show', async () => {
+    openInvitation('__clerk_ticket', 'tkt_back');
+    const fapi = serveFapi({ environment: environment(), signUp: { tickets: { tkt_back: { emailAddress: EMAIL } } } });
+    const { navigate } = await renderWithClerk(
+      <>
+        <SignUp initialValues={{ firstName: 'Alice' }} />
+        <RouteProbe />
+      </>,
+    );
+    const user = userEvent.setup();
+    await screen.findByRole('heading', { name: 'Fill in missing fields' });
+    await user.click(screen.getByRole('button', { name: 'Open the start route' }));
+    await screen.findByRole('heading', { name: 'Create your account' });
+
+    await user.type(passwordField(), PASSWORD);
+    await user.click(continueButton());
+
+    await waitFor(() => expect(navigate).toHaveBeenCalled());
+    expect(screen.queryByRole('textbox', { name: 'First name' })).toBeNull();
+    expect(fapi.signUp.updates[0].get('first_name')).toBe('Alice');
+  });
+
   it('finishes from the start form in restricted mode without ever showing the restricted notice', async () => {
     openInvitation('__clerk_ticket', 'tkt_restricted');
     serveFapi({
