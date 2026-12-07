@@ -659,7 +659,7 @@ export default defineConfig({
               {
                 name: '@testing-library/user-event',
                 message:
-                  'Use `click`, `hover`, `press`, `type`, `focus`, `mouseDown`, `mouseUp` and `tap` from src/__tests__/testing. They wait for the DOM to settle after each action. See docs/testing.md.',
+                  'Use the actions from src/__tests__/testing. They wait for the DOM to settle after each action. See docs/testing.md.',
               },
               {
                 name: '@testing-library/react',
