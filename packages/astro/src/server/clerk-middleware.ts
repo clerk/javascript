@@ -233,6 +233,7 @@ export const createAuthenticateRequestOptions = (
     ...options,
     secretKey: options.secretKey || getSafeEnv(context).sk,
     publishableKey: options.publishableKey || getSafeEnv(context).pk,
+    jwtKey: options.jwtKey || getSafeEnv(context).jwtKey,
     signInUrl: options.signInUrl || getSafeEnv(context).signInUrl,
     signUpUrl: options.signUpUrl || getSafeEnv(context).signUpUrl,
     ...handleMultiDomainAndProxy(clerkRequest, options, context),

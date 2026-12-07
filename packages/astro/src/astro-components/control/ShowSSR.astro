@@ -3,8 +3,8 @@ import type { ShowProps } from '../../types';
 
 type Props = ShowProps;
 
-const { has, userId } = Astro.locals.auth();
-const { when } = Astro.props;
+const { when, treatPendingAsSignedOut } = Astro.props;
+const { has, userId } = Astro.locals.auth({ treatPendingAsSignedOut });
 
 const showContent = (() => {
   // String conditions
