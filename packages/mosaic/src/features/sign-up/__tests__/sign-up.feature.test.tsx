@@ -1039,6 +1039,17 @@ describe('SignUp', () => {
       expect(decodeURIComponent(to)).toContain(`redirect_url=${window.location.origin}/dashboard`);
     });
 
+    it('sends no redirect_url on the sign-in link when the page has none, as ui does', async () => {
+      visitWithQuery('/app');
+      const { user, navigate } = await renderSignUp();
+
+      await user.click(await screen.findByRole('button', { name: 'Sign in' }));
+
+      const [to] = navigate.mock.lastCall ?? [''];
+      expect(to).toContain('/sign-in');
+      expect(decodeURIComponent(to)).not.toContain('redirect_url');
+    });
+
     it('leaves for forceRedirectUrl over the redirect_url in the query and the app-wide fallback', async () => {
       visitWithQuery('?redirect_url=%2Fdashboard');
       const { user, navigate } = await renderSignUp(
