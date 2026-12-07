@@ -17,7 +17,7 @@ export default {
       text: 'Pass `focusableWhenDisabled` when the button disables itself while work runs, such as a submit.',
     },
     { do: true, text: 'Pass `nativeButton={false}` whenever `render` returns an element that is not a `<button>`.' },
-    { do: true, text: 'For a styled action, use `Button` or `SubmitButton` from `src/components/button` instead.' },
+    { do: true, text: 'For a styled action, use `Button` or `SubmitButton` instead.' },
   ],
   parts: {
     Button: {

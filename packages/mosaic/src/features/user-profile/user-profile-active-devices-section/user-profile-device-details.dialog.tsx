@@ -129,7 +129,7 @@ function DeviceDetails({
           </DataList.Root>
         </Card.Content>
       ) : null}
-      <Card.Footer>
+      <Card.Actions>
         {onSignOut && !device.isCurrent ? (
           <SubmitButton
             type='button'
@@ -150,7 +150,7 @@ function DeviceDetails({
             {m.detailsDialog.close}
           </Dialog.Close>
         )}
-      </Card.Footer>
+      </Card.Actions>
     </>
   );
 }

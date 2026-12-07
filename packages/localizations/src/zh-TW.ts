@@ -2174,7 +2174,8 @@ export const zhTW: LocalizationResource = {
     },
     password_confirmation_attempt_remaining: '密碼錯誤。您還有 1 次嘗試機會。',
     password_confirmation_attempts_remaining: '密碼錯誤。您還有 {{remainingAttempts}} 次嘗試機會。',
-    password_confirmation_session_ended: '由於密碼確認嘗試次數已達上限，您的工作階段已結束。請重新登入以繼續。',
+    password_confirmation_session_ended:
+      '由於密碼確認嘗試次數已達上限，您的工作階段已結束。您的帳戶已被鎖定。請聯絡支援以解除鎖定。',
     phone_number_exists: '此電話號碼已被使用，請嘗試其他號碼。',
     protect_check_aborted: undefined,
     protect_check_already_resolved: undefined,
@@ -2193,6 +2194,7 @@ export const zhTW: LocalizationResource = {
     ticket_invalid_code: undefined,
     too_many_requests: undefined,
     too_many_unverified_identifications: undefined,
+    verification_failed: undefined,
     web3_missing_identifier: '找不到 Web3 錢包擴充功能。請安裝以繼續。',
     web3_signature_request_rejected: '您已拒絕簽名請求。請再試一次以繼續。',
     web3_solana_signature_generation_failed: '產生簽名時發生錯誤。請再試一次以繼續。',
@@ -2363,6 +2365,9 @@ export const zhTW: LocalizationResource = {
         successMessage: '電子郵件 {{identifier}} 已新增至您的帳戶。',
       },
       emailLink: {
+        clientMismatch: {
+          subtitle: '若要驗證此電子郵件地址，請在您申請連結的裝置與瀏覽器上開啟該連結',
+        },
         formHint: '系統將會傳送一封包含驗證連結的郵件至此電子郵件地址。',
         formSubtitle: '請點擊傳送至 {{identifier}} 的郵件中的驗證連結',
         formTitle: '驗證連結',

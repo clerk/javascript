@@ -91,26 +91,19 @@ export function OAuthConsentSkeleton({ messages: m }: { messages: OAuthConsentMe
             ))}
           </ul>
         </div>
-        <div {...stylex.props(styles.actions)}>
-          <Button
-            variant='outline'
-            fullWidth
-            disabled
-          >
-            {m.deny}
-          </Button>
-          <Button
-            fullWidth
-            disabled
-          >
-            {m.allow}
-          </Button>
-        </div>
-        <Text
-          size='xs'
-          color='foreground-secondary'
-          xstyle={styles.centered}
+      </Card.Content>
+      <Card.Actions>
+        <Button
+          color='neutral'
+          variant='outline'
+          disabled
         >
+          {m.deny}
+        </Button>
+        <Button disabled>{m.allow}</Button>
+      </Card.Actions>
+      <Card.Footer xstyle={styles.footer}>
+        <Text>
           {PLACEHOLDER_NOTICE.map(line => (
             <Skeleton
               key={line}
@@ -120,12 +113,7 @@ export function OAuthConsentSkeleton({ messages: m }: { messages: OAuthConsentMe
             </Skeleton>
           ))}
         </Text>
-      </Card.Content>
-      <Card.Footer xstyle={styles.centered}>
-        <Text
-          size='xs'
-          color='foreground-secondary'
-        >
+        <Text>
           <Skeleton xstyle={styles.skeletonCentered}>{PLACEHOLDER_FOOTER}</Skeleton>
         </Text>
       </Card.Footer>

@@ -1561,6 +1561,31 @@ describe('tokens.authenticateRequest(options)', () => {
     expect(requestState.toAuth()).toBeNull();
   });
 
+  test('cookieToken: returns handshake when the session token kid is no longer in the JWKS', async () => {
+    server.use(
+      http.get('https://api.clerk.test/v1/jwks', () => {
+        return HttpResponse.json({ keys: [{ ...mockJwks.keys[0], kid: 'ins_rotated_kid' }] });
+      }),
+    );
+
+    vi.advanceTimersByTime(3600 * 1000);
+
+    const requestState = await authenticateRequest(
+      mockRequestWithCookies(
+        {},
+        {
+          __clerk_db_jwt: 'deadbeef',
+          __client_uat: `${mockJwtPayload.iat - 10}`,
+          __session: mockJwt,
+        },
+      ),
+      mockOptions(),
+    );
+
+    expect(requestState).toMatchHandshake({ reason: AuthErrorReason.SessionTokenKidMismatch });
+    expect(requestState.toAuth()).toBeNull();
+  });
+
   test('cookieToken: returns signed in for Amazon Cloudfront userAgent', async () => {
     server.use(
       http.get('https://api.clerk.test/v1/jwks', () => {
@@ -1791,6 +1816,43 @@ describe('tokens.authenticateRequest(options)', () => {
           tokenType,
           isAuthenticated: false,
         });
+      });
+
+      test('does not forward incoming request user-agent header', async () => {
+        let forwardedUserAgent: string | null = null;
+        server.use(
+          http.post(mockConfig.endpoint, ({ request }) => {
+            forwardedUserAgent = request.headers.get('user-agent');
+            return HttpResponse.json(mockVerification);
+          }),
+        );
+
+        const request = mockRequest({
+          authorization: `Bearer ${mockToken}`,
+          'user-agent': 'mcp-dcr-client/1.0',
+        });
+        const requestState = await authenticateRequest(request, mockOptions({ acceptsToken: tokenType }));
+
+        expect(requestState).toBeMachineAuthenticated();
+        expect(forwardedUserAgent).toBe('@clerk/backend@0.0.0-test');
+      });
+
+      test('preserves the API error message on unexpected error responses', async () => {
+        server.use(
+          http.post(mockConfig.endpoint, () => {
+            return HttpResponse.json({ errors: [{ message: 'Access denied' }] }, { status: 403 });
+          }),
+        );
+
+        const request = mockRequest({ authorization: `Bearer ${mockToken}` });
+        const requestState = await authenticateRequest(request, mockOptions({ acceptsToken: tokenType }));
+
+        expect(requestState).toBeMachineUnauthenticated({
+          tokenType,
+          reason: MachineTokenVerificationErrorCode.UnexpectedError,
+          message: 'Access denied (code=unexpected-error, status=403)',
+        });
+        expect(requestState.headers.get('x-clerk-auth-reason')).toBe('unexpected-error');
       });
     });
 

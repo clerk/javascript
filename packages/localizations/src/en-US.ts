@@ -2251,7 +2251,7 @@ export const enUS: LocalizationResource = {
     password_confirmation_attempt_remaining: 'Incorrect password. You have 1 attempt remaining.',
     password_confirmation_attempts_remaining: 'Incorrect password. You have {{remainingAttempts}} attempts remaining.',
     password_confirmation_session_ended:
-      'Your session has ended because you reached the password confirmation attempt limit. Sign in again to continue.',
+      'Your session has ended because you reached the password confirmation attempt limit. Your account is locked. Please contact support to unlock it.',
     phone_number_exists: undefined,
     protect_check_aborted: undefined,
     protect_check_already_resolved: undefined,
@@ -2276,6 +2276,7 @@ export const enUS: LocalizationResource = {
     too_many_requests: 'Too many requests. Please try again in a bit.',
     too_many_unverified_identifications:
       'Too many verifications are pending on this account. Remove an unverified email address, phone number, or wallet you no longer need, or wait a few minutes for an incomplete passkey setup to expire, then try again.',
+    verification_failed: undefined,
     web3_missing_identifier: 'A Web3 Wallet extension cannot be found. Please install one to continue.',
     web3_signature_request_rejected: 'You have rejected the signature request. Please try again to continue.',
     web3_solana_signature_generation_failed:
@@ -2453,6 +2454,9 @@ export const enUS: LocalizationResource = {
         successMessage: 'The email {{identifier}} has been added to your account.',
       },
       emailLink: {
+        clientMismatch: {
+          subtitle: 'To verify this email address, open the link on the device and browser where you requested it',
+        },
         formHint: 'An email containing a verification link will be sent to this email address.',
         formSubtitle: 'Click on the verification link in the email sent to {{identifier}}',
         formTitle: 'Verification link',

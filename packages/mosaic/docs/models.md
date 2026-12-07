@@ -11,7 +11,7 @@ Worked example: `src/features/switcher/switcher.model.tsx`.
 - A model hook is called by a wrapper, never by a view. A wrapper in another feature may call it too: the profile API keys panels call `useAPIKeysAccess` from `api-keys-table.model.ts` to decide whether to render the table.
 - An async callback returns its promise, because the controller drives pending state off it. Navigation callbacks stay fire-and-forget.
 - No local UI state. What is open and what is in flight belong to the controller.
-- No React state beyond the Clerk hooks, because the model is a derivation of what Clerk currently says. The exceptions are hooks that hold outside state (`useReverificationFlow`, the query hooks in `src/queries/` that cache a Clerk read) and what to fetch: a search query, page or sort the Clerk hook takes as input lives in the model beside the page the hook holds, behind a callback (`search(query)` sets the query and returns to page 1). The controller keeps the input's value and the debounce, and calls that callback.
+- No React state (`useState`, `useReducer`) in a model file; models should be a derivation of what Clerk currently says. The exceptions are hooks that hold outside state (`useReverificationFlow`, the query hooks in `src/queries/` that cache a Clerk read). When a Clerk hook takes query or selection input (a search query, page, sort, or selected id), hold that state in a controller or the feature wrapper and pass it into the model.
 
 ## Shape
 
@@ -26,10 +26,13 @@ export type SwitcherModel =
 
 `hidden` is an answer, not an absence: signed out is settled, so the wrapper drops the fallback instead of holding the space open. Keep `hidden` and `loading` apart.
 
+A flow with several screens groups its `ready` model by screen ([Features → A flow with several screens](features.md#a-flow-with-several-screens)).
+
 ## What the model owns
 
 - **Clerk state.** `useUser()`, `useSession()`, `useOrganization()`, `useClerk()`, plus `useMosaicEnvironment()` and `useMosaicRouter()`.
 - **Waiting before `ready`.** Wait for everything that affects layout, because answering early and filling in later is a reshuffle the user sees. A list that fills only part of a surface is the exception: expose it as a `…Loading` flag in the data, so the surface renders and that region shows its skeleton.
+- **Clerk's answer, not a copy of its rules.** When a resource already reports a decision, read it, such as what a sign-up still needs (`missingFields`). Rebuild a decision from environment settings only when no resource reports it yet, such as on sign-up's start screen, or how a sign-up will verify an email before anything is sent (`supportedStrategies` holds only the strategy already prepared, so it is empty until then). A copied rule drifts when FAPI changes it, and nothing fails (`continueFields` in `sign-up.utils.ts`).
 - **Plain rows.** Map resources to the shapes in `*.types.ts` (`toMembership(organization)`, `toSession(id, user)`), never pass the resource. Derive those types from `@clerk/shared/types` first: when a field mirrors a resource, `Pick` it so it cannot drift (`Pick<APIKeyResource, 'id' | 'name' | 'createdAt'>`). Write a type by hand only for what Clerk has no type for, such as a formatted label or a UI-only flag.
 - **Permissions and capability.** `session.checkAuthorization(...)`, `user.createOrganizationEnabled`, `authConfig.singleSessionMode`. Express the result by omitting the callback, not by a disabled flag, so the model never describes UI:
 

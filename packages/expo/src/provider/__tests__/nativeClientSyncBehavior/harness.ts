@@ -11,12 +11,15 @@ export type NativeSyncScenario = {
    */
   jsDeviceToken?: string | null;
   persistentTokenCache?: boolean;
+  /** The app token cache cannot be read until the test unlocks it. */
+  lockedTokenCache?: boolean;
   nativeDeviceToken?: string | null;
   nativeModule?: 'present' | 'absent';
   /** The native SDK fails to configure, e.g. a native build that cannot initialize Clerk. */
   failNativeConfigure?: boolean;
-  disableNativeClientSync?: boolean;
   delayNativeStartup?: boolean;
+  delayNativeConfigure?: boolean;
+  skipInitialLoad?: boolean;
   strictMode?: boolean;
 };
 
@@ -34,6 +37,8 @@ export type NativeSyncHarness = {
   run: <T>(action: () => T | Promise<T>) => Promise<T>;
   settle: () => Promise<void>;
   releaseNativeStartup: () => void;
+  releaseNativeConfigure: () => void;
+  remount: () => void;
   unmount: () => void;
 };
 

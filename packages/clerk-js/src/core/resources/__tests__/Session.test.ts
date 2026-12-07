@@ -12,7 +12,7 @@ import {
 } from '@/test/document-helpers';
 import { TokenId } from '@/utils/tokenId';
 
-import { eventBus } from '../../events';
+import { eventBus, events } from '../../events';
 import { createFapiClient } from '../../fapiClient';
 import { SessionTokenCache } from '../../tokenCache';
 import { BaseResource, Client, Organization, Session } from '../internal';
@@ -1587,6 +1587,101 @@ describe('Session', () => {
           return Promise.resolve({ payload, status });
         });
       };
+
+      it('sends _include_client=true on a focus touch when the client is stale', async () => {
+        const session = new Session(sessionJSON('org_before'));
+        requestSpy.mockResolvedValue({ payload: { response: sessionJSON('org_before') }, status: 200 });
+        Client.markClientStale();
+
+        await session.touch({ intent: 'focus' });
+
+        expect(new URLSearchParams(requestSpy.mock.calls[0][0].search).get('_include_client')).toBe('true');
+      });
+
+      it('does not send _include_client on a focus touch when the client is fresh', async () => {
+        const session = new Session(sessionJSON('org_before'));
+        requestSpy.mockResolvedValue({ payload: { response: sessionJSON('org_before') }, status: 200 });
+
+        await session.touch({ intent: 'focus' });
+
+        expect(new URLSearchParams(requestSpy.mock.calls[0][0].search).get('_include_client')).toBeNull();
+      });
+
+      it('keeps the client stale until a focus touch brings a client', async () => {
+        const session = new Session(sessionJSON('org_before'));
+        requestSpy.mockResolvedValue({ payload: { response: sessionJSON('org_before') }, status: 200 });
+        Client.markClientStale();
+
+        await session.touch({ intent: 'focus' });
+        expect(Client.isClientStale()).toBe(true);
+
+        requestSpy.mockResolvedValue({
+          payload: {
+            response: sessionJSON('org_after'),
+            client: clientJSON('client_touch', [sessionJSON('org_after')]),
+          },
+          status: 200,
+        });
+        await session.touch({ intent: 'focus' });
+        expect(Client.isClientStale()).toBe(false);
+      });
+
+      it('keeps the client stale when another tab changes it during the focus touch', async () => {
+        const session = new Session(sessionJSON('org_before'));
+        Client.markClientStale();
+        requestSpy.mockImplementation(() => {
+          Client.markClientStale();
+          return Promise.resolve({
+            payload: {
+              response: sessionJSON('org_after'),
+              client: clientJSON('client_touch', [sessionJSON('org_after')]),
+            },
+            status: 200,
+          });
+        });
+
+        await session.touch({ intent: 'focus' });
+
+        expect(updateClient).not.toHaveBeenCalled();
+        expect(Client.isClientStale()).toBe(true);
+      });
+
+      describe('client changed broadcast', () => {
+        let emitSpy: ReturnType<typeof vi.spyOn>;
+        const changedClient = () =>
+          clientJSON('client_1', [{ ...sessionJSON('org_before'), user: createUser({ updated_at: 2 }) }]);
+
+        beforeEach(() => {
+          Client.getOrCreateInstance().fromJSON(
+            clientJSON('client_1', [{ ...sessionJSON('org_before'), user: createUser({ updated_at: 1 }) }]) as any,
+          );
+          BaseResource.clerk = clerkMock({
+            updateClient,
+            get client() {
+              return Client.getOrCreateInstance();
+            },
+          } as any);
+          requestSpy = BaseResource.clerk.getFapiClient().request as Mock;
+          emitSpy = vi.spyOn(eventBus, 'emit');
+        });
+
+        afterEach(() => {
+          emitSpy.mockRestore();
+        });
+
+        it('does not emit ClientChanged when a focus touch brings a changed client', async () => {
+          const session = new Session(sessionJSON('org_before'));
+          requestSpy.mockResolvedValue({
+            payload: { response: sessionJSON('org_before'), client: changedClient() },
+            status: 200,
+          });
+
+          await session.touch({ intent: 'focus' });
+
+          expect(updateClient).toHaveBeenCalledTimes(1);
+          expect(emitSpy).not.toHaveBeenCalledWith(events.ClientChanged, null);
+        });
+      });
 
       it('applies a focus touch without a client', async () => {
         const session = new Session(sessionJSON('org_before'));

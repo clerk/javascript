@@ -8,7 +8,7 @@ import React from 'react';
 import { useAccessibleNameWarning } from '../../hooks/use-accessible-name-warning';
 import { ArrowLeft } from '../../icons/glyphs/arrow-left';
 import { ChevronDown } from '../../icons/glyphs/chevron-down';
-import { fill, useMessages } from '../../localization';
+import { useMessages } from '../../localization';
 import { useFlowAutoFocus } from '../../primitives/flow/flow-step-context';
 import { Select as SelectPrimitive } from '../../primitives/select';
 import type { TabsProps } from '../../primitives/tabs';
@@ -23,18 +23,18 @@ import { rtl } from '../../styles/rtl.styles';
 import { truncationStyles } from '../../styles/typography.styles';
 import { BadgeContext } from '../badge/badge.context';
 import { Branding } from '../branding';
-import { Button } from '../button';
 import type { DialogContextValue } from '../dialog';
 import { Dialog } from '../dialog';
 import { DialogContext, isInDialog } from '../dialog/dialog';
 import { Drawer } from '../drawer';
-import { Flow } from '../flow';
 import { Heading, HeadingLevelProvider, useHeadingLevel } from '../heading';
 import { Icon } from '../icon';
+import type { PanelHostValue } from '../panel/panel.context';
+import { PanelHostContext } from '../panel/panel.context';
 import { SelectPopup } from '../select/select';
 import { VisuallyHidden } from '../visually-hidden';
 import type { ProfileContextValue, ProfileDismiss, ProfileNavLayout } from './profile.context';
-import { ContentPanelContext, ProfileContext, SubPagesContext } from './profile.context';
+import { ProfileContext } from './profile.context';
 import { contentScroll, contentViewportScroll, styles } from './profile.styles';
 
 // The sentinel's width (1/2/3px) carries the CSS breakpoints into JS; unmeasured is wide.
@@ -191,7 +191,7 @@ const Root = React.forwardRef<HTMLDivElement, ProfileRootProps>(function Profile
             ref={setSentinel}
             {...mergeStyleProps(themeProps('profile-sentinel'), stylex.props(reset.base, styles.sentinel))}
           />
-          {/* First in the DOM so it takes the dialog's opening focus, as in `Card.Header`. */}
+          {/* First in the DOM so it takes the dialog's opening focus, as in `Card.Root`. */}
           {dismiss === 'corner' ? <Dialog.CloseButton /> : null}
           <div
             {...mergeStyleProps(
@@ -523,7 +523,17 @@ const NavItem = React.forwardRef<HTMLButtonElement, ProfileNavItemProps>(functio
   );
 });
 
-function PageTitle({ title, claim }: { title: React.ReactNode; claim: boolean }) {
+function PageTitle({
+  title,
+  claim,
+  plain,
+  titleRef,
+}: {
+  title: React.ReactNode;
+  claim: boolean;
+  plain: boolean;
+  titleRef: React.Ref<HTMLElement> | undefined;
+}) {
   const {
     navLayout,
     navOpen,
@@ -538,7 +548,7 @@ function PageTitle({ title, claim }: { title: React.ReactNode; claim: boolean })
   } = useProfileContext('Profile.Content');
   const level = useHeadingLevel();
   const focusRef = useFlowAutoFocus<HTMLHeadingElement>();
-  const headingRef = useMergeRefs([claim ? pageTitleRef : undefined, focusRef]);
+  const headingRef = useMergeRefs([claim ? pageTitleRef : undefined, titleRef, focusRef]);
   const label = <span id={claim ? `${pageTitleId}-label` : undefined}>{title}</span>;
   const triggerProps = mergeStyleProps(
     themeProps('profile-nav-trigger'),
@@ -566,7 +576,7 @@ function PageTitle({ title, claim }: { title: React.ReactNode; claim: boolean })
     </Heading>
   );
 
-  if (navLayout === 'column') {
+  if (plain || navLayout === 'column') {
     return heading(label);
   }
   if (navLayout === 'sheet') {
@@ -626,91 +636,69 @@ const Content = React.forwardRef<HTMLDivElement, ProfileContentProps>(function P
         rest,
       ),
       children: (
-        <div
-          {...mergeStyleProps(
-            themeProps('profile-content-viewport'),
-            stylex.props(
-              reset.base,
-              styles.contentViewport,
-              ...(inline ? [styles.contentViewportInline] : contentViewportScroll),
-            ),
-          )}
-        >
-          <div {...mergeStyleProps(themeProps('profile-content-body'), stylex.props(reset.base, styles.contentBody))}>
-            {children}
-            {inline && renderBranding && !compact ? (
-              <div
-                {...mergeStyleProps(
-                  themeProps('profile-branding'),
-                  stylex.props(reset.base, styles.branding, styles.contentBranding),
-                )}
-              >
-                <Branding />
-              </div>
-            ) : null}
-          </div>
-        </div>
+        <>
+          {children}
+          {inline && renderBranding && !compact ? (
+            <div
+              {...mergeStyleProps(
+                themeProps('profile-branding'),
+                stylex.props(reset.base, styles.branding, styles.contentBranding),
+              )}
+            >
+              <Branding />
+            </div>
+          ) : null}
+        </>
       ),
     },
   });
 });
 
-interface ProfileContentPanelSubPagesProps {
-  /** The page's name, shown on the back button of each of its sub-pages. */
-  label: string;
-  /** The open sub-page, or `null` for the page itself. Matches a `Profile.SubPage` value. */
-  subPage: string | null;
-  /** Called with the sub-page to open, or `null` to go back to the page. */
-  onSubPageChange: (subPage: string | null) => void;
-}
-
-interface ProfileContentPanelNoSubPagesProps {
-  label?: never;
-  subPage?: never;
-  onSubPageChange?: never;
-}
-
 export type ProfileContentPanelProps = MosaicComponentProps<'div'> & {
   value: string;
-} & (ProfileContentPanelSubPagesProps | ProfileContentPanelNoSubPagesProps);
+};
 
 const ContentPanel = React.forwardRef<HTMLDivElement, ProfileContentPanelProps>(function ProfileContentPanel(
-  { value, label, subPage, onSubPageChange, children, xstyle, ...rest },
+  { value, children, xstyle, ...rest },
   ref,
 ) {
-  const { compact, pageTitleId, value: selected } = useProfileContext('Profile.ContentPanel');
+  const { compact, inline, pageTitleId, value: selected } = useProfileContext('Profile.ContentPanel');
   const active = value === selected;
-  const page = React.useMemo(
-    () => ({
+  const host = React.useMemo(
+    (): PanelHostValue => ({
       active,
-      renderTitle: (title: React.ReactNode, claim: boolean) => (
+      renderTitle: (title, { claim, plain, ref }) => (
         <PageTitle
           title={title}
           claim={claim}
+          plain={plain}
+          titleRef={ref}
         />
       ),
+      body: {
+        theme: themeProps('profile-content-viewport'),
+        style: [styles.contentViewport, ...(inline ? [styles.contentViewportInline] : contentViewportScroll)],
+      },
+      bodyContent: { theme: themeProps('profile-content-body'), style: styles.contentBody },
+      footer: {
+        theme: themeProps('profile-footer', { inline }),
+        style: [styles.footer, inline && styles.footerInline],
+      },
+      footerContent: { theme: themeProps('profile-footer-body'), style: styles.footerBody },
+      steps: inline ? null : styles.steps,
+      step: inline ? null : styles.step,
     }),
-    [active],
-  );
-  const subPages = React.useMemo(
-    () =>
-      label !== undefined && subPage !== undefined && onSubPageChange !== undefined
-        ? { label, subPage, onSubPageChange }
-        : null,
-    [label, subPage, onSubPageChange],
+    [active, inline],
   );
   const [panel, setPanel] = React.useState<HTMLDivElement | null>(null);
   const panelRef = useMergeRefs([ref, setPanel]);
   useAccessibleNameWarning(active ? panel : null, {
-    part:
-      typeof subPage === 'string'
-        ? `Profile.ContentPanel value="${value}" subPage="${subPage}"`
-        : `Profile.ContentPanel value="${value}"`,
+    part: `Profile.ContentPanel value="${value}"`,
     roles: ['tabpanel', 'group'],
     title: 'Panel.Title',
   });
   return (
-    <ContentPanelContext.Provider value={page}>
+    <PanelHostContext.Provider value={host}>
       <HeadingLevelProvider>
         <Tabs.Panel
           ref={panelRef}
@@ -718,121 +706,18 @@ const ContentPanel = React.forwardRef<HTMLDivElement, ProfileContentPanelProps>(
           aria-labelledby={`${pageTitleId}-label`}
           // Compact, no tablist is showing, so the page is a plain group rather than an orphan tabpanel.
           {...(compact ? { role: 'group', tabIndex: undefined } : null)}
-          {...mergeStyleProps(themeProps('profile-content-panel', { value }), stylex.props(xstyle), rest)}
-        >
-          {subPages ? (
-            <SubPagesContext.Provider value={subPages}>
-              <Flow.Root
-                value={stepId(subPages.subPage)}
-                direction={subPages.subPage === null ? -1 : 1}
-                state={null}
-              >
-                {() => children}
-              </Flow.Root>
-            </SubPagesContext.Provider>
-          ) : (
-            children
+          {...mergeStyleProps(
+            themeProps('profile-content-panel', { value }),
+            stylex.props(styles.contentPanel, xstyle),
+            rest,
           )}
+        >
+          {children}
         </Tabs.Panel>
       </HeadingLevelProvider>
-    </ContentPanelContext.Provider>
+    </PanelHostContext.Provider>
   );
 });
-
-function stepId(subPage: string | null): string {
-  return subPage === null ? 'page' : `sub-page:${subPage}`;
-}
-
-export interface ProfileSubPageProps {
-  /** The sub-page it shows for, or `null` for the page itself. Matches the `Profile.ContentPanel` `subPage`. */
-  value: string | null;
-  children?: React.ReactNode;
-}
-
-/**
- * One view of a `Profile.ContentPanel` with sub-pages, shown while its `value` is the open `subPage`.
- * A sub-page's `Panel.Title` gets a back button to the page above it, and never opens the
- * navigation on compact layouts.
- */
-function SubPage({ value, children }: ProfileSubPageProps) {
-  const subPages = React.useContext(SubPagesContext);
-  const page = React.useContext(ContentPanelContext);
-  if (!subPages || !page) {
-    throw new Error('Profile.SubPage must be rendered inside a Profile.ContentPanel with subPage');
-  }
-  const { label, onSubPageChange } = subPages;
-  const { active } = page;
-  const subPage = React.useMemo(
-    () => ({
-      active,
-      renderTitle: (title: React.ReactNode, claim: boolean) => (
-        <SubPageTitle
-          title={title}
-          claim={claim}
-          parent={label}
-          onBack={() => onSubPageChange(null)}
-        />
-      ),
-    }),
-    [active, label, onSubPageChange],
-  );
-  return (
-    <Flow.Step ids={[stepId(value)]}>
-      {value === null ? (
-        children
-      ) : (
-        <ContentPanelContext.Provider value={subPage}>{children}</ContentPanelContext.Provider>
-      )}
-    </Flow.Step>
-  );
-}
-
-function SubPageTitle({
-  title,
-  claim,
-  parent,
-  onBack,
-}: {
-  title: React.ReactNode;
-  claim: boolean;
-  parent: string;
-  onBack: () => void;
-}) {
-  const { pageTitleId, pageTitleRef } = useProfileContext('Profile.SubPage');
-  const m = useMessages('profile');
-  const level = useHeadingLevel();
-  const focusRef = useFlowAutoFocus<HTMLHeadingElement>();
-  const headingRef = useMergeRefs([claim ? pageTitleRef : undefined, focusRef]);
-  return (
-    <div {...mergeStyleProps(themeProps('profile-sub-page-title'), stylex.props(reset.base, styles.subPageTitle))}>
-      <Button
-        color='neutral'
-        variant='ghost'
-        size='sm'
-        onClick={onBack}
-        aria-label={fill(m.backTo, { page: parent })}
-        xstyle={styles.subPageBack}
-        {...themeProps('profile-sub-page-back')}
-      >
-        <Icon
-          glyph={ArrowLeft}
-          xstyle={rtl.mirror}
-        />
-        {parent}
-      </Button>
-      <Heading
-        ref={headingRef}
-        id={claim ? pageTitleId : undefined}
-        level={level}
-        size='2xl'
-        tabIndex={-1}
-        {...themeProps('profile-page-title')}
-      >
-        <span id={claim ? `${pageTitleId}-label` : undefined}>{title}</span>
-      </Heading>
-    </div>
-  );
-}
 
 export {
   Root as ProfileRoot,
@@ -842,5 +727,4 @@ export {
   NavItem as ProfileNavItem,
   Content as ProfileContent,
   ContentPanel as ProfileContentPanel,
-  SubPage as ProfileSubPage,
 };

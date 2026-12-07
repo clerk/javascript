@@ -22,6 +22,7 @@ type JsonWebKeyCache = Record<string, JsonWebKeyWithKid>;
 type RemoteJwksCache = {
   keys: JsonWebKeyCache;
   lastUpdatedAt: number;
+  refresh?: Promise<void>;
 };
 
 /**
@@ -32,6 +33,10 @@ type RemoteJwksCache = {
  * authenticate against instance A in any process serving both.
  */
 const remoteCaches = new Map<string, RemoteJwksCache>();
+
+function emptyKeyCache(): JsonWebKeyCache {
+  return Object.create(null);
+}
 
 /**
  * The scope is held in memory only as a Map key. It is never logged or surfaced in errors.
@@ -45,7 +50,7 @@ function getRemoteCache(scope: string): RemoteJwksCache {
         remoteCaches.delete(key);
       }
     }
-    cache = { keys: {}, lastUpdatedAt: 0 };
+    cache = { keys: emptyKeyCache(), lastUpdatedAt: 0 };
     remoteCaches.set(scope, cache);
   }
   return cache;
@@ -53,43 +58,24 @@ function getRemoteCache(scope: string): RemoteJwksCache {
 
 const PEM_HEADER = '-----BEGIN PUBLIC KEY-----';
 const PEM_TRAILER = '-----END PUBLIC KEY-----';
-const RSA_PREFIX = 'MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA';
-const RSA_SUFFIX = 'IDAQAB';
 
-type LoadClerkJwkFromPemOptions = {
-  kid: string;
+function spkiBodyFromPem(pem: string): string {
+  return pem
+    .replace(PEM_HEADER, '')
+    .replace(PEM_TRAILER, '')
+    .replace(/\\r|\\n|\s/g, '')
+    .replace(/-/g, '+')
+    .replace(/_/g, '/')
+    .replace(/[^A-Za-z0-9+/=]/g, '');
+}
+
+type LoadVerificationKeyOptions = LoadClerkJWKFromRemoteOptions & {
   pem?: string;
 };
 
-/**
- * Loads a local PEM key usually from process.env and transform it to JsonWebKey format.
- * Derived fresh on every call: a cache keyed on `kid` (which comes from the untrusted token
- * header) served one instance's key to another instance's verifier, and derivation is cheap.
- */
-export function loadClerkJwkFromPem(params: LoadClerkJwkFromPemOptions): JsonWebKey {
-  const { kid, pem } = params;
-
-  if (!pem) {
-    throw new TokenVerificationError({
-      action: TokenVerificationErrorAction.SetClerkJWTKey,
-      message: 'Missing local JWK.',
-      reason: TokenVerificationErrorReason.LocalJWKMissing,
-    });
-  }
-
-  const modulus = pem
-    .replace(/\r\n|\n|\r/g, '')
-    .replace(PEM_HEADER, '')
-    .replace(PEM_TRAILER, '')
-    .replace(RSA_PREFIX, '')
-    .replace(RSA_SUFFIX, '')
-    .replace(/\+/g, '-')
-    .replace(/\//g, '_');
-
-  // https://datatracker.ietf.org/doc/html/rfc7517
-  // The 'local-' kid prefix distinguishes locally derived JWKs from remote ones.
-  const jwk: JsonWebKeyWithKid = { kid: `local-${kid}`, kty: 'RSA', alg: 'RS256', n: modulus, e: 'AQAB' };
-  return jwk;
+export async function loadVerificationKey(params: LoadVerificationKeyOptions): Promise<JsonWebKey | string> {
+  const { pem, ...remoteOptions } = params;
+  return pem ? spkiBodyFromPem(pem) : loadClerkJWKFromRemote(remoteOptions);
 }
 
 /**
@@ -148,21 +134,11 @@ export async function loadClerkJWKFromRemote(params: LoadClerkJWKFromRemoteOptio
         reason: TokenVerificationErrorReason.RemoteJWKFailedToLoad,
       });
     }
-    const fetcher = () => fetchJWKSFromBAPI(apiUrl, secretKey, apiVersion) as Promise<{ keys: JsonWebKeyWithKid[] }>;
-    const { keys } = await retry(fetcher);
-
-    if (!keys || !keys.length) {
-      throw new TokenVerificationError({
-        action: TokenVerificationErrorAction.ContactSupport,
-        message: 'The JWKS endpoint did not contain any signing keys. Contact support@clerk.com.',
-        reason: TokenVerificationErrorReason.RemoteJWKFailedToLoad,
-      });
-    }
-
-    keys.forEach(key => {
-      cache.keys[key.kid] = key;
+    // Concurrent misses share one fetch, so a slower, older response cannot overwrite a newer key set.
+    cache.refresh ??= refreshRemoteCache(cache, apiUrl, secretKey, apiVersion).finally(() => {
+      cache.refresh = undefined;
     });
-    cache.lastUpdatedAt = Date.now();
+    await cache.refresh;
   }
 
   const jwk = cache.keys[kid];
@@ -226,12 +202,34 @@ async function fetchJWKSFromBAPI(apiUrl: string, key: string, apiVersion: string
   return response.json();
 }
 
+async function refreshRemoteCache(cache: RemoteJwksCache, apiUrl: string, secretKey: string, apiVersion: string) {
+  const fetcher = () => fetchJWKSFromBAPI(apiUrl, secretKey, apiVersion) as Promise<{ keys: JsonWebKeyWithKid[] }>;
+  const { keys } = await retry(fetcher);
+
+  if (!keys || !keys.length) {
+    throw new TokenVerificationError({
+      action: TokenVerificationErrorAction.ContactSupport,
+      message: 'The JWKS endpoint did not contain any signing keys. Contact support@clerk.com.',
+      reason: TokenVerificationErrorReason.RemoteJWKFailedToLoad,
+    });
+  }
+
+  const fetchedKeys = emptyKeyCache();
+  for (const key of keys) {
+    if (key.kid) {
+      fetchedKeys[key.kid] = key;
+    }
+  }
+  cache.keys = fetchedKeys;
+  cache.lastUpdatedAt = Date.now();
+}
+
 function cacheHasExpired(cache: RemoteJwksCache) {
   // If the cache has expired, clear the value so we don't attempt to make decisions based on stale data
   const isExpired = Date.now() - cache.lastUpdatedAt >= MAX_CACHE_LAST_UPDATED_AT_SECONDS * 1000;
 
   if (isExpired) {
-    cache.keys = {};
+    cache.keys = emptyKeyCache();
   }
 
   return isExpired;

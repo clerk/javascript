@@ -36,8 +36,14 @@ function Root(props: DrawerRootProps) {
   React.useEffect(() => {
     registerDrawerCssVars();
   }, []);
-  return <Primitive.Root {...props} />;
+  return (
+    <RepositionInputsContext.Provider value={props.repositionInputs ?? true}>
+      <Primitive.Root {...props} />
+    </RepositionInputsContext.Provider>
+  );
 }
+
+const RepositionInputsContext = React.createContext(true);
 
 /**
  * The sheet, and everything it needs to be one: the portal, the scrim, the box it rises in, and
@@ -50,10 +56,14 @@ const Popup = React.forwardRef<HTMLDivElement, DrawerPopupProps>(function Drawer
 ) {
   const host = React.useContext(DialogContext);
   const nested = isInDialog(host);
+  const keyboard = React.useContext(RepositionInputsContext);
   return (
     <Primitive.Portal>
       <Primitive.Viewport
-        {...mergeStyleProps(themeProps('drawer-viewport'), stylex.props(reset.base, styles.viewport))}
+        {...mergeStyleProps(
+          themeProps('drawer-viewport'),
+          stylex.props(reset.base, styles.viewport, keyboard && styles.viewportKeyboard),
+        )}
       >
         <Primitive.Backdrop
           {...mergeStyleProps(
@@ -65,7 +75,11 @@ const Popup = React.forwardRef<HTMLDivElement, DrawerPopupProps>(function Drawer
           ref={ref}
           render={render}
           finalFocus={finalFocus}
-          {...mergeStyleProps(themeProps('drawer-popup'), stylex.props(reset.base, styles.popup, xstyle), rest)}
+          {...mergeStyleProps(
+            themeProps('drawer-popup'),
+            stylex.props(reset.base, styles.popup, keyboard && styles.popupKeyboard, xstyle),
+            rest,
+          )}
         >
           <Primitive.Handle {...mergeStyleProps(themeProps('drawer-handle'), stylex.props(reset.base, styles.handle))}>
             <span {...mergeStyleProps(themeProps('drawer-grip'), stylex.props(reset.base, styles.grip))} />

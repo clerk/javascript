@@ -1,6 +1,6 @@
 # Public visibility props
 
-Read this when you add or rename a prop on a public component that shows, hides or configures part of it. It covers naming and shape; a public component is one exported from `src/index.ts`, and internal parts and views are not covered.
+Read this when you add or rename a prop on a public component that shows, hides or configures part of it. It covers naming and shape; a public component is one exported from `src/ui.ts`, and internal parts and views are not covered.
 
 Worked example: `showTriggerLabel` on `UserButton`.
 

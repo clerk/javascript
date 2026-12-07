@@ -2217,7 +2217,7 @@ export const nbNO: LocalizationResource = {
     password_confirmation_attempt_remaining: 'Feil passord. Du har 1 forsøk igjen.',
     password_confirmation_attempts_remaining: 'Feil passord. Du har {{remainingAttempts}} forsøk igjen.',
     password_confirmation_session_ended:
-      'Økten din er avsluttet fordi du nådde grensen for forsøk på passordbekreftelse. Logg inn på nytt for å fortsette.',
+      'Økten din er avsluttet fordi du nådde grensen for forsøk på passordbekreftelse. Kontoen din er låst. Kontakt brukerstøtte for å låse den opp.',
     phone_number_exists: 'Dette telefonnummeret er allerede i bruk. Vennligst bruk et annet telefonnummer.',
     protect_check_aborted: undefined,
     protect_check_already_resolved: undefined,
@@ -2236,6 +2236,7 @@ export const nbNO: LocalizationResource = {
     ticket_invalid_code: undefined,
     too_many_requests: undefined,
     too_many_unverified_identifications: undefined,
+    verification_failed: undefined,
     web3_missing_identifier: 'En Web3-lommebokutvidelse ble ikke funnet. Installer en for å fortsette.',
     web3_signature_request_rejected: 'Du avviste signaturforespørselen. Prøv igjen for å fortsette.',
     web3_solana_signature_generation_failed:
@@ -2413,6 +2414,9 @@ export const nbNO: LocalizationResource = {
         successMessage: 'E-posten {{identifier}} har blitt lagt til kontoen din.',
       },
       emailLink: {
+        clientMismatch: {
+          subtitle: 'For å verifisere denne e-postadressen, åpne lenken på enheten og i nettleseren der du ba om den',
+        },
         formHint: 'En e-post med en verifiseringslenke vil bli sendt til denne e-postadressen.',
         formSubtitle: 'Klikk på verifiseringslenken i e-posten sendt til {{identifier}}',
         formTitle: 'Verifiseringslenke',

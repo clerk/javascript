@@ -1,4 +1,4 @@
-import { type ConfigPlugin, createRunOncePlugin, withAppBuildGradle } from '@expo/config-plugins';
+import { type ConfigPlugin, createRunOncePlugin, withAppBuildGradle } from 'expo/config-plugins';
 
 import pkg from '../../package.json';
 

@@ -53,8 +53,9 @@ export const UserProfileView = React.forwardRef<HTMLDivElement, UserProfileViewP
   const accountPages = userProfilePageList({ pages, customPages, pageOrder }, m.pages);
   const groups: ProfilePageGroup[] = organization
     ? [
-        { label: m.accountGroup, pages: accountPages },
+        { id: 'account', label: m.accountGroup, pages: accountPages },
         {
+          id: 'organization',
           label: m.organizationGroup,
           pages: organizationProfilePageList(organization, organizationLabels).map(page => ({
             ...page,
@@ -62,7 +63,7 @@ export const UserProfileView = React.forwardRef<HTMLDivElement, UserProfileViewP
           })),
         },
       ]
-    : [{ pages: accountPages }];
+    : [{ id: 'account', pages: accountPages }];
   if (accountPages.length === 0) {
     logger.warnOnce('[Clerk] UserProfile has no pages to show.');
   }
@@ -90,8 +91,10 @@ function userProfilePageList(
           icon: entry.custom.icon,
           content: (
             <Panel.Root>
-              <Panel.Title>{entry.custom.label}</Panel.Title>
-              {entry.custom.content}
+              <Panel.Body>
+                <Panel.Title>{entry.custom.label}</Panel.Title>
+                {entry.custom.content}
+              </Panel.Body>
             </Panel.Root>
           ),
         }

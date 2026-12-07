@@ -24,7 +24,10 @@ export function WaitlistView({ step, form, renderBranding, isRedirecting, onSign
   const m = useMessages('waitlist');
 
   return (
-    <Card.Root renderBranding={renderBranding}>
+    <Card.Root
+      align='center'
+      renderBranding={renderBranding}
+    >
       <Flow.Root
         value={step}
         direction={1}
@@ -41,18 +44,13 @@ export function WaitlistView({ step, form, renderBranding, isRedirecting, onSign
           </>
         )}
       </Flow.Root>
-      <Card.Footer xstyle={styles.footer}>
-        <Text
-          size='xs'
-          color='foreground-secondary'
-          xstyle={styles.footerText}
-        >
+      <Card.Footer>
+        <Text>
           {m.signIn.text}{' '}
           <Button
             type='button'
             variant='link'
             size='sm'
-            fullWidth={false}
             onClick={onSignIn}
           >
             {m.signIn.action}
@@ -87,8 +85,10 @@ function WaitlistFormStep({ form }: { form: UseFormResult<WaitlistValues> }) {
         }
       >
         <EmailAddressField form={form} />
+      </Card.Content>
+      <Card.Actions>
         <SubmitButton
-          fullWidth
+          form={form.id}
           isPending={form.isSubmitting}
           pendingLabel={m.pending}
           disabled={!form.canSubmit}
@@ -96,7 +96,7 @@ function WaitlistFormStep({ form }: { form: UseFormResult<WaitlistValues> }) {
         >
           {m.submit}
         </SubmitButton>
-      </Card.Content>
+      </Card.Actions>
     </>
   );
 }

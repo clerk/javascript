@@ -1,5 +1,35 @@
 # Change Log
 
+## 4.53.0
+
+### Minor Changes
+
+- Expose `meta.lockoutExpiresInSeconds` on `ClerkAPIError`. When a lockout has an expiry, `user_locked` errors hold the number of seconds until the account can try to sign in again, so custom sign-in flows can show their own message or countdown instead of rendering `longMessage`. ([#11109](https://github.com/clerk/javascript/pull/11109)) by [@mwickett](https://github.com/mwickett)
+
+### Patch Changes
+
+- Add `verification_failed` to `localization.unstable__errors` so TypeScript consumers can override the message without a type assertion. ([#11086](https://github.com/clerk/javascript/pull/11086)) by [@jescalan](https://github.com/jescalan)
+
+## 4.52.0
+
+### Minor Changes
+
+- Add experimental organization methods to read, create, and update access policies and verify domain affiliation and ownership, along with experimental React hooks (`useOrganizationAccessPolicies` and `useOrganizationAccessPolicy`) for the active organization. ([#11071](https://github.com/clerk/javascript/pull/11071)) by [@dstaley](https://github.com/dstaley)
+
+## 4.51.0
+
+### Minor Changes
+
+- Add `logomarkImageUrl` to `DisplayConfig`. ([#10965](https://github.com/clerk/javascript/pull/10965)) by [@alexcarpenter](https://github.com/alexcarpenter)
+
+- The page that opens from a `<UserProfile />` email verification link now shows whether the verification worked. Until now it always said the email was verified, even when the link had expired or could not be used. It now says when the link has expired, is invalid, or must be opened on the device and browser where it was requested. ([#10927](https://github.com/clerk/javascript/pull/10927)) by [@tmilewski](https://github.com/tmilewski)
+
+  Adds the localization key `userProfile.emailAddressPage.emailLink.clientMismatch.subtitle`, translated for every locale.
+
+  Translates the sign-in email link message for a link opened on another device into Bulgarian, Catalan, Mongolian, Serbian, Ukrainian and Simplified Chinese. The profile page reuses its title.
+
+  Corrects that message's title in Belarusian, Danish, Dutch, French, German, Greek, Italian, Portuguese (Portugal) and Spanish (Spain), where it described a client error instead of a link opened on another device.
+
 ## 4.50.0
 
 ### Minor Changes

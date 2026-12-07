@@ -15,12 +15,14 @@ import { useFormattedInput } from '../../primitives/hooks';
 import type { MosaicElementProps } from '../../props';
 import { mergeStyleProps, themeProps } from '../../props';
 import { focusOutline } from '../../styles/focus-outline.styles';
+import { listItem } from '../../styles/list-item.styles';
 import { reset } from '../../styles/reset.styles';
 import { styles as buttonStyles } from '../button/button.styles';
 import { Combobox } from '../combobox';
 import { Field } from '../field';
 import { useOptionalFieldContext } from '../field/field.context';
 import { Icon } from '../icon';
+import { InputContext } from '../input';
 import { sizes as inputSizes, styles as inputStyles } from '../input/input.styles';
 import { InputGroup } from '../input-group';
 import { Popover } from '../popover';
@@ -80,7 +82,7 @@ export const PhoneInput = React.forwardRef<HTMLInputElement, PhoneInputProps>(fu
     country: countryProp,
     defaultCountry,
     onCountryChange,
-    size = 'md',
+    size: sizeProp,
     countryTriggerLabel,
     countryPopupLabel,
     countrySearchLabel,
@@ -103,6 +105,8 @@ export const PhoneInput = React.forwardRef<HTMLInputElement, PhoneInputProps>(fu
   },
   forwardedRef,
 ) {
+  const inputDefaults = React.useContext(InputContext);
+  const size = sizeProp ?? inputDefaults?.size ?? 'md';
   const field = useOptionalFieldContext();
   const disabled = disabledProp ?? field?.disabled ?? false;
   const ariaInvalid = ariaInvalidProp ?? (field?.invalid ? true : undefined);
@@ -268,7 +272,7 @@ export const PhoneInput = React.forwardRef<HTMLInputElement, PhoneInputProps>(fu
                     stylex.props(reset.base, styles.countrySearchRow),
                   )}
                 >
-                  <span {...stylex.props(reset.base, styles.countrySearchIcon)}>
+                  <span {...stylex.props(reset.base, listItem.media, styles.countrySearchIcon)}>
                     <Icon glyph={MagnifyingGlass} />
                   </span>
                   <HeadlessCombobox.Input
@@ -303,7 +307,6 @@ export const PhoneInput = React.forwardRef<HTMLInputElement, PhoneInputProps>(fu
                       value={item.iso}
                       label={item.name}
                       {...themeProps('phone-input-country-item')}
-                      xstyle={styles.item}
                     >
                       <Combobox.Media
                         aria-hidden='true'

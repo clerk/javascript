@@ -16,7 +16,7 @@ export type { OrganizationSwitcherProps };
  *
  * @example
  * ```tsx
- * import { OrganizationSwitcher } from '@clerk/mosaic';
+ * import { OrganizationSwitcher } from '@clerk/nextjs/preview';
  *
  * <OrganizationSwitcher />
  * ```

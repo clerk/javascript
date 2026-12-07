@@ -1743,8 +1743,8 @@ export const srRS: LocalizationResource = {
     },
     emailLink: {
       clientMismatch: {
-        subtitle: undefined,
-        title: undefined,
+        subtitle: 'Da nastaviš, otvori verifikacioni link na uređaju i u pregledaču sa kojih je pokrenuta prijava',
+        title: 'Verifikacioni link je nevažeći za ovaj uređaj',
       },
       expired: {
         subtitle: 'Vrati se na originalni tab da nastaviš.',
@@ -2189,7 +2189,7 @@ export const srRS: LocalizationResource = {
     password_confirmation_attempt_remaining: 'Pogrešna lozinka. Preostao vam je 1 pokušaj.',
     password_confirmation_attempts_remaining: 'Pogrešna lozinka. Preostalo pokušaja: {{remainingAttempts}}.',
     password_confirmation_session_ended:
-      'Vaša sesija je završena jer ste dostigli ograničenje pokušaja potvrde lozinke. Ponovo se prijavite da biste nastavili.',
+      'Vaša sesija je završena jer ste dostigli ograničenje pokušaja potvrde lozinke. Vaš nalog je zaključan. Obratite se podršci da biste ga otključali.',
     phone_number_exists: 'Ovaj telefonski broj je zauzet. Molimo pokušaj sa drugim.',
     protect_check_aborted: undefined,
     protect_check_already_resolved: undefined,
@@ -2208,6 +2208,7 @@ export const srRS: LocalizationResource = {
     ticket_invalid_code: undefined,
     too_many_requests: undefined,
     too_many_unverified_identifications: undefined,
+    verification_failed: undefined,
     web3_missing_identifier: undefined,
     web3_signature_request_rejected: 'Odbio/la si zahtev za potpis. Pokušaj ponovo da nastaviš.',
     web3_solana_signature_generation_failed: 'Došlo je do greške pri generisanju potpisa. Pokušaj ponovo da nastaviš.',
@@ -2382,6 +2383,9 @@ export const srRS: LocalizationResource = {
         successMessage: 'E-mail {{identifier}} je dodat na tvoj nalog.',
       },
       emailLink: {
+        clientMismatch: {
+          subtitle: 'Za verifikaciju ove e-mail adrese otvori link na uređaju i u pregledaču sa kojih je zatražen',
+        },
         formHint: 'E-mail sadrži verifikacioni link koji će biti poslat na ovu e-mail adresu.',
         formSubtitle: 'Klikni na verifikacioni link u e-mailu poslatom na {{identifier}}',
         formTitle: 'Verifikacioni link',

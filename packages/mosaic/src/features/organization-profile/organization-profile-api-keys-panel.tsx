@@ -27,13 +27,15 @@ export function OrganizationProfileApiKeysPanel({
 
   return (
     <Panel.Root render={<div {...themeProps('organization-profile-api-keys-panel')} />}>
-      <Panel.Title>{m.pages.apiKeys}</Panel.Title>
-      <APIKeysTable
-        subject={organization.id}
-        perPage={perPage}
-        showDescription={showDescription}
-        fallback={fallback}
-      />
+      <Panel.Body>
+        <Panel.Title>{m.pages.apiKeys}</Panel.Title>
+        <APIKeysTable
+          subject={organization.id}
+          perPage={perPage}
+          showDescription={showDescription}
+          fallback={fallback}
+        />
+      </Panel.Body>
     </Panel.Root>
   );
 }

@@ -79,7 +79,7 @@ export function EnterPhoneStep(props: EnterPhoneStepProps) {
           </Field.Message>
         </Field.Root>
       </Card.Content>
-      <Card.Footer>
+      <Card.Actions>
         {props.secondaryAction}
         <SubmitButton
           form={phoneFormId}
@@ -89,7 +89,7 @@ export function EnterPhoneStep(props: EnterPhoneStepProps) {
         >
           {m.phone.submit}
         </SubmitButton>
-      </Card.Footer>
+      </Card.Actions>
     </>
   );
 }
@@ -185,7 +185,7 @@ export function VerifyPhoneStep(props: VerifyPhoneStepProps) {
           </Field.Description>
         </Field.Root>
       </Card.Content>
-      <Card.Footer>
+      <Card.Actions>
         {props.secondaryAction ?? (
           <Dialog.Close
             disabled={props.isPending || props.isResending}
@@ -207,7 +207,7 @@ export function VerifyPhoneStep(props: VerifyPhoneStepProps) {
         >
           {m.verify.submit}
         </SubmitButton>
-      </Card.Footer>
+      </Card.Actions>
     </>
   );
 }

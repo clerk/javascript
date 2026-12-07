@@ -294,7 +294,7 @@ export function codeSecondaryAction(
   { onCancel, onBack }: { onCancel?: () => void; onBack: () => void },
 ): { label: string; onClick?: () => void } {
   if (step.purpose === 'reset-password') {
-    return { label: m.forgotPassword.back, onClick: onCancel };
+    return { label: m.back, onClick: onCancel };
   }
   if (step.channel === 'phone' && step.provider) {
     return { label: m.alternativePhoneCode.useSms, onClick: onCancel };

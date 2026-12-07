@@ -17,6 +17,7 @@ async function renderProfile(profile = shortProfile) {
   await screen.findByRole('heading', { name: 'Profile' });
   await screen.findByRole('heading', { name: 'Email' });
   await screen.findByText('Google');
+  await Promise.all(Array.from(container.querySelectorAll('img'), image => image.decode()));
   await document.fonts.ready;
   await page.viewport(window.innerWidth, document.documentElement.scrollHeight);
   return container;

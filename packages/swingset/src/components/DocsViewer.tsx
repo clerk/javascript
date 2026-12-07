@@ -79,14 +79,17 @@ const docModules: Record<string, Record<string, React.ComponentType>> = {
     'sign-up': dynamic(() => import('../stories/sign-up.mdx')),
   },
   blocks: {
+    'application-logo': dynamic(() => import('../stories/application-logo.mdx')),
     confirmation: dynamic(() => import('../stories/confirmation.mdx')),
     destructive: dynamic(() => import('../stories/destructive.mdx')),
   },
   components: {
     'action-bar': dynamic(() => import('../stories/action-bar.mdx')),
     avatar: dynamic(() => import('../stories/avatar.mdx')),
+    'avatar-group': dynamic(() => import('../stories/avatar-group.mdx')),
     badge: dynamic(() => import('../stories/badge.mdx')),
     link: dynamic(() => import('../stories/link.mdx')),
+    'middle-truncate': dynamic(() => import('../stories/middle-truncate.mdx')),
     skeleton: dynamic(() => import('../stories/skeleton.mdx')),
     banner: dynamic(() => import('../stories/banner.mdx')),
     button: dynamic(() => import('../stories/button.mdx')),

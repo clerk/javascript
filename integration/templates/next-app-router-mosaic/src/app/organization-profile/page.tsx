@@ -1,13 +1,13 @@
 'use client';
 
-import { MosaicProvider, OrganizationProfile } from '@clerk/mosaic';
+import { UIProvider, OrganizationProfile } from '@clerk/nextjs/preview';
 
 export default function Page() {
   return (
-    <MosaicProvider>
+    <UIProvider>
       <OrganizationProfile
         customPages={[{ label: 'Custom page', path: 'custom-page', content: <p>custom-page-content</p> }]}
       />
-    </MosaicProvider>
+    </UIProvider>
   );
 }

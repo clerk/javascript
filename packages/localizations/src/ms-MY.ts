@@ -2224,7 +2224,7 @@ export const msMY: LocalizationResource = {
     password_confirmation_attempt_remaining: 'Kata laluan salah. Anda mempunyai 1 percubaan lagi.',
     password_confirmation_attempts_remaining: 'Kata laluan salah. Anda mempunyai {{remainingAttempts}} percubaan lagi.',
     password_confirmation_session_ended:
-      'Sesi anda telah tamat kerana anda telah mencapai had percubaan pengesahan kata laluan. Log masuk semula untuk meneruskan.',
+      'Sesi anda telah tamat kerana anda telah mencapai had percubaan pengesahan kata laluan. Akaun anda telah dikunci. Hubungi sokongan untuk membuka kuncinya.',
     phone_number_exists: 'Nombor telefon ini telah diambil. Sila cuba yang lain.',
     protect_check_aborted: undefined,
     protect_check_already_resolved: undefined,
@@ -2243,6 +2243,7 @@ export const msMY: LocalizationResource = {
     ticket_invalid_code: undefined,
     too_many_requests: undefined,
     too_many_unverified_identifications: undefined,
+    verification_failed: undefined,
     web3_missing_identifier: 'Sambungan Dompet Web3 tidak dapat dijumpai. Sila pasang satu untuk meneruskan.',
     web3_signature_request_rejected: 'Anda telah menolak permintaan tandatangan. Sila cuba lagi untuk meneruskan.',
     web3_solana_signature_generation_failed:
@@ -2420,6 +2421,9 @@ export const msMY: LocalizationResource = {
         successMessage: 'E-mel {{identifier}} telah ditambah ke akaun anda.',
       },
       emailLink: {
+        clientMismatch: {
+          subtitle: 'Untuk mengesahkan alamat e-mel ini, buka pautan pada peranti dan pelayar tempat anda memintanya',
+        },
         formHint: 'E-mel yang mengandungi pautan pengesahan akan dihantar ke alamat e-mel ini.',
         formSubtitle: 'Klik pada pautan pengesahan dalam e-mel yang dihantar ke {{identifier}}',
         formTitle: 'Pautan pengesahan',
