@@ -18,6 +18,7 @@ import { sessionOverride } from '../auth-flow/auth-flow.utils';
 import type { SignUpCreateResult, SignUpReadyModel } from './sign-up.model';
 import type { SignUpRoute, SignUpRouteFacts, signUpRoutes, SignUpTaskKey } from './sign-up.routes';
 import {
+  allowedRoute,
   correctRoute,
   detailsRouteFor,
   isReturnRoute,
@@ -599,7 +600,7 @@ export function useSignUpController(
     }
     const nextRoute = routeFor(result, route);
     if (nextRoute) {
-      go(nextRoute);
+      go(nextRoute, undefined, { replace: !allowedRoute(route, result, routeFacts(model)) });
     }
     if (nextRoute === 'enterpriseConnections') {
       sendActivity({ type: 'START_ENTERPRISE_SSO' });
