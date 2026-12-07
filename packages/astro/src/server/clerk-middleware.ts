@@ -133,10 +133,16 @@ export const clerkMiddleware: ClerkMiddleware = (...args: unknown[]): any => {
         publishableKey: requestState.publishableKey,
       });
 
+      excludeFromRouteCache(context);
+
       const res = new Response(null, { status: 307, headers: requestState.headers });
       return decorateResponseWithObservabilityHeaders(res, requestState);
     } else if (requestState.status === AuthStatus.Handshake) {
       throw new Error('Clerk: handshake status without redirect');
+    }
+
+    if (requestState.isAuthenticated) {
+      excludeFromRouteCache(context);
     }
 
     const authObjectFn = (opts?: PendingSessionOptions) => requestState.toAuth(opts);
@@ -186,6 +192,10 @@ export const clerkMiddleware: ClerkMiddleware = (...args: unknown[]): any => {
         handlerResult = handleControlFlowErrors(e, clerkRequest, requestState, context);
       }
 
+      if (isClerkRedirect(handlerResult)) {
+        excludeFromRouteCache(context);
+      }
+
       if (isRedirect(handlerResult)) {
         return serverRedirectWithAuth(context, clerkRequest, handlerResult, options);
       }
@@ -203,6 +213,17 @@ export const clerkMiddleware: ClerkMiddleware = (...args: unknown[]): any => {
 
   return astroMiddleware;
 };
+
+const ignoreCacheOptions = () => {};
+
+const excludeFromRouteCache = (context: APIContext) => {
+  if ('cache' in context && context.cache.enabled) {
+    context.cache.set(false);
+    context.cache.set = ignoreCacheOptions;
+  }
+};
+
+const isClerkRedirect = (res: Response) => res.headers.get(constants.Headers.ClerkRedirectTo) === 'true';
 
 const isPrerenderedPage = (context: APIContext) => {
   return (
