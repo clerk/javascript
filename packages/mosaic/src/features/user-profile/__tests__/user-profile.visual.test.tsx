@@ -1,9 +1,9 @@
-import { render, screen, waitFor } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import { screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
 
 import { renderWithClerk } from '../../../__tests__/feature/render';
+import { click, query, render, type } from '../../../__tests__/testing';
 import { MosaicProvider } from '../../../mosaic-provider';
 import { SaveError } from '../../../utils/errors';
 import { UserProfile } from '../user-profile';
@@ -14,9 +14,9 @@ import { longProfile, serveVisualProfile, shortProfile } from './user-profile.vi
 async function renderProfile(profile = shortProfile) {
   serveVisualProfile(profile);
   const { container } = await renderWithClerk(<UserProfile />);
-  await screen.findByRole('heading', { name: 'Profile' });
-  await screen.findByRole('heading', { name: 'Email' });
-  await screen.findByText('Google');
+  await query.heading.wait('Profile');
+  await query.heading.wait('Email');
+  await query.text.wait('Google');
   await Promise.all(Array.from(container.querySelectorAll('img'), image => image.decode()));
   await document.fonts.ready;
   await page.viewport(window.innerWidth, document.documentElement.scrollHeight);
@@ -78,20 +78,17 @@ describe('UserProfile visual states', () => {
   });
 
   it('shows a failed edit with its banner and last name field error', async () => {
-    render(
+    await render(
       <MosaicProvider>
         <FailedEditName />
       </MosaicProvider>,
     );
-    const user = userEvent.setup();
-    await user.type(screen.getByRole('textbox', { name: 'Last name' }), 'x');
-    await user.click(screen.getByRole('button', { name: 'Save changes' }));
-    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Your name could not be updated.'));
-    expect(screen.getByRole('textbox', { name: 'Last name' })).toHaveAccessibleDescription(
-      'Last name must be 64 characters or fewer.',
-    );
+    await type('x', query.textbox('Last name'));
+    await click(query.button('Save changes'));
+    await waitFor(() => expect(query.alert()).toHaveTextContent('Your name could not be updated.'));
+    expect(query.textbox('Last name')).toHaveAccessibleDescription('Last name must be 64 characters or fewer.');
     await document.fonts.ready;
 
-    await expect(page.elementLocator(screen.getByRole('dialog'))).toMatchScreenshot('user-profile-edit-name-error');
+    await expect(page.elementLocator(query.dialog())).toMatchScreenshot('user-profile-edit-name-error');
   });
 });

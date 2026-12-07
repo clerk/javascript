@@ -1,11 +1,11 @@
 import { screen, waitFor } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
 import { deferred } from '../../../__tests__/async';
 import { holdRequests, serveFapi } from '../../../__tests__/feature/fake-fapi';
 import { fapiClient, fapiSession, fapiUser } from '../../../__tests__/feature/fapi';
 import { renderWithClerk } from '../../../__tests__/feature/render';
+import { click, query } from '../../../__tests__/testing';
 import type { SignOutButtonProps } from '../sign-out-button';
 import { SignOutButton } from '../sign-out-button';
 
@@ -23,7 +23,7 @@ function tree(props: SignOutButtonProps = {}) {
   );
 }
 
-const button = () => screen.findByRole('button', { name: 'Sign out' });
+const button = () => query.button.wait('Sign out');
 
 describe('SignOutButton', () => {
   it('renders its fallback while Clerk is still loading', async () => {
@@ -52,7 +52,7 @@ describe('SignOutButton', () => {
     const { clerk } = await renderWithClerk(tree({ redirectUrl: '/goodbye', sessionId: 'sess_sign_out' }));
     const signOut = vi.spyOn(clerk, 'signOut').mockResolvedValue(undefined);
 
-    await userEvent.setup().click(await button());
+    await click(await button());
 
     expect(signOut).toHaveBeenCalledExactlyOnceWith({ redirectUrl: '/goodbye', sessionId: 'sess_sign_out' });
   });
@@ -62,13 +62,12 @@ describe('SignOutButton', () => {
     const { clerk } = await renderWithClerk(tree());
     const signingOut = deferred<undefined>();
     const signOut = vi.spyOn(clerk, 'signOut').mockReturnValue(signingOut.promise);
-    const user = userEvent.setup();
     const trigger = await button();
 
-    await user.click(trigger);
+    await click(trigger);
     await waitFor(() => expect(trigger).toBeDisabled());
     expect(trigger).toHaveAttribute('data-disabled');
-    await user.click(trigger);
+    await click(trigger);
     expect(signOut).toHaveBeenCalledTimes(1);
 
     signingOut.resolve(undefined);
@@ -103,7 +102,7 @@ describe('SignOutButton', () => {
     expect(trigger).toHaveAccessibleName('Log out');
     expect(trigger).toHaveAttribute('role', 'button');
     expect(trigger).toHaveClass('mine');
-    await userEvent.setup().click(trigger);
+    await click(trigger);
 
     expect(onClick).toHaveBeenCalledTimes(1);
     expect(signOut).toHaveBeenCalledTimes(1);

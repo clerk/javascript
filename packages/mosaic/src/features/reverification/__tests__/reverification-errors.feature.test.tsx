@@ -1,12 +1,12 @@
 import { reverificationError } from '@clerk/shared/authorization-errors';
 import { screen, waitFor } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { describe, expect, it, vi } from 'vitest';
 
 import { fapiUrl, serveFapi, worker } from '../../../__tests__/feature/fake-fapi';
 import { fapiClient, fapiEnvironment, fapiSession, fapiUser } from '../../../__tests__/feature/fapi';
 import { renderWithClerk } from '../../../__tests__/feature/render';
+import { clear, click, query, type } from '../../../__tests__/testing';
 import { MosaicProvider } from '../../../mosaic-provider';
 import { Host } from './reverification-test-host';
 
@@ -81,10 +81,9 @@ for (const factor of factors) {
             { once: true },
           ),
         );
-        const user = userEvent.setup();
-        await user.click(screen.getByRole('button', { name: 'Run action' }));
+        await click(query.button('Run action'));
         const field = await screen.findByLabelText(factor.label);
-        await user.type(field, 'wrong{Enter}');
+        await type('wrong\n', field);
         const hasField = kind === 'matching' || kind === 'mixed';
         if (hasField) {
           expect(await screen.findByText(fieldMessages)).toBeVisible();
@@ -98,18 +97,18 @@ for (const factor of factors) {
               : kind === 'global'
                 ? 'Global error.'
                 : 'Unrelated error.';
-          await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent(globalMessage));
+          await waitFor(() => expect(query.alert()).toHaveTextContent(globalMessage));
           if (!hasField) {
             expect(field).not.toHaveAttribute('aria-invalid', 'true');
           }
         }
-        await user.clear(field);
-        await user.type(field, 'correct');
+        await clear(field);
+        await type('correct', field);
         await waitFor(() => expect(screen.queryByText(fieldMessages)).toBeNull());
-        await waitFor(() => expect(screen.getByRole('alert')).not.toHaveTextContent(/Global error|Unrelated error/));
+        await waitFor(() => expect(query.alert()).not.toHaveTextContent(/Global error|Unrelated error/));
         expect(field).not.toHaveAttribute('aria-invalid', 'true');
-        await user.type(field, '{Enter}');
-        await waitFor(() => expect(screen.getByLabelText('Outcome')).toHaveTextContent('resolved'));
+        await type('\n', field);
+        await waitFor(() => expect(query.labeled('Outcome')).toHaveTextContent('resolved'));
         expect(action).toHaveBeenCalledTimes(2);
       });
     }
@@ -146,21 +145,20 @@ it('clears mixed errors when switching factors and does not restore them on retu
       { once: true },
     ),
   );
-  const user = userEvent.setup();
-  await user.click(screen.getByRole('button', { name: 'Run action' }));
-  await user.type(await screen.findByLabelText('Password'), 'wrong{Enter}');
-  expect(await screen.findByText('Field error.')).toBeVisible();
-  expect(screen.getByRole('alert')).toHaveTextContent('Global error.');
-  await user.click(screen.getByRole('button', { name: 'Use another method' }));
-  await user.click(await screen.findByRole('button', { name: /Email code to/ }));
-  expect(await screen.findByRole('group', { name: 'Verification code' })).toBeVisible();
-  await waitFor(() => expect(screen.queryByText('Field error.')).toBeNull());
-  await waitFor(() => expect(screen.queryByText('Global error.')).toBeNull());
-  await user.click(screen.getByRole('button', { name: 'Use another method' }));
-  await user.click(await screen.findByRole('button', { name: 'Continue with your password' }));
-  const field = await screen.findByLabelText('Password');
+  await click(query.button('Run action'));
+  await type('wrong\n', await query.labeled.wait('Password'));
+  expect(await query.text.wait('Field error.')).toBeVisible();
+  expect(query.alert()).toHaveTextContent('Global error.');
+  await click(query.button('Use another method'));
+  await click(await query.button.wait(/Email code to/));
+  expect(await query.group.wait('Verification code')).toBeVisible();
+  await waitFor(() => expect(query.text.maybe('Field error.')).toBeNull());
+  await waitFor(() => expect(query.text.maybe('Global error.')).toBeNull());
+  await click(query.button('Use another method'));
+  await click(await query.button.wait('Continue with your password'));
+  const field = await query.labeled.wait('Password');
   expect(field).toHaveValue('');
   expect(field).not.toHaveAttribute('aria-invalid', 'true');
-  expect(screen.queryByText('Field error.')).toBeNull();
-  expect(screen.queryByText('Global error.')).toBeNull();
+  expect(query.text.maybe('Field error.')).toBeNull();
+  expect(query.text.maybe('Global error.')).toBeNull();
 });

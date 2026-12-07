@@ -1,15 +1,15 @@
-import { render, screen } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import { screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
+import { click, query, render } from '../../../__tests__/testing';
 import { UserProfileContactListRowView } from '../user-profile-contact-list-row.view';
 
 describe('UserProfileContactListRowView', () => {
-  it.each(['email', 'phone'] as const)('hides the menu when no %s action applies', kind => {
+  it.each(['email', 'phone'] as const)('hides the menu when no %s action applies', async kind => {
     const onVerify = vi.fn();
     const onSetPrimary = vi.fn();
     const item = { id: 'contact_1', value: 'Contact', isDefault: true, isVerified: true };
-    render(
+    await render(
       <UserProfileContactListRowView
         kind={kind}
         label='Contacts'
@@ -19,11 +19,11 @@ describe('UserProfileContactListRowView', () => {
       />,
     );
 
-    expect(screen.queryByRole('button', { name: 'Manage Contact' })).not.toBeInTheDocument();
+    expect(query.button.maybe('Manage Contact')).toBeNull();
   });
 
-  it.each(['email', 'phone'] as const)('marks an unverified %s', kind => {
-    render(
+  it.each(['email', 'phone'] as const)('marks an unverified %s', async kind => {
+    await render(
       <UserProfileContactListRowView
         kind={kind}
         label='Contacts'
@@ -34,15 +34,14 @@ describe('UserProfileContactListRowView', () => {
       />,
     );
 
-    expect(screen.getAllByText('Unverified')).toHaveLength(1);
-    expect(screen.getByText('Pending contact').parentElement).toHaveTextContent('Unverified');
+    expect(query.text.all('Unverified')).toHaveLength(1);
+    expect(query.text('Pending contact').parentElement).toHaveTextContent('Unverified');
   });
 
   it('offers removal when it applies', async () => {
-    const user = userEvent.setup();
     const onRemove = vi.fn();
     const item = { id: 'contact_1', value: 'Contact', isDefault: false, isVerified: true };
-    render(
+    await render(
       <UserProfileContactListRowView
         kind='phone'
         label='Phones'
@@ -50,9 +49,9 @@ describe('UserProfileContactListRowView', () => {
         onRemove={onRemove}
       />,
     );
-    await user.click(screen.getByRole('button', { name: 'Manage Contact' }));
+    await click(query.button('Manage Contact'));
     expect(screen.queryByRole('menuitem', { name: 'Manage', exact: true })).not.toBeInTheDocument();
-    await user.click(screen.getByRole('menuitem', { name: 'Remove phone number' }));
+    await click(query.menuitem('Remove phone number'));
     expect(onRemove).toHaveBeenCalledExactlyOnceWith(item);
   });
 });

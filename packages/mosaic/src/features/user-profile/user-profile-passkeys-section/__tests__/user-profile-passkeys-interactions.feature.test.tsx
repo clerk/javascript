@@ -1,12 +1,11 @@
-import { act, screen, waitFor, within } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import { act, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { openDialog } from '../../../../__tests__/feature/dialog';
 import { holdRequests, serveFapi } from '../../../../__tests__/feature/fake-fapi';
 import { fapiClient, fapiEnvironment, fapiPasskey, fapiSession, fapiUser } from '../../../../__tests__/feature/fapi';
-import { openMenu } from '../../../../__tests__/feature/menu';
 import { renderWithClerk } from '../../../../__tests__/feature/render';
+import { clear, click, press, query, type } from '../../../../__tests__/testing';
 import { MosaicProvider } from '../../../../mosaic-provider';
 import { UserProfilePasskeysSection } from '../user-profile-passkeys-section';
 
@@ -34,54 +33,53 @@ function accounts() {
 }
 
 async function openRename() {
-  const user = userEvent.setup();
-  await openMenu(user, screen.getByRole('button', { name: 'Manage Alice laptop' }));
-  const dialog = await openDialog(user, screen.getByRole('menuitem', { name: 'Rename' }));
-  return { user, input: within(dialog).getByRole('textbox', { name: 'Passkey name' }) };
+  await click(query.button('Manage Alice laptop'));
+  const dialog = await openDialog(query.menuitem('Rename'));
+  return { input: within(dialog).getByRole('textbox', { name: 'Passkey name' }) };
 }
 
 describe('Passkey interactions across resource changes', () => {
   it('refreshes the saved name when the same row is renamed twice', async () => {
     accounts();
     await renderWithClerk(<UserProfilePasskeysSection />);
-    const { user, input } = await openRename();
-    await user.clear(input);
-    await user.type(input, 'Alice work laptop');
-    await user.click(screen.getByRole('button', { name: 'Save' }));
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
-    await openMenu(user, screen.getByRole('button', { name: 'Manage Alice work laptop' }));
-    await user.click(screen.getByRole('menuitem', { name: 'Rename' }));
-    expect(screen.getByRole('textbox', { name: 'Passkey name' })).toHaveValue('Alice work laptop');
-    expect(screen.getByRole('button', { name: 'Save' })).toHaveAttribute('aria-disabled', 'true');
+    const { input } = await openRename();
+    await clear(input);
+    await type('Alice work laptop', input);
+    await click(query.button('Save'));
+    await waitFor(() => expect(query.dialog.maybe()).toBeNull());
+    await click(query.button('Manage Alice work laptop'));
+    await click(query.menuitem('Rename'));
+    expect(query.textbox('Passkey name')).toHaveValue('Alice work laptop');
+    expect(query.button('Save')).toHaveAttribute('aria-disabled', 'true');
   });
 
   it('keeps focus on the name field while saving', async () => {
     accounts();
     await renderWithClerk(<UserProfilePasskeysSection />);
-    const { user, input } = await openRename();
-    await user.type(input, ' edited');
+    const { input } = await openRename();
+    await type(' edited', input);
     const held = holdRequests('post', '/v1/me/passkeys/pk_a');
-    await user.keyboard('{Enter}');
+    await press.Enter();
     await waitFor(() => expect(held.requests).toHaveLength(1));
     expect(input).toHaveFocus();
     held.release();
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
-    await waitFor(() => expect(screen.getByText('Alice laptop edited')).toBeVisible());
+    await waitFor(() => expect(query.dialog.maybe()).toBeNull());
+    await waitFor(() => expect(query.text('Alice laptop edited')).toBeVisible());
   });
 
   it('drops a held rename failure after switching users', async () => {
     accounts();
     const { clerk } = await renderWithClerk(<UserProfilePasskeysSection />);
-    const { user, input } = await openRename();
-    await user.type(input, ' edited');
+    const { input } = await openRename();
+    await type(' edited', input);
     const held = holdRequests('post', '/v1/me/passkeys/pk_a');
-    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await click(query.button('Save'));
     await waitFor(() => expect(held.requests).toHaveLength(1));
     await act(() => clerk.setActive({ session: 'sess_b' }));
     held.fail('form_param_invalid', 'Alice delayed rename error');
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
-    expect(screen.getByText('Bob phone')).toBeVisible();
-    expect(screen.queryByRole('alert')).toBeNull();
+    await waitFor(() => expect(query.dialog.maybe()).toBeNull());
+    expect(query.text('Bob phone')).toBeVisible();
+    expect(query.alert.maybe()).toBeNull();
   });
 
   it('reports a removed stale row through the localized model error', async () => {
@@ -91,31 +89,32 @@ describe('Passkey interactions across resource changes', () => {
         <UserProfilePasskeysSection />
       </MosaicProvider>,
     );
-    const { user, input } = await openRename();
+    const { input } = await openRename();
     fapi.client.sessions = fapi.client.sessions.map(session =>
       session.id === 'sess_a' ? { ...session, user: { ...session.user, passkeys: [] } } : session,
     );
-    await user.type(input, ' edited');
-    await user.click(screen.getByRole('button', { name: 'Save' }));
-    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Cette clé a été supprimée.'));
+    await type(' edited', input);
+    await click(query.button('Save'));
+    await waitFor(() => expect(query.alert()).toHaveTextContent('Cette clé a été supprimée.'));
     expect(input).toHaveValue('Alice laptop edited');
   });
 
   it('deduplicates removal keyboard actions while the request is held', async () => {
     accounts();
     await renderWithClerk(<UserProfilePasskeysSection />);
-    const user = userEvent.setup();
-    await openMenu(user, screen.getByRole('button', { name: 'Manage Alice laptop' }));
-    await user.click(screen.getByRole('menuitem', { name: 'Remove passkey' }));
+    await click(query.button('Manage Alice laptop'));
+    await click(query.menuitem('Remove passkey'));
     const held = holdRequests('post', '/v1/me/passkeys/pk_a');
-    const remove = screen.getByRole('button', { name: 'Remove' });
-    await user.click(remove);
+    const remove = query.button('Remove');
+    await click(remove);
     await waitFor(() => expect(held.requests).toHaveLength(1));
-    await user.keyboard('{Enter}{Enter}{Escape}');
+    await press.Enter();
+    await press.Enter();
+    await press.Escape();
     expect(held.requests).toHaveLength(1);
-    expect(screen.getByRole('alertdialog')).toBeVisible();
+    expect(query.alertdialog()).toBeVisible();
     held.release();
-    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
-    expect(screen.getByText('No passkeys added')).toBeVisible();
+    await waitFor(() => expect(query.alertdialog.maybe()).toBeNull());
+    expect(query.text('No passkeys added')).toBeVisible();
   });
 });

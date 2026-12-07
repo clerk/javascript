@@ -1,9 +1,9 @@
-import { screen, waitFor } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import { waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { serveFapi } from '../../__tests__/feature/fake-fapi';
 import { renderWithClerk } from '../../__tests__/feature/render';
+import { click, query } from '../../__tests__/testing';
 import type { MosaicRouter } from '../use-mosaic-router';
 import { useMosaicRouter } from '../use-mosaic-router';
 
@@ -39,7 +39,7 @@ describe('Mosaic router', () => {
     serveFapi();
     const to = new URL('/router-destination', window.location.href).href;
     const { navigate } = await renderWithClerk(<Navigation to={to} />);
-    await userEvent.setup().click(screen.getByRole('button', { name: 'Navigate' }));
+    await click(query.button('Navigate'));
     expect(navigate).toHaveBeenCalledWith('/router-destination');
   });
 
@@ -61,7 +61,7 @@ describe('Mosaic router', () => {
     const beforeUnload = vi.fn();
     window.addEventListener('clerk:beforeunload', beforeUnload);
     try {
-      await userEvent.setup().click(screen.getByRole('button', { name: 'Navigate' }));
+      await click(query.button('Navigate'));
       await waitFor(() => expect(window.location.href).toBe(to.href));
       expect(beforeUnload).toHaveBeenCalledOnce();
       expect(navigate).not.toHaveBeenCalled();
@@ -91,7 +91,7 @@ describe('Mosaic router', () => {
     const warning = vi.spyOn(console, 'warn').mockImplementation(() => {});
     window.addEventListener('clerk:beforeunload', beforeUnload);
     try {
-      await userEvent.setup().click(screen.getByRole('button', { name: 'Navigate' }));
+      await click(query.button('Navigate'));
       expect(window.location.href).toBe(originalUrl);
       expect(beforeUnload).not.toHaveBeenCalled();
       expect(navigate).not.toHaveBeenCalled();

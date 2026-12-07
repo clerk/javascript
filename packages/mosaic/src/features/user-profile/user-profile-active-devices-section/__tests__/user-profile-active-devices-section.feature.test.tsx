@@ -2,7 +2,6 @@ import { getClerkQueryClient } from '@clerk/shared/react';
 import type { ActClaim, SessionWithActivitiesJSON } from '@clerk/shared/types';
 import { createDeferredPromise } from '@clerk/shared/utils';
 import { act, screen, waitFor, within } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -14,8 +13,8 @@ import {
   worker,
 } from '../../../../__tests__/feature/fake-fapi';
 import { fapiClient, fapiSession, fapiUser } from '../../../../__tests__/feature/fapi';
-import { openMenu } from '../../../../__tests__/feature/menu';
 import { renderWithClerk } from '../../../../__tests__/feature/render';
+import { click, doubleClick, press, query, type } from '../../../../__tests__/testing';
 import { MosaicNowProvider } from '../../../../hooks/use-now';
 import { MosaicLocalizationProvider, resolveLocalization } from '../../../../localization';
 import { UserProfileSecurityPanelView } from '../../user-profile-security-panel.view';
@@ -28,7 +27,7 @@ function device(
   status: SessionWithActivitiesJSON['status'],
   activity: Partial<SessionWithActivitiesJSON['latest_activity']> = {},
 ): ActiveDeviceRecord {
-  const { user: _user, ...session } = fapiSession({ id, user: alice });
+  const { ...session } = fapiSession({ id, user: alice });
   return {
     ...session,
     user: null,
@@ -99,16 +98,16 @@ describe('Active devices', () => {
     );
     try {
       await renderWithClerk(<UserProfileActiveDevicesSection />);
-      expect(screen.getByRole('status')).toHaveTextContent('Loading active devices');
-      expect(screen.getByRole('heading', { name: 'Active devices' })).toBeVisible();
-      expect(screen.getByText('Chrome on macOS')).not.toBeVisible();
-      expect(screen.queryByText('This device')).toBeNull();
-      expect(screen.queryByRole('button', { name: /^Manage / })).toBeNull();
+      expect(query.status()).toHaveTextContent('Loading active devices');
+      expect(query.heading('Active devices')).toBeVisible();
+      expect(query.text('Chrome on macOS')).not.toBeVisible();
+      expect(query.text.maybe('This device')).toBeNull();
+      expect(query.button.maybe(/^Manage /)).toBeNull();
     } finally {
       pending.resolve();
     }
-    expect(await screen.findByRole('button', { name: 'Manage Safari on iPhone' })).toBeVisible();
-    expect(screen.getByRole('status')).toHaveTextContent('Active devices loaded');
+    expect(await query.button.wait('Manage Safari on iPhone')).toBeVisible();
+    expect(query.status()).toHaveTextContent('Active devices loaded');
   });
 
   it('shows its skeleton, not the fallback, while the devices load', async () => {
@@ -122,20 +121,20 @@ describe('Active devices', () => {
     );
     try {
       const view = await renderWithClerk(<UserProfileActiveDevicesSection fallback={<p>Loading devices</p>} />);
-      expect(screen.queryByText('Loading devices')).toBeNull();
-      expect(screen.getByRole('status')).toHaveTextContent('Loading active devices');
+      expect(query.text.maybe('Loading devices')).toBeNull();
+      expect(query.status()).toHaveTextContent('Loading active devices');
       view.rerender(<UserProfileActiveDevicesSection fallback={null} />);
-      expect(screen.getByRole('status')).toHaveTextContent('Loading active devices');
+      expect(query.status()).toHaveTextContent('Loading active devices');
     } finally {
       pending.resolve();
     }
-    expect(await screen.findByText('This device')).toBeVisible();
+    expect(await query.text.wait('This device')).toBeVisible();
   });
 
   it('shows cached devices instead of its skeleton when remounted', async () => {
     serveDevices([device('sess_current', 'active')]);
     const view = await renderWithClerk(<UserProfileActiveDevicesSection />);
-    expect(await screen.findByText('This device')).toBeVisible();
+    expect(await query.text.wait('This device')).toBeVisible();
     view.rerender(<div />);
 
     const pending = createDeferredPromise();
@@ -147,8 +146,8 @@ describe('Active devices', () => {
     );
     try {
       view.rerender(<UserProfileActiveDevicesSection />);
-      expect(screen.getByRole('status')).toHaveTextContent('Active devices loaded');
-      expect(screen.getByText('This device')).toBeVisible();
+      expect(query.status()).toHaveTextContent('Active devices loaded');
+      expect(query.text('This device')).toBeVisible();
     } finally {
       pending.resolve();
     }
@@ -178,14 +177,14 @@ describe('Active devices', () => {
     );
     const view = await renderWithClerk(<UserProfileActiveDevicesSection />);
     try {
-      expect(await screen.findByRole('button', { name: 'Manage Safari on Old phone' })).toBeVisible();
+      expect(await query.button.wait('Manage Safari on Old phone')).toBeVisible();
       await act(() => view.clerk.setActive({ session: 'sess_next' }));
-      expect(screen.getByRole('status')).toHaveTextContent('Loading active devices');
-      expect(screen.queryByRole('button', { name: 'Manage Safari on Old phone' })).toBeNull();
+      expect(query.status()).toHaveTextContent('Loading active devices');
+      expect(query.button.maybe('Manage Safari on Old phone')).toBeNull();
     } finally {
       pending.resolve();
     }
-    expect(await screen.findByRole('button', { name: 'Manage Safari on Next laptop' })).toBeVisible();
+    expect(await query.button.wait('Manage Safari on Next laptop')).toBeVisible();
   });
 
   it('refreshes devices on mount only once the cached list is two minutes old', async () => {
@@ -199,7 +198,7 @@ describe('Active devices', () => {
       }
       const reads = vi.spyOn(currentUser, 'getSessions');
       view.rerender(<UserProfileActiveDevicesSection />);
-      expect(await screen.findByText('This device')).toBeVisible();
+      expect(await query.text.wait('This device')).toBeVisible();
       expect(reads).toHaveBeenCalledTimes(1);
 
       vi.setSystemTime(Date.now() + 119_000);
@@ -211,7 +210,7 @@ describe('Active devices', () => {
       view.rerender(<div />);
       view.rerender(<UserProfileActiveDevicesSection />);
       await waitFor(() => expect(reads).toHaveBeenCalledTimes(2));
-      expect(screen.getByText('This device')).toBeVisible();
+      expect(query.text('This device')).toBeVisible();
     } finally {
       vi.useRealTimers();
     }
@@ -220,7 +219,7 @@ describe('Active devices', () => {
   it('drops cached devices on sign out', async () => {
     serveDevices([device('sess_current', 'active')]);
     const view = await renderWithClerk(<UserProfileActiveDevicesSection />);
-    expect(await screen.findByText('This device')).toBeVisible();
+    expect(await query.text.wait('This device')).toBeVisible();
     const cachedDevices = () =>
       getClerkQueryClient()
         ?.getQueryCache()
@@ -250,29 +249,30 @@ describe('Active devices', () => {
       </UserProfileSecurityPanelView>,
     );
 
-    expect(await screen.findByRole('button', { name: 'Manage Safari on MacBook Pro' })).toBeInTheDocument();
-    expect(screen.getByText('This device')).toBeVisible();
-    expect(screen.queryByRole('button', { name: 'Sign out of all devices' })).toBeNull();
-    expect(screen.getByRole('button', { name: 'Manage Safari on iPhone' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Manage Web browser on Desktop device' })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Manage Safari on Expired laptop' })).toBeNull();
+    expect(await query.button.wait('Manage Safari on MacBook Pro')).toBeInTheDocument();
+    expect(query.text('This device')).toBeVisible();
+    expect(query.button.maybe('Sign out of all devices')).toBeNull();
+    expect(query.button('Manage Safari on iPhone')).toBeInTheDocument();
+    expect(query.button('Manage Web browser on Desktop device')).toBeInTheDocument();
+    expect(query.button.maybe('Manage Safari on Expired laptop')).toBeNull();
 
-    const user = userEvent.setup();
-    await openMenu(user, screen.getByRole('button', { name: 'Manage Safari on MacBook Pro' }));
-    await user.click(screen.getByRole('menuitem', { name: 'View details' }));
-    expect(within(screen.getByRole('dialog')).queryByRole('button', { name: 'Sign out' })).toBeNull();
-    await user.click(within(screen.getByRole('dialog')).getByText('Close'));
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
-    await openMenu(user, screen.getByRole('button', { name: 'Manage Safari on iPhone' }));
-    await user.click(screen.getByRole('menuitem', { name: 'View details' }));
-    expect(within(screen.getByRole('dialog')).getByText('192.0.2.1')).toBeInTheDocument();
-    expect(within(screen.getByRole('dialog')).getByText('Paris, France')).toBeInTheDocument();
-    expect(within(screen.getByRole('dialog')).queryByText('Original sign in')).toBeNull();
-    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Sign out' }));
+    await click(query.button('Manage Safari on MacBook Pro'));
+    await click(query.menuitem('View details'));
+    expect(within(query.dialog()).queryByRole('button', { name: 'Sign out' })).toBeNull();
+    await click(within(query.dialog()).getByText('Close'));
+    await waitFor(() => expect(query.dialog.maybe()).toBeNull());
+    await click(query.button('Manage Safari on iPhone'));
+    await click(query.menuitem('View details'));
+    expect(within(query.dialog()).getByText('192.0.2.1')).toBeInTheDocument();
+    expect(within(query.dialog()).getByText('Paris, France')).toBeInTheDocument();
+    expect(within(query.dialog()).queryByText('Original sign in')).toBeNull();
+    await click(within(query.dialog()).getByRole('button', { name: 'Sign out' }));
 
-    await waitFor(() => expect(screen.queryByRole('button', { name: 'Manage Safari on iPhone' })).toBeNull());
-    expect(devices.find(item => item.id === 'sess_other')?.status).toBe('revoked');
-    expect(screen.getByRole('button', { name: 'Manage Safari on MacBook Pro' })).toBeInTheDocument();
+    await waitFor(() => {
+      expect(devices.find(item => item.id === 'sess_other')?.status).toBe('revoked');
+      expect(query.button.maybe.hidden('Manage Safari on iPhone')).toBeNull();
+      expect(query.button('Manage Safari on MacBook Pro')).toBeInTheDocument();
+    });
   });
 
   it('filters an expired row even if a stale list response includes it', async () => {
@@ -284,8 +284,8 @@ describe('Active devices', () => {
 
     await renderWithClerk(<UserProfileActiveDevicesSection />);
 
-    expect(await screen.findByText('This device')).toBeVisible();
-    expect(screen.queryByRole('button', { name: 'Manage Safari on Expired laptop' })).toBeNull();
+    expect(await query.text.wait('This device')).toBeVisible();
+    expect(query.button.maybe('Manage Safari on Expired laptop')).toBeNull();
   });
 
   it('shows an empty state after a failed device request', async () => {
@@ -298,10 +298,10 @@ describe('Active devices', () => {
 
     await renderWithClerk(<UserProfileActiveDevicesSection />);
 
-    expect(await screen.findByText('No current device available')).toBeVisible();
-    expect(screen.queryByRole('alert')).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
-    expect(screen.queryByText('This device')).toBeNull();
+    expect(await query.text.wait('No current device available')).toBeVisible();
+    expect(query.alert.maybe()).toBeNull();
+    expect(query.button.maybe('Try again')).toBeNull();
+    expect(query.text.maybe('This device')).toBeNull();
   });
 
   it('maps impersonation sessions to the distinct badges', async () => {
@@ -315,9 +315,9 @@ describe('Active devices', () => {
     );
     await renderWithClerk(<UserProfileActiveDevicesSection />);
 
-    expect(await screen.findByText('This device')).toBeInTheDocument();
-    expect(screen.getByText("User's device")).toBeInTheDocument();
-    expect(screen.getByText('Impersonation device')).toBeInTheDocument();
+    expect(await query.text.wait('This device')).toBeInTheDocument();
+    expect(query.text("User's device")).toBeInTheDocument();
+    expect(query.text('Impersonation device')).toBeInTheDocument();
   });
 
   it('lists only eligible sessions owned by the requester', async () => {
@@ -341,8 +341,8 @@ describe('Active devices', () => {
 
     await renderWithClerk(<UserProfileActiveDevicesSection />);
 
-    expect(await screen.findByRole('button', { name: 'Manage Safari on Pending phone' })).toBeVisible();
-    expect(screen.getByRole('button', { name: 'Manage Safari on MacBook Pro' })).toBeVisible();
+    expect(await query.button.wait('Manage Safari on Pending phone')).toBeVisible();
+    expect(query.button('Manage Safari on MacBook Pro')).toBeVisible();
     for (const name of ['Foreign', 'Actor', 'Activation', 'Replaced', 'Idle']) {
       expect(screen.queryByRole('button', { name: `Manage Safari on ${name} phone` })).toBeNull();
     }
@@ -355,9 +355,9 @@ describe('Active devices', () => {
 
     await renderWithClerk(<UserProfileActiveDevicesSection />);
 
-    expect(await screen.findByRole('button', { name: 'Manage Web browser on Desktop device' })).toBeVisible();
-    expect(screen.queryByRole('button', { name: 'Manage Safari on iPhone' })).toBeNull();
-    expect(screen.queryByText('Paris, France')).toBeNull();
+    expect(await query.button.wait('Manage Web browser on Desktop device')).toBeVisible();
+    expect(query.button.maybe('Manage Safari on iPhone')).toBeNull();
+    expect(query.text.maybe('Paris, France')).toBeNull();
   });
 
   it('keeps a device after a failed revoke and allows retrying', async () => {
@@ -366,22 +366,19 @@ describe('Active devices', () => {
       { failOnceId: 'sess_other' },
     );
     await renderWithClerk(<UserProfileActiveDevicesSection />);
-    const user = userEvent.setup();
-    await openMenu(user, await screen.findByRole('button', { name: 'Manage Safari on iPhone' }));
-    await user.click(screen.getByRole('menuitem', { name: 'Sign out' }));
-    expect(
-      within(screen.getByRole('alertdialog')).getByText(/Safari on iPhone will be signed out/),
-    ).toBeInTheDocument();
+    await click(await query.button.wait('Manage Safari on iPhone'));
+    await click(query.menuitem('Sign out'));
+    expect(within(query.alertdialog()).getByText(/Safari on iPhone will be signed out/)).toBeInTheDocument();
     expect(devices.find(item => item.id === 'sess_other')?.status).toBe('active');
-    await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Sign out' }));
+    await click(within(query.alertdialog()).getByRole('button', { name: 'Sign out' }));
 
-    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Could not revoke device'));
+    await waitFor(() => expect(query.alert()).toHaveTextContent('Could not revoke device'));
     expect(devices.find(item => item.id === 'sess_other')?.status).toBe('active');
-    expect(screen.getByRole('button', { name: 'Manage Safari on iPhone' })).toBeInTheDocument();
+    expect(query.button.hidden('Manage Safari on iPhone')).toBeInTheDocument();
 
-    await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Sign out' }));
-    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
-    expect(screen.queryByRole('button', { name: 'Manage Safari on iPhone' })).toBeNull();
+    await click(within(query.alertdialog()).getByRole('button', { name: 'Sign out' }));
+    await waitFor(() => expect(query.alertdialog.maybe()).toBeNull());
+    expect(query.button.maybe('Manage Safari on iPhone')).toBeNull();
     expect(devices.find(item => item.id === 'sess_other')?.status).toBe('revoked');
     expect(devices.find(item => item.id === 'sess_current')?.status).toBe('active');
   });
@@ -419,13 +416,12 @@ describe('Active devices', () => {
       </MosaicLocalizationProvider>,
     );
 
-    const user = userEvent.setup();
-    await openMenu(user, await screen.findByRole('button', { name: 'Manage Safari on iPhone' }));
-    await user.click(screen.getByRole('menuitem', { name: 'Sign out' }));
-    await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Sign out' }));
+    await click(await query.button.wait('Manage Safari on iPhone'));
+    await click(query.menuitem('Sign out'));
+    await click(within(query.alertdialog()).getByRole('button', { name: 'Sign out' }));
 
-    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Cet appareil est indisponible.'));
-    expect(screen.getByRole('button', { name: 'Manage Safari on iPhone' })).toBeVisible();
+    await waitFor(() => expect(query.alert()).toHaveTextContent('Cet appareil est indisponible.'));
+    expect(query.button.hidden('Manage Safari on iPhone')).toBeVisible();
   });
 
   it('ignores an old list response after switching users', async () => {
@@ -466,7 +462,7 @@ describe('Active devices', () => {
     try {
       await waitFor(() => expect(oldRequests).toBe(1));
       await act(() => view.clerk.setActive({ session: 'sess_next' }));
-      expect(await screen.findByRole('button', { name: 'Manage Safari on Next laptop' })).toBeVisible();
+      expect(await query.button.wait('Manage Safari on Next laptop')).toBeVisible();
       await act(async () => {
         const oldRead = reads.mock.results[0];
         if (!oldRead || oldRead.type !== 'return') {
@@ -475,8 +471,8 @@ describe('Active devices', () => {
         pending.resolve();
         await oldRead.value;
       });
-      expect(screen.queryByRole('button', { name: 'Manage Safari on Old phone' })).toBeNull();
-      expect(screen.getByRole('button', { name: 'Manage Safari on Next laptop' })).toBeVisible();
+      expect(query.button.maybe('Manage Safari on Old phone')).toBeNull();
+      expect(query.button('Manage Safari on Next laptop')).toBeVisible();
     } finally {
       pending.resolve();
     }
@@ -559,14 +555,13 @@ describe('Active devices', () => {
     const view = await renderWithClerk(<div />);
     const sdkRequests = vi.spyOn(view.clerk.getFapiClient(), 'request');
     view.rerender(<UserProfileActiveDevicesSection />);
-    const user = userEvent.setup();
     try {
-      await openMenu(user, await screen.findByRole('button', { name: 'Manage Safari on Old phone' }));
-      await user.click(screen.getByRole('menuitem', { name: 'Sign out' }));
-      await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Sign out' }));
+      await click(await query.button.wait('Manage Safari on Old phone'));
+      await click(query.menuitem('Sign out'));
+      await click(within(query.alertdialog()).getByRole('button', { name: 'Sign out' }));
       await waitFor(() => expect(requests).toBe(1));
       await act(() => view.clerk.setActive({ session: 'sess_next' }));
-      expect(await screen.findByRole('button', { name: 'Manage Safari on Next laptop' })).toBeVisible();
+      expect(await query.button.wait('Manage Safari on Next laptop')).toBeVisible();
       await act(async () => {
         const index = sdkRequests.mock.calls.findIndex(
           ([request]) => request.method === 'POST' && request.path === '/me/sessions/sess_other/revoke',
@@ -578,9 +573,9 @@ describe('Active devices', () => {
         pending.resolve();
         await response.value;
       });
-      await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
-      expect(screen.queryByRole('button', { name: 'Manage Safari on Old phone' })).toBeNull();
-      expect(screen.getByRole('button', { name: 'Manage Safari on Next laptop' })).toBeVisible();
+      await waitFor(() => expect(query.alertdialog.maybe()).toBeNull());
+      expect(query.button.maybe('Manage Safari on Old phone')).toBeNull();
+      expect(query.button('Manage Safari on Next laptop')).toBeVisible();
       expect(devices.find(item => item.id === 'sess_other')?.status).toBe('revoked');
       expect(requests).toBe(1);
     } finally {
@@ -611,7 +606,7 @@ describe('Active devices', () => {
       </MosaicLocalizationProvider>,
     );
 
-    expect(await screen.findByText(/Vu hier/)).toBeInTheDocument();
+    expect(await query.text.wait(/Vu hier/)).toBeInTheDocument();
     expect(
       screen.getByText(
         `Vu ${new Intl.RelativeTimeFormat('fr-FR', { numeric: 'auto' }).format(0, 'day')} · Paris, France`,
@@ -620,7 +615,7 @@ describe('Active devices', () => {
     expect(
       screen.getByText(`Vu ${new Intl.DateTimeFormat('fr-FR', { dateStyle: 'medium' }).format(older)} · Paris, France`),
     ).toBeInTheDocument();
-    expect(screen.getAllByRole('button', { name: 'Manage Safari sur MacBook Pro' })).toHaveLength(3);
+    expect(query.button.all('Manage Safari sur MacBook Pro')).toHaveLength(3);
   });
 
   it.each(['confirmation', 'details'] as const)(
@@ -633,23 +628,22 @@ describe('Active devices', () => {
       const view = await renderWithClerk(<UserProfileActiveDevicesSection />);
       const openReverification = vi.spyOn(view.clerk, '__internal_openReverification').mockImplementation(() => {});
       view.rerender(<UserProfileActiveDevicesSection />);
-      const user = userEvent.setup();
-      await openMenu(user, await screen.findByRole('button', { name: 'Manage Safari on iPhone' }));
-      await user.click(screen.getByRole('menuitem', { name: surface === 'details' ? 'View details' : 'Sign out' }));
+      await click(await query.button.wait('Manage Safari on iPhone'));
+      await click(query.menuitem(surface === 'details' ? 'View details' : 'Sign out'));
       const dialog = screen.getByRole(surface === 'details' ? 'dialog' : 'alertdialog');
-      await user.click(within(dialog).getByRole('button', { name: 'Sign out' }));
+      await click(within(dialog).getByRole('button', { name: 'Sign out' }));
 
       expect(await within(dialog).findByText('Enter your current password to continue')).toBeVisible();
       expect(openReverification).not.toHaveBeenCalled();
       expect(devices.find(item => item.id === 'sess_other')?.status).toBe('active');
-      await user.click(document.body);
+      await click(document.body);
       expect(dialog).toBeVisible();
       expect(within(dialog).getByRole('button', { name: 'Close' })).toBeVisible();
-      await user.type(within(dialog).getByLabelText('Password'), 'hunter2{Enter}');
+      await type('hunter2\n', within(dialog).getByLabelText('Password'));
 
       await waitFor(() => expect(screen.queryByRole(surface === 'details' ? 'dialog' : 'alertdialog')).toBeNull());
       expect(devices.find(item => item.id === 'sess_other')?.status).toBe('revoked');
-      expect(screen.queryByRole('button', { name: 'Manage Safari on iPhone' })).toBeNull();
+      expect(query.button.maybe('Manage Safari on iPhone')).toBeNull();
     },
   );
 
@@ -657,26 +651,25 @@ describe('Active devices', () => {
     const otherDevice = device('sess_other', 'active', { device_type: 'iPhone' });
     serveDevices([device('sess_current', 'active'), otherDevice]);
     await renderWithClerk(<UserProfileActiveDevicesSection />);
-    const user = userEvent.setup();
     const revoke = holdRequests('post', '/v1/me/sessions/sess_other/revoke');
     try {
-      await openMenu(user, await screen.findByRole('button', { name: 'Manage Safari on iPhone' }));
-      await user.click(screen.getByRole('menuitem', { name: 'View details' }));
-      const dialog = screen.getByRole('dialog');
-      await user.dblClick(within(dialog).getByRole('button', { name: 'Sign out' }));
+      await click(await query.button.wait('Manage Safari on iPhone'));
+      await click(query.menuitem('View details'));
+      const dialog = query.dialog();
+      await doubleClick(within(dialog).getByRole('button', { name: 'Sign out' }));
       await waitFor(() => expect(revoke.requests).toHaveLength(1));
-      await user.keyboard('{Escape}');
-      expect(screen.getByRole('dialog')).toBeVisible();
-      await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Close' }));
-      expect(screen.getByRole('dialog')).toBeVisible();
-      await user.click(document.body);
-      expect(screen.getByRole('dialog')).toBeVisible();
-      expect(within(screen.getByRole('dialog')).getByRole('button', { name: 'Sign out' })).toHaveAttribute('aria-busy');
+      await press.Escape();
+      expect(query.dialog()).toBeVisible();
+      await click(within(query.dialog()).getByRole('button', { name: 'Close' }));
+      expect(query.dialog()).toBeVisible();
+      await click(document.body);
+      expect(query.dialog()).toBeVisible();
+      expect(within(query.dialog()).getByRole('button', { name: 'Sign out' })).toHaveAttribute('aria-busy');
     } finally {
       revoke.release();
     }
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
-    expect(screen.queryByRole('button', { name: 'Manage Safari on iPhone' })).toBeNull();
+    await waitFor(() => expect(query.dialog.maybe()).toBeNull());
+    expect(query.button.maybe('Manage Safari on iPhone')).toBeNull();
     expect(revoke.requests).toHaveLength(1);
   });
 
@@ -692,22 +685,21 @@ describe('Active devices', () => {
       }),
     );
     await renderWithClerk(<UserProfileActiveDevicesSection />);
-    const user = userEvent.setup();
-    await openMenu(user, await screen.findByRole('button', { name: 'Manage Safari on iPhone' }));
-    await user.click(screen.getByRole('menuitem', { name: 'View details' }));
-    const dialog = screen.getByRole('dialog');
-    await user.click(within(dialog).getByRole('button', { name: 'Sign out' }));
+    await click(await query.button.wait('Manage Safari on iPhone'));
+    await click(query.menuitem('View details'));
+    const dialog = query.dialog();
+    await click(within(dialog).getByRole('button', { name: 'Sign out' }));
 
     await waitFor(() => expect(within(dialog).getByRole('alert')).toHaveTextContent('Could not revoke device'));
     expect(dialog).toBeInTheDocument();
     expect(devices.find(item => item.id === 'sess_other')?.status).toBe('active');
     expect(requests).toBe(1);
 
-    await user.click(within(dialog).getByRole('button', { name: 'Sign out' }));
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await click(within(dialog).getByRole('button', { name: 'Sign out' }));
+    await waitFor(() => expect(query.dialog.maybe()).toBeNull());
     expect(devices.find(item => item.id === 'sess_other')?.status).toBe('revoked');
     expect(requests).toBe(2);
-    expect(screen.queryByRole('button', { name: 'Manage Safari on iPhone' })).toBeNull();
+    expect(query.button.maybe('Manage Safari on iPhone')).toBeNull();
   });
 
   it('allows details to close after a revoke fails', async () => {
@@ -718,15 +710,14 @@ describe('Active devices', () => {
       ),
     );
     await renderWithClerk(<UserProfileActiveDevicesSection />);
-    const user = userEvent.setup();
-    await openMenu(user, await screen.findByRole('button', { name: 'Manage Safari on iPhone' }));
-    await user.click(screen.getByRole('menuitem', { name: 'View details' }));
-    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Sign out' }));
+    await click(await query.button.wait('Manage Safari on iPhone'));
+    await click(query.menuitem('View details'));
+    await click(within(query.dialog()).getByRole('button', { name: 'Sign out' }));
 
-    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Could not revoke device'));
-    await user.keyboard('{Escape}');
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
-    expect(screen.getByRole('button', { name: 'Manage Safari on iPhone' })).toBeVisible();
+    await waitFor(() => expect(query.alert()).toHaveTextContent('Could not revoke device'));
+    await press.Escape();
+    await waitFor(() => expect(query.dialog.maybe()).toBeNull());
+    expect(query.button('Manage Safari on iPhone')).toBeVisible();
   });
 
   it('stays hidden after sign out while a revoke is pending', async () => {
@@ -751,17 +742,16 @@ describe('Active devices', () => {
       }),
     );
     const view = await renderWithClerk(<UserProfileActiveDevicesSection />);
-    const user = userEvent.setup();
     const settled = createDeferredPromise();
     let removeListener: (() => void) | undefined;
     try {
-      await openMenu(user, await screen.findByRole('button', { name: 'Manage Safari on iPhone' }));
-      await user.click(screen.getByRole('menuitem', { name: 'View details' }));
-      await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Sign out' }));
+      await click(await query.button.wait('Manage Safari on iPhone'));
+      await click(query.menuitem('View details'));
+      await click(within(query.dialog()).getByRole('button', { name: 'Sign out' }));
       await waitFor(() => expect(requests).toBe(1));
       await act(() => view.clerk.signOut());
       expect(view.clerk.user).toBeNull();
-      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+      await waitFor(() => expect(query.dialog.maybe()).toBeNull());
       expect(view.container).toBeEmptyDOMElement();
       removeListener = view.clerk.addListener(
         ({ session }) => {
@@ -827,30 +817,26 @@ describe('Change language while viewing device details', () => {
       ],
     });
     const view = await renderWithClerk(section('en-US'));
-    const user = userEvent.setup();
-    await openMenu(user, await screen.findByRole('button', { name: 'Manage Safari on Phone' }));
-    await user.click(screen.getByRole('menuitem', { name: 'View details' }));
-    const dialog = screen.getByRole('dialog');
+    await click(await query.button.wait('Manage Safari on Phone'));
+    await click(query.menuitem('View details'));
+    const dialog = query.dialog();
     await waitFor(() => expect(dialog).toBeVisible());
     expect(within(dialog).getByText('Last active yesterday')).toBeVisible();
     const revoke = state === 'pending' ? holdRequests('post', '/v1/me/sessions/sess_other/revoke') : undefined;
 
     try {
       if (revoke) {
-        await user.click(within(dialog).getByRole('button', { name: 'Sign out' }));
+        await click(within(dialog).getByRole('button', { name: 'Sign out' }));
         await waitFor(() => expect(revoke.requests).toHaveLength(1));
         await waitFor(() =>
-          expect(within(screen.getByRole('dialog')).getByRole('button', { name: 'Sign out' })).toHaveAttribute(
-            'aria-busy',
-            'true',
-          ),
+          expect(within(query.dialog()).getByRole('button', { name: 'Sign out' })).toHaveAttribute('aria-busy', 'true'),
         );
       }
 
       view.rerender(section('fr-FR'));
 
-      expect(screen.getAllByText('Vu hier')).toHaveLength(2);
-      const translatedDialog = screen.getByRole('dialog');
+      expect(query.text.all('Vu hier')).toHaveLength(2);
+      const translatedDialog = query.dialog();
       expect(translatedDialog).toHaveTextContent('Dernière activité hier');
       expect(within(translatedDialog).getByRole('heading', { name: 'Safari sur Phone' })).toBeVisible();
       if (revoke) {
@@ -858,8 +844,8 @@ describe('Change language while viewing device details', () => {
           'aria-busy',
           'true',
         );
-        await user.keyboard('{Escape}');
-        const stillOpenDialog = screen.getByRole('dialog');
+        await press.Escape();
+        const stillOpenDialog = query.dialog();
         expect(stillOpenDialog).toBeVisible();
         expect(within(stillOpenDialog).getByRole('button', { name: 'Déconnecter' })).toHaveAttribute(
           'aria-busy',
@@ -869,8 +855,8 @@ describe('Change language while viewing device details', () => {
     } finally {
       revoke?.release();
       if (revoke) {
-        await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
-        await waitFor(() => expect(screen.queryByRole('button', { name: 'Manage Safari sur Phone' })).toBeNull());
+        await waitFor(() => expect(query.dialog.maybe()).toBeNull());
+        await waitFor(() => expect(query.button.maybe('Manage Safari sur Phone')).toBeNull());
       }
     }
   });
@@ -899,10 +885,9 @@ describe('Sign out an unavailable device', () => {
         <UserProfileActiveDevicesSection />
       </MosaicLocalizationProvider>,
     );
-    const user = userEvent.setup();
-    await openMenu(user, await screen.findByRole('button', { name: 'Manage Safari on Phone' }));
-    await user.click(screen.getByRole('menuitem', { name: 'View details' }));
-    await waitFor(() => expect(screen.getByRole('dialog')).toBeVisible());
+    await click(await query.button.wait('Manage Safari on Phone'));
+    await click(query.menuitem('View details'));
+    await waitFor(() => expect(query.dialog()).toBeVisible());
 
     const currentUser = view.clerk.user;
     if (!currentUser) {
@@ -917,13 +902,11 @@ describe('Sign out an unavailable device', () => {
     });
 
     const logError = vi.spyOn(console, 'error').mockImplementation(() => {});
-    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Sign out' }));
+    await click(within(query.dialog()).getByRole('button', { name: 'Sign out' }));
 
-    await waitFor(() =>
-      expect(within(screen.getByRole('dialog')).getByRole('alert')).toHaveTextContent(expectedMessage),
-    );
-    expect(screen.getByRole('dialog')).toBeVisible();
-    expect(screen.queryByText('Unexpected device failure.')).toBeNull();
+    await waitFor(() => expect(within(query.dialog()).getByRole('alert')).toHaveTextContent(expectedMessage));
+    expect(query.dialog()).toBeVisible();
+    expect(query.text.maybe('Unexpected device failure.')).toBeNull();
     expect(logError).not.toHaveBeenCalled();
   });
 });

@@ -1,10 +1,10 @@
 import { screen, waitFor } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
 import { deferred } from '../../../__tests__/async';
 import { holdRequests, serveFapi } from '../../../__tests__/feature/fake-fapi';
 import { renderWithClerk } from '../../../__tests__/feature/render';
+import { click, query } from '../../../__tests__/testing';
 import type { SignInButtonProps } from '../sign-in-button';
 import { SignInButton } from '../sign-in-button';
 
@@ -12,7 +12,7 @@ function renderButton(props: SignInButtonProps = {}) {
   return renderWithClerk(<SignInButton {...props} />);
 }
 
-const button = () => screen.findByRole('button', { name: 'Sign in' });
+const button = () => query.button.wait('Sign in');
 
 describe('SignInButton', () => {
   it('renders its fallback while Clerk is still loading', async () => {
@@ -41,7 +41,7 @@ describe('SignInButton', () => {
     const redirectToSignIn = vi.spyOn(clerk, 'redirectToSignIn').mockResolvedValue(undefined);
     const openSignIn = vi.spyOn(clerk, 'openSignIn').mockImplementation(() => {});
 
-    await userEvent.setup().click(await button());
+    await click(await button());
 
     expect(redirectToSignIn).toHaveBeenCalledExactlyOnceWith({
       signInForceRedirectUrl: '/after-sign-in',
@@ -59,7 +59,7 @@ describe('SignInButton', () => {
     const openSignIn = vi.spyOn(clerk, 'openSignIn').mockImplementation(() => {});
     const redirectToSignIn = vi.spyOn(clerk, 'redirectToSignIn').mockResolvedValue(undefined);
 
-    await userEvent.setup().click(await button());
+    await click(await button());
 
     expect(openSignIn).toHaveBeenCalledExactlyOnceWith(
       expect.objectContaining({ forceRedirectUrl: '/after-sign-in', withSignUp: true }),
@@ -72,13 +72,12 @@ describe('SignInButton', () => {
     const { clerk } = await renderButton();
     const redirect = deferred<unknown>();
     const redirectToSignIn = vi.spyOn(clerk, 'redirectToSignIn').mockReturnValue(redirect.promise);
-    const user = userEvent.setup();
     const trigger = await button();
 
-    await user.click(trigger);
+    await click(trigger);
     await waitFor(() => expect(trigger).toBeDisabled());
     expect(trigger).toHaveAttribute('data-disabled');
-    await user.click(trigger);
+    await click(trigger);
     expect(redirectToSignIn).toHaveBeenCalledTimes(1);
 
     redirect.resolve(undefined);
@@ -111,7 +110,7 @@ describe('SignInButton', () => {
     expect(trigger).toHaveAccessibleName('Log in');
     expect(trigger).toHaveAttribute('role', 'button');
     expect(trigger).toHaveClass('mine');
-    await userEvent.setup().click(trigger);
+    await click(trigger);
 
     expect(onClick).toHaveBeenCalledTimes(1);
     expect(redirectToSignIn).toHaveBeenCalledTimes(1);

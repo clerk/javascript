@@ -1,5 +1,4 @@
 import { act, screen, waitFor, within } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
 import { beforeAll, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { page } from 'vitest/browser';
 
@@ -17,6 +16,7 @@ import {
   fapiUser,
 } from '../../../__tests__/feature/fapi';
 import { renderWithClerk } from '../../../__tests__/feature/render';
+import { click, query, type } from '../../../__tests__/testing';
 import type { MosaicProfile } from '../../profile-pages/use-mosaic-profile';
 import type { OrganizationSwitcherProps } from '../../switcher/switcher';
 import { OrganizationSwitcher } from '../organization-switcher';
@@ -82,8 +82,8 @@ function renderSwitcher(
 }
 
 const host = () => screen.getByTestId('host');
-const trigger = () => screen.getByRole('button', { name: /Open organization menu/ });
-const popup = () => screen.queryByRole('dialog', { name: 'Organizations' });
+const trigger = () => query.button(/Open organization menu/);
+const popup = () => query.dialog.maybe('Organizations');
 
 function requiredPopup() {
   const surface = popup();
@@ -94,16 +94,13 @@ function requiredPopup() {
 }
 
 async function open() {
-  const user = userEvent.setup();
-  await user.click(trigger());
+  await click(trigger());
   expect(popup()).toBeInTheDocument();
-  return user;
 }
 
 async function openWithList() {
-  const user = await open();
-  await waitFor(() => expect(screen.queryByText('Loading organizations…')).toBeNull());
-  return user;
+  await open();
+  await waitFor(() => expect(query.text.maybe('Loading organizations…')).toBeNull());
 }
 
 const reading = (...names: string[]) =>
@@ -141,7 +138,7 @@ describe('OrganizationSwitcher', () => {
   it('heads the surface with the active organization, and manages it from the rows beneath', async () => {
     const { clerk } = await renderSwitcher({}, noOffers());
     const openOrganizationProfile = vi.spyOn(clerk, 'openOrganizationProfile').mockImplementation(() => {});
-    const user = await openWithList();
+    await openWithList();
 
     const header = requiredPopup().querySelector('.cl-organization-switcher-header') ?? requiredPopup();
     expect(within(header).getByText('Acme')).toBeInTheDocument();
@@ -153,8 +150,8 @@ describe('OrganizationSwitcher', () => {
       'Invite members',
     ]);
 
-    await user.click(screen.getByRole('button', { name: 'Settings' }));
-    expect(screen.queryByRole('menu')).toBeNull();
+    await click(query.button('Settings'));
+    expect(query.menu.maybe()).toBeNull();
     expect(openOrganizationProfile).toHaveBeenCalled();
   });
 
@@ -164,7 +161,7 @@ describe('OrganizationSwitcher', () => {
 
     expect(within(requiredPopup()).getByText('Alice Smith')).toBeInTheDocument();
     expect(within(requiredPopup()).queryByRole('button', { name: 'Settings' })).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Invite members' })).toBeNull();
+    expect(query.button.maybe('Invite members')).toBeNull();
   });
 
   it('names no organization selected where personal is hidden and none is active', async () => {
@@ -175,8 +172,8 @@ describe('OrganizationSwitcher', () => {
 
     expect(within(requiredPopup()).getByText('No organization selected')).toBeInTheDocument();
     expect(within(requiredPopup()).queryByText('Alice Smith')).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Settings' })).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Invite members' })).toBeNull();
+    expect(query.button.maybe('Settings')).toBeNull();
+    expect(query.button.maybe('Invite members')).toBeNull();
   });
 
   it('carries no account rows, and trails the organizations with create-organization', async () => {
@@ -196,9 +193,9 @@ describe('OrganizationSwitcher', () => {
 
   it('makes the selected organization active and closes', async () => {
     await renderSwitcher();
-    const user = await open();
+    await open();
 
-    await user.click(await screen.findByRole('button', { name: 'Other' }));
+    await click(await query.button.wait('Other'));
     await waitFor(() => expect(popup()).toBeNull());
 
     expect(within(trigger()).getByText('Other')).toBeInTheDocument();
@@ -207,9 +204,9 @@ describe('OrganizationSwitcher', () => {
   describe('landing after an action', () => {
     it('lands on afterSelectPersonalUrl, filled from the account, after switching to the personal account', async () => {
       const { navigate } = await renderSwitcher({ afterSelectPersonalUrl: '/users/:id' }, noOffers());
-      const user = await openWithList();
+      await openWithList();
 
-      await user.click(screen.getByRole('button', { name: 'Personal account' }));
+      await click(query.button('Personal account'));
 
       await waitFor(() => expect(navigate).toHaveBeenCalledWith('/users/user_1'));
     });
@@ -219,9 +216,9 @@ describe('OrganizationSwitcher', () => {
         { afterSelectOrganizationUrl: organization => `/orgs/${organization.name}` },
         noOffers(),
       );
-      const user = await openWithList();
+      await openWithList();
 
-      await user.click(screen.getByRole('button', { name: 'Other' }));
+      await click(query.button('Other'));
 
       await waitFor(() => expect(navigate).toHaveBeenCalledWith('/orgs/Other'));
     });
@@ -231,9 +228,9 @@ describe('OrganizationSwitcher', () => {
         organizationProfileProps: { afterLeaveOrganizationUrl: '/left' },
       });
       const openOrganizationProfile = vi.spyOn(clerk, 'openOrganizationProfile').mockImplementation(() => {});
-      const user = await openWithList();
+      await openWithList();
 
-      await user.click(screen.getByRole('button', { name: 'Settings' }));
+      await click(query.button('Settings'));
 
       expect(openOrganizationProfile).toHaveBeenCalledWith(
         expect.objectContaining({ afterLeaveOrganizationUrl: '/left' }),
@@ -246,9 +243,9 @@ describe('OrganizationSwitcher', () => {
         noOffers(),
       );
       const openCreateOrganization = vi.spyOn(clerk, 'openCreateOrganization').mockImplementation(() => {});
-      const user = await openWithList();
+      await openWithList();
 
-      await user.click(screen.getByRole('button', { name: 'Add organization' }));
+      await click(query.button('Add organization'));
 
       expect(openCreateOrganization).toHaveBeenCalledWith(
         expect.objectContaining({ afterCreateOrganizationUrl: '/created', skipInvitationScreen: true }),
@@ -276,10 +273,10 @@ describe('OrganizationSwitcher', () => {
       );
       const nextPage = holdRequests('get', '/v1/me/organization_memberships', { offset: '10' });
       const { navigate } = await renderWithClerk(tree({ afterSelectOrganizationUrl: '/orgs/:id' }));
-      const user = await openWithList();
+      await openWithList();
 
-      await user.click(screen.getByRole('button', { name: 'Accept' }));
-      await user.click(await enabledRow('Gamma'));
+      await click(query.button('Accept'));
+      await click(await enabledRow('Gamma'));
 
       await waitFor(() => expect(navigate).toHaveBeenCalledWith('/orgs/org_3'));
       nextPage.release();
@@ -287,9 +284,9 @@ describe('OrganizationSwitcher', () => {
 
     it('lists once, as a membership, when the memberships list its organization', async () => {
       await renderSwitcher({}, noOffers({ invitations: [fapiInvitation('inv_1', gamma)] }));
-      const user = await openWithList();
+      await openWithList();
 
-      await user.click(screen.getByRole('button', { name: 'Accept' }));
+      await click(query.button('Accept'));
       await enabledRow('Gamma');
 
       expect(reading('Gamma')).toEqual(['Gamma']);
@@ -316,9 +313,9 @@ describe('OrganizationSwitcher', () => {
         organizationProfileProps: { customPages: [termsPage], pageOrder: ['terms', 'security'] },
       });
       const openOrganizationProfile = vi.spyOn(clerk, 'openOrganizationProfile').mockImplementation(() => {});
-      const clicker = await openWithList();
+      await openWithList();
 
-      await clicker.click(screen.getByRole('button', { name: 'Settings' }));
+      await click(query.button('Settings'));
 
       return openOrganizationProfile.mock.calls[0]?.[0]?.customPages?.map(page => page.label);
     }
@@ -369,11 +366,11 @@ describe('OrganizationSwitcher', () => {
       await renderWithClerk(tree());
 
       expect(within(trigger()).getByText('Acme')).toBeInTheDocument();
-      await userEvent.setup().click(trigger());
+      await click(trigger());
       expect(within(requiredPopup()).getByRole('button', { name: 'Invite members' })).toBeInTheDocument();
 
       memberships.release();
-      await waitFor(() => expect(screen.queryByText('Loading organizations…')).toBeNull());
+      await waitFor(() => expect(query.text.maybe('Loading organizations…')).toBeNull());
     });
   });
 });
@@ -427,12 +424,12 @@ describe('OrganizationSwitcher with experimental.newProfiles', () => {
   it('opens the OrganizationProfile, without the account pages, from Settings', async () => {
     const { clerk } = await renderWithNewProfiles();
     const openOrganizationProfile = vi.spyOn(clerk, 'openOrganizationProfile');
-    const user = await openWithList();
+    await openWithList();
 
-    await user.click(screen.getByRole('button', { name: 'Settings' }));
+    await click(query.button('Settings'));
 
-    expect(await screen.findByRole('tab', { name: 'General' })).toHaveAttribute('aria-selected', 'true');
-    expect(screen.queryByRole('tab', { name: 'Account' })).toBeNull();
+    expect(await query.tab.wait('General')).toHaveAttribute('aria-selected', 'true');
+    expect(query.tab.maybe('Account')).toBeNull();
     expect(openOrganizationProfile).not.toHaveBeenCalled();
   });
 
@@ -444,14 +441,14 @@ describe('OrganizationSwitcher with experimental.newProfiles', () => {
       combined,
       organizationProfileProps: { afterLeaveOrganizationUrl: '/left' },
     });
-    const user = await openWithList();
+    await openWithList();
 
-    await user.click(screen.getByRole('button', { name: 'Settings' }));
-    const dialog = await openDialog(user, await screen.findByRole('button', { name: 'Leave organization' }), {
+    await click(query.button('Settings'));
+    const dialog = await openDialog(await query.button.wait('Leave organization'), {
       role: 'alertdialog',
     });
-    await user.type(within(dialog).getByRole('textbox'), 'Acme');
-    await user.click(within(dialog).getByRole('button', { name: 'Leave organization' }));
+    await type('Acme', within(dialog).getByRole('textbox'));
+    await click(within(dialog).getByRole('button', { name: 'Leave organization' }));
 
     await waitFor(() => expect(navigate).toHaveBeenCalledWith('/left'));
   });

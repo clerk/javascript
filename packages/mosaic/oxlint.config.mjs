@@ -641,12 +641,7 @@ export default defineConfig({
     },
     {
       files: ['src/**/__tests__/**/*.{ts,tsx}', 'src/**/*.test.{ts,tsx}'],
-      excludeFiles: [
-        'src/__tests__/testing/**',
-        'src/features/**',
-        'src/__tests__/feature/**',
-        'src/**/*.feature.test.tsx',
-      ],
+      excludeFiles: ['src/__tests__/testing/**'],
       rules: {
         'no-restricted-imports': [
           'error',

@@ -1,6 +1,5 @@
 import type { RoleJSON } from '@clerk/shared/types';
 import { screen, waitFor, within } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
 import { holdRequests, serveFapi } from '../../../__tests__/feature/fake-fapi';
@@ -13,6 +12,7 @@ import {
   fapiUser,
 } from '../../../__tests__/feature/fapi';
 import { renderWithClerk } from '../../../__tests__/feature/render';
+import { click, query, type } from '../../../__tests__/testing';
 import type { InviteMembersButtonProps } from '../invite-members-button';
 import { InviteMembersButton } from '../invite-members-button';
 
@@ -68,12 +68,11 @@ function tree(props: InviteMembersButtonProps = {}) {
 const host = () => screen.getByTestId('host');
 
 async function openDialog() {
-  const user = userEvent.setup();
-  const button = await screen.findByRole('button', { name: 'Invite members' });
+  const button = await query.button.wait('Invite members');
   await waitFor(() => expect(button).toBeEnabled());
-  await user.click(button);
-  const dialog = within(await screen.findByRole('dialog', { name: 'Invite members' }));
-  return { user, button, dialog };
+  await click(button);
+  const dialog = within(await query.dialog.wait('Invite members'));
+  return { button, dialog };
 }
 
 describe('InviteMembersButton', () => {
@@ -88,7 +87,7 @@ describe('InviteMembersButton', () => {
     client.release();
     await rendering;
     expect(screen.queryByTestId('fallback')).toBeNull();
-    expect(await screen.findByRole('button', { name: 'Invite members' })).toBeVisible();
+    expect(await query.button.wait('Invite members')).toBeVisible();
   });
 
   it('renders nothing without an active organization', async () => {
@@ -122,14 +121,13 @@ describe('InviteMembersButton', () => {
     serve();
     const roles = holdRequests('get', '/v1/organizations/:organizationId/roles');
     await renderWithClerk(tree());
-    const user = userEvent.setup();
 
     await waitFor(() => expect(roles.requests).toHaveLength(1));
-    const button = screen.getByRole('button', { name: 'Invite members' });
+    const button = query.button('Invite members');
     expect(button).toBeDisabled();
     expect(button).toHaveAttribute('data-disabled');
-    await user.click(button);
-    expect(screen.queryByRole('dialog', { name: 'Invite members' })).toBeNull();
+    await click(button);
+    expect(query.dialog.maybe('Invite members')).toBeNull();
 
     roles.release();
     await waitFor(() => expect(button).toBeEnabled());
@@ -138,21 +136,21 @@ describe('InviteMembersButton', () => {
   it('invites members with the default role and returns focus to the button', async () => {
     const fapi = serve();
     await renderWithClerk(tree());
-    const { user, button, dialog } = await openDialog();
+    const { button, dialog } = await openDialog();
 
     expect(dialog.getByRole('combobox', { name: /Role/ })).toHaveTextContent('Member');
-    await user.type(dialog.getByRole('textbox', { name: 'Email' }), 'grace@example.com,linus@example.com{Enter}');
+    await type('grace@example.com,linus@example.com\n', dialog.getByRole('textbox', { name: 'Email' }));
 
     const bulk = holdRequests('post', '/v1/organizations/:organizationId/invitations/bulk');
-    await user.click(dialog.getByRole('button', { name: 'Send invites' }));
+    await click(dialog.getByRole('button', { name: 'Send invites' }));
     await waitFor(() => expect(bulk.requests).toHaveLength(1));
     const body = new URLSearchParams(await bulk.requests[0]?.text());
     expect(body.getAll('email_address')).toEqual(['grace@example.com', 'linus@example.com']);
     expect(body.get('role')).toBe('org:member');
     bulk.release();
 
-    await waitFor(() => expect(screen.getByRole('heading', { name: 'Invitations sent' })).toBeVisible());
-    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Invite members' })).toBeNull());
+    await waitFor(() => expect(query.heading('Invitations sent')).toBeVisible());
+    await waitFor(() => expect(query.dialog.maybe('Invite members')).toBeNull());
     expect(fapi.organizationInvitations.map(item => [item.email_address, item.role])).toEqual([
       ['grace@example.com', 'org:member'],
       ['linus@example.com', 'org:member'],
@@ -163,11 +161,11 @@ describe('InviteMembersButton', () => {
   it('opens empty again after a cancelled invite', async () => {
     serve();
     await renderWithClerk(tree());
-    const { user, dialog } = await openDialog();
+    const { dialog } = await openDialog();
 
-    await user.type(dialog.getByRole('textbox', { name: 'Email' }), 'grace@example.com{Enter}');
-    await user.click(dialog.getByRole('button', { name: 'Cancel' }));
-    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Invite members' })).toBeNull());
+    await type('grace@example.com\n', dialog.getByRole('textbox', { name: 'Email' }));
+    await click(dialog.getByRole('button', { name: 'Cancel' }));
+    await waitFor(() => expect(query.dialog.maybe('Invite members')).toBeNull());
 
     const reopened = await openDialog();
     expect(reopened.dialog.queryByText('grace@example.com')).toBeNull();
@@ -177,7 +175,7 @@ describe('InviteMembersButton', () => {
     serve();
     await renderWithClerk(tree());
 
-    const button = await screen.findByRole('button', { name: 'Invite members' });
+    const button = await query.button.wait('Invite members');
     expect(button.tagName).toBe('BUTTON');
     expect(button).toHaveAttribute('type', 'button');
     expect(button).not.toHaveAttribute('class');
@@ -199,8 +197,8 @@ describe('InviteMembersButton', () => {
     expect(trigger).toHaveAttribute('role', 'button');
     expect(trigger).toHaveClass('mine');
     await waitFor(() => expect(trigger).not.toHaveAttribute('data-disabled'));
-    await userEvent.setup().click(trigger);
-    expect(await screen.findByRole('dialog', { name: 'Invite members' })).toBeVisible();
+    await click(trigger);
+    expect(await query.dialog.wait('Invite members')).toBeVisible();
   });
 
   it('runs its own onClick and opens the dialog', async () => {

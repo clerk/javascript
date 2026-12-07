@@ -115,3 +115,5 @@ trustPolicyExclude:
   - 'chokidar@4.0.3'
 
 blockExoticSubdeps: true
+patchedDependencies:
+  '@testing-library/user-event@14.6.14': patches/@testing-library__user-event@14.6.14.patch

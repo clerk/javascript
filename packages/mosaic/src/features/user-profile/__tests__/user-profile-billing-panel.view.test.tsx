@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
+import { click, query, selectOption } from '../../../__tests__/testing';
 import { MosaicProvider } from '../../../mosaic-provider';
 import { UserProfileBillingPanelView } from '../user-profile-billing-panel.view';
 
@@ -36,7 +36,7 @@ const historyItems = [
   },
 ];
 
-function renderView(overrides: Partial<React.ComponentProps<typeof UserProfileBillingPanelView>> = {}) {
+async function renderView(overrides: Partial<React.ComponentProps<typeof UserProfileBillingPanelView>> = {}) {
   return render(
     <MosaicProvider>
       <UserProfileBillingPanelView
@@ -50,20 +50,20 @@ function renderView(overrides: Partial<React.ComponentProps<typeof UserProfileBi
 }
 
 describe('UserProfileBillingPanelView', () => {
-  it('composes subscription, payment methods, and billing history', () => {
-    renderView();
+  it('composes subscription, payment methods, and billing history', async () => {
+    await renderView();
 
     expect(screen.getByRole('heading', { level: 2, name: 'Billing' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 3, name: 'Subscription' })).toBeInTheDocument();
-    expect(screen.getByRole('group', { name: 'Payment methods' })).toBeInTheDocument();
+    expect(query.group('Payment methods')).toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 3, name: 'Payment methods' })).toBeInTheDocument();
-    expect(screen.getByText('Basic Plan')).toBeInTheDocument();
-    expect(screen.getByText('$12.00')).toBeInTheDocument();
-    expect(screen.getByText('Visa •••• 0644')).toBeInTheDocument();
-    expect(screen.getByText('Default')).toBeInTheDocument();
+    expect(query.text('Basic Plan')).toBeInTheDocument();
+    expect(query.text('$12.00')).toBeInTheDocument();
+    expect(query.text('Visa •••• 0644')).toBeInTheDocument();
+    expect(query.text('Default')).toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 3, name: 'History' })).toBeInTheDocument();
-    expect(screen.getByText('May 26, 2026')).toBeInTheDocument();
-    expect(screen.getByText('Paid')).toBeInTheDocument();
+    expect(query.text('May 26, 2026')).toBeInTheDocument();
+    expect(query.text('Paid')).toBeInTheDocument();
   });
 
   it('forwards subscription and payment method actions', async () => {
@@ -72,9 +72,8 @@ describe('UserProfileBillingPanelView', () => {
     const onMakeDefault = vi.fn();
     const onRemove = vi.fn();
     const onViewInvoice = vi.fn();
-    const user = userEvent.setup();
 
-    renderView({
+    await renderView({
       onChangePlan,
       onAddPaymentMethod: onAdd,
       onMakeDefaultPaymentMethod: onMakeDefault,
@@ -82,13 +81,13 @@ describe('UserProfileBillingPanelView', () => {
       onViewInvoice,
     });
 
-    await user.click(screen.getByRole('button', { name: 'Change plan' }));
-    await user.click(screen.getByRole('button', { name: 'Add payment method' }));
-    await user.click(screen.getByRole('button', { name: 'Manage Mastercard •••• 1212' }));
-    await user.click(screen.getByRole('menuitem', { name: 'Make default' }));
-    await user.click(screen.getByRole('button', { name: 'Manage Mastercard •••• 1212' }));
-    await user.click(screen.getByRole('menuitem', { name: 'Remove payment method' }));
-    await user.click(screen.getByRole('button', { name: 'View' }));
+    await click(query.button('Change plan'));
+    await click(query.button('Add payment method'));
+    await click(query.button('Manage Mastercard •••• 1212'));
+    await click(query.menuitem('Make default'));
+    await click(query.button('Manage Mastercard •••• 1212'));
+    await click(query.menuitem('Remove payment method'));
+    await click(query.button('View'));
 
     expect(onChangePlan).toHaveBeenCalledOnce();
     expect(onAdd).toHaveBeenCalledOnce();
@@ -97,27 +96,26 @@ describe('UserProfileBillingPanelView', () => {
     expect(onViewInvoice).toHaveBeenCalledWith('stmt_202605_0644');
   });
 
-  it('keeps an empty payment method list actionable', () => {
-    renderView({ paymentMethods: [], onAddPaymentMethod: vi.fn() });
+  it('keeps an empty payment method list actionable', async () => {
+    await renderView({ paymentMethods: [], onAddPaymentMethod: vi.fn() });
 
-    expect(screen.getByText('No payment methods added')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Add payment method' })).toBeInTheDocument();
+    expect(query.text('No payment methods added')).toBeInTheDocument();
+    expect(query.button('Add payment method')).toBeInTheDocument();
   });
 
   it('forwards billing history pagination', async () => {
     const onPageChange = vi.fn();
     const onPageSizeChange = vi.fn();
-    const user = userEvent.setup();
 
-    renderView({
+    await renderView({
       historyPagination: { page: 2, pageCount: 3, pageSize: 10, pageSizeOptions: [10, 25] },
       onBillingHistoryPageChange: onPageChange,
       onBillingHistoryPageSizeChange: onPageSizeChange,
     });
 
-    await user.click(screen.getByRole('button', { name: 'Previous invoice page' }));
-    await user.click(screen.getByRole('button', { name: 'Next invoice page' }));
-    await user.selectOptions(screen.getByRole('combobox', { name: 'Results per page' }), '25');
+    await click(query.button('Previous invoice page'));
+    await click(query.button('Next invoice page'));
+    await selectOption(query.combobox('Results per page'), '25');
 
     expect(onPageChange).toHaveBeenNthCalledWith(1, 1);
     expect(onPageChange).toHaveBeenNthCalledWith(2, 3);

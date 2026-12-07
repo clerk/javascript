@@ -1,10 +1,10 @@
-import { screen, waitFor } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import { waitFor } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
 
 import { fapiUrl, holdRequests, serveFapi } from '../../../../__tests__/feature/fake-fapi';
 import { fapiClient, fapiEnvironment, fapiSession, fapiUser } from '../../../../__tests__/feature/fapi';
 import { renderWithClerk } from '../../../../__tests__/feature/render';
+import { click, query } from '../../../../__tests__/testing';
 import { MosaicProvider } from '../../../../mosaic-provider';
 import { UserProfilePasskeysSection } from '../user-profile-passkeys-section';
 
@@ -32,11 +32,11 @@ it('removes the pending registration after cancellation, rather than merely hidi
   cancelledRegistration();
   await renderWithClerk(<UserProfilePasskeysSection />);
   const cleanup = holdRequests('post', '/v1/me/passkeys/passkey_1');
-  await userEvent.setup().click(screen.getByRole('button', { name: 'Add passkey' }));
+  await click(query.button('Add passkey'));
   await waitFor(() => expect(cleanup.requests).toHaveLength(1));
   expect(new URL(cleanup.requests[0]?.url ?? '').searchParams.get('_method')).toBe('DELETE');
   cleanup.release();
-  expect(await screen.findByRole('alert')).toBeVisible();
+  expect(await query.alert.wait()).toBeVisible();
   expect(await pendingResourceStatus()).toBe(404);
 });
 
@@ -50,9 +50,9 @@ it('retains the localized cancellation error when pending cleanup fails', async 
     </MosaicProvider>,
   );
   const cleanup = holdRequests('post', '/v1/me/passkeys/passkey_1');
-  await userEvent.setup().click(screen.getByRole('button', { name: 'Add passkey' }));
+  await click(query.button('Add passkey'));
   await waitFor(() => expect(cleanup.requests).toHaveLength(1));
   cleanup.fail('session_reverification_required', 'Cleanup requires reverification');
-  await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Création annulée.'));
-  expect(screen.getByRole('button', { name: 'Add passkey' })).toBeEnabled();
+  await waitFor(() => expect(query.alert()).toHaveTextContent('Création annulée.'));
+  expect(query.button('Add passkey')).toBeEnabled();
 });

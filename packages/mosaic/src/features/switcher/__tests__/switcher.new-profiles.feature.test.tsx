@@ -1,5 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import { waitFor, within } from '@testing-library/react';
 import { beforeAll, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { page } from 'vitest/browser';
 
@@ -14,8 +13,8 @@ import {
   fapiSuggestion,
   fapiUser,
 } from '../../../__tests__/feature/fapi';
-import { openMenu } from '../../../__tests__/feature/menu';
 import { renderWithClerk } from '../../../__tests__/feature/render';
+import { click, query } from '../../../__tests__/testing';
 import { PortalProvider } from '../../../primitives/portal';
 import type { MosaicProfile } from '../../profile-pages/use-mosaic-profile';
 import { signedIn as withConnectedAccounts } from '../../user-profile/user-profile-connected-accounts-section/__tests__/user-profile-connected-accounts.fixtures';
@@ -70,21 +69,17 @@ function tree(props: SwitcherProps = {}) {
   );
 }
 
-type User = ReturnType<typeof userEvent.setup>;
-
-const trigger = () => screen.getByRole('button', { name: /Open account menu/ });
-const popup = () => screen.queryByRole('dialog', { name: 'Account' });
+const trigger = () => query.button(/Open account menu/);
+const popup = () => query.dialog.maybe('Account');
 
 async function open() {
-  const user = userEvent.setup();
-  await user.click(trigger());
+  await click(trigger());
   expect(popup()).toBeInTheDocument();
-  return user;
 }
 
-async function openSettings(user: User, label: string) {
-  await openMenu(user, within(requiredPopup()).getByRole('button', { name: 'Settings' }));
-  await user.click(screen.getByRole('menuitem', { name: label }));
+async function openSettings(label: string) {
+  await click(within(requiredPopup()).getByRole('button', { name: 'Settings' }));
+  await click(query.menuitem(label));
 }
 
 function requiredPopup() {
@@ -110,17 +105,17 @@ describe('Switcher with experimental.newProfiles', () => {
     return renderWithClerk(tree(props), undefined, undefined, newProfiles, profile);
   }
 
-  const profileTabs = () => screen.getAllByRole('tab').map(tab => tab.textContent);
+  const profileTabs = () => query.tab.all().map(tab => tab.textContent);
 
   it('opens the combined UserProfile straight from Settings, without a menu, and closes', async () => {
     const { clerk, navigate } = await renderWithNewProfiles();
     const openUserProfile = vi.spyOn(clerk, 'openUserProfile');
-    const user = await open();
+    await open();
 
-    await user.click(screen.getByRole('button', { name: 'Settings' }));
+    await click(query.button('Settings'));
 
-    expect(screen.queryByRole('menu')).toBeNull();
-    expect(await screen.findByRole('tab', { name: 'Account' })).toHaveAttribute('aria-selected', 'true');
+    expect(query.menu.maybe()).toBeNull();
+    expect(await query.tab.wait('Account')).toHaveAttribute('aria-selected', 'true');
     expect(profileTabs()).toEqual(['Account', 'Security', 'General', 'Members']);
     expect(openUserProfile).not.toHaveBeenCalled();
     expect(navigate).not.toHaveBeenCalled();
@@ -133,10 +128,10 @@ describe('Switcher with experimental.newProfiles', () => {
   ])('opens the $name profile as a modal, so an OAuth connection returns to it', async ({ props, expected }) => {
     await renderWithNewProfiles(props, withConnectedAccounts([]));
     const request = holdRequests('post', '/v1/me/external_accounts');
-    const user = await open();
+    await open();
 
-    await user.click(screen.getByRole('button', { name: 'Settings' }));
-    await user.click(await screen.findByRole('button', { name: 'Connect GitHub' }));
+    await click(query.button('Settings'));
+    await click(await query.button.wait('Connect GitHub'));
     await waitFor(() => expect(request.requests).toHaveLength(1));
 
     const body = new URLSearchParams(await request.requests[0]?.text());
@@ -158,9 +153,9 @@ describe('Switcher with experimental.newProfiles', () => {
       undefined,
       newProfiles,
     );
-    const user = await open();
+    await open();
 
-    await user.click(screen.getByRole('button', { name: 'Settings' }));
+    await click(query.button('Settings'));
 
     expect(within(container).getByRole('tab', { name: 'Account' })).toBeInTheDocument();
   });
@@ -172,12 +167,12 @@ describe('Switcher with experimental.newProfiles', () => {
         pageOrder: ['terms', 'account'],
       },
     });
-    const user = await open();
+    await open();
 
-    await user.click(screen.getByRole('button', { name: 'Settings' }));
+    await click(query.button('Settings'));
 
-    expect(await screen.findByRole('tab', { name: 'Terms' })).toHaveAttribute('aria-selected', 'true');
-    expect(screen.getByText('Terms body')).toBeVisible();
+    expect(await query.tab.wait('Terms')).toHaveAttribute('aria-selected', 'true');
+    expect(query.text('Terms body')).toBeVisible();
     expect(profileTabs()).toEqual(['Terms', 'Account', 'Security', 'General', 'Members']);
   });
 
@@ -185,30 +180,30 @@ describe('Switcher with experimental.newProfiles', () => {
     await renderWithNewProfiles({}, undefined, {
       organizationProfileProps: { customPages: [terms], pageOrder: ['terms'] },
     });
-    const user = await open();
+    await open();
 
-    await user.click(screen.getByRole('button', { name: 'Settings' }));
+    await click(query.button('Settings'));
 
-    expect(await screen.findByRole('tab', { name: 'Account' })).toHaveAttribute('aria-selected', 'true');
+    expect(await query.tab.wait('Account')).toHaveAttribute('aria-selected', 'true');
     expect(profileTabs()).toEqual(['Account', 'Security', 'Terms', 'General', 'Members']);
   });
 
   it('still asks which to manage when the organization profile routes to a page', async () => {
     const { navigate } = await renderWithNewProfiles({}, undefined, { organizationProfileUrl: '/org' });
-    const user = await open();
+    await open();
 
-    await openSettings(user, 'Manage organization');
+    await openSettings('Manage organization');
 
     expect(navigate).toHaveBeenCalledWith('/org');
   });
 
   it("leaves the organization's pages out of a separate profile", async () => {
     await renderWithNewProfiles({ mode: 'user' }, undefined, { combined: false });
-    const user = await open();
+    await open();
 
-    await user.click(screen.getByRole('button', { name: 'Settings' }));
+    await click(query.button('Settings'));
 
-    expect(await screen.findByRole('tab', { name: 'Account' })).toHaveAttribute('aria-selected', 'true');
+    expect(await query.tab.wait('Account')).toHaveAttribute('aria-selected', 'true');
     expect(profileTabs()).toEqual(['Account', 'Security']);
   });
 });

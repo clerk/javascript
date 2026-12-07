@@ -8,6 +8,7 @@ import {
   clear,
   click,
   dispatch,
+  doubleClick,
   expectAccessible,
   focus,
   hover,
@@ -17,6 +18,7 @@ import {
   press,
   query,
   render,
+  selectOption,
   tap,
   type,
   upload,
@@ -207,6 +209,47 @@ export function describeTestingHelpers() {
       await click(query.button('Row'));
 
       expect(clicks).toEqual(['true-false-true-false', 'false-false-false-false']);
+    });
+  });
+
+  describe('doubleClick', () => {
+    it('fires two clicks and then a double click in one gesture', async () => {
+      const events: string[] = [];
+      await render(
+        <button
+          onClick={event => events.push(`click-${event.detail}`)}
+          onDoubleClick={() => events.push('dblclick')}
+        >
+          Row
+        </button>,
+      );
+
+      await doubleClick(query.button('Row'));
+
+      expect(events).toEqual(['click-1', 'click-2', 'dblclick']);
+    });
+  });
+
+  describe('selectOption', () => {
+    it('chooses an option on a native select and fires change', async () => {
+      const onChange = vi.fn();
+      await render(
+        <label>
+          Size
+          <select
+            defaultValue='10'
+            onChange={event => onChange(event.currentTarget.value)}
+          >
+            <option value='10'>10</option>
+            <option value='25'>25</option>
+          </select>
+        </label>,
+      );
+
+      await selectOption(query.combobox('Size'), '25');
+
+      expect(onChange).toHaveBeenCalledWith('25');
+      expect(query.combobox('Size')).toHaveValue('25');
     });
   });
 

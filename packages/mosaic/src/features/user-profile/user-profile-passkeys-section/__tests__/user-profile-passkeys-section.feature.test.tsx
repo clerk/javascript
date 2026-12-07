@@ -1,6 +1,5 @@
 import type { PasskeyJSON } from '@clerk/shared/types';
 import { act, screen, waitFor, within } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -20,8 +19,8 @@ import {
   fapiSession,
   fapiUser,
 } from '../../../../__tests__/feature/fapi';
-import { openMenu } from '../../../../__tests__/feature/menu';
 import { renderWithClerk } from '../../../../__tests__/feature/render';
+import { clear, click, press, query, type } from '../../../../__tests__/testing';
 import { MosaicProvider } from '../../../../mosaic-provider';
 import { UserProfileSecurityPanelView } from '../../user-profile-security-panel.view';
 import { UserProfilePasskeysSection } from '../user-profile-passkeys-section';
@@ -80,10 +79,10 @@ describe('Seeing passkeys', () => {
   it('renders the readonly view contract when action callbacks are omitted', async () => {
     servePasskeys([fapiPasskey({ id: 'pk_1', name: 'Laptop' }), fapiPasskey({ id: 'pk_2', name: 'Phone' })]);
     await renderWithClerk(<ReadonlyPasskeys />);
-    expect(screen.getByRole('group', { name: 'Passkeys' })).toBeVisible();
-    expect(screen.getByText('Laptop')).toBeVisible();
-    expect(screen.getByText('Phone')).toBeVisible();
-    expect(screen.queryByRole('button')).toBeNull();
+    expect(query.group('Passkeys')).toBeVisible();
+    expect(query.text('Laptop')).toBeVisible();
+    expect(query.text('Phone')).toBeVisible();
+    expect(query.button.maybe()).toBeNull();
   });
 
   it('localizes the passkey section, row actions, and dialogs', async () => {
@@ -117,20 +116,19 @@ describe('Seeing passkeys', () => {
       </MosaicProvider>,
     );
 
-    expect(screen.getByRole('group', { name: 'Clés d’accès' })).toBeVisible();
-    expect(screen.getByRole('button', { name: 'Ajouter une clé' })).toBeVisible();
-    const user = userEvent.setup();
-    await openMenu(user, screen.getByRole('button', { name: 'Gérer Laptop' }));
-    await user.click(screen.getByRole('menuitem', { name: 'Renommer' }));
-    const rename = screen.getByRole('dialog', { name: 'Renommer la clé' });
+    expect(query.group('Clés d’accès')).toBeVisible();
+    expect(query.button('Ajouter une clé')).toBeVisible();
+    await click(query.button('Gérer Laptop'));
+    await click(query.menuitem('Renommer'));
+    const rename = query.dialog('Renommer la clé');
     expect(rename).toHaveTextContent('Choisissez un nouveau nom.');
     await waitFor(() => expect(within(rename).getByRole('textbox', { name: 'Nom de la clé' })).toBeVisible());
     expect(within(rename).getByRole('button', { name: 'Enregistrer' })).toBeVisible();
-    await user.click(within(rename).getByRole('button', { name: 'Annuler' }));
+    await click(within(rename).getByRole('button', { name: 'Annuler' }));
 
-    await openMenu(user, screen.getByRole('button', { name: 'Gérer Laptop' }));
-    await user.click(screen.getByRole('menuitem', { name: 'Supprimer la clé' }));
-    const removal = screen.getByRole('alertdialog', { name: 'Supprimer la clé' });
+    await click(query.button('Gérer Laptop'));
+    await click(query.menuitem('Supprimer la clé'));
+    const removal = query.alertdialog('Supprimer la clé');
     expect(removal).toHaveAccessibleDescription('Laptop sera supprimée de ce compte.');
     await waitFor(() => expect(within(removal).getByRole('button', { name: 'Supprimer' })).toBeVisible());
     expect(within(removal).getByRole('button', { name: 'Annuler' })).toBeVisible();
@@ -178,9 +176,7 @@ describe('Seeing passkeys', () => {
         <UserProfilePasskeysSection />
       </MosaicProvider>,
     );
-    expect(screen.getByText(/Created:|Erstellt:/)).toHaveTextContent(
-      `Erstellt: 20.8.2026 · Zuletzt verwendet: ${lastUsed}`,
-    );
+    expect(query.text(/Created:|Erstellt:/)).toHaveTextContent(`Erstellt: 20.8.2026 · Zuletzt verwendet: ${lastUsed}`);
   });
 
   it('refreshes created and last-used dates after midnight without a user update', async () => {
@@ -194,7 +190,7 @@ describe('Seeing passkeys', () => {
       }),
     ]);
     await renderWithClerk(<UserProfilePasskeysSection />);
-    const details = screen.getByText(/Created:/);
+    const details = query.text(/Created:/);
     expect(details).toHaveTextContent(/Created: Today at .+ · Last used: Today at/);
 
     await act(() => vi.advanceTimersByTimeAsync(60_000));
@@ -206,11 +202,11 @@ describe('Seeing passkeys', () => {
     servePasskeys();
     const environment = holdRequests('get', '/v1/environment');
     const rendering = renderWithClerk(<UserProfilePasskeysSection fallback={<p>Loading passkeys</p>} />);
-    expect(await screen.findByText('Loading passkeys')).toBeVisible();
+    expect(await query.text.wait('Loading passkeys')).toBeVisible();
     environment.release();
     await rendering;
-    expect(screen.queryByText('Loading passkeys')).toBeNull();
-    expect(screen.getByText('Laptop')).toBeVisible();
+    expect(query.text.maybe('Loading passkeys')).toBeNull();
+    expect(query.text('Laptop')).toBeVisible();
   });
 
   it.each(['signed out', 'disabled', 'managed by enterprise'] as const)('hides the section when %s', async state => {
@@ -227,8 +223,8 @@ describe('Seeing passkeys', () => {
       }
     }
     await renderWithClerk(<UserProfilePasskeysSection />);
-    expect(screen.queryByRole('group', { name: 'Passkeys' })).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Add passkey' })).toBeNull();
+    expect(query.group.maybe('Passkeys')).toBeNull();
+    expect(query.button.maybe('Add passkey')).toBeNull();
   });
 
   it("shows the new user's passkeys after switching sessions", async () => {
@@ -245,11 +241,11 @@ describe('Seeing passkeys', () => {
       ]),
     });
     const { clerk } = await renderWithClerk(<UserProfilePasskeysSection />);
-    expect(screen.getByText('Alice laptop')).toBeVisible();
+    expect(query.text('Alice laptop')).toBeVisible();
     await act(() => clerk.setActive({ session: 'sess_b' }));
-    expect(await screen.findByText('Bob phone')).toBeVisible();
-    expect(screen.getAllByRole('group', { name: 'Passkeys' })).toHaveLength(1);
-    expect(screen.queryByText('Alice laptop')).toBeNull();
+    expect(await query.text.wait('Bob phone')).toBeVisible();
+    expect(query.group.all('Passkeys')).toHaveLength(1);
+    expect(query.text.maybe('Alice laptop')).toBeNull();
   });
 });
 
@@ -258,19 +254,18 @@ describe('Adding a passkey', () => {
     const fapi = servePasskeys([]);
     const authenticator = fakeAuthenticator();
     await renderWithClerk(<UserProfilePasskeysSection />);
-    expect(screen.getByText('No passkeys added')).toBeVisible();
+    expect(query.text('No passkeys added')).toBeVisible();
     const creation = holdRequests('post', '/v1/me/passkeys');
-    const user = userEvent.setup();
-    const add = screen.getByRole('button', { name: 'Add passkey' });
-    await user.click(add);
+    const add = query.button('Add passkey');
+    await click(add);
     await waitFor(() => expect(creation.requests).toHaveLength(1));
     expect(add).toHaveTextContent(/^Add$/);
     expect(add).toBeDisabled();
     expect(add).toHaveAttribute('aria-busy', 'true');
-    await user.click(add);
+    await click(add);
     expect(creation.requests).toHaveLength(1);
     creation.release();
-    expect(await screen.findByText('Chrome on macOS')).toBeVisible();
+    expect(await query.text.wait('Chrome on macOS')).toBeVisible();
     expect(fapi.client.sessions[0]?.user.passkeys).toHaveLength(1);
     expect(authenticator).toHaveBeenCalledOnce();
     expect(add).toBeEnabled();
@@ -281,18 +276,17 @@ describe('Adding a passkey', () => {
     fakeAuthenticator();
     await renderWithClerk(<UserProfilePasskeysSection />);
     const creation = holdRequests('post', '/v1/me/passkeys');
-    const user = userEvent.setup();
-    await user.click(screen.getByRole('button', { name: 'Add passkey' }));
+    await click(query.button('Add passkey'));
     await waitFor(() => expect(creation.requests).toHaveLength(1));
     creation.fail('form_param_invalid');
-    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('form_param_invalid'));
-    expect(screen.queryByRole('dialog')).toBeNull();
+    await waitFor(() => expect(query.alert()).toHaveTextContent('form_param_invalid'));
+    expect(query.dialog.maybe()).toBeNull();
     expect(creation.requests).toHaveLength(1);
     const retried = serveFapi(fapi);
-    await user.click(screen.getByRole('button', { name: 'Add passkey' }));
-    expect(await screen.findByText('Chrome on macOS')).toBeVisible();
+    await click(query.button('Add passkey'));
+    expect(await query.text.wait('Chrome on macOS')).toBeVisible();
     expect(retried.client.sessions[0]?.user.passkeys).toHaveLength(1);
-    expect(screen.queryByRole('alert')).toBeNull();
+    expect(query.alert.maybe()).toBeNull();
   });
 
   it('verifies the session before adding a passkey, then creates it', async () => {
@@ -300,15 +294,15 @@ describe('Adding a passkey', () => {
     const authenticator = fakeAuthenticator();
     await renderWithClerk(<UserProfilePasskeysSection />);
     demandReverificationOnce('/v1/me/passkeys');
-    const user = userEvent.setup();
 
-    await user.click(screen.getByRole('button', { name: 'Add passkey' }));
-    expect(await screen.findByText('Enter your current password to continue')).toBeVisible();
-    await waitFor(() => expect(screen.getByLabelText('Password')).toHaveFocus());
-    await user.keyboard('hunter2{Enter}');
+    await click(query.button('Add passkey'));
+    expect(await query.text.wait('Enter your current password to continue')).toBeVisible();
+    await waitFor(() => expect(query.labeled('Password')).toHaveFocus());
+    await type('hunter2');
+    await press.Enter();
 
-    expect(await screen.findByText('Chrome on macOS')).toBeVisible();
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(await query.text.wait('Chrome on macOS')).toBeVisible();
+    await waitFor(() => expect(query.dialog.maybe()).toBeNull());
     expect(fapi.client.sessions[0]?.user.passkeys).toHaveLength(1);
     expect(authenticator).toHaveBeenCalledOnce();
   });
@@ -318,19 +312,18 @@ describe('Adding a passkey', () => {
     const authenticator = fakeAuthenticator();
     await renderWithClerk(<UserProfilePasskeysSection />);
     demandReverificationOnce('/v1/me/passkeys');
-    const user = userEvent.setup();
 
-    await user.click(screen.getByRole('button', { name: 'Add passkey' }));
-    await screen.findByText('Enter your current password to continue');
-    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Close' }));
+    await click(query.button('Add passkey'));
+    await query.text.wait('Enter your current password to continue');
+    await click(within(query.dialog()).getByRole('button', { name: 'Close' }));
 
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await waitFor(() => expect(query.dialog.maybe()).toBeNull());
     expect(fapi.client.sessions[0]?.user.passkeys).toHaveLength(0);
     expect(authenticator).not.toHaveBeenCalled();
-    expect(screen.queryByRole('alert')).toBeNull();
+    expect(query.alert.maybe()).toBeNull();
 
-    await user.click(screen.getByRole('button', { name: 'Add passkey' }));
-    expect(await screen.findByText('Chrome on macOS')).toBeVisible();
+    await click(query.button('Add passkey'));
+    expect(await query.text.wait('Chrome on macOS')).toBeVisible();
   });
 
   it('uses the localized fallback when FAPI rejects creation without a message', async () => {
@@ -353,24 +346,23 @@ describe('Adding a passkey', () => {
         <UserProfilePasskeysSection />
       </MosaicProvider>,
     );
-    await userEvent.setup().click(screen.getByRole('button', { name: 'Add passkey' }));
-    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Impossible de créer la clé.'));
-    const alert = screen.getByRole('alert');
+    await click(query.button('Add passkey'));
+    await waitFor(() => expect(query.alert()).toHaveTextContent('Impossible de créer la clé.'));
+    const alert = query.alert();
     expect(alert).toHaveAttribute('data-open');
     await waitFor(() => expect(alert).toBeVisible());
-    expect(screen.getByRole('button', { name: 'Add passkey' })).toBeEnabled();
+    expect(query.button('Add passkey')).toBeEnabled();
   });
 
   it('shows an authenticator cancellation and allows another attempt', async () => {
     servePasskeys([]);
     fakeAuthenticator().mockRejectedValueOnce(new DOMException('Cancelled', 'NotAllowedError'));
     await renderWithClerk(<UserProfilePasskeysSection />);
-    const user = userEvent.setup();
-    await user.click(screen.getByRole('button', { name: 'Add passkey' }));
-    expect(await screen.findByRole('alert')).toBeVisible();
-    expect(screen.getByText('No passkeys added')).toBeVisible();
-    await user.click(screen.getByRole('button', { name: 'Add passkey' }));
-    expect(await screen.findByText('Chrome on macOS')).toBeVisible();
+    await click(query.button('Add passkey'));
+    expect(await query.alert.wait()).toBeVisible();
+    expect(query.text('No passkeys added')).toBeVisible();
+    await click(query.button('Add passkey'));
+    expect(await query.text.wait('Chrome on macOS')).toBeVisible();
   });
 });
 
@@ -378,31 +370,30 @@ describe('Renaming a passkey', () => {
   it('validates a prefilled name, holds the dialog pending, and saves the raw name', async () => {
     const fapi = servePasskeys();
     await renderWithClerk(<UserProfilePasskeysSection />);
-    const user = userEvent.setup();
-    await openMenu(user, screen.getByRole('button', { name: 'Manage Laptop' }));
-    await user.click(screen.getByRole('menuitem', { name: 'Rename' }));
-    const dialog = screen.getByRole('dialog');
+    await click(query.button('Manage Laptop'));
+    await click(query.menuitem('Rename'));
+    const dialog = query.dialog();
     const input = within(dialog).getByRole('textbox', { name: 'Passkey name' });
     const save = within(dialog).getByRole('button', { name: 'Save' });
     expect(input).toHaveValue('Laptop');
     await waitFor(() => expect(input).toHaveFocus());
     expect(save).toHaveAttribute('aria-disabled', 'true');
-    await user.clear(input);
-    await user.type(input, 'A');
+    await clear(input);
+    await type('A', input);
     expect(save).toHaveAttribute('aria-disabled', 'true');
-    await user.clear(input);
-    await user.type(input, ' Work laptop ');
+    await clear(input);
+    await type(' Work laptop ', input);
     const rename = holdRequests('post', '/v1/me/passkeys/pk_1');
-    await user.click(save);
+    await click(save);
     await waitFor(() => expect(rename.requests).toHaveLength(1));
     expect(input).toHaveAttribute('aria-disabled', 'true');
     expect(input).toHaveAttribute('readonly');
     expect(save).toHaveAttribute('aria-busy', 'true');
-    await user.keyboard('{Escape}');
+    await press.Escape();
     expect(dialog).toBeVisible();
     rename.release();
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
-    expect(screen.getByRole('button', { name: 'Manage Work laptop' })).toBeVisible();
+    await waitFor(() => expect(query.dialog.maybe()).toBeNull());
+    expect(query.button('Manage Work laptop')).toBeVisible();
     expect(fapi.client.sessions[0]?.user.passkeys[0]?.name).toBe(' Work laptop ');
   });
 
@@ -423,37 +414,35 @@ describe('Renaming a passkey', () => {
         <UserProfilePasskeysSection />
       </MosaicProvider>,
     );
-    const user = userEvent.setup();
-    await openMenu(user, screen.getByRole('button', { name: 'Manage Laptop' }));
-    await user.click(screen.getByRole('menuitem', { name: 'Rename' }));
-    await user.type(screen.getByRole('textbox', { name: 'Passkey name' }), ' modifié');
-    await user.click(screen.getByRole('button', { name: 'Save' }));
-    await waitFor(() => expect(screen.getByText('Ce nom est invalide.')).toBeVisible());
-    expect(screen.getByRole('textbox', { name: 'Passkey name' })).toHaveAttribute('aria-invalid', 'true');
-    expect(screen.getByRole('textbox', { name: 'Passkey name' })).toHaveAccessibleDescription('Ce nom est invalide.');
-    expect(screen.getByRole('textbox', { name: 'Passkey name' })).toHaveValue('Laptop modifié');
+    await click(query.button('Manage Laptop'));
+    await click(query.menuitem('Rename'));
+    await type(' modifié', query.textbox('Passkey name'));
+    await click(query.button('Save'));
+    await waitFor(() => expect(query.text('Ce nom est invalide.')).toBeVisible());
+    expect(query.textbox('Passkey name')).toHaveAttribute('aria-invalid', 'true');
+    expect(query.textbox('Passkey name')).toHaveAccessibleDescription('Ce nom est invalide.');
+    expect(query.textbox('Passkey name')).toHaveValue('Laptop modifié');
   });
 
   it('preserves the draft after an API failure and retries with the edited name', async () => {
     const fapi = servePasskeys();
     await renderWithClerk(<UserProfilePasskeysSection />);
-    const user = userEvent.setup();
-    await openMenu(user, screen.getByRole('button', { name: 'Manage Laptop' }));
-    await user.click(screen.getByRole('menuitem', { name: 'Rename' }));
-    const input = screen.getByRole('textbox', { name: 'Passkey name' });
-    await user.clear(input);
-    await user.type(input, 'Work laptop');
+    await click(query.button('Manage Laptop'));
+    await click(query.menuitem('Rename'));
+    const input = query.textbox('Passkey name');
+    await clear(input);
+    await type('Work laptop', input);
     const rename = holdRequests('post', '/v1/me/passkeys/pk_1');
-    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await click(query.button('Save'));
     await waitFor(() => expect(rename.requests).toHaveLength(1));
     rename.fail();
-    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('form_param_invalid'));
+    await waitFor(() => expect(query.alert()).toHaveTextContent('form_param_invalid'));
     expect(input).toHaveValue('Work laptop');
-    await user.type(input, ' updated');
+    await type(' updated', input);
     const retried = serveFapi(fapi);
-    await user.click(screen.getByRole('button', { name: 'Save' }));
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
-    expect(screen.getByText('Work laptop updated')).toBeVisible();
+    await click(query.button('Save'));
+    await waitFor(() => expect(query.dialog.maybe()).toBeNull());
+    expect(query.text('Work laptop updated')).toBeVisible();
     expect(retried.client.sessions[0]?.user.passkeys[0]?.name).toBe('Work laptop updated');
   });
 });
@@ -462,18 +451,17 @@ describe('Removing a passkey', () => {
   it('confirms the literal name and cancels without a mutation', async () => {
     const fapi = servePasskeys([fapiPasskey({ id: 'pk_1', name: '$& laptop' })]);
     await renderWithClerk(<UserProfilePasskeysSection />);
-    const user = userEvent.setup();
-    const trigger = screen.getByRole('button', { name: 'Manage $& laptop' });
-    await openMenu(user, trigger);
-    await user.click(screen.getByRole('menuitem', { name: 'Remove passkey' }));
-    expect(screen.getByRole('alertdialog')).toHaveAccessibleDescription('$& laptop will be removed from this account.');
-    await user.click(screen.getByRole('button', { name: 'Cancel' }));
-    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+    const trigger = query.button('Manage $& laptop');
+    await click(trigger);
+    await click(query.menuitem('Remove passkey'));
+    expect(query.alertdialog()).toHaveAccessibleDescription('$& laptop will be removed from this account.');
+    await click(query.button('Cancel'));
+    await waitFor(() => expect(query.alertdialog.maybe()).toBeNull());
     expect(fapi.client.sessions[0]?.user.passkeys).toHaveLength(1);
-    await openMenu(user, trigger);
-    await user.click(screen.getByRole('menuitem', { name: 'Remove passkey' }));
-    await user.click(screen.getByRole('button', { name: 'Remove' }));
-    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+    await click(trigger);
+    await click(query.menuitem('Remove passkey'));
+    await click(query.button('Remove'));
+    await waitFor(() => expect(query.alertdialog.maybe()).toBeNull());
     expect(fapi.client.sessions[0]?.user.passkeys).toHaveLength(0);
   });
 
@@ -486,11 +474,10 @@ describe('Removing a passkey', () => {
       fapiPasskey({ id: 'pk_2', name: 'Phone' }),
     ]);
     await renderWithClerk(<UserProfilePasskeysSection />);
-    const user = userEvent.setup();
-    await openMenu(user, screen.getByRole('button', { name: `Manage ${removed}` }));
-    await user.click(screen.getByRole('menuitem', { name: 'Remove passkey' }));
-    await user.click(screen.getByRole('button', { name: 'Remove' }));
-    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+    await click(screen.getByRole('button', { name: `Manage ${removed}` }));
+    await click(query.menuitem('Remove passkey'));
+    await click(query.button('Remove'));
+    await waitFor(() => expect(query.alertdialog.maybe()).toBeNull());
     expect(fapi.client.sessions[0]?.user.passkeys.map(passkey => passkey.name)).toEqual([remaining]);
   });
 
@@ -498,17 +485,16 @@ describe('Removing a passkey', () => {
     const fapi = servePasskeys();
     await renderWithClerk(<UserProfilePasskeysSection />);
     const removal = holdRequests('post', '/v1/me/passkeys/pk_1');
-    const user = userEvent.setup();
-    await openMenu(user, screen.getByRole('button', { name: 'Manage Laptop' }));
-    await user.click(screen.getByRole('menuitem', { name: 'Remove passkey' }));
-    await user.click(screen.getByRole('button', { name: 'Remove' }));
+    await click(query.button('Manage Laptop'));
+    await click(query.menuitem('Remove passkey'));
+    await click(query.button('Remove'));
     await waitFor(() => expect(removal.requests).toHaveLength(1));
-    expect(screen.getByRole('button', { name: 'Remove' })).toHaveAttribute('aria-busy', 'true');
-    await user.keyboard('{Escape}');
-    expect(screen.getByRole('alertdialog')).not.toHaveAttribute('data-closed');
+    expect(query.button('Remove')).toHaveAttribute('aria-busy', 'true');
+    await press.Escape();
+    expect(query.alertdialog()).not.toHaveAttribute('data-closed');
     removal.release();
-    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
-    expect(screen.getByText('No passkeys added')).toBeVisible();
+    await waitFor(() => expect(query.alertdialog.maybe()).toBeNull());
+    expect(query.text('No passkeys added')).toBeVisible();
     expect(fapi.client.sessions[0]?.user.passkeys).toEqual([]);
   });
 
@@ -516,15 +502,14 @@ describe('Removing a passkey', () => {
     const fapi = servePasskeys([fapiPasskey({ id: 'pk_1' })], { verification: { secrets: { password: 'hunter2' } } });
     await renderWithClerk(<UserProfilePasskeysSection />);
     demandReverificationOnce('/v1/me/passkeys/pk_1');
-    const user = userEvent.setup();
-    await openMenu(user, screen.getByRole('button', { name: 'Manage Laptop' }));
-    await user.click(screen.getByRole('menuitem', { name: 'Remove passkey' }));
-    await user.click(screen.getByRole('button', { name: 'Remove' }));
+    await click(query.button('Manage Laptop'));
+    await click(query.menuitem('Remove passkey'));
+    await click(query.button('Remove'));
 
-    expect(await screen.findByText('Enter your current password to continue')).toBeVisible();
-    await user.type(screen.getByLabelText('Password'), 'hunter2{Enter}');
+    expect(await query.text.wait('Enter your current password to continue')).toBeVisible();
+    await type('hunter2\n', query.labeled('Password'));
 
-    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+    await waitFor(() => expect(query.alertdialog.maybe()).toBeNull());
     expect(fapi.client.sessions[0]?.user.passkeys).toHaveLength(0);
   });
 });
@@ -535,9 +520,9 @@ describe('Satellite passkeys', () => {
     const view = await renderWithClerk(<SecurityPanel />);
     vi.spyOn(view.clerk, 'isSatellite', 'get').mockReturnValue(true);
     view.rerender(<SecurityPanel />);
-    expect(screen.getByRole('group', { name: 'Passkeys' })).toBeVisible();
-    expect(screen.getByText('No passkeys added')).toBeVisible();
-    expect(screen.queryByRole('button', { name: 'Add passkey' })).toBeNull();
+    expect(query.group('Passkeys')).toBeVisible();
+    expect(query.text('No passkeys added')).toBeVisible();
+    expect(query.button.maybe('Add passkey')).toBeNull();
   });
 
   it('removes the final passkey without Add', async () => {
@@ -546,16 +531,15 @@ describe('Satellite passkeys', () => {
     vi.spyOn(view.clerk, 'isSatellite', 'get').mockReturnValue(true);
     view.rerender(<SecurityPanel />);
     const removal = holdRequests('post', '/v1/me/passkeys/pk_1');
-    const user = userEvent.setup();
-    await openMenu(user, screen.getByRole('button', { name: 'Manage Laptop' }));
-    await user.click(screen.getByRole('menuitem', { name: 'Remove passkey' }));
-    await user.click(screen.getByRole('button', { name: 'Remove' }));
+    await click(query.button('Manage Laptop'));
+    await click(query.menuitem('Remove passkey'));
+    await click(query.button('Remove'));
     await waitFor(() => expect(removal.requests).toHaveLength(1));
-    expect(screen.getByRole('button', { name: 'Remove' })).toHaveAttribute('aria-busy', 'true');
+    expect(query.button('Remove')).toHaveAttribute('aria-busy', 'true');
     removal.release();
-    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
-    expect(screen.getByText('No passkeys added')).toBeVisible();
-    expect(screen.queryByRole('button', { name: 'Add passkey' })).toBeNull();
+    await waitFor(() => expect(query.alertdialog.maybe()).toBeNull());
+    expect(query.text('No passkeys added')).toBeVisible();
+    expect(query.button.maybe('Add passkey')).toBeNull();
     expect(fapi.client.sessions[0]?.user.passkeys).toEqual([]);
   });
 });

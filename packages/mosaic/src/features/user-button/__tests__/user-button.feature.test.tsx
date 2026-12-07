@@ -1,5 +1,4 @@
-import { screen, within } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import { within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
 import { serveFapi } from '../../../__tests__/feature/fake-fapi';
@@ -13,8 +12,8 @@ import {
   fapiSuggestion,
   fapiUser,
 } from '../../../__tests__/feature/fapi';
-import { openMenu } from '../../../__tests__/feature/menu';
 import { renderWithClerk } from '../../../__tests__/feature/render';
+import { click, query } from '../../../__tests__/testing';
 import type { UserButtonProps } from '../../switcher/switcher';
 import { UserButton } from '../user-button';
 
@@ -48,15 +47,14 @@ async function renderUserButton(props: UserButtonProps = {}) {
     suggestions: [fapiSuggestion('sug_1', fapiOrganization({ id: 'org_2', name: 'Beta' }))],
   });
   await renderWithClerk(<UserButton {...props} />);
-  const trigger = screen.getByRole('button', { name: 'Open account menu for Alice Smith' });
-  const user = userEvent.setup();
-  await user.click(trigger);
-  return { trigger, user, popup: await screen.findByRole('dialog', { name: 'Account' }) };
+  const trigger = query.button('Open account menu for Alice Smith');
+  await click(trigger);
+  return { trigger, popup: await query.dialog.wait('Account') };
 }
 
 describe('UserButton', () => {
   it('lists accounts and no organizations, even when one is active', async () => {
-    const { trigger, user, popup } = await renderUserButton();
+    const { trigger, popup } = await renderUserButton();
 
     expect(within(trigger).queryByText('Acme')).toBeNull();
     for (const name of ['Acme', 'Other', 'Beta', 'Gamma', 'Personal account']) {
@@ -64,7 +62,8 @@ describe('UserButton', () => {
     }
     expect(within(popup).queryByRole('button', { name: 'Invite members' })).toBeNull();
 
-    const menu = await openMenu(user, within(popup).getByRole('button', { name: 'Switch account' }));
+    await click(within(popup).getByRole('button', { name: 'Switch account' }));
+    const menu = query.menu();
     expect(within(menu).getByRole('menuitemradio', { name: 'bob@example.com' })).toBeInTheDocument();
   });
 

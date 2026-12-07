@@ -1,8 +1,8 @@
 import { createDeferredPromise } from '@clerk/shared/utils';
-import { act, render, screen, waitFor, within } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import { act, render, waitFor, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
+import { click, query } from '../../../../__tests__/testing';
 import { MosaicProvider } from '../../../../mosaic-provider';
 import type { UserProfileDevice } from '../user-profile-active-devices.types';
 import { useUserProfileActiveDevicesController } from '../user-profile-active-devices-section.controller';
@@ -29,7 +29,7 @@ function ActiveDevices({ devices, revokeAll }: { devices: UserProfileDevice[]; r
 }
 
 describe('signing out of all other devices', () => {
-  function renderAll(onSignOutAllOtherDevices: () => void | Promise<void>, devices = [current, mobile]) {
+  async function renderAll(onSignOutAllOtherDevices: () => void | Promise<void>, devices = [current, mobile]) {
     return render(
       <MosaicProvider>
         <ActiveDevices
@@ -42,66 +42,60 @@ describe('signing out of all other devices', () => {
     );
   }
 
-  const confirmation = () => screen.getByRole('alertdialog');
+  const confirmation = () => query.alertdialog();
 
   it('confirms first, naming how many devices it covers', async () => {
-    const user = userEvent.setup();
     const onSignOutAllOtherDevices = vi.fn();
-    renderAll(onSignOutAllOtherDevices, [current, mobile, { id: 'desktop', name: 'Clerk App', type: 'desktop' }]);
-    await user.click(screen.getByRole('button', { name: 'Sign out of all devices' }));
+    await renderAll(onSignOutAllOtherDevices, [current, mobile, { id: 'desktop', name: 'Clerk App', type: 'desktop' }]);
+    await click(query.button('Sign out of all devices'));
 
     expect(within(confirmation()).getByText(/2 other devices will be signed out/)).toBeInTheDocument();
     expect(onSignOutAllOtherDevices).not.toHaveBeenCalled();
 
-    await user.click(within(confirmation()).getByRole('button', { name: 'Sign out' }));
+    await click(within(confirmation()).getByRole('button', { name: 'Sign out' }));
     expect(onSignOutAllOtherDevices).toHaveBeenCalledOnce();
-    await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument());
+    await waitFor(() => expect(query.alertdialog.maybe()).toBeNull());
   });
 
   it('leaves the devices alone when the confirmation is cancelled', async () => {
-    const user = userEvent.setup();
     const onSignOutAllOtherDevices = vi.fn();
-    renderAll(onSignOutAllOtherDevices);
-    await user.click(screen.getByRole('button', { name: 'Sign out of all devices' }));
-    await user.click(within(confirmation()).getByRole('button', { name: 'Cancel' }));
+    await renderAll(onSignOutAllOtherDevices);
+    await click(query.button('Sign out of all devices'));
+    await click(within(confirmation()).getByRole('button', { name: 'Cancel' }));
 
-    await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument());
+    await waitFor(() => expect(query.alertdialog.maybe()).toBeNull());
     expect(onSignOutAllOtherDevices).not.toHaveBeenCalled();
   });
 
   it('holds the confirmation open and explains a failure', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
-    const user = userEvent.setup();
     const onSignOutAllOtherDevices = vi
       .fn()
       .mockRejectedValueOnce(new Error('Cannot read properties of undefined'))
       .mockResolvedValue(undefined);
-    renderAll(onSignOutAllOtherDevices);
-    await user.click(screen.getByRole('button', { name: 'Sign out of all devices' }));
-    await user.click(within(confirmation()).getByRole('button', { name: 'Sign out' }));
+    await renderAll(onSignOutAllOtherDevices);
+    await click(query.button('Sign out of all devices'));
+    await click(within(confirmation()).getByRole('button', { name: 'Sign out' }));
 
     await waitFor(() =>
-      expect(screen.getByRole('alert')).toHaveTextContent(
-        'Something went wrong signing these devices out. Please try again.',
-      ),
+      expect(query.alert()).toHaveTextContent('Something went wrong signing these devices out. Please try again.'),
     );
     expect(confirmation()).toBeInTheDocument();
 
-    await user.click(within(confirmation()).getByRole('button', { name: 'Sign out' }));
-    await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument());
+    await click(within(confirmation()).getByRole('button', { name: 'Sign out' }));
+    await waitFor(() => expect(query.alertdialog.maybe()).toBeNull());
     expect(onSignOutAllOtherDevices).toHaveBeenCalledTimes(2);
   });
 
   it('ignores a second press while one is in flight', async () => {
-    const user = userEvent.setup();
     const signOutAll = createDeferredPromise();
     const onSignOutAllOtherDevices = vi.fn(() => signOutAll.promise);
-    renderAll(onSignOutAllOtherDevices);
-    await user.click(screen.getByRole('button', { name: 'Sign out of all devices' }));
+    await renderAll(onSignOutAllOtherDevices);
+    await click(query.button('Sign out of all devices'));
     const confirm = within(confirmation()).getByRole('button', { name: 'Sign out' });
-    await user.click(confirm);
+    await click(confirm);
     await waitFor(() => expect(confirm).toHaveAttribute('aria-busy'));
-    await user.click(confirm);
+    await click(confirm);
 
     expect(onSignOutAllOtherDevices).toHaveBeenCalledTimes(1);
 
@@ -109,6 +103,6 @@ describe('signing out of all other devices', () => {
       signOutAll.resolve();
       await signOutAll.promise;
     });
-    await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument());
+    await waitFor(() => expect(query.alertdialog.maybe()).toBeNull());
   });
 });

@@ -1,0 +1,54 @@
+diff --git a/dist/cjs/event/behavior/keypress.js b/dist/cjs/event/behavior/keypress.js
+index c84a52d95936542368ffc55942050fb281ab2ab5..214b49dce3225f68b55d1fb3f1caa7d299da8ae2 100644
+--- a/dist/cjs/event/behavior/keypress.js
++++ b/dist/cjs/event/behavior/keypress.js
+@@ -15,10 +15,10 @@ registry.behavior.keypress = (event, target, instance)=>{
+             };
+         } else if (isElementType.isElementType(target, 'input')) {
+             const form = target.form;
+-            const submit = form === null || form === void 0 ? void 0 : form.querySelector('input[type="submit"], button:not([type]), button[type="submit"]');
++            const submit = form === null || form === void 0 ? void 0 : formControls(form).find(isSubmitButton);
+             if (submit) {
+-                return ()=>instance.dispatchUIEvent(submit, 'click');
+-            } else if (form && SubmitSingleInputOnEnter.includes(target.type) && Array.from(form.querySelectorAll('input')).filter((el)=>BlockImplicitSubmission.includes(el.type)).length === 1) {
++                return submit.matches(':disabled') ? undefined : ()=>instance.dispatchUIEvent(submit, 'click');
++            } else if (form && SubmitSingleInputOnEnter.includes(target.type) && formControls(form).filter((el)=>el.tagName === 'INPUT' && BlockImplicitSubmission.includes(el.type)).length === 1) {
+                 return ()=>instance.dispatchUIEvent(form, 'submit');
+             } else {
+                 return;
+@@ -31,6 +31,8 @@ registry.behavior.keypress = (event, target, instance)=>{
+         return ()=>input.input(instance, target, inputData, inputType);
+     }
+ };
++const formControls = (form)=>Array.from(Object.getOwnPropertyDescriptor(Object.getPrototypeOf(form), 'elements').get.call(form));
++const isSubmitButton = (element)=>(element.tagName === 'BUTTON' || element.tagName === 'INPUT') && element.type === 'submit';
+ const ClickInputOnEnter = [
+     'button',
+     'color',
+diff --git a/dist/esm/event/behavior/keypress.js b/dist/esm/event/behavior/keypress.js
+index b74ce1cdc8a53e51124903b1030a5935aa340301..3442fae5fff2f8707ea5320ac4ff28bb49023ee6 100644
+--- a/dist/esm/event/behavior/keypress.js
++++ b/dist/esm/event/behavior/keypress.js
+@@ -13,10 +13,10 @@ behavior.keypress = (event, target, instance)=>{
+             };
+         } else if (isElementType(target, 'input')) {
+             const form = target.form;
+-            const submit = form === null || form === void 0 ? void 0 : form.querySelector('input[type="submit"], button:not([type]), button[type="submit"]');
++            const submit = form === null || form === void 0 ? void 0 : formControls(form).find(isSubmitButton);
+             if (submit) {
+-                return ()=>instance.dispatchUIEvent(submit, 'click');
+-            } else if (form && SubmitSingleInputOnEnter.includes(target.type) && Array.from(form.querySelectorAll('input')).filter((el)=>BlockImplicitSubmission.includes(el.type)).length === 1) {
++                return submit.matches(':disabled') ? undefined : ()=>instance.dispatchUIEvent(submit, 'click');
++            } else if (form && SubmitSingleInputOnEnter.includes(target.type) && formControls(form).filter((el)=>el.tagName === 'INPUT' && BlockImplicitSubmission.includes(el.type)).length === 1) {
+                 return ()=>instance.dispatchUIEvent(form, 'submit');
+             } else {
+                 return;
+@@ -29,6 +29,8 @@ behavior.keypress = (event, target, instance)=>{
+         return ()=>input(instance, target, inputData, inputType);
+     }
+ };
++const formControls = (form)=>Array.from(Object.getOwnPropertyDescriptor(Object.getPrototypeOf(form), 'elements').get.call(form));
++const isSubmitButton = (element)=>(element.tagName === 'BUTTON' || element.tagName === 'INPUT') && element.type === 'submit';
+ const ClickInputOnEnter = [
+     'button',
+     'color',

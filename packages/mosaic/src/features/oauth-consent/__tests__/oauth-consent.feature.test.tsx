@@ -1,6 +1,5 @@
 import type { OAuthConsentInfoJSON } from '@clerk/shared/types';
 import { act, screen, waitFor, within } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { describe, expect, it, onTestFinished } from 'vitest';
 
@@ -18,6 +17,7 @@ import {
   fapiUser,
 } from '../../../__tests__/feature/fapi';
 import { renderWithClerk } from '../../../__tests__/feature/render';
+import { click, hover, press, query } from '../../../__tests__/testing';
 import type { MosaicLocalization } from '../../../localization';
 import type { OAuthConsentProps } from '../oauth-consent';
 import { OAuthConsent } from '../oauth-consent';
@@ -77,7 +77,7 @@ async function renderOAuthConsent(
 ) {
   const fapi = serveFapi(seed);
   const view = await renderWithClerk(<OAuthConsent {...props} />, undefined, localization);
-  return { ...view, fapi, user: userEvent.setup() };
+  return { ...view, fapi };
 }
 
 async function ready(name = 'Linear would like to access your Acme account') {
@@ -122,10 +122,10 @@ describe('OAuthConsent', () => {
       await renderOAuthConsent();
 
       await ready();
-      expect(screen.getByText(/Only continue if you trust/)).toHaveTextContent(
+      expect(query.text(/Only continue if you trust/)).toHaveTextContent(
         'Only continue if you trust Linear (example.com).',
       );
-      expect(screen.getByText('Signed in as alice@example.com')).toBeVisible();
+      expect(query.text('Signed in as alice@example.com')).toBeVisible();
       expect(scopeLabels()).toEqual(['Your profile', 'Your email address']);
     });
 
@@ -165,7 +165,7 @@ describe('OAuthConsent', () => {
       await renderOAuthConsent(signedIn({ client: fapiClient([fapiSession({ id: 'sess_1', user: bob })]) }));
 
       await ready();
-      expect(screen.getByText('Signed in as +15555550100')).toBeVisible();
+      expect(query.text('Signed in as +15555550100')).toBeVisible();
     });
 
     it('falls back to the scope name when the scope has no description', async () => {
@@ -209,7 +209,7 @@ describe('OAuthConsent', () => {
       expect(offline).toBeChecked();
       expect(offline).toBeDisabled();
       expect(within(scopeList()).getByText('Required')).toBeVisible();
-      expect(screen.getByText(/You'll stay signed in until you sign out or revoke access\./)).toBeVisible();
+      expect(query.text(/You'll stay signed in until you sign out or revoke access\./)).toBeVisible();
     });
 
     it('lists offline access when it is the only scope', async () => {
@@ -225,7 +225,7 @@ describe('OAuthConsent', () => {
       await renderOAuthConsent();
 
       await ready();
-      expect(screen.queryByText(/You'll stay signed in/)).toBeNull();
+      expect(query.text.maybe(/You'll stay signed in/)).toBeNull();
     });
   });
 
@@ -244,8 +244,8 @@ describe('OAuthConsent', () => {
       const { container } = await renderOAuthConsent(withLogos(OAUTH_LOGO, APP_LOGO));
 
       await ready();
-      expect(await screen.findByRole('img', { name: 'Linear' })).toHaveAttribute('src', OAUTH_LOGO);
-      expect(await screen.findByRole('img', { name: 'Acme' })).toHaveAttribute('src', APP_LOGO);
+      expect(await query.img.wait('Linear')).toHaveAttribute('src', OAUTH_LOGO);
+      expect(await query.img.wait('Acme')).toHaveAttribute('src', APP_LOGO);
       expect(arrow(container)).not.toBeNull();
     });
 
@@ -282,7 +282,7 @@ describe('OAuthConsent', () => {
       await renderOAuthConsent(withLogos(OAUTH_LOGO, APP_LOGO));
 
       await ready();
-      expect(getComputedStyle(await screen.findByRole('img', { name: 'Acme' })).objectFit).toBe('contain');
+      expect(getComputedStyle(await query.img.wait('Acme')).objectFit).toBe('contain');
     });
 
     it('covers the avatar with the logomark set in the Clerk Dashboard in place of the application logo', async () => {
@@ -297,7 +297,7 @@ describe('OAuthConsent', () => {
       );
 
       await ready();
-      const logomark = await screen.findByRole('img', { name: 'Acme' });
+      const logomark = await query.img.wait('Acme');
       expect(logomark).toHaveAttribute('src', APP_LOGOMARK);
       expect(getComputedStyle(logomark).objectFit).toBe('cover');
     });
@@ -307,9 +307,9 @@ describe('OAuthConsent', () => {
       const { container } = await renderOAuthConsent(withLogos('', APP_LOGO));
 
       await ready();
-      expect(await screen.findByRole('img', { name: 'Acme' })).toBeVisible();
-      expect(screen.queryByRole('img', { name: 'Linear' })).toBeNull();
-      expect(screen.getByText('L')).toBeVisible();
+      expect(await query.img.wait('Acme')).toBeVisible();
+      expect(query.img.maybe('Linear')).toBeNull();
+      expect(query.text('L')).toBeVisible();
       expect(arrow(container)).not.toBeNull();
     });
 
@@ -330,7 +330,7 @@ describe('OAuthConsent', () => {
       );
 
       await ready();
-      expect(await screen.findByRole('img', { name: client })).toBeVisible();
+      expect(await query.img.wait(client)).toBeVisible();
       expect(arrow(container)).not.toBeNull();
     });
 
@@ -343,8 +343,8 @@ describe('OAuthConsent', () => {
       );
 
       await ready();
-      expect(await screen.findByRole('img', { name: 'Linear' })).toBeVisible();
-      expect(screen.queryByRole('img', { name: 'Claude' })).toBeNull();
+      expect(await query.img.wait('Linear')).toBeVisible();
+      expect(query.img.maybe('Claude')).toBeNull();
     });
 
     it('shows the OAuth application initials alone when there are no logos', async () => {
@@ -352,7 +352,7 @@ describe('OAuthConsent', () => {
       const { container } = await renderOAuthConsent(withLogos('', ''));
 
       await ready();
-      expect(screen.getByText('L')).toBeVisible();
+      expect(query.text('L')).toBeVisible();
       expect(arrow(container)).toBeNull();
     });
   });
@@ -363,10 +363,10 @@ describe('OAuthConsent', () => {
       await renderOAuthConsent(signedIn({ oauthConsent: consent({ redirect_domain: 'linear.app' }) }));
 
       await ready();
-      expect(screen.getByText(/Only continue if you trust/)).toHaveTextContent(
+      expect(query.text(/Only continue if you trust/)).toHaveTextContent(
         'Only continue if you trust Linear (linear.app).',
       );
-      expect(screen.getByText(/If you allow access, this app will redirect you to/)).toHaveTextContent(
+      expect(query.text(/If you allow access, this app will redirect you to/)).toHaveTextContent(
         'If you allow access, this app will redirect you to linear.app.',
       );
     });
@@ -376,8 +376,8 @@ describe('OAuthConsent', () => {
       await renderOAuthConsent();
 
       await ready();
-      expect(screen.getByText(/Only continue if you trust/)).toHaveTextContent('(example.com)');
-      expect(screen.getByText(/If you allow access, this app will redirect you to/)).toHaveTextContent('example.com');
+      expect(query.text(/Only continue if you trust/)).toHaveTextContent('(example.com)');
+      expect(query.text(/If you allow access, this app will redirect you to/)).toHaveTextContent('example.com');
     });
 
     it.each([
@@ -385,14 +385,14 @@ describe('OAuthConsent', () => {
       ['redirect notice', /If you allow access, this app will redirect you to/],
     ])('shows the full redirect URL from the domain in the %s', async (_, text) => {
       visitOAuthConsent();
-      const { user } = await renderOAuthConsent();
+      await renderOAuthConsent();
 
       await ready();
       const domain = within(screen.getByText(text)).getByRole('button', { name: 'example.com' });
-      await user.hover(domain);
-      expect(await screen.findByRole('tooltip')).toHaveTextContent('View full URL');
+      await hover(domain);
+      expect(await query.tooltip.wait()).toHaveTextContent('View full URL');
 
-      const dialog = await openDialog(user, domain, { name: 'Redirect URL' });
+      const dialog = await openDialog(domain, { name: 'Redirect URL' });
       expect(dialog).toHaveTextContent('Make sure you trust Linear and that this URL belongs to Linear.');
       const url = within(dialog).getByRole('textbox', { name: 'Redirect URL' });
       expect(url).toHaveValue(REDIRECT_URI);
@@ -417,11 +417,11 @@ describe('OAuthConsent', () => {
 
     it('allows with every URL parameter forwarded', async () => {
       visitOAuthConsent();
-      const { user } = await renderOAuthConsent();
+      await renderOAuthConsent();
       const submits = captureSubmits();
 
       await ready();
-      await user.click(screen.getByRole('button', { name: 'Allow' }));
+      await click(query.button('Allow'));
 
       expect(submits).toHaveLength(1);
       const data = submits[0]?.data;
@@ -434,11 +434,11 @@ describe('OAuthConsent', () => {
 
     it('denies with the same form', async () => {
       visitOAuthConsent();
-      const { user } = await renderOAuthConsent();
+      await renderOAuthConsent();
       const submits = captureSubmits();
 
       await ready();
-      await user.click(screen.getByRole('button', { name: 'Deny' }));
+      await click(query.button('Deny'));
 
       expect(submits).toHaveLength(1);
       expect(submits[0]?.data.get('consented')).toBe('false');
@@ -447,81 +447,81 @@ describe('OAuthConsent', () => {
 
     it('shows the chosen button as pending, locks the other, and submits only once', async () => {
       visitOAuthConsent();
-      const { user } = await renderOAuthConsent();
+      await renderOAuthConsent();
       const submits = captureSubmits();
 
       await ready();
-      await user.click(screen.getByRole('button', { name: 'Allow' }));
-      await user.keyboard('{Enter}');
+      await click(query.button('Allow'));
+      await press.Enter();
 
       expect(submits).toHaveLength(1);
       expect(submits[0]?.data.get('consented')).toBe('true');
-      expect(screen.getByRole('button', { name: 'Allow' })).toHaveAttribute('aria-busy', 'true');
-      expect(screen.getByRole('button', { name: 'Deny' })).toBeDisabled();
+      expect(query.button('Allow')).toHaveAttribute('aria-busy', 'true');
+      expect(query.button('Deny')).toBeDisabled();
     });
 
     it('unlocks when the browser restores the page from history', async () => {
       visitOAuthConsent();
-      const { user } = await renderOAuthConsent();
+      await renderOAuthConsent();
       captureSubmits();
 
       await ready();
-      await user.click(screen.getByRole('button', { name: 'Deny' }));
+      await click(query.button('Deny'));
       act(() => {
         window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }));
       });
 
-      expect(screen.getByRole('button', { name: 'Allow' })).toBeEnabled();
-      expect(screen.getByRole('button', { name: 'Deny' })).not.toHaveAttribute('aria-busy');
+      expect(query.button('Allow')).toBeEnabled();
+      expect(query.button('Deny')).not.toHaveAttribute('aria-busy');
     });
   });
 
   describe('organization', () => {
     const orgScopes = { oauthConsent: consent({ scopes: [scope('profile', 'Your profile'), scope('user:org:read')] }) };
 
-    async function submitAllow(user: ReturnType<typeof userEvent.setup>) {
+    async function submitAllow() {
       const submits = captureSubmits();
-      await user.click(screen.getByRole('button', { name: 'Allow' }));
+      await click(query.button('Allow'));
       return submits[0]?.data;
     }
 
     it('asks which organization to share when the app reads organizations', async () => {
       visitOAuthConsent();
-      const { user } = await renderOAuthConsent(signedIn(orgScopes));
+      await renderOAuthConsent(signedIn(orgScopes));
 
       await ready();
       expect(scopeLabels()).toEqual(['Your profile', 'user:org:read']);
-      const select = screen.getByRole('combobox', { name: /^Grant access for:/ });
+      const select = query.combobox(/^Grant access for:/);
       expect(select).toHaveTextContent('Acme');
-      expect((await submitAllow(user))?.get('organization_id')).toBe('org_1');
+      expect((await submitAllow())?.get('organization_id')).toBe('org_1');
     });
 
     it('locks the organization once the form submits', async () => {
       visitOAuthConsent();
-      const { user } = await renderOAuthConsent(signedIn(orgScopes));
+      await renderOAuthConsent(signedIn(orgScopes));
 
       await ready();
-      await submitAllow(user);
+      await submitAllow();
 
-      expect(screen.getByRole('combobox', { name: /^Grant access for:/ })).toBeDisabled();
+      expect(query.combobox(/^Grant access for:/)).toBeDisabled();
     });
 
     it('defaults to the last active organization', async () => {
       visitOAuthConsent();
-      const { user } = await renderOAuthConsent(signedIn(orgScopes, globex.id));
+      await renderOAuthConsent(signedIn(orgScopes, globex.id));
 
       await ready();
-      expect(screen.getByRole('combobox', { name: /^Grant access for:/ })).toHaveTextContent('Globex');
-      expect((await submitAllow(user))?.get('organization_id')).toBe('org_2');
+      expect(query.combobox(/^Grant access for:/)).toHaveTextContent('Globex');
+      expect((await submitAllow())?.get('organization_id')).toBe('org_2');
     });
 
     it('falls back to the first membership when the last active organization is not one', async () => {
       visitOAuthConsent();
-      const { user } = await renderOAuthConsent(signedIn(orgScopes, 'org_gone'));
+      await renderOAuthConsent(signedIn(orgScopes, 'org_gone'));
 
       await ready();
-      expect(screen.getByRole('combobox', { name: /^Grant access for:/ })).toHaveTextContent('Acme');
-      expect((await submitAllow(user))?.get('organization_id')).toBe('org_1');
+      expect(query.combobox(/^Grant access for:/)).toHaveTextContent('Acme');
+      expect((await submitAllow())?.get('organization_id')).toBe('org_1');
     });
 
     it.each([
@@ -531,16 +531,16 @@ describe('OAuthConsent', () => {
       ['is below 1', { max_organizations: 0 }],
     ])('submits one organization when the limit %s', async (_, limit) => {
       visitOAuthConsent();
-      const { user } = await renderOAuthConsent(
+      await renderOAuthConsent(
         signedIn({ oauthConsent: consent({ scopes: orgScopes.oauthConsent.scopes, ...limit }) }),
       );
 
       await ready();
-      await user.click(screen.getByRole('combobox', { name: /^Grant access for:/ }));
-      await user.click(await screen.findByRole('option', { name: 'Globex' }));
+      await click(query.combobox(/^Grant access for:/));
+      await click(await query.option.wait('Globex'));
 
-      expect(screen.getByRole('combobox', { name: /^Grant access for:/ })).toHaveTextContent('Globex');
-      expect((await submitAllow(user))?.getAll('organization_id')).toEqual(['org_2']);
+      expect(query.combobox(/^Grant access for:/)).toHaveTextContent('Globex');
+      expect((await submitAllow())?.getAll('organization_id')).toEqual(['org_2']);
     });
 
     it('caps the selection at the limit the instance allows', async () => {
@@ -550,57 +550,57 @@ describe('OAuthConsent', () => {
         id: 'user_3',
         organization_memberships: [fapiMembership(acme), fapiMembership(globex), fapiMembership(initech)],
       });
-      const { user } = await renderOAuthConsent({
+      await renderOAuthConsent({
         oauthConsent: consent({ scopes: orgScopes.oauthConsent.scopes, max_organizations: 2 }),
         client: fapiClient([fapiSession({ id: 'sess_3', user: carol, last_active_organization_id: null })]),
       });
 
       await ready();
-      await user.click(screen.getByRole('combobox', { name: /^Grant access for:/ }));
-      await user.click(await screen.findByRole('option', { name: 'Globex' }));
+      await click(query.combobox(/^Grant access for:/));
+      await click(await query.option.wait('Globex'));
 
-      expect(screen.getByRole('option', { name: 'Initech' })).toHaveAttribute('aria-disabled', 'true');
-      expect(screen.getByText('You can select up to 2 organizations.')).toBeVisible();
+      expect(query.option('Initech')).toHaveAttribute('aria-disabled', 'true');
+      expect(query.text('You can select up to 2 organizations.')).toBeVisible();
     });
 
     it('submits every organization the user picks', async () => {
       visitOAuthConsent();
-      const { user } = await renderOAuthConsent(
+      await renderOAuthConsent(
         signedIn({ oauthConsent: consent({ scopes: orgScopes.oauthConsent.scopes, max_organizations: 5 }) }),
       );
 
       await ready();
-      await user.click(screen.getByRole('combobox', { name: /^Grant access for:/ }));
-      await user.click(await screen.findByRole('option', { name: 'Globex' }));
+      await click(query.combobox(/^Grant access for:/));
+      await click(await query.option.wait('Globex'));
 
-      expect((await submitAllow(user))?.getAll('organization_id')).toEqual(['org_1 org_2']);
+      expect((await submitAllow())?.getAll('organization_id')).toEqual(['org_1 org_2']);
     });
 
     it('submits the default organization first, then the rest in list order', async () => {
       visitOAuthConsent();
-      const { user } = await renderOAuthConsent(
+      await renderOAuthConsent(
         signedIn({ oauthConsent: consent({ scopes: orgScopes.oauthConsent.scopes, max_organizations: 5 }) }),
       );
 
       await ready();
-      await user.click(screen.getByRole('combobox', { name: /^Grant access for:/ }));
-      await user.click(await screen.findByRole('option', { name: 'Acme' }));
-      await user.click(await screen.findByRole('option', { name: 'Globex' }));
-      await user.click(await screen.findByRole('option', { name: 'Acme' }));
+      await click(query.combobox(/^Grant access for:/));
+      await click(await query.option.wait('Acme'));
+      await click(await query.option.wait('Globex'));
+      await click(await query.option.wait('Acme'));
 
-      expect((await submitAllow(user))?.getAll('organization_id')).toEqual(['org_1 org_2']);
+      expect((await submitAllow())?.getAll('organization_id')).toEqual(['org_1 org_2']);
     });
 
     it('drops a picked organization the user is no longer a member of', async () => {
       visitOAuthConsent();
-      const { user, fapi, clerk } = await renderOAuthConsent(
+      const { fapi, clerk } = await renderOAuthConsent(
         signedIn({ oauthConsent: consent({ scopes: orgScopes.oauthConsent.scopes, max_organizations: 5 }) }),
       );
 
       await ready();
-      await user.click(screen.getByRole('combobox', { name: /^Grant access for:/ }));
-      await user.click(await screen.findByRole('option', { name: 'Globex' }));
-      await user.keyboard('{Escape}');
+      await click(query.combobox(/^Grant access for:/));
+      await click(await query.option.wait('Globex'));
+      await press.Escape();
 
       fapi.client = fapiClient([
         fapiSession({
@@ -614,54 +614,54 @@ describe('OAuthConsent', () => {
         await clerk.setActive({ session: 'sess_1' });
       });
 
-      expect((await submitAllow(user))?.getAll('organization_id')).toEqual(['org_1']);
+      expect((await submitAllow())?.getAll('organization_id')).toEqual(['org_1']);
     });
 
     it('shows each organization logo', async () => {
       visitOAuthConsent();
       const initech = fapiOrganization({ id: 'org_3', name: 'Initech', image_url: PIXEL, has_image: true });
       const bob = fapiUser({ id: 'user_2', organization_memberships: [fapiMembership(initech)] });
-      const { user } = await renderOAuthConsent({
+      await renderOAuthConsent({
         ...orgScopes,
         client: fapiClient([fapiSession({ id: 'sess_2', user: bob, last_active_organization_id: null })]),
       });
 
       await ready();
-      await user.click(screen.getByRole('combobox', { name: /^Grant access for:/ }));
-      const option = await screen.findByRole('option', { name: 'Initech' });
+      await click(query.combobox(/^Grant access for:/));
+      const option = await query.option.wait('Initech');
 
       await waitFor(() => expect(option.querySelector('img')).toHaveAttribute('src', PIXEL));
     });
 
     it('does not ask when the app does not read organizations', async () => {
       visitOAuthConsent();
-      const { user } = await renderOAuthConsent();
+      await renderOAuthConsent();
 
       await ready();
-      expect(screen.queryByRole('combobox', { name: /^Grant access for:/ })).toBeNull();
-      expect((await submitAllow(user))?.has('organization_id')).toBe(false);
+      expect(query.combobox.maybe(/^Grant access for:/)).toBeNull();
+      expect((await submitAllow())?.has('organization_id')).toBe(false);
     });
 
     it('does not ask when organizations are disabled', async () => {
       visitOAuthConsent();
-      const { user } = await renderOAuthConsent(
+      await renderOAuthConsent(
         signedIn({ ...orgScopes, environment: fapiEnvironment({ organization_settings: { enabled: false } }) }),
       );
 
       await ready();
-      expect(screen.queryByRole('combobox', { name: /^Grant access for:/ })).toBeNull();
-      expect((await submitAllow(user))?.has('organization_id')).toBe(false);
+      expect(query.combobox.maybe(/^Grant access for:/)).toBeNull();
+      expect((await submitAllow())?.has('organization_id')).toBe(false);
     });
 
     it('stops asking once the user clears organization access', async () => {
       visitOAuthConsent();
-      const { user } = await renderOAuthConsent(signedIn(orgScopes));
+      await renderOAuthConsent(signedIn(orgScopes));
 
       await ready();
-      await user.click(scopeCheckbox('user:org:read'));
+      await click(scopeCheckbox('user:org:read'));
 
-      expect(screen.queryByRole('combobox', { name: /^Grant access for:/ })).toBeNull();
-      const data = await submitAllow(user);
+      expect(query.combobox.maybe(/^Grant access for:/)).toBeNull();
+      const data = await submitAllow();
       expect(data?.has('organization_id')).toBe(false);
       expect(data?.get('scope')).toBe('profile');
     });
@@ -669,20 +669,20 @@ describe('OAuthConsent', () => {
     it('does not ask when the user has no memberships', async () => {
       visitOAuthConsent();
       const loner = fapiUser({ id: 'user_3', organization_memberships: [] });
-      const { user } = await renderOAuthConsent(
+      await renderOAuthConsent(
         signedIn({ ...orgScopes, client: fapiClient([fapiSession({ id: 'sess_1', user: loner })]) }),
       );
 
       await ready();
-      expect(screen.queryByRole('combobox', { name: /^Grant access for:/ })).toBeNull();
-      expect((await submitAllow(user))?.has('organization_id')).toBe(false);
+      expect(query.combobox.maybe(/^Grant access for:/)).toBeNull();
+      expect((await submitAllow())?.has('organization_id')).toBe(false);
     });
   });
 
   describe('choosing scopes', () => {
-    async function submitAllow(user: ReturnType<typeof userEvent.setup>) {
+    async function submitAllow() {
       const submits = captureSubmits();
-      await user.click(screen.getByRole('button', { name: 'Allow' }));
+      await click(query.button('Allow'));
       return submits[0]?.data;
     }
 
@@ -697,80 +697,80 @@ describe('OAuthConsent', () => {
 
     it('posts only the scopes the user keeps', async () => {
       visitOAuthConsent();
-      const { user } = await renderOAuthConsent();
+      await renderOAuthConsent();
 
       await ready();
-      await user.click(scopeCheckbox('Your email address'));
+      await click(scopeCheckbox('Your email address'));
 
       expect(scopeCheckbox('Your email address')).not.toBeChecked();
-      expect((await submitAllow(user))?.getAll('scope')).toEqual(['profile']);
+      expect((await submitAllow())?.getAll('scope')).toEqual(['profile']);
     });
 
     it('posts a scope again once the user checks it back', async () => {
       visitOAuthConsent();
-      const { user } = await renderOAuthConsent();
+      await renderOAuthConsent();
 
       await ready();
-      await user.click(scopeCheckbox('Your email address'));
-      await user.click(scopeCheckbox('Your email address'));
+      await click(scopeCheckbox('Your email address'));
+      await click(scopeCheckbox('Your email address'));
 
-      expect((await submitAllow(user))?.getAll('scope')).toEqual(['profile email']);
+      expect((await submitAllow())?.getAll('scope')).toEqual(['profile email']);
     });
 
     it('always posts offline access', async () => {
       visitOAuthConsent();
-      const { user } = await renderOAuthConsent(
+      await renderOAuthConsent(
         signedIn({ oauthConsent: consent({ scopes: [scope('profile', 'Your profile'), scope('offline_access')] }) }),
       );
 
       await ready();
-      await user.click(scopeCheckbox('Your profile'));
+      await click(scopeCheckbox('Your profile'));
 
-      expect((await submitAllow(user))?.getAll('scope')).toEqual(['offline_access']);
+      expect((await submitAllow())?.getAll('scope')).toEqual(['offline_access']);
     });
 
     it('posts offline access when the user clears every scope', async () => {
       visitOAuthConsent();
-      const { user } = await renderOAuthConsent();
+      await renderOAuthConsent();
 
       await ready();
-      await user.click(scopeCheckbox('Your profile'));
-      await user.click(scopeCheckbox('Your email address'));
+      await click(scopeCheckbox('Your profile'));
+      await click(scopeCheckbox('Your email address'));
 
-      expect((await submitAllow(user))?.getAll('scope')).toEqual(['offline_access']);
+      expect((await submitAllow())?.getAll('scope')).toEqual(['offline_access']);
     });
 
     it('does not forward the organization or answer from the URL', async () => {
       visitOAuthConsent({ organization_id: 'org_from_url', consented: 'false' });
-      const { user } = await renderOAuthConsent();
+      await renderOAuthConsent();
 
       await ready();
-      const data = await submitAllow(user);
+      const data = await submitAllow();
       expect(data?.getAll('consented')).toEqual(['true']);
       expect(data?.has('organization_id')).toBe(false);
     });
 
     it('locks the scopes once the form submits', async () => {
       visitOAuthConsent();
-      const { user } = await renderOAuthConsent();
+      await renderOAuthConsent();
 
       await ready();
-      await submitAllow(user);
+      await submitAllow();
 
       expect(scopeCheckbox('Your profile')).toBeDisabled();
     });
 
     it('starts over when the consent request changes', async () => {
       visitOAuthConsent();
-      const { user, fapi, rerender } = await renderOAuthConsent();
+      const { fapi, rerender } = await renderOAuthConsent();
 
       await ready();
-      await user.click(scopeCheckbox('Your email address'));
+      await click(scopeCheckbox('Your email address'));
       fapi.oauthConsent = consent({ scopes: [scope('email', 'Your email address')] });
-      rerender(<OAuthConsent scope='email' />);
+      await rerender(<OAuthConsent scope='email' />);
 
       await waitFor(() => expect(scopeCheckbox('Your email address')).toBeChecked());
-      expect(screen.queryByRole('checkbox', { name: 'Your profile' })).toBeNull();
+      expect(query.checkbox.maybe('Your profile')).toBeNull();
     });
 
     it("shows a skeleton, not the previous request's scopes, while the next request loads", async () => {
@@ -780,10 +780,10 @@ describe('OAuthConsent', () => {
       await ready();
       fapi.oauthConsent = consent({ scopes: [scope('email', 'Your email address')] });
       const held = holdRequests('get', CONSENT_PATH);
-      rerender(<OAuthConsent scope='email' />);
+      await rerender(<OAuthConsent scope='email' />);
 
-      await waitFor(() => expect(screen.queryByRole('checkbox', { name: 'Your profile' })).toBeNull());
-      expect(screen.getByRole('status')).toHaveTextContent('Loading consent information');
+      await waitFor(() => expect(query.checkbox.maybe('Your profile')).toBeNull());
+      expect(query.status()).toHaveTextContent('Loading consent information');
       held.release();
       await waitFor(() => expect(scopeCheckbox('Your email address')).toBeChecked());
     });
@@ -795,7 +795,7 @@ describe('OAuthConsent', () => {
       await renderOAuthConsent(signedIn({ oauthConsent: consent({ client_registration: 'dynamic' }) }));
 
       await ready();
-      expect(screen.getByText('Linear registered itself, so its name and logo are not verified.')).toBeVisible();
+      expect(query.text('Linear registered itself, so its name and logo are not verified.')).toBeVisible();
     });
 
     it('names the application in the warning when a self-registered app has no name', async () => {
@@ -804,7 +804,7 @@ describe('OAuthConsent', () => {
         signedIn({ oauthConsent: consent({ client_registration: 'dynamic', oauth_application_name: '' }) }),
       );
 
-      expect(await screen.findByText('Acme registered itself, so its name and logo are not verified.')).toBeVisible();
+      expect(await query.text.wait('Acme registered itself, so its name and logo are not verified.')).toBeVisible();
     });
 
     it('names the host that publishes the app details', async () => {
@@ -816,7 +816,7 @@ describe('OAuthConsent', () => {
       );
 
       await ready();
-      expect(screen.getByText('Details published by claude.ai.')).toBeVisible();
+      expect(query.text('Details published by claude.ai.')).toBeVisible();
     });
 
     it.each<[string, Partial<OAuthConsentInfoJSON>]>([
@@ -828,8 +828,8 @@ describe('OAuthConsent', () => {
       await renderOAuthConsent(signedIn({ oauthConsent: consent(overrides) }));
 
       await ready();
-      expect(screen.queryByText(/registered itself/)).toBeNull();
-      expect(screen.queryByText(/Details published by/)).toBeNull();
+      expect(query.text.maybe(/registered itself/)).toBeNull();
+      expect(query.text.maybe(/Details published by/)).toBeNull();
     });
   });
 
@@ -838,8 +838,8 @@ describe('OAuthConsent', () => {
       visitOAuthConsent();
       const { fapi } = await renderOAuthConsent({ oauthConsent: consent() });
 
-      await waitFor(() => expect(screen.queryByRole('status')).toBeNull());
-      expect(screen.queryByRole('heading')).toBeNull();
+      await waitFor(() => expect(query.status.maybe()).toBeNull());
+      expect(query.heading.maybe()).toBeNull();
       expect(fapi.oauthConsentRequests).toEqual([]);
     });
 
@@ -849,12 +849,12 @@ describe('OAuthConsent', () => {
       const held = holdRequests('get', '/v1/environment');
       const rendering = renderWithClerk(<OAuthConsent fallback={<p>Waiting for Clerk</p>} />);
 
-      expect(await screen.findByText('Waiting for Clerk')).toBeVisible();
-      expect(screen.queryByRole('status')).toBeNull();
+      expect(await query.text.wait('Waiting for Clerk')).toBeVisible();
+      expect(query.status.maybe()).toBeNull();
       held.release();
       await rendering;
       await ready();
-      expect(screen.queryByText('Waiting for Clerk')).toBeNull();
+      expect(query.text.maybe('Waiting for Clerk')).toBeNull();
     });
 
     it('shows a skeleton while consent loads', async () => {
@@ -862,11 +862,11 @@ describe('OAuthConsent', () => {
       const held = holdRequests('get', CONSENT_PATH);
       await renderOAuthConsent();
 
-      expect(await screen.findByRole('status')).toHaveTextContent('Loading consent information');
-      expect(screen.getByRole('button', { name: 'Allow' })).toBeDisabled();
+      expect(await query.status.wait()).toHaveTextContent('Loading consent information');
+      expect(query.button('Allow')).toBeDisabled();
       held.release();
       await ready();
-      expect(screen.getByRole('status')).toHaveTextContent('Consent information loaded');
+      expect(query.status()).toHaveTextContent('Consent information loaded');
     });
 
     it.each([
@@ -877,7 +877,7 @@ describe('OAuthConsent', () => {
       const held = holdRequests('get', CONSENT_PATH);
       await renderOAuthConsent(signedIn({ environment: fapiEnvironment({ display_config: { branded } }) }));
 
-      await screen.findByRole('status');
+      await query.status.wait();
       expect(screen.queryAllByText(/Secured by/)).toHaveLength(signatures);
       held.release();
       await ready();
@@ -887,7 +887,7 @@ describe('OAuthConsent', () => {
       visit({ redirect_uri: REDIRECT_URI });
       const { fapi } = await renderOAuthConsent();
 
-      expect(await screen.findByRole('alert')).toHaveTextContent('The client ID is missing.');
+      expect(await query.alert.wait()).toHaveTextContent('The client ID is missing.');
       expect(fapi.oauthConsentRequests).toEqual([]);
     });
 
@@ -895,7 +895,7 @@ describe('OAuthConsent', () => {
       visit({ client_id: 'client_1' });
       await renderOAuthConsent();
 
-      expect(await screen.findByRole('alert')).toHaveTextContent('The redirect URI is missing.');
+      expect(await query.alert.wait()).toHaveTextContent('The redirect URI is missing.');
     });
 
     it('shows why consent could not load', { timeout: 20_000 }, async () => {
@@ -914,7 +914,7 @@ describe('OAuthConsent', () => {
       expect(await screen.findByRole('alert', undefined, { timeout: 15_000 })).toHaveTextContent(
         'Consent metadata unavailable',
       );
-      expect(screen.queryByRole('button', { name: 'Allow' })).toBeNull();
+      expect(query.button.maybe('Allow')).toBeNull();
     });
   });
 });

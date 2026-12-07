@@ -1,7 +1,7 @@
-import { render, screen, within } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import { within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
+import { click, query, render } from '../../../../__tests__/testing';
 import { useConfirmController } from '../../../../blocks/confirm';
 import { MosaicProvider } from '../../../../mosaic-provider';
 import { InvitationsTableTab } from '../invitations-table-tab';
@@ -30,41 +30,41 @@ function propsFor(overrides: Partial<InvitationsTableTabViewProps> = {}): Invita
     ...overrides,
   };
 }
-function renderView(overrides: Partial<InvitationsTableTabViewProps> = {}) {
+async function renderView(overrides: Partial<InvitationsTableTabViewProps> = {}) {
   const props = propsFor(overrides);
   return {
     props,
-    ...render(
+    ...(await render(
       <MosaicProvider>
         <InvitationsTableTabView {...props} />
       </MosaicProvider>,
-    ),
+    )),
   };
 }
 
-function renderTab(overrides: Partial<InvitationsTableTabViewProps> = {}) {
+async function renderTab(overrides: Partial<InvitationsTableTabViewProps> = {}) {
   const props = propsFor(overrides);
   return {
     props,
-    ...render(
+    ...(await render(
       <MosaicProvider>
         <InvitationsTableTab {...props} />
       </MosaicProvider>,
-    ),
+    )),
   };
 }
 
 describe('InvitationsTableTabView', () => {
-  it('does not report invitations as loaded when they fail to load', () => {
-    renderView({ isError: true, onRetry: vi.fn() });
-    expect(screen.getByRole('alert')).toHaveTextContent('Unable to load invitations');
-    expect(screen.queryByText('Invitations loaded')).toBeNull();
+  it('does not report invitations as loaded when they fail to load', async () => {
+    await renderView({ isError: true, onRetry: vi.fn() });
+    expect(query.alert()).toHaveTextContent('Unable to load invitations');
+    expect(query.text.maybe('Invitations loaded')).toBeNull();
   });
 
-  it('chooses loading, retained rows, an empty list, and the error state from the supplied state', () => {
-    const { props, rerender } = renderTab({ invitations: [], totalCount: 0, isLoading: true });
-    expect(screen.getByRole('status')).toHaveTextContent('Loading invitations');
-    rerender(
+  it('chooses loading, retained rows, an empty list, and the error state from the supplied state', async () => {
+    const { props, rerender } = await renderTab({ invitations: [], totalCount: 0, isLoading: true });
+    expect(query.status()).toHaveTextContent('Loading invitations');
+    await rerender(
       <MosaicProvider>
         <InvitationsTableTab
           {...props}
@@ -72,8 +72,8 @@ describe('InvitationsTableTabView', () => {
         />
       </MosaicProvider>,
     );
-    expect(within(screen.getByRole('table')).getByRole('status')).toHaveTextContent('No pending invitations');
-    rerender(
+    expect(within(query.table()).getByRole('status')).toHaveTextContent('No pending invitations');
+    await rerender(
       <MosaicProvider>
         <InvitationsTableTab
           {...propsFor()}
@@ -81,9 +81,9 @@ describe('InvitationsTableTabView', () => {
         />
       </MosaicProvider>,
     );
-    expect(screen.getByText('ada@example.com')).toBeVisible();
-    expect(screen.getByRole('table')).toHaveAttribute('aria-busy', 'true');
-    rerender(
+    expect(query.text('ada@example.com')).toBeVisible();
+    expect(query.table()).toHaveAttribute('aria-busy', 'true');
+    await rerender(
       <MosaicProvider>
         <InvitationsTableTab
           {...propsFor()}
@@ -92,41 +92,39 @@ describe('InvitationsTableTabView', () => {
         />
       </MosaicProvider>,
     );
-    expect(screen.queryByText('ada@example.com')).toBeNull();
-    expect(within(screen.getByRole('table')).getByRole('alert')).toHaveTextContent('Unable to load invitations');
-    expect(screen.getAllByRole('button', { name: 'Try again' })).toHaveLength(1);
+    expect(query.text.maybe('ada@example.com')).toBeNull();
+    expect(within(query.table()).getByRole('alert')).toHaveTextContent('Unable to load invitations');
+    expect(query.button.all('Try again')).toHaveLength(1);
   });
 
-  it('locks paging while a page loads', () => {
-    renderView({ totalCount: 25, page: 2, isFetching: true });
-    expect(screen.getByRole('button', { name: 'Previous invitations page' })).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Next invitations page' })).toBeDisabled();
+  it('locks paging while a page loads', async () => {
+    await renderView({ totalCount: 25, page: 2, isFetching: true });
+    expect(query.button('Previous invitations page')).toBeDisabled();
+    expect(query.button('Next invitations page')).toBeDisabled();
   });
 
   it('forwards paging without search, sorting, or page-size controls', async () => {
-    const user = userEvent.setup();
-    const { props } = renderView({ totalCount: 21, onBulkAction: vi.fn() });
-    await user.click(screen.getByRole('checkbox', { name: 'Select ada@example.com' }));
-    expect(screen.getByRole('checkbox', { name: 'Select ada@example.com' })).toBeChecked();
-    await user.click(screen.getByRole('button', { name: 'Next invitations page' }));
+    const { props } = await renderView({ totalCount: 21, onBulkAction: vi.fn() });
+    await click(query.checkbox('Select ada@example.com'));
+    expect(query.checkbox('Select ada@example.com')).toBeChecked();
+    await click(query.button('Next invitations page'));
     expect(props.onPageChange).toHaveBeenCalledWith(2);
-    expect(screen.queryByRole('searchbox')).toBeNull();
-    expect(screen.queryByRole('combobox', { name: /^Results per page/ })).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Invited' })).toBeNull();
+    expect(query.searchbox.maybe()).toBeNull();
+    expect(query.combobox.maybe(/^Results per page/)).toBeNull();
+    expect(query.button.maybe('Invited')).toBeNull();
   });
 
   it('routes invite and withholds unavailable actions', async () => {
-    const user = userEvent.setup();
     const props = propsFor({ onInvite: vi.fn() });
-    const { rerender } = render(
+    const { rerender } = await render(
       <MosaicProvider>
         <InvitationsWithRevoke {...props} />
       </MosaicProvider>,
     );
-    await user.click(screen.getByRole('button', { name: 'Invite' }));
+    await click(query.button('Invite'));
     expect(props.onInvite).toHaveBeenCalledOnce();
-    expect(screen.getByRole('button', { name: 'Manage ada@example.com' })).toBeVisible();
-    rerender(
+    expect(query.button('Manage ada@example.com')).toBeVisible();
+    await rerender(
       <MosaicProvider>
         <InvitationsTableTabView
           {...props}
@@ -134,7 +132,7 @@ describe('InvitationsTableTabView', () => {
         />
       </MosaicProvider>,
     );
-    expect(screen.queryByRole('button', { name: /Manage|Invite/ })).not.toBeInTheDocument();
-    expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
+    expect(query.button.maybe(/Manage|Invite/)).toBeNull();
+    expect(query.checkbox.maybe()).toBeNull();
   });
 });
