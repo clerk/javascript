@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useId, useLayoutEffect } from 'react';
+import React, { useEffect, useId, useLayoutEffect, useRef } from 'react';
 
 import { type ComponentProps, type DefaultProps, isHTMLElement, mergeProps, useRender } from '../utils';
 import { useOrderedListItem } from '../utils/ordered-list';
@@ -44,11 +44,12 @@ const ComboboxItemBody = React.memo(function ComboboxItemBody(bodyProps: Combobo
 
   const generatedId = useId();
   const id = idProp ?? generatedId;
+  const nodeRef = useRef<HTMLDivElement | null>(null);
   useLayoutEffect(() => {
     if (!isActive) {
       return;
     }
-    setActiveItemId(id);
+    setActiveItemId(nodeRef.current?.id ?? id);
     return () => setActiveItemId(null);
   }, [isActive, id, setActiveItemId]);
   const displayLabel = label ?? value;
@@ -102,7 +103,7 @@ const ComboboxItemBody = React.memo(function ComboboxItemBody(bodyProps: Combobo
   const element = useRender({
     defaultTagName: 'div',
     render,
-    ref: [itemRef, ref],
+    ref: [itemRef, nodeRef, ref],
     state,
     stateAttributesMapping: {
       selected: (v: boolean) => (v ? { 'data-selected': '' } : null),

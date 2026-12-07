@@ -2309,6 +2309,43 @@ describe('Menu', () => {
       expect(screen.getByRole('menuitem', { name: 'Edit' })).toHaveAttribute('data-active', '');
     });
 
+    it('points aria-activedescendant at the id a render element gives the highlighted item', async () => {
+      const user = userEvent.setup();
+      render(
+        <Menu.Root
+          items={actions}
+          itemToStringLabel={action => action}
+        >
+          <Menu.Trigger>Actions</Menu.Trigger>
+          <Menu.Positioner>
+            <Menu.Popup>
+              <Menu.Input aria-label='Filter actions' />
+              <Menu.List>
+                <Menu.Collection>
+                  {(action: string) => (
+                    <Menu.Item
+                      key={action}
+                      label={action}
+                      render={<button id={`custom-${action.length}`} />}
+                    >
+                      {action}
+                    </Menu.Item>
+                  )}
+                </Menu.Collection>
+              </Menu.List>
+            </Menu.Popup>
+          </Menu.Positioner>
+        </Menu.Root>,
+      );
+      await openWithKeyboard(user);
+
+      await user.keyboard('{ArrowDown}');
+
+      const active = screen.getAllByRole('menuitem').find(item => item.hasAttribute('data-active'));
+      expect(active?.id).toMatch(/^custom-/);
+      expect(input()).toHaveAttribute('aria-activedescendant', active?.id);
+    });
+
     it('highlights nothing when reopened by a click after a query was cleared on close', async () => {
       const user = userEvent.setup();
       render(<FilteredMenu />);

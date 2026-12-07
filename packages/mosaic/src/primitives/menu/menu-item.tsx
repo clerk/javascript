@@ -1,7 +1,7 @@
 'use client';
 
 import { useFloatingTree } from '@floating-ui/react';
-import React, { useId, useLayoutEffect } from 'react';
+import React, { useId, useLayoutEffect, useRef } from 'react';
 
 import { type ComponentProps, type DefaultProps, mergeProps, useRender } from '../utils';
 import { withInteractionOrigin } from '../utils/interaction-origin';
@@ -19,6 +19,7 @@ export const MenuItem = React.forwardRef<HTMLButtonElement, MenuItemProps>(funct
   const { nodeId, activeIndex, getItemProps, refs, hasInput, focusInput, setActiveItemId } = useMenuContext();
   const generatedId = useId();
   const id = idProp ?? generatedId;
+  const nodeRef = useRef<HTMLButtonElement | null>(null);
   // When disabled, omit the consumer onClick entirely so mergeProps doesn't chain it.
   // When not disabled, add it back only if it's a function (avoids spreading onClick: undefined
   // which would overwrite the internal getItemProps handler via mergeProps). It runs with the
@@ -40,7 +41,7 @@ export const MenuItem = React.forwardRef<HTMLButtonElement, MenuItemProps>(funct
     if (!isActive) {
       return;
     }
-    setActiveItemId(id);
+    setActiveItemId(nodeRef.current?.id ?? id);
     return () => setActiveItemId(null);
   }, [isActive, id, setActiveItemId]);
 
@@ -81,7 +82,7 @@ export const MenuItem = React.forwardRef<HTMLButtonElement, MenuItemProps>(funct
   return useRender({
     defaultTagName: 'button',
     render,
-    ref: [item.ref, ref],
+    ref: [item.ref, nodeRef, ref],
     state,
     stateAttributesMapping: {
       active: (v: boolean) => (v ? { 'data-active': '' } : null),

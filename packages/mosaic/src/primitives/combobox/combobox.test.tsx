@@ -677,6 +677,41 @@ describe('Combobox', () => {
       expect(input).toHaveAttribute('aria-activedescendant', screen.getByRole('option', { name: 'Settings' }).id);
     });
 
+    it('points aria-activedescendant at the id a render element gives the highlighted option', async () => {
+      const user = userEvent.setup();
+      const drinks = ['Apple', 'Tea'];
+      render(
+        <Combobox.Root
+          items={drinks}
+          itemToStringLabel={drink => drink}
+        >
+          <Combobox.Input aria-label='Drink' />
+          <Combobox.Positioner>
+            <Combobox.Popup>
+              <Combobox.Collection>
+                {(drink: string) => (
+                  <Combobox.Item
+                    key={drink}
+                    value={drink}
+                    label={drink}
+                    render={<div id={`custom-${drink}`} />}
+                  >
+                    {drink}
+                  </Combobox.Item>
+                )}
+              </Combobox.Collection>
+            </Combobox.Popup>
+          </Combobox.Positioner>
+        </Combobox.Root>,
+      );
+
+      const input = screen.getByRole('combobox', { name: 'Drink' });
+      await user.type(input, 'te');
+
+      expect(screen.getByRole('option', { name: 'Tea' })).toHaveAttribute('data-active');
+      expect(input).toHaveAttribute('aria-activedescendant', 'custom-Tea');
+    });
+
     it('discards unmatched text when there is no selection', async () => {
       const user = userEvent.setup();
       const onValueChange = vi.fn();
