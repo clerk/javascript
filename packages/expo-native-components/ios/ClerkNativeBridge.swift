@@ -1033,7 +1033,9 @@ final class ClerkReactContentContainerView: UIView {
   }
 
   func setContentView(_ view: UIView) {
-    if contentView !== view {
+    if contentView === view {
+      guard !isShownByAnotherContainer else { return }
+    } else {
       if ownsContent {
         contentView?.removeFromSuperview()
       }
@@ -1042,6 +1044,11 @@ final class ClerkReactContentContainerView: UIView {
     if window != nil || view.window == nil {
       claimContent()
     }
+  }
+
+  private var isShownByAnotherContainer: Bool {
+    guard let contentView, contentView.superview !== self else { return false }
+    return contentView.superview is ClerkReactContentContainerView && contentView.window != nil
   }
 
   override func didMoveToWindow() {

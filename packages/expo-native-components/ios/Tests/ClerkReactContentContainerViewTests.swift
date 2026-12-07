@@ -32,6 +32,21 @@ final class ClerkReactContentContainerViewTests: XCTestCase {
   }
 
   @MainActor
+  func testUpdatingAnOnScreenContainerKeepsContentWithTheNewerOnScreenOwner() {
+    let content = UIView()
+    let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 400, height: 800))
+    let first = ClerkReactContentContainerView(contentView: content)
+    window.addSubview(first)
+    let second = ClerkReactContentContainerView(contentView: content)
+    window.addSubview(second)
+
+    first.setContentView(content)
+
+    XCTAssertTrue(second.ownsContent)
+    XCTAssertFalse(first.ownsContent)
+  }
+
+  @MainActor
   func testContainerLeavingScreenHandsContentToAnotherOnScreen() {
     let content = UIView()
     let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 400, height: 800))
