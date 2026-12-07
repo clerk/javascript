@@ -32,7 +32,7 @@ import { Icon } from '../icon';
 import type { InputProps } from '../input';
 import { InputGroup } from '../input-group';
 import { scrollAreaRoot, scrollAreaViewport } from '../scroll-area';
-import { tableStateMarker } from './table.markers.stylex';
+import { tableEmptyMarker, tableStateMarker } from './table.markers.stylex';
 import { aligns, columnWidth, layouts, sortIcons, stickySides, styles, tableMinWidth } from './table.styles';
 
 export type { TableSelectionMode, TableSort } from '../../primitives/table';
@@ -257,7 +257,12 @@ function BodyImpl<Item>(
       renderEmptyState={
         renderEmptyState
           ? () => (
-              <div {...mergeStyleProps(themeProps('table-empty'), stylex.props(reset.base, styles.empty))}>
+              <div
+                {...mergeStyleProps(
+                  themeProps('table-empty'),
+                  stylex.props(reset.base, styles.empty, tableEmptyMarker),
+                )}
+              >
                 {renderEmptyState()}
               </div>
             )

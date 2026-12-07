@@ -11,7 +11,7 @@ import {
   space,
   typeScaleVars,
 } from '../../tokens.stylex';
-import { tableStateMarker } from './table.markers.stylex';
+import { tableEmptyMarker, tableStateMarker } from './table.markers.stylex';
 
 const surface = 'var(--_cl-table-surface)';
 const tint = 'var(--_cl-table-row-tint)';
@@ -41,6 +41,9 @@ export const styles = stylex.create({
   viewport: {
     '--_cl-scroll-area-fade-end': { default: null, ':has([data-sticky="end"])': '0px' },
     '--_cl-scroll-area-fade-start': { default: null, ':has([data-sticky="start"])': '0px' },
+    // The empty state measures the visible width against this container, so only an empty table pays for inline-size containment.
+    // eslint-disable-next-line @stylexjs/no-lookahead-selectors -- every browser this package builds for supports `:has()`; an older one centers the empty state across the full table width.
+    containerType: { default: null, [stylex.when.descendant(':where(*)', tableEmptyMarker)]: 'inline-size' },
     overscrollBehaviorX: 'none',
   },
   table: {
@@ -142,8 +145,13 @@ export const styles = stylex.create({
     outlineOffset: { default: null, ':focus-visible': `calc(-1 * ${focusVars['--cl-focus-outline-width']})` },
     zIndex: { default: null, ':focus-visible': 2 },
   },
+  // A `minWidth` table is wider than a narrow viewport. Capping the empty state at the viewport's width and pinning it to the
+  // start edge centers it in the visible area instead of across the scrolled width.
   empty: {
+    insetInlineStart: 0,
+    position: 'sticky',
     textAlign: 'center',
+    maxWidth: '100cqi',
   },
   expandButton: {
     borderRadius: radiusVars['--cl-radius-sm'],
