@@ -648,7 +648,7 @@ export function useSignUpController(
   const activityError = activitySnapshot.context.error ? errorText(activitySnapshot.context.error) : undefined;
   const finalizeError = activitySnapshot.value === 'failed' ? activityError : undefined;
   const arrivalError = activitySnapshot.value === 'arrivalFailed' ? activityError : undefined;
-  const screenError = activityError ?? actions.error;
+  const screenError = finalizeError ?? arrivalError ?? actions.error;
   const details = useSignUpDetailsController(model.details, {
     purpose: correctedRoute === 'continue' ? 'continue' : 'start',
     isBusy: actions.isPending || isHeld || isLoading,
@@ -679,6 +679,9 @@ export function useSignUpController(
     }
     if (left === 'start') {
       details.leaveChannel();
+      if (activitySnapshot.value === 'arrivalFailed') {
+        sendActivity({ type: 'DISMISS' });
+      }
     }
     if (!isHolding && (left === 'start' || left === 'continue')) {
       details.clearPassword();
