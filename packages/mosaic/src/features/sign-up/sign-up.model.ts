@@ -66,6 +66,7 @@ import type { SignUpReturnRoute, signUpRoutes, SignUpTaskKey } from './sign-up.r
 import type { SignUpFieldName, SignUpFields, SignUpLegalConsent } from './sign-up.types';
 import type { SignUpArrival } from './sign-up.utils';
 import {
+  completeReturnOnce,
   continueCanSatisfy,
   continueFields,
   missesEitherIdentifier,
@@ -775,38 +776,39 @@ export function useSignUpModel({
         return undefined;
       },
       listEnterpriseConnections,
-      completeReturn: async () => {
-        const returned = next(signUp, 'return');
-        if (returned.type === 'protect') {
-          return returned;
-        }
-        if (signUp.isTransferable) {
-          await run(() => signIn.create({ transfer: true }));
-          return completedSignIn(signIn, 'return');
-        }
-        const existingSession = signUp.existingSession?.sessionId;
-        if (existingSession) {
-          return { type: 'signed_in', from: 'return', session: existingSession };
-        }
-        const failure = signUp.verifications.externalAccount.error;
-        if (failure) {
-          forgetTicket();
-          await run(() => signUp.reset());
-          const blocked = blockedBy(failure);
-          if (blocked) {
-            return { type: 'blocked', details: blocked };
+      completeReturn: () =>
+        completeReturnOnce(clerk, async () => {
+          const returned = next(signUp, 'return');
+          if (returned.type === 'protect') {
+            return returned;
           }
-          throw new SaveError({
-            global: SHOWN_RETURN_ERRORS.includes(failure.code)
-              ? { code: failure.code, message: failure.longMessage || failure.message }
-              : UNEXPECTED_ERROR,
-          });
-        }
-        if (returned.type === 'start' && session?.currentTask && !taskInFlow(session.currentTask)) {
-          return { type: 'signed_in', from: 'return', session: session.id };
-        }
-        return returned.type === 'enterprise_sso' ? listEnterpriseConnections() : returned;
-      },
+          if (signUp.isTransferable) {
+            await run(() => signIn.create({ transfer: true }));
+            return completedSignIn(signIn, 'return');
+          }
+          const existingSession = signUp.existingSession?.sessionId;
+          if (existingSession) {
+            return { type: 'signed_in', from: 'return', session: existingSession };
+          }
+          const failure = signUp.verifications.externalAccount.error;
+          if (failure) {
+            forgetTicket();
+            await run(() => signUp.reset());
+            const blocked = blockedBy(failure);
+            if (blocked) {
+              return { type: 'blocked', details: blocked };
+            }
+            throw new SaveError({
+              global: SHOWN_RETURN_ERRORS.includes(failure.code)
+                ? { code: failure.code, message: failure.longMessage || failure.message }
+                : UNEXPECTED_ERROR,
+            });
+          }
+          if (returned.type === 'start' && session?.currentTask && !taskInFlow(session.currentTask)) {
+            return { type: 'signed_in', from: 'return', session: session.id };
+          }
+          return returned.type === 'enterprise_sso' ? listEnterpriseConnections() : returned;
+        }),
       completeEmailLink,
       finalize: async created => {
         forgetTicket();
