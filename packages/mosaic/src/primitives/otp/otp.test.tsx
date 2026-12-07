@@ -1,10 +1,9 @@
-import { cleanup, render, screen } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import { cleanup, screen } from '@testing-library/react';
 import { createRef, useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { click, expectAccessible, paste, press, query, render, type } from '../../__tests__/testing';
 import { DirectionProvider } from '../direction-provider';
-import { axe } from '../test-utils/axe';
 import { Otp } from './index';
 
 afterEach(() => cleanup());
@@ -44,29 +43,27 @@ function inputs() {
 
 describe('Otp', () => {
   describe('slot attributes', () => {
-    it('renders the root and one input per slot', () => {
-      render(<Harness length={4} />);
+    it('renders the root and one input per slot', async () => {
+      await render(<Harness length={4} />);
       expect(document.querySelector('[data-testid="otp-root"]')).toBeInTheDocument();
       expect(inputs()).toHaveLength(4);
     });
 
     it('marks the root empty until a character is entered, then complete when full', async () => {
-      const user = userEvent.setup();
-      render(<Harness length={2} />);
+      await render(<Harness length={2} />);
       const root = document.querySelector('[data-testid="otp-root"]');
       expect(root).toHaveAttribute('data-empty', '');
 
-      await user.type(inputs()[0], '1');
+      await type('1', inputs()[0]);
       expect(root).not.toHaveAttribute('data-empty');
       expect(root).not.toHaveAttribute('data-complete');
 
-      await user.type(inputs()[1], '2');
+      await type('2', inputs()[1]);
       expect(root).toHaveAttribute('data-complete', '');
     });
 
     it('marks a filled input and the active input', async () => {
-      const user = userEvent.setup();
-      render(
+      await render(
         <Harness
           length={3}
           defaultValue='1'
@@ -75,18 +72,17 @@ describe('Otp', () => {
       expect(inputs()[0]).toHaveAttribute('data-filled', '');
       expect(inputs()[1]).not.toHaveAttribute('data-filled');
 
-      await user.click(inputs()[1]);
+      await click(inputs()[1]);
       expect(inputs()[1]).toHaveAttribute('data-active', '');
     });
   });
 
   describe('typing', () => {
     it('fills slots left to right and advances focus', async () => {
-      const user = userEvent.setup();
-      render(<Harness length={4} />);
+      await render(<Harness length={4} />);
 
-      await user.click(inputs()[0]);
-      await user.keyboard('12');
+      await click(inputs()[0]);
+      await type('12');
 
       expect(inputs()[0]).toHaveValue('1');
       expect(inputs()[1]).toHaveValue('2');
@@ -94,25 +90,23 @@ describe('Otp', () => {
     });
 
     it('reports each change through onValueChange', async () => {
-      const user = userEvent.setup();
       const onValueChange = vi.fn();
-      render(
+      await render(
         <Harness
           length={4}
           onValueChange={onValueChange}
         />,
       );
 
-      await user.click(inputs()[0]);
-      await user.keyboard('12');
+      await click(inputs()[0]);
+      await type('12');
 
       expect(onValueChange).toHaveBeenLastCalledWith('12');
     });
 
     it('rejects characters outside the pattern', async () => {
-      const user = userEvent.setup();
       const onValueChange = vi.fn();
-      render(
+      await render(
         <Harness
           length={4}
           pattern='numeric'
@@ -120,8 +114,8 @@ describe('Otp', () => {
         />,
       );
 
-      await user.click(inputs()[0]);
-      await user.keyboard('a');
+      await click(inputs()[0]);
+      await press('a');
 
       expect(inputs()[0]).toHaveValue('');
       expect(onValueChange).not.toHaveBeenCalled();
@@ -130,51 +124,48 @@ describe('Otp', () => {
 
   describe('keyboard navigation', () => {
     it('deletes the current character on Backspace and moves back when empty', async () => {
-      const user = userEvent.setup();
-      render(
+      await render(
         <Harness
           length={4}
           defaultValue='12'
         />,
       );
 
-      await user.click(inputs()[2]);
-      await user.keyboard('{Backspace}'); // slot 2 empty -> removes slot 1, focus slot 1
+      await click(inputs()[2]);
+      await press.Backspace(); // slot 2 empty -> removes slot 1, focus slot 1
       expect(inputs()[1]).toHaveValue('');
       expect(inputs()[0]).toHaveValue('1');
       expect(inputs()[1]).toHaveFocus();
 
-      await user.keyboard('{Backspace}'); // slot 1 empty -> removes slot 0, focus slot 0
+      await press.Backspace(); // slot 1 empty -> removes slot 0, focus slot 0
       expect(inputs()[0]).toHaveValue('');
       expect(inputs()[0]).toHaveFocus();
     });
 
     it('moves focus with arrow keys', async () => {
-      const user = userEvent.setup();
-      render(
+      await render(
         <Harness
           length={4}
           defaultValue='1234'
         />,
       );
 
-      await user.click(inputs()[0]);
-      await user.keyboard('{ArrowRight}');
+      await click(inputs()[0]);
+      await press.ArrowRight();
       expect(inputs()[1]).toHaveFocus();
 
-      await user.keyboard('{ArrowLeft}');
+      await press.ArrowLeft();
       expect(inputs()[0]).toHaveFocus();
 
-      await user.keyboard('{End}');
+      await press.End();
       expect(inputs()[3]).toHaveFocus();
 
-      await user.keyboard('{Home}');
+      await press.Home();
       expect(inputs()[0]).toHaveFocus();
     });
 
     it('does not let focus skip past the first empty slot', async () => {
-      const user = userEvent.setup();
-      render(
+      await render(
         <Harness
           length={4}
           defaultValue='12'
@@ -182,67 +173,63 @@ describe('Otp', () => {
       );
 
       // Clicking an empty slot beyond the first empty one snaps to slot 2.
-      await user.click(inputs()[3]);
+      await click(inputs()[3]);
       expect(inputs()[2]).toHaveFocus();
 
       // Arrowing right from the first empty slot stays put.
-      await user.keyboard('{ArrowRight}');
+      await press.ArrowRight();
       expect(inputs()[2]).toHaveFocus();
     });
 
     it('treats ArrowUp/ArrowDown as first / last-entered slot', async () => {
-      const user = userEvent.setup();
-      render(
+      await render(
         <Harness
           length={4}
           defaultValue='12'
         />,
       );
 
-      await user.click(inputs()[0]);
-      await user.keyboard('{ArrowDown}'); // last-entered = first empty slot (index 2)
+      await click(inputs()[0]);
+      await press.ArrowDown(); // last-entered = first empty slot (index 2)
       expect(inputs()[2]).toHaveFocus();
 
-      await user.keyboard('{ArrowUp}'); // first slot
+      await press.ArrowUp(); // first slot
       expect(inputs()[0]).toHaveFocus();
     });
 
     it('jumps to the boundaries with Ctrl/Cmd + arrow keys', async () => {
-      const user = userEvent.setup();
-      render(
+      await render(
         <Harness
           length={4}
           defaultValue='123'
         />,
       );
 
-      await user.click(inputs()[0]);
-      await user.keyboard('{Control>}{ArrowRight}{/Control}'); // last-entered (index 3)
+      await click(inputs()[0]);
+      await press.ArrowRight({ ctrlKey: true }); // last-entered (index 3)
       expect(inputs()[3]).toHaveFocus();
 
-      await user.keyboard('{Control>}{ArrowLeft}{/Control}'); // first
+      await press.ArrowLeft({ ctrlKey: true }); // first
       expect(inputs()[0]).toHaveFocus();
     });
 
     it('clears the whole value with Ctrl/Cmd + Backspace', async () => {
-      const user = userEvent.setup();
-      render(
+      await render(
         <Harness
           length={4}
           defaultValue='1234'
         />,
       );
 
-      await user.click(inputs()[2]);
-      await user.keyboard('{Control>}{Backspace}{/Control}');
+      await click(inputs()[2]);
+      await press.Backspace({ ctrlKey: true });
 
       expect(inputs().map(i => i.value)).toEqual(['', '', '', '']);
       expect(inputs()[0]).toHaveFocus();
     });
 
     it('swaps ArrowLeft/ArrowRight in RTL', async () => {
-      const user = userEvent.setup();
-      render(
+      await render(
         <DirectionProvider direction='rtl'>
           <Harness
             length={4}
@@ -251,17 +238,16 @@ describe('Otp', () => {
         </DirectionProvider>,
       );
 
-      await user.click(inputs()[1]);
-      await user.keyboard('{ArrowLeft}'); // rtl: next slot
+      await click(inputs()[1]);
+      await press.ArrowLeft(); // rtl: next slot
       expect(inputs()[2]).toHaveFocus();
 
-      await user.keyboard('{ArrowRight}'); // rtl: previous slot
+      await press.ArrowRight(); // rtl: previous slot
       expect(inputs()[1]).toHaveFocus();
     });
 
     it('swaps Ctrl/Cmd + arrows in RTL', async () => {
-      const user = userEvent.setup();
-      render(
+      await render(
         <DirectionProvider direction='rtl'>
           <Harness
             length={4}
@@ -270,83 +256,78 @@ describe('Otp', () => {
         </DirectionProvider>,
       );
 
-      await user.click(inputs()[1]);
-      await user.keyboard('{Control>}{ArrowLeft}{/Control}'); // rtl: last-entered (index 3)
+      await click(inputs()[1]);
+      await press.ArrowLeft({ ctrlKey: true }); // rtl: last-entered (index 3)
       expect(inputs()[3]).toHaveFocus();
 
-      await user.keyboard('{Control>}{ArrowRight}{/Control}'); // rtl: first
+      await press.ArrowRight({ ctrlKey: true }); // rtl: first
       expect(inputs()[0]).toHaveFocus();
     });
   });
 
   describe('clicking', () => {
     it('focuses the first input when the field is empty', async () => {
-      const user = userEvent.setup();
-      render(<Harness length={4} />);
+      await render(<Harness length={4} />);
 
-      await user.click(inputs()[2]);
+      await click(inputs()[2]);
       expect(inputs()[0]).toHaveFocus();
     });
 
     it('focuses the clicked slot when the field is filled', async () => {
-      const user = userEvent.setup();
-      render(
+      await render(
         <Harness
           length={4}
           defaultValue='1234'
         />,
       );
 
-      await user.click(inputs()[2]);
+      await click(inputs()[2]);
       expect(inputs()[2]).toHaveFocus();
     });
   });
 
   describe('re-typing the same character', () => {
     it('advances focus even though the value is unchanged', async () => {
-      const user = userEvent.setup();
-      render(
+      await render(
         <Harness
           length={4}
           defaultValue='12'
         />,
       );
 
-      await user.click(inputs()[0]); // selects the "1"
-      await user.keyboard('1'); // same character
+      await click(inputs()[0]); // selects the "1"
+      await press('1'); // same character
       expect(inputs()[1]).toHaveFocus();
     });
   });
 
   describe('paste', () => {
     it('distributes a pasted code across the slots', async () => {
-      const user = userEvent.setup();
       const onComplete = vi.fn();
-      render(
+      await render(
         <Harness
           length={4}
           onComplete={onComplete}
         />,
       );
 
-      await user.click(inputs()[0]);
-      await user.paste('1234');
+      await click(inputs()[0]);
+      await paste('1234');
 
       expect(inputs().map(i => i.value)).toEqual(['1', '2', '3', '4']);
       expect(onComplete).toHaveBeenCalledWith('1234');
     });
 
     it('strips disallowed characters from a paste', async () => {
-      const user = userEvent.setup();
-      render(
+      await render(
         <Harness
           length={4}
           pattern='numeric'
         />,
       );
 
-      await user.click(inputs()[0]);
-      await user.paste('1-2-3-4');
+      await click(inputs()[0]);
+      await paste('1-2-3-4');
 
       expect(inputs().map(i => i.value)).toEqual(['1', '2', '3', '4']);
     });
@@ -354,27 +335,25 @@ describe('Otp', () => {
 
   describe('onComplete', () => {
     it('fires once when the final character is typed', async () => {
-      const user = userEvent.setup();
       const onComplete = vi.fn();
-      render(
+      await render(
         <Harness
           length={2}
           onComplete={onComplete}
         />,
       );
 
-      await user.click(inputs()[0]);
-      await user.keyboard('1');
+      await click(inputs()[0]);
+      await press('1');
       expect(onComplete).not.toHaveBeenCalled();
 
-      await user.keyboard('2');
+      await press('2');
       expect(onComplete).toHaveBeenCalledExactlyOnceWith('12');
     });
   });
 
   describe('controlled', () => {
     it('reflects an externally controlled value', async () => {
-      const user = userEvent.setup();
       function Controlled() {
         const [value, setValue] = useState('');
         return (
@@ -387,10 +366,10 @@ describe('Otp', () => {
           </Otp.Root>
         );
       }
-      render(<Controlled />);
+      await render(<Controlled />);
 
-      await user.click(inputs()[0]);
-      await user.keyboard('99');
+      await click(inputs()[0]);
+      await type('99');
       expect(inputs()[0]).toHaveValue('9');
       expect(inputs()[1]).toHaveValue('9');
     });
@@ -398,9 +377,8 @@ describe('Otp', () => {
 
   describe('disabled', () => {
     it('disables every input and ignores typing', async () => {
-      const user = userEvent.setup();
       const onValueChange = vi.fn();
-      render(
+      await render(
         <Harness
           length={4}
           disabled
@@ -413,14 +391,14 @@ describe('Otp', () => {
       }
       expect(document.querySelector('[data-testid="otp-root"]')).toHaveAttribute('data-disabled', '');
 
-      await user.type(inputs()[0], '1');
+      await type('1', inputs()[0]);
       expect(onValueChange).not.toHaveBeenCalled();
     });
   });
 
   describe('form integration', () => {
-    it('submits the value through a hidden named input', () => {
-      render(
+    it('submits the value through a hidden named input', async () => {
+      await render(
         <Harness
           length={4}
           name='code'
@@ -432,15 +410,14 @@ describe('Otp', () => {
       expect(hidden).toHaveValue('1234');
     });
 
-    it('omits the hidden input when no name is given', () => {
-      render(<Harness length={4} />);
+    it('omits the hidden input when no name is given', async () => {
+      await render(<Harness length={4} />);
       expect(document.querySelector('input[aria-hidden="true"]')).not.toBeInTheDocument();
     });
   });
 
   describe('useOtp', () => {
     it('exposes slots and a clear action', async () => {
-      const user = userEvent.setup();
       function WithClear() {
         const { clear, complete } = Otp.useOtp();
         return (
@@ -456,7 +433,7 @@ describe('Otp', () => {
           </>
         );
       }
-      render(
+      await render(
         <Otp.Root
           length={2}
           defaultValue='12'
@@ -464,26 +441,26 @@ describe('Otp', () => {
           <WithClear />
         </Otp.Root>,
       );
-      expect(screen.getByText('done')).toBeInTheDocument();
+      expect(query.text('done')).toBeInTheDocument();
 
-      await user.click(screen.getByRole('button', { name: 'Clear' }));
+      await click(query.button('Clear'));
       expect(inputs().map(i => i.value)).toEqual(['', '']);
-      expect(screen.queryByText('done')).not.toBeInTheDocument();
+      expect(query.text.maybe('done')).toBeNull();
     });
 
-    it('throws when used outside <Otp.Root>', () => {
+    it('throws when used outside <Otp.Root>', async () => {
       function Orphan() {
         Otp.useOtp();
         return null;
       }
       vi.spyOn(console, 'error').mockImplementation(() => {});
-      expect(() => render(<Orphan />)).toThrow(/within <Otp.Root>/);
+      await expect(render(<Orphan />)).rejects.toThrow(/within <Otp.Root>/);
     });
   });
 
   describe('render prop', () => {
-    it('lets a slot render a custom element', () => {
-      render(
+    it('lets a slot render a custom element', async () => {
+      await render(
         <Otp.Root length={1}>
           <Otp.Input
             index={0}
@@ -502,9 +479,9 @@ describe('Otp', () => {
   });
 
   describe('ref forwarding', () => {
-    it('populates a consumer ref with the underlying input element', () => {
+    it('populates a consumer ref with the underlying input element', async () => {
       const ref = { current: null as HTMLInputElement | null };
-      render(
+      await render(
         <Otp.Root length={1}>
           <Otp.Input
             index={0}
@@ -518,8 +495,8 @@ describe('Otp', () => {
   });
 
   describe('form validation', () => {
-    it('marks every slot required so a partial code fails validation', () => {
-      render(
+    it('marks every slot required so a partial code fails validation', async () => {
+      await render(
         <Harness
           required
           name='code'
@@ -531,13 +508,13 @@ describe('Otp', () => {
       expect(inputs()[0].checkValidity()).toBe(true);
     });
 
-    it('does not require slots by default', () => {
-      render(<Harness />);
+    it('does not require slots by default', async () => {
+      await render(<Harness />);
       expect(inputs().some(input => input.required)).toBe(false);
     });
 
-    it('disables the hidden input so a disabled field submits nothing', () => {
-      render(
+    it('disables the hidden input so a disabled field submits nothing', async () => {
+      await render(
         <Harness
           disabled
           name='code'
@@ -552,8 +529,8 @@ describe('Otp', () => {
       expect(Array.from(new FormData(form).keys())).toEqual([]);
     });
 
-    it('submits the hidden input when enabled', () => {
-      render(
+    it('submits the hidden input when enabled', async () => {
+      await render(
         <Harness
           name='code'
           defaultValue='1234'
@@ -569,31 +546,31 @@ describe('Otp', () => {
   });
 
   describe('labelling', () => {
-    it('puts the root id on the first slot and derives the rest from it', () => {
-      render(<Harness id='code' />);
+    it('puts the root id on the first slot and derives the rest from it', async () => {
+      await render(<Harness id='code' />);
       expect(inputs().map(input => input.id)).toEqual(['code', 'code-2', 'code-3', 'code-4']);
       expect(document.querySelector('[data-testid="otp-root"]')).not.toHaveAttribute('id');
     });
 
-    it('generates slot ids when no id is given', () => {
-      render(<Harness />);
+    it('generates slot ids when no id is given', async () => {
+      await render(<Harness />);
       expect(inputs().every(input => input.id !== '')).toBe(true);
       expect(new Set(inputs().map(input => input.id)).size).toBe(4);
     });
 
-    it('names the first slot after a native label targeting it', () => {
-      render(
+    it('names the first slot after a native label targeting it', async () => {
+      await render(
         <>
           <label htmlFor='code'>Verification code</label>
           <Harness id='code' />
         </>,
       );
       expect(inputs()[0]).not.toHaveAttribute('aria-label');
-      expect(screen.getByLabelText('Verification code')).toBe(inputs()[0]);
+      expect(query.labeled('Verification code')).toBe(inputs()[0]);
     });
 
-    it('passes the root aria-labelledby down to the first slot', () => {
-      render(
+    it('passes the root aria-labelledby down to the first slot', async () => {
+      await render(
         <>
           <span id='code-label'>Verification code</span>
           <Harness aria-labelledby='code-label' />
@@ -603,13 +580,13 @@ describe('Otp', () => {
       expect(inputs()[0]).not.toHaveAttribute('aria-label');
     });
 
-    it('passes the root aria-label down to the first slot', () => {
-      render(<Harness aria-label='Verification code' />);
+    it('passes the root aria-label down to the first slot', async () => {
+      await render(<Harness aria-label='Verification code' />);
       expect(inputs()[0]).toHaveAttribute('aria-label', 'Verification code');
     });
 
-    it('labels the remaining slots positionally', () => {
-      render(<Harness aria-label='Verification code' />);
+    it('labels the remaining slots positionally', async () => {
+      await render(<Harness aria-label='Verification code' />);
       expect(
         inputs()
           .slice(1)
@@ -620,7 +597,7 @@ describe('Otp', () => {
 
   describe('accessibility', () => {
     it('has no axe violations', async () => {
-      const { container } = render(
+      const { container } = await render(
         <Otp.Root
           length={4}
           aria-label='One-time code'
@@ -628,13 +605,13 @@ describe('Otp', () => {
           <Slots />
         </Otp.Root>,
       );
-      expect(await axe(container)).toHaveNoViolations();
+      await expectAccessible(container);
     });
   });
 
-  it('forwards a ref to the root', () => {
+  it('forwards a ref to the root', async () => {
     const ref = createRef<HTMLDivElement>();
-    render(
+    await render(
       <Otp.Root
         length={4}
         ref={ref}
@@ -642,6 +619,6 @@ describe('Otp', () => {
         <Slots />
       </Otp.Root>,
     );
-    expect(ref.current).toBe(screen.getByRole('group'));
+    expect(ref.current).toBe(query.group());
   });
 });

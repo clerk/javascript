@@ -1,11 +1,10 @@
-import { act, cleanup, render, screen } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import { act, cleanup, screen } from '@testing-library/react';
 import React from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { click, expectAccessible, focus, press, query, render } from '../../__tests__/testing';
 import { Menu } from '../menu';
 import { Popover } from '../popover';
-import { axe } from '../test-utils/axe';
 import { useDialogContext } from './dialog-context';
 import { Dialog } from './index';
 
@@ -14,7 +13,7 @@ afterEach(() => cleanup());
 // Headless parts carry no slot identity — that is applied by the styled (mosaic) layer.
 // Tests locate the surface-only parts (backdrop, viewport, trigger) via `data-testid` and
 // everything else via its accessible role or text.
-function renderDialog(props: Partial<React.ComponentProps<typeof Dialog.Root>> = {}) {
+async function renderDialog(props: Partial<React.ComponentProps<typeof Dialog.Root>> = {}) {
   return render(
     <Dialog.Root {...props}>
       <Dialog.Trigger data-testid='dialog-trigger'>Open dialog</Dialog.Trigger>
@@ -34,44 +33,40 @@ function renderDialog(props: Partial<React.ComponentProps<typeof Dialog.Root>> =
 describe('Dialog', () => {
   describe('open/close', () => {
     it('opens on trigger click', async () => {
-      const user = userEvent.setup();
-      renderDialog();
+      await renderDialog();
 
-      const trigger = screen.getByRole('button', { name: 'Open dialog' });
-      await user.click(trigger);
+      const trigger = query.button('Open dialog');
+      await click(trigger);
 
       expect(trigger).toHaveAttribute('data-open', '');
-      expect(screen.getByRole('dialog')).toBeInTheDocument();
+      expect(query.dialog()).toBeInTheDocument();
     });
 
     it('closes on Escape', async () => {
-      const user = userEvent.setup();
-      renderDialog({ defaultOpen: true });
+      await renderDialog({ defaultOpen: true });
 
-      await user.keyboard('{Escape}');
+      await press.Escape();
 
-      const trigger = screen.getByRole('button', { name: 'Open dialog' });
+      const trigger = query.button('Open dialog');
       expect(trigger).toHaveAttribute('data-closed', '');
     });
 
     it('closes via Close button', async () => {
-      const user = userEvent.setup();
-      renderDialog({ defaultOpen: true });
+      await renderDialog({ defaultOpen: true });
 
-      const closeBtn = screen.getByRole('button', { name: 'Close' });
-      await user.click(closeBtn);
+      const closeBtn = query.button('Close');
+      await click(closeBtn);
 
-      const trigger = screen.getByRole('button', { name: 'Open dialog' });
+      const trigger = query.button('Open dialog');
       expect(trigger).toHaveAttribute('data-closed', '');
     });
 
     it('calls onOpenChange with details naming the trigger', async () => {
       const onOpenChange = vi.fn();
-      const user = userEvent.setup();
-      renderDialog({ onOpenChange });
+      await renderDialog({ onOpenChange });
 
-      const trigger = screen.getByRole('button', { name: 'Open dialog' });
-      await user.click(trigger);
+      const trigger = query.button('Open dialog');
+      await click(trigger);
 
       expect(onOpenChange).toHaveBeenCalledWith(
         true,
@@ -81,119 +76,112 @@ describe('Dialog', () => {
 
     it('calls onOpenChange with a null trigger on dismissal', async () => {
       const onOpenChange = vi.fn();
-      const user = userEvent.setup();
-      renderDialog({ defaultOpen: true, onOpenChange });
+      await renderDialog({ defaultOpen: true, onOpenChange });
 
-      await user.keyboard('{Escape}');
+      await press.Escape();
 
       expect(onOpenChange).toHaveBeenCalledWith(false, expect.objectContaining({ trigger: null, triggerId: null }));
     });
   });
 
   describe('controlled open', () => {
-    it('respects controlled open prop', () => {
-      renderDialog({ open: true });
+    it('respects controlled open prop', async () => {
+      await renderDialog({ open: true });
 
-      expect(screen.getByRole('dialog')).toBeInTheDocument();
+      expect(query.dialog()).toBeInTheDocument();
     });
 
     it('does not open when controlled open is false', async () => {
-      const user = userEvent.setup();
-      renderDialog({ open: false });
+      await renderDialog({ open: false });
 
-      await user.click(screen.getByRole('button', { name: 'Open dialog' }));
+      await click(query.button('Open dialog'));
 
-      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      expect(query.dialog.maybe()).toBeNull();
     });
   });
 
   describe('ARIA attributes', () => {
-    it('popup has aria-labelledby linked to title', () => {
-      renderDialog({ defaultOpen: true });
+    it('popup has aria-labelledby linked to title', async () => {
+      await renderDialog({ defaultOpen: true });
 
-      const title = screen.getByText('Dialog Title');
-      const popup = screen.getByRole('dialog');
+      const title = query.text('Dialog Title');
+      const popup = query.dialog();
 
       expect(title).toHaveAttribute('id');
       expect(popup).toHaveAttribute('aria-labelledby', title.getAttribute('id'));
     });
 
-    it('popup has aria-describedby linked to description', () => {
-      renderDialog({ defaultOpen: true });
+    it('popup has aria-describedby linked to description', async () => {
+      await renderDialog({ defaultOpen: true });
 
-      const desc = screen.getByText('Some dialog description');
-      const popup = screen.getByRole('dialog');
+      const desc = query.text('Some dialog description');
+      const popup = query.dialog();
 
       expect(desc).toHaveAttribute('id');
       expect(popup).toHaveAttribute('aria-describedby', desc.getAttribute('id'));
     });
 
-    it('popup has role=dialog', () => {
-      renderDialog({ defaultOpen: true });
+    it('popup has role=dialog', async () => {
+      await renderDialog({ defaultOpen: true });
 
-      expect(screen.getByRole('dialog')).toBeInTheDocument();
+      expect(query.dialog()).toBeInTheDocument();
     });
   });
 
   describe('animation lifecycle', () => {
-    it('backdrop is not rendered when closed', () => {
-      renderDialog();
+    it('backdrop is not rendered when closed', async () => {
+      await renderDialog();
       expect(screen.queryByTestId('dialog-backdrop')).not.toBeInTheDocument();
     });
 
     it('applies data-open on popup when open', async () => {
-      const user = userEvent.setup();
-      renderDialog();
+      await renderDialog();
 
-      await user.click(screen.getByRole('button', { name: 'Open dialog' }));
+      await click(query.button('Open dialog'));
 
-      expect(screen.getByRole('dialog')).toHaveAttribute('data-open', '');
+      expect(query.dialog()).toHaveAttribute('data-open', '');
     });
 
     it('applies data-open on backdrop when open', async () => {
-      const user = userEvent.setup();
-      renderDialog();
+      await renderDialog();
 
-      await user.click(screen.getByRole('button', { name: 'Open dialog' }));
+      await click(query.button('Open dialog'));
 
       expect(screen.getByTestId('dialog-backdrop')).toHaveAttribute('data-open', '');
     });
 
     it('applies data-open on viewport when open', async () => {
-      const user = userEvent.setup();
-      renderDialog();
+      await renderDialog();
 
-      await user.click(screen.getByRole('button', { name: 'Open dialog' }));
+      await click(query.button('Open dialog'));
 
       expect(screen.getByTestId('dialog-viewport')).toHaveAttribute('data-open', '');
     });
 
-    it('viewport is not rendered when closed', () => {
-      renderDialog();
+    it('viewport is not rendered when closed', async () => {
+      await renderDialog();
       expect(screen.queryByTestId('dialog-viewport')).not.toBeInTheDocument();
     });
   });
 
   describe('content rendering', () => {
     it('renders children content when open', async () => {
-      const user = userEvent.setup();
-      renderDialog();
+      await renderDialog();
 
-      await user.click(screen.getByRole('button', { name: 'Open dialog' }));
+      await click(query.button('Open dialog'));
 
-      expect(screen.getByText('Dialog body content')).toBeInTheDocument();
-      expect(screen.getByText('Dialog Title')).toBeInTheDocument();
-      expect(screen.getByText('Some dialog description')).toBeInTheDocument();
+      expect(query.text('Dialog body content')).toBeInTheDocument();
+      expect(query.text('Dialog Title')).toBeInTheDocument();
+      expect(query.text('Some dialog description')).toBeInTheDocument();
     });
 
-    it('does not render content when closed', () => {
-      renderDialog();
-      expect(screen.queryByText('Dialog body content')).not.toBeInTheDocument();
+    it('does not render content when closed', async () => {
+      await renderDialog();
+      expect(query.text.maybe('Dialog body content')).toBeNull();
     });
 
     it('does not render popup when closed and Portal is omitted', async () => {
-      const user = userEvent.setup();
-      render(
+      await render(
         <Dialog.Root>
           <Dialog.Trigger>Open</Dialog.Trigger>
           <Dialog.Popup>
@@ -202,21 +190,21 @@ describe('Dialog', () => {
         </Dialog.Root>,
       );
 
-      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-      expect(screen.queryByText('Popup content')).not.toBeInTheDocument();
+      expect(query.dialog.maybe()).toBeNull();
+      expect(query.text.maybe('Popup content')).toBeNull();
 
-      await user.click(screen.getByRole('button', { name: 'Open' }));
+      await click(query.button('Open'));
 
-      expect(screen.getByRole('dialog')).toBeInTheDocument();
-      expect(screen.getByText('Popup content')).toBeInTheDocument();
+      expect(query.dialog()).toBeInTheDocument();
+      expect(query.text('Popup content')).toBeInTheDocument();
     });
 
-    it('renders a part into an element passed to `render`', () => {
+    it('renders a part into an element passed to `render`', async () => {
       function Title({ children, ...props }: { children?: React.ReactNode }) {
         return <h3 {...props}>{children}</h3>;
       }
 
-      render(
+      await render(
         <Dialog.Root defaultOpen>
           <Dialog.Popup>
             <Dialog.Title render={<Title />}>Element title</Dialog.Title>
@@ -224,21 +212,21 @@ describe('Dialog', () => {
         </Dialog.Root>,
       );
 
-      const title = screen.getByRole('heading', { name: 'Element title' });
+      const title = query.heading('Element title');
       expect(title.tagName).toBe('H3');
       expect(title).toHaveAttribute('id');
     });
   });
 
   describe('trigger state attributes', () => {
-    it('trigger has data-closed when dialog is hidden', () => {
-      renderDialog();
-      const trigger = screen.getByRole('button', { name: 'Open dialog' });
+    it('trigger has data-closed when dialog is hidden', async () => {
+      await renderDialog();
+      const trigger = query.button('Open dialog');
       expect(trigger).toHaveAttribute('data-closed', '');
     });
 
-    it('trigger has data-open when dialog is visible', () => {
-      renderDialog({ defaultOpen: true });
+    it('trigger has data-open when dialog is visible', async () => {
+      await renderDialog({ defaultOpen: true });
       // When modal is open, the trigger's container gets aria-hidden, so query by test id.
       const trigger = screen.getByTestId('dialog-trigger');
       expect(trigger).toHaveAttribute('data-open', '');
@@ -246,17 +234,16 @@ describe('Dialog', () => {
   });
 
   describe('modal behavior', () => {
-    it('defaults to modal=true', () => {
-      renderDialog({ defaultOpen: true });
+    it('defaults to modal=true', async () => {
+      await renderDialog({ defaultOpen: true });
       // Modal dialog should have role=dialog (already tested)
       // Focus should be trapped inside the dialog
-      expect(screen.getByRole('dialog')).toBeInTheDocument();
+      expect(query.dialog()).toBeInTheDocument();
     });
 
     it('non-modal dialog allows background interaction', async () => {
       const onBackgroundClick = vi.fn();
-      const user = userEvent.setup();
-      render(
+      await render(
         <>
           <button
             type='button'
@@ -277,119 +264,107 @@ describe('Dialog', () => {
         </>,
       );
 
-      await user.click(screen.getByRole('button', { name: 'Open dialog' }));
+      await click(query.button('Open dialog'));
 
       const viewport = screen.getByTestId('dialog-viewport');
       expect(viewport).toHaveStyle({ pointerEvents: 'auto' });
       expect(viewport.parentElement).toHaveStyle({ pointerEvents: 'none' });
 
-      await user.click(screen.getByRole('button', { name: 'Background button' }));
+      await click(query.button('Background button'));
       expect(onBackgroundClick).toHaveBeenCalledTimes(1);
     });
   });
 
   describe('closedBy', () => {
     // The viewport is the element outside the popup that a light dismiss lands on.
-    const pressOutside = async (user: ReturnType<typeof userEvent.setup>) =>
-      user.click(screen.getByTestId('dialog-viewport'));
+    const pressOutside = () => click(screen.getByTestId('dialog-viewport'));
 
     it('defaults to dismissing on both Escape and outside press', async () => {
-      const user = userEvent.setup();
-      renderDialog({ defaultOpen: true });
+      await renderDialog({ defaultOpen: true });
 
-      await pressOutside(user);
-      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      await pressOutside();
+      expect(query.dialog.maybe()).toBeNull();
 
-      await user.click(screen.getByRole('button', { name: 'Open dialog' }));
-      await user.keyboard('{Escape}');
-      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      await click(query.button('Open dialog'));
+      await press.Escape();
+      expect(query.dialog.maybe()).toBeNull();
     });
 
     it('closerequest dismisses on Escape but not outside press', async () => {
-      const user = userEvent.setup();
-      renderDialog({ defaultOpen: true, closedBy: 'closerequest' });
+      await renderDialog({ defaultOpen: true, closedBy: 'closerequest' });
 
-      await pressOutside(user);
-      expect(screen.getByRole('dialog')).toBeInTheDocument();
+      await pressOutside();
+      expect(query.dialog()).toBeInTheDocument();
 
-      await user.keyboard('{Escape}');
-      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      await press.Escape();
+      expect(query.dialog.maybe()).toBeNull();
     });
 
     it('none dismisses on neither', async () => {
-      const user = userEvent.setup();
-      renderDialog({ defaultOpen: true, closedBy: 'none' });
+      await renderDialog({ defaultOpen: true, closedBy: 'none' });
 
-      await pressOutside(user);
-      await user.keyboard('{Escape}');
+      await pressOutside();
+      await press.Escape();
 
-      expect(screen.getByRole('dialog')).toBeInTheDocument();
+      expect(query.dialog()).toBeInTheDocument();
     });
 
     it('leaves the Close button working regardless of closedBy', async () => {
-      const user = userEvent.setup();
-      renderDialog({ defaultOpen: true, closedBy: 'none' });
+      await renderDialog({ defaultOpen: true, closedBy: 'none' });
 
-      await user.click(screen.getByRole('button', { name: 'Close' }));
+      await click(query.button('Close'));
 
-      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      expect(query.dialog.maybe()).toBeNull();
     });
 
     it('leaves controlled open authoritative regardless of closedBy', async () => {
       const onOpenChange = vi.fn();
-      const user = userEvent.setup();
-      renderDialog({ open: true, closedBy: 'none', onOpenChange });
+      await renderDialog({ open: true, closedBy: 'none', onOpenChange });
 
-      await pressOutside(user);
-      await user.keyboard('{Escape}');
+      await pressOutside();
+      await press.Escape();
 
       expect(onOpenChange).not.toHaveBeenCalled();
-      expect(screen.getByRole('dialog')).toBeInTheDocument();
+      expect(query.dialog()).toBeInTheDocument();
     });
   });
 
   describe('focus management', () => {
     it('moves focus into dialog on open', async () => {
-      const user = userEvent.setup();
-      renderDialog();
+      await renderDialog();
 
-      await user.click(screen.getByRole('button', { name: 'Open dialog' }));
-      // FloatingFocusManager schedules focus via requestAnimationFrame
-      await new Promise(r => requestAnimationFrame(r));
+      await click(query.button('Open dialog'));
 
-      const dialog = screen.getByRole('dialog');
+      const dialog = query.dialog();
       expect(dialog.contains(document.activeElement)).toBe(true);
     });
 
     it('returns focus to trigger on close via Escape', async () => {
-      const user = userEvent.setup();
-      renderDialog();
+      await renderDialog();
 
-      const trigger = screen.getByRole('button', { name: 'Open dialog' });
-      await user.click(trigger);
-      await user.keyboard('{Escape}');
+      const trigger = query.button('Open dialog');
+      await click(trigger);
+      await press.Escape();
 
-      expect(document.activeElement).toBe(trigger);
+      expect(trigger).toHaveFocus();
     });
 
     it('returns focus to trigger on close via Close button', async () => {
-      const user = userEvent.setup();
-      renderDialog();
+      await renderDialog();
 
-      const trigger = screen.getByRole('button', { name: 'Open dialog' });
-      await user.click(trigger);
+      const trigger = query.button('Open dialog');
+      await click(trigger);
 
-      await user.click(screen.getByRole('button', { name: 'Close' }));
+      await click(query.button('Close'));
 
-      expect(document.activeElement).toBe(trigger);
+      expect(trigger).toHaveFocus();
     });
   });
 
   describe('detached triggers (createDialogHandle)', () => {
     it('opens a root from a trigger rendered outside it', async () => {
-      const user = userEvent.setup();
       const handle = Dialog.createDialogHandle();
-      render(
+      await render(
         <>
           <Dialog.Trigger handle={handle}>Open detached</Dialog.Trigger>
           <Dialog.Root handle={handle}>
@@ -401,20 +376,19 @@ describe('Dialog', () => {
         </>,
       );
 
-      const trigger = screen.getByRole('button', { name: 'Open detached' });
+      const trigger = query.button('Open detached');
       expect(trigger).toHaveAttribute('data-closed', '');
 
-      await user.click(trigger);
+      await click(trigger);
 
-      expect(screen.getByRole('dialog')).toBeInTheDocument();
+      expect(query.dialog()).toBeInTheDocument();
       // Queried by text: the open modal marks everything outside itself inert.
-      expect(screen.getByText('Open detached')).toHaveAttribute('data-open', '');
+      expect(query.text('Open detached')).toHaveAttribute('data-open', '');
     });
 
     it('returns focus to the detached trigger on Escape', async () => {
-      const user = userEvent.setup();
       const handle = Dialog.createDialogHandle();
-      render(
+      await render(
         <>
           <Dialog.Trigger handle={handle}>Open detached</Dialog.Trigger>
           <Dialog.Root handle={handle}>
@@ -426,21 +400,21 @@ describe('Dialog', () => {
         </>,
       );
 
-      const trigger = screen.getByRole('button', { name: 'Open detached' });
-      await user.click(trigger);
-      await user.keyboard('{Escape}');
+      const trigger = query.button('Open detached');
+      await click(trigger);
+      await press.Escape();
 
-      expect(document.activeElement).toBe(trigger);
+      expect(trigger).toHaveFocus();
     });
 
-    it('supports imperative open and close, ignored while no root is attached', () => {
+    it('supports imperative open and close, ignored while no root is attached', async () => {
       const handle = Dialog.createDialogHandle();
 
       // No root mounted: ignored, no crash.
       handle.open();
       expect(handle.isOpen).toBe(false);
 
-      render(
+      await render(
         <Dialog.Root handle={handle}>
           <Dialog.Popup>
             <Dialog.Title>Imperative</Dialog.Title>
@@ -449,7 +423,7 @@ describe('Dialog', () => {
       );
 
       act(() => handle.open());
-      expect(screen.getByRole('dialog')).toBeInTheDocument();
+      expect(query.dialog()).toBeInTheDocument();
       expect(handle.isOpen).toBe(true);
 
       act(() => handle.close());
@@ -458,9 +432,9 @@ describe('Dialog', () => {
   });
 
   describe('multiple triggers and payload', () => {
-    function renderMultiTrigger(rootProps: Partial<React.ComponentProps<typeof Dialog.Root<string>>> = {}) {
+    async function renderMultiTrigger(rootProps: Partial<React.ComponentProps<typeof Dialog.Root<string>>> = {}) {
       const handle = Dialog.createDialogHandle<string>();
-      render(
+      await render(
         <>
           <Dialog.Trigger
             handle={handle}
@@ -493,50 +467,47 @@ describe('Dialog', () => {
     }
 
     it('renders per-trigger content from the payload', async () => {
-      const user = userEvent.setup();
-      renderMultiTrigger();
+      await renderMultiTrigger();
 
-      await user.click(screen.getByRole('button', { name: 'Open A' }));
-      expect(screen.getByRole('dialog', { name: 'payload-a' })).toBeInTheDocument();
+      await click(query.button('Open A'));
+      expect(query.dialog('payload-a')).toBeInTheDocument();
 
-      await user.keyboard('{Escape}');
-      await user.click(screen.getByRole('button', { name: 'Open B' }));
-      expect(screen.getByRole('dialog', { name: 'payload-b' })).toBeInTheDocument();
+      await press.Escape();
+      await click(query.button('Open B'));
+      expect(query.dialog('payload-b')).toBeInTheDocument();
     });
 
     it('attributes the open to the activated trigger only', async () => {
-      const user = userEvent.setup();
-      renderMultiTrigger();
+      await renderMultiTrigger();
 
-      await user.click(screen.getByRole('button', { name: 'Open A' }));
+      await click(query.button('Open A'));
 
       // Queried by text: the open modal marks everything outside itself inert.
-      expect(screen.getByText('Open A')).toHaveAttribute('data-open', '');
-      expect(screen.getByText('Open B')).toHaveAttribute('data-closed', '');
+      expect(query.text('Open A')).toHaveAttribute('data-open', '');
+      expect(query.text('Open B')).toHaveAttribute('data-closed', '');
     });
 
     it('reports the activated trigger id through onOpenChange details', async () => {
       const onOpenChange = vi.fn();
-      const user = userEvent.setup();
-      renderMultiTrigger({ onOpenChange });
+      await renderMultiTrigger({ onOpenChange });
 
-      await user.click(screen.getByRole('button', { name: 'Open B' }));
+      await click(query.button('Open B'));
 
       expect(onOpenChange).toHaveBeenCalledWith(true, expect.objectContaining({ triggerId: 'trigger-b' }));
     });
 
-    it('resolves the payload from a controlled triggerId on programmatic open', () => {
-      renderMultiTrigger({ open: true, triggerId: 'trigger-b' });
+    it('resolves the payload from a controlled triggerId on programmatic open', async () => {
+      await renderMultiTrigger({ open: true, triggerId: 'trigger-b' });
 
-      expect(screen.getByRole('dialog', { name: 'payload-b' })).toBeInTheDocument();
+      expect(query.dialog('payload-b')).toBeInTheDocument();
     });
 
     // The programmatic counterpart of a trigger's payload, for an open that no element initiated —
     // a confirmation raised by a close request, say, which has to say what it is asking.
     describe('handle.open(payload)', () => {
-      function renderDetached() {
+      async function renderDetached() {
         const handle = Dialog.createDialogHandle<string>();
-        render(
+        await render(
           <Dialog.Root handle={handle}>
             {({ payload }) => (
               <>
@@ -561,16 +532,16 @@ describe('Dialog', () => {
         return handle;
       }
 
-      it('delivers it to the children render function', () => {
-        const handle = renderDetached();
+      it('delivers it to the children render function', async () => {
+        const handle = await renderDetached();
 
         act(() => handle.open('from-handle'));
 
-        expect(screen.getByRole('dialog', { name: 'from-handle' })).toBeInTheDocument();
+        expect(query.dialog('from-handle')).toBeInTheDocument();
       });
 
       it('survives the registry lookup that runs once the dialog is open', async () => {
-        const handle = renderDetached();
+        const handle = await renderDetached();
 
         act(() => handle.open('from-handle'));
         // The lookup effect re-runs on `open`; without a fallback it would resolve to `undefined`
@@ -579,51 +550,49 @@ describe('Dialog', () => {
           await Promise.resolve();
         });
 
-        expect(screen.getByRole('dialog', { name: 'from-handle' })).toBeInTheDocument();
+        expect(query.dialog('from-handle')).toBeInTheDocument();
       });
 
       it('is superseded by a trigger, which names its own payload', async () => {
-        const user = userEvent.setup();
-        const handle = renderDetached();
+        const handle = await renderDetached();
 
         act(() => handle.open('from-handle'));
         act(() => handle.close());
-        await user.click(screen.getByRole('button', { name: 'Open A' }));
+        await click(query.button('Open A'));
 
-        expect(screen.getByRole('dialog', { name: 'no payload' })).toBeInTheDocument();
+        expect(query.dialog('no payload')).toBeInTheDocument();
       });
 
       it('supersedes the trigger that opened the dialog last', async () => {
-        const user = userEvent.setup();
-        const handle = renderDetached();
+        const handle = await renderDetached();
 
         // `activeTriggerId` is never reset on close, so without an explicit precedence the
         // registry lookup would hand this open the previous trigger's payload back.
-        await user.click(screen.getByRole('button', { name: 'Open B' }));
+        await click(query.button('Open B'));
         act(() => handle.close());
         act(() => handle.open('from-handle'));
         await act(async () => {
           await Promise.resolve();
         });
 
-        expect(screen.getByRole('dialog', { name: 'from-handle' })).toBeInTheDocument();
+        expect(query.dialog('from-handle')).toBeInTheDocument();
       });
 
-      it('survives a `handle.close()` for the length of the exit transition', () => {
+      it('survives a `handle.close()` for the length of the exit transition', async () => {
         // Keep an animation pending so the popup stays mounted after the close.
         const original = (Element.prototype as { getAnimations?: unknown }).getAnimations;
         (Element.prototype as { getAnimations?: unknown }).getAnimations = () => [
           { finished: new Promise<void>(() => {}) },
         ];
         try {
-          const handle = renderDetached();
+          const handle = await renderDetached();
 
           act(() => handle.open('from-handle'));
           act(() => handle.close());
 
           // `close()` carries no payload; blanking it here would render the dialog empty on its
           // way out, or throw in a children function that dereferences it.
-          expect(screen.getByRole('dialog', { name: 'from-handle' })).toBeInTheDocument();
+          expect(query.dialog('from-handle')).toBeInTheDocument();
         } finally {
           if (original) {
             (Element.prototype as { getAnimations?: unknown }).getAnimations = original;
@@ -661,37 +630,29 @@ describe('Dialog', () => {
       );
     }
 
-    const settleFocus = () => new Promise(r => requestAnimationFrame(r));
-
     it('focuses a ref target instead of the first tabbable', async () => {
-      const user = userEvent.setup();
-      render(<InitialFocusFixture useInputRef />);
+      await render(<InitialFocusFixture useInputRef />);
 
-      await user.click(screen.getByRole('button', { name: 'Open dialog' }));
-      await settleFocus();
+      await click(query.button('Open dialog'));
 
-      expect(document.activeElement).toBe(screen.getByRole('textbox', { name: 'Name' }));
+      expect(query.textbox('Name')).toHaveFocus();
     });
 
     it('does not move focus when false', async () => {
-      const user = userEvent.setup();
-      render(<InitialFocusFixture initialFocus={false} />);
+      await render(<InitialFocusFixture initialFocus={false} />);
 
-      await user.click(screen.getByRole('button', { name: 'Open dialog' }));
-      await settleFocus();
+      await click(query.button('Open dialog'));
 
-      expect(screen.getByRole('dialog').contains(document.activeElement)).toBe(false);
+      expect(query.dialog().contains(document.activeElement)).toBe(false);
     });
 
     it('passes the interaction type to a function form', async () => {
-      const user = userEvent.setup();
       const initialFocus = vi.fn(() => undefined);
-      render(<InitialFocusFixture initialFocus={initialFocus} />);
+      await render(<InitialFocusFixture initialFocus={initialFocus} />);
 
-      const trigger = screen.getByRole('button', { name: 'Open dialog' });
-      trigger.focus();
-      await user.keyboard('{Enter}');
-      await settleFocus();
+      const trigger = query.button('Open dialog');
+      await focus(trigger);
+      await press.Enter();
 
       expect(initialFocus).toHaveBeenCalledWith('keyboard');
     });
@@ -722,39 +683,36 @@ describe('Dialog', () => {
     }
 
     it('restores focus to a ref target on close', async () => {
-      const user = userEvent.setup();
-      render(<FinalFocusFixture useTargetRef />);
+      await render(<FinalFocusFixture useTargetRef />);
 
-      await user.click(screen.getByRole('button', { name: 'Open dialog' }));
-      await user.keyboard('{Escape}');
+      await click(query.button('Open dialog'));
+      await press.Escape();
 
-      expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Elsewhere' }));
+      expect(query.button('Elsewhere')).toHaveFocus();
     });
 
     it('resolves a function form with the close interaction type', async () => {
-      const user = userEvent.setup();
       const finalFocus = vi.fn(() => undefined);
-      render(<FinalFocusFixture finalFocus={finalFocus} />);
+      await render(<FinalFocusFixture finalFocus={finalFocus} />);
 
-      await user.click(screen.getByRole('button', { name: 'Open dialog' }));
-      await user.keyboard('{Escape}');
+      await click(query.button('Open dialog'));
+      await press.Escape();
 
       expect(finalFocus).toHaveBeenCalledWith('keyboard');
       // Default behaviour on `undefined`: back to the trigger.
-      expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Open dialog' }));
+      expect(query.button('Open dialog')).toHaveFocus();
     });
 
     it('resolves the function form with the forwarded interaction type on Close press', async () => {
-      const user = userEvent.setup();
       const finalFocus = vi.fn(() => undefined);
-      render(<FinalFocusFixture finalFocus={finalFocus} />);
+      await render(<FinalFocusFixture finalFocus={finalFocus} />);
 
-      await user.click(screen.getByRole('button', { name: 'Open dialog' }));
-      await user.click(screen.getByRole('button', { name: 'Close' }));
+      await click(query.button('Open dialog'));
+      await click(query.button('Close'));
 
       expect(finalFocus).toHaveBeenCalledWith('mouse');
       // A Close press is not a dismissal, so the default still returns focus to the trigger.
-      expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Open dialog' }));
+      expect(query.button('Open dialog')).toHaveFocus();
     });
 
     describe('opened from a menu item', () => {
@@ -787,30 +745,28 @@ describe('Dialog', () => {
       }
 
       it('returns focus to the menu trigger on Escape', async () => {
-        const user = userEvent.setup();
-        render(<MenuFixture />);
+        await render(<MenuFixture />);
 
-        const trigger = screen.getByRole('button', { name: 'Actions' });
-        trigger.focus();
-        await user.keyboard('{Enter}');
-        await user.keyboard('{Enter}');
-        expect(screen.getByRole('dialog')).toBeInTheDocument();
+        const trigger = query.button('Actions');
+        await focus(trigger);
+        await press.Enter();
+        await press.Enter();
+        expect(query.dialog()).toBeInTheDocument();
 
-        await user.keyboard('{Escape}');
+        await press.Escape();
 
-        expect(document.activeElement).toBe(trigger);
+        expect(trigger).toHaveFocus();
       });
 
       it('returns focus to the menu trigger on Close press', async () => {
-        const user = userEvent.setup();
-        render(<MenuFixture />);
+        await render(<MenuFixture />);
 
-        const trigger = screen.getByRole('button', { name: 'Actions' });
-        await user.click(trigger);
-        await user.click(screen.getByRole('menuitem', { name: 'Remove' }));
-        await user.click(screen.getByRole('button', { name: 'Cancel' }));
+        const trigger = query.button('Actions');
+        await click(trigger);
+        await click(query.menuitem('Remove'));
+        await click(query.button('Cancel'));
 
-        expect(document.activeElement).toBe(trigger);
+        expect(trigger).toHaveFocus();
       });
     });
 
@@ -845,37 +801,35 @@ describe('Dialog', () => {
       }
 
       it('returns focus to the menu trigger on Escape', async () => {
-        const user = userEvent.setup();
-        render(<HoistedFixture />);
+        await render(<HoistedFixture />);
 
-        const trigger = screen.getByRole('button', { name: 'Actions' });
-        trigger.focus();
-        await user.keyboard('{Enter}');
-        await user.keyboard('{Enter}');
-        expect(screen.getByRole('dialog', { name: 'Remove item-1?' })).toBeInTheDocument();
+        const trigger = query.button('Actions');
+        await focus(trigger);
+        await press.Enter();
+        await press.Enter();
+        expect(query.dialog('Remove item-1?')).toBeInTheDocument();
 
-        await user.keyboard('{Escape}');
+        await press.Escape();
 
-        expect(document.activeElement).toBe(trigger);
+        expect(trigger).toHaveFocus();
       });
 
       it('returns focus to the menu trigger on Close press', async () => {
-        const user = userEvent.setup();
-        render(<HoistedFixture />);
+        await render(<HoistedFixture />);
 
-        const trigger = screen.getByRole('button', { name: 'Actions' });
-        await user.click(trigger);
-        await user.click(screen.getByRole('menuitem', { name: 'Remove' }));
-        await user.click(screen.getByRole('button', { name: 'Cancel' }));
+        const trigger = query.button('Actions');
+        await click(trigger);
+        await click(query.menuitem('Remove'));
+        await click(query.button('Cancel'));
 
-        expect(document.activeElement).toBe(trigger);
+        expect(trigger).toHaveFocus();
       });
     });
 
-    it('resolves the function form with an empty type on programmatic close', () => {
+    it('resolves the function form with an empty type on programmatic close', async () => {
       const handle = Dialog.createDialogHandle();
       const finalFocus = vi.fn(() => undefined);
-      render(
+      await render(
         <Dialog.Root
           handle={handle}
           defaultOpen
@@ -893,22 +847,22 @@ describe('Dialog', () => {
   });
 
   describe('role', () => {
-    it('renders role=alertdialog when asked', () => {
-      renderDialog({ defaultOpen: true, role: 'alertdialog' });
+    it('renders role=alertdialog when asked', async () => {
+      await renderDialog({ defaultOpen: true, role: 'alertdialog' });
 
-      expect(screen.getByRole('alertdialog')).toBeInTheDocument();
-      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      expect(query.alertdialog()).toBeInTheDocument();
+      expect(query.dialog.maybe()).toBeNull();
     });
 
     // A styled layer branches on the role — pinning a size, demanding a description — and the
     // parts are where it branches, so the role has to reach them through the context.
-    it('publishes the role on the context', () => {
+    it('publishes the role on the context', async () => {
       const seen: string[] = [];
       function Probe() {
         seen.push(useDialogContext().role);
         return null;
       }
-      render(
+      await render(
         <Dialog.Root
           defaultOpen
           role='alertdialog'
@@ -922,8 +876,8 @@ describe('Dialog', () => {
   });
 
   describe('viewport overlay', () => {
-    it('renders in flow without a fixed overlay or a scroll lock when overlay is false', () => {
-      render(
+    it('renders in flow without a fixed overlay or a scroll lock when overlay is false', async () => {
+      await render(
         <Dialog.Root
           open
           modal={false}
@@ -948,7 +902,7 @@ describe('Dialog', () => {
     // A machine driving the dialog resets to its initial state on close, in the same commit that
     // starts the exit. Without holding the frame, the dialog would repaint that reset state and
     // fade out showing the wrong thing.
-    it('holds the contents at their last frame while the popup exits', () => {
+    it('holds the contents at their last frame while the popup exits', async () => {
       const original = (Element.prototype as { getAnimations?: unknown }).getAnimations;
       (Element.prototype as { getAnimations?: unknown }).getAnimations = () => [
         { finished: new Promise<void>(() => {}) },
@@ -963,21 +917,21 @@ describe('Dialog', () => {
             </Dialog.Root>
           );
         }
-        const { rerender } = render(
+        const { rerender } = await render(
           <Fixture
             open
             label='Confirming'
           />,
         );
 
-        rerender(
+        await rerender(
           <Fixture
             open={false}
             label='Idle'
           />,
         );
 
-        const popup = screen.getByRole('dialog', { hidden: true });
+        const popup = query.dialog.hidden();
         expect(popup).toHaveAttribute('data-closed', '');
         expect(popup).toHaveTextContent('Confirming');
       } finally {
@@ -993,7 +947,10 @@ describe('Dialog', () => {
   describe('stacking', () => {
     // Two dialogs, the inner one rendered inside the outer's popup. `outer`/`inner` prefixes on
     // the test ids because both levels render the same parts.
-    function renderStack({ outerOpen = true, innerOpen = true }: { outerOpen?: boolean; innerOpen?: boolean } = {}) {
+    async function renderStack({
+      outerOpen = true,
+      innerOpen = true,
+    }: { outerOpen?: boolean; innerOpen?: boolean } = {}) {
       return render(
         <Dialog.Root open={outerOpen}>
           <Dialog.Backdrop data-testid='outer-backdrop' />
@@ -1014,8 +971,8 @@ describe('Dialog', () => {
       );
     }
 
-    it('marks the dialog on top stacked and the one beneath a stack base', () => {
-      renderStack();
+    it('marks the dialog on top stacked and the one beneath a stack base', async () => {
+      await renderStack();
 
       expect(screen.getByTestId('inner-popup')).toHaveAttribute('data-stacked', '');
       expect(screen.getByTestId('inner-popup')).not.toHaveAttribute('data-stack-base');
@@ -1023,18 +980,18 @@ describe('Dialog', () => {
       expect(screen.getByTestId('outer-popup')).not.toHaveAttribute('data-stacked');
     });
 
-    it('marks the stacked backdrop, so only one scrim in the stack paints', () => {
-      renderStack();
+    it('marks the stacked backdrop, so only one scrim in the stack paints', async () => {
+      await renderStack();
 
       expect(screen.getByTestId('inner-backdrop')).toHaveAttribute('data-stacked', '');
       expect(screen.getByTestId('outer-backdrop')).not.toHaveAttribute('data-stacked');
     });
 
-    it('drops the stack base marking when the dialog on top closes', () => {
-      const { rerender } = renderStack();
+    it('drops the stack base marking when the dialog on top closes', async () => {
+      const { rerender } = await renderStack();
       expect(screen.getByTestId('outer-popup')).toHaveAttribute('data-stack-base', '');
 
-      rerender(
+      await rerender(
         <Dialog.Root open>
           <Dialog.Viewport>
             <Dialog.Popup data-testid='outer-popup'>
@@ -1054,7 +1011,7 @@ describe('Dialog', () => {
       expect(screen.getByTestId('outer-popup')).not.toHaveAttribute('data-stack-base');
     });
 
-    it('stays stacked while the dialog beneath is exiting', () => {
+    it('stays stacked while the dialog beneath is exiting', async () => {
       // Keep an animation pending so the one beneath stays mounted for its exit instead of
       // unmounting in the same commit.
       const original = (Element.prototype as { getAnimations?: unknown }).getAnimations;
@@ -1062,12 +1019,12 @@ describe('Dialog', () => {
         { finished: new Promise<void>(() => {}) },
       ];
       try {
-        const { rerender } = renderStack();
+        const { rerender } = await renderStack();
 
         // The one beneath closes first. Its backdrop is still on screen for the length of the
         // exit, so the one on top has to keep suppressing its own scrim rather than paint a
         // second one over the fading original.
-        rerender(
+        await rerender(
           <Dialog.Root open={false}>
             <Dialog.Backdrop data-testid='outer-backdrop' />
             <Dialog.Viewport>
@@ -1097,10 +1054,10 @@ describe('Dialog', () => {
       }
     });
 
-    it('is not stacked on a dialog that is closed', () => {
+    it('is not stacked on a dialog that is closed', async () => {
       // A confirmation root mounted beside its dialog's portal is inside the root but outlives
       // the open state; on its own it owns the scrim like any root-level dialog.
-      render(
+      await render(
         <Dialog.Root open={false}>
           <Dialog.Root open>
             <Dialog.Backdrop data-testid='inner-backdrop' />
@@ -1117,8 +1074,8 @@ describe('Dialog', () => {
       expect(screen.getByTestId('inner-backdrop')).not.toHaveAttribute('data-stacked');
     });
 
-    it('marks the middle of a three-deep stack as both', () => {
-      render(
+    it('marks the middle of a three-deep stack as both', async () => {
+      await render(
         <Dialog.Root open>
           <Dialog.Viewport>
             <Dialog.Popup data-testid='bottom-popup'>
@@ -1152,8 +1109,7 @@ describe('Dialog', () => {
     it('does not treat a floating but non-dialog ancestor as a stack', async () => {
       // The distinction `data-nested` cannot make: a dialog opened from a popover has a floating
       // ancestor, but it sits on the bare page and still owns its scrim.
-      const user = userEvent.setup();
-      render(
+      await render(
         <Popover.Root>
           <Popover.Trigger>Open popover</Popover.Trigger>
           <Popover.Portal>
@@ -1174,8 +1130,8 @@ describe('Dialog', () => {
         </Popover.Root>,
       );
 
-      await user.click(screen.getByRole('button', { name: 'Open popover' }));
-      await user.click(screen.getByRole('button', { name: 'Open dialog' }));
+      await click(query.button('Open popover'));
+      await click(query.button('Open dialog'));
 
       const popup = screen.getByTestId('dialog-popup');
       expect(popup).toHaveAttribute('data-nested', '');
@@ -1186,26 +1142,13 @@ describe('Dialog', () => {
 
   describe('accessibility (axe)', () => {
     it('has no violations when closed', async () => {
-      const { container } = renderDialog();
-      expect(await axe(container)).toHaveNoViolations();
+      const { container } = await renderDialog();
+      await expectAccessible(container);
     });
 
     it('has no violations when open', async () => {
-      renderDialog({ defaultOpen: true });
-      // aria-command-name: FloatingFocusManager injects focus guard spans
-      // with role="button" but no label — this is internal to floating-ui.
-      // aria-hidden-focus: FloatingFocusManager marks the trigger inert when
-      // modal is open — axe flags the still-focusable button, but this is the
-      // intended Floating UI pattern for modal focus trapping.
-      expect(
-        await axe(document.body, {
-          rules: {
-            region: { enabled: false },
-            'aria-command-name': { enabled: false },
-            'aria-hidden-focus': { enabled: false },
-          },
-        }),
-      ).toHaveNoViolations();
+      await renderDialog({ defaultOpen: true });
+      await expectAccessible(document.body);
     });
   });
 });

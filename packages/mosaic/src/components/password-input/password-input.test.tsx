@@ -1,12 +1,11 @@
-import { render, screen } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 
+import { click, press, query, render } from '../../__tests__/testing';
 import { Field } from '../field';
 import { PasswordInput } from './password-input';
 
-function renderPasswordInput() {
-  render(
+async function renderPasswordInput() {
+  await render(
     <Field.Root>
       <Field.Label>Password</Field.Label>
       <PasswordInput
@@ -16,26 +15,25 @@ function renderPasswordInput() {
       />
     </Field.Root>,
   );
-  return userEvent.setup();
 }
 
 describe('Mosaic PasswordInput', () => {
   it('hides the password until the toggle shows it, then hides it again', async () => {
-    const user = renderPasswordInput();
-    const input = screen.getByLabelText('Password');
+    await renderPasswordInput();
+    const input = query.labeled('Password');
 
     expect(input).toHaveAttribute('type', 'password');
 
-    await user.click(screen.getByRole('button', { name: 'Show password' }));
+    await click(query.button('Show password'));
     expect(input).toHaveAttribute('type', 'text');
     expect(input).toHaveValue('hunter2');
 
-    await user.click(screen.getByRole('button', { name: 'Hide password' }));
+    await click(query.button('Hide password'));
     expect(input).toHaveAttribute('type', 'password');
   });
 
   it('disables the toggle when disabled outside a field', async () => {
-    render(
+    await render(
       <PasswordInput
         aria-label='Password'
         disabled
@@ -43,17 +41,16 @@ describe('Mosaic PasswordInput', () => {
         hidePasswordLabel='Hide password'
       />,
     );
-    const user = userEvent.setup();
-    const input = screen.getByLabelText('Password');
+    const input = query.labeled('Password');
 
     expect(input).toBeDisabled();
 
-    await user.click(screen.getByRole('button', { name: 'Show password' }));
+    await click(query.button('Show password'));
     expect(input).toHaveAttribute('type', 'password');
   });
 
   it('keeps the toggle out of the tab order when the input is', async () => {
-    render(
+    await render(
       <>
         <input aria-label='Email' />
         <PasswordInput
@@ -65,11 +62,10 @@ describe('Mosaic PasswordInput', () => {
         <button type='button'>Sign up</button>
       </>,
     );
-    const user = userEvent.setup();
 
-    await user.click(screen.getByLabelText('Email'));
-    await user.tab();
+    await click(query.labeled('Email'));
+    await press.Tab();
 
-    expect(screen.getByRole('button', { name: 'Sign up' })).toHaveFocus();
+    expect(query.button('Sign up')).toHaveFocus();
   });
 });

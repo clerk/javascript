@@ -1,8 +1,7 @@
 import * as stylex from '@stylexjs/stylex';
-import { render, screen, waitFor } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 
+import { click, query, render, waitFor } from '../../../__tests__/testing';
 import { MosaicProvider } from '../../../mosaic-provider';
 import { Dialog } from '../../dialog';
 import { Drawer } from '..';
@@ -26,8 +25,8 @@ const callerStyles = stylex.create({
 });
 
 describe('Drawer', () => {
-  it('composes caller xstyle onto the passthrough parts', () => {
-    render(
+  it('composes caller xstyle onto the passthrough parts', async () => {
+    await render(
       <MosaicProvider>
         <Drawer.Root defaultOpen>
           <Drawer.Trigger xstyle={callerStyles.trigger}>Open</Drawer.Trigger>
@@ -39,18 +38,18 @@ describe('Drawer', () => {
     );
 
     // The open sheet hides the trigger from the accessibility tree, so query it by text.
-    expect(screen.getByText('Open')).toHaveClass(stylex.props(callerStyles.trigger).className ?? '');
-    expect(screen.getByText('Filters')).toHaveClass(stylex.props(callerStyles.title).className ?? '');
+    expect(query.text('Open')).toHaveClass(stylex.props(callerStyles.trigger).className ?? '');
+    expect(query.text('Filters')).toHaveClass(stylex.props(callerStyles.title).className ?? '');
   });
 
-  it('renders a named, described sheet with a grip, over a scrim', () => {
-    render(
+  it('renders a named, described sheet with a grip, over a scrim', async () => {
+    await render(
       <MosaicProvider>
         <Sheet />
       </MosaicProvider>,
     );
 
-    const sheet = screen.getByRole('dialog', { name: 'Filters' });
+    const sheet = query.dialog('Filters');
     expect(sheet).toHaveAccessibleDescription('Narrow the list.');
     expect(sheet).toHaveClass('cl-drawer-popup');
     expect(sheet.querySelector('[data-drawer-handle]')).toHaveClass('cl-drawer-handle');
@@ -60,25 +59,24 @@ describe('Drawer', () => {
   });
 
   it('opens from its trigger and closes from inside', async () => {
-    const user = userEvent.setup();
-    render(
+    await render(
       <MosaicProvider>
         <Sheet defaultOpen={false} />
       </MosaicProvider>,
     );
 
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Open' }));
-    expect(screen.getByRole('dialog', { name: 'Filters' })).toBeInTheDocument();
+    expect(query.dialog.maybe()).toBeNull();
+    await click(query.button('Open'));
+    expect(query.dialog('Filters')).toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: 'Done' }));
-    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    await click(query.button('Done'));
+    await waitFor(() => expect(query.dialog.maybe()).toBeNull());
   });
 
   // A sheet opened from inside a profile dialog is the same relationship as a prompt opened there,
   // and takes the same, nested scrim.
-  it('takes the nested scrim inside a dialog, and the base one standalone', () => {
-    const inDialog = render(
+  it('takes the nested scrim inside a dialog, and the base one standalone', async () => {
+    const inDialog = await render(
       <MosaicProvider>
         <Dialog.Root defaultOpen>
           <Dialog.Popup
@@ -93,7 +91,7 @@ describe('Drawer', () => {
     expect(document.querySelector('.cl-drawer-backdrop')).toHaveAttribute('data-nested');
     inDialog.unmount();
 
-    render(
+    await render(
       <MosaicProvider>
         <Sheet />
       </MosaicProvider>,

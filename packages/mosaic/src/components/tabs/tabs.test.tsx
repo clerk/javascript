@@ -1,9 +1,9 @@
 import * as stylex from '@stylexjs/stylex';
-import { render, screen } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import { screen } from '@testing-library/react';
 import React from 'react';
 import { describe, expect, it } from 'vitest';
 
+import { click, query, render } from '../../__tests__/testing';
 import { Tabs } from '.';
 import { styles } from './tabs.styles';
 
@@ -13,7 +13,7 @@ const atoms = stylex.create({
 
 describe('Mosaic Tabs', () => {
   it('renders styled parts and changes the visible panel', async () => {
-    render(
+    await render(
       <Tabs.Root defaultValue='members'>
         <Tabs.List>
           <Tabs.Tab value='members'>Members</Tabs.Tab>
@@ -26,19 +26,19 @@ describe('Mosaic Tabs', () => {
       </Tabs.Root>,
     );
 
-    expect(screen.getByRole('tablist')).toHaveClass('cl-tabs-list');
-    expect(screen.getByRole('tab', { name: 'Members' })).toHaveClass('cl-tabs-tab');
-    expect(screen.getByText('Member list')).toBeVisible();
-    expect(screen.queryByText('Invitation list')).not.toBeInTheDocument();
+    expect(query.tablist()).toHaveClass('cl-tabs-list');
+    expect(query.tab('Members')).toHaveClass('cl-tabs-tab');
+    expect(query.text('Member list')).toBeVisible();
+    expect(query.text.maybe('Invitation list')).toBeNull();
 
-    await userEvent.click(screen.getByRole('tab', { name: 'Invitations' }));
+    await click(query.tab('Invitations'));
 
-    expect(screen.getByRole('tab', { name: 'Invitations' })).toHaveAttribute('data-selected');
-    expect(screen.getByText('Invitation list')).toBeVisible();
+    expect(query.tab('Invitations')).toHaveAttribute('data-selected');
+    expect(query.text('Invitation list')).toBeVisible();
   });
 
-  it('renders the anchored indicator in the list and a fallback indicator in each tab', () => {
-    render(
+  it('renders the anchored indicator in the list and a fallback indicator in each tab', async () => {
+    await render(
       <Tabs.Root defaultValue='members'>
         <Tabs.List aria-label='Members'>
           <Tabs.Tab value='members'>Members</Tabs.Tab>
@@ -47,21 +47,21 @@ describe('Mosaic Tabs', () => {
       </Tabs.Root>,
     );
 
-    const list = screen.getByRole('tablist');
+    const list = query.tablist();
     const anchored = list.firstElementChild;
     expect(anchored).toHaveClass('cl-tabs-indicator', stylex.props(styles.indicator).className ?? '');
     expect(anchored).toHaveAttribute('aria-hidden', 'true');
 
-    for (const tab of screen.getAllByRole('tab')) {
+    for (const tab of query.tab.all()) {
       const fallback = tab.querySelector('.cl-tabs-indicator');
       expect(fallback).toHaveClass(stylex.props(styles.fallbackIndicator).className ?? '');
       expect(fallback).toHaveAttribute('aria-hidden', 'true');
     }
-    expect(screen.getByRole('tab', { name: 'Members' })).toHaveAccessibleName('Members');
+    expect(query.tab('Members')).toHaveAccessibleName('Members');
   });
 
   it('marks the indicator with the direction the selection traveled', async () => {
-    render(
+    await render(
       <Tabs.Root defaultValue='invitations'>
         <Tabs.List>
           <Tabs.Tab value='members'>Members</Tabs.Tab>
@@ -70,17 +70,17 @@ describe('Mosaic Tabs', () => {
         </Tabs.List>
       </Tabs.Root>,
     );
-    const indicator = screen.getByRole('tablist').firstElementChild;
+    const indicator = query.tablist().firstElementChild;
 
-    await userEvent.click(screen.getByRole('tab', { name: 'Members' }));
+    await click(query.tab('Members'));
     expect(indicator).toHaveAttribute('data-direction', 'backward');
 
-    await userEvent.click(screen.getByRole('tab', { name: 'Requests' }));
+    await click(query.tab('Requests'));
     expect(indicator).toHaveAttribute('data-direction', 'forward');
   });
 
   it('keeps a nested tab list on its own indicator', async () => {
-    render(
+    await render(
       <Tabs.Root defaultValue='outer-a'>
         <Tabs.List aria-label='Outer'>
           <Tabs.Tab value='outer-a'>Outer A</Tabs.Tab>
@@ -96,10 +96,10 @@ describe('Mosaic Tabs', () => {
         </Tabs.Panel>
       </Tabs.Root>,
     );
-    const outer = screen.getByRole('tablist', { name: 'Outer' });
-    const inner = screen.getByRole('tablist', { name: 'Inner' });
+    const outer = query.tablist('Outer');
+    const inner = query.tablist('Inner');
 
-    await userEvent.click(screen.getByRole('tab', { name: 'Inner A' }));
+    await click(query.tab('Inner A'));
 
     expect(inner.firstElementChild).toHaveAttribute('data-direction', 'backward');
     expect(outer.firstElementChild).toHaveAttribute('data-direction', 'forward');
@@ -107,9 +107,9 @@ describe('Mosaic Tabs', () => {
     expect(inner).toHaveClass(stylex.props(styles.list).className ?? '');
   });
 
-  it('renders a stackable panel wrapper with a ref and xstyle', () => {
+  it('renders a stackable panel wrapper with a ref and xstyle', async () => {
     const ref = React.createRef<HTMLDivElement>();
-    render(
+    await render(
       <Tabs.Root defaultValue='members'>
         <Tabs.Panels
           ref={ref}
@@ -124,13 +124,13 @@ describe('Mosaic Tabs', () => {
     const panelsAtom = stylex.props(styles.panels).className ?? '';
     const panelAtom = stylex.props(styles.panel).className ?? '';
     expect(ref.current).toHaveClass('cl-tabs-panels', panelsAtom, atom);
-    expect(screen.getByRole('tabpanel')).toHaveClass('cl-tabs-panel', panelAtom);
+    expect(query.tabpanel()).toHaveClass('cl-tabs-panel', panelAtom);
   });
 
-  it('renders a custom panel wrapper and merges its refs and classes', () => {
+  it('renders a custom panel wrapper and merges its refs and classes', async () => {
     const ref = React.createRef<HTMLDivElement>();
     const renderRef = React.createRef<HTMLDivElement>();
-    render(
+    await render(
       <Tabs.Root defaultValue='members'>
         <Tabs.Panels
           ref={ref}
@@ -152,6 +152,6 @@ describe('Mosaic Tabs', () => {
     expect(ref.current).toBe(panels);
     expect(renderRef.current).toBe(panels);
     expect(panels).toHaveClass('cl-tabs-panels', panelsAtom, 'from-source');
-    expect(panels).toContainElement(screen.getByRole('tabpanel'));
+    expect(panels).toContainElement(query.tabpanel());
   });
 });

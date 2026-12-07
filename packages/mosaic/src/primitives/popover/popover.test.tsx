@@ -1,16 +1,15 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import { cleanup } from '@testing-library/react';
 import { createRef } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { axe } from '../test-utils/axe';
+import { click, expectAccessible, focus, press, query, render } from '../../__tests__/testing';
 import { Popover } from './index';
 
 afterEach(() => {
   cleanup();
 });
 
-function renderPopover(props: Partial<React.ComponentProps<typeof Popover.Root>> = {}) {
+async function renderPopover(props: Partial<React.ComponentProps<typeof Popover.Root>> = {}) {
   return render(
     <Popover.Root {...props}>
       <Popover.Trigger>Open popover</Popover.Trigger>
@@ -29,91 +28,84 @@ function renderPopover(props: Partial<React.ComponentProps<typeof Popover.Root>>
 describe('Popover', () => {
   describe('open/close', () => {
     it('opens on trigger click', async () => {
-      const user = userEvent.setup();
-      renderPopover();
+      await renderPopover();
 
-      const trigger = screen.getByRole('button', { name: 'Open popover' });
-      await user.click(trigger);
+      const trigger = query.button('Open popover');
+      await click(trigger);
 
       expect(trigger).toHaveAttribute('data-open', '');
       expect(document.querySelector('[data-testid="popover-popup"]')).toBeInTheDocument();
     });
 
     it('closes on trigger click when open', async () => {
-      const user = userEvent.setup();
-      renderPopover();
+      await renderPopover();
 
-      const trigger = screen.getByRole('button', { name: 'Open popover' });
-      await user.click(trigger);
-      await user.click(trigger);
+      const trigger = query.button('Open popover');
+      await click(trigger);
+      await click(trigger);
 
       expect(trigger).toHaveAttribute('data-closed', '');
     });
 
     it('closes on Escape', async () => {
-      const user = userEvent.setup();
-      renderPopover({ defaultOpen: true });
+      await renderPopover({ defaultOpen: true });
 
-      await user.keyboard('{Escape}');
+      await press.Escape();
 
-      const trigger = screen.getByRole('button', { name: 'Open popover' });
+      const trigger = query.button('Open popover');
       expect(trigger).toHaveAttribute('data-closed', '');
     });
 
     it('closes via Close button', async () => {
-      const user = userEvent.setup();
-      renderPopover({ defaultOpen: true });
+      await renderPopover({ defaultOpen: true });
 
-      const closeBtn = screen.getByRole('button', { name: 'Close' });
-      await user.click(closeBtn);
+      const closeBtn = query.button('Close');
+      await click(closeBtn);
 
-      const trigger = screen.getByRole('button', { name: 'Open popover' });
+      const trigger = query.button('Open popover');
       expect(trigger).toHaveAttribute('data-closed', '');
     });
 
     it('calls onOpenChange when toggled', async () => {
       const onOpenChange = vi.fn();
-      const user = userEvent.setup();
-      renderPopover({ onOpenChange });
+      await renderPopover({ onOpenChange });
 
-      const trigger = screen.getByRole('button', { name: 'Open popover' });
-      await user.click(trigger);
+      const trigger = query.button('Open popover');
+      await click(trigger);
 
       expect(onOpenChange).toHaveBeenCalledWith(true);
     });
 
     it('closes on outside click', async () => {
-      const user = userEvent.setup();
-      renderPopover({ defaultOpen: true });
+      await renderPopover({ defaultOpen: true });
 
       expect(document.querySelector('[data-testid="popover-popup"]')).toBeInTheDocument();
 
-      await user.click(document.body);
+      await click(document.body);
 
       expect(document.querySelector('[data-testid="popover-popup"]')).not.toBeInTheDocument();
     });
   });
 
   describe('controlled open', () => {
-    it('respects controlled open prop', () => {
-      renderPopover({ open: true });
+    it('respects controlled open prop', async () => {
+      await renderPopover({ open: true });
 
       expect(document.querySelector('[data-testid="popover-positioner"]')).toBeInTheDocument();
     });
 
     it('does not open when controlled open is false', async () => {
-      const user = userEvent.setup();
-      renderPopover({ open: false });
+      await renderPopover({ open: false });
 
-      await user.click(screen.getByRole('button', { name: 'Open popover' }));
+      await click(query.button('Open popover'));
 
       expect(document.querySelector('[data-testid="popover-positioner"]')).not.toBeInTheDocument();
     });
   });
 
   describe('ARIA attributes', () => {
-    it('positioner has aria-labelledby linked to title', () => {
-      renderPopover({ defaultOpen: true });
+    it('positioner has aria-labelledby linked to title', async () => {
+      await renderPopover({ defaultOpen: true });
 
       const title = document.querySelector('[data-testid="popover-title"]');
       const positioner = document.querySelector('[data-testid="popover-positioner"]');
@@ -122,8 +114,8 @@ describe('Popover', () => {
       expect(positioner).toHaveAttribute('aria-labelledby', title?.getAttribute('id'));
     });
 
-    it('positioner has aria-describedby linked to description', () => {
-      renderPopover({ defaultOpen: true });
+    it('positioner has aria-describedby linked to description', async () => {
+      await renderPopover({ defaultOpen: true });
 
       const desc = document.querySelector('[data-testid="popover-description"]');
       const positioner = document.querySelector('[data-testid="popover-positioner"]');
@@ -132,13 +124,13 @@ describe('Popover', () => {
       expect(positioner).toHaveAttribute('aria-describedby', desc?.getAttribute('id'));
     });
 
-    it('trigger has role=button', () => {
-      renderPopover();
-      expect(screen.getByRole('button', { name: 'Open popover' })).toBeInTheDocument();
+    it('trigger has role=button', async () => {
+      await renderPopover();
+      expect(query.button('Open popover')).toBeInTheDocument();
     });
 
-    it('keeps positioner aria-labelledby/aria-describedby wired to the correct elements', () => {
-      renderPopover({ defaultOpen: true });
+    it('keeps positioner aria-labelledby/aria-describedby wired to the correct elements', async () => {
+      await renderPopover({ defaultOpen: true });
 
       const title = document.querySelector('[data-testid="popover-title"]');
       const desc = document.querySelector('[data-testid="popover-description"]');
@@ -150,8 +142,8 @@ describe('Popover', () => {
       expect(desc).toHaveTextContent('Some description');
     });
 
-    it('omits aria-labelledby and aria-describedby when no Title or Description is rendered', () => {
-      render(
+    it('omits aria-labelledby and aria-describedby when no Title or Description is rendered', async () => {
+      await render(
         <Popover.Root defaultOpen>
           <Popover.Trigger>Open popover</Popover.Trigger>
           <Popover.Positioner data-testid='popover-positioner'>
@@ -167,8 +159,8 @@ describe('Popover', () => {
       expect(positioner).not.toHaveAttribute('aria-describedby');
     });
 
-    it('sets only aria-labelledby when a Title is rendered without a Description', () => {
-      render(
+    it('sets only aria-labelledby when a Title is rendered without a Description', async () => {
+      await render(
         <Popover.Root defaultOpen>
           <Popover.Trigger>Open popover</Popover.Trigger>
           <Popover.Positioner data-testid='popover-positioner'>
@@ -188,26 +180,24 @@ describe('Popover', () => {
   });
 
   describe('animation lifecycle', () => {
-    it('positioner is not rendered when closed', () => {
-      renderPopover();
+    it('positioner is not rendered when closed', async () => {
+      await renderPopover();
       expect(document.querySelector('[data-testid="popover-positioner"]')).not.toBeInTheDocument();
     });
 
     it('applies data-open on popup when open', async () => {
-      const user = userEvent.setup();
-      renderPopover();
+      await renderPopover();
 
-      await user.click(screen.getByRole('button', { name: 'Open popover' }));
+      await click(query.button('Open popover'));
 
       const popup = document.querySelector('[data-testid="popover-popup"]');
       expect(popup).toHaveAttribute('data-open', '');
     });
 
     it('positioner has data-side', async () => {
-      const user = userEvent.setup();
-      renderPopover();
+      await renderPopover();
 
-      await user.click(screen.getByRole('button', { name: 'Open popover' }));
+      await click(query.button('Open popover'));
 
       const positioner = document.querySelector('[data-testid="popover-positioner"]');
       expect(positioner).toHaveAttribute('data-side');
@@ -216,27 +206,26 @@ describe('Popover', () => {
 
   describe('content rendering', () => {
     it('renders children content when open', async () => {
-      const user = userEvent.setup();
-      renderPopover();
+      await renderPopover();
 
-      await user.click(screen.getByRole('button', { name: 'Open popover' }));
+      await click(query.button('Open popover'));
 
-      expect(screen.getByText('Popover content')).toBeInTheDocument();
-      expect(screen.getByText('Popover Title')).toBeInTheDocument();
-      expect(screen.getByText('Some description')).toBeInTheDocument();
+      expect(query.text('Popover content')).toBeInTheDocument();
+      expect(query.text('Popover Title')).toBeInTheDocument();
+      expect(query.text('Some description')).toBeInTheDocument();
     });
   });
 
   describe('placement', () => {
-    it('accepts custom placement', () => {
-      renderPopover({ defaultOpen: true, placement: 'top-start' });
+    it('accepts custom placement', async () => {
+      await renderPopover({ defaultOpen: true, placement: 'top-start' });
 
       const positioner = document.querySelector('[data-testid="popover-positioner"]');
       expect(positioner).toHaveAttribute('data-side', 'top');
     });
 
-    it('defaults to bottom placement', () => {
-      renderPopover({ defaultOpen: true });
+    it('defaults to bottom placement', async () => {
+      await renderPopover({ defaultOpen: true });
 
       const positioner = document.querySelector('[data-testid="popover-positioner"]');
       expect(positioner).toHaveAttribute('data-side', 'bottom');
@@ -247,9 +236,8 @@ describe('Popover', () => {
       vi.spyOn(document.documentElement, 'clientWidth', 'get').mockReturnValue(1024);
       vi.spyOn(document.documentElement, 'clientHeight', 'get').mockReturnValue(768);
 
-      renderPopover({ defaultOpen: true, ...props });
+      await renderPopover({ defaultOpen: true, ...props });
       const positioner = document.querySelector('[data-testid="popover-positioner"]');
-      await waitFor(() => expect(positioner).toHaveStyle({ position: 'absolute' }));
       return positioner instanceof HTMLElement ? positioner.style.transform : null;
     }
 
@@ -268,84 +256,77 @@ describe('Popover', () => {
 
   describe('focus management', () => {
     it('moves focus into popover on open', async () => {
-      const user = userEvent.setup();
-      renderPopover();
+      await renderPopover();
 
-      await user.click(screen.getByRole('button', { name: 'Open popover' }));
-      await new Promise(r => requestAnimationFrame(r));
+      await click(query.button('Open popover'));
 
       const positioner = document.querySelector('[data-testid="popover-positioner"]');
       expect(positioner?.contains(document.activeElement)).toBe(true);
     });
 
     it('focuses the popup itself, not a control inside it, when opened with a pointer', async () => {
-      const user = userEvent.setup();
-      renderPopover();
+      await renderPopover();
 
-      await user.click(screen.getByRole('button', { name: 'Open popover' }));
-      await new Promise(r => requestAnimationFrame(r));
+      await click(query.button('Open popover'));
 
-      expect(document.activeElement).toBe(document.querySelector('[data-testid="popover-positioner"]'));
+      expect(document.querySelector('[data-testid="popover-positioner"]')).toHaveFocus();
     });
 
     it('focuses the first tabbable element when opened with the keyboard', async () => {
-      renderPopover();
+      await renderPopover();
 
-      // userEvent stamps keyboard clicks with a pointerType; browsers send `detail: 0` and none.
-      fireEvent.click(screen.getByRole('button', { name: 'Open popover' }), { detail: 0 });
-      await waitFor(() => expect(screen.getByRole('button', { name: 'Close' })).toHaveFocus());
+      await focus(query.button('Open popover'));
+      await press.Enter();
+
+      expect(query.button('Close')).toHaveFocus();
     });
 
     it('focuses the first tabbable element on pointer open when initialFocus is "first"', async () => {
-      const user = userEvent.setup();
-      renderPopover({ initialFocus: 'first' });
+      await renderPopover({ initialFocus: 'first' });
 
-      await user.click(screen.getByRole('button', { name: 'Open popover' }));
-      await new Promise(r => requestAnimationFrame(r));
+      await click(query.button('Open popover'));
 
-      expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Close' }));
+      expect(query.button('Close')).toHaveFocus();
     });
 
     it('returns focus to trigger on close via Escape', async () => {
-      const user = userEvent.setup();
-      renderPopover();
+      await renderPopover();
 
-      const trigger = screen.getByRole('button', { name: 'Open popover' });
-      await user.click(trigger);
-      await user.keyboard('{Escape}');
+      const trigger = query.button('Open popover');
+      await click(trigger);
+      await press.Escape();
 
-      expect(document.activeElement).toBe(trigger);
+      expect(trigger).toHaveFocus();
     });
 
     it('returns focus to trigger on close via Close button', async () => {
-      const user = userEvent.setup();
-      renderPopover();
+      await renderPopover();
 
-      const trigger = screen.getByRole('button', { name: 'Open popover' });
-      await user.click(trigger);
+      const trigger = query.button('Open popover');
+      await click(trigger);
 
-      await user.click(screen.getByRole('button', { name: 'Close' }));
+      await click(query.button('Close'));
 
-      expect(document.activeElement).toBe(trigger);
+      expect(trigger).toHaveFocus();
     });
   });
 
   describe('accessibility (axe)', () => {
     it('has no violations when closed', async () => {
-      const { container } = renderPopover();
-      expect(await axe(container)).toHaveNoViolations();
+      const { container } = await renderPopover();
+      await expectAccessible(container);
     });
 
     it('has no violations when open', async () => {
-      renderPopover({ defaultOpen: true });
-      expect(await axe(document.body, { rules: { region: { enabled: false } } })).toHaveNoViolations();
+      await renderPopover({ defaultOpen: true });
+      await expectAccessible(document.body);
     });
   });
 
   describe('consumer ref forwarding', () => {
-    it('forwards a consumer ref on Trigger (host button shape)', () => {
+    it('forwards a consumer ref on Trigger (host button shape)', async () => {
       const ref = createRef<HTMLButtonElement>();
-      render(
+      await render(
         <Popover.Root>
           <Popover.Trigger ref={ref}>Open popover</Popover.Trigger>
         </Popover.Root>,
@@ -356,9 +337,9 @@ describe('Popover', () => {
   });
 
   describe('Arrow ref', () => {
-    it('merges a consumer ref with the internal arrow ref', () => {
+    it('merges a consumer ref with the internal arrow ref', async () => {
       const ref = createRef<SVGSVGElement>();
-      render(
+      await render(
         <Popover.Root defaultOpen>
           <Popover.Trigger>Open popover</Popover.Trigger>
           <Popover.Positioner>
@@ -374,13 +355,13 @@ describe('Popover', () => {
     });
   });
 
-  it('forwards refs to the title, description and close button', () => {
+  it('forwards refs to the title, description and close button', async () => {
     const refs = {
       title: createRef<HTMLHeadingElement>(),
       description: createRef<HTMLParagraphElement>(),
       close: createRef<HTMLButtonElement>(),
     };
-    render(
+    await render(
       <Popover.Root defaultOpen>
         <Popover.Trigger>Open popover</Popover.Trigger>
         <Popover.Positioner>
@@ -392,8 +373,8 @@ describe('Popover', () => {
         </Popover.Positioner>
       </Popover.Root>,
     );
-    expect(refs.title.current).toBe(screen.getByText('Popover Title'));
-    expect(refs.description.current).toBe(screen.getByText('Some description'));
-    expect(refs.close.current).toBe(screen.getByRole('button', { name: 'Close' }));
+    expect(refs.title.current).toBe(query.text('Popover Title'));
+    expect(refs.description.current).toBe(query.text('Some description'));
+    expect(refs.close.current).toBe(query.button('Close'));
   });
 });

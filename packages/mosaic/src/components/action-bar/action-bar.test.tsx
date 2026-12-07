@@ -1,9 +1,9 @@
 import * as stylex from '@stylexjs/stylex';
-import { render, screen, waitFor } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import { screen } from '@testing-library/react';
 import React from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { click, focus, press, query, render, waitFor } from '../../__tests__/testing';
 import { PortalProvider } from '../../primitives/portal';
 import { Dialog } from '../dialog';
 import { Menu } from '../menu';
@@ -66,9 +66,9 @@ beforeEach(() => {
 });
 
 describe('Mosaic ActionBar', () => {
-  it('renders a labelled toolbar tied to its table and described by its count', () => {
-    render(<BulkActions />);
-    const bar = screen.getByRole('toolbar', { name: 'Bulk actions' });
+  it('renders a labelled toolbar tied to its table and described by its count', async () => {
+    await render(<BulkActions />);
+    const bar = query.toolbar('Bulk actions');
     expect(bar).toHaveClass('cl-action-bar');
     expect(bar).toHaveAttribute('data-open', 'true');
     expect(bar).not.toHaveAttribute('data-starting-style');
@@ -76,7 +76,7 @@ describe('Mosaic ActionBar', () => {
     expect(bar).toHaveAttribute('aria-controls', 'members');
     expect(bar).toHaveAttribute('aria-orientation', 'horizontal');
     expect(bar).toHaveAccessibleDescription('3 selected');
-    expect(screen.getAllByRole('separator')).toHaveLength(2);
+    expect(query.separator.all()).toHaveLength(2);
   });
 
   it('portals into the PortalProvider container', async () => {
@@ -93,19 +93,17 @@ describe('Mosaic ActionBar', () => {
         </div>
       );
     }
-    render(<App />);
+    await render(<App />);
 
-    expect(screen.getByTestId('container')).toContainElement(
-      await screen.findByRole('toolbar', { name: 'Bulk actions' }),
-    );
+    expect(screen.getByTestId('container')).toContainElement(await query.toolbar.wait('Bulk actions'));
   });
 
-  it('renders nothing while closed', () => {
-    render(<BulkActions open={false} />);
-    expect(screen.queryByRole('toolbar', { hidden: true })).not.toBeInTheDocument();
+  it('renders nothing while closed', async () => {
+    await render(<BulkActions open={false} />);
+    expect(query.toolbar.maybe.hidden()).not.toBeInTheDocument();
   });
 
-  it('announces the bar opening, then selection changes, from outside the bar', () => {
+  it('announces the bar opening, then selection changes, from outside the bar', async () => {
     function Selection({ count }: { count: number }) {
       return (
         <ActionBar.Root
@@ -119,25 +117,25 @@ describe('Mosaic ActionBar', () => {
         </ActionBar.Root>
       );
     }
-    const { rerender } = render(<Selection count={0} />);
-    const status = screen.getByRole('status');
+    const { rerender } = await render(<Selection count={0} />);
+    const status = query.status();
     expect(status).toHaveTextContent('');
     expect(status.closest('[role="toolbar"]')).toBeNull();
 
-    rerender(<Selection count={1} />);
+    await rerender(<Selection count={1} />);
     expect(status).toHaveTextContent('1 selected, bulk actions follow the table');
 
-    rerender(<Selection count={3} />);
+    await rerender(<Selection count={3} />);
     expect(status).toHaveTextContent(/^3 selected$/);
 
-    rerender(<Selection count={0} />);
+    await rerender(<Selection count={0} />);
     expect(status).toHaveTextContent('');
 
-    rerender(<Selection count={2} />);
+    await rerender(<Selection count={2} />);
     expect(status).toHaveTextContent('2 selected, bulk actions follow the table');
   });
 
-  it('styles the positioner independently from the bar', () => {
+  it('styles the positioner independently from the bar', async () => {
     function Positioned() {
       return (
         <ActionBar.Root
@@ -148,20 +146,19 @@ describe('Mosaic ActionBar', () => {
         />
       );
     }
-    render(<Positioned />);
-    expect(screen.getByRole('toolbar', { name: 'Bulk actions' }).parentElement).toHaveClass(
+    await render(<Positioned />);
+    expect(query.toolbar('Bulk actions').parentElement).toHaveClass(
       ...(stylex.props(testStyles.positioner).className as string).split(' '),
     );
   });
 
   it('is a single tab stop', async () => {
-    const user = userEvent.setup();
-    render(<BulkActions />);
-    await user.click(screen.getByRole('checkbox', { name: 'Select Kyle' }));
-    await user.tab();
-    expect(screen.getByRole('button', { name: 'Change role' })).toHaveFocus();
-    await user.tab();
-    expect(screen.getByRole('button', { name: 'After' })).toHaveFocus();
+    await render(<BulkActions />);
+    await click(query.checkbox('Select Kyle'));
+    await press.Tab();
+    expect(query.button('Change role')).toHaveFocus();
+    await press.Tab();
+    expect(query.button('After')).toHaveFocus();
   });
 
   it('leaves a control that is not an action out of arrow key navigation', async () => {
@@ -182,50 +179,46 @@ describe('Mosaic ActionBar', () => {
         </>
       );
     }
-    const user = userEvent.setup();
-    render(<WithPlainControl />);
-    screen.getByRole('button', { name: 'Change role' }).focus();
-    await user.keyboard('{ArrowRight}');
-    expect(screen.getByRole('button', { name: 'Remove' })).toHaveFocus();
-    expect(screen.getByRole('button', { name: 'Plain' })).not.toHaveAttribute('tabindex');
+    await render(<WithPlainControl />);
+    await focus(query.button('Change role'));
+    await press.ArrowRight();
+    expect(query.button('Remove')).toHaveFocus();
+    expect(query.button('Plain')).not.toHaveAttribute('tabindex');
   });
 
   it('moves between controls with the arrow keys, wrapping at the ends', async () => {
-    const user = userEvent.setup();
-    render(<BulkActions />);
-    await user.click(screen.getByRole('checkbox', { name: 'Select Kyle' }));
-    await user.tab();
-    await user.keyboard('{ArrowRight}');
-    expect(screen.getByRole('button', { name: 'Remove' })).toHaveFocus();
-    await user.keyboard('{ArrowRight}');
-    expect(screen.getByRole('button', { name: 'Clear selection' })).toHaveFocus();
-    await user.keyboard('{ArrowRight}');
-    expect(screen.getByRole('button', { name: 'Change role' })).toHaveFocus();
-    await user.keyboard('{ArrowLeft}');
-    expect(screen.getByRole('button', { name: 'Clear selection' })).toHaveFocus();
+    await render(<BulkActions />);
+    await click(query.checkbox('Select Kyle'));
+    await press.Tab();
+    await press.ArrowRight();
+    expect(query.button('Remove')).toHaveFocus();
+    await press.ArrowRight();
+    expect(query.button('Clear selection')).toHaveFocus();
+    await press.ArrowRight();
+    expect(query.button('Change role')).toHaveFocus();
+    await press.ArrowLeft();
+    expect(query.button('Clear selection')).toHaveFocus();
   });
 
   it('returns to the last focused control when tabbed back into', async () => {
-    const user = userEvent.setup();
-    render(<BulkActions />);
-    await user.click(screen.getByRole('checkbox', { name: 'Select Kyle' }));
-    await user.tab();
-    await user.keyboard('{ArrowRight}');
-    await user.tab({ shift: true });
-    await user.tab();
-    expect(screen.getByRole('button', { name: 'Remove' })).toHaveFocus();
+    await render(<BulkActions />);
+    await click(query.checkbox('Select Kyle'));
+    await press.Tab();
+    await press.ArrowRight();
+    await press.ShiftTab();
+    await press.Tab();
+    expect(query.button('Remove')).toHaveFocus();
   });
 
   it('leaves Home and End alone', async () => {
-    const user = userEvent.setup();
-    render(<BulkActions />);
-    screen.getByRole('button', { name: 'Remove' }).focus();
-    await user.keyboard('{Home}{End}');
-    expect(screen.getByRole('button', { name: 'Remove' })).toHaveFocus();
+    await render(<BulkActions />);
+    await focus(query.button('Remove'));
+    await press.Home();
+    await press.End();
+    expect(query.button('Remove')).toHaveFocus();
   });
 
   it('leaves arrow keys inside a portalled menu to the menu', async () => {
-    const user = userEvent.setup();
     function WithMenu() {
       return (
         <ActionBar.Root
@@ -245,16 +238,15 @@ describe('Mosaic ActionBar', () => {
         </ActionBar.Root>
       );
     }
-    render(<WithMenu />);
-    await user.click(screen.getByRole('button', { name: 'Change role' }));
-    const item = await screen.findByRole('menuitem', { name: 'Admin' });
-    item.focus();
-    await user.keyboard('{ArrowRight}');
-    expect(screen.getByRole('button', { name: 'Remove' })).not.toHaveFocus();
+    await render(<WithMenu />);
+    await click(query.button('Change role'));
+    const item = await query.menuitem.wait('Admin');
+    await focus(item);
+    await press.ArrowRight();
+    expect(query.button('Remove')).not.toHaveFocus();
   });
 
   it('sends focus to finalFocus when the bar closes around it', async () => {
-    const user = userEvent.setup();
     function Harness() {
       const [open, setOpen] = React.useState(true);
       return (
@@ -264,16 +256,16 @@ describe('Mosaic ActionBar', () => {
         />
       );
     }
-    render(<Harness />);
-    const checkbox = screen.getByRole('checkbox', { name: 'Select Kyle' });
-    await user.click(checkbox);
-    await user.tab();
-    await user.keyboard('{ArrowLeft}{Enter}');
+    await render(<Harness />);
+    const checkbox = query.checkbox('Select Kyle');
+    await click(checkbox);
+    await press.Tab();
+    await press.ArrowLeft();
+    await press.Enter();
     await waitFor(() => expect(checkbox).toHaveFocus());
   });
 
   it('resolves a function finalFocus when it closes', async () => {
-    const user = userEvent.setup();
     function Harness() {
       const [open, setOpen] = React.useState(true);
       return (
@@ -283,24 +275,24 @@ describe('Mosaic ActionBar', () => {
             open={open}
             anchor={useAnchor()}
             aria-label='Bulk actions'
-            finalFocus={() => screen.getByRole('button', { name: 'Next row' })}
+            finalFocus={() => query.button('Next row')}
           >
             <ActionBar.Dismiss onClick={() => setOpen(false)} />
           </ActionBar.Root>
         </>
       );
     }
-    render(<Harness />);
-    await user.click(screen.getByRole('button', { name: 'Next row' }));
-    await user.tab();
-    await user.keyboard('{Enter}');
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Next row' })).toHaveFocus());
+    await render(<Harness />);
+    await click(query.button('Next row'));
+    await press.Tab();
+    await press.Enter();
+    await waitFor(() => expect(query.button('Next row')).toHaveFocus());
   });
 
   it('dismisses with a labelled button', async () => {
     const onDismiss = vi.fn();
-    render(<BulkActions onDismiss={onDismiss} />);
-    await userEvent.click(screen.getByRole('button', { name: 'Clear selection' }));
+    await render(<BulkActions onDismiss={onDismiss} />);
+    await click(query.button('Clear selection'));
     expect(onDismiss).toHaveBeenCalledOnce();
   });
   it('calls focus handlers passed to the root as focus enters and leaves the bar', async () => {
@@ -324,14 +316,13 @@ describe('Mosaic ActionBar', () => {
         </>
       );
     }
-    const user = userEvent.setup();
-    render(<Bar />);
+    await render(<Bar />);
 
-    await user.click(screen.getByRole('button', { name: 'Remove' }));
+    await click(query.button('Remove'));
     expect(onFocus).toHaveBeenCalledTimes(1);
     expect(onBlur).not.toHaveBeenCalled();
 
-    await user.click(screen.getByRole('button', { name: 'After' }));
+    await click(query.button('After'));
     expect(onBlur).toHaveBeenCalledTimes(1);
   });
 
@@ -371,28 +362,26 @@ describe('Mosaic ActionBar', () => {
     }
 
     it('sends focus to finalFocus when a menu item closes the bar', async () => {
-      const user = userEvent.setup();
-      render(<ChangeRole />);
-      await user.click(screen.getByRole('checkbox', { name: 'Select all' }));
-      await user.tab();
-      await user.keyboard('{Enter}');
-      await screen.findByRole('menuitem', { name: 'Admin' });
-      await user.keyboard('{Enter}');
-      await waitFor(() => expect(screen.getByRole('checkbox', { name: 'Select all' })).toHaveFocus());
-      await waitFor(() => expect(screen.queryByRole('toolbar', { hidden: true })).not.toBeInTheDocument());
+      await render(<ChangeRole />);
+      await click(query.checkbox('Select all'));
+      await press.Tab();
+      await press.Enter();
+      await query.menuitem.wait('Admin');
+      await press.Enter();
+      await waitFor(() => expect(query.checkbox('Select all')).toHaveFocus());
+      await waitFor(() => expect(query.toolbar.maybe.hidden()).not.toBeInTheDocument());
     });
 
     it('lets Tab leave an open menu and Shift+Tab come back to the bar', async () => {
-      const user = userEvent.setup();
-      render(<ChangeRole />);
-      await user.click(screen.getByRole('checkbox', { name: 'Select all' }));
-      await user.tab();
-      await user.keyboard('{Enter}');
-      await screen.findByRole('menuitem', { name: 'Admin' });
-      await user.tab();
-      await waitFor(() => expect(screen.getByRole('button', { name: 'After' })).toHaveFocus());
-      await user.tab({ shift: true });
-      expect(screen.getByRole('button', { name: 'Change role' })).toHaveFocus();
+      await render(<ChangeRole />);
+      await click(query.checkbox('Select all'));
+      await press.Tab();
+      await press.Enter();
+      await query.menuitem.wait('Admin');
+      await press.Tab();
+      await waitFor(() => expect(query.button('After')).toHaveFocus());
+      await press.ShiftTab();
+      expect(query.button('Change role')).toHaveFocus();
     });
   });
 
@@ -435,23 +424,21 @@ describe('Mosaic ActionBar', () => {
     }
 
     it('returns focus to the bar when the dialog is cancelled', async () => {
-      const user = userEvent.setup();
-      render(<ConfirmRemove />);
-      await user.click(screen.getByRole('checkbox', { name: 'Select Kyle' }));
-      await user.tab();
-      await user.keyboard('{Enter}');
-      await user.click(await screen.findByRole('button', { name: 'Cancel' }));
-      await waitFor(() => expect(screen.getByRole('button', { name: 'Remove' })).toHaveFocus());
+      await render(<ConfirmRemove />);
+      await click(query.checkbox('Select Kyle'));
+      await press.Tab();
+      await press.Enter();
+      await click(await query.button.wait('Cancel'));
+      await waitFor(() => expect(query.button('Remove')).toHaveFocus());
     });
 
     it('sends focus to finalFocus when the dialog confirms', async () => {
-      const user = userEvent.setup();
-      render(<ConfirmRemove />);
-      await user.click(screen.getByRole('checkbox', { name: 'Select Kyle' }));
-      await user.tab();
-      await user.keyboard('{Enter}');
-      await user.click(await screen.findByRole('button', { name: 'Confirm' }));
-      await waitFor(() => expect(screen.getByRole('checkbox', { name: 'Select Kyle' })).toHaveFocus());
+      await render(<ConfirmRemove />);
+      await click(query.checkbox('Select Kyle'));
+      await press.Tab();
+      await press.Enter();
+      await click(await query.button.wait('Confirm'));
+      await waitFor(() => expect(query.checkbox('Select Kyle')).toHaveFocus());
     });
   });
 });

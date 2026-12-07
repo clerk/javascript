@@ -1,8 +1,8 @@
-import { render, screen, waitFor } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import { screen } from '@testing-library/react';
 import React from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
+import { clear, click, hover, press, query, render, type, waitFor } from '../../__tests__/testing';
 import { ChevronDown } from '../../icons/glyphs/chevron-down';
 import { MagnifyingGlass } from '../../icons/glyphs/magnifying-glass';
 import { Button } from '../button';
@@ -53,8 +53,8 @@ function FloatingCombobox(props?: { onValueChange?: (value: string | null) => vo
 }
 
 describe('Mosaic Combobox', () => {
-  it('reads defaults from InputContext, with own props winning', () => {
-    render(
+  it('reads defaults from InputContext, with own props winning', async () => {
+    await render(
       <InputContext.Provider value={{ size: 'lg', variant: 'ghost' }}>
         <Combobox.Root>
           <Combobox.Input aria-label='Fruit' />
@@ -67,14 +67,14 @@ describe('Mosaic Combobox', () => {
         </Combobox.Root>
       </InputContext.Provider>,
     );
-    const fruit = screen.getByRole('combobox', { name: 'Fruit' });
+    const fruit = query.combobox('Fruit');
     expect(fruit).toHaveAttribute('data-size', 'lg');
     expect(fruit).toHaveAttribute('data-variant', 'ghost');
-    expect(screen.getByRole('combobox', { name: 'Vegetable' })).toHaveAttribute('data-size', 'sm');
+    expect(query.combobox('Vegetable')).toHaveAttribute('data-size', 'sm');
   });
 
-  it('lets its input set its own size in a group', () => {
-    render(
+  it('lets its input set its own size in a group', async () => {
+    await render(
       <Combobox.Root>
         <Combobox.InputGroup size='sm'>
           <Combobox.Input
@@ -84,11 +84,11 @@ describe('Mosaic Combobox', () => {
         </Combobox.InputGroup>
       </Combobox.Root>,
     );
-    expect(screen.getByRole('combobox', { name: 'Fruit' })).toHaveAttribute('data-size', 'lg');
+    expect(query.combobox('Fruit')).toHaveAttribute('data-size', 'lg');
   });
 
-  it.each([undefined, 'ghost', 'default'] as const)('supports the %s variant outside a group', variant => {
-    render(
+  it.each([undefined, 'ghost', 'default'] as const)('supports the %s variant outside a group', async variant => {
+    await render(
       <Combobox.Root>
         <Combobox.Input
           aria-label='Fruit'
@@ -96,11 +96,11 @@ describe('Mosaic Combobox', () => {
         />
       </Combobox.Root>,
     );
-    expect(screen.getByRole('combobox')).toHaveAttribute('data-variant', variant ?? 'default');
+    expect(query.combobox()).toHaveAttribute('data-variant', variant ?? 'default');
   });
 
-  it('respects an explicit default variant inside a group', () => {
-    render(
+  it('respects an explicit default variant inside a group', async () => {
+    await render(
       <Combobox.Root>
         <InputGroup.Root>
           <Combobox.Input
@@ -110,98 +110,91 @@ describe('Mosaic Combobox', () => {
         </InputGroup.Root>
       </Combobox.Root>,
     );
-    expect(screen.getByRole('combobox')).toHaveAttribute('data-variant', 'default');
+    expect(query.combobox()).toHaveAttribute('data-variant', 'default');
   });
 
   it('removes the check and selection when the input is cleared', async () => {
-    const user = userEvent.setup();
     const onValueChange = vi.fn();
-    render(<FloatingCombobox onValueChange={onValueChange} />);
-    await user.click(screen.getByRole('button', { name: 'Toggle fruit options' }));
-    await user.click(screen.getByRole('option', { name: 'Apple' }));
-    await user.clear(screen.getByRole('combobox'));
+    await render(<FloatingCombobox onValueChange={onValueChange} />);
+    await click(query.button('Toggle fruit options'));
+    await click(query.option('Apple'));
+    await clear(query.combobox());
     expect(onValueChange).toHaveBeenLastCalledWith(null);
     expect(screen.getByTestId('apple-check')).not.toHaveAttribute('data-selected');
-    expect(screen.getByRole('option', { name: 'Apple' })).toHaveAttribute('aria-selected', 'false');
-    await user.keyboard('{Escape}');
-    expect(screen.getByRole('combobox')).toHaveValue('');
+    expect(query.option('Apple')).toHaveAttribute('aria-selected', 'false');
+    await press.Escape();
+    expect(query.combobox()).toHaveValue('');
   });
   it('keeps the check on the selection while another option is highlighted', async () => {
-    const user = userEvent.setup();
-    render(<FloatingCombobox />);
-    const trigger = screen.getByRole('button', { name: 'Toggle fruit options' });
-    await user.click(trigger);
+    await render(<FloatingCombobox />);
+    const trigger = query.button('Toggle fruit options');
+    await click(trigger);
     expect(screen.getByTestId('apple-check')).not.toHaveAttribute('data-selected');
-    await user.click(screen.getByRole('option', { name: 'Apple' }));
-    await user.click(trigger);
-    await user.hover(screen.getByRole('option', { name: 'Banana' }));
+    await click(query.option('Apple'));
+    await click(trigger);
+    await hover(query.option('Banana'));
     expect(screen.getByTestId('apple-check')).toBeVisible();
     expect(screen.getByTestId('apple-check')).toHaveAttribute('aria-hidden', 'true');
     expect(screen.getByTestId('apple-check')).toHaveAttribute('data-selected', '');
     expect(screen.getByTestId('banana-check')).not.toHaveAttribute('data-selected');
-    expect(screen.getByRole('option', { name: 'Apple' })).toHaveAttribute('aria-selected', 'true');
-    await user.click(screen.getByRole('option', { name: 'Banana' }));
-    await user.click(trigger);
+    expect(query.option('Apple')).toHaveAttribute('aria-selected', 'true');
+    await click(query.option('Banana'));
+    await click(trigger);
     expect(screen.getByTestId('banana-check')).toHaveAttribute('data-selected', '');
     expect(screen.getByTestId('apple-check')).not.toHaveAttribute('data-selected');
   });
   it('positions the popup against the full input group', async () => {
-    const user = userEvent.setup();
-    render(<FloatingCombobox />);
+    await render(<FloatingCombobox />);
     const measureGroup = vi.spyOn(screen.getByTestId('fruit-group'), 'getBoundingClientRect');
 
-    await user.click(screen.getByRole('button', { name: 'Toggle fruit options' }));
+    await click(query.button('Toggle fruit options'));
 
     await waitFor(() => expect(measureGroup).toHaveBeenCalled());
-    expect(screen.getByRole('combobox', { name: 'Fruit' })).toHaveFocus();
+    expect(query.combobox('Fruit')).toHaveFocus();
   });
 
   it('stays open when the input group padding is pressed', async () => {
-    const user = userEvent.setup();
-    render(<FloatingCombobox />);
-    const input = screen.getByRole('combobox', { name: 'Fruit' });
-    await user.click(screen.getByRole('button', { name: 'Toggle fruit options' }));
+    await render(<FloatingCombobox />);
+    const input = query.combobox('Fruit');
+    await click(query.button('Toggle fruit options'));
 
-    await user.click(screen.getByTestId('fruit-group'));
+    await click(screen.getByTestId('fruit-group'));
 
     expect(input).toHaveAttribute('aria-expanded', 'true');
     expect(input).toHaveFocus();
   });
 
   it('opens its options from a composed trigger', async () => {
-    const user = userEvent.setup();
-    render(<FloatingCombobox />);
+    await render(<FloatingCombobox />);
 
-    const input = screen.getByRole('combobox', { name: 'Fruit' });
-    const trigger = screen.getByRole('button', { name: 'Toggle fruit options' });
+    const input = query.combobox('Fruit');
+    const trigger = query.button('Toggle fruit options');
     expect(trigger).toHaveClass('cl-button', 'cl-combobox-trigger');
     expect(trigger).toHaveAttribute('data-size', 'sm');
     expect(trigger).toHaveAttribute('data-variant', 'ghost');
     expect(trigger).toHaveAttribute('data-color', 'neutral');
 
-    await user.click(trigger);
+    await click(trigger);
 
-    expect(screen.getByRole('listbox')).toBeInTheDocument();
+    expect(query.listbox()).toBeInTheDocument();
     expect(trigger).toHaveAttribute('data-open', '');
     expect(input).toHaveFocus();
   });
 
   it('allows an explicit anchor to override the input group', async () => {
-    const user = userEvent.setup();
     const anchor = document.createElement('div');
     const measureAnchor = vi.spyOn(anchor, 'getBoundingClientRect');
-    render(<FloatingCombobox anchor={anchor} />);
+    await render(<FloatingCombobox anchor={anchor} />);
     const measureGroup = vi.spyOn(screen.getByTestId('fruit-group'), 'getBoundingClientRect');
 
-    await user.click(screen.getByRole('button', { name: 'Toggle fruit options' }));
+    await click(query.button('Toggle fruit options'));
 
     await waitFor(() => expect(measureAnchor).toHaveBeenCalled());
     expect(measureGroup).not.toHaveBeenCalled();
   });
 
   it('anchors to the input without a group and opens with the keyboard', async () => {
-    const user = userEvent.setup();
-    render(
+    await render(
       <Combobox.Root>
         <Combobox.Input aria-label='Fruit' />
         <Combobox.Popup>
@@ -209,19 +202,19 @@ describe('Mosaic Combobox', () => {
         </Combobox.Popup>
       </Combobox.Root>,
     );
-    const input = screen.getByRole('combobox', { name: 'Fruit' });
+    const input = query.combobox('Fruit');
     const measureInput = vi.spyOn(input, 'getBoundingClientRect');
 
-    await user.tab();
-    await user.keyboard('{ArrowDown}');
+    await press.Tab();
+    await press.ArrowDown();
 
     await waitFor(() => expect(measureInput).toHaveBeenCalled());
-    expect(screen.getByRole('listbox')).toBeInTheDocument();
+    expect(query.listbox()).toBeInTheDocument();
     expect(input).toHaveFocus();
   });
 
-  it('renders a field-aware, sized input', () => {
-    render(
+  it('renders a field-aware, sized input', async () => {
+    await render(
       <Field.Root
         required
         invalid
@@ -237,7 +230,7 @@ describe('Mosaic Combobox', () => {
       </Field.Root>,
     );
 
-    const input = screen.getByRole('combobox', { name: 'Fruit' });
+    const input = query.combobox('Fruit');
     expect(input).toHaveClass('cl-input', 'cl-combobox-input');
     expect(input).toHaveAttribute('data-size', 'lg');
     expect(input).toBeRequired();
@@ -246,37 +239,34 @@ describe('Mosaic Combobox', () => {
   });
 
   it('opens a floating popup when the user types', async () => {
-    const user = userEvent.setup();
-    render(<FloatingCombobox />);
+    await render(<FloatingCombobox />);
 
-    await user.type(screen.getByRole('combobox', { name: 'Fruit' }), 'a');
+    await type('a', query.combobox('Fruit'));
 
-    const listbox = screen.getByRole('listbox');
+    const listbox = query.listbox();
     const popup = listbox.querySelector('.cl-combobox-popup');
     const viewport = popup?.querySelector('.cl-combobox-viewport');
     expect(listbox).toHaveClass('cl-combobox-positioner');
     expect(popup).toBeInTheDocument();
     expect(viewport).toBeInTheDocument();
-    expect(screen.getByRole('option', { name: 'Apple' }).closest('.cl-combobox-viewport')).toBe(viewport);
+    expect(query.option('Apple').closest('.cl-combobox-viewport')).toBe(viewport);
   });
 
   it('opens its options when the input is clicked', async () => {
-    const user = userEvent.setup();
-    render(<FloatingCombobox />);
+    await render(<FloatingCombobox />);
 
-    await user.click(screen.getByRole('combobox', { name: 'Fruit' }));
+    await click(query.combobox('Fruit'));
 
-    expect(screen.getByRole('listbox')).toBeInTheDocument();
+    expect(query.listbox()).toBeInTheDocument();
   });
 
   it('selects an option and restores its label to the input', async () => {
     const onValueChange = vi.fn();
-    const user = userEvent.setup();
-    render(<FloatingCombobox onValueChange={onValueChange} />);
+    await render(<FloatingCombobox onValueChange={onValueChange} />);
 
-    const input = screen.getByRole('combobox', { name: 'Fruit' });
-    await user.type(input, 'b');
-    await user.click(screen.getByRole('option', { name: 'Banana' }));
+    const input = query.combobox('Fruit');
+    await type('b', input);
+    await click(query.option('Banana'));
 
     expect(onValueChange).toHaveBeenCalledWith('banana');
     expect(input).toHaveValue('Banana');
@@ -285,33 +275,30 @@ describe('Mosaic Combobox', () => {
 
   it('supports keyboard selection', async () => {
     const onValueChange = vi.fn();
-    const user = userEvent.setup();
-    render(<FloatingCombobox onValueChange={onValueChange} />);
+    await render(<FloatingCombobox onValueChange={onValueChange} />);
 
-    const input = screen.getByRole('combobox', { name: 'Fruit' });
-    await user.type(input, 'a');
-    await user.keyboard('{Enter}');
+    const input = query.combobox('Fruit');
+    await type('a', input);
+    await press.Enter();
 
     expect(onValueChange).toHaveBeenCalledWith('apple');
   });
 
   it('discards search text on dismiss without changing the selected value', async () => {
-    const user = userEvent.setup();
     const onValueChange = vi.fn();
-    render(<FloatingCombobox onValueChange={onValueChange} />);
-    const input = screen.getByRole('combobox', { name: 'Fruit' });
-    await user.type(input, 'a');
-    await user.keyboard('{Enter}');
-    await user.type(input, ' not a fruit');
-    await user.keyboard('{Escape}');
+    await render(<FloatingCombobox onValueChange={onValueChange} />);
+    const input = query.combobox('Fruit');
+    await type('a', input);
+    await press.Enter();
+    await type(' not a fruit', input);
+    await press.Escape();
 
     expect(input).toHaveValue('Apple');
     expect(onValueChange).toHaveBeenCalledExactlyOnceWith('apple');
   });
 
   it('keeps the selected label while reopening the unfiltered collection', async () => {
-    const user = userEvent.setup();
-    render(
+    await render(
       <Combobox.Root
         items={['Apple', 'Banana']}
         itemToStringLabel={item => item}
@@ -333,23 +320,22 @@ describe('Mosaic Combobox', () => {
         </Combobox.Popup>
       </Combobox.Root>,
     );
-    const input = screen.getByRole('combobox');
-    await user.type(input, 'Ban');
-    expect(screen.getAllByRole('option')).toHaveLength(1);
-    await user.click(screen.getByRole('option', { name: 'Banana' }));
-    await user.click(screen.getByRole('button', { name: 'Show fruits' }));
+    const input = query.combobox();
+    await type('Ban', input);
+    expect(query.option.all()).toHaveLength(1);
+    await click(query.option('Banana'));
+    await click(query.button('Show fruits'));
     expect(input).toHaveValue('Banana');
-    expect(screen.getAllByRole('option')).toHaveLength(2);
-    await user.type(input, 'unknown');
-    expect(screen.getByText('No matches')).toBeInTheDocument();
-    await user.keyboard('{Escape}');
+    expect(query.option.all()).toHaveLength(2);
+    await type('unknown', input);
+    expect(query.text('No matches')).toBeInTheDocument();
+    await press.Escape();
     expect(input).toHaveValue('Banana');
   });
 
   it('styles disabled options and prevents their selection', async () => {
     const onValueChange = vi.fn();
-    const user = userEvent.setup();
-    render(
+    await render(
       <Combobox.Root
         open
         onValueChange={onValueChange}
@@ -366,15 +352,15 @@ describe('Mosaic Combobox', () => {
       </Combobox.Root>,
     );
 
-    const option = screen.getByRole('option', { name: 'Apple' });
+    const option = query.option('Apple');
     expect(option).toHaveClass('cl-combobox-item');
     expect(option).toHaveAttribute('aria-disabled', 'true');
-    await user.click(option);
+    await click(option);
     expect(onValueChange).not.toHaveBeenCalled();
   });
 
-  it('defaults to the ghost Input variant inside an input group', () => {
-    render(
+  it('defaults to the ghost Input variant inside an input group', async () => {
+    await render(
       <Combobox.Root open>
         <InputGroup.Root size='lg'>
           <InputGroup.Start>
@@ -391,16 +377,15 @@ describe('Mosaic Combobox', () => {
       </Combobox.Root>,
     );
 
-    expect(screen.getByRole('combobox', { name: 'Search countries' })).toHaveClass('cl-input', 'cl-combobox-input');
-    expect(screen.getByRole('combobox', { name: 'Search countries' })).toHaveAttribute('data-size', 'lg');
-    expect(screen.getByRole('combobox', { name: 'Search countries' })).toHaveAttribute('data-variant', 'ghost');
-    expect(screen.getByRole('listbox')).toHaveClass('cl-combobox-list');
-    expect(screen.getByRole('option', { name: 'United States' })).toHaveClass('cl-combobox-item');
+    expect(query.combobox('Search countries')).toHaveClass('cl-input', 'cl-combobox-input');
+    expect(query.combobox('Search countries')).toHaveAttribute('data-size', 'lg');
+    expect(query.combobox('Search countries')).toHaveAttribute('data-variant', 'ghost');
+    expect(query.listbox()).toHaveClass('cl-combobox-list');
+    expect(query.option('United States')).toHaveClass('cl-combobox-item');
   });
 
   it('composes an option from media, label and detail parts', async () => {
-    const user = userEvent.setup();
-    render(
+    await render(
       <Combobox.Root>
         <Combobox.Input aria-label='Country' />
         <Combobox.Popup>
@@ -416,16 +401,16 @@ describe('Mosaic Combobox', () => {
       </Combobox.Root>,
     );
 
-    await user.click(screen.getByRole('combobox', { name: 'Country' }));
+    await click(query.combobox('Country'));
 
-    const option = screen.getByRole('option', { name: /Algeria/ });
+    const option = query.option(/Algeria/);
     expect(screen.getByTestId('flag')).toHaveClass('cl-combobox-item-media');
     expect(option).toContainElement(screen.getByText('Algeria', { selector: '.cl-combobox-item-label' }));
     expect(option).toContainElement(screen.getByText('+213', { selector: '.cl-combobox-item-detail' }));
   });
 
-  it('renders the empty state as a styled status region', () => {
-    render(
+  it('renders the empty state as a styled status region', async () => {
+    await render(
       <Combobox.Root
         inline
         open
@@ -437,8 +422,8 @@ describe('Mosaic Combobox', () => {
       </Combobox.Root>,
     );
 
-    expect(screen.getByRole('status')).toHaveClass('cl-combobox-empty');
-    expect(screen.getByRole('status')).toHaveTextContent('No matches');
+    expect(query.status()).toHaveClass('cl-combobox-empty');
+    expect(query.status()).toHaveTextContent('No matches');
   });
 
   function ClearableCombobox(props?: { onValueChange?: (value: string | null) => void }) {
@@ -468,20 +453,18 @@ describe('Mosaic Combobox', () => {
   }
 
   it('clears the input and selection from the Clear button and keeps focus on the input', async () => {
-    const user = userEvent.setup();
     const onValueChange = vi.fn();
-    render(<ClearableCombobox onValueChange={onValueChange} />);
+    await render(<ClearableCombobox onValueChange={onValueChange} />);
 
-    await user.click(screen.getByRole('button', { name: 'Clear' }));
+    await click(query.button('Clear'));
 
     expect(onValueChange).toHaveBeenCalledWith(null);
-    expect(screen.getByRole('combobox', { name: 'Fruit' })).toHaveValue('');
-    expect(screen.getByRole('combobox', { name: 'Fruit' })).toHaveFocus();
+    expect(query.combobox('Fruit')).toHaveValue('');
+    expect(query.combobox('Fruit')).toHaveFocus();
   });
 
   it('renders Clear only while there is an input value or a selection', async () => {
-    const user = userEvent.setup();
-    render(
+    await render(
       <Combobox.Root>
         <Combobox.InputGroup>
           <Combobox.Input aria-label='Fruit' />
@@ -492,22 +475,21 @@ describe('Mosaic Combobox', () => {
       </Combobox.Root>,
     );
 
-    expect(screen.queryByRole('button', { name: 'Clear' })).not.toBeInTheDocument();
-    await user.type(screen.getByRole('combobox', { name: 'Fruit' }), 'a');
-    expect(screen.getByRole('button', { name: 'Clear' })).toBeInTheDocument();
+    expect(query.button.maybe('Clear')).toBeNull();
+    await type('a', query.combobox('Fruit'));
+    expect(query.button('Clear')).toBeInTheDocument();
   });
 
   it('keeps the trigger toggling the list with its own name while there is text', async () => {
-    const user = userEvent.setup();
-    render(<ClearableCombobox />);
+    await render(<ClearableCombobox />);
 
-    const trigger = screen.getByRole('button', { name: 'Toggle fruit options' });
+    const trigger = query.button('Toggle fruit options');
     expect(trigger).toHaveAttribute('aria-expanded', 'false');
 
-    await user.click(trigger);
+    await click(trigger);
     expect(trigger).toHaveAttribute('aria-expanded', 'true');
 
-    await user.click(trigger);
+    await click(trigger);
     expect(trigger).toHaveAttribute('aria-expanded', 'false');
   });
 });

@@ -1,18 +1,9 @@
 import { logger } from '@clerk/shared/logger';
-import {
-  act,
-  cleanup,
-  configure,
-  fireEvent,
-  render,
-  renderHook,
-  screen,
-  waitFor,
-  within,
-} from '@testing-library/react';
+import { act, cleanup, configure, renderHook, screen, within } from '@testing-library/react';
 import React, { useSyncExternalStore } from 'react';
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 
+import { click, query, render, waitFor } from '../__tests__/testing';
 import type { MosaicProviderProps } from '../mosaic-provider';
 import { MosaicProvider } from '../mosaic-provider';
 import { useVirtualSegment, useVirtualWrite } from '../routing/owner-registry';
@@ -63,7 +54,7 @@ function Caller<Options>({
   return null;
 }
 
-function renderWithModals(
+async function renderWithModals(
   surfaces: ModalSurfaces,
   ui: React.ReactNode,
   providerProps: Omit<MosaicProviderProps, 'children'> = {},
@@ -73,13 +64,13 @@ function renderWithModals(
       <ModalHost surfaces={surfaces}>{children}</ModalHost>
     </MosaicProvider>
   );
-  const result = render(wrap(ui));
+  const result = await render(wrap(ui));
   return { ...result, rerender: (next: React.ReactNode) => result.rerender(wrap(next)) };
 }
 
-function renderCaller(surface: ModalSurface<StubOptions>, providerProps?: Omit<MosaicProviderProps, 'children'>) {
+async function renderCaller(surface: ModalSurface<StubOptions>, providerProps?: Omit<MosaicProviderProps, 'children'>) {
   const ref: { handle: ModalHandle<StubOptions> | undefined } = { handle: undefined };
-  const result = renderWithModals(
+  const result = await renderWithModals(
     [surface],
     <Caller
       surface={surface}
@@ -104,24 +95,24 @@ class AppBoundary extends React.Component<{ children: React.ReactNode }, { error
 
 describe('useModal', () => {
   it('opens and closes the surface', async () => {
-    const { ref } = renderCaller(stubSurface());
+    const { ref } = await renderCaller(stubSurface());
     await flush();
 
     expect(isShown()).toBe(false);
-    expect(screen.queryByText('Stub modal')).not.toBeInTheDocument();
+    expect(query.text.maybe('Stub modal')).toBeNull();
 
     act(() => ref.handle?.open({ page: 'security' }));
     await flush();
 
     expect(isShown()).toBe(true);
-    expect(screen.getByText('Stub modal')).toBeInTheDocument();
+    expect(query.text('Stub modal')).toBeInTheDocument();
     expect(readOptions()).toEqual({ page: 'security' });
 
     act(() => ref.handle?.close());
     await flush();
 
     expect(isShown()).toBe(false);
-    expect(screen.queryByText('Stub modal')).not.toBeInTheDocument();
+    expect(query.text.maybe('Stub modal')).toBeNull();
   });
 
   it('stays open when a click moves the page and opens it there', async () => {
@@ -145,7 +136,7 @@ describe('useModal', () => {
       );
     }
     const ref: { handle: ModalHandle<StubOptions> | undefined } = { handle: undefined };
-    renderWithModals(
+    await renderWithModals(
       [surface],
       <>
         <Caller
@@ -158,7 +149,7 @@ describe('useModal', () => {
     act(() => ref.handle?.open());
     await flush();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Move and open', hidden: true }));
+    await click(query.button.hidden('Move and open'));
     await flush();
     expect(isShown()).toBe(true);
     expect(readOptions()).toEqual({ page: 'security' });
@@ -172,7 +163,7 @@ describe('useModal', () => {
   });
 
   it('shows the options of the last of two opens before it opens', async () => {
-    const { ref } = renderCaller(stubSurface());
+    const { ref } = await renderCaller(stubSurface());
     await flush();
 
     act(() => {
@@ -187,7 +178,7 @@ describe('useModal', () => {
   it('shows the options it was opened with in StrictMode', async () => {
     configure({ reactStrictMode: true });
     onTestFinished(() => configure({ reactStrictMode: false }));
-    const { ref } = renderCaller(stubSurface());
+    const { ref } = await renderCaller(stubSurface());
     await flush();
 
     act(() => ref.handle?.open({ label: 'strict' }));
@@ -200,7 +191,7 @@ describe('useModal', () => {
     const original = window.location.href;
     onTestFinished(() => window.history.replaceState(null, '', original));
     window.history.replaceState(null, '', '/page');
-    const { ref } = renderCaller(stubSurface());
+    const { ref } = await renderCaller(stubSurface());
     act(() => ref.handle?.open());
     await flush();
     expect(isShown()).toBe(true);
@@ -220,13 +211,13 @@ describe('useModal', () => {
   });
 
   it('closes through the dialog dismissal', async () => {
-    const { ref } = renderCaller(stubSurface());
+    const { ref } = await renderCaller(stubSurface());
     await flush();
     act(() => ref.handle?.open());
     await flush();
 
     act(() => {
-      screen.getByRole('dialog').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      query.dialog().dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     });
     await flush();
 
@@ -244,7 +235,7 @@ describe('useModal', () => {
       load: () => Promise.resolve({ default: OtherContent }),
     });
     let otherHandle: ModalHandle<StubOptions> | undefined;
-    renderWithModals(
+    await renderWithModals(
       [stub, other],
       <Caller
         surface={other}
@@ -258,8 +249,8 @@ describe('useModal', () => {
 
     expect(isShown('Other modal')).toBe(true);
     expect(isShown()).toBe(false);
-    expect(screen.getByText('Other modal')).toBeInTheDocument();
-    expect(screen.queryByText('Stub modal')).not.toBeInTheDocument();
+    expect(query.text('Other modal')).toBeInTheDocument();
+    expect(query.text.maybe('Stub modal')).toBeNull();
   });
 
   it('lets only the modal on top take a dismissal', async () => {
@@ -274,7 +265,7 @@ describe('useModal', () => {
     });
     let stubHandle: ModalHandle<StubOptions> | undefined;
     let otherHandle: ModalHandle<StubOptions> | undefined;
-    renderWithModals(
+    await renderWithModals(
       [stub, other],
       <>
         <Caller
@@ -292,24 +283,24 @@ describe('useModal', () => {
     await flush();
     act(() => otherHandle?.open());
     await flush();
-    expect(screen.getAllByRole('dialog')).toHaveLength(2);
+    expect(query.dialog.all()).toHaveLength(2);
 
     act(() => {
-      screen.getByText('Other modal').dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+      query.text('Other modal').dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
     });
     await flush();
     expect(isShown()).toBe(true);
     expect(isShown('Other modal')).toBe(true);
 
     act(() => {
-      screen.getByText('Other modal').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      query.text('Other modal').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     });
     await flush();
     expect(isShown('Other modal')).toBe(false);
     expect(isShown()).toBe(true);
 
     act(() => {
-      screen.getByText('Stub modal').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      query.text('Stub modal').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     });
     await flush();
     expect(isShown()).toBe(false);
@@ -317,7 +308,7 @@ describe('useModal', () => {
 
   it('loads the content once across preloads and opens', async () => {
     const surface = stubSurface();
-    const { ref } = renderCaller(surface);
+    const { ref } = await renderCaller(surface);
     await flush();
 
     expect(surface.load).not.toHaveBeenCalled();
@@ -338,14 +329,14 @@ describe('useModal', () => {
   });
 
   it('renders preloaded content as soon as it opens', async () => {
-    const { ref } = renderCaller(stubSurface());
+    const { ref } = await renderCaller(stubSurface());
     await flush();
     act(() => ref.handle?.preload());
     await flush();
 
     act(() => ref.handle?.open());
 
-    expect(screen.getByText('Stub modal')).toBeInTheDocument();
+    expect(query.text('Stub modal')).toBeInTheDocument();
   });
 
   it('opens nothing until the content has loaded', async () => {
@@ -357,22 +348,22 @@ describe('useModal', () => {
           resolveLoad = resolve;
         }),
     );
-    const { ref } = renderCaller(surface);
+    const { ref } = await renderCaller(surface);
     await flush();
 
     act(() => ref.handle?.open());
     await flush();
 
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(query.dialog.maybe()).toBeNull();
 
     resolveLoad({ default: StubContent });
     await flush();
 
-    expect(screen.getByRole('dialog')).toContainElement(screen.getByText('Stub modal'));
+    expect(query.dialog()).toContainElement(query.text('Stub modal'));
   });
 
   it('forgets the previous options when opened without any', async () => {
-    const { ref } = renderCaller(stubSurface());
+    const { ref } = await renderCaller(stubSurface());
     await flush();
 
     act(() => ref.handle?.open({ label: 'first' }));
@@ -389,12 +380,12 @@ describe('useModal', () => {
 
   it('stays open with its options when the caller unmounts', async () => {
     const surface = stubSurface();
-    const { ref, rerender } = renderCaller(surface);
+    const { ref, rerender } = await renderCaller(surface);
     await flush();
     act(() => ref.handle?.open({ label: 'kept', page: 'account' }));
     await flush();
 
-    rerender(null);
+    await rerender(null);
     await flush();
 
     expect(readOptions()).toEqual({ label: 'kept', page: 'account' });
@@ -403,34 +394,34 @@ describe('useModal', () => {
   it('portals into the container it was opened with', async () => {
     const container = document.body.appendChild(document.createElement('div'));
     onTestFinished(() => container.remove());
-    const { ref } = renderCaller(stubSurface());
+    const { ref } = await renderCaller(stubSurface());
     await flush();
 
     act(() => ref.handle?.open({}, container));
 
-    expect(container).toContainElement(await screen.findByLabelText('Stub'));
+    expect(container).toContainElement(await query.labeled.wait('Stub'));
   });
 
   it('leaves the container behind when the next caller opens without one', async () => {
     const container = document.body.appendChild(document.createElement('div'));
     onTestFinished(() => container.remove());
-    const { ref } = renderCaller(stubSurface());
+    const { ref } = await renderCaller(stubSurface());
     await flush();
     act(() => ref.handle?.open({}, container));
-    await screen.findByLabelText('Stub');
+    await query.labeled.wait('Stub');
     act(() => ref.handle?.close());
     await flush();
 
     act(() => ref.handle?.open({}));
 
-    expect(container).not.toContainElement(await screen.findByLabelText('Stub'));
+    expect(container).not.toContainElement(await query.labeled.wait('Stub'));
   });
 
   it('shows the options of the last caller to open', async () => {
     const surface = stubSurface();
     let first: ModalHandle<StubOptions> | undefined;
     let second: ModalHandle<StubOptions> | undefined;
-    renderWithModals(
+    await renderWithModals(
       [surface],
       <>
         <Caller
@@ -452,7 +443,7 @@ describe('useModal', () => {
 
     expect(readOptions()).toEqual({ label: 'second', page: 'two' });
     expect(isShown()).toBe(true);
-    expect(screen.getAllByText('Stub modal')).toHaveLength(1);
+    expect(query.text.all('Stub modal')).toHaveLength(1);
   });
 
   it('re-seeds the content when opened again while open', async () => {
@@ -461,7 +452,7 @@ describe('useModal', () => {
       return <output data-testid='seeded'>{page}</output>;
     }
     const surface = stubSurface('seeded', () => Promise.resolve({ default: SeededContent }));
-    const { ref } = renderCaller(surface);
+    const { ref } = await renderCaller(surface);
     await flush();
 
     act(() => ref.handle?.open({ page: 'account' }));
@@ -477,7 +468,7 @@ describe('useModal', () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
     const surface = stubSurface('failing', () => Promise.reject(new Error('chunk failed')));
     let handle: ModalHandle<StubOptions> | undefined;
-    renderWithModals(
+    await renderWithModals(
       [surface],
       <>
         <p>App content</p>
@@ -492,15 +483,15 @@ describe('useModal', () => {
     act(() => handle?.open());
     await flush();
 
-    expect(screen.getByText('App content')).toBeInTheDocument();
-    const dialog = screen.getByRole('dialog', { name: 'Something went wrong. Please try again.' });
+    expect(query.text('App content')).toBeInTheDocument();
+    const dialog = query.dialog('Something went wrong. Please try again.');
     expect(within(dialog).queryByRole('button')).not.toBeInTheDocument();
   });
 
   it('logs the error when the content fails to load', async () => {
     const consoleError = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     const failure = new Error('chunk failed');
-    const { ref } = renderCaller(stubSurface('failing-logged', () => Promise.reject(failure)));
+    const { ref } = await renderCaller(stubSurface('failing-logged', () => Promise.reject(failure)));
     await flush();
 
     act(() => ref.handle?.preload());
@@ -511,7 +502,7 @@ describe('useModal', () => {
 
   it('shows the load failure in the localized copy', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
-    const { ref } = renderCaller(
+    const { ref } = await renderCaller(
       stubSurface('failing', () => Promise.reject(new Error('chunk failed'))),
       {
         localization: { overrides: { errors: { generic: 'Could not open' } } },
@@ -522,13 +513,13 @@ describe('useModal', () => {
     act(() => ref.handle?.open());
     await flush();
 
-    expect(screen.getByRole('dialog')).toHaveTextContent('Could not open');
+    expect(query.dialog()).toHaveTextContent('Could not open');
   });
 
   it('loads the content again when reopened after a failed load', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
     let failing = true;
-    const { ref } = renderCaller(
+    const { ref } = await renderCaller(
       stubSurface('flaky-reopen', () =>
         failing ? Promise.reject(new Error('chunk failed')) : Promise.resolve({ default: StubContent }),
       ),
@@ -543,13 +534,13 @@ describe('useModal', () => {
     act(() => ref.handle?.open());
     await flush();
 
-    expect(screen.getByText('Stub modal')).toBeInTheDocument();
+    expect(query.text('Stub modal')).toBeInTheDocument();
   });
 
   it('loads the content on open after a failed preload', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
     let failing = true;
-    const { ref } = renderCaller(
+    const { ref } = await renderCaller(
       stubSurface('flaky-preload', () =>
         failing ? Promise.reject(new Error('chunk failed')) : Promise.resolve({ default: StubContent }),
       ),
@@ -562,7 +553,7 @@ describe('useModal', () => {
     act(() => ref.handle?.open());
     await flush();
 
-    expect(screen.getByText('Stub modal')).toBeInTheDocument();
+    expect(query.text('Stub modal')).toBeInTheDocument();
   });
 
   it('lets an error the loaded content throws reach the app', async () => {
@@ -572,7 +563,7 @@ describe('useModal', () => {
     }
     const surface = stubSurface('broken', () => Promise.resolve({ default: BrokenContent }));
     let handle: ModalHandle<StubOptions> | undefined;
-    render(
+    await render(
       <AppBoundary>
         <MosaicProvider>
           <ModalHost surfaces={[surface]}>
@@ -589,21 +580,21 @@ describe('useModal', () => {
     act(() => handle?.open());
     await flush();
 
-    expect(screen.getByText('App caught: profile crashed')).toBeInTheDocument();
-    expect(screen.queryByText('Something went wrong. Please try again.')).not.toBeInTheDocument();
+    expect(query.text('App caught: profile crashed')).toBeInTheDocument();
+    expect(query.text.maybe('Something went wrong. Please try again.')).toBeNull();
   });
 
   it.each(['virtual', 'hash', 'query'] as const)(
     'reads no routing state in the tree it wraps, so a suspending adapter holds up only the modals in %s mode',
-    modals => {
+    async modals => {
       const suspend = (): string => {
         // eslint-disable-next-line @typescript-eslint/only-throw-error -- Suspending is React's thrown-thenable protocol; `React.use()` needs React 19.
         throw new Promise(() => {});
       };
-      renderWithModals([stubSurface()], <p>The app</p>, {
+      await renderWithModals([stubSurface()], <p>The app</p>, {
         routing: { adapter: { usePathname: suspend, useSearchParams: suspend }, modals },
       });
-      expect(screen.getByText('The app')).toBeInTheDocument();
+      expect(query.text('The app')).toBeInTheDocument();
     },
   );
 
@@ -613,12 +604,12 @@ describe('useModal', () => {
     expect(() => renderHook(() => useModal(stubSurface()))).toThrow(/stub.*MosaicProvider/);
   });
 
-  it('throws a clear error for a surface its host does not render', () => {
+  it('throws a clear error for a surface its host does not render', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
     const known = stubSurface('known');
     const unknown = stubSurface('unknown');
 
-    expect(() =>
+    await expect(
       renderWithModals(
         [known],
         <Caller
@@ -626,7 +617,7 @@ describe('useModal', () => {
           onHandle={() => undefined}
         />,
       ),
-    ).toThrow(/unknown.*MosaicProvider/);
+    ).rejects.toMatchObject({ message: expect.stringMatching(/unknown.*MosaicProvider/) });
   });
 });
 
@@ -645,9 +636,9 @@ describe('a modal surface that routes', () => {
     });
   }
 
-  function renderRouted(surface = routedSurface()) {
+  async function renderRouted(surface = routedSurface()) {
     const ref: { handle: ModalHandle<StubOptions> | undefined } = { handle: undefined };
-    renderWithModals(
+    await renderWithModals(
       [surface],
       <>
         <Caller
@@ -662,14 +653,14 @@ describe('a modal surface that routes', () => {
 
   const entry = () => JSON.parse(screen.getByTestId('entry').textContent ?? 'null');
 
-  function renderWithOutsideWrites(surface = routedSurface()) {
+  async function renderWithOutsideWrites(surface = routedSurface()) {
     const ref: { handle: ModalHandle<StubOptions> | undefined; write: ReturnType<typeof useVirtualWrite> | undefined } =
       { handle: undefined, write: undefined };
     function Outside({ onWrite }: { onWrite: (write: ReturnType<typeof useVirtualWrite>) => void }) {
       onWrite(useVirtualWrite());
       return null;
     }
-    renderWithModals(
+    await renderWithModals(
       [surface],
       <>
         <Caller
@@ -683,7 +674,7 @@ describe('a modal surface that routes', () => {
   }
 
   it('starts fresh when an opening from outside lands during the exit of a handle opening', async () => {
-    const ref = renderWithOutsideWrites();
+    const ref = await renderWithOutsideWrites();
     act(() => ref.handle?.open({ label: 'handle' }));
     await flush();
 
@@ -695,7 +686,7 @@ describe('a modal surface that routes', () => {
   });
 
   it('writes an empty entry under its base when opened with no page', async () => {
-    const ref = renderRouted();
+    const ref = await renderRouted();
 
     act(() => ref.handle?.open());
     await flush();
@@ -704,7 +695,7 @@ describe('a modal surface that routes', () => {
   });
 
   it('writes the page it was opened at', async () => {
-    const ref = renderRouted();
+    const ref = await renderRouted();
 
     act(() => ref.handle?.open({ page: 'organization/general' }));
     await flush();
@@ -713,7 +704,7 @@ describe('a modal surface that routes', () => {
   });
 
   it('clears its entry when closed, so it reopens fresh', async () => {
-    const ref = renderRouted();
+    const ref = await renderRouted();
 
     act(() => ref.handle?.open({ page: 'security' }));
     await flush();
@@ -768,7 +759,7 @@ describe('a modal surface that routes', () => {
         onTestFinished(() => configure({ reactStrictMode: false }));
       }
       const warn = vi.spyOn(logger, 'warnOnce').mockImplementation(() => {});
-      const ref = renderRouted(routingSurface());
+      const ref = await renderRouted(routingSurface());
 
       act(() => ref.handle?.open({ page: 'security' }));
       await flush();
@@ -783,7 +774,7 @@ describe('a modal surface that routes', () => {
     it('keeps the entry cleared for the length of the exit transition', async () => {
       keepExitPending();
       const warn = vi.spyOn(logger, 'warnOnce').mockImplementation(() => {});
-      const ref = renderRouted(routingSurface());
+      const ref = await renderRouted(routingSurface());
 
       act(() => ref.handle?.open({ page: 'security' }));
       await flush();
@@ -797,7 +788,7 @@ describe('a modal surface that routes', () => {
 
     it('opens at the requested page when reopened mid-exit', async () => {
       keepExitPending();
-      const ref = renderRouted(routingSurface());
+      const ref = await renderRouted(routingSurface());
 
       act(() => ref.handle?.open());
       await flush();
@@ -823,7 +814,7 @@ describe('a modal surface that routes', () => {
       onWrite(useVirtualWrite());
       return null;
     }
-    renderWithModals(
+    await renderWithModals(
       [surface],
       <>
         <Caller
@@ -839,12 +830,12 @@ describe('a modal surface that routes', () => {
     act(() => ref.write?.('/modal/stub', ['security']));
     await flush();
     expect(isShown()).toBe(true);
-    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    expect(query.dialog()).toBeInTheDocument();
 
     act(() => ref.write?.('/modal/stub', undefined));
     await flush();
     expect(isShown()).toBe(false);
-    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    await waitFor(() => expect(query.dialog.maybe()).toBeNull());
   });
 
   it('does not reuse the options or container of an earlier open for an opening written from outside', async () => {
@@ -860,7 +851,7 @@ describe('a modal surface that routes', () => {
       onWrite(useVirtualWrite());
       return null;
     }
-    renderWithModals(
+    await renderWithModals(
       [surface],
       <>
         <Caller
@@ -874,16 +865,16 @@ describe('a modal surface that routes', () => {
     act(() => ref.handle?.open({ label: 'first' }, container));
     await flush();
     expect(readOptions()).toEqual({ label: 'first' });
-    expect(container).toContainElement(screen.getByLabelText('Stub'));
+    expect(container).toContainElement(query.labeled('Stub'));
 
     act(() => ref.handle?.close());
     await flush();
-    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    await waitFor(() => expect(query.dialog.maybe()).toBeNull());
 
     act(() => ref.write?.('/modal/stub', []));
     await flush();
     expect(readOptions()).toBeNull();
-    expect(container).not.toContainElement(screen.getByLabelText('Stub'));
+    expect(container).not.toContainElement(query.labeled('Stub'));
   });
 
   it('forgets a cancelled open, so an opening written from outside starts fresh', async () => {
@@ -899,7 +890,7 @@ describe('a modal surface that routes', () => {
       onWrite(useVirtualWrite());
       return null;
     }
-    renderWithModals(
+    await renderWithModals(
       [surface],
       <>
         <Caller
@@ -915,12 +906,12 @@ describe('a modal surface that routes', () => {
       ref.handle?.close();
     });
     await flush();
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(query.dialog.maybe()).toBeNull();
 
     act(() => ref.write?.('/modal/stub', []));
     await flush();
     expect(readOptions()).toBeNull();
-    expect(container).not.toContainElement(screen.getByLabelText('Stub'));
+    expect(container).not.toContainElement(query.labeled('Stub'));
   });
 
   it('hands its base to the content', async () => {
@@ -933,7 +924,7 @@ describe('a modal surface that routes', () => {
         }),
       path: '/modal/based',
     });
-    const ref = renderRouted(surface);
+    const ref = await renderRouted(surface);
 
     act(() => ref.handle?.open());
     await flush();
@@ -988,12 +979,12 @@ describe('a modal surface in query mode', () => {
         </ModalHost>
       </MosaicProvider>
     );
-    const view = render(tree('query'));
+    const view = await render(tree('query'));
     act(() => ref.handle?.open({ page: 'security' }));
     await flush();
     expect(window.location.search).toBe('?q=1&.modal.stub=security');
 
-    view.rerender(tree('hash'));
+    await view.rerender(tree('hash'));
     await flush();
     expect(isRouted()).toBe(true);
     expect(window.location.hash).toBe('');
@@ -1003,7 +994,7 @@ describe('a modal surface in query mode', () => {
 
   it('hides as soon as the host leaves the page, before a slow router has removed the param', async () => {
     const replace = vi.fn<(url: string) => void>();
-    const { ref } = renderCaller(querySurface(), { routing: { adapter: { replace }, modals: 'query' } });
+    const { ref } = await renderCaller(querySurface(), { routing: { adapter: { replace }, modals: 'query' } });
     act(() => ref.handle?.open({ page: 'security' }));
     await flush();
     expect(screen.getByTestId('route').textContent).toBe('security');
@@ -1019,7 +1010,7 @@ describe('a modal surface in query mode', () => {
   });
 
   it('closes when the host moves to another pathname and carries the param along', async () => {
-    const { ref } = renderCaller(querySurface(), { routing: { modals: 'query' } });
+    const { ref } = await renderCaller(querySurface(), { routing: { modals: 'query' } });
     act(() => ref.handle?.open({ page: 'security' }));
     await flush();
     expect(isRouted()).toBe(true);
@@ -1055,7 +1046,7 @@ describe('a modal surface in query mode', () => {
       host.pathname = pathname;
       listeners.forEach(listener => listener());
     };
-    const { ref } = renderCaller(querySurface(), { routing: { adapter: { usePathname }, modals: 'query' } });
+    const { ref } = await renderCaller(querySurface(), { routing: { adapter: { usePathname }, modals: 'query' } });
     act(() => ref.handle?.open());
     await flush();
     expect(isRouted()).toBe(true);
@@ -1082,7 +1073,7 @@ describe('a modal surface in query mode', () => {
   });
 
   it('opens with a push to its param and closes by replacing it away', async () => {
-    const { ref } = renderCaller(querySurface(), { routing: { modals: 'query' } });
+    const { ref } = await renderCaller(querySurface(), { routing: { modals: 'query' } });
     const length = window.history.length;
 
     act(() => ref.handle?.open({ page: 'security' }));
@@ -1100,21 +1091,21 @@ describe('a modal surface in query mode', () => {
   });
 
   it('routes its content in the query string', async () => {
-    const { ref } = renderCaller(querySurface(), { routing: { modals: 'query' } });
+    const { ref } = await renderCaller(querySurface(), { routing: { modals: 'query' } });
 
     act(() => ref.handle?.open());
     await flush();
     expect(window.location.search).toBe('?q=1&.modal.stub=');
     expect(screen.getByTestId('route').textContent).toBe('account');
 
-    act(() => screen.getByRole('button', { name: 'Go to security' }).click());
+    act(() => query.button('Go to security').click());
     expect(window.location.search).toBe('?q=1&.modal.stub=security');
     expect(screen.getByTestId('route').textContent).toBe('security');
   });
 
   it('opens from the URL and closes when the browser goes back', async () => {
     window.history.replaceState(null, '', '/page?q=1&.modal.stub=security');
-    renderCaller(querySurface(), { routing: { modals: 'query' } });
+    await renderCaller(querySurface(), { routing: { modals: 'query' } });
     await flush();
     expect(isRouted()).toBe(true);
     expect(screen.getByTestId('route').textContent).toBe('security');
@@ -1125,7 +1116,7 @@ describe('a modal surface in query mode', () => {
     });
     await flush();
     expect(isRouted()).toBe(false);
-    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    await waitFor(() => expect(query.dialog.maybe()).toBeNull());
   });
 });
 
@@ -1168,7 +1159,7 @@ describe('a modal surface in hash mode', () => {
   beforeEach(() => window.history.replaceState(null, '', '/a'));
 
   it('shows the options it was opened with', async () => {
-    const { ref } = renderCaller(hashSurface(), { routing: { modals: 'hash' } });
+    const { ref } = await renderCaller(hashSurface(), { routing: { modals: 'hash' } });
     await flush();
 
     act(() => ref.handle?.open({ label: 'hashed' }));
@@ -1178,7 +1169,7 @@ describe('a modal surface in hash mode', () => {
   });
 
   it('starts fresh when Back and then Forward bring it back', async () => {
-    const { ref } = renderCaller(hashSurface(), { routing: { modals: 'hash' } });
+    const { ref } = await renderCaller(hashSurface(), { routing: { modals: 'hash' } });
     await flush();
     act(() => ref.handle?.open({ label: 'hashed' }));
     await flush();
@@ -1199,7 +1190,7 @@ describe('a modal surface in hash mode', () => {
   });
 
   it('opens with a push to its hash param and closes by replacing it away', async () => {
-    const { ref } = renderCaller(hashSurface(), { routing: { modals: 'hash' } });
+    const { ref } = await renderCaller(hashSurface(), { routing: { modals: 'hash' } });
 
     act(() => ref.handle?.open({ page: 'security' }));
     await flush();
@@ -1214,7 +1205,7 @@ describe('a modal surface in hash mode', () => {
 
   it('stays open on Back when the adapter pathname lags the restored hash by a commit', async () => {
     const host = hostStore({ pathname: '/a' });
-    const { ref } = renderCaller(hashSurface(), {
+    const { ref } = await renderCaller(hashSurface(), {
       routing: { adapter: { usePathname: host.usePathname }, modals: 'hash' },
     });
     act(() => ref.handle?.open());
@@ -1251,7 +1242,7 @@ describe('a modal surface in hash mode', () => {
       replace: host.navigate,
       readUrl: host.readUrl,
     };
-    const { ref } = renderCaller(hashSurface(), { routing: { adapter, modals: 'hash' } });
+    const { ref } = await renderCaller(hashSurface(), { routing: { adapter, modals: 'hash' } });
     act(() => ref.handle?.open());
     await flush();
     expect(isShown()).toBe(true);
@@ -1265,7 +1256,7 @@ describe('a modal surface in hash mode', () => {
   });
 
   it('closes when the host moves to another pathname with the hash carried along', async () => {
-    const { ref } = renderCaller(hashSurface(), { routing: { modals: 'hash' } });
+    const { ref } = await renderCaller(hashSurface(), { routing: { modals: 'hash' } });
     act(() => ref.handle?.open());
     await flush();
 

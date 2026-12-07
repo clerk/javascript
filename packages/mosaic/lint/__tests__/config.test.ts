@@ -114,6 +114,7 @@ describe('Mosaic rule configuration', () => {
       ['src/features/**/*', 'src/blocks/**/*'],
       ['src/**/*.styles.ts'],
       ['src/primitives/**/*'],
+      ['src/**/__tests__/**/*.{ts,tsx}', 'src/**/*.test.{ts,tsx}'],
     ]);
     for (const override of syntaxOverrides) {
       expect(ruleOptions(override, 'eslint-compat/no-restricted-syntax')[0]).toBe('error');
@@ -121,6 +122,12 @@ describe('Mosaic rule configuration', () => {
     expect(syntaxOverrides[0].excludeFiles).toEqual(['src/__tests__/**', 'src/**/*.test.{ts,tsx}']);
     expect(syntaxOverrides[1].excludeFiles).toEqual(testFiles);
     expect(syntaxOverrides[3].excludeFiles).toEqual(['src/**/*.test.{ts,tsx}']);
+    expect(syntaxOverrides[4].excludeFiles).toEqual([
+      'src/__tests__/testing/**',
+      'src/features/**',
+      'src/__tests__/feature/**',
+      'src/**/*.feature.test.tsx',
+    ]);
   });
 
   test('inherits repository import restrictions and keeps Mosaic guards local', () => {

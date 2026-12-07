@@ -1,9 +1,9 @@
 import * as stylex from '@stylexjs/stylex';
-import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import { cleanup, screen } from '@testing-library/react';
 import React from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { click, query, render, sleep, waitFor } from '../../__tests__/testing';
 import { Button } from '../button';
 import { ButtonContext } from '../button/button.context';
 import { Card } from '../card';
@@ -12,15 +12,9 @@ import { Popover } from '.';
 
 afterEach(() => cleanup());
 
-// The accessible-name warning is deferred by a task so `Popover.Title` can report itself.
-const settle = () =>
-  act(async () => {
-    await new Promise(resolve => setTimeout(resolve, 0));
-  });
-
 describe('button defaults', () => {
-  it('does not inherit full width from a card footer it is opened from', () => {
-    render(
+  it('does not inherit full width from a card footer it is opened from', async () => {
+    await render(
       <Card.Footer>
         <Popover.Root defaultOpen>
           <Popover.Popup aria-label='Panel'>
@@ -30,11 +24,11 @@ describe('button defaults', () => {
       </Card.Footer>,
     );
 
-    expect(screen.getByRole('button', { name: 'Inside popup' })).not.toHaveAttribute('data-full-width');
+    expect(query.button('Inside popup')).not.toHaveAttribute('data-full-width');
   });
 
-  it('does not inherit disabled from an enclosing provider', () => {
-    render(
+  it('does not inherit disabled from an enclosing provider', async () => {
+    await render(
       <ButtonContext.Provider value={{ disabled: true }}>
         <Popover.Root defaultOpen>
           <Popover.Popup aria-label='Panel'>
@@ -44,11 +38,11 @@ describe('button defaults', () => {
       </ButtonContext.Provider>,
     );
 
-    expect(screen.getByRole('button', { name: 'Inside popup' })).toBeEnabled();
+    expect(query.button('Inside popup')).toBeEnabled();
   });
 
-  it('does not inherit the control size of a relaxed card it is opened from', () => {
-    render(
+  it('does not inherit the control size of a relaxed card it is opened from', async () => {
+    await render(
       <Card.Root density='relaxed'>
         <Popover.Root defaultOpen>
           <Popover.Popup aria-label='Panel'>
@@ -59,8 +53,8 @@ describe('button defaults', () => {
       </Card.Root>,
     );
 
-    expect(screen.getByRole('button', { name: 'Inside popup' })).toHaveAttribute('data-size', 'md');
-    expect(screen.getByRole('textbox', { name: 'Inside popup' })).toHaveAttribute('data-size', 'md');
+    expect(query.button('Inside popup')).toHaveAttribute('data-size', 'md');
+    expect(query.textbox('Inside popup')).toHaveAttribute('data-size', 'md');
   });
 });
 
@@ -80,19 +74,18 @@ describe('Mosaic Popover', () => {
         </Popover.Popup>
       </Popover.Root>
     );
-    const { rerender } = render(example(anchor));
+    const { rerender } = await render(example(anchor));
     await waitFor(() => expect(measureAnchor).toHaveBeenCalled());
 
-    const measureTrigger = vi.spyOn(screen.getByRole('button', { name: 'Open' }), 'getBoundingClientRect');
+    const measureTrigger = vi.spyOn(query.button('Open'), 'getBoundingClientRect');
     measureAnchor.mockClear();
-    rerender(example(null));
+    await rerender(example(null));
     await waitFor(() => expect(measureTrigger).toHaveBeenCalled());
     expect(measureAnchor).not.toHaveBeenCalled();
   });
 
   it('renders the trigger and opens the popup on click', async () => {
-    const user = userEvent.setup();
-    render(
+    await render(
       <Popover.Root>
         <Popover.Trigger>Open</Popover.Trigger>
         <Popover.Popup>
@@ -101,15 +94,15 @@ describe('Mosaic Popover', () => {
       </Popover.Root>,
     );
 
-    expect(screen.queryByText('Panel body')).not.toBeInTheDocument();
+    expect(query.text.maybe('Panel body')).toBeNull();
 
-    await user.click(screen.getByRole('button', { name: 'Open' }));
+    await click(query.button('Open'));
 
-    expect(screen.getByText('Panel body')).toBeInTheDocument();
+    expect(query.text('Panel body')).toBeInTheDocument();
   });
 
-  it('renders a custom trigger through the render prop', () => {
-    render(
+  it('renders a custom trigger through the render prop', async () => {
+    await render(
       <Popover.Root>
         <Popover.Trigger
           render={props => (
@@ -125,11 +118,11 @@ describe('Mosaic Popover', () => {
       </Popover.Root>,
     );
 
-    expect(screen.getByRole('link', { name: 'Open' })).toHaveAttribute('aria-haspopup', 'dialog');
+    expect(query.link('Open')).toHaveAttribute('aria-haspopup', 'dialog');
   });
 
-  it('carries the mosaic slot classes on the trigger, positioner and popup', () => {
-    render(
+  it('carries the mosaic slot classes on the trigger, positioner and popup', async () => {
+    await render(
       <Popover.Root defaultOpen>
         <Popover.Trigger>Open</Popover.Trigger>
         <Popover.Popup>Body</Popover.Popup>
@@ -141,34 +134,31 @@ describe('Mosaic Popover', () => {
     expect(document.querySelector('.cl-popover-popup')).toBeInTheDocument();
   });
 
-  it('composes consumer xstyle onto the trigger alongside the slot class', () => {
+  it('composes consumer xstyle onto the trigger alongside the slot class', async () => {
     const caller = stylex.create({ trigger: { marginInlineStart: '4px' } });
-    render(
+    await render(
       <Popover.Root>
         <Popover.Trigger xstyle={caller.trigger}>Open</Popover.Trigger>
         <Popover.Popup>Body</Popover.Popup>
       </Popover.Root>,
     );
 
-    expect(screen.getByRole('button', { name: 'Open' })).toHaveClass(
-      'cl-popover-trigger',
-      stylex.props(caller.trigger).className ?? '',
-    );
+    expect(query.button('Open')).toHaveClass('cl-popover-trigger', stylex.props(caller.trigger).className ?? '');
   });
 
-  it('merges the className a render source hands the trigger', () => {
-    render(
+  it('merges the className a render source hands the trigger', async () => {
+    await render(
       <Popover.Root>
         <Popover.Trigger render={<button className='from-render' />}>Open</Popover.Trigger>
         <Popover.Popup>Body</Popover.Popup>
       </Popover.Root>,
     );
 
-    expect(screen.getByRole('button', { name: 'Open' })).toHaveClass('cl-popover-trigger', 'from-render');
+    expect(query.button('Open')).toHaveClass('cl-popover-trigger', 'from-render');
   });
 
-  it('defaults the popup to the md size and reflects it as data-size', () => {
-    render(
+  it('defaults the popup to the md size and reflects it as data-size', async () => {
+    await render(
       <Popover.Root defaultOpen>
         <Popover.Trigger>Open</Popover.Trigger>
         <Popover.Popup>Body</Popover.Popup>
@@ -178,8 +168,8 @@ describe('Mosaic Popover', () => {
     expect(document.querySelector('.cl-popover-popup')).toHaveAttribute('data-size', 'md');
   });
 
-  it('reflects an explicit size as data-size', () => {
-    render(
+  it('reflects an explicit size as data-size', async () => {
+    await render(
       <Popover.Root defaultOpen>
         <Popover.Trigger>Open</Popover.Trigger>
         <Popover.Popup size='lg'>Body</Popover.Popup>
@@ -189,9 +179,9 @@ describe('Mosaic Popover', () => {
     expect(document.querySelector('.cl-popover-popup')).toHaveAttribute('data-size', 'lg');
   });
 
-  it('composes consumer xstyle onto the popup', () => {
+  it('composes consumer xstyle onto the popup', async () => {
     const caller = stylex.create({ popup: { marginTop: '8px' } });
-    render(
+    await render(
       <Popover.Root defaultOpen>
         <Popover.Trigger>Open</Popover.Trigger>
         <Popover.Popup xstyle={caller.popup}>Body</Popover.Popup>
@@ -205,8 +195,7 @@ describe('Mosaic Popover', () => {
   });
 
   it('closes via Popover.Close', async () => {
-    const user = userEvent.setup();
-    render(
+    await render(
       <Popover.Root defaultOpen>
         <Popover.Trigger>Open</Popover.Trigger>
         <Popover.Popup>
@@ -216,14 +205,13 @@ describe('Mosaic Popover', () => {
       </Popover.Root>,
     );
 
-    expect(screen.getByText('Body')).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Dismiss' }));
-    expect(screen.queryByText('Body')).not.toBeInTheDocument();
+    expect(query.text('Body')).toBeInTheDocument();
+    await click(query.button('Dismiss'));
+    expect(query.text.maybe('Body')).toBeNull();
   });
 
   it('closes on an outside click and does not reopen from the same gesture', async () => {
-    const user = userEvent.setup();
-    render(
+    await render(
       <div>
         <Popover.Root>
           <Popover.Trigger>Open</Popover.Trigger>
@@ -235,16 +223,15 @@ describe('Mosaic Popover', () => {
       </div>,
     );
 
-    await user.click(screen.getByRole('button', { name: 'Open' }));
-    expect(screen.getByText('Body')).toBeInTheDocument();
+    await click(query.button('Open'));
+    expect(query.text('Body')).toBeInTheDocument();
 
-    await user.click(screen.getByTestId('outside'));
-    expect(screen.queryByText('Body')).not.toBeInTheDocument();
+    await click(screen.getByTestId('outside'));
+    expect(query.text.maybe('Body')).toBeNull();
   });
 
   it('closes when the trigger is clicked while open', async () => {
-    const user = userEvent.setup();
-    render(
+    await render(
       <Popover.Root>
         <Popover.Trigger>Open</Popover.Trigger>
         <Popover.Popup>
@@ -253,18 +240,18 @@ describe('Mosaic Popover', () => {
       </Popover.Root>,
     );
 
-    const button = screen.getByRole('button', { name: 'Open' });
-    await user.click(button);
-    expect(screen.getByText('Body')).toBeInTheDocument();
+    const button = query.button('Open');
+    await click(button);
+    expect(query.text('Body')).toBeInTheDocument();
 
     // The dismiss that closes the popup must not let the same click reopen it.
-    await user.click(button);
-    expect(screen.queryByText('Body')).not.toBeInTheDocument();
+    await click(button);
+    expect(query.text.maybe('Body')).toBeNull();
   });
 
   it('names the dialog from aria-label and does not warn', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-    render(
+    await render(
       <Popover.Root defaultOpen>
         <Popover.Trigger>Open</Popover.Trigger>
         <Popover.Popup aria-label='Account'>
@@ -273,14 +260,14 @@ describe('Mosaic Popover', () => {
       </Popover.Root>,
     );
 
-    expect(screen.getByRole('dialog', { name: 'Account' })).toBeInTheDocument();
-    await settle();
+    expect(query.dialog('Account')).toBeInTheDocument();
+    await sleep();
     expect(warn).not.toHaveBeenCalled();
   });
 
   it('warns when the dialog has no accessible name', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-    render(
+    await render(
       <Popover.Root defaultOpen>
         <Popover.Trigger>Open</Popover.Trigger>
         <Popover.Popup>
@@ -289,13 +276,13 @@ describe('Mosaic Popover', () => {
       </Popover.Root>,
     );
 
-    await settle();
+    await sleep();
     expect(warn).toHaveBeenCalledWith(expect.stringContaining('no accessible name'));
   });
 
   it('does not warn when a Popover.Title supplies the name', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-    render(
+    await render(
       <Popover.Root defaultOpen>
         <Popover.Trigger>Open</Popover.Trigger>
         <Popover.Popup>
@@ -304,14 +291,14 @@ describe('Mosaic Popover', () => {
       </Popover.Root>,
     );
 
-    expect(screen.getByRole('dialog', { name: 'Account' })).toBeInTheDocument();
-    await settle();
+    expect(query.dialog('Account')).toBeInTheDocument();
+    await sleep();
     expect(warn).not.toHaveBeenCalled();
   });
 
-  it('forwards the ref to the popup element', () => {
+  it('forwards the ref to the popup element', async () => {
     const ref = React.createRef<HTMLDivElement>();
-    render(
+    await render(
       <Popover.Root defaultOpen>
         <Popover.Trigger>Open</Popover.Trigger>
         <Popover.Popup ref={ref}>Body</Popover.Popup>

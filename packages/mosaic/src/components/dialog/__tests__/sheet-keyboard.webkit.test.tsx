@@ -2,6 +2,7 @@ import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
 
+import { sleep } from '../../../__tests__/testing';
 import { Card } from '../../card';
 import { Dialog } from '..';
 
@@ -99,8 +100,7 @@ async function keyboard({ open, pan = 0 }: { open: boolean; pan?: number }) {
 }
 
 async function settle() {
-  await new Promise(requestAnimationFrame);
-  await new Promise(requestAnimationFrame);
+  await sleep();
   await Promise.all(document.getAnimations().map(animation => animation.finished));
 }
 

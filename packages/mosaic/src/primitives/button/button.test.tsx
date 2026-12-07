@@ -1,8 +1,8 @@
-import { cleanup, render, screen } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import { cleanup } from '@testing-library/react';
 import React from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { click, focus, press, query, render } from '../../__tests__/testing';
 import { axe } from '../test-utils/axe';
 import { Button } from './index';
 
@@ -10,61 +10,59 @@ afterEach(() => cleanup());
 
 describe('Button', () => {
   describe('native button', () => {
-    it('renders a button with an explicit type', () => {
-      render(<Button>Save</Button>);
+    it('renders a button with an explicit type', async () => {
+      await render(<Button>Save</Button>);
 
-      const button = screen.getByRole('button', { name: 'Save' });
+      const button = query.button('Save');
       expect(button.tagName).toBe('BUTTON');
       expect(button).toHaveAttribute('type', 'button');
     });
 
-    it('lets the consumer override the type', () => {
-      render(<Button type='submit'>Save</Button>);
+    it('lets the consumer override the type', async () => {
+      await render(<Button type='submit'>Save</Button>);
 
-      expect(screen.getByRole('button', { name: 'Save' })).toHaveAttribute('type', 'submit');
+      expect(query.button('Save')).toHaveAttribute('type', 'submit');
     });
 
     it('calls onClick when enabled', async () => {
-      const user = userEvent.setup();
       const onClick = vi.fn();
-      render(<Button onClick={onClick}>Save</Button>);
+      await render(<Button onClick={onClick}>Save</Button>);
 
-      await user.click(screen.getByRole('button', { name: 'Save' }));
+      await click(query.button('Save'));
 
       expect(onClick).toHaveBeenCalledTimes(1);
     });
 
-    it('forwards its ref', () => {
+    it('forwards its ref', async () => {
       const ref = React.createRef<HTMLButtonElement>();
-      render(<Button ref={ref}>Save</Button>);
+      await render(<Button ref={ref}>Save</Button>);
 
-      expect(ref.current).toBe(screen.getByRole('button', { name: 'Save' }));
+      expect(ref.current).toBe(query.button('Save'));
     });
   });
 
   describe('disabled', () => {
-    it('sets the native disabled attribute', () => {
-      render(<Button disabled>Save</Button>);
+    it('sets the native disabled attribute', async () => {
+      await render(<Button disabled>Save</Button>);
 
-      const button = screen.getByRole('button', { name: 'Save' });
+      const button = query.button('Save');
       expect(button).toBeDisabled();
       expect(button).not.toHaveAttribute('aria-disabled');
       expect(button).toHaveAttribute('data-disabled');
     });
 
     it('is not reachable by keyboard', async () => {
-      const user = userEvent.setup();
-      render(<Button disabled>Save</Button>);
+      await render(<Button disabled>Save</Button>);
 
-      await user.tab();
+      await press.Tab();
 
-      expect(screen.getByRole('button', { name: 'Save' })).not.toHaveFocus();
+      expect(query.button('Save')).not.toHaveFocus();
     });
   });
 
   describe('focusableWhenDisabled', () => {
-    it('marks the button aria-disabled instead of disabled', () => {
-      render(
+    it('marks the button aria-disabled instead of disabled', async () => {
+      await render(
         <Button
           disabled
           focusableWhenDisabled
@@ -73,15 +71,14 @@ describe('Button', () => {
         </Button>,
       );
 
-      const button = screen.getByRole('button', { name: 'Save' });
+      const button = query.button('Save');
       expect(button).not.toBeDisabled();
       expect(button).toHaveAttribute('aria-disabled', 'true');
       expect(button).toHaveAttribute('data-disabled');
     });
 
     it('stays reachable by keyboard', async () => {
-      const user = userEvent.setup();
-      render(
+      await render(
         <Button
           disabled
           focusableWhenDisabled
@@ -90,17 +87,17 @@ describe('Button', () => {
         </Button>,
       );
 
-      await user.tab();
+      await press.Tab();
 
-      expect(screen.getByRole('button', { name: 'Save' })).toHaveFocus();
+      expect(query.button('Save')).toHaveFocus();
     });
 
-    it('keeps focus when it becomes disabled', () => {
-      const { rerender } = render(<Button focusableWhenDisabled>Save</Button>);
-      const button = screen.getByRole('button', { name: 'Save' });
+    it('keeps focus when it becomes disabled', async () => {
+      const { rerender } = await render(<Button focusableWhenDisabled>Save</Button>);
+      const button = query.button('Save');
       button.focus();
 
-      rerender(
+      await rerender(
         <Button
           disabled
           focusableWhenDisabled
@@ -113,9 +110,8 @@ describe('Button', () => {
     });
 
     it('does not call onClick on click', async () => {
-      const user = userEvent.setup();
       const onClick = vi.fn();
-      render(
+      await render(
         <Button
           disabled
           focusableWhenDisabled
@@ -125,15 +121,14 @@ describe('Button', () => {
         </Button>,
       );
 
-      await user.click(screen.getByRole('button', { name: 'Save' }));
+      await click(query.button('Save'));
 
       expect(onClick).not.toHaveBeenCalled();
     });
 
     it('does not call onClick on Enter or Space', async () => {
-      const user = userEvent.setup();
       const onClick = vi.fn();
-      render(
+      await render(
         <Button
           disabled
           focusableWhenDisabled
@@ -143,17 +138,16 @@ describe('Button', () => {
         </Button>,
       );
 
-      screen.getByRole('button', { name: 'Save' }).focus();
-      await user.keyboard('{Enter}');
-      await user.keyboard(' ');
+      await focus(query.button('Save'));
+      await press.Enter();
+      await press.Space();
 
       expect(onClick).not.toHaveBeenCalled();
     });
 
     it('does not submit the surrounding form', async () => {
-      const user = userEvent.setup();
       const onSubmit = vi.fn((event: React.FormEvent) => event.preventDefault());
-      render(
+      await render(
         <form onSubmit={onSubmit}>
           <Button
             type='submit'
@@ -165,14 +159,13 @@ describe('Button', () => {
         </form>,
       );
 
-      await user.click(screen.getByRole('button', { name: 'Save' }));
+      await click(query.button('Save'));
 
       expect(onSubmit).not.toHaveBeenCalled();
     });
 
     it('can be tabbed past', async () => {
-      const user = userEvent.setup();
-      render(
+      await render(
         <div>
           <Button
             disabled
@@ -184,16 +177,15 @@ describe('Button', () => {
         </div>,
       );
 
-      screen.getByRole('button', { name: 'Save' }).focus();
-      await user.tab();
+      await focus(query.button('Save'));
+      await press.Tab();
 
-      expect(screen.getByRole('textbox', { name: 'After' })).toHaveFocus();
+      expect(query.textbox('After')).toHaveFocus();
     });
 
     it('lets keys still reach an ancestor', async () => {
-      const user = userEvent.setup();
       const onAncestorKeyDown = vi.fn();
-      render(
+      await render(
         // eslint-disable-next-line jsx-a11y/no-static-element-interactions -- stands in for a dialog listening for Escape
         <div onKeyDown={onAncestorKeyDown}>
           <Button
@@ -205,15 +197,14 @@ describe('Button', () => {
         </div>,
       );
 
-      screen.getByRole('button', { name: 'Save' }).focus();
-      await user.keyboard('{Escape}');
+      await focus(query.button('Save'));
+      await press.Escape();
 
       expect(onAncestorKeyDown).toHaveBeenCalled();
     });
 
     it('does not take focus on pointer interaction', async () => {
-      const user = userEvent.setup();
-      render(
+      await render(
         <div>
           <input aria-label='Name' />
           <Button
@@ -225,17 +216,17 @@ describe('Button', () => {
         </div>,
       );
 
-      const input = screen.getByRole('textbox', { name: 'Name' });
+      const input = query.textbox('Name');
       input.focus();
-      await user.click(screen.getByRole('button', { name: 'Save' }));
+      await click(query.button('Save'));
 
       expect(input).toHaveFocus();
     });
   });
 
   describe('non-native button', () => {
-    it('applies button semantics to the rendered element', () => {
-      render(
+    it('applies button semantics to the rendered element', async () => {
+      await render(
         <Button
           nativeButton={false}
           render={<span />}
@@ -244,16 +235,15 @@ describe('Button', () => {
         </Button>,
       );
 
-      const button = screen.getByRole('button', { name: 'Save' });
+      const button = query.button('Save');
       expect(button.tagName).toBe('SPAN');
       expect(button).toHaveAttribute('tabindex', '0');
       expect(button).not.toHaveAttribute('type');
     });
 
     it('activates on Enter and Space', async () => {
-      const user = userEvent.setup();
       const onClick = vi.fn();
-      render(
+      await render(
         <Button
           nativeButton={false}
           render={<span />}
@@ -263,17 +253,16 @@ describe('Button', () => {
         </Button>,
       );
 
-      screen.getByRole('button', { name: 'Save' }).focus();
-      await user.keyboard('{Enter}');
-      await user.keyboard(' ');
+      await focus(query.button('Save'));
+      await press.Enter();
+      await press.Space();
 
       expect(onClick).toHaveBeenCalledTimes(2);
     });
 
     it('activates a link once on Enter', async () => {
-      const user = userEvent.setup();
       const onClick = vi.fn((event: React.MouseEvent) => event.preventDefault());
-      render(
+      await render(
         <Button
           nativeButton={false}
           render={<a href='#target' />}
@@ -283,14 +272,14 @@ describe('Button', () => {
         </Button>,
       );
 
-      screen.getByRole('button', { name: 'Save' }).focus();
-      await user.keyboard('{Enter}');
+      await focus(query.button('Save'));
+      await press.Enter();
 
       expect(onClick).toHaveBeenCalledTimes(1);
     });
 
-    it('drops out of the tab order when disabled', () => {
-      render(
+    it('drops out of the tab order when disabled', async () => {
+      await render(
         <Button
           nativeButton={false}
           render={<span />}
@@ -300,7 +289,7 @@ describe('Button', () => {
         </Button>,
       );
 
-      const button = screen.getByRole('button', { name: 'Save' });
+      const button = query.button('Save');
       expect(button).toHaveAttribute('tabindex', '-1');
       expect(button).toHaveAttribute('aria-disabled', 'true');
     });
@@ -308,8 +297,7 @@ describe('Button', () => {
     // An anchor is tabbable on its own, so this needs the explicit `-1` rather than
     // the absence of the attribute.
     it('drops a disabled link out of the tab order', async () => {
-      const user = userEvent.setup();
-      render(
+      await render(
         <div>
           <Button
             nativeButton={false}
@@ -322,14 +310,14 @@ describe('Button', () => {
         </div>,
       );
 
-      await user.tab();
+      await press.Tab();
 
-      expect(screen.getByRole('textbox', { name: 'After' })).toHaveFocus();
+      expect(query.textbox('After')).toHaveFocus();
     });
 
-    it('forwards a ref to the rendered element', () => {
+    it('forwards a ref to the rendered element', async () => {
       const ref = React.createRef<HTMLAnchorElement>();
-      render(
+      await render(
         <Button
           nativeButton={false}
           ref={ref}
@@ -339,13 +327,12 @@ describe('Button', () => {
         </Button>,
       );
 
-      expect(ref.current).toBe(screen.getByRole('button', { name: 'Save' }));
+      expect(ref.current).toBe(query.button('Save'));
     });
 
     it('stays in the tab order when disabled and focusable', async () => {
-      const user = userEvent.setup();
       const onClick = vi.fn();
-      render(
+      await render(
         <Button
           nativeButton={false}
           render={<span />}
@@ -357,18 +344,18 @@ describe('Button', () => {
         </Button>,
       );
 
-      await user.tab();
-      const button = screen.getByRole('button', { name: 'Save' });
+      await press.Tab();
+      const button = query.button('Save');
       expect(button).toHaveFocus();
 
-      await user.keyboard('{Enter}');
+      await press.Enter();
       expect(onClick).not.toHaveBeenCalled();
     });
   });
 
   describe('accessibility', () => {
     it('has no axe violations when disabled and focusable', async () => {
-      const { container } = render(
+      const { container } = await render(
         <Button
           disabled
           focusableWhenDisabled

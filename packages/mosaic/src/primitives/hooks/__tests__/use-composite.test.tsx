@@ -1,8 +1,8 @@
-import { act, cleanup, render, screen } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import { act, cleanup, render as renderFirstFrame, screen } from '@testing-library/react';
 import React, { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { click, focus, press, query, render, type } from '../../../__tests__/testing';
 import {
   CompositeItemsProvider,
   type CompositeKeyEvent,
@@ -64,24 +64,24 @@ function tabStops() {
 
 describe('useComposite', () => {
   describe('tab stop', () => {
-    it('has one tab stop, on the first item by default', () => {
-      render(<List />);
+    it('has one tab stop, on the first item by default', async () => {
+      await render(<List />);
       expect(tabStops()).toEqual(['One']);
       expect(button('Two')).toHaveAttribute('tabindex', '-1');
     });
 
-    it('starts on the preferred item', () => {
-      render(<List selected='Two' />);
+    it('starts on the preferred item', async () => {
+      await render(<List selected='Two' />);
       expect(tabStops()).toEqual(['Two']);
     });
 
-    it('skips a disabled first item', () => {
-      render(<List items={[{ name: 'One', disabled: true }, { name: 'Two' }]} />);
+    it('skips a disabled first item', async () => {
+      await render(<List items={[{ name: 'One', disabled: true }, { name: 'Two' }]} />);
       expect(tabStops()).toEqual(['Two']);
     });
 
-    it('does not rest on a preferred item that cannot take focus', () => {
-      render(
+    it('does not rest on a preferred item that cannot take focus', async () => {
+      await render(
         <List
           selected='One'
           items={[{ name: 'One', disabled: true }, { name: 'Two' }]}
@@ -91,71 +91,71 @@ describe('useComposite', () => {
     });
 
     it('follows focus from a click', async () => {
-      render(<List />);
-      await userEvent.click(button('Three'));
+      await render(<List />);
+      await click(button('Three'));
       expect(tabStops()).toEqual(['Three']);
     });
 
-    it('follows a change of selection', () => {
-      const { rerender } = render(<List selected='One' />);
-      rerender(<List selected='Three' />);
+    it('follows a change of selection', async () => {
+      const { rerender } = await render(<List selected='One' />);
+      await rerender(<List selected='Three' />);
       expect(tabStops()).toEqual(['Three']);
     });
   });
 
   describe('keys', () => {
     it('moves along the horizontal axis and ignores the other', async () => {
-      render(<List orientation='horizontal' />);
+      await render(<List orientation='horizontal' />);
       button('One').focus();
-      await userEvent.keyboard('{ArrowRight}');
+      await press.ArrowRight();
       expect(button('Two')).toHaveFocus();
-      await userEvent.keyboard('{ArrowDown}');
+      await press.ArrowDown();
       expect(button('Two')).toHaveFocus();
     });
 
     it('moves along the vertical axis and ignores the other', async () => {
-      render(<List orientation='vertical' />);
+      await render(<List orientation='vertical' />);
       button('One').focus();
-      await userEvent.keyboard('{ArrowDown}');
+      await press.ArrowDown();
       expect(button('Two')).toHaveFocus();
-      await userEvent.keyboard('{ArrowRight}');
+      await press.ArrowRight();
       expect(button('Two')).toHaveFocus();
     });
 
     it('flips horizontal arrows only in RTL', async () => {
-      render(
+      await render(
         <List
           orientation='both'
           rtl
         />,
       );
       button('One').focus();
-      await userEvent.keyboard('{ArrowLeft}');
+      await press.ArrowLeft();
       expect(button('Two')).toHaveFocus();
-      await userEvent.keyboard('{ArrowDown}');
+      await press.ArrowDown();
       expect(button('Three')).toHaveFocus();
     });
 
     it('loops by default and stops at the edges without loop', async () => {
-      const { unmount } = render(<List orientation='horizontal' />);
+      const { unmount } = await render(<List orientation='horizontal' />);
       button('One').focus();
-      await userEvent.keyboard('{ArrowLeft}');
+      await press.ArrowLeft();
       expect(button('Three')).toHaveFocus();
       unmount();
 
-      render(
+      await render(
         <List
           orientation='horizontal'
           loop={false}
         />,
       );
       button('One').focus();
-      await userEvent.keyboard('{ArrowLeft}');
+      await press.ArrowLeft();
       expect(button('One')).toHaveFocus();
     });
 
     it('goes to the first and last enabled items with Home and End', async () => {
-      render(
+      await render(
         <List
           orientation='horizontal'
           items={[
@@ -167,14 +167,14 @@ describe('useComposite', () => {
         />,
       );
       button('Two').focus();
-      await userEvent.keyboard('{End}');
+      await press.End();
       expect(button('Three')).toHaveFocus();
-      await userEvent.keyboard('{Home}');
+      await press.Home();
       expect(button('Two')).toHaveFocus();
     });
 
     it('skips disabled items', async () => {
-      render(
+      await render(
         <List
           orientation='horizontal'
           items={[
@@ -186,13 +186,13 @@ describe('useComposite', () => {
         />,
       );
       button('One').focus();
-      await userEvent.keyboard('{ArrowRight}');
+      await press.ArrowRight();
       expect(button('Four')).toHaveFocus();
     });
 
     it('does nothing when every item is disabled', async () => {
       const onNavigate = vi.fn();
-      render(
+      await render(
         <List
           onNavigate={onNavigate}
           orientation='horizontal'
@@ -203,47 +203,55 @@ describe('useComposite', () => {
         />,
       );
       button('One').focus();
-      await userEvent.keyboard('{ArrowRight}{End}');
+      await press.ArrowRight();
+      await press.End();
       expect(button('One')).toHaveFocus();
       expect(onNavigate).not.toHaveBeenCalled();
     });
 
-    it.each(['{Control>}', '{Meta>}', '{Shift>}', '{Alt>}'])('still moves with %s held', async modifier => {
-      render(<List orientation='horizontal' />);
+    it.each([
+      ['Control', { ctrlKey: true }],
+      ['Meta', { metaKey: true }],
+      ['Shift', { shiftKey: true }],
+      ['Alt', { altKey: true }],
+    ] as const)('still moves with %s held', async (_, modifiers) => {
+      await render(<List orientation='horizontal' />);
       button('One').focus();
-      await userEvent.keyboard(`${modifier}{ArrowRight}`);
+      await press.ArrowRight(modifiers);
       expect(button('Two')).toHaveFocus();
     });
 
     it('can leave Home and End alone', async () => {
-      render(
+      await render(
         <List
           orientation='horizontal'
           homeEnd={false}
         />,
       );
       button('Two').focus();
-      await userEvent.keyboard('{Home}{End}');
+      await press.Home();
+      await press.End();
       expect(button('Two')).toHaveFocus();
     });
 
     it('leaves keys from a nested field alone', async () => {
-      render(<List orientation='horizontal' />);
-      const input = screen.getByRole('textbox');
-      await userEvent.type(input, 'abc');
-      await userEvent.keyboard('{ArrowLeft}{Home}');
+      await render(<List orientation='horizontal' />);
+      const input = query.textbox();
+      await type('abc', input);
+      await press.ArrowLeft();
+      await press.Home();
       expect(input).toHaveFocus();
       expect(input).toHaveProperty('selectionStart', 0);
     });
 
     it.each([
-      ['arrows', '{ArrowRight}', false],
-      ['arrows', '{End}', true],
-      ['all', '{End}', false],
-      ['none', '{ArrowRight}', true],
+      ['arrows', 'ArrowRight', false],
+      ['arrows', 'End', true],
+      ['all', 'End', false],
+      ['none', 'ArrowRight', true],
     ] as const)('with stopPropagation %s, %s reaching a parent is %s', async (mode, key, reaches) => {
       const onParent = vi.fn();
-      render(
+      await render(
         // eslint-disable-next-line jsx-a11y/no-static-element-interactions -- Test host; the keys come from the focusable items inside it.
         <div onKeyDown={onParent}>
           <List
@@ -253,14 +261,14 @@ describe('useComposite', () => {
         </div>,
       );
       button('One').focus();
-      await userEvent.keyboard(key);
+      await press[key]();
       expect(onParent).toHaveBeenCalledTimes(reaches ? 1 : 0);
     });
 
     it('ignores a modified key that is not a navigation key', async () => {
-      render(<List orientation='horizontal' />);
+      await render(<List orientation='horizontal' />);
       button('One').focus();
-      await userEvent.keyboard('{Control>}c{/Control}');
+      await press('c', { ctrlKey: true });
       expect(button('One')).toHaveFocus();
     });
 
@@ -284,29 +292,29 @@ describe('useComposite', () => {
           </div>
         );
       }
-      render(
+      await render(
         <Group names={['Outer one', 'Outer two']}>
           <Group names={['Inner one', 'Inner two']} />
         </Group>,
       );
-      await userEvent.click(button('Inner one'));
-      await userEvent.keyboard('{ArrowRight}');
+      await click(button('Inner one'));
+      await press.ArrowRight();
       expect(button('Inner two')).toHaveFocus();
-      await userEvent.keyboard('{Home}');
+      await press.Home();
       expect(button('Inner one')).toHaveFocus();
       expect(button('Outer one')).toHaveAttribute('tabindex', '0');
     });
 
     it('reports the item it moved to', async () => {
       const onNavigate = vi.fn();
-      render(
+      await render(
         <List
           orientation='horizontal'
           onNavigate={onNavigate}
         />,
       );
       button('One').focus();
-      await userEvent.keyboard('{ArrowRight}');
+      await press.ArrowRight();
       expect(onNavigate).toHaveBeenCalledExactlyOnceWith(button('Two'));
     });
 
@@ -317,27 +325,27 @@ describe('useComposite', () => {
         }
         return event.key === 'ArrowLeft' ? null : defaultNext();
       };
-      render(
+      await render(
         <List
           orientation='horizontal'
           getNextItem={getNextItem}
         />,
       );
       button('One').focus();
-      await userEvent.keyboard('{ArrowRight}');
+      await press.ArrowRight();
       expect(button('Three')).toHaveFocus();
-      await userEvent.keyboard('{ArrowLeft}');
+      await press.ArrowLeft();
       expect(button('Three')).toHaveFocus();
-      await userEvent.keyboard('{Home}');
+      await press.Home();
       expect(button('One')).toHaveFocus();
     });
   });
 
   describe('changing items', () => {
     it('moves focus to the nearest item when the focused item is removed', async () => {
-      const { rerender } = render(<List recoverFocus />);
+      const { rerender } = await render(<List recoverFocus />);
       button('Two').focus();
-      rerender(
+      await rerender(
         <List
           recoverFocus
           items={[{ name: 'One' }, { name: 'Three' }]}
@@ -349,67 +357,67 @@ describe('useComposite', () => {
     });
 
     it('does not move focus on removal unless asked', async () => {
-      const { rerender } = render(<List />);
+      const { rerender } = await render(<List />);
       button('Two').focus();
-      rerender(<List items={[{ name: 'One' }, { name: 'Three' }]} />);
+      await rerender(<List items={[{ name: 'One' }, { name: 'Three' }]} />);
       await act(async () => {});
       expect(document.body).toHaveFocus();
     });
 
     it('does not take focus when an unfocused active item is removed', async () => {
-      const { rerender } = render(<List recoverFocus />);
-      await userEvent.click(button('Two'));
-      await userEvent.click(screen.getByRole('textbox'));
-      await userEvent.tab();
+      const { rerender } = await render(<List recoverFocus />);
+      await click(button('Two'));
+      await click(query.textbox());
+      await press.Tab();
       const focused = document.activeElement;
-      rerender(
+      await rerender(
         <List
           recoverFocus
           items={[{ name: 'One' }, { name: 'Three' }]}
         />,
       );
       await act(async () => {});
-      expect(document.activeElement).toBe(focused);
+      expect(focused).toHaveFocus();
       expect(tabStops()).toEqual(['Three']);
     });
 
-    it('moves the tab stop when the active item becomes disabled', () => {
-      const { rerender } = render(<List />);
-      rerender(<List items={[{ name: 'One', disabled: true }, { name: 'Two' }, { name: 'Three' }]} />);
+    it('moves the tab stop when the active item becomes disabled', async () => {
+      const { rerender } = await render(<List />);
+      await rerender(<List items={[{ name: 'One', disabled: true }, { name: 'Two' }, { name: 'Three' }]} />);
       expect(tabStops()).toEqual(['Two']);
     });
 
     it('tabs back to a neighbour after the active item was removed', async () => {
-      const { rerender } = render(<List />);
-      await userEvent.click(button('Two'));
-      screen.getByRole('textbox').focus();
-      rerender(<List items={[{ name: 'One' }, { name: 'Three' }]} />);
+      const { rerender } = await render(<List />);
+      await click(button('Two'));
+      await focus(query.textbox());
+      await rerender(<List items={[{ name: 'One' }, { name: 'Three' }]} />);
       await act(async () => {});
-      await userEvent.tab({ shift: true });
+      await press.ShiftTab();
       expect(button('Three')).toHaveFocus();
     });
 
     it('does not take focus when turned back on after focus left', async () => {
-      const { rerender } = render(<List recoverFocus />);
-      await userEvent.click(button('Two'));
-      rerender(
+      const { rerender } = await render(<List recoverFocus />);
+      await click(button('Two'));
+      await rerender(
         <List
           recoverFocus
           enabled={false}
         />,
       );
-      const input = screen.getByRole('textbox');
+      const input = query.textbox();
       input.focus();
-      rerender(<List recoverFocus />);
+      await rerender(<List recoverFocus />);
       await act(async () => {});
       expect(input).toHaveFocus();
     });
 
     it('keeps the active item when turned off and on', async () => {
-      const { rerender } = render(<List />);
-      await userEvent.click(button('Two'));
-      rerender(<List enabled={false} />);
-      rerender(<List />);
+      const { rerender } = await render(<List />);
+      await click(button('Two'));
+      await rerender(<List enabled={false} />);
+      await rerender(<List />);
       expect(tabStops()).toEqual(['Two']);
     });
 
@@ -420,20 +428,20 @@ describe('useComposite', () => {
           <button>Outside</button>
         </>
       );
-      const { rerender } = render(view(true));
-      await userEvent.click(button('One'));
-      await userEvent.keyboard('{ArrowRight}');
-      rerender(view(false));
+      const { rerender } = await render(view(true));
+      await click(button('One'));
+      await press.ArrowRight();
+      await rerender(view(false));
       button('Outside').focus();
-      rerender(view(true));
+      await rerender(view(true));
       await act(async () => {});
       expect(button('Outside')).toHaveFocus();
     });
 
     it('keeps the active item when items are reordered', async () => {
-      const { rerender } = render(<List />);
-      await userEvent.click(button('Two'));
-      rerender(<List items={[{ name: 'Two' }, { name: 'One' }, { name: 'Three' }]} />);
+      const { rerender } = await render(<List />);
+      await click(button('Two'));
+      await rerender(<List items={[{ name: 'Two' }, { name: 'One' }, { name: 'Three' }]} />);
       expect(tabStops()).toEqual(['Two']);
     });
   });
@@ -444,7 +452,7 @@ describe('useComposite', () => {
       return <button ref={ref}>{name}</button>;
     }
 
-    it('finds an item by its current value', () => {
+    it('finds an item by its current value', async () => {
       function Valued({ value, selected }: { value: string; selected: string }) {
         const [element, setElement] = useState<HTMLElement | null>(null);
         const items = useCompositeItems();
@@ -471,21 +479,21 @@ describe('useComposite', () => {
         const ref = useCompositeItem(value);
         return <button ref={ref}>{name}</button>;
       }
-      const { rerender } = render(
+      const { rerender } = await render(
         <Valued
           value='two'
           selected='two'
         />,
       );
       expect(tabStops()).toEqual(['Two']);
-      rerender(
+      await rerender(
         <Valued
           value='renamed'
           selected='one'
         />,
       );
       expect(tabStops()).toEqual(['One']);
-      rerender(
+      await rerender(
         <Valued
           value='renamed'
           selected='renamed'
@@ -517,31 +525,31 @@ describe('useComposite', () => {
     }
 
     it('has a tab stop on the first commit', () => {
-      render(<Group names={['One', 'Two']} />);
+      renderFirstFrame(<Group names={['One', 'Two']} />);
       expect(tabStops()).toEqual(['One']);
     });
 
     it('follows document order when an item mounts in the middle', async () => {
-      const { rerender } = render(<Group names={['One', 'Three']} />);
-      rerender(<Group names={['One', 'Two', 'Three']} />);
+      const { rerender } = await render(<Group names={['One', 'Three']} />);
+      await rerender(<Group names={['One', 'Two', 'Three']} />);
       button('One').focus();
-      await userEvent.keyboard('{ArrowRight}');
+      await press.ArrowRight();
       expect(button('Two')).toHaveFocus();
     });
 
     it('follows document order when items are reordered', async () => {
-      const { rerender } = render(<Group names={['One', 'Two', 'Three']} />);
-      rerender(<Group names={['Three', 'Two', 'One']} />);
+      const { rerender } = await render(<Group names={['One', 'Two', 'Three']} />);
+      await rerender(<Group names={['Three', 'Two', 'One']} />);
       button('Three').focus();
-      await userEvent.keyboard('{ArrowRight}');
+      await press.ArrowRight();
       expect(button('Two')).toHaveFocus();
     });
 
     it('forgets an item that unmounts', async () => {
-      const { rerender } = render(<Group names={['One', 'Two', 'Three']} />);
-      rerender(<Group names={['One', 'Three']} />);
+      const { rerender } = await render(<Group names={['One', 'Two', 'Three']} />);
+      await rerender(<Group names={['One', 'Three']} />);
       button('One').focus();
-      await userEvent.keyboard('{ArrowRight}');
+      await press.ArrowRight();
       expect(button('Three')).toHaveFocus();
     });
 
@@ -564,16 +572,16 @@ describe('useComposite', () => {
           </CompositeItemsProvider>
         );
       }
-      render(<Mixed />);
+      await render(<Mixed />);
       expect(button('Other')).not.toHaveAttribute('tabindex');
       button('One').focus();
-      await userEvent.keyboard('{ArrowRight}');
+      await press.ArrowRight();
       expect(button('Two')).toHaveFocus();
     });
   });
 
   describe('tabindex ownership', () => {
-    it('restores original tabindexes when disabled', () => {
+    it('restores original tabindexes when disabled', async () => {
       function Host({ enabled }: { enabled: boolean }) {
         const [element, setElement] = useState<HTMLElement | null>(null);
         useComposite(element, {
@@ -587,10 +595,10 @@ describe('useComposite', () => {
           </div>
         );
       }
-      const { rerender } = render(<Host enabled />);
+      const { rerender } = await render(<Host enabled />);
       expect(button('One')).toHaveAttribute('tabindex', '0');
       expect(button('Two')).toHaveAttribute('tabindex', '-1');
-      rerender(<Host enabled={false} />);
+      await rerender(<Host enabled={false} />);
       expect(button('One')).toHaveAttribute('tabindex', '-1');
       expect(button('Two')).not.toHaveAttribute('tabindex');
     });

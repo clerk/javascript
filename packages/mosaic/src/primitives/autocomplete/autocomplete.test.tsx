@@ -1,10 +1,9 @@
-import { cleanup, render, screen, waitFor } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import { cleanup, screen } from '@testing-library/react';
 import { createRef, Suspense, useDeferredValue, useState, useTransition } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { clear, click, expectAccessible, hover, press, query, render, type, waitFor } from '../../__tests__/testing';
 import { Popover } from '../popover/index';
-import { axe } from '../test-utils/axe';
 import { Autocomplete } from './index';
 
 afterEach(() => cleanup());
@@ -79,47 +78,43 @@ function StaticAutocomplete(props: Partial<React.ComponentProps<typeof Autocompl
 describe('Autocomplete', () => {
   describe('open/close', () => {
     it('opens when user types', async () => {
-      const user = userEvent.setup();
-      render(<FilteredAutocomplete />);
+      await render(<FilteredAutocomplete />);
 
       const input = screen.getByPlaceholderText('Search fruits...');
-      await user.type(input, 'a');
+      await type('a', input);
 
       expect(document.querySelector('[data-testid="autocomplete-popup"]')).toBeInTheDocument();
     });
 
     it('closes when input is cleared', async () => {
-      const user = userEvent.setup();
-      render(<FilteredAutocomplete />);
+      await render(<FilteredAutocomplete />);
 
       const input = screen.getByPlaceholderText('Search fruits...');
-      await user.type(input, 'a');
+      await type('a', input);
 
       expect(document.querySelector('[data-testid="autocomplete-popup"]')).toBeInTheDocument();
 
-      await user.clear(input);
+      await clear(input);
 
       expect(input).toHaveAttribute('data-closed', '');
     });
 
     it('closes on Escape', async () => {
-      const user = userEvent.setup();
-      render(<FilteredAutocomplete />);
+      await render(<FilteredAutocomplete />);
 
       const input = screen.getByPlaceholderText('Search fruits...');
-      await user.type(input, 'a');
-      await user.keyboard('{Escape}');
+      await type('a', input);
+      await press.Escape();
 
       expect(input).toHaveAttribute('data-closed', '');
     });
 
     it('calls onOpenChange when toggled', async () => {
       const onOpenChange = vi.fn();
-      const user = userEvent.setup();
-      render(<StaticAutocomplete onOpenChange={onOpenChange} />);
+      await render(<StaticAutocomplete onOpenChange={onOpenChange} />);
 
       const input = screen.getByPlaceholderText('Search fruits...');
-      await user.type(input, 'a');
+      await type('a', input);
 
       expect(onOpenChange).toHaveBeenCalledWith(true);
     });
@@ -127,11 +122,10 @@ describe('Autocomplete', () => {
 
   describe('filtering', () => {
     it('filters options based on input', async () => {
-      const user = userEvent.setup();
-      render(<FilteredAutocomplete />);
+      await render(<FilteredAutocomplete />);
 
       const input = screen.getByPlaceholderText('Search fruits...');
-      await user.type(input, 'ch');
+      await type('ch', input);
 
       const options = document.querySelectorAll('[data-testid="autocomplete-option"]');
       expect(options).toHaveLength(1);
@@ -139,11 +133,10 @@ describe('Autocomplete', () => {
     });
 
     it('shows all matching options', async () => {
-      const user = userEvent.setup();
-      render(<FilteredAutocomplete />);
+      await render(<FilteredAutocomplete />);
 
       const input = screen.getByPlaceholderText('Search fruits...');
-      await user.type(input, 'a');
+      await type('a', input);
 
       const options = document.querySelectorAll('[data-testid="autocomplete-option"]');
       expect(options).toHaveLength(1); // Only "Apple" starts with "a"
@@ -153,58 +146,53 @@ describe('Autocomplete', () => {
   describe('selection', () => {
     it('selects option on click', async () => {
       const onValueChange = vi.fn();
-      const user = userEvent.setup();
-      render(<FilteredAutocomplete onValueChange={onValueChange} />);
+      await render(<FilteredAutocomplete onValueChange={onValueChange} />);
 
       const input = screen.getByPlaceholderText('Search fruits...');
-      await user.type(input, 'b');
-      await user.click(screen.getByText('Banana'));
+      await type('b', input);
+      await click(query.text('Banana'));
 
       expect(onValueChange).toHaveBeenCalledWith('banana');
     });
 
     it('updates input value to label on selection', async () => {
-      const user = userEvent.setup();
-      render(<FilteredAutocomplete />);
+      await render(<FilteredAutocomplete />);
 
       const input = screen.getByPlaceholderText('Search fruits...') as HTMLInputElement;
-      await user.type(input, 'b');
-      await user.click(screen.getByText('Banana'));
+      await type('b', input);
+      await click(query.text('Banana'));
 
       expect(input.value).toBe('Banana');
     });
 
     it('closes after selection', async () => {
-      const user = userEvent.setup();
-      render(<FilteredAutocomplete />);
+      await render(<FilteredAutocomplete />);
 
       const input = screen.getByPlaceholderText('Search fruits...');
-      await user.type(input, 'b');
-      await user.click(screen.getByText('Banana'));
+      await type('b', input);
+      await click(query.text('Banana'));
 
       expect(input).toHaveAttribute('data-closed', '');
     });
 
     it('returns focus to input after click selection', async () => {
-      const user = userEvent.setup();
-      render(<FilteredAutocomplete />);
+      await render(<FilteredAutocomplete />);
 
       const input = screen.getByPlaceholderText('Search fruits...');
-      await user.type(input, 'b');
-      await user.click(screen.getByText('Banana'));
+      await type('b', input);
+      await click(query.text('Banana'));
 
-      expect(document.activeElement).toBe(input);
+      expect(input).toHaveFocus();
     });
   });
 
   describe('keyboard navigation', () => {
     it('navigates options with arrow keys', async () => {
-      const user = userEvent.setup();
-      render(<FilteredAutocomplete />);
+      await render(<FilteredAutocomplete />);
 
       const input = screen.getByPlaceholderText('Search fruits...');
-      await user.type(input, 'a');
-      await user.keyboard('{ArrowDown}');
+      await type('a', input);
+      await press.ArrowDown();
 
       const activeOption = document.querySelector('[data-testid="autocomplete-option"][data-active]');
       expect(activeOption).toBeInTheDocument();
@@ -212,54 +200,50 @@ describe('Autocomplete', () => {
 
     it('selects option on Enter', async () => {
       const onValueChange = vi.fn();
-      const user = userEvent.setup();
-      render(<FilteredAutocomplete onValueChange={onValueChange} />);
+      await render(<FilteredAutocomplete onValueChange={onValueChange} />);
 
       const input = screen.getByPlaceholderText('Search fruits...');
-      await user.type(input, 'b');
+      await type('b', input);
       // activeIndex starts at 0 when typing opens the list
-      await user.keyboard('{Enter}');
+      await press.Enter();
 
       expect(onValueChange).toHaveBeenCalledWith('banana');
     });
 
     it('updates input value on Enter selection', async () => {
-      const user = userEvent.setup();
-      render(<FilteredAutocomplete />);
+      await render(<FilteredAutocomplete />);
 
       const input = screen.getByPlaceholderText('Search fruits...') as HTMLInputElement;
-      await user.type(input, 'b');
-      await user.keyboard('{Enter}');
+      await type('b', input);
+      await press.Enter();
 
       expect(input.value).toBe('Banana');
     });
 
     it('focus stays on input during arrow navigation', async () => {
-      const user = userEvent.setup();
-      render(<FilteredAutocomplete />);
+      await render(<FilteredAutocomplete />);
 
       const input = screen.getByPlaceholderText('Search fruits...');
-      await user.type(input, 'a');
-      await user.keyboard('{ArrowDown}');
+      await type('a', input);
+      await press.ArrowDown();
 
-      expect(document.activeElement).toBe(input);
+      expect(input).toHaveFocus();
     });
   });
 
   describe('option state attributes', () => {
     it('marks active option with data-active', async () => {
-      const user = userEvent.setup();
-      render(<FilteredAutocomplete />);
+      await render(<FilteredAutocomplete />);
 
-      await user.type(screen.getByPlaceholderText('Search fruits...'), 'a');
+      await type('a', screen.getByPlaceholderText('Search fruits...'));
 
       // First option is active by default (activeIndex starts at 0)
       const options = document.querySelectorAll('[data-testid="autocomplete-option"]');
       expect(options[0]).toHaveAttribute('data-active', '');
     });
 
-    it('marks selected option with data-selected', () => {
-      render(
+    it('marks selected option with data-selected', async () => {
+      await render(
         <StaticAutocomplete
           defaultValue='banana'
           defaultOpen
@@ -272,26 +256,25 @@ describe('Autocomplete', () => {
   });
 
   describe('ARIA attributes', () => {
-    it('input has role=combobox', () => {
-      render(<StaticAutocomplete />);
-      expect(screen.getByRole('combobox')).toBeInTheDocument();
+    it('input has role=combobox', async () => {
+      await render(<StaticAutocomplete />);
+      expect(query.combobox()).toBeInTheDocument();
     });
 
-    it('input has aria-autocomplete=list', () => {
-      render(<StaticAutocomplete />);
-      const input = screen.getByRole('combobox');
+    it('input has aria-autocomplete=list', async () => {
+      await render(<StaticAutocomplete />);
+      const input = query.combobox();
       expect(input).toHaveAttribute('aria-autocomplete', 'list');
     });
 
-    it('options have role=option', () => {
-      render(<StaticAutocomplete defaultOpen />);
-      const options = screen.getAllByRole('option');
+    it('options have role=option', async () => {
+      await render(<StaticAutocomplete defaultOpen />);
+      const options = query.option.all();
       expect(options).toHaveLength(4);
     });
 
     it('keeps aria-selected on the selected option while the highlight moves', async () => {
-      const user = userEvent.setup();
-      render(
+      await render(
         <Autocomplete.Root
           defaultOpen
           defaultValue='apple'
@@ -313,10 +296,11 @@ describe('Autocomplete', () => {
         </Autocomplete.Root>,
       );
 
-      await user.click(screen.getByPlaceholderText('Search fruits...'));
-      await user.keyboard('{ArrowDown}{ArrowDown}');
+      await click(screen.getByPlaceholderText('Search fruits...'));
+      await press.ArrowDown();
+      await press.ArrowDown();
 
-      const options = screen.getAllByRole('option', { hidden: true });
+      const options = query.option.all.hidden();
       const active = options.find(option => option.hasAttribute('data-active'));
       const selected = options.find(option => option.hasAttribute('data-selected'));
       expect(active).toBeDefined();
@@ -327,9 +311,9 @@ describe('Autocomplete', () => {
   });
 
   describe('Arrow', () => {
-    it('forwards a ref to the arrow element', () => {
+    it('forwards a ref to the arrow element', async () => {
       const ref = createRef<SVGSVGElement>();
-      render(
+      await render(
         <Autocomplete.Root defaultOpen>
           <Autocomplete.Input placeholder='Search fruits...' />
           <Autocomplete.Positioner>
@@ -345,7 +329,7 @@ describe('Autocomplete', () => {
   });
 
   describe('animation lifecycle', () => {
-    it('holds options during exit and shows updated options when reopened', () => {
+    it('holds options during exit and shows updated options when reopened', async () => {
       function Fixture({ open, label }: { open: boolean; label: string }) {
         return (
           <Autocomplete.Root open={open}>
@@ -359,7 +343,7 @@ describe('Autocomplete', () => {
         );
       }
 
-      const { rerender } = render(
+      const { rerender } = await render(
         <Fixture
           open
           label='Apple'
@@ -370,7 +354,7 @@ describe('Autocomplete', () => {
         value: () => [{ finished: new Promise<void>(() => {}) }],
       });
 
-      rerender(
+      await rerender(
         <Fixture
           open={false}
           label='Banana'
@@ -381,7 +365,7 @@ describe('Autocomplete', () => {
       expect(popup).toHaveTextContent('Apple');
       expect(popup).not.toHaveTextContent('Banana');
 
-      rerender(
+      await rerender(
         <Fixture
           open
           label='Banana'
@@ -393,26 +377,24 @@ describe('Autocomplete', () => {
       expect(popup).not.toHaveTextContent('Apple');
     });
 
-    it('positioner is not rendered when closed', () => {
-      render(<StaticAutocomplete />);
+    it('positioner is not rendered when closed', async () => {
+      await render(<StaticAutocomplete />);
       expect(document.querySelector('[data-testid="autocomplete-positioner"]')).not.toBeInTheDocument();
     });
 
     it('applies data-open on popup when open', async () => {
-      const user = userEvent.setup();
-      render(<FilteredAutocomplete />);
+      await render(<FilteredAutocomplete />);
 
-      await user.type(screen.getByPlaceholderText('Search fruits...'), 'a');
+      await type('a', screen.getByPlaceholderText('Search fruits...'));
 
       const popup = document.querySelector('[data-testid="autocomplete-popup"]');
       expect(popup).toHaveAttribute('data-open', '');
     });
 
     it('positioner has data-side', async () => {
-      const user = userEvent.setup();
-      render(<FilteredAutocomplete />);
+      await render(<FilteredAutocomplete />);
 
-      await user.type(screen.getByPlaceholderText('Search fruits...'), 'a');
+      await type('a', screen.getByPlaceholderText('Search fruits...'));
 
       const positioner = document.querySelector('[data-testid="autocomplete-positioner"]');
       expect(positioner).toHaveAttribute('data-side');
@@ -420,8 +402,8 @@ describe('Autocomplete', () => {
   });
 
   describe('disabled option', () => {
-    it('renders disabled option with data-disabled', () => {
-      render(
+    it('renders disabled option with data-disabled', async () => {
+      await render(
         <Autocomplete.Root defaultOpen>
           <Autocomplete.Input placeholder='Search...' />
           <Autocomplete.Positioner>
@@ -446,15 +428,14 @@ describe('Autocomplete', () => {
         </Autocomplete.Root>,
       );
 
-      const disabledOption = screen.getByText('Banana').closest('[data-testid="autocomplete-option"]');
+      const disabledOption = query.text('Banana').closest('[data-testid="autocomplete-option"]');
       expect(disabledOption).toHaveAttribute('data-disabled', '');
       expect(disabledOption).toHaveAttribute('aria-disabled', 'true');
     });
 
     it('does not select disabled option on click', async () => {
       const onValueChange = vi.fn();
-      const user = userEvent.setup();
-      render(
+      await render(
         <Autocomplete.Root
           onValueChange={onValueChange}
           defaultOpen
@@ -480,15 +461,14 @@ describe('Autocomplete', () => {
         </Autocomplete.Root>,
       );
 
-      await user.click(screen.getByText('Banana'));
+      await click(query.text('Banana'));
 
       expect(onValueChange).not.toHaveBeenCalledWith('banana');
     });
 
     it('does not select a disabled option via Enter', async () => {
       const onValueChange = vi.fn();
-      const user = userEvent.setup();
-      render(
+      await render(
         <Autocomplete.Root onValueChange={onValueChange}>
           <Autocomplete.Input placeholder='Search...' />
           <Autocomplete.Positioner>
@@ -515,11 +495,11 @@ describe('Autocomplete', () => {
 
       const input = screen.getByPlaceholderText('Search...');
       // Typing opens the list and highlights the first option (the disabled "Apple").
-      await user.type(input, 'a');
+      await type('a', input);
       const active = document.querySelector('[data-testid="autocomplete-option"][data-active]');
       expect(active).toHaveTextContent('Apple');
 
-      await user.keyboard('{Enter}');
+      await press.Enter();
 
       expect(onValueChange).not.toHaveBeenCalled();
     });
@@ -555,57 +535,55 @@ describe('Autocomplete', () => {
       );
     }
 
-    it('renders all options', () => {
-      render(<InlineAutocomplete />);
+    it('renders all options', async () => {
+      await render(<InlineAutocomplete />);
       const options = document.querySelectorAll('[data-testid="autocomplete-option"]');
       expect(options).toHaveLength(4);
     });
 
-    it('renders list in inline mode', () => {
-      render(<InlineAutocomplete />);
+    it('renders list in inline mode', async () => {
+      await render(<InlineAutocomplete />);
       expect(document.querySelector('[data-testid="autocomplete-list"]')).toBeInTheDocument();
     });
 
-    it('marks selected option with data-selected via controlled value', () => {
-      render(<InlineAutocomplete value='banana' />);
+    it('marks selected option with data-selected via controlled value', async () => {
+      await render(<InlineAutocomplete value='banana' />);
       const options = document.querySelectorAll('[data-testid="autocomplete-option"]');
       expect(options[1]).toHaveAttribute('data-selected', '');
     });
 
     it('selects option on click', async () => {
       const onValueChange = vi.fn();
-      const user = userEvent.setup();
-      render(<InlineAutocomplete onValueChange={onValueChange} />);
+      await render(<InlineAutocomplete onValueChange={onValueChange} />);
 
-      await user.click(screen.getByText('Banana'));
+      await click(query.text('Banana'));
 
       expect(onValueChange).toHaveBeenCalledWith('banana');
     });
 
     it('navigates options with arrow keys', async () => {
-      const user = userEvent.setup();
-      render(<InlineAutocomplete />);
+      await render(<InlineAutocomplete />);
 
       const input = screen.getByPlaceholderText('Search fruits...');
-      await user.click(input);
-      await user.keyboard('{ArrowDown}');
+      await click(input);
+      await press.ArrowDown();
 
       const activeOption = document.querySelector('[data-testid="autocomplete-option"][data-active]');
       expect(activeOption).toBeInTheDocument();
     });
 
-    it('links the input to the inline listbox with aria-controls', () => {
-      render(<InlineAutocomplete />);
+    it('links the input to the inline listbox with aria-controls', async () => {
+      await render(<InlineAutocomplete />);
 
-      const input = screen.getByRole('combobox');
+      const input = query.combobox();
       const list = document.querySelector('[data-testid="autocomplete-list"]');
 
       expect(list).toHaveAttribute('id');
       expect(input).toHaveAttribute('aria-controls', list?.getAttribute('id'));
     });
 
-    it('keeps the input/listbox aria-controls pairing intact when a custom id is passed to the list', () => {
-      render(
+    it('keeps the input/listbox aria-controls pairing intact when a custom id is passed to the list', async () => {
+      await render(
         <Autocomplete.Root open>
           <Autocomplete.Input placeholder='Search fruits...' />
           <Autocomplete.List
@@ -623,7 +601,7 @@ describe('Autocomplete', () => {
         </Autocomplete.Root>,
       );
 
-      const input = screen.getByRole('combobox');
+      const input = query.combobox();
       const list = document.querySelector('[data-testid="autocomplete-list"]');
 
       // The listbox id is owned by floating-ui: a consumer-supplied id must not
@@ -633,12 +611,11 @@ describe('Autocomplete', () => {
     });
 
     it('updates aria-activedescendant during keyboard navigation', async () => {
-      const user = userEvent.setup();
-      render(<InlineAutocomplete />);
+      await render(<InlineAutocomplete />);
 
-      const input = screen.getByRole('combobox');
-      await user.click(input);
-      await user.keyboard('{ArrowDown}');
+      const input = query.combobox();
+      await click(input);
+      await press.ArrowDown();
 
       const activeOption = document.querySelector('[data-testid="autocomplete-option"][data-active]');
       expect(activeOption).toHaveAttribute('id');
@@ -647,37 +624,36 @@ describe('Autocomplete', () => {
 
     it('selects option on Enter after arrow navigation', async () => {
       const onValueChange = vi.fn();
-      const user = userEvent.setup();
-      render(<InlineAutocomplete onValueChange={onValueChange} />);
+      await render(<InlineAutocomplete onValueChange={onValueChange} />);
 
       const input = screen.getByPlaceholderText('Search fruits...');
-      await user.click(input);
-      await user.keyboard('{ArrowDown}{Enter}');
+      await click(input);
+      await press.ArrowDown();
+      await press.Enter();
 
       expect(onValueChange).toHaveBeenCalled();
     });
 
     it('filters options based on input', async () => {
-      const user = userEvent.setup();
-      render(<InlineAutocomplete />);
+      await render(<InlineAutocomplete />);
 
       const input = screen.getByPlaceholderText('Search fruits...');
-      await user.type(input, 'ch');
+      await type('ch', input);
 
       const options = document.querySelectorAll('[data-testid="autocomplete-option"]');
       expect(options).toHaveLength(1);
       expect(options[0]).toHaveTextContent('Cherry');
     });
 
-    it('preserves selected state after unmount and remount', () => {
-      const { unmount } = render(<InlineAutocomplete value='cherry' />);
+    it('preserves selected state after unmount and remount', async () => {
+      const { unmount } = await render(<InlineAutocomplete value='cherry' />);
 
       let options = document.querySelectorAll('[data-testid="autocomplete-option"]');
       expect(options[2]).toHaveAttribute('data-selected', '');
 
       unmount();
 
-      render(<InlineAutocomplete value='cherry' />);
+      await render(<InlineAutocomplete value='cherry' />);
 
       options = document.querySelectorAll('[data-testid="autocomplete-option"]');
       expect(options[2]).toHaveAttribute('data-selected', '');
@@ -705,18 +681,17 @@ describe('Autocomplete', () => {
         );
       }
 
-      const user = userEvent.setup();
-      render(<TestHarness />);
+      await render(<TestHarness />);
 
       // Select banana
-      await user.click(screen.getByText('Banana'));
+      await click(query.text('Banana'));
 
       // Unmount (simulates popover close)
-      await user.click(screen.getByTestId('toggle'));
+      await click(screen.getByTestId('toggle'));
       expect(document.querySelector('[data-testid="autocomplete-option"]')).not.toBeInTheDocument();
 
       // Remount (simulates popover reopen)
-      await user.click(screen.getByTestId('toggle'));
+      await click(screen.getByTestId('toggle'));
 
       const options = document.querySelectorAll('[data-testid="autocomplete-option"]');
       expect(options[1]).toHaveAttribute('data-selected', '');
@@ -776,22 +751,20 @@ describe('Autocomplete', () => {
     }
 
     it('renders options when popover is open', async () => {
-      const user = userEvent.setup();
-      render(<AutocompleteInPopover />);
+      await render(<AutocompleteInPopover />);
 
-      await user.click(screen.getByText('Pick a fruit...'));
+      await click(query.text('Pick a fruit...'));
 
       const options = document.querySelectorAll('[data-testid="autocomplete-option"]');
       expect(options).toHaveLength(4);
     });
 
     it('wires the popover autocomplete input to the inline listbox', async () => {
-      const user = userEvent.setup();
-      render(<AutocompleteInPopover />);
+      await render(<AutocompleteInPopover />);
 
-      await user.click(screen.getByText('Pick a fruit...'));
+      await click(query.text('Pick a fruit...'));
 
-      const input = screen.getByRole('combobox');
+      const input = query.combobox();
       const list = document.querySelector('[data-testid="autocomplete-list"]');
 
       expect(list).toHaveAttribute('id');
@@ -799,45 +772,42 @@ describe('Autocomplete', () => {
     });
 
     it('navigates options with arrow keys inside popover', async () => {
-      const user = userEvent.setup();
-      render(<AutocompleteInPopover />);
+      await render(<AutocompleteInPopover />);
 
-      await user.click(screen.getByText('Pick a fruit...'));
+      await click(query.text('Pick a fruit...'));
 
       // Verify options rendered and input has focus
       const options = document.querySelectorAll('[data-testid="autocomplete-option"]');
       expect(options.length).toBeGreaterThan(0);
 
       const input = screen.getByPlaceholderText('Search...');
-      expect(document.activeElement).toBe(input);
+      expect(input).toHaveFocus();
 
-      await user.keyboard('{ArrowDown}');
+      await press.ArrowDown();
 
       const activeOption = document.querySelector('[data-testid="autocomplete-option"][data-active]');
       expect(activeOption).toBeInTheDocument();
     });
 
     it('selects option on click and updates trigger', async () => {
-      const user = userEvent.setup();
-      render(<AutocompleteInPopover />);
+      await render(<AutocompleteInPopover />);
 
-      await user.click(screen.getByText('Pick a fruit...'));
-      await user.click(screen.getByText('Banana'));
+      await click(query.text('Pick a fruit...'));
+      await click(query.text('Banana'));
 
-      expect(screen.getByText('Banana')).toBeInTheDocument();
-      expect(screen.getByText('Banana').closest('[data-testid="popover-trigger"]')).toBeInTheDocument();
+      expect(query.text('Banana')).toBeInTheDocument();
+      expect(query.text('Banana').closest('[data-testid="popover-trigger"]')).toBeInTheDocument();
     });
 
     it('shows data-selected on previously selected option after reopen', async () => {
-      const user = userEvent.setup();
-      render(<AutocompleteInPopover />);
+      await render(<AutocompleteInPopover />);
 
       // Open and select
-      await user.click(screen.getByText('Pick a fruit...'));
-      await user.click(screen.getByText('Cherry'));
+      await click(query.text('Pick a fruit...'));
+      await click(query.text('Cherry'));
 
       // Reopen
-      await user.click(screen.getByText('Cherry'));
+      await click(query.text('Cherry'));
 
       const options = document.querySelectorAll('[data-testid="autocomplete-option"]');
       const cherryOption = Array.from(options).find(o => o.textContent === 'Cherry');
@@ -845,14 +815,14 @@ describe('Autocomplete', () => {
     });
 
     it('selects option with Enter after arrow navigation inside popover', async () => {
-      const user = userEvent.setup();
-      render(<AutocompleteInPopover />);
+      await render(<AutocompleteInPopover />);
 
-      await user.click(screen.getByText('Pick a fruit...'));
-      await user.keyboard('{ArrowDown}{Enter}');
+      await click(query.text('Pick a fruit...'));
+      await press.ArrowDown();
+      await press.Enter();
 
       // Should have selected the first option
-      expect(screen.getByText('Apple').closest('[data-testid="popover-trigger"]')).toBeInTheDocument();
+      expect(query.text('Apple').closest('[data-testid="popover-trigger"]')).toBeInTheDocument();
     });
   });
 
@@ -923,26 +893,24 @@ describe('Autocomplete', () => {
     }
 
     it('sets active index on arrow key navigation', async () => {
-      const user = userEvent.setup();
-      render(<ScrollableAutocomplete />);
+      await render(<ScrollableAutocomplete />);
 
-      await user.click(screen.getByText('Pick a fruit...'));
-      await user.keyboard('{ArrowDown}');
+      await click(query.text('Pick a fruit...'));
+      await press.ArrowDown();
 
       const activeOption = document.querySelector('[data-testid="autocomplete-option"][data-active]');
       expect(activeOption).toBeInTheDocument();
     });
 
     it('selected item has data-active on reopen', async () => {
-      const user = userEvent.setup();
-      render(<ScrollableAutocomplete />);
+      await render(<ScrollableAutocomplete />);
 
       // Open and select "Grape" (6th item)
-      await user.click(screen.getByText('Pick a fruit...'));
-      await user.click(screen.getByText('Grape'));
+      await click(query.text('Pick a fruit...'));
+      await click(query.text('Grape'));
 
       // Reopen — trigger now shows "Grape"
-      await user.click(screen.getByText('Grape').closest('[data-testid="popover-trigger"]')!);
+      await click(query.text('Grape').closest('[data-testid="popover-trigger"]')!);
 
       // The selected option should be active
       const options = document.querySelectorAll('[data-testid="autocomplete-option"]');
@@ -951,10 +919,9 @@ describe('Autocomplete', () => {
     });
 
     it('selected item is active on open when defaultValue is set', async () => {
-      const user = userEvent.setup();
-      render(<ScrollableAutocomplete defaultValue='grape' />);
+      await render(<ScrollableAutocomplete defaultValue='grape' />);
 
-      await user.click(screen.getByText('Grape'));
+      await click(query.text('Grape'));
 
       const options = document.querySelectorAll('[data-testid="autocomplete-option"]');
       const grapeOption = Array.from(options).find(o => o.textContent === 'Grape');
@@ -1015,82 +982,77 @@ describe('Autocomplete', () => {
     }
 
     it('closes popover on Escape key', async () => {
-      const user = userEvent.setup();
-      render(<AutocompleteInPopoverFull />);
+      await render(<AutocompleteInPopoverFull />);
 
-      const trigger = screen.getByText('Pick a fruit...');
-      await user.click(trigger);
+      const trigger = query.text('Pick a fruit...');
+      await click(trigger);
       expect(document.querySelectorAll('[data-testid="autocomplete-option"]').length).toBeGreaterThan(0);
 
-      await user.keyboard('{Escape}');
+      await press.Escape();
 
       // Popover should close — no options visible
       expect(document.querySelector('[data-testid="autocomplete-option"]')).not.toBeInTheDocument();
-      expect(document.activeElement).toBe(trigger);
+      expect(trigger).toHaveFocus();
     });
 
     it('focuses the input on open with an empty value', async () => {
-      const user = userEvent.setup();
-      render(<AutocompleteInPopoverFull />);
+      await render(<AutocompleteInPopoverFull />);
 
-      await user.click(screen.getByText('Pick a fruit...'));
+      await click(query.text('Pick a fruit...'));
 
       const input = screen.getByPlaceholderText('Search...') as HTMLInputElement;
-      expect(document.activeElement).toBe(input);
+      expect(input).toHaveFocus();
       expect(input.value).toBe('');
     });
 
     it('keeps the input empty on open even when a selected item exists', async () => {
-      const user = userEvent.setup();
-      render(<AutocompleteInPopoverFull />);
+      await render(<AutocompleteInPopoverFull />);
 
-      await user.click(screen.getByText('Pick a fruit...'));
-      await user.click(screen.getByText('Cherry'));
+      await click(query.text('Pick a fruit...'));
+      await click(query.text('Cherry'));
 
-      await user.click(screen.getByText('Cherry'));
+      await click(query.text('Cherry'));
 
       const input = screen.getByPlaceholderText('Search...') as HTMLInputElement;
-      expect(document.activeElement).toBe(input);
+      expect(input).toHaveFocus();
       expect(input.value).toBe('');
     });
 
     it('marks the previously selected item as active on reopen while focus stays on the input', async () => {
-      const user = userEvent.setup();
-      render(<AutocompleteInPopoverFull />);
+      await render(<AutocompleteInPopoverFull />);
 
-      await user.click(screen.getByText('Pick a fruit...'));
-      await user.click(screen.getByText('Banana'));
+      await click(query.text('Pick a fruit...'));
+      await click(query.text('Banana'));
 
-      await user.click(screen.getByText('Banana'));
+      await click(query.text('Banana'));
 
       const input = screen.getByPlaceholderText('Search...');
       const active = document.querySelector('[data-testid="autocomplete-option"][data-active]');
 
-      expect(document.activeElement).toBe(input);
+      expect(input).toHaveFocus();
       expect(active).toHaveTextContent('Banana');
       expect(input).toHaveAttribute('aria-activedescendant', active?.getAttribute('id'));
     });
 
     it('jumps to selected item on reopen even when it was filtered away before closing', async () => {
-      const user = userEvent.setup();
-      render(<AutocompleteInPopoverFull />);
+      await render(<AutocompleteInPopoverFull />);
 
       // Select Banana
-      await user.click(screen.getByText('Pick a fruit...'));
-      await user.click(screen.getByText('Banana'));
+      await click(query.text('Pick a fruit...'));
+      await click(query.text('Banana'));
 
       // Reopen
-      await user.click(screen.getByText('Banana'));
+      await click(query.text('Banana'));
 
       // Filter to only Banana (Banana is now at index 0)
       const input = screen.getByPlaceholderText('Search...');
-      await user.type(input, 'b');
+      await type('b', input);
 
       // Close with Escape (selectedIndex is 0 due to filtering)
-      await user.keyboard('{Escape}');
+      await press.Escape();
 
       // Reopen — input is cleared, all 4 options visible
-      await user.click(screen.getByText('Banana'));
+      await click(query.text('Banana'));
 
       // Banana (index 1) should be active, not Apple (index 0)
       const active = document.querySelector('[data-testid="autocomplete-option"][data-active]');
@@ -1098,20 +1060,19 @@ describe('Autocomplete', () => {
     });
 
     it('clears input on reopen after Escape', async () => {
-      const user = userEvent.setup();
-      render(<AutocompleteInPopoverFull />);
+      await render(<AutocompleteInPopoverFull />);
 
-      await user.click(screen.getByText('Pick a fruit...'));
+      await click(query.text('Pick a fruit...'));
       const input = screen.getByPlaceholderText('Search...');
-      await user.type(input, 'ch');
+      await type('ch', input);
 
       // Should be filtered to Cherry only
       expect(document.querySelectorAll('[data-testid="autocomplete-option"]')).toHaveLength(1);
 
-      await user.keyboard('{Escape}');
+      await press.Escape();
 
       // Reopen
-      await user.click(screen.getByText('Pick a fruit...'));
+      await click(query.text('Pick a fruit...'));
 
       // Input should be cleared, all options visible
       const newInput = screen.getByPlaceholderText('Search...');
@@ -1120,108 +1081,109 @@ describe('Autocomplete', () => {
     });
 
     it('navigates all options with repeated ArrowDown', async () => {
-      const user = userEvent.setup();
-      render(<AutocompleteInPopoverFull />);
+      await render(<AutocompleteInPopoverFull />);
 
-      await user.click(screen.getByText('Pick a fruit...'));
+      await click(query.text('Pick a fruit...'));
 
-      await user.keyboard('{ArrowDown}');
+      await press.ArrowDown();
       let active = document.querySelector('[data-testid="autocomplete-option"][data-active]');
       expect(active).toHaveTextContent('Apple');
 
-      await user.keyboard('{ArrowDown}');
+      await press.ArrowDown();
       active = document.querySelector('[data-testid="autocomplete-option"][data-active]');
       expect(active).toHaveTextContent('Banana');
 
-      await user.keyboard('{ArrowDown}');
+      await press.ArrowDown();
       active = document.querySelector('[data-testid="autocomplete-option"][data-active]');
       expect(active).toHaveTextContent('Cherry');
 
-      await user.keyboard('{ArrowDown}');
+      await press.ArrowDown();
       active = document.querySelector('[data-testid="autocomplete-option"][data-active]');
       expect(active).toHaveTextContent('Date');
     });
 
     it('loops navigation with ArrowDown past last option', async () => {
-      const user = userEvent.setup();
-      render(<AutocompleteInPopoverFull />);
+      await render(<AutocompleteInPopoverFull />);
 
-      await user.click(screen.getByText('Pick a fruit...'));
+      await click(query.text('Pick a fruit...'));
 
       // Navigate past all 4 options to loop back
-      await user.keyboard('{ArrowDown}{ArrowDown}{ArrowDown}{ArrowDown}{ArrowDown}');
+      await press.ArrowDown();
+      await press.ArrowDown();
+      await press.ArrowDown();
+      await press.ArrowDown();
+      await press.ArrowDown();
       const active = document.querySelector('[data-testid="autocomplete-option"][data-active]');
       expect(active).toHaveTextContent('Apple');
     });
 
     it('navigates with ArrowUp', async () => {
-      const user = userEvent.setup();
-      render(<AutocompleteInPopoverFull />);
+      await render(<AutocompleteInPopoverFull />);
 
-      await user.click(screen.getByText('Pick a fruit...'));
+      await click(query.text('Pick a fruit...'));
 
       // ArrowUp from no active item should go to last item (loop)
-      await user.keyboard('{ArrowUp}');
+      await press.ArrowUp();
       const active = document.querySelector('[data-testid="autocomplete-option"][data-active]');
       expect(active).toHaveTextContent('Date');
     });
 
     it('selects with Enter after filtering and navigating', async () => {
-      const user = userEvent.setup();
-      render(<AutocompleteInPopoverFull />);
+      await render(<AutocompleteInPopoverFull />);
 
-      await user.click(screen.getByText('Pick a fruit...'));
+      await click(query.text('Pick a fruit...'));
 
       const input = screen.getByPlaceholderText('Search...');
-      await user.type(input, 'b');
+      await type('b', input);
 
       // Only Banana should be shown, activeIndex should be 0
       expect(document.querySelectorAll('[data-testid="autocomplete-option"]')).toHaveLength(1);
 
-      await user.keyboard('{Enter}');
+      await press.Enter();
 
       // Popover should close and trigger should show Banana
-      expect(screen.getByText('Banana').closest('[data-testid="popover-trigger"]')).toBeInTheDocument();
+      expect(query.text('Banana').closest('[data-testid="popover-trigger"]')).toBeInTheDocument();
     });
 
     it('selects the highlighted item with Enter, closes the popover, and returns focus to the trigger', async () => {
-      const user = userEvent.setup();
-      render(<AutocompleteInPopoverFull />);
+      await render(<AutocompleteInPopoverFull />);
 
-      const trigger = screen.getByText('Pick a fruit...');
-      await user.click(trigger);
-      await user.keyboard('{ArrowDown}{ArrowDown}{Enter}');
+      const trigger = query.text('Pick a fruit...');
+      await click(trigger);
+      await press.ArrowDown();
+      await press.ArrowDown();
+      await press.Enter();
 
-      const updatedTrigger = screen.getByText('Banana');
+      const updatedTrigger = query.text('Banana');
       expect(updatedTrigger.closest('[data-testid="popover-trigger"]')).toBeInTheDocument();
       expect(document.querySelector('[data-testid="autocomplete-option"]')).not.toBeInTheDocument();
-      expect(document.activeElement).toBe(updatedTrigger);
+      expect(updatedTrigger).toHaveFocus();
     });
 
     it('keeps focus on input during keyboard navigation', async () => {
-      const user = userEvent.setup();
-      render(<AutocompleteInPopoverFull />);
+      await render(<AutocompleteInPopoverFull />);
 
-      await user.click(screen.getByText('Pick a fruit...'));
+      await click(query.text('Pick a fruit...'));
       const input = screen.getByPlaceholderText('Search...');
 
-      await user.keyboard('{ArrowDown}{ArrowDown}');
+      await press.ArrowDown();
+      await press.ArrowDown();
 
-      expect(document.activeElement).toBe(input);
+      expect(input).toHaveFocus();
     });
 
     it('can type to filter after arrow navigation', async () => {
-      const user = userEvent.setup();
-      render(<AutocompleteInPopoverFull />);
+      await render(<AutocompleteInPopoverFull />);
 
-      await user.click(screen.getByText('Pick a fruit...'));
+      await click(query.text('Pick a fruit...'));
 
       // Navigate first
-      await user.keyboard('{ArrowDown}{ArrowDown}');
+      await press.ArrowDown();
+      await press.ArrowDown();
 
       // Then type to filter
       const input = screen.getByPlaceholderText('Search...');
-      await user.type(input, 'd');
+      await type('d', input);
 
       const options = document.querySelectorAll('[data-testid="autocomplete-option"]');
       expect(options).toHaveLength(1);
@@ -1229,15 +1191,14 @@ describe('Autocomplete', () => {
     });
 
     it('reopen after selection shows all options with empty input', async () => {
-      const user = userEvent.setup();
-      render(<AutocompleteInPopoverFull />);
+      await render(<AutocompleteInPopoverFull />);
 
       // Select Cherry
-      await user.click(screen.getByText('Pick a fruit...'));
-      await user.click(screen.getByText('Cherry'));
+      await click(query.text('Pick a fruit...'));
+      await click(query.text('Cherry'));
 
       // Reopen
-      await user.click(screen.getByText('Cherry'));
+      await click(query.text('Cherry'));
 
       // Input should be empty, all options should show
       const input = screen.getByPlaceholderText('Search...');
@@ -1246,14 +1207,13 @@ describe('Autocomplete', () => {
     });
 
     it('selected option retains data-selected on reopen', async () => {
-      const user = userEvent.setup();
-      render(<AutocompleteInPopoverFull />);
+      await render(<AutocompleteInPopoverFull />);
 
-      await user.click(screen.getByText('Pick a fruit...'));
-      await user.click(screen.getByText('Banana'));
+      await click(query.text('Pick a fruit...'));
+      await click(query.text('Banana'));
 
       // Reopen
-      await user.click(screen.getByText('Banana'));
+      await click(query.text('Banana'));
 
       const options = document.querySelectorAll('[data-testid="autocomplete-option"]');
       const bananaOption = Array.from(options).find(o => o.textContent === 'Banana');
@@ -1263,17 +1223,16 @@ describe('Autocomplete', () => {
 
   describe('input state attributes', () => {
     it('input has data-open when list is visible', async () => {
-      const user = userEvent.setup();
-      render(<FilteredAutocomplete />);
+      await render(<FilteredAutocomplete />);
 
       const input = screen.getByPlaceholderText('Search fruits...');
-      await user.type(input, 'a');
+      await type('a', input);
 
       expect(input).toHaveAttribute('data-open', '');
     });
 
-    it('input has data-closed when list is hidden', () => {
-      render(<FilteredAutocomplete />);
+    it('input has data-closed when list is hidden', async () => {
+      await render(<FilteredAutocomplete />);
 
       const input = screen.getByPlaceholderText('Search fruits...');
       expect(input).toHaveAttribute('data-closed', '');
@@ -1282,23 +1241,21 @@ describe('Autocomplete', () => {
 
   describe('accessibility (axe)', () => {
     it('has no violations when closed', async () => {
-      const { container } = render(<FilteredAutocomplete />);
-      expect(await axe(container)).toHaveNoViolations();
+      const { container } = await render(<FilteredAutocomplete />);
+      await expectAccessible(container);
     });
 
     it('has no violations when open', async () => {
-      const user = userEvent.setup();
-      render(<FilteredAutocomplete />);
+      await render(<FilteredAutocomplete />);
 
-      await user.click(screen.getByPlaceholderText('Search fruits...'));
-      await user.keyboard('a');
+      await click(screen.getByPlaceholderText('Search fruits...'));
+      await press('a');
 
-      expect(await axe(document.body, { rules: { region: { enabled: false } } })).toHaveNoViolations();
+      await expectAccessible(document.body);
     });
 
     it('has no violations for the inline listbox inside a popover', async () => {
-      const user = userEvent.setup();
-      render(
+      await render(
         <Popover.Root defaultOpen>
           <Popover.Trigger>Pick a fruit...</Popover.Trigger>
           <Popover.Positioner>
@@ -1323,15 +1280,15 @@ describe('Autocomplete', () => {
         </Popover.Root>,
       );
 
-      await user.click(screen.getByRole('combobox'));
+      await click(query.combobox());
 
-      expect(await axe(document.body, { rules: { region: { enabled: false } } })).toHaveNoViolations();
+      await expectAccessible(document.body);
     });
   });
 
   describe('option id protection', () => {
-    it('does not let a consumer id override the primitive-owned option id', () => {
-      render(
+    it('does not let a consumer id override the primitive-owned option id', async () => {
+      await render(
         <Autocomplete.Root defaultOpen>
           <Autocomplete.Input placeholder='Search fruits...' />
           <Autocomplete.Positioner>
@@ -1348,7 +1305,7 @@ describe('Autocomplete', () => {
         </Autocomplete.Root>,
       );
 
-      const option = screen.getByRole('option');
+      const option = query.option();
       expect(option.id).not.toBe('consumer-id');
       expect(option.id).not.toBe('');
     });
@@ -1357,9 +1314,8 @@ describe('Autocomplete', () => {
 
 describe('Autocomplete option renders', () => {
   it('re-renders only the options whose highlight changes', async () => {
-    const user = userEvent.setup();
     const renders: string[] = [];
-    render(
+    await render(
       <Autocomplete.Root defaultOpen>
         <Autocomplete.Input placeholder='Search fruits...' />
         <Autocomplete.Positioner>
@@ -1381,18 +1337,18 @@ describe('Autocomplete option renders', () => {
         </Autocomplete.Positioner>
       </Autocomplete.Root>,
     );
-    await user.click(screen.getByPlaceholderText('Search fruits...'));
-    await user.keyboard('{ArrowDown}');
-    expect(screen.getByRole('option', { name: 'Apple' })).toHaveAttribute('data-active');
+    await click(screen.getByPlaceholderText('Search fruits...'));
+    await press.ArrowDown();
+    expect(query.option('Apple')).toHaveAttribute('data-active');
 
     renders.length = 0;
-    await user.keyboard('{ArrowDown}');
-    expect(screen.getByRole('option', { name: 'Banana' })).toHaveAttribute('data-active');
+    await press.ArrowDown();
+    expect(query.option('Banana')).toHaveAttribute('data-active');
     expect(new Set(renders)).toEqual(new Set(['apple', 'banana']));
 
     renders.length = 0;
-    await user.hover(screen.getByRole('option', { name: 'Date' }));
-    expect(screen.getByRole('option', { name: 'Date' })).toHaveAttribute('data-active');
+    await hover(query.option('Date'));
+    expect(query.option('Date')).toHaveAttribute('data-active');
     expect(new Set(renders)).toEqual(new Set(['banana', 'date']));
   });
 });
@@ -1491,106 +1447,96 @@ describe('Autocomplete selection in a transition', () => {
 
   describe.each(['transition', 'deferred'] as const)('when the parent updates the value with %s', update => {
     it('renders each option with the selection its parent passed down', async () => {
-      const user = userEvent.setup();
       const renders: OptionRender[] = [];
-      render(
+      await render(
         <Fixture
           update={update}
           onRenderOption={entry => renders.push(entry)}
         />,
       );
 
-      await user.click(await screen.findByRole('option', { name: 'Banana' }));
+      await click(await query.option.wait('Banana'));
 
-      await waitFor(() =>
-        expect(screen.getByRole('option', { name: 'Banana' })).toHaveAttribute('aria-selected', 'true'),
-      );
+      await waitFor(() => expect(query.option('Banana')).toHaveAttribute('aria-selected', 'true'));
       expect(renders).not.toContainEqual({ option: 'banana', parentValue: 'banana', selected: false });
     });
 
     it('renders the new selection in the same render as its parent, with no second pass', async () => {
-      const user = userEvent.setup();
       const renders: OptionRender[] = [];
-      render(
+      await render(
         <Fixture
           update={update}
           onRenderOption={entry => renders.push(entry)}
         />,
       );
 
-      await user.click(await screen.findByRole('option', { name: 'Banana' }));
+      await click(await query.option.wait('Banana'));
 
-      await waitFor(() =>
-        expect(screen.getByRole('option', { name: 'Banana' })).toHaveAttribute('aria-selected', 'true'),
-      );
+      await waitFor(() => expect(query.option('Banana')).toHaveAttribute('aria-selected', 'true'));
       expect(renders.filter(entry => entry.option === 'banana' && entry.parentValue === 'banana')).toEqual([
         { option: 'banana', parentValue: 'banana', selected: true },
       ]);
     });
 
     it('keeps the current options on screen while a selection suspends', async () => {
-      const user = userEvent.setup();
-      render(
+      await render(
         <Fixture
           update={update}
           suspendSelected
         />,
       );
 
-      await user.click(await screen.findByRole('option', { name: 'Banana' }));
+      await click(await query.option.wait('Banana'));
 
-      await waitFor(() => expect(screen.getByText('Pending')).toBeInTheDocument());
-      expect(screen.queryByText('Loading')).not.toBeInTheDocument();
-      expect(screen.getByRole('option', { name: 'Banana' })).toHaveAttribute('aria-selected', 'false');
+      await waitFor(() => expect(query.text('Pending')).toBeInTheDocument());
+      expect(query.text.maybe('Loading')).toBeNull();
+      expect(query.option('Banana')).toHaveAttribute('aria-selected', 'false');
     });
   });
 
   it('moves the highlight with arrow keys while an unrelated transition is pending', async () => {
-    const user = userEvent.setup();
-    render(<Fixture />);
+    await render(<Fixture />);
 
-    await user.click(screen.getByText('Load more'));
-    await waitFor(() => expect(screen.getByText('Loading more')).toBeInTheDocument());
+    await click(query.text('Load more'));
+    await waitFor(() => expect(query.text('Loading more')).toBeInTheDocument());
 
-    await user.click(screen.getByPlaceholderText('Search fruits...'));
-    await user.keyboard('{ArrowDown}');
-    await user.keyboard('{ArrowDown}');
+    await click(screen.getByPlaceholderText('Search fruits...'));
+    await press.ArrowDown();
+    await press.ArrowDown();
 
-    const banana = screen.getByRole('option', { name: 'Banana' });
+    const banana = query.option('Banana');
     expect(banana).toHaveAttribute('data-active');
     expect(screen.getByPlaceholderText('Search fruits...')).toHaveAttribute('aria-activedescendant', banana.id);
-    expect(screen.getByText('Loading more')).toBeInTheDocument();
+    expect(query.text('Loading more')).toBeInTheDocument();
   });
 
   it('renders the hovered option as active in the same render as a hover transition', async () => {
-    const user = userEvent.setup();
     const renders: HoverRender[] = [];
-    render(
+    await render(
       <Fixture
         hoverInTransition
         onRenderHover={entry => renders.push(entry)}
       />,
     );
 
-    await user.hover(screen.getByRole('option', { name: 'Banana' }));
+    await hover(query.option('Banana'));
 
-    await waitFor(() => expect(screen.getByRole('option', { name: 'Banana' })).toHaveAttribute('data-active'));
+    await waitFor(() => expect(query.option('Banana')).toHaveAttribute('data-active'));
     expect(renders).not.toContainEqual({ option: 'banana', hovered: 'banana', active: false });
   });
 
   it('keeps the current options on screen while a hover transition suspends', async () => {
-    const user = userEvent.setup();
-    render(
+    await render(
       <Fixture
         hoverInTransition
         suspendWhenActive='banana'
       />,
     );
 
-    await user.hover(screen.getByRole('option', { name: 'Banana' }));
+    await hover(query.option('Banana'));
 
-    await waitFor(() => expect(screen.getByText('Pending')).toBeInTheDocument());
-    expect(screen.queryByText('Loading')).not.toBeInTheDocument();
-    expect(screen.getByRole('option', { name: 'Banana' })).not.toHaveAttribute('data-active');
+    await waitFor(() => expect(query.text('Pending')).toBeInTheDocument());
+    expect(query.text.maybe('Loading')).toBeNull();
+    expect(query.option('Banana')).not.toHaveAttribute('data-active');
   });
 });

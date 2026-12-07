@@ -1,11 +1,10 @@
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import { act, cleanup, render as renderFirstFrame, screen } from '@testing-library/react';
 import { createRef, useLayoutEffect, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { click, dispatch, expectAccessible, paste, press, query, render, type } from '../../__tests__/testing';
 import { DirectionProvider } from '../direction-provider';
-import { axe } from '../test-utils/axe';
 import { TagInput } from './index';
 
 afterEach(() => {
@@ -45,7 +44,7 @@ function Harness(props: Partial<React.ComponentProps<typeof TagInput.Root>> = {}
 }
 
 function input() {
-  return screen.getByRole('textbox', { name: 'Email' });
+  return query.textbox('Email');
 }
 
 function tag(value: string) {
@@ -84,17 +83,16 @@ function holdExitAnimations() {
 describe('TagInput', () => {
   describe('adding', () => {
     it('starts the entrance for a tag present on mount', () => {
-      render(<Harness defaultValue={['a@clerk.dev']} />);
+      renderFirstFrame(<Harness defaultValue={['a@clerk.dev']} />);
 
       expect(tag('a@clerk.dev')).toHaveAttribute('data-starting-style');
     });
 
     it('adds the typed text as a tag on Enter and clears the input', async () => {
-      const user = userEvent.setup();
       const onValueChange = vi.fn();
-      render(<Harness onValueChange={onValueChange} />);
+      await render(<Harness onValueChange={onValueChange} />);
 
-      await user.type(input(), 'a@clerk.dev{Enter}');
+      await type('a@clerk.dev\n', input());
 
       expect(tagValues()).toEqual(['a@clerk.dev']);
       expect(input()).toHaveValue('');
@@ -102,51 +100,46 @@ describe('TagInput', () => {
     });
 
     it('adds on a delimiter key', async () => {
-      const user = userEvent.setup();
-      render(<Harness />);
+      await render(<Harness />);
 
-      await user.type(input(), 'a@clerk.dev,b@clerk.dev,');
+      await type('a@clerk.dev,b@clerk.dev,', input());
 
       expect(tagValues()).toEqual(['a@clerk.dev', 'b@clerk.dev']);
       expect(input()).toHaveValue('');
     });
 
     it('splits pasted text on delimiters and newlines', async () => {
-      const user = userEvent.setup();
-      render(<Harness />);
+      await render(<Harness />);
 
-      await user.click(input());
-      await user.paste('a@clerk.dev, b@clerk.dev\nc@clerk.dev');
+      await click(input());
+      await paste('a@clerk.dev, b@clerk.dev\nc@clerk.dev');
 
       expect(tagValues()).toEqual(['a@clerk.dev', 'b@clerk.dev', 'c@clerk.dev']);
     });
 
     it('commits pending text on blur', async () => {
-      const user = userEvent.setup();
-      render(<Harness />);
+      await render(<Harness />);
 
-      await user.type(input(), 'a@clerk.dev');
-      await user.tab();
+      await type('a@clerk.dev', input());
+      await press.Tab();
 
       expect(tagValues()).toEqual(['a@clerk.dev']);
     });
 
     it('reports the text not yet added as a tag', async () => {
-      const user = userEvent.setup();
       const onInputValueChange = vi.fn();
-      render(<Harness onInputValueChange={onInputValueChange} />);
+      await render(<Harness onInputValueChange={onInputValueChange} />);
 
-      await user.type(input(), 'a@clerk.dev,b@c');
+      await type('a@clerk.dev,b@c', input());
       expect(onInputValueChange).toHaveBeenLastCalledWith('b@c');
 
-      await user.tab();
+      await press.Tab();
       expect(onInputValueChange).toHaveBeenLastCalledWith('');
     });
 
     it('shows the controlled input value and reports edits without applying them', async () => {
-      const user = userEvent.setup();
       const onInputValueChange = vi.fn();
-      const { rerender } = render(
+      const { rerender } = await render(
         <Harness
           inputValue='a@clerk'
           onInputValueChange={onInputValueChange}
@@ -154,11 +147,11 @@ describe('TagInput', () => {
       );
       expect(input()).toHaveValue('a@clerk');
 
-      await user.type(input(), '.');
+      await type('.', input());
       expect(onInputValueChange).toHaveBeenLastCalledWith('a@clerk.');
       expect(input()).toHaveValue('a@clerk');
 
-      rerender(
+      await rerender(
         <Harness
           inputValue=''
           onInputValueChange={onInputValueChange}
@@ -169,31 +162,28 @@ describe('TagInput', () => {
     });
 
     it('ignores empty text and duplicates', async () => {
-      const user = userEvent.setup();
-      render(<Harness defaultValue={['a@clerk.dev']} />);
+      await render(<Harness defaultValue={['a@clerk.dev']} />);
 
-      await user.type(input(), '   {Enter}a@clerk.dev{Enter}');
+      await type('   \na@clerk.dev\n', input());
 
       expect(tagValues()).toEqual(['a@clerk.dev']);
     });
 
     it('does not commit on Enter while an IME composition is active', async () => {
-      const user = userEvent.setup();
-      render(<Harness />);
+      await render(<Harness />);
 
-      await user.type(input(), 'にほん');
-      fireEvent.keyDown(input(), { key: 'Enter', isComposing: true });
-      fireEvent.keyDown(input(), { key: 'Enter', keyCode: 229 });
+      await type('にほん', input());
+      await dispatch.keyDown(input(), { key: 'Enter', isComposing: true });
+      await dispatch.keyDown(input(), { key: 'Enter', keyCode: 229 });
 
       expect(tagValues()).toEqual([]);
       expect(input()).toHaveValue('にほん');
     });
 
     it('marks tags that fail validation as invalid', async () => {
-      const user = userEvent.setup();
-      render(<Harness validate={value => value.includes('@')} />);
+      await render(<Harness validate={value => value.includes('@')} />);
 
-      await user.type(input(), 'nope{Enter}a@clerk.dev{Enter}');
+      await type('nope\na@clerk.dev\n', input());
 
       expect(tag('nope')).toHaveAttribute('data-invalid', '');
       expect(tag('a@clerk.dev')).not.toHaveAttribute('data-invalid');
@@ -202,10 +192,9 @@ describe('TagInput', () => {
 
   describe('removing', () => {
     it('removes a tag with its remove button and returns focus to the input', async () => {
-      const user = userEvent.setup();
-      render(<Harness defaultValue={['a@clerk.dev', 'b@clerk.dev']} />);
+      await render(<Harness defaultValue={['a@clerk.dev', 'b@clerk.dev']} />);
 
-      await user.click(screen.getByRole('button', { name: 'Remove a@clerk.dev' }));
+      await click(query.button('Remove a@clerk.dev'));
 
       expect(tagValues()).toEqual(['b@clerk.dev']);
       expect(input()).toHaveFocus();
@@ -213,16 +202,15 @@ describe('TagInput', () => {
 
     it('keeps a removed tag rendered until its exit animation finishes', async () => {
       const finishExits = holdExitAnimations();
-      const user = userEvent.setup();
       const onValueChange = vi.fn();
-      render(
+      await render(
         <Harness
           defaultValue={['a@clerk.dev', 'b@clerk.dev']}
           onValueChange={onValueChange}
         />,
       );
 
-      await user.click(screen.getByRole('button', { name: 'Remove a@clerk.dev' }));
+      await click(query.button('Remove a@clerk.dev'));
 
       expect(onValueChange).toHaveBeenLastCalledWith(['b@clerk.dev']);
       expect(tagValues()).toEqual(['b@clerk.dev']);
@@ -237,11 +225,10 @@ describe('TagInput', () => {
 
     it('restores a tag re-added mid-exit', async () => {
       const finishExits = holdExitAnimations();
-      const user = userEvent.setup();
-      render(<Harness defaultValue={['a@clerk.dev']} />);
+      await render(<Harness defaultValue={['a@clerk.dev']} />);
 
-      await user.click(screen.getByRole('button', { name: 'Remove a@clerk.dev' }));
-      await user.type(input(), 'a@clerk.dev{Enter}');
+      await click(query.button('Remove a@clerk.dev'));
+      await type('a@clerk.dev\n', input());
       await finishExits();
 
       expect(tagValues()).toEqual(['a@clerk.dev']);
@@ -249,11 +236,10 @@ describe('TagInput', () => {
 
     it('keeps an exiting tag in its original position', async () => {
       holdExitAnimations();
-      const user = userEvent.setup();
-      render(<Harness defaultValue={['a', 'b', 'c']} />);
+      await render(<Harness defaultValue={['a', 'b', 'c']} />);
 
-      await user.click(screen.getByRole('button', { name: 'Remove b' }));
-      await user.type(input(), 'd{Enter}');
+      await click(query.button('Remove b'));
+      await type('d\n', input());
 
       const rendered = Array.from(document.querySelectorAll('[data-value]')).map(el => el.getAttribute('data-value'));
       expect(rendered).toEqual(['a', 'b', 'c', 'd']);
@@ -307,74 +293,70 @@ describe('TagInput', () => {
     }
 
     it('drops a removed tag once the consumer stops rendering it', async () => {
-      const user = userEvent.setup();
-      render(<DeferredHarness defaultValue={['a', 'b']} />);
+      await render(<DeferredHarness defaultValue={['a', 'b']} />);
 
-      await user.click(screen.getByRole('button', { name: 'Remove a' }));
+      await click(query.button('Remove a'));
       expect(tagValues()).toEqual(['a', 'b']);
 
       flushPending();
 
       expect(tagValues()).toEqual(['b']);
-      expect(screen.getByRole('status')).toHaveTextContent(/^b$/);
+      expect(query.status()).toHaveTextContent(/^b$/);
     });
   });
 
   describe('keyboard', () => {
     it('moves focus to the last tag on Backspace in an empty input, then removes it', async () => {
-      const user = userEvent.setup();
-      render(<Harness defaultValue={['a', 'b']} />);
+      await render(<Harness defaultValue={['a', 'b']} />);
 
-      await user.click(input());
-      await user.keyboard('{Backspace}');
+      await click(input());
+      await press.Backspace();
 
       expect(tag('b')).toHaveFocus();
       expect(tagValues()).toEqual(['a', 'b']);
 
-      await user.keyboard('{Backspace}');
+      await press.Backspace();
 
       expect(tagValues()).toEqual(['a']);
       expect(tag('a')).toHaveFocus();
     });
 
     it('does not leave the input on Backspace when the caret is not at the start', async () => {
-      const user = userEvent.setup();
-      render(<Harness defaultValue={['a']} />);
+      await render(<Harness defaultValue={['a']} />);
 
-      await user.type(input(), 'xy{Backspace}');
+      await type('xy\b', input());
 
       expect(input()).toHaveFocus();
       expect(input()).toHaveValue('x');
     });
 
     it('claims the previous key on the first tag, without letting it scroll the page', async () => {
-      render(<Harness defaultValue={['a']} />);
+      await render(<Harness defaultValue={['a']} />);
       tag('a').focus();
-      expect(fireEvent.keyDown(tag('a'), { key: 'ArrowLeft' })).toBe(false);
+      expect(await dispatch.keyDown(tag('a'), { key: 'ArrowLeft' })).toBe(false);
       expect(tag('a')).toHaveFocus();
     });
 
     it('moves between tags and back to the input with arrow keys', async () => {
-      const user = userEvent.setup();
-      render(<Harness defaultValue={['a', 'b']} />);
+      await render(<Harness defaultValue={['a', 'b']} />);
 
-      await user.click(input());
-      await user.keyboard('{ArrowLeft}');
+      await click(input());
+      await press.ArrowLeft();
       expect(tag('b')).toHaveFocus();
 
-      await user.keyboard('{ArrowLeft}');
+      await press.ArrowLeft();
       expect(tag('a')).toHaveFocus();
 
-      await user.keyboard('{ArrowLeft}');
+      await press.ArrowLeft();
       expect(tag('a')).toHaveFocus();
 
-      await user.keyboard('{ArrowRight}{ArrowRight}');
+      await press.ArrowRight();
+      await press.ArrowRight();
       expect(input()).toHaveFocus();
     });
 
     it('keeps arrow-key navigation when a tag handler stops propagation', async () => {
-      const user = userEvent.setup();
-      render(
+      await render(
         <TagInput.Root defaultValue={['a', 'b']}>
           <TagInput.List aria-label='Emails'>
             {['a', 'b'].map(value => (
@@ -391,53 +373,56 @@ describe('TagInput', () => {
         </TagInput.Root>,
       );
 
-      await user.click(input());
-      await user.keyboard('{ArrowLeft}{ArrowLeft}');
+      await click(input());
+      await press.ArrowLeft();
+      await press.ArrowLeft();
       expect(tag('a')).toHaveFocus();
 
-      await user.keyboard('{ArrowRight}{ArrowRight}');
+      await press.ArrowRight();
+      await press.ArrowRight();
       expect(input()).toHaveFocus();
     });
 
     it('follows reading order in RTL', async () => {
-      const user = userEvent.setup();
-      render(
+      await render(
         <DirectionProvider direction='rtl'>
           <Harness defaultValue={['a', 'b']} />
         </DirectionProvider>,
       );
 
-      await user.click(input());
-      await user.keyboard('{ArrowRight}');
+      await click(input());
+      await press.ArrowRight();
       expect(tag('b')).toHaveFocus();
 
-      await user.keyboard('{ArrowLeft}');
+      await press.ArrowLeft();
       expect(input()).toHaveFocus();
     });
 
     it('jumps to the first and last tag with Home and End', async () => {
-      const user = userEvent.setup();
-      render(<Harness defaultValue={['a', 'b', 'c']} />);
+      await render(<Harness defaultValue={['a', 'b', 'c']} />);
 
-      await user.click(input());
-      await user.keyboard('{ArrowLeft}{Home}');
+      await click(input());
+      await press.ArrowLeft();
+      await press.Home();
       expect(tag('a')).toHaveFocus();
 
-      await user.keyboard('{End}');
+      await press.End();
       expect(tag('c')).toHaveFocus();
     });
 
     it('removes a focused tag with Delete and focuses the next one', async () => {
-      const user = userEvent.setup();
-      render(<Harness defaultValue={['a', 'b', 'c']} />);
+      await render(<Harness defaultValue={['a', 'b', 'c']} />);
 
-      await user.click(input());
-      await user.keyboard('{ArrowLeft}{Home}{Delete}');
+      await click(input());
+      await press.ArrowLeft();
+      await press.Home();
+      await press('Delete');
 
       expect(tagValues()).toEqual(['b', 'c']);
       expect(tag('b')).toHaveFocus();
 
-      await user.keyboard('{End}{Delete}');
+      await press.End();
+      await press('Delete');
 
       expect(tagValues()).toEqual(['b']);
       expect(input()).toHaveFocus();
@@ -445,28 +430,28 @@ describe('TagInput', () => {
 
     it('skips exiting tags when moving focus', async () => {
       holdExitAnimations();
-      const user = userEvent.setup();
-      render(<Harness defaultValue={['a', 'b', 'c']} />);
+      await render(<Harness defaultValue={['a', 'b', 'c']} />);
 
-      await user.click(input());
-      await user.keyboard('{ArrowLeft}{ArrowLeft}{Backspace}');
+      await click(input());
+      await press.ArrowLeft();
+      await press.ArrowLeft();
+      await press.Backspace();
       expect(tag('a')).toHaveFocus();
 
-      await user.keyboard('{ArrowRight}');
+      await press.ArrowRight();
       expect(tag('c')).toHaveFocus();
     });
 
     it('keeps tags out of the tab order so the field is one tab stop', async () => {
-      const user = userEvent.setup();
-      render(
+      await render(
         <>
           <button type='button'>before</button>
           <Harness defaultValue={['a', 'b']} />
         </>,
       );
 
-      await user.click(screen.getByRole('button', { name: 'before' }));
-      await user.tab();
+      await click(query.button('before'));
+      await press.Tab();
 
       expect(input()).toHaveFocus();
     });
@@ -474,9 +459,8 @@ describe('TagInput', () => {
 
   describe('focusableWhenDisabled', () => {
     async function pendingWithDraft() {
-      const user = userEvent.setup();
       const onValueChange = vi.fn();
-      const { rerender } = render(
+      const { rerender } = await render(
         <Harness
           name='emails'
           defaultValue={['a']}
@@ -484,8 +468,8 @@ describe('TagInput', () => {
           focusableWhenDisabled
         />,
       );
-      await user.type(input(), 'draft');
-      rerender(
+      await type('draft', input());
+      await rerender(
         <Harness
           name='emails'
           defaultValue={['a']}
@@ -494,7 +478,7 @@ describe('TagInput', () => {
           disabled
         />,
       );
-      return { user, onValueChange };
+      return { onValueChange };
     }
 
     it('keeps the focused input focused and read-only', async () => {
@@ -504,25 +488,25 @@ describe('TagInput', () => {
       expect(input()).not.toBeDisabled();
       expect(input()).toHaveAttribute('readonly');
       expect(input()).toHaveAttribute('aria-disabled', 'true');
-      expect(screen.getByRole('button', { name: 'Remove a' })).toBeDisabled();
+      expect(query.button('Remove a')).toBeDisabled();
       expect(document.querySelector('input[name="emails"]')).toBeDisabled();
     });
 
     it('does not add tags from typing, paste, Enter or blur', async () => {
-      const { user, onValueChange } = await pendingWithDraft();
+      const { onValueChange } = await pendingWithDraft();
 
-      await user.keyboard('x,');
-      fireEvent.paste(input(), { clipboardData: { getData: () => 'b,c' } });
-      await user.keyboard('{Enter}');
-      await user.tab();
+      await type('x,');
+      await dispatch.paste(input(), { clipboardData: { getData: () => 'b,c' } });
+      await press.Enter();
+      await press.Tab();
 
       expect(onValueChange).not.toHaveBeenCalled();
       expect(tagValues()).toEqual(['a']);
       expect(input()).toHaveValue('draft');
     });
 
-    it('stays natively disabled without the option', () => {
-      render(<Harness disabled />);
+    it('stays natively disabled without the option', async () => {
+      await render(<Harness disabled />);
 
       expect(input()).toBeDisabled();
       expect(input()).not.toHaveAttribute('readonly');
@@ -531,18 +515,17 @@ describe('TagInput', () => {
 
   describe('root', () => {
     it('focuses the input when the empty area of the root is pressed', async () => {
-      const user = userEvent.setup();
-      render(<Harness defaultValue={['a']} />);
+      await render(<Harness defaultValue={['a']} />);
 
-      await user.click(screen.getByTestId('root'));
+      await click(screen.getByTestId('root'));
 
       expect(input()).toHaveFocus();
     });
 
-    it('forwards refs on Root and List', () => {
+    it('forwards refs on Root and List', async () => {
       const rootRef = createRef<HTMLDivElement>();
       const listRef = createRef<HTMLDivElement>();
-      render(
+      await render(
         <TagInput.Root ref={rootRef}>
           <TagInput.List
             ref={listRef}
@@ -557,7 +540,6 @@ describe('TagInput', () => {
     });
 
     it('supports a controlled value', async () => {
-      const user = userEvent.setup();
       function Controlled() {
         const [value, setValue] = useState(['a']);
         return (
@@ -570,53 +552,55 @@ describe('TagInput', () => {
           </>
         );
       }
-      render(<Controlled />);
+      await render(<Controlled />);
 
-      await user.type(input(), 'b{Enter}');
+      await type('b\n', input());
 
-      expect(screen.getByRole('status')).toHaveTextContent('a|b');
+      expect(query.status()).toHaveTextContent('a|b');
     });
 
     it.each([
       { operation: 'add', expected: ['first', 'second', 'third'] },
       { operation: 'remove', expected: ['second'] },
-    ])('uses the new controlled tags when a child calls $operation in a layout effect', ({ operation, expected }) => {
-      const onValueChange = vi.fn();
+    ])(
+      'uses the new controlled tags when a child calls $operation in a layout effect',
+      async ({ operation, expected }) => {
+        const onValueChange = vi.fn();
 
-      function EditTags() {
-        const { value, add, remove } = TagInput.useTagInput();
-        useLayoutEffect(() => {
-          if (!value.includes('second')) {
-            return;
-          }
-          if (operation === 'add') {
-            add(['third']);
-          } else {
-            remove('first', 'input');
-          }
-        }, [value, add, remove]);
-        return null;
-      }
+        function EditTags() {
+          const { value, add, remove } = TagInput.useTagInput();
+          useLayoutEffect(() => {
+            if (!value.includes('second')) {
+              return;
+            }
+            if (operation === 'add') {
+              add(['third']);
+            } else {
+              remove('first', 'input');
+            }
+          }, [value, add, remove]);
+          return null;
+        }
 
-      function Controlled({ value }: { value: string[] }) {
-        return (
-          <TagInput.Root
-            value={value}
-            onValueChange={onValueChange}
-          >
-            <EditTags />
-          </TagInput.Root>
-        );
-      }
+        function Controlled({ value }: { value: string[] }) {
+          return (
+            <TagInput.Root
+              value={value}
+              onValueChange={onValueChange}
+            >
+              <EditTags />
+            </TagInput.Root>
+          );
+        }
 
-      const { rerender } = render(<Controlled value={['first']} />);
-      rerender(<Controlled value={['first', 'second']} />);
+        const { rerender } = await render(<Controlled value={['first']} />);
+        await rerender(<Controlled value={['first', 'second']} />);
 
-      expect(onValueChange).toHaveBeenCalledExactlyOnceWith(expected);
-    });
+        expect(onValueChange).toHaveBeenCalledExactlyOnceWith(expected);
+      },
+    );
 
     it('does not restore an add that a controlled parent rejected', async () => {
-      const user = userEvent.setup();
       function Capped() {
         const [value, setValue] = useState(['a', 'b']);
         return (
@@ -630,16 +614,16 @@ describe('TagInput', () => {
           />
         );
       }
-      render(<Capped />);
+      await render(<Capped />);
 
-      await user.type(input(), 'c{Enter}');
-      await user.click(screen.getByRole('button', { name: 'Remove a' }));
+      await type('c\n', input());
+      await click(query.button('Remove a'));
 
       expect(tagValues()).toEqual(['b']);
     });
 
-    it('submits one hidden input per tag under name', () => {
-      render(
+    it('submits one hidden input per tag under name', async () => {
+      await render(
         <form data-testid='form'>
           <Harness
             name='emails'
@@ -655,8 +639,8 @@ describe('TagInput', () => {
       expect(new FormData(form).getAll('emails')).toEqual(['a', 'b']);
     });
 
-    it('submits to the form named by form', () => {
-      render(
+    it('submits to the form named by form', async () => {
+      await render(
         <>
           <form
             id='invite'
@@ -678,8 +662,7 @@ describe('TagInput', () => {
     });
 
     it('blocks editing when disabled', async () => {
-      const user = userEvent.setup();
-      render(
+      await render(
         <Harness
           disabled
           defaultValue={['a']}
@@ -687,15 +670,15 @@ describe('TagInput', () => {
       );
 
       expect(input()).toBeDisabled();
-      expect(screen.getByRole('button', { name: 'Remove a' })).toBeDisabled();
+      expect(query.button('Remove a')).toBeDisabled();
       expect(screen.getByTestId('root')).toHaveAttribute('data-disabled', '');
-      await user.click(screen.getByRole('button', { name: 'Remove a' }));
+      await click(query.button('Remove a'));
       expect(tagValues()).toEqual(['a']);
     });
 
     it('has no axe violations', async () => {
-      const { container } = render(<Harness defaultValue={['a', 'b']} />);
-      expect(await axe(container)).toHaveNoViolations();
+      const { container } = await render(<Harness defaultValue={['a', 'b']} />);
+      await expectAccessible(container);
     });
   });
 });

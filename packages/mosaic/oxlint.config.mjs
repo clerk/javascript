@@ -640,6 +640,62 @@ export default defineConfig({
       },
     },
     {
+      files: ['src/**/__tests__/**/*.{ts,tsx}', 'src/**/*.test.{ts,tsx}'],
+      excludeFiles: [
+        'src/__tests__/testing/**',
+        'src/features/**',
+        'src/__tests__/feature/**',
+        'src/**/*.feature.test.tsx',
+      ],
+      rules: {
+        'no-restricted-imports': [
+          'error',
+          {
+            paths: [
+              {
+                name: '@clerk/shared',
+                message: "Please always import from '@clerk/shared/<module>' instead of '@clerk/shared'.",
+              },
+              {
+                name: '@testing-library/user-event',
+                message:
+                  'Use the actions from src/__tests__/testing. They wait for the DOM to settle after each action. See docs/testing.md.',
+              },
+              {
+                name: '@testing-library/react',
+                importNames: ['fireEvent'],
+                message:
+                  'Use the actions from src/__tests__/testing. They fire the full event sequence a user would and wait for the DOM to settle. For one event no action models, such as a pointer gesture or a drop, use `dispatch`. See docs/testing.md.',
+              },
+            ],
+            patterns: [
+              {
+                group: ['@emotion/*'],
+                message:
+                  'Please do not import emotion directly. Import helpers from ./design-system or ./primitives instead.',
+              },
+            ],
+          },
+        ],
+        'eslint-compat/no-restricted-syntax': [
+          'error',
+          {
+            selector: "NewExpression[callee.name='Promise'] Identifier[name='requestAnimationFrame']",
+            message:
+              'The actions and `render` from src/__tests__/testing already wait for animation frames. Use `sleep()` from there for a bare wait, `nextFrame()` to measure frame by frame, or `query.<role>.wait(...)` and `waitFor` for later changes.',
+          },
+        ],
+        'no-restricted-globals': [
+          'error',
+          { name: 'focus', message: 'This is `window.focus`. Import `focus` from src/__tests__/testing.' },
+          {
+            name: 'blur',
+            message: 'This is `window.blur`. Use `focus` on another element from src/__tests__/testing.',
+          },
+        ],
+      },
+    },
+    {
       files: ['src/**/*'],
       excludeFiles: ['src/**/__tests__/**', 'src/**/*.test.{ts,tsx}', 'src/**/*.test-d.ts'],
       rules: {

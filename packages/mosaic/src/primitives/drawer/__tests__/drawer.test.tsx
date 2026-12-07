@@ -1,8 +1,8 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import { cleanup, screen } from '@testing-library/react';
 import React from 'react';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { click, dispatch, press, query, render, waitFor } from '../../../__tests__/testing';
 import { Dialog } from '../../dialog/index';
 import { Select } from '../../select/index';
 import { axe } from '../../test-utils/axe';
@@ -213,16 +213,22 @@ interface DragOptions {
   settle?: boolean;
 }
 
-function drag(el: HTMLElement, from: number, to: number, ms: number, { steps = 4, settle = true }: DragOptions = {}) {
+async function drag(
+  el: HTMLElement,
+  from: number,
+  to: number,
+  ms: number,
+  { steps = 4, settle = true }: DragOptions = {},
+) {
   if (settle) {
     clock.t += OPEN_GRACE_PERIOD + 50;
   }
-  fireEvent.pointerDown(el, { pointerId: 1, clientY: from, button: 0, isPrimary: true, pointerType: 'touch' });
+  await dispatch.pointerDown(el, { pointerId: 1, clientY: from, button: 0, isPrimary: true, pointerType: 'touch' });
   for (let i = 1; i <= steps; i++) {
     clock.t += ms / steps;
-    fireEvent.pointerMove(el, { pointerId: 1, clientY: from + ((to - from) * i) / steps });
+    await dispatch.pointerMove(el, { pointerId: 1, clientY: from + ((to - from) * i) / steps });
   }
-  fireEvent.pointerUp(el, { pointerId: 1, clientY: to });
+  await dispatch.pointerUp(el, { pointerId: 1, clientY: to });
 }
 
 const swipeY = (el: HTMLElement) => el.style.getPropertyValue(DrawerCssVars.swipeY);
@@ -231,61 +237,56 @@ const swipeProgress = (el: HTMLElement) => el.style.getPropertyValue(DrawerCssVa
 describe('Drawer', () => {
   describe('open/close + parts', () => {
     it('opens on trigger click', async () => {
-      const user = userEvent.setup();
-      render(<DrawerFixture />);
+      await render(<DrawerFixture />);
 
-      const trigger = screen.getByRole('button', { name: 'Open drawer' });
-      await user.click(trigger);
+      const trigger = query.button('Open drawer');
+      await click(trigger);
 
       expect(trigger).toHaveAttribute('data-open', '');
-      expect(screen.getByRole('dialog')).toBeInTheDocument();
+      expect(query.dialog()).toBeInTheDocument();
     });
 
     it('closes on Escape', async () => {
-      const user = userEvent.setup();
-      render(<DrawerFixture defaultOpen />);
+      await render(<DrawerFixture defaultOpen />);
 
-      await user.keyboard('{Escape}');
+      await press.Escape();
 
       expect(screen.getByTestId('trigger')).toHaveAttribute('data-closed', '');
     });
 
     it('closes via Close button', async () => {
-      const user = userEvent.setup();
-      render(<DrawerFixture defaultOpen />);
+      await render(<DrawerFixture defaultOpen />);
 
-      await user.click(screen.getByRole('button', { name: 'Close' }));
+      await click(query.button('Close'));
 
       expect(screen.getByTestId('trigger')).toHaveAttribute('data-closed', '');
     });
 
     it('calls onOpenChange when toggled', async () => {
       const onOpenChange = vi.fn();
-      const user = userEvent.setup();
-      render(<DrawerFixture onOpenChange={onOpenChange} />);
+      await render(<DrawerFixture onOpenChange={onOpenChange} />);
 
-      await user.click(screen.getByRole('button', { name: 'Open drawer' }));
+      await click(query.button('Open drawer'));
 
       expect(onOpenChange).toHaveBeenCalledWith(true);
     });
 
-    it('respects controlled open prop', () => {
-      render(<DrawerFixture open />);
-      expect(screen.getByRole('dialog')).toBeInTheDocument();
+    it('respects controlled open prop', async () => {
+      await render(<DrawerFixture open />);
+      expect(query.dialog()).toBeInTheDocument();
     });
 
     it('does not open when controlled open is false', async () => {
-      const user = userEvent.setup();
-      render(<DrawerFixture open={false} />);
+      await render(<DrawerFixture open={false} />);
 
-      await user.click(screen.getByRole('button', { name: 'Open drawer' }));
+      await click(query.button('Open drawer'));
 
-      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      expect(query.dialog.maybe()).toBeNull();
     });
 
-    it('does not render content when closed', () => {
-      render(<DrawerFixture />);
-      expect(screen.queryByText('Drawer body content')).not.toBeInTheDocument();
+    it('does not render content when closed', async () => {
+      await render(<DrawerFixture />);
+      expect(query.text.maybe('Drawer body content')).toBeNull();
       expect(screen.queryByTestId('backdrop')).not.toBeInTheDocument();
       expect(screen.queryByTestId('viewport')).not.toBeInTheDocument();
     });
@@ -333,10 +334,9 @@ describe('Drawer', () => {
           </>
         );
       }
-      const user = userEvent.setup();
-      render(<Controlled />);
-      await user.click(screen.getByTestId('inside-close'));
-      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+      await render(<Controlled />);
+      await click(screen.getByTestId('inside-close'));
+      await waitFor(() => expect(query.dialog.maybe()).toBeNull());
       await waitFor(() => expect(screen.getByTestId('target')).toHaveFocus());
     });
   });
@@ -344,8 +344,7 @@ describe('Drawer', () => {
   describe('dismiss behavior', () => {
     it('outside press closes a modal drawer', async () => {
       const onOpenChange = vi.fn();
-      const user = userEvent.setup();
-      render(
+      await render(
         <DrawerFixture
           defaultOpen
           onOpenChange={onOpenChange}
@@ -353,15 +352,14 @@ describe('Drawer', () => {
       );
 
       // FloatingOverlay covers the page; press the viewport background.
-      await user.click(document.body);
+      await click(document.body);
 
       expect(onOpenChange).toHaveBeenCalledWith(false);
     });
 
     it('does not close on outside press when dismissible is false', async () => {
       const onOpenChange = vi.fn();
-      const user = userEvent.setup();
-      render(
+      await render(
         <DrawerFixture
           defaultOpen
           dismissible={false}
@@ -369,11 +367,11 @@ describe('Drawer', () => {
         />,
       );
 
-      await user.click(document.body);
-      await user.keyboard('{Escape}');
+      await click(document.body);
+      await press.Escape();
 
       expect(onOpenChange).not.toHaveBeenCalled();
-      expect(screen.getByRole('dialog')).toBeInTheDocument();
+      expect(query.dialog()).toBeInTheDocument();
     });
   });
 
@@ -409,91 +407,87 @@ describe('Drawer', () => {
     }
 
     it('a trigger outside Root opens the drawer via a shared handle', async () => {
-      const user = userEvent.setup();
       const handle = Drawer.createDrawerHandle();
-      render(DetachedFixture(handle));
+      await render(DetachedFixture(handle));
 
-      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      expect(query.dialog.maybe()).toBeNull();
 
-      await user.click(screen.getByTestId('ext-trigger'));
+      await click(screen.getByTestId('ext-trigger'));
 
-      expect(screen.getByRole('dialog')).toBeInTheDocument();
+      expect(query.dialog()).toBeInTheDocument();
       expect(handle.isOpen).toBe(true);
       expect(screen.getByTestId('ext-trigger')).toHaveAttribute('data-open', '');
     });
 
     it('handle.close() closes the drawer and updates the trigger', async () => {
-      const user = userEvent.setup();
       const handle = Drawer.createDrawerHandle();
-      render(DetachedFixture(handle));
+      await render(DetachedFixture(handle));
 
-      await user.click(screen.getByTestId('ext-trigger'));
-      await user.click(screen.getByRole('button', { name: 'Close' }));
+      await click(screen.getByTestId('ext-trigger'));
+      await click(query.button('Close'));
 
       expect(handle.isOpen).toBe(false);
       expect(screen.getByTestId('ext-trigger')).toHaveAttribute('data-closed', '');
     });
 
     it('fires onOpenChange for handle-driven transitions', async () => {
-      const user = userEvent.setup();
       const onOpenChange = vi.fn();
       const handle = Drawer.createDrawerHandle();
-      render(DetachedFixture(handle, { onOpenChange }));
+      await render(DetachedFixture(handle, { onOpenChange }));
 
-      await user.click(screen.getByTestId('ext-trigger'));
+      await click(screen.getByTestId('ext-trigger'));
       expect(onOpenChange).toHaveBeenLastCalledWith(true);
 
-      await user.click(screen.getByRole('button', { name: 'Close' }));
+      await click(query.button('Close'));
       expect(onOpenChange).toHaveBeenLastCalledWith(false);
     });
 
-    it('honors defaultOpen when a handle is provided', () => {
+    it('honors defaultOpen when a handle is provided', async () => {
       const handle = Drawer.createDrawerHandle();
-      render(DetachedFixture(handle, { defaultOpen: true }));
+      await render(DetachedFixture(handle, { defaultOpen: true }));
 
-      expect(screen.getByRole('dialog')).toBeInTheDocument();
+      expect(query.dialog()).toBeInTheDocument();
       expect(handle.isOpen).toBe(true);
     });
 
-    it('honors a controlled open prop when a handle is provided', () => {
+    it('honors a controlled open prop when a handle is provided', async () => {
       const handle = Drawer.createDrawerHandle();
-      const { rerender } = render(DetachedFixture(handle, { open: false }));
-      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      const { rerender } = await render(DetachedFixture(handle, { open: false }));
+      expect(query.dialog.maybe()).toBeNull();
 
-      rerender(DetachedFixture(handle, { open: true }));
-      expect(screen.getByRole('dialog')).toBeInTheDocument();
+      await rerender(DetachedFixture(handle, { open: true }));
+      expect(query.dialog()).toBeInTheDocument();
       expect(handle.isOpen).toBe(true);
     });
 
-    it('adopts an imperative open requested before the root mounts', () => {
+    it('adopts an imperative open requested before the root mounts', async () => {
       const handle = Drawer.createDrawerHandle();
       handle.open(); // called before render/connect
-      render(DetachedFixture(handle));
+      await render(DetachedFixture(handle));
 
-      expect(screen.getByRole('dialog')).toBeInTheDocument();
+      expect(query.dialog()).toBeInTheDocument();
       expect(handle.isOpen).toBe(true);
     });
   });
 
   describe('ARIA + lifecycle', () => {
-    it('popup has role=dialog with aria-labelledby/describedby', () => {
-      render(<DrawerFixture defaultOpen />);
+    it('popup has role=dialog with aria-labelledby/describedby', async () => {
+      await render(<DrawerFixture defaultOpen />);
 
-      const popup = screen.getByRole('dialog');
-      const title = screen.getByText('Drawer Title');
-      const desc = screen.getByText('Some drawer description');
+      const popup = query.dialog();
+      const title = query.text('Drawer Title');
+      const desc = query.text('Some drawer description');
 
       expect(popup).toHaveAttribute('aria-labelledby', title.getAttribute('id'));
       expect(popup).toHaveAttribute('aria-describedby', desc.getAttribute('id'));
     });
 
     it('applies data-open on popup, backdrop and viewport when open', async () => {
-      const user = userEvent.setup();
-      render(<DrawerFixture />);
+      await render(<DrawerFixture />);
 
-      await user.click(screen.getByRole('button', { name: 'Open drawer' }));
+      await click(query.button('Open drawer'));
 
-      expect(screen.getByRole('dialog')).toHaveAttribute('data-open', '');
+      expect(query.dialog()).toHaveAttribute('data-open', '');
       expect(screen.getByTestId('backdrop')).toHaveAttribute('data-open', '');
       expect(screen.getByTestId('viewport')).toHaveAttribute('data-open', '');
     });
@@ -501,257 +495,254 @@ describe('Drawer', () => {
 
   describe('focus management', () => {
     it('does not move focus to an inner field by default (autoFocus=false)', async () => {
-      const user = userEvent.setup();
-      render(<DrawerFixture />);
+      await render(<DrawerFixture />);
 
-      await user.click(screen.getByRole('button', { name: 'Open drawer' }));
-      await new Promise(r => requestAnimationFrame(r));
+      await click(query.button('Open drawer'));
 
-      const dialog = screen.getByRole('dialog');
+      const dialog = query.dialog();
       expect(screen.getByTestId('field')).not.toHaveFocus();
       expect(dialog.contains(document.activeElement)).toBe(true);
     });
 
     it('returns focus to the trigger on close', async () => {
-      const user = userEvent.setup();
-      render(<DrawerFixture />);
+      await render(<DrawerFixture />);
 
-      const trigger = screen.getByRole('button', { name: 'Open drawer' });
-      await user.click(trigger);
-      await user.keyboard('{Escape}');
+      const trigger = query.button('Open drawer');
+      await click(trigger);
+      await press.Escape();
 
       expect(trigger).toHaveFocus();
     });
   });
 
   describe('drag to dismiss (no snap points)', () => {
-    it('drag past the close threshold closes', () => {
+    it('drag past the close threshold closes', async () => {
       const onOpenChange = vi.fn();
-      render(
+      await render(
         <DrawerFixture
           defaultOpen
           onOpenChange={onOpenChange}
         />,
       );
-      const popup = screen.getByRole('dialog');
+      const popup = query.dialog();
       stubHeight(popup, 400);
 
-      drag(popup, 0, 120, 200); // 120 > 400 * 0.25
+      await drag(popup, 0, 120, 200); // 120 > 400 * 0.25
 
       expect(onOpenChange).toHaveBeenCalledWith(false);
     });
 
-    it('a small slow drag resets and stays open', () => {
+    it('a small slow drag resets and stays open', async () => {
       const onOpenChange = vi.fn();
-      render(
+      await render(
         <DrawerFixture
           defaultOpen
           onOpenChange={onOpenChange}
         />,
       );
-      const popup = screen.getByRole('dialog');
+      const popup = query.dialog();
       stubHeight(popup, 400);
 
-      drag(popup, 0, 40, 300); // 40 < 100, slow
+      await drag(popup, 0, 40, 300); // 40 < 100, slow
 
       expect(swipeY(popup)).toBe('0px');
       expect(onOpenChange).not.toHaveBeenCalledWith(false);
-      expect(screen.getByRole('dialog')).toBeInTheDocument();
+      expect(query.dialog()).toBeInTheDocument();
     });
 
-    it('a fast downward flick closes regardless of distance', () => {
+    it('a fast downward flick closes regardless of distance', async () => {
       const onOpenChange = vi.fn();
-      render(
+      await render(
         <DrawerFixture
           defaultOpen
           onOpenChange={onOpenChange}
         />,
       );
-      const popup = screen.getByRole('dialog');
+      const popup = query.dialog();
       stubHeight(popup, 400);
 
-      drag(popup, 0, 60, 20); // 60px in 20ms => 3px/ms > 0.4
+      await drag(popup, 0, 60, 20); // 60px in 20ms => 3px/ms > 0.4
 
       expect(onOpenChange).toHaveBeenCalledWith(false);
     });
 
-    it('a fast upward flick after dragging down stays open', () => {
+    it('a fast upward flick after dragging down stays open', async () => {
       const onOpenChange = vi.fn();
-      render(
+      await render(
         <DrawerFixture
           defaultOpen
           onOpenChange={onOpenChange}
         />,
       );
-      const popup = screen.getByRole('dialog');
+      const popup = query.dialog();
       stubHeight(popup, 400);
 
       clock.t += OPEN_GRACE_PERIOD + 50;
-      fireEvent.pointerDown(popup, { pointerId: 1, clientY: 0, button: 0, pointerType: 'touch' });
+      await dispatch.pointerDown(popup, { pointerId: 1, clientY: 0, button: 0, pointerType: 'touch' });
       clock.t += 200;
-      fireEvent.pointerMove(popup, { pointerId: 1, clientY: 80 }); // dragged down, below the 100px threshold
+      await dispatch.pointerMove(popup, { pointerId: 1, clientY: 80 }); // dragged down, below the 100px threshold
       clock.t += 10;
-      fireEvent.pointerMove(popup, { pointerId: 1, clientY: 50 }); // fast flick back up (still net-downward)
-      fireEvent.pointerUp(popup, { pointerId: 1, clientY: 50 });
+      await dispatch.pointerMove(popup, { pointerId: 1, clientY: 50 }); // fast flick back up (still net-downward)
+      await dispatch.pointerUp(popup, { pointerId: 1, clientY: 50 });
 
       // The release velocity is upward, so it must not read as a downward flick-to-dismiss.
       expect(onOpenChange).not.toHaveBeenCalledWith(false);
       expect(swipeY(popup)).toBe('0px');
     });
 
-    it('does not drag at all when dismissible is false and no snap points', () => {
+    it('does not drag at all when dismissible is false and no snap points', async () => {
       const onOpenChange = vi.fn();
-      render(
+      await render(
         <DrawerFixture
           defaultOpen
           dismissible={false}
           onOpenChange={onOpenChange}
         />,
       );
-      const popup = screen.getByRole('dialog');
+      const popup = query.dialog();
       stubHeight(popup, 400);
 
-      drag(popup, 0, 200, 200);
+      await drag(popup, 0, 200, 200);
 
       expect(swipeY(popup)).toBe('');
       expect(onOpenChange).not.toHaveBeenCalledWith(false);
     });
 
-    it('mirrors the swipe vars onto the backdrop, which cannot inherit them from the popup', () => {
-      render(<DrawerFixture defaultOpen />);
-      const popup = screen.getByRole('dialog');
+    it('mirrors the swipe vars onto the backdrop, which cannot inherit them from the popup', async () => {
+      await render(<DrawerFixture defaultOpen />);
+      const popup = query.dialog();
       stubHeight(popup, 400);
       clock.t += OPEN_GRACE_PERIOD + 50;
-      fireEvent.pointerDown(popup, { pointerId: 1, clientY: 0, button: 0, isPrimary: true, pointerType: 'touch' });
+      await dispatch.pointerDown(popup, { pointerId: 1, clientY: 0, button: 0, isPrimary: true, pointerType: 'touch' });
       clock.t += 50;
-      fireEvent.pointerMove(popup, { pointerId: 1, clientY: 100 });
+      await dispatch.pointerMove(popup, { pointerId: 1, clientY: 100 });
 
       const backdrop = screen.getByTestId('backdrop');
       expect(swipeProgress(backdrop)).toBe(swipeProgress(popup));
       expect(swipeY(backdrop)).toBe('100px');
 
-      fireEvent.pointerUp(popup, { pointerId: 1, clientY: 100 });
+      await dispatch.pointerUp(popup, { pointerId: 1, clientY: 100 });
     });
 
     // A press on a control inside the sheet is not a drag: nothing that keys on `data-swiping` — the
     // grip's held colour, the transition freeze — should react until the sheet actually moves.
-    it('marks swiping only once a move commits to dragging the sheet', () => {
-      render(<DrawerFixture defaultOpen />);
-      const popup = screen.getByRole('dialog');
+    it('marks swiping only once a move commits to dragging the sheet', async () => {
+      await render(<DrawerFixture defaultOpen />);
+      const popup = query.dialog();
       stubHeight(popup, 400);
       clock.t += OPEN_GRACE_PERIOD + 50;
-      fireEvent.pointerDown(popup, { pointerId: 1, clientY: 100, button: 0, pointerType: 'touch' });
+      await dispatch.pointerDown(popup, { pointerId: 1, clientY: 100, button: 0, pointerType: 'touch' });
       expect(popup).not.toHaveAttribute('data-swiping');
       clock.t += 30;
-      fireEvent.pointerMove(popup, { pointerId: 1, clientY: 140 });
+      await dispatch.pointerMove(popup, { pointerId: 1, clientY: 140 });
       expect(popup).toHaveAttribute('data-swiping');
-      fireEvent.pointerUp(popup, { pointerId: 1, clientY: 140 });
+      await dispatch.pointerUp(popup, { pointerId: 1, clientY: 140 });
       expect(popup).not.toHaveAttribute('data-swiping');
     });
 
-    it('updates the swipe-progress var and swiping attribute during a drag', () => {
-      render(<DrawerFixture defaultOpen />);
-      const popup = screen.getByRole('dialog');
+    it('updates the swipe-progress var and swiping attribute during a drag', async () => {
+      await render(<DrawerFixture defaultOpen />);
+      const popup = query.dialog();
       stubHeight(popup, 400);
 
       clock.t += OPEN_GRACE_PERIOD + 50;
-      fireEvent.pointerDown(popup, { pointerId: 1, clientY: 0, button: 0, pointerType: 'touch' });
+      await dispatch.pointerDown(popup, { pointerId: 1, clientY: 0, button: 0, pointerType: 'touch' });
       clock.t += 50;
-      fireEvent.pointerMove(popup, { pointerId: 1, clientY: 50 });
+      await dispatch.pointerMove(popup, { pointerId: 1, clientY: 50 });
 
       expect(popup).toHaveAttribute('data-swiping', '');
       expect(swipeProgress(popup)).toBe('0.125'); // 50 / 400
 
-      fireEvent.pointerUp(popup, { pointerId: 1, clientY: 50 });
+      await dispatch.pointerUp(popup, { pointerId: 1, clientY: 50 });
       expect(popup).not.toHaveAttribute('data-swiping');
     });
 
-    it('rubber-bands an upward drag at rest when nothing under the finger can scroll', () => {
-      render(<DrawerFixture defaultOpen />);
-      const popup = screen.getByRole('dialog');
+    it('rubber-bands an upward drag at rest when nothing under the finger can scroll', async () => {
+      await render(<DrawerFixture defaultOpen />);
+      const popup = query.dialog();
       stubHeight(popup, 400);
 
       clock.t += OPEN_GRACE_PERIOD + 50;
-      fireEvent.pointerDown(popup, { pointerId: 1, clientY: 300, button: 0, pointerType: 'touch' });
+      await dispatch.pointerDown(popup, { pointerId: 1, clientY: 300, button: 0, pointerType: 'touch' });
       clock.t += 30;
-      fireEvent.pointerMove(popup, { pointerId: 1, clientY: 100 }); // up 200px, never dragged down
+      await dispatch.pointerMove(popup, { pointerId: 1, clientY: 100 }); // up 200px, never dragged down
 
       expect(parseFloat(swipeY(popup))).toBeLessThan(0);
       expect(popup).toHaveAttribute('data-swiping');
 
-      fireEvent.pointerUp(popup, { pointerId: 1, clientY: 100 });
+      await dispatch.pointerUp(popup, { pointerId: 1, clientY: 100 });
       expect(swipeY(popup)).toBe('0px');
     });
 
     // The styled sheet bleeds below the screen, so its viewport measures taller than it shows; that
     // is not inner content, and must not swallow the upward drag.
-    it('rubber-bands upward at rest even when the viewport above the sheet overflows', () => {
-      render(<DrawerFixture defaultOpen />);
-      const popup = screen.getByRole('dialog');
+    it('rubber-bands upward at rest even when the viewport above the sheet overflows', async () => {
+      await render(<DrawerFixture defaultOpen />);
+      const popup = query.dialog();
       stubHeight(popup, 400);
       makeScrollable(screen.getByTestId('viewport'), { scrollHeight: 940, clientHeight: 844, scrollTop: 0 });
 
       clock.t += OPEN_GRACE_PERIOD + 50;
-      fireEvent.pointerDown(popup, { pointerId: 1, clientY: 300, button: 0, pointerType: 'touch' });
+      await dispatch.pointerDown(popup, { pointerId: 1, clientY: 300, button: 0, pointerType: 'touch' });
       clock.t += 30;
-      fireEvent.pointerMove(popup, { pointerId: 1, clientY: 100 });
+      await dispatch.pointerMove(popup, { pointerId: 1, clientY: 100 });
 
       expect(parseFloat(swipeY(popup))).toBeLessThan(0);
 
-      fireEvent.pointerUp(popup, { pointerId: 1, clientY: 100 });
+      await dispatch.pointerUp(popup, { pointerId: 1, clientY: 100 });
     });
 
     // A clipped box with a fixed height overflows the same way a scroller does and scrolls not at
     // all; it is not inner content.
-    it('rubber-bands upward at rest over a box that overflows but cannot scroll', () => {
-      render(<DrawerFixture defaultOpen />);
-      const popup = screen.getByRole('dialog');
+    it('rubber-bands upward at rest over a box that overflows but cannot scroll', async () => {
+      await render(<DrawerFixture defaultOpen />);
+      const popup = query.dialog();
       stubHeight(popup, 400);
       const box = screen.getByTestId('scrollable');
       makeScrollable(box, { scrollHeight: 500, clientHeight: 100, scrollTop: 0, overflowY: 'clip' });
 
       clock.t += OPEN_GRACE_PERIOD + 50;
-      fireEvent.pointerDown(box, { pointerId: 1, clientY: 300, button: 0, pointerType: 'touch' });
+      await dispatch.pointerDown(box, { pointerId: 1, clientY: 300, button: 0, pointerType: 'touch' });
       clock.t += 30;
-      fireEvent.pointerMove(box, { pointerId: 1, clientY: 100 });
+      await dispatch.pointerMove(box, { pointerId: 1, clientY: 100 });
 
       expect(parseFloat(swipeY(popup))).toBeLessThan(0);
 
-      fireEvent.pointerUp(box, { pointerId: 1, clientY: 100 });
+      await dispatch.pointerUp(box, { pointerId: 1, clientY: 100 });
     });
 
-    it('lets inner content scroll on an upward drag at rest when it has room to', () => {
-      render(<DrawerFixture defaultOpen />);
-      const popup = screen.getByRole('dialog');
+    it('lets inner content scroll on an upward drag at rest when it has room to', async () => {
+      await render(<DrawerFixture defaultOpen />);
+      const popup = query.dialog();
       stubHeight(popup, 400);
       const list = screen.getByTestId('scrollable');
       makeScrollable(list, { scrollHeight: 500, clientHeight: 100, scrollTop: 0 });
 
       clock.t += OPEN_GRACE_PERIOD + 50;
-      fireEvent.pointerDown(list, { pointerId: 1, clientY: 300, button: 0, pointerType: 'touch' });
+      await dispatch.pointerDown(list, { pointerId: 1, clientY: 300, button: 0, pointerType: 'touch' });
       clock.t += 30;
-      fireEvent.pointerMove(list, { pointerId: 1, clientY: 100 });
+      await dispatch.pointerMove(list, { pointerId: 1, clientY: 100 });
 
       expect(swipeY(popup)).toBe('');
 
-      fireEvent.pointerUp(list, { pointerId: 1, clientY: 100 });
+      await dispatch.pointerUp(list, { pointerId: 1, clientY: 100 });
     });
 
     // Pointer capture is asked for, not guaranteed. A release the popup never receives used to leave
     // the engine armed: the sheet held its drag offset and `data-swiping`, and the next open started
     // that way too, until a fresh press on the sheet released it.
-    it('ends the gesture on a release that reaches only the window', () => {
-      render(<DrawerFixture defaultOpen />);
-      const popup = screen.getByRole('dialog');
+    it('ends the gesture on a release that reaches only the window', async () => {
+      await render(<DrawerFixture defaultOpen />);
+      const popup = query.dialog();
       stubHeight(popup, 400);
 
       clock.t += OPEN_GRACE_PERIOD + 50;
-      fireEvent.pointerDown(popup, { pointerId: 1, clientY: 300, button: 0, pointerType: 'mouse' });
+      await dispatch.pointerDown(popup, { pointerId: 1, clientY: 300, button: 0, pointerType: 'mouse' });
       clock.t += 30;
-      fireEvent.pointerMove(popup, { pointerId: 1, clientY: 100 });
+      await dispatch.pointerMove(popup, { pointerId: 1, clientY: 100 });
       expect(popup).toHaveAttribute('data-swiping');
 
-      fireEvent.pointerUp(window, { pointerId: 1, clientY: 100 });
+      await dispatch.pointerUp(window, { pointerId: 1, clientY: 100 });
 
       expect(popup).not.toHaveAttribute('data-swiping');
       expect(swipeY(popup)).toBe('0px');
@@ -760,64 +751,62 @@ describe('Drawer', () => {
     // A dismiss leaves the swipe offset in place for the exit; the next open must not inherit it,
     // or `shouldDrag` short-circuits past the inner-scroll check and drags a list that should scroll.
     it('starts the next open at rest after a swipe dismiss', async () => {
-      const user = userEvent.setup();
       const onOpenChange = vi.fn();
-      render(<DrawerFixture onOpenChange={onOpenChange} />);
-      await user.click(screen.getByTestId('trigger'));
-      stubHeight(screen.getByRole('dialog'), 400);
-      drag(screen.getByRole('dialog'), 0, 200, 200);
+      await render(<DrawerFixture onOpenChange={onOpenChange} />);
+      await click(screen.getByTestId('trigger'));
+      stubHeight(query.dialog(), 400);
+      await drag(query.dialog(), 0, 200, 200);
       expect(onOpenChange).toHaveBeenLastCalledWith(false);
-      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+      await waitFor(() => expect(query.dialog.maybe()).toBeNull());
 
-      await user.click(screen.getByTestId('trigger'));
-      const popup = screen.getByRole('dialog');
+      await click(screen.getByTestId('trigger'));
+      const popup = query.dialog();
       stubHeight(popup, 400);
       const list = screen.getByTestId('scrollable');
       makeScrollable(list, { scrollHeight: 500, clientHeight: 100, scrollTop: 50 });
 
-      drag(list, 0, 120, 60);
+      await drag(list, 0, 120, 60);
 
       expect(swipeY(popup)).toBe('');
       expect(popup).toBeInTheDocument();
     });
 
     it('does not carry a lost gesture into the next open', async () => {
-      const user = userEvent.setup();
-      render(<DrawerFixture />);
-      await user.click(screen.getByTestId('trigger'));
-      const popup = screen.getByRole('dialog');
+      await render(<DrawerFixture />);
+      await click(screen.getByTestId('trigger'));
+      const popup = query.dialog();
       stubHeight(popup, 400);
 
       clock.t += OPEN_GRACE_PERIOD + 50;
-      fireEvent.pointerDown(popup, { pointerId: 1, clientY: 300, button: 0, pointerType: 'mouse' });
+      await dispatch.pointerDown(popup, { pointerId: 1, clientY: 300, button: 0, pointerType: 'mouse' });
       clock.t += 30;
-      fireEvent.pointerMove(popup, { pointerId: 1, clientY: 100 });
+      await dispatch.pointerMove(popup, { pointerId: 1, clientY: 100 });
       // No release at all; close from the keyboard instead.
-      await user.keyboard('{Escape}');
-      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+      await press.Escape();
+      await waitFor(() => expect(query.dialog.maybe()).toBeNull());
 
-      await user.click(screen.getByTestId('trigger'));
-      expect(screen.getByRole('dialog')).not.toHaveAttribute('data-swiping');
+      await click(screen.getByTestId('trigger'));
+      expect(query.dialog()).not.toHaveAttribute('data-swiping');
     });
 
-    it('rubber-bands upward over-drag without ever moving the sheet downward', () => {
-      render(<DrawerFixture defaultOpen />);
-      const popup = screen.getByRole('dialog');
+    it('rubber-bands upward over-drag without ever moving the sheet downward', async () => {
+      await render(<DrawerFixture defaultOpen />);
+      const popup = query.dialog();
       stubHeight(popup, 400);
 
       clock.t += OPEN_GRACE_PERIOD + 50;
-      fireEvent.pointerDown(popup, { pointerId: 1, clientY: 100, button: 0, pointerType: 'touch' });
+      await dispatch.pointerDown(popup, { pointerId: 1, clientY: 100, button: 0, pointerType: 'touch' });
       clock.t += 30;
-      fireEvent.pointerMove(popup, { pointerId: 1, clientY: 150 }); // commit (down)
+      await dispatch.pointerMove(popup, { pointerId: 1, clientY: 150 }); // commit (down)
       clock.t += 30;
-      fireEvent.pointerMove(popup, { pointerId: 1, clientY: 97 }); // up 3px past start
+      await dispatch.pointerMove(popup, { pointerId: 1, clientY: 97 }); // up 3px past start
 
       expect(parseFloat(swipeY(popup))).toBeLessThanOrEqual(0);
 
-      fireEvent.pointerUp(popup, { pointerId: 1, clientY: 97 });
+      await dispatch.pointerUp(popup, { pointerId: 1, clientY: 97 });
     });
 
-    it('removes the iOS touchend fallback listener on release (no leak per gesture)', () => {
+    it('removes the iOS touchend fallback listener on release (no leak per gesture)', async () => {
       // iOS registers a `touchend` fallback on pointerdown (it may not dispatch
       // pointerup after a scroll-cancelled gesture). A normal release must remove
       // it so listeners can't pile up on `window` across gestures.
@@ -826,13 +815,13 @@ describe('Drawer', () => {
       const add = vi.spyOn(window, 'addEventListener');
       const remove = vi.spyOn(window, 'removeEventListener');
       try {
-        render(<DrawerFixture defaultOpen />);
-        const popup = screen.getByRole('dialog');
+        await render(<DrawerFixture defaultOpen />);
+        const popup = query.dialog();
         stubHeight(popup, 400);
 
         clock.t += OPEN_GRACE_PERIOD + 50;
-        fireEvent.pointerDown(popup, { pointerId: 1, clientY: 0, button: 0, pointerType: 'touch' });
-        fireEvent.pointerUp(popup, { pointerId: 1, clientY: 0 });
+        await dispatch.pointerDown(popup, { pointerId: 1, clientY: 0, button: 0, pointerType: 'touch' });
+        await dispatch.pointerUp(popup, { pointerId: 1, clientY: 0 });
 
         const added = add.mock.calls.filter(c => c[0] === 'touchend').length;
         const removed = remove.mock.calls.filter(c => c[0] === 'touchend').length;
@@ -849,9 +838,9 @@ describe('Drawer', () => {
   });
 
   describe('shouldDrag gate', () => {
-    it('does not drag (or close) when dragging scrolled inner content', () => {
+    it('does not drag (or close) when dragging scrolled inner content', async () => {
       const onOpenChange = vi.fn();
-      render(
+      await render(
         <DrawerFixture
           defaultOpen
           onOpenChange={onOpenChange}
@@ -860,109 +849,109 @@ describe('Drawer', () => {
       const list = screen.getByTestId('scrollable');
       makeScrollable(list, { scrollHeight: 500, clientHeight: 100, scrollTop: 50 });
 
-      drag(list, 0, 120, 60); // fast enough to flick, but scrollTop !== 0
+      await drag(list, 0, 120, 60); // fast enough to flick, but scrollTop !== 0
 
       expect(onOpenChange).not.toHaveBeenCalledWith(false);
-      expect(screen.getByRole('dialog')).toBeInTheDocument();
+      expect(query.dialog()).toBeInTheDocument();
     });
 
-    it('does not drag from a [data-drawer-no-drag] subtree', () => {
+    it('does not drag from a [data-drawer-no-drag] subtree', async () => {
       const onOpenChange = vi.fn();
-      render(
+      await render(
         <DrawerFixture
           defaultOpen
           onOpenChange={onOpenChange}
         />,
       );
-      stubHeight(screen.getByRole('dialog'), 400);
+      stubHeight(query.dialog(), 400);
 
-      drag(screen.getByTestId('nodrag'), 0, 200, 60);
+      await drag(screen.getByTestId('nodrag'), 0, 200, 60);
 
       expect(onOpenChange).not.toHaveBeenCalledWith(false);
     });
 
-    it('does not drag from a <select>', () => {
+    it('does not drag from a <select>', async () => {
       const onOpenChange = vi.fn();
-      render(
+      await render(
         <DrawerFixture
           defaultOpen
           onOpenChange={onOpenChange}
         />,
       );
-      stubHeight(screen.getByRole('dialog'), 400);
+      stubHeight(query.dialog(), 400);
 
-      drag(screen.getByTestId('native-select'), 0, 200, 60);
+      await drag(screen.getByTestId('native-select'), 0, 200, 60);
 
       expect(onOpenChange).not.toHaveBeenCalledWith(false);
     });
 
-    it('suppresses drag during the open grace window', () => {
+    it('suppresses drag during the open grace window', async () => {
       const onOpenChange = vi.fn();
-      render(
+      await render(
         <DrawerFixture
           defaultOpen
           onOpenChange={onOpenChange}
         />,
       );
-      const popup = screen.getByRole('dialog');
+      const popup = query.dialog();
       stubHeight(popup, 400);
 
       // settle:false => press immediately after open, within the grace window.
-      drag(popup, 0, 200, 200, { settle: false });
+      await drag(popup, 0, 200, 200, { settle: false });
 
       expect(onOpenChange).not.toHaveBeenCalledWith(false);
       expect(swipeY(popup)).toBe('');
     });
 
-    it('allows a downward drag at the top of scrollable inner content', () => {
+    it('allows a downward drag at the top of scrollable inner content', async () => {
       const onOpenChange = vi.fn();
-      render(
+      await render(
         <DrawerFixture
           defaultOpen
           onOpenChange={onOpenChange}
         />,
       );
-      const popup = screen.getByRole('dialog');
+      const popup = query.dialog();
       stubHeight(popup, 400);
       const list = screen.getByTestId('scrollable');
       makeScrollable(list, { scrollHeight: 500, clientHeight: 100, scrollTop: 0 });
 
-      drag(list, 0, 120, 200); // scrollTop === 0 => the sheet drags
+      await drag(list, 0, 120, 200); // scrollTop === 0 => the sheet drags
 
       expect(onOpenChange).toHaveBeenCalledWith(false);
     });
 
-    it('drags to dismiss when there is no scroll container', () => {
+    it('drags to dismiss when there is no scroll container', async () => {
       const onOpenChange = vi.fn();
-      render(
+      await render(
         <DrawerFixture
           defaultOpen
           onOpenChange={onOpenChange}
         />,
       );
-      const popup = screen.getByRole('dialog');
+      const popup = query.dialog();
       stubHeight(popup, 400);
 
-      drag(screen.getByText('Drawer body content'), 0, 120, 200);
+      await drag(query.text('Drawer body content'), 0, 120, 200);
 
       expect(onOpenChange).toHaveBeenCalledWith(false);
     });
 
     // Nothing above the sheet is inner content: the walk ends at the sheet in either direction, so
     // a scrolled box the sheet happens to sit in never takes the gesture from it.
-    it('drags when a scrollable ancestor of the popup is scrolled', () => {
+    it('drags when a scrollable ancestor of the popup is scrolled', async () => {
       const onOpenChange = vi.fn();
-      render(
+      await render(
         <AncestorScrollFixture
           defaultOpen
           onOpenChange={onOpenChange}
         />,
       );
-      const popup = screen.getByRole('dialog');
+      const popup = query.dialog();
       stubHeight(popup, 400);
       makeScrollable(screen.getByTestId('scroll-ancestor'), { scrollHeight: 500, clientHeight: 100, scrollTop: 60 });
 
-      drag(screen.getByTestId('ancestor-item'), 0, 120, 200);
+      await drag(screen.getByTestId('ancestor-item'), 0, 120, 200);
 
       expect(onOpenChange).toHaveBeenCalledWith(false);
     });
@@ -970,20 +959,20 @@ describe('Drawer', () => {
     // A portalled sheet's ancestors above the viewport are the page itself; the walk used to reach a
     // scrolled `<html>` and read it as inner content, so a drawer over a scrolled page could not be
     // dragged at all unless the sheet happened to scroll.
-    it('drags when the page behind the sheet is scrolled', () => {
+    it('drags when the page behind the sheet is scrolled', async () => {
       const onOpenChange = vi.fn();
-      render(
+      await render(
         <DrawerFixture
           defaultOpen
           onOpenChange={onOpenChange}
         />,
       );
-      const popup = screen.getByRole('dialog');
+      const popup = query.dialog();
       stubHeight(popup, 400);
       makeScrollable(document.documentElement, { scrollHeight: 3000, clientHeight: 800, scrollTop: 900 });
 
       try {
-        drag(popup, 0, 120, 200);
+        await drag(popup, 0, 120, 200);
       } finally {
         delete (document.documentElement as unknown as Record<string, unknown>).scrollHeight;
         delete (document.documentElement as unknown as Record<string, unknown>).clientHeight;
@@ -993,128 +982,128 @@ describe('Drawer', () => {
       expect(onOpenChange).toHaveBeenCalledWith(false);
     });
 
-    it('ignores cross-axis (horizontal) jitter during a vertical drag', () => {
+    it('ignores cross-axis (horizontal) jitter during a vertical drag', async () => {
       const onOpenChange = vi.fn();
-      render(
+      await render(
         <DrawerFixture
           defaultOpen
           onOpenChange={onOpenChange}
         />,
       );
-      const popup = screen.getByRole('dialog');
+      const popup = query.dialog();
       stubHeight(popup, 400);
 
       clock.t += OPEN_GRACE_PERIOD + 50;
-      fireEvent.pointerDown(popup, { pointerId: 1, clientX: 0, clientY: 0, button: 0, pointerType: 'touch' });
+      await dispatch.pointerDown(popup, { pointerId: 1, clientX: 0, clientY: 0, button: 0, pointerType: 'touch' });
       const steps = 4;
       for (let i = 1; i <= steps; i++) {
         clock.t += 200 / steps;
-        fireEvent.pointerMove(popup, { pointerId: 1, clientX: i % 2 ? 4 : -4, clientY: (120 * i) / steps });
+        await dispatch.pointerMove(popup, { pointerId: 1, clientX: i % 2 ? 4 : -4, clientY: (120 * i) / steps });
       }
-      fireEvent.pointerUp(popup, { pointerId: 1, clientX: 4, clientY: 120 });
+      await dispatch.pointerUp(popup, { pointerId: 1, clientX: 4, clientY: 120 });
 
       expect(onOpenChange).toHaveBeenCalledWith(false);
     });
 
-    it('does not drag from a native range input', () => {
+    it('does not drag from a native range input', async () => {
       const onOpenChange = vi.fn();
-      render(
+      await render(
         <ControlsFixture
           defaultOpen
           onOpenChange={onOpenChange}
         />,
       );
-      const popup = screen.getByRole('dialog');
+      const popup = query.dialog();
 
-      drag(screen.getByTestId('range'), 0, 200, 200);
+      await drag(screen.getByTestId('range'), 0, 200, 200);
 
       expect(onOpenChange).not.toHaveBeenCalledWith(false);
       expect(swipeY(popup)).toBe('');
     });
 
-    it('does not drag from a role=slider thumb', () => {
+    it('does not drag from a role=slider thumb', async () => {
       const onOpenChange = vi.fn();
-      render(
+      await render(
         <ControlsFixture
           defaultOpen
           onOpenChange={onOpenChange}
         />,
       );
-      const popup = screen.getByRole('dialog');
+      const popup = query.dialog();
 
-      drag(screen.getByTestId('slider'), 0, 200, 200);
+      await drag(screen.getByTestId('slider'), 0, 200, 200);
 
       expect(onOpenChange).not.toHaveBeenCalledWith(false);
       expect(swipeY(popup)).toBe('');
     });
 
-    it('does not drag while an input has an active text selection', () => {
+    it('does not drag while an input has an active text selection', async () => {
       const onOpenChange = vi.fn();
-      render(
+      await render(
         <ControlsFixture
           defaultOpen
           onOpenChange={onOpenChange}
         />,
       );
-      const popup = screen.getByRole('dialog');
+      const popup = query.dialog();
       const input = screen.getByTestId<HTMLInputElement>('text-input');
       input.focus();
       input.setSelectionRange(0, 5);
 
-      drag(popup, 0, 200, 200);
+      await drag(popup, 0, 200, 200);
 
       expect(onOpenChange).not.toHaveBeenCalledWith(false);
       expect(swipeY(popup)).toBe('');
     });
 
-    it('does not drag while a textarea has an active text selection', () => {
+    it('does not drag while a textarea has an active text selection', async () => {
       const onOpenChange = vi.fn();
-      render(
+      await render(
         <ControlsFixture
           defaultOpen
           onOpenChange={onOpenChange}
         />,
       );
-      const popup = screen.getByRole('dialog');
+      const popup = query.dialog();
       const textarea = screen.getByTestId<HTMLTextAreaElement>('textarea');
       textarea.focus();
       textarea.setSelectionRange(0, 5);
 
-      drag(popup, 0, 200, 200);
+      await drag(popup, 0, 200, 200);
 
       expect(onOpenChange).not.toHaveBeenCalledWith(false);
       expect(swipeY(popup)).toBe('');
     });
 
-    it('does not drag while a contenteditable has an active selection', () => {
+    it('does not drag while a contenteditable has an active selection', async () => {
       const onOpenChange = vi.fn();
-      render(
+      await render(
         <ControlsFixture
           defaultOpen
           onOpenChange={onOpenChange}
         />,
       );
-      const popup = screen.getByRole('dialog');
+      const popup = query.dialog();
       selectText(screen.getByTestId('editable'));
 
-      drag(popup, 0, 200, 200);
+      await drag(popup, 0, 200, 200);
 
       expect(onOpenChange).not.toHaveBeenCalledWith(false);
       expect(swipeY(popup)).toBe('');
     });
 
-    it('does not drag while regular DOM text is selected', () => {
+    it('does not drag while regular DOM text is selected', async () => {
       const onOpenChange = vi.fn();
-      render(
+      await render(
         <ControlsFixture
           defaultOpen
           onOpenChange={onOpenChange}
         />,
       );
-      const popup = screen.getByRole('dialog');
+      const popup = query.dialog();
       selectText(screen.getByTestId('plain-text'));
 
-      drag(popup, 0, 200, 200);
+      await drag(popup, 0, 200, 200);
 
       expect(onOpenChange).not.toHaveBeenCalledWith(false);
       expect(swipeY(popup)).toBe('');
@@ -1122,25 +1111,25 @@ describe('Drawer', () => {
   });
 
   describe('handleOnly', () => {
-    it('drags from the handle but not from the body', () => {
+    it('drags from the handle but not from the body', async () => {
       const onOpenChange = vi.fn();
-      render(
+      await render(
         <DrawerFixture
           defaultOpen
           handleOnly
           onOpenChange={onOpenChange}
         />,
       );
-      const popup = screen.getByRole('dialog');
+      const popup = query.dialog();
       stubHeight(popup, 400);
 
       // Body press: must not drag.
-      drag(screen.getByText('Drawer body content'), 0, 200, 200);
+      await drag(query.text('Drawer body content'), 0, 200, 200);
       expect(onOpenChange).not.toHaveBeenCalledWith(false);
 
       // Handle press: drags and closes.
       stubHeight(popup, 400);
-      drag(screen.getByTestId('handle'), 0, 200, 200);
+      await drag(screen.getByTestId('handle'), 0, 200, 200);
       expect(onOpenChange).toHaveBeenCalledWith(false);
     });
   });
@@ -1154,52 +1143,52 @@ describe('Drawer', () => {
       Object.defineProperty(window, 'innerHeight', { value: 800, configurable: true, writable: true });
     });
 
-    it('rests at the last (most open) snap point by default', () => {
-      render(
+    it('rests at the last (most open) snap point by default', async () => {
+      await render(
         <DrawerFixture
           defaultOpen
           snapPoints={SNAP_POINTS}
         />,
       );
-      const popup = screen.getByRole('dialog');
+      const popup = query.dialog();
       expect(snapOffset(popup)).toBe('0px');
       expect(popup).toHaveAttribute('data-snap', '1');
       expect(popup).toHaveAttribute('data-expanded', '');
     });
 
-    it('rests fully open when snapPoints shrinks below the active index', () => {
-      const { rerender } = render(
+    it('rests fully open when snapPoints shrinks below the active index', async () => {
+      const { rerender } = await render(
         <DrawerFixture
           defaultOpen
           snapPoints={[0.25, 0.5, 1]}
         />,
       );
-      rerender(
+      await rerender(
         <DrawerFixture
           defaultOpen
           snapPoints={SNAP_POINTS}
         />,
       );
-      expect(snapOffset(screen.getByRole('dialog'))).toBe('0px');
+      expect(snapOffset(query.dialog())).toBe('0px');
     });
 
-    it('positions at a controlled activeSnapPoint', () => {
-      render(
+    it('positions at a controlled activeSnapPoint', async () => {
+      await render(
         <DrawerFixture
           defaultOpen
           snapPoints={SNAP_POINTS}
           activeSnapPoint={0}
         />,
       );
-      const popup = screen.getByRole('dialog');
+      const popup = query.dialog();
       expect(snapOffset(popup)).toBe('400px');
       expect(popup).toHaveAttribute('data-snap', '0');
       expect(popup).not.toHaveAttribute('data-expanded');
     });
 
-    it('settles to the closest snap point on a slow release', () => {
+    it('settles to the closest snap point on a slow release', async () => {
       const onActiveSnapPointChange = vi.fn();
-      render(
+      await render(
         <DrawerFixture
           defaultOpen
           snapPoints={SNAP_POINTS}
@@ -1207,18 +1196,18 @@ describe('Drawer', () => {
           onActiveSnapPointChange={onActiveSnapPointChange}
         />,
       );
-      const popup = screen.getByRole('dialog');
+      const popup = query.dialog();
 
-      drag(popup, 0, 260, 300); // pos 260 is closest to offset(0)=400
+      await drag(popup, 0, 260, 300); // pos 260 is closest to offset(0)=400
 
       expect(onActiveSnapPointChange).toHaveBeenCalledWith(0);
       expect(snapOffset(popup)).toBe('400px');
       expect(popup).toHaveAttribute('data-snap', '0');
     });
 
-    it('fast upward flick steps to the next-higher snap point', () => {
+    it('fast upward flick steps to the next-higher snap point', async () => {
       const onActiveSnapPointChange = vi.fn();
-      render(
+      await render(
         <DrawerFixture
           defaultOpen
           snapPoints={SNAP_POINTS}
@@ -1226,17 +1215,17 @@ describe('Drawer', () => {
           onActiveSnapPointChange={onActiveSnapPointChange}
         />,
       );
-      const popup = screen.getByRole('dialog');
+      const popup = query.dialog();
 
-      drag(popup, 200, 0, 20); // fast flick up from snap 0
+      await drag(popup, 200, 0, 20); // fast flick up from snap 0
 
       expect(onActiveSnapPointChange).toHaveBeenCalledWith(1);
       expect(snapOffset(popup)).toBe('0px');
     });
 
-    it('fast downward flick at the first snap point closes when dismissible', () => {
+    it('fast downward flick at the first snap point closes when dismissible', async () => {
       const onOpenChange = vi.fn();
-      render(
+      await render(
         <DrawerFixture
           defaultOpen
           snapPoints={SNAP_POINTS}
@@ -1245,14 +1234,14 @@ describe('Drawer', () => {
         />,
       );
 
-      drag(screen.getByRole('dialog'), 0, 200, 20); // fast flick down from snap 0
+      await drag(query.dialog(), 0, 200, 20); // fast flick down from snap 0
 
       expect(onOpenChange).toHaveBeenCalledWith(false);
     });
 
-    it('fast downward flick at the first snap point stays open when not dismissible', () => {
+    it('fast downward flick at the first snap point stays open when not dismissible', async () => {
       const onOpenChange = vi.fn();
-      render(
+      await render(
         <DrawerFixture
           defaultOpen
           snapPoints={SNAP_POINTS}
@@ -1262,35 +1251,35 @@ describe('Drawer', () => {
         />,
       );
 
-      drag(screen.getByRole('dialog'), 0, 200, 20);
+      await drag(query.dialog(), 0, 200, 20);
 
       expect(onOpenChange).not.toHaveBeenCalledWith(false);
-      expect(screen.getByRole('dialog')).toBeInTheDocument();
+      expect(query.dialog()).toBeInTheDocument();
     });
 
-    it('does not dismiss on an upward drag at the full snap point', () => {
+    it('does not dismiss on an upward drag at the full snap point', async () => {
       const onOpenChange = vi.fn();
-      render(
+      await render(
         <DrawerFixture
           defaultOpen
           snapPoints={SNAP_POINTS}
           onOpenChange={onOpenChange}
         />,
       );
-      const popup = screen.getByRole('dialog');
+      const popup = query.dialog();
       const list = screen.getByTestId('scrollable');
       makeScrollable(list, { scrollHeight: 500, clientHeight: 100, scrollTop: 80 });
 
-      drag(list, 200, 0, 200); // upward swipe at the top (full) snap
+      await drag(list, 200, 0, 200); // upward swipe at the top (full) snap
 
       expect(onOpenChange).not.toHaveBeenCalledWith(false);
       expect(swipeY(popup)).toBe('');
     });
 
-    it('a fast upward flick after dragging down expands instead of dismissing', () => {
+    it('a fast upward flick after dragging down expands instead of dismissing', async () => {
       const onOpenChange = vi.fn();
       const onActiveSnapPointChange = vi.fn();
-      render(
+      await render(
         <DrawerFixture
           defaultOpen
           snapPoints={SNAP_POINTS}
@@ -1299,42 +1288,42 @@ describe('Drawer', () => {
           onActiveSnapPointChange={onActiveSnapPointChange}
         />,
       );
-      const popup = screen.getByRole('dialog');
+      const popup = query.dialog();
 
       clock.t += OPEN_GRACE_PERIOD + 50;
-      fireEvent.pointerDown(popup, { pointerId: 1, clientY: 0, button: 0, pointerType: 'touch' });
+      await dispatch.pointerDown(popup, { pointerId: 1, clientY: 0, button: 0, pointerType: 'touch' });
       clock.t += 200;
-      fireEvent.pointerMove(popup, { pointerId: 1, clientY: 100 }); // dragged down toward dismissal
+      await dispatch.pointerMove(popup, { pointerId: 1, clientY: 100 }); // dragged down toward dismissal
       clock.t += 10;
-      fireEvent.pointerMove(popup, { pointerId: 1, clientY: 40 }); // fast flick back up
-      fireEvent.pointerUp(popup, { pointerId: 1, clientY: 40 });
+      await dispatch.pointerMove(popup, { pointerId: 1, clientY: 40 }); // fast flick back up
+      await dispatch.pointerUp(popup, { pointerId: 1, clientY: 40 });
 
       expect(onOpenChange).not.toHaveBeenCalledWith(false);
       expect(onActiveSnapPointChange).toHaveBeenCalledWith(1);
       expect(snapOffset(popup)).toBe('0px');
     });
 
-    it('treats an empty snapPoints array as no snap points', () => {
-      render(
+    it('treats an empty snapPoints array as no snap points', async () => {
+      await render(
         <DrawerFixture
           defaultOpen
           snapPoints={[]}
         />,
       );
-      const popup = screen.getByRole('dialog');
+      const popup = query.dialog();
       expect(popup).not.toHaveAttribute('data-snap');
       expect(snapOffset(popup)).toBe('');
     });
 
-    it('clamps an out-of-range controlled activeSnapPoint', () => {
-      render(
+    it('clamps an out-of-range controlled activeSnapPoint', async () => {
+      await render(
         <DrawerFixture
           defaultOpen
           snapPoints={SNAP_POINTS}
           activeSnapPoint={5}
         />,
       );
-      const popup = screen.getByRole('dialog');
+      const popup = query.dialog();
       expect(popup).toHaveAttribute('data-snap', '1'); // clamped to lastIndex, not NaN
       expect(snapOffset(popup)).toBe('0px');
     });
@@ -1349,52 +1338,49 @@ describe('Drawer', () => {
     });
 
     it('returns to the default snap point after closing and reopening', async () => {
-      const user = userEvent.setup();
-      render(<DrawerFixture snapPoints={SNAP_POINTS} />); // default active = last (1)
+      await render(<DrawerFixture snapPoints={SNAP_POINTS} />); // default active = last (1)
 
-      await user.click(screen.getByRole('button', { name: 'Open drawer' }));
-      let popup = screen.getByRole('dialog');
+      await click(query.button('Open drawer'));
+      let popup = query.dialog();
       expect(popup).toHaveAttribute('data-snap', '1');
 
-      drag(popup, 0, 260, 300); // settle to snap 0 (closest to offset(0) = 400)
+      await drag(popup, 0, 260, 300); // settle to snap 0 (closest to offset(0) = 400)
       expect(popup).toHaveAttribute('data-snap', '0');
 
-      await user.keyboard('{Escape}');
-      await user.click(screen.getByRole('button', { name: 'Open drawer' }));
+      await press.Escape();
+      await click(query.button('Open drawer'));
 
-      popup = screen.getByRole('dialog');
+      popup = query.dialog();
       expect(popup).toHaveAttribute('data-snap', '1'); // reset to the default
       expect(snapOffset(popup)).toBe('0px');
     });
 
     it('returns to a provided defaultActiveSnapPoint after closing', async () => {
-      const user = userEvent.setup();
-      render(
+      await render(
         <DrawerFixture
           snapPoints={SNAP_POINTS}
           defaultActiveSnapPoint={0}
         />,
       );
 
-      await user.click(screen.getByRole('button', { name: 'Open drawer' }));
-      let popup = screen.getByRole('dialog');
+      await click(query.button('Open drawer'));
+      let popup = query.dialog();
       expect(popup).toHaveAttribute('data-snap', '0');
 
-      drag(popup, 400, 0, 300); // move up to snap 1
+      await drag(popup, 400, 0, 300); // move up to snap 1
       expect(popup).toHaveAttribute('data-snap', '1');
 
-      await user.keyboard('{Escape}');
-      await user.click(screen.getByRole('button', { name: 'Open drawer' }));
+      await press.Escape();
+      await click(query.button('Open drawer'));
 
-      popup = screen.getByRole('dialog');
+      popup = query.dialog();
       expect(popup).toHaveAttribute('data-snap', '0'); // back to the provided default
     });
 
     it('does not reset the snap point when a close is canceled', async () => {
-      const user = userEvent.setup();
       const onOpenChange = vi.fn();
       // Controlled + always open: the close is canceled, so no reset happens.
-      render(
+      await render(
         <DrawerFixture
           open
           snapPoints={SNAP_POINTS}
@@ -1402,13 +1388,13 @@ describe('Drawer', () => {
           onOpenChange={onOpenChange}
         />,
       );
-      const popup = screen.getByRole('dialog');
+      const popup = query.dialog();
       expect(popup).toHaveAttribute('data-snap', '0');
 
-      drag(popup, 400, 0, 300); // move up to snap 1
+      await drag(popup, 400, 0, 300); // move up to snap 1
       expect(popup).toHaveAttribute('data-snap', '1');
 
-      await user.keyboard('{Escape}');
+      await press.Escape();
 
       expect(onOpenChange).toHaveBeenCalledWith(false); // the consumer was asked to close
       expect(popup).toHaveAttribute('data-snap', '1'); // but the snap point was not reset
@@ -1474,27 +1460,27 @@ describe('Drawer', () => {
       }
     });
 
-    it('is inert when visualViewport is unavailable', () => {
+    it('is inert when visualViewport is unavailable', async () => {
       setVisualViewport(null);
-      render(<DrawerFixture defaultOpen />);
+      await render(<DrawerFixture defaultOpen />);
 
       expect(keyboardInset()).toBe('');
     });
 
     it('publishes the keyboard inset while open, and stops once closed', async () => {
       setVisualViewport(new FakeVisualViewport());
-      const { rerender } = render(<DrawerFixture open />);
+      const { rerender } = await render(<DrawerFixture open />);
 
       expect(keyboardInset()).toBe('0px');
 
-      rerender(<DrawerFixture open={false} />);
+      await rerender(<DrawerFixture open={false} />);
 
       await waitFor(() => expect(keyboardInset()).toBe(''));
     });
 
-    it('focuses a tapped field without the browser reveal pan', () => {
+    it('focuses a tapped field without the browser reveal pan', async () => {
       setVisualViewport(new FakeVisualViewport());
-      render(<DrawerFixture defaultOpen />);
+      await render(<DrawerFixture defaultOpen />);
       const field = screen.getByTestId('field');
 
       const start = touchOn(field, 'touchstart');
@@ -1505,9 +1491,9 @@ describe('Drawer', () => {
       expect(field).toHaveFocus();
     });
 
-    it('leaves the keyboard to the browser when repositionInputs is off', () => {
+    it('leaves the keyboard to the browser when repositionInputs is off', async () => {
       setVisualViewport(new FakeVisualViewport());
-      render(
+      await render(
         <DrawerFixture
           defaultOpen
           repositionInputs={false}
@@ -1564,52 +1550,49 @@ describe('Drawer', () => {
     }
 
     it('marks the parent as nested-open and counts open children when a child opens', async () => {
-      const user = userEvent.setup();
-      render(<NestedFixture />);
+      await render(<NestedFixture />);
 
-      const parentPopup = screen.getByRole('dialog'); // only the parent is open initially
+      const parentPopup = query.dialog(); // only the parent is open initially
       expect(parentPopup).not.toHaveAttribute('data-nested-drawer-open');
 
-      await user.click(screen.getByRole('button', { name: 'Open child' }));
+      await click(query.button('Open child'));
 
       expect(parentPopup).toHaveAttribute('data-nested-drawer-open', '');
       expect(parentPopup.style.getPropertyValue(DrawerCssVars.nestedCount)).toBe('1');
 
-      const childPopup = screen.getByText('Child drawer').closest('[role="dialog"]');
+      const childPopup = query.text('Child drawer').closest('[role="dialog"]');
       expect(childPopup).toHaveAttribute('data-nested', '');
       expect(parentPopup).toHaveAttribute('data-open', ''); // parent survives the child opening
     });
 
     it('clears the parent nested-open state when the child closes', async () => {
-      const user = userEvent.setup();
-      render(<NestedFixture />);
+      await render(<NestedFixture />);
 
-      const parentPopup = screen.getByRole('dialog');
-      await user.click(screen.getByRole('button', { name: 'Open child' }));
+      const parentPopup = query.dialog();
+      await click(query.button('Open child'));
       expect(parentPopup).toHaveAttribute('data-nested-drawer-open', '');
 
-      await user.click(screen.getByRole('button', { name: 'Close child' }));
+      await click(query.button('Close child'));
 
       expect(parentPopup).not.toHaveAttribute('data-nested-drawer-open');
       expect(parentPopup.style.getPropertyValue(DrawerCssVars.nestedCount)).toBe('0');
     });
 
     it('does not count a Dialog opened inside a drawer as a nested drawer', async () => {
-      const user = userEvent.setup();
-      render(<DrawerWithDialog />);
+      await render(<DrawerWithDialog />);
 
-      const parentPopup = screen.getByRole('dialog');
+      const parentPopup = query.dialog();
       expect(parentPopup.style.getPropertyValue(DrawerCssVars.nestedCount)).toBe('0');
 
-      await user.click(screen.getByRole('button', { name: 'Open dialog' }));
+      await click(query.button('Open dialog'));
 
-      expect(screen.getByText('Inner dialog')).toBeInTheDocument();
+      expect(query.text('Inner dialog')).toBeInTheDocument();
       expect(parentPopup.style.getPropertyValue(DrawerCssVars.nestedCount)).toBe('0');
       expect(parentPopup).not.toHaveAttribute('data-nested-drawer-open');
     });
 
     function getChildPopup() {
-      const childPopup = screen.getByText('Child drawer').closest('[role="dialog"]');
+      const childPopup = query.text('Child drawer').closest('[role="dialog"]');
       if (!(childPopup instanceof HTMLElement)) {
         throw new Error('expected the child drawer popup to be an HTMLElement');
       }
@@ -1617,17 +1600,22 @@ describe('Drawer', () => {
     }
 
     it('reports live progress while dragging and settles the parent to full (1) on a dismiss', async () => {
-      const user = userEvent.setup();
-      render(<NestedFixture />);
-      const parentPopup = screen.getByRole('dialog'); // only the parent is open initially
-      await user.click(screen.getByRole('button', { name: 'Open child' }));
+      await render(<NestedFixture />);
+      const parentPopup = query.dialog(); // only the parent is open initially
+      await click(query.button('Open child'));
       const childPopup = getChildPopup();
       stubHeight(childPopup, 400);
 
       clock.t += OPEN_GRACE_PERIOD + 50;
-      fireEvent.pointerDown(childPopup, { pointerId: 1, clientY: 0, button: 0, isPrimary: true, pointerType: 'touch' });
+      await dispatch.pointerDown(childPopup, {
+        pointerId: 1,
+        clientY: 0,
+        button: 0,
+        isPrimary: true,
+        pointerType: 'touch',
+      });
       clock.t += 50;
-      fireEvent.pointerMove(childPopup, { pointerId: 1, clientY: 200 }); // 200 / 400 = 0.5
+      await dispatch.pointerMove(childPopup, { pointerId: 1, clientY: 200 }); // 200 / 400 = 0.5
 
       expect(parentPopup).toHaveAttribute('data-nested-drawer-swiping', '');
       expect(parentPopup.style.getPropertyValue(DrawerCssVars.nestedDragProgress)).toBe('0.5');
@@ -1635,7 +1623,7 @@ describe('Drawer', () => {
       // Fast, past-threshold release = dismiss. The parent settles toward full (1),
       // the same direction the open-count drop takes it, so the styled scale never
       // jumps backward.
-      fireEvent.pointerUp(childPopup, { pointerId: 1, clientY: 200 });
+      await dispatch.pointerUp(childPopup, { pointerId: 1, clientY: 200 });
       expect(parentPopup).not.toHaveAttribute('data-nested-drawer-swiping');
       expect(parentPopup.style.getPropertyValue(DrawerCssVars.nestedDragProgress)).toBe('1');
       expect(parentPopup).not.toHaveAttribute('data-nested-drawer-open'); // child dismissed
@@ -1643,22 +1631,27 @@ describe('Drawer', () => {
     });
 
     it('settles the parent back to the scaled rest (0) when the child stays open on release', async () => {
-      const user = userEvent.setup();
-      render(<NestedFixture />);
-      const parentPopup = screen.getByRole('dialog');
-      await user.click(screen.getByRole('button', { name: 'Open child' }));
+      await render(<NestedFixture />);
+      const parentPopup = query.dialog();
+      await click(query.button('Open child'));
       const childPopup = getChildPopup();
       stubHeight(childPopup, 400);
 
       clock.t += OPEN_GRACE_PERIOD + 50;
-      fireEvent.pointerDown(childPopup, { pointerId: 1, clientY: 0, button: 0, isPrimary: true, pointerType: 'touch' });
+      await dispatch.pointerDown(childPopup, {
+        pointerId: 1,
+        clientY: 0,
+        button: 0,
+        isPrimary: true,
+        pointerType: 'touch',
+      });
       clock.t += 400; // slow drag => low release velocity
-      fireEvent.pointerMove(childPopup, { pointerId: 1, clientY: 40 }); // 40 < 400 * 0.25 threshold
+      await dispatch.pointerMove(childPopup, { pointerId: 1, clientY: 40 }); // 40 < 400 * 0.25 threshold
       expect(parentPopup.style.getPropertyValue(DrawerCssVars.nestedDragProgress)).toBe('0.1');
 
       // Small, slow release = snap back. The child stays open, so the parent
       // returns to its scaled-back rest (0) and remains nested-open.
-      fireEvent.pointerUp(childPopup, { pointerId: 1, clientY: 40 });
+      await dispatch.pointerUp(childPopup, { pointerId: 1, clientY: 40 });
       expect(parentPopup).not.toHaveAttribute('data-nested-drawer-swiping');
       expect(parentPopup.style.getPropertyValue(DrawerCssVars.nestedDragProgress)).toBe('0');
       expect(parentPopup).toHaveAttribute('data-nested-drawer-open', '');
@@ -1666,47 +1659,57 @@ describe('Drawer', () => {
     });
 
     it('resets the parent progress to 0 when the next child opens after a dismiss', async () => {
-      const user = userEvent.setup();
-      render(<NestedFixture />);
-      const parentPopup = screen.getByRole('dialog');
-      await user.click(screen.getByRole('button', { name: 'Open child' }));
+      await render(<NestedFixture />);
+      const parentPopup = query.dialog();
+      await click(query.button('Open child'));
       const childPopup = getChildPopup();
       stubHeight(childPopup, 400);
 
       // Dismiss the first child by dragging it down; progress parks at 1 (full).
       clock.t += OPEN_GRACE_PERIOD + 50;
-      fireEvent.pointerDown(childPopup, { pointerId: 1, clientY: 0, button: 0, isPrimary: true, pointerType: 'touch' });
+      await dispatch.pointerDown(childPopup, {
+        pointerId: 1,
+        clientY: 0,
+        button: 0,
+        isPrimary: true,
+        pointerType: 'touch',
+      });
       clock.t += 50;
-      fireEvent.pointerMove(childPopup, { pointerId: 1, clientY: 300 });
-      fireEvent.pointerUp(childPopup, { pointerId: 1, clientY: 300 });
+      await dispatch.pointerMove(childPopup, { pointerId: 1, clientY: 300 });
+      await dispatch.pointerUp(childPopup, { pointerId: 1, clientY: 300 });
       expect(parentPopup.style.getPropertyValue(DrawerCssVars.nestedDragProgress)).toBe('1');
 
       // Opening the next child must re-scale the parent, not leave it parked at 1.
-      await user.click(screen.getByRole('button', { name: 'Open child' }));
+      await click(query.button('Open child'));
       expect(parentPopup.style.getPropertyValue(DrawerCssVars.nestedDragProgress)).toBe('0');
       expect(parentPopup).toHaveAttribute('data-nested-drawer-open', '');
     });
 
     it('clamps the reported nested progress to the 0..1 range', async () => {
-      const user = userEvent.setup();
-      render(<NestedFixture />);
-      const parentPopup = screen.getByRole('dialog'); // only the parent is open initially
-      await user.click(screen.getByRole('button', { name: 'Open child' }));
+      await render(<NestedFixture />);
+      const parentPopup = query.dialog(); // only the parent is open initially
+      await click(query.button('Open child'));
       const childPopup = getChildPopup();
       stubHeight(childPopup, 400);
 
       clock.t += OPEN_GRACE_PERIOD + 50;
-      fireEvent.pointerDown(childPopup, { pointerId: 1, clientY: 0, button: 0, isPrimary: true, pointerType: 'touch' });
+      await dispatch.pointerDown(childPopup, {
+        pointerId: 1,
+        clientY: 0,
+        button: 0,
+        isPrimary: true,
+        pointerType: 'touch',
+      });
 
       clock.t += 20;
-      fireEvent.pointerMove(childPopup, { pointerId: 1, clientY: 600 }); // past the sheet height
+      await dispatch.pointerMove(childPopup, { pointerId: 1, clientY: 600 }); // past the sheet height
       expect(parentPopup.style.getPropertyValue(DrawerCssVars.nestedDragProgress)).toBe('1');
 
       clock.t += 20;
-      fireEvent.pointerMove(childPopup, { pointerId: 1, clientY: -100 }); // upward: no dismiss progress
+      await dispatch.pointerMove(childPopup, { pointerId: 1, clientY: -100 }); // upward: no dismiss progress
       expect(parentPopup.style.getPropertyValue(DrawerCssVars.nestedDragProgress)).toBe('0');
 
-      fireEvent.pointerUp(childPopup, { pointerId: 1, clientY: -100 });
+      await dispatch.pointerUp(childPopup, { pointerId: 1, clientY: -100 });
     });
   });
 
@@ -1744,34 +1747,32 @@ describe('Drawer', () => {
     }
 
     it('opening a Select inside the drawer does not close the drawer', async () => {
-      const user = userEvent.setup();
-      render(<DrawerWithSelect />);
+      await render(<DrawerWithSelect />);
 
-      await user.click(screen.getByText('Pick'));
-      expect(screen.getByRole('listbox')).toBeInTheDocument();
+      await click(query.text('Pick'));
+      expect(query.listbox()).toBeInTheDocument();
 
-      await user.click(screen.getByRole('option', { name: 'A' }));
+      await click(query.option('A'));
 
-      expect(screen.getByText('Drawer with select')).toBeInTheDocument();
+      expect(query.text('Drawer with select')).toBeInTheDocument();
     });
 
     it('Escape closes the listbox before the drawer', async () => {
-      const user = userEvent.setup();
-      render(<DrawerWithSelect />);
+      await render(<DrawerWithSelect />);
 
-      await user.click(screen.getByText('Pick'));
-      expect(screen.getByRole('listbox')).toBeInTheDocument();
+      await click(query.text('Pick'));
+      expect(query.listbox()).toBeInTheDocument();
 
-      await user.keyboard('{Escape}');
+      await press.Escape();
 
-      expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
-      expect(screen.getByText('Drawer with select')).toBeInTheDocument();
+      expect(query.listbox.maybe()).toBeNull();
+      expect(query.text('Drawer with select')).toBeInTheDocument();
     });
   });
 
   describe('accessibility (axe)', () => {
     it('has no violations when open', async () => {
-      render(<DrawerFixture defaultOpen />);
+      await render(<DrawerFixture defaultOpen />);
       expect(
         await axe(document.body, {
           rules: {

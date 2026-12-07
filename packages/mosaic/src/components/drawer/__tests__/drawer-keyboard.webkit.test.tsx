@@ -2,6 +2,7 @@ import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
 
+import { sleep } from '../../../__tests__/testing';
 import { OPEN_GRACE_PERIOD } from '../../../primitives/drawer/constants';
 import { Drawer } from '..';
 
@@ -248,8 +249,7 @@ function pointer(target: Element, type: 'pointerdown' | 'pointermove' | 'pointer
 }
 
 async function settle() {
-  await new Promise(requestAnimationFrame);
-  await new Promise(requestAnimationFrame);
+  await sleep();
   await Promise.all(document.getAnimations().map(animation => animation.finished));
 }
 

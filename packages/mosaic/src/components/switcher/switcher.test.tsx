@@ -1,9 +1,9 @@
 import * as stylex from '@stylexjs/stylex';
-import { render, screen, waitFor } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import { screen } from '@testing-library/react';
 import React from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
+import { click, press, query, render, waitFor } from '../../__tests__/testing';
 import { MosaicProvider } from '../../mosaic-provider';
 import { axe } from '../../primitives/test-utils/axe';
 import { Card } from '../card';
@@ -55,7 +55,7 @@ function atomsOf(style: stylex.StyleXStyles): string[] {
 
 describe('Switcher', () => {
   it('renders the popover parts with their switcher slots', async () => {
-    const { container } = render(
+    const { container } = await render(
       <MosaicProvider>
         <PopupContent />
       </MosaicProvider>,
@@ -64,30 +64,33 @@ describe('Switcher', () => {
     expect(container.querySelector('.cl-switcher-header')).toHaveTextContent('Acmealice@example.com');
     expect(container.querySelector('.cl-switcher-avatar')).toHaveAttribute('aria-hidden');
     expect(container.querySelector('.cl-switcher-separator')?.tagName).toBe('HR');
-    const row = screen.getByRole('button', { name: 'Globex Member Pro' });
+    const row = query.button('Globex Member Pro');
     expect(row).toHaveClass('cl-switcher-item');
     expect(row).toHaveAttribute('data-interactive');
     expect(container.querySelector('.cl-switcher-item-label')).toHaveAttribute('data-variant', 'default');
     expect((await axe(container)).violations).toEqual([]);
   });
 
-  it.each(['user-button', 'organization-switcher'] as const)('takes the %s slot prefix from the surface', surface => {
-    const { container } = render(
-      <MosaicProvider>
-        <SwitcherSurfaceProvider value={surface}>
-          <PopupContent />
-        </SwitcherSurfaceProvider>
-      </MosaicProvider>,
-    );
+  it.each(['user-button', 'organization-switcher'] as const)(
+    'takes the %s slot prefix from the surface',
+    async surface => {
+      const { container } = await render(
+        <MosaicProvider>
+          <SwitcherSurfaceProvider value={surface}>
+            <PopupContent />
+          </SwitcherSurfaceProvider>
+        </MosaicProvider>,
+      );
 
-    for (const part of ['header', 'avatar', 'group', 'separator', 'item', 'item-label']) {
-      expect(container.querySelector(`.cl-${surface}-${part}`)).not.toBeNull();
-    }
-    expect(container.querySelector('[class*="cl-switcher-"]')).toBeNull();
-  });
+      for (const part of ['header', 'avatar', 'group', 'separator', 'item', 'item-label']) {
+        expect(container.querySelector(`.cl-${surface}-${part}`)).not.toBeNull();
+      }
+      expect(container.querySelector('[class*="cl-switcher-"]')).toBeNull();
+    },
+  );
 
-  it('shapes the avatar by its shape prop', () => {
-    const { container } = render(
+  it('shapes the avatar by its shape prop', async () => {
+    const { container } = await render(
       <MosaicProvider>
         <Switcher.Avatar
           name='Alice Smith'
@@ -107,11 +110,11 @@ describe('Switcher', () => {
     expect(square).toHaveAttribute('data-shape', 'square');
   });
 
-  it('forwards refs and xstyle to the root elements', () => {
+  it('forwards refs and xstyle to the root elements', async () => {
     const probe = stylex.create({ root: { maxWidth: '900px' } });
     const itemRef = React.createRef<HTMLDivElement>();
     const triggerRef = React.createRef<HTMLButtonElement>();
-    render(
+    await render(
       <MosaicProvider>
         <Switcher.Group
           data-testid='group'
@@ -141,15 +144,15 @@ describe('Switcher', () => {
 
     const atoms = atomsOf(probe.root);
     expect(itemRef.current).toHaveClass('cl-switcher-item', ...atoms);
-    expect(triggerRef.current).toBe(screen.getByRole('button', { name: 'Open account menu' }));
+    expect(triggerRef.current).toBe(query.button('Open account menu'));
     expect(triggerRef.current).toHaveClass('cl-switcher-trigger', ...atoms);
     expect(screen.getByTestId('group')).toHaveClass('cl-switcher-group', ...atoms);
-    expect(screen.getByText('Globex')).toHaveClass('cl-switcher-item-label', ...atoms);
+    expect(query.text('Globex')).toHaveClass('cl-switcher-item-label', ...atoms);
     expect(document.querySelector('.cl-avatar')).toHaveClass(...atoms);
   });
 
-  it('renders the trigger as a plain button, with or without its label', () => {
-    const { rerender } = render(
+  it('renders the trigger as a plain button, with or without its label', async () => {
+    const { rerender } = await render(
       <MosaicProvider>
         <Switcher.Trigger
           aria-label='Open account menu'
@@ -167,7 +170,7 @@ describe('Switcher', () => {
       </MosaicProvider>,
     );
 
-    const trigger = screen.getByRole('button', { name: 'Open account menu' });
+    const trigger = query.button('Open account menu');
     expect(trigger).toHaveAttribute('type', 'button');
     expect(trigger).toHaveClass('cl-switcher-trigger');
     expect(trigger).toHaveAttribute('data-variant', 'full');
@@ -175,7 +178,7 @@ describe('Switcher', () => {
     expect(trigger).toHaveTextContent('Pro');
     expect(trigger.querySelector('.cl-badge')).toHaveTextContent('Pro');
 
-    rerender(
+    await rerender(
       <MosaicProvider>
         <Switcher.Trigger
           aria-label='Open account menu'
@@ -191,14 +194,14 @@ describe('Switcher', () => {
       </MosaicProvider>,
     );
 
-    const avatarOnly = screen.getByRole('button', { name: 'Open account menu' });
+    const avatarOnly = query.button('Open account menu');
     expect(avatarOnly).toHaveAttribute('data-variant', 'condensed');
     expect(avatarOnly.querySelector('.cl-switcher-trigger-label')).toBeNull();
     expect(avatarOnly.querySelector('.cl-avatar')).toHaveAttribute('data-shape', 'circle');
   });
 
-  it('keeps the label and an empty badge when given empty strings', () => {
-    render(
+  it('keeps the label and an empty badge when given empty strings', async () => {
+    await render(
       <MosaicProvider>
         <Switcher.Trigger
           aria-label='Open account menu'
@@ -209,7 +212,7 @@ describe('Switcher', () => {
       </MosaicProvider>,
     );
 
-    const trigger = screen.getByRole('button', { name: 'Open account menu' });
+    const trigger = query.button('Open account menu');
     expect(trigger.querySelector('.cl-switcher-trigger-label')).not.toBeNull();
     expect(trigger.querySelector('.cl-badge')).not.toBeNull();
   });
@@ -241,73 +244,68 @@ describe('Switcher', () => {
     }
 
     it('opens the popup from the trigger, and closes it with Escape', async () => {
-      const user = userEvent.setup();
-      render(<Composed />);
+      await render(<Composed />);
 
-      const trigger = screen.getByRole('button', { name: 'Open account menu' });
+      const trigger = query.button('Open account menu');
       expect(trigger).toHaveClass('cl-popover-trigger', 'cl-switcher-trigger');
       expect(trigger).toHaveAttribute('data-variant', 'full');
       expect(trigger).toHaveAttribute('aria-expanded', 'false');
-      expect(screen.queryByRole('dialog')).toBeNull();
+      expect(query.dialog.maybe()).toBeNull();
 
-      await user.click(trigger);
+      await click(trigger);
 
       expect(trigger).toHaveAttribute('aria-expanded', 'true');
       expect(trigger).toHaveAttribute('data-open');
-      const dialog = await screen.findByRole('dialog', { name: 'Account menu' });
+      const dialog = await query.dialog.wait('Account menu');
       expect(trigger).toHaveAttribute('aria-controls', dialog.id);
       const popup = dialog.querySelector('.cl-switcher-popover');
       expect(popup).toHaveClass('cl-popover-popup');
-      expect(popup?.querySelector('.cl-card-root')).toContainElement(
-        screen.getByRole('button', { name: 'Globex Member Pro' }),
-      );
+      expect(popup?.querySelector('.cl-card-root')).toContainElement(query.button('Globex Member Pro'));
       expect(popup?.querySelector('.cl-switcher-header')).not.toBeNull();
 
-      await user.keyboard('{Escape}');
+      await press.Escape();
 
-      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+      await waitFor(() => expect(query.dialog.maybe()).toBeNull());
       expect(trigger).toHaveAttribute('aria-expanded', 'false');
       expect(trigger).toHaveFocus();
     });
 
     it('opens from the keyboard and moves focus into the popup', async () => {
-      const user = userEvent.setup();
-      render(<Composed />);
+      await render(<Composed />);
 
-      await user.tab();
-      expect(screen.getByRole('button', { name: 'Open account menu' })).toHaveFocus();
-      await user.keyboard('{Enter}');
+      await press.Tab();
+      expect(query.button('Open account menu')).toHaveFocus();
+      await press.Enter();
 
-      await screen.findByRole('dialog', { name: 'Account menu' });
-      await waitFor(() => expect(screen.getByRole('button', { name: 'Globex Member Pro' })).toHaveFocus());
+      await query.dialog.wait('Account menu');
+      await waitFor(() => expect(query.button('Globex Member Pro')).toHaveFocus());
     });
 
     it('follows a controlled open state', async () => {
-      const user = userEvent.setup();
       const onOpenChange = vi.fn();
-      const { rerender } = render(
+      const { rerender } = await render(
         <Composed
           open
           onOpenChange={onOpenChange}
         />,
       );
 
-      expect(await screen.findByRole('dialog', { name: 'Account menu' })).toBeInTheDocument();
-      await user.click(screen.getByRole('button', { name: 'Open account menu' }));
+      expect(await query.dialog.wait('Account menu')).toBeInTheDocument();
+      await click(query.button('Open account menu'));
       expect(onOpenChange).toHaveBeenCalledWith(false);
 
-      rerender(
+      await rerender(
         <Composed
           open={false}
           onOpenChange={onOpenChange}
         />,
       );
-      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+      await waitFor(() => expect(query.dialog.maybe()).toBeNull());
     });
   });
 
-  it('renders open in normal flow from the content parts inside a Card, with the trigger beside it on its own', () => {
-    const { container } = render(
+  it('renders open in normal flow from the content parts inside a Card, with the trigger beside it on its own', async () => {
+    const { container } = await render(
       <MosaicProvider>
         <Card.Root>
           <PopupContent />
@@ -327,10 +325,10 @@ describe('Switcher', () => {
       </MosaicProvider>,
     );
 
-    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(query.dialog.maybe()).toBeNull();
     expect(container.querySelector('.cl-card-root .cl-switcher-header')).not.toBeNull();
     expect(container.querySelector('.cl-card-root .cl-switcher-item')).not.toBeNull();
-    const trigger = screen.getByRole('button', { name: 'Open account menu' });
+    const trigger = query.button('Open account menu');
     expect(trigger).toHaveClass('cl-switcher-trigger');
     expect(trigger).not.toHaveClass('cl-popover-trigger');
     expect(trigger).toHaveAttribute('data-variant', 'full');
