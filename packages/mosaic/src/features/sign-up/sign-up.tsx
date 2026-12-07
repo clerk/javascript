@@ -5,7 +5,7 @@ import type { ReactElement, ReactNode } from 'react';
 import { useState } from 'react';
 
 import { MosaicRoutingScope } from '../../routing/routing-scope';
-import type { MosaicLocationOptions, RoutingMode } from '../../routing/use-mosaic-location';
+import type { RoutingMode } from '../../routing/use-mosaic-location';
 import { useFixedRoutingMode } from '../../routing/use-mosaic-location';
 import type { RouterScope } from '../../routing/use-router';
 import { useRouterScope } from '../../routing/use-router';
@@ -24,8 +24,13 @@ import { SignUpProtect } from './sign-up-protect/sign-up-protect';
 import { SignUpVerify } from './sign-up-verify/sign-up-verify';
 
 export interface SignUpProps {
-  /** Where the component's pages live: `virtual` keeps them in memory. Defaults per component. */
-  routing?: MosaicLocationOptions['routing'];
+  /**
+   * Where the sign-up keeps its open step: `virtual` in memory, `path` in the pathname under `path`, `hash` in the
+   * URL hash. Query routing isn't supported yet.
+   *
+   * @default 'virtual'
+   */
+  routing?: Exclude<RoutingMode, 'query'>;
   /** The base the component's pages are nested under. Defaults per component. */
   path?: string;
   fallback?: ReactNode;

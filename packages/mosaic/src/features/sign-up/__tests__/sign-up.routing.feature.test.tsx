@@ -26,7 +26,6 @@ const MODES: Array<{ routing: RoutingMode; page: string; props: SignUpProps }> =
   { routing: 'virtual', page: '/app', props: {} },
   { routing: 'path', page: '/sign-up', props: { routing: 'path', path: '/sign-up' } },
   { routing: 'hash', page: '/app', props: { routing: 'hash' } },
-  { routing: 'query', page: '/app', props: { routing: 'query' } },
 ];
 
 const URL_MODES = MODES.filter(({ routing }) => routing !== 'virtual');
@@ -62,7 +61,6 @@ describe('sending an email link', () => {
     { ...MODES[0], link: `/sign-up#/verify?redirect_url=${DASHBOARD}` },
     { ...MODES[1], link: `/sign-up/verify?redirect_url=${DASHBOARD}` },
     { ...MODES[2], link: `/app?redirect_url=${DASHBOARD}#.sign-up=verify` },
-    { ...MODES[3], link: `/app?redirect_url=${DASHBOARD}&.sign-up=verify` },
   ])('sends a link to the verify route, in $routing routing', async ({ page, props, link }) => {
     visitWithQuery(`${page}?redirect_url=%2Fdashboard`);
     const { fapi, user } = await renderSignUp({ environment: byLink() }, props);
