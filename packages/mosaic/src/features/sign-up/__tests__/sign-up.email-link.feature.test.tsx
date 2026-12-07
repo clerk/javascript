@@ -3,6 +3,7 @@ import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { resetAuthSignals } from '../../../__tests__/feature/auth-signals';
 import { holdRequests, serveFapi, worker } from '../../../__tests__/feature/fake-fapi';
 import { fapiClient, fapiSession, fapiSignUp, fapiUser, fapiVerification } from '../../../__tests__/feature/fapi';
 import { renderWithClerk } from '../../../__tests__/feature/render';
@@ -123,11 +124,6 @@ function runDueChecks() {
     timers.dispatchEvent(new MessageEvent('message', { data: { id } }));
   }
 }
-
-const returnParams = () => {
-  const { searchParams } = new URL(window.location.href);
-  return ['__clerk_status', '__clerk_created_session'].filter(name => searchParams.has(name));
-};
 
 describe('SignUp', () => {
   beforeAll(() => {
@@ -467,10 +463,9 @@ describe('SignUp', () => {
       await waitFor(() => expect(navigate).toHaveBeenCalledWith(expect.stringContaining('/welcome')));
       expect(clerk.session?.id).toBe(fapi.client.sessions[0].id);
       expect(sawInvalid()).toBe(false);
-      expect(returnParams()).toEqual([]);
     });
 
-    it('activates the session the link created in this browser, leaves once, and forgets the link', async () => {
+    it('activates the session the link created in this browser and leaves once', async () => {
       openLink('verified', newSession.id);
       const { navigate, clerk, rerender } = await renderSignUp(
         {
@@ -485,7 +480,6 @@ describe('SignUp', () => {
 
       expect(clerk.session?.id).toBe(newSession.id);
       expect(navigate).toHaveBeenCalledTimes(1);
-      expect(returnParams()).toEqual([]);
       expect(new URL(window.location.href).searchParams.get('redirect_url')).toBe('/after');
     });
 
@@ -539,7 +533,6 @@ describe('SignUp', () => {
       expect(await screen.findByRole('heading', { name: 'Successfully signed up' })).toBeInTheDocument();
       expect(screen.getByText('Return to original tab to continue')).toBeInTheDocument();
       expect(navigate).not.toHaveBeenCalled();
-      expect(returnParams()).toEqual([]);
     });
 
     it('asks for what is still missing when the link verified the email but created no session', async () => {
@@ -557,7 +550,6 @@ describe('SignUp', () => {
 
       expect(await screen.findByRole('heading', { name: 'Fill in missing fields' })).toBeInTheDocument();
       expect(navigate).not.toHaveBeenCalled();
-      expect(returnParams()).toEqual([]);
     });
 
     it('points back to the other tab when the link verified the email and this browser holds no sign-up', async () => {
@@ -581,12 +573,25 @@ describe('SignUp', () => {
 
       expect(await screen.findByRole('heading', { name: title })).toBeInTheDocument();
       expect(screen.getByText('You may close this tab')).toBeInTheDocument();
-      expect(returnParams()).toEqual([]);
 
       rerender(<SignUp {...PATH_ROUTING} />);
 
       expect(screen.getByRole('heading', { name: title })).toBeInTheDocument();
       expect(fapi.signUp.creations).toHaveLength(0);
+    });
+
+    it('activates and leaves again, not a failed link, when the user comes back to the page the link opened, as ui does', async () => {
+      openLink('verified', newSession.id);
+      const first = await renderSignUp({ environment: byLink(), client: fapiClient([newSession]) }, PATH_ROUTING);
+      await waitFor(() => expect(first.navigate).toHaveBeenCalledWith(expect.stringContaining('/after')));
+      first.unmount();
+      resetAuthSignals();
+      const sawInvalid = watchForHeading('This verification link is invalid');
+
+      const { navigate } = await renderWithClerk(<SignUp {...PATH_ROUTING} />);
+
+      await waitFor(() => expect(navigate).toHaveBeenCalledWith(expect.stringContaining('/after')));
+      expect(sawInvalid()).toBe(false);
     });
 
     it('shows what happened to the link to a visitor who is signed in, without leaving', async () => {
