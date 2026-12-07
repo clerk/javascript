@@ -861,14 +861,26 @@ describe('SignUp', () => {
       expect(screen.queryByRole('heading', { name: 'Create organization' })).toBeNull();
     });
 
-    it('leaves for the sign-in task route for a task it does not show', async () => {
-      const { user, navigate } = await renderSignUp({ signUp: { sessionTasks: [{ key: 'setup-mfa' }] } });
+    it.each(['setup-mfa', 'reset-password'] as const)(
+      'leaves for the sign-in %s task route, which then lands where the sign-up would have',
+      async key => {
+        const { user, navigate } = await renderSignUp(
+          { signUp: { sessionTasks: [{ key }] } },
+          { fallbackRedirectUrl: '/after-sign-up' },
+        );
 
-      await submitStart(user);
-      await enterCode(user);
+        await submitStart(user);
+        await enterCode(user);
 
-      await waitFor(() => expect(navigate).toHaveBeenCalledWith(expect.stringContaining('tasks/setup-mfa')));
-    });
+        await waitFor(() => expect(navigate).toHaveBeenCalledWith(expect.stringContaining(`tasks/${key}`)));
+        const taskUrl = new URL(String(navigate.mock.calls.at(-1)?.[0]), window.location.origin);
+        const [taskPath, taskQuery = ''] = taskUrl.hash.slice(1).split('?');
+        expect(taskPath).toBe(`/tasks/${key}`);
+        expect(new URLSearchParams(taskQuery).get('sign_in_force_redirect_url')).toBe(
+          `${window.location.origin}/after-sign-up`,
+        );
+      },
+    );
   });
 
   describe('arriving signed in', () => {

@@ -24,7 +24,7 @@ export interface SignUpUrls {
   signIn: string;
   waitlist: string;
   callback: (route: SignUpReturnRoute) => string;
-  task: (task: SessionTask) => string;
+  task: (task: SessionTask, destination: string) => string;
   taskInFlow: (task: SessionTask | undefined) => SignUpTaskKey | undefined;
   navigateAfter: (destination: string, options: { keepsTaskInFlow: boolean }) => SetActiveNavigate;
 }
