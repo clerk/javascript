@@ -135,7 +135,29 @@ export const worker = setupWorker(
   ),
 );
 
+function onlyInRun<T>(run: number, value: T): Promise<T> {
+  return run === fapiRun ? Promise.resolve(value) : new Promise(() => undefined);
+}
+
+function dropFapiResponsesFromEarlierTests() {
+  const fetchFromPage = window.fetch.bind(window);
+  window.fetch = async (input, init) => {
+    const url = new URL(input instanceof Request ? input.url : input, window.location.href);
+    if (!url.host.endsWith(FAPI_DOMAIN)) {
+      return fetchFromPage(input, init);
+    }
+    const run = fapiRun;
+    const response = await fetchFromPage(input, init);
+    const json = response.json.bind(response);
+    const text = response.text.bind(response);
+    response.json = () => json().then(body => onlyInRun(run, body));
+    response.text = () => text().then(body => onlyInRun(run, body));
+    return onlyInRun(run, response);
+  };
+}
+
 export function startWorker() {
+  dropFapiResponsesFromEarlierTests();
   return worker.start({
     quiet: true,
     onUnhandledRequest: request => {

@@ -1,7 +1,11 @@
+import { screen } from '@testing-library/react';
+import { http } from 'msw';
 import { describe, expect, it } from 'vitest';
 
-import { holdRequests, serveFapi } from './fake-fapi';
-import { fapiClient, fapiSession, fapiUser } from './fapi';
+import { SignUp } from '../../features/sign-up/sign-up';
+import { fapiUrl, holdRequests, serveFapi, worker } from './fake-fapi';
+import { envelope } from './fake-fapi/shared';
+import { fapiClient, fapiEnvironment, fapiSession, fapiSignUp, fapiUser } from './fapi';
 import { renderWithClerk } from './render';
 
 describe('fake FAPI isolation between tests', () => {
@@ -52,6 +56,42 @@ describe('fake FAPI isolation between tests', () => {
     const { clerk } = await renderWithClerk(<div />);
     expect(clerk.client).not.toBe(previousClient);
     expect(clerk.client?.sessions).toHaveLength(0);
+  });
+
+  let answerPreviousSignUp = () => {};
+
+  // eslint-disable-next-line vitest/expect-expect -- Leaves work running for the next test, which asserts it is isolated.
+  it('leaves a sign-up request unanswered when the test ends', async () => {
+    const signUp = fapiSignUp({ id: 'sua_previous', email_address: 'previous@example.com' });
+    const client = { ...fapiClient(), sign_up: signUp };
+    serveFapi({ client });
+    const answered = new Promise<void>(resolve => {
+      answerPreviousSignUp = resolve;
+    });
+    let arrive = () => {};
+    const arrived = new Promise<void>(resolve => {
+      arrive = resolve;
+    });
+    worker.use(
+      http.get(fapiUrl('/v1/client/sign_ups/sua_previous'), async () => {
+        arrive();
+        await answered;
+        return envelope(signUp, client);
+      }),
+    );
+    const { clerk } = await renderWithClerk(<div />);
+    void clerk.client?.signUp.reload().catch(() => undefined);
+    await arrived;
+  });
+
+  it('does not let the previous test’s sign-up response fill this test’s sign-up form', async () => {
+    serveFapi({
+      environment: fapiEnvironment({ attributes: { email_address: { required: true }, password: { required: true } } }),
+    });
+    answerPreviousSignUp();
+    await new Promise(resolve => setTimeout(resolve, 200));
+    await renderWithClerk(<SignUp />);
+    expect(await screen.findByRole('textbox', { name: 'Email address' })).toHaveValue('');
   });
 
   it('does not let any Clerk write session cookies', async () => {
