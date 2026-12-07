@@ -388,7 +388,7 @@ function arrivalIntentFor(
   if (route === 'verify') {
     return 'emailLink';
   }
-  if (route === 'ssoCallback' && override.type !== 'leave') {
+  if ((route === 'ssoCallback' || (route === 'start' && model.attempt.hasReturnError)) && override.type !== 'leave') {
     return 'return';
   }
   const { step } = model.attempt;
