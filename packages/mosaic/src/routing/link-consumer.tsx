@@ -11,9 +11,8 @@ import type { KeyPrefixes, UrlRoutingMode } from './url-location';
 import { createSegmentCodec, urlOf } from './url-location';
 import { LINK_PREFIX, readLinks, withoutLinks } from './url-params';
 import type { RoutingMode } from './use-mosaic-location';
-import { navigateTo, useAdapterRead, useHostPathname } from './use-mosaic-location';
+import { navigateTo, useHostPathname, useHostSearch } from './use-mosaic-location';
 import type { HostUrl } from './window-location';
-import { useWindowUrl } from './window-location';
 
 export interface LinkConsumerProps {
   owners: OwnerCounts;
@@ -167,10 +166,8 @@ function consume(
 }
 
 function ConsumeLinks({ owners, actions }: LinkConsumerProps) {
-  const { reads, replace, readUrl, queryPrefix, hashPrefix, linkPrefix } = useRoutingConfig();
-  const fromAdapter = useAdapterRead(reads.useSearchParams, '?');
-  const fromWindow = useWindowUrl(true)?.search;
-  const search = fromAdapter ?? fromWindow;
+  const { replace, readUrl, queryPrefix, hashPrefix, linkPrefix } = useRoutingConfig();
+  const search = useHostSearch();
   const pathname = useHostPathname('virtual');
   const waiting = useRef<Waiting>({ links: new Map(), on: undefined, heading: undefined });
   const read = useRef<string | undefined>(undefined);

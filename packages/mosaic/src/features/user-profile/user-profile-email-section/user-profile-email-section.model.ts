@@ -2,6 +2,7 @@ import type { EmailAddressResource, UserResource } from '@clerk/shared/types';
 
 import type { MosaicRouter } from '../../../hooks/use-mosaic-router';
 import { useMosaicRouter } from '../../../hooks/use-mosaic-router';
+import { useHostSearch } from '../../../routing/use-mosaic-location';
 import { useReturnUrl } from '../../../routing/use-router';
 import { allowsIdentificationCreation } from '../../../utils/allows-identification-creation';
 import { save } from '../../../utils/errors';
@@ -23,7 +24,7 @@ const LINK_STATUSES: Partial<Record<string, UserProfileEmailLinkStatus>> = {
 };
 
 export function useUserProfileEmailLinkStatus(): UserProfileEmailLinkStatus | undefined {
-  const query = useMosaicRouter().getSearchParams();
+  const query = new URLSearchParams(useHostSearch());
   if (query.get(LINK_RETURN_PARAM) !== LINK_RETURN) {
     return undefined;
   }
