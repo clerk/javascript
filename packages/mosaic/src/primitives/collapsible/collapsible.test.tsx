@@ -1,4 +1,4 @@
-import { cleanup, screen } from '@testing-library/react';
+import { cleanup, render as renderFirstFrame, screen } from '@testing-library/react';
 import { createRef } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -7,16 +7,20 @@ import { Collapsible } from './index';
 
 afterEach(() => cleanup());
 
-async function renderCollapsible(props: Partial<React.ComponentProps<typeof Collapsible.Root>> = {}) {
-  return render(
+function collapsible(props: Partial<React.ComponentProps<typeof Collapsible.Root>> = {}) {
+  return (
     <Collapsible.Root
       data-testid='collapsible-root'
       {...props}
     >
       <Collapsible.Trigger data-testid='collapsible-trigger'>Toggle</Collapsible.Trigger>
       <Collapsible.Panel data-testid='collapsible-panel'>Content</Collapsible.Panel>
-    </Collapsible.Root>,
+    </Collapsible.Root>
   );
+}
+
+function renderCollapsible(props: Partial<React.ComponentProps<typeof Collapsible.Root>> = {}) {
+  return render(collapsible(props));
 }
 
 describe('Collapsible', () => {
@@ -133,8 +137,8 @@ describe('Collapsible', () => {
       expect(panel).toHaveAttribute('data-open', '');
     });
 
-    it('does not apply starting-style on initially open panel', async () => {
-      await renderCollapsible({ defaultOpen: true });
+    it('does not apply starting-style on initially open panel', () => {
+      renderFirstFrame(collapsible({ defaultOpen: true }));
       const panel = document.querySelector('[data-testid="collapsible-panel"]');
       expect(panel).not.toHaveAttribute('data-starting-style');
     });

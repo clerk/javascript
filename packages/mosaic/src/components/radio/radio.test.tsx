@@ -248,7 +248,9 @@ describe('Mosaic Radio', () => {
 
     it('disables every item', async () => {
       await render(<Group disabled />);
-      for (const radio of query.radio.all()) {
+      const radios = query.radio.all();
+      expect(radios).toHaveLength(2);
+      for (const radio of radios) {
         expect(radio).toBeDisabled();
       }
     });
@@ -355,7 +357,9 @@ describe('Mosaic Radio', () => {
 
     it('cannot be picked when its group is disabled', async () => {
       await render(<Picker disabled />);
-      for (const radio of query.radio.all()) {
+      const radios = query.radio.all();
+      expect(radios).toHaveLength(2);
+      for (const radio of radios) {
         expect(radio).toBeDisabled();
       }
     });

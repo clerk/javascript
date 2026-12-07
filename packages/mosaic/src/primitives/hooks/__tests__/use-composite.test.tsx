@@ -1,4 +1,4 @@
-import { act, cleanup, screen } from '@testing-library/react';
+import { act, cleanup, render as renderFirstFrame, screen } from '@testing-library/react';
 import React, { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -524,8 +524,8 @@ describe('useComposite', () => {
       );
     }
 
-    it('has a tab stop on the first commit', async () => {
-      await render(<Group names={['One', 'Two']} />);
+    it('has a tab stop on the first commit', () => {
+      renderFirstFrame(<Group names={['One', 'Two']} />);
       expect(tabStops()).toEqual(['One']);
     });
 

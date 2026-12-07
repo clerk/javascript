@@ -567,6 +567,18 @@ export function describeTestingHelpers() {
       expect(query.button.all('Three')).toEqual([]);
     });
 
+    it('matches every name against a global or sticky RegExp', async () => {
+      await render(
+        <>
+          <button>Save</button>
+          <button>Save</button>
+        </>,
+      );
+
+      expect(query.button.all(/Save/g)).toHaveLength(2);
+      expect(query.button.all(/Save/y)).toHaveLength(2);
+    });
+
     it('waits for content portaled in after the action settled', async () => {
       function Late() {
         const [shown, setShown] = useState(false);

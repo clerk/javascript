@@ -225,7 +225,7 @@ async function run(action: (user: UserEvent) => Promise<void>) {
   await sleep();
 }
 
-function currentUser() {
+export function currentUser(): UserEvent {
   if (current) {
     return current;
   }

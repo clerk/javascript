@@ -162,7 +162,7 @@ function matchesName(name: Name | undefined, accessibleName: string) {
   if (name === undefined) {
     return true;
   }
-  return typeof name === 'string' ? accessibleName === name : name.test(accessibleName);
+  return typeof name === 'string' ? accessibleName === name : accessibleName.search(name) !== -1;
 }
 
 function createQuery<Arg>(by: {

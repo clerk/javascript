@@ -1,4 +1,4 @@
-import { cleanup, screen } from '@testing-library/react';
+import { cleanup, render as renderFirstFrame, screen } from '@testing-library/react';
 import { createRef } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -7,8 +7,8 @@ import { Accordion } from './index';
 
 afterEach(() => cleanup());
 
-async function renderAccordion(props: Partial<React.ComponentProps<typeof Accordion.Root>> = {}) {
-  return render(
+function accordion(props: Partial<React.ComponentProps<typeof Accordion.Root>> = {}) {
+  return (
     <Accordion.Root {...props}>
       <Accordion.Item
         value='item1'
@@ -37,8 +37,12 @@ async function renderAccordion(props: Partial<React.ComponentProps<typeof Accord
         </Accordion.Header>
         <Accordion.Panel data-testid='accordion-panel'>Content 3</Accordion.Panel>
       </Accordion.Item>
-    </Accordion.Root>,
+    </Accordion.Root>
   );
+}
+
+function renderAccordion(props: Partial<React.ComponentProps<typeof Accordion.Root>> = {}) {
+  return render(accordion(props));
 }
 
 describe('Accordion', () => {
@@ -181,8 +185,8 @@ describe('Accordion', () => {
       expect(panel).toHaveAttribute('data-open', '');
     });
 
-    it('does not apply starting-style on initially open panels', async () => {
-      await renderAccordion({ defaultValue: ['item1'] });
+    it('does not apply starting-style on initially open panels', () => {
+      renderFirstFrame(accordion({ defaultValue: ['item1'] }));
       const panel = document.querySelector('[data-testid="accordion-panel"]');
       expect(panel).not.toHaveAttribute('data-starting-style');
     });

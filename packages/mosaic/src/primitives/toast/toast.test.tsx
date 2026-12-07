@@ -496,7 +496,9 @@ describe('Toast', () => {
         manager.add({ title: 'Copied', positionerProps: { anchor: document.body } });
       });
 
-      for (const toast of query.dialog.all()) {
+      const toasts = query.dialog.all.hidden();
+      expect(toasts).toHaveLength(2);
+      for (const toast of toasts) {
         expect(toast).not.toHaveAttribute('data-limited');
       }
     });

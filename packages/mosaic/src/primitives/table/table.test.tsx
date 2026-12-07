@@ -508,9 +508,11 @@ describe('Table', () => {
 
       await tabIntoTable();
       await press('a', { ctrlKey: true });
+      expect(query.checkbox.all()).toHaveLength(4);
       expect(query.checkbox.all().every(box => box instanceof HTMLInputElement && box.checked)).toBe(true);
 
       await press.Escape();
+      expect(query.checkbox.all()).toHaveLength(4);
       expect(query.checkbox.all().some(box => box instanceof HTMLInputElement && box.checked)).toBe(false);
       expect(onKeyDown).not.toHaveBeenCalledWith('Escape');
 

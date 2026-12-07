@@ -77,13 +77,13 @@ describe('Mosaic CopyButton', () => {
 
   it('copies through onCopy when one is given', async () => {
     const onCopy = vi.fn();
-    const writeText = vi.spyOn(navigator.clipboard, 'writeText');
     await render(
       <CopyButton
         value='acme-inc'
         onCopy={onCopy}
       />,
     );
+    const writeText = vi.spyOn(navigator.clipboard, 'writeText');
 
     await click(query.button('Copy'));
 

@@ -1,6 +1,7 @@
 import { render as renderReact, type RenderOptions, type RenderResult } from '@testing-library/react';
 import type { ReactElement } from 'react';
 
+import { currentUser } from './actions';
 import { sleep } from './sleep';
 
 /**
@@ -16,6 +17,7 @@ import { sleep } from './sleep';
  * ```
  */
 export async function render(ui: ReactElement, options?: RenderOptions): Promise<Rendered> {
+  currentUser();
   const result = renderReact(ui, options);
   await sleep();
   return {
