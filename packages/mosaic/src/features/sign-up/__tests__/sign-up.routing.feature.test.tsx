@@ -88,8 +88,6 @@ describe('sending an email link', () => {
 
       await waitFor(() => expect(navigate).toHaveBeenCalledWith(expect.stringContaining('/dashboard')));
       expect(clerk.session?.id).toBe(fapi.client.sessions[0].id);
-      expect(window.location.search).not.toContain('__clerk_status');
-      expect(window.location.search).not.toContain('__clerk_created_session');
     },
   );
 });

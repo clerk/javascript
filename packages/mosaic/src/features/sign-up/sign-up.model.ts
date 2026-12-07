@@ -615,8 +615,6 @@ export function useSignUpModel({
   const completeEmailLink = (): SignUpCreateResult => {
     const status = getClerkQueryParam('__clerk_status');
     const createdSessionId = getClerkQueryParam('__clerk_created_session');
-    removeClerkQueryParam('__clerk_status');
-    removeClerkQueryParam('__clerk_created_session');
     if (status !== 'verified') {
       return { type: 'email_link_status', status: EMAIL_LINK_STATUSES[status ?? ''] ?? 'failed' };
     }
