@@ -1,4 +1,3 @@
-import { buildURL } from '@clerk/shared/internal/clerk-js/url';
 import type { EmailAddressResource, UserResource } from '@clerk/shared/types';
 
 import type { MosaicRouter } from '../../../hooks/use-mosaic-router';
@@ -11,28 +10,35 @@ import type { UserProfileEmailVerification, UserProfileEmailVerifier } from '../
 import { byId, toContactAccess, toContacts } from '../user-profile-contact.utils';
 import { useUserProfileUserModel } from '../user-profile-user.model';
 import type { UserProfileAddEmailField } from './user-profile-add-email.controller';
-import type { UserProfileEmailSectionModel } from './user-profile-email-section.types';
+import type { UserProfileEmailLinkStatus, UserProfileEmailSectionModel } from './user-profile-email-section.types';
 
 const ADD_EMAIL_FIELDS: readonly UserProfileAddEmailField[] = ['emailAddress', 'code'];
 
-/*
-  TODO: pick this base the way the routing mode says to. Legacy `buildVerificationRedirectUrl` only
-  falls back to `displayConfig.userProfileUrl` under virtual routing, and builds a path instead of a
-  hash when the host routes by path — Mosaic has no routing yet, so this always hashes onto the
-  instance's profile URL and sends a path-routed host's user back to the wrong place. #9843 adds
-  `MosaicRoutingProvider`; wire this to it once that lands.
+const LINK_RETURN_PARAM = '__clerk_mosaic_user_profile';
+const LINK_RETURN = 'verify';
+const LINK_STATUSES: Partial<Record<string, UserProfileEmailLinkStatus>> = {
+  verified: 'signed-in-other-tab',
+  expired: 'expired',
+  client_mismatch: 'client-mismatch',
+};
 
-  Whatever base wins, nothing in Mosaic serves the `/verify` the link lands on: there is no route and
-  no equivalent of legacy's `VerificationSuccessPage`, so an opened link is handled by whatever
-  clerk-js already mounts there. That page has to come with the routing work, not after it.
-*/
-function verifyRedirectUrl(userProfileUrl: string): string {
-  return buildURL({ base: userProfileUrl, hashPath: '/verify' }, { stringify: true });
+export function useUserProfileEmailLinkStatus(): UserProfileEmailLinkStatus | undefined {
+  const query = useMosaicRouter().getSearchParams();
+  if (query.get(LINK_RETURN_PARAM) !== LINK_RETURN) {
+    return undefined;
+  }
+  return LINK_STATUSES[query.get('__clerk_status') ?? ''] ?? 'failed';
+}
+
+function linkReturnUrl(returnUrl: string): string {
+  const url = new URL(returnUrl);
+  url.searchParams.set(LINK_RETURN_PARAM, LINK_RETURN);
+  return url.toString();
 }
 
 function startEmailVerification(
   email: EmailAddressResource,
-  linkRedirectUrl: string | undefined,
+  verifiesByLink: boolean,
   router: MosaicRouter,
   returnUrl: () => string,
 ): UserProfileEmailVerification {
@@ -58,25 +64,25 @@ function startEmailVerification(
         }),
     };
   }
-  if (linkRedirectUrl === undefined) {
+  if (!verifiesByLink) {
     return { method: 'code', sent: save(() => email.prepareVerification({ strategy: 'email_code' })) };
   }
   const { startEmailLinkFlow, cancelEmailLinkFlow } = email.createEmailLinkFlow();
   return {
     method: 'link',
-    verified: save(() => startEmailLinkFlow({ redirectUrl: linkRedirectUrl })),
+    verified: save(() => startEmailLinkFlow({ redirectUrl: linkReturnUrl(returnUrl()) })),
     cancel: cancelEmailLinkFlow,
   };
 }
 
 function toEmailVerifier(
   email: EmailAddressResource,
-  linkRedirectUrl: string | undefined,
+  verifiesByLink: boolean,
   router: MosaicRouter,
   returnUrl: () => string,
 ): UserProfileEmailVerifier {
   return {
-    start: () => startEmailVerification(email, linkRedirectUrl, router, returnUrl),
+    start: () => startEmailVerification(email, verifiesByLink, router, returnUrl),
     verifyCode: code => save(() => email.attemptVerification({ code }), ADD_EMAIL_FIELDS),
   };
 }
@@ -112,9 +118,8 @@ export function useUserProfileEmailSectionModel(): UserProfileEmailSectionModel 
   }
 
   const verifiesByLink = Boolean(attributes.email_address?.verifications.includes('email_link'));
-  const linkRedirectUrl = verifiesByLink ? verifyRedirectUrl(environment.displayConfig.userProfileUrl) : undefined;
   const verifierFor = (email: EmailAddressResource) =>
-    toEmailVerifier(email, linkRedirectUrl, router, () => returnUrl());
+    toEmailVerifier(email, verifiesByLink, router, () => returnUrl());
 
   return {
     status: 'ready',
