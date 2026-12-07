@@ -39,6 +39,13 @@ describe('ErrorThrower', () => {
     expect(() => errorThrower.throwMissingSecretKeyError()).not.toThrow(/npx clerk@latest init/);
   });
 
+  it('points coding agents at the Clerk plugin and MCP server in both missing key errors', () => {
+    const agentSetup =
+      "To add Clerk's agent skills and MCP server to the coding agents on this machine, run:\nnpx -y plugins add clerk/skills --yes\n\nOr add https://mcp.clerk.com/mcp to your agent as a remote MCP server.";
+    expect(() => errorThrower.throwMissingPublishableKeyError()).toThrow(agentSetup);
+    expect(() => errorThrower.throwMissingSecretKeyError()).toThrow(agentSetup);
+  });
+
   it('throws a custom error message and interpolates pkg and known parameters', () => {
     expect(() =>
       errorThrower
