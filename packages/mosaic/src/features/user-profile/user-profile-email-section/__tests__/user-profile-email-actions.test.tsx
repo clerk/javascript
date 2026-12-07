@@ -1,10 +1,10 @@
 import { createDeferredPromise } from '@clerk/shared/utils';
-import { act, render, screen, waitFor, within } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { clerkApiError } from '../../../../__tests__/clerk-errors';
+import { click, press, query, render } from '../../../../__tests__/testing';
 import { MosaicProvider } from '../../../../mosaic-provider';
 import { SaveError } from '../../../../utils/errors';
 import type { ReverificationController } from '../../../reverification';
@@ -41,7 +41,7 @@ function EmailSection({
   return <UserProfileEmailSectionView {...controller} />;
 }
 
-function renderEmail(overrides: EmailSectionProps = {}) {
+async function renderEmail(overrides: EmailSectionProps = {}) {
   return render(
     <MosaicProvider>
       <EmailSection
@@ -54,27 +54,25 @@ function renderEmail(overrides: EmailSectionProps = {}) {
 
 describe('email actions', () => {
   it('keeps the email when removal is canceled with Escape', async () => {
-    const user = userEvent.setup();
     const onRemoveEmail = vi.fn();
-    renderEmail({
+    await renderEmail({
       emails: [{ id: 'email_1', value: 'test@example.com', isDefault: true, isVerified: true }],
       onRemoveEmail,
     });
-    const trigger = screen.getByRole('button', { name: 'Manage test@example.com' });
+    const trigger = query.button('Manage test@example.com');
 
     trigger.focus();
-    await user.keyboard('{Enter}');
-    await user.keyboard('{Enter}');
-    expect(screen.getByRole('alertdialog', { name: 'Remove email address?' })).toBeInTheDocument();
+    await press.Enter();
+    await press.Enter();
+    expect(query.alertdialog('Remove email address?')).toBeInTheDocument();
 
-    await user.keyboard('{Escape}');
+    await press.Escape();
 
-    await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument());
+    await waitFor(() => expect(query.alertdialog.maybe()).toBeNull());
     expect(onRemoveEmail).not.toHaveBeenCalled();
   });
 
   it('shows Add email after removing the last email', async () => {
-    const user = userEvent.setup();
     function Example() {
       const [emails, setEmails] = useState([
         { id: 'email_1', value: 'test@example.com', isDefault: false, isVerified: true },
@@ -93,49 +91,46 @@ describe('email actions', () => {
         </MosaicProvider>
       );
     }
-    render(<Example />);
-    await user.click(screen.getByRole('button', { name: 'Manage test@example.com' }));
-    await user.click(screen.getByRole('menuitem', { name: 'Remove email' }));
-    await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Remove' }));
+    await render(<Example />);
+    await click(query.button('Manage test@example.com'));
+    await click(query.menuitem('Remove email'));
+    await click(within(query.alertdialog()).getByRole('button', { name: 'Remove' }));
 
-    await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument());
-    expect(screen.queryByRole('button', { name: 'Manage test@example.com' })).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Add email' })).toBeEnabled();
+    await waitFor(() => expect(query.alertdialog.maybe()).toBeNull());
+    expect(query.button.maybe('Manage test@example.com')).toBeNull();
+    expect(query.button('Add email')).toBeEnabled();
   });
 
   it('shows why the primary update failed, without opening a dialog', async () => {
-    const user = userEvent.setup();
     const onSetPrimaryEmail = vi.fn().mockRejectedValue(new SaveError({ global: { message: 'Not verified yet.' } }));
-    renderEmail({ onSetPrimaryEmail });
-    await user.click(screen.getByRole('button', { name: 'Manage test@example.com' }));
-    await user.click(screen.getByRole('menuitem', { name: 'Set as primary' }));
+    await renderEmail({ onSetPrimaryEmail });
+    await click(query.button('Manage test@example.com'));
+    await click(query.menuitem('Set as primary'));
     expect(onSetPrimaryEmail).toHaveBeenCalledExactlyOnceWith('email_1');
-    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Not verified yet.'));
-    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+    await waitFor(() => expect(query.alert()).toHaveTextContent('Not verified yet.'));
+    expect(query.alertdialog.maybe()).toBeNull();
   });
 
   it('shows the generic message and logs a primary update that threw unexpectedly', async () => {
     const log = vi.spyOn(console, 'error').mockImplementation(() => {});
-    const user = userEvent.setup();
     const failure = new TypeError('boom');
     const onSetPrimaryEmail = vi.fn().mockRejectedValue(failure);
-    renderEmail({ onSetPrimaryEmail });
-    await user.click(screen.getByRole('button', { name: 'Manage test@example.com' }));
-    await user.click(screen.getByRole('menuitem', { name: 'Set as primary' }));
-    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Something went wrong. Please try again.'));
+    await renderEmail({ onSetPrimaryEmail });
+    await click(query.button('Manage test@example.com'));
+    await click(query.menuitem('Set as primary'));
+    await waitFor(() => expect(query.alert()).toHaveTextContent('Something went wrong. Please try again.'));
     expect(log).toHaveBeenCalledWith('[Clerk] Could not localize error', failure);
   });
 
   it('keeps removal pending and lets the user retry a failure in the dialog', async () => {
-    const user = userEvent.setup();
     const removal = createDeferredPromise();
     const onRemoveEmail = vi.fn().mockReturnValueOnce(removal.promise).mockResolvedValue(undefined);
-    renderEmail({ onRemoveEmail });
-    await user.click(screen.getByRole('button', { name: 'Manage test@example.com' }));
-    await user.click(screen.getByRole('menuitem', { name: 'Remove email' }));
-    const dialog = screen.getByRole('alertdialog', { name: 'Remove email address?' });
+    await renderEmail({ onRemoveEmail });
+    await click(query.button('Manage test@example.com'));
+    await click(query.menuitem('Remove email'));
+    const dialog = query.alertdialog('Remove email address?');
     expect(dialog).toHaveAccessibleDescription(/test@example.com/);
-    await user.click(within(dialog).getByRole('button', { name: 'Remove' }));
+    await click(within(dialog).getByRole('button', { name: 'Remove' }));
     expect(within(dialog).getByRole('button', { name: 'Remove' })).toHaveAttribute('aria-busy', 'true');
 
     await act(async () => {
@@ -143,8 +138,8 @@ describe('email actions', () => {
       await removal.promise.catch(() => undefined);
     });
     expect(within(dialog).getByRole('alert')).toHaveTextContent('Unable to remove email.');
-    await user.click(within(dialog).getByRole('button', { name: 'Remove' }));
-    await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument());
+    await click(within(dialog).getByRole('button', { name: 'Remove' }));
+    await waitFor(() => expect(query.alertdialog.maybe()).toBeNull());
     expect(onRemoveEmail).toHaveBeenNthCalledWith(1, 'email_1');
     expect(onRemoveEmail).toHaveBeenNthCalledWith(2, 'email_1');
   });
@@ -152,14 +147,13 @@ describe('email actions', () => {
     [true, 'You won’t be able to use it to sign in.'],
     [false, undefined],
   ])('warns about signing in only when removing a verified email (verified: %s)', async (isVerified, warning) => {
-    const user = userEvent.setup();
-    renderEmail({
+    await renderEmail({
       emails: [{ id: 'email_1', value: 'test@example.com', isDefault: false, isVerified }],
       onRemoveEmail: vi.fn(),
     });
-    await user.click(screen.getByRole('button', { name: 'Manage test@example.com' }));
-    await user.click(screen.getByRole('menuitem', { name: 'Remove email' }));
-    const dialog = screen.getByRole('alertdialog');
+    await click(query.button('Manage test@example.com'));
+    await click(query.menuitem('Remove email'));
+    const dialog = query.alertdialog();
     if (warning) {
       expect(dialog).toHaveTextContent(warning);
     } else {
@@ -167,24 +161,23 @@ describe('email actions', () => {
     }
   });
 
-  it('renders the emails as a group with an Add action', () => {
-    renderEmail({
+  it('renders the emails as a group with an Add action', async () => {
+    await renderEmail({
       emails: [{ id: 'email_1', value: 'item1@clerk.dev', isDefault: true, isVerified: true }],
       onCreateEmail: () => Promise.resolve(codeVerifier),
     });
 
-    const group = screen.getByRole('group', { name: 'Email' });
+    const group = query.group('Email');
     expect(within(group).getByRole('heading', { name: 'Email' })).toHaveClass('cl-section-title');
-    expect(within(group).getByRole('list')).toContainElement(screen.getByText('item1@clerk.dev'));
-    expect(screen.getByText('item1@clerk.dev').closest('.cl-section-item')).toHaveTextContent('Primary');
+    expect(within(group).getByRole('list')).toContainElement(query.text('item1@clerk.dev'));
+    expect(query.text('item1@clerk.dev').closest('.cl-section-item')).toHaveTextContent('Primary');
     expect(within(group).getByRole('button', { name: 'Add email' })).toHaveTextContent('Add');
   });
 
   it('offers set primary and remove where each applies', async () => {
-    const user = userEvent.setup();
     const onSetPrimaryEmail = vi.fn().mockResolvedValue(undefined);
     const onRemoveEmail = vi.fn().mockResolvedValue(undefined);
-    renderEmail({
+    await renderEmail({
       emails: [
         { id: 'email_primary', value: 'primary@clerk.dev', isDefault: true, isVerified: true },
         { id: 'email_secondary', value: 'secondary@clerk.dev', isDefault: false, isVerified: true },
@@ -193,16 +186,16 @@ describe('email actions', () => {
       onRemoveEmail,
     });
 
-    await user.click(screen.getByRole('button', { name: 'Manage secondary@clerk.dev' }));
-    await user.click(screen.getByRole('menuitem', { name: 'Set as primary' }));
+    await click(query.button('Manage secondary@clerk.dev'));
+    await click(query.menuitem('Set as primary'));
     expect(onSetPrimaryEmail).toHaveBeenCalledWith('email_secondary');
 
-    await user.click(screen.getByRole('button', { name: 'Manage secondary@clerk.dev' }));
-    const removeEmail = screen.getByRole('menuitem', { name: 'Remove email' });
+    await click(query.button('Manage secondary@clerk.dev'));
+    const removeEmail = query.menuitem('Remove email');
     expect(removeEmail).toHaveAttribute('data-color', 'negative');
-    await user.click(removeEmail);
-    await user.click(
-      within(screen.getByRole('alertdialog', { name: 'Remove email address?' })).getByRole('button', {
+    await click(removeEmail);
+    await click(
+      within(query.alertdialog('Remove email address?')).getByRole('button', {
         name: 'Remove',
       }),
     );
@@ -210,22 +203,21 @@ describe('email actions', () => {
   });
 
   it('returns focus to the row that opened verification when the dialog closes', async () => {
-    const user = userEvent.setup();
-    renderEmail({
+    await renderEmail({
       emails: [
         { id: 'email_1', value: 'primary@clerk.dev', isDefault: true, isVerified: true },
         { id: 'email_2', value: 'unverified@clerk.dev', isDefault: false, isVerified: false },
       ],
     });
-    const trigger = screen.getByRole('button', { name: 'Manage unverified@clerk.dev' });
+    const trigger = query.button('Manage unverified@clerk.dev');
 
-    await user.click(trigger);
-    await user.click(screen.getByRole('menuitem', { name: 'Verify' }));
-    expect(await screen.findByRole('dialog', { name: 'Verify your email' })).toBeInTheDocument();
+    await click(trigger);
+    await click(query.menuitem('Verify'));
+    expect(await query.dialog.wait('Verify your email')).toBeInTheDocument();
 
-    await user.keyboard('{Escape}');
+    await press.Escape();
 
-    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    await waitFor(() => expect(query.dialog.maybe()).toBeNull());
     await waitFor(() => expect(trigger).toHaveFocus());
   });
 
@@ -233,14 +225,13 @@ describe('email actions', () => {
     ['email_primary', 'primary@clerk.dev', true, 'Complete verification'],
     ['email_unverified', 'unverified@clerk.dev', false, 'Verify'],
   ])('opens verification for %s', async (id, value, isDefault, action) => {
-    const user = userEvent.setup();
     const getEmailVerifier = vi.fn(() => codeVerifier);
-    renderEmail({ emails: [{ id, value, isDefault, isVerified: false }], getEmailVerifier });
+    await renderEmail({ emails: [{ id, value, isDefault, isVerified: false }], getEmailVerifier });
 
-    await user.click(screen.getByRole('button', { name: `Manage ${value}` }));
-    await user.click(screen.getByRole('menuitem', { name: action }));
+    await click(screen.getByRole('button', { name: `Manage ${value}` }));
+    await click(query.menuitem(action));
 
     expect(getEmailVerifier).toHaveBeenCalledExactlyOnceWith(id);
-    expect(await screen.findByRole('dialog', { name: 'Verify your email' })).toBeInTheDocument();
+    expect(await query.dialog.wait('Verify your email')).toBeInTheDocument();
   });
 });

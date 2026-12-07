@@ -1,6 +1,5 @@
 import { reverificationError } from '@clerk/shared/authorization-errors';
 import { act, screen, waitFor } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -9,8 +8,8 @@ import { clerkApiError } from '../../../__tests__/clerk-errors';
 import { openDialog } from '../../../__tests__/feature/dialog';
 import { holdRequests, serveFapi } from '../../../__tests__/feature/fake-fapi';
 import { fapiClient, fapiSession, fapiUser } from '../../../__tests__/feature/fapi';
-import { openMenu } from '../../../__tests__/feature/menu';
 import { renderWithClerk } from '../../../__tests__/feature/render';
+import { click, press, query, type } from '../../../__tests__/testing';
 import { Button } from '../../../components/button';
 import { Menu } from '../../../components/menu';
 import { useReverificationFlow } from '../../../features/reverification';
@@ -18,8 +17,6 @@ import type { MosaicLocalization } from '../../../localization';
 import type { ConfirmController, ConfirmControllerOptions } from '../../confirm';
 import { useConfirmController } from '../../confirm';
 import { Confirmation } from '../confirmation';
-
-type User = ReturnType<typeof userEvent.setup>;
 
 const session = fapiSession({ id: 'sess_1', user: fapiUser({ id: 'user_1' }) });
 const VERIFY = '/v1/client/sessions/sess_1/verify';
@@ -60,26 +57,25 @@ async function renderAccount(
     undefined,
     localization,
   );
-  const user = userEvent.setup();
-  const trigger = () => screen.getByRole('button', { name: 'Remove Google' });
-  const open = () => openDialog(user, trigger(), { role: 'alertdialog', name: TITLE });
-  const closed = () => waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
-  return { user, ref, trigger, open, closed };
+  const trigger = () => query.button('Remove Google');
+  const open = () => openDialog(trigger(), { role: 'alertdialog', name: TITLE });
+  const closed = () => waitFor(() => expect(query.alertdialog.maybe()).toBeNull());
+  return { ref, trigger, open, closed };
 }
 
-const confirmButton = () => screen.getByRole('button', { name: 'Remove' });
+const confirmButton = () => query.button('Remove');
 
 describe('Confirmation', () => {
   it('opens from its trigger, confirms, closes once the action lands, and hands focus back', async () => {
     const run = deferred<void>();
     const onConfirm = vi.fn(() => run.promise);
-    const { user, trigger, open, closed } = await renderAccount({ onConfirm });
-    expect(screen.queryByRole('alertdialog')).toBeNull();
+    const { trigger, open, closed } = await renderAccount({ onConfirm });
+    expect(query.alertdialog.maybe()).toBeNull();
 
     const dialog = await open();
     expect(dialog).toHaveAccessibleDescription('Google will be removed from this account.');
 
-    await user.click(confirmButton());
+    await click(confirmButton());
     expect(onConfirm).toHaveBeenCalledOnce();
     expect(confirmButton()).toHaveAttribute('aria-busy', 'true');
     expect(confirmButton()).toHaveFocus();
@@ -104,18 +100,18 @@ describe('Confirmation', () => {
     const dialog = await open();
 
     expect(dialog).toHaveAccessibleDescription('preston@clerk.dev will be removed from this account.');
-    expect(screen.getByText('preston@clerk.dev').tagName).toBe('STRONG');
+    expect(query.text('preston@clerk.dev').tagName).toBe('STRONG');
   });
 
   it.each([
-    ['Cancel', (user: User) => user.click(screen.getByRole('button', { name: 'Cancel' }))],
-    ['Escape', (user: User) => user.keyboard('{Escape}')],
+    ['Cancel', () => click(query.button('Cancel'))],
+    ['Escape', () => press.Escape()],
   ])('cancels from %s without running the action', async (_, dismiss) => {
     const onConfirm = vi.fn(() => Promise.resolve());
-    const { user, open, closed } = await renderAccount({ onConfirm });
+    const { open, closed } = await renderAccount({ onConfirm });
     await open();
 
-    await dismiss(user);
+    await dismiss();
 
     await closed();
     expect(onConfirm).not.toHaveBeenCalled();
@@ -123,11 +119,11 @@ describe('Confirmation', () => {
 
   it('is an alert dialog: no corner dismiss, and an outside press leaves it open', async () => {
     const onConfirm = vi.fn(() => Promise.resolve());
-    const { user, open } = await renderAccount({ onConfirm });
+    const { open } = await renderAccount({ onConfirm });
     const dialog = await open();
-    expect(screen.queryByRole('button', { name: 'Close' })).toBeNull();
+    expect(query.button.maybe('Close')).toBeNull();
 
-    await user.click(document.body);
+    await click(document.body);
 
     expect(dialog).toBeInTheDocument();
     expect(onConfirm).not.toHaveBeenCalled();
@@ -136,17 +132,17 @@ describe('Confirmation', () => {
   it('holds the dialog and ignores every way out while the action is pending', async () => {
     const run = deferred<void>();
     const onConfirm = vi.fn(() => run.promise);
-    const { user, ref, open, closed } = await renderAccount({ onConfirm });
+    const { ref, open, closed } = await renderAccount({ onConfirm });
     await open();
-    await user.click(confirmButton());
+    await click(confirmButton());
     expect(confirmButton()).toHaveAttribute('aria-busy', 'true');
 
-    await user.click(screen.getByRole('button', { name: 'Cancel' }));
-    await user.keyboard('{Escape}');
-    await user.click(document.body);
+    await click(query.button('Cancel'));
+    await press.Escape();
+    await click(document.body);
     act(() => ref.current?.onOpenChange(false));
 
-    expect(screen.getByRole('alertdialog')).toBeInTheDocument();
+    expect(query.alertdialog()).toBeInTheDocument();
     expect(onConfirm).toHaveBeenCalledOnce();
 
     run.resolve();
@@ -158,68 +154,68 @@ describe('Confirmation', () => {
       .fn<() => Promise<void>>()
       .mockRejectedValueOnce(clerkApiError('connected_account_required', 'Google is your only way to sign in.'))
       .mockResolvedValueOnce(undefined);
-    const { user, open, closed } = await renderAccount({ onConfirm });
+    const { open, closed } = await renderAccount({ onConfirm });
     await open();
 
-    await user.click(confirmButton());
+    await click(confirmButton());
 
-    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Google is your only way to sign in.'));
-    expect(screen.getByRole('alertdialog')).toBeInTheDocument();
+    await waitFor(() => expect(query.alert()).toHaveTextContent('Google is your only way to sign in.'));
+    expect(query.alertdialog()).toBeInTheDocument();
     expect(confirmButton()).not.toHaveAttribute('aria-busy', 'true');
 
-    await user.click(confirmButton());
+    await click(confirmButton());
     await closed();
     expect(onConfirm).toHaveBeenCalledTimes(2);
   });
 
   it('shows the localized copy for the code a refusal carries', async () => {
-    const { user, open } = await renderAccount(
+    const { open } = await renderAccount(
       { onConfirm: () => Promise.reject(clerkApiError('action_blocked', 'Raw server sentence.')) },
       { localization: { overrides: { 'errors.action_blocked': 'Acción bloqueada.' } } },
     );
     await open();
 
-    await user.click(confirmButton());
+    await click(confirmButton());
 
-    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Acción bloqueada.'));
+    await waitFor(() => expect(query.alert()).toHaveTextContent('Acción bloqueada.'));
   });
 
   it('shows the fallback for an error Clerk cannot describe', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
-    const { user, open } = await renderAccount({
+    const { open } = await renderAccount({
       onConfirm: () => Promise.reject(new TypeError('Cannot read properties of undefined')),
       errorFallback: 'Unable to remove this account.',
     });
     await open();
 
-    await user.click(confirmButton());
+    await click(confirmButton());
 
-    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Unable to remove this account.'));
+    await waitFor(() => expect(query.alert()).toHaveTextContent('Unable to remove this account.'));
   });
 
   it('shows the generic error when no fallback is given', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
-    const { user, open } = await renderAccount({ onConfirm: () => Promise.reject(new Error('internal')) });
+    const { open } = await renderAccount({ onConfirm: () => Promise.reject(new Error('internal')) });
     await open();
 
-    await user.click(confirmButton());
+    await click(confirmButton());
 
-    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Something went wrong. Please try again.'));
+    await waitFor(() => expect(query.alert()).toHaveTextContent('Something went wrong. Please try again.'));
   });
 
   it('starts the next open clean after a failure', async () => {
-    const { user, open, closed } = await renderAccount({
+    const { open, closed } = await renderAccount({
       onConfirm: () => Promise.reject(clerkApiError('action_blocked', 'nope')),
     });
     await open();
-    await user.click(confirmButton());
-    await waitFor(() => expect(screen.getByRole('alert')).not.toBeEmptyDOMElement());
+    await click(confirmButton());
+    await waitFor(() => expect(query.alert()).not.toBeEmptyDOMElement());
 
-    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+    await click(query.button('Cancel'));
     await closed();
     await open();
 
-    expect(screen.getByRole('alert').textContent).toBe('');
+    expect(query.alert().textContent).toBe('');
   });
 });
 
@@ -234,7 +230,7 @@ describe('Confirmation shared by rows', () => {
       { id: 'mem_1', name: 'Preston' },
       { id: 'mem_2', name: 'Jane' },
     ];
-    const onConfirm = vi.fn((_: Member) => Promise.resolve());
+    const onConfirm = vi.fn<(member: Member) => Promise<void>>(() => Promise.resolve());
     serveFapi({ client: fapiClient([session]) });
     await renderWithClerk(
       <Host<Member> options={{ onConfirm }}>
@@ -267,27 +263,26 @@ describe('Confirmation shared by rows', () => {
         )}
       </Host>,
     );
-    const user = userEvent.setup();
-    expect(screen.queryByRole('alertdialog')).toBeNull();
+    expect(query.alertdialog.maybe()).toBeNull();
 
-    const firstTrigger = screen.getByRole('button', { name: 'Actions for Preston' });
-    await openMenu(user, firstTrigger);
-    await user.click(screen.getByRole('menuitem', { name: 'Remove' }));
-    expect(await screen.findByRole('alertdialog')).toHaveAccessibleName('Remove Preston?');
-    await user.click(screen.getByRole('button', { name: 'Cancel' }));
-    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+    const firstTrigger = query.button('Actions for Preston');
+    await click(firstTrigger);
+    await click(query.menuitem('Remove'));
+    expect(await query.alertdialog.wait()).toHaveAccessibleName('Remove Preston?');
+    await click(query.button('Cancel'));
+    await waitFor(() => expect(query.alertdialog.maybe()).toBeNull());
     await waitFor(() => expect(firstTrigger).toHaveFocus());
 
-    const secondTrigger = screen.getByRole('button', { name: 'Actions for Jane' });
-    await openMenu(user, secondTrigger);
-    await user.click(screen.getByRole('menuitem', { name: 'Remove' }));
-    const dialog = await screen.findByRole('alertdialog');
+    const secondTrigger = query.button('Actions for Jane');
+    await click(secondTrigger);
+    await click(query.menuitem('Remove'));
+    const dialog = await query.alertdialog.wait();
     expect(dialog).toHaveAccessibleName('Remove Jane?');
     expect(dialog).toHaveAccessibleDescription('Jane will be removed from the organization.');
-    expect(screen.getByText('Jane').tagName).toBe('STRONG');
-    await user.click(screen.getByRole('button', { name: 'Remove member' }));
+    expect(query.text('Jane').tagName).toBe('STRONG');
+    await click(query.button('Remove member'));
     expect(onConfirm).toHaveBeenCalledExactlyOnceWith(members[1]);
-    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+    await waitFor(() => expect(query.alertdialog.maybe()).toBeNull());
     expect(secondTrigger).toHaveFocus();
   });
 });
@@ -336,12 +331,11 @@ const passwordVerification = {
 
 async function renderReverified(props: Parameters<typeof ReverifiedHost>[0]) {
   await renderWithClerk(<ReverifiedHost {...props} />);
-  return { user: userEvent.setup() };
 }
 
-async function confirmIntoVerification(user: User) {
-  await openDialog(user, screen.getByRole('button', { name: 'Remove Google' }), { role: 'alertdialog', name: TITLE });
-  await user.click(confirmButton());
+async function confirmIntoVerification() {
+  await openDialog(query.button('Remove Google'), { role: 'alertdialog', name: TITLE });
+  await click(confirmButton());
 }
 
 async function untilConfirmStepIsGone() {
@@ -374,18 +368,18 @@ const interruptedOnce = () => vi.fn().mockResolvedValueOnce(reverificationError(
 describe('Confirmation with reverification', () => {
   it('keeps the confirm step pending while the challenge starts, then swaps in the factor card', async () => {
     serveFapi(passwordVerification);
-    const { user } = await renderReverified({ action: interruptedOnce() });
+    await renderReverified({ action: interruptedOnce() });
     const start = holdRequests('post', VERIFY);
 
-    await confirmIntoVerification(user);
+    await confirmIntoVerification();
 
     expect(screen.getByText(TITLE)).toBeVisible();
     expect(confirmButton()).toHaveAttribute('aria-busy', 'true');
-    expect(screen.queryByLabelText('Password')).toBeNull();
+    expect(query.labeled.maybe('Password')).toBeNull();
 
     start.release();
-    expect(await screen.findByLabelText('Password')).toBeVisible();
-    expect(screen.getAllByRole('alertdialog')).toHaveLength(1);
+    expect(await query.labeled.wait('Password')).toBeVisible();
+    expect(query.alertdialog.all()).toHaveLength(1);
     await untilConfirmStepIsGone();
   });
 
@@ -393,21 +387,21 @@ describe('Confirmation with reverification', () => {
     serveFapi({ client: fapiClient([session]) });
     const cleanupDone = deferred<void>();
     const cleanup = vi.fn(() => cleanupDone.promise);
-    const { user } = await renderReverified({ action: interruptedOnce(), cleanup });
+    await renderReverified({ action: interruptedOnce(), cleanup });
     holdRequests('post', VERIFY).fail('some_new_error', 'Nope');
 
-    await confirmIntoVerification(user);
+    await confirmIntoVerification();
 
-    expect(await screen.findByText('Something went wrong')).toBeVisible();
+    expect(await query.text.wait('Something went wrong')).toBeVisible();
     await untilConfirmStepIsGone();
     const stopWatching = watchForConfirmStep();
-    const buttons = screen.getAllByRole('button', { name: 'Close' });
-    await user.click(buttons[buttons.length - 1]);
+    const buttons = query.button.all('Close');
+    await click(buttons[buttons.length - 1]);
     await waitFor(() => expect(cleanup).toHaveBeenCalledOnce());
     cleanupDone.resolve();
-    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+    await waitFor(() => expect(query.alertdialog.maybe()).toBeNull());
     expect(stopWatching()).toEqual([]);
-    expect(screen.getByLabelText('Outcome')).toHaveTextContent('closed');
+    expect(query.labeled('Outcome')).toHaveTextContent('closed');
   });
 
   for (const cleansUpLater of [false, true]) {
@@ -418,18 +412,18 @@ describe('Confirmation with reverification', () => {
         cleanupDone.resolve();
       }
       const cleanup = vi.fn(() => cleanupDone.promise);
-      const { user } = await renderReverified({ action: interruptedOnce(), cleanup });
-      await confirmIntoVerification(user);
+      await renderReverified({ action: interruptedOnce(), cleanup });
+      await confirmIntoVerification();
 
-      expect(await screen.findByLabelText('Password')).toBeVisible();
+      expect(await query.labeled.wait('Password')).toBeVisible();
       await untilConfirmStepIsGone();
       const stopWatching = watchForConfirmStep();
-      await user.click(screen.getAllByRole('button', { name: 'Close' })[0]);
+      await click(query.button.all('Close')[0]);
       await waitFor(() => expect(cleanup).toHaveBeenCalledOnce());
       cleanupDone.resolve();
-      await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+      await waitFor(() => expect(query.alertdialog.maybe()).toBeNull());
       expect(stopWatching()).toEqual([]);
-      expect(screen.getByLabelText('Outcome')).toHaveTextContent('closed');
+      expect(query.labeled('Outcome')).toHaveTextContent('closed');
     });
   }
 
@@ -441,18 +435,18 @@ describe('Confirmation with reverification', () => {
         retry.resolve({ done: true });
       }
       const action = vi.fn().mockResolvedValueOnce(reverificationError()).mockReturnValueOnce(retry.promise);
-      const { user } = await renderReverified({ action });
-      await confirmIntoVerification(user);
+      await renderReverified({ action });
+      await confirmIntoVerification();
 
-      const field = await screen.findByLabelText('Password');
+      const field = await query.labeled.wait('Password');
       await untilConfirmStepIsGone();
       const stopWatching = watchForConfirmStep();
-      await user.type(field, 'hunter2{Enter}');
+      await type('hunter2\n', field);
       await waitFor(() => expect(action).toHaveBeenCalledTimes(2));
       retry.resolve({ done: true });
-      await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+      await waitFor(() => expect(query.alertdialog.maybe()).toBeNull());
       expect(stopWatching()).toEqual([]);
-      expect(screen.getByLabelText('Outcome')).toHaveTextContent('closed');
+      expect(query.labeled('Outcome')).toHaveTextContent('closed');
     });
   }
 
@@ -460,20 +454,20 @@ describe('Confirmation with reverification', () => {
     const retry = deferred<{ done: true }>();
     const action = vi.fn().mockResolvedValueOnce(reverificationError()).mockReturnValueOnce(retry.promise);
     serveFapi(passwordVerification);
-    const { user } = await renderReverified({ action });
-    await confirmIntoVerification(user);
-    const field = await screen.findByLabelText('Password');
+    await renderReverified({ action });
+    await confirmIntoVerification();
+    const field = await query.labeled.wait('Password');
 
-    await user.type(field, 'hunter2{Enter}');
+    await type('hunter2\n', field);
     await waitFor(() => expect(action).toHaveBeenCalledTimes(2));
-    expect(screen.queryByRole('button', { name: 'Close' })).toBeNull();
-    await user.keyboard('{Escape}');
-    await user.click(document.body);
-    expect(screen.getByRole('alertdialog')).toBeInTheDocument();
-    expect(screen.getByLabelText('Outcome')).toHaveTextContent('open');
+    expect(query.button.maybe('Close')).toBeNull();
+    await press.Escape();
+    await click(document.body);
+    expect(query.alertdialog()).toBeInTheDocument();
+    expect(query.labeled('Outcome')).toHaveTextContent('open');
 
     retry.resolve({ done: true });
-    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+    await waitFor(() => expect(query.alertdialog.maybe()).toBeNull());
   });
 
   it('does not show the previous attempt again when the host starts the next run after a delay', async () => {
@@ -485,19 +479,19 @@ describe('Confirmation with reverification', () => {
     serveFapi(passwordVerification);
     const secondRun = deferred<void>();
     const beforeRun = vi.fn().mockResolvedValueOnce(undefined).mockReturnValueOnce(secondRun.promise);
-    const { user } = await renderReverified({ action, beforeRun });
-    await confirmIntoVerification(user);
-    expect(await screen.findByLabelText('Password')).toBeVisible();
-    await user.click(screen.getAllByRole('button', { name: 'Close' })[0]);
-    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+    await renderReverified({ action, beforeRun });
+    await confirmIntoVerification();
+    expect(await query.labeled.wait('Password')).toBeVisible();
+    await click(query.button.all('Close')[0]);
+    await waitFor(() => expect(query.alertdialog.maybe()).toBeNull());
 
-    await openDialog(user, screen.getByRole('button', { name: 'Remove Google' }), { role: 'alertdialog', name: TITLE });
+    await openDialog(query.button('Remove Google'), { role: 'alertdialog', name: TITLE });
     const stopWatching = watchForConfirmStep();
-    await user.click(confirmButton());
+    await click(confirmButton());
     await waitFor(() => expect(beforeRun).toHaveBeenCalledTimes(2));
-    expect(screen.queryByLabelText('Password')).toBeNull();
+    expect(query.labeled.maybe('Password')).toBeNull();
     secondRun.resolve();
-    expect(await screen.findByLabelText('Password')).toBeVisible();
+    expect(await query.labeled.wait('Password')).toBeVisible();
     expect(stopWatching()).toEqual([]);
   });
 });

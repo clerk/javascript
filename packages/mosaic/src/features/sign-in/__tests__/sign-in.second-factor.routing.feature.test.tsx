@@ -6,6 +6,7 @@ import { holdRequests } from '../../../__tests__/feature/fake-fapi';
 import type { FakeSignInUser } from '../../../__tests__/feature/fake-fapi/sign-in';
 import { fapiClient } from '../../../__tests__/feature/fapi';
 import { renderWithClerk } from '../../../__tests__/feature/render';
+import { click } from '../../../__tests__/testing';
 import { SignIn, type SignInProps } from '../sign-in';
 import {
   ACTIVATION,
@@ -35,9 +36,9 @@ async function passwordFor(user: FakeSignInUser) {
     { signIn: { users: { [EMAIL]: { password: PASSWORD, ...user } } } },
     PATH_ROUTING,
   );
-  await submitIdentifier(rendered.user);
+  await submitIdentifier();
   await passwordHeading();
-  await submitPassword(rendered.user);
+  await submitPassword();
   return rendered;
 }
 
@@ -52,12 +53,12 @@ async function reload(unmount: () => void, url?: string) {
 
 describe('the second factor in path routing', () => {
   it('shows the second factor at /sign-in/factor-two and keeps it there until the session is active', async () => {
-    const { user, navigate } = await passwordFor({ secondFactors: ['totp'] });
+    const { navigate } = await passwordFor({ secondFactors: ['totp'] });
     await totpHeading();
     expect(window.location.pathname).toBe('/sign-in/factor-two');
 
     const activation = holdRequests('post', ACTIVATION);
-    await enterSecondFactorCode(user);
+    await enterSecondFactorCode();
     await waitFor(() => expect(activation.requests).toHaveLength(1));
     expect(screen.getByRole('heading', { name: 'Two-step verification' })).toBeInTheDocument();
     expect(window.location.pathname).toBe('/sign-in/factor-two');
@@ -83,11 +84,11 @@ describe('the second factor in path routing', () => {
 
   it('sends the first email address a new code after a reload on the second, since FAPI names only the strategy, and signs in with it', async () => {
     const workEmail = 'ada.work@example.com';
-    const { user, fapi, unmount } = await passwordFor({ secondFactors: ['email_code'], emails: [EMAIL, workEmail] });
+    const { fapi, unmount } = await passwordFor({ secondFactors: ['email_code'], emails: [EMAIL, workEmail] });
     await emailCodeHeading();
     await codeSent();
-    await user.click(screen.getByRole('button', { name: 'Use another method' }));
-    await user.click(await screen.findByRole('button', { name: `Email code to ${workEmail}` }));
+    await click(screen.getByRole('button', { name: 'Use another method' }));
+    await click(await screen.findByRole('button', { name: `Email code to ${workEmail}` }));
     await waitFor(() => expect(fapi.signIn.secondFactorPreparations).toHaveLength(2));
 
     const { navigate } = await reload(unmount);
@@ -103,16 +104,16 @@ describe('the second factor in path routing', () => {
     );
 
     await codeSent();
-    await enterSecondFactorCode(user);
+    await enterSecondFactorCode();
 
     await waitFor(() => expect(navigate).toHaveBeenCalledWith('/'));
   });
 
   it('returns to the starting method after a reload on a method the user switched to', async () => {
-    const { user, unmount } = await passwordFor({ secondFactors: ['totp', 'backup_code'] });
+    const { unmount } = await passwordFor({ secondFactors: ['totp', 'backup_code'] });
     await totpHeading();
-    await user.click(screen.getByRole('button', { name: 'Use another method' }));
-    await user.click(await screen.findByRole('button', { name: 'Use a backup code' }));
+    await click(screen.getByRole('button', { name: 'Use another method' }));
+    await click(await screen.findByRole('button', { name: 'Use a backup code' }));
     await screen.findByRole('heading', { name: 'Enter a backup code' });
     expect(window.location.pathname).toBe('/sign-in/factor-two');
 
@@ -123,10 +124,10 @@ describe('the second factor in path routing', () => {
   });
 
   it('goes to /sign-in from Back, and shows the second factor again when the visitor returns to it', async () => {
-    const { user, unmount } = await passwordFor({ secondFactors: ['totp'] });
+    const { unmount } = await passwordFor({ secondFactors: ['totp'] });
     await totpHeading();
 
-    await user.click(screen.getByRole('button', { name: 'Back' }));
+    await click(screen.getByRole('button', { name: 'Back' }));
     expect(await startHeading()).toBeInTheDocument();
     await waitFor(() => expect(window.location.pathname).toBe('/sign-in'));
 
@@ -185,13 +186,13 @@ describe('mounting again on a finished sign-in, as a Next page does while the se
     ['/sign-in/factor-two', { secondFactors: ['totp'] }],
     ['/sign-in/client-trust', NEW_DEVICE],
   ] as const)('keeps %s, shows loading and does not navigate a second time', async (url, secondFactor) => {
-    const { user, navigate, unmount } = await passwordFor(secondFactor);
+    const { navigate, unmount } = await passwordFor(secondFactor);
     await waitFor(() => expect(window.location.pathname).toBe(url));
     await screen.findByRole('textbox', { name: 'Verification code' });
     if (secondFactor.secondFactors[0] !== 'totp') {
       await codeSent();
     }
-    await enterSecondFactorCode(user);
+    await enterSecondFactorCode();
     await waitFor(() => expect(navigate).toHaveBeenCalledWith('/'));
 
     unmount();
@@ -217,8 +218,8 @@ describe.each(['/sign-in/factor-two', '/sign-in/client-trust'])('opening %s with
 
   it('replaces it with start while the sign-in still needs its first factor', async () => {
     visit('/sign-in');
-    const { user, unmount } = await renderSignIn({}, PATH_ROUTING);
-    await submitIdentifier(user);
+    const { unmount } = await renderSignIn({}, PATH_ROUTING);
+    await submitIdentifier();
     await passwordHeading();
 
     await reload(unmount, url);

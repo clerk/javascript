@@ -1,5 +1,4 @@
 import { act, screen, waitFor, within } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -22,8 +21,8 @@ import {
   fapiUser,
 } from '../../../../__tests__/feature/fapi';
 import { animatedPngFile, imageFile, saveCrop } from '../../../../__tests__/feature/image';
-import { openMenu } from '../../../../__tests__/feature/menu';
 import { renderWithClerk } from '../../../../__tests__/feature/render';
+import { clear, click, press, query, type, upload } from '../../../../__tests__/testing';
 import { UserProfileProfileSection } from '../user-profile-profile-section';
 
 function signedIn(environment = fapiEnvironment()): FakeFapiSeed {
@@ -39,7 +38,7 @@ function signedIn(environment = fapiEnvironment()): FakeFapiSeed {
 async function renderSection(seed: FakeFapiSeed = signedIn()) {
   const fapi = serveFapi(seed);
   const view = await renderWithClerk(<UserProfileProfileSection />);
-  return { ...view, fapi, actor: userEvent.setup() };
+  return { ...view, fapi };
 }
 
 function fileInput(container: Element): HTMLInputElement {
@@ -60,7 +59,7 @@ function withUsername(username: string | null, attribute: FapiAttributeOverrides
   };
 }
 
-const profile = () => screen.getByRole('group', { name: 'Profile' });
+const profile = () => query.group('Profile');
 
 function failsWith(path: string, error: Record<string, unknown>, status: number) {
   worker.use(http.post(fapiUrl(path), () => HttpResponse.json({ errors: [error] }, { status })));
@@ -70,26 +69,26 @@ describe('the user profile profile section', () => {
   it('names the section and shows the full name', async () => {
     await renderSection();
 
-    expect(within(screen.getByRole('group', { name: 'Profile' })).getByText('Alice Smith')).toBeInTheDocument();
+    expect(within(query.group('Profile')).getByText('Alice Smith')).toBeInTheDocument();
   });
 
   it('saves an edited name and closes the dialog', async () => {
-    const { actor } = await renderSection();
+    await renderSection();
 
-    await actor.click(screen.getByRole('button', { name: 'Edit name' }));
-    const dialog = screen.getByRole('dialog', { name: 'Edit name' });
-    await actor.clear(within(dialog).getByLabelText('First name'));
-    await actor.type(within(dialog).getByLabelText('First name'), 'Alicia');
-    await actor.clear(within(dialog).getByLabelText('Last name'));
-    await actor.type(within(dialog).getByLabelText('Last name'), 'Jones');
-    await actor.click(within(dialog).getByRole('button', { name: 'Save changes' }));
+    await click(query.button('Edit name'));
+    const dialog = query.dialog('Edit name');
+    await clear(within(dialog).getByLabelText('First name'));
+    await type('Alicia', within(dialog).getByLabelText('First name'));
+    await clear(within(dialog).getByLabelText('Last name'));
+    await type('Jones', within(dialog).getByLabelText('Last name'));
+    await click(within(dialog).getByRole('button', { name: 'Save changes' }));
 
-    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
-    expect(screen.getByText('Alicia Jones')).toBeInTheDocument();
+    await waitFor(() => expect(query.dialog.maybe()).toBeNull());
+    expect(query.text('Alicia Jones')).toBeInTheDocument();
   });
 
   it('puts a last name the server rejects on the last name field', async () => {
-    const { actor } = await renderSection();
+    await renderSection();
     failsWith(
       '/v1/me',
       {
@@ -101,10 +100,10 @@ describe('the user profile profile section', () => {
       422,
     );
 
-    await actor.click(screen.getByRole('button', { name: 'Edit name' }));
-    const dialog = screen.getByRole('dialog', { name: 'Edit name' });
-    await actor.type(within(dialog).getByLabelText('Last name'), '!');
-    await actor.click(within(dialog).getByRole('button', { name: 'Save changes' }));
+    await click(query.button('Edit name'));
+    const dialog = query.dialog('Edit name');
+    await type('!', within(dialog).getByLabelText('Last name'));
+    await click(within(dialog).getByRole('button', { name: 'Save changes' }));
 
     const lastName = within(dialog).getByLabelText('Last name');
     await waitFor(() => expect(lastName).toHaveAccessibleDescription('Last name contains invalid characters.'));
@@ -113,19 +112,19 @@ describe('the user profile profile section', () => {
   });
 
   it('keeps Save disabled while a required half of the name is empty', async () => {
-    const { actor } = await renderSection(
+    await renderSection(
       signedIn(fapiEnvironment({ attributes: { first_name: { required: true }, last_name: { required: true } } })),
     );
 
-    await actor.click(screen.getByRole('button', { name: 'Edit name' }));
-    const dialog = screen.getByRole('dialog', { name: 'Edit name' });
+    await click(query.button('Edit name'));
+    const dialog = query.dialog('Edit name');
     const save = within(dialog).getByRole('button', { name: 'Save changes' });
-    await actor.clear(within(dialog).getByLabelText(/^First name/));
+    await clear(within(dialog).getByLabelText(/^First name/));
     expect(save).toHaveAttribute('aria-disabled', 'true');
-    await actor.type(within(dialog).getByLabelText(/^First name/), 'Alicia');
-    await actor.clear(within(dialog).getByLabelText(/^Last name/));
+    await type('Alicia', within(dialog).getByLabelText(/^First name/));
+    await clear(within(dialog).getByLabelText(/^Last name/));
     expect(save).toHaveAttribute('aria-disabled', 'true');
-    await actor.type(within(dialog).getByLabelText(/^Last name/), 'Jones');
+    await type('Jones', within(dialog).getByLabelText(/^Last name/));
     expect(save).not.toHaveAttribute('aria-disabled', 'true');
   });
 
@@ -134,36 +133,36 @@ describe('the user profile profile section', () => {
       signedIn(fapiEnvironment({ attributes: { first_name: { enabled: false }, last_name: { enabled: false } } })),
     );
 
-    expect(screen.getByRole('group', { name: 'Profile' })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Edit name' })).not.toBeInTheDocument();
+    expect(query.group('Profile')).toBeInTheDocument();
+    expect(query.button.maybe('Edit name')).toBeNull();
   });
 
   it('uploads a picked picture and then offers to change or remove it', async () => {
-    const { actor, container } = await renderSection();
+    const { container } = await renderSection();
 
-    expect(screen.queryByRole('button', { name: 'Manage profile picture' })).not.toBeInTheDocument();
-    await actor.upload(fileInput(container), await imageFile('me.png'));
-    await saveCrop(actor, 'Adjust profile picture');
+    expect(query.button.maybe('Manage profile picture')).toBeNull();
+    await upload(fileInput(container), await imageFile('me.png'));
+    await saveCrop('Adjust profile picture');
 
-    await openMenu(actor, await screen.findByRole('button', { name: 'Manage profile picture' }));
-    expect(screen.getByRole('menuitem', { name: 'Remove avatar' })).toBeInTheDocument();
-    expect(screen.getByRole('menuitem', { name: 'Change avatar' }).querySelector('svg')).toBeNull();
-    expect(screen.getByRole('menuitem', { name: 'Remove avatar' }).querySelector('svg')).toBeNull();
-    expect(screen.getByRole('menuitem', { name: 'Remove avatar' })).toHaveAttribute('data-color', 'negative');
+    await click(await query.button.wait('Manage profile picture'));
+    expect(query.menuitem('Remove avatar')).toBeInTheDocument();
+    expect(query.menuitem('Change avatar').querySelector('svg')).toBeNull();
+    expect(query.menuitem('Remove avatar').querySelector('svg')).toBeNull();
+    expect(query.menuitem('Remove avatar')).toHaveAttribute('data-color', 'negative');
   });
 
   it('crops a picked picture to a square before uploading it', async () => {
-    const { actor, container } = await renderSection();
-    const upload = holdRequests('post', '/v1/me/profile_image');
+    const { container } = await renderSection();
+    const uploadRequest = holdRequests('post', '/v1/me/profile_image');
 
-    await actor.upload(fileInput(container), await imageFile('me.jpg', { type: 'image/jpeg' }));
-    await screen.findByRole('dialog', { name: 'Adjust profile picture' });
-    expect(upload.requests).toHaveLength(0);
+    await upload(fileInput(container), await imageFile('me.jpg', { type: 'image/jpeg' }));
+    await query.dialog.wait('Adjust profile picture');
+    expect(uploadRequest.requests).toHaveLength(0);
 
-    await saveCrop(actor, 'Adjust profile picture');
-    await waitFor(() => expect(upload.requests).toHaveLength(1));
-    const sent = (await upload.requests[0].formData()).get('file');
-    upload.release();
+    await saveCrop('Adjust profile picture');
+    await waitFor(() => expect(uploadRequest.requests).toHaveLength(1));
+    const sent = (await uploadRequest.requests[0].formData()).get('file');
+    uploadRequest.release();
 
     if (!(sent instanceof File)) {
       throw new Error('expected an uploaded file');
@@ -174,30 +173,33 @@ describe('the user profile profile section', () => {
   });
 
   it('keeps a picked WebP a WebP', async () => {
-    const { actor, container } = await renderSection();
-    const upload = holdRequests('post', '/v1/me/profile_image');
+    const { container } = await renderSection();
+    const uploadRequest = holdRequests('post', '/v1/me/profile_image');
 
-    await actor.upload(fileInput(container), await imageFile('me.webp', { type: 'image/webp' }));
-    await saveCrop(actor, 'Adjust profile picture');
+    await upload(fileInput(container), await imageFile('me.webp', { type: 'image/webp' }));
+    await saveCrop('Adjust profile picture');
 
-    await waitFor(() => expect(upload.requests).toHaveLength(1));
-    expect((await upload.requests[0].formData()).get('file')).toMatchObject({ name: 'me.webp', type: 'image/webp' });
-    upload.release();
+    await waitFor(() => expect(uploadRequest.requests).toHaveLength(1));
+    expect((await uploadRequest.requests[0].formData()).get('file')).toMatchObject({
+      name: 'me.webp',
+      type: 'image/webp',
+    });
+    uploadRequest.release();
   });
 
   it('says a picture is too large when its crop cannot be saved under the limit, and uploads nothing', async () => {
-    const { actor, container } = await renderSection();
-    const upload = holdRequests('post', '/v1/me/profile_image');
+    const { container } = await renderSection();
+    const uploadRequest = holdRequests('post', '/v1/me/profile_image');
     const toBlob = vi
       .spyOn(HTMLCanvasElement.prototype, 'toBlob')
       .mockImplementation(callback =>
         callback(new Blob([new Uint8Array(10 * 1000 * 1000 + 1)], { type: 'image/png' })),
       );
 
-    await actor.upload(fileInput(container), await imageFile('me.png'));
-    const dialog = await screen.findByRole('dialog', { name: 'Adjust profile picture' });
+    await upload(fileInput(container), await imageFile('me.png'));
+    const dialog = await query.dialog.wait('Adjust profile picture');
     await waitFor(() => expect(within(dialog).getByRole('slider', { name: 'Zoom' })).toBeEnabled());
-    await actor.click(within(dialog).getByRole('button', { name: 'Save' }));
+    await click(within(dialog).getByRole('button', { name: 'Save' }));
 
     await waitFor(() =>
       expect(within(dialog).getByRole('alert')).toHaveTextContent(
@@ -205,27 +207,27 @@ describe('the user profile profile section', () => {
       ),
     );
     expect(toBlob).toHaveBeenCalledTimes(3);
-    expect(upload.requests).toHaveLength(0);
-    upload.release();
+    expect(uploadRequest.requests).toHaveLength(0);
+    uploadRequest.release();
   });
 
   it('uploads nothing when the crop is cancelled', async () => {
-    const { actor, container } = await renderSection();
-    const upload = holdRequests('post', '/v1/me/profile_image');
+    const { container } = await renderSection();
+    const uploadRequest = holdRequests('post', '/v1/me/profile_image');
 
-    await actor.upload(fileInput(container), await imageFile('me.png'));
-    const dialog = await screen.findByRole('dialog', { name: 'Adjust profile picture' });
-    await actor.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+    await upload(fileInput(container), await imageFile('me.png'));
+    const dialog = await query.dialog.wait('Adjust profile picture');
+    await click(within(dialog).getByRole('button', { name: 'Cancel' }));
 
     await waitFor(() => expect(dialog).not.toBeInTheDocument());
-    expect(upload.requests).toHaveLength(0);
-    expect(screen.queryByRole('button', { name: 'Manage profile picture' })).not.toBeInTheDocument();
-    upload.release();
+    expect(uploadRequest.requests).toHaveLength(0);
+    expect(query.button.maybe('Manage profile picture')).toBeNull();
+    uploadRequest.release();
   });
 
   it('keeps the crop open until a pending save finishes', async () => {
-    const { actor, container } = await renderSection();
-    const upload = holdRequests('post', '/v1/me/profile_image');
+    const { container } = await renderSection();
+    const uploadRequest = holdRequests('post', '/v1/me/profile_image');
     const encodes: Array<() => void> = [];
     const toBlob = HTMLCanvasElement.prototype.toBlob;
     vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation(function (
@@ -235,69 +237,75 @@ describe('the user profile profile section', () => {
       encodes.push(() => toBlob.apply(this, args));
     });
 
-    await actor.upload(fileInput(container), await imageFile('me.png'));
-    const dialog = await screen.findByRole('dialog', { name: 'Adjust profile picture' });
+    await upload(fileInput(container), await imageFile('me.png'));
+    const dialog = await query.dialog.wait('Adjust profile picture');
     await waitFor(() => expect(within(dialog).getByRole('slider', { name: 'Zoom' })).toBeEnabled());
-    await actor.click(within(dialog).getByRole('button', { name: 'Save' }));
+    await click(within(dialog).getByRole('button', { name: 'Save' }));
     await waitFor(() => expect(encodes).toHaveLength(1));
 
     expect(within(dialog).getByRole('button', { name: 'Cancel' })).toBeDisabled();
-    await actor.keyboard('{Escape}');
+    await press.Escape();
     expect(dialog).toBeInTheDocument();
-    expect(upload.requests).toHaveLength(0);
+    expect(uploadRequest.requests).toHaveLength(0);
 
     encodes[0]();
     await waitFor(() => expect(dialog).not.toBeInTheDocument());
-    await waitFor(() => expect(upload.requests).toHaveLength(1));
-    upload.release();
+    await waitFor(() => expect(uploadRequest.requests).toHaveLength(1));
+    uploadRequest.release();
   });
 
   it('shows why a crop failed, and clears it for the next pick', async () => {
-    const { actor, container } = await renderSection();
+    const { container } = await renderSection();
     vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementationOnce(callback => callback(null));
 
-    await actor.upload(fileInput(container), await imageFile('me.png'));
-    const dialog = await screen.findByRole('dialog', { name: 'Adjust profile picture' });
+    await upload(fileInput(container), await imageFile('me.png'));
+    const dialog = await query.dialog.wait('Adjust profile picture');
     await waitFor(() => expect(within(dialog).getByRole('slider', { name: 'Zoom' })).toBeEnabled());
-    await actor.click(within(dialog).getByRole('button', { name: 'Save' }));
+    await click(within(dialog).getByRole('button', { name: 'Save' }));
     await waitFor(() => expect(within(dialog).getByRole('alert')).toHaveAttribute('data-open'));
 
-    await actor.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+    await click(within(dialog).getByRole('button', { name: 'Cancel' }));
     await waitFor(() => expect(dialog).not.toBeInTheDocument());
-    await actor.upload(fileInput(container), await imageFile('me.png'));
-    const next = await screen.findByRole('dialog', { name: 'Adjust profile picture' });
+    await upload(fileInput(container), await imageFile('me.png'));
+    const next = await query.dialog.wait('Adjust profile picture');
     expect(within(next).getByRole('alert')).not.toHaveAttribute('data-open');
     expect(within(next).getByRole('alert').textContent).toBe('');
   });
 
   it('uploads a GIF as picked, without cropping it', async () => {
-    const { actor, container } = await renderSection();
-    const upload = holdRequests('post', '/v1/me/profile_image');
+    const { container } = await renderSection();
+    const uploadRequest = holdRequests('post', '/v1/me/profile_image');
     const gif = new File(['x'], 'me.gif', { type: 'image/gif' });
 
-    await actor.upload(fileInput(container), gif);
+    await upload(fileInput(container), gif);
 
-    await waitFor(() => expect(upload.requests).toHaveLength(1));
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-    expect((await upload.requests[0].formData()).get('file')).toMatchObject({ name: 'me.gif', type: 'image/gif' });
-    upload.release();
+    await waitFor(() => expect(uploadRequest.requests).toHaveLength(1));
+    expect(query.dialog.maybe()).toBeNull();
+    expect((await uploadRequest.requests[0].formData()).get('file')).toMatchObject({
+      name: 'me.gif',
+      type: 'image/gif',
+    });
+    uploadRequest.release();
   });
 
   it('uploads an animated PNG as picked, without cropping it', async () => {
-    const { actor, container } = await renderSection();
-    const upload = holdRequests('post', '/v1/me/profile_image');
+    const { container } = await renderSection();
+    const uploadRequest = holdRequests('post', '/v1/me/profile_image');
 
-    await actor.upload(fileInput(container), await animatedPngFile('me.png'));
+    await upload(fileInput(container), await animatedPngFile('me.png'));
 
-    await waitFor(() => expect(upload.requests).toHaveLength(1));
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-    expect((await upload.requests[0].formData()).get('file')).toMatchObject({ name: 'me.png', type: 'image/png' });
-    upload.release();
+    await waitFor(() => expect(uploadRequest.requests).toHaveLength(1));
+    expect(query.dialog.maybe()).toBeNull();
+    expect((await uploadRequest.requests[0].formData()).get('file')).toMatchObject({
+      name: 'me.png',
+      type: 'image/png',
+    });
+    uploadRequest.release();
   });
 
   it('marks the row while a file is dragged over it and crops the file dropped on it', async () => {
-    const { actor } = await renderSection();
-    const row = screen.getByText('Profile picture');
+    await renderSection();
+    const row = query.text('Profile picture');
     const file = await imageFile('me.png');
 
     dragFilesOver(row, file);
@@ -305,75 +313,75 @@ describe('the user profile profile section', () => {
 
     dropFiles(row, file);
     expect(row.closest('[data-dragging]')).toBeNull();
-    await saveCrop(actor, 'Adjust profile picture');
-    expect(await screen.findByRole('button', { name: 'Manage profile picture' })).toBeInTheDocument();
+    await saveCrop('Adjust profile picture');
+    expect(await query.button.wait('Manage profile picture')).toBeInTheDocument();
   });
 
   it('turns away a dropped file of the wrong type without uploading it', async () => {
     await renderSection();
-    const upload = holdRequests('post', '/v1/me/profile_image');
-    const row = screen.getByText('Profile picture');
+    const uploadRequest = holdRequests('post', '/v1/me/profile_image');
+    const row = query.text('Profile picture');
     const file = new File(['x'], 'notes.pdf', { type: 'application/pdf' });
 
     dragFilesOver(row, file);
     dropFiles(row, file);
 
-    expect(screen.getByRole('alert')).toBeInTheDocument();
-    expect(upload.requests).toHaveLength(0);
-    upload.release();
+    expect(query.alert()).toBeInTheDocument();
+    expect(uploadRequest.requests).toHaveLength(0);
+    uploadRequest.release();
   });
 
   it('says why an upload was refused', async () => {
-    const { actor, container } = await renderSection();
+    const { container } = await renderSection();
     failsWith('/v1/me/profile_image', { code: 'avatar_file_size_exceeded', message: 'Too large' }, 413);
 
-    await actor.upload(fileInput(container), await imageFile('me.png'));
-    await saveCrop(actor, 'Adjust profile picture');
+    await upload(fileInput(container), await imageFile('me.png'));
+    await saveCrop('Adjust profile picture');
 
     await waitFor(() =>
-      expect(screen.getByRole('alert')).toHaveTextContent(
+      expect(query.alert()).toHaveTextContent(
         'File size exceeds the maximum limit of 10MB. Please choose a smaller file.',
       ),
     );
   });
 
   it('turns away a file past the size the row advertises without uploading it', async () => {
-    const { actor, container } = await renderSection();
-    const upload = holdRequests('post', '/v1/me/profile_image');
+    const { container } = await renderSection();
+    const uploadRequest = holdRequests('post', '/v1/me/profile_image');
 
-    await actor.upload(fileInput(container), oversized());
+    await upload(fileInput(container), oversized());
 
-    expect(screen.getByRole('alert')).toHaveTextContent('File size exceeds the maximum limit of 10MB.');
-    expect(upload.requests).toHaveLength(0);
-    upload.release();
+    expect(query.alert()).toHaveTextContent('File size exceeds the maximum limit of 10MB.');
+    expect(uploadRequest.requests).toHaveLength(0);
+    uploadRequest.release();
   });
 
   it('clears the rejection once an acceptable file is picked', async () => {
-    const { actor, container } = await renderSection();
+    const { container } = await renderSection();
 
-    await actor.upload(fileInput(container), oversized());
-    expect(screen.getByRole('alert')).toBeInTheDocument();
+    await upload(fileInput(container), oversized());
+    expect(query.alert()).toBeInTheDocument();
 
-    await actor.upload(fileInput(container), await imageFile('me.png'));
-    await saveCrop(actor, 'Adjust profile picture');
-    await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument());
+    await upload(fileInput(container), await imageFile('me.png'));
+    await saveCrop('Adjust profile picture');
+    await waitFor(() => expect(query.alert.maybe()).toBeNull());
   });
 
   it('replaces a rejected pick with why removing the picture failed', async () => {
-    const { actor, container } = await renderSection();
-    await actor.upload(fileInput(container), await imageFile('me.png'));
-    await saveCrop(actor, 'Adjust profile picture');
-    await screen.findByRole('button', { name: 'Manage profile picture' });
+    const { container } = await renderSection();
+    await upload(fileInput(container), await imageFile('me.png'));
+    await saveCrop('Adjust profile picture');
+    await query.button.wait('Manage profile picture');
     await waitFor(() => expect(fileInput(container)).toBeEnabled());
 
-    await actor.upload(fileInput(container), oversized());
-    expect(screen.getByRole('alert')).toHaveTextContent('File size exceeds the maximum limit of 10MB.');
+    await upload(fileInput(container), oversized());
+    expect(query.alert()).toHaveTextContent('File size exceeds the maximum limit of 10MB.');
 
     failsWith('/v1/me/profile_image', { code: 'action_blocked', message: 'Blocked' }, 403);
-    await openMenu(actor, screen.getByRole('button', { name: 'Manage profile picture' }));
-    await actor.click(screen.getByRole('menuitem', { name: 'Remove avatar' }));
+    await click(query.button('Manage profile picture'));
+    await click(query.menuitem('Remove avatar'));
 
-    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent("This action couldn't be completed."));
+    await waitFor(() => expect(query.alert()).toHaveTextContent("This action couldn't be completed."));
   });
 
   it('hands the name to an active enterprise connection instead of offering to edit it', async () => {
@@ -395,8 +403,8 @@ describe('the user profile profile section', () => {
       client: fapiClient([fapiSession({ id: 'sess_1', user })]),
     });
 
-    expect(await screen.findByText('Managed by Acme Corp')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Edit name' })).not.toBeInTheDocument();
+    expect(await query.text.wait('Managed by Acme Corp')).toBeInTheDocument();
+    expect(query.button.maybe('Edit name')).toBeNull();
   });
 
   it('shows the newly active account and drops the draft the other one left open', async () => {
@@ -412,49 +420,49 @@ describe('the user profile profile section', () => {
       last_name: 'Jones',
       email_addresses: [fapiEmailAddress({ id: 'idn_bob' })],
     });
-    const { actor, clerk } = await renderSection({
+    const { clerk } = await renderSection({
       environment: fapiEnvironment(),
       client: fapiClient([fapiSession({ id: 'sess_1', user: alice }), fapiSession({ id: 'sess_2', user: bob })]),
     });
 
-    await actor.click(screen.getByRole('button', { name: 'Edit name' }));
-    const dialog = screen.getByRole('dialog', { name: 'Edit name' });
-    await actor.clear(within(dialog).getByLabelText('First name'));
-    await actor.type(within(dialog).getByLabelText('First name'), 'Alicia');
+    await click(query.button('Edit name'));
+    const dialog = query.dialog('Edit name');
+    await clear(within(dialog).getByLabelText('First name'));
+    await type('Alicia', within(dialog).getByLabelText('First name'));
 
     await act(() => clerk.setActive({ session: 'sess_2' }));
 
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-    expect(await screen.findByText('Bob Jones')).toBeInTheDocument();
-    expect(screen.queryByText(/Alic/)).not.toBeInTheDocument();
+    expect(query.dialog.maybe()).toBeNull();
+    expect(await query.text.wait('Bob Jones')).toBeInTheDocument();
+    expect(query.text.maybe(/Alic/)).toBeNull();
   });
 
   it('shows the username and saves an edited one', async () => {
-    const { actor } = await renderSection(withUsername('alicesmith'));
+    await renderSection(withUsername('alicesmith'));
     expect(profile()).toHaveTextContent('alicesmith');
 
-    await actor.click(within(profile()).getByRole('button', { name: 'Edit username' }));
-    const dialog = screen.getByRole('dialog', { name: 'Edit username' });
-    await actor.clear(within(dialog).getByLabelText('Username'));
-    await actor.type(within(dialog).getByLabelText('Username'), 'alicia');
-    await actor.click(within(dialog).getByRole('button', { name: 'Save changes' }));
+    await click(within(profile()).getByRole('button', { name: 'Edit username' }));
+    const dialog = query.dialog('Edit username');
+    await clear(within(dialog).getByLabelText('Username'));
+    await type('alicia', within(dialog).getByLabelText('Username'));
+    await click(within(dialog).getByRole('button', { name: 'Save changes' }));
 
-    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    await waitFor(() => expect(query.dialog.maybe()).toBeNull());
     expect(profile()).toHaveTextContent('alicia');
   });
 
   it('keeps Save disabled while a required username is empty', async () => {
-    const { actor } = await renderSection(withUsername('alicesmith', { required: true }));
+    await renderSection(withUsername('alicesmith', { required: true }));
 
-    await actor.click(within(profile()).getByRole('button', { name: 'Edit username' }));
-    const dialog = screen.getByRole('dialog', { name: 'Edit username' });
-    await actor.clear(within(dialog).getByLabelText(/^Username/));
+    await click(within(profile()).getByRole('button', { name: 'Edit username' }));
+    const dialog = query.dialog('Edit username');
+    await clear(within(dialog).getByLabelText(/^Username/));
 
     expect(within(dialog).getByRole('button', { name: 'Save changes' })).toHaveAttribute('aria-disabled', 'true');
   });
 
   it('tells the user the username length the instance allows', async () => {
-    const { actor } = await renderSection({
+    await renderSection({
       ...withUsername('alicesmith'),
       environment: fapiEnvironment({ user_settings: { username_settings: { min_length: 5, max_length: 20 } } }),
     });
@@ -464,10 +472,10 @@ describe('the user profile profile section', () => {
       422,
     );
 
-    await actor.click(within(profile()).getByRole('button', { name: 'Edit username' }));
-    const dialog = screen.getByRole('dialog', { name: 'Edit username' });
-    await actor.type(within(dialog).getByLabelText('Username'), '2');
-    await actor.click(within(dialog).getByRole('button', { name: 'Save changes' }));
+    await click(within(profile()).getByRole('button', { name: 'Edit username' }));
+    const dialog = query.dialog('Edit username');
+    await type('2', within(dialog).getByLabelText('Username'));
+    await click(within(dialog).getByRole('button', { name: 'Save changes' }));
 
     await waitFor(() =>
       expect(within(dialog).getByLabelText('Username')).toHaveAccessibleDescription(
@@ -483,7 +491,7 @@ describe('the user profile profile section', () => {
   });
 
   it('keeps the username dialog open on the error the server names it for', async () => {
-    const { actor } = await renderSection(withUsername('alicesmith'));
+    await renderSection(withUsername('alicesmith'));
     worker.use(
       http.post(fapiUrl('/v1/me'), () =>
         HttpResponse.json(
@@ -502,10 +510,10 @@ describe('the user profile profile section', () => {
       ),
     );
 
-    await actor.click(screen.getByRole('button', { name: 'Edit username' }));
-    const dialog = screen.getByRole('dialog', { name: 'Edit username' });
-    await actor.type(within(dialog).getByLabelText('Username'), '2');
-    await actor.click(within(dialog).getByRole('button', { name: 'Save changes' }));
+    await click(query.button('Edit username'));
+    const dialog = query.dialog('Edit username');
+    await type('2', within(dialog).getByLabelText('Username'));
+    await click(within(dialog).getByRole('button', { name: 'Save changes' }));
 
     expect(await within(dialog).findByText('That username is taken. Please try another.')).toBeInTheDocument();
   });
@@ -520,7 +528,7 @@ describe('the user profile profile section', () => {
     await renderSection(withUsername('alicesmith', { immutable: true }));
 
     expect(profile()).toHaveTextContent('alicesmith');
-    expect(screen.queryByRole('button', { name: 'Edit username' })).not.toBeInTheDocument();
+    expect(query.button.maybe('Edit username')).toBeNull();
   });
 
   it('leaves the username out when it is immutable and was never set', async () => {
@@ -533,7 +541,6 @@ describe('the user profile profile section', () => {
 describe('username reverification', () => {
   async function renderUsernameNeedingReverification(prepare?: () => void): Promise<{
     fapi: ReturnType<typeof serveFapi>;
-    actor: ReturnType<typeof userEvent.setup>;
   }> {
     const fapi = serveFapi({
       ...withUsername('alicesmith'),
@@ -542,95 +549,94 @@ describe('username reverification', () => {
     prepare?.();
     demandReverificationOnce('/v1/me');
     await renderWithClerk(<UserProfileProfileSection />);
-    const actor = userEvent.setup();
-    await actor.click(within(profile()).getByRole('button', { name: 'Edit username' }));
-    const dialog = screen.getByRole('dialog', { name: 'Edit username' });
-    await actor.clear(within(dialog).getByLabelText('Username'));
-    await actor.type(within(dialog).getByLabelText('Username'), 'alicia');
-    await actor.click(within(dialog).getByRole('button', { name: 'Save changes' }));
-    return { fapi, actor };
+    await click(within(profile()).getByRole('button', { name: 'Edit username' }));
+    const dialog = query.dialog('Edit username');
+    await clear(within(dialog).getByLabelText('Username'));
+    await type('alicia', within(dialog).getByLabelText('Username'));
+    await click(within(dialog).getByRole('button', { name: 'Save changes' }));
+    return { fapi };
   }
 
   const savedUsername = (fapi: ReturnType<typeof serveFapi>): string | null | undefined =>
     fapi.client.sessions[0]?.user?.username;
 
   it('asks to verify before saving the username, then saves it', async () => {
-    const { fapi, actor } = await renderUsernameNeedingReverification();
+    const { fapi } = await renderUsernameNeedingReverification();
 
     const field = await screen.findByPlaceholderText('Enter your password');
     expect(savedUsername(fapi)).toBe('alicesmith');
-    await actor.type(field, 'hunter2{Enter}');
+    await type('hunter2\n', field);
 
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await waitFor(() => expect(query.dialog.maybe()).toBeNull());
     expect(savedUsername(fapi)).toBe('alicia');
     expect(profile()).toHaveTextContent('alicia');
   });
 
   it('closes without saving when verification is dismissed, and reopens on the saved username', async () => {
-    const { fapi, actor } = await renderUsernameNeedingReverification();
+    const { fapi } = await renderUsernameNeedingReverification();
 
     await screen.findByPlaceholderText('Enter your password');
-    await actor.keyboard('{Escape}');
+    await press.Escape();
 
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await waitFor(() => expect(query.dialog.maybe()).toBeNull());
     expect(savedUsername(fapi)).toBe('alicesmith');
-    await actor.click(within(profile()).getByRole('button', { name: 'Edit username' }));
-    expect(screen.getByLabelText('Username')).toHaveValue('alicesmith');
+    await click(within(profile()).getByRole('button', { name: 'Edit username' }));
+    expect(query.labeled('Username')).toHaveValue('alicesmith');
   });
 
   it('allows correcting and saving the username after a field error following verification', async () => {
     const updates: Array<ReturnType<typeof holdRequests>> = [];
     let handlers: ReturnType<typeof worker.listHandlers> = [];
-    const { fapi, actor } = await renderUsernameNeedingReverification(() => {
+    const { fapi } = await renderUsernameNeedingReverification(() => {
       handlers = worker.listHandlers();
       updates.push(holdRequests('post', '/v1/me'));
     });
     const update = updates[0];
 
-    await actor.type(await screen.findByPlaceholderText('Enter your password'), 'hunter2{Enter}');
+    await type('hunter2\n', await screen.findByPlaceholderText('Enter your password'));
     await waitFor(() => expect(update.requests).toHaveLength(1));
     update.fail('form_identifier_exists', 'That username is taken. Please try another.', 'username');
 
-    const field = await screen.findByLabelText('Username');
+    const field = await query.labeled.wait('Username');
     expect(field).toHaveValue('alicia');
     await waitFor(() => expect(field).toHaveAccessibleDescription(/That username is taken/));
     expect(savedUsername(fapi)).toBe('alicesmith');
 
     worker.resetHandlers(...handlers);
-    await actor.clear(field);
-    await actor.type(field, 'alicia2');
-    await actor.click(screen.getByRole('button', { name: 'Save changes' }));
+    await clear(field);
+    await type('alicia2', field);
+    await click(query.button('Save changes'));
 
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await waitFor(() => expect(query.dialog.maybe()).toBeNull());
     expect(profile()).toHaveTextContent('alicia2');
     expect(savedUsername(fapi)).toBe('alicia2');
   });
 
   it('focuses the username field when returning to the form after verifying', async () => {
     const updates: Array<ReturnType<typeof holdRequests>> = [];
-    const { actor } = await renderUsernameNeedingReverification(() => {
+    await renderUsernameNeedingReverification(() => {
       updates.push(holdRequests('post', '/v1/me'));
     });
     const update = updates[0];
 
-    await actor.type(await screen.findByPlaceholderText('Enter your password'), 'hunter2{Enter}');
+    await type('hunter2\n', await screen.findByPlaceholderText('Enter your password'));
     await waitFor(() => expect(update.requests).toHaveLength(1));
     update.fail('form_identifier_exists', 'That username is taken. Please try another.', 'username');
 
-    const field = await screen.findByLabelText('Username');
+    const field = await query.labeled.wait('Username');
     await waitFor(() => expect(field).toHaveFocus());
   });
 
   it('closes the dialog from the verification error card', async () => {
-    const { fapi, actor } = await renderUsernameNeedingReverification(() =>
+    const { fapi } = await renderUsernameNeedingReverification(() =>
       holdRequests('post', '/v1/client/sessions/sess_1/verify').fail('some_new_error', 'Nope'),
     );
 
-    expect(await screen.findByText('Something went wrong')).toBeVisible();
-    const buttons = screen.getAllByRole('button', { name: 'Close' });
-    await actor.click(buttons[buttons.length - 1]);
+    expect(await query.text.wait('Something went wrong')).toBeVisible();
+    const buttons = query.button.all('Close');
+    await click(buttons[buttons.length - 1]);
 
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await waitFor(() => expect(query.dialog.maybe()).toBeNull());
     expect(savedUsername(fapi)).toBe('alicesmith');
   });
 
@@ -645,16 +651,15 @@ describe('username reverification', () => {
     });
     demandReverificationOnce('/v1/me');
     const { clerk } = await renderWithClerk(<UserProfileProfileSection />);
-    const actor = userEvent.setup();
-    await actor.click(within(profile()).getByRole('button', { name: 'Edit username' }));
-    await actor.clear(screen.getByLabelText('Username'));
-    await actor.type(screen.getByLabelText('Username'), 'alicia');
-    await actor.click(screen.getByRole('button', { name: 'Save changes' }));
+    await click(within(profile()).getByRole('button', { name: 'Edit username' }));
+    await clear(query.labeled('Username'));
+    await type('alicia', query.labeled('Username'));
+    await click(query.button('Save changes'));
     await screen.findByPlaceholderText('Enter your password');
 
     await act(() => clerk.setActive({ session: 'sess_2' }));
 
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await waitFor(() => expect(query.dialog.maybe()).toBeNull());
     expect(fapi.client.sessions.map(session => session.user.username)).toEqual(['alicesmith', 'bob']);
   });
 });

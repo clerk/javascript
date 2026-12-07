@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { resetAuthSignals } from '../../../__tests__/feature/auth-signals';
 import { holdRequests, signInCodeFor } from '../../../__tests__/feature/fake-fapi';
 import { renderWithClerk } from '../../../__tests__/feature/render';
+import { click } from '../../../__tests__/testing';
 import { SignIn, type SignInProps } from '../sign-in';
 import {
   ACTIVATION,
@@ -28,8 +29,8 @@ const PATH_ROUTING: SignInProps = { routing: 'path', path: '/sign-in' };
 describe('reloading on the password screen', () => {
   it('shows the password screen for the same sign-in and sends nothing new, in path routing', async () => {
     visit('/sign-in');
-    const { user, fapi, unmount } = await renderSignIn({}, PATH_ROUTING);
-    await submitIdentifier(user);
+    const { fapi, unmount } = await renderSignIn({}, PATH_ROUTING);
+    await submitIdentifier();
     await passwordHeading();
     expect(window.location.pathname).toBe('/sign-in/factor-one');
 
@@ -47,11 +48,11 @@ describe('reloading on the password screen', () => {
 describe('finishing on the password screen', () => {
   it('keeps the password screen and its route until the session is active, in path routing', async () => {
     visit('/sign-in');
-    const { user, navigate } = await renderSignIn({}, PATH_ROUTING);
-    await submitIdentifier(user);
+    const { navigate } = await renderSignIn({}, PATH_ROUTING);
+    await submitIdentifier();
     await passwordHeading();
     const activation = holdRequests('post', ACTIVATION);
-    await submitPassword(user);
+    await submitPassword();
     await waitFor(() => expect(activation.requests).toHaveLength(1));
 
     expect(screen.queryByRole('heading', { name: 'Sign in to Acme' })).toBeNull();
@@ -94,13 +95,13 @@ describe('going back to the password screen after signing in', () => {
     ['an email code', { signIn: { users: EMAIL_CODE_USERS } }],
   ])('shows a screen, not a blank page, after signing in with %s, in path routing', async (method, seed) => {
     visit('/sign-in');
-    const { user, navigate, unmount } = await renderSignIn(seed, PATH_ROUTING);
-    await submitIdentifier(user);
+    const { navigate, unmount } = await renderSignIn(seed, PATH_ROUTING);
+    await submitIdentifier();
     if (method === 'a password') {
       await passwordHeading();
-      await submitPassword(user);
+      await submitPassword();
     } else {
-      await enterCode(user);
+      await enterCode();
     }
     await waitFor(() => expect(navigate).toHaveBeenCalledWith('/'));
 
@@ -120,8 +121,8 @@ describe('going back to the password screen after signing in', () => {
 describe('going back from the password screen', () => {
   it('shows start with an empty field, and a new submit starts a new sign-in, in path routing', async () => {
     visit('/sign-in');
-    const { user, fapi } = await renderSignIn({}, PATH_ROUTING);
-    await submitIdentifier(user);
+    const { fapi } = await renderSignIn({}, PATH_ROUTING);
+    await submitIdentifier();
     await passwordHeading();
 
     act(() => window.history.back());
@@ -130,7 +131,7 @@ describe('going back from the password screen', () => {
     await waitFor(() => expect(window.location.pathname).toBe('/sign-in'));
     expect(screen.getByRole('textbox', { name: 'Email address' })).toHaveValue('');
 
-    await submitIdentifier(user);
+    await submitIdentifier();
 
     expect(await passwordHeading()).toBeInTheDocument();
     expect(fapi.signIn.creations).toHaveLength(2);
@@ -140,8 +141,8 @@ describe('going back from the password screen', () => {
 describe('reloading on the code screen', () => {
   it('shows the code screen for the same sign-in and sends no second code, in path routing', async () => {
     visit('/sign-in');
-    const { user, fapi, unmount } = await renderSignIn({ signIn: { users: EMAIL_CODE_USERS } }, PATH_ROUTING);
-    await submitIdentifier(user);
+    const { fapi, unmount } = await renderSignIn({ signIn: { users: EMAIL_CODE_USERS } }, PATH_ROUTING);
+    await submitIdentifier();
     await codeSent();
     expect(window.location.pathname).toBe('/sign-in/factor-one');
 
@@ -159,14 +160,14 @@ describe('reloading on the code screen', () => {
   it('returns to the first email and sends it a new code after a switch to a second email, in path routing', async () => {
     const SECOND_EMAIL = 'ada.work@example.com';
     visit('/sign-in');
-    const { user, fapi, unmount } = await renderSignIn(
+    const { fapi, unmount } = await renderSignIn(
       { signIn: { users: { [EMAIL]: { firstFactors: ['email_code'], emails: [EMAIL, SECOND_EMAIL] } } } },
       PATH_ROUTING,
     );
-    await submitIdentifier(user);
+    await submitIdentifier();
     await codeSent();
-    await user.click(screen.getByRole('button', { name: 'Use another method' }));
-    await user.click(await screen.findByRole('button', { name: `Email code to ${SECOND_EMAIL}` }));
+    await click(screen.getByRole('button', { name: 'Use another method' }));
+    await click(await screen.findByRole('button', { name: `Email code to ${SECOND_EMAIL}` }));
     await waitFor(() => expect(fapi.signIn.preparations).toHaveLength(2));
 
     unmount();
@@ -174,7 +175,7 @@ describe('reloading on the code screen', () => {
     const { navigate } = await renderWithClerk(<SignIn {...PATH_ROUTING} />);
 
     expect(await screen.findByText(EMAIL)).toBeInTheDocument();
-    await enterCode(user, signInCodeFor('idn_sign_in_email'));
+    await enterCode(signInCodeFor('idn_sign_in_email'));
     await waitFor(() => expect(navigate).toHaveBeenCalledWith('/'));
   });
 });
@@ -182,8 +183,8 @@ describe('reloading on the code screen', () => {
 describe('going back from the code screen', () => {
   it('shows start with an empty field, and a new submit sends a code for a new sign-in, in path routing', async () => {
     visit('/sign-in');
-    const { user, fapi } = await renderSignIn({ signIn: { users: EMAIL_CODE_USERS } }, PATH_ROUTING);
-    await submitIdentifier(user);
+    const { fapi } = await renderSignIn({ signIn: { users: EMAIL_CODE_USERS } }, PATH_ROUTING);
+    await submitIdentifier();
     await codeSent();
 
     act(() => window.history.back());
@@ -192,7 +193,7 @@ describe('going back from the code screen', () => {
     await waitFor(() => expect(window.location.pathname).toBe('/sign-in'));
     expect(screen.getByRole('textbox', { name: 'Email address' })).toHaveValue('');
 
-    await submitIdentifier(user);
+    await submitIdentifier();
 
     expect(await emailCodeHeading()).toBeInTheDocument();
     await codeSent();
@@ -207,22 +208,22 @@ describe('switching methods in path routing', () => {
 
   it('keeps /sign-in/factor-one through the list, a switched method and help, and a reload returns to the starting method', async () => {
     visit('/sign-in');
-    const { user, unmount } = await renderSignIn({ signIn: { users: MULTI_METHOD_USERS } }, PATH_ROUTING);
-    await submitIdentifier(user);
+    const { unmount } = await renderSignIn({ signIn: { users: MULTI_METHOD_USERS } }, PATH_ROUTING);
+    await submitIdentifier();
     await passwordHeading();
     expect(window.location.pathname).toBe('/sign-in/factor-one');
 
-    await user.click(screen.getByRole('button', { name: 'Use another method' }));
+    await click(screen.getByRole('button', { name: 'Use another method' }));
     expect(await methodsHeading()).toBeInTheDocument();
     expect(window.location.pathname).toBe('/sign-in/factor-one');
 
-    await user.click(screen.getByRole('button', { name: 'Get help' }));
+    await click(screen.getByRole('button', { name: 'Get help' }));
     expect(await helpHeading()).toBeInTheDocument();
     expect(window.location.pathname).toBe('/sign-in/factor-one');
 
-    await user.click(screen.getByRole('button', { name: 'Back' }));
+    await click(screen.getByRole('button', { name: 'Back' }));
     await methodsHeading();
-    await user.click(screen.getByRole('button', { name: `Email code to ${EMAIL}` }));
+    await click(screen.getByRole('button', { name: `Email code to ${EMAIL}` }));
     expect(await emailCodeHeading()).toBeInTheDocument();
     await codeSent();
     expect(window.location.pathname).toBe('/sign-in/factor-one');
@@ -237,11 +238,11 @@ describe('switching methods in path routing', () => {
 
   it('leaves factor-one on browser Back from the methods list', async () => {
     visit('/sign-in');
-    const { user } = await renderSignIn({ signIn: { users: MULTI_METHOD_USERS } }, PATH_ROUTING);
-    await submitIdentifier(user);
+    await renderSignIn({ signIn: { users: MULTI_METHOD_USERS } }, PATH_ROUTING);
+    await submitIdentifier();
     await passwordHeading();
 
-    await user.click(screen.getByRole('button', { name: 'Use another method' }));
+    await click(screen.getByRole('button', { name: 'Use another method' }));
     expect(await methodsHeading()).toBeInTheDocument();
 
     act(() => window.history.back());

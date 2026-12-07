@@ -1,7 +1,6 @@
-import { render, screen } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
+import { click, query, render, type } from '../../../../__tests__/testing';
 import { MosaicProvider } from '../../../../mosaic-provider';
 import { useInviteMembersForm } from '../organization-profile-invite-members.controller';
 import { OrganizationProfileInviteMembersDialog } from '../organization-profile-invite-members.dialog';
@@ -32,21 +31,20 @@ function Harness({ send }: { send: (input: InviteMembersInput) => Promise<void> 
 
 describe('OrganizationProfileInviteMembersDialog', () => {
   it('blocks submitting until malformed emails are removed', async () => {
-    const user = userEvent.setup();
     const send = vi.fn(() => Promise.resolve());
-    render(
+    await render(
       <MosaicProvider>
         <Harness send={send} />
       </MosaicProvider>,
     );
 
-    await user.type(screen.getByRole('textbox', { name: 'Email' }), 'preston@clerk.dev,nate,');
-    expect(screen.getByText('Remove invalid email addresses to continue')).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Send invites' }));
+    await type('preston@clerk.dev,nate,', query.textbox('Email'));
+    expect(query.text('Remove invalid email addresses to continue')).toBeInTheDocument();
+    await click(query.button('Send invites'));
     expect(send).not.toHaveBeenCalled();
 
-    await user.click(screen.getByRole('button', { name: 'Remove nate' }));
-    await user.click(screen.getByRole('button', { name: 'Send invites' }));
+    await click(query.button('Remove nate'));
+    await click(query.button('Send invites'));
     expect(send).toHaveBeenCalledOnce();
     expect(send).toHaveBeenCalledWith(
       expect.objectContaining({ emailAddresses: ['preston@clerk.dev'], role: 'org:member' }),

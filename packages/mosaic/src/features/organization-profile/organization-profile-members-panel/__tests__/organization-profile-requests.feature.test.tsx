@@ -1,6 +1,5 @@
 import type { OrganizationMembershipRequestJSON } from '@clerk/shared/types';
 import { act, screen, waitFor, within } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 
 import { holdRequests, serveFapi } from '../../../../__tests__/feature/fake-fapi';
@@ -13,6 +12,7 @@ import {
   fapiUser,
 } from '../../../../__tests__/feature/fapi';
 import { renderWithClerk } from '../../../../__tests__/feature/render';
+import { click, query, type } from '../../../../__tests__/testing';
 import { OrganizationProfileMembersPanel } from '../organization-profile-members-panel';
 
 const organization = fapiOrganization({ id: 'org_requests', name: 'Acme' });
@@ -51,7 +51,7 @@ describe('connected organization requests', () => {
     serve(['org:sys_memberships:manage']);
     const requests = holdRequests('get', '/v1/organizations/:organizationId/membership_requests');
     await renderWithClerk(<OrganizationProfileMembersPanel />);
-    expect(await screen.findByRole('tab', { name: 'Requests' })).toBeVisible();
+    expect(await query.tab.wait('Requests')).toBeVisible();
     await waitFor(() => expect(requests.requests).toHaveLength(1));
     const url = new URL(requests.requests[0]?.url ?? '');
     expect(url.searchParams.get('limit')).toBe('10');
@@ -69,7 +69,7 @@ describe('connected organization requests', () => {
       serve(permissions, domainsEnabled);
       const requests = holdRequests('get', '/v1/organizations/:organizationId/membership_requests');
       await renderWithClerk(<OrganizationProfileMembersPanel />);
-      expect(screen.queryByRole('tab', { name: 'Requests' })).toBeNull();
+      expect(query.tab.maybe('Requests')).toBeNull();
       expect(requests.requests).toHaveLength(0);
       requests.release();
     },
@@ -78,29 +78,27 @@ describe('connected organization requests', () => {
   it('accepts a request and refreshes the visible Members list', async () => {
     const fapi = serve(['org:sys_memberships:read', 'org:sys_memberships:manage']);
     await renderWithClerk(<OrganizationProfileMembersPanel />);
-    const user = userEvent.setup();
-    await user.type(await screen.findByRole('searchbox', { name: 'Search members' }), 'ada@example.com');
-    await user.click(await screen.findByRole('tab', { name: 'Requests' }));
-    expect(await screen.findByText('ada@example.com')).toBeVisible();
-    expect(screen.queryByRole('searchbox', { name: 'Search requests' })).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Requested' })).toBeNull();
-    await user.click(screen.getByRole('button', { name: 'Accept Ada Lovelace' }));
+    await type('ada@example.com', await query.searchbox.wait('Search members'));
+    await click(await query.tab.wait('Requests'));
+    expect(await query.text.wait('ada@example.com')).toBeVisible();
+    expect(query.searchbox.maybe('Search requests')).toBeNull();
+    expect(query.button.maybe('Requested')).toBeNull();
+    await click(query.button('Accept Ada Lovelace'));
     await waitFor(() => expect(fapi.organizationMembershipRequests[0]?.status).toBe('accepted'));
-    expect(await screen.findByText('No pending requests')).toBeVisible();
-    await user.click(screen.getByRole('tab', { name: 'Members' }));
-    expect(await screen.findByText('ada@example.com')).toBeVisible();
+    expect(await query.text.wait('No pending requests')).toBeVisible();
+    await click(query.tab('Members'));
+    expect(await query.text.wait('ada@example.com')).toBeVisible();
   });
 
   it('declines a request without fetching Members in manage-only mode', async () => {
     const fapi = serve(['org:sys_memberships:manage']);
     const members = holdRequests('get', '/v1/organizations/:organizationId/memberships');
     await renderWithClerk(<OrganizationProfileMembersPanel />);
-    const user = userEvent.setup();
-    await user.click(await screen.findByRole('tab', { name: 'Requests' }));
-    expect(await screen.findByText('ada@example.com')).toBeVisible();
-    await user.click(screen.getByRole('button', { name: 'Decline Ada Lovelace' }));
+    await click(await query.tab.wait('Requests'));
+    expect(await query.text.wait('ada@example.com')).toBeVisible();
+    await click(query.button('Decline Ada Lovelace'));
     await waitFor(() => expect(fapi.organizationMembershipRequests[0]?.status).toBe('rejected'));
-    expect(await screen.findByText('No pending requests')).toBeVisible();
+    expect(await query.text.wait('No pending requests')).toBeVisible();
     expect(members.requests).toHaveLength(0);
     members.release();
   });
@@ -109,11 +107,10 @@ describe('connected organization requests', () => {
     const fapi = serve(['org:sys_memberships:manage']);
     const members = holdRequests('get', '/v1/organizations/:organizationId/memberships');
     await renderWithClerk(<OrganizationProfileMembersPanel />);
-    const user = userEvent.setup();
-    await user.click(await screen.findByRole('tab', { name: 'Requests' }));
-    await user.click(await screen.findByRole('button', { name: 'Accept Ada Lovelace' }));
+    await click(await query.tab.wait('Requests'));
+    await click(await query.button.wait('Accept Ada Lovelace'));
     await waitFor(() => expect(fapi.organizationMembershipRequests[0]?.status).toBe('accepted'));
-    expect(await screen.findByText('No pending requests')).toBeVisible();
+    expect(await query.text.wait('No pending requests')).toBeVisible();
     expect(members.requests).toHaveLength(0);
     members.release();
   });
@@ -122,9 +119,9 @@ describe('connected organization requests', () => {
     serve(['org:sys_memberships:manage']);
     const list = holdRequests('get', '/v1/organizations/:organizationId/membership_requests');
     await renderWithClerk(<OrganizationProfileMembersPanel />);
-    await userEvent.setup().click(await screen.findByRole('tab', { name: 'Requests' }));
-    const table = () => screen.getByRole('table', { name: 'Requests' });
-    const panel = () => screen.getByRole('tabpanel', { name: 'Requests' });
+    await click(await query.tab.wait('Requests'));
+    const table = () => query.table('Requests');
+    const panel = () => query.tabpanel('Requests');
 
     expect(within(panel()).getByRole('status')).toHaveTextContent('Loading requests');
     expect(within(table()).getAllByRole('row')).toHaveLength(1);
@@ -143,32 +140,31 @@ describe('connected organization requests', () => {
     await renderWithClerk(<OrganizationProfileMembersPanel />);
     await waitFor(() => expect(initial.requests).toHaveLength(1));
     initial.fail('network_error', 'Unavailable');
-    await userEvent.setup().click(await screen.findByRole('tab', { name: 'Requests' }));
+    await click(await query.tab.wait('Requests'));
     expect(await screen.findByText('Unable to load requests', {}, { timeout: 12_000 })).toBeVisible();
     serve(['org:sys_memberships:manage']);
-    await userEvent.setup().click(screen.getByRole('button', { name: 'Try again' }));
-    expect(await screen.findByRole('button', { name: 'Accept Ada Lovelace' })).toBeVisible();
+    await click(query.button('Try again'));
+    expect(await query.button.wait('Accept Ada Lovelace')).toBeVisible();
   }, 20_000);
 
   it('locks both decisions while accepting, shows a seat error, and allows retry', async () => {
     const fapi = serve(['org:sys_memberships:manage']);
     await renderWithClerk(<OrganizationProfileMembersPanel />);
-    const user = userEvent.setup();
-    await user.click(await screen.findByRole('tab', { name: 'Requests' }));
+    await click(await query.tab.wait('Requests'));
     const accept = holdRequests('post', '/v1/organizations/:organizationId/membership_requests/:requestId/accept');
-    await user.click(await screen.findByRole('button', { name: 'Accept Ada Lovelace' }));
+    await click(await query.button.wait('Accept Ada Lovelace'));
     await waitFor(() => expect(accept.requests).toHaveLength(1));
-    expect(screen.getByRole('button', { name: 'Decline Ada Lovelace' })).toBeDisabled();
+    expect(query.button('Decline Ada Lovelace')).toBeDisabled();
     accept.fail('organization_membership_quota_exceeded', 'Seat limit reached');
     await waitFor(() =>
       expect(
-        screen.getByText('You have reached your limit of organization memberships, including outstanding invitations.'),
+        query.text('You have reached your limit of organization memberships, including outstanding invitations.'),
       ).toBeVisible(),
     );
     expect(fapi.organizationMembershipRequests[0]?.status).toBe('pending');
     serve(['org:sys_memberships:manage']);
-    await user.click(screen.getByRole('button', { name: 'Accept Ada Lovelace' }));
-    expect(await screen.findByText('No pending requests')).toBeVisible();
+    await click(query.button('Accept Ada Lovelace'));
+    expect(await query.text.wait('No pending requests')).toBeVisible();
   });
 
   it('replaces rows with the table error state and retries when refreshing after a decline fails', async () => {
@@ -185,24 +181,23 @@ describe('connected organization requests', () => {
       },
     });
     await renderWithClerk(<OrganizationProfileMembersPanel />);
-    const user = userEvent.setup();
-    await user.click(await screen.findByRole('tab', { name: 'Requests' }));
-    expect(await screen.findByRole('button', { name: 'Decline Ada Lovelace' })).toBeVisible();
+    await click(await query.tab.wait('Requests'));
+    expect(await query.button.wait('Decline Ada Lovelace')).toBeVisible();
     const refresh = holdRequests('get', '/v1/organizations/:organizationId/membership_requests');
-    await user.click(screen.getByRole('button', { name: 'Decline Ada Lovelace' }));
+    await click(query.button('Decline Ada Lovelace'));
     await waitFor(() => expect(refresh.requests).toHaveLength(1));
     refresh.fail('network_error', 'Unavailable');
-    await waitFor(() => expect(screen.getByText('Unable to load requests')).toBeVisible(), { timeout: 12_000 });
-    expect(screen.queryByText('Unable to decline this request. Please try again.')).toBeNull();
-    expect(screen.queryByText('grace@example.com')).toBeNull();
-    const table = within(screen.getByRole('table', { name: 'Requests' }));
+    await waitFor(() => expect(query.text('Unable to load requests')).toBeVisible(), { timeout: 12_000 });
+    expect(query.text.maybe('Unable to decline this request. Please try again.')).toBeNull();
+    expect(query.text.maybe('grace@example.com')).toBeNull();
+    const table = within(query.table('Requests'));
     expect(table.getByRole('alert')).toHaveTextContent('Unable to load requests');
     expect(fapi.organizationMembershipRequests[0]?.status).toBe('rejected');
     const retry = serve(['org:sys_memberships:manage']);
     retry.organizationMembershipRequests = fapi.organizationMembershipRequests;
-    await user.click(table.getByRole('button', { name: 'Try again' }));
-    await waitFor(() => expect(screen.queryByText('Unable to load requests')).toBeNull());
-    expect(screen.getByText('grace@example.com')).toBeVisible();
+    await click(table.getByRole('button', { name: 'Try again' }));
+    await waitFor(() => expect(query.text.maybe('Unable to load requests')).toBeNull());
+    expect(query.text('grace@example.com')).toBeVisible();
   }, 20_000);
 
   it('keeps previous rows while paging and returns after removing the sole row on page two', async () => {
@@ -216,17 +211,16 @@ describe('connected organization requests', () => {
       request,
     ];
     await renderWithClerk(<OrganizationProfileMembersPanel />);
-    const user = userEvent.setup();
-    await user.click(await screen.findByRole('tab', { name: 'Requests' }));
-    expect(await screen.findByText('user0@example.com')).toBeVisible();
+    await click(await query.tab.wait('Requests'));
+    expect(await query.text.wait('user0@example.com')).toBeVisible();
     const page = holdRequests('get', '/v1/organizations/:organizationId/membership_requests');
-    await user.click(screen.getByRole('button', { name: 'Next requests page' }));
+    await click(query.button('Next requests page'));
     await waitFor(() => expect(page.requests).toHaveLength(1));
-    expect(screen.getByText('user0@example.com')).toBeVisible();
+    expect(query.text('user0@example.com')).toBeVisible();
     page.release();
-    await user.click(await screen.findByRole('button', { name: 'Decline Ada Lovelace' }));
-    expect(await screen.findByText('user0@example.com')).toBeVisible();
-    expect(screen.queryByText('ada@example.com')).toBeNull();
+    await click(await query.button.wait('Decline Ada Lovelace'));
+    expect(await query.text.wait('user0@example.com')).toBeVisible();
+    expect(query.text.maybe('ada@example.com')).toBeNull();
   });
 
   it('returns to page one after two concurrent decisions empty page two', async () => {
@@ -251,14 +245,13 @@ describe('connected organization requests', () => {
       },
     ];
     await renderWithClerk(<OrganizationProfileMembersPanel />);
-    const user = userEvent.setup();
-    await user.click(await screen.findByRole('tab', { name: 'Requests' }));
-    await user.click(await screen.findByRole('button', { name: 'Next requests page' }));
-    expect(await screen.findByRole('button', { name: 'Decline Ada Lovelace' })).toBeVisible();
+    await click(await query.tab.wait('Requests'));
+    await click(await query.button.wait('Next requests page'));
+    expect(await query.button.wait('Decline Ada Lovelace')).toBeVisible();
     const decline = holdRequests('post', '/v1/organizations/:organizationId/membership_requests/:requestId/reject');
     const accept = holdRequests('post', '/v1/organizations/:organizationId/membership_requests/:requestId/accept');
-    await user.click(screen.getByRole('button', { name: 'Decline Ada Lovelace' }));
-    await user.click(screen.getByRole('button', { name: 'Accept Grace Hopper' }));
+    await click(query.button('Decline Ada Lovelace'));
+    await click(query.button('Accept Grace Hopper'));
     await waitFor(() => expect(decline.requests).toHaveLength(1));
     await waitFor(() => expect(accept.requests).toHaveLength(1));
     decline.release();
@@ -266,7 +259,7 @@ describe('connected organization requests', () => {
     await waitFor(() =>
       expect(fapi.organizationMembershipRequests.filter(item => item.status === 'pending')).toHaveLength(10),
     );
-    expect(await screen.findByText('user0@example.com')).toBeVisible();
+    expect(await query.text.wait('user0@example.com')).toBeVisible();
   });
 
   it('discards a pending decision when the active organization changes', async () => {
@@ -291,18 +284,17 @@ describe('connected organization requests', () => {
       ],
     });
     const { clerk } = await renderWithClerk(<OrganizationProfileMembersPanel />);
-    const actor = userEvent.setup();
-    await actor.click(await screen.findByRole('tab', { name: 'Requests' }));
+    await click(await query.tab.wait('Requests'));
     const accept = holdRequests('post', '/v1/organizations/:organizationId/membership_requests/:requestId/accept');
-    await actor.click(await screen.findByRole('button', { name: 'Accept Ada Lovelace' }));
+    await click(await query.button.wait('Accept Ada Lovelace'));
     await waitFor(() => expect(accept.requests).toHaveLength(1));
     await act(() => clerk.setActive({ organization: otherOrganization.id }));
-    await actor.click(await screen.findByRole('tab', { name: 'Requests' }));
-    expect(await screen.findByText('other@example.com')).toBeVisible();
+    await click(await query.tab.wait('Requests'));
+    expect(await query.text.wait('other@example.com')).toBeVisible();
     accept.release();
     await waitFor(() => expect(fapi.organizationMembershipRequests[0]?.status).toBe('accepted'));
-    expect(screen.getByText('other@example.com')).toBeVisible();
-    expect(screen.queryByText('ada@example.com')).toBeNull();
+    expect(query.text('other@example.com')).toBeVisible();
+    expect(query.text.maybe('ada@example.com')).toBeNull();
   });
 
   it('clears a pending row lock when the active session changes', async () => {
@@ -316,15 +308,14 @@ describe('connected organization requests', () => {
       fapiSession({ id: 'sess_other', user: currentUser, last_active_organization_id: organization.id }),
     ]);
     const { clerk } = await renderWithClerk(<OrganizationProfileMembersPanel />);
-    const user = userEvent.setup();
-    await user.click(await screen.findByRole('tab', { name: 'Requests' }));
+    await click(await query.tab.wait('Requests'));
     const accept = holdRequests('post', '/v1/organizations/:organizationId/membership_requests/:requestId/accept');
-    await user.click(await screen.findByRole('button', { name: 'Accept Ada Lovelace' }));
+    await click(await query.button.wait('Accept Ada Lovelace'));
     await waitFor(() => expect(accept.requests).toHaveLength(1));
-    expect(screen.getByRole('button', { name: 'Decline Ada Lovelace' })).toBeDisabled();
+    expect(query.button('Decline Ada Lovelace')).toBeDisabled();
     await act(() => clerk.setActive({ session: 'sess_other' }));
-    await user.click(await screen.findByRole('tab', { name: 'Requests' }));
-    expect(await screen.findByRole('button', { name: 'Decline Ada Lovelace' })).toBeEnabled();
+    await click(await query.tab.wait('Requests'));
+    expect(await query.button.wait('Decline Ada Lovelace')).toBeEnabled();
     accept.release();
     await waitFor(() => expect(fapi.organizationMembershipRequests[0]?.status).toBe('accepted'));
   });

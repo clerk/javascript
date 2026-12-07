@@ -54,11 +54,11 @@ describe('social sign-in in path routing', () => {
 
   it('opens on the providers at /sign-in/factor-one for a user with Google alone, and again after a reload', async () => {
     visit('/sign-in');
-    const { user, unmount } = await renderSignIn(
+    const { unmount } = await renderSignIn(
       { environment: socialEnvironment(), signIn: { users: { [EMAIL]: { firstFactors: ['oauth_google'] } } } },
       PATH_ROUTING,
     );
-    await submitIdentifier(user);
+    await submitIdentifier();
     await methodsHeading();
     expect(window.location.pathname).toBe('/sign-in/factor-one');
 

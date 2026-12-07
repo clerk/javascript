@@ -1,7 +1,6 @@
 import { DEBOUNCE_MS } from '@clerk/shared/internal/clerk-js/constants';
 import type { SessionJSON, UserJSON } from '@clerk/shared/types';
 import { act, screen, waitFor } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { describe, expect, it, onTestFinished, vi } from 'vitest';
 
@@ -23,6 +22,7 @@ import {
   fapiUser,
 } from '../../../__tests__/feature/fapi';
 import { holdBeforeSetActive, renderWithClerk } from '../../../__tests__/feature/render';
+import { click, press, type } from '../../../__tests__/testing';
 import { TaskResetPassword } from '../task-reset-password';
 
 type TaskKey = 'reset-password' | 'setup-mfa' | 'choose-organization';
@@ -47,10 +47,8 @@ async function renderTask({
 }
 
 async function fillPasswords(password = 'new-password-123', confirmation = password) {
-  const user = userEvent.setup();
-  await user.type(await screen.findByLabelText('New password'), password);
-  await user.type(screen.getByLabelText('Confirm password'), confirmation);
-  return user;
+  await type(password, await screen.findByLabelText('New password'));
+  await type(confirmation, screen.getByLabelText('Confirm password'));
 }
 
 describe('TaskResetPassword', () => {
@@ -125,9 +123,9 @@ describe('TaskResetPassword', () => {
 
     it('sends the new password, signs out other devices, and continues to redirectUrlComplete', async () => {
       const { fapi, navigate } = await renderTask();
-      const user = await fillPasswords();
+      await fillPasswords();
 
-      await user.click(screen.getByRole('button', { name: 'Reset password' }));
+      await click(screen.getByRole('button', { name: 'Reset password' }));
 
       await waitFor(() => expect(navigate).toHaveBeenCalledWith('/dashboard'));
       expect(fapi.passwordUpdates).toHaveLength(1);
@@ -153,14 +151,14 @@ describe('TaskResetPassword', () => {
           sessions: [pendingSession(alice, [{ key: 'reset-password' }, ...tasks])],
         });
         navigate.mockRejectedValueOnce(new Error('Navigation failed'));
-        const user = await fillPasswords();
+        await fillPasswords();
 
-        await user.click(screen.getByRole('button', { name: 'Reset password' }));
+        await click(screen.getByRole('button', { name: 'Reset password' }));
 
         expect(await screen.findByText('Something went wrong. Please try again.')).toBeVisible();
         expect(clerk.session?.status).toBe(status);
 
-        await user.click(screen.getByRole('button', { name: 'Reset password' }));
+        await click(screen.getByRole('button', { name: 'Reset password' }));
         await waitFor(() => expect(navigate).toHaveBeenCalledTimes(2));
         expect(navigate).toHaveBeenLastCalledWith(expect.stringContaining(url));
         expect(fapi.passwordUpdates).toHaveLength(1);
@@ -169,10 +167,10 @@ describe('TaskResetPassword', () => {
 
     it('keeps other devices signed in when the user unchecks the box', async () => {
       const { fapi, navigate } = await renderTask();
-      const user = await fillPasswords();
+      await fillPasswords();
 
-      await user.click(screen.getByRole('checkbox', { name: 'Sign out of all other devices' }));
-      await user.click(screen.getByRole('button', { name: 'Reset password' }));
+      await click(screen.getByRole('checkbox', { name: 'Sign out of all other devices' }));
+      await click(screen.getByRole('button', { name: 'Reset password' }));
 
       await waitFor(() => expect(navigate).toHaveBeenCalledWith('/dashboard'));
       expect(fapi.passwordUpdates[0]?.get('sign_out_of_other_sessions')).toBe('false');
@@ -182,9 +180,9 @@ describe('TaskResetPassword', () => {
       const { navigate } = await renderTask({
         sessions: [pendingSession(alice, [{ key: 'reset-password' }, { key: 'setup-mfa' }])],
       });
-      const user = await fillPasswords();
+      await fillPasswords();
 
-      await user.click(screen.getByRole('button', { name: 'Reset password' }));
+      await click(screen.getByRole('button', { name: 'Reset password' }));
 
       await waitFor(() => expect(navigate).toHaveBeenCalledWith(expect.stringContaining('/tasks/setup-mfa')));
       expect(navigate).not.toHaveBeenCalledWith('/dashboard');
@@ -204,15 +202,15 @@ describe('TaskResetPassword', () => {
 
     it('stays busy until the reset finishes and sends it once', async () => {
       const { navigate } = await renderTask();
-      const user = await fillPasswords();
+      await fillPasswords();
       const update = holdRequests('post', '/v1/me/change_password');
 
-      await user.click(screen.getByRole('button', { name: 'Reset password' }));
+      await click(screen.getByRole('button', { name: 'Reset password' }));
       await waitFor(() => expect(update.requests).toHaveLength(1));
       expect(screen.getByRole('button', { name: 'Reset password' })).toHaveAttribute('aria-busy', 'true');
       expect(screen.getByLabelText('New password')).toHaveAttribute('aria-disabled', 'true');
       expect(screen.getByRole('button', { name: 'Sign out' })).toHaveAttribute('aria-disabled', 'true');
-      await user.keyboard('{Enter}');
+      await press.Enter();
       expect(update.requests).toHaveLength(1);
 
       update.release();
@@ -222,9 +220,9 @@ describe('TaskResetPassword', () => {
     it('keeps the card on screen while the navigation to redirectUrlComplete is in flight', async () => {
       const { fapi, navigate } = await renderTask();
       navigate.mockImplementationOnce(() => new Promise<void>(() => {}));
-      const user = await fillPasswords();
+      await fillPasswords();
 
-      await user.click(screen.getByRole('button', { name: 'Reset password' }));
+      await click(screen.getByRole('button', { name: 'Reset password' }));
 
       await waitFor(() => expect(navigate).toHaveBeenCalledWith('/dashboard'));
       expect(fapi.passwordUpdates).toHaveLength(1);
@@ -236,9 +234,9 @@ describe('TaskResetPassword', () => {
       const { clerk, navigate } = await renderTask();
       const navigation = deferred<void>();
       navigate.mockImplementationOnce(() => navigation.promise);
-      const user = await fillPasswords();
+      await fillPasswords();
 
-      await user.click(screen.getByRole('button', { name: 'Reset password' }));
+      await click(screen.getByRole('button', { name: 'Reset password' }));
       await waitFor(() => expect(navigate).toHaveBeenCalledWith('/dashboard'));
       expect(clerk.session).toBeUndefined();
       navigation.resolve();
@@ -253,10 +251,10 @@ describe('TaskResetPassword', () => {
         verification: { secrets: { password: 'hunter2' }, firstFactors: [{ strategy: 'password' }] },
       });
       demandReverificationOnce('/v1/me/change_password');
-      const user = await fillPasswords();
+      await fillPasswords();
 
-      await user.click(screen.getByRole('button', { name: 'Reset password' }));
-      await user.type(await screen.findByPlaceholderText('Enter your password'), 'hunter2{Enter}');
+      await click(screen.getByRole('button', { name: 'Reset password' }));
+      await type('hunter2\n', await screen.findByPlaceholderText('Enter your password'));
 
       await waitFor(() => expect(navigate).toHaveBeenCalledWith('/dashboard'));
       expect(fapi.passwordUpdates).toHaveLength(1);
@@ -269,12 +267,12 @@ describe('TaskResetPassword', () => {
       });
       demandReverificationOnce('/v1/me/change_password');
       navigate.mockImplementationOnce(() => new Promise<void>(() => {}));
-      const user = await fillPasswords();
+      await fillPasswords();
 
-      await user.click(screen.getByRole('button', { name: 'Reset password' }));
+      await click(screen.getByRole('button', { name: 'Reset password' }));
       const verify = await screen.findByPlaceholderText('Enter your password');
       const retry = holdRequests('post', '/v1/me/change_password');
-      await user.type(verify, 'hunter2{Enter}');
+      await type('hunter2\n', verify);
 
       await waitFor(() => expect(retry.requests).toHaveLength(1));
       expect(screen.queryByRole('heading', { name: 'Reset your password' })).toBeNull();
@@ -290,9 +288,9 @@ describe('TaskResetPassword', () => {
       const { navigate } = await renderTask();
       const navigation = deferred<void>();
       navigate.mockImplementationOnce(() => navigation.promise);
-      const user = await fillPasswords();
+      await fillPasswords();
 
-      await user.click(screen.getByRole('button', { name: 'Reset password' }));
+      await click(screen.getByRole('button', { name: 'Reset password' }));
       await waitFor(() => expect(navigate).toHaveBeenCalledWith('/dashboard'));
       navigation.resolve();
       await navigation.promise;
@@ -307,10 +305,10 @@ describe('TaskResetPassword', () => {
   describe('when the reset fails', () => {
     it('shows an error Clerk returns for the whole request above the form and keeps the draft', async () => {
       const { navigate } = await renderTask();
-      const user = await fillPasswords();
+      await fillPasswords();
       const update = holdRequests('post', '/v1/me/change_password');
 
-      await user.click(screen.getByRole('button', { name: 'Reset password' }));
+      await click(screen.getByRole('button', { name: 'Reset password' }));
       await waitFor(() => expect(update.requests).toHaveLength(1));
       update.fail('unexpected_failure', 'Your password could not be reset right now.');
 
@@ -327,12 +325,12 @@ describe('TaskResetPassword', () => {
         verification: { secrets: { password: 'hunter2' }, firstFactors: [{ strategy: 'password' }] },
       });
       demandReverificationOnce('/v1/me/change_password');
-      const user = await fillPasswords();
+      await fillPasswords();
 
-      await user.click(screen.getByRole('button', { name: 'Reset password' }));
+      await click(screen.getByRole('button', { name: 'Reset password' }));
       const verify = await screen.findByPlaceholderText('Enter your password');
       const retry = holdRequests('post', '/v1/me/change_password');
-      await user.type(verify, 'hunter2{Enter}');
+      await type('hunter2\n', verify);
       await waitFor(() => expect(retry.requests).toHaveLength(1));
       retry.fail('unexpected_failure', 'Your password could not be reset right now.');
 
@@ -349,13 +347,13 @@ describe('TaskResetPassword', () => {
         verification: { secrets: { password: 'hunter2' }, firstFactors: [{ strategy: 'password' }] },
       });
       demandReverificationOnce('/v1/me/change_password');
-      const user = await fillPasswords();
+      await fillPasswords();
       const start = holdRequests('post', '/v1/client/sessions/:id/verify');
 
-      await user.click(screen.getByRole('button', { name: 'Reset password' }));
+      await click(screen.getByRole('button', { name: 'Reset password' }));
       await waitFor(() => expect(start.requests).toHaveLength(1));
       start.fail('verification_failed', 'Unable to start verification.');
-      await user.click(await screen.findByRole('button', { name: 'Close' }));
+      await click(await screen.findByRole('button', { name: 'Close' }));
 
       expect(await screen.findByLabelText('New password')).toHaveValue('new-password-123');
       expect(screen.getByLabelText('Confirm password')).toHaveValue('new-password-123');
@@ -371,15 +369,15 @@ describe('TaskResetPassword', () => {
           fallback={<p>Loading…</p>}
         />,
       );
-      const user = await fillPasswords();
+      await fillPasswords();
       const touch = holdRequests('post', '/v1/client/sessions/:id/touch');
-      await user.click(screen.getByRole('button', { name: 'Reset password' }));
+      await click(screen.getByRole('button', { name: 'Reset password' }));
       await waitFor(() => expect(touch.requests).toHaveLength(1));
       touch.fail('unexpected_failure', 'Your session could not continue.');
       await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Your session could not continue.'));
 
       navigate.mockImplementationOnce(() => new Promise<void>(() => {}));
-      await user.click(screen.getByRole('button', { name: 'Sign out' }));
+      await click(screen.getByRole('button', { name: 'Sign out' }));
 
       await waitFor(() => expect(navigate).toHaveBeenCalledOnce());
       expect(screen.getByRole('heading', { name: 'Reset your password' })).toBeVisible();
@@ -407,12 +405,12 @@ describe('TaskResetPassword', () => {
           { once: true },
         ),
       );
-      const user = await fillPasswords();
+      await fillPasswords();
 
-      await user.click(screen.getByRole('button', { name: 'Reset password' }));
+      await click(screen.getByRole('button', { name: 'Reset password' }));
       await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Session could not be activated.'));
       expect(fapi.passwordUpdates).toHaveLength(1);
-      await user.click(screen.getByRole('button', { name: 'Reset password' }));
+      await click(screen.getByRole('button', { name: 'Reset password' }));
 
       await waitFor(() => expect(navigate).toHaveBeenCalledWith('/dashboard'));
       expect(fapi.passwordUpdates).toHaveLength(1);
@@ -423,21 +421,21 @@ describe('TaskResetPassword', () => {
   describe('checking the password', () => {
     it('keeps the reset disabled until the confirmation matches', async () => {
       const { fapi } = await renderTask();
-      const user = await fillPasswords('new-password-123', 'new-password-12');
+      await fillPasswords('new-password-123', 'new-password-12');
       expect(screen.getByRole('button', { name: 'Reset password' })).toHaveAttribute('aria-disabled', 'true');
-      await user.click(screen.getByLabelText('New password'));
+      await click(screen.getByLabelText('New password'));
 
       await waitFor(() =>
         expect(screen.getByLabelText('Confirm password')).toHaveAccessibleDescription("Passwords don't match."),
       );
       expect(screen.getByRole('button', { name: 'Reset password' })).toHaveAttribute('aria-disabled', 'true');
-      await user.click(screen.getByRole('button', { name: 'Reset password' }));
+      await click(screen.getByRole('button', { name: 'Reset password' }));
       expect(fapi.passwordUpdates).toHaveLength(0);
 
-      await user.type(screen.getByLabelText('Confirm password'), '3');
+      await type('3', screen.getByLabelText('Confirm password'));
       expect(screen.getByRole('button', { name: 'Reset password' })).not.toHaveAttribute('aria-disabled', 'true');
 
-      await user.type(screen.getByLabelText('New password'), '4');
+      await type('4', screen.getByLabelText('New password'));
       expect(screen.getByRole('button', { name: 'Reset password' })).toHaveAttribute('aria-disabled', 'true');
     });
 
@@ -455,12 +453,12 @@ describe('TaskResetPassword', () => {
       environment.user_settings.password_settings.show_zxcvbn = true;
       environment.user_settings.password_settings.min_zxcvbn_strength = 3;
       const { fapi } = await renderTask({ environment });
-      const user = await fillPasswords('password123');
+      await fillPasswords('password123');
 
       await waitFor(() =>
         expect(screen.getByLabelText('New password')).toHaveAccessibleDescription(/Your password is not strong enough/),
       );
-      await user.click(screen.getByRole('button', { name: 'Reset password' }));
+      await click(screen.getByRole('button', { name: 'Reset password' }));
       await waitFor(() => expect(fapi.passwordUpdates).toHaveLength(1));
     });
 
@@ -469,9 +467,8 @@ describe('TaskResetPassword', () => {
       environment.user_settings.password_settings.require_uppercase = true;
       environment.user_settings.password_settings.require_numbers = true;
       await renderTask({ environment });
-      const user = userEvent.setup();
 
-      await user.type(await screen.findByLabelText('New password'), 'longpassword');
+      await type('longpassword', await screen.findByLabelText('New password'));
 
       await waitFor(() =>
         expect(screen.getByLabelText('New password')).toHaveAccessibleDescription(
@@ -484,10 +481,10 @@ describe('TaskResetPassword', () => {
       const environment = fapiEnvironment();
       environment.user_settings.password_settings.min_length = 8;
       await renderTask({ environment });
-      const user = await fillPasswords();
+      await fillPasswords();
       const update = holdRequests('post', '/v1/me/change_password');
 
-      await user.click(screen.getByRole('button', { name: 'Reset password' }));
+      await click(screen.getByRole('button', { name: 'Reset password' }));
       await waitFor(() => expect(update.requests).toHaveLength(1));
       update.fail('form_password_length_too_short', undefined, 'new_password');
 
@@ -502,10 +499,10 @@ describe('TaskResetPassword', () => {
 
     it('explains that the new password must differ from the current one', async () => {
       const { navigate } = await renderTask();
-      const user = await fillPasswords();
+      await fillPasswords();
       const update = holdRequests('post', '/v1/me/change_password');
 
-      await user.click(screen.getByRole('button', { name: 'Reset password' }));
+      await click(screen.getByRole('button', { name: 'Reset password' }));
       await waitFor(() => expect(update.requests).toHaveLength(1));
       update.fail('form_new_password_matches_current', undefined, 'new_password');
 
@@ -541,10 +538,9 @@ describe('TaskResetPassword', () => {
   describe('signing out', () => {
     it('names the signed-in user and signs them out', async () => {
       const { fapi, navigate } = await renderTask();
-      const user = userEvent.setup();
 
       expect(await screen.findByText('Signed in as alice@example.com')).toBeVisible();
-      await user.click(screen.getByRole('button', { name: 'Sign out' }));
+      await click(screen.getByRole('button', { name: 'Sign out' }));
 
       await waitFor(() => expect(navigate).toHaveBeenCalledWith('/'));
       await act(() => Promise.resolve());
@@ -557,11 +553,11 @@ describe('TaskResetPassword', () => {
     it('locks the form while signing out', async () => {
       const { fapi } = await renderTask();
       const signOut = holdRequests('post', '/v1/client/sessions');
-      const user = await fillPasswords();
+      await fillPasswords();
 
-      await user.click(screen.getByRole('button', { name: 'Sign out' }));
+      await click(screen.getByRole('button', { name: 'Sign out' }));
       await waitFor(() => expect(signOut.requests).toHaveLength(1));
-      await user.keyboard('{Enter}');
+      await press.Enter();
 
       expect(screen.getByRole('button', { name: 'Reset password' })).toHaveAttribute('aria-disabled', 'true');
       expect(screen.getByLabelText('New password')).toHaveAttribute('readonly');
@@ -577,10 +573,9 @@ describe('TaskResetPassword', () => {
       onTestFinished(() => {
         vi.useRealTimers();
       });
-      const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
 
-      await user.click(newPassword);
-      await user.click(screen.getByRole('button', { name: 'Sign out' }));
+      await click(newPassword);
+      await click(screen.getByRole('button', { name: 'Sign out' }));
       await waitFor(() => expect(signOut.requests).toHaveLength(1));
       await act(() => vi.advanceTimersByTimeAsync(DEBOUNCE_MS));
 
@@ -594,12 +589,12 @@ describe('TaskResetPassword', () => {
         verification: { secrets: { password: 'hunter2' }, firstFactors: [{ strategy: 'password' }] },
       });
       demandReverificationOnce('/v1/me/change_password');
-      const user = await fillPasswords();
-      await user.click(screen.getByRole('button', { name: 'Reset password' }));
+      await fillPasswords();
+      await click(screen.getByRole('button', { name: 'Reset password' }));
       await screen.findByPlaceholderText('Enter your password');
 
       navigate.mockImplementation(() => new Promise(() => {}));
-      await user.click(screen.getByRole('button', { name: 'Sign out' }));
+      await click(screen.getByRole('button', { name: 'Sign out' }));
       await waitFor(() => expect(navigate).toHaveBeenCalledWith('/'));
       await act(() => Promise.resolve());
 
@@ -616,12 +611,12 @@ describe('TaskResetPassword', () => {
         verification: { secrets: { password: 'hunter2' }, firstFactors: [{ strategy: 'password' }] },
       });
       demandReverificationOnce('/v1/me/change_password');
-      const user = await fillPasswords();
-      await user.click(screen.getByRole('button', { name: 'Reset password' }));
+      await fillPasswords();
+      await click(screen.getByRole('button', { name: 'Reset password' }));
       await screen.findByPlaceholderText('Enter your password');
       const beforeSetActive = holdBeforeSetActive();
 
-      await user.click(screen.getByRole('button', { name: 'Sign out' }));
+      await click(screen.getByRole('button', { name: 'Sign out' }));
 
       await waitFor(() => expect(screen.queryByPlaceholderText('Enter your password')).toBeNull());
       expect(screen.getByRole('button', { name: 'Sign out' })).toHaveAttribute('aria-disabled', 'true');
@@ -635,22 +630,22 @@ describe('TaskResetPassword', () => {
         verification: { secrets: { password: 'hunter2' }, firstFactors: [{ strategy: 'password' }] },
       });
       demandReverificationOnce('/v1/me/change_password');
-      const user = await fillPasswords();
-      await user.click(screen.getByRole('button', { name: 'Reset password' }));
+      await fillPasswords();
+      await click(screen.getByRole('button', { name: 'Reset password' }));
       const verify = await screen.findByPlaceholderText('Enter your password');
       const attempt = holdRequests('post', '/v1/client/sessions/:id/verify/attempt_first_factor');
       const retry = holdRequests('post', '/v1/me/change_password');
       const signOut = screen.getByRole('button', { name: 'Sign out' });
       expect(signOut).not.toHaveAttribute('aria-disabled', 'true');
 
-      await user.type(verify, 'hunter2{Enter}');
+      await type('hunter2\n', verify);
       await waitFor(() => expect(attempt.requests).toHaveLength(1));
       expect(signOut).toHaveAttribute('aria-disabled', 'true');
       attempt.release();
 
       await waitFor(() => expect(retry.requests).toHaveLength(1));
       expect(signOut).toHaveAttribute('aria-disabled', 'true');
-      await user.click(signOut);
+      await click(signOut);
       retry.release();
 
       await waitFor(() => expect(navigate).toHaveBeenCalledWith('/dashboard'));
@@ -711,9 +706,8 @@ describe('TaskResetPassword', () => {
       const { fapi, navigate } = await renderTask({
         sessions: [pendingSession(), fapiSession({ id: 'sess_2', user: bob })],
       });
-      const user = userEvent.setup();
 
-      await user.click(await screen.findByRole('button', { name: 'Sign out' }));
+      await click(await screen.findByRole('button', { name: 'Sign out' }));
 
       await waitFor(() => expect(navigate).toHaveBeenCalledWith('/after-single-sign-out'));
       await act(() => Promise.resolve());

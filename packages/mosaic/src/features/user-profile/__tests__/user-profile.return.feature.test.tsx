@@ -1,5 +1,4 @@
 import { act, configure, screen, waitFor, within } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
 import { beforeAll, describe, expect, it, onTestFinished } from 'vitest';
 import { page } from 'vitest/browser';
 
@@ -13,6 +12,7 @@ import {
   fapiUser,
 } from '../../../__tests__/feature/fapi';
 import { renderWithClerk } from '../../../__tests__/feature/render';
+import { click, query } from '../../../__tests__/testing';
 import { useModal } from '../../../modals/use-modal';
 import { MosaicProvider } from '../../../mosaic-provider';
 import type { MosaicProfile } from '../../profile-pages/profile-pages.types';
@@ -68,7 +68,7 @@ describe('UserProfile return after a redirect', () => {
 
     await renderWithClerk(<p>Page</p>);
 
-    const dialog = await screen.findByRole('dialog');
+    const dialog = await query.dialog.wait();
     expect(await within(dialog).findByRole('tab', { name: 'Security' })).toHaveAttribute('aria-selected', 'true');
     expect(window.location.search).toBe('?tab=connections');
     expect(window.location.hash).toBe('#accounts');
@@ -80,7 +80,7 @@ describe('UserProfile return after a redirect', () => {
 
     await renderWithClerk(<p>Page</p>);
 
-    const dialog = await screen.findByRole('dialog');
+    const dialog = await query.dialog.wait();
     expect(await within(dialog).findByRole('tab', { name: 'Security' })).toHaveAttribute('aria-selected', 'true');
     expect(window.location.search).toBe('');
   });
@@ -91,7 +91,7 @@ describe('UserProfile return after a redirect', () => {
 
     await renderWithClerk(<UserProfile />);
 
-    const tab = await screen.findByRole('tab', { name: 'Security' });
+    const tab = await query.tab.wait('Security');
     await waitFor(() => expect(tab).toHaveAttribute('aria-selected', 'true'));
     expect(window.location.search).toBe('');
   });
@@ -102,7 +102,7 @@ describe('UserProfile return after a redirect', () => {
     await renderWithClerk(<UserProfile />);
     const request = holdRequests('post', '/v1/me/external_accounts');
 
-    await userEvent.setup().click(await screen.findByRole('button', { name: 'Connect GitHub' }));
+    await click(await query.button.wait('Connect GitHub'));
     await waitFor(() => expect(request.requests).toHaveLength(1));
     const body = new URLSearchParams(await request.requests[0]?.text());
     const returned = new URL(body.get('redirect_url') || '');
@@ -173,11 +173,9 @@ describe('UserProfile return after a redirect', () => {
       expect(await within(dialog).findByRole('heading', { name: 'Successfully verified email' })).toBeInTheDocument();
       await waitFor(() => expect(window.location.search).toBe(''));
       expect(within(dialog).getByRole('heading', { name: 'Successfully verified email' })).toBeInTheDocument();
-
-      const user = userEvent.setup();
-      await user.click(screen.getByRole('button', { name: 'Close profile' }));
+      await click(screen.getByRole('button', { name: 'Close profile' }));
       await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
-      await user.click(screen.getByRole('button', { name: 'Open profile' }));
+      await click(screen.getByRole('button', { name: 'Open profile' }));
 
       const reopened = await screen.findByRole('dialog');
       expect(await within(reopened).findByRole('tab', { name: 'Account' })).toHaveAttribute('aria-selected', 'true');
@@ -239,7 +237,7 @@ describe('UserProfile return after a redirect', () => {
 
       await renderWithClerk(<p>Page</p>, undefined, undefined, undefined, profile);
 
-      const dialog = await screen.findByRole('dialog');
+      const dialog = await query.dialog.wait();
       await within(dialog).findByRole('tab', { name: 'Account' });
       return within(dialog)
         .getAllByRole('tab')

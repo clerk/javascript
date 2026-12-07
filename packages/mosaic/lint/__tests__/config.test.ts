@@ -1,11 +1,9 @@
 import { globSync } from 'node:fs';
-import { createRequire } from 'node:module';
 import { sep } from 'node:path';
 
 import noUnneededEffects from 'eslint-plugin-react-you-might-not-need-an-effect';
 import { describe, expect, test } from 'vitest';
 
-const require = createRequire(import.meta.url);
 import rootConfig from '../../../../oxlint.config.mjs';
 import config from '../../oxlint.config.mjs';
 import { findOverride, overrides, ruleOptions, rules } from './mosaic-config.ts';
@@ -194,12 +192,7 @@ describe('Mosaic rule configuration', () => {
     expect(syntaxOverrides[0].excludeFiles).toEqual(['src/__tests__/**', 'src/**/*.test.{ts,tsx}']);
     expect(syntaxOverrides[1].excludeFiles).toEqual(testFiles);
     expect(syntaxOverrides[3].excludeFiles).toEqual(['src/**/*.test.{ts,tsx}']);
-    expect(syntaxOverrides[4].excludeFiles).toEqual([
-      'src/__tests__/testing/**',
-      'src/features/**',
-      'src/__tests__/feature/**',
-      'src/**/*.feature.test.tsx',
-    ]);
+    expect(syntaxOverrides[4].excludeFiles).toEqual(['src/__tests__/testing/**']);
   });
 
   test('inherits repository import restrictions and keeps Mosaic guards local', () => {

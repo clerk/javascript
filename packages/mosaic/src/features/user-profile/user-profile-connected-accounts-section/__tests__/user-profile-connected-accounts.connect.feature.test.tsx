@@ -1,5 +1,4 @@
 import { act, screen, waitFor, within } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -21,6 +20,7 @@ import {
 } from '../../../../__tests__/feature/fapi';
 import { renderWithClerk } from '../../../../__tests__/feature/render';
 import { InRoutingScope } from '../../../../__tests__/feature/routing';
+import { click, press, query, type } from '../../../../__tests__/testing';
 import { MosaicProvider } from '../../../../mosaic-provider';
 import { UserProfileProvider } from '../../user-profile.provider';
 import { UserProfileConnectedAccountsSection } from '../user-profile-connected-accounts-section';
@@ -40,36 +40,36 @@ describe('connected accounts', () => {
     const rendering = renderWithClerk(<UserProfileConnectedAccountsSection fallback={<p>Loading accounts</p>} />);
 
     await waitFor(() => expect(client.requests).toHaveLength(1));
-    expect(screen.getByText('Loading accounts')).toBeInTheDocument();
+    expect(query.text('Loading accounts')).toBeInTheDocument();
     client.release();
     await rendering;
-    expect(screen.getByRole('heading', { name: 'Connected accounts' })).toBeInTheDocument();
+    expect(query.heading('Connected accounts')).toBeInTheDocument();
   });
 
   it('shows connected accounts and offers remaining providers', async () => {
     await renderSection();
 
     expect(screen.getByRole('heading', { name: 'Account', level: 2 })).toBeVisible();
-    expect(screen.getByRole('group', { name: 'Connected accounts' })).toBeVisible();
-    expect(screen.getByRole('heading', { name: 'Connected accounts' })).toBeInTheDocument();
-    expect(screen.getByText('jdoe')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Manage Google' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Connect GitHub' })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Connect Google' })).toBeNull();
-    expect(screen.queryByRole('img')).toBeNull();
+    expect(query.group('Connected accounts')).toBeVisible();
+    expect(query.heading('Connected accounts')).toBeInTheDocument();
+    expect(query.text('jdoe')).toBeInTheDocument();
+    expect(query.button('Manage Google')).toBeInTheDocument();
+    expect(query.button('Connect GitHub')).toBeInTheDocument();
+    expect(query.button.maybe('Connect Google')).toBeNull();
+    expect(query.img.maybe()).toBeNull();
   });
 
   it('hides the section when no social provider is enabled', async () => {
     await renderSection([], { environment: fapiEnvironment() });
-    expect(screen.queryByRole('heading', { name: 'Connected accounts' })).toBeNull();
+    expect(query.heading.maybe('Connected accounts')).toBeNull();
   });
 
   it('offers enabled providers when no accounts are connected', async () => {
     await renderSection([]);
 
-    expect(screen.getByRole('button', { name: 'Connect Google' })).toBeVisible();
-    expect(screen.getByRole('button', { name: 'Connect GitHub' })).toBeVisible();
-    expect(screen.queryByRole('button', { name: /^Manage/ })).toBeNull();
+    expect(query.button('Connect Google')).toBeVisible();
+    expect(query.button('Connect GitHub')).toBeVisible();
+    expect(query.button.maybe(/^Manage/)).toBeNull();
   });
 
   it('hides Connect when an enterprise connection blocks new identifications', async () => {
@@ -87,8 +87,8 @@ describe('connected accounts', () => {
       },
     });
 
-    expect(screen.getByRole('button', { name: 'Manage Google' })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /^Connect/ })).toBeNull();
+    expect(query.button('Manage Google')).toBeInTheDocument();
+    expect(query.button.maybe(/^Connect/)).toBeNull();
   });
 
   it('shows a provider verification error', async () => {
@@ -102,7 +102,7 @@ describe('connected accounts', () => {
     });
     await renderSection([failed]);
 
-    expect(screen.getByText('Provider error')).toBeInTheDocument();
+    expect(query.text('Provider error')).toBeInTheDocument();
   });
 
   it('sends requested scopes and the current URL to connect', async () => {
@@ -114,15 +114,14 @@ describe('connected accounts', () => {
     );
     const navigate = vi.spyOn(clerk, 'navigate').mockImplementation(() => Promise.resolve());
     const request = holdRequests('post', '/v1/me/external_accounts');
-    const user = userEvent.setup();
 
-    await user.click(screen.getByRole('button', { name: 'Connect GitHub' }));
+    await click(query.button('Connect GitHub'));
     await waitFor(() => expect(request.requests).toHaveLength(1));
     const body = new URLSearchParams(await request.requests[0]?.text());
     expect(body.get('strategy')).toBe('oauth_github');
     expect(body.get('redirect_url')).toBe(window.location.href);
     expect(body.get('additional_scope')).toBe('repo');
-    expect(screen.getByRole('button', { name: 'Connect GitHub' })).toHaveAttribute('aria-busy', 'true');
+    expect(query.button('Connect GitHub')).toHaveAttribute('aria-busy', 'true');
 
     request.release();
     await waitFor(() => expect(navigate).toHaveBeenCalledWith('https://accounts.example/authorize'));
@@ -132,28 +131,26 @@ describe('connected accounts', () => {
     const { clerk } = await renderSection([]);
     const navigate = vi.spyOn(clerk, 'navigate').mockImplementation(() => Promise.resolve());
     const request = holdRequests('post', '/v1/me/external_accounts');
-    const user = userEvent.setup();
 
-    await user.click(screen.getByRole('button', { name: 'Connect GitHub' }));
+    await click(query.button('Connect GitHub'));
     await waitFor(() => expect(request.requests).toHaveLength(1));
     request.fail('oauth_error', 'GitHub is unavailable right now.');
 
-    expect(await screen.findByText('GitHub is unavailable right now.')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Connect GitHub' })).toBeEnabled();
+    expect(await query.text.wait('GitHub is unavailable right now.')).toBeInTheDocument();
+    expect(query.button('Connect GitHub')).toBeEnabled();
     serveFapi(signedIn([]));
-    await user.click(screen.getByRole('button', { name: 'Connect GitHub' }));
+    await click(query.button('Connect GitHub'));
     await waitFor(() => expect(navigate).toHaveBeenCalledWith('https://accounts.example/authorize'));
   });
 
   it('keeps only the chosen Connect action pending', async () => {
     await renderSection([]);
     const request = holdRequests('post', '/v1/me/external_accounts');
-    const user = userEvent.setup();
-    const githubButton = screen.getByRole('button', { name: 'Connect GitHub' });
+    const githubButton = query.button('Connect GitHub');
 
-    await user.click(githubButton);
+    await click(githubButton);
     await waitFor(() => expect(request.requests).toHaveLength(1));
-    await user.click(screen.getByRole('button', { name: 'Connect Google' }));
+    await click(query.button('Connect Google'));
     expect(request.requests).toHaveLength(1);
     expect(githubButton).toHaveAttribute('aria-busy', 'true');
     request.fail();
@@ -164,15 +161,15 @@ describe('connected accounts', () => {
     const view = await renderWithClerk(<UserProfileConnectedAccountsSection />);
     const navigate = vi.spyOn(view.clerk, 'navigate').mockImplementation(() => Promise.resolve());
     demandReverificationOnce('/v1/me/external_accounts');
-    const user = userEvent.setup();
 
-    await user.click(screen.getByRole('button', { name: 'Connect GitHub' }));
-    expect(await screen.findByText('Enter your current password to continue')).toBeVisible();
-    await waitFor(() => expect(screen.getByLabelText('Password')).toHaveFocus());
-    await user.keyboard('hunter2{Enter}');
+    await click(query.button('Connect GitHub'));
+    expect(await query.text.wait('Enter your current password to continue')).toBeVisible();
+    await waitFor(() => expect(query.labeled('Password')).toHaveFocus());
+    await type('hunter2');
+    await press.Enter();
 
     await waitFor(() => expect(navigate).toHaveBeenCalledWith('https://accounts.example/authorize'));
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await waitFor(() => expect(query.dialog.maybe()).toBeNull());
   });
 
   it('lets the user cancel connect verification quietly and connect again', async () => {
@@ -180,18 +177,17 @@ describe('connected accounts', () => {
     const view = await renderWithClerk(<UserProfileConnectedAccountsSection />);
     const navigate = vi.spyOn(view.clerk, 'navigate').mockImplementation(() => Promise.resolve());
     demandReverificationOnce('/v1/me/external_accounts');
-    const user = userEvent.setup();
 
-    await user.click(screen.getByRole('button', { name: 'Connect GitHub' }));
-    await screen.findByText('Enter your current password to continue');
-    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Close' }));
+    await click(query.button('Connect GitHub'));
+    await query.text.wait('Enter your current password to continue');
+    await click(within(query.dialog()).getByRole('button', { name: 'Close' }));
 
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await waitFor(() => expect(query.dialog.maybe()).toBeNull());
     expect(navigate).not.toHaveBeenCalled();
-    expect(screen.queryByRole('alert')).toBeNull();
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Connect GitHub' })).toHaveFocus());
+    expect(query.alert.maybe()).toBeNull();
+    await waitFor(() => expect(query.button('Connect GitHub')).toHaveFocus());
 
-    await user.click(screen.getByRole('button', { name: 'Connect GitHub' }));
+    await click(query.button('Connect GitHub'));
     await waitFor(() => expect(navigate).toHaveBeenCalledWith('https://accounts.example/authorize'));
   });
 
@@ -211,8 +207,8 @@ describe('connected accounts', () => {
     );
     await renderWithClerk(<UserProfileConnectedAccountsSection />);
 
-    await userEvent.setup().click(screen.getByRole('button', { name: 'Connect GitHub' }));
-    expect(await screen.findByText('The connection could not start. Please try again.')).toBeInTheDocument();
+    await click(query.button('Connect GitHub'));
+    expect(await query.text.wait('The connection could not start. Please try again.')).toBeInTheDocument();
   });
 
   it('returns to the account page of the profile it is in', async () => {
@@ -224,7 +220,7 @@ describe('connected accounts', () => {
     );
     const request = holdRequests('post', '/v1/me/external_accounts');
 
-    await userEvent.setup().click(screen.getByRole('button', { name: 'Connect GitHub' }));
+    await click(query.button('Connect GitHub'));
     await waitFor(() => expect(request.requests).toHaveLength(1));
     const body = new URLSearchParams(await request.requests[0]?.text());
     const returned = new URL(body.get('redirect_url') || '');
@@ -240,16 +236,13 @@ describe('connected accounts', () => {
       __internal_oauthTransport: { getRedirectUrl: () => 'myapp://sso-callback', open },
     });
     const request = holdRequests('get', '/v1/me');
-    const user = userEvent.setup();
 
-    await user.click(screen.getByRole('button', { name: 'Connect GitHub' }));
+    await click(query.button('Connect GitHub'));
     await waitFor(() => expect(open).toHaveBeenCalledWith(new URL('https://accounts.example/authorize')));
     await waitFor(() => expect(request.requests).toHaveLength(1));
     expect(new URL(request.requests[0]?.url || '').searchParams.get('rotating_token_nonce')).toBe('abc');
     request.release();
-    await waitFor(() =>
-      expect(screen.getByRole('button', { name: 'Connect GitHub' })).not.toHaveAttribute('aria-busy', 'true'),
-    );
+    await waitFor(() => expect(query.button('Connect GitHub')).not.toHaveAttribute('aria-busy', 'true'));
   });
 
   it.each(['switch', 'sign out'] as const)('aborts Connect after %s during redirect preparation', async change => {
@@ -272,7 +265,7 @@ describe('connected accounts', () => {
       throw new Error('Expected signed-in user');
     }
     const create = vi.spyOn(original, 'createExternalAccount');
-    await userEvent.setup().click(screen.getByRole('button', { name: 'Connect GitHub' }));
+    await click(query.button('Connect GitHub'));
     expect(getRedirectUrl).toHaveBeenCalledOnce();
     await act(() => (change === 'switch' ? clerk.setActive({ session: 'sess_2' }) : clerk.signOut()));
     expect(clerk.user?.id).toBe(change === 'switch' ? 'user_2' : undefined);
@@ -304,13 +297,11 @@ describe('connected accounts', () => {
     const { clerk } = await renderWithClerk(<UserProfileConnectedAccountsSection />, {
       __internal_oauthTransport: { getRedirectUrl: () => 'https://app.example/callback', open },
     });
-    await userEvent.setup().click(screen.getByRole('button', { name: 'Connect GitHub' }));
+    await click(query.button('Connect GitHub'));
     await waitFor(() => expect(open).toHaveBeenCalledOnce());
     callback.resolve({ callbackUrl: 'https://app.example/callback' });
     await callback.promise;
-    await waitFor(() =>
-      expect(screen.getByRole('button', { name: 'Connect GitHub' })).not.toHaveAttribute('aria-busy', 'true'),
-    );
+    await waitFor(() => expect(query.button('Connect GitHub')).not.toHaveAttribute('aria-busy', 'true'));
     const accounts = fapi.client.sessions[0]?.user.external_accounts;
     expect(accounts).toHaveLength(2);
     expect(accounts?.find(account => account.provider === 'github')).toMatchObject({
@@ -319,7 +310,7 @@ describe('connected accounts', () => {
     });
     expect(accounts?.map(account => account.id)).not.toContain('idn_pending');
     expect(clerk.user?.externalAccounts.find(account => account.provider === 'github')?.id).not.toBe('idn_pending');
-    expect(screen.getByRole('button', { name: 'Manage Google' })).toBeVisible();
+    expect(query.button('Manage Google')).toBeVisible();
   });
 
   it('does not open an OAuth response after the active user changes', async () => {
@@ -348,7 +339,7 @@ describe('connected accounts', () => {
       throw new Error('Expected original user');
     }
     const create = vi.spyOn(original, 'createExternalAccount');
-    await userEvent.setup().click(screen.getByRole('button', { name: 'Connect GitHub' }));
+    await click(query.button('Connect GitHub'));
     await waitFor(() => expect(received).toBe(true));
     await act(() => clerk.setActive({ session: 'sess_2' }));
     const pending = fapiExternalAccount({
@@ -387,7 +378,7 @@ describe('connected accounts', () => {
       throw new Error('Expected original user');
     }
     const reload = vi.spyOn(original, 'reload');
-    await userEvent.setup().click(screen.getByRole('button', { name: 'Connect GitHub' }));
+    await click(query.button('Connect GitHub'));
     await waitFor(() => expect(open).toHaveBeenCalledOnce());
     await act(() => clerk.setActive({ session: 'sess_2' }));
     const current = clerk.user;
@@ -401,7 +392,7 @@ describe('connected accounts', () => {
     });
     expect(reload).not.toHaveBeenCalled();
     expect(currentReload).not.toHaveBeenCalled();
-    expect(screen.getByRole('button', { name: 'Connect GitHub' })).toBeEnabled();
+    expect(query.button('Connect GitHub')).toBeEnabled();
   });
 
   it('shows the connected account after explicit provider callback completion', async () => {
@@ -416,7 +407,7 @@ describe('connected accounts', () => {
         __internal_oauthTransport: { getRedirectUrl: () => 'https://app.example/callback', open },
       },
     );
-    await userEvent.setup().click(screen.getByRole('button', { name: 'Connect GitHub' }));
+    await click(query.button('Connect GitHub'));
     await waitFor(() => expect(open).toHaveBeenCalledOnce());
     fapi.client.sessions = fapi.client.sessions.map(session => ({
       ...session,
@@ -434,9 +425,9 @@ describe('connected accounts', () => {
       callback.resolve({ callbackUrl: 'https://app.example/callback' });
       await callback.promise;
     });
-    expect(await screen.findByRole('button', { name: 'Manage GitHub' })).toBeVisible();
-    expect(screen.getByText('octocat')).toBeVisible();
-    expect(screen.queryByRole('button', { name: 'Connect GitHub' })).toBeNull();
+    expect(await query.button.wait('Manage GitHub')).toBeVisible();
+    expect(query.text('octocat')).toBeVisible();
+    expect(query.button.maybe('Connect GitHub')).toBeNull();
     expect(clerk.user?.externalAccounts[0]?.approvedScopes).toBe('email repo');
   });
 
@@ -444,8 +435,8 @@ describe('connected accounts', () => {
     {
       name: 'connect',
       accounts: [],
-      start: async (user: ReturnType<typeof userEvent.setup>) => {
-        await user.click(screen.getByRole('button', { name: 'Connect GitHub' }));
+      start: async () => {
+        await click(query.button('Connect GitHub'));
       },
       otherProvider: 'Connect Google',
       pendingButtons: ['Connect GitHub'],
@@ -453,7 +444,7 @@ describe('connected accounts', () => {
     {
       name: 'reconnect by recreating a disconnected account',
       accounts: [disconnectedGoogle],
-      start: (user: ReturnType<typeof userEvent.setup>) => startReconnect(user, 'Google'),
+      start: () => startReconnect('Google'),
       otherProvider: 'Connect GitHub',
       pendingButtons: [],
     },
@@ -463,11 +454,10 @@ describe('connected accounts', () => {
       const { clerk } = await renderSection(accounts);
       const navigation = deferred<void>();
       const navigate = vi.spyOn(clerk, 'navigate').mockResolvedValue(undefined).mockReturnValueOnce(navigation.promise);
-      const user = userEvent.setup();
 
-      await start(user);
+      await start();
       await waitFor(() => expect(navigate).toHaveBeenCalledOnce());
-      const otherButton = screen.getByRole('button', { name: otherProvider });
+      const otherButton = query.button(otherProvider);
       expect(otherButton).toBeDisabled();
       for (const name of pendingButtons) {
         expect(screen.getByRole('button', { name })).toHaveAttribute('aria-busy', 'true');
@@ -490,7 +480,7 @@ describe('connected accounts', () => {
         vi.useRealTimers();
       }
 
-      await user.click(otherButton);
+      await click(otherButton);
       await waitFor(() => expect(navigate).toHaveBeenCalledTimes(2));
     },
   );
@@ -499,26 +489,25 @@ describe('connected accounts', () => {
     {
       name: 'connect',
       accounts: [],
-      start: async (user: ReturnType<typeof userEvent.setup>) => {
-        await user.click(screen.getByRole('button', { name: 'Connect GitHub' }));
+      start: async () => {
+        await click(query.button('Connect GitHub'));
       },
     },
     {
       name: 'reconnect by recreating a disconnected account',
       accounts: [disconnectedGoogle],
-      start: (user: ReturnType<typeof userEvent.setup>) => startReconnect(user, 'Google'),
+      start: () => startReconnect('Google'),
     },
   ])('allows another connection when $name navigation fails', async ({ accounts, start }) => {
     const { clerk } = await renderSection(accounts);
     const navigate = vi.spyOn(clerk, 'navigate').mockRejectedValueOnce(new Error('Navigation failed'));
-    const user = userEvent.setup();
 
-    await start(user);
+    await start();
     await waitFor(() => expect(navigate).toHaveBeenCalledOnce());
-    const githubButton = screen.getByRole('button', { name: 'Connect GitHub' });
+    const githubButton = query.button('Connect GitHub');
     await waitFor(() => expect(githubButton).toBeEnabled());
     navigate.mockResolvedValue(undefined);
-    await user.click(githubButton);
+    await click(githubButton);
     await waitFor(() => expect(navigate).toHaveBeenCalledTimes(2));
   });
 
@@ -526,8 +515,8 @@ describe('connected accounts', () => {
     const { clerk } = await renderSection([]);
     vi.spyOn(clerk, 'navigate').mockRejectedValueOnce(new Error('Navigation failed'));
 
-    await userEvent.setup().click(screen.getByRole('button', { name: 'Connect GitHub' }));
-    expect(await screen.findByText('Something went wrong. Please try again.')).toBeInTheDocument();
+    await click(query.button('Connect GitHub'));
+    expect(await query.text.wait('Something went wrong. Please try again.')).toBeInTheDocument();
   });
 
   it('keeps pending and error state local to each mounted section', async () => {
@@ -548,10 +537,10 @@ describe('connected accounts', () => {
         </div>
       </>,
     );
-    const first = within(screen.getByRole('region', { name: 'First' }));
-    const second = within(screen.getByRole('region', { name: 'Second' }));
+    const first = within(query.region('First'));
+    const second = within(query.region('Second'));
     const request = holdRequests('post', '/v1/me/external_accounts');
-    await userEvent.setup().click(first.getByRole('button', { name: 'Connect GitHub' }));
+    await click(first.getByRole('button', { name: 'Connect GitHub' }));
     await waitFor(() => expect(request.requests).toHaveLength(1));
     expect(second.getByRole('button', { name: 'Connect GitHub' })).not.toHaveAttribute('aria-busy', 'true');
     request.fail('oauth_error', 'Provider unavailable');
@@ -575,10 +564,10 @@ describe('connected accounts', () => {
         },
       },
     );
-    await userEvent.setup().click(screen.getByRole('button', { name: 'Connect GitHub' }));
-    expect(await screen.findByText('Try the connection again.')).toBeInTheDocument();
-    expect(screen.queryByText('private failure')).toBeNull();
-    expect(screen.getByRole('button', { name: 'Connect GitHub' })).not.toHaveAttribute('aria-busy', 'true');
+    await click(query.button('Connect GitHub'));
+    expect(await query.text.wait('Try the connection again.')).toBeInTheDocument();
+    expect(query.text.maybe('private failure')).toBeNull();
+    expect(query.button('Connect GitHub')).not.toHaveAttribute('aria-busy', 'true');
   });
 
   it('uses canonical localized API errors instead of server copy', async () => {
@@ -594,11 +583,11 @@ describe('connected accounts', () => {
       </MosaicProvider>,
     );
     const request = holdRequests('post', '/v1/me/external_accounts');
-    await userEvent.setup().click(screen.getByRole('button', { name: 'Connect GitHub' }));
+    await click(query.button('Connect GitHub'));
     await waitFor(() => expect(request.requests).toHaveLength(1));
     request.fail('verification_invalid_strategy', 'Server copy');
-    expect(await screen.findByText('Cette connexion est indisponible.')).toBeInTheDocument();
-    expect(screen.queryByText('Server copy')).toBeNull();
+    expect(await query.text.wait('Cette connexion est indisponible.')).toBeInTheDocument();
+    expect(query.text.maybe('Server copy')).toBeNull();
   });
 
   it.todo('challenges and resumes connect, reconnect, and removal when session reverification is required');

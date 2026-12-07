@@ -1,5 +1,4 @@
 import { screen } from '@testing-library/react';
-import type userEvent from '@testing-library/user-event';
 
 import { type FakeFapiSeed, serveFapi } from '../../../../__tests__/feature/fake-fapi';
 import {
@@ -10,8 +9,8 @@ import {
   fapiUser,
   fapiVerification,
 } from '../../../../__tests__/feature/fapi';
-import { openMenu } from '../../../../__tests__/feature/menu';
 import { renderWithClerk } from '../../../../__tests__/feature/render';
+import { click, query } from '../../../../__tests__/testing';
 import { UserProfileProfilePanel } from '../../user-profile-profile-panel';
 import { UserProfileConnectedAccountsSection } from '../user-profile-connected-accounts-section';
 
@@ -73,7 +72,7 @@ export async function renderSection(accounts = [google], overrides: FakeFapiSeed
   return { ...view, fapi };
 }
 
-export async function startReconnect(user: ReturnType<typeof userEvent.setup>, provider: string) {
-  await openMenu(user, screen.getByRole('button', { name: `Manage ${provider}` }));
-  await user.click(screen.getByRole('menuitem', { name: 'Reconnect' }));
+export async function startReconnect(provider: string) {
+  await click(screen.getByRole('button', { name: `Manage ${provider}` }));
+  await click(query.menuitem('Reconnect'));
 }

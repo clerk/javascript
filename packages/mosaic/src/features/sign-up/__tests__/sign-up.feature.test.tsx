@@ -1,5 +1,4 @@
 import { act, screen, waitFor } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
 import { StrictMode } from 'react';
 import { describe, expect, it, onTestFinished, vi } from 'vitest';
 
@@ -14,6 +13,7 @@ import {
   fapiUser,
 } from '../../../__tests__/feature/fapi';
 import { renderWithClerk } from '../../../__tests__/feature/render';
+import { clear, click, press, query, type } from '../../../__tests__/testing';
 import {
   AUTHENTICATOR_ENABLED,
   holdNavigation,
@@ -58,15 +58,15 @@ function captureNavigations() {
 describe('SignUp', () => {
   describe('signing up with an email and password', () => {
     it('creates the sign-up, verifies the email and leaves for the after sign-up URL', async () => {
-      const { fapi, user, navigate, clerk } = await renderSignUp({}, {}, { signUpFallbackRedirectUrl: '/welcome' });
+      const { fapi, navigate, clerk } = await renderSignUp({}, {}, { signUpFallbackRedirectUrl: '/welcome' });
 
-      await submitStart(user);
+      await submitStart();
 
-      expect(await screen.findByRole('heading', { name: 'Verify your email' })).toBeInTheDocument();
+      expect(await query.heading.wait('Verify your email')).toBeInTheDocument();
       expect(screen.getByText(EMAIL)).toBeInTheDocument();
       await waitFor(() => expect(fapi.signUp.preparations).toEqual(['email_code']));
 
-      await enterCode(user);
+      await enterCode();
 
       await waitFor(() => expect(navigate).toHaveBeenCalledWith(expect.stringContaining('/welcome')));
       expect(fapi.client.sessions).toHaveLength(1);
@@ -77,36 +77,36 @@ describe('SignUp', () => {
     it('shows only required fields until optional fields are asked for', async () => {
       const view = await renderSignUp();
 
-      expect(await screen.findByRole('textbox', { name: 'Email address' })).toBeInTheDocument();
-      expect(screen.queryByRole('textbox', { name: 'First name' })).toBeNull();
-      expect(screen.queryByRole('textbox', { name: 'Username' })).toBeNull();
+      expect(await query.textbox.wait('Email address')).toBeInTheDocument();
+      expect(query.textbox.maybe('First name')).toBeNull();
+      expect(query.textbox.maybe('Username')).toBeNull();
 
       view.rerender(<SignUp showOptionalFields />);
 
-      expect(await screen.findByRole('textbox', { name: 'First name' })).toBeInTheDocument();
-      expect(screen.getByRole('textbox', { name: 'Username' })).toBeInTheDocument();
+      expect(await query.textbox.wait('First name')).toBeInTheDocument();
+      expect(query.textbox('Username')).toBeInTheDocument();
     });
 
     it('sends a prefilled value for an optional field it does not show', async () => {
-      const { fapi, user } = await renderSignUp({}, { initialValues: { firstName: 'Alice' } });
+      const { fapi } = await renderSignUp({}, { initialValues: { firstName: 'Alice' } });
 
-      await submitStart(user);
+      await submitStart();
       await codeSent();
 
-      expect(screen.queryByRole('textbox', { name: 'First name' })).toBeNull();
+      expect(query.textbox.maybe('First name')).toBeNull();
       expect(fapi.signUp.creations[0].get('first_name')).toBe('Alice');
     });
 
     it('prefills the form and sends the metadata and a trimmed username', async () => {
-      const { fapi, user } = await renderSignUp(
+      const { fapi } = await renderSignUp(
         { environment: environment({ attributes: { username: { required: true } } }) },
         { initialValues: { emailAddress: EMAIL }, unsafeMetadata: { plan: 'pro' } },
       );
 
-      expect(await screen.findByRole('textbox', { name: 'Email address' })).toHaveValue(EMAIL);
-      await user.type(screen.getByRole('textbox', { name: 'Username' }), '  alice  ');
-      await user.type(passwordField(), PASSWORD);
-      await user.click(continueButton());
+      expect(await query.textbox.wait('Email address')).toHaveValue(EMAIL);
+      await type('  alice  ', query.textbox('Username'));
+      await type(PASSWORD, passwordField());
+      await click(continueButton());
 
       await codeSent();
       const [body] = fapi.signUp.creations;
@@ -116,36 +116,36 @@ describe('SignUp', () => {
     });
 
     it('locks the form while the sign-up is being created', async () => {
-      const { user } = await renderSignUp();
+      await renderSignUp();
       const hold = holdRequests('post', '/v1/client/sign_ups');
 
-      await submitStart(user);
+      await submitStart();
 
       await waitFor(() => expect(emailField()).toHaveAttribute('aria-disabled', 'true'));
       expect(passwordField()).toHaveAttribute('aria-disabled', 'true');
 
       hold.release();
 
-      expect(await screen.findByRole('heading', { name: 'Verify your email' })).toBeInTheDocument();
+      expect(await query.heading.wait('Verify your email')).toBeInTheDocument();
       await codeSent();
     });
 
     it('shows a rejected email address on its field and stays on the form', async () => {
-      const { fapi, user } = await renderSignUp({ signUp: { takenEmailAddresses: [EMAIL] } });
+      const { fapi } = await renderSignUp({ signUp: { takenEmailAddresses: [EMAIL] } });
 
-      await submitStart(user);
+      await submitStart();
 
-      expect(await screen.findByText('That email address is taken. Please try another.')).toBeInTheDocument();
-      expect(screen.getByRole('heading', { name: 'Create your account' })).toBeInTheDocument();
+      expect(await query.text.wait('That email address is taken. Please try another.')).toBeInTheDocument();
+      expect(query.heading('Create your account')).toBeInTheDocument();
       expect(fapi.signUp.preparations).toEqual([]);
     });
 
     it('checks the password while it is typed', async () => {
-      const { user } = await renderSignUp();
+      await renderSignUp();
 
-      await user.type(await screen.findByLabelText('Password', { selector: 'input' }), 'abc');
+      await type('abc', await screen.findByLabelText('Password', { selector: 'input' }));
 
-      expect(await screen.findByText('Your password must contain 8 or more characters.')).toBeInTheDocument();
+      expect(await query.text.wait('Your password must contain 8 or more characters.')).toBeInTheDocument();
     });
 
     it.each([
@@ -153,8 +153,8 @@ describe('SignUp', () => {
         screen: 'the start form',
         open: async () => {
           const view = await renderSignUp({ environment: minimumPasswordLength(12) });
-          await view.user.type(await screen.findByRole('textbox', { name: 'Email address' }), EMAIL);
-          return { user: view.user, sent: view.fapi.signUp.creations };
+          await type(EMAIL, await query.textbox.wait('Email address'));
+          return { sent: view.fapi.signUp.creations };
         },
       },
       {
@@ -164,17 +164,17 @@ describe('SignUp', () => {
             environment: minimumPasswordLength(12),
             client: { ...fapiClient(), sign_up: fapiSignUp({ email_address: EMAIL }) },
           });
-          await view.user.click(screen.getByRole('button', { name: 'Open the verify route' }));
-          await enterCode(view.user);
-          expect(await screen.findByRole('heading', { name: 'Fill in missing fields' })).toBeInTheDocument();
-          return { user: view.user, sent: view.fapi.signUp.updates };
+          await click(query.button('Open the verify route'));
+          await enterCode();
+          expect(await query.heading.wait('Fill in missing fields')).toBeInTheDocument();
+          return { sent: view.fapi.signUp.updates };
         },
       },
     ])('names the instance minimum when FAPI rejects a password as too short on $screen', async ({ open }) => {
-      const { user, sent } = await open();
+      const { sent } = await open();
 
-      await user.type(passwordField(), SHORT_PASSWORD);
-      await user.click(continueButton());
+      await type(SHORT_PASSWORD, passwordField());
+      await click(continueButton());
 
       await waitFor(() => expect(passwordField()).toBeInvalid());
       expect(passwordField()).toHaveAccessibleDescription('Your password must contain 12 or more characters.');
@@ -182,14 +182,14 @@ describe('SignUp', () => {
     });
 
     it('shows a taken email address beside the password FAPI rejected with it', async () => {
-      const { user } = await renderSignUp({
+      await renderSignUp({
         environment: minimumPasswordLength(12),
         signUp: { takenEmailAddresses: [EMAIL] },
       });
 
-      await user.type(await screen.findByRole('textbox', { name: 'Email address' }), EMAIL);
-      await user.type(passwordField(), SHORT_PASSWORD);
-      await user.click(continueButton());
+      await type(EMAIL, await query.textbox.wait('Email address'));
+      await type(SHORT_PASSWORD, passwordField());
+      await click(continueButton());
 
       await waitFor(() => expect(passwordField()).toBeInvalid());
       expect(passwordField()).toHaveAccessibleDescription('Your password must contain 12 or more characters.');
@@ -197,9 +197,9 @@ describe('SignUp', () => {
     });
 
     it('shows what FAPI suggests when it rejects a password as too weak', async () => {
-      const { user } = await renderSignUp({ signUp: { weakPasswords: { [PASSWORD]: ['anotherWord'] } } });
+      await renderSignUp({ signUp: { weakPasswords: { [PASSWORD]: ['anotherWord'] } } });
 
-      await submitStart(user);
+      await submitStart();
 
       await waitFor(() => expect(passwordField()).toBeInvalid());
       expect(passwordField()).toHaveAccessibleDescription(
@@ -208,7 +208,7 @@ describe('SignUp', () => {
     });
 
     it('asks for legal consent and sends it', async () => {
-      const { fapi, user } = await renderSignUp({
+      const { fapi } = await renderSignUp({
         environment: environment({
           user_settings: {
             sign_up: {
@@ -222,56 +222,56 @@ describe('SignUp', () => {
         }),
       });
 
-      await user.type(await screen.findByRole('textbox', { name: 'Email address' }), EMAIL);
-      await user.type(passwordField(), PASSWORD);
-      await user.click(screen.getByRole('checkbox'));
-      await user.click(continueButton());
+      await type(EMAIL, await query.textbox.wait('Email address'));
+      await type(PASSWORD, passwordField());
+      await click(query.checkbox());
+      await click(continueButton());
 
       await waitFor(() => expect(fapi.signUp.creations).toHaveLength(1));
       expect(fapi.signUp.creations[0].get('legal_accepted')).toBe('true');
-      expect(await screen.findByRole('heading', { name: 'Verify your email' })).toBeInTheDocument();
+      expect(await query.heading.wait('Verify your email')).toBeInTheDocument();
       await codeSent();
     });
 
     it('names each empty required field when Continue is pressed, and creates nothing until they are filled', async () => {
-      const { fapi, user } = await renderSignUp({
+      const { fapi } = await renderSignUp({
         environment: environment({
           attributes: { first_name: { enabled: true, required: true }, username: { required: true } },
         }),
       });
 
-      await submitStart(user);
+      await submitStart();
 
-      const firstName = screen.getByRole('textbox', { name: 'First name' });
-      expect(await screen.findByText('First name is required.')).toBeInTheDocument();
-      expect(screen.getByText('Username is required.')).toBeInTheDocument();
+      const firstName = query.textbox('First name');
+      expect(await query.text.wait('First name is required.')).toBeInTheDocument();
+      expect(query.text('Username is required.')).toBeInTheDocument();
       expect(firstName).toHaveFocus();
       expect(fapi.signUp.creations).toHaveLength(0);
 
-      await user.type(firstName, 'Alice');
-      await user.type(screen.getByRole('textbox', { name: 'Username' }), 'alice');
-      await user.click(continueButton());
+      await type('Alice', firstName);
+      await type('alice', query.textbox('Username'));
+      await click(continueButton());
 
-      expect(await screen.findByRole('heading', { name: 'Verify your email' })).toBeInTheDocument();
+      expect(await query.heading.wait('Verify your email')).toBeInTheDocument();
       expect(fapi.signUp.creations[0].get('username')).toBe('alice');
       await codeSent();
     });
 
     it('flags an empty required field only once Continue is pressed', async () => {
-      const { user } = await renderSignUp();
+      await renderSignUp();
 
-      await user.click(await screen.findByRole('textbox', { name: 'Email address' }));
-      await user.tab();
+      await click(await query.textbox.wait('Email address'));
+      await press.Tab();
 
-      expect(screen.queryByText('Email address is required.')).not.toBeInTheDocument();
+      expect(query.text.maybe('Email address is required.')).toBeNull();
 
-      await user.click(continueButton());
+      await click(continueButton());
 
-      expect(await screen.findByText('Email address is required.')).toBeInTheDocument();
+      expect(await query.text.wait('Email address is required.')).toBeInTheDocument();
     });
 
     it('asks for legal consent when Continue is pressed without it', async () => {
-      const { fapi, user } = await renderSignUp({
+      const { fapi } = await renderSignUp({
         environment: environment({
           user_settings: {
             sign_up: {
@@ -285,94 +285,92 @@ describe('SignUp', () => {
         }),
       });
 
-      await user.type(await screen.findByRole('textbox', { name: 'Email address' }), EMAIL);
-      await user.type(passwordField(), PASSWORD);
-      await user.click(continueButton());
+      await type(EMAIL, await query.textbox.wait('Email address'));
+      await type(PASSWORD, passwordField());
+      await click(continueButton());
 
-      expect(await screen.findByText('Accept the terms to continue.')).toBeInTheDocument();
-      expect(screen.getByRole('checkbox')).toHaveFocus();
+      expect(await query.text.wait('Accept the terms to continue.')).toBeInTheDocument();
+      expect(query.checkbox()).toHaveFocus();
       expect(fapi.signUp.creations).toHaveLength(0);
     });
 
     it('shows a try-again message when sign-ups are rate limited', async () => {
-      const { user } = await renderSignUp();
+      await renderSignUp();
       const hold = holdRequests('post', '/v1/client/sign_ups');
 
-      await submitStart(user);
+      await submitStart();
       await waitFor(() => expect(hold.requests).toHaveLength(1));
       hold.fail('signup_rate_limit_exceeded', 'Sign-up rate limit exceeded for this instance.');
 
-      await waitFor(() =>
-        expect(screen.getByRole('alert')).toHaveTextContent('Too many requests. Please try again in a bit.'),
-      );
+      await waitFor(() => expect(query.alert()).toHaveTextContent('Too many requests. Please try again in a bit.'));
     });
 
     it('replaces the form with the blocked notice when the request is blocked', async () => {
-      const { user } = await renderSignUp({
+      await renderSignUp({
         signUp: { blocked: { trace_id: 'trace_123', title: 'Request blocked', description: 'Contact support.' } },
       });
 
-      await submitStart(user);
+      await submitStart();
 
-      expect(await screen.findByRole('heading', { name: 'Request blocked' })).toBeInTheDocument();
-      expect(screen.getByText('Contact support.')).toBeInTheDocument();
-      expect(screen.queryByRole('textbox', { name: 'Email address' })).toBeNull();
+      expect(await query.heading.wait('Request blocked')).toBeInTheDocument();
+      expect(query.text('Contact support.')).toBeInTheDocument();
+      expect(query.textbox.maybe('Email address')).toBeNull();
     });
 
     it('shows the form again when it is mounted after a blocked request', async () => {
-      const { user, rerender } = await renderSignUp({
+      const { rerender } = await renderSignUp({
         signUp: { blocked: { trace_id: 'trace_123', title: 'Request blocked', description: 'Contact support.' } },
       });
 
-      await submitStart(user);
-      await screen.findByRole('heading', { name: 'Request blocked' });
+      await submitStart();
+      await query.heading.wait('Request blocked');
 
-      rerender(<SignUp key='mounted again' />);
+      await rerender(<SignUp key='mounted again' />);
 
-      expect(await screen.findByRole('heading', { name: 'Create your account' })).toBeInTheDocument();
-      expect(screen.queryByRole('heading', { name: 'Request blocked' })).toBeNull();
+      expect(await query.heading.wait('Create your account')).toBeInTheDocument();
+      expect(query.heading.maybe('Request blocked')).toBeNull();
     });
 
     it('shows the form again when the user leaves the blocked notice and comes back', async () => {
-      const { user } = await renderSignUpWithRouteProbe({
+      await renderSignUpWithRouteProbe({
         signUp: { blocked: { trace_id: 'trace_123', title: 'Request blocked', description: 'Contact support.' } },
       });
 
-      await submitStart(user);
-      await screen.findByRole('heading', { name: 'Request blocked' });
+      await submitStart();
+      await query.heading.wait('Request blocked');
 
-      await user.click(screen.getByRole('button', { name: 'Open the verify route' }));
-      await user.click(screen.getByRole('button', { name: 'Open the start route' }));
+      await click(query.button('Open the verify route'));
+      await click(query.button('Open the start route'));
 
-      expect(await screen.findByRole('heading', { name: 'Create your account' })).toBeInTheDocument();
-      expect(screen.queryByRole('heading', { name: 'Request blocked' })).toBeNull();
+      expect(await query.heading.wait('Create your account')).toBeInTheDocument();
+      expect(query.heading.maybe('Request blocked')).toBeNull();
     });
   });
 
   describe('verifying the email', () => {
     it('keeps Edit disabled until the first code is sent', async () => {
-      const { fapi, user } = await renderSignUp();
+      const { fapi } = await renderSignUp();
       const hold = holdRequests('post', '/v1/client/sign_ups/:id/prepare_verification');
 
-      await submitStart(user);
+      await submitStart();
       await waitFor(() => expect(hold.requests).toHaveLength(1));
 
-      expect(await screen.findByRole('button', { name: 'Edit email address' })).toBeDisabled();
+      expect(await query.button.wait('Edit email address')).toBeDisabled();
 
       hold.release();
       expect(await codeSent()).toBeDisabled();
-      expect(screen.getByRole('button', { name: 'Edit email address' })).toBeEnabled();
+      expect(query.button('Edit email address')).toBeEnabled();
       expect(fapi.signUp.preparations).toEqual(['email_code']);
     });
 
     it('checks a code typed while the code is being sent once the send returns, keeping Continue pending', async () => {
-      const { user, navigate } = await renderSignUp();
+      const { navigate } = await renderSignUp();
       const hold = holdRequests('post', '/v1/client/sign_ups/:id/prepare_verification');
-      await submitStart(user);
+      await submitStart();
       await waitFor(() => expect(hold.requests).toHaveLength(1));
 
-      await user.click(await screen.findByRole('textbox', { name: 'Verification code' }));
-      await user.keyboard(VERIFICATION_CODE);
+      await click(await screen.findByRole('textbox', { name: 'Verification code' }));
+      await type(VERIFICATION_CODE);
 
       expect(continueButton()).toHaveAttribute('aria-busy', 'true');
       hold.release();
@@ -381,13 +379,13 @@ describe('SignUp', () => {
     });
 
     it('shows why the code was not sent, without checking a code typed while it was being sent', async () => {
-      const { user } = await renderSignUp();
+      await renderSignUp();
       const hold = holdRequests('post', '/v1/client/sign_ups/:id/prepare_verification');
-      await submitStart(user);
+      await submitStart();
       await waitFor(() => expect(hold.requests).toHaveLength(1));
       const attempt = holdRequests('post', '/v1/client/sign_ups/:id/attempt_verification');
-      await user.click(await screen.findByRole('textbox', { name: 'Verification code' }));
-      await user.keyboard(VERIFICATION_CODE);
+      await click(await screen.findByRole('textbox', { name: 'Verification code' }));
+      await type(VERIFICATION_CODE);
 
       hold.fail('form_param_invalid', 'The email code could not be sent.');
 
@@ -400,105 +398,105 @@ describe('SignUp', () => {
     it('checks the code already sent after a Resend fails', async () => {
       vi.useFakeTimers({ shouldAdvanceTime: true });
       onTestFinished(() => void vi.useRealTimers());
-      const { user, navigate } = await renderSignUp();
-      await submitStart(user);
+      const { navigate } = await renderSignUp();
+      await submitStart();
       await screen.findByRole('button', { name: /^Resend \(\d+\)$/ });
       await act(() => vi.advanceTimersByTimeAsync(30_000));
       const resend = holdRequests('post', '/v1/client/sign_ups/:id/prepare_verification', {}, { once: true });
-      await user.click(await screen.findByRole('button', { name: 'Resend' }));
+      await click(await screen.findByRole('button', { name: 'Resend' }));
       await waitFor(() => expect(resend.requests).toHaveLength(1));
       resend.fail('too_many_requests', 'Too many requests. Please try again in a bit.');
       await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Too many requests.'));
 
-      await user.click(screen.getByRole('textbox', { name: 'Verification code' }));
-      await user.keyboard(VERIFICATION_CODE);
+      await click(screen.getByRole('textbox', { name: 'Verification code' }));
+      await type(VERIFICATION_CODE);
 
       await waitFor(() => expect(navigate).toHaveBeenCalled());
     });
 
     it('shows why the code could not be sent and keeps the code screen', async () => {
-      const { user } = await renderSignUp();
+      await renderSignUp();
       const hold = holdRequests('post', '/v1/client/sign_ups/:id/prepare_verification');
 
-      await submitStart(user);
+      await submitStart();
       await waitFor(() => expect(hold.requests).toHaveLength(1));
       hold.fail('form_param_invalid', 'The email code could not be sent.');
 
-      await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('The email code could not be sent.'));
-      expect(screen.getByRole('heading', { name: 'Verify your email' })).toBeInTheDocument();
+      await waitFor(() => expect(query.alert()).toHaveTextContent('The email code could not be sent.'));
+      expect(query.heading('Verify your email')).toBeInTheDocument();
     });
 
     it('shows a wrong code on the code field and accepts the right one after', async () => {
-      const { fapi, user, navigate } = await renderSignUp();
+      const { fapi, navigate } = await renderSignUp();
 
-      await submitStart(user);
-      await enterCode(user, '111111');
+      await submitStart();
+      await enterCode('111111');
 
-      expect(await screen.findByText('Incorrect code')).toBeInTheDocument();
-      expect(screen.getByRole('heading', { name: 'Verify your email' })).toBeInTheDocument();
+      expect(await query.text.wait('Incorrect code')).toBeInTheDocument();
+      expect(query.heading('Verify your email')).toBeInTheDocument();
       expect(fapi.client.sessions).toHaveLength(0);
 
-      await user.clear(screen.getByRole('textbox', { name: 'Verification code' }));
-      await enterCode(user);
+      await clear(query.textbox('Verification code'));
+      await enterCode();
 
       await waitFor(() => expect(navigate).toHaveBeenCalled());
       expect(fapi.client.sessions).toHaveLength(1);
     });
 
     it('sends no new code after the third wrong one, and refuses a fourth try', async () => {
-      const { fapi, user } = await renderSignUp();
+      const { fapi } = await renderSignUp();
 
-      await submitStart(user);
+      await submitStart();
       await codeSent();
-      const field = screen.getByRole('textbox', { name: 'Verification code' });
+      const field = query.textbox('Verification code');
       for (let tries = 1; tries <= 4; tries += 1) {
-        await user.clear(field);
-        await user.click(field);
-        await user.keyboard('111111');
+        await clear(field);
+        await click(field);
+        await type('111111');
         await waitFor(() => expect(field).toBeInvalid());
       }
 
       expect(fapi.signUp.preparations).toEqual(['email_code']);
-      expect(screen.getByText(/Too many failed attempts/)).toBeInTheDocument();
-      expect(screen.getByRole('heading', { name: 'Verify your email' })).toBeInTheDocument();
+      expect(query.text(/Too many failed attempts/)).toBeInTheDocument();
+      expect(query.heading('Verify your email')).toBeInTheDocument();
     });
 
     it('returns to the form with the address kept and the password cleared when the user edits it', async () => {
-      const { user } = await renderSignUp();
+      await renderSignUp();
 
-      await submitStart(user);
+      await submitStart();
       await codeSent();
-      await user.click(screen.getByRole('button', { name: 'Edit email address' }));
+      await click(query.button('Edit email address'));
 
-      expect(await screen.findByRole('heading', { name: 'Create your account' })).toBeInTheDocument();
+      expect(await query.heading.wait('Create your account')).toBeInTheDocument();
       expect(emailField()).toHaveValue(EMAIL);
       expect(passwordField()).toHaveValue('');
     });
 
     it('clears the password when the user gets back to the form without pressing Edit', async () => {
-      const { user } = await renderSignUpWithRouteProbe();
+      await renderSignUpWithRouteProbe();
 
-      await submitStart(user);
+      await submitStart();
       await codeSent();
-      await user.click(screen.getByRole('button', { name: 'Open the start route' }));
+      await click(query.button('Open the start route'));
 
-      expect(await screen.findByRole('heading', { name: 'Create your account' })).toBeInTheDocument();
+      expect(await query.heading.wait('Create your account')).toBeInTheDocument();
       expect(emailField()).toHaveValue(EMAIL);
       expect(passwordField()).toHaveValue('');
     });
 
     it('clears a password typed again when the route moves to the code screen and back', async () => {
-      const { user } = await renderSignUpWithRouteProbe();
-      await submitStart(user);
+      await renderSignUpWithRouteProbe();
+      await submitStart();
       await codeSent();
-      await user.click(screen.getByRole('button', { name: 'Open the start route' }));
-      await user.type(await screen.findByLabelText('Password', { selector: 'input' }), PASSWORD);
+      await click(query.button('Open the start route'));
+      await type(PASSWORD, await screen.findByLabelText('Password', { selector: 'input' }));
 
-      await user.click(screen.getByRole('button', { name: 'Open the verify route' }));
-      expect(await screen.findByRole('heading', { name: 'Verify your email' })).toBeInTheDocument();
-      await user.click(screen.getByRole('button', { name: 'Open the start route' }));
+      await click(query.button('Open the verify route'));
+      expect(await query.heading.wait('Verify your email')).toBeInTheDocument();
+      await click(query.button('Open the start route'));
 
-      expect(await screen.findByRole('heading', { name: 'Create your account' })).toBeInTheDocument();
+      expect(await query.heading.wait('Create your account')).toBeInTheDocument();
       expect(emailField()).toHaveValue(EMAIL);
       expect(passwordField()).toHaveValue('');
     });
@@ -506,20 +504,20 @@ describe('SignUp', () => {
 
   describe('filling in missing fields', () => {
     it('verifies the email before asking for a missing field, then completes from the continue screen', async () => {
-      const { fapi, user, navigate } = await renderSignUpWithRouteProbe({
+      const { fapi, navigate } = await renderSignUpWithRouteProbe({
         environment: environment({ attributes: { username: { required: true } } }),
         client: { ...fapiClient(), sign_up: fapiSignUp({ email_address: EMAIL, has_password: true }) },
       });
 
-      await user.click(screen.getByRole('button', { name: 'Open the verify route' }));
-      await enterCode(user);
+      await click(query.button('Open the verify route'));
+      await enterCode();
 
-      expect(await screen.findByRole('heading', { name: 'Fill in missing fields' })).toBeInTheDocument();
-      expect(screen.queryByRole('textbox', { name: 'Email address' })).toBeNull();
+      expect(await query.heading.wait('Fill in missing fields')).toBeInTheDocument();
+      expect(query.textbox.maybe('Email address')).toBeNull();
       expect(screen.queryByLabelText('Password', { selector: 'input' })).toBeNull();
 
-      await user.type(screen.getByRole('textbox', { name: 'Username' }), 'alice');
-      await user.click(continueButton());
+      await type('alice', query.textbox('Username'));
+      await click(continueButton());
 
       await waitFor(() => expect(navigate).toHaveBeenCalled());
       expect(fapi.signUp.updates).toHaveLength(1);
@@ -528,16 +526,16 @@ describe('SignUp', () => {
     });
 
     it('sends the password from the continue screen when the sign-up has none', async () => {
-      const { fapi, user, navigate } = await renderSignUpWithRouteProbe({
+      const { fapi, navigate } = await renderSignUpWithRouteProbe({
         client: { ...fapiClient(), sign_up: fapiSignUp({ email_address: EMAIL }) },
       });
 
-      await user.click(screen.getByRole('button', { name: 'Open the verify route' }));
-      await enterCode(user);
+      await click(query.button('Open the verify route'));
+      await enterCode();
 
-      expect(await screen.findByRole('heading', { name: 'Fill in missing fields' })).toBeInTheDocument();
-      await user.type(passwordField(), PASSWORD);
-      await user.click(continueButton());
+      expect(await query.heading.wait('Fill in missing fields')).toBeInTheDocument();
+      await type(PASSWORD, passwordField());
+      await click(continueButton());
 
       await waitFor(() => expect(navigate).toHaveBeenCalled());
       expect(fapi.signUp.updates).toHaveLength(1);
@@ -546,79 +544,79 @@ describe('SignUp', () => {
     });
 
     it('asks for an email or a phone number on the continue screen when the sign-up has no identifier', async () => {
-      const { fapi, user } = await renderSignUpWithRouteProbe({
+      const { fapi } = await renderSignUpWithRouteProbe({
         environment: environment({
           attributes: { email_address: { required: false }, phone_number: { enabled: true, required: false } },
         }),
         client: { ...fapiClient(), sign_up: fapiSignUp({ has_password: true }) },
       });
 
-      await user.click(screen.getByRole('button', { name: 'Open the continue route' }));
+      await click(query.button('Open the continue route'));
 
-      expect(await screen.findByRole('heading', { name: 'Fill in missing fields' })).toBeInTheDocument();
-      expect(screen.queryByRole('textbox', { name: 'Username' })).toBeNull();
-      await user.click(screen.getByRole('button', { name: 'Use phone instead' }));
-      expect(screen.queryByRole('textbox', { name: 'Email address' })).toBeNull();
-      await user.click(screen.getByRole('button', { name: 'Use email instead' }));
-      await user.type(emailField(), EMAIL);
-      await user.click(continueButton());
+      expect(await query.heading.wait('Fill in missing fields')).toBeInTheDocument();
+      expect(query.textbox.maybe('Username')).toBeNull();
+      await click(query.button('Use phone instead'));
+      expect(query.textbox.maybe('Email address')).toBeNull();
+      await click(query.button('Use email instead'));
+      await type(EMAIL, emailField());
+      await click(continueButton());
 
-      expect(await screen.findByRole('heading', { name: 'Verify your email' })).toBeInTheDocument();
+      expect(await query.heading.wait('Verify your email')).toBeInTheDocument();
       expect(fapi.signUp.updates[0].get('email_address')).toBe(EMAIL);
       expect(fapi.signUp.updates[0].get('username')).toBeNull();
       await codeSent();
     });
 
     it('keeps the unverified email address on the continue screen so the user can change it', async () => {
-      const { fapi, user } = await renderSignUpWithRouteProbe({
+      const { fapi } = await renderSignUpWithRouteProbe({
         environment: environment({
           attributes: { email_address: { required: false }, phone_number: { enabled: true, required: false } },
         }),
         client: { ...fapiClient(), sign_up: fapiSignUp({ has_password: true }) },
       });
 
-      await user.click(screen.getByRole('button', { name: 'Open the continue route' }));
-      await user.type(await screen.findByRole('textbox', { name: 'Email address' }), EMAIL);
-      await user.click(continueButton());
+      await click(query.button('Open the continue route'));
+      await type(EMAIL, await query.textbox.wait('Email address'));
+      await click(continueButton());
       await codeSent();
-      await user.click(screen.getByRole('button', { name: 'Edit email address' }));
+      await click(query.button('Edit email address'));
 
-      expect(await screen.findByRole('heading', { name: 'Fill in missing fields' })).toBeInTheDocument();
+      expect(await query.heading.wait('Fill in missing fields')).toBeInTheDocument();
       expect(emailField()).toHaveValue(EMAIL);
-      expect(screen.queryByRole('button', { name: 'Use phone instead' })).toBeNull();
+      expect(query.button.maybe('Use phone instead')).toBeNull();
 
-      await user.clear(emailField());
-      await user.type(emailField(), OTHER_EMAIL);
-      await user.click(continueButton());
+      await clear(emailField());
+      await type(OTHER_EMAIL, emailField());
+      await click(continueButton());
 
-      expect(await screen.findByRole('heading', { name: 'Verify your email' })).toBeInTheDocument();
+      expect(await query.heading.wait('Verify your email')).toBeInTheDocument();
       expect(screen.getByText(OTHER_EMAIL)).toBeInTheDocument();
       await waitFor(() => expect(fapi.signUp.preparations).toEqual(['email_code', 'email_code']));
       expect(fapi.signUp.updates[1].get('email_address')).toBe(OTHER_EMAIL);
     });
 
     it('sends a new code when the user continues from Edit without changing the address', async () => {
-      const { fapi, user } = await renderSignUpWithRouteProbe({
+      const { fapi } = await renderSignUpWithRouteProbe({
         environment: environment({
           attributes: { email_address: { required: false }, phone_number: { enabled: true, required: false } },
         }),
         client: { ...fapiClient(), sign_up: fapiSignUp({ has_password: true }) },
       });
 
-      await user.click(screen.getByRole('button', { name: 'Open the continue route' }));
-      await user.type(await screen.findByRole('textbox', { name: 'Email address' }), EMAIL);
-      await user.click(continueButton());
+      await click(query.button('Open the continue route'));
+      await type(EMAIL, await query.textbox.wait('Email address'));
+      await click(continueButton());
       await codeSent();
-      await user.click(screen.getByRole('button', { name: 'Edit email address' }));
-      await screen.findByRole('heading', { name: 'Fill in missing fields' });
-      await user.click(continueButton());
+      await click(query.button('Edit email address'));
+      await query.heading.wait('Fill in missing fields');
+      await click(continueButton());
 
-      expect(await screen.findByRole('heading', { name: 'Verify your email' })).toBeInTheDocument();
+      expect(await query.heading.wait('Verify your email')).toBeInTheDocument();
       await waitFor(() => expect(fapi.signUp.preparations).toEqual(['email_code', 'email_code']));
     });
 
     it('asks for an email or a phone number on the continue screen of an instance without progressive sign-up', async () => {
-      const { fapi, user } = await renderSignUpWithRouteProbe({
+      const { fapi } = await renderSignUpWithRouteProbe({
         environment: environment({
           attributes: {
             phone_number: {
@@ -641,21 +639,21 @@ describe('SignUp', () => {
         client: { ...fapiClient(), sign_up: fapiSignUp({ has_password: true }) },
       });
 
-      await user.click(screen.getByRole('button', { name: 'Open the continue route' }));
+      await click(query.button('Open the continue route'));
 
-      expect(await screen.findByRole('heading', { name: 'Fill in missing fields' })).toBeInTheDocument();
-      expect(screen.getByRole('button', { name: 'Use phone instead' })).toBeInTheDocument();
-      await user.type(emailField(), EMAIL);
-      await user.click(continueButton());
+      expect(await query.heading.wait('Fill in missing fields')).toBeInTheDocument();
+      expect(query.button('Use phone instead')).toBeInTheDocument();
+      await type(EMAIL, emailField());
+      await click(continueButton());
 
-      expect(await screen.findByRole('heading', { name: 'Verify your email' })).toBeInTheDocument();
+      expect(await query.heading.wait('Verify your email')).toBeInTheDocument();
       expect(fapi.signUp.updates[0].get('email_address')).toBe(EMAIL);
       expect(fapi.signUp.updates[0].get('phone_number')).toBeNull();
       await codeSent();
     });
 
     it('asks for legal consent on the continue screen when the sign-up has not accepted it', async () => {
-      const { fapi, user, navigate } = await renderSignUpWithRouteProbe({
+      const { fapi, navigate } = await renderSignUpWithRouteProbe({
         environment: environment({
           user_settings: {
             sign_up: {
@@ -670,12 +668,12 @@ describe('SignUp', () => {
         client: { ...fapiClient(), sign_up: fapiSignUp({ email_address: EMAIL, has_password: true }) },
       });
 
-      await user.click(screen.getByRole('button', { name: 'Open the verify route' }));
-      await enterCode(user);
+      await click(query.button('Open the verify route'));
+      await enterCode();
 
-      expect(await screen.findByRole('heading', { name: 'Legal consent' })).toBeInTheDocument();
-      await user.click(screen.getByRole('checkbox'));
-      await user.click(continueButton());
+      expect(await query.heading.wait('Legal consent')).toBeInTheDocument();
+      await click(query.checkbox());
+      await click(continueButton());
 
       await waitFor(() => expect(navigate).toHaveBeenCalled());
       expect(fapi.signUp.updates[0].get('legal_accepted')).toBe('true');
@@ -684,7 +682,7 @@ describe('SignUp', () => {
 
   describe('starting over', () => {
     it('offers Start over when the sign-up needs a provider that cannot sign the user in', async () => {
-      const { user } = await renderSignUp({
+      await renderSignUp({
         environment: environment({
           user_settings: {
             social: {
@@ -701,11 +699,11 @@ describe('SignUp', () => {
         }),
       });
 
-      await submitStart(user);
-      await enterCode(user);
+      await submitStart();
+      await enterCode();
 
-      expect(await screen.findByRole('button', { name: 'Start over' })).toBeInTheDocument();
-      expect(screen.queryByRole('heading', { name: 'Fill in missing fields' })).toBeNull();
+      expect(await query.button.wait('Start over')).toBeInTheDocument();
+      expect(query.heading.maybe('Fill in missing fields')).toBeNull();
     });
   });
 
@@ -713,33 +711,33 @@ describe('SignUp', () => {
     const ACTIVATION_ERROR = 'The session could not be activated.';
     const ACTIVATION = '/v1/client/sessions/:id/touch';
 
-    async function failActivation(user: ReturnType<typeof userEvent.setup>) {
+    async function failActivation() {
       const hold = holdRequests('post', ACTIVATION);
-      await submitStart(user);
-      await enterCode(user);
+      await submitStart();
+      await enterCode();
       await waitFor(() => expect(hold.requests).toHaveLength(1));
       hold.fail('form_param_invalid', ACTIVATION_ERROR);
-      await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent(ACTIVATION_ERROR));
+      await waitFor(() => expect(query.alert()).toHaveTextContent(ACTIVATION_ERROR));
     }
 
     it('keeps the code screen and shows why when the new session cannot be activated', async () => {
-      const { user, navigate } = await renderSignUp();
+      const { navigate } = await renderSignUp();
 
-      await failActivation(user);
+      await failActivation();
 
-      expect(screen.getByRole('heading', { name: 'Verify your email' })).toBeInTheDocument();
+      expect(query.heading('Verify your email')).toBeInTheDocument();
       expect(navigate).not.toHaveBeenCalled();
     });
 
     it('activates the session when the user enters the code again after the activation failed', async () => {
-      const { user, navigate } = await renderSignUp({}, {}, { signUpFallbackRedirectUrl: '/welcome' });
-      await failActivation(user);
+      const { navigate } = await renderSignUp({}, {}, { signUpFallbackRedirectUrl: '/welcome' });
+      await failActivation();
       const retry = holdRequests('post', ACTIVATION);
 
-      const code = screen.getByRole('textbox', { name: 'Verification code' });
-      await user.clear(code);
-      await user.click(code);
-      await user.keyboard(VERIFICATION_CODE);
+      const code = query.textbox('Verification code');
+      await clear(code);
+      await click(code);
+      await type(VERIFICATION_CODE);
       await waitFor(() => expect(retry.requests).toHaveLength(1));
       retry.release();
 
@@ -747,19 +745,19 @@ describe('SignUp', () => {
     });
 
     it('activates the session without creating the sign-up again when Continue is pressed after the activation failed', async () => {
-      const { fapi, user, navigate } = await renderSignUp(
+      const { fapi, navigate } = await renderSignUp(
         { environment: environment({ attributes: { email_address: { required: true, verify_at_sign_up: false } } }) },
         {},
         { signUpFallbackRedirectUrl: '/welcome' },
       );
       const activation = holdRequests('post', ACTIVATION);
-      await submitStart(user);
+      await submitStart();
       await waitFor(() => expect(activation.requests).toHaveLength(1));
       activation.fail('form_param_invalid', ACTIVATION_ERROR);
-      await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent(ACTIVATION_ERROR));
+      await waitFor(() => expect(query.alert()).toHaveTextContent(ACTIVATION_ERROR));
       const retry = holdRequests('post', ACTIVATION);
 
-      await user.click(continueButton());
+      await click(continueButton());
       await waitFor(() => expect(retry.requests).toHaveLength(1));
       retry.release();
 
@@ -768,21 +766,21 @@ describe('SignUp', () => {
     });
 
     it('activates the session without updating the sign-up again when Continue is pressed after the activation failed', async () => {
-      const { fapi, user, navigate } = await renderSignUpWithRouteProbe({
+      const { fapi, navigate } = await renderSignUpWithRouteProbe({
         environment: environment({ attributes: { username: { required: true } } }),
         client: { ...fapiClient(), sign_up: fapiSignUp({ email_address: EMAIL, has_password: true }) },
       });
-      await user.click(screen.getByRole('button', { name: 'Open the verify route' }));
-      await enterCode(user);
-      await user.type(await screen.findByRole('textbox', { name: 'Username' }), 'alice');
+      await click(query.button('Open the verify route'));
+      await enterCode();
+      await type('alice', await query.textbox.wait('Username'));
       const activation = holdRequests('post', ACTIVATION);
-      await user.click(continueButton());
+      await click(continueButton());
       await waitFor(() => expect(activation.requests).toHaveLength(1));
       activation.fail('form_param_invalid', ACTIVATION_ERROR);
-      await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent(ACTIVATION_ERROR));
+      await waitFor(() => expect(query.alert()).toHaveTextContent(ACTIVATION_ERROR));
       const retry = holdRequests('post', ACTIVATION);
 
-      await user.click(continueButton());
+      await click(continueButton());
       await waitFor(() => expect(retry.requests).toHaveLength(1));
       retry.release();
 
@@ -791,21 +789,21 @@ describe('SignUp', () => {
     });
 
     it('creates the sign-up again with the new email when the user changes it after the activation failed', async () => {
-      const { fapi, user, navigate } = await renderSignUp(
+      const { fapi, navigate } = await renderSignUp(
         { environment: environment({ attributes: { email_address: { required: true, verify_at_sign_up: false } } }) },
         {},
         { signUpFallbackRedirectUrl: '/welcome' },
       );
       const activation = holdRequests('post', ACTIVATION);
-      await submitStart(user);
+      await submitStart();
       await waitFor(() => expect(activation.requests).toHaveLength(1));
       activation.fail('form_param_invalid', ACTIVATION_ERROR);
-      await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent(ACTIVATION_ERROR));
+      await waitFor(() => expect(query.alert()).toHaveTextContent(ACTIVATION_ERROR));
       const retry = holdRequests('post', ACTIVATION);
 
-      await user.clear(emailField());
-      await user.type(emailField(), OTHER_EMAIL);
-      await user.click(continueButton());
+      await clear(emailField());
+      await type(OTHER_EMAIL, emailField());
+      await click(continueButton());
       await waitFor(() => expect(retry.requests).toHaveLength(1));
       retry.release();
 
@@ -814,12 +812,12 @@ describe('SignUp', () => {
     });
 
     it('drops the activation error when the user goes back to edit the address', async () => {
-      const { user } = await renderSignUp();
-      await failActivation(user);
+      await renderSignUp();
+      await failActivation();
 
-      await user.click(screen.getByRole('button', { name: 'Edit email address' }));
+      await click(query.button('Edit email address'));
 
-      expect(await screen.findByRole('heading', { name: 'Create your account' })).toBeInTheDocument();
+      expect(await query.heading.wait('Create your account')).toBeInTheDocument();
       await waitFor(() => expect(screen.queryAllByText(ACTIVATION_ERROR)).toHaveLength(0));
     });
 
@@ -827,28 +825,24 @@ describe('SignUp', () => {
       { mode: 'multi-session', seed: {} },
       { mode: 'single-session', seed: { environment: environment({ auth_config: { single_session_mode: true } }) } },
     ])('leaves once, then shows nothing and is not busy while it stays mounted in $mode mode', async ({ seed }) => {
-      const { user, navigate, container, rerender } = await renderSignUp(
-        seed,
-        {},
-        { signUpFallbackRedirectUrl: '/welcome' },
-      );
+      const { navigate, container, rerender } = await renderSignUp(seed, {}, { signUpFallbackRedirectUrl: '/welcome' });
 
-      await submitStart(user);
-      await enterCode(user);
+      await submitStart();
+      await enterCode();
 
       await waitFor(() => expect(container).toBeEmptyDOMElement());
-      rerender(<SignUp />);
+      await rerender(<SignUp />);
 
       expect(navigate).toHaveBeenCalledTimes(1);
       expect(navigate).toHaveBeenCalledWith('/welcome');
-      expect(screen.queryByRole('heading', { name: 'Create your account' })).toBeNull();
+      expect(query.heading.maybe('Create your account')).toBeNull();
       expect(screen.queryByRole('button', { busy: true })).toBeNull();
     });
 
     it('shows nothing while the user signs out after finishing, then an empty start form', async () => {
-      const { user, clerk, container } = await renderSignUp({}, {}, { signUpFallbackRedirectUrl: '/welcome' });
-      await submitStart(user);
-      await enterCode(user);
+      const { clerk, container } = await renderSignUp({}, {}, { signUpFallbackRedirectUrl: '/welcome' });
+      await submitStart();
+      await enterCode();
       await waitFor(() => expect(container).toBeEmptyDOMElement());
       const signOut = holdRequests('post', '/v1/client/sessions', { _method: 'DELETE' });
       const showedSomething = watchFor(() => container.firstChild !== null);
@@ -861,7 +855,7 @@ describe('SignUp', () => {
 
       expect(showed).toBe(false);
 
-      expect(await screen.findByRole('heading', { name: 'Create your account' })).toBeInTheDocument();
+      expect(await query.heading.wait('Create your account')).toBeInTheDocument();
       expect(emailField()).toHaveValue('');
       expect(passwordField()).toHaveValue('');
     });
@@ -869,29 +863,29 @@ describe('SignUp', () => {
 
   describe('continuing to a session task', () => {
     it('shows the organization task in the same card when the new session has one', async () => {
-      const { user, navigate } = await renderSignUp({ signUp: { sessionTasks: [{ key: 'choose-organization' }] } });
+      const { navigate } = await renderSignUp({ signUp: { sessionTasks: [{ key: 'choose-organization' }] } });
 
-      await submitStart(user);
+      await submitStart();
       await codeSent();
-      await waitFor(() => expect(screen.queryByRole('heading', { name: 'Create your account' })).toBeNull());
+      await waitFor(() => expect(query.heading.maybe('Create your account')).toBeNull());
       const sawStart = watchForHeading('Create your account');
-      const sawSkeleton = watchFor(() => screen.queryByText('Loading organizations…') !== null);
-      await enterCode(user);
+      const sawSkeleton = watchFor(() => query.text.maybe('Loading organizations…') !== null);
+      await enterCode();
 
-      expect(await screen.findByRole('heading', { name: 'Create organization' })).toBeInTheDocument();
+      expect(await query.heading.wait('Create organization')).toBeInTheDocument();
       expect(sawStart()).toBe(false);
       expect(sawSkeleton()).toBe(false);
       expect(navigate).not.toHaveBeenCalled();
     });
 
     it('keeps the task up, pending, while signing out, after the sign-out settles, until the page changes', async () => {
-      const { user, navigate } = await renderSignUp({ signUp: { sessionTasks: [{ key: 'choose-organization' }] } });
+      const { navigate } = await renderSignUp({ signUp: { sessionTasks: [{ key: 'choose-organization' }] } });
 
-      await submitStart(user);
+      await submitStart();
       await codeSent();
-      await enterCode(user);
+      await enterCode();
       await screen.findByRole('heading', { name: 'Create organization' });
-      await user.click(screen.getByRole('button', { name: 'Sign out' }));
+      await click(screen.getByRole('button', { name: 'Sign out' }));
       await waitFor(() => expect(navigate).toHaveBeenCalled());
       await act(() => Promise.resolve());
 
@@ -900,21 +894,21 @@ describe('SignUp', () => {
     });
 
     it('shows start, usable, once the page has changed after signing out', async () => {
-      const { user, navigate } = await renderSignUp(
+      const { navigate } = await renderSignUp(
         { signUp: { sessionTasks: [{ key: 'choose-organization' }] } },
         {},
         { afterSignOutUrl: '/' },
       );
-      await submitStart(user);
+      await submitStart();
       await codeSent();
-      await enterCode(user);
+      await enterCode();
       await screen.findByRole('heading', { name: 'Create organization' });
       navigate.mockImplementation(to => {
         window.history.pushState(null, '', to);
         return Promise.resolve();
       });
 
-      await user.click(screen.getByRole('button', { name: 'Sign out' }));
+      await click(screen.getByRole('button', { name: 'Sign out' }));
 
       expect(await screen.findByRole('heading', { name: 'Create your account' })).toBeInTheDocument();
       expect(emailField()).not.toHaveAttribute('aria-disabled', 'true');
@@ -922,18 +916,18 @@ describe('SignUp', () => {
 
     it('holds the chooser while leaving once an organization is chosen, without showing another screen', async () => {
       const acme = fapiOrganization({ id: 'org_1', name: 'Acme', slug: 'acme' });
-      const { user, navigate, clerk } = await renderSignUp(
+      const { navigate, clerk } = await renderSignUp(
         { signUp: { sessionTasks: [{ key: 'choose-organization' }] }, memberships: [fapiMembership(acme)] },
         {},
         { signUpFallbackRedirectUrl: '/welcome' },
       );
 
-      await submitStart(user);
+      await submitStart();
       await codeSent();
       const sawEmptyList = watchForHeading('Create organization');
-      await enterCode(user);
+      await enterCode();
       const sawAnotherScreen = watchForHeading(/Create your account|Something went wrong/);
-      await user.click(await screen.findByRole('button', { name: 'Acme' }));
+      await click(await query.button.wait('Acme'));
 
       await waitFor(() => expect(navigate).toHaveBeenCalledWith(expect.stringContaining('/welcome')));
       await waitFor(() => expect(clerk.session?.status).toBe('active'));
@@ -944,27 +938,27 @@ describe('SignUp', () => {
     });
 
     it('goes to the task URL the application set', async () => {
-      const { user, navigate } = await renderSignUp(
+      const { navigate } = await renderSignUp(
         { signUp: { sessionTasks: [{ key: 'choose-organization' }] } },
         {},
         { taskUrls: { 'choose-organization': '/onboarding/organization' } },
       );
 
-      await submitStart(user);
-      await enterCode(user);
+      await submitStart();
+      await enterCode();
 
       await waitFor(() => expect(navigate).toHaveBeenCalledWith(expect.stringContaining('/onboarding/organization')));
-      expect(screen.queryByRole('heading', { name: 'Create organization' })).toBeNull();
+      expect(query.heading.maybe('Create organization')).toBeNull();
     });
 
     it('leaves for the sign-in reset-password task route, which then lands where the sign-up would have', async () => {
-      const { user, navigate } = await renderSignUp(
+      const { navigate } = await renderSignUp(
         { signUp: { sessionTasks: [{ key: 'reset-password' }] } },
         { fallbackRedirectUrl: '/after-sign-up' },
       );
 
-      await submitStart(user);
-      await enterCode(user);
+      await submitStart();
+      await enterCode();
 
       await waitFor(() => expect(navigate).toHaveBeenCalledWith(expect.stringContaining('tasks/reset-password')));
       const taskUrl = new URL(String(navigate.mock.calls.at(-1)?.[0]), window.location.origin);
@@ -983,19 +977,19 @@ describe('SignUp', () => {
     ) => renderSignUp({ environment: mfaSignUpEnvironment(), signUp: { sessionTasks } }, props);
     const continueToApp = () => screen.getByRole('button', { name: 'Continue' });
 
-    async function signUpToTask(user: Awaited<ReturnType<typeof renderSignUp>>['user']) {
-      await submitStart(user);
-      await enterCode(user);
+    async function signUpToTask() {
+      await submitStart();
+      await enterCode();
       await setupMfaHeading();
     }
 
     it('shows the task in the same card after the code, without showing start or navigating', async () => {
-      const { user, navigate } = await renderWithMfaTask();
-      await submitStart(user);
+      const { navigate } = await renderWithMfaTask();
+      await submitStart();
       await codeSent();
       const sawStart = watchForHeading('Create your account');
 
-      await enterCode(user);
+      await enterCode();
 
       expect(await setupMfaHeading()).toBeInTheDocument();
       expect(sawStart()).toBe(false);
@@ -1003,27 +997,27 @@ describe('SignUp', () => {
     });
 
     it('keeps the backup codes up once the session is active, then lands on the after sign-up URL on Continue', async () => {
-      const { user, navigate, clerk } = await renderWithMfaTask(undefined, { fallbackRedirectUrl: '/welcome' });
-      await signUpToTask(user);
+      const { navigate, clerk } = await renderWithMfaTask(undefined, { fallbackRedirectUrl: '/welcome' });
+      await signUpToTask();
 
-      await setUpAuthenticator(user);
+      await setUpAuthenticator();
       await waitFor(() => expect(clerk.session?.status).toBe('active'));
       await act(() => Promise.resolve());
 
       expect(screen.getByRole('heading', { name: AUTHENTICATOR_ENABLED })).toBeInTheDocument();
       expect(navigate).not.toHaveBeenCalled();
-      await user.click(continueToApp());
+      await click(continueToApp());
       await waitFor(() => expect(navigate).toHaveBeenCalledWith('/welcome'));
       expect(navigate).toHaveBeenCalledTimes(1);
     });
 
     it('keeps the backup codes up, Continue pending, while the browser leaves', async () => {
-      const { user, navigate } = await renderWithMfaTask(undefined, { fallbackRedirectUrl: '/welcome' });
-      await signUpToTask(user);
-      await setUpAuthenticator(user);
+      const { navigate } = await renderWithMfaTask(undefined, { fallbackRedirectUrl: '/welcome' });
+      await signUpToTask();
+      await setUpAuthenticator();
       holdNavigation(navigate);
 
-      await user.click(continueToApp());
+      await click(continueToApp());
       await waitFor(() => expect(navigate).toHaveBeenCalledWith('/welcome'));
       await act(() => Promise.resolve());
 
@@ -1033,12 +1027,12 @@ describe('SignUp', () => {
     });
 
     it('keeps the backup codes up, pending, while signing out from them', async () => {
-      const { user, navigate } = await renderWithMfaTask();
-      await signUpToTask(user);
-      await setUpAuthenticator(user);
+      const { navigate } = await renderWithMfaTask();
+      await signUpToTask();
+      await setUpAuthenticator();
       holdNavigation(navigate);
 
-      await user.click(screen.getByRole('button', { name: 'Sign out' }));
+      await click(screen.getByRole('button', { name: 'Sign out' }));
       await waitFor(() => expect(navigate).toHaveBeenCalled());
       await act(() => Promise.resolve());
 
@@ -1048,25 +1042,25 @@ describe('SignUp', () => {
     });
 
     it('shows the organization task in the same card after Continue when the session has it next', async () => {
-      const { user, navigate } = await renderWithMfaTask([{ key: 'setup-mfa' }, { key: 'choose-organization' }]);
-      await signUpToTask(user);
-      await setUpAuthenticator(user);
+      const { navigate } = await renderWithMfaTask([{ key: 'setup-mfa' }, { key: 'choose-organization' }]);
+      await signUpToTask();
+      await setUpAuthenticator();
 
-      await user.click(continueToApp());
+      await click(continueToApp());
 
       expect(await screen.findByRole('heading', { name: 'Create organization' })).toBeInTheDocument();
       expect(navigate).not.toHaveBeenCalled();
     });
 
     it('shows start, usable, once signed out of the task when the sign-out lands on this page', async () => {
-      const { user } = await renderSignUp(
+      await renderSignUp(
         { environment: mfaSignUpEnvironment(), signUp: { sessionTasks: [{ key: 'setup-mfa' }] } },
         {},
         { afterSignOutUrl: window.location.href },
       );
-      await signUpToTask(user);
+      await signUpToTask();
 
-      await user.click(screen.getByRole('button', { name: 'Sign out' }));
+      await click(screen.getByRole('button', { name: 'Sign out' }));
 
       expect(await screen.findByRole('heading', { name: 'Create your account' })).toBeInTheDocument();
       expect(screen.getByRole('button', { name: 'Continue' })).not.toHaveAttribute('aria-disabled', 'true');
@@ -1086,7 +1080,7 @@ describe('SignUp', () => {
       );
 
       await waitFor(() => expect(navigate).toHaveBeenCalledWith('/welcome'));
-      rerender(<SignUp />);
+      await rerender(<SignUp />);
 
       expect(navigate).toHaveBeenCalledTimes(1);
       expect(sawForm()).toBe(false);
@@ -1132,7 +1126,7 @@ describe('SignUp', () => {
     it('shows the form to add another account when a user is signed in, in multi-session mode', async () => {
       const { navigate } = await renderSignUp({ client: fapiClient([signedInSession]) });
 
-      expect(await screen.findByRole('heading', { name: 'Create your account' })).toBeInTheDocument();
+      expect(await query.heading.wait('Create your account')).toBeInTheDocument();
       expect(continueButton()).not.toHaveAttribute('aria-busy', 'true');
       expect(navigate).not.toHaveBeenCalled();
     });
@@ -1145,13 +1139,13 @@ describe('SignUp', () => {
         status: 'pending',
         tasks: [{ key: 'choose-organization' }],
       });
-      const { user, navigate, clerk } = await renderSignUp(
+      const { navigate, clerk } = await renderSignUp(
         { client: fapiClient([pendingSession]), memberships: [fapiMembership(acme)] },
         {},
         { signUpFallbackRedirectUrl: '/welcome' },
       );
 
-      await user.click(await screen.findByRole('button', { name: 'Acme' }));
+      await click(await query.button.wait('Acme'));
 
       await waitFor(() => expect(navigate).toHaveBeenCalledWith(expect.stringContaining('/welcome')));
       await waitFor(() => expect(clerk.session?.status).toBe('active'));
@@ -1163,44 +1157,44 @@ describe('SignUp', () => {
 
   describe('opening a route directly', () => {
     it('shows the start form when a verify route is opened before the sign-up exists', async () => {
-      const { user } = await renderSignUpWithRouteProbe();
+      await renderSignUpWithRouteProbe();
 
-      await user.click(screen.getByRole('button', { name: 'Open the verify route' }));
+      await click(query.button('Open the verify route'));
 
-      expect(screen.getByRole('heading', { name: 'Create your account' })).toBeInTheDocument();
+      expect(query.heading('Create your account')).toBeInTheDocument();
       expect(emailField()).toBeInTheDocument();
-      expect(screen.queryByRole('heading', { name: 'Verify your email' })).toBeNull();
+      expect(query.heading.maybe('Verify your email')).toBeNull();
     });
 
     it('shows the code screen and sends no second code when a verify route is reopened while the first sends', async () => {
-      const { fapi, user } = await renderSignUpWithRouteProbe();
+      const { fapi } = await renderSignUpWithRouteProbe();
       const hold = holdRequests('post', '/v1/client/sign_ups/:id/prepare_verification');
 
-      await submitStart(user);
+      await submitStart();
       await waitFor(() => expect(hold.requests).toHaveLength(1));
-      await user.click(screen.getByRole('button', { name: 'Open the start route' }));
-      await screen.findByRole('heading', { name: 'Create your account' });
+      await click(query.button('Open the start route'));
+      await query.heading.wait('Create your account');
 
-      await user.click(screen.getByRole('button', { name: 'Open the verify route' }));
+      await click(query.button('Open the verify route'));
 
-      expect(await screen.findByRole('heading', { name: 'Verify your email' })).toBeInTheDocument();
+      expect(await query.heading.wait('Verify your email')).toBeInTheDocument();
       hold.release();
       await codeSent();
       expect(fapi.signUp.preparations).toEqual(['email_code']);
     });
 
     it('sends no second code and keeps Resend locked when a verify route is reopened with a code out', async () => {
-      const { fapi, user, navigate } = await renderSignUpWithRouteProbe();
+      const { fapi, navigate } = await renderSignUpWithRouteProbe();
 
-      await submitStart(user);
+      await submitStart();
       await codeSent();
-      await user.click(screen.getByRole('button', { name: 'Edit email address' }));
-      await screen.findByRole('heading', { name: 'Create your account' });
+      await click(query.button('Edit email address'));
+      await query.heading.wait('Create your account');
 
-      await user.click(screen.getByRole('button', { name: 'Open the verify route' }));
+      await click(query.button('Open the verify route'));
       expect(await codeSent()).toBeDisabled();
-      await user.click(screen.getByRole('textbox', { name: 'Verification code' }));
-      await user.keyboard(VERIFICATION_CODE);
+      await click(query.textbox('Verification code'));
+      await type(VERIFICATION_CODE);
 
       await waitFor(() => expect(navigate).toHaveBeenCalled());
       expect(fapi.signUp.preparations).toEqual(['email_code']);
@@ -1210,10 +1204,10 @@ describe('SignUp', () => {
   describe('keeping the redirect URL', () => {
     it('leaves for the redirect_url in the query after sign-up', async () => {
       visitWithQuery('?redirect_url=%2Fdashboard');
-      const { user, navigate } = await renderSignUp({}, {}, { signUpFallbackRedirectUrl: '/welcome' });
+      const { navigate } = await renderSignUp({}, {}, { signUpFallbackRedirectUrl: '/welcome' });
 
-      await submitStart(user);
-      await enterCode(user);
+      await submitStart();
+      await enterCode();
 
       await waitFor(() => expect(navigate).toHaveBeenCalledWith('/dashboard'));
       expect(navigate).not.toHaveBeenCalledWith(expect.stringContaining('/welcome'));
@@ -1221,9 +1215,9 @@ describe('SignUp', () => {
 
     it('keeps the redirect_url from the query on the sign-in link', async () => {
       visitWithQuery('?redirect_url=%2Fdashboard');
-      const { user, navigate } = await renderSignUp();
+      const { navigate } = await renderSignUp();
 
-      await user.click(await screen.findByRole('button', { name: 'Sign in' }));
+      await click(await query.button.wait('Sign in'));
 
       const [to] = navigate.mock.lastCall ?? [''];
       expect(to).toContain('/sign-in');
@@ -1232,9 +1226,9 @@ describe('SignUp', () => {
 
     it('sends no redirect_url on the sign-in link when the page has none, as ui does', async () => {
       visitWithQuery('/app');
-      const { user, navigate } = await renderSignUp();
+      const { navigate } = await renderSignUp();
 
-      await user.click(await screen.findByRole('button', { name: 'Sign in' }));
+      await click(await screen.findByRole('button', { name: 'Sign in' }));
 
       const [to] = navigate.mock.lastCall ?? [''];
       expect(to).toContain('/sign-in');
@@ -1243,14 +1237,14 @@ describe('SignUp', () => {
 
     it('leaves for forceRedirectUrl over the redirect_url in the query and the app-wide fallback', async () => {
       visitWithQuery('?redirect_url=%2Fdashboard');
-      const { user, navigate } = await renderSignUp(
+      const { navigate } = await renderSignUp(
         {},
         { forceRedirectUrl: '/onboarding' },
         { signUpFallbackRedirectUrl: '/welcome' },
       );
 
-      await submitStart(user);
-      await enterCode(user);
+      await submitStart();
+      await enterCode();
 
       await waitFor(() => expect(navigate).toHaveBeenCalledWith(expect.stringContaining('/onboarding')));
       expect(navigate).not.toHaveBeenCalledWith(expect.stringContaining('/dashboard'));
@@ -1258,14 +1252,14 @@ describe('SignUp', () => {
     });
 
     it('leaves for fallbackRedirectUrl over the app-wide fallback when the query has no redirect_url', async () => {
-      const { user, navigate } = await renderSignUp(
+      const { navigate } = await renderSignUp(
         {},
         { fallbackRedirectUrl: '/getting-started' },
         { signUpFallbackRedirectUrl: '/welcome' },
       );
 
-      await submitStart(user);
-      await enterCode(user);
+      await submitStart();
+      await enterCode();
 
       await waitFor(() => expect(navigate).toHaveBeenCalledWith(expect.stringContaining('/getting-started')));
       expect(navigate).not.toHaveBeenCalledWith(expect.stringContaining('/welcome'));
@@ -1273,9 +1267,9 @@ describe('SignUp', () => {
 
     it("sends the sign-in link to signInUrl over the app-wide sign-in URL, keeping the page's query", async () => {
       visitWithQuery('?redirect_url=%2Fdashboard&email_address=jane%40example.com');
-      const { user, navigate } = await renderSignUp({}, { signInUrl: '/login' }, { signInUrl: '/sign-in' });
+      const { navigate } = await renderSignUp({}, { signInUrl: '/login' }, { signInUrl: '/sign-in' });
 
-      await user.click(await screen.findByRole('button', { name: 'Sign in' }));
+      await click(await screen.findByRole('button', { name: 'Sign in' }));
 
       const [to] = navigate.mock.lastCall ?? [''];
       expect(new URL(to, window.location.origin).pathname).toBe('/login');
@@ -1301,19 +1295,18 @@ describe('SignUp', () => {
         }),
       });
       const navigations = captureNavigations();
-      const user = userEvent.setup();
 
-      expect(await screen.findByRole('heading', { name: 'Access restricted' })).toBeInTheDocument();
-      expect(screen.queryByRole('textbox', { name: 'Email address' })).toBeNull();
+      expect(await query.heading.wait('Access restricted')).toBeInTheDocument();
+      expect(query.textbox.maybe('Email address')).toBeNull();
 
-      await user.click(screen.getByRole('button', { name: 'Email support' }));
+      await click(query.button('Email support'));
 
       await waitFor(() => expect(navigations).toEqual(['mailto:help@acme.test']));
     });
 
     it("shows the waitlist notice in waitlist mode and goes to the waitlist with the page's query kept", async () => {
       visitWithQuery('?redirect_url=%2Fdashboard&email_address=jane%40example.com');
-      const { user, navigate } = await renderSignUp(
+      const { navigate } = await renderSignUp(
         {
           environment: environment({
             user_settings: {
@@ -1331,10 +1324,10 @@ describe('SignUp', () => {
         { waitlistUrl: '/waitlist' },
       );
 
-      expect(await screen.findByRole('heading', { name: 'Access restricted' })).toBeInTheDocument();
-      expect(screen.queryByRole('textbox', { name: 'Email address' })).toBeNull();
+      expect(await query.heading.wait('Access restricted')).toBeInTheDocument();
+      expect(query.textbox.maybe('Email address')).toBeNull();
 
-      await user.click(screen.getByRole('button', { name: 'Join waitlist' }));
+      await click(query.button('Join waitlist'));
 
       const [to] = navigate.mock.lastCall ?? [''];
       expect(to).toContain('/waitlist');
@@ -1344,7 +1337,7 @@ describe('SignUp', () => {
 
     it("goes to the waitlistUrl it was given over the app option, keeping the page's query", async () => {
       visitWithQuery('?redirect_url=%2Fdashboard&email_address=jane%40example.com');
-      const { user, navigate } = await renderSignUp(
+      const { navigate } = await renderSignUp(
         {
           environment: environment({
             user_settings: {
@@ -1362,7 +1355,7 @@ describe('SignUp', () => {
         { waitlistUrl: '/waitlist' },
       );
 
-      await user.click(await screen.findByRole('button', { name: 'Join waitlist' }));
+      await click(await screen.findByRole('button', { name: 'Join waitlist' }));
 
       const [to] = navigate.mock.lastCall ?? [''];
       expect(new URL(to, window.location.origin).pathname).toBe('/join');
@@ -1373,20 +1366,20 @@ describe('SignUp', () => {
 
   describe('seeing the application logo', () => {
     it('shows one logo on every step and keeps it in place while the step changes', async () => {
-      const { user } = await renderSignUp({
+      await renderSignUp({
         environment: environment({
           display_config: { logo_image_url: 'https://img.clerk.com/acme-logo.png', home_url: 'https://acme.com' },
         }),
       });
 
-      await screen.findByRole('heading', { name: 'Create your account' });
-      const logo = screen.getByRole('img', { name: 'Acme' });
-      expect(screen.getByRole('link', { name: 'Acme' })).toHaveAttribute('href', 'https://acme.com');
+      await query.heading.wait('Create your account');
+      const logo = query.img('Acme');
+      expect(query.link('Acme')).toHaveAttribute('href', 'https://acme.com');
 
-      await submitStart(user);
-      await screen.findByRole('heading', { name: 'Verify your email' });
+      await submitStart();
+      await query.heading.wait('Verify your email');
 
-      expect(screen.getAllByRole('img', { name: 'Acme' })).toEqual([logo]);
+      expect(query.img.all('Acme')).toEqual([logo]);
     });
   });
 
@@ -1394,14 +1387,14 @@ describe('SignUp', () => {
     it('signs the card when the instance is branded and carries no signature when the branding is paid off', async () => {
       const branded = await renderSignUp({ environment: environment({ display_config: { branded: true } }) });
 
-      await screen.findByRole('heading', { name: 'Create your account' });
-      expect(screen.getByText(/Secured by/)).toBeInTheDocument();
+      await query.heading.wait('Create your account');
+      expect(query.text(/Secured by/)).toBeInTheDocument();
       branded.unmount();
 
       await renderSignUp({ environment: environment({ display_config: { branded: false } }) });
 
-      await screen.findByRole('heading', { name: 'Create your account' });
-      expect(screen.queryByText(/Secured by/)).toBeNull();
+      await query.heading.wait('Create your account');
+      expect(query.text.maybe(/Secured by/)).toBeNull();
     });
   });
 });

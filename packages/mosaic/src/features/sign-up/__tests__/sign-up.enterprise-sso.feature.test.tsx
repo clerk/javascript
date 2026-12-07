@@ -1,5 +1,4 @@
 import { act, screen, waitFor } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -7,6 +6,7 @@ import { resetAuthSignals } from '../../../__tests__/feature/auth-signals';
 import { type FakeFapiSeed, serveFapi } from '../../../__tests__/feature/fake-fapi';
 import { fapiClient, fapiSignUp } from '../../../__tests__/feature/fapi';
 import { renderWithClerk } from '../../../__tests__/feature/render';
+import { click, query, type } from '../../../__tests__/testing';
 import { useVirtualWrite } from '../../../routing/owner-registry';
 import { REDIRECT_HOLD_MS } from '../../../utils/redirect';
 import { SignUp, type SignUpProps } from '../sign-up';
@@ -61,7 +61,7 @@ async function submitEnterpriseEmail(
 ) {
   const first = await renderSignUp(seed, props, options);
   const leave = vi.spyOn(first.clerk, '__internal_windowNavigate').mockImplementation(() => {});
-  await submitStart(first.user);
+  await submitStart();
   return { ...first, leave };
 }
 
@@ -94,9 +94,8 @@ async function arriveOnEnterpriseRoute(seed: FakeFapiSeed) {
   });
   const view = await renderWithClerk(<OpenOnEnterpriseRoute />);
   const leave = vi.spyOn(view.clerk, '__internal_windowNavigate').mockImplementation(() => {});
-  const user = userEvent.setup();
-  await user.click(screen.getByRole('button', { name: 'Open sign-up on the enterprise route' }));
-  return { ...view, fapi, leave, user };
+  await click(query.button('Open sign-up on the enterprise route'));
+  return { ...view, fapi, leave };
 }
 
 describe('submitting the form with an email that belongs to an enterprise connection', () => {
@@ -106,10 +105,10 @@ describe('submitting the form with an email that belongs to an enterprise connec
     await waitFor(() => expect(leave).toHaveBeenCalled());
 
     expect(String(leave.mock.calls[0][0])).toBe(IDP_URL);
-    expect(screen.getByRole('heading', { name: 'Create your account' })).toBeInTheDocument();
+    expect(query.heading('Create your account')).toBeInTheDocument();
     expect(continueButton()).toHaveAttribute('aria-busy', 'true');
-    expect(screen.queryByRole('progressbar', { name: 'Loading…' })).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Start over' })).toBeNull();
+    expect(query.progressbar.maybe('Loading…')).toBeNull();
+    expect(query.button.maybe('Start over')).toBeNull();
     expect(fapi.signUp.creations).toHaveLength(1);
     expect(starts(fapi)).toHaveLength(1);
     expect(starts(fapi)[0].get('redirect_url')).toBe(linkBack('sso-callback'));
@@ -125,17 +124,17 @@ describe('submitting the form with an email that belongs to an enterprise connec
   });
 
   it('gives the form back with the email kept when the browser is still on the page, and starts again on the next Continue', async () => {
-    const { fapi, leave, user } = await submitEnterpriseEmail();
+    const { fapi, leave } = await submitEnterpriseEmail();
     await waitFor(() => expect(leave).toHaveBeenCalled());
 
     await act(() => vi.advanceTimersByTimeAsync(REDIRECT_HOLD_MS));
     await waitFor(() => expect(continueButton()).not.toHaveAttribute('aria-busy', 'true'));
 
     expect(emailField()).toHaveValue(EMAIL);
-    expect(screen.queryByRole('button', { name: 'Start over' })).toBeNull();
+    expect(query.button.maybe('Start over')).toBeNull();
     expect(starts(fapi)).toHaveLength(1);
 
-    await user.click(continueButton());
+    await click(continueButton());
 
     await waitFor(() => expect(leave).toHaveBeenCalledTimes(2));
     expect(starts(fapi)).toHaveLength(2);
@@ -145,10 +144,10 @@ describe('submitting the form with an email that belongs to an enterprise connec
     const { leave } = await submitEnterpriseEmail(startFails);
 
     expect(await screen.findByText(START_FAILED)).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'Create your account' })).toBeInTheDocument();
+    expect(query.heading('Create your account')).toBeInTheDocument();
     expect(emailField()).toHaveValue(EMAIL);
     expect(continueButton()).not.toHaveAttribute('aria-busy', 'true');
-    expect(screen.queryByRole('button', { name: 'Start over' })).toBeNull();
+    expect(query.button.maybe('Start over')).toBeNull();
     expect(leave).not.toHaveBeenCalled();
   });
 });
@@ -163,35 +162,35 @@ describe('submitting the continue form with an email that belongs to an enterpri
       client: { ...fapiClient(), sign_up: fapiSignUp(signUp) },
     });
     const leave = vi.spyOn(view.clerk, '__internal_windowNavigate').mockImplementation(() => {});
-    await view.user.click(screen.getByRole('button', { name: 'Open the continue route' }));
-    await screen.findByRole('heading', { name: 'Fill in missing fields' });
+    await click(query.button('Open the continue route'));
+    await query.heading.wait('Fill in missing fields');
     return { ...view, leave };
   }
 
   it('keeps the continue form busy while it sends the user to the identity provider, then gives it back', async () => {
-    const { fapi, leave, user } = await openContinue({ has_password: true });
+    const { fapi, leave } = await openContinue({ has_password: true });
 
-    await user.type(emailField(), EMAIL);
-    await user.click(continueButton());
+    await type(EMAIL, emailField());
+    await click(continueButton());
     await waitFor(() => expect(leave).toHaveBeenCalled());
 
     expect(String(leave.mock.calls[0][0])).toBe(IDP_URL);
-    expect(screen.getByRole('heading', { name: 'Fill in missing fields' })).toBeInTheDocument();
+    expect(query.heading('Fill in missing fields')).toBeInTheDocument();
     expect(continueButton()).toHaveAttribute('aria-busy', 'true');
-    expect(screen.queryByRole('progressbar', { name: 'Loading…' })).toBeNull();
+    expect(query.progressbar.maybe('Loading…')).toBeNull();
     expect(fapi.signUp.creations).toHaveLength(0);
     expect(starts(fapi)).toHaveLength(1);
 
     await act(() => vi.advanceTimersByTimeAsync(REDIRECT_HOLD_MS));
     await waitFor(() => expect(continueButton()).not.toHaveAttribute('aria-busy', 'true'));
 
-    expect(screen.getByRole('heading', { name: 'Fill in missing fields' })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Start over' })).toBeNull();
+    expect(query.heading('Fill in missing fields')).toBeInTheDocument();
+    expect(query.button.maybe('Start over')).toBeNull();
     expect(starts(fapi)).toHaveLength(1);
   });
 
   it('waits for Continue when sign-up opens on the continue form with the redirect still to start', async () => {
-    const { fapi, leave, user } = await openContinue({
+    const { fapi, leave } = await openContinue({
       email_address: EMAIL,
       has_password: true,
     });
@@ -199,8 +198,8 @@ describe('submitting the continue form with an email that belongs to an enterpri
     expect(leave).not.toHaveBeenCalled();
     expect(emailField()).toHaveValue('');
 
-    await user.type(emailField(), EMAIL);
-    await user.click(continueButton());
+    await type(EMAIL, emailField());
+    await click(continueButton());
 
     await waitFor(() => expect(leave).toHaveBeenCalledTimes(1));
     expect(starts(fapi)).toHaveLength(1);
@@ -209,13 +208,13 @@ describe('submitting the continue form with an email that belongs to an enterpri
 
 describe('arriving on the enterprise route with no form to hold', () => {
   it('shows the connection to choose, even when there is only one, and sends the user to it once picked, as legacy does', async () => {
-    const { fapi, leave, user } = await arriveOnEnterpriseRoute(oneConnection);
+    const { fapi, leave } = await arriveOnEnterpriseRoute(oneConnection);
 
-    expect(await screen.findByRole('heading', { name: 'Choose an account' })).toBeInTheDocument();
+    expect(await query.heading.wait('Choose an account')).toBeInTheDocument();
     expect(leave).not.toHaveBeenCalled();
     expect(starts(fapi)).toHaveLength(0);
 
-    await user.click(screen.getByRole('button', { name: /^Acme SSO 1/ }));
+    await click(query.button(/^Acme SSO 1/));
 
     await waitFor(() => expect(leave).toHaveBeenCalledTimes(1));
     expect(String(leave.mock.calls[0][0])).toBe(`${IDP_URL}&connection=entc_1`);
@@ -238,16 +237,15 @@ describe('opening the callback route on a sign-up that still needs enterprise SS
       </OpenOnClick>,
     );
     const leave = vi.spyOn(clerk, '__internal_windowNavigate').mockImplementation(() => {});
-    const user = userEvent.setup();
-    await user.click(screen.getByRole('button', { name: 'Open sign-up' }));
+    await click(query.button('Open sign-up'));
 
-    expect(await screen.findByRole('heading', { name: 'Choose an account' })).toBeInTheDocument();
+    expect(await query.heading.wait('Choose an account')).toBeInTheDocument();
     expect(window.location.pathname).toBe('/sign-up/enterprise-connections');
     expect(await legacyNextStepRoute(clerk.client!.signUp)).toBe('enterprise-connections');
     expect(leave).not.toHaveBeenCalled();
     expect(starts(fapi)).toHaveLength(0);
 
-    await user.click(screen.getByRole('button', { name: /^Acme SSO 1/ }));
+    await click(query.button(/^Acme SSO 1/));
 
     await waitFor(() => expect(leave).toHaveBeenCalledTimes(1));
     expect(String(leave.mock.calls[0][0])).toBe(`${IDP_URL}&connection=entc_1`);
@@ -257,12 +255,12 @@ describe('opening the callback route on a sign-up that still needs enterprise SS
 
 describe('a Protect check on a sign-up that needs enterprise SSO', () => {
   it('runs the Protect check, then sends the user to the identity provider', async () => {
-    const { fapi, leave, user } = await submitEnterpriseEmail({
+    const { fapi, leave } = await submitEnterpriseEmail({
       signUp: { ...oneConnection.signUp, protectChecks: 1 },
     });
 
-    expect(await screen.findByRole('heading', { name: 'Verifying your request' })).toBeInTheDocument();
-    await user.click(await screen.findByRole('button', { name: 'I am human' }));
+    expect(await query.heading.wait('Verifying your request')).toBeInTheDocument();
+    await click(await query.button.wait('I am human'));
 
     await waitFor(() => expect(leave).toHaveBeenCalled());
     expect(String(leave.mock.calls[0][0])).toBe(IDP_URL);
@@ -271,37 +269,37 @@ describe('a Protect check on a sign-up that needs enterprise SSO', () => {
   });
 
   it('sends the user to the identity provider again when they start over with the browser still on the page', async () => {
-    const { fapi, leave, user } = await submitEnterpriseEmail({
+    const { fapi, leave } = await submitEnterpriseEmail({
       signUp: { ...oneConnection.signUp, protectChecks: 1 },
     });
-    await passProtectCheck(user);
+    await passProtectCheck();
     await waitFor(() => expect(leave).toHaveBeenCalledTimes(1));
 
     await act(() => vi.advanceTimersByTimeAsync(REDIRECT_HOLD_MS));
-    await user.click(await screen.findByRole('button', { name: 'Start over' }));
-    expect(await screen.findByRole('heading', { name: 'Create your account' })).toBeInTheDocument();
+    await click(await query.button.wait('Start over'));
+    expect(await query.heading.wait('Create your account')).toBeInTheDocument();
     fapi.signUp.protectChecks = 2;
-    await submitStart(user);
-    await passProtectCheck(user);
+    await submitStart();
+    await passProtectCheck();
 
     await waitFor(() => expect(leave).toHaveBeenCalledTimes(2));
     expect(starts(fapi)).toHaveLength(2);
-    expect(screen.queryByRole('button', { name: 'Start over' })).toBeNull();
+    expect(query.button.maybe('Start over')).toBeNull();
   });
 
   it('sends the user to the identity provider when they start over after a start that failed', async () => {
-    const { fapi, leave, user } = await submitEnterpriseEmail({
+    const { fapi, leave } = await submitEnterpriseEmail({
       signUp: { ...startFails.signUp, protectChecks: 1 },
     });
-    await passProtectCheck(user);
-    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent(START_FAILED));
+    await passProtectCheck();
+    await waitFor(() => expect(query.alert()).toHaveTextContent(START_FAILED));
 
-    await user.click(screen.getByRole('button', { name: 'Start over' }));
-    expect(await screen.findByRole('heading', { name: 'Create your account' })).toBeInTheDocument();
+    await click(query.button('Start over'));
+    expect(await query.heading.wait('Create your account')).toBeInTheDocument();
     fapi.signUp.enterpriseSsoRejected = undefined;
     fapi.signUp.protectChecks = 2;
-    await submitStart(user);
-    await passProtectCheck(user);
+    await submitStart();
+    await passProtectCheck();
 
     await waitFor(() => expect(leave).toHaveBeenCalledTimes(1));
     expect(String(leave.mock.calls[0][0])).toBe(IDP_URL);
@@ -326,8 +324,8 @@ describe('a Protect check on a sign-up that needs enterprise SSO', () => {
       signUpFallbackRedirectUrl: '/welcome',
     });
 
-    expect(await screen.findByRole('heading', { name: 'Verifying your request' })).toBeInTheDocument();
-    await userEvent.setup().click(await screen.findByRole('button', { name: 'I am human' }));
+    expect(await query.heading.wait('Verifying your request')).toBeInTheDocument();
+    await click(await query.button.wait('I am human'));
 
     await waitFor(() => expect(navigate).toHaveBeenCalledWith('/welcome'));
     expect(fapi.signUp.proofTokens).toEqual(['proof_ptk_1']);

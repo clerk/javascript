@@ -4,6 +4,7 @@ import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import { type FakeFapiSeed, holdRequests } from '../../../__tests__/feature/fake-fapi';
 import { BACKUP_CODE, type FakeSignInUser } from '../../../__tests__/feature/fake-fapi/sign-in';
 import { fapiEnvironment } from '../../../__tests__/feature/fapi';
+import { clear, click, type } from '../../../__tests__/testing';
 import type { SignInProps } from '../sign-in';
 import {
   ACTIVATION,
@@ -58,16 +59,16 @@ async function passwordCard(user: FakeSignInUser, seed: FakeFapiSeed = {}, props
     { ...seed, signIn: { users: { [EMAIL]: { password: PASSWORD, ...user } } } },
     props,
   );
-  await submitIdentifier(rendered.user);
+  await submitIdentifier();
   await passwordHeading();
   return rendered;
 }
 
 describe('opening forgot password from the password card', () => {
   it('lists the reset first, then the other methods, with Back and Get help', async () => {
-    const { user } = await passwordCard({ firstFactors: RESET_BY_EMAIL });
+    await passwordCard({ firstFactors: RESET_BY_EMAIL });
 
-    await openForgotPassword(user);
+    await openForgotPassword();
 
     expect(cardText('Forgot Password?')).toEqual([
       'Reset your password',
@@ -79,9 +80,9 @@ describe('opening forgot password from the password card', () => {
   });
 
   it('opens the method list when the sign-in has no reset code', async () => {
-    const { user } = await passwordCard({ firstFactors: ['password', 'email_code'] });
+    await passwordCard({ firstFactors: ['password', 'email_code'] });
 
-    await user.click(screen.getByRole('button', { name: 'Forgot password?' }));
+    await click(screen.getByRole('button', { name: 'Forgot password?' }));
 
     expect(await methodsHeading()).toBeInTheDocument();
   });
@@ -93,21 +94,21 @@ describe('opening forgot password from the password card', () => {
   });
 
   it('returns to an empty password card on Back', async () => {
-    const { user } = await passwordCard({ firstFactors: RESET_BY_EMAIL });
-    await user.type(passwordField(), 'half-typed');
+    await passwordCard({ firstFactors: RESET_BY_EMAIL });
+    await type('half-typed', passwordField());
 
-    await openForgotPassword(user);
-    await user.click(screen.getByRole('button', { name: 'Back' }));
+    await openForgotPassword();
+    await click(screen.getByRole('button', { name: 'Back' }));
 
     expect(await passwordHeading()).toBeInTheDocument();
     expect(passwordField()).toHaveValue('');
   });
 
   it('opens the chosen method from the list', async () => {
-    const { user, fapi } = await passwordCard({ firstFactors: RESET_BY_EMAIL });
-    await openForgotPassword(user);
+    const { fapi } = await passwordCard({ firstFactors: RESET_BY_EMAIL });
+    await openForgotPassword();
 
-    await user.click(screen.getByRole('button', { name: 'Email code to ada@example.com' }));
+    await click(screen.getByRole('button', { name: 'Email code to ada@example.com' }));
 
     expect(await emailCodeHeading()).toBeInTheDocument();
     await waitFor(() =>
@@ -120,10 +121,10 @@ describe('opening forgot password from the password card', () => {
 
 describe('getting a reset code', () => {
   it('sends the code to the email address and shows the reset code card', async () => {
-    const { user, fapi } = await passwordCard({ firstFactors: RESET_BY_EMAIL });
-    await openForgotPassword(user);
+    const { fapi } = await passwordCard({ firstFactors: RESET_BY_EMAIL });
+    await openForgotPassword();
 
-    await user.click(screen.getByRole('button', { name: 'Reset your password' }));
+    await click(screen.getByRole('button', { name: 'Reset your password' }));
 
     expect(await resetCodeHeading()).toBeInTheDocument();
     expect(screen.getByText('First, enter the code sent to your email address')).toBeInTheDocument();
@@ -137,10 +138,10 @@ describe('getting a reset code', () => {
   });
 
   it('sends the code by SMS when the reset code goes to the phone', async () => {
-    const { user, fapi } = await passwordCard({ firstFactors: ['password', 'reset_password_phone_code'] });
-    await openForgotPassword(user);
+    const { fapi } = await passwordCard({ firstFactors: ['password', 'reset_password_phone_code'] });
+    await openForgotPassword();
 
-    await user.click(screen.getByRole('button', { name: 'Reset your password' }));
+    await click(screen.getByRole('button', { name: 'Reset your password' }));
 
     expect(await resetCodeHeading()).toBeInTheDocument();
     expect(screen.getByText('First, enter the code sent to your phone')).toBeInTheDocument();
@@ -152,12 +153,12 @@ describe('getting a reset code', () => {
   });
 
   it('keeps a wrong code in the field, marked invalid, on the reset code card', async () => {
-    const { user, fapi } = await passwordCard({ firstFactors: RESET_BY_EMAIL });
-    await openForgotPassword(user);
-    await user.click(screen.getByRole('button', { name: 'Reset your password' }));
+    const { fapi } = await passwordCard({ firstFactors: RESET_BY_EMAIL });
+    await openForgotPassword();
+    await click(screen.getByRole('button', { name: 'Reset your password' }));
     await resetCodeHeading();
 
-    await enterResetCode(user, '111111');
+    await enterResetCode('111111');
 
     expect(await screen.findByText('Incorrect code')).toBeInTheDocument();
     expect(resetCodeField()).toHaveValue('111111');
@@ -167,13 +168,13 @@ describe('getting a reset code', () => {
   });
 
   it('shows a lockout above the reset code card and keeps it', async () => {
-    const { user, navigate } = await passwordCard({ firstFactors: RESET_BY_EMAIL });
-    await openForgotPassword(user);
-    await user.click(screen.getByRole('button', { name: 'Reset your password' }));
+    const { navigate } = await passwordCard({ firstFactors: RESET_BY_EMAIL });
+    await openForgotPassword();
+    await click(screen.getByRole('button', { name: 'Reset your password' }));
     await resetCodeHeading();
     const attempt = holdRequests('post', CODE_ATTEMPT, {}, { once: true });
 
-    await enterResetCode(user);
+    await enterResetCode();
     await waitFor(() => expect(attempt.requests).toHaveLength(1));
     attempt.fail('user_locked', 'Your account is locked.');
 
@@ -183,24 +184,24 @@ describe('getting a reset code', () => {
   });
 
   it('never starts on a reset code: the password card opens and no code is sent', async () => {
-    const { user, fapi } = await renderSignIn({
+    const { fapi } = await renderSignIn({
       environment: fapiEnvironment({ display_config: { preferred_sign_in_strategy: 'otp' } }),
       signIn: { users: { [EMAIL]: { password: PASSWORD, firstFactors: ['password', 'reset_password_email_code'] } } },
     });
 
-    await submitIdentifier(user);
+    await submitIdentifier();
 
     expect(await passwordHeading()).toBeInTheDocument();
     expect(fapi.signIn.preparations).toEqual([]);
   });
 
   it('leaves for start from the reset code card with the identity edit', async () => {
-    const { user } = await passwordCard({ firstFactors: RESET_BY_EMAIL });
-    await openForgotPassword(user);
-    await user.click(screen.getByRole('button', { name: 'Reset your password' }));
+    await passwordCard({ firstFactors: RESET_BY_EMAIL });
+    await openForgotPassword();
+    await click(screen.getByRole('button', { name: 'Reset your password' }));
     await resetCodeHeading();
 
-    await user.click(
+    await click(
       within(screen.getByRole('heading', { name: 'Reset password' }).closest('.cl-card-root') as HTMLElement).getByRole(
         'button',
         { name: 'Edit identifier' },
@@ -213,14 +214,14 @@ describe('getting a reset code', () => {
 
 describe('setting a new password', () => {
   it('signs in with the new password after the reset code, showing the success message first', async () => {
-    const { user, navigate, fapi } = await passwordCard({ firstFactors: RESET_BY_EMAIL });
-    await resetToNewPassword(user);
+    const { navigate, fapi } = await passwordCard({ firstFactors: RESET_BY_EMAIL });
+    await resetToNewPassword();
     expect(signOutOfOtherDevices()).toBeChecked();
     expect(screen.queryByRole('alert')?.textContent ?? '').toBe('');
     useFakeTimers();
     const activation = holdRequests('post', ACTIVATION);
 
-    await submitNewPassword(user);
+    await submitNewPassword();
 
     expect(await screen.findByText(RESET_SUCCESS)).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Set new password' })).toBeInTheDocument();
@@ -238,15 +239,15 @@ describe('setting a new password', () => {
   });
 
   it('signs in after a reset code sent by SMS', async () => {
-    const { user, navigate, fapi } = await passwordCard({ firstFactors: ['password', 'reset_password_phone_code'] });
-    await openForgotPassword(user);
-    await user.click(screen.getByRole('button', { name: 'Reset your password' }));
+    const { navigate, fapi } = await passwordCard({ firstFactors: ['password', 'reset_password_phone_code'] });
+    await openForgotPassword();
+    await click(screen.getByRole('button', { name: 'Reset your password' }));
     await resetCodeHeading();
-    await enterResetCode(user);
+    await enterResetCode();
     await newPasswordHeading();
     useFakeTimers();
 
-    await submitNewPassword(user);
+    await submitNewPassword();
     await screen.findByText(RESET_SUCCESS);
     await waitOutResetSuccess();
 
@@ -256,11 +257,11 @@ describe('setting a new password', () => {
   });
 
   it('sends the checkbox off when the user unticks it', async () => {
-    const { user, fapi } = await passwordCard({ firstFactors: RESET_BY_EMAIL });
-    await resetToNewPassword(user);
+    const { fapi } = await passwordCard({ firstFactors: RESET_BY_EMAIL });
+    await resetToNewPassword();
 
-    await user.click(signOutOfOtherDevices());
-    await submitNewPassword(user);
+    await click(signOutOfOtherDevices());
+    await submitNewPassword();
 
     await screen.findByText(RESET_SUCCESS);
     expect(fapi.signIn.passwordResets).toEqual([
@@ -269,10 +270,10 @@ describe('setting a new password', () => {
   });
 
   it('checks the new password while it is typed', async () => {
-    const { user } = await passwordCard({ firstFactors: RESET_BY_EMAIL });
-    await resetToNewPassword(user);
+    await passwordCard({ firstFactors: RESET_BY_EMAIL });
+    await resetToNewPassword();
 
-    await user.type(newPasswordField(), 'abc');
+    await type('abc', newPasswordField());
 
     await waitFor(() =>
       expect(newPasswordField()).toHaveAccessibleDescription('Your password must contain 8 or more characters.'),
@@ -280,30 +281,30 @@ describe('setting a new password', () => {
   });
 
   it('keeps Reset Password disabled until the passwords match, and says when they do not', async () => {
-    const { user, fapi } = await passwordCard({ firstFactors: RESET_BY_EMAIL });
-    await resetToNewPassword(user);
+    const { fapi } = await passwordCard({ firstFactors: RESET_BY_EMAIL });
+    await resetToNewPassword();
     expect(resetPasswordButton()).toHaveAttribute('aria-disabled', 'true');
 
-    await user.type(newPasswordField(), RESET_PASSWORD);
-    await user.type(confirmPasswordField(), 'something-else-1');
-    await user.click(newPasswordField());
+    await type(RESET_PASSWORD, newPasswordField());
+    await type('something-else-1', confirmPasswordField());
+    await click(newPasswordField());
 
     await waitFor(() => expect(confirmPasswordField()).toHaveAccessibleDescription('Passwords don’t match.'));
     expect(confirmPasswordField()).toHaveAttribute('aria-invalid', 'true');
     expect(resetPasswordButton()).toHaveAttribute('aria-disabled', 'true');
-    await user.click(resetPasswordButton());
+    await click(resetPasswordButton());
     expect(fapi.signIn.passwordResets).toEqual([]);
 
-    await user.clear(confirmPasswordField());
-    await user.type(confirmPasswordField(), RESET_PASSWORD);
+    await clear(confirmPasswordField());
+    await type(RESET_PASSWORD, confirmPasswordField());
     expect(resetPasswordButton()).not.toHaveAttribute('aria-disabled', 'true');
   });
 
   it('shows a password FAPI refuses under the new password and keeps the form', async () => {
-    const { user, fapi } = await passwordCard({ firstFactors: RESET_BY_EMAIL });
-    await resetToNewPassword(user);
+    const { fapi } = await passwordCard({ firstFactors: RESET_BY_EMAIL });
+    await resetToNewPassword();
 
-    await submitNewPassword(user, 'short1');
+    await submitNewPassword('short1');
 
     await waitFor(() => expect(newPasswordField()).toHaveAttribute('aria-invalid', 'true'));
     expect(screen.getByText('Your password is too short. It must be at least 8 characters long.')).toBeInTheDocument();
@@ -312,11 +313,11 @@ describe('setting a new password', () => {
   });
 
   it('shows a lockout above the form and keeps it', async () => {
-    const { user, navigate } = await passwordCard({ firstFactors: RESET_BY_EMAIL });
-    await resetToNewPassword(user);
+    const { navigate } = await passwordCard({ firstFactors: RESET_BY_EMAIL });
+    await resetToNewPassword();
     const reset = holdRequests('post', RESET_PASSWORD_ATTEMPT, {}, { once: true });
 
-    await submitNewPassword(user);
+    await submitNewPassword();
     await waitFor(() => expect(reset.requests).toHaveLength(1));
     reset.fail('user_locked', 'Your account is locked. You will be able to try again in 30 minutes.');
 
@@ -330,10 +331,10 @@ describe('setting a new password', () => {
   });
 
   it('goes to start from Back', async () => {
-    const { user } = await passwordCard({ firstFactors: RESET_BY_EMAIL });
-    await resetToNewPassword(user);
+    await passwordCard({ firstFactors: RESET_BY_EMAIL });
+    await resetToNewPassword();
 
-    await user.click(screen.getByRole('button', { name: 'Back' }));
+    await click(screen.getByRole('button', { name: 'Back' }));
 
     expect(await startHeading()).toBeInTheDocument();
   });
@@ -341,14 +342,14 @@ describe('setting a new password', () => {
 
 describe('a new password the sign-in requires', () => {
   it('says the password must be reset, hides the checkbox and still signs out of other devices', async () => {
-    const { user, fapi } = await passwordCard({ requiresNewPassword: true });
+    const { fapi } = await passwordCard({ requiresNewPassword: true });
 
-    await submitPassword(user);
+    await submitPassword();
 
     expect(await newPasswordHeading()).toBeInTheDocument();
     expect(screen.getByRole('alert')).toHaveTextContent('For security reasons, it is required to reset your password.');
     expect(screen.queryByRole('checkbox', { name: 'Sign out of all other devices' })).toBeNull();
-    await submitNewPassword(user);
+    await submitNewPassword();
     await screen.findByText(RESET_SUCCESS);
     expect(fapi.signIn.passwordResets).toEqual([
       { signInId: SIGN_IN_ID, password: RESET_PASSWORD, signOutOfOtherSessions: 'true' },
@@ -357,7 +358,6 @@ describe('a new password the sign-in requires', () => {
 });
 
 describe('a second factor after the reset', () => {
-  type User = Awaited<ReturnType<typeof renderSignIn>>['user'];
   const RESET_NOTICE = 'We need to verify your identity before resetting your password.';
 
   it.each([
@@ -369,18 +369,18 @@ describe('a second factor after the reset', () => {
       'backup_code',
       backupCodeHeading,
       null,
-      async (user: User) => {
-        await user.type(screen.getByRole('textbox', { name: 'Backup code' }), BACKUP_CODE);
-        await user.click(continueButton());
+      async () => {
+        await type(BACKUP_CODE, screen.getByRole('textbox', { name: 'Backup code' }));
+        await click(continueButton());
       },
     ],
   ] as const)(
     'asks for %s with the reset copy, then shows the success message and signs in',
     async (_name, strategy, heading, notice, enterSecondFactor) => {
-      const { user, navigate, fapi } = await passwordCard({ firstFactors: RESET_BY_EMAIL, secondFactors: [strategy] });
-      await resetToNewPassword(user);
+      const { navigate, fapi } = await passwordCard({ firstFactors: RESET_BY_EMAIL, secondFactors: [strategy] });
+      await resetToNewPassword();
 
-      await submitNewPassword(user);
+      await submitNewPassword();
 
       expect(await heading()).toBeInTheDocument();
       expect(screen.getByText('to reset your password')).toBeInTheDocument();
@@ -391,7 +391,7 @@ describe('a second factor after the reset', () => {
       }
       useFakeTimers();
       const activation = holdRequests('post', ACTIVATION);
-      await enterSecondFactor(user);
+      await enterSecondFactor();
       expect(await screen.findByText(RESET_SUCCESS)).toBeInTheDocument();
       expect(activation.requests).toHaveLength(0);
       await waitOutResetSuccess();
@@ -403,30 +403,30 @@ describe('a second factor after the reset', () => {
   );
 
   it('keeps the old password when the reset is left at its second factor, as FAPI sets it with the session', async () => {
-    const { user } = await passwordCard({ firstFactors: RESET_BY_EMAIL, secondFactors: ['totp'] });
-    await resetToNewPassword(user);
-    await submitNewPassword(user);
+    await passwordCard({ firstFactors: RESET_BY_EMAIL, secondFactors: ['totp'] });
+    await resetToNewPassword();
+    await submitNewPassword();
     await totpHeading();
 
-    await user.click(screen.getByRole('button', { name: 'Back' }));
+    await click(screen.getByRole('button', { name: 'Back' }));
     await startHeading();
-    await submitIdentifier(user);
+    await submitIdentifier();
     await passwordHeading();
-    await submitPassword(user, RESET_PASSWORD);
+    await submitPassword(RESET_PASSWORD);
     expect(await screen.findByText('Password is incorrect.')).toBeInTheDocument();
 
-    await user.clear(passwordField());
-    await submitPassword(user);
+    await clear(passwordField());
+    await submitPassword();
     expect(await totpHeading()).toBeInTheDocument();
   });
 
   it('keeps the usual copy and signs in at once when the second factor follows a password', async () => {
-    const { user, navigate } = await passwordCard({ secondFactors: ['totp'] });
-    await submitPassword(user);
+    const { navigate } = await passwordCard({ secondFactors: ['totp'] });
+    await submitPassword();
     await totpHeading();
 
     expect(screen.queryByText('to reset your password')).toBeNull();
-    await enterSecondFactorCode(user);
+    await enterSecondFactorCode();
 
     await waitFor(() => expect(navigate).toHaveBeenCalledWith('/'));
     expect(screen.queryByText(RESET_SUCCESS)).toBeNull();
@@ -441,9 +441,9 @@ const compromisedHeading = () => screen.findByRole('heading', { name: 'Password 
 
 describe('a password found in a breach', () => {
   it('lists the reset first and the other methods, with the reason and no Back', async () => {
-    const { user, fapi } = await passwordCard({ firstFactors: RESET_BY_EMAIL, passwordRejection: 'pwned' });
+    const { fapi } = await passwordCard({ firstFactors: RESET_BY_EMAIL, passwordRejection: 'pwned' });
 
-    await submitPassword(user);
+    await submitPassword();
 
     expect(await compromisedHeading()).toBeInTheDocument();
     expect(screen.getByRole('alert')).toHaveTextContent(PWNED_MESSAGE);
@@ -457,16 +457,16 @@ describe('a password found in a breach', () => {
   });
 
   it('resets the password from the list and signs in', async () => {
-    const { user, navigate } = await passwordCard({ firstFactors: RESET_BY_EMAIL, passwordRejection: 'pwned' });
-    await submitPassword(user);
+    const { navigate } = await passwordCard({ firstFactors: RESET_BY_EMAIL, passwordRejection: 'pwned' });
+    await submitPassword();
     await compromisedHeading();
 
-    await user.click(screen.getByRole('button', { name: 'Reset your password' }));
+    await click(screen.getByRole('button', { name: 'Reset your password' }));
     await resetCodeHeading();
-    await enterResetCode(user);
+    await enterResetCode();
     await newPasswordHeading();
     useFakeTimers();
-    await submitNewPassword(user);
+    await submitNewPassword();
     await screen.findByText(RESET_SUCCESS);
     await waitOutResetSuccess();
 
@@ -474,9 +474,9 @@ describe('a password found in a breach', () => {
   });
 
   it('lists only the other methods when the sign-in has no reset code', async () => {
-    const { user } = await passwordCard({ firstFactors: ['password', 'email_code'], passwordRejection: 'pwned' });
+    await passwordCard({ firstFactors: ['password', 'email_code'], passwordRejection: 'pwned' });
 
-    await submitPassword(user);
+    await submitPassword();
 
     await compromisedHeading();
     expect(cardText('Password compromised')).toEqual(['Email code to ada@example.com', 'Get help']);
@@ -485,9 +485,9 @@ describe('a password found in a breach', () => {
 
 describe('a password the instance marks compromised', () => {
   it('lists the other methods with the reason, and no reset or Back', async () => {
-    const { user } = await passwordCard({ firstFactors: RESET_BY_EMAIL, passwordRejection: 'compromised' });
+    await passwordCard({ firstFactors: RESET_BY_EMAIL, passwordRejection: 'compromised' });
 
-    await submitPassword(user);
+    await submitPassword();
 
     expect(await compromisedHeading()).toBeInTheDocument();
     expect(screen.getByRole('alert')).toHaveTextContent(COMPROMISED_MESSAGE);
@@ -495,11 +495,11 @@ describe('a password the instance marks compromised', () => {
   });
 
   it('signs in with another method from the list', async () => {
-    const { user, fapi } = await passwordCard({ firstFactors: RESET_BY_EMAIL, passwordRejection: 'compromised' });
-    await submitPassword(user);
+    const { fapi } = await passwordCard({ firstFactors: RESET_BY_EMAIL, passwordRejection: 'compromised' });
+    await submitPassword();
     await compromisedHeading();
 
-    await user.click(screen.getByRole('button', { name: 'Email code to ada@example.com' }));
+    await click(screen.getByRole('button', { name: 'Email code to ada@example.com' }));
 
     expect(await emailCodeHeading()).toBeInTheDocument();
     await waitFor(() =>

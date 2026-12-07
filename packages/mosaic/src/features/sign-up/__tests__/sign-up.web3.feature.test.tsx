@@ -1,5 +1,4 @@
 import { screen, waitFor } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 
 import { deferred } from '../../../__tests__/async';
@@ -9,6 +8,7 @@ import { web3Signature } from '../../../__tests__/feature/fake-fapi/sign-up';
 import { fapiClient, fapiSignUp } from '../../../__tests__/feature/fapi';
 import { renderWithClerk } from '../../../__tests__/feature/render';
 import { registerWallets, SOLANA_WALLET, solanaWallet, stubEvmModules } from '../../../__tests__/feature/wallets';
+import { click, query, type } from '../../../__tests__/testing';
 import { SignUp } from '../sign-up';
 import {
   continueButton,
@@ -77,13 +77,12 @@ async function renderWeb3SignUp(seed: FakeFapiSeed = {}, options?: Parameters<ty
   const fapi = serveFapi({ environment: web3Environment(), ...seed });
   const view = await renderWithClerk(<SignUp />, { signUpFallbackRedirectUrl: '/welcome', ...options });
   stubEvmModules(view.clerk);
-  const user = userEvent.setup();
-  return { ...view, fapi, user };
+  return { ...view, fapi };
 }
 
 const walletButton = (name: string | RegExp) => screen.findByRole('button', { name });
 
-const watchForStartOver = () => watchFor(() => screen.queryByRole('button', { name: 'Start over' }) !== null);
+const watchForStartOver = () => watchFor(() => query.button.maybe('Start over') !== null);
 
 describe('the wallet buttons on the start screen', () => {
   it('shows a button per web3 first factor in the order the instance lists them, after the social providers and before the other phone channels', async () => {
@@ -136,16 +135,15 @@ describe('the wallet buttons on the start screen', () => {
         <RouteProbe />
       </>,
     );
-    const user = userEvent.setup();
 
-    expect(await screen.findByRole('heading', { name: 'Fill in missing fields' })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /MetaMask/ })).toBeNull();
+    expect(await query.heading.wait('Fill in missing fields')).toBeInTheDocument();
+    expect(query.button.maybe(/MetaMask/)).toBeNull();
 
-    await user.click(screen.getByRole('button', { name: 'Open the start route' }));
+    await click(query.button('Open the start route'));
 
-    expect(await screen.findByRole('heading', { name: 'Create your account' })).toBeInTheDocument();
+    expect(await query.heading.wait('Create your account')).toBeInTheDocument();
     expect(emailField()).toHaveValue(EMAIL);
-    expect(screen.queryByRole('button', { name: /MetaMask/ })).toBeNull();
+    expect(query.button.maybe(/MetaMask/)).toBeNull();
   });
 });
 
@@ -160,9 +158,9 @@ describe('signing up with an Ethereum wallet', () => {
     async (name, strategy) => {
       const wallet = installWallet();
       const requests = recordAuthRequests();
-      const { fapi, user, navigate, clerk } = await renderWeb3SignUp({ environment: web3Environment([strategy]) });
+      const { fapi, navigate, clerk } = await renderWeb3SignUp({ environment: web3Environment([strategy]) });
 
-      await user.click(await walletButton(new RegExp(name)));
+      await click(await walletButton(new RegExp(name)));
 
       await waitFor(() => expect(navigate).toHaveBeenCalledWith(expect.stringContaining('/welcome')));
       expect(requests).toEqual([
@@ -185,7 +183,7 @@ describe('signing up with an Ethereum wallet', () => {
 
   it('asks for the username the instance still needs, without a password, and then finishes', async () => {
     installWallet();
-    const { fapi, user, navigate } = await renderWeb3SignUp({
+    const { fapi, navigate } = await renderWeb3SignUp({
       environment: web3Environment(['web3_metamask_signature'], {
         attributes: { username: { enabled: true, required: true }, password: { enabled: true, required: true } },
       }),
@@ -198,16 +196,16 @@ describe('signing up with an Ethereum wallet', () => {
           ?.closest('[data-step]')
           ?.querySelector('input[type="password"]') != null,
     );
-    await user.click(await walletButton(/MetaMask/));
+    await click(await walletButton(/MetaMask/));
 
-    expect(await screen.findByRole('heading', { name: 'Fill in missing fields' })).toBeInTheDocument();
-    expect(screen.getByRole('textbox', { name: 'Username' })).toBeInTheDocument();
+    expect(await query.heading.wait('Fill in missing fields')).toBeInTheDocument();
+    expect(query.textbox('Username')).toBeInTheDocument();
     await waitFor(() => expect(screen.queryByLabelText('Password', { selector: 'input' })).toBeNull());
     expect(continueAskedForPassword()).toBe(false);
-    expect(screen.queryByRole('button', { name: /MetaMask/ })).toBeNull();
+    expect(query.button.maybe(/MetaMask/)).toBeNull();
 
-    await user.type(screen.getByRole('textbox', { name: 'Username' }), 'alice');
-    await user.click(continueButton());
+    await type('alice', query.textbox('Username'));
+    await click(continueButton());
 
     await waitFor(() => expect(navigate).toHaveBeenCalledWith(expect.stringContaining('/welcome')));
     expect(fapi.signUp.updates[0].get('username')).toBe('alice');
@@ -217,12 +215,12 @@ describe('signing up with an Ethereum wallet', () => {
 
   it('shows the Protect check when Clerk asks for one', async () => {
     installWallet();
-    const { fapi, user, navigate } = await renderWeb3SignUp({ signUp: { protectChecks: 1 } });
+    const { fapi, navigate } = await renderWeb3SignUp({ signUp: { protectChecks: 1 } });
 
-    await user.click(await walletButton(/MetaMask/));
+    await click(await walletButton(/MetaMask/));
 
-    expect(await screen.findByRole('heading', { name: 'Verifying your request' })).toBeInTheDocument();
-    await user.click(await screen.findByRole('button', { name: 'I am human' }));
+    expect(await query.heading.wait('Verifying your request')).toBeInTheDocument();
+    await click(await query.button.wait('I am human'));
 
     await waitFor(() => expect(navigate).toHaveBeenCalledWith(expect.stringContaining('/welcome')));
     expect(fapi.signUp.proofTokens).toEqual(['proof_ptk_1']);
@@ -231,7 +229,7 @@ describe('signing up with an Ethereum wallet', () => {
 
   it('sends the legal consent the user gave on the start screen', async () => {
     installWallet();
-    const { fapi, user } = await renderWeb3SignUp({
+    const { fapi } = await renderWeb3SignUp({
       environment: web3Environment(['web3_metamask_signature'], {
         attributes: {
           email_address: { required: true },
@@ -250,19 +248,19 @@ describe('signing up with an Ethereum wallet', () => {
       }),
     });
 
-    await user.click(await screen.findByRole('checkbox'));
-    await user.click(await walletButton(/MetaMask/));
+    await click(await query.checkbox.wait());
+    await click(await walletButton(/MetaMask/));
 
-    expect(await screen.findByRole('heading', { name: 'Fill in missing fields' })).toBeInTheDocument();
+    expect(await query.heading.wait('Fill in missing fields')).toBeInTheDocument();
     expect(fapi.signUp.creations[0].get('legal_accepted')).toBe('true');
-    expect(screen.getByRole('textbox', { name: 'Email address' })).toBeInTheDocument();
-    expect(screen.queryByRole('checkbox')).toBeNull();
+    expect(query.textbox('Email address')).toBeInTheDocument();
+    expect(query.checkbox.maybe()).toBeNull();
   });
 
   it('keeps the wallet button busy and the rest of the screen disabled until the wallet answers', async () => {
     const signature = deferred<string>();
     installWallet({ sign: () => signature.promise });
-    const { user, navigate } = await renderWeb3SignUp({
+    const { navigate } = await renderWeb3SignUp({
       environment: web3Environment(['web3_metamask_signature'], {
         attributes: {
           email_address: { required: true },
@@ -273,70 +271,70 @@ describe('signing up with an Ethereum wallet', () => {
       }),
     });
 
-    await user.click(await walletButton(/MetaMask/));
+    await click(await walletButton(/MetaMask/));
 
-    await waitFor(() => expect(screen.getByRole('button', { name: /MetaMask/ })).toHaveAttribute('aria-busy', 'true'));
-    expect(screen.getByRole('button', { name: /Google/ })).toBeDisabled();
+    await waitFor(() => expect(query.button(/MetaMask/)).toHaveAttribute('aria-busy', 'true'));
+    expect(query.button(/Google/)).toBeDisabled();
     expect(continueButton()).toHaveAttribute('aria-disabled', 'true');
     expect(continueButton()).not.toHaveAttribute('aria-busy');
     expect(navigate).not.toHaveBeenCalled();
 
     signature.resolve('not the signature');
-    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Incorrect signature'));
+    await waitFor(() => expect(query.alert()).toHaveTextContent('Incorrect signature'));
     expect(await walletButton(/MetaMask/)).toBeEnabled();
   });
 
   it('keeps the start screen up while the wallet asks for the signature, when the wallet is all the instance needs', async () => {
     const signature = deferred<string>();
     const wallet = installWallet({ sign: () => signature.promise });
-    const { user } = await renderWeb3SignUp();
+    await renderWeb3SignUp();
     const sawStartOver = watchForStartOver();
 
-    await user.click(await walletButton(/MetaMask/));
+    await click(await walletButton(/MetaMask/));
     await waitFor(() => expect(wallet).toHaveBeenCalledWith(expect.objectContaining({ method: 'personal_sign' })));
 
-    await waitFor(() => expect(screen.getByRole('button', { name: /MetaMask/ })).toHaveAttribute('aria-busy', 'true'));
-    expect(screen.getByRole('heading', { name: 'Create your account' })).toBeInTheDocument();
+    await waitFor(() => expect(query.button(/MetaMask/)).toHaveAttribute('aria-busy', 'true'));
+    expect(query.heading('Create your account')).toBeInTheDocument();
 
     signature.resolve('not the signature');
-    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Incorrect signature'));
-    expect(screen.getByRole('heading', { name: 'Create your account' })).toBeInTheDocument();
+    await waitFor(() => expect(query.alert()).toHaveTextContent('Incorrect signature'));
+    expect(query.heading('Create your account')).toBeInTheDocument();
     expect(await walletButton(/MetaMask/)).toBeEnabled();
     expect(sawStartOver()).toBe(false);
   });
 
   it('keeps the wallet button busy while the session activates and the organization task loads', async () => {
     installWallet();
-    const { user } = await renderWeb3SignUp({ signUp: { sessionTasks: [{ key: 'choose-organization' }] } });
+    await renderWeb3SignUp({ signUp: { sessionTasks: [{ key: 'choose-organization' }] } });
     const activation = holdRequests('post', '/v1/client/sessions/:id/touch');
     const memberships = holdRequests('get', '/v1/me/organization_memberships');
 
-    await user.click(await walletButton(/MetaMask/));
+    await click(await walletButton(/MetaMask/));
     await waitFor(() => expect(activation.requests).toHaveLength(1));
 
-    expect(screen.getByRole('button', { name: /MetaMask/ })).toHaveAttribute('aria-busy', 'true');
+    expect(query.button(/MetaMask/)).toHaveAttribute('aria-busy', 'true');
 
     activation.release();
     await waitFor(() => expect(memberships.requests).toHaveLength(1));
 
-    expect(screen.getByRole('button', { name: /MetaMask/ })).toHaveAttribute('aria-busy', 'true');
-    expect(screen.getByRole('heading', { name: 'Create your account' })).toBeInTheDocument();
+    expect(query.button(/MetaMask/)).toHaveAttribute('aria-busy', 'true');
+    expect(query.heading('Create your account')).toBeInTheDocument();
 
     memberships.release();
-    expect(await screen.findByRole('heading', { name: 'Create organization' })).toBeInTheDocument();
+    expect(await query.heading.wait('Create organization')).toBeInTheDocument();
   });
 
   it('opens on the start screen, and signs up, when the client still holds a sign-up the wallet never signed', async () => {
     installWallet();
-    const { user, navigate } = await renderWeb3SignUp({
+    const { navigate } = await renderWeb3SignUp({
       client: { ...fapiClient(), sign_up: fapiSignUp({ web3_wallet: WALLET.toLowerCase() }) },
     });
 
     expect(await walletButton(/MetaMask/)).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'Create your account' })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Start over' })).toBeNull();
+    expect(query.heading('Create your account')).toBeInTheDocument();
+    expect(query.button.maybe('Start over')).toBeNull();
 
-    await user.click(await walletButton(/MetaMask/));
+    await click(await walletButton(/MetaMask/));
 
     await waitFor(() => expect(navigate).toHaveBeenCalledWith(expect.stringContaining('/welcome')));
   });
@@ -356,7 +354,7 @@ describe('after a return from Google that went wrong', () => {
     window.history.replaceState(null, '', '/sign-up');
     const first = await renderWithClerk(<SignUp {...props} />);
     const leave = vi.spyOn(first.clerk, '__internal_windowNavigate').mockImplementation(() => {});
-    await userEvent.setup().click(await walletButton(/Google/));
+    await click(await walletButton(/Google/));
     await waitFor(() => expect(leave).toHaveBeenCalled());
     const callback = new URL(fapi.signUp.creations.at(-1)?.get('redirect_url') ?? '');
     first.unmount();
@@ -367,7 +365,7 @@ describe('after a return from Google that went wrong', () => {
     stubEvmModules(view.clerk);
     expect(await screen.findByText('You did not grant access to your account.')).toBeInTheDocument();
 
-    await userEvent.setup().click(screen.getByRole('button', { name: /MetaMask/ }));
+    await click(screen.getByRole('button', { name: /MetaMask/ }));
 
     expect(await screen.findByRole('heading', { name: 'Fill in missing fields' })).toBeInTheDocument();
     expect(screen.queryByText('You did not grant access to your account.')).toBeNull();
@@ -387,12 +385,12 @@ describe('signing in with a wallet that already has an account', () => {
     window.history.replaceState(null, '', `${window.location.pathname}${search}`);
     installWallet();
     const requests = recordAuthRequests();
-    const { fapi, user, navigate, clerk } = await renderWeb3SignUp(
+    const { fapi, navigate, clerk } = await renderWeb3SignUp(
       { signUp: { existingWallets: [WALLET] } },
       { signInFallbackRedirectUrl: '/home' },
     );
 
-    await user.click(await walletButton(/MetaMask/));
+    await click(await walletButton(/MetaMask/));
 
     await waitFor(() => expect(navigate).toHaveBeenCalledWith(to));
     expect(navigate).not.toHaveBeenCalledWith(expect.stringContaining(elsewhere));
@@ -407,13 +405,13 @@ describe('signing in with a wallet that already has an account', () => {
 
   it('keeps the wallet button busy while that user is signed in', async () => {
     installWallet();
-    const { user, navigate } = await renderWeb3SignUp({ signUp: { existingWallets: [WALLET] } });
+    const { navigate } = await renderWeb3SignUp({ signUp: { existingWallets: [WALLET] } });
     const activation = holdRequests('post', '/v1/client/sessions/:id/touch');
 
-    await user.click(await walletButton(/MetaMask/));
+    await click(await walletButton(/MetaMask/));
     await waitFor(() => expect(activation.requests).toHaveLength(1));
 
-    expect(screen.getByRole('button', { name: /MetaMask/ })).toHaveAttribute('aria-busy', 'true');
+    expect(query.button(/MetaMask/)).toHaveAttribute('aria-busy', 'true');
 
     activation.release();
     await waitFor(() => expect(navigate).toHaveBeenCalledWith(expect.stringContaining('/welcome')));
@@ -421,7 +419,7 @@ describe('signing in with a wallet that already has an account', () => {
 
   it('leaves Continue disabled but not busy while the wallet holds the screen for the sign-in', async () => {
     installWallet();
-    const { user, navigate } = await renderWeb3SignUp({
+    const { navigate } = await renderWeb3SignUp({
       environment: web3Environment(['web3_metamask_signature'], {
         attributes: {
           email_address: { required: true },
@@ -433,10 +431,10 @@ describe('signing in with a wallet that already has an account', () => {
     });
     const activation = holdRequests('post', '/v1/client/sessions/:id/touch');
 
-    await user.click(await walletButton(/MetaMask/));
+    await click(await walletButton(/MetaMask/));
     await waitFor(() => expect(activation.requests).toHaveLength(1));
 
-    expect(screen.getByRole('button', { name: /MetaMask/ })).toHaveAttribute('aria-busy', 'true');
+    expect(query.button(/MetaMask/)).toHaveAttribute('aria-busy', 'true');
     expect(continueButton()).toHaveAttribute('aria-disabled', 'true');
     expect(continueButton()).not.toHaveAttribute('aria-busy');
 
@@ -450,12 +448,12 @@ describe('signing in with a wallet that already has an account', () => {
 
   it('takes the user to the sign-in task route when the account the wallet signs in to has a task', async () => {
     installWallet();
-    const { user, navigate } = await renderWeb3SignUp(
+    const { navigate } = await renderWeb3SignUp(
       { signUp: { existingWallets: [WALLET], sessionTasks: [{ key: 'choose-organization' }] } },
       { signInUrl: '/sign-in' },
     );
 
-    await user.click(await walletButton(/MetaMask/));
+    await click(await walletButton(/MetaMask/));
 
     await waitFor(() => expect(navigate).toHaveBeenCalledWith(expect.stringContaining('tasks/choose-organization')));
     const target = new URL(String(navigate.mock.calls.at(-1)?.[0]), window.location.origin);
@@ -467,11 +465,11 @@ describe('signing in with a wallet that already has an account', () => {
 describe('when the wallet cannot sign up', () => {
   it('says no wallet is installed and sends nothing to Clerk', async () => {
     const requests = recordAuthRequests();
-    const { user } = await renderWeb3SignUp();
+    await renderWeb3SignUp();
 
-    await user.click(await walletButton(/MetaMask/));
+    await click(await walletButton(/MetaMask/));
 
-    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent(MISSING_WALLET));
+    await waitFor(() => expect(query.alert()).toHaveTextContent(MISSING_WALLET));
     expect(requests).toEqual([]);
     expect(await walletButton(/MetaMask/)).toBeEnabled();
   });
@@ -487,17 +485,17 @@ describe('when the wallet cannot sign up', () => {
         return Promise.resolve(web3Signature(account, message));
       },
     });
-    const { user, navigate } = await renderWeb3SignUp();
+    const { navigate } = await renderWeb3SignUp();
     const sawStartOver = watchForStartOver();
 
-    await user.click(await walletButton(/MetaMask/));
+    await click(await walletButton(/MetaMask/));
 
-    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent(REJECTED));
-    expect(screen.getByRole('heading', { name: 'Create your account' })).toBeInTheDocument();
-    expect(screen.queryByText('User denied message signature.')).toBeNull();
+    await waitFor(() => expect(query.alert()).toHaveTextContent(REJECTED));
+    expect(query.heading('Create your account')).toBeInTheDocument();
+    expect(query.text.maybe('User denied message signature.')).toBeNull();
     expect(sawStartOver()).toBe(false);
 
-    await user.click(await walletButton(/MetaMask/));
+    await click(await walletButton(/MetaMask/));
 
     await waitFor(() => expect(navigate).toHaveBeenCalledWith(expect.stringContaining('/welcome')));
   });
@@ -506,7 +504,7 @@ describe('when the wallet cannot sign up', () => {
     installWallet({
       sign: () => Promise.reject(Object.assign(new Error('User denied message signature.'), { code: 4001 })),
     });
-    const { user, navigate } = await renderWeb3SignUp({
+    const { navigate } = await renderWeb3SignUp({
       environment: web3Environment(['web3_metamask_signature'], {
         attributes: {
           username: { enabled: true, required: true },
@@ -515,17 +513,17 @@ describe('when the wallet cannot sign up', () => {
         },
       }),
     });
-    await user.click(await walletButton(/MetaMask/));
-    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent(REJECTED));
+    await click(await walletButton(/MetaMask/));
+    await waitFor(() => expect(query.alert()).toHaveTextContent(REJECTED));
     const activation = holdRequests('post', '/v1/client/sessions/:id/touch');
 
-    await user.type(screen.getByRole('textbox', { name: 'Username' }), 'alice');
-    await user.type(passwordField(), PASSWORD);
-    await user.click(continueButton());
+    await type('alice', query.textbox('Username'));
+    await type(PASSWORD, passwordField());
+    await click(continueButton());
     await waitFor(() => expect(activation.requests).toHaveLength(1));
 
     expect(continueButton()).toHaveAttribute('aria-busy', 'true');
-    expect(screen.getByRole('button', { name: /MetaMask/ })).not.toHaveAttribute('aria-busy');
+    expect(query.button(/MetaMask/)).not.toHaveAttribute('aria-busy');
 
     activation.release();
     await waitFor(() => expect(navigate).toHaveBeenCalledWith(expect.stringContaining('/welcome')));
@@ -533,37 +531,37 @@ describe('when the wallet cannot sign up', () => {
 
   it('shows the blocked notice when Clerk blocks the sign-up', async () => {
     installWallet();
-    const { user } = await renderWeb3SignUp({
+    await renderWeb3SignUp({
       signUp: { blocked: { trace_id: 'trace_123', title: 'Request blocked', description: 'Contact support.' } },
     });
 
-    await user.click(await walletButton(/MetaMask/));
+    await click(await walletButton(/MetaMask/));
 
-    expect(await screen.findByRole('heading', { name: 'Request blocked' })).toBeInTheDocument();
-    expect(screen.getByText('Contact support.')).toBeInTheDocument();
+    expect(await query.heading.wait('Request blocked')).toBeInTheDocument();
+    expect(query.text('Contact support.')).toBeInTheDocument();
   });
 
   it('shows why Clerk rejected the sign-up', async () => {
     installWallet();
-    const { user } = await renderWeb3SignUp();
+    await renderWeb3SignUp();
     const creation = holdRequests('post', '/v1/client/sign_ups');
 
-    await user.click(await walletButton(/MetaMask/));
+    await click(await walletButton(/MetaMask/));
     await waitFor(() => expect(creation.requests).toHaveLength(1));
     creation.fail('form_identifier_exists', 'That web3 wallet is taken. Please try another.', 'web3_wallet');
 
-    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('That web3 wallet is taken.'));
+    await waitFor(() => expect(query.alert()).toHaveTextContent('That web3 wallet is taken.'));
     expect(await walletButton(/MetaMask/)).toBeEnabled();
   });
 
   it('shows the generic error when the wallet fails in a way Clerk does not describe', async () => {
     vi.stubGlobal('ethereum', { request: () => Promise.reject(new Error('The wallet crashed')) });
-    const { user } = await renderWeb3SignUp();
+    await renderWeb3SignUp();
 
-    await user.click(await walletButton(/MetaMask/));
+    await click(await walletButton(/MetaMask/));
 
-    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent(GENERIC));
-    expect(screen.queryByText('The wallet crashed')).toBeNull();
+    await waitFor(() => expect(query.alert()).toHaveTextContent(GENERIC));
+    expect(query.text.maybe('The wallet crashed')).toBeNull();
   });
 });
 
@@ -574,7 +572,7 @@ function installSolanaWallets(...wallets: Array<ReturnType<typeof solanaWallet>>
 
 const solanaEnvironment = () => web3Environment(['web3_metamask_signature', 'web3_solana_signature']);
 
-const chooser = () => screen.findByRole('heading', { name: 'Sign up with Solana' });
+const chooser = () => query.heading.wait('Sign up with Solana');
 
 describe('opening the wallet chooser route without a Solana wallet to choose', () => {
   it('shows the start screen when the instance has no Solana sign-in', async () => {
@@ -585,14 +583,13 @@ describe('opening the wallet chooser route without a Solana wallet to choose', (
         <RouteProbe />
       </>,
     );
-    const user = userEvent.setup();
     await walletButton(/MetaMask/);
 
-    await user.click(screen.getByRole('button', { name: 'Open the wallet chooser route' }));
+    await click(query.button('Open the wallet chooser route'));
 
-    expect(await screen.findByRole('heading', { name: 'Create your account' })).toBeInTheDocument();
+    expect(await query.heading.wait('Create your account')).toBeInTheDocument();
     expect(await walletButton(/MetaMask/)).toBeInTheDocument();
-    expect(screen.queryByRole('heading', { name: 'Sign up with Solana' })).toBeNull();
+    expect(query.heading.maybe('Sign up with Solana')).toBeNull();
   });
 
   it('shows the start screen during an invitation sign-up', async () => {
@@ -613,14 +610,13 @@ describe('opening the wallet chooser route without a Solana wallet to choose', (
         <RouteProbe />
       </>,
     );
-    const user = userEvent.setup();
-    await screen.findByRole('heading', { name: 'Fill in missing fields' });
+    await query.heading.wait('Fill in missing fields');
 
-    await user.click(screen.getByRole('button', { name: 'Open the wallet chooser route' }));
+    await click(query.button('Open the wallet chooser route'));
 
-    expect(await screen.findByRole('heading', { name: 'Create your account' })).toBeInTheDocument();
+    expect(await query.heading.wait('Create your account')).toBeInTheDocument();
     expect(emailField()).toHaveValue(EMAIL);
-    expect(screen.queryByRole('heading', { name: 'Sign up with Solana' })).toBeNull();
+    expect(query.heading.maybe('Sign up with Solana')).toBeNull();
   });
 });
 
@@ -631,40 +627,37 @@ describe('signing up with a Solana wallet', () => {
       solanaWallet('Viewer', { features: ['standard:connect'] }),
       solanaWallet('Ethereum only', { chains: ['eip155:1'] }),
     );
-    const { user } = await renderWeb3SignUp({ environment: solanaEnvironment() });
+    await renderWeb3SignUp({ environment: solanaEnvironment() });
 
-    await user.click(await walletButton(/Solana/));
+    await click(await walletButton(/Solana/));
 
     expect(await chooser()).toBeInTheDocument();
     expect(await walletButton(/Phantom/)).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /Viewer/ })).toBeNull();
-    expect(screen.queryByRole('button', { name: /Ethereum only/ })).toBeNull();
+    expect(query.button.maybe(/Viewer/)).toBeNull();
+    expect(query.button.maybe(/Ethereum only/)).toBeNull();
 
     installSolanaWallets(solanaWallet('Backpack'));
 
     expect(await walletButton('Backpack')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Phantom' })).toBeInTheDocument();
+    expect(query.button('Phantom')).toBeInTheDocument();
   });
 
   it('says when no Solana wallet is installed, with a link to get one', async () => {
-    const { user } = await renderWeb3SignUp({ environment: solanaEnvironment() });
+    await renderWeb3SignUp({ environment: solanaEnvironment() });
 
-    await user.click(await walletButton(/Solana/));
+    await click(await walletButton(/Solana/));
 
     expect(await screen.findByText(NO_SOLANA_WALLET, { exact: false })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'wallet extension' })).toHaveAttribute(
-      'href',
-      'https://solana.com/solana-wallets',
-    );
+    expect(query.link('wallet extension')).toHaveAttribute('href', 'https://solana.com/solana-wallets');
   });
 
   it('signs up with the wallet the user picks, signing the message Clerk issued', async () => {
     installSolanaWallets(solanaWallet('Phantom'), solanaWallet('Backpack'));
     const requests = recordAuthRequests();
-    const { fapi, user, navigate } = await renderWeb3SignUp({ environment: solanaEnvironment() });
+    const { fapi, navigate } = await renderWeb3SignUp({ environment: solanaEnvironment() });
 
-    await user.click(await walletButton(/Solana/));
-    await user.click(await walletButton('Phantom'));
+    await click(await walletButton(/Solana/));
+    await click(await walletButton('Phantom'));
 
     await waitFor(() => expect(navigate).toHaveBeenCalledWith(expect.stringContaining('/welcome')));
     expect(requests).toEqual([
@@ -680,7 +673,7 @@ describe('signing up with a Solana wallet', () => {
 
   it('sends the legal consent from the start screen and asks for the fields the instance still needs', async () => {
     installSolanaWallets(solanaWallet('Phantom'));
-    const { fapi, user } = await renderWeb3SignUp({
+    const { fapi } = await renderWeb3SignUp({
       environment: web3Environment(['web3_solana_signature'], {
         attributes: {
           email_address: { required: true },
@@ -699,24 +692,24 @@ describe('signing up with a Solana wallet', () => {
       }),
     });
 
-    await user.click(await screen.findByRole('checkbox'));
-    await user.click(await walletButton(/Solana/));
-    await user.click(await walletButton(/Phantom/));
+    await click(await query.checkbox.wait());
+    await click(await walletButton(/Solana/));
+    await click(await walletButton(/Phantom/));
 
-    expect(await screen.findByRole('heading', { name: 'Fill in missing fields' })).toBeInTheDocument();
+    expect(await query.heading.wait('Fill in missing fields')).toBeInTheDocument();
     expect(fapi.signUp.creations[0].get('legal_accepted')).toBe('true');
-    expect(screen.getByRole('textbox', { name: 'Email address' })).toBeInTheDocument();
+    expect(query.textbox('Email address')).toBeInTheDocument();
   });
 
   it('goes back to the start screen', async () => {
     installSolanaWallets(solanaWallet('Phantom'));
-    const { user } = await renderWeb3SignUp({ environment: solanaEnvironment() });
+    await renderWeb3SignUp({ environment: solanaEnvironment() });
 
-    await user.click(await walletButton(/Solana/));
+    await click(await walletButton(/Solana/));
     await chooser();
-    await user.click(screen.getByRole('button', { name: 'Back' }));
+    await click(query.button('Back'));
 
-    expect(await screen.findByRole('heading', { name: 'Create your account' })).toBeInTheDocument();
+    expect(await query.heading.wait('Create your account')).toBeInTheDocument();
     expect(await walletButton(/MetaMask/)).toBeInTheDocument();
   });
 
@@ -737,15 +730,14 @@ describe('signing up with a Solana wallet', () => {
         <RouteProbe />
       </>,
     );
-    const user = userEvent.setup();
-    await user.type(await screen.findByRole('textbox', { name: 'Email address' }), EMAIL);
-    await user.type(passwordField(), PASSWORD);
+    await type(EMAIL, await query.textbox.wait('Email address'));
+    await type(PASSWORD, passwordField());
 
-    await user.click(await walletButton(/Solana/));
+    await click(await walletButton(/Solana/));
     await chooser();
-    await user.click(screen.getByRole('button', { name: 'Open the start route' }));
+    await click(query.button('Open the start route'));
 
-    expect(await screen.findByRole('heading', { name: 'Create your account' })).toBeInTheDocument();
+    expect(await query.heading.wait('Create your account')).toBeInTheDocument();
     expect(emailField()).toHaveValue(EMAIL);
     expect(passwordField()).toHaveValue('');
   });
@@ -767,46 +759,45 @@ describe('signing up with a Solana wallet', () => {
         <RouteProbe />
       </>,
     );
-    const user = userEvent.setup();
-    await user.type(await screen.findByRole('textbox', { name: 'Email address' }), EMAIL);
-    await user.click(await walletButton(/Solana/));
+    await type(EMAIL, await query.textbox.wait('Email address'));
+    await click(await walletButton(/Solana/));
     await chooser();
-    await user.click(screen.getByRole('button', { name: 'Open the start route' }));
-    await user.type(await screen.findByLabelText('Password', { selector: 'input' }), PASSWORD);
+    await click(query.button('Open the start route'));
+    await type(PASSWORD, await screen.findByLabelText('Password', { selector: 'input' }));
 
-    await user.click(screen.getByRole('button', { name: 'Open the wallet chooser route' }));
+    await click(query.button('Open the wallet chooser route'));
     await chooser();
-    await user.click(screen.getByRole('button', { name: 'Open the start route' }));
+    await click(query.button('Open the start route'));
 
-    expect(await screen.findByRole('heading', { name: 'Create your account' })).toBeInTheDocument();
+    expect(await query.heading.wait('Create your account')).toBeInTheDocument();
     expect(emailField()).toHaveValue(EMAIL);
     expect(passwordField()).toHaveValue('');
   });
 
   it('shows the blocked notice in place of the chooser when Clerk blocks the sign-up', async () => {
     installSolanaWallets(solanaWallet('Phantom'));
-    const { user } = await renderWeb3SignUp({
+    await renderWeb3SignUp({
       environment: solanaEnvironment(),
       signUp: { blocked: { trace_id: 'trace_123', title: 'Request blocked', description: 'Contact support.' } },
     });
 
-    await user.click(await walletButton(/Solana/));
-    await user.click(await walletButton(/Phantom/));
+    await click(await walletButton(/Solana/));
+    await click(await walletButton(/Phantom/));
 
-    expect(await screen.findByRole('heading', { name: 'Request blocked' })).toBeInTheDocument();
-    expect(screen.queryByRole('heading', { name: 'Sign up with Solana' })).toBeNull();
+    expect(await query.heading.wait('Request blocked')).toBeInTheDocument();
+    expect(query.heading.maybe('Sign up with Solana')).toBeNull();
   });
 
   it('opens the chooser again with its wallets, without its spinner, after going back', async () => {
     installSolanaWallets(solanaWallet('Phantom'));
-    const { user } = await renderWeb3SignUp({ environment: solanaEnvironment() });
-    await user.click(await walletButton(/Solana/));
+    await renderWeb3SignUp({ environment: solanaEnvironment() });
+    await click(await walletButton(/Solana/));
     await chooser();
-    await user.click(screen.getByRole('button', { name: 'Back' }));
-    await screen.findByRole('heading', { name: 'Create your account' });
-    const chooserSpinner = watchFor(() => screen.queryByRole('progressbar', { name: 'Loading…' }) !== null);
+    await click(query.button('Back'));
+    await query.heading.wait('Create your account');
+    const chooserSpinner = watchFor(() => query.progressbar.maybe('Loading…') !== null);
 
-    await user.click(await walletButton(/Solana/));
+    await click(await walletButton(/Solana/));
 
     expect(await chooser()).toBeInTheDocument();
     expect(await walletButton(/Phantom/)).toBeInTheDocument();
@@ -817,13 +808,13 @@ describe('signing up with a Solana wallet', () => {
     installSolanaWallets(
       solanaWallet('Phantom', { sign: () => Promise.reject(new Error('User rejected the request.')) }),
     );
-    const { user } = await renderWeb3SignUp({ environment: solanaEnvironment() });
+    await renderWeb3SignUp({ environment: solanaEnvironment() });
 
-    await user.click(await walletButton(/Solana/));
-    await user.click(await walletButton(/Phantom/));
+    await click(await walletButton(/Solana/));
+    await click(await walletButton(/Phantom/));
 
-    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent(REJECTED));
-    expect(screen.getByRole('heading', { name: 'Sign up with Solana' })).toBeInTheDocument();
+    await waitFor(() => expect(query.alert()).toHaveTextContent(REJECTED));
+    expect(query.heading('Sign up with Solana')).toBeInTheDocument();
     expect(await walletButton(/Phantom/)).toBeEnabled();
   });
 
@@ -831,76 +822,76 @@ describe('signing up with a Solana wallet', () => {
     const signature = deferred<never>();
     const sign = vi.fn(() => signature.promise);
     installSolanaWallets(solanaWallet('Phantom', { sign }));
-    const { user } = await renderWeb3SignUp({ environment: solanaEnvironment() });
-    await user.click(await walletButton(/Solana/));
+    await renderWeb3SignUp({ environment: solanaEnvironment() });
+    await click(await walletButton(/Solana/));
     const sawStartOver = watchForStartOver();
 
-    await user.click(await walletButton(/Phantom/));
+    await click(await walletButton(/Phantom/));
     await waitFor(() => expect(sign).toHaveBeenCalled());
 
-    await waitFor(() => expect(screen.getByRole('button', { name: /Phantom/ })).toHaveAttribute('aria-busy', 'true'));
-    expect(screen.getByRole('heading', { name: 'Sign up with Solana' })).toBeInTheDocument();
+    await waitFor(() => expect(query.button(/Phantom/)).toHaveAttribute('aria-busy', 'true'));
+    expect(query.heading('Sign up with Solana')).toBeInTheDocument();
 
     signature.reject(new Error('User rejected the request.'));
-    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent(REJECTED));
-    expect(screen.getByRole('heading', { name: 'Sign up with Solana' })).toBeInTheDocument();
+    await waitFor(() => expect(query.alert()).toHaveTextContent(REJECTED));
+    expect(query.heading('Sign up with Solana')).toBeInTheDocument();
     expect(sawStartOver()).toBe(false);
   });
 
   it('keeps the chooser open and shows why when the new session cannot be activated', async () => {
     installSolanaWallets(solanaWallet('Phantom'));
-    const { user, navigate } = await renderWeb3SignUp({ environment: solanaEnvironment() });
-    await user.click(await walletButton(/Solana/));
+    const { navigate } = await renderWeb3SignUp({ environment: solanaEnvironment() });
+    await click(await walletButton(/Solana/));
     const activation = holdRequests('post', '/v1/client/sessions/:id/touch');
 
-    await user.click(await walletButton(/Phantom/));
+    await click(await walletButton(/Phantom/));
     await waitFor(() => expect(activation.requests).toHaveLength(1));
     activation.fail('form_param_invalid', ACTIVATION_ERROR);
 
-    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent(ACTIVATION_ERROR));
-    expect(screen.getByRole('heading', { name: 'Sign up with Solana' })).toBeInTheDocument();
+    await waitFor(() => expect(query.alert()).toHaveTextContent(ACTIVATION_ERROR));
+    expect(query.heading('Sign up with Solana')).toBeInTheDocument();
     expect(navigate).not.toHaveBeenCalled();
   });
 
   it('shows the organization task in the same card when the new session has one', async () => {
     installSolanaWallets(solanaWallet('Phantom'));
-    const { user, navigate } = await renderWeb3SignUp({
+    const { navigate } = await renderWeb3SignUp({
       environment: solanaEnvironment(),
       signUp: { sessionTasks: [{ key: 'choose-organization' }] },
     });
-    await user.click(await walletButton(/Solana/));
+    await click(await walletButton(/Solana/));
 
-    await user.click(await walletButton(/Phantom/));
+    await click(await walletButton(/Phantom/));
 
-    expect(await screen.findByRole('heading', { name: 'Create organization' })).toBeInTheDocument();
-    expect(screen.queryByRole('heading', { name: 'Sign up with Solana' })).toBeNull();
+    expect(await query.heading.wait('Create organization')).toBeInTheDocument();
+    expect(query.heading.maybe('Sign up with Solana')).toBeNull();
     expect(navigate).not.toHaveBeenCalled();
   });
 
   it('keeps the picked wallet busy while the session activates and the organization task loads', async () => {
     installSolanaWallets(solanaWallet('Phantom'));
-    const { user } = await renderWeb3SignUp({
+    await renderWeb3SignUp({
       environment: solanaEnvironment(),
       signUp: { sessionTasks: [{ key: 'choose-organization' }] },
     });
-    await user.click(await walletButton(/Solana/));
+    await click(await walletButton(/Solana/));
     const activation = holdRequests('post', '/v1/client/sessions/:id/touch');
     const memberships = holdRequests('get', '/v1/me/organization_memberships');
 
-    await user.click(await walletButton(/Phantom/));
+    await click(await walletButton(/Phantom/));
     await waitFor(() => expect(activation.requests).toHaveLength(1));
 
-    expect(screen.getByRole('button', { name: /Phantom/ })).toHaveAttribute('aria-busy', 'true');
+    expect(query.button(/Phantom/)).toHaveAttribute('aria-busy', 'true');
 
     activation.release();
     await waitFor(() => expect(memberships.requests).toHaveLength(1));
 
-    expect(screen.getByRole('button', { name: /Phantom/ })).toHaveAttribute('aria-busy', 'true');
-    expect(screen.getByRole('button', { name: 'Back' })).toBeDisabled();
-    expect(screen.getByRole('heading', { name: 'Sign up with Solana' })).toBeInTheDocument();
+    expect(query.button(/Phantom/)).toHaveAttribute('aria-busy', 'true');
+    expect(query.button('Back')).toBeDisabled();
+    expect(query.heading('Sign up with Solana')).toBeInTheDocument();
 
     memberships.release();
-    expect(await screen.findByRole('heading', { name: 'Create organization' })).toBeInTheDocument();
+    expect(await query.heading.wait('Create organization')).toBeInTheDocument();
   });
 
   it.todo('loads the Solana wallets again when Solana is pressed after they failed to load');

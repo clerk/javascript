@@ -1,9 +1,9 @@
-import { screen, waitFor } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import { waitFor } from '@testing-library/react';
 import { expect, it, onTestFinished } from 'vitest';
 
 import { serveFapi } from '../../../../__tests__/feature/fake-fapi';
 import { renderWithClerk } from '../../../../__tests__/feature/render';
+import { click, query } from '../../../../__tests__/testing';
 import { UserProfileWeb3WalletsSection } from '../user-profile-web3-wallets-section';
 import { signedInWallets } from './user-profile-web3-wallets.fixtures';
 
@@ -14,12 +14,11 @@ it('waits for the Solana picker to open before asking installed wallets to regis
   onTestFinished(() => window.removeEventListener('wallet-standard:app-ready', onAppReady));
   serveFapi(signedInWallets(['web3_solana_signature']));
   await renderWithClerk(<UserProfileWeb3WalletsSection />);
-  const user = userEvent.setup();
 
-  await screen.findByRole('button', { name: 'Connect Solana' });
+  await query.button.wait('Connect Solana');
   expect(appReady).toHaveLength(0);
 
-  await user.click(screen.getByRole('button', { name: 'Connect Solana' }));
+  await click(query.button('Connect Solana'));
 
   await waitFor(() => expect(appReady).toHaveLength(1));
 });

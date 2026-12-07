@@ -1,5 +1,4 @@
 import { act, screen, waitFor, within } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
 import type { ReactElement } from 'react';
 import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { page } from 'vitest/browser';
@@ -15,8 +14,8 @@ import {
   fapiSession,
   fapiUser,
 } from '../../../__tests__/feature/fapi';
-import { openMenu } from '../../../__tests__/feature/menu';
 import { renderWithClerk } from '../../../__tests__/feature/render';
+import { click, query, type } from '../../../__tests__/testing';
 import { useVirtualEntries, useVirtualWrite } from '../../../routing/owner-registry';
 import { OrganizationProfile } from '../../organization-profile/organization-profile';
 import { OrganizationSwitcher } from '../../organization-switcher/organization-switcher';
@@ -75,33 +74,29 @@ async function renderWithProfile(
   return renderWithClerk(ui, undefined, undefined, experimental, profile);
 }
 
-const buttonTrigger = () => screen.getByRole('button', { name: /Open account menu/ });
-const switcherTrigger = () => screen.getByRole('button', { name: /Open organization menu/ });
-const settings = () => screen.getByRole('button', { name: 'Settings' });
-const tabs = () => screen.getAllByRole('tab').map(tab => tab.textContent);
+const buttonTrigger = () => query.button(/Open account menu/);
+const switcherTrigger = () => query.button(/Open organization menu/);
+const settings = () => query.button('Settings');
+const tabs = () => query.tab.all().map(tab => tab.textContent);
 const selectedTab = (name: string) => screen.findByRole('tab', { name, selected: true });
 
 async function clickSettings(trigger: () => HTMLElement) {
-  const user = userEvent.setup();
-  await user.click(trigger());
-  await user.click(settings());
-  return user;
+  await click(trigger());
+  await click(settings());
 }
 
 async function chooseSetting(trigger: () => HTMLElement, label: string) {
-  const user = userEvent.setup();
-  await user.click(trigger());
-  await openMenu(user, settings());
-  await user.click(screen.getByRole('menuitem', { name: label }));
+  await click(trigger());
+  await click(settings());
+  await click(query.menuitem(label));
 }
 
 async function leaveOrganization() {
-  const user = userEvent.setup();
-  const dialog = await openDialog(user, await screen.findByRole('button', { name: 'Leave organization' }), {
+  const dialog = await openDialog(await query.button.wait('Leave organization'), {
     role: 'alertdialog',
   });
-  await user.type(within(dialog).getByRole('textbox'), 'Acme');
-  await user.click(within(dialog).getByRole('button', { name: 'Leave organization' }));
+  await type('Acme', within(dialog).getByRole('textbox'));
+  await click(within(dialog).getByRole('button', { name: 'Leave organization' }));
 }
 
 beforeEach(async () => {
@@ -237,7 +232,7 @@ describe('the profile the switchers open', () => {
     await chooseSetting(buttonTrigger, 'Manage organization');
 
     expect(await selectedTab('Terms')).toBeInTheDocument();
-    expect(screen.getByRole('tab', { name: 'Account' })).toBeInTheDocument();
+    expect(query.tab('Account')).toBeInTheDocument();
   });
 
   it('skips a page this organization does not have when opening a combined profile', async () => {
@@ -353,8 +348,8 @@ describe('a profile modal opened by the routing state', () => {
   ])("renders $name with the provider's options", async ({ base, expected }) => {
     await renderWithProfile(<OpenByRouting base={base} />, { userProfileProps: { customPages: [terms] } });
 
-    await userEvent.setup().click(screen.getByRole('button', { name: 'Open by routing' }));
-    const dialog = await screen.findByRole('dialog');
+    await click(query.button('Open by routing'));
+    const dialog = await query.dialog.wait();
 
     await within(dialog).findByRole('tab', { name: 'Terms' });
     expect(tabs()).toEqual(expected);
@@ -390,7 +385,7 @@ describe('a mounted Profile under a provider profile', () => {
       { userProfileProps: { path: '/account' } },
     );
 
-    await userEvent.setup().click(await screen.findByRole('tab', { name: 'Security' }));
+    await click(await query.tab.wait('Security'));
     expect(JSON.parse(screen.getByTestId('entry').textContent ?? 'null')).toEqual(['security']);
   });
 
@@ -406,7 +401,7 @@ describe('a mounted Profile under a provider profile', () => {
     const { navigate } = await renderWithProfile(<Profile />, {
       organizationProfileProps: { afterLeaveOrganizationUrl: '/left' },
     });
-    await userEvent.setup().click(await screen.findByRole('tab', { name: 'General', description: 'Organization' }));
+    await click(await screen.findByRole('tab', { name: 'General', description: 'Organization' }));
     await leaveOrganization();
 
     await waitFor(() => expect(navigate).toHaveBeenCalledWith('/left'));

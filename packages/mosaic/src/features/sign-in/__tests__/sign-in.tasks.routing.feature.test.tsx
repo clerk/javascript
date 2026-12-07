@@ -2,6 +2,7 @@ import { act, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, onTestFinished, vi } from 'vitest';
 
 import { fapiClient, fapiEnvironment, fapiSession, fapiUser } from '../../../__tests__/feature/fapi';
+import { click, type } from '../../../__tests__/testing';
 import { mfaEnvironment } from '../../user-profile/user-profile-mfa-section/__tests__/mfa-feature-setup';
 import type { SignInProps } from '../sign-in';
 import {
@@ -61,11 +62,11 @@ describe('the organization task in path routing', () => {
   });
 
   it('keeps the task and its route while the browser leaves after signing out', async () => {
-    const { user, navigate } = await signInToTask('/sign-in', PATH_ROUTING);
+    const { navigate } = await signInToTask('/sign-in', PATH_ROUTING);
     await taskHeading();
     holdNavigation(navigate);
 
-    await user.click(screen.getByRole('button', { name: 'Sign out' }));
+    await click(screen.getByRole('button', { name: 'Sign out' }));
     await waitFor(() => expect(navigate).toHaveBeenCalled());
     await act(() => Promise.resolve());
 
@@ -74,14 +75,14 @@ describe('the organization task in path routing', () => {
   });
 
   it('shows start at /sign-in, usable, once signing out has opened it', async () => {
-    const { user, navigate } = await signInToTask('/sign-in', PATH_ROUTING, { afterSignOutUrl: '/sign-in' });
+    const { navigate } = await signInToTask('/sign-in', PATH_ROUTING, { afterSignOutUrl: '/sign-in' });
     await taskHeading();
     navigate.mockImplementation(to => {
       window.history.pushState(null, '', to);
       return Promise.resolve();
     });
 
-    await user.click(screen.getByRole('button', { name: 'Sign out' }));
+    await click(screen.getByRole('button', { name: 'Sign out' }));
 
     expect(await startHeading()).toBeInTheDocument();
     expect(window.location.pathname).toBe('/sign-in');
@@ -100,7 +101,7 @@ describe('the organization task in path routing', () => {
 
   it('moves from the reset success message to the task route', async () => {
     visit('/sign-in');
-    const { user } = await renderSignIn(
+    await renderSignIn(
       {
         signIn: {
           users: { [EMAIL]: { password: PASSWORD, firstFactors: RESET_BY_EMAIL } },
@@ -109,15 +110,15 @@ describe('the organization task in path routing', () => {
       },
       PATH_ROUTING,
     );
-    await submitIdentifier(user);
+    await submitIdentifier();
     await passwordHeading();
-    await resetToNewPassword(user);
+    await resetToNewPassword();
     vi.useFakeTimers({ shouldAdvanceTime: true });
     onTestFinished(() => {
       vi.useRealTimers();
     });
 
-    await submitNewPassword(user);
+    await submitNewPassword();
     expect(await screen.findByText(RESET_SUCCESS)).toBeInTheDocument();
     await waitOutResetSuccess();
 
@@ -127,13 +128,13 @@ describe('the organization task in path routing', () => {
 
   it('leaves the task route alone when the application set its own task URL', async () => {
     visit('/sign-in');
-    const { user, navigate } = await renderSignIn(withTasks(CHOOSE_ORGANIZATION_TASK), PATH_ROUTING, {
+    const { navigate } = await renderSignIn(withTasks(CHOOSE_ORGANIZATION_TASK), PATH_ROUTING, {
       taskUrls: { 'choose-organization': '/onboarding/organization' },
     });
-    await submitIdentifier(user);
+    await submitIdentifier();
     await passwordHeading();
 
-    await submitPassword(user);
+    await submitPassword();
 
     await waitFor(() => expect(navigate).toHaveBeenCalledWith('/onboarding/organization'));
     expect(window.location.pathname).not.toBe(TASK_PATH);
@@ -186,38 +187,32 @@ describe('the password task in path routing', () => {
   });
 
   it('moves to the organization task route once the new password is saved', async () => {
-    const { user } = await signInToTask('/sign-in', PATH_ROUTING, undefined, [
-      ...RESET_PASSWORD_TASK,
-      ...CHOOSE_ORGANIZATION_TASK,
-    ]);
+    await signInToTask('/sign-in', PATH_ROUTING, undefined, [...RESET_PASSWORD_TASK, ...CHOOSE_ORGANIZATION_TASK]);
 
     await resetTaskHeading();
-    await setNewPassword(user);
+    await setNewPassword();
 
     expect(await taskHeading()).toBeInTheDocument();
     await waitFor(() => expect(window.location.pathname).toBe(TASK_PATH));
   });
 
   it('moves to the password task route once an organization is created', async () => {
-    const { user } = await signInToTask('/sign-in', PATH_ROUTING, undefined, [
-      ...CHOOSE_ORGANIZATION_TASK,
-      ...RESET_PASSWORD_TASK,
-    ]);
+    await signInToTask('/sign-in', PATH_ROUTING, undefined, [...CHOOSE_ORGANIZATION_TASK, ...RESET_PASSWORD_TASK]);
 
     await taskHeading();
-    await user.type(await screen.findByRole('textbox', { name: 'Name' }), 'Initech');
-    await user.click(screen.getByRole('button', { name: 'Create organization' }));
+    await type('Initech', await screen.findByRole('textbox', { name: 'Name' }));
+    await click(screen.getByRole('button', { name: 'Create organization' }));
 
     expect(await resetTaskHeading()).toBeInTheDocument();
     await waitFor(() => expect(window.location.pathname).toBe(RESET_TASK_PATH));
   });
 
   it('keeps the task and its route while the browser leaves after signing out', async () => {
-    const { user, navigate } = await signInToTask('/sign-in', PATH_ROUTING, undefined, RESET_PASSWORD_TASK);
+    const { navigate } = await signInToTask('/sign-in', PATH_ROUTING, undefined, RESET_PASSWORD_TASK);
     await resetTaskHeading();
     holdNavigation(navigate);
 
-    await user.click(screen.getByRole('button', { name: 'Sign out' }));
+    await click(screen.getByRole('button', { name: 'Sign out' }));
     await waitFor(() => expect(navigate).toHaveBeenCalled());
     await act(() => Promise.resolve());
 
@@ -236,32 +231,32 @@ describe('the two-step verification task in path routing', () => {
   });
 
   it('keeps the backup codes and their route once the session names the organization task, until Continue', async () => {
-    const { user, clerk } = await signInToTask('/sign-in', PATH_ROUTING, undefined, [
+    const { clerk } = await signInToTask('/sign-in', PATH_ROUTING, undefined, [
       ...SETUP_MFA_TASK,
       ...CHOOSE_ORGANIZATION_TASK,
     ]);
     await setupMfaHeading();
 
-    await setUpAuthenticator(user);
+    await setUpAuthenticator();
     await waitFor(() => expect(clerk.session?.currentTask?.key).toBe('choose-organization'));
     await act(() => Promise.resolve());
     expect(screen.getByRole('heading', { name: AUTHENTICATOR_ENABLED })).toBeInTheDocument();
     expect(window.location.pathname).toBe(MFA_TASK_PATH);
 
-    await user.click(screen.getByRole('button', { name: 'Continue' }));
+    await click(screen.getByRole('button', { name: 'Continue' }));
     expect(await taskHeading()).toBeInTheDocument();
     await waitFor(() => expect(window.location.pathname).toBe(TASK_PATH));
   });
 
   it('keeps the backup codes and their route when the browser goes back, until Continue', async () => {
-    const { user, navigate } = await signInToTask(
+    const { navigate } = await signInToTask(
       '/sign-in',
       { ...PATH_ROUTING, fallbackRedirectUrl: '/welcome' },
       undefined,
       SETUP_MFA_TASK,
     );
     await setupMfaHeading();
-    await setUpAuthenticator(user);
+    await setUpAuthenticator();
     await waitFor(() => expect(window.location.pathname).toBe(MFA_TASK_PATH));
 
     const wentBack = new Promise(resolve => window.addEventListener('popstate', resolve, { once: true }));
@@ -270,16 +265,16 @@ describe('the two-step verification task in path routing', () => {
 
     await waitFor(() => expect(window.location.pathname).toBe(MFA_TASK_PATH));
     expect(screen.getByRole('heading', { name: AUTHENTICATOR_ENABLED })).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Continue' }));
+    await click(screen.getByRole('button', { name: 'Continue' }));
     await waitFor(() => expect(navigate).toHaveBeenCalledWith('/welcome'));
   });
 
   it('keeps the task and its route while the browser leaves after signing out', async () => {
-    const { user, navigate } = await signInToTask('/sign-in', PATH_ROUTING, undefined, SETUP_MFA_TASK);
+    const { navigate } = await signInToTask('/sign-in', PATH_ROUTING, undefined, SETUP_MFA_TASK);
     await setupMfaHeading();
     holdNavigation(navigate);
 
-    await user.click(screen.getByRole('button', { name: 'Sign out' }));
+    await click(screen.getByRole('button', { name: 'Sign out' }));
     await waitFor(() => expect(navigate).toHaveBeenCalled());
     await act(() => Promise.resolve());
 
@@ -298,14 +293,14 @@ describe('opening the password task from sign-up\u2019s hand-off link, in path r
 
   it('shows the task and lands on the after-sign-up URL the link carries once the new password is saved', async () => {
     visit('/sign-in#/tasks/reset-password?sign_in_force_redirect_url=%2Fafter-sign-up');
-    const { user, navigate } = await renderSignIn(
+    const { navigate } = await renderSignIn(
       { client: fapiClient([passwordTaskSession]) },
       { ...PATH_ROUTING, fallbackRedirectUrl: '/welcome' },
     );
 
     await resetTaskHeading();
     await waitFor(() => expect(window.location.pathname).toBe(RESET_TASK_PATH));
-    await setNewPassword(user);
+    await setNewPassword();
 
     await waitFor(() => expect(navigate).toHaveBeenCalledWith('/after-sign-up'));
     expect(navigate).toHaveBeenCalledTimes(1);
@@ -322,15 +317,15 @@ describe('opening the two-step verification task from sign-up’s hand-off link,
 
   it('shows the task and lands on the after-sign-up URL the link carries once Continue is chosen', async () => {
     visit('/sign-in#/tasks/setup-mfa?sign_in_force_redirect_url=%2Fafter-sign-up');
-    const { user, navigate } = await renderSignIn(
+    const { navigate } = await renderSignIn(
       { environment: mfaEnvironment(), client: fapiClient([mfaTaskSession]) },
       { ...PATH_ROUTING, fallbackRedirectUrl: '/welcome' },
     );
 
     await setupMfaHeading();
     await waitFor(() => expect(window.location.pathname).toBe(MFA_TASK_PATH));
-    await setUpAuthenticator(user);
-    await user.click(screen.getByRole('button', { name: 'Continue' }));
+    await setUpAuthenticator();
+    await click(screen.getByRole('button', { name: 'Continue' }));
 
     await waitFor(() => expect(navigate).toHaveBeenCalledWith('/after-sign-up'));
     expect(navigate).toHaveBeenCalledTimes(1);

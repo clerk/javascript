@@ -1,6 +1,5 @@
 import type { UserJSON } from '@clerk/shared/types';
 import { act, screen, waitFor, within } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
 import { type FakeFapiState, holdRequests, serveFapi, VERIFICATION_CODE } from '../../../__tests__/feature/fake-fapi';
@@ -13,6 +12,7 @@ import {
   fapiVerification,
 } from '../../../__tests__/feature/fapi';
 import { renderWithClerk } from '../../../__tests__/feature/render';
+import { clear, click, query, type } from '../../../__tests__/testing';
 import { mfaEnvironment } from '../../user-profile/user-profile-mfa-section/__tests__/mfa-feature-setup';
 import { TaskSetupMFA } from '../task-setup-mfa';
 
@@ -73,28 +73,27 @@ describe('TaskSetupMFA', () => {
   it('offers each method the instance uses for a second factor', async () => {
     await renderTask();
 
-    expect(await screen.findByRole('heading', { name: 'Set up two-step verification' })).toBeVisible();
-    expect(screen.getByRole('button', { name: /Authenticator app/ })).toBeVisible();
-    expect(screen.getByRole('button', { name: /SMS code/ })).toBeVisible();
-    expect(screen.getByText('Signed in as alice@example.com')).toBeVisible();
+    expect(await query.heading.wait('Set up two-step verification')).toBeVisible();
+    expect(query.button(/Authenticator app/)).toBeVisible();
+    expect(query.button(/SMS code/)).toBeVisible();
+    expect(query.text('Signed in as alice@example.com')).toBeVisible();
   });
 
   it('sets up an authenticator app, shows the backup codes, and continues once the task is done', async () => {
     const { fapi, navigate } = await renderTask();
-    const user = userEvent.setup();
 
-    await user.click(await screen.findByRole('button', { name: /Authenticator app/ }));
-    const code = await screen.findByRole('textbox', { name: 'Verification code' });
+    await click(await query.button.wait(/Authenticator app/));
+    const code = await query.textbox.wait('Verification code');
     resolveTask(fapi);
-    await user.type(code, '123456');
+    await type('123456', code);
 
-    expect(await screen.findByRole('heading', { name: 'Authenticator app verification enabled' })).toBeVisible();
-    const codes = screen.getByRole('list', { name: 'Backup codes' });
+    expect(await query.heading.wait('Authenticator app verification enabled')).toBeVisible();
+    const codes = query.list('Backup codes');
     expect(within(codes).getAllByRole('listitem')).toHaveLength(10);
     expect(within(codes).getByText('CODE0001')).toBeVisible();
     expect(fapi.mfa.totpAttempts).toEqual(['123456']);
 
-    await user.click(screen.getByRole('button', { name: 'Continue' }));
+    await click(query.button('Continue'));
     await waitFor(() => expect(navigate).toHaveBeenCalledWith('/dashboard'));
   });
 
@@ -102,54 +101,51 @@ describe('TaskSetupMFA', () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     const { clerk, fapi, navigate } = await renderTask();
     navigate.mockRejectedValueOnce(new Error('Navigation failed'));
-    const user = userEvent.setup();
 
-    await user.click(await screen.findByRole('button', { name: /Authenticator app/ }));
+    await click(await screen.findByRole('button', { name: /Authenticator app/ }));
     const code = await screen.findByRole('textbox', { name: 'Verification code' });
     resolveTask(fapi);
-    await user.type(code, '123456');
-    await user.click(await screen.findByRole('button', { name: 'Continue' }));
+    await type('123456', code);
+    await click(await screen.findByRole('button', { name: 'Continue' }));
 
     expect(await screen.findByText('Something went wrong. Please try again.')).toBeVisible();
     expect(clerk.session?.status).toBe('active');
     expect(screen.getByRole('list', { name: 'Backup codes' })).toBeVisible();
     expect(screen.getByRole('button', { name: 'Sign out' })).toBeEnabled();
 
-    await user.click(screen.getByRole('button', { name: 'Continue' }));
+    await click(screen.getByRole('button', { name: 'Continue' }));
     await waitFor(() => expect(navigate.mock.calls).toEqual([['/dashboard'], ['/dashboard']]));
   });
 
   it('keeps the same authenticator secret after going back to the methods', async () => {
     const { fapi } = await renderTask();
-    const user = userEvent.setup();
 
-    await user.click(await screen.findByRole('button', { name: /Authenticator app/ }));
-    await screen.findByRole('textbox', { name: 'Verification code' });
-    await user.click(screen.getByRole('button', { name: 'Back' }));
-    await user.click(await screen.findByRole('button', { name: /Authenticator app/ }));
+    await click(await query.button.wait(/Authenticator app/));
+    await query.textbox.wait('Verification code');
+    await click(query.button('Back'));
+    await click(await query.button.wait(/Authenticator app/));
 
-    expect(await screen.findByRole('textbox', { name: 'Verification code' })).toBeVisible();
+    expect(await query.textbox.wait('Verification code')).toBeVisible();
     expect(fapi.mfa.totpCreations).toBe(1);
   });
 
   it('shows an incorrect authenticator code and accepts a retry', async () => {
     await renderTask();
-    const user = userEvent.setup();
 
-    await user.click(await screen.findByRole('button', { name: /Authenticator app/ }));
-    const code = await screen.findByRole('textbox', { name: 'Verification code' });
-    await user.type(code, '000000');
-    expect(await screen.findByText('Incorrect code')).toBeVisible();
+    await click(await query.button.wait(/Authenticator app/));
+    const code = await query.textbox.wait('Verification code');
+    await type('000000', code);
+    expect(await query.text.wait('Incorrect code')).toBeVisible();
 
-    await user.clear(code);
-    await user.type(code, '123456');
-    expect(await screen.findByRole('heading', { name: 'Authenticator app verification enabled' })).toBeVisible();
+    await clear(code);
+    await type('123456', code);
+    expect(await query.heading.wait('Authenticator app verification enabled')).toBeVisible();
   });
 
   it('opens on the authenticator app when it is the only method', async () => {
     const { fapi } = await renderTask({ environment: authenticatorOnlyEnvironment() });
 
-    expect(await screen.findByRole('textbox', { name: 'Verification code' })).toBeVisible();
+    expect(await query.textbox.wait('Verification code')).toBeVisible();
     expect(fapi.mfa.totpCreations).toBe(1);
   });
 
@@ -158,22 +154,20 @@ describe('TaskSetupMFA', () => {
       user: alice({ phone_numbers: [verifiedPhone] }),
       environment: smsOnlyEnvironment(),
     });
-    const user = userEvent.setup();
 
-    expect(await screen.findByRole('combobox', { name: /Phone number/ })).toBeVisible();
-    await user.click(screen.getByRole('button', { name: 'Continue' }));
+    expect(await query.combobox.wait(/Phone number/)).toBeVisible();
+    await click(query.button('Continue'));
 
-    expect(await screen.findByRole('heading', { name: 'SMS code verification enabled' })).toBeVisible();
+    expect(await query.heading.wait('SMS code verification enabled')).toBeVisible();
     expect(fapi.mfa.phoneUpdates).toContainEqual({ id: 'phone_1', reserved: true, default: undefined });
   });
 
   it('keeps showing the chosen phone while it is being reserved', async () => {
     await renderTask({ user: alice({ phone_numbers: [verifiedPhone] }), environment: smsOnlyEnvironment() });
-    const user = userEvent.setup();
     const picker = await screen.findByRole('combobox', { name: /Phone number/ });
     expect(picker).toHaveTextContent('+1 (555) 555-0101');
     const held = holdRequests('get', '/v1/me');
-    await user.click(screen.getByRole('button', { name: 'Continue' }));
+    await click(screen.getByRole('button', { name: 'Continue' }));
     await waitFor(() => expect(held.requests).toHaveLength(1));
     try {
       expect(screen.getByRole('combobox', { name: /Phone number/ })).toHaveTextContent('+1 (555) 555-0101');
@@ -185,13 +179,12 @@ describe('TaskSetupMFA', () => {
 
   it('adds and verifies a new phone number', async () => {
     const { fapi } = await renderTask({ environment: smsOnlyEnvironment() });
-    const user = userEvent.setup();
 
-    await user.type(await screen.findByRole('textbox', { name: 'Phone' }), '5555550123');
-    await user.click(screen.getByRole('button', { name: 'Send code' }));
-    await user.type(await screen.findByRole('textbox', { name: 'Verification code' }), VERIFICATION_CODE);
+    await type('5555550123', await query.textbox.wait('Phone'));
+    await click(query.button('Send code'));
+    await type(VERIFICATION_CODE, await query.textbox.wait('Verification code'));
 
-    expect(await screen.findByRole('heading', { name: 'SMS code verification enabled' })).toBeVisible();
+    expect(await query.heading.wait('SMS code verification enabled')).toBeVisible();
     expect(fapi.mfa.phoneCreations).toEqual(['+15555550123']);
     expect(fapi.mfa.phoneUpdates).toContainEqual({ id: 'phone_1', reserved: true, default: undefined });
   });
@@ -202,8 +195,8 @@ describe('TaskSetupMFA', () => {
       environment: smsOnlyEnvironment(),
     });
 
-    expect(await screen.findByRole('textbox', { name: 'Phone' })).toBeVisible();
-    expect(screen.queryByRole('combobox', { name: /Phone number/ })).toBeNull();
+    expect(await query.textbox.wait('Phone')).toBeVisible();
+    expect(query.combobox.maybe(/Phone number/)).toBeNull();
   });
 
   it('leaves for redirectUrlComplete when the session has no setup-mfa task', async () => {
@@ -211,18 +204,17 @@ describe('TaskSetupMFA', () => {
     const { navigate } = await renderTask({ session: fapiSession({ id: 'sess_1', user }) });
 
     await waitFor(() => expect(navigate).toHaveBeenCalledWith('/dashboard'));
-    expect(screen.queryByRole('heading', { name: 'Set up two-step verification' })).toBeNull();
+    expect(query.heading.maybe('Set up two-step verification')).toBeNull();
   });
 
   it('keeps the backup codes up, Continue pending, while the browser leaves', async () => {
     const { navigate } = await renderTask();
-    const user = userEvent.setup();
-    await user.click(await screen.findByRole('button', { name: /Authenticator app/ }));
-    await user.type(await screen.findByRole('textbox', { name: 'Verification code' }), '123456');
+    await click(await screen.findByRole('button', { name: /Authenticator app/ }));
+    await type('123456', await screen.findByRole('textbox', { name: 'Verification code' }));
     await screen.findByRole('heading', { name: 'Authenticator app verification enabled' });
     navigate.mockImplementation(() => new Promise(() => {}));
 
-    await user.click(screen.getByRole('button', { name: 'Continue' }));
+    await click(screen.getByRole('button', { name: 'Continue' }));
     await waitFor(() => expect(navigate).toHaveBeenCalledWith('/dashboard'));
     await act(() => Promise.resolve());
 
@@ -233,12 +225,11 @@ describe('TaskSetupMFA', () => {
 
   it('keeps Continue pending once the navigation settles on the same page', async () => {
     const { navigate } = await renderTask();
-    const user = userEvent.setup();
-    await user.click(await screen.findByRole('button', { name: /Authenticator app/ }));
-    await user.type(await screen.findByRole('textbox', { name: 'Verification code' }), '123456');
+    await click(await screen.findByRole('button', { name: /Authenticator app/ }));
+    await type('123456', await screen.findByRole('textbox', { name: 'Verification code' }));
     await screen.findByRole('heading', { name: 'Authenticator app verification enabled' });
 
-    await user.click(screen.getByRole('button', { name: 'Continue' }));
+    await click(screen.getByRole('button', { name: 'Continue' }));
     await waitFor(() => expect(navigate).toHaveBeenCalledWith('/dashboard'));
     await act(() => Promise.resolve());
 
@@ -248,13 +239,12 @@ describe('TaskSetupMFA', () => {
 
   it('locks the methods while signing out', async () => {
     const { fapi } = await renderTask();
-    const user = userEvent.setup();
     await screen.findByRole('heading', { name: 'Set up two-step verification' });
     const signOut = holdRequests('post', '/v1/client/sessions');
 
-    await user.click(screen.getByRole('button', { name: 'Sign out' }));
+    await click(screen.getByRole('button', { name: 'Sign out' }));
     await waitFor(() => expect(signOut.requests).toHaveLength(1));
-    await user.click(screen.getByRole('button', { name: /Authenticator app/ }));
+    await click(screen.getByRole('button', { name: /Authenticator app/ }));
 
     expect(screen.getByRole('button', { name: /Authenticator app/ })).toBeDisabled();
     expect(screen.queryByRole('textbox', { name: 'Verification code' })).toBeNull();
@@ -264,11 +254,10 @@ describe('TaskSetupMFA', () => {
 
   it('keeps the card up, Sign out pending, while the browser leaves after signing out', async () => {
     const { navigate } = await renderTask();
-    const user = userEvent.setup();
     await screen.findByRole('heading', { name: 'Set up two-step verification' });
     navigate.mockImplementation(() => new Promise(() => {}));
 
-    await user.click(screen.getByRole('button', { name: 'Sign out' }));
+    await click(screen.getByRole('button', { name: 'Sign out' }));
     await waitFor(() => expect(navigate).toHaveBeenCalledWith('/'));
     await act(() => Promise.resolve());
 
@@ -279,9 +268,8 @@ describe('TaskSetupMFA', () => {
 
   it('signs out from the footer', async () => {
     const { fapi, navigate } = await renderTask();
-    const user = userEvent.setup();
 
-    await user.click(await screen.findByRole('button', { name: 'Sign out' }));
+    await click(await query.button.wait('Sign out'));
 
     await waitFor(() => expect(navigate).toHaveBeenCalledWith('/'));
     expect(fapi.client.sessions).toEqual([]);

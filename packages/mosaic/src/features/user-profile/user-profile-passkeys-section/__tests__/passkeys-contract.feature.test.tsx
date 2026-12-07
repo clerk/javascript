@@ -1,10 +1,10 @@
 import { act, screen, waitFor } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
 import { holdRequests, serveFapi } from '../../../../__tests__/feature/fake-fapi';
 import { fapiClient, fapiEnvironment, fapiSession, fapiUser } from '../../../../__tests__/feature/fapi';
 import { renderWithClerk } from '../../../../__tests__/feature/render';
+import { click, query } from '../../../../__tests__/testing';
 import { UserProfilePasskeysSection } from '../user-profile-passkeys-section';
 
 function serveRegistration(passkeys = { name: 'Chrome on macOS', authenticatorName: '' }) {
@@ -51,7 +51,7 @@ describe('Registering passkeys against the backend contract', () => {
     creation.release();
     expect(await outcome).toMatchObject({ status: 403, errors: [{ code: 'resource_forbidden' }] });
     expect(fapi.client.sessions.map(session => session.user.passkeys)).toEqual([[], []]);
-    expect(screen.queryByText('Chrome on macOS')).toBeNull();
+    expect(query.text.maybe('Chrome on macOS')).toBeNull();
   });
 
   it.each([
@@ -61,16 +61,16 @@ describe('Registering passkeys against the backend contract', () => {
     const fapi = serveRegistration();
     await renderWithClerk(<UserProfilePasskeysSection />);
     const verification = holdRequests('post', '/v1/me/passkeys/passkey_1/attempt_verification');
-    await userEvent.setup().click(screen.getByRole('button', { name: 'Add passkey' }));
+    await click(query.button('Add passkey'));
     await waitFor(() => expect(verification.requests).toHaveLength(1));
     vi.spyOn(Date, 'now').mockReturnValue(Date.now() + minutes * 60_000);
     verification.release();
     if (expired) {
-      expect(await screen.findByRole('alert')).toBeVisible();
+      expect(await query.alert.wait()).toBeVisible();
       expect(fapi.client.sessions[0]?.user.passkeys).toEqual([]);
     } else {
-      expect(await screen.findByText('Chrome on macOS')).toBeVisible();
-      expect(screen.queryByRole('alert')).toBeNull();
+      expect(await query.text.wait('Chrome on macOS')).toBeVisible();
+      expect(query.alert.maybe()).toBeNull();
     }
   });
 
@@ -80,7 +80,7 @@ describe('Registering passkeys against the backend contract', () => {
   ])('shows $expected after registration', async ({ name, authenticatorName, expected }) => {
     const fapi = serveRegistration({ name, authenticatorName });
     await renderWithClerk(<UserProfilePasskeysSection />);
-    await userEvent.setup().click(screen.getByRole('button', { name: 'Add passkey' }));
+    await click(query.button('Add passkey'));
     expect(await screen.findByText(expected)).toBeVisible();
     expect(fapi.client.sessions[0]?.user.passkeys[0]?.name).toBe(expected);
   });

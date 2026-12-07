@@ -1,6 +1,5 @@
 import type { CustomPage, UserJSON, Web3WalletJSON } from '@clerk/shared/types';
 import { act, screen, waitFor, within } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
 import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import { page } from 'vitest/browser';
 
@@ -18,9 +17,8 @@ import {
   fapiSuggestion,
   fapiUser,
 } from '../../../__tests__/feature/fapi';
-import { openMenu } from '../../../__tests__/feature/menu';
 import { renderWithClerk } from '../../../__tests__/feature/render';
-import { query } from '../../../__tests__/testing';
+import { click, hover, press, query } from '../../../__tests__/testing';
 import { PortalProvider } from '../../../primitives/portal';
 import type { MosaicProfile } from '../../profile-pages/profile-pages.types';
 import type { SwitcherProps } from '../switcher';
@@ -75,29 +73,26 @@ function renderSwitcher(props: SwitcherProps = {}, seed: FakeFapiSeed = signedIn
   return renderWithClerk(tree(props), undefined, undefined, undefined, profile).then(view => ({ ...view, fapi }));
 }
 
-type User = ReturnType<typeof userEvent.setup>;
-
 const host = () => screen.getByTestId('host');
-const trigger = () => screen.getByRole('button', { name: /Open account menu/ });
-const popup = () => screen.queryByRole('dialog', { name: 'Account' });
+const trigger = () => query.button(/Open account menu/);
+const popup = () => query.dialog.maybe('Account');
 const waiting = () =>
   Array.from(popup()?.querySelectorAll('button') ?? []).some(button => button.getAttribute('aria-disabled') === 'true');
 const signOut = () => within(requiredPopup()).getByRole('button', { name: 'Sign out' });
 
 async function open() {
-  const user = userEvent.setup();
-  await user.click(trigger());
+  await click(trigger());
   expect(popup()).toBeInTheDocument();
-  return user;
 }
 
-async function openSettings(user: User, label: string) {
-  await openMenu(user, within(requiredPopup()).getByRole('button', { name: 'Settings' }));
-  await user.click(screen.getByRole('menuitem', { name: label }));
+async function openSettings(label: string) {
+  await click(within(requiredPopup()).getByRole('button', { name: 'Settings' }));
+  await click(query.menuitem(label));
 }
 
-async function openAccounts(user: User) {
-  return openMenu(user, screen.getByRole('button', { name: 'Switch account' }));
+async function openAccounts() {
+  await click(query.button('Switch account'));
+  return query.menu.wait();
 }
 
 function requiredPopup() {
@@ -157,9 +152,8 @@ function instanceWith({
 }
 
 async function openWithList() {
-  const user = await open();
-  await waitFor(() => expect(screen.queryByText('Loading organizations…')).toBeNull());
-  return user;
+  await open();
+  await waitFor(() => expect(query.text.maybe('Loading organizations…')).toBeNull());
 }
 
 describe('Switcher', () => {
@@ -189,17 +183,17 @@ describe('Switcher', () => {
         signedIn({ environment: fapiEnvironment({ organization_settings: { enabled: false } }) }),
       );
 
-      expect(screen.getByRole('button', { name: 'Open account menu for Alice Smith' })).toBeInTheDocument();
-      const user = await open();
+      expect(query.button('Open account menu for Alice Smith')).toBeInTheDocument();
+      await open();
 
       for (const name of ['Acme', 'Other', 'Beta', 'Gamma', 'Personal account']) {
         expect(screen.queryByText(name)).toBeNull();
       }
-      expect(screen.queryByRole('button', { name: 'Add organization' })).toBeNull();
-      expect(screen.queryByRole('button', { name: 'Invite members' })).toBeNull();
+      expect(query.button.maybe('Add organization')).toBeNull();
+      expect(query.button.maybe('Invite members')).toBeNull();
 
-      expect(screen.getByRole('button', { name: 'Sign out' })).toBeInTheDocument();
-      const menu = await openAccounts(user);
+      expect(query.button('Sign out')).toBeInTheDocument();
+      const menu = await openAccounts();
       expect(within(menu).getByRole('menuitemradio', { name: 'bob@example.com' })).toBeInTheDocument();
     });
   });
@@ -215,42 +209,42 @@ describe('Switcher', () => {
     await renderSwitcher();
     await open();
 
-    expect(await screen.findByRole('button', { name: 'Other' })).toBeInTheDocument();
+    expect(await query.button.wait('Other')).toBeInTheDocument();
     expect(requiredPopup().querySelector('.cl-switcher-header-description')).toHaveTextContent('alice');
   });
 
   describe('switching organization', () => {
     it('makes the selected organization active and closes', async () => {
       const { navigate } = await renderSwitcher();
-      const user = await open();
+      await open();
 
-      await user.click(await screen.findByRole('button', { name: 'Other' }));
+      await click(await query.button.wait('Other'));
       await waitFor(() => expect(popup()).toBeNull());
 
       await open();
-      expect(await screen.findByRole('button', { name: 'Acme' })).toBeInTheDocument();
-      expect(screen.queryByRole('button', { name: 'Other' })).toBeNull();
+      expect(await query.button.wait('Acme')).toBeInTheDocument();
+      expect(query.button.maybe('Other')).toBeNull();
       expect(navigate).not.toHaveBeenCalled();
     });
 
     it('leaves the active organization for the personal account', async () => {
       await renderSwitcher();
-      const user = await open();
+      await open();
 
-      await user.click(await screen.findByRole('button', { name: 'Personal account' }));
+      await click(await query.button.wait('Personal account'));
       await waitFor(() => expect(popup()).toBeNull());
 
       await open();
-      expect(await screen.findByRole('button', { name: 'Acme' })).toBeInTheDocument();
-      expect(screen.queryByRole('button', { name: 'Personal account' })).toBeNull();
+      expect(await query.button.wait('Acme')).toBeInTheDocument();
+      expect(query.button.maybe('Personal account')).toBeNull();
     });
 
     it('drops the personal account where the app hides it', async () => {
       await renderSwitcher({ hidePersonal: true });
       await open();
 
-      expect(await screen.findByRole('button', { name: 'Other' })).toBeInTheDocument();
-      expect(screen.queryByText('Personal account')).toBeNull();
+      expect(await query.button.wait('Other')).toBeInTheDocument();
+      expect(query.text.maybe('Personal account')).toBeNull();
     });
 
     it('leads with the account, and lists no personal account, when the instance forces an organization and none is active', async () => {
@@ -265,28 +259,28 @@ describe('Switcher', () => {
       expect(trigger()).toHaveAccessibleName('Open account menu for Alice Smith');
       await openWithList();
 
-      expect(screen.queryByText('No organization selected')).toBeNull();
-      expect(screen.queryByText('Personal account')).toBeNull();
-      expect(screen.getByRole('button', { name: 'Settings' })).toBeInTheDocument();
+      expect(query.text.maybe('No organization selected')).toBeNull();
+      expect(query.text.maybe('Personal account')).toBeNull();
+      expect(query.button('Settings')).toBeInTheDocument();
     });
 
     it('lists no organizations on an account-only surface', async () => {
       await renderSwitcher({ mode: 'user' });
-      const user = await open();
+      await open();
 
-      const menu = await openAccounts(user);
+      const menu = await openAccounts();
       expect(within(menu).getByRole('menuitemradio', { name: 'bob@example.com' })).toBeInTheDocument();
-      expect(screen.queryByRole('button', { name: 'Other' })).toBeNull();
+      expect(query.button.maybe('Other')).toBeNull();
     });
   });
 
   describe('accounts', () => {
     it('switches to another signed-in account and stays open', async () => {
       await renderSwitcher();
-      const user = await open();
+      await open();
 
-      const menu = await openAccounts(user);
-      await user.click(within(menu).getByRole('menuitemradio', { name: 'bob@example.com' }));
+      const menu = await openAccounts();
+      await click(within(menu).getByRole('menuitemradio', { name: 'bob@example.com' }));
 
       await waitFor(() => expect(trigger()).toHaveAccessibleName('Open account menu for Bob Jones'));
       await waitFor(() => expect(waiting()).toBe(false));
@@ -295,10 +289,10 @@ describe('Switcher', () => {
 
     it('closes the flyout without switching when the account it is on is picked', async () => {
       const { navigate } = await renderSwitcher();
-      const user = await open();
+      await open();
 
-      const menu = await openAccounts(user);
-      await user.click(within(menu).getByRole('menuitemradio', { name: 'alice' }));
+      const menu = await openAccounts();
+      await click(within(menu).getByRole('menuitemradio', { name: 'alice' }));
 
       await waitFor(() => expect(menu).not.toBeInTheDocument());
       expect(navigate).not.toHaveBeenCalled();
@@ -310,10 +304,10 @@ describe('Switcher', () => {
         {},
         signedIn({ environment: fapiEnvironment({ display_config: { after_switch_session_url: '/switched' } }) }),
       );
-      const user = await open();
+      await open();
 
-      const menu = await openAccounts(user);
-      await user.click(within(menu).getByRole('menuitemradio', { name: 'bob@example.com' }));
+      const menu = await openAccounts();
+      await click(within(menu).getByRole('menuitemradio', { name: 'bob@example.com' }));
 
       await waitFor(() => expect(navigate).toHaveBeenCalledWith(expect.stringMatching(/\/switched$/)));
     });
@@ -325,10 +319,10 @@ describe('Switcher', () => {
         signedIn({ environment: fapiEnvironment({ display_config: { after_switch_session_url: '/switched' } }) }),
       );
       navigate.mockRejectedValueOnce(new Error('Navigation failed'));
-      const user = await open();
+      await open();
 
-      const menu = await openAccounts(user);
-      await user.click(within(menu).getByRole('menuitemradio', { name: 'bob@example.com' }));
+      const menu = await openAccounts();
+      await click(within(menu).getByRole('menuitemradio', { name: 'bob@example.com' }));
 
       await waitFor(() => expect(navigate).toHaveBeenCalledWith(expect.stringMatching(/\/switched$/)));
       await waitFor(() => expect(clerk.session?.id).toBe(bobSession.id));
@@ -336,9 +330,9 @@ describe('Switcher', () => {
 
     it('signs out of the active account alone while another stays signed in', async () => {
       const { fapi, navigate } = await renderSwitcher();
-      const user = await open();
+      await open();
 
-      await user.click(signOut());
+      await click(signOut());
 
       await waitFor(() => expect(navigate).toHaveBeenCalledWith('/after-single-sign-out'));
       expect(fapi.client.sessions.map(session => session.id)).toEqual(['sess_2']);
@@ -346,9 +340,9 @@ describe('Switcher', () => {
 
     it('does not reopen after signing out of the last account and signing back in', async () => {
       const { clerk, fapi, navigate } = await renderSwitcher({}, signedIn({ client: fapiClient([aliceSession]) }));
-      const user = await open();
+      await open();
 
-      await user.click(signOut());
+      await click(signOut());
       await waitFor(() => expect(navigate).toHaveBeenCalledWith('/'));
       await waitFor(() => expect(host()).toBeEmptyDOMElement());
 
@@ -364,10 +358,10 @@ describe('Switcher', () => {
 
     it('does not reopen after signing out of all accounts and signing back in', async () => {
       const { clerk, fapi, navigate } = await renderSwitcher();
-      const user = await open();
+      await open();
 
-      const menu = await openAccounts(user);
-      await user.click(within(menu).getByRole('menuitem', { name: 'Sign out of all accounts' }));
+      const menu = await openAccounts();
+      await click(within(menu).getByRole('menuitem', { name: 'Sign out of all accounts' }));
       await waitFor(() => expect(navigate).toHaveBeenCalledWith('/'));
       await waitFor(() => expect(host()).toBeEmptyDOMElement());
 
@@ -391,8 +385,8 @@ describe('Switcher', () => {
       );
       await open();
 
-      expect(screen.queryByRole('button', { name: 'Switch account' })).toBeNull();
-      expect(screen.queryByRole('button', { name: 'Add account' })).toBeNull();
+      expect(query.button.maybe('Switch account')).toBeNull();
+      expect(query.button.maybe('Add account')).toBeNull();
       expect(signOut()).toBeInTheDocument();
     });
   });
@@ -400,11 +394,11 @@ describe('Switcher', () => {
   describe('invitations and suggestions', () => {
     it('accepts an invitation and stays open', async () => {
       await renderSwitcher();
-      const user = await open();
+      await open();
 
-      await user.click(await screen.findByRole('button', { name: 'Accept' }));
+      await click(await query.button.wait('Accept'));
 
-      await waitFor(() => expect(screen.queryByRole('button', { name: 'Accept' })).toBeNull());
+      await waitFor(() => expect(query.button.maybe('Accept')).toBeNull());
       await waitFor(() => expect(waiting()).toBe(false));
       expect(popup()).toBeInTheDocument();
     });
@@ -412,13 +406,12 @@ describe('Switcher', () => {
     it('stays busy until the memberships have reloaded', async () => {
       await renderSwitcher();
       await open();
-      await screen.findByRole('button', { name: 'Accept' });
+      await query.button.wait('Accept');
       const reload = holdRequests('get', '/v1/me/organization_memberships');
       vi.useFakeTimers({ shouldAdvanceTime: true });
 
       try {
-        const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
-        await user.click(screen.getByRole('button', { name: 'Accept' }));
+        await click(query.button('Accept'));
         await waitFor(() => expect(reload.requests).toHaveLength(1));
 
         await act(() => vi.advanceTimersByTimeAsync(400));
@@ -434,11 +427,11 @@ describe('Switcher', () => {
 
     it('joins a suggested organization and stays open', async () => {
       await renderSwitcher();
-      const user = await open();
+      await open();
 
-      await user.click(await screen.findByRole('button', { name: 'Join' }));
+      await click(await query.button.wait('Join'));
 
-      await waitFor(() => expect(screen.queryByRole('button', { name: 'Join' })).toBeNull());
+      await waitFor(() => expect(query.button.maybe('Join')).toBeNull());
       await waitFor(() => expect(waiting()).toBe(false));
       expect(popup()).toBeInTheDocument();
     });
@@ -446,14 +439,14 @@ describe('Switcher', () => {
     it('reports a failed accept, and drops an invitation that is no longer pending', async () => {
       const log = vi.spyOn(console, 'error').mockImplementation(() => {});
       const { fapi } = await renderSwitcher({}, noOffers({ invitations: [fapiInvitation('inv_1', gamma)] }));
-      const user = await openWithList();
+      await openWithList();
       const accept = holdRequests('post', '/v1/me/organization_invitations/:id/accept');
 
-      await user.click(screen.getByRole('button', { name: 'Accept' }));
+      await click(query.button('Accept'));
       fapi.invitations = [fapiInvitation('inv_1', gamma, { status: 'revoked' })];
       accept.fail('organization_invitation_not_pending');
 
-      await waitFor(() => expect(screen.queryByRole('button', { name: 'Accept' })).toBeNull());
+      await waitFor(() => expect(query.button.maybe('Accept')).toBeNull());
       expect(reading('Gamma')).toEqual([]);
       expect(log).toHaveBeenCalledWith(
         '[Clerk] User button action failed',
@@ -465,26 +458,26 @@ describe('Switcher', () => {
     it('shows a suggestion as requested when a failed join finds it already accepted', async () => {
       vi.spyOn(console, 'error').mockImplementation(() => {});
       const { fapi } = await renderSwitcher({}, noOffers({ suggestions: [fapiSuggestion('sug_1', beta)] }));
-      const user = await openWithList();
+      await openWithList();
       const join = holdRequests('post', '/v1/me/organization_suggestions/:id/accept');
 
-      await user.click(screen.getByRole('button', { name: 'Join' }));
+      await click(query.button('Join'));
       fapi.suggestions = [fapiSuggestion('sug_1', beta, { status: 'accepted' })];
       join.fail('organization_suggestion_already_accepted');
 
       await waitFor(() => expect(reading('Beta', 'Requested')).toEqual(['Beta', 'Requested']));
-      expect(screen.queryByRole('button', { name: 'Join' })).toBeNull();
+      expect(query.button.maybe('Join')).toBeNull();
     });
 
     it('spins inside the join button while the suggestion is joined', async () => {
       await renderSwitcher();
-      const user = await open();
-      await screen.findByRole('button', { name: 'Join' });
+      await open();
+      await query.button.wait('Join');
       const join = holdRequests('post', '/v1/me/organization_suggestions/:id/accept');
 
-      await user.click(screen.getByRole('button', { name: 'Join' }));
+      await click(query.button('Join'));
 
-      const button = screen.getByRole('button', { name: 'Join' });
+      const button = query.button('Join');
       expect(button).toHaveAttribute('aria-busy', 'true');
       expect(within(button).getByRole('progressbar')).toBeInTheDocument();
 
@@ -498,9 +491,9 @@ describe('Switcher', () => {
     it('opens the UserProfile modal and closes when managing the account', async () => {
       const { clerk, navigate } = await renderSwitcher();
       const openUserProfile = vi.spyOn(clerk, 'openUserProfile').mockImplementation(() => {});
-      const user = await open();
+      await open();
 
-      await openSettings(user, 'Manage account');
+      await openSettings('Manage account');
 
       expect(openUserProfile).toHaveBeenCalled();
       expect(navigate).not.toHaveBeenCalled();
@@ -513,9 +506,9 @@ describe('Switcher', () => {
       serveFapi(signedIn());
       const { clerk } = await renderWithClerk(<PortalProvider container={container}>{tree()}</PortalProvider>);
       const openUserProfile = vi.spyOn(clerk, 'openUserProfile').mockImplementation(() => {});
-      const user = await open();
+      await open();
 
-      await openSettings(user, 'Manage account');
+      await openSettings('Manage account');
 
       expect(openUserProfile.mock.calls[0]?.[0]?.getContainer?.()).toBe(container);
     });
@@ -523,9 +516,9 @@ describe('Switcher', () => {
     it('runs a custom menu item and closes', async () => {
       const onClick = vi.fn();
       await renderSwitcher({ customMenuItems: [{ id: 'terms', label: 'Terms of service', onClick }] });
-      const user = await open();
+      await open();
 
-      await user.click(screen.getByRole('button', { name: 'Terms of service' }));
+      await click(query.button('Terms of service'));
 
       expect(onClick).toHaveBeenCalledTimes(1);
       await waitFor(() => expect(popup()).toBeNull());
@@ -536,9 +529,9 @@ describe('Switcher', () => {
         userProfileProps: { customPages: [{ label: 'Terms', path: 'terms', content: <p>Terms body</p> }] },
       });
       const openUserProfile = vi.spyOn(clerk, 'openUserProfile').mockImplementation(() => {});
-      const user = await open();
+      await open();
 
-      await openSettings(user, 'Manage account');
+      await openSettings('Manage account');
       await waitFor(() => expect(popup()).toBeNull());
 
       const customPages = openUserProfile.mock.calls[0]?.[0]?.customPages ?? [];
@@ -562,9 +555,9 @@ describe('Switcher', () => {
         },
       });
       const openUserProfile = vi.spyOn(clerk, 'openUserProfile').mockImplementation(() => {});
-      const user = await open();
+      await open();
 
-      await openSettings(user, 'Manage account');
+      await openSettings('Manage account');
       await waitFor(() => expect(popup()).toBeNull());
 
       const customPages = openUserProfile.mock.calls[0]?.[0]?.customPages ?? [];
@@ -579,9 +572,9 @@ describe('Switcher', () => {
         userProfileProps: { customPages: [terms], pageOrder: ['terms'] },
       });
       const openUserProfile = vi.spyOn(clerk, 'openUserProfile').mockImplementation(() => {});
-      const user = await open();
+      await open();
 
-      await openSettings(user, 'Manage account');
+      await openSettings('Manage account');
       await waitFor(() => expect(popup()).toBeNull());
 
       const customPages = openUserProfile.mock.calls[0]?.[0]?.customPages ?? [];
@@ -632,9 +625,9 @@ describe('Switcher', () => {
           { organizationProfileProps: { customPages: [terms], pageOrder: ['terms'] } },
         );
         const openOrganizationProfile = vi.spyOn(clerk, 'openOrganizationProfile').mockImplementation(() => {});
-        const user = await open();
+        await open();
 
-        await openSettings(user, 'Manage organization');
+        await openSettings('Manage organization');
         await waitFor(() => expect(popup()).toBeNull());
 
         const customPages = openOrganizationProfile.mock.calls[0]?.[0]?.customPages ?? [];
@@ -645,9 +638,9 @@ describe('Switcher', () => {
     it('opens the InviteMembers modal and closes', async () => {
       const { clerk, navigate } = await renderSwitcher();
       const openInviteMembers = vi.spyOn(clerk, 'openInviteMembers').mockImplementation(() => {});
-      const user = await open();
+      await open();
 
-      await user.click(screen.getByRole('button', { name: 'Invite members' }));
+      await click(query.button('Invite members'));
 
       expect(openInviteMembers).toHaveBeenCalled();
       expect(navigate).not.toHaveBeenCalled();
@@ -665,16 +658,16 @@ describe('Switcher', () => {
       );
       await open();
 
-      expect(screen.getByRole('button', { name: 'Settings' })).toBeInTheDocument();
-      expect(screen.queryByRole('button', { name: 'Invite members' })).toBeNull();
+      expect(query.button('Settings')).toBeInTheDocument();
+      expect(query.button.maybe('Invite members')).toBeNull();
     });
 
     it('opens the CreateOrganization modal and closes', async () => {
       const { clerk, navigate } = await renderSwitcher();
       const openCreateOrganization = vi.spyOn(clerk, 'openCreateOrganization').mockImplementation(() => {});
-      const user = await open();
+      await open();
 
-      await user.click(await screen.findByRole('button', { name: 'Add organization' }));
+      await click(await query.button.wait('Add organization'));
 
       expect(openCreateOrganization).toHaveBeenCalled();
       expect(navigate).not.toHaveBeenCalled();
@@ -687,9 +680,9 @@ describe('Switcher', () => {
       serveFapi(signedIn());
       const { clerk } = await renderWithClerk(<PortalProvider container={container}>{tree()}</PortalProvider>);
       const openCreateOrganization = vi.spyOn(clerk, 'openCreateOrganization').mockImplementation(() => {});
-      const user = await open();
+      await open();
 
-      await user.click(await screen.findByRole('button', { name: 'Add organization' }));
+      await click(await query.button.wait('Add organization'));
 
       expect(openCreateOrganization.mock.calls[0]?.[0]?.getContainer?.()).toBe(container);
     });
@@ -697,9 +690,9 @@ describe('Switcher', () => {
     it('navigates to create an organization when a URL routes it', async () => {
       const { clerk, navigate } = await renderSwitcher({ createOrganizationUrl: '/new-org' });
       const openCreateOrganization = vi.spyOn(clerk, 'openCreateOrganization').mockImplementation(() => {});
-      const user = await open();
+      await open();
 
-      await user.click(await screen.findByRole('button', { name: 'Add organization' }));
+      await click(await query.button.wait('Add organization'));
 
       expect(navigate).toHaveBeenCalledWith('/new-org');
       expect(openCreateOrganization).not.toHaveBeenCalled();
@@ -709,9 +702,9 @@ describe('Switcher', () => {
     it('navigates to manage the account when a URL routes it', async () => {
       const { clerk, navigate } = await renderSwitcher({}, undefined, { userProfileUrl: '/account' });
       const openUserProfile = vi.spyOn(clerk, 'openUserProfile').mockImplementation(() => {});
-      const user = await open();
+      await open();
 
-      await openSettings(user, 'Manage account');
+      await openSettings('Manage account');
 
       expect(navigate).toHaveBeenCalledWith('/account');
       expect(openUserProfile).not.toHaveBeenCalled();
@@ -720,9 +713,9 @@ describe('Switcher', () => {
     it('navigates to manage the organization when a URL routes it', async () => {
       const { clerk, navigate } = await renderSwitcher({}, undefined, { organizationProfileUrl: '/org' });
       const openOrganizationProfile = vi.spyOn(clerk, 'openOrganizationProfile').mockImplementation(() => {});
-      const user = await open();
+      await open();
 
-      await openSettings(user, 'Manage organization');
+      await openSettings('Manage organization');
 
       expect(navigate).toHaveBeenCalledWith('/org');
       expect(openOrganizationProfile).not.toHaveBeenCalled();
@@ -730,10 +723,10 @@ describe('Switcher', () => {
 
     it('sends add-account to the sign-in page', async () => {
       const { navigate } = await renderSwitcher({ signInUrl: '/sign-in' });
-      const user = await open();
+      await open();
 
-      const menu = await openAccounts(user);
-      await user.click(within(menu).getByRole('menuitem', { name: 'Add account' }));
+      const menu = await openAccounts();
+      await click(within(menu).getByRole('menuitem', { name: 'Add account' }));
 
       await waitFor(() => expect(navigate).toHaveBeenCalledWith('/sign-in'));
     });
@@ -744,10 +737,10 @@ describe('Switcher', () => {
         { signInUrl: '/sign-in' },
         signedIn({ client: fapiClient([aliceSession, pendingBob]) }),
       );
-      const user = await open();
+      await open();
 
-      const menu = await openAccounts(user);
-      await user.click(within(menu).getByRole('menuitemradio', { name: 'bob@example.com' }));
+      const menu = await openAccounts();
+      await click(within(menu).getByRole('menuitemradio', { name: 'bob@example.com' }));
 
       await waitFor(() => expect(navigate).toHaveBeenCalledWith('/sign-in#/tasks/choose-organization'));
     });
@@ -760,25 +753,25 @@ describe('Switcher', () => {
       );
       await open();
 
-      expect(await screen.findByRole('button', { name: 'Other' })).toBeInTheDocument();
-      expect(screen.queryByRole('button', { name: 'Add organization' })).toBeNull();
+      expect(await query.button.wait('Other')).toBeInTheDocument();
+      expect(query.button.maybe('Add organization')).toBeNull();
     });
   });
 
   describe('while an action is in flight', () => {
     it('spins the clicked row and stands every other one down', async () => {
       await renderSwitcher();
-      const user = await open();
-      await screen.findByRole('button', { name: 'Other' });
+      await open();
+      await query.button.wait('Other');
       const touch = holdRequests('post', '/v1/client/sessions/:id/touch');
 
-      await user.click(screen.getByRole('button', { name: 'Other' }));
+      await click(query.button('Other'));
 
       expect(waiting()).toBe(true);
       expect(signOut()).toHaveAttribute('aria-disabled', 'true');
-      expect(screen.getByRole('button', { name: 'Switch account' })).toHaveAttribute('aria-disabled', 'true');
-      expect(screen.getByRole('button', { name: 'Settings' })).toHaveAttribute('aria-disabled', 'true');
-      expect(screen.getByRole('button', { name: 'Invite members' })).toHaveAttribute('aria-disabled', 'true');
+      expect(query.button('Switch account')).toHaveAttribute('aria-disabled', 'true');
+      expect(query.button('Settings')).toHaveAttribute('aria-disabled', 'true');
+      expect(query.button('Invite members')).toHaveAttribute('aria-disabled', 'true');
       expect(popup()).toBeInTheDocument();
 
       touch.release();
@@ -797,9 +790,9 @@ describe('Switcher', () => {
             arrive = resolve;
           }),
       );
-      const user = await open();
+      await open();
 
-      await user.click(await screen.findByRole('button', { name: 'Other' }));
+      await click(await query.button.wait('Other'));
       await waitFor(() => expect(navigate).toHaveBeenCalledWith('/org/org_9'));
 
       expect(query.text.maybe('Loading')).toBeNull();
@@ -812,11 +805,11 @@ describe('Switcher', () => {
     it('stays open, clears busy state and logs the failure when the switch fails', async () => {
       const log = vi.spyOn(console, 'error').mockImplementation(() => {});
       await renderSwitcher();
-      const user = await open();
-      await screen.findByRole('button', { name: 'Other' });
+      await open();
+      await query.button.wait('Other');
       const touch = holdRequests('post', '/v1/client/sessions/:id/touch');
 
-      await user.click(screen.getByRole('button', { name: 'Other' }));
+      await click(query.button('Other'));
       expect(waiting()).toBe(true);
 
       touch.fail('session_touch_failed');
@@ -833,27 +826,26 @@ describe('Switcher', () => {
     it('still shows the action when reopened before it settles, and starts no second one', async () => {
       await renderSwitcher();
       await open();
-      await screen.findByRole('button', { name: 'Other' });
+      await query.button.wait('Other');
       const touch = holdRequests('post', '/v1/client/sessions/:id/touch');
       vi.useFakeTimers({ shouldAdvanceTime: true });
 
       try {
-        const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
-        const menu = await openAccounts(user);
-        await user.click(within(menu).getByRole('menuitemradio', { name: 'bob@example.com' }));
+        const menu = await openAccounts();
+        await click(within(menu).getByRole('menuitemradio', { name: 'bob@example.com' }));
         expect(waiting()).toBe(true);
         await waitFor(() => expect(touch.requests).toHaveLength(1));
 
-        await user.click(trigger());
+        await click(trigger());
         await waitFor(() => expect(popup()).toBeNull());
 
         await act(() => vi.advanceTimersByTimeAsync(400));
-        await user.click(trigger());
+        await click(trigger());
 
         expect(popup()).toBeInTheDocument();
         expect(waiting()).toBe(true);
 
-        await user.click(screen.getByRole('button', { name: 'Other' }));
+        await click(query.button('Other'));
         expect(touch.requests).toHaveLength(1);
 
         touch.release();
@@ -866,15 +858,15 @@ describe('Switcher', () => {
 
     it('closes on success even if the popover was dismissed and reopened meanwhile', async () => {
       await renderSwitcher();
-      const user = await open();
-      await screen.findByRole('button', { name: 'Other' });
+      await open();
+      await query.button.wait('Other');
       const touch = holdRequests('post', '/v1/client/sessions/:id/touch');
 
-      await user.click(screen.getByRole('button', { name: 'Other' }));
-      await user.click(trigger());
+      await click(query.button('Other'));
+      await click(trigger());
       await waitFor(() => expect(popup()).toBeNull());
 
-      await user.click(trigger());
+      await click(trigger());
       expect(waiting()).toBe(true);
 
       touch.release();
@@ -883,12 +875,12 @@ describe('Switcher', () => {
 
     it('reopens ready to use after an action that closed it', async () => {
       await renderSwitcher();
-      const user = await open();
+      await open();
 
-      await user.click(await screen.findByRole('button', { name: 'Other' }));
+      await click(await query.button.wait('Other'));
       await waitFor(() => expect(popup()).toBeNull());
 
-      await user.click(trigger());
+      await click(trigger());
 
       expect(waiting()).toBe(false);
       expect(signOut()).toBeEnabled();
@@ -900,10 +892,10 @@ describe('Switcher', () => {
     await renderSwitcher({}, signedIn({ memberships: [fapiMembership(acme), ...many.map(o => fapiMembership(o))] }));
     await open();
 
-    const last = await screen.findByRole('button', { name: 'Org 9' });
+    const last = await query.button.wait('Org 9');
     last.scrollIntoView();
 
-    expect(await screen.findByRole('button', { name: 'Org 15' })).toBeInTheDocument();
+    expect(await query.button.wait('Org 15')).toBeInTheDocument();
   });
 
   it('loads the next page of invitations when the end of the list scrolls into view', async () => {
@@ -913,10 +905,10 @@ describe('Switcher', () => {
     await renderSwitcher({}, noOffers({ invitations: many }));
     await open();
 
-    const last = await screen.findByText('Invited 10');
+    const last = await query.text.wait('Invited 10');
     last.scrollIntoView();
 
-    expect(await screen.findByText('Invited 15')).toBeInTheDocument();
+    expect(await query.text.wait('Invited 15')).toBeInTheDocument();
   });
 
   it('lists the active organization where its page puts it, and lists it once', async () => {
@@ -924,11 +916,11 @@ describe('Switcher', () => {
     await renderSwitcher({}, signedIn({ memberships: [...many.map(o => fapiMembership(o)), fapiMembership(acme)] }));
     await open();
 
-    const last = await screen.findByRole('button', { name: 'Org 9' });
+    const last = await query.button.wait('Org 9');
     expect(reading('Acme', 'Personal account', 'Org 1')).toEqual(['Personal account', 'Org 1']);
 
     last.scrollIntoView();
-    await screen.findByRole('button', { name: 'Org 15' });
+    await query.button.wait('Org 15');
 
     expect(reading('Acme', 'Personal account', 'Org 15')).toEqual(['Personal account', 'Org 15', 'Acme']);
   });
@@ -968,34 +960,32 @@ describe('Switcher', () => {
       await renderSwitcher({ mode: 'user' });
       await open();
 
-      expect(screen.queryByText('Personal account')).toBeNull();
-      expect(screen.queryByText('Gamma')).toBeNull();
-      expect(screen.queryByRole('button', { name: 'Add organization' })).toBeNull();
+      expect(query.text.maybe('Personal account')).toBeNull();
+      expect(query.text.maybe('Gamma')).toBeNull();
+      expect(query.button.maybe('Add organization')).toBeNull();
     });
 
     it('manages the account from its settings row, and signs out at the foot', async () => {
       const { clerk } = await renderSwitcher({ mode: 'user' });
       const openUserProfile = vi.spyOn(clerk, 'openUserProfile').mockImplementation(() => {});
-      const user = await open();
+      await open();
 
       expect(
         within(requiredPopup().querySelector('.cl-user-button-header') ?? requiredPopup()).queryAllByRole('button'),
       ).toEqual([]);
       expect(reading('Settings', 'Switch account', 'Sign out')).toEqual(['Settings', 'Switch account', 'Sign out']);
-      expect(screen.queryByRole('button', { name: 'Invite members' })).toBeNull();
+      expect(query.button.maybe('Invite members')).toBeNull();
 
-      await user.click(screen.getByRole('button', { name: 'Settings' }));
-      expect(screen.queryByRole('menu')).toBeNull();
+      await click(query.button('Settings'));
+      expect(query.menu.maybe()).toBeNull();
       expect(openUserProfile).toHaveBeenCalled();
     });
 
     it('lists every account in the flyout, then the way to add one, then signing out of them all', async () => {
       await renderSwitcher({ mode: 'user' });
-      const user = await open();
+      await open();
 
-      const items = Array.from(
-        (await openAccounts(user)).querySelectorAll('[role="menuitemradio"], [role="menuitem"]'),
-      );
+      const items = Array.from((await openAccounts()).querySelectorAll('[role="menuitemradio"], [role="menuitem"]'));
 
       expect(items).toHaveLength(4);
       expect(items[0]).toHaveAccessibleName('alice');
@@ -1034,7 +1024,7 @@ describe('Switcher', () => {
       const openOrganizationProfile = vi.spyOn(clerk, 'openOrganizationProfile').mockImplementation(() => {});
 
       expect(trigger()).toHaveAccessibleName('Open account menu for Alice Smith');
-      const user = await open();
+      await open();
 
       const header = requiredPopup().querySelector('.cl-switcher-header');
       expect(header?.querySelector('.cl-switcher-header-title')).toHaveTextContent(/^Acme$/);
@@ -1054,7 +1044,7 @@ describe('Switcher', () => {
         'Switch account',
         'Sign out',
       ]);
-      await openSettings(user, 'Manage organization');
+      await openSettings('Manage organization');
       expect(openOrganizationProfile).toHaveBeenCalled();
     });
 
@@ -1073,14 +1063,14 @@ describe('Switcher', () => {
       const username = 'alice-smith-of-the-platform-infrastructure-and-reliability-engineering-team';
       const longNamed = fapiUser({ ...alice, username });
       await renderSwitcher({}, signedIn({ client: fapiClient([fapiSession({ ...aliceSession, user: longNamed })]) }));
-      const user = await open();
+      await open();
 
       const header = requiredPopup().querySelector('.cl-switcher-header') ?? requiredPopup();
       const role = within(header as HTMLElement).getByText('· Member');
       expect(role.scrollWidth).toBe(role.clientWidth);
       expect(role.getBoundingClientRect().right).toBeLessThanOrEqual(header.getBoundingClientRect().right);
 
-      await user.hover(role);
+      await hover(role);
       expect(await screen.findByRole('tooltip')).toHaveTextContent(`${username} · Member`);
     });
 
@@ -1114,9 +1104,9 @@ describe('Switcher', () => {
         signedIn({ client: fapiClient([aliceSession, bobSession, fapiSession({ id: 'sess_3', user: carol })]) }),
       );
       Object.assign(host().style, { position: 'fixed', left: '8px', bottom: '8px' });
-      const user = await open();
+      await open();
 
-      const menu = await openAccounts(user);
+      const menu = await openAccounts();
 
       const row = screen.getByRole('button', { name: 'Switch account' }).getBoundingClientRect();
       const flyout = menu.getBoundingClientRect();
@@ -1126,9 +1116,9 @@ describe('Switcher', () => {
 
     it('marks the account it is already on in the flyout', async () => {
       await renderSwitcher();
-      const user = await open();
+      await open();
 
-      const menu = await openAccounts(user);
+      const menu = await openAccounts();
 
       expect(within(menu).getByRole('group', { name: 'Switch account' })).toBeInTheDocument();
       expect(within(menu).getByRole('menuitemradio', { name: 'alice' })).toHaveAttribute('aria-checked', 'true');
@@ -1138,15 +1128,15 @@ describe('Switcher', () => {
       );
       expect(within(menu).getByRole('menuitem', { name: 'Add account' })).toBeInTheDocument();
       expect(within(menu).getByRole('menuitem', { name: 'Sign out of all accounts' })).toBeInTheDocument();
-      expect(screen.queryByRole('button', { name: 'Add account' })).toBeNull();
+      expect(query.button.maybe('Add account')).toBeNull();
     });
 
     it('takes add-account at the foot where there is no second account', async () => {
       await renderSwitcher({}, alone());
       await open();
 
-      expect(screen.queryByRole('button', { name: 'Switch account' })).toBeNull();
-      expect(screen.queryByRole('button', { name: 'Sign out of all accounts' })).toBeNull();
+      expect(query.button.maybe('Switch account')).toBeNull();
+      expect(query.button.maybe('Sign out of all accounts')).toBeNull();
       expect(reading('Switch account', 'Add account', 'Sign out of all accounts')).toEqual(['Add account']);
     });
 
@@ -1159,8 +1149,8 @@ describe('Switcher', () => {
       await open();
 
       expect(within(requiredPopup()).getByText('Alice Smith')).toBeInTheDocument();
-      expect(screen.getByRole('button', { name: 'Settings' })).toBeInTheDocument();
-      expect(screen.queryByText('Personal account')).toBeNull();
+      expect(query.button('Settings')).toBeInTheDocument();
+      expect(query.text.maybe('Personal account')).toBeNull();
     });
   });
 
@@ -1226,15 +1216,15 @@ describe('Switcher', () => {
       await openWithList();
 
       expect(current()).toEqual([expect.stringContaining('Personal account')]);
-      expect(screen.queryByRole('button', { name: 'Personal account' })).toBeNull();
+      expect(query.button.maybe('Personal account')).toBeNull();
     });
 
     it('describes each offer by the organization it acts on', async () => {
       await renderSwitcher();
       await openWithList();
 
-      expect(screen.getByRole('button', { name: 'Accept' })).toHaveAccessibleDescription('Gamma');
-      expect(screen.getByRole('button', { name: 'Join' })).toHaveAccessibleDescription('Beta');
+      expect(query.button('Accept')).toHaveAccessibleDescription('Gamma');
+      expect(query.button('Join')).toHaveAccessibleDescription('Beta');
     });
 
     it('lists an invitation for an account that holds nothing else', async () => {
@@ -1249,7 +1239,7 @@ describe('Switcher', () => {
       );
       await open();
 
-      expect(await screen.findByRole('button', { name: 'Accept' })).toBeInTheDocument();
+      expect(await query.button.wait('Accept')).toBeInTheDocument();
       expect(reading('Gamma', 'Personal account')).toEqual(['Personal account', 'Gamma']);
     });
 
@@ -1257,18 +1247,18 @@ describe('Switcher', () => {
       await renderSwitcher({}, noOffers({ suggestions: [fapiSuggestion('sug_1', beta, { status: 'accepted' })] }));
       await openWithList();
 
-      expect(screen.queryByRole('button', { name: 'Join' })).toBeNull();
+      expect(query.button.maybe('Join')).toBeNull();
       expect(reading('Beta', 'Requested')).toEqual(['Beta', 'Requested']);
     });
 
     it('lists an accepted invitation once, as an organization to switch to', async () => {
       await renderSwitcher({}, noOffers({ invitations: [fapiInvitation('inv_1', gamma)] }));
-      const user = await openWithList();
+      await openWithList();
 
-      await user.click(screen.getByRole('button', { name: 'Accept' }));
+      await click(query.button('Accept'));
 
-      expect(await screen.findByRole('button', { name: 'Gamma' })).toBeInTheDocument();
-      expect(screen.queryByRole('button', { name: 'Accept' })).toBeNull();
+      expect(await query.button.wait('Gamma')).toBeInTheDocument();
+      expect(query.button.maybe('Accept')).toBeNull();
       expect(reading('Gamma')).toEqual(['Gamma']);
     });
 
@@ -1278,12 +1268,12 @@ describe('Switcher', () => {
       await renderWithClerk(tree());
       await open();
 
-      expect(await screen.findByText('Loading organizations…')).toBeInTheDocument();
+      expect(await query.text.wait('Loading organizations…')).toBeInTheDocument();
       expect(reading('Personal account', 'Other')).toEqual([]);
       expect(requiredPopup().querySelector('.cl-switcher-header-title')).toHaveTextContent('Acme');
 
       invitations.release();
-      await waitFor(() => expect(screen.queryByText('Loading organizations…')).toBeNull());
+      await waitFor(() => expect(query.text.maybe('Loading organizations…')).toBeNull());
       expect(reading('Personal account', 'Other')).toEqual(['Personal account', 'Other']);
     });
   });
@@ -1303,7 +1293,7 @@ describe('Switcher', () => {
       ).toEqual(['Settings', 'Invite members', 'Terms of service', 'Support', 'Switch account', 'Sign out']);
       expect(group('Terms of service')).toBe(group('Settings'));
       expect(group('Switch account')).not.toBe(group('Settings'));
-      expect(screen.getByRole('link', { name: 'Support' })).toHaveAttribute('href', '/support');
+      expect(query.link('Support')).toHaveAttribute('href', '/support');
     });
 
     it('renders the icon a custom row brings', async () => {
@@ -1377,15 +1367,13 @@ describe('Switcher', () => {
       'holds "%s" in place, aria-disabled and still focusable',
       async label => {
         await renderSwitcher({}, noOffers());
-        const user = await openWithList();
-        const before = screen.getByRole('button', { name: label });
+        await openWithList();
+        const before = query.button(label);
         const touch = holdRequests('post', '/v1/client/sessions/:id/touch');
 
-        await openAccounts(user).then(menu =>
-          user.click(within(menu).getByRole('menuitemradio', { name: 'bob@example.com' })),
-        );
+        await openAccounts().then(menu => click(within(menu).getByRole('menuitemradio', { name: 'bob@example.com' })));
 
-        const after = screen.getByRole('button', { name: label });
+        const after = query.button(label);
         expect(after).toBe(before);
         expect(after).toHaveAttribute('aria-disabled', 'true');
         expect(after).toBeEnabled();
@@ -1397,15 +1385,15 @@ describe('Switcher', () => {
 
     it('reports the switch on the row that owns it, and nothing on the rows beside it', async () => {
       await renderSwitcher({}, noOffers());
-      const user = await openWithList();
+      await openWithList();
       const touch = holdRequests('post', '/v1/client/sessions/:id/touch');
 
-      await user.click(screen.getByRole('button', { name: 'Other' }));
+      await click(query.button('Other'));
 
-      const busy = screen.getByRole('button', { name: 'Other' });
+      const busy = query.button('Other');
       expect(busy).toHaveAttribute('aria-busy', 'true');
       expect(within(busy).getByRole('progressbar')).toHaveAccessibleName('pending');
-      const idle = screen.getByRole('button', { name: 'Personal account' });
+      const idle = query.button('Personal account');
       expect(idle).not.toHaveAttribute('aria-busy');
       expect(within(idle).queryByRole('progressbar')).toBeNull();
       expect(signOut()).toHaveAttribute('aria-disabled', 'true');
@@ -1425,16 +1413,16 @@ describe('Switcher', () => {
         },
         noOffers(),
       );
-      const user = await openWithList();
+      await openWithList();
       const touch = holdRequests('post', '/v1/client/sessions/:id/touch');
 
-      await user.click(screen.getByRole('button', { name: 'Other' }));
+      await click(query.button('Other'));
 
-      const action = screen.getByRole('button', { name: 'Terms of service' });
+      const action = query.button('Terms of service');
       expect(action).toHaveAttribute('aria-disabled', 'true');
-      await user.click(action);
+      await click(action);
       expect(onClick).not.toHaveBeenCalled();
-      expect(screen.getByRole('link', { name: 'Support' })).toHaveAttribute('href', '/support');
+      expect(query.link('Support')).toHaveAttribute('href', '/support');
 
       touch.release();
       await waitFor(() => expect(popup()).toBeNull());
@@ -1531,11 +1519,11 @@ describe('Switcher', () => {
       await renderWithClerk(tree());
 
       expect(within(trigger()).getByText('Acme')).toBeInTheDocument();
-      await userEvent.setup().click(trigger());
+      await click(trigger());
       expect(within(requiredPopup()).getByRole('button', { name: 'Invite members' })).toBeInTheDocument();
 
       memberships.release();
-      await waitFor(() => expect(screen.queryByText('Loading organizations…')).toBeNull());
+      await waitFor(() => expect(query.text.maybe('Loading organizations…')).toBeNull());
     });
   });
 
@@ -1545,7 +1533,7 @@ describe('Switcher', () => {
       const openOrganizationProfile = vi.spyOn(clerk, 'openOrganizationProfile').mockImplementation(() => {});
 
       expect(trigger()).toHaveAccessibleName('Open account menu for Alice Smith');
-      const user = await open();
+      await open();
 
       const header = requiredPopup().querySelector('.cl-switcher-header');
       expect(header?.querySelector('.cl-switcher-header-title')).toHaveTextContent(/^Alice Smith$/);
@@ -1563,7 +1551,7 @@ describe('Switcher', () => {
         'Switch account',
         'Sign out',
       ]);
-      await openSettings(user, 'Manage organization');
+      await openSettings('Manage organization');
       expect(openOrganizationProfile).toHaveBeenCalled();
     });
 
@@ -1614,9 +1602,8 @@ describe('Switcher', () => {
 
     it('rings the account avatar instead of the trigger when the label is off', async () => {
       await renderSwitcher({ modePriority: 'user', showTriggerLabel: false });
-      const user = userEvent.setup();
 
-      await user.tab();
+      await press.Tab();
 
       expect(trigger()).toHaveFocus();
       expect(trigger().matches(':focus-visible')).toBe(true);
@@ -1627,9 +1614,8 @@ describe('Switcher', () => {
 
     it('rings the organization avatar instead of the trigger when the label is off', async () => {
       await renderSwitcher({ showTriggerLabel: false });
-      const user = userEvent.setup();
 
-      await user.tab();
+      await press.Tab();
 
       expect(trigger()).toHaveFocus();
       expect(trigger().matches(':focus-visible')).toBe(true);
@@ -1760,7 +1746,7 @@ describe('Switcher custom trigger badges', () => {
     await act(() => Promise.resolve());
     expect(trigger()).not.toHaveTextContent('Pro plan');
 
-    rerender(tree({ triggerBadge: () => Promise.resolve({ id: 'pro', label: 'Pro plan' }) }));
+    await rerender(tree({ triggerBadge: () => Promise.resolve({ id: 'pro', label: 'Pro plan' }) }));
 
     await waitFor(() => expect(within(trigger()).getByText(/Pro plan/)).toBeInTheDocument());
   });
@@ -1772,7 +1758,7 @@ describe('Switcher custom trigger badges', () => {
     await waitFor(() => expect(within(trigger()).getByText(/Pro plan/)).toBeInTheDocument());
 
     const next = deferred<{ id: string; label: string } | null>();
-    rerender(tree({ triggerBadge: () => next.promise }));
+    await rerender(tree({ triggerBadge: () => next.promise }));
     await act(() => Promise.resolve());
     expect(within(trigger()).getByText(/Pro plan/)).toBeInTheDocument();
 
@@ -1798,7 +1784,7 @@ describe('Switcher custom trigger badges', () => {
     onTestFinished(() => observer.disconnect());
 
     await open();
-    rerender(tree({ triggerBadge: () => inline() }));
+    await rerender(tree({ triggerBadge: () => inline() }));
     expect(within(trigger()).getByText(/Enterprise plan/)).toBeInTheDocument();
     await waitFor(() => expect(calls).toHaveBeenCalledTimes(2));
     await act(() => Promise.resolve());
@@ -1815,11 +1801,11 @@ describe('Switcher custom trigger badges', () => {
     const { clerk, rerender } = await renderSwitcher({ triggerBadge });
     await waitFor(() => expect(within(trigger()).getByText(/Pro plan/)).toBeInTheDocument());
 
-    rerender(tree({ triggerBadge: false }));
+    await rerender(tree({ triggerBadge: false }));
     expect(trigger()).not.toHaveTextContent('Pro plan');
     expect(within(trigger()).getByText('Acme')).toBeInTheDocument();
 
-    rerender(tree({ triggerBadge }));
+    await rerender(tree({ triggerBadge }));
     await waitFor(() => expect(within(trigger()).getByText(/Pro plan/)).toBeInTheDocument());
 
     await act(() => clerk.setActive({ organization: 'org_9' }));

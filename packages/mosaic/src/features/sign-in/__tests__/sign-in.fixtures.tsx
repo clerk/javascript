@@ -1,5 +1,4 @@
 import { act, screen, waitFor, within } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
 import type { ReactElement } from 'react';
 import { onTestFinished, vi } from 'vitest';
 
@@ -9,6 +8,7 @@ import { VERIFICATION_CODE } from '../../../__tests__/feature/fake-fapi/shared';
 import type { FakeSignInFirstFactor } from '../../../__tests__/feature/fake-fapi/sign-in';
 import { fapiEmailAddress, fapiEnvironment, fapiSession, fapiUser } from '../../../__tests__/feature/fapi';
 import { renderWithClerk } from '../../../__tests__/feature/render';
+import { click, type } from '../../../__tests__/testing';
 import { mfaEnvironment } from '../../user-profile/user-profile-mfa-section/__tests__/mfa-feature-setup';
 import { SignIn, type SignInProps } from '../sign-in';
 
@@ -40,7 +40,7 @@ export async function renderSignIn(
 ) {
   const fapi = serveFapi({ signIn: { users: { [EMAIL]: { password: PASSWORD } } }, ...seed });
   const view = await renderWithClerk(<SignIn {...props} />, options);
-  return { ...view, fapi, user: userEvent.setup() };
+  return { ...view, fapi };
 }
 
 export function visit(url: string) {
@@ -54,18 +54,14 @@ export const passwordHeading = () => screen.findByRole('heading', { name: 'Enter
 export const passwordField = () => screen.getByLabelText('Password', { selector: 'input' });
 export const continueButton = () => screen.getByRole('button', { name: 'Continue' });
 
-export async function submitIdentifier(
-  user: ReturnType<typeof userEvent.setup>,
-  identifier = EMAIL,
-  label = 'Email address',
-) {
-  await user.type(await screen.findByRole('textbox', { name: label }), identifier);
-  await user.click(continueButton());
+export async function submitIdentifier(identifier = EMAIL, label = 'Email address') {
+  await type(identifier, await screen.findByRole('textbox', { name: label }));
+  await click(continueButton());
 }
 
-export async function submitPassword(user: ReturnType<typeof userEvent.setup>, password = PASSWORD) {
-  await user.type(passwordField(), password);
-  await user.click(continueButton());
+export async function submitPassword(password = PASSWORD) {
+  await type(password, passwordField());
+  await click(continueButton());
 }
 
 export const totpHeading = () => screen.findByRole('heading', { name: 'Two-step verification' });
@@ -86,16 +82,16 @@ export const codeField = () => screen.getByRole('textbox', { name: 'Verification
 /** Resolves once the code is out, when Resend shows its countdown. */
 export const codeSent = () => screen.findByRole('button', { name: /^Resend \(\d+\)$/ });
 
-export async function enterCode(user: ReturnType<typeof userEvent.setup>, code = VERIFICATION_CODE) {
+export async function enterCode(code = VERIFICATION_CODE) {
   await codeSent();
-  await user.click(codeField());
-  await user.keyboard(code);
+  await click(codeField());
+  await type(code);
 }
 
 /** Types a second-factor code. An authenticator app's card has no send to wait for. */
-export async function enterSecondFactorCode(user: ReturnType<typeof userEvent.setup>, code = VERIFICATION_CODE) {
-  await user.click(codeField());
-  await user.keyboard(code);
+export async function enterSecondFactorCode(code = VERIFICATION_CODE) {
+  await click(codeField());
+  await type(code);
 }
 
 /** The text of each button and divider in the card under `heading`, in the order drawn. */
@@ -118,34 +114,30 @@ export const newPasswordField = () => screen.getByLabelText('New password', { se
 export const confirmPasswordField = () => screen.getByLabelText('Confirm password', { selector: 'input' });
 export const resetPasswordButton = () => screen.getByRole('button', { name: 'Reset Password' });
 
-export async function openForgotPassword(user: ReturnType<typeof userEvent.setup>) {
-  await user.click(screen.getByRole('button', { name: 'Forgot password?' }));
+export async function openForgotPassword() {
+  await click(screen.getByRole('button', { name: 'Forgot password?' }));
   await forgotPasswordHeading();
 }
 
-export async function enterResetCode(user: ReturnType<typeof userEvent.setup>, code = VERIFICATION_CODE) {
+export async function enterResetCode(code = VERIFICATION_CODE) {
   await codeSent();
-  await user.click(resetCodeField());
-  await user.keyboard(code);
+  await click(resetCodeField());
+  await type(code);
 }
 
 /** From the password card: Forgot password?, the reset by email, and the right code, as far as the new password form. */
-export async function resetToNewPassword(user: ReturnType<typeof userEvent.setup>) {
-  await openForgotPassword(user);
-  await user.click(screen.getByRole('button', { name: 'Reset your password' }));
+export async function resetToNewPassword() {
+  await openForgotPassword();
+  await click(screen.getByRole('button', { name: 'Reset your password' }));
   await resetCodeHeading();
-  await enterResetCode(user);
+  await enterResetCode();
   await newPasswordHeading();
 }
 
-export async function submitNewPassword(
-  user: ReturnType<typeof userEvent.setup>,
-  password = RESET_PASSWORD,
-  confirmation = password,
-) {
-  await user.type(newPasswordField(), password);
-  await user.type(confirmPasswordField(), confirmation);
-  await user.click(resetPasswordButton());
+export async function submitNewPassword(password = RESET_PASSWORD, confirmation = password) {
+  await type(password, newPasswordField());
+  await type(confirmation, confirmPasswordField());
+  await click(resetPasswordButton());
 }
 
 /** Runs out the reset success message on fake timers, so the session activates. */
@@ -189,7 +181,7 @@ export async function startWithGoogle(
 ) {
   const rendered = await renderSignIn({ environment: socialEnvironment(), ...seed }, props, options);
   const leave = vi.spyOn(rendered.clerk, '__internal_windowNavigate').mockImplementation(() => {});
-  await rendered.user.click(await googleButton());
+  await click(await googleButton());
   await waitFor(() => {
     if (leave.mock.calls.length === 0) {
       throw new Error('The browser has not left for the provider');
@@ -221,7 +213,7 @@ export async function openAfterGoogle(
   fapi.signIn.returnFromOAuth();
   visit(url);
   const view = await renderWithClerk(ui, options);
-  return { ...view, fapi, user: userEvent.setup() };
+  return { ...view, fapi };
 }
 
 /** Starts with Google and comes back from it, as one journey. */
@@ -256,17 +248,17 @@ export const setupMfaHeading = () => screen.findByRole('heading', { name: 'Set u
 export const AUTHENTICATOR_ENABLED = 'Authenticator app verification enabled';
 
 /** Adds an authenticator app on the two-step verification task, which shows its backup codes. */
-export async function setUpAuthenticator(user: Rendered['user']) {
-  await user.click(await screen.findByRole('button', { name: /Authenticator app/ }));
-  await user.type(await screen.findByRole('textbox', { name: 'Verification code' }), '123456');
+export async function setUpAuthenticator() {
+  await click(await screen.findByRole('button', { name: /Authenticator app/ }));
+  await type('123456', await screen.findByRole('textbox', { name: 'Verification code' }));
   await screen.findByRole('heading', { name: AUTHENTICATOR_ENABLED });
 }
 
 /** Saves a new password on the reset-password task. */
-export async function setNewPassword(user: Rendered['user']) {
-  await user.type(await screen.findByLabelText('New password'), TASK_NEW_PASSWORD);
-  await user.type(screen.getByLabelText('Confirm password'), TASK_NEW_PASSWORD);
-  await user.click(screen.getByRole('button', { name: 'Reset password' }));
+export async function setNewPassword() {
+  await type(TASK_NEW_PASSWORD, await screen.findByLabelText('New password'));
+  await type(TASK_NEW_PASSWORD, screen.getByLabelText('Confirm password'));
+  await click(screen.getByRole('button', { name: 'Reset password' }));
 }
 
 // A host router can settle its navigation before the next page renders, so `navigate` never settles here and the page
@@ -284,8 +276,8 @@ export async function signInToTask(
 ) {
   visit(page);
   const rendered = await renderSignIn(withTasks(tasks), props, options);
-  await submitIdentifier(rendered.user);
+  await submitIdentifier();
   await passwordHeading();
-  await submitPassword(rendered.user);
+  await submitPassword();
   return rendered;
 }
