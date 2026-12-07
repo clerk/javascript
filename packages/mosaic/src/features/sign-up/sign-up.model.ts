@@ -99,6 +99,7 @@ export interface SignUpModelOptions {
 export interface SignUpAttemptModel {
   id: string | undefined;
   step: SignUpNextStep;
+  hasReturnError: boolean;
   ticket: string | undefined;
   redeemTicket: () => Promise<{ result: SignUpCreateResult; emailAddress: string }>;
   forgetTicket: () => void;
@@ -717,6 +718,7 @@ export function useSignUpModel({
     attempt: {
       id: signUp.id,
       step,
+      hasReturnError: Boolean(signUp.verifications.externalAccount.error),
       ticket,
       redeemTicket: async () => {
         const { error } = await signUp.ticket({ ticket: ticket ?? '', unsafeMetadata });

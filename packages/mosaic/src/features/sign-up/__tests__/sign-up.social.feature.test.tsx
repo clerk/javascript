@@ -525,6 +525,23 @@ describe('coming back from the provider', () => {
     expect(window.location.pathname).toBe('/sign-up');
   });
 
+  it('shows what went wrong at Google on the start form when another component handled the return, as legacy does', async () => {
+    const { fapi, first } = await startWithGoogle({
+      signUp: {
+        oauth: { oauth_google: { error: { code: 'oauth_access_denied', message: 'Access was denied.' } } },
+      },
+    });
+    first.unmount();
+    resetAuthSignals();
+    fapi.signUp.returnFromOAuth();
+    window.history.replaceState(null, '', '/sign-up');
+
+    await renderWithClerk(<SignUp {...PATH_ROUTING} />);
+
+    expect(await screen.findByText('You did not grant access to your account.')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Create your account' })).toBeInTheDocument();
+  });
+
   it('shows a generic error when Google returns one that is not meant for users', async () => {
     const { fapi, first } = await startWithGoogle({
       signUp: {
