@@ -58,6 +58,8 @@ export const linkMachine = link.createMachine({
       }),
     },
     waiting: {
+      // A host's <Activity> cancels the wait when it hides the screen and sends SEND again when it
+      // shows it. Re-entering `waiting` starts a new wait without sending another link.
       on: { SEND: 'waiting', RESEND: resend },
       exit: context => context.stopWaiting(),
       invoke: link.fromPromise(context => context.waitForLink(), {
