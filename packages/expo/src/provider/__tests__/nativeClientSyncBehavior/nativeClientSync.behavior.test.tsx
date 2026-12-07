@@ -90,7 +90,12 @@ afterEach(() => {
 });
 
 async function outlastConfigureTimeout(h: NativeSyncHarness): Promise<void> {
-  await h.run(() => vi.advanceTimersByTimeAsync(CONFIGURE_TIMEOUT_MS + 500));
+  const consoleError = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+  try {
+    await h.run(() => vi.advanceTimersByTimeAsync(CONFIGURE_TIMEOUT_MS + 500));
+  } finally {
+    consoleError.mockRestore();
+  }
 }
 
 async function bootOnCachedClientWhileNativeReadsFail(cachedUsers: string[]) {
@@ -1019,7 +1024,7 @@ describe('native client sync behavior', () => {
       }
     });
 
-    it('boots JS on the native client during a slow native configure after JS followed a native sign-in on the previous launch', async () => {
+    it('boots JS on the native client after a slow native configure when JS followed a native sign-in on the previous launch', async () => {
       const server = new FakeClerkServer();
       server.omitUnrotatedTokenOnReadAndTouch = true;
       const previousLaunch = await start({ server, persistentTokenCache: true });
@@ -1047,7 +1052,7 @@ describe('native client sync behavior', () => {
       expect(h.js.session?.id).toBe(sessionId);
     });
 
-    it('signs JS in on the native client when JS booted on the app token cache because reading the native device token failed', async () => {
+    it('signs JS in on the native client when the first read of the native device token fails', async () => {
       const { server, token, clientId, sessionIds } = seedDevice(['user_1']);
       const foreign = server.seedClient();
       const h = await start({

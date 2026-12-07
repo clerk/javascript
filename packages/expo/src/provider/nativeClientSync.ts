@@ -139,8 +139,7 @@ async function readOnceAppIsActive<T>(read: () => Promise<T>): Promise<T> {
   return read();
 }
 
-async function reportConfigureStillPendingOnceAppIsActive(seeding: Promise<unknown>, configuring: Promise<boolean>) {
-  await seeding.catch(noop);
+async function reportConfigureStillPendingOnceAppIsActive(configuring: Promise<boolean>) {
   await waitUntilAppIsActive();
   await withTimeout(configuring, CONFIGURE_TIMEOUT_MS, () => new Error(CONFIGURE_TIMEOUT_MESSAGE)).catch(error => {
     if (configuration?.ready === configuring) {
@@ -158,21 +157,24 @@ function configureOnce(
 ) {
   if (configuration?.publishableKey !== publishableKey || configuration.proxyUrl !== proxyUrl) {
     needsRepair = false;
-    const seeding = readOnceAppIsActive(() => tokenCache.getToken(CLERK_CLIENT_JWT_KEY));
     const configuring = (async () => {
-      const seed = (await seeding) ?? null;
+      const seed = await readOnceAppIsActive(() => tokenCache.getToken(CLERK_CLIENT_JWT_KEY)).then(
+        token => token ?? null,
+        error => {
+          warn('Failed to read the client token from the token cache for the native Clerk SDK.', error);
+          return null;
+        },
+      );
       await native
         .setUpdateRequiredViewEnabled?.(updateRequiredViewEnabled)
         .catch(error => warn('Failed to set whether the native SDK shows its update screen.', error));
-      await native
-        .configure(publishableKey, seed, proxyUrl)
-        .catch(() => native.configure(publishableKey, seed, proxyUrl));
+      await readOnceAppIsActive(() => native.configure(publishableKey, seed, proxyUrl));
       return true;
     })().catch(error => {
       warn('Native client sync is disabled because the native Clerk SDK failed to configure.', error);
       return false;
     });
-    void reportConfigureStillPendingOnceAppIsActive(seeding, configuring);
+    void reportConfigureStillPendingOnceAppIsActive(configuring);
     configuration = { publishableKey, proxyUrl, ready: configuring };
   }
   return configuration.ready;

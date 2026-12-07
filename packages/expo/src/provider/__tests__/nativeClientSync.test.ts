@@ -180,8 +180,40 @@ describe('createNativeClientSync', () => {
     expect(native.configure).toHaveBeenCalledTimes(2);
   });
 
+  test('retries a configure that rejects in the background once the app is active', async () => {
+    const createNativeClientSync = await loadEngine();
+    const native = nativeModule();
+    vi.mocked(native.configure).mockRejectedValueOnce(new Error('keychain locked'));
+    mocks.appState.currentState = 'background';
+
+    const sync = createNativeClientSync(native, 'pk_test_123', null, () => storedTokenCache('seed-token'));
+    const read = sync.tokenCache.getToken(CLERK_CLIENT_JWT_KEY);
+    await vi.waitFor(() => expect(native.configure).toHaveBeenCalledTimes(1));
+    await new Promise(resolve => setTimeout(resolve, 0));
+    expect(native.configure).toHaveBeenCalledTimes(1);
+
+    mocks.appState.currentState = 'active';
+    mocks.listeners.forEach(listener => listener('active'));
+
+    await expect(read).resolves.toBe('native-token');
+    expect(native.configure).toHaveBeenCalledTimes(2);
+  });
+
+  test('configures native without a seed when the app token cache cannot be read', async () => {
+    const createNativeClientSync = await loadEngine();
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const native = nativeModule();
+    const cache = userTokenCache(vi.fn().mockRejectedValue(new Error('storage corrupted')));
+
+    const sync = createNativeClientSync(native, 'pk_test_123', null, () => cache);
+
+    await expect(sync.tokenCache.getToken(CLERK_CLIENT_JWT_KEY)).resolves.toBe('native-token');
+    expect(native.configure).toHaveBeenCalledWith('pk_test_123', null, null);
+  });
+
   test('waits for a slow configure and reads the native token once it finishes', async () => {
     vi.useFakeTimers();
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     try {
       const createNativeClientSync = await loadEngine();
       const native = nativeModule();
@@ -202,6 +234,7 @@ describe('createNativeClientSync', () => {
       expect(read).toBe('native-token');
       expect(native.configure).toHaveBeenCalledTimes(1);
     } finally {
+      consoleError.mockRestore();
       vi.useRealTimers();
     }
   });
@@ -228,6 +261,29 @@ describe('createNativeClientSync', () => {
       await vi.advanceTimersByTimeAsync(1);
 
       expect(consoleError).toHaveBeenCalledTimes(1);
+      expect(consoleError).toHaveBeenCalledWith(
+        expect.objectContaining({ message: expect.stringContaining('has not finished configuring') }),
+      );
+    } finally {
+      consoleError.mockRestore();
+      vi.useRealTimers();
+    }
+  });
+
+  test('reports a read of the app token cache that has not settled once the app has been active for the timeout', async () => {
+    vi.useFakeTimers();
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    try {
+      const createNativeClientSync = await loadEngine();
+      const { CONFIGURE_TIMEOUT_MS } = await import('../nativeClientSync');
+      const native = nativeModule();
+      const cache = userTokenCache(() => new Promise<string | null>(() => undefined));
+
+      const sync = createNativeClientSync(native, 'pk_test_123', null, () => cache);
+      void sync.tokenCache.getToken(CLERK_CLIENT_JWT_KEY);
+      await vi.advanceTimersByTimeAsync(CONFIGURE_TIMEOUT_MS);
+
+      expect(native.configure).not.toHaveBeenCalled();
       expect(consoleError).toHaveBeenCalledWith(
         expect.objectContaining({ message: expect.stringContaining('has not finished configuring') }),
       );
@@ -405,6 +461,7 @@ describe('createNativeClientSync', () => {
 
   test('clears the device token once a slow configure finishes after a failed sign-out', async () => {
     vi.useFakeTimers();
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     try {
       const createNativeClientSync = await loadEngine();
       const signedIn = clientToken('client_signed_in', 1);
@@ -421,6 +478,7 @@ describe('createNativeClientSync', () => {
 
       await expect(native.getDeviceToken()).resolves.toBeNull();
     } finally {
+      consoleError.mockRestore();
       vi.useRealTimers();
     }
   });
