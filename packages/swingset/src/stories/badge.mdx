@@ -42,3 +42,13 @@ import * as BadgeStories from './badge.stories';
   name='WithIcon'
   storyModule={BadgeStories}
 />
+
+### Theming
+
+The padding is derived from the theme's tokens, not fixed, so the icon sits as far from the side as
+from the top, even when a theme enlarges the label.
+
+<Story
+  name='Theming'
+  storyModule={BadgeStories}
+/>

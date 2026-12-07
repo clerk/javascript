@@ -6,7 +6,6 @@ import { profileModal } from './features/profile/profile.modal';
 import type { MosaicProfile } from './features/profile-pages/use-mosaic-profile';
 import { MosaicProfileProvider } from './features/profile-pages/use-mosaic-profile';
 import { userProfileModal } from './features/user-profile/user-profile.modal';
-import { UserProfileModalReturn } from './features/user-profile/user-profile.modal-return';
 import type { MosaicExperimental } from './hooks/use-mosaic-experimental';
 import { MosaicExperimentalProvider } from './hooks/use-mosaic-experimental';
 import { MosaicNowProvider } from './hooks/use-now';
@@ -18,9 +17,9 @@ import type { ModalSurfaces } from './modals/modal.types';
 import { ModalHost } from './modals/modal-host';
 import type { TextDirection } from './primitives/direction-provider';
 import { DirectionProvider } from './primitives/direction-provider';
+import { OwnerRegistryProvider } from './routing/owner-registry';
 import type { RoutingOptions } from './routing/router-adapter';
 import { RoutingConfigProvider } from './routing/router-adapter';
-import { VirtualStoreProvider } from './routing/virtual-store';
 
 export interface MosaicProviderProps {
   children: React.ReactNode;
@@ -74,12 +73,9 @@ export function MosaicProvider({
                     keyPrefix={routing?.keyPrefix}
                     modals={routing?.modals}
                   >
-                    <VirtualStoreProvider>
-                      <ModalHost surfaces={modalSurfaces}>
-                        <UserProfileModalReturn />
-                        {children}
-                      </ModalHost>
-                    </VirtualStoreProvider>
+                    <OwnerRegistryProvider>
+                      <ModalHost surfaces={modalSurfaces}>{children}</ModalHost>
+                    </OwnerRegistryProvider>
                   </RoutingConfigProvider>
                 </ToastProvider>
               </MosaicProfileProvider>

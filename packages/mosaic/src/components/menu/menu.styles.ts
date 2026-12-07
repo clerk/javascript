@@ -1,16 +1,7 @@
 import * as stylex from '@stylexjs/stylex';
 
-import {
-  colorVars,
-  durationVars,
-  easingVars,
-  fontFamilyVars,
-  fontWeightVars,
-  radiusVars,
-  shadowVars,
-  space,
-  typeScaleVars,
-} from '../../tokens.stylex';
+import { colorVars, durationVars, easingVars, radiusVars, shadowVars, space } from '../../tokens.stylex';
+import { menuIndicatorScope } from './menu.markers.stylex';
 
 const popupRadius = radiusVars['--cl-radius-xl'];
 const inset = space['1.5'];
@@ -88,40 +79,8 @@ export const item = stylex.create({
   base: {
     borderRadius: itemRadius,
     borderStyle: 'none',
-    gap: space['1'],
     outline: 'none',
-    alignItems: 'center',
-    backgroundColor: {
-      default: 'transparent',
-      ':is([data-active])': colorVars['--cl-color-neutral-alpha-100'],
-      '@media (hover: hover)': {
-        ':hover:not(:disabled, [data-disabled], [aria-disabled="true"])': colorVars['--cl-color-neutral-alpha-100'],
-      },
-    },
-    color: colorVars['--cl-color-foreground'],
-    cursor: { default: 'pointer', ':is([data-disabled])': 'not-allowed' },
-    display: 'flex',
-    // The viewport is a height-capped flex column: without this the rows squash to fit the cap
-    // instead of overflowing it, and the menu silently loses both its row height and its scroll.
-    flexShrink: 0,
-    fontFamily: fontFamilyVars['--cl-font-family-sans'],
-    fontSize: typeScaleVars['--cl-text-sm-size'],
-    fontWeight: fontWeightVars['--cl-font-normal'],
-    lineHeight: typeScaleVars['--cl-text-sm-leading'],
-    opacity: { default: 1, ':is([data-disabled])': 0.5 },
     outlineOffset: 0,
-    paddingInlineEnd: space['1.5'],
-    paddingInlineStart: space['1.5'],
-    position: 'relative',
-    textAlign: 'start',
-    height: space['8'],
-    width: '100%',
-    '::before': {
-      insetBlock: `calc(-1 * ${space['0.5']})`,
-      insetInline: `calc(-1 * ${space['0.5']})`,
-      content: '""',
-      position: 'absolute',
-    },
   },
 
   negative: {
@@ -136,27 +95,15 @@ export const item = stylex.create({
   },
 });
 
-export const media = stylex.create({
-  base: {
-    alignItems: 'center',
-    aspectRatio: '1/1',
-    display: 'flex',
-    flexShrink: 0,
-    justifyContent: 'center',
-    width: space['5'],
-  },
-});
-
 export const indicator = stylex.create({
   base: {
     '--_cl-icon-color': colorVars['--cl-color-foreground-secondary'],
-    alignItems: 'center',
-    aspectRatio: '1/1',
-    display: 'flex',
-    flexShrink: 0,
-    justifyContent: 'center',
-    visibility: { default: 'hidden', ':is([data-checked])': 'visible' },
-    width: space['5'],
+  },
+  check: {
+    visibility: {
+      default: 'hidden',
+      [stylex.when.ancestor('[data-checked]', menuIndicatorScope)]: 'visible',
+    },
   },
 });
 
@@ -165,17 +112,6 @@ export const radioGroup = stylex.create({
     gap: space['0.5'],
     display: 'flex',
     flexDirection: 'column',
-  },
-});
-
-// The item lays its children out in one flat row, so the label is what has to take the space
-// between the media and whatever trails it, rather than the row spacing the three evenly.
-// `minWidth: 0` is what lets it shrink past its text and truncate instead of pushing the row wide.
-export const label = stylex.create({
-  base: {
-    paddingInline: space['1'],
-    flexGrow: 1,
-    minWidth: 0,
   },
 });
 

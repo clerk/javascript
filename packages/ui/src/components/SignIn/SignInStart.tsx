@@ -108,12 +108,8 @@ function SignInStartInternal(): JSX.Element {
     }
     hasCheckedSessionEndedNotice.current = true;
     const key = `${PASSWORD_CONFIRMATION_ERROR_STORAGE_ENTRY}:${clerk.publishableKey}`;
-    const notice = getClerkQueryParam(PASSWORD_CONFIRMATION_SESSION_ENDED_PARAM);
     removeClerkQueryParam(PASSWORD_CONFIRMATION_SESSION_ENDED_PARAM);
-    if (
-      isPasswordConfirmationNotice(notice, clerk.publishableKey) ||
-      isPasswordConfirmationNotice(SafeLocalStorage.getItem(key, null), clerk.publishableKey)
-    ) {
+    if (isPasswordConfirmationNotice(SafeLocalStorage.getItem(key, null), clerk.publishableKey)) {
       SafeLocalStorage.removeItem(key);
       setError(t(localizationKeys('unstable__errors.password_confirmation_session_ended')));
     }
@@ -269,7 +265,11 @@ function SignInStartInternal(): JSX.Element {
        * For instances with Enterprise SSO enabled, perform sign in with password only when it is allowed for the identified user.
        */
       const passwordField = fields.find(f => f.name === 'password')?.value;
-      if (!passwordField || signInResource.supportedFirstFactors?.some(ff => ff.strategy === 'enterprise_sso')) {
+      if (
+        !passwordField ||
+        signInResource.supportedFirstFactors?.some(ff => ff.strategy === 'enterprise_sso') ||
+        !signInResource.supportedFirstFactors?.some(ff => ff.strategy === 'password')
+      ) {
         return signInResource;
       }
       return signInResource.attemptFirstFactor({ strategy: 'password', password: passwordField });

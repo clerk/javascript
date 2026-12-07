@@ -1,7 +1,7 @@
 import type { ComponentProps } from 'react';
 
 import { Dialog } from '../../../components/dialog';
-import { useUserProfileSolanaWalletsModel } from './user-profile-solana-wallet.model';
+import { useSolanaWallets } from '../../../hooks/use-solana-wallets';
 import { UserProfileSolanaWalletView } from './user-profile-solana-wallet.view';
 
 type SolanaWalletContentProps = Omit<ComponentProps<typeof UserProfileSolanaWalletView>, 'discovery'>;
@@ -45,7 +45,7 @@ export function UserProfileSolanaWalletDialog({
 }
 
 function SolanaWalletContent(props: SolanaWalletContentProps) {
-  const discovery = useUserProfileSolanaWalletsModel();
+  const discovery = useSolanaWallets({ enabled: true });
   return (
     <UserProfileSolanaWalletView
       {...props}

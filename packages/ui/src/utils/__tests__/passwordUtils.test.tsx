@@ -303,7 +303,7 @@ describe('createPasswordConfirmationError()', () => {
     [1, 'Incorrect password. You have 1 attempt remaining.'],
     [
       0,
-      'Your session has ended because you reached the password confirmation attempt limit. Sign in again to continue.',
+      'Your session has ended because you reached the password confirmation attempt limit. Your account is locked. Please contact support to unlock it.',
     ],
   ])('shows the countdown with %i attempts remaining', async (remainingAttempts, expected) => {
     const result = await renderLocalizations();

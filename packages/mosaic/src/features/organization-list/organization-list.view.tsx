@@ -97,7 +97,7 @@ function ListStep({
         />
       </Card.Content>
       {onCreateOrganization ? (
-        <Card.Footer>
+        <Card.Actions>
           <Button
             ref={createButton}
             variant='outline'
@@ -109,7 +109,7 @@ function ListStep({
             <Icon glyph={Plus} />
             {m.createOrganization}
           </Button>
-        </Card.Footer>
+        </Card.Actions>
       ) : null}
     </>
   );

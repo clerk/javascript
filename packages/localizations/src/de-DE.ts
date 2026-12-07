@@ -1761,7 +1761,7 @@ export const deDE: LocalizationResource = {
     emailLink: {
       clientMismatch: {
         subtitle: 'Die Anfrage stammt von einem nicht kompatiblen Client.',
-        title: 'Client-Kompatibilitätsfehler',
+        title: 'Dieser Bestätigungslink ist auf diesem Gerät ungültig',
       },
       expired: {
         subtitle: 'Kehren Sie zum ursprünglichen Tab zurück, um fortzufahren.',
@@ -2219,7 +2219,7 @@ export const deDE: LocalizationResource = {
     password_confirmation_attempt_remaining: 'Falsches Passwort. Sie haben noch 1 Versuch.',
     password_confirmation_attempts_remaining: 'Falsches Passwort. Sie haben noch {{remainingAttempts}} Versuche.',
     password_confirmation_session_ended:
-      'Ihre Sitzung wurde beendet, da Sie die maximale Anzahl an Versuchen zur Passwortbestätigung erreicht haben. Melden Sie sich erneut an, um fortzufahren.',
+      'Ihre Sitzung wurde beendet, da Sie die maximale Anzahl an Versuchen zur Passwortbestätigung erreicht haben. Ihr Konto ist gesperrt. Bitte kontaktieren Sie den Support, um es entsperren zu lassen.',
     phone_number_exists: 'Diese Telefonnummer ist bereits vergeben. Bitte wählen Sie eine Andere.',
     protect_check_aborted: undefined,
     protect_check_already_resolved: undefined,
@@ -2238,6 +2238,7 @@ export const deDE: LocalizationResource = {
     ticket_invalid_code: undefined,
     too_many_requests: undefined,
     too_many_unverified_identifications: undefined,
+    verification_failed: undefined,
     web3_missing_identifier:
       'Eine Web3 Wallet-Erweiterung wurde nicht gefunden. Bitte installieren Sie eine, um fortzufahren.',
     web3_signature_request_rejected:
@@ -2418,6 +2419,10 @@ export const deDE: LocalizationResource = {
         successMessage: 'Die E-Mail-Adresse {{identifier}} wurde Ihrem Konto hinzugefügt.',
       },
       emailLink: {
+        clientMismatch: {
+          subtitle:
+            'Um diese E-Mail-Adresse zu bestätigen, öffnen Sie den Link auf demselben Gerät und im selben Browser, mit dem Sie ihn angefordert haben',
+        },
         formHint: 'An diese E-Mail-Adresse wird eine E-Mail mit einem Bestätigungslink gesendet.',
         formSubtitle: 'Klicken Sie auf den Bestätigungslink in der an {{identifier}} gesendeten E-Mail',
         formTitle: 'Bestätigungslink',

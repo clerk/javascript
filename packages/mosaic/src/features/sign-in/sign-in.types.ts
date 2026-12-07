@@ -1,5 +1,6 @@
 import type { Ref } from 'react';
 
+import type { ApplicationLogoProps } from '../../blocks/application-logo';
 import type { AuthActionBlockedDetails, AuthEmailLinkStatusValue, AuthProvider } from '../../blocks/auth';
 import type { FlowDirection } from '../../components/flow';
 import type { FieldFeedback, UseFormResult } from '../../components/form';
@@ -104,7 +105,8 @@ export interface SignInViewProps {
   step: SignInStep;
   direction?: FlowDirection;
   applicationName: string;
-  applicationLogoUrl?: string;
+  /** The application's logo, from `applicationLogo(displayConfig)`. */
+  applicationLogo?: ApplicationLogoProps;
   combined: boolean;
   socialProviders: readonly SignInProvider[];
   pendingProviderId?: string;

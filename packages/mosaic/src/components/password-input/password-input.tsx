@@ -9,6 +9,7 @@ import { themeProps } from '../../props';
 import { Button } from '../button';
 import { useOptionalFieldContext } from '../field/field.context';
 import { Icon } from '../icon';
+import { InputContext } from '../input';
 import { InputGroup } from '../input-group';
 
 export interface PasswordInputProps extends Omit<MosaicElementProps<'input'>, 'type' | 'size'> {
@@ -37,7 +38,7 @@ export interface PasswordInputProps extends Omit<MosaicElementProps<'input'>, 't
  */
 export const PasswordInput = React.forwardRef<HTMLInputElement, PasswordInputProps>(function MosaicPasswordInput(
   {
-    size = 'md',
+    size: sizeProp,
     showPasswordLabel,
     hidePasswordLabel,
     xstyle,
@@ -48,6 +49,8 @@ export const PasswordInput = React.forwardRef<HTMLInputElement, PasswordInputPro
   },
   ref,
 ) {
+  const inputDefaults = React.useContext(InputContext);
+  const size = sizeProp ?? inputDefaults?.size ?? 'md';
   const field = useOptionalFieldContext();
   const disabled = disabledProp ?? field?.disabled ?? false;
   const ariaInvalid = ariaInvalidProp ?? (field?.invalid ? true : undefined);

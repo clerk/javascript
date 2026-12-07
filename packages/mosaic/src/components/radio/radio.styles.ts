@@ -85,13 +85,8 @@ export const styles = stylex.create({
 });
 
 export const sizes = stylex.create({
-  sm: { height: space['3.5'], width: space['3.5'] },
-  md: { height: space['4'], width: space['4'] },
-});
-
-export const firstLine = stylex.create({
-  sm: { marginTop: `max(0px, calc((1lh - ${space['3.5']}) / 2))` },
-  md: { marginTop: `max(0px, calc((1lh - ${space['4']}) / 2))` },
+  sm: { '--_cl-icon-size': space['3.5'], height: 'var(--_cl-icon-size)', width: 'var(--_cl-icon-size)' },
+  md: { '--_cl-icon-size': space['4'], height: 'var(--_cl-icon-size)', width: 'var(--_cl-icon-size)' },
 });
 
 export const indicatorSizes = stylex.create({

@@ -27,6 +27,7 @@ export interface ModalSurfaceConfig<Options> {
 
 export interface ModalHostSurface {
   id: string;
+  base: string;
   Host: ComponentType<{ children: ReactNode }>;
 }
 
@@ -41,5 +42,4 @@ export interface ModalHandle<Options> {
   open: (options?: Options, container?: PortalContainer) => void;
   close: () => void;
   preload: () => void;
-  isOpen: boolean;
 }

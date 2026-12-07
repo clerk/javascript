@@ -25,7 +25,7 @@ export interface OtpProps extends Omit<ComponentProps<'div'>, 'value' | 'default
   defaultValue?: string;
   /** Called with the full value whenever it changes. */
   onValueChange?: (value: string) => void;
-  /** Called with the value once every slot is filled. */
+  /** Called with the value when typing or pasting fills every slot, or a full code is pasted again. */
   onComplete?: (value: string) => void;
   /** Allowed character set; other characters are stripped. @default 'numeric' */
   pattern?: OtpPattern;
@@ -109,7 +109,7 @@ export const OtpRoot = React.forwardRef<HTMLDivElement, OtpProps>(function OtpRo
 
   const inputRefs = useRef<Array<HTMLInputElement | null>>([]);
   const pendingFocusRef = useRef<{ index: number; afterValue: string } | null>(null);
-  const previousValueRef = useRef(value);
+  const pendingCompleteRef = useRef<string | null>(null);
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
 
   const registerInput = useCallback((index: number, element: HTMLInputElement | null) => {
@@ -127,10 +127,17 @@ export const OtpRoot = React.forwardRef<HTMLDivElement, OtpProps>(function OtpRo
   );
 
   const setValue = useCallback(
-    (next: string) => {
-      setRawValue(sanitize(next, pattern, length));
+    (next: string, reason?: 'paste') => {
+      const sanitized = sanitize(next, pattern, length);
+      const completes = sanitized.length === length && (value.length < length || reason === 'paste');
+      if (completes && sanitized === value) {
+        onComplete?.(sanitized);
+        return;
+      }
+      pendingCompleteRef.current = completes ? sanitized : null;
+      setRawValue(sanitized);
     },
-    [setRawValue, pattern, length],
+    [setRawValue, pattern, length, value, onComplete],
   );
 
   const queueFocus = useCallback((index: number, afterValue: string) => {
@@ -155,14 +162,16 @@ export const OtpRoot = React.forwardRef<HTMLDivElement, OtpProps>(function OtpRo
     }
   }, [value, focus]);
 
-  // Fire `onComplete` on the transition into a full value (typing the last
-  // character or pasting a full code), not on every keystroke while full.
+  // Fire `onComplete` once the user's own input fills the code (typing the last
+  // character or pasting a full code), or when a full code is pasted again, but
+  // not on edits while full or when a controlled value is filled from outside.
   useEffect(() => {
-    if (previousValueRef.current.length < length && value.length === length) {
+    const pending = pendingCompleteRef.current;
+    pendingCompleteRef.current = null;
+    if (pending === value) {
       onComplete?.(value);
     }
-    previousValueRef.current = value;
-  }, [value, length, onComplete]);
+  }, [value, onComplete]);
 
   const complete = value.length === length;
 

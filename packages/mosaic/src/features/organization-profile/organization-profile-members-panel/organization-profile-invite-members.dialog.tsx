@@ -64,7 +64,7 @@ export function OrganizationProfileInviteMembersDialog({
               invite={invite}
             />
           </Card.Content>
-          <Card.Footer>
+          <Card.Actions>
             <Dialog.Close
               disabled={invite.isPending}
               render={
@@ -84,7 +84,7 @@ export function OrganizationProfileInviteMembersDialog({
             >
               {m.submit}
             </SubmitButton>
-          </Card.Footer>
+          </Card.Actions>
         </Card.Root>
       </Dialog.Popup>
     </Dialog.Root>

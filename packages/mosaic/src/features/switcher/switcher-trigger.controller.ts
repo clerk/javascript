@@ -16,17 +16,20 @@ export function useSwitcherTriggerController({
   triggerBadge: SwitcherTriggerBadge;
   showTriggerLabel: boolean;
 }) {
-  const shouldRequestBadge = showTriggerLabel && typeof triggerBadge === 'function';
-  const request = useMemo(
+  const scope = useMemo(
     () => (kind !== 'none' && id ? { options: { kind, id }, sessionId } : undefined),
     [kind, id, sessionId],
+  );
+  const request = useMemo(
+    () => (scope && typeof triggerBadge === 'function' ? { scope, triggerBadge } : undefined),
+    [scope, triggerBadge],
   );
 
   const result = useDebouncedAsync(
     request,
-    async value => (value && typeof triggerBadge === 'function' ? triggerBadge(value.options) : undefined),
-    { delayMs: 0, enabled: shouldRequestBadge && request !== undefined },
+    async value => (value ? { scope: value.scope, badge: await value.triggerBadge(value.scope.options) } : undefined),
+    { delayMs: 0, enabled: showTriggerLabel && request !== undefined },
   );
 
-  return { badge: result.isPending ? undefined : result.data };
+  return { badge: result.data?.scope === scope ? result.data?.badge : undefined };
 }

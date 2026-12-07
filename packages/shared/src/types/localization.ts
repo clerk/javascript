@@ -886,6 +886,9 @@ export type __internal_LocalizationResource = {
         formSubtitle: LocalizationValue<'identifier'>;
         resendButton: LocalizationValue;
         successMessage: LocalizationValue;
+        clientMismatch: {
+          subtitle: LocalizationValue;
+        };
       };
       enterpriseSSOLink: {
         formSubtitle: LocalizationValue<'identifier'>;
@@ -2562,6 +2565,7 @@ type UnstableErrors = WithParamName<{
   passkey_already_exists: LocalizationValue;
   too_many_requests: LocalizationValue;
   too_many_unverified_identifications: LocalizationValue;
+  verification_failed: LocalizationValue;
   web3_missing_identifier: LocalizationValue;
   web3_solana_signature_generation_failed: LocalizationValue;
   web3_signature_request_rejected: LocalizationValue;

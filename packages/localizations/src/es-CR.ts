@@ -2201,7 +2201,7 @@ export const esCR: LocalizationResource = {
     password_confirmation_attempt_remaining: 'Contraseña incorrecta. Te queda 1 intento.',
     password_confirmation_attempts_remaining: 'Contraseña incorrecta. Te quedan {{remainingAttempts}} intentos.',
     password_confirmation_session_ended:
-      'Tu sesión finalizó porque alcanzaste el límite de intentos de confirmación de contraseña. Vuelve a iniciar sesión para continuar.',
+      'Tu sesión finalizó porque alcanzaste el límite de intentos de confirmación de contraseña. Tu cuenta está bloqueada. Contacta a soporte para desbloquearla.',
     phone_number_exists: 'Este número de telefónico ya está en uso.',
     protect_check_aborted: undefined,
     protect_check_already_resolved: undefined,
@@ -2220,6 +2220,7 @@ export const esCR: LocalizationResource = {
     ticket_invalid_code: undefined,
     too_many_requests: undefined,
     too_many_unverified_identifications: undefined,
+    verification_failed: undefined,
     web3_missing_identifier: 'No se puede encontrar la extension de la billetera Web3. Instala una para continuar',
     web3_signature_request_rejected: 'Has rechazado la solicitud de firma. Inténtalo de nuevo para continuar.',
     web3_solana_signature_generation_failed:
@@ -2397,6 +2398,10 @@ export const esCR: LocalizationResource = {
         successMessage: 'El correo electrónico {{identifier}} se ha agregado a tu cuenta.',
       },
       emailLink: {
+        clientMismatch: {
+          subtitle:
+            'Para verificar esta dirección de correo electrónico, abre el enlace en el dispositivo y navegador donde lo solicitaste',
+        },
         formHint:
           'Se enviará un correo electrónico con un enlace de verificación a esta dirección de correo electrónico.',
         formSubtitle: 'Haz clic en el enlace de verificación en el correo electrónico enviado a {{identifier}}',

@@ -11,11 +11,12 @@ import { Combobox as HeadlessCombobox } from '../../primitives/combobox';
 import { useRender } from '../../primitives/utils';
 import type { MosaicComponentProps } from '../../props';
 import { mergeStyleProps, themeProps } from '../../props';
+import { listItem } from '../../styles/list-item.styles';
 import { reset } from '../../styles/reset.styles';
 import { truncationStyles } from '../../styles/typography.styles';
 import { Button } from '../button';
 import { Icon } from '../icon';
-import { Input, type InputVariant } from '../input';
+import { Input, InputContext, type InputVariant } from '../input';
 import { InputGroup, type InputGroupRootProps } from '../input-group';
 import { useOptionalInputGroupContext } from '../input-group/input-group.context';
 import { scrollAreaRoot, scrollAreaViewport } from '../scroll-area';
@@ -111,8 +112,9 @@ export const ComboboxInput = React.forwardRef<HTMLInputElement, ComboboxInputPro
   ref,
 ) {
   const inputGroup = useOptionalInputGroupContext();
-  const variant = variantProp ?? (inputGroup ? 'ghost' : 'default');
-  const size = inputGroup?.size ?? sizeProp ?? 'md';
+  const inputDefaults = React.useContext(InputContext);
+  const variant = variantProp ?? inputDefaults?.variant ?? (inputGroup ? 'ghost' : 'default');
+  const size = sizeProp ?? inputGroup?.size ?? inputDefaults?.size ?? 'md';
 
   return (
     <HeadlessCombobox.Input
@@ -202,7 +204,11 @@ export const ComboboxItem = React.forwardRef<HTMLDivElement, ComboboxItemProps>(
   return (
     <HeadlessCombobox.Item
       ref={ref}
-      {...mergeStyleProps(themeProps('combobox-item'), stylex.props(reset.base, styles.item, xstyle), rest)}
+      {...mergeStyleProps(
+        themeProps('combobox-item'),
+        stylex.props(reset.base, listItem.base, styles.item, xstyle),
+        rest,
+      )}
     />
   );
 });
@@ -219,7 +225,7 @@ export const ComboboxMedia = React.forwardRef<HTMLSpanElement, ComboboxMediaProp
     defaultTagName: 'span',
     render,
     ref,
-    props: mergeStyleProps(themeProps('combobox-item-media'), stylex.props(reset.base, styles.media, xstyle), rest),
+    props: mergeStyleProps(themeProps('combobox-item-media'), stylex.props(reset.base, listItem.media, xstyle), rest),
   });
 });
 
@@ -236,7 +242,7 @@ export const ComboboxLabel = React.forwardRef<HTMLSpanElement, ComboboxLabelProp
     ref,
     props: mergeStyleProps(
       themeProps('combobox-item-label'),
-      stylex.props(reset.base, styles.label, truncationStyles.singleLine, xstyle),
+      stylex.props(reset.base, listItem.label, truncationStyles.singleLine, xstyle),
       rest,
     ),
   });
@@ -269,7 +275,7 @@ export const ComboboxItemIndicator = React.forwardRef<HTMLSpanElement, ComboboxI
       <HeadlessCombobox.ItemIndicator
         ref={ref}
         keepMounted={keepMounted}
-        {...mergeStyleProps(themeProps('combobox-item-indicator'), stylex.props(styles.indicator, xstyle), rest)}
+        {...mergeStyleProps(themeProps('combobox-item-indicator'), stylex.props(listItem.indicator, xstyle), rest)}
       >
         {children ?? <Icon glyph={Checkmark} />}
       </HeadlessCombobox.ItemIndicator>

@@ -1757,7 +1757,7 @@ export const ptPT: LocalizationResource = {
     emailLink: {
       clientMismatch: {
         subtitle: 'O cliente não corresponde ao esperado. Tente novamente.',
-        title: 'Erro de cliente',
+        title: 'Esta ligação de verificação é inválida neste dispositivo',
       },
       expired: {
         subtitle: 'Retorne para a aba original para continuar',
@@ -2214,7 +2214,7 @@ export const ptPT: LocalizationResource = {
     password_confirmation_attempt_remaining: 'Palavra-passe incorreta. Tem mais 1 tentativa.',
     password_confirmation_attempts_remaining: 'Palavra-passe incorreta. Tem mais {{remainingAttempts}} tentativas.',
     password_confirmation_session_ended:
-      'A sua sessão terminou porque atingiu o limite de tentativas de confirmação da palavra-passe. Inicie sessão novamente para continuar.',
+      'A sua sessão terminou porque atingiu o limite de tentativas de confirmação da palavra-passe. A sua conta está bloqueada. Contacte o suporte para a desbloquear.',
     phone_number_exists: 'Este número de telemóvel já está em uso. Por favor, tente outro.',
     protect_check_aborted: undefined,
     protect_check_already_resolved: undefined,
@@ -2233,6 +2233,7 @@ export const ptPT: LocalizationResource = {
     ticket_invalid_code: undefined,
     too_many_requests: undefined,
     too_many_unverified_identifications: undefined,
+    verification_failed: undefined,
     web3_missing_identifier: 'Falta um identificador Web3. Tente novamente.',
     web3_signature_request_rejected: 'Rejeitou o pedido de assinatura. Tente novamente para continuar.',
     web3_solana_signature_generation_failed: 'Ocorreu um erro ao gerar a assinatura. Tente novamente para continuar.',
@@ -2408,6 +2409,10 @@ export const ptPT: LocalizationResource = {
         successMessage: 'O e-mail {{identifier}} foi adicionado à sua conta.',
       },
       emailLink: {
+        clientMismatch: {
+          subtitle:
+            'Para verificar este endereço de e-mail, abra a ligação no mesmo dispositivo e navegador em que a solicitou',
+        },
         formHint: 'Será enviado um e-mail com uma ligação de verificação para este endereço de e-mail.',
         formSubtitle: 'Clique na ligação de verificação enviada para {{identifier}}',
         formTitle: 'Ligação de verificação',

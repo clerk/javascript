@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'vitest';
 
-import { decodeParts, encodeParts, paramKey, readParam, writeParam } from '../url-params';
+import {
+  decodeParts,
+  encodeParts,
+  linkKey,
+  paramKey,
+  readLinks,
+  readParam,
+  withoutLinks,
+  writeParam,
+} from '../url-params';
 
 const awkward = ['a/b', '100%', 'two words', 'a+b', 'a&b', 'a=b', 'a#b', 'a?b', 'åäö', '日本', '%2F'];
 
@@ -69,8 +78,8 @@ describe('readParam', () => {
     expect(readParam('my .user=security', 'my .user')).toBe('security');
   });
 
-  it('reads the first of repeated pairs', () => {
-    expect(readParam('.user=a&.user=b', '.user')).toBe('a');
+  it('reads the last of repeated pairs, so a link appended to a URL that has one wins', () => {
+    expect(readParam('.user=a&.user=b', '.user')).toBe('b');
   });
 });
 
@@ -120,5 +129,33 @@ describe('writeParam', () => {
 
   it('does not throw on a pair whose key has a malformed escape', () => {
     expect(readParam(writeParam('%E0%A4%A=1&%=2&.user=x', '.user', 'security'), '.user')).toBe('security');
+  });
+});
+
+describe('links', () => {
+  const prefixes = ['__clerk_link', 'l'];
+
+  it.each([
+    { prefix: '__clerk_link', base: '/user', key: '__clerk_link.user' },
+    { prefix: '__clerk_link', base: '/modal/user', key: '__clerk_link.modal.user' },
+    { prefix: '__clerk_link', base: '/', key: '__clerk_link.' },
+    { prefix: 'l', base: '/user', key: 'l.user' },
+    { prefix: 'l', base: '/', key: 'l.' },
+  ])('names the link for $base under $prefix as $key and reads it back to that base', ({ prefix, base, key }) => {
+    expect(linkKey(prefix, base)).toBe(key);
+    expect(readLinks(new URLSearchParams([[key, 'billing/st%2F1']]).toString(), prefixes)).toEqual(
+      new Map([[base === '/' ? '' : base, ['billing', 'st/1']]]),
+    );
+  });
+
+  it('reads only params that are links, the last pair for a base winning whatever its prefix', () => {
+    const body = '__clerk_linkx.user=a&.user=b&__clerk_link.user=c&l.user=d&__clerk_link=e&l=f&q=1';
+    expect(readLinks(body, prefixes)).toEqual(new Map([['/user', ['d']]]));
+  });
+
+  it('removes every link and leaves every other param', () => {
+    expect(
+      withoutLinks('__clerk_link.user=a&q=1&__clerk_link.=b&l.user=c&l=d&__clerk_linkx.user=e&.user=f', prefixes),
+    ).toBe('q=1&l=d&__clerk_linkx.user=e&.user=f');
   });
 });

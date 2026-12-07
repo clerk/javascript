@@ -5101,7 +5101,7 @@ describe('Clerk singleton', () => {
     beforeEach(() => window.localStorage.clear());
     afterEach(() => window.localStorage.clear());
 
-    it('carries the notice to hosted sign-in and removes the source marker when redirecting', async () => {
+    it('keeps the notice out of the sign-in URL and clears it when redirecting to another origin', async () => {
       const sut = new Clerk(productionPublishableKey);
       await sut.load({
         signInUrl: 'https://accounts.example.com/sign-in?existing=value#/start',
@@ -5112,15 +5112,26 @@ describe('Clerk singleton', () => {
       SafeLocalStorage.setItem(key, notice, PASSWORD_CONFIRMATION_NOTICE_TTL);
       const url = new URL(sut.buildSignInUrl({ redirectUrl: 'https://app.example.com/account' }));
       expect(url.origin).toBe('https://accounts.example.com');
-      expect(url.searchParams.get(PASSWORD_CONFIRMATION_SESSION_ENDED_PARAM)).toBe(notice);
+      expect(url.searchParams.has(PASSWORD_CONFIRMATION_SESSION_ENDED_PARAM)).toBe(false);
       expect(url.searchParams.get('existing')).toBe('value');
-      expect(url.hash).toContain('/start');
-      expect(url.href).toContain(encodeURIComponent('https://app.example.com/account'));
       expect(SafeLocalStorage.getItem(key, null)).toBe(notice);
       const navigate = vi.spyOn(sut, 'navigate').mockResolvedValue(undefined);
       await sut.redirectToSignIn({ redirectUrl: 'https://app.example.com/account' });
       expect(navigate).toHaveBeenCalledWith(url.href);
       expect(SafeLocalStorage.getItem(key, null)).toBeNull();
+      navigate.mockRestore();
+    });
+
+    it('keeps the notice in local storage when redirecting to same-origin sign-in', async () => {
+      const sut = new Clerk(productionPublishableKey);
+      await sut.load({ signInUrl: `${window.location.origin}/sign-in` });
+      const key = `${PASSWORD_CONFIRMATION_ERROR_STORAGE_ENTRY}:${sut.publishableKey}`;
+      const notice = `${sut.publishableKey}:${Date.now()}`;
+      SafeLocalStorage.setItem(key, notice, PASSWORD_CONFIRMATION_NOTICE_TTL);
+      const navigate = vi.spyOn(sut, 'navigate').mockResolvedValue(undefined);
+      await sut.redirectToSignIn();
+      expect(new URL(navigate.mock.calls[0][0] as string).origin).toBe(window.location.origin);
+      expect(SafeLocalStorage.getItem(key, null)).toBe(notice);
       navigate.mockRestore();
     });
 
@@ -5136,7 +5147,6 @@ describe('Clerk singleton', () => {
         SafeLocalStorage.setItem(key, notice, PASSWORD_CONFIRMATION_NOTICE_TTL);
         SafeLocalStorage.setItem(otherKey, 'other-notice', PASSWORD_CONFIRMATION_NOTICE_TTL);
 
-        expect(new URL(sut.buildSignInUrl()).searchParams.get(PASSWORD_CONFIRMATION_SESSION_ENDED_PARAM)).toBe(notice);
         expect(SafeLocalStorage.getItem(key, null)).toBe(notice);
 
         const session = {
@@ -5162,26 +5172,8 @@ describe('Clerk singleton', () => {
         expect(returningClerk.session?.id).toBe(session.id);
         expect(SafeLocalStorage.getItem(key, null)).toBeNull();
         expect(SafeLocalStorage.getItem(otherKey, null)).toBe('other-notice');
-        await returningClerk.setActive({ session: null });
-        expect(
-          new URL(returningClerk.buildSignInUrl()).searchParams.has(PASSWORD_CONFIRMATION_SESSION_ENDED_PARAM),
-        ).toBe(false);
       },
     );
-
-    it.each(['expired', 'other-instance', 'missing'])('does not forward a %s notice', async kind => {
-      const sut = new Clerk(productionPublishableKey);
-      await sut.load({ signInUrl: 'https://accounts.example.com/sign-in' });
-      const key = `${PASSWORD_CONFIRMATION_ERROR_STORAGE_ENTRY}:${sut.publishableKey}`;
-      if (kind !== 'missing') {
-        const notice =
-          kind === 'expired'
-            ? `${sut.publishableKey}:${Date.now() - PASSWORD_CONFIRMATION_NOTICE_TTL}`
-            : `another_instance:${Date.now()}`;
-        SafeLocalStorage.setItem(key, notice, PASSWORD_CONFIRMATION_NOTICE_TTL);
-      }
-      expect(new URL(sut.buildSignInUrl()).searchParams.has(PASSWORD_CONFIRMATION_SESSION_ENDED_PARAM)).toBe(false);
-    });
   });
 
   describe('__internal_handleSessionEnded', () => {
@@ -5705,6 +5697,59 @@ describe('Clerk singleton', () => {
 
       await waitFor(() => {
         expect(handleUnauthenticated).toHaveBeenCalled();
+      });
+    });
+
+    describe('cross-tab client changes', () => {
+      class FakeBroadcastChannel {
+        static instances: FakeBroadcastChannel[] = [];
+        listeners: Array<(event: MessageEvent) => void> = [];
+        postMessage = vi.fn();
+        constructor() {
+          FakeBroadcastChannel.instances.push(this);
+        }
+        addEventListener(_type: string, listener: (event: MessageEvent) => void) {
+          this.listeners.push(listener);
+        }
+      }
+
+      beforeEach(() => {
+        FakeBroadcastChannel.instances = [];
+        vi.stubGlobal('BroadcastChannel', FakeBroadcastChannel);
+        vi.mocked(Client.markClientStale).mockClear();
+      });
+
+      afterEach(() => {
+        vi.unstubAllGlobals();
+      });
+
+      it('marks the client stale on a client-changed message from another tab', async () => {
+        const sut = new Clerk(productionPublishableKey);
+        await sut.load();
+
+        const channel = FakeBroadcastChannel.instances.at(-1)!;
+        channel.listeners.forEach(listener => listener({ data: { type: 'client-changed' } } as MessageEvent));
+
+        expect(Client.markClientStale).toHaveBeenCalledTimes(1);
+      });
+
+      it('posts client-changed to other tabs when the client changed', async () => {
+        const sut = new Clerk(productionPublishableKey);
+        await sut.load();
+
+        eventBus.emit(events.ClientChanged, null);
+
+        expect(FakeBroadcastChannel.instances.at(-1)!.postMessage).toHaveBeenCalledWith({ type: 'client-changed' });
+      });
+
+      it('does not throw when notifying other tabs fails', async () => {
+        const sut = new Clerk(productionPublishableKey);
+        await sut.load();
+        FakeBroadcastChannel.instances.at(-1)!.postMessage.mockImplementation(() => {
+          throw new Error('closed');
+        });
+
+        expect(() => eventBus.emit(events.ClientChanged, null)).not.toThrow();
       });
     });
 

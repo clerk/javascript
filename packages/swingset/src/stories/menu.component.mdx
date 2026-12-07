@@ -155,6 +155,26 @@ where picking one is the whole point, as with switching accounts:
   storyModule={MenuStories}
 />
 
+To show a radio instead of a check, put a `Radio.Item` inside the indicator. Like a `Checkbox` in a
+checkbox indicator, it takes its state and size from the item and stays out of focus and clicks.
+
+```tsx
+<Menu.RadioItem
+  value='newest'
+  label='Newest first'
+>
+  <Menu.RadioItemIndicator>
+    <Radio.Item />
+  </Menu.RadioItemIndicator>
+  <Menu.Label>Newest first</Menu.Label>
+</Menu.RadioItem>
+```
+
+<Story
+  name='RadioIndicators'
+  storyModule={MenuStories}
+/>
+
 ### Checkbox items
 
 `Menu.CheckboxItem` turns a setting on and off, with `checked` and `onCheckedChange` (or
@@ -173,6 +193,28 @@ where picking one is the whole point, as with switching accounts:
 
 <Story
   name='CheckboxItems'
+  storyModule={MenuStories}
+/>
+
+To show a checkbox instead of a check, put a `Checkbox` inside the indicator. It takes its checked and
+disabled state and its size from the item, and stays out of focus and clicks, so the row remains the only
+control. Put the indicator first so the boxes line up at the start of the row.
+
+```tsx
+<Menu.CheckboxItem
+  label='Email'
+  checked={showEmail}
+  onCheckedChange={setShowEmail}
+>
+  <Menu.CheckboxItemIndicator>
+    <Checkbox />
+  </Menu.CheckboxItemIndicator>
+  <Menu.Label>Email</Menu.Label>
+</Menu.CheckboxItem>
+```
+
+<Story
+  name='CheckboxIndicators'
   storyModule={MenuStories}
 />
 

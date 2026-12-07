@@ -1,10 +1,10 @@
 import { useMergeRefs } from '@floating-ui/react';
 import type { FormEvent, ReactNode, Ref } from 'react';
-import { useId } from 'react';
+import { useContext, useId } from 'react';
 
-import { Banner } from '../../components/banner';
 import { Button, SubmitButton } from '../../components/button';
 import { Card } from '../../components/card';
+import { CardContext } from '../../components/card/card';
 import { Field } from '../../components/field';
 import { Otp } from '../../components/otp';
 import { useFlowAutoFocus } from '../../primitives/flow/flow-step-context';
@@ -71,6 +71,31 @@ export function VerificationCode({
     }
   };
 
+  // Stacked, the primary goes first. In a row it goes last, as in every Mosaic dialog.
+  const card = useContext(CardContext);
+  const primaryFirst = card?.actionsLayout === 'column';
+  const primary = (
+    <SubmitButton
+      form={formId}
+      disabled={!canSubmit}
+      isPending={isPending}
+      pendingLabel={messages.pendingLabel}
+    >
+      {messages.primaryActionLabel}
+    </SubmitButton>
+  );
+  const cancel = onCancel ? (
+    <Button
+      type='button'
+      variant='outline'
+      color='neutral'
+      disabled={isPending}
+      onClick={onCancel}
+    >
+      {messages.secondaryActionLabel}
+    </Button>
+  ) : null;
+
   return (
     <>
       <Card.Header>
@@ -78,6 +103,7 @@ export function VerificationCode({
         <Card.Description>{messages.description}</Card.Description>
         {identity}
       </Card.Header>
+      <Card.Banner color='warning'>{notice}</Card.Banner>
       <Card.Banner
         role='alert'
         color='negative'
@@ -90,12 +116,13 @@ export function VerificationCode({
           onSubmit={handleSubmit}
         >
           <Field.Root
+            align={card?.align}
             required
             invalid={Boolean(errorMessage)}
             disabled={isPending}
             focusableWhenDisabled
           >
-            <Field.Label>{messages.fieldLabel}</Field.Label>
+            <Field.Label visuallyHidden>{messages.fieldLabel}</Field.Label>
             <Otp
               ref={useMergeRefs<HTMLElement>([focusRef, useFlowAutoFocus<HTMLInputElement>()])}
               name='code'
@@ -128,33 +155,11 @@ export function VerificationCode({
             ) : null}
           </Field.Root>
         </Form>
-        {notice ? (
-          <Banner.Root color='warning'>
-            <Banner.Label>{notice}</Banner.Label>
-          </Banner.Root>
-        ) : null}
       </Card.Content>
-      <Card.Footer>
-        {onCancel ? (
-          <Button
-            type='button'
-            variant='outline'
-            color='neutral'
-            disabled={isPending}
-            onClick={onCancel}
-          >
-            {messages.secondaryActionLabel}
-          </Button>
-        ) : null}
-        <SubmitButton
-          form={formId}
-          disabled={!canSubmit}
-          isPending={isPending}
-          pendingLabel={messages.pendingLabel}
-        >
-          {messages.primaryActionLabel}
-        </SubmitButton>
-      </Card.Footer>
+      <Card.Actions>
+        {primaryFirst ? primary : cancel}
+        {primaryFirst ? cancel : primary}
+      </Card.Actions>
     </>
   );
 }

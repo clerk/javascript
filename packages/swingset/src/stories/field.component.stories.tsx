@@ -2,6 +2,7 @@ import { Button } from '@clerk/mosaic/components/button';
 import { Checkbox } from '@clerk/mosaic/components/checkbox';
 import { Field } from '@clerk/mosaic/components/field';
 import { Input } from '@clerk/mosaic/components/input';
+import { Otp } from '@clerk/mosaic/components/otp';
 import { Select } from '@clerk/mosaic/components/select';
 import * as stylex from '@stylexjs/stylex';
 import React from 'react';
@@ -78,6 +79,29 @@ export function VisuallyHiddenLabel() {
         type='search'
         placeholder='Search members'
       />
+    </Field.Root>
+  );
+}
+
+export function Centered() {
+  return (
+    <Field.Root
+      align='center'
+      xstyle={styles.stack}
+    >
+      <Field.Label visuallyHidden>Verification code</Field.Label>
+      <Otp name='code' />
+      <Field.Description>
+        Didn’t receive a code?{' '}
+        <Button
+          type='button'
+          size='sm'
+          color='neutral'
+          variant='link'
+        >
+          Resend
+        </Button>
+      </Field.Description>
     </Field.Root>
   );
 }

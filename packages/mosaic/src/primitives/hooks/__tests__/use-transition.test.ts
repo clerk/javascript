@@ -38,7 +38,7 @@ describe('useTransition', () => {
 
   function createElementRef(): RefObject<HTMLElement | null> {
     const el = document.createElement('div');
-    el.getAnimations = vi.fn(() => [] as unknown as Animation[]);
+    el.getAnimations = vi.fn(() => []);
     return { current: el };
   }
 
@@ -160,7 +160,7 @@ describe('useTransition', () => {
     });
 
     // Cleanup: resolve to prevent hanging
-    el.getAnimations = vi.fn(() => [] as unknown as Animation[]);
+    el.getAnimations = vi.fn(() => []);
     await act(async () => {
       resolveAnim();
       await new Promise(r => setTimeout(r, 0));
@@ -199,7 +199,7 @@ describe('useTransition', () => {
     expect(result.current.mounted).toBe(true);
 
     // Finish animation
-    el.getAnimations = vi.fn(() => [] as unknown as Animation[]);
+    el.getAnimations = vi.fn(() => []);
     await act(async () => {
       resolveAnim();
       await new Promise(r => setTimeout(r, 0));
@@ -252,7 +252,7 @@ describe('useTransition', () => {
     expect(result.current.transitionProps['data-open']).toBe('');
 
     // Cleanup
-    el.getAnimations = vi.fn(() => [] as unknown as Animation[]);
+    el.getAnimations = vi.fn(() => []);
     await act(async () => {
       resolveAnim();
       await new Promise(r => setTimeout(r, 0));
@@ -273,7 +273,7 @@ describe('useTransition', () => {
 
     // The exit's pending unmount must have been abandoned, so settling the
     // animation leaves the element mounted rather than restarting its entrance.
-    el.getAnimations = vi.fn(() => [] as unknown as Animation[]);
+    el.getAnimations = vi.fn(() => []);
     await act(async () => {
       resolveAnim();
       await new Promise(r => setTimeout(r, 0));
@@ -281,5 +281,19 @@ describe('useTransition', () => {
 
     expect(result.current.mounted).toBe(true);
     expect(result.current.transitionProps).toEqual({ 'data-open': '' });
+  });
+
+  it('stops waiting to unmount as soon as the element reopens', () => {
+    const { ref, el } = createAnimatingRef();
+    const { rerender } = renderHook(({ open }) => useTransition({ open, ref }), {
+      initialProps: { open: true },
+    });
+    act(() => flushRaf());
+
+    rerender({ open: false });
+    const pollsWhileClosing = vi.mocked(el.getAnimations).mock.calls.length;
+    rerender({ open: true });
+
+    expect(vi.mocked(el.getAnimations).mock.calls.length).toBe(pollsWhileClosing);
   });
 });

@@ -1,9 +1,22 @@
 {
-  "extends": "../tsconfig.base.json",
   "compilerOptions": {
+    "allowImportingTsExtensions": true,
     "allowJs": true,
-    "noEmit": true
+    "erasableSyntaxOnly": true,
+    "lib": ["ES2023"],
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "noEmit": true,
+    "paths": {
+      "@rspack/core": ["../packages/clerk-js/node_modules/@rspack/core"],
+      "core-js/*": ["../packages/clerk-js/node_modules/core-js/*"]
+    },
+    "resolveJsonModule": true,
+    "skipLibCheck": true,
+    "strict": true,
+    "target": "ES2023",
+    "types": ["node"]
   },
-  "include": ["./**/*.ts", "./**/*.mjs", "./**/*.js"],
+  "include": ["./**/*.ts", "./**/*.mts", "./**/*.mjs", "./**/*.js"],
   "exclude": ["node_modules", "dist"]
 }

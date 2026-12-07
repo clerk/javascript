@@ -25,6 +25,7 @@ import { mergeStyleProps, themeProps } from '../../props';
 import { focusOutline } from '../../styles/focus-outline.styles';
 import { reset } from '../../styles/reset.styles';
 import { AVATAR_UPLOAD, cropAvatar, croppedFile, skipsCrop } from '../../utils/avatar-upload';
+import { initials } from '../../utils/initials';
 import { avatarUploadDropzoneScope } from './avatar-upload.markers.stylex';
 import { styles } from './avatar-upload.styles';
 
@@ -322,7 +323,7 @@ function CropStep({ file, src, labels, shape, save }: CropStepProps) {
             </ImageCropper.ZoomIn>
           </div>
         </Card.Content>
-        <Card.Footer>
+        <Card.Actions xstyle={styles.cropActions}>
           <ImageCropper.Reset
             render={
               <Button
@@ -334,7 +335,7 @@ function CropStep({ file, src, labels, shape, save }: CropStepProps) {
           >
             {labels.reset}
           </ImageCropper.Reset>
-          <div {...stylex.props(styles.footerActions)}>
+          <div {...stylex.props(styles.endActions)}>
             <Dialog.Close
               disabled={save.isPending}
               render={
@@ -354,7 +355,7 @@ function CropStep({ file, src, labels, shape, save }: CropStepProps) {
               {labels.save}
             </SubmitButton>
           </div>
-        </Card.Footer>
+        </Card.Actions>
       </ImageCropper.Root>
     </Card.Root>
   );
@@ -379,13 +380,4 @@ function useAvatarUploadContext() {
     throw new Error('AvatarUpload parts must be rendered inside <AvatarUpload.Root>');
   }
   return context;
-}
-
-function initials(name: string) {
-  return name
-    .split(/\s+/)
-    .map(part => part[0])
-    .join('')
-    .slice(0, 2)
-    .toUpperCase();
 }

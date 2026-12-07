@@ -14,12 +14,12 @@ export default {
   practices: [
     {
       do: true,
-      text: "Use `SubmitButton` for any action that waits on async work. In a form it submits; outside one, pass `type='button'` and `onClick`, as `Confirmation` does.",
+      text: "Use `SubmitButton` for any action that waits on async work. In a form it submits; outside one, pass `type='button'` and `onClick`.",
     },
     { do: true, text: 'Use `Button` for actions that finish at once, such as Cancel, Back or opening a dialog.' },
     {
       do: true,
-      text: 'In a view, hold the primary action pending until the next step renders. The rules are in the Views guide (`mosaic guides inspect views`).',
+      text: 'Hold the primary action pending until the next step renders.',
     },
     { do: true, text: 'Use `ProviderButton` to sign in with a third-party provider.' },
     { do: true, text: 'Pass `focusableWhenDisabled` when a button disables itself mid-interaction.' },
@@ -42,13 +42,21 @@ export default {
           doc: '`filled`, `outline`, `ghost` or `link`.',
           default: "'filled'",
         },
-        size: { type: "'xs' | 'sm' | 'md' | 'lg'", doc: '`xs`, `sm`, `md` or `lg`.', default: "'md'" },
+        size: {
+          type: "'xs' | 'sm' | 'md' | 'lg'",
+          doc: '`xs`, `sm`, `md` or `lg`.',
+          default: "One size below the group in an `InputGroup` addon, else `'lg'` in a relaxed `Card`, else `'md'`",
+        },
         shape: {
           type: "'default' | 'square' | 'circle'",
           doc: '`default`, `square` or `circle`. Use `square` or `circle` for an icon-only button.',
           default: "'default'",
         },
-        fullWidth: { type: 'boolean', doc: 'Stretches to the width of the container.', default: 'false' },
+        fullWidth: {
+          type: 'boolean',
+          doc: 'Stretches to the width of the container. A `link` button takes it only from this prop, never from a surrounding default.',
+          default: 'false',
+        },
         touchTarget: {
           type: 'boolean',
           doc: 'Floors the hit area at the touch target size under a coarse pointer, without changing the rendered size. No effect on `link`.',

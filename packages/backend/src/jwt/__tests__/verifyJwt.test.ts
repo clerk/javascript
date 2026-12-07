@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { TokenVerificationError } from '../../errors';
 import {
   createJwt,
+  mockEcJwk,
   mockJwks,
   mockJwt,
   mockJwtHeader,
@@ -132,6 +133,14 @@ describe('verifyJwt(jwt, options)', () => {
     };
     const { data } = await verifyJwt(mockJwt, inputVerifyJwtOptions);
     expect(data).toEqual(mockJwtPayload);
+  });
+
+  it('rejects an RS256 JWT with an EC JWK as an invalid signature', async () => {
+    const token = createJwt({ header: { ...mockJwtHeader, alg: 'RS256' } });
+
+    const { errors } = await verifyJwt(token, { key: mockEcJwk });
+
+    expect(errors?.[0].reason).toBe('token-invalid-signature');
   });
 
   it('returns the valid JWT payload if valid key & issuer list & azp is given', async () => {

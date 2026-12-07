@@ -16,7 +16,7 @@ import {
 import { openMenu } from '../../../__tests__/feature/menu';
 import { renderWithClerk } from '../../../__tests__/feature/render';
 import { useModal } from '../../../modals/use-modal';
-import { useVirtualEntries } from '../../../routing/virtual-store';
+import { useVirtualEntries } from '../../../routing/owner-registry';
 import { UserProfile } from '../user-profile';
 import { userProfileModal } from '../user-profile.modal';
 import { signedIn } from '../user-profile-connected-accounts-section/__tests__/user-profile-connected-accounts.fixtures';
@@ -362,16 +362,16 @@ describe('UserProfile routed in the URL', () => {
 
   it('starts over from the URL when its mode changes', async () => {
     serve();
-    startAt('/app?.user=security');
+    startAt('/app#.user=security');
     const { rerender } = await renderWithClerk(<UserProfile />);
     const user = userEvent.setup();
     expectSelected('Account');
 
     await user.click(screen.getByRole('tab', { name: 'Security' }));
-    rerender(<UserProfile routing='hash' />);
+    rerender(<UserProfile routing='query' />);
     expectSelected('Account');
 
-    rerender(<UserProfile routing='query' />);
+    rerender(<UserProfile routing='hash' />);
     expectSelected('Security');
   });
 

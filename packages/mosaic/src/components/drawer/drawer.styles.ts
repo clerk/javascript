@@ -66,6 +66,11 @@ export const styles = stylex.create({
     position: 'fixed',
   },
 
+  /** With `repositionInputs`, the box starts where iOS has panned the visible band to. */
+  viewportKeyboard: {
+    paddingBlockStart: 'var(--_cl-keyboard-offset, 0px)',
+  },
+
   /**
    * The sheet. The prompt's surface — same background, shadow ring and padding — flush with the
    * sides and the bottom, rounded at the top only, and never wider than the screen.
@@ -104,7 +109,7 @@ export const styles = stylex.create({
     paddingBlockEnd: `calc(env(safe-area-inset-bottom, 0px) + ${BLEED})`,
     transitionDuration: {
       default: durationVars['--cl-duration-slow'],
-      ':where([data-ending-style])': `calc(${durationVars['--cl-duration-base']} * ${STRENGTH})`,
+      ':where([data-ending-style])': `max(${durationVars['--cl-duration-base']}, calc(${durationVars['--cl-duration-slow']} * ${STRENGTH}))`,
       ':where([data-swiping])': '0s',
     },
     transitionProperty: {
@@ -137,6 +142,11 @@ export const styles = stylex.create({
       ':where([data-swiping])': 'none',
     },
     overflowY: 'auto',
+  },
+
+  /** With `repositionInputs`, the sheet pads by the keyboard so its content reaches down to it. */
+  popupKeyboard: {
+    paddingBlockEnd: `calc(max(env(safe-area-inset-bottom, 0px), var(--_cl-keyboard-inset, 0px)) + ${BLEED})`,
   },
 
   /** The drag affordance: a short pill, centered, with a hit area taller than it looks. */

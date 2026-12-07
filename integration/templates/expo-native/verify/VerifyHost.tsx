@@ -160,7 +160,7 @@ function RoutedHost({ launch, clientTokenKeptAtLaunch }: RoutedHostProps): React
     );
   }, [isLoaded, isSignedIn, launch.signInTicket, signIn]);
 
-  const showsAuthView = opened === 'auth' || opened === 'nativeAuth';
+  const showsAuthView = opened === 'auth' || opened === 'authPreferringEmailCode' || opened === 'nativeAuth';
   const finished = showsAuthView
     ? authView.isAuthFlowComplete
     : !homeLinksFor(Boolean(isSignedIn)).some(link => link.opens === opened);
@@ -219,6 +219,14 @@ function RoutedHost({ launch, clientTokenKeptAtLaunch }: RoutedHostProps): React
         <AuthView
           mode={launch.authMode}
           isDismissible={false}
+        />
+      );
+    case 'authPreferringEmailCode':
+      return (
+        <AuthView
+          mode={launch.authMode}
+          isDismissible={false}
+          preferredEmailStrategy='email_code'
         />
       );
     case 'nativeAuth':
