@@ -1,5 +1,5 @@
 import * as stylex from '@stylexjs/stylex';
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import React from 'react';
 import { describe, expect, it, vi } from 'vitest';
@@ -285,5 +285,68 @@ describe('Mosaic Otp', () => {
       await user.paste('BCDF-GHJK');
       expect(onValueChange).toHaveBeenLastCalledWith('BCDFGHJK');
     });
+  });
+
+  it('marks the group as rejected when it enters the error state, and not when it mounts in error', () => {
+    const { rerender } = render(
+      <Otp
+        length={3}
+        status='error'
+        aria-label='Code'
+      />,
+    );
+    const group = screen.getByRole('group', { name: 'Code' });
+    expect(group).not.toHaveAttribute('data-rejected');
+
+    rerender(
+      <Otp
+        length={3}
+        status='neutral'
+        aria-label='Code'
+      />,
+    );
+    rerender(
+      <Otp
+        length={3}
+        status='error'
+        aria-label='Code'
+      />,
+    );
+    expect(group).toHaveAttribute('data-rejected');
+
+    rerender(
+      <Otp
+        length={3}
+        status='neutral'
+        aria-label='Code'
+      />,
+    );
+    expect(group).not.toHaveAttribute('data-rejected');
+  });
+
+  it('dims only once a check outlasts the spin delay, so a quick check never flashes', () => {
+    vi.useFakeTimers();
+    render(
+      <Field.Root
+        disabled
+        focusableWhenDisabled
+      >
+        <Otp
+          length={3}
+          aria-label='Code'
+        />
+      </Field.Root>,
+    );
+    const ring = () => document.querySelector('.cl-otp > [aria-hidden]');
+
+    act(() => slots()[0].focus());
+    expect(screen.getByRole('group', { name: 'Code' })).toHaveAttribute('data-pending');
+    expect(ring()).toHaveAttribute('data-visible');
+
+    act(() => {
+      vi.advanceTimersByTime(200);
+    });
+    expect(ring()).not.toHaveAttribute('data-visible');
+    vi.useRealTimers();
   });
 });

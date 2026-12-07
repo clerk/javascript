@@ -111,19 +111,19 @@ inside `Otp.Root`.
 
 ### `Otp.Root`
 
-| Prop            | Type                                     | Default      | Description                                            |
-| --------------- | ---------------------------------------- | ------------ | ------------------------------------------------------ |
-| `length`        | `number`                                 | — (required) | Number of slots (characters) in the code               |
-| `value`         | `string`                                 | —            | Controlled value                                       |
-| `defaultValue`  | `string`                                 | `''`         | Initial value (uncontrolled)                           |
-| `onValueChange` | `(value: string) => void`                | —            | Called with the full value on every change             |
-| `onComplete`    | `(value: string) => void`                | —            | Called once every slot is filled                       |
-| `pattern`       | `'numeric' \| 'alpha' \| 'alphanumeric'` | `'numeric'`  | Allowed characters; others are stripped                |
-| `mask`          | `boolean`                                | `false`      | Render slots as password inputs                        |
-| `name`          | `string`                                 | —            | Submit the value via a hidden input under this name    |
-| `disabled`      | `boolean`                                | `false`      | Disable every slot and the hidden input                |
-| `required`      | `boolean`                                | `false`      | Require every slot to be filled before submitting      |
-| `id`            | `string`                                 | generated    | Applied to the first slot so a `<label>` can target it |
+| Prop            | Type                                     | Default      | Description                                                      |
+| --------------- | ---------------------------------------- | ------------ | ---------------------------------------------------------------- |
+| `length`        | `number`                                 | — (required) | Number of slots (characters) in the code                         |
+| `value`         | `string`                                 | —            | Controlled value                                                 |
+| `defaultValue`  | `string`                                 | `''`         | Initial value (uncontrolled)                                     |
+| `onValueChange` | `(value: string) => void`                | —            | Called with the full value on every change                       |
+| `onComplete`    | `(value: string) => void`                | —            | Called when every slot fills, and on any later change while full |
+| `pattern`       | `'numeric' \| 'alpha' \| 'alphanumeric'` | `'numeric'`  | Allowed characters; others are stripped                          |
+| `mask`          | `boolean`                                | `false`      | Render slots as password inputs                                  |
+| `name`          | `string`                                 | —            | Submit the value via a hidden input under this name              |
+| `disabled`      | `boolean`                                | `false`      | Disable every slot and the hidden input                          |
+| `required`      | `boolean`                                | `false`      | Require every slot to be filled before submitting                |
+| `id`            | `string`                                 | generated    | Applied to the first slot so a `<label>` can target it           |
 
 ### `Otp.Input`
 
