@@ -1,10 +1,9 @@
 'use client';
 
 import { Button } from '@clerk/mosaic/components/button';
-import { SignUp } from '@clerk/mosaic/features/sign-up';
+import { SignUp, type SignUpProps } from '@clerk/mosaic/features/sign-up';
 import { MosaicProvider } from '@clerk/mosaic/mosaic-provider';
 import type { RoutingOptions } from '@clerk/mosaic/routing/router-adapter';
-import type { RoutingMode } from '@clerk/mosaic/routing/use-mosaic-location';
 import { useAuth, useClerk, useSignUp } from '@clerk/nextjs';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
@@ -17,10 +16,12 @@ import { nextRouterAdapter } from '@/lib/mosaic-next-router-adapter';
 import { LivePageHeader } from '../../../../live-page-header';
 
 const pagePath = '/live/authentication/sign-up';
-const modes: RoutingMode[] = ['virtual', 'path', 'hash', 'query'];
+type SignUpRouting = NonNullable<SignUpProps['routing']>;
+
+const modes: SignUpRouting[] = ['virtual', 'path', 'hash'];
 const routing: RoutingOptions = { adapter: nextRouterAdapter };
 
-function toMode(value: string | null): RoutingMode {
+function toMode(value: string | null): SignUpRouting {
   return modes.find(mode => mode === value) ?? 'virtual';
 }
 
@@ -36,8 +37,8 @@ export default function SignUpLivePage() {
       <div className='mx-auto flex w-full max-w-3xl flex-col gap-6 p-3 sm:p-8'>
         <div className='flex flex-col gap-4'>
           <LivePageHeader title='Sign up'>
-            The connected sign-up flow. Pick where it keeps the open step: in memory, in the pathname, in the hash, or
-            in the query string. Signing up creates a real user in the application, so sign out first.
+            The connected sign-up flow. Pick where it keeps the open step: in memory, in the pathname or in the hash.
+            Signing up creates a real user in the application, so sign out first.
           </LivePageHeader>
           <div className='flex flex-col gap-2'>
             <nav
