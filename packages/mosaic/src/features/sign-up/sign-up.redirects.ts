@@ -4,7 +4,12 @@ import type { DisplayConfigResource, LoadedClerk, SignUpProps as ClerkSignUpProp
 
 export type SignUpRedirectProps = Pick<
   ClerkSignUpProps,
-  'forceRedirectUrl' | 'fallbackRedirectUrl' | 'signInForceRedirectUrl' | 'signInFallbackRedirectUrl' | 'signInUrl'
+  | 'forceRedirectUrl'
+  | 'fallbackRedirectUrl'
+  | 'signInForceRedirectUrl'
+  | 'signInFallbackRedirectUrl'
+  | 'signInUrl'
+  | 'waitlistUrl'
 >;
 
 export interface SignUpRedirects {
@@ -28,6 +33,7 @@ export function signUpRedirects(
     signInForceRedirectUrl,
     signInFallbackRedirectUrl,
     signInUrl,
+    waitlistUrl,
   }: SignUpRedirectProps,
   query: URLSearchParams,
   displayConfig: DisplayConfigResource,
@@ -49,7 +55,7 @@ export function signUpRedirects(
     query,
   );
   const links = buildSignUpUrls({
-    props: { signInUrl },
+    props: { signInUrl, waitlistUrl },
     options: {
       signInUrl: clerk.__internal_getOption('signInUrl'),
       signUpUrl: clerk.__internal_getOption('signUpUrl'),

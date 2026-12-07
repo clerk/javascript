@@ -61,6 +61,7 @@ export interface SignUpModelOptions extends SignUpRedirectProps {
   query: SignUpArrivalQuery;
   unsafeMetadata?: SignUpUnsafeMetadata;
   showOptionalFields?: boolean;
+  oidcPrompt?: string;
   ticket: string | undefined;
   clearTicket: () => void;
 }
@@ -222,6 +223,7 @@ export function useSignUpModel({
   query,
   unsafeMetadata,
   showOptionalFields = false,
+  oidcPrompt,
   ticket,
   clearTicket,
   ...redirectProps
@@ -308,6 +310,7 @@ export function useSignUpModel({
       removeQueryParams(['__clerk_ticket', '__clerk_invitation_token']);
     },
     unsafeMetadata,
+    oidcPrompt,
     next,
     nextAfterReturn,
     urls,

@@ -1127,6 +1127,34 @@ describe('SignUp', () => {
       expect(decodeURIComponent(to)).toContain(`redirect_url=${window.location.origin}/dashboard`);
       expect(decodeURIComponent(to)).toContain('email_address=jane@example.com');
     });
+
+    it("goes to the waitlistUrl it was given over the app option, keeping the page's query", async () => {
+      visitWithQuery('?redirect_url=%2Fdashboard&email_address=jane%40example.com');
+      const { user, navigate } = await renderSignUp(
+        {
+          environment: environment({
+            user_settings: {
+              sign_up: {
+                allowlist_only: false,
+                progressive: true,
+                captcha_enabled: false,
+                mode: 'waitlist',
+                legal_consent_enabled: false,
+              },
+            },
+          }),
+        },
+        { waitlistUrl: '/join' },
+        { waitlistUrl: '/waitlist' },
+      );
+
+      await user.click(await screen.findByRole('button', { name: 'Join waitlist' }));
+
+      const [to] = navigate.mock.lastCall ?? [''];
+      expect(new URL(to, window.location.origin).pathname).toBe('/join');
+      expect(decodeURIComponent(to)).toContain(`redirect_url=${window.location.origin}/dashboard`);
+      expect(decodeURIComponent(to)).toContain('email_address=jane@example.com');
+    });
   });
 
   describe('seeing the application logo', () => {

@@ -118,7 +118,7 @@ export function signUpDetails(
     errorText,
   }: SignUpDetailsOptions,
 ): SignUpDetailsModel {
-  const { clerk, environment, signUp, ticket, unsafeMetadata, next, urls } = scope;
+  const { clerk, environment, signUp, ticket, unsafeMetadata, oidcPrompt, next, urls } = scope;
   const { userSettings, displayConfig } = environment;
   const { attributes } = userSettings;
   const isProgressiveSignUp = userSettings.signUp.progressive;
@@ -293,6 +293,7 @@ export function signUpDetails(
         redirectUrl: urls.afterSignUp,
         unsafeMetadata,
         legalAccepted: legalAccepted || undefined,
+        oidcPrompt,
       });
       const blocked = continueSignUp ? undefined : blockedBy(result.error);
       if (blocked) {

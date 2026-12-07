@@ -40,6 +40,7 @@ export interface SignUpModelScope {
   ticket: string | undefined;
   forgetTicket: () => void;
   unsafeMetadata: SignUpUnsafeMetadata | undefined;
+  oidcPrompt: string | undefined;
   next: (resource: SignUpFutureResource) => SignUpNextStep;
   nextAfterReturn: (resource: SignUpFutureResource) => SignUpNextStep;
   urls: SignUpUrls;

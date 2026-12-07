@@ -72,8 +72,20 @@ export async function completedSignIn(
 }
 
 export function signUpAttempt(scope: SignUpModelScope, step: SignUpNextStep): SignUpAttemptModel {
-  const { clerk, signUp, signIn, session, query, ticket, forgetTicket, unsafeMetadata, next, nextAfterReturn, urls } =
-    scope;
+  const {
+    clerk,
+    signUp,
+    signIn,
+    session,
+    query,
+    ticket,
+    forgetTicket,
+    unsafeMetadata,
+    oidcPrompt,
+    next,
+    nextAfterReturn,
+    urls,
+  } = scope;
 
   const enterpriseConnections = async (): Promise<AuthProvider[]> => {
     let listed: SignUpEnterpriseConnectionResource[] = [];
@@ -142,6 +154,7 @@ export function signUpAttempt(scope: SignUpModelScope, step: SignUpNextStep): Si
         enterpriseConnectionId: connectionId,
         redirectCallbackUrl: urls.callback('ssoCallback'),
         redirectUrl: urls.afterSignUp,
+        oidcPrompt,
       });
       const needsConnection =
         result.error !== null &&

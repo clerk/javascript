@@ -45,6 +45,11 @@ export interface SignUpProps extends SignUpRedirectProps {
    * @default false
    */
   showOptionalFields?: boolean;
+  /**
+   * Sent as the OIDC `prompt` parameter when the sign-up redirects to a social provider or an enterprise connection,
+   * such as `select_account` to let the user pick another account.
+   */
+  oidcPrompt?: string;
 }
 
 type SignUpRouter = RouterScope<typeof signUpRoutes>;
@@ -82,6 +87,7 @@ function SignUpContent({
   initialValues,
   unsafeMetadata,
   showOptionalFields,
+  oidcPrompt,
   ...redirectProps
 }: Omit<SignUpProps, 'routing' | 'path'> & { router: SignUpRouter }): ReactElement {
   const [query] = useState(() => signUpArrivalQuery(new URLSearchParams(readWindowUrl()?.search)));
@@ -92,6 +98,7 @@ function SignUpContent({
     query,
     unsafeMetadata,
     showOptionalFields,
+    oidcPrompt,
     ticket,
     clearTicket: () => setTicket(undefined),
   });

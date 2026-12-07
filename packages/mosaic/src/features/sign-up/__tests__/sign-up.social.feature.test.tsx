@@ -180,6 +180,20 @@ describe('starting with a social provider', () => {
     expect(JSON.parse(fapi.signUp.creations[0].get('unsafe_metadata') ?? '{}')).toEqual({ plan: 'pro' });
   });
 
+  it('sends the oidcPrompt it was given with the Google sign-up', async () => {
+    const { fapi } = await startWithGoogle(
+      {},
+      undefined,
+      /Google/,
+      <SignUp
+        {...PATH_ROUTING}
+        oidcPrompt='select_account'
+      />,
+    );
+
+    expect(fapi.signUp.creations.at(-1)?.get('oidc_prompt')).toBe('select_account');
+  });
+
   it('starts a new sign-up from start even when an earlier one is still on the client', async () => {
     const fapi = serveFapi({ environment: socialEnvironment() });
     const { clerk } = await renderWithClerk(
