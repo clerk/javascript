@@ -1,10 +1,10 @@
 import { screen, waitFor } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
 import { deferred } from '../../../__tests__/async';
 import { holdRequests, serveFapi } from '../../../__tests__/feature/fake-fapi';
 import { renderWithClerk } from '../../../__tests__/feature/render';
+import { click, query } from '../../../__tests__/testing';
 import type { SignUpButtonProps } from '../sign-up-button';
 import { SignUpButton } from '../sign-up-button';
 
@@ -12,7 +12,7 @@ function renderButton(props: SignUpButtonProps = {}) {
   return renderWithClerk(<SignUpButton {...props} />);
 }
 
-const button = () => screen.findByRole('button', { name: 'Sign up' });
+const button = () => query.button.wait('Sign up');
 
 describe('SignUpButton', () => {
   it('renders its fallback while Clerk is still loading', async () => {
@@ -41,7 +41,7 @@ describe('SignUpButton', () => {
     const redirectToSignUp = vi.spyOn(clerk, 'redirectToSignUp').mockResolvedValue(undefined);
     const openSignUp = vi.spyOn(clerk, 'openSignUp').mockImplementation(() => {});
 
-    await userEvent.setup().click(await button());
+    await click(await button());
 
     expect(redirectToSignUp).toHaveBeenCalledExactlyOnceWith({
       signUpForceRedirectUrl: '/after-sign-up',
@@ -63,7 +63,7 @@ describe('SignUpButton', () => {
     const openSignUp = vi.spyOn(clerk, 'openSignUp').mockImplementation(() => {});
     const redirectToSignUp = vi.spyOn(clerk, 'redirectToSignUp').mockResolvedValue(undefined);
 
-    await userEvent.setup().click(await button());
+    await click(await button());
 
     expect(openSignUp).toHaveBeenCalledExactlyOnceWith(
       expect.objectContaining({ forceRedirectUrl: '/after-sign-up', unsafeMetadata: { plan: 'pro' } }),
@@ -76,13 +76,12 @@ describe('SignUpButton', () => {
     const { clerk } = await renderButton();
     const redirect = deferred<unknown>();
     const redirectToSignUp = vi.spyOn(clerk, 'redirectToSignUp').mockReturnValue(redirect.promise);
-    const user = userEvent.setup();
     const trigger = await button();
 
-    await user.click(trigger);
+    await click(trigger);
     await waitFor(() => expect(trigger).toBeDisabled());
     expect(trigger).toHaveAttribute('data-disabled');
-    await user.click(trigger);
+    await click(trigger);
     expect(redirectToSignUp).toHaveBeenCalledTimes(1);
 
     redirect.resolve(undefined);
@@ -115,7 +114,7 @@ describe('SignUpButton', () => {
     expect(trigger).toHaveAccessibleName('Create an account');
     expect(trigger).toHaveAttribute('role', 'button');
     expect(trigger).toHaveClass('mine');
-    await userEvent.setup().click(trigger);
+    await click(trigger);
 
     expect(onClick).toHaveBeenCalledTimes(1);
     expect(redirectToSignUp).toHaveBeenCalledTimes(1);

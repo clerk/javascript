@@ -1,5 +1,4 @@
 import { act, screen, waitFor, within } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
 
@@ -14,6 +13,7 @@ import {
   fapiUser,
 } from '../../../__tests__/feature/fapi';
 import { renderWithClerk } from '../../../__tests__/feature/render';
+import { click, query, type } from '../../../__tests__/testing';
 import { useModal } from '../../../modals/use-modal';
 import { Profile } from '../profile';
 import { profileModal } from '../profile.modal';
@@ -26,7 +26,7 @@ function OpenProfile({ page }: { page: string }) {
 }
 
 function tabNames() {
-  return screen.getAllByRole('tab').map(tab => tab.textContent);
+  return query.tab.all().map(tab => tab.textContent);
 }
 
 describe('Profile with an active organization', () => {
@@ -89,14 +89,13 @@ describe('Profile with an active organization', () => {
     const { navigate } = await renderWithClerk(
       <Profile organizationProfileProps={{ afterLeaveOrganizationUrl: '/organizations' }} />,
     );
-    const user = userEvent.setup();
-    await user.click(screen.getByRole('tab', { name: 'General', description: 'Organization' }));
-    const dialog = await openDialog(user, await screen.findByRole('button', { name: 'Leave organization' }), {
+    await click(screen.getByRole('tab', { name: 'General', description: 'Organization' }));
+    const dialog = await openDialog(await query.button.wait('Leave organization'), {
       role: 'alertdialog',
     });
 
-    await user.type(within(dialog).getByRole('textbox'), 'Acme');
-    await user.click(within(dialog).getByRole('button', { name: 'Leave organization' }));
+    await type('Acme', within(dialog).getByRole('textbox'));
+    await click(within(dialog).getByRole('button', { name: 'Leave organization' }));
 
     await waitFor(() => expect(fapi.memberships).toHaveLength(0));
     await waitFor(() => expect(navigate).toHaveBeenCalledWith('/organizations'));
@@ -111,7 +110,7 @@ describe('Profile with an active organization', () => {
   it('switches to an organization page from the navigation', async () => {
     serveWithOrganization();
     await renderWithClerk(<Profile />);
-    await userEvent.setup().click(screen.getByRole('tab', { name: 'Members', description: 'Organization' }));
+    await click(screen.getByRole('tab', { name: 'Members', description: 'Organization' }));
     expect(screen.getByRole('tab', { name: 'Members', description: 'Organization' })).toHaveAttribute(
       'aria-selected',
       'true',
@@ -122,10 +121,9 @@ describe('Profile with an active organization', () => {
   it('opens as a modal on the first organization page when the requested organization page is unavailable', async () => {
     serveWithOrganization({ permissions: [] });
     await renderWithClerk(<OpenProfile page='organization/members' />);
-    const user = userEvent.setup();
 
-    await user.click(screen.getByRole('button', { name: 'Open profile' }));
-    const dialog = await screen.findByRole('dialog');
+    await click(query.button('Open profile'));
+    const dialog = await query.dialog.wait();
 
     expect(await within(dialog).findByRole('tab', { name: 'General', description: 'Organization' })).toHaveAttribute(
       'aria-selected',
@@ -142,10 +140,9 @@ describe('Profile with an active organization', () => {
         }}
       />,
     );
-    const user = userEvent.setup();
 
-    await user.click(screen.getByRole('tab', { name: 'Security', description: 'Organization' }));
-    expect(screen.getByText('Organization security')).toBeVisible();
+    await click(screen.getByRole('tab', { name: 'Security', description: 'Organization' }));
+    expect(query.text('Organization security')).toBeVisible();
   });
 
   it('skips an account page whose path is an organization page id', async () => {
@@ -155,12 +152,12 @@ describe('Profile with an active organization', () => {
     );
 
     expect(tabNames()).toEqual(['Account', 'Security', 'General', 'Members']);
-    await userEvent.setup().click(screen.getByRole('tab', { name: 'General', description: 'Organization' }));
+    await click(screen.getByRole('tab', { name: 'General', description: 'Organization' }));
     expect(screen.getByRole('tab', { name: 'General', description: 'Organization' })).toHaveAttribute(
       'aria-selected',
       'true',
     );
-    expect(screen.queryByText('Imposter content')).not.toBeInTheDocument();
+    expect(query.text.maybe('Imposter content')).toBeNull();
   });
 
   it('passes the organization options to its pages', async () => {
@@ -189,7 +186,7 @@ describe('Profile with an active organization', () => {
       memberships,
     });
     const { clerk } = await renderWithClerk(<Profile />);
-    await userEvent.setup().click(screen.getByRole('tab', { name: 'Members', description: 'Organization' }));
+    await click(screen.getByRole('tab', { name: 'Members', description: 'Organization' }));
 
     await act(() => clerk.setActive({ organization: globex.id }));
     await waitFor(() => expect(tabsDescribedBy('Organization')).toEqual(['General']));
@@ -215,7 +212,7 @@ describe('Profile with an active organization', () => {
       memberships,
     });
     const { clerk } = await renderWithClerk(<Profile />);
-    await userEvent.setup().click(screen.getByRole('tab', { name: 'Members', description: 'Organization' }));
+    await click(screen.getByRole('tab', { name: 'Members', description: 'Organization' }));
 
     await act(() => clerk.setActive({ organization: globex.id }));
     await waitFor(() => expect(clerk.organization?.id).toBe(globex.id));

@@ -1,12 +1,12 @@
 import type { Web3Strategy } from '@clerk/shared/types';
 import { screen, waitFor } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
 import { deferred } from '../../../__tests__/async';
 import { holdRequests, serveFapi } from '../../../__tests__/feature/fake-fapi';
 import { fapiEnvironment } from '../../../__tests__/feature/fapi';
 import { renderWithClerk } from '../../../__tests__/feature/render';
+import { click, query } from '../../../__tests__/testing';
 import type { SignInWithMetamaskButtonProps } from '../sign-in-with-metamask-button';
 import { SignInWithMetamaskButton } from '../sign-in-with-metamask-button';
 
@@ -37,7 +37,7 @@ function tree(props: SignInWithMetamaskButtonProps = {}) {
   );
 }
 
-const button = () => screen.findByRole('button', { name: 'Sign in with MetaMask' });
+const button = () => query.button.wait('Sign in with MetaMask');
 
 describe('SignInWithMetamaskButton', () => {
   it('renders its fallback while Clerk is still loading', async () => {
@@ -66,7 +66,7 @@ describe('SignInWithMetamaskButton', () => {
     const { clerk } = await renderWithClerk(tree({ redirectUrl: '/dashboard' }));
     const authenticate = vi.spyOn(clerk, 'authenticateWithMetamask').mockResolvedValue(undefined);
 
-    await userEvent.setup().click(await button());
+    await click(await button());
 
     expect(authenticate).toHaveBeenCalledExactlyOnceWith({ redirectUrl: '/dashboard' });
   });
@@ -76,13 +76,12 @@ describe('SignInWithMetamaskButton', () => {
     const { clerk } = await renderWithClerk(tree());
     const signature = deferred<undefined>();
     const authenticate = vi.spyOn(clerk, 'authenticateWithMetamask').mockReturnValue(signature.promise);
-    const user = userEvent.setup();
     const trigger = await button();
 
-    await user.click(trigger);
+    await click(trigger);
     await waitFor(() => expect(trigger).toBeDisabled());
     expect(trigger).toHaveAttribute('data-disabled');
-    await user.click(trigger);
+    await click(trigger);
     expect(authenticate).toHaveBeenCalledTimes(1);
 
     signature.reject(new Error('User rejected the request.'));
@@ -117,7 +116,7 @@ describe('SignInWithMetamaskButton', () => {
     expect(trigger).toHaveAccessibleName('Connect wallet');
     expect(trigger).toHaveAttribute('role', 'button');
     expect(trigger).toHaveClass('mine');
-    await userEvent.setup().click(trigger);
+    await click(trigger);
 
     expect(onClick).toHaveBeenCalledTimes(1);
     expect(authenticate).toHaveBeenCalledTimes(1);

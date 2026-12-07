@@ -1,6 +1,6 @@
-import { screen, waitFor, within } from '@testing-library/react';
-import type { UserEvent } from '@testing-library/user-event';
 import { expect } from 'vitest';
+
+import { click, query, waitFor } from '../testing';
 
 export async function imageFile(name: string, { width = 200, height = 100, type = 'image/png' } = {}): Promise<File> {
   const canvas = document.createElement('canvas');
@@ -26,9 +26,9 @@ export async function animatedPngFile(name: string): Promise<File> {
   });
 }
 
-export async function saveCrop(actor: UserEvent, title: string): Promise<void> {
-  const dialog = await screen.findByRole('dialog', { name: title });
-  await waitFor(() => expect(within(dialog).getByRole('slider', { name: 'Zoom' })).toBeEnabled());
-  await actor.click(within(dialog).getByRole('button', { name: 'Save' }));
+export async function saveCrop(title: string): Promise<void> {
+  const dialog = await query.dialog.wait(title);
+  await waitFor(() => expect(query.within(dialog).slider('Zoom')).toBeEnabled());
+  await click(query.within(dialog).button('Save'));
   await waitFor(() => expect(dialog).not.toBeInTheDocument());
 }

@@ -1,5 +1,4 @@
 import { screen, waitFor } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 
 import { type FakeFapiSeed, holdRequests, serveFapi } from '../../../__tests__/feature/fake-fapi';
@@ -14,6 +13,7 @@ import {
   fapiUser,
 } from '../../../__tests__/feature/fapi';
 import { renderWithClerk } from '../../../__tests__/feature/render';
+import { click, query, type } from '../../../__tests__/testing';
 import type { OrganizationListProps } from '../organization-list';
 import { OrganizationList } from '../organization-list';
 
@@ -40,7 +40,7 @@ function signedIn({
 async function renderOrganizationList(seed: FakeFapiSeed = signedIn(), props: OrganizationListProps = {}) {
   const fapi = serveFapi(seed);
   const view = await renderWithClerk(<OrganizationList {...props} />);
-  await waitFor(() => expect(screen.queryByText('Loading organizations…')).toBeNull());
+  await waitFor(() => expect(query.text.maybe('Loading organizations…')).toBeNull());
   return { ...view, fapi };
 }
 
@@ -66,10 +66,10 @@ describe('OrganizationList', () => {
       serveFapi(signedIn());
       const view = renderWithClerk(<OrganizationList fallback={<p>Loading…</p>} />);
 
-      expect(await screen.findByText('Loading…')).toBeVisible();
+      expect(await query.text.wait('Loading…')).toBeVisible();
       await view;
-      expect(await screen.findByRole('heading', { name: 'Choose an account' })).toBeVisible();
-      expect(screen.queryByText('Loading…')).toBeNull();
+      expect(await query.heading.wait('Choose an account')).toBeVisible();
+      expect(query.text.maybe('Loading…')).toBeNull();
     });
 
     it('holds the rows in place until the first page of every list lands', async () => {
@@ -78,11 +78,11 @@ describe('OrganizationList', () => {
       await renderWithClerk(<OrganizationList />);
 
       await waitFor(() => expect(memberships.requests).toHaveLength(1));
-      expect(screen.getByRole('status')).toHaveTextContent('Loading organizations…');
-      expect(screen.queryByRole('button', { name: 'Acme' })).toBeNull();
+      expect(query.status()).toHaveTextContent('Loading organizations…');
+      expect(query.button.maybe('Acme')).toBeNull();
 
       memberships.release();
-      expect(await screen.findByRole('button', { name: 'Acme' })).toBeVisible();
+      expect(await query.button.wait('Acme')).toBeVisible();
     });
   });
 
@@ -90,21 +90,21 @@ describe('OrganizationList', () => {
     it('lists the personal account, memberships, invitations and suggestions', async () => {
       await renderOrganizationList();
 
-      expect(screen.getByRole('heading', { name: 'Choose an account' })).toBeVisible();
-      expect(screen.getByText('to continue to Acme')).toBeVisible();
-      expect(screen.getByRole('button', { name: 'Personal account' })).toBeVisible();
-      expect(screen.getByRole('button', { name: 'Acme' })).toBeVisible();
-      expect(screen.getByRole('button', { name: 'Other' })).toBeVisible();
-      expect(screen.getByRole('button', { name: 'Join' })).toHaveAccessibleDescription('Gamma');
-      expect(screen.getByRole('button', { name: 'Request to join' })).toHaveAccessibleDescription('Beta');
+      expect(query.heading('Choose an account')).toBeVisible();
+      expect(query.text('to continue to Acme')).toBeVisible();
+      expect(query.button('Personal account')).toBeVisible();
+      expect(query.button('Acme')).toBeVisible();
+      expect(query.button('Other')).toBeVisible();
+      expect(query.button('Join')).toHaveAccessibleDescription('Gamma');
+      expect(query.button('Request to join')).toHaveAccessibleDescription('Beta');
     });
 
     it('leaves the personal account out with hidePersonal', async () => {
       await renderOrganizationList(signedIn(), { hidePersonal: true });
 
-      expect(screen.getByRole('heading', { name: 'Choose an organization' })).toBeVisible();
-      expect(screen.getByRole('button', { name: 'Acme' })).toBeVisible();
-      expect(screen.queryByRole('button', { name: 'Personal account' })).toBeNull();
+      expect(query.heading('Choose an organization')).toBeVisible();
+      expect(query.button('Acme')).toBeVisible();
+      expect(query.button.maybe('Personal account')).toBeNull();
     });
 
     it('leaves the personal account out when the instance forces an organization', async () => {
@@ -112,8 +112,8 @@ describe('OrganizationList', () => {
       seed.environment = fapiEnvironment({ organization_settings: { force_organization_selection: true } });
       await renderOrganizationList(seed);
 
-      expect(screen.getByRole('heading', { name: 'Choose an organization' })).toBeVisible();
-      expect(screen.queryByRole('button', { name: 'Personal account' })).toBeNull();
+      expect(query.heading('Choose an organization')).toBeVisible();
+      expect(query.button.maybe('Personal account')).toBeNull();
     });
   });
 
@@ -122,9 +122,8 @@ describe('OrganizationList', () => {
       const { fapi, navigate } = await renderOrganizationList(signedIn(), {
         afterSelectOrganizationUrl: '/orgs/:slug',
       });
-      const user = userEvent.setup();
 
-      await user.click(screen.getByRole('button', { name: 'Other' }));
+      await click(query.button('Other'));
 
       await waitFor(() => expect(navigate).toHaveBeenCalledWith('/orgs/other'));
       expect(activeOrganizationId(fapi)).toBe('org_2');
@@ -132,9 +131,8 @@ describe('OrganizationList', () => {
 
     it('leaves the active organization for the personal account and goes to afterSelectPersonalUrl', async () => {
       const { fapi, navigate } = await renderOrganizationList(signedIn(), { afterSelectPersonalUrl: '/users/:id' });
-      const user = userEvent.setup();
 
-      await user.click(screen.getByRole('button', { name: 'Personal account' }));
+      await click(query.button('Personal account'));
 
       await waitFor(() => expect(navigate).toHaveBeenCalledWith('/users/user_1'));
       expect(activeOrganizationId(fapi)).toBeNull();
@@ -143,14 +141,13 @@ describe('OrganizationList', () => {
     it('explains an organization the user can no longer reach, and offers to create one', async () => {
       await renderOrganizationList();
       const touch = holdRequests('post', '/v1/client/sessions/:id/touch');
-      const user = userEvent.setup();
 
-      await user.click(screen.getByRole('button', { name: 'Other' }));
+      await click(query.button('Other'));
       await waitFor(() => expect(touch.requests).toHaveLength(1));
       touch.fail('organization_not_found_or_unauthorized');
 
       await waitFor(() =>
-        expect(screen.getByRole('alert')).toHaveTextContent(
+        expect(query.alert()).toHaveTextContent(
           'You are no longer a member of this organization. Please choose or create another one.',
         ),
       );
@@ -159,14 +156,13 @@ describe('OrganizationList', () => {
     it('explains an organization the user can no longer reach, without offering to create one', async () => {
       await renderOrganizationList(signedIn({ createOrganizationEnabled: false }));
       const touch = holdRequests('post', '/v1/client/sessions/:id/touch');
-      const user = userEvent.setup();
 
-      await user.click(screen.getByRole('button', { name: 'Other' }));
+      await click(query.button('Other'));
       await waitFor(() => expect(touch.requests).toHaveLength(1));
       touch.fail('organization_not_found_or_unauthorized');
 
       await waitFor(() =>
-        expect(screen.getByRole('alert')).toHaveTextContent(
+        expect(query.alert()).toHaveTextContent(
           'You are no longer a member of this organization. Please choose another one.',
         ),
       );
@@ -178,10 +174,9 @@ describe('OrganizationList', () => {
       const { fapi, navigate } = await renderOrganizationList(signedIn(), {
         afterSelectOrganizationUrl: '/orgs/:slug',
       });
-      const user = userEvent.setup();
 
-      await user.click(screen.getByRole('button', { name: 'Join' }));
-      await user.click(await enabledButton('Gamma'));
+      await click(query.button('Join'));
+      await click(await enabledButton('Gamma'));
 
       expect(fapi.invitations[0]?.status).toBe('accepted');
       await waitFor(() => expect(navigate).toHaveBeenCalledWith('/orgs/gamma'));
@@ -189,34 +184,32 @@ describe('OrganizationList', () => {
 
     it('requests to join a suggested organization, then waits on approval', async () => {
       const { fapi } = await renderOrganizationList();
-      const user = userEvent.setup();
 
-      await user.click(screen.getByRole('button', { name: 'Request to join' }));
+      await click(query.button('Request to join'));
 
-      const pending = await screen.findByRole('button', { name: 'Pending approval' });
+      const pending = await query.button.wait('Pending approval');
       await waitFor(() => expect(pending).not.toHaveAttribute('aria-busy'));
       expect(pending).toHaveAttribute('aria-disabled', 'true');
       expect(pending).toHaveFocus();
-      expect(screen.queryByRole('button', { name: 'Request to join' })).toBeNull();
+      expect(query.button.maybe('Request to join')).toBeNull();
       expect(fapi.suggestions[0]?.status).toBe('accepted');
 
-      await user.click(pending);
+      await click(pending);
       expect(fapi.suggestions[0]?.status).toBe('accepted');
     });
 
     it('stands the other rows down while one action runs, and shows why it failed', async () => {
       await renderOrganizationList();
       const accept = holdRequests('post', '/v1/me/organization_invitations/:id/accept');
-      const user = userEvent.setup();
 
-      await user.click(screen.getByRole('button', { name: 'Join' }));
+      await click(query.button('Join'));
       await waitFor(() => expect(accept.requests).toHaveLength(1));
-      expect(screen.getByRole('button', { name: 'Acme' })).toHaveAttribute('aria-disabled', 'true');
-      expect(screen.getByRole('button', { name: 'Request to join' })).toHaveAttribute('aria-disabled', 'true');
+      expect(query.button('Acme')).toHaveAttribute('aria-disabled', 'true');
+      expect(query.button('Request to join')).toHaveAttribute('aria-disabled', 'true');
 
       accept.fail('organization_invitation_not_pending');
 
-      await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('This invitation is no longer pending.'));
+      await waitFor(() => expect(query.alert()).toHaveTextContent('This invitation is no longer pending.'));
       expect(await enabledButton('Acme')).toBeVisible();
     });
   });
@@ -224,27 +217,25 @@ describe('OrganizationList', () => {
   describe('creating an organization', () => {
     it('moves to the create form within the card, and back to the list on cancel', async () => {
       await renderOrganizationList();
-      const user = userEvent.setup();
 
-      await user.click(screen.getByRole('button', { name: 'Create organization' }));
-      expect(await screen.findByRole('heading', { name: 'Create organization' })).toBeVisible();
-      await waitFor(() => expect(screen.getByRole('textbox', { name: 'Name' })).toHaveFocus());
+      await click(query.button('Create organization'));
+      expect(await query.heading.wait('Create organization')).toBeVisible();
+      await waitFor(() => expect(query.textbox('Name')).toHaveFocus());
 
-      await user.click(screen.getByRole('button', { name: 'Cancel' }));
-      expect(await screen.findByRole('heading', { name: 'Choose an account' })).toBeVisible();
-      await waitFor(() => expect(screen.getByRole('button', { name: 'Create organization' })).toHaveFocus());
+      await click(query.button('Cancel'));
+      expect(await query.heading.wait('Choose an account')).toBeVisible();
+      await waitFor(() => expect(query.button('Create organization')).toHaveFocus());
     });
 
     it('creates the organization, goes to afterCreateOrganizationUrl and lists it', async () => {
       const { fapi, navigate } = await renderOrganizationList(signedIn(), { skipInvitationScreen: true });
-      const user = userEvent.setup();
 
-      await user.click(screen.getByRole('button', { name: 'Create organization' }));
-      await user.type(await screen.findByRole('textbox', { name: 'Name' }), 'Initech');
-      await user.click(screen.getByRole('button', { name: 'Create organization' }));
+      await click(query.button('Create organization'));
+      await type('Initech', await query.textbox.wait('Name'));
+      await click(query.button('Create organization'));
 
       await waitFor(() => expect(navigate).toHaveBeenCalledWith('/dashboard'));
-      expect(await screen.findByRole('button', { name: 'Initech' })).toBeVisible();
+      expect(await query.button.wait('Initech')).toBeVisible();
       expect(activeOrganizationId(fapi)).toBe(fapi.memberships.at(-1)?.organization.id);
     });
 
@@ -253,15 +244,15 @@ describe('OrganizationList', () => {
         hidePersonal: true,
       });
 
-      expect(await screen.findByRole('heading', { name: 'Create organization' })).toBeVisible();
-      expect(screen.queryByRole('button', { name: 'Cancel' })).toBeNull();
+      expect(await query.heading.wait('Create organization')).toBeVisible();
+      expect(query.button.maybe('Cancel')).toBeNull();
     });
 
     it('offers no create button when the user cannot create organizations', async () => {
       await renderOrganizationList(signedIn({ createOrganizationEnabled: false }));
 
-      expect(screen.getByRole('button', { name: 'Acme' })).toBeVisible();
-      expect(screen.queryByRole('button', { name: 'Create organization' })).toBeNull();
+      expect(query.button('Acme')).toBeVisible();
+      expect(query.button.maybe('Create organization')).toBeNull();
     });
   });
 });

@@ -1,11 +1,11 @@
 import type { SignUpVerificationJSON } from '@clerk/shared/types';
 import { act, screen, waitFor } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { holdRequests, serveFapi, worker } from '../../../__tests__/feature/fake-fapi';
 import { fapiClient, fapiSession, fapiSignUp, fapiUser, fapiVerification } from '../../../__tests__/feature/fapi';
 import { renderWithClerk } from '../../../__tests__/feature/render';
+import { click, query, type } from '../../../__tests__/testing';
 import { SignUp } from '../sign-up';
 import {
   codeSent,
@@ -68,7 +68,7 @@ const linkOutWithPhone = () => ({
   client: { ...fapiClient(), sign_up: { ...signUpWithLink({}), phone_number: '+15555550123' } },
 });
 
-const linkSent = () => screen.findByRole('button', { name: /^Resend \(\d+\)$/ });
+const linkSent = () => query.button.wait(/^Resend \(\d+\)$/);
 
 const settle = () => new Promise(resolve => setTimeout(resolve, 100));
 
@@ -153,15 +153,15 @@ describe('SignUp', () => {
 
   describe('verifying the email by link', () => {
     it('sends one link that comes back to this page and shows where it went, on an instance that verifies email by link', async () => {
-      const { fapi, user } = await renderSignUp({ environment: byLink() });
+      const { fapi } = await renderSignUp({ environment: byLink() });
       const checks = holdChecks();
 
-      await submitStart(user);
+      await submitStart();
 
-      expect(await screen.findByRole('heading', { name: 'Verify your email' })).toBeInTheDocument();
-      expect(screen.getByText('Use the verification link sent to your email address')).toBeInTheDocument();
+      expect(await query.heading.wait('Verify your email')).toBeInTheDocument();
+      expect(query.text('Use the verification link sent to your email address')).toBeInTheDocument();
       expect(screen.getByText(EMAIL)).toBeInTheDocument();
-      expect(screen.queryByRole('textbox', { name: 'Verification code' })).toBeNull();
+      expect(query.textbox.maybe('Verification code')).toBeNull();
       expect(await linkSent()).toBeDisabled();
       expect(fapi.signUp.preparations).toEqual(['email_link']);
       const redirectUrl = new URL(fapi.signUp.emailLinkRedirectUrl ?? '');
@@ -172,39 +172,39 @@ describe('SignUp', () => {
     });
 
     it('sends a link, not a code, on an instance that verifies email by code or link', async () => {
-      const { fapi, user } = await renderSignUp({ environment: byLink(['email_code', 'email_link']) });
+      const { fapi } = await renderSignUp({ environment: byLink(['email_code', 'email_link']) });
       const checks = holdChecks();
 
-      await submitStart(user);
+      await submitStart();
 
       expect(await linkSent()).toBeDisabled();
-      expect(screen.queryByRole('textbox', { name: 'Verification code' })).toBeNull();
+      expect(query.textbox.maybe('Verification code')).toBeNull();
       expect(fapi.signUp.preparations).toEqual(['email_link']);
       await waitFor(() => expect(checks.requests).toHaveLength(1));
       checks.abandon();
     });
 
     it('keeps Edit disabled until the link is sent, and shows why when it could not be sent', async () => {
-      const { user } = await renderSignUp({ environment: byLink() });
+      await renderSignUp({ environment: byLink() });
       const hold = holdRequests('post', SEND);
 
-      await submitStart(user);
+      await submitStart();
       await waitFor(() => expect(hold.requests).toHaveLength(1));
 
-      expect(await screen.findByRole('button', { name: 'Edit email address' })).toBeDisabled();
+      expect(await query.button.wait('Edit email address')).toBeDisabled();
 
       hold.fail('form_param_invalid', 'The email link could not be sent.');
 
-      await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('The email link could not be sent.'));
-      expect(screen.getByRole('heading', { name: 'Verify your email' })).toBeInTheDocument();
-      expect(screen.getByRole('button', { name: 'Edit email address' })).toBeEnabled();
+      await waitFor(() => expect(query.alert()).toHaveTextContent('The email link could not be sent.'));
+      expect(query.heading('Verify your email')).toBeInTheDocument();
+      expect(query.button('Edit email address')).toBeEnabled();
     });
 
     it('sends a new link when it opens with a link already out, and finishes once the link is opened', async () => {
-      const { fapi, user, navigate } = await renderSignUpWithRouteProbe(linkOut());
+      const { fapi, navigate } = await renderSignUpWithRouteProbe(linkOut());
       const checks = holdChecks();
 
-      await user.click(screen.getByRole('button', { name: 'Open the verify route' }));
+      await click(query.button('Open the verify route'));
 
       expect(await linkSent()).toBeDisabled();
       await waitFor(() => expect(checks.requests).toHaveLength(1));
@@ -219,36 +219,34 @@ describe('SignUp', () => {
     });
 
     it('shows why when FAPI refuses to send another link, and offers Resend once the cooldown ends', async () => {
-      const { user } = await renderSignUpWithRouteProbe(linkOut());
+      await renderSignUpWithRouteProbe(linkOut());
       vi.useFakeTimers({ shouldAdvanceTime: true });
       try {
         const send = holdRequests('post', SEND);
 
-        await user.click(screen.getByRole('button', { name: 'Open the verify route' }));
+        await click(query.button('Open the verify route'));
         await waitFor(() => expect(send.requests).toHaveLength(1));
         send.fail('too_many_requests', 'Too many requests. Please try again later.');
 
-        await waitFor(() =>
-          expect(screen.getByRole('alert')).toHaveTextContent('Too many requests. Please try again later.'),
-        );
+        await waitFor(() => expect(query.alert()).toHaveTextContent('Too many requests. Please try again later.'));
         expect(await linkSent()).toBeDisabled();
         await act(() => vi.advanceTimersByTimeAsync(RESEND_COOLDOWN_MS));
-        expect(screen.getByRole('button', { name: 'Resend' })).toBeEnabled();
-        expect(screen.getByRole('button', { name: 'Edit email address' })).toBeEnabled();
+        expect(query.button('Resend')).toBeEnabled();
+        expect(query.button('Edit email address')).toBeEnabled();
       } finally {
         vi.useRealTimers();
       }
     });
 
     it('keeps asking until the link is opened in another browser, then signs in and leaves for the after sign-up URL', async () => {
-      const { fapi, user, navigate, clerk } = await renderSignUp(
+      const { fapi, navigate, clerk } = await renderSignUp(
         { environment: byLink() },
         {},
         { signUpFallbackRedirectUrl: '/welcome' },
       );
       const checks = holdChecks();
 
-      await submitStart(user);
+      await submitStart();
       await waitFor(() => expect(checks.requests).toHaveLength(1));
       checks.release();
       await waitFor(() => expect(dueChecks).toHaveLength(1));
@@ -264,62 +262,62 @@ describe('SignUp', () => {
     });
 
     it('asks for what is still missing when the link is opened in another browser before the sign-up is complete', async () => {
-      const { fapi, user, navigate } = await renderSignUpWithRouteProbe(linkOut(false));
+      const { fapi, navigate } = await renderSignUpWithRouteProbe(linkOut(false));
       const checks = holdChecks();
 
-      await user.click(screen.getByRole('button', { name: 'Open the verify route' }));
+      await click(query.button('Open the verify route'));
       await waitFor(() => expect(checks.requests).toHaveLength(1));
       fapi.signUp.openEmailLink('client_other');
       checks.release();
 
-      expect(await screen.findByRole('heading', { name: 'Fill in missing fields' })).toBeInTheDocument();
+      expect(await query.heading.wait('Fill in missing fields')).toBeInTheDocument();
       expect(navigate).not.toHaveBeenCalled();
     });
 
     it('moves on to the phone and sends one code when the link is opened in another browser with the phone still to verify', async () => {
-      const { fapi, user } = await renderSignUpWithRouteProbe(linkOutWithPhone());
+      const { fapi } = await renderSignUpWithRouteProbe(linkOutWithPhone());
       const checks = holdChecks();
 
-      await user.click(screen.getByRole('button', { name: 'Open the verify route' }));
+      await click(query.button('Open the verify route'));
       await waitFor(() => expect(checks.requests).toHaveLength(1));
       fapi.signUp.openEmailLink('client_other');
       checks.release();
 
-      expect(await screen.findByRole('heading', { name: 'Verify your phone' })).toBeInTheDocument();
+      expect(await query.heading.wait('Verify your phone')).toBeInTheDocument();
       expect(await codeSent()).toBeDisabled();
       await settle();
       expect(fapi.signUp.preparations).toEqual(['email_link', 'phone_code:sms']);
     });
 
     it('tells the user to go to the other tab when the link is opened in this browser, and signs nobody in here', async () => {
-      const { fapi, user, navigate, clerk } = await renderSignUp({ environment: byLink() });
+      const { fapi, navigate, clerk } = await renderSignUp({ environment: byLink() });
       const checks = holdChecks();
 
-      await submitStart(user);
+      await submitStart();
       await waitFor(() => expect(checks.requests).toHaveLength(1));
       fapi.signUp.openEmailLink();
       checks.release();
 
-      expect(await screen.findByRole('heading', { name: 'Successfully verified email' })).toBeInTheDocument();
-      expect(screen.getByText('Return to previous tab to continue')).toBeInTheDocument();
-      expect(screen.queryByRole('button', { name: /^Resend/ })).toBeNull();
+      expect(await query.heading.wait('Successfully verified email')).toBeInTheDocument();
+      expect(query.text('Return to previous tab to continue')).toBeInTheDocument();
+      expect(query.button.maybe(/^Resend/)).toBeNull();
       expect(fapi.client.sessions).toHaveLength(1);
       expect(clerk.session).toBeNull();
       expect(navigate).not.toHaveBeenCalled();
     });
 
     it('sends no phone code from the tab that waits when the link is opened in this browser with the phone still to verify', async () => {
-      const { fapi, user } = await renderSignUpWithRouteProbe(linkOutWithPhone());
+      const { fapi } = await renderSignUpWithRouteProbe(linkOutWithPhone());
       const checks = holdChecks();
       const sawPhoneScreen = watchForHeading('Verify your phone');
 
-      await user.click(screen.getByRole('button', { name: 'Open the verify route' }));
+      await click(query.button('Open the verify route'));
       await waitFor(() => expect(checks.requests).toHaveLength(1));
       fapi.signUp.openEmailLink();
       checks.release();
 
-      expect(await screen.findByRole('heading', { name: 'Successfully verified email' })).toBeInTheDocument();
-      expect(screen.getByText('Return to previous tab to continue')).toBeInTheDocument();
+      expect(await query.heading.wait('Successfully verified email')).toBeInTheDocument();
+      expect(query.text('Return to previous tab to continue')).toBeInTheDocument();
       await settle();
       expect(fapi.signUp.preparations).toEqual(['email_link']);
       expect(sawPhoneScreen()).toBe(false);
@@ -329,24 +327,23 @@ describe('SignUp', () => {
       const { fapi } = await renderSignUp({ environment: byLink() });
       vi.useFakeTimers({ shouldAdvanceTime: true });
       try {
-        const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
         const checks = holdChecks();
 
-        await submitStart(user);
+        await submitStart();
         await waitFor(() => expect(checks.requests).toHaveLength(1));
         fapi.signUp.expireEmailLink();
         checks.release();
 
-        await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent(EXPIRED));
-        expect(screen.getByRole('heading', { name: 'Verify your email' })).toBeInTheDocument();
+        await waitFor(() => expect(query.alert()).toHaveTextContent(EXPIRED));
+        expect(query.heading('Verify your email')).toBeInTheDocument();
         expect(fapi.signUp.preparations).toEqual(['email_link']);
 
         const checksAfterResend = holdChecks();
         await act(() => vi.advanceTimersByTimeAsync(RESEND_COOLDOWN_MS));
-        await user.click(screen.getByRole('button', { name: 'Resend' }));
+        await click(query.button('Resend'));
 
         expect(await linkSent()).toBeDisabled();
-        expect(screen.getByRole('alert')).not.toHaveTextContent(EXPIRED);
+        expect(query.alert()).not.toHaveTextContent(EXPIRED);
         expect(fapi.signUp.preparations).toEqual(['email_link', 'email_link']);
         await waitFor(() => expect(checksAfterResend.requests).toHaveLength(1));
         checksAfterResend.abandon();
@@ -359,9 +356,8 @@ describe('SignUp', () => {
       const { fapi, navigate } = await renderSignUp({ environment: byLink() });
       vi.useFakeTimers({ shouldAdvanceTime: true });
       try {
-        const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
         const checks = holdChecks();
-        await submitStart(user);
+        await submitStart();
         await waitFor(() => expect(checks.requests).toHaveLength(1));
         const activation = holdRequests('post', ACTIVATION);
         fapi.signUp.openEmailLink('client_other');
@@ -370,15 +366,15 @@ describe('SignUp', () => {
 
         activation.fail('form_param_invalid', ACTIVATION_ERROR);
 
-        await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent(ACTIVATION_ERROR));
+        await waitFor(() => expect(query.alert()).toHaveTextContent(ACTIVATION_ERROR));
         await act(() => vi.advanceTimersByTimeAsync(RESEND_COOLDOWN_MS));
-        expect(screen.getByRole('heading', { name: 'Verify your email' })).toBeInTheDocument();
-        expect(screen.getByRole('button', { name: 'Edit email address' })).toBeEnabled();
-        expect(screen.getByRole('button', { name: 'Resend' })).toBeEnabled();
+        expect(query.heading('Verify your email')).toBeInTheDocument();
+        expect(query.button('Edit email address')).toBeEnabled();
+        expect(query.button('Resend')).toBeEnabled();
         expect(navigate).not.toHaveBeenCalled();
 
         const resend = holdRequests('post', SEND);
-        await user.click(screen.getByRole('button', { name: 'Resend' }));
+        await click(query.button('Resend'));
         await waitFor(() => expect(resend.requests).toHaveLength(1));
         resend.release();
         expect(await linkSent()).toBeDisabled();
@@ -388,14 +384,14 @@ describe('SignUp', () => {
     });
 
     it('returns to the form with the address kept and the password cleared on Edit, and no longer follows the link', async () => {
-      const { fapi, user, navigate, clerk } = await renderSignUp({ environment: byLink() });
+      const { fapi, navigate, clerk } = await renderSignUp({ environment: byLink() });
       const checks = holdChecks();
 
-      await submitStart(user);
+      await submitStart();
       await waitFor(() => expect(checks.requests).toHaveLength(1));
-      await user.click(screen.getByRole('button', { name: 'Edit email address' }));
+      await click(query.button('Edit email address'));
 
-      expect(await screen.findByRole('heading', { name: 'Create your account' })).toBeInTheDocument();
+      expect(await query.heading.wait('Create your account')).toBeInTheDocument();
       expect(emailField()).toHaveValue(EMAIL);
       expect(passwordField()).toHaveValue('');
 
@@ -403,7 +399,7 @@ describe('SignUp', () => {
       checks.release();
       await waitFor(() => expect(clerk.client?.sessions).toHaveLength(1));
 
-      expect(screen.getByRole('heading', { name: 'Create your account' })).toBeInTheDocument();
+      expect(query.heading('Create your account')).toBeInTheDocument();
       expect(navigate).not.toHaveBeenCalled();
       expect(checks.requests).toHaveLength(1);
     });
@@ -411,20 +407,20 @@ describe('SignUp', () => {
 
   describe('leaving the link screen', () => {
     it('asks only about the new sign-up after the user edits and continues, although a check on the old one was due', async () => {
-      const { user } = await renderSignUp({ environment: byLink() });
+      await renderSignUp({ environment: byLink() });
       const checks = holdChecks();
 
-      await submitStart(user);
+      await submitStart();
       await waitFor(() => expect(checks.requests).toHaveLength(1));
       checks.release();
       await waitFor(() => expect(dueChecks).toHaveLength(1));
 
       const checksAfterLeaving = holdChecks();
-      await user.click(screen.getByRole('button', { name: 'Edit email address' }));
-      await screen.findByRole('heading', { name: 'Create your account' });
+      await click(query.button('Edit email address'));
+      await query.heading.wait('Create your account');
       runDueChecks();
-      await user.type(passwordField(), PASSWORD);
-      await user.click(continueButton());
+      await type(PASSWORD, passwordField());
+      await click(continueButton());
 
       await waitFor(() => expect(checksAfterLeaving.signUps()).toContain('sua_2'));
       expect(checksAfterLeaving.signUps()).toEqual(['sua_2']);
@@ -449,10 +445,10 @@ describe('SignUp', () => {
 
     it('signs in from a link sent after a rejected invitation, although the invitation page carried its own status', async () => {
       visitWithQuery('?__clerk_ticket=tkt_unknown&__clerk_status=sign_up');
-      const { fapi, user, unmount } = await renderSignUp({ environment: byLink() });
-      await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent(/no longer valid/));
+      const { fapi, unmount } = await renderSignUp({ environment: byLink() });
+      await waitFor(() => expect(query.alert()).toHaveTextContent(/no longer valid/));
       const checks = holdChecks();
-      await submitStart(user);
+      await submitStart();
       await waitFor(() => expect(checks.requests).toHaveLength(1));
       unmount();
       checks.abandon();
@@ -476,7 +472,7 @@ describe('SignUp', () => {
       });
 
       await waitFor(() => expect(navigate).toHaveBeenCalledWith(expect.stringContaining('/after')));
-      rerender(<SignUp />);
+      await rerender(<SignUp />);
 
       expect(clerk.session?.id).toBe(newSession.id);
       expect(navigate).toHaveBeenCalledTimes(1);
@@ -493,7 +489,7 @@ describe('SignUp', () => {
       });
 
       await waitFor(() => expect(navigate).toHaveBeenCalledWith(expect.stringContaining('/after')));
-      rerender(<SignUp />);
+      await rerender(<SignUp />);
 
       expect(clerk.session?.id).toBe(newSession.id);
       expect(navigate).toHaveBeenCalledTimes(1);
@@ -517,8 +513,8 @@ describe('SignUp', () => {
 
         activation.fail('form_param_invalid', ACTIVATION_ERROR);
 
-        expect(await screen.findByRole('heading', { name: 'This verification link is invalid' })).toBeInTheDocument();
-        expect(screen.getByText('Return to the original tab to continue.')).toBeInTheDocument();
+        expect(await query.heading.wait('This verification link is invalid')).toBeInTheDocument();
+        expect(query.text('Return to the original tab to continue.')).toBeInTheDocument();
         expect(screen.queryByText(ACTIVATION_ERROR)).toBeNull();
         expect(navigate).not.toHaveBeenCalled();
       },
@@ -528,8 +524,8 @@ describe('SignUp', () => {
       openLink('verified', 'sess_elsewhere');
       const { navigate } = await renderSignUp({ environment: byLink() });
 
-      expect(await screen.findByRole('heading', { name: 'Successfully signed up' })).toBeInTheDocument();
-      expect(screen.getByText('Return to original tab to continue')).toBeInTheDocument();
+      expect(await query.heading.wait('Successfully signed up')).toBeInTheDocument();
+      expect(query.text('Return to original tab to continue')).toBeInTheDocument();
       expect(navigate).not.toHaveBeenCalled();
       expect(returnParams()).toEqual([]);
     });
@@ -544,7 +540,7 @@ describe('SignUp', () => {
         },
       });
 
-      expect(await screen.findByRole('heading', { name: 'Fill in missing fields' })).toBeInTheDocument();
+      expect(await query.heading.wait('Fill in missing fields')).toBeInTheDocument();
       expect(navigate).not.toHaveBeenCalled();
       expect(returnParams()).toEqual([]);
     });
@@ -553,8 +549,8 @@ describe('SignUp', () => {
       openLink('verified');
       await renderSignUp({ environment: byLink() });
 
-      expect(await screen.findByRole('heading', { name: 'Successfully verified email' })).toBeInTheDocument();
-      expect(screen.getByText('Return to previous tab to continue')).toBeInTheDocument();
+      expect(await query.heading.wait('Successfully verified email')).toBeInTheDocument();
+      expect(query.text('Return to previous tab to continue')).toBeInTheDocument();
     });
 
     it.each([
@@ -568,13 +564,13 @@ describe('SignUp', () => {
       openLink(status);
       const { fapi, rerender } = await renderSignUp({ environment: byLink() });
 
-      expect(await screen.findByRole('heading', { name: title })).toBeInTheDocument();
-      expect(screen.getByText('You may close this tab')).toBeInTheDocument();
+      expect(await query.heading.wait(title)).toBeInTheDocument();
+      expect(query.text('You may close this tab')).toBeInTheDocument();
       expect(returnParams()).toEqual([]);
 
-      rerender(<SignUp />);
+      await rerender(<SignUp />);
 
-      expect(screen.getByRole('heading', { name: title })).toBeInTheDocument();
+      expect(query.heading(title)).toBeInTheDocument();
       expect(fapi.signUp.creations).toHaveLength(0);
     });
 
@@ -585,7 +581,7 @@ describe('SignUp', () => {
         client: fapiClient([signedInSession]),
       });
 
-      expect(await screen.findByRole('heading', { name: 'This verification link has expired' })).toBeInTheDocument();
+      expect(await query.heading.wait('This verification link has expired')).toBeInTheDocument();
       expect(navigate).not.toHaveBeenCalled();
     });
   });

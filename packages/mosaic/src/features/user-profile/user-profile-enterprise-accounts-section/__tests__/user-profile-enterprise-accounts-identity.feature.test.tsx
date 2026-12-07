@@ -1,11 +1,11 @@
-import { act, screen, waitFor } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import { act, waitFor } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { describe, expect, it, vi } from 'vitest';
 
 import { fapiUrl, serveFapi, worker } from '../../../../__tests__/feature/fake-fapi';
 import { fapiClient, fapiSession, fapiUser, fapiVerification } from '../../../../__tests__/feature/fapi';
 import { renderWithClerk } from '../../../../__tests__/feature/render';
+import { click, query } from '../../../../__tests__/testing';
 import { UserProfileEnterpriseAccountsSection } from '../user-profile-enterprise-accounts-section';
 import { enterpriseAccountSeed, enterpriseMember, okta } from './enterprise-accounts.fixtures';
 
@@ -47,7 +47,7 @@ describe('enterprise account identity', () => {
       throw new Error('Expected original user');
     }
     const create = vi.spyOn(original, 'createExternalAccount');
-    await userEvent.setup().click(await screen.findByRole('button', { name: 'Connect Acme Okta' }));
+    await click(await query.button.wait('Connect Acme Okta'));
     await waitFor(() => expect(received).toBe(true));
     await act(() => (change === 'switch' ? clerk.setActive({ session: 'sess_2' }) : clerk.signOut()));
     expect(clerk.user?.id).toBe(change === 'switch' ? 'user_2' : undefined);
@@ -83,12 +83,12 @@ describe('enterprise account identity', () => {
       }),
     );
     const { clerk } = await renderWithClerk(<UserProfileEnterpriseAccountsSection />);
-    expect(await screen.findByRole('button', { name: 'Connect Acme Okta' })).toBeVisible();
+    expect(await query.button.wait('Connect Acme Okta')).toBeVisible();
     await act(() => clerk.setActive({ session: 'sess_2' }));
     await waitFor(() => expect(nextReceived).toBe(true));
     expect(clerk.user?.id).toBe('user_2');
     try {
-      expect(screen.queryByRole('button', { name: 'Connect Acme Okta' })).toBeNull();
+      expect(query.button.maybe('Connect Acme Okta')).toBeNull();
     } finally {
       await act(async () => {
         nextQuery.resolve(HttpResponse.json({ response: [], client: null }));
@@ -110,7 +110,7 @@ describe('enterprise account identity', () => {
       }),
     );
     const { clerk } = await renderWithClerk(<UserProfileEnterpriseAccountsSection />);
-    const connect = await screen.findByRole('button', { name: 'Connect Acme Okta' });
+    const connect = await query.button.wait('Connect Acme Okta');
     if (!clerk.user) {
       throw new Error('Expected signed-in user');
     }
@@ -127,6 +127,6 @@ describe('enterprise account identity', () => {
     });
     expect(create).not.toHaveBeenCalled();
     expect(requests).toBe(0);
-    expect(screen.queryByRole('button', { name: 'Connect Acme Okta' })).toBeNull();
+    expect(query.button.maybe('Connect Acme Okta')).toBeNull();
   });
 });

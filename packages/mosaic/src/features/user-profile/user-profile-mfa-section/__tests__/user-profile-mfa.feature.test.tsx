@@ -1,5 +1,4 @@
 import { act, screen, waitFor, within } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -12,24 +11,24 @@ import {
   fapiUser,
 } from '../../../../__tests__/feature/fapi';
 import { renderWithClerk } from '../../../../__tests__/feature/render';
+import { clear, click, paste, query, type } from '../../../../__tests__/testing';
 import { UserProfileMfaSection } from '../user-profile-mfa-section';
 import { mfaEnvironment, phone, renderMfa } from './mfa-feature-setup';
 
 describe('User profile MFA', () => {
   it('hides when no second factor strategy is enabled', async () => {
     await renderMfa(fapiUser({ id: 'user_1' }), fapiEnvironment());
-    expect(screen.queryByText('2-step verification')).toBeNull();
+    expect(query.text.maybe('2-step verification')).toBeNull();
   });
 
   it('offers configured methods and creates one authenticator secret', async () => {
     await renderMfa();
-    const user = userEvent.setup();
-    await user.click(screen.getByRole('button', { name: 'Add verification method' }));
-    await waitFor(() => expect(screen.getByRole('button', { name: /Authenticator app/ })).toBeVisible());
-    expect(screen.getByRole('button', { name: /SMS verification/ })).toBeVisible();
-    expect(screen.queryByRole('button', { name: /Backup codes/ })).toBeNull();
-    await user.click(screen.getByRole('button', { name: /Authenticator app/ }));
-    expect(await screen.findByRole('img', { name: /QR code/i })).toBeVisible();
+    await click(query.button('Add verification method'));
+    await waitFor(() => expect(query.button(/Authenticator app/)).toBeVisible());
+    expect(query.button(/SMS verification/)).toBeVisible();
+    expect(query.button.maybe(/Backup codes/)).toBeNull();
+    await click(query.button(/Authenticator app/));
+    expect(await query.img.wait(/QR code/i)).toBeVisible();
   });
 
   it('shows enrolled methods with the default SMS phone first', async () => {
@@ -45,14 +44,14 @@ describe('User profile MFA', () => {
       reserved_for_second_factor: true,
     });
     await renderMfa(fapiUser({ id: 'user_1', phone_numbers: [first, second], two_factor_enabled: true }));
-    const rows = screen.getAllByText('SMS verification');
+    const rows = query.text.all('SMS verification');
     expect(rows).toHaveLength(2);
     expect(rows[0]?.closest('li')).toHaveTextContent('+1 (555) 555-0202');
     expect(rows[0]?.closest('li')).toHaveTextContent('Default');
     expect(rows[1]?.closest('li')).toHaveTextContent('+1 (555) 555-0101');
     expect(rows[1]?.closest('li')).not.toHaveTextContent('Default');
-    expect(screen.getByText('+1 (555) 555-0202')).toBeVisible();
-    expect(screen.getByText('Default')).toBeVisible();
+    expect(query.text('+1 (555) 555-0202')).toBeVisible();
+    expect(query.text('Default')).toBeVisible();
   });
 
   it('hides set-as-default while an authenticator is enrolled', async () => {
@@ -66,22 +65,20 @@ describe('User profile MFA', () => {
     await renderMfa(
       fapiUser({ id: 'user_1', phone_numbers: [first, second], totp_enabled: true, two_factor_enabled: true }),
     );
-    expect(screen.getByText('Authenticator app').closest('li')).toHaveTextContent('Default');
-    expect(screen.getAllByText('Default')).toHaveLength(1);
-    const user = userEvent.setup();
-    await user.click(screen.getByRole('button', { name: 'Manage SMS verification +1 (555) 555-0202' }));
-    await waitFor(() => expect(screen.getByRole('menuitem', { name: 'Remove method' })).toBeVisible());
-    expect(screen.queryByRole('menuitem', { name: 'Set as default' })).toBeNull();
+    expect(query.text('Authenticator app').closest('li')).toHaveTextContent('Default');
+    expect(query.text.all('Default')).toHaveLength(1);
+    await click(query.button('Manage SMS verification +1 (555) 555-0202'));
+    await waitFor(() => expect(query.menuitem('Remove method')).toBeVisible());
+    expect(query.menuitem.maybe('Set as default')).toBeNull();
   });
 
   it('verifies a new authenticator and shows server-issued backup codes', async () => {
     const fapi = await renderMfa();
-    const user = userEvent.setup();
-    await user.click(screen.getByRole('button', { name: 'Add verification method' }));
-    await user.click(screen.getByRole('button', { name: /Authenticator app/ }));
-    await user.type(await screen.findByRole('textbox', { name: 'Verification code' }), '123456');
-    expect(await screen.findByText('CODE0001')).toBeVisible();
-    expect(within(screen.getByRole('list', { name: 'Backup codes' })).getAllByRole('listitem')).toHaveLength(10);
+    await click(query.button('Add verification method'));
+    await click(query.button(/Authenticator app/));
+    await type('123456', await query.textbox.wait('Verification code'));
+    expect(await query.text.wait('CODE0001')).toBeVisible();
+    expect(within(query.list('Backup codes')).getAllByRole('listitem')).toHaveLength(10);
     expect(fapi.mfa.totpCreations).toBe(1);
     expect(fapi.mfa.totpAttempts).toEqual(['123456']);
     expect(fapi.mfa.backupCodeCreations).toBe(0);
@@ -89,26 +86,24 @@ describe('User profile MFA', () => {
 
   it('keeps the same authenticator secret after switching back to the method picker', async () => {
     const fapi = await renderMfa();
-    const user = userEvent.setup();
-    await user.click(screen.getByRole('button', { name: 'Add verification method' }));
-    await user.click(screen.getByRole('button', { name: /Authenticator app/ }));
-    await user.click(await screen.findByRole('button', { name: 'Can’t scan? View setup key' }));
+    await click(query.button('Add verification method'));
+    await click(query.button(/Authenticator app/));
+    await click(await query.button.wait('Can’t scan? View setup key'));
     expect(screen.getByDisplayValue('SECRET1')).toBeVisible();
-    await user.click(screen.getByRole('button', { name: 'Scan QR code instead' }));
-    expect(screen.getByRole('img', { name: /QR code/i })).toBeVisible();
-    await user.click(screen.getByRole('button', { name: 'Back' }));
-    await user.click(screen.getByRole('button', { name: /Authenticator app/ }));
-    expect(await screen.findByRole('img', { name: /QR code/i })).toBeVisible();
+    await click(query.button('Scan QR code instead'));
+    expect(query.img(/QR code/i)).toBeVisible();
+    await click(query.button('Back'));
+    await click(query.button(/Authenticator app/));
+    expect(await query.img.wait(/QR code/i)).toBeVisible();
     expect(fapi.mfa.totpCreations).toBe(1);
   });
 
   it('reserves an existing verified phone without creating another one', async () => {
     const fapi = await renderMfa();
-    const user = userEvent.setup();
-    await user.click(screen.getByRole('button', { name: 'Add verification method' }));
-    await user.click(screen.getByRole('button', { name: /SMS verification/ }));
-    await user.click(screen.getByRole('button', { name: 'Continue' }));
-    expect(await screen.findByText('CODE0001')).toBeVisible();
+    await click(query.button('Add verification method'));
+    await click(query.button(/SMS verification/));
+    await click(query.button('Continue'));
+    expect(await query.text.wait('CODE0001')).toBeVisible();
     expect(fapi.mfa.phoneCreations).toEqual([]);
     expect(fapi.mfa.phoneUpdates).toContainEqual({ id: 'phone_1', reserved: true, default: undefined });
   });
@@ -133,18 +128,15 @@ describe('User profile MFA', () => {
           : undefined,
       ),
     );
-    const user = userEvent.setup();
-    await user.click(screen.getByRole('button', { name: 'Add verification method' }));
-    await user.click(screen.getByRole('button', { name: /SMS verification/ }));
-    await user.click(screen.getByRole('button', { name: 'Continue' }));
-    await waitFor(() =>
-      expect(screen.getByText('You cannot set your last identification as second factor.')).toBeVisible(),
-    );
-    expect(screen.getByRole('combobox', { name: /Phone number/ })).toHaveAccessibleDescription(
+    await click(query.button('Add verification method'));
+    await click(query.button(/SMS verification/));
+    await click(query.button('Continue'));
+    await waitFor(() => expect(query.text('You cannot set your last identification as second factor.')).toBeVisible());
+    expect(query.combobox(/Phone number/)).toHaveAccessibleDescription(
       'Add a new phone number You cannot set your last identification as second factor.',
     );
     expect(fapi.mfa.phoneUpdates).toHaveLength(0);
-    expect(screen.getByRole('button', { name: 'Back' })).toBeVisible();
+    expect(query.button('Back')).toBeVisible();
   });
 
   it('protects the last required factor from removal', async () => {
@@ -154,8 +146,8 @@ describe('User profile MFA', () => {
       fapiUser({ id: 'user_1', totp_enabled: true, two_factor_enabled: true, backup_code_enabled: true }),
       environment,
     );
-    expect(screen.getByText('Authenticator app')).toBeVisible();
-    expect(screen.queryByRole('button', { name: 'Manage Authenticator app' })).toBeNull();
+    expect(query.text('Authenticator app')).toBeVisible();
+    expect(query.button.maybe('Manage Authenticator app')).toBeNull();
   });
 
   it('hides removal of the last configured SMS factor when TOTP is disabled', async () => {
@@ -167,21 +159,20 @@ describe('User profile MFA', () => {
       fapiUser({ id: 'user_1', phone_numbers: [reserved], totp_enabled: true, two_factor_enabled: true }),
       environment,
     );
-    expect(screen.getByText('SMS verification')).toBeVisible();
-    expect(screen.queryByText('Authenticator app')).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Manage SMS verification +1 (555) 555-0101' })).toBeNull();
+    expect(query.text('SMS verification')).toBeVisible();
+    expect(query.text.maybe('Authenticator app')).toBeNull();
+    expect(query.button.maybe('Manage SMS verification +1 (555) 555-0101')).toBeNull();
   });
 
   it('keeps backup codes visible when TOTP was the only addable method', async () => {
     const environment = mfaEnvironment();
     environment.user_settings.attributes.phone_number.used_for_second_factor = false;
     const fapi = await renderMfa(fapiUser({ id: 'user_1' }), environment);
-    const user = userEvent.setup();
-    await user.click(screen.getByRole('button', { name: 'Add verification method' }));
-    expect(screen.queryByRole('button', { name: /SMS verification/ })).toBeNull();
-    await user.click(screen.getByRole('button', { name: /Authenticator app/ }));
-    await user.type(await screen.findByRole('textbox', { name: 'Verification code' }), '123456');
-    expect(await screen.findByText('CODE0001')).toBeVisible();
+    await click(query.button('Add verification method'));
+    expect(query.button.maybe(/SMS verification/)).toBeNull();
+    await click(query.button(/Authenticator app/));
+    await type('123456', await query.textbox.wait('Verification code'));
+    expect(await query.text.wait('CODE0001')).toBeVisible();
     expect(fapi.mfa.backupCodeCreations).toBe(0);
   });
 
@@ -196,21 +187,19 @@ describe('User profile MFA', () => {
         two_factor_enabled: true,
       }),
     );
-    const user = userEvent.setup();
-    await user.click(screen.getByRole('button', { name: 'Add verification method' }));
-    await waitFor(() => expect(screen.getByRole('button', { name: /^SMS verification/ })).toBeVisible());
-    expect(screen.queryByRole('button', { name: /^Authenticator app/ })).toBeNull();
-    expect(screen.queryByRole('button', { name: /^Backup codes/ })).toBeNull();
+    await click(query.button('Add verification method'));
+    await waitFor(() => expect(query.button(/^SMS verification/)).toBeVisible());
+    expect(query.button.maybe(/^Authenticator app/)).toBeNull();
+    expect(query.button.maybe(/^Backup codes/)).toBeNull();
   });
 
   it('lists only phones that are not already used for SMS verification', async () => {
     const reserved = fapiPhoneNumber({ ...phone, reserved_for_second_factor: true, default_second_factor: true });
     const other = fapiPhoneNumber({ ...phone, id: 'phone_2', phone_number: '+15555550202' });
     await renderMfa(fapiUser({ id: 'user_1', phone_numbers: [reserved, other], two_factor_enabled: true }));
-    const user = userEvent.setup();
-    await user.click(screen.getByRole('button', { name: 'Add verification method' }));
-    await user.click(screen.getByRole('button', { name: /^SMS verification/ }));
-    await user.click(screen.getByRole('combobox', { name: /Phone number/ }));
+    await click(query.button('Add verification method'));
+    await click(query.button(/^SMS verification/));
+    await click(query.combobox(/Phone number/));
     const options = await screen.findAllByRole('option');
     expect(options.map(option => option.textContent)).toEqual(['+1 (555) 555-0202']);
   });
@@ -223,8 +212,8 @@ describe('User profile MFA', () => {
       fapiUser({ id: 'user_1', phone_numbers: [reserved], totp_enabled: true, two_factor_enabled: true }),
       environment,
     );
-    expect(screen.getByRole('button', { name: 'Manage Authenticator app' })).toBeVisible();
-    expect(screen.getByRole('button', { name: 'Manage SMS verification +1 (555) 555-0101' })).toBeVisible();
+    expect(query.button('Manage Authenticator app')).toBeVisible();
+    expect(query.button('Manage SMS verification +1 (555) 555-0101')).toBeVisible();
   });
 
   it('does not count an unverified SMS phone toward required verification', async () => {
@@ -239,9 +228,9 @@ describe('User profile MFA', () => {
       fapiUser({ id: 'user_1', phone_numbers: [unverified], totp_enabled: true, two_factor_enabled: true }),
       environment,
     );
-    expect(screen.getByText('Authenticator app')).toBeVisible();
-    expect(screen.queryByText('SMS verification')).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Manage Authenticator app' })).toBeNull();
+    expect(query.text('Authenticator app')).toBeVisible();
+    expect(query.text.maybe('SMS verification')).toBeNull();
+    expect(query.button.maybe('Manage Authenticator app')).toBeNull();
   });
 
   it('hides existing backup codes when the instance turns them off', async () => {
@@ -251,22 +240,21 @@ describe('User profile MFA', () => {
       fapiUser({ id: 'user_1', totp_enabled: true, backup_code_enabled: true, two_factor_enabled: true }),
       environment,
     );
-    expect(screen.getByText('Authenticator app')).toBeVisible();
-    expect(screen.queryByText('Backup codes')).toBeNull();
+    expect(query.text('Authenticator app')).toBeVisible();
+    expect(query.text.maybe('Backup codes')).toBeNull();
   });
 
   it('shows a localized incorrect TOTP code and allows a retry with the same secret', async () => {
     const fapi = await renderMfa();
-    const user = userEvent.setup();
-    await user.click(screen.getByRole('button', { name: 'Add verification method' }));
-    await user.click(screen.getByRole('button', { name: /Authenticator app/ }));
-    const code = await screen.findByRole('textbox', { name: 'Verification code' });
-    await user.type(code, '000000');
-    await waitFor(() => expect(screen.getByText('Incorrect code')).toBeVisible());
+    await click(query.button('Add verification method'));
+    await click(query.button(/Authenticator app/));
+    const code = await query.textbox.wait('Verification code');
+    await type('000000', code);
+    await waitFor(() => expect(query.text('Incorrect code')).toBeVisible());
     expect(fapi.mfa.totpCreations).toBe(1);
-    await user.clear(code);
-    await user.type(code, '123456');
-    expect(await screen.findByText('CODE0001')).toBeVisible();
+    await clear(code);
+    await type('123456', code);
+    expect(await query.text.wait('CODE0001')).toBeVisible();
     expect(fapi.mfa.totpCreations).toBe(1);
   });
 
@@ -279,34 +267,32 @@ describe('User profile MFA', () => {
       locale: 'es',
       messages: { errors: { form_code_incorrect: 'El código no es correcto.' } },
     });
-    const user = userEvent.setup();
-    await user.click(screen.getByRole('button', { name: 'Add verification method' }));
-    await user.click(screen.getByRole('button', { name: /Authenticator app/ }));
-    await user.type(await screen.findByRole('textbox', { name: 'Verification code' }), '000000');
-    await waitFor(() => expect(screen.getByText('El código no es correcto.')).toBeVisible());
+    await click(query.button('Add verification method'));
+    await click(query.button(/Authenticator app/));
+    await type('000000', await query.textbox.wait('Verification code'));
+    await waitFor(() => expect(query.text('El código no es correcto.')).toBeVisible());
   });
 
   it('verifies an unverified existing SMS phone before reserving it', async () => {
     const unverified = fapiPhoneNumber({ ...phone, verification: { ...phone.verification, status: 'unverified' } });
     const fapi = await renderMfa(fapiUser({ id: 'user_1', phone_numbers: [unverified] }));
-    const user = userEvent.setup();
-    await user.click(screen.getByRole('button', { name: 'Add verification method' }));
-    await user.click(screen.getByRole('button', { name: /SMS verification/ }));
+    await click(query.button('Add verification method'));
+    await click(query.button(/SMS verification/));
     const held = holdRequests('post', '/v1/me/phone_numbers/phone_1/prepare_verification');
-    await user.click(screen.getByRole('button', { name: 'Continue' }));
+    await click(query.button('Continue'));
     await waitFor(() => expect(held.requests).toHaveLength(1));
     try {
-      expect(screen.getByRole('combobox', { name: /Phone number/ })).toBeVisible();
-      expect(screen.getByRole('button', { name: 'Continue' })).toHaveAttribute('aria-busy', 'true');
-      expect(screen.queryByRole('textbox', { name: 'Verification code' })).toBeNull();
+      expect(query.combobox(/Phone number/)).toBeVisible();
+      expect(query.button('Continue')).toHaveAttribute('aria-busy', 'true');
+      expect(query.textbox.maybe('Verification code')).toBeNull();
     } finally {
       held.release();
     }
-    expect(await screen.findByRole('textbox', { name: 'Verification code' })).toBeVisible();
+    expect(await query.textbox.wait('Verification code')).toBeVisible();
     expect(fapi.mfa.phonePreparations).toEqual(['phone_1']);
     expect(fapi.mfa.phoneUpdates).toEqual([]);
-    await user.type(await screen.findByRole('textbox', { name: 'Verification code' }), VERIFICATION_CODE);
-    expect(await screen.findByText('CODE0001')).toBeVisible();
+    await type(VERIFICATION_CODE, await query.textbox.wait('Verification code'));
+    expect(await query.text.wait('CODE0001')).toBeVisible();
     expect(fapi.mfa.phoneAttempts).toEqual([{ id: 'phone_1', code: VERIFICATION_CODE }]);
     expect(fapi.mfa.phoneUpdates).toContainEqual({ id: 'phone_1', reserved: true, default: undefined });
   });
@@ -314,14 +300,13 @@ describe('User profile MFA', () => {
   it('submits the entered SMS code through the Verify form', async () => {
     const unverified = fapiPhoneNumber({ ...phone, verification: { ...phone.verification, status: 'unverified' } });
     const fapi = await renderMfa(fapiUser({ id: 'user_1', phone_numbers: [unverified] }));
-    const user = userEvent.setup();
-    await user.click(screen.getByRole('button', { name: 'Add verification method' }));
-    await user.click(screen.getByRole('button', { name: /SMS verification/ }));
-    await user.click(screen.getByRole('button', { name: 'Continue' }));
-    const code = await screen.findByRole('textbox', { name: 'Verification code' });
-    await user.type(code, '000000');
+    await click(query.button('Add verification method'));
+    await click(query.button(/SMS verification/));
+    await click(query.button('Continue'));
+    const code = await query.textbox.wait('Verification code');
+    await type('000000', code);
     await waitFor(() => expect(fapi.mfa.phoneAttempts).toHaveLength(1));
-    await user.click(screen.getByRole('button', { name: 'Verify' }));
+    await click(query.button('Verify'));
     await waitFor(() =>
       expect(fapi.mfa.phoneAttempts).toEqual([
         { id: 'phone_1', code: '000000' },
@@ -352,15 +337,14 @@ describe('User profile MFA', () => {
           : undefined;
       }),
     );
-    const user = userEvent.setup();
-    await user.click(screen.getByRole('button', { name: 'Add verification method' }));
-    await user.click(screen.getByRole('button', { name: /SMS verification/ }));
-    await user.click(screen.getByRole('button', { name: 'Continue' }));
-    await user.type(await screen.findByRole('textbox', { name: 'Verification code' }), VERIFICATION_CODE);
-    await waitFor(() => expect(screen.getByText('Reservation failed')).toBeVisible());
+    await click(query.button('Add verification method'));
+    await click(query.button(/SMS verification/));
+    await click(query.button('Continue'));
+    await type(VERIFICATION_CODE, await query.textbox.wait('Verification code'));
+    await waitFor(() => expect(query.text('Reservation failed')).toBeVisible());
     expect(fapi.mfa.phoneAttempts).toEqual([{ id: 'phone_1', code: VERIFICATION_CODE }]);
-    await user.click(screen.getByRole('button', { name: 'Verify' }));
-    await waitFor(() => expect(screen.getByText('CODE0001')).toBeVisible());
+    await click(query.button('Verify'));
+    await waitFor(() => expect(query.text('CODE0001')).toBeVisible());
     expect(reservations).toBe(2);
     expect(fapi.mfa.phoneAttempts).toHaveLength(1);
   });
@@ -368,12 +352,11 @@ describe('User profile MFA', () => {
   it('starts a resend cooldown after sending an SMS verification code', async () => {
     const unverified = fapiPhoneNumber({ ...phone, verification: { ...phone.verification, status: 'unverified' } });
     const fapi = await renderMfa(fapiUser({ id: 'user_1', phone_numbers: [unverified] }));
-    const user = userEvent.setup();
-    await user.click(screen.getByRole('button', { name: 'Add verification method' }));
-    await user.click(screen.getByRole('button', { name: /SMS verification/ }));
-    await user.click(screen.getByRole('button', { name: 'Continue' }));
-    await screen.findByRole('textbox', { name: 'Verification code' });
-    expect(screen.getByRole('button', { name: /Resend/ })).toBeDisabled();
+    await click(query.button('Add verification method'));
+    await click(query.button(/SMS verification/));
+    await click(query.button('Continue'));
+    await query.textbox.wait('Verification code');
+    expect(query.button(/Resend/)).toBeDisabled();
     expect(fapi.mfa.phonePreparations).toEqual(['phone_1']);
   });
 
@@ -381,16 +364,15 @@ describe('User profile MFA', () => {
     const unverified = fapiPhoneNumber({ ...phone, verification: { ...phone.verification, status: 'unverified' } });
     vi.useFakeTimers({ shouldAdvanceTime: true });
     await renderMfa(fapiUser({ id: 'user_1', phone_numbers: [unverified] }));
-    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
-    await user.click(screen.getByRole('button', { name: 'Add verification method' }));
-    await user.click(screen.getByRole('button', { name: /SMS verification/ }));
-    await user.click(screen.getByRole('button', { name: 'Continue' }));
-    await screen.findByRole('textbox', { name: 'Verification code' });
+    await click(query.button('Add verification method'));
+    await click(query.button(/SMS verification/));
+    await click(query.button('Continue'));
+    await query.textbox.wait('Verification code');
     try {
-      expect(screen.getByRole('button', { name: /Resend/ })).toBeDisabled();
+      expect(query.button(/Resend/)).toBeDisabled();
       vi.setSystemTime(Date.now() + 60_000);
       await act(async () => vi.advanceTimersByTimeAsync(1000));
-      expect(screen.getByRole('button', { name: /Resend/ })).toBeEnabled();
+      expect(query.button(/Resend/)).toBeEnabled();
     } finally {
       vi.useRealTimers();
     }
@@ -400,46 +382,44 @@ describe('User profile MFA', () => {
     const unverified = fapiPhoneNumber({ ...phone, verification: { ...phone.verification, status: 'unverified' } });
     vi.useFakeTimers({ shouldAdvanceTime: true });
     await renderMfa(fapiUser({ id: 'user_1', phone_numbers: [unverified] }));
-    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
-    await user.click(screen.getByRole('button', { name: 'Add verification method' }));
-    await user.click(screen.getByRole('button', { name: /SMS verification/ }));
-    await user.click(screen.getByRole('button', { name: 'Continue' }));
-    const code = await screen.findByRole('textbox', { name: 'Verification code' });
+    await click(query.button('Add verification method'));
+    await click(query.button(/SMS verification/));
+    await click(query.button('Continue'));
+    const code = await query.textbox.wait('Verification code');
     const held = holdRequests('post', '/v1/me/phone_numbers/phone_1/prepare_verification');
     try {
       for (let second = 0; second < 30; second++) {
         await act(async () => vi.advanceTimersByTimeAsync(1000));
       }
-      await waitFor(() => expect(screen.getByRole('button', { name: /Resend/ })).toBeEnabled());
-      await user.click(screen.getByRole('button', { name: /Resend/ }));
+      await waitFor(() => expect(query.button(/Resend/)).toBeEnabled());
+      await click(query.button(/Resend/));
       await waitFor(() => expect(held.requests).toHaveLength(1));
       expect(code).toHaveAttribute('aria-disabled', 'true');
       expect(code).toHaveAttribute('readonly');
-      expect(screen.getByRole('button', { name: 'Verify' })).toBeDisabled();
-      expect(screen.getByRole('button', { name: 'Back' })).toBeDisabled();
+      expect(query.button('Verify')).toBeDisabled();
+      expect(query.button('Back')).toBeDisabled();
     } finally {
       held.release();
       vi.useRealTimers();
     }
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Back' })).toBeEnabled());
+    await waitFor(() => expect(query.button('Back')).toBeEnabled());
     expect(code).not.toHaveAttribute('aria-disabled');
     expect(code).not.toHaveAttribute('readonly');
   });
 
   it('keeps a newly created phone when preparing its code fails and retries without duplication', async () => {
     const fapi = await renderMfa(fapiUser({ id: 'user_1' }));
-    const user = userEvent.setup();
-    await user.click(screen.getByRole('button', { name: 'Add verification method' }));
-    await user.click(screen.getByRole('button', { name: /SMS verification/ }));
-    await user.type(screen.getByRole('textbox', { name: 'Phone' }), '5555550303');
+    await click(query.button('Add verification method'));
+    await click(query.button(/SMS verification/));
+    await type('5555550303', query.textbox('Phone'));
     const prepare = holdRequests('post', '/v1/me/phone_numbers/phone_1/prepare_verification');
-    await user.click(screen.getByRole('button', { name: 'Send code' }));
+    await click(query.button('Send code'));
     await waitFor(() => expect(prepare.requests).toHaveLength(1));
     prepare.fail('phone_number_invalid', 'Unable to send a code.');
-    await waitFor(() => expect(screen.getByText('Unable to send a code.')).toBeVisible());
+    await waitFor(() => expect(query.text('Unable to send a code.')).toBeVisible());
     expect(fapi.mfa.phoneCreations).toHaveLength(1);
     serveFapi(fapi);
-    await user.click(screen.getByRole('button', { name: 'Send code' }));
+    await click(query.button('Send code'));
     await waitFor(() => expect(fapi.mfa.phonePreparations).toHaveLength(1));
     expect(fapi.mfa.phoneCreations).toHaveLength(1);
   });
@@ -452,27 +432,25 @@ describe('User profile MFA', () => {
       verification: { ...phone.verification, status: 'unverified' },
     });
     const fapi = await renderMfa(fapiUser({ id: 'user_1', phone_numbers: [first, second] }));
-    const user = userEvent.setup();
-    await user.click(screen.getByRole('button', { name: 'Add verification method' }));
-    await user.click(screen.getByRole('button', { name: /SMS verification/ }));
-    await user.click(screen.getByRole('button', { name: 'Continue' }));
-    await screen.findByRole('textbox', { name: 'Verification code' });
-    await user.click(screen.getByRole('button', { name: 'Back' }));
-    await user.click(screen.getByRole('combobox', { name: /Phone number/ }));
-    await user.click(screen.getAllByRole('option')[1]);
-    await user.click(screen.getByRole('button', { name: 'Continue' }));
+    await click(query.button('Add verification method'));
+    await click(query.button(/SMS verification/));
+    await click(query.button('Continue'));
+    await query.textbox.wait('Verification code');
+    await click(query.button('Back'));
+    await click(query.combobox(/Phone number/));
+    await click(query.option.all()[1]);
+    await click(query.button('Continue'));
     await waitFor(() => expect(fapi.mfa.phonePreparations).toEqual(['phone_1', 'phone_2']));
   });
 
   it('creates the entered phone instead of using the selected one', async () => {
     const fapi = await renderMfa();
-    const user = userEvent.setup();
-    await user.click(screen.getByRole('button', { name: 'Add verification method' }));
-    await user.click(screen.getByRole('button', { name: /SMS verification/ }));
-    await user.click(screen.getByRole('button', { name: 'Add a new phone number' }));
-    await user.type(await screen.findByRole('textbox', { name: 'Phone' }), '5555550303');
-    await user.click(screen.getByRole('button', { name: 'Send code' }));
-    await screen.findByRole('textbox', { name: 'Verification code' });
+    await click(query.button('Add verification method'));
+    await click(query.button(/SMS verification/));
+    await click(query.button('Add a new phone number'));
+    await type('5555550303', await query.textbox.wait('Phone'));
+    await click(query.button('Send code'));
+    await query.textbox.wait('Verification code');
     expect(fapi.mfa.phoneCreations).toHaveLength(1);
     expect(fapi.mfa.phonePreparations).not.toContain('phone_1');
   });
@@ -480,13 +458,12 @@ describe('User profile MFA', () => {
   it('enrolls the selected phone after backing out of new phone entry', async () => {
     const unverified = fapiPhoneNumber({ ...phone, verification: { ...phone.verification, status: 'unverified' } });
     const fapi = await renderMfa(fapiUser({ id: 'user_1', phone_numbers: [unverified] }));
-    const user = userEvent.setup();
-    await user.click(screen.getByRole('button', { name: 'Add verification method' }));
-    await user.click(screen.getByRole('button', { name: /SMS verification/ }));
-    await user.click(screen.getByRole('button', { name: 'Add a new phone number' }));
-    await user.type(await screen.findByRole('textbox', { name: 'Phone' }), '5555550303');
-    await user.click(screen.getByRole('button', { name: 'Back' }));
-    await user.click(screen.getByRole('button', { name: 'Continue' }));
+    await click(query.button('Add verification method'));
+    await click(query.button(/SMS verification/));
+    await click(query.button('Add a new phone number'));
+    await type('5555550303', await query.textbox.wait('Phone'));
+    await click(query.button('Back'));
+    await click(query.button('Continue'));
     await waitFor(() => expect(fapi.mfa.phonePreparations).toEqual(['phone_1']));
     expect(fapi.mfa.phoneCreations).toHaveLength(0);
   });
@@ -494,50 +471,47 @@ describe('User profile MFA', () => {
   it('clears a failed selected phone error when adding a new phone', async () => {
     const unverified = fapiPhoneNumber({ ...phone, verification: { ...phone.verification, status: 'unverified' } });
     await renderMfa(fapiUser({ id: 'user_1', phone_numbers: [unverified] }));
-    const user = userEvent.setup();
-    await user.click(screen.getByRole('button', { name: 'Add verification method' }));
-    await user.click(screen.getByRole('button', { name: /SMS verification/ }));
+    await click(query.button('Add verification method'));
+    await click(query.button(/SMS verification/));
     const prepare = holdRequests('post', '/v1/me/phone_numbers/phone_1/prepare_verification');
-    await user.click(screen.getByRole('button', { name: 'Continue' }));
+    await click(query.button('Continue'));
     await waitFor(() => expect(prepare.requests).toHaveLength(1));
     prepare.fail('phone_number_invalid', 'Unable to send a code.');
-    await waitFor(() => expect(screen.getByText('Unable to send a code.')).toBeVisible());
-    await user.click(screen.getByRole('button', { name: 'Add a new phone number' }));
-    await screen.findByRole('textbox', { name: 'Phone' });
-    expect(screen.queryByText('Unable to send a code.')).toBeNull();
+    await waitFor(() => expect(query.text('Unable to send a code.')).toBeVisible());
+    await click(query.button('Add a new phone number'));
+    await query.textbox.wait('Phone');
+    expect(query.text.maybe('Unable to send a code.')).toBeNull();
   });
 
   it('returns to the entered number after backing out of a new phone verification', async () => {
     const fapi = await renderMfa(fapiUser({ id: 'user_1' }));
-    const user = userEvent.setup();
-    await user.click(screen.getByRole('button', { name: 'Add verification method' }));
-    await user.click(screen.getByRole('button', { name: /SMS verification/ }));
-    await user.type(screen.getByRole('textbox', { name: 'Phone' }), '5555550303');
-    await user.click(screen.getByRole('button', { name: 'Send code' }));
-    await screen.findByRole('textbox', { name: 'Verification code' });
-    await user.click(screen.getByRole('button', { name: 'Back' }));
-    expect(screen.getByRole('textbox', { name: 'Phone' })).toHaveValue('(555) 555-0303');
+    await click(query.button('Add verification method'));
+    await click(query.button(/SMS verification/));
+    await type('5555550303', query.textbox('Phone'));
+    await click(query.button('Send code'));
+    await query.textbox.wait('Verification code');
+    await click(query.button('Back'));
+    expect(query.textbox('Phone')).toHaveValue('(555) 555-0303');
     expect(fapi.mfa.phoneCreations).toHaveLength(1);
   });
 
   it('creates a new resource when the entered number changes after a prepare failure', async () => {
     const fapi = await renderMfa(fapiUser({ id: 'user_1' }));
-    const user = userEvent.setup();
-    await user.click(screen.getByRole('button', { name: 'Add verification method' }));
-    await user.click(screen.getByRole('button', { name: /SMS verification/ }));
-    await user.type(screen.getByRole('textbox', { name: 'Phone' }), '5555550303');
+    await click(query.button('Add verification method'));
+    await click(query.button(/SMS verification/));
+    await type('5555550303', query.textbox('Phone'));
     const prepare = holdRequests('post', '/v1/me/phone_numbers/phone_1/prepare_verification');
-    await user.click(screen.getByRole('button', { name: 'Send code' }));
+    await click(query.button('Send code'));
     await waitFor(() => expect(prepare.requests).toHaveLength(1));
     prepare.fail('phone_number_invalid', 'Unable to send a code.');
-    await waitFor(() => expect(screen.getByText('Unable to send a code.')).toBeVisible());
+    await waitFor(() => expect(query.text('Unable to send a code.')).toBeVisible());
     serveFapi(fapi);
-    const number = screen.getByRole('textbox', { name: 'Phone' });
-    await user.clear(number);
-    await user.type(number, '5555550404');
-    await user.click(screen.getByRole('button', { name: 'Send code' }));
+    const number = query.textbox('Phone');
+    await clear(number);
+    await type('5555550404', number);
+    await click(query.button('Send code'));
     await waitFor(() => expect(fapi.mfa.phoneCreations).toHaveLength(2));
-    expect(await screen.findByRole('textbox', { name: 'Verification code' })).toBeVisible();
+    expect(await query.textbox.wait('Verification code')).toBeVisible();
     expect(fapi.mfa.phoneCreations).toEqual(['+15555550303', '+15555550404']);
   });
 
@@ -548,25 +522,24 @@ describe('User profile MFA', () => {
     'reuses the original $country phone after editing and restoring a failed SMS setup',
     async ({ input, changed, canonical }) => {
       const fapi = await renderMfa(fapiUser({ id: 'user_1' }));
-      const user = userEvent.setup();
-      await user.click(screen.getByRole('button', { name: 'Add verification method' }));
-      await user.click(screen.getByRole('button', { name: /SMS verification/ }));
-      const number = screen.getByRole('textbox', { name: 'Phone' });
-      await user.click(number);
-      await user.paste(input);
+      await click(query.button('Add verification method'));
+      await click(query.button(/SMS verification/));
+      const number = query.textbox('Phone');
+      await click(number);
+      await paste(input);
       const prepare = holdRequests('post', '/v1/me/phone_numbers/phone_1/prepare_verification');
-      await user.click(screen.getByRole('button', { name: 'Send code' }));
+      await click(query.button('Send code'));
       await waitFor(() => expect(prepare.requests).toHaveLength(1));
       prepare.fail('phone_number_invalid', 'Unable to send a code.');
-      await waitFor(() => expect(screen.getByText('Unable to send a code.')).toBeVisible());
+      await waitFor(() => expect(query.text('Unable to send a code.')).toBeVisible());
       serveFapi(fapi);
-      await user.clear(number);
-      await user.paste(changed);
-      await user.clear(number);
-      await user.click(number);
-      await user.paste(input);
-      await user.click(screen.getByRole('button', { name: 'Send code' }));
-      expect(await screen.findByRole('textbox', { name: 'Verification code' })).toBeVisible();
+      await clear(number);
+      await paste(changed);
+      await clear(number);
+      await click(number);
+      await paste(input);
+      await click(query.button('Send code'));
+      expect(await query.textbox.wait('Verification code')).toBeVisible();
       expect(fapi.mfa.phoneCreations).toEqual([canonical]);
       expect(fapi.mfa.phonePreparations).toEqual(['phone_1']);
     },
@@ -574,32 +547,31 @@ describe('User profile MFA', () => {
 
   it('reuses the original phone after two different SMS preparations fail', async () => {
     const fapi = await renderMfa(fapiUser({ id: 'user_1' }));
-    const user = userEvent.setup();
-    await user.click(screen.getByRole('button', { name: 'Add verification method' }));
-    await user.click(screen.getByRole('button', { name: /SMS verification/ }));
-    const number = screen.getByRole('textbox', { name: 'Phone' });
+    await click(query.button('Add verification method'));
+    await click(query.button(/SMS verification/));
+    const number = query.textbox('Phone');
     for (const [input, id] of [
       ['5555550303', 'phone_1'],
       ['5555550404', 'phone_2'],
     ] as const) {
-      await user.clear(number);
-      await user.type(number, input);
+      await clear(number);
+      await type(input, number);
       const prepare = holdRequests('post', `/v1/me/phone_numbers/${id}/prepare_verification`);
-      await user.click(screen.getByRole('button', { name: 'Send code' }));
+      await click(query.button('Send code'));
       await waitFor(() => expect(prepare.requests).toHaveLength(1));
       prepare.fail('phone_number_invalid', 'Unable to send a code.');
-      await waitFor(() => expect(screen.getByText('Unable to send a code.')).toBeVisible());
+      await waitFor(() => expect(query.text('Unable to send a code.')).toBeVisible());
       await waitFor(() => expect(number).not.toHaveAttribute('readonly'));
       serveFapi(fapi);
     }
-    await user.clear(number);
-    await user.type(number, '5555550303');
-    await user.click(screen.getByRole('button', { name: 'Send code' }));
-    expect(await screen.findByRole('textbox', { name: 'Verification code' })).toBeVisible();
+    await clear(number);
+    await type('5555550303', number);
+    await click(query.button('Send code'));
+    expect(await query.textbox.wait('Verification code')).toBeVisible();
     expect(fapi.mfa.phoneCreations).toEqual(['+15555550303', '+15555550404']);
     expect(fapi.mfa.phonePreparations).toEqual(['phone_1']);
-    await user.type(screen.getByRole('textbox', { name: 'Verification code' }), VERIFICATION_CODE);
-    expect(await screen.findByText('CODE0001')).toBeVisible();
+    await type(VERIFICATION_CODE, query.textbox('Verification code'));
+    expect(await query.text.wait('CODE0001')).toBeVisible();
     expect(fapi.mfa.phoneUpdates).toEqual([{ id: 'phone_1', reserved: true, default: undefined }]);
   });
 });

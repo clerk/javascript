@@ -7,7 +7,6 @@ import type {
   SignInSecondFactorJSON,
 } from '@clerk/shared/types';
 import { act, screen, waitFor, within } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
@@ -17,6 +16,7 @@ import { type FakeFapiSeed, fapiUrl, holdRequests, serveFapi, worker } from '../
 import type { FakeVerificationSeed } from '../../../__tests__/feature/fake-fapi/verification';
 import { fapiClient, fapiEmailAddress, fapiEnvironment, fapiSession, fapiUser } from '../../../__tests__/feature/fapi';
 import { renderWithClerk } from '../../../__tests__/feature/render';
+import { clear, click, paste, press, query, type } from '../../../__tests__/testing';
 import { Card } from '../../../components/card';
 import type { MosaicLocalization } from '../../../localization';
 import { MosaicProvider } from '../../../mosaic-provider';
@@ -161,22 +161,17 @@ function renderReverification(
   ).then(view => ({ ...view, fapi, action }));
 }
 
-type User = ReturnType<typeof userEvent.setup>;
-
 async function startVerification() {
-  const user = userEvent.setup();
-  await user.click(screen.getByRole('button', { name: 'Run action' }));
-  return user;
+  await click(query.button('Run action'));
 }
 
-const outcome = () => screen.getByLabelText('Outcome').textContent;
-const dismiss = (user: User) => user.click(screen.getByRole('button', { name: 'Dismiss' }));
-const passwordField = () => screen.getByLabelText('Password');
-const slots = () =>
-  within(screen.getByRole('group', { name: 'Verification code' })).getAllByRole<HTMLInputElement>('textbox');
+const outcome = () => query.labeled('Outcome').textContent;
+const dismiss = () => click(query.button('Dismiss'));
+const passwordField = () => query.labeled('Password');
+const slots = () => within(query.group('Verification code')).getAllByRole<HTMLInputElement>('textbox');
 const slotValues = () => slots().map(slot => slot.value);
-const verifying = () => screen.getByRole('progressbar', { name: 'Verifying' });
-const useAnotherMethod = (user: User) => user.click(screen.getByRole('button', { name: 'Use another method' }));
+const verifying = () => query.progressbar('Verifying');
+const useAnotherMethod = () => click(query.button('Use another method'));
 const method = (name: RegExp | string) => screen.getByRole('button', { name });
 
 function pretendToBeARealBrowser() {
@@ -222,9 +217,9 @@ function captureNavigations() {
 
 const settle = () => new Promise(resolve => setTimeout(resolve, 100));
 
-async function pasteCode(user: User, code: string) {
-  await user.click(slots()[0]);
-  await user.paste(code);
+async function pasteCode(code: string) {
+  await click(slots()[0]);
+  await paste(code);
 }
 
 async function untilResolved() {
@@ -255,10 +250,10 @@ describe('Reverification', () => {
         verificationSeed({ firstFactors: [passwordFactor], secondFactors: [totpFactor] }),
       );
 
-      const user = await startVerification();
+      await startVerification();
 
       expect(await screen.findByText(STEP.password)).toBeVisible();
-      await user.type(passwordField(), `${PASSWORD}{Enter}`);
+      await type(`${PASSWORD}\n`, passwordField());
       await untilResolved();
       expect(action).toHaveBeenCalledTimes(2);
     });
@@ -272,7 +267,7 @@ describe('Reverification', () => {
       await startVerification();
 
       expect(await screen.findByText(STEP.totp)).toBeVisible();
-      expect(screen.queryByLabelText('Password')).toBeNull();
+      expect(query.labeled.maybe('Password')).toBeNull();
     });
 
     it('starts verification at the second factor level when the hint carries no level', async () => {
@@ -292,13 +287,13 @@ describe('Reverification', () => {
       await renderReverification(guardedAction(), verificationSeed({}));
       const start = holdRequests('post', VERIFY);
 
-      const user = await startVerification();
+      await startVerification();
 
       await waitFor(() => expect(start.requests).toHaveLength(1));
       expect(screen.getByText(TITLE)).toBeVisible();
-      expect(screen.queryByLabelText('Password')).toBeNull();
+      expect(query.labeled.maybe('Password')).toBeNull();
 
-      await dismiss(user);
+      await dismiss();
 
       await waitFor(() => expect(outcome()).toBe('rejected: reverification_cancelled'));
       await untilClosed();
@@ -321,19 +316,19 @@ describe('Reverification', () => {
 
       vi.useFakeTimers({ shouldAdvanceTime: true });
       try {
-        const user = await startVerification();
+        await startVerification();
 
         // The error card stays on screen without the server's message
         expect(await screen.findByText(GENERIC_ERROR_TITLE)).toBeVisible();
-        expect(screen.getByText('Please try again.')).toBeVisible();
+        expect(query.text('Please try again.')).toBeVisible();
         expect(screen.queryByText(NO_FACTORS_TITLE)).toBeNull();
-        expect(screen.queryByText('Nope')).toBeNull();
+        expect(query.text.maybe('Nope')).toBeNull();
         await act(() => vi.advanceTimersByTimeAsync(60_000));
         expect(screen.getByText(GENERIC_ERROR_TITLE)).toBeVisible();
         expect(outcome()).toBe('');
 
         // Closing it rejects the action as cancelled
-        await user.click(screen.getByRole('button', { name: 'Close' }));
+        await click(query.button('Close'));
         await waitFor(() => expect(outcome()).toBe('rejected: reverification_cancelled'));
         await untilClosed();
         expect(screen.queryByText(GENERIC_ERROR_TITLE)).toBeNull();
@@ -347,16 +342,16 @@ describe('Reverification', () => {
 
       vi.useFakeTimers({ shouldAdvanceTime: true });
       try {
-        const user = await startVerification();
+        await startVerification();
 
         expect(await screen.findByText(NO_FACTORS_TITLE)).toBeVisible();
-        expect(screen.getByText(/No suitable authentication factor is configured/)).toBeVisible();
+        expect(query.text(/No suitable authentication factor is configured/)).toBeVisible();
         expect(screen.queryByText(GENERIC_ERROR_TITLE)).toBeNull();
         await act(() => vi.advanceTimersByTimeAsync(60_000));
         expect(screen.getByText(NO_FACTORS_TITLE)).toBeVisible();
         expect(outcome()).toBe('');
 
-        await user.click(screen.getByRole('button', { name: 'Close' }));
+        await click(query.button('Close'));
         await waitFor(() => expect(outcome()).toBe('rejected: reverification_cancelled'));
         await untilClosed();
         expect(screen.queryByText(NO_FACTORS_TITLE)).toBeNull();
@@ -378,7 +373,7 @@ describe('Reverification', () => {
         await startVerification();
 
         expect(await screen.findByText(STEP.passkey)).toBeVisible();
-        expect(screen.queryByLabelText('Password')).toBeNull();
+        expect(query.labeled.maybe('Password')).toBeNull();
       } finally {
         restore();
       }
@@ -447,11 +442,11 @@ describe('Reverification', () => {
       const restore = pretendToBeARealBrowser();
 
       try {
-        const user = await startVerification();
+        await startVerification();
         expect(await screen.findByText(STEP.passkey)).toBeVisible();
-        await useAnotherMethod(user);
-        expect(await screen.findByRole('button', { name: 'Use your authenticator app' })).toBeVisible();
-        expect(screen.getByRole('button', { name: 'Send SMS code to +1 555 0100' })).toBeVisible();
+        await useAnotherMethod();
+        expect(await query.button.wait('Use your authenticator app')).toBeVisible();
+        expect(query.button('Send SMS code to +1 555 0100')).toBeVisible();
       } finally {
         restore();
       }
@@ -461,17 +456,17 @@ describe('Reverification', () => {
   describe('password', () => {
     it('shows unrelated attempt errors globally without marking the password invalid', async () => {
       await renderReverification(guardedAction(), verificationSeed({ firstFactors: [passwordFactor] }));
-      const user = await startVerification();
+      await startVerification();
       expect(await screen.findByText(STEP.password)).toBeVisible();
       const attempt = holdRequests('post', ATTEMPT_FIRST);
 
-      await user.type(passwordField(), `${PASSWORD}{Enter}`);
+      await type(`${PASSWORD}\n`, passwordField());
       await waitFor(() => expect(attempt.requests).toHaveLength(1));
       attempt.fail('unrelated_parameter', 'This session cannot be verified.', 'session_id');
 
-      expect(await screen.findByText('This session cannot be verified.')).toBeVisible();
+      expect(await query.text.wait('This session cannot be verified.')).toBeVisible();
       expect(passwordField()).not.toHaveAttribute('aria-invalid', 'true');
-      expect(screen.getByRole('alert')).toHaveTextContent('This session cannot be verified.');
+      expect(query.alert()).toHaveTextContent('This session cannot be verified.');
     });
 
     it('recovers from a wrong password and completes the challenge', async () => {
@@ -482,26 +477,26 @@ describe('Reverification', () => {
       expect(screen.queryByText(TITLE)).toBeNull();
 
       // The password step opens when the action needs reverification
-      const user = await startVerification();
+      await startVerification();
       expect(await screen.findByText(STEP.password)).toBeVisible();
 
       // A wrong password shows an error and stays on the step
       // Pressing Enter submits the password
-      await user.type(passwordField(), 'wrong{Enter}');
-      expect(await screen.findByText(/Password is incorrect/)).toBeInTheDocument();
+      await type('wrong\n', passwordField());
+      expect(await query.text.wait(/Password is incorrect/)).toBeInTheDocument();
 
       // The typed value is kept after the error
       expect(passwordField()).toHaveValue('wrong');
 
       // Typing again clears the error
-      await user.clear(passwordField());
-      await user.type(passwordField(), PASSWORD);
-      expect(screen.queryByText(/Password is incorrect/)).toBeNull();
+      await clear(passwordField());
+      await type(PASSWORD, passwordField());
+      expect(query.text.maybe(/Password is incorrect/)).toBeNull();
 
       // The form is disabled and shows the verifying label while the attempt is in flight
       const attempt = holdRequests('post', ATTEMPT_FIRST);
       const touch = holdRequests('post', TOUCH);
-      await user.click(screen.getByRole('button', { name: 'Continue' }));
+      await click(query.button('Continue'));
       await waitFor(() => expect(attempt.requests).toHaveLength(1));
       expect(passwordField()).toHaveAttribute('aria-disabled', 'true');
       expect(passwordField()).toHaveAttribute('readonly');
@@ -526,28 +521,28 @@ describe('Reverification', () => {
 
     it('reveals and hides the password on request', async () => {
       await renderReverification(guardedAction(), verificationSeed({ firstFactors: [passwordFactor] }));
-      const user = await startVerification();
+      await startVerification();
       expect(await screen.findByText(STEP.password)).toBeVisible();
       expect(passwordField()).toHaveAttribute('type', 'password');
 
-      await user.click(screen.getByRole('button', { name: 'Show password' }));
+      await click(query.button('Show password'));
       expect(passwordField()).toHaveAttribute('type', 'text');
-      await user.click(screen.getByRole('button', { name: 'Hide password' }));
+      await click(query.button('Hide password'));
       expect(passwordField()).toHaveAttribute('type', 'password');
     });
 
     it('keeps Continue disabled until a password is typed', async () => {
       await renderReverification(guardedAction(), verificationSeed({ firstFactors: [passwordFactor] }));
-      const user = await startVerification();
+      await startVerification();
       expect(await screen.findByText(STEP.password)).toBeVisible();
       const attempt = holdRequests('post', ATTEMPT_FIRST);
 
-      expect(screen.getByRole('button', { name: 'Continue' })).toBeDisabled();
-      await user.type(passwordField(), '{Enter}');
+      expect(query.button('Continue')).toBeDisabled();
+      await type('\n', passwordField());
 
-      await user.type(passwordField(), PASSWORD);
-      expect(screen.getByRole('button', { name: 'Continue' })).toBeEnabled();
-      await user.keyboard('{Enter}');
+      await type(PASSWORD, passwordField());
+      expect(query.button('Continue')).toBeEnabled();
+      await press.Enter();
       await waitFor(() => expect(attempt.requests).toHaveLength(1));
       expect(new URLSearchParams(await attempt.requests[0]?.text()).get('password')).toBe(PASSWORD);
       attempt.release();
@@ -560,13 +555,13 @@ describe('Reverification', () => {
       const prepare = holdRequests('post', PREPARE_FIRST);
 
       // A code is sent once when the step opens
-      const user = await startVerification();
+      await startVerification();
       expect(await screen.findByText(STEP.emailCode)).toBeVisible();
       await waitFor(() => expect(prepare.requests).toHaveLength(1));
 
       // The field is usable while the code is being sent
-      await user.click(slots()[0]);
-      await user.keyboard(WRONG_CODE.slice(0, 3));
+      await click(slots()[0]);
+      await type(WRONG_CODE.slice(0, 3));
       expect(slotValues()).toEqual(['0', '0', '0', '', '', '']);
       prepare.release();
       await waitFor(() => expect(fapi.verification.firstFactorVerification?.strategy).toBe('email_code'));
@@ -575,51 +570,51 @@ describe('Reverification', () => {
       // A wrong code submits automatically on the last digit and shows the server error
       // The field is read-only and shows the verifying label while the attempt is in flight
       const attempt = holdRequests('post', ATTEMPT_FIRST);
-      await user.keyboard(WRONG_CODE.slice(3));
+      await type(WRONG_CODE.slice(3));
       await waitFor(() => expect(attempt.requests).toHaveLength(1));
       expect(slots().every(slot => slot.readOnly && slot.getAttribute('aria-disabled') === 'true')).toBe(true);
       expect(verifying()).toBeInTheDocument();
       attempt.release();
-      expect(await screen.findByText('Incorrect code')).toBeInTheDocument();
+      expect(await query.text.wait('Incorrect code')).toBeInTheDocument();
       await waitFor(() => expect(slots().every(slot => !slot.disabled)).toBe(true));
 
       // The correct code completes the challenge
-      await user.click(slots()[5]);
-      await user.keyboard('{Backspace>6/}');
+      await click(slots()[5]);
+      await type('\b\b\b\b\b\b');
       expect(slotValues()).toEqual(['', '', '', '', '', '']);
-      await pasteCode(user, CODE);
+      await pasteCode(CODE);
       await untilResolved();
     });
 
     it('resubmits the typed code with the Continue button', async () => {
       const { fapi } = await renderReverification(guardedAction(), verificationSeed({ firstFactors: [emailFactor] }));
-      const user = await startVerification();
+      await startVerification();
       expect(await screen.findByText(STEP.emailCode)).toBeVisible();
       await waitFor(() => expect(fapi.verification.firstFactorVerification?.strategy).toBe('email_code'));
-      await pasteCode(user, WRONG_CODE);
-      expect(await screen.findByText('Incorrect code')).toBeInTheDocument();
+      await pasteCode(WRONG_CODE);
+      expect(await query.text.wait('Incorrect code')).toBeInTheDocument();
       await waitFor(() => expect(slots().every(slot => !slot.disabled)).toBe(true));
 
       const attempt = holdRequests('post', ATTEMPT_FIRST);
-      await user.click(screen.getByRole('button', { name: 'Continue' }));
+      await click(query.button('Continue'));
 
       await waitFor(() => expect(attempt.requests).toHaveLength(1));
       expect(verifying()).toBeInTheDocument();
       attempt.release();
-      expect(await screen.findByText('Incorrect code')).toBeInTheDocument();
+      expect(await query.text.wait('Incorrect code')).toBeInTheDocument();
     });
 
     it('keeps Continue disabled until the code is complete', async () => {
       await renderReverification(guardedAction(), verificationSeed({ firstFactors: [emailFactor] }));
-      const user = await startVerification();
+      await startVerification();
       expect(await screen.findByText(STEP.emailCode)).toBeVisible();
       const attempt = holdRequests('post', ATTEMPT_FIRST);
 
-      await pasteCode(user, CODE.slice(0, 3));
-      expect(screen.getByRole('button', { name: 'Continue' })).toBeDisabled();
-      await user.keyboard('{Enter}');
+      await pasteCode(CODE.slice(0, 3));
+      expect(query.button('Continue')).toBeDisabled();
+      await press.Enter();
 
-      await user.keyboard(CODE.slice(3));
+      await type(CODE.slice(3));
       await waitFor(() => expect(attempt.requests).toHaveLength(1));
       expect(new URLSearchParams(await attempt.requests[0]?.text()).get('code')).toBe(CODE);
       attempt.release();
@@ -629,11 +624,11 @@ describe('Reverification', () => {
       await renderReverification(guardedAction(), verificationSeed({ firstFactors: [emailFactor] }));
       const prepare = holdRequests('post', PREPARE_FIRST);
       const attempt = holdRequests('post', ATTEMPT_FIRST);
-      const user = await startVerification();
+      await startVerification();
       await waitFor(() => expect(prepare.requests).toHaveLength(1));
 
       // A submit made while the first code is being sent is held
-      await pasteCode(user, CODE);
+      await pasteCode(CODE);
       expect(attempt.requests).toHaveLength(0);
 
       // It is sent once the code has been sent
@@ -647,14 +642,14 @@ describe('Reverification', () => {
       await renderReverification(guardedAction(), verificationSeed({ firstFactors: [emailFactor] }));
       const prepare = holdRequests('post', PREPARE_FIRST);
       const attempt = holdRequests('post', ATTEMPT_FIRST);
-      const user = await startVerification();
+      await startVerification();
       await waitFor(() => expect(prepare.requests).toHaveLength(1));
-      await pasteCode(user, CODE);
+      await pasteCode(CODE);
 
       prepare.fail();
 
       // The error is shown on the step
-      expect(await screen.findByText('form_param_invalid')).toBeInTheDocument();
+      expect(await query.text.wait('form_param_invalid')).toBeInTheDocument();
       expect(screen.getByText(STEP.emailCode)).toBeVisible();
 
       // The held submit is not sent
@@ -662,7 +657,7 @@ describe('Reverification', () => {
       attempt.release();
 
       // The user can resend immediately
-      expect(screen.getByRole('button', { name: /Resend/ })).toBeEnabled();
+      expect(query.button(/Resend/)).toBeEnabled();
     });
 
     describe('when the user leaves the step while the code is being sent', () => {
@@ -672,70 +667,70 @@ describe('Reverification', () => {
       ) {
         await renderReverification(action, verificationSeed({ firstFactors }, { environment: preferring('otp') }));
         const prepare = holdRequests('post', PREPARE_FIRST);
-        const user = await startVerification();
+        await startVerification();
         expect(await screen.findByText(STEP.emailCode)).toBeVisible();
         await waitFor(() => expect(prepare.requests).toHaveLength(1));
-        return { prepare, user };
+        return { prepare };
       }
 
-      const back = (user: User) => user.click(screen.getByRole('button', { name: 'Back' }));
+      const back = () => click(query.button('Back'));
 
       it.each(['picker', 'help'] as const)(
         'shows a failure that arrives on the %s step once the user returns',
         async step => {
-          const { prepare, user } = await startSendingCode();
-          await useAnotherMethod(user);
+          const { prepare } = await startSendingCode();
+          await useAnotherMethod();
           if (step === 'help') {
-            await user.click(await screen.findByRole('button', { name: 'Get help' }));
-            expect(await screen.findByText(/If you have trouble verifying your account/)).toBeVisible();
+            await click(await query.button.wait('Get help'));
+            expect(await query.text.wait(/If you have trouble verifying your account/)).toBeVisible();
           }
 
           prepare.fail('preparation_failed', 'Could not send your code');
           await settle();
           if (step === 'help') {
-            expect(screen.getByText(/If you have trouble verifying your account/)).toBeVisible();
-            await back(user);
+            expect(query.text(/If you have trouble verifying your account/)).toBeVisible();
+            await back();
           }
-          expect(await screen.findByRole('button', { name: 'Continue with your password' })).toBeVisible();
-          await back(user);
+          expect(await query.button.wait('Continue with your password')).toBeVisible();
+          await back();
 
           // The step shows the failure and the user can resend immediately
           expect(await screen.findByText(STEP.emailCode)).toBeVisible();
-          expect(await screen.findByText('Could not send your code')).toBeVisible();
+          expect(await query.text.wait('Could not send your code')).toBeVisible();
           expect(prepare.requests).toHaveLength(1);
           const retry = holdRequests('post', PREPARE_FIRST);
-          await user.click(screen.getByRole('button', { name: /Resend/ }));
+          await click(query.button(/Resend/));
           await waitFor(() => expect(retry.requests).toHaveLength(1));
-          expect(screen.queryByText('Could not send your code')).toBeNull();
-          expect(screen.getByRole('button', { name: /Resend \(\d+\)/ })).toBeDisabled();
+          expect(query.text.maybe('Could not send your code')).toBeNull();
+          expect(query.button(/Resend \(\d+\)/)).toBeDisabled();
           retry.release();
         },
       );
 
       it('keeps the cooldown of a code sent while the picker is open', async () => {
-        const { prepare, user } = await startSendingCode();
-        await useAnotherMethod(user);
+        const { prepare } = await startSendingCode();
+        await useAnotherMethod();
 
         prepare.release();
         await settle();
-        expect(screen.getByRole('button', { name: 'Continue with your password' })).toBeVisible();
-        await back(user);
+        expect(query.button('Continue with your password')).toBeVisible();
+        await back();
 
         expect(await screen.findByText(STEP.emailCode)).toBeVisible();
-        expect(screen.getByRole('button', { name: /Resend \(\d+\)/ })).toBeDisabled();
+        expect(query.button(/Resend \(\d+\)/)).toBeDisabled();
         expect(prepare.requests).toHaveLength(1);
       });
 
       it.each(['sent', 'not sent'] as const)(
         'holds a submit made after returning from the picker until the code is %s',
         async result => {
-          const { prepare, user } = await startSendingCode();
+          const { prepare } = await startSendingCode();
           const attempt = holdRequests('post', ATTEMPT_FIRST);
-          await useAnotherMethod(user);
-          await back(user);
+          await useAnotherMethod();
+          await back();
           expect(await screen.findByText(STEP.emailCode)).toBeVisible();
 
-          await pasteCode(user, CODE);
+          await pasteCode(CODE);
           await settle();
           expect(attempt.requests).toHaveLength(0);
 
@@ -746,9 +741,9 @@ describe('Reverification', () => {
             await untilResolved();
           } else {
             prepare.fail('preparation_failed', 'Could not send your code');
-            expect(await screen.findByText('Could not send your code')).toBeVisible();
+            expect(await query.text.wait('Could not send your code')).toBeVisible();
             expect(attempt.requests).toHaveLength(0);
-            expect(screen.getByRole('button', { name: /Resend/ })).toBeEnabled();
+            expect(query.button(/Resend/)).toBeEnabled();
             attempt.release();
           }
           expect(prepare.requests).toHaveLength(1);
@@ -756,18 +751,18 @@ describe('Reverification', () => {
       );
 
       it('drops a held submit when the user opens the picker', async () => {
-        const { prepare, user } = await startSendingCode();
+        const { prepare } = await startSendingCode();
         const attempt = holdRequests('post', ATTEMPT_FIRST);
-        await pasteCode(user, CODE);
-        await useAnotherMethod(user);
+        await pasteCode(CODE);
+        await useAnotherMethod();
 
         prepare.release();
         await settle();
-        expect(screen.getByRole('button', { name: 'Continue with your password' })).toBeVisible();
+        expect(query.button('Continue with your password')).toBeVisible();
         expect(attempt.requests).toHaveLength(0);
 
         // The typed code is still there on return
-        await back(user);
+        await back();
         expect(await screen.findByText(STEP.emailCode)).toBeVisible();
         expect(slotValues()).toEqual(CODE.split(''));
         expect(attempt.requests).toHaveLength(0);
@@ -776,28 +771,28 @@ describe('Reverification', () => {
       });
 
       it('ignores a late failure after the user picks the password', async () => {
-        const { prepare, user } = await startSendingCode();
-        await useAnotherMethod(user);
-        await user.click(await screen.findByRole('button', { name: 'Continue with your password' }));
+        const { prepare } = await startSendingCode();
+        await useAnotherMethod();
+        await click(await query.button.wait('Continue with your password'));
         expect(await screen.findByText(STEP.password)).toBeVisible();
 
         prepare.fail('preparation_failed', 'Could not send your code');
         await settle();
         expect(screen.getByText(STEP.password)).toBeVisible();
-        expect(screen.queryByText('Could not send your code')).toBeNull();
+        expect(query.text.maybe('Could not send your code')).toBeNull();
       });
 
       it('ignores a late failure after the user picks another email address', async () => {
-        const { prepare, user } = await startSendingCode([emailFactor, workEmailFactor]);
-        await useAnotherMethod(user);
+        const { prepare } = await startSendingCode([emailFactor, workEmailFactor]);
+        await useAnotherMethod();
         const second = holdRequests('post', PREPARE_FIRST);
-        await user.click(await screen.findByRole('button', { name: 'Email code to alice@work.example' }));
+        await click(await query.button.wait('Email code to alice@work.example'));
         await waitFor(() => expect(second.requests).toHaveLength(1));
 
         prepare.fail('preparation_failed', 'Could not send your code');
         await settle();
-        expect(screen.getByRole('button', { name: 'Email code to alice@work.example' })).toBeVisible();
-        expect(screen.queryByText('Could not send your code')).toBeNull();
+        expect(query.button('Email code to alice@work.example')).toBeVisible();
+        expect(query.text.maybe('Could not send your code')).toBeNull();
         expect(prepare.requests).toHaveLength(1);
         expect(second.requests).toHaveLength(1);
         second.release();
@@ -808,22 +803,22 @@ describe('Reverification', () => {
           .fn()
           .mockResolvedValueOnce(reverificationError())
           .mockResolvedValueOnce(reverificationError());
-        const { prepare, user } = await startSendingCode(undefined, action);
-        await useAnotherMethod(user);
-        await dismiss(user);
+        const { prepare } = await startSendingCode(undefined, action);
+        await useAnotherMethod();
+        await dismiss();
         await waitFor(() => expect(outcome()).toBe('rejected: reverification_cancelled'));
         await untilClosed();
 
         const next = holdRequests('post', PREPARE_FIRST);
-        await user.click(screen.getByRole('button', { name: 'Run action' }));
+        await click(query.button('Run action'));
         expect(await screen.findByText(STEP.emailCode)).toBeVisible();
         await waitFor(() => expect(next.requests).toHaveLength(1));
 
         prepare.fail('preparation_failed', 'Could not send your code');
         await settle();
         expect(screen.getByText(STEP.emailCode)).toBeVisible();
-        expect(screen.queryByText('Could not send your code')).toBeNull();
-        expect(screen.getByRole('button', { name: /Resend \(\d+\)/ })).toBeDisabled();
+        expect(query.text.maybe('Could not send your code')).toBeNull();
+        expect(query.button(/Resend \(\d+\)/)).toBeDisabled();
         expect(prepare.requests).toHaveLength(1);
         next.release();
       });
@@ -834,33 +829,33 @@ describe('Reverification', () => {
       vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] });
 
       try {
-        const user = await startVerification();
+        await startVerification();
         expect(await screen.findByText(STEP.emailCode)).toBeVisible();
         await vi.waitFor(() => expect(fapi.verification.firstFactorVerification?.strategy).toBe('email_code'));
 
         // Resend is disabled and shows the countdown while the cooldown runs
-        const resend = await screen.findByRole('button', { name: /Resend \(\d+\)/ });
+        const resend = await query.button.wait(/Resend \(\d+\)/);
         expect(resend).toBeDisabled();
 
         // Resend is enabled again after the cooldown
         vi.setSystemTime(Date.now() + 30_000);
         await act(() => vi.advanceTimersByTimeAsync(1000));
-        expect(screen.getByRole('button', { name: /Resend/ })).toBeEnabled();
-        expect(screen.getByRole('button', { name: /Resend/ }).textContent).not.toMatch(/\(\d+\)/);
+        expect(query.button(/Resend/)).toBeEnabled();
+        expect(query.button(/Resend/).textContent).not.toMatch(/\(\d+\)/);
 
         // Resending sends a new code and clears the typed value
-        await user.click(slots()[0]);
-        await user.keyboard('123');
+        await click(slots()[0]);
+        await type('123');
         expect(slotValues()).toEqual(['1', '2', '3', '', '', '']);
         const prepare = holdRequests('post', PREPARE_FIRST);
-        await user.click(screen.getByRole('button', { name: /Resend/ }));
+        await click(query.button(/Resend/));
         await vi.waitFor(() => expect(prepare.requests).toHaveLength(1));
         expect(slotValues()).toEqual(['', '', '', '', '', '']);
-        expect(screen.getByRole('button', { name: /Resend \(\d+\)/ })).toBeDisabled();
+        expect(query.button(/Resend \(\d+\)/)).toBeDisabled();
 
         // A submit made while a resend is in flight is held and sent once the resend has been sent
         const attempt = holdRequests('post', ATTEMPT_FIRST);
-        await pasteCode(user, CODE);
+        await pasteCode(CODE);
         await settle();
         expect(attempt.requests).toHaveLength(0);
         prepare.release();
@@ -877,14 +872,14 @@ describe('Reverification', () => {
     it('sends an SMS code for the first factor and completes the challenge', async () => {
       const { fapi } = await renderReverification(guardedAction(), verificationSeed({ firstFactors: [phoneFactor] }));
 
-      const user = await startVerification();
+      await startVerification();
 
       // The SMS code is sent through the first factor endpoints when the step opens
       expect(await screen.findByText(STEP.phoneCode)).toBeVisible();
       await waitFor(() => expect(fapi.verification.firstFactorVerification?.strategy).toBe('phone_code'));
 
       // The correct code completes the challenge
-      await pasteCode(user, CODE);
+      await pasteCode(CODE);
       await untilResolved();
     });
   });
@@ -897,30 +892,30 @@ describe('Reverification', () => {
       );
 
       // The first factor step opens first
-      const user = await startVerification();
+      await startVerification();
       expect(await screen.findByText(STEP.password)).toBeVisible();
-      await user.type(passwordField(), `${PASSWORD}{Enter}`);
+      await type(`${PASSWORD}\n`, passwordField());
 
       // The second factor step opens after the first factor is verified
       expect(await screen.findByText(STEP.phoneCode)).toBeVisible();
-      await waitFor(() => expect(screen.queryByLabelText('Password')).toBeNull());
+      await waitFor(() => expect(query.labeled.maybe('Password')).toBeNull());
 
       // The second factor starts with an empty field and no error
       expect(slotValues()).toEqual(['', '', '', '', '', '']);
-      expect(screen.queryByText('Incorrect code')).toBeNull();
+      expect(query.text.maybe('Incorrect code')).toBeNull();
 
       // The SMS code is sent through the second factor endpoints when the step opens
       await waitFor(() => expect(fapi.verification.secondFactorVerification?.strategy).toBe('phone_code'));
 
       // The picker lists second factors only
-      await useAnotherMethod(user);
-      expect(await screen.findByRole('button', { name: 'Use a backup code' })).toBeVisible();
-      expect(screen.queryByRole('button', { name: 'Continue with your password' })).toBeNull();
-      await user.click(screen.getByRole('button', { name: 'Back' }));
+      await useAnotherMethod();
+      expect(await query.button.wait('Use a backup code')).toBeVisible();
+      expect(query.button.maybe('Continue with your password')).toBeNull();
+      await click(query.button('Back'));
 
       // The correct code completes the challenge
       expect(await screen.findByText(STEP.phoneCode)).toBeVisible();
-      await pasteCode(user, CODE);
+      await pasteCode(CODE);
       await untilResolved();
     });
 
@@ -936,11 +931,11 @@ describe('Reverification', () => {
       const restore = pretendToBeARealBrowser();
 
       try {
-        const user = await startVerification();
+        await startVerification();
         expect(await screen.findByText(STEP.password)).toBeVisible();
-        await user.type(passwordField(), `${PASSWORD}{Enter}`);
+        await type(`${PASSWORD}\n`, passwordField());
         expect(await screen.findByText(STEP.passkey)).toBeVisible();
-        await user.click(screen.getByRole('button', { name: 'Continue' }));
+        await click(query.button('Continue'));
         await untilResolved();
         expect(action).toHaveBeenCalledTimes(2);
       } finally {
@@ -957,21 +952,21 @@ describe('Reverification', () => {
       );
 
       // The authenticator app step opens first
-      const user = await startVerification();
+      await startVerification();
       expect(await screen.findByText(STEP.totp)).toBeVisible();
 
       // The picker offers the backup code
-      await useAnotherMethod(user);
-      await user.click(await screen.findByRole('button', { name: 'Use a backup code' }));
+      await useAnotherMethod();
+      await click(await query.button.wait('Use a backup code'));
       expect(await screen.findByText(STEP.backupCode)).toBeVisible();
 
       // An invalid backup code shows the server error
-      await user.type(screen.getByLabelText('Backup code'), 'invalid{Enter}');
-      expect(await screen.findByText('Incorrect code')).toBeInTheDocument();
+      await type('invalid\n', query.labeled('Backup code'));
+      expect(await query.text.wait('Incorrect code')).toBeInTheDocument();
 
       // A valid backup code completes the challenge
-      await user.clear(screen.getByLabelText('Backup code'));
-      await user.type(screen.getByLabelText('Backup code'), `${BACKUP_CODE}{Enter}`);
+      await clear(query.labeled('Backup code'));
+      await type(`${BACKUP_CODE}\n`, query.labeled('Backup code'));
       await untilResolved();
     });
 
@@ -980,16 +975,16 @@ describe('Reverification', () => {
         guardedAction({ level: 'second_factor', afterMinutes: 10 }),
         verificationSeed({ secondFactors: [backupCodeFactor] }),
       );
-      const user = await startVerification();
+      await startVerification();
       expect(await screen.findByText(STEP.backupCode)).toBeVisible();
       const attempt = holdRequests('post', ATTEMPT_SECOND);
 
-      expect(screen.getByRole('button', { name: 'Continue' })).toBeDisabled();
-      await user.type(screen.getByLabelText('Backup code'), '{Enter}');
+      expect(query.button('Continue')).toBeDisabled();
+      await type('\n', query.labeled('Backup code'));
 
-      await user.type(screen.getByLabelText('Backup code'), BACKUP_CODE);
-      expect(screen.getByRole('button', { name: 'Continue' })).toBeEnabled();
-      await user.keyboard('{Enter}');
+      await type(BACKUP_CODE, query.labeled('Backup code'));
+      expect(query.button('Continue')).toBeEnabled();
+      await press.Enter();
       await waitFor(() => expect(attempt.requests).toHaveLength(1));
       expect(new URLSearchParams(await attempt.requests[0]?.text()).get('code')).toBe(BACKUP_CODE);
       attempt.release();
@@ -1044,21 +1039,21 @@ describe('Reverification', () => {
 
       try {
         // The passkey step opens
-        const user = await startVerification();
+        await startVerification();
         expect(await screen.findByText(STEP.passkey)).toBeVisible();
 
         // A refused credential shows a localized error banner and stays on the step
-        await user.click(screen.getByRole('button', { name: 'Continue' }));
+        await click(query.button('Continue'));
         await waitFor(() =>
-          expect(screen.getByRole('alert')).toHaveTextContent('Passkey verification was cancelled or timed out.'),
+          expect(query.alert()).toHaveTextContent('Passkey verification was cancelled or timed out.'),
         );
-        expect(screen.getByRole('alert')).not.toHaveTextContent('The operation was refused');
+        expect(query.alert()).not.toHaveTextContent('The operation was refused');
         expect(screen.getByText(STEP.passkey)).toBeVisible();
 
         // The button is disabled and shows the verifying label while the credential is being verified
-        await user.click(screen.getByRole('button', { name: 'Continue' }));
+        await click(query.button('Continue'));
         await waitFor(() => expect(verifying()).toBeInTheDocument());
-        expect(screen.getByRole('button', { name: 'Use another method' })).toBeDisabled();
+        expect(query.button('Use another method')).toBeDisabled();
 
         // A second attempt with an accepted credential completes the challenge
         await waitFor(() => expect(getCredential).toHaveBeenCalledTimes(2));
@@ -1081,17 +1076,17 @@ describe('Reverification', () => {
       const restore = pretendToBeARealBrowser();
 
       try {
-        const user = await startVerification();
+        await startVerification();
         expect(await screen.findByText(STEP.passkey)).toBeVisible();
 
-        await user.click(screen.getByRole('button', { name: 'Continue' }));
+        await click(query.button('Continue'));
         await waitFor(() => expect(getCredential).toHaveBeenCalledTimes(1));
         await settle();
 
         // The step stays open and ready for another attempt, without an error
-        expect(screen.getByRole('button', { name: 'Continue' })).toBeEnabled();
+        expect(query.button('Continue')).toBeEnabled();
         expect(screen.getByText(STEP.passkey)).toBeVisible();
-        expect(screen.getByRole('alert').textContent).toBe('');
+        expect(query.alert().textContent).toBe('');
       } finally {
         restore();
       }
@@ -1113,20 +1108,20 @@ describe('Reverification', () => {
       const restore = pretendToBeARealBrowser();
 
       try {
-        const user = await startVerification();
+        await startVerification();
         expect(await screen.findByText(STEP.passkey)).toBeVisible();
 
-        await user.click(screen.getByRole('button', { name: 'Continue' }));
+        await click(query.button('Continue'));
         await waitFor(() =>
-          expect(screen.getByRole('alert')).toHaveTextContent('Passkey verification was cancelled or timed out.'),
+          expect(query.alert()).toHaveTextContent('Passkey verification was cancelled or timed out.'),
         );
 
-        await user.click(screen.getByRole('button', { name: 'Continue' }));
+        await click(query.button('Continue'));
         await waitFor(() => expect(getCredential).toHaveBeenCalledTimes(2));
         await settle();
 
-        expect(screen.getByRole('button', { name: 'Continue' })).toBeEnabled();
-        expect(screen.getByRole('alert').textContent).toBe('');
+        expect(query.button('Continue')).toBeEnabled();
+        expect(query.alert().textContent).toBe('');
       } finally {
         restore();
       }
@@ -1137,15 +1132,15 @@ describe('Reverification', () => {
       const restore = pretendToBeARealBrowser();
 
       try {
-        const user = await startVerification();
+        await startVerification();
         expect(await screen.findByText(STEP.passkey)).toBeVisible();
-        await useAnotherMethod(user);
-        await user.click(await screen.findByRole('button', { name: otherMethod.name }));
+        await useAnotherMethod();
+        await click(await query.button.wait(otherMethod.name));
         expect(await screen.findByText(otherMethod.step)).toBeVisible();
 
         // The passkey is listed once the user is on another method
-        await useAnotherMethod(user);
-        await user.click(await screen.findByRole('button', { name: 'Use your passkey' }));
+        await useAnotherMethod();
+        await click(await query.button.wait('Use your passkey'));
         expect(await screen.findByText(STEP.passkey)).toBeVisible();
       } finally {
         restore();
@@ -1158,13 +1153,13 @@ describe('Reverification', () => {
 
       try {
         // The passkey is not the starting method
-        const user = await startVerification();
+        await startVerification();
         expect(await screen.findByText(withoutWebAuthn.step)).toBeVisible();
 
         // The passkey is not listed in the picker
-        await useAnotherMethod(user);
-        expect(await screen.findByRole('button', { name: withoutWebAuthn.alternative })).toBeVisible();
-        expect(screen.queryByRole('button', { name: 'Use your passkey' })).toBeNull();
+        await useAnotherMethod();
+        expect(await query.button.wait(withoutWebAuthn.alternative)).toBeVisible();
+        expect(query.button.maybe('Use your passkey')).toBeNull();
       } finally {
         restore();
       }
@@ -1178,28 +1173,28 @@ describe('Reverification', () => {
         guardedAction(),
         verificationSeed({ firstFactors: [passwordFactor, emailFactor, workEmailFactor, phoneFactor] }),
       );
-      const user = await startVerification();
+      await startVerification();
       expect(await screen.findByText(STEP.password)).toBeVisible();
 
       // The picker lists every method except the one currently shown
       // Each email address and phone number is its own method
-      await useAnotherMethod(user);
-      expect(await screen.findByRole('button', { name: 'Email code to alice@example.com' })).toBeVisible();
+      await useAnotherMethod();
+      expect(await query.button.wait('Email code to alice@example.com')).toBeVisible();
       expect(method('Email code to alice@work.example')).toBeVisible();
       expect(method('Send SMS code to +1 555 0100')).toBeVisible();
-      expect(screen.queryByRole('button', { name: 'Continue with your password' })).toBeNull();
+      expect(query.button.maybe('Continue with your password')).toBeNull();
 
       // Help opens from the picker and offers to email support
-      await user.click(screen.getByRole('button', { name: 'Get help' }));
-      expect(await screen.findByText(/If you have trouble verifying your account/)).toBeVisible();
-      expect(screen.getByRole('button', { name: 'Email support' })).toBeVisible();
+      await click(query.button('Get help'));
+      expect(await query.text.wait(/If you have trouble verifying your account/)).toBeVisible();
+      expect(query.button('Email support')).toBeVisible();
 
       // Back from help returns to the picker
-      await user.click(screen.getByRole('button', { name: 'Back' }));
-      expect(await screen.findByRole('button', { name: 'Email code to alice@example.com' })).toBeVisible();
+      await click(query.button('Back'));
+      expect(await query.button.wait('Email code to alice@example.com')).toBeVisible();
 
       // Back from the picker returns to the method the user came from
-      await user.click(screen.getByRole('button', { name: 'Back' }));
+      await click(query.button('Back'));
       expect(await screen.findByText(STEP.password)).toBeVisible();
 
       // Focus moves to the first field of the step the user switches to
@@ -1212,7 +1207,7 @@ describe('Reverification', () => {
       await startVerification();
 
       expect(await screen.findByText(STEP.password)).toBeVisible();
-      expect(screen.queryByRole('button', { name: 'Use another method' })).toBeNull();
+      expect(query.button.maybe('Use another method')).toBeNull();
     });
 
     it('does not list factors Mosaic cannot verify', async () => {
@@ -1220,14 +1215,14 @@ describe('Reverification', () => {
         guardedAction(),
         verificationSeed({ firstFactors: [passwordFactor, enterpriseSsoFactor, emailFactor] }),
       );
-      const user = await startVerification();
+      await startVerification();
       expect(await screen.findByText(STEP.password)).toBeVisible();
 
-      await useAnotherMethod(user);
+      await useAnotherMethod();
 
-      expect(await screen.findByRole('button', { name: 'Email code to alice@example.com' })).toBeVisible();
-      expect(screen.queryByText(/SSO/i)).toBeNull();
-      expect(screen.queryByText(/enterprise/i)).toBeNull();
+      expect(await query.button.wait('Email code to alice@example.com')).toBeVisible();
+      expect(query.text.maybe(/SSO/i)).toBeNull();
+      expect(query.text.maybe(/enterprise/i)).toBeNull();
     });
 
     it('completes the challenge with a method picked from the picker', async () => {
@@ -1239,51 +1234,51 @@ describe('Reverification', () => {
         ),
       );
       const firstPrepare = holdRequests('post', PREPARE_FIRST);
-      const user = await startVerification();
+      await startVerification();
       expect(await screen.findByText(STEP.emailCode)).toBeVisible();
       await waitFor(() => expect(firstPrepare.requests).toHaveLength(1));
       firstPrepare.release();
 
       // Picking the password shows the password step without sending anything
-      await useAnotherMethod(user);
-      await user.click(await screen.findByRole('button', { name: 'Continue with your password' }));
+      await useAnotherMethod();
+      await click(await query.button.wait('Continue with your password'));
       expect(await screen.findByText(STEP.password)).toBeVisible();
       expect(firstPrepare.requests).toHaveLength(1);
 
       // Picking an email code shows a pending row and disables the other actions while the code is sent
       const secondPrepare = holdRequests('post', PREPARE_FIRST);
-      await useAnotherMethod(user);
-      await user.click(await screen.findByRole('button', { name: 'Email code to alice@example.com' }));
+      await useAnotherMethod();
+      await click(await query.button.wait('Email code to alice@example.com'));
       await waitFor(() => expect(secondPrepare.requests).toHaveLength(1));
       expect(method('Send SMS code to +1 555 0100')).toBeDisabled();
       expect(method('Back')).toBeDisabled();
       secondPrepare.release();
 
       // The code step opens with an empty field and no error once the code is sent
-      await screen.findByRole('group', { name: 'Verification code' });
+      await query.group.wait('Verification code');
       expect(screen.getByText(STEP.emailCode)).toBeVisible();
       await waitFor(() => expect(slotValues()).toEqual(['', '', '', '', '', '']));
-      expect(screen.queryByText('Incorrect code')).toBeNull();
+      expect(query.text.maybe('Incorrect code')).toBeNull();
 
       // Picking a phone code sends the SMS code through the first factor endpoints
-      await useAnotherMethod(user);
-      await user.click(await screen.findByRole('button', { name: 'Send SMS code to +1 555 0100' }));
+      await useAnotherMethod();
+      await click(await query.button.wait('Send SMS code to +1 555 0100'));
       expect(await screen.findByText(STEP.phoneCode)).toBeVisible();
       expect(fapi.verification.firstFactorVerification?.strategy).toBe('phone_code');
 
       // The correct code completes the challenge
-      await pasteCode(user, CODE);
+      await pasteCode(CODE);
       await untilResolved();
     });
 
     it('lands on the picked method with an error when the code cannot be sent', async () => {
       await renderReverification(guardedAction(), verificationSeed({ firstFactors: [passwordFactor, emailFactor] }));
-      const user = await startVerification();
+      await startVerification();
       expect(await screen.findByText(STEP.password)).toBeVisible();
       const prepare = holdRequests('post', PREPARE_FIRST);
 
-      await useAnotherMethod(user);
-      await user.click(await screen.findByRole('button', { name: 'Email code to alice@example.com' }));
+      await useAnotherMethod();
+      await click(await query.button.wait('Email code to alice@example.com'));
       await waitFor(() => expect(prepare.requests).toHaveLength(1));
       prepare.fail();
 
@@ -1291,7 +1286,7 @@ describe('Reverification', () => {
       expect(await screen.findByText(STEP.emailCode)).toBeVisible();
 
       // The error is shown on the step
-      expect(await screen.findByText('form_param_invalid')).toBeInTheDocument();
+      expect(await query.text.wait('form_param_invalid')).toBeInTheDocument();
     });
 
     it('emails the support address from the environment', async () => {
@@ -1305,13 +1300,13 @@ describe('Reverification', () => {
       const navigations = captureNavigations();
 
       try {
-        const user = await startVerification();
+        await startVerification();
         expect(await screen.findByText(STEP.password)).toBeVisible();
-        await useAnotherMethod(user);
-        await user.click(await screen.findByRole('button', { name: 'Get help' }));
+        await useAnotherMethod();
+        await click(await query.button.wait('Get help'));
 
         // Email support opens a mail to the configured address
-        await user.click(await screen.findByRole('button', { name: 'Email support' }));
+        await click(await query.button.wait('Email support'));
         await waitFor(() => expect(navigations.urls).toEqual(['mailto:help@acme.test']));
       } finally {
         navigations.stop();
@@ -1323,13 +1318,13 @@ describe('Reverification', () => {
       const navigations = captureNavigations();
 
       try {
-        const user = await startVerification();
+        await startVerification();
         expect(await screen.findByText(STEP.password)).toBeVisible();
-        await useAnotherMethod(user);
-        await user.click(await screen.findByRole('button', { name: 'Get help' }));
+        await useAnotherMethod();
+        await click(await query.button.wait('Get help'));
 
         // Email support opens a mail to support@ the Frontend API host
-        await user.click(await screen.findByRole('button', { name: 'Email support' }));
+        await click(await query.button.wait('Email support'));
         await waitFor(() => expect(navigations.urls).toHaveLength(1));
         expect(navigations.urls[0]).toMatch(/^mailto:support@run\d+\.12345\.prod\.lclclerk\.com$/);
       } finally {
@@ -1350,12 +1345,12 @@ describe('Reverification', () => {
       const navigations = captureNavigations();
 
       try {
-        const user = await startVerification();
+        await startVerification();
         expect(await screen.findByText(STEP.password)).toBeVisible();
-        await useAnotherMethod(user);
-        await user.click(await screen.findByRole('button', { name: 'Get help' }));
+        await useAnotherMethod();
+        await click(await query.button.wait('Get help'));
 
-        await user.click(await screen.findByRole('button', { name: 'Email support' }));
+        await click(await query.button.wait('Email support'));
         await waitFor(() => expect(navigations.urls).toEqual(['mailto:option@acme.test']));
       } finally {
         navigations.stop();
@@ -1370,8 +1365,8 @@ describe('Reverification', () => {
         verificationSeed({ firstFactors: [passwordFactor] }),
       );
       const touch = holdRequests('post', TOUCH);
-      const user = await startVerification();
-      await user.type(await screen.findByLabelText('Password'), `${PASSWORD}{Enter}`);
+      await startVerification();
+      await type(`${PASSWORD}\n`, await query.labeled.wait('Password'));
 
       // The last step stays visible and pending while the session is being activated
       await waitFor(() => expect(touch.requests).toHaveLength(1));
@@ -1382,8 +1377,8 @@ describe('Reverification', () => {
 
       // The step is replaced by a generic error card without the server's message
       expect(await screen.findByText(GENERIC_ERROR_TITLE)).toBeVisible();
-      expect(screen.getByText('Please try again.')).toBeVisible();
-      expect(screen.queryByText('form_param_invalid')).toBeNull();
+      expect(query.text('Please try again.')).toBeVisible();
+      expect(query.text.maybe('form_param_invalid')).toBeNull();
       expect(screen.queryByText(STEP.password)).toBeNull();
 
       // The action is not retried
@@ -1391,7 +1386,7 @@ describe('Reverification', () => {
       expect(outcome()).toBe('');
 
       // Dismissing it rejects the action as cancelled
-      await dismiss(user);
+      await dismiss();
       await waitFor(() => expect(outcome()).toBe('rejected: reverification_cancelled'));
       expect(screen.queryByText(GENERIC_ERROR_TITLE)).toBeNull();
     });
@@ -1408,8 +1403,8 @@ describe('Reverification', () => {
         .mockResolvedValueOnce(reverificationError())
         .mockResolvedValue({ done: true });
       await renderReverification(action, verificationSeed({ firstFactors: [passwordFactor] }));
-      const user = await startVerification();
-      await user.type(await screen.findByLabelText('Password'), `${PASSWORD}{Enter}`);
+      await startVerification();
+      await type(`${PASSWORD}\n`, await query.labeled.wait('Password'));
 
       // The last step stays visible and pending while the action is being retried
       await waitFor(() => expect(action).toHaveBeenCalledTimes(2));
@@ -1418,10 +1413,10 @@ describe('Reverification', () => {
       expect(verifying()).toBeInTheDocument();
 
       // Dismissing is not available
-      expect(screen.queryByRole('button', { name: 'Dismiss' })).toBeNull();
+      expect(query.button.maybe('Dismiss')).toBeNull();
 
       // A second call rejects with request_already_in_progress
-      await user.click(screen.getByRole('button', { name: 'Run action' }));
+      await click(query.button('Run action'));
       await waitFor(() => expect(outcome()).toBe('rejected: request_already_in_progress'));
       expect(action).toHaveBeenCalledTimes(2);
       expect(passwordField()).toHaveAttribute('aria-disabled', 'true');
@@ -1433,7 +1428,7 @@ describe('Reverification', () => {
       await untilClosed();
 
       // A later call opens a new challenge from the first step with empty fields
-      await user.click(screen.getByRole('button', { name: 'Run action' }));
+      await click(query.button('Run action'));
       expect(await screen.findByText(STEP.password)).toBeVisible();
       expect(passwordField()).toHaveValue('');
       expect(passwordField()).toBeEnabled();
@@ -1448,21 +1443,21 @@ describe('Reverification', () => {
 
     it('keeps the last card on screen, inert, after a dismissal, until the next challenge replaces it', async () => {
       await renderHolding(vi.fn().mockResolvedValue(reverificationError()));
-      const user = await startVerification();
-      await user.type(await screen.findByLabelText('Password'), 'half-typed');
+      await startVerification();
+      await type('half-typed', await query.labeled.wait('Password'));
 
-      await dismiss(user);
+      await dismiss();
       await waitFor(() => expect(outcome()).toBe('rejected: reverification_cancelled'));
 
       expect(screen.getByText(STEP.password)).toBeVisible();
-      expect(screen.queryByRole('button', { name: 'Dismiss' })).toBeNull();
+      expect(query.button.maybe('Dismiss')).toBeNull();
       expect(passwordField()).toHaveAttribute('aria-disabled', 'true');
       expect(passwordField()).toHaveAttribute('readonly');
 
-      await user.click(screen.getByRole('button', { name: 'Run action' }));
+      await click(query.button('Run action'));
       await waitFor(() => expect(passwordField()).toBeEnabled());
       expect(passwordField()).toHaveValue('');
-      expect(screen.getByRole('button', { name: 'Dismiss' })).toBeInTheDocument();
+      expect(query.button('Dismiss')).toBeInTheDocument();
     });
 
     it('keeps the last card on screen after the action completes, until the next challenge replaces it', async () => {
@@ -1474,27 +1469,27 @@ describe('Reverification', () => {
           .mockResolvedValueOnce(reverificationError())
           .mockResolvedValue({ done: true }),
       );
-      const user = await startVerification();
-      await user.type(await screen.findByLabelText('Password'), `${PASSWORD}{Enter}`);
+      await startVerification();
+      await type(`${PASSWORD}\n`, await query.labeled.wait('Password'));
       await untilResolved();
 
       expect(screen.getByText(STEP.password)).toBeVisible();
-      expect(screen.queryByRole('button', { name: 'Dismiss' })).toBeNull();
+      expect(query.button.maybe('Dismiss')).toBeNull();
       expect(passwordField()).toHaveAttribute('aria-disabled', 'true');
 
-      await user.click(screen.getByRole('button', { name: 'Run action' }));
+      await click(query.button('Run action'));
       await waitFor(() => expect(passwordField()).toBeEnabled());
       expect(passwordField()).toHaveValue('');
-      expect(screen.getByRole('button', { name: 'Dismiss' })).toBeInTheDocument();
+      expect(query.button('Dismiss')).toBeInTheDocument();
     });
 
     it('is visible once there is a card of its own to show, until the run ends', async () => {
       await renderHolding(guardedAction());
       const start = holdRequests('post', VERIFY);
-      const visible = () => screen.getByLabelText('Visible').textContent;
+      const visible = () => query.labeled('Visible').textContent;
       expect(visible()).toBe('false');
 
-      const user = await startVerification();
+      await startVerification();
       await waitFor(() => expect(start.requests).toHaveLength(1));
       expect(screen.getByText(TITLE)).toBeVisible();
       expect(visible()).toBe('false');
@@ -1503,7 +1498,7 @@ describe('Reverification', () => {
       expect(await screen.findByText(STEP.password)).toBeVisible();
       expect(visible()).toBe('true');
 
-      await dismiss(user);
+      await dismiss();
       await waitFor(() => expect(outcome()).toBe('rejected: reverification_cancelled'));
       expect(visible()).toBe('false');
       expect(screen.getByText(STEP.password)).toBeVisible();
@@ -1526,30 +1521,30 @@ describe('Reverification', () => {
         .mockResolvedValueOnce(reverificationError())
         .mockResolvedValue({ done: true });
       await renderReverification(action, verificationSeed({ firstFactors: [passwordFactor] }));
-      const user = await startVerification();
-      await user.type(await screen.findByLabelText('Password'), 'half-typed');
+      await startVerification();
+      await type('half-typed', await query.labeled.wait('Password'));
 
       // Dismissing rejects the action with reverification_cancelled
-      await dismiss(user);
+      await dismiss();
       await waitFor(() => expect(outcome()).toBe('rejected: reverification_cancelled'));
 
       // The card closes
       await untilClosed();
 
       // Running the action again opens from the first step with empty fields
-      await user.click(screen.getByRole('button', { name: 'Run action' }));
+      await click(query.button('Run action'));
       expect(await screen.findByText(STEP.password)).toBeVisible();
       expect(passwordField()).toHaveValue('');
     });
 
     it('can be dismissed from the method picker', async () => {
       await renderReverification(guardedAction(), verificationSeed({ firstFactors: [passwordFactor, emailFactor] }));
-      const user = await startVerification();
+      await startVerification();
       expect(await screen.findByText(STEP.password)).toBeVisible();
-      await useAnotherMethod(user);
-      expect(await screen.findByRole('button', { name: 'Email code to alice@example.com' })).toBeVisible();
+      await useAnotherMethod();
+      expect(await query.button.wait('Email code to alice@example.com')).toBeVisible();
 
-      await dismiss(user);
+      await dismiss();
 
       await waitFor(() => expect(outcome()).toBe('rejected: reverification_cancelled'));
       await untilClosed();
@@ -1557,13 +1552,13 @@ describe('Reverification', () => {
 
     it('can be dismissed from the help step', async () => {
       await renderReverification(guardedAction(), verificationSeed({ firstFactors: [passwordFactor, emailFactor] }));
-      const user = await startVerification();
+      await startVerification();
       expect(await screen.findByText(STEP.password)).toBeVisible();
-      await useAnotherMethod(user);
-      await user.click(await screen.findByRole('button', { name: 'Get help' }));
-      expect(await screen.findByRole('button', { name: 'Email support' })).toBeVisible();
+      await useAnotherMethod();
+      await click(await query.button.wait('Get help'));
+      expect(await query.button.wait('Email support')).toBeVisible();
 
-      await dismiss(user);
+      await dismiss();
 
       await waitFor(() => expect(outcome()).toBe('rejected: reverification_cancelled'));
       await untilClosed();
@@ -1572,11 +1567,11 @@ describe('Reverification', () => {
     it('can be dismissed while a code is being sent', async () => {
       await renderReverification(guardedAction(), verificationSeed({ firstFactors: [emailFactor] }));
       const prepare = holdRequests('post', PREPARE_FIRST);
-      const user = await startVerification();
+      await startVerification();
       expect(await screen.findByText(STEP.emailCode)).toBeVisible();
       await waitFor(() => expect(prepare.requests).toHaveLength(1));
 
-      await dismiss(user);
+      await dismiss();
 
       await waitFor(() => expect(outcome()).toBe('rejected: reverification_cancelled'));
       await untilClosed();
@@ -1586,12 +1581,12 @@ describe('Reverification', () => {
     it('ignores a late failure from an attempt that was in flight when dismissed', async () => {
       await renderReverification(guardedAction(), verificationSeed({ firstFactors: [passwordFactor] }));
       const attempt = holdRequests('post', ATTEMPT_FIRST);
-      const user = await startVerification();
-      await user.type(await screen.findByLabelText('Password'), `${PASSWORD}{Enter}`);
+      await startVerification();
+      await type(`${PASSWORD}\n`, await query.labeled.wait('Password'));
       await waitFor(() => expect(attempt.requests).toHaveLength(1));
 
       // The card closes and the action is rejected as cancelled
-      await dismiss(user);
+      await dismiss();
       await waitFor(() => expect(outcome()).toBe('rejected: reverification_cancelled'));
       await untilClosed();
 
@@ -1599,7 +1594,7 @@ describe('Reverification', () => {
       attempt.fail();
       await settle();
       expect(screen.queryByText(TITLE)).toBeNull();
-      expect(screen.queryByText('form_param_invalid')).toBeNull();
+      expect(query.text.maybe('form_param_invalid')).toBeNull();
       expect(outcome()).toBe('rejected: reverification_cancelled');
     });
 
@@ -1610,12 +1605,12 @@ describe('Reverification', () => {
       );
       const attempt = holdRequests('post', ATTEMPT_FIRST);
       const touch = holdRequests('post', TOUCH);
-      const user = await startVerification();
-      await user.type(await screen.findByLabelText('Password'), `${PASSWORD}{Enter}`);
+      await startVerification();
+      await type(`${PASSWORD}\n`, await query.labeled.wait('Password'));
       await waitFor(() => expect(attempt.requests).toHaveLength(1));
 
       // The card closes and the action is rejected as cancelled
-      await dismiss(user);
+      await dismiss();
       await waitFor(() => expect(outcome()).toBe('rejected: reverification_cancelled'));
       await untilClosed();
 
@@ -1640,15 +1635,15 @@ describe('Reverification', () => {
       await renderReverification(action, verificationSeed({ firstFactors: [passwordFactor] }));
       const attempt = holdRequests('post', ATTEMPT_FIRST);
       const touch = holdRequests('post', TOUCH);
-      const user = await startVerification();
-      await user.type(await screen.findByLabelText('Password'), `${PASSWORD}{Enter}`);
+      await startVerification();
+      await type(`${PASSWORD}\n`, await query.labeled.wait('Password'));
       await waitFor(() => expect(attempt.requests).toHaveLength(1));
-      await dismiss(user);
+      await dismiss();
       await waitFor(() => expect(outcome()).toBe('rejected: reverification_cancelled'));
       await untilClosed();
 
       // The new challenge opens from the first step with empty fields
-      await user.click(screen.getByRole('button', { name: 'Run action' }));
+      await click(query.button('Run action'));
       expect(await screen.findByText(STEP.password)).toBeVisible();
       expect(passwordField()).toHaveValue('');
       expect(passwordField()).toBeEnabled();
@@ -1670,9 +1665,9 @@ describe('Reverification', () => {
       const response = deferred<{ done: true }>();
       const action = vi.fn(() => response.promise);
       await renderReverification(action);
-      const user = await startVerification();
+      await startVerification();
 
-      await user.click(screen.getByRole('button', { name: 'Run action' }));
+      await click(query.button('Run action'));
 
       await waitFor(() => expect(outcome()).toBe('rejected: request_already_in_progress'));
       expect(action).toHaveBeenCalledOnce();
@@ -1686,10 +1681,10 @@ describe('Reverification', () => {
         guardedAction(),
         verificationSeed({ firstFactors: [passwordFactor] }),
       );
-      const user = await startVerification();
-      await user.type(await screen.findByLabelText('Password'), 'typed');
+      await startVerification();
+      await type('typed', await query.labeled.wait('Password'));
 
-      await user.click(screen.getByRole('button', { name: 'Run action' }));
+      await click(query.button('Run action'));
 
       // The second call rejects with request_already_in_progress
       await waitFor(() => expect(outcome()).toBe('rejected: request_already_in_progress'));
@@ -1738,7 +1733,7 @@ describe('Reverification', () => {
       );
       const navigation = deferred<undefined>();
       navigate.mockImplementationOnce(() => navigation.promise);
-      const user = await startVerification();
+      await startVerification();
       expect(await screen.findByText(STEP.password)).toBeVisible();
 
       let switching: Promise<void> = Promise.resolve();
@@ -1754,7 +1749,7 @@ describe('Reverification', () => {
       expect(screen.getByText(STEP.password)).toBeVisible();
       expect(outcome()).toBe('');
 
-      await dismiss(user);
+      await dismiss();
       await waitFor(() => expect(outcome()).toBe('rejected: reverification_cancelled'));
     });
 
@@ -1768,8 +1763,8 @@ describe('Reverification', () => {
         action,
         verificationSeed({ firstFactors: [passwordFactor] }, { client: fapiClient([aliceSession, bobSession]) }),
       );
-      const user = await startVerification();
-      await user.type(await screen.findByLabelText('Password'), `${PASSWORD}{Enter}`);
+      await startVerification();
+      await type(`${PASSWORD}\n`, await query.labeled.wait('Password'));
       await waitFor(() => expect(action).toHaveBeenCalledTimes(2));
 
       await act(() => clerk.setActive({ session: 'sess_2' }));
@@ -1793,7 +1788,7 @@ describe('Reverification', () => {
       await startVerification();
       expect(await screen.findByText(STEP.password)).toBeVisible();
 
-      rerender(<p>Gone</p>);
+      await rerender(<p>Gone</p>);
 
       await waitFor(() => expect(onOutcome).toHaveBeenCalledWith('rejected: reverification_cancelled'));
     });
@@ -1812,7 +1807,7 @@ describe('Reverification', () => {
       await startVerification();
       await waitFor(() => expect(action).toHaveBeenCalledOnce());
 
-      rerender(<p>Gone</p>);
+      await rerender(<p>Gone</p>);
       response.resolve(reverificationError());
 
       await waitFor(() => expect(onOutcome).toHaveBeenCalledWith('rejected: reverification_cancelled'));
@@ -1833,11 +1828,11 @@ describe('Reverification', () => {
           onOutcome={onOutcome}
         />,
       );
-      const user = await startVerification();
-      await user.type(await screen.findByLabelText('Password'), `${PASSWORD}{Enter}`);
+      await startVerification();
+      await type(`${PASSWORD}\n`, await query.labeled.wait('Password'));
       await waitFor(() => expect(action).toHaveBeenCalledTimes(2));
 
-      rerender(<p>Gone</p>);
+      await rerender(<p>Gone</p>);
       await settle();
       expect(onOutcome).not.toHaveBeenCalled();
 
@@ -1864,26 +1859,26 @@ describe('Reverification', () => {
       await renderReverification(guardedAction(), verificationSeed({ firstFactors: [passwordFactor] }), {
         messages: { 'errors.form_password_incorrect': 'Mot de passe incorrect.' },
       });
-      const user = await startVerification();
+      await startVerification();
 
-      await user.type(await screen.findByLabelText('Password'), 'wrong{Enter}');
+      await type('wrong\n', await query.labeled.wait('Password'));
 
-      expect(await screen.findByText('Mot de passe incorrect.')).toBeInTheDocument();
-      expect(screen.queryByText(/Password is incorrect/)).toBeNull();
+      expect(await query.text.wait('Mot de passe incorrect.')).toBeInTheDocument();
+      expect(query.text.maybe(/Password is incorrect/)).toBeNull();
     });
 
     it('shows a localized message for a wrong code', async () => {
       const { fapi } = await renderReverification(guardedAction(), verificationSeed({ firstFactors: [emailFactor] }), {
         messages: { 'errors.form_code_incorrect': 'Code incorrect.' },
       });
-      const user = await startVerification();
+      await startVerification();
       expect(await screen.findByText(STEP.emailCode)).toBeVisible();
       await waitFor(() => expect(fapi.verification.firstFactorVerification?.strategy).toBe('email_code'));
 
-      await pasteCode(user, WRONG_CODE);
+      await pasteCode(WRONG_CODE);
 
-      expect(await screen.findByText('Code incorrect.')).toBeInTheDocument();
-      expect(screen.queryByText('Incorrect code')).toBeNull();
+      expect(await query.text.wait('Code incorrect.')).toBeInTheDocument();
+      expect(query.text.maybe('Incorrect code')).toBeNull();
     });
 
     it('shows the long message from the server for a Clerk error code without a localized message', async () => {
@@ -1896,12 +1891,12 @@ describe('Reverification', () => {
           ),
         ),
       );
-      const user = await startVerification();
+      await startVerification();
 
-      await user.type(await screen.findByLabelText('Password'), `${PASSWORD}{Enter}`);
+      await type(`${PASSWORD}\n`, await query.labeled.wait('Password'));
 
-      expect(await screen.findByText('Long message')).toBeInTheDocument();
-      expect(screen.queryByText('Short message')).toBeNull();
+      expect(await query.text.wait('Long message')).toBeInTheDocument();
+      expect(query.text.maybe('Short message')).toBeNull();
     });
 
     it('shows the short message from the server when there is no long message', async () => {
@@ -1911,11 +1906,11 @@ describe('Reverification', () => {
           HttpResponse.json({ errors: [{ code: 'some_new_error', message: 'Short message' }] }, { status: 422 }),
         ),
       );
-      const user = await startVerification();
+      await startVerification();
 
-      await user.type(await screen.findByLabelText('Password'), `${PASSWORD}{Enter}`);
+      await type(`${PASSWORD}\n`, await query.labeled.wait('Password'));
 
-      expect(await screen.findByText('Short message')).toBeInTheDocument();
+      expect(await query.text.wait('Short message')).toBeInTheDocument();
     });
 
     it('shows a localized generic message when the failure is not a Clerk error', async () => {
@@ -1926,13 +1921,13 @@ describe('Reverification', () => {
           messages: { 'reverification.attemptFailed': 'Something custom went wrong' },
         },
       );
-      const user = await startVerification();
+      await startVerification();
       expect(await screen.findByText(STEP.password)).toBeVisible();
       vi.spyOn(clerk.session, 'attemptFirstFactorVerification').mockRejectedValue('not an error');
 
-      await user.type(passwordField(), `${PASSWORD}{Enter}`);
+      await type(`${PASSWORD}\n`, passwordField());
 
-      expect(await screen.findByText('Something custom went wrong')).toBeInTheDocument();
+      expect(await query.text.wait('Something custom went wrong')).toBeInTheDocument();
     });
 
     it('shows the generic message instead of the request URL when there is a network failure', async () => {
@@ -1941,15 +1936,13 @@ describe('Reverification', () => {
       const restore = pretendToBeARealBrowser();
 
       try {
-        const user = await startVerification();
+        await startVerification();
 
-        await user.type(await screen.findByLabelText('Password'), `${PASSWORD}{Enter}`);
+        await type(`${PASSWORD}\n`, await query.labeled.wait('Password'));
 
-        await waitFor(() =>
-          expect(screen.getByRole('alert')).toHaveTextContent('Something went wrong. Please try again.'),
-        );
+        await waitFor(() => expect(query.alert()).toHaveTextContent('Something went wrong. Please try again.'));
         expect(passwordField()).not.toHaveAttribute('aria-invalid', 'true');
-        expect(screen.getByText('Something went wrong. Please try again.')).toBeInTheDocument();
+        expect(query.text('Something went wrong. Please try again.')).toBeInTheDocument();
         expect(document.body).not.toHaveTextContent(/https?:\/\//);
       } finally {
         restore();
@@ -1962,20 +1955,18 @@ describe('Reverification', () => {
       const restore = pretendToBeARealBrowser();
 
       try {
-        const user = await startVerification();
+        await startVerification();
 
         // The step stays open with an error
-        await user.type(await screen.findByLabelText('Password'), `${PASSWORD}{Enter}`);
-        await waitFor(() =>
-          expect(screen.getByRole('alert')).toHaveTextContent('Something went wrong. Please try again.'),
-        );
+        await type(`${PASSWORD}\n`, await query.labeled.wait('Password'));
+        await waitFor(() => expect(query.alert()).toHaveTextContent('Something went wrong. Please try again.'));
         expect(passwordField()).not.toHaveAttribute('aria-invalid', 'true');
         expect(screen.getByText(STEP.password)).toBeVisible();
         expect(passwordField()).toBeEnabled();
         expect(passwordField()).toHaveValue(PASSWORD);
 
         // The user can try again
-        await user.type(passwordField(), '{Enter}');
+        await type('\n', passwordField());
         await untilResolved();
       } finally {
         restore();

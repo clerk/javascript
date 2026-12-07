@@ -1,11 +1,11 @@
 import type { Web3Strategy } from '@clerk/shared/types';
 import { screen } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
 import { onTestFinished } from 'vitest';
 
 import { type FakeFapiSeed, serveFapi, VERIFICATION_CODE } from '../../../__tests__/feature/fake-fapi';
 import { fapiEnvironment, type FapiEnvironmentOverrides, fapiSession, fapiUser } from '../../../__tests__/feature/fapi';
 import { renderWithClerk } from '../../../__tests__/feature/render';
+import { click, query, type } from '../../../__tests__/testing';
 import { useVirtualWrite } from '../../../routing/owner-registry';
 import { SignUp, type SignUpProps } from '../sign-up';
 
@@ -65,8 +65,7 @@ export async function renderSignUp(
 ) {
   const fapi = serveFapi({ environment: environment(), ...seed });
   const view = await renderWithClerk(<SignUp {...props} />, options);
-  const user = userEvent.setup();
-  return { ...view, fapi, user };
+  return { ...view, fapi };
 }
 
 export function RouteProbe() {
@@ -115,9 +114,8 @@ export async function renderSignUpWithRouteProbe(seed: FakeFapiSeed = {}) {
       <RouteProbe />
     </>,
   );
-  const user = userEvent.setup();
-  await screen.findByRole('heading', { name: 'Create your account' });
-  return { ...view, fapi, user };
+  await query.heading.wait('Create your account');
+  return { ...view, fapi };
 }
 
 export function visitWithQuery(query: string) {
@@ -126,19 +124,19 @@ export function visitWithQuery(query: string) {
   onTestFinished(() => window.history.replaceState(null, '', original));
 }
 
-export const emailField = () => screen.getByRole('textbox', { name: 'Email address' });
+export const emailField = () => query.textbox('Email address');
 export const passwordField = () => screen.getByLabelText('Password', { selector: 'input' });
-export const continueButton = () => screen.getByRole('button', { name: 'Continue' });
+export const continueButton = () => query.button('Continue');
 
-export async function submitStart(user: ReturnType<typeof userEvent.setup>, email = EMAIL) {
-  await user.type(await screen.findByRole('textbox', { name: 'Email address' }), email);
-  await user.type(passwordField(), PASSWORD);
-  await user.click(continueButton());
+export async function submitStart(email = EMAIL) {
+  await type(email, await query.textbox.wait('Email address'));
+  await type(PASSWORD, passwordField());
+  await click(continueButton());
 }
 
-export async function passProtectCheck(user: ReturnType<typeof userEvent.setup>) {
-  await screen.findByRole('heading', { name: 'Verifying your request' });
-  await user.click(await screen.findByRole('button', { name: 'I am human' }));
+export async function passProtectCheck() {
+  await query.heading.wait('Verifying your request');
+  await click(await query.button.wait('I am human'));
 }
 
 export function watchFor(appeared: () => boolean) {
@@ -156,10 +154,10 @@ export function watchFor(appeared: () => boolean) {
 export const watchForHeading = (name: string | RegExp) =>
   watchFor(() => screen.queryByRole('heading', { name }) !== null);
 
-export const codeSent = () => screen.findByRole('button', { name: /^Resend \(\d+\)$/ });
+export const codeSent = () => query.button.wait(/^Resend \(\d+\)$/);
 
-export async function enterCode(user: ReturnType<typeof userEvent.setup>, code = VERIFICATION_CODE) {
+export async function enterCode(code = VERIFICATION_CODE) {
   await codeSent();
-  await user.click(screen.getByRole('textbox', { name: 'Verification code' }));
-  await user.keyboard(code);
+  await click(query.textbox('Verification code'));
+  await type(code);
 }

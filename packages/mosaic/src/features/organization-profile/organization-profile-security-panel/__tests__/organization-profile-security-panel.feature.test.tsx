@@ -1,6 +1,5 @@
 import type { OrganizationMembershipJSON, RoleJSON } from '@clerk/shared/types';
 import { act, screen, waitFor, within } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -15,8 +14,8 @@ import {
   fapiSession,
   fapiUser,
 } from '../../../../__tests__/feature/fapi';
-import { openMenu } from '../../../../__tests__/feature/menu';
 import { renderWithClerk } from '../../../../__tests__/feature/render';
+import { click, press, query, type } from '../../../../__tests__/testing';
 import { OrganizationProfileSecurityPanel } from '../organization-profile-security-panel';
 
 const BYPASS = 'org:sys_entconns_sso_bypass:manage';
@@ -110,26 +109,24 @@ function serve({
 }
 
 async function openAllowlist() {
-  const user = userEvent.setup();
   await renderWithClerk(<OrganizationProfileSecurityPanel />);
-  await screen.findByRole('list', { name: 'SSO bypass allow list' });
-  return user;
+  await query.list.wait('SSO bypass allow list');
 }
 
-async function removeMember(user: ReturnType<typeof userEvent.setup>, name: string) {
-  await openMenu(user, screen.getByRole('button', { name: `Manage ${name}` }));
-  await user.click(screen.getByRole('menuitem', { name: 'Remove' }));
-  const dialog = await screen.findByRole('alertdialog', { name: 'Remove from allow list' });
-  await user.click(within(dialog).getByRole('button', { name: 'Remove' }));
+async function removeMember(name: string) {
+  await click(screen.getByRole('button', { name: `Manage ${name}` }));
+  await click(query.menuitem('Remove'));
+  const dialog = await query.alertdialog.wait('Remove from allow list');
+  await click(within(dialog).getByRole('button', { name: 'Remove' }));
   return dialog;
 }
 
 function addButton() {
-  return screen.getByRole('button', { name: 'Add members to the allow list' });
+  return query.button('Add members to the allow list');
 }
 
 function findAddDialog() {
-  return screen.findByRole('dialog', { name: 'Add members' });
+  return query.dialog.wait('Add members');
 }
 
 describe('Who sees the Security page', () => {
@@ -137,10 +134,10 @@ describe('Who sees the Security page', () => {
     serve({ allowlisted: [bob, carol] });
     await renderWithClerk(<OrganizationProfileSecurityPanel />);
 
-    const list = await screen.findByRole('list', { name: 'SSO bypass allow list' });
+    const list = await query.list.wait('SSO bypass allow list');
     expect(within(list).getByText('Bob')).toBeVisible();
     expect(within(list).getByText('Carol')).toBeVisible();
-    expect(screen.getByText('Security')).toBeVisible();
+    expect(query.text('Security')).toBeVisible();
   });
 
   it('hides the page from a bypass manager when the organization has no connection', async () => {
@@ -152,8 +149,8 @@ describe('Who sees the Security page', () => {
       </>,
     );
 
-    expect(await screen.findByText('Rendered')).toBeVisible();
-    await waitFor(() => expect(screen.queryByText('Security')).toBeNull());
+    expect(await query.text.wait('Rendered')).toBeVisible();
+    await waitFor(() => expect(query.text.maybe('Security')).toBeNull());
   });
 
   it('hides the page from a member without security permissions', async () => {
@@ -165,23 +162,23 @@ describe('Who sees the Security page', () => {
       </>,
     );
 
-    expect(await screen.findByText('Rendered')).toBeVisible();
-    expect(screen.queryByText('Security')).toBeNull();
+    expect(await query.text.wait('Rendered')).toBeVisible();
+    expect(query.text.maybe('Security')).toBeNull();
   });
 
   it('shows the page to a connection manager when self-serve SSO is on', async () => {
     serve({ permissions: [CONNECTIONS], selfServeSso: true, connections: [] });
     await renderWithClerk(<OrganizationProfileSecurityPanel />);
 
-    expect(await screen.findByText('Security')).toBeVisible();
-    expect(screen.queryByText('SSO bypass')).toBeNull();
+    expect(await query.text.wait('Security')).toBeVisible();
+    expect(query.text.maybe('SSO bypass')).toBeNull();
   });
 
   it('shows the page to a connection manager when only Directory Sync is self-serve for the organization', async () => {
     serve({ permissions: [CONNECTIONS], selfServeDirectorySync: true, connections: [] });
     await renderWithClerk(<OrganizationProfileSecurityPanel />);
 
-    expect(await screen.findByText('Security')).toBeVisible();
+    expect(await query.text.wait('Security')).toBeVisible();
   });
 
   it('hides the SSO bypass section when the instance does not offer it', async () => {
@@ -190,14 +187,14 @@ describe('Who sees the Security page', () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     try {
       await renderWithClerk(<OrganizationProfileSecurityPanel />);
-      expect(await screen.findByText('Security')).toBeVisible();
+      expect(await query.text.wait('Security')).toBeVisible();
 
-      for (let step = 0; step < 20 && screen.queryByText('SSO bypass'); step++) {
+      for (let step = 0; step < 20 && query.text.maybe('SSO bypass'); step++) {
         await act(async () => vi.advanceTimersByTimeAsync(1_000));
         await settle();
       }
 
-      expect(screen.queryByText('SSO bypass')).toBeNull();
+      expect(query.text.maybe('SSO bypass')).toBeNull();
     } finally {
       vi.useRealTimers();
     }
@@ -235,32 +232,31 @@ describe('When the connections request fails', () => {
         );
       }),
     );
-    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     await renderWithClerk(<OrganizationProfileSecurityPanel />);
     for (let step = 0; step < 20 && !screen.queryByText(ERROR_TEXT); step++) {
       await act(async () => vi.advanceTimersByTimeAsync(1_000));
       await settle();
     }
-    return { user, outage };
+    return { outage };
   }
 
   it('keeps the Security page and says the check failed', async () => {
     const { outage } = await renderWithFailedConnections();
 
     expect(outage.requests).toBeGreaterThan(0);
-    expect(screen.getByText('Security')).toBeVisible();
-    expect(screen.getByRole('alert')).toHaveTextContent(ERROR_TEXT);
-    expect(screen.queryByRole('list', { name: 'SSO bypass allow list' })).toBeNull();
+    expect(query.text('Security')).toBeVisible();
+    expect(query.alert()).toHaveTextContent(ERROR_TEXT);
+    expect(query.list.maybe('SSO bypass allow list')).toBeNull();
   });
 
   it('shows the allow list after Retry succeeds', async () => {
-    const { user, outage } = await renderWithFailedConnections();
-    expect(screen.getByRole('alert')).toHaveTextContent(ERROR_TEXT);
+    const { outage } = await renderWithFailedConnections();
+    expect(query.alert()).toHaveTextContent(ERROR_TEXT);
 
     outage.active = false;
-    await user.click(screen.getByRole('button', { name: 'Retry' }));
+    await click(query.button('Retry'));
 
-    const list = await screen.findByRole('list', { name: 'SSO bypass allow list' });
+    const list = await query.list.wait('SSO bypass allow list');
     expect(within(list).getByText('Bob')).toBeVisible();
     expect(screen.queryByText(ERROR_TEXT)).toBeNull();
   });
@@ -299,16 +295,16 @@ describe('The Security page with no sections to show', () => {
 
     expect(await screen.findByText(EMPTY)).toBeVisible();
     expect(
-      screen.getByText('Single sign-on and directory sync settings for this organization will appear here.'),
+      query.text('Single sign-on and directory sync settings for this organization will appear here.'),
     ).toBeVisible();
-    expect(screen.queryByText('SSO bypass')).toBeNull();
+    expect(query.text.maybe('SSO bypass')).toBeNull();
   });
 
   it('does not show the empty state with the SSO bypass allow list', async () => {
     serve({ permissions: [BYPASS, CONNECTIONS], selfServeSso: true });
     await renderWithClerk(<OrganizationProfileSecurityPanel />);
 
-    await screen.findByRole('list', { name: 'SSO bypass allow list' });
+    await query.list.wait('SSO bypass allow list');
     expect(screen.queryByText(EMPTY)).toBeNull();
   });
 });
@@ -317,7 +313,7 @@ describe('Managing the SSO bypass allow list', () => {
   it('lists members and marks the current user', async () => {
     serve({ allowlisted: [bob, carol, member('user_1', 'Alice', 'alice@acme.com', 'org:admin')] });
     await openAllowlist();
-    const list = screen.getByRole('list', { name: 'SSO bypass allow list' });
+    const list = query.list('SSO bypass allow list');
 
     expect(within(list).getByText('Bob')).toBeVisible();
     expect(within(list).getByText('carol@acme.com')).toBeVisible();
@@ -329,13 +325,13 @@ describe('Managing the SSO bypass allow list', () => {
       member(`user_${index + 5}`, name, `${name.toLowerCase()}@acme.com`),
     );
     serve({ allowlisted: [bob, carol, dave, ...extra] });
-    const user = await openAllowlist();
-    const list = screen.getByRole('list', { name: 'SSO bypass allow list' });
+    await openAllowlist();
+    const list = query.list('SSO bypass allow list');
 
     expect(within(list).getAllByRole('listitem')).toHaveLength(5);
     expect(within(list).queryByText('Grace')).toBeNull();
 
-    await user.click(screen.getByRole('button', { name: 'Next allow list page' }));
+    await click(query.button('Next allow list page'));
 
     await waitFor(() => expect(within(list).getAllByRole('listitem')).toHaveLength(2));
     expect(within(list).getByText('Grace')).toBeVisible();
@@ -347,83 +343,83 @@ describe('Managing the SSO bypass allow list', () => {
       member(`user_${index + 5}`, name, `${name.toLowerCase()}@acme.com`),
     );
     serve({ allowlisted: [bob, carol, dave, ...extra] });
-    const user = await openAllowlist();
+    await openAllowlist();
 
-    await user.click(screen.getByRole('button', { name: 'Next allow list page' }));
-    await screen.findByText('Grace');
-    await removeMember(user, 'Grace');
+    await click(query.button('Next allow list page'));
+    await query.text.wait('Grace');
+    await removeMember('Grace');
 
-    await waitFor(() => expect(screen.queryByText('Grace')).toBeNull());
-    const list = screen.getByRole('list', { name: 'SSO bypass allow list' });
+    await waitFor(() => expect(query.text.maybe('Grace')).toBeNull());
+    const list = query.list('SSO bypass allow list');
     expect(within(list).getAllByRole('listitem')).toHaveLength(5);
-    expect(screen.queryByRole('navigation', { name: 'Allow list pagination' })).toBeNull();
+    expect(query.navigation.maybe('Allow list pagination')).toBeNull();
   });
 
   it('shows the empty state when nobody is on the list', async () => {
     serve({ allowlisted: [] });
     await openAllowlist();
 
-    expect(await screen.findByText('There are no members on the allow list yet')).toBeVisible();
+    expect(await query.text.wait('There are no members on the allow list yet')).toBeVisible();
   });
 
   it('removes a member', async () => {
     const fapi = serve({ allowlisted: [bob, carol] });
-    const user = await openAllowlist();
+    await openAllowlist();
 
-    await removeMember(user, 'Bob');
+    await removeMember('Bob');
 
-    await waitFor(() => expect(screen.queryByText('Bob')).toBeNull());
+    await waitFor(() => expect(query.text.maybe('Bob')).toBeNull());
     expect(fapi.ssoBypass.users.map(entry => entry.user_id)).toEqual(['user_3']);
   });
 
   it('moves focus to the next row after a removal', async () => {
     serve({ allowlisted: [bob, carol] });
-    const user = await openAllowlist();
+    await openAllowlist();
 
-    await removeMember(user, 'Bob');
+    await removeMember('Bob');
 
-    await waitFor(() => expect(screen.queryByText('Bob')).toBeNull());
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Manage Carol' })).toHaveFocus());
+    await waitFor(() => expect(query.text.maybe('Bob')).toBeNull());
+    await waitFor(() => expect(query.button('Manage Carol')).toHaveFocus());
   });
 
   it('names the member in the removal confirmation and keeps them when it is cancelled', async () => {
     const fapi = serve({ allowlisted: [bob] });
-    const user = await openAllowlist();
+    await openAllowlist();
 
-    await openMenu(user, screen.getByRole('button', { name: 'Manage Bob' }));
-    await user.click(screen.getByRole('menuitem', { name: 'Remove' }));
-    const dialog = await screen.findByRole('alertdialog', { name: 'Remove from allow list' });
+    await click(query.button('Manage Bob'));
+    await click(query.menuitem('Remove'));
+    const dialog = await query.alertdialog.wait('Remove from allow list');
     expect(dialog).toHaveTextContent('Bob (bob@acme.com) will no longer be able to sign in');
-    await user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+    await click(within(dialog).getByRole('button', { name: 'Cancel' }));
 
-    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
-    expect(screen.getByText('Bob')).toBeVisible();
+    await waitFor(() => expect(query.alertdialog.maybe()).toBeNull());
+    expect(query.text('Bob')).toBeVisible();
     expect(fapi.ssoBypass.users.map(entry => entry.user_id)).toEqual(['user_2']);
   });
 
   it('shows why a removal failed and keeps the row', async () => {
     serve({ allowlisted: [bob] });
-    const user = await openAllowlist();
+    await openAllowlist();
     const remove = holdRequests('post', '/v1/organizations/:organizationId/sso_bypass_allowlist_users/:userId');
 
-    const dialog = await removeMember(user, 'Bob');
+    const dialog = await removeMember('Bob');
     remove.fail('resource_not_found', 'That member is not on the allow list.');
 
     await waitFor(() =>
       expect(within(dialog).getByRole('alert')).toHaveTextContent('That member is not on the allow list.'),
     );
-    expect(screen.getByText('Bob')).toBeVisible();
+    expect(query.text('Bob')).toBeVisible();
   });
 
   it('returns focus to Add when the add dialog closes on Escape', async () => {
     serve();
-    const user = await openAllowlist();
+    await openAllowlist();
 
-    await user.click(addButton());
+    await click(addButton());
     await findAddDialog();
-    await user.keyboard('{Escape}');
+    await press.Escape();
 
-    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Add members' })).toBeNull());
+    await waitFor(() => expect(query.dialog.maybe('Add members')).toBeNull());
     expect(addButton()).toHaveFocus();
   });
 });
@@ -431,28 +427,28 @@ describe('Managing the SSO bypass allow list', () => {
 describe('Adding members to the SSO bypass allow list', () => {
   it('adds a member by email', async () => {
     const fapi = serve({ allowlisted: [] });
-    const user = await openAllowlist();
+    await openAllowlist();
 
-    await user.click(addButton());
+    await click(addButton());
     const dialog = await findAddDialog();
-    await user.type(within(dialog).getByRole('textbox', { name: 'Email address' }), 'Carol@acme.com');
-    await user.click(within(dialog).getByRole('button', { name: 'Add members' }));
+    await type('Carol@acme.com', within(dialog).getByRole('textbox', { name: 'Email address' }));
+    await click(within(dialog).getByRole('button', { name: 'Add members' }));
 
     expect(await within(dialog).findByText('Added member successfully')).toBeVisible();
     expect(fapi.ssoBypass.users.map(entry => entry.user_id)).toEqual(['user_3']);
-    await user.click(within(dialog).getByRole('button', { name: 'Done' }));
-    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Add members' })).toBeNull());
-    expect(await screen.findByText('Carol')).toBeVisible();
+    await click(within(dialog).getByRole('button', { name: 'Done' }));
+    await waitFor(() => expect(query.dialog.maybe('Add members')).toBeNull());
+    expect(await query.text.wait('Carol')).toBeVisible();
   });
 
   it('says when no member has that email address', async () => {
     serve({ allowlisted: [] });
-    const user = await openAllowlist();
+    await openAllowlist();
 
-    await user.click(addButton());
+    await click(addButton());
     const dialog = await findAddDialog();
-    await user.type(within(dialog).getByRole('textbox', { name: 'Email address' }), 'zed@acme.com');
-    await user.click(within(dialog).getByRole('button', { name: 'Add members' }));
+    await type('zed@acme.com', within(dialog).getByRole('textbox', { name: 'Email address' }));
+    await click(within(dialog).getByRole('button', { name: 'Add members' }));
 
     await waitFor(() =>
       expect(within(dialog).getByRole('alert')).toHaveTextContent(
@@ -463,12 +459,12 @@ describe('Adding members to the SSO bypass allow list', () => {
 
   it('says when the member is already on the list', async () => {
     serve({ allowlisted: [bob] });
-    const user = await openAllowlist();
+    await openAllowlist();
 
-    await user.click(addButton());
+    await click(addButton());
     const dialog = await findAddDialog();
-    await user.type(within(dialog).getByRole('textbox', { name: 'Email address' }), 'bob@acme.com');
-    await user.click(within(dialog).getByRole('button', { name: 'Add members' }));
+    await type('bob@acme.com', within(dialog).getByRole('textbox', { name: 'Email address' }));
+    await click(within(dialog).getByRole('button', { name: 'Add members' }));
 
     await waitFor(() =>
       expect(within(dialog).getByRole('alert')).toHaveTextContent('This member is already on the allow list.'),
@@ -480,14 +476,14 @@ describe('Adding members to the SSO bypass allow list', () => {
       allowlisted: [bob],
       ssoBypass: { rejections: { user_4: 'sso_bypass_domain_not_served' } },
     });
-    const user = await openAllowlist();
+    await openAllowlist();
 
-    await user.click(addButton());
+    await click(addButton());
     const dialog = await findAddDialog();
-    await user.click(within(dialog).getByRole('radio', { name: 'Role' }));
-    await user.click(await within(dialog).findByRole('combobox', { name: /^Role/ }));
-    await user.click(await screen.findByRole('option', { name: 'Member (3)' }));
-    await user.click(within(dialog).getByRole('button', { name: 'Add members' }));
+    await click(within(dialog).getByRole('radio', { name: 'Role' }));
+    await click(await within(dialog).findByRole('combobox', { name: /^Role/ }));
+    await click(await query.option.wait('Member (3)'));
+    await click(within(dialog).getByRole('button', { name: 'Add members' }));
 
     expect(await within(dialog).findByText('Added 1 member')).toBeVisible();
     expect(
@@ -509,14 +505,14 @@ describe('Adding members to the SSO bypass allow list', () => {
         },
       },
     });
-    const user = await openAllowlist();
+    await openAllowlist();
 
-    await user.click(addButton());
+    await click(addButton());
     const dialog = await findAddDialog();
-    await user.click(within(dialog).getByRole('radio', { name: 'Role' }));
-    await user.click(await within(dialog).findByRole('combobox', { name: /^Role/ }));
-    await user.click(await screen.findByRole('option', { name: 'Member (3)' }));
-    await user.click(within(dialog).getByRole('button', { name: 'Add members' }));
+    await click(within(dialog).getByRole('radio', { name: 'Role' }));
+    await click(await within(dialog).findByRole('combobox', { name: /^Role/ }));
+    await click(await query.option.wait('Member (3)'));
+    await click(within(dialog).getByRole('button', { name: 'Add members' }));
 
     await waitFor(() =>
       expect(within(dialog).getByRole('alert')).toHaveTextContent(
@@ -527,17 +523,17 @@ describe('Adding members to the SSO bypass allow list', () => {
 
   it('clears a failed attempt when the dialog is reopened', async () => {
     serve({ allowlisted: [] });
-    const user = await openAllowlist();
+    await openAllowlist();
 
-    await user.click(addButton());
+    await click(addButton());
     let dialog = await findAddDialog();
-    await user.type(within(dialog).getByRole('textbox', { name: 'Email address' }), 'zed@acme.com');
-    await user.click(within(dialog).getByRole('button', { name: 'Add members' }));
+    await type('zed@acme.com', within(dialog).getByRole('textbox', { name: 'Email address' }));
+    await click(within(dialog).getByRole('button', { name: 'Add members' }));
     await waitFor(() => expect(within(dialog).getByRole('alert')).toHaveTextContent('No member'));
-    await user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
-    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Add members' })).toBeNull());
+    await click(within(dialog).getByRole('button', { name: 'Cancel' }));
+    await waitFor(() => expect(query.dialog.maybe('Add members')).toBeNull());
 
-    await user.click(addButton());
+    await click(addButton());
     dialog = await findAddDialog();
     expect(within(dialog).getByRole('textbox', { name: 'Email address' })).toHaveValue('');
     expect(within(dialog).getByRole('textbox', { name: 'Email address' })).toHaveFocus();
@@ -546,14 +542,14 @@ describe('Adding members to the SSO bypass allow list', () => {
 
   it('says when everyone with the role is already on the list', async () => {
     serve({ allowlisted: [bob, carol, dave] });
-    const user = await openAllowlist();
+    await openAllowlist();
 
-    await user.click(addButton());
+    await click(addButton());
     const dialog = await findAddDialog();
-    await user.click(within(dialog).getByRole('radio', { name: 'Role' }));
-    await user.click(await within(dialog).findByRole('combobox', { name: /^Role/ }));
-    await user.click(await screen.findByRole('option', { name: 'Member (3)' }));
-    await user.click(within(dialog).getByRole('button', { name: 'Add members' }));
+    await click(within(dialog).getByRole('radio', { name: 'Role' }));
+    await click(await within(dialog).findByRole('combobox', { name: /^Role/ }));
+    await click(await query.option.wait('Member (3)'));
+    await click(within(dialog).getByRole('button', { name: 'Add members' }));
 
     await waitFor(() =>
       expect(within(dialog).getByRole('alert')).toHaveTextContent(

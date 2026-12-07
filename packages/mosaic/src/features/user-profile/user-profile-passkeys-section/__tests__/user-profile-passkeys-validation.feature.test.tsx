@@ -1,13 +1,12 @@
-import { screen, waitFor, within } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import { waitFor, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { describe, expect, it, vi } from 'vitest';
 
 import { openDialog } from '../../../../__tests__/feature/dialog';
 import { fapiUrl, serveFapi, worker } from '../../../../__tests__/feature/fake-fapi';
 import { fapiClient, fapiEnvironment, fapiPasskey, fapiSession, fapiUser } from '../../../../__tests__/feature/fapi';
-import { openMenu } from '../../../../__tests__/feature/menu';
 import { renderWithClerk } from '../../../../__tests__/feature/render';
+import { clear, click, press, query, type } from '../../../../__tests__/testing';
 import { MosaicProvider } from '../../../../mosaic-provider';
 import { UserProfilePasskeysSection } from '../user-profile-passkeys-section';
 
@@ -35,16 +34,15 @@ describe('Validating a passkey name', () => {
       throw new Error('Expected the signed-in passkey');
     }
     vi.spyOn(passkey, 'update').mockRejectedValue(new Error('Private native failure'));
-    const user = userEvent.setup();
-    await openMenu(user, screen.getByRole('button', { name: 'Manage Laptop' }));
-    const dialog = await openDialog(user, screen.getByRole('menuitem', { name: 'Rename' }));
+    await click(query.button('Manage Laptop'));
+    const dialog = await openDialog(query.menuitem('Rename'));
     const input = within(dialog).getByRole('textbox', { name: 'Passkey name' });
-    await user.type(input, ' renamed');
-    await user.click(screen.getByRole('button', { name: 'Save' }));
-    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Impossible de sauvegarder.'));
-    expect(screen.queryByText('Private native failure')).toBeNull();
+    await type(' renamed', input);
+    await click(query.button('Save'));
+    await waitFor(() => expect(query.alert()).toHaveTextContent('Impossible de sauvegarder.'));
+    expect(query.text.maybe('Private native failure')).toBeNull();
     expect(input).toHaveValue('Laptop renamed');
-    expect(screen.getByRole('dialog')).toBeVisible();
+    expect(query.dialog()).toBeVisible();
     expect(input).not.toHaveAttribute('aria-invalid', 'true');
   });
 
@@ -63,19 +61,18 @@ describe('Validating a passkey name', () => {
         <UserProfilePasskeysSection />
       </MosaicProvider>,
     );
-    const user = userEvent.setup();
-    await openMenu(user, screen.getByRole('button', { name: 'Manage Laptop' }));
-    const dialog = await openDialog(user, screen.getByRole('menuitem', { name: 'Rename' }));
+    await click(query.button('Manage Laptop'));
+    const dialog = await openDialog(query.menuitem('Rename'));
     const input = within(dialog).getByRole('textbox', { name: 'Passkey name' });
-    await user.type(input, ' modifié');
-    await user.click(screen.getByRole('button', { name: 'Save' }));
-    await waitFor(() => expect(screen.getByText('Ce nom est invalide.')).toBeVisible());
+    await type(' modifié', input);
+    await click(query.button('Save'));
+    await waitFor(() => expect(query.text('Ce nom est invalide.')).toBeVisible());
     expect(input).toHaveAttribute('aria-invalid', 'true');
     expect(input).toHaveAccessibleDescription('Ce nom est invalide.');
     expect(input).toHaveValue('Laptop modifié');
-    await user.type(input, ' encore');
+    await type(' encore', input);
     expect(input).not.toHaveAttribute('aria-invalid', 'true');
-    await waitFor(() => expect(screen.queryByText('Ce nom est invalide.')).toBeNull());
+    await waitFor(() => expect(query.text.maybe('Ce nom est invalide.')).toBeNull());
   });
 
   it('rejects names over 256 UTF-8 bytes before submission and saves a name at the limit', async () => {
@@ -87,23 +84,22 @@ describe('Validating a passkey name', () => {
       }),
     );
     await renderWithClerk(<UserProfilePasskeysSection />);
-    const user = userEvent.setup();
-    await openMenu(user, screen.getByRole('button', { name: 'Manage Laptop' }));
-    const dialog = await openDialog(user, screen.getByRole('menuitem', { name: 'Rename' }));
+    await click(query.button('Manage Laptop'));
+    const dialog = await openDialog(query.menuitem('Rename'));
     const input = within(dialog).getByRole('textbox', { name: 'Passkey name' });
-    const save = screen.getByRole('button', { name: 'Save' });
-    await user.clear(input);
-    await user.type(input, `${'😀'.repeat(64)}a`);
-    await user.tab();
+    const save = query.button('Save');
+    await clear(input);
+    await type(`${'😀'.repeat(64)}a`, input);
+    await press.Tab();
     expect(input).toHaveAttribute('aria-invalid', 'true');
     expect(save).toHaveAttribute('aria-disabled', 'true');
-    await user.click(save);
+    await click(save);
     expect(requests).toBe(0);
-    await user.clear(input);
-    await user.type(input, '😀'.repeat(64));
+    await clear(input);
+    await type('😀'.repeat(64), input);
     expect(input).not.toHaveAttribute('aria-invalid', 'true');
-    await user.click(save);
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await click(save);
+    await waitFor(() => expect(query.dialog.maybe()).toBeNull());
     expect(requests).toBe(1);
     expect(fapi.client.sessions[0]?.user.passkeys[0]?.name).toBe('😀'.repeat(64));
   });

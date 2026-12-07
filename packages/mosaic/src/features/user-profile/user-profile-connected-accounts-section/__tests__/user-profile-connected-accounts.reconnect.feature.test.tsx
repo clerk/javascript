@@ -1,5 +1,4 @@
-import { act, screen, waitFor, within } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import { act, waitFor, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { demandReverificationOnce, holdRequests, serveFapi } from '../../../../__tests__/feature/fake-fapi';
@@ -10,9 +9,9 @@ import {
   fapiUser,
   fapiVerification,
 } from '../../../../__tests__/feature/fapi';
-import { openMenu } from '../../../../__tests__/feature/menu';
 import { renderWithClerk } from '../../../../__tests__/feature/render';
 import { InRoutingScope } from '../../../../__tests__/feature/routing';
+import { click, press, query, type } from '../../../../__tests__/testing';
 import { UserProfileProvider } from '../../user-profile.provider';
 import { UserProfileConnectedAccountsSection } from '../user-profile-connected-accounts-section';
 import {
@@ -42,12 +41,11 @@ describe('connected accounts', () => {
     const { clerk } = await renderSection([canceled]);
     const navigate = vi.spyOn(clerk, 'navigate').mockImplementation(() => Promise.resolve());
     const request = holdRequests('post', '/v1/me/external_accounts');
-    const user = userEvent.setup();
 
-    expect(screen.getByText('You did not grant access to your Google account')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Connect Google' })).toBeNull();
-    await openMenu(user, screen.getByRole('button', { name: 'Manage Google' }));
-    await user.click(screen.getByRole('menuitem', { name: 'Try again' }));
+    expect(query.text('You did not grant access to your Google account')).toBeInTheDocument();
+    expect(query.button.maybe('Connect Google')).toBeNull();
+    await click(query.button('Manage Google'));
+    await click(query.menuitem('Try again'));
 
     await waitFor(() => expect(request.requests).toHaveLength(1));
     const body = new URLSearchParams(await request.requests[0]?.text());
@@ -65,10 +63,9 @@ describe('connected accounts', () => {
     );
     const navigate = vi.spyOn(clerk, 'navigate').mockImplementation(() => Promise.resolve());
     const request = holdRequests('post', '/v1/me/external_accounts');
-    const user = userEvent.setup();
 
-    expect(screen.getByText('Disconnected')).toBeInTheDocument();
-    await startReconnect(user, 'Google');
+    expect(query.text('Disconnected')).toBeInTheDocument();
+    await startReconnect('Google');
 
     await waitFor(() => expect(request.requests).toHaveLength(1));
     const body = new URLSearchParams(await request.requests[0]?.text());
@@ -85,8 +82,7 @@ describe('connected accounts', () => {
     const { clerk } = await renderWithClerk(<UserProfileConnectedAccountsSection />, {
       __internal_oauthTransport: { getRedirectUrl: () => redirect.promise, open },
     });
-    const user = userEvent.setup();
-    await startReconnect(user, 'Google');
+    await startReconnect('Google');
     const account = clerk.user?.externalAccounts[0];
     if (!account) {
       throw new Error('Expected Google account');
@@ -96,7 +92,7 @@ describe('connected accounts', () => {
       redirect.resolve('https://app.example/callback');
       await redirect.promise;
     });
-    expect(await screen.findByText('This connected account is no longer available.')).toBeInTheDocument();
+    expect(await query.text.wait('This connected account is no longer available.')).toBeInTheDocument();
     expect(open).not.toHaveBeenCalled();
   });
 
@@ -108,9 +104,8 @@ describe('connected accounts', () => {
       </InRoutingScope>,
     );
     const request = holdRequests('post', '/v1/me/external_accounts');
-    const user = userEvent.setup();
 
-    await startReconnect(user, 'Google');
+    await startReconnect('Google');
     await waitFor(() => expect(request.requests).toHaveLength(1));
     const body = new URLSearchParams(await request.requests[0]?.text());
     const params = new URL(body.get('redirect_url') || '').searchParams;
@@ -127,9 +122,8 @@ describe('connected accounts', () => {
     );
     const navigate = vi.spyOn(clerk, 'navigate').mockImplementation(() => Promise.resolve());
     const request = holdRequests('post', '/v1/me/external_accounts/idn_google/reauthorize');
-    const user = userEvent.setup();
 
-    await startReconnect(user, 'Google');
+    await startReconnect('Google');
     await waitFor(() => expect(request.requests).toHaveLength(1));
     const body = new URLSearchParams(await request.requests[0]?.text());
     expect(new URL(request.requests[0]?.url || '').searchParams.get('_method')).toBe('PATCH');
@@ -147,15 +141,14 @@ describe('connected accounts', () => {
     );
     const navigate = vi.spyOn(clerk, 'navigate').mockImplementation(() => Promise.resolve());
     const request = holdRequests('post', '/v1/me/external_accounts/idn_google/reauthorize');
-    const user = userEvent.setup();
 
-    await startReconnect(user, 'Google');
+    await startReconnect('Google');
     await waitFor(() => expect(request.requests).toHaveLength(1));
     request.fail('oauth_error', 'Calendar access was denied.');
-    expect(await screen.findByText('Calendar access was denied.')).toBeInTheDocument();
+    expect(await query.text.wait('Calendar access was denied.')).toBeInTheDocument();
 
     serveFapi(signedIn([google]));
-    await startReconnect(user, 'Google');
+    await startReconnect('Google');
     await waitFor(() => expect(navigate).toHaveBeenCalledWith('https://accounts.example/consent'));
   });
 
@@ -171,8 +164,7 @@ describe('connected accounts', () => {
         __internal_oauthTransport: { getRedirectUrl: () => 'https://app.example/callback', open },
       },
     );
-    const user = userEvent.setup();
-    await startReconnect(user, 'Google');
+    await startReconnect('Google');
     await waitFor(() => expect(open).toHaveBeenCalledOnce());
     const account = fapi.client.sessions[0]?.user.external_accounts.find(account => account.id === google.id);
     expect(account).toMatchObject({ approved_scopes: google.approved_scopes, verification: { status: 'unverified' } });
@@ -197,11 +189,11 @@ describe('connected accounts', () => {
       callback.resolve({ callbackUrl: 'https://app.example/callback' });
       await callback.promise;
     });
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Manage Google' })).toBeInTheDocument());
+    await waitFor(() => expect(query.button('Manage Google')).toBeInTheDocument());
     expect(clerk.user?.externalAccounts.find(item => item.id === google.id)?.approvedScopes).toBe('email calendar');
-    await openMenu(user, screen.getByRole('button', { name: 'Manage Google' }));
-    expect(screen.getByRole('menuitem', { name: 'Remove' })).toBeEnabled();
-    expect(screen.queryByRole('menuitem', { name: 'Reconnect' })).toBeNull();
+    await click(query.button('Manage Google'));
+    expect(query.menuitem('Remove')).toBeEnabled();
+    expect(query.menuitem.maybe('Reconnect')).toBeNull();
   });
 
   it.each(['switch', 'sign out'] as const)('aborts Reconnect after %s during redirect preparation', async change => {
@@ -229,8 +221,7 @@ describe('connected accounts', () => {
       throw new Error('Expected Google account');
     }
     const reauthorize = vi.spyOn(original, 'reauthorize');
-    const user = userEvent.setup();
-    await startReconnect(user, 'Google');
+    await startReconnect('Google');
     expect(getRedirectUrl).toHaveBeenCalledOnce();
     await act(() => (change === 'switch' ? clerk.setActive({ session: 'sess_2' }) : clerk.signOut()));
     expect(clerk.user?.id).toBe(change === 'switch' ? 'user_2' : undefined);
@@ -253,14 +244,13 @@ describe('connected accounts', () => {
       </UserProfileProvider>,
     );
     const navigate = vi.spyOn(clerk, 'navigate').mockRejectedValueOnce(new Error('Navigation failed'));
-    const user = userEvent.setup();
 
-    await startReconnect(user, 'Google');
+    await startReconnect('Google');
     await waitFor(() => expect(navigate).toHaveBeenCalledOnce());
-    const githubButton = screen.getByRole('button', { name: 'Connect GitHub' });
+    const githubButton = query.button('Connect GitHub');
     await waitFor(() => expect(githubButton).toBeEnabled());
     navigate.mockResolvedValue(undefined);
-    await user.click(githubButton);
+    await click(githubButton);
     await waitFor(() => expect(navigate).toHaveBeenCalledTimes(2));
   });
 
@@ -276,70 +266,68 @@ describe('reconnect reverification', () => {
     return { navigate };
   }
 
-  const manageGoogle = () => screen.getByRole('button', { name: 'Manage Google' });
+  const manageGoogle = () => query.button('Manage Google');
 
   it('verifies the session before recreating a disconnected account, then continues to the provider', async () => {
     const { navigate } = await renderDisconnectedNeedingReverification();
-    const user = userEvent.setup();
 
-    await startReconnect(user, 'Google');
-    expect(await screen.findByText('Enter your current password to continue')).toBeVisible();
-    await waitFor(() => expect(screen.getByLabelText('Password')).toHaveFocus());
-    await user.keyboard('hunter2{Enter}');
+    await startReconnect('Google');
+    expect(await query.text.wait('Enter your current password to continue')).toBeVisible();
+    await waitFor(() => expect(query.labeled('Password')).toHaveFocus());
+    await type('hunter2');
+    await press.Enter();
 
     await waitFor(() => expect(navigate).toHaveBeenCalledWith('https://accounts.example/authorize'));
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await waitFor(() => expect(query.dialog.maybe()).toBeNull());
   });
 
   it('lets the user cancel verification quietly and retry the reconnect', async () => {
     const { navigate } = await renderDisconnectedNeedingReverification();
-    const user = userEvent.setup();
 
-    await startReconnect(user, 'Google');
-    await screen.findByText('Enter your current password to continue');
-    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Close' }));
+    await startReconnect('Google');
+    await query.text.wait('Enter your current password to continue');
+    await click(within(query.dialog()).getByRole('button', { name: 'Close' }));
 
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await waitFor(() => expect(query.dialog.maybe()).toBeNull());
     expect(navigate).not.toHaveBeenCalled();
-    expect(screen.queryByRole('alert')).toBeNull();
+    expect(query.alert.maybe()).toBeNull();
     await waitFor(() => expect(manageGoogle()).toHaveFocus());
 
-    await startReconnect(user, 'Google');
+    await startReconnect('Google');
     await waitFor(() => expect(navigate).toHaveBeenCalledWith('https://accounts.example/authorize'));
   });
 
   it('keeps the verification dialog open while retrying and reports an ordinary retry error', async () => {
     const { navigate } = await renderDisconnectedNeedingReverification();
-    const user = userEvent.setup();
 
-    await startReconnect(user, 'Google');
-    await screen.findByText('Enter your current password to continue');
-    const dialog = screen.getByRole('dialog');
+    await startReconnect('Google');
+    await query.text.wait('Enter your current password to continue');
+    const dialog = query.dialog();
     const replay = holdRequests('post', '/v1/me/external_accounts');
-    await waitFor(() => expect(screen.getByLabelText('Password')).toHaveFocus());
-    await user.keyboard('hunter2{Enter}');
+    await waitFor(() => expect(query.labeled('Password')).toHaveFocus());
+    await type('hunter2');
+    await press.Enter();
     await waitFor(() => expect(replay.requests).toHaveLength(1));
 
     expect(within(dialog).queryByRole('button', { name: 'Close' })).toBeNull();
-    await user.keyboard('{Escape}');
+    await press.Escape();
     expect(dialog).toBeVisible();
 
     replay.fail('action_blocked', 'Unable to reconnect.');
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
-    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent("This action couldn't be completed."));
+    await waitFor(() => expect(query.dialog.maybe()).toBeNull());
+    await waitFor(() => expect(query.alert()).toHaveTextContent("This action couldn't be completed."));
     expect(navigate).not.toHaveBeenCalled();
   });
 
   it('waits for a verification factor before opening the reconnect dialog', async () => {
     await renderDisconnectedNeedingReverification();
     const start = holdRequests('post', '/v1/client/sessions/:id/verify');
-    const user = userEvent.setup();
 
-    await startReconnect(user, 'Google');
+    await startReconnect('Google');
     await waitFor(() => expect(start.requests).toHaveLength(1));
-    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(query.dialog.maybe()).toBeNull();
 
     start.release();
-    expect(await screen.findByText('Enter your current password to continue')).toBeVisible();
+    expect(await query.text.wait('Enter your current password to continue')).toBeVisible();
   });
 });
