@@ -23,6 +23,7 @@
     "android",
     "ios",
     "expo-module.config.json",
+    "Package.swift",
     "app.plugin.js",
     "app.plugin.d.ts"
   ],
