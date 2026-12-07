@@ -132,6 +132,7 @@ const docModules: Record<string, Record<string, React.ComponentType>> = {
     text: dynamic(() => import('../stories/text.mdx')),
     tooltip: dynamic(() => import('../stories/tooltip.component.mdx')),
     field: dynamic(() => import('../stories/field.component.mdx')),
+    filter: dynamic(() => import('../stories/filter.component.mdx')),
     flow: dynamic(() => import('../stories/flow.component.mdx')),
     captcha: dynamic(() => import('../stories/captcha.mdx')),
     'visually-hidden': dynamic(() => import('../stories/visually-hidden.mdx')),

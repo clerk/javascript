@@ -116,6 +116,11 @@
       "import": "./dist/components/field.js",
       "default": "./dist/components/field.js"
     },
+    "./components/filter": {
+      "types": "./dist/components/filter.d.ts",
+      "import": "./dist/components/filter.js",
+      "default": "./dist/components/filter.js"
+    },
     "./components/flow": {
       "types": "./dist/components/flow.d.ts",
       "import": "./dist/components/flow.js",

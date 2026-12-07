@@ -134,6 +134,22 @@ export type {
   SelectTriggerProps,
   SelectTriggerVariant,
 } from '../components/select';
+export { Filter } from '../components/filter';
+export type {
+  FilterAddProps,
+  FilterBarProps,
+  FilterChipFieldProps,
+  FilterChipOperatorProps,
+  FilterChipProps,
+  FilterChipRemoveProps,
+  FilterChipValueProps,
+  FilterClearProps,
+  FilterCondition,
+  FilterEditorProps,
+  FilterField,
+  FilterListProps,
+  FilterRootProps,
+} from '../components/filter';
 export { Table } from '../components/table';
 export type {
   TableAlign,

@@ -33,6 +33,7 @@ export default defineConfig({
     'components/empty-state': './src/components/empty-state/index.ts',
     'components/entity': './src/components/entity/index.ts',
     'components/field': './src/components/field/index.ts',
+    'components/filter': './src/components/filter/index.ts',
     'components/flow': './src/components/flow/index.ts',
     'components/heading': './src/components/heading/index.ts',
     'components/icon': './src/components/icon/index.ts',

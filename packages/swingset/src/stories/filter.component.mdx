@@ -1,0 +1,123 @@
+import * as FilterStories from './filter.component.stories';
+
+# Filter
+
+## Example
+
+<Story
+  name='Default'
+  storyModule={FilterStories}
+/>
+
+## Usage
+
+A filter is a list of conditions, each a field, an operator and a value. `Filter.Root` owns the conditions and takes the fields they can use; `Filter.Add` opens the field menu, and `Filter.Bar` shows a chip per condition with a Clear button. `value` holds only complete conditions as plain data, so it can go to the URL or an API as is, or filter rows on the client with `Filter.matches`.
+
+```tsx
+import type { FilterCondition, FilterField } from '@clerk/mosaic/components/filter';
+import { Filter } from '@clerk/mosaic/components/filter';
+
+const fields: FilterField[] = [
+  { id: 'role', label: 'Role', type: 'option', options: roles },
+  { id: 'email', label: 'Email', type: 'text' },
+  { id: 'sessions', label: 'Sessions', type: 'number', min: 0 },
+  { id: 'joined', label: 'Joined', type: 'date' },
+  { id: 'verified', label: 'Verified', type: 'boolean' },
+];
+
+const [filters, setFilters] = useState<FilterCondition[]>([]);
+const rows = members.filter(member => Filter.matches(filters, { fields, getValue: field => member[field] }));
+
+<Filter.Root
+  fields={fields}
+  value={filters}
+  onValueChange={setFilters}
+>
+  <Filter.Add />
+  <Filter.Bar />
+</Filter.Root>;
+```
+
+### Fields and operators
+
+The field `type` decides the operators and the editor.
+
+| Type      | Operators                                                      | Editor                   |
+| --------- | -------------------------------------------------------------- | ------------------------ |
+| `option`  | `is`, `isNot` for one value; `isAnyOf`, `isNoneOf` for several | Checkboxes in a menu     |
+| `text`    | `contains`, `doesNotContain`, `is`, `isNot`, `startsWith`      | A text input             |
+| `number`  | `is`, `isNot`, `lessThan`, `greaterThan`, `between`            | One or two number inputs |
+| `date`    | `is`, `before`, `after`, `between`                             | One or two date inputs   |
+| `boolean` | `is`                                                           | Yes and No in a menu     |
+
+Pass `operators` to narrow a field to the ones your data source can answer. A field takes one condition unless it sets `allowMultiple`; choosing it again from `Filter.Add` opens its chip.
+
+### Drafts
+
+Option values apply as they are checked, from the `Filter.Add` submenu or the chip. Unchecking the last option stops applying the filter at once, and the chip keeps its place until its menu closes. Other fields add a draft chip, drawn with a dashed border, and open its editor; the condition applies on Apply or when the editor closes with a complete value, and a draft closed without one is removed. Escape discards the edit: an applied filter keeps its value, and a draft is removed. A value outside the field's `min`, `max` or `step` keeps the editor open, and the input is marked invalid with the reason under it. `onValueChange` never sees a draft.
+
+### Custom chips
+
+`Filter.List` takes a function that renders each chip, so a chip can leave out or reorder its parts. `Filter.useFilterChip` reads the chip's condition with `setOperator`, `setValue` and `remove` for parts of your own.
+
+<Story
+  name='CustomChip'
+  storyModule={FilterStories}
+/>
+
+### Building your own controls
+
+`Filter.useFilter` reads the fields and complete conditions of the nearest `Filter.Root`, with `add`, `remove` and `clear`. `add` takes a field id; it adds a draft chip and opens its editor, or opens the field's existing chip. These buttons offer each field not yet in use, in place of `Filter.Add`.
+
+<Story
+  name='UseFilter'
+  storyModule={FilterStories}
+/>
+
+### Logs
+
+A logs table with search and filters in one toolbar. `Filter.Add` and `Filter.Clear` sit beside `Table.Search`, and `Filter.List` renders the chips full width below it. Filters and the search narrow the rows together. Each row opens the event's details.
+
+<Story
+  name='Logs'
+  storyModule={FilterStories}
+/>
+
+### Keyboard and announcements
+
+Each chip is a `group` named by its summary, such as "Role is any of Admin, Member". Backspace or Delete on one of its buttons removes it, and focus moves to the next chip's remove button, or to `Filter.Add` after the last. Adding, changing, removing and clearing filters are announced in a polite live region.
+
+## Parts
+
+| Part                  | Slot                   | Description                                                                        |
+| --------------------- | ---------------------- | ---------------------------------------------------------------------------------- |
+| `Filter.Root`         | —                      | Owns the conditions, drafts and editing chip; takes `fields`, `value`, `disabled`. |
+| `Filter.Add`          | `filter-add`           | Button and field menu; option fields open a checkbox submenu.                      |
+| `Filter.Bar`          | `filter-bar`           | `Filter.List` and `Filter.Clear`; renders nothing without conditions.              |
+| `Filter.List`         | `filter-list`          | A `group` with a chip per condition; children may be a function of the condition.  |
+| `Filter.Chip`         | `filter-chip`          | One condition; renders field, operator, value and remove by default.               |
+| `Filter.ChipField`    | `filter-chip-field`    | The field's icon and label.                                                        |
+| `Filter.ChipOperator` | `filter-chip-operator` | Operator menu, or plain text when the field has one operator.                      |
+| `Filter.ChipValue`    | `filter-chip-value`    | The formatted value; opens the editor for the field type.                          |
+| `Filter.ChipRemove`   | `filter-chip-remove`   | Removes the condition.                                                             |
+| `Filter.Editor`       | `filter-editor`        | The form inside the value popover for text, number and date fields.                |
+| `Filter.Clear`        | `filter-clear`         | Removes every condition.                                                           |
+
+## Styling
+
+Each part carries its `.cl-<slot>` class. Override from a layer that wins over `@clerk/mosaic/styles.css`:
+
+```css
+@layer overrides {
+  .cl-filter-chip[data-field='role'] {
+    border-color: var(--cl-color-brand);
+  }
+}
+```
+
+| Attribute    | Applies To              | Description                               |
+| ------------ | ----------------------- | ----------------------------------------- |
+| `data-field` | Chip                    | The field id of the condition             |
+| `data-draft` | Chip                    | Present until the condition first applies |
+| `data-empty` | ChipValue               | Present while the value is incomplete     |
+| `data-open`  | ChipOperator, ChipValue | Present while its menu or popover is open |
