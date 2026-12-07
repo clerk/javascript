@@ -65,7 +65,7 @@ export async function completedSignIn(
   from: SignUpSignedInResult['from'],
 ): Promise<SignUpSignedInResult | undefined> {
   if (resource.status !== 'complete') {
-    await router.navigate(buildURL({ base: urls.signIn(), hashPath: transferRoute(resource) }, { stringify: true }));
+    await router.navigate(buildURL({ base: urls.signIn, hashPath: transferRoute(resource) }, { stringify: true }));
     return undefined;
   }
   return { type: 'signed_in', from, session: resource };

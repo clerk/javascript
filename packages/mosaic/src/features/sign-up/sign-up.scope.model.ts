@@ -21,8 +21,8 @@ import type { SignUpReturnRoute, SignUpTaskKey } from './sign-up.routes';
 export interface SignUpUrls {
   afterSignUp: string;
   afterSignIn: string;
-  returnUrl: string | undefined;
-  signIn: () => string;
+  signIn: string;
+  waitlist: string;
   callback: (route: SignUpReturnRoute) => string;
   task: (task: SessionTask) => string;
   taskInFlow: (task: SessionTask | undefined) => SignUpTaskKey | undefined;

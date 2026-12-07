@@ -1,10 +1,11 @@
 import { RedirectUrls } from '@clerk/shared/internal/clerk-js/redirectUrls';
-import type { LoadedClerk, SessionTask } from '@clerk/shared/types';
+import type { DisplayConfigResource, LoadedClerk, SessionTask } from '@clerk/shared/types';
 
 import type { MosaicRouter } from '../../hooks/use-mosaic-router';
 import type { ReturnUrl } from '../../routing/use-router';
 import { navigateAfter, taskUrlFor } from '../../utils/redirect';
 import type { SignUpInstanceModel, SignUpNavigationModel } from './sign-up.model';
+import { signUpRedirects } from './sign-up.redirects';
 import type { SignUpReturnRoute, signUpRoutes, SignUpTaskKey } from './sign-up.routes';
 import type { SignUpModelScope, SignUpUrls } from './sign-up.scope.model';
 
@@ -13,14 +14,20 @@ interface SignUpUrlSources {
   router: MosaicRouter;
   redirectParams: URLSearchParams;
   routeUrl: ReturnUrl<typeof signUpRoutes>;
+  displayConfig: DisplayConfigResource;
 }
 
-export function signUpUrls({ clerk, router, redirectParams, routeUrl }: SignUpUrlSources): SignUpUrls {
-  const returnUrl = redirectParams.get('redirect_url') ?? undefined;
-  const signIn = () => clerk.buildSignInUrl(returnUrl ? { redirectUrl: returnUrl } : undefined);
+export function signUpUrls({
+  clerk,
+  router,
+  redirectParams,
+  routeUrl,
+  displayConfig,
+}: SignUpUrlSources): SignUpUrls {
+  const { signInUrl, waitlistUrl } = signUpRedirects(clerk, redirectParams, displayConfig);
   const taskInFlow = (task: SessionTask | undefined): SignUpTaskKey | undefined =>
     task?.key === 'choose-organization' && !clerk.__internal_getOption('taskUrls')?.[task.key] ? task.key : undefined;
-  const taskUrl = (task: SessionTask) => taskUrlFor(clerk, task, signIn());
+  const taskUrl = (task: SessionTask) => taskUrlFor(clerk, task, signInUrl);
 
   const callback = (route: SignUpReturnRoute): string => {
     const returnParams = new RedirectUrls(
@@ -40,8 +47,8 @@ export function signUpUrls({ clerk, router, redirectParams, routeUrl }: SignUpUr
   return {
     afterSignUp: clerk.buildAfterSignUpUrl({ params: redirectParams }),
     afterSignIn: clerk.buildAfterSignInUrl({ params: redirectParams }),
-    returnUrl,
-    signIn,
+    signIn: signInUrl,
+    waitlist: waitlistUrl,
     callback,
     task: taskUrl,
     taskInFlow,
@@ -61,23 +68,17 @@ function emailSupportFor(
 }
 
 export function signUpNavigation(
-  { clerk, environment, session, router, urls }: SignUpModelScope,
+  { environment, session, router, urls }: SignUpModelScope,
   supportEmail: string | undefined,
 ): SignUpNavigationModel {
   const { mode } = environment.userSettings.signUp;
   return {
-    goToSignIn: () => void router.navigate(urls.signIn()),
+    goToSignIn: () => void router.navigate(urls.signIn),
     goToAfterSignUp: () => {
       const task = session?.currentTask;
       void router.navigate(task ? urls.task(task) : urls.afterSignUp);
     },
-    joinWaitlist:
-      mode === 'waitlist'
-        ? () =>
-            void router.navigate(
-              clerk.buildWaitlistUrl(urls.returnUrl ? { initialValues: { redirect_url: urls.returnUrl } } : undefined),
-            )
-        : undefined,
+    joinWaitlist: mode === 'waitlist' ? () => void router.navigate(urls.waitlist) : undefined,
     emailSupport: emailSupportFor(mode, supportEmail),
   };
 }

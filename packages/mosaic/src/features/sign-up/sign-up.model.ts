@@ -262,8 +262,8 @@ export function useSignUpModel({
     return { status: 'loading' };
   }
 
-  const urls = signUpUrls({ clerk, router, redirectParams: pageQuery, routeUrl });
   const { userSettings, displayConfig } = environment;
+  const urls = signUpUrls({ clerk, router, redirectParams: pageQuery, routeUrl, displayConfig });
   const providerIds = oauthProvidersFrom(userSettings).map(provider => provider.id);
 
   const shownStep = (step: SignUpNextStep, resource: SignUpFutureResource): SignUpNextStep => {

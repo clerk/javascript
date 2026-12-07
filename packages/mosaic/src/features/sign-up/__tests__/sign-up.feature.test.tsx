@@ -1055,8 +1055,8 @@ describe('SignUp', () => {
       await waitFor(() => expect(navigations).toEqual(['mailto:help@acme.test']));
     });
 
-    it('shows the waitlist notice in waitlist mode and goes to the waitlist with the redirect_url kept', async () => {
-      visitWithQuery('?redirect_url=%2Fdashboard');
+    it("shows the waitlist notice in waitlist mode and goes to the waitlist with the page's query kept", async () => {
+      visitWithQuery('?redirect_url=%2Fdashboard&email_address=jane%40example.com');
       const { user, navigate } = await renderSignUp(
         {
           environment: environment({
@@ -1082,7 +1082,8 @@ describe('SignUp', () => {
 
       const [to] = navigate.mock.lastCall ?? [''];
       expect(to).toContain('/waitlist');
-      expect(decodeURIComponent(to)).toContain('redirect_url=/dashboard');
+      expect(decodeURIComponent(to)).toContain(`redirect_url=${window.location.origin}/dashboard`);
+      expect(decodeURIComponent(to)).toContain('email_address=jane@example.com');
     });
   });
 
