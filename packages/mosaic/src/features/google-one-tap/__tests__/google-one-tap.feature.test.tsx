@@ -1,4 +1,5 @@
 import { act, waitFor } from '@testing-library/react';
+import type { ReactElement } from 'react';
 import { describe, expect, it, onTestFinished, vi } from 'vitest';
 
 import { tick } from '../../../__tests__/async';
@@ -67,11 +68,13 @@ async function renderOneTap(
     seed = {},
     page = PAGE,
     options = {},
+    ui = <GoogleOneTap {...props} />,
   }: {
     props?: GoogleOneTapProps;
     seed?: FakeFapiSeed;
     page?: string;
     options?: Parameters<typeof renderWithClerk>[1];
+    ui?: ReactElement;
   } = {},
 ) {
   visit(page);
@@ -81,7 +84,7 @@ async function renderOneTap(
     ...seed,
     signUp: { ...seed.signUp, googleOneTap: accounts },
   });
-  const view = await renderWithClerk(<GoogleOneTap {...props} />, {
+  const view = await renderWithClerk(ui, {
     signInUrl: '/sign-in',
     signUpUrl: '/sign-up',
     ...options,
@@ -100,6 +103,14 @@ const needsUsername = (overrides: FakeFapiSeed = {}): FakeFapiSeed => ({
   environment: oneTapEnvironment(CLIENT_ID, { attributes: { username: { required: true } } }),
   ...overrides,
 });
+
+const mounted = (...places: Array<'layout' | 'page'>) => (
+  <>
+    {places.map(place => (
+      <GoogleOneTap key={place} />
+    ))}
+  </>
+);
 
 describe('GoogleOneTap', () => {
   describe('prompting', () => {
@@ -163,6 +174,47 @@ describe('GoogleOneTap', () => {
 
       expect(google.cancel).toHaveBeenCalledTimes(1);
     });
+  });
+
+  describe('two components on one page', () => {
+    it('prompts Google once and signs the user in once', async () => {
+      const { fapi, google, navigate } = await renderOneTap({ token_new: NEW_USER }, { ui: mounted('layout', 'page') });
+
+      await google.prompted();
+      await tick();
+
+      expect(google.initialize).toHaveBeenCalledTimes(1);
+      expect(google.prompt).toHaveBeenCalledTimes(1);
+
+      await google.choose('token_new');
+
+      await waitFor(() => expect(navigate).toHaveBeenCalled());
+      await tick();
+      expect(fapi.signUp.creations).toHaveLength(1);
+      expect(navigate.mock.calls).toEqual([[PAGE]]);
+    });
+
+    it.each([
+      { unmounts: 'the first', left: 'page' as const },
+      { unmounts: 'the second', left: 'layout' as const },
+    ])(
+      'closes the prompt for both when $unmounts unmounts, as legacy does, and prompts again when it is back',
+      async ({ left }) => {
+        const { google, rerender } = await renderOneTap({}, { ui: mounted('layout', 'page') });
+        await google.prompted();
+        await tick();
+
+        rerender(mounted(left));
+        await tick();
+
+        expect(google.cancel).toHaveBeenCalledTimes(1);
+        expect(google.prompt).toHaveBeenCalledTimes(1);
+
+        rerender(mounted('layout', 'page'));
+
+        await waitFor(() => expect(google.prompt).toHaveBeenCalledTimes(2));
+      },
+    );
   });
 
   describe('signing up a new user', () => {
