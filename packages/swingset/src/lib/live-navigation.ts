@@ -46,6 +46,7 @@ const livePages = new Set([
   '/misc/task-choose-organization',
   '/misc/waitlist',
   '/misc/task-setup-mfa',
+  '/misc/task-reset-password',
   '/misc/sign-in-button',
   '/misc/sign-in-with-metamask-button',
   '/misc/sign-up-button',
