@@ -201,7 +201,10 @@ export default {
       props: {
         value: { type: 'string', doc: 'The value passed to `onValueChange`.' },
         label: { type: 'string', doc: 'The text shown in the input once selected.', default: '`value`' },
-        disabled: { type: 'boolean', doc: 'Skips the item on Enter and ignores clicks.' },
+        disabled: {
+          type: 'boolean',
+          doc: 'Keeps the item reachable with the arrow keys, but Enter and clicks do not select it.',
+        },
       },
     },
     'Combobox.ItemIndicator': {

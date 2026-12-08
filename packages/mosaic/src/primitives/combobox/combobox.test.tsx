@@ -448,6 +448,39 @@ describe('Combobox', () => {
     expect(screen.getByRole('option', { name: 'Banana' })).toHaveAttribute('data-active');
   });
 
+  it('highlights a disabled item with the arrow keys without selecting it', async () => {
+    const user = userEvent.setup();
+    const onValueChange = vi.fn();
+    render(
+      <Combobox.Root onValueChange={onValueChange}>
+        <Combobox.Input aria-label='Fruit' />
+        <Combobox.Positioner>
+          <Combobox.Popup>
+            {fruits.map(fruit => (
+              <Combobox.Item
+                key={fruit.value}
+                value={fruit.value}
+                label={fruit.label}
+                disabled={fruit.value === 'banana'}
+              >
+                {fruit.label}
+              </Combobox.Item>
+            ))}
+          </Combobox.Popup>
+        </Combobox.Positioner>
+      </Combobox.Root>,
+    );
+
+    await user.type(screen.getByRole('combobox', { name: 'Fruit' }), 'a');
+    await user.keyboard('{ArrowDown}');
+
+    expect(screen.getByRole('option', { name: 'Banana' })).toHaveAttribute('data-active');
+
+    await user.keyboard('{Enter}');
+
+    expect(onValueChange).not.toHaveBeenCalled();
+  });
+
   it('moves the highlight with the arrow keys right after typing shows an inline list', async () => {
     const user = userEvent.setup();
     function Fixture() {

@@ -16,3 +16,5 @@ Removing a focused tag with `Backspace` or `Delete` moves focus to the tag now i
 Tags no longer animate in and out. A removed tag leaves `useTagInput().tags` at once, and its entries drop the `present` field; render every entry it returns. The styled `TagInput` drops its sliding layout animation and uses tighter padding and gaps, matching `Combobox` chips.
 
 `Combobox` supports `multiple`. Render the selection as `Combobox.Chip`s inside `Combobox.Chips`; picking an item toggles it and keeps the list open. Each chip has a remove button named after its label, such as `Remove Apple`, and `removeLabel` translates "Remove". Compose a chip with `Combobox.ChipMedia`, for an icon or avatar, and `Combobox.ChipLabel`. Pass `maxSelected` to cap the selection; once it is reached, the unselected items are disabled.
+
+Disabled `Combobox` items stay reachable with the arrow keys, so screen readers announce them, but Enter and clicks still do not select them.
