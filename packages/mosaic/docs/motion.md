@@ -15,7 +15,6 @@ The token meanings are in the comments above `durationDefaults` and `easingDefau
 - A color change on an element that stays put is `linear` and arrives in `0s`.
 - A popup scales about its trigger through `--cl-transform-origin` or `--cl-anchor-origin`, never a keyword origin, and travels about 6px.
 - Reduced motion drops the moving property from `transitionProperty` and also pins its value in the state branch. The fade stays.
-- Sibling reflow uses `useLayoutAnimation` (`src/primitives/hooks/`; its JSDoc covers the wiring), with `--cl-layout-duration` and `--cl-layout-easing` set from tokens, not literals.
 - Check a transition per frame, not by eye ([How to check a transition](#how-to-check-a-transition)).
 
 ## Choosing a curve
