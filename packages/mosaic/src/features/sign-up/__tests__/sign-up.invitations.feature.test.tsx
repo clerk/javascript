@@ -153,13 +153,19 @@ describe('opening an invitation', () => {
   });
 
   it.each([
-    { routing: 'virtual', page: '/app', props: {} },
-    { routing: 'path', page: '/sign-up', props: { routing: 'path', path: '/sign-up' } },
+    { routing: 'virtual', page: '/app', props: {}, reload: 'opens on start and redeems it again', redemptions: 2 },
+    {
+      routing: 'path',
+      page: '/sign-up',
+      props: { routing: 'path', path: '/sign-up' },
+      reload: 'opens on continue and does not redeem it again',
+      redemptions: 1,
+    },
   ] as const)(
-    'keeps the invitation through a reload on a restricted instance, as legacy does, in $routing routing',
-    async ({ page, props }) => {
+    'keeps the invitation in the URL on a restricted instance, so a reload in $routing routing $reload',
+    async ({ page, props, redemptions }) => {
       window.history.replaceState(null, '', `${page}?__clerk_ticket=tkt_invite`);
-      const { unmount } = await renderSignUp(
+      const { fapi, unmount } = await renderSignUp(
         {
           environment: restrictedEnvironment('restricted'),
           signUp: { tickets: { tkt_invite: { emailAddress: EMAIL } } },
@@ -176,6 +182,7 @@ describe('opening an invitation', () => {
       expect(await screen.findByRole('heading', { name: 'Fill in missing fields' })).toBeInTheDocument();
       await waitFor(() => expect(sawRestricted()).toBe(false));
       expect(window.location.search).toContain('__clerk_ticket=tkt_invite');
+      expect(fapi.signUp.creations.filter(body => body.get('strategy') === 'ticket')).toHaveLength(redemptions);
     },
   );
 
