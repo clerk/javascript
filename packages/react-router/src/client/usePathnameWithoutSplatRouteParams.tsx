@@ -10,12 +10,13 @@ export const usePathnameWithoutSplatRouteParams = () => {
   // If there are no splat route params, we fallback to an empty string
   const splatRouteParam = params['*'] || '';
 
-  // Remove the splat route param from the pathname
+  // Remove one path segment for each segment of the splat route param
   // so we end up with the pathname where the components are mounted at
   // eg /user/123/profile/security will return /user/123/profile as the path
-  const path = pathname.replace(splatRouteParam, '').replace(/\/$/, '').replace(/^\//, '').trim();
+  const pathSegments = pathname.split('/').filter(Boolean);
+  const splatSegments = splatRouteParam.split('/').filter(Boolean);
 
-  const computedPath = `/${path}`;
+  const computedPath = `/${pathSegments.slice(0, pathSegments.length - splatSegments.length).join('/')}`;
 
   // Stabilize the base path to prevent race conditions during navigation away.
   // When the router navigates to a different route, useLocation() returns the

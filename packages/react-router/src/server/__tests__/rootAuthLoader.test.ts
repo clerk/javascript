@@ -80,20 +80,27 @@ describe('rootAuthLoader', () => {
       expect(response.headers.get('x-clerk-auth-message')).toBeNull();
     });
 
-    it('should handle callback returning data()', async () => {
-      const result = await rootAuthLoader(args, () => data({ message: 'Hello from data()' }));
+    it('should keep rich values and the response init when the callback returns data()', async () => {
+      const createdAt = new Date('2020-01-02T03:04:05.000Z');
+      const deferred = Promise.resolve('later');
 
-      const response = result as unknown as Response;
+      const result = (await rootAuthLoader(args, () =>
+        data({ message: 'Hello from data()', createdAt, deferred }, { status: 201, headers: { 'x-custom': 'yes' } }),
+      )) as any;
 
-      expect(response).toBeInstanceOf(Response);
-      const json = await response.json();
-      expect(json).toHaveProperty('message', 'Hello from data()');
-      expect(json).toHaveProperty('clerkState');
+      expect(result.type).toBe('DataWithResponseInit');
+      expect(result.data.message).toBe('Hello from data()');
+      expect(result.data.createdAt).toBe(createdAt);
+      expect(result.data.deferred).toBe(deferred);
+      expect(result.data).toHaveProperty('clerkState');
+      expect(result.init).toEqual({ status: 201, headers: { 'x-custom': 'yes' } });
+    });
 
-      // Headers will be set by middleware
-      expect(response.headers.get('x-clerk-auth-reason')).toBeNull();
-      expect(response.headers.get('x-clerk-auth-status')).toBeNull();
-      expect(response.headers.get('x-clerk-auth-message')).toBeNull();
+    it('should return only the clerk state when data() wraps a non-object value', async () => {
+      const result = (await rootAuthLoader(args, () => data('not an object'))) as any;
+
+      expect(result.type).toBe('DataWithResponseInit');
+      expect(Object.keys(result.data)).toEqual(['clerkState']);
     });
 
     it('should handle callback returning plain object', async () => {

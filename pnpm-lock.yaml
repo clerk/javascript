@@ -1260,9 +1260,6 @@ importers:
       '@clerk/shared':
         specifier: workspace:^
         version: link:../shared
-      cookie:
-        specifier: 1.0.2
-        version: 1.0.2
       react:
         specifier: 18.3.1
         version: 18.3.1

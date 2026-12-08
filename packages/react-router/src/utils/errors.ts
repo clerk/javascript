@@ -6,11 +6,13 @@ or come say hi in our discord server: https://clerk.com/discord
 `;
 };
 
-const ssrExample = `Use 'rootAuthLoader' as your root loader. Then, add <ClerkProvider> to your app.
+const ssrExample = `Add 'clerkMiddleware' to your root route and use 'rootAuthLoader' as your root loader. Then, add <ClerkProvider> to your app.
 Example:
 
-import { rootAuthLoader } from '@clerk/react-router/ssr.server'
+import { clerkMiddleware, rootAuthLoader } from '@clerk/react-router/server'
 import { ClerkProvider } from '@clerk/react-router'
+
+export const middleware: Route.MiddlewareFunction[] = [clerkMiddleware()]
 
 export async function loader(args: Route.LoaderArgs) {
   return rootAuthLoader(args)
@@ -26,13 +28,13 @@ export default function App({ loaderData }: Route.ComponentProps) {
 `;
 
 export const invalidClerkStatePropError = createErrorMessage(`
-You're trying to pass an invalid object in "<ClerkProvider clerkState={...}>".
+You're trying to pass an invalid object in "<ClerkProvider loaderData={...}>".
 
 ${ssrExample}
 `);
 
 export const noClerkStateError = createErrorMessage(`
-Looks like you didn't pass 'clerkState' to "<ClerkProvider clerkState={...}>".
+Looks like you didn't pass the root loader data to "<ClerkProvider loaderData={...}>".
 
 ${ssrExample}
 `);
@@ -50,15 +52,15 @@ export async function loader(args: Route.LoaderArgs) {
 
 export const invalidRootLoaderCallbackReturn = createErrorMessage(`
 You're returning an invalid response from the 'rootAuthLoader' inside root.tsx.
-You can only return plain objects, Responses created using the React Router 'data()'helper or
+You can only return plain objects, values created using the React Router 'data()' helper, JSON 'Response' instances or
 custom redirect 'Response' instances (status codes in the range of 300 to 400).
 If you want to return a primitive value or an array, you can always wrap the response with an object.
 
 Example:
 
 export async function loader(args: Route.LoaderArgs) {
-  return rootAuthLoader(args, async ({ auth }) => {
-    const { userId } = auth;
+  return rootAuthLoader(args, async ({ request }) => {
+    const { userId } = request.auth;
     const posts = await database.getPostsByUserId(userId);
 
     return { data: posts }
@@ -73,9 +75,9 @@ export async function loader(args: Route.LoaderArgs) {
 `);
 
 export const noSecretKeyError = createErrorMessage(`
-A secretKey must be provided in order to use SSR and the exports from @clerk/react-router/api.');
+A secretKey must be provided in order to use SSR and the exports from @clerk/react-router/server.
 If your runtime supports environment variables, you can add a CLERK_SECRET_KEY variable to your config.
-Otherwise, you can pass a secretKey parameter to rootAuthLoader or getAuth.
+Otherwise, you can pass a secretKey option to clerkMiddleware().
 `);
 
 export const satelliteAndMissingProxyUrlAndDomain = createErrorMessage(
