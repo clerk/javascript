@@ -51,6 +51,7 @@ interface ActivityContext {
   leave: () => void;
   redeemTicket: () => Promise<void>;
   completeReturn: () => Promise<void>;
+  reportReturnError: () => Promise<void>;
   canRedeemTicket: () => boolean;
   startEnterpriseSso: () => Promise<void>;
   listConnections: () => Promise<void>;
@@ -147,6 +148,15 @@ const returnDone = [
 
 const whileReturning = { ...startFinalizing, ...startEnterpriseSso, ...chooseConnection, ...showLinkStatus };
 
+const returning = (run: (context: ActivityContext) => Promise<void>) => ({
+  invoke: activity.fromPromise(run, {
+    // A ticket that came back with the return is redeemed once the return is done.
+    onDone: returnDone,
+    onError: arrivalFailed,
+  }),
+  on: whileReturning,
+});
+
 const activate = activity.fromPromise(context => context.activation?.activate() ?? Promise.resolve(), {
   onDone: { target: 'finalized', actions: context => context.onFinalized() },
   onError: [
@@ -176,6 +186,7 @@ const FIRST_STATE = {
   leave: 'leaving',
   ticket: 'redeemingTicket',
   return: 'completingReturn',
+  returnError: 'reportingReturnError',
   enterpriseConnections: 'listingConnections',
   enterpriseSso: 'startingEnterpriseSso',
   activate: 'activatingOnArrival',
@@ -190,6 +201,7 @@ const activityMachine = activity.createMachine({
     leave: () => {},
     redeemTicket: () => Promise.resolve(),
     completeReturn: () => Promise.resolve(),
+    reportReturnError: () => Promise.resolve(),
     canRedeemTicket: () => false,
     startEnterpriseSso: () => Promise.resolve(),
     listConnections: () => Promise.resolve(),
@@ -219,14 +231,8 @@ const activityMachine = activity.createMachine({
       // An invitation that completes on redemption finalizes before it settles. Arrival work has no screen to freeze, so loading stays up.
       on: { ...finalizeShowing('loading'), ...startEnterpriseSso, ...chooseConnection },
     },
-    completingReturn: {
-      invoke: activity.fromPromise(context => context.completeReturn(), {
-        // A ticket that came back with the return is redeemed once the return is done.
-        onDone: returnDone,
-        onError: arrivalFailed,
-      }),
-      on: whileReturning,
-    },
+    completingReturn: returning(context => context.completeReturn()),
+    reportingReturnError: returning(context => context.reportReturnError()),
     startingEnterpriseSso: {
       invoke: activity.fromPromise(context => context.startEnterpriseSso(), {
         onDone: { target: 'idle' },
@@ -294,6 +300,7 @@ const ACTIVITY: Record<ActivityState, ActivityFacts> = {
   leaving: { finalizeStatus: 'idle' },
   redeemingTicket: { finalizeStatus: 'idle', screen: 'loading' },
   completingReturn: { finalizeStatus: 'idle', screen: 'loading', holdsRoute: true },
+  reportingReturnError: { finalizeStatus: 'idle', screen: 'loading' },
   startingEnterpriseSso: { finalizeStatus: 'idle', screen: 'loading' },
   listingConnections: { finalizeStatus: 'idle', screen: 'loading' },
   choosingConnection: { finalizeStatus: 'idle' },
@@ -461,6 +468,12 @@ export function useSignUpController(
       canRedeemTicket: (): boolean => !model.details.inTicketSignUp && redeemsTicket(ticketFacts(model), override),
       completeReturn: async () => {
         const result = await attempt.completeReturn();
+        if (result) {
+          flushSync(() => advance(result));
+        }
+      },
+      reportReturnError: async () => {
+        const result = await attempt.reportReturnError();
         if (result) {
           flushSync(() => advance(result));
         }

@@ -864,6 +864,27 @@ describe('coming back with an account that already has a user', () => {
     expect(sawStart()).toBe(false);
   });
 
+  it('shows the start form, not that session, when sign-up opens later on the sign-up the return left, as legacy does', async () => {
+    const otherSession = fapiSession({ id: 'sess_other', user: fapiUser({ id: 'user_other' }) });
+    const { fapi, first } = await startWithGoogle({
+      client: fapiClient([otherSession, signedInSession]),
+      signUp: { oauth: { oauth_google: { signedInSession: signedInSession.id } } },
+    });
+    first.unmount();
+    resetAuthSignals();
+    fapi.signUp.returnFromOAuth();
+    window.history.replaceState(null, '', '/sign-up');
+
+    const { clerk, navigate } = await renderWithClerk(<SignUp {...PATH_ROUTING} />, {
+      signInFallbackRedirectUrl: '/home',
+    });
+
+    expect(await screen.findByText('Something went wrong. Please try again.')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Create your account' })).toBeInTheDocument();
+    expect(clerk.session?.id).toBe(otherSession.id);
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
   it('shows the organization task in the same card when the session already signed in to the Google account has one', async () => {
     const pendingSession = fapiSession({
       ...signedInSession,
