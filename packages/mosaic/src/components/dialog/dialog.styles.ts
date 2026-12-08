@@ -431,7 +431,7 @@ export const variants = stylex.create({
    *
    * Consequence worth knowing: `variant="profile"` with no surface inside renders an unpainted box.
    */
-  profile: profileSurface,
+  profile: { ...profileSurface, alignSelf: 'center', height: '100%', maxHeight: '55rem' },
   fullscreen: profileSurface,
 });
 

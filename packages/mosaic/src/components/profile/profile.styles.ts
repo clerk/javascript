@@ -56,6 +56,7 @@ export const styles = stylex.create({
     containerType: 'normal',
     flexGrow: 1,
     minHeight: 0,
+    width: '90rem',
   },
 
   // A fixed height so switching pages never resizes the surface.
@@ -104,6 +105,10 @@ export const styles = stylex.create({
   },
 
   layoutInDialog: {
+    borderRadius: {
+      [compact]: 0,
+      default: '1rem',
+    },
     blockSize: 'auto',
     boxShadow: {
       [compact]: 'none',
