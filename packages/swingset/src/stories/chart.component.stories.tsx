@@ -21,7 +21,6 @@ export const meta: StoryMeta = {
   source: 'packages/mosaic/src/components/chart/index.ts',
 };
 
-/** Active agents per day over 30 days. */
 const dailyAgents = [
   23, 25, 24, 22, 9, 8, 26, 30, 32, 29, 27, 11, 10, 36, 39, 40, 38, 35, 15, 13, 43, 46, 48, 45, 42, 17, 16, 50, 53, 23,
 ].map((agents, i) => ({ day: new Date(Date.UTC(2026, 9, 27 + i)).toISOString().slice(0, 10), agents }));
@@ -34,7 +33,6 @@ const agentsByDay: ChartSeries<DayRow>[] = [
 
 const getDay = (row: DayRow) => row.day;
 
-/** Active agents per month. November is still in progress. */
 const monthlyAgents = [
   { month: '2026-09-01', agents: 41 },
   { month: '2026-10-01', agents: 213 },
@@ -93,7 +91,6 @@ export function Projection() {
   );
 }
 
-/** Weekly active users, as Dashboard's overview reports them. The last week is still in progress. */
 const growth = [
   {
     week: '2026-01-05',
@@ -163,7 +160,6 @@ const growth = [
     retained: 158,
     reactivated: 14,
     new: 27,
-    // Churn is known only once the week ends, so the week in progress has none.
     retainedChurned: null,
     reactivatedChurned: null,
     newChurned: null,
@@ -172,9 +168,6 @@ const growth = [
 
 type GrowthRow = (typeof growth)[number];
 
-// Related series share a hue: gains are tints of the first palette color, churn steps of the text
-// colors, so every step stays visible in light and dark. Each reads a CSS variable first, so a
-// theme can set the exact colors.
 const gain = (percent: number) => `color-mix(in oklab, var(--cl-color-chart-1) ${percent}%, white)`;
 const faintText = 'color-mix(in oklab, var(--cl-color-foreground-secondary) 50%, var(--cl-color-surface))';
 
@@ -212,7 +205,6 @@ const growthSeries: ChartSeries<GrowthRow>[] = [
 
 const getWeek = (row: GrowthRow) => row.week;
 
-/** The week in progress, projected from its pace so far. */
 const growthProjection: BarChartProjection = {
   category: '2026-02-23',
   value: 245,
@@ -284,7 +276,6 @@ export function Highlight() {
       index={getWeek}
       series={growthSeries}
       highlight={highlight}
-      // Clicking the highlighted section again clears it.
       onActivate={({ category, section }) =>
         setHighlight(current =>
           current?.category === category && current.section === section ? null : { category, section },
@@ -303,7 +294,6 @@ export function Highlight() {
   );
 }
 
-/** The legend shares a row with an action, the Y axis is left out and the tooltip adds a total. */
 export function CustomLayout() {
   return (
     <BarChart.Root

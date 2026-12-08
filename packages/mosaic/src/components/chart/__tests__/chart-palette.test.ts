@@ -12,15 +12,12 @@ const slots = [...tokens.matchAll(SLOT)].map(([, slot, light, dark]) => ({
 
 type Mode = 'light' | 'dark';
 
-// OKLab lightness of `--cl-color-surface` and `--cl-color-neutral` in `tokens.stylex.ts`. The dark
-// surface mixes 5% of the white neutral into the 0.16 page.
 const SURFACE: Record<Mode, number> = { light: 1, dark: 0.95 * 0.16 + 0.05 };
 const NEUTRAL: Record<Mode, number> = { light: 0, dark: 1 };
 const DARK_PAGE = 0.16;
 
 const lightness = (mode: Mode, share: number) => SURFACE[mode] + (NEUTRAL[mode] - SURFACE[mode]) * share;
 
-// A gray's relative luminance is its OKLab lightness cubed.
 function contrast(first: number, second: number) {
   const [high, low] = [first ** 3, second ** 3].sort((a, b) => b - a);
   return (high + 0.05) / (low + 0.05);
@@ -46,8 +43,6 @@ describe('chart palette tokens', () => {
     },
   );
 
-  // Stacked segments sit side by side, so neighboring slots need clear steps more than every slot
-  // needs 3:1. The tooltip, the legend and the keyboard announcements carry the later slots' values.
   it.each<[Mode, number]>([
     ['light', SURFACE.light],
     ['dark', SURFACE.dark],
