@@ -10,14 +10,14 @@ export type ComboboxListProps = ComponentProps<'div'>;
 
 export const ComboboxList = React.forwardRef<HTMLDivElement, ComboboxListProps>(function ComboboxList(props, ref) {
   const { render, ...otherProps } = props;
-  const { elementsRef, labelsRef, refs, getFloatingProps, setInlineMode } = useComboboxContext();
+  const { elementsRef, labelsRef, refs, getFloatingProps, setInlineMode, multiple } = useComboboxContext();
 
   useEffect(() => {
     setInlineMode(true);
     return () => setInlineMode(false);
   }, [setInlineMode]);
 
-  const floatingProps = getFloatingProps();
+  const floatingProps = getFloatingProps({ 'aria-multiselectable': multiple || undefined });
   const wiredId = floatingProps['id'];
 
   const ownProps = {} satisfies DefaultProps<'div'>;

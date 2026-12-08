@@ -3,7 +3,6 @@
 import * as stylex from '@stylexjs/stylex';
 import React from 'react';
 
-import { X } from '../../icons/glyphs/x';
 import { useLayoutAnimation } from '../../primitives/hooks';
 import type {
   TagInputInputProps as PrimitiveTagInputInputProps,
@@ -12,11 +11,10 @@ import type {
 import { TagInput as Primitive } from '../../primitives/tag-input';
 import type { MosaicComponentProps } from '../../props';
 import { mergeStyleProps, themeProps } from '../../props';
-import { focusOutline } from '../../styles/focus-outline.styles';
 import { inputStyles } from '../../styles/input.styles';
 import { reset } from '../../styles/reset.styles';
+import { Chip } from '../chip';
 import { useOptionalFieldControlProps } from '../field/field.context';
-import { Icon } from '../icon';
 import { styles } from './tag-input.styles';
 
 type TagInputRootProps = Pick<
@@ -39,6 +37,8 @@ export interface TagInputProps
     Omit<MosaicComponentProps<'input'>, keyof TagInputRootProps | 'render' | 'children' | 'type'>,
     TagInputRootProps {
   removeLabel?: (value: string) => string;
+  /** The tag group's accessible name, read while it holds tags. */
+  tagsLabel?: string;
 }
 
 const defaultRemoveLabel = (value: string) => `Remove ${value}`;
@@ -53,20 +53,20 @@ function Tags({ removeLabel, itemProps }: { removeLabel: (value: string) => stri
       key={tag.value}
       value={tag.value}
       {...itemProps}
-      {...mergeStyleProps(
-        themeProps('tag-input-tag', { invalid: tag.invalid, disabled }),
-        stylex.props(reset.base, focusOutline.visible, styles.tag, tag.invalid && styles.tagInvalid),
+      {...themeProps('tag-input-tag', { invalid: tag.invalid, disabled })}
+      render={props => (
+        <Chip.Root
+          {...props}
+          xstyle={tag.invalid && styles.tagInvalid}
+        />
       )}
     >
-      <span {...mergeStyleProps(themeProps('tag-input-tag-label'), stylex.props(reset.base, styles.tagLabel))}>
-        {tag.value}
-      </span>
+      <Chip.Label {...themeProps('tag-input-tag-label')}>{tag.value}</Chip.Label>
       <Primitive.TagRemove
         aria-label={removeLabel(tag.value)}
-        {...mergeStyleProps(themeProps('tag-input-tag-remove'), stylex.props(reset.base, styles.tagRemove))}
-      >
-        <Icon glyph={X} />
-      </Primitive.TagRemove>
+        {...themeProps('tag-input-tag-remove')}
+        render={props => <Chip.Remove {...props} />}
+      />
     </Primitive.Tag>
   ));
 }
@@ -107,6 +107,7 @@ export const TagInput = React.forwardRef<HTMLInputElement, TagInputProps>(functi
     name,
     form,
     removeLabel = defaultRemoveLabel,
+    tagsLabel,
     disabled: disabledProp,
     required: requiredProp,
     id,
@@ -154,7 +155,10 @@ export const TagInput = React.forwardRef<HTMLInputElement, TagInputProps>(functi
         stylex.props(reset.base, inputStyles.group, styles.root, disabled && styles.disabled, xstyle),
       )}
     >
-      <Primitive.List {...mergeStyleProps(themeProps('tag-input-list'), stylex.props(reset.base, styles.list))}>
+      <Primitive.List
+        aria-label={tagsLabel}
+        {...mergeStyleProps(themeProps('tag-input-list'), stylex.props(reset.base, styles.list))}
+      >
         <Tags
           removeLabel={removeLabel}
           itemProps={itemProps}

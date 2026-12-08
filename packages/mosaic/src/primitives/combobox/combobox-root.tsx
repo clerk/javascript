@@ -20,6 +20,8 @@ import {
 } from '@floating-ui/react';
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
+import { ChipListProvider } from '../chip/chip-context';
+import { useChipList } from '../chip/use-chip-list';
 import { useControllableState } from '../hooks/use-controllable-state';
 import { useTransition } from '../hooks/use-transition';
 import { cssVars } from '../utils/css-vars';
@@ -43,17 +45,40 @@ interface ComboboxNoItemsProps {
   itemToStringLabel?: undefined;
 }
 
-export type ComboboxProps<Item = unknown> = ComboboxBaseProps & (ComboboxItemsProps<Item> | ComboboxNoItemsProps);
+export type ComboboxProps<Item = unknown> = ComboboxBaseProps &
+  (ComboboxItemsProps<Item> | ComboboxNoItemsProps) &
+  (ComboboxSingleProps | ComboboxMultipleProps);
+
+interface ComboboxSingleProps {
+  multiple?: false;
+  /** Controlled selected value. */
+  value?: string | null;
+  defaultValue?: string | null;
+  onValueChange?: (value: string | null) => void;
+}
+
+interface ComboboxMultipleProps {
+  /** Lets several items be selected. Picking an item toggles it; render the selection with `Chips`. */
+  multiple: true;
+  value?: string[];
+  defaultValue?: string[];
+  onValueChange?: (value: string[]) => void;
+}
+
+const EMPTY: string[] = [];
+
+function toValues(value: string | null | undefined): string[] | undefined {
+  if (value === undefined) {
+    return undefined;
+  }
+  return value === null ? EMPTY : [value];
+}
 
 interface ComboboxBaseProps {
   /** Controlled input text. */
   inputValue?: string;
   defaultInputValue?: string;
   onInputValueChange?: (value: string) => void;
-  /** Controlled selected value. */
-  value?: string | null;
-  defaultValue?: string | null;
-  onValueChange?: (value: string | null) => void;
   open?: boolean;
   defaultOpen?: boolean;
   onOpenChange?: (open: boolean) => void;
@@ -79,17 +104,30 @@ function ComboboxInner<Item>(props: ComboboxProps<Item>) {
     props.onInputValueChange,
   );
 
-  const [selectedValue, setSelectedValue] = useControllableState<string | null>(
-    props.value,
-    props.defaultValue ?? null,
-    props.onValueChange,
+  const multiple = props.multiple === true;
+  const singleValue = props.multiple ? undefined : props.value;
+  const controlledSingle = useMemo(() => toValues(singleValue), [singleValue]);
+  const [selectedValues, setSelectedValuesState] = useControllableState<string[]>(
+    props.multiple ? props.value : controlledSingle,
+    (props.multiple ? props.defaultValue : toValues(props.defaultValue)) ?? EMPTY,
   );
+  const onSingleValueChange = props.multiple ? undefined : props.onValueChange;
+  const onMultipleValueChange = props.multiple ? props.onValueChange : undefined;
+  const setSelectedValues = useCallback(
+    (next: string[]) => {
+      setSelectedValuesState(next);
+      onSingleValueChange?.(next[0] ?? null);
+      onMultipleValueChange?.(next);
+    },
+    [setSelectedValuesState, onSingleValueChange, onMultipleValueChange],
+  );
+  const selectedValue = multiple ? null : (selectedValues[0] ?? null);
 
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
   const [inlineMode, setInlineMode] = useState(false);
   const [queryChanged, setQueryChanged] = useState(false);
-  const initialValue = props.value ?? props.defaultValue;
+  const initialValue = props.multiple ? null : (props.value ?? props.defaultValue);
   const labelsByValueRef = useRef(
     new Map<string, string>(
       initialValue != null && props.defaultInputValue !== undefined ? [[initialValue, props.defaultInputValue]] : [],
@@ -142,6 +180,7 @@ function ComboboxInner<Item>(props: ComboboxProps<Item>) {
   const popupRef = useRef<HTMLDivElement | null>(null);
   const triggerRef = useRef<HTMLButtonElement | null>(null);
   const [inputGroup, setInputGroup] = useState<HTMLElement | null>(null);
+  const [chipsElement, setChipsElement] = useState<HTMLElement | null>(null);
   const valuesByIndexRef = useRef<Map<number, string>>(new Map());
   const registerItem = useCallback((index: number) => {
     if (index === 0 && highlightFirstRef.current) {
@@ -149,14 +188,17 @@ function ComboboxInner<Item>(props: ComboboxProps<Item>) {
       setActiveIndex(0);
     }
   }, []);
-  const registerSelectedIndex = useCallback((index: number, value: string, label: string, selected: boolean) => {
-    labelsByValueRef.current.set(value, label);
-    if (!selected) {
-      return undefined;
-    }
-    setSelectedIndex(index);
-    return () => setSelectedIndex(current => (current === index ? null : current));
-  }, []);
+  const registerSelectedIndex = useCallback(
+    (index: number, value: string, label: string, selected: boolean) => {
+      labelsByValueRef.current.set(value, label);
+      if (!selected || multiple) {
+        return undefined;
+      }
+      setSelectedIndex(index);
+      return () => setSelectedIndex(current => (current === index ? null : current));
+    },
+    [multiple],
+  );
 
   const previousOpenRef = useRef(open);
   useEffect(() => {
@@ -211,7 +253,10 @@ function ComboboxInner<Item>(props: ComboboxProps<Item>) {
         return false;
       }
       const target = event.target;
-      return !(target instanceof Node && (triggerRef.current?.contains(target) || inputGroup?.contains(target)));
+      return !(
+        target instanceof Node &&
+        (triggerRef.current?.contains(target) || inputGroup?.contains(target) || chipsElement?.contains(target))
+      );
     },
     bubbles: {
       escapeKey: inlineMode,
@@ -244,21 +289,51 @@ function ComboboxInner<Item>(props: ComboboxProps<Item>) {
   const handleSelect = useCallback(
     (value: string, index: number, label: string) => {
       labelsByValueRef.current.set(value, label);
-      setSelectedValue(value);
+      if (multiple) {
+        setSelectedValues(
+          selectedValues.includes(value) ? selectedValues.filter(item => item !== value) : [...selectedValues, value],
+        );
+        if (inputValue !== '') {
+          setQueryChanged(false);
+          setInputValue('');
+          if (!props.inline) {
+            setActiveIndex(null);
+            setOpen(false);
+          }
+        }
+        return;
+      }
+      setSelectedValues([value]);
       setSelectedIndex(index);
       setInputValue(props.inline ? '' : label);
       setActiveIndex(null);
       setOpen(false);
     },
-    [props.inline, setSelectedValue, setInputValue, setOpen],
+    [multiple, selectedValues, inputValue, props.inline, setSelectedValues, setInputValue, setOpen],
   );
+
+  const removeValue = useCallback(
+    (value: string) => setSelectedValues(selectedValues.filter(item => item !== value)),
+    [selectedValues, setSelectedValues],
+  );
+
+  const chips = useChipList({
+    values: selectedValues,
+    remove: removeValue,
+    getInput: () => {
+      const input = refs.domReference.current;
+      return input instanceof HTMLElement ? input : null;
+    },
+    disabled: false,
+    onVerticalKey: () => setOpen(true),
+  });
 
   const handleInputChange = useCallback(
     (value: string) => {
       setQueryChanged(true);
       setInputValue(value);
-      if (value === '' && !props.inline) {
-        setSelectedValue(null);
+      if (value === '' && !props.inline && !multiple) {
+        setSelectedValues(EMPTY);
         setSelectedIndex(null);
       }
       setOpenState(true);
@@ -269,17 +344,17 @@ function ComboboxInner<Item>(props: ComboboxProps<Item>) {
         setActiveIndex(null);
       }
     },
-    [props.inline, setInputValue, setOpenState, setSelectedValue],
+    [multiple, props.inline, setInputValue, setOpenState, setSelectedValues],
   );
 
   const clear = useCallback(() => {
     setQueryChanged(false);
     setInputValue('');
-    setSelectedValue(null);
+    setSelectedValues(EMPTY);
     setSelectedIndex(null);
     setActiveIndex(null);
     focusInput();
-  }, [focusInput, setInputValue, setSelectedValue]);
+  }, [focusInput, setInputValue, setSelectedValues]);
 
   const contextValue = useMemo<ComboboxContextValue>(
     () => ({
@@ -287,7 +362,11 @@ function ComboboxInner<Item>(props: ComboboxProps<Item>) {
       clear,
       inputValue,
       filteredItems,
-      selectedValue,
+      multiple,
+      selectedValues,
+      setSelectedValues,
+      openOnInputClick: Boolean(props.openOnInputClick),
+      setChipsElement,
       floatingContext,
       refs,
       floatingStyles,
@@ -318,7 +397,11 @@ function ComboboxInner<Item>(props: ComboboxProps<Item>) {
       clear,
       inputValue,
       filteredItems,
-      selectedValue,
+      multiple,
+      selectedValues,
+      setSelectedValues,
+      props.openOnInputClick,
+      setChipsElement,
       floatingContext,
       refs,
       floatingStyles,
@@ -352,18 +435,20 @@ function ComboboxInner<Item>(props: ComboboxProps<Item>) {
   );
 
   const highlightContextValue = useMemo<ComboboxHighlightContextValue>(
-    () => ({ activeIndex, selectedValue }),
-    [activeIndex, selectedValue],
+    () => ({ activeIndex, selectedValues }),
+    [activeIndex, selectedValues],
   );
 
   return (
     <FloatingNode id={nodeId}>
       <ComboboxContext.Provider value={contextValue}>
-        <ComboboxItemsContext.Provider value={itemsContextValue}>
-          <ComboboxHighlightContext.Provider value={highlightContextValue}>
-            {children}
-          </ComboboxHighlightContext.Provider>
-        </ComboboxItemsContext.Provider>
+        <ChipListProvider value={chips}>
+          <ComboboxItemsContext.Provider value={itemsContextValue}>
+            <ComboboxHighlightContext.Provider value={highlightContextValue}>
+              {children}
+            </ComboboxHighlightContext.Provider>
+          </ComboboxItemsContext.Provider>
+        </ChipListProvider>
       </ComboboxContext.Provider>
     </FloatingNode>
   );

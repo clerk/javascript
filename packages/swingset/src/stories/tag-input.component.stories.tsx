@@ -75,6 +75,7 @@ export function Default(props: Record<string, unknown>) {
         <Field.Label>Email</Field.Label>
         <TagInput
           {...knobsAsProps(props)}
+          tagsLabel='Email addresses'
           defaultValue={[
             'preston@clerk.dev',
             'nate@clerk.dev',
@@ -95,6 +96,7 @@ export function Validation() {
     <Field.Root xstyle={styles.field}>
       <Field.Label>Email</Field.Label>
       <TagInput
+        tagsLabel='Email addresses'
         defaultValue={['preston@clerk.dev', 'nate']}
         validate={isEmail}
       />
@@ -109,7 +111,7 @@ export function Invalid() {
       xstyle={styles.field}
     >
       <Field.Label>Email</Field.Label>
-      <TagInput />
+      <TagInput tagsLabel='Email addresses' />
       <Field.Error>Add at least one email address</Field.Error>
     </Field.Root>
   );
@@ -122,7 +124,10 @@ export function Disabled() {
       xstyle={styles.field}
     >
       <Field.Label>Email</Field.Label>
-      <TagInput defaultValue={['preston@clerk.dev', 'nate@clerk.dev']} />
+      <TagInput
+        tagsLabel='Email addresses'
+        defaultValue={['preston@clerk.dev', 'nate@clerk.dev']}
+      />
     </Field.Root>
   );
 }

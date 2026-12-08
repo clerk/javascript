@@ -100,6 +100,7 @@ Most problems a feature hits already have a shared answer. Find the line for you
 - Any other file picker or drop zone, such as a metadata or key file → `FileUpload` (`src/primitives/file-upload/`), see its `README.md`
 - Cropping an image to a square: pan, zoom, rotate, then draw the result → `ImageCropper`, with `ImageCropper.cropImage` (`src/primitives/image-cropper/`), see its `README.md`
 - An inline notice inside content: info, warning, error or success → `Banner` (`src/components/banner/`); a form-level error on a card, or a warning about the whole step, uses `Card.Banner` (see [Views](docs/views.md))
+- Removable chips beside a text input: keyboard, focus and the look → `Chip` (`src/primitives/chip/` for behavior, `src/components/chip/` for styles), as `TagInput` and `Combobox` use it
 - Siblings that slide when an item is added or removed → `useLayoutAnimation` (`src/primitives/hooks/`)
 - An input that reformats as the user types without moving the caret → `useFormattedInput` (`src/primitives/hooks/`)
 - Arrow-key navigation with one tab stop across a group of items → `useComposite`, with `useCompositeItems` and `useCompositeItem` (`src/primitives/hooks/`)

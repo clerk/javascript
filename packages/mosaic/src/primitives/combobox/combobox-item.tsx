@@ -14,7 +14,7 @@ export interface ComboboxItemProps extends ComponentProps<'div'> {
 }
 
 export const ComboboxItem = React.forwardRef<HTMLDivElement, ComboboxItemProps>(function ComboboxItem(props, ref) {
-  const { activeIndex, selectedValue } = useComboboxHighlightContext();
+  const { activeIndex, selectedValues } = useComboboxHighlightContext();
   const { ref: itemRef, index } = useListItem({ label: props.label ?? props.value });
   return (
     <ComboboxItemBody
@@ -23,7 +23,7 @@ export const ComboboxItem = React.forwardRef<HTMLDivElement, ComboboxItemProps>(
       listItemRef={itemRef}
       index={index}
       isActive={activeIndex === index}
-      isSelected={selectedValue === props.value}
+      isSelected={selectedValues.includes(props.value)}
     />
   );
 });

@@ -1,5 +1,8 @@
 import type { ComponentDoc } from '../../docs-schema';
 import type { ComboboxArrowProps } from './combobox-arrow';
+import type { ComboboxChipProps } from './combobox-chip';
+import type { ComboboxChipRemoveProps } from './combobox-chip-remove';
+import type { ComboboxChipsProps } from './combobox-chips';
 import type { ComboboxClearProps } from './combobox-clear';
 import type { ComboboxCollectionProps } from './combobox-collection';
 import type { ComboboxEmptyProps } from './combobox-empty';
@@ -13,17 +16,29 @@ import type { ComboboxPortalProps } from './combobox-portal';
 import type { ComboboxPositionerProps } from './combobox-positioner';
 import type { ComboboxProps } from './combobox-root';
 import type { ComboboxTriggerProps } from './combobox-trigger';
+import type { ComboboxValueProps } from './combobox-value';
 
 export default {
   name: 'Combobox',
   description:
-    'Headless, unstyled single-select input: typing searches the items and choosing one keeps its value. Focus stays on the input while the arrow keys move a virtual highlight. Given `items`, it filters them by label and shows `Empty` when none match.',
+    'Headless, unstyled select input: typing searches the items and choosing one keeps its value. With `multiple`, choosing toggles values, shown as chips. Focus stays on the input while the arrow keys move a virtual highlight. Given `items`, it filters them by label and shows `Empty` when none match.',
   useFor: [
     'the base for a styled select with search',
     'picking one value from a long list by typing',
+    'picking several values from a list, shown as removable chips',
     'a search field inside a popover that picks one value',
   ],
-  keywords: ['combobox', 'select', 'searchable select', 'typeahead', 'listbox', 'picker', 'filter'],
+  keywords: [
+    'combobox',
+    'multi-select',
+    'chips',
+    'select',
+    'searchable select',
+    'typeahead',
+    'listbox',
+    'picker',
+    'filter',
+  ],
   practices: [
     {
       do: false,
@@ -37,6 +52,10 @@ export default {
     {
       do: true,
       text: 'Pass a localized `aria-label` to `Combobox.Trigger`, and to `Combobox.Clear`, which defaults to an English `Clear`.',
+    },
+    {
+      do: true,
+      text: 'Pass a localized `aria-label` to `Combobox.ChipRemove`, such as `Remove Apple`, and to `Combobox.Chips`.',
     },
     {
       do: true,
@@ -61,15 +80,22 @@ export default {
           type: '(item: Item) => string',
           doc: 'The label `items` are searched by. Required with `items`.',
         },
-        value: { type: 'string | null', doc: 'The selected value, or `null` for none, when controlled.' },
+        multiple: {
+          type: 'boolean',
+          doc: 'Selects several values. Choosing an item toggles it and keeps the popup open. Values become `string[]`.',
+        },
+        value: {
+          type: 'string | null',
+          doc: 'The selected value, or `null` for none, when controlled. An array with `multiple`.',
+        },
         defaultValue: {
           type: 'string | null',
-          doc: 'The selected value on mount, when uncontrolled.',
+          doc: 'The selected value on mount, when uncontrolled. An array with `multiple`.',
           default: 'null',
         },
         onValueChange: {
           type: '(value: string | null) => void',
-          doc: 'Called with the selected value, or `null` when cleared.',
+          doc: 'Called with the selected value, or `null` when cleared. Called with an array with `multiple`.',
         },
         inputValue: { type: 'string', doc: 'The search text, when controlled.' },
         defaultInputValue: { type: 'string', doc: 'The search text on mount, when uncontrolled.', default: "''" },
@@ -108,6 +134,27 @@ export default {
     'Combobox.Clear': {
       description:
         'A `button`, out of the tab order, that clears the search and selection and focuses the input. Renders only while there is text or a selection.',
+    },
+    'Combobox.Value': {
+      description: 'Renders no element. Calls its children with the selected values, to render a `Chip` per value.',
+      props: {
+        children: { type: '(value: string[]) => ReactNode', doc: 'Renders the selection.' },
+      },
+    },
+    'Combobox.Chips': {
+      description:
+        'A `div` around the chips and the input, used with `multiple`. Has `role="toolbar"` while it holds chips. A press on its empty space focuses the input, and does not close the popup.',
+    },
+    'Combobox.Chip': {
+      description:
+        'A `div` for one selected value, out of the tab order. Arrow keys move between chips and the input; Backspace or Delete removes it. Focusing it closes the popup.',
+      props: {
+        value: { type: 'string', doc: 'The selected value this chip shows.' },
+      },
+    },
+    'Combobox.ChipRemove': {
+      description:
+        'A `button`, out of the tab order, that removes its chip and focuses the input. Has no default label.',
     },
     'Combobox.Portal': {
       description: 'Portals its children while the popup is mounted.',
@@ -197,6 +244,37 @@ export default {
 </Combobox.Root>
 `,
     },
+    {
+      title: 'Pick several',
+      code: `
+<Combobox.Root multiple items={fruits} itemToStringLabel={fruit => fruit}>
+  <Combobox.Chips aria-label='Selected fruits'>
+    <Combobox.Value>
+      {(values: string[]) =>
+        values.map(fruit => (
+          <Combobox.Chip key={fruit} value={fruit}>
+            {fruit}
+            <Combobox.ChipRemove aria-label={\`Remove \${fruit}\`}>×</Combobox.ChipRemove>
+          </Combobox.Chip>
+        ))
+      }
+    </Combobox.Value>
+    <Combobox.Input aria-label='Fruits' />
+  </Combobox.Chips>
+  <Combobox.Positioner>
+    <Combobox.Popup>
+      <Combobox.Collection>
+        {(fruit: string) => (
+          <Combobox.Item key={fruit} value={fruit}>
+            {fruit}
+          </Combobox.Item>
+        )}
+      </Combobox.Collection>
+    </Combobox.Popup>
+  </Combobox.Positioner>
+</Combobox.Root>
+`,
+    },
   ],
   related: ['Autocomplete', 'Select'],
 } satisfies ComponentDoc<{
@@ -204,6 +282,10 @@ export default {
   'Combobox.Input': ComboboxInputProps;
   'Combobox.InputGroup': ComboboxInputGroupProps;
   'Combobox.Trigger': ComboboxTriggerProps;
+  'Combobox.Value': ComboboxValueProps;
+  'Combobox.Chips': ComboboxChipsProps;
+  'Combobox.Chip': ComboboxChipProps;
+  'Combobox.ChipRemove': ComboboxChipRemoveProps;
   'Combobox.Clear': ComboboxClearProps;
   'Combobox.Portal': ComboboxPortalProps;
   'Combobox.Positioner': ComboboxPositionerProps;

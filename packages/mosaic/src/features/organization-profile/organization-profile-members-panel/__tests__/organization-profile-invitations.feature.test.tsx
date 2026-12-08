@@ -443,6 +443,10 @@ async function openInviteDialog() {
   return { user, dialog };
 }
 
+function emailTags(dialog: ReturnType<typeof within>) {
+  return dialog.queryAllByRole('button', { name: /^Remove / }).map(button => button.closest('[data-value]'));
+}
+
 async function addEmails(dialog: ReturnType<typeof within>, ...emailAddresses: string[]) {
   const user = userEvent.setup();
   await user.type(dialog.getByRole('textbox', { name: 'Email' }), `${emailAddresses.join(',')}{Enter}`);
@@ -700,7 +704,7 @@ describe('inviting members', () => {
     const send = dialog.getByRole('button', { name: 'Send invites' });
     await user.click(send);
     await waitFor(() => expect(dialog.getByRole('alert')).toHaveTextContent(message));
-    const tags = dialog.getAllByRole('listitem');
+    const tags = emailTags(dialog);
     expect(tags.find(tag => tag.textContent === rejected)).toHaveAttribute('data-invalid');
     expect(tags.find(tag => tag.textContent === 'linus@example.com')).not.toHaveAttribute('data-invalid');
     expect(send).toHaveAttribute('aria-disabled', 'true');
@@ -753,7 +757,7 @@ describe('inviting members', () => {
     await user.click(dialog.getByRole('button', { name: 'Send invites' }));
     await waitFor(() => expect(dialog.getByRole('alert')).toHaveTextContent(message));
     expect(fapi.organizationInvitations).toHaveLength(1);
-    expect(dialog.getAllByRole('listitem').some(tag => tag.hasAttribute('data-invalid'))).toBe(false);
+    expect(emailTags(dialog).some(tag => tag.hasAttribute('data-invalid'))).toBe(false);
     expect(screen.queryByRole('heading', { name: 'Invitations sent' })).toBeNull();
   });
 
@@ -813,11 +817,12 @@ describe('inviting members', () => {
 
     await first.user.click(screen.getByRole('button', { name: 'Invite' }));
     const dialog = within(await screen.findByRole('dialog', { name: 'Invite members' }));
-    expect(dialog.queryAllByRole('listitem')).toHaveLength(0);
+    expect(emailTags(dialog)).toHaveLength(0);
     expect(dialog.getByRole('alert')).toHaveTextContent('');
     expect(dialog.getByRole('combobox', { name: /Role/ })).toHaveTextContent('Member');
     await addEmails(dialog, 'bob@example.com');
-    expect(dialog.getByRole('listitem')).not.toHaveAttribute('data-invalid');
+    expect(emailTags(dialog)).toHaveLength(1);
+    expect(emailTags(dialog)[0]).not.toHaveAttribute('data-invalid');
   });
 
   it('drops the success toast after the panel unmounts during an invite', async () => {

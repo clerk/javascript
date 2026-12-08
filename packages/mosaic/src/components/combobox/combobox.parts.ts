@@ -1,6 +1,11 @@
 export {
   ComboboxRoot as Root,
   ComboboxCollection as Collection,
+  ComboboxValue as Value,
+  ComboboxChips as Chips,
+  ComboboxChip as Chip,
+  ComboboxChipMedia as ChipMedia,
+  ComboboxChipLabel as ChipLabel,
   ComboboxInputGroup as InputGroup,
   ComboboxInput as Input,
   ComboboxTrigger as Trigger,

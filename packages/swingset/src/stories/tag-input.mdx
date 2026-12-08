@@ -137,7 +137,7 @@ Pass `name` to submit one hidden input per tag:
 | Part                 | Default Element | Description                                                     |
 | -------------------- | --------------- | --------------------------------------------------------------- |
 | `TagInput.Root`      | `<div>`         | Owns the values and focus, provides context, submits the values |
-| `TagInput.List`      | `<div>`         | The `role="list"` wrapping the tags                             |
+| `TagInput.List`      | `<div>`         | Wraps the tags; a `toolbar` while it holds any                  |
 | `TagInput.Tag`       | `<div>`         | A single tag; render one per `useTagInput().tags` entry         |
 | `TagInput.TagRemove` | `<button>`      | Removes its tag and returns focus to the input                  |
 | `TagInput.Input`     | `<input>`       | The text entry; commits on `Enter`, a delimiter, paste, or blur |
@@ -206,10 +206,12 @@ entirely by CSS:
 
 ## Accessibility
 
-The field is a single tab stop: tags are `tabIndex={-1}` and reached from the input with
-`Backspace` or `←` when the caret is at the start. Arrow keys follow reading order, so under
+The field is a single tab stop: tags are `tabIndex={-1}` and reached from the input with `←` when the
+caret is at the start. `Backspace` in an empty input removes the last tag. `TagInput.List` is a
+`toolbar` while it holds tags, and its `aria-label` is dropped when it is empty. Arrow keys follow reading order, so under
 `dir="rtl"` `ArrowLeft`/`ArrowRight` are swapped. Removing a tag moves focus immediately to its neighbor
 (or the input), without waiting for the exit animation, and a tag that is animating out is `inert`
-and `aria-hidden` so it is skipped by focus and assistive tech. `TagInput.TagRemove` defaults its
-`aria-label` to `Remove {value}`; pass your own to localize it. Label the input with `aria-label` or a
-`<label>`, and link any hint text with `aria-describedby`.
+and `aria-hidden` so it is skipped by focus and assistive tech. `TagInput.TagRemove` has no default
+name, so pass an `aria-label` such as `Remove {value}`. Label the input with `aria-label` or a
+`<label>`, and link any hint text with `aria-describedby`. Screen readers do not say that the arrow
+keys reach the tags, so add an `aria-description` to the input and to each tag that says how.

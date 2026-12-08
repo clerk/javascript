@@ -15,6 +15,7 @@ import { listItem } from '../../styles/list-item.styles';
 import { reset } from '../../styles/reset.styles';
 import { truncationStyles } from '../../styles/typography.styles';
 import { Button } from '../button';
+import { Chip, type ChipLabelProps, type ChipMediaProps } from '../chip';
 import { Icon } from '../icon';
 import { Input, InputContext, type InputVariant } from '../input';
 import { InputGroup, type InputGroupRootProps } from '../input-group';
@@ -27,6 +28,7 @@ export type ComboboxSize = 'sm' | 'md' | 'lg';
 export type ComboboxTriggerProps = MosaicComponentProps<'button'>;
 export type ComboboxClearProps = MosaicComponentProps<'button'>;
 export const ComboboxCollection = HeadlessCombobox.Collection;
+export const ComboboxValue = HeadlessCombobox.Value;
 
 export function ComboboxRoot<Item>({ sideOffset = 8, openOnInputClick = true, ...props }: ComboboxRootProps<Item>) {
   return (
@@ -51,6 +53,114 @@ export const ComboboxInputGroup = React.forwardRef<HTMLDivElement, ComboboxInput
             {...props}
           />
         )}
+      />
+    );
+  },
+);
+
+export type ComboboxChipsProps = InputGroupRootProps;
+
+const ChipsContext = React.createContext(false);
+
+/** The input group for `multiple`: holds a `Chip` per selected value, then the input, and wraps as chips are added. */
+export const ComboboxChips = React.forwardRef<HTMLDivElement, ComboboxChipsProps>(function MosaicComboboxChips(
+  { xstyle, ...props },
+  ref,
+) {
+  return (
+    <ChipsContext.Provider value>
+      <HeadlessCombobox.InputGroup
+        ref={ref}
+        render={groupProps => (
+          <HeadlessCombobox.Chips
+            {...groupProps}
+            {...themeProps('combobox-chips')}
+            render={chipsProps => (
+              <InputGroup.Root
+                {...chipsProps}
+                {...props}
+                xstyle={[styles.chips, xstyle]}
+              />
+            )}
+          />
+        )}
+      />
+    </ChipsContext.Provider>
+  );
+});
+
+export interface ComboboxChipProps extends MosaicComponentProps<'div'> {
+  value: string;
+  /** The remove button's action word, read before the chip's label: `Remove Clerk`. Defaults to `Remove`. */
+  removeLabel?: string;
+}
+
+const ChipLabelIdContext = React.createContext<string | undefined>(undefined);
+
+export const ComboboxChip = React.forwardRef<HTMLDivElement, ComboboxChipProps>(function MosaicComboboxChip(
+  { value, removeLabel = 'Remove', xstyle, children, ...rest },
+  ref,
+) {
+  const labelId = React.useId();
+  const removeId = React.useId();
+
+  return (
+    <HeadlessCombobox.Chip
+      ref={ref}
+      value={value}
+      {...themeProps('combobox-chip')}
+      render={props => (
+        <Chip.Root
+          {...props}
+          {...rest}
+          xstyle={xstyle}
+        />
+      )}
+    >
+      <ChipLabelIdContext.Provider value={labelId}>
+        {typeof children === 'string' || typeof children === 'number' || children == null ? (
+          <ComboboxChipLabel>{children ?? value}</ComboboxChipLabel>
+        ) : (
+          children
+        )}
+      </ChipLabelIdContext.Provider>
+      <HeadlessCombobox.ChipRemove
+        id={removeId}
+        aria-label={removeLabel}
+        aria-labelledby={`${removeId} ${labelId}`}
+        {...themeProps('combobox-chip-remove')}
+        render={props => <Chip.Remove {...props} />}
+      />
+    </HeadlessCombobox.Chip>
+  );
+});
+
+export type ComboboxChipMediaProps = ChipMediaProps;
+
+export const ComboboxChipMedia = React.forwardRef<HTMLSpanElement, ComboboxChipMediaProps>(
+  function MosaicComboboxChipMedia(props, ref) {
+    return (
+      <Chip.Media
+        ref={ref}
+        {...themeProps('combobox-chip-media')}
+        {...props}
+      />
+    );
+  },
+);
+
+export type ComboboxChipLabelProps = ChipLabelProps;
+
+export const ComboboxChipLabel = React.forwardRef<HTMLSpanElement, ComboboxChipLabelProps>(
+  function MosaicComboboxChipLabel(props, ref) {
+    const labelId = React.useContext(ChipLabelIdContext);
+
+    return (
+      <Chip.Label
+        ref={ref}
+        id={labelId}
+        {...themeProps('combobox-chip-label')}
+        {...props}
       />
     );
   },
@@ -115,6 +225,7 @@ export const ComboboxInput = React.forwardRef<HTMLInputElement, ComboboxInputPro
   const inputDefaults = React.useContext(InputContext);
   const variant = variantProp ?? inputDefaults?.variant ?? (inputGroup ? 'ghost' : 'default');
   const size = sizeProp ?? inputGroup?.size ?? inputDefaults?.size ?? 'md';
+  const inChips = React.useContext(ChipsContext);
 
   return (
     <HeadlessCombobox.Input
@@ -124,6 +235,7 @@ export const ComboboxInput = React.forwardRef<HTMLInputElement, ComboboxInputPro
           <Input
             size={size}
             variant={variant}
+            xstyle={inChips && styles.chipsInput}
           />
         )
       }

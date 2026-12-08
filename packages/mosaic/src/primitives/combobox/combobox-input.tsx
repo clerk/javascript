@@ -2,6 +2,7 @@
 
 import React from 'react';
 
+import { useChipListContext } from '../chip/chip-context';
 import { type ComponentProps, mergeProps, useRender } from '../utils';
 import { useComboboxContext } from './combobox-context';
 
@@ -11,6 +12,9 @@ export const ComboboxInput = React.forwardRef<HTMLInputElement, ComboboxInputPro
   const { render, ...otherProps } = props;
   const {
     open,
+    multiple,
+    selectedValues,
+    setSelectedValues,
     inputValue,
     activeIndex,
     refs,
@@ -20,6 +24,7 @@ export const ComboboxInput = React.forwardRef<HTMLInputElement, ComboboxInputPro
     labelsRef,
     valuesByIndexRef,
   } = useComboboxContext();
+  const { inputKeyDown } = useChipListContext();
 
   const state = { open };
 
@@ -38,7 +43,16 @@ export const ComboboxInput = React.forwardRef<HTMLInputElement, ComboboxInputPro
             event.preventDefault();
             handleSelect(value, activeIndex, label ?? value);
           }
+          return;
         }
+        if (!multiple) {
+          return;
+        }
+        if (event.key === 'Escape' && !open && selectedValues.length > 0) {
+          setSelectedValues([]);
+          return;
+        }
+        inputKeyDown(event);
       },
     }),
   };

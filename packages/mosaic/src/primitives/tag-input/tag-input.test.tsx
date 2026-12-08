@@ -23,7 +23,7 @@ function Tags() {
           value={tag.value}
         >
           {tag.value}
-          <TagInput.TagRemove />
+          <TagInput.TagRemove aria-label={`Remove ${tag.value}`} />
         </TagInput.Tag>
       ))}
     </>
@@ -49,11 +49,13 @@ function input() {
 }
 
 function tag(value: string) {
-  return screen.getByText(value, { selector: '[role="listitem"]' });
+  return screen.getByText(value, { selector: '[data-value]' });
 }
 
 function tagValues() {
-  return screen.queryAllByRole('listitem').map(el => el.getAttribute('data-value'));
+  return Array.from(document.querySelectorAll('[data-value]:not([aria-hidden="true"])')).map(el =>
+    el.getAttribute('data-value'),
+  );
 }
 
 function holdExitAnimations() {
@@ -260,6 +262,28 @@ describe('TagInput', () => {
     });
   });
 
+  it('names the list only while it is a toolbar of tags', async () => {
+    const user = userEvent.setup();
+    render(
+      <TagInput.Root defaultValue={['a@clerk.dev']}>
+        <TagInput.List aria-label='Emails'>
+          <TagInput.Tag value='a@clerk.dev'>
+            a@clerk.dev
+            <TagInput.TagRemove aria-label='Remove a@clerk.dev' />
+          </TagInput.Tag>
+        </TagInput.List>
+        <TagInput.Input aria-label='Email' />
+      </TagInput.Root>,
+    );
+
+    expect(screen.getByRole('toolbar', { name: 'Emails' })).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Remove a@clerk.dev' }));
+
+    expect(screen.queryByRole('toolbar')).toBeNull();
+    expect(screen.queryByLabelText('Emails')).toBeNull();
+  });
+
   describe('deferred updates', () => {
     function DeferredHarness({ defaultValue }: { defaultValue: string[] }) {
       const [value, setValue] = useState(defaultValue);
@@ -290,7 +314,7 @@ describe('TagInput', () => {
                 value={tag.value}
               >
                 {tag.value}
-                <TagInput.TagRemove />
+                <TagInput.TagRemove aria-label={`Remove ${tag.value}`} />
               </TagInput.Tag>
             ))}
           <output>{tags.map(tag => tag.value).join('|')}</output>
@@ -321,20 +345,15 @@ describe('TagInput', () => {
   });
 
   describe('keyboard', () => {
-    it('moves focus to the last tag on Backspace in an empty input, then removes it', async () => {
+    it('removes the last tag on Backspace in an empty input and keeps focus there', async () => {
       const user = userEvent.setup();
       render(<Harness defaultValue={['a', 'b']} />);
 
       await user.click(input());
       await user.keyboard('{Backspace}');
 
-      expect(tag('b')).toHaveFocus();
-      expect(tagValues()).toEqual(['a', 'b']);
-
-      await user.keyboard('{Backspace}');
-
       expect(tagValues()).toEqual(['a']);
-      expect(tag('a')).toHaveFocus();
+      expect(input()).toHaveFocus();
     });
 
     it('does not leave the input on Backspace when the caret is not at the start', async () => {
@@ -347,11 +366,11 @@ describe('TagInput', () => {
       expect(input()).toHaveValue('x');
     });
 
-    it('claims the previous key on the first tag, without letting it scroll the page', async () => {
+    it('returns to the input with the previous key on the first tag, without letting it scroll the page', async () => {
       render(<Harness defaultValue={['a']} />);
       tag('a').focus();
       expect(fireEvent.keyDown(tag('a'), { key: 'ArrowLeft' })).toBe(false);
-      expect(tag('a')).toHaveFocus();
+      expect(input()).toHaveFocus();
     });
 
     it('moves between tags and back to the input with arrow keys', async () => {
@@ -365,11 +384,20 @@ describe('TagInput', () => {
       await user.keyboard('{ArrowLeft}');
       expect(tag('a')).toHaveFocus();
 
-      await user.keyboard('{ArrowLeft}');
-      expect(tag('a')).toHaveFocus();
-
       await user.keyboard('{ArrowRight}{ArrowRight}');
       expect(input()).toHaveFocus();
+    });
+
+    it('returns to the input from a tag on Enter, Space and typing', async () => {
+      const user = userEvent.setup();
+      render(<Harness defaultValue={['a']} />);
+
+      for (const key of ['{Enter}', ' ', 'x']) {
+        tag('a').focus();
+        await user.keyboard(key);
+        expect(input()).toHaveFocus();
+      }
+      expect(tagValues()).toEqual(['a']);
     });
 
     it('keeps arrow-key navigation when a tag handler stops propagation', async () => {
@@ -427,19 +455,31 @@ describe('TagInput', () => {
       expect(tag('c')).toHaveFocus();
     });
 
-    it('removes a focused tag with Delete and focuses the next one', async () => {
+    it('removes a focused tag with Backspace or Delete and focuses the tag that takes its place', async () => {
       const user = userEvent.setup();
-      render(<Harness defaultValue={['a', 'b', 'c']} />);
+      render(<Harness defaultValue={['a', 'b', 'c', 'd']} />);
 
       await user.click(input());
       await user.keyboard('{ArrowLeft}{Home}{Delete}');
-
-      expect(tagValues()).toEqual(['b', 'c']);
+      expect(tagValues()).toEqual(['b', 'c', 'd']);
       expect(tag('b')).toHaveFocus();
 
-      await user.keyboard('{End}{Delete}');
+      await user.keyboard('{ArrowRight}{Backspace}');
+      expect(tagValues()).toEqual(['b', 'd']);
+      expect(tag('d')).toHaveFocus();
+    });
 
-      expect(tagValues()).toEqual(['b']);
+    it('focuses the previous tag after removing the last one, and the input after removing the only one', async () => {
+      const user = userEvent.setup();
+      render(<Harness defaultValue={['a', 'b']} />);
+
+      await user.click(input());
+      await user.keyboard('{ArrowLeft}{Backspace}');
+      expect(tagValues()).toEqual(['a']);
+      expect(tag('a')).toHaveFocus();
+
+      await user.keyboard('{Delete}');
+      expect(tagValues()).toEqual([]);
       expect(input()).toHaveFocus();
     });
 
@@ -450,10 +490,10 @@ describe('TagInput', () => {
 
       await user.click(input());
       await user.keyboard('{ArrowLeft}{ArrowLeft}{Backspace}');
-      expect(tag('a')).toHaveFocus();
-
-      await user.keyboard('{ArrowRight}');
       expect(tag('c')).toHaveFocus();
+
+      await user.keyboard('{ArrowLeft}');
+      expect(tag('a')).toHaveFocus();
     });
 
     it('keeps tags out of the tab order so the field is one tab stop', async () => {
@@ -553,7 +593,18 @@ describe('TagInput', () => {
       );
 
       expect(rootRef.current).toBeInstanceOf(HTMLDivElement);
-      expect(listRef.current).toHaveAttribute('role', 'list');
+      expect(listRef.current).toBeInstanceOf(HTMLDivElement);
+    });
+
+    it('marks the list as a toolbar only while it has tags', async () => {
+      const user = userEvent.setup();
+      render(<Harness defaultValue={['a']} />);
+
+      expect(screen.getByRole('toolbar', { name: 'Emails' })).toBeInTheDocument();
+
+      await user.click(screen.getByRole('button', { name: 'Remove a' }));
+
+      expect(screen.queryByRole('toolbar')).toBeNull();
     });
 
     it('supports a controlled value', async () => {

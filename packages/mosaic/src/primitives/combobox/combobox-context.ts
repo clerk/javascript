@@ -14,7 +14,11 @@ export interface ComboboxContextValue {
   clear: () => void;
   inputValue: string;
   filteredItems: readonly unknown[];
-  selectedValue: string | null;
+  multiple: boolean;
+  selectedValues: string[];
+  setSelectedValues: (values: string[]) => void;
+  openOnInputClick: boolean;
+  setChipsElement: (element: HTMLElement | null) => void;
   floatingContext: FloatingContext;
   refs: ExtendedRefs<ReferenceType>;
   floatingStyles: CSSProperties;
@@ -62,7 +66,7 @@ export interface ComboboxItemsContextValue {
 
 export interface ComboboxHighlightContextValue {
   activeIndex: number | null;
-  selectedValue: string | null;
+  selectedValues: string[];
 }
 export const ComboboxHighlightContext = createContext<ComboboxHighlightContextValue | null>(null);
 

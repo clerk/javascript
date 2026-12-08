@@ -45,6 +45,33 @@ so closing resets the search, not the selection.
 </Combobox.Root>
 ```
 
+## Multiple
+
+Set `multiple` and render the selection as `Combobox.Chip`s inside `Combobox.Chips`. Picking an item
+toggles it and keeps the list open. Backspace in an empty input removes the last chip; the arrow keys
+move between chips, and Backspace or Delete removes the focused one. Each chip's remove button is
+named "Remove" plus the chip's label, such as `Remove Apple`; pass `removeLabel` to translate "Remove".
+
+Name `Combobox.Chips` with `aria-label`; it is read only while chips are shown. Screen readers do not
+say that the arrow keys reach the chips, so add an `aria-description` to the input and to each chip,
+such as "Press left arrow to reach selected fruits" and "Press Backspace or Delete to remove".
+
+<Story
+  name='Multiple'
+  storyModule={ComboboxStories}
+/>
+
+### Chip media
+
+Pass children to compose a chip: `Combobox.ChipMedia` holds a 16px icon or `Avatar` with `size='fit'`, then
+`Combobox.ChipLabel` holds the text, which also names the remove button. Media is hidden from screen
+readers, since the label already names the chip. Without children, a chip shows its value as the label.
+
+<Story
+  name='MultipleWithMedia'
+  storyModule={ComboboxStories}
+/>
+
 ## Scrolling
 
 <Story
@@ -68,6 +95,9 @@ one line; the detail stays whole.
 | ------------------------ | --------------------------------------------------------------------------- |
 | `Combobox.Root`          | Owns input, selection, open state, and keyboard navigation.                 |
 | `Combobox.InputGroup`    | Mosaic `InputGroup` that anchors the popup and keeps it open when pressed.  |
+| `Combobox.Chips`         | Input group for `multiple` that holds the chips and the input, and wraps.   |
+| `Combobox.Value`         | Calls its children with the selected values, to render a chip for each.     |
+| `Combobox.Chip`          | One selected value with a remove button; arrow keys move between chips.     |
 | `Combobox.Input`         | Search input; renders Mosaic `Input` unless composed through another input. |
 | `Combobox.Trigger`       | Opens and closes the option list while keeping focus on the input.          |
 | `Combobox.Clear`         | Empties the input and selection; shown only while there is a value.         |

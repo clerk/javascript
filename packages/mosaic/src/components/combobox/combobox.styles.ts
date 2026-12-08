@@ -14,6 +14,7 @@ import { inputGroupScope } from '../input-group/input-group.markers.stylex';
 
 const popupRadius = radiusVars['--cl-radius-xl'];
 const inset = space['1.5'];
+const chipsPadding = `max(0px, calc((var(--_cl-input-group-height) - 2px - ${space['6']}) / 2))`;
 const itemRadius = `max(0px, calc(${popupRadius} - ${inset}))`;
 
 export const styles = stylex.create({
@@ -97,6 +98,21 @@ export const styles = stylex.create({
       ':empty': 'absolute',
     },
     textAlign: 'center',
+  },
+  chips: {
+    gap: space['1'],
+    flexWrap: 'wrap',
+    paddingBlockEnd: chipsPadding,
+    paddingBlockStart: chipsPadding,
+    paddingInlineEnd: chipsPadding,
+    paddingInlineStart: chipsPadding,
+    height: 'auto',
+    minHeight: 'var(--_cl-input-group-height)',
+  },
+  chipsInput: {
+    paddingInline: space['1'],
+    flexBasis: '8ch',
+    height: space['6'],
   },
   detail: {
     color: colorVars['--cl-color-foreground-secondary'],

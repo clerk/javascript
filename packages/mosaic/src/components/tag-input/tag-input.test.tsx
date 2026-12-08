@@ -11,6 +11,8 @@ const atoms = stylex.create({
   spaced: { marginTop: '8px' },
 });
 
+const tags = () => Array.from(document.querySelectorAll<HTMLElement>('.cl-tag-input-tag'));
+
 const rootOf = (element: HTMLElement) => {
   const root = element.closest('.cl-tag-input');
   if (!(root instanceof HTMLElement)) {
@@ -32,11 +34,21 @@ describe('Mosaic TagInput', () => {
     expect(input).toHaveClass('cl-tag-input-input');
     expect(rootOf(input)).not.toHaveAttribute('data-disabled');
 
-    const tags = screen.getAllByRole('listitem');
-    expect(tags).toHaveLength(2);
-    expect(tags[0]).toHaveClass('cl-tag-input-tag');
-    expect(tags[0]).toHaveTextContent('preston@clerk.dev');
+    expect(tags()).toHaveLength(2);
+    expect(tags()[0]).toHaveTextContent('preston@clerk.dev');
     expect(screen.getByRole('button', { name: 'Remove nate@clerk.dev' })).toHaveClass('cl-tag-input-tag-remove');
+  });
+
+  it('names the tag toolbar with tagsLabel', () => {
+    render(
+      <TagInput
+        aria-label='Email'
+        tagsLabel='Invited emails'
+        defaultValue={['preston@clerk.dev']}
+      />,
+    );
+
+    expect(screen.getByRole('toolbar', { name: 'Invited emails' })).toBeInTheDocument();
   });
 
   it('adds a tag on Enter and reports the new value', async () => {
@@ -51,7 +63,7 @@ describe('Mosaic TagInput', () => {
     await userEvent.type(screen.getByRole('textbox', { name: 'Email' }), 'preston@clerk.dev{Enter}');
 
     expect(onValueChange).toHaveBeenLastCalledWith(['preston@clerk.dev']);
-    expect(screen.getByRole('listitem')).toHaveTextContent('preston@clerk.dev');
+    expect(tags()[0]).toHaveTextContent('preston@clerk.dev');
   });
 
   it('removes a tag from its remove button', async () => {
@@ -90,7 +102,7 @@ describe('Mosaic TagInput', () => {
       />,
     );
 
-    const [valid, invalid] = screen.getAllByRole('listitem');
+    const [valid, invalid] = tags();
     expect(valid).not.toHaveAttribute('data-invalid');
     expect(invalid).toHaveAttribute('data-invalid', '');
   });
@@ -107,7 +119,7 @@ describe('Mosaic TagInput', () => {
     const input = screen.getByRole('textbox', { name: 'Email' });
     expect(input).toBeDisabled();
     expect(rootOf(input)).toHaveAttribute('data-disabled', '');
-    expect(screen.getByRole('listitem')).toHaveAttribute('data-disabled', '');
+    expect(tags()[0]).toHaveAttribute('data-disabled', '');
     expect(screen.getByRole('button', { name: 'Remove preston@clerk.dev' })).toBeDisabled();
   });
 
@@ -251,7 +263,7 @@ describe('Mosaic TagInput', () => {
 
     const input = screen.getByRole('textbox', { name: 'Email' });
     expect(input).toHaveAttribute('data-layout-item', '');
-    for (const tag of screen.getAllByRole('listitem')) {
+    for (const tag of tags()) {
       expect(tag).toHaveAttribute('data-layout-item', '');
     }
   });
@@ -264,7 +276,7 @@ describe('Mosaic TagInput', () => {
       />,
     );
 
-    const tag = screen.getAllByRole('listitem')[0];
+    const tag = tags()[0];
     tag.setAttribute('data-ending-style', '');
 
     await waitFor(() => expect(tag).toHaveAttribute('data-layout-popped'));

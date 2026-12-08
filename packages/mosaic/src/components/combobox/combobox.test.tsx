@@ -510,4 +510,188 @@ describe('Mosaic Combobox', () => {
     await user.click(trigger);
     expect(trigger).toHaveAttribute('aria-expanded', 'false');
   });
+
+  describe('chips', () => {
+    const FRUITS = ['Apple', 'Banana', 'Cherry'];
+
+    function ChipsCombobox(props: { defaultValue?: string[]; removeLabel?: (value: string) => string }) {
+      return (
+        <Combobox.Root
+          multiple
+          items={FRUITS}
+          itemToStringLabel={fruit => fruit}
+          defaultValue={props.defaultValue}
+        >
+          <Combobox.Chips data-testid='chips'>
+            <Combobox.Value>
+              {(values: string[]) =>
+                values.map(fruit => (
+                  <Combobox.Chip
+                    key={fruit}
+                    value={fruit}
+                    removeLabel={props.removeLabel?.(fruit)}
+                  />
+                ))
+              }
+            </Combobox.Value>
+            <Combobox.Input aria-label='Fruits' />
+          </Combobox.Chips>
+          <Combobox.Popup>
+            <Combobox.Collection>
+              {(fruit: string) => (
+                <Combobox.Item
+                  key={fruit}
+                  value={fruit}
+                >
+                  {fruit}
+                </Combobox.Item>
+              )}
+            </Combobox.Collection>
+          </Combobox.Popup>
+        </Combobox.Root>
+      );
+    }
+
+    it('renders the chips area as an input group with a ghost input', () => {
+      render(<ChipsCombobox defaultValue={['Apple']} />);
+
+      const chips = screen.getByTestId('chips');
+      expect(chips).toHaveClass('cl-combobox-chips', 'cl-input-group');
+      expect(screen.getByRole('toolbar')).toBe(chips);
+      expect(screen.getByRole('combobox', { name: 'Fruits' })).toHaveAttribute('data-variant', 'ghost');
+    });
+
+    it('adds a chip for each selected item', async () => {
+      const user = userEvent.setup();
+      render(<ChipsCombobox />);
+
+      await user.click(screen.getByRole('combobox', { name: 'Fruits' }));
+      await user.click(screen.getByRole('option', { name: 'Apple' }));
+      await user.click(screen.getByRole('option', { name: 'Cherry' }));
+
+      const chips = screen.getByTestId('chips').querySelectorAll('.cl-combobox-chip');
+      expect(Array.from(chips, chip => chip.getAttribute('data-value'))).toEqual(['Apple', 'Cherry']);
+    });
+
+    it('labels each remove button and removes its chip', async () => {
+      const user = userEvent.setup();
+      render(<ChipsCombobox defaultValue={['Apple', 'Banana']} />);
+
+      await user.click(screen.getByRole('button', { name: 'Remove Apple' }));
+
+      expect(screen.queryByRole('button', { name: 'Remove Apple' })).not.toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Remove Banana' })).toBeInTheDocument();
+      expect(screen.getByRole('combobox', { name: 'Fruits' })).toHaveFocus();
+    });
+
+    it('takes a localized remove label', () => {
+      render(
+        <ChipsCombobox
+          defaultValue={['Apple']}
+          removeLabel={() => 'Retirer'}
+        />,
+      );
+
+      expect(screen.getByRole('button', { name: 'Retirer Apple' })).toBeInTheDocument();
+    });
+
+    it('labels a chip with its value by default', () => {
+      render(<ChipsCombobox defaultValue={['Apple']} />);
+
+      const chip = screen.getByTestId('chips').querySelector('.cl-combobox-chip');
+      expect(chip?.querySelector('.cl-combobox-chip-label')).toHaveTextContent('Apple');
+    });
+
+    it('puts media before the label when the chip is composed', () => {
+      render(
+        <Combobox.Root
+          multiple
+          items={FRUITS}
+          defaultValue={['Apple']}
+        >
+          <Combobox.Chips data-testid='chips'>
+            <Combobox.Chip value='Apple'>
+              <Combobox.ChipMedia data-testid='media'>
+                <Icon glyph={MagnifyingGlass} />
+              </Combobox.ChipMedia>
+              <Combobox.ChipLabel>Apple</Combobox.ChipLabel>
+            </Combobox.Chip>
+            <Combobox.Input aria-label='Fruits' />
+          </Combobox.Chips>
+        </Combobox.Root>,
+      );
+
+      const chip = screen.getByTestId('chips').querySelector('.cl-combobox-chip');
+      expect(Array.from(chip?.children ?? [], child => child.classList[1])).toEqual([
+        'cl-combobox-chip-media',
+        'cl-combobox-chip-label',
+        'cl-combobox-chip-remove',
+      ]);
+      expect(screen.getByRole('button', { name: 'Remove Apple' })).toBeInTheDocument();
+    });
+
+    it('names the remove button from the chip label, not the value', () => {
+      render(
+        <Combobox.Root
+          multiple
+          defaultValue={['org_1']}
+        >
+          <Combobox.Chips>
+            <Combobox.Chip value='org_1'>
+              <Combobox.ChipLabel>Clerk</Combobox.ChipLabel>
+            </Combobox.Chip>
+            <Combobox.Input aria-label='Organizations' />
+          </Combobox.Chips>
+        </Combobox.Root>,
+      );
+
+      expect(screen.getByRole('button', { name: 'Remove Clerk' })).toBeInTheDocument();
+    });
+
+    it('wraps plain text children in the label so the remove button is named', () => {
+      render(
+        <Combobox.Root
+          multiple
+          defaultValue={['org_1']}
+        >
+          <Combobox.Chips>
+            <Combobox.Chip value='org_1'>Clerk</Combobox.Chip>
+            <Combobox.Input aria-label='Organizations' />
+          </Combobox.Chips>
+        </Combobox.Root>,
+      );
+
+      expect(screen.getByRole('button', { name: 'Remove Clerk' })).toBeInTheDocument();
+      expect(screen.getByText('Clerk')).toHaveClass('cl-combobox-chip-label');
+    });
+
+    it('hides chip media from assistive tech', () => {
+      render(
+        <Combobox.Root
+          multiple
+          defaultValue={['Apple']}
+        >
+          <Combobox.Chips>
+            <Combobox.Chip value='Apple'>
+              <Combobox.ChipMedia data-testid='media'>A</Combobox.ChipMedia>
+              <Combobox.ChipLabel>Apple</Combobox.ChipLabel>
+            </Combobox.Chip>
+            <Combobox.Input aria-label='Fruits' />
+          </Combobox.Chips>
+        </Combobox.Root>,
+      );
+
+      expect(screen.getByTestId('media')).toHaveAttribute('aria-hidden', 'true');
+    });
+
+    it('positions the popup against the chips area', async () => {
+      const user = userEvent.setup();
+      render(<ChipsCombobox />);
+      const measureChips = vi.spyOn(screen.getByTestId('chips'), 'getBoundingClientRect');
+
+      await user.click(screen.getByRole('combobox', { name: 'Fruits' }));
+
+      await waitFor(() => expect(measureChips).toHaveBeenCalled());
+    });
+  });
 });

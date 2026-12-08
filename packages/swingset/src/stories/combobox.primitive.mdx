@@ -13,6 +13,19 @@ the selected label. Reopening shows all options until you type again.
 
 <Story name='Default' storyModule={ComboboxStories} />
 
+## Multiple with chips
+
+Set `multiple` to let several items be picked. Choosing an item toggles it and keeps the popup open.
+`Combobox.Value` renders the selection as `Combobox.Chip`s inside `Combobox.Chips`. Backspace in an
+empty input removes the last chip. Arrow keys move between the input and chips, and Backspace or
+Delete removes a focused chip.
+
+`Combobox.Chips` is a `toolbar` only while it holds chips, and drops its `aria-label` when empty.
+Screen readers do not say that the arrow keys reach the chips, so add an `aria-description` to the input and to each chip,
+such as "Press left arrow to reach selected fruits" and "Press Backspace or Delete to remove".
+
+<Story name='Multiple' storyModule={ComboboxStories} />
+
 ## Usage
 
 ```tsx

@@ -26,6 +26,7 @@ A field that turns typed and pasted entries into removable tags, built on the he
     { name: 'delimiters', type: 'string[]', default: "[',']" },
     { name: 'name', type: 'string', default: '—' },
     { name: 'removeLabel', type: '(value: string) => string', default: '`Remove ${value}`' },
+    { name: 'tagsLabel', type: 'string', default: '—' },
   ]}
 />
 
@@ -46,7 +47,10 @@ Inside a `Field.Root`, the field's `disabled`, `required`, and `invalid` flow in
 ```tsx
 <Field.Root invalid={Boolean(error)}>
   <Field.Label>Email</Field.Label>
-  <TagInput name='emails' />
+  <TagInput
+    name='emails'
+    tagsLabel='Email addresses'
+  />
   <Field.Message>
     <Field.Error>{error}</Field.Error>
   </Field.Message>

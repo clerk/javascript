@@ -2,8 +2,8 @@
 
 import React, { type ReactNode, useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 
-import { readingDirectionKeys, useDirection } from '../direction-provider';
-import { useComposite } from '../hooks/use-composite';
+import { ChipListProvider } from '../chip/chip-context';
+import { useChipList } from '../chip/use-chip-list';
 import { useControllableState } from '../hooks/use-controllable-state';
 import { type ComponentProps, type DefaultProps, mergeProps, useRender } from '../utils';
 import {
@@ -67,54 +67,24 @@ export const TagInputRoot = React.forwardRef<HTMLDivElement, TagInputProps>(func
   }
 
   const inputRef = useRef<HTMLInputElement | null>(null);
-  const tagRefs = useRef(new Map<string, HTMLElement>());
 
   const registerInput = useCallback((element: HTMLInputElement | null) => {
     inputRef.current = element;
   }, []);
 
-  const registerTag = useCallback((tagValue: string, element: HTMLElement | null) => {
-    if (element) {
-      tagRefs.current.set(tagValue, element);
-    } else {
-      tagRefs.current.delete(tagValue);
-    }
-  }, []);
-
-  const [element, setElement] = useState<HTMLDivElement | null>(null);
-  const direction = useDirection();
-  const { previousKey, nextKey } = readingDirectionKeys(direction);
-  const presentTags = () => value.flatMap(tagValue => tagRefs.current.get(tagValue) ?? []);
-
-  const composite = useComposite(element, {
-    getItems: presentTags,
-    orientation: 'horizontal',
-    loop: false,
-    rtl: direction === 'rtl',
-    stopPropagation: 'none',
-    syncTabIndexes: () => {},
-    getNextItem: (event, target, defaultNext) => {
-      const tags = presentTags();
-      if (event.key === nextKey && target === tags.at(-1)) {
-        return inputRef.current;
-      }
-      if (event.key === previousKey && target === tags[0]) {
-        event.preventDefault();
-        return null;
-      }
-      return defaultNext();
-    },
-  });
-
   const focusInput = useCallback(() => {
     inputRef.current?.focus();
   }, []);
 
-  const focusTag = useCallback((tagValue: string | undefined) => {
-    if (tagValue !== undefined) {
-      tagRefs.current.get(tagValue)?.focus();
-    }
-  }, []);
+  const removeValue = (tagValue: string) => setValue(value.filter(item => item !== tagValue));
+
+  const chips = useChipList({
+    values: value,
+    remove: removeValue,
+    getInput: () => inputRef.current,
+    disabled,
+  });
+  const { focusChip } = chips;
 
   const add = useCallback(
     (values: string[]) => {
@@ -144,11 +114,11 @@ export const TagInputRoot = React.forwardRef<HTMLDivElement, TagInputProps>(func
       if (target === undefined) {
         focusInput();
       } else {
-        focusTag(target);
+        focusChip(target);
       }
       setValue(value.filter(item => item !== tagValue));
     },
-    [setValue, focusInput, focusTag, value],
+    [setValue, focusInput, focusChip, value],
   );
 
   const onTagExited = useCallback((tagValue: string) => {
@@ -178,12 +148,8 @@ export const TagInputRoot = React.forwardRef<HTMLDivElement, TagInputProps>(func
       focusableWhenDisabled,
       add,
       remove,
-      focusInput,
-      focusTag,
       registerInput,
-      registerTag,
       onTagExited,
-      navigateFromTag: composite.handleKeyDown,
     }),
     [
       value,
@@ -195,12 +161,8 @@ export const TagInputRoot = React.forwardRef<HTMLDivElement, TagInputProps>(func
       focusableWhenDisabled,
       add,
       remove,
-      focusInput,
-      focusTag,
       registerInput,
-      registerTag,
       onTagExited,
-      composite.handleKeyDown,
     ],
   );
 
@@ -208,7 +170,7 @@ export const TagInputRoot = React.forwardRef<HTMLDivElement, TagInputProps>(func
 
   const defaultProps = {
     onMouseDown: (event: React.MouseEvent<HTMLDivElement>) => {
-      if (disabled || !(event.target instanceof Element) || event.target.closest('input, [role="listitem"]')) {
+      if (disabled || !(event.target instanceof Element) || event.target.closest('input, [data-value]')) {
         return;
       }
       event.preventDefault();
@@ -235,17 +197,19 @@ export const TagInputRoot = React.forwardRef<HTMLDivElement, TagInputProps>(func
 
   return (
     <TagInputContext.Provider value={contextValue}>
-      {useRender({
-        defaultTagName: 'div',
-        render,
-        ref: [setElement, forwardedRef],
-        state,
-        stateAttributesMapping: {
-          disabled: (v: boolean) => (v ? { 'data-disabled': '' } : null),
-          empty: (v: boolean) => (v ? { 'data-empty': '' } : null),
-        },
-        props: mergeProps<'div'>(defaultProps, otherProps),
-      })}
+      <ChipListProvider value={chips}>
+        {useRender({
+          defaultTagName: 'div',
+          render,
+          ref: forwardedRef,
+          state,
+          stateAttributesMapping: {
+            disabled: (v: boolean) => (v ? { 'data-disabled': '' } : null),
+            empty: (v: boolean) => (v ? { 'data-empty': '' } : null),
+          },
+          props: mergeProps<'div'>(defaultProps, otherProps),
+        })}
+      </ChipListProvider>
     </TagInputContext.Provider>
   );
 });

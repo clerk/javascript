@@ -47,6 +47,7 @@ export default {
           default: '`Remove ${value}`',
         },
         required: { type: 'boolean', doc: 'Required while there are no tags.' },
+        tagsLabel: { type: 'string', doc: "The tag group's accessible name, read while it holds tags." },
       },
     },
   },

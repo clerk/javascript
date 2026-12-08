@@ -1,5 +1,6 @@
 'use client';
 
+import { Avatar } from '@clerk/mosaic/components/avatar';
 import { Combobox } from '@clerk/mosaic/components/combobox';
 import { Field } from '@clerk/mosaic/components/field';
 import { InputGroup } from '@clerk/mosaic/components/input-group';
@@ -48,6 +49,120 @@ export function Default() {
               label={option}
             >
               {option}
+              <Combobox.ItemIndicator />
+            </Combobox.Item>
+          )}
+        </Combobox.Collection>
+      </Combobox.Popup>
+    </Combobox.Root>
+  );
+}
+
+export function Multiple() {
+  const options = ['Apple', 'Apricot', 'Banana', 'Blackberry', 'Cherry', 'Fig', 'Grape', 'Pear', 'Plum'];
+
+  return (
+    <Combobox.Root
+      multiple
+      items={options}
+      itemToStringLabel={option => option}
+      defaultValue={['Apple', 'Cherry']}
+    >
+      <Field.Root xstyle={styles.fieldWidth}>
+        <Field.Label>Fruits</Field.Label>
+        <Combobox.Chips aria-label='Selected fruits'>
+          <Combobox.Value>
+            {(values: string[]) =>
+              values.map(value => (
+                <Combobox.Chip
+                  key={value}
+                  value={value}
+                />
+              ))
+            }
+          </Combobox.Value>
+          <Combobox.Input placeholder='Add fruit…' />
+        </Combobox.Chips>
+      </Field.Root>
+      <Combobox.Popup>
+        <Combobox.Empty>No fruit found</Combobox.Empty>
+        <Combobox.Collection>
+          {(option: string) => (
+            <Combobox.Item
+              key={option}
+              value={option}
+            >
+              {option}
+              <Combobox.ItemIndicator />
+            </Combobox.Item>
+          )}
+        </Combobox.Collection>
+      </Combobox.Popup>
+    </Combobox.Root>
+  );
+}
+
+const ORGS = [
+  { id: 'clerk', name: 'Clerk' },
+  { id: 'vercel', name: 'Vercel' },
+  { id: 'nextjs', name: 'Next.js' },
+  { id: 'github', name: 'GitHub' },
+  { id: 'facebook', name: 'React' },
+];
+
+function OrgAvatar({ org }: { org: (typeof ORGS)[number] }) {
+  return (
+    <Avatar.Root size='fit'>
+      <Avatar.Image
+        src={`https://github.com/${org.id}.png`}
+        alt=''
+      />
+      <Avatar.Fallback>{org.name.slice(0, 1)}</Avatar.Fallback>
+    </Avatar.Root>
+  );
+}
+
+export function MultipleWithMedia() {
+  return (
+    <Combobox.Root
+      multiple
+      items={ORGS}
+      itemToStringLabel={org => org.name}
+      defaultValue={['clerk', 'vercel']}
+    >
+      <Field.Root xstyle={styles.fieldWidth}>
+        <Field.Label>Organizations</Field.Label>
+        <Combobox.Chips aria-label='Selected organizations'>
+          <Combobox.Value>
+            {(values: string[]) =>
+              ORGS.filter(org => values.includes(org.id)).map(org => (
+                <Combobox.Chip
+                  key={org.id}
+                  value={org.id}
+                >
+                  <Combobox.ChipMedia>
+                    <OrgAvatar org={org} />
+                  </Combobox.ChipMedia>
+                  <Combobox.ChipLabel>{org.name}</Combobox.ChipLabel>
+                </Combobox.Chip>
+              ))
+            }
+          </Combobox.Value>
+          <Combobox.Input placeholder='Add organization…' />
+        </Combobox.Chips>
+      </Field.Root>
+      <Combobox.Popup>
+        <Combobox.Empty>No organization found</Combobox.Empty>
+        <Combobox.Collection>
+          {(org: (typeof ORGS)[number]) => (
+            <Combobox.Item
+              key={org.id}
+              value={org.id}
+            >
+              <Combobox.Media>
+                <OrgAvatar org={org} />
+              </Combobox.Media>
+              {org.name}
               <Combobox.ItemIndicator />
             </Combobox.Item>
           )}

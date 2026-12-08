@@ -2,6 +2,9 @@ export * as Combobox from './parts';
 export type {
   ComboboxCollectionProps,
   ComboboxArrowProps,
+  ComboboxChipProps,
+  ComboboxChipRemoveProps,
+  ComboboxChipsProps,
   ComboboxClearProps,
   ComboboxEmptyProps,
   ComboboxInputGroupProps,
@@ -14,4 +17,5 @@ export type {
   ComboboxPositionerProps,
   ComboboxProps,
   ComboboxTriggerProps,
+  ComboboxValueProps,
 } from './parts';
