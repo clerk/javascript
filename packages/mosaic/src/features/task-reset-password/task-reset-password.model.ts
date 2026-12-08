@@ -3,6 +3,7 @@ import { validate as validateComplexity } from '@clerk/shared/internal/clerk-js/
 import { createLoadZxcvbn } from '@clerk/shared/internal/clerk-js/passwords/loadZxcvbn';
 import { createValidatePasswordStrength } from '@clerk/shared/internal/clerk-js/passwords/strength';
 import { buildTaskUrl } from '@clerk/shared/internal/clerk-js/sessionTasks';
+import { logger } from '@clerk/shared/logger';
 import { useClerk, useSession, useUser } from '@clerk/shared/react';
 import type { DecorateUrl, SessionResource, TaskResetPasswordProps, UserResource } from '@clerk/shared/types';
 import { useMemo } from 'react';
@@ -88,7 +89,14 @@ export function useTaskResetPasswordModel(options: TaskResetPasswordModelOptions
     userId: user.id,
     sessionId,
     isOnTask: Boolean(task) && (task?.key === TASK_KEY || clerk.__internal_setActiveInProgress),
-    onLeave: () => void router.navigate(redirectUrlComplete),
+    onLeave: () => {
+      if (environment.isDevelopmentOrStaging()) {
+        logger.warnOnce(
+          `[Clerk] <TaskResetPassword /> cannot render unless the session's current task is reset-password, so it is redirecting to "${redirectUrlComplete}".`,
+        );
+      }
+      void router.navigate(redirectUrlComplete);
+    },
     renderBranding: environment.displayConfig.branded,
     applicationLogo: applicationLogo(environment.displayConfig),
     identifier: user.primaryEmailAddress?.emailAddress ?? user.username ?? undefined,
