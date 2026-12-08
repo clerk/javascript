@@ -154,6 +154,19 @@ describe('TaskResetPassword', () => {
       await waitFor(() => expect(navigate).toHaveBeenCalledWith('/dashboard'));
     });
 
+    it('keeps the card on screen while the navigation to redirectUrlComplete is in flight', async () => {
+      const { fapi, navigate } = await renderTask();
+      navigate.mockImplementationOnce(() => new Promise<void>(() => {}));
+      const user = await fillPasswords();
+
+      await user.click(screen.getByRole('button', { name: 'Reset password' }));
+
+      await waitFor(() => expect(navigate).toHaveBeenCalledWith('/dashboard'));
+      expect(fapi.passwordUpdates).toHaveLength(1);
+      expect(screen.queryByRole('heading', { name: 'Reset your password' })).not.toBeNull();
+      expect(screen.getByRole('button', { name: 'Reset password' })).toHaveAttribute('aria-busy', 'true');
+    });
+
     it('asks the user to verify before resetting when Clerk requires it', async () => {
       const { fapi, navigate } = await renderTask({
         environment: fapiEnvironment({ auth_config: { reverification: true } }),
