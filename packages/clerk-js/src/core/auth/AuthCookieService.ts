@@ -51,7 +51,7 @@ import { SessionCookiePoller } from './SessionCookiePoller';
  */
 export class AuthCookieService {
   private poller: SessionCookiePoller | null = null;
-  private pendingActivation: { sessionId: string; expectedContext: string } | null = null;
+  private pendingActivation: { sessionId: string; organizationId: string; expectedContext: string } | null = null;
   private clientUat: ClientUatCookieHandler;
   private sessionCookie: SessionCookieHandler;
   private activeCookie: ReturnType<typeof createCookieHandler>;
@@ -346,11 +346,11 @@ export class AuthCookieService {
     return activeContext;
   }
 
-  public setPendingActivation(activation: { sessionId: string; expectedContext: string }) {
+  public setPendingActivation(activation: { sessionId: string; organizationId: string; expectedContext: string }) {
     this.pendingActivation = activation;
   }
 
-  public clearPendingActivation(activation: { sessionId: string; expectedContext: string }) {
+  public clearPendingActivation(activation: { sessionId: string; organizationId: string; expectedContext: string }) {
     if (this.pendingActivation === activation) {
       this.pendingActivation = null;
     }
@@ -361,13 +361,18 @@ export class AuthCookieService {
       return undefined;
     }
 
-    const { sessionId, expectedContext } = this.pendingActivation;
+    const { sessionId, organizationId, expectedContext } = this.pendingActivation;
     const incoming = this.#decodeToken(token);
-    if (!incoming || tokenSid(incoming) !== sessionId || this.activeCookie.get() !== expectedContext) {
+    if (
+      !incoming ||
+      tokenSid(incoming) !== sessionId ||
+      normalizeOrgId(tokenOrgId(incoming)) !== normalizeOrgId(organizationId) ||
+      this.activeCookie.get() !== expectedContext
+    ) {
       return undefined;
     }
 
-    return `${sessionId}:${tokenOrgId(incoming)}`;
+    return `${sessionId}:${organizationId}`;
   }
 
   private inVisibleCrossOriginIframe() {

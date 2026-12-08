@@ -2147,7 +2147,13 @@ export class Clerk implements ClerkInterface {
       }
 
       const pendingActivation =
-        newSession && staleActiveContext ? { sessionId: newSession.id, expectedContext: staleActiveContext } : null;
+        newSession && staleActiveContext
+          ? {
+              sessionId: newSession.id,
+              organizationId: newSession.lastActiveOrganizationId || '',
+              expectedContext: staleActiveContext,
+            }
+          : null;
       if (pendingActivation) {
         this.#authService?.setPendingActivation(pendingActivation);
       }

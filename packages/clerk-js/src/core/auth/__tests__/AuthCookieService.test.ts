@@ -156,13 +156,14 @@ describe('AuthCookieService session cookie refresh', () => {
   });
 
   describe('pending activation', () => {
-    const jwtFor = (sid: string) => {
+    const jwtFor = (sid: string, org?: string) => {
       const now = Math.floor(Date.now() / 1000);
       const b64 = (o: object) => btoa(JSON.stringify(o)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, '');
-      return `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64({ sid, iat: now, exp: now + 60 })}.test-signature`;
+      const payload = { sid, iat: now, exp: now + 60, ...(org ? { org_id: org } : {}) };
+      return `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64(payload)}.test-signature`;
     };
     const newSessionJwt = jwtFor('sess_new');
-    const activation = { sessionId: 'sess_new', expectedContext: 'sess_ended:' };
+    const activation = { sessionId: 'sess_new', organizationId: '', expectedContext: 'sess_ended:' };
 
     beforeEach(() => {
       mocks.activeContextCookie.get.mockReturnValue('sess_ended:');
@@ -201,6 +202,31 @@ describe('AuthCookieService session cookie refresh', () => {
 
       expect(mocks.sessionCookie.set).toHaveBeenCalledWith(newSessionJwt);
       mocks.activeContextCookie.set.mockReset();
+    });
+
+    it('writes the token of the organization being activated and records it in the active context', async () => {
+      service = await createService();
+      setFocus(false);
+      service.setPendingActivation({ ...activation, organizationId: 'org_selected' });
+
+      emitTokenUpdate(jwtFor('sess_new', 'org_selected'));
+
+      expect(mocks.sessionCookie.set).toHaveBeenCalledWith(jwtFor('sess_new', 'org_selected'));
+      expect(mocks.activeContextCookie.set).toHaveBeenCalledWith('sess_new:org_selected');
+    });
+
+    it.each([
+      ['another organization', 'org_selected', 'org_earlier'],
+      ['no organization when one is being activated', 'org_selected', undefined],
+      ['an organization when none is being activated', '', 'org_earlier'],
+    ])('does not write a token of the same session for %s', async (_, organizationId, tokenOrg) => {
+      service = await createService();
+      setFocus(false);
+      service.setPendingActivation({ ...activation, organizationId });
+
+      emitTokenUpdate(jwtFor('sess_new', tokenOrg));
+
+      expect(mocks.sessionCookie.set).not.toHaveBeenCalled();
     });
 
     it('does not write the token of any other session', async () => {
