@@ -63,7 +63,7 @@ const CACHE_DIRECTIVE = /(?:[^,"]|"(?:[^"\\]|\\.)*")+/g;
 
 const SHARED_CACHE_HEADERS = new Set(['surrogate-control', 'edge-control', 'x-accel-expires']);
 
-const isSharedCacheHeader = (name: string) => SHARED_CACHE_HEADERS.has(name) || name.endsWith('cdn-cache-control');
+const isSharedCacheHeader = (name: string) => SHARED_CACHE_HEADERS.has(name) || name.endsWith('-cache-control');
 
 const excludeFromSharedCaches = (headers: Headers) => {
   const directives = (headers.get(constants.Headers.CacheControl)?.match(CACHE_DIRECTIVE) || [])

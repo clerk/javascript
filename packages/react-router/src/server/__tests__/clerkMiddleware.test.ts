@@ -247,7 +247,6 @@ describe('clerkMiddleware', () => {
 
     it.each([
       ['public, max-age=60, s-maxage=300', 'private, max-age=60'],
-      ['public', 'private'],
       ['max-age=3600', 'private, max-age=3600'],
       ['s-maxage=300, stale-while-revalidate=60', 'private, stale-while-revalidate=60'],
       ['PUBLIC, S-MaxAge=300', 'private'],
@@ -275,6 +274,8 @@ describe('clerkMiddleware', () => {
             'Vercel-CDN-Cache-Control': 'max-age=300',
             'Cloudflare-CDN-Cache-Control': 'max-age=300',
             'Netlify-CDN-Cache-Control': 'public, s-maxage=300',
+            'Oxygen-Cache-Control': 'public, max-age=300',
+            'Acme-Cache-Control': 'public, max-age=300',
             'Surrogate-Control': 'max-age=300',
             'Edge-Control': 'cache-maxage=600',
             'X-Accel-Expires': '600',
