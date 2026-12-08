@@ -2,7 +2,6 @@ import { getAlternativePhoneCodeProviderData } from '@clerk/shared/alternativePh
 import { iconImageUrl } from '@clerk/shared/constants';
 import type { ClerkError } from '@clerk/shared/error';
 import { ClerkRuntimeError, isClerkAPIResponseError } from '@clerk/shared/error';
-import { actionBlockedDetailsFrom } from '@clerk/shared/internal/clerk-js/actionBlocked';
 import { ERROR_CODES } from '@clerk/shared/internal/clerk-js/constants';
 import type { SignUpNextStep } from '@clerk/shared/internal/clerk-js/nextStep';
 import { getSignUpNextStep } from '@clerk/shared/internal/clerk-js/nextStep';
@@ -59,6 +58,8 @@ import { passwordError } from '../user-profile/user-profile-password-section/use
 import { passwordFieldFeedback } from '../user-profile/user-profile-password-section/user-profile-password-feedback';
 import type { SignUpArrivalQuery } from './sign-up.arrival';
 import type { SignUpReturnRoute, signUpRoutes, SignUpTaskKey } from './sign-up.routes';
+import type { SignUpModelScope } from './sign-up.scope.model';
+import { blockedBy, run } from './sign-up.scope.model';
 import type { SignUpFieldName, SignUpFields, SignUpLegalConsent } from './sign-up.types';
 import {
   continueCanSatisfy,
@@ -67,6 +68,7 @@ import {
   signUpFieldOrder,
   stepAfterReturn,
 } from './sign-up.utils';
+import { signUpCodeVerification } from './sign-up-verify/sign-up-verify.model';
 
 export interface SignUpDetailsValues {
   emailAddress?: string;
@@ -341,14 +343,6 @@ function emailSupportFor(
   return () => window.location.assign(`mailto:${address}`);
 }
 
-function blockedBy(error: ClerkError | ClerkAPIError | null): AuthActionBlockedDetails | undefined {
-  const blocked = actionBlockedDetailsFrom(error && isClerkAPIResponseError(error) ? error.errors[0] : error);
-  if (!blocked) {
-    return undefined;
-  }
-  const { title, description, linkUrl, linkText, traceId } = blocked;
-  return { title, description, linkUrl, linkText, traceId };
-}
 
 function isNotFound(cause: unknown): boolean {
   return isClerkAPIResponseError(cause) && cause.errors[0]?.code === ERROR_CODES.FORM_IDENTIFIER_NOT_FOUND;
@@ -356,13 +350,6 @@ function isNotFound(cause: unknown): boolean {
 
 function walletRejected(cause: unknown): boolean {
   return typeof cause === 'object' && cause !== null && 'code' in cause && cause.code === WALLET_REJECTED;
-}
-
-async function run(call: () => Promise<{ error: ClerkError | null }>): Promise<void> {
-  const { error } = await call();
-  if (error) {
-    throw error;
-  }
 }
 
 // One return per Clerk instance: a sign-up that remounts while a return is completing joins it instead of
@@ -554,13 +541,6 @@ export function useSignUpModel({
     }
   };
 
-  const verify = async (attempt: () => Promise<{ error: ClerkError | null }>) => {
-    if (signUp.status !== 'complete') {
-      await save(() => run(attempt), ['code']);
-    }
-    return next(signUp);
-  };
-
   const waitForEmailLink = (): SignUpEmailLinkWait => {
     const resource = clerk.client?.signUp;
     const { run: poll, stop } = Poller();
@@ -734,12 +714,36 @@ export function useSignUpModel({
   };
 
   const step = next(signUp);
-  const phoneChannel = signUp.verifications.phoneNumber.channel;
   const preferredPhoneChannel = (phoneNumber: string | undefined): PhoneCodeChannel | undefined => {
     const { preferredChannels } = environment.authConfig;
     const preferred =
       phoneNumber && preferredChannels ? getPreferredPhoneCodeChannelByCountry(phoneNumber, preferredChannels) : null;
     return preferred && preferred !== 'sms' ? preferred : undefined;
+  };
+
+  const scope: SignUpModelScope = {
+    clerk,
+    environment,
+    signUp,
+    signIn,
+    session,
+    router,
+    query,
+    ticket,
+    forgetTicket,
+    unsafeMetadata,
+    next,
+    nextAfterReturn,
+    urls: {
+      afterSignUp: afterSignUpUrl,
+      afterSignIn: afterSignInUrl,
+      returnUrl,
+      signIn: signInUrl,
+      callback: callbackUrl,
+      task: taskUrl,
+      taskInFlow,
+      navigateAfter,
+    },
   };
 
   return {
@@ -1001,19 +1005,7 @@ export function useSignUpModel({
       },
     },
     verification: {
-      email: {
-        target: signUp.emailAddress ?? '',
-        needsCode: step.type === 'verify_email' && !step.sent,
-        send: () => run(() => signUp.verifications.sendEmailCode()),
-        verify: code => verify(() => signUp.verifications.verifyEmailCode({ code })),
-      },
-      phone: {
-        target: signUp.phoneNumber ?? '',
-        needsCode: step.type === 'verify_phone' && !step.sent,
-        provider: getAlternativePhoneCodeProviderData(phoneChannel)?.name,
-        send: ({ channel } = {}) => run(() => signUp.verifications.sendPhoneCode({ channel: channel ?? phoneChannel })),
-        verify: code => verify(() => signUp.verifications.verifyPhoneCode({ code })),
-      },
+      ...signUpCodeVerification(scope, step),
       emailLink: verifiesEmailByLink
         ? {
             target: signUp.emailAddress ?? '',
