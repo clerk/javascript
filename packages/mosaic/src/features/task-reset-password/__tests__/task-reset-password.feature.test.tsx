@@ -3,6 +3,7 @@ import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 
+import { deferred } from '../../../__tests__/async';
 import {
   demandReverificationOnce,
   type FakeFapiSeed,
@@ -165,6 +166,21 @@ describe('TaskResetPassword', () => {
       expect(fapi.passwordUpdates).toHaveLength(1);
       expect(screen.queryByRole('heading', { name: 'Reset your password' })).not.toBeNull();
       expect(screen.getByRole('button', { name: 'Reset password' })).toHaveAttribute('aria-busy', 'true');
+    });
+
+    it('navigates to redirectUrlComplete once', async () => {
+      const { clerk, navigate } = await renderTask();
+      const navigation = deferred<void>();
+      navigate.mockImplementationOnce(() => navigation.promise);
+      const user = await fillPasswords();
+
+      await user.click(screen.getByRole('button', { name: 'Reset password' }));
+      await waitFor(() => expect(navigate).toHaveBeenCalledWith('/dashboard'));
+      expect(clerk.session).toBeUndefined();
+      navigation.resolve();
+      await waitFor(() => expect(clerk.session?.id).toBe('sess_1'));
+
+      expect(navigate.mock.calls).toEqual([['/dashboard']]);
     });
 
     it('asks the user to verify before resetting when Clerk requires it', async () => {
