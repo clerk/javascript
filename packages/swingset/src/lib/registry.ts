@@ -219,13 +219,11 @@ import {
   UnverifiedApp as OAuthConsentUnverifiedApp,
 } from '../stories/oauth-consent.stories';
 import {
-  Approved as OAuthDeviceVerificationApproved,
   Confirmation as OAuthDeviceVerificationConfirmation,
   Default as OAuthDeviceVerificationDefault,
-  Denied as OAuthDeviceVerificationDenied,
-  Expired as OAuthDeviceVerificationExpired,
   InvalidCode as OAuthDeviceVerificationInvalidCode,
   meta as oauthDeviceVerificationMeta,
+  Outcomes as OAuthDeviceVerificationOutcomes,
 } from '../stories/oauth-device-verification.stories';
 import {
   Default as OrganizationListDefault,
@@ -1457,9 +1455,7 @@ const oauthDeviceVerificationModule: StoryModule = {
   Default: OAuthDeviceVerificationDefault,
   InvalidCode: OAuthDeviceVerificationInvalidCode,
   Confirmation: OAuthDeviceVerificationConfirmation,
-  Approved: OAuthDeviceVerificationApproved,
-  Denied: OAuthDeviceVerificationDenied,
-  Expired: OAuthDeviceVerificationExpired,
+  Outcomes: OAuthDeviceVerificationOutcomes,
 };
 
 const reverificationModule: StoryModule = {
