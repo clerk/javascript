@@ -39,7 +39,8 @@ describe('signUpArrival', () => {
       'ticket',
     ],
     ['a visit to the callback route', { route: 'ssoCallback', step: fields }, 'return'],
-    ['a visit to start on a sign-up whose return another component failed', { hasReturnError: true }, 'return'],
+    ['a visit to start on a sign-up whose return another component failed', { hasReturnError: true }, 'returnError'],
+    ['a visit to start on a sign-up whose error says it transfers', { hasReturnError: true, step: transfer }, 'return'],
     ['a sign-up that is already complete', { step: complete }, 'activate'],
     ['a sign-up that transfers to sign-in', { step: transfer }, 'return'],
     [

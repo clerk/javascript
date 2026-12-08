@@ -52,6 +52,8 @@ export type SignUpArrivalIntent =
   | { intent: 'leave' }
   | { intent: 'ticket' }
   | { intent: 'return' }
+  /** Another component handled the return, and this visit finds the error it left on the sign-up. */
+  | { intent: 'returnError' }
   | { intent: 'enterpriseConnections' }
   | { intent: 'enterpriseSso'; landsOn: 'enterpriseConnections' }
   | { intent: 'activate'; activation: SignUpArrivalActivation }
@@ -104,8 +106,12 @@ function arrivalIntent(facts: SignUpArrivalFacts, override: AuthSessionOverride<
   if (override.type === 'leave') {
     return { intent: 'leave' };
   }
-  if (route === 'ssoCallback' || (route === 'start' && facts.hasReturnError)) {
+  if (route === 'ssoCallback') {
     return { intent: 'return' };
+  }
+  if (route === 'start' && facts.hasReturnError) {
+    // A sign-up that transfers carries `external_account_exists`, and its return is still to complete.
+    return step.type === 'transfer' ? { intent: 'return' } : { intent: 'returnError' };
   }
   if (override.type === 'none' && step.type === 'complete') {
     return { intent: 'activate', activation: step };

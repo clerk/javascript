@@ -103,6 +103,8 @@ export interface SignUpAttemptModel {
   startEnterpriseSso: (connectionId?: string) => Promise<SignUpEnterpriseConnectionsResult | undefined>;
   listEnterpriseConnections: () => Promise<SignUpEnterpriseConnectionsResult>;
   completeReturn: () => Promise<SignUpCreateResult | undefined>;
+  /** Resets a sign-up that a redirect return left an error on, and throws that error for the start form. */
+  reportReturnError: () => Promise<SignUpCreateResult | undefined>;
   emailLinkResult: () => SignUpEmailLinkResult;
   finalize: (created?: string | SignUpFutureResource) => Promise<void>;
   finalizeSignIn: (signedIn: SignUpSignedInResult) => Promise<void>;
@@ -626,6 +628,20 @@ export function useSignUpModel({
     return returned.type === 'start' ? { type: 'email_link_status', status: 'signed-in-other-tab' } : returned;
   };
 
+  const reportReturnError = async (failure: ClerkAPIError): Promise<SignUpCreateResult> => {
+    forgetTicket();
+    await run(() => signUp.reset());
+    const blocked = blockedBy(failure);
+    if (blocked) {
+      return { type: 'blocked', details: blocked };
+    }
+    throw new SaveError({
+      global: SHOWN_RETURN_ERRORS.includes(failure.code)
+        ? { code: failure.code, message: failure.longMessage || failure.message }
+        : UNEXPECTED_ERROR,
+    });
+  };
+
   const legalConsent = legalConsentRequired
     ? { termsUrl: displayConfig.termsUrl || undefined, privacyPolicyUrl: displayConfig.privacyPolicyUrl || undefined }
     : undefined;
@@ -785,23 +801,18 @@ export function useSignUpModel({
           }
           const failure = signUp.verifications.externalAccount.error;
           if (failure) {
-            forgetTicket();
-            await run(() => signUp.reset());
-            const blocked = blockedBy(failure);
-            if (blocked) {
-              return { type: 'blocked', details: blocked };
-            }
-            throw new SaveError({
-              global: SHOWN_RETURN_ERRORS.includes(failure.code)
-                ? { code: failure.code, message: failure.longMessage || failure.message }
-                : UNEXPECTED_ERROR,
-            });
+            return reportReturnError(failure);
           }
           if (returned.type === 'start' && session?.currentTask && !taskInFlow(session.currentTask)) {
             return { type: 'signed_in', from: 'return', session: session.id };
           }
           return returned.type === 'enterprise_sso' ? listEnterpriseConnections() : returned;
         }),
+      // As legacy SignUpStart does.
+      reportReturnError: async () => {
+        const failure = signUp.verifications.externalAccount.error;
+        return failure ? reportReturnError(failure) : undefined;
+      },
       emailLinkResult,
       finalize: async created => {
         forgetTicket();
