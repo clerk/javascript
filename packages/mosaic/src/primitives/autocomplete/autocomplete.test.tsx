@@ -200,14 +200,14 @@ describe('Autocomplete', () => {
   describe('keyboard navigation', () => {
     it('navigates options with arrow keys', async () => {
       const user = userEvent.setup();
-      render(<FilteredAutocomplete />);
+      render(<StaticAutocomplete />);
 
       const input = screen.getByPlaceholderText('Search fruits...');
       await user.type(input, 'a');
-      await user.keyboard('{ArrowDown}');
+      expect(screen.getByRole('option', { name: 'Apple' })).toHaveAttribute('data-active');
 
-      const activeOption = document.querySelector('[data-testid="autocomplete-option"][data-active]');
-      expect(activeOption).toBeInTheDocument();
+      await user.keyboard('{ArrowDown}');
+      expect(screen.getByRole('option', { name: 'Banana' })).toHaveAttribute('data-active');
     });
 
     it('selects option on Enter', async () => {
