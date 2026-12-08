@@ -11,6 +11,7 @@ import type {
   SignedInSessionResource,
   SignInFutureResource,
   SignUpFutureResource,
+  SignUpProps,
 } from '@clerk/shared/types';
 
 import type { AuthActionBlockedDetails } from '../../blocks/auth';
@@ -36,7 +37,7 @@ export interface SignUpModelScope {
   ticket: string | undefined;
   forgetTicket: () => void;
   unsafeMetadata: SignUpUnsafeMetadata | undefined;
-  oidcPrompt: string | undefined;
+  oidcPrompt: SignUpProps['oidcPrompt'];
   next: (resource: SignUpFutureResource) => SignUpNextStep;
   nextAfterReturn: (resource: SignUpFutureResource) => SignUpNextStep;
   urls: SignUpUrls;

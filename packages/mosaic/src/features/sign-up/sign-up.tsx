@@ -1,6 +1,6 @@
 'use client';
 
-import type { SignUpInitialValues } from '@clerk/shared/types';
+import type { SignUpInitialValues, SignUpProps as ClerkSignUpProps } from '@clerk/shared/types';
 import type { ReactElement, ReactNode } from 'react';
 import { useState } from 'react';
 
@@ -25,7 +25,7 @@ import { SignUpEmailLink } from './sign-up-email-link/sign-up-email-link';
 import { SignUpProtect } from './sign-up-protect/sign-up-protect';
 import { SignUpVerify } from './sign-up-verify/sign-up-verify';
 
-export interface SignUpProps extends SignUpRedirectProps {
+export interface SignUpProps extends SignUpRedirectProps, Pick<ClerkSignUpProps, 'oidcPrompt'> {
   /**
    * Where the sign-up keeps its open step: `virtual` in memory, `path` in the pathname under `path`. Hash and query
    * routing aren't supported yet.
@@ -45,11 +45,6 @@ export interface SignUpProps extends SignUpRedirectProps {
    * @default false
    */
   showOptionalFields?: boolean;
-  /**
-   * Sent as the OIDC `prompt` parameter when the sign-up redirects to a social provider or an enterprise connection,
-   * such as `select_account` to let the user pick another account.
-   */
-  oidcPrompt?: string;
 }
 
 type SignUpRouter = RouterScope<typeof signUpRoutes>;
@@ -88,17 +83,29 @@ function SignUpContent({
   unsafeMetadata,
   showOptionalFields,
   oidcPrompt,
-  ...redirectProps
+  forceRedirectUrl,
+  fallbackRedirectUrl,
+  signInForceRedirectUrl,
+  signInFallbackRedirectUrl,
+  signInUrl,
+  waitlistUrl,
 }: Omit<SignUpProps, 'routing' | 'path'> & { router: SignUpRouter }): ReactElement {
   const [query] = useState(() => signUpArrivalQuery(new URLSearchParams(readWindowUrl()?.search)));
   const [ticket, setTicket] = useState(query.ticket);
   const model = useSignUpModel({
-    ...redirectProps,
     initialValues,
     query,
     unsafeMetadata,
     showOptionalFields,
     oidcPrompt,
+    redirects: {
+      forceRedirectUrl,
+      fallbackRedirectUrl,
+      signInForceRedirectUrl,
+      signInFallbackRedirectUrl,
+      signInUrl,
+      waitlistUrl,
+    },
     ticket,
     clearTicket: () => setTicket(undefined),
   });

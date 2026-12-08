@@ -11,6 +11,7 @@ import type {
   SignInFutureResource,
   SignUpFutureResource,
   SignUpInitialValues,
+  SignUpProps,
   Web3Strategy,
 } from '@clerk/shared/types';
 import { useMemo, useRef } from 'react';
@@ -56,12 +57,12 @@ export type SignUpPrefill = Required<
   Pick<SignUpDetailsValues, 'emailAddress' | 'phoneNumber' | 'username' | 'firstName' | 'lastName'>
 >;
 
-export interface SignUpModelOptions extends SignUpRedirectProps {
+export interface SignUpModelOptions extends Pick<SignUpProps, 'oidcPrompt'> {
   initialValues?: SignUpInitialValues;
   query: SignUpArrivalQuery;
   unsafeMetadata?: SignUpUnsafeMetadata;
   showOptionalFields?: boolean;
-  oidcPrompt?: string;
+  redirects: SignUpRedirectProps;
   ticket: string | undefined;
   clearTicket: () => void;
 }
@@ -224,9 +225,9 @@ export function useSignUpModel({
   unsafeMetadata,
   showOptionalFields = false,
   oidcPrompt,
+  redirects,
   ticket,
   clearTicket,
-  ...redirectProps
 }: SignUpModelOptions): SignUpModel {
   const clerk = useClerk();
   const environment = useMosaicEnvironment();
@@ -267,7 +268,14 @@ export function useSignUpModel({
   }
 
   const { userSettings, displayConfig } = environment;
-  const urls = signUpUrls({ clerk, router, redirectParams: pageQuery, routeUrl, displayConfig, redirectProps });
+  const urls = signUpUrls({
+    clerk,
+    router,
+    redirectParams: pageQuery,
+    routeUrl,
+    displayConfig,
+    redirectProps: redirects,
+  });
   const providerIds = oauthProvidersFrom(userSettings).map(provider => provider.id);
 
   const shownStep = (step: SignUpNextStep, resource: SignUpFutureResource): SignUpNextStep => {
