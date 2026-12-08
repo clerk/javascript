@@ -1,6 +1,6 @@
 'use client';
 
-import React, { type ReactNode, useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import React, { type ReactNode, useCallback, useMemo, useRef } from 'react';
 
 import { ChipListProvider } from '../chip/chip-context';
 import { useChipList } from '../chip/use-chip-list';
@@ -12,7 +12,6 @@ import {
   type TagInputContextValue,
   type TagInputTag,
 } from './tag-input-context';
-import { mergeRenderList } from './tag-input-utils';
 
 const EMPTY: string[] = [];
 const DEFAULT_DELIMITERS = [','];
@@ -54,18 +53,6 @@ export const TagInputRoot = React.forwardRef<HTMLDivElement, TagInputProps>(func
 
   const [value, setValue] = useControllableState(valueProp, defaultValue, onValueChange);
   const [inputValue, setInputValue] = useControllableState(inputValueProp, defaultInputValue, onInputValueChange);
-  const valueRef = useRef(value);
-  useLayoutEffect(() => {
-    valueRef.current = value;
-  }, [value]);
-
-  const [renderList, setRenderList] = useState(value);
-  const [syncedValue, setSyncedValue] = useState(value);
-  if (syncedValue !== value) {
-    setSyncedValue(value);
-    setRenderList(mergeRenderList(renderList, value));
-  }
-
   const inputRef = useRef<HTMLInputElement | null>(null);
 
   const registerInput = useCallback((element: HTMLInputElement | null) => {
@@ -121,20 +108,13 @@ export const TagInputRoot = React.forwardRef<HTMLDivElement, TagInputProps>(func
     [setValue, focusInput, focusChip, value],
   );
 
-  const onTagExited = useCallback((tagValue: string) => {
-    if (!valueRef.current.includes(tagValue)) {
-      setRenderList(list => list.filter(item => item !== tagValue));
-    }
-  }, []);
-
   const tags = useMemo<TagInputTag[]>(
     () =>
-      renderList.map(item => ({
+      value.map(item => ({
         value: item,
-        present: value.includes(item),
         invalid: validate ? !validate(item) : false,
       })),
-    [renderList, value, validate],
+    [value, validate],
   );
 
   const contextValue = useMemo<TagInputContextValue>(
@@ -149,21 +129,8 @@ export const TagInputRoot = React.forwardRef<HTMLDivElement, TagInputProps>(func
       add,
       remove,
       registerInput,
-      onTagExited,
     }),
-    [
-      value,
-      tags,
-      inputValue,
-      setInputValue,
-      delimiters,
-      disabled,
-      focusableWhenDisabled,
-      add,
-      remove,
-      registerInput,
-      onTagExited,
-    ],
+    [value, tags, inputValue, setInputValue, delimiters, disabled, focusableWhenDisabled, add, remove, registerInput],
   );
 
   const state = { disabled, empty: value.length === 0 };

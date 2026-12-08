@@ -4,7 +4,6 @@ import { createContext, useContext } from 'react';
 
 export interface TagInputTag {
   value: string;
-  present: boolean;
   invalid: boolean;
 }
 
@@ -21,7 +20,6 @@ export interface TagInputContextValue {
   add: (values: string[]) => void;
   remove: (value: string, focusAfter: FocusAfterRemove) => void;
   registerInput: (element: HTMLInputElement | null) => void;
-  onTagExited: (value: string) => void;
 }
 
 export const TagInputContext = createContext<TagInputContextValue | null>(null);

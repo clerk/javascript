@@ -13,4 +13,6 @@
 
 Removing a focused tag with `Backspace` or `Delete` moves focus to the tag now in its place, then the previous tag, then the input. The styled `TagInput` already passes a remove label, and takes a new `tagsLabel` prop to name its tag group. Find usages with `git grep -n "TagInput.TagRemove\|TagInput.List\|role=\"listitem\""`.
 
+Tags no longer animate in and out. A removed tag leaves `useTagInput().tags` at once, and its entries drop the `present` field; render every entry it returns. The styled `TagInput` drops its sliding layout animation and uses tighter padding and gaps, matching `Combobox` chips.
+
 `Combobox` supports `multiple`. Render the selection as `Combobox.Chip`s inside `Combobox.Chips`; picking an item toggles it and keeps the list open. Each chip has a remove button named after its label, such as `Remove Apple`, and `removeLabel` translates "Remove". Compose a chip with `Combobox.ChipMedia`, for an icon or avatar, and `Combobox.ChipLabel`. Pass `maxSelected` to cap the selection; once it is reached, the unselected items are disabled.

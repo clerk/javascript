@@ -10,7 +10,6 @@ import { TagInput } from './index';
 
 afterEach(() => {
   cleanup();
-  Reflect.deleteProperty(Element.prototype, 'getAnimations');
 });
 
 function Tags() {
@@ -58,39 +57,8 @@ function tagValues() {
   );
 }
 
-function holdExitAnimations() {
-  const finish: Array<() => void> = [];
-  Object.defineProperty(Element.prototype, 'getAnimations', {
-    configurable: true,
-    value(this: Element) {
-      if (!this.hasAttribute('data-ending-style')) {
-        return [];
-      }
-      return [
-        {
-          finished: new Promise<void>(resolve => {
-            finish.push(resolve);
-          }),
-        },
-      ];
-    },
-  });
-  return async () => {
-    await act(async () => {
-      finish.splice(0).forEach(resolve => resolve());
-      await Promise.resolve();
-    });
-  };
-}
-
 describe('TagInput', () => {
   describe('adding', () => {
-    it('starts the entrance for a tag present on mount', () => {
-      render(<Harness defaultValue={['a@clerk.dev']} />);
-
-      expect(tag('a@clerk.dev')).toHaveAttribute('data-starting-style');
-    });
-
     it('adds the typed text as a tag on Enter and clears the input', async () => {
       const user = userEvent.setup();
       const onValueChange = vi.fn();
@@ -212,54 +180,6 @@ describe('TagInput', () => {
       expect(tagValues()).toEqual(['b@clerk.dev']);
       expect(input()).toHaveFocus();
     });
-
-    it('keeps a removed tag rendered until its exit animation finishes', async () => {
-      const finishExits = holdExitAnimations();
-      const user = userEvent.setup();
-      const onValueChange = vi.fn();
-      render(
-        <Harness
-          defaultValue={['a@clerk.dev', 'b@clerk.dev']}
-          onValueChange={onValueChange}
-        />,
-      );
-
-      await user.click(screen.getByRole('button', { name: 'Remove a@clerk.dev' }));
-
-      expect(onValueChange).toHaveBeenLastCalledWith(['b@clerk.dev']);
-      expect(tagValues()).toEqual(['b@clerk.dev']);
-      const exiting = document.querySelector('[data-value="a@clerk.dev"]');
-      expect(exiting).toHaveAttribute('data-ending-style', '');
-      expect(exiting).toHaveAttribute('inert');
-
-      await finishExits();
-
-      expect(document.querySelector('[data-value="a@clerk.dev"]')).toBeNull();
-    });
-
-    it('restores a tag re-added mid-exit', async () => {
-      const finishExits = holdExitAnimations();
-      const user = userEvent.setup();
-      render(<Harness defaultValue={['a@clerk.dev']} />);
-
-      await user.click(screen.getByRole('button', { name: 'Remove a@clerk.dev' }));
-      await user.type(input(), 'a@clerk.dev{Enter}');
-      await finishExits();
-
-      expect(tagValues()).toEqual(['a@clerk.dev']);
-    });
-
-    it('keeps an exiting tag in its original position', async () => {
-      holdExitAnimations();
-      const user = userEvent.setup();
-      render(<Harness defaultValue={['a', 'b', 'c']} />);
-
-      await user.click(screen.getByRole('button', { name: 'Remove b' }));
-      await user.type(input(), 'd{Enter}');
-
-      const rendered = Array.from(document.querySelectorAll('[data-value]')).map(el => el.getAttribute('data-value'));
-      expect(rendered).toEqual(['a', 'b', 'c', 'd']);
-    });
   });
 
   it('names the list only while it is a toolbar of tags', async () => {
@@ -306,17 +226,15 @@ describe('TagInput', () => {
       const { tags } = TagInput.useTagInput();
       return (
         <>
-          {tags
-            .filter(tag => tag.present)
-            .map(tag => (
-              <TagInput.Tag
-                key={tag.value}
-                value={tag.value}
-              >
-                {tag.value}
-                <TagInput.TagRemove aria-label={`Remove ${tag.value}`} />
-              </TagInput.Tag>
-            ))}
+          {tags.map(tag => (
+            <TagInput.Tag
+              key={tag.value}
+              value={tag.value}
+            >
+              {tag.value}
+              <TagInput.TagRemove aria-label={`Remove ${tag.value}`} />
+            </TagInput.Tag>
+          ))}
           <output>{tags.map(tag => tag.value).join('|')}</output>
         </>
       );
@@ -484,7 +402,6 @@ describe('TagInput', () => {
     });
 
     it('skips exiting tags when moving focus', async () => {
-      holdExitAnimations();
       const user = userEvent.setup();
       render(<Harness defaultValue={['a', 'b', 'c']} />);
 

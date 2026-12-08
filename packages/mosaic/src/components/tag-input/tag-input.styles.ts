@@ -1,22 +1,14 @@
 import * as stylex from '@stylexjs/stylex';
 
-import {
-  colorVars,
-  durationVars,
-  easingVars,
-  fontFamilyVars,
-  radiusVars,
-  space,
-  typeScaleVars,
-} from '../../tokens.stylex';
+import { colorVars, fontFamilyVars, radiusVars, space, typeScaleVars } from '../../tokens.stylex';
+
+const padding = `calc((${space['8']} - 2px - ${space['6']}) / 2)`;
 
 export const styles = stylex.create({
   root: {
-    '--cl-layout-duration': durationVars['--cl-duration-base'],
-    '--cl-layout-easing': easingVars['--cl-ease-enter'],
-    padding: space['2'],
+    padding,
     borderRadius: radiusVars['--cl-radius-md'],
-    gap: space['2'],
+    gap: space['1'],
     alignContent: 'flex-start',
     alignItems: 'center',
     cursor: 'text',

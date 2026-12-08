@@ -1,5 +1,5 @@
 import * as stylex from '@stylexjs/stylex';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import React from 'react';
 import { describe, expect, it, vi } from 'vitest';
@@ -251,35 +251,6 @@ describe('Mosaic TagInput', () => {
     const input = screen.getByRole('textbox', { name: 'Email' });
     expect(ref.current).toBe(input);
     expect(input).toHaveAttribute('placeholder', 'Add an email');
-  });
-
-  it('marks the tags and the input as layout items', () => {
-    render(
-      <TagInput
-        aria-label='Email'
-        defaultValue={['preston@clerk.dev', 'nate@clerk.dev']}
-      />,
-    );
-
-    const input = screen.getByRole('textbox', { name: 'Email' });
-    expect(input).toHaveAttribute('data-layout-item', '');
-    for (const tag of tags()) {
-      expect(tag).toHaveAttribute('data-layout-item', '');
-    }
-  });
-
-  it('pins an exiting tag inside the root', async () => {
-    render(
-      <TagInput
-        aria-label='Email'
-        defaultValue={['preston@clerk.dev', 'nate@clerk.dev']}
-      />,
-    );
-
-    const tag = tags()[0];
-    tag.setAttribute('data-ending-style', '');
-
-    await waitFor(() => expect(tag).toHaveAttribute('data-layout-popped'));
   });
 
   it('merges xstyle atoms onto the root', () => {

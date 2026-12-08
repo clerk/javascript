@@ -3,7 +3,6 @@
 import * as stylex from '@stylexjs/stylex';
 import React from 'react';
 
-import { useLayoutAnimation } from '../../primitives/hooks';
 import type {
   TagInputInputProps as PrimitiveTagInputInputProps,
   TagInputProps as PrimitiveTagInputProps,
@@ -43,16 +42,13 @@ export interface TagInputProps
 
 const defaultRemoveLabel = (value: string) => `Remove ${value}`;
 
-type LayoutItemProps = ReturnType<typeof useLayoutAnimation>['itemProps'];
-
-function Tags({ removeLabel, itemProps }: { removeLabel: (value: string) => string; itemProps: LayoutItemProps }) {
+function Tags({ removeLabel }: { removeLabel: (value: string) => string }) {
   const { tags, disabled } = Primitive.useTagInput();
 
   return tags.map(tag => (
     <Primitive.Tag
       key={tag.value}
       value={tag.value}
-      {...itemProps}
       {...themeProps('tag-input-tag', { invalid: tag.invalid, disabled })}
       render={props => (
         <Chip.Root
@@ -71,10 +67,10 @@ function Tags({ removeLabel, itemProps }: { removeLabel: (value: string) => stri
   ));
 }
 
-type TextInputProps = Omit<PrimitiveTagInputInputProps, 'className' | 'style'> & { itemProps: LayoutItemProps };
+type TextInputProps = Omit<PrimitiveTagInputInputProps, 'className' | 'style'>;
 
 const TextInput = React.forwardRef<HTMLInputElement, TextInputProps>(function MosaicTagInputText(
-  { required, itemProps, ...rest },
+  { required, ...rest },
   ref,
 ) {
   const { value } = Primitive.useTagInput();
@@ -84,7 +80,6 @@ const TextInput = React.forwardRef<HTMLInputElement, TextInputProps>(function Mo
       ref={ref}
       required={required && value.length === 0}
       aria-required={required || undefined}
-      {...itemProps}
       {...mergeStyleProps(themeProps('tag-input-input'), stylex.props(reset.base, styles.input), rest)}
     />
   );
@@ -132,12 +127,8 @@ export const TagInput = React.forwardRef<HTMLInputElement, TagInputProps>(functi
   const ariaInvalid = fieldProps?.['aria-invalid'] ?? ariaInvalidProp;
   const invalid = ariaInvalid === true || ariaInvalid === 'true';
 
-  const rootRef = React.useRef<HTMLDivElement>(null);
-  const { itemProps } = useLayoutAnimation(rootRef);
-
   return (
     <Primitive.Root
-      ref={rootRef}
       value={value}
       defaultValue={defaultValue}
       onValueChange={onValueChange}
@@ -159,15 +150,11 @@ export const TagInput = React.forwardRef<HTMLInputElement, TagInputProps>(functi
         aria-label={tagsLabel}
         {...mergeStyleProps(themeProps('tag-input-list'), stylex.props(reset.base, styles.list))}
       >
-        <Tags
-          removeLabel={removeLabel}
-          itemProps={itemProps}
-        />
+        <Tags removeLabel={removeLabel} />
       </Primitive.List>
       <TextInput
         {...inputProps}
         ref={ref}
-        itemProps={itemProps}
         id={fieldProps?.id ?? id}
         form={form}
         required={required}

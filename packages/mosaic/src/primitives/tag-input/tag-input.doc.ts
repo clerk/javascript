@@ -20,7 +20,7 @@ export default {
   practices: [
     {
       do: true,
-      text: 'Render tags from `useTagInput().tags`, not `value`. It keeps removed tags until their exit animation ends.',
+      text: 'Render tags from `useTagInput().tags`, which marks the ones that fail `validate`.',
     },
     { do: true, text: 'Pass `validate` to flag bad entries. A failing tag is kept and carries `data-invalid`.' },
     { do: true, text: 'Pass `name` to submit the tags with a form. Each tag becomes a hidden input.' },
@@ -96,7 +96,7 @@ function Tags() {
   ],
   exports: {
     'TagInput.useTagInput': {
-      description: 'Returns the tags inside a `TagInput.Root`, keeping removed tags until their exit animation ends.',
+      description: 'Returns the tags inside a `TagInput.Root`, each with its value and whether it failed `validate`.',
     },
   },
 } satisfies ComponentDoc<{
