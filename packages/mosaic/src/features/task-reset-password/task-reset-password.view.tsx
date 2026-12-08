@@ -15,7 +15,7 @@ import { useFlowAutoFocus } from '../../primitives/flow/flow-step-context';
 import { Form } from '../../primitives/form';
 import type { ReverificationController } from '../reverification';
 import { Reverification } from '../reverification';
-import { styles } from '../task-choose-organization/task-choose-organization.styles';
+import { styles } from './task-reset-password.styles';
 import type { TaskResetPasswordStep, TaskResetPasswordValues } from './task-reset-password.types';
 
 export interface TaskResetPasswordSignOutProps {
@@ -207,24 +207,15 @@ function SignOutFooter({
       <Text
         color={errorMessage ? 'negative' : 'foreground-secondary'}
         role={errorMessage ? 'alert' : undefined}
-        xstyle={styles.signOut}
+        xstyle={styles.footerText}
       >
-        {errorMessage ??
-          (identifier ? (
-            <Text
-              render={<span />}
-              xstyle={styles.identifier}
-            >
-              {fill(m.signedInAs, { identifier })}
-            </Text>
-          ) : null)}
+        {errorMessage ?? (identifier ? fill(m.signedInAs, { identifier }) : null)}{' '}
         <Button
           type='button'
           variant='link'
           size='sm'
           disabled={isDisabled}
           focusableWhenDisabled
-          xstyle={styles.signOutAction}
           onClick={onSignOut}
         >
           {m.action}
