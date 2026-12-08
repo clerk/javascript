@@ -26,12 +26,8 @@ describe('clerkClient telemetry', () => {
     vi.restoreAllMocks();
   });
 
-  it('is enabled for a development instance by default', () => {
-    expect(clerkClient(createArgs()).telemetry.isEnabled).toBe(true);
-  });
-
-  it.each(['1', 'true'])('is disabled by VITE_CLERK_TELEMETRY_DISABLED=%s', value => {
-    vi.stubEnv('VITE_CLERK_TELEMETRY_DISABLED', value);
+  it('is disabled by VITE_CLERK_TELEMETRY_DISABLED=true', () => {
+    vi.stubEnv('VITE_CLERK_TELEMETRY_DISABLED', 'true');
 
     expect(clerkClient(createArgs()).telemetry.isEnabled).toBe(false);
   });

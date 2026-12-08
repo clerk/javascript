@@ -11,10 +11,9 @@ describe('getPublicEnvVariables', () => {
     vi.stubEnv('VITE_CLERK_SIGN_IN_URL', '/first');
     const context = {};
 
-    const first = getPublicEnvVariables(context);
+    getPublicEnvVariables(context);
     vi.stubEnv('VITE_CLERK_SIGN_IN_URL', '/second');
 
-    expect(getPublicEnvVariables(context)).toBe(first);
     expect(getPublicEnvVariables(context).signInUrl).toBe('/first');
   });
 

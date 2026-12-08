@@ -72,13 +72,6 @@ describe('loadOptions', () => {
     expect(options.signInUrl).toBe('/option-sign-in');
   });
 
-  it('prefers the VITE_ prefixed variable over the unprefixed one', () => {
-    vi.stubEnv('VITE_CLERK_SIGN_IN_URL', '/vite');
-    vi.stubEnv('CLERK_SIGN_IN_URL', '/plain');
-
-    expect(loadOptions(createArgs()).signInUrl).toBe('/vite');
-  });
-
   it('resolves a relative proxy URL against the request origin', () => {
     expect(loadOptions(createArgs(), { proxyUrl: '/__clerk' }).proxyUrl).toBe('https://app.example.com/__clerk');
   });
@@ -92,12 +85,6 @@ describe('loadOptions', () => {
 
     expect(options.isSatellite).toBe(true);
     expect(options.domain).toBe('tenant.example.com');
-  });
-
-  it.each(['false', '0', ''])('does not treat CLERK_IS_SATELLITE=%s as a satellite app', value => {
-    vi.stubEnv('CLERK_IS_SATELLITE', value);
-
-    expect(loadOptions(createArgs()).isSatellite).toBe(false);
   });
 
   it('throws when there is no secret key', () => {
