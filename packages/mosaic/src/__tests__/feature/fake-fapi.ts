@@ -143,7 +143,7 @@ function dropFapiResponsesFromEarlierTests() {
   const fetchFromPage = window.fetch.bind(window);
   window.fetch = async (input, init) => {
     const url = new URL(input instanceof Request ? input.url : input, window.location.href);
-    if (!url.host.endsWith(FAPI_DOMAIN)) {
+    if (!url.host.endsWith(`.${FAPI_DOMAIN}`)) {
       return fetchFromPage(input, init);
     }
     const run = fapiRun;
