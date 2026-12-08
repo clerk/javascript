@@ -1,7 +1,7 @@
 import { RedirectUrls } from '@clerk/shared/internal/clerk-js/redirectUrls';
 import { getTaskEndpoint } from '@clerk/shared/internal/clerk-js/sessionTasks';
 import { buildSignUpUrls } from '@clerk/shared/internal/clerk-js/signUpUrls';
-import { buildURL } from '@clerk/shared/internal/clerk-js/url';
+import { buildURL, toURL } from '@clerk/shared/internal/clerk-js/url';
 import type {
   DisplayConfigResource,
   LoadedClerk,
@@ -40,7 +40,7 @@ export interface SignUpRedirects extends Record<SignUpLanding, string> {
  * waitlist links are built by the same `buildSignUpUrls` as `ui`'s sign-up context.
  */
 export function signUpRedirects(
-  clerk: LoadedClerk,
+  clerk: Pick<LoadedClerk, '__internal_getOption' | 'buildUrlWithAuth'>,
   {
     forceRedirectUrl,
     fallbackRedirectUrl,
@@ -50,7 +50,7 @@ export function signUpRedirects(
     waitlistUrl,
   }: SignUpRedirectProps,
   query: URLSearchParams,
-  displayConfig: DisplayConfigResource,
+  displayConfig: Pick<DisplayConfigResource, 'signInUrl' | 'signUpUrl' | 'waitlistUrl'>,
 ): SignUpRedirects {
   const redirectUrls = new RedirectUrls(
     {
@@ -86,13 +86,14 @@ export function signUpRedirects(
   const plainLinks = urlsFor(withoutClerkParams(query));
 
   const landings: Record<SignUpLanding, string> = {
-    afterSignUp: clerk.buildUrlWithAuth(redirectUrls.getAfterSignUpUrl()),
-    afterSignIn: clerk.buildUrlWithAuth(redirectUrls.getAfterSignInUrl()),
+    afterSignUp: redirectUrls.getAfterSignUpUrl(),
+    afterSignIn: redirectUrls.getAfterSignInUrl(),
   };
   const signIn = clerk.buildUrlWithAuth(links.signInUrl);
 
   return {
-    ...landings,
+    afterSignUp: clerk.buildUrlWithAuth(landings.afterSignUp),
+    afterSignIn: clerk.buildUrlWithAuth(landings.afterSignIn),
     signIn,
     waitlist: clerk.buildUrlWithAuth(plainLinks.waitlistUrl),
     returnParams: redirectUrls.toSearchParams(),
@@ -102,7 +103,7 @@ export function signUpRedirects(
         {
           base: clerk.buildUrlWithAuth(plainLinks.signInUrl),
           hashPath: getTaskEndpoint(task),
-          hashSearchParams: { sign_in_force_redirect_url: landings[landing] },
+          hashSearchParams: { sign_in_force_redirect_url: toURL(landings[landing]).href },
         },
         { stringify: true },
       ),

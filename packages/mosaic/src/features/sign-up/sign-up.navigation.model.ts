@@ -26,6 +26,7 @@ export function signUpUrls({
   redirectProps,
 }: SignUpUrlSources): SignUpUrls {
   const { returnParams, ...redirects } = signUpRedirects(clerk, redirectProps, redirectParams, displayConfig);
+  // TODO: Show setup-mfa here once task-setup-mfa has a flow to embed, so only reset-password opens on the sign-in page.
   const taskInFlow = (task: SessionTask | undefined): SignUpTaskKey | undefined =>
     task?.key === 'choose-organization' && !clerk.__internal_getOption('taskUrls')?.[task.key] ? task.key : undefined;
 
