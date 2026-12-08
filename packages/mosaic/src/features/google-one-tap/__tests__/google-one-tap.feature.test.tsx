@@ -1,15 +1,12 @@
-import { act, screen, waitFor } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import { act, waitFor } from '@testing-library/react';
 import { describe, expect, it, onTestFinished, vi } from 'vitest';
 
 import { tick } from '../../../__tests__/async';
-import { resetAuthSignals } from '../../../__tests__/feature/auth-signals';
 import { type FakeFapiSeed, serveFapi } from '../../../__tests__/feature/fake-fapi';
 import type { FakeOAuthAccount } from '../../../__tests__/feature/fake-fapi/sign-up';
 import { fapiClient, fapiEnvironment } from '../../../__tests__/feature/fapi';
 import { renderWithClerk } from '../../../__tests__/feature/render';
 import { environment, signedInSession } from '../../sign-up/__tests__/sign-up.fixtures';
-import { SignUp } from '../../sign-up/sign-up';
 import type { GoogleOneTapProps } from '../google-one-tap';
 import { GoogleOneTap } from '../google-one-tap';
 
@@ -18,7 +15,8 @@ const EMAIL = 'happy@mocker.test';
 const PAGE = '/pricing?plan=pro';
 const NEW_USER: FakeOAuthAccount = { emailAddress: EMAIL, firstName: 'Happy', lastName: 'Mocker' };
 const EXISTING_USER: FakeOAuthAccount = { existingUser: { emailAddress: EMAIL } };
-const MFA_USER: FakeOAuthAccount = { existingUser: { emailAddress: EMAIL, signInStatus: 'needs_second_factor' } };
+const UNVERIFIED_EMAIL_USER: FakeOAuthAccount = { ...NEW_USER, emailVerified: false };
+const PAGE_URL = encodeURIComponent(`${window.location.origin}${PAGE}`);
 
 interface GisPrompt {
   client_id: string;
@@ -64,14 +62,30 @@ function visit(path: string) {
 
 async function renderOneTap(
   accounts: Record<string, FakeOAuthAccount>,
-  { props = {}, seed = {} }: { props?: GoogleOneTapProps; seed?: FakeFapiSeed } = {},
+  { props = {}, seed = {}, page = PAGE }: { props?: GoogleOneTapProps; seed?: FakeFapiSeed; page?: string } = {},
 ) {
-  visit(PAGE);
+  visit(page);
   const google = stubGoogle();
-  const fapi = serveFapi({ environment: oneTapEnvironment(), ...seed, signUp: { googleOneTap: accounts } });
+  const fapi = serveFapi({
+    environment: oneTapEnvironment(),
+    ...seed,
+    signUp: { ...seed.signUp, googleOneTap: accounts },
+  });
   const view = await renderWithClerk(<GoogleOneTap {...props} />, { signInUrl: '/sign-in', signUpUrl: '/sign-up' });
   return { ...view, fapi, google };
 }
+
+async function handOff(accounts: Record<string, FakeOAuthAccount>, options?: Parameters<typeof renderOneTap>[1]) {
+  const view = await renderOneTap(accounts, options);
+  await view.google.choose(Object.keys(accounts)[0]);
+  await waitFor(() => expect(view.navigate).toHaveBeenCalled());
+  return { ...view, handedOffTo: view.navigate.mock.calls[0][0] };
+}
+
+const needsUsername = (overrides: FakeFapiSeed = {}): FakeFapiSeed => ({
+  environment: oneTapEnvironment(CLIENT_ID, { attributes: { username: { required: true } } }),
+  ...overrides,
+});
 
 describe('GoogleOneTap', () => {
   describe('prompting', () => {
@@ -147,34 +161,51 @@ describe('GoogleOneTap', () => {
       expect(fapi.signUp.creations.map(body => body.get('strategy'))).toEqual(['google_one_tap']);
       expect(clerk.session?.id).toBe(fapi.client.sessions[0].id);
     });
+  });
 
-    it('finishes the same sign-up on the sign-up page when it needs more fields', async () => {
-      const seed = { environment: oneTapEnvironment(CLIENT_ID, { attributes: { username: { required: true } } }) };
-      const first = await renderOneTap({ token_new: NEW_USER }, { seed });
+  describe('handing a sign-up that needs more to the sign-up page', () => {
+    it.each([
+      {
+        needs: 'a missing field',
+        account: NEW_USER,
+        seed: needsUsername(),
+        to: `/sign-up#/continue?sign_up_force_redirect_url=${PAGE_URL}`,
+      },
+      {
+        needs: 'a missing field and an email code',
+        account: UNVERIFIED_EMAIL_USER,
+        seed: needsUsername(),
+        to: `/sign-up#/continue?sign_up_force_redirect_url=${PAGE_URL}`,
+      },
+      {
+        needs: 'an email code',
+        account: UNVERIFIED_EMAIL_USER,
+        seed: {},
+        to: '/sign-up#/verify-email-address',
+      },
+      {
+        needs: 'a Protect check and a missing field',
+        account: NEW_USER,
+        seed: needsUsername({ signUp: { protectChecks: 1 } }),
+        to: '/sign-up#/protect-check',
+      },
+    ])('sends a sign-up that needs $needs to the URL legacy sends it to', async ({ account, seed, to }) => {
+      const { handedOffTo, navigate, clerk } = await handOff({ token_new: account }, { seed });
 
-      await first.google.choose('token_new');
+      expect(handedOffTo).toBe(to);
+      expect(navigate).toHaveBeenCalledTimes(1);
+      expect(clerk.session).toBeNull();
+    });
 
-      await waitFor(() => expect(first.navigate).toHaveBeenCalled());
-      const resume = new URL(first.navigate.mock.calls[0][0], window.location.origin);
-      expect(resume.pathname).toBe('/sign-up');
-      expect(resume.searchParams.get('__clerk_mosaic_sign_up')).toBe('resume');
-      expect(first.clerk.session).toBeNull();
+    it('puts the sign-up force redirect URL in the continue URL', async () => {
+      const { handedOffTo } = await handOff(
+        { token_new: NEW_USER },
+        { seed: needsUsername(), props: { signUpForceRedirectUrl: '/welcome' } },
+      );
 
-      first.unmount();
-      resetAuthSignals();
-      window.history.replaceState(null, '', `${resume.pathname}${resume.search}`);
-      const second = await renderWithClerk(<SignUp />, { signInUrl: '/sign-in', signUpUrl: '/sign-up' });
-      const user = userEvent.setup();
-
-      expect(await screen.findByRole('heading', { name: 'Fill in missing fields' })).toBeInTheDocument();
-      await user.type(screen.getByRole('textbox', { name: 'Username' }), 'happy');
-      await user.click(screen.getByRole('button', { name: 'Continue' }));
-
-      await waitFor(() => expect(second.navigate).toHaveBeenCalledWith(expect.stringContaining(PAGE)));
-      expect(first.fapi.signUp.creations).toHaveLength(1);
-      expect(first.fapi.signUp.updates).toHaveLength(1);
-      expect(first.fapi.signUp.updates[0].get('username')).toBe('happy');
-      expect(second.clerk.session?.id).toBe(first.fapi.client.sessions[0].id);
+      expect(handedOffTo).toBe(
+        `/sign-up#/continue?sign_up_force_redirect_url=${encodeURIComponent(`${window.location.origin}/welcome`)}`,
+      );
     });
   });
 
@@ -189,12 +220,18 @@ describe('GoogleOneTap', () => {
       expect(clerk.session?.id).toBe(fapi.client.sessions[0].id);
     });
 
-    it('sends a user with a second factor to the sign-in page to finish it', async () => {
-      const { google, navigate, clerk } = await renderOneTap({ token_mfa: MFA_USER });
+    it.each([
+      { signInStatus: 'needs_first_factor', to: `/sign-in#/factor-one?sign_in_force_redirect_url=${PAGE_URL}` },
+      { signInStatus: 'needs_second_factor', to: `/sign-in#/factor-two?sign_in_force_redirect_url=${PAGE_URL}` },
+      { signInStatus: 'needs_new_password', to: '/sign-in#/reset-password' },
+      { signInStatus: 'needs_protect_check', to: '/sign-in#/protect-check' },
+    ] as const)('sends a sign-in that $signInStatus to the URL legacy sends it to', async ({ signInStatus, to }) => {
+      const { handedOffTo, navigate, clerk } = await handOff({
+        token_existing: { existingUser: { emailAddress: EMAIL, signInStatus } },
+      });
 
-      await google.choose('token_mfa');
-
-      await waitFor(() => expect(navigate).toHaveBeenCalledWith(expect.stringMatching(/\/sign-in#\/factor-two/)));
+      expect(handedOffTo).toBe(to);
+      expect(navigate).toHaveBeenCalledTimes(1);
       expect(clerk.session).toBeNull();
     });
   });
@@ -220,6 +257,31 @@ describe('GoogleOneTap', () => {
 
       await waitFor(() => expect(navigate).toHaveBeenCalledWith(expect.stringContaining(to)));
       expect(navigate).not.toHaveBeenCalledWith(expect.stringContaining(PAGE));
+    });
+
+    it('lands on the current page when its query has a redirect_url, as legacy does', async () => {
+      const page = `${PAGE}&redirect_url=%2Felsewhere`;
+      const { google, navigate } = await renderOneTap({ token_x: NEW_USER }, { page });
+
+      await google.choose('token_x');
+
+      await waitFor(() => expect(navigate).toHaveBeenCalled());
+      expect(navigate.mock.calls).toEqual([[page]]);
+    });
+
+    it.each([
+      { flow: 'sign-up', account: NEW_USER, to: '/sign-up#/tasks/choose-organization' },
+      { flow: 'sign-in', account: EXISTING_USER, to: '/sign-in#/tasks/choose-organization' },
+    ])('goes to the task on the $flow page when the session has one', async ({ account, to }) => {
+      const { google, navigate } = await renderOneTap(
+        { token_x: account },
+        { seed: { signUp: { sessionTasks: [{ key: 'choose-organization' }] } } },
+      );
+
+      await google.choose('token_x');
+
+      await waitFor(() => expect(navigate).toHaveBeenCalled());
+      expect(navigate.mock.calls).toEqual([[to]]);
     });
   });
 
