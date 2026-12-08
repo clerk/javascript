@@ -603,7 +603,7 @@ export function useSignUpController(
     }
     const nextRoute = routeFor(result, route);
     if (nextRoute) {
-      go(nextRoute, undefined, { replace: !allowedRoute(route, result, routeFacts(model)) });
+      go(nextRoute, undefined, { replace: !allowedRoute(route, result) });
     }
     if (nextRoute === 'enterpriseConnections') {
       sendActivity({ type: 'START_ENTERPRISE_SSO' });

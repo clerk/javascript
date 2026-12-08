@@ -429,6 +429,38 @@ describe('SignUp', () => {
     });
   });
 
+  describe('going back after the link was opened in another browser', () => {
+    it.each([
+      { routing: 'path', page: '/sign-up', props: PATH_ROUTING },
+      { routing: 'hash', page: '/app', props: { routing: 'hash' } },
+    ] as const)(
+      'shows the form, not a link screen that sends another link, in $routing routing',
+      async ({ page, props }) => {
+        visitWithQuery(page);
+        const { fapi, user } = await renderSignUp({ environment: linkOutWithPhone().environment }, props);
+        const checks = holdChecks();
+        await user.type(await screen.findByRole('textbox', { name: 'Email address' }), EMAIL);
+        await user.type(screen.getByRole('textbox', { name: 'Phone number' }), '5555550123');
+        await user.type(passwordField(), PASSWORD);
+        await user.click(continueButton());
+        await waitFor(() => expect(checks.requests).toHaveLength(1));
+        const entries = window.history.length;
+
+        fapi.signUp.openEmailLink('client_other');
+        checks.release();
+        expect(await screen.findByRole('heading', { name: 'Verify your phone' })).toBeInTheDocument();
+        await codeSent();
+        expect(window.history.length).toBe(entries);
+
+        act(() => window.history.back());
+
+        expect(await screen.findByRole('heading', { name: 'Create your account' })).toBeInTheDocument();
+        await settle();
+        expect(fapi.signUp.preparations).toEqual(['email_link', 'phone_code:sms']);
+      },
+    );
+  });
+
   describe('opening the email link', () => {
     const newSession = fapiSession({ id: 'sess_new', user: fapiUser({ id: 'user_new' }) });
 
