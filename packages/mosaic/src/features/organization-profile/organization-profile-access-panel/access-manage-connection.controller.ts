@@ -1,5 +1,6 @@
 import { useState } from 'react';
 
+import { useConfirmController } from '../../../blocks/confirm';
 import { useForm } from '../../../components/form';
 import { usePendingAction } from '../../../hooks/use-pending-action';
 import { useMessages } from '../../../localization';
@@ -64,13 +65,18 @@ export function useManageSsoController({
 }) {
   const m = useMessages('organizationProfile').access.setup;
   const [editingSettings, setEditingSettings] = useState(false);
-  const [confirmDelete, setConfirmDelete] = useState(false);
   const [testUrl, setTestUrl] = useState('');
   const [runs, setRuns] = useState<ConnectionTestRun[]>([]);
   const [selectedRunId, setSelectedRunId] = useState<string | null>(null);
 
   const testAction = usePendingAction<'start' | 'refresh'>({ errorFallback: m.testError });
-  const deleteAction = usePendingAction<'delete'>({ errorFallback: m.deleteError });
+  const deleteConfirm = useConfirmController({
+    onConfirm: async () => {
+      await model.onDelete(connection.id);
+      onBack();
+    },
+    errorFallback: m.deleteError,
+  });
 
   useMachine(ssoRunsLoadMachine, {
     context: {
@@ -125,7 +131,7 @@ export function useManageSsoController({
   });
 
   const isOidc = isOidcProvider(connection.provider);
-  const pending = form.isSubmitting || testAction.isPending || deleteAction.isPending;
+  const pending = form.isSubmitting || testAction.isPending || deleteConfirm.isPending;
 
   const onStartTest = () => {
     void testAction.run('start', async () => {
@@ -147,21 +153,12 @@ export function useManageSsoController({
     });
   };
 
-  const onConfirmDelete = () => {
-    void deleteAction.run('delete', async () => {
-      await model.onDelete(connection.id);
-      setConfirmDelete(false);
-      onBack();
-    });
-  };
-
   return {
     connection,
     form,
     isOidc,
     editingSettings,
-    confirmDelete,
-    setConfirmDelete,
+    deleteConfirm,
     testUrl,
     runs,
     selectedRunId,
@@ -169,14 +166,12 @@ export function useManageSsoController({
     pending,
     isStartingTest: testAction.pendingKey === 'start',
     isRefreshing: testAction.pendingKey === 'refresh',
-    isDeleting: deleteAction.isPending,
-    error: form.error ?? deleteAction.error,
+    error: form.error,
     testError: testAction.error,
     toggleEditingSettings: () => setEditingSettings(current => !current),
     onModeChange: (mode: SsoMetadataMode) => form.setValue('mode', mode),
     onStartTest,
     onRefreshTest,
-    onConfirmDelete,
   };
 }
 
@@ -244,11 +239,16 @@ export function useManageDirectoryController({
   const [credentialsConfigured, setCredentialsConfigured] = useState<boolean | null>(null);
   const [run, setRun] = useState<ConnectionTestRun | null>(null);
   const [groups, setGroups] = useState<Array<{ id: string; name: string }>>([]);
-  const [confirmDelete, setConfirmDelete] = useState(false);
 
   const rotateAction = usePendingAction<'rotate' | 'credentials'>({ errorFallback: m.saveError });
   const testAction = usePendingAction<'refresh'>({ errorFallback: m.testError });
-  const deleteAction = usePendingAction<'delete'>({ errorFallback: m.deleteError });
+  const deleteConfirm = useConfirmController({
+    onConfirm: async () => {
+      await model.onDelete(enterpriseConnectionId);
+      onBack();
+    },
+    errorFallback: m.deleteError,
+  });
 
   const form = useForm<ManageDirectoryFormValues>({
     initialValues: {
@@ -377,15 +377,7 @@ export function useManageDirectoryController({
     });
   };
 
-  const onConfirmDelete = () => {
-    void deleteAction.run('delete', async () => {
-      await model.onDelete(enterpriseConnectionId);
-      setConfirmDelete(false);
-      onBack();
-    });
-  };
-
-  const pending = form.isSubmitting || rotateAction.isPending || testAction.isPending || deleteAction.isPending;
+  const pending = form.isSubmitting || rotateAction.isPending || testAction.isPending || deleteConfirm.isPending;
 
   return {
     loadState,
@@ -399,21 +391,18 @@ export function useManageDirectoryController({
     roles: model.roles,
     defaultRoleName: snapshot?.defaultRoleName ?? model.defaultRoleName,
     canManageRoles: model.canManageRoles && model.roles.length > 0,
-    confirmDelete,
-    setConfirmDelete,
+    deleteConfirm,
     pending,
     isRotating: rotateAction.isPending,
     isRefreshing: testAction.isPending,
-    isDeleting: deleteAction.isPending,
     canUpdateCredentials,
-    error: form.error ?? rotateAction.error ?? deleteAction.error,
+    error: form.error ?? rotateAction.error,
     testError: testAction.error,
     setGroupRole,
     moveGroupRole,
     onRotateToken,
     onUpdateCredentials,
     onRefreshTest,
-    onConfirmDelete,
   };
 }
 

@@ -1,9 +1,9 @@
 import * as stylex from '@stylexjs/stylex';
 import type { ReactNode } from 'react';
 
+import { Confirmation } from '../../../blocks/confirmation';
 import { Button, SubmitButton } from '../../../components/button';
-import { Card } from '../../../components/card';
-import { Dialog } from '../../../components/dialog';
+import { EmptyState } from '../../../components/empty-state';
 import { Field } from '../../../components/field';
 import { Input } from '../../../components/input';
 import { Panel } from '../../../components/panel';
@@ -12,6 +12,7 @@ import { Separator } from '../../../components/separator';
 import { Spinner } from '../../../components/spinner';
 import { Switch } from '../../../components/switch';
 import { Text } from '../../../components/text';
+import { ExclamationCircle } from '../../../icons/glyphs/exclamation-circle';
 import { useMessages } from '../../../localization';
 import { Form } from '../../../primitives/form';
 import { themeProps } from '../../../props';
@@ -33,77 +34,6 @@ import type {
   SsoManageConnection,
   SsoManageModel,
 } from './organization-profile-access-panel.types';
-
-function DeleteConnectionDialog({
-  open,
-  title,
-  description,
-  isDeleting,
-  onOpenChange,
-  onConfirm,
-}: {
-  open: boolean;
-  title: string;
-  description: string;
-  isDeleting: boolean;
-  onOpenChange: (open: boolean) => void;
-  onConfirm: () => void;
-}) {
-  const m = useMessages('organizationProfile').access.setup;
-
-  return (
-    <Dialog.Root
-      open={open}
-      onOpenChange={next => {
-        if (!isDeleting) {
-          onOpenChange(next);
-        }
-      }}
-    >
-      <Dialog.Popup compactPlacement='center'>
-        <Card.Root
-          size='md'
-          renderBranding={false}
-        >
-          <Card.Header>
-            <Card.Title>{title}</Card.Title>
-          </Card.Header>
-          <Card.Content>
-            <Text
-              size='sm'
-              color='foreground-secondary'
-            >
-              {description}
-            </Text>
-          </Card.Content>
-          <Card.Footer>
-            <div {...stylex.props(styles.footerActions)}>
-              <Button
-                type='button'
-                fullWidth={false}
-                variant='outline'
-                color='neutral'
-                disabled={isDeleting}
-                onClick={() => onOpenChange(false)}
-              >
-                {m.cancel}
-              </Button>
-              <SubmitButton
-                type='button'
-                fullWidth={false}
-                color='negative'
-                isPending={isDeleting}
-                onClick={onConfirm}
-              >
-                {m.deleteConnection}
-              </SubmitButton>
-            </div>
-          </Card.Footer>
-        </Card.Root>
-      </Dialog.Popup>
-    </Dialog.Root>
-  );
-}
 
 function ProviderSummaryCard({ provider, label, action }: { provider: string; label: string; action?: ReactNode }) {
   return (
@@ -149,7 +79,7 @@ export function AccessManageSsoView({
           onSubmit={form.handleSubmit}
         >
           <div {...stylex.props(styles.manageStack)}>
-            {controller.error ? <Section.Error>{controller.error}</Section.Error> : null}
+            <Section.Error>{controller.error}</Section.Error>
             <ProviderSummaryCard
               provider={connection.provider}
               label={ssoProviderLabel(connection.provider, m.providers)}
@@ -241,16 +171,24 @@ export function AccessManageSsoView({
             />
             <Separator />
             <div {...stylex.props(styles.row)}>
-              <Button
-                type='button'
-                size='sm'
-                variant='outline'
-                color='negative'
-                disabled={pending}
-                onClick={() => controller.setConfirmDelete(true)}
-              >
-                {m.deleteConnection}
-              </Button>
+              <Confirmation
+                controller={controller.deleteConfirm}
+                trigger={
+                  <Button
+                    type='button'
+                    size='sm'
+                    variant='outline'
+                    color='negative'
+                    disabled={pending}
+                  >
+                    {m.deleteConnection}
+                  </Button>
+                }
+                title={m.deleteSsoTitle}
+                description={m.deleteSsoDescription}
+                actionLabel={m.deleteConnection}
+                cancelLabel={m.cancel}
+              />
             </div>
           </div>
         </Form>
@@ -267,14 +205,6 @@ export function AccessManageSsoView({
           </SubmitButton>
         </div>
       </Panel.Footer>
-      <DeleteConnectionDialog
-        open={controller.confirmDelete}
-        title={m.deleteSsoTitle}
-        description={m.deleteSsoDescription}
-        isDeleting={controller.isDeleting}
-        onOpenChange={controller.setConfirmDelete}
-        onConfirm={controller.onConfirmDelete}
-      />
     </Panel.Root>
   );
 }
@@ -310,25 +240,20 @@ export function AccessManageDirectoryView({
             />
           </div>
         ) : controller.loadState === 'error' || !snapshot ? (
-          <div {...stylex.props(styles.errorRow)}>
-            <Section.Error>{m.loadDirectoryError}</Section.Error>
-            <Button
-              type='button'
-              size='sm'
-              variant='outline'
-              color='neutral'
-              onClick={controller.retryLoad}
-            >
-              {access.retry}
-            </Button>
-          </div>
+          <EmptyState.Root role='alert'>
+            <EmptyState.Icon glyph={ExclamationCircle} />
+            <EmptyState.Label>{m.loadDirectoryError}</EmptyState.Label>
+            <EmptyState.Actions>
+              <Button onClick={controller.retryLoad}>{access.retry}</Button>
+            </EmptyState.Actions>
+          </EmptyState.Root>
         ) : (
           <Form
             id={form.id}
             onSubmit={form.handleSubmit}
           >
             <div {...stylex.props(styles.manageStack)}>
-              {controller.error ? <Section.Error>{controller.error}</Section.Error> : null}
+              <Section.Error>{controller.error}</Section.Error>
               <ProviderSummaryCard
                 provider={snapshot.directory.provider}
                 label={directoryProviderLabel(snapshot.directory.provider, m.providers)}
@@ -409,16 +334,24 @@ export function AccessManageDirectoryView({
               ) : null}
               <Separator />
               <div {...stylex.props(styles.row)}>
-                <Button
-                  type='button'
-                  size='sm'
-                  variant='outline'
-                  color='negative'
-                  disabled={pending}
-                  onClick={() => controller.setConfirmDelete(true)}
-                >
-                  {m.deleteConnection}
-                </Button>
+                <Confirmation
+                  controller={controller.deleteConfirm}
+                  trigger={
+                    <Button
+                      type='button'
+                      size='sm'
+                      variant='outline'
+                      color='negative'
+                      disabled={pending}
+                    >
+                      {m.deleteConnection}
+                    </Button>
+                  }
+                  title={m.deleteDirectoryTitle}
+                  description={m.deleteDirectoryDescription}
+                  actionLabel={m.deleteConnection}
+                  cancelLabel={m.cancel}
+                />
               </div>
             </div>
           </Form>
@@ -438,14 +371,6 @@ export function AccessManageDirectoryView({
           </div>
         </Panel.Footer>
       ) : null}
-      <DeleteConnectionDialog
-        open={controller.confirmDelete}
-        title={m.deleteDirectoryTitle}
-        description={m.deleteDirectoryDescription}
-        isDeleting={controller.isDeleting}
-        onOpenChange={controller.setConfirmDelete}
-        onConfirm={controller.onConfirmDelete}
-      />
     </Panel.Root>
   );
 }

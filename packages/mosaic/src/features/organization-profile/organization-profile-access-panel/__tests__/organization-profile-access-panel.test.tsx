@@ -600,7 +600,7 @@ describe('OrganizationProfileAccessPanelView', () => {
     await screen.findByText('Passed');
 
     await user.click(screen.getByRole('button', { name: 'Delete connection' }));
-    const confirmDialog = screen.getByRole('dialog');
+    const confirmDialog = screen.getByRole('alertdialog');
     await user.click(within(confirmDialog).getByRole('button', { name: 'Delete connection' }));
     expect(onDelete).toHaveBeenCalledWith('ent_okta_1');
   });
@@ -1056,5 +1056,77 @@ describe('OrganizationProfileAccessPanelView', () => {
       }),
       'draft',
     );
+  });
+
+  it('shows delete errors inside the Confirmation alertdialog without dismissing it', async () => {
+    const user = userEvent.setup();
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const onDelete = vi.fn().mockRejectedValue(new Error('boom'));
+
+    try {
+      render(
+        <MosaicProvider>
+          <OrganizationProfileAccessPanelView
+            defaultTab='connections'
+            data={{
+              activePolicies: { items: [defaultPolicy], page: 1, pageSize: 10, totalCount: 1 },
+              draftPolicies: { items: [], page: 1, pageSize: 10, totalCount: 0 },
+              connections: {
+                items: [
+                  {
+                    kind: 'sso',
+                    id: 'ent_okta_1',
+                    name: 'Okta Workforce',
+                    provider: 'saml_okta',
+                    active: true,
+                    logoPublicUrl: null,
+                    canManage: true,
+                  },
+                ],
+              },
+              ssoManage: {
+                connections: [
+                  {
+                    id: 'ent_okta_1',
+                    provider: 'saml_okta',
+                    name: 'Okta Workforce',
+                    domains: ['acme.com'],
+                    acsUrl: 'https://clerk.example.com/v1/saml/acs/ent_okta_1',
+                    spEntityId: 'https://clerk.example.com/v1/saml/metadata/ent_okta_1',
+                    active: true,
+                    mode: 'metadata',
+                    metadataUrl: 'https://idp.acme.com/metadata.xml',
+                    signOnUrl: '',
+                    tokenUrl: '',
+                    userInfoUrl: '',
+                    issuer: '',
+                    hasCertificate: true,
+                    clientId: '',
+                  },
+                ],
+                onSave: vi.fn(),
+                onStartTest: vi.fn(),
+                onGetTestRuns: vi.fn().mockResolvedValue([]),
+                onDelete,
+              },
+            }}
+          />
+        </MosaicProvider>,
+      );
+
+      await user.click(screen.getByRole('button', { name: 'Manage Okta Workforce' }));
+      await user.click(screen.getByRole('menuitem', { name: 'Manage' }));
+      await user.click(screen.getByRole('button', { name: 'Delete connection' }));
+
+      const confirmDialog = screen.getByRole('alertdialog');
+      await user.click(within(confirmDialog).getByRole('button', { name: 'Delete connection' }));
+
+      expect(await within(confirmDialog).findByRole('alert')).toHaveTextContent(
+        'Could not delete the connection. Try again.',
+      );
+      expect(screen.getByRole('alertdialog')).toBeInTheDocument();
+    } finally {
+      consoleError.mockRestore();
+    }
   });
 });

@@ -560,7 +560,7 @@ export function ConnectionTestPanel({
           {m.refreshResults}
         </SubmitButton>
       </div>
-      {error ? <Section.Error>{error}</Section.Error> : null}
+      <Section.Error>{error}</Section.Error>
       {runs.length > 0 && onSelectRun && selectedRun ? (
         <div {...stylex.props(styles.runSelect)}>
           <Select.Root

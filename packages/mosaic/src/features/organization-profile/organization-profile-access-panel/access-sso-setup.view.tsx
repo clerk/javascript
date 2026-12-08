@@ -43,7 +43,7 @@ function SsoConfigureStep({ controller }: { controller: SsoSetupController }) {
       </Field.Root>
       {eligibleDomains.length === 0 ? (
         <Banner.Root color='warning'>
-          <Banner.Description>{m.ssoRequiresVerifiedDomain}</Banner.Description>
+          <Banner.Label>{m.ssoRequiresVerifiedDomain}</Banner.Label>
         </Banner.Root>
       ) : (
         <Field.Root disabled={pending || configured !== null}>

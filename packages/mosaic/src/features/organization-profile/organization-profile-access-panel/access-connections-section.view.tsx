@@ -1,4 +1,3 @@
-import * as stylex from '@stylexjs/stylex';
 import type { Ref } from 'react';
 
 import { ActionMenu } from '../../../components/action-menu';
@@ -13,6 +12,7 @@ import { VisuallyHidden } from '../../../components/visually-hidden';
 import { ArrowReturnRight } from '../../../icons/glyphs/arrow-return-right';
 import { ChevronDown } from '../../../icons/glyphs/chevron-down';
 import { EnterpriseConnections } from '../../../icons/glyphs/enterprise-connections';
+import { ExclamationCircle } from '../../../icons/glyphs/exclamation-circle';
 import { Plus } from '../../../icons/glyphs/plus';
 import { Users } from '../../../icons/glyphs/users';
 import { fill, useMessages } from '../../../localization';
@@ -161,21 +161,6 @@ export function AccessConnectionsSectionView({
             onAddDirectory={onAddDirectory}
           />
         </Section.Header>
-        {isError ? (
-          <div {...stylex.props(styles.errorRow)}>
-            <Section.Error>{m.loadConnectionsError}</Section.Error>
-            {onRetry ? (
-              <Button
-                size='sm'
-                variant='outline'
-                color='neutral'
-                onClick={onRetry}
-              >
-                {m.retry}
-              </Button>
-            ) : null}
-          </div>
-        ) : null}
         {isLoading && items.length === 0 ? (
           <AccessConnectionsTableSkeleton label={m.connections} />
         ) : (
@@ -192,18 +177,29 @@ export function AccessConnectionsSectionView({
               </Table.Column>
             </Table.Header>
             <Table.Body
-              items={items}
+              items={isError ? [] : items}
               itemToStringValue={item => item.id}
               renderEmptyState={
-                isLoading || isError
+                isLoading
                   ? undefined
-                  : () => (
-                      <EmptyState.Root role='status'>
-                        <EmptyState.Icon glyph={EnterpriseConnections} />
-                        <EmptyState.Label>{m.emptyConnections.label}</EmptyState.Label>
-                        <EmptyState.Description>{m.emptyConnections.description}</EmptyState.Description>
-                      </EmptyState.Root>
-                    )
+                  : () =>
+                      isError ? (
+                        <EmptyState.Root role='alert'>
+                          <EmptyState.Icon glyph={ExclamationCircle} />
+                          <EmptyState.Label>{m.loadConnectionsError}</EmptyState.Label>
+                          {onRetry ? (
+                            <EmptyState.Actions>
+                              <Button onClick={onRetry}>{m.retry}</Button>
+                            </EmptyState.Actions>
+                          ) : null}
+                        </EmptyState.Root>
+                      ) : (
+                        <EmptyState.Root role='status'>
+                          <EmptyState.Icon glyph={EnterpriseConnections} />
+                          <EmptyState.Label>{m.emptyConnections.label}</EmptyState.Label>
+                          <EmptyState.Description>{m.emptyConnections.description}</EmptyState.Description>
+                        </EmptyState.Root>
+                      )
               }
             >
               {item => {

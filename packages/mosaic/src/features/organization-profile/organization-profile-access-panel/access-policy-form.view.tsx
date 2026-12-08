@@ -22,6 +22,7 @@ import { XCircle } from '../../../icons/glyphs/x-circle';
 import { fill, useMessages } from '../../../localization';
 import { Form } from '../../../primitives/form';
 import { mergeStyleProps, themeProps } from '../../../props';
+import { iconAlign } from '../../../styles/icon-align.styles';
 import { AccessProviderIcon } from './access-connection-name.view';
 import { AddDomainDialog, VerifyAssociationDialog, VerifyOwnershipDialog } from './access-policy-dialogs.view';
 import type { AccessPolicyFormController } from './access-policy-form.controller';
@@ -72,7 +73,7 @@ function VerificationNoticeFooter({
       <div {...stylex.props(styles.domainNoticeContent)}>
         <Icon
           glyph={ExclamationCircle}
-          xstyle={styles.domainNoticeIcon}
+          xstyle={[styles.domainNoticeIcon, iconAlign.text]}
         />
         <span>{message}</span>
       </div>
@@ -420,7 +421,7 @@ function SsoConnectionsControls({
       )}
       {controller.inactiveSelectedConnection ? (
         <Banner.Root color='warning'>
-          <Banner.Description>{m.inactiveConnectionNote}</Banner.Description>
+          <Banner.Label>{m.inactiveConnectionNote}</Banner.Label>
         </Banner.Root>
       ) : null}
     </div>
@@ -843,7 +844,7 @@ export function AccessPolicyFormView({
           onSubmit={form.handleSubmit}
         >
           <div {...stylex.props(styles.manageStack)}>
-            {form.error ? <Section.Error>{form.error}</Section.Error> : null}
+            <Section.Error>{form.error}</Section.Error>
             {mode === 'manage' && isSso ? (
               <div {...stylex.props(styles.policySection)}>
                 <Section.Title>{m.statusHeading}</Section.Title>

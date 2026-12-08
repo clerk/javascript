@@ -1,7 +1,6 @@
 import * as stylex from '@stylexjs/stylex';
 
 import { Badge } from '../../../components/badge';
-import { Banner } from '../../../components/banner';
 import { Button, SubmitButton } from '../../../components/button';
 import { Card } from '../../../components/card';
 import { Dialog } from '../../../components/dialog';
@@ -27,7 +26,7 @@ export function AddDomainDialog({ controller }: { controller: AccessPolicyFormCo
       open={open}
       onOpenChange={onOpenChange}
     >
-      <Dialog.Popup compactPlacement='center'>
+      <Dialog.Popup variant='card'>
         <Card.Root
           size='md'
           renderBranding={false}
@@ -36,6 +35,12 @@ export function AddDomainDialog({ controller }: { controller: AccessPolicyFormCo
             <Card.Title>{m.addDomainTitle}</Card.Title>
             <Card.Description>{m.addDomainDescription}</Card.Description>
           </Card.Header>
+          <Card.Banner
+            role='alert'
+            color='negative'
+          >
+            {form.error}
+          </Card.Banner>
           <Card.Content
             render={
               <Form
@@ -53,27 +58,27 @@ export function AddDomainDialog({ controller }: { controller: AccessPolicyFormCo
               <Field.Feedback feedback={form.fields.domain.feedback} />
             </Field.Root>
           </Card.Content>
-          <Card.Footer>
-            <div {...stylex.props(styles.footerActions)}>
-              <Button
-                type='button'
-                fullWidth={false}
-                variant='outline'
-                color='neutral'
-                onClick={() => onOpenChange(false)}
-              >
-                {setup.cancel}
-              </Button>
-              <SubmitButton
-                fullWidth={false}
-                form={form.id}
-                isPending={form.isSubmitting}
-                disabled={!form.canSubmit}
-              >
-                {m.addDomain}
-              </SubmitButton>
-            </div>
-          </Card.Footer>
+          <Card.Actions>
+            <Dialog.Close
+              render={
+                <Button
+                  type='button'
+                  variant='outline'
+                  color='neutral'
+                />
+              }
+            >
+              {setup.cancel}
+            </Dialog.Close>
+            <SubmitButton
+              form={form.id}
+              isPending={form.isSubmitting}
+              disabled={!form.canSubmit}
+              focusableWhenDisabled
+            >
+              {m.addDomain}
+            </SubmitButton>
+          </Card.Actions>
         </Card.Root>
       </Dialog.Popup>
     </Dialog.Root>
@@ -94,7 +99,7 @@ export function VerifyOwnershipDialog({ controller }: { controller: AccessPolicy
         }
       }}
     >
-      <Dialog.Popup compactPlacement='center'>
+      <Dialog.Popup variant='card'>
         <Card.Root
           size='md'
           renderBranding={false}
@@ -108,15 +113,13 @@ export function VerifyOwnershipDialog({ controller }: { controller: AccessPolicy
             </Card.Title>
             <Card.Description>{m.verifyOwnershipDescription}</Card.Description>
           </Card.Header>
+          <Card.Banner
+            role='alert'
+            color='negative'
+          >
+            {error}
+          </Card.Banner>
           <Card.Content>
-            {error ? (
-              <Banner.Root
-                color='negative'
-                role='alert'
-              >
-                <Banner.Description>{error}</Banner.Description>
-              </Banner.Root>
-            ) : null}
             {isLoading ? (
               <div {...stylex.props(styles.loadingBox)}>
                 <Spinner size='md' />
@@ -148,31 +151,28 @@ export function VerifyOwnershipDialog({ controller }: { controller: AccessPolicy
               </div>
             ) : null}
           </Card.Content>
-          <Card.Footer>
-            <div {...stylex.props(styles.footerActions)}>
-              <Button
+          <Card.Actions>
+            <Button
+              type='button'
+              variant='outline'
+              color='neutral'
+              disabled={isAttempting}
+              onClick={onClose}
+            >
+              {m.close}
+            </Button>
+            {!verified ? (
+              <SubmitButton
                 type='button'
-                fullWidth={false}
-                variant='outline'
-                color='neutral'
-                disabled={isAttempting}
-                onClick={onClose}
+                isPending={isAttempting}
+                disabled={isLoading || !challenge}
+                focusableWhenDisabled
+                onClick={onAttempt}
               >
-                {m.close}
-              </Button>
-              {!verified ? (
-                <SubmitButton
-                  type='button'
-                  fullWidth={false}
-                  isPending={isAttempting}
-                  disabled={isLoading || !challenge}
-                  onClick={onAttempt}
-                >
-                  {m.verify}
-                </SubmitButton>
-              ) : null}
-            </div>
-          </Card.Footer>
+                {m.verify}
+              </SubmitButton>
+            ) : null}
+          </Card.Actions>
         </Card.Root>
       </Dialog.Popup>
     </Dialog.Root>
@@ -196,7 +196,7 @@ export function VerifyAssociationDialog({ controller }: { controller: AccessPoli
         }
       }}
     >
-      <Dialog.Popup compactPlacement='center'>
+      <Dialog.Popup variant='card'>
         <Card.Root
           size='md'
           renderBranding={false}
@@ -215,6 +215,12 @@ export function VerifyAssociationDialog({ controller }: { controller: AccessPoli
                       {fill(m.verifyAssociationEmailDescription, { domain: current.domain ?? '' })}
                     </Card.Description>
                   </Card.Header>
+                  <Card.Banner
+                    role='alert'
+                    color='negative'
+                  >
+                    {emailForm.error}
+                  </Card.Banner>
                   <Card.Content
                     render={
                       <Form
@@ -223,14 +229,6 @@ export function VerifyAssociationDialog({ controller }: { controller: AccessPoli
                       />
                     }
                   >
-                    {emailForm.error ? (
-                      <Banner.Root
-                        color='negative'
-                        role='alert'
-                      >
-                        <Banner.Description>{emailForm.error}</Banner.Description>
-                      </Banner.Root>
-                    ) : null}
                     <Field.Root
                       disabled={isBusy}
                       invalid={emailForm.fields.email.feedback?.type === 'error'}
@@ -244,28 +242,25 @@ export function VerifyAssociationDialog({ controller }: { controller: AccessPoli
                       <Field.Feedback feedback={emailForm.fields.email.feedback} />
                     </Field.Root>
                   </Card.Content>
-                  <Card.Footer>
-                    <div {...stylex.props(styles.footerActions)}>
-                      <Button
-                        type='button'
-                        fullWidth={false}
-                        variant='outline'
-                        color='neutral'
-                        disabled={isBusy}
-                        onClick={onClose}
-                      >
-                        {setup.cancel}
-                      </Button>
-                      <SubmitButton
-                        fullWidth={false}
-                        form={emailForm.id}
-                        isPending={emailForm.isSubmitting}
-                        disabled={!emailForm.canSubmit || isBusy}
-                      >
-                        {m.sendCode}
-                      </SubmitButton>
-                    </div>
-                  </Card.Footer>
+                  <Card.Actions>
+                    <Button
+                      type='button'
+                      variant='outline'
+                      color='neutral'
+                      disabled={isBusy}
+                      onClick={onClose}
+                    >
+                      {setup.cancel}
+                    </Button>
+                    <SubmitButton
+                      form={emailForm.id}
+                      isPending={emailForm.isSubmitting}
+                      disabled={!emailForm.canSubmit || isBusy}
+                      focusableWhenDisabled
+                    >
+                      {m.sendCode}
+                    </SubmitButton>
+                  </Card.Actions>
                 </Flow.Step>
                 <Flow.Step ids={['code']}>
                   <Card.Header>
@@ -274,6 +269,12 @@ export function VerifyAssociationDialog({ controller }: { controller: AccessPoli
                       {fill(m.verifyAssociationCodeDescription, { email: current.email })}
                     </Card.Description>
                   </Card.Header>
+                  <Card.Banner
+                    role='alert'
+                    color='negative'
+                  >
+                    {codeForm.error ?? resendError}
+                  </Card.Banner>
                   <Card.Content
                     render={
                       <Form
@@ -282,17 +283,13 @@ export function VerifyAssociationDialog({ controller }: { controller: AccessPoli
                       />
                     }
                   >
-                    {codeForm.error || resendError ? (
-                      <Banner.Root
-                        color='negative'
-                        role='alert'
-                      >
-                        <Banner.Description>{codeForm.error ?? resendError}</Banner.Description>
-                      </Banner.Root>
-                    ) : null}
-                    <Field.Root disabled={isBusy}>
+                    <Field.Root
+                      disabled={isBusy}
+                      invalid={codeForm.fields.code.feedback?.type === 'error'}
+                    >
                       <Field.Label>{m.verificationCodeLabel}</Field.Label>
                       <Otp {...codeForm.registerValue('code')} />
+                      <Field.Feedback feedback={codeForm.fields.code.feedback} />
                     </Field.Root>
                     <div {...stylex.props(styles.row)}>
                       <Button
@@ -307,28 +304,25 @@ export function VerifyAssociationDialog({ controller }: { controller: AccessPoli
                       </Button>
                     </div>
                   </Card.Content>
-                  <Card.Footer>
-                    <div {...stylex.props(styles.footerActions)}>
-                      <Button
-                        type='button'
-                        fullWidth={false}
-                        variant='outline'
-                        color='neutral'
-                        disabled={isBusy}
-                        onClick={onBackToEmail}
-                      >
-                        {setup.back}
-                      </Button>
-                      <SubmitButton
-                        fullWidth={false}
-                        form={codeForm.id}
-                        isPending={codeForm.isSubmitting}
-                        disabled={!codeForm.canSubmit || isBusy}
-                      >
-                        {m.verifyCode}
-                      </SubmitButton>
-                    </div>
-                  </Card.Footer>
+                  <Card.Actions>
+                    <Button
+                      type='button'
+                      variant='outline'
+                      color='neutral'
+                      disabled={isBusy}
+                      onClick={onBackToEmail}
+                    >
+                      {setup.back}
+                    </Button>
+                    <SubmitButton
+                      form={codeForm.id}
+                      isPending={codeForm.isSubmitting}
+                      disabled={!codeForm.canSubmit || isBusy}
+                      focusableWhenDisabled
+                    >
+                      {m.verifyCode}
+                    </SubmitButton>
+                  </Card.Actions>
                 </Flow.Step>
               </>
             )}

@@ -185,12 +185,6 @@ export const styles = stylex.create({
     height: space['4'],
     width: space['4'],
   },
-  errorRow: {
-    gap: space['3'],
-    alignItems: 'center',
-    display: 'flex',
-    flexWrap: 'wrap',
-  },
   policySection: {
     gap: space['2'],
     display: 'flex',
@@ -260,7 +254,7 @@ export const styles = stylex.create({
   },
   domainNoticeContent: {
     gap: space['2'],
-    alignItems: 'center',
+    alignItems: 'flex-start',
     color: colorVars['--cl-color-foreground-secondary'],
     display: 'flex',
     fontSize: typeScaleVars['--cl-text-sm-size'],

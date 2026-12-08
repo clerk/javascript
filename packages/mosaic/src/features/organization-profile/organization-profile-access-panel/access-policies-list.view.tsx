@@ -11,6 +11,7 @@ import { Section } from '../../../components/section';
 import { Table } from '../../../components/table';
 import { Tooltip } from '../../../components/tooltip';
 import { VisuallyHidden } from '../../../components/visually-hidden';
+import { ExclamationCircle } from '../../../icons/glyphs/exclamation-circle';
 import { InformationCircle } from '../../../icons/glyphs/information-circle';
 import { Lock } from '../../../icons/glyphs/lock';
 import { fill, useMessages } from '../../../localization';
@@ -133,57 +134,32 @@ function PoliciesSection({
           {action}
         </Section.Header>
         <div {...stylex.props(styles.tableStack)}>
-          {page.isError ? (
-            <PoliciesErrorRow onRetry={page.onRetry} />
-          ) : (
-            <>
-              <AccessPoliciesTable
-                label={title}
-                page={page}
-                canReadPolicies={canReadPolicies}
-                connections={connections}
-                onManagePolicy={onManagePolicy}
-                registerTrigger={registerTrigger}
-              />
-              {showPagination ? (
-                <Pagination
-                  page={page.page}
-                  pageSize={page.pageSize}
-                  totalItems={page.totalCount}
-                  disabled={page.isFetching}
-                  onChange={page.onPageChange}
-                  label={paginationLabels.label}
-                  rangeLabel={paginationLabels.range}
-                  firstPageLabel={paginationLabels.firstPage}
-                  previousPageLabel={paginationLabels.previousPage}
-                  nextPageLabel={paginationLabels.nextPage}
-                  lastPageLabel={paginationLabels.lastPage}
-                />
-              ) : null}
-            </>
-          )}
+          <AccessPoliciesTable
+            label={title}
+            page={page}
+            canReadPolicies={canReadPolicies}
+            connections={connections}
+            onManagePolicy={onManagePolicy}
+            registerTrigger={registerTrigger}
+          />
+          {showPagination ? (
+            <Pagination
+              page={page.page}
+              pageSize={page.pageSize}
+              totalItems={page.totalCount}
+              disabled={page.isFetching}
+              onChange={page.onPageChange}
+              label={paginationLabels.label}
+              rangeLabel={paginationLabels.range}
+              firstPageLabel={paginationLabels.firstPage}
+              previousPageLabel={paginationLabels.previousPage}
+              nextPageLabel={paginationLabels.nextPage}
+              lastPageLabel={paginationLabels.lastPage}
+            />
+          ) : null}
         </div>
       </Section.Group>
     </Section.Root>
-  );
-}
-
-function PoliciesErrorRow({ onRetry }: { onRetry?: () => void }) {
-  const m = useMessages('organizationProfile').access;
-  return (
-    <div {...stylex.props(styles.errorRow)}>
-      <Section.Error>{m.loadPoliciesError}</Section.Error>
-      {onRetry ? (
-        <Button
-          size='sm'
-          variant='outline'
-          color='neutral'
-          onClick={onRetry}
-        >
-          {m.retry}
-        </Button>
-      ) : null}
-    </div>
   );
 }
 
@@ -256,10 +232,20 @@ function AccessPoliciesTable({
         </Table.Column>
       </Table.Header>
       <Table.Body
-        items={page.items}
+        items={page.isError ? [] : page.items}
         itemToStringValue={item => item.id}
         renderEmptyState={() =>
-          canReadPolicies ? (
+          page.isError ? (
+            <EmptyState.Root role='alert'>
+              <EmptyState.Icon glyph={ExclamationCircle} />
+              <EmptyState.Label>{m.loadPoliciesError}</EmptyState.Label>
+              {page.onRetry ? (
+                <EmptyState.Actions>
+                  <Button onClick={page.onRetry}>{m.retry}</Button>
+                </EmptyState.Actions>
+              ) : null}
+            </EmptyState.Root>
+          ) : canReadPolicies ? (
             m.noPolicies
           ) : (
             <EmptyState.Root role='status'>

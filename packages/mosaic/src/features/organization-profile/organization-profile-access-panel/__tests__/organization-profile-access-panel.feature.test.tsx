@@ -533,7 +533,7 @@ describe('OrganizationProfileAccessPanel', () => {
     await user.click(screen.getByRole('button', { name: 'Manage Okta Updated' }));
     await user.click(screen.getByRole('menuitem', { name: 'Manage' }));
     await user.click(await screen.findByRole('button', { name: 'Delete connection' }));
-    const confirmDialog = screen.getByRole('dialog');
+    const confirmDialog = screen.getByRole('alertdialog');
     await user.click(within(confirmDialog).getByRole('button', { name: 'Delete connection' }));
 
     expect(await screen.findByText('No connections')).toBeInTheDocument();
@@ -650,6 +650,11 @@ describe('OrganizationProfileAccessPanel', () => {
     await user.click(within(verifyDialog).getByRole('button', { name: 'Send code' }));
 
     const otpInput = await within(verifyDialog).findByRole('textbox', { name: 'Verification code' });
+    await user.type(otpInput, '111111');
+    await user.click(within(verifyDialog).getByRole('button', { name: 'Verify' }));
+    expect(await within(verifyDialog).findByText(/incorrect/i)).toBeInTheDocument();
+
+    await user.clear(otpInput);
     await user.type(otpInput, '424242');
     await user.click(within(verifyDialog).getByRole('button', { name: 'Verify' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());

@@ -457,7 +457,7 @@ export function DirectoryCredentialsFields({
       </div>
       {token ? (
         <Banner.Root color='neutral'>
-          <Banner.Description>{m.tokenNotice}</Banner.Description>
+          <Banner.Label>{m.tokenNotice}</Banner.Label>
         </Banner.Root>
       ) : null}
     </>
