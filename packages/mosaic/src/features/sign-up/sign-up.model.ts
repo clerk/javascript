@@ -10,7 +10,7 @@ import { validate as validateComplexity } from '@clerk/shared/internal/clerk-js/
 import { createLoadZxcvbn } from '@clerk/shared/internal/clerk-js/passwords/loadZxcvbn';
 import { createValidatePasswordStrength } from '@clerk/shared/internal/clerk-js/passwords/strength';
 import { runProtectCheck } from '@clerk/shared/internal/clerk-js/protectCheckRunner';
-import { getClerkQueryParam, removeClerkQueryParam } from '@clerk/shared/internal/clerk-js/queryParams';
+import { removeClerkQueryParam } from '@clerk/shared/internal/clerk-js/queryParams';
 import { RedirectUrls } from '@clerk/shared/internal/clerk-js/redirectUrls';
 import { buildTaskUrl } from '@clerk/shared/internal/clerk-js/sessionTasks';
 import type { ActiveIdentifier } from '@clerk/shared/internal/clerk-js/signUpFormFields';
@@ -53,7 +53,7 @@ import { useMosaicRouter } from '../../hooks/use-mosaic-router';
 import { useMosaicSupportEmail } from '../../hooks/use-mosaic-support-email';
 import { loadSolanaWallets } from '../../hooks/use-solana-wallets';
 import { useErrorText, useLocale, useMessages } from '../../localization';
-import { useReturnUrl } from '../../routing/use-router';
+import { useQuery, useReturnUrl } from '../../routing/use-router';
 import { save, SaveError, UNEXPECTED_ERROR } from '../../utils/errors';
 import type { AuthSessionPhase } from '../auth-flow/auth-flow.types';
 import { passwordError } from '../user-profile/user-profile-password-section/user-profile-password-errors';
@@ -335,11 +335,8 @@ function blockedBy(error: ClerkError | ClerkAPIError | null): AuthActionBlockedD
   return { title, description, linkUrl, linkText, traceId };
 }
 
-export function ticketFromUrl(): string | undefined {
-  if (typeof window === 'undefined') {
-    return undefined;
-  }
-  return getClerkQueryParam('__clerk_ticket') || getClerkQueryParam('__clerk_invitation_token') || undefined;
+export function ticketIn(query: URLSearchParams): string | undefined {
+  return query.get('__clerk_ticket') || query.get('__clerk_invitation_token') || undefined;
 }
 
 function isNotFound(cause: unknown): boolean {
@@ -377,7 +374,7 @@ export function useSignUpModel({
   const genericError = useMessages('errors').generic;
   const locale = useLocale();
   const errorText = useErrorText();
-  const query = router.getSearchParams();
+  const query = useQuery();
   const returnUrl = query.get('redirect_url') ?? undefined;
   const afterSignUpUrl = clerk.buildAfterSignUpUrl({ params: query });
   const afterSignInUrl = clerk.buildAfterSignInUrl({ params: query });
@@ -585,8 +582,8 @@ export function useSignUpModel({
   };
 
   const completeEmailLink = (): SignUpCreateResult => {
-    const status = getClerkQueryParam('__clerk_status');
-    const createdSessionId = getClerkQueryParam('__clerk_created_session');
+    const status = query.get('__clerk_status');
+    const createdSessionId = query.get('__clerk_created_session');
     if (status !== 'verified') {
       return { type: 'email_link_status', status: EMAIL_LINK_STATUSES[status ?? ''] ?? 'failed' };
     }

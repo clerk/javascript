@@ -7,7 +7,7 @@ import { useState } from 'react';
 import { MosaicRoutingScope } from '../../routing/routing-scope';
 import type { RoutingMode } from '../../routing/use-mosaic-location';
 import type { RouterScope } from '../../routing/use-router';
-import { useRouterScope } from '../../routing/use-router';
+import { useQuery, useRouterScope } from '../../routing/use-router';
 import {
   isTaskChooseOrganizationReady,
   TaskChooseOrganizationContent,
@@ -15,8 +15,8 @@ import {
 } from '../task-choose-organization';
 import { useSignUpController } from './sign-up.controller';
 import type { SignUpReadyModel } from './sign-up.model';
-import { ticketFromUrl, useSignUpModel } from './sign-up.model';
-import { isReturnRoute, type SignUpRoute, signUpRoutes } from './sign-up.routes';
+import { ticketIn, useSignUpModel } from './sign-up.model';
+import { signUpRoutes } from './sign-up.routes';
 import { SignUpView } from './sign-up.view';
 import { SignUpEmailLink } from './sign-up-email-link/sign-up-email-link';
 import { SignUpProtect } from './sign-up-protect/sign-up-protect';
@@ -26,6 +26,10 @@ export interface SignUpProps {
   /**
    * Where the sign-up keeps its open step: `virtual` in memory, `path` in the pathname under `path`, `hash` in the
    * URL hash. Query routing isn't supported yet.
+   *
+   * In every mode the sign-up opens the `#/continue?…` links clerk-js builds, such as the legacy `SignIn`'s hand-off,
+   * Google One Tap and `redirectToSignUp()`, when the page it is mounted on is under `path`. Pass the page's pathname
+   * as `path` when it is not `/sign-up`.
    *
    * @default 'virtual'
    */
@@ -80,8 +84,8 @@ function SignUpContent({
   unsafeMetadata,
   showOptionalFields,
 }: Omit<SignUpProps, 'routing' | 'path'> & { router: SignUpRouter }): ReactElement | null {
-  const [ticket, setTicket] = useState(ticketFromUrl);
-  const arrival = useArrival(router.route);
+  const query = useQuery();
+  const [ticket, setTicket] = useState(() => ticketIn(query));
   const model = useSignUpModel({
     initialValues,
     unsafeMetadata,
@@ -96,20 +100,10 @@ function SignUpContent({
 
   return (
     <SignUpFlow
-      key={arrival}
       model={model}
       router={router}
     />
   );
-}
-
-function useArrival(route: SignUpRoute): number {
-  const [arrival, setArrival] = useState({ count: 0, route });
-  if (arrival.route !== route) {
-    const arrives = isReturnRoute(route) && !isReturnRoute(arrival.route);
-    setArrival({ count: arrives ? arrival.count + 1 : arrival.count, route });
-  }
-  return arrival.count;
 }
 
 function SignUpFlow({ model, router }: { model: SignUpReadyModel; router: SignUpRouter }): ReactElement | null {

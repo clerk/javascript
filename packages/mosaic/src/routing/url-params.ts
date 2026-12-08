@@ -46,13 +46,17 @@ export function readLinks(body: string, prefixes: ReadonlyArray<string>): Map<st
   return links;
 }
 
-export function withoutLinks(body: string, prefixes: ReadonlyArray<string>): string {
+// Without the links, or without the links to one base. A query string that has none comes back as it is.
+export function withoutLinks(body: string, prefixes: ReadonlyArray<string>, to?: string): string {
   const params = new URLSearchParams(body);
-  for (const key of [...params.keys()]) {
-    if (linkBase(prefixes, key) !== undefined) {
-      params.delete(key);
-    }
+  const links = [...params.keys()].filter(key => {
+    const base = linkBase(prefixes, key);
+    return base !== undefined && (to === undefined || base === normalizeBase(to));
+  });
+  if (links.length === 0) {
+    return body;
   }
+  links.forEach(key => params.delete(key));
   return params.toString();
 }
 

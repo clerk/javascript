@@ -1,8 +1,18 @@
+import { hasUrlInFragment } from '@clerk/shared/internal/clerk-js/url';
 import { logger } from '@clerk/shared/logger';
 
 import { normalizeBase } from './base-path';
 import type { SegmentParts } from './location';
-import { decodeParts, encodeParts, linkKey, paramKey, readParam, writeParam } from './url-params';
+import {
+  decodeParts,
+  encodeParts,
+  linkKey,
+  paramKey,
+  readLinks,
+  readParam,
+  withoutLinks,
+  writeParam,
+} from './url-params';
 import type { HostUrl } from './window-location';
 
 export type UrlRoutingMode = 'path' | 'hash' | 'query';
@@ -129,4 +139,49 @@ export function urlWith(codec: SegmentCodec, url: HostUrl, parts: SegmentParts):
 
 export function urlWithout(codec: SegmentCodec, url: HostUrl): string {
   return urlOf({ ...url, [codec.field]: codec.clear(url[codec.field]) });
+}
+
+export function isUnder(pathname: string, base: string): boolean {
+  return createPathCodec(base).read(pathname) !== undefined;
+}
+
+// The route and params clerk-js puts in the fragment for the legacy components,
+// `/sign-up#/continue?redirect_url=...`: its parts, and the query string with its params over the
+// query's of the same name. Every value of a repeated key is kept, which the merge in
+// `@clerk/shared` does not do.
+export function readLegacyFragment(url: HostUrl): { parts: SegmentParts; search: string } | undefined {
+  if (!hasUrlInFragment(`#${url.hash}`)) {
+    return undefined;
+  }
+  const [route = '', ...rest] = url.hash.split('?');
+  const params = new URLSearchParams(url.search);
+  const theirs = new URLSearchParams(rest.join('?'));
+  new Set(theirs.keys()).forEach(key => params.delete(key));
+  theirs.forEach((value, key) => params.append(key, value));
+  return { parts: decodeParts(route.split('/').filter(Boolean).join('/')), search: params.toString() };
+}
+
+// The link a URL has for one base: a param that names it, or else the route in a legacy fragment,
+// which names no base and so belongs to every base the page's pathname is under. `#/` is also where
+// a host's hash router keeps its route, so on any other page the fragment is the host's.
+export function linkTo(
+  url: HostUrl,
+  base: string,
+  prefixes: ReadonlyArray<string>,
+  fragment: boolean,
+): SegmentParts | undefined {
+  const named = readLinks(url.search, prefixes).get(normalizeBase(base));
+  if (named !== undefined || !fragment || !isUnder(url.pathname, base)) {
+    return named;
+  }
+  const route = readLegacyFragment(url)?.parts;
+  return route === undefined || route.length === 0 ? undefined : route;
+}
+
+// The same object when the URL has no link for the base.
+export function withoutLinkTo(url: HostUrl, base: string, prefixes: ReadonlyArray<string>, fragment: boolean): HostUrl {
+  const taken = fragment && isUnder(url.pathname, base) ? readLegacyFragment(url) : undefined;
+  const merged = taken === undefined ? url : { ...url, search: taken.search, hash: '' };
+  const search = withoutLinks(merged.search, prefixes, base);
+  return search === merged.search ? merged : { ...merged, search };
 }

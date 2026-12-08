@@ -1,6 +1,7 @@
 import { logger } from '@clerk/shared/logger';
 import { useEffect, useMemo, useRef, useState } from 'react';
 
+import { useWithoutLink } from './link-consumer';
 import type { MosaicLocation, SegmentParts } from './location';
 import type { Route, RouteArgs, Router } from './router';
 import { createRouter } from './router';
@@ -14,7 +15,7 @@ import type { SegmentCodec } from './url-location';
 import { createLinkCodec, createSegmentCodec, urlOf, withParts } from './url-location';
 import { LINK_PREFIX, withReturnParams } from './url-params';
 import type { MosaicLocationOptions } from './use-mosaic-location';
-import { useFixedRoutingMode, useMosaicLocation } from './use-mosaic-location';
+import { useFixedRoutingMode, useMosaicLocation, writeStart } from './use-mosaic-location';
 import { readWindowUrl } from './window-location';
 
 const EMPTY_PARAMS: Record<string, string> = Object.freeze({});
@@ -89,8 +90,8 @@ function useOwnedSegment(
   return segment ?? held;
 }
 
-function missingScope(): never {
-  throw new Error('[Clerk] useRouter needs a <MosaicRoutingScope> above it; the segment owner calls useRouterScope.');
+function missingScope(hook: string): never {
+  throw new Error(`[Clerk] ${hook} needs a <MosaicRoutingScope> above it; the segment owner calls useRouterScope.`);
 }
 
 interface Routing<Routes extends RouteTable> {
@@ -216,12 +217,24 @@ function isRouteOf<Routes extends RouteTable>(table: RouteTable, name: string | 
 // For anything rendered inside a segment owner. It reads the owner's route and navigates with the
 // owner's go, so it never redirects. The type parameter names the owner's table.
 export function useRouter<Routes extends RouteTable = RouteTable>(): OwnerRouter<Routes> {
-  const { route, params, go, table } = (useInheritedScope() ?? missingScope()).router;
+  const { route, params, go, table } = (useInheritedScope() ?? missingScope('useRouter')).router;
 
   return useMemo(
     () => ({ route: isRouteOf<Routes>(table, route) ? route : undefined, params, go }),
     [table, route, params, go],
   );
+}
+
+// The page's query string, for a component inside a segment owner, read where a write starts: the
+// adapter's `readUrl`, or the address bar. It is the query as the owner's link leaves it, so the
+// params beside a route in a legacy fragment are in it from the render that shows the route. It is
+// read as the component renders and does not subscribe, and it is empty on the server.
+export function useQuery(): URLSearchParams {
+  const { path = '/' } = useInheritedScope() ?? missingScope('useQuery');
+  const { replace, readUrl } = useRoutingConfig();
+  const withoutLink = useWithoutLink(path);
+  const page = writeStart(replace, readUrl);
+  return new URLSearchParams(page === undefined ? '' : withoutLink(page).search);
 }
 
 export interface ReturnUrlOptions {

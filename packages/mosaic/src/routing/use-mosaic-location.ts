@@ -1,12 +1,13 @@
 import { logger } from '@clerk/shared/logger';
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 
-import type { MosaicLocation } from './location';
+import { useLink, useWithoutLink } from './link-consumer';
+import type { MosaicLocation, SegmentParts } from './location';
 import { useOwnerRegistry } from './owner-registry';
 import type { AdapterRead, AdapterReads, RouterAdapter } from './router-adapter';
 import { useRoutingConfig } from './router-adapter';
 import type { UrlRoutingMode } from './url-location';
-import { createSegmentCodec, urlWith, urlWithout } from './url-location';
+import { createSegmentCodec, urlOf, urlWith, urlWithout } from './url-location';
 import { createVirtualLocation } from './virtual-location';
 import type { HostUrl } from './window-location';
 import { isSameOrigin, notifyWindowUrl, readWindowUrl, useWindowUrl, writeWindowUrl } from './window-location';
@@ -17,6 +18,12 @@ export type MosaicLocationOptions = {
   routing: RoutingMode;
   path?: string;
 };
+
+interface LocationOptions extends MosaicLocationOptions {
+  // Whether the location renders from a link to its base before the link is written. A modal host's
+  // does not: a modal opens once the link consumer has written its segment.
+  linked?: boolean;
+}
 
 const ADAPTER_READS: Record<keyof HostUrl, keyof AdapterReads> = {
   pathname: 'usePathname',
@@ -49,6 +56,10 @@ function hostUrlOf({ pathname, search, hash }: ReturnType<NonNullable<ReadUrl>>)
   };
 }
 
+export function writeStart(via: Via, readUrl: ReadUrl): HostUrl | undefined {
+  return via === undefined || readUrl === undefined ? readWindowUrl() : hostUrlOf(readUrl());
+}
+
 // A write composes from where it lands, plus our change. Without `push` and `replace` it lands in
 // `history`, so it starts from the address bar; a parked write starts from the address bar as it is
 // when it lands. Through `push` or `replace` it starts from the router's own location when the
@@ -73,7 +84,7 @@ export function navigateTo(
     }, replace);
     return;
   }
-  const from = readUrl === undefined ? readWindowUrl() : hostUrlOf(readUrl());
+  const from = writeStart(via, readUrl);
   const url = from === undefined ? undefined : build(from);
   if (url === undefined) {
     return;
@@ -88,9 +99,70 @@ export function navigateTo(
   notifyWindowUrl();
 }
 
-function useVirtualModeLocation(path: string): MosaicLocation {
+interface Taken {
+  link: SegmentParts;
+  since?: { own: SegmentParts | undefined; at: string | undefined };
+}
+
+// A link to the location's base is its segment from the render that first sees the link until the
+// location's own segment moves: the link consumer's write has reached what the location renders
+// from, the owner has navigated, or the host has gone somewhere else. Until then the link may
+// already be out of the URL, under a host router that renders a replace a commit later. `field` is
+// the one a URL location renders, as the host router has rendered it: a router that answers the
+// write with a URL that has neither the link nor its segment has caught up with where a write
+// starts, and the segment has not moved.
+function useLinkedSegment(
+  own: SegmentParts | undefined,
+  link: SegmentParts | undefined,
+  field?: { name: keyof HostUrl; value: string | undefined },
+): SegmentParts | undefined {
+  const { replace, readUrl } = useRoutingConfig();
+  const start = writeStart(replace, readUrl);
+  const at = start && urlOf(start);
+  const [taken, setTaken] = useState<Taken | undefined>(undefined);
+  if (link !== undefined && taken?.link !== link) {
+    setTaken({ link, since: { own, at } });
+    return link;
+  }
+  if (taken?.since === undefined) {
+    return own;
+  }
+  const { since } = taken;
+  const answered = link === undefined && at !== since.at && field !== undefined && start?.[field.name] === field.value;
+  if (since.own !== own || answered) {
+    setTaken({ link: taken.link });
+    return own;
+  }
+  return taken.link;
+}
+
+function useVirtualModeLocation(path: string, linked: boolean): MosaicLocation {
   const actions = useOwnerRegistry();
-  return useMemo(() => createVirtualLocation(path, actions), [path, actions]);
+  const { replace, readUrl } = useRoutingConfig();
+  const withoutLink = useWithoutLink(path);
+  return useMemo(() => {
+    const location = createVirtualLocation(path, actions);
+    if (!linked) {
+      return location;
+    }
+    return {
+      ...location,
+      useSegmentParts: () => useLinkedSegment(location.useSegmentParts(), useLink(path)),
+      write: (parts, options) => {
+        actions.dropLink(path);
+        location.write(parts, options);
+        navigateTo(
+          from => {
+            const url = withoutLink(from);
+            return url === from ? undefined : urlOf(url);
+          },
+          true,
+          replace,
+          readUrl,
+        );
+      },
+    };
+  }, [path, actions, linked, withoutLink, replace, readUrl]);
 }
 
 /**
@@ -111,7 +183,9 @@ export function useHostPathname(routing: RoutingMode): string | undefined {
 
 export type MosaicLocationWriter = Pick<MosaicLocation, 'write' | 'clear'>;
 
-function useUrlModeWriter(routing: UrlRoutingMode, path: string) {
+const sameUrl = (url: HostUrl) => url;
+
+function useUrlModeWriter(routing: UrlRoutingMode, path: string, start: (from: HostUrl) => HostUrl = sameUrl) {
   const { push, replace, readUrl, queryPrefix, hashPrefix } = useRoutingConfig();
   const codec = useMemo(
     () => createSegmentCodec(routing, path, { query: queryPrefix, hash: hashPrefix }),
@@ -121,13 +195,13 @@ function useUrlModeWriter(routing: UrlRoutingMode, path: string) {
     () => ({
       codec,
       write: ((next, { replace: shouldReplace = false } = {}) => {
-        navigateTo(from => urlWith(codec, from, next), shouldReplace, shouldReplace ? replace : push, readUrl);
+        navigateTo(from => urlWith(codec, start(from), next), shouldReplace, shouldReplace ? replace : push, readUrl);
       }) satisfies MosaicLocation['write'],
       clear: () => {
         navigateTo(from => urlWithout(codec, from), true, replace, readUrl);
       },
     }),
-    [codec, push, replace, readUrl],
+    [codec, push, replace, readUrl, start],
   );
 }
 
@@ -135,11 +209,19 @@ function useUrlModeWriter(routing: UrlRoutingMode, path: string) {
 // that hook so the route agrees with what the host has rendered, and from `window` otherwise. The
 // other fields matter only to a write, which preserves them from the address bar, or from the
 // adapter's `readUrl` when it has one.
-function useUrlModeLocation(routing: UrlRoutingMode, path: string): MosaicLocation {
+function useUrlModeLocation(routing: UrlRoutingMode, path: string, linked: boolean): MosaicLocation {
   const { reads } = useRoutingConfig();
-  const { own } = useOwnerRegistry();
+  const { own, dropLink } = useOwnerRegistry();
   const fromWindow = useWindowUrl(true);
-  const { codec, write, clear } = useUrlModeWriter(routing, path);
+  const withoutLink = useWithoutLink(path);
+  const replacesLink = useCallback(
+    (from: HostUrl) => {
+      dropLink(path);
+      return withoutLink(from);
+    },
+    [dropLink, path, withoutLink],
+  );
+  const { codec, write, clear } = useUrlModeWriter(routing, path, linked ? replacesLink : sameUrl);
   // We already lock this in RoutingConfigProvider to avoid conditional hooks, so this could
   // technically be removed, but keeping it to be very explicit about preventing conditional hooks
   const [useAdapterField] = useState(() => {
@@ -150,7 +232,15 @@ function useUrlModeLocation(routing: UrlRoutingMode, path: string): MosaicLocati
   const value =
     codec.field === 'hash' && fromWindow === undefined ? undefined : (fromAdapter ?? fromWindow?.[codec.field]);
   const raw = value === undefined ? undefined : codec.read(value);
-  const parts = useMemo(() => (raw === undefined ? undefined : codec.decode(raw)), [codec, raw]);
+  const segment = useMemo(() => (raw === undefined ? undefined : codec.decode(raw)), [codec, raw]);
+  // A path owner renders the link of the page the host has rendered, and has nowhere to keep one on
+  // a page outside its base. No owner shows a link its URL cannot spell.
+  const link = useLink(path, routing === 'path' ? value : undefined);
+  const takes = linked && link !== undefined && codec.refuse?.(link) === undefined;
+  const parts = useLinkedSegment(segment, takes && !(routing === 'path' && raw === undefined) ? link : undefined, {
+    name: codec.field,
+    value,
+  });
 
   // A segment kept in the page's URL. The location holds nothing of its own: it hands out the parts
   // decoded from the host's URL for this render, and a write goes straight to the host as a full URL
@@ -185,19 +275,23 @@ export function useFixedRoutingMode<Mode extends RoutingMode>(
 
 // In a URL mode this reads the URL through the adapter as it renders, which may suspend, such as
 // Next's `useSearchParams` on a static page, so it may need a Suspense boundary above it.
-export function useMosaicLocation({ routing, path = '/' }: MosaicLocationOptions): MosaicLocation {
+export function useMosaicLocation({ routing, path = '/', linked = true }: LocationOptions): MosaicLocation {
   const mode = useFixedRoutingMode(routing);
   const [useLocation] = useState(() =>
-    mode === 'virtual' ? useVirtualModeLocation : (path: string) => useUrlModeLocation(mode, path),
+    mode === 'virtual'
+      ? useVirtualModeLocation
+      : (path: string, linked: boolean) => useUrlModeLocation(mode, path, linked),
   );
-  return useLocation(path);
+  return useLocation(path, linked);
 }
 
 // Reads nothing, so it never suspends and needs no Suspense boundary.
 export function useMosaicLocationWriter({ routing, path = '/' }: MosaicLocationOptions): MosaicLocationWriter {
   const mode = useFixedRoutingMode(routing);
   const [useWriter] = useState(() =>
-    mode === 'virtual' ? useVirtualModeLocation : (path: string) => useUrlModeWriter(mode, path),
+    mode === 'virtual'
+      ? (path: string) => useVirtualModeLocation(path, false)
+      : (path: string) => useUrlModeWriter(mode, path),
   );
   return useWriter(path);
 }

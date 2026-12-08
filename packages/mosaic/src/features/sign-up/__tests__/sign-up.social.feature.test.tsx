@@ -1,6 +1,7 @@
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactElement } from 'react';
+import { StrictMode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { tick } from '../../../__tests__/async';
@@ -79,13 +80,39 @@ async function returnFromGoogle(
   options?: Parameters<typeof renderWithClerk>[1],
   ui: ReactElement = <SignUp {...PATH_ROUTING} />,
 ) {
+  const callback = leaveForCallback(fapi, first);
+  window.history.replaceState(null, '', callback);
+  return renderWithClerk(ui, options);
+}
+
+function leaveForCallback(
+  fapi: ReturnType<typeof serveFapi>,
+  first: Awaited<ReturnType<typeof renderWithClerk>>,
+): string {
   const started = [...fapi.signUp.creations, ...fapi.signUp.updates].filter(body => body.has('redirect_url'));
   const callback = new URL(started.at(-1)?.get('redirect_url') ?? '');
   first.unmount();
   resetAuthSignals();
   fapi.signUp.returnFromOAuth();
-  window.history.replaceState(null, '', `${callback.pathname}${callback.search}${callback.hash}`);
-  return renderWithClerk(ui, options);
+  return `${callback.pathname}${callback.search}${callback.hash}`;
+}
+
+// Clerk has loaded before anything under a MosaicProvider is on the page, as when a lazy route brings the provider
+// and the sign-up in together. The link is still in the URL when they mount.
+async function returnFromGoogleBeforeProviderMounts(
+  fapi: ReturnType<typeof serveFapi>,
+  first: Awaited<ReturnType<typeof renderWithClerk>>,
+  options?: Parameters<typeof renderWithClerk>[1],
+) {
+  const callback = leaveForCallback(fapi, first);
+  const second = await renderWithClerk(<div />, options);
+  window.history.replaceState(null, '', callback);
+  second.rerender(
+    <MosaicProvider>
+      <SignUp />
+    </MosaicProvider>,
+  );
+  return second;
 }
 
 const SIGN_IN_LANDINGS = [
@@ -387,6 +414,22 @@ describe('coming back from the provider', () => {
     expect(await screen.findByRole('heading', { name: 'Fill in missing fields' })).toBeInTheDocument();
   });
 
+  it('completes a virtual return when the provider and sign-up mount together after Clerk has loaded', async () => {
+    const { fapi, first } = await startWithGoogle(
+      {
+        environment: socialEnvironment({ attributes: { username: { enabled: true, required: true } } }),
+        signUp: { oauth: { oauth_google: { emailAddress: EMAIL } } },
+      },
+      undefined,
+      /Google/,
+      <SignUp />,
+    );
+
+    await returnFromGoogleBeforeProviderMounts(fapi, first);
+
+    expect(await screen.findByRole('heading', { name: 'Fill in missing fields' })).toBeInTheDocument();
+  });
+
   it('comes back and completes when links use the __clerk_link prefix', async () => {
     const withLinkPrefix = (
       <MosaicProvider routing={{ keyPrefix: { query: 'l', link: 'l' } }}>
@@ -596,6 +639,63 @@ describe('coming back with an account that already has a user', () => {
     },
   );
 
+  it.each([
+    { mounted: 'on its own', ui: <SignUp /> },
+    {
+      mounted: 'in StrictMode',
+      ui: (
+        <StrictMode>
+          <SignUp />
+        </StrictMode>
+      ),
+    },
+  ])(
+    'transfers the account once and signs in when a virtual sign-up mounts $mounted after Clerk has loaded',
+    async ({ ui }) => {
+      const { fapi, first } = await startWithGoogle(
+        { signUp: { oauth: { oauth_google: { existingUser: { emailAddress: EMAIL } } } } },
+        undefined,
+        /Google/,
+        <SignUp />,
+      );
+      const { navigate, rerender } = await returnFromGoogle(
+        fapi,
+        first,
+        { signInFallbackRedirectUrl: '/home' },
+        <div />,
+      );
+      const transfer = holdRequests('post', '/v1/client/sign_ins');
+
+      rerender(ui);
+
+      await waitFor(() => expect(transfer.requests).toHaveLength(1));
+      transfer.release();
+      await waitFor(() => expect(navigate).toHaveBeenCalledWith(expect.stringContaining('/home')));
+      expect(transfer.requests).toHaveLength(1);
+      expect(fapi.client.sessions).toHaveLength(1);
+    },
+  );
+
+  it('transfers the account once and signs in when the provider and a virtual sign-up mount together after Clerk has loaded', async () => {
+    const { fapi, first } = await startWithGoogle(
+      { signUp: { oauth: { oauth_google: { existingUser: { emailAddress: EMAIL } } } } },
+      undefined,
+      /Google/,
+      <SignUp />,
+    );
+    const transfer = holdRequests('post', '/v1/client/sign_ins');
+
+    const { navigate } = await returnFromGoogleBeforeProviderMounts(fapi, first, {
+      signInFallbackRedirectUrl: '/home',
+    });
+
+    await waitFor(() => expect(transfer.requests).toHaveLength(1));
+    transfer.release();
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith(expect.stringContaining('/home')));
+    expect(transfer.requests).toHaveLength(1);
+    expect(fapi.client.sessions).toHaveLength(1);
+  });
+
   it('signs in instead when sign-up opens again off the sso-callback route before the transfer ran', async () => {
     const { fapi, first } = await startWithGoogle({
       signUp: { oauth: { oauth_google: { existingUser: { emailAddress: EMAIL } } } },
@@ -705,6 +805,59 @@ describe('coming back with an account that already has a user', () => {
     expect(await screen.findByRole('heading', { name: 'Create organization' })).toBeInTheDocument();
     expect(clerk.session?.id).toBe(pendingSession.id);
     expect(navigate).not.toHaveBeenCalled();
+  });
+});
+
+describe('coming back to the sign-up URL from a provider that a ui sign-up left for', () => {
+  function returnToTheSignUpUrl(seed: FakeFapiSeed, hashParams: string) {
+    const pending = fapiSignUp().verifications!;
+    const fapi = serveFapi({
+      environment: socialEnvironment(),
+      ...seed,
+      client: {
+        ...fapiClient(),
+        sign_up: fapiSignUp({
+          verifications: {
+            ...pending,
+            external_account: {
+              ...pending.external_account,
+              ...fapiVerification('oauth_google'),
+              next_action: '',
+              supported_strategies: ['oauth_google'],
+              external_verification_redirect_url: 'https://oauth.example/authorize?strategy=oauth_google',
+            },
+          },
+        }),
+      },
+    });
+    fapi.signUp.returnFromOAuth();
+    window.history.replaceState(null, '', `/sign-up#/sso-callback${hashParams}`);
+    return fapi;
+  }
+
+  it.each([
+    { routing: 'virtual', ui: <SignUp />, lands: '/sign-up' },
+    { routing: 'path', ui: <SignUp {...PATH_ROUTING} />, lands: '/sign-up/continue' },
+    { routing: 'hash', ui: <SignUp routing='hash' />, lands: '/sign-up#.sign-up=continue' },
+  ])('completes the sign-up on a $routing-routed sign-up page there', async ({ ui, lands }) => {
+    const fapi = returnToTheSignUpUrl(
+      {
+        environment: socialEnvironment({ attributes: { username: { enabled: true, required: true } } }),
+        signUp: { oauth: { oauth_google: { emailAddress: EMAIL } } },
+      },
+      `?redirect_url=${DASHBOARD}`,
+    );
+
+    const { navigate } = await renderWithClerk(ui);
+
+    expect(await screen.findByRole('heading', { name: 'Fill in missing fields' })).toBeInTheDocument();
+    expect(`${window.location.pathname}${window.location.hash}`).toBe(lands);
+    const user = userEvent.setup();
+    await user.type(screen.getByRole('textbox', { name: 'Username' }), 'alice');
+    await user.click(continueButton());
+
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith(expect.stringContaining('/dashboard')));
+    expect(fapi.client.sessions).toHaveLength(1);
   });
 });
 

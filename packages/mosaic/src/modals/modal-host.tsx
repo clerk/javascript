@@ -71,7 +71,7 @@ export function ModalSurfaceHost<Options>({
   });
   const writer = useMosaicLocationWriter({ routing, path: surface.base });
   const { own } = useOwnerRegistry();
-  React.useEffect(() => own({ base: surface.base, mode: routing }), [own, surface.base, routing]);
+  React.useEffect(() => own({ base: surface.base, mode: routing, modal: true }), [own, surface.base, routing]);
   const [request, setRequest] = React.useState<ModalRequest<Options> | undefined>(undefined);
 
   const modal = React.useMemo<ModalHandle<Options>>(() => {
@@ -130,7 +130,7 @@ function ModalSurfaceRoute<Options>({
   // opening/closing is just writing to the appropriate routing state. This means that in a mode
   // that writes to the url, the modal opens automatically on page load if the url says so,
   // the Back button just works etc. The public modal open/close are just routing writes.
-  const location = useMosaicLocation({ routing, path: surface.base });
+  const location = useMosaicLocation({ routing, path: surface.base, linked: false });
   const isOpen = location.useSegmentParts() !== undefined;
   const page = useHostPathname(routing);
   const pending = request !== undefined && request !== state.taken ? request : undefined;

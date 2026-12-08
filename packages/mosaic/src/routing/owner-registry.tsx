@@ -34,6 +34,10 @@ import type { RoutingMode } from './use-mosaic-location';
   a later mount survives until that owner has come and gone. Counting in store state, and sweeping
   after the commit, is what makes an owner replaced in the same commit (a modal reopened mid-exit,
   StrictMode's doubled effects) keep its segment: the count never reaches zero in a committed state.
+
+  The registry also has the links the link consumer holds: the ones it took out of the URL while
+  no owner of their base was on the page. An owner that mounts later renders from the one for its
+  base, so its first commit is on the linked page.
 */
 
 export type VirtualEntries = ReadonlyMap<string, SegmentParts>;
@@ -43,19 +47,33 @@ export type VirtualWrite = (base: string, parts: SegmentParts | undefined) => vo
 export interface Owner {
   base: string;
   mode: RoutingMode;
+  // A modal host, whose base is no page's: a legacy fragment is never a modal's.
+  modal?: boolean;
 }
 
-export type OwnerCounts = ReadonlyMap<string, Readonly<Partial<Record<RoutingMode, number>>>>;
+export type OwnerCounts = ReadonlyMap<string, Readonly<Partial<Record<RoutingMode | 'modal', number>>>>;
+
+export type HeldLinks = ReadonlyMap<string, SegmentParts>;
 
 export interface OwnerRegistryActions {
   write: VirtualWrite;
   own: (owner: Owner) => () => void;
   owners: () => OwnerCounts;
+  heldLinks: () => HeldLinks;
+  holdLinks: (links: HeldLinks) => void;
+  // An owner that navigates replaces a link held for its base.
+  dropLink: (base: string) => void;
 }
 
 const VirtualEntriesContext = createContext<VirtualEntries | undefined>(undefined);
 const OwnerCountsContext = createContext<OwnerCounts | undefined>(undefined);
 const OwnerRegistryActionsContext = createContext<OwnerRegistryActions | undefined>(undefined);
+const NO_LINKS: HeldLinks = new Map();
+const HeldLinksContext = createContext(NO_LINKS);
+
+function sameLinks(a: HeldLinks, b: HeldLinks): boolean {
+  return a.size === b.size && [...a].every(([base, parts]) => b.get(base) === parts);
+}
 
 export interface OwnerRegistryProviderProps {
   initial?: Record<string, SegmentParts>;
@@ -67,6 +85,7 @@ export function OwnerRegistryProvider({ initial, children }: OwnerRegistryProvid
     () => new Map(Object.entries(initial ?? {}).map(([base, parts]) => [normalizeBase(base), parts])),
   );
   const [owners, setOwners] = useState<OwnerCounts>(() => new Map());
+  const [heldLinks, setHeldLinks] = useState(NO_LINKS);
   const [actions] = useState<OwnerRegistryActions>(() => {
     const write: VirtualWrite = (base, parts) => {
       setEntries(previous => {
@@ -83,7 +102,14 @@ export function OwnerRegistryProvider({ initial, children }: OwnerRegistryProvid
       });
     };
     let current: OwnerCounts = new Map();
-    const count = (base: string, mode: RoutingMode, delta: number) => {
+    let held = NO_LINKS;
+    const holdLinks = (links: HeldLinks) => {
+      if (!sameLinks(held, links)) {
+        held = links;
+        setHeldLinks(links);
+      }
+    };
+    const count = (base: string, mode: RoutingMode | 'modal', delta: number) => {
       const counts = current.get(base) ?? {};
       current = new Map(current).set(base, { ...counts, [mode]: (counts[mode] ?? 0) + delta });
       setOwners(current);
@@ -91,10 +117,14 @@ export function OwnerRegistryProvider({ initial, children }: OwnerRegistryProvid
     return {
       write,
       owners: () => current,
-      own: ({ base, mode }) => {
+      heldLinks: () => held,
+      holdLinks,
+      dropLink: base => holdLinks(new Map([...held].filter(([key]) => key !== normalizeBase(base)))),
+      own: ({ base, mode, modal = false }) => {
         const key = normalizeBase(base);
-        count(key, mode, 1);
-        return () => count(key, mode, -1);
+        const kinds = modal ? ([mode, 'modal'] as const) : [mode];
+        kinds.forEach(kind => count(key, kind, 1));
+        return () => kinds.forEach(kind => count(key, kind, -1));
       },
     };
   });
@@ -125,7 +155,7 @@ export function OwnerRegistryProvider({ initial, children }: OwnerRegistryProvid
     <OwnerRegistryActionsContext.Provider value={actions}>
       <OwnerCountsContext.Provider value={owners}>
         <VirtualEntriesContext.Provider value={entries}>
-          {children}
+          <HeldLinksContext.Provider value={heldLinks}>{children}</HeldLinksContext.Provider>
           <LinkConsumer
             owners={owners}
             actions={actions}
@@ -150,6 +180,10 @@ export function useOwnerCounts(): OwnerCounts {
 
 export function useOwnerRegistry(): OwnerRegistryActions {
   return useContext(OwnerRegistryActionsContext) ?? missingProvider();
+}
+
+export function useHeldLink(base: string): SegmentParts | undefined {
+  return useContext(HeldLinksContext).get(normalizeBase(base));
 }
 
 export function useVirtualWrite(): VirtualWrite {

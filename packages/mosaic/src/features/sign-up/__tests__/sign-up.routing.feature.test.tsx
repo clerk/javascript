@@ -1,9 +1,13 @@
 import { act, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { StrictMode } from 'react';
 import { describe, expect, it } from 'vitest';
 
 import { resetAuthSignals } from '../../../__tests__/feature/auth-signals';
-import { holdRequests } from '../../../__tests__/feature/fake-fapi';
+import { type FakeFapiSeed, holdRequests, serveFapi } from '../../../__tests__/feature/fake-fapi';
+import { fapiClient, fapiSignUp } from '../../../__tests__/feature/fapi';
 import { renderWithClerk } from '../../../__tests__/feature/render';
+import { MosaicProvider } from '../../../mosaic-provider';
 import type { RoutingMode } from '../../../routing/use-mosaic-location';
 import { SignUp, type SignUpProps } from '../sign-up';
 import {
@@ -17,6 +21,8 @@ import {
   renderSignUp,
   submitStart,
   visitWithQuery,
+  watchFor,
+  watchForHeading,
 } from './sign-up.fixtures';
 
 const ACTIVATION = '/v1/client/sessions/:id/touch';
@@ -153,6 +159,174 @@ describe('opening a route the sign-up does not allow', () => {
     expect(window.location.search).toBe('?keep=1');
     expect(window.history.length).toBe(entries);
   });
+});
+
+describe('opening the sign-up URL with a route Clerk put in its hash', () => {
+  const AT_SIGN_UP_URL: Array<{ routing: RoutingMode; props: SignUpProps; route: (route: string) => string }> = [
+    { routing: 'virtual', props: {}, route: () => '/sign-up' },
+    { routing: 'path', props: { routing: 'path', path: '/sign-up' }, route: route => `/sign-up/${route}` },
+    {
+      routing: 'hash',
+      props: { routing: 'hash' },
+      route: route => `/sign-up#.sign-up=${encodeURIComponent(route)}`,
+    },
+  ];
+
+  const handedOver: FakeFapiSeed = {
+    environment: environment({
+      attributes: { email_address: { required: false }, phone_number: { enabled: true, required: false } },
+    }),
+    client: { ...fapiClient(), sign_up: fapiSignUp({ has_password: true }) },
+  };
+
+  const address = () => `${window.location.pathname}${window.location.search}${window.location.hash}`;
+
+  it.each(AT_SIGN_UP_URL)(
+    'shows the missing fields of a sign-up that SignIn handed over, and never the start screen, in $routing routing',
+    async ({ props, route }) => {
+      visitWithQuery('/sign-up#/continue');
+      const sawStart = watchForHeading('Create your account');
+      await renderSignUp(handedOver, props);
+
+      expect(await screen.findByRole('heading', { name: 'Fill in missing fields' })).toBeInTheDocument();
+      expect(sawStart()).toBe(false);
+      expect(address()).toBe(route('continue'));
+    },
+  );
+
+  it.each(AT_SIGN_UP_URL)(
+    'never shows the start screen when sign-up mounts after Clerk has loaded, in $routing routing',
+    async ({ props, route }) => {
+      visitWithQuery('/sign-up#/continue');
+      serveFapi(handedOver);
+      const view = await renderWithClerk(<div />);
+      expect(address()).toBe('/sign-up#/continue');
+
+      const sawStart = watchForHeading('Create your account');
+      view.rerender(
+        <StrictMode>
+          <SignUp {...props} />
+        </StrictMode>,
+      );
+
+      expect(await screen.findByRole('heading', { name: 'Fill in missing fields' })).toBeInTheDocument();
+      expect(sawStart()).toBe(false);
+      expect(address()).toBe(route('continue'));
+    },
+  );
+
+  it.each(AT_SIGN_UP_URL)(
+    'shows the missing fields in the commit that mounts sign-up with its provider, with no fallback before them, in $routing routing',
+    async ({ props, route }) => {
+      visitWithQuery('/sign-in');
+      serveFapi(handedOver);
+      const view = await renderWithClerk(<div />);
+      const sawFallback = watchFor(() => screen.queryByText('Loading sign-up') !== null);
+      const sawStart = watchForHeading('Create your account');
+
+      window.history.replaceState(null, '', '/sign-up#/continue?first_name=Ada');
+      view.rerender(
+        <MosaicProvider>
+          <SignUp
+            {...props}
+            fallback={<p>Loading sign-up</p>}
+          />
+        </MosaicProvider>,
+      );
+
+      expect(screen.getByRole('heading', { name: 'Fill in missing fields' })).toBeInTheDocument();
+      const { pathname, hash } = new URL(route('continue'), window.location.origin);
+      await waitFor(() => expect(address()).toBe(`${pathname}?first_name=Ada${hash}`));
+      expect(screen.getByRole('heading', { name: 'Fill in missing fields' })).toBeInTheDocument();
+      expect(sawFallback()).toBe(false);
+      expect(sawStart()).toBe(false);
+    },
+  );
+
+  it.each(AT_SIGN_UP_URL)(
+    'shows the missing fields in the commit that mounts sign-up, with no fallback and never the start screen, when SignIn hands over with a client-side navigation, in $routing routing',
+    async ({ props, route }) => {
+      visitWithQuery('/sign-in');
+      serveFapi(handedOver);
+      const view = await renderWithClerk(<div />);
+      const sawFallback = watchFor(() => screen.queryByText('Loading sign-up') !== null);
+      const sawStart = watchForHeading('Create your account');
+
+      window.history.pushState(null, '', '/sign-up#/continue?first_name=Ada');
+      view.rerender(
+        <SignUp
+          {...props}
+          fallback={<p>Loading sign-up</p>}
+        />,
+      );
+
+      expect(screen.getByRole('heading', { name: 'Fill in missing fields' })).toBeInTheDocument();
+      const { pathname, hash } = new URL(route('continue'), window.location.origin);
+      await waitFor(() => expect(address()).toBe(`${pathname}?first_name=Ada${hash}`));
+      expect(screen.getByRole('heading', { name: 'Fill in missing fields' })).toBeInTheDocument();
+      expect(sawFallback()).toBe(false);
+      expect(sawStart()).toBe(false);
+    },
+  );
+
+  it.each(AT_SIGN_UP_URL)(
+    'leaves a complete sign-up for the redirect URL in the fragment a client-side navigation brought, though the params are not in the query yet, in $routing routing',
+    async ({ props }) => {
+      visitWithQuery('/sign-up');
+      const { user, navigate, rerender } = await renderSignUp({}, props, { signUpFallbackRedirectUrl: '/welcome' });
+      const failed = holdRequests('post', ACTIVATION);
+      await submitStart(user);
+      await enterCode(user);
+      await waitFor(() => expect(failed.requests).toHaveLength(1));
+      failed.fail('form_param_invalid', ACTIVATION_ERROR);
+      await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent(ACTIVATION_ERROR));
+
+      rerender(<span />);
+      window.history.pushState(null, '', '/sign-up#/continue?redirect_url=%2Fafter');
+      rerender(<SignUp {...props} />);
+
+      await waitFor(() => expect(navigate).toHaveBeenCalled());
+      expect(navigate.mock.calls.map(([to]) => to)).toEqual([expect.stringContaining('/after')]);
+    },
+  );
+
+  it.each(AT_SIGN_UP_URL)(
+    'shows the code screen for the nested verify route, in $routing routing',
+    async ({ props, route }) => {
+      visitWithQuery('/sign-up');
+      const { user, unmount } = await renderSignUp({}, props);
+      await submitStart(user);
+      await codeSent();
+      unmount();
+      resetAuthSignals();
+
+      window.history.replaceState(null, '', '/sign-up#/continue/verify-email-address');
+      await renderWithClerk(<SignUp {...props} />);
+
+      expect(await screen.findByRole('heading', { name: 'Verify your email' })).toBeInTheDocument();
+      await waitFor(() => expect(address()).toBe(route('continue/verify-email-address')));
+    },
+  );
+
+  it.each(AT_SIGN_UP_URL)(
+    'leaves for the redirect URL in the link buildSignUpUrl() makes, over one in the query, in $routing routing',
+    async ({ props }) => {
+      visitWithQuery('/sign-up');
+      serveFapi({ environment: environment() });
+      const view = await renderWithClerk(<div />, { signUpFallbackRedirectUrl: '/welcome' });
+      const link = new URL(view.clerk.buildSignUpUrl({ redirectUrl: '/after' }), window.location.origin);
+      expect(`${link.pathname}${link.hash.slice(0, 2)}`).toBe('/sign-up#/');
+      window.history.replaceState(null, '', `/sign-up?redirect_url=%2Fbefore${link.hash}`);
+
+      view.rerender(<SignUp {...props} />);
+      const user = userEvent.setup();
+      await submitStart(user);
+      await enterCode(user);
+
+      await waitFor(() => expect(view.navigate).toHaveBeenCalledWith('/after'));
+      expect(view.navigate).not.toHaveBeenCalledWith(expect.stringMatching(/\/welcome|\/before/));
+    },
+  );
 });
 
 describe('opening sign-up on a sign-up that is already complete', () => {

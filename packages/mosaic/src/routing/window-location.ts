@@ -44,11 +44,11 @@ function subscribe(listener: Listener): () => void {
   };
 }
 
-function subscribeToNothing(): () => void {
+export function subscribeToNothing(): () => void {
   return () => {};
 }
 
-function readNothing(): undefined {
+export function readNothing(): undefined {
   return undefined;
 }
 
