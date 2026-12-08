@@ -1,7 +1,7 @@
 import { getEnvVariable } from '@clerk/shared/getEnvVariable';
 import { isTruthy } from '@clerk/shared/underscore';
 
-export const getPublicEnvVariables = (context: object | undefined) => {
+const readPublicEnvVariables = (context: object | undefined) => {
   const getValue = (name: string): string => {
     return (
       getEnvVariable(`VITE_${name}`, context as Record<string, any>) ||
@@ -30,8 +30,22 @@ export const getPublicEnvVariables = (context: object | undefined) => {
     signUpForceRedirectUrl: getValue('CLERK_SIGN_UP_FORCE_REDIRECT_URL'),
     signInFallbackRedirectUrl: getValue('CLERK_SIGN_IN_FALLBACK_REDIRECT_URL'),
     signUpFallbackRedirectUrl: getValue('CLERK_SIGN_UP_FALLBACK_REDIRECT_URL'),
-    afterSignInUrl: getValue('CLERK_AFTER_SIGN_IN_URL'),
-    afterSignUpUrl: getValue('CLERK_AFTER_SIGN_UP_URL'),
-    newSubscriptionRedirectUrl: getValue('CLERK_CHECKOUT_CONTINUE_URL'),
   };
+};
+
+type PublicEnvVariables = ReturnType<typeof readPublicEnvVariables>;
+
+const publicEnvVariablesByContext = new WeakMap<object, PublicEnvVariables>();
+
+export const getPublicEnvVariables = (context: object | undefined): PublicEnvVariables => {
+  if (!context) {
+    return readPublicEnvVariables(context);
+  }
+
+  let env = publicEnvVariablesByContext.get(context);
+  if (!env) {
+    env = readPublicEnvVariables(context);
+    publicEnvVariablesByContext.set(context, env);
+  }
+  return env;
 };
