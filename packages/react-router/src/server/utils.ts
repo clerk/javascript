@@ -57,6 +57,52 @@ export const IsOptIntoMiddleware = (
   return 'get' in context && 'set' in context;
 };
 
+const SHARED_CACHE_DIRECTIVES = new Set(['public', 's-maxage']);
+const PRIVATE_CACHE_DIRECTIVES = new Set(['private', 'no-store']);
+const CACHE_DIRECTIVE = /(?:[^,"]|"(?:[^"\\]|\\.)*")+/g;
+
+const SHARED_CACHE_HEADERS = new Set(['surrogate-control', 'edge-control', 'x-accel-expires']);
+
+const isSharedCacheHeader = (name: string) => SHARED_CACHE_HEADERS.has(name) || name.endsWith('cdn-cache-control');
+
+const excludeFromSharedCaches = (headers: Headers) => {
+  const directives = (headers.get(constants.Headers.CacheControl)?.match(CACHE_DIRECTIVE) || [])
+    .map(directive => directive.trim())
+    .filter(directive => directive && !SHARED_CACHE_DIRECTIVES.has(directive.split('=')[0].trim().toLowerCase()));
+
+  if (!directives.some(directive => PRIVATE_CACHE_DIRECTIVES.has(directive.toLowerCase()))) {
+    directives.unshift('private');
+  }
+  headers.set(constants.Headers.CacheControl, directives.join(', '));
+
+  Array.from(headers.keys())
+    .filter(isSharedCacheHeader)
+    .forEach(name => headers.delete(name));
+};
+
+const decorateResponse = (response: Response, requestState: RequestState<any>) => {
+  requestState.headers.forEach((value, key) => {
+    response.headers.append(key, value);
+  });
+
+  if (requestState.isAuthenticated || requestState.headers.has('set-cookie')) {
+    excludeFromSharedCaches(response.headers);
+  }
+
+  return response;
+};
+
+export const applyRequestStateToResponse = (response: Response, requestState: RequestState<any>) => {
+  try {
+    return decorateResponse(response, requestState);
+  } catch (error) {
+    if (!(error instanceof TypeError)) {
+      throw error;
+    }
+    return decorateResponse(new Response(response.body, response), requestState);
+  }
+};
+
 export const injectRequestStateIntoResponse = async (
   response: Response,
   requestState: RequestState,
