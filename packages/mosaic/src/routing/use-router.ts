@@ -14,7 +14,7 @@ import type { SegmentCodec } from './url-location';
 import { createLinkCodec, createSegmentCodec, urlOf, withParts } from './url-location';
 import { LINK_PREFIX, withReturnParams } from './url-params';
 import type { MosaicLocationOptions } from './use-mosaic-location';
-import { useFixedRoutingMode, useMosaicLocation } from './use-mosaic-location';
+import { useFixedRoutingMode, useMosaicLocation, useWarnOutsideBase } from './use-mosaic-location';
 import { readWindowUrl } from './window-location';
 
 const EMPTY_PARAMS: Record<string, string> = Object.freeze({});
@@ -158,6 +158,7 @@ export function useRouterScope<const Routes extends RouteTable>(
   const routing = useFixedRoutingMode(requested);
   const rooted: Routes = { ...routes, [root]: '' };
   const { location, table, router, segment } = useRouting(rooted, { routing, path });
+  useWarnOutsideBase({ routing, path });
   const held = useOwnedSegment(location, segment, routing === 'virtual');
   const { parts, matched } = useMatch(router, held);
   const fallback = useMemo<RouteName<Routes> | undefined>(() => {
