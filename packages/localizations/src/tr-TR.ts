@@ -2212,6 +2212,7 @@ export const trTR: LocalizationResource = {
     ticket_invalid_code: undefined,
     too_many_requests: undefined,
     too_many_unverified_identifications: undefined,
+    verification_failed: undefined,
     web3_missing_identifier: 'Web3 için tanımlayıcı eksik.',
     web3_signature_request_rejected: 'İmza isteğini reddettiniz. Devam etmek için lütfen tekrar deneyin.',
     web3_solana_signature_generation_failed:

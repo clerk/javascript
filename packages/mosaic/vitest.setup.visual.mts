@@ -1,5 +1,8 @@
+import { http, HttpResponse } from 'msw';
 import { beforeEach } from 'vitest';
 import { page } from 'vitest/browser';
+
+import { worker } from './src/__tests__/feature/fake-fapi';
 
 import './dist/styles.css';
 
@@ -27,6 +30,10 @@ styles.textContent = `
 document.head.append(styles);
 
 beforeEach(async () => {
+  worker.use(
+    http.get('https://img.clerk.com/static/:file', ({ params }) => fetch(`/provider-icons/${String(params.file)}`)),
+    http.all('https://img.clerk.com/*', () => HttpResponse.error()),
+  );
   await page.viewport(1280, 900);
   for (const weight of [400, 500, 600]) {
     const faces = await document.fonts.load(`${weight} 16px "Inter Visual"`);

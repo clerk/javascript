@@ -477,7 +477,7 @@ final class ClerkNativeBridge {
   /// Configures ClerkKit without waiting for the client to load. ClerkKit's stored device token
   /// wins; `seedDeviceToken` is only adopted when ClerkKit has none.
   @MainActor
-  func configureNative(publishableKey: String, seedDeviceToken: String?, proxyUrl: String? = nil) async throws {
+  func configure(publishableKey: String, seedDeviceToken: String?, proxyUrl: String? = nil) async throws {
     configurationDepth += 1
     defer { endConfiguration() }
 
@@ -598,7 +598,7 @@ final class ClerkNativeBridge {
   /// `AuthView` only reaches `Clerk.handle(_:)` from `.onOpenURL`, which never fires for a UIKit-hosted controller.
   @MainActor
   func handle(url: URL) {
-    // A cold launch delivers the callback before, or partway through, JS calling `configureNative`.
+    // A cold launch delivers the callback before, or partway through, JS calling `configure`.
     guard Self.clerkConfigured, configurationDepth == 0 else {
       pendingURL = url
       return

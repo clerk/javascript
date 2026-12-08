@@ -3,6 +3,14 @@
 // StyleX rollup plugin can walk this graph and extract one static `styles.css`.
 
 export type { MosaicComponentProps, MosaicElementProps } from '../props';
+export { ActionBar } from '../components/action-bar';
+export type {
+  ActionBarActionProps,
+  ActionBarCountProps,
+  ActionBarDismissProps,
+  ActionBarRootProps,
+  ActionBarSeparatorProps,
+} from '../components/action-bar';
 export { Avatar } from '../components/avatar';
 export type { AvatarProps, AvatarImageProps, AvatarFallbackProps, AvatarIconProps } from '../components/avatar';
 export { AvatarGroup } from '../components/avatar-group';
@@ -140,6 +148,10 @@ export type {
   TableSelectionColumnProps,
   TableSort,
 } from '../components/table';
+export { Stepper } from '../components/stepper';
+export type { StepperProps } from '../components/stepper';
+export { Switch } from '../components/switch';
+export type { SwitchProps } from '../components/switch';
 export { SegmentedControl } from '../components/segmented-control';
 export type { SegmentedControlItemProps, SegmentedControlRootProps } from '../components/segmented-control';
 export { Separator } from '../components/separator';

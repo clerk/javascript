@@ -2227,6 +2227,7 @@ export const ptBR: LocalizationResource = {
     ticket_invalid_code: undefined,
     too_many_requests: undefined,
     too_many_unverified_identifications: undefined,
+    verification_failed: undefined,
     web3_missing_identifier:
       'Uma extensão de carteira Web3 não pode ser encontrada. Por favor, instale uma para continuar.',
     web3_signature_request_rejected: 'Você rejeitou a solicitação de assinatura. Tente novamente para continuar.',

@@ -18,7 +18,6 @@ export interface AuthProtectCheckMessages {
 interface AuthProtectCheckProps {
   messages: AuthProtectCheckMessages;
   challenge: boolean;
-  logo?: { src: string; alt: string };
   globalErrorMessage?: string;
   isPending: boolean;
   containerRef?: Ref<HTMLDivElement>;
@@ -28,7 +27,6 @@ interface AuthProtectCheckProps {
 export function AuthProtectCheck({
   messages,
   challenge,
-  logo,
   globalErrorMessage,
   isPending,
   containerRef,
@@ -36,19 +34,11 @@ export function AuthProtectCheck({
 }: AuthProtectCheckProps) {
   const retryRef = useFlowAutoFocus<HTMLButtonElement>();
   const spinning = useSpinDelay(isPending ? true : null, { delay: 300 });
+  const showSpinner = spinning && !globalErrorMessage && !challenge;
 
   return (
     <>
       <Card.Header>
-        {logo ? (
-          <Card.Media>
-            <img
-              src={logo.src}
-              alt={logo.alt}
-              {...stylex.props(styles.logo)}
-            />
-          </Card.Media>
-        ) : null}
         <Card.Title>{messages.title}</Card.Title>
         <Card.Description>{messages.description}</Card.Description>
       </Card.Header>
@@ -58,25 +48,26 @@ export function AuthProtectCheck({
       >
         {globalErrorMessage}
       </Card.Banner>
-      <Card.Content xstyle={styles.protectCheck}>
+      <Card.Content xstyle={[styles.protectCheck, !challenge && !showSpinner && styles.protectCheckIdle]}>
         <div
           ref={containerRef}
           id='clerk-protect-check'
           aria-busy={isPending}
           {...stylex.props(styles.protectCheckContainer, !challenge && styles.protectCheckContainerEmpty)}
         />
-        {spinning && !globalErrorMessage && !challenge ? <Spinner label={messages.loading} /> : null}
-        {globalErrorMessage && onRetry ? (
+        {showSpinner ? <Spinner label={messages.loading} /> : null}
+      </Card.Content>
+      {globalErrorMessage && onRetry ? (
+        <Card.Actions>
           <Button
             ref={retryRef}
             type='button'
-            fullWidth
             onClick={onRetry}
           >
             {messages.retry}
           </Button>
-        ) : null}
-      </Card.Content>
+        </Card.Actions>
+      ) : null}
     </>
   );
 }

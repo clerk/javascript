@@ -8,6 +8,7 @@ import { ExclamationCircle } from '../../icons/glyphs/exclamation-circle';
 import type { ToastObject } from '../../primitives/toast';
 import { Toast as Primitive } from '../../primitives/toast';
 import { mergeStyleProps, themeProps } from '../../props';
+import { iconAlign } from '../../styles/icon-align.styles';
 import { reset } from '../../styles/reset.styles';
 import { tooltipSurface } from '../../styles/tooltip-surface.styles';
 import { Icon } from '../icon';
@@ -65,7 +66,10 @@ function StackedToast(props: { toast: ToastObject; zIndex: number }) {
         {type ? (
           <span
             aria-hidden='true'
-            {...mergeStyleProps(themeProps('toast-icon', { type }), stylex.props(styles.icon, iconColors[type]))}
+            {...mergeStyleProps(
+              themeProps('toast-icon', { type }),
+              stylex.props(styles.icon, iconAlign.text, iconColors[type]),
+            )}
           >
             <ToastIndicator
               type={type}

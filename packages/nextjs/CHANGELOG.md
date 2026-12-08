@@ -1,5 +1,69 @@
 # Change Log
 
+## 7.12.3
+
+### Patch Changes
+
+- Updated dependencies [[`e069374`](https://github.com/clerk/javascript/commit/e0693740f2df78a75800d56de47e844570fec003), [`a6a6da4`](https://github.com/clerk/javascript/commit/a6a6da41646807814b19582645ec6b038cf14af4), [`2b11cff`](https://github.com/clerk/javascript/commit/2b11cff5cd8706aad173141d0b36b9d0856969d6), [`95415cd`](https://github.com/clerk/javascript/commit/95415cd11cd2cbd04d68c2380206740de394e81e), [`09d748e`](https://github.com/clerk/javascript/commit/09d748e10bb966a0e26179a862ecb08300575513), [`3cd0050`](https://github.com/clerk/javascript/commit/3cd005026513f1c81e19b29e5d852d35310a393a)]:
+  - @clerk/mosaic@0.17.0
+
+## 7.12.2
+
+### Patch Changes
+
+- Updated dependencies [[`bfd85f8`](https://github.com/clerk/javascript/commit/bfd85f8e42d06178f3e1aaafdf1b050cd0f11ca4)]:
+  - @clerk/backend@3.36.2
+
+## 7.12.1
+
+### Patch Changes
+
+- Updated dependencies [[`9111503`](https://github.com/clerk/javascript/commit/9111503d343559b1f2aea9123603897cdb89bb5f)]:
+  - @clerk/backend@3.36.1
+
+## 7.12.0
+
+### Minor Changes
+
+- Export `APIKeys` and its `APIKeysProps` type from `@clerk/nextjs/preview`. `<APIKeys />` lists the active organization's API keys, or the signed-in user's when no organization is active, with search, create and revoke. ([#11116](https://github.com/clerk/javascript/pull/11116)) by [@kylemac](https://github.com/kylemac)
+
+  ```tsx
+  import { APIKeys } from '@clerk/nextjs/preview';
+
+  <APIKeys
+    perPage={20}
+    showDescription
+  />;
+  ```
+
+### Patch Changes
+
+- Updated dependencies [[`f1e5a9b`](https://github.com/clerk/javascript/commit/f1e5a9b9b451cf85ddf6badccfaf99fbd2c51eb8), [`400d00a`](https://github.com/clerk/javascript/commit/400d00ae972082a14fb8bfcdc119ec9f5998a037), [`400d00a`](https://github.com/clerk/javascript/commit/400d00ae972082a14fb8bfcdc119ec9f5998a037), [`b149473`](https://github.com/clerk/javascript/commit/b14947383b8cb57b26df23694da680530c50b5cd), [`688190c`](https://github.com/clerk/javascript/commit/688190ce55af9d709eff25cfd1fd40ddec2be1b8), [`400d00a`](https://github.com/clerk/javascript/commit/400d00ae972082a14fb8bfcdc119ec9f5998a037), [`400d00a`](https://github.com/clerk/javascript/commit/400d00ae972082a14fb8bfcdc119ec9f5998a037), [`529d99e`](https://github.com/clerk/javascript/commit/529d99e02219679236524b8e22b44e066608b757)]:
+  - @clerk/mosaic@0.16.0
+
+## 7.11.0
+
+### Minor Changes
+
+- Add the `@clerk/nextjs/preview` entry point for trying out Clerk's new UI components. If you try them out, make sure to pin your version as these components can have breaking changes in any release, including patch releases. ([#11080](https://github.com/clerk/javascript/pull/11080)) by [@Ephem](https://github.com/Ephem)
+
+### Patch Changes
+
+- Updated dependencies [[`ac220ee`](https://github.com/clerk/javascript/commit/ac220ee68c36180a2811b0a199b2faeac69c7c4b), [`a070563`](https://github.com/clerk/javascript/commit/a07056322f4f30c5140d94d7cd4405039e3048bf), [`067e582`](https://github.com/clerk/javascript/commit/067e5823c43f4c1ebae0a297a472c7ca2273a136), [`274506f`](https://github.com/clerk/javascript/commit/274506f007adb6bd29fe4ee0382089972679f410), [`47e5807`](https://github.com/clerk/javascript/commit/47e58071f639b71174e8efc572242381cc24232b), [`8a46d28`](https://github.com/clerk/javascript/commit/8a46d28cfccd1fbe39ee6a03cbc41eae22b14012), [`5d0d2e5`](https://github.com/clerk/javascript/commit/5d0d2e5ee952c70cfcdc85f9d397e5e5064419c9), [`8a46d28`](https://github.com/clerk/javascript/commit/8a46d28cfccd1fbe39ee6a03cbc41eae22b14012), [`a80a38d`](https://github.com/clerk/javascript/commit/a80a38db5bfbdb56f700cf4b4e22a77ce4f4bba3)]:
+  - @clerk/shared@4.53.0
+  - @clerk/backend@3.36.0
+  - @clerk/mosaic@0.15.0
+  - @clerk/react@6.20.1
+
+## 7.10.13
+
+### Patch Changes
+
+- Updated dependencies [[`f54c266`](https://github.com/clerk/javascript/commit/f54c26600af2566bb580ac1a3f14b4785e2d5bfc)]:
+  - @clerk/react@6.20.0
+  - @clerk/shared@4.52.0
+  - @clerk/backend@3.35.1
+
 ## 7.10.12
 
 ### Patch Changes

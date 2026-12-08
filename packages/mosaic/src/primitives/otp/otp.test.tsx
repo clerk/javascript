@@ -370,6 +370,68 @@ describe('Otp', () => {
       await user.keyboard('2');
       expect(onComplete).toHaveBeenCalledExactlyOnceWith('12');
     });
+
+    it('does not fire when one character of a full code is replaced', async () => {
+      const user = userEvent.setup();
+      const onComplete = vi.fn();
+      render(
+        <Harness
+          length={4}
+          defaultValue='1234'
+          onComplete={onComplete}
+        />,
+      );
+
+      await user.click(inputs()[1]);
+      await user.keyboard('9');
+
+      expect(inputs()[1]).toHaveValue('9');
+      expect(onComplete).not.toHaveBeenCalled();
+    });
+
+    it.each(['5678', '1234'])('fires again when %s is pasted over a full code', async pasted => {
+      const user = userEvent.setup();
+      const onComplete = vi.fn();
+      render(
+        <Harness
+          length={4}
+          defaultValue='1234'
+          onComplete={onComplete}
+        />,
+      );
+
+      await user.click(inputs()[0]);
+      await user.paste(pasted);
+
+      expect(onComplete).toHaveBeenCalledExactlyOnceWith(pasted);
+    });
+
+    it('does not fire when a controlled value is filled from outside', async () => {
+      const user = userEvent.setup();
+      const onComplete = vi.fn();
+      function Controlled() {
+        const [value, setValue] = useState('');
+        return (
+          <>
+            <button onClick={() => setValue('1234')}>Fill</button>
+            <Otp.Root
+              length={4}
+              value={value}
+              onValueChange={setValue}
+              onComplete={onComplete}
+            >
+              <Slots />
+            </Otp.Root>
+          </>
+        );
+      }
+      render(<Controlled />);
+
+      await user.click(screen.getByRole('button', { name: 'Fill' }));
+
+      expect(inputs()[3]).toHaveValue('4');
+      expect(onComplete).not.toHaveBeenCalled();
+    });
   });
 
   describe('controlled', () => {

@@ -1,5 +1,127 @@
 # @clerk/mosaic
 
+## 0.17.0
+
+### Minor Changes
+
+- The verification code field shakes once when a code is rejected, the same shake as a repeated toast, and one focus ring glides between the boxes as you type. While a code is being checked, the boxes dim only if the check takes longer than a moment, so a quick check no longer flashes. A clicked digit no longer shows the browser's selection highlight. Both motions are skipped under reduced motion. Style the ring through `.cl-otp-ring`, and set `--cl-otp-ring-duration` to change how long it glides, or `0s` to turn the glide off. On right-to-left pages the code stays left to right, so the first character is in the leftmost box and `ArrowRight` moves forward. ([#11119](https://github.com/clerk/javascript/pull/11119)) by [@prestonwebdev](https://github.com/prestonwebdev)
+
+  `Otp.Root`'s `onComplete` now fires only when the user's typing or pasting fills the code, or when a full code is pasted again so a rejected code can be retried. Setting a controlled `value` to a full code no longer calls it.
+
+### Patch Changes
+
+- Clicking a `Field.Label` no longer selects its text. ([#11166](https://github.com/clerk/javascript/pull/11166)) by [@alexcarpenter](https://github.com/alexcarpenter)
+
+- `Toast` icons and the `Waitlist` redirect spinner now align with the first line of wrapping text. `Field.Label` inherits its text size from `Field.Root`. ([#11167](https://github.com/clerk/javascript/pull/11167)) by [@alexcarpenter](https://github.com/alexcarpenter)
+
+- Fix hovering the gap between Select, Menu and Combobox items when the host app sets `pointer-events: none` on `::before` and `::after`. The pointer now moves straight to the next item instead of dropping the highlight. ([#11187](https://github.com/clerk/javascript/pull/11187)) by [@alexcarpenter](https://github.com/alexcarpenter)
+
+- A `Table` empty state now stays centered in the visible area when the table is wider than its container and scrolls sideways, as the API keys table does on a phone. ([#11182](https://github.com/clerk/javascript/pull/11182)) by [@austincalvelage](https://github.com/austincalvelage)
+
+- A field message, popover or other animated element that closes and reopens right away now stays visible. Before, editing a rejected verification code could leave the boxes red with the error message invisible underneath. ([#11130](https://github.com/clerk/javascript/pull/11130)) by [@prestonwebdev](https://github.com/prestonwebdev)
+
+## 0.16.0
+
+### Minor Changes
+
+- **Breaking:** Move `align` from `Field.Description` to `Field.Root`. The label, description, feedback messages (error, hint, success) and the boxes of an `Otp` inside the field all follow it, so an error under a centered code now centers too. The sign-in and sign-up code steps now center their error under the code. Values and default (`'start'`) are unchanged. `data-align` moves from `.cl-field-description` to `.cl-field-root`, and the `FieldDescriptionAlign` type is now `FieldAlign`. ([#11122](https://github.com/clerk/javascript/pull/11122)) by [@alexcarpenter](https://github.com/alexcarpenter)
+
+  | Before                               | After                         |
+  | ------------------------------------ | ----------------------------- |
+  | `<Field.Description align='center'>` | `<Field.Root align='center'>` |
+  | `.cl-field-description[data-align]`  | `.cl-field-root[data-align]`  |
+  | `FieldDescriptionAlign`              | `FieldAlign`                  |
+
+  Find usages with `git grep -nE "Field.Description[^>]*align|FieldDescriptionAlign|field-description\[data-align"`.
+
+- `SignIn` and `SignUp`, which aren't exported yet, now use the shared card layout: buttons in `Card.Actions`, sign-in, sign-up and help prompts in `Card.Footer`, step warnings in `Card.Banner`, a relaxed card, and one application logo above every step that stays in place while the steps change. Steps with two buttons stack them, the start step's passkey action is a provider button, and monochrome provider logos such as GitHub's take the button's text color, so they show in dark themes. ([#11096](https://github.com/clerk/javascript/pull/11096)) by [@austincalvelage](https://github.com/austincalvelage)
+
+- **Breaking:** `Card.Footer` changes two defaults. `Text` inside it is now `foreground-secondary` as well as `xs`, and a `Button` with `variant='link'` no longer takes `fullWidth` from a surrounding default, such as `Card.Footer` or `Card.Actions`. A footer prompt like "Already have an account? Sign in" no longer needs `color` or `fullWidth={false}`. ([#11096](https://github.com/clerk/javascript/pull/11096)) by [@austincalvelage](https://github.com/austincalvelage)
+
+  | Before                                                                   | After                                                   |
+  | ------------------------------------------------------------------------ | ------------------------------------------------------- |
+  | `Text` in `Card.Footer` is `foreground`                                  | `foreground-secondary`; pass `color` to override        |
+  | `Button variant='link'` in `Card.Footer` or `Card.Actions` fills the row | Inline at its own width; pass `fullWidth` to stretch it |
+
+  Find usages with `git grep -n -e "Card.Footer" -e "Card.Actions"`.
+
+- A `Checkbox` placed inside `Menu.CheckboxItemIndicator` now follows its menu item: it takes the item's checked and disabled state and a matching size, and never takes focus or a click, so the row stays the only control. ([#11115](https://github.com/clerk/javascript/pull/11115)) by [@alexcarpenter](https://github.com/alexcarpenter)
+
+  ```tsx
+  <Menu.CheckboxItemIndicator>
+    <Checkbox />
+  </Menu.CheckboxItemIndicator>
+  ```
+
+  A `Radio.Item` placed inside `Menu.RadioItemIndicator` follows its item the same way.
+
+  ```tsx
+  <Menu.RadioItemIndicator>
+    <Radio.Item />
+  </Menu.RadioItemIndicator>
+  ```
+
+  Content passed as `children` to `Menu.CheckboxItemIndicator` or `Menu.RadioItemIndicator` now stays visible while the item is unchecked; only the default check hides. A `render` function on either indicator now receives the item's `checked` and `disabled` state as its second argument.
+
+  `Checkbox` now keeps its tick color when placed inside a component that tints icons, such as a menu item or a button.
+
+- `Card.Actions` in a `density='relaxed'` card now stacks its buttons in a `column` by default. Pass `layout='row'` to keep them side by side. ([#11096](https://github.com/clerk/javascript/pull/11096)) by [@austincalvelage](https://github.com/austincalvelage)
+
+- `TaskSetupMFA` and `TaskChooseOrganization` now show the application's logo at the top of the card, linked to the home URL when there is one, and render in a relaxed card with a centered header, matching sign-in and sign-up. The logo stays in place while the task moves between steps. Style it with `.cl-application-logo` and `.cl-application-logo-link`. ([#11096](https://github.com/clerk/javascript/pull/11096)) by [@austincalvelage](https://github.com/austincalvelage)
+
+- Export `APIKeys` and its `APIKeysProps` type from `@clerk/nextjs/preview`. `<APIKeys />` lists the active organization's API keys, or the signed-in user's when no organization is active, with search, create and revoke. ([#11116](https://github.com/clerk/javascript/pull/11116)) by [@kylemac](https://github.com/kylemac)
+
+  ```tsx
+  import { APIKeys } from '@clerk/nextjs/preview';
+
+  <APIKeys
+    perPage={20}
+    showDescription
+  />;
+  ```
+
+### Patch Changes
+
+- Make `Combobox`, `PhoneInput`, `Select` and `Menu` items look and line up the same. Every item now uses a 20px media column with an 8px gap before the text, normal font weight, the same hover and active background, and primary text color. Combobox and phone input country items move their text right to match, and Combobox and Select items lose their medium font weight. The flag in the `PhoneInput` country trigger moves 2px right to stay lined up with the flags in its list. Menu items without media now start their text at the same edge as Select and Combobox items. ([#11117](https://github.com/clerk/javascript/pull/11117)) by [@alexcarpenter](https://github.com/alexcarpenter)
+
+## 0.15.0
+
+### Minor Changes
+
+- **Breaking:** The root `@clerk/mosaic` entry no longer exports the feature components or `MosaicProvider`. Import them from `@clerk/nextjs/preview` instead, where `MosaicProvider` is now called `UIProvider`. Design-components exported from `@clerk/mosaic/components/*` and `@clerk/mosaic/primitives/*` stay as is and `PortalProvider` is now both exported from the `@clerk/mosaic` root and re-exported through `@clerk/nextjs/preview`. ([#11080](https://github.com/clerk/javascript/pull/11080)) by [@Ephem](https://github.com/Ephem)
+
+  | Before                                               | After                                                         |
+  | ---------------------------------------------------- | ------------------------------------------------------------- |
+  | `import { UserButton } from '@clerk/mosaic'`         | `import { UserButton } from '@clerk/nextjs/preview'`          |
+  | `import { MosaicProvider } from '@clerk/mosaic'`     | `import { UIProvider } from '@clerk/nextjs/preview'`          |
+  | `import type { MosaicProfile } from '@clerk/mosaic'` | `import type { ProfileOptions } from '@clerk/nextjs/preview'` |
+
+  The same applies to `OAuthConsent`, `OrganizationProfile`, `OrganizationSwitcher`, `Profile`, `Switcher`, `UserAvatar`, `UserProfile`, their props types, and the `RouterAdapter`, `RoutingOptions`, `RoutingMode` and `ModalRoutingMode` types.
+
+  Import the stylesheet from `@clerk/nextjs/preview/styles.css` instead of `@clerk/mosaic/styles.css` when using these components.
+
+  Find usages with `git grep -n "from '@clerk/mosaic'"`.
+
+### Patch Changes
+
+- Stop installing `@wallet-standard/core` and its dependencies alongside `@clerk/mosaic`. The wallet discovery code the Web3 wallets section uses now ships inside the package and still loads only when that section renders. ([#11080](https://github.com/clerk/javascript/pull/11080)) by [@Ephem](https://github.com/Ephem)
+
+- Fix `Switch`, `Stepper`, and `ActionBar` rendering unstyled when using `@clerk/mosaic/styles.css`. Their styles were missing from the stylesheet. ([#11097](https://github.com/clerk/javascript/pull/11097)) by [@alexcarpenter](https://github.com/alexcarpenter)
+
+- Updated dependencies [[`ac220ee`](https://github.com/clerk/javascript/commit/ac220ee68c36180a2811b0a199b2faeac69c7c4b), [`47e5807`](https://github.com/clerk/javascript/commit/47e58071f639b71174e8efc572242381cc24232b)]:
+  - @clerk/shared@4.53.0
+
+## 0.14.1
+
+### Patch Changes
+
+- Show the Deny button in `OAuthConsent` in the neutral color, matching other secondary outline buttons. ([#11089](https://github.com/clerk/javascript/pull/11089)) by [@alexcarpenter](https://github.com/alexcarpenter)
+
+- Remove the extra space above the header and above the Clerk branding in the `UserButton`, `OrganizationSwitcher` and `Switcher` popups. ([#11087](https://github.com/clerk/javascript/pull/11087)) by [@alexcarpenter](https://github.com/alexcarpenter)
+
+- Updated dependencies [[`f54c266`](https://github.com/clerk/javascript/commit/f54c26600af2566bb580ac1a3f14b4785e2d5bfc)]:
+  - @clerk/shared@4.52.0
+
 ## 0.14.0
 
 ### Minor Changes

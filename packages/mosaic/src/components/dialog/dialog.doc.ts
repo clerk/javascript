@@ -24,10 +24,6 @@ export default {
       text: "Use `role='alertdialog'` for a question the user must answer. It never closes on an outside press.",
     },
     { do: true, text: 'Pass `shouldCloseOnInteractOutside={false}` when an accidental press would throw work away.' },
-    {
-      do: false,
-      text: 'Build a confirm dialog by hand. Use `useConfirmController` with `Confirmation` or `Destructive`.',
-    },
   ],
   parts: {
     'Dialog.Root': {
@@ -105,7 +101,7 @@ export default {
 `,
     },
   ],
-  related: ['Card', 'useConfirmController', 'Drawer'],
+  related: ['Card', 'Drawer'],
   exports: {
     'Dialog.createDialogHandle': {
       description: 'Creates a handle that connects a `Dialog.Root` to triggers rendered outside it.',

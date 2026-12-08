@@ -24,7 +24,7 @@ export default {
     { do: true, text: 'Pass `name` to submit the code from a plain `<form>`.' },
     {
       do: false,
-      text: 'Use it directly in a feature. Use the styled `Otp` in `src/components/otp/`, or `VerificationCode` in `src/blocks/verification/` for a code step.',
+      text: 'Use the primitive where the styled `Otp` fits. Use `Otp` instead.',
     },
     { do: false, text: 'Pass `id` or `aria-label` to the first `Otp.Input`. It takes both from the root.' },
   ],
@@ -37,7 +37,10 @@ export default {
         value: { type: 'string', doc: 'The code, when controlled.' },
         defaultValue: { type: 'string', doc: 'The code on mount, when uncontrolled.', default: "''" },
         onValueChange: { type: '(value: string) => void', doc: 'Called with the full value on every change.' },
-        onComplete: { type: '(value: string) => void', doc: 'Called once when the last slot fills.' },
+        onComplete: {
+          type: '(value: string) => void',
+          doc: 'Called when typing or pasting fills every slot, or a full code is pasted again.',
+        },
         pattern: {
           type: 'OtpPattern',
           doc: 'The allowed characters. Others and whitespace are stripped.',
@@ -83,7 +86,7 @@ function Slots() {
 `,
     },
   ],
-  related: ['VerificationCode'],
+  related: ['Otp'],
   exports: {
     'Otp.useOtp': { description: 'Returns the value and the slot list inside an `Otp.Root`.' },
   },

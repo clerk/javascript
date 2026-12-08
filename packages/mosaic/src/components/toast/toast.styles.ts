@@ -106,7 +106,7 @@ export const styles = stylex.create({
 
   item: {
     gap: space['2'],
-    alignItems: 'center',
+    alignItems: 'flex-start',
     display: 'flex',
     opacity: {
       default: 1,
@@ -137,13 +137,14 @@ export const styles = stylex.create({
   },
 
   icon: {
+    '--_cl-icon-size': space['6'],
     borderRadius: radiusVars['--cl-radius-full'],
     alignItems: 'center',
     display: 'inline-flex',
     flexShrink: 0,
     justifyContent: 'center',
-    height: space['6'],
-    width: space['6'],
+    height: 'var(--_cl-icon-size)',
+    width: 'var(--_cl-icon-size)',
   },
 
   anchoredPositioner: {

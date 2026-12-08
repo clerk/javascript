@@ -1,5 +1,52 @@
 # @clerk/astro
 
+## 4.1.40
+
+### Patch Changes
+
+- Fix `<AuthenticateWithRedirectCallback />` throwing `ReferenceError: Astro is not defined` when rendered with Astro 7. ([#11188](https://github.com/clerk/javascript/pull/11188)) by [@wobsoriano](https://github.com/wobsoriano)
+
+- Fix several configuration options that were ignored or misread. ([#11186](https://github.com/clerk/javascript/pull/11186)) by [@wobsoriano](https://github.com/wobsoriano)
+  - Passing `telemetry: false` to the `clerk()` integration now disables telemetry in the browser.
+  - `PUBLIC_CLERK_IS_SATELLITE=false` is no longer treated as a satellite application in the browser.
+  - `CLERK_JWT_KEY` is now used by `clerkMiddleware()` for networkless session token verification. If your environment already sets `CLERK_JWT_KEY`, make sure it matches your instance's current JWKS public key, because a stale value now fails session verification.
+  - `<Show>` now honors `treatPendingAsSignedOut` on server-rendered pages.
+  - On the Cloudflare adapter with Astro 5, variables missing from the runtime environment now fall back to build-time values.
+
+- Reduce the per-request overhead of `clerkMiddleware()`. Each internal configuration lookup now reads only the environment variable it needs instead of every Clerk variable. ([#11186](https://github.com/clerk/javascript/pull/11186)) by [@wobsoriano](https://github.com/wobsoriano)
+
+- Update how `clerkMiddleware()` sets cache options on responses when an Astro cache provider is configured. ([#11185](https://github.com/clerk/javascript/pull/11185)) by [@wobsoriano](https://github.com/wobsoriano)
+
+## 4.1.39
+
+### Patch Changes
+
+- Updated dependencies [[`bfd85f8`](https://github.com/clerk/javascript/commit/bfd85f8e42d06178f3e1aaafdf1b050cd0f11ca4)]:
+  - @clerk/backend@3.36.2
+
+## 4.1.38
+
+### Patch Changes
+
+- Updated dependencies [[`9111503`](https://github.com/clerk/javascript/commit/9111503d343559b1f2aea9123603897cdb89bb5f)]:
+  - @clerk/backend@3.36.1
+
+## 4.1.37
+
+### Patch Changes
+
+- Updated dependencies [[`ac220ee`](https://github.com/clerk/javascript/commit/ac220ee68c36180a2811b0a199b2faeac69c7c4b), [`a070563`](https://github.com/clerk/javascript/commit/a07056322f4f30c5140d94d7cd4405039e3048bf), [`067e582`](https://github.com/clerk/javascript/commit/067e5823c43f4c1ebae0a297a472c7ca2273a136), [`274506f`](https://github.com/clerk/javascript/commit/274506f007adb6bd29fe4ee0382089972679f410), [`47e5807`](https://github.com/clerk/javascript/commit/47e58071f639b71174e8efc572242381cc24232b)]:
+  - @clerk/shared@4.53.0
+  - @clerk/backend@3.36.0
+
+## 4.1.36
+
+### Patch Changes
+
+- Updated dependencies [[`f54c266`](https://github.com/clerk/javascript/commit/f54c26600af2566bb580ac1a3f14b4785e2d5bfc)]:
+  - @clerk/shared@4.52.0
+  - @clerk/backend@3.35.1
+
 ## 4.1.35
 
 ### Patch Changes

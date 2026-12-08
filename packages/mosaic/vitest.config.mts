@@ -9,9 +9,10 @@ import { mosaicLightningCssTargets } from './stylex-lightningcss.config.mjs';
 
 const mosaicPath = resolve(import.meta.dirname, 'src');
 
-function createStylexPlugin() {
+function createStylexPlugin({ runtimeInjection = false } = {}) {
   return stylex({
     dev: true,
+    runtimeInjection,
     unstable_moduleResolution: { type: 'commonJS', rootDir: mosaicPath },
     lightningcssOptions: { targets: mosaicLightningCssTargets },
   });
@@ -81,7 +82,7 @@ export default defineConfig({
       },
       {
         extends: true,
-        plugins: [createStylexPlugin()],
+        plugins: [createStylexPlugin({ runtimeInjection: true })],
         publicDir: 'test/public',
         server: {
           warmup: {
@@ -89,7 +90,7 @@ export default defineConfig({
           },
         },
         optimizeDeps: {
-          include: browserDependencies,
+          include: [...browserDependencies, '@stylexjs/stylex/lib/stylex-inject'],
         },
         test: {
           name: 'feature',
@@ -154,7 +155,8 @@ export default defineConfig({
       },
       {
         extends: true,
-        plugins: [createStylexPlugin()],
+        plugins: [createStylexPlugin({ runtimeInjection: true })],
+        optimizeDeps: { include: ['@stylexjs/stylex/lib/stylex-inject'] },
         test: {
           name: 'browser',
           include: [browserTests],

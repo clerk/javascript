@@ -28,18 +28,17 @@ export function AuthStartOver({ messages, globalErrorMessage, isPending, onStart
       >
         {globalErrorMessage ?? messages.description}
       </Card.Banner>
-      <Card.Footer>
+      <Card.Actions>
         <SubmitButton
           ref={useFlowAutoFocus<HTMLButtonElement>()}
           type='button'
-          fullWidth
           isPending={isPending}
           pendingLabel={messages.pending}
           onClick={onStartOver}
         >
           {messages.action}
         </SubmitButton>
-      </Card.Footer>
+      </Card.Actions>
     </>
   );
 }

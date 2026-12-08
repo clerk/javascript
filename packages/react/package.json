@@ -1,6 +1,6 @@
 {
   "name": "@clerk/react",
-  "version": "6.19.8",
+  "version": "6.20.1",
   "description": "Clerk React library",
   "keywords": [
     "clerk",

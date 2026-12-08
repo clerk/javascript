@@ -7,13 +7,16 @@ import { useControllableState } from '../../primitives/hooks';
 import type { MosaicStyleProps } from '../../props';
 import { mergeStyleProps, themeProps } from '../../props';
 import { focusOutline } from '../../styles/focus-outline.styles';
+import { iconAlign } from '../../styles/icon-align.styles';
 import { reset } from '../../styles/reset.styles';
 import { visuallyHidden } from '../../styles/visually-hidden.styles';
+import { useContextProps } from '../../utils/context';
 import { FieldProvider, useOptionalFieldContext, useOptionalFieldControlProps } from '../field/field.context';
 import { Item } from '../item';
 import { Text } from '../text';
+import { RadioContext } from './radio.context';
 import { radioInputMarker } from './radio.markers.stylex';
-import { firstLine, indicatorSizes, layouts, sizes, styles } from './radio.styles';
+import { indicatorSizes, layouts, sizes, styles } from './radio.styles';
 
 /** `stack` gives each choice its own row. `grid` fits as many columns of cards as the width allows. */
 export type RadioLayout = 'stack' | 'grid';
@@ -75,8 +78,8 @@ export interface RadioItemProps
   value?: unknown;
 }
 
-const RadioItem = React.forwardRef<HTMLInputElement, RadioItemProps>(function MosaicRadioItem(
-  {
+const RadioItem = React.forwardRef<HTMLInputElement, RadioItemProps>(function MosaicRadioItem(rawProps, ref) {
+  const {
     size = 'md',
     value,
     checked: checkedProp,
@@ -89,9 +92,7 @@ const RadioItem = React.forwardRef<HTMLInputElement, RadioItemProps>(function Mo
     'aria-describedby': ariaDescribedBy,
     xstyle,
     ...rest
-  },
-  ref,
-) {
+  } = useContextProps(rawProps, RadioContext);
   const horizontalField = useOptionalFieldContext()?.orientation === 'horizontal';
   const fieldProps = useOptionalFieldControlProps({
     id,
@@ -108,7 +109,7 @@ const RadioItem = React.forwardRef<HTMLInputElement, RadioItemProps>(function Mo
     <span
       {...mergeStyleProps(
         themeProps('radio', { size, disabled }),
-        stylex.props(reset.base, styles.root, sizes[size], horizontalField && firstLine[size], xstyle),
+        stylex.props(reset.base, styles.root, sizes[size], horizontalField && iconAlign.text, xstyle),
       )}
     >
       <input
