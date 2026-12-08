@@ -66,13 +66,15 @@ import {
 const FAPI_DOMAIN = '12345.prod.lclclerk.com';
 let fapiRun = 0;
 let fapiHost = `clerk.run${fapiRun}.${FAPI_DOMAIN}`;
+let keyPrefix = 'pk_live';
 
 export function switchFapiHost() {
   fapiRun += 1;
   fapiHost = `clerk.run${fapiRun}.${FAPI_DOMAIN}`;
+  keyPrefix = 'pk_live';
 }
 
-export const publishableKey = () => `pk_live_${btoa(`${fapiHost}$`)}`;
+export const publishableKey = () => `${keyPrefix}_${btoa(`${fapiHost}$`)}`;
 
 export const fapiUrl = (path: string) => `https://${fapiHost}${path}`;
 
@@ -362,6 +364,7 @@ export function serveFapi(seed: FakeFapiSeed = {}): FakeFapiState {
     },
   };
   let identifications = 0;
+  keyPrefix = state.environment.display_config.instance_environment_type === 'development' ? 'pk_test' : 'pk_live';
 
   worker.use(
     ...organizationMemberHandlers(state, fapiUrl),

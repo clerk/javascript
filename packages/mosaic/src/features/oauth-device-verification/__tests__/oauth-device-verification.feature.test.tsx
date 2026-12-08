@@ -1,7 +1,7 @@
 import type { OAuthDeviceVerificationInfoJSON } from '@clerk/shared/types';
 import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it, onTestFinished } from 'vitest';
+import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import { userEvent as browserUser } from 'vitest/browser';
 
 import { type FakeFapiSeed, holdRequests, serveFapi } from '../../../__tests__/feature/fake-fapi';
@@ -22,6 +22,7 @@ import { OAuthDeviceVerification } from '../oauth-device-verification';
 const CODE = 'BFWSZBZM';
 const LOOKUP_PATH = '/v1/me/oauth/device/lookup';
 const DECISION_PATH = '/v1/me/oauth/device';
+const SIGNED_OUT_WARNING = '<OAuthDeviceVerification/> cannot render unless a user is signed in.';
 const PIXEL =
   'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=';
 
@@ -537,12 +538,25 @@ describe('OAuthDeviceVerification', () => {
   });
 
   describe('availability', () => {
-    it('renders nothing and asks the Frontend API nothing when signed out', async () => {
+    it('renders nothing, asks the Frontend API nothing and logs nothing when signed out', async () => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
       arriveWithCode();
       const { fapi } = await renderDeviceVerification({ oauthDevice: { requests: [deviceRequest()] } });
 
       await waitFor(() => expect(screen.queryByRole('heading')).toBeNull());
       expect(lookedUp(fapi)).toEqual([]);
+      expect(warn).not.toHaveBeenCalledWith(expect.stringContaining(SIGNED_OUT_WARNING));
+    });
+
+    it('tells the developer why nothing renders when signed out on a development instance', async () => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      await renderDeviceVerification({
+        environment: fapiEnvironment({ display_config: { instance_environment_type: 'development' } }),
+        oauthDevice: { requests: [deviceRequest()] },
+      });
+
+      expect(warn).toHaveBeenCalledWith(expect.stringContaining(SIGNED_OUT_WARNING));
+      expect(screen.queryByRole('heading')).toBeNull();
     });
 
     it('renders the fallback until Clerk loads', async () => {
