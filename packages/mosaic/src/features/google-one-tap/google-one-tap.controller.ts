@@ -23,6 +23,8 @@ interface OneTapContext {
   authenticate: (token: string) => Promise<void>;
 }
 
+const openPrompts = new WeakMap<GoogleIdentity, { close: () => void }>();
+
 const { createMachine, assign, fromPromise } = setup<OneTapContext, never>();
 
 const oneTapMachine = createMachine({
@@ -85,13 +87,23 @@ export function useGoogleOneTapController(
       authenticate,
       prompt: google =>
         new Promise(resolve => {
-          if (!google) {
+          if (!google || openPrompts.has(google)) {
             resolve({ type: 'skipped' });
             return;
           }
+          const settle = (moment: PromptMoment) => {
+            openPrompts.delete(google);
+            resolve(moment);
+          };
+          openPrompts.set(google, {
+            close: () => {
+              google.accounts.id.cancel();
+              settle({ type: 'skipped' });
+            },
+          });
           google.accounts.id.initialize({
             client_id: clientId,
-            callback: ({ credential }) => resolve({ type: 'credential', token: credential }),
+            callback: ({ credential }) => settle({ type: 'credential', token: credential }),
             itp_support: itpSupport,
             cancel_on_tap_outside: cancelOnTapOutside,
             auto_select: false,
@@ -99,7 +111,7 @@ export function useGoogleOneTapController(
           });
           google.accounts.id.prompt(moment => {
             if (moment.getMomentType() === 'skipped') {
-              resolve({ type: 'skipped' });
+              settle({ type: 'skipped' });
             }
           });
         }),
@@ -108,9 +120,9 @@ export function useGoogleOneTapController(
 
   useEffect(
     () => () => {
-      const { value, context } = actor.getSnapshot();
-      if (value === 'prompting') {
-        context.google?.accounts.id.cancel();
+      const { google } = actor.getSnapshot().context;
+      if (google) {
+        openPrompts.get(google)?.close();
       }
     },
     [actor],
