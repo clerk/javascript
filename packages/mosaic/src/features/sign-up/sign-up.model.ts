@@ -16,7 +16,6 @@ import {
   getInitialActiveIdentifier,
   showFormFields,
 } from '@clerk/shared/internal/clerk-js/signUpFormFields';
-import { buildURL } from '@clerk/shared/internal/clerk-js/url';
 import { createWeb3 } from '@clerk/shared/internal/clerk-js/web3';
 import { OAUTH_PROVIDERS } from '@clerk/shared/oauth';
 import { getPreferredPhoneCodeChannelByCountry } from '@clerk/shared/phone';
@@ -26,8 +25,6 @@ import type {
   OAuthStrategy,
   PhoneCodeChannel,
   SignInFutureResource,
-  SignInStatus,
-  SignUpEnterpriseConnectionResource,
   SignUpFutureResource,
   SignUpInitialValues,
   UserSettingsResource,
@@ -47,12 +44,12 @@ import { useMosaicSupportEmail } from '../../hooks/use-mosaic-support-email';
 import { loadSolanaWallets } from '../../hooks/use-solana-wallets';
 import { useErrorText, useLocale, useMessages } from '../../localization';
 import { useReturnUrl } from '../../routing/use-router';
-import { save, SaveError, UNEXPECTED_ERROR } from '../../utils/errors';
+import { save, SaveError } from '../../utils/errors';
 import type { AuthSessionPhase } from '../auth-flow/auth-flow.types';
-import { createReturnRuns } from '../auth-flow/return-run';
 import { passwordError } from '../user-profile/user-profile-password-section/user-profile-password-errors';
 import { passwordFieldFeedback } from '../user-profile/user-profile-password-section/user-profile-password-feedback';
 import type { SignUpArrivalQuery } from './sign-up.arrival';
+import { completedSignIn, signUpAttempt } from './sign-up.attempt.model';
 import { signUpNavigation, signUpUrls } from './sign-up.navigation.model';
 import type { signUpRoutes, SignUpTaskKey } from './sign-up.routes';
 import type { SignUpModelScope } from './sign-up.scope.model';
@@ -251,45 +248,8 @@ const DETAILS_FIELDS = [...signUpFieldOrder, 'legalAccepted'] as const;
 
 const PREFILL_NAMES = ['emailAddress', 'phoneNumber', 'username', 'firstName', 'lastName'] as const;
 
-const ENTERPRISE_CONNECTION_REQUIRED = 'enterprise_connection_id_is_required_with_multiple_connections';
-const EMAIL_LINK_STATUSES: Partial<Record<string, SignUpEmailLinkStatusResult['status']>> = {
-  expired: 'expired',
-  client_mismatch: 'client-mismatch',
-  transferable: 'transferable',
-};
 const OAUTH_PREFIX = /^oauth_(custom_)?/;
-const SHOWN_RETURN_ERRORS: readonly string[] = [
-  ERROR_CODES.NOT_ALLOWED_TO_SIGN_UP,
-  ERROR_CODES.OAUTH_ACCESS_DENIED,
-  ERROR_CODES.NOT_ALLOWED_ACCESS,
-  ERROR_CODES.SAML_USER_ATTRIBUTE_MISSING,
-  ERROR_CODES.OAUTH_EMAIL_DOMAIN_RESERVED_BY_SAML,
-  ERROR_CODES.USER_LOCKED,
-  ERROR_CODES.ENTERPRISE_SSO_USER_ATTRIBUTE_MISSING,
-  ERROR_CODES.ENTERPRISE_SSO_EMAIL_ADDRESS_DOMAIN_MISMATCH,
-  ERROR_CODES.ENTERPRISE_SSO_HOSTED_DOMAIN_MISMATCH,
-  ERROR_CODES.SAML_EMAIL_ADDRESS_DOMAIN_MISMATCH,
-  ERROR_CODES.ORGANIZATION_MEMBERSHIP_QUOTA_EXCEEDED_FOR_SSO,
-  ERROR_CODES.CAPTCHA_INVALID,
-  ERROR_CODES.FRAUD_DEVICE_BLOCKED,
-  ERROR_CODES.FRAUD_ACTION_BLOCKED,
-  ERROR_CODES.SIGNUP_RATE_LIMIT_EXCEEDED,
-  ERROR_CODES.USER_BANNED,
-  ERROR_CODES.USER_DEACTIVATED,
-];
-
 const WALLET_REJECTED = 4001;
-
-const TRANSFER_ROUTES: Partial<Record<SignInStatus, string>> = {
-  needs_first_factor: '/factor-one',
-  needs_second_factor: '/factor-two',
-  needs_new_password: '/reset-password',
-  needs_protect_check: '/protect-check',
-};
-
-function transferRoute(signIn: Pick<SignInFutureResource, 'status' | 'protectCheck'>): string {
-  return signIn.protectCheck ? '/protect-check' : (TRANSFER_ROUTES[signIn.status] ?? '');
-}
 
 function continueProviders<T extends AuthProvider & { id: OAuthStrategy }>(
   signUp: SignUpFutureResource,
@@ -331,9 +291,6 @@ function toViewFields(
   }
   return result;
 }
-
-// A sign-up that remounts during a return joins it instead of sending the transfer or activating the session again.
-const returnRuns = createReturnRuns<SignUpCreateResult | undefined>(result => result?.type === 'signed_in');
 
 function isNotFound(cause: unknown): boolean {
   return isClerkAPIResponseError(cause) && cause.errors[0]?.code === ERROR_CODES.FORM_IDENTIFIER_NOT_FOUND;
@@ -390,8 +347,7 @@ export function useSignUpModel({
   }
 
   const urls = signUpUrls(clerk, router, redirectParams, routeUrl);
-  const { afterSignUp: afterSignUpUrl, afterSignIn: afterSignInUrl, navigateAfter, taskInFlow } = urls;
-  const signInUrl = urls.signIn;
+  const { afterSignUp: afterSignUpUrl, taskInFlow } = urls;
   const callbackUrl = urls.callback;
   const { userSettings, displayConfig } = environment;
   const { attributes } = userSettings;
@@ -512,50 +468,11 @@ export function useSignUpModel({
     }
   };
 
-  const emailLinkResult = (): SignUpEmailLinkResult => {
-    const { status, createdSessionId } = query.emailLink;
-    if (status !== 'verified') {
-      return { type: 'email_link_status', status: EMAIL_LINK_STATUSES[status ?? ''] ?? 'failed' };
-    }
-    if (createdSessionId) {
-      return clerk.client?.sessions.some(({ id }) => id === createdSessionId)
-        ? { type: 'session', sessionId: createdSessionId }
-        : { type: 'email_link_status', status: 'signed-in' };
-    }
-    const returned = next(signUp);
-    return returned.type === 'start' ? { type: 'email_link_status', status: 'signed-in-other-tab' } : returned;
-  };
-
-  const reportReturnError = async (failure: ClerkAPIError): Promise<SignUpCreateResult> => {
-    forgetTicket();
-    await run(() => signUp.reset());
-    const blocked = blockedBy(failure);
-    if (blocked) {
-      return { type: 'blocked', details: blocked };
-    }
-    throw new SaveError({
-      global: SHOWN_RETURN_ERRORS.includes(failure.code)
-        ? { code: failure.code, message: failure.longMessage || failure.message }
-        : UNEXPECTED_ERROR,
-    });
-  };
-
   const legalConsent = legalConsentRequired
     ? { termsUrl: displayConfig.termsUrl || undefined, privacyPolicyUrl: displayConfig.privacyPolicyUrl || undefined }
     : undefined;
   const startLegalConsent = showForm ? legalConsent : undefined;
   const continueLegalConsent = signUp.missingFields.includes('legal_accepted') ? legalConsent : undefined;
-
-  const completedSignIn = async (
-    resource: SignInFutureResource,
-    from: SignUpSignedInResult['from'],
-  ): Promise<SignUpSignedInResult | undefined> => {
-    if (resource.status !== 'complete') {
-      await router.navigate(buildURL({ base: signInUrl(), hashPath: transferRoute(resource) }, { stringify: true }));
-      return undefined;
-    }
-    return { type: 'signed_in', from, session: resource };
-  };
 
   const web3Providers = inTicketSignUp
     ? []
@@ -600,7 +517,7 @@ export function useSignUpModel({
       throw cause;
     });
     if (signedIn) {
-      return completedSignIn(signedIn.__internal_future, 'wallet');
+      return completedSignIn(scope, signedIn.__internal_future, 'wallet');
     }
     const signedUp = await client.signUp.authenticateWithWeb3({
       ...wallet,
@@ -610,22 +527,6 @@ export function useSignUpModel({
     const created = signedUp.__internal_future;
     const step = next(created);
     return step.type === 'complete' ? { type: 'signed_up', signUp: created } : step;
-  };
-
-  const enterpriseConnections = async (): Promise<AuthProvider[]> => {
-    let listed: SignUpEnterpriseConnectionResource[] = [];
-    await save(async () => {
-      listed = (await clerk.client?.signUp.__experimental_getEnterpriseConnections()) ?? [];
-    });
-    return listed.map(({ id, name, logoPublicUrl }) => ({ id, name, iconUrl: logoPublicUrl || '' }));
-  };
-
-  const listEnterpriseConnections = async (): Promise<SignUpEnterpriseConnectionsResult> => {
-    const connections = await enterpriseConnections();
-    if (connections.length === 0) {
-      throw new SaveError({ global: UNEXPECTED_ERROR });
-    }
-    return { type: 'enterprise_connections', connections };
   };
 
   const step = next(signUp);
@@ -654,106 +555,7 @@ export function useSignUpModel({
 
   return {
     status: 'ready',
-    attempt: {
-      id: signUp.id,
-      step,
-      hasReturnError: Boolean(signUp.verifications.externalAccount.error),
-      ticket,
-      redeemTicket: async () => {
-        const { error } = await signUp.ticket({ ticket: ticket ?? '', unsafeMetadata });
-        if (error) {
-          const blocked = blockedBy(error);
-          if (!blocked) {
-            throw error;
-          }
-          return { result: { type: 'blocked', details: blocked }, emailAddress: '' };
-        }
-        return { result: next(signUp), emailAddress: signUp.emailAddress ?? '' };
-      },
-      forgetTicket,
-      startEnterpriseSso: async connectionId => {
-        const result = await signUp.sso({
-          strategy: 'enterprise_sso',
-          enterpriseConnectionId: connectionId,
-          redirectCallbackUrl: callbackUrl('ssoCallback'),
-          redirectUrl: afterSignUpUrl,
-        });
-        const needsConnection =
-          result.error !== null &&
-          isClerkAPIResponseError(result.error) &&
-          result.error.errors[0]?.code === ENTERPRISE_CONNECTION_REQUIRED;
-        if (!connectionId && needsConnection) {
-          const connections = await enterpriseConnections();
-          if (connections.length > 0) {
-            return { type: 'enterprise_connections', connections };
-          }
-        }
-        await save(() => run(() => Promise.resolve(result)));
-        if (!signUp.verifications.externalAccount.externalVerificationRedirectURL) {
-          throw new SaveError({ global: UNEXPECTED_ERROR });
-        }
-        return undefined;
-      },
-      listEnterpriseConnections,
-      completeReturn: () =>
-        returnRuns.join(clerk, async () => {
-          const returned = nextAfterReturn(signUp);
-          if (returned.type === 'protect') {
-            return returned;
-          }
-          if (signUp.isTransferable) {
-            await run(() => signIn.create({ transfer: true }));
-            return completedSignIn(signIn, 'return');
-          }
-          const existingSession = signUp.existingSession?.sessionId;
-          if (existingSession) {
-            return { type: 'signed_in', from: 'return', session: existingSession };
-          }
-          const failure = signUp.verifications.externalAccount.error;
-          if (failure) {
-            return reportReturnError(failure);
-          }
-          if (returned.type === 'start' && session?.currentTask && !taskInFlow(session.currentTask)) {
-            return { type: 'signed_in', from: 'return', session: session.id };
-          }
-          return returned.type === 'enterprise_sso' ? listEnterpriseConnections() : returned;
-        }),
-      // As legacy SignUpStart does. A sign-up that remounts while a return activates a session joins that return.
-      reportReturnError: () =>
-        returnRuns.join(clerk, async () => {
-          const failure = signUp.verifications.externalAccount.error;
-          return failure ? reportReturnError(failure) : undefined;
-        }),
-      emailLinkResult,
-      finalize: async created => {
-        forgetTicket();
-        const navigate = navigateAfter(afterSignUpUrl, { keepsTaskInFlow: true });
-        if (typeof created === 'string') {
-          await clerk.setActive({ session: created, navigate });
-          return;
-        }
-        await run(() => (created ?? signUp).finalize({ navigate }));
-      },
-      // As in legacy: a return opens a task under sign-up and lands after sign-in, and a wallet sends a task to sign-in and lands after sign-up.
-      finalizeSignIn: async ({ from, session }) => {
-        const navigate =
-          from === 'return'
-            ? navigateAfter(afterSignInUrl, { keepsTaskInFlow: true })
-            : navigateAfter(afterSignUpUrl, { keepsTaskInFlow: false });
-        const activate = async () => {
-          if (typeof session === 'string') {
-            await clerk.setActive({ session, navigate });
-            return;
-          }
-          await run(() => session.finalize({ navigate }));
-        };
-        await (from === 'return' ? returnRuns.activate(clerk, activate) : activate());
-      },
-      reset: () => {
-        forgetTicket();
-        return run(() => signUp.reset());
-      },
-    },
+    attempt: signUpAttempt(scope, step),
     session: sessionPhase(),
     instance: {
       isSingleSession: environment.authConfig.singleSessionMode,
