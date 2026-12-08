@@ -47,7 +47,7 @@ export const styles = stylex.create({
   table: {
     '--_cl-table-row-tint': 'transparent',
     '--_cl-table-surface': colorVars['--cl-color-surface'],
-    borderCollapse: 'collapse',
+    borderCollapse: 'separate',
     borderSpacing: 0,
     isolation: 'isolate',
     textAlign: 'start',
@@ -76,9 +76,6 @@ export const styles = stylex.create({
           colorVars['--cl-color-surface-subtle'],
       },
     },
-    borderBlockStartColor: colorVars['--cl-color-border-subtle'],
-    borderBlockStartStyle: 'solid',
-    borderBlockStartWidth: '1px',
     cursor: { default: null, ':where([data-actionable])': 'pointer' },
     position: 'relative',
   },
@@ -117,6 +114,11 @@ export const styles = stylex.create({
     lineHeight: typeScaleVars['--cl-text-sm-leading'],
     position: 'relative',
     verticalAlign: 'middle',
+  },
+  divider: {
+    borderBlockStartColor: colorVars['--cl-color-border-subtle'],
+    borderBlockStartStyle: 'solid',
+    borderBlockStartWidth: '1px',
   },
   selectCell: {
     boxSizing: 'content-box',
