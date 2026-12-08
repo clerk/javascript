@@ -7,7 +7,7 @@ import { type ErrorDescription, fill, useErrorText, useMessages } from '../../lo
 import { setup } from '../../machine/setup';
 import type { DoneInvokeEvent } from '../../machine/types';
 import { useMachine } from '../../machine/use-machine';
-import { downloadBackupCodes, printBackupCodes } from '../../utils/backup-codes';
+import { downloadBackupCodes } from '../../utils/backup-codes';
 import { toLocalizableError } from '../../utils/errors';
 import { CODE_RESEND_SECONDS } from '../../utils/verification';
 import type { SmsEnrollmentResult } from '../user-profile/user-profile-mfa-section/user-profile-mfa-section.types';
@@ -69,7 +69,6 @@ type TaskEvent =
   | { type: 'EDIT_PHONE_ID'; value: string }
   | { type: 'EDIT_PHONE_NUMBER'; value: string }
   | { type: 'EDIT_CODE'; value: string }
-  | { type: 'PRINT_FAILED' }
   | { type: 'TICK' }
   | { type: 'RUN'; key: TaskAction; run: () => Promise<ResolvedFlow> };
 
@@ -205,12 +204,6 @@ const taskSetupMfaMachine = createMachine({
           actions: assign((context, event) => {
             const flow = resolve(context);
             return flow.kind === 'sms' || flow.kind === 'authenticator' ? { flow: { ...flow, code: event.value } } : {};
-          }),
-        },
-        PRINT_FAILED: {
-          actions: assign(context => {
-            const flow = resolve(context);
-            return flow.kind === 'success' ? { flow: { ...flow, error: { code: 'mfa_print_unavailable' } } } : {};
           }),
         },
         RUN: {
@@ -386,15 +379,6 @@ export function useTaskSetupMfaController(model: TaskSetupMfaReadyModel): TaskSe
     });
   };
 
-  const print = () => {
-    if (!success?.codes.length) {
-      return;
-    }
-    if (!printBackupCodes({ codes: success.codes, title: fill(m.printTitle, fileValues) })) {
-      send({ type: 'PRINT_FAILED' });
-    }
-  };
-
   const complete = () => {
     if (!success) {
       return;
@@ -458,7 +442,6 @@ export function useTaskSetupMfaController(model: TaskSetupMfaReadyModel): TaskSe
       copied: success?.copied ?? false,
       onCopy: copy,
       onDownload: download,
-      onPrint: print,
       onContinue: complete,
       pendingAction: pending === 'copy' || pending === 'complete' ? pending : undefined,
       errorMessage: success ? errorMessage : undefined,
