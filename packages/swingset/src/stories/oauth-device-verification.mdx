@@ -1,0 +1,71 @@
+import * as OAuthDeviceVerificationStories from './oauth-device-verification.stories';
+
+# OAuthDeviceVerification
+
+## Example
+
+Any well-formed code finds a pending request.
+
+<Story
+  name='Default'
+  storyModule={OAuthDeviceVerificationStories}
+  composition={[
+    { name: 'Button', href: '/components/button', layer: 'Components' },
+    { name: 'Card', href: '/components/card', layer: 'Components' },
+    { name: 'Field', href: '/components/field', layer: 'Components' },
+    { name: 'Flow', href: '/components/flow', layer: 'Components' },
+    { name: 'OTP', href: '/components/otp', layer: 'Components' },
+    { name: 'Select', href: '/components/select', layer: 'Components' },
+  ]}
+/>
+
+## Usage
+
+OAuthDeviceVerification is exported from `@clerk/nextjs/preview`.
+
+```tsx
+<OAuthDeviceVerification />
+```
+
+| Prop       | Type        | Default | Description                 |
+| ---------- | ----------- | ------- | --------------------------- |
+| `fallback` | `ReactNode` | —       | Rendered while Clerk loads. |
+
+The card renders nothing when nobody is signed in. A `user_code` URL parameter fills in the code and
+looks it up.
+
+## Code entry
+
+A malformed code shows an error without a lookup.
+
+<Story
+  name='InvalidCode'
+  storyModule={OAuthDeviceVerificationStories}
+/>
+
+## Confirmation
+
+The user reviews the application and the scopes it asked for. When the application reads
+organizations, the user picks the organization to grant access for.
+
+<Story
+  name='Confirmation'
+  storyModule={OAuthDeviceVerificationStories}
+/>
+
+## Outcomes
+
+<Story
+  name='Approved'
+  storyModule={OAuthDeviceVerificationStories}
+/>
+
+<Story
+  name='Denied'
+  storyModule={OAuthDeviceVerificationStories}
+/>
+
+<Story
+  name='Expired'
+  storyModule={OAuthDeviceVerificationStories}
+/>
