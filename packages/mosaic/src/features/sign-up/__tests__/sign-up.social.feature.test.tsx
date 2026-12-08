@@ -763,6 +763,25 @@ describe('coming back with an account that already has a user', () => {
     expect(fapi.client.sessions).toHaveLength(1);
   });
 
+  it('lands on the signInForceRedirectUrl the sign-up was given, over the redirect_url in the query', async () => {
+    window.history.replaceState(null, '', `${window.location.pathname}?redirect_url=%2Fdashboard`);
+    const { fapi, first } = await startWithGoogle(
+      { signUp: { oauth: { oauth_google: { existingUser: { emailAddress: EMAIL } } } } },
+      undefined,
+      /Google/,
+      <SignUp
+        {...PATH_ROUTING}
+        signInForceRedirectUrl='/account'
+      />,
+    );
+
+    const { navigate } = await returnFromGoogle(fapi, first);
+
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith(expect.stringContaining('/account')));
+    expect(navigate).not.toHaveBeenCalledWith(expect.stringContaining('/dashboard'));
+    expect(fapi.client.sessions).toHaveLength(1);
+  });
+
   it('signs in instead when sign-up opens again off the sso-callback route before the transfer ran', async () => {
     const { fapi, first } = await startWithGoogle({
       signUp: { oauth: { oauth_google: { existingUser: { emailAddress: EMAIL } } } },
