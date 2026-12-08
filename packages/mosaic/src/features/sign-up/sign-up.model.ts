@@ -65,7 +65,6 @@ import type { SignUpReturnRoute, signUpRoutes, SignUpTaskKey } from './sign-up.r
 import type { SignUpFieldName, SignUpFields, SignUpLegalConsent } from './sign-up.types';
 import type { SignUpArrival } from './sign-up.utils';
 import {
-  completeReturnOnce,
   continueCanSatisfy,
   continueFields,
   missesEitherIdentifier,
@@ -367,6 +366,23 @@ async function run(call: () => Promise<{ error: ClerkError | null }>): Promise<v
   if (error) {
     throw error;
   }
+}
+
+// One return per Clerk instance: a sign-up that remounts while a return is completing joins it instead of
+// sending the transfer again, as clerk-js guards handleRedirectCallback with #redirectCallbackInFlight.
+const returnsInFlight = new WeakMap<object, Promise<SignUpCreateResult | undefined>>();
+
+function completeReturnOnce(
+  clerk: object,
+  complete: () => Promise<SignUpCreateResult | undefined>,
+): Promise<SignUpCreateResult | undefined> {
+  const running = returnsInFlight.get(clerk);
+  if (running) {
+    return running;
+  }
+  const started = complete().finally(() => returnsInFlight.delete(clerk));
+  returnsInFlight.set(clerk, started);
+  return started;
 }
 
 export function useSignUpModel({
