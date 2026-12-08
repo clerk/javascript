@@ -4,7 +4,7 @@ import type { SignUpField, SignUpFutureResource } from '@clerk/shared/types';
 import type { MosaicMessages } from '../../localization';
 import { fill } from '../../localization';
 import { formatPhoneIdentifier } from '../auth-flow/auth-flow.utils';
-import type { SignUpCreateResult, SignUpIdentifier } from './sign-up.model';
+import type { SignUpIdentifier } from './sign-up.model';
 import type { SignUpCode, SignUpDetails, SignUpFieldName, SignUpFields, SignUpLegalConsent } from './sign-up.types';
 
 type Messages = MosaicMessages['signUp'];
@@ -166,19 +166,4 @@ export function continueFields(signUp: SignUpFieldLists, identifier: SignUpIdent
     }
   }
   return fields;
-}
-
-const returnsInFlight = new WeakMap<object, Promise<SignUpCreateResult | undefined>>();
-
-export function completeReturnOnce(
-  clerk: object,
-  complete: () => Promise<SignUpCreateResult | undefined>,
-): Promise<SignUpCreateResult | undefined> {
-  const running = returnsInFlight.get(clerk);
-  if (running) {
-    return running;
-  }
-  const started = complete().finally(() => returnsInFlight.delete(clerk));
-  returnsInFlight.set(clerk, started);
-  return started;
 }
