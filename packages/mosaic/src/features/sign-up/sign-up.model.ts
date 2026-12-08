@@ -23,7 +23,6 @@ import { buildURL } from '@clerk/shared/internal/clerk-js/url';
 import { createWeb3 } from '@clerk/shared/internal/clerk-js/web3';
 import { OAUTH_PROVIDERS } from '@clerk/shared/oauth';
 import { getPreferredPhoneCodeChannelByCountry } from '@clerk/shared/phone';
-import { Poller } from '@clerk/shared/poller';
 import { __internal_useClerkSignal, useClerk, useSession } from '@clerk/shared/react';
 import type {
   ClerkAPIError,
@@ -70,6 +69,7 @@ import {
   signUpFieldOrder,
   stepAfterReturn,
 } from './sign-up.utils';
+import { signUpEmailLink } from './sign-up-email-link/sign-up-email-link.model';
 import { signUpCodeVerification } from './sign-up-verify/sign-up-verify.model';
 
 export interface SignUpDetailsValues {
@@ -530,44 +530,6 @@ export function useSignUpModel({
     }
   };
 
-  const waitForEmailLink = (): SignUpEmailLinkWait => {
-    const resource = clerk.client?.signUp;
-    const { run: poll, stop } = Poller();
-    let cancelled = false;
-    const cancel = () => {
-      cancelled = true;
-      stop();
-    };
-    const outcome = new Promise<SignUpEmailLinkOutcome>((resolve, reject) => {
-      void poll(async () => {
-        if (cancelled) {
-          stop();
-          return;
-        }
-        try {
-          const reloaded = await resource?.reload();
-          const verification = reloaded?.verifications.emailAddress;
-          if (verification?.status === 'expired') {
-            cancel();
-            resolve({ type: 'expired' });
-          } else if (reloaded && verification?.status === 'verified') {
-            cancel();
-            resolve({
-              type: 'verified',
-              result: verification.verifiedFromTheSameClient()
-                ? { type: 'email_link_status', status: 'signed-in-other-tab' }
-                : next(reloaded.__internal_future),
-            });
-          }
-        } catch (cause) {
-          cancel();
-          reject(cause instanceof Error ? cause : new Error(String(cause)));
-        }
-      });
-    });
-    return { outcome, cancel };
-  };
-
   const callbackUrl = (route: SignUpReturnRoute): string => {
     const returnParams = new RedirectUrls(
       {
@@ -1015,13 +977,7 @@ export function useSignUpModel({
     },
     verification: {
       ...signUpCodeVerification(scope, step),
-      emailLink: verifiesEmailByLink
-        ? {
-            target: signUp.emailAddress ?? '',
-            send: () => run(() => signUp.verifications.sendEmailLink({ verificationUrl: callbackUrl('verify') })),
-            wait: waitForEmailLink,
-          }
-        : undefined,
+      emailLink: verifiesEmailByLink ? signUpEmailLink(scope) : undefined,
     },
   };
 }
