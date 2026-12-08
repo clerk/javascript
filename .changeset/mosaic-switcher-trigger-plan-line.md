@@ -2,7 +2,7 @@
 '@clerk/mosaic': minor
 ---
 
-**Breaking:** The full `Switcher` trigger shows the plan as text beneath the name instead of as a badge beside it. With `modePriority='user'` it follows the organization's name, as in `Acme · Pro`. The condensed trigger, `UserButton` and `OrganizationSwitcher` keep the badge.
+**Breaking:** The full `Switcher` trigger has a second line beneath the name, and the plan moves onto it as text instead of sitting beside the name as a badge. Leading with the organization, the line reads the account's name and then the plan, as in `Alice Smith · Pro`. With `modePriority='user'` it reads the organization and then its plan, as in `Acme · Pro`. The condensed trigger, `UserButton` and `OrganizationSwitcher` keep the badge and show no second line.
 
 | Before                                                   | After                                                       |
 | -------------------------------------------------------- | ----------------------------------------------------------- |

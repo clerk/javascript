@@ -30,8 +30,8 @@ type CombinedSwitcherProps = SwitcherBaseProps &
   SwitcherModelOptions & {
     /**
      * How much the labelled trigger carries: `full` badges the active organization with the account at a
-     * larger size and names the plan beneath the name, `condensed` shows the lead's avatar alone with the
-     * plan as a badge beside the name.
+     * larger size and names the account and the plan beneath the name, `condensed` shows the lead's avatar
+     * alone with the plan as a badge beside the name.
      *
      * @default 'full'
      */

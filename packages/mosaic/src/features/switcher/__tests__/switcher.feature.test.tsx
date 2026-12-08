@@ -1406,14 +1406,14 @@ describe('Switcher', () => {
       expect(popup()).toBeNull();
     });
 
-    it('names the active organization alone, badged with the account, and opens as the account', async () => {
+    it('names the active organization over the account, badged with it, and opens as the account', async () => {
       await renderSwitcher();
 
       expect(trigger()).toHaveAccessibleName('Open account menu for Alice Smith');
       expect(trigger()).toHaveAttribute('data-variant', 'full');
-      expect(within(trigger()).getByText('Acme')).toBeInTheDocument();
+      expect(trigger().querySelector('.cl-switcher-trigger-label')).toHaveTextContent(/^Acme$/);
+      expect(trigger().querySelector('.cl-switcher-trigger-description')).toHaveTextContent(/^Alice Smith$/);
       expect(within(trigger()).queryByText('alice')).toBeNull();
-      expect(within(trigger()).queryByText('Alice Smith')).toBeNull();
       expect(trigger().querySelector('.cl-switcher-avatar > [data-shape]')).toHaveAttribute('data-shape', 'square');
       expect(trigger().querySelector('.cl-switcher-avatar-badge > [data-shape]')).toHaveAttribute(
         'data-shape',
@@ -1659,15 +1659,15 @@ describe('Switcher custom trigger badges', () => {
   });
 
   it.each([
-    { seed: signedIn(), plan: 'organization:org_1', name: 'Acme' },
-    { seed: signedIn({ client: fapiClient([personalSession]) }), plan: 'user:user_1', name: 'Alice Smith' },
-  ])('names the plan beneath $name on a full trigger, in place of the badge', async ({ seed, plan, name }) => {
+    { seed: signedIn(), line: /^Alice Smith · organization:org_1$/, name: 'Acme' },
+    { seed: signedIn({ client: fapiClient([personalSession]) }), line: /^user:user_1$/, name: 'Alice Smith' },
+  ])('names the plan beneath $name on a full trigger, in place of the badge', async ({ seed, line, name }) => {
     await renderSwitcher(
       { triggerBadge: ({ kind, id }) => Promise.resolve({ id: 'pro', label: `${kind}:${id}` }) },
       seed,
     );
 
-    await waitFor(() => expect(trigger().querySelector('.cl-switcher-trigger-description')).toHaveTextContent(plan));
+    await waitFor(() => expect(trigger().querySelector('.cl-switcher-trigger-description')).toHaveTextContent(line));
     expect(trigger().querySelector('.cl-switcher-trigger-label')).toHaveTextContent(name);
     expect(trigger().querySelector('.cl-badge')).toBeNull();
   });
@@ -1680,7 +1680,7 @@ describe('Switcher custom trigger badges', () => {
     expect(trigger()).toHaveTextContent('Acme');
     expect(trigger()).not.toHaveTextContent('Pro plan');
     await act(() => badge.resolve({ id: 'pro', label: 'Pro plan' }));
-    await waitFor(() => expect(within(trigger()).getByText('Pro plan')).toBeInTheDocument());
+    await waitFor(() => expect(within(trigger()).getByText(/Pro plan/)).toBeInTheDocument());
     expect(within(trigger()).getByText('Acme')).toBeInTheDocument();
 
     await act(() => clerk.setActive({ organization: 'org_9' }));
@@ -1712,22 +1712,22 @@ describe('Switcher custom trigger badges', () => {
 
     rerender(tree({ triggerBadge: () => Promise.resolve({ id: 'pro', label: 'Pro plan' }) }));
 
-    await waitFor(() => expect(within(trigger()).getByText('Pro plan')).toBeInTheDocument());
+    await waitFor(() => expect(within(trigger()).getByText(/Pro plan/)).toBeInTheDocument());
   });
 
   it('keeps the previous badge until a new callback resolves for the same organization', async () => {
     const { rerender } = await renderSwitcher({
       triggerBadge: () => Promise.resolve({ id: 'pro', label: 'Pro plan' }),
     });
-    await waitFor(() => expect(within(trigger()).getByText('Pro plan')).toBeInTheDocument());
+    await waitFor(() => expect(within(trigger()).getByText(/Pro plan/)).toBeInTheDocument());
 
     const next = deferred<{ id: string; label: string } | null>();
     rerender(tree({ triggerBadge: () => next.promise }));
     await act(() => Promise.resolve());
-    expect(within(trigger()).getByText('Pro plan')).toBeInTheDocument();
+    expect(within(trigger()).getByText(/Pro plan/)).toBeInTheDocument();
 
     await act(() => next.resolve({ id: 'enterprise', label: 'Enterprise plan' }));
-    await waitFor(() => expect(within(trigger()).getByText('Enterprise plan')).toBeInTheDocument());
+    await waitFor(() => expect(within(trigger()).getByText(/Enterprise plan/)).toBeInTheDocument());
     expect(trigger()).not.toHaveTextContent('Pro plan');
   });
 
@@ -1738,7 +1738,7 @@ describe('Switcher custom trigger badges', () => {
       return Promise.resolve({ id: 'enterprise', label: 'Enterprise plan' });
     };
     const { rerender } = await renderSwitcher({ triggerBadge: () => inline() });
-    await waitFor(() => expect(within(trigger()).getByText('Enterprise plan')).toBeInTheDocument());
+    await waitFor(() => expect(within(trigger()).getByText(/Enterprise plan/)).toBeInTheDocument());
 
     let dropped = false;
     const observer = new MutationObserver(() => {
@@ -1749,7 +1749,7 @@ describe('Switcher custom trigger badges', () => {
 
     await open();
     rerender(tree({ triggerBadge: () => inline() }));
-    expect(within(trigger()).getByText('Enterprise plan')).toBeInTheDocument();
+    expect(within(trigger()).getByText(/Enterprise plan/)).toBeInTheDocument();
     await waitFor(() => expect(calls).toHaveBeenCalledTimes(2));
     await act(() => Promise.resolve());
 
@@ -1763,14 +1763,14 @@ describe('Switcher custom trigger badges', () => {
         : Promise.reject(new Error('Plan unavailable')),
     );
     const { clerk, rerender } = await renderSwitcher({ triggerBadge });
-    await waitFor(() => expect(within(trigger()).getByText('Pro plan')).toBeInTheDocument());
+    await waitFor(() => expect(within(trigger()).getByText(/Pro plan/)).toBeInTheDocument());
 
     rerender(tree({ triggerBadge: false }));
     expect(trigger()).not.toHaveTextContent('Pro plan');
     expect(within(trigger()).getByText('Acme')).toBeInTheDocument();
 
     rerender(tree({ triggerBadge }));
-    await waitFor(() => expect(within(trigger()).getByText('Pro plan')).toBeInTheDocument());
+    await waitFor(() => expect(within(trigger()).getByText(/Pro plan/)).toBeInTheDocument());
 
     await act(() => clerk.setActive({ organization: 'org_9' }));
     await waitFor(() => expect(triggerBadge).toHaveBeenCalledWith({ kind: 'organization', id: 'org_9' }));

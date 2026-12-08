@@ -1070,7 +1070,9 @@ export function SwitcherTrigger({
         />
       }
       name={showTriggerLabel ? name : undefined}
-      description={showTriggerLabel && isFull ? joinDetails(organizationBadge?.name, plan) || undefined : undefined}
+      description={
+        showTriggerLabel && isFull ? joinDetails(organizationBadge?.name ?? user?.name, plan) || undefined : undefined
+      }
       badge={isFull ? undefined : plan}
       badgeId={isFull ? undefined : badge?.id}
       shape={shape}
