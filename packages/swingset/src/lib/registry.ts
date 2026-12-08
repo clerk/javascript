@@ -221,6 +221,16 @@ import {
   Overlay as OrganizationProfileOverlay,
 } from '../stories/organization-profile.stories';
 import {
+  ConnectionsTab as OrganizationProfileAccessPanelConnectionsTab,
+  Default as OrganizationProfileAccessPanelDefault,
+  Empty as OrganizationProfileAccessPanelEmpty,
+  Errors as OrganizationProfileAccessPanelErrors,
+  Loading as OrganizationProfileAccessPanelLoading,
+  meta as organizationProfileAccessPanelMeta,
+  Paginated as OrganizationProfileAccessPanelPaginated,
+  ReadOnly as OrganizationProfileAccessPanelReadOnly,
+} from '../stories/organization-profile-access-panel.stories';
+import {
   Default as OrganizationProfileApiKeysPanelDefault,
   Empty as OrganizationProfileApiKeysPanelEmpty,
   meta as organizationProfileApiKeysPanelMeta,
@@ -1504,6 +1514,17 @@ const signInModule: StoryModule = {
   SignUpVerifyEmailLink: SignInSignUpVerifyEmailLink,
   SignUpEmailLinkSignedUp: SignInSignUpEmailLinkSignedUp,
 };
+const organizationProfileAccessPanelModule: StoryModule = {
+  meta: organizationProfileAccessPanelMeta,
+  Default: OrganizationProfileAccessPanelDefault,
+  Paginated: OrganizationProfileAccessPanelPaginated,
+  ConnectionsTab: OrganizationProfileAccessPanelConnectionsTab,
+  ReadOnly: OrganizationProfileAccessPanelReadOnly,
+  Empty: OrganizationProfileAccessPanelEmpty,
+  Loading: OrganizationProfileAccessPanelLoading,
+  Errors: OrganizationProfileAccessPanelErrors,
+};
+
 const organizationProfileApiKeysPanelModule: StoryModule = {
   meta: organizationProfileApiKeysPanelMeta,
   Default: OrganizationProfileApiKeysPanelDefault,
@@ -1561,6 +1582,7 @@ export const registry: StoryModule[] = [
   organizationProfileModule,
   // Organization Profile · Panels
   organizationProfileGeneralPanelModule,
+  organizationProfileAccessPanelModule,
   organizationProfileApiKeysPanelModule,
   organizationProfileMembersPanelModule,
   organizationProfileSecurityPanelModule,

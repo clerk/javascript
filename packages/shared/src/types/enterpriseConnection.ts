@@ -1,5 +1,16 @@
+import type { DirectorySyncProvider } from './directorySync';
 import type { ClerkResourceJSON } from './json';
 import type { ClerkResource } from './resource';
+
+export interface EnterpriseConnectionDirectorySummaryJSON {
+  id: string;
+  name: string;
+  provider: DirectorySyncProvider;
+  enabled: boolean;
+  paused: boolean;
+}
+
+export type EnterpriseConnectionDirectorySummary = EnterpriseConnectionDirectorySummaryJSON;
 
 export interface EnterpriseConnectionJSON extends ClerkResourceJSON {
   object: 'enterprise_connection';
@@ -15,6 +26,7 @@ export interface EnterpriseConnectionJSON extends ClerkResourceJSON {
   custom_attributes?: unknown[];
   oauth_config?: EnterpriseOAuthConfigJSON | null;
   saml_connection?: EnterpriseSamlConnectionNestedJSON | null;
+  directory?: EnterpriseConnectionDirectorySummaryJSON | null;
   created_at: number;
   updated_at: number;
 }
@@ -48,6 +60,7 @@ export interface EnterpriseConnectionResource extends ClerkResource {
   oauthConfig: EnterpriseOAuthConfigResource | null;
   /** The SAML configuration, present when the enterprise connection uses SAML, otherwise `null`. */
   samlConnection: EnterpriseSamlConnectionNestedResource | null;
+  directory: EnterpriseConnectionDirectorySummary | null;
   /** The date when the connection was created. */
   createdAt: Date | null;
   /** The date when the connection was last updated. */

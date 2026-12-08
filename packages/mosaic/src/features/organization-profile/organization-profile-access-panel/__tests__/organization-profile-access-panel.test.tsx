@@ -1,0 +1,951 @@
+import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { describe, expect, it, vi } from 'vitest';
+
+import { MosaicProvider } from '../../../../mosaic-provider';
+import type { AccessDirectoryConnection, AccessPolicy } from '../organization-profile-access-panel.types';
+import { OrganizationProfileAccessPanelView } from '../organization-profile-access-panel.view';
+
+const defaultPolicy: AccessPolicy = {
+  id: 'policy_default',
+  isDefault: true,
+  domains: [],
+  enrollmentMode: 'invitation_only',
+  status: null,
+  authentication: null,
+  canEdit: false,
+};
+
+describe('OrganizationProfileAccessPanelView', () => {
+  it('renders blended connections, the Add dropdown menu, and row action menus', async () => {
+    const user = userEvent.setup();
+    const onAddPolicy = vi.fn();
+    const onManagePolicy = vi.fn();
+    const onAddSsoConnection = vi.fn();
+    const onManageSsoConnection = vi.fn();
+    const onAddDirectoryConnection = vi.fn();
+    const onManageDirectoryConnection = vi.fn();
+
+    const acmePolicy: AccessPolicy = {
+      id: 'policy_acme',
+      isDefault: false,
+      domains: [{ name: 'acme.com', affiliationVerified: true, ownershipVerified: true }],
+      enrollmentMode: 'sso',
+      status: 'active',
+      authentication: {
+        connections: [{ id: 'ent_okta_1', name: 'Okta Workforce', active: true }],
+        directories: [{ id: 'dir_scim_1', name: 'Engineering directory' }],
+        provisioning: 'directory',
+        connectionRequired: true,
+        fallback: 'blocked',
+      },
+      canEdit: true,
+    };
+
+    const engineeringDirectory: AccessDirectoryConnection = {
+      kind: 'directory',
+      id: 'dir_scim_1',
+      enterpriseConnectionId: 'ent_okta_1',
+      name: 'Engineering directory',
+      provider: 'okta',
+      enabled: true,
+      paused: false,
+      canManage: true,
+    };
+
+    const pausedDirectory: AccessDirectoryConnection = {
+      kind: 'directory',
+      id: 'dir_google_1',
+      enterpriseConnectionId: 'ent_google_1',
+      name: 'Google Workspace directory',
+      provider: 'google',
+      enabled: true,
+      paused: true,
+      canManage: true,
+    };
+
+    render(
+      <MosaicProvider>
+        <OrganizationProfileAccessPanelView
+          data={{
+            activePolicies: {
+              items: [acmePolicy, defaultPolicy],
+              page: 1,
+              pageSize: 10,
+              totalCount: 2,
+            },
+            draftPolicies: {
+              items: [],
+              page: 1,
+              pageSize: 10,
+              totalCount: 0,
+            },
+            connections: {
+              items: [
+                {
+                  kind: 'sso',
+                  id: 'ent_okta_1',
+                  name: 'Okta Workforce',
+                  provider: 'saml_okta',
+                  active: true,
+                  logoPublicUrl: null,
+                  canManage: true,
+                },
+                engineeringDirectory,
+                {
+                  kind: 'sso',
+                  id: 'ent_entra_1',
+                  name: 'Microsoft Entra ID',
+                  provider: 'saml_microsoft',
+                  active: false,
+                  logoPublicUrl: null,
+                  canManage: true,
+                },
+                pausedDirectory,
+              ],
+            },
+            onAddPolicy,
+            onManagePolicy,
+            onAddSsoConnection,
+            onManageSsoConnection,
+            onAddDirectoryConnection,
+            onManageDirectoryConnection,
+          }}
+        />
+      </MosaicProvider>,
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Add policy' }));
+    expect(onAddPolicy).toHaveBeenCalledTimes(1);
+
+    await user.click(screen.getByRole('button', { name: 'Manage acme.com' }));
+    await user.click(screen.getByRole('menuitem', { name: 'Manage' }));
+    expect(onManagePolicy).toHaveBeenCalledWith(acmePolicy);
+
+    await user.click(screen.getByRole('tab', { name: 'Connections' }));
+
+    const connectionsTable = screen.getByRole('table', { name: 'Connections' });
+    expect(within(connectionsTable).getByText('Okta Workforce')).toBeInTheDocument();
+    expect(within(connectionsTable).getByText('Engineering directory')).toBeInTheDocument();
+    expect(within(connectionsTable).getByText('Microsoft Entra ID')).toBeInTheDocument();
+    expect(within(connectionsTable).getByText('Google Workspace directory')).toBeInTheDocument();
+    expect(within(connectionsTable).getAllByText('SSO')).toHaveLength(2);
+    expect(within(connectionsTable).getAllByText('Directory Sync')).toHaveLength(2);
+    expect(within(connectionsTable).getByText('Paused')).toBeInTheDocument();
+    expect(within(connectionsTable).getByText('Inactive')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Manage Okta Workforce' }));
+    await user.click(screen.getByRole('menuitem', { name: 'Manage' }));
+    expect(onManageSsoConnection).toHaveBeenCalledWith('ent_okta_1');
+
+    await user.click(screen.getByRole('button', { name: 'Manage Engineering directory' }));
+    await user.click(screen.getByRole('menuitem', { name: 'Manage' }));
+    expect(onManageDirectoryConnection).toHaveBeenCalledWith(engineeringDirectory);
+
+    await user.click(screen.getByRole('button', { name: 'Add' }));
+    await user.click(screen.getByRole('menuitem', { name: 'Add SSO connection' }));
+    expect(onAddSsoConnection).toHaveBeenCalledTimes(1);
+
+    await user.click(screen.getByRole('button', { name: 'Add' }));
+    await user.click(screen.getByRole('menuitem', { name: 'Add Directory Sync' }));
+    expect(onAddDirectoryConnection).toHaveBeenCalledTimes(1);
+  });
+
+  it('renders empty states and hides Add controls when callbacks are omitted', async () => {
+    const user = userEvent.setup();
+    render(
+      <MosaicProvider>
+        <OrganizationProfileAccessPanelView
+          data={{
+            activePolicies: {
+              items: [defaultPolicy],
+              page: 1,
+              pageSize: 10,
+              totalCount: 1,
+            },
+            draftPolicies: {
+              items: [],
+              page: 1,
+              pageSize: 10,
+              totalCount: 0,
+            },
+            connections: { items: [] },
+          }}
+        />
+      </MosaicProvider>,
+    );
+
+    expect(screen.getByText('Everyone')).toBeInTheDocument();
+    expect(screen.queryByRole('table', { name: 'Inactive' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Add policy' })).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('tab', { name: 'Connections' }));
+    expect(screen.getByText('No connections')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Add' })).not.toBeInTheDocument();
+  });
+
+  it('shows Inactive when a directory is disabled even if paused, and renders a permission empty state when canReadPolicies is false', async () => {
+    const user = userEvent.setup();
+    render(
+      <MosaicProvider>
+        <OrganizationProfileAccessPanelView
+          data={{
+            canReadPolicies: false,
+            activePolicies: {
+              items: [defaultPolicy],
+              page: 1,
+              pageSize: 10,
+              totalCount: 1,
+            },
+            draftPolicies: {
+              items: [],
+              page: 1,
+              pageSize: 10,
+              totalCount: 0,
+            },
+            connections: {
+              items: [
+                {
+                  kind: 'directory',
+                  id: 'dir_disabled_paused',
+                  enterpriseConnectionId: 'ent_okta_1',
+                  name: 'Disabled paused directory',
+                  provider: 'okta',
+                  enabled: false,
+                  paused: true,
+                },
+              ],
+            },
+            onAddPolicy: vi.fn(),
+          }}
+        />
+      </MosaicProvider>,
+    );
+
+    expect(screen.getByText('Access policies unavailable')).toBeInTheDocument();
+    expect(
+      screen.getByText('You do not have permission to view access policies for this organization.'),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Add policy' })).not.toBeInTheDocument();
+    expect(screen.queryByText('Everyone')).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('tab', { name: 'Connections' }));
+    const connectionsTable = screen.getByRole('table', { name: 'Connections' });
+    expect(within(connectionsTable).getByText('Disabled paused directory')).toBeInTheDocument();
+    expect(within(connectionsTable).getByText('Inactive')).toBeInTheDocument();
+    expect(within(connectionsTable).queryByText('Paused')).not.toBeInTheDocument();
+  });
+
+  it('runs the Add SSO connection modal flow including the redesigned test results screen', async () => {
+    const user = userEvent.setup();
+    const onCreate = vi.fn().mockResolvedValue({
+      id: 'ent_new_1',
+      provider: 'saml_okta',
+      name: 'Okta workforce',
+      domains: ['acme.com'],
+      acsUrl: 'https://clerk.example.com/v1/saml/acs/ent_new_1',
+      spEntityId: 'https://clerk.example.com/v1/saml/metadata/ent_new_1',
+    });
+    const onSaveMetadata = vi.fn().mockResolvedValue({
+      id: 'ent_new_1',
+      provider: 'saml_okta',
+      name: 'Okta workforce',
+      domains: ['acme.com'],
+      acsUrl: 'https://clerk.example.com/v1/saml/acs/ent_new_1',
+      spEntityId: 'https://clerk.example.com/v1/saml/metadata/ent_new_1',
+    });
+    const onStartTest = vi.fn().mockResolvedValue('https://clerk.example.com/v1/enterprise_connections/ent_new_1/test');
+    const onGetTestRuns = vi
+      .fn()
+      .mockResolvedValueOnce([
+        {
+          id: 'run_fail',
+          status: 'failed',
+          createdAt: Date.UTC(2026, 2, 16, 17, 4),
+          summary: 'Missing required email attribute',
+          errorMessage: 'The SAML assertion did not include a mail attribute.',
+          firstName: 'Ada',
+          lastName: 'Lovelace',
+        },
+      ])
+      .mockResolvedValueOnce([
+        {
+          id: 'run_pass',
+          status: 'success',
+          createdAt: Date.UTC(2026, 2, 16, 17, 6),
+          summary: 'ada@acme.com',
+          email: 'ada@acme.com',
+          firstName: 'Ada',
+          lastName: 'Lovelace',
+        },
+        {
+          id: 'run_fail',
+          status: 'failed',
+          createdAt: Date.UTC(2026, 2, 16, 17, 4),
+          summary: 'Missing required email attribute',
+          errorMessage: 'The SAML assertion did not include a mail attribute.',
+          firstName: 'Ada',
+          lastName: 'Lovelace',
+        },
+      ]);
+    const onEnable = vi.fn().mockResolvedValue(undefined);
+
+    render(
+      <MosaicProvider>
+        <OrganizationProfileAccessPanelView
+          defaultTab='connections'
+          data={{
+            activePolicies: { items: [defaultPolicy], page: 1, pageSize: 10, totalCount: 1 },
+            draftPolicies: { items: [], page: 1, pageSize: 10, totalCount: 0 },
+            connections: { items: [] },
+            ssoSetup: {
+              eligibleDomains: ['acme.com'],
+              onCreate,
+              onSaveMetadata,
+              onStartTest,
+              onGetTestRuns,
+              onEnable,
+            },
+          }}
+        />
+      </MosaicProvider>,
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Add' }));
+    await user.click(screen.getByRole('menuitem', { name: 'Add SSO connection' }));
+
+    const dialog = screen.getByRole('dialog');
+    expect(within(dialog).getByText('New SSO connection')).toBeInTheDocument();
+    expect(within(dialog).getByText('Select your identity provider')).toBeInTheDocument();
+    expect(within(dialog).getByText('1 of 7')).toBeInTheDocument();
+
+    await user.click(within(dialog).getByRole('button', { name: 'Continue' }));
+    expect(within(dialog).getByText('Connection details')).toBeInTheDocument();
+    expect(within(dialog).getByText('2 of 7')).toBeInTheDocument();
+
+    await user.click(within(dialog).getByRole('button', { name: 'Continue' }));
+    expect(await within(dialog).findByText('Create the SAML app')).toBeInTheDocument();
+    expect(within(dialog).getByText('3 of 7')).toBeInTheDocument();
+    expect(onCreate).toHaveBeenCalledWith({
+      provider: 'saml_okta',
+      name: 'Okta workforce',
+      domain: 'acme.com',
+    });
+
+    await user.click(within(dialog).getByRole('button', { name: 'Continue' }));
+    expect(within(dialog).getByText('Add attribute statements')).toBeInTheDocument();
+    expect(within(dialog).getByText('4 of 7')).toBeInTheDocument();
+
+    await user.click(within(dialog).getByRole('button', { name: 'Continue' }));
+    expect(within(dialog).getByText('Assign users or groups')).toBeInTheDocument();
+    expect(within(dialog).getByText('5 of 7')).toBeInTheDocument();
+
+    await user.click(within(dialog).getByRole('button', { name: 'Continue' }));
+    expect(within(dialog).getByText('Add your Okta application metadata')).toBeInTheDocument();
+    expect(within(dialog).getByText('6 of 7')).toBeInTheDocument();
+
+    await user.type(within(dialog).getByLabelText('Metadata URL'), 'https://idp.acme.com/metadata.xml');
+    await user.click(within(dialog).getByRole('button', { name: 'Continue' }));
+
+    expect(await within(dialog).findByText('Test your connection')).toBeInTheDocument();
+    expect(within(dialog).getByText('7 of 7')).toBeInTheDocument();
+    expect(onSaveMetadata).toHaveBeenCalledTimes(1);
+    expect(onStartTest).toHaveBeenCalledWith('ent_new_1');
+    expect(within(dialog).getByRole('link', { name: 'Open in a new tab' })).toHaveAttribute(
+      'href',
+      'https://clerk.example.com/v1/enterprise_connections/ent_new_1/test',
+    );
+    expect(within(dialog).getByRole('button', { name: 'Continue' })).toBeDisabled();
+
+    await user.click(within(dialog).getByRole('button', { name: 'Refresh results' }));
+    expect(await within(dialog).findByText('The SAML assertion did not include a mail attribute.')).toBeInTheDocument();
+    expect(within(dialog).getByText('How to fix')).toBeInTheDocument();
+    expect(within(dialog).getByText('Null')).toBeInTheDocument();
+    expect(within(dialog).getByText('Not provided')).toBeInTheDocument();
+    expect(within(dialog).getByRole('button', { name: 'Continue' })).toBeDisabled();
+
+    await user.click(within(dialog).getByRole('button', { name: 'Refresh results' }));
+    await screen.findByText('Passed');
+    const dataTable = within(dialog).getByRole('table', { name: 'Data received' });
+    expect(within(dataTable).getByText('ada@acme.com')).toBeInTheDocument();
+    expect(within(dialog).queryByText('How to fix')).not.toBeInTheDocument();
+
+    await user.click(within(dialog).getByRole('button', { name: 'Continue' }));
+    expect(await within(dialog).findByText('SSO connection saved')).toBeInTheDocument();
+    expect(onEnable).toHaveBeenCalledWith('ent_new_1');
+
+    await user.click(within(dialog).getByRole('button', { name: 'Continue' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('runs the Add Directory Sync modal flow with token generation and group role mapping', async () => {
+    const user = userEvent.setup();
+    const onConfigure = vi.fn().mockResolvedValue({
+      id: 'dir_new_1',
+      enterpriseConnectionId: 'ent_okta_1',
+      provider: 'okta',
+      name: 'Okta workforce',
+      endpointUrl: 'https://scim.clerk.example.com/v2/ent_okta_1',
+      apiKey: 'scim_secret_123',
+    });
+    const onTest = vi.fn().mockResolvedValue({
+      id: 'dir_new_1',
+      status: 'success',
+      createdAt: Date.UTC(2026, 2, 16, 17, 10),
+      email: 'ada@acme.com',
+      firstName: 'Ada',
+      lastName: 'Lovelace',
+      groups: [
+        { id: 'grp_leads', name: 'Engineering Leads' },
+        { id: 'grp_eng', name: 'Engineering' },
+        { id: 'grp_fin', name: 'Finance' },
+      ],
+      roleMappings: [
+        { groupId: 'grp_leads', roleKey: 'org:admin' },
+        { groupId: 'grp_eng', roleKey: 'org:member' },
+      ],
+    });
+    const onSave = vi.fn().mockResolvedValue(undefined);
+
+    render(
+      <MosaicProvider>
+        <OrganizationProfileAccessPanelView
+          defaultTab='connections'
+          data={{
+            activePolicies: { items: [defaultPolicy], page: 1, pageSize: 10, totalCount: 1 },
+            draftPolicies: { items: [], page: 1, pageSize: 10, totalCount: 0 },
+            connections: {
+              items: [
+                {
+                  kind: 'sso',
+                  id: 'ent_okta_1',
+                  name: 'Okta Workforce',
+                  provider: 'saml_okta',
+                  active: true,
+                  logoPublicUrl: null,
+                  canManage: true,
+                },
+              ],
+            },
+            directorySetup: {
+              roles: [
+                { key: 'org:admin', name: 'Admin' },
+                { key: 'org:member', name: 'Member' },
+              ],
+              defaultRoleName: 'Member',
+              canManageRoles: true,
+              onConfigure,
+              onRotateToken: vi.fn(),
+              onTest,
+              onSave,
+            },
+          }}
+        />
+      </MosaicProvider>,
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Add' }));
+    await user.click(screen.getByRole('menuitem', { name: 'Add Directory Sync' }));
+
+    const dialog = screen.getByRole('dialog');
+    expect(within(dialog).getByText('New Directory Sync connection')).toBeInTheDocument();
+    expect(within(dialog).getByText('1 of 5')).toBeInTheDocument();
+
+    await user.click(within(dialog).getByRole('button', { name: 'Continue' }));
+    expect(within(dialog).getByText('Configure Directory Sync')).toBeInTheDocument();
+    expect(within(dialog).getByText('2 of 5')).toBeInTheDocument();
+    expect(within(dialog).getByRole('button', { name: 'Continue' })).toBeDisabled();
+
+    await user.click(within(dialog).getByRole('button', { name: 'Generate token' }));
+    expect(await within(dialog).findByDisplayValue('scim_secret_123')).toBeInTheDocument();
+    expect(onConfigure).toHaveBeenCalledTimes(1);
+
+    await user.click(within(dialog).getByRole('button', { name: 'Continue' }));
+    expect(within(dialog).getByText('Verify attribute mapping')).toBeInTheDocument();
+    expect(within(dialog).getByText('3 of 5')).toBeInTheDocument();
+
+    await user.click(within(dialog).getByRole('button', { name: 'Continue' }));
+    expect(within(dialog).getByText('Test your connection')).toBeInTheDocument();
+    expect(within(dialog).getByText('4 of 5')).toBeInTheDocument();
+
+    await user.click(within(dialog).getByRole('button', { name: 'Refresh results' }));
+    expect(await within(dialog).findByText('ada@acme.com')).toBeInTheDocument();
+
+    await user.click(within(dialog).getByRole('button', { name: 'Continue' }));
+    expect(within(dialog).getByText('Role mapping')).toBeInTheDocument();
+    expect(within(dialog).getByText('5 of 5')).toBeInTheDocument();
+
+    const roleTable = within(dialog).getByRole('table', { name: 'Role mapping' });
+    expect(within(roleTable).getByText('Engineering Leads')).toBeInTheDocument();
+    expect(within(roleTable).getByText('Engineering')).toBeInTheDocument();
+    expect(within(roleTable).getByText('Finance')).toBeInTheDocument();
+    expect(within(roleTable).getByText('Everyone else')).toBeInTheDocument();
+
+    const reorderLeads = within(roleTable).getByRole('button', { name: 'Reorder Engineering Leads' });
+    reorderLeads.focus();
+    await user.keyboard('{ArrowDown}');
+
+    await user.click(within(dialog).getByRole('switch', { name: 'Sync roles' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+    expect(await within(dialog).findByText('Directory Sync saved')).toBeInTheDocument();
+    expect(onSave).toHaveBeenCalledWith(
+      'ent_okta_1',
+      expect.objectContaining({
+        syncGroups: true,
+        enterpriseConnectionId: 'ent_okta_1',
+        roleMappings: [
+          { groupId: 'grp_eng', roleKey: 'org:member' },
+          { groupId: 'grp_leads', roleKey: 'org:admin' },
+        ],
+      }),
+    );
+
+    await user.click(within(dialog).getByRole('button', { name: 'Continue' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('opens Manage SSO connection, updates settings, tests, and deletes the connection', async () => {
+    const user = userEvent.setup();
+    const onSave = vi.fn().mockResolvedValue(undefined);
+    const onStartTest = vi
+      .fn()
+      .mockResolvedValue('https://clerk.example.com/v1/enterprise_connections/ent_okta_1/test');
+    const onGetTestRuns = vi.fn().mockResolvedValue([
+      {
+        id: 'run_1',
+        status: 'success',
+        createdAt: Date.UTC(2026, 2, 16, 17, 6),
+        summary: 'ada@acme.com',
+        email: 'ada@acme.com',
+        firstName: 'Ada',
+        lastName: 'Lovelace',
+      },
+    ]);
+    const onDelete = vi.fn().mockResolvedValue(undefined);
+
+    render(
+      <MosaicProvider>
+        <OrganizationProfileAccessPanelView
+          defaultTab='connections'
+          data={{
+            activePolicies: { items: [defaultPolicy], page: 1, pageSize: 10, totalCount: 1 },
+            draftPolicies: { items: [], page: 1, pageSize: 10, totalCount: 0 },
+            connections: {
+              items: [
+                {
+                  kind: 'sso',
+                  id: 'ent_okta_1',
+                  name: 'Okta Workforce',
+                  provider: 'saml_okta',
+                  active: true,
+                  logoPublicUrl: null,
+                  canManage: true,
+                },
+              ],
+            },
+            ssoManage: {
+              connections: [
+                {
+                  id: 'ent_okta_1',
+                  provider: 'saml_okta',
+                  name: 'Okta Workforce',
+                  domains: ['acme.com'],
+                  acsUrl: 'https://clerk.example.com/v1/saml/acs/ent_okta_1',
+                  spEntityId: 'https://clerk.example.com/v1/saml/metadata/ent_okta_1',
+                  active: true,
+                  mode: 'metadata',
+                  metadataUrl: 'https://idp.acme.com/metadata.xml',
+                  signOnUrl: '',
+                  tokenUrl: '',
+                  userInfoUrl: '',
+                  issuer: '',
+                  hasCertificate: true,
+                  clientId: '',
+                },
+              ],
+              onSave,
+              onStartTest,
+              onGetTestRuns,
+              onDelete,
+            },
+          }}
+        />
+      </MosaicProvider>,
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Manage Okta Workforce' }));
+    await user.click(screen.getByRole('menuitem', { name: 'Manage' }));
+
+    expect(screen.getByRole('heading', { name: 'Manage SSO connection' })).toBeInTheDocument();
+    expect(screen.getByDisplayValue('https://clerk.example.com/v1/saml/acs/ent_okta_1')).toBeInTheDocument();
+
+    const nameInput = screen.getByLabelText('Name');
+    await user.clear(nameInput);
+    await user.type(nameInput, 'Okta Engineering');
+    await user.click(screen.getByRole('button', { name: 'Edit' }));
+    expect(screen.getByLabelText('Metadata URL')).toHaveValue('https://idp.acme.com/metadata.xml');
+
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    expect(onSave).toHaveBeenCalledWith(
+      'ent_okta_1',
+      expect.objectContaining({ name: 'Okta Engineering', active: true, includeSettings: true }),
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Test connection' }));
+    expect(await screen.findByRole('link', { name: 'Open in a new tab' })).toHaveAttribute(
+      'href',
+      'https://clerk.example.com/v1/enterprise_connections/ent_okta_1/test',
+    );
+    await user.click(screen.getByRole('button', { name: 'Refresh results' }));
+    await screen.findByText('Passed');
+
+    await user.click(screen.getByRole('button', { name: 'Delete connection' }));
+    const confirmDialog = screen.getByRole('dialog');
+    await user.click(within(confirmDialog).getByRole('button', { name: 'Delete connection' }));
+    expect(onDelete).toHaveBeenCalledWith('ent_okta_1');
+  });
+
+  it('opens Manage Directory Sync, rotates the SCIM token, updates role mappings, and saves', async () => {
+    const user = userEvent.setup();
+    const onRotateToken = vi.fn().mockResolvedValue('scim_rotated_999');
+    const onSave = vi.fn().mockResolvedValue(undefined);
+    const onDelete = vi.fn().mockResolvedValue(undefined);
+
+    render(
+      <MosaicProvider>
+        <OrganizationProfileAccessPanelView
+          defaultTab='connections'
+          data={{
+            activePolicies: { items: [defaultPolicy], page: 1, pageSize: 10, totalCount: 1 },
+            draftPolicies: { items: [], page: 1, pageSize: 10, totalCount: 0 },
+            connections: {
+              items: [
+                {
+                  kind: 'directory',
+                  id: 'dir_scim_1',
+                  enterpriseConnectionId: 'ent_okta_1',
+                  name: 'Engineering directory',
+                  provider: 'okta',
+                  enabled: true,
+                  paused: false,
+                  canManage: true,
+                },
+              ],
+            },
+            directoryManage: {
+              roles: [
+                { key: 'org:admin', name: 'Admin' },
+                { key: 'org:member', name: 'Member' },
+              ],
+              defaultRoleName: 'Member',
+              canManageRoles: true,
+              onLoad: vi.fn().mockResolvedValue({
+                directory: {
+                  id: 'dir_scim_1',
+                  enterpriseConnectionId: 'ent_okta_1',
+                  provider: 'okta',
+                  name: 'Engineering directory',
+                  endpointUrl: 'https://scim.clerk.example.com/v2/ent_okta_1',
+                  apiKey: null,
+                },
+                enabled: true,
+                syncGroups: false,
+                credentialsConfigured: null,
+                groups: [
+                  { id: 'grp_leads', name: 'Engineering Leads' },
+                  { id: 'grp_eng', name: 'Engineering' },
+                ],
+                roleMappings: [
+                  { groupId: 'grp_leads', roleKey: 'org:admin' },
+                  { groupId: 'grp_eng', roleKey: 'org:member' },
+                ],
+                testRun: {
+                  id: 'dir_scim_1',
+                  status: 'success',
+                  createdAt: Date.UTC(2026, 2, 16, 17, 10),
+                  email: 'ada@acme.com',
+                  firstName: 'Ada',
+                  lastName: 'Lovelace',
+                },
+              }),
+              onRotateToken,
+              onSetCredentials: vi.fn(),
+              onTest: vi.fn(),
+              onSave,
+              onDelete,
+            },
+          }}
+        />
+      </MosaicProvider>,
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Manage Engineering directory' }));
+    await user.click(screen.getByRole('menuitem', { name: 'Manage' }));
+
+    expect(await screen.findByDisplayValue('https://scim.clerk.example.com/v2/ent_okta_1')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Generate new token' }));
+    expect(await screen.findByDisplayValue('scim_rotated_999')).toBeInTheDocument();
+    expect(onRotateToken).toHaveBeenCalledWith('ent_okta_1');
+
+    const roleTable = screen.getByRole('table', { name: 'Role mapping' });
+    const reorderLeads = within(roleTable).getByRole('button', { name: 'Reorder Engineering Leads' });
+    reorderLeads.focus();
+    await user.keyboard('{ArrowDown}');
+
+    await user.click(screen.getByRole('switch', { name: 'Sync roles' }));
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    expect(onSave).toHaveBeenCalledWith(
+      'ent_okta_1',
+      expect.objectContaining({
+        enabled: true,
+        syncGroups: true,
+        roleMappings: [
+          { groupId: 'grp_eng', roleKey: 'org:member' },
+          { groupId: 'grp_leads', roleKey: 'org:admin' },
+        ],
+      }),
+    );
+  });
+
+  it('adds an email access policy through Add policy', async () => {
+    const user = userEvent.setup();
+    const onCreate = vi.fn().mockResolvedValue({
+      id: 'policy_new',
+      isDefault: false,
+      domains: [{ name: 'partner.com', affiliationVerified: false, ownershipVerified: false }],
+      enrollmentMode: 'invite_automatically',
+      status: null,
+      authentication: null,
+      canEdit: true,
+    });
+
+    render(
+      <MosaicProvider>
+        <OrganizationProfileAccessPanelView
+          data={{
+            activePolicies: { items: [defaultPolicy], page: 1, pageSize: 10, totalCount: 1 },
+            draftPolicies: { items: [], page: 1, pageSize: 10, totalCount: 0 },
+            connections: { items: [] },
+            policyManage: {
+              canManageDomains: true,
+              canConfigureSso: true,
+              canConfigureDirectorySync: true,
+              ownedDomains: [],
+              onCreate,
+              onUpdate: vi.fn(),
+              onPrepareOwnershipVerification: vi.fn(),
+              onAttemptOwnershipVerification: vi.fn(),
+              onPrepareAffiliationVerification: vi.fn(),
+              onAttemptAffiliationVerification: vi.fn(),
+            },
+          }}
+        />
+      </MosaicProvider>,
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Add policy' }));
+    expect(screen.getByRole('heading', { name: 'Add policy' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Save policy' })).toBeDisabled();
+
+    await user.click(screen.getByRole('button', { name: 'Add' }));
+    const dialog = screen.getByRole('dialog');
+    await user.type(within(dialog).getByLabelText('Domain'), 'Partner.com');
+    await user.click(within(dialog).getByRole('button', { name: 'Add' }));
+
+    expect(await screen.findByText('partner.com')).toBeInTheDocument();
+    await user.click(screen.getByRole('radio', { name: 'Invite automatically' }));
+    await user.click(screen.getByRole('button', { name: 'Save policy' }));
+
+    expect(onCreate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        authKind: 'default',
+        emailEnrollmentMode: 'invite_automatically',
+        domains: [{ name: 'partner.com', affiliationVerified: false, ownershipVerified: false }],
+      }),
+      'active',
+    );
+  });
+
+  it('verifies ownership via DNS TXT and creates an SSO policy as draft or active', async () => {
+    const user = userEvent.setup();
+    const onPrepareOwnershipVerification = vi.fn().mockResolvedValue({
+      domain: 'enterprise.io',
+      ownershipVerified: false,
+      txtRecordName: '_clerk-ownership.enterprise.io',
+      txtRecordValue: 'clerk-domain-verification=abc123',
+    });
+    const onAttemptOwnershipVerification = vi.fn().mockResolvedValue({
+      domain: 'enterprise.io',
+      ownershipVerified: true,
+      txtRecordName: null,
+      txtRecordValue: null,
+    });
+    const onCreate = vi.fn().mockResolvedValue({
+      id: 'policy_sso_1',
+      isDefault: false,
+      domains: [{ name: 'enterprise.io', affiliationVerified: false, ownershipVerified: true }],
+      enrollmentMode: 'sso',
+      status: 'draft',
+      authentication: {
+        connections: [{ id: 'ent_okta_1', name: 'Okta Workforce', active: true }],
+        directories: [],
+        provisioning: 'jit',
+        connectionRequired: true,
+        fallback: null,
+      },
+      canEdit: true,
+    });
+
+    render(
+      <MosaicProvider>
+        <OrganizationProfileAccessPanelView
+          data={{
+            activePolicies: { items: [defaultPolicy], page: 1, pageSize: 10, totalCount: 1 },
+            draftPolicies: { items: [], page: 1, pageSize: 10, totalCount: 0 },
+            connections: {
+              items: [
+                {
+                  kind: 'sso',
+                  id: 'ent_okta_1',
+                  name: 'Okta Workforce',
+                  provider: 'saml_okta',
+                  active: true,
+                  logoPublicUrl: null,
+                  canManage: true,
+                },
+              ],
+            },
+            policyManage: {
+              canManageDomains: true,
+              canConfigureSso: true,
+              canConfigureDirectorySync: true,
+              ownedDomains: [],
+              onCreate,
+              onUpdate: vi.fn(),
+              onPrepareOwnershipVerification,
+              onAttemptOwnershipVerification,
+              onPrepareAffiliationVerification: vi.fn(),
+              onAttemptAffiliationVerification: vi.fn(),
+            },
+          }}
+        />
+      </MosaicProvider>,
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Add policy' }));
+    await user.click(screen.getByRole('button', { name: 'Add' }));
+    const addDialog = screen.getByRole('dialog');
+    await user.type(within(addDialog).getByLabelText('Domain'), 'enterprise.io');
+    await user.click(within(addDialog).getByRole('button', { name: 'Add' }));
+
+    await user.click(screen.getByRole('radio', { name: 'Single sign-on (SSO)' }));
+    expect(screen.getByText('Domain ownership must be verified to enable SSO')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Save as draft' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Activate policy' })).toBeDisabled();
+
+    await user.click(screen.getByRole('button', { name: 'Verify' }));
+    const verifyDialog = await screen.findByRole('dialog');
+    expect(await within(verifyDialog).findByDisplayValue('_clerk-ownership.enterprise.io')).toBeInTheDocument();
+    expect(within(verifyDialog).getByDisplayValue('clerk-domain-verification=abc123')).toBeInTheDocument();
+
+    await user.click(within(verifyDialog).getByRole('button', { name: 'Verify' }));
+    expect(onAttemptOwnershipVerification).toHaveBeenCalledWith('enterprise.io');
+    expect(await screen.findByText('Ownership verified')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('combobox', { name: /Connections/ }));
+    await user.click(await screen.findByRole('option', { name: 'Okta Workforce' }));
+
+    expect(screen.getByRole('button', { name: 'Save as draft' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Activate policy' })).toBeEnabled();
+
+    await user.click(screen.getByRole('button', { name: 'Remove connection' }));
+    expect(screen.getByRole('button', { name: 'Save as draft' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Activate policy' })).toBeDisabled();
+
+    await user.click(screen.getByRole('combobox', { name: /Connections/ }));
+    await user.click(await screen.findByRole('option', { name: 'Okta Workforce' }));
+
+    await user.click(screen.getByRole('button', { name: 'Save as draft' }));
+    expect(onCreate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        authKind: 'sso',
+        connectionIds: ['ent_okta_1'],
+        ssoProvisioning: 'jit',
+      }),
+      'draft',
+    );
+  });
+
+  it('verifies association and updates an existing policy in Manage policy', async () => {
+    const user = userEvent.setup();
+    const existingPolicy: AccessPolicy = {
+      id: 'policy_email_1',
+      isDefault: false,
+      domains: [{ name: 'partner.io', affiliationVerified: false, ownershipVerified: false }],
+      enrollmentMode: 'request_access',
+      status: null,
+      authentication: null,
+      canEdit: true,
+    };
+    const verifiedPolicy: AccessPolicy = {
+      ...existingPolicy,
+      domains: [{ name: 'partner.io', affiliationVerified: true, ownershipVerified: false }],
+    };
+    const onPrepareAffiliationVerification = vi.fn().mockResolvedValue(existingPolicy);
+    const onAttemptAffiliationVerification = vi.fn().mockResolvedValue(verifiedPolicy);
+    const onUpdate = vi.fn().mockResolvedValue({ ...verifiedPolicy, enrollmentMode: 'invite_automatically' });
+
+    render(
+      <MosaicProvider>
+        <OrganizationProfileAccessPanelView
+          data={{
+            activePolicies: { items: [existingPolicy, defaultPolicy], page: 1, pageSize: 10, totalCount: 2 },
+            draftPolicies: { items: [], page: 1, pageSize: 10, totalCount: 0 },
+            connections: { items: [] },
+            policyManage: {
+              canManageDomains: true,
+              canConfigureSso: true,
+              canConfigureDirectorySync: true,
+              ownedDomains: [],
+              onCreate: vi.fn(),
+              onUpdate,
+              onPrepareOwnershipVerification: vi.fn(),
+              onAttemptOwnershipVerification: vi.fn(),
+              onPrepareAffiliationVerification,
+              onAttemptAffiliationVerification,
+            },
+          }}
+        />
+      </MosaicProvider>,
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Manage partner.io' }));
+    await user.click(screen.getByRole('menuitem', { name: 'Manage' }));
+
+    expect(screen.getByRole('heading', { name: 'Manage policy' })).toBeInTheDocument();
+    expect(screen.getByText('Verify domain association to activate automatic enrollment')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Verify' }));
+    const dialog = await screen.findByRole('dialog');
+    await user.type(within(dialog).getByLabelText('Email address'), 'admin@partner.io');
+    await user.click(within(dialog).getByRole('button', { name: 'Send code' }));
+
+    expect(onPrepareAffiliationVerification).toHaveBeenCalledWith('policy_email_1', 'partner.io', 'admin@partner.io');
+
+    const otpInput = await within(dialog).findByRole('textbox', { name: 'Verification code' });
+    await user.type(otpInput, '424242');
+    await user.click(within(dialog).getByRole('button', { name: 'Verify' }));
+
+    expect(onAttemptAffiliationVerification).toHaveBeenCalledWith('policy_email_1', 'partner.io', '424242');
+    expect(await screen.findByText('Association verified')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('radio', { name: 'Invite automatically' }));
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    expect(onUpdate).toHaveBeenCalledWith(
+      'policy_email_1',
+      expect.objectContaining({ emailEnrollmentMode: 'invite_automatically' }),
+      'active',
+    );
+  });
+});

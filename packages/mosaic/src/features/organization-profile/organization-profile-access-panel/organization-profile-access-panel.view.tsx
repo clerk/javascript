@@ -1,0 +1,304 @@
+import { useState } from 'react';
+
+import { Panel } from '../../../components/panel';
+import { Tabs } from '../../../components/tabs';
+import { useMessages } from '../../../localization';
+import { themeProps } from '../../../props';
+import { AccessConnectionsSectionView } from './access-connections-section.view';
+import { AccessDirectorySetupDialog } from './access-directory-setup.view';
+import { AccessManageDirectoryView, AccessManageSsoView } from './access-manage-connection.view';
+import { AccessPoliciesListView } from './access-policies-list.view';
+import { AccessPolicyFormView } from './access-policy-form.view';
+import { AccessSsoSetupDialog } from './access-sso-setup.view';
+import type {
+  AccessDirectoryConnection,
+  AccessPanelData,
+  AccessPolicy,
+} from './organization-profile-access-panel.types';
+
+export interface OrganizationProfileAccessPanelViewProps {
+  data: AccessPanelData;
+  defaultTab?: 'policies' | 'connections';
+}
+
+type PolicyTarget = { kind: 'addPolicy' } | { kind: 'managePolicy'; id: string; snapshot?: AccessPolicy };
+
+type ManagedTarget =
+  | PolicyTarget
+  | { kind: 'sso'; id: string; returnTo?: PolicyTarget }
+  | { kind: 'directory'; enterpriseConnectionId: string; returnTo?: PolicyTarget };
+
+function AccessOverviewPanel({
+  data,
+  tab,
+  onTabChange,
+  onAddPolicy,
+  onManagePolicy,
+  onAddSso,
+  onAddDirectory,
+  onManageSso,
+  onManageDirectory,
+}: {
+  data: AccessPanelData;
+  tab: 'policies' | 'connections';
+  onTabChange: (tab: 'policies' | 'connections') => void;
+  onAddPolicy?: () => void;
+  onManagePolicy?: (policy: AccessPolicy) => void;
+  onAddSso?: () => void;
+  onAddDirectory?: () => void;
+  onManageSso?: (connectionId: string) => void;
+  onManageDirectory?: (directory: AccessDirectoryConnection) => void;
+}) {
+  const m = useMessages('organizationProfile').access;
+
+  return (
+    <Panel.Root render={<div {...themeProps('organization-profile-access-panel')} />}>
+      <Panel.Body>
+        <Panel.Title>{m.title}</Panel.Title>
+        <Tabs.Root
+          value={tab}
+          onValueChange={next => {
+            if (next === 'policies' || next === 'connections') {
+              onTabChange(next);
+            }
+          }}
+        >
+          <Tabs.List aria-label={m.title}>
+            <Tabs.Tab value='policies'>{m.policies}</Tabs.Tab>
+            <Tabs.Tab value='connections'>{m.connections}</Tabs.Tab>
+          </Tabs.List>
+          <Tabs.Panel value='policies'>
+            <AccessPoliciesListView
+              canReadPolicies={data.canReadPolicies}
+              activePolicies={data.activePolicies}
+              draftPolicies={data.draftPolicies}
+              connections={data.connections.items}
+              onAddPolicy={onAddPolicy}
+              onManagePolicy={onManagePolicy}
+            />
+          </Tabs.Panel>
+          <Tabs.Panel value='connections'>
+            <AccessConnectionsSectionView
+              connections={data.connections}
+              onAddSso={onAddSso}
+              onManageSso={onManageSso}
+              onAddDirectory={onAddDirectory}
+              onManageDirectory={onManageDirectory}
+            />
+          </Tabs.Panel>
+        </Tabs.Root>
+      </Panel.Body>
+    </Panel.Root>
+  );
+}
+
+function resolveStep(managed: ManagedTarget | null, data: AccessPanelData, allPolicies: AccessPolicy[]) {
+  if (managed?.kind === 'addPolicy' && data.policyManage) {
+    return { step: 'addPolicy' as const, managedSso: undefined, managedPolicy: undefined };
+  }
+  if (managed?.kind === 'managePolicy' && data.policyManage) {
+    const policy = managed.snapshot ?? allPolicies.find(item => item.id === managed.id);
+    if (policy) {
+      return { step: 'managePolicy' as const, managedSso: undefined, managedPolicy: policy };
+    }
+  }
+  if (managed?.kind === 'sso') {
+    const connection = data.ssoManage?.connections.find(item => item.id === managed.id);
+    if (connection) {
+      return { step: 'manageSso' as const, managedSso: connection, managedPolicy: undefined };
+    }
+  }
+  if (managed?.kind === 'directory' && data.directoryManage) {
+    return { step: 'manageDirectory' as const, managedSso: undefined, managedPolicy: undefined };
+  }
+  return { step: 'overview' as const, managedSso: undefined, managedPolicy: undefined };
+}
+
+function fallbackHandler<T extends unknown[]>(
+  override: ((...args: T) => void) | undefined,
+  enabled: unknown,
+  handler: (...args: T) => void,
+) {
+  if (override) {
+    return override;
+  }
+  return enabled ? handler : undefined;
+}
+
+function getPolicyReturnTarget(managed: ManagedTarget | null): PolicyTarget | undefined {
+  if (managed?.kind === 'addPolicy' || managed?.kind === 'managePolicy') {
+    return managed;
+  }
+  return undefined;
+}
+
+function getConnectionBackTarget(managed: ManagedTarget | null): ManagedTarget | null {
+  if (managed?.kind === 'sso' || managed?.kind === 'directory') {
+    return managed.returnTo ?? null;
+  }
+  return null;
+}
+
+function AccessSetupModals({
+  data,
+  activeModal,
+  onClose,
+}: {
+  data: AccessPanelData;
+  activeModal: 'sso' | 'directory' | null;
+  onClose: () => void;
+}) {
+  return (
+    <>
+      {data.ssoSetup ? (
+        <AccessSsoSetupDialog
+          open={activeModal === 'sso'}
+          model={data.ssoSetup}
+          onClose={onClose}
+        />
+      ) : null}
+      {data.directorySetup ? (
+        <AccessDirectorySetupDialog
+          open={activeModal === 'directory'}
+          model={data.directorySetup}
+          connections={data.connections.items}
+          onClose={onClose}
+        />
+      ) : null}
+    </>
+  );
+}
+
+export function OrganizationProfileAccessPanelView({
+  data,
+  defaultTab = 'policies',
+}: OrganizationProfileAccessPanelViewProps) {
+  const [tab, setTab] = useState<'policies' | 'connections'>(defaultTab);
+  const [activeModal, setActiveModal] = useState<'sso' | 'directory' | null>(null);
+  const [managed, setManaged] = useState<ManagedTarget | null>(null);
+  const [sessionOwnedDomains, setSessionOwnedDomains] = useState<string[]>([]);
+
+  const handleDomainOwned = (domain: string) => {
+    const normalized = domain.trim().toLowerCase();
+    if (normalized) {
+      setSessionOwnedDomains(prev => (prev.includes(normalized) ? prev : [...prev, normalized]));
+    }
+  };
+
+  const allPolicies = [...data.activePolicies.items, ...data.draftPolicies.items];
+  const { step, managedSso, managedPolicy } = resolveStep(managed, data, allPolicies);
+  const managedDirectoryId = managed?.kind === 'directory' ? managed.enterpriseConnectionId : null;
+  const returnTo = getPolicyReturnTarget(managed);
+
+  const onAddPolicy = fallbackHandler(data.onAddPolicy, data.policyManage, () => setManaged({ kind: 'addPolicy' }));
+  const onManagePolicy = fallbackHandler(data.onManagePolicy, data.policyManage, (policy: AccessPolicy) =>
+    setManaged({ kind: 'managePolicy', id: policy.id, snapshot: policy }),
+  );
+  const onAddSso = fallbackHandler(data.onAddSsoConnection, data.ssoSetup, () => setActiveModal('sso'));
+  const onAddDirectory = fallbackHandler(data.onAddDirectoryConnection, data.directorySetup, () =>
+    setActiveModal('directory'),
+  );
+  const onManageSso = fallbackHandler(data.onManageSsoConnection, data.ssoManage, (id: string) =>
+    setManaged({ kind: 'sso', id }),
+  );
+  const onManageDirectory = fallbackHandler(
+    data.onManageDirectoryConnection,
+    data.directoryManage,
+    (directory: AccessDirectoryConnection) =>
+      setManaged({ kind: 'directory', enterpriseConnectionId: directory.enterpriseConnectionId }),
+  );
+  const onManageSsoFromPolicy = fallbackHandler(data.onManageSsoConnection, data.ssoManage, (id: string) =>
+    setManaged({ kind: 'sso', id, returnTo }),
+  );
+  const onManageDirectoryFromPolicy = fallbackHandler(
+    data.onManageDirectoryConnection,
+    data.directoryManage,
+    (directory: AccessDirectoryConnection) =>
+      setManaged({ kind: 'directory', enterpriseConnectionId: directory.enterpriseConnectionId, returnTo }),
+  );
+
+  return (
+    <>
+      <Panel.Steps
+        value={step}
+        direction={step === 'overview' ? -1 : 1}
+      >
+        <Panel.Step ids={['overview']}>
+          <AccessOverviewPanel
+            data={data}
+            tab={tab}
+            onTabChange={setTab}
+            onAddPolicy={onAddPolicy}
+            onManagePolicy={onManagePolicy}
+            onAddSso={onAddSso}
+            onAddDirectory={onAddDirectory}
+            onManageSso={onManageSso}
+            onManageDirectory={onManageDirectory}
+          />
+        </Panel.Step>
+        <Panel.Step ids={['addPolicy']}>
+          {data.policyManage ? (
+            <AccessPolicyFormView
+              mode='add'
+              allPolicies={allPolicies}
+              connections={data.connections.items}
+              model={data.policyManage}
+              verifiedOwnedDomains={sessionOwnedDomains}
+              onDomainOwned={handleDomainOwned}
+              onBack={() => setManaged(null)}
+              onAddSso={onAddSso}
+              onManageSso={onManageSsoFromPolicy}
+              onAddDirectory={onAddDirectory}
+              onManageDirectory={onManageDirectoryFromPolicy}
+            />
+          ) : null}
+        </Panel.Step>
+        <Panel.Step ids={['managePolicy']}>
+          {managedPolicy && data.policyManage ? (
+            <AccessPolicyFormView
+              key={managedPolicy.id}
+              mode='manage'
+              policy={managedPolicy}
+              allPolicies={allPolicies}
+              connections={data.connections.items}
+              model={data.policyManage}
+              verifiedOwnedDomains={sessionOwnedDomains}
+              onDomainOwned={handleDomainOwned}
+              onBack={() => setManaged(null)}
+              onPolicyUpdated={updated => setManaged({ kind: 'managePolicy', id: updated.id, snapshot: updated })}
+              onAddSso={onAddSso}
+              onManageSso={onManageSsoFromPolicy}
+              onAddDirectory={onAddDirectory}
+              onManageDirectory={onManageDirectoryFromPolicy}
+            />
+          ) : null}
+        </Panel.Step>
+        <Panel.Step ids={['manageSso']}>
+          {managedSso && data.ssoManage ? (
+            <AccessManageSsoView
+              key={managedSso.id}
+              connection={managedSso}
+              model={data.ssoManage}
+              onBack={() => setManaged(getConnectionBackTarget(managed))}
+            />
+          ) : null}
+        </Panel.Step>
+        <Panel.Step ids={['manageDirectory']}>
+          {managedDirectoryId && data.directoryManage ? (
+            <AccessManageDirectoryView
+              key={managedDirectoryId}
+              enterpriseConnectionId={managedDirectoryId}
+              model={data.directoryManage}
+              onBack={() => setManaged(getConnectionBackTarget(managed))}
+            />
+          ) : null}
+        </Panel.Step>
+      </Panel.Steps>
+      <AccessSetupModals
+        data={data}
+        activeModal={activeModal}
+        onClose={() => setActiveModal(null)}
+      />
+    </>
+  );
+}

@@ -1,4 +1,5 @@
 import type { ClerkResourceJSON } from './json';
+import type { ClerkPaginationParams } from './pagination';
 import type { ClerkResource } from './resource';
 
 export type WritableAccessPolicyEnrollmentMode = 'invitation_only' | 'invite_automatically' | 'request_access' | 'sso';
@@ -75,6 +76,10 @@ export type CreateOrganizationAccessPolicyParams = { domains: string[] } & (
       status?: AccessPolicyStatus;
     }
 );
+
+export type GetOrganizationAccessPoliciesParams = ClerkPaginationParams<{
+  status?: AccessPolicyStatus;
+}>;
 
 export interface UpdateOrganizationAccessPolicyParams {
   domains?: string[];

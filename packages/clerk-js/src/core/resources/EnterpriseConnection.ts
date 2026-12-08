@@ -1,4 +1,5 @@
 import type {
+  EnterpriseConnectionDirectorySummary,
   EnterpriseConnectionJSON,
   EnterpriseConnectionJSONSnapshot,
   EnterpriseConnectionResource,
@@ -113,6 +114,7 @@ export class EnterpriseConnection extends BaseResource implements EnterpriseConn
   customAttributes: unknown[] = [];
   oauthConfig: EnterpriseOAuthConfigResource | null = null;
   samlConnection: EnterpriseSamlConnectionNestedResource | null = null;
+  directory: EnterpriseConnectionDirectorySummary | null = null;
   createdAt: Date | null = null;
   updatedAt: Date | null = null;
 
@@ -142,6 +144,7 @@ export class EnterpriseConnection extends BaseResource implements EnterpriseConn
 
     this.samlConnection = data.saml_connection ? samlNestedFromJSON(data.saml_connection) : null;
     this.oauthConfig = data.oauth_config ? oauthConfigFromJSON(data.oauth_config) : null;
+    this.directory = data.directory ? { ...data.directory } : null;
 
     return this;
   }
@@ -162,6 +165,7 @@ export class EnterpriseConnection extends BaseResource implements EnterpriseConn
       custom_attributes: this.customAttributes,
       saml_connection: this.samlConnection ? samlNestedToJSON(this.samlConnection) : undefined,
       oauth_config: this.oauthConfig ? oauthConfigToJSON(this.oauthConfig) : undefined,
+      directory: this.directory ? { ...this.directory } : undefined,
       created_at: this.createdAt?.getTime() ?? 0,
       updated_at: this.updatedAt?.getTime() ?? 0,
     };

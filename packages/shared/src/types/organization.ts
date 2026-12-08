@@ -13,6 +13,7 @@ import type {
 } from './enterpriseConnectionTestRun';
 import type {
   CreateOrganizationAccessPolicyParams,
+  GetOrganizationAccessPoliciesParams,
   OrganizationAccessDomainOwnership,
   OrganizationAccessPolicyResource,
 } from './organizationAccessPolicy';
@@ -197,7 +198,7 @@ export interface OrganizationResource extends ClerkResource, BillingPayerMethods
   ) => Promise<OrganizationDomainResource>;
   /** @experimental */
   getAccessPolicies: (
-    params?: ClerkPaginationParams,
+    params?: GetOrganizationAccessPoliciesParams,
   ) => Promise<ClerkPaginatedResponse<OrganizationAccessPolicyResource>>;
 
   /** @experimental */

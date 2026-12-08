@@ -131,6 +131,31 @@ describe('Organization', () => {
             allow_idp_initiated: false,
             force_authn: false,
           },
+          directory: {
+            id: 'dir_123',
+            name: 'Acme Directory',
+            provider: 'okta',
+            enabled: true,
+            paused: false,
+          },
+          created_at: 1234567890,
+          updated_at: 1234567890,
+        },
+        {
+          id: 'ec_456',
+          object: 'enterprise_connection',
+          name: 'Secondary SSO',
+          active: false,
+          allow_organization_account_linking: false,
+          provider: 'saml_microsoft',
+          logo_public_url: null,
+          domains: [],
+          organization_id: ORG_ID,
+          sync_user_attributes: false,
+          disable_additional_identifications: false,
+          custom_attributes: [],
+          oauth_config: null,
+          saml_connection: null,
           created_at: 1234567890,
           updated_at: 1234567890,
         },
@@ -149,16 +174,26 @@ describe('Organization', () => {
         path: `/organizations/${ORG_ID}/enterprise_connections`,
       });
 
-      expect(connections).toHaveLength(1);
+      expect(connections).toHaveLength(2);
       expect(connections[0].name).toBe('Acme Corp SSO');
       expect(connections[0].allowOrganizationAccountLinking).toBe(true);
       expect(connections[0].samlConnection?.idpCertificates).toEqual([
         { certificate: 'MIICertificatePlaceholder', issuedAt: 1672531200000, expiresAt: 1704067200000 },
         { certificate: 'MIINextCertificatePlaceholder', issuedAt: null, expiresAt: null },
       ]);
+      expect(connections[0].directory).toEqual({
+        id: 'dir_123',
+        name: 'Acme Directory',
+        provider: 'okta',
+        enabled: true,
+        paused: false,
+      });
       expect(connections[0].__internal_toSnapshot().saml_connection?.idp_certificates).toEqual(
         enterpriseConnectionsJSON[0].saml_connection?.idp_certificates,
       );
+      expect(connections[0].__internal_toSnapshot().directory).toEqual(enterpriseConnectionsJSON[0].directory);
+      expect(connections[1].directory).toBeNull();
+      expect(connections[1].__internal_toSnapshot().directory).toBeUndefined();
     });
 
     it('creates an enterprise connection without forwarding organization_id in the body', async () => {
@@ -642,6 +677,23 @@ describe('Organization', () => {
 
       expect(result.data[0].authentication?.fallback).toBeNull();
       expect(result.data[1].isDefault).toBe(true);
+    });
+
+    it('passes status and pagination query params when listing access policies', async () => {
+      const fetchMock = vi.fn().mockResolvedValue({ response: { data: [policyJSON], total_count: 1 } });
+      BaseResource._fetch = fetchMock;
+
+      await createOrganization().getAccessPolicies({ status: 'draft', initialPage: 2, pageSize: 5 });
+
+      const search = fetchMock.mock.calls[0][0].search as URLSearchParams;
+      expect(search.get('status')).toBe('draft');
+      expect(search.get('limit')).toBe('5');
+      expect(search.get('offset')).toBe('5');
+
+      await createOrganization().getAccessPolicies();
+
+      const defaultSearch = fetchMock.mock.calls[1][0].search as URLSearchParams;
+      expect(defaultSearch.has('status')).toBe(false);
     });
   });
 });
