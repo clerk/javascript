@@ -92,6 +92,7 @@ Most problems a feature hits already have a shared answer. Find the line for you
 - Any current time read during render → `useNow` (`src/hooks/`), with `until` to stop ticking at a deadline
 - An inline message row; height is undefined until measured → `useHeldMessage`, `useMessageHeight`, `FeedbackBody` (`src/utils/feedback.tsx`) + `src/styles/feedback.styles.ts`
 - Data read from a Clerk resource that should be cached across mounts → A query hook in `src/queries/`, called from the model (`src/queries/use-user-sessions-query.ts`)
+- One redirect return per Clerk instance across remounts, until its session is active → `createReturnRuns` (`src/features/auth-flow/return-run.ts`), in the model
 - The seconds left on a resend cooldown, for display → `useResendSeconds` (`src/hooks/`), from a `resendAvailableAt` time kept in the machine
 - The Resend link on a code or email link step, with its countdown → `verificationResend` (`src/blocks/verification/`), passed to the step as `resend`
 - The application's logo above a card header, linked to its home URL → `applicationLogo` in the model and `ApplicationLogo` once, first in `Card.Root`, before `Flow.Root` when the card has steps (`src/blocks/application-logo/`)
