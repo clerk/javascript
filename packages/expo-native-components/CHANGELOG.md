@@ -1,5 +1,11 @@
 # @clerk/expo-native-components
 
+## 1.1.1
+
+### Patch Changes
+
+- Fix iOS builds that use Expo's Swift Package Manager support (`experiments.swiftPackageManager`), which failed with `Unable to resolve module dependency: 'ClerkKit'`. ([#11139](https://github.com/clerk/javascript/pull/11139)) by [@wobsoriano](https://github.com/wobsoriano)
+
 ## 1.1.0
 
 ### Minor Changes
