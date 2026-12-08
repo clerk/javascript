@@ -15,6 +15,7 @@ import {
   fapiVerification,
 } from '../../../__tests__/feature/fapi';
 import { renderWithClerk } from '../../../__tests__/feature/render';
+import { MosaicProvider } from '../../../mosaic-provider';
 import { SignUp } from '../sign-up';
 import {
   codeSent,
@@ -367,6 +368,29 @@ describe('coming back from the provider', () => {
       expect(fapi.client.sessions).toHaveLength(1);
     },
   );
+
+  it('comes back and completes when links use the __clerk_link prefix', async () => {
+    const withLinkPrefix = (
+      <MosaicProvider routing={{ keyPrefix: { query: 'l', link: 'l' } }}>
+        <SignUp />
+      </MosaicProvider>
+    );
+    visitWithQuery(`${TEST_PAGE}?redirect_url=%2Fdashboard`);
+    const { fapi, first } = await startWithGoogle(
+      {
+        environment: socialEnvironment({ attributes: { username: { enabled: true, required: true } } }),
+        signUp: { oauth: { oauth_google: { emailAddress: EMAIL } } },
+      },
+      undefined,
+      /Google/,
+      withLinkPrefix,
+    );
+
+    expect(fapi.signUp.creations[0].get('redirect_url')).toContain('__clerk_link.sign-up=sso-callback');
+    await returnFromGoogle(fapi, first, undefined, withLinkPrefix);
+
+    expect(await screen.findByRole('heading', { name: 'Fill in missing fields' })).toBeInTheDocument();
+  });
 
   it('comes back from a Google sign-up started on the continue route and completes', async () => {
     visitWithQuery('/sign-up/continue');

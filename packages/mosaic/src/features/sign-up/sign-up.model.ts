@@ -51,6 +51,7 @@ import { useMosaicRouter } from '../../hooks/use-mosaic-router';
 import { useMosaicSupportEmail } from '../../hooks/use-mosaic-support-email';
 import { loadSolanaWallets } from '../../hooks/use-solana-wallets';
 import { useErrorText, useLocale, useMessages } from '../../localization';
+import { LINK_PREFIX } from '../../routing/url-params';
 import type { RoutingMode } from '../../routing/use-mosaic-location';
 import { useReturnUrl } from '../../routing/use-router';
 import { save, SaveError, UNEXPECTED_ERROR } from '../../utils/errors';
@@ -283,7 +284,7 @@ function withRedirectParams(routeUrl: string, routing: RoutingMode, redirectPara
     return url.toString();
   }
   for (const name of [...url.searchParams.keys()]) {
-    if (name.startsWith(CLERK_PARAM_PREFIX)) {
+    if (name.startsWith(CLERK_PARAM_PREFIX) && !name.startsWith(`${LINK_PREFIX}.`)) {
       url.searchParams.delete(name);
     }
   }
