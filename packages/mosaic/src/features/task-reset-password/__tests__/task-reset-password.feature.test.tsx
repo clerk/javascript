@@ -83,10 +83,12 @@ describe('TaskResetPassword', () => {
     it('leaves without a console message on a production instance', async () => {
       const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
       serveFapi({ client: fapiClient([fapiSession({ id: 'sess_1', user: alice })]) });
-      // `logger.warnOnce` drops a repeated message, and the message names the destination, so this test leaves for one no other test uses.
-      const { navigate } = await renderWithClerk(<TaskResetPassword redirectUrlComplete='/account' />);
+      const destinationNoTestHasWarnedAbout = '/account';
+      const { navigate } = await renderWithClerk(
+        <TaskResetPassword redirectUrlComplete={destinationNoTestHasWarnedAbout} />,
+      );
 
-      await waitFor(() => expect(navigate).toHaveBeenCalledWith('/account'));
+      await waitFor(() => expect(navigate).toHaveBeenCalledWith(destinationNoTestHasWarnedAbout));
       expect(warn).not.toHaveBeenCalledWith(expect.stringContaining('<TaskResetPassword />'));
     });
 
