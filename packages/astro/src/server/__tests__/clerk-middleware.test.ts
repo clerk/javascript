@@ -82,7 +82,7 @@ function createRouteCache(enabled = true) {
 
 async function requestCachedRoute(
   handler?: (auth: () => { redirectToSignIn: () => Response }) => Response,
-  routeCache: ReturnType<typeof createRouteCache> | undefined = createRouteCache(),
+  routeCache: ReturnType<typeof createRouteCache> | null = createRouteCache(),
 ) {
   const url = new URL('http://localhost/cached');
   const context: any = {
@@ -170,7 +170,7 @@ describe('clerkMiddleware', () => {
     it('serves authenticated requests on Astro versions without a route cache', async () => {
       authenticateRequest.mockResolvedValue(signedInState);
 
-      const { res } = await requestCachedRoute(undefined, undefined);
+      const { res } = await requestCachedRoute(undefined, null);
 
       expect(await res.json()).toEqual({ userId: 'user_1' });
     });
