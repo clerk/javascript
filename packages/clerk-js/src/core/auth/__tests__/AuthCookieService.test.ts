@@ -162,7 +162,7 @@ describe('AuthCookieService session cookie refresh', () => {
       return `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64({ sid, iat: now, exp: now + 60 })}.test-signature`;
     };
     const newSessionJwt = jwtFor('sess_new');
-    const activation = { sessionId: 'sess_new', staleContext: 'sess_ended:' };
+    const activation = { sessionId: 'sess_new', expectedContext: 'sess_ended:' };
 
     beforeEach(() => {
       mocks.activeContextCookie.get.mockReturnValue('sess_ended:');
@@ -171,11 +171,36 @@ describe('AuthCookieService session cookie refresh', () => {
     it('lets an unfocused tab write the token of the session it is activating while the stale context is unchanged', async () => {
       service = await createService();
       setFocus(false);
-      service.setPendingActivation(activation);
+      service.setPendingActivation({ ...activation });
 
       emitTokenUpdate(newSessionJwt);
 
       expect(mocks.sessionCookie.set).toHaveBeenCalledWith(newSessionJwt);
+    });
+
+    it('records the activated session as the active context when it writes its token', async () => {
+      service = await createService();
+      setFocus(false);
+      service.setPendingActivation({ ...activation });
+
+      emitTokenUpdate(newSessionJwt);
+
+      expect(mocks.activeContextCookie.set).toHaveBeenCalledWith('sess_new:');
+      expect(mocks.activeContextCookie.remove).not.toHaveBeenCalled();
+    });
+
+    it('keeps accepting the activated session once it holds the active context', async () => {
+      service = await createService();
+      setFocus(false);
+      service.setPendingActivation({ ...activation });
+      mocks.activeContextCookie.set.mockImplementation(value => mocks.activeContextCookie.get.mockReturnValue(value));
+
+      emitTokenUpdate(newSessionJwt);
+      mocks.sessionCookie.set.mockClear();
+      emitTokenUpdate(newSessionJwt);
+
+      expect(mocks.sessionCookie.set).toHaveBeenCalledWith(newSessionJwt);
+      mocks.activeContextCookie.set.mockReset();
     });
 
     it('does not write the token of any other session', async () => {

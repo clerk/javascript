@@ -1360,25 +1360,32 @@ describe('Clerk singleton', () => {
   });
 
   describe('setActive from a signed-out page that is not focused', () => {
-    const jwt = (() => {
+    const jwtFor = (sid: string) => {
       const now = Math.floor(Date.now() / 1000);
       const b64 = (o: object) => btoa(JSON.stringify(o)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, '');
-      return `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64({ sid: 'sess_new', iat: now, exp: now + 60 })}.test-signature`;
-    })();
+      return `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64({ sid, iat: now, exp: now + 60 })}.test-signature`;
+    };
+    const jwt = jwtFor('sess_new');
+    const emitToken = (raw: string) =>
+      eventBus.emit(events.TokenUpdate, { token: { jwt: {}, getRawString: () => raw } as any });
     const activeContext = () => /clerk_active_context=([^;]*)/.exec(document.cookie)?.[1];
     const setActiveContext = (value: string) => {
       document.cookie = `clerk_active_context=${value}; path=/`;
     };
     let focusSpy: ReturnType<typeof vi.spyOn>;
 
-    const loadSignedOutClerk = async (otherSignedInSessions: { id: string }[] = []) => {
+    const loadSignedOutClerk = async ({
+      sessionsFoundOnReload = [] as { id: string }[],
+      listsNewSessionBeforeReload = false,
+      reloadFails = false,
+    } = {}) => {
       const newSession = {
         id: 'sess_new',
         status: 'active',
         user: {},
         lastActiveToken: { getRawString: () => jwt },
         getToken: vi.fn(() => {
-          eventBus.emit(events.TokenUpdate, { token: { jwt: {}, getRawString: () => jwt } as any });
+          emitToken(jwt);
           return Promise.resolve(jwt);
         }),
       };
@@ -1386,25 +1393,36 @@ describe('Clerk singleton', () => {
         sessions: [] as { id: string }[],
         signedInSessions: [] as { id: string }[],
         isEligibleForTouch: () => false,
-        reload: vi.fn(),
+        reload: vi.fn(() => {
+          if (reloadFails) {
+            return Promise.reject(new Error('network'));
+          }
+          client.sessions = [...sessionsFoundOnReload, newSession];
+          client.signedInSessions = [...sessionsFoundOnReload, newSession];
+          return Promise.resolve(client);
+        }),
       };
-      client.reload.mockImplementation(() => {
-        client.sessions = [...otherSignedInSessions, newSession];
-        client.signedInSessions = [...otherSignedInSessions, newSession];
-        return Promise.resolve(client);
-      });
       mockClientFetch.mockReturnValue(Promise.resolve(client));
       const sut = new Clerk(productionPublishableKey);
       await sut.load();
       expect(sut.session).toBeNull();
-      return sut;
+      if (listsNewSessionBeforeReload) {
+        client.sessions = [newSession];
+        client.signedInSessions = [newSession];
+      }
+      return { sut, client, newSession };
     };
 
-    const activateAndReadCookieAtNavigation = async (sut: Clerk) => {
+    const activateAndReadCookieAtNavigation = async (
+      sut: Clerk,
+      session: string | { id: string } = 'sess_new',
+      duringNavigation = () => {},
+    ) => {
       let cookieAtNavigation: string | undefined;
       await sut.setActive({
-        session: 'sess_new',
+        session: session as any,
         navigate: () => {
+          duringNavigation();
           cookieAtNavigation = document.cookie;
         },
       });
@@ -1436,41 +1454,81 @@ describe('Clerk singleton', () => {
     });
 
     it('writes the session cookie before navigating when the active context names an ended session', async () => {
-      const sut = await loadSignedOutClerk();
+      const { sut } = await loadSignedOutClerk();
       setActiveContext('sess_ended:org_ended');
 
       expect(await activateAndReadCookieAtNavigation(sut)).toContain(jwt);
     });
 
-    it('writes the session cookie before navigating when there is no active context', async () => {
-      const sut = await loadSignedOutClerk();
+    it('reloads the client before trusting that the active context names an ended session', async () => {
+      const { sut, client, newSession } = await loadSignedOutClerk({ listsNewSessionBeforeReload: true });
+      setActiveContext('sess_ended:');
 
-      expect(await activateAndReadCookieAtNavigation(sut)).toContain(jwt);
+      expect(await activateAndReadCookieAtNavigation(sut, newSession)).toContain(jwt);
+      expect(client.reload).toHaveBeenCalledTimes(1);
+    });
+
+    it('records the activated session as the active context and keeps other sessions out while navigating', async () => {
+      const { sut } = await loadSignedOutClerk();
+      setActiveContext('sess_ended:');
+      let contextAtNavigation: string | undefined;
+
+      const cookieAtNavigation = await activateAndReadCookieAtNavigation(sut, 'sess_new', () => {
+        contextAtNavigation = activeContext();
+        emitToken(jwtFor('sess_unrelated'));
+      });
+
+      expect(contextAtNavigation).toBe('sess_new:');
+      expect(cookieAtNavigation).toContain(jwt);
+      expect(cookieAtNavigation).not.toContain(jwtFor('sess_unrelated'));
+    });
+
+    it('writes the session cookie before navigating when there is no active context', async () => {
+      const { sut, client, newSession } = await loadSignedOutClerk({ listsNewSessionBeforeReload: true });
+
+      expect(await activateAndReadCookieAtNavigation(sut, newSession)).toContain(jwt);
+      expect(client.reload).not.toHaveBeenCalled();
     });
 
     it('stops accepting tokens under the ended context once the session is activated', async () => {
-      const sut = await loadSignedOutClerk();
+      const { sut } = await loadSignedOutClerk();
       setActiveContext('sess_ended:');
       await activateAndReadCookieAtNavigation(sut);
       setActiveContext('sess_ended:');
 
-      eventBus.emit(events.TokenUpdate, { token: { jwt: {}, getRawString: () => `${jwt}-later` } as any });
+      emitToken(`${jwt}-later`);
 
       expect(document.cookie).not.toContain(`${jwt}-later`);
     });
 
     it('leaves the cookies alone when the active context names a session that is signed in on the client', async () => {
-      const sut = await loadSignedOutClerk([{ id: 'sess_other' }]);
+      const { sut } = await loadSignedOutClerk({ sessionsFoundOnReload: [{ id: 'sess_other' }] });
       seedOtherTab('sess_other:');
 
       expectOtherTabUntouched(await activateAndReadCookieAtNavigation(sut), 'sess_other:');
     });
 
+    it('leaves the cookies alone when reloading the client shows the session in the active context is signed in', async () => {
+      const { sut, newSession } = await loadSignedOutClerk({
+        listsNewSessionBeforeReload: true,
+        sessionsFoundOnReload: [{ id: 'sess_other' }],
+      });
+      seedOtherTab('sess_other:');
+
+      expectOtherTabUntouched(await activateAndReadCookieAtNavigation(sut, newSession), 'sess_other:');
+    });
+
+    it('leaves the cookies alone when the client cannot be reloaded', async () => {
+      const { sut, newSession } = await loadSignedOutClerk({ listsNewSessionBeforeReload: true, reloadFails: true });
+      seedOtherTab('sess_ended:');
+
+      expectOtherTabUntouched(await activateAndReadCookieAtNavigation(sut, newSession), 'sess_ended:');
+    });
+
     it('leaves the cookies alone when another context is written while the client reloads', async () => {
-      const sut = await loadSignedOutClerk();
+      const { sut, client } = await loadSignedOutClerk();
       setActiveContext('sess_ended:');
-      const client = sut.client as any;
-      const reload = client.reload.getMockImplementation();
+      const reload = client.reload.getMockImplementation()!;
       client.reload.mockImplementation(() => {
         seedOtherTab('sess_other:');
         return reload();
@@ -1480,7 +1538,7 @@ describe('Clerk singleton', () => {
     });
 
     it('leaves the cookies alone when another context is written after the session is resolved', async () => {
-      const sut = await loadSignedOutClerk();
+      const { sut } = await loadSignedOutClerk();
       setActiveContext('sess_ended:');
       (window as any).__internal_onBeforeSetActive = () => seedOtherTab('sess_other:');
 

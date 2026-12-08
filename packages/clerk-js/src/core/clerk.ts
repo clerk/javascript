@@ -2012,6 +2012,7 @@ export class Clerk implements ClerkInterface {
       }
 
       const staleActiveContextBeforeReload = this.#authService?.getStaleActiveContext();
+      let clientReloaded = false;
 
       if (typeof session === 'string') {
         const sessionId = session;
@@ -2020,13 +2021,25 @@ export class Clerk implements ClerkInterface {
         session = findSession();
         if (!session) {
           await this.client.reload();
+          clientReloaded = true;
           session = findSession();
         }
+      }
+
+      if (session && this.session === null && staleActiveContextBeforeReload && !clientReloaded) {
+        const sessionId = session.id;
+        clientReloaded = await this.client.reload().then(
+          () => true,
+          () => false,
+        );
+        session =
+          (this.client.sessions.find(x => x.id === sessionId) as SignedInSessionResource | undefined) ?? session;
       }
 
       const staleActiveContext =
         session &&
         this.session === null &&
+        clientReloaded &&
         staleActiveContextBeforeReload === this.#authService?.getStaleActiveContext()
           ? staleActiveContextBeforeReload
           : undefined;
@@ -2134,7 +2147,7 @@ export class Clerk implements ClerkInterface {
       }
 
       const pendingActivation =
-        newSession && staleActiveContext ? { sessionId: newSession.id, staleContext: staleActiveContext } : null;
+        newSession && staleActiveContext ? { sessionId: newSession.id, expectedContext: staleActiveContext } : null;
       if (pendingActivation) {
         this.#authService?.setPendingActivation(pendingActivation);
       }
