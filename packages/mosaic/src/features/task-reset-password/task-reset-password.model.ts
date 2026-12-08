@@ -14,6 +14,7 @@ import { FormSubmitError } from '../../components/form';
 import { useMosaicEnvironment } from '../../hooks/use-mosaic-environment';
 import { useMosaicRouter } from '../../hooks/use-mosaic-router';
 import { useErrorText, useLocale, useMessages } from '../../localization';
+import { save } from '../../utils/errors';
 import { useReverificationFlow } from '../reverification';
 import { passwordFormError } from '../user-profile/user-profile-password-section/user-profile-password-errors';
 import { passwordFieldFeedback } from '../user-profile/user-profile-password-section/user-profile-password-feedback';
@@ -102,25 +103,30 @@ export function useTaskResetPasswordModel(options: TaskResetPasswordModelOptions
     identifier: user.primaryEmailAddress?.emailAddress ?? user.username ?? undefined,
     validatePassword,
     resetPassword: async value => {
-      try {
-        await updatePassword(user, value);
-        await clerk.setActive({
+      // Clerk resolves the task once the password changes, so a retry after a failed activation only activates.
+      if (task?.key === TASK_KEY) {
+        try {
+          await updatePassword(user, value);
+        } catch (error) {
+          if (isReverificationCancelledError(error)) {
+            throw error;
+          }
+          throw passwordFormError(
+            error,
+            false,
+            environment.userSettings.passwordSettings,
+            passwordMessages,
+            locale,
+            errorText,
+          );
+        }
+      }
+      await save(() =>
+        clerk.setActive({
           session: sessionId,
           navigate: ({ session: next, decorateUrl }) => continueAfterTask(next, decorateUrl),
-        });
-      } catch (error) {
-        if (isReverificationCancelledError(error)) {
-          throw error;
-        }
-        throw passwordFormError(
-          error,
-          false,
-          environment.userSettings.passwordSettings,
-          passwordMessages,
-          locale,
-          errorText,
-        );
-      }
+        }),
+      );
     },
     reverification,
     onSignOut: () => {

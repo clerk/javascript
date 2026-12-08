@@ -1,14 +1,17 @@
 import type { SessionJSON, UserJSON } from '@clerk/shared/types';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { http, HttpResponse } from 'msw';
 import { describe, expect, it, vi } from 'vitest';
 
 import { deferred } from '../../../__tests__/async';
 import {
   demandReverificationOnce,
   type FakeFapiSeed,
+  fapiUrl,
   holdRequests,
   serveFapi,
+  worker,
 } from '../../../__tests__/feature/fake-fapi';
 import { fapiClient, fapiEmailAddress, fapiEnvironment, fapiSession, fapiUser } from '../../../__tests__/feature/fapi';
 import { renderWithClerk } from '../../../__tests__/feature/render';
@@ -279,6 +282,38 @@ describe('TaskResetPassword', () => {
 
       expect(await screen.findByText('Loading…')).toBeVisible();
       expect(screen.queryByRole('heading', { name: 'Reset your password' })).toBeNull();
+    });
+    it('continues on a retry without changing the password again when only the session could not continue', async () => {
+      const { fapi, navigate } = await renderTask();
+      worker.use(
+        http.post(
+          fapiUrl('/v1/client/sessions/:id/touch'),
+          () =>
+            HttpResponse.json(
+              {
+                errors: [
+                  {
+                    code: 'unexpected_failure',
+                    message: 'unexpected_failure',
+                    long_message: 'Session could not be activated.',
+                  },
+                ],
+              },
+              { status: 400 },
+            ),
+          { once: true },
+        ),
+      );
+      const user = await fillPasswords();
+
+      await user.click(screen.getByRole('button', { name: 'Reset password' }));
+      await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Session could not be activated.'));
+      expect(fapi.passwordUpdates).toHaveLength(1);
+      await user.click(screen.getByRole('button', { name: 'Reset password' }));
+
+      await waitFor(() => expect(navigate).toHaveBeenCalledWith('/dashboard'));
+      expect(fapi.passwordUpdates).toHaveLength(1);
+      expect(fapi.client.sessions[0]?.status).toBe('active');
     });
   });
 
