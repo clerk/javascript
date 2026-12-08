@@ -1007,7 +1007,7 @@ describe('Switcher', () => {
 
       const header = requiredPopup().querySelector('.cl-switcher-header');
       expect(header?.querySelector('.cl-switcher-header-title')).toHaveTextContent('Acme');
-      expect(header?.querySelector('.cl-switcher-header-description')).toHaveTextContent('alice · Member');
+      expect(header?.querySelector('.cl-switcher-header-description')).toHaveTextContent(/^alice.* · Member$/);
       expect(header?.querySelector('.cl-switcher-avatar > [data-shape]')).toHaveAttribute('data-shape', 'square');
       expect(header?.querySelector('.cl-switcher-avatar-badge > [data-shape]')).toHaveAttribute('data-shape', 'circle');
       expect(within(header ?? requiredPopup()).queryAllByRole('button')).toEqual([]);
@@ -1031,6 +1031,21 @@ describe('Switcher', () => {
 
       expect(requiredPopup().querySelector('.cl-switcher-header-title')).toHaveTextContent('Acme');
       expect(requiredPopup().querySelector('.cl-switcher-header-description')).toHaveTextContent('alice');
+    });
+
+    it('truncates a long identifier before the role and shows the whole line in a tooltip', async () => {
+      const username = 'alice-smith-of-the-platform-infrastructure-and-reliability-engineering-team';
+      const longNamed = fapiUser({ ...alice, username });
+      await renderSwitcher({}, signedIn({ client: fapiClient([fapiSession({ ...aliceSession, user: longNamed })]) }));
+      const user = await open();
+
+      const header = requiredPopup().querySelector('.cl-switcher-header') ?? requiredPopup();
+      const role = within(header as HTMLElement).getByText('· Member');
+      expect(role.scrollWidth).toBe(role.clientWidth);
+      expect(role.getBoundingClientRect().right).toBeLessThanOrEqual(header.getBoundingClientRect().right);
+
+      await user.hover(role);
+      expect(await screen.findByRole('tooltip')).toHaveTextContent(`${username} · Member`);
     });
 
     it('trails the foot with sign-out, behind the flyout of accounts', async () => {
@@ -1472,7 +1487,7 @@ describe('Switcher', () => {
       const header = requiredPopup().querySelector('.cl-switcher-header');
       expect(header?.querySelector('.cl-switcher-header-title')).toHaveTextContent(/^Alice Smith$/);
       expect(within(header ?? requiredPopup()).getByText('Acme')).toBeInTheDocument();
-      expect(header?.querySelector('.cl-switcher-header-description')).toHaveTextContent('alice · Member');
+      expect(header?.querySelector('.cl-switcher-header-description')).toHaveTextContent(/^alice.* · Member$/);
       expect(header?.querySelector('[data-shape]')).toHaveAttribute('data-shape', 'circle');
       expect(header?.querySelector('.cl-switcher-header-title-badge [data-shape]')).toHaveAttribute(
         'data-shape',

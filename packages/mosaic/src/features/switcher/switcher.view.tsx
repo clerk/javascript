@@ -6,6 +6,7 @@ import React from 'react';
 import { SubmitButton } from '../../components/button';
 import { Icon } from '../../components/icon';
 import { Menu } from '../../components/menu';
+import { MiddleTruncate } from '../../components/middle-truncate';
 import { scrollAreaViewport } from '../../components/scroll-area';
 import { Spinner } from '../../components/spinner';
 import { Switcher } from '../../components/switcher';
@@ -165,10 +166,18 @@ function membershipSubtitle(membership: SwitcherMembership, m: Messages, locale:
   return joinDetails(membership.planLabel, members);
 }
 
-function headerSubtitle(lead: LeadSelection, identifier: string, m: Messages, locale: string): string {
+function identifierAndRole(identifier: string | undefined, roleName: string | undefined): ReactNode {
+  const details = joinDetails(identifier, roleName);
+  if (!identifier || !roleName) {
+    return details;
+  }
+  return <MiddleTruncate tail={details.length - identifier.length}>{details}</MiddleTruncate>;
+}
+
+function headerSubtitle(lead: LeadSelection, identifier: string, m: Messages, locale: string): ReactNode {
   if (lead.kind === 'organization') {
     return lead.user
-      ? joinDetails(identifier, lead.organization.roleName)
+      ? identifierAndRole(identifier, lead.organization.roleName)
       : membershipSubtitle(lead.organization, m, locale);
   }
   if (lead.kind === 'none') {
@@ -176,7 +185,7 @@ function headerSubtitle(lead: LeadSelection, identifier: string, m: Messages, lo
     return '';
   }
   // An account with no name is titled by its identifier, and repeating it underneath says nothing.
-  return joinDetails(identifier === lead.name ? undefined : identifier, lead.badge?.roleName);
+  return identifierAndRole(identifier === lead.name ? undefined : identifier, lead.badge?.roleName);
 }
 
 // ─── Presentational leaves ──────────────────────────────────────────────────

@@ -98,7 +98,10 @@ export default {
           type: 'ReactNode',
           doc: 'A small mark beside the title, such as the avatar of the organization the account is on.',
         },
-        description: { type: 'string', doc: 'A second line, such as an email address.' },
+        description: {
+          type: 'ReactNode',
+          doc: 'A second line, such as an email address. It truncates at its end; pass a `MiddleTruncate` to keep the end of the line visible instead.',
+        },
       },
     },
     'Switcher.Avatar': {

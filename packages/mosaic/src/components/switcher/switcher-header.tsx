@@ -13,7 +13,7 @@ export interface SwitcherHeaderProps {
   avatar: ReactNode;
   title: string;
   titleBadge?: ReactNode;
-  description?: string;
+  description?: ReactNode;
 }
 
 export function SwitcherHeader({ avatar, title, titleBadge, description }: SwitcherHeaderProps): ReactElement {
