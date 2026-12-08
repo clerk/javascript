@@ -256,6 +256,28 @@ describe('TaskResetPassword', () => {
       expect(screen.getByRole('alert')).toHaveTextContent('');
       expect(fapi.passwordUpdates).toHaveLength(0);
     });
+
+    it('shows the fallback while signing out after the new password was saved but the session could not continue', async () => {
+      serveFapi({ client: fapiClient([pendingSession()]) });
+      const { navigate } = await renderWithClerk(
+        <TaskResetPassword
+          redirectUrlComplete='/dashboard'
+          fallback={<p>Loading…</p>}
+        />,
+      );
+      const user = await fillPasswords();
+      const touch = holdRequests('post', '/v1/client/sessions/:id/touch');
+      await user.click(screen.getByRole('button', { name: 'Reset password' }));
+      await waitFor(() => expect(touch.requests).toHaveLength(1));
+      touch.fail('unexpected_failure', 'Your session could not continue.');
+      await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Your session could not continue.'));
+
+      navigate.mockImplementationOnce(() => new Promise<void>(() => {}));
+      await user.click(screen.getByRole('button', { name: 'Sign out' }));
+
+      expect(await screen.findByText('Loading…')).toBeVisible();
+      expect(screen.queryByRole('heading', { name: 'Reset your password' })).toBeNull();
+    });
   });
 
   describe('checking the password', () => {
