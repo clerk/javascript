@@ -56,6 +56,7 @@ import { useErrorText, useLocale, useMessages } from '../../localization';
 import { useReturnUrl } from '../../routing/use-router';
 import { save, SaveError, UNEXPECTED_ERROR } from '../../utils/errors';
 import type { AuthSessionPhase } from '../auth-flow/auth-flow.types';
+import { createReturnRuns } from '../auth-flow/return-run';
 import { passwordError } from '../user-profile/user-profile-password-section/user-profile-password-errors';
 import { passwordFieldFeedback } from '../user-profile/user-profile-password-section/user-profile-password-feedback';
 import type { SignUpArrivalQuery } from './sign-up.arrival';
@@ -350,6 +351,9 @@ function blockedBy(error: ClerkError | ClerkAPIError | null): AuthActionBlockedD
   return { title, description, linkUrl, linkText, traceId };
 }
 
+// A sign-up that remounts during a return joins it instead of sending the transfer or activating the session again.
+const returnRuns = createReturnRuns<SignUpCreateResult | undefined>(result => result?.type === 'signed_in');
+
 function isNotFound(cause: unknown): boolean {
   return isClerkAPIResponseError(cause) && cause.errors[0]?.code === ERROR_CODES.FORM_IDENTIFIER_NOT_FOUND;
 }
@@ -363,23 +367,6 @@ async function run(call: () => Promise<{ error: ClerkError | null }>): Promise<v
   if (error) {
     throw error;
   }
-}
-
-// One return per Clerk instance: a sign-up that remounts while a return is completing joins it instead of
-// sending the transfer again, as clerk-js guards handleRedirectCallback with #redirectCallbackInFlight.
-const returnsInFlight = new WeakMap<object, Promise<SignUpCreateResult | undefined>>();
-
-function completeReturnOnce(
-  clerk: object,
-  complete: () => Promise<SignUpCreateResult | undefined>,
-): Promise<SignUpCreateResult | undefined> {
-  const running = returnsInFlight.get(clerk);
-  if (running) {
-    return running;
-  }
-  const started = complete().finally(() => returnsInFlight.delete(clerk));
-  returnsInFlight.set(clerk, started);
-  return started;
 }
 
 export function useSignUpModel({
@@ -789,7 +776,7 @@ export function useSignUpModel({
       },
       listEnterpriseConnections,
       completeReturn: () =>
-        completeReturnOnce(clerk, async () => {
+        returnRuns.join(clerk, async () => {
           const returned = nextAfterReturn(signUp);
           if (returned.type === 'protect') {
             return returned;
@@ -837,11 +824,14 @@ export function useSignUpModel({
           from === 'return'
             ? navigateAfter(afterSignInUrl, { keepsTaskInFlow: true })
             : navigateAfter(afterSignUpUrl, { keepsTaskInFlow: false });
-        if (typeof session === 'string') {
-          await clerk.setActive({ session, navigate });
-          return;
-        }
-        await run(() => session.finalize({ navigate }));
+        const activate = async () => {
+          if (typeof session === 'string') {
+            await clerk.setActive({ session, navigate });
+            return;
+          }
+          await run(() => session.finalize({ navigate }));
+        };
+        await (from === 'return' ? returnRuns.activate(clerk, activate) : activate());
       },
       reset: () => {
         forgetTicket();

@@ -716,6 +716,33 @@ describe('coming back with an account that already has a user', () => {
     expect(transfer.requests).toHaveLength(1);
     expect(fapi.client.sessions).toHaveLength(1);
   });
+
+  it('signs in once when sign-up remounts while the session the transfer created is being activated', async () => {
+    const { fapi, first } = await startWithGoogle({
+      signUp: { oauth: { oauth_google: { existingUser: { emailAddress: EMAIL } } } },
+    });
+    const activation = holdRequests('post', '/v1/client/sessions/:id/touch');
+    const { navigate, rerender } = await returnFromGoogle(fapi, first, { signInFallbackRedirectUrl: '/home' });
+    await waitFor(() => expect(activation.requests).toHaveLength(1));
+    const sawStart = watchForHeading('Create your account');
+
+    rerender(
+      <SignUp
+        key='remounted'
+        {...PATH_ROUTING}
+      />,
+    );
+    await tick();
+    await tick();
+    activation.release();
+
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith(expect.stringContaining('/home')));
+    expect(fapi.signUp.transfers).toHaveLength(1);
+    expect(fapi.client.sessions).toHaveLength(1);
+    expect(navigate).toHaveBeenCalledTimes(1);
+    expect(sawStart()).toBe(false);
+  });
+
   it('signs in instead when sign-up opens again off the sso-callback route before the transfer ran', async () => {
     const { fapi, first } = await startWithGoogle({
       signUp: { oauth: { oauth_google: { existingUser: { emailAddress: EMAIL } } } },
@@ -807,6 +834,35 @@ describe('coming back with an account that already has a user', () => {
       expect(fapi.signUp.transfers).toHaveLength(0);
     },
   );
+
+  it('switches once when sign-up remounts while the session already signed in to the Google account is being activated', async () => {
+    const otherSession = fapiSession({ id: 'sess_other', user: fapiUser({ id: 'user_other' }) });
+    const { fapi, first } = await startWithGoogle({
+      client: fapiClient([otherSession, signedInSession]),
+      signUp: { oauth: { oauth_google: { signedInSession: signedInSession.id } } },
+    });
+    const activation = holdRequests('post', '/v1/client/sessions/:id/touch');
+    const { clerk, navigate, rerender } = await returnFromGoogle(fapi, first, { signInFallbackRedirectUrl: '/home' });
+    await waitFor(() => expect(activation.requests).toHaveLength(1));
+    const sawStart = watchForHeading('Create your account');
+
+    rerender(
+      <SignUp
+        key='remounted'
+        {...PATH_ROUTING}
+      />,
+    );
+    await tick();
+    await tick();
+    activation.release();
+
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith(expect.stringContaining('/home')));
+    await tick();
+    expect(clerk.session?.id).toBe(signedInSession.id);
+    expect(activation.requests).toHaveLength(1);
+    expect(navigate).toHaveBeenCalledTimes(1);
+    expect(sawStart()).toBe(false);
+  });
 
   it('shows the organization task in the same card when the session already signed in to the Google account has one', async () => {
     const pendingSession = fapiSession({
