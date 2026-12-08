@@ -1,10 +1,11 @@
 import type { OAuthDeviceVerificationInfoJSON } from '@clerk/shared/types';
 import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { http, HttpResponse } from 'msw';
 import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import { userEvent as browserUser } from 'vitest/browser';
 
-import { type FakeFapiSeed, holdRequests, serveFapi } from '../../../__tests__/feature/fake-fapi';
+import { type FakeFapiSeed, fapiUrl, holdRequests, serveFapi, worker } from '../../../__tests__/feature/fake-fapi';
 import {
   fapiClient,
   fapiEmailAddress,
@@ -498,10 +499,12 @@ describe('OAuthDeviceVerification', () => {
     });
 
     it('offers another code when the Frontend API reports a status it does not know', async () => {
-      arriveWithCode();
-      const { user } = await renderDeviceVerification(
-        signedIn({ status: 'revoked' as OAuthDeviceVerificationInfoJSON['status'] }),
-      );
+      const revoked = { ...fapiOAuthDeviceVerificationInfo(), status: 'revoked' };
+      const { user } = await renderDeviceVerification();
+      worker.use(http.post(fapiUrl(LOOKUP_PATH), () => HttpResponse.json({ response: revoked, client: null })));
+
+      await typeCode(user, CODE);
+      await user.click(continueButton());
 
       expect(await screen.findByRole('heading', { name: 'We could not verify this code' })).toBeVisible();
       await user.click(screen.getByRole('button', { name: 'Enter another code' }));
