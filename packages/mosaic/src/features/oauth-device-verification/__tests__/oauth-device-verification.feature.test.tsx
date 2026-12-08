@@ -443,6 +443,12 @@ describe('OAuthDeviceVerification', () => {
     it.each<[string, FakeFapiSeed, string, string]>([
       ['an expired code', signedIn({ expires_at: 0 }), 'This code expired', 'Start over on your device.'],
       [
+        'an approved code that has since expired',
+        signedIn({ status: 'approved', expires_at: 0 }),
+        'This code expired',
+        'Start over on your device.',
+      ],
+      [
         'too many attempts',
         { ...signedIn(), oauthDevice: { requests: [deviceRequest()], rateLimited: true } },
         'Too many attempts',

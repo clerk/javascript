@@ -61,7 +61,7 @@ export function oauthDeviceHandlers(state: FakeFapiState, fapiUrl: (path: string
     if (!found || (found.user_id !== null && found.user_id !== user.id)) {
       return { response: missing() };
     }
-    if (found.info.status === 'pending' && found.info.expires_at < Date.now()) {
+    if (found.info.expires_at < Date.now()) {
       return { response: error('oauth_device_code_expired') };
     }
     return { user, found };
