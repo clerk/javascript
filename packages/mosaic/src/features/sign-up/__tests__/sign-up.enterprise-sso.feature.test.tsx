@@ -15,6 +15,7 @@ import {
   EMAIL,
   emailField,
   environment,
+  linkBack,
   passProtectCheck,
   renderSignUp,
   renderSignUpWithRouteProbe,
@@ -108,7 +109,7 @@ describe('submitting the form with an email that belongs to an enterprise connec
     expect(screen.queryByRole('button', { name: 'Start over' })).toBeNull();
     expect(fapi.signUp.creations).toHaveLength(1);
     expect(starts(fapi)).toHaveLength(1);
-    expect(starts(fapi)[0].get('redirect_url')).toBe(`${window.location.origin}/sign-up#/sso-callback`);
+    expect(starts(fapi)[0].get('redirect_url')).toBe(linkBack('sso-callback'));
     expect(fapi.signUp.creations[0].get('email_address')).toBe(EMAIL);
   });
 
