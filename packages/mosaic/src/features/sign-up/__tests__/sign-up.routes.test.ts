@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { AuthSessionOverride } from '../../auth-flow/auth-flow.types';
 import type { SignUpRoute, SignUpRouteFacts, SignUpTaskKey } from '../sign-up.routes';
-import { correctRoute, detailsRouteFor, isSignedOutOnlyRoute, routeFor } from '../sign-up.routes';
+import { allowedRoute, correctRoute, detailsRouteFor, isSignedOutOnlyRoute, routeFor } from '../sign-up.routes';
 
 const verifyEmail: SignUpNextStep = { type: 'verify_email', target: 'ada@example.com', sent: true };
 const verifyPhone: SignUpNextStep = { type: 'verify_phone', target: '+15555550142', sent: true };
@@ -145,6 +145,19 @@ describe('sign-up corrected route', () => {
     ],
   ])('%s', (_, route, step, facts, expected) => {
     expect(correctRoute(route, noOverride, step, facts)).toBe(expected);
+  });
+});
+
+describe('sign-up route the step allows, which stays in history when the flow moves on', () => {
+  it.each<[string, SignUpRoute, SignUpNextStep, boolean]>([
+    ['keeps the form while the email is verified', 'start', verifyEmail, true],
+    ['keeps the continue form while the phone is verified', 'continue', verifyPhone, true],
+    ['keeps the email route while the email is still to verify', 'verifyEmail', verifyEmail, true],
+    ['drops the email route once the phone is next', 'verifyEmail', verifyPhone, false],
+    ['drops the email route once fields are next', 'verifyEmail', fields, false],
+    ['drops the email route under continue once the phone is next', 'continueVerifyEmail', verifyPhone, false],
+  ])('%s', (_, route, step, expected) => {
+    expect(allowedRoute(route, step)).toBe(expected);
   });
 });
 

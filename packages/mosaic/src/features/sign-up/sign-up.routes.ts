@@ -87,7 +87,7 @@ export interface SignUpRouteFacts {
   isCompletingReturn: boolean;
 }
 
-export function allowedRoute(route: SignUpRoute, step: SignUpNextStep, { hasEmailLink }: SignUpRouteFacts): boolean {
+export function allowedRoute(route: SignUpRoute, step: SignUpNextStep): boolean {
   if (route === 'start' || route === 'wallets' || step.type === 'complete' || step.type === 'transfer') {
     return true;
   }
@@ -97,17 +97,19 @@ export function allowedRoute(route: SignUpRoute, step: SignUpNextStep, { hasEmai
   ) {
     return true;
   }
-  if (hasEmailLink && (route === 'verifyEmail' || route === 'continueVerifyEmail')) {
-    return true;
-  }
   return route === routeFor(step, route);
+}
+
+// The wait's outcome moves the tab that waits on an email link, not the step its reload brings.
+function waitsOnEmailLink(route: SignUpRoute, { hasEmailLink }: SignUpRouteFacts): boolean {
+  return hasEmailLink && (route === 'verifyEmail' || route === 'continueVerifyEmail');
 }
 
 function stepRoute(route: SignUpRoute, step: SignUpNextStep, facts: SignUpRouteFacts): SignUpRoute | undefined {
   if (step.type === 'unknown') {
     return undefined;
   }
-  return allowedRoute(route, step, facts) ? route : routeFor(step, route);
+  return allowedRoute(route, step) || waitsOnEmailLink(route, facts) ? route : routeFor(step, route);
 }
 
 export function correctRoute(
