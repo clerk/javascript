@@ -9,6 +9,7 @@ import { ArrowDownCircle } from './glyphs/arrow-down-circle';
 import { ArrowDownLeft } from './glyphs/arrow-down-left';
 import { ArrowLeft } from './glyphs/arrow-left';
 import { ArrowLeftRight } from './glyphs/arrow-left-right';
+import { ArrowReturnRight } from './glyphs/arrow-return-right';
 import { ArrowRight } from './glyphs/arrow-right';
 import { ArrowUp } from './glyphs/arrow-up';
 import { ArrowUpCircle } from './glyphs/arrow-up-circle';
@@ -107,6 +108,7 @@ export const iconRegistry = {
   'arrow-down-left': ArrowDownLeft,
   'arrow-left': ArrowLeft,
   'arrow-left-right': ArrowLeftRight,
+  'arrow-return-right': ArrowReturnRight,
   'arrow-right': ArrowRight,
   'arrow-up': ArrowUp,
   'arrow-up-circle': ArrowUpCircle,

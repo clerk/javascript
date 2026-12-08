@@ -118,6 +118,13 @@ export const styles = stylex.create({
   everyoneRow: {
     backgroundColor: colorVars['--cl-color-surface-subtle'],
   },
+  directoryRow: {
+    backgroundColor: colorVars['--cl-color-surface-subtle'],
+  },
+  directoryRowIcon: {
+    color: colorVars['--cl-color-foreground-secondary'],
+    flexShrink: 0,
+  },
   roleArrow: {
     color: colorVars['--cl-color-foreground-secondary'],
     display: 'inline-flex',

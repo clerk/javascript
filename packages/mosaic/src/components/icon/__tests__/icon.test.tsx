@@ -53,6 +53,7 @@ describe('Mosaic Icon', () => {
     'arrow-down-left',
     'arrow-left',
     'arrow-left-right',
+    'arrow-return-right',
     'arrow-right',
     'arrow-up',
     'arrow-up-circle',

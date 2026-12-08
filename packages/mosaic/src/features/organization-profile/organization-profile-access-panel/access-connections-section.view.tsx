@@ -10,11 +10,13 @@ import { Menu } from '../../../components/menu';
 import { Section } from '../../../components/section';
 import { Table } from '../../../components/table';
 import { VisuallyHidden } from '../../../components/visually-hidden';
+import { ArrowReturnRight } from '../../../icons/glyphs/arrow-return-right';
 import { ChevronDown } from '../../../icons/glyphs/chevron-down';
 import { EnterpriseConnections } from '../../../icons/glyphs/enterprise-connections';
 import { Plus } from '../../../icons/glyphs/plus';
 import { Users } from '../../../icons/glyphs/users';
 import { fill, useMessages } from '../../../localization';
+import { rtl } from '../../../styles/rtl.styles';
 import { AccessConnectionName } from './access-connection-name.view';
 import { AccessConnectionsTableSkeleton } from './organization-profile-access-panel.skeleton';
 import { styles } from './organization-profile-access-panel.styles';
@@ -206,10 +208,24 @@ export function AccessConnectionsSectionView({
             >
               {item => {
                 const status = getConnectionStatus(item, m);
+                const isDirectory = item.kind === 'directory';
                 return (
-                  <Table.Row key={item.id}>
+                  <Table.Row
+                    key={item.id}
+                    xstyle={isDirectory ? styles.directoryRow : undefined}
+                  >
                     <Table.Cell>
-                      <AccessConnectionName connection={item} />
+                      <AccessConnectionName
+                        connection={item}
+                        prefix={
+                          isDirectory ? (
+                            <Icon
+                              glyph={ArrowReturnRight}
+                              xstyle={[styles.directoryRowIcon, rtl.mirror]}
+                            />
+                          ) : undefined
+                        }
+                      />
                     </Table.Cell>
                     <Table.Cell>{item.kind === 'sso' ? m.ssoShort : m.directorySync}</Table.Cell>
                     <Table.Cell>

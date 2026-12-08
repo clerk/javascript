@@ -1,5 +1,6 @@
 import { iconImageUrl } from '@clerk/shared/constants';
 import * as stylex from '@stylexjs/stylex';
+import type { ReactNode } from 'react';
 
 import { Icon } from '../../../components/icon';
 import { Key } from '../../../icons/glyphs/key';
@@ -45,11 +46,14 @@ export function AccessProviderIcon({ provider, logoPublicUrl }: { provider: stri
 
 export function AccessConnectionName({
   connection,
+  prefix,
 }: {
   connection: { name: string; provider: string; logoPublicUrl?: string | null };
+  prefix?: ReactNode;
 }) {
   return (
     <span {...stylex.props(styles.connectionName)}>
+      {prefix}
       <AccessProviderIcon
         provider={connection.provider}
         logoPublicUrl={connection.logoPublicUrl}

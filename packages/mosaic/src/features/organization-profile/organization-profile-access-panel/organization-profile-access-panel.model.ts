@@ -1,17 +1,13 @@
-import { ClerkRuntimeError, isClerkAPIResponseError } from '@clerk/shared/error';
+import { ClerkRuntimeError } from '@clerk/shared/error';
 import {
   __experimental_useOrganizationAccessPolicies,
-  __internal_createCacheKeys,
-  __internal_useClerkQuery,
   __internal_useOrganizationDomains,
   __internal_useOrganizationEnterpriseConnections,
-  getClerkQueryClient,
   useOrganization,
   useSession,
 } from '@clerk/shared/react';
 import type {
   DirectorySyncResource,
-  EnterpriseConnectionDirectorySummary,
   EnterpriseConnectionResource,
   OrganizationAccessDomainOwnership,
   OrganizationAccessPolicyResource,
@@ -19,7 +15,6 @@ import type {
   OrganizationEnterpriseConnectionProvider,
   OrganizationResource,
 } from '@clerk/shared/types';
-import { useMemo } from 'react';
 
 import { useMosaicEnvironment } from '../../../hooks/use-mosaic-environment';
 import { useOrganizationRolesQuery } from '../../../queries/use-organization-roles-query';
@@ -50,83 +45,6 @@ import type {
 } from './organization-profile-access-panel.types';
 
 const DEFAULT_PAGE_SIZE = 10;
-const ORGANIZATION_DIRECTORIES_KEY = 'mosaic-organization-directories';
-
-function toDirectorySummary(directory: DirectorySyncResource): EnterpriseConnectionDirectorySummary {
-  return {
-    id: directory.id,
-    name: directory.name,
-    provider: directory.provider,
-    enabled: directory.enabled,
-    paused: false,
-  };
-}
-
-function useOrganizationDirectoriesQuery({
-  organization,
-  connectionResources,
-  enabled,
-}: {
-  organization: OrganizationResource | null | undefined;
-  connectionResources: EnterpriseConnectionResource[];
-  enabled: boolean;
-}) {
-  const organizationId = organization?.id;
-  const missingIds = useMemo(
-    () => connectionResources.filter(connection => !connection.directory).map(connection => connection.id),
-    [connectionResources],
-  );
-  const missingKey = missingIds.join(',');
-
-  const { queryKey, invalidationKey } = useMemo(
-    () =>
-      __internal_createCacheKeys({
-        stablePrefix: ORGANIZATION_DIRECTORIES_KEY,
-        authenticated: true,
-        tracked: { organizationId, missingKey },
-        untracked: { args: {} },
-      }),
-    [organizationId, missingKey],
-  );
-
-  const query = __internal_useClerkQuery({
-    queryKey,
-    queryFn: async () => {
-      const byConnectionId: Record<string, EnterpriseConnectionDirectorySummary> = {};
-      if (!organization) {
-        return byConnectionId;
-      }
-      const entries = await Promise.all(
-        missingIds.map(async connectionId => {
-          try {
-            const directory = await organization.getDirectorySync(connectionId);
-            return [connectionId, toDirectorySummary(directory)] as const;
-          } catch (error) {
-            if (isClerkAPIResponseError(error) && error.status === 404) {
-              return null;
-            }
-            return null;
-          }
-        }),
-      );
-      for (const entry of entries) {
-        if (entry) {
-          byConnectionId[entry[0]] = entry[1];
-        }
-      }
-      return byConnectionId;
-    },
-    retry: false,
-    enabled:
-      enabled && Boolean(organization) && typeof organization?.getDirectorySync === 'function' && missingIds.length > 0,
-  });
-
-  const revalidate = async () => {
-    await getClerkQueryClient()?.invalidateQueries({ queryKey: invalidationKey });
-  };
-
-  return { data: query.data, revalidate };
-}
 
 interface PolicyPermissions {
   canManageDomains: boolean;
@@ -182,11 +100,9 @@ function toConnections(
   {
     canConfigureSso,
     canConfigureDirectorySync,
-    directoriesByConnectionId,
   }: {
     canConfigureSso: boolean;
     canConfigureDirectorySync: boolean;
-    directoriesByConnectionId?: Record<string, EnterpriseConnectionDirectorySummary>;
   },
 ): AccessConnection[] {
   const items: AccessConnection[] = [];
@@ -200,16 +116,15 @@ function toConnections(
       logoPublicUrl: connection.logoPublicUrl,
       canManage: canConfigureSso,
     });
-    const directory = connection.directory ?? directoriesByConnectionId?.[connection.id];
-    if (directory) {
+    if (connection.directory) {
       items.push({
         kind: 'directory',
-        id: directory.id,
+        id: connection.directory.id,
         enterpriseConnectionId: connection.id,
-        name: directory.name,
-        provider: directory.provider,
-        enabled: directory.enabled,
-        paused: directory.paused,
+        name: connection.directory.name,
+        provider: connection.directory.provider,
+        enabled: connection.directory.enabled,
+        paused: connection.directory.paused,
         canManage: canConfigureDirectorySync,
       });
     }
@@ -532,12 +447,10 @@ function buildSsoManageModel({
   organization,
   enterpriseConnections,
   connectionResources,
-  revalidateDirectories,
 }: {
   organization: OrganizationResource;
   enterpriseConnections: ReturnType<typeof __internal_useOrganizationEnterpriseConnections>;
   connectionResources: EnterpriseConnectionResource[];
-  revalidateDirectories: () => Promise<void>;
 }): SsoManageModel {
   return {
     connections: connectionResources.map(toManageSso),
@@ -563,7 +476,7 @@ function buildSsoManageModel({
     onDelete: async id => {
       await save(async () => {
         await organization.deleteEnterpriseConnection(id);
-        await Promise.all([enterpriseConnections.revalidate(), revalidateDirectories()]);
+        await enterpriseConnections.revalidate();
       });
     },
   };
@@ -572,14 +485,12 @@ function buildSsoManageModel({
 function buildDirectorySetupModel({
   organization,
   enterpriseConnections,
-  revalidateDirectories,
   roles,
   defaultRoleName,
   canManageRoles,
 }: {
   organization: OrganizationResource;
   enterpriseConnections: ReturnType<typeof __internal_useOrganizationEnterpriseConnections>;
-  revalidateDirectories: () => Promise<void>;
   roles: DirectoryRoleOption[];
   defaultRoleName?: string;
   canManageRoles: boolean;
@@ -600,7 +511,7 @@ function buildDirectorySetupModel({
             subjectEmail: values.subjectEmail.trim(),
           });
         }
-        await Promise.all([enterpriseConnections.revalidate(), revalidateDirectories()]);
+        await enterpriseConnections.revalidate();
         created = toCreatedDirectory(directory);
       });
       if (!created) {
@@ -652,7 +563,7 @@ function buildDirectorySetupModel({
           enabled: true,
           ...(canManageRoles ? { groupRoleMappingEnabled: values.syncGroups } : null),
         });
-        await Promise.all([enterpriseConnections.revalidate(), revalidateDirectories()]);
+        await enterpriseConnections.revalidate();
       });
     },
   };
@@ -661,14 +572,12 @@ function buildDirectorySetupModel({
 function buildDirectoryManageModel({
   organization,
   enterpriseConnections,
-  revalidateDirectories,
   roles,
   defaultRoleName,
   canManageRoles,
 }: {
   organization: OrganizationResource;
   enterpriseConnections: ReturnType<typeof __internal_useOrganizationEnterpriseConnections>;
-  revalidateDirectories: () => Promise<void>;
   roles: DirectoryRoleOption[];
   defaultRoleName?: string;
   canManageRoles: boolean;
@@ -723,7 +632,7 @@ function buildDirectoryManageModel({
           serviceAccountJson: await serviceAccountFile.text(),
           subjectEmail: subjectEmail.trim(),
         });
-        await Promise.all([enterpriseConnections.revalidate(), revalidateDirectories()]);
+        await enterpriseConnections.revalidate();
       });
     },
     onTest: async enterpriseConnectionId => {
@@ -761,14 +670,14 @@ function buildDirectoryManageModel({
           enabled: values.enabled,
           ...(canManageRoles ? { groupRoleMappingEnabled: values.syncGroups } : null),
         });
-        await Promise.all([enterpriseConnections.revalidate(), revalidateDirectories()]);
+        await enterpriseConnections.revalidate();
       });
     },
     onDelete: async enterpriseConnectionId => {
       await save(async () => {
         const directory = await organization.getDirectorySync(enterpriseConnectionId);
         await directory.delete();
-        await Promise.all([enterpriseConnections.revalidate(), revalidateDirectories()]);
+        await enterpriseConnections.revalidate();
       });
     },
   };
@@ -812,7 +721,6 @@ function useAccessCapabilities() {
 function buildConnectionActions({
   organization,
   enterpriseConnections,
-  revalidateDirectories,
   connectionResources,
   eligibleDomains,
   roles,
@@ -823,7 +731,6 @@ function buildConnectionActions({
 }: {
   organization: OrganizationResource;
   enterpriseConnections: ReturnType<typeof __internal_useOrganizationEnterpriseConnections>;
-  revalidateDirectories: () => Promise<void>;
   connectionResources: EnterpriseConnectionResource[];
   eligibleDomains: string[];
   roles: DirectoryRoleOption[];
@@ -839,14 +746,13 @@ function buildConnectionActions({
         : undefined,
     ssoManage:
       canConfigureSso && typeof organization.updateEnterpriseConnection === 'function'
-        ? buildSsoManageModel({ organization, enterpriseConnections, connectionResources, revalidateDirectories })
+        ? buildSsoManageModel({ organization, enterpriseConnections, connectionResources })
         : undefined,
     directorySetup:
       canConfigureDirectorySync && typeof organization.createDirectorySync === 'function'
         ? buildDirectorySetupModel({
             organization,
             enterpriseConnections,
-            revalidateDirectories,
             roles,
             defaultRoleName,
             canManageRoles,
@@ -857,7 +763,6 @@ function buildConnectionActions({
         ? buildDirectoryManageModel({
             organization,
             enterpriseConnections,
-            revalidateDirectories,
             roles,
             defaultRoleName,
             canManageRoles,
@@ -909,11 +814,6 @@ export function useOrganizationProfileAccessPanelModel(): AccessPanelModel {
   });
 
   const connectionResources = enterpriseConnections.data ?? [];
-  const directoriesQuery = useOrganizationDirectoriesQuery({
-    organization,
-    connectionResources,
-    enabled: canAccess && canConfigureDirectorySync,
-  });
 
   if (!isLoaded || (canAccess && canReadPolicies && activePolicies.isLoading)) {
     return { status: 'loading' };
@@ -923,7 +823,6 @@ export function useOrganizationProfileAccessPanelModel(): AccessPanelModel {
     return { status: 'hidden' };
   }
 
-  const revalidateDirectories = directoriesQuery.revalidate;
   const policyPermissions = { canManageDomains, canConfigureSso };
   const allPolicyResources = [...activePolicies.data, ...draftPolicies.data];
   const eligibleDomains = getEligibleDomains({
@@ -971,20 +870,17 @@ export function useOrganizationProfileAccessPanelModel(): AccessPanelModel {
         items: toConnections(connectionResources, {
           canConfigureSso,
           canConfigureDirectorySync,
-          directoriesByConnectionId: directoriesQuery.data,
         }),
         isLoading: enterpriseConnections.isLoading,
         isError: Boolean(enterpriseConnections.error) && !enterpriseConnections.data,
         onRetry: () => {
           void enterpriseConnections.revalidate();
-          void directoriesQuery.revalidate();
         },
       },
       policyManage,
       ...buildConnectionActions({
         organization,
         enterpriseConnections,
-        revalidateDirectories,
         connectionResources,
         eligibleDomains,
         roles,

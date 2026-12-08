@@ -63,6 +63,15 @@ const connections: AccessConnection[] = [
     canManage: true,
   },
   {
+    kind: 'sso',
+    id: 'ent_google_1',
+    name: 'Google Workspace',
+    provider: 'saml_google',
+    active: true,
+    logoPublicUrl: null,
+    canManage: true,
+  },
+  {
     kind: 'directory',
     id: 'dir_google_1',
     enterpriseConnectionId: 'ent_google_1',
@@ -275,6 +284,23 @@ function useStorySetupModels(
       clientId: '',
     },
     {
+      id: 'ent_google_1',
+      provider: 'saml_google',
+      name: 'Google Workspace',
+      domains: ['google.acme.com'],
+      acsUrl: 'https://clerk.acme.com/v1/saml/acs/ent_google_1',
+      spEntityId: 'https://clerk.acme.com/v1/saml/metadata/ent_google_1',
+      active: true,
+      mode: 'metadata',
+      metadataUrl: 'https://accounts.google.com/o/saml2/idp?idpid=acme',
+      signOnUrl: '',
+      tokenUrl: '',
+      userInfoUrl: '',
+      issuer: '',
+      hasCertificate: true,
+      clientId: '',
+    },
+    {
       id: 'ent_oidc_1',
       provider: 'oidc_custom',
       name: 'Custom OIDC',
@@ -375,19 +401,23 @@ function useStorySetupModels(
     canManageRoles: true,
     onConfigure: values => {
       const id = `dir_story_${items.length + 1}`;
-      setItems(prev => [
-        ...prev,
-        {
-          kind: 'directory',
-          id,
-          enterpriseConnectionId: values.enterpriseConnectionId,
-          name: values.name,
-          provider: values.provider,
-          enabled: false,
-          paused: false,
-          canManage: true,
-        },
-      ]);
+      const createdDirectory: AccessConnection = {
+        kind: 'directory',
+        id,
+        enterpriseConnectionId: values.enterpriseConnectionId,
+        name: values.name,
+        provider: values.provider,
+        enabled: false,
+        paused: false,
+        canManage: true,
+      };
+      setItems(prev => {
+        const parentIndex = prev.findIndex(item => item.kind === 'sso' && item.id === values.enterpriseConnectionId);
+        if (parentIndex === -1) {
+          return [...prev, createdDirectory];
+        }
+        return [...prev.slice(0, parentIndex + 1), createdDirectory, ...prev.slice(parentIndex + 1)];
+      });
       return Promise.resolve({
         id,
         enterpriseConnectionId: values.enterpriseConnectionId,
@@ -470,7 +500,18 @@ function useStorySetupModels(
     onGetTestRuns: ssoSetup.onGetTestRuns,
     onDelete: id => {
       setSsoDetails(prev => prev.filter(item => item.id !== id));
-      setItems(prev => prev.filter(item => !(item.kind === 'sso' && item.id === id)));
+      setItems(prev =>
+        prev.filter(
+          item =>
+            !(item.kind === 'sso' && item.id === id) &&
+            !(item.kind === 'directory' && item.enterpriseConnectionId === id),
+        ),
+      );
+      setDirectoryDetails(prev => {
+        const next = { ...prev };
+        delete next[id];
+        return next;
+      });
       return Promise.resolve();
     },
   };
