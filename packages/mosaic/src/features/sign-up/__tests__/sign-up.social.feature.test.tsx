@@ -82,13 +82,20 @@ async function returnFromGoogle(
   options?: Parameters<typeof renderWithClerk>[1],
   ui: ReactElement = <SignUp {...PATH_ROUTING} />,
 ) {
+  window.history.replaceState(null, '', leaveForCallback(fapi, first));
+  return renderWithClerk(ui, options);
+}
+
+function leaveForCallback(
+  fapi: ReturnType<typeof serveFapi>,
+  first: Awaited<ReturnType<typeof renderWithClerk>>,
+): string {
   const started = [...fapi.signUp.creations, ...fapi.signUp.updates].filter(body => body.has('redirect_url'));
   const callback = new URL(started.at(-1)?.get('redirect_url') ?? '');
   first.unmount();
   resetAuthSignals();
   fapi.signUp.returnFromOAuth();
-  window.history.replaceState(null, '', `${callback.pathname}${callback.search}${callback.hash}`);
-  return renderWithClerk(ui, options);
+  return `${callback.pathname}${callback.search}${callback.hash}`;
 }
 
 const SIGN_IN_LANDINGS = [
@@ -300,6 +307,21 @@ describe('coming back from the provider', () => {
     await waitFor(() => expect(navigate).toHaveBeenCalled());
     expect(fapi.signUp.updates.at(-1)?.get('username')).toBe('alice');
     expect(fapi.client.sessions).toHaveLength(1);
+  });
+
+  it('replaces the callback route with the screen the return leads to, in the same history entry', async () => {
+    const { fapi, first } = await startWithGoogle({
+      environment: socialEnvironment({ attributes: { username: { enabled: true, required: true } } }),
+      signUp: { oauth: { oauth_google: { emailAddress: EMAIL } } },
+    });
+    window.history.replaceState(null, '', leaveForCallback(fapi, first));
+    const entries = window.history.length;
+
+    await renderWithClerk(<SignUp {...PATH_ROUTING} />);
+
+    expect(await screen.findByRole('heading', { name: 'Fill in missing fields' })).toBeInTheDocument();
+    expect(window.location.pathname).toBe('/sign-up/continue');
+    expect(window.history.length).toBe(entries);
   });
 
   it('creates the account once Google returns when the instance signs up with Google alone', async () => {
@@ -655,6 +677,22 @@ describe('coming back with an account that already has a user', () => {
       expect(fapi.client.sessions).toHaveLength(1);
     },
   );
+
+  it('stays on the callback route while the transfer runs, as the page clerk-js handles the return on does', async () => {
+    const { fapi, first } = await startWithGoogle({
+      signUp: { oauth: { oauth_google: { existingUser: { emailAddress: EMAIL } } } },
+    });
+    const transfer = holdRequests('post', '/v1/client/sign_ins');
+    const { navigate } = await returnFromGoogle(fapi, first, { signInFallbackRedirectUrl: '/home' });
+    await waitFor(() => expect(transfer.requests).toHaveLength(1));
+    await tick();
+    await tick();
+
+    expect(window.location.pathname).toBe('/sign-up/sso-callback');
+
+    transfer.release();
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith(expect.stringContaining('/home')));
+  });
 
   it('signs in once when sign-up remounts while the transfer is still running', async () => {
     const { fapi, first } = await startWithGoogle({
