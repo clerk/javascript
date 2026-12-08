@@ -472,6 +472,47 @@ describe('SignInFactorOne', () => {
         await screen.findByText('First, enter the code sent to your phone');
       });
 
+      it('shows a labeled back button on the reset password phone code step', async () => {
+        const { wrapper, fixtures } = await createFixtures(f => {
+          f.withEmailAddress();
+          f.withPassword();
+          f.withPreferredSignInStrategy({ strategy: 'password' });
+          f.startSignInWithPhoneNumber({
+            supportPassword: true,
+            supportResetPassword: true,
+          });
+        });
+        fixtures.signIn.prepareFirstFactor.mockReturnValueOnce(Promise.resolve({} as SignInResource));
+        const { userEvent } = render(<SignInFactorOne />, { wrapper });
+        await userEvent.click(screen.getByText(/Forgot password/i));
+        await screen.findByText('Forgot Password?');
+
+        await userEvent.click(screen.getByText('Reset your password'));
+        await screen.findByText('First, enter the code sent to your phone');
+
+        expect(screen.getByRole('button', { name: 'Back' })).toBeInTheDocument();
+      });
+
+      it('shows a labeled back button on the reset password email code step', async () => {
+        const { wrapper, fixtures } = await createFixtures(f => {
+          f.withEmailAddress();
+          f.withPassword();
+          f.withPreferredSignInStrategy({ strategy: 'password' });
+          f.startSignInWithEmailAddress({
+            supportEmailCode: true,
+            supportPassword: true,
+            supportResetPassword: true,
+          });
+        });
+        fixtures.signIn.prepareFirstFactor.mockReturnValueOnce(Promise.resolve({} as SignInResource));
+        const { userEvent } = render(<SignInFactorOne />, { wrapper });
+        await userEvent.click(screen.getByText(/Forgot password/i));
+        await userEvent.click(screen.getByText('Reset your password'));
+        await screen.findByText('First, enter the code sent to your email address');
+
+        expect(screen.getByRole('button', { name: 'Back' })).toBeInTheDocument();
+      });
+
       it('redirects to `reset-password` on successful code verification', async () => {
         const { wrapper, fixtures } = await createFixtures(f => {
           f.withEmailAddress();

@@ -279,6 +279,44 @@ describe('SignInFactorOneCodeForm', () => {
     });
   });
 
+  describe('Back button', () => {
+    it('renders a labeled back button when a back label is provided', async () => {
+      const { wrapper } = await createFixtures(f => {
+        f.withPhoneNumber();
+        f.startSignInWithPhoneNumber({ supportPhoneCode: true });
+      });
+
+      const { getByRole } = renderWithProviders(
+        <SignInFactorOneCodeForm
+          {...defaultProps}
+          backLinkLabel={localizationKeys('backButton')}
+          onBackLinkClicked={vi.fn()}
+        />,
+        { wrapper },
+      );
+
+      expect(getByRole('button', { name: 'Back' })).toBeInTheDocument();
+    });
+
+    it('does not render a back button without a back label', async () => {
+      const { wrapper } = await createFixtures(f => {
+        f.withPhoneNumber();
+        f.startSignInWithPhoneNumber({ supportPhoneCode: true });
+      });
+
+      const { queryByRole } = renderWithProviders(
+        <SignInFactorOneCodeForm
+          {...defaultProps}
+          onBackLinkClicked={vi.fn()}
+        />,
+        { wrapper },
+      );
+
+      expect(queryByRole('button', { name: '' })).not.toBeInTheDocument();
+      expect(queryByRole('button', { name: 'Back' })).not.toBeInTheDocument();
+    });
+  });
+
   describe('Component Rendering', () => {
     it('renders phone code verification form', async () => {
       const { wrapper } = await createFixtures(f => {
