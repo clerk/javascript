@@ -248,11 +248,8 @@ const activityMachine = activity.createMachine({
       on: { ...finalizeShowing('loading'), ...startCompletingReturn },
     },
     arrivalFailed: {
-      on: {
-        ...whileIdle,
-        SUBMIT: { target: 'idle', actions: clearError },
-        DISMISS: { target: 'idle', actions: clearError },
-      },
+      exit: clearError,
+      on: { ...whileIdle, SUBMIT: 'idle', DISMISS: 'idle' },
     },
     finalizing: {
       invoke: activity.fromPromise(context => context.activate?.() ?? Promise.resolve(), {
@@ -286,10 +283,8 @@ const activityMachine = activity.createMachine({
       on: whileIdle,
     },
     failed: {
-      on: {
-        ...whileIdle,
-        DISMISS: { target: 'idle', actions: clearError },
-      },
+      exit: clearError,
+      on: { ...whileIdle, DISMISS: 'idle' },
     },
     finalized: {
       on: startFinalizing,
@@ -408,13 +403,15 @@ function arrivalIntentFor(
   return redeemsTicket(model, route, override) ? 'ticket' : 'visit';
 }
 
-function useBlockedOn(route: SignUpRoute) {
-  const [blocked, setBlocked] = useState<{ route: SignUpRoute; details?: AuthActionBlockedDetails }>({ route });
-  if (blocked.route !== route) {
-    setBlocked({ route });
+// A value shows on the route it appeared on. Leaving that route drops it for good, so coming back does not show it again.
+function useShownOn<Value>(route: SignUpRoute, value: Value | undefined): Value | undefined {
+  const [shown, setShown] = useState({ route, source: value, value });
+  if (shown.source !== value) {
+    setShown({ route, source: value, value });
+  } else if (shown.route !== route && shown.value !== undefined) {
+    setShown({ route, source: value, value: undefined });
   }
-  const block = (details: AuthActionBlockedDetails) => setBlocked(current => ({ ...current, details }));
-  return [blocked.route === route ? blocked.details : undefined, block] as const;
+  return shown.route === route ? shown.value : undefined;
 }
 
 type SignUpControllerResult =
@@ -522,7 +519,9 @@ export function useSignUpController(
       },
     },
   });
-  const [blockedDetails, block] = useBlockedOn(landingRoute(route));
+  const landing = landingRoute(route);
+  const [blocked, block] = useState<AuthActionBlockedDetails>();
+  const blockedDetails = useShownOn(landing, blocked);
   const hasLeft = useRef(false);
   const connectionActions = usePendingAction<string>();
   const expiredProtectReloads = useRef(0);
@@ -649,9 +648,10 @@ export function useSignUpController(
     }
   };
 
-  const activityError = activitySnapshot.context.error ? errorText(activitySnapshot.context.error) : undefined;
-  const finalizeError = activityFacts.error === 'finalize' ? activityError : undefined;
-  const arrivalError = activityFacts.error === 'arrival' ? activityError : undefined;
+  const failure = activitySnapshot.context.error;
+  const arrivalFailure = useShownOn(landing, activityFacts.error === 'arrival' ? failure : undefined);
+  const arrivalError = arrivalFailure && errorText(arrivalFailure);
+  const finalizeError = activityFacts.error === 'finalize' && failure ? errorText(failure) : undefined;
   const screenError = finalizeError ?? arrivalError ?? actions.error;
   const details = useSignUpDetailsController(model.details, {
     purpose: correctedRoute === 'continue' ? 'continue' : 'start',
@@ -684,9 +684,6 @@ export function useSignUpController(
     }
     if (left === 'start') {
       details.leaveChannel();
-      if (activitySnapshot.value === 'arrivalFailed') {
-        sendActivity({ type: 'DISMISS' });
-      }
     }
     if (!isHolding && (left === 'start' || left === 'continue')) {
       details.clearPassword();
