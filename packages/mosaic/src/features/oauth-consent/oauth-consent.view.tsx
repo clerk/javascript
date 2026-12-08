@@ -567,13 +567,11 @@ function ClientIdentityBanner({
 }) {
   return identity.registration === 'dynamic' ? (
     <Banner.Root color='warning'>
-      <Banner.Description>{fill(m.clientIdentity.dynamic, { oauthApplicationName: name })}</Banner.Description>
+      <Banner.Label>{fill(m.clientIdentity.dynamic, { oauthApplicationName: name })}</Banner.Label>
     </Banner.Root>
   ) : (
     <Banner.Root color='neutral'>
-      <Banner.Description>
-        {fill(m.clientIdentity.metadataDocument, { metadataHost: identity.metadataHost })}
-      </Banner.Description>
+      <Banner.Label>{fill(m.clientIdentity.metadataDocument, { metadataHost: identity.metadataHost })}</Banner.Label>
     </Banner.Root>
   );
 }
