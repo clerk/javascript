@@ -9,6 +9,7 @@ import type { MosaicComponentProps } from '../../props';
 import { mergeStyleProps, themeProps } from '../../props';
 import { focusOutline } from '../../styles/focus-outline.styles';
 import { reset } from '../../styles/reset.styles';
+import { styles as buttonStyles } from '../button/button.styles';
 import { Icon } from '../icon';
 import { styles } from './chip.styles';
 
@@ -72,7 +73,11 @@ const Remove = React.forwardRef<HTMLButtonElement, ChipRemoveProps>(function Mos
     render,
     ref,
     props: {
-      ...mergeStyleProps(themeProps('chip-remove'), stylex.props(reset.base, styles.remove, xstyle), otherProps),
+      ...mergeStyleProps(
+        themeProps('chip-remove'),
+        stylex.props(reset.base, styles.remove, buttonStyles.touchTarget, buttonStyles.touchTargetIcon, xstyle),
+        otherProps,
+      ),
       children: children ?? <Icon glyph={X} />,
     },
   });

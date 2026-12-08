@@ -10,7 +10,7 @@ import type {
 export default {
   name: 'TagInput',
   description:
-    'Headless, unstyled text input that turns entries into a list of string tags. Enter, a delimiter, paste or blur adds the trimmed text; blanks and duplicates are dropped. Backspace or the reading-start arrow at the start of the input moves into the tags. `TagInput.useTagInput()` reads the tags from inside the root.',
+    'Headless, unstyled text input that turns entries into a list of string tags. Enter, a delimiter, paste or blur adds the trimmed text; blanks and duplicates are dropped. Backspace in an empty input removes the last tag, and the reading-start arrow at the start of the input moves to it. `TagInput.useTagInput()` reads the tags from inside the root.',
   useFor: [
     'entering several email addresses or domains in one field',
     'a list of free-text tags or keywords',
@@ -56,14 +56,17 @@ export default {
         },
       },
     },
-    'TagInput.List': { description: 'A `div` with `role="list"` that holds the tags.' },
+    'TagInput.List': {
+      description: 'A `div` that holds the tags. It has `role="toolbar"` while it holds tags, and no role when empty.',
+    },
     'TagInput.Tag': {
       description:
-        'A `div` with `role="listitem"`, reached with arrow keys. Backspace or Delete removes it. Carries `data-value`, `data-invalid`, `data-disabled` and the transition attributes, and renders nothing once it has exited.',
+        'A focusable `div` with no role, reached with arrow keys. Backspace or Delete removes it. Carries `data-value`, `data-invalid` and `data-disabled`, and unmounts as soon as it is removed.',
       props: { value: { type: 'string', doc: 'The tag this element shows.' } },
     },
     'TagInput.TagRemove': {
-      description: 'A `button` labelled `Remove <value>` that removes its tag, out of the tab order.',
+      description:
+        'A `button`, out of the tab order, that removes its tag. Name it with `aria-label`, such as `Remove <value>`.',
     },
     'TagInput.Input': {
       description: 'The text `input` for the draft. Its value is owned by the root.',
@@ -80,7 +83,7 @@ function Tags() {
       {tags.map(tag => (
         <TagInput.Tag key={tag.value} value={tag.value}>
           {tag.value}
-          <TagInput.TagRemove />
+          <TagInput.TagRemove aria-label={\`Remove \${tag.value}\`} />
         </TagInput.Tag>
       ))}
     </TagInput.List>

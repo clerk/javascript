@@ -4,14 +4,13 @@ import * as TagInputStories from './tag-input.stories';
 
 A text field that turns entries into removable tags. It is a **headless**
 primitive: it owns the list of values, parses typed and pasted text into tags, manages focus between
-the tags and the input, and keeps removed tags mounted while they animate out, but ships **no
-styles**. You bring your own CSS by targeting the `data-*` attributes each part emits.
+the tags and the input, but ships **no styles**. You bring your own CSS by targeting the `data-*` attributes each part emits.
 
 ## Example
 
 The demo below is intentionally unstyled, so it renders the raw primitive to show its behavior. Type an
 entry and press `Enter` or `,` to add it; paste a comma- or newline-separated list to add several at
-once. `Backspace` or `←` at the start of the input moves to the last tag, `←`/`→` move between tags,
+once. `Backspace` in an empty input removes the last tag, `←` at the start of the input moves to it, `←`/`→` move between tags,
 `Home`/`End` jump to the ends, and `Backspace`/`Delete` remove the focused tag. Entries without an `@`
 fail the demo's `validate` and get `data-invalid`.
 
@@ -24,8 +23,7 @@ fail the demo's `validate` and get `data-invalid`.
 
 The same primitive styled like a textarea. `TagInput.Root` draws the box, and pressing anywhere in
 it that isn't a tag focuses the input. `TagInput.List` is `display: contents`, so the tags and the input
-wrap together, and the input grows to fill the rest of its row. Tags fade and scale in and out through
-`data-starting-style` / `data-ending-style`.
+wrap together, and the input grows to fill the rest of its row.
 
 <Story
   name='Styled'
@@ -59,14 +57,13 @@ function Tags() {
       value={tag.value}
     >
       {tag.value}
-      <TagInput.TagRemove>×</TagInput.TagRemove>
+      <TagInput.TagRemove aria-label={`Remove ${tag.value}`}>×</TagInput.TagRemove>
     </TagInput.Tag>
   ));
 }
 ```
 
-`useTagInput().tags` includes tags that are animating out, so render every entry it returns. Each entry
-is `{ value, present, invalid }`; `present` is `false` while a removed tag exits.
+Render every entry `useTagInput().tags` returns. Each entry is `{ value, invalid }`.
 
 ### Controlled
 
@@ -134,44 +131,19 @@ element. The parts (and the `useTagInput` hook) throw if used outside `TagInput.
 
 ## Styling
 
-| Attribute             | Applies To | Description                                   |
-| --------------------- | ---------- | --------------------------------------------- |
-| `data-empty`          | Root       | Present when there are no tags                |
-| `data-disabled`       | Root, Tag  | Present when disabled                         |
-| `data-value`          | Tag        | The tag's value                               |
-| `data-invalid`        | Tag        | Present when the tag fails `validate`         |
-| `data-starting-style` | Tag        | Present on the first frame after a tag mounts |
-| `data-ending-style`   | Tag        | Present while a removed tag animates out      |
-
-Tags stay mounted until every CSS transition or animation on them finishes, so exits are driven
-entirely by CSS:
-
-```css
-.tag {
-  transition:
-    opacity 150ms,
-    scale 150ms;
-}
-.tag[data-starting-style],
-.tag[data-ending-style] {
-  opacity: 0;
-  scale: 0.9;
-}
-@media (prefers-reduced-motion: reduce) {
-  .tag {
-    transition: none;
-  }
-}
-```
+| Attribute       | Applies To | Description                           |
+| --------------- | ---------- | ------------------------------------- |
+| `data-empty`    | Root       | Present when there are no tags        |
+| `data-disabled` | Root, Tag  | Present when disabled                 |
+| `data-value`    | Tag        | The tag's value                       |
+| `data-invalid`  | Tag        | Present when the tag fails `validate` |
 
 ## Accessibility
 
 The field is a single tab stop: tags are `tabIndex={-1}` and reached from the input with `←` when the
 caret is at the start. `Backspace` in an empty input removes the last tag. `TagInput.List` is a
 `toolbar` while it holds tags, and its `aria-label` is dropped when it is empty. Arrow keys follow reading order, so under
-`dir="rtl"` `ArrowLeft`/`ArrowRight` are swapped. Removing a tag moves focus immediately to its neighbor
-(or the input), without waiting for the exit animation, and a tag that is animating out is `inert`
-and `aria-hidden` so it is skipped by focus and assistive tech. `TagInput.TagRemove` has no default
+`dir="rtl"` `ArrowLeft`/`ArrowRight` are swapped. Removing a tag moves focus to its neighbor (or the input). `TagInput.TagRemove` has no default
 name, so pass an `aria-label` such as `Remove {value}`. Label the input with `aria-label` or a
 `<label>`, and link any hint text with `aria-describedby`. Screen readers do not say that the arrow
 keys reach the tags, so add an `aria-description` to the input and to each tag that says how.

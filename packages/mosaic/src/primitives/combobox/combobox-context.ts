@@ -15,6 +15,8 @@ export interface ComboboxContextValue {
   inputValue: string;
   filteredItems: readonly unknown[];
   multiple: boolean;
+  inline: boolean;
+  disabled: boolean;
   selectedValues: string[];
   setSelectedValues: (values: string[]) => void;
   openOnInputClick: boolean;

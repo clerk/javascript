@@ -55,7 +55,7 @@ export default {
   parts: {
     'Combobox.Root': {
       description:
-        'Holds the open state, the search text and the selected value. Clearing the input selects `null`. Renders no element.',
+        'Holds the open state, the search text and the selected value. Clearing the input selects `null`, unless `multiple` is set. Renders no element.',
       props: {
         items: {
           type: 'readonly Item[]',
@@ -64,20 +64,23 @@ export default {
         itemToStringLabel: { type: '(item: Item) => string', doc: 'The label an item is searched by.' },
         multiple: {
           type: 'boolean',
-          doc: 'Selects several values. Choosing an item toggles it and keeps the popup open. Values become `string[]`.',
+          doc: 'Selects several values. Choosing an item toggles it; the popup stays open while the search is empty, and picking after typing clears the search and closes it. Values become `string[]`.',
         },
         maxSelected: {
           type: 'number',
           doc: 'With `multiple`, how many values can be selected. Once reached, the unselected items are disabled. A value above it is kept.',
         },
-        value: { type: 'string | null', doc: 'The selected value, when controlled. An array with `multiple`.' },
+        value: {
+          type: 'string | string[] | null',
+          doc: 'The selected value, when controlled. An array with `multiple`.',
+        },
         defaultValue: {
-          type: 'string | null',
+          type: 'string | string[] | null',
           doc: 'The selected value on mount. An array with `multiple`.',
           default: 'null',
         },
         onValueChange: {
-          type: '(value: string | null) => void',
+          type: '(value: string | string[] | null) => void',
           doc: 'Called with the new value, or `null` when cleared. Called with an array with `multiple`.',
         },
         inputValue: { type: 'string', doc: 'The search text, when controlled.' },
@@ -100,6 +103,10 @@ export default {
           type: 'boolean',
           doc: 'Opens the popup when the input is clicked. No effect with `inline`.',
           default: 'true',
+        },
+        disabled: {
+          type: 'boolean',
+          doc: 'Disables the input, trigger and clear button, keeps the popup closed, and blocks removing chips. Defaults to the disabled state of a `Field` around the root.',
         },
       },
     },

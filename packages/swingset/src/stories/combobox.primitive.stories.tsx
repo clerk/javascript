@@ -95,7 +95,7 @@ export function Multiple() {
         <Combobox.Input
           aria-label='Fruits'
           placeholder='Add a fruit…'
-          style={{ flex: 1, minWidth: 80, border: 0, outline: 'none', background: 'transparent' }}
+          style={{ flex: 1, minWidth: 80, border: 0, background: 'transparent' }}
         />
       </Combobox.Chips>
       <Combobox.Portal>

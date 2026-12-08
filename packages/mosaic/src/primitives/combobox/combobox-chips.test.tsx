@@ -22,6 +22,7 @@ interface HarnessProps {
   onValueChange?: (value: string[]) => void;
   onOpenChange?: (open: boolean) => void;
   maxSelected?: number;
+  disabled?: boolean;
 }
 
 function Harness(props: HarnessProps) {
@@ -329,5 +330,77 @@ describe('Combobox multiple', () => {
     const { container } = render(<Harness defaultValue={['apple', 'banana']} />);
 
     expect(await axe(container)).toHaveNoViolations();
+  });
+
+  it('keeps an inline surface open when a chip takes focus', async () => {
+    const user = userEvent.setup();
+    const onOpenChange = vi.fn();
+    render(
+      <Combobox.Root
+        multiple
+        inline
+        open
+        onOpenChange={onOpenChange}
+        defaultValue={['apple']}
+      >
+        <Combobox.Chips aria-label='Selected fruits'>
+          <Combobox.Value>
+            {(values: string[]) =>
+              values.map(value => (
+                <Combobox.Chip
+                  key={value}
+                  value={value}
+                >
+                  {labelOf(value)}
+                </Combobox.Chip>
+              ))
+            }
+          </Combobox.Value>
+          <Combobox.Input aria-label='Fruit' />
+        </Combobox.Chips>
+        <Combobox.List>
+          {fruits.map(fruit => (
+            <Combobox.Item
+              key={fruit.value}
+              value={fruit.value}
+              label={fruit.label}
+            >
+              {fruit.label}
+            </Combobox.Item>
+          ))}
+        </Combobox.List>
+      </Combobox.Root>,
+    );
+
+    await user.click(screen.getByRole('combobox', { name: 'Fruit' }));
+    await user.keyboard('{ArrowLeft}');
+
+    expect(
+      screen.getByRole('toolbar', { name: 'Selected fruits' }).querySelector('[data-value="apple"]'),
+    ).toHaveFocus();
+    expect(onOpenChange).not.toHaveBeenCalledWith(false);
+  });
+
+  it('blocks typing, opening and removing chips when disabled', async () => {
+    const user = userEvent.setup();
+    const onValueChange = vi.fn();
+    render(
+      <Harness
+        disabled
+        defaultValue={['apple', 'banana']}
+        onValueChange={onValueChange}
+      />,
+    );
+
+    expect(input()).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Remove Apple' })).toBeDisabled();
+
+    await user.click(screen.getByRole('toolbar', { name: 'Selected fruits' }));
+    chip('Banana').focus();
+    await user.keyboard('{Delete}');
+
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+    expect(onValueChange).not.toHaveBeenCalled();
+    expect(chipValues()).toEqual(['apple', 'banana']);
   });
 });

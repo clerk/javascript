@@ -16,6 +16,7 @@ import { reset } from '../../styles/reset.styles';
 import { truncationStyles } from '../../styles/typography.styles';
 import { Button } from '../button';
 import { Chip, type ChipLabelProps, type ChipMediaProps } from '../chip';
+import { useOptionalFieldContext } from '../field/field.context';
 import { Icon } from '../icon';
 import { Input, InputContext, type InputVariant } from '../input';
 import { InputGroup, type InputGroupRootProps } from '../input-group';
@@ -30,11 +31,18 @@ export type ComboboxClearProps = MosaicComponentProps<'button'>;
 export const ComboboxCollection = HeadlessCombobox.Collection;
 export const ComboboxValue = HeadlessCombobox.Value;
 
-export function ComboboxRoot<Item>({ sideOffset = 8, openOnInputClick = true, ...props }: ComboboxRootProps<Item>) {
+export function ComboboxRoot<Item>({
+  sideOffset = 8,
+  openOnInputClick = true,
+  disabled,
+  ...props
+}: ComboboxRootProps<Item>) {
+  const field = useOptionalFieldContext();
   return (
     <HeadlessCombobox.Root
       sideOffset={sideOffset}
       openOnInputClick={openOnInputClick}
+      disabled={disabled ?? field?.disabled}
       {...props}
     />
   );
@@ -64,7 +72,7 @@ const ChipsContext = React.createContext(false);
 
 /** The input group for `multiple`: holds a `Chip` per selected value, then the input, and wraps as chips are added. */
 export const ComboboxChips = React.forwardRef<HTMLDivElement, ComboboxChipsProps>(function MosaicComboboxChips(
-  { xstyle, ...props },
+  { xstyle, disabled, invalid, size, ...props },
   ref,
 ) {
   return (
@@ -75,10 +83,13 @@ export const ComboboxChips = React.forwardRef<HTMLDivElement, ComboboxChipsProps
           <HeadlessCombobox.Chips
             {...groupProps}
             {...themeProps('combobox-chips')}
+            {...props}
             render={chipsProps => (
               <InputGroup.Root
                 {...chipsProps}
-                {...props}
+                disabled={disabled}
+                invalid={invalid}
+                size={size}
                 xstyle={[styles.chips, xstyle]}
               />
             )}
@@ -109,10 +120,10 @@ export const ComboboxChip = React.forwardRef<HTMLDivElement, ComboboxChipProps>(
       ref={ref}
       value={value}
       {...themeProps('combobox-chip')}
+      {...rest}
       render={props => (
         <Chip.Root
           {...props}
-          {...rest}
           xstyle={xstyle}
         />
       )}

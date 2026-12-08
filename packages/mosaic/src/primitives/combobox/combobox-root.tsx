@@ -95,10 +95,11 @@ interface ComboboxBaseProps {
   inline?: boolean;
   /** Opens the popup when the input is clicked. Has no effect with `inline`. */
   openOnInputClick?: boolean;
+  disabled?: boolean;
 }
 
 function ComboboxInner<Item>(props: ComboboxProps<Item>) {
-  const { placement: placementProp = 'bottom-start', sideOffset = 4, children } = props;
+  const { placement: placementProp = 'bottom-start', sideOffset = 4, children, disabled = false } = props;
 
   const nodeId = useFloatingNodeId();
 
@@ -255,6 +256,7 @@ function ComboboxInner<Item>(props: ComboboxProps<Item>) {
   });
 
   const dismiss = useDismiss(floatingContext, {
+    enabled: !disabled,
     escapeKey: !inlineMode,
     outsidePress(event) {
       if (inlineMode) {
@@ -273,6 +275,7 @@ function ComboboxInner<Item>(props: ComboboxProps<Item>) {
   });
   const role = useRole(floatingContext, { role: 'listbox' });
   const listNav = useListNavigation(floatingContext, {
+    enabled: !disabled,
     listRef: elementsRef,
     activeIndex,
     selectedIndex,
@@ -283,7 +286,10 @@ function ComboboxInner<Item>(props: ComboboxProps<Item>) {
     disabledIndices: isUnmountedIndex,
   });
 
-  const click = useClick(floatingContext, { enabled: Boolean(props.openOnInputClick) && !props.inline, toggle: false });
+  const click = useClick(floatingContext, {
+    enabled: Boolean(props.openOnInputClick) && !props.inline && !disabled,
+    toggle: false,
+  });
   const { getReferenceProps, getFloatingProps, getItemProps } = useInteractions([dismiss, role, listNav, click]);
   const referenceProps = getReferenceProps();
   const popupId = typeof referenceProps['aria-controls'] === 'string' ? referenceProps['aria-controls'] : undefined;
@@ -333,7 +339,7 @@ function ComboboxInner<Item>(props: ComboboxProps<Item>) {
       const input = refs.domReference.current;
       return input instanceof HTMLElement ? input : null;
     },
-    disabled: false,
+    disabled,
     onVerticalKey: () => setOpen(true),
   });
 
@@ -372,6 +378,8 @@ function ComboboxInner<Item>(props: ComboboxProps<Item>) {
       inputValue,
       filteredItems,
       multiple,
+      inline: Boolean(props.inline),
+      disabled,
       selectedValues,
       setSelectedValues,
       openOnInputClick: Boolean(props.openOnInputClick),
@@ -407,6 +415,8 @@ function ComboboxInner<Item>(props: ComboboxProps<Item>) {
       inputValue,
       filteredItems,
       multiple,
+      props.inline,
+      disabled,
       selectedValues,
       setSelectedValues,
       props.openOnInputClick,

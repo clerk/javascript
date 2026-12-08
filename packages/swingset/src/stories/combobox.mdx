@@ -48,7 +48,8 @@ so closing resets the search, not the selection.
 ## Multiple
 
 Set `multiple` and render the selection as `Combobox.Chip`s inside `Combobox.Chips`. Picking an item
-toggles it and keeps the list open. Backspace in an empty input removes the last chip; the arrow keys
+toggles it and keeps the list open while the search is empty; picking after typing clears the search
+and closes the list. Backspace in an empty input removes the last chip; the arrow keys
 move between chips, and Backspace or Delete removes the focused one. Each chip's remove button is
 named "Remove" plus the chip's label, such as `Remove Apple`; pass `removeLabel` to translate "Remove".
 

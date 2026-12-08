@@ -514,15 +514,25 @@ describe('Mosaic Combobox', () => {
   describe('chips', () => {
     const FRUITS = ['Apple', 'Banana', 'Cherry'];
 
-    function ChipsCombobox(props: { defaultValue?: string[]; removeLabel?: (value: string) => string }) {
+    function ChipsCombobox(props: {
+      defaultValue?: string[];
+      removeLabel?: (value: string) => string;
+      chipsLabel?: string;
+      onChipKeyDown?: () => void;
+      disabled?: boolean;
+    }) {
       return (
         <Combobox.Root
           multiple
           items={FRUITS}
           itemToStringLabel={fruit => fruit}
           defaultValue={props.defaultValue}
+          disabled={props.disabled}
         >
-          <Combobox.Chips data-testid='chips'>
+          <Combobox.Chips
+            data-testid='chips'
+            aria-label={props.chipsLabel}
+          >
             <Combobox.Value>
               {(values: string[]) =>
                 values.map(fruit => (
@@ -530,6 +540,7 @@ describe('Mosaic Combobox', () => {
                     key={fruit}
                     value={fruit}
                     removeLabel={props.removeLabel?.(fruit)}
+                    onKeyDown={props.onChipKeyDown}
                   />
                 ))
               }
@@ -559,6 +570,65 @@ describe('Mosaic Combobox', () => {
       expect(chips).toHaveClass('cl-combobox-chips', 'cl-input-group');
       expect(screen.getByRole('toolbar')).toBe(chips);
       expect(screen.getByRole('combobox', { name: 'Fruits' })).toHaveAttribute('data-variant', 'ghost');
+    });
+
+    it('blocks typing and chip removal when disabled', async () => {
+      const user = userEvent.setup();
+      render(
+        <ChipsCombobox
+          disabled
+          defaultValue={['Apple']}
+        />,
+      );
+
+      await user.click(screen.getByRole('button', { name: 'Remove Apple' }));
+
+      expect(screen.getByRole('combobox', { name: 'Fruits' })).toBeDisabled();
+      expect(screen.getByRole('button', { name: 'Remove Apple' })).toBeDisabled();
+      expect(screen.getByTestId('chips')).toHaveAttribute('data-disabled');
+    });
+
+    it('takes disabled from a Field around it', () => {
+      render(
+        <Field.Root disabled>
+          <ChipsCombobox defaultValue={['Apple']} />
+        </Field.Root>,
+      );
+
+      expect(screen.getByRole('button', { name: 'Remove Apple' })).toBeDisabled();
+    });
+
+    it('names the chips area only while it holds chips', async () => {
+      const user = userEvent.setup();
+      render(
+        <ChipsCombobox
+          defaultValue={['Apple']}
+          chipsLabel='Selected fruits'
+        />,
+      );
+
+      expect(screen.getByRole('toolbar', { name: 'Selected fruits' })).toBe(screen.getByTestId('chips'));
+
+      await user.click(screen.getByRole('button', { name: 'Remove Apple' }));
+
+      expect(screen.getByTestId('chips')).not.toHaveAttribute('aria-label');
+    });
+
+    it('keeps chip keyboard removal when a chip is given its own key handler', async () => {
+      const user = userEvent.setup();
+      const onChipKeyDown = vi.fn();
+      render(
+        <ChipsCombobox
+          defaultValue={['Apple', 'Banana']}
+          onChipKeyDown={onChipKeyDown}
+        />,
+      );
+
+      await user.click(screen.getByRole('combobox', { name: 'Fruits' }));
+      await user.keyboard('{ArrowLeft}{Delete}');
+
+      expect(onChipKeyDown).toHaveBeenCalled();
+      expect(screen.queryByRole('button', { name: 'Remove Banana' })).not.toBeInTheDocument();
     });
 
     it('adds a chip for each selected item', async () => {
@@ -607,6 +677,7 @@ describe('Mosaic Combobox', () => {
         <Combobox.Root
           multiple
           items={FRUITS}
+          itemToStringLabel={fruit => fruit}
           defaultValue={['Apple']}
         >
           <Combobox.Chips data-testid='chips'>

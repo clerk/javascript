@@ -15,7 +15,8 @@ the selected label. Reopening shows all options until you type again.
 
 ## Multiple with chips
 
-Set `multiple` to let several items be picked. Choosing an item toggles it and keeps the popup open.
+Set `multiple` to let several items be picked. Choosing an item toggles it and keeps the popup open
+while the search is empty; choosing after typing clears the search and closes the popup.
 `Combobox.Value` renders the selection as `Combobox.Chip`s inside `Combobox.Chips`. Backspace in an
 empty input removes the last chip. Arrow keys move between the input and chips, and Backspace or
 Delete removes a focused chip.

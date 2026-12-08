@@ -4,7 +4,7 @@ import type { TagInputProps } from './tag-input';
 export default {
   name: 'TagInput',
   description:
-    'A field that turns typed and pasted entries into removable tags. A delimiter, Enter or blur commits the draft; entries are trimmed and duplicates dropped. Backspace or the reading-direction arrow at the start of the input moves to the last tag, and Backspace or Delete on a tag removes it. The ref and other props go to the text input (`cl-tag-input-input`). Inside a `Field` it takes the field id, label, disabled, required, invalid and message wiring.',
+    'A field that turns typed and pasted entries into removable tags. A delimiter, Enter or blur commits the draft; entries are trimmed and duplicates dropped. Backspace in an empty input removes the last tag, the reading-direction arrow at the start of the input moves to it, and Backspace or Delete on a tag removes it. The ref and other props go to the text input (`cl-tag-input-input`). Inside a `Field` it takes the field id, label, disabled, required, invalid and message wiring.',
   useFor: [
     'entering several email addresses, such as invitations',
     'a list of free-text values, such as domains or keywords',

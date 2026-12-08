@@ -10,12 +10,13 @@ export type ComboboxTriggerProps = ComponentProps<'button'>;
 export const ComboboxTrigger = React.forwardRef<HTMLButtonElement, ComboboxTriggerProps>(
   function ComboboxTrigger(props, ref) {
     const { render, ...otherProps } = props;
-    const { open, setOpen, focusInput, popupId, triggerRef } = useComboboxContext();
+    const { open, setOpen, focusInput, popupId, triggerRef, disabled } = useComboboxContext();
     const state = { open };
 
     const defaultProps = {
       type: 'button',
       tabIndex: -1,
+      disabled,
       'aria-controls': popupId,
       'aria-expanded': open,
       'aria-haspopup': 'listbox',

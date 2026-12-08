@@ -20,7 +20,7 @@ function Tags() {
       value={tag.value}
     >
       {tag.value}
-      <TagInput.TagRemove>×</TagInput.TagRemove>
+      <TagInput.TagRemove aria-label={`Remove ${tag.value}`}>×</TagInput.TagRemove>
     </TagInput.Tag>
   ));
 }
@@ -54,7 +54,10 @@ function StyledTags({ className }: { className: string }) {
       className={className}
     >
       {tag.value}
-      <TagInput.TagRemove className='hover:bg-foreground/10 rounded-sm p-0.5'>
+      <TagInput.TagRemove
+        aria-label={`Remove ${tag.value}`}
+        className='hover:bg-foreground/10 rounded-sm p-0.5'
+      >
         <X className='size-3.5' />
       </TagInput.TagRemove>
     </TagInput.Tag>

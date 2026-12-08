@@ -23,24 +23,26 @@ export const ComboboxInput = React.forwardRef<HTMLInputElement, ComboboxInputPro
     handleSelect,
     labelsRef,
     valuesByIndexRef,
+    disabled,
   } = useComboboxContext();
   const { inputKeyDown } = useChipListContext();
 
-  const state = { open };
+  const state = { open, disabled };
 
   const defaultProps = {
     ...getReferenceProps({
       value: inputValue,
+      disabled,
       'aria-autocomplete': 'list' as const,
       onChange(event: React.ChangeEvent<HTMLInputElement>) {
         handleInputChange(event.target.value);
       },
       onKeyDown(event: React.KeyboardEvent<HTMLInputElement>) {
         if (event.key === 'Enter' && activeIndex != null) {
+          event.preventDefault();
           const value = valuesByIndexRef.current.get(activeIndex);
           const label = labelsRef.current[activeIndex];
           if (value != null) {
-            event.preventDefault();
             handleSelect(value, activeIndex, label ?? value);
           }
           return;
@@ -65,6 +67,7 @@ export const ComboboxInput = React.forwardRef<HTMLInputElement, ComboboxInputPro
     state,
     stateAttributesMapping: {
       open: (v: boolean): Record<string, string> | null => (v ? { 'data-open': '' } : { 'data-closed': '' }),
+      disabled: (v: boolean): Record<string, string> | null => (v ? { 'data-disabled': '' } : null),
     },
     props: mergeProps<'input'>(defaultProps, otherProps),
   });

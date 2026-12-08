@@ -181,17 +181,19 @@ export function MultipleWithMedia() {
         <Combobox.Chips aria-label='Selected organizations'>
           <Combobox.Value>
             {(values: string[]) =>
-              ORGS.filter(org => values.includes(org.id)).map(org => (
-                <Combobox.Chip
-                  key={org.id}
-                  value={org.id}
-                >
-                  <Combobox.ChipMedia>
-                    <OrgAvatar org={org} />
-                  </Combobox.ChipMedia>
-                  <Combobox.ChipLabel>{org.name}</Combobox.ChipLabel>
-                </Combobox.Chip>
-              ))
+              values
+                .flatMap(id => ORGS.filter(org => org.id === id))
+                .map(org => (
+                  <Combobox.Chip
+                    key={org.id}
+                    value={org.id}
+                  >
+                    <Combobox.ChipMedia>
+                      <OrgAvatar org={org} />
+                    </Combobox.ChipMedia>
+                    <Combobox.ChipLabel>{org.name}</Combobox.ChipLabel>
+                  </Combobox.Chip>
+                ))
             }
           </Combobox.Value>
           <Combobox.Input placeholder='Add organization…' />

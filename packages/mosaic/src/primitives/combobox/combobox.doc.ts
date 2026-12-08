@@ -82,23 +82,23 @@ export default {
         },
         multiple: {
           type: 'boolean',
-          doc: 'Selects several values. Choosing an item toggles it and keeps the popup open. Values become `string[]`.',
+          doc: 'Selects several values. Choosing an item toggles it; the popup stays open while the search is empty, and picking after typing clears the search and closes it. Values become `string[]`.',
         },
         maxSelected: {
           type: 'number',
           doc: 'With `multiple`, how many values can be selected. Once reached, the unselected items are disabled. A value above it is kept.',
         },
         value: {
-          type: 'string | null',
+          type: 'string | string[] | null',
           doc: 'The selected value, or `null` for none, when controlled. An array with `multiple`.',
         },
         defaultValue: {
-          type: 'string | null',
+          type: 'string | string[] | null',
           doc: 'The selected value on mount, when uncontrolled. An array with `multiple`.',
           default: 'null',
         },
         onValueChange: {
-          type: '(value: string | null) => void',
+          type: '(value: string | string[] | null) => void',
           doc: 'Called with the selected value, or `null` when cleared. Called with an array with `multiple`.',
         },
         inputValue: { type: 'string', doc: 'The search text, when controlled.' },
@@ -120,6 +120,11 @@ export default {
         openOnInputClick: {
           type: 'boolean',
           doc: 'Opens the popup when the input is clicked. No effect with `inline`.',
+        },
+        disabled: {
+          type: 'boolean',
+          doc: 'Disables the input, trigger and clear button, keeps the popup closed, and blocks removing chips. Sets `data-disabled` on the input and `Chips`.',
+          default: 'false',
         },
       },
     },
