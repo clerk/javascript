@@ -51,7 +51,6 @@ import { useMosaicRouter } from '../../hooks/use-mosaic-router';
 import { useMosaicSupportEmail } from '../../hooks/use-mosaic-support-email';
 import { loadSolanaWallets } from '../../hooks/use-solana-wallets';
 import { useErrorText, useLocale, useMessages } from '../../localization';
-import type { UrlRoutingMode } from '../../routing/url-location';
 import type { RoutingMode } from '../../routing/use-mosaic-location';
 import { useReturnUrl } from '../../routing/use-router';
 import { save, SaveError, UNEXPECTED_ERROR } from '../../utils/errors';
@@ -59,8 +58,7 @@ import { navigateAfter, taskUrlFor } from '../../utils/redirect';
 import type { AuthSessionPhase } from '../auth-flow/auth-flow.types';
 import { passwordError } from '../user-profile/user-profile-password-section/user-profile-password-errors';
 import { passwordFieldFeedback } from '../user-profile/user-profile-password-section/user-profile-password-feedback';
-import type { SignUpReturnRoute, SignUpTaskKey } from './sign-up.routes';
-import { signUpRoutes } from './sign-up.routes';
+import type { SignUpReturnRoute, signUpRoutes, SignUpTaskKey } from './sign-up.routes';
 import type { SignUpFieldName, SignUpFields, SignUpLegalConsent } from './sign-up.types';
 import { continueCanSatisfy, continueFields, missesEitherIdentifier, signUpFieldOrder } from './sign-up.utils';
 
@@ -278,7 +276,7 @@ function transferRoute(signIn: Pick<SignInFutureResource, 'status' | 'protectChe
   return signIn.protectCheck ? '/protect-check' : (TRANSFER_ROUTES[signIn.status] ?? '');
 }
 
-function withRedirectParams(routeUrl: string, routing: UrlRoutingMode, redirectParams: URLSearchParams): string {
+function withRedirectParams(routeUrl: string, routing: RoutingMode, redirectParams: URLSearchParams): string {
   const url = new URL(routeUrl);
   if (routing === 'path') {
     url.search = redirectParams.toString();
@@ -599,17 +597,7 @@ export function useSignUpModel({
       {},
       query,
     ).toSearchParams();
-    if (routing !== 'virtual') {
-      return withRedirectParams(routeUrl(route), routing, redirectParams);
-    }
-    const search = redirectParams.toString();
-    return buildURL(
-      {
-        base: clerk.__internal_getOption('signUpUrl') || displayConfig.signUpUrl,
-        hash: `/${signUpRoutes[route]}${search && `?${search}`}`,
-      },
-      { stringify: true },
-    );
+    return withRedirectParams(routeUrl(route), routing, redirectParams);
   };
 
   const completeEmailLink = (): SignUpCreateResult => {

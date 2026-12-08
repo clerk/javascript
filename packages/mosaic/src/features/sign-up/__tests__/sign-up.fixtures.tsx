@@ -126,6 +126,12 @@ export function visitWithQuery(query: string) {
   onTestFinished(() => window.history.replaceState(null, '', original));
 }
 
+export function linkBack(route: string): string {
+  const url = new URL(window.location.href);
+  url.searchParams.set('l.sign-up', route);
+  return url.toString();
+}
+
 export const emailField = () => screen.getByRole('textbox', { name: 'Email address' });
 export const passwordField = () => screen.getByLabelText('Password', { selector: 'input' });
 export const continueButton = () => screen.getByRole('button', { name: 'Continue' });

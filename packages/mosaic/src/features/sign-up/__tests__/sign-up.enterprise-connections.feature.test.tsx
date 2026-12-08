@@ -15,6 +15,7 @@ import {
   EMAIL,
   emailField,
   environment,
+  linkBack,
   passProtectCheck,
   PASSWORD,
   passwordField,
@@ -134,7 +135,7 @@ describe('choosing between several enterprise connections', () => {
     expect(connection(1)).toBeDisabled();
     const chosen = starts(fapi).at(-1);
     expect(chosen?.get('enterprise_connection_id')).toBe('entc_2');
-    expect(chosen?.get('redirect_url')).toBe(`${window.location.origin}/sign-up#/sso-callback`);
+    expect(chosen?.get('redirect_url')).toBe(linkBack('sso-callback'));
     expect(starts(fapi)).toHaveLength(2);
     expect(fapi.signUp.creations).toHaveLength(1);
 

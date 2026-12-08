@@ -132,26 +132,15 @@ describe('starting with a social provider', () => {
     },
   );
 
-  it.each([
-    { signUpUrl: undefined, base: `${window.location.origin}/sign-up` },
-    { signUpUrl: 'https://accounts.example.com/sign-up', base: 'https://accounts.example.com/sign-up' },
-  ])(
-    'starts Google with a callback to the sso-callback route of the sign-up URL $signUpUrl, in virtual routing',
-    async ({ signUpUrl, base }) => {
-      window.history.replaceState(null, '', `${TEST_PAGE}?redirect_url=%2Fdashboard`);
+  it('starts Google with a callback to this page that carries the redirect params, in virtual routing', async () => {
+    window.history.replaceState(null, '', `${TEST_PAGE}?redirect_url=%2Fdashboard`);
 
-      const { fapi } = await startWithGoogle(
-        {},
-        { signUpUrl, signUpFallbackRedirectUrl: '/welcome' },
-        /Google/,
-        <SignUp />,
-      );
+    const { fapi } = await startWithGoogle({}, { signUpFallbackRedirectUrl: '/welcome' }, /Google/, <SignUp />);
 
-      expect(fapi.signUp.creations[0].get('redirect_url')).toBe(
-        `${base}#/sso-callback?sign_up_fallback_redirect_url=${encodeURIComponent(`${window.location.origin}/welcome`)}&redirect_url=${DASHBOARD}`,
-      );
-    },
-  );
+    expect(fapi.signUp.creations[0].get('redirect_url')).toBe(
+      `${window.location.origin}${TEST_PAGE}?redirect_url=${DASHBOARD}&l.sign-up=sso-callback&sign_up_fallback_redirect_url=${encodeURIComponent(`${window.location.origin}/welcome`)}`,
+    );
+  });
 
   it('sends the accepted legal terms and the unsafe metadata with the Google sign-up', async () => {
     const fapi = serveFapi({
@@ -330,6 +319,12 @@ describe('coming back from the provider', () => {
 
   it.each([
     {
+      routing: 'virtual',
+      page: '/app',
+      props: {},
+      callback: `/app?redirect_url=${DASHBOARD}&l.sign-up=sso-callback`,
+    },
+    {
       routing: 'path',
       page: '/sign-up',
       props: PATH_ROUTING,
@@ -342,7 +337,7 @@ describe('coming back from the provider', () => {
       callback: `/app?redirect_url=${DASHBOARD}#.sign-up=sso-callback`,
     },
   ] as const)(
-    'comes back to the sign-up page and completes, in $routing routing',
+    'comes back to the page it left and completes, in $routing routing',
     async ({ page, props, callback }) => {
       visitWithQuery(`${page}?redirect_url=%2Fdashboard`);
       const { fapi, first } = await startWithGoogle(

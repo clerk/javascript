@@ -14,6 +14,7 @@ import {
   EMAIL,
   emailField,
   environment,
+  linkBack,
   PASSWORD,
   passwordField,
   renderSignUp,
@@ -149,7 +150,7 @@ describe('SignUp', () => {
   });
 
   describe('verifying the email by link', () => {
-    it('sends one link that comes back to the verify route of the sign-up URL and shows where it went, on an instance that verifies email by link', async () => {
+    it('sends one link that comes back to the verify route on this page and shows where it went, on an instance that verifies email by link', async () => {
       const { fapi, user } = await renderSignUp({ environment: byLink() });
       const checks = holdChecks();
 
@@ -161,7 +162,7 @@ describe('SignUp', () => {
       expect(screen.queryByRole('textbox', { name: 'Verification code' })).toBeNull();
       expect(await linkSent()).toBeDisabled();
       expect(fapi.signUp.preparations).toEqual(['email_link']);
-      expect(fapi.signUp.emailLinkRedirectUrl).toBe(`${window.location.origin}/sign-up#/verify`);
+      expect(fapi.signUp.emailLinkRedirectUrl).toBe(linkBack('verify'));
       await waitFor(() => expect(checks.requests).toHaveLength(1));
       checks.abandon();
     });
