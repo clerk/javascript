@@ -142,6 +142,7 @@ With no `:factor`, `factorOne` starts on the factor `ui`'s `determineStartingSig
 - Back to `start` shows the identifier form; submitting it creates a new sign-in. Forward to `factorOne` still works.
 - Reload on `factorOne` keeps the picked factor (`:factor`) and sends no second code (`sent`). Reload on a sign-up code screen sends a code only when `sent` is false, and starts the resend countdown either way, as `ui`'s code card does. Reload on the link screen always sends a new link, as `ui`'s link card does. Once the email is verified FAPI refuses that request (`verification_already_verified`), and the step does not move the route off the link screen ([Mount the screen](#mount-the-screen)), so a reload there shows FAPI's error on the link screen, as `ui`'s link card does. Edit leads back to the form.
 - Virtual routing has no history: a remount starts at `start`, and FAPI's state is kept.
+- `SignUp` keys its routed tree on `routing`, as the profiles do, so a new `routing` remounts the sign-up in the new mode. The open step and anything typed but not submitted are not carried over.
 
 ## Entry actions
 

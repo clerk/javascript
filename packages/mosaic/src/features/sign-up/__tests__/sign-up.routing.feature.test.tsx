@@ -186,3 +186,17 @@ describe('opening sign-up on a sign-up that is already complete', () => {
     },
   );
 });
+
+describe('changing the routing of a mounted sign-up', () => {
+  it('starts over in the new mode, as the profiles do', async () => {
+    visitWithQuery('/app');
+    const { user, rerender } = await renderSignUp();
+    await screen.findByRole('heading', { name: 'Create your account' });
+
+    rerender(<SignUp routing='hash' />);
+    await submitStart(user);
+    await codeSent();
+
+    expect(window.location.hash).toBe('#.sign-up=verify-email-address');
+  });
+});
