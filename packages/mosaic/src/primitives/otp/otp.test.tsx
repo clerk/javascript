@@ -352,6 +352,117 @@ describe('Otp', () => {
     });
   });
 
+  describe('uppercase', () => {
+    function DeviceCode(props: Partial<React.ComponentProps<typeof Otp.Root>>) {
+      const [value, setValue] = useState('');
+      return (
+        <Otp.Root
+          length={8}
+          pattern='alphanumeric'
+          uppercase
+          value={value}
+          onValueChange={setValue}
+          {...props}
+        >
+          <Slots />
+        </Otp.Root>
+      );
+    }
+
+    function entered() {
+      return inputs()
+        .map(i => i.value)
+        .join('');
+    }
+
+    it('shows a typed code in capitals and moves focus on after each letter', async () => {
+      const user = userEvent.setup();
+      render(<DeviceCode />);
+
+      await user.click(inputs()[0]);
+      await user.keyboard('bf');
+      expect(inputs()[2]).toHaveFocus();
+      await user.keyboard('ws zbzm');
+
+      expect(entered()).toBe('BFWSZBZM');
+      expect(inputs()[7]).toHaveFocus();
+    });
+
+    it('spreads a pasted code across the slots in capitals', async () => {
+      const user = userEvent.setup();
+      const onComplete = vi.fn();
+      render(<DeviceCode onComplete={onComplete} />);
+
+      await user.click(inputs()[0]);
+      await user.paste('bfws-zbzm');
+
+      expect(entered()).toBe('BFWSZBZM');
+      expect(inputs()[7]).toHaveFocus();
+      expect(onComplete).toHaveBeenCalledWith('BFWSZBZM');
+    });
+
+    it('shows and submits a value given in lowercase in capitals', () => {
+      render(
+        <Harness
+          length={8}
+          pattern='alphanumeric'
+          uppercase
+          defaultValue='bfwszbzm'
+          name='code'
+        />,
+      );
+
+      expect(entered()).toBe('BFWSZBZM');
+      expect(document.querySelector('input[name="code"]')).toHaveValue('BFWSZBZM');
+    });
+
+    it('moves focus on when a capital is typed again in lowercase', async () => {
+      const user = userEvent.setup();
+      render(
+        <Harness
+          length={4}
+          pattern='alpha'
+          uppercase
+          defaultValue='BF'
+        />,
+      );
+
+      await user.click(inputs()[0]);
+      await user.keyboard('b');
+
+      expect(inputs()[0]).toHaveValue('B');
+      expect(inputs()[1]).toHaveFocus();
+    });
+
+    it('asks a touch keyboard for capital letters', () => {
+      render(
+        <Harness
+          pattern='alpha'
+          uppercase
+        />,
+      );
+
+      for (const input of inputs()) {
+        expect(input).toHaveAttribute('autocapitalize', 'characters');
+      }
+    });
+
+    it('keeps the typed case without it', async () => {
+      const user = userEvent.setup();
+      render(
+        <Harness
+          length={2}
+          pattern='alpha'
+        />,
+      );
+
+      await user.click(inputs()[0]);
+      await user.keyboard('aB');
+
+      expect(inputs().map(i => i.value)).toEqual(['a', 'B']);
+    });
+  });
+
   describe('onComplete', () => {
     it('fires once when the final character is typed', async () => {
       const user = userEvent.setup();
