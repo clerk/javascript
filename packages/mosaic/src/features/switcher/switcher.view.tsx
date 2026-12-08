@@ -1019,11 +1019,12 @@ export interface SwitcherTriggerOptions {
    */
   showTriggerLabel?: boolean;
   /**
-   * Carries the active organization's plan beside the label. Part of the label, so it needs
-   * `showTriggerLabel`: a plan badge with nothing to qualify says nothing.
+   * Carries the active organization's plan with the label: as a badge beside it on a condensed trigger,
+   * and as text beneath it on a full one. Part of the label, so it needs `showTriggerLabel`: a plan
+   * with nothing to qualify says nothing.
    * A function receives the active organization's ID where the surface shows one, including behind the account
    * with `modePriority='user'`, and the user's ID otherwise. It returns a badge with string `id` and `label` properties.
-   * The badge uses `id` for `data-badge-id` and `label` for its text.
+   * `label` is the plan's text, and a badge carries `id` as `data-badge-id`.
    * The badge is hidden for a null result, while pending, or if the function fails.
    *
    * @default true
@@ -1051,8 +1052,10 @@ export function SwitcherTrigger({
   });
   const planLabel =
     typeof triggerBadge === 'function' ? badge?.label : triggerBadge ? organization?.planLabel : undefined;
+  const plan = typeof planLabel === 'string' ? planLabel : undefined;
   const user = leadUser(lead);
   const organizationBadge = leadBadge(lead);
+  const isFull = triggerVariant === 'full';
 
   return (
     <Switcher.Trigger
@@ -1064,9 +1067,9 @@ export function SwitcherTrigger({
         />
       }
       name={showTriggerLabel ? name : undefined}
-      description={showTriggerLabel && triggerVariant === 'full' ? organizationBadge?.name : undefined}
-      badge={typeof planLabel === 'string' ? planLabel : undefined}
-      badgeId={badge?.id}
+      description={showTriggerLabel && isFull ? joinDetails(organizationBadge?.name, plan) || undefined : undefined}
+      badge={isFull ? undefined : plan}
+      badgeId={isFull ? undefined : badge?.id}
       shape={shape}
       variant={triggerVariant}
     />

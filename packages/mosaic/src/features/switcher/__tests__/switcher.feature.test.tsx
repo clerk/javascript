@@ -1583,35 +1583,57 @@ describe('Switcher', () => {
       expect(trigger().querySelector('.cl-switcher-avatar-badge')).toBeNull();
     });
 
-    it.each(['full', 'condensed'] as const)(
-      "shows the active organization's badge beside the account on a %s trigger",
-      async triggerVariant => {
-        const triggerBadge = vi.fn(({ kind, id }: { kind: string; id: string }) =>
-          Promise.resolve({ id: 'pro', label: `${kind}:${id}` }),
-        );
-        await renderSwitcher({ modePriority: 'user', triggerVariant, triggerBadge });
+    it("names the active organization's plan beside it, beneath the account, on a full trigger", async () => {
+      const triggerBadge = vi.fn(({ kind, id }: { kind: string; id: string }) =>
+        Promise.resolve({ id: 'pro', label: `${kind}:${id}` }),
+      );
+      await renderSwitcher({ modePriority: 'user', triggerBadge });
 
-        await waitFor(() => expect(within(trigger()).getByText('organization:org_1')).toBeInTheDocument());
-        expect(triggerBadge).toHaveBeenCalledWith({ kind: 'organization', id: 'org_1' });
-        expect(trigger().querySelector('.cl-switcher-trigger-label')).toHaveTextContent('Alice Smith');
-      },
-    );
+      await waitFor(() =>
+        expect(trigger().querySelector('.cl-switcher-trigger-description')).toHaveTextContent(
+          /^Acme · organization:org_1$/,
+        ),
+      );
+      expect(triggerBadge).toHaveBeenCalledWith({ kind: 'organization', id: 'org_1' });
+      expect(trigger().querySelector('.cl-switcher-trigger-label')).toHaveTextContent('Alice Smith');
+      expect(trigger().querySelector('.cl-badge')).toBeNull();
+    });
+
+    it("shows the active organization's plan as a badge beside the account on a condensed trigger", async () => {
+      const triggerBadge = vi.fn(({ kind, id }: { kind: string; id: string }) =>
+        Promise.resolve({ id: 'pro', label: `${kind}:${id}` }),
+      );
+      await renderSwitcher({ modePriority: 'user', triggerVariant: 'condensed', triggerBadge });
+
+      await waitFor(() => expect(within(trigger()).getByText('organization:org_1')).toBeInTheDocument());
+      expect(triggerBadge).toHaveBeenCalledWith({ kind: 'organization', id: 'org_1' });
+      expect(within(trigger()).getByText('organization:org_1').closest('.cl-badge')).toHaveAttribute(
+        'data-badge-id',
+        'pro',
+      );
+      expect(trigger().querySelector('.cl-switcher-trigger-label')).toHaveTextContent('Alice Smith');
+    });
   });
 });
 
 describe('Switcher custom trigger badges', () => {
   it.each([
-    { mode: 'combined', seed: signedIn(), badge: 'organization:org_1', name: 'Acme' },
-    { mode: 'user', seed: signedIn(), badge: 'user:user_1', name: 'Alice Smith' },
     {
-      mode: 'combined',
+      props: { mode: 'combined', triggerVariant: 'condensed' },
+      seed: signedIn(),
+      badge: 'organization:org_1',
+      name: 'Acme',
+    },
+    { props: { mode: 'user' }, seed: signedIn(), badge: 'user:user_1', name: 'Alice Smith' },
+    {
+      props: { mode: 'combined', triggerVariant: 'condensed' },
       seed: signedIn({ client: fapiClient([personalSession]) }),
       badge: 'user:user_1',
       name: 'Alice Smith',
     },
-  ] as const)('shows a badge for the displayed identity as $badge', async ({ mode, seed, badge, name }) => {
+  ] as const)('shows a badge for the displayed identity as $badge', async ({ props, seed, badge, name }) => {
     await renderSwitcher(
-      { mode, triggerBadge: ({ kind, id }) => Promise.resolve({ id: 'pro', label: `${kind}:${id}` }) },
+      { ...props, triggerBadge: ({ kind, id }) => Promise.resolve({ id: 'pro', label: `${kind}:${id}` }) },
       seed,
     );
 
@@ -1621,6 +1643,20 @@ describe('Switcher custom trigger badges', () => {
     expect(trigger()).toHaveAccessibleName('Open account menu for Alice Smith');
     await open();
     expect(within(requiredPopup()).queryByText(badge)).toBeNull();
+  });
+
+  it.each([
+    { seed: signedIn(), plan: 'organization:org_1', name: 'Acme' },
+    { seed: signedIn({ client: fapiClient([personalSession]) }), plan: 'user:user_1', name: 'Alice Smith' },
+  ])('names the plan beneath $name on a full trigger, in place of the badge', async ({ seed, plan, name }) => {
+    await renderSwitcher(
+      { triggerBadge: ({ kind, id }) => Promise.resolve({ id: 'pro', label: `${kind}:${id}` }) },
+      seed,
+    );
+
+    await waitFor(() => expect(trigger().querySelector('.cl-switcher-trigger-description')).toHaveTextContent(plan));
+    expect(trigger().querySelector('.cl-switcher-trigger-label')).toHaveTextContent(name);
+    expect(trigger().querySelector('.cl-badge')).toBeNull();
   });
 
   it('hides the badge while pending and for null without changing the name', async () => {
@@ -1645,7 +1681,7 @@ describe('Switcher custom trigger badges', () => {
     const triggerBadge = vi.fn(async ({ id }: { id: string }) =>
       id === 'org_1' ? first.promise : { id: 'other', label: 'Other plan' },
     );
-    const { clerk } = await renderSwitcher({ triggerBadge });
+    const { clerk } = await renderSwitcher({ triggerVariant: 'condensed', triggerBadge });
     await waitFor(() => expect(triggerBadge).toHaveBeenCalledWith({ kind: 'organization', id: 'org_1' }));
 
     await act(() => clerk.setActive({ organization: 'org_9' }));
