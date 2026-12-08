@@ -1,9 +1,14 @@
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { MosaicProvider } from '../../../../mosaic-provider';
-import type { AccessDirectoryConnection, AccessPolicy } from '../organization-profile-access-panel.types';
+import type {
+  AccessConnection,
+  AccessDirectoryConnection,
+  AccessPolicy,
+} from '../organization-profile-access-panel.types';
 import { OrganizationProfileAccessPanelView } from '../organization-profile-access-panel.view';
 
 const defaultPolicy: AccessPolicy = {
@@ -1128,5 +1133,158 @@ describe('OrganizationProfileAccessPanelView', () => {
     } finally {
       consoleError.mockRestore();
     }
+  });
+
+  it('shows a trailing Select a connection dropdown while additional SSO connections remain available', async () => {
+    const user = userEvent.setup();
+
+    render(
+      <MosaicProvider>
+        <OrganizationProfileAccessPanelView
+          data={{
+            activePolicies: { items: [defaultPolicy], page: 1, pageSize: 10, totalCount: 1 },
+            draftPolicies: { items: [], page: 1, pageSize: 10, totalCount: 0 },
+            connections: {
+              items: [
+                {
+                  kind: 'sso',
+                  id: 'ent_okta_1',
+                  name: 'Okta Workforce',
+                  provider: 'saml_okta',
+                  active: true,
+                  logoPublicUrl: null,
+                  canManage: true,
+                },
+                {
+                  kind: 'sso',
+                  id: 'ent_oidc_1',
+                  name: 'Custom OIDC',
+                  provider: 'oidc_custom',
+                  active: true,
+                  logoPublicUrl: null,
+                  canManage: true,
+                },
+              ],
+            },
+            policyManage: {
+              canManageDomains: true,
+              canConfigureSso: true,
+              canConfigureDirectorySync: true,
+              ownedDomains: ['enterprise.io'],
+              onCreate: vi.fn(),
+              onUpdate: vi.fn(),
+              onPrepareOwnershipVerification: vi.fn(),
+              onAttemptOwnershipVerification: vi.fn(),
+              onPrepareAffiliationVerification: vi.fn(),
+              onAttemptAffiliationVerification: vi.fn(),
+            },
+            onAddSsoConnection: vi.fn(),
+          }}
+        />
+      </MosaicProvider>,
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Add policy' }));
+    await user.click(screen.getByRole('radio', { name: 'Single sign-on (SSO)' }));
+
+    expect(screen.getAllByRole('combobox', { name: /Connections/ })).toHaveLength(1);
+    expect(screen.getByRole('button', { name: 'Add connection' })).toBeInTheDocument();
+
+    await user.click(screen.getByRole('combobox', { name: /Connections/ }));
+    await user.click(await screen.findByRole('option', { name: 'Okta Workforce' }));
+
+    const afterFirstSelect = screen.getAllByRole('combobox', { name: /Connections/ });
+    expect(afterFirstSelect).toHaveLength(2);
+    expect(afterFirstSelect[0]).toHaveTextContent('Okta Workforce');
+    expect(afterFirstSelect[1]).toHaveTextContent('Select a connection');
+    expect(screen.getByRole('button', { name: 'Add connection' })).toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: 'Add' })).toHaveLength(1);
+
+    await user.click(afterFirstSelect[1]);
+    await user.click(await screen.findByRole('option', { name: 'Custom OIDC' }));
+
+    const afterSecondSelect = screen.getAllByRole('combobox', { name: /Connections/ });
+    expect(afterSecondSelect).toHaveLength(2);
+    expect(afterSecondSelect[0]).toHaveTextContent('Okta Workforce');
+    expect(afterSecondSelect[1]).toHaveTextContent('Custom OIDC');
+    expect(screen.queryByText('Select a connection')).not.toBeInTheDocument();
+  });
+
+  it('automatically selects a newly created SSO connection added from Add policy', async () => {
+    const user = userEvent.setup();
+
+    function Harness() {
+      const [items, setItems] = useState<AccessConnection[]>([]);
+      return (
+        <MosaicProvider>
+          <OrganizationProfileAccessPanelView
+            data={{
+              activePolicies: { items: [defaultPolicy], page: 1, pageSize: 10, totalCount: 1 },
+              draftPolicies: { items: [], page: 1, pageSize: 10, totalCount: 0 },
+              connections: { items },
+              policyManage: {
+                canManageDomains: true,
+                canConfigureSso: true,
+                canConfigureDirectorySync: true,
+                ownedDomains: ['enterprise.io'],
+                onCreate: vi.fn(),
+                onUpdate: vi.fn(),
+                onPrepareOwnershipVerification: vi.fn(),
+                onAttemptOwnershipVerification: vi.fn(),
+                onPrepareAffiliationVerification: vi.fn(),
+                onAttemptAffiliationVerification: vi.fn(),
+              },
+              ssoSetup: {
+                eligibleDomains: ['enterprise.io'],
+                onCreate: values => {
+                  const id = 'ent_created_1';
+                  setItems(prev => [
+                    ...prev,
+                    {
+                      kind: 'sso',
+                      id,
+                      name: values.name,
+                      provider: values.provider,
+                      active: false,
+                      logoPublicUrl: null,
+                      canManage: true,
+                    },
+                  ]);
+                  return Promise.resolve({
+                    id,
+                    provider: values.provider,
+                    name: values.name,
+                    domains: [values.domain],
+                    acsUrl: 'https://clerk.example.com/v1/saml/acs/ent_created_1',
+                    spEntityId: 'https://clerk.example.com/v1/saml/metadata/ent_created_1',
+                  });
+                },
+                onSaveMetadata: vi.fn(),
+                onStartTest: vi.fn(),
+                onGetTestRuns: vi.fn().mockResolvedValue([]),
+                onEnable: vi.fn(),
+              },
+            }}
+          />
+        </MosaicProvider>
+      );
+    }
+
+    render(<Harness />);
+
+    await user.click(screen.getByRole('button', { name: 'Add policy' }));
+    await user.click(screen.getByRole('radio', { name: 'Single sign-on (SSO)' }));
+    await user.click(screen.getByRole('button', { name: 'Add connection' }));
+
+    const dialog = screen.getByRole('dialog');
+    await user.click(within(dialog).getByRole('button', { name: 'Continue' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Continue' }));
+    await within(dialog).findByRole('heading', { name: 'Create the SAML app' });
+    await user.click(within(dialog).getByRole('button', { name: 'Close' }));
+
+    const comboboxes = screen.getAllByRole('combobox', { name: /Connections/ });
+    expect(comboboxes).toHaveLength(1);
+    expect(comboboxes[0]).toHaveTextContent('Okta workforce');
+    expect(screen.queryByText('Select a connection')).not.toBeInTheDocument();
   });
 });

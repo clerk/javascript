@@ -291,7 +291,7 @@ export function useAccessPolicyFormController({
   };
 
   const setConnectionSlot = (index: number, connectionId: string) => {
-    const next = [...form.values.connectionIds];
+    const next = [...selectedConnectionIds(form.values)];
     next[index] = connectionId;
     form.setValue('connectionIds', next);
     if (form.values.directoryId) {
@@ -304,14 +304,16 @@ export function useAccessPolicyFormController({
     }
   };
 
-  const addConnectionSlot = () => {
-    const remaining = getAvailableSsoConnections(connections, taken.connectionIds, form.values.connectionIds);
-    const nextId = remaining[0]?.id ?? '';
-    form.setValue('connectionIds', [...form.values.connectionIds, nextId]);
+  const appendConnection = (connectionId: string) => {
+    const current = selectedConnectionIds(form.values);
+    if (current.includes(connectionId)) {
+      return;
+    }
+    form.setValue('connectionIds', [...current, connectionId]);
   };
 
   const removeConnectionSlot = (index: number) => {
-    const next = form.values.connectionIds.filter((_, idx) => idx !== index);
+    const next = selectedConnectionIds(form.values).filter((_, idx) => idx !== index);
     form.setValue('connectionIds', next);
     if (form.values.directoryId) {
       const stillValid = getAvailableDirectories(connections, taken.directoryIds, next).some(
@@ -423,10 +425,7 @@ export function useAccessPolicyFormController({
   const canSaveManage = isManageDirty && canSavePolicy(form.values, manageStatus, connections);
 
   const chosenConnections = selectedConnectionIds(form.values);
-  const canAddMoreConnections =
-    chosenConnections.length > 0 &&
-    form.values.connectionIds.every(Boolean) &&
-    getAvailableSsoConnections(connections, taken.connectionIds, form.values.connectionIds).length > 0;
+  const hasMoreConnections = getAvailableSsoConnections(connections, taken.connectionIds, chosenConnections).length > 0;
   const inactiveSelectedConnection = hasInactiveSelectedConnection(form.values, connections);
 
   const pending = form.isSubmitting || ownershipAction.isPending;
@@ -443,7 +442,7 @@ export function useAccessPolicyFormController({
     enabledEmailEnrollmentModes,
     allAvailableSso,
     availableDirectories,
-    canAddMoreConnections,
+    hasMoreConnections,
     inactiveSelectedConnection,
     hasUnverifiedOwnership: hasUnverifiedOwnership(form.values),
     hasUnverifiedAssociation: hasUnverifiedAssociation(form.values),
@@ -454,12 +453,12 @@ export function useAccessPolicyFormController({
     canActivate,
     canSaveManage,
     getConnectionsForSlot: (slotIndex: number) =>
-      getAvailableSsoConnections(connections, taken.connectionIds, form.values.connectionIds, slotIndex),
+      getAvailableSsoConnections(connections, taken.connectionIds, chosenConnections, slotIndex),
     setAuthKind,
     setEmailEnrollmentMode,
     setSsoProvisioning,
     setConnectionSlot,
-    addConnectionSlot,
+    appendConnection,
     removeConnectionSlot,
     removeDomain,
     submitAs,

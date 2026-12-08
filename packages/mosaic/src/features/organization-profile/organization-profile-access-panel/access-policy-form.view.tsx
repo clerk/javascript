@@ -339,17 +339,13 @@ function SsoConnectionsControls({
   onManageSso,
 }: {
   controller: AccessPolicyFormController;
-  onAddSso?: () => void;
+  onAddSso?: (onCreated: (connectionId: string) => void) => void;
   onManageSso?: (connectionId: string, draft: AccessPolicyFormValues) => void;
 }) {
   const m = useMessages('organizationProfile').access.policy;
   const { form, pending } = controller;
-  const slots =
-    form.values.connectionIds.length > 0
-      ? form.values.connectionIds
-      : controller.allAvailableSso.length > 0
-        ? ['']
-        : [];
+  const selectedIds = form.values.connectionIds.filter(Boolean);
+  const slots = controller.hasMoreConnections ? [...selectedIds, ''] : selectedIds;
 
   return (
     <div {...stylex.props(styles.radioNested)}>
@@ -362,7 +358,7 @@ function SsoConnectionsControls({
               variant='outline'
               color='neutral'
               disabled={pending}
-              onClick={onAddSso}
+              onClick={() => onAddSso(controller.appendConnection)}
             >
               <Icon glyph={Plus} />
               {m.addConnection}
@@ -383,38 +379,23 @@ function SsoConnectionsControls({
               controller={controller}
               selectedId={selectedId}
               index={index}
-              canRemove={Boolean(selectedId) || slots.length > 1}
+              canRemove={Boolean(selectedId)}
               onManageSso={onManageSso}
             />
           ))}
-          {controller.canAddMoreConnections || onAddSso ? (
+          {onAddSso ? (
             <div {...stylex.props(styles.row)}>
-              {controller.canAddMoreConnections ? (
-                <Button
-                  type='button'
-                  size='sm'
-                  variant='outline'
-                  color='neutral'
-                  disabled={pending}
-                  onClick={controller.addConnectionSlot}
-                >
-                  <Icon glyph={Plus} />
-                  {m.addAnotherConnection}
-                </Button>
-              ) : null}
-              {onAddSso ? (
-                <Button
-                  type='button'
-                  size='sm'
-                  variant='outline'
-                  color='neutral'
-                  disabled={pending}
-                  onClick={onAddSso}
-                >
-                  <Icon glyph={Plus} />
-                  {m.addConnection}
-                </Button>
-              ) : null}
+              <Button
+                type='button'
+                size='sm'
+                variant='outline'
+                color='neutral'
+                disabled={pending}
+                onClick={() => onAddSso(controller.appendConnection)}
+              >
+                <Icon glyph={Plus} />
+                {m.addConnection}
+              </Button>
             </div>
           ) : null}
         </>
@@ -434,7 +415,7 @@ function AccessPolicyAuthSection({
   onManageSso,
 }: {
   controller: AccessPolicyFormController;
-  onAddSso?: () => void;
+  onAddSso?: (onCreated: (connectionId: string) => void) => void;
   onManageSso?: (connectionId: string, draft: AccessPolicyFormValues) => void;
 }) {
   const m = useMessages('organizationProfile').access.policy;
@@ -810,7 +791,7 @@ export function AccessPolicyFormView({
   onDomainOwned?: (domain: string) => void;
   onBack: () => void;
   onPolicyUpdated?: (updated: AccessPolicy) => void;
-  onAddSso?: () => void;
+  onAddSso?: (onCreated: (connectionId: string) => void) => void;
   onManageSso?: (connectionId: string, draft: AccessPolicyFormValues) => void;
   onAddDirectory?: () => void;
   onManageDirectory?: (directory: AccessDirectoryConnection, draft: AccessPolicyFormValues) => void;

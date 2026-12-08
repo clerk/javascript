@@ -281,7 +281,6 @@ export const organizationProfileAccessPanelMessages = {
     connectionsLabel: 'Connections',
     selectConnection: 'Select a connection',
     addConnection: 'Add connection',
-    addAnotherConnection: 'Add',
     manageConnection: 'Manage connection',
     removeConnection: 'Remove connection',
     inactiveConnectionNote: 'Activate all selected SSO connections before activating this policy.',
