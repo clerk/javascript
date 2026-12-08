@@ -30,6 +30,11 @@ export default {
           doc: '`numeric`, `alpha` or `alphanumeric`. Other characters are dropped.',
           default: "'numeric'",
         },
+        uppercase: {
+          type: 'boolean',
+          doc: 'Shows and reports letters in capitals, however they are typed or pasted, like a device code.',
+          default: 'false',
+        },
         size: {
           type: "'sm' | 'md'",
           doc: 'The size of each box. Boxes stay square and shrink on a narrow row.',

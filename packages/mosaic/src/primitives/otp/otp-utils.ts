@@ -14,13 +14,16 @@ export function inputModeForPattern(pattern: OtpPattern): 'numeric' | 'text' {
 }
 
 /**
- * Strips whitespace and any characters disallowed by `pattern`, then clamps the
- * result to `length` characters. Used for every value the field accepts —
- * typing, pasting, and controlled/default values — so state can never hold an
- * out-of-range or overflowing string.
+ * Strips whitespace and any characters disallowed by `pattern`, capitalizes
+ * what is left when `uppercase` is set, then clamps the result to `length`
+ * characters. Used for every value the field accepts — typing, pasting, and
+ * controlled/default values — so state can never hold an out-of-range,
+ * overflowing or wrongly cased string.
  */
-export function sanitize(value: string, pattern: OtpPattern, length: number): string {
-  return value.replace(/\s/g, '').replace(DISALLOWED[pattern], '').slice(0, length);
+export function sanitize(value: string, pattern: OtpPattern, length: number, uppercase: boolean): string {
+  const allowed = value.replace(/\s/g, '').replace(DISALLOWED[pattern], '');
+  // Capitalize after stripping: only ASCII is left, so no letter can grow into two (`ß` to `SS`).
+  return (uppercase ? allowed.toUpperCase() : allowed).slice(0, length);
 }
 
 /**

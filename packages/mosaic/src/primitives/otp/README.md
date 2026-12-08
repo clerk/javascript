@@ -78,6 +78,22 @@ Pass `name` to submit the combined value through a hidden input:
 </form>
 ```
 
+### Capitals
+
+`uppercase` capitalizes every value the field accepts, so a code typed or pasted in lowercase is
+shown, reported and submitted in capitals. Leave the value as `onValueChange` reports it; the field
+does the capitalizing.
+
+```tsx
+<Otp.Root
+  length={8}
+  pattern='alpha'
+  uppercase
+>
+  <Slots />
+</Otp.Root>
+```
+
 ### Masked / alphanumeric
 
 ```tsx
@@ -112,6 +128,7 @@ called inside `Otp.Root`.
 | `onValueChange` | `(value: string) => void`                | —           | Called with the full value on every change                                     |
 | `onComplete`    | `(value: string) => void`                | —           | Called when typing or pasting fills every slot, or a full code is pasted again |
 | `pattern`       | `'numeric' \| 'alpha' \| 'alphanumeric'` | `'numeric'` | Allowed characters; others are stripped                                        |
+| `uppercase`     | `boolean`                                | `false`     | Store and show letters in capitals, however they are typed, pasted or passed   |
 | `mask`          | `boolean`                                | `false`     | Render slots as password inputs                                                |
 | `name`          | `string`                                 | —           | Submit the value via a hidden input under this name                            |
 | `disabled`      | `boolean`                                | `false`     | Disable every slot                                                             |

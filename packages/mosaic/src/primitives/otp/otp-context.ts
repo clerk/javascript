@@ -34,6 +34,8 @@ export interface OtpContextValue {
   complete: boolean;
   /** The allowed character set. */
   pattern: OtpPattern;
+  /** Whether letters are stored and shown in capitals. */
+  uppercase: boolean;
   /** Render each slot as a masked (password) input. */
   mask: boolean;
   /** One descriptor per slot, in order. */

@@ -29,6 +29,12 @@ export interface OtpProps extends Omit<ComponentProps<'div'>, 'value' | 'default
   onComplete?: (value: string) => void;
   /** Allowed character set; other characters are stripped. @default 'numeric' */
   pattern?: OtpPattern;
+  /**
+   * Stores and shows letters in capitals, however they are typed, pasted or passed in,
+   * and asks a touch keyboard for capital letters.
+   * @default false
+   */
+  uppercase?: boolean;
   /** Render slots as masked (password) inputs. @default false */
   mask?: boolean;
   /**
@@ -73,6 +79,7 @@ export const OtpRoot = React.forwardRef<HTMLDivElement, OtpProps>(function OtpRo
     onValueChange,
     onComplete,
     pattern = 'numeric',
+    uppercase = false,
     mask = false,
     name,
     disabled = false,
@@ -105,7 +112,7 @@ export const OtpRoot = React.forwardRef<HTMLDivElement, OtpProps>(function OtpRo
   const [rawValue, setRawValue] = useControllableState(valueProp, defaultValue, onValueChange);
   // Never let out-of-range or disallowed characters reach the slots, even from a
   // controlled/default value the consumer passes in.
-  const value = sanitize(rawValue, pattern, length);
+  const value = sanitize(rawValue, pattern, length, uppercase);
 
   const inputRefs = useRef<Array<HTMLInputElement | null>>([]);
   const pendingFocusRef = useRef<{ index: number; afterValue: string } | null>(null);
@@ -128,7 +135,7 @@ export const OtpRoot = React.forwardRef<HTMLDivElement, OtpProps>(function OtpRo
 
   const setValue = useCallback(
     (next: string, reason?: 'paste') => {
-      const sanitized = sanitize(next, pattern, length);
+      const sanitized = sanitize(next, pattern, length, uppercase);
       const completes = sanitized.length === length && (value.length < length || reason === 'paste');
       if (completes && sanitized === value) {
         onComplete?.(sanitized);
@@ -137,7 +144,7 @@ export const OtpRoot = React.forwardRef<HTMLDivElement, OtpProps>(function OtpRo
       pendingCompleteRef.current = completes ? sanitized : null;
       setRawValue(sanitized);
     },
-    [setRawValue, pattern, length, value, onComplete],
+    [setRawValue, pattern, uppercase, length, value, onComplete],
   );
 
   const queueFocus = useCallback((index: number, afterValue: string) => {
@@ -193,6 +200,7 @@ export const OtpRoot = React.forwardRef<HTMLDivElement, OtpProps>(function OtpRo
       required,
       complete,
       pattern,
+      uppercase,
       mask,
       slots,
       activeIndex,
@@ -214,6 +222,7 @@ export const OtpRoot = React.forwardRef<HTMLDivElement, OtpProps>(function OtpRo
       required,
       complete,
       pattern,
+      uppercase,
       mask,
       slots,
       activeIndex,

@@ -46,6 +46,11 @@ export default {
           doc: 'The allowed characters. Others and whitespace are stripped.',
           default: "'numeric'",
         },
+        uppercase: {
+          type: 'boolean',
+          doc: 'Stores and shows letters in capitals, however they are typed, pasted or passed in. Slots ask a touch keyboard for capitals.',
+          default: 'false',
+        },
         mask: { type: 'boolean', doc: 'Renders slots as password inputs.', default: 'false' },
         name: { type: 'string', doc: 'Submits the value through a hidden input under this name.' },
         disabled: { type: 'boolean', doc: 'Disables every slot.', default: 'false' },

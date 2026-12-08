@@ -21,6 +21,7 @@ export const OtpInput = React.forwardRef<HTMLInputElement, OtpInputProps>(functi
     focusableWhenDisabled,
     required,
     pattern,
+    uppercase,
     mask,
     activeIndex,
     setValue,
@@ -61,6 +62,7 @@ export const OtpInput = React.forwardRef<HTMLInputElement, OtpInputProps>(functi
     // code into it; its onChange then spills the characters across the slots.
     autoComplete: index === 0 ? 'one-time-code' : 'off',
     autoCorrect: 'off',
+    autoCapitalize: uppercase ? 'characters' : undefined,
     spellCheck: false,
     // The first slot accepts the full code (autofill/paste); the rest are
     // single characters handled by onChange/onPaste.
@@ -105,14 +107,14 @@ export const OtpInput = React.forwardRef<HTMLInputElement, OtpInputProps>(functi
         return;
       }
 
-      const inserted = sanitize(raw, pattern, length);
+      const inserted = sanitize(raw, pattern, length, uppercase);
       if (inserted === '') {
         // Only disallowed characters were typed; restore the stored value.
         event.currentTarget.value = char;
         return;
       }
 
-      const next = sanitize(replaceAt(value, index, inserted), pattern, length);
+      const next = sanitize(replaceAt(value, index, inserted), pattern, length, uppercase);
       setValue(next);
       queueFocus(Math.min(index + inserted.length, length - 1), next);
     },
@@ -182,10 +184,11 @@ export const OtpInput = React.forwardRef<HTMLInputElement, OtpInputProps>(functi
 
       // Re-typing the character already in the (fully selected) slot leaves the
       // value unchanged, so onChange won't advance focus — do it here instead.
+      const typed = event.key.length === 1 ? sanitize(event.key, pattern, 1, uppercase) : '';
       const fullSelection =
         event.currentTarget.selectionStart === 0 &&
         event.currentTarget.selectionEnd === event.currentTarget.value.length;
-      if (event.key.length === 1 && !boundaryModifier && fullSelection && char === event.key) {
+      if (typed !== '' && !boundaryModifier && fullSelection && char === typed) {
         event.preventDefault();
         focus(index + 1);
       }
@@ -195,11 +198,11 @@ export const OtpInput = React.forwardRef<HTMLInputElement, OtpInputProps>(functi
         return;
       }
       event.preventDefault();
-      const inserted = sanitize(event.clipboardData.getData('text'), pattern, length);
+      const inserted = sanitize(event.clipboardData.getData('text'), pattern, length, uppercase);
       if (inserted === '') {
         return;
       }
-      const next = sanitize(replaceAt(value, index, inserted), pattern, length);
+      const next = sanitize(replaceAt(value, index, inserted), pattern, length, uppercase);
       setValue(next, 'paste');
       queueFocus(Math.min(index + inserted.length, length - 1), next);
     },
