@@ -48,6 +48,7 @@ interface Activation {
 
 interface ActivityContext {
   arrivalIntent: SignUpArrival['intent'];
+  leave: () => void;
   redeemTicket: () => Promise<void>;
   completeReturn: () => Promise<void>;
   completeEmailLink: () => Promise<void>;
@@ -149,6 +150,7 @@ const whileReturning = { ...startFinalizing, ...startEnterpriseSso, ...chooseCon
 
 const FIRST_STATE = {
   visit: 'idle',
+  leave: 'leaving',
   ticket: 'redeemingTicket',
   return: 'completingReturn',
   emailLink: 'completingEmailLink',
@@ -161,6 +163,7 @@ const activityMachine = activity.createMachine({
   initial: context => FIRST_STATE[context.arrivalIntent],
   context: {
     arrivalIntent: 'visit',
+    leave: () => {},
     redeemTicket: () => Promise.resolve(),
     completeReturn: () => Promise.resolve(),
     completeEmailLink: () => Promise.resolve(),
@@ -178,6 +181,11 @@ const activityMachine = activity.createMachine({
   },
   states: {
     idle: {
+      on: whileIdle,
+    },
+    leaving: {
+      // Only ever the first state. A StrictMode remount resumes the actor instead of entering again, so this runs once.
+      entry: context => context.leave(),
       on: whileIdle,
     },
     redeemingTicket: {
@@ -291,6 +299,7 @@ interface ActivityFacts {
 
 const ACTIVITY: Record<ActivityState, ActivityFacts> = {
   idle: { finalizeStatus: 'idle' },
+  leaving: { finalizeStatus: 'idle' },
   redeemingTicket: { finalizeStatus: 'idle', screen: 'loading' },
   completingReturn: { finalizeStatus: 'idle', screen: 'loading', holdsRoute: true },
   completingEmailLink: { finalizeStatus: 'idle', screen: 'loading', holdsRoute: true },
@@ -418,17 +427,17 @@ export function useSignUpController(
     hasTicket: Boolean(model.attempt.ticket),
     routeFacts: routeFacts(model),
   });
-  const [arrival] = useState(() => ({
-    ...signUpArrival({
+  const [arrival] = useState(() =>
+    signUpArrival({
       ...ticketFacts(liveModel),
       ...sessionFacts,
       hasReturnError: liveModel.attempt.hasReturnError,
     }),
-    leave: liveModel.navigation.goToAfterSignUp,
-  }));
+  );
   const [activitySnapshot, sendActivity] = useMachine(activityMachine, {
     context: {
       arrivalIntent: arrival.intent,
+      leave: liveModel.navigation.goToAfterSignUp,
       redeemTicket: async () => {
         const { result, emailAddress } = await attempt.redeemTicket().catch((error: unknown) => {
           flushSync(attempt.forgetTicket);
@@ -477,7 +486,6 @@ export function useSignUpController(
   const landing = landingRoute(route);
   const [blocked, block] = useState<AuthActionBlockedDetails>();
   const blockedDetails = useShownOn(landing, blocked);
-  const hasLeft = useRef(false);
   const connectionActions = usePendingAction<string>();
   const expiredProtectReloads = useRef(0);
   const activityFacts = ACTIVITY[activitySnapshot.value];
@@ -491,13 +499,6 @@ export function useSignUpController(
   });
   const isHolding = override.type === 'hold';
   const isLeaving = override.type === 'leave';
-
-  useEffect(() => {
-    if (isLeaving && !hasLeft.current) {
-      hasLeft.current = true;
-      arrival.leave();
-    }
-  }, [isLeaving, arrival]);
 
   const model = isHolding ? (activitySnapshot.context.frozenModel ?? liveModel) : liveModel;
   const { attempt, navigation, verification } = model;

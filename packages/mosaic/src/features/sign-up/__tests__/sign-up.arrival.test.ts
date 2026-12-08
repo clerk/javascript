@@ -29,6 +29,7 @@ const signedIn = { session: { type: 'active' } } as const;
 describe('signUpArrival', () => {
   it.each<[string, Partial<SignUpArrivalFacts>, string]>([
     ['a plain visit', {}, 'visit'],
+    ['a signed-in visitor in single-session mode', signedIn, 'leave'],
     ['a visit with a ticket', { hasTicket: true }, 'ticket'],
     [
       'a ticket on a route the sign-up does not allow, which lands on start',
@@ -69,8 +70,12 @@ describe('signUpArrival', () => {
     ['on start with a failed return', { hasReturnError: true }],
     ['with a complete sign-up', { step: complete }],
     ['with a ticket', { hasTicket: true }],
-  ])('starts no arrival work for a signed-in visitor in single-session mode, %s', (_, overrides) => {
-    expect(signUpArrival(facts({ ...overrides, ...signedIn })).intent).toBe('visit');
+  ])('leaves, and starts no other arrival work, for a signed-in visitor in single-session mode %s', (_, overrides) => {
+    expect(signUpArrival(facts({ ...overrides, ...signedIn })).intent).toBe('leave');
+  });
+
+  it('does not leave when the instance allows several sessions', () => {
+    expect(signUpArrival(facts({ ...signedIn, isSingleSession: false })).intent).toBe('visit');
   });
 
   it('records the session the visitor arrived with', () => {

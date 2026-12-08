@@ -23,6 +23,7 @@ export interface SignUpArrivalFacts extends SignUpTicketFacts {
 
 export type SignUpArrivalIntent =
   | { intent: 'visit' }
+  | { intent: 'leave' }
   | { intent: 'ticket' }
   | { intent: 'return' }
   | { intent: 'emailLink' }
@@ -51,7 +52,10 @@ function arrivalIntent(facts: SignUpArrivalFacts, override: AuthSessionOverride<
   if (route === 'verify') {
     return { intent: 'emailLink' };
   }
-  if ((route === 'ssoCallback' || (route === 'start' && facts.hasReturnError)) && override.type !== 'leave') {
+  if (override.type === 'leave') {
+    return { intent: 'leave' };
+  }
+  if (route === 'ssoCallback' || (route === 'start' && facts.hasReturnError)) {
     return { intent: 'return' };
   }
   if (override.type === 'none' && (step.type === 'complete' || step.type === 'transfer')) {
