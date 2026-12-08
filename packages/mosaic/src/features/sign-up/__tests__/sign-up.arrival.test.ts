@@ -1,8 +1,9 @@
 import type { SignUpNextStep } from '@clerk/shared/internal/clerk-js/nextStep';
 import { describe, expect, it } from 'vitest';
 
-import type { SignUpArrivalFacts } from '../sign-up.arrival';
+import type { SignUpArrivalFacts, SignUpArrivalIntent } from '../sign-up.arrival';
 import { redeemsTicket, signUpArrival } from '../sign-up.arrival';
+import type { SignUpEmailLinkResult } from '../sign-up.model';
 
 const start: SignUpNextStep = { type: 'start' };
 const fields: SignUpNextStep = { type: 'fields', fields: ['username'] };
@@ -19,6 +20,7 @@ function facts(overrides: Partial<SignUpArrivalFacts> = {}): SignUpArrivalFacts 
     isTaskLoaded: false,
     hasTicket: false,
     hasReturnError: false,
+    emailLinkResult: () => ({ type: 'email_link_status', status: 'failed' }),
     routeFacts: { hasEmailLink: false, canChooseWallet: false },
     ...overrides,
   };
@@ -38,9 +40,8 @@ describe('signUpArrival', () => {
     ],
     ['a visit to the callback route', { route: 'ssoCallback', step: fields }, 'return'],
     ['a visit to start on a sign-up whose return another component failed', { hasReturnError: true }, 'return'],
-    ['a visit to the route an email link opens', { route: 'verify' }, 'emailLink'],
-    ['a sign-up that is already complete', { step: complete }, 'finish'],
-    ['a sign-up that transfers to sign-in', { step: transfer }, 'finish'],
+    ['a sign-up that is already complete', { step: complete }, 'activate'],
+    ['a sign-up that transfers to sign-in', { step: transfer }, 'return'],
     [
       'a visit to the enterprise route',
       { route: 'enterpriseConnections', step: enterpriseSso },
@@ -51,11 +52,11 @@ describe('signUpArrival', () => {
   });
 
   it.each<[string, Partial<SignUpArrivalFacts>, string]>([
-    ['the email link route over a signed-in visitor', { route: 'verify', ...signedIn }, 'emailLink'],
-    ['the email link route over a complete sign-up', { route: 'verify', step: complete }, 'emailLink'],
+    ['the email link route over a signed-in visitor', { route: 'verify', ...signedIn }, 'linkStatus'],
+    ['the email link route over a complete sign-up', { route: 'verify', step: complete }, 'linkStatus'],
     ['the callback route over a complete sign-up', { route: 'ssoCallback', step: complete }, 'return'],
-    ['a complete sign-up over the enterprise route', { route: 'enterpriseConnections', step: complete }, 'finish'],
-    ['a complete sign-up over a ticket', { step: complete, hasTicket: true }, 'finish'],
+    ['a complete sign-up over the enterprise route', { route: 'enterpriseConnections', step: complete }, 'activate'],
+    ['a complete sign-up over a ticket', { step: complete, hasTicket: true }, 'activate'],
     [
       'the enterprise route over a ticket',
       { route: 'enterpriseConnections', step: enterpriseSso, hasTicket: true },
@@ -86,6 +87,47 @@ describe('signUpArrival', () => {
   it('marks only the email link route as an arrival for a result', () => {
     expect(signUpArrival(facts({ route: 'verify' })).arrivedForResult).toBe(true);
     expect(signUpArrival(facts({ route: 'ssoCallback' })).arrivedForResult).toBe(false);
+  });
+});
+
+describe('signUpArrival on the route an email link opens', () => {
+  const verifyPhone: SignUpNextStep = { type: 'verify_phone', target: '+15555550123', sent: false };
+
+  it.each<[string, SignUpEmailLinkResult, SignUpArrivalIntent]>([
+    [
+      'shows the status of a link that did not verify',
+      { type: 'email_link_status', status: 'expired' },
+      { intent: 'linkStatus', status: 'expired' },
+    ],
+    [
+      'activates the session the link created on this client',
+      { type: 'session', sessionId: 'sess_1' },
+      { intent: 'activate', activation: { type: 'session', sessionId: 'sess_1' } },
+    ],
+    ['activates a sign-up the link completed', complete, { intent: 'activate', activation: complete }],
+    [
+      'starts enterprise SSO on its route when the sign-up needs it next',
+      enterpriseSso,
+      { intent: 'enterpriseSso', landsOn: 'enterpriseConnections' },
+    ],
+    ['lands on continue when fields are next', fields, { intent: 'visit', landsOn: 'continue' }],
+    ['lands on the phone code when a phone is next', verifyPhone, { intent: 'visit', landsOn: 'verifyPhone' }],
+    ['lands on the Protect check when one is next', { type: 'protect' }, { intent: 'visit', landsOn: 'protectCheck' }],
+    ['stays for Start over when the step is unknown', { type: 'unknown' }, { intent: 'visit' }],
+    ['starts no return for a sign-up that transfers', transfer, { intent: 'visit' }],
+  ])('%s', (_, result, intent) => {
+    expect(signUpArrival(facts({ route: 'verify', emailLinkResult: () => result }))).toEqual({
+      ...intent,
+      sessionOnArrival: 'none',
+      arrivedForResult: true,
+    });
+  });
+
+  it('does not read the link result on another route', () => {
+    const emailLinkResult = () => {
+      throw new Error('read off the verify route');
+    };
+    expect(signUpArrival(facts({ route: 'ssoCallback', emailLinkResult })).intent).toBe('return');
   });
 });
 
