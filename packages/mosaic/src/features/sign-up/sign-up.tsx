@@ -67,7 +67,6 @@ function RoutedSignUp({
     <MosaicRoutingScope scope={router.scope}>
       <SignUpContent
         {...props}
-        routing={routing}
         router={router}
       />
     </MosaicRoutingScope>
@@ -75,17 +74,15 @@ function RoutedSignUp({
 }
 
 function SignUpContent({
-  routing,
   router,
   fallback = null,
   initialValues,
   unsafeMetadata,
   showOptionalFields,
-}: Omit<SignUpProps, 'routing' | 'path'> & { routing: RoutingMode; router: SignUpRouter }): ReactElement | null {
+}: Omit<SignUpProps, 'routing' | 'path'> & { router: SignUpRouter }): ReactElement | null {
   const [ticket, setTicket] = useState(ticketFromUrl);
   const arrival = useArrival(router.route);
   const model = useSignUpModel({
-    routing,
     initialValues,
     unsafeMetadata,
     showOptionalFields,
