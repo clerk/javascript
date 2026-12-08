@@ -141,19 +141,36 @@ function getConnectionBackTarget(managed: ManagedTarget | null): ManagedTarget |
 
 function AccessSetupModals({
   data,
+  sessionOwnedDomains,
   activeModal,
   onClose,
 }: {
   data: AccessPanelData;
+  sessionOwnedDomains: string[];
   activeModal: 'sso' | 'directory' | null;
   onClose: () => void;
 }) {
+  const takenConnectionDomains = new Set(
+    (data.ssoManage?.connections ?? []).flatMap(connection => connection.domains.map(domain => domain.toLowerCase())),
+  );
+  const ssoSetup = data.ssoSetup
+    ? {
+        ...data.ssoSetup,
+        eligibleDomains: Array.from(
+          new Set([
+            ...data.ssoSetup.eligibleDomains,
+            ...sessionOwnedDomains.filter(domain => !takenConnectionDomains.has(domain)),
+          ]),
+        ),
+      }
+    : undefined;
+
   return (
     <>
-      {data.ssoSetup ? (
+      {ssoSetup ? (
         <AccessSsoSetupDialog
           open={activeModal === 'sso'}
-          model={data.ssoSetup}
+          model={ssoSetup}
           onClose={onClose}
         />
       ) : null}
@@ -296,6 +313,7 @@ export function OrganizationProfileAccessPanelView({
       </Panel.Steps>
       <AccessSetupModals
         data={data}
+        sessionOwnedDomains={sessionOwnedDomains}
         activeModal={activeModal}
         onClose={() => setActiveModal(null)}
       />
