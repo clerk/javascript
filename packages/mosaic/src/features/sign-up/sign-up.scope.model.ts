@@ -30,7 +30,6 @@ export interface SignUpUrls {
   navigateAfter: (destination: string, options: { keepsTaskInFlow: boolean }) => SetActiveNavigate;
 }
 
-/** What the builders of the sign-up model share: the Clerk resources of one render and what the hook derives from them. */
 export interface SignUpModelScope {
   clerk: LoadedClerk;
   environment: EnvironmentResource;
