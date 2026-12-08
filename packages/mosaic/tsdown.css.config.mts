@@ -5,15 +5,13 @@ import stylexPlugin from '@stylexjs/rollup-plugin';
 import { transform } from 'lightningcss';
 import { defineConfig, type Rolldown } from 'tsdown';
 
+import { baseSheet, optionalSheets, withoutBaseRules } from './scripts/stylex-sheets.mjs';
 import { mosaicLightningCssTargets } from './stylex-lightningcss.config.mjs';
 
 type StylexRule = [key: string, css: { ltr: string; rtl?: string | null }, priority: number];
 
-// Each sheet holds the rules its entry reaches that no earlier sheet holds.
-const sheets = {
-  'styles.css': resolve(import.meta.dirname, 'src/styles/index.ts'),
-  'chart.css': resolve(import.meta.dirname, 'src/styles/chart.ts'),
-};
+const sheets = [baseSheet, ...optionalSheets];
+const entryPath = (entry: string) => resolve(import.meta.dirname, entry);
 
 function stylexSheets(): Rolldown.Plugin {
   const stylex = stylexPlugin({ useCSSLayers: true });
@@ -47,16 +45,15 @@ function stylexSheets(): Rolldown.Plugin {
         return seen;
       };
 
-      const claimed = new Set<string>();
-      const sheetRules = Object.entries(sheets).map(([fileName, entry]) => {
-        const rules = [...reachable(entry)].flatMap(id => rulesById.get(id) ?? []).filter(([key]) => !claimed.has(key));
-        rules.forEach(([key]) => claimed.add(key));
-        return [fileName, rules] as const;
-      });
+      const rulesOf = (entry: string) => [...reachable(entryPath(entry))].flatMap(id => rulesById.get(id) ?? []);
+      const baseRules = rulesOf(baseSheet.entry);
+      const sheetRules = [
+        [baseSheet.fileName, baseRules] as const,
+        ...optionalSheets.map(
+          ({ fileName, entry }) => [fileName, withoutBaseRules(baseRules, rulesOf(entry))] as const,
+        ),
+      ];
 
-      // StyleX names a layer `priorityN` by its position among the priority levels the sheet
-      // contains. An empty rule at every level gives each sheet the same levels, so a layer name
-      // means one priority in every sheet and the sheets share one `@layer` order statement.
       const levels = new Set(
         sheetRules.flatMap(([, rules]) => rules.map(([, , priority]) => Math.floor(priority / 1000))),
       );
@@ -76,7 +73,7 @@ function stylexSheets(): Rolldown.Plugin {
 }
 
 export default defineConfig({
-  entry: Object.values(sheets),
+  entry: sheets.map(({ entry }) => entryPath(entry)),
   outDir: './dist-css',
   format: ['esm'],
   dts: false,
@@ -93,7 +90,7 @@ export default defineConfig({
   plugins: [stylexSheets()],
   onSuccess: async () => {
     const { cp, rm } = await import('node:fs/promises');
-    for (const fileName of Object.keys(sheets)) {
+    for (const { fileName } of sheets) {
       await cp(`./dist-css/${fileName}`, `./dist/${fileName}`);
     }
     await rm('./dist-css', { recursive: true, force: true });
