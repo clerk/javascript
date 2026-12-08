@@ -205,12 +205,7 @@ export const clerkMiddleware: ClerkMiddleware = (...args: unknown[]): any => {
 };
 
 const isPrerenderedPage = (context: APIContext) => {
-  return (
-    // for Astro v5
-    ('isPrerendered' in context && context.isPrerendered) ||
-    // for Astro v4
-    ('_isPrerendered' in context && context._isPrerendered)
-  );
+  return 'isPrerendered' in context && context.isPrerendered;
 };
 
 // TODO-SHARED: Duplicate from '@clerk/nextjs'
