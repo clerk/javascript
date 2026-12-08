@@ -6,7 +6,7 @@ import { MosaicProvider } from '@clerk/mosaic/mosaic-provider';
 import type { RoutingOptions } from '@clerk/mosaic/routing/router-adapter';
 import { useAuth, useClerk, useSignUp } from '@clerk/nextjs';
 import Link from 'next/link';
-import { useSearchParams } from 'next/navigation';
+import { usePathname, useSearchParams } from 'next/navigation';
 import { useState } from 'react';
 
 import { AddressBar } from '@/components/address-bar';
@@ -21,8 +21,8 @@ type SignUpRouting = NonNullable<SignUpProps['routing']>;
 const modes: SignUpRouting[] = ['virtual', 'path', 'hash'];
 const routing: RoutingOptions = { adapter: nextRouterAdapter };
 
-function toMode(value: string | null): SignUpRouting {
-  return modes.find(mode => mode === value) ?? 'virtual';
+function toMode(value: string | null, pathname: string): SignUpRouting {
+  return modes.find(mode => mode === value) ?? (pathname === pagePath ? 'virtual' : 'path');
 }
 
 export default function SignUpLivePage() {
@@ -30,7 +30,7 @@ export default function SignUpLivePage() {
   const { isSignedIn } = useAuth();
   const { signUp } = useSignUp();
   const [demoKey, setDemoKey] = useState(0);
-  const mode = toMode(useSearchParams().get('mode'));
+  const mode = toMode(useSearchParams().get('mode'), usePathname());
 
   return (
     <MosaicProvider routing={routing}>
