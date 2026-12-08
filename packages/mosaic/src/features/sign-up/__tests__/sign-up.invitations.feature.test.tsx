@@ -38,6 +38,14 @@ function openInvitation(param: '__clerk_ticket' | '__clerk_invitation_token', ti
   window.history.replaceState(null, '', `${window.location.pathname}?${param}=${ticket}`);
 }
 
+function openInvitationLink(ticket: string, rest = '') {
+  window.history.replaceState(
+    null,
+    '',
+    `${window.location.pathname}?__clerk_ticket=${ticket}&__clerk_status=sign_up${rest}`,
+  );
+}
+
 function restrictedEnvironment(mode: 'restricted' | 'waitlist') {
   return environment({
     user_settings: {
@@ -246,6 +254,52 @@ describe('opening an invitation', () => {
     expect(screen.queryByRole('heading', { name: 'Access restricted' })).toBeNull();
     expect(emailField()).toHaveAttribute('aria-disabled', 'true');
     expect(fapi.signUp.creations).toHaveLength(1);
+  });
+});
+
+describe('leaving the page an invitation opened', () => {
+  it("sends the Sign in link with the invitation, as ui does, keeping the rest of the page's query", async () => {
+    openInvitationLink('tkt_invite', '&redirect_url=%2Fdashboard&email_address=jane%40example.com');
+    const { user, navigate } = await renderSignUp({ signUp: { tickets: { tkt_invite: { emailAddress: EMAIL } } } });
+    await screen.findByRole('heading', { name: 'Fill in missing fields' });
+
+    await user.click(screen.getByRole('button', { name: 'Sign in' }));
+
+    const [to] = navigate.mock.lastCall ?? [''];
+    expect(to).toContain('/sign-in');
+    expect(to).toContain('__clerk_ticket=tkt_invite');
+    expect(decodeURIComponent(to)).toContain(`redirect_url=${window.location.origin}/dashboard`);
+    expect(decodeURIComponent(to)).toContain('email_address=jane@example.com');
+  });
+
+  it('sends the Join waitlist link without what is left of a rejected invitation', async () => {
+    openInvitationLink('tkt_unknown', '&redirect_url=%2Fdashboard');
+    const { user, navigate } = await renderSignUp(
+      { environment: restrictedEnvironment('waitlist') },
+      {},
+      { waitlistUrl: '/waitlist' },
+    );
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent(INVALID_INVITATION));
+
+    await user.click(screen.getByRole('button', { name: 'Join waitlist' }));
+
+    const [to] = navigate.mock.lastCall ?? [''];
+    expect(to).toContain('/waitlist');
+    expect(to).not.toContain('__clerk_');
+    expect(decodeURIComponent(to)).toContain(`redirect_url=${window.location.origin}/dashboard`);
+  });
+
+  it('sends a task sign-in hosts without the invitation', async () => {
+    openInvitationLink('tkt_complete');
+    const { navigate } = await renderSignUp({
+      environment: environment({ attributes: { password: { enabled: false } } }),
+      signUp: { tickets: { tkt_complete: { emailAddress: EMAIL } }, sessionTasks: [{ key: 'setup-mfa' }] },
+    });
+
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith(expect.stringContaining('tasks/setup-mfa')));
+    const [to] = navigate.mock.lastCall ?? [''];
+    expect(to).toContain('/sign-in');
+    expect(to).not.toContain('__clerk_');
   });
 });
 

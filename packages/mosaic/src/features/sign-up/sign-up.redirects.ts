@@ -12,10 +12,17 @@ export type SignUpRedirectProps = Pick<
   | 'waitlistUrl'
 >;
 
+const CLERK_PARAM_PREFIX = '__clerk_';
+
+function withoutClerkParams(query: URLSearchParams): URLSearchParams {
+  return new URLSearchParams([...query].filter(([key]) => !key.startsWith(CLERK_PARAM_PREFIX)));
+}
+
 export interface SignUpRedirects {
   afterSignUpUrl: string;
   afterSignInUrl: string;
   signInUrl: string;
+  taskSignInUrl: string;
   waitlistUrl: string;
   /** The redirect query an OAuth or email-link return carries back to sign-up. */
   returnParams: URLSearchParams;
@@ -54,23 +61,29 @@ export function signUpRedirects(
     },
     query,
   );
-  const links = buildSignUpUrls({
-    props: { signInUrl, waitlistUrl },
-    options: {
-      signInUrl: clerk.__internal_getOption('signInUrl'),
-      signUpUrl: clerk.__internal_getOption('signUpUrl'),
-      waitlistUrl: clerk.__internal_getOption('waitlistUrl'),
-    },
-    displayConfig,
-    queryParams: query,
-    redirectUrls,
-  });
+  const urlsFor = (queryParams: URLSearchParams) =>
+    buildSignUpUrls({
+      props: { signInUrl, waitlistUrl },
+      options: {
+        signInUrl: clerk.__internal_getOption('signInUrl'),
+        signUpUrl: clerk.__internal_getOption('signUpUrl'),
+        waitlistUrl: clerk.__internal_getOption('waitlistUrl'),
+      },
+      displayConfig,
+      queryParams,
+      redirectUrls,
+    });
+  // The Sign in link carries Clerk's params, as `ui` does: `SignInStart` signs an invited user in with `__clerk_ticket`.
+  // The waitlist link and the task URL have no reader for them.
+  const links = urlsFor(query);
+  const plainLinks = urlsFor(withoutClerkParams(query));
 
   return {
     afterSignUpUrl: clerk.buildUrlWithAuth(redirectUrls.getAfterSignUpUrl()),
     afterSignInUrl: clerk.buildUrlWithAuth(redirectUrls.getAfterSignInUrl()),
     signInUrl: clerk.buildUrlWithAuth(links.signInUrl),
-    waitlistUrl: clerk.buildUrlWithAuth(links.waitlistUrl),
+    taskSignInUrl: clerk.buildUrlWithAuth(plainLinks.signInUrl),
+    waitlistUrl: clerk.buildUrlWithAuth(plainLinks.waitlistUrl),
     returnParams: redirectUrls.toSearchParams(),
   };
 }

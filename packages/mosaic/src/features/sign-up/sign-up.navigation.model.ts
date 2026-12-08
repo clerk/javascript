@@ -1,4 +1,4 @@
-import { buildTaskUrl } from '@clerk/shared/internal/clerk-js/sessionTasks';
+import { getTaskEndpoint } from '@clerk/shared/internal/clerk-js/sessionTasks';
 import { buildURL } from '@clerk/shared/internal/clerk-js/url';
 import type { DisplayConfigResource, LoadedClerk, SessionTask } from '@clerk/shared/types';
 
@@ -27,7 +27,7 @@ export function signUpUrls({
   displayConfig,
   redirectProps,
 }: SignUpUrlSources): SignUpUrls {
-  const { afterSignUpUrl, afterSignInUrl, signInUrl, waitlistUrl, returnParams } = signUpRedirects(
+  const { afterSignUpUrl, afterSignInUrl, signInUrl, taskSignInUrl, waitlistUrl, returnParams } = signUpRedirects(
     clerk,
     redirectProps,
     redirectParams,
@@ -39,7 +39,8 @@ export function signUpUrls({
     clerk.__internal_getOption('taskUrls')?.[task.key] ??
     buildURL(
       {
-        base: buildTaskUrl(task, { base: signInUrl }),
+        base: taskSignInUrl,
+        hashPath: getTaskEndpoint(task),
         hashSearchParams: { sign_in_force_redirect_url: destination },
       },
       { stringify: true },
