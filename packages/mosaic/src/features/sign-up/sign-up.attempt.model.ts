@@ -60,7 +60,6 @@ function transferRoute(signIn: Pick<SignInFutureResource, 'status' | 'protectChe
   return signIn.protectCheck ? '/protect-check' : (TRANSFER_ROUTES[signIn.status] ?? '');
 }
 
-// A sign-up that remounts during a return joins it instead of sending the transfer or activating the session again.
 const returnRuns = createReturnRuns<SignUpCreateResult | undefined>(result => result?.type === 'signed_in');
 
 export async function completedSignIn(

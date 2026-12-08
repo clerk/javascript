@@ -38,7 +38,6 @@ import type {
 } from './sign-up.types';
 import { useSignUpDetailsController } from './sign-up-details/sign-up-details.controller';
 
-/** What a finished sign-up or sign-in activates, and what stays on screen while it does. */
 interface Activation {
   activate: () => Promise<void>;
   frozenScreen?: 'loading';

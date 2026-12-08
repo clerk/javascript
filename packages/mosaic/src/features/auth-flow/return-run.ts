@@ -4,7 +4,6 @@ interface ReturnRun<Result> {
 }
 
 export interface ReturnRuns<Result> {
-  /** Starts the return, or joins the one in flight on this Clerk instance. */
   join: (clerk: object, complete: () => Promise<Result>) => Promise<Result>;
   /** Activates the session a return ended in, or joins that activation. The run ends when it settles. */
   activate: (clerk: object, activate: () => Promise<void>) => Promise<void>;

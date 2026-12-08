@@ -32,7 +32,6 @@ interface SignUpTicketFacts {
   routeFacts: SignUpRouteFacts;
 }
 
-/** Everything the arrival rule reads, as it is when sign-up arrives. */
 export interface SignUpArrivalFacts extends SignUpTicketFacts {
   session: AuthSessionPhase<SignUpTaskKey>;
   isSingleSession: boolean;
@@ -43,7 +42,6 @@ export interface SignUpArrivalFacts extends SignUpTicketFacts {
   emailLinkResult: () => SignUpEmailLinkResult;
 }
 
-/** A result that needs no screen, so the arrival activates it behind the loading screen. */
 export type SignUpArrivalActivation = Extract<SignUpCreateResult, { type: 'complete' | 'session' }>;
 
 export type SignUpArrivalIntent =
