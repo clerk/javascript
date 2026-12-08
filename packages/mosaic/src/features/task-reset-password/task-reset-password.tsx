@@ -28,8 +28,10 @@ export interface TaskResetPasswordProps extends TaskResetPasswordModelOptions {
  * ```
  */
 export function TaskResetPassword({ fallback, ...options }: TaskResetPasswordProps = {}): ReactElement | null {
-  const model = useTaskResetPasswordModel(options);
+  const liveModel = useTaskResetPasswordModel(options);
   const [signedInOnLoad, setSignedInOnLoad] = useState<boolean>();
+  const [frozenModel, setFrozenModel] = useState<TaskResetPasswordReadyModel>();
+  const model = liveModel.status === 'loading' ? (frozenModel ?? liveModel) : liveModel;
 
   if (model.status === 'loading') {
     return <>{fallback}</>;
@@ -46,7 +48,13 @@ export function TaskResetPassword({ fallback, ...options }: TaskResetPasswordPro
   return (
     <StartedTaskResetPassword
       key={`${model.userId}:${model.sessionId}`}
-      model={model}
+      model={{
+        ...model,
+        resetPassword: value => {
+          setFrozenModel(model);
+          return model.resetPassword(value);
+        },
+      }}
     />
   );
 }
