@@ -948,4 +948,113 @@ describe('OrganizationProfileAccessPanelView', () => {
       'active',
     );
   });
+
+  it('preserves unsaved policy draft state when navigating to Manage SSO connection and back', async () => {
+    const user = userEvent.setup();
+    const onCreate = vi.fn().mockResolvedValue({
+      id: 'policy_sso_draft',
+      isDefault: false,
+      domains: [{ name: 'enterprise.io', affiliationVerified: false, ownershipVerified: true }],
+      enrollmentMode: 'sso',
+      status: 'draft',
+      authentication: {
+        connections: [{ id: 'ent_okta_1', name: 'Okta Workforce', active: true }],
+        directories: [],
+        provisioning: 'jit',
+        connectionRequired: true,
+        fallback: null,
+      },
+      canEdit: true,
+    });
+
+    render(
+      <MosaicProvider>
+        <OrganizationProfileAccessPanelView
+          data={{
+            activePolicies: { items: [defaultPolicy], page: 1, pageSize: 10, totalCount: 1 },
+            draftPolicies: { items: [], page: 1, pageSize: 10, totalCount: 0 },
+            connections: {
+              items: [
+                {
+                  kind: 'sso',
+                  id: 'ent_okta_1',
+                  name: 'Okta Workforce',
+                  provider: 'saml_okta',
+                  active: true,
+                  logoPublicUrl: null,
+                  canManage: true,
+                },
+              ],
+            },
+            policyManage: {
+              canManageDomains: true,
+              canConfigureSso: true,
+              canConfigureDirectorySync: true,
+              ownedDomains: ['enterprise.io'],
+              onCreate,
+              onUpdate: vi.fn(),
+              onPrepareOwnershipVerification: vi.fn(),
+              onAttemptOwnershipVerification: vi.fn(),
+              onPrepareAffiliationVerification: vi.fn(),
+              onAttemptAffiliationVerification: vi.fn(),
+            },
+            ssoManage: {
+              connections: [
+                {
+                  id: 'ent_okta_1',
+                  provider: 'saml_okta',
+                  name: 'Okta Workforce',
+                  domains: ['enterprise.io'],
+                  acsUrl: 'https://clerk.example.com/v1/saml/acs/ent_okta_1',
+                  spEntityId: 'https://clerk.example.com/v1/saml/metadata/ent_okta_1',
+                  active: true,
+                  mode: 'metadata',
+                  metadataUrl: 'https://idp.example.com/metadata.xml',
+                  signOnUrl: '',
+                  tokenUrl: '',
+                  userInfoUrl: '',
+                  issuer: '',
+                  hasCertificate: true,
+                  clientId: '',
+                },
+              ],
+              onSave: vi.fn(),
+              onStartTest: vi.fn(),
+              onGetTestRuns: vi.fn().mockResolvedValue([]),
+              onDelete: vi.fn(),
+            },
+          }}
+        />
+      </MosaicProvider>,
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Add policy' }));
+    await user.click(screen.getByRole('button', { name: 'Add' }));
+    const addDialog = screen.getByRole('dialog');
+    await user.type(within(addDialog).getByLabelText('Domain'), 'enterprise.io');
+    await user.click(within(addDialog).getByRole('button', { name: 'Add' }));
+
+    await user.click(screen.getByRole('radio', { name: 'Single sign-on (SSO)' }));
+    await user.click(screen.getByRole('combobox', { name: /Connections/ }));
+    await user.click(await screen.findByRole('option', { name: 'Okta Workforce' }));
+
+    await user.click(screen.getByRole('button', { name: 'Manage connection' }));
+    expect(await screen.findByRole('heading', { name: 'Manage SSO connection' })).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Back to Add policy' }));
+    expect(await screen.findByRole('heading', { name: 'Add policy' })).toBeInTheDocument();
+    expect(screen.getByText('enterprise.io')).toBeInTheDocument();
+    expect(screen.getByText('Ownership verified')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Save as draft' })).toBeEnabled();
+
+    await user.click(screen.getByRole('button', { name: 'Save as draft' }));
+    expect(onCreate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        authKind: 'sso',
+        domains: [{ name: 'enterprise.io', affiliationVerified: false, ownershipVerified: true }],
+        connectionIds: ['ent_okta_1'],
+      }),
+      'draft',
+    );
+  });
 });

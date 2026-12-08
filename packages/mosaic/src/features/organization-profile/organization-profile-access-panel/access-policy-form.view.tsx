@@ -32,6 +32,7 @@ import type {
   AccessDirectoryConnection,
   AccessPolicy,
   AccessPolicyAuthKind,
+  AccessPolicyFormValues,
   EmailPolicyEnrollmentMode,
   PolicyManageModel,
 } from './organization-profile-access-panel.types';
@@ -234,7 +235,7 @@ function ConnectionSlotRow({
   selectedId: string;
   index: number;
   canRemove: boolean;
-  onManageSso?: (connectionId: string) => void;
+  onManageSso?: (connectionId: string, draft: AccessPolicyFormValues) => void;
 }) {
   const access = useMessages('organizationProfile').access;
   const m = access.policy;
@@ -308,7 +309,7 @@ function ConnectionSlotRow({
           shape='square'
           aria-label={m.manageConnection}
           disabled={pending}
-          onClick={() => onManageSso(selectedId)}
+          onClick={() => onManageSso(selectedId, controller.form.values)}
         >
           <Icon glyph={Cog6Teeth} />
         </Button>
@@ -338,7 +339,7 @@ function SsoConnectionsControls({
 }: {
   controller: AccessPolicyFormController;
   onAddSso?: () => void;
-  onManageSso?: (connectionId: string) => void;
+  onManageSso?: (connectionId: string, draft: AccessPolicyFormValues) => void;
 }) {
   const m = useMessages('organizationProfile').access.policy;
   const { form, pending } = controller;
@@ -433,7 +434,7 @@ function AccessPolicyAuthSection({
 }: {
   controller: AccessPolicyFormController;
   onAddSso?: () => void;
-  onManageSso?: (connectionId: string) => void;
+  onManageSso?: (connectionId: string, draft: AccessPolicyFormValues) => void;
 }) {
   const m = useMessages('organizationProfile').access.policy;
   const { form, pending } = controller;
@@ -495,7 +496,7 @@ function DirectoryEnrollmentControls({
 }: {
   controller: AccessPolicyFormController;
   onAddDirectory?: () => void;
-  onManageDirectory?: (directory: AccessDirectoryConnection) => void;
+  onManageDirectory?: (directory: AccessDirectoryConnection, draft: AccessPolicyFormValues) => void;
 }) {
   const m = useMessages('organizationProfile').access.policy;
   const { form, pending, availableDirectories } = controller;
@@ -586,7 +587,7 @@ function DirectoryEnrollmentControls({
             shape='square'
             aria-label={m.manageDirectory}
             disabled={pending}
-            onClick={() => onManageDirectory(selectedDirectory)}
+            onClick={() => onManageDirectory(selectedDirectory, controller.form.values)}
           >
             <Icon glyph={Cog6Teeth} />
           </Button>
@@ -623,7 +624,7 @@ function AccessPolicyEnrollmentSection({
 }: {
   controller: AccessPolicyFormController;
   onAddDirectory?: () => void;
-  onManageDirectory?: (directory: AccessDirectoryConnection) => void;
+  onManageDirectory?: (directory: AccessDirectoryConnection, draft: AccessPolicyFormValues) => void;
 }) {
   const access = useMessages('organizationProfile').access;
   const m = access.policy;
@@ -785,6 +786,7 @@ function PolicyFooterActions({ controller }: { controller: AccessPolicyFormContr
 export function AccessPolicyFormView({
   mode,
   policy,
+  draft,
   allPolicies,
   connections,
   model,
@@ -799,6 +801,7 @@ export function AccessPolicyFormView({
 }: {
   mode: 'add' | 'manage';
   policy?: AccessPolicy;
+  draft?: AccessPolicyFormValues;
   allPolicies: AccessPolicy[];
   connections: AccessConnection[];
   model: PolicyManageModel;
@@ -807,15 +810,16 @@ export function AccessPolicyFormView({
   onBack: () => void;
   onPolicyUpdated?: (updated: AccessPolicy) => void;
   onAddSso?: () => void;
-  onManageSso?: (connectionId: string) => void;
+  onManageSso?: (connectionId: string, draft: AccessPolicyFormValues) => void;
   onAddDirectory?: () => void;
-  onManageDirectory?: (directory: AccessDirectoryConnection) => void;
+  onManageDirectory?: (directory: AccessDirectoryConnection, draft: AccessPolicyFormValues) => void;
 }) {
   const access = useMessages('organizationProfile').access;
   const m = access.policy;
   const controller = useAccessPolicyFormController({
     mode,
     policy,
+    draft,
     allPolicies,
     connections,
     model,

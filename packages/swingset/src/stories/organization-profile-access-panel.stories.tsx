@@ -6,6 +6,7 @@ import type {
   AccessPolicyFormValues,
   AccessPolicyStatus,
   ConnectionTestRun,
+  DirectoryGroupRoleMapping,
   DirectoryManageModel,
   DirectorySetupModel,
   PolicyManageModel,
@@ -210,7 +211,34 @@ function useStorySetupModels(
   directorySetup: DirectorySetupModel;
   directoryManage: DirectoryManageModel;
 } {
-  const [ssoRefreshCount, setSsoRefreshCount] = useState(0);
+  const [ssoRefreshCounts, setSsoRefreshCounts] = useState<Record<string, number>>({});
+  const [directoryDetails, setDirectoryDetails] = useState<
+    Record<
+      string,
+      {
+        syncGroups: boolean;
+        roleMappings: DirectoryGroupRoleMapping[];
+        credentialsConfigured: boolean | null;
+      }
+    >
+  >({
+    ent_okta_1: {
+      syncGroups: true,
+      roleMappings: [
+        { groupId: 'grp_leads', roleKey: 'org:admin' },
+        { groupId: 'grp_eng', roleKey: 'org:member' },
+      ],
+      credentialsConfigured: null,
+    },
+    ent_google_1: {
+      syncGroups: true,
+      roleMappings: [
+        { groupId: 'grp_leads', roleKey: 'org:admin' },
+        { groupId: 'grp_eng', roleKey: 'org:member' },
+      ],
+      credentialsConfigured: true,
+    },
+  });
   const [ssoDetails, setSsoDetails] = useState<SsoManageConnection[]>([
     {
       id: 'ent_okta_1',
@@ -304,9 +332,9 @@ function useStorySetupModels(
         redirectUri: `https://clerk.acme.com/v1/oauth_callback/${id}`,
       }),
     onStartTest: id => Promise.resolve(`https://clerk.acme.com/v1/enterprise_connections/${id}/test`),
-    onGetTestRuns: (): Promise<ConnectionTestRun[]> => {
-      const nextCount = ssoRefreshCount + 1;
-      setSsoRefreshCount(nextCount);
+    onGetTestRuns: (id): Promise<ConnectionTestRun[]> => {
+      const nextCount = (ssoRefreshCounts[id] ?? 0) + 1;
+      setSsoRefreshCounts(prev => ({ ...prev, [id]: nextCount }));
       const failedRun: ConnectionTestRun = {
         id: 'run_failed',
         status: 'failed',
@@ -389,7 +417,7 @@ function useStorySetupModels(
           { groupId: 'grp_eng', roleKey: 'org:member' },
         ],
       }),
-    onSave: enterpriseConnectionId => {
+    onSave: (enterpriseConnectionId, values) => {
       setItems(prev =>
         prev.map(item =>
           item.kind === 'directory' && item.enterpriseConnectionId === enterpriseConnectionId
@@ -397,6 +425,15 @@ function useStorySetupModels(
             : item,
         ),
       );
+      setDirectoryDetails(prev => ({
+        ...prev,
+        [enterpriseConnectionId]: {
+          syncGroups: values.syncGroups,
+          roleMappings: values.roleMappings,
+          credentialsConfigured:
+            values.provider === 'google' ? true : (prev[enterpriseConnectionId]?.credentialsConfigured ?? null),
+        },
+      }));
       return Promise.resolve();
     },
   };
@@ -447,6 +484,7 @@ function useStorySetupModels(
         item => item.kind === 'directory' && item.enterpriseConnectionId === enterpriseConnectionId,
       );
       const provider = existing?.kind === 'directory' ? existing.provider : 'okta';
+      const details = directoryDetails[enterpriseConnectionId];
       return Promise.resolve({
         directory: {
           id: existing?.id ?? `dir_${enterpriseConnectionId}`,
@@ -457,15 +495,15 @@ function useStorySetupModels(
           apiKey: null,
         },
         enabled: existing?.kind === 'directory' ? existing.enabled : true,
-        syncGroups: true,
-        credentialsConfigured: provider === 'google' ? true : null,
+        syncGroups: details?.syncGroups ?? true,
+        credentialsConfigured: details?.credentialsConfigured ?? (provider === 'google' ? true : null),
         groups: [
           { id: 'grp_leads', name: 'Engineering Leads' },
           { id: 'grp_eng', name: 'Engineering' },
           { id: 'grp_fin', name: 'Finance' },
           { id: 'grp_contractors', name: 'Contractors' },
         ],
-        roleMappings: [
+        roleMappings: details?.roleMappings ?? [
           { groupId: 'grp_leads', roleKey: 'org:admin' },
           { groupId: 'grp_eng', roleKey: 'org:member' },
         ],
@@ -480,7 +518,17 @@ function useStorySetupModels(
       });
     },
     onRotateToken: directorySetup.onRotateToken,
-    onSetCredentials: () => Promise.resolve(),
+    onSetCredentials: enterpriseConnectionId => {
+      setDirectoryDetails(prev => ({
+        ...prev,
+        [enterpriseConnectionId]: {
+          syncGroups: prev[enterpriseConnectionId]?.syncGroups ?? true,
+          roleMappings: prev[enterpriseConnectionId]?.roleMappings ?? [],
+          credentialsConfigured: true,
+        },
+      }));
+      return Promise.resolve();
+    },
     onTest: directorySetup.onTest,
     onSave: (enterpriseConnectionId, values) => {
       setItems(prev =>
@@ -490,12 +538,26 @@ function useStorySetupModels(
             : item,
         ),
       );
+      setDirectoryDetails(prev => ({
+        ...prev,
+        [enterpriseConnectionId]: {
+          syncGroups: values.syncGroups,
+          roleMappings: values.roleMappings,
+          credentialsConfigured:
+            prev[enterpriseConnectionId]?.credentialsConfigured ?? (values.provider === 'google' ? true : null),
+        },
+      }));
       return Promise.resolve();
     },
     onDelete: enterpriseConnectionId => {
       setItems(prev =>
         prev.filter(item => !(item.kind === 'directory' && item.enterpriseConnectionId === enterpriseConnectionId)),
       );
+      setDirectoryDetails(prev => {
+        const next = { ...prev };
+        delete next[enterpriseConnectionId];
+        return next;
+      });
       return Promise.resolve();
     },
   };

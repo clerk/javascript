@@ -14,6 +14,7 @@ import type {
   AccessDirectoryConnection,
   AccessPanelData,
   AccessPolicy,
+  AccessPolicyFormValues,
 } from './organization-profile-access-panel.types';
 
 export interface OrganizationProfileAccessPanelViewProps {
@@ -21,7 +22,9 @@ export interface OrganizationProfileAccessPanelViewProps {
   defaultTab?: 'policies' | 'connections';
 }
 
-type PolicyTarget = { kind: 'addPolicy' } | { kind: 'managePolicy'; id: string; snapshot?: AccessPolicy };
+type PolicyTarget =
+  | { kind: 'addPolicy'; draft?: AccessPolicyFormValues }
+  | { kind: 'managePolicy'; id: string; snapshot?: AccessPolicy; draft?: AccessPolicyFormValues };
 
 type ManagedTarget =
   | PolicyTarget
@@ -94,24 +97,47 @@ function AccessOverviewPanel({
 
 function resolveStep(managed: ManagedTarget | null, data: AccessPanelData, allPolicies: AccessPolicy[]) {
   if (managed?.kind === 'addPolicy' && data.policyManage) {
-    return { step: 'addPolicy' as const, managedSso: undefined, managedPolicy: undefined };
+    return {
+      step: 'addPolicy' as const,
+      managedSso: undefined,
+      managedPolicy: undefined,
+      policyDraft: managed.draft,
+    };
   }
   if (managed?.kind === 'managePolicy' && data.policyManage) {
     const policy = managed.snapshot ?? allPolicies.find(item => item.id === managed.id);
     if (policy) {
-      return { step: 'managePolicy' as const, managedSso: undefined, managedPolicy: policy };
+      return {
+        step: 'managePolicy' as const,
+        managedSso: undefined,
+        managedPolicy: policy,
+        policyDraft: managed.draft,
+      };
     }
   }
   if (managed?.kind === 'sso') {
     const connection = data.ssoManage?.connections.find(item => item.id === managed.id);
     if (connection) {
-      return { step: 'manageSso' as const, managedSso: connection, managedPolicy: undefined };
+      return {
+        step: 'manageSso' as const,
+        managedSso: connection,
+        managedPolicy: undefined,
+        policyDraft: undefined,
+      };
+    }
+    if (managed.returnTo) {
+      return resolveStep(managed.returnTo, data, allPolicies);
     }
   }
   if (managed?.kind === 'directory' && data.directoryManage) {
-    return { step: 'manageDirectory' as const, managedSso: undefined, managedPolicy: undefined };
+    return {
+      step: 'manageDirectory' as const,
+      managedSso: undefined,
+      managedPolicy: undefined,
+      policyDraft: undefined,
+    };
   }
-  return { step: 'overview' as const, managedSso: undefined, managedPolicy: undefined };
+  return { step: 'overview' as const, managedSso: undefined, managedPolicy: undefined, policyDraft: undefined };
 }
 
 function fallbackHandler<T extends unknown[]>(
@@ -186,10 +212,48 @@ function AccessSetupModals({
   );
 }
 
+function getConnectionBackLabel(
+  backTarget: ManagedTarget | null,
+  access: ReturnType<typeof useMessages<'organizationProfile'>>['access'],
+): string {
+  if (backTarget?.kind === 'addPolicy') {
+    return access.policy.addTitle;
+  }
+  if (backTarget?.kind === 'managePolicy') {
+    return access.policy.manageTitle;
+  }
+  return access.connections;
+}
+
+function getPolicyConnectionHandlers(
+  data: AccessPanelData,
+  returnTo: PolicyTarget | undefined,
+  setManaged: (next: ManagedTarget | null) => void,
+) {
+  const onManageSso = data.onManageSsoConnection
+    ? (id: string) => data.onManageSsoConnection?.(id)
+    : data.ssoManage
+      ? (id: string, draft: AccessPolicyFormValues) =>
+          setManaged({ kind: 'sso', id, returnTo: returnTo ? { ...returnTo, draft } : undefined })
+      : undefined;
+  const onManageDirectory = data.onManageDirectoryConnection
+    ? (directory: AccessDirectoryConnection) => data.onManageDirectoryConnection?.(directory)
+    : data.directoryManage
+      ? (directory: AccessDirectoryConnection, draft: AccessPolicyFormValues) =>
+          setManaged({
+            kind: 'directory',
+            enterpriseConnectionId: directory.enterpriseConnectionId,
+            returnTo: returnTo ? { ...returnTo, draft } : undefined,
+          })
+      : undefined;
+  return { onManageSso, onManageDirectory };
+}
+
 export function OrganizationProfileAccessPanelView({
   data,
   defaultTab = 'policies',
 }: OrganizationProfileAccessPanelViewProps) {
+  const access = useMessages('organizationProfile').access;
   const [tab, setTab] = useState<'policies' | 'connections'>(defaultTab);
   const [activeModal, setActiveModal] = useState<'sso' | 'directory' | null>(null);
   const [managed, setManaged] = useState<ManagedTarget | null>(null);
@@ -203,9 +267,11 @@ export function OrganizationProfileAccessPanelView({
   };
 
   const allPolicies = [...data.activePolicies.items, ...data.draftPolicies.items];
-  const { step, managedSso, managedPolicy } = resolveStep(managed, data, allPolicies);
+  const { step, managedSso, managedPolicy, policyDraft } = resolveStep(managed, data, allPolicies);
   const managedDirectoryId = managed?.kind === 'directory' ? managed.enterpriseConnectionId : null;
   const returnTo = getPolicyReturnTarget(managed);
+  const connectionBackTarget = getConnectionBackTarget(managed);
+  const connectionBackLabel = getConnectionBackLabel(connectionBackTarget, access);
 
   const onAddPolicy = fallbackHandler(data.onAddPolicy, data.policyManage, () => setManaged({ kind: 'addPolicy' }));
   const onManagePolicy = fallbackHandler(data.onManagePolicy, data.policyManage, (policy: AccessPolicy) =>
@@ -224,15 +290,8 @@ export function OrganizationProfileAccessPanelView({
     (directory: AccessDirectoryConnection) =>
       setManaged({ kind: 'directory', enterpriseConnectionId: directory.enterpriseConnectionId }),
   );
-  const onManageSsoFromPolicy = fallbackHandler(data.onManageSsoConnection, data.ssoManage, (id: string) =>
-    setManaged({ kind: 'sso', id, returnTo }),
-  );
-  const onManageDirectoryFromPolicy = fallbackHandler(
-    data.onManageDirectoryConnection,
-    data.directoryManage,
-    (directory: AccessDirectoryConnection) =>
-      setManaged({ kind: 'directory', enterpriseConnectionId: directory.enterpriseConnectionId, returnTo }),
-  );
+  const { onManageSso: onManageSsoFromPolicy, onManageDirectory: onManageDirectoryFromPolicy } =
+    getPolicyConnectionHandlers(data, returnTo, setManaged);
 
   return (
     <>
@@ -257,6 +316,7 @@ export function OrganizationProfileAccessPanelView({
           {data.policyManage ? (
             <AccessPolicyFormView
               mode='add'
+              draft={policyDraft}
               allPolicies={allPolicies}
               connections={data.connections.items}
               model={data.policyManage}
@@ -276,6 +336,7 @@ export function OrganizationProfileAccessPanelView({
               key={managedPolicy.id}
               mode='manage'
               policy={managedPolicy}
+              draft={policyDraft}
               allPolicies={allPolicies}
               connections={data.connections.items}
               model={data.policyManage}
@@ -296,7 +357,8 @@ export function OrganizationProfileAccessPanelView({
               key={managedSso.id}
               connection={managedSso}
               model={data.ssoManage}
-              onBack={() => setManaged(getConnectionBackTarget(managed))}
+              backLabel={connectionBackLabel}
+              onBack={() => setManaged(connectionBackTarget)}
             />
           ) : null}
         </Panel.Step>
@@ -306,7 +368,8 @@ export function OrganizationProfileAccessPanelView({
               key={managedDirectoryId}
               enterpriseConnectionId={managedDirectoryId}
               model={data.directoryManage}
-              onBack={() => setManaged(getConnectionBackTarget(managed))}
+              backLabel={connectionBackLabel}
+              onBack={() => setManaged(connectionBackTarget)}
             />
           ) : null}
         </Panel.Step>

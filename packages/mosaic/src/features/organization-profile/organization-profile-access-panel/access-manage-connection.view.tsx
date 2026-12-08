@@ -124,10 +124,12 @@ function ProviderSummaryCard({ provider, label, action }: { provider: string; la
 export function AccessManageSsoView({
   connection,
   model,
+  backLabel,
   onBack,
 }: {
   connection: SsoManageConnection;
   model: SsoManageModel;
+  backLabel?: string;
   onBack: () => void;
 }) {
   const access = useMessages('organizationProfile').access;
@@ -137,7 +139,7 @@ export function AccessManageSsoView({
 
   return (
     <Panel.Root
-      back={{ label: access.connections, onClick: onBack, disabled: pending }}
+      back={{ label: backLabel ?? access.connections, onClick: onBack, disabled: pending }}
       render={<div {...themeProps('organization-profile-access-panel')} />}
     >
       <Panel.Body>
@@ -280,10 +282,12 @@ export function AccessManageSsoView({
 export function AccessManageDirectoryView({
   enterpriseConnectionId,
   model,
+  backLabel,
   onBack,
 }: {
   enterpriseConnectionId: string;
   model: DirectoryManageModel;
+  backLabel?: string;
   onBack: () => void;
 }) {
   const access = useMessages('organizationProfile').access;
@@ -293,7 +297,7 @@ export function AccessManageDirectoryView({
 
   return (
     <Panel.Root
-      back={{ label: access.connections, onClick: onBack, disabled: pending }}
+      back={{ label: backLabel ?? access.connections, onClick: onBack, disabled: pending }}
       render={<div {...themeProps('organization-profile-access-panel')} />}
     >
       <Panel.Body>

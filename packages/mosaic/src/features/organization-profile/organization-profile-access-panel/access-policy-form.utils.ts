@@ -155,6 +155,69 @@ export function canSavePolicy(
   return true;
 }
 
+export function reconcilePolicyDraft(
+  draft: AccessPolicyFormValues,
+  connections: AccessConnection[],
+  taken: { connectionIds: Set<string>; directoryIds: Set<string> },
+  ownedDomainSet: Set<string>,
+): AccessPolicyFormValues {
+  const availableSsoIds = new Set(
+    getAvailableSsoConnections(connections, taken.connectionIds, []).map(connection => connection.id),
+  );
+  const connectionIds = draft.connectionIds.filter(id => !id || availableSsoIds.has(id));
+  const availableDirectoryIds = new Set(
+    getAvailableDirectories(connections, taken.directoryIds, connectionIds).map(directory => directory.id),
+  );
+  const directoryId = draft.directoryId && availableDirectoryIds.has(draft.directoryId) ? draft.directoryId : '';
+
+  return {
+    ...draft,
+    domains: draft.domains.map(domain => ({
+      ...domain,
+      ownershipVerified: domain.ownershipVerified || ownedDomainSet.has(normalizeDomain(domain.name)),
+    })),
+    connectionIds,
+    directoryId,
+  };
+}
+
+export function arePolicyFormValuesEqual(a: AccessPolicyFormValues, b: AccessPolicyFormValues): boolean {
+  if (
+    a.authKind !== b.authKind ||
+    a.emailEnrollmentMode !== b.emailEnrollmentMode ||
+    a.ssoProvisioning !== b.ssoProvisioning ||
+    a.directoryId !== b.directoryId ||
+    a.fallback !== b.fallback ||
+    a.active !== b.active ||
+    a.domains.length !== b.domains.length ||
+    a.connectionIds.length !== b.connectionIds.length
+  ) {
+    return false;
+  }
+
+  for (let index = 0; index < a.domains.length; index++) {
+    const left = a.domains[index];
+    const right = b.domains[index];
+    if (
+      !left ||
+      !right ||
+      left.name !== right.name ||
+      left.affiliationVerified !== right.affiliationVerified ||
+      left.ownershipVerified !== right.ownershipVerified
+    ) {
+      return false;
+    }
+  }
+
+  for (let index = 0; index < a.connectionIds.length; index++) {
+    if (a.connectionIds[index] !== b.connectionIds[index]) {
+      return false;
+    }
+  }
+
+  return true;
+}
+
 export function buildPolicyParams(
   values: AccessPolicyFormValues,
   status: AccessPolicyStatus,

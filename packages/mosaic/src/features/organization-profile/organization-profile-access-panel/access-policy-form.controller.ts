@@ -4,6 +4,7 @@ import { useForm } from '../../../components/form';
 import { usePendingAction } from '../../../hooks/use-pending-action';
 import { fill, useMessages } from '../../../localization';
 import {
+  arePolicyFormValuesEqual,
   canSavePolicy,
   getAvailableDirectories,
   getAvailableSsoConnections,
@@ -13,6 +14,7 @@ import {
   hasUnverifiedOwnership,
   isValidDomainName,
   normalizeDomain,
+  reconcilePolicyDraft,
   selectedConnectionIds,
   toPolicyFormValues,
 } from './access-policy-form.utils';
@@ -30,6 +32,7 @@ import type {
 export function useAccessPolicyFormController({
   mode,
   policy,
+  draft,
   allPolicies,
   connections,
   model,
@@ -40,6 +43,7 @@ export function useAccessPolicyFormController({
 }: {
   mode: 'add' | 'manage';
   policy?: AccessPolicy;
+  draft?: AccessPolicyFormValues;
   allPolicies: AccessPolicy[];
   connections: AccessConnection[];
   model: PolicyManageModel;
@@ -86,7 +90,7 @@ export function useAccessPolicyFormController({
     }
     return base;
   }, [model.enabledEmailEnrollmentModes, policy]);
-  const initialValues = useMemo(() => {
+  const baseInitialValues = useMemo(() => {
     const base = toPolicyFormValues(policy);
     if (mode === 'add' && !canManageDomains && model.canConfigureSso) {
       return { ...base, authKind: 'sso' as const };
@@ -96,6 +100,11 @@ export function useAccessPolicyFormController({
     }
     return base;
   }, [canManageDomains, enabledEmailEnrollmentModes, mode, model.canConfigureSso, policy]);
+
+  const initialValues = useMemo(
+    () => (draft ? reconcilePolicyDraft(draft, connections, taken, ownedDomainSet) : baseInitialValues),
+    [baseInitialValues, connections, draft, ownedDomainSet, taken],
+  );
 
   const form = useForm<AccessPolicyFormValues, AccessPolicy>({
     initialValues,
@@ -410,7 +419,8 @@ export function useAccessPolicyFormController({
   const canActivate = canSavePolicy(form.values, 'active', connections);
   const manageStatus: AccessPolicyStatus =
     form.values.authKind === 'sso' ? (form.values.active ? 'active' : 'draft') : 'active';
-  const canSaveManage = form.isDirty && canSavePolicy(form.values, manageStatus, connections);
+  const isManageDirty = draft ? !arePolicyFormValuesEqual(form.values, baseInitialValues) : form.isDirty;
+  const canSaveManage = isManageDirty && canSavePolicy(form.values, manageStatus, connections);
 
   const chosenConnections = selectedConnectionIds(form.values);
   const canAddMoreConnections =
