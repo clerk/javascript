@@ -2,4 +2,4 @@
 '@clerk/shared': patch
 ---
 
-The missing and invalid key errors now show how to add Clerk's agent skills and MCP server to coding agents: `npx -y plugins add clerk/skills --yes`, or `https://mcp.clerk.com/mcp` as a remote MCP server.
+The missing and invalid publishable key errors now point coding agents at Clerk's MCP server instead of `npx clerk@latest init`, with matching add and sign-in steps for Claude Code and Codex.

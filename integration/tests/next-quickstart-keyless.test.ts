@@ -34,7 +34,7 @@ test.describe('Keyless mode @quickstart', () => {
     expect(response?.status()).toBe(500);
     const content = await page.content();
     expect(content).toContain('Clerk keys are missing from your environment');
-    expect(content).toContain('npx clerk@latest init');
+    expect(content).toContain('https://mcp.clerk.com/mcp');
   });
 
   test('Claimed application with keys inside .env mounts the keyless prompt; on dismiss, it is removed.', async ({

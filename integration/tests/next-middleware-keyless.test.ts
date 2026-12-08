@@ -33,6 +33,6 @@ test.describe('Keyless mode | middleware authorization @nextjs', () => {
     expect(response?.status()).toBe(500);
     const content = await page.content();
     expect(content).toContain('Clerk keys are missing from your environment');
-    expect(content).toContain('npx clerk@latest init');
+    expect(content).toContain('https://mcp.clerk.com/mcp');
   });
 });
