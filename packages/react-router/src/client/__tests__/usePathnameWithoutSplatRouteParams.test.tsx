@@ -41,6 +41,11 @@ describe('usePathnameWithoutSplatRouteParams', () => {
     ['/account-security/*', '/account-security/security', '/account-security'],
     ['/billing-portal/*', '/billing-portal/billing/plans', '/billing-portal'],
     ['/my account/*', '/my%20account/my%20settings', '/my%20account'],
+    ['/account/*', '/account/a/b', '/account'],
+    ['/account/*', '/account/a%2Fb', '/account'],
+    ['/account/*', '/account/a%2fb/c', '/account'],
+    ['/account/*', '/account/a%252Fb', '/account'],
+    ['/account/*', '/account/50%', '/account'],
   ])('route %s at %s is mounted at %s', (routePath, url, expected) => {
     expect(pathAt(routePath, url)).toBe(expected);
   });

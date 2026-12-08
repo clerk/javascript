@@ -7,6 +7,7 @@ or come say hi in our discord server: https://clerk.com/discord
 };
 
 const ssrExample = `Add 'clerkMiddleware' to your root route and use 'rootAuthLoader' as your root loader. Then, add <ClerkProvider> to your app.
+If you're using React Router v7, enable the v8_middleware future flag in your react-router.config.ts file.
 Example:
 
 import { clerkMiddleware, rootAuthLoader } from '@clerk/react-router/server'
@@ -77,7 +78,7 @@ export async function loader(args: Route.LoaderArgs) {
 export const noSecretKeyError = createErrorMessage(`
 A secretKey must be provided in order to use SSR and the exports from @clerk/react-router/server.
 If your runtime supports environment variables, you can add a CLERK_SECRET_KEY variable to your config.
-Otherwise, you can pass a secretKey option to clerkMiddleware().
+Otherwise, you can pass a secretKey option to clerkMiddleware(), or to clerkClient() when you call it directly.
 `);
 
 export const satelliteAndMissingProxyUrlAndDomain = createErrorMessage(
