@@ -13,6 +13,7 @@ import { Section } from '../../../components/section';
 import { Select } from '../../../components/select';
 import { Switch } from '../../../components/switch';
 import { Text } from '../../../components/text';
+import { Tooltip } from '../../../components/tooltip';
 import { CheckmarkCircle } from '../../../icons/glyphs/checkmark-circle';
 import { Cog6Teeth } from '../../../icons/glyphs/cog-6-teeth';
 import { ExclamationCircle } from '../../../icons/glyphs/exclamation-circle';
@@ -477,7 +478,7 @@ function DirectoryEnrollmentControls({
   onManageDirectory,
 }: {
   controller: AccessPolicyFormController;
-  onAddDirectory?: () => void;
+  onAddDirectory?: (onCreated: (directory: { id: string; enterpriseConnectionId: string }) => void) => void;
   onManageDirectory?: (directory: AccessDirectoryConnection, draft: AccessPolicyFormValues) => void;
 }) {
   const m = useMessages('organizationProfile').access.policy;
@@ -497,7 +498,7 @@ function DirectoryEnrollmentControls({
             variant='outline'
             color='neutral'
             disabled={pending}
-            onClick={onAddDirectory}
+            onClick={() => onAddDirectory(controller.selectCreatedDirectory)}
           >
             <Icon glyph={Plus} />
             {m.addDirectory}
@@ -575,26 +576,31 @@ function DirectoryEnrollmentControls({
           </Button>
         ) : null}
       </div>
-      <Field.Root disabled={pending}>
-        <Field.Label>{m.fallbackLabel}</Field.Label>
-        <div {...stylex.props(styles.connectionSlotSelect)}>
-          <Select.Root
-            value={form.values.fallback}
-            items={[
-              { value: 'blocked', label: m.fallbackBlocked },
-              { value: 'request_access', label: m.fallbackRequestAccess },
-            ]}
-            onValueChange={next => {
-              if (next === 'blocked' || next === 'request_access') {
-                form.setValue('fallback', next);
-              }
-            }}
-          >
-            <Select.Trigger xstyle={styles.fullWidth} />
-            <Select.Popup />
-          </Select.Root>
-        </div>
-      </Field.Root>
+      <Text
+        size='sm'
+        xstyle={styles.nestedFieldLabel}
+      >
+        {m.fallbackLabel}
+      </Text>
+      <Radio.Group<'blocked' | 'request_access'>
+        aria-label={m.fallbackLabel}
+        value={form.values.fallback}
+        disabled={pending}
+        onValueChange={next => {
+          if (next === 'blocked' || next === 'request_access') {
+            form.setValue('fallback', next);
+          }
+        }}
+      >
+        <Field.Root orientation='horizontal'>
+          <Radio.Item value='blocked' />
+          <Field.Label>{m.fallbackBlocked}</Field.Label>
+        </Field.Root>
+        <Field.Root orientation='horizontal'>
+          <Radio.Item value='request_access' />
+          <Field.Label>{m.fallbackRequestAccess}</Field.Label>
+        </Field.Root>
+      </Radio.Group>
     </div>
   );
 }
@@ -605,7 +611,7 @@ function AccessPolicyEnrollmentSection({
   onManageDirectory,
 }: {
   controller: AccessPolicyFormController;
-  onAddDirectory?: () => void;
+  onAddDirectory?: (onCreated: (directory: { id: string; enterpriseConnectionId: string }) => void) => void;
   onManageDirectory?: (directory: AccessDirectoryConnection, draft: AccessPolicyFormValues) => void;
 }) {
   const access = useMessages('organizationProfile').access;
@@ -653,7 +659,31 @@ function AccessPolicyEnrollmentSection({
                     />
                   ) : null}
                 </div>
-              ) : null}
+              ) : (
+                <Tooltip.Root>
+                  <Tooltip.Trigger
+                    xstyle={styles.disabledTooltipTrigger}
+                    render={<div />}
+                  >
+                    <Field.Root
+                      orientation='horizontal'
+                      disabled
+                    >
+                      <Radio.Item
+                        value='directory'
+                        disabled
+                      />
+                      <Field.Content>
+                        <Field.Label xstyle={styles.disabledText}>{access.directory}</Field.Label>
+                        <Field.Description xstyle={styles.disabledText}>
+                          {m.syncFromDirectoryDescription}
+                        </Field.Description>
+                      </Field.Content>
+                    </Field.Root>
+                  </Tooltip.Trigger>
+                  <Tooltip.Popup>{m.syncFromDirectoryUnavailable}</Tooltip.Popup>
+                </Tooltip.Root>
+              )}
             </Radio.Group>
           ) : (
             <Radio.Group<EmailPolicyEnrollmentMode>
@@ -793,7 +823,7 @@ export function AccessPolicyFormView({
   onPolicyUpdated?: (updated: AccessPolicy) => void;
   onAddSso?: (onCreated: (connectionId: string) => void) => void;
   onManageSso?: (connectionId: string, draft: AccessPolicyFormValues) => void;
-  onAddDirectory?: () => void;
+  onAddDirectory?: (onCreated: (directory: { id: string; enterpriseConnectionId: string }) => void) => void;
   onManageDirectory?: (directory: AccessDirectoryConnection, draft: AccessPolicyFormValues) => void;
 }) {
   const access = useMessages('organizationProfile').access;

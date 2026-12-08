@@ -309,4 +309,12 @@ export const styles = stylex.create({
     alignItems: 'center',
     display: 'flex',
   },
+  disabledTooltipTrigger: {
+    cursor: 'not-allowed',
+    width: 'fit-content',
+  },
+  disabledText: {
+    color: colorVars['--cl-color-foreground-disabled'],
+    cursor: 'not-allowed',
+  },
 });

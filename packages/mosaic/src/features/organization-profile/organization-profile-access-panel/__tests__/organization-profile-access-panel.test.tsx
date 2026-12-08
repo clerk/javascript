@@ -1287,4 +1287,143 @@ describe('OrganizationProfileAccessPanelView', () => {
     expect(comboboxes[0]).toHaveTextContent('Okta workforce');
     expect(screen.queryByText('Select a connection')).not.toBeInTheDocument();
   });
+
+  it('automatically selects a newly created Directory Sync added from Add policy', async () => {
+    const user = userEvent.setup();
+
+    function Harness() {
+      const [items, setItems] = useState<AccessConnection[]>([
+        {
+          kind: 'sso',
+          id: 'ent_okta_1',
+          name: 'Okta Workforce',
+          provider: 'saml_okta',
+          active: true,
+          logoPublicUrl: null,
+          canManage: true,
+        },
+      ]);
+      return (
+        <MosaicProvider>
+          <OrganizationProfileAccessPanelView
+            data={{
+              activePolicies: { items: [defaultPolicy], page: 1, pageSize: 10, totalCount: 1 },
+              draftPolicies: { items: [], page: 1, pageSize: 10, totalCount: 0 },
+              connections: { items },
+              policyManage: {
+                canManageDomains: true,
+                canConfigureSso: true,
+                canConfigureDirectorySync: true,
+                ownedDomains: ['enterprise.io'],
+                onCreate: vi.fn(),
+                onUpdate: vi.fn(),
+                onPrepareOwnershipVerification: vi.fn(),
+                onAttemptOwnershipVerification: vi.fn(),
+                onPrepareAffiliationVerification: vi.fn(),
+                onAttemptAffiliationVerification: vi.fn(),
+              },
+              directorySetup: {
+                roles: [
+                  { key: 'org:admin', name: 'Admin' },
+                  { key: 'org:member', name: 'Member' },
+                ],
+                defaultRoleName: 'Member',
+                canManageRoles: true,
+                onConfigure: values => {
+                  const id = 'dir_created_1';
+                  setItems(prev => [
+                    ...prev,
+                    {
+                      kind: 'directory',
+                      id,
+                      enterpriseConnectionId: values.enterpriseConnectionId,
+                      name: values.name,
+                      provider: values.provider,
+                      enabled: true,
+                      paused: false,
+                      canManage: true,
+                    },
+                  ]);
+                  return Promise.resolve({
+                    id,
+                    enterpriseConnectionId: values.enterpriseConnectionId,
+                    provider: values.provider,
+                    name: values.name,
+                    endpointUrl: 'https://scim.clerk.example.com/v2/ent_okta_1',
+                    apiKey: 'scim_secret_123',
+                  });
+                },
+                onRotateToken: vi.fn(),
+                onTest: vi.fn(),
+                onSave: vi.fn(),
+              },
+            }}
+          />
+        </MosaicProvider>
+      );
+    }
+
+    render(<Harness />);
+
+    await user.click(screen.getByRole('button', { name: 'Add policy' }));
+    await user.click(screen.getByRole('radio', { name: 'Single sign-on (SSO)' }));
+    await user.click(screen.getByRole('combobox', { name: /Connections/ }));
+    await user.click(await screen.findByRole('option', { name: 'Okta Workforce' }));
+    await user.click(screen.getByRole('radio', { name: 'Sync from directory' }));
+    await user.click(screen.getByRole('button', { name: 'Add directory' }));
+
+    const dialog = screen.getByRole('dialog');
+    await user.click(within(dialog).getByRole('button', { name: 'Continue' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Generate token' }));
+    await within(dialog).findByDisplayValue('scim_secret_123');
+    await user.click(within(dialog).getByRole('button', { name: 'Close' }));
+
+    expect(screen.getByRole('combobox', { name: /^Directory/ })).toHaveTextContent('Okta workforce');
+    expect(screen.queryByText('Select a directory')).not.toBeInTheDocument();
+
+    const fallbackGroup = screen.getByRole('radiogroup', { name: 'Users not in directory' });
+    expect(within(fallbackGroup).getByRole('radio', { name: 'Block sign-in' })).toBeChecked();
+    await user.click(within(fallbackGroup).getByRole('radio', { name: 'Request access' }));
+    expect(within(fallbackGroup).getByRole('radio', { name: 'Request access' })).toBeChecked();
+    expect(screen.getByRole('radio', { name: 'Sync from directory' })).toBeChecked();
+  });
+
+  it('shows Sync from directory disabled with a support tooltip when self-serve Directory Sync is unavailable', async () => {
+    const user = userEvent.setup();
+
+    render(
+      <MosaicProvider>
+        <OrganizationProfileAccessPanelView
+          data={{
+            activePolicies: { items: [defaultPolicy], page: 1, pageSize: 10, totalCount: 1 },
+            draftPolicies: { items: [], page: 1, pageSize: 10, totalCount: 0 },
+            connections: { items: [] },
+            policyManage: {
+              canManageDomains: true,
+              canConfigureSso: true,
+              canConfigureDirectorySync: false,
+              ownedDomains: ['enterprise.io'],
+              onCreate: vi.fn(),
+              onUpdate: vi.fn(),
+              onPrepareOwnershipVerification: vi.fn(),
+              onAttemptOwnershipVerification: vi.fn(),
+              onPrepareAffiliationVerification: vi.fn(),
+              onAttemptAffiliationVerification: vi.fn(),
+            },
+          }}
+        />
+      </MosaicProvider>,
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Add policy' }));
+    await user.click(screen.getByRole('radio', { name: 'Single sign-on (SSO)' }));
+
+    const directoryRadio = screen.getByRole('radio', { name: 'Sync from directory' });
+    expect(directoryRadio).toBeDisabled();
+
+    await user.hover(screen.getByText('Sync from directory'));
+    expect(await screen.findByRole('tooltip')).toHaveTextContent(
+      'Contact support to enable Directory Sync for your organization.',
+    );
+  });
 });

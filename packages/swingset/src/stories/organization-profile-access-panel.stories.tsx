@@ -749,9 +749,9 @@ function useStoryPolicyModel(
 }
 
 export function Default() {
-  const [items, setItems] = useState(connections);
-  const [activeList, setActiveList] = useState(activePolicies);
-  const [draftList, setDraftList] = useState(draftPolicies);
+  const [items, setItems] = useState<AccessConnection[]>([]);
+  const [activeList, setActiveList] = useState<AccessPolicy[]>([defaultPolicy]);
+  const [draftList, setDraftList] = useState<AccessPolicy[]>([]);
   const { ssoSetup, ssoManage, directorySetup, directoryManage } = useStorySetupModels(items, setItems);
   const policyManage = useStoryPolicyModel(items, activeList, setActiveList, draftList, setDraftList);
 

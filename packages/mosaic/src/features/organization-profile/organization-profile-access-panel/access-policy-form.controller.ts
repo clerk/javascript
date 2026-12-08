@@ -280,6 +280,9 @@ export function useAccessPolicyFormController({
   };
 
   const setSsoProvisioning = (next: 'jit' | 'directory') => {
+    if (next === 'directory' && !canSelectDirectory) {
+      return;
+    }
     form.setValue('ssoProvisioning', next);
     const firstDirectory = availableDirectories[0];
     if (next === 'directory' && !form.values.directoryId && firstDirectory) {
@@ -310,6 +313,13 @@ export function useAccessPolicyFormController({
       return;
     }
     form.setValue('connectionIds', [...current, connectionId]);
+  };
+
+  const selectCreatedDirectory = (directory: { id: string; enterpriseConnectionId: string }) => {
+    if (!selectedConnectionIds(form.values).includes(directory.enterpriseConnectionId)) {
+      return;
+    }
+    form.setValue('directoryId', directory.id);
   };
 
   const removeConnectionSlot = (index: number) => {
@@ -459,6 +469,7 @@ export function useAccessPolicyFormController({
     setSsoProvisioning,
     setConnectionSlot,
     appendConnection,
+    selectCreatedDirectory,
     removeConnectionSlot,
     removeDomain,
     submitAs,

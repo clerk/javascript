@@ -290,6 +290,7 @@ export const organizationProfileAccessPanelMessages = {
     joinAutomaticallyDescription: 'Members can join without approval',
     requestAccessDescription: 'Members can request to join with approval',
     syncFromDirectoryDescription: 'Members from the directory are automatically provisioned',
+    syncFromDirectoryUnavailable: 'Contact support to enable Directory Sync for your organization.',
     directoryLabel: 'Directory',
     selectDirectory: 'Select a directory',
     addDirectory: 'Add directory',

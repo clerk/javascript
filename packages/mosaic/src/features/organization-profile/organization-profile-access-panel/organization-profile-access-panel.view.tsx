@@ -165,7 +165,11 @@ function getConnectionBackTarget(managed: ManagedTarget | null): ManagedTarget |
   return null;
 }
 
-type ActiveModal = { kind: 'sso'; onCreated?: (connectionId: string) => void } | { kind: 'directory' };
+type CreatedDirectoryTarget = { id: string; enterpriseConnectionId: string };
+
+type ActiveModal =
+  | { kind: 'sso'; onCreated?: (connectionId: string) => void }
+  | { kind: 'directory'; onCreated?: (directory: CreatedDirectoryTarget) => void };
 
 function AccessSetupModals({
   data,
@@ -199,6 +203,18 @@ function AccessSetupModals({
         },
       }
     : undefined;
+  const baseDirectorySetup = data.directorySetup;
+  const onDirectoryCreated = activeModal?.kind === 'directory' ? activeModal.onCreated : undefined;
+  const directorySetup = baseDirectorySetup
+    ? {
+        ...baseDirectorySetup,
+        onConfigure: async (values: Parameters<typeof baseDirectorySetup.onConfigure>[0]) => {
+          const created = await baseDirectorySetup.onConfigure(values);
+          onDirectoryCreated?.({ id: created.id, enterpriseConnectionId: created.enterpriseConnectionId });
+          return created;
+        },
+      }
+    : undefined;
 
   return (
     <>
@@ -209,10 +225,10 @@ function AccessSetupModals({
           onClose={onClose}
         />
       ) : null}
-      {data.directorySetup ? (
+      {directorySetup ? (
         <AccessDirectorySetupDialog
           open={activeModal?.kind === 'directory'}
-          model={data.directorySetup}
+          model={directorySetup}
           connections={data.connections.items}
           onClose={onClose}
         />
@@ -254,6 +270,11 @@ function getPolicyConnectionHandlers(
     data.ssoManage,
     (id, draft) => setManaged({ kind: 'sso', id, returnTo: withPolicyDraft(returnTo, draft) }),
   );
+  const onAddDirectory = fallbackHandler<[onCreated: (directory: CreatedDirectoryTarget) => void]>(
+    data.onAddDirectoryConnection,
+    data.directorySetup,
+    onCreated => setActiveModal({ kind: 'directory', onCreated }),
+  );
   const onManageDirectory = fallbackHandler<[directory: AccessDirectoryConnection, draft: AccessPolicyFormValues]>(
     data.onManageDirectoryConnection,
     data.directoryManage,
@@ -264,7 +285,7 @@ function getPolicyConnectionHandlers(
         returnTo: withPolicyDraft(returnTo, draft),
       }),
   );
-  return { onAddSso, onManageSso, onManageDirectory };
+  return { onAddSso, onManageSso, onAddDirectory, onManageDirectory };
 }
 
 export function OrganizationProfileAccessPanelView({
@@ -311,6 +332,7 @@ export function OrganizationProfileAccessPanelView({
   const {
     onAddSso: onAddSsoFromPolicy,
     onManageSso: onManageSsoFromPolicy,
+    onAddDirectory: onAddDirectoryFromPolicy,
     onManageDirectory: onManageDirectoryFromPolicy,
   } = getPolicyConnectionHandlers(data, returnTo, setManaged, setActiveModal);
 
@@ -346,7 +368,7 @@ export function OrganizationProfileAccessPanelView({
               onBack={() => setManaged(null)}
               onAddSso={onAddSsoFromPolicy}
               onManageSso={onManageSsoFromPolicy}
-              onAddDirectory={onAddDirectory}
+              onAddDirectory={onAddDirectoryFromPolicy}
               onManageDirectory={onManageDirectoryFromPolicy}
             />
           ) : null}
@@ -367,7 +389,7 @@ export function OrganizationProfileAccessPanelView({
               onPolicyUpdated={updated => setManaged({ kind: 'managePolicy', id: updated.id, snapshot: updated })}
               onAddSso={onAddSsoFromPolicy}
               onManageSso={onManageSsoFromPolicy}
-              onAddDirectory={onAddDirectory}
+              onAddDirectory={onAddDirectoryFromPolicy}
               onManageDirectory={onManageDirectoryFromPolicy}
             />
           ) : null}
