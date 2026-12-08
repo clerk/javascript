@@ -14,8 +14,9 @@ import { useFlowAutoFocus } from '../../primitives/flow/flow-step-context';
 import { Form } from '../../primitives/form';
 import { mergeStyleProps, themeProps } from '../../props';
 import { reset } from '../../styles/reset.styles';
-import { styles } from '../oauth-consent/oauth-consent.styles';
+import { styles as consentStyles } from '../oauth-consent/oauth-consent.styles';
 import { ConsentLogos, OrganizationSelect } from '../oauth-consent/oauth-consent.view';
+import { styles } from './oauth-device-verification.styles';
 import type {
   OAuthDeviceVerificationConfirmation,
   OAuthDeviceVerificationOutcome,
@@ -165,22 +166,24 @@ function ConfirmationStep({
             />
           ) : null}
           {scopes.length > 0 ? (
-            <div {...mergeStyleProps(themeProps('oauth-device-verification-scopes'), stylex.props(styles.scopes))}>
+            <div
+              {...mergeStyleProps(themeProps('oauth-device-verification-scopes'), stylex.props(consentStyles.scopes))}
+            >
               <Text
                 id={scopeListTitleId}
                 size='sm'
-                xstyle={styles.scopesTitle}
+                xstyle={consentStyles.scopesTitle}
               >
                 {fill(m.scopeListTitle, { oauthApplicationName })}
               </Text>
               <ul
                 aria-labelledby={scopeListTitleId}
-                {...stylex.props(reset.base, scrollAreaViewport(), styles.scopeList)}
+                {...stylex.props(reset.base, scrollAreaViewport(), consentStyles.scopeList)}
               >
                 {scopes.map(item => (
                   <li
                     key={item.scope}
-                    {...stylex.props(styles.scopeRow)}
+                    {...stylex.props(consentStyles.scopeRow)}
                   >
                     <Text size='sm'>{item.label}</Text>
                   </li>
@@ -213,8 +216,8 @@ function ConfirmationStep({
         </SubmitButton>
       </Card.Actions>
       {confirmation.hasOfflineAccess ? (
-        <Card.Footer>
-          <Text>{m.offlineAccessNotice}</Text>
+        <Card.Footer xstyle={styles.footer}>
+          <Text xstyle={styles.footerText}>{m.offlineAccessNotice}</Text>
         </Card.Footer>
       ) : null}
     </>
