@@ -6,7 +6,6 @@ import { useState } from 'react';
 
 import { MosaicRoutingScope } from '../../routing/routing-scope';
 import type { RoutingMode } from '../../routing/use-mosaic-location';
-import { useFixedRoutingMode } from '../../routing/use-mosaic-location';
 import type { RouterScope } from '../../routing/use-router';
 import { useRouterScope } from '../../routing/use-router';
 import {
@@ -47,8 +46,21 @@ export interface SignUpProps {
 
 type SignUpRouter = RouterScope<typeof signUpRoutes>;
 
-export function SignUp({ routing: requested = 'virtual', path = '/sign-up', ...props }: SignUpProps): ReactElement {
-  const routing = useFixedRoutingMode(requested);
+export function SignUp({ routing = 'virtual', ...props }: SignUpProps): ReactElement {
+  return (
+    <RoutedSignUp
+      key={routing}
+      {...props}
+      routing={routing}
+    />
+  );
+}
+
+function RoutedSignUp({
+  routing,
+  path = '/sign-up',
+  ...props
+}: SignUpProps & { routing: Exclude<RoutingMode, 'query'> }): ReactElement {
   const router = useRouterScope(signUpRoutes, { routing, path, root: 'start' });
 
   return (
