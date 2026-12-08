@@ -149,7 +149,7 @@ With no `:factor`, `factorOne` starts on the factor `ui`'s `determineStartingSig
 
 Sign-up redeems invitation tickets, starts enterprise SSO redirects, completes OAuth and email-link returns, and finishes a sign-up that needs no screen. The other entries are planned. The controller records why the visitor arrived when sign-up opens (`arrival.intent`), and that intent picks the activity machine's first state. Each entry is that state's `invoke`, which calls the model callback and then `next(step)`, so it runs once.
 
-`ui` picks the next screen in one of two orders, and sign-up follows both (`stepOnArrival` in `mosaic/src/features/sign-up/sign-up.utils.ts`):
+`ui` picks the next screen in one of two orders, and sign-up follows both (`stepAfterReturn` in `mosaic/src/features/sign-up/sign-up.utils.ts`):
 
 - After an action (a submit on `start` or `continue`, a code, a Protect check, an email link, a ticket), the order is `getSignUpNextStep`'s, which is `completeSignUpFlow`'s (`shared/src/internal/clerk-js/completeSignUpFlow.ts`): a Protect check, then the redirect to the IdP, then an email or phone to verify, then the missing fields.
 - After a redirect return (the `ssoCallback` route), the order is `navigateToNextStepSignUp`'s (`shared/src/internal/clerk-js/navigateToNextStepSignUp.ts`), which clerk-js's `_handleRedirectCallback` uses: a Protect check, then the enterprise connection chooser, then the missing fields, and only then an email or phone to verify. So a return that still needs a username and an email code shows `continue`, and the code comes after Continue.
