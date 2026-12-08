@@ -42,7 +42,7 @@ export function OAuthDeviceVerificationView(props: OAuthDeviceVerificationViewPr
       align='center'
       renderBranding={props.renderBranding}
     >
-      {props.applicationLogo && props.step !== 'confirmation' ? <ApplicationLogo {...props.applicationLogo} /> : null}
+      {props.applicationLogo ? <ApplicationLogo {...props.applicationLogo} /> : null}
       <Flow.Root
         value={props.step}
         direction={props.step === 'entry' ? -1 : 1}
