@@ -105,6 +105,8 @@ const profileDefaults = {
   hideAPIKeys: false,
 };
 
+const terms = { label: 'Terms', path: 'terms', content: <p>Terms</p> };
+
 const cases: { ui: ReactElement; payload: Record<string, unknown> }[] = [
   { ui: <APIKeys showDescription />, payload: { component: 'APIKeys', showDescription: true } },
   {
@@ -158,6 +160,10 @@ const cases: { ui: ReactElement; payload: Record<string, unknown> }[] = [
       />
     ),
     payload: { component: 'SignInButton', mode: 'modal', withSignUp: true },
+  },
+  {
+    ui: <SignInButton withSignUp={false} />,
+    payload: { component: 'SignInButton', mode: 'redirect', withSignUp: false },
   },
   {
     ui: <SignUpButton />,
@@ -247,7 +253,7 @@ describe('Component mount telemetry', () => {
     view.rerender(<SignInButton mode='modal' />);
 
     expect(telemetry.mounts()).toEqual([
-      { component: 'SignInButton', source: 'mosaic', ...noAppearance, mode: 'redirect', withSignUp: false },
+      { component: 'SignInButton', source: 'mosaic', ...noAppearance, mode: 'redirect' },
     ]);
   });
 
@@ -268,17 +274,67 @@ describe('Component mount telemetry', () => {
     expect(telemetry.mounts()).toEqual([]);
   });
 
-  it('records nothing when the app turns telemetry off', async () => {
+  it("records through the app's collector, so the app's telemetry options apply", async () => {
+    captureTelemetry();
+    serveFapi();
+    const view = await renderWithClerk(<SignInButton />, debugTelemetry);
+    const { telemetry } = view.clerk;
+    if (!telemetry) {
+      throw new Error('expected Clerk to create a telemetry collector');
+    }
+    const record = vi.spyOn(telemetry, 'record');
+
+    view.rerender(<SignUpButton />);
+
+    expect(record.mock.calls.map(([event]) => event.payload.component)).toEqual(['SignUpButton']);
+  });
+
+  it.each([
+    {
+      ui: <UserProfile />,
+      profile: { userProfileProps: { routing: 'hash' as const, customPages: [terms], apiKeysProps: { hide: true } } },
+      payload: {
+        component: 'UserProfile',
+        customPages: true,
+        routing: 'hash',
+        customPageCount: 1,
+        pageOrder: false,
+        hideAPIKeys: true,
+      },
+    },
+    {
+      ui: <Profile mode='user' />,
+      profile: { userProfileProps: { routing: 'hash' as const, customPages: [terms] } },
+      payload: {
+        component: 'Profile',
+        mode: 'user',
+        ...profileDefaults,
+        customPages: true,
+        routing: 'hash',
+        customPageCount: 1,
+      },
+    },
+    {
+      ui: <OrganizationProfile />,
+      profile: { organizationProfileProps: { routing: 'hash' as const, customPages: [terms], pageOrder: ['terms'] } },
+      payload: {
+        component: 'OrganizationProfile',
+        ...profileDefaults,
+        customPages: true,
+        routing: 'hash',
+        customPageCount: 1,
+        pageOrder: true,
+      },
+    },
+  ])('records the $payload.component configuration the provider fills in', async ({ ui, profile, payload }) => {
     const telemetry = captureTelemetry();
     serveFapi();
 
-    await renderWithClerk(<SignInButton />, { telemetry: false });
+    await renderWithClerk(ui, debugTelemetry, undefined, undefined, profile);
 
-    expect(telemetry.mounts()).toEqual([]);
+    expect(telemetry.mounts()).toEqual([{ ...payload, source: 'mosaic', ...noAppearance }]);
   });
 });
-
-const terms = { label: 'Terms', path: 'terms', content: <p>Terms</p> };
 
 describe('Profile modal telemetry', () => {
   it.each([
@@ -296,7 +352,12 @@ describe('Profile modal telemetry', () => {
   it.each([
     { ui: <Switcher />, combined: true, component: 'Profile', expected: { customPages: true } },
     { ui: <UserButton />, combined: false, component: 'UserProfile', expected: { customPages: true } },
-    { ui: <OrganizationSwitcher />, combined: false, component: 'OrganizationProfile', expected: {} },
+    {
+      ui: <OrganizationSwitcher />,
+      combined: false,
+      component: 'OrganizationProfile',
+      expected: { customPages: true },
+    },
   ])(
     'marks custom pages on a $component open as the Clerk modal does',
     async ({ ui, combined, component, expected }) => {

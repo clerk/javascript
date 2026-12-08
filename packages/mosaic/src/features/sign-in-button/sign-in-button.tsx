@@ -47,7 +47,10 @@ export function SignInButton({
   oauthFlow,
   ...props
 }: SignInButtonProps = {}): ReactElement {
-  useComponentMountedTelemetry('SignInButton', { mode: mode ?? 'redirect', withSignUp: Boolean(withSignUp) });
+  useComponentMountedTelemetry('SignInButton', {
+    mode: mode ?? 'redirect',
+    ...(withSignUp === undefined ? {} : { withSignUp }),
+  });
   const model = useSignInButtonModel({
     mode,
     forceRedirectUrl,

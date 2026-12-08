@@ -20,6 +20,7 @@ import { OrganizationProfileGeneralPanel } from '../organization-profile/organiz
 import { OrganizationProfileMembersPanel } from '../organization-profile/organization-profile-members-panel/organization-profile-members-panel';
 import { OrganizationProfileSecurityPanel } from '../organization-profile/organization-profile-security-panel/organization-profile-security-panel';
 import { useProfilePagesController } from '../profile-pages/profile-pages.controller';
+import type { MosaicProfile } from '../profile-pages/use-mosaic-profile';
 import { useMosaicProfile } from '../profile-pages/use-mosaic-profile';
 import { useUserProfilePages } from '../switcher/switcher.pages';
 import type { UserProfileProps } from '../user-profile/user-profile';
@@ -87,10 +88,11 @@ export type ProfileProps =
  * ```
  */
 export function Profile(props: ProfileProps): ReactNode {
+  const resolved = withProfileDefaults(props, useMosaicProfile());
   useComponentMountedTelemetry('Profile', {
     mode: props.mode ?? 'default',
-    ...customPagesTelemetry(props),
-    ...profileTelemetry(props),
+    ...customPagesTelemetry(resolved),
+    ...profileTelemetry(resolved),
   });
   return <ProfileContent {...props} />;
 }
@@ -131,6 +133,21 @@ export function ProfileContent(props: ProfileProps): ReactNode {
       combined
     />
   );
+}
+
+export function withProfileDefaults(
+  props: ProfileProps,
+  provider: MosaicProfile,
+): UserProfileProps | OrganizationProfileProps {
+  if (props.mode === 'organization') {
+    return {
+      ...withOrganizationDefaults(props, provider.organizationProfileProps),
+      path: props.path ?? provider.organizationProfileProps?.path,
+      routing: props.routing ?? provider.organizationProfileProps?.routing,
+    };
+  }
+  const { mode: _mode, ...ownProps } = props;
+  return withUserDefaults(ownProps, provider.userProfileProps);
 }
 
 function withUserDefaults(

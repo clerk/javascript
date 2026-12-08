@@ -5,8 +5,9 @@ import type { ReactNode } from 'react';
 import { useComponentMountedTelemetry } from '../../hooks/use-component-mounted-telemetry';
 import type { RoutingMode } from '../../routing/use-mosaic-location';
 import type { APIKeysPageProps } from '../api-keys/api-keys-table';
-import { ProfileContent } from '../profile/profile';
-import { profileTelemetry } from '../profile/profile.telemetry';
+import { ProfileContent, withProfileDefaults } from '../profile/profile';
+import { customPagesTelemetry, profileTelemetry } from '../profile/profile.telemetry';
+import { useMosaicProfile } from '../profile-pages/use-mosaic-profile';
 import type { OrganizationProfileOptions } from './organization-profile.provider';
 import type { OrganizationProfileViewProps } from './organization-profile.view';
 
@@ -74,7 +75,11 @@ export interface OrganizationProfileProps
  * ```
  */
 export function OrganizationProfile(props: OrganizationProfileProps): ReactNode {
-  useComponentMountedTelemetry('OrganizationProfile', profileTelemetry(props));
+  const resolved = withProfileDefaults({ ...props, mode: 'organization' }, useMosaicProfile());
+  useComponentMountedTelemetry('OrganizationProfile', {
+    ...customPagesTelemetry(resolved),
+    ...profileTelemetry(resolved),
+  });
 
   return (
     <ProfileContent
