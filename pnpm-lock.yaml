@@ -185,10 +185,6 @@ catalogs:
     '@zxcvbn-ts/language-common':
       specifier: 3.0.4
       version: 3.0.4
-  peer-expo:
-    expo:
-      specifier: '>=54 <59'
-      version: 54.0.36
   react:
     '@types/react':
       specifier: 18.3.28
@@ -793,9 +789,6 @@ importers:
       base-64:
         specifier: ^1.0.0
         version: 1.0.0
-      expo:
-        specifier: catalog:peer-expo
-        version: 54.0.36(@babel/core@7.29.7(supports-color@10.2.2))(bufferutil@4.1.0)(graphql@16.14.1)(react-native-webview@14.0.1(react-native@0.86.0(@babel/core@7.29.7(supports-color@10.2.2))(@react-native-community/cli@12.3.7(bufferutil@4.1.0)(supports-color@10.2.2)(utf-8-validate@5.0.10))(@types/react@18.3.28)(bufferutil@4.1.0)(react@18.3.1)(supports-color@10.2.2)(utf-8-validate@5.0.10))(react@18.3.1))(react-native@0.86.0(@babel/core@7.29.7(supports-color@10.2.2))(@react-native-community/cli@12.3.7(bufferutil@4.1.0)(supports-color@10.2.2)(utf-8-validate@5.0.10))(@types/react@18.3.28)(bufferutil@4.1.0)(react@18.3.1)(supports-color@10.2.2)(utf-8-validate@5.0.10))(react@18.3.1)(supports-color@10.2.2)(typescript@5.9.3)(utf-8-validate@5.0.10)
       react:
         specifier: 18.3.1
         version: 18.3.1
@@ -818,12 +811,12 @@ importers:
       '@clerk/expo-passkeys':
         specifier: workspace:*
         version: link:../expo-passkeys
-      '@expo/config-plugins':
-        specifier: ^54.0.4
-        version: 54.0.5(supports-color@10.2.2)
       '@types/base-64':
         specifier: ^1.0.2
         version: 1.0.2
+      expo:
+        specifier: ~54.0.36
+        version: 54.0.36(@babel/core@7.29.7(supports-color@10.2.2))(bufferutil@4.1.0)(graphql@16.14.1)(react-native-webview@14.0.1(react-native@0.86.0(@babel/core@7.29.7(supports-color@10.2.2))(@react-native-community/cli@12.3.7(bufferutil@4.1.0)(supports-color@10.2.2)(utf-8-validate@5.0.10))(@types/react@18.3.28)(bufferutil@4.1.0)(react@18.3.1)(supports-color@10.2.2)(utf-8-validate@5.0.10))(react@18.3.1))(react-native@0.86.0(@babel/core@7.29.7(supports-color@10.2.2))(@react-native-community/cli@12.3.7(bufferutil@4.1.0)(supports-color@10.2.2)(utf-8-validate@5.0.10))(@types/react@18.3.28)(bufferutil@4.1.0)(react@18.3.1)(supports-color@10.2.2)(utf-8-validate@5.0.10))(react@18.3.1)(supports-color@10.2.2)(typescript@5.9.3)(utf-8-validate@5.0.10)
       expo-apple-authentication:
         specifier: ^8.0.8
         version: 8.0.8(cf5e99b460473b4cfad5bfd24c3e414a)
@@ -869,25 +862,19 @@ importers:
 
   packages/expo-google-signin:
     devDependencies:
-      '@expo/config-plugins':
-        specifier: ^54.0.4
-        version: 54.0.5(supports-color@10.2.2)
       expo:
         specifier: ~54.0.36
         version: 54.0.36(@babel/core@7.29.7(supports-color@10.2.2))(bufferutil@4.1.0)(graphql@16.14.1)(react-native-webview@14.0.1(react-native@0.86.0(@babel/core@7.29.7(supports-color@10.2.2))(@react-native-community/cli@12.3.7(bufferutil@4.1.0)(supports-color@10.2.2)(utf-8-validate@5.0.10))(@types/react@18.3.28)(bufferutil@4.1.0)(react@18.3.1)(supports-color@10.2.2)(utf-8-validate@5.0.10))(react@18.3.1))(react-native@0.86.0(@babel/core@7.29.7(supports-color@10.2.2))(@react-native-community/cli@12.3.7(bufferutil@4.1.0)(supports-color@10.2.2)(utf-8-validate@5.0.10))(@types/react@18.3.28)(bufferutil@4.1.0)(react@18.3.1)(supports-color@10.2.2)(utf-8-validate@5.0.10))(react@18.3.1)(supports-color@10.2.2)(typescript@5.9.3)(utf-8-validate@5.0.10)
 
   packages/expo-native-components:
     dependencies:
-      expo:
-        specifier: catalog:peer-expo
-        version: 54.0.36(@babel/core@7.29.7(supports-color@10.2.2))(bufferutil@4.1.0)(graphql@16.14.1)(react-native-webview@14.0.1(react-native@0.86.0(@babel/core@7.29.7(supports-color@10.2.2))(@react-native-community/cli@12.3.7(bufferutil@4.1.0)(supports-color@10.2.2)(utf-8-validate@5.0.10))(@types/react@18.3.28)(bufferutil@4.1.0)(react@18.3.1)(supports-color@10.2.2)(utf-8-validate@5.0.10))(react@18.3.1))(react-native@0.86.0(@babel/core@7.29.7(supports-color@10.2.2))(@react-native-community/cli@12.3.7(bufferutil@4.1.0)(supports-color@10.2.2)(utf-8-validate@5.0.10))(@types/react@18.3.28)(bufferutil@4.1.0)(react@18.3.1)(supports-color@10.2.2)(utf-8-validate@5.0.10))(react@18.3.1)(supports-color@10.2.2)(typescript@5.9.3)(utf-8-validate@5.0.10)
       react:
         specifier: 18.3.1
         version: 18.3.1
     devDependencies:
-      '@expo/config-plugins':
-        specifier: ^54.0.4
-        version: 54.0.5(supports-color@10.2.2)
+      expo:
+        specifier: ~54.0.36
+        version: 54.0.36(@babel/core@7.29.7(supports-color@10.2.2))(bufferutil@4.1.0)(graphql@16.14.1)(react-native-webview@14.0.1(react-native@0.86.0(@babel/core@7.29.7(supports-color@10.2.2))(@react-native-community/cli@12.3.7(bufferutil@4.1.0)(supports-color@10.2.2)(utf-8-validate@5.0.10))(@types/react@18.3.28)(bufferutil@4.1.0)(react@18.3.1)(supports-color@10.2.2)(utf-8-validate@5.0.10))(react@18.3.1))(react-native@0.86.0(@babel/core@7.29.7(supports-color@10.2.2))(@react-native-community/cli@12.3.7(bufferutil@4.1.0)(supports-color@10.2.2)(utf-8-validate@5.0.10))(@types/react@18.3.28)(bufferutil@4.1.0)(react@18.3.1)(supports-color@10.2.2)(utf-8-validate@5.0.10))(react@18.3.1)(supports-color@10.2.2)(typescript@5.9.3)(utf-8-validate@5.0.10)
       react-native:
         specifier: ^0.86.0
         version: 0.86.0(@babel/core@7.29.7(supports-color@10.2.2))(@react-native-community/cli@12.3.7(bufferutil@4.1.0)(supports-color@10.2.2)(utf-8-validate@5.0.10))(@types/react@18.3.28)(bufferutil@4.1.0)(react@18.3.1)(supports-color@10.2.2)(utf-8-validate@5.0.10)
@@ -982,13 +969,13 @@ importers:
       '@floating-ui/react':
         specifier: catalog:repo
         version: 0.27.20(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
-      '@wallet-standard/core':
-        specifier: catalog:module-manager
-        version: 1.1.1
     devDependencies:
       '@clerk/clerk-js':
         specifier: workspace:^
         version: link:../clerk-js
+      '@stylexjs/babel-plugin':
+        specifier: 0.19.2
+        version: 0.19.2(supports-color@10.2.2)
       '@stylexjs/eslint-plugin':
         specifier: 0.19.2
         version: 0.19.2
@@ -1013,18 +1000,33 @@ importers:
       '@testing-library/user-event':
         specifier: ^14.6.5
         version: 14.6.7(@testing-library/dom@10.4.1)
+      '@types/d3-scale':
+        specifier: 4.0.9
+        version: 4.0.9
+      '@types/d3-shape':
+        specifier: 3.1.7
+        version: 3.1.7
       '@types/react':
         specifier: catalog:react
         version: 18.3.28
       '@types/react-dom':
         specifier: catalog:react
         version: 18.3.7(@types/react@18.3.28)
+      '@wallet-standard/core':
+        specifier: catalog:module-manager
+        version: 1.1.1
       axe-core:
         specifier: ^4.11.3
         version: 4.11.4
       bundlewatch:
         specifier: ^1.2.0
         version: 1.2.0
+      d3-scale:
+        specifier: 4.0.2
+        version: 4.0.2
+      d3-shape:
+        specifier: 3.2.0
+        version: 3.2.0
       eslint-plugin-boundaries:
         specifier: 7.3.0
         version: 7.3.0(@typescript-eslint/parser@8.58.0(eslint@9.31.0(jiti@2.7.0)(supports-color@10.2.2))(supports-color@10.2.2)(typescript@6.0.3))(eslint-import-resolver-typescript@3.10.1)(eslint@9.31.0(jiti@2.7.0)(supports-color@10.2.2))(supports-color@10.2.2)
@@ -1034,6 +1036,9 @@ importers:
       happy-dom:
         specifier: ^20.8.9
         version: 20.10.2(bufferutil@4.1.0)(utf-8-validate@5.0.10)
+      lightningcss:
+        specifier: 1.33.0
+        version: 1.33.0
       msw:
         specifier: 2.15.0
         version: 2.15.0(@types/node@22.20.1)(typescript@7.0.2)
@@ -1064,6 +1069,9 @@ importers:
       '@clerk/mosaic':
         specifier: workspace:*
         version: link:../mosaic
+      '@clerk/shared':
+        specifier: workspace:^
+        version: link:../shared
       '@mdx-js/loader':
         specifier: ^3.1.1
         version: 3.1.1(supports-color@10.2.2)(webpack@5.102.1(esbuild@0.28.1)(uglify-js@3.19.3))
@@ -1150,6 +1158,9 @@ importers:
       '@clerk/backend':
         specifier: workspace:^
         version: link:../backend
+      '@clerk/mosaic':
+        specifier: workspace:*
+        version: link:../mosaic
       '@clerk/react':
         specifier: workspace:^
         version: link:../react
@@ -6304,6 +6315,18 @@ packages:
   '@types/cors@2.8.19':
     resolution: {integrity: sha512-mFNylyeyqN93lfe/9CSxOGREz8cpzAhH+E93xJ4xWQf62V8sQ/24reV2nyzUWM6H6Xji+GGHpkbLe7pVoUEskg==}
 
+  '@types/d3-path@3.1.1':
+    resolution: {integrity: sha512-VMZBYyQvbGmWyWVea0EHs/BwLgxc+MKi1zLDCONksozI4YJMcTt8ZEuIR4Sb1MMTE8MMW49v0IwI5+b7RmfWlg==}
+
+  '@types/d3-scale@4.0.9':
+    resolution: {integrity: sha512-dLmtwB8zkAeO/juAMfnV+sItKjlsw2lKdZVVy6LRr0cBmegxSABiLEpGVmSJJ8O08i4+sGR6qQtb6WtuwJdvVw==}
+
+  '@types/d3-shape@3.1.7':
+    resolution: {integrity: sha512-VLvUQ33C+3J+8p+Daf+nYSOsjB4GXp19/S/aGo60m9h1v6XaxjiT82lKVWJCfzhtuZ3yD7i/TPeC/fuKLLOSmg==}
+
+  '@types/d3-time@3.0.4':
+    resolution: {integrity: sha512-yuzZug1nkAAaBlBBikKZTgzCeA+k1uy4ZFwWANOfKw5z5LRhV0gNA7gNkKm7HoK+HRN0wX3EkxGk0fpbWhmB7g==}
+
   '@types/debug@4.1.12':
     resolution: {integrity: sha512-vIChWdVG3LG1SMxEvI/AK+FWJthlrqlTu7fbrlywTkkaONwk/UAGaULXRlf8vkzFBLVm0zkMdCquhL5aOjhXPQ==}
 
@@ -8491,6 +8514,42 @@ packages:
     engines: {node: ^18.0.0 || ^20.0.0 || >=22.0.0}
     hasBin: true
 
+  d3-array@3.2.5:
+    resolution: {integrity: sha512-Th8qGXoBalmWsstpkuhmBuTsBQIFqYOJtjlBvNVvBfJ8E3uYusBUwUR8HU20U0qKKQkgCvKyR1YjiozWadk5QA==}
+    engines: {node: '>=12'}
+
+  d3-color@3.1.1:
+    resolution: {integrity: sha512-lfab8x0Bj0UO7SNsY8dZSbNIA6ipbkE3X0NG9nqjCu6CfCHZseuDnOSJY7hidKrjpP++i1M2qT+FlAdPKYRilA==}
+    engines: {node: '>=12'}
+
+  d3-format@3.1.3:
+    resolution: {integrity: sha512-+F+/49swqmGuQJmSKnVMIDH/QkEFV5li9QRj0xm/KhyAUBv099O5PrvpQFxBp24PYph17Mnvt9mjKQV0ii0nMA==}
+    engines: {node: '>=12'}
+
+  d3-interpolate@3.0.2:
+    resolution: {integrity: sha512-IRzGU62DtxhvsnSTWMQIdnoZ6gA+BCWwBon1EJI6SjoN595799b6z/QRBzXfFhE8iupUPp3042yBNo0STPqnzQ==}
+    engines: {node: '>=12'}
+
+  d3-path@3.1.1:
+    resolution: {integrity: sha512-jsbgV8zIT38ReB9O7X7gcLndTQRONSqNNd+oGIaTBdUug4r5jFmp0N6RY9R5GWbdUDucn0qoTGyfjapT4tDhcg==}
+    engines: {node: '>=12'}
+
+  d3-scale@4.0.2:
+    resolution: {integrity: sha512-GZW464g1SH7ag3Y7hXjf8RoUuAFIqklOAq3MRl4OaWabTFJY9PN/E1YklhXLh+OQ3fM9yS2nOkCoS+WLZ6kvxQ==}
+    engines: {node: '>=12'}
+
+  d3-shape@3.2.0:
+    resolution: {integrity: sha512-SaLBuwGm3MOViRq2ABk3eLoxwZELpH6zhl3FbAoJ7Vm1gofKx6El1Ib5z23NUEhF9AsGl7y+dzLe5Cw2AArGTA==}
+    engines: {node: '>=12'}
+
+  d3-time-format@4.1.1:
+    resolution: {integrity: sha512-22XaqjyCjpqgda20erhsOjGmC3vvYwTNYniKAd45W5UWLDF43moeOuV9qYpRqobIlsnK0UhnKZjUUJm3VgORUA==}
+    engines: {node: '>=12'}
+
+  d3-time@3.1.1:
+    resolution: {integrity: sha512-Ze7rjrhMzdeulh0/hjcfFj7XLAHOfowtEMfsoG6DU866HPynQNW7Wfen6hzXcqKTv8XzxvF6Hzr5XD6bMHr2ug==}
+    engines: {node: '>=12'}
+
   damerau-levenshtein@1.0.8:
     resolution: {integrity: sha512-sdQSFB7+llfUcQHUQO3+B8ERRj0Oa4w9POWMI/puGtuf7gFywGmkaLCElnudfTiKZV+NvHqL0ifzdrI8Ro7ESA==}
 
@@ -10369,6 +10428,10 @@ packages:
   internal-slot@1.1.0:
     resolution: {integrity: sha512-4gd7VpWNQNB4UKKCFFVcp1AVv+FMOgs9NKzjHKusc8jTMhd5eL1NqQqOpE0KzMds804/yHlglp3uxgluOqAPLw==}
     engines: {node: '>= 0.4'}
+
+  internmap@2.0.3:
+    resolution: {integrity: sha512-5Hh7Y1wQbvY5ooGgPbDaL5iYLAPzMTUrjMulskHLH6wnv/A+1q5rgEaiuqEjB+oxGXIVZs1FF+R/KPN3ZSQYYg==}
+    engines: {node: '>=12'}
 
   invariant@2.2.4:
     resolution: {integrity: sha512-phJfQVBuaJM5raOpJjSfkiD6BpbCE4Ns//LaXl6wGYtUBY83nWS6Rf9tXm2e8VaK60JEjYldbPif/A2B1C2gNA==}
@@ -21308,6 +21371,18 @@ snapshots:
     dependencies:
       '@types/node': 22.20.1
 
+  '@types/d3-path@3.1.1': {}
+
+  '@types/d3-scale@4.0.9':
+    dependencies:
+      '@types/d3-time': 3.0.4
+
+  '@types/d3-shape@3.1.7':
+    dependencies:
+      '@types/d3-path': 3.1.1
+
+  '@types/d3-time@3.0.4': {}
+
   '@types/debug@4.1.12':
     dependencies:
       '@types/ms': 2.1.0
@@ -23931,6 +24006,40 @@ snapshots:
       untildify: 4.0.0
       yauzl: 2.10.0
 
+  d3-array@3.2.5:
+    dependencies:
+      internmap: 2.0.3
+
+  d3-color@3.1.1: {}
+
+  d3-format@3.1.3: {}
+
+  d3-interpolate@3.0.2:
+    dependencies:
+      d3-color: 3.1.1
+
+  d3-path@3.1.1: {}
+
+  d3-scale@4.0.2:
+    dependencies:
+      d3-array: 3.2.5
+      d3-format: 3.1.3
+      d3-interpolate: 3.0.2
+      d3-time: 3.1.1
+      d3-time-format: 4.1.1
+
+  d3-shape@3.2.0:
+    dependencies:
+      d3-path: 3.1.1
+
+  d3-time-format@4.1.1:
+    dependencies:
+      d3-time: 3.1.1
+
+  d3-time@3.1.1:
+    dependencies:
+      d3-array: 3.2.5
+
   damerau-levenshtein@1.0.8: {}
 
   dashdash@1.14.1:
@@ -26313,6 +26422,8 @@ snapshots:
       es-errors: 1.3.0
       hasown: 2.0.4
       side-channel: 1.1.0
+
+  internmap@2.0.3: {}
 
   invariant@2.2.4:
     dependencies:

@@ -932,6 +932,18 @@ describe('Card.Footer buttons', () => {
     expect(screen.getByRole('button', { name: 'Sign in' })).not.toHaveAttribute('data-full-width');
   });
 
+  it('keeps a link button inline in a line of text', () => {
+    render(
+      <Card.Footer>
+        <Text>
+          Already have an account? <Button variant='link'>Sign up</Button>
+        </Text>
+      </Card.Footer>,
+    );
+
+    expect(screen.getByRole('button', { name: 'Sign up' })).not.toHaveAttribute('data-full-width');
+  });
+
   it('replaces button defaults from an enclosing provider', () => {
     render(
       <ButtonContext.Provider value={{ disabled: true }}>
@@ -969,6 +981,18 @@ describe('Card.Footer text', () => {
 
     expect(screen.getByText('Already have an account?')).toHaveAttribute('data-size', 'xs');
     expect(screen.getByText('Signed in as alice@example.com')).toHaveAttribute('data-size', 'sm');
+  });
+
+  it('sets secondary text by default, and a color on the text wins', () => {
+    render(
+      <Card.Footer>
+        <Text>Already have an account?</Text>
+        <Text color='negative'>Couldn’t load your account</Text>
+      </Card.Footer>,
+    );
+
+    expect(screen.getByText('Already have an account?')).toHaveAttribute('data-color', 'foreground-secondary');
+    expect(screen.getByText('Couldn’t load your account')).toHaveAttribute('data-color', 'negative');
   });
 });
 
@@ -1026,6 +1050,33 @@ describe('Card.Actions buttons', () => {
 
     expect(screen.getByTestId('actions')).toHaveAttribute('data-layout', 'row-end');
     expect(screen.getByRole('button', { name: 'Cancel' })).not.toHaveAttribute('data-full-width');
+  });
+
+  it('stacks a relaxed card in a column by default', () => {
+    render(
+      <Card.Root density='relaxed'>
+        <Card.Actions data-testid='actions'>
+          <Button>Continue</Button>
+        </Card.Actions>
+      </Card.Root>,
+    );
+
+    expect(screen.getByTestId('actions')).toHaveAttribute('data-layout', 'column');
+  });
+
+  it('keeps an explicit layout in a relaxed card', () => {
+    render(
+      <Card.Root density='relaxed'>
+        <Card.Actions
+          data-testid='actions'
+          layout='row'
+        >
+          <Button>Continue</Button>
+        </Card.Actions>
+      </Card.Root>,
+    );
+
+    expect(screen.getByTestId('actions')).toHaveAttribute('data-layout', 'row');
   });
 
   it('keeps an explicit layout in a large card', () => {

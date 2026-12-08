@@ -1,8 +1,7 @@
 type SignatureAlgorithm = {
-  importParams: RsaHashedImportParams | EcKeyImportParams;
-  signatureParams: Algorithm | EcdsaParams;
+  importParams: RsaHashedImportParams;
+  signatureParams: Algorithm;
   kty: string;
-  crv?: string;
 };
 
 const RSA_ALGORITHM_NAME = 'RSASSA-PKCS1-v1_5';
@@ -19,12 +18,6 @@ const signatureAlgorithms: Record<string, SignatureAlgorithm> = {
   RS256: rsa('SHA-256'),
   RS384: rsa('SHA-384'),
   RS512: rsa('SHA-512'),
-  ES256: {
-    importParams: { name: 'ECDSA', namedCurve: 'P-256' },
-    signatureParams: { name: 'ECDSA', hash: 'SHA-256' },
-    kty: 'EC',
-    crv: 'P-256',
-  },
 };
 
 export const algs = Object.keys(signatureAlgorithms);
@@ -40,8 +33,6 @@ export function isKeyCompatibleWithAlgorithm(key: JsonWebKey, algorithmName: str
   if (!algs.includes(algorithmName)) {
     return false;
   }
-  const { kty, crv } = signatureAlgorithms[algorithmName];
-  return (
-    key.kty === kty && (crv === undefined || key.crv === crv) && (key.alg === undefined || key.alg === algorithmName)
-  );
+  const { kty } = signatureAlgorithms[algorithmName];
+  return key.kty === kty && (key.alg === undefined || key.alg === algorithmName);
 }

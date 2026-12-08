@@ -1,6 +1,6 @@
-# MosaicProvider
+# UIProvider
 
-`MosaicProvider` holds the settings shared by the Mosaic components below it: reading direction, icons,
+`UIProvider` holds the settings shared by the Mosaic components below it: reading direction, icons,
 localization, experimental features and the profile. It also renders the toasts and profile modals those
 components open.
 
@@ -9,11 +9,11 @@ components open.
 Wrap the part of your app that uses Mosaic. Every prop is optional.
 
 ```tsx
-import { Switcher, MosaicProvider } from '@clerk/mosaic';
+import { Switcher, UIProvider } from '@clerk/nextjs/preview';
 
-<MosaicProvider>
+<UIProvider>
   <Switcher />
-</MosaicProvider>;
+</UIProvider>;
 ```
 
 ## Props
@@ -25,7 +25,7 @@ import { Switcher, MosaicProvider } from '@clerk/mosaic';
 | `icons`        | `MosaicIconOverrides` | —       | Glyph overrides by name. See [Icon](/components/icon).                        |
 | `localization` | `MosaicLocalization`  | —       | Locale and strings. See [Localization](/localization/localization).           |
 | `experimental` | `MosaicExperimental`  | —       | Features still being tried out. Names and behavior can change in any release. |
-| `profile`      | `MosaicProfile`       | —       | The profile shared by the profile components, described below.                |
+| `profile`      | `ProfileOptions`      | —       | The profile shared by the profile components, described below.                |
 
 ## Experimental
 
@@ -40,7 +40,7 @@ import { Switcher, MosaicProvider } from '@clerk/mosaic';
 themselves.
 
 ```tsx
-<MosaicProvider
+<UIProvider
   experimental={{ newProfiles: true }}
   profile={{
     combined: true,
@@ -51,11 +51,11 @@ themselves.
 >
   <OrganizationSwitcher />
   <UserButton />
-</MosaicProvider>
+</UIProvider>
 ```
 
 The button you pick (`Switcher`, `UserButton` or `OrganizationSwitcher`) decides what its menu lists and
-which profile it opens. `combined` on `MosaicProvider` decides whether a combined `Switcher` opens one
+which profile it opens. `combined` on `UIProvider` decides whether a combined `Switcher` opens one
 profile or two, and what a `<Profile />` without a `mode` shows.
 
 For `Switcher`, `UserButton` and `OrganizationSwitcher`, `profile.combined` takes effect only with

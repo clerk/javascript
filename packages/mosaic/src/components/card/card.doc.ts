@@ -26,10 +26,6 @@ export default {
       text: 'Add a close button to a card in a dialog. `Card.Root` renders one in its corner when the dialog shows it.',
     },
     { do: false, text: 'Pass `id` to `Card.Title` or `Card.Description` in a dialog. The dialog owns both ids.' },
-    {
-      do: false,
-      text: 'Render `Card.Root` in a screen or a `*Steps` component. The rules are in the Views guide (`mosaic guides inspect views`).',
-    },
   ],
   parts: {
     'Card.Root': {
@@ -49,7 +45,7 @@ export default {
         },
         density: {
           type: "'default' | 'relaxed'",
-          doc: 'The space around the parts. `relaxed` is for a whole-page card, like sign-in. It centers every `Card.Header` and `Card.Footer`, enlarges the title, and makes inputs and buttons inside `lg`.',
+          doc: 'The space around the parts. `relaxed` is for a whole-page card, like sign-in. It centers every `Card.Header` and `Card.Footer`, enlarges the title, makes inputs and buttons inside `lg`, and stacks `Card.Actions` in a `column` by default.',
           default: "'default'",
         },
         align: {
@@ -93,13 +89,13 @@ export default {
         layout: {
           type: "'column' | 'row' | 'row-end'",
           doc: 'How the buttons lay out.',
-          default: "'row', or 'row-end' in a `lg` card",
+          default: "'row', 'column' in a `relaxed` card, or 'row-end' in a `lg` card",
         },
       },
     },
     'Card.Footer': {
       description:
-        'Secondary text or links below the actions. `Text` inside defaults to `xs`. Buttons inside default to `fullWidth`. Carries `data-elevation`.',
+        'Secondary text or links below the actions. `Text` inside defaults to `xs` and `foreground-secondary`. Buttons inside default to `fullWidth`, except a `link` button, which stays in its line of text. Carries `data-elevation`.',
       slot: 'cl-card-footer',
     },
   },

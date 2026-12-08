@@ -46,13 +46,6 @@ export type ClerkProviderProps<TUi extends Ui = Ui> = Omit<ReactClerkProviderPro
    */
   __experimental_resourceCache?: BuildClerkOptions['__experimental_resourceCache'];
   /**
-   * Disables synchronization between the Clerk JS and native clients.
-   * Only use this when the application does not render Clerk native components.
-   *
-   * @experimental This API is experimental and may change at any moment.
-   */
-  __experimental_disableNativeClientSync?: boolean;
-  /**
    * Shows an update screen over your app on iOS and Android when its version is older than the minimum set in the Clerk Dashboard. The screen covers the whole app and can't be dismissed until the user updates. Set this to `false` to show your own UI from `useAppVersionSupport()` instead.
    *
    * @default true
@@ -75,12 +68,11 @@ export function ClerkProvider<TUi extends Ui = Ui>(props: ClerkProviderProps<TUi
     __experimental_passkeys,
     experimental,
     __experimental_resourceCache,
-    __experimental_disableNativeClientSync = false,
     updateRequiredViewEnabled = true,
     ...rest
   } = props;
   const pk = publishableKey;
-  const nativeModule = isNative() && !__experimental_disableNativeClientSync ? ClerkExpoModule : null;
+  const nativeModule = isNative() ? ClerkExpoModule : null;
   const tokenCacheRef = useRef(tokenCache);
   tokenCacheRef.current = tokenCache;
   const nativeProxyUrl = typeof proxyUrl === 'string' && proxyUrl ? proxyUrl : null;

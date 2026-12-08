@@ -20,11 +20,6 @@ export const styles = stylex.create({
     paddingInlineEnd: `calc(${space['2']} + (1lh - 1cap) / 2)`,
     paddingInlineStart: `calc(${space['2']} + (1lh - ${iconSize}) / 2)`,
   },
-  icon: {
-    flexShrink: 0,
-    height: '1lh',
-    width: iconSize,
-  },
   content: {
     gap: space['1'],
     display: 'flex',

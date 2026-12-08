@@ -1,5 +1,42 @@
 # Change Log
 
+## 2.1.106
+
+### Patch Changes
+
+- Updated dependencies [[`55f11e3`](https://github.com/clerk/javascript/commit/55f11e3647ef3baa0e241abacaf31f1dd8d26489)]:
+  - @clerk/backend@3.37.0
+
+## 2.1.105
+
+### Patch Changes
+
+- Updated dependencies [[`bfd85f8`](https://github.com/clerk/javascript/commit/bfd85f8e42d06178f3e1aaafdf1b050cd0f11ca4)]:
+  - @clerk/backend@3.36.2
+
+## 2.1.104
+
+### Patch Changes
+
+- Updated dependencies [[`9111503`](https://github.com/clerk/javascript/commit/9111503d343559b1f2aea9123603897cdb89bb5f)]:
+  - @clerk/backend@3.36.1
+
+## 2.1.103
+
+### Patch Changes
+
+- Updated dependencies [[`ac220ee`](https://github.com/clerk/javascript/commit/ac220ee68c36180a2811b0a199b2faeac69c7c4b), [`a070563`](https://github.com/clerk/javascript/commit/a07056322f4f30c5140d94d7cd4405039e3048bf), [`067e582`](https://github.com/clerk/javascript/commit/067e5823c43f4c1ebae0a297a472c7ca2273a136), [`274506f`](https://github.com/clerk/javascript/commit/274506f007adb6bd29fe4ee0382089972679f410), [`47e5807`](https://github.com/clerk/javascript/commit/47e58071f639b71174e8efc572242381cc24232b)]:
+  - @clerk/shared@4.53.0
+  - @clerk/backend@3.36.0
+
+## 2.1.102
+
+### Patch Changes
+
+- Updated dependencies [[`f54c266`](https://github.com/clerk/javascript/commit/f54c26600af2566bb580ac1a3f14b4785e2d5bfc)]:
+  - @clerk/shared@4.52.0
+  - @clerk/backend@3.35.1
+
 ## 2.1.101
 
 ### Patch Changes

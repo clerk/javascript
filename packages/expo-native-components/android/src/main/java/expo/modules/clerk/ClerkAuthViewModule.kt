@@ -52,6 +52,7 @@ class ClerkAuthNativeView(context: Context, appContext: AppContext) : ClerkCompo
   val logoView: View?
     get() = logoViewState
   var hostBackButton: Boolean by mutableStateOf(false)
+  var enableRestoreCredentials: Boolean by mutableStateOf(false)
 
   private var logoWidth by mutableIntStateOf(0)
   private var logoHeight by mutableIntStateOf(0)
@@ -70,7 +71,7 @@ class ClerkAuthNativeView(context: Context, appContext: AppContext) : ClerkCompo
   private val onHostBack by EventDispatcher()
 
   init {
-    // At cold start, ClerkExpoModule.configureNative() may run before React's
+    // At cold start, ClerkExpoModule.configure() may run before React's
     // host-resume sync, so this view's construction is a reliable second hook.
     activity?.let { Clerk.attachActivity(it) }
   }
@@ -128,6 +129,7 @@ class ClerkAuthNativeView(context: Context, appContext: AppContext) : ClerkCompo
       mode = authMode(mode),
       preferredEmailStrategy = emailStrategy(preferredEmailStrategy),
       isDismissible = isDismissible,
+      enableRestoreCredentials = enableRestoreCredentials,
       onDismiss = ::sendDismissEvent,
       onAuthComplete = {
         sendDismissEvent()
@@ -245,6 +247,10 @@ class ClerkAuthViewModule : Module() {
 
       Prop("hostBackButton") { view: ClerkAuthNativeView, hostBackButton: Boolean ->
         view.hostBackButton = hostBackButton
+      }
+
+      Prop("enableRestoreCredentials") { view: ClerkAuthNativeView, enableRestoreCredentials: Boolean? ->
+        view.enableRestoreCredentials = enableRestoreCredentials ?: false
       }
 
       OnViewDidUpdateProps { view: ClerkAuthNativeView ->

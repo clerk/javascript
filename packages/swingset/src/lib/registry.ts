@@ -59,6 +59,17 @@ import { Disabled, meta as buttonMeta, Primary, Sizes } from '../stories/button.
 import { Default as CaptchaDefault, meta as captchaMeta } from '../stories/captcha.stories';
 import { Default as CardDefault, meta as cardComponentMeta } from '../stories/card.component.stories';
 import {
+  DarkMode as ChartComponentDarkMode,
+  Default as ChartComponentDefault,
+  Empty as ChartComponentEmpty,
+  Highlight as ChartComponentHighlight,
+  meta as chartComponentMeta,
+  Palette as ChartComponentPalette,
+  Projection as ChartComponentProjection,
+  RenderError as ChartComponentRenderError,
+} from '../stories/chart.component.stories';
+import { meta as chartMeta } from '../stories/chart.stories';
+import {
   Default as CheckboxDefault,
   meta as checkboxMeta,
   Sizes as CheckboxSizes,
@@ -472,6 +483,8 @@ import {
   Default as SignUpDefault,
   EmailLinkSignedUp as SignUpEmailLinkSignedUp,
   EnterpriseConnections as SignUpEnterpriseConnections,
+  EnterpriseConnectionsError as SignUpEnterpriseConnectionsError,
+  EnterpriseConnectionsPending as SignUpEnterpriseConnectionsPending,
   Loading as SignUpLoading,
   meta as signUpMeta,
   ProtectCheck as SignUpProtectCheck,
@@ -481,14 +494,21 @@ import {
   StartFormOnly as SignUpStartFormOnly,
   StartInvitation as SignUpStartInvitation,
   StartLegalConsent as SignUpStartLegalConsent,
+  StartOver as SignUpStartOver,
+  StartOverError as SignUpStartOverError,
+  StartOverPending as SignUpStartOverPending,
   StartProviderPending as SignUpStartProviderPending,
   StartSocialOnly as SignUpStartSocialOnly,
+  StartWallets as SignUpStartWallets,
   VerifyEmail as SignUpVerifyEmail,
   VerifyEmailLink as SignUpVerifyEmailLink,
   VerifyPhone as SignUpVerifyPhone,
   VerifyPhoneAlternativeChannel as SignUpVerifyPhoneAlternativeChannel,
   Waitlist as SignUpWaitlist,
   Wallets as SignUpWallets,
+  WalletsLoading as SignUpWalletsLoading,
+  WalletsNone as SignUpWalletsNone,
+  WalletsSingle as SignUpWalletsSingle,
 } from '../stories/sign-up.stories';
 import {
   CustomElement as SignUpButtonCustomElement,
@@ -841,6 +861,17 @@ const badgeModule: StoryModule = {
   WithIcon: BadgeWithIcon,
 };
 
+const chartComponentModule: StoryModule = {
+  meta: chartComponentMeta,
+  Default: ChartComponentDefault,
+  Palette: ChartComponentPalette,
+  Highlight: ChartComponentHighlight,
+  Projection: ChartComponentProjection,
+  Empty: ChartComponentEmpty,
+  RenderError: ChartComponentRenderError,
+  DarkMode: ChartComponentDarkMode,
+};
+
 const bannerModule: StoryModule = {
   meta: bannerMeta,
   Default: BannerDefault,
@@ -1144,6 +1175,7 @@ const iconFrameModule: StoryModule = {
 // `<Preview>` embeds in the MDX, which import the stories module directly.
 const accordionModule: StoryModule = { meta: accordionMeta };
 const autocompleteModule: StoryModule = { meta: autocompleteMeta };
+const chartModule: StoryModule = { meta: chartMeta };
 const comboboxPrimitiveModule: StoryModule = { meta: comboboxPrimitiveMeta };
 const collapsibleModule: StoryModule = { meta: collapsibleMeta };
 const dialogModule: StoryModule = { meta: dialogMeta };
@@ -1427,6 +1459,7 @@ const signUpModule: StoryModule = {
   StartEmailOrPhone: SignUpStartEmailOrPhone,
   StartLegalConsent: SignUpStartLegalConsent,
   StartCaptcha: SignUpStartCaptcha,
+  StartWallets: SignUpStartWallets,
   StartProviderPending: SignUpStartProviderPending,
   Continue: SignUpContinue,
   ContinueLegalConsentOnly: SignUpContinueLegalConsentOnly,
@@ -1439,8 +1472,16 @@ const signUpModule: StoryModule = {
   VerifyEmailLink: SignUpVerifyEmailLink,
   EmailLinkSignedUp: SignUpEmailLinkSignedUp,
   EnterpriseConnections: SignUpEnterpriseConnections,
+  EnterpriseConnectionsPending: SignUpEnterpriseConnectionsPending,
+  EnterpriseConnectionsError: SignUpEnterpriseConnectionsError,
   Wallets: SignUpWallets,
+  WalletsSingle: SignUpWalletsSingle,
+  WalletsLoading: SignUpWalletsLoading,
+  WalletsNone: SignUpWalletsNone,
   Loading: SignUpLoading,
+  StartOver: SignUpStartOver,
+  StartOverPending: SignUpStartOverPending,
+  StartOverError: SignUpStartOverError,
   ProtectCheck: SignUpProtectCheck,
   ActionBlocked: SignUpActionBlocked,
 };
@@ -1602,6 +1643,7 @@ export const registry: StoryModule[] = [
   buttonModule,
   linkModule,
   cardComponentModule,
+  chartComponentModule,
   checkboxModule,
   comboboxModule,
   copyButtonModule,
@@ -1647,6 +1689,7 @@ export const registry: StoryModule[] = [
   // Primitives
   accordionModule,
   autocompleteModule,
+  chartModule,
   comboboxPrimitiveModule,
   collapsibleModule,
   dialogModule,

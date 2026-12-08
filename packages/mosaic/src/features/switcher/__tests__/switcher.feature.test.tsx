@@ -998,6 +998,19 @@ describe('Switcher', () => {
       expect(document.querySelector('[class*="cl-user-button"]')).toBeNull();
     });
 
+    it('keeps its switcher slots when the instance has organizations disabled', async () => {
+      await renderSwitcher(
+        {},
+        signedIn({ environment: fapiEnvironment({ organization_settings: { enabled: false } }) }),
+      );
+      await open();
+
+      for (const slot of ['trigger', 'popover', 'header', 'item']) {
+        expect(document.querySelector(`.cl-switcher-${slot}`)).not.toBeNull();
+      }
+      expect(document.querySelector('[class*="cl-user-button"]')).toBeNull();
+    });
+
     it('heads the surface with the active organization, badged with the account, managing both', async () => {
       const { clerk } = await renderSwitcher();
       const openOrganizationProfile = vi.spyOn(clerk, 'openOrganizationProfile').mockImplementation(() => {});

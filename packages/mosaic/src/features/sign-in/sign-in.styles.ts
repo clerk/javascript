@@ -12,24 +12,6 @@ export const styles = stylex.create({
     gap: space['4'],
     display: 'grid',
   },
-  footerText: {
-    textAlign: 'center',
-  },
-  logo: {
-    display: 'block',
-    objectFit: 'contain',
-    height: space['8'],
-    maxWidth: '100%',
-  },
-  passkeyAction: {
-    alignSelf: 'center',
-  },
-  providerIcon: {
-    display: 'block',
-    objectFit: 'contain',
-    height: space['4'],
-    width: space['4'],
-  },
   spotlightGroup: {
     display: 'contents',
   },

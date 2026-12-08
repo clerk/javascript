@@ -10,6 +10,7 @@ import { MiddleTruncate } from '../../components/middle-truncate';
 import { scrollAreaViewport } from '../../components/scroll-area';
 import { Spinner } from '../../components/spinner';
 import { Switcher } from '../../components/switcher';
+import type { SwitcherSurface } from '../../components/switcher/switcher.context';
 import { SwitcherSurfaceProvider } from '../../components/switcher/switcher.context';
 import { BadgedAvatar, RowAvatar } from '../../components/switcher/switcher-avatar';
 import { SwitcherHeader } from '../../components/switcher/switcher-header';
@@ -967,6 +968,7 @@ export interface SwitcherRootProps
   children: ReactNode;
   mode?: SwitcherMode;
   modePriority?: SwitcherModePriority;
+  surface?: SwitcherSurface;
   open?: boolean;
   defaultOpen?: boolean;
   onOpenChange?: (open: boolean) => void;
@@ -984,6 +986,7 @@ export function SwitcherRoot(props: SwitcherRootProps): ReactElement {
     children,
     mode = 'combined',
     modePriority = 'organization',
+    surface,
     open,
     defaultOpen,
     onOpenChange,
@@ -1003,7 +1006,7 @@ export function SwitcherRoot(props: SwitcherRootProps): ReactElement {
       placement={placement}
       sideOffset={sideOffset}
     >
-      <SwitcherSurfaceProvider value={surfaceForMode(mode)}>
+      <SwitcherSurfaceProvider value={surface ?? surfaceForMode(mode)}>
         <SwitcherContext.Provider value={{ ...data, layout }}>{children}</SwitcherContext.Provider>
       </SwitcherSurfaceProvider>
     </Switcher.Root>

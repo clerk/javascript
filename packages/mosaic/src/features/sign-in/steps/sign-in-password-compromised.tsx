@@ -35,7 +35,18 @@ export function SignInPasswordCompromised({
       >
         {globalErrorMessage ?? m.passwordCompromised.message}
       </Card.Banner>
-      <Card.Footer>
+      <Card.Actions>
+        {onForgotPassword ? (
+          <SubmitButton
+            ref={ref}
+            type='button'
+            isPending={isPending}
+            pendingLabel={m.passwordCompromised.pending}
+            onClick={onForgotPassword}
+          >
+            {m.passwordCompromised.resetPassword}
+          </SubmitButton>
+        ) : null}
         {onCancel ? (
           <Button
             ref={onForgotPassword ? undefined : ref}
@@ -48,18 +59,7 @@ export function SignInPasswordCompromised({
             {m.useAnotherMethod}
           </Button>
         ) : null}
-        {onForgotPassword ? (
-          <SubmitButton
-            ref={ref}
-            type='button'
-            isPending={isPending}
-            pendingLabel={m.passwordCompromised.pending}
-            onClick={onForgotPassword}
-          >
-            {m.passwordCompromised.resetPassword}
-          </SubmitButton>
-        ) : null}
-      </Card.Footer>
+      </Card.Actions>
     </>
   );
 }

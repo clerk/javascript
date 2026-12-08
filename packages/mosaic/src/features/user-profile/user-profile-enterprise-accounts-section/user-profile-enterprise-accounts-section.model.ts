@@ -5,9 +5,9 @@ import type { EnterpriseAccountResource, EnterpriseConnectionResource, UserResou
 import { useMosaicEnvironment } from '../../../hooks/use-mosaic-environment';
 import { useMosaicRouter } from '../../../hooks/use-mosaic-router';
 import { useReturnUrl } from '../../../routing/use-router';
+import { isMonochromeProvider, providerId } from '../../../utils/provider';
 import type { ReverificationController } from '../../reverification';
 import { useReverificationFlow } from '../../reverification';
-import { isMonochromeProvider, providerId } from '../user-profile-provider.utils';
 import type {
   EnterpriseAccountActionResult,
   UserProfileEnterpriseAccount,

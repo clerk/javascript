@@ -111,3 +111,13 @@ export function Theming() {
     </div>
   );
 }
+
+export function Wrapping() {
+  return (
+    <div style={{ width: 240, resize: 'horizontal', overflow: 'auto' }}>
+      <Banner.Root color='warning'>
+        <Banner.Label>Your trial ends in 3 days. Upgrade to a paid plan to keep your production instance.</Banner.Label>
+      </Banner.Root>
+    </div>
+  );
+}

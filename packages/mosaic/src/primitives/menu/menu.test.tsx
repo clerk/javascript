@@ -418,6 +418,47 @@ describe('Menu', () => {
       expect(screen.getByTestId('archived-indicator')).toHaveAttribute('data-unchecked', '');
     });
 
+    it('passes the item state to an indicator render function', async () => {
+      const user = userEvent.setup();
+      render(
+        <Menu.Root defaultOpen>
+          <Menu.Trigger>Actions</Menu.Trigger>
+          <Menu.Positioner>
+            <Menu.Popup>
+              <Menu.CheckboxItem label='Archived'>
+                Archived
+                <Menu.CheckboxItemIndicator
+                  keepMounted
+                  render={(props, state) => <span {...props}>{state.checked ? 'on' : 'off'}</span>}
+                  data-testid='archived-indicator'
+                />
+              </Menu.CheckboxItem>
+              <Menu.RadioGroup defaultValue='name'>
+                <Menu.RadioItem
+                  label='Name'
+                  value='name'
+                  disabled
+                >
+                  Name
+                  <Menu.RadioItemIndicator
+                    render={(props, state) => <span {...props}>{state.disabled ? 'disabled' : 'enabled'}</span>}
+                    data-testid='name-indicator'
+                  />
+                </Menu.RadioItem>
+              </Menu.RadioGroup>
+            </Menu.Popup>
+          </Menu.Positioner>
+        </Menu.Root>,
+      );
+
+      expect(screen.getByTestId('archived-indicator')).toHaveTextContent('off');
+      expect(screen.getByTestId('name-indicator')).toHaveTextContent('disabled');
+
+      await user.click(screen.getByRole('menuitemcheckbox', { name: 'Archived' }));
+
+      expect(screen.getByTestId('archived-indicator')).toHaveTextContent('on');
+    });
+
     it('navigates and typeaheads across plain, checkbox and radio items alike', async () => {
       const user = await open(<Checkable />);
 

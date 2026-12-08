@@ -1,5 +1,58 @@
 # Change Log
 
+## 3.37.0
+
+### Minor Changes
+
+- `oauthApplications.__experimental_exchangeToken()` accepts an `organizationId` and sends it as `organization_id`. Clerk requires it when the subject token was granted for more than one Organization, so exchanging such a token no longer fails with `invalid_request` ("The subject token covers more than one organization; send organization_id"). The issued token is for that Organization. ([#11200](https://github.com/clerk/javascript/pull/11200)) by [@wyattjoh](https://github.com/wyattjoh)
+
+  ```ts
+  const { accessToken } = await clerkClient.oauthApplications.__experimental_exchangeToken({
+    publishableKey: process.env.CLERK_PUBLISHABLE_KEY!,
+    clientId: process.env.OAUTH_CLIENT_ID!,
+    clientSecret: process.env.OAUTH_CLIENT_SECRET!,
+    subjectToken,
+    resource: 'https://api.example.com',
+    organizationId: 'org_123',
+  });
+  ```
+
+## 3.36.2
+
+### Patch Changes
+
+- Deprecate the `headerType` option of `verifyToken()`. `verifyToken()` only verifies session tokens and JWT template tokens, which always have the `JWT` header type, so the option can only make verification fail. To verify OAuth access tokens, use `authenticateRequest(request, { acceptsToken: 'oauth_token', audience })`. Editors now also show the docs and deprecations of every `verifyToken()` option, which the published types used to drop. ([#11076](https://github.com/clerk/javascript/pull/11076)) by [@wobsoriano](https://github.com/wobsoriano)
+
+## 3.36.1
+
+### Patch Changes
+
+- Return a descriptive `token-invalid` error from `verifyToken()` when given an OAuth 2.0 JWT access token (`typ` of `'at+jwt'` or `'application/at+jwt'`), directing callers to `authenticateRequest(request, { acceptsToken: 'oauth_token', audience })` instead of reporting `'Invalid session token category.'`. ([#11074](https://github.com/clerk/javascript/pull/11074)) by [@wobsoriano](https://github.com/wobsoriano)
+
+## 3.36.0
+
+### Minor Changes
+
+- The ES256 support added in 3.34.0 is removed, so tokens signed with ES256 are no longer accepted. `jwtKey` no longer accepts P-256 public keys; if you set one, use your instance's RSA public key from the Clerk Dashboard or remove `jwtKey`. `signJwt` and `verifyJwt` no longer accept `ES256`. ([#11105](https://github.com/clerk/javascript/pull/11105)) by [@nikosdouvlis](https://github.com/nikosdouvlis)
+
+  A configured `jwtKey` is always used to verify and no longer falls back to loading the key from the JWKS.
+
+### Patch Changes
+
+- `jwtKey` / `CLERK_JWT_KEY` accepts RSA public keys of any size, such as 3072-bit keys, given as a PEM (quoted or not), a bare base64 body or a base64url body. A `jwtKey` also verifies RS384 and RS512 tokens signed by the same key. `verifyJwt` reports a PEM key that can't be imported as an invalid signature (`token-invalid-signature`), and `hasValidSignature` returns `false` for it instead of throwing. ([#11107](https://github.com/clerk/javascript/pull/11107)) by [@nikosdouvlis](https://github.com/nikosdouvlis)
+
+- Correct the documented Directory Sync prerequisites for `updateOrganization()` and clarify that `verifyToken()` requires `secretKey` whenever `jwtKey` is omitted, including when JWKS is cached. ([#11041](https://github.com/clerk/javascript/pull/11041)) by [@SarahSoutoul](https://github.com/SarahSoutoul)
+
+- Updated dependencies [[`ac220ee`](https://github.com/clerk/javascript/commit/ac220ee68c36180a2811b0a199b2faeac69c7c4b), [`47e5807`](https://github.com/clerk/javascript/commit/47e58071f639b71174e8efc572242381cc24232b)]:
+  - @clerk/shared@4.53.0
+
+## 3.35.1
+
+### Patch Changes
+
+- Updated dependencies [[`f54c266`](https://github.com/clerk/javascript/commit/f54c26600af2566bb580ac1a3f14b4785e2d5bfc)]:
+  - @clerk/shared@4.52.0
+
 ## 3.35.0
 
 ### Minor Changes
@@ -174,7 +227,7 @@
 
 ### Minor Changes
 
-- JWTs without a `cat` header are no longer accepted as session tokens: `authenticateRequest()` returns signed out (`token-type-mismatch`) and `verifyToken()` returns `token-invalid`. This includes OIDC `id_token`s issued by Clerk. Tests that sign their own session tokens must add `cat: 'cl_B7d4PD111AAA'` to the header. ([#10257](https://github.com/clerk/javascript/pull/10257)) by [@dominic-clerk](https://github.com/dominic-clerk)
+- JWTs without a `cat` header are no longer accepted as session tokens: `authenticateRequest()` returns signed out (`token-type-mismatch`) and `verifyToken()` returns `token-invalid`. This includes OIDC `id_token`s and OAuth 2.0 JWT access tokens (`typ: 'at+jwt'` or `'application/at+jwt'`) issued by Clerk. To verify OAuth access tokens, use `clerkClient.authenticateRequest(request, { acceptsToken: 'oauth_token' })` instead of `verifyToken()`. Tests that sign their own session tokens must add `cat: 'cl_B7d4PD111AAA'` to the header. ([#10257](https://github.com/clerk/javascript/pull/10257)) by [@dominic-clerk](https://github.com/dominic-clerk)
 
 - Add `startingAfter` to `users.getUserList()` so applications can page through user lists with a cursor. ([#10200](https://github.com/clerk/javascript/pull/10200)) by [@SarahSoutoul](https://github.com/SarahSoutoul)
 

@@ -1,5 +1,6 @@
 import type { CheckboxProps } from '@clerk/mosaic/components/checkbox';
 import { Checkbox } from '@clerk/mosaic/components/checkbox';
+import { Field } from '@clerk/mosaic/components/field';
 
 import type { StoryMeta } from '@/lib/types';
 
@@ -82,6 +83,32 @@ export function Sizes() {
         size='md'
         defaultChecked
       />
+    </div>
+  );
+}
+
+export function WithField() {
+  return (
+    <div
+      style={{ display: 'flex', flexDirection: 'column', gap: 16, width: 280, resize: 'horizontal', overflow: 'auto' }}
+    >
+      <Field.Root orientation='horizontal'>
+        <Checkbox
+          name='productUpdates'
+          size='sm'
+        />
+        <Field.Label>Send me product updates, feature announcements, and occasional offers by email</Field.Label>
+      </Field.Root>
+      <Field.Root orientation='horizontal'>
+        <Checkbox
+          name='signOutOfOtherSessions'
+          defaultChecked
+        />
+        <Field.Content>
+          <Field.Label>Sign out of all other devices that may have used your old password</Field.Label>
+          <Field.Description>You stay signed in on this device.</Field.Description>
+        </Field.Content>
+      </Field.Root>
     </div>
   );
 }

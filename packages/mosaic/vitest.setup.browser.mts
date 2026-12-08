@@ -3,6 +3,7 @@ import * as matchers from '@testing-library/jest-dom/matchers';
 import { cleanup, configure } from '@testing-library/react';
 import { afterAll, afterEach, beforeAll, beforeEach, expect } from 'vitest';
 
+import { resetAuthSignals } from './src/__tests__/feature/auth-signals';
 import {
   startWorker,
   takeUnhandledRequests,
@@ -61,6 +62,7 @@ beforeAll(async () => {
 
 beforeEach(() => {
   switchFapiHost();
+  resetAuthSignals();
   window.focus();
 });
 

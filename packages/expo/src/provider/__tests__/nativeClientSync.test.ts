@@ -23,7 +23,7 @@ vi.mock('react-native', () => ({ AppState: mocks.appState, Platform: { OS: 'ios'
 
 function nativeModule(): ClerkExpoNativeModule {
   return {
-    configureNative: vi.fn().mockResolvedValue(undefined),
+    configure: vi.fn().mockResolvedValue(undefined),
     getDeviceToken: vi.fn().mockResolvedValue('native-token'),
     setDeviceToken: vi.fn().mockResolvedValue(true),
     refreshClient: vi.fn().mockResolvedValue(undefined),
@@ -120,7 +120,7 @@ describe('createNativeClientSync', () => {
 
     expect(native.setUpdateRequiredViewEnabled).toHaveBeenCalledWith(false);
     expect(vi.mocked(native.setUpdateRequiredViewEnabled).mock.invocationCallOrder[0]).toBeLessThan(
-      vi.mocked(native.configureNative).mock.invocationCallOrder[0],
+      vi.mocked(native.configure).mock.invocationCallOrder[0],
     );
   });
 
@@ -151,7 +151,7 @@ describe('createNativeClientSync', () => {
       () => false,
     ).tokenCache.getToken(CLERK_CLIENT_JWT_KEY);
 
-    expect(native.configureNative).toHaveBeenCalledWith('pk_test_123', null, null);
+    expect(native.configure).toHaveBeenCalledWith('pk_test_123', null, null);
   });
 
   test('configures native again when the proxy URL changes', async () => {
@@ -164,20 +164,20 @@ describe('createNativeClientSync', () => {
       CLERK_CLIENT_JWT_KEY,
     );
 
-    expect(native.configureNative).toHaveBeenNthCalledWith(1, 'pk_test_123', null, null);
-    expect(native.configureNative).toHaveBeenNthCalledWith(2, 'pk_test_123', null, 'https://example.com/__clerk');
+    expect(native.configure).toHaveBeenNthCalledWith(1, 'pk_test_123', null, null);
+    expect(native.configure).toHaveBeenNthCalledWith(2, 'pk_test_123', null, 'https://example.com/__clerk');
   });
 
   test('retries a configure that rejects once', async () => {
     const createNativeClientSync = await loadEngine();
     const native = nativeModule();
-    vi.mocked(native.configureNative).mockRejectedValueOnce(new Error('keystore busy'));
+    vi.mocked(native.configure).mockRejectedValueOnce(new Error('keystore busy'));
     const cache = userTokenCache(vi.fn().mockResolvedValue('seed-token'));
 
     const sync = createNativeClientSync(native, 'pk_test_123', null, () => cache);
 
     await expect(sync.tokenCache.getToken(CLERK_CLIENT_JWT_KEY)).resolves.toBe('native-token');
-    expect(native.configureNative).toHaveBeenCalledTimes(2);
+    expect(native.configure).toHaveBeenCalledTimes(2);
   });
 
   test('uses the app token cache while a slow configure is pending and the native token once it finishes', async () => {
@@ -186,7 +186,7 @@ describe('createNativeClientSync', () => {
       const createNativeClientSync = await loadEngine();
       const native = nativeModule();
       let finishConfigure!: () => void;
-      vi.mocked(native.configureNative).mockReturnValue(new Promise<void>(resolve => (finishConfigure = resolve)));
+      vi.mocked(native.configure).mockReturnValue(new Promise<void>(resolve => (finishConfigure = resolve)));
       const cache = userTokenCache(vi.fn().mockResolvedValue('seed-token'));
 
       const sync = createNativeClientSync(native, 'pk_test_123', null, () => cache);
@@ -199,7 +199,7 @@ describe('createNativeClientSync', () => {
       finishConfigure();
       await vi.advanceTimersByTimeAsync(0);
       await expect(sync.tokenCache.getToken(CLERK_CLIENT_JWT_KEY)).resolves.toBe('native-token');
-      expect(native.configureNative).toHaveBeenCalledTimes(1);
+      expect(native.configure).toHaveBeenCalledTimes(1);
     } finally {
       vi.useRealTimers();
     }
@@ -212,7 +212,7 @@ describe('createNativeClientSync', () => {
       const native = nativeModule();
       let nativeToken: string | null = null;
       let finishConfigure!: () => void;
-      vi.mocked(native.configureNative).mockImplementation(
+      vi.mocked(native.configure).mockImplementation(
         (_publishableKey, seed) =>
           new Promise<void>(resolve => {
             finishConfigure = () => {
@@ -254,7 +254,7 @@ describe('createNativeClientSync', () => {
       const createNativeClientSync = await loadEngine();
       const native = nativeModule();
       let finishConfigure!: () => void;
-      vi.mocked(native.configureNative).mockReturnValue(new Promise<void>(resolve => (finishConfigure = resolve)));
+      vi.mocked(native.configure).mockReturnValue(new Promise<void>(resolve => (finishConfigure = resolve)));
       vi.mocked(native.setDeviceToken).mockResolvedValue(false);
       const cache = storedTokenCache('seed-token');
 
@@ -286,14 +286,14 @@ describe('createNativeClientSync', () => {
     const read = sync.tokenCache.getToken(CLERK_CLIENT_JWT_KEY);
 
     await vi.waitFor(() => expect(mocks.listeners.size).toBe(1));
-    expect(native.configureNative).not.toHaveBeenCalled();
+    expect(native.configure).not.toHaveBeenCalled();
 
     mocks.appState.currentState = 'active';
     mocks.listeners.forEach(listener => listener('active'));
 
     await expect(read).resolves.toBe('native-token');
     expect(getToken).toHaveBeenCalledTimes(2);
-    expect(native.configureNative).toHaveBeenCalledWith('pk_test_123', 'seed-token', null);
+    expect(native.configure).toHaveBeenCalledWith('pk_test_123', 'seed-token', null);
   });
 
   test('clears the device token when native rotates it during a failed sign-out', async () => {
@@ -336,7 +336,7 @@ describe('createNativeClientSync', () => {
     const createNativeClientSync = await loadEngine();
     const signedIn = clientToken('client_signed_in', 1);
     const native = nativeModule();
-    vi.mocked(native.configureNative).mockRejectedValue(new Error('native configure failed'));
+    vi.mocked(native.configure).mockRejectedValue(new Error('native configure failed'));
     const { cache, stored } = clearableTokenCache(signedIn);
     const clerk = clerkWithFailingSignOut('client_signed_in');
     const sync = createNativeClientSync(native, 'pk_test_123', null, () => cache);
@@ -446,7 +446,7 @@ describe('createNativeClientSync', () => {
       const signedIn = clientToken('client_signed_in', 1);
       const native = nativeWithStoredToken(signedIn);
       let finishConfigure!: () => void;
-      vi.mocked(native.configureNative).mockReturnValue(new Promise<void>(resolve => (finishConfigure = resolve)));
+      vi.mocked(native.configure).mockReturnValue(new Promise<void>(resolve => (finishConfigure = resolve)));
       const clerk = clerkWithFailingSignOut('client_signed_in');
       createNativeClientSync(native, 'pk_test_123', null, () => clearableTokenCache(signedIn).cache).attach(clerk);
 
@@ -468,7 +468,7 @@ describe('createNativeClientSync', () => {
       const createNativeClientSync = await loadEngine();
       const signedIn = clientToken('client_signed_in', 1);
       const native = nativeModule();
-      vi.mocked(native.configureNative).mockReturnValue(new Promise<void>(() => undefined));
+      vi.mocked(native.configure).mockReturnValue(new Promise<void>(() => undefined));
       const { cache, stored } = clearableTokenCache(signedIn);
       const clerk = clerkWithFailingSignOut('client_signed_in');
       const sync = createNativeClientSync(native, 'pk_test_123', null, () => cache);
@@ -489,7 +489,7 @@ describe('createNativeClientSync', () => {
     const createNativeClientSync = await loadEngine();
     const first = clientToken('client_first', 1);
     const native = nativeModule();
-    vi.mocked(native.configureNative).mockRejectedValue(new Error('native configure failed'));
+    vi.mocked(native.configure).mockRejectedValue(new Error('native configure failed'));
     const { cache, stored } = clearableTokenCache(first);
     const clerk = clerkWithFailingSignOut('client_first');
     const sync = createNativeClientSync(native, 'pk_test_123', null, () => cache);

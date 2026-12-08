@@ -15,6 +15,7 @@ const { default: getTypeScriptExecutablePath } = await import(
 export default defineConfig({
   entry: {
     index: './src/index.ts',
+    ui: './src/ui.ts',
     'components/action-bar': './src/components/action-bar/index.ts',
     'components/action-menu': './src/components/action-menu/index.ts',
     'components/avatar': './src/components/avatar/index.ts',
@@ -23,6 +24,7 @@ export default defineConfig({
     'components/banner': './src/components/banner/index.ts',
     'components/button': './src/components/button/index.ts',
     'components/card': './src/components/card/index.ts',
+    'components/chart': './src/components/chart/index.ts',
     'components/checkbox': './src/components/checkbox/index.ts',
     'components/combobox': './src/components/combobox/index.ts',
     'components/copy-button': './src/components/copy-button/index.ts',
@@ -87,6 +89,7 @@ export default defineConfig({
     'primitives/accordion': './src/primitives/accordion/index.ts',
     'primitives/autocomplete': './src/primitives/autocomplete/index.ts',
     'primitives/button': './src/primitives/button/index.ts',
+    'primitives/chart': './src/primitives/chart/index.ts',
     'primitives/collapsible': './src/primitives/collapsible/index.ts',
     'primitives/combobox': './src/primitives/combobox/index.ts',
     'primitives/dialog': './src/primitives/dialog/index.ts',

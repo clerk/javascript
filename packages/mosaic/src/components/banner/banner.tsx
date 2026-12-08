@@ -11,6 +11,7 @@ import { XCircle } from '../../icons/glyphs/x-circle';
 import { useRender } from '../../primitives/utils';
 import type { MosaicComponentProps } from '../../props';
 import { mergeStyleProps, themeProps } from '../../props';
+import { iconAlign } from '../../styles/icon-align.styles';
 import { reset } from '../../styles/reset.styles';
 import { Icon } from '../icon';
 import { iconColors, rootColors, styles } from './banner.styles';
@@ -52,7 +53,7 @@ const Root = React.forwardRef<HTMLDivElement, BannerRootProps>(function MosaicBa
         <>
           <Icon
             glyph={ICONS[color]}
-            xstyle={[styles.icon, iconColors[color]]}
+            xstyle={[iconAlign.text, iconColors[color]]}
             {...themeProps('banner-icon')}
           />
           <div {...mergeStyleProps(themeProps('banner-content'), stylex.props(reset.base, styles.content))}>
