@@ -103,7 +103,7 @@ export interface SignUpAttemptModel {
   startEnterpriseSso: (connectionId?: string) => Promise<SignUpEnterpriseConnectionsResult | undefined>;
   listEnterpriseConnections: () => Promise<SignUpEnterpriseConnectionsResult>;
   completeReturn: () => Promise<SignUpCreateResult | undefined>;
-  completeEmailLink: () => SignUpCreateResult;
+  emailLinkResult: () => SignUpEmailLinkResult;
   finalize: (created?: string | SignUpFutureResource) => Promise<void>;
   finalizeSignIn: (signedIn: SignUpSignedInResult) => Promise<void>;
   reset: () => Promise<void>;
@@ -165,6 +165,11 @@ export type SignUpCreateResult =
   | { type: 'session'; sessionId: string }
   | SignUpSignedInResult
   | SignUpSignedUpResult;
+
+export type SignUpEmailLinkResult =
+  | SignUpNextStep
+  | SignUpEmailLinkStatusResult
+  | { type: 'session'; sessionId: string };
 
 export type SignUpEmailLinkOutcome = { type: 'expired' } | { type: 'verified'; result: SignUpCreateResult };
 
@@ -618,7 +623,7 @@ export function useSignUpModel({
     return routeUrl(route, undefined, { query: redirectParams });
   };
 
-  const completeEmailLink = (): SignUpCreateResult => {
+  const emailLinkResult = (): SignUpEmailLinkResult => {
     const status = getClerkQueryParam('__clerk_status');
     const createdSessionId = getClerkQueryParam('__clerk_created_session');
     if (status !== 'verified') {
@@ -825,7 +830,7 @@ export function useSignUpModel({
           }
           return returned.type === 'enterprise_sso' ? listEnterpriseConnections() : returned;
         }),
-      completeEmailLink,
+      emailLinkResult,
       finalize: async created => {
         forgetTicket();
         const navigate = navigateAfter(afterSignUpUrl, { keepsTaskInFlow: true });

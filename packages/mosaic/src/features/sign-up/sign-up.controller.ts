@@ -51,8 +51,6 @@ interface ActivityContext {
   leave: () => void;
   redeemTicket: () => Promise<void>;
   completeReturn: () => Promise<void>;
-  completeEmailLink: () => Promise<void>;
-  finish: () => Promise<void>;
   canRedeemTicket: () => boolean;
   startEnterpriseSso: () => Promise<void>;
   listConnections: () => Promise<void>;
@@ -60,6 +58,7 @@ interface ActivityContext {
   wallets: readonly AuthProvider[] | undefined;
   frozenModel: SignUpReadyModel | null;
   activation: Activation | undefined;
+  activationOnArrival: Pick<FinalizeStart, 'frozenModel' | 'activation'> | undefined;
   linkStatus: SignUpEmailLinkStatusScreen | undefined;
   error: ErrorDescription | undefined;
   onFinalized: () => void;
@@ -148,14 +147,39 @@ const returnDone = [
 
 const whileReturning = { ...startFinalizing, ...startEnterpriseSso, ...chooseConnection, ...showLinkStatus };
 
+const activate = activity.fromPromise(context => context.activation?.activate() ?? Promise.resolve(), {
+  onDone: { target: 'finalized', actions: context => context.onFinalized() },
+  onError: [
+    {
+      // A session an email link created that can't be activated shows the failed link, as ui does.
+      target: 'showingLinkStatus',
+      guard: context => Boolean(context.activation?.showsFailedLink),
+      actions: activity.assign<ErrorInvokeEvent>(() => ({
+        frozenModel: null,
+        activation: undefined,
+        linkStatus: { status: 'failed' },
+      })),
+    },
+    {
+      target: 'failed',
+      actions: activity.assign<ErrorInvokeEvent>((_, event) => ({
+        frozenModel: null,
+        activation: undefined,
+        error: toLocalizableError(event.error),
+      })),
+    },
+  ],
+});
+
 const FIRST_STATE = {
   visit: 'idle',
   leave: 'leaving',
   ticket: 'redeemingTicket',
   return: 'completingReturn',
-  emailLink: 'completingEmailLink',
   enterpriseConnections: 'listingConnections',
-  finish: 'finishing',
+  enterpriseSso: 'startingEnterpriseSso',
+  activate: 'activatingOnArrival',
+  linkStatus: 'showingLinkStatus',
 } as const satisfies Record<SignUpArrival['intent'], string>;
 
 const activityMachine = activity.createMachine({
@@ -166,8 +190,6 @@ const activityMachine = activity.createMachine({
     leave: () => {},
     redeemTicket: () => Promise.resolve(),
     completeReturn: () => Promise.resolve(),
-    completeEmailLink: () => Promise.resolve(),
-    finish: () => Promise.resolve(),
     canRedeemTicket: () => false,
     startEnterpriseSso: () => Promise.resolve(),
     listConnections: () => Promise.resolve(),
@@ -175,6 +197,7 @@ const activityMachine = activity.createMachine({
     wallets: undefined,
     frozenModel: null,
     activation: undefined,
+    activationOnArrival: undefined,
     linkStatus: undefined,
     error: undefined,
     onFinalized: () => {},
@@ -199,13 +222,6 @@ const activityMachine = activity.createMachine({
     completingReturn: {
       invoke: activity.fromPromise(context => context.completeReturn(), {
         // A ticket that came back with the return is redeemed once the return is done.
-        onDone: returnDone,
-        onError: arrivalFailed,
-      }),
-      on: whileReturning,
-    },
-    completingEmailLink: {
-      invoke: activity.fromPromise(context => context.completeEmailLink(), {
         onDone: returnDone,
         onError: arrivalFailed,
       }),
@@ -237,41 +253,17 @@ const activityMachine = activity.createMachine({
         CANCEL_WALLETS: { target: 'idle', actions: activity.assign(() => ({ wallets: undefined })) },
       },
     },
-    finishing: {
-      invoke: activity.fromPromise(context => context.finish(), {
-        onDone: { target: 'idle' },
-        onError: arrivalFailed,
-      }),
-      on: { ...finalizeShowing('loading'), ...startCompletingReturn },
+    activatingOnArrival: {
+      // Only ever the first state, so its entry seats what the arrival decided to activate.
+      entry: activity.assign(context => context.activationOnArrival ?? {}),
+      invoke: activate,
     },
     arrivalFailed: {
       exit: clearError,
       on: { ...whileIdle, SUBMIT: 'idle', DISMISS: 'idle' },
     },
     finalizing: {
-      invoke: activity.fromPromise(context => context.activation?.activate() ?? Promise.resolve(), {
-        onDone: { target: 'finalized', actions: context => context.onFinalized() },
-        onError: [
-          {
-            // A session an email link created that can't be activated shows the failed link, as ui does.
-            target: 'showingLinkStatus',
-            guard: context => Boolean(context.activation?.showsFailedLink),
-            actions: activity.assign<ErrorInvokeEvent>(() => ({
-              frozenModel: null,
-              activation: undefined,
-              linkStatus: { status: 'failed' },
-            })),
-          },
-          {
-            target: 'failed',
-            actions: activity.assign<ErrorInvokeEvent>((_, event) => ({
-              frozenModel: null,
-              activation: undefined,
-              error: toLocalizableError(event.error),
-            })),
-          },
-        ],
-      }),
+      invoke: activate,
     },
     showingLinkStatus: {
       on: whileIdle,
@@ -302,14 +294,13 @@ const ACTIVITY: Record<ActivityState, ActivityFacts> = {
   leaving: { finalizeStatus: 'idle' },
   redeemingTicket: { finalizeStatus: 'idle', screen: 'loading' },
   completingReturn: { finalizeStatus: 'idle', screen: 'loading', holdsRoute: true },
-  completingEmailLink: { finalizeStatus: 'idle', screen: 'loading', holdsRoute: true },
   startingEnterpriseSso: { finalizeStatus: 'idle', screen: 'loading' },
   listingConnections: { finalizeStatus: 'idle', screen: 'loading' },
   choosingConnection: { finalizeStatus: 'idle' },
   choosingWallet: { finalizeStatus: 'idle' },
   showingLinkStatus: { finalizeStatus: 'idle' },
-  finishing: { finalizeStatus: 'idle', screen: 'loading' },
   arrivalFailed: { finalizeStatus: 'idle', error: 'arrival' },
+  activatingOnArrival: { finalizeStatus: 'running', screen: 'loading' },
   finalizing: { finalizeStatus: 'running' },
   failed: { finalizeStatus: 'failed', error: 'finalize' },
   finalized: { finalizeStatus: 'succeeded' },
@@ -368,6 +359,11 @@ function routeFacts({ verification, details }: SignUpReadyModel): SignUpRouteFac
 
 type ActivatedResult = Extract<SignUpCreateResult, { type: 'complete' | 'session' | 'signed_in' | 'signed_up' }>;
 
+// The screen an arrival decided on replaces the return route it came in on.
+function arrivalRoute(route: SignUpRoute, arrival: SignUpArrival): SignUpRoute | undefined {
+  return isReturnRoute(route) && 'landsOn' in arrival ? arrival.landsOn : undefined;
+}
+
 function activationFor(result: ActivatedResult, { attempt }: SignUpReadyModel): Activation {
   switch (result.type) {
     case 'complete':
@@ -386,6 +382,7 @@ function activationFor(result: ActivatedResult, { attempt }: SignUpReadyModel): 
   }
 }
 
+// A value shows on the route it appeared on. Leaving that route drops it for good, so coming back does not show it again.
 function useShownOn<Value>(route: SignUpRoute, value: Value | undefined): Value | undefined {
   const [shown, setShown] = useState({ route, source: value, value });
   if (shown.source !== value) {
@@ -432,12 +429,21 @@ export function useSignUpController(
       ...ticketFacts(liveModel),
       ...sessionFacts,
       hasReturnError: liveModel.attempt.hasReturnError,
+      emailLinkResult: liveModel.attempt.emailLinkResult,
     }),
   );
   const [activitySnapshot, sendActivity] = useMachine(activityMachine, {
     context: {
       arrivalIntent: arrival.intent,
       leave: liveModel.navigation.goToAfterSignUp,
+      activationOnArrival:
+        arrival.intent === 'activate'
+          ? {
+              frozenModel: liveModel,
+              // An arrival has no screen of its own to freeze, so the loading screen stays up.
+              activation: { ...activationFor(arrival.activation, liveModel), frozenScreen: 'loading' },
+            }
+          : undefined,
       redeemTicket: async () => {
         const { result, emailAddress } = await attempt.redeemTicket().catch((error: unknown) => {
           flushSync(attempt.forgetTicket);
@@ -452,21 +458,12 @@ export function useSignUpController(
           advance(result);
         });
       },
-      finish: async () => {
-        await Promise.resolve();
-        flushSync(() => advance(attempt.step));
-      },
       canRedeemTicket: (): boolean => !model.details.inTicketSignUp && redeemsTicket(ticketFacts(model), override),
       completeReturn: async () => {
         const result = await attempt.completeReturn();
         if (result) {
           flushSync(() => advance(result));
         }
-      },
-      completeEmailLink: async () => {
-        await Promise.resolve();
-        const result = attempt.completeEmailLink();
-        flushSync(() => advance(result));
       },
       startEnterpriseSso: async () => {
         const result = await attempt.startEnterpriseSso();
@@ -505,10 +502,12 @@ export function useSignUpController(
   const { connections, wallets } = activitySnapshot.context;
   const isLoading = activityFacts.screen === 'loading';
   const correctedRoute =
-    activityFacts.holdsRoute && isReturnRoute(route)
+    arrivalRoute(route, arrival) ??
+    (activityFacts.holdsRoute && isReturnRoute(route)
       ? route
-      : correctRoute(route, override, attempt.step, routeFacts(model));
-  const shownEmailLinkStatus = activitySnapshot.context.linkStatus;
+      : correctRoute(route, override, attempt.step, routeFacts(model)));
+  const shownEmailLinkStatus =
+    activitySnapshot.context.linkStatus ?? (arrival.intent === 'linkStatus' ? { status: arrival.status } : undefined);
   const isHidden = isLeaving || override.type === 'done';
   const isHiddenNow = useRef(isHidden);
 

@@ -2,8 +2,9 @@ import type { SignUpNextStep } from '@clerk/shared/internal/clerk-js/nextStep';
 
 import type { AuthSessionOverride, AuthSessionPhase } from '../auth-flow/auth-flow.types';
 import { sessionOverride } from '../auth-flow/auth-flow.utils';
-import type { SignUpRoute, SignUpRouteFacts, SignUpTaskKey } from './sign-up.routes';
-import { correctRoute, isSignedOutOnlyRoute } from './sign-up.routes';
+import type { SignUpCreateResult, SignUpEmailLinkResult, SignUpEmailLinkStatusResult } from './sign-up.model';
+import type { SignUpRoute, SignUpRouteFacts, SignUpScreenRoute, SignUpTaskKey } from './sign-up.routes';
+import { correctRoute, isSignedOutOnlyRoute, landingRoute, routeFor } from './sign-up.routes';
 
 interface SignUpTicketFacts {
   route: SignUpRoute;
@@ -19,16 +20,23 @@ export interface SignUpArrivalFacts extends SignUpTicketFacts {
   isTaskLoaded: boolean;
   /** Another component handled a redirect return on this sign-up, and it failed. */
   hasReturnError: boolean;
+  /** What the email link that opened the page led to. Read only on the route the link opens. */
+  emailLinkResult: () => SignUpEmailLinkResult;
 }
 
+/** A result that needs no screen, so the arrival activates it behind the loading screen. */
+export type SignUpArrivalActivation = Extract<SignUpCreateResult, { type: 'complete' | 'session' }>;
+
 export type SignUpArrivalIntent =
-  | { intent: 'visit' }
+  /** `landsOn` is the screen for the step an email link left the sign-up on. */
+  | { intent: 'visit'; landsOn?: SignUpScreenRoute }
   | { intent: 'leave' }
   | { intent: 'ticket' }
   | { intent: 'return' }
-  | { intent: 'emailLink' }
   | { intent: 'enterpriseConnections' }
-  | { intent: 'finish' };
+  | { intent: 'enterpriseSso'; landsOn: 'enterpriseConnections' }
+  | { intent: 'activate'; activation: SignUpArrivalActivation }
+  | { intent: 'linkStatus'; status: SignUpEmailLinkStatusResult['status'] };
 
 /** Why this mount of sign-up exists. Decided once, from what the first render reads. */
 export type SignUpArrival = SignUpArrivalIntent & {
@@ -47,10 +55,32 @@ export function redeemsTicket(
   return route === 'start' || correctRoute(route, override, step, routeFacts) === 'start';
 }
 
+function emailLinkIntent(result: SignUpEmailLinkResult): SignUpArrivalIntent {
+  switch (result.type) {
+    case 'email_link_status':
+      return { intent: 'linkStatus', status: result.status };
+    case 'session':
+    case 'complete':
+      return { intent: 'activate', activation: result };
+    case 'enterprise_sso':
+      return { intent: 'enterpriseSso', landsOn: 'enterpriseConnections' };
+    case 'start':
+    case 'fields':
+    case 'verify_email':
+    case 'verify_phone':
+    case 'protect':
+    case 'transfer':
+    case 'unknown': {
+      const landsOn = routeFor(result, 'verify');
+      return landsOn ? { intent: 'visit', landsOn: landingRoute(landsOn) } : { intent: 'visit' };
+    }
+  }
+}
+
 function arrivalIntent(facts: SignUpArrivalFacts, override: AuthSessionOverride<SignUpTaskKey>): SignUpArrivalIntent {
   const { route, step } = facts;
   if (route === 'verify') {
-    return { intent: 'emailLink' };
+    return emailLinkIntent(facts.emailLinkResult());
   }
   if (override.type === 'leave') {
     return { intent: 'leave' };
@@ -58,8 +88,11 @@ function arrivalIntent(facts: SignUpArrivalFacts, override: AuthSessionOverride<
   if (route === 'ssoCallback' || (route === 'start' && facts.hasReturnError)) {
     return { intent: 'return' };
   }
-  if (override.type === 'none' && (step.type === 'complete' || step.type === 'transfer')) {
-    return { intent: 'finish' };
+  if (override.type === 'none' && step.type === 'complete') {
+    return { intent: 'activate', activation: step };
+  }
+  if (override.type === 'none' && step.type === 'transfer') {
+    return { intent: 'return' };
   }
   if (override.type === 'none' && correctRoute(route, override, step, facts.routeFacts) === 'enterpriseConnections') {
     return { intent: 'enterpriseConnections' };
