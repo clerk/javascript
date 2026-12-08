@@ -33,15 +33,15 @@ interface SelectSelectAllBodyProps extends SelectSelectAllProps {
 
 function SelectSelectAllBody(bodyProps: SelectSelectAllBodyProps) {
   const { forwardedRef: ref, render, label, disabled: disabledProp, ...otherProps } = bodyProps;
-  const { enabledValues, toggleAll } = useSelectContext();
+  const { enabledValues, toggleAll, toggleAllDisabled } = useSelectContext();
   const { activeIndex, selectedValues } = useSelectHighlightContext();
   const { getItemProps, registerSelectAll } = useSelectItemsContext();
-  const { ref: itemRef, index } = useListItem({ label: label ?? null });
+  const disabled = !!disabledProp || toggleAllDisabled;
+  const { ref: itemRef, index } = useListItem({ label: disabled ? null : (label ?? null) });
 
   const selectedCount = enabledValues.filter(value =>
     selectedValues.some(selected => Object.is(selected, value)),
   ).length;
-  const disabled = !!disabledProp || enabledValues.length === 0;
   const checked = enabledValues.length > 0 && selectedCount === enabledValues.length;
 
   useEffect(() => (disabledProp ? undefined : registerSelectAll()), [disabledProp, registerSelectAll]);

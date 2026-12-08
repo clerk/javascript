@@ -69,7 +69,7 @@ const [value, setValue] = useState('apple');
 
 ### Select all
 
-`Select.SelectAll` is an option that selects every enabled item, or clears them once all are selected. Disabled items keep their state. It renders nothing unless the root is `multiple`. Style its check and dash off `data-checked` and `data-indeterminate`.
+`Select.SelectAll` is an option that selects every enabled item, or clears them once all are selected. Disabled items keep their state. It is disabled while selecting every enabled item would pass `maxSelected`. It renders nothing unless the root is `multiple`. Style its check and dash off `data-checked` and `data-indeterminate`.
 
 ```tsx
 <Select.Root multiple>
@@ -135,19 +135,20 @@ By default, the selected option visually aligns with the trigger. Disable this f
 
 ### `Select.Root`
 
-| Prop                   | Type                       | Default          | Description                                                          |
-| ---------------------- | -------------------------- | ---------------- | -------------------------------------------------------------------- |
-| `multiple`             | `boolean`                  | `false`          | Allow selecting several options                                      |
-| `value`                | `Value \| null \| Value[]` | —                | Controlled selected value; `null` for none, an array when `multiple` |
-| `defaultValue`         | `Value \| null \| Value[]` | —                | Initial selected value (uncontrolled); an array when `multiple`      |
-| `onValueChange`        | `(value) => void`          | —                | Called with the new value when the selection changes                 |
-| `open`                 | `boolean`                  | —                | Controlled open state                                                |
-| `defaultOpen`          | `boolean`                  | `false`          | Initial open state (uncontrolled)                                    |
-| `onOpenChange`         | `(open: boolean) => void`  | —                | Called when open state changes                                       |
-| `items`                | `SelectItem<Value>[]`      | —                | `{ label, value }` pairs for label resolution before options mount   |
-| `alignItemWithTrigger` | `boolean`                  | `true`           | Visually align selected option over the trigger                      |
-| `placement`            | `Placement`                | `"bottom-start"` | Floating UI placement                                                |
-| `sideOffset`           | `number`                   | `4`              | Gap between trigger and popup (px)                                   |
+| Prop                   | Type                       | Default          | Description                                                                                       |
+| ---------------------- | -------------------------- | ---------------- | ------------------------------------------------------------------------------------------------- |
+| `multiple`             | `boolean`                  | `false`          | Allow selecting several options                                                                   |
+| `maxSelected`          | `number`                   | —                | With `multiple`, how many values can be selected. Once reached, the unselected items are disabled |
+| `value`                | `Value \| null \| Value[]` | —                | Controlled selected value; `null` for none, an array when `multiple`                              |
+| `defaultValue`         | `Value \| null \| Value[]` | —                | Initial selected value (uncontrolled); an array when `multiple`                                   |
+| `onValueChange`        | `(value) => void`          | —                | Called with the new value when the selection changes                                              |
+| `open`                 | `boolean`                  | —                | Controlled open state                                                                             |
+| `defaultOpen`          | `boolean`                  | `false`          | Initial open state (uncontrolled)                                                                 |
+| `onOpenChange`         | `(open: boolean) => void`  | —                | Called when open state changes                                                                    |
+| `items`                | `SelectItem<Value>[]`      | —                | `{ label, value }` pairs for label resolution before options mount                                |
+| `alignItemWithTrigger` | `boolean`                  | `true`           | Visually align selected option over the trigger                                                   |
+| `placement`            | `Placement`                | `"bottom-start"` | Floating UI placement                                                                             |
+| `sideOffset`           | `number`                   | `4`              | Gap between trigger and popup (px)                                                                |
 
 ### `Select.Value`
 
@@ -214,7 +215,7 @@ Typeahead is active only while the popup is open. It highlights the matching opt
 - **`label` on `Select.Item`** drives both display in `Select.Value` and typeahead matching. If omitted, `String(value)` is used for both.
 - **Values can be any type.** They are compared with `Object.is`, and `Value` is inferred from `items`, `value`, `defaultValue` or `onValueChange`.
 - **`items` prop** is only for label resolution — it does not control which options render. You still render `Select.Item` children yourself.
-- **Disabled options** can still receive keyboard focus but cannot be selected.
+- **Disabled options** can still receive keyboard focus but cannot be selected. Typeahead skips them.
 - **Popup contents freeze while closing.** The popup outlives `open` by its exit animation, so its children are wrapped in `Freeze` (`../utils`) and hold their last frame: picking an option does not move `data-selected` to the new row under the animation. The popup element itself keeps updating, so `data-closed` / `data-ending-style` still land.
 
 ## ARIA
