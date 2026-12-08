@@ -2,6 +2,7 @@ import type {
   EnterpriseConnectionTestRunOauthPayloadJSON,
   EnterpriseConnectionTestRunParsedUserInfoJSON,
   EnterpriseConnectionTestRunSamlPayloadJSON,
+  EnterpriseConnectionTestRunStatus,
 } from '@clerk/shared/types';
 
 import type { EnterpriseConnectionTestRunJSON, EnterpriseConnectionTestRunLogJSON } from './JSON';
@@ -95,7 +96,7 @@ export class EnterpriseConnectionTestRun {
     /** The unique identifier for the test run. */
     readonly id: string,
     /** The status of the test run: `'pending'`, `'success'` or `'failed'`. */
-    readonly status: string,
+    readonly status: EnterpriseConnectionTestRunStatus,
     /** The type of enterprise connection the test run was performed against: `'saml'`, or `'oauth'` for an OIDC connection. */
     readonly connectionType: 'saml' | 'oauth',
     /** The user information parsed from the IdP response, or `null` if none was parsed. */

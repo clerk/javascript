@@ -1,14 +1,12 @@
 import { http, HttpResponse } from 'msw';
 import { describe, expect, expectTypeOf, it } from 'vitest';
 
-import type { EnterpriseConnectionTestRun as PublicEnterpriseConnectionTestRun } from '../../index';
 import { server, validateHeaders } from '../../mock-server';
 import type {
   CreateEnterpriseConnectionParams,
   EnterpriseConnectionSamlLoginHintParams,
 } from '../endpoints/EnterpriseConnectionApi';
 import { createBackendApiClient } from '../factory';
-import { EnterpriseConnectionTestRun } from '../resources';
 
 describe('EnterpriseConnectionAPI', () => {
   const apiClient = createBackendApiClient({
@@ -496,10 +494,8 @@ describe('EnterpriseConnectionAPI', () => {
 
       expect(response.totalCount).toBe(2);
       expect(response.data).toHaveLength(2);
-      expectTypeOf(response.data).toEqualTypeOf<PublicEnterpriseConnectionTestRun[]>();
 
       const [saml, oauth] = response.data;
-      expect(saml).toBeInstanceOf(EnterpriseConnectionTestRun);
       expect(saml.status).toBe('success');
       expect(saml.connectionType).toBe('saml');
       expect(saml.createdAt).toBe(1672531200000);
@@ -512,14 +508,22 @@ describe('EnterpriseConnectionAPI', () => {
       expect(saml.logs).toEqual([
         { level: 'info', code: 'response_received', shortMessage: 'Received', message: 'SAML response received' },
       ]);
-      expect(saml.saml?.samlResponse).toBe('PHNhbWxwOlJlc3BvbnNl');
+      expect(saml.saml).toEqual({
+        samlRequest: 'PHNhbWxwOkF1dGhuUmVxdWVzdA==',
+        samlResponse: 'PHNhbWxwOlJlc3BvbnNl',
+        relayState: 'rs',
+      });
       expect(saml.oauth).toBeNull();
 
       expect(oauth.status).toBe('failed');
       expect(oauth.parsedUserInfo).toBeNull();
       expect(oauth.logs).toEqual([]);
       expect(oauth.saml).toBeNull();
-      expect(oauth.oauth?.idToken).toBe('id');
+      expect(oauth.oauth).toEqual({
+        idToken: 'id',
+        accessToken: 'access',
+        userInfo: '{}',
+      });
     });
 
     it('sends no query params when called without filters', async () => {

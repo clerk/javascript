@@ -5,6 +5,7 @@ import type {
   BillingTotalsJSON as SharedBillingTotalsJSON,
   EnterpriseConnectionTestRunJSON as SharedEnterpriseConnectionTestRunJSON,
   EnterpriseConnectionTestRunLogJSON as SharedEnterpriseConnectionTestRunLogJSON,
+  EnterpriseConnectionTestRunStatus,
   LastAuthenticationStrategy,
   SignUpStatus,
   VerificationStatus,
@@ -930,8 +931,9 @@ export interface EnterpriseConnectionTestRunLogJSON extends SharedEnterpriseConn
 
 export interface EnterpriseConnectionTestRunJSON extends Omit<
   SharedEnterpriseConnectionTestRunJSON,
-  'object' | 'logs'
+  'object' | 'logs' | 'status'
 > {
+  status: EnterpriseConnectionTestRunStatus;
   logs?: EnterpriseConnectionTestRunLogJSON[];
 }
 
