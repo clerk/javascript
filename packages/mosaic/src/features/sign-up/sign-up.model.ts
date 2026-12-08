@@ -60,13 +60,12 @@ import { passwordError } from '../user-profile/user-profile-password-section/use
 import { passwordFieldFeedback } from '../user-profile/user-profile-password-section/user-profile-password-feedback';
 import type { SignUpReturnRoute, signUpRoutes, SignUpTaskKey } from './sign-up.routes';
 import type { SignUpFieldName, SignUpFields, SignUpLegalConsent } from './sign-up.types';
-import type { SignUpArrival } from './sign-up.utils';
 import {
   continueCanSatisfy,
   continueFields,
   missesEitherIdentifier,
   signUpFieldOrder,
-  stepOnArrival,
+  stepAfterReturn,
 } from './sign-up.utils';
 
 export interface SignUpDetailsValues {
@@ -448,8 +447,7 @@ export function useSignUpModel({
   const providerIds = oauthProviders.map(provider => provider.id);
   const showForm = showFormFields(userSettings);
 
-  const next = (resource: SignUpFutureResource, arrival: SignUpArrival = 'action'): SignUpNextStep => {
-    const step = stepOnArrival(getSignUpNextStep(resource), resource.missingFields, arrival);
+  const shownStep = (step: SignUpNextStep, resource: SignUpFutureResource): SignUpNextStep => {
     if (step.type === 'fields' && !continueCanSatisfy(resource, providerIds)) {
       return { type: 'unknown' };
     }
@@ -458,6 +456,11 @@ export function useSignUpModel({
     }
     return step;
   };
+
+  const next = (resource: SignUpFutureResource) => shownStep(getSignUpNextStep(resource), resource);
+
+  const nextAfterReturn = (resource: SignUpFutureResource) =>
+    shownStep(stepAfterReturn(getSignUpNextStep(resource), resource.missingFields), resource);
 
   const sessionPhase = (): AuthSessionPhase<SignUpTaskKey> => {
     if (session === null) {
@@ -772,7 +775,7 @@ export function useSignUpModel({
       listEnterpriseConnections,
       completeReturn: () =>
         completeReturnOnce(clerk, async () => {
-          const returned = next(signUp, 'return');
+          const returned = nextAfterReturn(signUp);
           if (returned.type === 'protect') {
             return returned;
           }
