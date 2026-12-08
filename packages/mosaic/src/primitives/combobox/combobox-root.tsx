@@ -34,8 +34,6 @@ import {
   type ComboboxItemsContextValue,
 } from './combobox-context';
 
-const NO_DISABLED_INDICES: number[] = [];
-
 interface ComboboxItemsProps<Item> {
   /** Every item. `Collection` renders the ones that match the search and `Empty` shows when none do. */
   items: readonly Item[];
@@ -184,6 +182,7 @@ function ComboboxInner<Item>(props: ComboboxProps<Item>) {
   }, [items, itemToStringLabel, filterQuery]);
 
   const elementsRef = useRef<Array<HTMLElement | null>>([]);
+  const isUnmountedIndex = useCallback((index: number) => elementsRef.current[index] == null, []);
   const labelsRef = useRef<Array<string | null>>([]);
   const arrowRef = useRef<SVGSVGElement | null>(null);
   const popupRef = useRef<HTMLDivElement | null>(null);
@@ -281,7 +280,7 @@ function ComboboxInner<Item>(props: ComboboxProps<Item>) {
     virtual: true,
     loop: true,
     scrollItemIntoView: true,
-    disabledIndices: NO_DISABLED_INDICES,
+    disabledIndices: isUnmountedIndex,
   });
 
   const click = useClick(floatingContext, { enabled: Boolean(props.openOnInputClick) && !props.inline, toggle: false });
