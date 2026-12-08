@@ -4,7 +4,7 @@ import type { ReactElement, ReactNode } from 'react';
 import { useEffect, useState } from 'react';
 
 import type { TaskResetPasswordReadyModel } from './task-reset-password.controller';
-import { useTaskResetPasswordController } from './task-reset-password.controller';
+import { useTaskResetPasswordController, useTaskResetPasswordHold } from './task-reset-password.controller';
 import type { TaskResetPasswordModelOptions } from './task-reset-password.model';
 import { useTaskResetPasswordModel } from './task-reset-password.model';
 import { TaskResetPasswordView } from './task-reset-password.view';
@@ -29,9 +29,8 @@ export interface TaskResetPasswordProps extends TaskResetPasswordModelOptions {
  */
 export function TaskResetPassword({ fallback, ...options }: TaskResetPasswordProps = {}): ReactElement | null {
   const liveModel = useTaskResetPasswordModel(options);
+  const model = useTaskResetPasswordHold(liveModel);
   const [signedInOnLoad, setSignedInOnLoad] = useState<boolean>();
-  const [frozenModel, setFrozenModel] = useState<TaskResetPasswordReadyModel>();
-  const model = liveModel.status === 'loading' ? (frozenModel ?? liveModel) : liveModel;
 
   if (model.status === 'loading') {
     return <>{fallback}</>;
@@ -48,13 +47,7 @@ export function TaskResetPassword({ fallback, ...options }: TaskResetPasswordPro
   return (
     <StartedTaskResetPassword
       key={`${model.userId}:${model.sessionId}`}
-      model={{
-        ...model,
-        resetPassword: value => {
-          setFrozenModel(model);
-          return model.resetPassword(value);
-        },
-      }}
+      model={model}
     />
   );
 }
