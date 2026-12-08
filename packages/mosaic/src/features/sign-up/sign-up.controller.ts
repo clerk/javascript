@@ -458,9 +458,9 @@ export function useSignUpController(
           advance(result);
         });
       },
-      finish: () => {
+      finish: async () => {
+        await Promise.resolve();
         flushSync(() => advance(attempt.step));
-        return Promise.resolve();
       },
       canRedeemTicket: (): boolean => !model.details.inTicketSignUp && redeemsTicket(model, route, override),
       completeReturn: async () => {
@@ -469,10 +469,10 @@ export function useSignUpController(
           flushSync(() => advance(result));
         }
       },
-      completeEmailLink: () => {
+      completeEmailLink: async () => {
+        await Promise.resolve();
         const result = attempt.completeEmailLink();
         flushSync(() => advance(result));
-        return Promise.resolve();
       },
       startEnterpriseSso: async () => {
         const result = await attempt.startEnterpriseSso();

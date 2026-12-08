@@ -484,6 +484,19 @@ describe('SignUp', () => {
       expect(new URL(window.location.href).searchParams.get('redirect_url')).toBe('/after');
     });
 
+    it('opens the link without a React error in the console', async () => {
+      const errors = vi.spyOn(console, 'error');
+      openLink('verified', newSession.id);
+      const { navigate } = await renderSignUp(
+        { environment: byLink(), client: fapiClient([signedInSession, newSession]) },
+        PATH_ROUTING,
+      );
+
+      await waitFor(() => expect(navigate).toHaveBeenCalledWith(expect.stringContaining('/after')));
+      expect(errors.mock.calls.flat().join(' ')).not.toContain('flushSync');
+      errors.mockRestore();
+    });
+
     it('leaves once for a visitor the link signed in, in single-session mode', async () => {
       openLink('verified', newSession.id);
       const sawForm = watchForHeading('Create your account');
