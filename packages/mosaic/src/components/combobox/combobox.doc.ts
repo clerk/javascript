@@ -1,6 +1,11 @@
 import type { ComponentDoc } from '../../docs-schema';
 import type { ComboboxCollectionProps } from '../../primitives/combobox/combobox-collection';
+import type { ComboboxValueProps } from '../../primitives/combobox/combobox-value';
 import type {
+  ComboboxChipLabelProps,
+  ComboboxChipMediaProps,
+  ComboboxChipProps,
+  ComboboxChipsProps,
   ComboboxClearProps,
   ComboboxDetailProps,
   ComboboxEmptyProps,
@@ -19,10 +24,11 @@ import type {
 export default {
   name: 'Combobox',
   description:
-    'A styled single-select input that searches its options as the user types. Wraps the headless `Combobox` primitive; the popup portals and positions itself.',
+    'A styled select input that searches its options as the user types, for one value or, with `multiple`, several shown as chips. Wraps the headless `Combobox` primitive; the popup portals and positions itself.',
   useFor: [
     'picking one option from a long list by typing to search',
     'a country or language picker',
+    'picking several values, shown as removable chips, with `multiple`',
     'a search list inside another popup, with `inline` and `Combobox.List`',
   ],
   keywords: ['combobox', 'select', 'autocomplete', 'typeahead', 'search', 'picker', 'dropdown', 'listbox'],
@@ -39,6 +45,10 @@ export default {
     { do: true, text: "Pass `defaultInputValue` when an initial selection's label differs from its value." },
     {
       do: true,
+      text: 'With `multiple`, give `Combobox.Chips` an `aria-label` and pass a localized `removeLabel` to each `Combobox.Chip`.',
+    },
+    {
+      do: true,
       text: 'Give `Combobox.Input` and `Combobox.Trigger` a localized accessible name, and `Combobox.Clear` a localized `aria-label`.',
     },
   ],
@@ -52,11 +62,19 @@ export default {
           doc: 'Every item. `Collection` renders those that match the search.',
         },
         itemToStringLabel: { type: '(item: Item) => string', doc: 'The label an item is searched by.' },
-        value: { type: 'string | null', doc: 'The selected value, when controlled.' },
-        defaultValue: { type: 'string | null', doc: 'The selected value on mount.', default: 'null' },
+        multiple: {
+          type: 'boolean',
+          doc: 'Selects several values. Choosing an item toggles it and keeps the popup open. Values become `string[]`.',
+        },
+        value: { type: 'string | null', doc: 'The selected value, when controlled. An array with `multiple`.' },
+        defaultValue: {
+          type: 'string | null',
+          doc: 'The selected value on mount. An array with `multiple`.',
+          default: 'null',
+        },
         onValueChange: {
           type: '(value: string | null) => void',
-          doc: 'Called with the new value, or `null` when cleared.',
+          doc: 'Called with the new value, or `null` when cleared. Called with an array with `multiple`.',
         },
         inputValue: { type: 'string', doc: 'The search text, when controlled.' },
         defaultInputValue: { type: 'string', doc: 'The search text on mount.', default: "''" },
@@ -89,6 +107,39 @@ export default {
           doc: 'Renders one item. Annotate the parameter with the item type.',
         },
       },
+    },
+    'Combobox.Value': {
+      description:
+        'Renders no element. Calls its children with the selected values, to render a `Combobox.Chip` per value.',
+      props: {
+        children: { type: '(value: string[]) => ReactNode', doc: 'Renders the selection.' },
+      },
+    },
+    'Combobox.Chips': {
+      description:
+        'The input group for `multiple`: holds the chips, then the input, and wraps as chips are added. A `toolbar` while it holds chips; its `aria-label` is read only then.',
+      slot: 'cl-combobox-chips',
+    },
+    'Combobox.Chip': {
+      description:
+        'One selected value with a remove button, out of the tab order. Arrow keys move between chips and the input; Backspace or Delete removes it. Shows its value, or its text children, as the label.',
+      slot: 'cl-combobox-chip',
+      props: {
+        value: { type: 'string', doc: 'The selected value this chip shows.' },
+        removeLabel: {
+          type: 'string',
+          doc: "The remove button's action word, read before the chip's label: `Remove Clerk`.",
+          default: "'Remove'",
+        },
+      },
+    },
+    'Combobox.ChipMedia': {
+      description: 'A small leading slot for an icon or `xs` avatar, as a `span`. Hidden from assistive tech.',
+      slot: 'cl-combobox-chip-media',
+    },
+    'Combobox.ChipLabel': {
+      description: "The chip's text, as a `span`. Truncates to one line and names the remove button.",
+      slot: 'cl-combobox-chip-label',
     },
     'Combobox.InputGroup': {
       description:
@@ -181,6 +232,42 @@ export default {
   },
   examples: [
     {
+      title: 'Several values as chips',
+      code: `
+<Combobox.Root multiple items={orgs} itemToStringLabel={org => org.name}>
+  <Combobox.Chips aria-label={m.selectedOrganizations}>
+    <Combobox.Value>
+      {(values: string[]) =>
+        orgs
+          .filter(org => values.includes(org.id))
+          .map(org => (
+            <Combobox.Chip key={org.id} value={org.id} removeLabel={m.remove}>
+              <Combobox.ChipMedia>
+                <Avatar.Root size='fit'>
+                  <Avatar.Image src={org.imageUrl} alt='' />
+                </Avatar.Root>
+              </Combobox.ChipMedia>
+              <Combobox.ChipLabel>{org.name}</Combobox.ChipLabel>
+            </Combobox.Chip>
+          ))
+      }
+    </Combobox.Value>
+    <Combobox.Input aria-label={m.organizations} />
+  </Combobox.Chips>
+  <Combobox.Popup>
+    <Combobox.Collection>
+      {(org: Org) => (
+        <Combobox.Item key={org.id} value={org.id} label={org.name}>
+          <Combobox.Label>{org.name}</Combobox.Label>
+          <Combobox.ItemIndicator />
+        </Combobox.Item>
+      )}
+    </Combobox.Collection>
+  </Combobox.Popup>
+</Combobox.Root>
+`,
+    },
+    {
       title: 'A searchable picker',
       code: `
 <Combobox.Root items={countries} itemToStringLabel={country => country.name}>
@@ -207,6 +294,11 @@ export default {
 } satisfies ComponentDoc<{
   'Combobox.Root': ComboboxRootProps;
   'Combobox.Collection': ComboboxCollectionProps<unknown>;
+  'Combobox.Value': ComboboxValueProps;
+  'Combobox.Chips': ComboboxChipsProps;
+  'Combobox.Chip': ComboboxChipProps;
+  'Combobox.ChipMedia': ComboboxChipMediaProps;
+  'Combobox.ChipLabel': ComboboxChipLabelProps;
   'Combobox.InputGroup': ComboboxInputGroupProps;
   'Combobox.Input': ComboboxInputProps;
   'Combobox.Trigger': ComboboxTriggerProps;
