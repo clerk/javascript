@@ -300,22 +300,30 @@ const activityMachine = activity.createMachine({
 type ActivityState =
   typeof activityMachine extends StateMachine<ActivityContext, ActivityEvent, infer State> ? State : never;
 
-const FINALIZE_STATUS = {
-  idle: 'idle',
-  redeemingTicket: 'idle',
-  completingReturn: 'idle',
-  completingEmailLink: 'idle',
-  startingEnterpriseSso: 'idle',
-  listingConnections: 'idle',
-  choosingConnection: 'idle',
-  choosingWallet: 'idle',
-  showingLinkStatus: 'idle',
-  finishing: 'idle',
-  arrivalFailed: 'idle',
-  finalizing: 'running',
-  failed: 'failed',
-  finalized: 'succeeded',
-} as const satisfies Record<ActivityState, AuthFinalizeStatus>;
+interface ActivityFacts {
+  finalizeStatus: AuthFinalizeStatus;
+  screen?: 'loading';
+  /** The guard leaves a return route alone while this runs on it. */
+  holdsRoute?: true;
+  error?: 'arrival' | 'finalize';
+}
+
+const ACTIVITY: Record<ActivityState, ActivityFacts> = {
+  idle: { finalizeStatus: 'idle' },
+  redeemingTicket: { finalizeStatus: 'idle', screen: 'loading' },
+  completingReturn: { finalizeStatus: 'idle', screen: 'loading', holdsRoute: true },
+  completingEmailLink: { finalizeStatus: 'idle', screen: 'loading', holdsRoute: true },
+  startingEnterpriseSso: { finalizeStatus: 'idle', screen: 'loading' },
+  listingConnections: { finalizeStatus: 'idle', screen: 'loading' },
+  choosingConnection: { finalizeStatus: 'idle' },
+  choosingWallet: { finalizeStatus: 'idle' },
+  showingLinkStatus: { finalizeStatus: 'idle' },
+  finishing: { finalizeStatus: 'idle', screen: 'loading' },
+  arrivalFailed: { finalizeStatus: 'idle', error: 'arrival' },
+  finalizing: { finalizeStatus: 'running' },
+  failed: { finalizeStatus: 'failed', error: 'finalize' },
+  finalized: { finalizeStatus: 'succeeded' },
+};
 
 interface SignUpScreenFacts {
   isLoading: boolean;
@@ -361,9 +369,8 @@ function screenFor(
   return hasAlternativePhone ? 'alternativePhone' : 'start';
 }
 
-function routeFacts({ verification, details }: SignUpReadyModel, isCompletingReturn = false): SignUpRouteFacts {
+function routeFacts({ verification, details }: SignUpReadyModel): SignUpRouteFacts {
   return {
-    isCompletingReturn,
     hasEmailLink: Boolean(verification.emailLink?.target),
     canChooseWallet: details.web3Providers.some(provider => provider.walletPicker),
   };
@@ -502,13 +509,14 @@ export function useSignUpController(
   const hasLeft = useRef(false);
   const connectionActions = usePendingAction<string>();
   const expiredProtectReloads = useRef(0);
+  const activityFacts = ACTIVITY[activitySnapshot.value];
   const override = sessionOverride({
     ...facts,
     sessionOnArrival: arrival.session,
     // A page an email link opens shows the link's result whatever session the visitor has.
     arrivedForResult: arrival.intent === 'emailLink',
     isShowingResult: activitySnapshot.value === 'showingLinkStatus',
-    finalizeStatus: FINALIZE_STATUS[activitySnapshot.value],
+    finalizeStatus: activityFacts.finalizeStatus,
   });
   const isHolding = override.type === 'hold';
   const isLeaving = override.type === 'leave';
@@ -523,15 +531,11 @@ export function useSignUpController(
   const model = isHolding ? (activitySnapshot.context.frozenModel ?? liveModel) : liveModel;
   const { attempt, navigation, verification } = model;
   const { connections, wallets } = activitySnapshot.context;
-  const isCompletingReturn =
-    activitySnapshot.value === 'completingReturn' || activitySnapshot.value === 'completingEmailLink';
-  const isLoading =
-    isCompletingReturn ||
-    activitySnapshot.value === 'redeemingTicket' ||
-    activitySnapshot.value === 'startingEnterpriseSso' ||
-    activitySnapshot.value === 'listingConnections' ||
-    activitySnapshot.value === 'finishing';
-  const correctedRoute = correctRoute(route, override, attempt.step, routeFacts(model, isCompletingReturn));
+  const isLoading = activityFacts.screen === 'loading';
+  const correctedRoute =
+    activityFacts.holdsRoute && isReturnRoute(route)
+      ? route
+      : correctRoute(route, override, attempt.step, routeFacts(model));
   const shownEmailLinkStatus = activitySnapshot.context.linkStatus;
   const isHidden = isLeaving || override.type === 'done';
   const isHiddenNow = useRef(isHidden);
@@ -633,8 +637,8 @@ export function useSignUpController(
   };
 
   const activityError = activitySnapshot.context.error ? errorText(activitySnapshot.context.error) : undefined;
-  const finalizeError = activitySnapshot.value === 'failed' ? activityError : undefined;
-  const arrivalError = activitySnapshot.value === 'arrivalFailed' ? activityError : undefined;
+  const finalizeError = activityFacts.error === 'finalize' ? activityError : undefined;
+  const arrivalError = activityFacts.error === 'arrival' ? activityError : undefined;
   const screenError = finalizeError ?? arrivalError ?? actions.error;
   const details = useSignUpDetailsController(model.details, {
     purpose: correctedRoute === 'continue' ? 'continue' : 'start',
@@ -661,6 +665,7 @@ export function useSignUpController(
   useEffect(() => {
     const left = lastRoute.current;
     lastRoute.current = correctedRoute;
+    // eslint-disable-next-line react-you-might-not-need-an-effect/no-event-handler -- The host's Back and Forward change the route outside any handler here.
     if (left === correctedRoute) {
       return;
     }
