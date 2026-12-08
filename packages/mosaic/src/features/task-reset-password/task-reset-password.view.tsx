@@ -37,10 +37,7 @@ export interface TaskResetPasswordViewProps {
 
 export function TaskResetPasswordView(props: TaskResetPasswordViewProps) {
   return (
-    <Card.Root
-      density='relaxed'
-      renderBranding={props.renderBranding}
-    >
+    <Card.Root renderBranding={props.renderBranding}>
       {props.applicationLogo ? <ApplicationLogo {...props.applicationLogo} /> : null}
       <Flow.Root
         value={props.step}
