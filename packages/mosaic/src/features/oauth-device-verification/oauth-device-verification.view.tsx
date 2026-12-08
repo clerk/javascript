@@ -42,6 +42,7 @@ export function OAuthDeviceVerificationView(props: OAuthDeviceVerificationViewPr
       align='center'
       renderBranding={props.renderBranding}
     >
+      {props.applicationLogo && props.step !== 'confirmation' ? <ApplicationLogo {...props.applicationLogo} /> : null}
       <Flow.Root
         value={props.step}
         direction={props.step === 'entry' ? -1 : 1}
@@ -75,13 +76,12 @@ export function OAuthDeviceVerificationView(props: OAuthDeviceVerificationViewPr
   );
 }
 
-function EntryStep({ messages, entry, applicationLogo }: OAuthDeviceVerificationViewProps) {
+function EntryStep({ messages, entry }: OAuthDeviceVerificationViewProps) {
   const m = messages.entry;
   const focusRef = useFlowAutoFocus<HTMLInputElement>();
 
   return (
     <>
-      {applicationLogo ? <ApplicationLogo {...applicationLogo} /> : null}
       <Card.Header>
         <Card.Title>{m.title}</Card.Title>
         <Card.Description>{m.description}</Card.Description>
@@ -226,7 +226,6 @@ function ConfirmationStep({
 
 function OutcomeStep({
   messages,
-  applicationLogo,
   outcome,
   onReset,
 }: OAuthDeviceVerificationViewProps & { outcome: OAuthDeviceVerificationOutcome }) {
@@ -235,7 +234,6 @@ function OutcomeStep({
 
   return (
     <>
-      {applicationLogo ? <ApplicationLogo {...applicationLogo} /> : null}
       <Card.Header>
         <Card.Title
           ref={titleRef}

@@ -297,7 +297,8 @@ describe('OAuthDeviceVerification', () => {
 
       await confirmation();
       expect(await screen.findByRole('img', { name: 'TV App' })).toHaveAttribute('src', `${PIXEL}#tv`);
-      expect(await screen.findByRole('img', { name: 'Acme' })).toHaveAttribute('src', `${PIXEL}#app`);
+      await waitFor(() => expect(screen.getAllByRole('img', { name: 'Acme' })).toHaveLength(1));
+      expect(screen.getByRole('img', { name: 'Acme' })).toHaveAttribute('src', `${PIXEL}#app`);
     });
 
     it('shows the OAuth application initials when it has no logo', async () => {
@@ -426,6 +427,22 @@ describe('OAuthDeviceVerification', () => {
   });
 
   describe('a code that was already used or decided', () => {
+    it('keeps the application logo in place from entry to the outcome', async () => {
+      const { user } = await renderDeviceVerification(
+        signedIn(
+          { status: 'approved' },
+          { environment: fapiEnvironment({ display_config: { logo_image_url: `${PIXEL}#app` } }) },
+        ),
+      );
+
+      await typeCode(user, CODE);
+      const logo = await screen.findByRole('img', { name: 'Acme' });
+      await user.click(continueButton());
+
+      expect(await screen.findByRole('heading', { name: "You've approved this" })).toBeVisible();
+      expect(screen.getByRole('img', { name: 'Acme' })).toBe(logo);
+    });
+
     it.each([
       ['approved', "You've approved this", 'Return to your device to continue.'],
       ['denied', 'This request was denied', 'Start over on your device if you want to try again.'],
