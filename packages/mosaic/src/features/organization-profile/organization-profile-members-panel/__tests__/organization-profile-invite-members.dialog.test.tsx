@@ -52,4 +52,17 @@ describe('OrganizationProfileInviteMembersDialog', () => {
       expect.objectContaining({ emailAddresses: ['preston@clerk.dev'], role: 'org:member' }),
     );
   });
+
+  it('names the group of entered emails', async () => {
+    const user = userEvent.setup();
+    render(
+      <MosaicProvider>
+        <Harness send={vi.fn(() => Promise.resolve())} />
+      </MosaicProvider>,
+    );
+
+    await user.type(screen.getByRole('textbox', { name: 'Email' }), 'preston@clerk.dev,');
+
+    expect(screen.getByRole('toolbar', { name: 'Email addresses' })).toBeInTheDocument();
+  });
 });
