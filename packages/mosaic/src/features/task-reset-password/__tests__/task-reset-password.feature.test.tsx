@@ -1,7 +1,7 @@
 import type { SessionJSON, UserJSON } from '@clerk/shared/types';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { deferred } from '../../../__tests__/async';
 import {
@@ -67,6 +67,27 @@ describe('TaskResetPassword', () => {
 
       await waitFor(() => expect(navigate).toHaveBeenCalledWith('/home'));
       expect(screen.queryByLabelText('New password')).toBeNull();
+    });
+
+    it('tells the developer why it left on a development instance', async () => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      const { navigate } = await renderTask({
+        sessions: [fapiSession({ id: 'sess_1', user: alice })],
+        environment: fapiEnvironment({ display_config: { instance_environment_type: 'development' } }),
+      });
+
+      await waitFor(() => expect(navigate).toHaveBeenCalledWith('/dashboard'));
+      expect(warn).toHaveBeenCalledWith(expect.stringContaining('<TaskResetPassword /> cannot render'));
+    });
+
+    it('leaves without a console message on a production instance', async () => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      serveFapi({ client: fapiClient([fapiSession({ id: 'sess_1', user: alice })]) });
+      // `logger.warnOnce` drops a repeated message, and the message names the destination, so this test leaves for one no other test uses.
+      const { navigate } = await renderWithClerk(<TaskResetPassword redirectUrlComplete='/account' />);
+
+      await waitFor(() => expect(navigate).toHaveBeenCalledWith('/account'));
+      expect(warn).not.toHaveBeenCalledWith(expect.stringContaining('<TaskResetPassword />'));
     });
 
     it('sends a visitor with no session to sign in', async () => {
