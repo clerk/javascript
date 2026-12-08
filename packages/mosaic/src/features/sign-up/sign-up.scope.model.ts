@@ -38,7 +38,6 @@ export interface SignUpModelScope {
   router: MosaicRouter;
   query: SignUpArrivalQuery;
   ticket: string | undefined;
-  dropTicketFromUrl: () => void;
   forgetTicket: () => void;
   unsafeMetadata: SignUpUnsafeMetadata | undefined;
   oidcPrompt: string | undefined;

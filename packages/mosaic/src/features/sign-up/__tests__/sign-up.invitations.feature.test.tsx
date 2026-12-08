@@ -144,24 +144,32 @@ describe('opening an invitation', () => {
     expect(window.location.search).not.toContain('__clerk_ticket');
   });
 
-  it('takes the redeemed ticket out of the URL, so a reload does not redeem it again', async () => {
-    window.history.replaceState(null, '', '/sign-up?__clerk_ticket=tkt_invite');
-    const props = { routing: 'path', path: '/sign-up' } as const;
-    const { fapi, unmount } = await renderSignUp(
-      { signUp: { tickets: { tkt_invite: { emailAddress: EMAIL } } } },
-      props,
-    );
-    await screen.findByRole('heading', { name: 'Fill in missing fields' });
-    await waitFor(() => expect(window.location.pathname).toBe('/sign-up/continue'));
-    expect(window.location.search).not.toContain('__clerk_ticket');
+  it.each([
+    { routing: 'virtual', page: '/app', props: {} },
+    { routing: 'path', page: '/sign-up', props: { routing: 'path', path: '/sign-up' } },
+  ] as const)(
+    'keeps the invitation through a reload on a restricted instance, as legacy does, in $routing routing',
+    async ({ page, props }) => {
+      window.history.replaceState(null, '', `${page}?__clerk_ticket=tkt_invite`);
+      const { unmount } = await renderSignUp(
+        {
+          environment: restrictedEnvironment('restricted'),
+          signUp: { tickets: { tkt_invite: { emailAddress: EMAIL } } },
+        },
+        props,
+      );
+      await screen.findByRole('heading', { name: 'Fill in missing fields' });
 
-    unmount();
-    resetAuthSignals();
-    await renderWithClerk(<SignUp {...props} />);
+      unmount();
+      resetAuthSignals();
+      const sawRestricted = watchForHeading('Access restricted');
+      await renderWithClerk(<SignUp {...props} />);
 
-    expect(await screen.findByRole('heading', { name: 'Fill in missing fields' })).toBeInTheDocument();
-    expect(fapi.signUp.creations.filter(body => body.get('strategy') === 'ticket')).toHaveLength(1);
-  });
+      expect(await screen.findByRole('heading', { name: 'Fill in missing fields' })).toBeInTheDocument();
+      await waitFor(() => expect(sawRestricted()).toBe(false));
+      expect(window.location.search).toContain('__clerk_ticket=tkt_invite');
+    },
+  );
 
   it('redeems a ticket passed as __clerk_invitation_token', async () => {
     openInvitation('__clerk_invitation_token', 'tkt_token');

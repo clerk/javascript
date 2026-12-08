@@ -296,7 +296,6 @@ export function useSignUpModel({
     return task ? { type: 'task', key: task } : { type: 'active' };
   };
 
-  const dropTicketFromUrl = () => removeQueryParams(['__clerk_ticket', '__clerk_invitation_token']);
   const scope: SignUpModelScope = {
     clerk,
     environment,
@@ -306,10 +305,9 @@ export function useSignUpModel({
     router,
     query,
     ticket,
-    dropTicketFromUrl,
     forgetTicket: () => {
       clearTicket();
-      dropTicketFromUrl();
+      removeQueryParams(['__clerk_ticket', '__clerk_invitation_token']);
     },
     unsafeMetadata,
     oidcPrompt,
