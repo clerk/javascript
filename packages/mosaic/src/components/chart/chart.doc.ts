@@ -246,7 +246,7 @@ export default {
       props: {
         cursor: { type: 'boolean', doc: 'Draws the hover band behind the bars.', default: 'true' },
         side: { type: "'left' | 'right'", doc: 'The side tried first.', default: "'right'" },
-        sideOffset: { type: 'number', doc: 'Distance in px from the period center.', default: '16' },
+        sideOffset: { type: 'number', doc: 'Gap in px between the selected bar and the tooltip.', default: '4' },
         collisionPadding: { type: 'number', doc: 'Space in px kept from the boundary edges.', default: '8' },
         collisionBoundary: {
           type: 'React.RefObject<HTMLElement | null>',

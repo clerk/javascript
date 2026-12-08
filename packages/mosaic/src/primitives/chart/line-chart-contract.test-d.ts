@@ -35,7 +35,7 @@ const lineModel = {
   }),
   describe: active => `Users ${active.datum.users}`,
   verticalInstructions: '',
-  anchor: (_, category) => ({ x: category.center, y: 0 }),
+  anchor: (_, category) => ({ left: category.center, right: category.center, y: 0 }),
   surfaceAttributes: () => ({}),
 } satisfies SelectionModel<ChartSelection, ChartActive<Row>>;
 
@@ -64,6 +64,11 @@ describe('other chart types on the shared contract', () => {
 
   test('the chart a shared part holds cannot select', () => {
     expectTypeOf<ChartRootProps['chart']['select']>().parameter(0).toBeNever();
+  });
+
+  test('a tooltip anchor has sides and no center, so a reader of the old center fails to compile', () => {
+    expectTypeOf<NonNullable<ChartInstance['tooltipAnchor']>>().toHaveProperty('left');
+    expectTypeOf<NonNullable<ChartInstance['tooltipAnchor']>>().not.toHaveProperty('x');
   });
 
   test('a line tooltip reads its rows', () => {

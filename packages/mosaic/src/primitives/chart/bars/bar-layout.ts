@@ -168,7 +168,7 @@ export function snapToDevicePixels(value: number, pixelRatio: number) {
  * Centers a bar of at most `maxWidth` in its category band. Snapping keeps the sides of the bars, the
  * projection and its outline on the same whole device pixels, so they paint crisp and line up.
  */
-function fitBarToBand(band: Readonly<{ x: number; width: number }>, maxWidth: number, pixelRatio: number) {
+export function fitBarToBand(band: Readonly<{ x: number; width: number }>, maxWidth: number, pixelRatio: number) {
   const width = Math.min(band.width, maxWidth);
   const x = band.x + (band.width - width) / 2;
   if (width < MIN_SNAPPED_WIDTH) {

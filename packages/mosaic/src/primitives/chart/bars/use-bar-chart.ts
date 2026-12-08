@@ -92,6 +92,8 @@ export function useBarChart<TDatum>(options: UseBarChartOptions<TDatum>): BarCha
     () =>
       barSelectionModel({
         layout,
+        maxWidth: geometry.maxWidth,
+        pixelRatio,
         data,
         series,
         projection:
@@ -104,8 +106,10 @@ export function useBarChart<TDatum>(options: UseBarChartOptions<TDatum>): BarCha
     [
       data,
       formatValue,
+      geometry.maxWidth,
       layout,
       negativeValues,
+      pixelRatio,
       positiveValues,
       projectionIndex,
       projectionLabel,

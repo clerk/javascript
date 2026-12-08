@@ -163,7 +163,8 @@ from `Chart.useBarChart`. `Chart.Bar` and `Chart.ProjectionOutline` throw outsid
 The hook returns the chart object: `rootRef`, `size`, `plot`, `scaleY`, `categories`, `yTicks`,
 `xTicks(options)`, `selected`, `tooltipAnchor`, `announcement`, `keyboardInstructions`, `select`,
 `clear` and `getInteractionProps()`. Each category carries `key`, `datumIndex`, `center`, and its
-band as `x` and `width`. Render from it directly to skip the parts.
+band as `x` and `width`. `tooltipAnchor` is `{ left, right, y }`, the selected bar as painted. Render
+from it directly to skip the parts.
 
 ### `Chart.Root`
 
@@ -196,7 +197,7 @@ items. `Chart.YTick` and `Chart.XTick` take `tick`.
 | ------------------------------ | ------------------------------------------------- | -------------------- | -------------------------------------------------------- |
 | <code>children</code>          | <code>(active: TActive) => ReactNode</code>       | — (required)         | Content for the selected bar; null hides it              |
 | <code>side</code>              | <code>'left' \| 'right'</code>                    | <code>'right'</code> | The side tried first; it flips when that side won't fit  |
-| <code>sideOffset</code>        | <code>number</code>                               | <code>16</code>      | Distance in px from the bar's center                     |
+| <code>sideOffset</code>        | <code>number</code>                               | <code>4</code>       | Gap in px between the selected bar and the tooltip       |
 | <code>collisionPadding</code>  | <code>number</code>                               | <code>8</code>       | Space in px kept from the boundary edges                 |
 | <code>collisionBoundary</code> | <code>RefObject&lt;HTMLElement \| null&gt;</code> | the chart            | Element the tooltip stays inside                         |
 | <code>pinned</code>            | <code>boolean \| 'auto'</code>                    | <code>'auto'</code>  | Pins to the top left of the boundary; `auto` below 416px |

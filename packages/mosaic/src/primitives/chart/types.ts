@@ -21,6 +21,8 @@ export type ChartTick = Readonly<{ value: number; y: number }>;
 /** A point in chart coordinates, relative to the top left of `Chart.Root`. */
 export type ChartPoint = Readonly<{ x: number; y: number }>;
 
+export type ChartTooltipAnchor = Readonly<{ left: number; right: number; y: number }>;
+
 /**
  * One datum's place on the X axis. A bar chart gives each category a band; a point chart gives it a
  * point, so `width` is 0. Shared parts read only these numbers.
@@ -28,7 +30,7 @@ export type ChartPoint = Readonly<{ x: number; y: number }>;
 export type ChartCategory = Readonly<{
   key: string;
   datumIndex: number;
-  /** The pointer snaps to the nearest center. Ticks label it and the tooltip anchors on it. */
+  /** The pointer snaps to the nearest center, and ticks label it. */
   center: number;
   /** Left edge of the extent the category's marks occupy. `Chart.Cursor` covers it. */
   x: number;
@@ -135,8 +137,11 @@ export type ChartInstance<
   xTicks: (options?: XTicksOptions) => XTick[];
   /** The selection in the current data, or null. */
   selected: TActive | null;
-  /** Where a tooltip for `selected` points, in chart coordinates. */
-  tooltipAnchor: ChartPoint | null;
+  /**
+   * The span a tooltip for `selected` sits beside, in chart coordinates: from `left` to `right`, with
+   * its top at `y`. For bars it is the selected bar as painted; a point has `left === right`.
+   */
+  tooltipAnchor: ChartTooltipAnchor | null;
   /** The text of the keyboard selection's status announcement. */
   announcement: string;
   /** The keys the chart answers to, for the visually hidden description. */

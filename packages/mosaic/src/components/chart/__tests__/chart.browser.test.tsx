@@ -124,6 +124,22 @@ function near(actual: Rgba, expected: Rgba) {
   return actual.every((channel, i) => Math.abs(channel - (expected[i] ?? 0)) <= 1);
 }
 
+function paintedBar(category: number) {
+  const element = canvas();
+  const box = element.getBoundingClientRect();
+  const ratio = element.width / box.width;
+  const step = plot().width / rows.length;
+  const row = Math.round((segmentCenter(category, 0).y - box.top) * ratio);
+  const data = element.getContext('2d')?.getImageData(0, row, element.width, 1).data ?? [];
+  const columns = [...Array(element.width).keys()].filter(column => {
+    const x = box.left + column / ratio;
+    return (
+      (data[column * 4 + 3] ?? 0) > 0 && x >= plot().left + step * category && x < plot().left + step * (category + 1)
+    );
+  });
+  return { left: box.left + (columns[0] ?? NaN) / ratio, right: box.left + ((columns.at(-1) ?? NaN) + 1) / ratio };
+}
+
 function hover({ x, y }: { x: number; y: number }) {
   surface().dispatchEvent(
     new PointerEvent('pointermove', { bubbles: true, clientX: x, clientY: y, pointerType: 'mouse' }),
@@ -538,6 +554,56 @@ describe('BarChart.Plot', () => {
     expect(screen.queryByRole('group', { name: 'Growth' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Growth' })).toBeNull();
     expect(document.querySelector('.cl-chart-selection')).toBeNull();
+  });
+});
+
+describe('BarChart.Tooltip position', () => {
+  async function openTooltip(category: number) {
+    hover(segmentCenter(category, 1));
+    await expect.poll(() => document.querySelector<HTMLElement>('.cl-chart-tooltip')?.style.visibility).toBe('');
+    const tooltip = document.querySelector('.cl-chart-tooltip');
+    if (!tooltip) {
+      throw new Error('The tooltip did not open');
+    }
+    return tooltip;
+  }
+
+  async function expectGapBesideBar(category: number, side: 'left' | 'right') {
+    const tooltip = await openTooltip(category);
+    await expect.poll(() => tooltip.getAttribute('data-side')).toBe(side);
+    const bar = paintedBar(category);
+    const gap = () => {
+      const box = tooltip.getBoundingClientRect();
+      return side === 'left' ? bar.left - box.right : box.left - bar.right;
+    };
+    await expect.poll(gap).toBeCloseTo(4, 0);
+  }
+
+  it('sits 4px beside the painted bar on either side', async () => {
+    await renderChart(<GrowthChart />);
+
+    expect(paintedBar(0).right - paintedBar(0).left).toBe(32);
+    await expectGapBesideBar(0, 'right');
+    await expectGapBesideBar(2, 'left');
+  });
+
+  it('sits 4px beside a bar wider than the default cap', async () => {
+    const style = document.createElement('style');
+    style.textContent = '.uncapped .cl-chart-bar { max-width: none !important; }';
+    document.head.append(style);
+    try {
+      await renderChart(
+        <div className='uncapped'>
+          <GrowthChart />
+        </div>,
+      );
+
+      expect(paintedBar(0).right - paintedBar(0).left).toBeGreaterThan(100);
+      await expectGapBesideBar(0, 'right');
+      await expectGapBesideBar(2, 'left');
+    } finally {
+      style.remove();
+    }
   });
 });
 
