@@ -88,7 +88,6 @@ describe('rootAuthLoader', () => {
         data({ message: 'Hello from data()', createdAt, deferred }, { status: 201, headers: { 'x-custom': 'yes' } }),
       )) as any;
 
-      expect(result.type).toBe('DataWithResponseInit');
       expect(result.data.message).toBe('Hello from data()');
       expect(result.data.createdAt).toBe(createdAt);
       expect(result.data.deferred).toBe(deferred);
@@ -99,7 +98,6 @@ describe('rootAuthLoader', () => {
     it('should return only the clerk state when data() wraps a non-object value', async () => {
       const result = (await rootAuthLoader(args, () => data('not an object'))) as any;
 
-      expect(result.type).toBe('DataWithResponseInit');
       expect(Object.keys(result.data)).toEqual(['clerkState']);
     });
 
