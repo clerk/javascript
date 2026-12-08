@@ -9,8 +9,6 @@ import { validate as validateComplexity } from '@clerk/shared/internal/clerk-js/
 import { createLoadZxcvbn } from '@clerk/shared/internal/clerk-js/passwords/loadZxcvbn';
 import { createValidatePasswordStrength } from '@clerk/shared/internal/clerk-js/passwords/strength';
 import { removeClerkQueryParam } from '@clerk/shared/internal/clerk-js/queryParams';
-import { RedirectUrls } from '@clerk/shared/internal/clerk-js/redirectUrls';
-import { buildTaskUrl } from '@clerk/shared/internal/clerk-js/sessionTasks';
 import type { ActiveIdentifier } from '@clerk/shared/internal/clerk-js/signUpFormFields';
 import {
   determineActiveFields,
@@ -27,8 +25,6 @@ import type {
   ClerkAPIError,
   OAuthStrategy,
   PhoneCodeChannel,
-  SessionTask,
-  SetActiveNavigate,
   SignInFutureResource,
   SignInStatus,
   SignUpEnterpriseConnectionResource,
@@ -57,7 +53,8 @@ import { createReturnRuns } from '../auth-flow/return-run';
 import { passwordError } from '../user-profile/user-profile-password-section/user-profile-password-errors';
 import { passwordFieldFeedback } from '../user-profile/user-profile-password-section/user-profile-password-feedback';
 import type { SignUpArrivalQuery } from './sign-up.arrival';
-import type { SignUpReturnRoute, signUpRoutes, SignUpTaskKey } from './sign-up.routes';
+import { signUpNavigation, signUpUrls } from './sign-up.navigation.model';
+import type { signUpRoutes, SignUpTaskKey } from './sign-up.routes';
 import type { SignUpModelScope } from './sign-up.scope.model';
 import { blockedBy, run } from './sign-up.scope.model';
 import type { SignUpFieldName, SignUpFields, SignUpLegalConsent } from './sign-up.types';
@@ -254,7 +251,6 @@ const DETAILS_FIELDS = [...signUpFieldOrder, 'legalAccepted'] as const;
 
 const PREFILL_NAMES = ['emailAddress', 'phoneNumber', 'username', 'firstName', 'lastName'] as const;
 
-const ABSOLUTE_URL = /^https?:\/\//;
 const ENTERPRISE_CONNECTION_REQUIRED = 'enterprise_connection_id_is_required_with_multiple_connections';
 const EMAIL_LINK_STATUSES: Partial<Record<string, SignUpEmailLinkStatusResult['status']>> = {
   expired: 'expired',
@@ -336,16 +332,6 @@ function toViewFields(
   return result;
 }
 
-function emailSupportFor(
-  mode: SignUpInstanceModel['signUpMode'],
-  address: string | undefined,
-): (() => void) | undefined {
-  if (mode !== 'restricted' || !address) {
-    return undefined;
-  }
-  return () => window.location.assign(`mailto:${address}`);
-}
-
 // A sign-up that remounts during a return joins it instead of sending the transfer or activating the session again.
 const returnRuns = createReturnRuns<SignUpCreateResult | undefined>(result => result?.type === 'signed_in');
 
@@ -380,14 +366,6 @@ export function useSignUpModel({
   const errorText = useErrorText();
   const initialValues: SignUpInitialValues = { ...initialValuesProp, ...query.initialValues };
   const redirectParams = router.getSearchParams();
-  const returnUrl = redirectParams.get('redirect_url') ?? undefined;
-  const afterSignUpUrl = clerk.buildAfterSignUpUrl({ params: redirectParams });
-  const afterSignInUrl = clerk.buildAfterSignInUrl({ params: redirectParams });
-  const signInUrl = () => clerk.buildSignInUrl(returnUrl ? { redirectUrl: returnUrl } : undefined);
-  const taskInFlow = (task: SessionTask | undefined): SignUpTaskKey | undefined =>
-    task?.key === 'choose-organization' && !clerk.__internal_getOption('taskUrls')?.[task.key] ? task.key : undefined;
-  const taskUrl = (task: SessionTask) =>
-    clerk.__internal_getOption('taskUrls')?.[task.key] ?? buildTaskUrl(task, { base: signInUrl() });
   const passwordSettings = environment?.userSettings.passwordSettings;
   const moduleManager = clerk.__internal_moduleManager;
   const validatePassword = useMemo(
@@ -411,6 +389,10 @@ export function useSignUpModel({
     return { status: 'loading' };
   }
 
+  const urls = signUpUrls(clerk, router, redirectParams, routeUrl);
+  const { afterSignUp: afterSignUpUrl, afterSignIn: afterSignInUrl, navigateAfter, taskInFlow } = urls;
+  const signInUrl = urls.signIn;
+  const callbackUrl = urls.callback;
   const { userSettings, displayConfig } = environment;
   const { attributes } = userSettings;
   const { mode } = userSettings.signUp;
@@ -530,21 +512,6 @@ export function useSignUpModel({
     }
   };
 
-  const callbackUrl = (route: SignUpReturnRoute): string => {
-    const returnParams = new RedirectUrls(
-      {
-        signInForceRedirectUrl: clerk.__internal_getOption('signInForceRedirectUrl'),
-        signInFallbackRedirectUrl: clerk.__internal_getOption('signInFallbackRedirectUrl'),
-        signUpForceRedirectUrl: clerk.__internal_getOption('signUpForceRedirectUrl'),
-        signUpFallbackRedirectUrl: clerk.__internal_getOption('signUpFallbackRedirectUrl'),
-        allowedRedirectOrigins: clerk.__internal_getOption('allowedRedirectOrigins'),
-      },
-      {},
-      redirectParams,
-    ).toSearchParams();
-    return routeUrl(route, undefined, { query: returnParams });
-  };
-
   const emailLinkResult = (): SignUpEmailLinkResult => {
     const { status, createdSessionId } = query.emailLink;
     if (status !== 'verified') {
@@ -578,25 +545,6 @@ export function useSignUpModel({
     : undefined;
   const startLegalConsent = showForm ? legalConsent : undefined;
   const continueLegalConsent = signUp.missingFields.includes('legal_accepted') ? legalConsent : undefined;
-
-  const navigateAfter =
-    (destination: string, { keepsTaskInFlow }: { keepsTaskInFlow: boolean }): SetActiveNavigate =>
-    async ({ session: created, decorateUrl }) => {
-      const task = created.currentTask;
-      if (keepsTaskInFlow && taskInFlow(task)) {
-        return;
-      }
-      if (task) {
-        await router.navigate(taskUrl(task));
-        return;
-      }
-      const decorated = decorateUrl(destination);
-      if (decorated !== destination && ABSOLUTE_URL.test(decorated)) {
-        router.windowNavigate(decorated);
-        return;
-      }
-      await router.navigate(destination);
-    };
 
   const completedSignIn = async (
     resource: SignInFutureResource,
@@ -701,16 +649,7 @@ export function useSignUpModel({
     unsafeMetadata,
     next,
     nextAfterReturn,
-    urls: {
-      afterSignUp: afterSignUpUrl,
-      afterSignIn: afterSignInUrl,
-      returnUrl,
-      signIn: signInUrl,
-      callback: callbackUrl,
-      task: taskUrl,
-      taskInFlow,
-      navigateAfter,
-    },
+    urls,
   };
 
   return {
@@ -826,21 +765,7 @@ export function useSignUpModel({
       applicationLogo: applicationLogo(displayConfig),
       renderBranding: displayConfig.branded,
     },
-    navigation: {
-      goToSignIn: () => void router.navigate(signInUrl()),
-      goToAfterSignUp: () => {
-        const task = session?.currentTask;
-        void router.navigate(task ? taskUrl(task) : afterSignUpUrl);
-      },
-      joinWaitlist:
-        mode === 'waitlist'
-          ? () =>
-              void router.navigate(
-                clerk.buildWaitlistUrl(returnUrl ? { initialValues: { redirect_url: returnUrl } } : undefined),
-              )
-          : undefined,
-      emailSupport: emailSupportFor(mode, supportEmail),
-    },
+    navigation: signUpNavigation(scope, supportEmail),
     details: {
       initialIdentifier:
         getInitialActiveIdentifier(attributes, isProgressiveSignUp, {
