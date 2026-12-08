@@ -8,7 +8,6 @@ import { getSignUpNextStep } from '@clerk/shared/internal/clerk-js/nextStep';
 import { validate as validateComplexity } from '@clerk/shared/internal/clerk-js/passwords/complexity';
 import { createLoadZxcvbn } from '@clerk/shared/internal/clerk-js/passwords/loadZxcvbn';
 import { createValidatePasswordStrength } from '@clerk/shared/internal/clerk-js/passwords/strength';
-import { runProtectCheck } from '@clerk/shared/internal/clerk-js/protectCheckRunner';
 import { removeClerkQueryParam } from '@clerk/shared/internal/clerk-js/queryParams';
 import { RedirectUrls } from '@clerk/shared/internal/clerk-js/redirectUrls';
 import type { ActiveIdentifier } from '@clerk/shared/internal/clerk-js/signUpFormFields';
@@ -68,6 +67,7 @@ import {
   stepAfterReturn,
 } from './sign-up.utils';
 import { signUpEmailLink } from './sign-up-email-link/sign-up-email-link.model';
+import { signUpProtect } from './sign-up-protect/sign-up-protect.model';
 import { signUpCodeVerification } from './sign-up-verify/sign-up-verify.model';
 
 export interface SignUpDetailsValues {
@@ -930,42 +930,7 @@ export function useSignUpModel({
         return next(signUp);
       },
     },
-    protect: {
-      challengeId: signUp.protectCheck?.token,
-      resolve: async ({ container, setWidgetVisible, expiredReloads }) => {
-        const challenge = signUp.protectCheck;
-        if (challenge) {
-          const outcome = await runProtectCheck<SignUpCreateResult>(
-            {
-              getProtectCheck: () => signUp.protectCheck,
-              getResource: () => next(signUp),
-              reload: () => clerk.client?.signUp.reload() ?? Promise.resolve(),
-              submitProtectCheck: async params => {
-                const result = await signUp.submitProtectCheck(params);
-                const blocked = blockedBy(result.error);
-                if (blocked) {
-                  return { type: 'blocked', details: blocked };
-                }
-                await run(() => Promise.resolve(result));
-                return next(signUp);
-              },
-            },
-            challenge,
-            {
-              container,
-              expiredReloads,
-              setWidgetVisible,
-              loadTimeoutMs:
-                clerk.__internal_protectChallengeLoadTimeoutMs ?? environment.protectConfig?.challenge_load_timeout_ms,
-            },
-          );
-          if (outcome.status === 'resolved') {
-            return outcome.resource;
-          }
-        }
-        return next(signUp);
-      },
-    },
+    protect: signUpProtect(scope),
     verification: {
       ...signUpCodeVerification(scope, step),
       emailLink: verifiesEmailByLink ? signUpEmailLink(scope) : undefined,
