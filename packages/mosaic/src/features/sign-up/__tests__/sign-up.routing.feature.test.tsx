@@ -199,6 +199,19 @@ describe('prefilling the form from the URL', () => {
     expect(emailField()).toHaveValue(OTHER_EMAIL);
     expect(screen.getByRole('textbox', { name: 'Username' })).toHaveValue('alice');
   });
+
+  it('sends a value the page opened with for a field it does not show, after the host drops the query', async () => {
+    visitWithQuery('/sign-up?first_name=Alice');
+    const { fapi, user } = await renderSignUp({}, { routing: 'path', path: '/sign-up' });
+    await screen.findByRole('heading', { name: 'Create your account' });
+
+    act(() => window.history.replaceState(null, '', '/sign-up'));
+    await submitStart(user);
+    await codeSent();
+
+    expect(screen.queryByRole('textbox', { name: 'First name' })).toBeNull();
+    expect(fapi.signUp.creations[0].get('first_name')).toBe('Alice');
+  });
 });
 
 describe('opening sign-up on a sign-up that is already complete', () => {
