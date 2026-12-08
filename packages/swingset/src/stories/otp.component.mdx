@@ -21,6 +21,7 @@ Type `123456` (or `12345678` at length 8) to pass.
     { name: 'onValueChange', type: '(value: string) => void', default: '—' },
     { name: 'onComplete', type: '(value: string) => void', default: '—' },
     { name: 'pattern', type: "'numeric' | 'alpha' | 'alphanumeric'", default: "'numeric'" },
+    { name: 'uppercase', type: 'boolean', default: 'false' },
     { name: 'groupSize', type: 'number', default: '—' },
     { name: 'mask', type: 'boolean', default: 'false' },
     { name: 'name', type: 'string', default: '—' },
@@ -109,7 +110,7 @@ While a code is checked, the field is disabled but stays focusable. If the check
 
 ### Device code
 
-Eight letters in two groups of four, with smaller slots.
+Eight letters in two groups of four, with smaller slots. `uppercase` shows them in capitals however they are typed or pasted.
 
 <Story
   name='DeviceCode'

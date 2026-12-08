@@ -170,6 +170,7 @@ export function DeviceCode() {
         length={8}
         groupSize={4}
         pattern='alpha'
+        uppercase
         size='sm'
       />
     </Field.Root>
