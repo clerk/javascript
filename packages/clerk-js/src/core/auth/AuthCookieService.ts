@@ -51,6 +51,7 @@ import { SessionCookiePoller } from './SessionCookiePoller';
  */
 export class AuthCookieService {
   private poller: SessionCookiePoller | null = null;
+  private pendingActivation: { sessionId: string; staleContext: string } | null = null;
   private clientUat: ClientUatCookieHandler;
   private sessionCookie: SessionCookieHandler;
   private activeCookie: ReturnType<typeof createCookieHandler>;
@@ -203,7 +204,12 @@ export class AuthCookieService {
     // Only allow background tabs to update if both session and organization match.
     // A cross-origin iframe never reports focus even while visible, so treat a visible embedded
     // frame as eligible to write; top-level multi-tab ownership still keys on `document.hasFocus()`.
-    if (!document.hasFocus() && !this.inVisibleCrossOriginIframe() && !this.isCurrentContextActive()) {
+    if (
+      !document.hasFocus() &&
+      !this.inVisibleCrossOriginIframe() &&
+      !this.isCurrentContextActive() &&
+      !this.isPendingActivation(token)
+    ) {
       return;
     }
 
@@ -321,6 +327,41 @@ export class AuthCookieService {
     } else {
       this.activeCookie.remove();
     }
+  }
+
+  public getStaleActiveContext(): string | undefined {
+    const activeContext = this.activeCookie.get();
+    const signedInSessions = this.clerk.client?.signedInSessions;
+    if (!activeContext || !signedInSessions) {
+      return undefined;
+    }
+
+    const [activeSessionId] = activeContext.split(':');
+    if (!activeSessionId || signedInSessions.some(session => session.id === activeSessionId)) {
+      return undefined;
+    }
+
+    return activeContext;
+  }
+
+  public setPendingActivation(activation: { sessionId: string; staleContext: string }) {
+    this.pendingActivation = activation;
+  }
+
+  public clearPendingActivation(activation: { sessionId: string; staleContext: string }) {
+    if (this.pendingActivation === activation) {
+      this.pendingActivation = null;
+    }
+  }
+
+  private isPendingActivation(token: string | null) {
+    if (!token || !this.pendingActivation) {
+      return false;
+    }
+
+    const { sessionId, staleContext } = this.pendingActivation;
+    const incoming = this.#decodeToken(token);
+    return !!incoming && tokenSid(incoming) === sessionId && this.activeCookie.get() === staleContext;
   }
 
   private inVisibleCrossOriginIframe() {

@@ -124,6 +124,114 @@ describe('AuthCookieService session cookie refresh', () => {
     expect(mocks.sessionCookie.set).not.toHaveBeenCalledWith('jwt-hidden');
   });
 
+  describe('getStaleActiveContext', () => {
+    afterEach(() => {
+      clerkStub.client = {};
+    });
+
+    it('returns an active context whose session is no longer signed in on the client', async () => {
+      mocks.activeContextCookie.get.mockReturnValue('sess_ended:org_ended');
+      clerkStub.client = { signedInSessions: [{ id: 'sess_new' }] };
+      service = await createService();
+
+      expect(service.getStaleActiveContext()).toBe('sess_ended:org_ended');
+    });
+
+    it.each([
+      [
+        'its session is still signed in on the client',
+        'sess_other:org_other',
+        { signedInSessions: [{ id: 'sess_other' }] },
+      ],
+      ['there is no active context', undefined, { signedInSessions: [{ id: 'sess_active' }] }],
+      ['it names no session', ':org_other', { signedInSessions: [{ id: 'sess_active' }] }],
+      ['the client is not loaded', 'sess_ended:', undefined],
+    ])('returns nothing when %s', async (_, activeContext, client) => {
+      mocks.activeContextCookie.get.mockReturnValue(activeContext);
+      clerkStub.client = client;
+      service = await createService();
+
+      expect(service.getStaleActiveContext()).toBeUndefined();
+    });
+  });
+
+  describe('pending activation', () => {
+    const jwtFor = (sid: string) => {
+      const now = Math.floor(Date.now() / 1000);
+      const b64 = (o: object) => btoa(JSON.stringify(o)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, '');
+      return `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64({ sid, iat: now, exp: now + 60 })}.test-signature`;
+    };
+    const newSessionJwt = jwtFor('sess_new');
+    const activation = { sessionId: 'sess_new', staleContext: 'sess_ended:' };
+
+    beforeEach(() => {
+      mocks.activeContextCookie.get.mockReturnValue('sess_ended:');
+    });
+
+    it('lets an unfocused tab write the token of the session it is activating while the stale context is unchanged', async () => {
+      service = await createService();
+      setFocus(false);
+      service.setPendingActivation(activation);
+
+      emitTokenUpdate(newSessionJwt);
+
+      expect(mocks.sessionCookie.set).toHaveBeenCalledWith(newSessionJwt);
+    });
+
+    it('does not write the token of any other session', async () => {
+      service = await createService();
+      setFocus(false);
+      service.setPendingActivation(activation);
+
+      emitTokenUpdate(jwtFor('sess_unrelated'));
+
+      expect(mocks.sessionCookie.set).not.toHaveBeenCalled();
+    });
+
+    it('does not write once the active context has changed', async () => {
+      service = await createService();
+      setFocus(false);
+      service.setPendingActivation(activation);
+      mocks.activeContextCookie.get.mockReturnValue('sess_other:');
+
+      emitTokenUpdate(newSessionJwt);
+
+      expect(mocks.sessionCookie.set).not.toHaveBeenCalled();
+    });
+
+    it('does not remove the session cookie when there is no token', async () => {
+      service = await createService();
+      setFocus(false);
+      service.setPendingActivation(activation);
+
+      eventBus.emit(events.TokenUpdate, { token: null });
+
+      expect(mocks.sessionCookie.remove).not.toHaveBeenCalled();
+    });
+
+    it('does not write after the activation has been cleared', async () => {
+      service = await createService();
+      setFocus(false);
+      service.setPendingActivation(activation);
+      service.clearPendingActivation(activation);
+
+      emitTokenUpdate(newSessionJwt);
+
+      expect(mocks.sessionCookie.set).not.toHaveBeenCalled();
+    });
+
+    it('keeps the activation when a different one is cleared', async () => {
+      service = await createService();
+      setFocus(false);
+      service.setPendingActivation(activation);
+      service.clearPendingActivation({ ...activation });
+
+      emitTokenUpdate(newSessionJwt);
+
+      expect(mocks.sessionCookie.set).toHaveBeenCalledWith(newSessionJwt);
+    });
+  });
+
   it('refreshes the session cookie when an unfocused iframe becomes visible (visibilitychange)', async () => {
     mocks.inCrossOriginIframe.mockReturnValue(true);
     service = await createService();

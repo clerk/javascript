@@ -2011,6 +2011,8 @@ export class Clerk implements ClerkInterface {
         );
       }
 
+      const staleActiveContextBeforeReload = this.#authService?.getStaleActiveContext();
+
       if (typeof session === 'string') {
         const sessionId = session;
         const findSession = () =>
@@ -2021,6 +2023,13 @@ export class Clerk implements ClerkInterface {
           session = findSession();
         }
       }
+
+      const staleActiveContext =
+        session &&
+        this.session === null &&
+        staleActiveContextBeforeReload === this.#authService?.getStaleActiveContext()
+          ? staleActiveContextBeforeReload
+          : undefined;
 
       const onBeforeSetActive: SetActiveHook =
         typeof window !== 'undefined' && typeof window.__internal_onBeforeSetActive === 'function'
@@ -2124,6 +2133,12 @@ export class Clerk implements ClerkInterface {
         newSession = this.#getSessionFromClient(newSession?.id, updatedClient);
       }
 
+      const pendingActivation =
+        newSession && staleActiveContext ? { sessionId: newSession.id, staleContext: staleActiveContext } : null;
+      if (pendingActivation) {
+        this.#authService?.setPendingActivation(pendingActivation);
+      }
+
       // getToken syncs __session and __client_uat to cookies using events.TokenUpdate dispatched event.
       try {
         const token = await newSession?.getToken();
@@ -2139,6 +2154,10 @@ export class Clerk implements ClerkInterface {
           );
         } else {
           throw error;
+        }
+      } finally {
+        if (pendingActivation) {
+          this.#authService?.clearPendingActivation(pendingActivation);
         }
       }
 
