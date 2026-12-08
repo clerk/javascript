@@ -31,8 +31,6 @@ const index = (row: Row) => row.period;
 
 type Rgba = readonly [number, number, number, number];
 
-// Slots 1 to 3 of the gray palette on the light surface, slot 1's 40% mix with that surface, and
-// slot 1 in dark mode.
 const SLOT_1: Rgba = [13, 13, 13, 255];
 const SLOT_2: Rgba = [56, 56, 56, 255];
 const SLOT_3: Rgba = [99, 99, 99, 255];
@@ -85,7 +83,6 @@ function canvas() {
   return element;
 }
 
-/** The interaction surface: a group, or a button when the chart has `onActivate`. */
 function surface() {
   return screen.queryByRole('button', { name: 'Growth' }) ?? screen.getByRole('group', { name: 'Growth' });
 }
@@ -94,7 +91,6 @@ function plot() {
   return surface().getBoundingClientRect();
 }
 
-/** The middle of a series' segment in a category, in client coordinates. */
 function segmentCenter(category: number, position: number) {
   const box = plot();
   const step = box.width / rows.length;
@@ -111,7 +107,6 @@ function canvasPixel({ x, y }: { x: number; y: number }): Rgba {
   return [data?.[0] ?? -1, data?.[1] ?? -1, data?.[2] ?? -1, data?.[3] ?? -1];
 }
 
-/** The composited pixel on screen, so layers above and below the Canvas count. */
 async function screenPixel({ x, y }: { x: number; y: number }): Promise<Rgba> {
   const target = document.body;
   const base64 = await page.screenshot({ element: target, save: false });
@@ -203,14 +198,12 @@ describe('Chart parts', () => {
     try {
       await renderChart(<GrowthChart />);
 
-      expect(getComputedStyle(document.querySelector('.cl-chart-grid-line') as Element).stroke).toBe('rgb(255, 0, 0)');
-      expect(getComputedStyle(document.querySelector('.cl-chart-y-tick') as Element).fill).toBe('rgb(0, 128, 0)');
+      expect(document.querySelector('.cl-chart-grid-line')).toHaveStyle({ stroke: 'rgb(255, 0, 0)' });
+      expect(document.querySelector('.cl-chart-y-tick')).toHaveStyle({ fill: 'rgb(0, 128, 0)' });
 
       hover(segmentCenter(1, 1));
       await expect.poll(() => document.querySelector('.cl-chart-tooltip')).toBeTruthy();
-      expect(getComputedStyle(document.querySelector('.cl-chart-tooltip') as Element).backgroundColor).toBe(
-        'rgb(0, 0, 255)',
-      );
+      expect(document.querySelector('.cl-chart-tooltip')).toHaveStyle({ backgroundColor: 'rgb(0, 0, 255)' });
     } finally {
       for (const name of Object.keys(tokens)) {
         root.removeProperty(name);
@@ -331,7 +324,6 @@ type Flow = { week: string; retained: number; added: number; lost: number; retur
 
 const flows: Flow[] = [{ week: '2026-01-05', retained: 30, added: 12, lost: -9, returned: -4 }];
 
-// Stack order, bottom first: `lost` sits against the zero line and `returned` below it.
 const flowSeries: ChartSeries<Flow>[] = [
   { key: 'lost', label: 'Lost', color: 4, value: row => row.lost, negative: true },
   { key: 'retained', label: 'Retained', color: 1, value: row => row.retained },
@@ -463,7 +455,6 @@ function CustomTooltipChart() {
   );
 }
 
-/** A chart with only the layers given, so a test can leave an axis or the tooltip out. */
 function LayeredChart({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <div style={{ width: 640 }}>
@@ -479,7 +470,6 @@ function LayeredChart({ children }: Readonly<{ children: React.ReactNode }>) {
   );
 }
 
-/** How far the plot sits from the left and bottom of `cl-chart-plot`: the room the axes take. */
 function plotInset() {
   const root = document.querySelector('.cl-chart-plot')?.getBoundingClientRect();
   const box = plot();
@@ -560,7 +550,6 @@ describe('BarChart.Tooltip keyboard', () => {
 });
 
 describe('BarChart.TooltipContent', () => {
-  // Floats like a tooltip: an absolutely positioned box sizes to its content.
   const Floating = ({ footer }: Readonly<{ footer?: React.ReactNode }>) => (
     <div style={{ position: 'absolute', top: 0, left: 0 }}>
       <BarChart.TooltipContent
