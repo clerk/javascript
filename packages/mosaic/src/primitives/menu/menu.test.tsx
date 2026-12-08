@@ -621,6 +621,69 @@ describe('Menu', () => {
 
       expect(onClick).not.toHaveBeenCalled();
     });
+
+    it('focuses a disabled item with the arrow keys without activating it', async () => {
+      const onClick = vi.fn();
+      const user = userEvent.setup();
+      render(
+        <Menu.Root>
+          <Menu.Trigger>Actions</Menu.Trigger>
+          <Menu.Positioner>
+            <Menu.Popup>
+              <Menu.Item label='Cut'>Cut</Menu.Item>
+              <Menu.Item
+                label='Copy'
+                disabled
+                onClick={onClick}
+              >
+                Copy
+              </Menu.Item>
+              <Menu.Item label='Paste'>Paste</Menu.Item>
+            </Menu.Popup>
+          </Menu.Positioner>
+        </Menu.Root>,
+      );
+
+      await user.click(screen.getByText('Actions'));
+      await new Promise(r => requestAnimationFrame(r));
+      await user.keyboard('{ArrowDown}{ArrowDown}');
+
+      const copy = screen.getByRole('menuitem', { name: 'Copy' });
+      expect(copy).toHaveFocus();
+      expect(copy).toHaveAttribute('data-active', '');
+
+      await user.keyboard('{Enter}');
+
+      expect(onClick).not.toHaveBeenCalled();
+      expect(screen.getByText('Actions')).toHaveAttribute('data-open', '');
+    });
+
+    it('skips a disabled item during typeahead', async () => {
+      const user = userEvent.setup();
+      render(
+        <Menu.Root>
+          <Menu.Trigger>Actions</Menu.Trigger>
+          <Menu.Positioner>
+            <Menu.Popup>
+              <Menu.Item label='Paste'>Paste</Menu.Item>
+              <Menu.Item
+                label='Cut'
+                disabled
+              >
+                Cut
+              </Menu.Item>
+              <Menu.Item label='Copy'>Copy</Menu.Item>
+            </Menu.Popup>
+          </Menu.Positioner>
+        </Menu.Root>,
+      );
+
+      await user.click(screen.getByText('Actions'));
+      await new Promise(r => requestAnimationFrame(r));
+      await user.keyboard('c');
+
+      expect(screen.getByRole('menuitem', { name: 'Copy' })).toHaveFocus();
+    });
   });
 
   describe('keyboard navigation', () => {

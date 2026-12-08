@@ -23,7 +23,7 @@ import {
   useRole,
   useTypeahead,
 } from '@floating-ui/react';
-import { type ReactNode, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { type ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 
 import { useDirection } from '../direction-provider';
@@ -80,6 +80,7 @@ function MenuInner(props: MenuProps) {
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
 
   const elementsRef = useRef<Array<HTMLElement | null>>([]);
+  const isUnmountedIndex = useCallback((index: number) => elementsRef.current[index] == null, []);
   const labelsRef = useRef<Array<string | null>>([]);
   const arrowRef = useRef<SVGSVGElement | null>(null);
   const pressPointerTypeRef = useRef<string | null>(null);
@@ -185,6 +186,7 @@ function MenuInner(props: MenuProps) {
     nested: isNested,
     rtl: direction === 'rtl',
     onNavigate: setActiveIndex,
+    disabledIndices: isUnmountedIndex,
   });
   const typeahead = useTypeahead(floatingContext, {
     listRef: labelsRef,
