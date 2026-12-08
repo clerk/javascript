@@ -9,6 +9,7 @@ import { Menu } from '../../components/menu';
 import { scrollAreaViewport } from '../../components/scroll-area';
 import { Spinner } from '../../components/spinner';
 import { Switcher } from '../../components/switcher';
+import type { SwitcherSurface } from '../../components/switcher/switcher.context';
 import { SwitcherSurfaceProvider } from '../../components/switcher/switcher.context';
 import { BadgedAvatar, RowAvatar } from '../../components/switcher/switcher-avatar';
 import { SwitcherHeader } from '../../components/switcher/switcher-header';
@@ -930,6 +931,7 @@ export interface SwitcherRootProps
   extends SwitcherData, SwitcherCallbacks, SwitcherBusyState, SwitcherBrandingProps, SwitcherMenuProps {
   children: ReactNode;
   mode?: SwitcherMode;
+  surface?: SwitcherSurface;
   open?: boolean;
   defaultOpen?: boolean;
   onOpenChange?: (open: boolean) => void;
@@ -943,7 +945,17 @@ export interface SwitcherRootProps
  * the data through context.
  */
 export function SwitcherRoot(props: SwitcherRootProps): ReactElement {
-  const { children, mode = 'combined', open, defaultOpen, onOpenChange, placement, sideOffset, ...data } = props;
+  const {
+    children,
+    mode = 'combined',
+    surface,
+    open,
+    defaultOpen,
+    onOpenChange,
+    placement,
+    sideOffset,
+    ...data
+  } = props;
   // Resolved here so the sections below never read `mode` again: which affordance lands in which
   // slot is settled once, in one table, rather than re-derived by each part that renders one.
   const layout = resolveSwitcherLayout(mode, data);
@@ -956,7 +968,7 @@ export function SwitcherRoot(props: SwitcherRootProps): ReactElement {
       placement={placement}
       sideOffset={sideOffset}
     >
-      <SwitcherSurfaceProvider value={surfaceForMode(mode)}>
+      <SwitcherSurfaceProvider value={surface ?? surfaceForMode(mode)}>
         <SwitcherContext.Provider value={{ ...data, layout }}>{children}</SwitcherContext.Provider>
       </SwitcherSurfaceProvider>
     </Switcher.Root>
