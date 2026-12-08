@@ -129,7 +129,7 @@ function onlyInRun<T>(run: number, value: T): Promise<T> {
   return run === fapiRun ? Promise.resolve(value) : new Promise(() => undefined);
 }
 
-function dropFapiResponsesFromEarlierTests() {
+function dropFapiTrafficFromEarlierTests() {
   const fetchFromPage = window.fetch.bind(window);
   window.fetch = async (input, init) => {
     const url = new URL(input instanceof Request ? input.url : input, window.location.href);
@@ -137,7 +137,13 @@ function dropFapiResponsesFromEarlierTests() {
       return fetchFromPage(input, init);
     }
     const run = fapiRun;
-    const response = await fetchFromPage(input, init);
+    if (url.host !== fapiHost) {
+      return new Promise(() => undefined);
+    }
+    const response = await fetchFromPage(input, init).catch(async (error: unknown) => {
+      await onlyInRun(run, undefined);
+      throw error;
+    });
     const json = response.json.bind(response);
     const text = response.text.bind(response);
     response.json = () => json().then(body => onlyInRun(run, body));
@@ -147,7 +153,7 @@ function dropFapiResponsesFromEarlierTests() {
 }
 
 export function startWorker() {
-  dropFapiResponsesFromEarlierTests();
+  dropFapiTrafficFromEarlierTests();
   return worker.start({
     quiet: true,
     onUnhandledRequest: request => {

@@ -1,3 +1,4 @@
+import type { SignUpResource } from '@clerk/shared/types';
 import { screen } from '@testing-library/react';
 import { http } from 'msw';
 import { describe, expect, it } from 'vitest';
@@ -90,6 +91,26 @@ describe('fake FAPI isolation between tests', () => {
     });
     answerPreviousSignUp();
     await new Promise(resolve => setTimeout(resolve, 200));
+    await renderWithClerk(<SignUp />);
+    expect(await screen.findByRole('textbox', { name: 'Email address' })).toHaveValue('');
+  });
+
+  let previousSignUp: SignUpResource | undefined;
+
+  it('keeps a sign-up for the next test', async () => {
+    const signUp = fapiSignUp({ id: 'sua_previous', email_address: 'previous@example.com' });
+    serveFapi({ client: { ...fapiClient(), sign_up: signUp } });
+    const { clerk } = await renderWithClerk(<div />);
+    previousSignUp = clerk.client?.signUp;
+    expect(previousSignUp?.emailAddress).toBe('previous@example.com');
+  });
+
+  it('does not let the previous test’s failed sign-up update fill this test’s sign-up form', async () => {
+    serveFapi({
+      environment: fapiEnvironment({ attributes: { email_address: { required: true }, password: { required: true } } }),
+    });
+    const update = previousSignUp?.update({}).catch(() => undefined);
+    await Promise.race([update, new Promise(resolve => setTimeout(resolve, 200))]);
     await renderWithClerk(<SignUp />);
     expect(await screen.findByRole('textbox', { name: 'Email address' })).toHaveValue('');
   });
