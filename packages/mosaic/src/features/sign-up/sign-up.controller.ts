@@ -36,6 +36,14 @@ import type {
 } from './sign-up.types';
 import { useSignUpDetailsController } from './sign-up-details/sign-up-details.controller';
 
+/** What a finished sign-up or sign-in activates, and what stays on screen while it does. */
+interface Activation {
+  activate: () => Promise<void>;
+  frozenScreen?: 'loading';
+  keepsProviderPending?: boolean;
+  showsFailedLink?: boolean;
+}
+
 type SignUpArrivalIntent = 'visit' | 'ticket' | 'return' | 'emailLink' | 'chooseConnection' | 'finish';
 
 interface ActivityContext {
@@ -50,24 +58,13 @@ interface ActivityContext {
   connections: readonly AuthProvider[] | undefined;
   wallets: readonly AuthProvider[] | undefined;
   frozenModel: SignUpReadyModel | null;
-  activate: (() => Promise<void>) | undefined;
-  frozenScreen: 'loading' | undefined;
-  keepsProviderPending: boolean;
-  showsFailedLink: boolean;
+  activation: Activation | undefined;
   linkStatus: SignUpEmailLinkStatusScreen | undefined;
   error: ErrorDescription | undefined;
-  onFinalized: (() => void) | undefined;
+  onFinalized: () => void;
 }
 
-type FinalizeStart = {
-  type: 'FINALIZE';
-  frozenModel: SignUpReadyModel;
-  activate: () => Promise<void>;
-  frozenScreen?: 'loading';
-  keepsProviderPending?: boolean;
-  showsFailedLink?: boolean;
-  onFinalized: () => void;
-};
+type FinalizeStart = { type: 'FINALIZE'; frozenModel: SignUpReadyModel; activation: Activation };
 
 type ChooseConnection = { type: 'CHOOSE_CONNECTION'; connections: readonly AuthProvider[] };
 
@@ -92,14 +89,9 @@ const activity = setup<ActivityContext, ActivityEvent>();
 const finalizeShowing = (frozenScreen: 'loading' | undefined) => ({
   FINALIZE: {
     target: 'finalizing' as const,
-    actions: activity.assign<FinalizeStart>((_, event) => ({
-      frozenModel: event.frozenModel,
-      activate: event.activate,
-      frozenScreen: event.frozenScreen ?? frozenScreen,
-      keepsProviderPending: event.keepsProviderPending ?? false,
-      showsFailedLink: event.showsFailedLink ?? false,
-      onFinalized: event.onFinalized,
-      error: undefined,
+    actions: activity.assign<FinalizeStart>((_, { frozenModel, activation }) => ({
+      frozenModel,
+      activation: { ...activation, frozenScreen: activation.frozenScreen ?? frozenScreen },
     })),
   },
 });
@@ -179,13 +171,10 @@ const activityMachine = activity.createMachine({
     connections: undefined,
     wallets: undefined,
     frozenModel: null,
-    activate: undefined,
-    frozenScreen: undefined,
-    keepsProviderPending: false,
-    showsFailedLink: false,
+    activation: undefined,
     linkStatus: undefined,
     error: undefined,
-    onFinalized: undefined,
+    onFinalized: () => {},
   },
   states: {
     idle: {
@@ -252,17 +241,16 @@ const activityMachine = activity.createMachine({
       on: { ...whileIdle, SUBMIT: 'idle', DISMISS: 'idle' },
     },
     finalizing: {
-      invoke: activity.fromPromise(context => context.activate?.() ?? Promise.resolve(), {
-        onDone: { target: 'finalized', actions: context => context.onFinalized?.() },
+      invoke: activity.fromPromise(context => context.activation?.activate() ?? Promise.resolve(), {
+        onDone: { target: 'finalized', actions: context => context.onFinalized() },
         onError: [
           {
             // A session an email link created that can't be activated shows the failed link, as ui does.
             target: 'showingLinkStatus',
-            guard: context => context.showsFailedLink,
+            guard: context => Boolean(context.activation?.showsFailedLink),
             actions: activity.assign<ErrorInvokeEvent>(() => ({
               frozenModel: null,
-              activate: undefined,
-              frozenScreen: undefined,
+              activation: undefined,
               linkStatus: { status: 'failed' },
             })),
           },
@@ -270,9 +258,7 @@ const activityMachine = activity.createMachine({
             target: 'failed',
             actions: activity.assign<ErrorInvokeEvent>((_, event) => ({
               frozenModel: null,
-              activate: undefined,
-              frozenScreen: undefined,
-              keepsProviderPending: false,
+              activation: undefined,
               error: toLocalizableError(event.error),
             })),
           },
@@ -404,6 +390,26 @@ function arrivalIntentFor(
 }
 
 // A value shows on the route it appeared on. Leaving that route drops it for good, so coming back does not show it again.
+type ActivatedResult = Extract<SignUpCreateResult, { type: 'complete' | 'session' | 'signed_in' | 'signed_up' }>;
+
+function activationFor(result: ActivatedResult, { attempt }: SignUpReadyModel): Activation {
+  switch (result.type) {
+    case 'complete':
+      return { activate: () => attempt.finalize() };
+    case 'signed_in':
+      return {
+        activate: () => attempt.finalizeSignIn(result),
+        // A return has no screen of its own to freeze, so the loading screen stays up.
+        frozenScreen: result.from === 'return' ? 'loading' : undefined,
+        keepsProviderPending: result.from === 'wallet',
+      };
+    case 'signed_up':
+      return { activate: () => attempt.finalize(result.signUp), keepsProviderPending: true };
+    case 'session':
+      return { activate: () => attempt.finalize(result.sessionId), frozenScreen: 'loading', showsFailedLink: true };
+  }
+}
+
 function useShownOn<Value>(route: SignUpRoute, value: Value | undefined): Value | undefined {
   const [shown, setShown] = useState({ route, source: value, value });
   if (shown.source !== value) {
@@ -500,6 +506,7 @@ export function useSignUpController(
         const result = await attempt.listEnterpriseConnections();
         flushSync(() => advance(result));
       },
+      onFinalized: () => details.clear(),
     },
   });
   const landing = landingRoute(route);
@@ -553,78 +560,45 @@ export function useSignUpController(
   };
 
   const advance = (result: SignUpCreateResult) => {
-    if (result.type === 'blocked') {
-      block(result.details);
-      return;
-    }
-    if (result.type === 'email_link_status') {
-      sendActivity({ type: 'SHOW_LINK_STATUS', linkStatus: { status: result.status } });
-      return;
-    }
-    if (result.type === 'complete') {
-      sendActivity({
-        type: 'FINALIZE',
-        frozenModel: model,
-        activate: model.attempt.finalize,
-        onFinalized: details.clear,
-      });
-      return;
-    }
-    if (result.type === 'signed_in') {
-      sendActivity({
-        type: 'FINALIZE',
-        frozenModel: model,
-        activate: () => model.attempt.finalizeSignIn(result),
-        // A return has no screen of its own to freeze, so the loading screen stays up.
-        frozenScreen: result.from === 'return' ? 'loading' : undefined,
-        keepsProviderPending: result.from === 'wallet',
-        onFinalized: details.clear,
-      });
-      return;
-    }
-    if (result.type === 'signed_up') {
-      const { signUp } = result;
-      sendActivity({
-        type: 'FINALIZE',
-        frozenModel: model,
-        activate: () => model.attempt.finalize(signUp),
-        keepsProviderPending: true,
-        onFinalized: details.clear,
-      });
-      return;
-    }
-    if (result.type === 'session') {
-      const { sessionId } = result;
-      sendActivity({
-        type: 'FINALIZE',
-        frozenModel: model,
-        activate: () => model.attempt.finalize(sessionId),
-        frozenScreen: 'loading',
-        showsFailedLink: true,
-        onFinalized: details.clear,
-      });
-      return;
-    }
-    if (result.type === 'transfer') {
-      sendActivity({ type: 'COMPLETE_RETURN' });
-      return;
-    }
-    if (result.type === 'wallets') {
-      sendActivity({ type: 'CHOOSE_WALLET', wallets: result.wallets });
-      goTo('wallets');
-      return;
-    }
-    if (result.type === 'enterprise_connections') {
-      sendActivity({ type: 'CHOOSE_CONNECTION', connections: result.connections });
-      goTo('enterpriseConnections');
-      return;
-    }
-    const nextRoute = routeFor(result, route);
-    if (nextRoute) {
-      go(nextRoute, undefined, { replace: !allowedRoute(route, result) });
-    }
-    if (nextRoute === 'enterpriseConnections') {
-      sendActivity({ type: 'START_ENTERPRISE_SSO' });
+    switch (result.type) {
+      case 'blocked':
+        block(result.details);
+        return;
+      case 'email_link_status':
+        sendActivity({ type: 'SHOW_LINK_STATUS', linkStatus: { status: result.status } });
+        return;
+      case 'complete':
+      case 'signed_in':
+      case 'signed_up':
+      case 'session':
+        sendActivity({ type: 'FINALIZE', frozenModel: model, activation: activationFor(result, model) });
+        return;
+      case 'transfer':
+        sendActivity({ type: 'COMPLETE_RETURN' });
+        return;
+      case 'wallets':
+        sendActivity({ type: 'CHOOSE_WALLET', wallets: result.wallets });
+        goTo('wallets');
+        return;
+      case 'enterprise_connections':
+        sendActivity({ type: 'CHOOSE_CONNECTION', connections: result.connections });
+        goTo('enterpriseConnections');
+        return;
+      case 'start':
+      case 'fields':
+      case 'verify_email':
+      case 'verify_phone':
+      case 'enterprise_sso':
+      case 'protect':
+      case 'unknown': {
+        const nextRoute = routeFor(result, route);
+        if (nextRoute) {
+          go(nextRoute, undefined, { replace: !allowedRoute(route, result) });
+        }
+        if (nextRoute === 'enterpriseConnections') {
+          sendActivity({ type: 'START_ENTERPRISE_SSO' });
+        }
+      }
     }
   };
 
@@ -643,7 +617,7 @@ export function useSignUpController(
   const details = useSignUpDetailsController(model.details, {
     purpose: correctedRoute === 'continue' ? 'continue' : 'start',
     isBusy: actions.isPending || isHolding || isLoading,
-    isHeldByProvider: isHolding && activitySnapshot.context.keepsProviderPending,
+    isHeldByProvider: isHolding && Boolean(activitySnapshot.context.activation?.keepsProviderPending),
     globalErrorMessage: screenError,
     onSubmit: () => {
       actions.reset();
@@ -696,7 +670,7 @@ export function useSignUpController(
     status: 'ready',
     screen: screenFor(correctedRoute, model, {
       isLoading,
-      heldScreen: isHolding ? activitySnapshot.context.frozenScreen : undefined,
+      heldScreen: isHolding ? activitySnapshot.context.activation?.frozenScreen : undefined,
       isBlocked: blockedDetails !== undefined,
       hasConnections: connections !== undefined,
       hasEmailLinkStatus: shownEmailLinkStatus !== undefined,
