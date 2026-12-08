@@ -1,4 +1,6 @@
-import { useOAuthDeviceVerification, useSession } from '@clerk/shared/react';
+import { warnings } from '@clerk/shared/internal/clerk-js/warnings';
+import { logger } from '@clerk/shared/logger';
+import { useClerk, useOAuthDeviceVerification, useSession } from '@clerk/shared/react';
 import type { OAuthDeviceVerificationInfo } from '@clerk/shared/types';
 
 import { applicationLogo } from '../../blocks/application-logo';
@@ -8,6 +10,7 @@ import { USER_ORG_READ_SCOPE } from '../oauth-consent/oauth-consent.utils';
 import type { OAuthDeviceRequest, OAuthDeviceVerificationModel } from './oauth-device-verification.types';
 
 export function useOAuthDeviceVerificationModel(): OAuthDeviceVerificationModel {
+  const clerk = useClerk();
   const { isLoaded, session } = useSession();
   const environment = useMosaicEnvironment();
   const router = useMosaicRouter();
@@ -17,6 +20,9 @@ export function useOAuthDeviceVerificationModel(): OAuthDeviceVerificationModel 
     return { status: 'loading' };
   }
   if (!session) {
+    if (clerk.instanceType === 'development') {
+      logger.warnOnce(warnings.cannotRenderOAuthDeviceVerificationComponentWhenUserDoesNotExist);
+    }
     return { status: 'hidden' };
   }
 
