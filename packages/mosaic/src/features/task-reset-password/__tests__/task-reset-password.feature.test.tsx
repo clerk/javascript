@@ -13,7 +13,14 @@ import {
   serveFapi,
   worker,
 } from '../../../__tests__/feature/fake-fapi';
-import { fapiClient, fapiEmailAddress, fapiEnvironment, fapiSession, fapiUser } from '../../../__tests__/feature/fapi';
+import {
+  fapiClient,
+  fapiEmailAddress,
+  fapiEnvironment,
+  fapiPhoneNumber,
+  fapiSession,
+  fapiUser,
+} from '../../../__tests__/feature/fapi';
 import { renderWithClerk } from '../../../__tests__/feature/render';
 import { TaskResetPassword } from '../task-reset-password';
 
@@ -451,6 +458,39 @@ describe('TaskResetPassword', () => {
 
     it('names a user without an email address by their username', async () => {
       await renderTask({ sessions: [pendingSession(fapiUser({ id: 'user_1', username: 'alice' }))] });
+
+      expect(await screen.findByText('Signed in as alice')).toBeVisible();
+    });
+
+    it('names a user with only a phone number by their phone number', async () => {
+      const { container } = await renderTask({
+        sessions: [
+          pendingSession(
+            fapiUser({
+              id: 'user_1',
+              phone_numbers: [fapiPhoneNumber({ id: 'phone_1', phone_number: '+15555550101' })],
+              primary_phone_number_id: 'phone_1',
+            }),
+          ),
+        ],
+      });
+
+      expect(await screen.findByText('Signed in as +15555550101')).toBeVisible();
+      expect(container.querySelector('input[name="identifier"][autocomplete="username"]')).toHaveValue('+15555550101');
+    });
+
+    it('names a user with a username and an email address by their username, as the MFA setup task does', async () => {
+      await renderTask({
+        sessions: [
+          pendingSession(
+            fapiUser({
+              id: 'user_1',
+              username: 'alice',
+              email_addresses: [fapiEmailAddress({ id: 'email_1', email_address: 'alice@example.com' })],
+            }),
+          ),
+        ],
+      });
 
       expect(await screen.findByText('Signed in as alice')).toBeVisible();
     });

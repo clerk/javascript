@@ -3,6 +3,7 @@ import { validate as validateComplexity } from '@clerk/shared/internal/clerk-js/
 import { createLoadZxcvbn } from '@clerk/shared/internal/clerk-js/passwords/loadZxcvbn';
 import { createValidatePasswordStrength } from '@clerk/shared/internal/clerk-js/passwords/strength';
 import { buildTaskUrl } from '@clerk/shared/internal/clerk-js/sessionTasks';
+import { getIdentifier } from '@clerk/shared/internal/clerk-js/user';
 import { logger } from '@clerk/shared/logger';
 import { useClerk, useSession, useUser } from '@clerk/shared/react';
 import type { DecorateUrl, SessionResource, TaskResetPasswordProps, UserResource } from '@clerk/shared/types';
@@ -100,7 +101,7 @@ export function useTaskResetPasswordModel(options: TaskResetPasswordModelOptions
     },
     renderBranding: environment.displayConfig.branded,
     applicationLogo: applicationLogo(environment.displayConfig),
-    identifier: user.primaryEmailAddress?.emailAddress ?? user.username ?? undefined,
+    identifier: getIdentifier(user),
     validatePassword,
     resetPassword: async value => {
       // Clerk resolves the task once the password changes, so a retry after a failed activation only activates.
