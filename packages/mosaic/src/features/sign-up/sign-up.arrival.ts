@@ -1,10 +1,29 @@
+import { SIGN_UP_INITIAL_VALUE_KEYS } from '@clerk/shared/internal/clerk-js/constants';
+import { getInitialValuesFromQueryParams } from '@clerk/shared/internal/clerk-js/initialValues';
 import type { SignUpNextStep } from '@clerk/shared/internal/clerk-js/nextStep';
+import type { SignUpInitialValues } from '@clerk/shared/types';
 
 import type { AuthSessionOverride, AuthSessionPhase } from '../auth-flow/auth-flow.types';
 import { sessionOverride } from '../auth-flow/auth-flow.utils';
 import type { SignUpCreateResult, SignUpEmailLinkResult, SignUpEmailLinkStatusResult } from './sign-up.model';
 import type { SignUpRoute, SignUpRouteFacts, SignUpScreenRoute, SignUpTaskKey } from './sign-up.routes';
 import { correctRoute, isSignedOutOnlyRoute, landingRoute, routeFor } from './sign-up.routes';
+
+/** What the query sign-up mounted with asks of it. The redirect URLs are not here: a link's fragment can bring them after the mount. */
+export interface SignUpArrivalQuery {
+  ticket: string | undefined;
+  emailLink: { status: string | undefined; createdSessionId: string | undefined };
+  initialValues: SignUpInitialValues;
+}
+
+export function signUpArrivalQuery(query: URLSearchParams): SignUpArrivalQuery {
+  const param = (name: string) => query.get(name) || undefined;
+  return {
+    ticket: param('__clerk_ticket') ?? param('__clerk_invitation_token'),
+    emailLink: { status: param('__clerk_status'), createdSessionId: param('__clerk_created_session') },
+    initialValues: getInitialValuesFromQueryParams(query.toString(), SIGN_UP_INITIAL_VALUE_KEYS),
+  };
+}
 
 interface SignUpTicketFacts {
   route: SignUpRoute;

@@ -3,15 +3,14 @@ import { iconImageUrl } from '@clerk/shared/constants';
 import type { ClerkError } from '@clerk/shared/error';
 import { ClerkRuntimeError, isClerkAPIResponseError } from '@clerk/shared/error';
 import { actionBlockedDetailsFrom } from '@clerk/shared/internal/clerk-js/actionBlocked';
-import { ERROR_CODES, SIGN_UP_INITIAL_VALUE_KEYS } from '@clerk/shared/internal/clerk-js/constants';
-import { getInitialValuesFromQueryParams } from '@clerk/shared/internal/clerk-js/initialValues';
+import { ERROR_CODES } from '@clerk/shared/internal/clerk-js/constants';
 import type { SignUpNextStep } from '@clerk/shared/internal/clerk-js/nextStep';
 import { getSignUpNextStep } from '@clerk/shared/internal/clerk-js/nextStep';
 import { validate as validateComplexity } from '@clerk/shared/internal/clerk-js/passwords/complexity';
 import { createLoadZxcvbn } from '@clerk/shared/internal/clerk-js/passwords/loadZxcvbn';
 import { createValidatePasswordStrength } from '@clerk/shared/internal/clerk-js/passwords/strength';
 import { runProtectCheck } from '@clerk/shared/internal/clerk-js/protectCheckRunner';
-import { getClerkQueryParam, removeClerkQueryParam } from '@clerk/shared/internal/clerk-js/queryParams';
+import { removeClerkQueryParam } from '@clerk/shared/internal/clerk-js/queryParams';
 import { RedirectUrls } from '@clerk/shared/internal/clerk-js/redirectUrls';
 import type { ActiveIdentifier } from '@clerk/shared/internal/clerk-js/signUpFormFields';
 import {
@@ -58,6 +57,7 @@ import { navigateAfter, taskUrlFor } from '../../utils/redirect';
 import type { AuthSessionPhase } from '../auth-flow/auth-flow.types';
 import { passwordError } from '../user-profile/user-profile-password-section/user-profile-password-errors';
 import { passwordFieldFeedback } from '../user-profile/user-profile-password-section/user-profile-password-feedback';
+import type { SignUpArrivalQuery } from './sign-up.arrival';
 import type { SignUpReturnRoute, signUpRoutes, SignUpTaskKey } from './sign-up.routes';
 import type { SignUpFieldName, SignUpFields, SignUpLegalConsent } from './sign-up.types';
 import {
@@ -86,6 +86,7 @@ export type SignUpPrefill = Required<
 
 export interface SignUpModelOptions {
   initialValues?: SignUpInitialValues;
+  query: SignUpArrivalQuery;
   unsafeMetadata?: SignUpUnsafeMetadata;
   showOptionalFields?: boolean;
   ticket: string | undefined;
@@ -347,13 +348,6 @@ function blockedBy(error: ClerkError | ClerkAPIError | null): AuthActionBlockedD
   return { title, description, linkUrl, linkText, traceId };
 }
 
-export function ticketFromUrl(): string | undefined {
-  if (typeof window === 'undefined') {
-    return undefined;
-  }
-  return getClerkQueryParam('__clerk_ticket') || getClerkQueryParam('__clerk_invitation_token') || undefined;
-}
-
 function isNotFound(cause: unknown): boolean {
   return isClerkAPIResponseError(cause) && cause.errors[0]?.code === ERROR_CODES.FORM_IDENTIFIER_NOT_FOUND;
 }
@@ -388,6 +382,7 @@ function completeReturnOnce(
 
 export function useSignUpModel({
   initialValues: initialValuesProp,
+  query,
   unsafeMetadata,
   showOptionalFields = false,
   ticket,
@@ -406,14 +401,11 @@ export function useSignUpModel({
   const genericError = useMessages('errors').generic;
   const locale = useLocale();
   const errorText = useErrorText();
-  const query = router.getSearchParams();
-  const initialValues: SignUpInitialValues = {
-    ...initialValuesProp,
-    ...getInitialValuesFromQueryParams(query.toString(), SIGN_UP_INITIAL_VALUE_KEYS),
-  };
-  const returnUrl = query.get('redirect_url') ?? undefined;
-  const afterSignUpUrl = clerk.buildAfterSignUpUrl({ params: query });
-  const afterSignInUrl = clerk.buildAfterSignInUrl({ params: query });
+  const initialValues: SignUpInitialValues = { ...initialValuesProp, ...query.initialValues };
+  const redirectParams = router.getSearchParams();
+  const returnUrl = redirectParams.get('redirect_url') ?? undefined;
+  const afterSignUpUrl = clerk.buildAfterSignUpUrl({ params: redirectParams });
+  const afterSignInUrl = clerk.buildAfterSignInUrl({ params: redirectParams });
   const signInUrl = () => clerk.buildSignInUrl(returnUrl ? { redirectUrl: returnUrl } : undefined);
   const taskInFlow = (task: SessionTask | undefined): SignUpTaskKey | undefined =>
     task?.key === 'choose-organization' && !clerk.__internal_getOption('taskUrls')?.[task.key] ? task.key : undefined;
@@ -606,7 +598,7 @@ export function useSignUpModel({
   };
 
   const callbackUrl = (route: SignUpReturnRoute): string => {
-    const redirectParams = new RedirectUrls(
+    const returnParams = new RedirectUrls(
       {
         signInForceRedirectUrl: clerk.__internal_getOption('signInForceRedirectUrl'),
         signInFallbackRedirectUrl: clerk.__internal_getOption('signInFallbackRedirectUrl'),
@@ -615,14 +607,13 @@ export function useSignUpModel({
         allowedRedirectOrigins: clerk.__internal_getOption('allowedRedirectOrigins'),
       },
       {},
-      query,
+      redirectParams,
     ).toSearchParams();
-    return routeUrl(route, undefined, { query: redirectParams });
+    return routeUrl(route, undefined, { query: returnParams });
   };
 
   const emailLinkResult = (): SignUpEmailLinkResult => {
-    const status = getClerkQueryParam('__clerk_status');
-    const createdSessionId = getClerkQueryParam('__clerk_created_session');
+    const { status, createdSessionId } = query.emailLink;
     if (status !== 'verified') {
       return { type: 'email_link_status', status: EMAIL_LINK_STATUSES[status ?? ''] ?? 'failed' };
     }
