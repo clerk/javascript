@@ -51,15 +51,17 @@ function errorCode(error: unknown): string | undefined {
   return isLocalizableError(description) ? description.code : undefined;
 }
 
-function logFailure(step: OAuthDeviceVerificationStep, error: unknown) {
-  if (step === 'error') {
+function logFailure(step: OAuthDeviceVerificationStep, code: string | undefined, error: unknown) {
+  // toLocalizableError already logged a failure that has no Clerk code.
+  if (step === 'error' && code !== undefined) {
     console.error('[Clerk] OAuth device verification failed', error);
   }
 }
 
 const decisionError = ({ event }: { event: { error: unknown } }) => {
-  const target = decisionErrorStep(errorCode(event.error));
-  logFailure(target, event.error);
+  const code = errorCode(event.error);
+  const target = decisionErrorStep(code);
+  logFailure(target, code, event.error);
   return { target };
 };
 
@@ -119,8 +121,9 @@ const oauthDeviceVerificationMachine = createMachine({
           };
         },
         onError: ({ event }) => {
-          const target = lookupErrorStep(errorCode(event.error));
-          logFailure(target, event.error);
+          const code = errorCode(event.error);
+          const target = lookupErrorStep(code);
+          logFailure(target, code, event.error);
           return target === 'entry' ? { target, context: { codeError: 'unknown' } } : { target };
         },
       }),

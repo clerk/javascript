@@ -424,6 +424,21 @@ describe('OAuthDeviceVerification', () => {
       expect(await screen.findByRole('heading', { name: 'Verify a device' })).toBeVisible();
       expect(enteredCode()).toBe('');
     });
+
+    it('logs an error Clerk has no screen for once', async () => {
+      const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+      arriveWithCode();
+      const { user } = await renderDeviceVerification();
+
+      await confirmation();
+      const held = holdRequests('post', DECISION_PATH);
+      await user.click(screen.getByRole('button', { name: 'Approve' }));
+      await waitFor(() => expect(held.requests).toHaveLength(1));
+      held.fail('internal_clerk_error');
+
+      expect(await screen.findByRole('heading', { name: 'We could not verify this code' })).toBeVisible();
+      expect(log).toHaveBeenCalledOnce();
+    });
   });
 
   describe('a code that was already used or decided', () => {
