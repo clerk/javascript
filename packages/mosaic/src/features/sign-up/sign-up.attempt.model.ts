@@ -202,7 +202,7 @@ export function signUpAttempt(scope: SignUpModelScope, step: SignUpNextStep): Si
     emailLinkResult,
     finalize: async created => {
       forgetTicket();
-      const navigate = urls.navigateAfter(urls.afterSignUp, { keepsTaskInFlow: true });
+      const navigate = urls.navigateAfter('afterSignUp', { keepsTaskInFlow: true });
       if (typeof created === 'string') {
         await clerk.setActive({ session: created, navigate });
         return;
@@ -213,8 +213,8 @@ export function signUpAttempt(scope: SignUpModelScope, step: SignUpNextStep): Si
     finalizeSignIn: async ({ from, session: signedIn }) => {
       const navigate =
         from === 'return'
-          ? urls.navigateAfter(urls.afterSignIn, { keepsTaskInFlow: true })
-          : urls.navigateAfter(urls.afterSignUp, { keepsTaskInFlow: false });
+          ? urls.navigateAfter('afterSignIn', { keepsTaskInFlow: true })
+          : urls.navigateAfter('afterSignUp', { keepsTaskInFlow: false });
       if (typeof signedIn === 'string') {
         await clerk.setActive({ session: signedIn, navigate });
         return;

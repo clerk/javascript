@@ -1,6 +1,13 @@
 import { RedirectUrls } from '@clerk/shared/internal/clerk-js/redirectUrls';
+import { getTaskEndpoint } from '@clerk/shared/internal/clerk-js/sessionTasks';
 import { buildSignUpUrls } from '@clerk/shared/internal/clerk-js/signUpUrls';
-import type { DisplayConfigResource, LoadedClerk, SignUpProps as ClerkSignUpProps } from '@clerk/shared/types';
+import { buildURL } from '@clerk/shared/internal/clerk-js/url';
+import type {
+  DisplayConfigResource,
+  LoadedClerk,
+  SessionTask,
+  SignUpProps as ClerkSignUpProps,
+} from '@clerk/shared/types';
 
 export type SignUpRedirectProps = Pick<
   ClerkSignUpProps,
@@ -18,14 +25,14 @@ function withoutClerkParams(query: URLSearchParams): URLSearchParams {
   return new URLSearchParams([...query].filter(([key]) => !key.startsWith(CLERK_PARAM_PREFIX)));
 }
 
-export interface SignUpRedirects {
-  afterSignUpUrl: string;
-  afterSignInUrl: string;
-  signInUrl: string;
-  taskSignInUrl: string;
-  waitlistUrl: string;
+export type SignUpLanding = 'afterSignUp' | 'afterSignIn';
+
+export interface SignUpRedirects extends Record<SignUpLanding, string> {
+  signIn: string;
+  waitlist: string;
   /** The redirect query an OAuth or email-link return carries back to sign-up. */
   returnParams: URLSearchParams;
+  task: (task: SessionTask, landing: SignUpLanding) => string;
 }
 
 /**
@@ -78,12 +85,26 @@ export function signUpRedirects(
   const links = urlsFor(query);
   const plainLinks = urlsFor(withoutClerkParams(query));
 
+  const landings: Record<SignUpLanding, string> = {
+    afterSignUp: clerk.buildUrlWithAuth(redirectUrls.getAfterSignUpUrl()),
+    afterSignIn: clerk.buildUrlWithAuth(redirectUrls.getAfterSignInUrl()),
+  };
+  const signIn = clerk.buildUrlWithAuth(links.signInUrl);
+
   return {
-    afterSignUpUrl: clerk.buildUrlWithAuth(redirectUrls.getAfterSignUpUrl()),
-    afterSignInUrl: clerk.buildUrlWithAuth(redirectUrls.getAfterSignInUrl()),
-    signInUrl: clerk.buildUrlWithAuth(links.signInUrl),
-    taskSignInUrl: clerk.buildUrlWithAuth(plainLinks.signInUrl),
-    waitlistUrl: clerk.buildUrlWithAuth(plainLinks.waitlistUrl),
+    ...landings,
+    signIn,
+    waitlist: clerk.buildUrlWithAuth(plainLinks.waitlistUrl),
     returnParams: redirectUrls.toSearchParams(),
+    task: (task, landing) =>
+      clerk.__internal_getOption('taskUrls')?.[task.key] ??
+      buildURL(
+        {
+          base: clerk.buildUrlWithAuth(plainLinks.signInUrl),
+          hashPath: getTaskEndpoint(task),
+          hashSearchParams: { sign_in_force_redirect_url: landings[landing] },
+        },
+        { stringify: true },
+      ),
   };
 }

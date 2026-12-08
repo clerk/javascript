@@ -1,5 +1,3 @@
-import { getTaskEndpoint } from '@clerk/shared/internal/clerk-js/sessionTasks';
-import { buildURL } from '@clerk/shared/internal/clerk-js/url';
 import type { DisplayConfigResource, LoadedClerk, SessionTask } from '@clerk/shared/types';
 
 import type { MosaicRouter } from '../../hooks/use-mosaic-router';
@@ -27,38 +25,19 @@ export function signUpUrls({
   displayConfig,
   redirectProps,
 }: SignUpUrlSources): SignUpUrls {
-  const { afterSignUpUrl, afterSignInUrl, signInUrl, taskSignInUrl, waitlistUrl, returnParams } = signUpRedirects(
-    clerk,
-    redirectProps,
-    redirectParams,
-    displayConfig,
-  );
+  const { returnParams, ...redirects } = signUpRedirects(clerk, redirectProps, redirectParams, displayConfig);
   const taskInFlow = (task: SessionTask | undefined): SignUpTaskKey | undefined =>
     task?.key === 'choose-organization' && !clerk.__internal_getOption('taskUrls')?.[task.key] ? task.key : undefined;
-  const taskUrl = (task: SessionTask, destination: string) =>
-    clerk.__internal_getOption('taskUrls')?.[task.key] ??
-    buildURL(
-      {
-        base: taskSignInUrl,
-        hashPath: getTaskEndpoint(task),
-        hashSearchParams: { sign_in_force_redirect_url: destination },
-      },
-      { stringify: true },
-    );
 
   const callback = (route: SignUpReturnRoute): string => routeUrl(route, undefined, { query: returnParams });
 
   return {
-    afterSignUp: afterSignUpUrl,
-    afterSignIn: afterSignInUrl,
-    signIn: signInUrl,
-    waitlist: waitlistUrl,
+    ...redirects,
     callback,
-    task: taskUrl,
     taskInFlow,
-    navigateAfter: (destination, { keepsTaskInFlow }) =>
-      navigateAfter(router, destination, {
-        taskUrl: task => taskUrl(task, destination),
+    navigateAfter: (landing, { keepsTaskInFlow }) =>
+      navigateAfter(router, redirects[landing], {
+        taskUrl: task => redirects.task(task, landing),
         keepsTask: task => keepsTaskInFlow && Boolean(taskInFlow(task)),
       }),
   };
@@ -83,7 +62,7 @@ export function signUpNavigation(
     goToSignIn: () => void router.navigate(urls.signIn),
     goToAfterSignUp: () => {
       const task = session?.currentTask;
-      void router.navigate(task ? urls.task(task, urls.afterSignUp) : urls.afterSignUp);
+      void router.navigate(task ? urls.task(task, 'afterSignUp') : urls.afterSignUp);
     },
     joinWaitlist: mode === 'waitlist' ? () => void router.navigate(urls.waitlist) : undefined,
     emailSupport: emailSupportFor(mode, supportEmail),
