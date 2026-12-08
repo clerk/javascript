@@ -1,6 +1,6 @@
 {
   "name": "@clerk/astro",
-  "version": "4.1.15",
+  "version": "4.1.41",
   "description": "Clerk SDK for Astro",
   "keywords": [
     "auth",
@@ -77,8 +77,8 @@
     "types.ts"
   ],
   "scripts": {
-    "build": "tsdown --onSuccess \"pnpm build:dts\" && pnpm copy:components",
-    "build:dts": "tsc --emitDeclarationOnly --declaration",
+    "build": "tsdown && pnpm copy:components",
+    "build:dts": "tsc -p tsconfig.declarations.json",
     "copy:components": "rm -rf ./components && mkdir -p ./components/ && cp  -r ./src/astro-components/* ./components/ && cp ./src/types.ts ./",
     "dev": "tsdown --watch",
     "dev:pub": "pnpm dev -- --env.publish",

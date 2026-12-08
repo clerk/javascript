@@ -1,6 +1,9 @@
 import type { ButtonProps } from '@clerk/mosaic/components/button';
 import { Button, SubmitButton } from '@clerk/mosaic/components/button';
 import { Icon } from '@clerk/mosaic/components/icon';
+import { Checkmark } from '@clerk/mosaic/icons/glyphs/checkmark';
+import { ChevronDown } from '@clerk/mosaic/icons/glyphs/chevron-down';
+import { Plus } from '@clerk/mosaic/icons/glyphs/plus';
 import React from 'react';
 
 import type { StoryMeta } from '@/lib/types';
@@ -151,7 +154,7 @@ export function Shapes(props: Record<string, unknown>) {
         aria-label='Add'
       >
         <Icon
-          name='plus'
+          glyph={Plus}
           size='sm'
         />
       </Button>
@@ -161,7 +164,7 @@ export function Shapes(props: Record<string, unknown>) {
         size='md'
         aria-label='Add'
       >
-        <Icon name='plus' />
+        <Icon glyph={Plus} />
       </Button>
       <Button
         {...knobsAsProps(props)}
@@ -170,7 +173,7 @@ export function Shapes(props: Record<string, unknown>) {
         aria-label='Add'
       >
         <Icon
-          name='plus'
+          glyph={Plus}
           size='sm'
         />
       </Button>
@@ -180,7 +183,7 @@ export function Shapes(props: Record<string, unknown>) {
         size='md'
         aria-label='Add'
       >
-        <Icon name='plus' />
+        <Icon glyph={Plus} />
       </Button>
     </div>
   );
@@ -192,29 +195,17 @@ export function Icons(props: Record<string, unknown>) {
   return (
     <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
       <Button {...knobsAsProps(props)}>
-        <Icon
-          name='checkmark'
-          placement='inline-start'
-        />
+        <Icon glyph={Checkmark} />
         Approve
       </Button>
       <Button {...knobsAsProps(props)}>
         Options
-        <Icon
-          name='chevron-down'
-          placement='inline-end'
-        />
+        <Icon glyph={ChevronDown} />
       </Button>
       <Button {...knobsAsProps(props)}>
-        <Icon
-          name='checkmark'
-          placement='inline-start'
-        />
+        <Icon glyph={Checkmark} />
         Both sides
-        <Icon
-          name='chevron-down'
-          placement='inline-end'
-        />
+        <Icon glyph={ChevronDown} />
       </Button>
     </div>
   );
@@ -235,8 +226,7 @@ export function IconSizes(props: Record<string, unknown>) {
             size={size}
           >
             <Icon
-              name='checkmark'
-              placement='inline-start'
+              glyph={Checkmark}
               size={size === 'xs' ? 'sm' : size}
             />
             Approve
@@ -253,12 +243,40 @@ export function IconSizes(props: Record<string, unknown>) {
           >
             Options
             <Icon
-              name='chevron-down'
-              placement='inline-end'
+              glyph={ChevronDown}
               size={size === 'xs' ? 'sm' : size}
             />
           </Button>
         </div>
+      ))}
+    </div>
+  );
+}
+
+const buttonThemes = [
+  { name: 'Default', style: {} },
+  { name: 'Pill corners', style: { '--cl-radius-md': '999px' } },
+];
+
+export function Theming(props: Record<string, unknown>) {
+  const label = { fontSize: 12, color: '#71717a', alignSelf: 'center' } as const;
+  return (
+    <div style={{ display: 'grid', gap: 12, gridTemplateColumns: 'max-content max-content', alignItems: 'center' }}>
+      {buttonThemes.map(theme => (
+        <React.Fragment key={theme.name}>
+          <span style={label}>{theme.name}</span>
+          <div style={{ ...theme.style, display: 'flex', gap: 8, alignItems: 'center' }}>
+            <Button {...knobsAsProps(props)}>
+              <Icon glyph={Checkmark} />
+              Approve
+            </Button>
+            <Button {...knobsAsProps(props)}>No icon</Button>
+            <Button {...knobsAsProps(props)}>
+              Options
+              <Icon glyph={ChevronDown} />
+            </Button>
+          </div>
+        </React.Fragment>
       ))}
     </div>
   );
@@ -286,10 +304,7 @@ export function Truncation(props: Record<string, unknown>) {
         {...knobsAsProps(props)}
         fullWidth
       >
-        <Icon
-          name='checkmark'
-          placement='inline-start'
-        />
+        <Icon glyph={Checkmark} />
         Save this organization&rsquo;s billing details
       </Button>
     </div>

@@ -1104,7 +1104,16 @@ export const zhTW: LocalizationResource = {
   oauthConsent: {
     action__allow: undefined,
     action__deny: undefined,
+    clientIdentity: {
+      dynamic: undefined,
+      metadataDocument: undefined,
+    },
     offlineAccessNotice: undefined,
+    organizationSelect: {
+      limit: undefined,
+      placeholder: undefined,
+      selectedCount: undefined,
+    },
     redirectNotice: undefined,
     redirectUriModal: {
       subtitle: undefined,
@@ -1569,12 +1578,14 @@ export const zhTW: LocalizationResource = {
     },
   },
   organizationSwitcher: {
+    accountListLabel: '所有帳戶清單',
     action__closeOrganizationSwitcher: '關閉組織切換選單',
     action__createOrganization: '建立組織',
     action__invitationAccept: '加入',
     action__manageOrganization: '管理組織',
     action__openOrganizationSwitcher: '開啟組織切換選單',
     action__suggestionsAccept: '請求加入',
+    membershipListLabel: '所有組織成員資格清單',
     notSelected: '未選取組織',
     personalWorkspace: '個人工作區',
     suggestionsAcceptedLabel: '待核准',
@@ -1631,6 +1642,14 @@ export const zhTW: LocalizationResource = {
       subtitle: '請輸入您的密碼以繼續',
       title: '需要驗證您的身分',
     },
+    passwordCompromised: {
+      subtitle__saveNewPassword: undefined,
+      title: undefined,
+    },
+    passwordPwned: {
+      subtitle__saveNewPassword: undefined,
+      title: undefined,
+    },
     phoneCode: {
       formTitle: '驗證碼',
       resendButton: '沒收到代碼？重新傳送',
@@ -1642,6 +1661,22 @@ export const zhTW: LocalizationResource = {
       resendButton: '沒收到代碼？重新傳送',
       subtitle: '請輸入已寄至您手機的驗證碼以繼續',
       title: '需要驗證您的身分',
+    },
+    resetPassword: {
+      formButtonPrimary: undefined,
+      title: undefined,
+    },
+    resetPasswordAlternativeMethods: {
+      blockButton__resetPassword: undefined,
+      label__alternativeMethods: undefined,
+    },
+    resetPasswordCode: {
+      formTitle: undefined,
+      resendButton: undefined,
+      subtitle__saveNewPassword_email: undefined,
+      subtitle__saveNewPassword_phone: undefined,
+      title__saveNewPassword_email: undefined,
+      title__saveNewPassword_phone: undefined,
     },
     totpMfa: {
       formTitle: '驗證碼',
@@ -2076,6 +2111,7 @@ export const zhTW: LocalizationResource = {
     avatar_file_type_invalid: '不支援的檔案類型。請上傳 JPG、PNG、GIF 或 WEBP 格式的圖片。',
     captcha_invalid: '由於安全驗證失敗，註冊未成功。請重新整理頁面再試一次，或聯絡支援以取得協助。',
     captcha_unavailable: '由於機器人驗證失敗導致註冊未成功。請重新整理頁面再試一次，或聯絡支援以取得協助。',
+    external_account_not_found: undefined,
     form_code_incorrect: undefined,
     form_email_address_blocked: undefined,
     form_identifier_exists__email_address: undefined,
@@ -2136,6 +2172,10 @@ export const zhTW: LocalizationResource = {
       requireUppercase: '一個大寫字母',
       sentencePrefix: '您的密碼必須包含：',
     },
+    password_confirmation_attempt_remaining: '密碼錯誤。您還有 1 次嘗試機會。',
+    password_confirmation_attempts_remaining: '密碼錯誤。您還有 {{remainingAttempts}} 次嘗試機會。',
+    password_confirmation_session_ended:
+      '由於密碼確認嘗試次數已達上限，您的工作階段已結束。您的帳戶已被鎖定。請聯絡支援以解除鎖定。',
     phone_number_exists: '此電話號碼已被使用，請嘗試其他號碼。',
     protect_check_aborted: undefined,
     protect_check_already_resolved: undefined,
@@ -2147,10 +2187,14 @@ export const zhTW: LocalizationResource = {
     protect_check_timed_out: undefined,
     protect_check_unsupported_environment: undefined,
     session_exists: '您已經登錄。',
+    signup_rate_limit_exceeded: undefined,
+    something_went_wrong: undefined,
     sso_bypass_domain_not_served: undefined,
     ticket_expired_code: undefined,
     ticket_invalid_code: undefined,
+    too_many_requests: undefined,
     too_many_unverified_identifications: undefined,
+    verification_failed: undefined,
     web3_missing_identifier: '找不到 Web3 錢包擴充功能。請安裝以繼續。',
     web3_signature_request_rejected: '您已拒絕簽名請求。請再試一次以繼續。',
     web3_solana_signature_generation_failed: '產生簽名時發生錯誤。請再試一次以繼續。',
@@ -2321,6 +2365,9 @@ export const zhTW: LocalizationResource = {
         successMessage: '電子郵件 {{identifier}} 已新增至您的帳戶。',
       },
       emailLink: {
+        clientMismatch: {
+          subtitle: '若要驗證此電子郵件地址，請在您申請連結的裝置與瀏覽器上開啟該連結',
+        },
         formHint: '系統將會傳送一封包含驗證連結的郵件至此電子郵件地址。',
         formSubtitle: '請點擊傳送至 {{identifier}} 的郵件中的驗證連結',
         formTitle: '驗證連結',

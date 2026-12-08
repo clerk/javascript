@@ -1,28 +1,19 @@
-import * as stylex from '@stylexjs/stylex';
-
 import { Icon, IconFrame } from '../../components/icon';
 import { Section } from '../../components/section';
-import type { IconName } from '../../icons/registry';
+import type { IconComponent } from '../../icons/glyph';
 import { styles } from './user-profile-profile-panel.styles';
 
-type UserProfileProviderIconProps = { iconUrl: string; name?: never } | { iconUrl?: never; name: IconName };
-
-export function UserProfileProviderIcon(props: UserProfileProviderIconProps) {
+export function UserProfileProviderIcon({ glyph }: { glyph: IconComponent }) {
   return (
     <Section.Media size='lg'>
-      <IconFrame>
-        {'iconUrl' in props ? (
-          <img
-            alt=''
-            src={props.iconUrl}
-            {...stylex.props(styles.providerIcon)}
-          />
-        ) : (
-          <Icon
-            name={props.name}
-            xstyle={styles.providerIcon}
-          />
-        )}
+      <IconFrame
+        filled
+        bordered={false}
+      >
+        <Icon
+          glyph={glyph}
+          xstyle={styles.providerIcon}
+        />
       </IconFrame>
     </Section.Media>
   );

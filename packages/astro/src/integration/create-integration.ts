@@ -31,7 +31,7 @@ function createIntegration<Params extends HotloadAstroClerkIntegrationParams>() 
       name: '@clerk/astro/integration',
       hooks: {
         'astro:config:setup': ({ config, injectScript, updateConfig, logger, command }) => {
-          if (['server', 'hybrid'].includes(config.output) && !config.adapter) {
+          if (config.output === 'server' && !config.adapter) {
             logger.error('Missing adapter, please update your Astro config to use one.');
           }
 
@@ -49,7 +49,7 @@ function createIntegration<Params extends HotloadAstroClerkIntegrationParams>() 
           // Set params as envs so backend code has access to them
           updateConfig({
             vite: {
-              plugins: [vitePluginAstroConfig(config)],
+              plugins: [vitePluginAstroConfig()],
               define: {
                 /**
                  * Convert the integration params to environment variable in order for it to be readable from the server

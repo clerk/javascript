@@ -1104,7 +1104,16 @@ export const skSK: LocalizationResource = {
   oauthConsent: {
     action__allow: undefined,
     action__deny: undefined,
+    clientIdentity: {
+      dynamic: undefined,
+      metadataDocument: undefined,
+    },
     offlineAccessNotice: undefined,
+    organizationSelect: {
+      limit: undefined,
+      placeholder: undefined,
+      selectedCount: undefined,
+    },
     redirectNotice: undefined,
     redirectUriModal: {
       subtitle: undefined,
@@ -1576,12 +1585,14 @@ export const skSK: LocalizationResource = {
     },
   },
   organizationSwitcher: {
+    accountListLabel: 'Zoznam všetkých účtov',
     action__closeOrganizationSwitcher: undefined,
     action__createOrganization: 'Vytvoriť organizáciu',
     action__invitationAccept: 'Pripojiť sa',
     action__manageOrganization: 'Spravovať organizáciu',
     action__openOrganizationSwitcher: undefined,
     action__suggestionsAccept: 'Požiadať o pripojenie',
+    membershipListLabel: 'Zoznam všetkých členstiev v organizáciách',
     notSelected: 'Nie je vybraná žiadna organizácia',
     personalWorkspace: 'Osobný pracovný priestor',
     suggestionsAcceptedLabel: 'Čaká na schválenie',
@@ -1640,6 +1651,14 @@ export const skSK: LocalizationResource = {
       subtitle: 'Pre pokračovanie vložte svoje aktuálne heslo',
       title: 'Vyžaduje sa overenie',
     },
+    passwordCompromised: {
+      subtitle__saveNewPassword: undefined,
+      title: undefined,
+    },
+    passwordPwned: {
+      subtitle__saveNewPassword: undefined,
+      title: undefined,
+    },
     phoneCode: {
       formTitle: 'Overovací kód',
       resendButton: 'Nedostali ste kód? Znova odoslať',
@@ -1651,6 +1670,22 @@ export const skSK: LocalizationResource = {
       resendButton: 'Nedostali ste kód? Znova odoslať',
       subtitle: 'Pre pokračovanie vložte overovací kód odoslaný na vaše telefónne číslo',
       title: 'Vyžaduje sa overenie',
+    },
+    resetPassword: {
+      formButtonPrimary: undefined,
+      title: undefined,
+    },
+    resetPasswordAlternativeMethods: {
+      blockButton__resetPassword: undefined,
+      label__alternativeMethods: undefined,
+    },
+    resetPasswordCode: {
+      formTitle: undefined,
+      resendButton: undefined,
+      subtitle__saveNewPassword_email: undefined,
+      subtitle__saveNewPassword_phone: undefined,
+      title__saveNewPassword_email: undefined,
+      title__saveNewPassword_phone: undefined,
     },
     totpMfa: {
       formTitle: 'Overovací kód',
@@ -2094,6 +2129,7 @@ export const skSK: LocalizationResource = {
       'Registrácia zlyhala z dôvodu neúspešného overenia zabezpečenia. Obnovte stránku a skúste to znova alebo kontaktujte podporu pre ďalšiu pomoc.',
     captcha_unavailable:
       'Registrácia zlyhala z dôvodu neúspešného overenia proti botom. Obnovte stránku a skúste to znova alebo kontaktujte podporu pre ďalšiu pomoc.',
+    external_account_not_found: undefined,
     form_code_incorrect: undefined,
     form_email_address_blocked:
       'Dočasné e-mailové služby nie sú podporované. Prosím, použite svoju bežnú e-mailovú adresu na vytvorenie účtu.',
@@ -2158,6 +2194,10 @@ export const skSK: LocalizationResource = {
       requireUppercase: 'veľké písmeno',
       sentencePrefix: 'Vaše heslo musí obsahovať',
     },
+    password_confirmation_attempt_remaining: 'Nesprávne heslo. Zostáva vám 1 pokus.',
+    password_confirmation_attempts_remaining: 'Nesprávne heslo. Počet zostávajúcich pokusov: {{remainingAttempts}}.',
+    password_confirmation_session_ended:
+      'Vaša relácia bola ukončená, pretože ste dosiahli limit pokusov o potvrdenie hesla. Váš účet je zamknutý. Ak ho chcete odomknúť, kontaktujte podporu.',
     phone_number_exists: 'Toto telefónne číslo je už obsadené. Skúste prosím iné.',
     protect_check_aborted: undefined,
     protect_check_already_resolved: undefined,
@@ -2169,10 +2209,14 @@ export const skSK: LocalizationResource = {
     protect_check_timed_out: undefined,
     protect_check_unsupported_environment: undefined,
     session_exists: 'Jste už přihlášen.',
+    signup_rate_limit_exceeded: undefined,
+    something_went_wrong: undefined,
     sso_bypass_domain_not_served: undefined,
     ticket_expired_code: undefined,
     ticket_invalid_code: undefined,
+    too_many_requests: undefined,
     too_many_unverified_identifications: undefined,
+    verification_failed: undefined,
     web3_missing_identifier: 'Rozšírenie Web3 Peňaženky nebolo nájdené. Je potrebné ho nainštalovať.',
     web3_signature_request_rejected: 'Odmietli ste žiadosť o podpis. Skúste to znova, aby ste mohli pokračovať.',
     web3_solana_signature_generation_failed:
@@ -2348,6 +2392,10 @@ export const skSK: LocalizationResource = {
         successMessage: 'E-mailová adresa {{identifier}} bola pridaná k vášmu účtu.',
       },
       emailLink: {
+        clientMismatch: {
+          subtitle:
+            'Na overenie tejto e-mailovej adresy otvorte odkaz na zariadení a v prehliadači, z ktorých ste oň požiadali.',
+        },
         formHint: 'Na túto e-mailovú adresu bude odoslaný overovací odkaz.',
         formSubtitle: 'Kliknite na overovací odkaz v e-maile zaslanom na adresu {{identifier}}',
         formTitle: 'Overovací odkaz',

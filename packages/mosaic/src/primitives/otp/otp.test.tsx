@@ -1,8 +1,9 @@
 import { cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { useState } from 'react';
+import { createRef, useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { DirectionProvider } from '../direction-provider';
 import { axe } from '../test-utils/axe';
 import { Otp } from './index';
 
@@ -239,15 +240,15 @@ describe('Otp', () => {
       expect(inputs()[0]).toHaveFocus();
     });
 
-    it('swaps ArrowLeft/ArrowRight under dir="rtl"', async () => {
+    it('swaps ArrowLeft/ArrowRight in RTL', async () => {
       const user = userEvent.setup();
       render(
-        <div dir='rtl'>
+        <DirectionProvider direction='rtl'>
           <Harness
             length={4}
             defaultValue='1234'
           />
-        </div>,
+        </DirectionProvider>,
       );
 
       await user.click(inputs()[1]);
@@ -258,15 +259,15 @@ describe('Otp', () => {
       expect(inputs()[1]).toHaveFocus();
     });
 
-    it('swaps Ctrl/Cmd + arrows under dir="rtl"', async () => {
+    it('swaps Ctrl/Cmd + arrows in RTL', async () => {
       const user = userEvent.setup();
       render(
-        <div dir='rtl'>
+        <DirectionProvider direction='rtl'>
           <Harness
             length={4}
             defaultValue='123'
           />
-        </div>,
+        </DirectionProvider>,
       );
 
       await user.click(inputs()[1]);
@@ -368,6 +369,68 @@ describe('Otp', () => {
 
       await user.keyboard('2');
       expect(onComplete).toHaveBeenCalledExactlyOnceWith('12');
+    });
+
+    it('does not fire when one character of a full code is replaced', async () => {
+      const user = userEvent.setup();
+      const onComplete = vi.fn();
+      render(
+        <Harness
+          length={4}
+          defaultValue='1234'
+          onComplete={onComplete}
+        />,
+      );
+
+      await user.click(inputs()[1]);
+      await user.keyboard('9');
+
+      expect(inputs()[1]).toHaveValue('9');
+      expect(onComplete).not.toHaveBeenCalled();
+    });
+
+    it.each(['5678', '1234'])('fires again when %s is pasted over a full code', async pasted => {
+      const user = userEvent.setup();
+      const onComplete = vi.fn();
+      render(
+        <Harness
+          length={4}
+          defaultValue='1234'
+          onComplete={onComplete}
+        />,
+      );
+
+      await user.click(inputs()[0]);
+      await user.paste(pasted);
+
+      expect(onComplete).toHaveBeenCalledExactlyOnceWith(pasted);
+    });
+
+    it('does not fire when a controlled value is filled from outside', async () => {
+      const user = userEvent.setup();
+      const onComplete = vi.fn();
+      function Controlled() {
+        const [value, setValue] = useState('');
+        return (
+          <>
+            <button onClick={() => setValue('1234')}>Fill</button>
+            <Otp.Root
+              length={4}
+              value={value}
+              onValueChange={setValue}
+              onComplete={onComplete}
+            >
+              <Slots />
+            </Otp.Root>
+          </>
+        );
+      }
+      render(<Controlled />);
+
+      await user.click(screen.getByRole('button', { name: 'Fill' }));
+
+      expect(inputs()[3]).toHaveValue('4');
+      expect(onComplete).not.toHaveBeenCalled();
     });
   });
 
@@ -475,9 +538,8 @@ describe('Otp', () => {
         Otp.useOtp();
         return null;
       }
-      const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
+      vi.spyOn(console, 'error').mockImplementation(() => {});
       expect(() => render(<Orphan />)).toThrow(/within <Otp.Root>/);
-      spy.mockRestore();
     });
   });
 
@@ -517,7 +579,7 @@ describe('Otp', () => {
     });
   });
 
-  describe('form integration', () => {
+  describe('form validation', () => {
     it('marks every slot required so a partial code fails validation', () => {
       render(
         <Harness
@@ -630,5 +692,18 @@ describe('Otp', () => {
       );
       expect(await axe(container)).toHaveNoViolations();
     });
+  });
+
+  it('forwards a ref to the root', () => {
+    const ref = createRef<HTMLDivElement>();
+    render(
+      <Otp.Root
+        length={4}
+        ref={ref}
+      >
+        <Slots />
+      </Otp.Root>,
+    );
+    expect(ref.current).toBe(screen.getByRole('group'));
   });
 });

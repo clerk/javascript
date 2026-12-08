@@ -11,8 +11,9 @@ import type { TransitionProps } from '../hooks/use-transition';
 
 export interface ComboboxContextValue {
   open: boolean;
+  clear: () => void;
   inputValue: string;
-  filterQuery: string;
+  filteredItems: readonly unknown[];
   selectedValue: string | null;
   floatingContext: FloatingContext;
   refs: ExtendedRefs<ReferenceType>;
@@ -20,13 +21,14 @@ export interface ComboboxContextValue {
   placement: Placement;
   getReferenceProps: UseInteractionsReturn['getReferenceProps'];
   getFloatingProps: UseInteractionsReturn['getFloatingProps'];
-  getItemProps: UseInteractionsReturn['getItemProps'];
   activeIndex: number | null;
   selectedIndex: number | null;
   elementsRef: React.MutableRefObject<Array<HTMLElement | null>>;
   labelsRef: React.MutableRefObject<Array<string | null>>;
   popupRef: React.RefObject<HTMLDivElement | null>;
   triggerRef: React.MutableRefObject<HTMLButtonElement | null>;
+  inputGroup: HTMLElement | null;
+  setInputGroup: (element: HTMLElement | null) => void;
   arrowRef: React.MutableRefObject<SVGSVGElement | null>;
   valuesByIndexRef: React.MutableRefObject<Map<number, string>>;
   setInlineMode: React.Dispatch<React.SetStateAction<boolean>>;
@@ -35,8 +37,6 @@ export interface ComboboxContextValue {
   setOpen: (open: boolean) => void;
   focusInput: () => void;
   popupId: string | undefined;
-  registerSelectedIndex: (index: number, value: string, label: string) => (() => void) | undefined;
-  registerOption: (index: number) => void;
   mounted: boolean;
   transitionProps: TransitionProps;
 }
@@ -47,6 +47,39 @@ export function useComboboxContext() {
   const ctx = useContext(ComboboxContext);
   if (!ctx) {
     throw new Error('Combobox compound components must be used within <Combobox>');
+  }
+  return ctx;
+}
+
+export interface ComboboxItemsContextValue {
+  getItemProps: UseInteractionsReturn['getItemProps'];
+  handleSelect: (value: string, index: number, label: string) => void;
+  refs: ExtendedRefs<ReferenceType>;
+  valuesByIndexRef: React.MutableRefObject<Map<number, string>>;
+  registerSelectedIndex: (index: number, value: string, label: string, selected: boolean) => (() => void) | undefined;
+  registerItem: (index: number) => void;
+}
+
+export interface ComboboxHighlightContextValue {
+  activeIndex: number | null;
+  selectedValue: string | null;
+}
+export const ComboboxHighlightContext = createContext<ComboboxHighlightContextValue | null>(null);
+
+export function useComboboxHighlightContext() {
+  const ctx = useContext(ComboboxHighlightContext);
+  if (!ctx) {
+    throw new Error('Combobox.Item must be used within <Combobox>');
+  }
+  return ctx;
+}
+
+export const ComboboxItemsContext = createContext<ComboboxItemsContextValue | null>(null);
+
+export function useComboboxItemsContext() {
+  const ctx = useContext(ComboboxItemsContext);
+  if (!ctx) {
+    throw new Error('Combobox.Item must be used within <Combobox>');
   }
   return ctx;
 }

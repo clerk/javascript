@@ -14,7 +14,7 @@ export const meta: StoryMeta = {
   source: 'packages/mosaic/src/components/flow/flow.tsx',
 };
 
-function FlowDemo(): JSX.Element {
+function FlowDemo() {
   const [step, setStep] = useState('details');
   const [direction, setDirection] = useState<FlowDirection>(1);
 
@@ -37,14 +37,9 @@ function FlowDemo(): JSX.Element {
                 <Card.Title>Account details</Card.Title>
                 <Card.Description>Current controller state: {state.step}</Card.Description>
               </Card.Header>
-              <Card.Footer>
-                <Button
-                  fullWidth
-                  onClick={() => navigate('confirm', 1)}
-                >
-                  Continue
-                </Button>
-              </Card.Footer>
+              <Card.Actions>
+                <Button onClick={() => navigate('confirm', 1)}>Continue</Button>
+              </Card.Actions>
             </Flow.Step>
             <Flow.Step ids={['confirm']}>
               <Card.Header>
@@ -54,17 +49,16 @@ function FlowDemo(): JSX.Element {
                   are notified by email once they take effect.
                 </Card.Description>
               </Card.Header>
-              <Card.Footer>
+              <Card.Actions>
                 <Button
-                  fullWidth
                   variant='outline'
                   color='neutral'
                   onClick={() => navigate('details', -1)}
                 >
                   Back
                 </Button>
-                <Button fullWidth>Submit</Button>
-              </Card.Footer>
+                <Button>Submit</Button>
+              </Card.Actions>
             </Flow.Step>
           </>
         )}
@@ -73,11 +67,11 @@ function FlowDemo(): JSX.Element {
   );
 }
 
-export function Default(): JSX.Element {
+export function Default() {
   return <FlowDemo />;
 }
 
-export function Customized(): JSX.Element {
+export function Customized() {
   return (
     <div>
       <style>{`

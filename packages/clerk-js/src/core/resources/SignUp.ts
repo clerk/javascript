@@ -54,6 +54,7 @@ import { getBrowserLocale, getClerkQueryParam, web3 } from '../../utils';
 import {
   _authenticateWithPopup,
   _futureAuthenticateWithPopup,
+  navigatePopup,
   wrapWithPopupRoutes,
 } from '../../utils/authenticateWithPopup';
 import { _authenticateWithTransport } from '../../utils/authenticateWithTransport';
@@ -452,6 +453,7 @@ export class SignUp extends BaseResource implements SignUpResource {
       emailAddress,
       legalAccepted,
       oidcPrompt,
+      slackTeamIdHint,
       enterpriseConnectionId,
     } = params;
 
@@ -466,6 +468,7 @@ export class SignUp extends BaseResource implements SignUpResource {
         emailAddress,
         legalAccepted,
         oidcPrompt,
+        slackTeamIdHint,
         enterpriseConnectionId,
       };
       return continueSignUp && this.id ? this.update(authParams) : this.create(authParams);
@@ -524,7 +527,7 @@ export class SignUp extends BaseResource implements SignUpResource {
     }
 
     return _authenticateWithPopup(SignUp.clerk, 'signUp', this.authenticateWithRedirectOrPopup, params, url => {
-      popup.location.href = url instanceof URL ? url.toString() : url;
+      navigatePopup(popup, url);
     });
   };
 
@@ -1099,6 +1102,7 @@ class SignUpFuture implements SignUpFutureResource {
       unsafeMetadata,
       legalAccepted,
       oidcPrompt,
+      slackTeamIdHint,
       enterpriseConnectionId,
       emailAddress,
       popup,
@@ -1134,6 +1138,7 @@ class SignUpFuture implements SignUpFutureResource {
           unsafeMetadata,
           legalAccepted,
           oidcPrompt,
+          slackTeamIdHint,
           enterpriseConnectionId,
           emailAddress,
           captchaToken,

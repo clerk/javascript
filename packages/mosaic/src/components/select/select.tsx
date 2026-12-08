@@ -1,11 +1,18 @@
+'use client';
+
 import * as stylex from '@stylexjs/stylex';
 import React from 'react';
 
+import { Checkmark } from '../../icons/glyphs/checkmark';
+import { ChevronDown } from '../../icons/glyphs/chevron-down';
+import { Minus } from '../../icons/glyphs/minus';
 import type {
+  SelectItemProps as PrimitiveSelectItemProps,
   SelectMultipleProps as PrimitiveSelectMultipleProps,
-  SelectOptionProps as PrimitiveSelectOptionProps,
   SelectPopupProps as PrimitiveSelectPopupProps,
   SelectPortalProps,
+  SelectSelectAllProps as PrimitiveSelectSelectAllProps,
+  SelectSeparatorProps as PrimitiveSelectSeparatorProps,
   SelectSingleProps as PrimitiveSelectSingleProps,
 } from '../../primitives/select';
 import { Select as Primitive } from '../../primitives/select';
@@ -13,17 +20,18 @@ import { useRender } from '../../primitives/utils';
 import type { MosaicComponentProps, MosaicStyleProps } from '../../props';
 import { mergeStyleProps, themeProps } from '../../props';
 import { focusOutline } from '../../styles/focus-outline.styles';
+import { listItem } from '../../styles/list-item.styles';
 import { reset } from '../../styles/reset.styles';
 import { truncationStyles } from '../../styles/typography.styles';
 import { Button } from '../button';
 import { mergeIds, useOptionalFieldControlProps, useRegisterFieldPartId } from '../field/field.context';
 import { Icon } from '../icon';
 import { scrollAreaRoot, scrollAreaViewport } from '../scroll-area';
-import { selectOptionScope } from './select.markers.stylex';
+import { selectAllScope } from './select.markers.stylex';
 import * as slots from './select.styles';
 
-export interface SelectItem {
-  value: string;
+export interface SelectItem<Value = string> {
+  value: Value;
   /** Shown in the row and in the trigger once selected; also drives typeahead. */
   label: string;
   /**
@@ -34,23 +42,28 @@ export interface SelectItem {
   disabled?: boolean;
 }
 
-interface SelectItemsProps {
+interface SelectItemsProps<Value> {
   /**
-   * Every choice. Required, unlike the primitive's: the options only mount while the listbox is
+   * Every choice. Required, unlike the primitive's: the items only mount while the listbox is
    * open, so this is what lets the closed trigger show the selected label. `Select.Popup`
-   * renders them as `Select.Option`s when it is given no children.
+   * renders them as `Select.Item`s when it is given no children.
    */
-  items: SelectItem[];
+  items: SelectItem<Value>[];
 }
 
-export type SelectProps =
-  | (Omit<PrimitiveSelectSingleProps, 'items'> & SelectItemsProps)
-  | (Omit<PrimitiveSelectMultipleProps, 'items'> & SelectItemsProps);
+export type SelectProps<Value = string> =
+  | (Omit<PrimitiveSelectSingleProps<Value>, 'items'> & SelectItemsProps<Value>)
+  | (Omit<PrimitiveSelectMultipleProps<Value>, 'items'> & SelectItemsProps<Value>);
 
-const ItemsContext = React.createContext<SelectItem[]>([]);
+const ItemsContext = React.createContext<SelectItem<unknown>[]>([]);
 
 /** Holds the selection and the items; renders no element of its own. */
-export function SelectRoot({ items, alignItemWithTrigger, children, ...rest }: SelectProps): React.ReactElement {
+export function SelectRoot<Value = string>({
+  items,
+  alignItemWithTrigger,
+  children,
+  ...rest
+}: SelectProps<Value>): React.ReactElement {
   const described = items.some(item => item.description !== undefined);
 
   return (
@@ -82,11 +95,11 @@ export type SelectTriggerProps = Omit<MosaicComponentProps<'button'>, 'children'
    * Content that replaces the selected label. A function renders inside the value slot and
    * receives the selected values; anything else replaces the value slot entirely.
    */
-  children?: React.ReactNode | ((value: string[]) => React.ReactNode);
+  children?: React.ReactNode | ((value: unknown[]) => React.ReactNode);
 };
 
 /**
- * Opens the listbox and shows the selected option's label. Renders a neutral `md` `Button` by
+ * Opens the listbox and shows the selected item's label. Renders a neutral `md` `Button` by
  * default; pass `render` to supply your own element. Inside a `Field` it takes the field's id,
  * disabled, required, invalid, label, and message relationships.
  */
@@ -131,6 +144,7 @@ export const SelectTrigger = React.forwardRef<HTMLButtonElement, SelectTriggerPr
         variant={variant}
         color='neutral'
         size='md'
+        xstyle={[slots.trigger.base, slots.triggerVariant[variant]]}
         {...props}
       />
     ));
@@ -161,9 +175,7 @@ export const SelectTrigger = React.forwardRef<HTMLButtonElement, SelectTriggerPr
         </Primitive.Value>
       )}
       <Icon
-        name='chevron-down'
-        size='sm'
-        placement='inline-end'
+        glyph={ChevronDown}
         {...themeProps('select-trigger-icon')}
       />
     </Primitive.Trigger>
@@ -176,8 +188,8 @@ export interface SelectPopupProps extends Omit<PrimitiveSelectPopupProps, 'class
 }
 
 /**
- * The floating surface: portals, positions, and renders the options. Given no children it renders
- * one `Select.Option` per root `item`; pass children to compose the rows yourself. The portal and
+ * The floating surface: portals, positions, and renders the items. Given no children it renders
+ * one `Select.Item` per root `item`; pass children to compose the rows yourself. The portal and
  * the positioner are not parts a consumer composes, so they stay out of the public API.
  */
 export const SelectPopup = React.forwardRef<HTMLDivElement, SelectPopupProps>(function MosaicSelectPopup(
@@ -206,9 +218,10 @@ export const SelectPopup = React.forwardRef<HTMLDivElement, SelectPopupProps>(fu
             )}
           >
             {children ??
-              items.map(item => (
-                <SelectOption
-                  key={item.value}
+              items.map((item, index) => (
+                <SelectItem
+                  // eslint-disable-next-line react/no-array-index-key -- Values can be any type, so position is the only key; a row keeps no state that a reorder would misplace.
+                  key={index}
                   {...item}
                 />
               ))}
@@ -219,8 +232,11 @@ export const SelectPopup = React.forwardRef<HTMLDivElement, SelectPopupProps>(fu
   );
 });
 
-export interface SelectOptionProps
-  extends Omit<PrimitiveSelectOptionProps, 'label' | 'children' | 'className' | 'style'>, MosaicStyleProps, SelectItem {
+export interface SelectItemProps
+  extends
+    Omit<PrimitiveSelectItemProps, 'label' | 'children' | 'className' | 'style'>,
+    MosaicStyleProps,
+    SelectItem<unknown> {
   /**
    * The row's content, composed from `Select.Media` and `Select.Content`. Without children the row
    * shows `label` and `description`.
@@ -228,61 +244,140 @@ export interface SelectOptionProps
   children?: React.ReactNode;
 }
 
-interface OptionContextValue {
+interface ItemContextValue {
   setLabelIds: React.Dispatch<React.SetStateAction<string[]>>;
   setDescriptionIds: React.Dispatch<React.SetStateAction<string[]>>;
 }
 
-const OptionContext = React.createContext<OptionContextValue | null>(null);
+const ItemContext = React.createContext<ItemContextValue | null>(null);
 
 /** A single choice: its content, and a check when it is the selection. */
-export const SelectOption = React.forwardRef<HTMLButtonElement, SelectOptionProps>(function MosaicSelectOption(
+export const SelectItem = React.forwardRef<HTMLButtonElement, SelectItemProps>(function MosaicSelectItem(
   { label, description, xstyle, children, ...rest },
   ref,
 ) {
   const [labelIds, setLabelIds] = React.useState<string[]>([]);
   const [descriptionIds, setDescriptionIds] = React.useState<string[]>([]);
-  const context = React.useMemo<OptionContextValue>(() => ({ setLabelIds, setDescriptionIds }), []);
+  const context = React.useMemo<ItemContextValue>(() => ({ setLabelIds, setDescriptionIds }), []);
   const described = descriptionIds.length > 0;
 
   return (
-    <Primitive.Option
+    <Primitive.Item
       ref={ref}
       label={label}
       aria-labelledby={mergeIds(...labelIds)}
       aria-describedby={mergeIds(...descriptionIds)}
       {...mergeStyleProps(
-        themeProps('select-option', { described }),
+        themeProps('select-item', { described }),
         stylex.props(
           reset.base,
           focusOutline.visible,
-          selectOptionScope,
-          slots.option.base,
-          described && slots.option.described,
+          listItem.base,
+          slots.item.base,
+          described && slots.item.described,
           xstyle,
         ),
         rest,
       )}
     >
-      <OptionContext.Provider value={context}>
+      <ItemContext.Provider value={context}>
         {children ?? (
-          <SelectContent>
-            <SelectLabel>{label}</SelectLabel>
-            {description !== undefined ? <SelectDescription>{description}</SelectDescription> : null}
-          </SelectContent>
+          <>
+            <SelectContent>
+              <SelectLabel>{label}</SelectLabel>
+              {description !== undefined ? <SelectDescription>{description}</SelectDescription> : null}
+            </SelectContent>
+            <SelectItemIndicator />
+          </>
         )}
-      </OptionContext.Provider>
-      <Icon
-        name='checkmark'
-        size='sm'
-        xstyle={slots.indicator.base}
-        {...themeProps('select-option-indicator')}
-      />
-    </Primitive.Option>
+      </ItemContext.Provider>
+    </Primitive.Item>
   );
 });
 
-/** `span`, not `div`: the option this sits in may be a button, so its children are phrasing content. */
+export interface SelectItemIndicatorProps extends MosaicComponentProps<'span'> {
+  keepMounted?: boolean;
+}
+
+export const SelectItemIndicator = React.forwardRef<HTMLSpanElement, SelectItemIndicatorProps>(
+  function MosaicSelectItemIndicator({ xstyle, children, keepMounted = true, ...rest }, ref) {
+    return (
+      <Primitive.ItemIndicator
+        ref={ref}
+        keepMounted={keepMounted}
+        {...mergeStyleProps(themeProps('select-item-indicator'), stylex.props(listItem.indicator, xstyle), rest)}
+      >
+        {children ?? <Icon glyph={Checkmark} />}
+      </Primitive.ItemIndicator>
+    );
+  },
+);
+
+export interface SelectSelectAllProps
+  extends Omit<PrimitiveSelectSelectAllProps, 'label' | 'children' | 'className' | 'style'>, MosaicStyleProps {
+  /** Shown in the row; also drives typeahead. */
+  label: string;
+}
+
+/**
+ * Selects every enabled item, or clears them once all are selected. Shows a check when all are
+ * selected and a dash when some are. Renders nothing unless the Select is `multiple`.
+ *
+ * @example
+ * <Select.Popup>
+ *   <Select.SelectAll label='Select all' />
+ *   {items.map(item => <Select.Item key={item.value} {...item} />)}
+ * </Select.Popup>
+ */
+export const SelectSelectAll = React.forwardRef<HTMLButtonElement, SelectSelectAllProps>(function MosaicSelectSelectAll(
+  { label, xstyle, ...rest },
+  ref,
+) {
+  return (
+    <Primitive.SelectAll
+      ref={ref}
+      label={label}
+      {...mergeStyleProps(
+        themeProps('select-select-all'),
+        stylex.props(reset.base, focusOutline.visible, selectAllScope, listItem.base, slots.item.base, xstyle),
+        rest,
+      )}
+    >
+      <SelectContent>
+        <SelectLabel>{label}</SelectLabel>
+      </SelectContent>
+      <Icon
+        glyph={Checkmark}
+        size='md'
+        xstyle={[listItem.indicator, slots.selectAllIndicator.checked]}
+        {...themeProps('select-select-all-indicator', { state: 'checked' })}
+      />
+      <Icon
+        glyph={Minus}
+        size='md'
+        xstyle={[listItem.indicator, slots.selectAllIndicator.indeterminate]}
+        {...themeProps('select-select-all-indicator', { state: 'indeterminate' })}
+      />
+    </Primitive.SelectAll>
+  );
+});
+
+export type SelectSeparatorProps = Omit<PrimitiveSelectSeparatorProps, 'className' | 'style'> & MosaicStyleProps;
+
+/** A full-bleed divider between items, such as below `Select.SelectAll`. */
+export const SelectSeparator = React.forwardRef<HTMLDivElement, SelectSeparatorProps>(function MosaicSelectSeparator(
+  { xstyle, ...rest },
+  ref,
+) {
+  return (
+    <Primitive.Separator
+      ref={ref}
+      {...mergeStyleProps(themeProps('select-separator'), stylex.props(reset.base, slots.separator.base, xstyle), rest)}
+    />
+  );
+});
+
+/** `span`, not `div`: the item this sits in may be a button, so its children are phrasing content. */
 export type SelectMediaProps = MosaicComponentProps<'span'>;
 
 /** Square leading column at the top of the row that holds its media (icon, image, or avatar). */
@@ -294,13 +389,13 @@ export const SelectMedia = React.forwardRef<HTMLSpanElement, SelectMediaProps>(f
     defaultTagName: 'span',
     render,
     ref,
-    props: mergeStyleProps(themeProps('select-option-media'), stylex.props(reset.base, slots.media.base, xstyle), rest),
+    props: mergeStyleProps(themeProps('select-item-media'), stylex.props(reset.base, listItem.media, xstyle), rest),
   });
 });
 
 export type SelectContentProps = MosaicComponentProps<'span'>;
 
-/** Stacks the option's label and description, taking the space beside the media. */
+/** Stacks the item's label and description, taking the space beside the media. */
 export const SelectContent = React.forwardRef<HTMLSpanElement, SelectContentProps>(function MosaicSelectContent(
   { render, xstyle, ...rest },
   ref,
@@ -309,22 +404,18 @@ export const SelectContent = React.forwardRef<HTMLSpanElement, SelectContentProp
     defaultTagName: 'span',
     render,
     ref,
-    props: mergeStyleProps(
-      themeProps('select-option-content'),
-      stylex.props(reset.base, slots.content.base, xstyle),
-      rest,
-    ),
+    props: mergeStyleProps(themeProps('select-item-content'), stylex.props(reset.base, listItem.content, xstyle), rest),
   });
 });
 
 export type SelectLabelProps = MosaicComponentProps<'span'>;
 
-/** The option's name, on one line. */
+/** The item's name, on one line. */
 export const SelectLabel = React.forwardRef<HTMLSpanElement, SelectLabelProps>(function MosaicSelectLabel(
   { render, xstyle, id: idProp, ...rest },
   ref,
 ) {
-  const context = React.useContext(OptionContext);
+  const context = React.useContext(ItemContext);
   const generatedId = React.useId();
   const id = idProp ?? generatedId;
   useRegisterFieldPartId(id, context?.setLabelIds);
@@ -335,7 +426,7 @@ export const SelectLabel = React.forwardRef<HTMLSpanElement, SelectLabelProps>(f
     ref,
     props: {
       ...mergeStyleProps(
-        themeProps('select-option-label'),
+        themeProps('select-item-label'),
         stylex.props(reset.base, truncationStyles.singleLine, xstyle),
         rest,
       ),
@@ -346,10 +437,10 @@ export const SelectLabel = React.forwardRef<HTMLSpanElement, SelectLabelProps>(f
 
 export type SelectDescriptionProps = MosaicComponentProps<'span'>;
 
-/** Secondary line under the label. Describes the option without joining its name. */
+/** Secondary line under the label. Describes the item without joining its name. */
 export const SelectDescription = React.forwardRef<HTMLSpanElement, SelectDescriptionProps>(
   function MosaicSelectDescription({ render, xstyle, id: idProp, ...rest }, ref) {
-    const context = React.useContext(OptionContext);
+    const context = React.useContext(ItemContext);
     const generatedId = React.useId();
     const id = idProp ?? generatedId;
     useRegisterFieldPartId(id, context?.setDescriptionIds);
@@ -360,8 +451,8 @@ export const SelectDescription = React.forwardRef<HTMLSpanElement, SelectDescrip
       ref,
       props: {
         ...mergeStyleProps(
-          themeProps('select-option-description'),
-          stylex.props(reset.base, slots.description.base, xstyle),
+          themeProps('select-item-description'),
+          stylex.props(reset.base, listItem.description, xstyle),
           rest,
         ),
         id,
@@ -369,14 +460,3 @@ export const SelectDescription = React.forwardRef<HTMLSpanElement, SelectDescrip
     });
   },
 );
-
-export const Select = {
-  Root: SelectRoot,
-  Trigger: SelectTrigger,
-  Popup: SelectPopup,
-  Option: SelectOption,
-  Media: SelectMedia,
-  Content: SelectContent,
-  Label: SelectLabel,
-  Description: SelectDescription,
-};

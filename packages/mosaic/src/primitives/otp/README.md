@@ -104,17 +104,17 @@ called inside `Otp.Root`.
 
 ### `Otp.Root`
 
-| Prop            | Type                                     | Default     | Description                                         |
-| --------------- | ---------------------------------------- | ----------- | --------------------------------------------------- |
-| `length`        | `number`                                 | —           | Number of slots (required)                          |
-| `value`         | `string`                                 | —           | Controlled value                                    |
-| `defaultValue`  | `string`                                 | `''`        | Initial value (uncontrolled)                        |
-| `onValueChange` | `(value: string) => void`                | —           | Called with the full value on every change          |
-| `onComplete`    | `(value: string) => void`                | —           | Called once every slot is filled                    |
-| `pattern`       | `'numeric' \| 'alpha' \| 'alphanumeric'` | `'numeric'` | Allowed characters; others are stripped             |
-| `mask`          | `boolean`                                | `false`     | Render slots as password inputs                     |
-| `name`          | `string`                                 | —           | Submit the value via a hidden input under this name |
-| `disabled`      | `boolean`                                | `false`     | Disable every slot                                  |
+| Prop            | Type                                     | Default     | Description                                                                    |
+| --------------- | ---------------------------------------- | ----------- | ------------------------------------------------------------------------------ |
+| `length`        | `number`                                 | —           | Number of slots (required)                                                     |
+| `value`         | `string`                                 | —           | Controlled value                                                               |
+| `defaultValue`  | `string`                                 | `''`        | Initial value (uncontrolled)                                                   |
+| `onValueChange` | `(value: string) => void`                | —           | Called with the full value on every change                                     |
+| `onComplete`    | `(value: string) => void`                | —           | Called when typing or pasting fills every slot, or a full code is pasted again |
+| `pattern`       | `'numeric' \| 'alpha' \| 'alphanumeric'` | `'numeric'` | Allowed characters; others are stripped                                        |
+| `mask`          | `boolean`                                | `false`     | Render slots as password inputs                                                |
+| `name`          | `string`                                 | —           | Submit the value via a hidden input under this name                            |
+| `disabled`      | `boolean`                                | `false`     | Disable every slot                                                             |
 
 ### `Otp.Input`
 
@@ -142,8 +142,7 @@ default element.
 Focus can't skip past the first empty slot: clicking, arrowing, or tabbing onto an empty slot beyond
 it snaps focus back to the first empty slot (so an empty field always focuses the first slot).
 
-Arrow keys follow reading order. Under `dir="rtl"` (resolved from the nearest ancestor with an
-explicit `dir`), `ArrowLeft` moves to the next slot and `ArrowRight` to the previous one; `Home`/`End`
+Arrow keys follow reading order. Under `<DirectionProvider direction="rtl">`, `ArrowLeft` moves to the next slot and `ArrowRight` to the previous one; `Home`/`End`
 and the `Ctrl`/`Cmd` boundary jumps stay logical (first / last-entered).
 
 ## Data Attributes

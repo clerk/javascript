@@ -52,10 +52,7 @@ export function UserProfileDeviceDetailsDialog({
             compactPlacement='center'
             finalFocus={finalFocus}
           >
-            <Card.Root
-              elevation='overlay'
-              renderBranding={false}
-            >
+            <Card.Root renderBranding={false}>
               {reverification ? (
                 <Flow.Root
                   value={step}
@@ -96,7 +93,7 @@ function DeviceDetails({
   isSigningOut: boolean;
   errorMessage: string | undefined;
 }) {
-  const m = useMessages('userProfileActiveDevices');
+  const m = useMessages('userProfile').activeDevices;
   const fields: { label: string; value: string | undefined }[] = [
     { label: m.detailsDialog.model, value: device.model },
     { label: m.detailsDialog.browser, value: device.browser },
@@ -132,11 +129,10 @@ function DeviceDetails({
           </DataList.Root>
         </Card.Content>
       ) : null}
-      <Card.Footer>
+      <Card.Actions>
         {onSignOut && !device.isCurrent ? (
           <SubmitButton
             type='button'
-            fullWidth
             isPending={isSigningOut}
             onClick={onSignOut}
           >
@@ -147,7 +143,6 @@ function DeviceDetails({
             render={
               <Button
                 color='neutral'
-                fullWidth
                 variant='outline'
               />
             }
@@ -155,7 +150,7 @@ function DeviceDetails({
             {m.detailsDialog.close}
           </Dialog.Close>
         )}
-      </Card.Footer>
+      </Card.Actions>
     </>
   );
 }

@@ -10,6 +10,7 @@ import type {
 import { Platform } from 'react-native';
 
 import packageJson from '../../../package.json';
+import { createAppVersionRequestHooks } from '../../app-version/appVersionRequestHooks';
 import {
   ClientResourceCache,
   DUMMY_CLERK_CLIENT_RESOURCE,
@@ -39,7 +40,12 @@ type FapiRequestInit = RequestInit & {
 };
 
 type FapiResponse = Response & {
-  payload: { errors?: Array<{ code: string }> } | null;
+  payload: {
+    errors?: Array<{ code: string }>;
+    client?: { id?: string } | null;
+    meta?: { client?: { id?: string } };
+    response?: { id?: string } | null;
+  } | null;
 };
 
 type ClerkRuntimeOptions = Pick<BuildClerkOptions, 'publishableKey' | 'proxyUrl' | 'domain'>;
@@ -139,11 +145,42 @@ export function createClerkInstance(ClerkClass: typeof Clerk) {
           ? tokenCache.saveClientToken(token, requestToken)
           : tokenCache.saveToken(CLERK_CLIENT_JWT_KEY, token);
       };
+      const dropDiscardedClient = (payload: FapiResponse['payload']) => {
+        const tokenCache = __internal_tokenCache as TokenCache & Partial<ClientTokenCache>;
+        const isDiscarded = (client: { id?: string } | null | undefined) =>
+          !!client?.id && !!tokenCache.isDiscardedClient?.(client.id);
+        if (!payload) {
+          return;
+        }
+        if (isDiscarded(payload.client)) {
+          delete payload.client;
+        }
+        if (isDiscarded(payload.meta?.client)) {
+          delete payload.meta?.client;
+        }
+        if (isDiscarded(payload.response)) {
+          throw new Error('Clerk: Ignored a response for a client that was signed out.');
+        }
+      };
+      const dropStaleResponse = (requestInit: FapiRequestInit) => {
+        const tokenCache = __internal_tokenCache as TokenCache & Partial<ClientTokenCache>;
+        if (requestInit.signal && tokenCache.isStaleRequest?.(requestInit.signal)) {
+          throw new Error('Clerk: Ignored a stale client response.');
+        }
+      };
       const requestTokens = new WeakMap<FapiRequestInit, string | null>();
+      const appVersionRequestHooks = isNative() ? createAppVersionRequestHooks() : null;
 
       __internal_clerkOptions = { publishableKey, proxyUrl, domain };
       const clerk = new ClerkClass(publishableKey, { proxyUrl, domain }) as unknown as BrowserClerk;
       __internal_clerk = clerk;
+      appVersionRequestHooks?.checkOnForeground({
+        reload: () => clerk.__internal_reloadInitialResources(),
+        // `GET /v1/` only passes Clerk's app version check, and never reads or creates a client.
+        check: () =>
+          // @ts-expect-error - This is an internal API
+          clerk.getFapiClient().request({ method: 'GET', path: '/' }, { allowEmptyBody: true, fetchMaxTries: 1 }),
+      });
 
       if (Platform.OS === 'ios' || Platform.OS === 'android') {
         // @ts-expect-error - This is an internal API
@@ -158,11 +195,13 @@ export function createClerkInstance(ClerkClass: typeof Clerk) {
         // @ts-expect-error - This is an internal API
         __internal_clerk.__internal_getPublicCredentials = ({
           publicKeyOptions,
+          preferImmediatelyAvailableCredentials,
         }: {
           publicKeyOptions: PublicKeyCredentialRequestOptionsWithoutExtensions;
+          preferImmediatelyAvailableCredentials?: boolean;
         }) => {
           return options?.__experimental_passkeys?.get
-            ? options?.__experimental_passkeys?.get({ publicKeyOptions })
+            ? options?.__experimental_passkeys?.get({ publicKeyOptions, preferImmediatelyAvailableCredentials })
             : errorThrower.throw('get() for passkeys is missing');
         };
         // @ts-expect-error - This is an internal API
@@ -314,6 +353,7 @@ export function createClerkInstance(ClerkClass: typeof Clerk) {
         if (isNative()) {
           (requestInit.headers as Headers).set('x-mobile', '1');
           (requestInit.headers as Headers).set('x-expo-sdk-version', packageJson.version);
+          appVersionRequestHooks?.beforeRequest(requestInit);
         }
       });
 
@@ -324,13 +364,17 @@ export function createClerkInstance(ClerkClass: typeof Clerk) {
         if (authHeader) {
           await saveClientToken(authHeader, requestTokens.get(requestInit) ?? null);
         }
+        dropDiscardedClient(response.payload);
+
+        appVersionRequestHooks?.afterResponse(requestInit, response);
 
         if (__DEV__ && !nativeApiErrorShown && response.payload?.errors?.[0]?.code === 'native_api_disabled') {
           console.error(
-            'The Native API is disabled for this instance.\nGo to Clerk Dashboard > Configure > Native applications to enable it.\nOr, navigate here: https://dashboard.clerk.com/~/native-applications',
+            'Clerk: The Native API is disabled for this instance.\nGo to Clerk Dashboard > Configure > Native applications to enable it.\nOr, navigate here: https://dashboard.clerk.com/~/native-applications',
           );
           nativeApiErrorShown = true;
         }
+        dropStaleResponse(requestInit);
       });
     }
 

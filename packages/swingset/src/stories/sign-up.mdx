@@ -1,0 +1,206 @@
+import * as Stories from './sign-up.stories';
+
+# SignUp
+
+The standalone sign-up view. It reuses the sign-up screens the sign-in view shows in the combined flow, and adds the screens only a standalone sign-up has.
+
+## Example
+
+<Story
+  name='Default'
+  storyModule={Stories}
+  composition={[
+    { name: 'Card', href: '/components/card', layer: 'Components' },
+    { name: 'Flow', href: '/components/flow', layer: 'Components' },
+    { name: 'Field', href: '/components/field', layer: 'Components' },
+    { name: 'Input', href: '/components/input', layer: 'Components' },
+    { name: 'PasswordInput', href: '/components/password-input', layer: 'Components' },
+    { name: 'PhoneInput', href: '/components/phone-input', layer: 'Components' },
+    { name: 'Checkbox', href: '/components/checkbox', layer: 'Components' },
+    { name: 'OTP', href: '/components/otp', layer: 'Components' },
+    { name: 'Button', href: '/components/button', layer: 'Components' },
+    { name: 'ProviderButton', href: '/components/provider-button', layer: 'Components' },
+  ]}
+/>
+
+## Usage
+
+The view renders its own `Card.Root` and mounts one screen at a time inside it. `screen` says which one: a route of the sign-up, or a screen the flow shows on top of a route, such as `restricted` or `startOver`. Each screen takes its own props under its own name, so `start` and `continue` hold the details form. `verifyEmail` and `verifyPhone` are slots: pass a `SignUpVerify` for each, with its `channel`, a `verification` (the address, whether a code is still needed, and `send` and `verify`) `onNext` for the step a correct code returns, and `isPending` while the flow around it is busy. On an instance that verifies email by link, pass a `SignUpEmailLink` as `verifyEmail` instead, with a `link` (the address, `send`, and `wait`, which returns the outcome and a `cancel`). It sends a link every time it mounts, then waits for it, and cancels the wait when it unmounts. `emailLinkStatus` takes the `status` to show on the page the link opens. `start` and `continue` share one `useForm`, so what the user typed is still there after a trip to a verify screen. A verify screen sends its code when it mounts with `verification.needsCode`; give it the sign-up's id as its `key`, so a new sign-up remounts it. `protectCheck` is a slot too: pass a `SignUpProtect` keyed by its `protect.challengeId`, so each challenge Clerk issues remounts it, with the flow's `expiredReloads` count, which outlives those remounts. `taskChooseOrganization` is a slot for the session task shown on its route. Leaving out a callback hides the control it drives: `onSignIn` for the sign-in link, `onCancel` for a screen's secondary action, `onResend` for the resend line, `onEmailSupport` and `onJoinWaitlist` for the restricted screens.
+
+```tsx
+import { SignUpProtect, SignUpVerify, SignUpView } from '@clerk/mosaic/features/sign-up';
+
+<SignUpView
+  screen='start'
+  applicationName='Acme'
+  start={{ ...details, step: { purpose: 'start', fields: { emailAddress: { required: true } } } }}
+  continue={{ ...details, step: { purpose: 'continue', fields: {} } }}
+  verifyEmail={<SignUpVerify key={signUpId} channel='email' verification={emailVerification} onNext={onNext} isPending={isPending} onEditIdentifier={onEditIdentifier} />}
+  verifyPhone={<SignUpVerify key={signUpId} channel='phone' verification={phoneVerification} onNext={onNext} isPending={isPending} onEditIdentifier={onEditIdentifier} />}
+  protectCheck={<SignUpProtect key={protect.challengeId} protect={protect} expiredReloads={expiredReloads} onNext={onNext} />}
+  restricted={{ onSignIn }}
+  startOver={{ isPending, onStartOver }}
+/>;
+```
+
+## Steps
+
+### Start
+
+`start` draws the first sign-up screen: the social providers, the fields its `step` lists, and the link to sign in. With no fields it shows the providers alone.
+
+#### Social only
+
+<Story name='StartSocialOnly' storyModule={Stories} />
+
+#### Form only
+
+<Story name='StartFormOnly' storyModule={Stories} />
+
+#### Invitation
+
+<Story name='StartInvitation' storyModule={Stories} />
+
+#### Email or phone
+
+<Story name='StartEmailOrPhone' storyModule={Stories} />
+
+#### Legal consent
+
+<Story name='StartLegalConsent' storyModule={Stories} />
+
+#### Captcha
+
+<Story name='StartCaptcha' storyModule={Stories} />
+
+#### Wallets
+
+Each web3 first factor adds a button after the social providers. Solana opens the wallet chooser.
+
+<Story name='StartWallets' storyModule={Stories} />
+
+#### Provider pending
+
+<Story name='StartProviderPending' storyModule={Stories} />
+
+### Continue
+
+`continue` asks for what the sign-up still needs. When consent is all that is missing it shows only the checkbox.
+
+#### Missing fields
+
+<Story name='Continue' storyModule={Stories} />
+
+#### Legal consent only
+
+<Story name='ContinueLegalConsentOnly' storyModule={Stories} />
+
+#### Nothing left to fill in
+
+With no fields and no consent, the screen still offers Continue.
+
+<Story name='ContinueNoFields' storyModule={Stories} />
+
+### Access restricted
+
+Shown when the instance does not take sign-ups: `restricted` offers support, `waitlist` offers the waitlist.
+
+#### Restricted
+
+<Story name='Restricted' storyModule={Stories} />
+
+#### Waitlist
+
+<Story name='Waitlist' storyModule={Stories} />
+
+### Verification
+
+The phone number screen for an alternative channel, the code screens, and the email link screens.
+
+#### Alternative phone channel
+
+<Story name='AlternativePhone' storyModule={Stories} />
+
+#### Alternative phone channel with legal consent
+
+<Story name='AlternativePhoneLegalConsent' storyModule={Stories} />
+
+#### Verify email
+
+<Story name='VerifyEmail' storyModule={Stories} />
+
+#### Verify phone
+
+<Story name='VerifyPhone' storyModule={Stories} />
+
+#### Verify phone by alternative channel
+
+<Story name='VerifyPhoneAlternativeChannel' storyModule={Stories} />
+
+#### Verify by email link
+
+<Story name='VerifyEmailLink' storyModule={Stories} />
+
+#### Signed up from email link
+
+<Story name='EmailLinkSignedUp' storyModule={Stories} />
+
+### Choices
+
+Picking an enterprise connection or a Solana wallet.
+
+#### Enterprise connections
+
+<Story name='EnterpriseConnections' storyModule={Stories} />
+
+#### Redirecting to a connection
+
+<Story name='EnterpriseConnectionsPending' storyModule={Stories} />
+
+#### Connection failed to start
+
+<Story name='EnterpriseConnectionsError' storyModule={Stories} />
+
+#### Wallets
+
+<Story name='Wallets' storyModule={Stories} />
+
+#### A single wallet
+
+<Story name='WalletsSingle' storyModule={Stories} />
+
+#### Looking for wallets
+
+<Story name='WalletsLoading' storyModule={Stories} />
+
+#### No wallet installed
+
+<Story name='WalletsNone' storyModule={Stories} />
+
+### Flow notices
+
+Shared with sign-in: loading, starting over, the Protect check, and a blocked request.
+
+#### Loading
+
+<Story name='Loading' storyModule={Stories} />
+
+#### Start over
+
+<Story name='StartOver' storyModule={Stories} />
+
+#### Starting over
+
+<Story name='StartOverPending' storyModule={Stories} />
+
+#### Start over failed
+
+<Story name='StartOverError' storyModule={Stories} />
+
+#### Protect check
+
+<Story name='ProtectCheck' storyModule={Stories} />
+
+#### Action blocked
+
+<Story name='ActionBlocked' storyModule={Stories} />

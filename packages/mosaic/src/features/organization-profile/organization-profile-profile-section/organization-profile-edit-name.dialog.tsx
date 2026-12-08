@@ -9,6 +9,7 @@ import { Field } from '../../../components/field';
 import type { UseFormResult } from '../../../components/form';
 import { Input } from '../../../components/input';
 import { useMessages } from '../../../localization';
+import { Form } from '../../../primitives/form';
 
 export interface OrganizationProfileEditNameValue {
   name: string;
@@ -27,7 +28,7 @@ export function OrganizationProfileEditNameDialog({
   trigger,
   form,
 }: OrganizationProfileEditNameDialogProps) {
-  const m = useMessages('organizationProfileProfileSection');
+  const m = useMessages('organizationProfile').profile;
   const inputRef = useRef<HTMLInputElement>(null);
   const { feedback } = form.fields.name;
   const { ref, ...control } = form.register('name');
@@ -43,10 +44,7 @@ export function OrganizationProfileEditNameDialog({
         variant='card'
         initialFocus={inputRef}
       >
-        <Card.Root
-          elevation='overlay'
-          renderBranding={false}
-        >
+        <Card.Root renderBranding={false}>
           <Card.Header>
             <Card.Title>{m.name.dialogTitle}</Card.Title>
           </Card.Header>
@@ -58,7 +56,7 @@ export function OrganizationProfileEditNameDialog({
           </Card.Banner>
           <Card.Content
             render={
-              <form
+              <Form
                 id={form.id}
                 onSubmit={form.handleSubmit}
               />
@@ -66,6 +64,7 @@ export function OrganizationProfileEditNameDialog({
           >
             <Field.Root
               disabled={form.isSubmitting}
+              focusableWhenDisabled
               invalid={feedback?.type === 'error'}
             >
               <Field.Label visuallyHidden>{m.name.fieldLabel}</Field.Label>
@@ -76,13 +75,12 @@ export function OrganizationProfileEditNameDialog({
               <Field.Feedback feedback={feedback} />
             </Field.Root>
           </Card.Content>
-          <Card.Footer>
+          <Card.Actions>
             <Dialog.Close
               render={
                 <Button
                   variant='outline'
                   color='neutral'
-                  fullWidth
                 />
               }
             >
@@ -90,14 +88,13 @@ export function OrganizationProfileEditNameDialog({
             </Dialog.Close>
             <SubmitButton
               form={form.id}
-              fullWidth
               isPending={form.isSubmitting}
               disabled={!form.canSubmit}
               focusableWhenDisabled
             >
               {m.name.save}
             </SubmitButton>
-          </Card.Footer>
+          </Card.Actions>
         </Card.Root>
       </Dialog.Popup>
     </Dialog.Root>

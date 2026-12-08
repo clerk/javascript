@@ -1103,7 +1103,16 @@ export const kkKZ: LocalizationResource = {
   oauthConsent: {
     action__allow: undefined,
     action__deny: undefined,
+    clientIdentity: {
+      dynamic: undefined,
+      metadataDocument: undefined,
+    },
     offlineAccessNotice: undefined,
+    organizationSelect: {
+      limit: undefined,
+      placeholder: undefined,
+      selectedCount: undefined,
+    },
     redirectNotice: undefined,
     redirectUriModal: {
       subtitle: undefined,
@@ -1568,12 +1577,14 @@ export const kkKZ: LocalizationResource = {
     },
   },
   organizationSwitcher: {
+    accountListLabel: 'Барлық есептік жазбалардың тізімі',
     action__closeOrganizationSwitcher: undefined,
     action__createOrganization: 'Ұйым құру',
     action__invitationAccept: 'Қосылу',
     action__manageOrganization: 'Басқару',
     action__openOrganizationSwitcher: undefined,
     action__suggestionsAccept: 'Қосылу сұрауы',
+    membershipListLabel: 'Барлық ұйым мүшеліктерінің тізімі',
     notSelected: 'Ұйым таңдалмады',
     personalWorkspace: 'Жеке есептік жазба',
     suggestionsAcceptedLabel: 'Растауды күтуде',
@@ -1631,6 +1642,14 @@ export const kkKZ: LocalizationResource = {
       subtitle: 'Жалғастыру үшін құпия сөзді енгізіңіз',
       title: 'Растау қажет',
     },
+    passwordCompromised: {
+      subtitle__saveNewPassword: undefined,
+      title: undefined,
+    },
+    passwordPwned: {
+      subtitle__saveNewPassword: undefined,
+      title: undefined,
+    },
     phoneCode: {
       formTitle: 'Растау коды',
       resendButton: 'Код алмадыңыз ба? Қайта жіберу',
@@ -1642,6 +1661,22 @@ export const kkKZ: LocalizationResource = {
       resendButton: 'Код алмадыңыз ба? Қайта жіберу',
       subtitle: 'Жалғастыру үшін телефонға жіберілген кодты енгізіңіз',
       title: 'Растау қажет',
+    },
+    resetPassword: {
+      formButtonPrimary: undefined,
+      title: undefined,
+    },
+    resetPasswordAlternativeMethods: {
+      blockButton__resetPassword: undefined,
+      label__alternativeMethods: undefined,
+    },
+    resetPasswordCode: {
+      formTitle: undefined,
+      resendButton: undefined,
+      subtitle__saveNewPassword_email: undefined,
+      subtitle__saveNewPassword_phone: undefined,
+      title__saveNewPassword_email: undefined,
+      title__saveNewPassword_phone: undefined,
     },
     totpMfa: {
       formTitle: 'Растау коды',
@@ -2078,6 +2113,7 @@ export const kkKZ: LocalizationResource = {
     avatar_file_type_invalid: 'Файл түрі қолдау көрсетілмейді. JPG, PNG, GIF немесе WEBP суретін жүктеңіз.',
     captcha_invalid: 'Қауіпсіздік тексерілуі сәтсіз аяқталды. Браузерді өзгерту немесе кеңейтулерді өшіруге тырысыңыз.',
     captcha_unavailable: 'Бот тексерілуі сәтсіз аяқталды. Бетті жаңартып немесе қолдау қызметіне хабарласыңыз.',
+    external_account_not_found: undefined,
     form_code_incorrect: undefined,
     form_email_address_blocked:
       'Уақытша электрондық пошта қызметтері қолдау көрсетілмейді. Есептік жазбаны жасау үшін кәдімгі электрондық пошта мекенжайыңызды пайдаланыңыз.',
@@ -2140,6 +2176,10 @@ export const kkKZ: LocalizationResource = {
       requireUppercase: 'бас әріп',
       sentencePrefix: 'Құпия сөзде болуы керек:',
     },
+    password_confirmation_attempt_remaining: 'Құпиясөз қате. Сізде 1 әрекет қалды.',
+    password_confirmation_attempts_remaining: 'Құпиясөз қате. Сізде {{remainingAttempts}} әрекет қалды.',
+    password_confirmation_session_ended:
+      'Құпиясөзді растау әрекеттерінің шегіне жеткендіктен, сеансыңыз аяқталды. Есептік жазбаңыз құлыпталды. Құлыпты ашу үшін қолдау қызметіне хабарласыңыз.',
     phone_number_exists: 'Бұл телефон нөмірі тіркелген. Басқасын қолданыңыз.',
     protect_check_aborted: undefined,
     protect_check_already_resolved: undefined,
@@ -2151,10 +2191,14 @@ export const kkKZ: LocalizationResource = {
     protect_check_timed_out: undefined,
     protect_check_unsupported_environment: undefined,
     session_exists: undefined,
+    signup_rate_limit_exceeded: undefined,
+    something_went_wrong: undefined,
     sso_bypass_domain_not_served: undefined,
     ticket_expired_code: undefined,
     ticket_invalid_code: undefined,
+    too_many_requests: undefined,
     too_many_unverified_identifications: undefined,
+    verification_failed: undefined,
     web3_missing_identifier: 'Web3 Wallet кеңейтуі табылмады. Орнатыңыз.',
     web3_signature_request_rejected: 'Сіз қолтаңба сұрауын қабылдамадыңыз. Жалғастыру үшін қайтадан көріңіз.',
     web3_solana_signature_generation_failed:
@@ -2327,6 +2371,9 @@ export const kkKZ: LocalizationResource = {
         successMessage: '{{identifier}} электрондық поштасы есептік жазбаңызға қосылды.',
       },
       emailLink: {
+        clientMismatch: {
+          subtitle: 'Бұл электрондық пошта мекенжайын растау үшін сілтемені оны сұраған құрылғы мен браузерде ашыңыз.',
+        },
         formHint: 'Растау сілтемесі осы электрондық пошта мекенжайына жіберіледі.',
         formSubtitle: '{{identifier}} жіберілген электрондық хаттағы растау сілтемесін басыңыз',
         formTitle: 'Растау сілтемесі',

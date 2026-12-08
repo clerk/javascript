@@ -1,80 +1,10 @@
 import { http, HttpResponse } from 'msw';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { TokenVerificationError, TokenVerificationErrorAction, TokenVerificationErrorReason } from '../../errors';
-import {
-  mockJwks,
-  mockJwtPayload,
-  mockPEMJwk,
-  mockPEMJwtKey,
-  mockPEMKey,
-  mockRsaJwk,
-  mockRsaJwkKid,
-} from '../../fixtures';
+import { TokenVerificationError, TokenVerificationErrorReason } from '../../errors';
+import { mockJwks, mockJwtPayload, mockRsaJwk, mockRsaJwkKid } from '../../fixtures';
 import { server, validateHeaders } from '../../mock-server';
-import { loadClerkJwkFromPem, loadClerkJWKFromRemote } from '../keys';
-
-const MOCK_KID = 'test-kid';
-
-describe('tokens.loadClerkJWKFromLocal(localKey)', () => {
-  it('throws an error if no key has been provided', () => {
-    expect(() => loadClerkJwkFromPem({ kid: MOCK_KID })).toThrow(
-      new TokenVerificationError({
-        action: TokenVerificationErrorAction.SetClerkJWTKey,
-        message: 'Missing local JWK.',
-        reason: TokenVerificationErrorReason.LocalJWKMissing,
-      }),
-    );
-  });
-
-  it('loads the local key', () => {
-    const jwk = loadClerkJwkFromPem({ kid: MOCK_KID, pem: mockPEMKey });
-    expect(jwk).toMatchObject(mockPEMJwk);
-  });
-
-  it('loads the local key in PEM format', () => {
-    const jwk = loadClerkJwkFromPem({ kid: MOCK_KID, pem: mockPEMJwtKey });
-    expect(jwk).toMatchObject(mockPEMJwk);
-  });
-
-  it('derives a separate JWK per kid', () => {
-    const jwk1 = loadClerkJwkFromPem({ kid: 'ins_1', pem: mockPEMKey }) as JsonWebKey & { kid: string };
-    expect(jwk1.kid).toBe('local-ins_1');
-    expect(jwk1.n).toBe(mockPEMJwk.n);
-
-    const jwk2 = loadClerkJwkFromPem({ kid: 'ins_2', pem: mockPEMJwtKey }) as JsonWebKey & { kid: string };
-    expect(jwk2.kid).toBe('local-ins_2');
-    expect(jwk2.n).toBe(mockPEMJwk.n);
-  });
-
-  // Regression test for SDK-148. A cache keyed on `kid` alone (an untrusted token-header
-  // value) served the first caller's key to every later caller presenting the same kid,
-  // regardless of the pem they supplied.
-  it('always derives the JWK from the provided pem, even for a previously seen kid', () => {
-    const otherModulus = 'x'.repeat(342);
-    const otherPem = `MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA${otherModulus}IDAQAB`;
-
-    const jwkA = loadClerkJwkFromPem({ kid: 'ins_same_kid', pem: mockPEMKey }) as JsonWebKey & { kid: string };
-    expect(jwkA.n).toBe(mockPEMJwk.n);
-
-    const jwkB = loadClerkJwkFromPem({ kid: 'ins_same_kid', pem: otherPem }) as JsonWebKey & { kid: string };
-    expect(jwkB.n).toBe(otherModulus);
-  });
-
-  it('uses "local-" prefix to distinguish the JWK from remote keys', () => {
-    const localJwk = loadClerkJwkFromPem({ kid: 'test-kid', pem: mockPEMKey }) as JsonWebKey & { kid: string };
-    expect(localJwk.kid).toBe('local-test-kid');
-  });
-
-  it('derives separate JWKs for different kids even with same PEM', () => {
-    const jwkA = loadClerkJwkFromPem({ kid: 'ins_key_a', pem: mockPEMKey }) as JsonWebKey & { kid: string };
-    const jwkB = loadClerkJwkFromPem({ kid: 'ins_key_b', pem: mockPEMKey }) as JsonWebKey & { kid: string };
-
-    expect(jwkA.n).toBe(jwkB.n);
-    expect(jwkA.kid).toBe('local-ins_key_a');
-    expect(jwkB.kid).toBe('local-ins_key_b');
-  });
-});
+import { loadClerkJWKFromRemote } from '../keys';
 
 describe('tokens.loadClerkJWKFromRemote(options)', () => {
   beforeEach(() => {
@@ -145,6 +75,64 @@ describe('tokens.loadClerkJWKFromRemote(options)', () => {
       kid: mockRsaJwkKid,
     });
     expect(jwk).toMatchObject(mockRsaJwk);
+  });
+
+  it('tracks the JWKS keys by kid as signing keys are added and removed', async () => {
+    const secondRsaJwk = { ...mockRsaJwk, kid: 'ins_second_kid' };
+    let jwks = { keys: [mockRsaJwk, secondRsaJwk] };
+    let jwksRequests = 0;
+    server.use(
+      http.get('https://api.clerk.com/v1/jwks', () => {
+        jwksRequests++;
+        return HttpResponse.json(jwks);
+      }),
+    );
+    const load = (kid: string) => loadClerkJWKFromRemote({ secretKey: 'sk_test_rotation', kid });
+
+    await expect(load(mockRsaJwkKid)).resolves.toMatchObject(mockRsaJwk);
+    await expect(load(secondRsaJwk.kid)).resolves.toMatchObject(secondRsaJwk);
+    expect(jwksRequests).toBe(1);
+
+    const addedJwk = { ...mockRsaJwk, kid: 'ins_added_kid' };
+    jwks = { keys: [secondRsaJwk, addedJwk] };
+
+    await expect(load(addedJwk.kid)).resolves.toMatchObject(addedJwk);
+    expect(jwksRequests).toBe(2);
+
+    await expect(load(mockRsaJwkKid)).rejects.toMatchObject({ reason: TokenVerificationErrorReason.JWKKidMismatch });
+  });
+
+  it('shares one JWKS fetch between concurrent requests for an unknown kid', async () => {
+    let jwksRequests = 0;
+    server.use(
+      http.get('https://api.clerk.com/v1/jwks', () => {
+        jwksRequests++;
+        return HttpResponse.json({ keys: [mockRsaJwk] });
+      }),
+    );
+    const load = () => loadClerkJWKFromRemote({ secretKey: 'sk_test_concurrent', kid: mockRsaJwkKid });
+
+    await expect(Promise.all([load(), load(), load()])).resolves.toHaveLength(3);
+    expect(jwksRequests).toBe(1);
+  });
+
+  it('fetches JWKS again on the next request after a failed fetch', async () => {
+    let jwksAvailable = false;
+    server.use(
+      http.get('https://api.clerk.com/v1/jwks', () =>
+        jwksAvailable ? HttpResponse.json({ keys: [mockRsaJwk] }) : HttpResponse.json({}, { status: 503 }),
+      ),
+    );
+    const load = () => loadClerkJWKFromRemote({ secretKey: 'sk_test_failed_refetch', kid: mockRsaJwkKid });
+
+    await expect(async () => {
+      const promise = load();
+      void vi.advanceTimersByTimeAsync(10000);
+      await promise;
+    }).rejects.toThrow();
+
+    jwksAvailable = true;
+    await expect(load()).resolves.toMatchObject(mockRsaJwk);
   });
 
   it('retries five times with exponential back-off policy to fetch JWKS before it fails', async () => {

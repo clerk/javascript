@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { type JSX, useRef } from 'react';
 
 import { Card } from '../../components/card';
 import type { DialogFocusTarget } from '../../components/dialog';
@@ -30,10 +30,7 @@ export function ReverificationDialog({ controller, finalFocus }: ReverificationD
         initialFocus={controller.status === 'error' ? undefined : initialFocusRef}
         finalFocus={finalFocus}
       >
-        <Card.Root
-          elevation='overlay'
-          renderBranding={false}
-        >
+        <Card.Root renderBranding={false}>
           <Reverification
             controller={controller}
             initialFocusRef={initialFocusRef}

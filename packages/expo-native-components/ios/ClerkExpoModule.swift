@@ -18,6 +18,8 @@ public class ClerkExpoModule: Module {
 
     Events(Self.nativeAuthFlowChangedEvent, Self.nativeClientInvalidatedEvent)
 
+    Constant("bridgeVersion") { 2 }
+
     OnCreate {
       Self.sharedInstance = self
       ClerkNativeBridge.setAuthFlowChangedEmitter { body in
@@ -36,11 +38,11 @@ public class ClerkExpoModule: Module {
       }
     }
 
-    AsyncFunction("configureNative") {
+    AsyncFunction("configure") {
       (publishableKey: String, seedDeviceToken: String?, proxyUrl: String?, promise: Promise) in
       Task { @MainActor in
         do {
-          try await ClerkNativeBridge.shared.configureNative(
+          try await ClerkNativeBridge.shared.configure(
             publishableKey: publishableKey,
             seedDeviceToken: seedDeviceToken,
             proxyUrl: proxyUrl
@@ -49,6 +51,13 @@ public class ClerkExpoModule: Module {
         } catch {
           promise.reject("E_CONFIGURE_FAILED", error.localizedDescription)
         }
+      }
+    }
+
+    AsyncFunction("setUpdateRequiredViewEnabled") { (enabled: Bool, promise: Promise) in
+      Task { @MainActor in
+        ClerkNativeBridge.setUpdateRequiredViewEnabled(enabled)
+        promise.resolve()
       }
     }
 

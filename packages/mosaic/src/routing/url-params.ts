@@ -1,0 +1,74 @@
+import { normalizeBase } from './base-path';
+import type { SegmentParts } from './location';
+
+// Parts as text: encoded one by one and joined with `/`. The split happens on the encoded form, so
+// an encoded slash stays inside its part, and each part is decoded exactly once. The URL is anyone's
+// to write, so a malformed escape reads as no parts rather than throwing.
+export function encodeParts(parts: SegmentParts): string {
+  return parts.map(encodeURIComponent).join('/');
+}
+
+export function decodeParts(raw: string): SegmentParts {
+  if (raw === '') {
+    return [];
+  }
+  try {
+    return raw.split('/').map(decodeURIComponent);
+  } catch {
+    return [];
+  }
+}
+
+// ('', '/modal/user') -> '.modal.user'    ('clerk', '/user') -> 'clerk.user'
+export function paramKey(prefix: string, base: string): string {
+  return prefix + normalizeBase(base).replaceAll('/', '.');
+}
+
+export const LINK_PREFIX = '__clerk_link';
+
+export function linkKey(prefix: string, base: string): string {
+  return prefix + (normalizeBase(base) || '/').replaceAll('/', '.');
+}
+
+function linkBase(prefixes: ReadonlyArray<string>, key: string): string | undefined {
+  const prefix = prefixes.find(prefix => key.startsWith(`${prefix}.`));
+  return prefix === undefined ? undefined : normalizeBase(key.slice(prefix.length).replaceAll('.', '/'));
+}
+
+export function readLinks(body: string, prefixes: ReadonlyArray<string>): Map<string, SegmentParts> {
+  const links = new Map<string, SegmentParts>();
+  for (const [key, value] of new URLSearchParams(body)) {
+    const base = linkBase(prefixes, key);
+    if (base !== undefined) {
+      links.set(base, decodeParts(value));
+    }
+  }
+  return links;
+}
+
+export function withoutLinks(body: string, prefixes: ReadonlyArray<string>): string {
+  const params = new URLSearchParams(body);
+  for (const key of [...params.keys()]) {
+    if (linkBase(prefixes, key) !== undefined) {
+      params.delete(key);
+    }
+  }
+  return params.toString();
+}
+
+// The query string and the hash spell a segment as one pair, `.user=security&.modal.user=`, read
+// and written as URLSearchParams, so every pair comes out in its canonical spelling and the parts
+// are encoded twice: once as parts text, once by the param.
+export function readParam(body: string, key: string): string | undefined {
+  return new URLSearchParams(body).getAll(key).at(-1);
+}
+
+export function writeParam(body: string, key: string, value: string | undefined): string {
+  const params = new URLSearchParams(body);
+  if (value === undefined) {
+    params.delete(key);
+  } else {
+    params.set(key, value);
+  }
+  return params.toString();
+}

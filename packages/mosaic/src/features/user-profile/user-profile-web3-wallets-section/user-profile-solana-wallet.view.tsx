@@ -1,8 +1,8 @@
 import { Button, SubmitButton } from '../../../components/button';
 import { Card } from '../../../components/card';
 import { Dialog } from '../../../components/dialog';
+import type { SolanaWalletDiscovery } from '../../../hooks/use-solana-wallets';
 import { useMessages } from '../../../localization';
-import type { SolanaWalletDiscovery } from './user-profile-solana-wallet.model';
 
 export function UserProfileSolanaWalletView({
   discovery,
@@ -15,14 +15,11 @@ export function UserProfileSolanaWalletView({
   error?: string;
   onConnect: (walletName: string) => void;
 }) {
-  const m = useMessages('userProfileWeb3Wallets');
+  const m = useMessages('userProfile').web3Wallets;
   const pending = pendingWalletName !== undefined;
 
   return (
-    <Card.Root
-      elevation='overlay'
-      renderBranding={false}
-    >
+    <Card.Root renderBranding={false}>
       <Card.Header>
         <Card.Title>{m.solanaDialog.title}</Card.Title>
         <Card.Description>{m.solanaDialog.description}</Card.Description>
@@ -73,20 +70,19 @@ export function UserProfileSolanaWalletView({
             ))
           : null}
       </Card.Content>
-      <Card.Footer>
+      <Card.Actions>
         <Dialog.Close
           render={
             <Button
               variant='outline'
               color='neutral'
-              fullWidth
               disabled={pending}
             >
               {m.solanaDialog.cancel}
             </Button>
           }
         />
-      </Card.Footer>
+      </Card.Actions>
     </Card.Root>
   );
 }

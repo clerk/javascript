@@ -1,3 +1,5 @@
+'use client';
+
 import { createContext, useContext } from 'react';
 
 import type { OtpPattern } from './otp-utils';
@@ -52,8 +54,11 @@ export interface OtpContextValue {
   firstInputLabel: FirstInputLabel | undefined;
   /** Register/unregister a slot input's element by index. */
   registerInput: (index: number, element: HTMLInputElement | null) => void;
-  /** Propose a new full value; it is sanitized and clamped before commit. */
-  setValue: (next: string) => void;
+  /**
+   * Propose a new full value; it is sanitized and clamped before commit. Pass `'paste'` so a full
+   * code pasted over a full code fires `onComplete` again.
+   */
+  setValue: (next: string, reason?: 'paste') => void;
   /** Queue a focus move to run once `value` reflects `afterValue`. */
   queueFocus: (index: number, afterValue: string) => void;
   /** Report that slot `index` gained focus. */

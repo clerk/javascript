@@ -1106,7 +1106,16 @@ export const koKR: LocalizationResource = {
   oauthConsent: {
     action__allow: undefined,
     action__deny: undefined,
+    clientIdentity: {
+      dynamic: undefined,
+      metadataDocument: undefined,
+    },
     offlineAccessNotice: undefined,
+    organizationSelect: {
+      limit: undefined,
+      placeholder: undefined,
+      selectedCount: undefined,
+    },
     redirectNotice: undefined,
     redirectUriModal: {
       subtitle: undefined,
@@ -1574,12 +1583,14 @@ export const koKR: LocalizationResource = {
     },
   },
   organizationSwitcher: {
+    accountListLabel: '모든 계정 목록',
     action__closeOrganizationSwitcher: '조직 전환기 닫기',
     action__createOrganization: '조직 만들기',
     action__invitationAccept: '참여',
     action__manageOrganization: '조직 관리',
     action__openOrganizationSwitcher: '조직 전환기 열기',
     action__suggestionsAccept: '참여 요청',
+    membershipListLabel: '모든 조직 멤버십 목록',
     notSelected: '선택한 조직 없음',
     personalWorkspace: '개인 워크스페이스',
     suggestionsAcceptedLabel: '승인 대기',
@@ -1636,6 +1647,14 @@ export const koKR: LocalizationResource = {
       subtitle: '계속하려면 현재 비밀번호를 입력하세요',
       title: '인증이 필요해요',
     },
+    passwordCompromised: {
+      subtitle__saveNewPassword: undefined,
+      title: undefined,
+    },
+    passwordPwned: {
+      subtitle__saveNewPassword: undefined,
+      title: undefined,
+    },
     phoneCode: {
       formTitle: '인증 코드',
       resendButton: '코드를 받지 못하셨나요? 다시 보내기',
@@ -1647,6 +1666,22 @@ export const koKR: LocalizationResource = {
       resendButton: '코드를 받지 못하셨나요? 다시 보내기',
       subtitle: '휴대폰으로 전송된 코드를 입력해 주세요',
       title: '인증이 필요해요',
+    },
+    resetPassword: {
+      formButtonPrimary: undefined,
+      title: undefined,
+    },
+    resetPasswordAlternativeMethods: {
+      blockButton__resetPassword: undefined,
+      label__alternativeMethods: undefined,
+    },
+    resetPasswordCode: {
+      formTitle: undefined,
+      resendButton: undefined,
+      subtitle__saveNewPassword_email: undefined,
+      subtitle__saveNewPassword_phone: undefined,
+      title__saveNewPassword_email: undefined,
+      title__saveNewPassword_phone: undefined,
     },
     totpMfa: {
       formTitle: '인증 코드',
@@ -2083,6 +2118,7 @@ export const koKR: LocalizationResource = {
       '보안 검증에 실패해 회원가입을 완료할 수 없어요. 페이지를 새로고침한 뒤 다시 시도하거나 지원팀에 문의해 주세요.',
     captcha_unavailable:
       '봇 검증에 실패해 회원가입을 완료할 수 없어요. 페이지를 새로고침한 뒤 다시 시도하거나 지원팀에 문의해 주세요.',
+    external_account_not_found: undefined,
     form_code_incorrect: undefined,
     form_email_address_blocked:
       '임시 이메일 서비스는 지원되지 않아요. 계정을 만들려면 일반 이메일 주소를 사용해 주세요.',
@@ -2147,6 +2183,10 @@ export const koKR: LocalizationResource = {
       requireUppercase: '대문자',
       sentencePrefix: '비밀번호에는 다음이 꼭 포함돼야 해요',
     },
+    password_confirmation_attempt_remaining: '비밀번호가 올바르지 않습니다. 남은 시도 횟수: 1회',
+    password_confirmation_attempts_remaining: '비밀번호가 올바르지 않습니다. 남은 시도 횟수: {{remainingAttempts}}회',
+    password_confirmation_session_ended:
+      '비밀번호 확인 시도 횟수 한도에 도달하여 세션이 종료되었습니다. 계정이 잠겼습니다. 잠금을 해제하려면 지원팀에 문의하세요.',
     phone_number_exists: '이 전화번호는 이미 사용 중이에요. 다른 번호를 시도해 주세요.',
     protect_check_aborted: undefined,
     protect_check_already_resolved: undefined,
@@ -2158,10 +2198,14 @@ export const koKR: LocalizationResource = {
     protect_check_timed_out: undefined,
     protect_check_unsupported_environment: undefined,
     session_exists: '이미 로그인 중이에요.',
+    signup_rate_limit_exceeded: undefined,
+    something_went_wrong: undefined,
     sso_bypass_domain_not_served: undefined,
     ticket_expired_code: undefined,
     ticket_invalid_code: undefined,
+    too_many_requests: undefined,
     too_many_unverified_identifications: undefined,
+    verification_failed: undefined,
     web3_missing_identifier: 'Web3 지갑 확장 프로그램을 찾을 수 없어요. 계속하려면 설치해 주세요.',
     web3_signature_request_rejected: '서명 요청을 거부했어요. 계속하려면 다시 시도해 주세요.',
     web3_solana_signature_generation_failed: '서명을 생성하는 동안 오류가 발생했어요. 계속하려면 다시 시도해 주세요.',
@@ -2334,6 +2378,9 @@ export const koKR: LocalizationResource = {
         successMessage: '{{identifier}} 이메일이 계정에 추가됐어요.',
       },
       emailLink: {
+        clientMismatch: {
+          subtitle: '이 이메일 주소를 인증하려면 링크를 요청한 기기와 브라우저에서 열어 주세요.',
+        },
         formHint: '인증 링크가 포함된 이메일이 이 이메일 주소로 전송돼요.',
         formSubtitle: '{{identifier}}에게 전송된 이메일의 링크를 클릭해 주세요.',
         formTitle: '인증 링크',

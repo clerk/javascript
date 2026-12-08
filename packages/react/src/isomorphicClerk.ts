@@ -192,6 +192,7 @@ export class IsomorphicClerk implements IsomorphicLoadedClerk {
   #publishableKey: string;
   #eventBus = createClerkEventBus();
   #stateProxy: StateProxy;
+  #redirectCallbackInFlight: Promise<unknown> | undefined;
   get publishableKey(): string {
     return this.#publishableKey;
   }
@@ -357,19 +358,60 @@ export class IsomorphicClerk implements IsomorphicLoadedClerk {
       this.replayInterceptedInvocations(clerk);
     };
 
+    const onLoadFailed = (err: unknown) => {
+      if (__DEV__) {
+        console.error('Clerk: Failed to load:', err);
+      }
+      this.#eventBus.emit(clerkEvents.Status, 'error');
+      this.emitLoaded();
+    };
+
     if (!clerk.loaded) {
       clerk
         .load(this.options)
-        .then(() => onLoaded())
-        .catch(err => {
-          if (__DEV__) {
-            console.error('Clerk: Failed to load:', err);
-          }
-          this.#eventBus.emit(clerkEvents.Status, 'error');
-          this.emitLoaded();
-        });
+        .then(onLoaded, err => {
+          onLoadFailed(err);
+          this.replayWhenLoadIsFinished(clerk);
+        })
+        .catch(onLoadFailed);
     } else {
       onLoaded();
+    }
+  }
+
+  /**
+   * clerk-js can finish a failed load on the same instance, such as when `@clerk/expo` reloads its initial resources
+   * once Clerk stops rejecting the app's version.
+   */
+  private replayWhenLoadIsFinished(clerk: HeadlessBrowserClerk | BrowserClerk): void {
+    if (typeof clerk.on !== 'function') {
+      return;
+    }
+    let finished = false;
+    const onStatus = (status: ClerkStatus) => {
+      if (finished || (status !== 'ready' && status !== 'degraded')) {
+        return;
+      }
+      finished = true;
+      // Unsubscribing while the event bus dispatches would skip the next listener.
+      queueMicrotask(() => {
+        clerk.off('status', onStatus);
+        this.replayFinishedLoad(clerk);
+      });
+    };
+    clerk.on('status', onStatus, { notify: true });
+  }
+
+  // Nothing awaits this replay, so a queued call or listener that throws is handled here, as it is when the first load
+  // succeeds.
+  private replayFinishedLoad(clerk: HeadlessBrowserClerk | BrowserClerk): void {
+    try {
+      this.replayInterceptedInvocations(clerk);
+    } catch (err) {
+      if (__DEV__) {
+        console.error('Clerk: Failed to load:', err);
+      }
+      this.#eventBus.emit(clerkEvents.Status, 'error');
     }
   }
 
@@ -1633,21 +1675,13 @@ export class IsomorphicClerk implements IsomorphicLoadedClerk {
     }
   };
 
-  handleRedirectCallback = async (params: HandleOAuthCallbackParams): Promise<void> => {
-    const callback = () => this.clerkjs?.handleRedirectCallback(params);
-    if (this.clerkjs && this.loaded) {
-      void callback()?.catch(() => {
-        // This error is caused when the host app is using React18
-        // and strictMode is enabled. This useEffects runs twice because
-        // the clerk-react ui components mounts, unmounts and mounts again
-        // so the clerk-js component loses its state because of the custom
-        // unmount callback we're using.
-        // This needs to be solved by tweaking the logic in uiComponents.tsx
-        // or by making handleRedirectCallback idempotent
+  handleRedirectCallback: Clerk['handleRedirectCallback'] = (...args) => {
+    this.#redirectCallbackInFlight ??= this.#waitForClerkJS()
+      .then(clerkjs => clerkjs.handleRedirectCallback(...args))
+      .finally(() => {
+        this.#redirectCallbackInFlight = undefined;
       });
-    } else {
-      this.premountMethodCalls.set('handleRedirectCallback', callback);
-    }
+    return this.#redirectCallbackInFlight;
   };
 
   __internal_resolvePendingProtectCheck = async (flow?: ProtectCheckFlow): Promise<void> => {
@@ -1672,24 +1706,9 @@ export class IsomorphicClerk implements IsomorphicLoadedClerk {
     }
   };
 
-  handleGoogleOneTapCallback = async (
-    signInOrUp: SignInResource | SignUpResource,
-    params: HandleOAuthCallbackParams,
-  ): Promise<void> => {
-    const callback = () => this.clerkjs?.handleGoogleOneTapCallback(signInOrUp, params);
-    if (this.clerkjs && this.loaded) {
-      void callback()?.catch(() => {
-        // This error is caused when the host app is using React18
-        // and strictMode is enabled. This useEffects runs twice because
-        // the clerk-react ui components mounts, unmounts and mounts again
-        // so the clerk-js component loses its state because of the custom
-        // unmount callback we're using.
-        // This needs to be solved by tweaking the logic in uiComponents.tsx
-        // or by making handleRedirectCallback idempotent
-      });
-    } else {
-      this.premountMethodCalls.set('handleGoogleOneTapCallback', callback);
-    }
+  handleGoogleOneTapCallback: Clerk['handleGoogleOneTapCallback'] = async (...args) => {
+    const clerkjs = await this.#waitForClerkJS();
+    return clerkjs.handleGoogleOneTapCallback(...args);
   };
 
   __internal_handleResourceCallback = async (

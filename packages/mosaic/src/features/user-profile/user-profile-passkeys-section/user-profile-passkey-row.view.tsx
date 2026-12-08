@@ -6,6 +6,7 @@ import { ActionMenu } from '../../../components/action-menu';
 import { Dialog } from '../../../components/dialog';
 import { Icon, IconFrame } from '../../../components/icon';
 import { Section } from '../../../components/section';
+import { SecurityPasskey } from '../../../icons/glyphs/security-passkey';
 import { fill, useMessages } from '../../../localization';
 import { styles } from './user-profile-passkeys-section.styles';
 import type { UserProfilePasskeyNameValidator } from './user-profile-passkeys-section.types';
@@ -26,8 +27,8 @@ export function UserProfilePasskeyRowView({
   validateName?: UserProfilePasskeyNameValidator;
   onRemove?: () => void;
 }) {
-  const m = useMessages('userProfilePasskeys');
-  const renameDialog = useMemo(() => Dialog.createHandle(), []);
+  const m = useMessages('userProfile').passkeys;
+  const renameDialog = useMemo(() => Dialog.createDialogHandle(), []);
   const controller = useUserProfileRenamePasskeyController({
     id: passkey.id,
     name: passkey.name,
@@ -56,8 +57,7 @@ export function UserProfilePasskeyRowView({
             bordered={false}
           >
             <Icon
-              name='security-passkey'
-              size='md'
+              glyph={SecurityPasskey}
               xstyle={styles.icon}
             />
           </IconFrame>

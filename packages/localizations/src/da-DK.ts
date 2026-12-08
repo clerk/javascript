@@ -1103,7 +1103,16 @@ export const daDK: LocalizationResource = {
   oauthConsent: {
     action__allow: undefined,
     action__deny: undefined,
+    clientIdentity: {
+      dynamic: undefined,
+      metadataDocument: undefined,
+    },
     offlineAccessNotice: undefined,
+    organizationSelect: {
+      limit: undefined,
+      placeholder: undefined,
+      selectedCount: undefined,
+    },
     redirectNotice: undefined,
     redirectUriModal: {
       subtitle: undefined,
@@ -1575,12 +1584,14 @@ export const daDK: LocalizationResource = {
     },
   },
   organizationSwitcher: {
+    accountListLabel: 'Liste over alle konti',
     action__closeOrganizationSwitcher: undefined,
     action__createOrganization: 'Opret organisation',
     action__invitationAccept: 'Deltag',
     action__manageOrganization: 'Administrer organisation',
     action__openOrganizationSwitcher: undefined,
     action__suggestionsAccept: 'Anmod om at deltage',
+    membershipListLabel: 'Liste over alle organisationsmedlemskaber',
     notSelected: 'Ingen organisation valgt',
     personalWorkspace: 'Personligt arbejdsområde',
     suggestionsAcceptedLabel: 'Afventer godkendelse',
@@ -1637,6 +1648,14 @@ export const daDK: LocalizationResource = {
       subtitle: undefined,
       title: undefined,
     },
+    passwordCompromised: {
+      subtitle__saveNewPassword: undefined,
+      title: undefined,
+    },
+    passwordPwned: {
+      subtitle__saveNewPassword: undefined,
+      title: undefined,
+    },
     phoneCode: {
       formTitle: undefined,
       resendButton: undefined,
@@ -1648,6 +1667,22 @@ export const daDK: LocalizationResource = {
       resendButton: undefined,
       subtitle: undefined,
       title: undefined,
+    },
+    resetPassword: {
+      formButtonPrimary: undefined,
+      title: undefined,
+    },
+    resetPasswordAlternativeMethods: {
+      blockButton__resetPassword: undefined,
+      label__alternativeMethods: undefined,
+    },
+    resetPasswordCode: {
+      formTitle: undefined,
+      resendButton: undefined,
+      subtitle__saveNewPassword_email: undefined,
+      subtitle__saveNewPassword_phone: undefined,
+      title__saveNewPassword_email: undefined,
+      title__saveNewPassword_phone: undefined,
     },
     totpMfa: {
       formTitle: undefined,
@@ -1709,7 +1744,7 @@ export const daDK: LocalizationResource = {
     emailLink: {
       clientMismatch: {
         subtitle: 'Klient uoverensstemmelse. Prøv igen.',
-        title: 'Klient fejl',
+        title: 'Dette bekræftelseslink er ugyldigt på denne enhed',
       },
       expired: {
         subtitle: 'Vend tilbage til den oprindelige fane for at fortsætte.',
@@ -2085,6 +2120,7 @@ export const daDK: LocalizationResource = {
       'Tilmelding mislykkedes på grund af fejlede sikkerhedsvalideringer. Opdater siden for at prøve igen, eller kontakt support for yderligere assistance.',
     captcha_unavailable:
       'Tilmelding mislykkedes på grund af fejlet botvalidering. Opdater siden for at prøve igen, eller kontakt support for yderligere assistance.',
+    external_account_not_found: undefined,
     form_code_incorrect: 'Koden er forkert.',
     form_email_address_blocked:
       'Midlertidige e-mailtjenester understøttes ikke. Brug venligst din almindelige e-mailadresse til at oprette en konto.',
@@ -2147,6 +2183,10 @@ export const daDK: LocalizationResource = {
       requireUppercase: 'et stort bogstav',
       sentencePrefix: 'Din adgangskode skal indeholde',
     },
+    password_confirmation_attempt_remaining: 'Forkert adgangskode. Du har 1 forsøg tilbage.',
+    password_confirmation_attempts_remaining: 'Forkert adgangskode. Du har {{remainingAttempts}} forsøg tilbage.',
+    password_confirmation_session_ended:
+      'Din session er afsluttet, fordi du har nået grænsen for forsøg på at bekræfte adgangskoden. Din konto er låst. Kontakt support for at få den låst op.',
     phone_number_exists: 'Dette telefonnummer er allerede taget. Prøv et andet.',
     protect_check_aborted: undefined,
     protect_check_already_resolved: undefined,
@@ -2158,10 +2198,14 @@ export const daDK: LocalizationResource = {
     protect_check_timed_out: undefined,
     protect_check_unsupported_environment: undefined,
     session_exists: 'Du er allerede logget ind.',
+    signup_rate_limit_exceeded: undefined,
+    something_went_wrong: undefined,
     sso_bypass_domain_not_served: undefined,
     ticket_expired_code: undefined,
     ticket_invalid_code: undefined,
+    too_many_requests: undefined,
     too_many_unverified_identifications: undefined,
+    verification_failed: undefined,
     web3_missing_identifier: undefined,
     web3_signature_request_rejected: 'Du har afvist signaturanmodningen. Prøv igen for at fortsætte.',
     web3_solana_signature_generation_failed:
@@ -2338,6 +2382,10 @@ export const daDK: LocalizationResource = {
         successMessage: 'E-mailen {{identifier}} er blevet tilføjet til din konto.',
       },
       emailLink: {
+        clientMismatch: {
+          subtitle:
+            'For at bekræfte denne e-mailadresse skal du åbne linket på den enhed og i den browser, hvor du anmodede om det',
+        },
         formHint: 'En e-mail indeholdende et bekræftelseslink vil blive sendt til denne e-mailadresse.',
         formSubtitle: 'Klik på bekræftelseslinket i e-mailen sendt til {{identifier}}',
         formTitle: 'Bekræftelseslink',

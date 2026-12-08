@@ -1,15 +1,19 @@
 import type { TelemetryCollectorOptions } from '@clerk/shared/telemetry';
 import { TelemetryCollector } from '@clerk/shared/telemetry';
-import type { SDKMetadata } from '@clerk/shared/types';
+import type { JwtPayload, SDKMetadata } from '@clerk/shared/types';
 
 import type { ApiClient, CreateBackendApiOptions } from './api';
 import { createBackendApiClient } from './api';
 import { withLegacyReturn } from './jwt/legacyReturn';
 import type { CreateAuthenticateRequestOptions } from './tokens/factory';
 import { createAuthenticateRequest } from './tokens/factory';
+import type { VerifyTokenOptions } from './tokens/verify';
 import { verifyToken as _verifyToken } from './tokens/verify';
 
-export const verifyToken = withLegacyReturn(_verifyToken);
+type AllowUndefined<T> = { [K in keyof T]: T[K] | undefined };
+
+export const verifyToken: (token: string, options: AllowUndefined<VerifyTokenOptions>) => Promise<JwtPayload> =
+  withLegacyReturn(_verifyToken);
 
 export type ClerkOptions = Omit<CreateBackendApiOptions, 'skipApiVersionInUrl' | 'useMachineSecretKey'> &
   Partial<
@@ -105,6 +109,10 @@ export type {
   SMSMessageJSON,
   UserJSON,
   UserDeletedJSON,
+  UserMergedJSON,
+  DirectoryGroupWebhookEventJSON,
+  DirectoryGroupMembershipWebhookEventJSON,
+  DeletedDirectoryGroupMembershipWebhookEventJSON,
   VerificationJSON,
   WaitlistEntryJSON,
   Web3WalletJSON,
@@ -191,6 +199,8 @@ export type {
   PermissionWebhookEvent,
   SessionWebhookEvent,
   SMSWebhookEvent,
+  DirectoryGroupWebhookEvent,
+  DirectoryGroupMembershipWebhookEvent,
   UserWebhookEvent,
   WaitlistEntryWebhookEvent,
   WebhookEvent,

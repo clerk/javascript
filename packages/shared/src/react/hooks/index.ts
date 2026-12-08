@@ -82,7 +82,24 @@ export type {
   UseOrganizationSSOBypassAllowlistReturn,
 } from './useOrganizationSSOBypassAllowlist';
 
+export { createCacheKeys as __internal_createCacheKeys } from './createCacheKeys';
+export { useClearQueriesOnSignOut as __internal_useClearQueriesOnSignOut } from './useClearQueriesOnSignOut';
+export { useClerkQuery as __internal_useClerkQuery } from '../query/useQuery';
+
 export { useUserBase as __internal_useUserBase } from './base/useUserBase';
 export { useClientBase as __internal_useClientBase } from './base/useClientBase';
 export { useSessionBase as __internal_useSessionBase } from './base/useSessionBase';
 export { useOrganizationBase as __internal_useOrganizationBase } from './base/useOrganizationBase';
+
+export {
+  __internal_organizationAccessPolicyCacheKeys,
+  useOrganizationAccessPolicies as __experimental_useOrganizationAccessPolicies,
+  useOrganizationAccessPolicy as __experimental_useOrganizationAccessPolicy,
+} from './useOrganizationAccessPolicies';
+export type {
+  UseOrganizationAccessPoliciesParams,
+  UseOrganizationAccessPoliciesReturn,
+  UseOrganizationAccessPolicyParams,
+  UseOrganizationAccessPolicyReturn,
+} from './useOrganizationAccessPolicies';
+export { __internal_useClerkSignal } from './useClerkSignal';

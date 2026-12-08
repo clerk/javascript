@@ -26,7 +26,7 @@ export const styles = stylex.create({
     borderWidth: '1px',
     appearance: 'none',
     backgroundColor: {
-      default: colorVars['--cl-color-background'],
+      default: colorVars['--cl-color-surface'],
       ':checked': colorVars['--cl-color-brand'],
       ':indeterminate': colorVars['--cl-color-brand'],
     },
@@ -35,7 +35,15 @@ export const styles = stylex.create({
     flexShrink: 0,
     opacity: { default: null, ':disabled': 0.5 },
     position: 'relative',
-    transitionDuration: durationVars['--cl-duration-fast'],
+    transitionDuration: {
+      default: durationVars['--cl-duration-base'],
+      ':checked': durationVars['--cl-duration-instant'],
+      ':indeterminate': durationVars['--cl-duration-instant'],
+      '@media (hover: hover)': {
+        default: null,
+        ':hover:not(:disabled, [data-disabled], [aria-disabled="true"])': durationVars['--cl-duration-instant'],
+      },
+    },
     transitionProperty: 'background-color, border-color',
     transitionTimingFunction: 'linear',
   },
@@ -54,6 +62,7 @@ export const styles = stylex.create({
     },
   },
   indicator: {
+    '--_cl-icon-color': colorVars['--cl-color-brand-foreground'],
     inset: 0,
     alignItems: 'center',
     color: colorVars['--cl-color-brand-foreground'],
@@ -77,13 +86,8 @@ export const styles = stylex.create({
 });
 
 export const sizes = stylex.create({
-  sm: { height: space['3.5'], width: space['3.5'] },
-  md: { height: space['4'], width: space['4'] },
-});
-
-export const firstLine = stylex.create({
-  sm: { marginTop: `max(0px, calc((1lh - ${space['3.5']}) / 2))` },
-  md: { marginTop: `max(0px, calc((1lh - ${space['4']}) / 2))` },
+  sm: { '--_cl-icon-size': space['3.5'], height: 'var(--_cl-icon-size)', width: 'var(--_cl-icon-size)' },
+  md: { '--_cl-icon-size': space['4'], height: 'var(--_cl-icon-size)', width: 'var(--_cl-icon-size)' },
 });
 
 export const indicatorSizes = stylex.create({

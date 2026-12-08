@@ -1110,7 +1110,16 @@ export const fiFI: LocalizationResource = {
   oauthConsent: {
     action__allow: undefined,
     action__deny: undefined,
+    clientIdentity: {
+      dynamic: undefined,
+      metadataDocument: undefined,
+    },
     offlineAccessNotice: undefined,
+    organizationSelect: {
+      limit: undefined,
+      placeholder: undefined,
+      selectedCount: undefined,
+    },
     redirectNotice: undefined,
     redirectUriModal: {
       subtitle: undefined,
@@ -1585,12 +1594,14 @@ export const fiFI: LocalizationResource = {
     },
   },
   organizationSwitcher: {
+    accountListLabel: 'Luettelo kaikista tileistä',
     action__closeOrganizationSwitcher: 'Sulje organisaatiovalitsin',
     action__createOrganization: 'Luo organisaatio',
     action__invitationAccept: 'Liity',
     action__manageOrganization: 'Hallitse',
     action__openOrganizationSwitcher: 'Avaa organisaatiovalitsin',
     action__suggestionsAccept: 'Pyydä liittymistä',
+    membershipListLabel: 'Luettelo kaikista organisaatiojäsenyyksistä',
     notSelected: 'Ei valittua organisaatiota',
     personalWorkspace: 'Henkilökohtainen tili',
     suggestionsAcceptedLabel: 'Odottaa hyväksyntää',
@@ -1649,6 +1660,14 @@ export const fiFI: LocalizationResource = {
       subtitle: 'Syötä nykyinen salasanasi jatkaaksesi',
       title: 'Vahvistus vaaditaan',
     },
+    passwordCompromised: {
+      subtitle__saveNewPassword: undefined,
+      title: undefined,
+    },
+    passwordPwned: {
+      subtitle__saveNewPassword: undefined,
+      title: undefined,
+    },
     phoneCode: {
       formTitle: 'Vahvistuskoodi',
       resendButton: 'Etkö saanut koodia? Lähetä uudelleen',
@@ -1660,6 +1679,22 @@ export const fiFI: LocalizationResource = {
       resendButton: 'Etkö saanut koodia? Lähetä uudelleen',
       subtitle: 'Syötä puhelimeesi lähetetty koodi jatkaaksesi',
       title: 'Vahvistus vaaditaan',
+    },
+    resetPassword: {
+      formButtonPrimary: undefined,
+      title: undefined,
+    },
+    resetPasswordAlternativeMethods: {
+      blockButton__resetPassword: undefined,
+      label__alternativeMethods: undefined,
+    },
+    resetPasswordCode: {
+      formTitle: undefined,
+      resendButton: undefined,
+      subtitle__saveNewPassword_email: undefined,
+      subtitle__saveNewPassword_phone: undefined,
+      title__saveNewPassword_email: undefined,
+      title__saveNewPassword_phone: undefined,
     },
     totpMfa: {
       formTitle: 'Vahvistuskoodi',
@@ -2110,6 +2145,7 @@ export const fiFI: LocalizationResource = {
       'Rekisteröityminen epäonnistui epäonnistuneiden tietoturvatarkistusten vuoksi. Päivitä sivu ja yritä uudelleen tai ota yhteyttä tukeen.',
     captcha_unavailable:
       'Rekisteröityminen epäonnistui, koska botin vahvistus epäonnistui. Päivitä sivu ja yritä uudelleen tai ota yhteyttä tukeen.',
+    external_account_not_found: undefined,
     form_code_incorrect: undefined,
     form_email_address_blocked:
       'Väliaikaiset sähköpostipalvelut eivät ole tuettuja. Käytä tavallista sähköpostiosoitetta tilin luomiseen.',
@@ -2177,6 +2213,10 @@ export const fiFI: LocalizationResource = {
       requireUppercase: 'iso kirjain',
       sentencePrefix: 'Salasanan on sisällettävä',
     },
+    password_confirmation_attempt_remaining: 'Väärä salasana. Sinulla on 1 yritys jäljellä.',
+    password_confirmation_attempts_remaining: 'Väärä salasana. Sinulla on {{remainingAttempts}} yritystä jäljellä.',
+    password_confirmation_session_ended:
+      'Istuntosi päättyi, koska saavutit salasanan vahvistusyritysten rajan. Tilisi on lukittu. Ota yhteyttä tukeen lukituksen avaamiseksi.',
     phone_number_exists: 'Tämä puhelinnumero on jo käytössä. Kokeile toista.',
     protect_check_aborted: undefined,
     protect_check_already_resolved: undefined,
@@ -2190,10 +2230,14 @@ export const fiFI: LocalizationResource = {
     protect_check_unsupported_environment:
       'Tarkistusta ei tueta tässä ympäristössä. Jatka tavallisella selaimella tai ota yhteyttä tukeen.',
     session_exists: 'Olet jo kirjautunut sisään.',
+    signup_rate_limit_exceeded: undefined,
+    something_went_wrong: undefined,
     sso_bypass_domain_not_served: undefined,
     ticket_expired_code: undefined,
     ticket_invalid_code: undefined,
+    too_many_requests: undefined,
     too_many_unverified_identifications: undefined,
+    verification_failed: undefined,
     web3_missing_identifier: 'Web3-lompakkoa ei löytynyt. Asenna sellainen jatkaaksesi.',
     web3_signature_request_rejected: 'Hylkäsit allekirjoituspyynnön. Yritä uudelleen jatkaaksesi.',
     web3_solana_signature_generation_failed: 'Allekirjoitusta luotaessa tapahtui virhe. Yritä uudelleen jatkaaksesi.',
@@ -2370,6 +2414,9 @@ export const fiFI: LocalizationResource = {
         successMessage: 'Sähköpostiosoitteesi {{identifier}} on nyt lisätty tilillesi.',
       },
       emailLink: {
+        clientMismatch: {
+          subtitle: 'Vahvistaaksesi tämän sähköpostiosoitteen avaa linkki laitteella ja selaimella, josta pyysit sen',
+        },
         formHint: 'Vahvistuslinkki lähetetään tähän sähköpostiosoitteeseen.',
         formSubtitle: 'Käytä sähköpostiisi lähetettyä vahvistuslinkkiä',
         formTitle: 'Vahvistuslinkki',

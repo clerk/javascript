@@ -1,6 +1,10 @@
+'use client';
+
 import * as stylex from '@stylexjs/stylex';
 import React from 'react';
 
+import { Checkmark } from '../../icons/glyphs/checkmark';
+import { Clipboard } from '../../icons/glyphs/clipboard';
 import type { ToastSide } from '../../primitives/toast';
 import { Toast } from '../../primitives/toast';
 import { mergeStyleProps, themeProps } from '../../props';
@@ -92,10 +96,7 @@ const CopyButtonTrigger = React.forwardRef<HTMLButtonElement, Omit<CopyButtonPro
           onClick={handleClick}
           {...rest}
         >
-          <Icon
-            name='clipboard'
-            size='sm'
-          />
+          <Icon glyph={Clipboard} />
         </Button>
         <Toast.Portal>
           <Toast.Viewport aria-label={label}>
@@ -111,10 +112,7 @@ const CopyButtonTrigger = React.forwardRef<HTMLButtonElement, Omit<CopyButtonPro
                   <Toast.Title
                     {...mergeStyleProps(themeProps('copy-button-toast-title'), stylex.props(styles.title))}
                   />
-                  <Icon
-                    name='checkmark'
-                    size='sm'
-                  />
+                  <Icon glyph={Checkmark} />
                 </Toast.Root>
               </Toast.Positioner>
             ))}

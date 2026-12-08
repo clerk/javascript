@@ -3,16 +3,19 @@ import userEvent from '@testing-library/user-event';
 import React from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
+import { ChevronDown } from '../../icons/glyphs/chevron-down';
+import { MagnifyingGlass } from '../../icons/glyphs/magnifying-glass';
 import { Button } from '../button';
 import { Field } from '../field';
 import { Icon } from '../icon';
+import { InputContext } from '../input';
 import { InputGroup } from '../input-group';
-import { Combobox } from './combobox';
+import { Combobox } from '.';
 
 function FloatingCombobox(props?: { onValueChange?: (value: string | null) => void; anchor?: HTMLElement }) {
   return (
     <Combobox.Root onValueChange={props?.onValueChange}>
-      <InputGroup.Root data-testid='fruit-group'>
+      <Combobox.InputGroup data-testid='fruit-group'>
         <Combobox.Input
           aria-label='Fruit'
           placeholder='Search fruit'
@@ -23,33 +26,67 @@ function FloatingCombobox(props?: { onValueChange?: (value: string | null) => vo
             render={<Button />}
           >
             <Icon
-              name='chevron-down'
+              glyph={ChevronDown}
               size='sm'
             />
           </Combobox.Trigger>
         </InputGroup.End>
-      </InputGroup.Root>
+      </Combobox.InputGroup>
       <Combobox.Popup anchor={props?.anchor}>
-        <Combobox.Option
+        <Combobox.Item
           value='apple'
           label='Apple'
         >
           Apple
-          <Combobox.OptionIndicator data-testid='apple-check' />
-        </Combobox.Option>
-        <Combobox.Option
+          <Combobox.ItemIndicator data-testid='apple-check' />
+        </Combobox.Item>
+        <Combobox.Item
           value='banana'
           label='Banana'
         >
           Banana
-          <Combobox.OptionIndicator data-testid='banana-check' />
-        </Combobox.Option>
+          <Combobox.ItemIndicator data-testid='banana-check' />
+        </Combobox.Item>
       </Combobox.Popup>
     </Combobox.Root>
   );
 }
 
 describe('Mosaic Combobox', () => {
+  it('reads defaults from InputContext, with own props winning', () => {
+    render(
+      <InputContext.Provider value={{ size: 'lg', variant: 'ghost' }}>
+        <Combobox.Root>
+          <Combobox.Input aria-label='Fruit' />
+        </Combobox.Root>
+        <Combobox.Root>
+          <Combobox.Input
+            aria-label='Vegetable'
+            size='sm'
+          />
+        </Combobox.Root>
+      </InputContext.Provider>,
+    );
+    const fruit = screen.getByRole('combobox', { name: 'Fruit' });
+    expect(fruit).toHaveAttribute('data-size', 'lg');
+    expect(fruit).toHaveAttribute('data-variant', 'ghost');
+    expect(screen.getByRole('combobox', { name: 'Vegetable' })).toHaveAttribute('data-size', 'sm');
+  });
+
+  it('lets its input set its own size in a group', () => {
+    render(
+      <Combobox.Root>
+        <Combobox.InputGroup size='sm'>
+          <Combobox.Input
+            aria-label='Fruit'
+            size='lg'
+          />
+        </Combobox.InputGroup>
+      </Combobox.Root>,
+    );
+    expect(screen.getByRole('combobox', { name: 'Fruit' })).toHaveAttribute('data-size', 'lg');
+  });
+
   it.each([undefined, 'ghost', 'default'] as const)('supports the %s variant outside a group', variant => {
     render(
       <Combobox.Root>
@@ -84,7 +121,7 @@ describe('Mosaic Combobox', () => {
     await user.click(screen.getByRole('option', { name: 'Apple' }));
     await user.clear(screen.getByRole('combobox'));
     expect(onValueChange).toHaveBeenLastCalledWith(null);
-    expect(screen.queryByTestId('apple-check')).not.toBeInTheDocument();
+    expect(screen.getByTestId('apple-check')).not.toHaveAttribute('data-selected');
     expect(screen.getByRole('option', { name: 'Apple' })).toHaveAttribute('aria-selected', 'false');
     await user.keyboard('{Escape}');
     expect(screen.getByRole('combobox')).toHaveValue('');
@@ -94,18 +131,19 @@ describe('Mosaic Combobox', () => {
     render(<FloatingCombobox />);
     const trigger = screen.getByRole('button', { name: 'Toggle fruit options' });
     await user.click(trigger);
-    expect(screen.queryByTestId('apple-check')).not.toBeInTheDocument();
+    expect(screen.getByTestId('apple-check')).not.toHaveAttribute('data-selected');
     await user.click(screen.getByRole('option', { name: 'Apple' }));
     await user.click(trigger);
     await user.hover(screen.getByRole('option', { name: 'Banana' }));
     expect(screen.getByTestId('apple-check')).toBeVisible();
     expect(screen.getByTestId('apple-check')).toHaveAttribute('aria-hidden', 'true');
-    expect(screen.queryByTestId('banana-check')).not.toBeInTheDocument();
+    expect(screen.getByTestId('apple-check')).toHaveAttribute('data-selected', '');
+    expect(screen.getByTestId('banana-check')).not.toHaveAttribute('data-selected');
     expect(screen.getByRole('option', { name: 'Apple' })).toHaveAttribute('aria-selected', 'true');
     await user.click(screen.getByRole('option', { name: 'Banana' }));
     await user.click(trigger);
-    expect(screen.getByTestId('banana-check')).toBeVisible();
-    expect(screen.queryByTestId('apple-check')).not.toBeInTheDocument();
+    expect(screen.getByTestId('banana-check')).toHaveAttribute('data-selected', '');
+    expect(screen.getByTestId('apple-check')).not.toHaveAttribute('data-selected');
   });
   it('positions the popup against the full input group', async () => {
     const user = userEvent.setup();
@@ -116,6 +154,18 @@ describe('Mosaic Combobox', () => {
 
     await waitFor(() => expect(measureGroup).toHaveBeenCalled());
     expect(screen.getByRole('combobox', { name: 'Fruit' })).toHaveFocus();
+  });
+
+  it('stays open when the input group padding is pressed', async () => {
+    const user = userEvent.setup();
+    render(<FloatingCombobox />);
+    const input = screen.getByRole('combobox', { name: 'Fruit' });
+    await user.click(screen.getByRole('button', { name: 'Toggle fruit options' }));
+
+    await user.click(screen.getByTestId('fruit-group'));
+
+    expect(input).toHaveAttribute('aria-expanded', 'true');
+    expect(input).toHaveFocus();
   });
 
   it('opens its options from a composed trigger', async () => {
@@ -155,7 +205,7 @@ describe('Mosaic Combobox', () => {
       <Combobox.Root>
         <Combobox.Input aria-label='Fruit' />
         <Combobox.Popup>
-          <Combobox.Option value='apple'>Apple</Combobox.Option>
+          <Combobox.Item value='apple'>Apple</Combobox.Item>
         </Combobox.Popup>
       </Combobox.Root>,
     );
@@ -180,7 +230,7 @@ describe('Mosaic Combobox', () => {
         <Combobox.Root>
           <Combobox.Input size='lg' />
           <Combobox.Popup>
-            <Combobox.Option value='apple'>Apple</Combobox.Option>
+            <Combobox.Item value='apple'>Apple</Combobox.Item>
           </Combobox.Popup>
         </Combobox.Root>
         <Field.Error>Choose a fruit</Field.Error>
@@ -208,6 +258,15 @@ describe('Mosaic Combobox', () => {
     expect(popup).toBeInTheDocument();
     expect(viewport).toBeInTheDocument();
     expect(screen.getByRole('option', { name: 'Apple' }).closest('.cl-combobox-viewport')).toBe(viewport);
+  });
+
+  it('opens its options when the input is clicked', async () => {
+    const user = userEvent.setup();
+    render(<FloatingCombobox />);
+
+    await user.click(screen.getByRole('combobox', { name: 'Fruit' }));
+
+    expect(screen.getByRole('listbox')).toBeInTheDocument();
   });
 
   it('selects an option and restores its label to the input', async () => {
@@ -253,22 +312,22 @@ describe('Mosaic Combobox', () => {
   it('keeps the selected label while reopening the unfiltered collection', async () => {
     const user = userEvent.setup();
     render(
-      <Combobox.Root>
+      <Combobox.Root
+        items={['Apple', 'Banana']}
+        itemToStringLabel={item => item}
+      >
         <Combobox.Input aria-label='Fruit' />
         <Combobox.Trigger aria-label='Show fruits' />
         <Combobox.Popup>
-          <Combobox.Collection
-            items={['Apple', 'Banana']}
-            itemToStringLabel={item => item}
-            empty={<Combobox.Empty>No matches</Combobox.Empty>}
-          >
-            {item => (
-              <Combobox.Option
+          <Combobox.Empty>No matches</Combobox.Empty>
+          <Combobox.Collection>
+            {(item: string) => (
+              <Combobox.Item
                 key={item}
                 value={item}
               >
                 {item}
-              </Combobox.Option>
+              </Combobox.Item>
             )}
           </Combobox.Collection>
         </Combobox.Popup>
@@ -297,18 +356,18 @@ describe('Mosaic Combobox', () => {
       >
         <Combobox.Input aria-label='Fruit' />
         <Combobox.Popup>
-          <Combobox.Option
+          <Combobox.Item
             value='apple'
             disabled
           >
             Apple
-          </Combobox.Option>
+          </Combobox.Item>
         </Combobox.Popup>
       </Combobox.Root>,
     );
 
     const option = screen.getByRole('option', { name: 'Apple' });
-    expect(option).toHaveClass('cl-combobox-option');
+    expect(option).toHaveClass('cl-combobox-item');
     expect(option).toHaveAttribute('aria-disabled', 'true');
     await user.click(option);
     expect(onValueChange).not.toHaveBeenCalled();
@@ -319,7 +378,7 @@ describe('Mosaic Combobox', () => {
       <Combobox.Root open>
         <InputGroup.Root size='lg'>
           <InputGroup.Start>
-            <Icon name='magnifying-glass' />
+            <Icon glyph={MagnifyingGlass} />
           </InputGroup.Start>
           <Combobox.Input
             aria-label='Search countries'
@@ -327,7 +386,7 @@ describe('Mosaic Combobox', () => {
           />
         </InputGroup.Root>
         <Combobox.List>
-          <Combobox.Option value='us'>United States</Combobox.Option>
+          <Combobox.Item value='us'>United States</Combobox.Item>
         </Combobox.List>
       </Combobox.Root>,
     );
@@ -336,12 +395,119 @@ describe('Mosaic Combobox', () => {
     expect(screen.getByRole('combobox', { name: 'Search countries' })).toHaveAttribute('data-size', 'lg');
     expect(screen.getByRole('combobox', { name: 'Search countries' })).toHaveAttribute('data-variant', 'ghost');
     expect(screen.getByRole('listbox')).toHaveClass('cl-combobox-list');
-    expect(screen.getByRole('option', { name: 'United States' })).toHaveClass('cl-combobox-option');
+    expect(screen.getByRole('option', { name: 'United States' })).toHaveClass('cl-combobox-item');
   });
 
-  it('renders a reusable empty state', () => {
-    render(<Combobox.Empty>No matches</Combobox.Empty>);
+  it('composes an option from media, label and detail parts', async () => {
+    const user = userEvent.setup();
+    render(
+      <Combobox.Root>
+        <Combobox.Input aria-label='Country' />
+        <Combobox.Popup>
+          <Combobox.Item
+            value='dz'
+            label='Algeria'
+          >
+            <Combobox.Media data-testid='flag'>🇩🇿</Combobox.Media>
+            <Combobox.Label>Algeria</Combobox.Label>
+            <Combobox.Detail>+213</Combobox.Detail>
+          </Combobox.Item>
+        </Combobox.Popup>
+      </Combobox.Root>,
+    );
 
-    expect(screen.getByText('No matches')).toHaveClass('cl-combobox-empty');
+    await user.click(screen.getByRole('combobox', { name: 'Country' }));
+
+    const option = screen.getByRole('option', { name: /Algeria/ });
+    expect(screen.getByTestId('flag')).toHaveClass('cl-combobox-item-media');
+    expect(option).toContainElement(screen.getByText('Algeria', { selector: '.cl-combobox-item-label' }));
+    expect(option).toContainElement(screen.getByText('+213', { selector: '.cl-combobox-item-detail' }));
+  });
+
+  it('renders the empty state as a styled status region', () => {
+    render(
+      <Combobox.Root
+        inline
+        open
+        items={[]}
+        itemToStringLabel={item => item}
+      >
+        <Combobox.Input aria-label='Fruit' />
+        <Combobox.Empty>No matches</Combobox.Empty>
+      </Combobox.Root>,
+    );
+
+    expect(screen.getByRole('status')).toHaveClass('cl-combobox-empty');
+    expect(screen.getByRole('status')).toHaveTextContent('No matches');
+  });
+
+  function ClearableCombobox(props?: { onValueChange?: (value: string | null) => void }) {
+    return (
+      <Combobox.Root
+        defaultValue='apple'
+        defaultInputValue='Apple'
+        onValueChange={props?.onValueChange}
+      >
+        <Combobox.InputGroup>
+          <Combobox.Input aria-label='Fruit' />
+          <InputGroup.End>
+            <Combobox.Clear />
+            <Combobox.Trigger aria-label='Toggle fruit options' />
+          </InputGroup.End>
+        </Combobox.InputGroup>
+        <Combobox.Popup>
+          <Combobox.Item
+            value='apple'
+            label='Apple'
+          >
+            Apple
+          </Combobox.Item>
+        </Combobox.Popup>
+      </Combobox.Root>
+    );
+  }
+
+  it('clears the input and selection from the Clear button and keeps focus on the input', async () => {
+    const user = userEvent.setup();
+    const onValueChange = vi.fn();
+    render(<ClearableCombobox onValueChange={onValueChange} />);
+
+    await user.click(screen.getByRole('button', { name: 'Clear' }));
+
+    expect(onValueChange).toHaveBeenCalledWith(null);
+    expect(screen.getByRole('combobox', { name: 'Fruit' })).toHaveValue('');
+    expect(screen.getByRole('combobox', { name: 'Fruit' })).toHaveFocus();
+  });
+
+  it('renders Clear only while there is an input value or a selection', async () => {
+    const user = userEvent.setup();
+    render(
+      <Combobox.Root>
+        <Combobox.InputGroup>
+          <Combobox.Input aria-label='Fruit' />
+          <InputGroup.End>
+            <Combobox.Clear />
+          </InputGroup.End>
+        </Combobox.InputGroup>
+      </Combobox.Root>,
+    );
+
+    expect(screen.queryByRole('button', { name: 'Clear' })).not.toBeInTheDocument();
+    await user.type(screen.getByRole('combobox', { name: 'Fruit' }), 'a');
+    expect(screen.getByRole('button', { name: 'Clear' })).toBeInTheDocument();
+  });
+
+  it('keeps the trigger toggling the list with its own name while there is text', async () => {
+    const user = userEvent.setup();
+    render(<ClearableCombobox />);
+
+    const trigger = screen.getByRole('button', { name: 'Toggle fruit options' });
+    expect(trigger).toHaveAttribute('aria-expanded', 'false');
+
+    await user.click(trigger);
+    expect(trigger).toHaveAttribute('aria-expanded', 'true');
+
+    await user.click(trigger);
+    expect(trigger).toHaveAttribute('aria-expanded', 'false');
   });
 });

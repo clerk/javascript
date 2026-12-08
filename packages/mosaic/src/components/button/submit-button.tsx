@@ -1,3 +1,5 @@
+'use client';
+
 import * as stylex from '@stylexjs/stylex';
 import React from 'react';
 
@@ -56,7 +58,7 @@ export const SubmitButton = React.forwardRef<HTMLButtonElement, SubmitButtonProp
   {
     isPending = false,
     pendingLabel = 'pending',
-    size = 'md',
+    size: sizeProp,
     spinDelay,
     disabled: disabledProp,
     focusableWhenDisabled = false,
@@ -67,7 +69,8 @@ export const SubmitButton = React.forwardRef<HTMLButtonElement, SubmitButtonProp
   ref,
 ) {
   const defaults = React.useContext(ButtonContext);
-  const disabled = defaults.disabled || disabledProp || false;
+  const size = sizeProp ?? defaults?.size ?? 'md';
+  const disabled = disabledProp ?? defaults?.disabled ?? false;
   // `isPending` drives the semantics, this drives the pixels. The split is deliberate: the button
   // has to go inert and start announcing the moment the action does, or a fast action gets
   // submitted twice and assistive tech misses it — but drawing a spinner that fast only produces
@@ -92,19 +95,11 @@ export const SubmitButton = React.forwardRef<HTMLButtonElement, SubmitButtonProp
           stylex.props(reset.base, styles.content, showPending && styles.contentPending),
         )}
       >
-        {withTruncatableLabel(children)}
+        {withTruncatableLabel(children, { slot: 'button-label' })}
       </span>
       {isPending || showPending ? (
         <Spinner
-          // The indicator has to be in the accessibility tree the moment the button goes
-          // pending, so it opts out of `Spinner`'s decorative default and carries an
-          // indeterminate progressbar role. It is named in its own right rather than folded
-          // into the button's name: `progressbar` is a range role, so the name computation
-          // takes its value — absent, since it is indeterminate — over its label, and a
-          // descendant one contributes nothing to the button above it.
-          role='progressbar'
-          aria-hidden={undefined}
-          aria-label={pendingLabel}
+          label={pendingLabel}
           size={spinnerSizes[size]}
           xstyle={[styles.spinner, !showPending && styles.spinnerHidden]}
         />

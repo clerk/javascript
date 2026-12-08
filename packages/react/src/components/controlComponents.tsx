@@ -128,8 +128,14 @@ export const RedirectToSignIn = withClerk(({ clerk, ...props }: WithClerkProp<Re
   const { client, session } = clerk;
 
   const hasSignedInSessions = (client.signedInSessions?.length ?? 0) > 0;
+  const hasRedirected = React.useRef(false);
 
   React.useEffect(() => {
+    if (hasRedirected.current) {
+      return;
+    }
+    hasRedirected.current = true;
+
     if (session === null && hasSignedInSessions) {
       void clerk.redirectToAfterSignOut();
     } else {
@@ -141,7 +147,14 @@ export const RedirectToSignIn = withClerk(({ clerk, ...props }: WithClerkProp<Re
 }, 'RedirectToSignIn');
 
 export const RedirectToSignUp = withClerk(({ clerk, ...props }: WithClerkProp<RedirectToSignUpProps>) => {
+  const hasRedirected = React.useRef(false);
+
   React.useEffect(() => {
+    if (hasRedirected.current) {
+      return;
+    }
+    hasRedirected.current = true;
+
     void clerk.redirectToSignUp(props);
   }, []);
 
@@ -198,7 +211,7 @@ export const RedirectToCreateOrganization = withClerk(({ clerk }) => {
 export const AuthenticateWithRedirectCallback = withClerk(
   ({ clerk, ...handleRedirectCallbackParams }: WithClerkProp<HandleOAuthCallbackParams>) => {
     React.useEffect(() => {
-      void clerk.handleRedirectCallback(handleRedirectCallbackParams);
+      clerk.handleRedirectCallback(handleRedirectCallbackParams).catch(() => {});
     }, []);
 
     return null;

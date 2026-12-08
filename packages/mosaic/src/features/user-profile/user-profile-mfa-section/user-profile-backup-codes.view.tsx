@@ -2,11 +2,13 @@ import * as stylex from '@stylexjs/stylex';
 
 import { Button, SubmitButton } from '../../../components/button';
 import { Card } from '../../../components/card';
-import { useFlowAutoFocus } from '../../../components/flow';
 import { Icon } from '../../../components/icon';
 import { Skeleton } from '../../../components/skeleton';
 import { Text } from '../../../components/text';
+import { Clipboard } from '../../../icons/glyphs/clipboard';
+import { Download } from '../../../icons/glyphs/download';
 import { useMessages } from '../../../localization';
+import { useFlowAutoFocus } from '../../../primitives/flow/flow-step-context';
 import { mergeStyleProps, themeProps } from '../../../props';
 import { reset } from '../../../styles/reset.styles';
 import { styles } from './user-profile-backup-codes.styles';
@@ -36,7 +38,7 @@ export function UserProfileBackupCodesView({
   pendingAction,
   errorMessage,
 }: UserProfileBackupCodesViewProps) {
-  const m = useMessages('userProfileBackupCodes');
+  const m = useMessages('userProfile').mfa.backupCodes;
   const actionRef = useFlowAutoFocus<HTMLButtonElement>();
   const hasCodes = codes.length > 0 && pendingAction !== 'generate';
   const showSaveActions = hasCodes || pendingAction === 'generate';
@@ -94,7 +96,7 @@ export function UserProfileBackupCodesView({
           </div>
         ) : null}
       </Card.Content>
-      <Card.Footer>
+      <Card.Actions>
         {showSaveActions ? (
           <>
             {onPrint ? (
@@ -102,7 +104,6 @@ export function UserProfileBackupCodesView({
                 type='button'
                 variant='outline'
                 color='neutral'
-                fullWidth
                 disabled={!hasCodes}
                 onClick={onPrint}
               >
@@ -113,16 +114,12 @@ export function UserProfileBackupCodesView({
               type='button'
               variant='outline'
               color='neutral'
-              fullWidth
               isPending={pendingAction === 'download'}
               disabled={!hasCodes || pendingAction === 'copy'}
               pendingLabel={m.downloading}
               onClick={onDownload}
             >
-              <Icon
-                name='download'
-                placement='inline-start'
-              />
+              <Icon glyph={Download} />
               {m.download}
             </SubmitButton>
           </>
@@ -131,7 +128,6 @@ export function UserProfileBackupCodesView({
             type='button'
             variant='outline'
             color='neutral'
-            fullWidth
             disabled={Boolean(pendingAction)}
             onClick={onBack ?? onCancel}
           >
@@ -140,7 +136,6 @@ export function UserProfileBackupCodesView({
         )}
         <SubmitButton
           type='button'
-          fullWidth
           isPending={pendingAction === 'copy'}
           disabled={showSaveActions && (!hasCodes || pendingAction === 'download')}
           focusableWhenDisabled
@@ -148,15 +143,10 @@ export function UserProfileBackupCodesView({
           pendingLabel={m.copying}
           onClick={showSaveActions ? onCopy : onRetry}
         >
-          {showSaveActions ? (
-            <Icon
-              name='clipboard'
-              placement='inline-start'
-            />
-          ) : null}
+          {showSaveActions ? <Icon glyph={Clipboard} /> : null}
           {showSaveActions ? m.copyAndClose : m.retry}
         </SubmitButton>
-      </Card.Footer>
+      </Card.Actions>
     </>
   );
 }

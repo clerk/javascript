@@ -1,7 +1,11 @@
+'use client';
+
 import * as stylex from '@stylexjs/stylex';
 import React from 'react';
 
-import type { IconName } from '../../icons/registry';
+import type { IconComponent } from '../../icons/glyph';
+import { Checkmark } from '../../icons/glyphs/checkmark';
+import { ExclamationCircle } from '../../icons/glyphs/exclamation-circle';
 import { useTransition } from '../../primitives/hooks';
 import { useRender } from '../../primitives/utils';
 import type { MosaicComponentProps } from '../../props';
@@ -20,7 +24,7 @@ import {
   useRegisterFieldMessage,
   useRegisterFieldPartId,
 } from './field.context';
-import { styles } from './field.styles';
+import { rootAlign, styles } from './field.styles';
 
 function useNativeLabelWarning(label: HTMLElement | null) {
   React.useEffect(() => {
@@ -30,8 +34,15 @@ function useNativeLabelWarning(label: HTMLElement | null) {
   }, [label]);
 }
 
+export type FieldAlign = 'start' | 'center';
+
 /** Props for a field container that associates exactly one form control. */
 export interface FieldRootProps extends MosaicComponentProps<'div'> {
+  /**
+   * Aligns the label, description, feedback and `Otp` boxes, such as `center` for a verification code.
+   * @default 'start'
+   */
+  align?: FieldAlign;
   /** `horizontal` places the control beside a `Field.Content` that stacks the label and supporting text. */
   orientation?: FieldOrientation;
   disabled?: boolean;
@@ -50,6 +61,7 @@ const Root = React.forwardRef<HTMLDivElement, FieldRootProps>(function MosaicFie
     render,
     xstyle,
     orientation = 'vertical',
+    align = 'start',
     disabled = false,
     focusableWhenDisabled = false,
     required = false,
@@ -64,11 +76,13 @@ const Root = React.forwardRef<HTMLDivElement, FieldRootProps>(function MosaicFie
     ref,
     props: {
       ...mergeStyleProps(
-        themeProps('field-root', { orientation }),
+        themeProps('field-root', { orientation, align }),
         stylex.props(
           reset.base,
           styles.root,
-          orientation === 'horizontal' && [typographySizes.sm, styles.horizontal],
+          rootAlign[align],
+          typographySizes.sm,
+          orientation === 'horizontal' && styles.horizontal,
           xstyle,
         ),
         rest,
@@ -126,7 +140,7 @@ const Label = React.forwardRef<HTMLElement, FieldLabelProps>(function MosaicFiel
         stylex.props(
           reset.base,
           typographyStyles.base,
-          typographySizes.sm,
+          !context && typographySizes.sm,
           styles.label,
           isVisuallyHidden && visuallyHidden.base,
           xstyle,
@@ -137,6 +151,21 @@ const Label = React.forwardRef<HTMLElement, FieldLabelProps>(function MosaicFiel
       htmlFor,
       onClick: handleClick,
     },
+  });
+});
+
+/** Props for the row that puts a field's label at the start and an action, such as a link, at the end. */
+export type FieldHeaderProps = MosaicComponentProps<'div'>;
+
+const Header = React.forwardRef<HTMLDivElement, FieldHeaderProps>(function MosaicFieldHeader(
+  { render, xstyle, ...rest },
+  ref,
+) {
+  return useRender({
+    defaultTagName: 'div',
+    render,
+    ref,
+    props: mergeStyleProps(themeProps('field-header'), stylex.props(reset.base, styles.header, xstyle), rest),
   });
 });
 
@@ -221,9 +250,9 @@ const Message = React.forwardRef<HTMLDivElement, FieldMessageProps>(function Mos
 
 type FieldFeedbackKind = 'error' | 'success' | 'info';
 
-const FEEDBACK: Record<FieldFeedbackKind, { slot: string; icon?: IconName; color: stylex.StyleXStyles }> = {
-  error: { slot: 'field-error', icon: 'exclamation-circle', color: feedbackStyles.error },
-  success: { slot: 'field-success', icon: 'checkmark', color: feedbackStyles.success },
+const FEEDBACK: Record<FieldFeedbackKind, { slot: string; icon?: IconComponent; color: stylex.StyleXStyles }> = {
+  error: { slot: 'field-error', icon: ExclamationCircle, color: feedbackStyles.error },
+  success: { slot: 'field-success', icon: Checkmark, color: feedbackStyles.success },
   info: { slot: 'field-info', color: feedbackStyles.info },
 };
 
@@ -253,7 +282,15 @@ const FieldFeedback = React.forwardRef<HTMLParagraphElement, FieldFeedbackPartPr
     props: {
       ...mergeStyleProps(
         themeProps(slot),
-        stylex.props(reset.base, typographyStyles.base, typographySizes.xs, feedbackStyles.message, color, xstyle),
+        stylex.props(
+          reset.base,
+          typographyStyles.base,
+          typographySizes.xs,
+          feedbackStyles.message,
+          styles.feedback,
+          color,
+          xstyle,
+        ),
         { 'aria-hidden': open ? undefined : true, ...transitionProps },
         rest,
       ),
@@ -321,15 +358,15 @@ const Feedback = React.forwardRef<HTMLDivElement, FieldFeedbackProps>(function M
   );
 });
 
-/** Styled parts for composing an automatically associated single-control field. */
-export const Field = {
-  Root,
-  Label,
-  Content,
-  Description,
-  Message,
-  Feedback,
-  Error: FieldError,
-  Success: FieldSuccess,
-  Hint: FieldHint,
+export {
+  Root as FieldRoot,
+  Header as FieldHeader,
+  Label as FieldLabel,
+  Content as FieldContent,
+  Description as FieldDescription,
+  Message as FieldMessage,
+  Feedback as FieldFeedback,
+  FieldError,
+  FieldSuccess,
+  FieldHint,
 };

@@ -1,46 +1,81 @@
+'use client';
+
 import * as stylex from '@stylexjs/stylex';
 import React from 'react';
 
-import { useFlowStepActive } from '../../primitives/flow';
+import { useFlowStepActive } from '../../primitives/flow/flow-step-context';
 import { useTransition } from '../../primitives/hooks';
 import { useRender } from '../../primitives/utils';
 import type { MosaicComponentProps } from '../../props';
 import { mergeStyleProps, themeProps } from '../../props';
+import { focusOutline } from '../../styles/focus-outline.styles';
 import { reset } from '../../styles/reset.styles';
 import { hasMessage, useHeldMessage } from '../../utils/feedback';
 import type { BannerRootProps } from '../banner';
 import { Banner } from '../banner';
 import { Branding } from '../branding';
-import { Button } from '../button';
+import { ButtonContext } from '../button/button.context';
 import type { DialogContextValue } from '../dialog';
-import { Dialog, DialogContext, isInDialog } from '../dialog';
-import { Icon } from '../icon';
-import { cardContentMarker, cardFooterMarker } from './card.markers.stylex';
+import { Dialog } from '../dialog';
+import { DialogContext, isInDialog } from '../dialog/dialog';
+import { InputContext } from '../input';
+import { ProviderButtonGroupContext } from '../provider-button/provider-button-group.context';
+import type { TextProps } from '../text';
+import { TextContext } from '../text';
+import { cardMediaMarker } from './card.markers.stylex';
 import * as slots from './card.styles';
 
 type CardElevation = 'card' | 'flush' | 'overlay';
 
 export type CardSize = keyof typeof slots.sizes;
 
+export type CardDensity = keyof typeof slots.density;
+
+export type CardAlign = keyof typeof slots.headerAlign;
+
+export type CardActionsLayout = keyof typeof slots.actionsLayout;
+
 const DEFAULT_ELEVATION: CardElevation = 'card';
+const FOOTER_TEXT_DEFAULTS: Partial<TextProps> = { size: 'xs', color: 'foreground-secondary' };
+const CONTROL_DEFAULTS: Record<CardDensity, { size?: 'lg' }> = { default: {}, relaxed: { size: 'lg' } };
+const FOOTER_BUTTON_DEFAULTS: Record<CardDensity, { size?: 'lg'; fullWidth: true }> = {
+  default: { fullWidth: true },
+  relaxed: { size: 'lg', fullWidth: true },
+};
 
 // The enclosing card and the dialog it was rendered in. Context crosses portals, so a card in a
 // dialog opened from inside another card is still the dialog's outermost one.
-const CardContext = React.createContext<{ elevation: CardElevation; dialog: DialogContextValue | null } | null>(null);
+interface CardContextValue {
+  elevation: CardElevation;
+  align: CardAlign;
+  density: CardDensity;
+  size: CardSize;
+  actionsLayout: CardActionsLayout;
+  dialog: DialogContextValue | null;
+  hasCloseButton: boolean;
+}
 
-function CardBranding() {
+export const CardContext = React.createContext<CardContextValue | null>(null);
+
+function CardBranding({ flush }: { flush: boolean }) {
   return (
     <div {...stylex.props(reset.base, slots.branding.base)}>
-      <Branding />
+      <div {...stylex.props(reset.base, slots.branding.mark, flush && slots.branding.flush)}>
+        <Branding />
+      </div>
     </div>
   );
 }
 
 export interface CardProps extends MosaicComponentProps<'div'> {
-  /** Surface treatment applied to the card. @default 'card' */
+  /** Surface treatment applied to the card. @default 'overlay' inside a dialog, otherwise 'card' */
   elevation?: CardElevation;
-  /** The card's width. `lg` is for forms that need the room, like a tag input. @default 'md' */
+  /** The card's width. `lg` is for forms that need the room, like a tag input, and lays out `Card.Actions` at `row-end` by default. @default 'md' */
   size?: CardSize;
+  /** The space around the card's parts. `relaxed` is for a card that is the whole page, like sign-in. It centers every `Card.Header` and `Card.Footer` whatever `align` says, enlarges the title, makes inputs and buttons inside `lg`, and stacks `Card.Actions` in a `column` by default. @default 'default' */
+  density?: CardDensity;
+  /** Aligns the content of every `Card.Header` and `Card.Footer` in the card. A `relaxed` card is always `center`. @default 'start' */
+  align?: CardAlign;
   /**
    * Signs the foot of the card with "Secured by Clerk". An instance that has paid the branding off
    * carries none of it, so a connected surface passes `displayConfig.branded` here.
@@ -51,25 +86,48 @@ export interface CardProps extends MosaicComponentProps<'div'> {
 }
 
 const Root = React.forwardRef<HTMLDivElement, CardProps>(function CardRoot(
-  { elevation = DEFAULT_ELEVATION, size = 'md', renderBranding = true, render, xstyle, children, ...rest },
+  {
+    elevation: elevationProp,
+    size = 'md',
+    density = 'default',
+    align: alignProp = 'start',
+    renderBranding = true,
+    render,
+    xstyle,
+    children,
+    ...rest
+  },
   ref,
 ) {
+  const align = density === 'relaxed' ? 'center' : alignProp;
   const dialog = React.useContext(DialogContext);
+  const elevation = elevationProp ?? (isInDialog(dialog) ? 'overlay' : DEFAULT_ELEVATION);
   const enclosing = React.useContext(CardContext);
-  const isSurface = (enclosing === null || enclosing.dialog !== dialog) && elevation !== 'flush';
-  const context = React.useMemo(() => ({ elevation, dialog }), [elevation, dialog]);
+  const isOutermostInDialog = enclosing === null || enclosing.dialog !== dialog;
+  const isSurface = isOutermostInDialog && elevation !== 'flush';
+  const hasCloseButton = isOutermostInDialog && isInDialog(dialog) && dialog.showCloseButton;
+  const actionsLayout: CardActionsLayout = size === 'lg' ? 'row-end' : density === 'relaxed' ? 'column' : 'row';
+  const context = React.useMemo(
+    () => ({ elevation, align, density, size, actionsLayout, dialog, hasCloseButton }),
+    [elevation, align, density, size, actionsLayout, dialog, hasCloseButton],
+  );
+  const controlDefaults = CONTROL_DEFAULTS[density];
   const element = useRender({
     defaultTagName: 'div',
     render,
     ref,
     props: {
       ...mergeStyleProps(
-        themeProps('card-root', { elevation, size }),
+        themeProps('card-root', { elevation, size, density, align }),
         stylex.props(
           reset.base,
           slots.root.base,
           slots.root[elevation],
           slots.sizes[size],
+          slots.density[density],
+          slots.rootAlign[align],
+          elevation === 'flush' && slots.flushInset.root,
+          !renderBranding && slots.root.end,
           isSurface && slots.surface.root,
           xstyle,
         ),
@@ -77,63 +135,75 @@ const Root = React.forwardRef<HTMLDivElement, CardProps>(function CardRoot(
       ),
       children: (
         <>
+          {hasCloseButton ? <Dialog.CloseButton /> : null}
           {children}
-          {renderBranding ? <CardBranding /> : null}
+          {renderBranding ? <CardBranding flush={elevation === 'flush'} /> : null}
         </>
       ),
     },
   });
 
-  return <CardContext.Provider value={context}>{element}</CardContext.Provider>;
-});
-
-/**
- * Dismisses the dialog from inside the header, in flow, so the header reserves the width it takes
- * and a long title cannot run under it. `Dialog.CloseButton` stays the corner affordance, for the
- * `Profile`, which anchors its own.
- */
-function HeaderCloseButton() {
   return (
-    <Dialog.Close
-      aria-label='Close'
-      render={props => (
-        <Button
-          variant='ghost'
-          shape='circle'
-          size='sm'
-          {...props}
-        />
-      )}
-    >
-      <Icon name='x' />
-    </Dialog.Close>
+    <CardContext.Provider value={context}>
+      <InputContext.Provider value={controlDefaults}>
+        <ButtonContext.Provider value={controlDefaults}>
+          <ProviderButtonGroupContext.Provider value={controlDefaults}>{element}</ProviderButtonGroupContext.Provider>
+        </ButtonContext.Provider>
+      </InputContext.Provider>
+    </CardContext.Provider>
   );
-}
+});
 
 const Header = React.forwardRef<HTMLDivElement, MosaicComponentProps<'div'>>(function CardHeader(
   { render, xstyle, children, ...rest },
   ref,
 ) {
-  const dialog = React.useContext(DialogContext);
+  const card = React.useContext(CardContext);
+  const align = card?.align ?? 'start';
+  const besideCloseButton = card?.hasCloseButton ?? false;
   return useRender({
     defaultTagName: 'div',
     render,
     ref,
     props: {
-      ...mergeStyleProps(themeProps('card-header'), stylex.props(reset.base, slots.header.base, xstyle), rest),
+      ...mergeStyleProps(
+        themeProps('card-header'),
+        stylex.props(
+          reset.base,
+          slots.header.base,
+          besideCloseButton && slots.header.besideCloseButton,
+          besideCloseButton && align === 'center' && slots.header.centeredBesideCloseButton,
+          xstyle,
+        ),
+        rest,
+      ),
       children: (
-        <>
-          {/* First in the DOM, so it is the first tabbable element and takes the dialog's opening
-              focus — the same reason `Dialog.CloseButton` is a part rather than a popup flag.
-              Not outside a dialog, where there is nothing to close, and not where the dialog's
-              `showCloseButton` is off, which is the default for an alert dialog. */}
-          {/* An alert dialog interrupts to ask for a decision, and a corner X is a way out
-              without answering one. The cancel action in the footer is the way out. */}
-          {isInDialog(dialog) && dialog.showCloseButton ? <HeaderCloseButton /> : null}
-          <div {...mergeStyleProps(themeProps('card-header-content'), stylex.props(reset.base, slots.header.content))}>
-            {children}
-          </div>
-        </>
+        <div
+          {...mergeStyleProps(
+            themeProps('card-header-content'),
+            stylex.props(reset.base, slots.header.content, slots.headerAlign[align]),
+          )}
+        >
+          {children}
+        </div>
+      ),
+    },
+  });
+});
+
+const Media = React.forwardRef<HTMLDivElement, MosaicComponentProps<'div'>>(function CardMedia(
+  { render, xstyle, ...rest },
+  ref,
+) {
+  return useRender({
+    defaultTagName: 'div',
+    render,
+    ref,
+    props: {
+      ...mergeStyleProps(
+        themeProps('card-media'),
+        stylex.props(reset.base, cardMediaMarker, slots.media.base, xstyle),
+        rest,
       ),
     },
   });
@@ -147,6 +217,7 @@ const Title = React.forwardRef<HTMLHeadingElement, MosaicComponentProps<'h2'>>(f
   { render, xstyle, ...rest },
   ref,
 ) {
+  const density = React.useContext(CardContext)?.density ?? 'default';
   const dialog = React.useContext(DialogContext);
   const stepActive = useFlowStepActive();
   return useRender({
@@ -154,7 +225,11 @@ const Title = React.forwardRef<HTMLHeadingElement, MosaicComponentProps<'h2'>>(f
     render,
     ref,
     props: {
-      ...mergeStyleProps(themeProps('card-title'), stylex.props(reset.base, slots.header.title, xstyle), rest),
+      ...mergeStyleProps(
+        themeProps('card-title'),
+        stylex.props(reset.base, focusOutline.programmatic, slots.header.title, slots.titleDensity[density], xstyle),
+        rest,
+      ),
       // The popup points `aria-labelledby` at this id, so the surface outranks the caller: an id
       // that displaced it would leave the dialog with no accessible name.
       ...(dialog && stepActive && { id: dialog.labelId }),
@@ -235,44 +310,82 @@ const Content = React.forwardRef<HTMLDivElement, MosaicComponentProps<'div'>>(fu
     render,
     ref,
     props: {
+      ...mergeStyleProps(themeProps('card-content'), stylex.props(reset.base, slots.content.base, xstyle), rest),
+    },
+  });
+});
+
+export interface CardActionsProps extends MosaicComponentProps<'div'> {
+  /**
+   * How the buttons lay out. `column` and `row` make them full width; `row-end` keeps their own
+   * width and aligns them to the end.
+   *
+   * @default 'row', 'column' in a `relaxed` card, or 'row-end' in a `lg` card
+   */
+  layout?: CardActionsLayout;
+}
+
+const Actions = React.forwardRef<HTMLDivElement, CardActionsProps>(function CardActions(
+  { layout: layoutProp, render, xstyle, ...rest },
+  ref,
+) {
+  const card = React.useContext(CardContext);
+  const density = card?.density ?? 'default';
+  const layout = layoutProp ?? card?.actionsLayout ?? 'row';
+  const fullWidth = layout !== 'row-end';
+  const buttonDefaults = React.useMemo(() => ({ ...CONTROL_DEFAULTS[density], fullWidth }), [density, fullWidth]);
+  const element = useRender({
+    defaultTagName: 'div',
+    render,
+    ref,
+    props: {
       ...mergeStyleProps(
-        themeProps('card-content'),
-        stylex.props(reset.base, slots.content.base, cardContentMarker, xstyle),
+        themeProps('card-actions', { layout }),
+        stylex.props(reset.base, slots.actions.base, slots.actionsLayout[layout], xstyle),
         rest,
       ),
     },
   });
+
+  return <ButtonContext.Provider value={buttonDefaults}>{element}</ButtonContext.Provider>;
 });
 
 const Footer = React.forwardRef<HTMLDivElement, MosaicComponentProps<'div'>>(function CardFooter(
   { render, xstyle, ...rest },
   ref,
 ) {
-  const elevation = React.useContext(CardContext)?.elevation ?? DEFAULT_ELEVATION;
-  return useRender({
+  const card = React.useContext(CardContext);
+  const elevation = card?.elevation ?? DEFAULT_ELEVATION;
+  const align = card?.align ?? 'start';
+  const buttonDefaults = FOOTER_BUTTON_DEFAULTS[card?.density ?? 'default'];
+  const element = useRender({
     defaultTagName: 'div',
     render,
     ref,
     props: {
       ...mergeStyleProps(
         themeProps('card-footer', { elevation }),
-        stylex.props(reset.base, slots.footer.base, cardFooterMarker, xstyle),
+        stylex.props(reset.base, slots.footer.base, slots.footerAlign[align], xstyle),
         rest,
       ),
     },
   });
+
+  return (
+    <ButtonContext.Provider value={buttonDefaults}>
+      <TextContext.Provider value={FOOTER_TEXT_DEFAULTS}>{element}</TextContext.Provider>
+    </ButtonContext.Provider>
+  );
 });
 
-/**
- * A styled surface composed through `Card.Root`, `Card.Header`, `Card.Title`, `Card.Description`,
- * `Card.Banner`, `Card.Content`, and `Card.Footer`. Every part accepts the Mosaic `render` prop and
- * forwards its ref.
- *
- * `Card.Banner` is a message slot between the header and the content. It is always rendered, and
- * a `Banner` expands into it while its children hold a message, collapsing again once they are
- * empty, so the slot takes `role='alert'` and stays a live region across both.
- *
- * Rendered as the content of a `Dialog.Popup`, the card reads that surface from `DialogContext`:
- * the title and description take the popup's ARIA ids, and the header carries the dismiss button.
- */
-export const Card = { Root, Header, Title, Description, Banner: CardBanner, Content, Footer };
+export {
+  Root as CardRoot,
+  Header as CardHeader,
+  Media as CardMedia,
+  Title as CardTitle,
+  Description as CardDescription,
+  CardBanner,
+  Content as CardContent,
+  Actions as CardActions,
+  Footer as CardFooter,
+};

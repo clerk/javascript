@@ -3,7 +3,7 @@ import type { Jwt, JwtPayload } from '@clerk/shared/types';
 import { TokenVerificationError, TokenVerificationErrorAction, TokenVerificationErrorReason } from '../errors';
 import { runtime } from '../runtime';
 import { base64url } from '../util/rfc4648';
-import { getCryptoAlgorithm } from './algorithms';
+import { getSignatureAlgorithm, isKeyCompatibleWithAlgorithm } from './algorithms';
 import {
   assertActivationClaim,
   assertAudienceClaim,
@@ -24,19 +24,27 @@ export async function hasValidSignature(jwt: Jwt, key: JsonWebKey | string): Pro
   const { header, signature, raw } = jwt;
   const encoder = new TextEncoder();
   const data = encoder.encode([raw.header, raw.payload].join('.'));
-  const algorithm = getCryptoAlgorithm(header.alg);
+  const { importParams, signatureParams } = getSignatureAlgorithm(header.alg);
 
+  if (typeof key === 'object' && !isKeyCompatibleWithAlgorithm(key, header.alg)) {
+    return { data: false };
+  }
+
+  let cryptoKey: CryptoKey | undefined;
   try {
-    const cryptoKey = await importKey(key, algorithm, 'verify');
+    cryptoKey = await importKey(key, importParams, 'verify');
 
     const verified = await runtime.crypto.subtle.verify(
-      algorithm.name,
+      signatureParams,
       cryptoKey,
       signature as Uint8Array<ArrayBuffer>,
       data,
     );
     return { data: verified };
   } catch (error) {
+    if (typeof key === 'string' && !cryptoKey) {
+      return { data: false };
+    }
     return {
       errors: [
         new TokenVerificationError({
@@ -46,6 +54,10 @@ export async function hasValidSignature(jwt: Jwt, key: JsonWebKey | string): Pro
       ],
     };
   }
+}
+
+function isJsonObject(value: unknown): boolean {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
 export function decodeJwt(token: string): JwtReturnType<Jwt, TokenVerificationError> {
@@ -91,6 +103,17 @@ export function decodeJwt(token: string): JwtReturnType<Jwt, TokenVerificationEr
         new TokenVerificationError({
           reason: TokenVerificationErrorReason.TokenInvalid,
           message: `Invalid JWT form. The header, payload, or signature could not be decoded.`,
+        }),
+      ],
+    };
+  }
+
+  if (!isJsonObject(header) || !isJsonObject(payload)) {
+    return {
+      errors: [
+        new TokenVerificationError({
+          reason: TokenVerificationErrorReason.TokenInvalid,
+          message: `Invalid JWT form. The header and payload must be JSON objects.`,
         }),
       ],
     };

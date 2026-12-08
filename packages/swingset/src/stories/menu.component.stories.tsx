@@ -1,8 +1,16 @@
 import { Avatar } from '@clerk/mosaic/components/avatar';
 import { Button } from '@clerk/mosaic/components/button';
+import { Checkbox } from '@clerk/mosaic/components/checkbox';
 import { Icon } from '@clerk/mosaic/components/icon';
 import { Menu } from '@clerk/mosaic/components/menu';
 import { Popover } from '@clerk/mosaic/components/popover';
+import { Radio } from '@clerk/mosaic/components/radio';
+import { Building } from '@clerk/mosaic/icons/glyphs/building';
+import { LogOut } from '@clerk/mosaic/icons/glyphs/log-out';
+import { Plus } from '@clerk/mosaic/icons/glyphs/plus';
+import { UserCircle } from '@clerk/mosaic/icons/glyphs/user-circle';
+import { X } from '@clerk/mosaic/icons/glyphs/x';
+import { useState } from 'react';
 
 import type { StoryMeta } from '@/lib/types';
 
@@ -24,13 +32,13 @@ export function Default() {
       <Menu.Popup>
         <Menu.Item label='Add organization'>
           <Menu.Media>
-            <Icon name='plus' />
+            <Icon glyph={Plus} />
           </Menu.Media>
           <Menu.Label>Add organization</Menu.Label>
         </Menu.Item>
         <Menu.Item label='Sign out'>
           <Menu.Media>
-            <Icon name='log-out' />
+            <Icon glyph={LogOut} />
           </Menu.Media>
           <Menu.Label>Sign out</Menu.Label>
         </Menu.Item>
@@ -39,7 +47,7 @@ export function Default() {
           color='negative'
         >
           <Menu.Media>
-            <Icon name='x' />
+            <Icon glyph={X} />
           </Menu.Media>
           <Menu.Label>Delete user</Menu.Label>
         </Menu.Item>
@@ -49,37 +57,136 @@ export function Default() {
 }
 
 const accounts = [
-  { active: true, identifier: 'colin@clerk.dev', initial: 'C' },
-  { active: false, identifier: 'braden.wiggins@a-very-long-domain.example', initial: 'B' },
+  { identifier: 'colin@clerk.dev', initial: 'C' },
+  { identifier: 'braden.wiggins@a-very-long-domain.example', initial: 'B' },
 ];
 
 export function Accounts() {
+  const [active, setActive] = useState('colin@clerk.dev');
+
   return (
     <Menu.Root>
       <Menu.Trigger>Switch account</Menu.Trigger>
       <Menu.Popup>
-        {accounts.map(account => (
-          <Menu.Item
-            key={account.identifier}
-            label={account.identifier}
+        <Menu.RadioGroup
+          aria-label='Accounts'
+          value={active}
+          onValueChange={setActive}
+        >
+          {accounts.map(account => (
+            <Menu.RadioItem
+              key={account.identifier}
+              label={account.identifier}
+              value={account.identifier}
+              closeOnClick
+            >
+              <Menu.Media>
+                <Avatar.Root
+                  shape='circle'
+                  size='fit'
+                >
+                  <Avatar.Fallback>{account.initial}</Avatar.Fallback>
+                </Avatar.Root>
+              </Menu.Media>
+              <Menu.Label>{account.identifier}</Menu.Label>
+              <Menu.RadioItemIndicator />
+            </Menu.RadioItem>
+          ))}
+        </Menu.RadioGroup>
+      </Menu.Popup>
+    </Menu.Root>
+  );
+}
+
+export function CheckboxItems() {
+  const [showArchived, setShowArchived] = useState(false);
+  const [showPending, setShowPending] = useState(true);
+
+  return (
+    <Menu.Root>
+      <Menu.Trigger>View</Menu.Trigger>
+      <Menu.Popup>
+        <Menu.CheckboxItem
+          label='Show archived'
+          checked={showArchived}
+          onCheckedChange={setShowArchived}
+        >
+          <Menu.Label>Show archived</Menu.Label>
+          <Menu.CheckboxItemIndicator />
+        </Menu.CheckboxItem>
+        <Menu.CheckboxItem
+          label='Show pending'
+          checked={showPending}
+          onCheckedChange={setShowPending}
+        >
+          <Menu.Label>Show pending</Menu.Label>
+          <Menu.CheckboxItemIndicator />
+        </Menu.CheckboxItem>
+      </Menu.Popup>
+    </Menu.Root>
+  );
+}
+
+export function CheckboxIndicators() {
+  const [columns, setColumns] = useState({ email: true, role: true, joined: false });
+  const items = [
+    { key: 'email', label: 'Email' },
+    { key: 'role', label: 'Role' },
+    { key: 'joined', label: 'Joined' },
+  ] as const;
+
+  return (
+    <Menu.Root>
+      <Menu.Trigger>Columns</Menu.Trigger>
+      <Menu.Popup>
+        {items.map(item => (
+          <Menu.CheckboxItem
+            key={item.key}
+            label={item.label}
+            checked={columns[item.key]}
+            onCheckedChange={checked => setColumns(current => ({ ...current, [item.key]: checked }))}
           >
-            <Menu.Media>
-              <Avatar.Root
-                shape='circle'
-                size='fit'
-              >
-                <Avatar.Fallback>{account.initial}</Avatar.Fallback>
-              </Avatar.Root>
-            </Menu.Media>
-            <Menu.Label>{account.identifier}</Menu.Label>
-            {account.active ? (
-              <Icon
-                name='checkmark'
-                size='sm'
-              />
-            ) : null}
-          </Menu.Item>
+            <Menu.CheckboxItemIndicator>
+              <Checkbox />
+            </Menu.CheckboxItemIndicator>
+            <Menu.Label>{item.label}</Menu.Label>
+          </Menu.CheckboxItem>
         ))}
+      </Menu.Popup>
+    </Menu.Root>
+  );
+}
+
+export function RadioIndicators() {
+  const [sort, setSort] = useState('newest');
+  const options = [
+    { value: 'newest', label: 'Newest first' },
+    { value: 'oldest', label: 'Oldest first' },
+    { value: 'name', label: 'Name' },
+  ];
+
+  return (
+    <Menu.Root>
+      <Menu.Trigger>Sort by</Menu.Trigger>
+      <Menu.Popup>
+        <Menu.RadioGroup
+          aria-label='Sort by'
+          value={sort}
+          onValueChange={setSort}
+        >
+          {options.map(option => (
+            <Menu.RadioItem
+              key={option.value}
+              value={option.value}
+              label={option.label}
+            >
+              <Menu.RadioItemIndicator>
+                <Radio.Item />
+              </Menu.RadioItemIndicator>
+              <Menu.Label>{option.label}</Menu.Label>
+            </Menu.RadioItem>
+          ))}
+        </Menu.RadioGroup>
       </Menu.Popup>
     </Menu.Root>
   );
@@ -186,13 +293,13 @@ export function OpenOnHover() {
       <Menu.Popup>
         <Menu.Item label='Manage profile'>
           <Menu.Media>
-            <Icon name='user-circle' />
+            <Icon glyph={UserCircle} />
           </Menu.Media>
           <Menu.Label>Manage profile</Menu.Label>
         </Menu.Item>
         <Menu.Item label='Manage organization'>
           <Menu.Media>
-            <Icon name='building' />
+            <Icon glyph={Building} />
           </Menu.Media>
           <Menu.Label>Manage organization</Menu.Label>
         </Menu.Item>
@@ -216,13 +323,13 @@ export function OpenOnHoverInPopover() {
           <Menu.Popup>
             <Menu.Item label='Manage profile'>
               <Menu.Media>
-                <Icon name='user-circle' />
+                <Icon glyph={UserCircle} />
               </Menu.Media>
               <Menu.Label>Manage profile</Menu.Label>
             </Menu.Item>
             <Menu.Item label='Manage organization'>
               <Menu.Media>
-                <Icon name='building' />
+                <Icon glyph={Building} />
               </Menu.Media>
               <Menu.Label>Manage organization</Menu.Label>
             </Menu.Item>

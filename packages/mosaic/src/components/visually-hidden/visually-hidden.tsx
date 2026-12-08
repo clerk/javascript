@@ -1,3 +1,5 @@
+'use client';
+
 import * as stylex from '@stylexjs/stylex';
 import React from 'react';
 
@@ -14,7 +16,7 @@ export type VisuallyHiddenProps = MosaicComponentProps<'span'>;
  * forwards its ref; `render` swaps the element where a `span` is not valid in context.
  *
  * @example
- * <Button><Icon name='trash' /><VisuallyHidden>Delete</VisuallyHidden></Button>
+ * <Button><Icon glyph={Trash} /><VisuallyHidden>Delete</VisuallyHidden></Button>
  *
  * @example
  * <VisuallyHidden render={<div role='status' aria-live='polite' />}>{feedback}</VisuallyHidden>

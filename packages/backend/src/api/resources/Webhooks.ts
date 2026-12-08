@@ -2,7 +2,10 @@ import type {
   BillingPaymentAttemptWebhookEventJSON,
   BillingSubscriptionItemWebhookEventJSON,
   BillingSubscriptionWebhookEventJSON,
+  DeletedDirectoryGroupMembershipWebhookEventJSON,
   DeletedObjectJSON,
+  DirectoryGroupMembershipWebhookEventJSON,
+  DirectoryGroupWebhookEventJSON,
   EmailJSON,
   OrganizationDomainJSON,
   OrganizationInvitationAcceptedJSON,
@@ -15,6 +18,7 @@ import type {
   SMSMessageJSON,
   UserDeletedJSON,
   UserJSON,
+  UserMergedJSON,
   WaitlistEntryJSON,
 } from './JSON';
 
@@ -34,9 +38,16 @@ type Webhook<EvtType, Data> = {
   instance_id: string;
 };
 
+/**
+ * `user.merged` carries two users instead of one resource, so its data has no `id` of its own.
+ * Declaring `id` as absent keeps `event.data.id` readable on a `WebhookEvent` that has not been narrowed by `type`.
+ */
+type UserMergedWebhookEventJSON = UserMergedJSON & { id?: never };
+
 export type UserWebhookEvent =
   | Webhook<'user.created' | 'user.updated', UserJSON>
-  | Webhook<'user.deleted', UserDeletedJSON>;
+  | Webhook<'user.deleted', UserDeletedJSON>
+  | Webhook<'user.merged', UserMergedWebhookEventJSON>;
 
 export type EmailWebhookEvent = Webhook<'email.created', EmailJSON>;
 
@@ -65,13 +76,26 @@ export type EmailDeliveryWebhookEvent =
           | { type: 'OnProviderSuppressionList'; message: string }
           | {
               type: 'ClerkPolicy';
-              reason: 'unverified_email_dns' | 'provider_domain_restriction' | 'application_communication_lock';
+              reason:
+                | 'unverified_email_dns'
+                | 'provider_domain_restriction'
+                | 'application_communication_lock'
+                | 'transactional_email_blocked';
               message: string;
             };
       }
     >;
 
 export type SMSWebhookEvent = Webhook<'sms.created', SMSMessageJSON>;
+
+export type DirectoryGroupWebhookEvent = Webhook<
+  'directoryGroup.created' | 'directoryGroup.updated' | 'directoryGroup.synced' | 'directoryGroup.deleted',
+  DirectoryGroupWebhookEventJSON
+>;
+
+export type DirectoryGroupMembershipWebhookEvent =
+  | Webhook<'directoryGroupMembership.created', DirectoryGroupMembershipWebhookEventJSON>
+  | Webhook<'directoryGroupMembership.deleted', DeletedDirectoryGroupMembershipWebhookEventJSON>;
 
 export type SessionWebhookEvent = Webhook<
   'session.created' | 'session.ended' | 'session.removed' | 'session.revoked',
@@ -140,6 +164,8 @@ export type WebhookEvent =
   | EmailWebhookEvent
   | EmailDeliveryWebhookEvent
   | SMSWebhookEvent
+  | DirectoryGroupWebhookEvent
+  | DirectoryGroupMembershipWebhookEvent
   | OrganizationWebhookEvent
   | OrganizationDomainWebhookEvent
   | OrganizationMembershipWebhookEvent

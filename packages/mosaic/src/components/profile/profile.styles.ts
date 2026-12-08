@@ -60,7 +60,7 @@ export const styles = stylex.create({
 
   // A fixed height so switching pages never resizes the surface.
   layout: {
-    borderColor: colorVars['--cl-color-border'],
+    borderColor: colorVars['--cl-color-border-subtle'],
     borderRadius: {
       [compact]: 0,
       default: radiusVars['--cl-radius-xl'],
@@ -72,7 +72,7 @@ export const styles = stylex.create({
     },
     // `clip`, not `hidden`: a scroll container here would scroll the surface instead of the column.
     overflow: 'clip',
-    backgroundColor: colorVars['--cl-color-background'],
+    backgroundColor: colorVars['--cl-color-page'],
     blockSize: {
       [compact]: '100dvh',
       default: '45rem',
@@ -104,7 +104,6 @@ export const styles = stylex.create({
   },
 
   layoutInDialog: {
-    borderWidth: '0px',
     blockSize: 'auto',
     boxShadow: {
       [compact]: 'none',
@@ -120,6 +119,7 @@ export const styles = stylex.create({
 
   layoutFullscreen: {
     borderRadius: 0,
+    borderWidth: '0px',
     boxShadow: 'none',
   },
 
@@ -129,7 +129,7 @@ export const styles = stylex.create({
 
   nav: {
     padding: space['4'],
-    borderInlineEndColor: colorVars['--cl-color-border'],
+    borderInlineEndColor: colorVars['--cl-color-border-subtle'],
     borderInlineEndStyle: 'solid',
     borderInlineEndWidth: '1px',
     // Hidden in CSS too, so the column never shows on a phone before measuring.
@@ -153,10 +153,6 @@ export const styles = stylex.create({
 
   navSheet: {
     minBlockSize: 0,
-  },
-
-  pageTitle: {
-    marginBlockEnd: space['6'],
   },
 
   // Inline so the caret can align to the title's x-height.
@@ -189,6 +185,22 @@ export const styles = stylex.create({
     minWidth: 0,
   },
 
+  navGroup: {
+    gap: NAV_GAP,
+    display: 'flex',
+    flexDirection: 'column',
+    marginBlockStart: { default: null, ':not(:first-child)': space['4'] },
+  },
+
+  navGroupLabel: {
+    paddingBlock: space['1'],
+    paddingInline: space['2.5'],
+    color: colorVars['--cl-color-foreground-secondary'],
+    fontSize: typeScaleVars['--cl-text-xs-size'],
+    fontWeight: fontWeightVars['--cl-font-medium'],
+    lineHeight: typeScaleVars['--cl-text-xs-leading'],
+  },
+
   navItem: {
     borderColor: 'transparent',
     borderRadius: radiusVars['--cl-radius-md'],
@@ -204,7 +216,8 @@ export const styles = stylex.create({
       ':active': colorVars['--cl-color-neutral-alpha-200'],
       '@media (hover: hover)': {
         default: null,
-        ':hover:not(:active):not([data-selected])': colorVars['--cl-color-neutral-alpha-100'],
+        ':hover:not(:disabled, [data-disabled], [aria-disabled="true"]):not(:active):not([data-selected])':
+          colorVars['--cl-color-neutral-alpha-100'],
       },
     },
     color: {
@@ -245,7 +258,7 @@ export const styles = stylex.create({
   },
 
   // Flush, as `Select` options are, so the popup's scroll viewport does not crop the ring.
-  navItemOption: {
+  navItemSelect: {
     outlineOffset: 0,
   },
 
@@ -271,12 +284,55 @@ export const styles = stylex.create({
     marginBlockStart: 'auto',
   },
 
+  contentPanel: {
+    flex: '1',
+    display: { default: 'flex', ':where([hidden])': 'none' },
+    flexDirection: 'column',
+    minHeight: 0,
+  },
+
+  footer: {
+    paddingBlock: space['4'],
+    paddingInline: { [compact]: space['6'], default: space['16'] },
+    borderBlockStartColor: colorVars['--cl-color-border-subtle'],
+    borderBlockStartStyle: 'solid',
+    borderBlockStartWidth: '1px',
+    flexShrink: 0,
+  },
+
+  steps: {
+    flex: '1',
+    display: 'flex',
+    flexDirection: 'column',
+    minHeight: 0,
+  },
+
+  step: {
+    flex: '1',
+    minHeight: 0,
+  },
+
+  footerInline: {
+    paddingInline: 0,
+    marginBlockStart: space['6'],
+  },
+
+  footerBody: {
+    gap: space['2'],
+    marginInline: 'auto',
+    alignItems: 'center',
+    display: 'flex',
+    justifyContent: 'flex-end',
+    maxInlineSize: CONTENT_MAX_WIDTH,
+  },
   // The clip edge sits inside the frame's corners; the scroller gives the padding back.
   content: {
     paddingBlock: {
       [compact]: 0,
       default: SCROLL_INSET,
     },
+    display: 'flex',
+    flexDirection: 'column',
     minWidth: 0,
   },
   contentInline: {
@@ -293,6 +349,7 @@ export const styles = stylex.create({
   },
 
   contentViewport: {
+    flex: '1',
     paddingBlock: {
       [compact]: space['6'],
       default: `calc(${space['16']} - ${SCROLL_INSET})`,
@@ -301,6 +358,7 @@ export const styles = stylex.create({
       [compact]: space['6'],
       default: space['16'],
     },
+    minHeight: 0,
   },
 
   contentBody: {

@@ -1,4 +1,4 @@
-const { withInfoPlist, createRunOncePlugin } = require('@expo/config-plugins');
+const { withInfoPlist, createRunOncePlugin } = require('expo/config-plugins');
 const pkg = require('./package.json');
 
 const withClerkExpoGoogleSignIn = config => {

@@ -1103,7 +1103,16 @@ export const nlBE: LocalizationResource = {
   oauthConsent: {
     action__allow: undefined,
     action__deny: undefined,
+    clientIdentity: {
+      dynamic: undefined,
+      metadataDocument: undefined,
+    },
     offlineAccessNotice: undefined,
+    organizationSelect: {
+      limit: undefined,
+      placeholder: undefined,
+      selectedCount: undefined,
+    },
     redirectNotice: undefined,
     redirectUriModal: {
       subtitle: undefined,
@@ -1578,12 +1587,14 @@ export const nlBE: LocalizationResource = {
     },
   },
   organizationSwitcher: {
+    accountListLabel: 'Lijst van alle accounts',
     action__closeOrganizationSwitcher: undefined,
     action__createOrganization: 'Maak organisatie aan',
     action__invitationAccept: 'Join',
     action__manageOrganization: 'Beheer organisatie',
     action__openOrganizationSwitcher: undefined,
     action__suggestionsAccept: 'Verzoek om lid te worden',
+    membershipListLabel: 'Lijst van alle organisatielidmaatschappen',
     notSelected: 'Geen organisatie geselecteerd',
     personalWorkspace: 'Persoonlijke werkruimte',
     suggestionsAcceptedLabel: 'In behandeling',
@@ -1641,6 +1652,14 @@ export const nlBE: LocalizationResource = {
       subtitle: 'Voer het wachtwoord in dat bij je account hoort',
       title: 'Voer je wachtwoord in',
     },
+    passwordCompromised: {
+      subtitle__saveNewPassword: undefined,
+      title: undefined,
+    },
+    passwordPwned: {
+      subtitle__saveNewPassword: undefined,
+      title: undefined,
+    },
     phoneCode: {
       formTitle: 'Verificatiecode',
       resendButton: 'Niet ontvangen? Opnieuw verzenden',
@@ -1652,6 +1671,22 @@ export const nlBE: LocalizationResource = {
       resendButton: 'Niet ontvangen? Opnieuw verzenden',
       subtitle: 'om door te gaan naar {{applicationName}}',
       title: 'Controleer je telefoon',
+    },
+    resetPassword: {
+      formButtonPrimary: undefined,
+      title: undefined,
+    },
+    resetPasswordAlternativeMethods: {
+      blockButton__resetPassword: undefined,
+      label__alternativeMethods: undefined,
+    },
+    resetPasswordCode: {
+      formTitle: undefined,
+      resendButton: undefined,
+      subtitle__saveNewPassword_email: undefined,
+      subtitle__saveNewPassword_phone: undefined,
+      title__saveNewPassword_email: undefined,
+      title__saveNewPassword_phone: undefined,
     },
     totpMfa: {
       formTitle: 'Verificatiecode',
@@ -1712,7 +1747,7 @@ export const nlBE: LocalizationResource = {
     emailLink: {
       clientMismatch: {
         subtitle: 'De client komt niet overeen met wat verwacht werd. Probeer het opnieuw.',
-        title: 'Clientfout',
+        title: 'Deze verificatielink is niet geldig op dit apparaat',
       },
       expired: {
         subtitle: 'Ga naar de oorspronkelijke tab om verder te gaan.',
@@ -2089,6 +2124,7 @@ export const nlBE: LocalizationResource = {
       'Aanmelding mislukt vanwege mislukte beveiligingsvalidaties. Vernieuw de pagina om het opnieuw te proberen of neem contact op met de ondersteuning voor verdere hulp.',
     captcha_unavailable:
       'Aanmelding mislukt vanwege mislukte botvalidatie. Vernieuw de pagina om het opnieuw te proberen of neem contact op met de ondersteuning voor verdere hulp.',
+    external_account_not_found: undefined,
     form_code_incorrect: 'De ingevoerde code is incorrect.',
     form_email_address_blocked:
       'Tijdelijke e-maildiensten worden niet ondersteund. Gebruik uw normale e-mailadres om een account aan te maken.',
@@ -2151,6 +2187,10 @@ export const nlBE: LocalizationResource = {
       requireUppercase: 'Wachtwoord moet minstens 1 hoofdletter bevatten.',
       sentencePrefix: 'Wachtwoord moet minstens 1 speciaal teken bevatten.',
     },
+    password_confirmation_attempt_remaining: 'Onjuist wachtwoord. Je hebt nog 1 poging.',
+    password_confirmation_attempts_remaining: 'Onjuist wachtwoord. Je hebt nog {{remainingAttempts}} pogingen.',
+    password_confirmation_session_ended:
+      'Je sessie is beëindigd omdat je het maximale aantal pogingen voor wachtwoordbevestiging hebt bereikt. Je account is vergrendeld. Neem contact op met de ondersteuning om het te ontgrendelen.',
     phone_number_exists: 'Dit telefoonnummer is al in gebruik. Probeer een ander nummer.',
     protect_check_aborted: undefined,
     protect_check_already_resolved: undefined,
@@ -2162,10 +2202,14 @@ export const nlBE: LocalizationResource = {
     protect_check_timed_out: undefined,
     protect_check_unsupported_environment: undefined,
     session_exists: 'Je bent al ingelogd.',
+    signup_rate_limit_exceeded: undefined,
+    something_went_wrong: undefined,
     sso_bypass_domain_not_served: undefined,
     ticket_expired_code: undefined,
     ticket_invalid_code: undefined,
+    too_many_requests: undefined,
     too_many_unverified_identifications: undefined,
+    verification_failed: undefined,
     web3_missing_identifier: undefined,
     web3_signature_request_rejected:
       'Je hebt het handtekeningverzoek afgewezen. Probeer het opnieuw om verder te gaan.',
@@ -2336,13 +2380,17 @@ export const nlBE: LocalizationResource = {
     },
     emailAddressPage: {
       emailCode: {
-        formHint: 'Een mail met daarin een verificatiecode is verstuurd naar dit adres.',
+        formHint: 'Een mail met daarin een verificatiecode zal worden verstuurd naar dit adres.',
         formSubtitle: 'Voer de verificatiecode in die verstuurd is naar {{identifier}}',
         formTitle: 'Verificatiecode',
         resendButton: 'Verstuur code opnieuw',
         successMessage: 'Het e-mailadres {{identifier}} is toegevoegd aan je account.',
       },
       emailLink: {
+        clientMismatch: {
+          subtitle:
+            'Om dit e-mailadres te verifiëren, open de link op het apparaat en in de browser waarmee de link is aangevraagd',
+        },
         formHint: 'Een mail met daarin een verificatielink is verstuurd naar dit adres.',
         formSubtitle: 'Klik op de verificatielink die verstuurd is naar {{identifier}}',
         formTitle: 'Verificatielink',
@@ -2445,7 +2493,7 @@ export const nlBE: LocalizationResource = {
       title__update: 'Wachtwoord wijzigen',
     },
     phoneNumberPage: {
-      infoText: 'Een SMS met daarin een verificatiecode is verstuurd naar dit nummer.',
+      infoText: 'Een SMS met daarin een verificatiecode zal worden verstuurd naar dit nummer.',
       removeResource: {
         messageLine1: '{{identifier}} zal van dit account verwijderd worden.',
         messageLine2: 'Je zal niet meer kunnen inloggen met dit telefoonnummer.',

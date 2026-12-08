@@ -3,10 +3,11 @@ import { render, screen, waitFor } from '@testing-library/react';
 import React from 'react';
 import { flushSync } from 'react-dom';
 import { createRoot } from 'react-dom/client';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { Pen } from '../../icons/glyphs/pen';
 import { Icon } from '../icon';
-import { Avatar } from './avatar';
+import { Avatar } from '.';
 import { styles } from './avatar.styles';
 
 // React reads this off the global object and ships no typing for it.
@@ -44,7 +45,9 @@ class MockImage {
   }
 }
 
-vi.stubGlobal('Image', MockImage);
+beforeEach(() => {
+  vi.stubGlobal('Image', MockImage);
+});
 
 afterEach(() => {
   outcomes = {};
@@ -276,6 +279,32 @@ describe('Mosaic Avatar', () => {
     );
     expect(screen.getByTestId('fallback')).toHaveTextContent('CN');
     expect(screen.getByText('CN')).toHaveClass('cl-avatar-fallback-content');
+    expect(screen.getByText('CN')).toHaveClass(stylex.props(styles.fallbackContent).className ?? '');
+  });
+
+  it('paints the fallback content in the initials variant', () => {
+    render(
+      <Avatar.Root>
+        <Avatar.Fallback variant='initials'>CN</Avatar.Fallback>
+      </Avatar.Root>,
+    );
+    expect(screen.getByText('CN')).not.toHaveClass(stylex.props(styles.fallbackContent).className ?? '');
+  });
+
+  it('holds still in the initials variant while an image is still resolving', () => {
+    unresolved.add('https://example.com/slow.png');
+    render(
+      <Avatar.Root>
+        <Avatar.Image src='https://example.com/slow.png' />
+        <Avatar.Fallback
+          data-testid='fallback'
+          variant='initials'
+        >
+          CN
+        </Avatar.Fallback>
+      </Avatar.Root>,
+    );
+    expect(screen.getByTestId('fallback')).not.toHaveAttribute('data-pending');
   });
 
   it('pulses only while an image is still resolving', async () => {
@@ -351,7 +380,7 @@ describe('Mosaic Avatar', () => {
       >
         <Avatar.Fallback>CN</Avatar.Fallback>
         <Avatar.Icon>
-          <Icon name='pen' />
+          <Icon glyph={Pen} />
         </Avatar.Icon>
       </Avatar.Root>,
     );
@@ -364,9 +393,8 @@ describe('Mosaic Avatar', () => {
   });
 
   it('throws when a part is rendered outside <Avatar.Root>', () => {
-    const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    vi.spyOn(console, 'error').mockImplementation(() => {});
     expect(() => render(<Avatar.Fallback>CN</Avatar.Fallback>)).toThrow(/must be rendered inside <Avatar.Root>/);
     expect(() => render(<Avatar.Icon />)).toThrow(/must be rendered inside <Avatar.Root>/);
-    spy.mockRestore();
   });
 });

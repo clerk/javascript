@@ -6,9 +6,12 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type { MosaicComponentProps } from '../../../props';
 import { colorVars, radiusVars, space } from '../../../tokens.stylex';
+import { Button } from '../../button';
+import { ButtonContext } from '../../button/button.context';
 import { Card } from '../../card';
+import { Input } from '../../input';
+import { Dialog } from '..';
 import type { DialogVariant } from '../dialog';
-import { Dialog } from '../dialog';
 import { styles as dialogStyles } from '../dialog.styles';
 
 afterEach(() => cleanup());
@@ -17,7 +20,7 @@ afterEach(() => cleanup());
 // id the popup points `aria-labelledby` at. These tests need nothing else from it.
 function Surface({ title, description }: { title: string; description?: string }) {
   return (
-    <Card.Root elevation='overlay'>
+    <Card.Root>
       <Card.Header>
         <Card.Title>{title}</Card.Title>
         {description ? <Card.Description>{description}</Card.Description> : null}
@@ -310,7 +313,6 @@ describe('nested Mosaic Dialogs', () => {
     await user.click(screen.getByRole('button', { name: 'Add email' }));
 
     expect(warn).toHaveBeenCalledWith(expect.stringContaining('variant="profile"'));
-    warn.mockRestore();
   });
 
   it('warns when a fullscreen profile opens inside another dialog', async () => {
@@ -321,7 +323,6 @@ describe('nested Mosaic Dialogs', () => {
     await user.click(screen.getByRole('button', { name: 'Add email' }));
 
     expect(warn).toHaveBeenCalledWith(expect.stringContaining('variant="fullscreen"'));
-    warn.mockRestore();
   });
 
   // A card over a profile is the delete-account confirmation: a `Card` inside a `card` dialog.
@@ -333,7 +334,6 @@ describe('nested Mosaic Dialogs', () => {
     await user.click(screen.getByRole('button', { name: 'Add email' }));
 
     expect(warn).not.toHaveBeenCalled();
-    warn.mockRestore();
   });
 });
 
@@ -395,6 +395,55 @@ describe('stacked backdrops', () => {
     const popups = document.querySelectorAll('.cl-dialog-popup');
     expect(popups[0]).toHaveAttribute('data-stack-base', '');
     expect(popups[1]).not.toHaveAttribute('data-stack-base');
+  });
+});
+
+describe('button defaults', () => {
+  it('does not inherit full width from a card footer it is opened from', () => {
+    render(
+      <Card.Footer>
+        <Dialog.Root defaultOpen>
+          <Dialog.Popup>
+            <Surface title='Nested' />
+            <Button>Inside popup</Button>
+          </Dialog.Popup>
+        </Dialog.Root>
+      </Card.Footer>,
+    );
+
+    expect(screen.getByRole('button', { name: 'Inside popup' })).not.toHaveAttribute('data-full-width');
+  });
+
+  it('does not inherit disabled from an enclosing provider', () => {
+    render(
+      <ButtonContext.Provider value={{ disabled: true }}>
+        <Dialog.Root defaultOpen>
+          <Dialog.Popup>
+            <Surface title='Nested' />
+            <Button>Inside popup</Button>
+          </Dialog.Popup>
+        </Dialog.Root>
+      </ButtonContext.Provider>,
+    );
+
+    expect(screen.getByRole('button', { name: 'Inside popup' })).toBeEnabled();
+  });
+
+  it('does not inherit the control size of a relaxed card it is opened from', () => {
+    render(
+      <Card.Root density='relaxed'>
+        <Dialog.Root defaultOpen>
+          <Dialog.Popup>
+            <Surface title='Nested' />
+            <Button>Inside popup</Button>
+            <Input aria-label='Inside popup' />
+          </Dialog.Popup>
+        </Dialog.Root>
+      </Card.Root>,
+    );
+
+    expect(screen.getByRole('button', { name: 'Inside popup' })).toHaveAttribute('data-size', 'md');
+    expect(screen.getByRole('textbox', { name: 'Inside popup' })).toHaveAttribute('data-size', 'md');
   });
 });
 
@@ -463,14 +512,13 @@ describe('Dialog.CloseButton', () => {
     );
 
     expect(warn).toHaveBeenCalledWith(expect.stringContaining('alert dialog'));
-    warn.mockRestore();
   });
 });
 
 describe('composition APIs', () => {
   it('opens from a detached trigger through a handle', async () => {
     const user = userEvent.setup();
-    const handle = Dialog.createHandle();
+    const handle = Dialog.createDialogHandle();
     render(
       <>
         <Dialog.Trigger handle={handle}>Open detached</Dialog.Trigger>
@@ -489,7 +537,7 @@ describe('composition APIs', () => {
 
   it('renders per-trigger content from the payload', async () => {
     const user = userEvent.setup();
-    const handle = Dialog.createHandle<string>();
+    const handle = Dialog.createDialogHandle<string>();
     render(
       <>
         <Dialog.Trigger
@@ -588,7 +636,7 @@ describe('popup surface', () => {
   // an atom from its property and value, so a probe with the popup's own values yields the very
   // atoms `styles.popup` declares.
   const probe = stylex.create({
-    background: { backgroundColor: colorVars['--cl-color-background'] },
+    background: { backgroundColor: colorVars['--cl-color-page'] },
     radius: { borderRadius: radiusVars['--cl-radius-xl'] },
   });
 
@@ -665,7 +713,6 @@ describe('compactPlacement', () => {
 
     expect(classesOf('.cl-dialog-popup')).not.toEqual(expect.arrayContaining(atomFor(probe.anchored)));
     expect(warn).toHaveBeenCalledWith(expect.stringContaining('takes no placement'));
-    warn.mockRestore();
   });
 
   it('warns when a fullscreen profile is given a placement', () => {
@@ -673,7 +720,6 @@ describe('compactPlacement', () => {
     renderPlacement('sheet', 'fullscreen');
 
     expect(warn).toHaveBeenCalledWith(expect.stringContaining('variant="fullscreen"'));
-    warn.mockRestore();
   });
 
   it('keeps a profile centered by default without warning', () => {
@@ -682,7 +728,6 @@ describe('compactPlacement', () => {
 
     expect(classesOf('.cl-dialog-popup')).not.toEqual(expect.arrayContaining(atomFor(probe.anchored)));
     expect(warn).not.toHaveBeenCalledWith(expect.stringContaining('takes no placement'));
-    warn.mockRestore();
   });
 });
 
@@ -764,7 +809,6 @@ describe('accessible name warning', () => {
 
     expect(warn).toHaveBeenCalledWith(expect.stringContaining('no accessible name'));
     expect(warn).toHaveBeenCalledWith(expect.stringContaining(`<${titlePart}>`));
-    warn.mockRestore();
   });
 
   it('does not warn when the card inside it supplies the name', async () => {
@@ -780,7 +824,6 @@ describe('accessible name warning', () => {
     await settle();
 
     expect(warn).not.toHaveBeenCalled();
-    warn.mockRestore();
   });
 
   // The name can come from the consumer instead of from a Title, and an `aria-label` on the popup
@@ -796,6 +839,5 @@ describe('accessible name warning', () => {
     await settle();
 
     expect(warn).not.toHaveBeenCalled();
-    warn.mockRestore();
   });
 });

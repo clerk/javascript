@@ -8,12 +8,14 @@ import { CopyButton } from '../../components/copy-button';
 import type { DialogFocusTarget } from '../../components/dialog';
 import { Dialog } from '../../components/dialog';
 import { Field } from '../../components/field';
-import { Flow, useFlowAutoFocus } from '../../components/flow';
+import { Flow } from '../../components/flow';
 import type { UseFormResult } from '../../components/form';
 import { Input } from '../../components/input';
 import { InputGroup } from '../../components/input-group';
 import { Select } from '../../components/select';
 import { fill } from '../../localization';
+import { useFlowAutoFocus } from '../../primitives/flow/flow-step-context';
+import { Form } from '../../primitives/form';
 import { truncationStyles } from '../../styles/typography.styles';
 import type { APIKeysTableMessages } from './api-keys-table.types';
 
@@ -53,10 +55,7 @@ export function CreateAPIKeyDialog(props: CreateAPIKeyDialogProps) {
         initialFocus={props.secret ? undefined : nameInput}
         finalFocus={props.finalFocus}
       >
-        <Card.Root
-          elevation='overlay'
-          renderBranding={false}
-        >
+        <Card.Root renderBranding={false}>
           <Flow.Root
             value={props.secret ? 'copy' : 'create'}
             state={props}
@@ -102,7 +101,7 @@ function CreateKeyStep(props: CreateAPIKeyDialogProps & { inputRef: Ref<HTMLInpu
       </Card.Banner>
       <Card.Content
         render={
-          <form
+          <Form
             id={form.id}
             onSubmit={form.handleSubmit}
           />
@@ -127,10 +126,8 @@ function CreateKeyStep(props: CreateAPIKeyDialogProps & { inputRef: Ref<HTMLInpu
           <Field.Label>{m.expirationLabel}</Field.Label>
           <Select.Root
             items={expirationValues.map(value => ({ value, label: m.expirationOptions[value] }))}
-            value={expiration ?? undefined}
-            onValueChange={value =>
-              form.setValue('expiration', expirationValues.find(option => option === value) ?? null)
-            }
+            value={expiration}
+            onValueChange={value => form.setValue('expiration', value)}
           >
             <Select.Trigger placeholder={m.expirationPlaceholder} />
             <Select.Popup />
@@ -159,17 +156,16 @@ function CreateKeyStep(props: CreateAPIKeyDialogProps & { inputRef: Ref<HTMLInpu
           </Field.Root>
         ) : null}
       </Card.Content>
-      <Card.Footer>
+      <Card.Actions>
         <SubmitButton
           form={form.id}
-          fullWidth
           isPending={form.isSubmitting}
           disabled={!form.canSubmit}
           focusableWhenDisabled
         >
           {m.add}
         </SubmitButton>
-      </Card.Footer>
+      </Card.Actions>
     </>
   );
 }
@@ -192,7 +188,7 @@ function CopyKeyStep(props: CreateAPIKeyDialogProps) {
       </Card.Banner>
       <Card.Content
         render={
-          <form
+          <Form
             id={formId}
             onSubmit={event => {
               event.preventDefault();
@@ -221,14 +217,9 @@ function CopyKeyStep(props: CreateAPIKeyDialogProps) {
           </InputGroup.Root>
         </Field.Root>
       </Card.Content>
-      <Card.Footer>
-        <SubmitButton
-          form={formId}
-          fullWidth
-        >
-          {m.copyAndClose}
-        </SubmitButton>
-      </Card.Footer>
+      <Card.Actions>
+        <SubmitButton form={formId}>{m.copyAndClose}</SubmitButton>
+      </Card.Actions>
     </>
   );
 }

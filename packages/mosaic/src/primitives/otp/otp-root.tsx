@@ -1,9 +1,18 @@
 'use client';
 
-import { type CSSProperties, type ReactNode, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
+import React, {
+  type CSSProperties,
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 
 import { useControllableState } from '../hooks/use-controllable-state';
-import { type ComponentProps, mergeProps, useRender } from '../utils';
+import { type ComponentProps, type DefaultProps, mergeProps, useRender } from '../utils';
 import { type FirstInputLabel, OtpContext, type OtpContextValue, type OtpSlot } from './otp-context';
 import { inputModeForPattern, type OtpPattern, sanitize } from './otp-utils';
 
@@ -16,7 +25,7 @@ export interface OtpProps extends Omit<ComponentProps<'div'>, 'value' | 'default
   defaultValue?: string;
   /** Called with the full value whenever it changes. */
   onValueChange?: (value: string) => void;
-  /** Called with the value once every slot is filled. */
+  /** Called with the value when typing or pasting fills every slot, or a full code is pasted again. */
   onComplete?: (value: string) => void;
   /** Allowed character set; other characters are stripped. @default 'numeric' */
   pattern?: OtpPattern;
@@ -50,12 +59,12 @@ const visuallyHiddenInputStyle: CSSProperties = {
   padding: 0,
   margin: -1,
   overflow: 'hidden',
-  clip: 'rect(0, 0, 0, 0)',
+  clipPath: 'inset(50%)',
   whiteSpace: 'nowrap',
   border: 0,
 };
 
-export function OtpRoot(props: OtpProps) {
+export const OtpRoot = React.forwardRef<HTMLDivElement, OtpProps>(function OtpRoot(props, ref) {
   const {
     render,
     length,
@@ -70,6 +79,8 @@ export function OtpRoot(props: OtpProps) {
     focusableWhenDisabled = false,
     required = false,
     id: idProp,
+    'aria-label': ariaLabel,
+    'aria-labelledby': ariaLabelledBy,
     children,
     ...otherProps
   } = props;
@@ -81,8 +92,6 @@ export function OtpRoot(props: OtpProps) {
   // The first slot is what a `<label>` targets and where focus lands, so it takes the field's
   // name instead of its positional one; otherwise its accessible name would contradict the
   // visible label. With no name here the slot is left to a native `<label>`.
-  const ariaLabel = otherProps['aria-label'];
-  const ariaLabelledBy = otherProps['aria-labelledby'];
   const firstInputLabel = useMemo<FirstInputLabel | undefined>(() => {
     if (ariaLabelledBy) {
       return { 'aria-labelledby': ariaLabelledBy };
@@ -100,7 +109,7 @@ export function OtpRoot(props: OtpProps) {
 
   const inputRefs = useRef<Array<HTMLInputElement | null>>([]);
   const pendingFocusRef = useRef<{ index: number; afterValue: string } | null>(null);
-  const previousValueRef = useRef(value);
+  const pendingCompleteRef = useRef<string | null>(null);
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
 
   const registerInput = useCallback((index: number, element: HTMLInputElement | null) => {
@@ -118,10 +127,17 @@ export function OtpRoot(props: OtpProps) {
   );
 
   const setValue = useCallback(
-    (next: string) => {
-      setRawValue(sanitize(next, pattern, length));
+    (next: string, reason?: 'paste') => {
+      const sanitized = sanitize(next, pattern, length);
+      const completes = sanitized.length === length && (value.length < length || reason === 'paste');
+      if (completes && sanitized === value) {
+        onComplete?.(sanitized);
+        return;
+      }
+      pendingCompleteRef.current = completes ? sanitized : null;
+      setRawValue(sanitized);
     },
-    [setRawValue, pattern, length],
+    [setRawValue, pattern, length, value, onComplete],
   );
 
   const queueFocus = useCallback((index: number, afterValue: string) => {
@@ -146,14 +162,16 @@ export function OtpRoot(props: OtpProps) {
     }
   }, [value, focus]);
 
-  // Fire `onComplete` on the transition into a full value (typing the last
-  // character or pasting a full code), not on every keystroke while full.
+  // Fire `onComplete` once the user's own input fills the code (typing the last
+  // character or pasting a full code), or when a full code is pasted again, but
+  // not on edits while full or when a controlled value is filled from outside.
   useEffect(() => {
-    if (previousValueRef.current.length < length && value.length === length) {
+    const pending = pendingCompleteRef.current;
+    pendingCompleteRef.current = null;
+    if (pending === value) {
       onComplete?.(value);
     }
-    previousValueRef.current = value;
-  }, [value, length, onComplete]);
+  }, [value, onComplete]);
 
   const complete = value.length === length;
 
@@ -213,8 +231,10 @@ export function OtpRoot(props: OtpProps) {
 
   const state = { disabled, complete, empty: value.length === 0 };
 
-  const defaultProps: Record<string, unknown> = {
+  const defaultProps = {
     role: 'group',
+    'aria-label': ariaLabel,
+    'aria-labelledby': ariaLabelledBy,
     children: (
       <>
         {children}
@@ -234,12 +254,13 @@ export function OtpRoot(props: OtpProps) {
         ) : null}
       </>
     ),
-  };
+  } satisfies DefaultProps<'div'>;
 
   return (
     <OtpContext.Provider value={contextValue}>
       {useRender({
         defaultTagName: 'div',
+        ref,
         render,
         state,
         stateAttributesMapping: {
@@ -251,4 +272,4 @@ export function OtpRoot(props: OtpProps) {
       })}
     </OtpContext.Provider>
   );
-}
+});

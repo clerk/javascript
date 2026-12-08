@@ -1,14 +1,21 @@
+'use client';
+
 import * as stylex from '@stylexjs/stylex';
 import React from 'react';
 
+import { Checkmark } from '../../icons/glyphs/checkmark';
+import { Minus } from '../../icons/glyphs/minus';
 import type { MosaicStyleProps } from '../../props';
 import { mergeStyleProps, themeProps } from '../../props';
 import { focusOutline } from '../../styles/focus-outline.styles';
+import { iconAlign } from '../../styles/icon-align.styles';
 import { reset } from '../../styles/reset.styles';
+import { useContextProps } from '../../utils/context';
 import { useOptionalFieldContext, useOptionalFieldControlProps } from '../field/field.context';
 import { Icon } from '../icon';
+import { CheckboxContext } from './checkbox.context';
 import { checkboxInputMarker } from './checkbox.markers.stylex';
-import { firstLine, indicatorSizes, sizes, styles } from './checkbox.styles';
+import { indicatorSizes, sizes, styles } from './checkbox.styles';
 
 export interface CheckboxProps
   extends Omit<React.ComponentPropsWithoutRef<'input'>, 'type' | 'size' | 'className' | 'style'>, MosaicStyleProps {
@@ -16,8 +23,8 @@ export interface CheckboxProps
   indeterminate?: boolean;
 }
 
-export const Checkbox = React.forwardRef<HTMLInputElement, CheckboxProps>(function MosaicCheckbox(
-  {
+export const Checkbox = React.forwardRef<HTMLInputElement, CheckboxProps>(function MosaicCheckbox(rawProps, ref) {
+  const {
     size = 'md',
     indeterminate = false,
     disabled: disabledProp,
@@ -28,9 +35,7 @@ export const Checkbox = React.forwardRef<HTMLInputElement, CheckboxProps>(functi
     'aria-describedby': ariaDescribedBy,
     xstyle,
     ...rest
-  },
-  ref,
-) {
+  } = useContextProps(rawProps, CheckboxContext);
   const horizontalField = useOptionalFieldContext()?.orientation === 'horizontal';
   const fieldProps = useOptionalFieldControlProps({
     id,
@@ -59,7 +64,7 @@ export const Checkbox = React.forwardRef<HTMLInputElement, CheckboxProps>(functi
     <span
       {...mergeStyleProps(
         themeProps('checkbox', { size, disabled }),
-        stylex.props(reset.base, styles.root, sizes[size], horizontalField && firstLine[size], xstyle),
+        stylex.props(reset.base, styles.root, sizes[size], horizontalField && iconAlign.text, xstyle),
       )}
     >
       <input
@@ -93,7 +98,7 @@ export const Checkbox = React.forwardRef<HTMLInputElement, CheckboxProps>(functi
         )}
       >
         <Icon
-          name='checkmark'
+          glyph={Checkmark}
           size='inherit'
         />
       </span>
@@ -105,7 +110,7 @@ export const Checkbox = React.forwardRef<HTMLInputElement, CheckboxProps>(functi
         )}
       >
         <Icon
-          name='minus'
+          glyph={Minus}
           size='inherit'
         />
       </span>

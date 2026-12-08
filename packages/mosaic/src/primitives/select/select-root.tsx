@@ -3,6 +3,7 @@
 import {
   arrow,
   autoUpdate,
+  type ElementProps,
   flip,
   FloatingNode,
   FloatingTree,
@@ -20,28 +21,37 @@ import {
   useRole,
   useTypeahead,
 } from '@floating-ui/react';
-import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { type ReactElement, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { useControllableState } from '../hooks/use-controllable-state';
 import { useReturnFocus } from '../hooks/use-return-focus';
 import { useTransition } from '../hooks/use-transition';
 import { cssVars } from '../utils/css-vars';
 import { alignSelectedItem } from './align-selected-item';
-import { SelectContext, type SelectContextValue, type SelectItem } from './select-context';
+import {
+  SelectContext,
+  type SelectContextValue,
+  SelectHighlightContext,
+  type SelectHighlightContextValue,
+  type SelectItem,
+  SelectItemsContext,
+  type SelectItemsContextValue,
+} from './select-context';
 
 export type { SelectItem } from './select-context';
 
-interface SelectBaseProps {
-  /** Array of `{ label, value }` items for label resolution before options mount. */
-  items?: SelectItem[];
+interface SelectBaseProps<Value> {
+  /** Array of `{ label, value }` items for label resolution before items mount. */
+  items?: SelectItem<Value>[];
   open?: boolean;
   defaultOpen?: boolean;
   onOpenChange?: (open: boolean) => void;
   /**
    * When true, the popup is positioned so the selected item overlays the
    * trigger — like a native `<select>`. Defaults to `true`. Falls back to
-   * menu-like placement below the trigger when opened by touch, or when the
-   * trigger sits too close to a viewport edge for the overlay to be usable.
+   * menu-like placement below the trigger when opened by touch, when nothing
+   * is selected, or when the trigger sits too close to a viewport edge for the
+   * overlay to be usable.
    */
   alignItemWithTrigger?: boolean;
   placement?: Placement;
@@ -49,28 +59,31 @@ interface SelectBaseProps {
   children: ReactNode;
 }
 
-export interface SelectSingleProps extends SelectBaseProps {
+export interface SelectSingleProps<Value = string> extends SelectBaseProps<Value> {
   multiple?: false;
-  value?: string;
-  defaultValue?: string;
-  onValueChange?: (value: string) => void;
+  value?: Value | null;
+  defaultValue?: Value | null;
+  onValueChange?: (value: Value) => void;
 }
 
-export interface SelectMultipleProps extends SelectBaseProps {
-  /** Lets several options be selected. Picking an option toggles it and keeps the popup open. */
+export interface SelectMultipleProps<Value = string> extends SelectBaseProps<Value> {
+  /** Lets several items be selected. Picking an item toggles it and keeps the popup open. */
   multiple: true;
-  value?: string[];
-  defaultValue?: string[];
-  onValueChange?: (value: string[]) => void;
+  value?: Value[];
+  defaultValue?: Value[];
+  onValueChange?: (value: Value[]) => void;
 }
 
-export type SelectProps = SelectSingleProps | SelectMultipleProps;
+export type SelectProps<Value = string> = SelectSingleProps<Value> | SelectMultipleProps<Value>;
 
-function toValues(value: string | undefined): string[] | undefined {
-  return value === undefined ? undefined : [value];
+function toValues(value: unknown): unknown[] | undefined {
+  if (value === undefined) {
+    return undefined;
+  }
+  return value === null ? [] : [value];
 }
 
-function SelectInner(props: SelectProps) {
+function SelectInner(props: SelectProps<unknown>) {
   const {
     items,
     alignItemWithTrigger: alignProp = true,
@@ -86,23 +99,32 @@ function SelectInner(props: SelectProps) {
 
   const [open, setOpen] = useControllableState(props.open, props.defaultOpen ?? false, props.onOpenChange);
 
-  const controlledValues = props.multiple ? props.value : toValues(props.value);
-  const [selectedValues, setSelectedValues] = useControllableState<string[]>(
+  const singleValue = props.multiple ? undefined : props.value;
+  const controlledSingle = useMemo(() => toValues(singleValue), [singleValue]);
+  const controlledValues = props.multiple ? props.value : controlledSingle;
+  const [selectedValues, setSelectedValues] = useControllableState<unknown[]>(
     controlledValues,
     (props.multiple ? props.defaultValue : toValues(props.defaultValue)) ?? [],
   );
 
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
-  const [cachedLabels, setCachedLabels] = useState<ReadonlyMap<string, string>>(new Map());
+  const [cachedLabels, setCachedLabels] = useState<ReadonlyMap<unknown, string>>(new Map());
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
+  const [options, setOptions] = useState<ReadonlyMap<unknown, boolean>>(new Map());
+  const [selectAllRows, setSelectAllRows] = useState(0);
+  const enabledValues = useMemo(
+    () => [...options].flatMap(([value, disabled]) => (disabled ? [] : [value])),
+    [options],
+  );
 
   const elementsRef = useRef<Array<HTMLElement | null>>([]);
   const labelsRef = useRef<Array<string | null>>([]);
   const arrowRef = useRef<SVGSVGElement | null>(null);
   const popupRef = useRef<HTMLDivElement | null>(null);
-  const valueToLabelRef = useRef<Map<string, string>>(new Map());
+  const valueToLabelRef = useRef<Map<unknown, string>>(new Map());
   const selectedItemRef = useRef<HTMLElement | null>(null);
   const openRef = useRef(open);
+  // eslint-disable-next-line react/refs -- This ref holds an imperative resource or the latest callback outside React state.
   openRef.current = open;
   const openMethodRef = useRef<string | null>(null);
   const updateRef = useRef<() => void>(() => {});
@@ -112,6 +134,7 @@ function SelectInner(props: SelectProps) {
   // Memoized so its held position survives re-renders during the exit transition.
   const align = useMemo(
     () =>
+      // eslint-disable-next-line react/refs -- This ref holds an imperative resource or the latest callback outside React state.
       alignSelectedItem({
         selectedItemRef,
         openRef,
@@ -128,7 +151,7 @@ function SelectInner(props: SelectProps) {
       }
       setOpen(next);
     },
-    [setOpen],
+    [setOpen, setTouchOpen],
   );
 
   const {
@@ -155,12 +178,14 @@ function SelectInner(props: SelectProps) {
               });
             },
           }),
+          // eslint-disable-next-line react/refs -- This ref holds an imperative resource or the latest callback outside React state.
           arrow({ element: arrowRef }),
           cssVars({ sideOffset }),
         ],
     whileElementsMounted: autoUpdate,
   });
 
+  // eslint-disable-next-line react/refs -- This ref holds an imperative resource or the latest callback outside React state.
   updateRef.current = update;
 
   const returnFocusRef = useReturnFocus(floatingContext);
@@ -173,49 +198,105 @@ function SelectInner(props: SelectProps) {
   // Reset only once the popup is gone, or the exit transition would reposition.
   useEffect(() => {
     if (!mounted) {
+      // eslint-disable-next-line react/set-state-in-effect -- Recompute positioning fallback after the selected item changes.
       setFallback(false);
     }
   }, [mounted]);
 
   const isControlled = controlledValues !== undefined;
 
-  const handleSelect = useCallback(
-    (value: string, index: number) => {
-      if (multiple) {
-        const next = selectedValues.includes(value)
-          ? selectedValues.filter(selected => selected !== value)
-          : [...selectedValues, value];
-        setSelectedValues(next);
-        onMultipleValueChange?.(next);
-        if (next.length === 0) {
-          setSelectedIndex(null);
+  const cacheLabels = useCallback(
+    (values: unknown[]) => {
+      // In controlled mode the parent decides whether to accept the new value.
+      // If they reject it, the selection rolls back but a cached label would not,
+      // showing a stale label. Only cache labels in uncontrolled mode where
+      // the value always persists after selection.
+      if (isControlled) {
+        return;
+      }
+      setCachedLabels(prev => {
+        const next = new Map(prev);
+        for (const value of values) {
+          const label = valueToLabelRef.current.get(value);
+          if (label !== undefined) {
+            next.set(value, label);
+          }
         }
+        return next;
+      });
+    },
+    [isControlled],
+  );
+
+  const commitMultiple = useCallback(
+    (next: unknown[]) => {
+      setSelectedValues(next);
+      onMultipleValueChange?.(next);
+      if (next.length === 0) {
+        setSelectedIndex(null);
+      }
+    },
+    [setSelectedValues, onMultipleValueChange],
+  );
+
+  const handleSelect = useCallback(
+    (value: unknown, index: number) => {
+      if (multiple) {
+        commitMultiple(
+          selectedValues.some(selected => Object.is(selected, value))
+            ? selectedValues.filter(selected => !Object.is(selected, value))
+            : [...selectedValues, value],
+        );
       } else {
         setSelectedValues([value]);
         onSingleValueChange?.(value);
         setSelectedIndex(index);
       }
-      // In controlled mode the parent decides whether to accept the new value.
-      // If they reject it, the selection rolls back but a cached label would not,
-      // showing a stale label. Only cache labels in uncontrolled mode where
-      // the value always persists after selection.
-      if (!isControlled) {
-        const label = valueToLabelRef.current.get(value) ?? value;
-        setCachedLabels(prev => new Map(prev).set(value, label));
-      }
+      cacheLabels([value]);
       if (!multiple) {
         handleOpenChange(false);
       }
     },
-    [
-      multiple,
-      selectedValues,
-      isControlled,
-      setSelectedValues,
-      handleOpenChange,
-      onSingleValueChange,
-      onMultipleValueChange,
-    ],
+    [multiple, selectedValues, setSelectedValues, commitMultiple, cacheLabels, handleOpenChange, onSingleValueChange],
+  );
+
+  const toggleAll = useCallback(() => {
+    if (!multiple || enabledValues.length === 0) {
+      return;
+    }
+    const next = toggleAllValues(selectedValues, enabledValues);
+    commitMultiple(next);
+    cacheLabels(next);
+  }, [multiple, selectedValues, enabledValues, commitMultiple, cacheLabels]);
+
+  const registerItem = useCallback((value: unknown, disabled: boolean) => {
+    setOptions(prev => new Map(prev).set(value, disabled));
+    return () =>
+      setOptions(prev => {
+        const next = new Map(prev);
+        next.delete(value);
+        return next;
+      });
+  }, []);
+
+  const registerSelectAll = useCallback(() => {
+    setSelectAllRows(count => count + 1);
+    return () => setSelectAllRows(count => count - 1);
+  }, []);
+
+  const shortcutEnabled = multiple && selectAllRows > 0;
+  const selectAllShortcut = useMemo<ElementProps>(
+    () => ({
+      floating: {
+        onKeyDown(event) {
+          if (shortcutEnabled && event.key.toLowerCase() === 'a' && (event.ctrlKey || event.metaKey) && !event.altKey) {
+            event.preventDefault();
+            toggleAll();
+          }
+        },
+      },
+    }),
+    [shortcutEnabled, toggleAll],
   );
 
   const handleTypeaheadMatch = useCallback(
@@ -252,6 +333,7 @@ function SelectInner(props: SelectProps) {
     role,
     listNav,
     typeahead,
+    selectAllShortcut,
   ]);
 
   const contextValue = useMemo<SelectContextValue>(
@@ -264,7 +346,6 @@ function SelectInner(props: SelectProps) {
       placement,
       getReferenceProps,
       getFloatingProps,
-      getItemProps,
       activeIndex,
       setActiveIndex,
       selectedIndex,
@@ -282,6 +363,8 @@ function SelectInner(props: SelectProps) {
       openMethodRef,
       alignItemWithTrigger: alignActive,
       handleSelect,
+      enabledValues,
+      toggleAll,
       mounted,
       transitionProps,
     }),
@@ -294,7 +377,6 @@ function SelectInner(props: SelectProps) {
       placement,
       getReferenceProps,
       getFloatingProps,
-      getItemProps,
       activeIndex,
       setActiveIndex,
       selectedIndex,
@@ -306,19 +388,52 @@ function SelectInner(props: SelectProps) {
       returnFocusRef,
       alignActive,
       handleSelect,
+      enabledValues,
+      toggleAll,
       mounted,
       transitionProps,
     ],
   );
 
+  const itemsContextValue = useMemo<SelectItemsContextValue>(
+    () => ({
+      getItemProps,
+      handleSelect,
+      registerItem,
+      registerSelectAll,
+      setSelectedIndex,
+      valueToLabelRef,
+      selectedItemRef,
+    }),
+    [getItemProps, handleSelect, registerItem, registerSelectAll],
+  );
+
+  const highlightContextValue = useMemo<SelectHighlightContextValue>(
+    () => ({ activeIndex, selectedValues }),
+    [activeIndex, selectedValues],
+  );
+
   return (
     <FloatingNode id={nodeId}>
-      <SelectContext.Provider value={contextValue}>{children}</SelectContext.Provider>
+      <SelectContext.Provider value={contextValue}>
+        <SelectItemsContext.Provider value={itemsContextValue}>
+          <SelectHighlightContext.Provider value={highlightContextValue}>{children}</SelectHighlightContext.Provider>
+        </SelectItemsContext.Provider>
+      </SelectContext.Provider>
     </FloatingNode>
   );
 }
 
-export function SelectRoot(props: SelectProps) {
+function toggleAllValues(selected: unknown[], enabled: unknown[]): unknown[] {
+  const isSelected = (value: unknown) => selected.some(item => Object.is(item, value));
+  if (enabled.every(isSelected)) {
+    return selected.filter(item => !enabled.some(value => Object.is(value, item)));
+  }
+  return [...selected, ...enabled.filter(value => !isSelected(value))];
+}
+
+// eslint-disable-next-line typescript/consistent-type-assertions -- The implementation is value-agnostic; the root only hands back values its caller passed in.
+export const SelectRoot = function SelectRoot(props: SelectProps<unknown>) {
   const parentId = useFloatingParentNodeId();
 
   if (parentId === null) {
@@ -330,4 +445,4 @@ export function SelectRoot(props: SelectProps) {
   }
 
   return <SelectInner {...props} />;
-}
+} as <Value = string>(props: SelectProps<Value>) => ReactElement;

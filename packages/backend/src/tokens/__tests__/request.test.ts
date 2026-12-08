@@ -7,8 +7,10 @@ import {
   mockInvalidSignatureJwt,
   mockJwks,
   mockJwt,
+  mockJwtHeader,
   mockJwtPayload,
   mockM2MJwtPayload,
+  pemEncodedPublicKey,
   signingJwks,
 } from '../../fixtures';
 import {
@@ -19,9 +21,10 @@ import {
 } from '../../fixtures/machine';
 import { signJwt } from '../../jwt/signJwt';
 import { server } from '../../mock-server';
+import { getCookieSuffix } from '../../util/shared';
 import type { AuthReason } from '../authStatus';
 import { AuthErrorReason, AuthStatus } from '../authStatus';
-import { JWT_CATEGORY_JWT_TEMPLATE } from '../jwtCategories';
+import { JWT_CATEGORY_JWT_TEMPLATE, JWT_CATEGORY_M2M_TOKEN, JWT_CATEGORY_SESSION_TOKEN } from '../jwtCategories';
 import { OrganizationMatcher } from '../organizationMatcher';
 import { authenticateRequest, RefreshTokenErrorReason } from '../request';
 import { type MachineTokenType, TokenType } from '../tokenTypes';
@@ -507,6 +510,122 @@ describe('tokens.authenticateRequest(options)', () => {
   afterEach(() => {
     vi.useRealTimers();
     vi.clearAllMocks();
+  });
+
+  describe('agent Session JWT authentication', () => {
+    const identity = { session_id: 'protocol-session', client_id: 'https://agent.example', user_id: 'pseudonym' };
+
+    it.each([
+      { name: 'valid bearer token', cookie: false, expired: false },
+      { name: 'valid session cookie', cookie: true, expired: false },
+      { name: 'expired bearer token', cookie: false, expired: true },
+    ])('uses normal JWT verification for $name without a backend call', async ({ cookie, expired }) => {
+      const { data: jwt } = await signJwt(
+        {
+          ...mockJwtPayload,
+          ...(expired ? { exp: mockJwtPayload.iat - 10 } : {}),
+          agt: { id: identity.client_id, poppy: identity },
+        },
+        signingJwks,
+        { algorithm: 'RS256', header: { ...mockJwtHeader } },
+      );
+      const fetch = vi.spyOn(globalThis, 'fetch');
+      const request = cookie
+        ? mockRequestWithCookies({}, { __session: jwt, __client_uat: mockJwtPayload.iat })
+        : mockRequestWithHeaderAuth({ authorization: `Bearer ${jwt}` });
+      const state = await authenticateRequest(
+        request,
+        mockOptions({ jwtKey: pemEncodedPublicKey, publishableKey: PK_LIVE }),
+      );
+      expect(fetch).not.toHaveBeenCalled();
+      expect(state.isAuthenticated).toBe(!expired);
+      if (expired) {
+        expect(state.status).toBe(AuthStatus.Handshake);
+        expect(state.toAuth()).toBeNull();
+      } else {
+        expect(state.toAuth()).toMatchObject({
+          userId: mockJwtPayload.sub,
+          sessionId: mockJwtPayload.sid,
+          agent: {
+            type: 'agent',
+            sub: identity.client_id,
+          },
+        });
+      }
+      fetch.mockRestore();
+    });
+
+    it.each([
+      { production: true, discovery: true },
+      { production: true, discovery: false },
+      { production: false, discovery: true },
+      { production: false, discovery: false },
+    ])(
+      'accepts a signed agent handshake with production=$production and discovery=$discovery',
+      async ({ production, discovery }) => {
+        const publishableKey = production ? PK_LIVE : PK_TEST;
+        const suffix = await getCookieSuffix(publishableKey);
+        const { data: sessionToken } = await signJwt(
+          { ...mockJwtPayload, agt: { id: identity.client_id, reg: identity.client_id, poppy: identity } },
+          signingJwks,
+          { algorithm: 'RS256', header: { ...mockJwtHeader, cat: JWT_CATEGORY_SESSION_TOKEN } },
+        );
+        const cookies = {
+          __client_uat: String(mockJwtPayload.iat),
+          [`__client_uat_${suffix}`]: String(mockJwtPayload.iat),
+          [`__session_${suffix}`]: sessionToken!,
+          ...(!production ? { [`__clerk_db_jwt_${suffix}`]: 'dev-browser' } : {}),
+        };
+        const directives = Object.entries(cookies).map(
+          ([name, value]) => `${name}=${value}; Path=/; SameSite=Lax; Secure`,
+        );
+        if (production) {
+          directives.unshift('__clerk_handshake=; Path=/; Max-Age=0');
+        }
+        const { data: handshake } = await signJwt({ handshake: directives }, signingJwks, {
+          algorithm: 'RS256',
+          header: { ...mockJwtHeader, cat: JWT_CATEGORY_SESSION_TOKEN },
+        });
+        const url = new URL('https://example.com/');
+        if (!production) {
+          url.searchParams.set('__clerk_handshake', handshake!);
+          url.searchParams.set('__clerk_db_jwt', 'dev-browser');
+        }
+        const fetch = vi.spyOn(globalThis, 'fetch');
+        const options = mockOptions({ jwtKey: pemEncodedPublicKey, publishableKey, poppy: discovery });
+        const state = await authenticateRequest(
+          mockRequestWithCookies({}, production ? { __clerk_handshake: handshake! } : {}, url.toString()),
+          options,
+        );
+        const expectedAuth = {
+          userId: mockJwtPayload.sub,
+          sessionId: mockJwtPayload.sid,
+          agent: { type: 'agent', sub: identity.client_id },
+        };
+        expect(state.isAuthenticated).toBe(true);
+        expect(state.toAuth()).toMatchObject(expectedAuth);
+        expect(state.headers.getSetCookie()).toEqual(directives);
+        expect(state.headers.get('location')).toBe(production ? null : 'https://example.com/');
+        const nextRequest = await authenticateRequest(
+          mockRequestWithCookies({}, cookies, 'https://example.com/'),
+          options,
+        );
+        expect(nextRequest.isAuthenticated).toBe(true);
+        expect(nextRequest.toAuth()).toMatchObject(expectedAuth);
+        expect(fetch).not.toHaveBeenCalled();
+        fetch.mockRestore();
+      },
+    );
+
+    it('does not interpret an application cookie as authenticated agent identity', async () => {
+      const state = await authenticateRequest(
+        mockRequestWithCookies({}, { '__Host-poppy_session': 'untrusted' }),
+        mockOptions({ jwtKey: pemEncodedPublicKey, publishableKey: PK_LIVE, poppy: true }),
+      );
+      expect(state.isAuthenticated).toBe(false);
+      expect(state.toAuth()).toMatchObject({ userId: null, sessionId: null });
+      expect(state.toAuth()).not.toHaveProperty('agent');
+    });
   });
 
   //
@@ -1234,7 +1353,7 @@ describe('tokens.authenticateRequest(options)', () => {
     const { sub: _, ...payloadWithoutSub } = mockJwtPayload;
     const { data: malformedJwt } = await signJwt(payloadWithoutSub, signingJwks, {
       algorithm: 'RS256',
-      header: { typ: 'JWT', kid: 'ins_2GIoQhbUpy0hX7B2cVkuTMinXoD' },
+      header: { typ: 'JWT', kid: 'ins_2GIoQhbUpy0hX7B2cVkuTMinXoD', cat: JWT_CATEGORY_SESSION_TOKEN },
     });
 
     const requestState = await authenticateRequest(
@@ -1254,6 +1373,29 @@ describe('tokens.authenticateRequest(options)', () => {
     expect(requestState).toBeSignedOut({
       reason: TokenVerificationErrorReason.TokenVerificationFailed,
       message: errMessage,
+    });
+    expect(requestState.toAuth()).toBeSignedOutToAuth();
+  });
+
+  test('cookieToken: returns signed out when the session token payload is not a JSON object', async () => {
+    const [rawHeader, , rawSignature] = mockJwt.split('.');
+
+    const requestState = await authenticateRequest(
+      mockRequestWithCookies(
+        {},
+        {
+          __clerk_db_jwt: 'deadbeef',
+          __client_uat: `${mockJwtPayload.iat - 10}`,
+          __session: `${rawHeader}.bnVsbA.${rawSignature}`,
+        },
+      ),
+      mockOptions(),
+    );
+
+    expect(requestState).toBeSignedOut({
+      reason: TokenVerificationErrorReason.TokenInvalid,
+      message:
+        'Invalid JWT form. The header and payload must be JSON objects. (reason=token-invalid, token-carrier=cookie)',
     });
     expect(requestState.toAuth()).toBeSignedOutToAuth();
   });
@@ -1285,7 +1427,7 @@ describe('tokens.authenticateRequest(options)', () => {
     // A same-instance M2M JWT carries the instance issuer, so it survives the suffixed-cookie check.
     const { data: m2mJwt } = await signJwt({ ...mockM2MJwtPayload, iss: mockJwtPayload.iss }, signingJwks, {
       algorithm: 'RS256',
-      header: { typ: 'JWT', kid: 'ins_2GIoQhbUpy0hX7B2cVkuTMinXoD' },
+      header: { typ: 'JWT', kid: 'ins_2GIoQhbUpy0hX7B2cVkuTMinXoD', cat: JWT_CATEGORY_M2M_TOKEN },
     });
 
     const requestState = await authenticateRequest(
@@ -1346,6 +1488,43 @@ describe('tokens.authenticateRequest(options)', () => {
     });
   });
 
+  describe.each([
+    ['headerToken', templateInHeader, {}],
+    [
+      'cookieToken',
+      (jwt: string) =>
+        mockRequestWithCookies(
+          {},
+          { __clerk_db_jwt: 'deadbeef', __client_uat: `${mockJwtPayload.iat - 10}`, __session: jwt },
+        ),
+      {},
+    ],
+    ['headerToken, acceptsToken: any', templateInHeader, { acceptsToken: 'any' as const }],
+    [
+      'headerToken, acceptsToken: [session_token, m2m_token]',
+      templateInHeader,
+      { acceptsToken: ['session_token', 'm2m_token'] as const },
+    ],
+  ])('%s: OIDC id_token presented as a session token (AISEC-21)', (_label, buildRequest, options) => {
+    test('returns signed out', async () => {
+      server.use(http.get('https://api.clerk.test/v1/jwks', () => HttpResponse.json(mockJwks)));
+      const { azp: _azp, ...payloadWithoutAzp } = mockJwtPayload;
+      const { data: idToken } = await signJwt(
+        { ...payloadWithoutAzp, aud: 'client_2VTWUzvGC5UhdJCNx6xG1D98edc' },
+        signingJwks,
+        { algorithm: 'RS256', header: { typ: 'JWT', kid: 'ins_2GIoQhbUpy0hX7B2cVkuTMinXoD' } },
+      );
+
+      const requestState = await authenticateRequest(buildRequest(idToken!), mockOptions(options));
+
+      expect(requestState).toBeSignedOut({
+        reason: AuthErrorReason.TokenTypeMismatch,
+        message: '',
+      });
+      expect(requestState.toAuth()).toBeSignedOutToAuth();
+    });
+  });
+
   // todo(
   //   'cookieToken: returns signed in when cookieToken.iat >= clientUat and expired token and ssrToken [10y.2n.1y]',
   //   assert => {
@@ -1379,6 +1558,31 @@ describe('tokens.authenticateRequest(options)', () => {
       reason: `${AuthErrorReason.SessionTokenExpired}-refresh-${RefreshTokenErrorReason.NonEligibleNoCookie}`,
     });
     expect(requestState.message || '').toMatch(/^JWT is expired/);
+    expect(requestState.toAuth()).toBeNull();
+  });
+
+  test('cookieToken: returns handshake when the session token kid is no longer in the JWKS', async () => {
+    server.use(
+      http.get('https://api.clerk.test/v1/jwks', () => {
+        return HttpResponse.json({ keys: [{ ...mockJwks.keys[0], kid: 'ins_rotated_kid' }] });
+      }),
+    );
+
+    vi.advanceTimersByTime(3600 * 1000);
+
+    const requestState = await authenticateRequest(
+      mockRequestWithCookies(
+        {},
+        {
+          __clerk_db_jwt: 'deadbeef',
+          __client_uat: `${mockJwtPayload.iat - 10}`,
+          __session: mockJwt,
+        },
+      ),
+      mockOptions(),
+    );
+
+    expect(requestState).toMatchHandshake({ reason: AuthErrorReason.SessionTokenKidMismatch });
     expect(requestState.toAuth()).toBeNull();
   });
 
@@ -1613,6 +1817,43 @@ describe('tokens.authenticateRequest(options)', () => {
           isAuthenticated: false,
         });
       });
+
+      test('does not forward incoming request user-agent header', async () => {
+        let forwardedUserAgent: string | null = null;
+        server.use(
+          http.post(mockConfig.endpoint, ({ request }) => {
+            forwardedUserAgent = request.headers.get('user-agent');
+            return HttpResponse.json(mockVerification);
+          }),
+        );
+
+        const request = mockRequest({
+          authorization: `Bearer ${mockToken}`,
+          'user-agent': 'mcp-dcr-client/1.0',
+        });
+        const requestState = await authenticateRequest(request, mockOptions({ acceptsToken: tokenType }));
+
+        expect(requestState).toBeMachineAuthenticated();
+        expect(forwardedUserAgent).toBe('@clerk/backend@0.0.0-test');
+      });
+
+      test('preserves the API error message on unexpected error responses', async () => {
+        server.use(
+          http.post(mockConfig.endpoint, () => {
+            return HttpResponse.json({ errors: [{ message: 'Access denied' }] }, { status: 403 });
+          }),
+        );
+
+        const request = mockRequest({ authorization: `Bearer ${mockToken}` });
+        const requestState = await authenticateRequest(request, mockOptions({ acceptsToken: tokenType }));
+
+        expect(requestState).toBeMachineUnauthenticated({
+          tokenType,
+          reason: MachineTokenVerificationErrorCode.UnexpectedError,
+          message: 'Access denied (code=unexpected-error, status=403)',
+        });
+        expect(requestState.headers.get('x-clerk-auth-reason')).toBe('unexpected-error');
+      });
     });
 
     test.each(['oauth_token', 'any'] as const)(
@@ -1703,6 +1944,35 @@ describe('tokens.authenticateRequest(options)', () => {
         'Machine token authentication requires either a Machine secret key or a Clerk secret key. ' +
           'Ensure a Clerk secret key or Machine secret key is set.',
       );
+    });
+
+    test.each([
+      ['sesion_token', 'Invalid acceptsToken: "sesion_token".'],
+      [['m2m_token', 'apikey'], 'Invalid acceptsToken: ["m2m_token","apikey"].'],
+    ])('warns once if acceptsToken is %j', async (acceptsToken, message) => {
+      server.use(
+        http.post(mockMachineAuthResponses.m2m_token.endpoint, () =>
+          HttpResponse.json(mockVerificationResults.m2m_token),
+        ),
+      );
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+      for (let i = 0; i < 2; i++) {
+        const request = mockRequest({ authorization: `Bearer ${mockTokens.m2m_token}` });
+        await authenticateRequest(request, mockOptions({ acceptsToken }));
+      }
+
+      expect(warn.mock.calls.filter(([msg]) => String(msg).includes(message))).toHaveLength(1);
+      warn.mockRestore();
+    });
+
+    test('rejects every token if acceptsToken is an empty array', async () => {
+      const request = mockRequest({ authorization: `Bearer ${mockTokens.m2m_token}` });
+
+      const requestState = await authenticateRequest(request, mockOptions({ acceptsToken: [] }));
+
+      expect(requestState.status).toBe(AuthStatus.SignedOut);
+      expect(requestState.tokenType).toBeNull();
     });
 
     describe('Any Token Type Authentication', () => {

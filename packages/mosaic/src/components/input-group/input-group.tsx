@@ -10,9 +10,10 @@ import { inputStyles } from '../../styles/input.styles';
 import { reset } from '../../styles/reset.styles';
 import { ButtonContext } from '../button/button.context';
 import { useOptionalFieldContext } from '../field/field.context';
-import { Input } from '../input';
+import { Input, InputContext } from '../input';
 import type { InputGroupSize } from './input-group.context';
 import { InputGroupContext, useInputGroupContext } from './input-group.context';
+import { inputGroupScope } from './input-group.markers.stylex';
 import { sizes, styles, textSizes } from './input-group.styles';
 
 export interface InputGroupRootProps extends MosaicComponentProps<'div'> {
@@ -22,29 +23,35 @@ export interface InputGroupRootProps extends MosaicComponentProps<'div'> {
 }
 
 const Root = React.forwardRef<HTMLDivElement, InputGroupRootProps>(function MosaicInputGroupRoot(
-  { render, xstyle, onClick, disabled: disabledProp, invalid: invalidProp, size = 'md', ...otherProps },
+  { render, xstyle, onClick, disabled: disabledProp, invalid: invalidProp, size: sizeProp, ...otherProps },
   ref,
 ) {
+  const inputDefaults = React.useContext(InputContext);
+  const size = sizeProp ?? inputDefaults?.size ?? 'md';
   const field = useOptionalFieldContext();
   const disabled = disabledProp ?? field?.disabled ?? false;
   const invalid = invalidProp ?? field?.invalid ?? false;
-  const [groupElement, setGroupElement] = React.useState<HTMLDivElement | null>(null);
   const inputElementRef = React.useRef<HTMLInputElement | null>(null);
   const inputRef = React.useCallback((node: HTMLInputElement | null) => {
     inputElementRef.current = node;
   }, []);
-  const context = React.useMemo(
-    () => ({ element: groupElement, disabled, invalid, inputRef, size }),
-    [groupElement, disabled, invalid, inputRef, size],
-  );
+  const context = React.useMemo(() => ({ disabled, invalid, inputRef, size }), [disabled, invalid, inputRef, size]);
   const element = useRender({
     defaultTagName: 'div',
     render,
-    ref: [ref, setGroupElement],
+    ref,
     props: {
       ...mergeStyleProps(
         themeProps('input-group', { size, disabled, invalid }),
-        stylex.props(reset.base, inputStyles.group, styles.root, sizes[size], disabled && inputStyles.disabled, xstyle),
+        stylex.props(
+          reset.base,
+          inputGroupScope,
+          inputStyles.group,
+          styles.root,
+          sizes[size],
+          disabled && inputStyles.disabled,
+          xstyle,
+        ),
         otherProps,
       ),
       onClick: (event: React.MouseEvent<HTMLDivElement>) => {
@@ -119,4 +126,4 @@ const End = React.forwardRef<HTMLSpanElement, InputGroupAddonProps>(function Mos
   return useAddon('end', props, ref);
 });
 
-export const InputGroup = { Root, Input, Start, End };
+export { Root as InputGroupRoot, Input as InputGroupInput, Start as InputGroupStart, End as InputGroupEnd };

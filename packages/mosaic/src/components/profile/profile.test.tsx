@@ -1,21 +1,29 @@
 import * as stylex from '@stylexjs/stylex';
-import { act, render, screen, waitFor } from '@testing-library/react';
+import { act, isInaccessible, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import React from 'react';
+import { renderToString } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { UserCircle } from '../../icons/glyphs/user-circle';
 import { MosaicProvider } from '../../mosaic-provider';
+import { axe } from '../../primitives/test-utils/axe';
 import { Badge } from '../badge';
 import { Card } from '../card';
 import { Dialog } from '../dialog';
 import { HeadingLevelProvider } from '../heading';
 import { Icon } from '../icon';
-import { Panel, usePanelTitle } from '../panel';
+import type { PanelBack } from '../panel';
+import { Panel } from '../panel';
+import { usePanelTitle } from '../panel/panel';
 import { Section } from '../section';
+import { Profile } from '.';
 import type { ProfileRootProps } from './profile';
-import { Profile } from './profile';
 
-const pageTitles: Record<string, string> = { account: 'Account', security: 'Security' };
+const settle = () =>
+  act(async () => {
+    await new Promise(resolve => setTimeout(resolve, 0));
+  });
 
 function Surface(rootProps: Partial<ProfileRootProps>) {
   return (
@@ -27,30 +35,98 @@ function Surface(rootProps: Partial<ProfileRootProps>) {
       <Profile.Nav>
         <Profile.NavItem
           value='account'
-          icon={<Icon name='user-circle' />}
+          icon={<Icon glyph={UserCircle} />}
         >
           Account
         </Profile.NavItem>
         <Profile.NavItem value='security'>Security</Profile.NavItem>
       </Profile.Nav>
-      <Profile.Content pageTitle={pageTitles[rootProps.value ?? 'account']}>
+      <Profile.Content>
         <Profile.ContentPanel value='account'>
           <Panel.Root>
-            <Panel.Title>Account</Panel.Title>
-            <Panel.Sections>
-              <Section.Root>
-                <Section.Group>
-                  <Section.Header>
-                    <Section.Content>
-                      <Section.Title>Email addresses</Section.Title>
-                    </Section.Content>
-                  </Section.Header>
-                </Section.Group>
-              </Section.Root>
-            </Panel.Sections>
+            <Panel.Body>
+              <Panel.Title>Account</Panel.Title>
+              <Panel.Sections>
+                <Section.Root>
+                  <Section.Group>
+                    <Section.Header>
+                      <Section.Content>
+                        <Section.Title>Email addresses</Section.Title>
+                      </Section.Content>
+                    </Section.Header>
+                  </Section.Group>
+                </Section.Root>
+              </Panel.Sections>
+            </Panel.Body>
           </Panel.Root>
         </Profile.ContentPanel>
-        <Profile.ContentPanel value='security'>Security page</Profile.ContentPanel>
+        <Profile.ContentPanel value='security'>
+          <Panel.Root>
+            <Panel.Body>
+              <Panel.Title>Security</Panel.Title>
+              Security page
+            </Panel.Body>
+          </Panel.Root>
+        </Profile.ContentPanel>
+      </Profile.Content>
+    </Profile.Root>
+  );
+}
+
+function Passkeys({ back }: { back?: PanelBack }) {
+  return (
+    <Panel.Root back={back}>
+      <Panel.Body>
+        <Panel.Title>Passkeys</Panel.Title>
+      </Panel.Body>
+    </Panel.Root>
+  );
+}
+
+function SubPageSurface({
+  value,
+  subPage = null,
+  onSubPageChange = () => {},
+}: {
+  value: string;
+  subPage?: string | null;
+  onSubPageChange?: (subPage: string | null) => void;
+}) {
+  return (
+    <Profile.Root value={value}>
+      <Profile.Title>User profile</Profile.Title>
+      <Profile.Nav>
+        <Profile.NavItem value='account'>Account</Profile.NavItem>
+        <Profile.NavItem value='security'>Security</Profile.NavItem>
+      </Profile.Nav>
+      <Profile.Content>
+        <Profile.ContentPanel value='account'>
+          <Panel.Root>
+            <Panel.Body>
+              <Panel.Title>Account</Panel.Title>
+            </Panel.Body>
+          </Panel.Root>
+        </Profile.ContentPanel>
+        <Profile.ContentPanel value='security'>
+          <Panel.Steps value={subPage ?? 'page'}>
+            <Panel.Step ids={['page']}>
+              <Panel.Root>
+                <Panel.Body>
+                  <Panel.Title>Security</Panel.Title>
+                  <button
+                    type='button'
+                    onClick={() => onSubPageChange('passkeys')}
+                  >
+                    Manage
+                  </button>
+                </Panel.Body>
+              </Panel.Root>
+            </Panel.Step>
+            <Panel.Step ids={['passkeys']}>
+              <Passkeys back={{ label: 'Security', onClick: () => onSubPageChange(null) }} />
+            </Panel.Step>
+          </Panel.Steps>
+        </Profile.ContentPanel>
       </Profile.Content>
     </Profile.Root>
   );
@@ -61,6 +137,37 @@ function renderSurface(props: Partial<ProfileRootProps> = {}) {
     <MosaicProvider>
       <Surface {...props} />
     </MosaicProvider>,
+  );
+}
+
+function GroupedSurface(rootProps: Partial<ProfileRootProps>) {
+  return (
+    <Profile.Root
+      value='account'
+      {...rootProps}
+    >
+      <Profile.Title>Settings</Profile.Title>
+      <Profile.Nav>
+        <Profile.NavGroup label='Personal'>
+          <Profile.NavItem value='account'>Account</Profile.NavItem>
+          <Profile.NavItem value='security'>Security</Profile.NavItem>
+        </Profile.NavGroup>
+        <Profile.NavGroup label='Acme Inc'>
+          <Profile.NavItem value='organization/general'>General</Profile.NavItem>
+          <Profile.NavItem value='organization/security'>Security</Profile.NavItem>
+        </Profile.NavGroup>
+      </Profile.Nav>
+      <Profile.Content>
+        <Profile.ContentPanel value='account'>
+          <Panel.Root>
+            <Panel.Body>
+              <Panel.Title>Account</Panel.Title>
+              Account page
+            </Panel.Body>
+          </Panel.Root>
+        </Profile.ContentPanel>
+      </Profile.Content>
+    </Profile.Root>
   );
 }
 
@@ -84,7 +191,7 @@ describe('Profile', () => {
             Account
           </Profile.NavItem>
         </Profile.Nav>
-        <Profile.Content pageTitle='Account'>
+        <Profile.Content>
           <Profile.ContentPanel value='account'>Account content</Profile.ContentPanel>
         </Profile.Content>
       </Profile.Root>,
@@ -118,7 +225,7 @@ describe('Profile', () => {
             Security
           </Profile.NavItem>
         </Profile.Nav>
-        <Profile.Content pageTitle='Account'>
+        <Profile.Content>
           <Profile.ContentPanel value='account'>Account content</Profile.ContentPanel>
           <Profile.ContentPanel value='security'>Security content</Profile.ContentPanel>
         </Profile.Content>
@@ -279,15 +386,368 @@ describe('Profile', () => {
       expect(screen.getByRole('tabpanel', { name: 'Security' })).toHaveTextContent('Security page');
     });
 
-    it('sits in the scrolling content, above the pages', () => {
+    it('warns when the open page has no Panel.Title', async () => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      const { rerender } = render(
+        <Profile.Root value='account'>
+          <Profile.Title>User profile</Profile.Title>
+          <Profile.Content>
+            <Profile.ContentPanel value='account'>
+              <Panel.Root>
+                <Panel.Body>
+                  <Panel.Title>Account</Panel.Title>
+                </Panel.Body>
+              </Panel.Root>
+            </Profile.ContentPanel>
+            <Profile.ContentPanel value='security'>Security page</Profile.ContentPanel>
+          </Profile.Content>
+        </Profile.Root>,
+      );
+      await settle();
+      expect(warn).not.toHaveBeenCalled();
+
+      rerender(
+        <Profile.Root value='security'>
+          <Profile.Title>User profile</Profile.Title>
+          <Profile.Content>
+            <Profile.ContentPanel value='account'>
+              <Panel.Root>
+                <Panel.Body>
+                  <Panel.Title>Account</Panel.Title>
+                </Panel.Body>
+              </Panel.Root>
+            </Profile.ContentPanel>
+            <Profile.ContentPanel value='security'>Security page</Profile.ContentPanel>
+          </Profile.Content>
+        </Profile.Root>,
+      );
+      await settle();
+      expect(warn).toHaveBeenCalledOnce();
+      expect(warn).toHaveBeenCalledWith(expect.stringContaining('<Profile.ContentPanel value="security">'));
+    });
+
+    it('does not warn after hydrating a page that has a Panel.Title', async () => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      const page = (
+        <MosaicProvider>
+          <Profile.Root value='hydrated'>
+            <Profile.Title>User profile</Profile.Title>
+            <Profile.Content>
+              <Profile.ContentPanel value='hydrated'>
+                <Panel.Root>
+                  <Panel.Body>
+                    <Panel.Title>Account</Panel.Title>
+                  </Panel.Body>
+                </Panel.Root>
+              </Profile.ContentPanel>
+            </Profile.Content>
+          </Profile.Root>
+        </MosaicProvider>
+      );
+      const container = document.createElement('div');
+      container.innerHTML = renderToString(page);
+      document.body.append(container);
+      render(page, { container, hydrate: true });
+      await settle();
+      expect(screen.getByRole('heading', { level: 3, name: 'Account' })).toBeInTheDocument();
+      expect(warn).not.toHaveBeenCalled();
+    });
+
+    it('warns while the page waits on suspended content', async () => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      let resolve = () => {};
+      const ready = new Promise<void>(r => {
+        resolve = r;
+      });
+      function Account() {
+        return (
+          <Panel.Root>
+            <Panel.Body>
+              <Panel.Title>Account</Panel.Title>
+            </Panel.Body>
+          </Panel.Root>
+        );
+      }
+      const Lazy = React.lazy(() => ready.then(() => ({ default: Account })));
+      render(
+        <Profile.Root value='lazy'>
+          <Profile.Title>User profile</Profile.Title>
+          <Profile.Content>
+            <Profile.ContentPanel value='lazy'>
+              <Lazy />
+            </Profile.ContentPanel>
+          </Profile.Content>
+        </Profile.Root>,
+      );
+      await settle();
+      expect(warn).toHaveBeenCalledWith(expect.stringContaining('<Profile.ContentPanel value="lazy">'));
+      await act(async () => {
+        resolve();
+        await ready;
+      });
+    });
+
+    it('warns while the page shows its own Suspense fallback without a title', async () => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      let resolve = () => {};
+      const ready = new Promise<void>(r => {
+        resolve = r;
+      });
+      function Account() {
+        return (
+          <Panel.Root>
+            <Panel.Body>
+              <Panel.Title>Account</Panel.Title>
+            </Panel.Body>
+          </Panel.Root>
+        );
+      }
+      const Lazy = React.lazy(() => ready.then(() => ({ default: Account })));
+      render(
+        <Profile.Root value='loading'>
+          <Profile.Title>User profile</Profile.Title>
+          <Profile.Content>
+            <Profile.ContentPanel value='loading'>
+              <React.Suspense fallback={<p>Loading</p>}>
+                <Lazy />
+              </React.Suspense>
+            </Profile.ContentPanel>
+          </Profile.Content>
+        </Profile.Root>,
+      );
+      expect(screen.getByText('Loading')).toBeInTheDocument();
+      await settle();
+      expect(warn).toHaveBeenCalledWith(expect.stringContaining('<Profile.ContentPanel value="loading">'));
+      await act(async () => {
+        resolve();
+        await ready;
+      });
+    });
+
+    it('does not warn when the title is inside a Flow step', async () => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      const { rerender } = render(<SubPageSurface value='account' />);
+      await settle();
+      rerender(<SubPageSurface value='security' />);
+      await settle();
+      rerender(
+        <SubPageSurface
+          value='security'
+          subPage='passkeys'
+        />,
+      );
+      await settle();
+      expect(warn).not.toHaveBeenCalled();
+    });
+
+    it('sits in its page, in the scrolling content', () => {
       renderSurface();
       const title = screen.getByRole('heading', { level: 3, name: 'Account' });
       expect(document.querySelector('.cl-profile-content-body')).toContainElement(title);
-      expect(title.compareDocumentPosition(screen.getByRole('tabpanel'))).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+      expect(screen.getByRole('tabpanel')).toContainElement(title);
     });
   });
 
-  // The sentinel reports 1px column, 2px select, 3px sheet.
+  describe('sub-pages', () => {
+    it('puts a back button to the parent page above the sub-page title', async () => {
+      const onSubPageChange = vi.fn();
+      render(
+        <MosaicProvider>
+          <SubPageSurface
+            value='security'
+            subPage='passkeys'
+            onSubPageChange={onSubPageChange}
+          />
+        </MosaicProvider>,
+      );
+
+      const back = screen.getByRole('button', { name: 'Back to Security' });
+      const heading = screen.getByRole('heading', { level: 3, name: 'Passkeys' });
+      expect(heading).not.toContainElement(back);
+      expect(back.compareDocumentPosition(heading)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+      await userEvent.click(back);
+      expect(onSubPageChange).toHaveBeenCalledExactlyOnceWith(null);
+    });
+
+    it('shows only the open sub-page, and no back button on the page itself', () => {
+      const { rerender } = render(
+        <MosaicProvider>
+          <SubPageSurface value='security' />
+        </MosaicProvider>,
+      );
+      expect(screen.getByRole('tabpanel', { name: 'Security' })).toBeInTheDocument();
+      expect(screen.queryByRole('heading', { name: 'Passkeys' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /Back to/ })).not.toBeInTheDocument();
+
+      rerender(
+        <MosaicProvider>
+          <SubPageSurface
+            value='security'
+            subPage='passkeys'
+          />
+        </MosaicProvider>,
+      );
+      expect(screen.getByRole('tabpanel', { name: 'Passkeys' })).toBeInTheDocument();
+      expect(screen.queryByRole('heading', { name: 'Security' })).not.toBeInTheDocument();
+    });
+
+    it('focuses the page title when going back from a sub-page', () => {
+      const { rerender } = render(
+        <MosaicProvider>
+          <SubPageSurface
+            value='security'
+            subPage='passkeys'
+          />
+        </MosaicProvider>,
+      );
+      screen.getByRole('button', { name: 'Back to Security' }).focus();
+
+      rerender(
+        <MosaicProvider>
+          <SubPageSurface value='security' />
+        </MosaicProvider>,
+      );
+
+      expect(screen.getByRole('heading', { name: 'Security' })).toHaveFocus();
+    });
+
+    it('focuses the sub-page title, not its back button, when the sub-page opens', () => {
+      const { rerender } = render(
+        <MosaicProvider>
+          <SubPageSurface value='security' />
+        </MosaicProvider>,
+      );
+      screen.getByRole('button', { name: 'Manage' }).focus();
+
+      rerender(
+        <MosaicProvider>
+          <SubPageSurface
+            value='security'
+            subPage='passkeys'
+          />
+        </MosaicProvider>,
+      );
+
+      expect(screen.getByRole('heading', { name: 'Passkeys' })).toHaveFocus();
+    });
+
+    it('reads the back button name from the catalog', () => {
+      render(
+        <MosaicProvider localization={{ overrides: { 'profile.backTo': 'Retour à {page}' } }}>
+          <SubPageSurface
+            value='security'
+            subPage='passkeys'
+          />
+        </MosaicProvider>,
+      );
+
+      expect(screen.getByRole('button', { name: 'Retour à Security' })).toBeInTheDocument();
+    });
+
+    it('shows no back button for the same panel without back', () => {
+      render(
+        <MosaicProvider>
+          <Profile.Root value='passkeys'>
+            <Profile.Title>User profile</Profile.Title>
+            <Profile.Content>
+              <Profile.ContentPanel value='passkeys'>
+                <Passkeys />
+              </Profile.ContentPanel>
+            </Profile.Content>
+          </Profile.Root>
+        </MosaicProvider>,
+      );
+
+      expect(screen.getByRole('heading', { name: 'Passkeys' })).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /Back to/ })).not.toBeInTheDocument();
+    });
+  });
+
+  describe('footer', () => {
+    it('renders only the open step footer, after the scrolling body', () => {
+      function Steps({ step }: { step: string }) {
+        return (
+          <Profile.Root value='security'>
+            <Profile.Title>User profile</Profile.Title>
+            <Profile.Content>
+              <Profile.ContentPanel value='security'>
+                <Panel.Steps value={step}>
+                  <Panel.Step ids={['page']}>
+                    <Panel.Root>
+                      <Panel.Body>
+                        <Panel.Title>Security</Panel.Title>
+                      </Panel.Body>
+                      <Panel.Footer>
+                        <button type='button'>Save security</button>
+                      </Panel.Footer>
+                    </Panel.Root>
+                  </Panel.Step>
+                  <Panel.Step ids={['policy']}>
+                    <Panel.Root>
+                      <Panel.Body>
+                        <Panel.Title>Policy</Panel.Title>
+                      </Panel.Body>
+                      <Panel.Footer>
+                        <button type='button'>Save policy</button>
+                      </Panel.Footer>
+                    </Panel.Root>
+                  </Panel.Step>
+                </Panel.Steps>
+              </Profile.ContentPanel>
+            </Profile.Content>
+          </Profile.Root>
+        );
+      }
+      render(
+        <MosaicProvider>
+          <Steps step='policy' />
+        </MosaicProvider>,
+      );
+
+      const save = screen.getByRole('button', { name: 'Save policy' });
+      const footer = save.closest('.cl-profile-footer');
+      expect(footer).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Save security' })).not.toBeInTheDocument();
+      expect(document.querySelector('.cl-profile-content-viewport')).not.toContainElement(save);
+    });
+  });
+
+  describe('navigation groups', () => {
+    it('labels each group and describes its tabs by that label', () => {
+      render(<GroupedSurface />);
+
+      const label = screen.getByText('Acme Inc');
+      expect(label).toHaveClass('cl-profile-nav-group-label');
+      expect(label.closest('.cl-profile-nav-group')).toContainElement(
+        screen.getByRole('tab', { name: 'General', description: 'Acme Inc' }),
+      );
+      expect(screen.getByRole('tab', { name: 'Security', description: 'Personal' })).toBeInTheDocument();
+      expect(screen.getByRole('tab', { name: 'Security', description: 'Acme Inc' })).toBeInTheDocument();
+    });
+
+    it('keeps the group labels out of the tablist for assistive tech', () => {
+      render(<GroupedSurface />);
+
+      expect(isInaccessible(screen.getByText('Personal'))).toBe(true);
+      expect(isInaccessible(screen.getByText('Acme Inc'))).toBe(true);
+    });
+
+    it('moves between groups with the arrow keys', async () => {
+      const user = userEvent.setup();
+      render(<GroupedSurface />);
+
+      screen.getByRole('tab', { name: 'Security', description: 'Personal' }).focus();
+      await user.keyboard('{ArrowDown}');
+
+      expect(screen.getByRole('tab', { name: 'General' })).toHaveFocus();
+    });
+
+    it('has no accessibility violations', async () => {
+      const { container } = render(<GroupedSurface />);
+      expect((await axe(container)).violations).toEqual([]);
+    });
+  });
+
   describe('compact', () => {
     let observe: ((width: number) => void) | null = null;
     const original = globalThis.ResizeObserver;
@@ -307,13 +767,13 @@ describe('Profile', () => {
           observe = width => {
             Object.defineProperty(target, 'offsetWidth', { configurable: true, value: width });
             Object.defineProperty(target, 'offsetHeight', { configurable: true, value: 600 });
-            this.callback([], this as unknown as ResizeObserver);
+            this.callback([], this);
           };
         }
         disconnect() {}
         unobserve() {}
       }
-      globalThis.ResizeObserver = FakeResizeObserver as unknown as typeof ResizeObserver;
+      globalThis.ResizeObserver = FakeResizeObserver;
     });
 
     afterEach(() => {
@@ -343,6 +803,49 @@ describe('Profile', () => {
       await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     });
 
+    it.each([
+      ['select', 2],
+      ['sheet', 3],
+    ])('keeps a sub-page title out of the navigation trigger in the %s layout', (_layout, width) => {
+      render(
+        <MosaicProvider>
+          <SubPageSurface
+            value='security'
+            subPage='passkeys'
+          />
+        </MosaicProvider>,
+      );
+      act(() => observe?.(width));
+
+      expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Passkeys' })).not.toBeInTheDocument();
+      expect(screen.getByRole('heading', { level: 3, name: 'Passkeys' })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Back to Security' })).toBeInTheDocument();
+    });
+
+    it.each([
+      ['select', 2, 'combobox'],
+      ['sheet', 3, 'button'],
+    ])('gives the navigation trigger back to the page title in the %s layout', (_layout, width, role) => {
+      const { rerender } = render(
+        <MosaicProvider>
+          <SubPageSurface
+            value='security'
+            subPage='passkeys'
+          />
+        </MosaicProvider>,
+      );
+      act(() => observe?.(width));
+
+      rerender(
+        <MosaicProvider>
+          <SubPageSurface value='security' />
+        </MosaicProvider>,
+      );
+
+      expect(screen.getByRole(role, { name: 'Security' })).toBeInTheDocument();
+    });
+
     it('picks the page from a listbox under the page title off a phone', async () => {
       const user = userEvent.setup();
       const onValueChange = vi.fn();
@@ -364,6 +867,25 @@ describe('Profile', () => {
       await user.click(screen.getByRole('option', { name: 'Security' }));
       expect(onValueChange).toHaveBeenCalledWith('security');
       await waitFor(() => expect(screen.queryByRole('listbox')).not.toBeInTheDocument());
+    });
+
+    it('groups the listbox options under each group label', async () => {
+      const user = userEvent.setup();
+      render(
+        <MosaicProvider>
+          <GroupedSurface />
+        </MosaicProvider>,
+      );
+      act(() => observe?.(2));
+
+      await user.click(screen.getByRole('combobox', { name: 'Account' }));
+
+      expect(screen.getByRole('group', { name: 'Acme Inc' })).toContainElement(
+        screen.getByRole('option', { name: 'General' }),
+      );
+      expect(screen.getByRole('group', { name: 'Personal' })).toContainElement(
+        screen.getByRole('option', { name: 'Account' }),
+      );
     });
 
     it('opens the listbox from the keyboard, picks with the arrows, and keeps focus on the title', async () => {
@@ -393,8 +915,7 @@ describe('Profile', () => {
       await user.keyboard('{Enter}');
 
       await waitFor(() => expect(screen.queryByRole('listbox')).not.toBeInTheDocument());
-      expect(headline).toHaveFocus();
-      expect(headline).toHaveAccessibleName('Security');
+      expect(screen.getByRole('combobox', { name: 'Security' })).toHaveFocus();
       expect(screen.getByRole('group', { name: 'Security' })).toHaveTextContent('Security page');
     });
 
@@ -439,6 +960,31 @@ describe('Profile', () => {
       expect(headline).toHaveFocus();
     });
 
+    it('does not take focus on a later page change when a choice was not applied', async () => {
+      const user = userEvent.setup();
+      const { rerender } = render(
+        <MosaicProvider>
+          <Surface value='account' />
+          <button type='button'>Elsewhere</button>
+        </MosaicProvider>,
+      );
+      act(() => observe?.(3));
+      await user.click(screen.getByRole('button', { name: 'Account' }));
+      await user.click(screen.getByRole('tab', { name: 'Security' }));
+      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+
+      const elsewhere = screen.getByRole('button', { name: 'Elsewhere' });
+      elsewhere.focus();
+      rerender(
+        <MosaicProvider>
+          <Surface value='security' />
+          <button type='button'>Elsewhere</button>
+        </MosaicProvider>,
+      );
+
+      expect(elsewhere).toHaveFocus();
+    });
+
     it('hands focus back to the page title once the sheet closes on a choice', async () => {
       const user = userEvent.setup();
       function Controlled() {
@@ -462,8 +1008,7 @@ describe('Profile', () => {
       await user.click(screen.getByRole('tab', { name: 'Security' }));
       await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
 
-      await waitFor(() => expect(headline).toHaveFocus());
-      expect(headline).toHaveAccessibleName('Security');
+      await waitFor(() => expect(screen.getByRole('button', { name: 'Security' })).toHaveFocus());
     });
 
     it.each([
@@ -534,7 +1079,7 @@ describe('Profile', () => {
             <Profile.Nav>
               <Profile.NavItem value='account'>Account</Profile.NavItem>
             </Profile.Nav>
-            <Profile.Content pageTitle='Account'>
+            <Profile.Content>
               <Profile.ContentPanel value='account'>
                 <Panel.Title ref={titleRef}>Account</Panel.Title>
               </Profile.ContentPanel>
@@ -564,13 +1109,15 @@ describe('Profile', () => {
             <Profile.Nav>
               <Profile.NavItem value='account'>Account</Profile.NavItem>
             </Profile.Nav>
-            <Profile.Content pageTitle='Account'>
+            <Profile.Content>
               <Profile.ContentPanel value='account'>
                 <Panel.Root>
-                  <Panel.Title>Account</Panel.Title>
-                  <Panel.Sections>
-                    <ReadPanelTitle />
-                  </Panel.Sections>
+                  <Panel.Body>
+                    <Panel.Title>Account</Panel.Title>
+                    <Panel.Sections>
+                      <ReadPanelTitle />
+                    </Panel.Sections>
+                  </Panel.Body>
                 </Panel.Root>
               </Profile.ContentPanel>
             </Profile.Content>
@@ -606,17 +1153,24 @@ describe('Profile', () => {
   });
 
   describe('inside a dialog', () => {
-    function renderInDialog() {
+    function renderInDialog(props: Partial<ProfileRootProps> = {}) {
       return render(
         <MosaicProvider>
           <Dialog.Root defaultOpen>
             <Dialog.Popup variant='profile'>
-              <Surface />
+              <Surface {...props} />
             </Dialog.Popup>
           </Dialog.Root>
         </MosaicProvider>,
       );
     }
+
+    it('brings its own surface even when asked to be flush', () => {
+      renderInDialog({ elevation: 'flush' });
+
+      expect(document.querySelector('.cl-profile')).toHaveAttribute('data-elevation', 'card');
+      expect(document.querySelector('.cl-profile-content')).not.toHaveAttribute('data-inline');
+    });
 
     it('names the dialog and carries its dismiss', () => {
       renderInDialog();
@@ -753,7 +1307,7 @@ describe('Profile', () => {
       expect(document.querySelector('.cl-profile-content')).toHaveAttribute('data-inline');
 
       const branding = screen.getByText(/Secured by/);
-      expect(document.querySelector('.cl-profile-content-body')).toContainElement(branding);
+      expect(document.querySelector('.cl-profile-content')).toContainElement(branding);
       expect(screen.getByRole('navigation')).not.toContainElement(branding);
     });
   });

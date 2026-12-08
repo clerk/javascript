@@ -1104,7 +1104,16 @@ export const idID: LocalizationResource = {
   oauthConsent: {
     action__allow: undefined,
     action__deny: undefined,
+    clientIdentity: {
+      dynamic: undefined,
+      metadataDocument: undefined,
+    },
     offlineAccessNotice: undefined,
+    organizationSelect: {
+      limit: undefined,
+      placeholder: undefined,
+      selectedCount: undefined,
+    },
     redirectNotice: undefined,
     redirectUriModal: {
       subtitle: undefined,
@@ -1578,12 +1587,14 @@ export const idID: LocalizationResource = {
     },
   },
   organizationSwitcher: {
+    accountListLabel: 'Daftar semua akun',
     action__closeOrganizationSwitcher: undefined,
     action__createOrganization: 'Buat organisasi',
     action__invitationAccept: 'Gabung',
     action__manageOrganization: 'Kelola',
     action__openOrganizationSwitcher: undefined,
     action__suggestionsAccept: 'Minta bergabung',
+    membershipListLabel: 'Daftar semua keanggotaan organisasi',
     notSelected: 'Tidak ada organisasi dipilih',
     personalWorkspace: 'Akun pribadi',
     suggestionsAcceptedLabel: 'Menunggu persetujuan',
@@ -1641,6 +1652,14 @@ export const idID: LocalizationResource = {
       subtitle: 'Masukkan kata sandi Anda untuk melanjutkan',
       title: 'Verifikasi diperlukan',
     },
+    passwordCompromised: {
+      subtitle__saveNewPassword: undefined,
+      title: undefined,
+    },
+    passwordPwned: {
+      subtitle__saveNewPassword: undefined,
+      title: undefined,
+    },
     phoneCode: {
       formTitle: 'Kode verifikasi',
       resendButton: 'Tidak menerima kode? Kirim ulang',
@@ -1652,6 +1671,22 @@ export const idID: LocalizationResource = {
       resendButton: 'Tidak menerima kode? Kirim ulang',
       subtitle: 'Masukkan kode yang dikirim ke telepon Anda untuk melanjutkan',
       title: 'Verifikasi diperlukan',
+    },
+    resetPassword: {
+      formButtonPrimary: undefined,
+      title: undefined,
+    },
+    resetPasswordAlternativeMethods: {
+      blockButton__resetPassword: undefined,
+      label__alternativeMethods: undefined,
+    },
+    resetPasswordCode: {
+      formTitle: undefined,
+      resendButton: undefined,
+      subtitle__saveNewPassword_email: undefined,
+      subtitle__saveNewPassword_phone: undefined,
+      title__saveNewPassword_email: undefined,
+      title__saveNewPassword_phone: undefined,
     },
     totpMfa: {
       formTitle: 'Kode verifikasi',
@@ -2095,6 +2130,7 @@ export const idID: LocalizationResource = {
       'Pendaftaran gagal karena validasi keamanan gagal. Silakan muat ulang halaman untuk mencoba lagi atau hubungi dukungan untuk bantuan lebih lanjut.',
     captcha_unavailable:
       'Pendaftaran gagal karena validasi bot gagal. Silakan muat ulang halaman untuk mencoba lagi atau hubungi dukungan untuk bantuan lebih lanjut.',
+    external_account_not_found: undefined,
     form_code_incorrect: undefined,
     form_email_address_blocked:
       'Layanan email sementara tidak didukung. Silakan gunakan alamat email reguler Anda untuk membuat akun.',
@@ -2160,6 +2196,11 @@ export const idID: LocalizationResource = {
       requireUppercase: 'huruf besar',
       sentencePrefix: 'Kata sandi Anda harus mengandung',
     },
+    password_confirmation_attempt_remaining: 'Kata sandi salah. Anda memiliki 1 percobaan tersisa.',
+    password_confirmation_attempts_remaining:
+      'Kata sandi salah. Anda memiliki {{remainingAttempts}} percobaan tersisa.',
+    password_confirmation_session_ended:
+      'Sesi Anda telah berakhir karena Anda mencapai batas percobaan konfirmasi kata sandi. Akun Anda terkunci. Hubungi dukungan untuk membuka kuncinya.',
     phone_number_exists: 'Nomor telepon ini sudah digunakan. Silakan coba yang lain.',
     protect_check_aborted: undefined,
     protect_check_already_resolved: undefined,
@@ -2171,10 +2212,14 @@ export const idID: LocalizationResource = {
     protect_check_timed_out: undefined,
     protect_check_unsupported_environment: undefined,
     session_exists: 'Anda sudah masuk.',
+    signup_rate_limit_exceeded: undefined,
+    something_went_wrong: undefined,
     sso_bypass_domain_not_served: undefined,
     ticket_expired_code: undefined,
     ticket_invalid_code: undefined,
+    too_many_requests: undefined,
     too_many_unverified_identifications: undefined,
+    verification_failed: undefined,
     web3_missing_identifier: undefined,
     web3_signature_request_rejected: 'Anda menolak permintaan tanda tangan. Silakan coba lagi untuk melanjutkan.',
     web3_solana_signature_generation_failed:
@@ -2351,6 +2396,9 @@ export const idID: LocalizationResource = {
         successMessage: 'Email {{identifier}} telah ditambahkan ke akun Anda.',
       },
       emailLink: {
+        clientMismatch: {
+          subtitle: 'Untuk memverifikasi alamat email ini, buka tautan di perangkat dan browser tempat Anda memintanya',
+        },
         formHint: 'Email berisi tautan verifikasi akan dikirim ke alamat email ini.',
         formSubtitle: 'Klik tautan verifikasi di email yang dikirim ke {{identifier}}',
         formTitle: 'Tautan verifikasi',

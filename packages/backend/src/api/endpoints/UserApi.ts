@@ -10,9 +10,10 @@ import type {
   OrganizationInvitation,
   OrganizationMembership,
   PhoneNumber,
-  User,
 } from '../resources';
 import type { PaginatedResourceResponse } from '../resources/Deserializer';
+import type { PaginationCursorJSON, UserMergedJSON } from '../resources/JSON';
+import { User } from '../resources/User';
 import { AbstractAPI } from './AbstractApi';
 import type { WithSign } from './util-types';
 
@@ -38,6 +39,11 @@ export type UserCountParams = {
 
 /** @generateWithEmptyComment */
 export type UserListParams = ClerkPaginationRequest<{
+  /**
+   * The ID of the last user on the previous page. Only valid when `orderBy` is omitted, `created_at`, `+created_at`,
+   * or `-created_at`, and `offset` is omitted or `0`.
+   */
+  startingAfter?: string;
   /** Filters users with the specified email addresses. Accepts up to 100 email addresses. */
   emailAddress?: string[];
   /** Filters users with the specified phone numbers. Accepts up to 100 phone numbers. */
@@ -85,6 +91,84 @@ export type UserListParams = ClerkPaginationRequest<{
   organizationId?: string[];
 }>;
 
+/**
+ * A filter on user metadata. A user matches when the filter's `match` holds for the value at `key` in the metadata named by `scope`.
+ */
+export type UserSearchMetadataFilter = {
+  /** The metadata to match against. */
+  scope: 'public' | 'private' | 'unsafe';
+  /** A dot-separated path into the metadata, for example `settings.theme`. Escape a literal dot in a key as `\.`. */
+  key: string;
+  /** `exists` matches users that hold the key, whether it holds a value or nested keys. `equals` matches the whole value, case-insensitively. If the key holds an array, `equals` matches any item in it. */
+  match: 'exists' | 'equals';
+  /** The value to compare against. Required for `equals` and not allowed for `exists`. */
+  value?: string;
+  /** If `true`, `exists` matches users that do not hold the key, and `equals` matches users that hold the key with a different value. */
+  negate?: boolean;
+};
+
+/** @generateWithEmptyComment */
+export type UserSearchParams = Omit<UserListParams, 'limit' | 'offset' | 'startingAfter' | 'last_active_at_since'> & {
+  /** Maximum number of users returned per page. Must be an integer greater than zero and less than `501`. Defaults to `10`. */
+  limit?: number;
+  /** The `cursor.startingAfter` of the previous page. Omit it for the first page, and keep every other parameter the same across pages. */
+  startingAfter?: string;
+  /** The `cursor.endingBefore` of a previous page. Returns the page before that one. It cannot be combined with `startingAfter`. A page read backward can hold fewer users than `limit` even when more users exist. */
+  endingBefore?: string;
+  /**
+   * Also counts the users from the start of this page onward, this page included. On the first page that is every user the request matches.
+   *
+   * A number counts up to that many: the response's cursor carries `remainingCountExact` when there are fewer users than the number, and otherwise `remainingCountAtLeast`, set to that number. `'exact'` counts them all, with no limit. It takes longer the more users match, and the request fails if the count does not finish in time.
+   *
+   * The count is computed separately from the page. Treat it as a close estimate: it can differ slightly from the number of users that paging through the results returns.
+   */
+  remainingCount?: 100 | 1000 | 10000 | 'exact';
+  /** Filters users with emails that match the given query, via case-insensitive partial match. For example, `emailAddressQuery=ello` will match a user with the email `HELLO@example.com`. */
+  emailAddressQuery?: string;
+  /** Filters users with phone numbers that match the given query, via case-insensitive partial match. For example, `phoneNumberQuery=555` will match a user with the phone number `+1555xxxxxxx`. */
+  phoneNumberQuery?: string;
+  /** Filters users with usernames that match the given query, via case-insensitive partial match. For example, `usernameQuery=CoolUser` will match a user with the username `SomeCoolUser`. */
+  usernameQuery?: string;
+  /** Filters users with names that match the given query, via case-insensitive partial match. */
+  nameQuery?: string;
+  /** Filters users that have an external account with the specified provider, for example `oauth_google`. Must be used together with `providerUserId`. */
+  provider?: string;
+  /** Filters users with the specified provider user IDs for the given `provider`. Must be used together with `provider`. Accepts up to 100 provider user IDs. */
+  providerUserId?: string[];
+  /** Filters users that are banned (`true`) or not banned (`false`). */
+  banned?: boolean;
+  /** Filters users that are deprovisioned (`true`) or not deprovisioned (`false`). */
+  deprovisioned?: boolean;
+  /** Filters users that match every one of the given metadata filters. Accepts up to 10 filters. */
+  metadata?: UserSearchMetadataFilter[];
+};
+
+/**
+ * The position of a page of users returned by `searchUsers()`.
+ */
+export type UserSearchCursor = {
+  /** The value to pass as `startingAfter` to get the next page, or `null` if this is the last page. */
+  startingAfter: string | null;
+  /** The value to pass as `endingBefore` to get the page before this one. It is also set on pages read forward, and is `null` if there is no earlier page. */
+  endingBefore: string | null;
+  /** Whether there are more users after this page. */
+  hasNextPage: boolean;
+  /** The number of users from the start of this page onward. Present when `remainingCount` was passed and the count did not reach its limit. */
+  remainingCountExact?: number;
+  /** A lower bound on the number of users from the start of this page onward. Present when `remainingCount` was a number and at least that many users remain. */
+  remainingCountAtLeast?: number;
+};
+
+/**
+ * The response of `searchUsers()`.
+ */
+export type UserSearchResponse = {
+  /** The users on this page. */
+  data: User[];
+  /** The cursor to the next and previous pages, with the count if one was requested. */
+  cursor: UserSearchCursor;
+};
+
 /** @inline */
 export type UserMetadataParams = {
   /** Metadata that can be read from the Frontend API and [Backend API](https://clerk.com/docs/reference/backend-api){{ target: '_blank' }} and can be set only from the Backend API. */
@@ -101,15 +185,21 @@ export type PasswordHasher =
   | 'argon2id'
   | 'awscognito'
   | 'bcrypt'
+  | 'bcrypt_peppered'
   | 'bcrypt_sha256_django'
   | 'md5'
+  | 'md5_salted'
   | 'pbkdf2_sha256'
   | 'pbkdf2_sha256_django'
   | 'pbkdf2_sha1'
+  | 'pbkdf2_sha512'
+  | 'pbkdf2_sha512_hex'
   | 'phpass'
   | 'scrypt_firebase'
   | 'scrypt_werkzeug'
   | 'sha256'
+  | 'sha256_salted'
+  | 'sha512_symfony'
   | 'md5_phpass'
   | 'ldap_ssha';
 
@@ -145,9 +235,9 @@ export type UserPasswordHashingParams = {
    *   </ul>
    *  <li> [`md5_salted` (insecure)](https://en.wikipedia.org/wiki/MD5) </li>
    *   <ul>
-   *    <li> When set, `password_digest` must be in the format of `salt$hash`. </li>
-   *    <li> _salt:_ The salt used to generate the above hash. </li>
+   *    <li> When set, `password_digest` must be in the format of `hash$salt`. </li>
    *    <li> _hash:_ A 32-length hex string. </li>
+   *    <li> _salt:_ The salt used to generate the above hash. </li>
    *   </ul>
    *  <li> [`pbkdf2_sha1`](https://en.wikipedia.org/wiki/PBKDF2) </li>
    *   <ul>
@@ -205,9 +295,9 @@ export type UserPasswordHashingParams = {
    *   </ul>
    *  <li> [`sha256_salted` (insecure)](https://en.wikipedia.org/wiki/SHA-2) </li>
    *   <ul>
-   *    <li> When set, `password_digest` must be in the format of `salt$hash`. </li>
-   *    <li> _salt:_ The salt used to generate the above hash. </li>
+   *    <li> When set, `password_digest` must be in the format of `hash$salt`. </li>
    *    <li> _hash:_ A 64-length hex string. </li>
+   *    <li> _salt:_ The salt used to generate the above hash. </li>
    *   </ul>
    *  <li> [`argon2`](https://argon2.online/) variants: `argon2i` and `argon2id`. </li>
    *   <ul>
@@ -276,7 +366,7 @@ export type CreateUserParams = {
   createdAt?: Date;
   /** When set to `true`, the user is created already banned and cannot sign in. */
   banned?: boolean;
-  /** When set to `true`, the user is created already locked. Requires the [user lockout feature](https://clerk.com/docs/guides/secure/user-lockout#lock-a-user-programmatically) to be enabled on the instance. */
+  /** When set to `true`, the user is created already locked. Requires the [user lockout feature](https://clerk.com/docs/guides/protect/user-lockout#lock-a-user-programmatically) to be enabled on the instance. */
   locked?: boolean;
 } & UserMetadataParams &
   (UserPasswordHashingParams | object);
@@ -295,6 +385,8 @@ export type UpdateUserParams = {
   skipPasswordChecks?: boolean;
   /** When set to `true`, the user is signed out from all their active sessions once their password is updated. */
   signOutOfOtherSessions?: boolean;
+  /** When set to `true`, Clerk also forgets all of the user's devices. The user's next sign-in on any device counts as a new device. That sign-in can require a Device Trust challenge, and Clerk can email the user about the new device. Requires a new `password` or `passwordDigest`, and `signOutOfOtherSessions` set to `true`. Otherwise the request fails and the user is not updated. */
+  resetDeviceTrust?: boolean;
   /** The ID of the email address to set as primary. Must be verified and present on the given user. */
   primaryEmailAddressID?: string;
   /** When set to `true`, the user is notified that their primary email address has changed. */
@@ -414,6 +506,22 @@ export type SetPasswordCompromisedParams = {
   revokeAllSessions?: boolean;
 };
 
+/** @inline */
+export type MergeUserParams = {
+  /** The ID of the user to merge into the other user. This user is deleted. */
+  fromUserId: string;
+  /** Whether to return the result of the merge without changing anything. Defaults to `false`. */
+  dryRun?: boolean;
+};
+
+/** @generateWithEmptyComment */
+export type UserMergeResult = {
+  /** The user that remains, as it is after the merge. */
+  user: User;
+  /** The merged user as it was before it was deleted. */
+  deletedUser: User;
+};
+
 type ReplaceUserEmailAddressParams = {
   /** The new email address. Must adhere to the RFC 5322 specification for email address format. */
   emailAddress: string;
@@ -428,6 +536,36 @@ type UserID = {
   userId: string;
 };
 
+// The API replaces a limit outside this range with its default instead of
+// rejecting it, so a page can only be compared against a limit inside it.
+const MIN_LIST_LIMIT = 1;
+const MAX_LIST_LIMIT = 500;
+
+/**
+ * Returns the total number of users when a list page already shows it, so the
+ * caller need not wait for the count request, which can be slow or fail for a
+ * search over many users.
+ * A page with fewer users than its limit is the last one, and the total is the
+ * users before it plus the users on it.
+ */
+function totalCountFromLastPage(
+  pageLength: number,
+  { limit, offset = 0, startingAfter }: Pick<UserListParams, 'limit' | 'offset' | 'startingAfter'>,
+): number | undefined {
+  // After a cursor, the number of users before the page is unknown.
+  if (startingAfter || !Number.isInteger(offset) || offset < 0) {
+    return undefined;
+  }
+  // No users at offset 0 means there are none, whatever the limit.
+  if (pageLength === 0) {
+    return offset === 0 ? 0 : undefined;
+  }
+  if (limit === undefined || !Number.isInteger(limit) || limit < MIN_LIST_LIMIT || limit > MAX_LIST_LIMIT) {
+    return undefined;
+  }
+  return pageLength < limit ? offset + pageLength : undefined;
+}
+
 /** @generateWithEmptyComment */
 export class UserAPI extends AbstractAPI {
   /**
@@ -435,19 +573,66 @@ export class UserAPI extends AbstractAPI {
    * @returns A [`PaginatedResourceResponse`](https://clerk.com/docs/reference/backend/types/paginated-resource-response) object with a `data` property that contains an array of [`User`](https://clerk.com/docs/reference/backend/types/backend-user) objects, and a `totalCount` property that indicates the total number of users in your instance.
    */
   public async getUserList(params: UserListParams = {}) {
-    const { limit, offset, orderBy, ...userCountParams } = params;
+    const { limit, offset, orderBy, startingAfter, ...userCountParams } = params;
     // TODO(dimkl): Temporary change to populate totalCount using a 2nd BAPI call to /users/count endpoint
     // until we update the /users endpoint to be paginated in a next BAPI version.
     // In some edge cases the data.length != totalCount due to a creation of a user between the 2 api responses
-    const [data, totalCount] = await Promise.all([
-      this.request<User[]>({
-        method: 'GET',
-        path: basePath,
-        queryParams: params,
-      }),
-      this.getCount(userCountParams),
-    ]);
+    const countRequest = this.getCount(userCountParams);
+    // The count is not awaited when the page shows the total, so a failure must not go unhandled.
+    countRequest.catch(() => {});
+    const { data } = await this.getUserListWithoutCount(params);
+    const totalCount = totalCountFromLastPage(data.length, { limit, offset, startingAfter }) ?? (await countRequest);
     return { data, totalCount } as PaginatedResourceResponse<User[]>;
+  }
+
+  /**
+   * Retrieves the list of users in your instance without their total count. It takes the same parameters as `getUserList()` and returns the same users, but makes no request to count them, which can be slow for a search over many users. By default, the list is returned in descending order by creation date (newest first).
+   *
+   * There is no total, so page until a page holds fewer users than its `limit`.
+   * @returns An object with a `data` property that contains an array of [`User`](https://clerk.com/docs/reference/backend/types/backend-user) objects.
+   */
+  public async getUserListWithoutCount(params: UserListParams = {}): Promise<{ data: User[] }> {
+    const data = await this.request<User[]>({
+      method: 'GET',
+      path: basePath,
+      queryParams: params,
+    });
+    return { data };
+  }
+
+  /**
+   * Retrieves one page of the users in your instance that match the given filters, or of all users when none are given. By default, the page is returned in descending order by creation date (newest first).
+   *
+   * Pages are linked by the `cursor` in the response. Pass `cursor.startingAfter` as `startingAfter` to get the next page, until it is `null`, or `cursor.endingBefore` as `endingBefore` to get the previous page. Paging by cursor works with every `orderBy` and does not slow down on later pages.
+   *
+   * Results are eventually consistent: a user created, updated, or deleted a short time ago may not yet be reflected in which users are returned, in their order, or in any count. To read a user right after you change them, get them by ID with `getUser()`.
+   * @returns A `data` property that contains an array of [`User`](https://clerk.com/docs/reference/backend/types/backend-user) objects, and a `cursor` property with the position of the adjacent pages. There is no `totalCount`; pass `remainingCount` to get a count in the `cursor`.
+   */
+  public async searchUsers(params: UserSearchParams = {}): Promise<UserSearchResponse> {
+    const { metadata, banned, deprovisioned, ...queryParams } = params;
+    const { data, cursor } = await this.request<{ data: User[]; cursor: PaginationCursorJSON }>({
+      method: 'GET',
+      path: basePath,
+      queryParams: {
+        ...queryParams,
+        // The request drops falsy query params, so `false` is sent as a string.
+        banned: banned?.toString(),
+        deprovisioned: deprovisioned?.toString(),
+        metadata: metadata?.map(filter => JSON.stringify(filter)),
+        // GET /v1/users returns a cursor only in this mode.
+        pagination: 'cursor',
+      },
+    });
+    return {
+      data,
+      cursor: {
+        startingAfter: cursor.starting_after,
+        endingBefore: cursor.ending_before,
+        hasNextPage: cursor.has_next_page,
+        remainingCountExact: cursor.remaining_count_exact,
+        remainingCountAtLeast: cursor.remaining_count_at_least,
+      },
+    };
   }
 
   /**
@@ -789,7 +974,7 @@ export class UserAPI extends AbstractAPI {
   }
 
   /**
-   * Locks the given [`User`](https://clerk.com/docs/reference/backend/types/backend-user), which means that they are not allowed to sign in again until the lock expires or is manually unlocked. By default, lockout duration is 1 hour, but it can be configured in the application's [**System**](https://dashboard.clerk.com/~/protect/rules) settings under **Protect** > **Rules**. See the [guide on user locks](https://clerk.com/docs/guides/secure/user-lockout).
+   * Locks the given [`User`](https://clerk.com/docs/reference/backend/types/backend-user), which means that they are not allowed to sign in again until the lock expires or is manually unlocked. By default, lockout duration is 1 hour, but it can be configured on the application's [**Sign-in security**](https://dashboard.clerk.com/~/protect/sign-in-security) page under **Protect**. See the [guide on user locks](https://clerk.com/docs/guides/protect/user-lockout).
    * @param userId - The ID of the user to lock.
    */
   public async lockUser(userId: string) {
@@ -800,7 +985,7 @@ export class UserAPI extends AbstractAPI {
     });
   }
 
-  /** Removes a sign-in lock from the given [`User`](https://clerk.com/docs/reference/backend/types/backend-user), allowing them to sign in again. See the [guide on user locks](https://clerk.com/docs/guides/secure/user-lockout).
+  /** Removes a sign-in lock from the given [`User`](https://clerk.com/docs/reference/backend/types/backend-user), allowing them to sign in again. See the [guide on user locks](https://clerk.com/docs/guides/protect/user-lockout).
    * @param userId - The ID of the user to unlock.
    */
   public async unlockUser(userId: string) {
@@ -888,7 +1073,7 @@ export class UserAPI extends AbstractAPI {
   }
 
   /**
-   * Sets the given user's password as compromised. The user will be prompted to reset their password on their next sign-in. See the [guide on password protection and rules](/docs/guides/secure/password-protection-and-rules#reject-compromised-passwords) for more information.
+   * Sets the given user's password as compromised. The user will be prompted to reset their password on their next sign-in. Clerk also marks all of the user's devices as untrusted, unless the password was already compromised and `revokeAllSessions` is `false`. On instances with Device Trust enabled, the next password sign-in on any of those devices can require a Device Trust challenge. See the [guide on password protection and rules](/docs/guides/secure/password-protection-and-rules#reject-compromised-passwords) for more information.
    * @param userId - The ID of the user to set the password as compromised for.
    * @param params - Other parameters for the request.
    * @returns The updated [`User`](https://clerk.com/docs/reference/backend/types/backend-user).
@@ -918,5 +1103,23 @@ export class UserAPI extends AbstractAPI {
       method: 'POST',
       path: joinPaths(basePath, userId, 'password', 'unset_compromised'),
     });
+  }
+
+  /**
+   * Merges the `fromUserId` user into the given user: moves its identifications, connected accounts, second factors, organization memberships, and metadata onto the given user, then deletes the `fromUserId` user. Where both users have a value, the given user keeps its own.
+   *
+   * A merge cannot be undone. Use `dryRun` to preview one.
+   * @param userId - The ID of the user that remains after the merge.
+   * @param params - The parameters for the merge.
+   * @returns The remaining [`User`](https://clerk.com/docs/reference/backend/types/backend-user) after the merge, and the deleted user as it was before the merge.
+   */
+  public async mergeUser(userId: string, params: MergeUserParams): Promise<UserMergeResult> {
+    this.requireId(userId);
+    const result = await this.request<UserMergedJSON>({
+      method: 'POST',
+      path: joinPaths(basePath, userId, 'merge'),
+      bodyParams: params,
+    });
+    return { user: User.fromJSON(result.user), deletedUser: User.fromJSON(result.deleted_user) };
   }
 }

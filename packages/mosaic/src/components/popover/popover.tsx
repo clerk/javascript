@@ -1,3 +1,5 @@
+'use client';
+
 import * as stylex from '@stylexjs/stylex';
 import React from 'react';
 
@@ -7,6 +9,8 @@ import { Popover as Primitive } from '../../primitives/popover';
 import type { MosaicComponentProps } from '../../props';
 import { mergeStyleProps, themeProps } from '../../props';
 import { reset } from '../../styles/reset.styles';
+import { ButtonContext } from '../button/button.context';
+import { InputContext } from '../input';
 import { sizes, styles } from './popover.styles';
 
 export type PopoverSize = 'sm' | 'md' | 'lg' | 'anchor';
@@ -63,7 +67,7 @@ const Description = React.forwardRef<HTMLParagraphElement, PopoverDescriptionPro
 
 function Positioner({ children, ...rest }: React.ComponentPropsWithoutRef<typeof Primitive.Positioner>) {
   const [node, setNode] = React.useState<HTMLDivElement | null>(null);
-  useAccessibleNameWarning(node, 'Popover');
+  useAccessibleNameWarning(node, { part: 'Popover.Popup', roles: ['dialog', 'alertdialog'], title: 'Popover.Title' });
 
   return (
     <Primitive.Positioner
@@ -98,25 +102,29 @@ const Popup = React.forwardRef<HTMLDivElement, PopoverPopupProps>(function Popov
         {...(ariaLabel == null ? {} : { 'aria-label': ariaLabel })}
         {...(ariaLabelledby == null ? {} : { 'aria-labelledby': ariaLabelledby })}
       >
-        <Primitive.Popup
-          ref={ref}
-          {...mergeStyleProps(
-            themeProps('popover-popup', { size }),
-            stylex.props(reset.base, styles.popup, sizes[size], xstyle),
-            rest,
-          )}
-        />
+        <InputContext.Provider value={null}>
+          <ButtonContext.Provider value={null}>
+            <Primitive.Popup
+              ref={ref}
+              {...mergeStyleProps(
+                themeProps('popover-popup', { size }),
+                stylex.props(reset.base, styles.popup, sizes[size], xstyle),
+                rest,
+              )}
+            />
+          </ButtonContext.Provider>
+        </InputContext.Provider>
       </Positioner>
     </Primitive.Portal>
   );
 });
 
-/** A floating box anchored to a trigger. */
-export const Popover = {
-  Root: Primitive.Root,
-  Trigger,
-  Popup,
-  Title,
-  Description,
-  Close,
+const PopoverRoot = Primitive.Root;
+export {
+  PopoverRoot,
+  Trigger as PopoverTrigger,
+  Popup as PopoverPopup,
+  Title as PopoverTitle,
+  Description as PopoverDescription,
+  Close as PopoverClose,
 };

@@ -1,6 +1,6 @@
 {
   "name": "@clerk/ui",
-  "version": "1.41.0",
+  "version": "1.47.2",
   "description": "Internal package that contains the UI components for the Clerk frontend SDKs",
   "repository": {
     "type": "git",
@@ -82,7 +82,7 @@
     "build:rsdoctor": "RSDOCTOR=true rspack build --config rspack.config.js --env production",
     "build:umd": "rspack build --config rspack.config.js --env production",
     "bundlewatch": "FORCE_COLOR=1 bundlewatch --config bundlewatch.config.json",
-    "bundlewatch:fix": "node bundlewatch-fix.mjs",
+    "bundlewatch:fix": "bundlewatch update-max-sizes --write --headroom 1KB --config bundlewatch.config.json && git -c color.ui=always --no-pager diff -- bundlewatch.config.json",
     "check:no-rhc": "node ../../scripts/search-for-rhc.mjs directory dist/no-rhc",
     "clean": "rimraf ./dist",
     "dev": "rspack serve --config rspack.config.js",
@@ -117,7 +117,6 @@
     "qrcode.react": "4.2.0"
   },
   "devDependencies": {
-    "@floating-ui/react-dom": "^2.1.8",
     "@rsdoctor/rspack-plugin": "^1.5.9",
     "@rspack/cli": "catalog:rspack",
     "@rspack/core": "catalog:rspack",
@@ -125,12 +124,8 @@
     "@rspack/plugin-react-refresh": "catalog:rspack",
     "@svgr/rollup": "^8.1.0",
     "@svgr/webpack": "^6.5.1",
-    "@types/webpack-env": "^1.18.8",
-    "bundlewatch": "^0.4.2",
-    "cross-fetch": "^4.1.0",
-    "minimatch": "^10.2.5",
+    "bundlewatch": "^1.2.0",
     "tsdown": "catalog:repo",
-    "unplugin": "^2.3.11",
     "webpack-merge": "^5.10.0"
   },
   "peerDependencies": {

@@ -60,7 +60,7 @@ it to show. Every combination below is the same two props.
 
 Hover and focus are part of the matrix — hover a cell, or tab through it, to see them. `filled`
 shifts its fill and `link` underlines. `outline` and `ghost` share the same neutral hover fill,
-except `ghost` under `negative`, which is the one cell that tints by color. The focus ring is
+except under `negative`, where both tint by color. The focus ring is
 the same for every cell.
 
 <Story
@@ -77,9 +77,13 @@ the same for every cell.
 
 ### Icons
 
-An icon is a child, not a prop. Give it a `placement` and `Icon` reflects that as `data-icon`,
-which the button selects on to tighten the padding on that edge — pass icons on either side, or
-both, with nothing to declare on the button itself.
+An icon is a child, not a prop. The button tightens the padding on whichever side an `Icon` sits,
+read from its position beside the label — pass icons on either side, or both, with nothing to
+declare on the icon or the button. An icon inside a wrapper element doesn't count as leading or
+trailing, so the button keeps its text padding.
+
+The text beside the icon renders in a span with the class `cl-button-label`, so it can be targeted
+directly.
 
 <Story
   name='Icons'
@@ -88,12 +92,22 @@ both, with nothing to declare on the button itself.
 
 The tightened value isn't chosen by eye. An icon is centered in the button, so it already has
 `(height − icon size) / 2` of space above and below it; matching the inline side to that puts it
-in a square cell. Text padding steps from 8px at `xs`, to 10px at `sm`, and 12px at `md` and `lg`.
-The text side keeps the larger inset, since a run of text ends in a stem where an icon trails off.
-The middle button in each row below carries no icon, for comparison.
+in a square cell. The text side matches the space around the label's cap height, plus the room a
+rounded corner takes from the edge. The middle button in each row below carries no icon, for
+comparison.
 
 <Story
   name='IconSizes'
+  storyModule={ButtonStories}
+/>
+
+### Theming
+
+The text padding is derived from the theme's tokens, not fixed. With pill corners
+(`--cl-radius-md`), the label gets room to clear the curve.
+
+<Story
+  name='Theming'
   storyModule={ButtonStories}
 />
 
