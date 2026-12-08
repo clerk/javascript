@@ -1,19 +1,23 @@
 import { describe, expect, it } from 'vitest';
 
 import type { ActiveBar } from '../../../../primitives/chart';
-import type { ChartSeries } from '../../chart-series';
 import type { ChartFormat } from '../../internal/use-chart-format';
 import { barTooltip } from '../bar-tooltip';
+import { sideSeries } from '../series-sides';
 
-type Row = { week: string; signups: number; returning: number; churned?: number };
+type Row = { week: string; signups?: number; returning?: number; churned?: number; refunds?: number };
 
 const week: Row = { week: '2026-01-05', signups: 40, returning: 22, churned: -14 };
 
-const series: ChartSeries<Row>[] = [
-  { key: 'signups', label: 'Sign-ups', color: 1, value: row => row.signups },
-  { key: 'returning', label: 'Returning', color: 2, value: row => row.returning },
-  { key: 'churned', label: 'Churned', color: 3, value: row => row.churned, negative: true },
-];
+const series = sideSeries<Row>(
+  [week],
+  [
+    { key: 'signups', label: 'Sign-ups', color: 1, value: row => row.signups },
+    { key: 'returning', label: 'Returning', color: 2, value: row => row.returning },
+    { key: 'churned', label: 'Churned', color: 3, value: row => row.churned },
+    { key: 'refunds', label: 'Refunds', color: 4, value: row => row.refunds },
+  ],
+);
 
 describe('the default tooltip', () => {
   const format: ChartFormat = { value: value => `${value}`, category: key => `Week of ${key}` };
@@ -57,10 +61,10 @@ describe('the default tooltip', () => {
     ).toEqual([]);
   });
 
-  it('lists a zero value in the section its series is drawn in', () => {
+  it('lists a zero value in the section of its series', () => {
     const quiet = (section: 'positive' | 'negative') => ({
       ...active(section),
-      datum: { ...week, returning: 0, churned: 0 },
+      datum: { ...week, returning: 0, churned: 0, refunds: -6 },
     });
 
     expect(barTooltip({ active: quiet('positive'), series, projection: undefined, format })?.rows).toEqual([
@@ -69,12 +73,17 @@ describe('the default tooltip', () => {
     ]);
     expect(barTooltip({ active: quiet('negative'), series, projection: undefined, format })?.rows).toEqual([
       { key: 'churned', label: 'Churned', color: 3, value: '0' },
+      { key: 'refunds', label: 'Refunds', color: 4, value: '-6' },
     ]);
   });
 
-  it('hides the tooltip for a period with nothing to show', () => {
-    const empty = { ...active('negative'), datum: { ...week, churned: undefined } };
+  it('hides the tooltip for a period with only an unlabelled projection', () => {
+    const future: ActiveBar<Row> = {
+      ...active('positive', true),
+      datum: { week: '2026-01-12' },
+      hasValues: { positive: false, negative: false },
+    };
 
-    expect(barTooltip({ active: empty, series, projection: undefined, format })).toBeNull();
+    expect(barTooltip({ active: future, series, projection: { value: 80 }, format })).toBeNull();
   });
 });

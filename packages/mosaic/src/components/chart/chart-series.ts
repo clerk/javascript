@@ -50,12 +50,6 @@ export interface ChartSeries<TDatum> {
   value: (datum: TDatum) => number | null | undefined;
   /** Shown in a tooltip on the legend item, which becomes focusable. */
   description?: string;
-  /**
-   * Drawn below the zero line, such as churn. The legend lists it after the series above zero, top
-   * to bottom as the bars draw, and the tooltip lists its zero values with the negative section.
-   * Default: `false`
-   */
-  negative?: boolean;
 }
 
 /** `square` mirrors a bar, `line` a line, `dashed` a projection. */

@@ -9,6 +9,7 @@ import {
   BarChart,
   type BarChartHighlight,
   type BarChartProjection,
+  type BarSelection,
   type ChartSeries,
   type ChartTooltipData,
 } from '..';
@@ -325,22 +326,33 @@ type Flow = { week: string; retained: number; added: number; lost: number; retur
 const flows: Flow[] = [{ week: '2026-01-05', retained: 30, added: 12, lost: -9, returned: -4 }];
 
 const flowSeries: ChartSeries<Flow>[] = [
-  { key: 'lost', label: 'Lost', color: 4, value: row => row.lost, negative: true },
+  { key: 'lost', label: 'Lost', color: 4, value: row => row.lost },
   { key: 'retained', label: 'Retained', color: 1, value: row => row.retained },
-  { key: 'returned', label: 'Returned', color: 5, value: row => row.returned, negative: true },
+  { key: 'returned', label: 'Returned', color: 5, value: row => row.returned },
   { key: 'added', label: 'Added', color: 2, value: row => row.added },
 ];
 
 const getFlowWeek = (row: Flow) => row.week;
 
-function FlowChart({ children }: Readonly<{ children?: React.ReactNode }>) {
+function FlowChart({
+  data = flows,
+  series: seriesProp = flowSeries,
+  selection,
+  children,
+}: Readonly<{
+  data?: Flow[];
+  series?: ChartSeries<Flow>[];
+  selection?: BarSelection;
+  children?: React.ReactNode;
+}>) {
   return (
     <BarChart.Root
       aria-label='Flows'
-      data={flows}
+      data={data}
       index={getFlowWeek}
-      series={flowSeries}
+      series={seriesProp}
       projection={{ category: '2026-01-05', value: 50, label: 'Projected' }}
+      selection={selection}
     >
       {children}
     </BarChart.Root>
@@ -375,10 +387,17 @@ describe('BarChart.Legend in a chart', () => {
     expect(items[0]?.querySelector('.cl-chart-swatch')).toHaveAttribute('data-swatch', 'square');
   });
 
-  it('lists negative series after the stack above zero, from the zero line down', () => {
+  it('lists the series with no positive value after the stack above zero, from the zero line down', () => {
     render(<FlowChart />);
 
     expect(legendLabels()).toEqual(['Added', 'Retained', 'Lost', 'Returned', 'Projected']);
+  });
+
+  it('lists a series whose values are all zero with the series below zero, in declared order', () => {
+    const paused: ChartSeries<Flow> = { key: 'paused', label: 'Paused', color: 6, value: () => 0 };
+    render(<FlowChart series={[...flowSeries.slice(0, 1), paused, ...flowSeries.slice(1)]} />);
+
+    expect(legendLabels()).toEqual(['Added', 'Retained', 'Lost', 'Paused', 'Returned', 'Projected']);
   });
 
   it('goes wherever the layout places it, such as in a row beside an action', () => {
@@ -573,6 +592,29 @@ describe('BarChart.TooltipContent', () => {
 });
 
 describe('BarChart.Root tooltip', () => {
+  const quietWeek: Flow = { week: '2026-01-12', retained: 30, added: 0, lost: 0, returned: -4 };
+  const tooltipRows = () => [...document.querySelectorAll('.cl-chart-tooltip-row')].map(row => row.textContent);
+
+  it('lists a zero value in the section of its series, from the data', async () => {
+    const { rerender } = render(
+      <FlowChart
+        data={[...flows, quietWeek]}
+        selection={{ category: '2026-01-12', section: 'negative' }}
+      />,
+    );
+
+    await expect.poll(tooltipRows).toEqual(['Lost0', 'Returned-4']);
+
+    rerender(
+      <FlowChart
+        data={[...flows, quietWeek]}
+        selection={{ category: '2026-01-12', section: 'positive' }}
+      />,
+    );
+
+    await expect.poll(tooltipRows).toEqual(['Added0', 'Retained30']);
+  });
+
   it('renders the tooltip prop with the selected period instead of the default rows', async () => {
     await renderChart(<CustomTooltipChart />);
 
