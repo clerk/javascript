@@ -1,5 +1,12 @@
 # Change Log
 
+## 7.12.3
+
+### Patch Changes
+
+- Updated dependencies [[`e069374`](https://github.com/clerk/javascript/commit/e0693740f2df78a75800d56de47e844570fec003), [`a6a6da4`](https://github.com/clerk/javascript/commit/a6a6da41646807814b19582645ec6b038cf14af4), [`2b11cff`](https://github.com/clerk/javascript/commit/2b11cff5cd8706aad173141d0b36b9d0856969d6), [`95415cd`](https://github.com/clerk/javascript/commit/95415cd11cd2cbd04d68c2380206740de394e81e), [`09d748e`](https://github.com/clerk/javascript/commit/09d748e10bb966a0e26179a862ecb08300575513), [`3cd0050`](https://github.com/clerk/javascript/commit/3cd005026513f1c81e19b29e5d852d35310a393a)]:
+  - @clerk/mosaic@0.17.0
+
 ## 7.12.2
 
 ### Patch Changes

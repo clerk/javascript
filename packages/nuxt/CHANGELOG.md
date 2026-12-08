@@ -1,5 +1,11 @@
 # @clerk/nuxt
 
+## 3.1.40
+
+### Patch Changes
+
+- Fix `clerkMiddleware` returning a 500 for request paths like `//%5coast.me`. These now return a 400 Bad Request. ([#11183](https://github.com/clerk/javascript/pull/11183)) by [@wobsoriano](https://github.com/wobsoriano)
+
 ## 3.1.39
 
 ### Patch Changes
