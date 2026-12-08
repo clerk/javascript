@@ -973,6 +973,9 @@ importers:
       '@clerk/clerk-js':
         specifier: workspace:^
         version: link:../clerk-js
+      '@stylexjs/babel-plugin':
+        specifier: 0.19.2
+        version: 0.19.2(supports-color@10.2.2)
       '@stylexjs/eslint-plugin':
         specifier: 0.19.2
         version: 0.19.2
@@ -1033,6 +1036,9 @@ importers:
       happy-dom:
         specifier: ^20.8.9
         version: 20.10.2(bufferutil@4.1.0)(utf-8-validate@5.0.10)
+      lightningcss:
+        specifier: 1.33.0
+        version: 1.33.0
       msw:
         specifier: 2.15.0
         version: 2.15.0(@types/node@22.20.1)(typescript@7.0.2)
