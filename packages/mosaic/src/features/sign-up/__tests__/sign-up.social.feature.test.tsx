@@ -369,6 +369,24 @@ describe('coming back from the provider', () => {
     },
   );
 
+  it('completes a virtual return when sign-up mounts after Clerk has loaded', async () => {
+    visitWithQuery(`${TEST_PAGE}?redirect_url=%2Fdashboard`);
+    const { fapi, first } = await startWithGoogle(
+      {
+        environment: socialEnvironment({ attributes: { username: { enabled: true, required: true } } }),
+        signUp: { oauth: { oauth_google: { emailAddress: EMAIL } } },
+      },
+      undefined,
+      /Google/,
+      <SignUp />,
+    );
+
+    const { rerender } = await returnFromGoogle(fapi, first, undefined, <div />);
+    rerender(<SignUp />);
+
+    expect(await screen.findByRole('heading', { name: 'Fill in missing fields' })).toBeInTheDocument();
+  });
+
   it('comes back and completes when links use the __clerk_link prefix', async () => {
     const withLinkPrefix = (
       <MosaicProvider routing={{ keyPrefix: { query: 'l', link: 'l' } }}>

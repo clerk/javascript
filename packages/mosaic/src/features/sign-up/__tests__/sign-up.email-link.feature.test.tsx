@@ -484,6 +484,18 @@ describe('SignUp', () => {
       expect(new URL(window.location.href).searchParams.get('redirect_url')).toBe('/after');
     });
 
+    it('activates the session the link created when a virtual sign-up mounts after Clerk has loaded', async () => {
+      visitWithQuery(
+        `/app?redirect_url=%2Fafter&__clerk_status=verified&__clerk_created_session=${newSession.id}&l.sign-up=verify`,
+      );
+      serveFapi({ environment: byLink(), client: fapiClient([signedInSession, newSession]) });
+      const { navigate, clerk, rerender } = await renderWithClerk(<div />);
+      rerender(<SignUp />);
+
+      await waitFor(() => expect(navigate).toHaveBeenCalledWith(expect.stringContaining('/after')));
+      expect(clerk.session?.id).toBe(newSession.id);
+    });
+
     it('opens the link without a React error in the console', async () => {
       const errors = vi.spyOn(console, 'error');
       openLink('verified', newSession.id);

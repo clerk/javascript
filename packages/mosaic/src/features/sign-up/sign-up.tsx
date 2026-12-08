@@ -16,7 +16,7 @@ import {
 import { useSignUpController } from './sign-up.controller';
 import type { SignUpReadyModel } from './sign-up.model';
 import { ticketFromUrl, useSignUpModel } from './sign-up.model';
-import { signUpRoutes } from './sign-up.routes';
+import { isReturnRoute, type SignUpRoute, signUpRoutes } from './sign-up.routes';
 import { SignUpView } from './sign-up.view';
 import { SignUpEmailLink } from './sign-up-email-link/sign-up-email-link';
 import { SignUpProtect } from './sign-up-protect/sign-up-protect';
@@ -83,6 +83,7 @@ function SignUpContent({
   showOptionalFields,
 }: Omit<SignUpProps, 'routing' | 'path'> & { routing: RoutingMode; router: SignUpRouter }): ReactElement | null {
   const [ticket, setTicket] = useState(ticketFromUrl);
+  const arrival = useArrival(router.route);
   const model = useSignUpModel({
     routing,
     initialValues,
@@ -98,10 +99,20 @@ function SignUpContent({
 
   return (
     <SignUpFlow
+      key={arrival}
       model={model}
       router={router}
     />
   );
+}
+
+function useArrival(route: SignUpRoute): number {
+  const [arrival, setArrival] = useState({ count: 0, route });
+  if (arrival.route !== route) {
+    const arrives = isReturnRoute(route) && !isReturnRoute(arrival.route);
+    setArrival({ count: arrives ? arrival.count + 1 : arrival.count, route });
+  }
+  return arrival.count;
 }
 
 function SignUpFlow({ model, router }: { model: SignUpReadyModel; router: SignUpRouter }): ReactElement | null {
