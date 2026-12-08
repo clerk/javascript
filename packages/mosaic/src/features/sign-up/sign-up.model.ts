@@ -53,8 +53,6 @@ import { useMosaicRouter } from '../../hooks/use-mosaic-router';
 import { useMosaicSupportEmail } from '../../hooks/use-mosaic-support-email';
 import { loadSolanaWallets } from '../../hooks/use-solana-wallets';
 import { useErrorText, useLocale, useMessages } from '../../localization';
-import { LINK_PREFIX } from '../../routing/url-params';
-import type { RoutingMode } from '../../routing/use-mosaic-location';
 import { useReturnUrl } from '../../routing/use-router';
 import { save, SaveError, UNEXPECTED_ERROR } from '../../utils/errors';
 import type { AuthSessionPhase } from '../auth-flow/auth-flow.types';
@@ -81,7 +79,6 @@ export type SignUpPrefill = Required<
 >;
 
 export interface SignUpModelOptions {
-  routing: RoutingMode;
   initialValues?: SignUpInitialValues;
   unsafeMetadata?: SignUpUnsafeMetadata;
   showOptionalFields?: boolean;
@@ -238,7 +235,6 @@ const DETAILS_FIELDS = [...signUpFieldOrder, 'legalAccepted'] as const;
 const PREFILL_NAMES = ['emailAddress', 'phoneNumber', 'username', 'firstName', 'lastName'] as const;
 
 const ABSOLUTE_URL = /^https?:\/\//;
-const CLERK_PARAM_PREFIX = '__clerk_';
 const ENTERPRISE_CONNECTION_REQUIRED = 'enterprise_connection_id_is_required_with_multiple_connections';
 const EMAIL_LINK_STATUSES: Partial<Record<string, SignUpEmailLinkStatusResult['status']>> = {
   expired: 'expired',
@@ -277,21 +273,6 @@ const TRANSFER_ROUTES: Partial<Record<SignInStatus, string>> = {
 
 function transferRoute(signIn: Pick<SignInFutureResource, 'status' | 'protectCheck'>): string {
   return signIn.protectCheck ? '/protect-check' : (TRANSFER_ROUTES[signIn.status] ?? '');
-}
-
-function withRedirectParams(routeUrl: string, routing: RoutingMode, redirectParams: URLSearchParams): string {
-  const url = new URL(routeUrl);
-  if (routing === 'path') {
-    url.search = redirectParams.toString();
-    return url.toString();
-  }
-  for (const name of [...url.searchParams.keys()]) {
-    if (name.startsWith(CLERK_PARAM_PREFIX) && !name.startsWith(`${LINK_PREFIX}.`)) {
-      url.searchParams.delete(name);
-    }
-  }
-  redirectParams.forEach((value, name) => url.searchParams.set(name, value));
-  return url.toString();
 }
 
 function continueProviders<T extends AuthProvider & { id: OAuthStrategy }>(
@@ -377,7 +358,6 @@ async function run(call: () => Promise<{ error: ClerkError | null }>): Promise<v
 }
 
 export function useSignUpModel({
-  routing,
   initialValues = {},
   unsafeMetadata,
   showOptionalFields = false,
@@ -601,7 +581,7 @@ export function useSignUpModel({
       {},
       query,
     ).toSearchParams();
-    return withRedirectParams(routeUrl(route), routing, redirectParams);
+    return routeUrl(route, undefined, { query: redirectParams });
   };
 
   const completeEmailLink = (): SignUpCreateResult => {

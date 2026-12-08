@@ -218,6 +218,94 @@ describe('useReturnUrl', () => {
   );
 });
 
+describe('useReturnUrl with a query to bring back', () => {
+  const after = () => new URLSearchParams({ redirect_url: '/after' });
+
+  it('makes it the whole query in path mode, where the return opens a page of the owner’s', () => {
+    window.history.replaceState(null, '', '/user?q=a+b&__clerk_ticket=t_1#top');
+    const { result } = renderReturnUrl({ routing: 'path', path: '/user' });
+
+    expect(relative(result.current.returnUrl('security', undefined, { query: after() }))).toBe(
+      '/user/security?redirect_url=%2Fafter#top',
+    );
+  });
+
+  it('leaves no query in path mode when there is nothing to bring back', () => {
+    window.history.replaceState(null, '', '/user?q=a+b&__clerk_ticket=t_1#top');
+    const { result } = renderReturnUrl({ routing: 'path', path: '/user' });
+
+    expect(relative(result.current.returnUrl('security', undefined, { query: new URLSearchParams() }))).toBe(
+      '/user/security#top',
+    );
+  });
+
+  it.each([
+    { routing: 'virtual', returned: '/page?q=a+b&redirect_url=%2Fafter&l.user=security#top' },
+    { routing: 'hash', returned: '/page?q=a+b&redirect_url=%2Fafter#top=&.user=security' },
+    { routing: 'query', returned: '/page?q=a+b&redirect_url=%2Fafter&.user=security#top' },
+  ] as const)(
+    'sets it on the host’s query in $routing mode, without the params Clerk put on this page',
+    ({ routing, returned }) => {
+      window.history.replaceState(
+        null,
+        '',
+        '/page?q=a+b&__clerk_status=verified&redirect_url=%2Fbefore&__clerk_ticket=t_1#top',
+      );
+      const { result } = renderReturnUrl({ routing, path: '/user' });
+
+      expect(relative(result.current.returnUrl('security', undefined, { query: after() }))).toBe(returned);
+    },
+  );
+
+  it('adds a param the page does not have after the owner’s link', () => {
+    const { result } = renderReturnUrl({ routing: 'virtual', path: '/user' });
+
+    expect(relative(result.current.returnUrl('security', undefined, { query: after() }))).toBe(
+      '/page?q=a+b&l.user=security&redirect_url=%2Fafter#top',
+    );
+  });
+
+  it('keeps the owner’s link when it is named with Clerk’s prefix', () => {
+    vi.spyOn(logger, 'warnOnce').mockImplementation(() => {});
+    window.history.replaceState(null, '', '/page?__clerk_status=verified');
+    const { result } = renderReturnUrl(
+      { routing: 'virtual', path: '/user' },
+      { keyPrefix: { query: 'app', link: 'app' } },
+    );
+
+    expect(relative(result.current.returnUrl('security', undefined, { query: after() }))).toBe(
+      '/page?__clerk_link.user=security&redirect_url=%2Fafter',
+    );
+  });
+
+  it('keeps another component’s segment when the query prefix starts like one of Clerk’s params', () => {
+    window.history.replaceState(null, '', '/page?__clerk_q.organization=members&__clerk_status=verified');
+    const { result } = renderReturnUrl({ routing: 'virtual', path: '/user' }, { keyPrefix: { query: '__clerk_q' } });
+
+    expect(relative(result.current.returnUrl('security', undefined, { query: after() }))).toBe(
+      '/page?__clerk_q.organization=members&l.user=security&redirect_url=%2Fafter',
+    );
+  });
+
+  it('sets it on the page’s query outside a scope', () => {
+    window.history.replaceState(null, '', '/page?q=a+b&__clerk_status=verified#top');
+    const { result } = renderReturnUrl(undefined);
+
+    expect(relative(result.current.returnUrl('security', undefined, { query: after() }))).toBe(
+      '/page?q=a+b&redirect_url=%2Fafter#top',
+    );
+  });
+
+  it('leaves the page’s query as it is when no query is given', () => {
+    window.history.replaceState(null, '', '/page?q=a+b&__clerk_status=verified#top');
+    const { result } = renderReturnUrl({ routing: 'virtual', path: '/user' });
+
+    expect(relative(result.current.returnUrl('security'))).toBe(
+      '/page?q=a+b&__clerk_status=verified&l.user=security#top',
+    );
+  });
+});
+
 const BASE_PATH = '/docs';
 
 const nextUsePathname = () => window.location.pathname.slice(BASE_PATH.length) || '/';
