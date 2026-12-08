@@ -1,15 +1,13 @@
 import { useRef } from 'react';
 import { useLocation, useParams } from 'react-router';
 
-const decodePathSegment = (segment: string) => {
+const decodePathSegments = (segments: string[]) => {
   try {
-    return decodeURIComponent(segment);
+    return segments.map(segment => decodeURIComponent(segment));
   } catch {
-    return segment;
+    return segments;
   }
 };
-
-const countSplatSegments = (value: string) => value.replace(/%2F/g, '/').split('/').filter(Boolean).length;
 
 export const usePathnameWithoutSplatRouteParams = () => {
   const params = useParams();
@@ -23,16 +21,16 @@ export const usePathnameWithoutSplatRouteParams = () => {
   // Remove the path segments that the splat route param was read from
   // so we end up with the pathname where the components are mounted at
   // eg /user/123/profile/security will return /user/123/profile as the path
-  const pathSegments = pathname.split('/').filter(Boolean);
-  let splatSegmentsLeft = countSplatSegments(splatRouteParam);
-  let mountSegmentCount = pathSegments.length;
+  const pathSegments = pathname.split('/');
+  const decodedSegments = decodePathSegments(pathSegments);
+  const splatIndex = splatRouteParam
+    ? decodedSegments.findIndex(
+        (_, index) => decodedSegments.slice(index).join('/').replace(/%2F/g, '/') === splatRouteParam,
+      )
+    : -1;
+  const mountSegments = splatIndex === -1 ? pathSegments : pathSegments.slice(0, splatIndex);
 
-  while (splatSegmentsLeft > 0 && mountSegmentCount > 0) {
-    mountSegmentCount -= 1;
-    splatSegmentsLeft -= countSplatSegments(decodePathSegment(pathSegments[mountSegmentCount])) || 1;
-  }
-
-  const computedPath = `/${pathSegments.slice(0, mountSegmentCount).join('/')}`;
+  const computedPath = `/${mountSegments.filter(Boolean).join('/')}`;
 
   // Stabilize the base path to prevent race conditions during navigation away.
   // When the router navigates to a different route, useLocation() returns the
