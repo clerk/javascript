@@ -2,11 +2,12 @@ import { __internal_useClerkSignal } from '@clerk/shared/react';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
-import { afterEach, describe, expect, it, onTestFinished } from 'vitest';
+import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 
 import { type HeldRequests, holdRequests, serveFapi } from '../../../__tests__/feature/fake-fapi';
 import { fapiClient, fapiMembership, fapiOrganization, fapiSession, fapiUser } from '../../../__tests__/feature/fapi';
 import { renderWithClerk } from '../../../__tests__/feature/render';
+import { MosaicProvider } from '../../../mosaic-provider';
 import { useVirtualWrite } from '../../../routing/owner-registry';
 import { SignUp } from '../sign-up';
 import {
@@ -318,6 +319,24 @@ describe('opening an invitation that cannot be redeemed', () => {
       expect(sawForm()).toBe(false);
       expect(fapi.signUp.creations).toHaveLength(1);
       expect(window.location.search).not.toContain('__clerk_ticket');
+    },
+  );
+
+  it.each(['__clerk_ticket', '__clerk_invitation_token'] as const)(
+    'takes a rejected %s out of the URL with one replace through the host router, and keeps the rest of the query',
+    async param => {
+      const page = window.location.pathname;
+      window.history.replaceState(null, '', `${page}?${param}=tkt_unknown&plan=pro`);
+      const replace = vi.fn((url: string) => window.history.replaceState(null, '', url));
+      serveFapi({ environment: environment() });
+      await renderWithClerk(
+        <MosaicProvider routing={{ adapter: { replace } }}>
+          <SignUp />
+        </MosaicProvider>,
+      );
+
+      expect(await screen.findByText(INVALID_INVITATION)).toBeInTheDocument();
+      expect(replace.mock.calls).toEqual([[`${page}?plan=pro`]]);
     },
   );
 

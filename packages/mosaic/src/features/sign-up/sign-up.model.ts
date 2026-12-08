@@ -3,7 +3,6 @@ import { getSignUpNextStep } from '@clerk/shared/internal/clerk-js/nextStep';
 import { validate as validateComplexity } from '@clerk/shared/internal/clerk-js/passwords/complexity';
 import { createLoadZxcvbn } from '@clerk/shared/internal/clerk-js/passwords/loadZxcvbn';
 import { createValidatePasswordStrength } from '@clerk/shared/internal/clerk-js/passwords/strength';
-import { removeClerkQueryParam } from '@clerk/shared/internal/clerk-js/queryParams';
 import type { ActiveIdentifier } from '@clerk/shared/internal/clerk-js/signUpFormFields';
 import { __internal_useClerkSignal, useClerk, useSession } from '@clerk/shared/react';
 import type {
@@ -25,7 +24,7 @@ import { useMosaicEnvironment } from '../../hooks/use-mosaic-environment';
 import { useMosaicRouter } from '../../hooks/use-mosaic-router';
 import { useMosaicSupportEmail } from '../../hooks/use-mosaic-support-email';
 import { useErrorText, useLocale, useMessages } from '../../localization';
-import { useReturnUrl } from '../../routing/use-router';
+import { useRemoveQueryParams, useReturnUrl } from '../../routing/use-router';
 import type { AuthSessionPhase } from '../auth-flow/auth-flow.types';
 import { passwordFieldFeedback } from '../user-profile/user-profile-password-section/user-profile-password-feedback';
 import type { SignUpArrivalQuery } from './sign-up.arrival';
@@ -240,6 +239,7 @@ export function useSignUpModel({
   const locale = useLocale();
   const errorText = useErrorText();
   const redirectParams = router.getSearchParams();
+  const removeQueryParams = useRemoveQueryParams();
   const passwordSettings = environment?.userSettings.passwordSettings;
   const moduleManager = clerk.__internal_moduleManager;
   const validatePassword = useMemo(
@@ -304,8 +304,7 @@ export function useSignUpModel({
     ticket,
     forgetTicket: () => {
       clearTicket();
-      removeClerkQueryParam('__clerk_ticket');
-      removeClerkQueryParam('__clerk_invitation_token');
+      removeQueryParams(['__clerk_ticket', '__clerk_invitation_token']);
     },
     unsafeMetadata,
     next,
