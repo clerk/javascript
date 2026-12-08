@@ -13,10 +13,12 @@ import { useRouteGuard } from '../../routing/use-route-guard';
 import type { RouterScope } from '../../routing/use-router';
 import { toLocalizableError } from '../../utils/errors';
 import { REDIRECT_HOLD_MS } from '../../utils/redirect';
-import type { AuthFinalizeStatus, AuthSessionOverride } from '../auth-flow/auth-flow.types';
+import type { AuthFinalizeStatus } from '../auth-flow/auth-flow.types';
 import { sessionOverride } from '../auth-flow/auth-flow.utils';
+import type { SignUpArrival } from './sign-up.arrival';
+import { redeemsTicket, signUpArrival } from './sign-up.arrival';
 import type { SignUpCreateResult, SignUpReadyModel } from './sign-up.model';
-import type { SignUpRoute, SignUpRouteFacts, signUpRoutes, SignUpTaskKey } from './sign-up.routes';
+import type { SignUpRoute, SignUpRouteFacts, signUpRoutes } from './sign-up.routes';
 import {
   allowedRoute,
   correctRoute,
@@ -44,10 +46,8 @@ interface Activation {
   showsFailedLink?: boolean;
 }
 
-type SignUpArrivalIntent = 'visit' | 'ticket' | 'return' | 'emailLink' | 'chooseConnection' | 'finish';
-
 interface ActivityContext {
-  arrivalIntent: SignUpArrivalIntent;
+  arrivalIntent: SignUpArrival['intent'];
   redeemTicket: () => Promise<void>;
   completeReturn: () => Promise<void>;
   completeEmailLink: () => Promise<void>;
@@ -152,9 +152,9 @@ const FIRST_STATE = {
   ticket: 'redeemingTicket',
   return: 'completingReturn',
   emailLink: 'completingEmailLink',
-  chooseConnection: 'listingConnections',
+  enterpriseConnections: 'listingConnections',
   finish: 'finishing',
-} as const satisfies Record<SignUpArrivalIntent, string>;
+} as const satisfies Record<SignUpArrival['intent'], string>;
 
 const activityMachine = activity.createMachine({
   id: 'signUpActivity',
@@ -357,39 +357,6 @@ function routeFacts({ verification, details }: SignUpReadyModel): SignUpRouteFac
   };
 }
 
-function redeemsTicket(
-  model: SignUpReadyModel,
-  route: SignUpRoute,
-  override: AuthSessionOverride<SignUpTaskKey>,
-): boolean {
-  if (!model.attempt.ticket || override.type !== 'none') {
-    return false;
-  }
-  return route === 'start' || correctRoute(route, override, model.attempt.step, routeFacts(model)) === 'start';
-}
-
-function arrivalIntentFor(
-  model: SignUpReadyModel,
-  route: SignUpRoute,
-  override: AuthSessionOverride<SignUpTaskKey>,
-): SignUpArrivalIntent {
-  if (route === 'verify') {
-    return 'emailLink';
-  }
-  if ((route === 'ssoCallback' || (route === 'start' && model.attempt.hasReturnError)) && override.type !== 'leave') {
-    return 'return';
-  }
-  const { step } = model.attempt;
-  if (override.type === 'none' && (step.type === 'complete' || step.type === 'transfer')) {
-    return 'finish';
-  }
-  if (override.type === 'none' && correctRoute(route, override, step, routeFacts(model)) === 'enterpriseConnections') {
-    return 'chooseConnection';
-  }
-  return redeemsTicket(model, route, override) ? 'ticket' : 'visit';
-}
-
-// A value shows on the route it appeared on. Leaving that route drops it for good, so coming back does not show it again.
 type ActivatedResult = Extract<SignUpCreateResult, { type: 'complete' | 'session' | 'signed_in' | 'signed_up' }>;
 
 function activationFor(result: ActivatedResult, { attempt }: SignUpReadyModel): Activation {
@@ -457,27 +424,25 @@ export function useSignUpController(
 ): SignUpControllerResult {
   const actions = usePendingAction<'startOver'>();
   const errorText = useErrorText();
-  const facts = {
+  const sessionFacts = {
     session: liveModel.session,
     isSingleSession: liveModel.instance.isSingleSession,
     isTaskLoaded,
-    isSignedOutOnly: isSignedOutOnlyRoute(route),
   };
-  const [arrival] = useState(() => {
-    const session = liveModel.session.type;
-    const override = sessionOverride({
-      ...facts,
-      sessionOnArrival: session,
-      arrivedForResult: route === 'verify',
-      isShowingResult: false,
-      finalizeStatus: 'idle',
-    });
-    return {
-      session,
-      leave: liveModel.navigation.goToAfterSignUp,
-      intent: arrivalIntentFor(liveModel, route, override),
-    };
+  const ticketFacts = (model: SignUpReadyModel) => ({
+    route,
+    step: model.attempt.step,
+    hasTicket: Boolean(model.attempt.ticket),
+    routeFacts: routeFacts(model),
   });
+  const [arrival] = useState(() => ({
+    ...signUpArrival({
+      ...ticketFacts(liveModel),
+      ...sessionFacts,
+      hasReturnError: liveModel.attempt.hasReturnError,
+    }),
+    leave: liveModel.navigation.goToAfterSignUp,
+  }));
   const [activitySnapshot, sendActivity] = useMachine(activityMachine, {
     context: {
       arrivalIntent: arrival.intent,
@@ -499,7 +464,7 @@ export function useSignUpController(
         await Promise.resolve();
         flushSync(() => advance(attempt.step));
       },
-      canRedeemTicket: (): boolean => !model.details.inTicketSignUp && redeemsTicket(model, route, override),
+      canRedeemTicket: (): boolean => !model.details.inTicketSignUp && redeemsTicket(ticketFacts(model), override),
       completeReturn: async () => {
         const result = await attempt.completeReturn();
         if (result) {
@@ -534,10 +499,10 @@ export function useSignUpController(
   const expiredProtectReloads = useRef(0);
   const activityFacts = ACTIVITY[activitySnapshot.value];
   const override = sessionOverride({
-    ...facts,
-    sessionOnArrival: arrival.session,
-    // A page an email link opens shows the link's result whatever session the visitor has.
-    arrivedForResult: arrival.intent === 'emailLink',
+    ...sessionFacts,
+    isSignedOutOnly: isSignedOutOnlyRoute(route),
+    sessionOnArrival: arrival.sessionOnArrival,
+    arrivedForResult: arrival.arrivedForResult,
     isShowingResult: activitySnapshot.value === 'showingLinkStatus',
     finalizeStatus: activityFacts.finalizeStatus,
   });
