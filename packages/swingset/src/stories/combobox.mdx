@@ -61,6 +61,16 @@ such as "Press left arrow to reach selected fruits" and "Press Backspace or Dele
   storyModule={ComboboxStories}
 />
 
+### Limit
+
+Pass `maxSelected` to cap the selection. Once it is reached, the unselected items are disabled until a
+value is removed. A value above the limit is kept, not trimmed. Say the limit in a `Field.Description`.
+
+<Story
+  name='MaxSelected'
+  storyModule={ComboboxStories}
+/>
+
 ### Chip media
 
 Pass children to compose a chip: `Combobox.ChipMedia` holds a 16px icon or `Avatar` with `size='fit'`, then

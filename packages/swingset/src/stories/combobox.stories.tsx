@@ -102,6 +102,52 @@ export function Multiple() {
   );
 }
 
+export function MaxSelected() {
+  const options = ['Apple', 'Apricot', 'Banana', 'Blackberry', 'Cherry', 'Fig', 'Grape', 'Pear', 'Plum'];
+
+  return (
+    <Combobox.Root
+      multiple
+      maxSelected={3}
+      items={options}
+      itemToStringLabel={option => option}
+      defaultValue={['Apple', 'Cherry']}
+    >
+      <Field.Root xstyle={styles.fieldWidth}>
+        <Field.Label>Fruits</Field.Label>
+        <Combobox.Chips aria-label='Selected fruits'>
+          <Combobox.Value>
+            {(values: string[]) =>
+              values.map(value => (
+                <Combobox.Chip
+                  key={value}
+                  value={value}
+                />
+              ))
+            }
+          </Combobox.Value>
+          <Combobox.Input placeholder='Add fruit…' />
+        </Combobox.Chips>
+        <Field.Description>Pick up to 3.</Field.Description>
+      </Field.Root>
+      <Combobox.Popup>
+        <Combobox.Empty>No fruit found</Combobox.Empty>
+        <Combobox.Collection>
+          {(option: string) => (
+            <Combobox.Item
+              key={option}
+              value={option}
+            >
+              {option}
+              <Combobox.ItemIndicator />
+            </Combobox.Item>
+          )}
+        </Combobox.Collection>
+      </Combobox.Popup>
+    </Combobox.Root>
+  );
+}
+
 const ORGS = [
   { id: 'clerk', name: 'Clerk' },
   { id: 'vercel', name: 'Vercel' },

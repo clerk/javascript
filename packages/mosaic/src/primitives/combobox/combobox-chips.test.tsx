@@ -21,6 +21,7 @@ interface HarnessProps {
   value?: string[];
   onValueChange?: (value: string[]) => void;
   onOpenChange?: (open: boolean) => void;
+  maxSelected?: number;
 }
 
 function Harness(props: HarnessProps) {
@@ -282,6 +283,46 @@ describe('Combobox multiple', () => {
 
     expect(screen.getByRole('status')).toHaveTextContent('apple,banana');
     expect(chipValues()).toEqual(['apple', 'banana']);
+  });
+
+  it('disables unselected items once maxSelected is reached, and frees them when a value is removed', async () => {
+    const user = userEvent.setup();
+    render(<Harness maxSelected={2} />);
+
+    await user.click(input());
+    await user.click(screen.getByRole('option', { name: 'Apple' }));
+    await user.click(screen.getByRole('option', { name: 'Banana' }));
+
+    const cherry = screen.getByRole('option', { name: 'Cherry' });
+    expect(cherry).toHaveAttribute('aria-disabled', 'true');
+    expect(cherry).toHaveAttribute('data-disabled');
+    expect(screen.getByRole('option', { name: 'Apple' })).not.toHaveAttribute('aria-disabled');
+
+    await user.click(cherry);
+    expect(chipValues()).toEqual(['apple', 'banana']);
+
+    await user.keyboard('{ArrowDown}{ArrowDown}{ArrowDown}{Enter}');
+    expect(chipValues()).toEqual(['apple', 'banana']);
+
+    await user.click(screen.getByRole('option', { name: 'Apple' }));
+    expect(chipValues()).toEqual(['banana']);
+    expect(screen.getByRole('option', { name: 'Cherry' })).not.toHaveAttribute('aria-disabled');
+  });
+
+  it('keeps a controlled value past maxSelected and disables the unselected items', async () => {
+    const user = userEvent.setup();
+    render(
+      <Harness
+        maxSelected={1}
+        defaultValue={['apple', 'banana']}
+      />,
+    );
+
+    await user.click(input());
+
+    expect(chipValues()).toEqual(['apple', 'banana']);
+    expect(screen.getByRole('option', { name: 'Cherry' })).toHaveAttribute('aria-disabled', 'true');
+    expect(screen.getByRole('option', { name: 'Apple' })).not.toHaveAttribute('aria-disabled');
   });
 
   it('has no accessibility violations', async () => {

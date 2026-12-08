@@ -84,6 +84,10 @@ export default {
           type: 'boolean',
           doc: 'Selects several values. Choosing an item toggles it and keeps the popup open. Values become `string[]`.',
         },
+        maxSelected: {
+          type: 'number',
+          doc: 'With `multiple`, how many values can be selected. Once reached, the unselected items are disabled. A value above it is kept.',
+        },
         value: {
           type: 'string | null',
           doc: 'The selected value, or `null` for none, when controlled. An array with `multiple`.',

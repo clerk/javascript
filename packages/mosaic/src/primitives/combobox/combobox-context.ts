@@ -67,6 +67,7 @@ export interface ComboboxItemsContextValue {
 export interface ComboboxHighlightContextValue {
   activeIndex: number | null;
   selectedValues: string[];
+  maxReached: boolean;
 }
 export const ComboboxHighlightContext = createContext<ComboboxHighlightContextValue | null>(null);
 

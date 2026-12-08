@@ -63,9 +63,15 @@ interface ComboboxMultipleProps {
   value?: string[];
   defaultValue?: string[];
   onValueChange?: (value: string[]) => void;
+  /** How many values can be selected. Once reached, the unselected items are disabled. */
+  maxSelected?: number;
 }
 
 const EMPTY: string[] = [];
+
+function isMaxReached(props: ComboboxSingleProps | ComboboxMultipleProps, count: number): boolean {
+  return props.multiple === true && props.maxSelected !== undefined && count >= props.maxSelected;
+}
 
 function toValues(value: string | null | undefined): string[] | undefined {
   if (value === undefined) {
@@ -122,6 +128,7 @@ function ComboboxInner<Item>(props: ComboboxProps<Item>) {
     [setSelectedValuesState, onSingleValueChange, onMultipleValueChange],
   );
   const selectedValue = multiple ? null : (selectedValues[0] ?? null);
+  const maxReached = isMaxReached(props, selectedValues.length);
 
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
@@ -435,8 +442,8 @@ function ComboboxInner<Item>(props: ComboboxProps<Item>) {
   );
 
   const highlightContextValue = useMemo<ComboboxHighlightContextValue>(
-    () => ({ activeIndex, selectedValues }),
-    [activeIndex, selectedValues],
+    () => ({ activeIndex, selectedValues, maxReached }),
+    [activeIndex, selectedValues, maxReached],
   );
 
   return (
