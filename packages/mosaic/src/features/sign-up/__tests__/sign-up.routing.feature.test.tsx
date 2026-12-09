@@ -1,0 +1,234 @@
+import { act, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { describe, expect, it } from 'vitest';
+
+import { resetAuthSignals } from '../../../__tests__/feature/auth-signals';
+import { holdRequests, serveFapi } from '../../../__tests__/feature/fake-fapi';
+import { renderWithClerk } from '../../../__tests__/feature/render';
+import { MosaicProvider } from '../../../mosaic-provider';
+import type { RoutingMode } from '../../../routing/use-mosaic-location';
+import { SignUp, type SignUpProps } from '../sign-up';
+import {
+  codeSent,
+  continueButton,
+  EMAIL,
+  emailField,
+  enterCode,
+  environment,
+  lateHostRouter,
+  PASSWORD,
+  passwordField,
+  renderSignUp,
+  submitStart,
+  visitWithQuery,
+} from './sign-up.fixtures';
+
+const ACTIVATION = '/v1/client/sessions/:id/touch';
+const ACTIVATION_ERROR = 'The session could not be activated.';
+
+const MODES: Array<{ routing: RoutingMode; page: string; props: SignUpProps }> = [
+  { routing: 'virtual', page: '/app', props: {} },
+  { routing: 'path', page: '/sign-up', props: { routing: 'path', path: '/sign-up' } },
+];
+
+const URL_MODES = MODES.filter(({ routing }) => routing !== 'virtual');
+
+const linkSent = () => screen.findByRole('button', { name: /^Resend \(\d+\)$/ });
+
+const DASHBOARD = encodeURIComponent(`${window.location.origin}/dashboard`);
+
+describe('reloading on the code screen', () => {
+  it.each(URL_MODES)('shows the code screen and sends no second code, in $routing routing', async ({ page, props }) => {
+    visitWithQuery(page);
+    const { fapi, user, unmount } = await renderSignUp({}, props);
+    await submitStart(user);
+    await codeSent();
+    const verifyUrl = window.location.href;
+
+    unmount();
+    resetAuthSignals();
+    await renderWithClerk(<SignUp {...props} />);
+
+    expect(await screen.findByRole('heading', { name: 'Verify your email' })).toBeInTheDocument();
+    expect(await codeSent()).toBeDisabled();
+    expect(window.location.href).toBe(verifyUrl);
+    expect(fapi.signUp.preparations).toEqual(['email_code']);
+  });
+});
+
+describe('sending an email link', () => {
+  const byLink = () =>
+    environment({ attributes: { email_address: { required: true, verifications: ['email_link'] } } });
+
+  it.each([
+    { ...MODES[0], link: `/app?redirect_url=${DASHBOARD}&l.sign-up=verify` },
+    { ...MODES[1], link: `/sign-up/verify?redirect_url=${DASHBOARD}` },
+  ])('sends a link to the verify route, in $routing routing', async ({ page, props, link }) => {
+    visitWithQuery(`${page}?redirect_url=%2Fdashboard`);
+    const { fapi, user } = await renderSignUp({ environment: byLink() }, props);
+    await submitStart(user);
+
+    expect(await screen.findByRole('heading', { name: 'Verify your email' })).toBeInTheDocument();
+    await linkSent();
+    expect(fapi.signUp.emailLinkRedirectUrl).toBe(`${window.location.origin}${link}`);
+  });
+
+  it.each(URL_MODES)(
+    'activates the sign-up the opened link completed and leaves, in $routing routing',
+    async ({ page, props }) => {
+      visitWithQuery(`${page}?redirect_url=%2Fdashboard`);
+      const { fapi, user, unmount } = await renderSignUp({ environment: byLink() }, props);
+      await submitStart(user);
+      await screen.findByRole('heading', { name: 'Verify your email' });
+      await linkSent();
+      unmount();
+      resetAuthSignals();
+
+      const landing = new URL(fapi.signUp.openEmailLink());
+      window.history.replaceState(null, '', `${landing.pathname}${landing.search}${landing.hash}`);
+      const { navigate, clerk } = await renderWithClerk(<SignUp {...props} />);
+
+      await waitFor(() => expect(navigate).toHaveBeenCalledWith(expect.stringContaining('/dashboard')));
+      expect(clerk.session?.id).toBe(fapi.client.sessions[0].id);
+    },
+  );
+});
+
+describe('going back from the code screen', () => {
+  it.each(URL_MODES)(
+    'shows the form with the address kept and the password empty, in $routing routing',
+    async ({ page, props }) => {
+      visitWithQuery(page);
+      const { user } = await renderSignUp({}, props);
+      await submitStart(user);
+      await codeSent();
+
+      act(() => window.history.back());
+
+      expect(await screen.findByRole('heading', { name: 'Create your account' })).toBeInTheDocument();
+      expect(emailField()).toHaveValue(EMAIL);
+      expect(passwordField()).toHaveValue('');
+    },
+  );
+});
+
+describe('going back after the email code', () => {
+  const emailThenPhone = () =>
+    environment({
+      attributes: {
+        phone_number: { enabled: true, required: true, verifications: ['phone_code'], verify_at_sign_up: true },
+      },
+    });
+
+  it.each(URL_MODES)(
+    'shows the form, not the finished email code, with no new history entry, in $routing routing',
+    async ({ page, props }) => {
+      visitWithQuery(page);
+      const { user } = await renderSignUp({ environment: emailThenPhone() }, props);
+      await user.type(await screen.findByRole('textbox', { name: 'Email address' }), EMAIL);
+      await user.type(screen.getByRole('textbox', { name: 'Phone number' }), '5555550123');
+      await user.type(passwordField(), PASSWORD);
+      await user.click(screen.getByRole('button', { name: 'Continue' }));
+      await codeSent();
+      const entries = window.history.length;
+
+      await enterCode(user);
+      expect(await screen.findByRole('heading', { name: 'Verify your phone' })).toBeInTheDocument();
+      expect(window.history.length).toBe(entries);
+
+      act(() => window.history.back());
+
+      expect(await screen.findByRole('heading', { name: 'Create your account' })).toBeInTheDocument();
+    },
+  );
+});
+
+describe('opening a route the sign-up does not allow', () => {
+  it('replaces the code route with the start route when there is no sign-up, in path routing', async () => {
+    visitWithQuery('/sign-up/verify-email-address?keep=1');
+    const entries = window.history.length;
+    await renderSignUp({}, { routing: 'path', path: '/sign-up' });
+
+    expect(await screen.findByRole('heading', { name: 'Create your account' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Verify your email' })).toBeNull();
+    await waitFor(() => expect(window.location.pathname).toBe('/sign-up'));
+    expect(window.location.search).toBe('?keep=1');
+    expect(window.history.length).toBe(entries);
+  });
+});
+
+describe('opening sign-up on a sign-up that is already complete', () => {
+  it.each(MODES)(
+    'activates the session once behind the loading screen, in $routing routing',
+    async ({ page, props }) => {
+      visitWithQuery(page);
+      const { fapi, user, navigate, rerender } = await renderSignUp({}, props, {
+        signUpFallbackRedirectUrl: '/welcome',
+      });
+      const failed = holdRequests('post', ACTIVATION);
+      await submitStart(user);
+      await enterCode(user);
+      await waitFor(() => expect(failed.requests).toHaveLength(1));
+      failed.fail('form_param_invalid', ACTIVATION_ERROR);
+      await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent(ACTIVATION_ERROR));
+
+      const retry = holdRequests('post', ACTIVATION);
+      rerender(<span />);
+      rerender(<SignUp {...props} />);
+
+      expect(await screen.findByRole('progressbar', { name: 'Loading…' })).toBeInTheDocument();
+      await waitFor(() => expect(retry.requests).toHaveLength(1));
+      expect(screen.queryByRole('heading', { name: 'Verify your email' })).toBeNull();
+      retry.release();
+
+      await waitFor(() => expect(navigate).toHaveBeenCalledWith(expect.stringContaining('/welcome')));
+      expect(retry.requests).toHaveLength(1);
+      expect(fapi.signUp.preparations).toEqual(['email_code']);
+      expect(fapi.client.sessions).toHaveLength(1);
+    },
+  );
+});
+
+describe('changing the routing of a mounted sign-up', () => {
+  it('starts over in the new mode, as the profiles do', async () => {
+    visitWithQuery('/app');
+    const { user, rerender } = await renderSignUp();
+    await screen.findByRole('heading', { name: 'Create your account' });
+
+    rerender(
+      <SignUp
+        routing='path'
+        path='/app'
+      />,
+    );
+    await submitStart(user);
+    await codeSent();
+
+    expect(window.location.pathname).toBe('/app/verify-email-address');
+  });
+});
+
+describe('under a host router that reports the pathname after sign-up writes it', () => {
+  it('keeps the start form pending until the host router shows the code screen', async () => {
+    visitWithQuery('/sign-up');
+    const host = lateHostRouter();
+    serveFapi({ environment: environment() });
+    await renderWithClerk(
+      <MosaicProvider routing={{ adapter: host.adapter }}>
+        <SignUp
+          routing='path'
+          path='/sign-up'
+        />
+      </MosaicProvider>,
+    );
+    await submitStart(userEvent.setup());
+    await waitFor(() => expect(window.location.pathname).toBe('/sign-up/verify-email-address'));
+
+    await waitFor(() => expect(continueButton()).toHaveAttribute('aria-busy', 'true'));
+    expect(screen.getByRole('heading', { name: 'Create your account' })).toBeInTheDocument();
+
+    await host.catchUp();
+
+    expect(await screen.findByRole('heading', { name: 'Verify your email' })).toBeInTheDocument();
+  });
+});

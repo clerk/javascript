@@ -1,12 +1,14 @@
 import type { Web3Strategy } from '@clerk/shared/types';
-import { screen } from '@testing-library/react';
+import { act, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { useSyncExternalStore } from 'react';
 import { onTestFinished } from 'vitest';
 
 import { type FakeFapiSeed, serveFapi, VERIFICATION_CODE } from '../../../__tests__/feature/fake-fapi';
 import { fapiEnvironment, type FapiEnvironmentOverrides, fapiSession, fapiUser } from '../../../__tests__/feature/fapi';
 import { renderWithClerk } from '../../../__tests__/feature/render';
 import { useVirtualWrite } from '../../../routing/owner-registry';
+import type { RouterAdapter } from '../../../routing/router-adapter';
 import { SignUp, type SignUpProps } from '../sign-up';
 
 export const EMAIL = 'alice@example.com';
@@ -126,6 +128,12 @@ export function visitWithQuery(query: string) {
   onTestFinished(() => window.history.replaceState(null, '', original));
 }
 
+export function linkBack(route: string): string {
+  const url = new URL(window.location.href);
+  url.searchParams.set('l.sign-up', route);
+  return url.toString();
+}
+
 export const emailField = () => screen.getByRole('textbox', { name: 'Email address' });
 export const passwordField = () => screen.getByLabelText('Password', { selector: 'input' });
 export const continueButton = () => screen.getByRole('button', { name: 'Continue' });
@@ -139,6 +147,27 @@ export async function submitStart(user: ReturnType<typeof userEvent.setup>, emai
 export async function passProtectCheck(user: ReturnType<typeof userEvent.setup>) {
   await screen.findByRole('heading', { name: 'Verifying your request' });
   await user.click(await screen.findByRole('button', { name: 'I am human' }));
+}
+
+export function lateHostRouter() {
+  let pathname = window.location.pathname;
+  const listeners = new Set<() => void>();
+  const subscribe = (listener: () => void) => {
+    listeners.add(listener);
+    return () => {
+      listeners.delete(listener);
+    };
+  };
+  function usePathname() {
+    return useSyncExternalStore(subscribe, () => pathname);
+  }
+  const adapter: RouterAdapter = { usePathname };
+  const catchUp = () =>
+    act(() => {
+      pathname = window.location.pathname;
+      listeners.forEach(listener => listener());
+    });
+  return { adapter, catchUp };
 }
 
 export function watchFor(appeared: () => boolean) {
