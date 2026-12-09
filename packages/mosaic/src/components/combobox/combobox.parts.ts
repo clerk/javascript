@@ -13,6 +13,8 @@ export {
   ComboboxPopup as Popup,
   ComboboxList as List,
   ComboboxItem as Item,
+  ComboboxSelectAll as SelectAll,
+  ComboboxSeparator as Separator,
   ComboboxMedia as Media,
   ComboboxLabel as Label,
   ComboboxDetail as Detail,

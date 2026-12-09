@@ -16,6 +16,8 @@ export type {
   ComboboxPortalProps,
   ComboboxPositionerProps,
   ComboboxProps,
+  ComboboxSelectAllProps,
+  ComboboxSeparatorProps,
   ComboboxTriggerProps,
   ComboboxValueProps,
 } from './parts';

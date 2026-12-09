@@ -23,6 +23,7 @@ export const ComboboxInput = React.forwardRef<HTMLInputElement, ComboboxInputPro
     handleSelect,
     labelsRef,
     valuesByIndexRef,
+    selectAllRef,
     disabled,
   } = useComboboxContext();
   const { inputKeyDown } = useChipListContext();
@@ -40,6 +41,11 @@ export const ComboboxInput = React.forwardRef<HTMLInputElement, ComboboxInputPro
       onKeyDown(event: React.KeyboardEvent<HTMLInputElement>) {
         if (event.key === 'Enter' && activeIndex != null) {
           event.preventDefault();
+          const selectAll = selectAllRef.current;
+          if (selectAll?.index === activeIndex) {
+            selectAll.toggle();
+            return;
+          }
           const value = valuesByIndexRef.current.get(activeIndex);
           const label = labelsRef.current[activeIndex];
           if (value != null) {

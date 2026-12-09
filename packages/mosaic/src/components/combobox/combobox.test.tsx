@@ -614,6 +614,17 @@ describe('Mosaic Combobox', () => {
       expect(screen.getByTestId('chips')).not.toHaveAttribute('aria-label');
     });
 
+    it('names the chips area after the Field label around it', () => {
+      render(
+        <Field.Root>
+          <Field.Label>Fruits</Field.Label>
+          <ChipsCombobox defaultValue={['Apple']} />
+        </Field.Root>,
+      );
+
+      expect(screen.getByRole('toolbar', { name: 'Fruits' })).toBe(screen.getByTestId('chips'));
+    });
+
     it('keeps chip keyboard removal when a chip is given its own key handler', async () => {
       const user = userEvent.setup();
       const onChipKeyDown = vi.fn();
@@ -764,5 +775,40 @@ describe('Mosaic Combobox', () => {
 
       await waitFor(() => expect(measureChips).toHaveBeenCalled());
     });
+  });
+
+  it('selects every item from a select-all row that shows a check when all and a dash when some', async () => {
+    const user = userEvent.setup();
+    const onValueChange = vi.fn();
+    render(
+      <Combobox.Root
+        multiple
+        defaultValue={['apple']}
+        onValueChange={onValueChange}
+        openOnInputClick
+      >
+        <Combobox.Input aria-label='Fruit' />
+        <Combobox.Popup>
+          <Combobox.SelectAll label='Select all' />
+          <Combobox.Separator data-testid='separator' />
+          <Combobox.Item value='apple'>Apple</Combobox.Item>
+          <Combobox.Item value='banana'>Banana</Combobox.Item>
+        </Combobox.Popup>
+      </Combobox.Root>,
+    );
+
+    await user.click(screen.getByRole('combobox', { name: 'Fruit' }));
+    const selectAll = screen.getByRole('option', { name: 'Select all' });
+    expect(selectAll).toHaveClass('cl-combobox-select-all');
+    expect(screen.getByTestId('separator')).toHaveClass('cl-combobox-separator');
+    expect(selectAll).toHaveAttribute('data-indeterminate', '');
+    expect(selectAll.querySelector('.cl-combobox-select-all-indicator[data-state="checked"]')).toBeInTheDocument();
+    expect(
+      selectAll.querySelector('.cl-combobox-select-all-indicator[data-state="indeterminate"]'),
+    ).toBeInTheDocument();
+
+    await user.click(selectAll);
+    expect(selectAll).toHaveAttribute('data-checked', '');
+    expect(onValueChange).toHaveBeenLastCalledWith(['apple', 'banana']);
   });
 });

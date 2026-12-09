@@ -61,7 +61,7 @@ export default {
     },
     'TagInput.Tag': {
       description:
-        'A focusable `div` with no role, reached with arrow keys. Backspace or Delete removes it. Carries `data-value`, `data-invalid` and `data-disabled`, and unmounts as soon as it is removed.',
+        'A focusable `div` with no role, reached with arrow keys. Backspace or Delete removes it, and Escape returns focus to the input. Carries `data-value`, `data-invalid` and `data-disabled`, and unmounts as soon as it is removed.',
       props: { value: { type: 'string', doc: 'The tag this element shows.' } },
     },
     'TagInput.TagRemove': {

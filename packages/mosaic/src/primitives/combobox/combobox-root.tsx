@@ -130,6 +130,7 @@ function ComboboxInner<Item>(props: ComboboxProps<Item>) {
   );
   const selectedValue = multiple ? null : (selectedValues[0] ?? null);
   const maxReached = isMaxReached(props, selectedValues.length);
+  const maxSelected = props.multiple ? props.maxSelected : undefined;
 
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
@@ -191,11 +192,35 @@ function ComboboxInner<Item>(props: ComboboxProps<Item>) {
   const [inputGroup, setInputGroup] = useState<HTMLElement | null>(null);
   const [chipsElement, setChipsElement] = useState<HTMLElement | null>(null);
   const valuesByIndexRef = useRef<Map<number, string>>(new Map());
+  const selectAllRef = useRef<{ index: number; toggle: () => void } | null>(null);
   const registerItem = useCallback((index: number) => {
-    if (index === 0 && highlightFirstRef.current) {
+    if (index >= 0 && highlightFirstRef.current) {
       highlightFirstRef.current = false;
-      setActiveIndex(0);
+      setActiveIndex(index);
     }
+  }, []);
+  const [options, setOptions] = useState<ReadonlyMap<string, boolean>>(new Map());
+  const enabledValues = useMemo(
+    () => [...options].flatMap(([value, optionDisabled]) => (optionDisabled ? [] : [value])),
+    [options],
+  );
+  const registerOption = useCallback((value: string, optionDisabled: boolean) => {
+    setOptions(prev => new Map(prev).set(value, optionDisabled));
+    return () =>
+      setOptions(prev => {
+        const next = new Map(prev);
+        next.delete(value);
+        return next;
+      });
+  }, []);
+  const registerSelectAll = useCallback((index: number, toggle: () => void) => {
+    const entry = { index, toggle };
+    selectAllRef.current = entry;
+    return () => {
+      if (selectAllRef.current === entry) {
+        selectAllRef.current = null;
+      }
+    };
   }, []);
   const registerSelectedIndex = useCallback(
     (index: number, value: string, label: string, selected: boolean) => {
@@ -327,6 +352,18 @@ function ComboboxInner<Item>(props: ComboboxProps<Item>) {
     [multiple, selectedValues, inputValue, props.inline, setSelectedValues, setInputValue, setOpen],
   );
 
+  const toggleAll = useCallback(() => {
+    if (!multiple || enabledValues.length === 0) {
+      return;
+    }
+    const isSelected = (value: string) => selectedValues.includes(value);
+    setSelectedValues(
+      enabledValues.every(isSelected)
+        ? selectedValues.filter(value => !enabledValues.includes(value))
+        : [...selectedValues, ...enabledValues.filter(value => !isSelected(value))],
+    );
+  }, [multiple, enabledValues, selectedValues, setSelectedValues]);
+
   const removeValue = useCallback(
     (value: string) => setSelectedValues(selectedValues.filter(item => item !== value)),
     [selectedValues, setSelectedValues],
@@ -352,8 +389,11 @@ function ComboboxInner<Item>(props: ComboboxProps<Item>) {
         setSelectedIndex(null);
       }
       setOpenState(true);
-      if (elementsRef.current[0]) {
-        setActiveIndex(0);
+      const first = elementsRef.current.findIndex(
+        (element, index) => element != null && index !== selectAllRef.current?.index,
+      );
+      if (first !== -1) {
+        setActiveIndex(first);
       } else {
         highlightFirstRef.current = true;
         setActiveIndex(null);
@@ -382,6 +422,9 @@ function ComboboxInner<Item>(props: ComboboxProps<Item>) {
       disabled,
       selectedValues,
       setSelectedValues,
+      enabledValues,
+      toggleAll,
+      maxSelected,
       openOnInputClick: Boolean(props.openOnInputClick),
       setChipsElement,
       floatingContext,
@@ -400,6 +443,7 @@ function ComboboxInner<Item>(props: ComboboxProps<Item>) {
       setInputGroup,
       arrowRef,
       valuesByIndexRef,
+      selectAllRef,
       setInlineMode,
       handleSelect,
       handleInputChange,
@@ -419,6 +463,9 @@ function ComboboxInner<Item>(props: ComboboxProps<Item>) {
       disabled,
       selectedValues,
       setSelectedValues,
+      enabledValues,
+      toggleAll,
+      maxSelected,
       props.openOnInputClick,
       setChipsElement,
       floatingContext,
@@ -449,8 +496,10 @@ function ComboboxInner<Item>(props: ComboboxProps<Item>) {
       valuesByIndexRef,
       registerSelectedIndex,
       registerItem,
+      registerOption,
+      registerSelectAll,
     }),
-    [getItemProps, handleSelect, refs, registerSelectedIndex, registerItem],
+    [getItemProps, handleSelect, refs, registerSelectedIndex, registerItem, registerOption, registerSelectAll],
   );
 
   const highlightContextValue = useMemo<ComboboxHighlightContextValue>(

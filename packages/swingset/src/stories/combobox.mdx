@@ -57,6 +57,12 @@ Name `Combobox.Chips` with `aria-label`; it is read only while chips are shown. 
 say that the arrow keys reach the chips, so add an `aria-description` to the input and to each chip,
 such as "Press left arrow to reach selected fruits" and "Press Backspace or Delete to remove".
 
+`Combobox.SelectAll` is a row that selects every enabled item that matches the search, or clears
+them once all are selected. It shows a check when all are selected and a dash when only some are.
+Disabled items keep their state, and the search and list stay as they are. It is disabled when
+nothing it covers can be chosen, or when choosing them all would pass `maxSelected`. Put a
+`Combobox.Separator` between it and the items.
+
 <Story
   name='Multiple'
   storyModule={ComboboxStories}
@@ -115,6 +121,8 @@ one line; the detail stays whole.
 | `Combobox.Popup`         | Portals, positions, surfaces, and scrolls a floating option list.           |
 | `Combobox.List`          | Scrollable inline listbox.                                                  |
 | `Combobox.Collection`    | Renders an option for each of the root's `items` that match the search.     |
+| `Combobox.SelectAll`     | Row that selects every enabled item matching the search, or clears them.    |
+| `Combobox.Separator`     | Full-bleed divider between items, such as below `Combobox.SelectAll`.       |
 | `Combobox.Item`          | Selectable item with active, selected, and disabled states.                 |
 | `Combobox.Media`         | Square leading column for an icon, flag, or avatar.                         |
 | `Combobox.Label`         | The option's name; truncates to one line.                                   |

@@ -1,6 +1,6 @@
 import * as stylex from '@stylexjs/stylex';
 
-import { colorVars, durationVars, radiusVars, space, typeScaleVars } from '../../tokens.stylex';
+import { colorVars, durationVars, radiusVars, space, targetVars, typeScaleVars } from '../../tokens.stylex';
 
 export const styles = stylex.create({
   root: {
@@ -54,6 +54,7 @@ export const styles = stylex.create({
     display: 'inline-flex',
     flexShrink: 0,
     justifyContent: 'center',
+    position: 'relative',
     transitionDuration: {
       default: durationVars['--cl-duration-base'],
       ':enabled:active': durationVars['--cl-duration-instant'],
@@ -66,5 +67,17 @@ export const styles = stylex.create({
     transitionTimingFunction: 'linear',
     height: space['4'],
     width: space['4'],
+    '::after': {
+      insetBlock: {
+        default: `calc((100% - ${space['6']}) / 2)`,
+        '@media (pointer: coarse)': `min(0px, (100% - ${targetVars['--cl-target-coarse']}) / 2)`,
+      },
+      insetInline: {
+        default: `calc((100% - ${space['6']}) / 2)`,
+        '@media (pointer: coarse)': `min(0px, (100% - ${targetVars['--cl-target-coarse']}) / 2)`,
+      },
+      content: '""',
+      position: 'absolute',
+    },
   },
 });

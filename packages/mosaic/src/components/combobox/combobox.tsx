@@ -5,24 +5,30 @@ import React from 'react';
 
 import { Checkmark } from '../../icons/glyphs/checkmark';
 import { ChevronDown } from '../../icons/glyphs/chevron-down';
+import { Minus } from '../../icons/glyphs/minus';
 import { X } from '../../icons/glyphs/x';
-import type { ComboboxProps } from '../../primitives/combobox';
+import type {
+  ComboboxProps,
+  ComboboxSelectAllProps as PrimitiveComboboxSelectAllProps,
+  ComboboxSeparatorProps as PrimitiveComboboxSeparatorProps,
+} from '../../primitives/combobox';
 import { Combobox as HeadlessCombobox } from '../../primitives/combobox';
 import { useRender } from '../../primitives/utils';
-import type { MosaicComponentProps } from '../../props';
+import type { MosaicComponentProps, MosaicStyleProps } from '../../props';
 import { mergeStyleProps, themeProps } from '../../props';
 import { listItem } from '../../styles/list-item.styles';
 import { reset } from '../../styles/reset.styles';
 import { truncationStyles } from '../../styles/typography.styles';
 import { Button } from '../button';
 import { Chip, type ChipLabelProps, type ChipMediaProps } from '../chip';
-import { useOptionalFieldContext } from '../field/field.context';
+import { mergeIds, useOptionalFieldContext } from '../field/field.context';
 import { Icon } from '../icon';
 import { Input, InputContext, type InputVariant } from '../input';
 import { InputGroup, type InputGroupRootProps } from '../input-group';
 import { useOptionalInputGroupContext } from '../input-group/input-group.context';
 import { scrollAreaRoot, scrollAreaViewport } from '../scroll-area';
-import { styles, trigger } from './combobox.styles';
+import { selectAllScope } from './combobox.markers.stylex';
+import { selectAllIndicator, separator, styles, trigger } from './combobox.styles';
 
 export type ComboboxRootProps<Item = unknown> = ComboboxProps<Item>;
 export type ComboboxSize = 'sm' | 'md' | 'lg';
@@ -75,6 +81,7 @@ export const ComboboxChips = React.forwardRef<HTMLDivElement, ComboboxChipsProps
   { xstyle, disabled, invalid, size, ...props },
   ref,
 ) {
+  const field = useOptionalFieldContext();
   return (
     <ChipsContext.Provider value>
       <HeadlessCombobox.InputGroup
@@ -84,6 +91,9 @@ export const ComboboxChips = React.forwardRef<HTMLDivElement, ComboboxChipsProps
             {...groupProps}
             {...themeProps('combobox-chips')}
             {...props}
+            aria-labelledby={
+              props['aria-labelledby'] ?? (props['aria-label'] ? undefined : mergeIds(...(field?.labelIds ?? [])))
+            }
             render={chipsProps => (
               <InputGroup.Root
                 {...chipsProps}
@@ -335,6 +345,65 @@ export const ComboboxItem = React.forwardRef<HTMLDivElement, ComboboxItemProps>(
     />
   );
 });
+
+export interface ComboboxSelectAllProps
+  extends Omit<PrimitiveComboboxSelectAllProps, 'label' | 'children' | 'className' | 'style'>, MosaicStyleProps {
+  /** Shown in the row; also drives typeahead. */
+  label: string;
+}
+
+/**
+ * Selects every enabled item that matches the search, or clears them once all are selected. Shows a
+ * check when all are selected and a dash when some are. Renders nothing unless the Combobox is `multiple`.
+ *
+ * @example
+ * <Combobox.Popup>
+ *   <Combobox.SelectAll label='Select all' />
+ *   <Combobox.Separator />
+ *   <Combobox.Collection>{item => <Combobox.Item key={item.value} value={item.value}>{item.label}</Combobox.Item>}</Combobox.Collection>
+ * </Combobox.Popup>
+ */
+export const ComboboxSelectAll = React.forwardRef<HTMLDivElement, ComboboxSelectAllProps>(
+  function MosaicComboboxSelectAll({ label, xstyle, ...rest }, ref) {
+    return (
+      <HeadlessCombobox.SelectAll
+        ref={ref}
+        label={label}
+        {...mergeStyleProps(
+          themeProps('combobox-select-all'),
+          stylex.props(reset.base, selectAllScope, listItem.base, styles.item, xstyle),
+          rest,
+        )}
+      >
+        <ComboboxLabel>{label}</ComboboxLabel>
+        <Icon
+          glyph={Checkmark}
+          xstyle={[listItem.indicator, selectAllIndicator.checked]}
+          {...themeProps('combobox-select-all-indicator', { state: 'checked' })}
+        />
+        <Icon
+          glyph={Minus}
+          xstyle={[listItem.indicator, selectAllIndicator.indeterminate]}
+          {...themeProps('combobox-select-all-indicator', { state: 'indeterminate' })}
+        />
+      </HeadlessCombobox.SelectAll>
+    );
+  },
+);
+
+export type ComboboxSeparatorProps = Omit<PrimitiveComboboxSeparatorProps, 'className' | 'style'> & MosaicStyleProps;
+
+/** A full-bleed divider between items, such as below `Combobox.SelectAll`. */
+export const ComboboxSeparator = React.forwardRef<HTMLDivElement, ComboboxSeparatorProps>(
+  function MosaicComboboxSeparator({ xstyle, ...rest }, ref) {
+    return (
+      <HeadlessCombobox.Separator
+        ref={ref}
+        {...mergeStyleProps(themeProps('combobox-separator'), stylex.props(reset.base, separator.base, xstyle), rest)}
+      />
+    );
+  },
+);
 
 /** `span`, not `div`: the item's children are phrasing content. */
 export type ComboboxMediaProps = MosaicComponentProps<'span'>;

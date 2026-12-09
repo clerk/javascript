@@ -3,8 +3,8 @@ import userEvent from '@testing-library/user-event';
 import { createRef, type FormEvent, StrictMode, Suspense, useDeferredValue, useState, useTransition } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { axe } from '../test-utils/axe';
-import { Combobox, type ComboboxTriggerProps } from './index';
+import { axe } from '../../test-utils/axe';
+import { Combobox, type ComboboxTriggerProps } from '../index';
 
 afterEach(() => cleanup());
 

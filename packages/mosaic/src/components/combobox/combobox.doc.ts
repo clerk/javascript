@@ -18,6 +18,8 @@ import type {
   ComboboxMediaProps,
   ComboboxPopupProps,
   ComboboxRootProps,
+  ComboboxSelectAllProps,
+  ComboboxSeparatorProps,
   ComboboxTriggerProps,
 } from './combobox';
 
@@ -45,7 +47,7 @@ export default {
     { do: true, text: "Pass `defaultInputValue` when an initial selection's label differs from its value." },
     {
       do: true,
-      text: 'With `multiple`, give `Combobox.Chips` an `aria-label` and pass a localized `removeLabel` to each `Combobox.Chip`.',
+      text: 'With `multiple`, `Combobox.Chips` takes its name from a `Field.Label` around it; outside a `Field`, give it an `aria-label`. Pass a localized `removeLabel` to each `Combobox.Chip`.',
     },
     {
       do: true,
@@ -128,7 +130,7 @@ export default {
     },
     'Combobox.Chips': {
       description:
-        'The input group for `multiple`: holds the chips, then the input, and wraps as chips are added. A `toolbar` while it holds chips; its `aria-label` is read only then.',
+        'The input group for `multiple`: holds the chips, then the input, and wraps as chips are added. A `toolbar` while it holds chips, named by its `aria-label`, or by the `Field` label when it has none; the name is read only then.',
       slot: 'cl-combobox-chips',
     },
     'Combobox.Chip': {
@@ -224,6 +226,19 @@ export default {
       description: 'Secondary trailing text, such as a code or count. Stays whole while the label truncates.',
       slot: 'cl-combobox-item-detail',
     },
+    'Combobox.SelectAll': {
+      description:
+        "A `role='option'` row that selects every enabled item that matches the search, or clears them once all are selected. Shows a check when all are selected and a dash when some are. Disabled items keep their state, and the search and popup stay as they are. Disabled when nothing it covers can be chosen, or when choosing them all would pass `maxSelected`. Renders nothing unless the root is `multiple`. Carries `data-checked`, `data-indeterminate`, `data-active` and `data-disabled`.",
+      slot: 'cl-combobox-select-all',
+      props: {
+        label: { type: 'string', doc: 'Shown in the row; drives typeahead.' },
+      },
+    },
+    'Combobox.Separator': {
+      description:
+        'A full-bleed divider between items, such as below `Combobox.SelectAll`. Hidden from assistive tech.',
+      slot: 'cl-combobox-separator',
+    },
     'Combobox.ItemIndicator': {
       description:
         'The check. Every item keeps room for it and only the selected item shows it. A checkmark when given no children.',
@@ -266,6 +281,8 @@ export default {
     <Combobox.Input aria-label={m.organizations} />
   </Combobox.Chips>
   <Combobox.Popup>
+    <Combobox.SelectAll label={m.selectAllOrganizations} />
+    <Combobox.Separator />
     <Combobox.Collection>
       {(org: Org) => (
         <Combobox.Item key={org.id} value={org.id} label={org.name}>
@@ -320,6 +337,8 @@ export default {
   'Combobox.Media': ComboboxMediaProps;
   'Combobox.Label': ComboboxLabelProps;
   'Combobox.Detail': ComboboxDetailProps;
+  'Combobox.SelectAll': ComboboxSelectAllProps;
+  'Combobox.Separator': ComboboxSeparatorProps;
   'Combobox.ItemIndicator': ComboboxItemIndicatorProps;
   'Combobox.Empty': ComboboxEmptyProps;
 }>;

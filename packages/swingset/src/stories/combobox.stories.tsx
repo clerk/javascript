@@ -85,6 +85,8 @@ export function Multiple() {
         </Combobox.Chips>
       </Field.Root>
       <Combobox.Popup>
+        <Combobox.SelectAll label='Select all fruits' />
+        <Combobox.Separator />
         <Combobox.Empty>No fruit found</Combobox.Empty>
         <Combobox.Collection>
           {(option: string) => (

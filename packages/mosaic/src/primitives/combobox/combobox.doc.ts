@@ -15,6 +15,8 @@ import type { ComboboxPopupProps } from './combobox-popup';
 import type { ComboboxPortalProps } from './combobox-portal';
 import type { ComboboxPositionerProps } from './combobox-positioner';
 import type { ComboboxProps } from './combobox-root';
+import type { ComboboxSelectAllProps } from './combobox-select-all';
+import type { ComboboxSeparatorProps } from './combobox-separator';
 import type { ComboboxTriggerProps } from './combobox-trigger';
 import type { ComboboxValueProps } from './combobox-value';
 
@@ -156,7 +158,7 @@ export default {
     },
     'Combobox.Chip': {
       description:
-        'A `div` for one selected value, out of the tab order. Arrow keys move between chips and the input; Backspace or Delete removes it. Focusing it closes the popup.',
+        'A `div` for one selected value, out of the tab order. Arrow keys move between chips and the input; Backspace or Delete removes it, and Escape returns focus to the input. Focusing it closes the popup.',
       props: {
         value: { type: 'string', doc: 'The selected value this chip shows.' },
       },
@@ -211,6 +213,16 @@ export default {
           doc: 'Keeps the item reachable with the arrow keys, but Enter and clicks do not select it.',
         },
       },
+    },
+    'Combobox.SelectAll': {
+      description:
+        'A `div` with `role="option"` that selects every enabled item that matches the search, or clears them once all are selected. Disabled items keep their state, and the search and popup stay as they are. `aria-checked` is `mixed` while only some are selected. Disabled when nothing it covers can be chosen, or when choosing them all would pass `maxSelected`. Renders nothing unless the root is `multiple`. First in arrow-key order; Enter in the input toggles it while it is highlighted, and a click toggles it and returns focus to the input. Carries `data-checked`, `data-indeterminate`, `data-active` and `data-disabled`.',
+      props: {
+        label: { type: 'string', doc: 'Matched by typeahead.' },
+      },
+    },
+    'Combobox.Separator': {
+      description: 'A `div` with `role="presentation"` between items. Arrow keys skip it.',
     },
     'Combobox.ItemIndicator': {
       description:
@@ -305,6 +317,8 @@ export default {
   'Combobox.List': ComboboxListProps;
   'Combobox.Collection': ComboboxCollectionProps<unknown>;
   'Combobox.Item': ComboboxItemProps;
+  'Combobox.SelectAll': ComboboxSelectAllProps;
+  'Combobox.Separator': ComboboxSeparatorProps;
   'Combobox.ItemIndicator': ComboboxItemIndicatorProps;
   'Combobox.Empty': ComboboxEmptyProps;
   'Combobox.Arrow': ComboboxArrowProps;

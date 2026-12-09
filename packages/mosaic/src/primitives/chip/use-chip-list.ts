@@ -74,7 +74,7 @@ export function useChipList(options: UseChipListOptions): UseChipListReturn {
         event.preventDefault();
         focus(values[index + 1] ?? values[index - 1]);
         remove(value);
-      } else if (key === 'Enter' || key === ' ') {
+      } else if (key === 'Enter' || key === ' ' || key === 'Escape') {
         event.preventDefault();
         focus(undefined);
       } else if ((key === 'ArrowUp' || key === 'ArrowDown') && onVerticalKey) {

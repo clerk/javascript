@@ -11,7 +11,7 @@ export const ChipListProvider = ChipListContext.Provider;
 export function useChipListContext(): UseChipListReturn {
   const ctx = useContext(ChipListContext);
   if (!ctx) {
-    throw new Error('Chip parts must be used within <Chip.Provider>');
+    throw new Error('A chip must be used within <TagInput.Root> or <Combobox.Root>');
   }
   return ctx;
 }
@@ -21,7 +21,7 @@ export const ChipValueContext = createContext<string | null>(null);
 export function useChipValue(): string {
   const value = useContext(ChipValueContext);
   if (value === null) {
-    throw new Error('<Chip.Remove> must be used within <Chip.Root>');
+    throw new Error('A chip remove button must be used within <TagInput.Tag> or <Combobox.Chip>');
   }
   return value;
 }

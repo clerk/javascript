@@ -3,8 +3,8 @@ import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { axe } from '../test-utils/axe';
-import { Combobox } from './index';
+import { axe } from '../../test-utils/axe';
+import { Combobox } from '../index';
 
 afterEach(() => cleanup());
 
@@ -165,6 +165,11 @@ describe('Combobox multiple', () => {
     expect(input()).toHaveFocus();
 
     await user.keyboard('{ArrowLeft}{ArrowRight}');
+    expect(input()).toHaveFocus();
+
+    await user.keyboard('{ArrowLeft}');
+    expect(chip('Banana')).toHaveFocus();
+    await user.keyboard('{Escape}');
     expect(input()).toHaveFocus();
   });
 

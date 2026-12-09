@@ -19,6 +19,9 @@ export interface ComboboxContextValue {
   disabled: boolean;
   selectedValues: string[];
   setSelectedValues: (values: string[]) => void;
+  enabledValues: string[];
+  toggleAll: () => void;
+  maxSelected: number | undefined;
   openOnInputClick: boolean;
   setChipsElement: (element: HTMLElement | null) => void;
   floatingContext: FloatingContext;
@@ -37,6 +40,7 @@ export interface ComboboxContextValue {
   setInputGroup: (element: HTMLElement | null) => void;
   arrowRef: React.MutableRefObject<SVGSVGElement | null>;
   valuesByIndexRef: React.MutableRefObject<Map<number, string>>;
+  selectAllRef: React.MutableRefObject<{ index: number; toggle: () => void } | null>;
   setInlineMode: React.Dispatch<React.SetStateAction<boolean>>;
   handleSelect: (value: string, index: number, label: string) => void;
   handleInputChange: (value: string) => void;
@@ -64,6 +68,8 @@ export interface ComboboxItemsContextValue {
   valuesByIndexRef: React.MutableRefObject<Map<number, string>>;
   registerSelectedIndex: (index: number, value: string, label: string, selected: boolean) => (() => void) | undefined;
   registerItem: (index: number) => void;
+  registerOption: (value: string, disabled: boolean) => () => void;
+  registerSelectAll: (index: number, toggle: () => void) => () => void;
 }
 
 export interface ComboboxHighlightContextValue {

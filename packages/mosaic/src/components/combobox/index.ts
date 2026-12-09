@@ -16,6 +16,8 @@ export type {
   ComboboxMediaProps,
   ComboboxPopupProps,
   ComboboxRootProps,
+  ComboboxSelectAllProps,
+  ComboboxSeparatorProps,
   ComboboxSize,
   ComboboxTriggerProps,
 } from './combobox';
