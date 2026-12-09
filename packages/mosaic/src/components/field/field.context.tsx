@@ -139,13 +139,13 @@ export function useCheckedInput({ checked, defaultChecked, onChange }: CheckedIn
   const [input, setInput] = React.useState<HTMLInputElement | null>(null);
   const form = input?.form;
   React.useEffect(() => {
-    if (!form) {
+    if (!input || !form) {
       return;
     }
-    const handleReset = () => setUncontrolled(defaultChecked ?? false);
+    const handleReset = () => queueMicrotask(() => setUncontrolled(input.checked));
     form.addEventListener('reset', handleReset);
     return () => form.removeEventListener('reset', handleReset);
-  }, [form, defaultChecked]);
+  }, [input, form]);
   const handleChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     setUncontrolled(event.target.checked);
     onChange?.(event);

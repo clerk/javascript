@@ -1,5 +1,6 @@
 'use client';
 
+import { useMergeRefs } from '@floating-ui/react';
 import * as stylex from '@stylexjs/stylex';
 import React from 'react';
 
@@ -41,7 +42,6 @@ export const Checkbox = React.forwardRef<HTMLInputElement, CheckboxProps>(functi
   } = useContextProps(rawProps, CheckboxContext);
   const horizontalField = useOptionalFieldContext()?.orientation === 'horizontal';
   const checkedInput = useCheckedInput({ checked: checkedProp, defaultChecked, onChange });
-  const setCheckedInput = checkedInput.ref;
   const fieldProps = useOptionalFieldControlProps({
     id,
     disabled: disabledProp,
@@ -52,20 +52,15 @@ export const Checkbox = React.forwardRef<HTMLInputElement, CheckboxProps>(functi
     checked: checkedInput.checked,
   });
   const disabled = fieldProps?.disabled ?? disabledProp;
-  const setInputRef = React.useCallback(
+  const setIndeterminate = React.useCallback(
     (node: HTMLInputElement | null) => {
       if (node) {
         node.indeterminate = indeterminate;
       }
-      setCheckedInput(node);
-      if (typeof ref === 'function') {
-        ref(node);
-      } else if (ref) {
-        ref.current = node;
-      }
     },
-    [indeterminate, ref, setCheckedInput],
+    [indeterminate],
   );
+  const setInputRef = useMergeRefs([setIndeterminate, checkedInput.ref, ref]);
 
   return (
     <span

@@ -217,6 +217,28 @@ describe('Field.Details', () => {
     await waitFor(() => expect(screen.queryByRole('textbox', { name: 'Maximum members' })).toBeNull());
   });
 
+  it('stays open when its form cancels the reset', async () => {
+    const user = userEvent.setup();
+    render(
+      <form
+        aria-label='Members'
+        onReset={event => event.preventDefault()}
+      >
+        <LimitMembers />
+      </form>,
+    );
+    const form = screen.getByRole('form');
+    if (!(form instanceof HTMLFormElement)) {
+      throw new Error('Expected a form');
+    }
+
+    await user.click(screen.getByRole('checkbox', { name: 'Limit members' }));
+    act(() => form.reset());
+
+    expect(screen.getByRole('checkbox', { name: 'Limit members' })).toBeChecked();
+    expect(screen.getByRole('textbox', { name: 'Maximum members' })).toBeInTheDocument();
+  });
+
   it('moves focus to its control when it closes around the focus', async () => {
     const user = userEvent.setup();
     const { rerender } = render(<LimitMembers checked />);
