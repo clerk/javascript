@@ -409,14 +409,16 @@ function activationFor(result: ActivatedResult, { attempt }: SignUpReadyModel): 
   }
 }
 
-function useShownOn<Value>(route: SignUpRoute, value: Value | undefined): Value | undefined {
-  const [shown, setShown] = useState({ route, source: value, value });
-  if (shown.source !== value) {
-    setShown({ route, source: value, value });
-  } else if (shown.route !== route && shown.value !== undefined) {
-    setShown({ route, source: value, value: undefined });
+function useUntilRouteChanges<Value>(route: SignUpRoute, value: Value | undefined): Value | undefined {
+  const [held, setHeld] = useState({ route, source: value, value });
+  const isNewValue = held.source !== value;
+  const hasLeftRoute = held.route !== route;
+  if (isNewValue) {
+    setHeld({ route, source: value, value });
+  } else if (hasLeftRoute && held.value !== undefined) {
+    setHeld({ route, source: value, value: undefined });
   }
-  return shown.route === route ? shown.value : undefined;
+  return hasLeftRoute ? undefined : held.value;
 }
 
 function useArrival(route: SignUpRoute, decide: () => SignUpArrival): SignUpArrival {
@@ -531,7 +533,7 @@ export function useSignUpController(
   });
   const landing = landingRoute(route);
   const [blocked, block] = useState<AuthActionBlockedDetails>();
-  const blockedDetails = useShownOn(landing, blocked);
+  const blockedDetails = useUntilRouteChanges(landing, blocked);
   const connectionActions = usePendingAction<string>();
   const expiredProtectReloads = useRef(0);
   const activityFacts = ACTIVITY[activitySnapshot.value];
@@ -552,11 +554,9 @@ export function useSignUpController(
   const { attempt, navigation, verification } = model;
   const { connections, wallets } = activitySnapshot.context;
   const isLoading = activityFacts.screen === 'loading';
+  const heldReturnRoute = activityFacts.holdsRoute && isReturnRoute(route) ? route : undefined;
   const correctedRoute =
-    arrivalRoute(route, arrival) ??
-    (activityFacts.holdsRoute && isReturnRoute(route)
-      ? route
-      : correctRoute(route, override, attempt.step, routeFacts(model)));
+    arrivalRoute(route, arrival) ?? heldReturnRoute ?? correctRoute(route, override, attempt.step, routeFacts(model));
   const shownEmailLinkStatus =
     activitySnapshot.context.linkStatus ?? (arrival.intent === 'linkStatus' ? { status: arrival.status } : undefined);
   const isHidden = isLeaving || override.type === 'done';
@@ -628,7 +628,7 @@ export function useSignUpController(
   };
 
   const failure = activitySnapshot.context.error;
-  const arrivalFailure = useShownOn(landing, activityFacts.error === 'arrival' ? failure : undefined);
+  const arrivalFailure = useUntilRouteChanges(landing, activityFacts.error === 'arrival' ? failure : undefined);
   const arrivalError = arrivalFailure && errorText(arrivalFailure);
   const finalizeError = activityFacts.error === 'finalize' && failure ? errorText(failure) : undefined;
   const screenError = finalizeError ?? arrivalError ?? actions.error;

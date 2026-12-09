@@ -8,12 +8,14 @@ import type { SignUpInstanceModel, SignUpNavigationModel } from './sign-up.model
 import type { SignUpReturnRoute, signUpRoutes, SignUpTaskKey } from './sign-up.routes';
 import type { SignUpModelScope, SignUpUrls } from './sign-up.scope.model';
 
-export function signUpUrls(
-  clerk: LoadedClerk,
-  router: MosaicRouter,
-  redirectParams: URLSearchParams,
-  routeUrl: ReturnUrl<typeof signUpRoutes>,
-): SignUpUrls {
+interface SignUpUrlSources {
+  clerk: LoadedClerk;
+  router: MosaicRouter;
+  redirectParams: URLSearchParams;
+  routeUrl: ReturnUrl<typeof signUpRoutes>;
+}
+
+export function signUpUrls({ clerk, router, redirectParams, routeUrl }: SignUpUrlSources): SignUpUrls {
   const returnUrl = redirectParams.get('redirect_url') ?? undefined;
   const signIn = () => clerk.buildSignInUrl(returnUrl ? { redirectUrl: returnUrl } : undefined);
   const taskInFlow = (task: SessionTask | undefined): SignUpTaskKey | undefined =>

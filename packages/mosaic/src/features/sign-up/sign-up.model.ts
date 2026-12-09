@@ -237,7 +237,7 @@ export function useSignUpModel({
   const genericError = useMessages('errors').generic;
   const locale = useLocale();
   const errorText = useErrorText();
-  const redirectParams = router.getSearchParams();
+  const pageQuery = router.getSearchParams();
   const removeQueryParams = useRemoveQueryParams();
   const passwordSettings = environment?.userSettings.passwordSettings;
   const moduleManager = clerk.__internal_moduleManager;
@@ -262,7 +262,7 @@ export function useSignUpModel({
     return { status: 'loading' };
   }
 
-  const urls = signUpUrls(clerk, router, redirectParams, routeUrl);
+  const urls = signUpUrls({ clerk, router, redirectParams: pageQuery, routeUrl });
   const { userSettings, displayConfig } = environment;
   const providerIds = oauthProvidersFrom(userSettings).map(provider => provider.id);
 
