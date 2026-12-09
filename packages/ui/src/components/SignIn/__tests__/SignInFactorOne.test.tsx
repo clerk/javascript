@@ -536,6 +536,80 @@ describe('SignInFactorOne', () => {
           window.Clerk = originalClerk;
         }
       });
+
+      it('Keeps the user on the password screen when a password reset is required but the user cannot reset it', async () => {
+        const { wrapper, fixtures } = await createFixtures(f => {
+          f.withEmailAddress();
+          f.withPassword();
+          f.withPreferredSignInStrategy({ strategy: 'password' });
+          f.startSignInWithEmailAddress({
+            supportEmailCode: true,
+            supportPassword: true,
+          });
+        });
+
+        fixtures.signIn.attemptFirstFactor.mockRejectedValueOnce(
+          new ClerkAPIResponseError('Error', {
+            data: [
+              {
+                code: 'password_reset_required',
+                long_message:
+                  'This account requires a password reset before sign-in can continue. Please reset your password or contact support.',
+                message: 'password reset required',
+              },
+            ],
+            status: 422,
+          }),
+        );
+        const { userEvent } = render(<SignInFactorOne />, { wrapper });
+        await userEvent.type(screen.getByLabelText('Password'), '123456');
+        await userEvent.click(screen.getByText('Continue'));
+
+        await screen.findByText('You need to reset your password before you can use it again.');
+        screen.getByLabelText('Password');
+        screen.getByText('Use another method');
+        expect(screen.queryByText('Password reset required')).not.toBeInTheDocument();
+      });
+
+      it('Opens the password screen when the first step reports that a password reset is required but the user cannot reset it', async () => {
+        const { wrapper, fixtures } = await createFixtures(f => {
+          f.withEmailAddress();
+          f.withPassword();
+          f.withPreferredSignInStrategy({ strategy: 'otp' });
+          f.startSignInWithEmailAddress({
+            supportEmailCode: true,
+            supportPassword: true,
+          });
+        });
+        fixtures.signIn.prepareFirstFactor.mockReturnValueOnce(Promise.resolve({} as SignInResource));
+
+        const originalClerk = window.Clerk;
+        let errorFromFirstStep: unknown = parseError({
+          code: 'password_reset_required',
+          long_message:
+            'This account requires a password reset before sign-in can continue. Please reset your password or contact support.',
+          message: 'password reset required',
+        });
+        window.Clerk = {
+          get __internal_last_error() {
+            const value = errorFromFirstStep;
+            errorFromFirstStep = null;
+            return value;
+          },
+        } as typeof window.Clerk;
+
+        try {
+          render(<SignInFactorOne />, { wrapper });
+
+          await screen.findByText('You need to reset your password before you can use it again.');
+          screen.getByLabelText('Password');
+          screen.getByText('Use another method');
+          expect(screen.queryByText('Password reset required')).not.toBeInTheDocument();
+          expect(fixtures.signIn.prepareFirstFactor).not.toHaveBeenCalled();
+        } finally {
+          window.Clerk = originalClerk;
+        }
+      });
     });
 
     describe('Forgot Password', () => {

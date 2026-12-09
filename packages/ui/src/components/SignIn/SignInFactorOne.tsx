@@ -127,7 +127,7 @@ function SignInFactorOneInternal(): JSX.Element {
   });
 
   const [passwordErrorCode, setPasswordErrorCode] = React.useState<PasswordErrorCode | null>(() =>
-    passwordResetRequiredHandedOver ? 'resetRequired' : null,
+    passwordResetRequiredHandedOver && resetPasswordFactor ? 'resetRequired' : null,
   );
 
   const [showForgotPasswordStrategies, setShowForgotPasswordStrategies] = React.useState(
@@ -236,6 +236,9 @@ function SignInFactorOneInternal(): JSX.Element {
           onForgotPasswordMethodClick={resetPasswordFactor ? toggleForgotPasswordStrategies : toggleAllStrategies}
           onShowAlternativeMethodsClick={toggleAllStrategies}
           onPasswordError={errorCode => {
+            if (errorCode === 'resetRequired' && !resetPasswordFactor) {
+              return;
+            }
             setPasswordErrorCode(errorCode);
             toggleForgotPasswordStrategies();
           }}
