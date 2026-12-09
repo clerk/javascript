@@ -201,4 +201,122 @@ describe('clerkMiddleware', () => {
     expect(result.headers.get('x-clerk-auth-reason')).toBe('auth-reason');
     expect(result.headers.get('x-clerk-auth-message')).toBe('auth-message');
   });
+
+  describe('response handling', () => {
+    const run = async (
+      response: Response,
+      requestState: { isAuthenticated: boolean; headers?: Headers },
+    ): Promise<Response> => {
+      mockClerkClient.mockReturnValue({
+        authenticateRequest: vi.fn().mockResolvedValue({
+          status: requestState.isAuthenticated ? AuthStatus.SignedIn : AuthStatus.SignedOut,
+          isAuthenticated: requestState.isAuthenticated,
+          headers: requestState.headers ?? new Headers(),
+          toAuth: vi.fn().mockReturnValue({ userId: requestState.isAuthenticated ? 'user_xxx' : null }),
+        }),
+      } as unknown as ClerkClient);
+      mockNext.mockResolvedValue(response);
+
+      const args = { request: new Request('http://clerk.com'), context: mockContext } as LoaderFunctionArgs;
+      return (await clerkMiddleware()(args, mockNext)) as Response;
+    };
+
+    const signedOutHeaders = () => new Headers({ 'x-clerk-auth-status': 'signed-out' });
+
+    it('should not throw when a loader returns Response.redirect()', async () => {
+      const result = await run(Response.redirect('http://clerk.com/target', 302), {
+        isAuthenticated: false,
+        headers: signedOutHeaders(),
+      });
+
+      expect(result.status).toBe(302);
+      expect(result.headers.get('location')).toBe('http://clerk.com/target');
+      expect(result.headers.get('x-clerk-auth-status')).toBe('signed-out');
+    });
+
+    it('should keep the status and body of a fetched response with immutable headers', async () => {
+      const fetched = await fetch('data:application/json,{"upstream":true}');
+
+      const result = await run(fetched, { isAuthenticated: false, headers: signedOutHeaders() });
+
+      expect(result.status).toBe(200);
+      expect(result.headers.get('content-type')).toBe('application/json');
+      expect(result.headers.get('x-clerk-auth-status')).toBe('signed-out');
+      expect(await result.text()).toBe('{"upstream":true}');
+    });
+
+    it.each([
+      ['public, max-age=60, s-maxage=300', 'private, max-age=60'],
+      ['max-age=3600', 'private, max-age=3600'],
+      ['s-maxage=300, stale-while-revalidate=60', 'private, stale-while-revalidate=60'],
+      ['PUBLIC, S-MaxAge=300', 'private'],
+      ['public, no-store', 'no-store'],
+      ['private, max-age=60', 'private, max-age=60'],
+      ['private="set-cookie", public, max-age=60', 'private, private="set-cookie", max-age=60'],
+      ['no-cache="a, b", public', 'private, no-cache="a, b"'],
+    ])('should rewrite "Cache-Control: %s" to "%s" for an authenticated request', async (input, expected) => {
+      const result = await run(new Response('OK', { headers: { 'Cache-Control': input } }), { isAuthenticated: true });
+
+      expect(result.headers.get('cache-control')).toBe(expected);
+    });
+
+    it('should mark an authenticated response as private when it has no Cache-Control header', async () => {
+      const result = await run(new Response('OK'), { isAuthenticated: true });
+
+      expect(result.headers.get('cache-control')).toBe('private');
+    });
+
+    it('should remove CDN cache headers from an authenticated response', async () => {
+      const result = await run(
+        new Response('OK', {
+          headers: {
+            'CDN-Cache-Control': 'max-age=300',
+            'Vercel-CDN-Cache-Control': 'max-age=300',
+            'Cloudflare-CDN-Cache-Control': 'max-age=300',
+            'Netlify-CDN-Cache-Control': 'public, s-maxage=300',
+            'Oxygen-Cache-Control': 'public, max-age=300',
+            'Acme-Cache-Control': 'public, max-age=300',
+            'Surrogate-Control': 'max-age=300',
+            'Edge-Control': 'cache-maxage=600',
+            'X-Accel-Expires': '600',
+            'X-Other': 'kept',
+          },
+        }),
+        { isAuthenticated: true },
+      );
+
+      expect(Array.from(result.headers.keys()).sort()).toEqual(['cache-control', 'content-type', 'x-other']);
+    });
+
+    it('should leave cache headers alone for a signed-out request', async () => {
+      const result = await run(
+        new Response('OK', {
+          headers: { 'Cache-Control': 'public, max-age=60, s-maxage=300', 'CDN-Cache-Control': 'max-age=300' },
+        }),
+        { isAuthenticated: false, headers: signedOutHeaders() },
+      );
+
+      expect(result.headers.get('cache-control')).toBe('public, max-age=60, s-maxage=300');
+      expect(result.headers.get('cdn-cache-control')).toBe('max-age=300');
+    });
+
+    it('should mark a response as private when Clerk sets a cookie on it', async () => {
+      const result = await run(new Response('OK', { headers: { 'Cache-Control': 'public, s-maxage=300' } }), {
+        isAuthenticated: false,
+        headers: new Headers({ 'set-cookie': '__session=; Path=/; Max-Age=0' }),
+      });
+
+      expect(result.headers.get('cache-control')).toBe('private');
+      expect(result.headers.get('set-cookie')).toBe('__session=; Path=/; Max-Age=0');
+    });
+
+    it('should make an immutable authenticated response private', async () => {
+      const fetched = await fetch('data:application/json,{"upstream":true}');
+
+      const result = await run(fetched, { isAuthenticated: true });
+
+      expect(result.headers.get('cache-control')).toBe('private');
+      expect(await result.text()).toBe('{"upstream":true}');
+    });
+  });
 });
