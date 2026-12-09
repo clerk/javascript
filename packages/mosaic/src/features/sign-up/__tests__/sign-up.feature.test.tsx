@@ -1,8 +1,10 @@
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { StrictMode } from 'react';
 import { describe, expect, it, onTestFinished } from 'vitest';
 
-import { holdRequests, VERIFICATION_CODE } from '../../../__tests__/feature/fake-fapi';
+import { tick } from '../../../__tests__/async';
+import { holdRequests, serveFapi, VERIFICATION_CODE } from '../../../__tests__/feature/fake-fapi';
 import {
   fapiClient,
   fapiMembership,
@@ -11,6 +13,7 @@ import {
   fapiSignUp,
   fapiUser,
 } from '../../../__tests__/feature/fapi';
+import { renderWithClerk } from '../../../__tests__/feature/render';
 import { SignUp } from '../sign-up';
 import {
   codeSent,
@@ -885,6 +888,24 @@ describe('SignUp', () => {
 
       expect(navigate).toHaveBeenCalledTimes(1);
       expect(sawForm()).toBe(false);
+    });
+
+    it('leaves once when sign-up mounts in StrictMode', async () => {
+      serveFapi({
+        environment: environment({ auth_config: { single_session_mode: true } }),
+        client: fapiClient([signedInSession]),
+      });
+      const { navigate } = await renderWithClerk(
+        <StrictMode>
+          <SignUp />
+        </StrictMode>,
+        { signUpFallbackRedirectUrl: '/welcome' },
+      );
+
+      await waitFor(() => expect(navigate).toHaveBeenCalledWith('/welcome'));
+      await tick();
+
+      expect(navigate).toHaveBeenCalledTimes(1);
     });
 
     it('leaves without resuming an unfinished sign-up when a user is signed in, in single-session mode', async () => {

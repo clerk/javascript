@@ -10,8 +10,8 @@ const verifyPhone: SignUpNextStep = { type: 'verify_phone', target: '+1555555014
 const fields: SignUpNextStep = { type: 'fields', fields: ['username'] };
 const task = { type: 'task', key: 'choose-organization' } as const;
 const noOverride = { type: 'none' } as const;
-const byCode = { hasEmailLink: false, canChooseWallet: true, isCompletingReturn: false };
-const byLink = { hasEmailLink: true, canChooseWallet: true, isCompletingReturn: false };
+const byCode = { hasEmailLink: false, canChooseWallet: true };
+const byLink = { hasEmailLink: true, canChooseWallet: true };
 
 describe('sign-up corrected route', () => {
   it.each<[string, SignUpRoute, SignUpNextStep, SignUpRoute | undefined]>([
@@ -122,27 +122,6 @@ describe('sign-up corrected route', () => {
       'verifyEmail',
     ],
     ['moves an opened email link to start when there is no sign-up', 'verify', { type: 'start' }, byCode, 'start'],
-    [
-      'keeps a provider return while it runs',
-      'ssoCallback',
-      fields,
-      { ...byCode, isCompletingReturn: true },
-      'ssoCallback',
-    ],
-    [
-      'keeps an opened email link while it runs',
-      'verify',
-      { type: 'start' },
-      { ...byLink, isCompletingReturn: true },
-      'verify',
-    ],
-    [
-      'still corrects a route that is not a return route while a return runs',
-      'protectCheck',
-      { type: 'start' },
-      { ...byCode, isCompletingReturn: true },
-      'start',
-    ],
   ])('%s', (_, route, step, facts, expected) => {
     expect(correctRoute(route, noOverride, step, facts)).toBe(expected);
   });

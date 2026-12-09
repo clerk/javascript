@@ -116,19 +116,8 @@ export function continueCanSatisfy(signUp: SignUpFieldLists, providers: readonly
   );
 }
 
-export type SignUpArrival = 'action' | 'return';
-
-const FIELDS_COME_BEFORE: Record<SignUpArrival, ReadonlyArray<SignUpNextStep['type']>> = {
-  action: [],
-  return: ['verify_email', 'verify_phone'],
-};
-
-export function stepOnArrival(
-  step: SignUpNextStep,
-  missingFields: readonly SignUpField[],
-  arrival: SignUpArrival,
-): SignUpNextStep {
-  return missingFields.length > 0 && FIELDS_COME_BEFORE[arrival].includes(step.type)
+export function stepAfterReturn(step: SignUpNextStep, missingFields: readonly SignUpField[]): SignUpNextStep {
+  return missingFields.length > 0 && (step.type === 'verify_email' || step.type === 'verify_phone')
     ? { type: 'fields', fields: [...missingFields] }
     : step;
 }

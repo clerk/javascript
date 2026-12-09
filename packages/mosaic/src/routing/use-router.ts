@@ -1,5 +1,5 @@
 import { logger } from '@clerk/shared/logger';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import type { MosaicLocation, SegmentParts } from './location';
 import type { Route, RouteArgs, Router } from './router';
@@ -14,7 +14,7 @@ import type { SegmentCodec } from './url-location';
 import { createLinkCodec, createSegmentCodec, urlOf, withParts } from './url-location';
 import { LINK_PREFIX, withReturnParams } from './url-params';
 import type { MosaicLocationOptions } from './use-mosaic-location';
-import { useFixedRoutingMode, useMosaicLocation } from './use-mosaic-location';
+import { navigateTo, useFixedRoutingMode, useMosaicLocation } from './use-mosaic-location';
 import { readWindowUrl } from './window-location';
 
 const EMPTY_PARAMS: Record<string, string> = Object.freeze({});
@@ -224,6 +224,32 @@ export function useRouter<Routes extends RouteTable = RouteTable>(): OwnerRouter
   );
 }
 
+// Takes params a flow has used up, such as an invitation's ticket, out of the page's query string.
+// It is one replace through the host's router, from where a write starts, so a router that keeps
+// its own location sees it; a `history.replaceState` from the feature would go around the adapter.
+// The other params and the hash are kept, and nothing is written when none of the names is in it.
+export function useRemoveQueryParams(): (names: ReadonlyArray<string>) => void {
+  const { replace, readUrl } = useRoutingConfig();
+  return useCallback(
+    names => {
+      navigateTo(
+        from => {
+          const params = new URLSearchParams(from.search);
+          const present = names.filter(name => params.has(name));
+          if (present.length === 0) {
+            return undefined;
+          }
+          present.forEach(name => params.delete(name));
+          return urlOf({ ...from, search: params.toString() });
+        },
+        true,
+        replace,
+        readUrl,
+      );
+    },
+    [replace, readUrl],
+  );
+}
 export interface ReturnUrlOptions {
   // What the redirect has to bring back in the query string, such as the redirect URLs sign-up
   // lands on afterwards. Where it goes depends on whose page the return opens, which the caller

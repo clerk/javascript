@@ -84,7 +84,6 @@ export function routeFor(step: SignUpNextStep, from: SignUpRoute): SignUpRoute |
 export interface SignUpRouteFacts {
   hasEmailLink: boolean;
   canChooseWallet: boolean;
-  isCompletingReturn: boolean;
 }
 
 export function allowedRoute(route: SignUpRoute, step: SignUpNextStep): boolean {
@@ -117,9 +116,6 @@ export function correctRoute(
   step: SignUpNextStep,
   facts: SignUpRouteFacts,
 ): SignUpRoute | undefined {
-  if (facts.isCompletingReturn && isReturnRoute(route)) {
-    return route;
-  }
   switch (override.type) {
     case 'none':
       return stepRoute(route === 'wallets' && !facts.canChooseWallet ? 'start' : landingRoute(route), step, facts);

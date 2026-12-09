@@ -2,11 +2,12 @@ import { __internal_useClerkSignal } from '@clerk/shared/react';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
-import { afterEach, describe, expect, it, onTestFinished } from 'vitest';
+import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 
 import { type HeldRequests, holdRequests, serveFapi } from '../../../__tests__/feature/fake-fapi';
 import { fapiClient, fapiMembership, fapiOrganization, fapiSession, fapiUser } from '../../../__tests__/feature/fapi';
 import { renderWithClerk } from '../../../__tests__/feature/render';
+import { MosaicProvider } from '../../../mosaic-provider';
 import { useVirtualWrite } from '../../../routing/owner-registry';
 import { SignUp } from '../sign-up';
 import {
@@ -321,6 +322,24 @@ describe('opening an invitation that cannot be redeemed', () => {
     },
   );
 
+  it.each(['__clerk_ticket', '__clerk_invitation_token'] as const)(
+    'takes a rejected %s out of the URL with one replace through the host router, and keeps the rest of the query',
+    async param => {
+      const page = window.location.pathname;
+      window.history.replaceState(null, '', `${page}?${param}=tkt_unknown&plan=pro`);
+      const replace = vi.fn((url: string) => window.history.replaceState(null, '', url));
+      serveFapi({ environment: environment() });
+      await renderWithClerk(
+        <MosaicProvider routing={{ adapter: { replace } }}>
+          <SignUp />
+        </MosaicProvider>,
+      );
+
+      expect(await screen.findByText(INVALID_INVITATION)).toBeInTheDocument();
+      expect(replace.mock.calls).toEqual([[`${page}?plan=pro`]]);
+    },
+  );
+
   it('leaves a normal start form when the rejected invitation follows an unfinished one', async () => {
     openInvitation('__clerk_ticket', 'tkt_first');
     const fapi = serveFapi({ environment: environment(), signUp: { tickets: { tkt_first: { emailAddress: EMAIL } } } });
@@ -417,12 +436,12 @@ describe('going back to the start form after opening an invitation', () => {
     await screen.findByRole('heading', { name: 'Fill in missing fields' });
     await user.click(screen.getByRole('button', { name: 'Open the start route' }));
     await screen.findByRole('heading', { name: 'Create your account' });
+    expect(screen.queryByRole('textbox', { name: 'First name' })).toBeNull();
 
     await user.type(passwordField(), PASSWORD);
     await user.click(continueButton());
 
     await waitFor(() => expect(navigate).toHaveBeenCalled());
-    expect(screen.queryByRole('textbox', { name: 'First name' })).toBeNull();
     expect(fapi.signUp.updates[0].get('first_name')).toBe('Alice');
   });
 

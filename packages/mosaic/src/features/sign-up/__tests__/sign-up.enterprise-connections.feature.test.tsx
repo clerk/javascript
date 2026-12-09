@@ -21,6 +21,7 @@ import {
   passwordField,
   renderSignUp,
   renderSignUpWithRouteProbe,
+  RouteProbe,
   submitStart,
   visitWithQuery,
 } from './sign-up.fixtures';
@@ -323,6 +324,28 @@ describe('when the connections cannot be listed', () => {
     await user.click(screen.getByRole('button', { name: 'Start over' }));
 
     expect(await screen.findByRole('heading', { name: 'Create your account' })).toBeInTheDocument();
+  });
+
+  it('leaves the reason behind when the route moves from the enterprise route to the form', async () => {
+    serveFapi({
+      environment: environment(),
+      client: { ...fapiClient(), sign_up: fapiSignUp({ email_address: EMAIL, has_password: true }) },
+      signUp: { ...severalConnections, enterpriseConnectionListing: 'feature_not_enabled' },
+    });
+    await renderWithClerk(
+      <>
+        <OpenOnEnterpriseRoute />
+        <RouteProbe />
+      </>,
+    );
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: 'Open sign-up on the enterprise route' }));
+    expect(await screen.findByText(FEATURE_OFF)).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Open the start route' }));
+
+    expect(await screen.findByRole('heading', { name: 'Create your account' })).toBeInTheDocument();
+    expect(screen.queryByText(FEATURE_OFF)).toBeNull();
   });
 
   it('offers Start over with a generic error when the list comes back empty, since no FAPI error names a reason', async () => {
