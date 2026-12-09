@@ -225,6 +225,11 @@ export function useRouter<Routes extends RouteTable = RouteTable>(): OwnerRouter
 }
 
 export interface ReturnUrlOptions {
+  // What the redirect has to bring back in the query string, such as the redirect URLs sign-up
+  // lands on afterwards. Where it goes depends on whose page the return opens, which the caller
+  // need not know. A path owner's return opens a page under its own base, so this is the whole
+  // query. In every other mode the return opens the host's page, so this is set on that page's
+  // query, and the params Clerk put on the page do not come back.
   query?: URLSearchParams;
 }
 
