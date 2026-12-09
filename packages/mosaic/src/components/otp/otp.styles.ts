@@ -92,19 +92,11 @@ export const styles = stylex.create({
     },
   },
   forcedActive: {
-    outlineColor: {
+    outline: {
       default: null,
-      '@media (forced-colors: active)': { default: null, ':where([data-active])': 'CanvasText' },
+      '@media (forced-colors: active)': { default: null, ':where([data-active])': '2px solid CanvasText' },
     },
     outlineOffset: {
-      default: null,
-      '@media (forced-colors: active)': { default: null, ':where([data-active])': '2px' },
-    },
-    outlineStyle: {
-      default: null,
-      '@media (forced-colors: active)': { default: null, ':where([data-active])': 'solid' },
-    },
-    outlineWidth: {
       default: null,
       '@media (forced-colors: active)': { default: null, ':where([data-active])': '2px' },
     },
