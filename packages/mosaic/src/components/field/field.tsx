@@ -1,5 +1,7 @@
 'use client';
 
+import { inertProps } from '@clerk/shared/inert';
+import { useSafeLayoutEffect } from '@clerk/shared/react';
 import * as stylex from '@stylexjs/stylex';
 import React from 'react';
 
@@ -7,8 +9,8 @@ import type { IconComponent } from '../../icons/glyph';
 import { Checkmark } from '../../icons/glyphs/checkmark';
 import { ExclamationCircle } from '../../icons/glyphs/exclamation-circle';
 import { useTransition } from '../../primitives/hooks';
-import { useRender } from '../../primitives/utils';
-import type { MosaicComponentProps } from '../../props';
+import { Freeze, useRender } from '../../primitives/utils';
+import type { MosaicComponentProps, MosaicElementProps } from '../../props';
 import { mergeStyleProps, themeProps } from '../../props';
 import { feedbackHeight, feedbackStyles } from '../../styles/feedback.styles';
 import { reset } from '../../styles/reset.styles';
@@ -16,10 +18,13 @@ import { sizes as typographySizes, styles as typographyStyles } from '../../styl
 import { visuallyHidden } from '../../styles/visually-hidden.styles';
 import { FeedbackBody, hasMessage, useHeldMessage, useMessageHeight } from '../../utils/feedback';
 import type { FieldFeedback as FormFieldFeedback } from '../form';
+import { reveal } from '../reveal/reveal.styles';
 import type { FieldOrientation } from './field.context';
 import {
   FieldMessageProvider,
   FieldProvider,
+  FieldReset,
+  mergeIds,
   useOptionalFieldContext,
   useRegisterFieldMessage,
   useRegisterFieldPartId,
@@ -181,6 +186,65 @@ const Content = React.forwardRef<HTMLDivElement, FieldContentProps>(function Mos
     render,
     ref,
     props: mergeStyleProps(themeProps('field-content'), stylex.props(reset.base, styles.content, xstyle), rest),
+  });
+});
+
+/** Props for the fields a checkbox, switch or radio choice shows while it is checked. */
+export interface FieldDetailsProps extends MosaicElementProps<'div'> {
+  /**
+   * Shows the details regardless of the field's control. Leave it unset to follow the control's
+   * checked state.
+   */
+  open?: boolean;
+}
+
+const Details = React.forwardRef<HTMLDivElement, FieldDetailsProps>(function MosaicFieldDetails(
+  { open: openProp, xstyle, children, ...rest },
+  ref,
+) {
+  const context = useOptionalFieldContext();
+  const open = openProp ?? context?.checked ?? false;
+  const element = React.useRef<HTMLDivElement | null>(null);
+  const controlId = context?.controlId;
+  useSafeLayoutEffect(() => {
+    const active = document.activeElement;
+    if (!open && active && active !== document.body && element.current?.contains(active) && controlId) {
+      document.getElementById(controlId)?.focus();
+    }
+  }, [open, controlId]);
+  const { mounted, transitionProps } = useTransition({ open, ref: element });
+  return useRender({
+    defaultTagName: 'div',
+    ref: [ref, element],
+    props: {
+      ...mergeStyleProps(
+        themeProps('field-details'),
+        stylex.props(reset.base, reveal.root, styles.details, xstyle),
+        {
+          ...transitionProps,
+          role: open ? 'group' : undefined,
+          'aria-labelledby': open ? mergeIds(...(context?.labelIds ?? [])) : undefined,
+        },
+        rest,
+      ),
+      children: (
+        <div
+          {...inertProps(!open)}
+          {...stylex.props(reset.base, reveal.clip, styles.detailsClip)}
+        >
+          {mounted ? (
+            <div
+              {...transitionProps}
+              {...stylex.props(reset.base, styles.detailsBody)}
+            >
+              <Freeze frozen={!open}>
+                <FieldReset>{children}</FieldReset>
+              </Freeze>
+            </div>
+          ) : null}
+        </div>
+      ),
+    },
   });
 });
 
@@ -363,6 +427,7 @@ export {
   Header as FieldHeader,
   Label as FieldLabel,
   Content as FieldContent,
+  Details as FieldDetails,
   Description as FieldDescription,
   Message as FieldMessage,
   Feedback as FieldFeedback,

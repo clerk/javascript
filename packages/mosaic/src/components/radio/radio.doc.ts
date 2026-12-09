@@ -11,6 +11,7 @@ export default {
     'picking one option from a short list',
     'a choice shown as selectable cards, such as a plan or a provider',
     'grouping choices under headings, with `Radio.Section`',
+    'fields that show only while a choice is picked, with `Field.Details`',
   ],
   keywords: ['radio', 'radio group', 'choice', 'option', 'radio card', 'single select'],
   practices: [
@@ -20,6 +21,10 @@ export default {
     },
     { do: true, text: 'Give every `Radio.Item` and `Radio.Card` a `value`, so the group can tell it is checked.' },
     { do: true, text: 'Label a bare `Radio.Item` with a `Field`; a `Radio.Card` is labelled by its `Radio.Label`.' },
+    {
+      do: true,
+      text: 'Show fields that belong to one choice in a `Field.Details` last in its `Field.Content`, and wrap each control inside it in its own `Field.Root`.',
+    },
     { do: false, text: 'Use it for a long list of options. Use `Select` instead.' },
   ],
   parts: {
@@ -87,6 +92,26 @@ export default {
       <Radio.Label>Okta workforce</Radio.Label>
     </Radio.Content>
   </Radio.Card>
+</Radio.Group>
+`,
+    },
+    {
+      title: 'Fields revealed by a choice',
+      code: `
+<Radio.Group aria-label='Authentication' defaultValue='default'>
+  <Field.Root orientation='horizontal'>
+    <Radio.Item value='sso' />
+    <Field.Content>
+      <Field.Label>Single sign-on (SSO)</Field.Label>
+      <Field.Description>Require members to sign in with an identity provider.</Field.Description>
+      <Field.Details>
+        <Field.Root>
+          <Field.Label>Domain</Field.Label>
+          <Input />
+        </Field.Root>
+      </Field.Details>
+    </Field.Content>
+  </Field.Root>
 </Radio.Group>
 `,
     },

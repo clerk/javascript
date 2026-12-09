@@ -11,7 +11,7 @@ import { focusOutline } from '../../styles/focus-outline.styles';
 import { iconAlign } from '../../styles/icon-align.styles';
 import { reset } from '../../styles/reset.styles';
 import { useContextProps } from '../../utils/context';
-import { useOptionalFieldContext, useOptionalFieldControlProps } from '../field/field.context';
+import { useCheckedInput, useOptionalFieldContext, useOptionalFieldControlProps } from '../field/field.context';
 import { Icon } from '../icon';
 import { CheckboxContext } from './checkbox.context';
 import { checkboxInputMarker } from './checkbox.markers.stylex';
@@ -33,10 +33,14 @@ export const Checkbox = React.forwardRef<HTMLInputElement, CheckboxProps>(functi
     'aria-invalid': ariaInvalid,
     'aria-labelledby': ariaLabelledBy,
     'aria-describedby': ariaDescribedBy,
+    checked: checkedProp,
+    defaultChecked,
+    onChange,
     xstyle,
     ...rest
   } = useContextProps(rawProps, CheckboxContext);
   const horizontalField = useOptionalFieldContext()?.orientation === 'horizontal';
+  const checkedInput = useCheckedInput({ checked: checkedProp, defaultChecked, onChange });
   const fieldProps = useOptionalFieldControlProps({
     id,
     disabled: disabledProp,
@@ -44,6 +48,7 @@ export const Checkbox = React.forwardRef<HTMLInputElement, CheckboxProps>(functi
     ariaInvalid,
     ariaLabelledBy,
     ariaDescribedBy,
+    checked: checkedInput.checked,
   });
   const disabled = fieldProps?.disabled ?? disabledProp;
   const setInputRef = React.useCallback(
@@ -70,6 +75,9 @@ export const Checkbox = React.forwardRef<HTMLInputElement, CheckboxProps>(functi
       <input
         ref={setInputRef}
         type='checkbox'
+        checked={checkedProp}
+        defaultChecked={defaultChecked}
+        onChange={checkedInput.onChange}
         disabled={disabled}
         required={fieldProps?.required ?? requiredProp}
         id={fieldProps?.id ?? id}

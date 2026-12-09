@@ -94,16 +94,17 @@ const RadioItem = React.forwardRef<HTMLInputElement, RadioItemProps>(function Mo
     ...rest
   } = useContextProps(rawProps, RadioContext);
   const horizontalField = useOptionalFieldContext()?.orientation === 'horizontal';
+  const group = React.useContext(RadioGroupContext);
+  const checked = group && value !== undefined ? Object.is(group.value, value) : checkedProp;
   const fieldProps = useOptionalFieldControlProps({
     id,
     disabled: disabledProp,
     required: requiredProp,
     ariaLabelledBy,
     ariaDescribedBy,
+    checked,
   });
-  const group = React.useContext(RadioGroupContext);
   const disabled = (fieldProps?.disabled ?? disabledProp) || group?.disabled;
-  const checked = group && value !== undefined ? Object.is(group.value, value) : checkedProp;
 
   return (
     <span
