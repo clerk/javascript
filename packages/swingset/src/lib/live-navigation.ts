@@ -51,6 +51,7 @@ const livePages = new Set([
   '/misc/sign-up-button',
   '/misc/sign-out-button',
   '/misc/o-auth-consent',
+  '/misc/google-one-tap',
   '/switcher/switcher',
   '/authentication/sign-up',
 ]);
