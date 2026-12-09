@@ -16,7 +16,7 @@ export default function ProfileModalContent({
 }: ProfileModalContentProps): React.ReactElement {
   const profile = useMosaicProfile();
   const resolved = options ?? profileModalOptions(profile);
-  useComponentOpenedTelemetry('Profile', customPagesTelemetry(resolved));
+  useComponentOpenedTelemetry('Profile', customPagesTelemetry(resolved, resolved.organizationProfileProps));
   return (
     <ModalProfile
       options={resolved}

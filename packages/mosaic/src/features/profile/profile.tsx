@@ -88,10 +88,11 @@ export type ProfileProps =
  * ```
  */
 export function Profile(props: ProfileProps): ReactNode {
-  const resolved = withProfileDefaults(props, useMosaicProfile());
+  const provider = useMosaicProfile();
+  const resolved = withProfileDefaults(props, provider);
   useComponentMountedTelemetry('Profile', {
     mode: props.mode ?? 'default',
-    ...customPagesTelemetry(resolved),
+    ...customPagesTelemetry(resolved, withCombinedOrganizationDefaults(props, provider)),
     ...profileTelemetry(resolved),
   });
   return <ProfileContent {...props} />;
@@ -148,6 +149,19 @@ export function withProfileDefaults(
   }
   const { mode: _mode, ...ownProps } = props;
   return withUserDefaults(ownProps, provider.userProfileProps);
+}
+
+function withCombinedOrganizationDefaults(
+  props: ProfileProps,
+  provider: MosaicProfile,
+): OrganizationProfileProps | undefined {
+  if ((props.mode ?? (provider.combined === false ? 'user' : 'combined')) !== 'combined') {
+    return undefined;
+  }
+  return withOrganizationDefaults(
+    ('organizationProfileProps' in props ? props.organizationProfileProps : undefined) ?? {},
+    provider.organizationProfileProps,
+  );
 }
 
 function withUserDefaults(

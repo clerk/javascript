@@ -20,10 +20,8 @@ export function profileTelemetry({
   };
 }
 
-export function customPagesTelemetry({
-  customPages = [],
-}: {
-  customPages?: readonly unknown[];
-}): ComponentOpenedTelemetry {
-  return customPages.length > 0 ? { customPages: true } : {};
+export function customPagesTelemetry(
+  ...sources: ({ customPages?: readonly unknown[] } | undefined)[]
+): ComponentOpenedTelemetry {
+  return sources.some(source => (source?.customPages?.length ?? 0) > 0) ? { customPages: true } : {};
 }

@@ -334,6 +334,36 @@ describe('Component mount telemetry', () => {
 
     expect(telemetry.mounts()).toEqual([{ ...payload, source: 'mosaic', ...noAppearance }]);
   });
+
+  it.each([
+    {
+      name: 'its own organization pages',
+      ui: <Profile organizationProfileProps={{ customPages: [terms] }} />,
+      profile: {},
+      expected: { customPages: true },
+    },
+    {
+      name: 'the provider organization pages',
+      ui: <Profile />,
+      profile: { organizationProfileProps: { customPages: [terms] } },
+      expected: { customPages: true },
+    },
+    {
+      name: 'no organization pages in user mode',
+      ui: <Profile />,
+      profile: { combined: false, organizationProfileProps: { customPages: [terms] } },
+      expected: {},
+    },
+  ])('marks custom pages on a combined Profile mount from $name', async ({ ui, profile, expected }) => {
+    const telemetry = captureTelemetry();
+    serveFapi();
+
+    await renderWithClerk(ui, debugTelemetry, undefined, undefined, profile);
+
+    expect(telemetry.mounts()).toEqual([
+      { component: 'Profile', mode: 'default', ...profileDefaults, ...expected, source: 'mosaic', ...noAppearance },
+    ]);
+  });
 });
 
 describe('Profile modal telemetry', () => {
@@ -347,6 +377,14 @@ describe('Profile modal telemetry', () => {
     await openSettings(ui, { combined });
 
     expect(telemetry.opens()).toEqual([opened(component)]);
+  });
+
+  it('marks organization custom pages on a combined Profile open', async () => {
+    const telemetry = captureTelemetry();
+
+    await openSettings(<Switcher />, { combined: true, organizationProfileProps: { customPages: [terms] } });
+
+    expect(telemetry.opens()).toEqual([{ ...opened('Profile'), customPages: true }]);
   });
 
   it.each([
