@@ -323,6 +323,11 @@ function useOtpInputBehavior() {
     });
   }
 
+  function startWatchingBadge(el: HTMLInputElement) {
+    cancelAnimationFrame(badgeFrameRef.current);
+    badgeFrameRef.current = requestAnimationFrame(() => watchBadge(el));
+  }
+
   function stopWatchingBadge() {
     cancelAnimationFrame(badgeFrameRef.current);
     badgeObserverRef.current?.disconnect();
@@ -347,7 +352,7 @@ function useOtpInputBehavior() {
     setTooShort(inputRef.current?.validity.tooShort ?? false);
   }, [inputRef, value]);
 
-  const nativeHandlers = useLatestRef({ beforeInput, syncSelection, formReset });
+  const nativeHandlers = useLatestRef({ beforeInput, syncSelection, formReset, startWatchingBadge });
 
   useEffect(() => {
     const el = inputRef.current;
@@ -366,6 +371,9 @@ function useOtpInputBehavior() {
     el.addEventListener('select', onSelection);
     doc.addEventListener('selectionchange', onSelection);
     doc.addEventListener('reset', onReset, true);
+    if (isFocused(el)) {
+      nativeHandlers.current.startWatchingBadge(el);
+    }
     return () => {
       cancelAnimationFrame(badgeFrameRef.current);
       badgeObserverRef.current?.disconnect();
@@ -393,8 +401,7 @@ function useOtpInputBehavior() {
     onFocus: (event: React.FocusEvent<HTMLInputElement>) => {
       const el = event.currentTarget;
       select(el, focusSelection(el.value.length, length));
-      cancelAnimationFrame(badgeFrameRef.current);
-      badgeFrameRef.current = requestAnimationFrame(() => watchBadge(el));
+      startWatchingBadge(el);
     },
     onBlur: () => {
       stopWatchingBadge();

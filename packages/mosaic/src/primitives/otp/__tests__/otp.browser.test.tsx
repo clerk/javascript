@@ -1,6 +1,6 @@
 import { act, cleanup, render, screen } from '@testing-library/react';
 import type {} from '@vitest/browser-playwright';
-import { useState } from 'react';
+import { StrictMode, useState } from 'react';
 import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { cdp, userEvent } from 'vitest/browser';
 
@@ -458,6 +458,30 @@ describe('Otp', () => {
       expect(input().style.width).toBe('100%');
     });
 
+    it('widens the input when the badge appears after the input focuses as it mounts', async () => {
+      render(
+        <StrictMode>
+          <Otp.Root maxLength={6}>
+            <Otp.Input
+              aria-label='Verification code'
+              autoFocus
+            />
+            <Slots />
+          </Otp.Root>
+        </StrictMode>,
+      );
+      expect(input()).toHaveFocus();
+      await nextFrame();
+      await nextFrame();
+      const badge = badges.Bitwarden?.();
+      if (!badge) {
+        throw new Error('No Bitwarden badge');
+      }
+      onTestFinished(() => badge.remove());
+      document.body.append(badge);
+      await expect.poll(() => input().style.width).toBe('calc(100% + 48px)');
+    });
+
     it('keeps the input as wide as the slots without a badge', async () => {
       render(<Harness />);
       focusCode();
@@ -744,6 +768,26 @@ describe('Otp', () => {
       await nextTask();
       expect(input().value).toBe('12');
       expect(input().validity.valid).toBe(false);
+    });
+
+    it('moves the active slot back to the start when the form resets while focused', async () => {
+      render(
+        <form data-testid='form'>
+          <Harness name='code' />
+        </form>,
+      );
+      focusCode();
+      await type('123456');
+      await expect.poll(() => slots()[5]).toHaveAttribute('data-active');
+      const form = screen.getByTestId('form');
+      if (!(form instanceof HTMLFormElement)) {
+        throw new Error('No form');
+      }
+      act(() => form.reset());
+      await nextTask();
+      expect(input()).toHaveFocus();
+      await expect.poll(() => slots()[0]).toHaveAttribute('data-active');
+      expect(slots()[5]).not.toHaveAttribute('data-active');
     });
   });
 
