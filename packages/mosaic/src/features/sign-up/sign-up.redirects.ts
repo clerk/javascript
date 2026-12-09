@@ -30,15 +30,10 @@ export type SignUpLanding = 'afterSignUp' | 'afterSignIn';
 export interface SignUpRedirects extends Record<SignUpLanding, string> {
   signIn: string;
   waitlist: string;
-  /** The redirect query an OAuth or email-link return carries back to sign-up. */
   returnParams: URLSearchParams;
   task: (task: SessionTask, landing: SignUpLanding) => string;
 }
 
-/**
- * Where sign-up sends the user. Component props sit between the query and the app's options, and the sign-in and
- * waitlist links are built by the same `buildSignUpUrls` as `ui`'s sign-up context.
- */
 export function signUpRedirects(
   clerk: Pick<LoadedClerk, '__internal_getOption' | 'buildUrlWithAuth'>,
   {
@@ -80,28 +75,26 @@ export function signUpRedirects(
       queryParams,
       redirectUrls,
     });
-  // The Sign in link carries Clerk's params, as `ui` does: `SignInStart` signs an invited user in with `__clerk_ticket`.
-  // The waitlist link and the task URL have no reader for them.
-  const links = urlsFor(query);
-  const plainLinks = urlsFor(withoutClerkParams(query));
+  const linksWithClerkParams = urlsFor(query);
+  const linksWithoutClerkParams = urlsFor(withoutClerkParams(query));
 
   const landings: Record<SignUpLanding, string> = {
     afterSignUp: redirectUrls.getAfterSignUpUrl(),
     afterSignIn: redirectUrls.getAfterSignInUrl(),
   };
-  const signIn = clerk.buildUrlWithAuth(links.signInUrl);
+  const signIn = clerk.buildUrlWithAuth(linksWithClerkParams.signInUrl);
 
   return {
     afterSignUp: clerk.buildUrlWithAuth(landings.afterSignUp),
     afterSignIn: clerk.buildUrlWithAuth(landings.afterSignIn),
     signIn,
-    waitlist: clerk.buildUrlWithAuth(plainLinks.waitlistUrl),
+    waitlist: clerk.buildUrlWithAuth(linksWithoutClerkParams.waitlistUrl),
     returnParams: redirectUrls.toSearchParams(),
     task: (task, landing) =>
       clerk.__internal_getOption('taskUrls')?.[task.key] ??
       buildURL(
         {
-          base: clerk.buildUrlWithAuth(plainLinks.signInUrl),
+          base: clerk.buildUrlWithAuth(linksWithoutClerkParams.signInUrl),
           hashPath: getTaskEndpoint(task),
           hashSearchParams: { sign_in_force_redirect_url: toURL(landings[landing]).href },
         },
