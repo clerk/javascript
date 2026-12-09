@@ -159,6 +159,22 @@ export function watchFor(appeared: () => boolean) {
   };
 }
 
+export function watchForAddedText(text: string) {
+  let seen = false;
+  const inspect = (records: MutationRecord[]) => {
+    seen ||= records.some(record =>
+      [...record.addedNodes, ...record.removedNodes].some(node => node.textContent?.includes(text)),
+    );
+  };
+  const observer = new MutationObserver(inspect);
+  observer.observe(document.body, { childList: true, subtree: true });
+  return () => {
+    inspect(observer.takeRecords());
+    observer.disconnect();
+    return seen;
+  };
+}
+
 export const watchForHeading = (name: string | RegExp) =>
   watchFor(() => screen.queryByRole('heading', { name }) !== null);
 

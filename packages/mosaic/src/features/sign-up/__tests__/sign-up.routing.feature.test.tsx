@@ -21,8 +21,7 @@ import {
   renderSignUp,
   submitStart,
   visitWithQuery,
-  watchFor,
-  watchForHeading,
+  watchForAddedText,
 } from './sign-up.fixtures';
 
 const ACTIVATION = '/v1/client/sessions/:id/touch';
@@ -185,7 +184,7 @@ describe('opening the sign-up URL with a route Clerk put in its hash', () => {
     'shows the missing fields of a sign-up that SignIn handed over, and never the start screen, in $routing routing',
     async ({ props, route }) => {
       visitWithQuery('/sign-up#/continue');
-      const sawStart = watchForHeading('Create your account');
+      const sawStart = watchForAddedText('Create your account');
       await renderSignUp(handedOver, props);
 
       expect(await screen.findByRole('heading', { name: 'Fill in missing fields' })).toBeInTheDocument();
@@ -202,7 +201,7 @@ describe('opening the sign-up URL with a route Clerk put in its hash', () => {
       const view = await renderWithClerk(<div />);
       expect(address()).toBe('/sign-up#/continue');
 
-      const sawStart = watchForHeading('Create your account');
+      const sawStart = watchForAddedText('Create your account');
       view.rerender(
         <StrictMode>
           <SignUp {...props} />
@@ -221,8 +220,8 @@ describe('opening the sign-up URL with a route Clerk put in its hash', () => {
       visitWithQuery('/sign-in');
       serveFapi(handedOver);
       const view = await renderWithClerk(<div />);
-      const sawFallback = watchFor(() => screen.queryByText('Loading sign-up') !== null);
-      const sawStart = watchForHeading('Create your account');
+      const sawFallback = watchForAddedText('Loading sign-up');
+      const sawStart = watchForAddedText('Create your account');
 
       window.history.replaceState(null, '', '/sign-up#/continue?first_name=Ada');
       view.rerender(
@@ -249,8 +248,8 @@ describe('opening the sign-up URL with a route Clerk put in its hash', () => {
       visitWithQuery('/sign-in');
       serveFapi(handedOver);
       const view = await renderWithClerk(<div />);
-      const sawFallback = watchFor(() => screen.queryByText('Loading sign-up') !== null);
-      const sawStart = watchForHeading('Create your account');
+      const sawFallback = watchForAddedText('Loading sign-up');
+      const sawStart = watchForAddedText('Create your account');
 
       window.history.pushState(null, '', '/sign-up#/continue?first_name=Ada');
       view.rerender(

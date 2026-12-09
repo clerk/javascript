@@ -22,6 +22,7 @@ import {
   signedInSession,
   submitStart,
   watchFor,
+  watchForAddedText,
   watchForHeading,
 } from './sign-up.fixtures';
 
@@ -54,20 +55,6 @@ function removeNavigationApi() {
       Reflect.deleteProperty(window, 'navigation');
     }
   });
-}
-
-function watchForAddedText(text: string) {
-  let seen = false;
-  const inspect = (records: MutationRecord[]) => {
-    seen ||= records.some(record => [...record.addedNodes].some(node => node.textContent?.includes(text)));
-  };
-  const observer = new MutationObserver(inspect);
-  observer.observe(document.body, { childList: true, subtree: true });
-  return () => {
-    inspect(observer.takeRecords());
-    observer.disconnect();
-    return seen;
-  };
 }
 
 function Reopenable() {
