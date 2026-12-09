@@ -39,21 +39,31 @@ import type {
   OAuthConsentViewProps,
 } from './oauth-consent.types';
 
-function getClientLogo({ oauthApplicationLogoUrl, knownClient }: OAuthConsentViewProps) {
+export type ConsentLogosProps = Pick<
+  OAuthConsentViewProps,
+  | 'oauthApplicationName'
+  | 'oauthApplicationLogoUrl'
+  | 'knownClient'
+  | 'applicationName'
+  | 'applicationLogomarkUrl'
+  | 'applicationLogoUrl'
+>;
+
+function getClientLogo({ oauthApplicationLogoUrl, knownClient }: ConsentLogosProps) {
   if (oauthApplicationLogoUrl) {
     return { src: oauthApplicationLogoUrl };
   }
   return knownClient ? { render: knownOAuthClientLogo(knownClient) } : undefined;
 }
 
-function getApplicationLogo({ applicationLogomarkUrl, applicationLogoUrl }: OAuthConsentViewProps) {
+function getApplicationLogo({ applicationLogomarkUrl, applicationLogoUrl }: ConsentLogosProps) {
   if (applicationLogomarkUrl) {
     return { src: applicationLogomarkUrl, contain: false };
   }
   return applicationLogoUrl ? { src: applicationLogoUrl, contain: true } : undefined;
 }
 
-function ConsentLogos(props: OAuthConsentViewProps) {
+export function ConsentLogos(props: ConsentLogosProps) {
   const applicationLogo = getApplicationLogo(props);
   const clientLogo = getClientLogo(props);
   return (
@@ -309,18 +319,13 @@ interface OrganizationFieldProps {
 function OrganizationField({ messages: m, organizations, selection, disabled }: OrganizationFieldProps) {
   if (!selection.multiple) {
     return (
-      <Field.Root disabled={disabled}>
-        <Field.Label>{m.organizationLabel}</Field.Label>
-        <Select.Root
-          items={organizations}
-          value={selection.organizationId}
-          alignItemWithTrigger={false}
-          onValueChange={selection.onOrganizationIdChange}
-        >
-          <Select.Trigger />
-          <OrganizationPopup organizations={organizations} />
-        </Select.Root>
-      </Field.Root>
+      <OrganizationSelect
+        label={m.organizationLabel}
+        organizations={organizations}
+        organizationId={selection.organizationId}
+        onOrganizationIdChange={selection.onOrganizationIdChange}
+        disabled={disabled}
+      />
     );
   }
   if (selection.access === undefined) {
@@ -346,6 +351,35 @@ function OrganizationField({ messages: m, organizations, selection, disabled }: 
       onOrganizationIdsChange={selection.onOrganizationIdsChange}
       disabled={disabled}
     />
+  );
+}
+
+export function OrganizationSelect({
+  label,
+  organizations,
+  organizationId,
+  onOrganizationIdChange,
+  disabled,
+}: {
+  label: string;
+  organizations: OAuthConsentOrganization[];
+  organizationId: string | null;
+  onOrganizationIdChange: (organizationId: string) => void;
+  disabled: boolean;
+}) {
+  return (
+    <Field.Root disabled={disabled}>
+      <Field.Label>{label}</Field.Label>
+      <Select.Root
+        items={organizations}
+        value={organizationId}
+        alignItemWithTrigger={false}
+        onValueChange={onOrganizationIdChange}
+      >
+        <Select.Trigger />
+        <OrganizationPopup organizations={organizations} />
+      </Select.Root>
+    </Field.Root>
   );
 }
 

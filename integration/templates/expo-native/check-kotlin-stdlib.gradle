@@ -1,0 +1,71 @@
+import org.gradle.api.artifacts.component.ModuleComponentIdentifier
+
+def stdlibVersionIn = { configuration ->
+  configuration.incoming.resolutionResult.allComponents
+    .collect { it.id }
+    .find { it instanceof ModuleComponentIdentifier && it.group == 'org.jetbrains.kotlin' && it.module == 'kotlin-stdlib' }
+    ?.version
+}
+
+def compareVersions = { String a, String b ->
+  def parts = { String v -> v.split(/[.\-]/).collect { it.isInteger() ? it.toInteger() : 0 } }
+  def left = parts(a)
+  def right = parts(b)
+  for (int i = 0; i < Math.max(left.size(), right.size()); i++) {
+    def diff = (i < left.size() ? left[i] : 0) <=> (i < right.size() ? right[i] : 0)
+    if (diff != 0) {
+      return diff
+    }
+  }
+  0
+}
+
+gradle.allprojects { project ->
+  if (project.path != ':app') {
+    return
+  }
+  project.tasks.register('checkKotlinStdlib') {
+    group = 'verification'
+    description = 'Fails when the app resolves an older kotlin-stdlib than the Clerk Android SDK requires.'
+    doLast {
+      def runtime = project.configurations.getByName('releaseRuntimeClasspath')
+      def selected = stdlibVersionIn(runtime)
+      if (selected == null) {
+        throw new GradleException('Could not find kotlin-stdlib in :app:releaseRuntimeClasspath.')
+      }
+
+      def clerkModules = runtime.incoming.resolutionResult.allComponents
+        .collect { it.id }
+        .findAll { it instanceof ModuleComponentIdentifier && it.group == 'com.clerk' }
+      if (clerkModules.isEmpty()) {
+        throw new GradleException('Could not find any com.clerk modules in :app:releaseRuntimeClasspath.')
+      }
+
+      def required = null
+      clerkModules.each { id ->
+        def isolated = project.configurations.detachedConfiguration(
+          project.dependencies.create("${id.group}:${id.module}:${id.version}")
+        )
+        isolated.attributes { attrs ->
+          runtime.attributes.keySet().each { key -> attrs.attribute(key, runtime.attributes.getAttribute(key)) }
+        }
+        def needed = stdlibVersionIn(isolated)
+        if (needed == null) {
+          throw new GradleException("Could not find the kotlin-stdlib version that ${id.displayName} requires.")
+        }
+        project.logger.lifecycle("${id.displayName} requires kotlin-stdlib ${needed}")
+        if (required == null || compareVersions(needed, required) > 0) {
+          required = needed
+        }
+      }
+
+      project.logger.lifecycle("The app resolves kotlin-stdlib ${selected}")
+      if (compareVersions(selected, required) < 0) {
+        throw new GradleException(
+          "The app resolves kotlin-stdlib ${selected}, but the Clerk Android SDK requires ${required} or newer. " +
+            'Something is excluding or downgrading kotlin-stdlib, which makes the app crash with NoClassDefFoundError at runtime.'
+        )
+      }
+    }
+  }
+}

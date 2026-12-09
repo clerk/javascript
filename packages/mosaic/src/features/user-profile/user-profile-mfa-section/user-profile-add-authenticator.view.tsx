@@ -62,7 +62,7 @@ export function UserProfileAddAuthenticatorView({
           invalid={Boolean(errorMessage)}
           xstyle={styles.field}
         >
-          <Field.Label>{m.codeLabel}</Field.Label>
+          <Field.Label visuallyHidden>{m.codeLabel}</Field.Label>
           <Otp
             ref={inputRef}
             name='code'
