@@ -1,4 +1,5 @@
 import { DEBOUNCE_MS } from '@clerk/shared/internal/clerk-js/constants';
+import { useState } from 'react';
 
 import type { FieldFeedback } from '../../components/form';
 import { useForm } from '../../components/form';
@@ -98,6 +99,8 @@ export function useTaskResetPasswordController(model: TaskResetPasswordReadyMode
   const m = useMessages('taskResetPassword');
   const genericError = useMessages('errors').generic;
   const signOut = usePendingAction<'signOut'>();
+  const [succeeded, setSucceeded] = useState(false);
+  const [verified, setVerified] = useState(false);
   const form = useForm({
     initialValues,
     fields: {
@@ -116,7 +119,15 @@ export function useTaskResetPasswordController(model: TaskResetPasswordReadyMode
         newPassword: values.newPassword,
         signOutOfOtherSessions: values.signOutOfOtherSessions,
       }),
+    onSuccess: () => setSucceeded(true),
   });
+  const isPending = form.isSubmitting || succeeded;
+  if (form.isSubmitting && model.reverification.status === 'retrying' && !verified) {
+    setVerified(true);
+  }
+  if (!isPending && verified) {
+    setVerified(false);
+  }
 
   const password = form.values.newPassword;
   const strength = useDebouncedAsync(password, value => model.validatePassword(value), {
@@ -128,16 +139,18 @@ export function useTaskResetPasswordController(model: TaskResetPasswordReadyMode
     : strength.data;
 
   return {
-    step: form.isSubmitting && model.reverification.visible ? 'verify' : 'reset',
+    step: isPending && (model.reverification.visible || verified) ? 'verify' : 'reset',
     renderBranding: model.renderBranding,
     applicationLogo: model.applicationLogo,
     identifier: model.identifier,
     form,
+    isPending,
+    onSubmit: succeeded ? event => event.preventDefault() : form.handleSubmit,
     passwordFeedback,
     reverification: model.reverification,
     signOut: {
       onSignOut: () => void signOut.run('signOut', model.onSignOut),
-      isDisabled: form.isSubmitting || signOut.isPending,
+      isDisabled: isPending || signOut.isPending,
       errorMessage: signOut.error,
     },
   };

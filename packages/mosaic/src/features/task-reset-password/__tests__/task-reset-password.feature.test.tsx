@@ -230,6 +230,47 @@ describe('TaskResetPassword', () => {
       await waitFor(() => expect(navigate).toHaveBeenCalledWith('/dashboard'));
       expect(fapi.passwordUpdates).toHaveLength(1);
     });
+
+    it('stays on the busy verify step from a successful verification until the navigation ends', async () => {
+      const { navigate } = await renderTask({
+        environment: fapiEnvironment({ auth_config: { reverification: true } }),
+        verification: { secrets: { password: 'hunter2' }, firstFactors: [{ strategy: 'password' }] },
+      });
+      demandReverificationOnce('/v1/me/change_password');
+      navigate.mockImplementationOnce(() => new Promise<void>(() => {}));
+      const user = await fillPasswords();
+
+      await user.click(screen.getByRole('button', { name: 'Reset password' }));
+      const verify = await screen.findByPlaceholderText('Enter your password');
+      const retry = holdRequests('post', '/v1/me/change_password');
+      await user.type(verify, 'hunter2{Enter}');
+
+      await waitFor(() => expect(retry.requests).toHaveLength(1));
+      expect(screen.queryByRole('heading', { name: 'Reset your password' })).toBeNull();
+      expect(screen.getByRole('button', { name: 'Continue' })).toHaveAttribute('aria-busy', 'true');
+
+      retry.release();
+      await waitFor(() => expect(navigate).toHaveBeenCalledWith('/dashboard'));
+      expect(screen.queryByRole('heading', { name: 'Reset your password' })).toBeNull();
+      expect(screen.getByRole('button', { name: 'Continue' })).toHaveAttribute('aria-busy', 'true');
+    });
+
+    it('keeps the reset button busy after the reset succeeds while the navigation finishes', async () => {
+      const { navigate } = await renderTask();
+      const navigation = deferred<void>();
+      navigate.mockImplementationOnce(() => navigation.promise);
+      const user = await fillPasswords();
+
+      await user.click(screen.getByRole('button', { name: 'Reset password' }));
+      await waitFor(() => expect(navigate).toHaveBeenCalledWith('/dashboard'));
+      navigation.resolve();
+      await navigation.promise;
+
+      await waitFor(() =>
+        expect(screen.getByRole('button', { name: 'Reset password' })).toHaveAttribute('aria-busy', 'true'),
+      );
+      expect(screen.getByLabelText('New password')).toHaveAttribute('aria-disabled', 'true');
+    });
   });
 
   describe('when the reset fails', () => {
@@ -241,6 +282,28 @@ describe('TaskResetPassword', () => {
       await user.click(screen.getByRole('button', { name: 'Reset password' }));
       await waitFor(() => expect(update.requests).toHaveLength(1));
       update.fail('unexpected_failure', 'Your password could not be reset right now.');
+
+      await waitFor(() =>
+        expect(screen.getByRole('alert')).toHaveTextContent('Your password could not be reset right now.'),
+      );
+      expect(screen.getByLabelText('New password')).toHaveValue('new-password-123');
+      expect(navigate).not.toHaveBeenCalled();
+    });
+
+    it('returns to the form with the error when the password is rejected after a successful verification', async () => {
+      const { navigate } = await renderTask({
+        environment: fapiEnvironment({ auth_config: { reverification: true } }),
+        verification: { secrets: { password: 'hunter2' }, firstFactors: [{ strategy: 'password' }] },
+      });
+      demandReverificationOnce('/v1/me/change_password');
+      const user = await fillPasswords();
+
+      await user.click(screen.getByRole('button', { name: 'Reset password' }));
+      const verify = await screen.findByPlaceholderText('Enter your password');
+      const retry = holdRequests('post', '/v1/me/change_password');
+      await user.type(verify, 'hunter2{Enter}');
+      await waitFor(() => expect(retry.requests).toHaveLength(1));
+      retry.fail('unexpected_failure', 'Your password could not be reset right now.');
 
       await waitFor(() =>
         expect(screen.getByRole('alert')).toHaveTextContent('Your password could not be reset right now.'),

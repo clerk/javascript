@@ -30,6 +30,8 @@ export interface TaskResetPasswordViewProps {
   applicationLogo?: ApplicationLogoProps;
   identifier?: string;
   form: UseFormResult<TaskResetPasswordValues>;
+  isPending: boolean;
+  onSubmit: UseFormResult<TaskResetPasswordValues>['handleSubmit'];
   passwordFeedback?: FieldFeedback;
   reverification: ReverificationController;
   signOut: TaskResetPasswordSignOutProps;
@@ -66,7 +68,7 @@ export function TaskResetPasswordView(props: TaskResetPasswordViewProps) {
   );
 }
 
-function ResetStep({ form, identifier, passwordFeedback }: TaskResetPasswordViewProps) {
+function ResetStep({ form, isPending, onSubmit, identifier, passwordFeedback }: TaskResetPasswordViewProps) {
   const m = useMessages('taskResetPassword');
 
   return (
@@ -85,7 +87,7 @@ function ResetStep({ form, identifier, passwordFeedback }: TaskResetPasswordView
         render={
           <Form
             id={form.id}
-            onSubmit={form.handleSubmit}
+            onSubmit={onSubmit}
           />
         }
       >
@@ -100,6 +102,7 @@ function ResetStep({ form, identifier, passwordFeedback }: TaskResetPasswordView
           form={form}
           name='newPassword'
           label={m.newPasswordLabel}
+          isPending={isPending}
           advisoryFeedback={passwordFeedback}
           autoFocus
         />
@@ -107,10 +110,11 @@ function ResetStep({ form, identifier, passwordFeedback }: TaskResetPasswordView
           form={form}
           name='confirmPassword'
           label={m.confirmPasswordLabel}
+          isPending={isPending}
         />
         <Field.Root
           orientation='horizontal'
-          disabled={form.isSubmitting}
+          disabled={isPending}
         >
           <Checkbox
             checked={form.values.signOutOfOtherSessions}
@@ -124,7 +128,7 @@ function ResetStep({ form, identifier, passwordFeedback }: TaskResetPasswordView
       <Card.Actions>
         <SubmitButton
           form={form.id}
-          isPending={form.isSubmitting}
+          isPending={isPending}
           disabled={!form.canSubmit}
           focusableWhenDisabled
           pendingLabel={m.pending}
@@ -140,12 +144,14 @@ function PasswordField({
   form,
   name,
   label,
+  isPending,
   advisoryFeedback,
   autoFocus = false,
 }: {
   form: UseFormResult<TaskResetPasswordValues>;
   name: 'newPassword' | 'confirmPassword';
   label: string;
+  isPending: boolean;
   advisoryFeedback?: FieldFeedback;
   autoFocus?: boolean;
 }) {
@@ -160,7 +166,7 @@ function PasswordField({
 
   return (
     <Field.Root
-      disabled={form.isSubmitting}
+      disabled={isPending}
       focusableWhenDisabled
       invalid={feedbackType === 'error'}
       required
