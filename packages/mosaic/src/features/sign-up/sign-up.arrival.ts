@@ -32,7 +32,7 @@ interface SignUpTicketFacts {
   routeFacts: SignUpRouteFacts;
 }
 
-/** Everything the arrival rule reads, as it is when sign-up mounts. */
+/** Everything the arrival rule reads, as it is when sign-up arrives. */
 export interface SignUpArrivalFacts extends SignUpTicketFacts {
   session: AuthSessionPhase<SignUpTaskKey>;
   isSingleSession: boolean;
@@ -59,8 +59,9 @@ export type SignUpArrivalIntent =
   | { intent: 'activate'; activation: SignUpArrivalActivation }
   | { intent: 'linkStatus'; status: SignUpEmailLinkStatusResult['status'] };
 
-/** Why this mount of sign-up exists. Decided once, from what the first render reads. */
+/** Why sign-up is on `route`. Decided when it mounts, and again when it enters a return route after that. */
 export type SignUpArrival = SignUpArrivalIntent & {
+  route: SignUpRoute;
   sessionOnArrival: AuthSessionPhase['type'];
   /** The page was opened to see the result of something started elsewhere, an email link. */
   arrivedForResult: boolean;
@@ -138,5 +139,5 @@ export function signUpArrival(facts: SignUpArrivalFacts): SignUpArrival {
     isTaskLoaded: facts.isTaskLoaded,
     isSignedOutOnly: isSignedOutOnlyRoute(facts.route),
   });
-  return { ...arrivalIntent(facts, override), sessionOnArrival, arrivedForResult };
+  return { ...arrivalIntent(facts, override), route: facts.route, sessionOnArrival, arrivedForResult };
 }

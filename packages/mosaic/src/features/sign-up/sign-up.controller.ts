@@ -77,6 +77,7 @@ type ActivityEvent =
   | FinalizeStart
   | ChooseConnection
   | ShowLinkStatus
+  | { type: 'ARRIVE' }
   | { type: 'COMPLETE_RETURN' }
   | { type: 'START_ENTERPRISE_SSO' }
   | { type: 'CANCEL_CONNECTIONS' }
@@ -132,7 +133,27 @@ const showLinkStatus = {
   },
 };
 
+const FIRST_STATE = {
+  visit: 'idle',
+  leave: 'leaving',
+  ticket: 'redeemingTicket',
+  return: 'completingReturn',
+  returnError: 'reportingReturnError',
+  enterpriseConnections: 'listingConnections',
+  enterpriseSso: 'startingEnterpriseSso',
+  activate: 'activatingOnArrival',
+  linkStatus: 'showingLinkStatus',
+} as const satisfies Record<SignUpArrival['intent'], string>;
+
+const arrive = {
+  ARRIVE: Object.entries(FIRST_STATE).map(([intent, target]) => ({
+    target,
+    guard: (context: ActivityContext) => context.arrivalIntent === intent,
+  })),
+};
+
 const whileIdle = {
+  ...arrive,
   ...startFinalizing,
   ...startCompletingReturn,
   ...startEnterpriseSso,
@@ -180,18 +201,6 @@ const activate = activity.fromPromise(context => context.activation?.activate() 
     },
   ],
 });
-
-const FIRST_STATE = {
-  visit: 'idle',
-  leave: 'leaving',
-  ticket: 'redeemingTicket',
-  return: 'completingReturn',
-  returnError: 'reportingReturnError',
-  enterpriseConnections: 'listingConnections',
-  enterpriseSso: 'startingEnterpriseSso',
-  activate: 'activatingOnArrival',
-  linkStatus: 'showingLinkStatus',
-} as const satisfies Record<SignUpArrival['intent'], string>;
 
 const activityMachine = activity.createMachine({
   id: 'signUpActivity',
@@ -371,6 +380,23 @@ function arrivalRoute(route: SignUpRoute, arrival: SignUpArrival): SignUpRoute |
   return isReturnRoute(route) && 'landsOn' in arrival ? arrival.landsOn : undefined;
 }
 
+function arrivalContext(
+  arrival: SignUpArrival,
+  model: SignUpReadyModel,
+): Pick<ActivityContext, 'arrivalIntent' | 'activationOnArrival'> {
+  return {
+    arrivalIntent: arrival.intent,
+    activationOnArrival:
+      arrival.intent === 'activate'
+        ? {
+            frozenModel: model,
+            // An arrival has no screen of its own to freeze, so the loading screen stays up.
+            activation: { ...activationFor(arrival.activation, model), frozenScreen: 'loading' },
+          }
+        : undefined,
+  };
+}
+
 function activationFor(result: ActivatedResult, { attempt }: SignUpReadyModel): Activation {
   switch (result.type) {
     case 'complete':
@@ -398,6 +424,14 @@ function useShownOn<Value>(route: SignUpRoute, value: Value | undefined): Value 
     setShown({ route, source: value, value: undefined });
   }
   return shown.route === route ? shown.value : undefined;
+}
+
+function useArrival(route: SignUpRoute, decide: () => SignUpArrival): SignUpArrival {
+  const [arrival, setArrival] = useState(decide);
+  if (isReturnRoute(route) && arrival.route !== route) {
+    setArrival(decide());
+  }
+  return arrival;
 }
 
 type SignUpControllerResult =
@@ -448,26 +482,18 @@ export function useSignUpController(
     hasTicket: Boolean(model.attempt.ticket),
     routeFacts: routeFacts(model),
   });
-  const [arrival] = useState(() =>
+  const decideArrival = () =>
     signUpArrival({
       ...ticketFacts(liveModel),
       ...sessionFacts,
       hasReturnError: liveModel.attempt.hasReturnError,
       emailLinkResult: liveModel.attempt.emailLinkResult,
-    }),
-  );
+    });
+  const arrival = useArrival(route, decideArrival);
   const [activitySnapshot, sendActivity] = useMachine(activityMachine, {
     context: {
-      arrivalIntent: arrival.intent,
+      ...arrivalContext(arrival, liveModel),
       leave: liveModel.navigation.goToAfterSignUp,
-      activationOnArrival:
-        arrival.intent === 'activate'
-          ? {
-              frozenModel: liveModel,
-              // An arrival has no screen of its own to freeze, so the loading screen stays up.
-              activation: { ...activationFor(arrival.activation, liveModel), frozenScreen: 'loading' },
-            }
-          : undefined,
       redeemTicket: async () => {
         const { result, emailAddress } = await attempt.redeemTicket().catch((error: unknown) => {
           flushSync(attempt.forgetTicket);
@@ -548,6 +574,14 @@ export function useSignUpController(
   }, [isHidden]);
 
   useRouteGuard({ route, go }, correctedRoute);
+  const heardArrival = useRef(arrival);
+  useEffect(() => {
+    // eslint-disable-next-line react-you-might-not-need-an-effect/no-event-handler -- Virtual routing applies a return's link after the mount, outside any handler here.
+    if (heardArrival.current !== arrival) {
+      heardArrival.current = arrival;
+      sendActivity({ type: 'ARRIVE' });
+    }
+  });
   const solanaWallets = useSolanaWallets({ enabled: correctedRoute === 'wallets' });
 
   const advance = (result: SignUpCreateResult, origin?: 'provider') => {

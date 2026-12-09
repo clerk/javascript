@@ -1,6 +1,6 @@
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import type { ReactElement } from 'react';
+import { type ReactElement, StrictMode } from 'react';
 import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 
 import { tick } from '../../../__tests__/async';
@@ -693,6 +693,43 @@ describe('coming back with an account that already has a user', () => {
     transfer.release();
     await waitFor(() => expect(navigate).toHaveBeenCalledWith(expect.stringContaining('/home')));
   });
+
+  it.each([
+    { mounted: 'on its own', ui: <SignUp /> },
+    {
+      mounted: 'in StrictMode',
+      ui: (
+        <StrictMode>
+          <SignUp />
+        </StrictMode>
+      ),
+    },
+  ])(
+    'transfers the account once and signs in when a virtual sign-up mounts $mounted after Clerk has loaded',
+    async ({ ui }) => {
+      const { fapi, first } = await startWithGoogle(
+        { signUp: { oauth: { oauth_google: { existingUser: { emailAddress: EMAIL } } } } },
+        undefined,
+        /Google/,
+        <SignUp />,
+      );
+      const { navigate, rerender } = await returnFromGoogle(
+        fapi,
+        first,
+        { signInFallbackRedirectUrl: '/home' },
+        <div />,
+      );
+      const transfer = holdRequests('post', '/v1/client/sign_ins');
+
+      rerender(ui);
+
+      await waitFor(() => expect(transfer.requests).toHaveLength(1));
+      transfer.release();
+      await waitFor(() => expect(navigate).toHaveBeenCalledWith(expect.stringContaining('/home')));
+      expect(transfer.requests).toHaveLength(1);
+      expect(fapi.client.sessions).toHaveLength(1);
+    },
+  );
 
   it('signs in once when sign-up remounts while the transfer is still running', async () => {
     const { fapi, first } = await startWithGoogle({
