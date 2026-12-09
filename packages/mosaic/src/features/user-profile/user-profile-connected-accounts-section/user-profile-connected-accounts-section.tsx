@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react';
 
 import type { UserProfileOptions } from '../user-profile.provider';
-import { UserProfileProvider } from '../user-profile.provider';
 import { useUserProfileConnectedAccountsController } from './user-profile-connected-accounts-section.controller';
 import type { UserProfileConnectedAccountsModel } from './user-profile-connected-accounts-section.model';
 import { useUserProfileConnectedAccountsModel } from './user-profile-connected-accounts-section.model';
@@ -33,21 +32,9 @@ export interface UserProfileConnectedAccountsSectionProps extends Pick<UserProfi
  */
 export function UserProfileConnectedAccountsSection({
   additionalOAuthScopes,
-  ...props
+  fallback,
 }: UserProfileConnectedAccountsSectionProps) {
-  // Inside `<UserProfile />` the option comes from its provider; a prop given here wins.
-  if (additionalOAuthScopes === undefined) {
-    return <ConnectedAccountsSection {...props} />;
-  }
-  return (
-    <UserProfileProvider additionalOAuthScopes={additionalOAuthScopes}>
-      <ConnectedAccountsSection {...props} />
-    </UserProfileProvider>
-  );
-}
-
-function ConnectedAccountsSection({ fallback }: Pick<UserProfileConnectedAccountsSectionProps, 'fallback'>) {
-  const model = useUserProfileConnectedAccountsModel();
+  const model = useUserProfileConnectedAccountsModel({ additionalOAuthScopes });
   if (model.status === 'loading') {
     return fallback ?? null;
   }
