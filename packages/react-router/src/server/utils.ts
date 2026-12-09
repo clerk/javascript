@@ -1,7 +1,6 @@
 import type { RequestState } from '@clerk/backend/internal';
 import { constants, debugRequestState } from '@clerk/backend/internal';
-import { parse as parseCookie } from 'cookie';
-import type { UNSAFE_DataWithResponseInit } from 'react-router';
+import type { RouterContext, UNSAFE_DataWithResponseInit } from 'react-router';
 
 import { getPublicEnvVariables } from '../utils/env';
 import { canUseKeyless } from '../utils/feature-flags';
@@ -9,8 +8,8 @@ import type { AdditionalStateOptions } from './types';
 
 // AppLoadContext was removed from React Router v8. Keep a structural type for the context shape we use.
 type ReactRouterContext = Record<string, any> & {
-  get?: <T>(context: unknown) => T | undefined;
-  set?: <T>(context: unknown, value: T) => void;
+  get?: <T>(context: RouterContext<T>) => T;
+  set?: <T>(context: RouterContext<T>, value: T) => void;
 };
 
 export function isResponse(value: any): value is Response {
@@ -36,16 +35,6 @@ export function isDataWithResponseInit(value: any): value is UNSAFE_DataWithResp
 
 export function isRedirect(res: Response): boolean {
   return res.status >= 300 && res.status < 400;
-}
-
-export const parseCookies = (req: Request) => {
-  return parseCookie(req.headers.get('cookie') || '');
-};
-
-export function assertValidHandlerResult(val: any, error?: string): asserts val is Record<string, unknown> | null {
-  if ((val !== null && typeof val !== 'object') || Array.isArray(val)) {
-    throw new Error(error || '');
-  }
 }
 
 /**
@@ -108,22 +97,14 @@ export const injectRequestStateIntoResponse = async (
   requestState: RequestState,
   context: ReactRouterContext,
   additionalStateOptions: AdditionalStateOptions = {},
-  includeClerkHeaders = false,
 ) => {
   const clone = new Response(response.body, response);
   const data = await clone.json();
 
-  const { clerkState, headers } = getResponseClerkState(requestState, context, additionalStateOptions);
+  const { clerkState } = getResponseClerkState(requestState, context, additionalStateOptions);
 
   // set the correct content-type header in case the user returned a `Response` directly
   clone.headers.set(constants.Headers.ContentType, constants.ContentTypes.Json);
-
-  // Only add Clerk headers if requested
-  if (includeClerkHeaders) {
-    headers.forEach((value, key) => {
-      clone.headers.append(key, value);
-    });
-  }
 
   return Response.json({ ...(data || {}), ...clerkState }, clone);
 };
