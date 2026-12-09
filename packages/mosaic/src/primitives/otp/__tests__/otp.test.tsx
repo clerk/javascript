@@ -28,7 +28,7 @@ function Slots() {
     <Otp.Slot
       key={slot.index}
       index={slot.index}
-      className='slot'
+      data-testid='slot'
     />
   ));
 }
@@ -42,7 +42,7 @@ function input(): HTMLInputElement {
 }
 
 function slots(): HTMLElement[] {
-  return Array.from(document.querySelectorAll<HTMLElement>('.slot'));
+  return screen.queryAllByTestId('slot');
 }
 
 describe('Otp', () => {
@@ -88,7 +88,7 @@ describe('Otp', () => {
       />,
     );
     expect(slots()[0]).toHaveTextContent('•');
-    expect(document.querySelector('input')).toHaveAttribute('type', 'password');
+    expect(screen.getByLabelText('Verification code')).toHaveAttribute('type', 'password');
   });
 
   it('submits the code under its name', () => {

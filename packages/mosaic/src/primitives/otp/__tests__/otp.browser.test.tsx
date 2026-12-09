@@ -30,7 +30,7 @@ function Slots() {
     <Otp.Slot
       key={slot.index}
       index={slot.index}
-      className='slot'
+      data-testid='slot'
       style={{ width: 40, height: 40, display: 'grid', placeItems: 'center' }}
     />
   ));
@@ -45,7 +45,7 @@ function input(): HTMLInputElement {
 }
 
 function slots(): HTMLElement[] {
-  return Array.from(document.querySelectorAll<HTMLElement>('.slot'));
+  return screen.queryAllByTestId('slot');
 }
 
 function shown(): string {
@@ -316,7 +316,7 @@ describe('Otp', () => {
       expect(slots()[1]).not.toHaveAttribute('data-fake-caret');
 
       act(() => input().blur());
-      await expect.poll(() => document.querySelectorAll('.slot[data-active]').length).toBe(0);
+      await expect.poll(() => slots().filter(slot => slot.hasAttribute('data-active')).length).toBe(0);
     });
 
     it('marks the root empty, then complete when full', async () => {

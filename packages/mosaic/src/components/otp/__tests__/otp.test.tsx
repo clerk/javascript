@@ -13,11 +13,7 @@ const atoms = stylex.create({
 });
 
 function root(): HTMLElement {
-  const element = document.querySelector('.cl-otp');
-  if (!(element instanceof HTMLElement)) {
-    throw new Error('root not rendered');
-  }
-  return element;
+  return screen.getByTestId('otp');
 }
 
 function slots(): HTMLElement[] {
@@ -36,6 +32,7 @@ describe('Mosaic Otp', () => {
   it('renders one named code field over a hidden slot per character', () => {
     render(
       <Otp
+        data-testid='otp'
         maxLength={6}
         aria-label='Verification code'
       />,
@@ -59,6 +56,7 @@ describe('Mosaic Otp', () => {
   it('marks the field invalid when aria-invalid is passed directly', () => {
     render(
       <Otp
+        data-testid='otp'
         aria-invalid
         maxLength={3}
         aria-label='Code'
@@ -72,6 +70,7 @@ describe('Mosaic Otp', () => {
   it('marks the field and every slot invalid when the status is error', () => {
     render(
       <Otp
+        data-testid='otp'
         maxLength={3}
         status='error'
         aria-label='Code'
@@ -87,6 +86,7 @@ describe('Mosaic Otp', () => {
   it('reflects the success status without marking the field invalid', () => {
     render(
       <Otp
+        data-testid='otp'
         maxLength={3}
         status='success'
         aria-label='Code'
@@ -102,6 +102,7 @@ describe('Mosaic Otp', () => {
   it('reflects and forwards the disabled state', () => {
     render(
       <Otp
+        data-testid='otp'
         maxLength={3}
         disabled
         aria-label='Code'
@@ -121,6 +122,7 @@ describe('Mosaic Otp', () => {
         invalid
       >
         <Otp
+          data-testid='otp'
           maxLength={3}
           aria-label='Code'
         />
@@ -185,7 +187,7 @@ describe('Mosaic Otp', () => {
       </Field.Root>,
     );
 
-    expect(document.querySelector('input[name="code"]')).toBeNull();
+    expect(input()).not.toHaveAttribute('name');
   });
 
   it('submits the code under the given name', () => {
@@ -197,7 +199,8 @@ describe('Mosaic Otp', () => {
         aria-label='Code'
       />,
     );
-    expect(document.querySelector('input[name="code"]')).toHaveValue('123');
+    expect(input()).toHaveAttribute('name', 'code');
+    expect(input()).toHaveValue('123');
   });
 
   it('forwards its ref to the code field', () => {
@@ -217,6 +220,7 @@ describe('Mosaic Otp', () => {
   it('merges xstyle atoms after the root atoms', () => {
     render(
       <Otp
+        data-testid='otp'
         xstyle={atoms.spaced}
         aria-label='Verification code'
       />,
@@ -229,6 +233,7 @@ describe('Mosaic Otp', () => {
     it('puts a dash between groups that screen readers skip', () => {
       render(
         <Otp
+          data-testid='otp'
           maxLength={8}
           groupSize={4}
           aria-label='Device code'
@@ -244,6 +249,7 @@ describe('Mosaic Otp', () => {
     it('ends with a shorter group when the length does not divide evenly', () => {
       render(
         <Otp
+          data-testid='otp'
           maxLength={7}
           groupSize={3}
           aria-label='Code'
@@ -257,6 +263,7 @@ describe('Mosaic Otp', () => {
   it('marks the root as rejected when it enters the error state, and not when it mounts in error', () => {
     const { rerender } = render(
       <Otp
+        data-testid='otp'
         maxLength={3}
         status='error'
         aria-label='Code'
@@ -266,6 +273,7 @@ describe('Mosaic Otp', () => {
 
     rerender(
       <Otp
+        data-testid='otp'
         maxLength={3}
         status='neutral'
         aria-label='Code'
@@ -273,6 +281,7 @@ describe('Mosaic Otp', () => {
     );
     rerender(
       <Otp
+        data-testid='otp'
         maxLength={3}
         status='error'
         aria-label='Code'
@@ -282,6 +291,7 @@ describe('Mosaic Otp', () => {
 
     rerender(
       <Otp
+        data-testid='otp'
         maxLength={3}
         status='neutral'
         aria-label='Code'
@@ -298,6 +308,7 @@ describe('Mosaic Otp', () => {
         focusableWhenDisabled
       >
         <Otp
+          data-testid='otp'
           maxLength={3}
           aria-label='Code'
         />
@@ -320,6 +331,7 @@ describe('Mosaic Otp', () => {
     render(
       <DirectionProvider direction='rtl'>
         <Otp
+          data-testid='otp'
           maxLength={4}
           aria-label='Code'
         />
