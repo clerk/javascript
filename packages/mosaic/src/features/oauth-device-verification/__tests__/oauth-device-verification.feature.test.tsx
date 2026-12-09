@@ -283,7 +283,7 @@ describe('OAuthDeviceVerification', () => {
       expect(screen.getByText('Confirm this request for +15555550100')).toBeVisible();
     });
 
-    it('shows the OAuth application logo beside the application logo, under the card logo', async () => {
+    it('shows the OAuth application logo beside the application logo, and no other logo', async () => {
       arriveWithCode();
       await renderDeviceVerification(
         signedIn(
@@ -294,10 +294,8 @@ describe('OAuthDeviceVerification', () => {
 
       await confirmation();
       expect(await screen.findByRole('img', { name: 'TV App' })).toHaveAttribute('src', `${PIXEL}#tv`);
-      await waitFor(() => expect(screen.getAllByRole('img', { name: 'Acme' })).toHaveLength(2));
-      for (const logo of screen.getAllByRole('img', { name: 'Acme' })) {
-        expect(logo).toHaveAttribute('src', `${PIXEL}#app`);
-      }
+      await waitFor(() => expect(screen.getAllByRole('img', { name: 'Acme' })).toHaveLength(1));
+      expect(screen.getByRole('img', { name: 'Acme' })).toHaveAttribute('src', `${PIXEL}#app`);
     });
 
     it('shows the OAuth application initials when it has no logo', async () => {

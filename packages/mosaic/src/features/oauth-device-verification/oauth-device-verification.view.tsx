@@ -42,7 +42,7 @@ export function OAuthDeviceVerificationView(props: OAuthDeviceVerificationViewPr
       align='center'
       renderBranding={props.renderBranding}
     >
-      {props.applicationLogo ? <ApplicationLogo {...props.applicationLogo} /> : null}
+      {props.applicationLogo && props.step !== 'confirmation' ? <ApplicationLogo {...props.applicationLogo} /> : null}
       <Flow.Root
         value={props.step}
         direction={props.step === 'entry' ? -1 : 1}
@@ -100,7 +100,7 @@ function EntryStep({ messages, entry }: OAuthDeviceVerificationViewProps) {
           disabled={entry.isPending}
           focusableWhenDisabled
         >
-          <Field.Label>{m.codeLabel}</Field.Label>
+          <Field.Label visuallyHidden>{m.codeLabel}</Field.Label>
           <Otp
             ref={focusRef}
             maxLength={USER_CODE_LENGTH}
