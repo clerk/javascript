@@ -354,7 +354,25 @@ describe('TaskResetPassword', () => {
       expect(screen.queryByRole('heading', { name: 'Reset your password' })).toBeNull();
     });
     it('continues on a retry without changing the password again when only the session could not continue', async () => {
-      const { fapi, navigate } = await renderTask();
+      const { fapi, navigate, clerk } = await renderTask();
+      const diag = () =>
+        JSON.stringify({
+          status: clerk.status,
+          session: clerk.session?.id ?? null,
+          sessionStatus: clerk.session?.status ?? null,
+          task: clerk.session?.currentTask?.key ?? null,
+          user: clerk.user?.id ?? null,
+          env: Boolean(clerk.__internal_environment),
+          clientSessions: clerk.client?.sessions.map(s => `${s.id}:${s.status}:${s.currentTask?.key ?? ''}`) ?? null,
+          navigates: navigate.mock.calls,
+          focused: document.hasFocus(),
+          visibility: document.visibilityState,
+        });
+      console.log('DIAG after render', diag());
+      await screen.findByLabelText('New password').catch(error => {
+        console.log('DIAG card missing', diag(), document.body.innerHTML.length);
+        throw error;
+      });
       worker.use(
         http.post(
           fapiUrl('/v1/client/sessions/:id/touch'),
