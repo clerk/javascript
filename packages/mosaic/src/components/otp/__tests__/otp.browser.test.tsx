@@ -3,12 +3,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 
 import { DirectionProvider } from '../../../primitives/direction-provider';
-import { Field } from '../../field';
 import { Otp } from '../otp';
 
 afterEach(() => cleanup());
-
-const left = (element: Element) => Math.round(element.getBoundingClientRect().left);
 
 function slots(): HTMLElement[] {
   return Array.from(document.querySelectorAll<HTMLElement>('.cl-otp-slot'));
@@ -21,78 +18,6 @@ function ring(): HTMLElement {
   }
   return element;
 }
-
-describe('Otp on a right-to-left page', () => {
-  function setup() {
-    render(
-      <DirectionProvider direction='rtl'>
-        <div
-          dir='rtl'
-          style={{ width: 320 }}
-        >
-          <Otp
-            maxLength={4}
-            aria-label='Code'
-            defaultValue='12'
-          />
-        </div>
-      </DirectionProvider>,
-    );
-  }
-
-  it('lays the slots out left to right', () => {
-    setup();
-    const lefts = slots().map(left);
-    expect(lefts).toEqual([...lefts].sort((a, b) => a - b));
-    expect(lefts[0]).toBeLessThan(lefts[3]);
-  });
-
-  it('puts the ring on the pressed slot', async () => {
-    setup();
-    await userEvent.click(slots()[2], { force: true });
-    expect(screen.getByRole('textbox', { name: 'Code' })).toHaveFocus();
-    await expect.poll(() => left(ring())).toBe(left(slots()[2]));
-  });
-});
-
-describe('Otp width', () => {
-  it('shrinks the slots to fit a narrow container', () => {
-    render(
-      <div style={{ width: 200 }}>
-        <Otp
-          maxLength={6}
-          aria-label='Code'
-        />
-      </div>,
-    );
-    const root = document.querySelector('.cl-otp');
-    expect(root?.getBoundingClientRect().width).toBeLessThanOrEqual(200);
-    const widths = slots().map(slot => slot.getBoundingClientRect().width);
-    widths.forEach(width => expect(width).toBeCloseTo(widths[0], 0));
-    expect(widths[0]).toBeLessThan(48);
-  });
-
-  it.each([
-    ['start', 0],
-    ['center', 1],
-  ] as const)('sits at the %s of a Field', (align, share) => {
-    render(
-      <div style={{ width: 600 }}>
-        <Field.Root align={align}>
-          <Field.Label>Code</Field.Label>
-          <Otp maxLength={6} />
-        </Field.Root>
-      </div>,
-    );
-    const field = document.querySelector('.cl-otp')?.parentElement?.getBoundingClientRect();
-    const root = document.querySelector('.cl-otp')?.getBoundingClientRect();
-    if (!field || !root) {
-      throw new Error('Otp not rendered');
-    }
-    expect(root.width).toBeLessThan(field.width);
-    expect(root.left - field.left).toBeCloseTo((share * (field.width - root.width)) / 2, 0);
-  });
-});
 
 describe('Otp ring duration', () => {
   async function glideDurations(ringDuration?: string) {

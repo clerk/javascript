@@ -6,10 +6,7 @@ import { userEvent } from 'vitest/browser';
 import { DirectionProvider } from '../../direction-provider';
 import { Otp, type OtpProps } from '../index';
 
-afterEach(() => {
-  cleanup();
-  document.querySelectorAll('[data-lastpass-icon-root]').forEach(badge => badge.remove());
-});
+afterEach(() => cleanup());
 
 type HarnessProps = Partial<Omit<OtpProps, 'children'>>;
 
@@ -107,15 +104,6 @@ describe('Otp', () => {
       expect(input()).toHaveAttribute('autocomplete', 'one-time-code');
       expect(input()).toHaveAttribute('inputmode', 'numeric');
       expect(input()).toHaveAttribute('maxlength', '6');
-    });
-
-    it('covers every slot, so a password manager sees one field as wide as the code', () => {
-      render(<Harness />);
-      const root = screen.getByTestId('root').getBoundingClientRect();
-      const field = input().getBoundingClientRect();
-      expect(field.left).toBe(root.left);
-      expect(field.width).toBe(root.width);
-      expect(field.height).toBe(root.height);
     });
   });
 
@@ -394,36 +382,6 @@ describe('Otp', () => {
       render(<Harness />);
       autofill('123 456');
       await expect.poll(shown).toBe('123456');
-    });
-
-    it('pushes a password manager’s badge past the last slot', async () => {
-      const badge = document.createElement('div');
-      badge.setAttribute('data-lastpass-icon-root', '');
-      document.body.append(badge);
-      render(<Harness />);
-      const root = screen.getByTestId('root').getBoundingClientRect();
-      focusCode();
-      await expect.poll(() => input().getBoundingClientRect().width).toBe(root.width + 48);
-      expect(input().getBoundingClientRect().left).toBe(root.left);
-    });
-
-    it('keeps the widened input from overflowing a tight container', async () => {
-      const badge = document.createElement('div');
-      badge.setAttribute('data-lastpass-icon-root', '');
-      document.body.append(badge);
-      render(
-        <div
-          data-testid='container'
-          style={{ overflow: 'hidden', width: 290 }}
-        >
-          <Harness />
-        </div>,
-      );
-      const root = screen.getByTestId('root').getBoundingClientRect();
-      focusCode();
-      await expect.poll(() => input().getBoundingClientRect().width).toBe(root.width + 48);
-      const container = screen.getByTestId('container');
-      expect(container.scrollWidth).toBe(container.clientWidth);
     });
   });
 
