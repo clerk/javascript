@@ -214,6 +214,7 @@ const mfaMachine = createMachine({
           target: 'idle',
           actions: [
             context => context.resolve(),
+            assign(() => ({ frozenModel: undefined })),
             assign<DoneInvokeEvent<MfaFlow>>((context, event) => {
               if (context.dismissed && event.output.kind !== 'backup') {
                 return { pending: undefined, dismissed: false };
@@ -241,6 +242,7 @@ const mfaMachine = createMachine({
           target: 'idle',
           actions: [
             (context, event) => context.reject(event.error),
+            assign(() => ({ frozenModel: undefined })),
             assign((context, event) => {
               const flow = context.flow;
               if (context.dismissed) {
@@ -417,7 +419,7 @@ function createSetupProps(
   resendSeconds: number,
 ): UserProfileMfaSetupViewProps {
   const flow = context.flow;
-  const shown = (context.pending && context.frozenModel) || model;
+  const shown = context.frozenModel ?? model;
   const errorMessage = flow.error ? errorText(flow.error) : undefined;
   const sms = flow.kind === 'sms' ? flow : undefined;
   const authenticator = flow.kind === 'authenticator' ? flow : undefined;
