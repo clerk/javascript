@@ -1,6 +1,6 @@
 'use client';
 
-import type { SignUpInitialValues } from '@clerk/shared/types';
+import type { SignUpInitialValues, SignUpProps as ClerkSignUpProps } from '@clerk/shared/types';
 import type { ReactElement, ReactNode } from 'react';
 import { useState } from 'react';
 
@@ -18,13 +18,14 @@ import { signUpArrivalQuery } from './sign-up.arrival';
 import { useSignUpController } from './sign-up.controller';
 import type { SignUpReadyModel } from './sign-up.model';
 import { useSignUpModel } from './sign-up.model';
+import type { SignUpRedirectProps } from './sign-up.redirects';
 import { signUpRoutes } from './sign-up.routes';
 import { SignUpView } from './sign-up.view';
 import { SignUpEmailLink } from './sign-up-email-link/sign-up-email-link';
 import { SignUpProtect } from './sign-up-protect/sign-up-protect';
 import { SignUpVerify } from './sign-up-verify/sign-up-verify';
 
-export interface SignUpProps {
+export interface SignUpProps extends SignUpRedirectProps, Pick<ClerkSignUpProps, 'oidcPrompt'> {
   /**
    * Where the sign-up keeps its open step: `virtual` in memory, `path` in the pathname under `path`. Hash and query
    * routing aren't supported yet.
@@ -81,6 +82,13 @@ function SignUpContent({
   initialValues,
   unsafeMetadata,
   showOptionalFields,
+  oidcPrompt,
+  forceRedirectUrl,
+  fallbackRedirectUrl,
+  signInForceRedirectUrl,
+  signInFallbackRedirectUrl,
+  signInUrl,
+  waitlistUrl,
 }: Omit<SignUpProps, 'routing' | 'path'> & { router: SignUpRouter }): ReactElement {
   const [query] = useState(() => signUpArrivalQuery(new URLSearchParams(readWindowUrl()?.search)));
   const [ticket, setTicket] = useState(query.ticket);
@@ -89,6 +97,15 @@ function SignUpContent({
     query,
     unsafeMetadata,
     showOptionalFields,
+    oidcPrompt,
+    redirects: {
+      forceRedirectUrl,
+      fallbackRedirectUrl,
+      signInForceRedirectUrl,
+      signInFallbackRedirectUrl,
+      signInUrl,
+      waitlistUrl,
+    },
     ticket,
     clearTicket: () => setTicket(undefined),
   });

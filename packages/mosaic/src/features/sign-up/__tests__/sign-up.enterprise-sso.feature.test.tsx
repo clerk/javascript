@@ -116,6 +116,14 @@ describe('submitting the form with an email that belongs to an enterprise connec
     expect(fapi.signUp.creations[0].get('email_address')).toBe(EMAIL);
   });
 
+  it('sends the oidcPrompt it was given with the redirect to the identity provider', async () => {
+    const { fapi, leave } = await submitEnterpriseEmail(oneConnection, undefined, { oidcPrompt: 'login' });
+
+    await waitFor(() => expect(leave).toHaveBeenCalled());
+
+    expect(starts(fapi)[0].get('oidc_prompt')).toBe('login');
+  });
+
   it('gives the form back with the email kept when the browser is still on the page, and starts again on the next Continue', async () => {
     const { fapi, leave, user } = await submitEnterpriseEmail();
     await waitFor(() => expect(leave).toHaveBeenCalled());

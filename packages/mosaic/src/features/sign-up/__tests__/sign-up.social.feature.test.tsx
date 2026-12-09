@@ -180,6 +180,20 @@ describe('starting with a social provider', () => {
     expect(JSON.parse(fapi.signUp.creations[0].get('unsafe_metadata') ?? '{}')).toEqual({ plan: 'pro' });
   });
 
+  it('sends the oidcPrompt it was given with the Google sign-up', async () => {
+    const { fapi } = await startWithGoogle(
+      {},
+      undefined,
+      /Google/,
+      <SignUp
+        {...PATH_ROUTING}
+        oidcPrompt='select_account'
+      />,
+    );
+
+    expect(fapi.signUp.creations.at(-1)?.get('oidc_prompt')).toBe('select_account');
+  });
+
   it('starts a new sign-up from start even when an earlier one is still on the client', async () => {
     const fapi = serveFapi({ environment: socialEnvironment() });
     const { clerk } = await renderWithClerk(
@@ -730,6 +744,43 @@ describe('coming back with an account that already has a user', () => {
       expect(fapi.client.sessions).toHaveLength(1);
     },
   );
+
+  it('lands on the signInFallbackRedirectUrl the sign-up was given before it left for Google', async () => {
+    const { fapi, first } = await startWithGoogle(
+      { signUp: { oauth: { oauth_google: { existingUser: { emailAddress: EMAIL } } } } },
+      { signInFallbackRedirectUrl: '/home' },
+      /Google/,
+      <SignUp
+        {...PATH_ROUTING}
+        signInFallbackRedirectUrl='/account'
+      />,
+    );
+
+    const { navigate } = await returnFromGoogle(fapi, first, { signInFallbackRedirectUrl: '/home' });
+
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith(expect.stringContaining('/account')));
+    expect(navigate).not.toHaveBeenCalledWith(expect.stringContaining('/home'));
+    expect(fapi.client.sessions).toHaveLength(1);
+  });
+
+  it('lands on the signInForceRedirectUrl the sign-up was given, over the redirect_url in the query', async () => {
+    window.history.replaceState(null, '', `${window.location.pathname}?redirect_url=%2Fdashboard`);
+    const { fapi, first } = await startWithGoogle(
+      { signUp: { oauth: { oauth_google: { existingUser: { emailAddress: EMAIL } } } } },
+      undefined,
+      /Google/,
+      <SignUp
+        {...PATH_ROUTING}
+        signInForceRedirectUrl='/account'
+      />,
+    );
+
+    const { navigate } = await returnFromGoogle(fapi, first);
+
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith(expect.stringContaining('/account')));
+    expect(navigate).not.toHaveBeenCalledWith(expect.stringContaining('/dashboard'));
+    expect(fapi.client.sessions).toHaveLength(1);
+  });
 
   it('signs in instead when sign-up opens again off the sso-callback route before the transfer ran', async () => {
     const { fapi, first } = await startWithGoogle({

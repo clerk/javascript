@@ -11,6 +11,7 @@ import type {
   SignInFutureResource,
   SignUpFutureResource,
   SignUpInitialValues,
+  SignUpProps,
   Web3Strategy,
 } from '@clerk/shared/types';
 import { useMemo, useRef } from 'react';
@@ -30,6 +31,7 @@ import { passwordFieldFeedback } from '../user-profile/user-profile-password-sec
 import type { SignUpArrivalQuery } from './sign-up.arrival';
 import { signUpAttempt } from './sign-up.attempt.model';
 import { signUpNavigation, signUpUrls } from './sign-up.navigation.model';
+import type { SignUpRedirectProps } from './sign-up.redirects';
 import type { signUpRoutes, SignUpTaskKey } from './sign-up.routes';
 import type { SignUpModelScope } from './sign-up.scope.model';
 import type { SignUpFields, SignUpLegalConsent } from './sign-up.types';
@@ -55,11 +57,12 @@ export type SignUpPrefill = Required<
   Pick<SignUpDetailsValues, 'emailAddress' | 'phoneNumber' | 'username' | 'firstName' | 'lastName'>
 >;
 
-export interface SignUpModelOptions {
+export interface SignUpModelOptions extends Pick<SignUpProps, 'oidcPrompt'> {
   initialValues?: SignUpInitialValues;
   query: SignUpArrivalQuery;
   unsafeMetadata?: SignUpUnsafeMetadata;
   showOptionalFields?: boolean;
+  redirects: SignUpRedirectProps;
   ticket: string | undefined;
   clearTicket: () => void;
 }
@@ -221,6 +224,8 @@ export function useSignUpModel({
   query,
   unsafeMetadata,
   showOptionalFields = false,
+  oidcPrompt,
+  redirects,
   ticket,
   clearTicket,
 }: SignUpModelOptions): SignUpModel {
@@ -262,8 +267,15 @@ export function useSignUpModel({
     return { status: 'loading' };
   }
 
-  const urls = signUpUrls({ clerk, router, redirectParams: pageQuery, routeUrl });
   const { userSettings, displayConfig } = environment;
+  const urls = signUpUrls({
+    clerk,
+    router,
+    redirectParams: pageQuery,
+    routeUrl,
+    displayConfig,
+    redirectProps: redirects,
+  });
   const providerIds = oauthProvidersFrom(userSettings).map(provider => provider.id);
 
   const shownStep = (step: SignUpNextStep, resource: SignUpFutureResource): SignUpNextStep => {
@@ -306,6 +318,7 @@ export function useSignUpModel({
       removeQueryParams(['__clerk_ticket', '__clerk_invitation_token']);
     },
     unsafeMetadata,
+    oidcPrompt,
     next,
     nextAfterReturn,
     urls,

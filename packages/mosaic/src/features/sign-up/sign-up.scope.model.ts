@@ -11,22 +11,19 @@ import type {
   SignedInSessionResource,
   SignInFutureResource,
   SignUpFutureResource,
+  SignUpProps,
 } from '@clerk/shared/types';
 
 import type { AuthActionBlockedDetails } from '../../blocks/auth';
 import type { MosaicRouter } from '../../hooks/use-mosaic-router';
 import type { SignUpArrivalQuery } from './sign-up.arrival';
+import type { SignUpLanding, SignUpRedirects } from './sign-up.redirects';
 import type { SignUpReturnRoute, SignUpTaskKey } from './sign-up.routes';
 
-export interface SignUpUrls {
-  afterSignUp: string;
-  afterSignIn: string;
-  returnUrl: string | undefined;
-  signIn: () => string;
+export interface SignUpUrls extends Omit<SignUpRedirects, 'returnParams'> {
   callback: (route: SignUpReturnRoute) => string;
-  task: (task: SessionTask) => string;
   taskInFlow: (task: SessionTask | undefined) => SignUpTaskKey | undefined;
-  navigateAfter: (destination: string, options: { keepsTaskInFlow: boolean }) => SetActiveNavigate;
+  navigateAfter: (landing: SignUpLanding, options: { keepsTaskInFlow: boolean }) => SetActiveNavigate;
 }
 
 export interface SignUpModelScope {
@@ -40,6 +37,7 @@ export interface SignUpModelScope {
   ticket: string | undefined;
   forgetTicket: () => void;
   unsafeMetadata: SignUpUnsafeMetadata | undefined;
+  oidcPrompt: SignUpProps['oidcPrompt'];
   next: (resource: SignUpFutureResource) => SignUpNextStep;
   nextAfterReturn: (resource: SignUpFutureResource) => SignUpNextStep;
   urls: SignUpUrls;

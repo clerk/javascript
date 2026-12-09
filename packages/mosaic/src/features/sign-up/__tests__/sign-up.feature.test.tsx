@@ -861,14 +861,26 @@ describe('SignUp', () => {
       expect(screen.queryByRole('heading', { name: 'Create organization' })).toBeNull();
     });
 
-    it('leaves for the sign-in task route for a task it does not show', async () => {
-      const { user, navigate } = await renderSignUp({ signUp: { sessionTasks: [{ key: 'setup-mfa' }] } });
+    it.each(['setup-mfa', 'reset-password'] as const)(
+      'leaves for the sign-in %s task route, which then lands where the sign-up would have',
+      async key => {
+        const { user, navigate } = await renderSignUp(
+          { signUp: { sessionTasks: [{ key }] } },
+          { fallbackRedirectUrl: '/after-sign-up' },
+        );
 
-      await submitStart(user);
-      await enterCode(user);
+        await submitStart(user);
+        await enterCode(user);
 
-      await waitFor(() => expect(navigate).toHaveBeenCalledWith(expect.stringContaining('tasks/setup-mfa')));
-    });
+        await waitFor(() => expect(navigate).toHaveBeenCalledWith(expect.stringContaining(`tasks/${key}`)));
+        const taskUrl = new URL(String(navigate.mock.calls.at(-1)?.[0]), window.location.origin);
+        const [taskPath, taskQuery = ''] = taskUrl.hash.slice(1).split('?');
+        expect(taskPath).toBe(`/tasks/${key}`);
+        expect(new URLSearchParams(taskQuery).get('sign_in_force_redirect_url')).toBe(
+          `${window.location.origin}/after-sign-up`,
+        );
+      },
+    );
   });
 
   describe('arriving signed in', () => {
@@ -1026,6 +1038,59 @@ describe('SignUp', () => {
       expect(to).toContain('/sign-in');
       expect(decodeURIComponent(to)).toContain(`redirect_url=${window.location.origin}/dashboard`);
     });
+
+    it('sends no redirect_url on the sign-in link when the page has none, as ui does', async () => {
+      visitWithQuery('/app');
+      const { user, navigate } = await renderSignUp();
+
+      await user.click(await screen.findByRole('button', { name: 'Sign in' }));
+
+      const [to] = navigate.mock.lastCall ?? [''];
+      expect(to).toContain('/sign-in');
+      expect(decodeURIComponent(to)).not.toContain('redirect_url');
+    });
+
+    it('leaves for forceRedirectUrl over the redirect_url in the query and the app-wide fallback', async () => {
+      visitWithQuery('?redirect_url=%2Fdashboard');
+      const { user, navigate } = await renderSignUp(
+        {},
+        { forceRedirectUrl: '/onboarding' },
+        { signUpFallbackRedirectUrl: '/welcome' },
+      );
+
+      await submitStart(user);
+      await enterCode(user);
+
+      await waitFor(() => expect(navigate).toHaveBeenCalledWith(expect.stringContaining('/onboarding')));
+      expect(navigate).not.toHaveBeenCalledWith(expect.stringContaining('/dashboard'));
+      expect(navigate).not.toHaveBeenCalledWith(expect.stringContaining('/welcome'));
+    });
+
+    it('leaves for fallbackRedirectUrl over the app-wide fallback when the query has no redirect_url', async () => {
+      const { user, navigate } = await renderSignUp(
+        {},
+        { fallbackRedirectUrl: '/getting-started' },
+        { signUpFallbackRedirectUrl: '/welcome' },
+      );
+
+      await submitStart(user);
+      await enterCode(user);
+
+      await waitFor(() => expect(navigate).toHaveBeenCalledWith(expect.stringContaining('/getting-started')));
+      expect(navigate).not.toHaveBeenCalledWith(expect.stringContaining('/welcome'));
+    });
+
+    it("sends the sign-in link to signInUrl over the app-wide sign-in URL, keeping the page's query", async () => {
+      visitWithQuery('?redirect_url=%2Fdashboard&email_address=jane%40example.com');
+      const { user, navigate } = await renderSignUp({}, { signInUrl: '/login' }, { signInUrl: '/sign-in' });
+
+      await user.click(await screen.findByRole('button', { name: 'Sign in' }));
+
+      const [to] = navigate.mock.lastCall ?? [''];
+      expect(new URL(to, window.location.origin).pathname).toBe('/login');
+      expect(decodeURIComponent(to)).toContain(`redirect_url=${window.location.origin}/dashboard`);
+      expect(decodeURIComponent(to)).toContain('email_address=jane@example.com');
+    });
   });
 
   describe('when sign-ups are closed', () => {
@@ -1055,8 +1120,8 @@ describe('SignUp', () => {
       await waitFor(() => expect(navigations).toEqual(['mailto:help@acme.test']));
     });
 
-    it('shows the waitlist notice in waitlist mode and goes to the waitlist with the redirect_url kept', async () => {
-      visitWithQuery('?redirect_url=%2Fdashboard');
+    it("shows the waitlist notice in waitlist mode and goes to the waitlist with the page's query kept", async () => {
+      visitWithQuery('?redirect_url=%2Fdashboard&email_address=jane%40example.com');
       const { user, navigate } = await renderSignUp(
         {
           environment: environment({
@@ -1082,7 +1147,36 @@ describe('SignUp', () => {
 
       const [to] = navigate.mock.lastCall ?? [''];
       expect(to).toContain('/waitlist');
-      expect(decodeURIComponent(to)).toContain('redirect_url=/dashboard');
+      expect(decodeURIComponent(to)).toContain(`redirect_url=${window.location.origin}/dashboard`);
+      expect(decodeURIComponent(to)).toContain('email_address=jane@example.com');
+    });
+
+    it("goes to the waitlistUrl it was given over the app option, keeping the page's query", async () => {
+      visitWithQuery('?redirect_url=%2Fdashboard&email_address=jane%40example.com');
+      const { user, navigate } = await renderSignUp(
+        {
+          environment: environment({
+            user_settings: {
+              sign_up: {
+                allowlist_only: false,
+                progressive: true,
+                captcha_enabled: false,
+                mode: 'waitlist',
+                legal_consent_enabled: false,
+              },
+            },
+          }),
+        },
+        { waitlistUrl: '/join' },
+        { waitlistUrl: '/waitlist' },
+      );
+
+      await user.click(await screen.findByRole('button', { name: 'Join waitlist' }));
+
+      const [to] = navigate.mock.lastCall ?? [''];
+      expect(new URL(to, window.location.origin).pathname).toBe('/join');
+      expect(decodeURIComponent(to)).toContain(`redirect_url=${window.location.origin}/dashboard`);
+      expect(decodeURIComponent(to)).toContain('email_address=jane@example.com');
     });
   });
 
