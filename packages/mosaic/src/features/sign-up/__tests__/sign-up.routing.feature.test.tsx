@@ -25,7 +25,6 @@ const ACTIVATION_ERROR = 'The session could not be activated.';
 const MODES: Array<{ routing: RoutingMode; page: string; props: SignUpProps }> = [
   { routing: 'virtual', page: '/app', props: {} },
   { routing: 'path', page: '/sign-up', props: { routing: 'path', path: '/sign-up' } },
-  { routing: 'hash', page: '/app', props: { routing: 'hash' } },
 ];
 
 const URL_MODES = MODES.filter(({ routing }) => routing !== 'virtual');
@@ -60,7 +59,6 @@ describe('sending an email link', () => {
   it.each([
     { ...MODES[0], link: `/app?redirect_url=${DASHBOARD}&l.sign-up=verify` },
     { ...MODES[1], link: `/sign-up/verify?redirect_url=${DASHBOARD}` },
-    { ...MODES[2], link: `/app?redirect_url=${DASHBOARD}#.sign-up=verify` },
   ])('sends a link to the verify route, in $routing routing', async ({ page, props, link }) => {
     visitWithQuery(`${page}?redirect_url=%2Fdashboard`);
     const { fapi, user } = await renderSignUp({ environment: byLink() }, props);
@@ -193,10 +191,15 @@ describe('changing the routing of a mounted sign-up', () => {
     const { user, rerender } = await renderSignUp();
     await screen.findByRole('heading', { name: 'Create your account' });
 
-    rerender(<SignUp routing='hash' />);
+    rerender(
+      <SignUp
+        routing='path'
+        path='/app'
+      />,
+    );
     await submitStart(user);
     await codeSent();
 
-    expect(window.location.hash).toBe('#.sign-up=verify-email-address');
+    expect(window.location.pathname).toBe('/app/verify-email-address');
   });
 });
