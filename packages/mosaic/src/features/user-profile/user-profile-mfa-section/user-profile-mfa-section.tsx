@@ -7,10 +7,22 @@ import type { UserProfileMfaModel } from './user-profile-mfa-section.types';
 import { UserProfileMfaSectionView } from './user-profile-mfa-section.view';
 import { UserProfileMfaSetupView } from './user-profile-mfa-setup.view';
 
+/** Everything `<UserProfileMFASection />` takes. */
 export interface UserProfileMfaSectionProps {
+  /** Rendered while Clerk is loading. */
   fallback?: ReactNode;
 }
 
+/**
+ * The user's second factors (authenticator app, SMS codes and backup codes), with ways to add and
+ * remove them. It reads the user from Clerk, so it takes no data. It renders `fallback` until Clerk
+ * answers, and nothing at all when nobody is signed in or the instance turns second factors off.
+ *
+ * @example
+ * ```tsx
+ * <UserProfileMFASection />
+ * ```
+ */
 export function UserProfileMfaSection(props: UserProfileMfaSectionProps = {}) {
   const model = useUserProfileMfaModel();
   return mfaSectionNode(model, props.fallback);

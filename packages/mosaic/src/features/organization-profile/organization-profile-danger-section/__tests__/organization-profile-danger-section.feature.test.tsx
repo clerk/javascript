@@ -168,6 +168,40 @@ describe('OrganizationProfileDangerSection', () => {
       await waitFor(() => expect(navigate).toHaveBeenCalledWith('/organizations'));
     });
 
+    it('sends the user to the url from the prop, over the provider', async () => {
+      const fapi = serveFapi(signedIn());
+      const { navigate } = await renderWithClerk(
+        <OrganizationProfileProvider afterLeaveOrganizationUrl='/organizations'>
+          <OrganizationProfileDangerSection afterLeaveOrganizationUrl='/from-prop' />
+        </OrganizationProfileProvider>,
+      );
+      const user = userEvent.setup();
+      const dialog = await openDialog(user, await screen.findByRole('button', { name: 'Delete organization' }), {
+        role: 'alertdialog',
+      });
+
+      await confirm(user, dialog, 'Delete organization');
+
+      await waitFor(() => expect(memberOf(fapi, 'org_1')).toBe(false));
+      await waitFor(() => expect(navigate).toHaveBeenCalledWith('/from-prop'));
+    });
+
+    it('sends the user to the url from the prop when mounted on its own', async () => {
+      const fapi = serveFapi(signedIn());
+      const { navigate } = await renderWithClerk(
+        <OrganizationProfileDangerSection afterLeaveOrganizationUrl='/from-prop' />,
+      );
+      const user = userEvent.setup();
+      const dialog = await openDialog(user, await screen.findByRole('button', { name: 'Delete organization' }), {
+        role: 'alertdialog',
+      });
+
+      await confirm(user, dialog, 'Delete organization');
+
+      await waitFor(() => expect(memberOf(fapi, 'org_1')).toBe(false));
+      await waitFor(() => expect(navigate).toHaveBeenCalledWith('/from-prop'));
+    });
+
     it('holds the dialog open while the delete is in flight', async () => {
       await renderSection();
       const user = userEvent.setup();
