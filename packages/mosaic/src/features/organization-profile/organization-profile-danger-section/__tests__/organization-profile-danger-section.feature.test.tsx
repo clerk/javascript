@@ -202,6 +202,19 @@ describe('OrganizationProfileDangerSection', () => {
       await waitFor(() => expect(navigate).toHaveBeenCalledWith('/from-prop'));
     });
 
+    it('keeps an open dialog when the prop is set after mount', async () => {
+      serveFapi(signedIn());
+      const { rerender } = await renderWithClerk(<OrganizationProfileDangerSection />);
+      const user = userEvent.setup();
+      await openDialog(user, await screen.findByRole('button', { name: 'Delete organization' }), {
+        role: 'alertdialog',
+      });
+
+      rerender(<OrganizationProfileDangerSection afterLeaveOrganizationUrl='/from-prop' />);
+
+      expect(screen.getByRole('alertdialog')).toBeInTheDocument();
+    });
+
     it('holds the dialog open while the delete is in flight', async () => {
       await renderSection();
       const user = userEvent.setup();

@@ -2,7 +2,6 @@ import type { ReactNode } from 'react';
 
 import { useConfirmController } from '../../../blocks/confirm';
 import type { OrganizationProfileOptions } from '../organization-profile.provider';
-import { OrganizationProfileProvider } from '../organization-profile.provider';
 import type { OrganizationProfileDangerSectionModel } from './organization-profile-danger-section.model';
 import { useOrganizationProfileDangerSectionModel } from './organization-profile-danger-section.model';
 import { OrganizationProfileDangerSectionView } from './organization-profile-danger-section.view';
@@ -34,24 +33,12 @@ export interface OrganizationProfileDangerSectionProps extends Pick<
  */
 export function OrganizationProfileDangerSection({
   afterLeaveOrganizationUrl,
-  ...props
+  fallback,
 }: OrganizationProfileDangerSectionProps) {
-  // Inside `<OrganizationProfile />` the option comes from its provider; a prop given here wins.
-  if (afterLeaveOrganizationUrl === undefined) {
-    return <OrganizationDangerSection {...props} />;
-  }
-  return (
-    <OrganizationProfileProvider afterLeaveOrganizationUrl={afterLeaveOrganizationUrl}>
-      <OrganizationDangerSection {...props} />
-    </OrganizationProfileProvider>
-  );
-}
-
-function OrganizationDangerSection(props: Pick<OrganizationProfileDangerSectionProps, 'fallback'>) {
-  const model = useOrganizationProfileDangerSectionModel();
+  const model = useOrganizationProfileDangerSectionModel({ afterLeaveOrganizationUrl });
 
   if (model.status === 'loading') {
-    return props.fallback ?? null;
+    return fallback ?? null;
   }
 
   if (model.status === 'hidden') {
