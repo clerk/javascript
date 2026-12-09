@@ -155,6 +155,22 @@ describe('User profile MFA interaction boundaries', () => {
     );
   });
 
+  it('keeps showing the chosen phone while it is being reserved', async () => {
+    await renderMfa();
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: 'Add verification method' }));
+    await user.click(screen.getByRole('button', { name: /SMS verification/ }));
+    const held = holdRequests('get', '/v1/me');
+    await user.click(screen.getByRole('button', { name: 'Continue' }));
+    await waitFor(() => expect(held.requests).toHaveLength(1));
+    try {
+      expect(screen.getByRole('combobox', { name: /Phone number/ })).toHaveTextContent('+1 (555) 555-0101');
+    } finally {
+      held.release();
+    }
+    expect(await screen.findByText('CODE0001')).toBeVisible();
+  });
+
   it('keeps focus on the code field while authenticator verification is pending', async () => {
     const fapi = await renderMfa();
     const held = holdRequests('post', '/v1/me/totp/attempt_verification');
