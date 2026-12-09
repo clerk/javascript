@@ -248,7 +248,9 @@ const DetailsPanel = React.forwardRef<HTMLDivElement, FieldDetailsProps & { open
             )}
           >
             {mounted ? (
-              <div
+              <fieldset
+                role='none'
+                disabled={!open}
                 {...mergeStyleProps(
                   themeProps('field-details-content'),
                   stylex.props(reset.base, styles.detailsContent),
@@ -256,7 +258,7 @@ const DetailsPanel = React.forwardRef<HTMLDivElement, FieldDetailsProps & { open
                 )}
               >
                 <FieldReset>{children}</FieldReset>
-              </div>
+              </fieldset>
             ) : null}
           </div>
         ),

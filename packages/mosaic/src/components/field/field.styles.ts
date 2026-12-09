@@ -2,8 +2,8 @@ import * as stylex from '@stylexjs/stylex';
 
 import { colorVars, durationVars, easingVars, focusVars, fontWeightVars, space } from '../../tokens.stylex';
 
-const DETAILS_GAP = space['3'];
 const ringRoom = `calc(${focusVars['--cl-focus-outline-width']} + ${focusVars['--cl-focus-outline-offset']})`;
+const DETAILS_GAP = `max(${space['3']}, ${ringRoom})`;
 
 export const styles = stylex.create({
   root: {
@@ -37,12 +37,14 @@ export const styles = stylex.create({
   detailsClip: {
     marginInline: `calc(${ringRoom} * -1)`,
     paddingInline: ringRoom,
-    maskImage: `linear-gradient(to bottom, transparent, black ${DETAILS_GAP})`,
+    maskImage: `linear-gradient(to bottom, transparent, black calc(${DETAILS_GAP} - ${ringRoom}))`,
   },
   detailsContent: {
+    borderStyle: 'none',
     gap: space['3'],
     display: 'flex',
     flexDirection: 'column',
+    minInlineSize: 0,
     opacity: {
       default: 1,
       ':where([data-starting-style], [data-ending-style])': 0,

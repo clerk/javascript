@@ -61,7 +61,7 @@ import { Radio } from '@clerk/mosaic/components/radio';
 
 ### Revealed content
 
-To show fields only while a choice is picked, put a `Field.Details` last in its `Field.Content`. It opens and closes with the radio, controlled or not, lines up the fields under the label, and animates. While closed, its fields are not rendered, so they are not submitted, validated or reachable by Tab. While open, Tab moves from the radio into them, and screen readers hear them as a group named by the radio's label. Wrap each control inside it in its own `Field.Root` to give it a label and description.
+To show fields only while a choice is picked, put a `Field.Details` last in its `Field.Content`. It opens and closes with the radio inside a `Radio.Group`, controlled or not, lines up the fields under the label, and animates. While closed, its fields are not rendered, so they are not submitted, validated or reachable by Tab. While open, Tab moves from the radio into them, and screen readers hear them as a group named by the radio's label. Wrap each control inside it in its own `Field.Root` to give it a label and description.
 
 <Story
   name='RevealedContent'

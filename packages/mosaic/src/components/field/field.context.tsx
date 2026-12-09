@@ -136,11 +136,21 @@ interface CheckedInputProps {
 
 export function useCheckedInput({ checked, defaultChecked, onChange }: CheckedInputProps) {
   const [uncontrolled, setUncontrolled] = React.useState(defaultChecked ?? false);
+  const [input, setInput] = React.useState<HTMLInputElement | null>(null);
+  const form = input?.form;
+  React.useEffect(() => {
+    if (!form) {
+      return;
+    }
+    const handleReset = () => setUncontrolled(defaultChecked ?? false);
+    form.addEventListener('reset', handleReset);
+    return () => form.removeEventListener('reset', handleReset);
+  }, [form, defaultChecked]);
   const handleChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     setUncontrolled(event.target.checked);
     onChange?.(event);
   };
-  return { checked: checked ?? uncontrolled, onChange: handleChange };
+  return { checked: checked ?? uncontrolled, onChange: handleChange, ref: setInput };
 }
 
 export function useRegisterFieldPartId(

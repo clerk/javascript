@@ -41,6 +41,7 @@ export const Checkbox = React.forwardRef<HTMLInputElement, CheckboxProps>(functi
   } = useContextProps(rawProps, CheckboxContext);
   const horizontalField = useOptionalFieldContext()?.orientation === 'horizontal';
   const checkedInput = useCheckedInput({ checked: checkedProp, defaultChecked, onChange });
+  const setCheckedInput = checkedInput.ref;
   const fieldProps = useOptionalFieldControlProps({
     id,
     disabled: disabledProp,
@@ -56,13 +57,14 @@ export const Checkbox = React.forwardRef<HTMLInputElement, CheckboxProps>(functi
       if (node) {
         node.indeterminate = indeterminate;
       }
+      setCheckedInput(node);
       if (typeof ref === 'function') {
         ref(node);
       } else if (ref) {
         ref.current = node;
       }
     },
-    [indeterminate, ref],
+    [indeterminate, ref, setCheckedInput],
   );
 
   return (

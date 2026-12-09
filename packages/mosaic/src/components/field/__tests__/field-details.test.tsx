@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import React from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -195,6 +195,26 @@ describe('Field.Details', () => {
     expect(new FormData(form).has('domain')).toBe(true);
     await user.click(screen.getByRole('radio', { name: 'Default' }));
     await waitFor(() => expect(new FormData(form).has('domain')).toBe(false));
+  });
+
+  it('closes when its form resets an uncontrolled checkbox', async () => {
+    const user = userEvent.setup();
+    render(
+      <form aria-label='Members'>
+        <LimitMembers />
+      </form>,
+    );
+    const form = screen.getByRole('form');
+    if (!(form instanceof HTMLFormElement)) {
+      throw new Error('Expected a form');
+    }
+
+    await user.click(screen.getByRole('checkbox', { name: 'Limit members' }));
+    expect(screen.getByRole('textbox', { name: 'Maximum members' })).toBeInTheDocument();
+    act(() => form.reset());
+
+    expect(screen.getByRole('checkbox', { name: 'Limit members' })).not.toBeChecked();
+    await waitFor(() => expect(screen.queryByRole('textbox', { name: 'Maximum members' })).toBeNull());
   });
 
   it('moves focus to its control when it closes around the focus', async () => {
