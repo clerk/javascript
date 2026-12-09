@@ -29,6 +29,11 @@ const shake = stylex.keyframes({
   '80%': { translate: '2px 0' },
 });
 
+const blink = stylex.keyframes({
+  '0%, 100%': { opacity: 1 },
+  '50%': { opacity: 0 },
+});
+
 export const styles = stylex.create({
   root: {
     // eslint-disable-next-line @stylexjs/valid-styles -- `anchor-scope`: anchor positioning postdates StyleX's property allowlist; it compiles and emits correctly.
@@ -86,6 +91,37 @@ export const styles = stylex.create({
       },
     },
   },
+  forcedActive: {
+    outlineColor: {
+      default: null,
+      '@media (forced-colors: active)': { default: null, ':where([data-active])': 'CanvasText' },
+    },
+    outlineOffset: {
+      default: null,
+      '@media (forced-colors: active)': { default: null, ':where([data-active])': '2px' },
+    },
+    outlineStyle: {
+      default: null,
+      '@media (forced-colors: active)': { default: null, ':where([data-active])': 'solid' },
+    },
+    outlineWidth: {
+      default: null,
+      '@media (forced-colors: active)': { default: null, ':where([data-active])': '2px' },
+    },
+  },
+  caret: {
+    '::after': {
+      animationDuration: '1s',
+      animationIterationCount: 'infinite',
+      animationName: { default: blink, '@media (prefers-reduced-motion: reduce)': 'none' },
+      animationTimingFunction: 'step-end',
+      borderInlineStartColor: colorVars['--cl-color-brand'],
+      borderInlineStartStyle: 'solid',
+      borderInlineStartWidth: '1px',
+      content: '""',
+      height: '1em',
+    },
+  },
   anchor: {
     // eslint-disable-next-line @stylexjs/valid-styles -- `anchor-name`: anchor positioning postdates StyleX's property allowlist; it compiles and emits correctly.
     anchorName: { default: null, ':where([data-active])': activeAnchor },
@@ -138,7 +174,6 @@ export const styles = stylex.create({
     alignItems: 'center',
     aspectRatio: '1',
     backgroundColor: colorVars['--cl-color-input'],
-    caretColor: colorVars['--cl-color-brand'],
     color: colorVars['--cl-color-foreground'],
     display: 'flex',
     flexShrink: 1,

@@ -1,6 +1,7 @@
 import { act, cleanup, render, screen } from '@testing-library/react';
+import type {} from '@vitest/browser-playwright';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { userEvent } from 'vitest/browser';
+import { cdp, userEvent } from 'vitest/browser';
 
 import { DirectionProvider } from '../../../primitives/direction-provider';
 import { Otp } from '../otp';
@@ -136,5 +137,40 @@ describe('Otp focus ring glide', () => {
     await expect.poll(() => slots()[1].hasAttribute('data-active')).toBe(true);
     await userEvent.keyboard('{ArrowLeft}');
     await expect.poll(() => slots()[0].hasAttribute('data-active')).toBe(true);
+  });
+});
+
+describe('Otp active slot', () => {
+  afterEach(async () => {
+    await cdp().send('Emulation.setEmulatedMedia', { features: [] });
+  });
+
+  function setup(defaultValue = '') {
+    render(
+      <Otp
+        maxLength={4}
+        aria-label='Code'
+        defaultValue={defaultValue}
+      />,
+    );
+    return screen.getByRole('textbox', { name: 'Code' });
+  }
+
+  it('draws a caret in the empty slot that takes the next character', async () => {
+    const field = setup('1');
+    act(() => field.focus());
+    await expect.poll(() => slots()[1].hasAttribute('data-fake-caret')).toBe(true);
+    expect(getComputedStyle(slots()[1], '::after').content).toBe('""');
+    expect(getComputedStyle(slots()[0], '::after').content).toBe('none');
+    expect(getComputedStyle(slots()[2], '::after').content).toBe('none');
+  });
+
+  it('outlines the active slot in forced-colors mode', async () => {
+    await cdp().send('Emulation.setEmulatedMedia', { features: [{ name: 'forced-colors', value: 'active' }] });
+    const field = setup('12');
+    act(() => field.focus());
+    await expect.poll(() => slots()[2].hasAttribute('data-active')).toBe(true);
+    expect(getComputedStyle(slots()[2]).outlineStyle).not.toBe('none');
+    expect(getComputedStyle(slots()[0]).outlineStyle).toBe('none');
   });
 });

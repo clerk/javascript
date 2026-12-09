@@ -88,6 +88,8 @@ function OtpSlots({
                 sizes[size],
                 styles.anchor,
                 styles.ringed,
+                styles.forcedActive,
+                slot.hasFakeCaret && styles.caret,
                 selecting && slot.active && styles.selected,
                 status === 'success' && styles.success,
                 dimmed && inputStyles.disabled,
