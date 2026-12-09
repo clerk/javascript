@@ -38,7 +38,6 @@ export interface OtpContextValue {
   selection: OtpSelection | null;
   setSelection: (selection: OtpSelection | null) => void;
   inputRef: RefObject<HTMLInputElement | null>;
-  rootRef: RefObject<HTMLDivElement | null>;
   registerSlot: (index: number, element: HTMLElement | null) => void;
   slotIndexAt: (x: number, y: number) => number | null;
 }

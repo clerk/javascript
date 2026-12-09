@@ -57,7 +57,6 @@ export const OtpRoot = React.forwardRef<HTMLDivElement, OtpProps>(function OtpRo
   const [selection, setSelection] = useState<OtpSelection | null>(null);
 
   const inputRef = useRef<HTMLInputElement | null>(null);
-  const rootRef = useRef<HTMLDivElement | null>(null);
   const slotElements = useRef(new Map<number, HTMLElement>());
   const pendingCompleteRef = useRef<string | null>(null);
 
@@ -155,7 +154,6 @@ export const OtpRoot = React.forwardRef<HTMLDivElement, OtpProps>(function OtpRo
       selection,
       setSelection,
       inputRef,
-      rootRef,
       registerSlot,
       slotIndexAt,
     }),
@@ -193,7 +191,7 @@ export const OtpRoot = React.forwardRef<HTMLDivElement, OtpProps>(function OtpRo
     <OtpContext.Provider value={contextValue}>
       {useRender({
         defaultTagName: 'div',
-        ref: [rootRef, forwardedRef],
+        ref: forwardedRef,
         render,
         state,
         stateAttributesMapping: {

@@ -86,9 +86,9 @@ Pass `name` to submit the code from the input. A form reset restores the default
 ## Password managers
 
 1Password, LastPass and Dashlane only show their inline badge on a field wide enough to hold it.
-The input spans every slot, so they treat it as one code field. When one of their badges appears
-and there is room on screen, the input widens past the last slot and clips the extra width, so the
-badge sits after the boxes instead of over the last one. Bitwarden names its badge element at
+The input spans every slot, so they treat it as one code field. When one of their badges appears,
+the input widens past the last slot so the badge sits after the boxes instead of over the last one.
+A wrapper clips the extra width, so it never overflows or scrolls the layout around it. Bitwarden names its badge element at
 random, so it can't be detected.
 
 ## Parts

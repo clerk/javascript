@@ -406,6 +406,25 @@ describe('Otp', () => {
       await expect.poll(() => input().getBoundingClientRect().width).toBe(root.width + 48);
       expect(input().getBoundingClientRect().left).toBe(root.left);
     });
+
+    it('keeps the widened input from overflowing a tight container', async () => {
+      const badge = document.createElement('div');
+      badge.setAttribute('data-lastpass-icon-root', '');
+      document.body.append(badge);
+      render(
+        <div
+          data-testid='container'
+          style={{ overflow: 'hidden', width: 290 }}
+        >
+          <Harness />
+        </div>,
+      );
+      const root = screen.getByTestId('root').getBoundingClientRect();
+      focusCode();
+      await expect.poll(() => input().getBoundingClientRect().width).toBe(root.width + 48);
+      const container = screen.getByTestId('container');
+      expect(container.scrollWidth).toBe(container.clientWidth);
+    });
   });
 
   describe('onComplete', () => {

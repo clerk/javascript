@@ -47,7 +47,12 @@ const overlayStyle: CSSProperties = {
 
 const pushedBadgeStyle: CSSProperties = {
   width: `calc(100% + ${BADGE_SPACE}px)`,
-  clipPath: `inset(0 ${BADGE_SPACE}px 0 0)`,
+};
+
+const clipStyle: CSSProperties = {
+  position: 'absolute',
+  inset: 0,
+  overflow: 'clip',
 };
 
 export const OtpInput = React.forwardRef<HTMLInputElement, OtpInputProps>(function OtpInput(props, forwardedRef) {
@@ -86,7 +91,7 @@ export const OtpInput = React.forwardRef<HTMLInputElement, OtpInputProps>(functi
     ...handlers,
   } satisfies DefaultProps<'input'>;
 
-  return useRender({
+  const element = useRender({
     defaultTagName: 'input',
     render,
     ref: [inputRef, forwardedRef],
@@ -96,6 +101,8 @@ export const OtpInput = React.forwardRef<HTMLInputElement, OtpInputProps>(functi
     },
     props: mergeProps<'input'>(defaultProps, otherProps),
   });
+
+  return <span style={clipStyle}>{element}</span>;
 });
 
 function boundaryKey(key: string, keys: { previousKey: string; nextKey: string }): string | null {
@@ -126,7 +133,6 @@ function useOtpInputBehavior() {
     commit,
     setSelection,
     inputRef,
-    rootRef,
     slotIndexAt,
   } = context;
   const keys = readingDirectionKeys(useDirection());
@@ -253,12 +259,10 @@ function useOtpInputBehavior() {
   }
 
   function checkBadge(el: HTMLInputElement): boolean {
-    const root = rootRef.current;
-    if (!root || !el.ownerDocument.querySelector(BADGES)) {
+    if (!el.ownerDocument.querySelector(BADGES)) {
       return false;
     }
-    const view = el.ownerDocument.defaultView;
-    setPushBadge(!view || root.getBoundingClientRect().right + BADGE_SPACE <= view.innerWidth);
+    setPushBadge(true);
     return true;
   }
 
