@@ -198,8 +198,8 @@ function PreferenceRow({
 }
 
 function PreferencesSection({ portalRoot }: { portalRoot?: HTMLElement | null }) {
-  const sectionRef = useRef<HTMLElement>(null);
-  const lastChangedRef = useRef<HTMLElement>(null);
+  const sectionRef = useRef<HTMLElement | null>(null);
+  const lastChangedRef = useRef<HTMLElement | null>(null);
   const [saved, setSaved] = useState(savedPreferences);
   const [draft, setDraft] = useState(savedPreferences);
   const [saving, setSaving] = useState(false);
