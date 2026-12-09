@@ -310,15 +310,18 @@ function useOtpInputBehavior() {
       if (event.defaultPrevented) {
         return;
       }
-      if (controlled) {
-        writingRef.current = true;
-        el.value = valueRef.current;
-        writingRef.current = false;
-      } else {
-        valueRef.current = initialValue;
-        commit(initialValue, 'reset');
+      const next = controlled ? valueRef.current : initialValue;
+      writingRef.current = true;
+      el.value = next;
+      writingRef.current = false;
+      if (!controlled) {
+        valueRef.current = next;
+        commit(next, 'reset');
       }
       setTooShort(el.validity.tooShort);
+      if (isFocused(el)) {
+        select(el, focusSelection(next.length, length));
+      }
       requestSync();
     });
   }
