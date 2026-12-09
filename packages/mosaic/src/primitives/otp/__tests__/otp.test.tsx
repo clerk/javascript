@@ -1,4 +1,5 @@
 import { cleanup, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { createRef } from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
 
@@ -160,8 +161,26 @@ describe('Otp', () => {
     expect(() => render(<Otp.Input />)).toThrow('Otp compound components must be used within <Otp.Root>');
   });
 
-  it('has no axe violations', async () => {
+  it('has no axe violations at rest', async () => {
     const { container } = render(<Harness defaultValue='12' />);
+    expect(await axe(container)).toHaveNoViolations();
+  });
+
+  it('has no axe violations while typing', async () => {
+    const { container } = render(<Harness />);
+    await userEvent.type(input(), '12');
+    expect(input()).toHaveFocus();
+    expect(input()).toHaveValue('12');
+    expect(await axe(container)).toHaveNoViolations();
+  });
+
+  it('has no axe violations when disabled', async () => {
+    const { container } = render(
+      <Harness
+        defaultValue='12'
+        disabled
+      />,
+    );
     expect(await axe(container)).toHaveNoViolations();
   });
 });
