@@ -74,12 +74,7 @@ async function renderDeviceVerification(seed: FakeFapiSeed = signedIn()) {
   return { ...view, fapi, user: userEvent.setup() };
 }
 
-const codeField = () => screen.getByRole('group', { name: 'Device code' });
-const codeSlots = () => within(codeField()).getAllByRole<HTMLInputElement>('textbox');
-const enteredCode = () =>
-  codeSlots()
-    .map(slot => slot.value)
-    .join('');
+const codeField = () => screen.getByRole<HTMLInputElement>('textbox', { name: 'Device code' });
 const continueButton = () => screen.getByRole('button', { name: 'Continue' });
 const confirmation = () => screen.findByRole('heading', { name: 'Allow TV App to access your account?' });
 const lookedUp = (fapi: ReturnType<typeof serveFapi>) => fapi.oauthDevice.lookups.map(body => body.get('user_code'));
@@ -88,7 +83,7 @@ const decisions = (fapi: ReturnType<typeof serveFapi>) =>
 
 async function typeCode(user: ReturnType<typeof userEvent.setup>, code: string) {
   await screen.findByRole('heading', { name: 'Verify a device' });
-  await user.click(codeSlots()[0]);
+  await user.click(codeField());
   await user.keyboard(code);
 }
 
@@ -103,9 +98,9 @@ describe('OAuthDeviceVerification', () => {
 
       await typeCode(user, 'bfws zbzm');
 
-      expect(codeSlots()).toHaveLength(8);
-      expect(within(codeField()).getByText('-')).toBeVisible();
-      expect(enteredCode()).toBe('bfwszbzm');
+      expect(codeField()).toHaveAttribute('maxlength', '8');
+      expect(screen.getByText('-')).toBeVisible();
+      expect(codeField()).toHaveValue('bfwszbzm');
       await user.click(continueButton());
 
       await confirmation();
@@ -120,10 +115,10 @@ describe('OAuthDeviceVerification', () => {
       const { fapi, user } = await renderDeviceVerification();
 
       await screen.findByRole('heading', { name: 'Verify a device' });
-      await user.click(codeSlots()[0]);
+      await user.click(codeField());
       await user.paste('bfws-zbzm');
 
-      expect(enteredCode()).toBe('bfwszbzm');
+      expect(codeField()).toHaveValue('bfwszbzm');
       await browserUser.keyboard('{Enter}');
       await confirmation();
       expect(lookedUp(fapi)).toEqual([CODE]);
@@ -149,7 +144,7 @@ describe('OAuthDeviceVerification', () => {
       await typeCode(user, 'BFWS');
       await user.click(continueButton());
       await screen.findByText('Enter a valid 8-character code.');
-      await user.click(codeSlots()[4]);
+      await user.click(codeField());
       await user.keyboard('Z');
 
       expect(screen.queryByText('Enter a valid 8-character code.')).toBeNull();
@@ -162,8 +157,9 @@ describe('OAuthDeviceVerification', () => {
       await user.click(continueButton());
 
       expect(await screen.findByText("We couldn't find that code. Check it and try again.")).toBeVisible();
-      expect(codeSlots().every(slot => !slot.disabled && !slot.readOnly)).toBe(true);
-      expect(enteredCode()).toBe('GHJKLMNP');
+      expect(codeField()).toBeEnabled();
+      expect(codeField()).not.toHaveAttribute('readonly');
+      expect(codeField()).toHaveValue('GHJKLMNP');
       expect(lookedUp(fapi)).toEqual(['GHJKLMNP']);
     });
 
@@ -190,7 +186,7 @@ describe('OAuthDeviceVerification', () => {
       await user.click(continueButton());
 
       await waitFor(() => expect(continueButton()).toHaveAttribute('aria-busy', 'true'));
-      expect(codeSlots().every(slot => slot.readOnly || slot.disabled)).toBe(true);
+      expect(codeField().readOnly || codeField().disabled).toBe(true);
       held.release();
       await confirmation();
     });
@@ -211,7 +207,7 @@ describe('OAuthDeviceVerification', () => {
       const { fapi } = await renderDeviceVerification();
 
       expect(await screen.findByText('Enter a valid 8-character code.')).toBeVisible();
-      expect(enteredCode()).toBe('AEIO1234');
+      expect(codeField()).toHaveValue('AEIO1234');
       expect(lookedUp(fapi)).toEqual([]);
     });
   });
@@ -425,7 +421,7 @@ describe('OAuthDeviceVerification', () => {
       await user.click(screen.getByRole('button', { name: 'Enter another code' }));
 
       expect(await screen.findByRole('heading', { name: 'Verify a device' })).toBeVisible();
-      expect(enteredCode()).toBe('');
+      expect(codeField()).toHaveValue('');
     });
 
     it('logs an error Clerk has no screen for once', async () => {

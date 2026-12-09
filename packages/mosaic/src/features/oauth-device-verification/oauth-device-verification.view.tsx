@@ -103,7 +103,7 @@ function EntryStep({ messages, entry }: OAuthDeviceVerificationViewProps) {
           <Field.Label>{m.codeLabel}</Field.Label>
           <Otp
             ref={focusRef}
-            length={USER_CODE_LENGTH}
+            maxLength={USER_CODE_LENGTH}
             groupSize={USER_CODE_GROUP_LENGTH}
             pattern='alphanumeric'
             autoCapitalize='characters'
