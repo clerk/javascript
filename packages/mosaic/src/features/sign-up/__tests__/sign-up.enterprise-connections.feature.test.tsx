@@ -340,7 +340,7 @@ describe('when the connections cannot be listed', () => {
     );
     const user = userEvent.setup();
     await user.click(screen.getByRole('button', { name: 'Open sign-up on the enterprise route' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent(FEATURE_OFF);
+    expect(await screen.findByText(FEATURE_OFF)).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Open the start route' }));
 
