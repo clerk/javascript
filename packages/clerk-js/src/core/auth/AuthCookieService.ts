@@ -51,7 +51,6 @@ import { SessionCookiePoller } from './SessionCookiePoller';
  */
 export class AuthCookieService {
   private poller: SessionCookiePoller | null = null;
-  private pendingActivation: { sessionId: string; organizationId: string; expectedContext: string } | null = null;
   private clientUat: ClientUatCookieHandler;
   private sessionCookie: SessionCookieHandler;
   private activeCookie: ReturnType<typeof createCookieHandler>;
@@ -204,9 +203,7 @@ export class AuthCookieService {
     // Only allow background tabs to update if both session and organization match.
     // A cross-origin iframe never reports focus even while visible, so treat a visible embedded
     // frame as eligible to write; top-level multi-tab ownership still keys on `document.hasFocus()`.
-    const ownsCookie = document.hasFocus() || this.inVisibleCrossOriginIframe() || this.isCurrentContextActive();
-    const activationContext = ownsCookie ? undefined : this.getPendingActivationContext(token);
-    if (!ownsCookie && !activationContext) {
+    if (!document.hasFocus() && !this.inVisibleCrossOriginIframe() && !this.isCurrentContextActive()) {
       return;
     }
 
@@ -218,12 +215,7 @@ export class AuthCookieService {
       debugLogger.warn('Removing session cookie (offline)', { sessionId: this.clerk.session?.id }, 'authCookieService');
     }
 
-    if (activationContext && this.pendingActivation) {
-      this.activeCookie.set(activationContext);
-      this.pendingActivation.expectedContext = activationContext;
-    } else {
-      this.setActiveContextInStorage();
-    }
+    this.setActiveContextInStorage();
 
     return token ? this.sessionCookie.set(token) : this.sessionCookie.remove();
   }
@@ -331,48 +323,46 @@ export class AuthCookieService {
     }
   }
 
-  public getStaleActiveContext(): string | undefined {
+  public getBlockingActiveContext(): string | undefined {
+    if (document.hasFocus() || this.inVisibleCrossOriginIframe()) {
+      return undefined;
+    }
+
     const activeContext = this.activeCookie.get();
-    const signedInSessions = this.clerk.client?.signedInSessions;
-    if (!activeContext || !signedInSessions) {
-      return undefined;
-    }
-
-    const [activeSessionId] = activeContext.split(':');
-    if (!activeSessionId || signedInSessions.some(session => session.id === activeSessionId)) {
-      return undefined;
-    }
-
-    return activeContext;
+    const [activeSessionId] = activeContext?.split(':') ?? [];
+    return activeSessionId ? activeContext : undefined;
   }
 
-  public setPendingActivation(activation: { sessionId: string; organizationId: string; expectedContext: string }) {
-    this.pendingActivation = activation;
-  }
-
-  public clearPendingActivation(activation: { sessionId: string; organizationId: string; expectedContext: string }) {
-    if (this.pendingActivation === activation) {
-      this.pendingActivation = null;
+  public writeActivationCookie(
+    token: string,
+    activation: { sessionId: string; organizationId: string; expectedContext: string },
+  ) {
+    const { sessionId, organizationId, expectedContext } = activation;
+    const [expectedSessionId] = expectedContext.split(':');
+    const signedInSessionIds = this.clerk.client?.signedInSessions.map(session => session.id) ?? [];
+    if (
+      this.activeCookie.get() !== expectedContext ||
+      signedInSessionIds.includes(expectedSessionId) ||
+      !signedInSessionIds.includes(sessionId)
+    ) {
+      return;
     }
-  }
 
-  private getPendingActivationContext(token: string | null): string | undefined {
-    if (!token || !this.pendingActivation) {
-      return undefined;
-    }
-
-    const { sessionId, organizationId, expectedContext } = this.pendingActivation;
     const incoming = this.#decodeToken(token);
     if (
       !incoming ||
       tokenSid(incoming) !== sessionId ||
-      normalizeOrgId(tokenOrgId(incoming)) !== normalizeOrgId(organizationId) ||
-      this.activeCookie.get() !== expectedContext
+      normalizeOrgId(tokenOrgId(incoming)) !== normalizeOrgId(organizationId)
     ) {
-      return undefined;
+      return;
     }
 
-    return `${sessionId}:${organizationId}`;
+    if (this.#shouldDropStaleToken(token)) {
+      return;
+    }
+
+    this.activeCookie.set(`${sessionId}:${organizationId}`);
+    this.sessionCookie.set(token);
   }
 
   private inVisibleCrossOriginIframe() {

@@ -2011,8 +2011,13 @@ export class Clerk implements ClerkInterface {
         );
       }
 
-      const staleActiveContextBeforeReload = this.#authService?.getStaleActiveContext();
-      let clientReloaded = false;
+      const blockingActiveContext = this.session === null ? this.#authService?.getBlockingActiveContext() : undefined;
+      let clientRefreshed = false;
+      const refreshClient = async () => {
+        const revision = Client.getRevision();
+        await this.client?.reload();
+        clientRefreshed = Client.getRevision() !== revision;
+      };
 
       if (typeof session === 'string') {
         const sessionId = session;
@@ -2020,29 +2025,21 @@ export class Clerk implements ClerkInterface {
           (this.client?.sessions.find(x => x.id === sessionId) as SignedInSessionResource | undefined) ?? null;
         session = findSession();
         if (!session) {
-          await this.client.reload();
-          clientReloaded = true;
+          await refreshClient();
           session = findSession();
         }
       }
 
-      if (session && this.session === null && staleActiveContextBeforeReload && !clientReloaded) {
+      if (session && blockingActiveContext && !clientRefreshed) {
         const sessionId = session.id;
-        clientReloaded = await this.client.reload().then(
-          () => true,
-          () => false,
-        );
+        await refreshClient().catch(error => {
+          debugLogger.warn('Client reload failed when setting active session', { error, sessionId }, 'clerk');
+        });
         session =
           (this.client.sessions.find(x => x.id === sessionId) as SignedInSessionResource | undefined) ?? session;
       }
 
-      const staleActiveContext =
-        session &&
-        this.session === null &&
-        clientReloaded &&
-        staleActiveContextBeforeReload === this.#authService?.getStaleActiveContext()
-          ? staleActiveContextBeforeReload
-          : undefined;
+      const activationContext = session && clientRefreshed ? blockingActiveContext : undefined;
 
       const onBeforeSetActive: SetActiveHook =
         typeof window !== 'undefined' && typeof window.__internal_onBeforeSetActive === 'function'
@@ -2146,23 +2143,17 @@ export class Clerk implements ClerkInterface {
         newSession = this.#getSessionFromClient(newSession?.id, updatedClient);
       }
 
-      const pendingActivation =
-        newSession && staleActiveContext
-          ? {
-              sessionId: newSession.id,
-              organizationId: newSession.lastActiveOrganizationId || '',
-              expectedContext: staleActiveContext,
-            }
-          : null;
-      if (pendingActivation) {
-        this.#authService?.setPendingActivation(pendingActivation);
-      }
-
       // getToken syncs __session and __client_uat to cookies using events.TokenUpdate dispatched event.
       try {
         const token = await newSession?.getToken();
         if (!token) {
           eventBus.emit(events.TokenUpdate, { token: null });
+        } else if (newSession && activationContext) {
+          this.#authService?.writeActivationCookie(token, {
+            sessionId: newSession.id,
+            organizationId: newSession.lastActiveOrganizationId || '',
+            expectedContext: activationContext,
+          });
         }
       } catch (error) {
         if (ClerkOfflineError.is(error)) {
@@ -2173,10 +2164,6 @@ export class Clerk implements ClerkInterface {
           );
         } else {
           throw error;
-        }
-      } finally {
-        if (pendingActivation) {
-          this.#authService?.clearPendingActivation(pendingActivation);
         }
       }
 
