@@ -1,6 +1,7 @@
 export const organizationProfileInviteMembersMessages = {
   title: 'Invite members',
   emailLabel: 'Email',
+  emailsLabel: 'Email addresses',
   emailHint: 'Enter or paste one or more email addresses, separated by spaces or commas.',
   removeEmail: 'Remove {email}',
   invalidEmails: 'Remove invalid email addresses to continue',

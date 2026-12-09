@@ -1,10 +1,10 @@
 import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { createRef, StrictMode, Suspense, useDeferredValue, useState, useTransition } from 'react';
+import { createRef, type FormEvent, StrictMode, Suspense, useDeferredValue, useState, useTransition } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { axe } from '../test-utils/axe';
-import { Combobox, type ComboboxTriggerProps } from './index';
+import { axe } from '../../test-utils/axe';
+import { Combobox, type ComboboxTriggerProps } from '../index';
 
 afterEach(() => cleanup());
 
@@ -446,6 +446,44 @@ describe('Combobox', () => {
     await user.keyboard('{ArrowDown}');
 
     expect(screen.getByRole('option', { name: 'Banana' })).toHaveAttribute('data-active');
+  });
+
+  it('highlights a disabled item with the arrow keys without selecting it or submitting the form', async () => {
+    const user = userEvent.setup();
+    const onValueChange = vi.fn();
+    const onSubmit = vi.fn((event: FormEvent) => event.preventDefault());
+    render(
+      <form onSubmit={onSubmit}>
+        <Combobox.Root onValueChange={onValueChange}>
+          <Combobox.Input aria-label='Fruit' />
+          <Combobox.Positioner>
+            <Combobox.Popup>
+              {fruits.map(fruit => (
+                <Combobox.Item
+                  key={fruit.value}
+                  value={fruit.value}
+                  label={fruit.label}
+                  disabled={fruit.value === 'banana'}
+                >
+                  {fruit.label}
+                </Combobox.Item>
+              ))}
+            </Combobox.Popup>
+          </Combobox.Positioner>
+        </Combobox.Root>
+        <button type='submit'>Submit</button>
+      </form>,
+    );
+
+    await user.type(screen.getByRole('combobox', { name: 'Fruit' }), 'a');
+    await user.keyboard('{ArrowDown}');
+
+    expect(screen.getByRole('option', { name: 'Banana' })).toHaveAttribute('data-active');
+
+    await user.keyboard('{Enter}');
+
+    expect(onValueChange).not.toHaveBeenCalled();
+    expect(onSubmit).not.toHaveBeenCalled();
   });
 
   it('moves the highlight with the arrow keys right after typing shows an inline list', async () => {

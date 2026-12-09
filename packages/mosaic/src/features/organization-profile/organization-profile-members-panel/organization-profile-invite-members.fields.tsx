@@ -47,6 +47,7 @@ export function InviteMembersFields({ emailInputRef, invite }: InviteMembersFiel
           onInputValueChange={onEmailDraftChange}
           validate={value => isValidEmail(value, rejectedEmailAddresses)}
           removeLabel={email => fill(m.removeEmail, { email })}
+          tagsLabel={m.emailsLabel}
         />
         <Field.Message>
           <Field.Error>{hasInvalid ? m.invalidEmails : undefined}</Field.Error>

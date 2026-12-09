@@ -14,16 +14,19 @@ export interface ComboboxItemProps extends ComponentProps<'div'> {
 }
 
 export const ComboboxItem = React.forwardRef<HTMLDivElement, ComboboxItemProps>(function ComboboxItem(props, ref) {
-  const { activeIndex, selectedValue } = useComboboxHighlightContext();
+  const { activeIndex, selectedValues, maxReached } = useComboboxHighlightContext();
   const { ref: itemRef, index } = useListItem({ label: props.label ?? props.value });
+  const isSelected = selectedValues.includes(props.value);
   return (
     <ComboboxItemBody
       {...props}
+      disabled={props.disabled || (maxReached && !isSelected)}
+      ownDisabled={!!props.disabled}
       forwardedRef={ref}
       listItemRef={itemRef}
       index={index}
       isActive={activeIndex === index}
-      isSelected={selectedValue === props.value}
+      isSelected={isSelected}
     />
   );
 });
@@ -34,16 +37,19 @@ interface ComboboxItemBodyProps extends ComboboxItemProps {
   index: number;
   isActive: boolean;
   isSelected: boolean;
+  ownDisabled: boolean;
 }
 
 const ComboboxItemBody = React.memo(function ComboboxItemBody(bodyProps: ComboboxItemBodyProps) {
-  const { forwardedRef: ref, listItemRef: itemRef, index, isActive, isSelected, ...props } = bodyProps;
+  const { forwardedRef: ref, listItemRef: itemRef, index, isActive, isSelected, ownDisabled, ...props } = bodyProps;
   const { render, value, label, disabled, ...otherProps } = props;
-  const { getItemProps, handleSelect, valuesByIndexRef, registerSelectedIndex, registerItem, refs } =
+  const { getItemProps, handleSelect, valuesByIndexRef, registerSelectedIndex, registerItem, registerOption, refs } =
     useComboboxItemsContext();
 
   const id = useId();
   const displayLabel = label ?? value;
+
+  useEffect(() => registerOption(value, ownDisabled), [value, ownDisabled, registerOption]);
 
   useEffect(() => {
     const map = valuesByIndexRef.current;

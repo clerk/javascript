@@ -11,9 +11,11 @@ import {
   typeScaleVars,
 } from '../../tokens.stylex';
 import { inputGroupScope } from '../input-group/input-group.markers.stylex';
+import { selectAllScope } from './combobox.markers.stylex';
 
 const popupRadius = radiusVars['--cl-radius-xl'];
 const inset = space['1.5'];
+const chipsPadding = `max(0px, calc((var(--_cl-input-group-height) - 2px - ${space['6']}) / 2))`;
 const itemRadius = `max(0px, calc(${popupRadius} - ${inset}))`;
 
 export const styles = stylex.create({
@@ -98,6 +100,22 @@ export const styles = stylex.create({
     },
     textAlign: 'center',
   },
+  chips: {
+    gap: space['1'],
+    flexWrap: 'wrap',
+    paddingBlockEnd: chipsPadding,
+    paddingBlockStart: chipsPadding,
+    paddingInlineEnd: chipsPadding,
+    paddingInlineStart: chipsPadding,
+    height: 'auto',
+    minHeight: 'var(--_cl-input-group-height)',
+  },
+  chipsInput: {
+    paddingInline: space['1'],
+    flexBasis: '8ch',
+    minInlineSize: '12ch',
+    height: space['6'],
+  },
   detail: {
     color: colorVars['--cl-color-foreground-secondary'],
     flexShrink: 0,
@@ -127,5 +145,35 @@ export const trigger = stylex.create({
     },
     marginInlineEnd: `calc(-1 * ${space['2']})`,
     width: space['5.5'],
+  },
+});
+
+export const separator = stylex.create({
+  base: {
+    marginBlock: space['0.5'],
+    marginInline: `calc(-1 * ${inset})`,
+    backgroundColor: colorVars['--cl-color-border-subtle'],
+    blockSize: '1px',
+    flexShrink: 0,
+  },
+});
+
+export const selectAllIndicator = stylex.create({
+  checked: {
+    display: {
+      default: 'inline-block',
+      [stylex.when.ancestor('[data-indeterminate]', selectAllScope)]: 'none',
+    },
+    visibility: {
+      default: 'hidden',
+      [stylex.when.ancestor('[data-checked]', selectAllScope)]: 'visible',
+    },
+  },
+  indeterminate: {
+    display: {
+      default: 'none',
+      [stylex.when.ancestor('[data-indeterminate]', selectAllScope)]: 'inline-block',
+    },
+    visibility: 'visible',
   },
 });

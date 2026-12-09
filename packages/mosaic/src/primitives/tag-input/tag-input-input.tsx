@@ -2,7 +2,7 @@
 
 import React from 'react';
 
-import { readingDirectionKeys, useDirection } from '../direction-provider';
+import { useChipListContext } from '../chip/chip-context';
 import { type ComponentProps, type DefaultProps, mergeProps, useRender } from '../utils';
 import { useTagInputContext } from './tag-input-context';
 import { splitTags } from './tag-input-utils';
@@ -13,17 +13,15 @@ export const TagInputInput = React.forwardRef<HTMLInputElement, TagInputInputPro
   function TagInputInput(props, forwardedRef) {
     const { render, ...otherProps } = props;
     const {
-      value,
       inputValue: text,
       setInputValue: setText,
       delimiters,
       disabled,
       focusableWhenDisabled,
       add,
-      focusTag,
       registerInput,
     } = useTagInputContext();
-    const { previousKey } = readingDirectionKeys(useDirection());
+    const { inputKeyDown } = useChipListContext();
 
     const commit = () => {
       if (disabled) {
@@ -70,13 +68,7 @@ export const TagInputInput = React.forwardRef<HTMLInputElement, TagInputInputPro
           }
           return;
         }
-
-        const { selectionStart, selectionEnd } = event.currentTarget;
-        const caretAtStart = selectionStart === 0 && selectionEnd === 0;
-        if ((event.key === 'Backspace' || event.key === previousKey) && caretAtStart && value.length > 0) {
-          event.preventDefault();
-          focusTag(value[value.length - 1]);
-        }
+        inputKeyDown(event);
       },
     } satisfies DefaultProps<'input'>;
 

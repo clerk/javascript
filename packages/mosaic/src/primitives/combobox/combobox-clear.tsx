@@ -10,11 +10,12 @@ export type ComboboxClearProps = ComponentProps<'button'>;
 export const ComboboxClear = React.forwardRef<HTMLButtonElement, ComboboxClearProps>(
   function ComboboxClear(props, ref) {
     const { render, ...otherProps } = props;
-    const { inputValue, selectedValue, clear } = useComboboxContext();
+    const { inputValue, selectedValues, clear, disabled } = useComboboxContext();
 
     const defaultProps = {
       type: 'button',
       tabIndex: -1,
+      disabled,
       'aria-label': 'Clear',
       onPointerDown(event: React.PointerEvent<HTMLButtonElement>) {
         event.preventDefault();
@@ -31,6 +32,6 @@ export const ComboboxClear = React.forwardRef<HTMLButtonElement, ComboboxClearPr
       props: mergeProps<'button'>(defaultProps, otherProps),
     });
 
-    return inputValue !== '' || selectedValue !== null ? element : null;
+    return inputValue !== '' || selectedValues.length > 0 ? element : null;
   },
 );

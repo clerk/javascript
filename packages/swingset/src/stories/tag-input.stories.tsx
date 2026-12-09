@@ -1,7 +1,6 @@
-import { useLayoutAnimation } from '@clerk/mosaic/primitives/hooks';
 import { TagInput } from '@clerk/mosaic/primitives/tag-input';
 import { X } from 'lucide-react';
-import { type ComponentProps, type ReactNode, useId, useRef } from 'react';
+import { type ComponentProps, type ReactNode, useId } from 'react';
 
 import type { StoryMeta } from '@/lib/types';
 
@@ -21,7 +20,7 @@ function Tags() {
       value={tag.value}
     >
       {tag.value}
-      <TagInput.TagRemove>×</TagInput.TagRemove>
+      <TagInput.TagRemove aria-label={`Remove ${tag.value}`}>×</TagInput.TagRemove>
     </TagInput.Tag>
   ));
 }
@@ -46,21 +45,19 @@ export function Default() {
 const tagClassName =
   'bg-muted text-muted-foreground focus-visible:ring-ring data-invalid:bg-destructive/10 data-invalid:text-destructive inline-flex items-center gap-1 rounded-md py-0.5 pe-1 ps-2 text-sm outline-none focus-visible:ring-2';
 
-const presenceTagClassName = `${tagClassName} data-ending-style:scale-90 data-ending-style:opacity-0 data-starting-style:scale-90 data-starting-style:opacity-0 transition-[opacity,scale] duration-150 ease-out motion-reduce:transition-none`;
-
-type LayoutItemProps = ReturnType<typeof useLayoutAnimation>['itemProps'];
-
-function StyledTags({ className, itemProps }: { className: string; itemProps?: LayoutItemProps }) {
+function StyledTags({ className }: { className: string }) {
   const { tags } = TagInput.useTagInput();
   return tags.map(tag => (
     <TagInput.Tag
       key={tag.value}
       value={tag.value}
       className={className}
-      {...itemProps}
     >
       {tag.value}
-      <TagInput.TagRemove className='hover:bg-foreground/10 rounded-sm p-0.5'>
+      <TagInput.TagRemove
+        aria-label={`Remove ${tag.value}`}
+        className='hover:bg-foreground/10 rounded-sm p-0.5'
+      >
         <X className='size-3.5' />
       </TagInput.TagRemove>
     </TagInput.Tag>
@@ -69,11 +66,9 @@ function StyledTags({ className, itemProps }: { className: string; itemProps?: L
 
 type StyledFieldProps = Omit<ComponentProps<typeof TagInput.Root>, 'children'> & {
   tags: ReactNode;
-  rootClassName?: string;
-  inputItemProps?: LayoutItemProps;
 };
 
-function StyledField({ tags, rootClassName = '', inputItemProps, ...rootProps }: StyledFieldProps) {
+function StyledField({ tags, ...rootProps }: StyledFieldProps) {
   const id = useId();
   const inputId = `${id}-input`;
   const hintId = `${id}-hint`;
@@ -96,7 +91,7 @@ function StyledField({ tags, rootClassName = '', inputItemProps, ...rootProps }:
       <TagInput.Root
         validate={value => value.includes('@')}
         {...rootProps}
-        className={`border-input focus-within:ring-ring/50 flex min-h-24 cursor-text flex-wrap content-start gap-1.5 rounded-lg border p-2 focus-within:ring-2 ${rootClassName}`}
+        className='border-input focus-within:ring-ring/50 flex min-h-24 cursor-text flex-wrap content-start gap-1.5 rounded-lg border p-2 focus-within:ring-2'
       >
         <TagInput.List
           aria-label='Email addresses'
@@ -108,7 +103,6 @@ function StyledField({ tags, rootClassName = '', inputItemProps, ...rootProps }:
           id={inputId}
           aria-describedby={hintId}
           className='min-w-[8ch] flex-1 bg-transparent text-sm outline-none'
-          {...inputItemProps}
         />
       </TagInput.Root>
     </div>
@@ -119,26 +113,7 @@ export function Styled() {
   return (
     <StyledField
       defaultValue={['preston@clerk.dev', 'nate@clerk.dev']}
-      tags={<StyledTags className={presenceTagClassName} />}
-    />
-  );
-}
-
-export function LayoutAnimation() {
-  const rootRef = useRef<HTMLDivElement>(null);
-  const { itemProps } = useLayoutAnimation(rootRef);
-  return (
-    <StyledField
-      ref={rootRef}
-      defaultValue={['preston@clerk.dev', 'nate@clerk.dev']}
-      rootClassName='relative [--cl-layout-duration:200ms] [--cl-layout-easing:ease-out]'
-      inputItemProps={itemProps}
-      tags={
-        <StyledTags
-          className={presenceTagClassName}
-          itemProps={itemProps}
-        />
-      }
+      tags={<StyledTags className={tagClassName} />}
     />
   );
 }

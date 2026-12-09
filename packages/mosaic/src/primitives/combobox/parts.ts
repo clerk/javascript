@@ -9,6 +9,12 @@ export { type ComboboxPositionerProps, ComboboxPositioner as Positioner } from '
 export { type ComboboxPopupProps, ComboboxPopup as Popup } from './combobox-popup';
 export { type ComboboxListProps, ComboboxList as List } from './combobox-list';
 export { type ComboboxItemProps, ComboboxItem as Item } from './combobox-item';
+export { type ComboboxSelectAllProps, ComboboxSelectAll as SelectAll } from './combobox-select-all';
+export { type ComboboxSeparatorProps, ComboboxSeparator as Separator } from './combobox-separator';
 export { type ComboboxItemIndicatorProps, ComboboxItemIndicator as ItemIndicator } from './combobox-item-indicator';
 export { type ComboboxArrowProps, ComboboxArrow as Arrow } from './combobox-arrow';
 export { type ComboboxEmptyProps, ComboboxEmpty as Empty } from './combobox-empty';
+export { type ComboboxValueProps, ComboboxValue as Value } from './combobox-value';
+export { type ComboboxChipsProps, ComboboxChips as Chips } from './combobox-chips';
+export { type ComboboxChipProps, ComboboxChip as Chip } from './combobox-chip';
+export { type ComboboxChipRemoveProps, ComboboxChipRemove as ChipRemove } from './combobox-chip-remove';

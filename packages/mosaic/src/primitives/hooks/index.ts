@@ -12,7 +12,6 @@ export {
 } from './use-composite';
 export { useControllableState } from './use-controllable-state';
 export { useFormattedInput, type UseFormattedInputOptions } from './use-formatted-input';
-export { useLayoutAnimation } from './use-layout-animation';
 export { usePanelSize } from './use-panel-size';
 export {
   type TransitionProps,

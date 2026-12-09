@@ -1,5 +1,9 @@
 export * as Combobox from './combobox.parts';
 export type {
+  ComboboxChipLabelProps,
+  ComboboxChipMediaProps,
+  ComboboxChipProps,
+  ComboboxChipsProps,
   ComboboxClearProps,
   ComboboxDetailProps,
   ComboboxEmptyProps,
@@ -12,6 +16,8 @@ export type {
   ComboboxMediaProps,
   ComboboxPopupProps,
   ComboboxRootProps,
+  ComboboxSelectAllProps,
+  ComboboxSeparatorProps,
   ComboboxSize,
   ComboboxTriggerProps,
 } from './combobox';

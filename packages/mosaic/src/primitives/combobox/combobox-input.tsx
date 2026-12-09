@@ -2,6 +2,7 @@
 
 import React from 'react';
 
+import { useChipListContext } from '../chip/chip-context';
 import { type ComponentProps, mergeProps, useRender } from '../utils';
 import { useComboboxContext } from './combobox-context';
 
@@ -11,6 +12,9 @@ export const ComboboxInput = React.forwardRef<HTMLInputElement, ComboboxInputPro
   const { render, ...otherProps } = props;
   const {
     open,
+    multiple,
+    selectedValues,
+    setSelectedValues,
     inputValue,
     activeIndex,
     refs,
@@ -19,26 +23,44 @@ export const ComboboxInput = React.forwardRef<HTMLInputElement, ComboboxInputPro
     handleSelect,
     labelsRef,
     valuesByIndexRef,
+    selectAllRef,
+    disabled,
   } = useComboboxContext();
+  const { inputKeyDown } = useChipListContext();
 
-  const state = { open };
+  const state = { open, disabled };
 
   const defaultProps = {
     ...getReferenceProps({
       value: inputValue,
+      disabled,
       'aria-autocomplete': 'list' as const,
       onChange(event: React.ChangeEvent<HTMLInputElement>) {
         handleInputChange(event.target.value);
       },
       onKeyDown(event: React.KeyboardEvent<HTMLInputElement>) {
         if (event.key === 'Enter' && activeIndex != null) {
+          event.preventDefault();
+          const selectAll = selectAllRef.current;
+          if (selectAll?.index === activeIndex) {
+            selectAll.toggle();
+            return;
+          }
           const value = valuesByIndexRef.current.get(activeIndex);
           const label = labelsRef.current[activeIndex];
           if (value != null) {
-            event.preventDefault();
             handleSelect(value, activeIndex, label ?? value);
           }
+          return;
         }
+        if (!multiple) {
+          return;
+        }
+        if (event.key === 'Escape' && !open && selectedValues.length > 0) {
+          setSelectedValues([]);
+          return;
+        }
+        inputKeyDown(event);
       },
     }),
   };
@@ -51,6 +73,7 @@ export const ComboboxInput = React.forwardRef<HTMLInputElement, ComboboxInputPro
     state,
     stateAttributesMapping: {
       open: (v: boolean): Record<string, string> | null => (v ? { 'data-open': '' } : { 'data-closed': '' }),
+      disabled: (v: boolean): Record<string, string> | null => (v ? { 'data-disabled': '' } : null),
     },
     props: mergeProps<'input'>(defaultProps, otherProps),
   });

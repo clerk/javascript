@@ -22,6 +22,7 @@ export const ComboboxPositioner = React.forwardRef<HTMLDivElement, ComboboxPosit
       floatingStyles,
       placement,
       getFloatingProps,
+      multiple,
       elementsRef,
       labelsRef,
       inputGroup,
@@ -40,7 +41,7 @@ export const ComboboxPositioner = React.forwardRef<HTMLDivElement, ComboboxPosit
 
     const side = parsePlacement(placement).side;
 
-    const floatingProps = getFloatingProps();
+    const floatingProps = getFloatingProps({ 'aria-multiselectable': multiple || undefined });
     const wiredId = floatingProps['id'];
 
     const ownProps = {
