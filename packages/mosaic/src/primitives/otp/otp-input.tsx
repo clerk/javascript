@@ -22,7 +22,12 @@ import {
 
 export type OtpInputProps = ComponentProps<'input'>;
 
-const BADGES = '[data-lastpass-icon-root], com-1password-button, [data-dashlanecreated]';
+const BADGES = [
+  '[data-lastpass-icon-root]',
+  'com-1password-button',
+  '[data-dashlanecreated]',
+  '[style$="2147483647 !important;"]',
+].join(',');
 const BADGE_SPACE = 48;
 
 const overlayStyle: CSSProperties = {

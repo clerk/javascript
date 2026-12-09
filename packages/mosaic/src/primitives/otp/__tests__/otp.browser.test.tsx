@@ -1,6 +1,6 @@
 import { act, cleanup, render, screen } from '@testing-library/react';
 import { useState } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 
 import { DirectionProvider } from '../../direction-provider';
@@ -382,6 +382,49 @@ describe('Otp', () => {
       render(<Harness />);
       autofill('123 456');
       await expect.poll(shown).toBe('123456');
+    });
+  });
+
+  describe('password manager badge', () => {
+    const badges: Record<string, () => HTMLElement> = {
+      '1Password': () => document.createElement('com-1password-button'),
+      LastPass: () => {
+        const badge = document.createElement('div');
+        badge.setAttribute('data-lastpass-icon-root', '');
+        return badge;
+      },
+      Dashlane: () => {
+        const badge = document.createElement('div');
+        badge.setAttribute('data-dashlanecreated', 'true');
+        return badge;
+      },
+      Bitwarden: () => {
+        const badge = document.createElement('div');
+        badge.style.setProperty('all', 'initial', 'important');
+        badge.style.setProperty('position', 'fixed', 'important');
+        badge.style.setProperty('display', 'block', 'important');
+        badge.style.setProperty('z-index', '2147483647', 'important');
+        return badge;
+      },
+    };
+
+    it.each(Object.keys(badges))('widens the input past the last slot when %s adds its badge', async name => {
+      render(<Harness />);
+      focusCode();
+      const badge = badges[name]?.();
+      if (!badge) {
+        throw new Error(`No badge for ${name}`);
+      }
+      onTestFinished(() => badge.remove());
+      document.body.append(badge);
+      await expect.poll(() => input().style.width).toBe('calc(100% + 48px)');
+    });
+
+    it('keeps the input as wide as the slots without a badge', async () => {
+      render(<Harness />);
+      focusCode();
+      await type('1');
+      expect(input().style.width).toBe('100%');
     });
   });
 
