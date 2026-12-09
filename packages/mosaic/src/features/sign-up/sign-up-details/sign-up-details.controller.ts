@@ -162,9 +162,10 @@ export function useSignUpDetailsController(
       providerActions.reset();
       const submitFields = fieldsFor(values);
       const createIdentifier = alternativeChannel ? 'phoneNumber' : identifier;
+      const hidden = purpose === 'start' ? details.startHiddenValuesFor(createIdentifier) : undefined;
       const result =
         purpose === 'continue' || details.inTicketSignUp
-          ? await details.update(detailsValues(values, submitFields))
+          ? await details.update(detailsValues(values, submitFields, hidden))
           : await details.create(
               detailsValues(
                 values,
@@ -174,7 +175,7 @@ export function useSignUpDetailsController(
                       ...submitFields,
                     }
                   : submitFields,
-                details.startHiddenValuesFor(createIdentifier),
+                hidden,
               ),
               { channel: alternativeChannel?.id },
             );

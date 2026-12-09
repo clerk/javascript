@@ -36,7 +36,7 @@ import type {
 } from './sign-up.types';
 import { useSignUpDetailsController } from './sign-up-details/sign-up-details.controller';
 
-type SignUpArrivalIntent = 'visit' | 'ticket' | 'return' | 'emailLink' | 'enterpriseSso' | 'finish';
+type SignUpArrivalIntent = 'visit' | 'ticket' | 'return' | 'emailLink' | 'chooseConnection' | 'finish';
 
 interface ActivityContext {
   arrivalIntent: SignUpArrivalIntent;
@@ -46,6 +46,7 @@ interface ActivityContext {
   finish: () => Promise<void>;
   canRedeemTicket: () => boolean;
   startEnterpriseSso: () => Promise<void>;
+  listConnections: () => Promise<void>;
   connections: readonly AuthProvider[] | undefined;
   wallets: readonly AuthProvider[] | undefined;
   frozenModel: SignUpReadyModel | null;
@@ -159,7 +160,7 @@ const FIRST_STATE = {
   ticket: 'redeemingTicket',
   return: 'completingReturn',
   emailLink: 'completingEmailLink',
-  enterpriseSso: 'startingEnterpriseSso',
+  chooseConnection: 'listingConnections',
   finish: 'finishing',
 } as const satisfies Record<SignUpArrivalIntent, string>;
 
@@ -174,6 +175,7 @@ const activityMachine = activity.createMachine({
     finish: () => Promise.resolve(),
     canRedeemTicket: () => false,
     startEnterpriseSso: () => Promise.resolve(),
+    listConnections: () => Promise.resolve(),
     connections: undefined,
     wallets: undefined,
     frozenModel: null,
@@ -214,6 +216,13 @@ const activityMachine = activity.createMachine({
     },
     startingEnterpriseSso: {
       invoke: activity.fromPromise(context => context.startEnterpriseSso(), {
+        onDone: { target: 'idle' },
+        onError: arrivalFailed,
+      }),
+      on: chooseConnection,
+    },
+    listingConnections: {
+      invoke: activity.fromPromise(context => context.listConnections(), {
         onDone: { target: 'idle' },
         onError: arrivalFailed,
       }),
@@ -297,6 +306,7 @@ const FINALIZE_STATUS = {
   completingReturn: 'idle',
   completingEmailLink: 'idle',
   startingEnterpriseSso: 'idle',
+  listingConnections: 'idle',
   choosingConnection: 'idle',
   choosingWallet: 'idle',
   showingLinkStatus: 'idle',
@@ -378,7 +388,7 @@ function arrivalIntentFor(
   if (route === 'verify') {
     return 'emailLink';
   }
-  if (route === 'ssoCallback' && override.type !== 'leave') {
+  if ((route === 'ssoCallback' || (route === 'start' && model.attempt.hasReturnError)) && override.type !== 'leave') {
     return 'return';
   }
   const { step } = model.attempt;
@@ -386,7 +396,7 @@ function arrivalIntentFor(
     return 'finish';
   }
   if (override.type === 'none' && correctRoute(route, override, step, routeFacts(model)) === 'enterpriseConnections') {
-    return 'enterpriseSso';
+    return 'chooseConnection';
   }
   return redeemsTicket(model, route, override) ? 'ticket' : 'visit';
 }
@@ -499,6 +509,10 @@ export function useSignUpController(
         }
         await new Promise(resolve => setTimeout(resolve, REDIRECT_HOLD_MS));
       },
+      listConnections: async () => {
+        const result = await attempt.listEnterpriseConnections();
+        flushSync(() => advance(result));
+      },
     },
   });
   const [blockedDetails, block] = useBlockedOn(landingRoute(route));
@@ -534,6 +548,7 @@ export function useSignUpController(
     isCompletingReturn ||
     activitySnapshot.value === 'redeemingTicket' ||
     activitySnapshot.value === 'startingEnterpriseSso' ||
+    activitySnapshot.value === 'listingConnections' ||
     activitySnapshot.value === 'finishing';
   const correctedRoute = correctRoute(route, override, attempt.step, routeFacts(model, isCompletingReturn));
   const shownEmailLinkStatus = activitySnapshot.context.linkStatus;
@@ -633,7 +648,7 @@ export function useSignUpController(
   const activityError = activitySnapshot.context.error ? errorText(activitySnapshot.context.error) : undefined;
   const finalizeError = activitySnapshot.value === 'failed' ? activityError : undefined;
   const arrivalError = activitySnapshot.value === 'arrivalFailed' ? activityError : undefined;
-  const screenError = activityError ?? actions.error;
+  const screenError = finalizeError ?? arrivalError ?? actions.error;
   const details = useSignUpDetailsController(model.details, {
     purpose: correctedRoute === 'continue' ? 'continue' : 'start',
     isBusy: actions.isPending || isHeld || isLoading,
@@ -664,6 +679,9 @@ export function useSignUpController(
     }
     if (left === 'start') {
       details.leaveChannel();
+      if (activitySnapshot.value === 'arrivalFailed') {
+        sendActivity({ type: 'DISMISS' });
+      }
     }
     if (!isHolding && (left === 'start' || left === 'continue')) {
       details.clearPassword();

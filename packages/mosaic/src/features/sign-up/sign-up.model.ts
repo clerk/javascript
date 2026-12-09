@@ -3,7 +3,8 @@ import { iconImageUrl } from '@clerk/shared/constants';
 import type { ClerkError } from '@clerk/shared/error';
 import { ClerkRuntimeError, isClerkAPIResponseError } from '@clerk/shared/error';
 import { actionBlockedDetailsFrom } from '@clerk/shared/internal/clerk-js/actionBlocked';
-import { ERROR_CODES } from '@clerk/shared/internal/clerk-js/constants';
+import { ERROR_CODES, SIGN_UP_INITIAL_VALUE_KEYS } from '@clerk/shared/internal/clerk-js/constants';
+import { getInitialValuesFromQueryParams } from '@clerk/shared/internal/clerk-js/initialValues';
 import type { SignUpNextStep } from '@clerk/shared/internal/clerk-js/nextStep';
 import { getSignUpNextStep } from '@clerk/shared/internal/clerk-js/nextStep';
 import { validate as validateComplexity } from '@clerk/shared/internal/clerk-js/passwords/complexity';
@@ -59,7 +60,14 @@ import { passwordError } from '../user-profile/user-profile-password-section/use
 import { passwordFieldFeedback } from '../user-profile/user-profile-password-section/user-profile-password-feedback';
 import type { SignUpReturnRoute, signUpRoutes, SignUpTaskKey } from './sign-up.routes';
 import type { SignUpFieldName, SignUpFields, SignUpLegalConsent } from './sign-up.types';
-import { continueCanSatisfy, continueFields, missesEitherIdentifier, signUpFieldOrder } from './sign-up.utils';
+import type { SignUpArrival } from './sign-up.utils';
+import {
+  continueCanSatisfy,
+  continueFields,
+  missesEitherIdentifier,
+  signUpFieldOrder,
+  stepOnArrival,
+} from './sign-up.utils';
 
 export interface SignUpDetailsValues {
   emailAddress?: string;
@@ -88,10 +96,12 @@ export interface SignUpModelOptions {
 export interface SignUpAttemptModel {
   id: string | undefined;
   step: SignUpNextStep;
+  hasReturnError: boolean;
   ticket: string | undefined;
   redeemTicket: () => Promise<{ result: SignUpCreateResult; emailAddress: string }>;
   forgetTicket: () => void;
   startEnterpriseSso: (connectionId?: string) => Promise<SignUpEnterpriseConnectionsResult | undefined>;
+  listEnterpriseConnections: () => Promise<SignUpEnterpriseConnectionsResult>;
   completeReturn: () => Promise<SignUpCreateResult | undefined>;
   completeEmailLink: () => SignUpCreateResult;
   finalize: (created?: string | SignUpFutureResource) => Promise<void>;
@@ -355,8 +365,25 @@ async function run(call: () => Promise<{ error: ClerkError | null }>): Promise<v
   }
 }
 
+// One return per Clerk instance: a sign-up that remounts while a return is completing joins it instead of
+// sending the transfer again, as clerk-js guards handleRedirectCallback with #redirectCallbackInFlight.
+const returnsInFlight = new WeakMap<object, Promise<SignUpCreateResult | undefined>>();
+
+function completeReturnOnce(
+  clerk: object,
+  complete: () => Promise<SignUpCreateResult | undefined>,
+): Promise<SignUpCreateResult | undefined> {
+  const running = returnsInFlight.get(clerk);
+  if (running) {
+    return running;
+  }
+  const started = complete().finally(() => returnsInFlight.delete(clerk));
+  returnsInFlight.set(clerk, started);
+  return started;
+}
+
 export function useSignUpModel({
-  initialValues = {},
+  initialValues: initialValuesProp,
   unsafeMetadata,
   showOptionalFields = false,
   ticket,
@@ -376,6 +403,10 @@ export function useSignUpModel({
   const locale = useLocale();
   const errorText = useErrorText();
   const query = router.getSearchParams();
+  const initialValues: SignUpInitialValues = {
+    ...initialValuesProp,
+    ...getInitialValuesFromQueryParams(query.toString(), SIGN_UP_INITIAL_VALUE_KEYS),
+  };
   const returnUrl = query.get('redirect_url') ?? undefined;
   const afterSignUpUrl = clerk.buildAfterSignUpUrl({ params: query });
   const afterSignInUrl = clerk.buildAfterSignInUrl({ params: query });
@@ -417,8 +448,8 @@ export function useSignUpModel({
   const providerIds = oauthProviders.map(provider => provider.id);
   const showForm = showFormFields(userSettings);
 
-  const next = (resource: SignUpFutureResource): SignUpNextStep => {
-    const step = getSignUpNextStep(resource);
+  const next = (resource: SignUpFutureResource, arrival: SignUpArrival = 'action'): SignUpNextStep => {
+    const step = stepOnArrival(getSignUpNextStep(resource), resource.missingFields, arrival);
     if (step.type === 'fields' && !continueCanSatisfy(resource, providerIds)) {
       return { type: 'unknown' };
     }
@@ -671,6 +702,22 @@ export function useSignUpModel({
     return step.type === 'complete' ? { type: 'signed_up', signUp: created } : step;
   };
 
+  const enterpriseConnections = async (): Promise<AuthProvider[]> => {
+    let listed: SignUpEnterpriseConnectionResource[] = [];
+    await save(async () => {
+      listed = (await clerk.client?.signUp.__experimental_getEnterpriseConnections()) ?? [];
+    });
+    return listed.map(({ id, name, logoPublicUrl }) => ({ id, name, iconUrl: logoPublicUrl || '' }));
+  };
+
+  const listEnterpriseConnections = async (): Promise<SignUpEnterpriseConnectionsResult> => {
+    const connections = await enterpriseConnections();
+    if (connections.length === 0) {
+      throw new SaveError({ global: UNEXPECTED_ERROR });
+    }
+    return { type: 'enterprise_connections', connections };
+  };
+
   const step = next(signUp);
   const phoneChannel = signUp.verifications.phoneNumber.channel;
   const preferredPhoneChannel = (phoneNumber: string | undefined): PhoneCodeChannel | undefined => {
@@ -685,6 +732,7 @@ export function useSignUpModel({
     attempt: {
       id: signUp.id,
       step,
+      hasReturnError: Boolean(signUp.verifications.externalAccount.error),
       ticket,
       redeemTicket: async () => {
         const { error } = await signUp.ticket({ ticket: ticket ?? '', unsafeMetadata });
@@ -710,15 +758,9 @@ export function useSignUpModel({
           isClerkAPIResponseError(result.error) &&
           result.error.errors[0]?.code === ENTERPRISE_CONNECTION_REQUIRED;
         if (!connectionId && needsConnection) {
-          let listed: SignUpEnterpriseConnectionResource[] = [];
-          await save(async () => {
-            listed = (await clerk.client?.signUp.__experimental_getEnterpriseConnections()) ?? [];
-          });
-          if (listed.length > 0) {
-            return {
-              type: 'enterprise_connections',
-              connections: listed.map(({ id, name, logoPublicUrl }) => ({ id, name, iconUrl: logoPublicUrl || '' })),
-            };
+          const connections = await enterpriseConnections();
+          if (connections.length > 0) {
+            return { type: 'enterprise_connections', connections };
           }
         }
         await save(() => run(() => Promise.resolve(result)));
@@ -727,38 +769,40 @@ export function useSignUpModel({
         }
         return undefined;
       },
-      completeReturn: async () => {
-        const returned = next(signUp);
-        if (returned.type === 'protect') {
-          return returned;
-        }
-        if (signUp.isTransferable) {
-          await run(() => signIn.create({ transfer: true }));
-          return completedSignIn(signIn, 'return');
-        }
-        const existingSession = signUp.existingSession?.sessionId;
-        if (existingSession) {
-          return { type: 'signed_in', from: 'return', session: existingSession };
-        }
-        const failure = signUp.verifications.externalAccount.error;
-        if (failure) {
-          forgetTicket();
-          await run(() => signUp.reset());
-          const blocked = blockedBy(failure);
-          if (blocked) {
-            return { type: 'blocked', details: blocked };
+      listEnterpriseConnections,
+      completeReturn: () =>
+        completeReturnOnce(clerk, async () => {
+          const returned = next(signUp, 'return');
+          if (returned.type === 'protect') {
+            return returned;
           }
-          throw new SaveError({
-            global: SHOWN_RETURN_ERRORS.includes(failure.code)
-              ? { code: failure.code, message: failure.longMessage || failure.message }
-              : UNEXPECTED_ERROR,
-          });
-        }
-        if (returned.type === 'start' && session?.currentTask && !taskInFlow(session.currentTask)) {
-          return { type: 'signed_in', from: 'return', session: session.id };
-        }
-        return returned;
-      },
+          if (signUp.isTransferable) {
+            await run(() => signIn.create({ transfer: true }));
+            return completedSignIn(signIn, 'return');
+          }
+          const existingSession = signUp.existingSession?.sessionId;
+          if (existingSession) {
+            return { type: 'signed_in', from: 'return', session: existingSession };
+          }
+          const failure = signUp.verifications.externalAccount.error;
+          if (failure) {
+            forgetTicket();
+            await run(() => signUp.reset());
+            const blocked = blockedBy(failure);
+            if (blocked) {
+              return { type: 'blocked', details: blocked };
+            }
+            throw new SaveError({
+              global: SHOWN_RETURN_ERRORS.includes(failure.code)
+                ? { code: failure.code, message: failure.longMessage || failure.message }
+                : UNEXPECTED_ERROR,
+            });
+          }
+          if (returned.type === 'start' && session?.currentTask && !taskInFlow(session.currentTask)) {
+            return { type: 'signed_in', from: 'return', session: session.id };
+          }
+          return returned.type === 'enterprise_sso' ? listEnterpriseConnections() : returned;
+        }),
       completeEmailLink,
       finalize: async created => {
         forgetTicket();

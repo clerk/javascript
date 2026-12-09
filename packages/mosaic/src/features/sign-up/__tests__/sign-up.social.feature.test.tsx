@@ -1,7 +1,7 @@
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactElement } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 
 import { tick } from '../../../__tests__/async';
 import { resetAuthSignals } from '../../../__tests__/feature/auth-signals';
@@ -15,6 +15,7 @@ import {
   fapiVerification,
 } from '../../../__tests__/feature/fapi';
 import { renderWithClerk } from '../../../__tests__/feature/render';
+import { registerWallets, solanaWallet } from '../../../__tests__/feature/wallets';
 import { MosaicProvider } from '../../../mosaic-provider';
 import { SignUp } from '../sign-up';
 import {
@@ -23,6 +24,7 @@ import {
   EMAIL,
   enterCode,
   environment,
+  legacyNextStepRoute,
   renderSignUp,
   renderSignUpWithRouteProbe,
   RouteProbe,
@@ -30,6 +32,7 @@ import {
   submitStart,
   visitWithQuery,
   watchForHeading,
+  web3Environment,
 } from './sign-up.fixtures';
 
 const GOOGLE = {
@@ -79,13 +82,20 @@ async function returnFromGoogle(
   options?: Parameters<typeof renderWithClerk>[1],
   ui: ReactElement = <SignUp {...PATH_ROUTING} />,
 ) {
+  window.history.replaceState(null, '', leaveForCallback(fapi, first));
+  return renderWithClerk(ui, options);
+}
+
+function leaveForCallback(
+  fapi: ReturnType<typeof serveFapi>,
+  first: Awaited<ReturnType<typeof renderWithClerk>>,
+): string {
   const started = [...fapi.signUp.creations, ...fapi.signUp.updates].filter(body => body.has('redirect_url'));
   const callback = new URL(started.at(-1)?.get('redirect_url') ?? '');
   first.unmount();
   resetAuthSignals();
   fapi.signUp.returnFromOAuth();
-  window.history.replaceState(null, '', `${callback.pathname}${callback.search}${callback.hash}`);
-  return renderWithClerk(ui, options);
+  return `${callback.pathname}${callback.search}${callback.hash}`;
 }
 
 const SIGN_IN_LANDINGS = [
@@ -299,6 +309,21 @@ describe('coming back from the provider', () => {
     expect(fapi.client.sessions).toHaveLength(1);
   });
 
+  it('replaces the callback route with the screen the return leads to, in the same history entry', async () => {
+    const { fapi, first } = await startWithGoogle({
+      environment: socialEnvironment({ attributes: { username: { enabled: true, required: true } } }),
+      signUp: { oauth: { oauth_google: { emailAddress: EMAIL } } },
+    });
+    window.history.replaceState(null, '', leaveForCallback(fapi, first));
+    const entries = window.history.length;
+
+    await renderWithClerk(<SignUp {...PATH_ROUTING} />);
+
+    expect(await screen.findByRole('heading', { name: 'Fill in missing fields' })).toBeInTheDocument();
+    expect(window.location.pathname).toBe('/sign-up/continue');
+    expect(window.history.length).toBe(entries);
+  });
+
   it('creates the account once Google returns when the instance signs up with Google alone', async () => {
     const { fapi } = await startWithGoogle({
       environment: socialEnvironment({
@@ -448,6 +473,34 @@ describe('coming back from the provider', () => {
     expect(fapi.client.sessions).toHaveLength(1);
   });
 
+  it('asks for the missing fields before it verifies the email after the return, as legacy does', async () => {
+    visitWithQuery('/sign-up/continue');
+    const fapi = serveFapi({
+      environment: socialEnvironment({ attributes: { username: { enabled: true, required: true } } }),
+      client: { ...fapiClient(), sign_up: fapiSignUp({ email_address: EMAIL, has_password: true }) },
+      signUp: { oauth: { oauth_google: { emailAddress: EMAIL } } },
+    });
+    const first = await renderWithClerk(<SignUp {...PATH_ROUTING} />);
+    const leave = vi.spyOn(first.clerk, '__internal_windowNavigate').mockImplementation(() => {});
+    const user = userEvent.setup();
+    await screen.findByRole('heading', { name: 'Fill in missing fields' });
+    await user.click(screen.getByRole('button', { name: /Google/ }));
+    await waitFor(() => expect(leave).toHaveBeenCalled());
+
+    const { clerk } = await returnFromGoogle(fapi, first);
+
+    expect(await screen.findByRole('heading', { name: 'Fill in missing fields' })).toBeInTheDocument();
+    expect(window.location.pathname).toBe('/sign-up/continue');
+    expect(clerk.client?.signUp.unverifiedFields).toEqual(['email_address']);
+    expect(await legacyNextStepRoute(clerk.client!.signUp)).toBe('continue');
+
+    await user.type(screen.getByRole('textbox', { name: 'Username' }), 'alice');
+    await user.click(continueButton());
+
+    expect(await screen.findByRole('heading', { name: 'Verify your email' })).toBeInTheDocument();
+    expect(window.location.pathname).toBe('/sign-up/continue/verify-email-address');
+  });
+
   it('shows what went wrong at Google on the start form', async () => {
     const { fapi, first } = await startWithGoogle({
       signUp: {
@@ -460,6 +513,41 @@ describe('coming back from the provider', () => {
     expect(await screen.findByText('You did not grant access to your account.')).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Create your account' })).toBeInTheDocument();
     expect(window.location.pathname).toBe('/sign-up');
+  });
+
+  it('shows what went wrong at Google on the start form when another component handled the return, as legacy does', async () => {
+    const { fapi, first } = await startWithGoogle({
+      signUp: {
+        oauth: { oauth_google: { error: { code: 'oauth_access_denied', message: 'Access was denied.' } } },
+      },
+    });
+    first.unmount();
+    resetAuthSignals();
+    fapi.signUp.returnFromOAuth();
+    window.history.replaceState(null, '', '/sign-up');
+
+    await renderWithClerk(<SignUp {...PATH_ROUTING} />);
+
+    expect(await screen.findByText('You did not grant access to your account.')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Create your account' })).toBeInTheDocument();
+  });
+
+  it('drops what went wrong at Google once the user opens the wallet chooser', async () => {
+    onTestFinished(registerWallets(solanaWallet('Phantom')));
+    const { fapi, first } = await startWithGoogle({
+      environment: web3Environment(['web3_solana_signature'], { user_settings: { social: { oauth_google: GOOGLE } } }),
+      signUp: {
+        oauth: { oauth_google: { error: { code: 'oauth_access_denied', message: 'Access was denied.' } } },
+      },
+    });
+    await returnFromGoogle(fapi, first);
+    expect(await screen.findByText('You did not grant access to your account.')).toBeInTheDocument();
+
+    await userEvent.setup().click(screen.getByRole('button', { name: /Solana/ }));
+
+    expect(await screen.findByRole('heading', { name: 'Sign up with Solana' })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: /Phantom/ })).toBeInTheDocument();
+    expect(screen.queryByText('You did not grant access to your account.')).toBeNull();
   });
 
   it('shows a generic error when Google returns one that is not meant for users', async () => {
@@ -590,6 +678,44 @@ describe('coming back with an account that already has a user', () => {
     },
   );
 
+  it('stays on the callback route while the transfer runs, as the page clerk-js handles the return on does', async () => {
+    const { fapi, first } = await startWithGoogle({
+      signUp: { oauth: { oauth_google: { existingUser: { emailAddress: EMAIL } } } },
+    });
+    const transfer = holdRequests('post', '/v1/client/sign_ins');
+    const { navigate } = await returnFromGoogle(fapi, first, { signInFallbackRedirectUrl: '/home' });
+    await waitFor(() => expect(transfer.requests).toHaveLength(1));
+    await tick();
+    await tick();
+
+    expect(window.location.pathname).toBe('/sign-up/sso-callback');
+
+    transfer.release();
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith(expect.stringContaining('/home')));
+  });
+
+  it('signs in once when sign-up remounts while the transfer is still running', async () => {
+    const { fapi, first } = await startWithGoogle({
+      signUp: { oauth: { oauth_google: { existingUser: { emailAddress: EMAIL } } } },
+    });
+    const transfer = holdRequests('post', '/v1/client/sign_ins');
+    const { navigate, rerender } = await returnFromGoogle(fapi, first, { signInFallbackRedirectUrl: '/home' });
+    await waitFor(() => expect(transfer.requests).toHaveLength(1));
+
+    rerender(
+      <SignUp
+        key='remounted'
+        {...PATH_ROUTING}
+      />,
+    );
+    await tick();
+    await tick();
+    transfer.release();
+
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith(expect.stringContaining('/home')));
+    expect(transfer.requests).toHaveLength(1);
+    expect(fapi.client.sessions).toHaveLength(1);
+  });
   it('signs in instead when sign-up opens again off the sso-callback route before the transfer ran', async () => {
     const { fapi, first } = await startWithGoogle({
       signUp: { oauth: { oauth_google: { existingUser: { emailAddress: EMAIL } } } },

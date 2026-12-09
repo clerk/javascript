@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 
 import { resetAuthSignals } from '../../../__tests__/feature/auth-signals';
 import { holdRequests, serveFapi } from '../../../__tests__/feature/fake-fapi';
+import { fapiClient, fapiSignUp } from '../../../__tests__/feature/fapi';
 import { renderWithClerk } from '../../../__tests__/feature/render';
 import { MosaicProvider } from '../../../mosaic-provider';
 import type { RoutingMode } from '../../../routing/use-mosaic-location';
@@ -16,11 +17,14 @@ import {
   enterCode,
   environment,
   lateHostRouter,
+  legacyNextStepRoute,
+  OTHER_EMAIL,
   PASSWORD,
   passwordField,
   renderSignUp,
   submitStart,
   visitWithQuery,
+  watchForHeading,
 } from './sign-up.fixtures';
 
 const ACTIVATION = '/v1/client/sessions/:id/touch';
@@ -154,6 +158,50 @@ describe('opening a route the sign-up does not allow', () => {
     await waitFor(() => expect(window.location.pathname).toBe('/sign-up'));
     expect(window.location.search).toBe('?keep=1');
     expect(window.history.length).toBe(entries);
+  });
+});
+
+describe('opening the continue route for a sign-up that needs fields and an email code, in path routing', () => {
+  it('stays on continue, as legacy does', async () => {
+    visitWithQuery('/sign-up/continue');
+    const sawVerify = watchForHeading('Verify your email');
+    const { clerk } = await renderSignUp(
+      {
+        environment: environment({ attributes: { username: { enabled: true, required: true } } }),
+        client: { ...fapiClient(), sign_up: fapiSignUp({ email_address: EMAIL, has_password: true }) },
+      },
+      { routing: 'path', path: '/sign-up' },
+    );
+
+    expect(await screen.findByRole('heading', { name: 'Fill in missing fields' })).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: 'Username' })).toBeInTheDocument();
+    expect(window.location.pathname).toBe('/sign-up/continue');
+    expect(sawVerify()).toBe(false);
+    expect(await legacyNextStepRoute(clerk.client!.signUp)).toBe('continue');
+  });
+});
+
+describe('prefilling the form from the URL', () => {
+  const QUERY_EMAIL = encodeURIComponent(OTHER_EMAIL);
+
+  it.each(MODES)('prefills the email from the query, in $routing routing', async ({ page, props }) => {
+    visitWithQuery(`${page}?email_address=${QUERY_EMAIL}`);
+    await renderSignUp({}, props);
+
+    expect(await screen.findByRole('heading', { name: 'Create your account' })).toBeInTheDocument();
+    expect(emailField()).toHaveValue(OTHER_EMAIL);
+  });
+
+  it('takes a value from the query over the same value from initialValues, and keeps the rest of initialValues', async () => {
+    visitWithQuery(`/sign-up?email_address=${QUERY_EMAIL}`);
+    await renderSignUp(
+      { environment: environment({ attributes: { username: { enabled: true, required: true } } }) },
+      { routing: 'path', path: '/sign-up', initialValues: { emailAddress: EMAIL, username: 'alice' } },
+    );
+
+    expect(await screen.findByRole('heading', { name: 'Create your account' })).toBeInTheDocument();
+    expect(emailField()).toHaveValue(OTHER_EMAIL);
+    expect(screen.getByRole('textbox', { name: 'Username' })).toHaveValue('alice');
   });
 });
 

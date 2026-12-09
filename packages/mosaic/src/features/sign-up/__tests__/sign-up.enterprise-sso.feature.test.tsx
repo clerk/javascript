@@ -15,11 +15,14 @@ import {
   EMAIL,
   emailField,
   environment,
+  legacyNextStepRoute,
   linkBack,
+  OpenOnClick,
   passProtectCheck,
   renderSignUp,
   renderSignUpWithRouteProbe,
   submitStart,
+  visitWithQuery,
 } from './sign-up.fixtures';
 
 const IDP_URL = 'https://idp.example/sso?strategy=enterprise_sso';
@@ -197,34 +200,50 @@ describe('submitting the continue form with an email that belongs to an enterpri
 });
 
 describe('arriving on the enterprise route with no form to hold', () => {
-  it('shows loading while it sends the user to the identity provider, then offers Start over if the browser is still on the page', async () => {
-    const { fapi, leave } = await arriveOnEnterpriseRoute(oneConnection);
+  it('shows the connection to choose, even when there is only one, and sends the user to it once picked, as legacy does', async () => {
+    const { fapi, leave, user } = await arriveOnEnterpriseRoute(oneConnection);
 
-    await waitFor(() => expect(leave).toHaveBeenCalled());
-
-    expect(String(leave.mock.calls[0][0])).toBe(IDP_URL);
-    expect(screen.getByRole('progressbar', { name: 'Loading…' })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Start over' })).toBeNull();
-    expect(fapi.signUp.creations).toHaveLength(0);
-
-    await act(() => vi.advanceTimersByTimeAsync(REDIRECT_HOLD_MS));
-    expect(await screen.findByRole('button', { name: 'Start over' })).toBeInTheDocument();
-    expect(screen.queryByRole('progressbar', { name: 'Loading…' })).toBeNull();
-    expect(starts(fapi)).toHaveLength(1);
-  });
-
-  it('offers Start over with the reason when the redirect cannot start', async () => {
-    const { leave, user } = await arriveOnEnterpriseRoute(startFails);
-
-    expect(await screen.findByRole('button', { name: 'Start over' })).toBeInTheDocument();
-    expect(screen.getByRole('alert')).toHaveTextContent(START_FAILED);
+    expect(await screen.findByRole('heading', { name: 'Choose an account' })).toBeInTheDocument();
     expect(leave).not.toHaveBeenCalled();
+    expect(starts(fapi)).toHaveLength(0);
 
-    await user.click(screen.getByRole('button', { name: 'Start over' }));
+    await user.click(screen.getByRole('button', { name: /^Acme SSO 1/ }));
 
-    expect(await screen.findByRole('heading', { name: 'Create your account' })).toBeInTheDocument();
-    expect(emailField()).toHaveValue('');
-    expect(screen.queryByText(START_FAILED)).toBeNull();
+    await waitFor(() => expect(leave).toHaveBeenCalledTimes(1));
+    expect(String(leave.mock.calls[0][0])).toBe(`${IDP_URL}&connection=entc_1`);
+    expect(starts(fapi).map(body => body.get('enterprise_connection_id'))).toEqual(['entc_1']);
+    expect(fapi.signUp.creations).toHaveLength(0);
+  });
+});
+
+describe('opening the callback route on a sign-up that still needs enterprise SSO', () => {
+  it('shows the connection to choose, even when there is only one, as legacy does', async () => {
+    visitWithQuery('/sign-up/sso-callback');
+    const fapi = serveFapi({
+      environment: environment(),
+      client: { ...fapiClient(), sign_up: fapiSignUp({ email_address: EMAIL, has_password: true }) },
+      ...oneConnection,
+    });
+    const { clerk } = await renderWithClerk(
+      <OpenOnClick>
+        <SignUp {...PATH_ROUTING} />
+      </OpenOnClick>,
+    );
+    const leave = vi.spyOn(clerk, '__internal_windowNavigate').mockImplementation(() => {});
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: 'Open sign-up' }));
+
+    expect(await screen.findByRole('heading', { name: 'Choose an account' })).toBeInTheDocument();
+    expect(window.location.pathname).toBe('/sign-up/enterprise-connections');
+    expect(await legacyNextStepRoute(clerk.client!.signUp)).toBe('enterprise-connections');
+    expect(leave).not.toHaveBeenCalled();
+    expect(starts(fapi)).toHaveLength(0);
+
+    await user.click(screen.getByRole('button', { name: /^Acme SSO 1/ }));
+
+    await waitFor(() => expect(leave).toHaveBeenCalledTimes(1));
+    expect(String(leave.mock.calls[0][0])).toBe(`${IDP_URL}&connection=entc_1`);
+    expect(starts(fapi).map(body => body.get('enterprise_connection_id'))).toEqual(['entc_1']);
   });
 });
 
