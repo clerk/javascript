@@ -5,13 +5,10 @@ import { describe, expect, it, onTestFinished, vi } from 'vitest';
 
 import type { SegmentParts } from '../location';
 import { OwnerRegistryProvider, useVirtualSegment, useVirtualWrite } from '../owner-registry';
-import type { RouterAdapter } from '../router-adapter';
-import { RoutingConfigProvider } from '../router-adapter';
 import type { RouteTable } from '../routes';
 import { MosaicRoutingScope } from '../routing-scope';
 import type { RouterScopeOptions } from '../use-router';
 import { useRouter, useRouterScope } from '../use-router';
-import { markSettled } from '../window-location';
 
 const routes = {
   account: 'account',
@@ -315,99 +312,6 @@ describe('useRouterScope', () => {
     const { scope } = result.current;
     rerender();
     expect(result.current.scope).toBe(scope);
-  });
-});
-
-describe('a path owner on a page outside its base', () => {
-  const OUTSIDE = 'routes under "/user" in the pathname';
-
-  function visit(url: string) {
-    const original = window.location.href;
-    markSettled();
-    window.history.replaceState(null, '', url);
-    onTestFinished(() => window.history.replaceState(null, '', original));
-  }
-
-  function mountOwner(options: Partial<RouterScopeOptions<typeof routes>>, adapter?: RouterAdapter) {
-    const warn = vi.spyOn(logger, 'warnOnce').mockImplementation(() => {});
-    onTestFinished(() => warn.mockRestore());
-    const owner = renderHook(() => useRouterScope(routes, { ...userScope, ...options }), {
-      wrapper: ({ children }: { children: ReactNode }) => (
-        <RoutingConfigProvider adapter={adapter}>
-          <OwnerRegistryProvider>{children}</OwnerRegistryProvider>
-        </RoutingConfigProvider>
-      ),
-    });
-    return { ...owner, warn };
-  }
-
-  it('warns that its navigation leaves the page, and names the "path" prop', () => {
-    visit('/register');
-    const { result, warn } = mountOwner({ routing: 'path' });
-
-    expect(result.current.route).toBe('account');
-    expect(warn).toHaveBeenCalledWith(expect.stringContaining(OUTSIDE));
-    expect(warn).toHaveBeenCalledWith(expect.stringContaining('"/register"'));
-    expect(warn).toHaveBeenCalledWith(expect.stringContaining('"path" prop'));
-  });
-
-  it('warns for a pathname that only starts with the same letters as the base', () => {
-    visit('/users/security');
-    const { warn } = mountOwner({ routing: 'path' });
-
-    expect(warn).toHaveBeenCalledWith(expect.stringContaining(OUTSIDE));
-  });
-
-  it.each(['/user', '/user/', '/user/security', '/user/nowhere'])('does not warn on %s', url => {
-    visit(url);
-    const { warn } = mountOwner({ routing: 'path' });
-
-    expect(warn).not.toHaveBeenCalledWith(expect.stringContaining(OUTSIDE));
-  });
-
-  it.each(['virtual', 'hash', 'query'] as const)('does not warn a %s owner, which routes on any page', routing => {
-    visit('/register');
-    const { warn } = mountOwner({ routing });
-
-    expect(warn).not.toHaveBeenCalledWith(expect.stringContaining(OUTSIDE));
-  });
-
-  it('does not warn an owner at the root of the pathname, which every page is under', () => {
-    visit('/register');
-    const { warn } = mountOwner({ routing: 'path', path: undefined });
-
-    expect(warn).not.toHaveBeenCalled();
-  });
-
-  it('does not warn when the host leaves the base with the owner still mounted', () => {
-    visit('/user/security');
-    const { result, warn } = mountOwner({ routing: 'path' });
-
-    act(() => {
-      window.history.pushState(null, '', '/home');
-      window.dispatchEvent(new PopStateEvent('popstate'));
-    });
-
-    expect(result.current.route).toBe('account');
-    expect(warn).not.toHaveBeenCalledWith(expect.stringContaining(OUTSIDE));
-  });
-
-  it("checks the adapter's own location when it has one, as a memory router does", () => {
-    visit('/user');
-    const memory = (pathname: string): RouterAdapter => ({
-      push: () => {},
-      replace: () => {},
-      readUrl: () => ({ pathname, search: '', hash: '' }),
-    });
-
-    const outside = mountOwner({ routing: 'path' }, memory('/memory'));
-    expect(outside.warn).toHaveBeenCalledWith(expect.stringContaining('"/memory"'));
-    outside.unmount();
-    outside.warn.mockClear();
-
-    visit('/register');
-    const under = mountOwner({ routing: 'path' }, memory('/user/security'));
-    expect(under.warn).not.toHaveBeenCalledWith(expect.stringContaining(OUTSIDE));
   });
 });
 

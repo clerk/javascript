@@ -1,7 +1,6 @@
 import { logger } from '@clerk/shared/logger';
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 
-import { normalizeBase } from './base-path';
 import type { MosaicLocation } from './location';
 import { useOwnerRegistry } from './owner-registry';
 import type { AdapterRead, AdapterReads, RouterAdapter } from './router-adapter';
@@ -192,23 +191,6 @@ export function useMosaicLocation({ routing, path = '/' }: MosaicLocationOptions
     mode === 'virtual' ? useVirtualModeLocation : (path: string) => useUrlModeLocation(mode, path),
   );
   return useLocation(path);
-}
-
-export function useWarnOutsideBase({ routing, path = '/' }: MosaicLocationOptions): void {
-  const { readUrl, queryPrefix, hashPrefix } = useRoutingConfig();
-  useEffect(() => {
-    if (routing !== 'path') {
-      return;
-    }
-    const pathname = (readUrl === undefined ? readWindowUrl() : hostUrlOf(readUrl()))?.pathname;
-    const codec = createSegmentCodec(routing, path, { query: queryPrefix, hash: hashPrefix });
-    if (pathname !== undefined && codec.read(pathname) === undefined) {
-      const base = normalizeBase(path);
-      logger.warnOnce(
-        `[Clerk] A component routes under "${base}" in the pathname, and the page it is mounted on, "${pathname}", is not under it, so navigating in it leaves the page. Pass the pathname the component is mounted at as its "path" prop.`,
-      );
-    }
-  }, [routing, path, readUrl, queryPrefix, hashPrefix]);
 }
 
 // Reads nothing, so it never suspends and needs no Suspense boundary.
