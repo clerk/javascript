@@ -69,9 +69,7 @@ describe('User profile MFA interaction boundaries', () => {
     expect(screen.getByRole('img', { name: /QR code/i })).toBeVisible();
     await user.click(screen.getByRole('button', { name: 'Can’t scan? View setup key' }));
     expect(screen.getByRole('textbox', { name: 'Setup key' })).toHaveAttribute('value', originalSecret);
-    expect(screen.getByRole('textbox', { name: 'Verification code' })).toHaveValue('1');
-    expect(screen.getByRole('textbox', { name: 'Character 2 of 6' })).toHaveValue('2');
-    expect(screen.getByRole('textbox', { name: 'Character 3 of 6' })).toHaveValue('3');
+    expect(screen.getByRole('textbox', { name: 'Verification code' })).toHaveValue('123');
     expect(fapi.mfa.totpCreations).toBe(1);
   });
 
@@ -182,7 +180,7 @@ describe('User profile MFA interaction boundaries', () => {
     await waitFor(() => expect(held.requests).toHaveLength(1));
     try {
       await waitFor(() => expect(screen.getByRole('progressbar', { name: 'Verifying code' })).toBeVisible());
-      expect(screen.getByRole('textbox', { name: 'Character 6 of 6' })).toHaveFocus();
+      expect(code).toHaveFocus();
     } finally {
       held.release();
     }

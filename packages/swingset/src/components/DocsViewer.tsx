@@ -69,6 +69,7 @@ const docModules: Record<string, Record<string, React.ComponentType>> = {
     reverification: dynamic(() => import('../stories/reverification.mdx')),
     waitlist: dynamic(() => import('../stories/waitlist.mdx')),
     'task-setup-mfa': dynamic(() => import('../stories/task-setup-mfa.mdx')),
+    'task-reset-password': dynamic(() => import('../stories/task-reset-password.mdx')),
     'sign-in-button': dynamic(() => import('../stories/sign-in-button.mdx')),
     'sign-in-with-metamask-button': dynamic(() => import('../stories/sign-in-with-metamask-button.mdx')),
     'sign-up-button': dynamic(() => import('../stories/sign-up-button.mdx')),

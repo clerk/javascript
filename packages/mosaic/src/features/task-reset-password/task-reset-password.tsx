@@ -1,0 +1,74 @@
+'use client';
+
+import type { ReactElement, ReactNode } from 'react';
+import { useEffect, useState } from 'react';
+
+import type { TaskResetPasswordReadyModel } from './task-reset-password.controller';
+import { useTaskResetPasswordController, useTaskResetPasswordHold } from './task-reset-password.controller';
+import type { TaskResetPasswordModelOptions } from './task-reset-password.model';
+import { useTaskResetPasswordModel } from './task-reset-password.model';
+import { TaskResetPasswordView } from './task-reset-password.view';
+
+export interface TaskResetPasswordProps extends TaskResetPasswordModelOptions {
+  /** Rendered while Clerk loads. */
+  fallback?: ReactNode;
+}
+
+/**
+ * A card that resolves the `reset-password` session task: the user enters and confirms a new
+ * password, chooses whether to sign out of their other devices, and continues to their next task,
+ * or to `redirectUrlComplete` when none is left. It renders `fallback` until Clerk answers.
+ *
+ * Mounted when the session has no `reset-password` task, it renders nothing and navigates to
+ * `redirectUrlComplete`, or to sign-in when nobody is signed in.
+ *
+ * @example
+ * ```tsx
+ * <TaskResetPassword redirectUrlComplete='/dashboard' />
+ * ```
+ */
+export function TaskResetPassword({ fallback, ...options }: TaskResetPasswordProps = {}): ReactElement | null {
+  const liveModel = useTaskResetPasswordModel(options);
+  const model = useTaskResetPasswordHold(liveModel);
+  const [signedInOnLoad, setSignedInOnLoad] = useState<boolean>();
+
+  if (model.status === 'loading') {
+    return <>{fallback}</>;
+  }
+
+  if (signedInOnLoad === undefined) {
+    setSignedInOnLoad(model.status === 'ready');
+  }
+
+  if (model.status === 'unavailable') {
+    return signedInOnLoad ? null : <Leave onLeave={model.onLeave} />;
+  }
+
+  return (
+    <StartedTaskResetPassword
+      key={`${model.userId}:${model.sessionId}`}
+      model={model}
+    />
+  );
+}
+
+function StartedTaskResetPassword({ model }: { model: TaskResetPasswordReadyModel }) {
+  const [startedOnTask] = useState(model.isOnTask);
+
+  if (!startedOnTask) {
+    return <Leave onLeave={model.onLeave} />;
+  }
+
+  return <ReadyTaskResetPassword model={model} />;
+}
+
+function ReadyTaskResetPassword({ model }: { model: TaskResetPasswordReadyModel }) {
+  const controller = useTaskResetPasswordController(model);
+  return <TaskResetPasswordView {...controller} />;
+}
+
+function Leave({ onLeave }: { onLeave: () => void }) {
+  const [leave] = useState(() => onLeave);
+  useEffect(() => leave(), [leave]);
+  return null;
+}

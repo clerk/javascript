@@ -21,9 +21,9 @@ export type OtpStatus = 'neutral' | 'success' | 'error';
 export type OtpSize = 'sm' | 'md';
 
 export interface OtpProps
-  extends Omit<PrimitiveOtpProps, 'children' | 'length' | 'className' | 'style' | 'ref'>, MosaicStyleProps {
+  extends Omit<PrimitiveOtpProps, 'children' | 'maxLength' | 'className' | 'style' | 'ref'>, MosaicStyleProps {
   /** The number of boxes in the code. @default 6 */
-  length?: number;
+  maxLength?: number;
   /** Colours every slot for the verification outcome. Defaults to the enclosing `Field`'s validity. */
   status?: OtpStatus;
   /** The size of each slot. @default 'md' */
@@ -37,24 +37,32 @@ function OtpSlots({
   size,
   groupSize,
   dimmed,
-  firstSlotRef,
+  inputProps,
 }: {
   status: OtpStatus;
   size: OtpSize;
   groupSize: number | undefined;
   dimmed: boolean;
-  firstSlotRef: React.ForwardedRef<HTMLInputElement>;
+  inputProps: Primitive.OtpInputProps & React.RefAttributes<HTMLInputElement>;
 }) {
   const { slots, disabled, activeIndex } = Primitive.useOtp();
+  const selecting = slots.filter(slot => slot.active).length > 1;
   const ringRef = React.useRef<HTMLSpanElement>(null);
   const glide = (on: boolean) => ringRef.current?.toggleAttribute('data-glide', on);
 
   return (
     <>
+      <Primitive.Input
+        {...inputProps}
+        onKeyDownCapture={() => glide(!selecting)}
+        onPointerDownCapture={() => glide(false)}
+        onPasteCapture={() => glide(false)}
+        onBlur={() => glide(false)}
+      />
       <span
         aria-hidden
         data-status={status}
-        data-visible={activeIndex !== null && status !== 'success' && !dimmed ? '' : undefined}
+        data-visible={activeIndex !== null && !selecting && status !== 'success' && !dimmed ? '' : undefined}
         ref={ringRef}
         {...mergeStyleProps(themeProps('otp-ring'), stylex.props(reset.base, styles.ring))}
       />
@@ -68,18 +76,9 @@ function OtpSlots({
               -
             </span>
           ) : null}
-          <Primitive.Input
+          <Primitive.Slot
             index={slot.index}
-            ref={slot.index === 0 ? firstSlotRef : undefined}
             aria-invalid={status === 'error' ? true : undefined}
-            onKeyDownCapture={() => glide(true)}
-            onPointerDownCapture={() => glide(false)}
-            onPasteCapture={() => glide(false)}
-            onBlur={event => {
-              if (!event.currentTarget.parentElement?.contains(event.relatedTarget)) {
-                glide(false);
-              }
-            }}
             {...mergeStyleProps(
               themeProps('otp-slot', { status, disabled }),
               stylex.props(
@@ -89,6 +88,9 @@ function OtpSlots({
                 sizes[size],
                 styles.anchor,
                 styles.ringed,
+                styles.forcedActive,
+                slot.hasFakeCaret && styles.caret,
+                selecting && slot.active && styles.selected,
                 status === 'success' && styles.success,
                 dimmed && inputStyles.disabled,
               ),
@@ -101,13 +103,13 @@ function OtpSlots({
 }
 
 /**
- * A fixed-length verification code field: one styled box per character, with focus
- * advancing as the code is typed and a pasted code spread across the boxes. The ref
- * points at the first slot, the input a label targets and where focus lands.
+ * A fixed-length verification code field: one input drawn as a styled box per
+ * character, so autofill and password managers see a single code field. The ref
+ * points at that input, which a label targets.
  */
 export const Otp = React.forwardRef<HTMLInputElement, OtpProps>(function MosaicOtp(
   {
-    length = CODE_LENGTH,
+    maxLength = CODE_LENGTH,
     status: statusProp,
     size = 'md',
     groupSize,
@@ -115,6 +117,7 @@ export const Otp = React.forwardRef<HTMLInputElement, OtpProps>(function MosaicO
     required: requiredProp,
     id,
     'aria-invalid': ariaInvalidProp,
+    'aria-label': ariaLabel,
     'aria-labelledby': ariaLabelledBy,
     'aria-describedby': ariaDescribedBy,
     xstyle,
@@ -149,25 +152,30 @@ export const Otp = React.forwardRef<HTMLInputElement, OtpProps>(function MosaicO
       <Primitive.Root
         {...rest}
         dir='ltr'
-        length={length}
+        maxLength={maxLength}
         disabled={disabled}
         focusableWhenDisabled={focusableWhenDisabled}
         required={required}
         data-rejected={rejected ? '' : undefined}
-        id={fieldProps?.id ?? id}
         {...mergeStyleProps(
           themeProps('otp', { status, size, disabled, pending }),
           stylex.props(reset.base, styles.root, styles.rejected, xstyle),
         )}
-        aria-labelledby={fieldProps?.['aria-labelledby'] ?? ariaLabelledBy}
-        aria-describedby={fieldProps?.['aria-describedby'] ?? ariaDescribedBy}
       >
         <OtpSlots
           status={status}
           size={size}
           groupSize={groupSize}
           dimmed={(disabled && !focusableWhenDisabled) || slowCheck}
-          firstSlotRef={ref}
+          inputProps={{
+            ref,
+            id: fieldProps?.id ?? id,
+            'aria-invalid': status === 'error' ? true : undefined,
+            'aria-label': ariaLabel,
+            'aria-labelledby': fieldProps?.['aria-labelledby'] ?? ariaLabelledBy,
+            'aria-describedby': fieldProps?.['aria-describedby'] ?? ariaDescribedBy,
+            ...mergeStyleProps(themeProps('otp-input'), stylex.props(styles.input)),
+          }}
         />
       </Primitive.Root>
     </DirectionProvider>
