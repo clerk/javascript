@@ -65,6 +65,7 @@ export default defineConfig((overrideOptions: Options) => {
       experimental: 'src/experimental.ts',
       legacy: 'src/legacy.ts',
       types: 'src/types/index.ts',
+      preview: 'src/preview.ts',
     },
     dts: true,
     onSuccess: shouldPublish ? 'pkglab pub --ping' : undefined,

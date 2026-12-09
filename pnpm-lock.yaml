@@ -1220,6 +1220,9 @@ importers:
 
   packages/react:
     dependencies:
+      '@clerk/mosaic':
+        specifier: workspace:*
+        version: link:../mosaic
       '@clerk/shared':
         specifier: workspace:^
         version: link:../shared
