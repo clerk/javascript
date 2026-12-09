@@ -30,7 +30,9 @@ export default function SignUpLivePage() {
   const { isSignedIn } = useAuth();
   const { signUp } = useSignUp();
   const [demoKey, setDemoKey] = useState(0);
-  const mode = toMode(useSearchParams().get('mode'));
+  const searchParams = useSearchParams();
+  const mode = toMode(searchParams.get('mode'));
+  const opensLinkResult = searchParams.has('__clerk_status');
 
   return (
     <MosaicProvider routing={routing}>
@@ -82,7 +84,7 @@ export default function SignUpLivePage() {
           </div>
         </div>
         <div className='flex justify-center'>
-          {isSignedIn ? (
+          {isSignedIn && !opensLinkResult ? (
             <p className='text-sm'>You&apos;re signed in. Sign out to try the sign-up flow.</p>
           ) : (
             <SignUp
