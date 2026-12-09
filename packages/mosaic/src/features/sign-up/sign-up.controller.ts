@@ -414,6 +414,23 @@ type SignUpControllerResult =
       protectCheck: SignUpProtectScreen;
     });
 
+function useRouteMove(route: SignUpRoute | undefined, go: RouterScope<typeof signUpRoutes>['go']) {
+  const [departure, setDeparture] = useState<{ from: SignUpRoute | undefined; origin: 'provider' | undefined }>();
+  if (departure && departure.from !== route) {
+    setDeparture(undefined);
+  }
+  const current = departure?.from === route ? departure : undefined;
+
+  const moveTo = (target: SignUpRoute, origin: 'provider' | undefined, options?: { replace: boolean }) => {
+    if (route !== target) {
+      setDeparture({ from: route, origin });
+      go(target, undefined, options);
+    }
+  };
+
+  return { moveTo, isMoving: current !== undefined, isMovingByProvider: current?.origin === 'provider' };
+}
+
 export function useSignUpController(
   liveModel: SignUpReadyModel,
   { router: { route, go }, isTaskLoaded }: { router: RouterScope<typeof signUpRoutes>; isTaskLoaded: boolean },
@@ -498,6 +515,8 @@ export function useSignUpController(
   });
   const isHolding = override.type === 'hold';
   const isLeaving = override.type === 'leave';
+  const { moveTo, isMoving, isMovingByProvider } = useRouteMove(route, go);
+  const isHeld = isHolding || isMoving;
 
   useEffect(() => {
     if (isLeaving && !hasLeft.current) {
@@ -528,13 +547,7 @@ export function useSignUpController(
   useRouteGuard({ route, go }, correctedRoute);
   const solanaWallets = useSolanaWallets({ enabled: correctedRoute === 'wallets' });
 
-  const goTo = (target: SignUpRoute) => {
-    if (route !== target) {
-      go(target);
-    }
-  };
-
-  const advance = (result: SignUpCreateResult) => {
+  const advance = (result: SignUpCreateResult, origin?: 'provider') => {
     if (result.type === 'blocked') {
       block(result.details);
       return;
@@ -593,17 +606,17 @@ export function useSignUpController(
     }
     if (result.type === 'wallets') {
       sendActivity({ type: 'CHOOSE_WALLET', wallets: result.wallets });
-      goTo('wallets');
+      moveTo('wallets', origin);
       return;
     }
     if (result.type === 'enterprise_connections') {
       sendActivity({ type: 'CHOOSE_CONNECTION', connections: result.connections });
-      goTo('enterpriseConnections');
+      moveTo('enterpriseConnections', origin);
       return;
     }
     const nextRoute = routeFor(result, route);
     if (nextRoute) {
-      go(nextRoute, undefined, { replace: !allowedRoute(route, result) });
+      moveTo(nextRoute, origin, { replace: !allowedRoute(route, result) });
     }
     if (nextRoute === 'enterpriseConnections') {
       sendActivity({ type: 'START_ENTERPRISE_SSO' });
@@ -611,9 +624,9 @@ export function useSignUpController(
   };
 
   // A screen's action keeps running after the flow hides, and may hold the `next` from when it mounted.
-  const next = (result: SignUpCreateResult) => {
+  const next = (result: SignUpCreateResult, origin?: 'provider') => {
     if (!isHiddenNow.current) {
-      advance(result);
+      advance(result, origin);
     }
   };
 
@@ -623,8 +636,8 @@ export function useSignUpController(
   const screenError = activityError ?? actions.error;
   const details = useSignUpDetailsController(model.details, {
     purpose: correctedRoute === 'continue' ? 'continue' : 'start',
-    isBusy: actions.isPending || isHolding || isLoading,
-    isHeldByProvider: isHolding && activitySnapshot.context.keepsProviderPending,
+    isBusy: actions.isPending || isHeld || isLoading,
+    isHeldByProvider: (isHolding && activitySnapshot.context.keepsProviderPending) || isMovingByProvider,
     globalErrorMessage: screenError,
     onSubmit: () => {
       actions.reset();
@@ -659,7 +672,7 @@ export function useSignUpController(
 
   const verify = {
     onNext: next,
-    isPending: isHolding,
+    isPending: isHeld,
     globalErrorMessage: finalizeError,
     onEditIdentifier: () => {
       sendActivity({ type: 'DISMISS' });
@@ -693,7 +706,7 @@ export function useSignUpController(
       protect: model.protect,
       expiredReloads: expiredProtectReloads,
       onNext: next,
-      isPending: isHolding,
+      isPending: isHeld,
       globalErrorMessage: finalizeError,
     },
     restricted: {

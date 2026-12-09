@@ -1,17 +1,21 @@
 import { act, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 
 import { resetAuthSignals } from '../../../__tests__/feature/auth-signals';
-import { holdRequests } from '../../../__tests__/feature/fake-fapi';
+import { holdRequests, serveFapi } from '../../../__tests__/feature/fake-fapi';
 import { renderWithClerk } from '../../../__tests__/feature/render';
+import { MosaicProvider } from '../../../mosaic-provider';
 import type { RoutingMode } from '../../../routing/use-mosaic-location';
 import { SignUp, type SignUpProps } from '../sign-up';
 import {
   codeSent,
+  continueButton,
   EMAIL,
   emailField,
   enterCode,
   environment,
+  lateHostRouter,
   PASSWORD,
   passwordField,
   renderSignUp,
@@ -201,5 +205,30 @@ describe('changing the routing of a mounted sign-up', () => {
     await codeSent();
 
     expect(window.location.pathname).toBe('/app/verify-email-address');
+  });
+});
+
+describe('under a host router that reports the pathname after sign-up writes it', () => {
+  it('keeps the start form pending until the host router shows the code screen', async () => {
+    visitWithQuery('/sign-up');
+    const host = lateHostRouter();
+    serveFapi({ environment: environment() });
+    await renderWithClerk(
+      <MosaicProvider routing={{ adapter: host.adapter }}>
+        <SignUp
+          routing='path'
+          path='/sign-up'
+        />
+      </MosaicProvider>,
+    );
+    await submitStart(userEvent.setup());
+    await waitFor(() => expect(window.location.pathname).toBe('/sign-up/verify-email-address'));
+
+    await waitFor(() => expect(continueButton()).toHaveAttribute('aria-busy', 'true'));
+    expect(screen.getByRole('heading', { name: 'Create your account' })).toBeInTheDocument();
+
+    await host.catchUp();
+
+    expect(await screen.findByRole('heading', { name: 'Verify your email' })).toBeInTheDocument();
   });
 });
