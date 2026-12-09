@@ -119,6 +119,7 @@ describe('signUpArrival on the route an email link opens', () => {
   ])('%s', (_, result, intent) => {
     expect(signUpArrival(facts({ route: 'verify', emailLinkResult: () => result }))).toEqual({
       ...intent,
+      route: 'verify',
       sessionOnArrival: 'none',
       arrivedForResult: true,
     });
