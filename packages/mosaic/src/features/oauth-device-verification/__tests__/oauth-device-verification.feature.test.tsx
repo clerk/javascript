@@ -93,14 +93,14 @@ function arriveWithCode() {
 
 describe('OAuthDeviceVerification', () => {
   describe('entering a code', () => {
-    it('splits the code into two groups of four and sends what the user types normalized', async () => {
+    it('shows what the user types in capitals, in two groups of four, and sends it normalized', async () => {
       const { fapi, user } = await renderDeviceVerification();
 
       await typeCode(user, 'bfws zbzm');
 
       expect(codeField()).toHaveAttribute('maxlength', '8');
       expect(screen.getByText('-')).toBeVisible();
-      expect(codeField()).toHaveValue('bfwszbzm');
+      expect(codeField()).toHaveValue('BFWSZBZM');
       await user.click(continueButton());
 
       await confirmation();
@@ -111,14 +111,14 @@ describe('OAuthDeviceVerification', () => {
       expect(screen.getByText('Only approve this request if you started it on your other device.')).toBeVisible();
     });
 
-    it('spreads a pasted code across the boxes', async () => {
+    it('spreads a pasted code across the boxes in capitals', async () => {
       const { fapi, user } = await renderDeviceVerification();
 
       await screen.findByRole('heading', { name: 'Verify a device' });
       await user.click(codeField());
       await user.paste('bfws-zbzm');
 
-      expect(codeField()).toHaveValue('bfwszbzm');
+      expect(codeField()).toHaveValue('BFWSZBZM');
       await browserUser.keyboard('{Enter}');
       await confirmation();
       expect(lookedUp(fapi)).toEqual([CODE]);

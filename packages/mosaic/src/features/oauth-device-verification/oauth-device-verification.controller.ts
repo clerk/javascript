@@ -221,7 +221,7 @@ export function useOAuthDeviceVerificationController(
       userCode: context.userCode,
       errorMessage: context.codeError ? codeErrors[context.codeError] : undefined,
       isPending: value === 'lookingUp',
-      onUserCodeChange: userCode => send({ type: 'TYPE', value: userCode }),
+      onUserCodeChange: userCode => send({ type: 'TYPE', value: normalizeOAuthDeviceUserCode(userCode) }),
       onSubmit: event => {
         event.preventDefault();
         send({ type: 'SUBMIT' });

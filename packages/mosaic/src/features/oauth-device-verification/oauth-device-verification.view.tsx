@@ -106,7 +106,6 @@ function EntryStep({ messages, entry }: OAuthDeviceVerificationViewProps) {
             maxLength={USER_CODE_LENGTH}
             groupSize={USER_CODE_GROUP_LENGTH}
             pattern='alphanumeric'
-            autoCapitalize='characters'
             value={entry.userCode}
             onValueChange={entry.onUserCodeChange}
           />
