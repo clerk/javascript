@@ -11,7 +11,6 @@ import { createLoadZxcvbn } from '@clerk/shared/internal/clerk-js/passwords/load
 import { createValidatePasswordStrength } from '@clerk/shared/internal/clerk-js/passwords/strength';
 import { runProtectCheck } from '@clerk/shared/internal/clerk-js/protectCheckRunner';
 import { getClerkQueryParam, removeClerkQueryParam } from '@clerk/shared/internal/clerk-js/queryParams';
-import { buildTaskUrl } from '@clerk/shared/internal/clerk-js/sessionTasks';
 import type { ActiveIdentifier } from '@clerk/shared/internal/clerk-js/signUpFormFields';
 import {
   determineActiveFields,
@@ -27,12 +26,9 @@ import { Poller } from '@clerk/shared/poller';
 import { __internal_useClerkSignal, useClerk, useSession } from '@clerk/shared/react';
 import type {
   ClerkAPIError,
-  ClerkOptions,
-  LoadedClerk,
   OAuthStrategy,
   PhoneCodeChannel,
   SessionTask,
-  SetActiveNavigate,
   SignInFutureResource,
   SignInStatus,
   SignUpEnterpriseConnectionResource,
@@ -50,12 +46,12 @@ import type { AuthActionBlockedDetails, AuthEmailLinkStatusValue, AuthProvider }
 import type { FieldFeedback, FormFieldErrors } from '../../components/form';
 import { FormSubmitError } from '../../components/form';
 import { useMosaicEnvironment } from '../../hooks/use-mosaic-environment';
-import type { MosaicRouter } from '../../hooks/use-mosaic-router';
 import { useMosaicRouter } from '../../hooks/use-mosaic-router';
 import { useMosaicSupportEmail } from '../../hooks/use-mosaic-support-email';
 import { loadSolanaWallets } from '../../hooks/use-solana-wallets';
 import { useErrorText, useLocale, useMessages } from '../../localization';
 import { save, SaveError, UNEXPECTED_ERROR } from '../../utils/errors';
+import { navigateAfter, taskUrlFor } from '../../utils/redirect';
 import type { AuthSessionPhase } from '../auth-flow/auth-flow.types';
 import { passwordError } from '../user-profile/user-profile-password-section/user-profile-password-errors';
 import { passwordFieldFeedback } from '../user-profile/user-profile-password-section/user-profile-password-feedback';
@@ -235,7 +231,6 @@ const DETAILS_FIELDS = [...signUpFieldOrder, 'legalAccepted'] as const;
 
 const PREFILL_NAMES = ['emailAddress', 'phoneNumber', 'username', 'firstName', 'lastName'] as const;
 
-const ABSOLUTE_URL = /^https?:\/\//;
 const CLERK_PARAM_PREFIX = '__clerk_';
 const RETURN_PARAM = '__clerk_mosaic_sign_up';
 const ENTERPRISE_CONNECTION_REQUIRED = 'enterprise_connection_id_is_required_with_multiple_connections';
@@ -301,42 +296,6 @@ function forgetReturn(): void {
     url.searchParams.delete(RETURN_PARAM);
     window.history.replaceState(window.history.state, '', url);
   }
-}
-
-export function redirectOptions(clerk: LoadedClerk): ClerkOptions {
-  return {
-    signInForceRedirectUrl: clerk.__internal_getOption('signInForceRedirectUrl'),
-    signInFallbackRedirectUrl: clerk.__internal_getOption('signInFallbackRedirectUrl'),
-    signUpForceRedirectUrl: clerk.__internal_getOption('signUpForceRedirectUrl'),
-    signUpFallbackRedirectUrl: clerk.__internal_getOption('signUpFallbackRedirectUrl'),
-    allowedRedirectOrigins: clerk.__internal_getOption('allowedRedirectOrigins'),
-  };
-}
-
-export function taskUrlFor(clerk: LoadedClerk, task: SessionTask, signInUrl: string): string {
-  return clerk.__internal_getOption('taskUrls')?.[task.key] ?? buildTaskUrl(task, { base: signInUrl });
-}
-
-export function navigateAfter(
-  router: MosaicRouter,
-  destination: string,
-  { taskUrl, keepsTask }: { taskUrl: (task: SessionTask) => string; keepsTask: (task: SessionTask) => boolean },
-): SetActiveNavigate {
-  return async ({ session: created, decorateUrl }) => {
-    const task = created.currentTask;
-    if (task) {
-      if (!keepsTask(task)) {
-        await router.navigate(taskUrl(task));
-      }
-      return;
-    }
-    const decorated = decorateUrl(destination);
-    if (decorated !== destination && ABSOLUTE_URL.test(decorated)) {
-      router.windowNavigate(decorated);
-      return;
-    }
-    await router.navigate(destination);
-  };
 }
 
 function continueProviders<T extends AuthProvider & { id: OAuthStrategy }>(

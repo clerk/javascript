@@ -16,7 +16,7 @@ import type {
 
 import { useMosaicEnvironment } from '../../hooks/use-mosaic-environment';
 import { useMosaicRouter } from '../../hooks/use-mosaic-router';
-import { navigateAfter, redirectOptions, taskUrlFor } from '../sign-up/sign-up.model';
+import { navigateAfter, redirectOptions, taskUrlFor } from '../../utils/redirect';
 
 export type GoogleIdentity = GoogleIdentityServices;
 
