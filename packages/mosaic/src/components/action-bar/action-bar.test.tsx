@@ -8,6 +8,7 @@ import { PortalProvider } from '../../primitives/portal';
 import { Dialog } from '../dialog';
 import { Menu } from '../menu';
 import { ActionBar } from '.';
+import { styles } from './action-bar.styles';
 
 const testStyles = stylex.create({
   positioner: {
@@ -135,6 +136,27 @@ describe('Mosaic ActionBar', () => {
 
     rerender(<Selection count={2} />);
     expect(status).toHaveTextContent('2 selected, bulk actions follow the table');
+  });
+
+  it('positions against the viewport so a clipping portal container cannot cut it off', () => {
+    function Clipped() {
+      const [container, setContainer] = React.useState<HTMLDivElement | null>(null);
+      return (
+        <div
+          ref={setContainer}
+          style={{ overflow: 'hidden', position: 'relative', width: 200 }}
+        >
+          <ActionBar.Root
+            open
+            anchor={useAnchor()}
+            portalRoot={container}
+            aria-label='Bulk actions'
+          />
+        </div>
+      );
+    }
+    render(<Clipped />);
+    expect(screen.getByRole('toolbar', { name: 'Bulk actions' }).parentElement).toHaveStyle({ position: 'fixed' });
   });
 
   it('styles the positioner independently from the bar', () => {
@@ -303,6 +325,145 @@ describe('Mosaic ActionBar', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Clear selection' }));
     expect(onDismiss).toHaveBeenCalledOnce();
   });
+  it('renders the dismiss button neutral unless given a color', () => {
+    function Dismissals() {
+      const anchor = useAnchor();
+      return (
+        <>
+          <div ref={anchor} />
+          <ActionBar.Root
+            open
+            anchor={anchor}
+            aria-label='Bulk actions'
+          >
+            <ActionBar.Dismiss />
+            <ActionBar.Dismiss
+              aria-label='Discard'
+              color='primary'
+            />
+          </ActionBar.Root>
+        </>
+      );
+    }
+    render(<Dismissals />);
+    expect(screen.getByRole('button', { name: 'Clear selection' })).toHaveAttribute('data-color', 'neutral');
+    expect(screen.getByRole('button', { name: 'Discard' })).toHaveAttribute('data-color', 'primary');
+  });
+
+  it('styles a negative action as destructive', () => {
+    function Destructive() {
+      const anchor = useAnchor();
+      return (
+        <>
+          <div ref={anchor} />
+          <ActionBar.Root
+            open
+            anchor={anchor}
+            aria-label='Bulk actions'
+          >
+            <ActionBar.Action color='negative'>Remove</ActionBar.Action>
+            <ActionBar.Action
+              color='negative'
+              isPending
+            >
+              Delete
+            </ActionBar.Action>
+          </ActionBar.Root>
+        </>
+      );
+    }
+    render(<Destructive />);
+    const destructive = (stylex.props(styles.destructive).className ?? '').split(' ');
+    expect(destructive.length).toBeGreaterThan(0);
+    for (const name of ['Remove', 'Delete']) {
+      expect(screen.getByRole('button', { name })).toHaveClass(...destructive);
+    }
+  });
+
+  describe('with a pending action', () => {
+    function SaveDraft({ isPending, onSave }: { isPending: boolean; onSave?: () => void }) {
+      const anchor = useAnchor();
+      return (
+        <>
+          <div ref={anchor} />
+          <form onSubmit={onSubmit}>
+            <ActionBar.Root
+              open
+              anchor={anchor}
+              aria-label='Draft actions'
+            >
+              <ActionBar.Count>Unsaved changes</ActionBar.Count>
+              <ActionBar.Action
+                isPending={isPending}
+                pendingLabel='Saving'
+                onClick={onSave}
+              >
+                Save
+              </ActionBar.Action>
+              <ActionBar.Dismiss aria-label='Discard changes' />
+            </ActionBar.Root>
+          </form>
+        </>
+      );
+    }
+
+    const onSubmit = vi.fn((event: React.FormEvent) => event.preventDefault());
+
+    beforeEach(() => {
+      onSubmit.mockClear();
+    });
+
+    it('marks the action busy and announces its pending label', () => {
+      render(<SaveDraft isPending />);
+      expect(screen.getByRole('button', { name: 'Save' })).toHaveAttribute('aria-busy', 'true');
+      expect(screen.getByRole('progressbar', { name: 'Saving' })).toBeInTheDocument();
+    });
+
+    it('keeps focus and its roving tab stop while pending', async () => {
+      const user = userEvent.setup();
+      const { rerender } = render(<SaveDraft isPending={false} />);
+      const save = screen.getByRole('button', { name: 'Save' });
+      save.focus();
+      rerender(<SaveDraft isPending />);
+      expect(save).toHaveFocus();
+      expect(save).toHaveAttribute('tabindex', '0');
+      expect(screen.getByRole('button', { name: 'Discard changes' })).toHaveAttribute('tabindex', '-1');
+      await user.keyboard('{ArrowRight}');
+      expect(screen.getByRole('button', { name: 'Discard changes' })).toHaveFocus();
+    });
+
+    it('ignores clicks, Enter and Space while pending', async () => {
+      const onSave = vi.fn();
+      const user = userEvent.setup();
+      render(
+        <SaveDraft
+          isPending
+          onSave={onSave}
+        />,
+      );
+      const save = screen.getByRole('button', { name: 'Save' });
+      await user.click(save);
+      save.focus();
+      await user.keyboard('{Enter}[Space]');
+      expect(onSave).not.toHaveBeenCalled();
+      expect(onSubmit).not.toHaveBeenCalled();
+    });
+
+    it('does not submit an enclosing form', async () => {
+      const onSave = vi.fn();
+      const user = userEvent.setup();
+      render(
+        <SaveDraft
+          isPending={false}
+          onSave={onSave}
+        />,
+      );
+      await user.click(screen.getByRole('button', { name: 'Save' }));
+      expect(onSave).toHaveBeenCalledOnce();
+      expect(onSubmit).not.toHaveBeenCalled();
+    });
+  });
+
   it('calls focus handlers passed to the root as focus enters and leaves the bar', async () => {
     const onFocus = vi.fn();
     const onBlur = vi.fn();

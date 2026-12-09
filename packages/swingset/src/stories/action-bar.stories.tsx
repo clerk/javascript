@@ -1,3 +1,4 @@
+import { PortalProvider } from '@clerk/mosaic';
 import { ActionBar } from '@clerk/mosaic/components/action-bar';
 import { Button } from '@clerk/mosaic/components/button';
 import { Dialog } from '@clerk/mosaic/components/dialog';
@@ -5,6 +6,8 @@ import { Icon } from '@clerk/mosaic/components/icon';
 import { Menu } from '@clerk/mosaic/components/menu';
 import { Panel } from '@clerk/mosaic/components/panel';
 import { Profile } from '@clerk/mosaic/components/profile';
+import { Section } from '@clerk/mosaic/components/section';
+import { Switch } from '@clerk/mosaic/components/switch';
 import { Table } from '@clerk/mosaic/components/table';
 import { ChevronDown } from '@clerk/mosaic/icons/glyphs/chevron-down';
 import { Trash } from '@clerk/mosaic/icons/glyphs/trash';
@@ -141,6 +144,157 @@ export function Default() {
   );
 }
 
+const preferences = [
+  {
+    id: 'product',
+    label: 'Product updates',
+    description: 'News about features and improvements.',
+  },
+  {
+    id: 'security',
+    label: 'Security alerts',
+    description: 'Sign-ins from new devices and password changes.',
+  },
+  {
+    id: 'marketing',
+    label: 'Marketing',
+    description: 'Offers and events from us and our partners.',
+  },
+];
+
+type Preferences = Record<string, boolean>;
+
+const savedPreferences: Preferences = { product: true, security: true, marketing: false };
+
+function PreferenceRow({
+  label,
+  description,
+  checked,
+  onCheckedChange,
+}: {
+  label: string;
+  description: string;
+  checked: boolean;
+  onCheckedChange: (checked: boolean) => void;
+}) {
+  const labelId = useId();
+  return (
+    <Section.Row>
+      <Section.Item>
+        <Section.Content>
+          <Section.Label id={labelId}>{label}</Section.Label>
+          <Section.Description>{description}</Section.Description>
+        </Section.Content>
+        <Section.Actions>
+          <Switch
+            aria-labelledby={labelId}
+            checked={checked}
+            onChange={event => onCheckedChange(event.target.checked)}
+          />
+        </Section.Actions>
+      </Section.Item>
+    </Section.Row>
+  );
+}
+
+function PreferencesSection({ portalRoot }: { portalRoot?: HTMLElement | null }) {
+  const sectionRef = useRef<HTMLElement>(null);
+  const [saved, setSaved] = useState(savedPreferences);
+  const [draft, setDraft] = useState(savedPreferences);
+  const [saving, setSaving] = useState(false);
+  const dirty = preferences.some(({ id }) => draft[id] !== saved[id]);
+
+  const save = () => {
+    setSaving(true);
+    setTimeout(() => {
+      setSaved(draft);
+      setSaving(false);
+    }, 1500);
+  };
+
+  return (
+    <>
+      <Section.Root ref={sectionRef}>
+        <Section.Group>
+          <Section.Header>
+            <Section.Content>
+              <Section.Title>Email preferences</Section.Title>
+            </Section.Content>
+          </Section.Header>
+          <Section.Body>
+            {preferences.map(preference => (
+              <PreferenceRow
+                key={preference.id}
+                label={preference.label}
+                description={preference.description}
+                checked={draft[preference.id] ?? false}
+                onCheckedChange={checked => setDraft(current => ({ ...current, [preference.id]: checked }))}
+              />
+            ))}
+          </Section.Body>
+        </Section.Group>
+      </Section.Root>
+      <ActionBar.Root
+        open={dirty || saving}
+        anchor={sectionRef}
+        portalRoot={portalRoot}
+        aria-label='Unsaved changes'
+        announcement='Unsaved changes'
+      >
+        <ActionBar.Count>Unsaved changes</ActionBar.Count>
+        <ActionBar.Action
+          color='primary'
+          isPending={saving}
+          pendingLabel='Saving'
+          onClick={save}
+        >
+          Save
+        </ActionBar.Action>
+        <ActionBar.Separator />
+        <ActionBar.Dismiss
+          aria-label='Discard changes'
+          disabled={saving}
+          onClick={() => setDraft(saved)}
+        />
+      </ActionBar.Root>
+    </>
+  );
+}
+
+export function UnsavedChanges() {
+  return (
+    <div style={{ width: '100%', padding: 16 }}>
+      <PreferencesSection />
+    </div>
+  );
+}
+
+function MembersPanel({ portalRoot }: { portalRoot?: HTMLElement | null }) {
+  return (
+    <Panel.Root>
+      <Panel.Body>
+        <Panel.Title>Members</Panel.Title>
+        <MembersTable
+          rows={members.length}
+          portalRoot={portalRoot}
+        />
+        <p>1–18 of 18</p>
+        <Panel.Sections>
+          <PreferencesSection portalRoot={portalRoot} />
+        </Panel.Sections>
+      </Panel.Body>
+    </Panel.Root>
+  );
+}
+
+export function InPanel() {
+  return (
+    <div style={{ height: 560, width: '100%', overflowY: 'auto', padding: 16 }}>
+      <MembersPanel />
+    </div>
+  );
+}
+
 function MembersProfile({
   portalRoot,
   ...props
@@ -161,16 +315,7 @@ function MembersProfile({
       </Profile.Nav>
       <Profile.Content>
         <Profile.ContentPanel value='members'>
-          <Panel.Root>
-            <Panel.Body>
-              <Panel.Title>Members</Panel.Title>
-              <MembersTable
-                rows={members.length}
-                portalRoot={portalRoot}
-              />
-              <p>1–18 of 18</p>
-            </Panel.Body>
-          </Panel.Root>
+          <MembersPanel portalRoot={portalRoot} />
         </Profile.ContentPanel>
       </Profile.Content>
     </Profile.Root>
@@ -189,6 +334,49 @@ export function InDialog() {
         <MembersProfile portalRoot={popup} />
       </Dialog.Popup>
     </Dialog.Root>
+  );
+}
+
+export function InDrawer() {
+  const [open, setOpen] = useState(false);
+  const [overlays, setOverlays] = useState<HTMLDivElement | null>(null);
+  return (
+    <>
+      <Button onClick={() => setOpen(true)}>Open navigation</Button>
+      {open && (
+        <div style={{ position: 'fixed', inset: 0, zIndex: 10, isolation: 'isolate', display: 'flex', padding: 12 }}>
+          <div
+            role='dialog'
+            aria-label='Navigation'
+            style={{
+              width: 320,
+              height: '100%',
+              position: 'relative',
+              isolation: 'isolate',
+              overflow: 'hidden',
+              borderRadius: 12,
+              background: 'var(--cl-color-surface, white)',
+              boxShadow: '0 8px 32px rgb(0 0 0 / 0.2)',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 8,
+              padding: 12,
+            }}
+          >
+            <PortalProvider container={overlays}>
+              <Dialog.Root>
+                <Dialog.Trigger render={<Button />}>Manage organization</Dialog.Trigger>
+                <Dialog.Popup variant='profile'>
+                  <MembersProfile />
+                </Dialog.Popup>
+              </Dialog.Root>
+            </PortalProvider>
+            <Button onClick={() => setOpen(false)}>Close navigation</Button>
+            <div ref={setOverlays} />
+          </div>
+        </div>
+      )}
+    </>
   );
 }
 
