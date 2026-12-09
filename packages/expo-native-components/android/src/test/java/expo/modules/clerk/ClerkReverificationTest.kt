@@ -2,6 +2,7 @@ package expo.modules.clerk
 
 import com.clerk.api.session.ReverificationConfig
 import com.clerk.api.session.SessionVerification
+import com.clerk.ui.reverification.ReverificationResult
 import kotlinx.coroutines.CancellationException
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -19,6 +20,21 @@ class ClerkReverificationTest {
         assertEquals(custom(SessionVerification.Level.SECOND_FACTOR), clerkReverificationConfig(null))
         assertEquals(custom(SessionVerification.Level.SECOND_FACTOR), clerkReverificationConfig("unknown"))
         assertEquals(custom(SessionVerification.Level.SECOND_FACTOR), clerkReverificationConfig("quadruple_factor"))
+    }
+
+    @Test
+    fun verifyingWithoutAResetReportsNoPasswordReset() {
+        assertEquals(emptyMap<String, Any>(), clerkReverificationPayload(ReverificationResult()))
+    }
+
+    @Test
+    fun aPasswordResetReachesJavaScript() {
+        assertEquals(
+            mapOf("passwordReset" to mapOf("newPassword" to "new-password", "signOutOfOtherSessions" to true)),
+            clerkReverificationPayload(
+                ReverificationResult(ReverificationResult.PasswordReset("new-password", signOutOfOtherSessions = true))
+            )
+        )
     }
 
     @Test

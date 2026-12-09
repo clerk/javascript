@@ -1,4 +1,4 @@
-import type { SignedInSessionResource } from '@clerk/shared/types';
+import type { ReverificationResult, SignedInSessionResource } from '@clerk/shared/types';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
 import type { SyncableClerk } from '../nativeClientSync';
@@ -39,6 +39,16 @@ function open(clerk: SyncableClerk, level?: 'first_factor' | 'second_factor' | '
   });
 }
 
+function verificationResult(clerk: SyncableClerk) {
+  return new Promise<ReverificationResult | undefined>((resolve, reject) => {
+    clerk.__internal_openReverification?.({
+      level: 'first_factor',
+      afterVerification: resolve,
+      afterVerificationCancelled: () => reject(new Error('cancelled')),
+    });
+  });
+}
+
 async function loadEngine() {
   return import('../nativeClientSync');
 }
@@ -67,6 +77,23 @@ describe('attachNativeReverification', () => {
     expect(vi.mocked(clerk.setActive).mock.invocationCallOrder[0]).toBeGreaterThan(
       reverify.mock.invocationCallOrder[0],
     );
+  });
+
+  test('passes a password reset from the native sheet to the retry', async () => {
+    const { attachNativeReverification } = await loadEngine();
+    const clerk = fakeClerk();
+    const passwordReset = { newPassword: 'new-password', signOutOfOtherSessions: true };
+    attachNativeReverification(clerk, vi.fn().mockResolvedValue({ passwordReset }));
+
+    await expect(verificationResult(clerk)).resolves.toEqual({ passwordReset });
+  });
+
+  test('reports no password reset when the user verified without one', async () => {
+    const { attachNativeReverification } = await loadEngine();
+    const clerk = fakeClerk();
+    attachNativeReverification(clerk, vi.fn().mockResolvedValue({}));
+
+    await expect(verificationResult(clerk)).resolves.toEqual({ passwordReset: undefined });
   });
 
   test('passes no level when FAPI named none, so native asks for a second factor', async () => {

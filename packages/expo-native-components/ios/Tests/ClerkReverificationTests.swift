@@ -15,6 +15,19 @@ final class ClerkReverificationTests: XCTestCase {
     XCTAssertEqual(clerkReverificationConfig(level: "quadruple_factor"), .custom(level: .secondFactor, afterMinutes: 1))
   }
 
+  func testVerifyingWithoutAResetReportsNoPasswordReset() {
+    XCTAssertTrue(clerkReverificationPayload(ReverificationResult()).isEmpty)
+  }
+
+  func testAPasswordResetReachesJavaScript() {
+    let payload = clerkReverificationPayload(
+      ReverificationResult(passwordReset: .init(newPassword: "new-password", signOutOfOtherSessions: true))
+    )
+    let passwordReset = payload["passwordReset"] as? [String: Any]
+    XCTAssertEqual(passwordReset?["newPassword"] as? String, "new-password")
+    XCTAssertEqual(passwordReset?["signOutOfOtherSessions"] as? Bool, true)
+  }
+
   func testClosingTheSheetRejectsAsCancelled() {
     XCTAssertEqual(clerkReverificationErrorDescriptor(ReverificationCancelledError()).code, "E_REVERIFICATION_CANCELLED")
     XCTAssertEqual(clerkReverificationErrorDescriptor(CancellationError()).code, "E_REVERIFICATION_CANCELLED")

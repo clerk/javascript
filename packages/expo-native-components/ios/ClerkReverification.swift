@@ -17,6 +17,16 @@ func clerkReverificationConfig(level: String?) -> ReverificationConfig {
   return .custom(level: verificationLevel, afterMinutes: 1)
 }
 
+func clerkReverificationPayload(_ result: ReverificationResult) -> [String: Any] {
+  guard let passwordReset = result.passwordReset else { return [:] }
+  return [
+    "passwordReset": [
+      "newPassword": passwordReset.newPassword,
+      "signOutOfOtherSessions": passwordReset.signOutOfOtherSessions,
+    ],
+  ]
+}
+
 func clerkReverificationErrorDescriptor(_ error: Error) -> ClerkReverificationErrorDescriptor {
   switch error {
   case is ReverificationCancelledError, is CancellationError:

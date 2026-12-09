@@ -1,4 +1,4 @@
-import type { SessionVerificationLevel } from '@clerk/shared/types';
+import type { ReverificationResult, SessionVerificationLevel } from '@clerk/shared/types';
 
 export type NativeAuthFlowState = {
   isLoaded: boolean;
@@ -26,5 +26,5 @@ export type NativeClientSyncModule = {
 };
 
 export type NativeReverificationModule = {
-  reverify(level: SessionVerificationLevel | null): Promise<void>;
+  reverify(level: SessionVerificationLevel | null): Promise<ReverificationResult | null>;
 };

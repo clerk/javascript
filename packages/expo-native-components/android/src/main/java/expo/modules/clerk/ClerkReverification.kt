@@ -3,6 +3,7 @@ package expo.modules.clerk
 import com.clerk.api.session.ReverificationConfig
 import com.clerk.api.session.SessionVerification
 import com.clerk.ui.reverification.ReverificationCancellationException
+import com.clerk.ui.reverification.ReverificationResult
 import kotlinx.coroutines.CancellationException
 
 internal data class ClerkReverificationBridgeError(val code: String, val message: String)
@@ -13,6 +14,16 @@ internal fun clerkReverificationConfig(level: String?): ReverificationConfig {
     } ?: SessionVerification.Level.SECOND_FACTOR
     // FAPI has already asked for reverification, and Custom needs a positive age.
     return ReverificationConfig.Custom(level = verificationLevel, afterMinutes = 1)
+}
+
+internal fun clerkReverificationPayload(result: ReverificationResult): Map<String, Any> {
+    val passwordReset = result.passwordReset ?: return emptyMap()
+    return mapOf(
+        "passwordReset" to mapOf(
+            "newPassword" to passwordReset.newPassword,
+            "signOutOfOtherSessions" to passwordReset.signOutOfOtherSessions
+        )
+    )
 }
 
 internal fun clerkReverificationBridgeError(throwable: Throwable?): ClerkReverificationBridgeError = when (throwable) {

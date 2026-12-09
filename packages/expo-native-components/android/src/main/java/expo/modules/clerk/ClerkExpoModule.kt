@@ -335,20 +335,21 @@ class ClerkExpoModule : Module() {
         }
 
         coroutineScope.launch {
-            val failure = try {
+            val outcome = try {
                 when (val result = Clerk.reverify(clerkReverificationConfig(level))) {
-                    is ClerkResult.Success -> null
-                    is ClerkResult.Failure -> result.throwable
+                    is ClerkResult.Success -> Result.success(clerkReverificationPayload(result.value))
+                    is ClerkResult.Failure ->
+                        Result.failure(result.throwable ?: IllegalStateException("Reverification failed."))
                 }
             } catch (e: Exception) {
-                e
+                Result.failure(e)
             }
-            if (failure == null) {
-                promise.resolve(null)
-            } else {
-                val error = clerkReverificationBridgeError(failure)
-                promise.reject(error.code, error.message, failure)
-            }
+            outcome
+                .onSuccess { promise.resolve(it) }
+                .onFailure {
+                    val error = clerkReverificationBridgeError(it)
+                    promise.reject(error.code, error.message, it)
+                }
         }
     }
 

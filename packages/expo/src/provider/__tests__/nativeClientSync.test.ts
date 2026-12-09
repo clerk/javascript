@@ -579,6 +579,29 @@ describe('createNativeClientSync', () => {
     );
   });
 
+  test('passes what native reverify reports to the retry', async () => {
+    const createNativeClientSync = await loadEngine();
+    const passwordReset = { newPassword: 'new-password', signOutOfOtherSessions: false };
+    const native = { ...nativeModule(), reverify: vi.fn().mockResolvedValue({ passwordReset }) };
+    const clerk = reverifiableClerk();
+    const afterVerification = vi.fn();
+
+    const detach = createNativeClientSync(native, 'pk_test_123', null, () => undefined).attach(clerk);
+    await new Promise<void>(resolve => {
+      clerk.__internal_openReverification?.({
+        level: 'first_factor',
+        afterVerification: result => {
+          afterVerification(result);
+          resolve();
+        },
+        afterVerificationCancelled: resolve,
+      });
+    });
+    detach();
+
+    expect(afterVerification).toHaveBeenCalledWith({ passwordReset });
+  });
+
   test('cancels reverification without opening native when the native client refresh fails', async () => {
     const createNativeClientSync = await loadEngine();
     vi.spyOn(console, 'warn').mockImplementation(() => {});

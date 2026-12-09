@@ -553,9 +553,9 @@ final class ClerkNativeBridge {
   }
 
   @MainActor
-  func reverify(level: String?) async throws {
+  func reverify(level: String?) async throws -> ReverificationResult {
     guard Self.clerkConfigured else { throw ClerkClientSyncError.notConfigured }
-    try await Clerk.shared.reverify(clerkReverificationConfig(level: level))
+    return try await Clerk.shared.reverify(clerkReverificationConfig(level: level))
   }
 
   @MainActor

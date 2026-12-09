@@ -4,6 +4,7 @@ import { retry } from '@clerk/shared/retry';
 import type {
   __internal_UserVerificationModalProps,
   ClientResource,
+  ReverificationResult,
   SessionVerificationLevel,
   SignedInSessionResource,
 } from '@clerk/shared/types';
@@ -77,15 +78,16 @@ function isReverificationCancelled(error: unknown): boolean {
 
 export function attachNativeReverification(
   clerk: Pick<SyncableClerk, 'client' | 'session' | 'setActive' | '__internal_openReverification'>,
-  reverify: (level: SessionVerificationLevel | null) => Promise<void>,
+  reverify: (level: SessionVerificationLevel | null) => Promise<ReverificationResult | null | undefined>,
 ): () => void {
   const original = clerk.__internal_openReverification;
 
   const openReverification = (props?: __internal_UserVerificationModalProps) => {
     const sessionId = clerk.session?.id;
     void (async () => {
+      let result: ReverificationResult | null | undefined;
       try {
-        await reverify(props?.level ?? null);
+        result = await reverify(props?.level ?? null);
       } catch (error) {
         if (!isReverificationCancelled(error)) {
           warn('Failed to reverify with the native Clerk SDK.', error);
@@ -107,7 +109,7 @@ export function attachNativeReverification(
           return;
         }
       }
-      props?.afterVerification?.();
+      props?.afterVerification?.({ passwordReset: result?.passwordReset });
     })();
   };
 
@@ -627,7 +629,7 @@ export function createNativeClientSync(
     const detachReverification = native.reverify
       ? attachNativeReverification(clerk, async level => {
           await toNative.run();
-          await native.reverify?.(level);
+          return native.reverify?.(level);
         })
       : noop;
     const removeClerkListener = clerk.addListener(() => {
