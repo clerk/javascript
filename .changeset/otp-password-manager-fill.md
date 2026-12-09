@@ -2,7 +2,7 @@
 '@clerk/mosaic': minor
 ---
 
-**Breaking:** The OTP primitive is now one real input drawn as boxes, so password managers such as 1Password show their inline badge beside the code and fill it. Autofill, paste and screen readers see a single `autocomplete="one-time-code"` field. The prop names now match UI SDK's OTP input, and the styled `Otp` component's `ref` and label point at that input.
+**Breaking:** The OTP primitive is now one real input drawn as boxes, so password managers such as 1Password show their inline badge beside the code and fill it. Autofill, paste and screen readers see a single `autocomplete="one-time-code"` field. Several props are renamed (see below), and the styled `Otp` component's `ref` and label point at that input.
 
 | Before                                                  | After                                                                       |
 | ------------------------------------------------------- | --------------------------------------------------------------------------- |
