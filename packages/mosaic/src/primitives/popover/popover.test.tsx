@@ -306,6 +306,27 @@ describe('Popover', () => {
       expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Close' }));
     });
 
+    it('focuses the popup on touch open when initialFocus is "first"', async () => {
+      const user = userEvent.setup();
+      renderPopover({ initialFocus: 'first' });
+
+      await user.pointer({ keys: '[TouchA]', target: screen.getByRole('button', { name: 'Open popover' }) });
+      await new Promise(r => requestAnimationFrame(r));
+
+      expect(screen.getByRole('button', { name: 'Close' })).toBeInTheDocument();
+      expect(document.activeElement).toBe(document.querySelector('[data-testid="popover-positioner"]'));
+    });
+
+    it('focuses the first tabbable element on a screen reader tap when initialFocus is "first"', async () => {
+      renderPopover({ initialFocus: 'first' });
+      const trigger = screen.getByRole('button', { name: 'Open popover' });
+
+      fireEvent.pointerDown(trigger, { pointerType: 'touch', width: 0, height: 0, pressure: 0, detail: 0 });
+      fireEvent.click(trigger);
+
+      await waitFor(() => expect(screen.getByRole('button', { name: 'Close' })).toHaveFocus());
+    });
+
     it('returns focus to trigger on close via Escape', async () => {
       const user = userEvent.setup();
       renderPopover();
