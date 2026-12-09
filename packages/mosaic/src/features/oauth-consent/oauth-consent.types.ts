@@ -12,6 +12,16 @@ export interface OAuthConsentOrganization extends SelectItem {
   imageUrl?: string;
 }
 
+export interface OAuthConsentAgent extends SelectItem {
+  organizationId: string;
+  organizationName: string;
+}
+
+export interface OAuthConsentAgentSelection {
+  agentId: string | null;
+  onAgentIdChange: (agentId: string | null) => void;
+}
+
 export type OAuthConsentClientIdentity =
   | { registration: 'dynamic' }
   | { registration: 'metadata_document'; metadataHost: string };
@@ -35,6 +45,7 @@ export interface OAuthConsentData {
   organizations: OAuthConsentOrganization[];
   defaultOrganizationId: string | null;
   maxOrganizations: number;
+  agents: OAuthConsentAgent[];
 }
 
 export type OAuthConsentReadyModel = OAuthConsentData & { status: 'ready' };
@@ -97,6 +108,8 @@ export interface OAuthConsentViewProps {
   hasOfflineAccess: boolean;
   organizations: OAuthConsentOrganization[];
   organizationSelection: OAuthConsentOrganizationSelection;
+  agents?: OAuthConsentAgent[];
+  agentSelection?: OAuthConsentAgentSelection;
   redirectUrl: string;
   redirectDomain: string;
   isRedirectUrlOpen: boolean;

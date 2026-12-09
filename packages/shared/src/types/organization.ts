@@ -125,6 +125,9 @@ export interface OrganizationResource extends ClerkResource, BillingPayerMethods
    * @returns A [`ClerkPaginatedResponse`](https://clerk.com/docs/reference/types/clerk-paginated-response) of [`OrganizationMembershipResource`](https://clerk.com/docs/reference/types/organization-membership) objects.
    */
   getMemberships: GetMemberships;
+  getAgents: GetAgents;
+  createAgent: (params: CreateAgentParams) => Promise<OrganizationAgentResource>;
+  removeAgent: (agentId: string) => Promise<DeletedObjectResource>;
 
   /**
    * Gets the list of invitations.
@@ -398,3 +401,33 @@ export interface SetOrganizationLogoParams {
 export type GetMemberships = (
   params?: GetMembersParams,
 ) => Promise<ClerkPaginatedResponse<OrganizationMembershipResource>>;
+
+export type GetAgentsParams = ClerkPaginationParams<{
+  query?: string;
+}>;
+
+export type GetAgents = (params?: GetAgentsParams) => Promise<ClerkPaginatedResponse<OrganizationAgentResource>>;
+
+export interface CreateAgentParams {
+  name: string;
+}
+
+export interface OrganizationAgentGrant {
+  id: string;
+  oauthApplicationId: string;
+  oauthApplicationName: string;
+  scopes: string[];
+  grantedBy: string;
+  createdAt: Date;
+}
+
+export interface OrganizationAgentResource {
+  id: string;
+  organizationId: string;
+  name: string;
+  createdBy: string | null;
+  scopes: string[];
+  grants: OrganizationAgentGrant[];
+  createdAt: Date;
+  updatedAt: Date;
+}

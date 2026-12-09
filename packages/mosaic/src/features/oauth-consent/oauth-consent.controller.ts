@@ -7,11 +7,20 @@ import { OFFLINE_ACCESS_SCOPE, USER_ORG_READ_SCOPE } from './oauth-consent.utils
 const PRIVATE_METADATA_SCOPE = 'private_metadata';
 
 export function useOAuthConsentController(
-  { status: _status, scopes, organizations, defaultOrganizationId, maxOrganizations, ...model }: OAuthConsentReadyModel,
+  {
+    status: _status,
+    scopes,
+    organizations,
+    defaultOrganizationId,
+    maxOrganizations,
+    agents,
+    ...model
+  }: OAuthConsentReadyModel,
   messages: OAuthConsentMessages,
 ): OAuthConsentViewProps {
   const [uncheckedScopes, setUncheckedScopes] = useState<readonly string[]>([]);
   const [selectedOrganizationIds, setSelectedOrganizationIds] = useState<string[] | null>(null);
+  const [selectedAgentId, setSelectedAgentId] = useState<string | null>(null);
   const [isRedirectUrlOpen, setIsRedirectUrlOpen] = useState(false);
   const [pendingAction, setPendingAction] = useState<'allow' | 'deny'>();
   const formId = useId();
@@ -70,6 +79,11 @@ export function useOAuthConsentController(
             organizationId: sharesOrganizations ? (organizationIds[0] ?? defaultOrganizationId) : null,
             onOrganizationIdChange: organizationId => setSelectedOrganizationIds([organizationId]),
           },
+    agents,
+    agentSelection: {
+      agentId: selectedAgentId,
+      onAgentIdChange: setSelectedAgentId,
+    },
     isRedirectUrlOpen,
     onRedirectUrlOpenChange: setIsRedirectUrlOpen,
     pendingAction,

@@ -2,6 +2,7 @@ import type {
   AddMemberParams,
   ClerkPaginatedResponse,
   ClerkResourceReloadParams,
+  CreateAgentParams,
   CreateDirectorySyncParams,
   CreateOrganizationDomainParams,
   CreateOrganizationEnterpriseConnectionParams,
@@ -17,6 +18,7 @@ import type {
   EnterpriseConnectionTestRunJSON,
   EnterpriseConnectionTestRunResource,
   EnterpriseConnectionTestRunsPaginatedJSON,
+  GetAgents,
   GetDomainsParams,
   GetEnterpriseConnectionsParams,
   GetEnterpriseConnectionTestRunsParams,
@@ -27,6 +29,8 @@ import type {
   InviteMemberParams,
   InviteMembersParams,
   OrganizationAccessPolicyJSON,
+  OrganizationAgentJSON,
+  OrganizationAgentResource,
   OrganizationDomainJSON,
   OrganizationDomainResource,
   OrganizationDomainsBulkOwnershipVerificationJSON,
@@ -412,6 +416,60 @@ export class Organization extends BaseResource implements OrganizationResource {
         data: suggestions.map(suggestion => new OrganizationMembership(suggestion)),
       };
     });
+  };
+
+  private static toOrganizationAgent(json: OrganizationAgentJSON): OrganizationAgentResource {
+    return {
+      id: json.id,
+      organizationId: json.organization_id,
+      name: json.name,
+      createdBy: json.created_by,
+      scopes: json.scopes ?? [],
+      grants: (json.grants ?? []).map(grant => ({
+        id: grant.id,
+        oauthApplicationId: grant.oauth_application_id,
+        oauthApplicationName: grant.oauth_application_name,
+        scopes: grant.scopes ?? [],
+        grantedBy: grant.granted_by,
+        createdAt: unixEpochToDate(grant.created_at),
+      })),
+      createdAt: unixEpochToDate(json.created_at),
+      updatedAt: unixEpochToDate(json.updated_at),
+    };
+  }
+
+  getAgents: GetAgents = async getAgentsParams => {
+    return await BaseResource._fetch({
+      path: `/organizations/${this.id}/agents`,
+      method: 'GET',
+      search: convertPageToOffsetSearchParams({ ...getAgentsParams, paginated: true }),
+    }).then(res => {
+      const { data: agents, total_count } = res?.response as unknown as ClerkPaginatedResponse<OrganizationAgentJSON>;
+
+      return {
+        total_count,
+        data: agents.map(agent => Organization.toOrganizationAgent(agent)),
+      };
+    });
+  };
+
+  createAgent = async ({ name }: CreateAgentParams): Promise<OrganizationAgentResource> => {
+    const json = (
+      await BaseResource._fetch({
+        method: 'POST',
+        path: `/organizations/${this.id}/agents`,
+        body: { name } as any,
+      })
+    )?.response as unknown as OrganizationAgentJSON;
+
+    return Organization.toOrganizationAgent(json);
+  };
+
+  removeAgent = async (agentId: string): Promise<DeletedObjectResource> => {
+    return await BaseResource._fetch({
+      method: 'DELETE',
+      path: `/organizations/${this.id}/agents/${agentId}`,
+    }).then(res => new DeletedObject(res?.response as DeletedObjectJSON));
   };
 
   getInvitations = async (

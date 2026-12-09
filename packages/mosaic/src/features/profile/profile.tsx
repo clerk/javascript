@@ -14,6 +14,7 @@ import type {
   OrganizationProfilePages,
 } from '../organization-profile/organization-profile.types';
 import { OrganizationProfileView } from '../organization-profile/organization-profile.view';
+import { OrganizationProfileAgentsPanel } from '../organization-profile/organization-profile-agents-panel/organization-profile-agents-panel';
 import { OrganizationProfileApiKeysPanel } from '../organization-profile/organization-profile-api-keys-panel';
 import { OrganizationProfileGeneralPanel } from '../organization-profile/organization-profile-general-panel';
 import { OrganizationProfileMembersPanel } from '../organization-profile/organization-profile-members-panel/organization-profile-members-panel';
@@ -320,6 +321,7 @@ function organizationProfilePanels(
   return {
     general: <OrganizationProfileGeneralPanel />,
     members: available.includes('members') ? <OrganizationProfileMembersPanel /> : undefined,
+    agents: available.includes('agents') ? <OrganizationProfileAgentsPanel /> : undefined,
     security: available.includes('security') ? <OrganizationProfileSecurityPanel /> : undefined,
     apiKeys:
       available.includes('apiKeys') && !hideAPIKeys ? <OrganizationProfileApiKeysPanel {...apiKeysProps} /> : undefined,

@@ -1,0 +1,16 @@
+{
+  "name": "agent-mcp-demo",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "client": "node mcp-oauth-client.mjs",
+    "start": "node server.mjs"
+  },
+  "dependencies": {
+    "@clerk/mcp-tools": "file:../../../../../mcp-tools/.claude/worktrees/org-agents",
+    "@hono/node-server": "^1.14.0",
+    "@modelcontextprotocol/sdk": "^1.32.0",
+    "hono": "^4.7.0",
+    "zod": "^3.25.0"
+  }
+}

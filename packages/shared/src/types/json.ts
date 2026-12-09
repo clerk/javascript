@@ -384,6 +384,7 @@ export interface PublicUserDataJSON {
   username?: string;
   banned?: boolean;
   deprovisioned?: boolean;
+  is_agent?: boolean;
 }
 
 export interface SessionWithActivitiesJSON extends Omit<SessionJSON, 'user'> {
@@ -521,6 +522,28 @@ export interface OrganizationMembershipJSON extends ClerkResourceJSON {
   public_user_data?: PublicUserDataJSON;
   role: OrganizationCustomRoleKey;
   role_name: string;
+  created_at: number;
+  updated_at: number;
+}
+
+export interface OrganizationAgentGrantJSON {
+  object: 'organization_agent_grant';
+  id: string;
+  oauth_application_id: string;
+  oauth_application_name: string;
+  scopes: string[];
+  granted_by: string;
+  created_at: number;
+}
+
+export interface OrganizationAgentJSON extends ClerkResourceJSON {
+  object: 'organization_agent';
+  id: string;
+  organization_id: string;
+  name: string;
+  created_by: string | null;
+  scopes: string[];
+  grants: OrganizationAgentGrantJSON[];
   created_at: number;
   updated_at: number;
 }
