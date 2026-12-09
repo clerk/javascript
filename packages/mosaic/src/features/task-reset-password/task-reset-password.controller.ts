@@ -1,5 +1,5 @@
 import { DEBOUNCE_MS } from '@clerk/shared/internal/clerk-js/constants';
-import { useState } from 'react';
+import { useEffect } from 'react';
 
 import type { FieldFeedback } from '../../components/form';
 import { useForm } from '../../components/form';
@@ -89,6 +89,44 @@ export function useTaskResetPasswordHold(liveModel: TaskResetPasswordModel): Tas
   };
 }
 
+interface TaskResetPasswordSubmitContext {
+  reset: () => Promise<unknown>;
+  verified: boolean;
+}
+
+type TaskResetPasswordSubmitEvent = { type: 'SUBMIT'; reset: () => Promise<unknown> } | { type: 'VERIFIED' };
+
+const submit = setup<TaskResetPasswordSubmitContext, TaskResetPasswordSubmitEvent>();
+
+const taskResetPasswordSubmitMachine = submit.createMachine({
+  id: 'taskResetPasswordSubmit',
+  initial: 'editing',
+  context: {
+    reset: () => Promise.resolve(),
+    verified: false,
+  },
+  states: {
+    editing: {
+      on: {
+        SUBMIT: {
+          target: 'resetting',
+          actions: submit.assign((_, event) => ({ reset: event.reset })),
+        },
+      },
+    },
+    resetting: {
+      invoke: submit.fromPromise(context => context.reset(), {
+        onDone: { target: 'succeeded' },
+        onError: { target: 'editing', actions: submit.assign(() => ({ verified: false })) },
+      }),
+      on: {
+        VERIFIED: { actions: submit.assign(() => ({ verified: true })) },
+      },
+    },
+    succeeded: {},
+  },
+});
+
 const initialValues: TaskResetPasswordValues = {
   newPassword: '',
   confirmPassword: '',
@@ -99,8 +137,7 @@ export function useTaskResetPasswordController(model: TaskResetPasswordReadyMode
   const m = useMessages('taskResetPassword');
   const genericError = useMessages('errors').generic;
   const signOut = usePendingAction<'signOut'>();
-  const [succeeded, setSucceeded] = useState(false);
-  const [verified, setVerified] = useState(false);
+  const [snapshot, send] = useMachine(taskResetPasswordSubmitMachine);
   const form = useForm({
     initialValues,
     fields: {
@@ -114,20 +151,28 @@ export function useTaskResetPasswordController(model: TaskResetPasswordReadyMode
       },
     },
     canSubmit: values => values.newPassword !== '',
-    onSubmit: values =>
-      model.resetPassword({
+    onSubmit: values => {
+      const reset = model.resetPassword({
         newPassword: values.newPassword,
         signOutOfOtherSessions: values.signOutOfOtherSessions,
-      }),
-    onSuccess: () => setSucceeded(true),
+      });
+      send({ type: 'SUBMIT', reset: () => reset });
+      return reset;
+    },
   });
+
+  const needsVerified =
+    snapshot.value === 'resetting' && !snapshot.context.verified && model.reverification.status === 'retrying';
+  /* eslint-disable react-you-might-not-need-an-effect/no-event-handler -- Syncs the machine with the reverification status, which changes outside this component. */
+  useEffect(() => {
+    if (needsVerified) {
+      send({ type: 'VERIFIED' });
+    }
+  }, [needsVerified, send]);
+  /* eslint-enable react-you-might-not-need-an-effect/no-event-handler */
+
+  const succeeded = snapshot.value === 'succeeded';
   const isPending = form.isSubmitting || succeeded;
-  if (form.isSubmitting && model.reverification.status === 'retrying' && !verified) {
-    setVerified(true);
-  }
-  if (!isPending && verified) {
-    setVerified(false);
-  }
 
   const password = form.values.newPassword;
   const strength = useDebouncedAsync(password, value => model.validatePassword(value), {
@@ -139,7 +184,7 @@ export function useTaskResetPasswordController(model: TaskResetPasswordReadyMode
     : strength.data;
 
   return {
-    step: isPending && (model.reverification.visible || verified) ? 'verify' : 'reset',
+    step: (form.isSubmitting && model.reverification.visible) || snapshot.context.verified ? 'verify' : 'reset',
     renderBranding: model.renderBranding,
     applicationLogo: model.applicationLogo,
     identifier: model.identifier,
