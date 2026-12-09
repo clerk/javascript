@@ -192,7 +192,7 @@ export default {
           doc: 'Content for the selected category. Return null to hide the tooltip.',
         },
         side: { type: "'left' | 'right'", doc: 'The side tried first.', default: "'right'" },
-        sideOffset: { type: 'number', doc: 'Distance in px from the category center.', default: '16' },
+        sideOffset: { type: 'number', doc: 'Gap in px between the selected marks and the tooltip.', default: '4' },
         collisionPadding: {
           type: 'number',
           doc: 'Space in px kept between the tooltip and the boundary edges.',

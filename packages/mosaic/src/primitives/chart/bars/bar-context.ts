@@ -3,7 +3,7 @@ import { createContext, useContext } from 'react';
 import { ChartContext } from '../chart-context';
 import type { CartesianChartInstance, ChartInstance } from '../types';
 import type { BarStyleElement } from './bar-canvas';
-import type { PreparedStackedBars, StackedBarLayout } from './bar-layout';
+import type { BarGeometry, PreparedStackedBars, StackedBarLayout } from './bar-layout';
 import type { ActiveBar, BarCategory, BarIdentity, BarSelection } from './types';
 
 /** Only `useBarChart` sets it, so a chart that carries it came from `useBarChart`. */
@@ -14,6 +14,11 @@ export type BarLayout<TDatum> = Readonly<{
   prepared: PreparedStackedBars<TDatum>;
   projection: StackedBarLayout<TDatum>['projection'];
   isBarActive: ((bar: BarIdentity<TDatum>) => boolean) | undefined;
+  bar: BarStyleElement | null;
+  /** Registers the `Chart.Bar` element whose computed `color` paints bars. */
+  setBar: (element: BarStyleElement | null) => void;
+  geometry: BarGeometry;
+  pixelRatio: number;
 }>;
 
 /** The measured layout and selection of one stacked bar chart, returned by `Chart.useBarChart`. */
@@ -37,8 +42,6 @@ export function useBarChartContext(part: string) {
 }
 
 export interface BarsContextValue {
-  /** Registers the `Chart.Bar` element whose computed `color` paints bars. */
-  setBar: (element: BarStyleElement | null) => void;
   /** Registers the `Chart.ProjectionOutline` element whose computed stroke outlines the projection. */
   setProjectionOutline: (element: BarStyleElement | null) => void;
 }

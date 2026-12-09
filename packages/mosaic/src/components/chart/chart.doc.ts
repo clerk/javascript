@@ -84,7 +84,7 @@ export default {
         },
         series: {
           type: 'readonly ChartSeries<TDatum>[]',
-          doc: 'Stack order, bottom first: `{ key, label, color, value, description?, negative? }`. Define it at module level or memoize it.',
+          doc: 'Stack order, bottom first: `{ key, label, color, value, description? }`. Define it at module level or memoize it.',
         },
         'aria-label': { type: 'string', doc: 'Names the chart for assistive technology.' },
         highlight: {
@@ -147,7 +147,7 @@ export default {
     },
     'BarChart.Legend': {
       description:
-        'A `ul` of swatch and label pairs. Inside a chart it lists the chart series top to bottom as the bars draw (the stack above zero from its top, then `negative` series from the zero line down), then a labelled projection as a dashed entry, wherever the layout places it. Elsewhere it takes `items`, such as beside a skeleton. Each item is `cl-chart-legend-item` with `data-series`, and `data-described` when it has a description, which makes it a focusable tooltip trigger. Swatches are `cl-chart-swatch` with `data-swatch`.',
+        'A `ul` of swatch and label pairs. Inside a chart it lists the chart series top to bottom as the bars draw (the stack above zero from its top, then the series with no positive value from the zero line down), then a labelled projection as a dashed entry, wherever the layout places it. Elsewhere it takes `items`, such as beside a skeleton. Each item is `cl-chart-legend-item` with `data-series`, and `data-described` when it has a description, which makes it a focusable tooltip trigger. Swatches are `cl-chart-swatch` with `data-swatch`.',
       slot: 'cl-chart-legend',
       props: {
         items: {
@@ -246,7 +246,7 @@ export default {
       props: {
         cursor: { type: 'boolean', doc: 'Draws the hover band behind the bars.', default: 'true' },
         side: { type: "'left' | 'right'", doc: 'The side tried first.', default: "'right'" },
-        sideOffset: { type: 'number', doc: 'Distance in px from the period center.', default: '16' },
+        sideOffset: { type: 'number', doc: 'Gap in px between the selected bar and the tooltip.', default: '4' },
         collisionPadding: { type: 'number', doc: 'Space in px kept from the boundary edges.', default: '8' },
         collisionBoundary: {
           type: 'React.RefObject<HTMLElement | null>',
@@ -287,7 +287,7 @@ export default {
       code: `
 const series: ChartSeries<Row>[] = [
   { key: 'signups', label: 'Sign-ups', color: 1, value: row => row.signups },
-  { key: 'churned', label: 'Churned', color: 3, value: row => row.churned, negative: true },
+  { key: 'churned', label: 'Churned', color: 3, value: row => row.churned },
 ];
 
 <BarChart.Root aria-label='Weekly growth' data={rows} index={getWeek} series={series} />

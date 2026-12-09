@@ -1,4 +1,11 @@
-import type { ChartActive, ChartCategory, ChartMessages, ChartPoint, ChartSelection } from '../types';
+import type {
+  ChartActive,
+  ChartCategory,
+  ChartMessages,
+  ChartPoint,
+  ChartSelection,
+  ChartTooltipAnchor,
+} from '../types';
 
 export const DEFAULT_CHART_MESSAGES = {
   navigate: 'Use Left and Right to choose a period, or Home and End to jump to the first or last.',
@@ -34,8 +41,8 @@ export type SelectionModel<
   describe: (active: TActive) => string;
   /** The sentence about Up and Down in the keyboard instructions. */
   verticalInstructions: string;
-  /** Where a tooltip for the selection points. */
-  anchor: (selection: TSelection, category: TCategory) => ChartPoint;
+  /** The span a tooltip for the selection sits beside: the selected marks as drawn. */
+  anchor: (selection: TSelection, category: TCategory) => ChartTooltipAnchor;
   /** State the interaction surface carries for styling, such as `data-active-section`. */
   surfaceAttributes: (selection: TSelection | null) => Readonly<Record<`data-${string}`, string | undefined>>;
 }>;
