@@ -26,6 +26,20 @@ export async function renderWithClerk(
   Client?.clearInstance();
   const clerk = new Clerk(publishableKey());
   const navigate = vi.fn((_to: string) => Promise.resolve());
+  if ((globalThis as { __diagClerk?: boolean }).__diagClerk) {
+    let last: string | null | undefined;
+    clerk.addListener(({ session, client }) => {
+      const id = session?.id ?? null;
+      if (id !== last) {
+        console.log(
+          'DIAG emit',
+          JSON.stringify({ from: last, to: id, client: client?.sessions?.map(s => s.id) ?? null }),
+          new Error().stack?.split('\n').slice(2, 14).join(' | '),
+        );
+        last = id;
+      }
+    });
+  }
 
   const wrap = (element: ReactElement) => (
     <ClerkContextProvider

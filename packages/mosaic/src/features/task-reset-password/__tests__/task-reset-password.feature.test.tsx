@@ -354,7 +354,9 @@ describe('TaskResetPassword', () => {
       expect(screen.queryByRole('heading', { name: 'Reset your password' })).toBeNull();
     });
     it('continues on a retry without changing the password again when only the session could not continue', async () => {
+      (globalThis as { __diagClerk?: boolean }).__diagClerk = true;
       const { fapi, navigate, clerk } = await renderTask();
+      (globalThis as { __diagClerk?: boolean }).__diagClerk = false;
       const diag = () =>
         JSON.stringify({
           status: clerk.status,
