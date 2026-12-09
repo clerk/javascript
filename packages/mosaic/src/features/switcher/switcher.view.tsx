@@ -581,7 +581,8 @@ function FlyoutRow({ icon, label, busy = false, children }: FlyoutRowProps) {
   const { disabled } = useBusy();
 
   return (
-    // It opens out of the popup, so the opposite side is the popup itself. Where the viewport is too
+    // It opens out of the popup, so the opposite side is the popup itself. Near the foot of the viewport
+    // it grows up from the row's bottom rather than leaving the side. Where the viewport is too
     // narrow for either side — a phone — it goes above the row instead of under the card. Sideways it
     // clears the row but not the card, so it overlaps the card's edge by what is left of the row's inset.
     // Above the row there is nothing to overlap, so that gap is the plain one.
@@ -589,7 +590,7 @@ function FlyoutRow({ icon, label, busy = false, children }: FlyoutRowProps) {
       openOnHover
       placement='right-start'
       sideOffset={{ x: 4, y: 8 }}
-      fallbackPlacements={['left-start', 'top-start', 'bottom-start']}
+      fallbackPlacements={['right-end', 'left-start', 'left-end', 'top-start', 'bottom-start']}
     >
       <Menu.Trigger
         aria-busy={busy || undefined}
