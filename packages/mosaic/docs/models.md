@@ -10,7 +10,7 @@ Worked example: `src/features/switcher/switcher.model.tsx`.
 - Return plain data and plain functions. A callback takes ids (`sessionId`, `organizationId`), never a resource.
 - A model hook is called by a wrapper, never by a view. A wrapper in another feature may call it too: the profile API keys panels call `useAPIKeysAccess` from `api-keys-table.model.ts` to decide whether to render the table.
 - An async callback returns its promise, because the controller drives pending state off it. Navigation callbacks stay fire-and-forget.
-- No local UI state. What is open and what is in flight belong to the controller. The named exception is a redirect return: `createReturnRuns` (`src/features/auth-flow/return-run.ts`) keeps one per Clerk instance until its session is active, because a second mount is a second controller and only the model holds the Clerk instance.
+- No local UI state. What is open and what is in flight belong to the controller. The named exception is a redirect return: `createReturnRuns` (`src/features/auth-flow/return-run.ts`) keeps one per Clerk instance until the return settles, or, for a return that signs in, until that activation settles, because a second mount is a second controller and only the model holds the Clerk instance.
 - No React state (`useState`, `useReducer`) in a model file; models should be a derivation of what Clerk currently says. The exceptions are hooks that hold outside state (`useReverificationFlow`, the query hooks in `src/queries/` that cache a Clerk read). When a Clerk hook takes query or selection input (a search query, page, sort, or selected id), hold that state in a controller or the feature wrapper and pass it into the model.
 
 ## Shape
