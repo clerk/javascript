@@ -100,6 +100,38 @@ export const personalAccount: AccountOrganizations = {
   invitations: [],
 };
 
+export const manyOrganizations: AccountOrganizations = {
+  activeOrganizationId: nestLabs.organizationId,
+  memberships: [
+    nestLabs,
+    clerkApp,
+    acme,
+    ...[
+      'Northwind Traders',
+      'Globex',
+      'Initech',
+      'Umbrella Labs',
+      'Stark Studio',
+      'Wayne Ventures',
+      'Hooli',
+      'Pied Piper',
+      'Vandelay Industries',
+      'Soylent Foods',
+      'Tyrell Systems',
+      'Wonka Works',
+    ].map(
+      (name, index): SwitcherMembership => ({
+        kind: 'membership',
+        organizationId: `org_many_${index}`,
+        name,
+        imageUrl: defaultOrgLogo,
+      }),
+    ),
+  ],
+  suggestions: [],
+  invitations: [],
+};
+
 // The other two sign-ins' organizations, reached only by switching to them.
 const otherAccounts: Account[] = [
   { session: cameron('sess_cameron_2'), ...nestLabsWithClerkApp },

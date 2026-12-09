@@ -737,13 +737,13 @@ function OrganizationSection() {
       {/* `auto` rather than `stable`: a reserved gutter insets the rows whether or not the list
           overflows, so short lists would sit their avatars and icons off the edge the header and
           footer align to. */}
-      <SwitcherGroup xstyle={[scrollAreaViewport('auto'), styles.scroll]}>
-        {/* Memberships, invitations and suggestions are three separate requests landing at three
-            different moments. Rendering each as it arrives walks the list in in stages, so the
-            placeholder stands in for all of them until the last one is in. */}
-        {showOrganizations ? (
-          // eslint-disable-next-line react-hooks-js/refs -- The context also contains a paging ref; these reads use its plain view data.
-          data.organizationsLoading ? (
+      {showOrganizations ? (
+        <SwitcherGroup xstyle={[scrollAreaViewport('auto'), styles.scroll, actions.length > 0 && styles.flushEnd]}>
+          {/* Memberships, invitations and suggestions are three separate requests landing at three
+              different moments. Rendering each as it arrives walks the list in in stages, so the
+              placeholder stands in for all of them until the last one is in. */}
+          {/* eslint-disable-next-line react-hooks-js/refs -- The context also contains a paging ref; these reads use its plain view data. */}
+          {data.organizationsLoading ? (
             <OrganizationListLoadingRow />
           ) : (
             <>
@@ -753,12 +753,15 @@ function OrganizationSection() {
               {/* eslint-disable-next-line react-hooks-js/refs -- The context also contains a paging ref; these reads use its plain view data. */}
               {data.paging?.hasMore ? <div ref={data.paging.ref} /> : null}
             </>
-          )
-        ) : null}
-        {/* Trails the rows rather than sitting at the foot of the surface: what it offers is one
-            more of the organizations above it, not an action on the account. */}
-        {actions}
-      </SwitcherGroup>
+          )}
+        </SwitcherGroup>
+      ) : null}
+      {/* Trails the rows rather than sitting at the foot of the surface: what it offers is one
+          more of the organizations above it, not an action on the account. It sits outside the
+          scrolling list so it stays in reach however long the list grows. */}
+      {actions.length > 0 ? (
+        <SwitcherGroup xstyle={showOrganizations && styles.flushStart}>{actions}</SwitcherGroup>
+      ) : null}
     </>
   );
 }

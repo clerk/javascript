@@ -16,4 +16,11 @@ export const styles = stylex.create({
   scroll: {
     maxHeight: '18rem',
   },
+
+  flushEnd: {
+    paddingBottom: 0,
+  },
+  flushStart: {
+    paddingTop: 0,
+  },
 });

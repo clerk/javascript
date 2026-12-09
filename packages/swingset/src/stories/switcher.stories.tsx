@@ -14,7 +14,7 @@ import { useEffect, useState } from 'react';
 import type { StoryMeta } from '@/lib/types';
 
 import { useOrganizationProfileFixture } from './fixtures/organization-profile';
-import { nestLabsWithClerkApp, usePrototype } from './fixtures/switcher';
+import { manyOrganizations, nestLabsWithClerkApp, usePrototype } from './fixtures/switcher';
 import { useUserProfileFixture } from './fixtures/user-profile';
 
 // Exposes this file's own source (via the `?raw` webpack rule) so each `<Story>` example
@@ -69,6 +69,17 @@ export function CombinedIconTrigger(_args: Record<string, unknown>) {
 
 export function CombinedSingleAccount(_args: Record<string, unknown>) {
   const prototype = usePrototype({ organizations: nestLabsWithClerkApp, singleSession: true, hidePersonal: true });
+
+  return (
+    <SwitcherView
+      {...prototype}
+      mode='combined'
+    />
+  );
+}
+
+export function CombinedManyOrganizations(_args: Record<string, unknown>) {
+  const prototype = usePrototype({ organizations: manyOrganizations, hidePersonal: true });
 
   return (
     <SwitcherView

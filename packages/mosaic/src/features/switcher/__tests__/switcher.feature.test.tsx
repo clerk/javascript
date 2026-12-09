@@ -1211,6 +1211,20 @@ describe('Switcher', () => {
       expect(reading('Gamma')).toEqual(['Gamma']);
     });
 
+    it('keeps adding an organization in reach below a list long enough to scroll', async () => {
+      const many = Array.from({ length: 10 }, (_, i) =>
+        fapiOrganization({ id: `org_p${i + 1}`, name: `Org ${i + 1}` }),
+      );
+      await renderSwitcher({}, signedIn({ memberships: [fapiMembership(acme), ...many.map(o => fapiMembership(o))] }));
+      await openWithList();
+
+      const add = screen.getByRole('button', { name: 'Add organization' });
+      const bounds = add.getBoundingClientRect();
+      const target = document.elementFromPoint(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2);
+
+      expect(add.contains(target)).toBe(true);
+    });
+
     it('holds every row behind one placeholder until the first page lands', async () => {
       serveFapi(signedIn());
       const invitations = holdRequests('get', '/v1/me/organization_invitations');
