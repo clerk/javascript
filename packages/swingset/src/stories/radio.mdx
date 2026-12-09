@@ -69,6 +69,16 @@ To show fields only while a choice is picked, put a `Field.Details` last in its 
   composition={[{ name: 'Field', href: '/components/field', layer: 'Components' }]}
 />
 
+### Details that stay open
+
+Set `open` to show the details whatever the choice. They render open from the start, without animating, and stay a group named by the choice's label.
+
+<Story
+  name='AlwaysOpenDetails'
+  storyModule={RadioStories}
+  composition={[{ name: 'Field', href: '/components/field', layer: 'Components' }]}
+/>
+
 ### States
 
 <Story

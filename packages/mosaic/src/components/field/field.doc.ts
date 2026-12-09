@@ -84,7 +84,7 @@ export default {
     },
     'Field.Details': {
       description:
-        'Fields that belong to a checkbox, switch or radio, placed last in its `Field.Content`. Shows while the control is checked, animates open and closed, and is a `role="group"` named by the label. While closed, its children are not rendered, so they are not submitted or validated. The fields inside are not tied to the control: wrap each one in its own `Field.Root`. Focus inside moves back to the control when it closes.',
+        'Fields that belong to a checkbox, switch or radio, placed last in its `Field.Content`. Shows while the control is checked, animates open and closed, and is a `role="group"` named by the label. While closed, its children are not rendered, so they are not submitted or validated. The fields inside are not tied to the control: wrap each one in its own `Field.Root`. Focus inside moves back to the control when it closes. Inside it, `cl-field-details-clip` clips the opening row and `cl-field-details-content` holds the children.',
       slot: 'cl-field-details',
       props: {
         open: {

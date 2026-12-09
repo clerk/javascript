@@ -39,7 +39,7 @@ export const styles = stylex.create({
     paddingInline: ringRoom,
     maskImage: `linear-gradient(to bottom, transparent, black ${DETAILS_GAP})`,
   },
-  detailsBody: {
+  detailsContent: {
     gap: space['3'],
     display: 'flex',
     flexDirection: 'column',

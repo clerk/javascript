@@ -9,7 +9,7 @@ import type { IconComponent } from '../../icons/glyph';
 import { Checkmark } from '../../icons/glyphs/checkmark';
 import { ExclamationCircle } from '../../icons/glyphs/exclamation-circle';
 import { useTransition } from '../../primitives/hooks';
-import { Freeze, useRender } from '../../primitives/utils';
+import { useRender } from '../../primitives/utils';
 import type { MosaicComponentProps, MosaicElementProps } from '../../props';
 import { mergeStyleProps, themeProps } from '../../props';
 import { feedbackHeight, feedbackStyles } from '../../styles/feedback.styles';
@@ -241,17 +241,21 @@ const DetailsPanel = React.forwardRef<HTMLDivElement, FieldDetailsProps & { open
         ),
         children: (
           <div
-            {...inertProps(!open)}
-            {...stylex.props(reset.base, reveal.clip, styles.detailsClip)}
+            {...mergeStyleProps(
+              themeProps('field-details-clip'),
+              stylex.props(reset.base, reveal.clip, styles.detailsClip),
+              inertProps(!open),
+            )}
           >
             {mounted ? (
               <div
-                {...transitionProps}
-                {...stylex.props(reset.base, styles.detailsBody)}
+                {...mergeStyleProps(
+                  themeProps('field-details-content'),
+                  stylex.props(reset.base, styles.detailsContent),
+                  { ...transitionProps },
+                )}
               >
-                <Freeze frozen={!open}>
-                  <FieldReset>{children}</FieldReset>
-                </Freeze>
+                <FieldReset>{children}</FieldReset>
               </div>
             ) : null}
           </div>

@@ -93,6 +93,36 @@ export function RevealedContent() {
   );
 }
 
+export function AlwaysOpenDetails() {
+  return (
+    <Radio.Group
+      aria-label='Authentication'
+      defaultValue='default'
+    >
+      <Field.Root orientation='horizontal'>
+        <Radio.Item value='default' />
+        <Field.Content>
+          <Field.Label>Default</Field.Label>
+          <Field.Description>Use the existing sign-in methods.</Field.Description>
+        </Field.Content>
+      </Field.Root>
+      <Field.Root orientation='horizontal'>
+        <Radio.Item value='sso' />
+        <Field.Content>
+          <Field.Label>Single sign-on (SSO)</Field.Label>
+          <Field.Description>Require members to sign in with an identity provider.</Field.Description>
+          <Field.Details open>
+            <Field.Root>
+              <Field.Label>Domain</Field.Label>
+              <Input placeholder='example.com' />
+            </Field.Root>
+          </Field.Details>
+        </Field.Content>
+      </Field.Root>
+    </Radio.Group>
+  );
+}
+
 export function States() {
   return (
     <div style={{ display: 'flex', gap: 16, alignItems: 'center', flexWrap: 'wrap' }}>
