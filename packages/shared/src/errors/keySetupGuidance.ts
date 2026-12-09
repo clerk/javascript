@@ -13,8 +13,8 @@ In Codex, run: codex mcp add clerk --url https://mcp.clerk.com/mcp, then codex m
 In other agents, add https://mcp.clerk.com/mcp as a remote MCP server.
 
 Or install Clerk's plugin, which includes the MCP server:
-In Claude Code, type: /plugin install clerk --marketplace clerk/skills
-In the Codex app, open: codex://plugins/plugin_asdk_app_6ae4e34683b08191933207035aa0d3ac
+In Claude Code, type: /plugin install clerk --marketplace clerk/skills, or add Clerk from https://claude.com/marketplace/connectors/clerk
+In the Codex app, add Clerk from https://chatgpt.com/codex/plugins/plugin_asdk_app_6ae4e34683b08191933207035aa0d3ac
 In other agents, run: npx -y plugins add clerk/skills --yes
 
 ${dashboardFallback}`;
