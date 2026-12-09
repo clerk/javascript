@@ -224,6 +224,10 @@ export function useRouter<Routes extends RouteTable = RouteTable>(): OwnerRouter
   );
 }
 
+// Takes params a flow has used up, such as an invitation's ticket, out of the page's query string.
+// It is one replace through the host's router, from where a write starts, so a router that keeps
+// its own location sees it; a `history.replaceState` from the feature would go around the adapter.
+// The other params and the hash are kept, and nothing is written when none of the names is in it.
 export function useRemoveQueryParams(): (names: ReadonlyArray<string>) => void {
   const { replace, readUrl } = useRoutingConfig();
   return useCallback(
