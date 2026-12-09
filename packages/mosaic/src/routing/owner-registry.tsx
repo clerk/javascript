@@ -34,10 +34,6 @@ import type { RoutingMode } from './use-mosaic-location';
   a later mount survives until that owner has come and gone. Counting in store state, and sweeping
   after the commit, is what makes an owner replaced in the same commit (a modal reopened mid-exit,
   StrictMode's doubled effects) keep its segment: the count never reaches zero in a committed state.
-
-  The registry also has the links the link consumer holds: the ones it took out of the URL while
-  no owner of their base was on the page. An owner that mounts later renders from the one for its
-  base, so its first commit is on the linked page.
 */
 
 export type VirtualEntries = ReadonlyMap<string, SegmentParts>;
@@ -53,6 +49,9 @@ export interface Owner {
 
 export type OwnerCounts = ReadonlyMap<string, Readonly<Partial<Record<RoutingMode | 'modal', number>>>>;
 
+// The links the link consumer holds, by base: the ones it took out of the URL while no owner of
+// their base was on the page. An owner that mounts later renders from the one for its base, so its
+// first commit is on the linked page.
 export type HeldLinks = ReadonlyMap<string, SegmentParts>;
 
 export interface OwnerRegistryActions {

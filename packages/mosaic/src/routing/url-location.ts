@@ -161,26 +161,32 @@ export function readLegacyFragment(url: HostUrl): { parts: SegmentParts; search:
   return { parts: decodeParts(route.split('/').filter(Boolean).join('/')), search: params.toString() };
 }
 
-// The link a URL has for one base: a param that names it, or else the route in a legacy fragment,
-// which names no base and so belongs to every base the page's pathname is under. `#/` is also where
-// a host's hash router keeps its route, so on any other page the fragment is the host's.
+// The link a URL has for one base: a param that names it, or else the route in a legacy fragment
+// when the base's owner takes one. A fragment with params alone has no route, so it is no link.
 export function linkTo(
   url: HostUrl,
   base: string,
   prefixes: ReadonlyArray<string>,
-  fragment: boolean,
+  takesFragment: boolean,
 ): SegmentParts | undefined {
   const named = readLinks(url.search, prefixes).get(normalizeBase(base));
-  if (named !== undefined || !fragment || !isUnder(url.pathname, base)) {
+  if (named !== undefined || !takesFragment) {
     return named;
   }
   const route = readLegacyFragment(url)?.parts;
   return route === undefined || route.length === 0 ? undefined : route;
 }
 
-// The same object when the URL has no link for the base.
-export function withoutLinkTo(url: HostUrl, base: string, prefixes: ReadonlyArray<string>, fragment: boolean): HostUrl {
-  const taken = fragment && isUnder(url.pathname, base) ? readLegacyFragment(url) : undefined;
+// The URL as the link to one base leaves it: without the param that names the base and, when the
+// base's owner takes a legacy fragment, with the fragment's params in the query string and the
+// fragment gone. The same object when there is nothing to take out.
+export function withoutLinkTo(
+  url: HostUrl,
+  base: string,
+  prefixes: ReadonlyArray<string>,
+  takesFragment: boolean,
+): HostUrl {
+  const taken = takesFragment ? readLegacyFragment(url) : undefined;
   const merged = taken === undefined ? url : { ...url, search: taken.search, hash: '' };
   const search = withoutLinks(merged.search, prefixes, base);
   return search === merged.search ? merged : { ...merged, search };

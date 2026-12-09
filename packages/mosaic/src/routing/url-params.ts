@@ -46,7 +46,8 @@ export function readLinks(body: string, prefixes: ReadonlyArray<string>): Map<st
   return links;
 }
 
-// Without the links, or without the links to one base. A query string that has none comes back as it is.
+// The query string without its links, or with `to`, without the links to that one base. A query
+// string that has none comes back as it is, so a caller can tell that nothing changed.
 export function withoutLinks(body: string, prefixes: ReadonlyArray<string>, to?: string): string {
   const params = new URLSearchParams(body);
   const links = [...params.keys()].filter(key => {

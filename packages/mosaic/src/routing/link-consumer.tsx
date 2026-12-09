@@ -46,19 +46,11 @@ interface Waiting {
  * a virtual mode component. A link whose component never shows up on that page is dropped when the
  * pathname changes.
  *
- * The route clerk-js puts in the fragment for the legacy components, `/sign-up#/continue?…`, is a
- * link too. It names no base, so it is for every component whose base the page's pathname is under,
- * and it stays in the URL until one is on the page: `#/` is also where a host's hash router keeps
- * its route. Its params move into the query string in the same write.
- *
  * It is a component rather than a hook so that reading the search params can suspend on its own.
  * Frameworks like Next need a Suspense boundary around that read on statically rendered pages, and
  * this one renders inside its own, so users don't have to add one and no UI waits on it. It is
  * rendered once per provider rather than once per component, so a page has one search read and one
- * boundary. That read says when to look; the links themselves are read where the write starts.
- *
- * A component does not wait for the write to be on its linked page: its location renders from
- * `useLink` until then.
+ * boundary.
  */
 export function LinkConsumer(props: LinkConsumerProps) {
   return (
@@ -82,6 +74,13 @@ function modeByBase(owners: OwnerCounts): ReadonlyMap<string, RoutingMode> {
 }
 
 const isModal = (owners: OwnerCounts, base: string) => (owners.get(normalizeBase(base))?.modal ?? 0) > 0;
+
+// The route clerk-js puts in the fragment for the legacy components, `/sign-up#/continue?…`, is a
+// link too. It names no base, so it is for every owner whose base the page's pathname is under. A
+// modal host's base is no page's, so a base with a modal host on it takes none. `#/` is also where
+// a host's hash router keeps its route, so on any other page the fragment is the host's.
+const takesFragment = (owners: OwnerCounts, base: string, pathname: string) =>
+  !isModal(owners, base) && isUnder(pathname, base);
 
 function withSegment(url: HostUrl, { base, parts }: UrlLink, codec: SegmentCodec): HostUrl {
   if (codec.field === 'pathname' && codec.read(url.pathname) === undefined) {
@@ -120,7 +119,7 @@ interface Consumption {
   actions: OwnerRegistryActions;
 }
 
-// The links that arrived in the query string move into the waiting map and out of the URL.
+// The links that arrived in the query string move into `links` and out of the URL.
 function takeNamed(waiting: Waiting, links: Links, url: HostUrl, linkPrefixes: ReadonlyArray<string>): HostUrl {
   if (url.search === waiting.search) {
     return url;
@@ -131,8 +130,10 @@ function takeNamed(waiting: Waiting, links: Links, url: HostUrl, linkPrefixes: R
   return search === url.search ? url : { ...url, search };
 }
 
-// A legacy fragment is taken once an owner outside a modal is on a page under its base. A link
-// that names the base wins over the fragment's route, and a link among its params is dropped.
+// A legacy fragment stays in the URL until an owner that takes it is on the page. Its route is then
+// a link for each of them, its params move into the query string, and the fragment leaves the URL,
+// all in the same write. A link that names the base wins over the fragment's route, and a link among
+// the fragment's params is dropped.
 function takeFragment(
   waiting: Waiting,
   links: Links,
@@ -146,7 +147,7 @@ function takeFragment(
     waiting.fragment = undefined;
     return url;
   }
-  const takers = [...modes.keys()].filter(base => !isModal(owners, base) && isUnder(url.pathname, base));
+  const takers = [...modes.keys()].filter(base => takesFragment(owners, base, url.pathname));
   if (url.hash === waiting.fragment || takers.length === 0) {
     return url;
   }
@@ -162,20 +163,27 @@ function takeFragment(
   return { ...url, search: withoutLinks(fragment.search, linkPrefixes), hash: '' };
 }
 
+// One pass over the URL a write starts from. Named links leave the URL, and a legacy fragment
+// leaves it once an owner takes it. The links whose base has an owner are applied in that owner's
+// mode, and the rest are held in the registry. Held links are for the page they arrived on, or the
+// page a path-mode link is heading to, so they are dropped when the host is on any other. The same
+// object comes back when there is nothing to write.
 function consume(
-  held: { current: Waiting },
+  state: { current: Waiting },
   { pathname, prefixes, linkPrefixes, actions }: Consumption,
   from: HostUrl,
 ): HostUrl {
-  const stays = pathname === held.current.on || (pathname !== undefined && pathname === held.current.heading);
-  const links: Links = new Map(stays ? actions.heldLinks() : []);
-  if (pathname !== held.current.on) {
-    held.current = { ...held.current, on: pathname, heading: undefined };
+  const isHeadingHere = pathname !== undefined && pathname === state.current.heading;
+  const keepsHeldLinks = pathname === state.current.on || isHeadingHere;
+  const links: Links = new Map(keepsHeldLinks ? actions.heldLinks() : []);
+  if (pathname !== state.current.on) {
+    state.current = { ...state.current, on: pathname, heading: undefined };
   }
-  const waiting = held.current;
+  const waiting = state.current;
   const owners = actions.owners();
   const modes = modeByBase(owners);
-  let url = takeFragment(waiting, links, takeNamed(waiting, links, from, linkPrefixes), owners, modes, linkPrefixes);
+  const withoutNamed = takeNamed(waiting, links, from, linkPrefixes);
+  let url = takeFragment(waiting, links, withoutNamed, owners, modes, linkPrefixes);
   for (const link of takeOwned(links, modes)) {
     if (link.mode === 'virtual') {
       actions.write(link.base, link.parts);
@@ -241,28 +249,32 @@ function ConsumeLinks({ owners, actions }: LinkConsumerProps) {
 }
 
 // The link the page has for a base, for the base's location to render from: one still in the URL,
-// read where a write starts, or one the consumer holds. There is none on the server or while
-// hydrating, so a server-rendered page shows the component's own page and corrects once after.
-// `on` is the pathname a location that renders from one is at: the address bar's link is not for
-// it while the host router has yet to render the address bar's page.
+// read where a write starts, or one the consumer holds. A component does not wait for the
+// consumer's write to be on its linked page, its location renders from this until then. There is
+// no link on the server or while hydrating, so a server-rendered page shows the component's own
+// page and corrects once after. `on` is the pathname a location that renders from one is at: the
+// address bar's link is not for it while the host router has yet to render the address bar's page.
+// The URL's link is read as text and decoded after, so the parts stay the same array for as long as
+// the link does.
 export function useLink(base: string, on?: string): SegmentParts | undefined {
   const { replace, readUrl, linkPrefix } = useRoutingConfig();
   const { owners } = useOwnerRegistry();
   const held = useHeldLink(base);
-  const arriving = useSyncExternalStore(
+  const inUrl = useSyncExternalStore(
     subscribeToNothing,
     () => {
       const url = writeStart(replace, readUrl);
-      if (url === undefined || (on !== undefined && on !== url.pathname)) {
+      const isOnAnotherPage = on !== undefined && on !== url?.pathname;
+      if (url === undefined || isOnAnotherPage) {
         return undefined;
       }
-      const parts = linkTo(url, base, [LINK_PREFIX, linkPrefix], !isModal(owners(), base));
+      const parts = linkTo(url, base, [LINK_PREFIX, linkPrefix], takesFragment(owners(), base, url.pathname));
       return parts && encodeParts(parts);
     },
     readNothing,
   );
-  const parts = useMemo(() => (arriving === undefined ? undefined : decodeParts(arriving)), [arriving]);
-  return parts ?? held;
+  const fromUrl = useMemo(() => (inUrl === undefined ? undefined : decodeParts(inUrl)), [inUrl]);
+  return fromUrl ?? held;
 }
 
 // The URL without the link to a base. It is what a write by the base's owner starts from, so the
@@ -271,7 +283,7 @@ export function useWithoutLink(base: string): (url: HostUrl) => HostUrl {
   const { linkPrefix } = useRoutingConfig();
   const { owners } = useOwnerRegistry();
   return useCallback(
-    url => withoutLinkTo(url, base, [LINK_PREFIX, linkPrefix], !isModal(owners(), base)),
+    url => withoutLinkTo(url, base, [LINK_PREFIX, linkPrefix], takesFragment(owners(), base, url.pathname)),
     [base, linkPrefix, owners],
   );
 }

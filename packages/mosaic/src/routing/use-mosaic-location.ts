@@ -99,41 +99,53 @@ export function navigateTo(
   notifyWindowUrl();
 }
 
-interface Taken {
+interface LinkedSegment {
   link: SegmentParts;
-  since?: { own: SegmentParts | undefined; at: string | undefined };
+  // What the location had when the link became its segment. It is unset once the location is back
+  // on its own segment, and the link is kept so that the same link is not taken twice.
+  before?: { segment: SegmentParts | undefined; url: string | undefined };
 }
 
 // A link to the location's base is its segment from the render that first sees the link until the
 // location's own segment moves: the link consumer's write has reached what the location renders
 // from, the owner has navigated, or the host has gone somewhere else. Until then the link may
-// already be out of the URL, under a host router that renders a replace a commit later. `field` is
-// the one a URL location renders, as the host router has rendered it: a router that answers the
-// write with a URL that has neither the link nor its segment has caught up with where a write
-// starts, and the segment has not moved.
+// already be out of the URL, under a host router that renders a replace a commit later.
+//
+// A write can also leave the segment where it was, when the URL it produces has neither the link
+// nor a segment. `rendered` is how a URL location sees that: the field it renders from, as the host
+// router has rendered it. Once the link is gone, the URL a write starts from has changed, and the
+// rendered field equals the same field there, the router has caught up with the write, and the
+// link is over.
+//
+// The state is set while rendering so that the first render that sees a link is already on it.
 function useLinkedSegment(
-  own: SegmentParts | undefined,
+  segment: SegmentParts | undefined,
   link: SegmentParts | undefined,
-  field?: { name: keyof HostUrl; value: string | undefined },
+  rendered?: { field: keyof HostUrl; value: string | undefined },
 ): SegmentParts | undefined {
   const { replace, readUrl } = useRoutingConfig();
-  const start = writeStart(replace, readUrl);
-  const at = start && urlOf(start);
-  const [taken, setTaken] = useState<Taken | undefined>(undefined);
-  if (link !== undefined && taken?.link !== link) {
-    setTaken({ link, since: { own, at } });
+  const page = writeStart(replace, readUrl);
+  const url = page && urlOf(page);
+  const [linked, setLinked] = useState<LinkedSegment | undefined>(undefined);
+
+  const isNewLink = link !== undefined && linked?.link !== link;
+  if (isNewLink) {
+    setLinked({ link, before: { segment, url } });
     return link;
   }
-  if (taken?.since === undefined) {
-    return own;
+  if (linked?.before === undefined) {
+    return segment;
   }
-  const { since } = taken;
-  const answered = link === undefined && at !== since.at && field !== undefined && start?.[field.name] === field.value;
-  if (since.own !== own || answered) {
-    setTaken({ link: taken.link });
-    return own;
+
+  const { before } = linked;
+  const hasSegmentMoved = before.segment !== segment;
+  const hasUrlChangedWithoutLink = link === undefined && url !== before.url;
+  const hasRouterCaughtUp = rendered !== undefined && page?.[rendered.field] === rendered.value;
+  if (hasSegmentMoved || (hasUrlChangedWithoutLink && hasRouterCaughtUp)) {
+    setLinked({ link: linked.link });
+    return segment;
   }
-  return taken.link;
+  return linked.link;
 }
 
 function useVirtualModeLocation(path: string, linked: boolean): MosaicLocation {
@@ -234,13 +246,13 @@ function useUrlModeLocation(routing: UrlRoutingMode, path: string, linked: boole
   const raw = value === undefined ? undefined : codec.read(value);
   const segment = useMemo(() => (raw === undefined ? undefined : codec.decode(raw)), [codec, raw]);
   // A path owner renders the link of the page the host has rendered, and has nowhere to keep one on
-  // a page outside its base. No owner shows a link its URL cannot spell.
+  // a page outside its base. No owner shows a link its URL cannot spell. While a link is the
+  // segment, the parts are the link's, not the URL's, until the link consumer's write lands.
   const link = useLink(path, routing === 'path' ? value : undefined);
-  const takes = linked && link !== undefined && codec.refuse?.(link) === undefined;
-  const parts = useLinkedSegment(segment, takes && !(routing === 'path' && raw === undefined) ? link : undefined, {
-    name: codec.field,
-    value,
-  });
+  const isOutsideBase = routing === 'path' && raw === undefined;
+  const canSpellLink = link !== undefined && codec.refuse?.(link) === undefined;
+  const rendersLink = linked && canSpellLink && !isOutsideBase;
+  const parts = useLinkedSegment(segment, rendersLink ? link : undefined, { field: codec.field, value });
 
   // A segment kept in the page's URL. The location holds nothing of its own: it hands out the parts
   // decoded from the host's URL for this render, and a write goes straight to the host as a full URL
