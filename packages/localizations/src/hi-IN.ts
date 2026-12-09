@@ -2111,6 +2111,7 @@ export const hiIN: LocalizationResource = {
         infoText__unableToScan: 'अपने प्रमाणक में एक नई साइन-इन विधि सेट करें और नीचे दी गई कुंजी दर्ज करें।',
         inputLabel__unableToScan1:
           'सुनिश्चित करें कि समय-आधारित या एक-बार के पासवर्ड सक्षम हैं, फिर अपने खाते को लिंक करना पूरा करें।',
+        qrCodeLabel: undefined,
       },
       success: {
         finishButton: 'जारी रखें',
@@ -2478,6 +2479,7 @@ export const hiIN: LocalizationResource = {
           'सुनिश्चित करें कि समय-आधारित या वन-टाइम पासवर्ड सक्षम है, फिर अपने खाते को लिंक करना समाप्त करें।',
         inputLabel__unableToScan2:
           'वैकल्पिक रूप से, यदि आपका प्रमाणकर्ता TOTP URI का समर्थन करता है, तो आप पूर्ण URI को भी कॉपी कर सकते हैं।',
+        qrCodeLabel: undefined,
       },
       removeResource: {
         messageLine1: 'साइन इन करते समय इस प्रमाणकर्ता से सत्यापन कोड की अब आवश्यकता नहीं होगी।',
