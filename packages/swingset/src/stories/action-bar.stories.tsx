@@ -175,7 +175,7 @@ function PreferenceRow({
   label: string;
   description: string;
   checked: boolean;
-  onCheckedChange: (checked: boolean) => void;
+  onCheckedChange: (checked: boolean, target: HTMLElement) => void;
 }) {
   const labelId = useId();
   return (
@@ -189,7 +189,7 @@ function PreferenceRow({
           <Switch
             aria-labelledby={labelId}
             checked={checked}
-            onChange={event => onCheckedChange(event.target.checked)}
+            onChange={event => onCheckedChange(event.target.checked, event.currentTarget)}
           />
         </Section.Actions>
       </Section.Item>
@@ -199,6 +199,7 @@ function PreferenceRow({
 
 function PreferencesSection({ portalRoot }: { portalRoot?: HTMLElement | null }) {
   const sectionRef = useRef<HTMLElement>(null);
+  const lastChangedRef = useRef<HTMLElement>(null);
   const [saved, setSaved] = useState(savedPreferences);
   const [draft, setDraft] = useState(savedPreferences);
   const [saving, setSaving] = useState(false);
@@ -228,7 +229,10 @@ function PreferencesSection({ portalRoot }: { portalRoot?: HTMLElement | null })
                 label={preference.label}
                 description={preference.description}
                 checked={draft[preference.id] ?? false}
-                onCheckedChange={checked => setDraft(current => ({ ...current, [preference.id]: checked }))}
+                onCheckedChange={(checked, target) => {
+                  lastChangedRef.current = target;
+                  setDraft(current => ({ ...current, [preference.id]: checked }));
+                }}
               />
             ))}
           </Section.Body>
@@ -238,6 +242,7 @@ function PreferencesSection({ portalRoot }: { portalRoot?: HTMLElement | null })
         open={dirty || saving}
         anchor={sectionRef}
         portalRoot={portalRoot}
+        finalFocus={lastChangedRef}
         aria-label='Unsaved changes'
         announcement='Unsaved changes'
       >

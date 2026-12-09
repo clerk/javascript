@@ -383,10 +383,14 @@ describe('Mosaic ActionBar', () => {
   describe('with a pending action', () => {
     function SaveDraft({ isPending, onSave }: { isPending: boolean; onSave?: () => void }) {
       const anchor = useAnchor();
+      const formId = React.useId();
       return (
         <>
           <div ref={anchor} />
-          <form onSubmit={onSubmit}>
+          <form
+            id={formId}
+            onSubmit={onSubmit}
+          >
             <ActionBar.Root
               open
               anchor={anchor}
@@ -394,6 +398,7 @@ describe('Mosaic ActionBar', () => {
             >
               <ActionBar.Count>Unsaved changes</ActionBar.Count>
               <ActionBar.Action
+                form={formId}
                 isPending={isPending}
                 pendingLabel='Saving'
                 onClick={onSave}
@@ -430,6 +435,8 @@ describe('Mosaic ActionBar', () => {
       expect(screen.getByRole('button', { name: 'Discard changes' })).toHaveAttribute('tabindex', '-1');
       await user.keyboard('{ArrowRight}');
       expect(screen.getByRole('button', { name: 'Discard changes' })).toHaveFocus();
+      await user.keyboard('{ArrowLeft}');
+      expect(save).toHaveFocus();
     });
 
     it('ignores clicks, Enter and Space while pending', async () => {
