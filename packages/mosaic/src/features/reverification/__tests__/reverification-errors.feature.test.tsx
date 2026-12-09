@@ -153,7 +153,7 @@ it('clears mixed errors when switching factors and does not restore them on retu
   expect(screen.getByRole('alert')).toHaveTextContent('Global error.');
   await user.click(screen.getByRole('button', { name: 'Use another method' }));
   await user.click(await screen.findByRole('button', { name: /Email code to/ }));
-  expect(await screen.findByRole('group', { name: 'Verification code' })).toBeVisible();
+  expect(await screen.findByRole('textbox', { name: 'Verification code' })).toBeVisible();
   await waitFor(() => expect(screen.queryByText('Field error.')).toBeNull());
   await waitFor(() => expect(screen.queryByText('Global error.')).toBeNull());
   await user.click(screen.getByRole('button', { name: 'Use another method' }));
