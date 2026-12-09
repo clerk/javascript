@@ -352,6 +352,7 @@ describe('TaskResetPassword', () => {
 
       expect(await screen.findByText('Loading…')).toBeVisible();
       expect(screen.queryByRole('heading', { name: 'Reset your password' })).toBeNull();
+      await waitFor(() => expect(navigate).toHaveBeenCalledOnce());
     });
     it('continues on a retry without changing the password again when only the session could not continue', async () => {
       (globalThis as { __diagClerk?: boolean }).__diagClerk = true;
