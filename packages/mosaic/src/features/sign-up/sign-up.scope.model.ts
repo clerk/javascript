@@ -21,7 +21,6 @@ import type { SignUpReturnRoute, SignUpTaskKey } from './sign-up.routes';
 export interface SignUpUrls {
   afterSignUp: string;
   afterSignIn: string;
-  /** The `redirect_url` the page carries, which the sign-in and waitlist links take along. */
   returnUrl: string | undefined;
   signIn: () => string;
   callback: (route: SignUpReturnRoute) => string;

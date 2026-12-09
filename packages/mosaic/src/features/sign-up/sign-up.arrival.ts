@@ -9,7 +9,6 @@ import type { SignUpCreateResult, SignUpEmailLinkResult, SignUpEmailLinkStatusRe
 import type { SignUpRoute, SignUpRouteFacts, SignUpScreenRoute, SignUpTaskKey } from './sign-up.routes';
 import { correctRoute, isSignedOutOnlyRoute, landingRoute, routeFor } from './sign-up.routes';
 
-/** What the query sign-up mounted with asks of it. The redirect URLs are not here: a link's fragment can bring them after the mount. */
 export interface SignUpArrivalQuery {
   ticket: string | undefined;
   emailLink: { status: string | undefined; createdSessionId: string | undefined };
@@ -36,32 +35,26 @@ export interface SignUpArrivalFacts extends SignUpTicketFacts {
   session: AuthSessionPhase<SignUpTaskKey>;
   isSingleSession: boolean;
   isTaskLoaded: boolean;
-  /** Another component handled a redirect return on this sign-up, and it failed. */
   hasReturnError: boolean;
-  /** What the email link that opened the page led to. Read only on the route the link opens. */
   emailLinkResult: () => SignUpEmailLinkResult;
 }
 
 export type SignUpArrivalActivation = Extract<SignUpCreateResult, { type: 'complete' | 'session' }>;
 
 export type SignUpArrivalIntent =
-  /** `landsOn` is the screen for the step an email link left the sign-up on. */
   | { intent: 'visit'; landsOn?: SignUpScreenRoute }
   | { intent: 'leave' }
   | { intent: 'ticket' }
   | { intent: 'return' }
-  /** Another component handled the return, and this visit finds the error it left on the sign-up. */
   | { intent: 'returnError' }
   | { intent: 'enterpriseConnections' }
   | { intent: 'enterpriseSso'; landsOn: 'enterpriseConnections' }
   | { intent: 'activate'; activation: SignUpArrivalActivation }
   | { intent: 'linkStatus'; status: SignUpEmailLinkStatusResult['status'] };
 
-/** Why sign-up is on `route`. Decided when it mounts, and again when it enters a return route after that. */
 export type SignUpArrival = SignUpArrivalIntent & {
   route: SignUpRoute;
   sessionOnArrival: AuthSessionPhase['type'];
-  /** The page was opened to see the result of something started elsewhere, an email link. */
   arrivedForResult: boolean;
 };
 
@@ -109,7 +102,6 @@ function arrivalIntent(facts: SignUpArrivalFacts, override: AuthSessionOverride<
     return { intent: 'return' };
   }
   if (route === 'start' && facts.hasReturnError && !redeemsTicket(facts, override)) {
-    // A sign-up that transfers carries `external_account_exists`, and its return is still to complete.
     return step.type === 'transfer' ? { intent: 'return' } : { intent: 'returnError' };
   }
   if (override.type === 'none' && step.type === 'complete') {

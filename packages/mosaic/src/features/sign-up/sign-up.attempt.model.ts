@@ -200,7 +200,6 @@ export function signUpAttempt(scope: SignUpModelScope, step: SignUpNextStep): Si
         }
         return returned.type === 'enterprise_sso' ? listEnterpriseConnections() : returned;
       }),
-    // As legacy SignUpStart does.
     reportReturnError: async () => {
       const failure = signUp.verifications.externalAccount.error;
       return failure ? reportReturnError(failure) : undefined;

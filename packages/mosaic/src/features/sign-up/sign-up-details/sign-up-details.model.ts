@@ -50,7 +50,6 @@ const WALLET_REJECTED = 4001;
 export interface SignUpDetailsOptions {
   initialValues: SignUpInitialValues;
   showOptionalFields: boolean;
-  /** The fingerprint of the last create, kept across renders so that resubmitting a complete sign-up sends nothing. */
   lastCreated: { current: string | undefined };
   validatePassword: SignUpDetailsModel['validatePassword'];
   passwordMessages: Parameters<typeof passwordError>[2];
