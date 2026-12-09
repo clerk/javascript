@@ -108,7 +108,7 @@ function arrivalIntent(facts: SignUpArrivalFacts, override: AuthSessionOverride<
   if (route === 'ssoCallback') {
     return { intent: 'return' };
   }
-  if (route === 'start' && facts.hasReturnError) {
+  if (route === 'start' && facts.hasReturnError && !redeemsTicket(facts, override)) {
     // A sign-up that transfers carries `external_account_exists`, and its return is still to complete.
     return step.type === 'transfer' ? { intent: 'return' } : { intent: 'returnError' };
   }

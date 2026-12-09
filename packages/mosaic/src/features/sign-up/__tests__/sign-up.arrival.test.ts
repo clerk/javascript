@@ -58,6 +58,12 @@ describe('signUpArrival', () => {
     ['the callback route over a complete sign-up', { route: 'ssoCallback', step: complete }, 'return'],
     ['a complete sign-up over the enterprise route', { route: 'enterpriseConnections', step: complete }, 'activate'],
     ['a complete sign-up over a ticket', { step: complete, hasTicket: true }, 'activate'],
+    ['a ticket over a return another component failed', { hasTicket: true, hasReturnError: true }, 'ticket'],
+    [
+      'a transfer over a ticket and the error it carries',
+      { step: transfer, hasTicket: true, hasReturnError: true },
+      'return',
+    ],
     [
       'the enterprise route over a ticket',
       { route: 'enterpriseConnections', step: enterpriseSso, hasTicket: true },
