@@ -26,9 +26,9 @@ describe('ErrorThrower', () => {
     );
   });
 
-  it('gives Claude Code and Codex matching steps to add the Clerk MCP server', () => {
+  it('gives Claude Code the MCP install command and Codex the plugin install command', () => {
     expect(() => errorThrower.throwMissingPublishableKeyError()).toThrow(
-      'In Claude Code, run: claude mcp add --transport http clerk https://mcp.clerk.com/mcp, then claude mcp login clerk\nIn Codex, run: codex mcp add clerk --url https://mcp.clerk.com/mcp, then codex mcp login clerk',
+      '- Claude Code: claude mcp add --transport http clerk https://mcp.clerk.com/mcp, then claude mcp login clerk\n- Codex: codex plugin marketplace add clerk/skills, then codex plugin add clerk@clerk, then codex mcp login clerk',
     );
   });
 
