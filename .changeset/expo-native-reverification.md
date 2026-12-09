@@ -1,0 +1,6 @@
+---
+'@clerk/expo': minor
+'@clerk/expo-native-components': minor
+---
+
+`useReverification()` now works on iOS and Android. When a request needs the user to verify their identity again, the app shows the native Clerk SDK's reverification sheet and retries the request once the user verifies. Closing the sheet rejects with the same error as on the web, which `isReverificationCancelledError()` recognizes.

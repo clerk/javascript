@@ -1,3 +1,5 @@
+import type { SessionVerificationLevel } from '@clerk/shared/types';
+
 export type NativeAuthFlowState = {
   isLoaded: boolean;
   isAuthFlowComplete: boolean;
@@ -21,4 +23,8 @@ export type NativeClientSyncModule = {
   getDeviceToken(): Promise<string | null>;
   setDeviceToken(token: string | null, expected: string | null): Promise<boolean>;
   refreshClient(): Promise<void>;
+};
+
+export type NativeReverificationModule = {
+  reverify(level: SessionVerificationLevel | null): Promise<void>;
 };

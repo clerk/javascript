@@ -1,7 +1,12 @@
 import { is4xxError } from '@clerk/shared/error';
 import { isomorphicAtob } from '@clerk/shared/isomorphicAtob';
 import { retry } from '@clerk/shared/retry';
-import type { ClientResource, SignedInSessionResource } from '@clerk/shared/types';
+import type {
+  __internal_UserVerificationModalProps,
+  ClientResource,
+  SessionVerificationLevel,
+  SignedInSessionResource,
+} from '@clerk/shared/types';
 import { AppState } from 'react-native';
 
 import { MemoryTokenCache } from '../cache/MemoryTokenCache';
@@ -12,6 +17,7 @@ import { waitUntilAppIsActive } from '../utils/runtime';
 
 export const CONFIGURE_TIMEOUT_MS = 3_000;
 const INVALIDATED_EVENT = 'clerkNativeClientInvalidated';
+const REVERIFICATION_CANCELLED_CODE = 'E_REVERIFICATION_CANCELLED';
 
 type FetchableClient = ClientResource & {
   fetch?: (options?: { fetchMaxTries?: number; abortSignal?: AbortSignal }) => Promise<ClientResource>;
@@ -27,6 +33,7 @@ export type SyncableClerk = {
   signOut?: (...args: unknown[]) => Promise<void>;
   __internal_reloadInitialResources?: () => Promise<void>;
   __internal_setActiveInProgress?: boolean;
+  __internal_openReverification?: (props?: __internal_UserVerificationModalProps) => void;
 };
 
 /** A token cache whose client JWT writes are compare-and-set against the token the request used. */
@@ -62,6 +69,45 @@ function withTimeout<T>(promise: Promise<T>, ms: number, error: () => Error): Pr
     timer = setTimeout(() => reject(error()), ms);
   });
   return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
+}
+
+function isReverificationCancelled(error: unknown): boolean {
+  return !!error && typeof error === 'object' && (error as { code?: unknown }).code === REVERIFICATION_CANCELLED_CODE;
+}
+
+export function attachNativeReverification(
+  clerk: Pick<SyncableClerk, 'session' | 'setActive' | '__internal_openReverification'>,
+  reverify: (level: SessionVerificationLevel | null) => Promise<void>,
+): () => void {
+  const original = clerk.__internal_openReverification;
+
+  const openReverification = (props?: __internal_UserVerificationModalProps) => {
+    const session = clerk.session;
+    void (async () => {
+      try {
+        await reverify(props?.level ?? null);
+      } catch (error) {
+        if (!isReverificationCancelled(error)) {
+          warn('Failed to reverify with the native Clerk SDK.', error);
+        }
+        props?.afterVerificationCancelled?.();
+        return;
+      }
+      if (session) {
+        await clerk
+          .setActive({ session })
+          .catch(error => warn('Failed to refresh the session after reverification.', error));
+      }
+      props?.afterVerification?.();
+    })();
+  };
+
+  clerk.__internal_openReverification = openReverification;
+  return () => {
+    if (clerk.__internal_openReverification === openReverification) {
+      clerk.__internal_openReverification = original;
+    }
+  };
 }
 
 function singleFlight(task: () => Promise<void>): SingleFlight {
@@ -569,6 +615,12 @@ export function createNativeClientSync(
     if (signOut) {
       clerk.signOut = signOut;
     }
+    const detachReverification = native.reverify
+      ? attachNativeReverification(clerk, async level => {
+          await toNative.run().catch(error => warn('Failed to refresh the native client.', error));
+          await native.reverify?.(level);
+        })
+      : noop;
     const removeClerkListener = clerk.addListener(() => {
       void toNative.run().catch(error => warn('Failed to refresh the native client.', error));
       void convergeOnNative();
@@ -592,6 +644,7 @@ export function createNativeClientSync(
       }
       attached = false;
       removeClerkListener();
+      detachReverification();
       subscription?.remove();
       appStateSubscription.remove();
       if (clerk.updateClient === updateClient) {
