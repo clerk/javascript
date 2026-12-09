@@ -1409,19 +1409,15 @@ describe('Clerk singleton', () => {
             } as { id: string },
           ]
         : [];
-      let revision = 0;
-      vi.mocked(Client.getRevision).mockImplementation(() => revision);
       const client = {
         sessions: signedInAs,
         signedInSessions: signedInAs,
         isEligibleForTouch: () => false,
         reload: vi.fn(() => {
           if (reloadFails) {
-            revision++;
             return Promise.reject(new Error('network'));
           }
           if (!reloadReturnsNoClientState) {
-            revision++;
             client.sessions = [...sessionsFoundOnReload, newSession];
             client.signedInSessions = [...sessionsFoundOnReload, newSession];
           }
@@ -1475,7 +1471,6 @@ describe('Clerk singleton', () => {
 
     afterEach(() => {
       focusSpy.mockRestore();
-      vi.mocked(Client.getRevision).mockReset();
       (window as any).__internal_onBeforeSetActive = null;
       document.cookie.split('; ').forEach(cookie => {
         document.cookie = `${cookie.split('=')[0]}=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT`;

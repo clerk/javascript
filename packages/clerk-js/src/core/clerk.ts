@@ -2014,9 +2014,9 @@ export class Clerk implements ClerkInterface {
       const blockingActiveContext = this.session === null ? this.#authService?.getBlockingActiveContext() : undefined;
       let clientRefreshed = false;
       const refreshClient = async () => {
-        const revision = Client.getRevision();
+        const sessionsBeforeReload = this.client?.sessions;
         await this.client?.reload();
-        clientRefreshed = Client.getRevision() !== revision;
+        clientRefreshed = this.client?.sessions !== sessionsBeforeReload;
       };
 
       if (typeof session === 'string') {
