@@ -2,7 +2,7 @@ import * as stylex from '@stylexjs/stylex';
 
 import { colorVars, durationVars, easingVars, focusVars, fontWeightVars, space } from '../../tokens.stylex';
 
-const DETAILS_GAP = space['4'];
+const DETAILS_GAP = space['3'];
 const ringRoom = `calc(${focusVars['--cl-focus-outline-width']} + ${focusVars['--cl-focus-outline-offset']})`;
 
 export const styles = stylex.create({
