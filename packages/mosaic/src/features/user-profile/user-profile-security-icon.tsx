@@ -3,6 +3,7 @@ import { Section } from '../../components/section';
 import { DeviceLaptop } from '../../icons/glyphs/device-laptop';
 import { DevicePhone } from '../../icons/glyphs/device-phone';
 import { Lock } from '../../icons/glyphs/lock';
+import { Numbers } from '../../icons/glyphs/numbers';
 import { SecurityLockSquare } from '../../icons/glyphs/security-lock-square';
 import { SecurityPasskey } from '../../icons/glyphs/security-passkey';
 import { SecurityPhone } from '../../icons/glyphs/security-phone';
@@ -19,7 +20,7 @@ export type UserProfileSecurityIconName =
 
 const icons = {
   authenticator: SecurityLockSquare,
-  'backup-codes': SecurityPhone,
+  'backup-codes': Numbers,
   desktop: DeviceLaptop,
   mobile: DevicePhone,
   passkey: SecurityPasskey,

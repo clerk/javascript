@@ -59,6 +59,17 @@ import { Disabled, meta as buttonMeta, Primary, Sizes } from '../stories/button.
 import { Default as CaptchaDefault, meta as captchaMeta } from '../stories/captcha.stories';
 import { Default as CardDefault, meta as cardComponentMeta } from '../stories/card.component.stories';
 import {
+  DarkMode as ChartComponentDarkMode,
+  Default as ChartComponentDefault,
+  Empty as ChartComponentEmpty,
+  Highlight as ChartComponentHighlight,
+  meta as chartComponentMeta,
+  Palette as ChartComponentPalette,
+  Projection as ChartComponentProjection,
+  RenderError as ChartComponentRenderError,
+} from '../stories/chart.component.stories';
+import { meta as chartMeta } from '../stories/chart.stories';
+import {
   Default as CheckboxDefault,
   meta as checkboxMeta,
   Sizes as CheckboxSizes,
@@ -850,6 +861,17 @@ const badgeModule: StoryModule = {
   WithIcon: BadgeWithIcon,
 };
 
+const chartComponentModule: StoryModule = {
+  meta: chartComponentMeta,
+  Default: ChartComponentDefault,
+  Palette: ChartComponentPalette,
+  Highlight: ChartComponentHighlight,
+  Projection: ChartComponentProjection,
+  Empty: ChartComponentEmpty,
+  RenderError: ChartComponentRenderError,
+  DarkMode: ChartComponentDarkMode,
+};
+
 const bannerModule: StoryModule = {
   meta: bannerMeta,
   Default: BannerDefault,
@@ -1153,6 +1175,7 @@ const iconFrameModule: StoryModule = {
 // `<Preview>` embeds in the MDX, which import the stories module directly.
 const accordionModule: StoryModule = { meta: accordionMeta };
 const autocompleteModule: StoryModule = { meta: autocompleteMeta };
+const chartModule: StoryModule = { meta: chartMeta };
 const comboboxPrimitiveModule: StoryModule = { meta: comboboxPrimitiveMeta };
 const collapsibleModule: StoryModule = { meta: collapsibleMeta };
 const dialogModule: StoryModule = { meta: dialogMeta };
@@ -1620,6 +1643,7 @@ export const registry: StoryModule[] = [
   buttonModule,
   linkModule,
   cardComponentModule,
+  chartComponentModule,
   checkboxModule,
   comboboxModule,
   copyButtonModule,
@@ -1665,6 +1689,7 @@ export const registry: StoryModule[] = [
   // Primitives
   accordionModule,
   autocompleteModule,
+  chartModule,
   comboboxPrimitiveModule,
   collapsibleModule,
   dialogModule,

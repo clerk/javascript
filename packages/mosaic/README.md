@@ -81,6 +81,8 @@ If you want to use custom CSS to theme the components, instead import the styles
 
 This ensures your unlayered custom CSS takes priority. Expect more documentation on custom theming soon.
 
+If you render `BarChart` from `@clerk/mosaic/components/chart`, also import `@clerk/mosaic/chart.css` after `styles.css`, into the same layer. `styles.css` does not include the chart's styles.
+
 ### Set a color scheme
 
 Mosaic's colors use [`light-dark()`](https://developer.mozilla.org/en-US/docs/Web/CSS/color_value/light-dark), which resolves against the `color-scheme` in scope. Mosaic does not set one, so your app must:

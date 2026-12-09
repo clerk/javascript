@@ -17,7 +17,10 @@ const validDist = {
   'icons/glyph.js': `import * as React from "react";\nfunction glyph() {}\nexport { glyph };\n`,
   'components/thing/thing.styles.js': `const styles = {\n\troot: {\n\t\tk1xSpc: "x3nfvp2",\n\t\tkWkggS: "x1wquz4v x11105b",\n\t\t$$css: true\n\t}\n};\nexport { styles };\n`,
   'styles.css': `@layer priority2{.x3nfvp2{display:inline-flex}}\n@layer priority3{.x1wquz4v{background-color:red}.x11105b:checked{background-color:blue}}\n`,
+  'chart.css': '',
 };
+
+const chartStyles = `const styles = {\n\tbar: {\n\t\tk1xSpc: "x3nfvp2",\n\t\tkMwMTN: "xchart1",\n\t\t$$css: true\n\t}\n};\nexport { styles };\n`;
 
 function checkBundle(dist) {
   const packageDir = mkdtempSync(join(tmpdir(), 'mosaic-check-bundle-'));
@@ -90,5 +93,32 @@ describe('check-bundle', () => {
     expect(result.status).not.toBe(0);
     expect(result.stderr).toContain('components/thing/thing.styles.js');
     expect(result.stderr).toContain('src/styles/index.ts');
+  });
+
+  it('fails when a component outside the chart uses a StyleX class only chart.css defines', () => {
+    const result = checkBundle({
+      ...validDist,
+      'styles.css': `@layer priority2{.x3nfvp2{display:inline-flex}}\n`,
+      'chart.css': `@layer priority3{.x1wquz4v{background-color:red}.x11105b:checked{background-color:blue}}\n`,
+    });
+    expect(result.status).not.toBe(0);
+    expect(result.stderr).toContain('components/thing/thing.styles.js');
+    expect(result.stderr).toContain('src/styles/index.ts');
+  });
+
+  it('passes when chart.css defines the chart StyleX classes that styles.css does not', () => {
+    const result = checkBundle({
+      ...validDist,
+      'components/chart/chart.styles.js': chartStyles,
+      'chart.css': `@layer priority3{.xchart1{fill:red}}\n`,
+    });
+    expect(result.status).toBe(0);
+  });
+
+  it('fails when neither styles.css nor chart.css defines a chart StyleX class', () => {
+    const result = checkBundle({ ...validDist, 'components/chart/chart.styles.js': chartStyles });
+    expect(result.status).not.toBe(0);
+    expect(result.stderr).toContain('components/chart/chart.styles.js');
+    expect(result.stderr).toContain('src/styles/chart.ts');
   });
 });

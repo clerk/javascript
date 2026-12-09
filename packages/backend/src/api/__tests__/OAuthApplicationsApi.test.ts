@@ -209,6 +209,34 @@ describe('OAuthApplications', () => {
       expect(result.refreshToken).toBe('refresh');
     });
 
+    it('sends the organization ID when provided', async () => {
+      let body: URLSearchParams | undefined;
+      server.use(
+        http.post(tokenFetchUrl, async ({ request }) => {
+          body = new URLSearchParams(await request.text());
+          return tokenResponse();
+        }),
+      );
+
+      await exchange({ organizationId: 'org_123' });
+
+      expect(body?.getAll('organization_id')).toEqual(['org_123']);
+    });
+
+    it('omits an empty organization ID', async () => {
+      let body: URLSearchParams | undefined;
+      server.use(
+        http.post(tokenFetchUrl, async ({ request }) => {
+          body = new URLSearchParams(await request.text());
+          return tokenResponse();
+        }),
+      );
+
+      await exchange({ organizationId: '' });
+
+      expect(body?.has('organization_id')).toBe(false);
+    });
+
     it('ignores empty entries in a returned scope', async () => {
       server.use(
         http.post(tokenFetchUrl, () =>

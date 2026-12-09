@@ -88,6 +88,7 @@ const docModules: Record<string, Record<string, React.ComponentType>> = {
     avatar: dynamic(() => import('../stories/avatar.mdx')),
     'avatar-group': dynamic(() => import('../stories/avatar-group.mdx')),
     badge: dynamic(() => import('../stories/badge.mdx')),
+    chart: dynamic(() => import('../stories/chart.component.mdx')),
     link: dynamic(() => import('../stories/link.mdx')),
     'middle-truncate': dynamic(() => import('../stories/middle-truncate.mdx')),
     skeleton: dynamic(() => import('../stories/skeleton.mdx')),
@@ -140,6 +141,7 @@ const docModules: Record<string, Record<string, React.ComponentType>> = {
     // Headless primitives — alphabetical.
     accordion: dynamic(() => import('../stories/accordion.mdx')),
     autocomplete: dynamic(() => import('../stories/autocomplete.mdx')),
+    chart: dynamic(() => import('../stories/chart.mdx')),
     combobox: dynamic(() => import('../stories/combobox.primitive.mdx')),
     collapsible: dynamic(() => import('../stories/collapsible.mdx')),
     dialog: dynamic(() => import('../stories/dialog.mdx')),

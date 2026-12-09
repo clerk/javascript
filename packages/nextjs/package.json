@@ -1,6 +1,6 @@
 {
   "name": "@clerk/nextjs",
-  "version": "7.12.2",
+  "version": "7.12.4",
   "description": "Clerk SDK for NextJS",
   "keywords": [
     "clerk",
@@ -59,8 +59,7 @@
     },
     "./preview": {
       "types": "./dist/types/preview.d.ts",
-      "import": "./dist/esm/preview.js",
-      "require": "./dist/cjs/preview.js"
+      "default": "./dist/esm/preview.js"
     },
     "./preview/styles.css": {
       "types": "./preview/styles.css.d.ts",

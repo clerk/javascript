@@ -73,6 +73,14 @@
         "default": "./dist/legacy.cjs"
       }
     },
+    "./preview": {
+      "types": "./dist/preview.d.mts",
+      "default": "./dist/preview.mjs"
+    },
+    "./preview/styles.css": {
+      "types": "./preview/styles.css.d.ts",
+      "default": "./preview/styles.css"
+    },
     "./types": {
       "import": {
         "types": "./dist/types.d.mts"
@@ -85,7 +93,8 @@
   },
   "main": "./dist/index.cjs",
   "files": [
-    "dist"
+    "dist",
+    "preview"
   ],
   "scripts": {
     "build": "tsdown",
@@ -95,12 +104,13 @@
     "format": "node ../../scripts/format-package.mjs",
     "format:check": "node ../../scripts/format-package.mjs --check",
     "lint": "eslint src",
-    "lint:attw": "attw --pack . --profile node16",
+    "lint:attw": "attw --pack . --profile node16 --ignore-rules cjs-resolves-to-esm",
     "lint:publint": "publint",
     "test": "vitest run",
     "test:watch": "vitest watch"
   },
   "dependencies": {
+    "@clerk/mosaic": "workspace:*",
     "@clerk/shared": "workspace:^"
   },
   "devDependencies": {

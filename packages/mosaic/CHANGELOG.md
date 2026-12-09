@@ -1,5 +1,122 @@
 # @clerk/mosaic
 
+## 0.18.0
+
+### Minor Changes
+
+- Add a styled `Chart` at `@clerk/mosaic/components/chart`. `BarChart.Root` takes rows, a category key and series that each name a color. With no children it draws the legend, a dotted grid, the bars, both axes and a tooltip with one row per series. It handles values above and below zero, a projected total, dimming through `highlight`, an empty state and a retry when the Canvas fails to paint. ([#10960](https://github.com/clerk/javascript/pull/10960)) by [@austincalvelage](https://github.com/austincalvelage)
+
+  ```tsx
+  import { BarChart, type ChartSeries } from '@clerk/mosaic/components/chart';
+
+  const series: ChartSeries<Row>[] = [
+    { key: 'signups', label: 'Sign-ups', color: 1, value: row => row.signups },
+    { key: 'churned', label: 'Churned', color: 3, value: row => row.churned, negative: true },
+  ];
+
+  <BarChart.Root
+    aria-label='Weekly growth'
+    data={rows}
+    index={row => row.week}
+    series={series}
+  />;
+  ```
+
+  Each series names its color: a palette slot from `1` to `6` or a CSS color. `negative: true` marks a series drawn below zero. The legend lists the series top to bottom as the bars draw, and the tooltip lists a zero value with the section its series is drawn in. The `tooltip` prop renders a custom tooltip body, typed from `data`.
+
+  Children set the layout. `BarChart.Legend` goes anywhere, such as in a row beside an action, and `BarChart.Plot` holds the layers drawn on the plot. Each axis reserves its own room beside the plot, so leaving one out needs no `margin`. Leaving out `BarChart.Tooltip` gives a chart that takes no focus.
+
+  ```tsx
+  <BarChart.Root
+    aria-label='Weekly growth'
+    data={rows}
+    index={getWeek}
+    series={series}
+    onActivate={openPeriod}
+  >
+    <header>
+      <BarChart.Legend />
+      <ExportButton />
+    </header>
+    <BarChart.Plot>
+      <BarChart.Grid />
+      <BarChart.Bars />
+      <BarChart.XAxis ticks='calendar' />
+      <BarChart.Tooltip />
+    </BarChart.Plot>
+  </BarChart.Root>
+  ```
+
+  The chart's styles ship in their own sheet, `@clerk/mosaic/chart.css`, so `styles.css` does not grow for apps that render no chart. Import it into the same cascade layer as `styles.css`:
+
+  ```css
+  @import '@clerk/mosaic/styles.css' layer(components);
+  @import '@clerk/mosaic/chart.css' layer(components);
+  ```
+
+  The palette ships in `chart.css` as six new tokens, `--cl-color-chart-1` to `--cl-color-chart-6`, a gray ramp that mixes `--cl-color-neutral` into `--cl-color-surface`, so it follows the theme in light and dark mode. Set the tokens to give series hues.
+
+- The chart tooltip now slides between bars instead of jumping, and stays put when it first opens. With reduced motion it only fades. While the selected bar is scrolled out of view the tooltip hides, and it comes back when the bar does. Moving the pointer within one bar no longer rerenders the chart. ([#10960](https://github.com/clerk/javascript/pull/10960)) by [@austincalvelage](https://github.com/austincalvelage)
+
+  `BarChart.Tooltip`, and the headless `Chart.Tooltip` it renders, carry two new attributes for styling: `data-moving`, from the first change of bar until it closes, and `data-anchor-hidden`, while the selected bar is out of view.
+
+- Add a headless `Chart` primitive for stacked bar charts with values above and below zero. `Chart.useBarChart` lays out the bars and owns pointer and keyboard selection, `Chart.Bars` paints them on Canvas, and the shared `Chart` parts add the grid, axes, cursor and tooltip. The parts ship no styles: style `Chart.Bar` and each other part with `className` and `data-*` attributes. ([#10953](https://github.com/clerk/javascript/pull/10953)) by [@austincalvelage](https://github.com/austincalvelage)
+
+  ```tsx
+  import { Chart } from '@clerk/mosaic/primitives/chart';
+
+  const chart = Chart.useBarChart({ data, series, index });
+
+  <Chart.Root
+    chart={chart}
+    aria-label='Weekly sign-ups'
+  >
+    <Chart.Bars>
+      <Chart.Bar className='bar' />
+    </Chart.Bars>
+    <Chart.XAxis>
+      {ticks =>
+        ticks.map(tick => (
+          <Chart.XTick
+            key={tick.key}
+            tick={tick}
+          />
+        ))
+      }
+    </Chart.XAxis>
+  </Chart.Root>;
+  ```
+
+### Patch Changes
+
+- Fix `Autocomplete` so the first ArrowDown after typing moves the highlight from the first option to the next one, instead of needing a second press. ([#11192](https://github.com/clerk/javascript/pull/11192)) by [@alexcarpenter](https://github.com/alexcarpenter)
+
+- Draw the ChatGPT logo in the text color, so it stays visible in dark themes. ([#11196](https://github.com/clerk/javascript/pull/11196)) by [@alexcarpenter](https://github.com/alexcarpenter)
+
+- Wrap section descriptions with `text-wrap: pretty` instead of `balance`, so lines fill the available width and avoid short last lines. ([#11199](https://github.com/clerk/javascript/pull/11199)) by [@alexcarpenter](https://github.com/alexcarpenter)
+
+- `<Switcher />` keeps its `.cl-switcher-*` classes when Organizations is disabled. It used to switch to `.cl-user-button-*` along with the user-only menu, so CSS written for `.cl-switcher-*` stopped matching. ([#11198](https://github.com/clerk/javascript/pull/11198)) by [@alexcarpenter](https://github.com/alexcarpenter)
+
+## 0.17.0
+
+### Minor Changes
+
+- The verification code field shakes once when a code is rejected, the same shake as a repeated toast, and one focus ring glides between the boxes as you type. While a code is being checked, the boxes dim only if the check takes longer than a moment, so a quick check no longer flashes. A clicked digit no longer shows the browser's selection highlight. Both motions are skipped under reduced motion. Style the ring through `.cl-otp-ring`, and set `--cl-otp-ring-duration` to change how long it glides, or `0s` to turn the glide off. On right-to-left pages the code stays left to right, so the first character is in the leftmost box and `ArrowRight` moves forward. ([#11119](https://github.com/clerk/javascript/pull/11119)) by [@prestonwebdev](https://github.com/prestonwebdev)
+
+  `Otp.Root`'s `onComplete` now fires only when the user's typing or pasting fills the code, or when a full code is pasted again so a rejected code can be retried. Setting a controlled `value` to a full code no longer calls it.
+
+### Patch Changes
+
+- Clicking a `Field.Label` no longer selects its text. ([#11166](https://github.com/clerk/javascript/pull/11166)) by [@alexcarpenter](https://github.com/alexcarpenter)
+
+- `Toast` icons and the `Waitlist` redirect spinner now align with the first line of wrapping text. `Field.Label` inherits its text size from `Field.Root`. ([#11167](https://github.com/clerk/javascript/pull/11167)) by [@alexcarpenter](https://github.com/alexcarpenter)
+
+- Fix hovering the gap between Select, Menu and Combobox items when the host app sets `pointer-events: none` on `::before` and `::after`. The pointer now moves straight to the next item instead of dropping the highlight. ([#11187](https://github.com/clerk/javascript/pull/11187)) by [@alexcarpenter](https://github.com/alexcarpenter)
+
+- A `Table` empty state now stays centered in the visible area when the table is wider than its container and scrolls sideways, as the API keys table does on a phone. ([#11182](https://github.com/clerk/javascript/pull/11182)) by [@austincalvelage](https://github.com/austincalvelage)
+
+- A field message, popover or other animated element that closes and reopens right away now stays visible. Before, editing a rejected verification code could leave the boxes red with the error message invisible underneath. ([#11130](https://github.com/clerk/javascript/pull/11130)) by [@prestonwebdev](https://github.com/prestonwebdev)
+
 ## 0.16.0
 
 ### Minor Changes

@@ -1,5 +1,29 @@
 # @clerk/astro
 
+## 4.1.41
+
+### Patch Changes
+
+- Updated dependencies [[`55f11e3`](https://github.com/clerk/javascript/commit/55f11e3647ef3baa0e241abacaf31f1dd8d26489)]:
+  - @clerk/backend@3.37.0
+
+## 4.1.40
+
+### Patch Changes
+
+- Fix `<AuthenticateWithRedirectCallback />` throwing `ReferenceError: Astro is not defined` when rendered with Astro 7. ([#11188](https://github.com/clerk/javascript/pull/11188)) by [@wobsoriano](https://github.com/wobsoriano)
+
+- Fix several configuration options that were ignored or misread. ([#11186](https://github.com/clerk/javascript/pull/11186)) by [@wobsoriano](https://github.com/wobsoriano)
+  - Passing `telemetry: false` to the `clerk()` integration now disables telemetry in the browser.
+  - `PUBLIC_CLERK_IS_SATELLITE=false` is no longer treated as a satellite application in the browser.
+  - `CLERK_JWT_KEY` is now used by `clerkMiddleware()` for networkless session token verification. If your environment already sets `CLERK_JWT_KEY`, make sure it matches your instance's current JWKS public key, because a stale value now fails session verification.
+  - `<Show>` now honors `treatPendingAsSignedOut` on server-rendered pages.
+  - On the Cloudflare adapter with Astro 5, variables missing from the runtime environment now fall back to build-time values.
+
+- Reduce the per-request overhead of `clerkMiddleware()`. Each internal configuration lookup now reads only the environment variable it needs instead of every Clerk variable. ([#11186](https://github.com/clerk/javascript/pull/11186)) by [@wobsoriano](https://github.com/wobsoriano)
+
+- Update how `clerkMiddleware()` sets cache options on responses when an Astro cache provider is configured. ([#11185](https://github.com/clerk/javascript/pull/11185)) by [@wobsoriano](https://github.com/wobsoriano)
+
 ## 4.1.39
 
 ### Patch Changes
