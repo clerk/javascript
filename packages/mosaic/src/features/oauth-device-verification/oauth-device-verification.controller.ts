@@ -52,7 +52,6 @@ function errorCode(error: unknown): string | undefined {
 }
 
 function logFailure(step: OAuthDeviceVerificationStep, code: string | undefined, error: unknown) {
-  // toLocalizableError already logged a failure that has no Clerk code.
   if (step === 'error' && code !== undefined) {
     console.error('[Clerk] OAuth device verification failed', error);
   }
