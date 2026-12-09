@@ -570,6 +570,13 @@ import {
   WithoutCreate as TaskChooseOrganizationWithoutCreate,
 } from '../stories/task-choose-organization.stories';
 import {
+  Default as TaskResetPasswordDefault,
+  meta as taskResetPasswordMeta,
+  PasswordMismatch as TaskResetPasswordPasswordMismatch,
+  PwnedPassword as TaskResetPasswordPwnedPassword,
+  WeakPassword as TaskResetPasswordWeakPassword,
+} from '../stories/task-reset-password.stories';
+import {
   AuthenticatorOnly as TaskSetupMfaAuthenticatorOnly,
   Default as TaskSetupMfaDefault,
   meta as taskSetupMfaMeta,
@@ -993,6 +1000,14 @@ const taskSetupMfaModule: StoryModule = {
   SmsOnly: TaskSetupMfaSmsOnly,
   AuthenticatorOnly: TaskSetupMfaAuthenticatorOnly,
   NewPhone: TaskSetupMfaNewPhone,
+};
+
+const taskResetPasswordModule: StoryModule = {
+  meta: taskResetPasswordMeta,
+  Default: TaskResetPasswordDefault,
+  PasswordMismatch: TaskResetPasswordPasswordMismatch,
+  WeakPassword: TaskResetPasswordWeakPassword,
+  PwnedPassword: TaskResetPasswordPwnedPassword,
 };
 
 const inviteMembersButtonModule: StoryModule = {
@@ -1622,6 +1637,7 @@ export const registry: StoryModule[] = [
   reverificationModule,
   waitlistModule,
   taskSetupMfaModule,
+  taskResetPasswordModule,
   signInButtonModule,
   signInWithMetamaskButtonModule,
   signUpButtonModule,

@@ -639,9 +639,16 @@ export function serveFapi(seed: FakeFapiSeed = {}): FakeFapiState {
       }
       state.passwordUpdates.push(new URLSearchParams(await request.text()));
       const updatedUser = { ...session.user, password_enabled: true };
+      const tasks = session.tasks?.filter(task => task.key !== 'reset-password') ?? [];
+      const updatedSession = {
+        ...session,
+        user: updatedUser,
+        tasks: tasks.length ? tasks : null,
+        status: tasks.length ? session.status : ('active' as const),
+      };
       state.client = {
         ...state.client,
-        sessions: state.client.sessions.map(item => (item.id === session.id ? { ...item, user: updatedUser } : item)),
+        sessions: state.client.sessions.map(item => (item.id === session.id ? updatedSession : item)),
       };
       return envelope(updatedUser, state.client);
     }),
