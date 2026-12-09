@@ -35,11 +35,20 @@ export const styles = stylex.create({
     anchorScope: activeAnchor,
     gap: space['2'],
     alignItems: 'center',
+    // eslint-disable-next-line @stylexjs/valid-styles -- The rule allows only keywords; a `--_cl-*` var from `Field.Root` or `Card.Root` compiles and emits correctly.
+    alignSelf: 'var(--_cl-field-justify, var(--_cl-card-justify, flex-start))',
     display: 'flex',
     // eslint-disable-next-line @stylexjs/valid-styles -- The rule allows only keywords; a `--_cl-*` var from `Field.Root` or `Card.Root` compiles and emits correctly.
-    justifyContent: 'var(--_cl-field-justify, var(--_cl-card-justify, flex-start))',
+    justifySelf: 'var(--_cl-field-justify, var(--_cl-card-justify, flex-start))',
     position: 'relative',
-    width: '100%',
+    maxWidth: '100%',
+    minWidth: 0,
+    width: 'fit-content',
+  },
+  input: {
+    transitionDuration: { default: null, ':autofill': '600000s' },
+    transitionProperty: { default: null, ':autofill': 'background-color' },
+    '::selection': { backgroundColor: 'transparent' },
   },
   rejected: {
     animationDuration: durationVars['--cl-duration-slower'],
@@ -108,6 +117,16 @@ export const styles = stylex.create({
     },
     transitionTimingFunction: easingVars['--cl-ease-enter'],
   },
+  selected: {
+    borderColor: {
+      default: focusBorderColor,
+      ':where([aria-invalid="true"])': colorVars['--cl-color-negative'],
+    },
+    boxShadow: {
+      default: focusShadow,
+      ':where([aria-invalid="true"])': invalidFocusShadow,
+    },
+  },
   separator: {
     color: colorVars['--cl-color-foreground-secondary'],
     flexShrink: 0,
@@ -116,17 +135,21 @@ export const styles = stylex.create({
   },
   slot: {
     borderRadius: radiusVars['--cl-radius-lg'],
+    alignItems: 'center',
     aspectRatio: '1',
+    backgroundColor: colorVars['--cl-color-input'],
     caretColor: colorVars['--cl-color-brand'],
     color: colorVars['--cl-color-foreground'],
+    display: 'flex',
+    flexShrink: 1,
     fontFamily: fontFamilyVars['--cl-font-family-sans'],
     fontVariantNumeric: 'tabular-nums',
     fontWeight: fontWeightVars['--cl-font-medium'],
+    justifyContent: 'center',
     lineHeight: 1,
     textAlign: 'center',
     minHeight: 0,
-    width: '100%',
-    '::selection': { backgroundColor: 'transparent' },
+    minWidth: 0,
   },
   // The success cell restates the focus shadow so a verified code keeps its colour
   // while focused, mirroring how the shared surface handles `aria-invalid`.
@@ -149,10 +172,10 @@ export const styles = stylex.create({
 export const sizes = stylex.create({
   sm: {
     fontSize: typeScaleVars['--cl-text-base-size'],
-    maxWidth: space['8'],
+    width: space['8'],
   },
   md: {
     fontSize: typeScaleVars['--cl-text-lg-size'],
-    maxWidth: space['12'],
+    width: space['12'],
   },
 });

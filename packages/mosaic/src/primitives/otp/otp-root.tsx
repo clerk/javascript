@@ -1,170 +1,99 @@
 'use client';
 
-import React, {
-  type CSSProperties,
-  type ReactNode,
-  useCallback,
-  useEffect,
-  useId,
-  useMemo,
-  useRef,
-  useState,
-} from 'react';
+import React, { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { useControllableState } from '../hooks/use-controllable-state';
 import { type ComponentProps, type DefaultProps, mergeProps, useRender } from '../utils';
-import { type FirstInputLabel, OtpContext, type OtpContextValue, type OtpSlot } from './otp-context';
-import { inputModeForPattern, type OtpPattern, sanitize } from './otp-utils';
+import { type OtpCommitCause, OtpContext, type OtpContextValue, type OtpSlot } from './otp-context';
+import { isActiveSlot, type OtpPattern, type OtpSelection, pressSelection, sanitize } from './otp-utils';
 
 export interface OtpProps extends Omit<ComponentProps<'div'>, 'value' | 'defaultValue' | 'onChange'> {
   /** The number of slots (characters) in the code. */
-  length: number;
+  maxLength: number;
   /** Controlled value. */
   value?: string;
-  /** Initial value (uncontrolled). @default '' */
+  /** Initial value (uncontrolled). A form reset returns here. @default '' */
   defaultValue?: string;
   /** Called with the full value whenever it changes. */
   onValueChange?: (value: string) => void;
-  /** Called with the value when typing or pasting fills every slot, or a full code is pasted again. */
+  /** Called with the value when typing, pasting or autofill fills every slot, or a full code is pasted again. */
   onComplete?: (value: string) => void;
-  /** Allowed character set; other characters are stripped. @default 'numeric' */
+  /** Allowed character set; other characters are ignored. @default 'digits' */
   pattern?: OtpPattern;
-  /** Render slots as masked (password) inputs. @default false */
+  /** Makes `<Otp.Input>` a password input and `<Otp.Slot>` show a bullet. @default false */
   mask?: boolean;
-  /**
-   * Submits the value as a hidden input under this `name`, so the field works
-   * inside a plain `<form>`. Omit for controlled-only use.
-   */
+  /** Submits the value under this `name` from `<Otp.Input>`, so the field works inside a plain `<form>`. */
   name?: string;
-  /** Disable every slot and the picker. @default false */
+  /** Disables the field. @default false */
   disabled?: boolean;
-  /** Keeps disabled slots focusable: read-only and `aria-disabled` rather than natively disabled. @default false */
+  /** Keeps a disabled field focusable: read-only and `aria-disabled` rather than natively disabled. @default false */
   focusableWhenDisabled?: boolean;
-  /** Require every slot to be filled before the enclosing form submits. @default false */
+  /** Requires a whole code before the enclosing form submits. @default false */
   required?: boolean;
-  /**
-   * Identifies the field for a `<label>`. Applied to the first slot rather than this
-   * element, since a `role="group"` is not labelable. Generated when omitted.
-   */
-  id?: string;
   children: ReactNode;
 }
 
-// The form value rides on a hidden input; the visible slots carry no name so
-// only the combined value is submitted.
-const visuallyHiddenInputStyle: CSSProperties = {
-  position: 'absolute',
-  width: 1,
-  height: 1,
-  padding: 0,
-  margin: -1,
-  overflow: 'hidden',
-  clipPath: 'inset(50%)',
-  whiteSpace: 'nowrap',
-  border: 0,
-};
-
-export const OtpRoot = React.forwardRef<HTMLDivElement, OtpProps>(function OtpRoot(props, ref) {
+export const OtpRoot = React.forwardRef<HTMLDivElement, OtpProps>(function OtpRoot(props, forwardedRef) {
   const {
     render,
-    length,
+    maxLength: length,
     value: valueProp,
     defaultValue = '',
     onValueChange,
     onComplete,
-    pattern = 'numeric',
+    pattern = 'digits',
     mask = false,
     name,
     disabled = false,
     focusableWhenDisabled = false,
     required = false,
-    id: idProp,
-    'aria-label': ariaLabel,
-    'aria-labelledby': ariaLabelledBy,
     children,
     ...otherProps
   } = props;
 
-  const generatedId = useId();
-  const id = idProp ?? `otp-${generatedId}`;
-  const getInputId = useCallback((index: number) => (index === 0 ? id : `${id}-${index + 1}`), [id]);
-
-  // The first slot is what a `<label>` targets and where focus lands, so it takes the field's
-  // name instead of its positional one; otherwise its accessible name would contradict the
-  // visible label. With no name here the slot is left to a native `<label>`.
-  const firstInputLabel = useMemo<FirstInputLabel | undefined>(() => {
-    if (ariaLabelledBy) {
-      return { 'aria-labelledby': ariaLabelledBy };
-    }
-    if (ariaLabel) {
-      return { 'aria-label': ariaLabel };
-    }
-    return undefined;
-  }, [ariaLabel, ariaLabelledBy]);
-
   const [rawValue, setRawValue] = useControllableState(valueProp, defaultValue, onValueChange);
-  // Never let out-of-range or disallowed characters reach the slots, even from a
-  // controlled/default value the consumer passes in.
   const value = sanitize(rawValue, pattern, length);
+  const initialValue = sanitize(defaultValue, pattern, length);
+  const [selection, setSelection] = useState<OtpSelection | null>(null);
 
-  const inputRefs = useRef<Array<HTMLInputElement | null>>([]);
-  const pendingFocusRef = useRef<{ index: number; afterValue: string } | null>(null);
+  const inputRef = useRef<HTMLInputElement | null>(null);
+  const rootRef = useRef<HTMLDivElement | null>(null);
+  const slotElements = useRef(new Map<number, HTMLElement>());
   const pendingCompleteRef = useRef<string | null>(null);
-  const [activeIndex, setActiveIndex] = useState<number | null>(null);
 
-  const registerInput = useCallback((index: number, element: HTMLInputElement | null) => {
-    inputRefs.current[index] = element;
+  const registerSlot = useCallback((index: number, element: HTMLElement | null) => {
+    if (element) {
+      slotElements.current.set(index, element);
+    } else {
+      slotElements.current.delete(index);
+    }
   }, []);
 
-  const focus = useCallback(
-    (index: number) => {
-      const clamped = Math.min(Math.max(index, 0), Math.max(length - 1, 0));
-      const target = inputRefs.current[clamped];
-      target?.focus({ preventScroll: true });
-      target?.select();
-    },
-    [length],
-  );
+  const slotIndexAt = useCallback((x: number, y: number) => {
+    const hits = document.elementsFromPoint(x, y);
+    for (const [index, element] of slotElements.current) {
+      if (hits.some(hit => element === hit || element.contains(hit))) {
+        return index;
+      }
+    }
+    return null;
+  }, []);
 
-  const setValue = useCallback(
-    (next: string, reason?: 'paste') => {
-      const sanitized = sanitize(next, pattern, length);
-      const completes = sanitized.length === length && (value.length < length || reason === 'paste');
-      if (completes && sanitized === value) {
-        onComplete?.(sanitized);
+  const commit = useCallback(
+    (next: string, cause: OtpCommitCause) => {
+      const completes = next.length === length && (value.length < length || cause === 'insert');
+      if (next === value) {
+        if (completes && cause === 'insert') {
+          onComplete?.(next);
+        }
         return;
       }
-      pendingCompleteRef.current = completes ? sanitized : null;
-      setRawValue(sanitized);
+      pendingCompleteRef.current = completes ? next : null;
+      setRawValue(next);
     },
-    [setRawValue, pattern, length, value, onComplete],
+    [length, value, onComplete, setRawValue],
   );
 
-  const queueFocus = useCallback((index: number, afterValue: string) => {
-    pendingFocusRef.current = { index, afterValue };
-  }, []);
-
-  const clear = useCallback(() => {
-    setValue('');
-    queueFocus(0, '');
-  }, [setValue, queueFocus]);
-
-  const onSlotFocus = useCallback((index: number) => setActiveIndex(index), []);
-  const onSlotBlur = useCallback(() => setActiveIndex(null), []);
-
-  // Apply a queued focus move once the value it was queued against is live, so
-  // focus lands after React has re-rendered the slots with the new characters.
-  useEffect(() => {
-    const pending = pendingFocusRef.current;
-    if (pending && pending.afterValue === value) {
-      pendingFocusRef.current = null;
-      focus(pending.index);
-    }
-  }, [value, focus]);
-
-  // Fire `onComplete` once the user's own input fills the code (typing the last
-  // character or pasting a full code), or when a full code is pasted again, but
-  // not on edits while full or when a controlled value is filled from outside.
   useEffect(() => {
     const pending = pendingCompleteRef.current;
     pendingCompleteRef.current = null;
@@ -173,94 +102,98 @@ export const OtpRoot = React.forwardRef<HTMLDivElement, OtpProps>(function OtpRo
     }
   }, [value, onComplete]);
 
-  const complete = value.length === length;
+  const focus = useCallback(
+    (index: number) => {
+      const input = inputRef.current;
+      if (!input) {
+        return;
+      }
+      input.focus({ preventScroll: true });
+      const next = pressSelection(Math.max(0, index), input.value.length, length);
+      input.setSelectionRange(next.start, next.end);
+      setSelection(next);
+    },
+    [length],
+  );
+
+  const clear = useCallback(() => {
+    commit('', 'type');
+    inputRef.current?.focus({ preventScroll: true });
+  }, [commit]);
 
   const slots = useMemo<OtpSlot[]>(
     () =>
       Array.from({ length }, (_, index) => {
-        const char = value[index] ?? '';
-        return { index, char, isActive: activeIndex === index, isFilled: char !== '' };
+        const char = value[index] ?? null;
+        const active = isActiveSlot(index, selection);
+        return { index, char, active, hasFakeCaret: active && char === null };
       }),
-    [length, value, activeIndex],
+    [length, value, selection],
   );
+  const activeIndex = slots.find(slot => slot.active)?.index ?? null;
+  const complete = value.length === length;
+  const controlled = valueProp !== undefined;
 
   const contextValue = useMemo<OtpContextValue>(
     () => ({
       value,
-      length,
+      maxLength: length,
       disabled,
-      focusableWhenDisabled,
-      required,
       complete,
-      pattern,
-      mask,
       slots,
       activeIndex,
       clear,
       focus,
-      getInputId,
-      firstInputLabel,
-      registerInput,
-      setValue,
-      queueFocus,
-      onSlotFocus,
-      onSlotBlur,
+      pattern,
+      mask,
+      required,
+      focusableWhenDisabled,
+      name,
+      initialValue,
+      controlled,
+      commit,
+      selection,
+      setSelection,
+      inputRef,
+      rootRef,
+      registerSlot,
+      slotIndexAt,
     }),
     [
       value,
       length,
       disabled,
-      focusableWhenDisabled,
-      required,
       complete,
-      pattern,
-      mask,
       slots,
       activeIndex,
       clear,
       focus,
-      getInputId,
-      firstInputLabel,
-      registerInput,
-      setValue,
-      queueFocus,
-      onSlotFocus,
-      onSlotBlur,
+      pattern,
+      mask,
+      required,
+      focusableWhenDisabled,
+      name,
+      initialValue,
+      controlled,
+      commit,
+      selection,
+      registerSlot,
+      slotIndexAt,
     ],
   );
 
   const state = { disabled, complete, empty: value.length === 0 };
 
   const defaultProps = {
-    role: 'group',
-    'aria-label': ariaLabel,
-    'aria-labelledby': ariaLabelledBy,
-    children: (
-      <>
-        {children}
-        {name ? (
-          <input
-            type='text'
-            name={name}
-            value={value}
-            readOnly
-            disabled={disabled}
-            aria-hidden='true'
-            tabIndex={-1}
-            autoComplete='one-time-code'
-            inputMode={inputModeForPattern(pattern)}
-            style={visuallyHiddenInputStyle}
-          />
-        ) : null}
-      </>
-    ),
+    style: { position: 'relative' },
+    children,
   } satisfies DefaultProps<'div'>;
 
   return (
     <OtpContext.Provider value={contextValue}>
       {useRender({
         defaultTagName: 'div',
-        ref,
+        ref: [rootRef, forwardedRef],
         render,
         state,
         stateAttributesMapping: {

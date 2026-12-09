@@ -1,70 +1,46 @@
 'use client';
 
-import { createContext, useContext } from 'react';
+import { createContext, type RefObject, useContext } from 'react';
 
-import type { OtpPattern } from './otp-utils';
+import type { OtpPattern, OtpSelection } from './otp-utils';
 
 /** A single Otp slot, as read through {@link useOtp}. */
 export interface OtpSlot {
   /** The slot's position, `0`-based. */
   index: number;
-  /** The character in this slot, or `''` when empty. */
-  char: string;
-  /** Whether this slot currently holds the focus. */
-  isActive: boolean;
-  /** Whether this slot holds a character. */
-  isFilled: boolean;
+  /** The character in this slot, or `null` when empty. */
+  char: string | null;
+  /** Whether typing goes to this slot: it holds the caret or its character is selected. */
+  active: boolean;
+  /** Whether this slot should draw a caret: it is active and empty. The real caret is hidden. */
+  hasFakeCaret: boolean;
 }
 
-/** The naming attributes the first slot inherits from `<Otp.Root>`. */
-export type FirstInputLabel = { 'aria-labelledby': string } | { 'aria-label': string };
+export type OtpCommitCause = 'type' | 'insert';
 
 export interface OtpContextValue {
-  /** The current Otp value. */
   value: string;
-  /** The number of slots. */
-  length: number;
-  /** Whether the whole field is disabled. */
+  maxLength: number;
   disabled: boolean;
-  /** Whether a disabled field keeps focus: read-only and `aria-disabled` rather than natively disabled. */
-  focusableWhenDisabled: boolean;
-  /** Whether every slot must be filled before the enclosing form submits. */
-  required: boolean;
-  /** Whether every slot is filled. */
   complete: boolean;
-  /** The allowed character set. */
-  pattern: OtpPattern;
-  /** Render each slot as a masked (password) input. */
-  mask: boolean;
-  /** One descriptor per slot, in order. */
   slots: OtpSlot[];
-  /** The index of the currently focused slot, or `null` when unfocused. */
   activeIndex: number | null;
-  /** Clear the value and focus the first slot. */
   clear: () => void;
-  /** Focus the slot at `index` (clamped to range). */
   focus: (index: number) => void;
-  // --- internal wiring used by <Otp.Input> ---
-  /** The `id` for the slot at `index`. Slot `0` takes the root's `id` so a `<label>` can target it. */
-  getInputId: (index: number) => string;
-  /**
-   * The accessible name the first slot inherits from the root, or `undefined` when the root
-   * carries no name of its own and the slot is left to a native `<label>`.
-   */
-  firstInputLabel: FirstInputLabel | undefined;
-  /** Register/unregister a slot input's element by index. */
-  registerInput: (index: number, element: HTMLInputElement | null) => void;
-  /**
-   * Propose a new full value; it is sanitized and clamped before commit. Pass `'paste'` so a full
-   * code pasted over a full code fires `onComplete` again.
-   */
-  setValue: (next: string, reason?: 'paste') => void;
-  /** Queue a focus move to run once `value` reflects `afterValue`. */
-  queueFocus: (index: number, afterValue: string) => void;
-  /** Report that slot `index` gained focus. */
-  onSlotFocus: (index: number) => void;
-  /** Report that a slot lost focus (blurred outside the field). */
-  onSlotBlur: () => void;
+  pattern: OtpPattern;
+  mask: boolean;
+  required: boolean;
+  focusableWhenDisabled: boolean;
+  name: string | undefined;
+  initialValue: string;
+  controlled: boolean;
+  commit: (next: string, cause: OtpCommitCause) => void;
+  selection: OtpSelection | null;
+  setSelection: (selection: OtpSelection | null) => void;
+  inputRef: RefObject<HTMLInputElement | null>;
+  rootRef: RefObject<HTMLDivElement | null>;
+  registerSlot: (index: number, element: HTMLElement | null) => void;
+  slotIndexAt: (x: number, y: number) => number | null;
 }
 
 export const OtpContext = createContext<OtpContextValue | null>(null);
@@ -78,14 +54,13 @@ export function useOtpContext(): OtpContextValue {
 }
 
 /**
- * Reads the current Otp state and actions. Use it to render one
- * `<Otp.Input>` per slot, show a completion state, or drive a custom clear
- * button. Must be called inside `<Otp.Root>`.
+ * Reads the current Otp state and actions. Use it to render one `<Otp.Slot>` per slot, show a
+ * completion state, or drive a custom clear button. Must be called inside `<Otp.Root>`.
  */
 export function useOtp(): Pick<
   OtpContextValue,
-  'value' | 'length' | 'disabled' | 'complete' | 'slots' | 'activeIndex' | 'clear' | 'focus'
+  'value' | 'maxLength' | 'disabled' | 'complete' | 'slots' | 'activeIndex' | 'clear' | 'focus'
 > {
-  const { value, length, disabled, complete, slots, activeIndex, clear, focus } = useOtpContext();
-  return { value, length, disabled, complete, slots, activeIndex, clear, focus };
+  const { value, maxLength, disabled, complete, slots, activeIndex, clear, focus } = useOtpContext();
+  return { value, maxLength, disabled, complete, slots, activeIndex, clear, focus };
 }

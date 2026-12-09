@@ -8,43 +8,44 @@ import { DirectionProvider } from '../../../primitives/direction-provider';
 import { Field } from '../../field';
 import { Otp } from '../otp';
 
-const slots = () => screen.getAllByRole('textbox');
-
 const atoms = stylex.create({
   spaced: { marginTop: '8px' },
 });
 
+function root(): HTMLElement {
+  const element = document.querySelector('.cl-otp');
+  if (!(element instanceof HTMLElement)) {
+    throw new Error('root not rendered');
+  }
+  return element;
+}
+
+function slots(): HTMLElement[] {
+  return Array.from(document.querySelectorAll<HTMLElement>('.cl-otp-slot'));
+}
+
+function input(): HTMLInputElement {
+  const element = screen.getByRole('textbox');
+  if (!(element instanceof HTMLInputElement)) {
+    throw new Error('The code field is not an input');
+  }
+  return element;
+}
+
 describe('Mosaic Otp', () => {
-  it('renders one slot per character and applies the default status', () => {
+  it('renders one named code field over a hidden slot per character', () => {
     render(
       <Otp
-        length={6}
+        maxLength={6}
         aria-label='Verification code'
       />,
     );
 
-    const group = screen.getByRole('group', { name: 'Verification code' });
-    expect(group).toHaveClass('cl-otp');
-    expect(group).toHaveAttribute('data-status', 'neutral');
-
+    expect(screen.getByRole('textbox', { name: 'Verification code' })).toHaveClass('cl-otp-input');
+    expect(root()).toHaveAttribute('data-status', 'neutral');
     expect(slots()).toHaveLength(6);
     for (const slot of slots()) {
-      expect(slot).toHaveClass('cl-otp-slot');
-    }
-  });
-
-  it('marks every slot invalid when aria-invalid is passed directly', () => {
-    render(
-      <Otp
-        aria-invalid
-        length={3}
-        aria-label='Code'
-      />,
-    );
-
-    expect(screen.getByRole('group', { name: 'Code' })).toHaveAttribute('data-status', 'error');
-    for (const slot of slots()) {
-      expect(slot).toHaveAttribute('aria-invalid', 'true');
+      expect(slot).toHaveAttribute('aria-hidden', 'true');
     }
   });
 
@@ -52,69 +53,65 @@ describe('Mosaic Otp', () => {
     render(<Otp aria-label='Verification code' />);
 
     expect(slots()).toHaveLength(6);
+    expect(input()).toHaveAttribute('maxlength', '6');
   });
 
-  it('marks every slot invalid when the status is error', () => {
+  it('marks the field invalid when aria-invalid is passed directly', () => {
     render(
       <Otp
-        length={3}
+        aria-invalid
+        maxLength={3}
+        aria-label='Code'
+      />,
+    );
+
+    expect(root()).toHaveAttribute('data-status', 'error');
+    expect(input()).toHaveAttribute('aria-invalid', 'true');
+  });
+
+  it('marks the field and every slot invalid when the status is error', () => {
+    render(
+      <Otp
+        maxLength={3}
         status='error'
         aria-label='Code'
       />,
     );
-    expect(screen.getByRole('group', { name: 'Code' })).toHaveAttribute('data-status', 'error');
+    expect(root()).toHaveAttribute('data-status', 'error');
+    expect(input()).toHaveAttribute('aria-invalid', 'true');
     for (const slot of slots()) {
       expect(slot).toHaveAttribute('data-status', 'error');
-      expect(slot).toHaveAttribute('aria-invalid', 'true');
     }
   });
 
-  it('reflects the success status without marking slots invalid', () => {
+  it('reflects the success status without marking the field invalid', () => {
     render(
       <Otp
-        length={3}
+        maxLength={3}
         status='success'
         aria-label='Code'
       />,
     );
-    expect(screen.getByRole('group', { name: 'Code' })).toHaveAttribute('data-status', 'success');
+    expect(root()).toHaveAttribute('data-status', 'success');
+    expect(input()).not.toHaveAttribute('aria-invalid');
     for (const slot of slots()) {
       expect(slot).toHaveAttribute('data-status', 'success');
-      expect(slot).not.toHaveAttribute('aria-invalid');
     }
   });
 
   it('reflects and forwards the disabled state', () => {
     render(
       <Otp
-        length={3}
+        maxLength={3}
         disabled
         aria-label='Code'
       />,
     );
-    expect(screen.getByRole('group', { name: 'Code' })).toHaveAttribute('data-disabled', '');
+    expect(root()).toHaveAttribute('data-disabled', '');
+    expect(input()).toBeDisabled();
     for (const slot of slots()) {
-      expect(slot).toBeDisabled();
       expect(slot).toHaveAttribute('data-disabled', '');
     }
-  });
-
-  it('advances focus as characters are typed and reports completion', async () => {
-    const user = userEvent.setup();
-    const onComplete = vi.fn();
-    render(
-      <Otp
-        length={3}
-        onComplete={onComplete}
-        aria-label='Code'
-      />,
-    );
-
-    await user.click(slots()[0]);
-    await user.keyboard('123');
-
-    expect(slots().map(slot => (slot as HTMLInputElement).value)).toEqual(['1', '2', '3']);
-    expect(onComplete).toHaveBeenCalledWith('123');
   });
 
   it('takes disabled and invalid from an enclosing Field', () => {
@@ -124,67 +121,63 @@ describe('Mosaic Otp', () => {
         invalid
       >
         <Otp
-          length={3}
+          maxLength={3}
           aria-label='Code'
         />
       </Field.Root>,
     );
-    const group = screen.getByRole('group', { name: 'Code' });
-    expect(group).toHaveAttribute('data-status', 'error');
-    expect(group).toHaveAttribute('data-disabled', '');
-    expect(slots()[0]).toBeDisabled();
+    expect(root()).toHaveAttribute('data-status', 'error');
+    expect(root()).toHaveAttribute('data-disabled', '');
+    expect(input()).toBeDisabled();
   });
 
-  it('associates the Field label and messages with the group', () => {
+  it('names and describes the code field from an enclosing Field', () => {
     render(
       <Field.Root>
         <Field.Label>Verification code</Field.Label>
-        <Otp length={3} />
+        <Otp maxLength={3} />
         <Field.Description>Check your email.</Field.Description>
       </Field.Root>,
     );
-    const group = screen.getByRole('group', { name: 'Verification code' });
-    expect(group).toHaveAccessibleDescription('Check your email.');
+    const field = screen.getByRole('textbox', { name: 'Verification code' });
+    expect(field).toHaveAccessibleDescription('Check your email.');
   });
 
-  it('points the Field label at the first slot so clicking it focuses the code', async () => {
+  it('points the Field label at the code field so clicking it focuses the code', async () => {
     render(
       <Field.Root>
         <Field.Label>Verification code</Field.Label>
-        <Otp length={3} />
+        <Otp maxLength={3} />
       </Field.Root>,
     );
 
     const label = screen.getByText('Verification code');
-    const first = slots()[0];
-    expect(first.id).not.toBe('');
-    expect(label).toHaveAttribute('for', first.id);
-    expect(first).toHaveAccessibleName('Verification code');
-    expect(slots()[1]).toHaveAccessibleName('Character 2 of 3');
+    expect(input().id).not.toBe('');
+    expect(label).toHaveAttribute('for', input().id);
 
     await userEvent.click(label);
-    expect(first).toHaveFocus();
+    expect(input()).toHaveFocus();
   });
 
-  it('takes required from an enclosing Field and enforces it on every slot', () => {
+  it('takes required from an enclosing Field', () => {
     render(
       <Field.Root required>
         <Field.Label>Verification code</Field.Label>
         <Otp
-          length={3}
+          maxLength={3}
           name='code'
         />
       </Field.Root>,
     );
 
-    expect(slots().every(slot => (slot as HTMLInputElement).required)).toBe(true);
+    expect(input()).toBeRequired();
   });
 
-  it('does not submit the value when an enclosing Field is disabled', () => {
+  it('does not submit the code when an enclosing Field is disabled', () => {
     render(
       <Field.Root disabled>
         <Otp
-          length={3}
+          maxLength={3}
           name='code'
           defaultValue='123'
           aria-label='Code'
@@ -192,13 +185,13 @@ describe('Mosaic Otp', () => {
       </Field.Root>,
     );
 
-    expect(document.querySelector('input[name="code"]')).toBeDisabled();
+    expect(document.querySelector('input[name="code"]')).toBeNull();
   });
 
-  it('submits the combined value under the given name', () => {
+  it('submits the code under the given name', () => {
     render(
       <Otp
-        length={3}
+        maxLength={3}
         name='code'
         defaultValue='123'
         aria-label='Code'
@@ -207,18 +200,18 @@ describe('Mosaic Otp', () => {
     expect(document.querySelector('input[name="code"]')).toHaveValue('123');
   });
 
-  it('forwards its ref to the first slot', () => {
+  it('forwards its ref to the code field', () => {
     const ref = React.createRef<HTMLInputElement>();
 
     render(
       <Otp
         ref={ref}
-        length={3}
+        maxLength={3}
         aria-label='Code'
       />,
     );
 
-    expect(ref.current).toBe(slots()[0]);
+    expect(ref.current).toBe(input());
   });
 
   it('merges xstyle atoms after the root atoms', () => {
@@ -229,15 +222,14 @@ describe('Mosaic Otp', () => {
       />,
     );
 
-    const group = screen.getByRole('group', { name: 'Verification code' });
-    expect(group).toHaveClass('cl-otp', stylex.props(atoms.spaced).className ?? '');
+    expect(root()).toHaveClass('cl-otp', stylex.props(atoms.spaced).className ?? '');
   });
 
   describe('groupSize', () => {
     it('puts a dash between groups that screen readers skip', () => {
       render(
         <Otp
-          length={8}
+          maxLength={8}
           groupSize={4}
           aria-label='Device code'
         />,
@@ -252,7 +244,7 @@ describe('Mosaic Otp', () => {
     it('ends with a shorter group when the length does not divide evenly', () => {
       render(
         <Otp
-          length={7}
+          maxLength={7}
           groupSize={3}
           aria-label='Code'
         />,
@@ -260,69 +252,42 @@ describe('Mosaic Otp', () => {
 
       expect(screen.getAllByText('-')).toHaveLength(2);
     });
-
-    it('types and pastes across the dash as one code', async () => {
-      const user = userEvent.setup();
-      const onValueChange = vi.fn();
-      render(
-        <Otp
-          length={8}
-          groupSize={4}
-          pattern='alpha'
-          onValueChange={onValueChange}
-          aria-label='Device code'
-        />,
-      );
-
-      await user.click(slots()[0]);
-      await user.keyboard('BCDFG');
-      expect(slots()[4]).toHaveValue('G');
-      expect(slots()[5]).toHaveFocus();
-
-      await user.keyboard('{Backspace}{Backspace}');
-      expect(slots()[3]).toHaveFocus();
-
-      await user.click(slots()[0]);
-      await user.paste('BCDF-GHJK');
-      expect(onValueChange).toHaveBeenLastCalledWith('BCDFGHJK');
-    });
   });
 
-  it('marks the group as rejected when it enters the error state, and not when it mounts in error', () => {
+  it('marks the root as rejected when it enters the error state, and not when it mounts in error', () => {
     const { rerender } = render(
       <Otp
-        length={3}
+        maxLength={3}
         status='error'
         aria-label='Code'
       />,
     );
-    const group = screen.getByRole('group', { name: 'Code' });
-    expect(group).not.toHaveAttribute('data-rejected');
+    expect(root()).not.toHaveAttribute('data-rejected');
 
     rerender(
       <Otp
-        length={3}
+        maxLength={3}
         status='neutral'
         aria-label='Code'
       />,
     );
     rerender(
       <Otp
-        length={3}
+        maxLength={3}
         status='error'
         aria-label='Code'
       />,
     );
-    expect(group).toHaveAttribute('data-rejected');
+    expect(root()).toHaveAttribute('data-rejected');
 
     rerender(
       <Otp
-        length={3}
+        maxLength={3}
         status='neutral'
         aria-label='Code'
       />,
     );
-    expect(group).not.toHaveAttribute('data-rejected');
+    expect(root()).not.toHaveAttribute('data-rejected');
   });
 
   it('dims only once a check outlasts the spin delay, so a quick check never flashes', () => {
@@ -333,15 +298,15 @@ describe('Mosaic Otp', () => {
         focusableWhenDisabled
       >
         <Otp
-          length={3}
+          maxLength={3}
           aria-label='Code'
         />
       </Field.Root>,
     );
-    const ring = () => document.querySelector('.cl-otp > [aria-hidden]');
+    const ring = () => document.querySelector('.cl-otp-ring');
 
-    act(() => slots()[0].focus());
-    expect(screen.getByRole('group', { name: 'Code' })).toHaveAttribute('data-pending');
+    act(() => input().focus());
+    expect(root()).toHaveAttribute('data-pending');
     expect(ring()).toHaveAttribute('data-visible');
 
     act(() => {
@@ -350,106 +315,16 @@ describe('Mosaic Otp', () => {
     expect(ring()).not.toHaveAttribute('data-visible');
     vi.useRealTimers();
   });
-});
 
-describe('Otp focus ring glide', () => {
-  function setup(defaultValue = '') {
-    render(
-      <>
-        <button type='button'>Before</button>
-        <Otp
-          length={4}
-          aria-label='Code'
-          defaultValue={defaultValue}
-        />
-      </>,
-    );
-    const ring = screen.getByRole('group', { name: 'Code' }).querySelector(':scope > .cl-otp-ring');
-    if (!(ring instanceof HTMLElement)) {
-      throw new Error('ring not rendered');
-    }
-    return { user: userEvent.setup(), ring };
-  }
-
-  it.each([
-    ['a character is typed', '1'],
-    ['Backspace is pressed', '{Backspace}'],
-    ['an arrow key is pressed', '{ArrowRight}'],
-  ])('glides when %s', async (_, keys) => {
-    const { user, ring } = setup('12');
-    await user.click(slots()[1]);
-    await user.keyboard(keys);
-    expect(ring).toHaveAttribute('data-glide');
-  });
-
-  it('glides when typing the character a clicked slot already holds', async () => {
-    const { user, ring } = setup('1234');
-    await user.click(slots()[1]);
-    let glidingWhenFocusMoved = false;
-    slots()[2].addEventListener('focus', () => {
-      glidingWhenFocusMoved = ring.hasAttribute('data-glide');
-    });
-    await user.keyboard('2');
-    expect(slots()[2]).toHaveFocus();
-    expect(glidingWhenFocusMoved).toBe(true);
-  });
-
-  it('snaps on a click after typing', async () => {
-    const { user, ring } = setup();
-    await user.click(slots()[0]);
-    await user.keyboard('12');
-    await user.click(slots()[0]);
-    expect(ring).not.toHaveAttribute('data-glide');
-  });
-
-  it('snaps on a paste after typing', async () => {
-    const { user, ring } = setup();
-    await user.click(slots()[0]);
-    await user.keyboard('1');
-    await user.paste('23');
-    expect(ring).not.toHaveAttribute('data-glide');
-  });
-
-  it('snaps when focus leaves and comes back with Tab after typing', async () => {
-    const { user, ring } = setup();
-    await user.click(slots()[0]);
-    await user.keyboard('12');
-    await user.click(screen.getByRole('button', { name: 'Before' }));
-    expect(ring).not.toHaveAttribute('data-glide');
-    await user.tab();
-    expect(slots()[2]).toHaveFocus();
-    expect(ring).not.toHaveAttribute('data-glide');
-  });
-});
-
-describe('Otp on a right-to-left page', () => {
-  it('keeps the code left to right', () => {
+  it('keeps the code left to right on a right-to-left page', () => {
     render(
       <DirectionProvider direction='rtl'>
         <Otp
-          length={4}
+          maxLength={4}
           aria-label='Code'
         />
       </DirectionProvider>,
     );
-    expect(screen.getByRole('group', { name: 'Code' })).toHaveAttribute('dir', 'ltr');
-  });
-
-  it('moves to the next slot with ArrowRight and back with ArrowLeft', async () => {
-    const user = userEvent.setup();
-    render(
-      <DirectionProvider direction='rtl'>
-        <Otp
-          length={4}
-          aria-label='Code'
-          defaultValue='12'
-        />
-      </DirectionProvider>,
-    );
-    await user.click(slots()[0]);
-    await user.keyboard('{ArrowRight}');
-    expect(slots()[1]).toHaveFocus();
-    await user.keyboard('{ArrowLeft}');
-    expect(slots()[0]).toHaveFocus();
+    expect(root()).toHaveAttribute('dir', 'ltr');
   });
 });
