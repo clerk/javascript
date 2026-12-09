@@ -227,7 +227,6 @@ const activityMachine = activity.createMachine({
       on: whileIdle,
     },
     leaving: {
-      // Only ever the first state. A StrictMode remount resumes the actor instead of entering again, so this runs once.
       entry: context => context.leave(),
       on: whileIdle,
     },
@@ -268,7 +267,6 @@ const activityMachine = activity.createMachine({
       },
     },
     activatingOnArrival: {
-      // Only ever the first state, so its entry seats what the arrival decided to activate.
       entry: activity.assign(context => context.activationOnArrival ?? {}),
       invoke: activate,
     },
@@ -298,7 +296,6 @@ type ActivityState =
 interface ActivityFacts {
   finalizeStatus: AuthFinalizeStatus;
   screen?: 'loading';
-  /** The guard leaves a return route alone while this runs on it. */
   holdsRoute?: true;
   error?: 'arrival' | 'finalize';
 }
@@ -374,7 +371,6 @@ function routeFacts({ verification, details }: SignUpReadyModel): SignUpRouteFac
 
 type ActivatedResult = Extract<SignUpCreateResult, { type: 'complete' | 'session' | 'signed_in' | 'signed_up' }>;
 
-// The screen an arrival decided on replaces the return route it came in on.
 function arrivalRoute(route: SignUpRoute, arrival: SignUpArrival): SignUpRoute | undefined {
   return isReturnRoute(route) && 'landsOn' in arrival ? arrival.landsOn : undefined;
 }
@@ -389,7 +385,6 @@ function arrivalContext(
       arrival.intent === 'activate'
         ? {
             frozenModel: model,
-            // An arrival has no screen of its own to freeze, so the loading screen stays up.
             activation: { ...activationFor(arrival.activation, model), frozenScreen: 'loading' },
           }
         : undefined,
@@ -414,7 +409,6 @@ function activationFor(result: ActivatedResult, { attempt }: SignUpReadyModel): 
   }
 }
 
-// A value shows on the route it appeared on. Leaving that route drops it for good, so coming back does not show it again.
 function useShownOn<Value>(route: SignUpRoute, value: Value | undefined): Value | undefined {
   const [shown, setShown] = useState({ route, source: value, value });
   if (shown.source !== value) {

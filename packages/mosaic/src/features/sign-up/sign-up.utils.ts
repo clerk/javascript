@@ -116,7 +116,6 @@ export function continueCanSatisfy(signUp: SignUpFieldLists, providers: readonly
   );
 }
 
-// After a redirect return, `navigateToNextStepSignUp` asks for the missing fields before it verifies an email or phone.
 export function stepAfterReturn(step: SignUpNextStep, missingFields: readonly SignUpField[]): SignUpNextStep {
   return missingFields.length > 0 && (step.type === 'verify_email' || step.type === 'verify_phone')
     ? { type: 'fields', fields: [...missingFields] }

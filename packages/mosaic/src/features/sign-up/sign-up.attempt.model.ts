@@ -186,7 +186,6 @@ export function signUpAttempt(scope: SignUpModelScope, step: SignUpNextStep): Si
         }
         return returned.type === 'enterprise_sso' ? listEnterpriseConnections() : returned;
       }),
-    // As legacy SignUpStart does. A sign-up that remounts while a return activates a session joins that return.
     reportReturnError: () =>
       returnRuns.join(clerk, async () => {
         const failure = signUp.verifications.externalAccount.error;

@@ -74,7 +74,6 @@ export interface SignUpAttemptModel {
   startEnterpriseSso: (connectionId?: string) => Promise<SignUpEnterpriseConnectionsResult | undefined>;
   listEnterpriseConnections: () => Promise<SignUpEnterpriseConnectionsResult>;
   completeReturn: () => Promise<SignUpCreateResult | undefined>;
-  /** Resets a sign-up that a redirect return left an error on, and throws that error for the start form. */
   reportReturnError: () => Promise<SignUpCreateResult | undefined>;
   emailLinkResult: () => SignUpEmailLinkResult;
   finalize: (created?: string | SignUpFutureResource) => Promise<void>;

@@ -5,15 +5,9 @@ interface ReturnRun<Result> {
 
 export interface ReturnRuns<Result> {
   join: (clerk: object, complete: () => Promise<Result>) => Promise<Result>;
-  /** Activates the session a return ended in, or joins that activation. The run ends when it settles. */
   activate: (clerk: object, activate: () => Promise<void>) => Promise<void>;
 }
 
-/**
- * One redirect return per Clerk instance, from its first request to the session it activates, as clerk-js keeps
- * handleRedirectCallback in #redirectCallbackInFlight. A flow that mounts again during it joins it. A result
- * that `endsInActivation` keeps the run open until `activate` settles.
- */
 export function createReturnRuns<Result>(endsInActivation: (result: Result) => boolean): ReturnRuns<Result> {
   const runs = new WeakMap<object, ReturnRun<Result>>();
   const end = (clerk: object, run: ReturnRun<Result>) => {
