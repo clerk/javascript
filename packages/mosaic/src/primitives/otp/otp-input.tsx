@@ -45,6 +45,7 @@ const overlayStyle: CSSProperties = {
   color: 'transparent',
   WebkitTextFillColor: 'transparent',
   caretColor: 'transparent',
+  forcedColorAdjust: 'none',
   fontSize: 16,
   fontFamily: 'monospace',
   letterSpacing: '-0.5em',

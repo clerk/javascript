@@ -1,7 +1,8 @@
 import { act, cleanup, render, screen } from '@testing-library/react';
+import type {} from '@vitest/browser-playwright';
 import { useState } from 'react';
 import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
-import { userEvent } from 'vitest/browser';
+import { cdp, userEvent } from 'vitest/browser';
 
 import { DirectionProvider } from '../../direction-provider';
 import { Otp, type OtpProps } from '../index';
@@ -112,6 +113,16 @@ describe('Otp', () => {
       expect(input()).toHaveAttribute('autocomplete', 'one-time-code');
       expect(input()).toHaveAttribute('inputmode', 'numeric');
       expect(input()).toHaveAttribute('maxlength', '6');
+    });
+
+    it('keeps the typed text and caret hidden in forced-colors mode', async () => {
+      await cdp().send('Emulation.setEmulatedMedia', { features: [{ name: 'forced-colors', value: 'active' }] });
+      onTestFinished(() => cdp().send('Emulation.setEmulatedMedia', { features: [] }));
+      render(<Harness defaultValue='12' />);
+      const style = getComputedStyle(input());
+      expect(style.color).toBe('rgba(0, 0, 0, 0)');
+      expect(style.webkitTextFillColor).toBe('rgba(0, 0, 0, 0)');
+      expect(style.caretColor).toBe('rgba(0, 0, 0, 0)');
     });
   });
 
