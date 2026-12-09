@@ -67,7 +67,7 @@ export function RevealedContent() {
   return (
     <Radio.Group
       aria-label='Authentication'
-      defaultValue='sso'
+      defaultValue='default'
     >
       <Field.Root orientation='horizontal'>
         <Radio.Item value='default' />
