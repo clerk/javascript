@@ -16,7 +16,7 @@ export interface OtpSlot {
   hasFakeCaret: boolean;
 }
 
-export type OtpCommitCause = 'type' | 'insert';
+export type OtpCommitCause = 'type' | 'insert' | 'reset';
 
 export interface OtpContextValue {
   value: string;

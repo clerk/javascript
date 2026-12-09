@@ -86,6 +86,14 @@ function autofill(text: string) {
   });
 }
 
+function nextTask(): Promise<void> {
+  return new Promise(resolve => setTimeout(resolve));
+}
+
+function nextFrame(): Promise<void> {
+  return new Promise(resolve => requestAnimationFrame(() => resolve()));
+}
+
 function caret(): [number | null, number | null] {
   return [input().selectionStart, input().selectionEnd];
 }
@@ -420,6 +428,25 @@ describe('Otp', () => {
       await expect.poll(() => input().style.width).toBe('calc(100% + 48px)');
     });
 
+    it('stops looking for a badge when focus leaves before the check starts', async () => {
+      render(<Harness />);
+      act(() => {
+        input().focus();
+        input().blur();
+      });
+      await nextFrame();
+      await nextFrame();
+      const badge = badges.LastPass?.();
+      if (!badge) {
+        throw new Error('No LastPass badge');
+      }
+      onTestFinished(() => badge.remove());
+      document.body.append(badge);
+      await nextFrame();
+      await nextFrame();
+      expect(input().style.width).toBe('100%');
+    });
+
     it('keeps the input as wide as the slots without a badge', async () => {
       render(<Harness />);
       focusCode();
@@ -642,6 +669,70 @@ describe('Otp', () => {
       await userEvent.click(screen.getByRole('button', { name: 'Reset' }));
       await expect.poll(shown).toBe('123');
       expect(input().value).toBe('123');
+    });
+
+    it('does not call onComplete when a reset brings back a full default code', async () => {
+      const onComplete = vi.fn();
+      render(
+        <form>
+          <Harness
+            defaultValue='123456'
+            onComplete={onComplete}
+          />
+          <button type='reset'>Reset</button>
+        </form>,
+      );
+      focusCode();
+      await type('{Backspace}');
+      await expect.poll(shown).toBe('12345');
+      await userEvent.click(screen.getByRole('button', { name: 'Reset' }));
+      await expect.poll(shown).toBe('123456');
+      await nextTask();
+      expect(onComplete).not.toHaveBeenCalled();
+    });
+
+    it('keeps the code when the form cancels its reset', async () => {
+      const onValueChange = vi.fn();
+      render(
+        <form onReset={event => event.preventDefault()}>
+          <Harness
+            defaultValue='123'
+            onValueChange={onValueChange}
+          />
+          <button type='reset'>Reset</button>
+        </form>,
+      );
+      focusCode();
+      await type('45');
+      await expect.poll(shown).toBe('12345');
+      onValueChange.mockClear();
+      await userEvent.click(screen.getByRole('button', { name: 'Reset' }));
+      await nextTask();
+      expect(shown()).toBe('12345');
+      expect(input().value).toBe('12345');
+      expect(onValueChange).not.toHaveBeenCalled();
+    });
+
+    it('keeps a required partial code invalid after a reset leaves it unchanged', async () => {
+      render(
+        <form>
+          <Harness
+            name='code'
+            required
+            defaultValue='12'
+          />
+          <button type='reset'>Reset</button>
+        </form>,
+      );
+      focusCode();
+      await type('3');
+      await type('{Backspace}');
+      await expect.poll(shown).toBe('12');
+      expect(input().validity.tooShort).toBe(true);
+      await userEvent.click(screen.getByRole('button', { name: 'Reset' }));
+      await nextTask();
+      expect(input().value).toBe('12');
+      expect(input().validity.valid).toBe(false);
     });
   });
 

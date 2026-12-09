@@ -152,6 +152,7 @@ function useOtpInputBehavior() {
   const afterDeleteRef = useRef(false);
   const pointerTypeRef = useRef('');
   const badgeObserverRef = useRef<MutationObserver | null>(null);
+  const badgeFrameRef = useRef(0);
 
   const editable = !disabled;
 
@@ -303,18 +304,27 @@ function useOtpInputBehavior() {
     }
   }
 
-  function formReset(el: HTMLInputElement) {
-    queueMicrotask(() => {
+  function formReset(el: HTMLInputElement, event: Event) {
+    setTimeout(() => {
+      if (event.defaultPrevented) {
+        return;
+      }
       if (controlled) {
         writingRef.current = true;
         el.value = valueRef.current;
         writingRef.current = false;
-        return;
+      } else {
+        valueRef.current = initialValue;
+        commit(initialValue, 'reset');
       }
-      valueRef.current = initialValue;
-      commit(initialValue, 'type');
+      setTooShort(el.validity.tooShort);
       requestSync();
     });
+  }
+
+  function stopWatchingBadge() {
+    cancelAnimationFrame(badgeFrameRef.current);
+    badgeObserverRef.current?.disconnect();
   }
 
   useLayoutEffect(() => {
@@ -348,7 +358,7 @@ function useOtpInputBehavior() {
     const onSelection = () => nativeHandlers.current.syncSelection(el);
     const onReset = (event: Event) => {
       if (event.target === el.form) {
-        nativeHandlers.current.formReset(el);
+        nativeHandlers.current.formReset(el, event);
       }
     };
     el.addEventListener('beforeinput', onBeforeInput);
@@ -356,6 +366,7 @@ function useOtpInputBehavior() {
     doc.addEventListener('selectionchange', onSelection);
     doc.addEventListener('reset', onReset, true);
     return () => {
+      cancelAnimationFrame(badgeFrameRef.current);
       badgeObserverRef.current?.disconnect();
       el.removeEventListener('beforeinput', onBeforeInput);
       el.removeEventListener('select', onSelection);
@@ -381,10 +392,11 @@ function useOtpInputBehavior() {
     onFocus: (event: React.FocusEvent<HTMLInputElement>) => {
       const el = event.currentTarget;
       select(el, focusSelection(el.value.length, length));
-      requestAnimationFrame(() => watchBadge(el));
+      cancelAnimationFrame(badgeFrameRef.current);
+      badgeFrameRef.current = requestAnimationFrame(() => watchBadge(el));
     },
     onBlur: () => {
-      badgeObserverRef.current?.disconnect();
+      stopWatchingBadge();
       storeSelection(null);
     },
     onKeyDown: (event: React.KeyboardEvent<HTMLInputElement>) => {

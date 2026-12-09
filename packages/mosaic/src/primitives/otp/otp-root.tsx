@@ -80,7 +80,7 @@ export const OtpRoot = React.forwardRef<HTMLDivElement, OtpProps>(function OtpRo
 
   const commit = useCallback(
     (next: string, cause: OtpCommitCause) => {
-      const completes = next.length === length && (value.length < length || cause === 'insert');
+      const completes = cause !== 'reset' && next.length === length && (value.length < length || cause === 'insert');
       if (next === value) {
         if (completes && cause === 'insert') {
           onComplete?.(next);
