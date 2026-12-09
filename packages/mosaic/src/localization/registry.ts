@@ -23,6 +23,7 @@ import { signOutButtonMessages } from '../features/sign-out-button/sign-out-butt
 import { signUpMessages } from '../features/sign-up/sign-up.messages';
 import { signUpButtonMessages } from '../features/sign-up-button/sign-up-button.messages';
 import { taskChooseOrganizationMessages } from '../features/task-choose-organization/task-choose-organization.messages';
+import { taskResetPasswordMessages } from '../features/task-reset-password/task-reset-password.messages';
 import { taskSetupMfaMessages } from '../features/task-setup-mfa/task-setup-mfa.messages';
 import { userButtonMessages } from '../features/user-button/user-button.messages';
 import { userProfileMessages } from '../features/user-profile/user-profile.messages';
@@ -99,6 +100,7 @@ export const mosaicMessages = {
   waitlist: waitlistMessages,
   signIn: signInMessages,
   taskSetupMfa: taskSetupMfaMessages,
+  taskResetPassword: taskResetPasswordMessages,
   signInButton: signInButtonMessages,
   signInWithMetamaskButton: signInWithMetamaskButtonMessages,
   signUpButton: signUpButtonMessages,

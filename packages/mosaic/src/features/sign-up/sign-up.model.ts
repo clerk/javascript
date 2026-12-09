@@ -11,7 +11,6 @@ import { createLoadZxcvbn } from '@clerk/shared/internal/clerk-js/passwords/load
 import { createValidatePasswordStrength } from '@clerk/shared/internal/clerk-js/passwords/strength';
 import { runProtectCheck } from '@clerk/shared/internal/clerk-js/protectCheckRunner';
 import { getClerkQueryParam, removeClerkQueryParam } from '@clerk/shared/internal/clerk-js/queryParams';
-import { buildTaskUrl } from '@clerk/shared/internal/clerk-js/sessionTasks';
 import type { ActiveIdentifier } from '@clerk/shared/internal/clerk-js/signUpFormFields';
 import {
   determineActiveFields,
@@ -30,7 +29,6 @@ import type {
   OAuthStrategy,
   PhoneCodeChannel,
   SessionTask,
-  SetActiveNavigate,
   SignInFutureResource,
   SignInStatus,
   SignUpEnterpriseConnectionResource,
@@ -53,6 +51,7 @@ import { useMosaicSupportEmail } from '../../hooks/use-mosaic-support-email';
 import { loadSolanaWallets } from '../../hooks/use-solana-wallets';
 import { useErrorText, useLocale, useMessages } from '../../localization';
 import { save, SaveError, UNEXPECTED_ERROR } from '../../utils/errors';
+import { navigateAfter, taskUrlFor } from '../../utils/redirect';
 import type { AuthSessionPhase } from '../auth-flow/auth-flow.types';
 import { passwordError } from '../user-profile/user-profile-password-section/user-profile-password-errors';
 import { passwordFieldFeedback } from '../user-profile/user-profile-password-section/user-profile-password-feedback';
@@ -232,7 +231,6 @@ const DETAILS_FIELDS = [...signUpFieldOrder, 'legalAccepted'] as const;
 
 const PREFILL_NAMES = ['emailAddress', 'phoneNumber', 'username', 'firstName', 'lastName'] as const;
 
-const ABSOLUTE_URL = /^https?:\/\//;
 const CLERK_PARAM_PREFIX = '__clerk_';
 const RETURN_PARAM = '__clerk_mosaic_sign_up';
 const ENTERPRISE_CONNECTION_REQUIRED = 'enterprise_connection_id_is_required_with_multiple_connections';
@@ -409,8 +407,7 @@ export function useSignUpModel({
   const signInUrl = () => clerk.buildSignInUrl(returnUrl ? { redirectUrl: returnUrl } : undefined);
   const taskInFlow = (task: SessionTask | undefined): SignUpTaskKey | undefined =>
     task?.key === 'choose-organization' && !clerk.__internal_getOption('taskUrls')?.[task.key] ? task.key : undefined;
-  const taskUrl = (task: SessionTask) =>
-    clerk.__internal_getOption('taskUrls')?.[task.key] ?? buildTaskUrl(task, { base: signInUrl() });
+  const taskUrl = (task: SessionTask) => taskUrlFor(clerk, task, signInUrl());
   const passwordSettings = environment?.userSettings.passwordSettings;
   const moduleManager = clerk.__internal_moduleManager;
   const validatePassword = useMemo(
@@ -617,24 +614,8 @@ export function useSignUpModel({
   const startLegalConsent = showForm ? legalConsent : undefined;
   const continueLegalConsent = signUp.missingFields.includes('legal_accepted') ? legalConsent : undefined;
 
-  const navigateAfter =
-    (destination: string, { keepsTaskInFlow }: { keepsTaskInFlow: boolean }): SetActiveNavigate =>
-    async ({ session: created, decorateUrl }) => {
-      const task = created.currentTask;
-      if (keepsTaskInFlow && taskInFlow(task)) {
-        return;
-      }
-      if (task) {
-        await router.navigate(taskUrl(task));
-        return;
-      }
-      const decorated = decorateUrl(destination);
-      if (decorated !== destination && ABSOLUTE_URL.test(decorated)) {
-        router.windowNavigate(decorated);
-        return;
-      }
-      await router.navigate(destination);
-    };
+  const afterActivation = (destination: string, { keepsTaskInFlow }: { keepsTaskInFlow: boolean }) =>
+    navigateAfter(router, destination, { taskUrl, keepsTask: task => keepsTaskInFlow && Boolean(taskInFlow(task)) });
 
   const completedSignIn = async (
     resource: SignInFutureResource,
@@ -797,7 +778,7 @@ export function useSignUpModel({
       },
       finalize: async created => {
         forgetTicket();
-        const navigate = navigateAfter(afterSignUpUrl, { keepsTaskInFlow: true });
+        const navigate = afterActivation(afterSignUpUrl, { keepsTaskInFlow: true });
         if (typeof created === 'string') {
           await clerk.setActive({ session: created, navigate });
           return;
@@ -808,8 +789,8 @@ export function useSignUpModel({
       finalizeSignIn: async ({ from, session }) => {
         const navigate =
           from === 'return'
-            ? navigateAfter(afterSignInUrl, { keepsTaskInFlow: true })
-            : navigateAfter(afterSignUpUrl, { keepsTaskInFlow: false });
+            ? afterActivation(afterSignInUrl, { keepsTaskInFlow: true })
+            : afterActivation(afterSignUpUrl, { keepsTaskInFlow: false });
         if (typeof session === 'string') {
           await clerk.setActive({ session, navigate });
           return;

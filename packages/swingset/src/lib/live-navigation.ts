@@ -46,11 +46,13 @@ const livePages = new Set([
   '/misc/task-choose-organization',
   '/misc/waitlist',
   '/misc/task-setup-mfa',
+  '/misc/task-reset-password',
   '/misc/sign-in-button',
   '/misc/sign-in-with-metamask-button',
   '/misc/sign-up-button',
   '/misc/sign-out-button',
   '/misc/o-auth-consent',
+  '/misc/google-one-tap',
   '/switcher/switcher',
   '/authentication/sign-up',
 ]);

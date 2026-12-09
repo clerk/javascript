@@ -228,6 +228,7 @@ export { OrganizationList } from '../features/organization-list/organization-lis
 export { OrganizationSwitcher } from '../features/organization-switcher/organization-switcher';
 export { Switcher } from '../features/switcher/switcher';
 export { TaskChooseOrganization } from '../features/task-choose-organization/task-choose-organization';
+export { TaskResetPassword } from '../features/task-reset-password/task-reset-password';
 export { TaskSetupMFA } from '../features/task-setup-mfa/task-setup-mfa';
 export { UserButton } from '../features/user-button/user-button';
 export { Waitlist } from '../features/waitlist/waitlist';
