@@ -1,6 +1,7 @@
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it } from 'vitest';
+import { userEvent as realUserEvent } from 'vitest/browser';
 
 import { Checkbox } from '../../checkbox';
 import { Input } from '../../input';
@@ -54,6 +55,56 @@ describe('Field.Details', () => {
     expect(screen.getByRole('textbox', { hidden: true })).toBeInTheDocument();
     expect(new FormData(form).has('domain')).toBe(false);
     expect(form.checkValidity()).toBe(true);
+  });
+
+  it('closes when a reset button resets its checkbox', async () => {
+    render(
+      <form aria-label='Members'>
+        <Field.Root orientation='horizontal'>
+          <Checkbox />
+          <Field.Content>
+            <Field.Label>Limit members</Field.Label>
+            <Field.Details>
+              <Input aria-label='Maximum members' />
+            </Field.Details>
+          </Field.Content>
+        </Field.Root>
+        <button type='reset'>Reset</button>
+      </form>,
+    );
+
+    await realUserEvent.click(screen.getByRole('checkbox', { name: 'Limit members' }));
+    await realUserEvent.click(screen.getByRole('button', { name: 'Reset' }));
+
+    expect(screen.getByRole('checkbox', { name: 'Limit members' })).not.toBeChecked();
+    await waitFor(() => expect(screen.queryByRole('textbox', { name: 'Maximum members' })).toBeNull());
+  });
+
+  it('stays open when a reset button reset is canceled', async () => {
+    render(
+      <form
+        aria-label='Members'
+        onReset={event => event.preventDefault()}
+      >
+        <Field.Root orientation='horizontal'>
+          <Checkbox />
+          <Field.Content>
+            <Field.Label>Limit members</Field.Label>
+            <Field.Details>
+              <Input aria-label='Maximum members' />
+            </Field.Details>
+          </Field.Content>
+        </Field.Root>
+        <button type='reset'>Reset</button>
+      </form>,
+    );
+
+    await realUserEvent.click(screen.getByRole('checkbox', { name: 'Limit members' }));
+    await realUserEvent.click(screen.getByRole('button', { name: 'Reset' }));
+    await new Promise(resolve => setTimeout(resolve, 50));
+
+    expect(screen.getByRole('checkbox', { name: 'Limit members' })).toBeChecked();
+    expect(screen.getByRole('textbox', { name: 'Maximum members' })).toBeInTheDocument();
   });
 
   it('leaves room above its first control for the focus ring at the smallest spacing', () => {

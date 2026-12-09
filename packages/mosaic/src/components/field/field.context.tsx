@@ -142,9 +142,16 @@ export function useCheckedInput({ checked, defaultChecked, onChange }: CheckedIn
     if (!input || !form) {
       return;
     }
-    const handleReset = () => queueMicrotask(() => setUncontrolled(input.checked));
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const handleReset = () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => setUncontrolled(input.checked));
+    };
     form.addEventListener('reset', handleReset);
-    return () => form.removeEventListener('reset', handleReset);
+    return () => {
+      clearTimeout(timer);
+      form.removeEventListener('reset', handleReset);
+    };
   }, [input, form]);
   const handleChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     setUncontrolled(event.target.checked);
