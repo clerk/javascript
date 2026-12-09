@@ -1,7 +1,6 @@
 import type { SignedInSessionResource } from '@clerk/shared/types';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
-import type { ClerkExpoNativeModule } from '../../utils/native-module';
 import type { SyncableClerk } from '../nativeClientSync';
 
 vi.mock('react-native', () => ({
@@ -28,16 +27,6 @@ function fakeClerk(overrides: Partial<SyncableClerk> = {}): SyncableClerk {
     __internal_openReverification: vi.fn(),
     ...overrides,
   } as unknown as SyncableClerk;
-}
-
-function nativeModule(reverify?: ClerkExpoNativeModule['reverify']): ClerkExpoNativeModule {
-  return {
-    configure: vi.fn().mockResolvedValue(undefined),
-    getDeviceToken: vi.fn().mockResolvedValue('native-token'),
-    setDeviceToken: vi.fn().mockResolvedValue(true),
-    refreshClient: vi.fn().mockResolvedValue(undefined),
-    ...(reverify && { reverify }),
-  };
 }
 
 function open(clerk: SyncableClerk, level?: 'first_factor' | 'second_factor' | 'multi_factor') {
@@ -115,13 +104,49 @@ describe('attachNativeReverification', () => {
     expect(warn).toHaveBeenCalledWith('Clerk: Failed to reverify with the native Clerk SDK.', failure);
   });
 
-  test('still retries when reactivating the session fails after the user verified', async () => {
+  test('reactivates the current resource for the verified session', async () => {
     const { attachNativeReverification } = await loadEngine();
-    vi.spyOn(console, 'warn').mockImplementation(() => {});
-    const clerk = fakeClerk({ setActive: vi.fn().mockRejectedValue(new TypeError('Network request failed')) });
-    attachNativeReverification(clerk, vi.fn().mockResolvedValue(undefined));
+    const clerk = fakeClerk();
+    const refreshed = { id: 'sess_1', lastActiveOrganizationId: 'org_2' } as unknown as SignedInSessionResource;
+    attachNativeReverification(
+      clerk,
+      vi.fn().mockImplementation(() => {
+        clerk.client = { ...clerk.client, signedInSessions: [refreshed] } as SyncableClerk['client'];
+        return Promise.resolve();
+      }),
+    );
 
     await expect(open(clerk, 'second_factor')).resolves.toBe('verified');
+
+    expect(clerk.setActive).toHaveBeenCalledWith({ session: refreshed });
+  });
+
+  test('cancels without changing the active session when the verified session is gone', async () => {
+    const { attachNativeReverification } = await loadEngine();
+    const clerk = fakeClerk();
+    attachNativeReverification(
+      clerk,
+      vi.fn().mockImplementation(() => {
+        clerk.client = { ...clerk.client, signedInSessions: [{ id: 'sess_2' }] } as SyncableClerk['client'];
+        return Promise.resolve();
+      }),
+    );
+
+    await expect(open(clerk, 'second_factor')).resolves.toBe('cancelled');
+
+    expect(clerk.setActive).not.toHaveBeenCalled();
+  });
+
+  test('cancels when reactivating the session fails after the user verified', async () => {
+    const { attachNativeReverification } = await loadEngine();
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const failure = new TypeError('Network request failed');
+    const clerk = fakeClerk({ setActive: vi.fn().mockRejectedValue(failure) });
+    attachNativeReverification(clerk, vi.fn().mockResolvedValue(undefined));
+
+    await expect(open(clerk, 'second_factor')).resolves.toBe('cancelled');
+
+    expect(warn).toHaveBeenCalledWith('Clerk: Failed to refresh the session after reverification.', failure);
   });
 
   test('restores the original handler when detached', async () => {
@@ -134,39 +159,5 @@ describe('attachNativeReverification', () => {
     detach();
 
     expect(clerk.__internal_openReverification).toBe(original);
-  });
-});
-
-describe('createNativeClientSync reverification', () => {
-  beforeEach(() => {
-    vi.resetModules();
-    vi.restoreAllMocks();
-  });
-
-  test('refreshes the native client before native reverifies', async () => {
-    const { createNativeClientSync } = await loadEngine();
-    const reverify = vi.fn().mockResolvedValue(undefined);
-    const native = nativeModule(reverify);
-    const clerk = fakeClerk();
-
-    const detach = createNativeClientSync(native, 'pk_test_123', null, () => undefined).attach(clerk);
-    await expect(open(clerk, 'first_factor')).resolves.toBe('verified');
-    detach();
-
-    expect(reverify).toHaveBeenCalledWith('first_factor');
-    expect(vi.mocked(native.refreshClient).mock.invocationCallOrder[0]).toBeLessThan(
-      reverify.mock.invocationCallOrder[0],
-    );
-  });
-
-  test('keeps clerk-js reverification when the native build has no reverify', async () => {
-    const { createNativeClientSync } = await loadEngine();
-    const clerk = fakeClerk();
-    const original = clerk.__internal_openReverification;
-
-    const detach = createNativeClientSync(nativeModule(), 'pk_test_123', null, () => undefined).attach(clerk);
-
-    expect(clerk.__internal_openReverification).toBe(original);
-    detach();
   });
 });

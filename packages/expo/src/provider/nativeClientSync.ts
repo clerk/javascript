@@ -76,13 +76,13 @@ function isReverificationCancelled(error: unknown): boolean {
 }
 
 export function attachNativeReverification(
-  clerk: Pick<SyncableClerk, 'session' | 'setActive' | '__internal_openReverification'>,
+  clerk: Pick<SyncableClerk, 'client' | 'session' | 'setActive' | '__internal_openReverification'>,
   reverify: (level: SessionVerificationLevel | null) => Promise<void>,
 ): () => void {
   const original = clerk.__internal_openReverification;
 
   const openReverification = (props?: __internal_UserVerificationModalProps) => {
-    const session = clerk.session;
+    const sessionId = clerk.session?.id;
     void (async () => {
       try {
         await reverify(props?.level ?? null);
@@ -93,10 +93,19 @@ export function attachNativeReverification(
         props?.afterVerificationCancelled?.();
         return;
       }
-      if (session) {
-        await clerk
-          .setActive({ session })
-          .catch(error => warn('Failed to refresh the session after reverification.', error));
+      if (sessionId) {
+        const session = clerk.client?.signedInSessions.find(signedIn => signedIn.id === sessionId);
+        if (!session) {
+          props?.afterVerificationCancelled?.();
+          return;
+        }
+        try {
+          await clerk.setActive({ session });
+        } catch (error) {
+          warn('Failed to refresh the session after reverification.', error);
+          props?.afterVerificationCancelled?.();
+          return;
+        }
       }
       props?.afterVerification?.();
     })();
@@ -617,7 +626,7 @@ export function createNativeClientSync(
     }
     const detachReverification = native.reverify
       ? attachNativeReverification(clerk, async level => {
-          await toNative.run().catch(error => warn('Failed to refresh the native client.', error));
+          await toNative.run();
           await native.reverify?.(level);
         })
       : noop;
