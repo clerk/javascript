@@ -18,7 +18,7 @@ import { LivePageHeader } from '../../../../live-page-header';
 const pagePath = '/live/authentication/sign-up';
 type SignUpRouting = NonNullable<SignUpProps['routing']>;
 
-const modes: SignUpRouting[] = ['virtual', 'path', 'hash'];
+const modes: SignUpRouting[] = ['virtual', 'path'];
 const routing: RoutingOptions = { adapter: nextRouterAdapter };
 
 function toMode(value: string | null): SignUpRouting {
@@ -39,8 +39,8 @@ export default function SignUpLivePage() {
       <div className='mx-auto flex w-full max-w-3xl flex-col gap-6 p-3 sm:p-8'>
         <div className='flex flex-col gap-4'>
           <LivePageHeader title='Sign up'>
-            The connected sign-up flow. Pick where it keeps the open step: in memory, in the pathname or in the hash.
-            Signing up creates a real user in the application, so sign out first.
+            The connected sign-up flow. Pick where it keeps the open step: in memory or in the pathname. Signing up
+            creates a real user in the application, so sign out first.
           </LivePageHeader>
           <div className='flex flex-col gap-2'>
             <nav

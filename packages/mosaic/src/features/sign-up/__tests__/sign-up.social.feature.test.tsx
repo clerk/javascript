@@ -331,12 +331,6 @@ describe('coming back from the provider', () => {
       props: PATH_ROUTING,
       callback: `/sign-up/sso-callback?redirect_url=${DASHBOARD}`,
     },
-    {
-      routing: 'hash',
-      page: '/app',
-      props: { routing: 'hash' },
-      callback: `/app?redirect_url=${DASHBOARD}#.sign-up=sso-callback`,
-    },
   ] as const)(
     'comes back to the page it left and completes, in $routing routing',
     async ({ page, props, callback }) => {

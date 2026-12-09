@@ -24,12 +24,12 @@ import { SignUpVerify } from './sign-up-verify/sign-up-verify';
 
 export interface SignUpProps {
   /**
-   * Where the sign-up keeps its open step: `virtual` in memory, `path` in the pathname under `path`, `hash` in the
-   * URL hash. Query routing isn't supported yet.
+   * Where the sign-up keeps its open step: `virtual` in memory, `path` in the pathname under `path`. Hash and query
+   * routing aren't supported yet.
    *
    * @default 'virtual'
    */
-  routing?: Exclude<RoutingMode, 'query'>;
+  routing?: Extract<RoutingMode, 'virtual' | 'path'>;
   /** The base the component's pages are nested under. Defaults per component. */
   path?: string;
   fallback?: ReactNode;
@@ -60,7 +60,7 @@ function RoutedSignUp({
   routing,
   path = '/sign-up',
   ...props
-}: SignUpProps & { routing: Exclude<RoutingMode, 'query'> }): ReactElement {
+}: SignUpProps & { routing: Extract<RoutingMode, 'virtual' | 'path'> }): ReactElement {
   const router = useRouterScope(signUpRoutes, { routing, path, root: 'start' });
 
   return (

@@ -430,10 +430,7 @@ describe('SignUp', () => {
   });
 
   describe('going back after the link was opened in another browser', () => {
-    it.each([
-      { routing: 'path', page: '/sign-up', props: PATH_ROUTING },
-      { routing: 'hash', page: '/app', props: { routing: 'hash' } },
-    ] as const)(
+    it.each([{ routing: 'path', page: '/sign-up', props: PATH_ROUTING }] as const)(
       'shows the form, not a link screen that sends another link, in $routing routing',
       async ({ page, props }) => {
         visitWithQuery(page);
