@@ -9,10 +9,10 @@
     "start": "PORT=$PORT NODE_ENV=production tsx src/server/main.ts"
   },
   "dependencies": {
-    "@hono/node-server": "^1.19.14",
+    "@hono/node-server": "^2.1.11",
     "dotenv": "^17.2.1",
     "express": "^5.1.0",
-    "hono": "^4.13.7",
+    "hono": "^5.0.0",
     "tsx": "^4.20.3",
     "vite-express": "^0.21.1"
   },
