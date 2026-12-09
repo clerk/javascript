@@ -45,7 +45,7 @@ interface MfaContext {
   flow: MfaFlow;
   savedSetup?: AuthenticatorSetup;
   pending?: MfaAction;
-  pendingMethods: readonly UserProfileMfaAddableMethod[];
+  frozenModel?: ReadyModel;
   dismissed: boolean;
   resendAvailableAt?: number;
   run: () => Promise<MfaFlow>;
@@ -67,7 +67,7 @@ type MfaEvent =
   | {
       type: 'RUN';
       key: MfaAction;
-      methods: readonly UserProfileMfaAddableMethod[];
+      model: ReadyModel;
       run: () => Promise<MfaFlow>;
       resolve: () => void;
       reject: (error: unknown) => void;
@@ -86,7 +86,6 @@ const mfaMachine = createMachine({
   context: {
     flow: { kind: 'closed' },
     dismissed: false,
-    pendingMethods: [],
     run: () => Promise.resolve({ kind: 'closed' }),
     resolve: () => undefined,
     reject: () => undefined,
@@ -187,7 +186,7 @@ const mfaMachine = createMachine({
           actions: assign((context, event) => ({
             flow: { ...context.flow, error: undefined },
             pending: event.key,
-            pendingMethods: event.methods,
+            frozenModel: event.model,
             dismissed: false,
             run: event.run,
             resolve: event.resolve,
@@ -418,6 +417,7 @@ function createSetupProps(
   resendSeconds: number,
 ): UserProfileMfaSetupViewProps {
   const flow = context.flow;
+  const shown = (context.pending && context.frozenModel) || model;
   const errorMessage = flow.error ? errorText(flow.error) : undefined;
   const sms = flow.kind === 'sms' ? flow : undefined;
   const authenticator = flow.kind === 'authenticator' ? flow : undefined;
@@ -437,13 +437,13 @@ function createSetupProps(
     pendingMethod: context.pending && PENDING_METHODS[context.pending],
     errorMessage,
     reverification,
-    methods: context.pending ? context.pendingMethods : model.addableMethods,
+    methods: shown.addableMethods,
     onSelect: actions.select,
     onBack: actions.back,
     onCancel: actions.close,
     sms: {
       step: sms?.step ?? 'select',
-      phoneNumbers: model.phones,
+      phoneNumbers: shown.phones,
       selectedPhoneId: sms?.selectedPhoneId ?? '',
       onSelectedPhoneIdChange: value => send({ type: 'EDIT_PHONE_ID', value }),
       onAddPhone: () => send({ type: 'ADD_PHONE' }),
@@ -491,7 +491,7 @@ export function useUserProfileMfaController(model: ReadyModel) {
       return Promise.resolve();
     }
     return new Promise<void>((resolve, reject) => {
-      send({ type: 'RUN', key, methods: model.addableMethods, run: action, resolve, reject });
+      send({ type: 'RUN', key, model, run: action, resolve, reject });
     });
   };
   const resendSeconds = useResendSeconds(context.resendAvailableAt, CODE_RESEND_SECONDS);
