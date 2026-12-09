@@ -100,7 +100,6 @@ export function allowedRoute(route: SignUpRoute, step: SignUpNextStep): boolean 
   return route === routeFor(step, route);
 }
 
-// The wait's outcome moves the tab that waits on an email link, not the step its reload brings.
 function waitsOnEmailLink(route: SignUpRoute, { hasEmailLink }: SignUpRouteFacts): boolean {
   return hasEmailLink && (route === 'verifyEmail' || route === 'continueVerifyEmail');
 }

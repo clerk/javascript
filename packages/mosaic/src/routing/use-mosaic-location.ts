@@ -194,10 +194,6 @@ export function useMosaicLocation({ routing, path = '/' }: MosaicLocationOptions
   return useLocation(path);
 }
 
-// A path owner on a page outside its base shows its root, and its first navigation leaves the page
-// for one under the base, which is what a component gets on a page its `path` does not name. The
-// page is read once, where the owner mounts, from where a write would start: a host that navigates
-// away can render the owner on the next pathname before it unmounts it.
 export function useWarnOutsideBase({ routing, path = '/' }: MosaicLocationOptions): void {
   const { readUrl, queryPrefix, hashPrefix } = useRoutingConfig();
   useEffect(() => {
