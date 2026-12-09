@@ -440,7 +440,6 @@ function OrganizationMultiSelect({
   selectAllLabel?: string;
 }) {
   const locale = useLocale();
-  const atLimit = limit !== undefined && organizationIds.length >= limit;
   const overLimit = limit !== undefined && organizationIds.length > limit;
   const summarize = (value: unknown[]) =>
     value.length === 1
@@ -457,6 +456,7 @@ function OrganizationMultiSelect({
         multiple
         items={organizations}
         value={[...organizationIds]}
+        maxSelected={limit}
         alignItemWithTrigger={false}
         onValueChange={onChange}
       >
@@ -469,7 +469,6 @@ function OrganizationMultiSelect({
         </Select.Trigger>
         <OrganizationPopup
           organizations={organizations}
-          isDisabled={value => atLimit && !organizationIds.includes(value)}
           selectAllLabel={selectAllLabel}
         />
       </Select.Root>
@@ -485,11 +484,9 @@ function OrganizationMultiSelect({
 
 function OrganizationPopup({
   organizations,
-  isDisabled,
   selectAllLabel,
 }: {
   organizations: OAuthConsentOrganization[];
-  isDisabled?: (value: string) => boolean;
   selectAllLabel?: string;
 }) {
   return (
@@ -505,7 +502,6 @@ function OrganizationPopup({
           key={organization.value}
           value={organization.value}
           label={organization.label}
-          disabled={isDisabled?.(organization.value)}
         >
           <Select.Media>
             <RowAvatar

@@ -97,8 +97,13 @@ const roles = [
 ### Options
 
 Every row reserves space for the check, so the labels stay put when the selection moves. A
-`disabled` item can still be reached with the keyboard but cannot be selected. The description is
-read to assistive technology as the item's description, not as part of its name.
+`disabled` item can still be reached with the arrow keys but cannot be selected, and typing skips it.
+The description is read to assistive technology as the item's description, not as part of its name.
+
+<Story
+  name='Disabled'
+  storyModule={SelectStories}
+/>
 
 To compose the rows yourself, give `Select.Popup` children: one `Select.Item` per item, taking the
 same `value`, `label`, `description`, and `disabled`.
@@ -261,6 +266,33 @@ anywhere in the open list while the row is rendered and enabled. Write the optio
 
 <Story
   name='SelectAll'
+  storyModule={SelectStories}
+/>
+
+### Limit
+
+Pass `maxSelected` to cap the selection. Once it is reached, the unselected options are disabled until a
+value is removed. A value above the limit is kept, not trimmed. `Select.SelectAll` is disabled while
+selecting every option would pass the limit, but still clears them once all are selected. Say the limit
+in a `Field.Description`.
+
+```tsx
+<Field.Root>
+  <Field.Label>Languages</Field.Label>
+  <Select.Root
+    items={languages}
+    multiple
+    maxSelected={3}
+  >
+    <Select.Trigger />
+    <Select.Popup />
+  </Select.Root>
+  <Field.Description>Pick up to 3.</Field.Description>
+</Field.Root>
+```
+
+<Story
+  name='MaxSelected'
   storyModule={SelectStories}
 />
 
