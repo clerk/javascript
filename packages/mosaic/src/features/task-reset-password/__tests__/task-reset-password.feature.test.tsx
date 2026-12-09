@@ -273,7 +273,7 @@ describe('TaskResetPassword', () => {
     });
   });
 
-  describe('when the reset fails', () => {
+  describe.each(Array.from({ length: 15 }, (_, i) => i))('when the reset fails (probe %i)', () => {
     it('shows an error Clerk returns for the whole request above the form and keeps the draft', async () => {
       const { navigate } = await renderTask();
       const user = await fillPasswords();
