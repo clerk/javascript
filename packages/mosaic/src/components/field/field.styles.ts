@@ -34,8 +34,6 @@ export const styles = stylex.create({
   details: {
     marginBlockStart: `calc(${space['1']} * -1)`,
   },
-  // The mask fades the clip line over the empty gap, so no hard edge crosses the text; the inline
-  // padding keeps a focus ring inside the masked box.
   detailsClip: {
     marginInline: `calc(${ringRoom} * -1)`,
     paddingInline: ringRoom,

@@ -96,6 +96,31 @@ describe('Field.Details', () => {
     expect(screen.getByRole('textbox', { name: 'Maximum members' })).toBeInTheDocument();
   });
 
+  it('opens without animating for a control that starts checked', () => {
+    const { container } = render(<LimitMembers defaultChecked />);
+    expect(container.querySelector('.cl-field-details')).not.toHaveAttribute('data-starting-style');
+  });
+
+  it('opens without animating when open is set from the start', () => {
+    const { container } = render(
+      <Field.Root orientation='horizontal'>
+        <Checkbox />
+        <Field.Content>
+          <Field.Label>Limit members</Field.Label>
+          <Field.Details open>
+            <Input aria-label='Maximum members' />
+          </Field.Details>
+        </Field.Content>
+      </Field.Root>,
+    );
+    expect(container.querySelector('.cl-field-details')).not.toHaveAttribute('data-starting-style');
+  });
+
+  it('opens without animating for a radio its group starts on', () => {
+    const { container } = render(<Authentication defaultValue='sso' />);
+    expect(container.querySelector('.cl-field-details')).not.toHaveAttribute('data-starting-style');
+  });
+
   it('shows while a switch is on', async () => {
     const user = userEvent.setup();
     render(

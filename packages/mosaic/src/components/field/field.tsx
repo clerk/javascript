@@ -199,54 +199,67 @@ export interface FieldDetailsProps extends MosaicElementProps<'div'> {
 }
 
 const Details = React.forwardRef<HTMLDivElement, FieldDetailsProps>(function MosaicFieldDetails(
-  { open: openProp, xstyle, children, ...rest },
+  { open: openProp, ...rest },
   ref,
 ) {
-  const context = useOptionalFieldContext();
-  const open = openProp ?? context?.checked ?? false;
-  const element = React.useRef<HTMLDivElement | null>(null);
-  const controlId = context?.controlId;
-  useSafeLayoutEffect(() => {
-    const active = document.activeElement;
-    if (!open && active && active !== document.body && element.current?.contains(active) && controlId) {
-      document.getElementById(controlId)?.focus();
-    }
-  }, [open, controlId]);
-  const { mounted, transitionProps } = useTransition({ open, ref: element });
-  return useRender({
-    defaultTagName: 'div',
-    ref: [ref, element],
-    props: {
-      ...mergeStyleProps(
-        themeProps('field-details'),
-        stylex.props(reset.base, reveal.root, styles.details, xstyle),
-        {
-          ...transitionProps,
-          role: open ? 'group' : undefined,
-          'aria-labelledby': open ? mergeIds(...(context?.labelIds ?? [])) : undefined,
-        },
-        rest,
-      ),
-      children: (
-        <div
-          {...inertProps(!open)}
-          {...stylex.props(reset.base, reveal.clip, styles.detailsClip)}
-        >
-          {mounted ? (
-            <div
-              {...transitionProps}
-              {...stylex.props(reset.base, styles.detailsBody)}
-            >
-              <Freeze frozen={!open}>
-                <FieldReset>{children}</FieldReset>
-              </Freeze>
-            </div>
-          ) : null}
-        </div>
-      ),
-    },
-  });
+  const checked = useOptionalFieldContext()?.checked;
+  return (
+    <DetailsPanel
+      key={openProp === undefined && checked === undefined ? 'unreported' : 'reported'}
+      ref={ref}
+      open={openProp ?? checked ?? false}
+      {...rest}
+    />
+  );
 });
+
+const DetailsPanel = React.forwardRef<HTMLDivElement, FieldDetailsProps & { open: boolean }>(
+  function MosaicFieldDetailsPanel({ open, xstyle, children, ...rest }, ref) {
+    const context = useOptionalFieldContext();
+    const element = React.useRef<HTMLDivElement | null>(null);
+    const controlId = context?.controlId;
+    useSafeLayoutEffect(() => {
+      const active = document.activeElement;
+      if (!open && active && active !== document.body && element.current?.contains(active) && controlId) {
+        document.getElementById(controlId)?.focus();
+      }
+    }, [open, controlId]);
+    const { mounted, transitionProps } = useTransition({ open, ref: element });
+    return useRender({
+      defaultTagName: 'div',
+      ref: [ref, element],
+      props: {
+        ...mergeStyleProps(
+          themeProps('field-details'),
+          stylex.props(reset.base, reveal.root, styles.details, xstyle),
+          {
+            ...transitionProps,
+            role: open ? 'group' : undefined,
+            'aria-labelledby': open ? mergeIds(...(context?.labelIds ?? [])) : undefined,
+          },
+          rest,
+        ),
+        children: (
+          <div
+            {...inertProps(!open)}
+            {...stylex.props(reset.base, reveal.clip, styles.detailsClip)}
+          >
+            {mounted ? (
+              <div
+                {...transitionProps}
+                {...stylex.props(reset.base, styles.detailsBody)}
+              >
+                <Freeze frozen={!open}>
+                  <FieldReset>{children}</FieldReset>
+                </Freeze>
+              </div>
+            ) : null}
+          </div>
+        ),
+      },
+    });
+  },
+);
 
 /** Props for supporting field text. */
 export type FieldDescriptionProps = MosaicComponentProps<'p'>;
