@@ -436,12 +436,12 @@ describe('going back to the start form after opening an invitation', () => {
     await screen.findByRole('heading', { name: 'Fill in missing fields' });
     await user.click(screen.getByRole('button', { name: 'Open the start route' }));
     await screen.findByRole('heading', { name: 'Create your account' });
+    expect(screen.queryByRole('textbox', { name: 'First name' })).toBeNull();
 
     await user.type(passwordField(), PASSWORD);
     await user.click(continueButton());
 
     await waitFor(() => expect(navigate).toHaveBeenCalled());
-    expect(screen.queryByRole('textbox', { name: 'First name' })).toBeNull();
     expect(fapi.signUp.updates[0].get('first_name')).toBe('Alice');
   });
 

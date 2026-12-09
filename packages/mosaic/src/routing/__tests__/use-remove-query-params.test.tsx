@@ -49,11 +49,13 @@ describe('useRemoveQueryParams', () => {
   it('goes through the host router’s replace, from the router’s own location when that is not the address bar', () => {
     window.history.replaceState(null, '', '/page?__clerk_ticket=tkt_bar');
     const replace = vi.fn();
+    const push = vi.fn();
     const readUrl = () => ({ pathname: '/sign-up', search: '?__clerk_ticket=tkt_memory&plan=pro', hash: '' });
 
-    removeWith(['__clerk_ticket'], { replace, push: replace, readUrl });
+    removeWith(['__clerk_ticket'], { replace, push, readUrl });
 
     expect(replace.mock.calls).toEqual([['/sign-up?plan=pro']]);
+    expect(push).not.toHaveBeenCalled();
     expect(addressBar()).toBe('/page?__clerk_ticket=tkt_bar');
   });
 
