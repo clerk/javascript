@@ -206,10 +206,10 @@ describe('prefilling the form from the URL', () => {
     await screen.findByRole('heading', { name: 'Create your account' });
 
     act(() => window.history.replaceState(null, '', '/sign-up'));
+    expect(screen.queryByRole('textbox', { name: 'First name' })).toBeNull();
     await submitStart(user);
     await codeSent();
 
-    expect(screen.queryByRole('textbox', { name: 'First name' })).toBeNull();
     expect(fapi.signUp.creations[0].get('first_name')).toBe('Alice');
   });
 });
