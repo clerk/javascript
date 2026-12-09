@@ -2,9 +2,7 @@ import { useEffect, useId, useState } from 'react';
 
 import { fill } from '../../localization';
 import type { OAuthConsentMessages, OAuthConsentReadyModel, OAuthConsentViewProps } from './oauth-consent.types';
-import { OFFLINE_ACCESS_SCOPE, USER_ORG_READ_SCOPE } from './oauth-consent.utils';
-
-const PRIVATE_METADATA_SCOPE = 'private_metadata';
+import { OFFLINE_ACCESS_SCOPE, PRIVATE_METADATA_SCOPE, USER_ORG_READ_SCOPE } from './oauth-consent.utils';
 
 export function useOAuthConsentController(
   { status: _status, scopes, organizations, defaultOrganizationId, maxOrganizations, ...model }: OAuthConsentReadyModel,
