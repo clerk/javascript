@@ -24,12 +24,33 @@ describe('UserProfileApiKeysPanel', () => {
     expect(await screen.findByText('Web app')).toBeVisible();
   });
 
-  it('renders the fallback when user API keys are disabled', async () => {
-    serve(false);
-    await renderWithClerk(<UserProfileApiKeysPanel fallback={<p>Unavailable</p>} />);
+  it('renders the fallback while Clerk loads', async () => {
+    serve(true);
+    const loading = renderWithClerk(<UserProfileApiKeysPanel fallback={<p>Loading keys</p>} />);
+    try {
+      expect(screen.getByText('Loading keys')).toBeInTheDocument();
+    } finally {
+      await loading;
+    }
+    expect(await screen.findByText('Web app')).toBeVisible();
+  });
 
-    expect(await screen.findByText('Unavailable')).toBeVisible();
-    expect(screen.queryByRole('table', { name: 'API Keys' })).toBeNull();
+  it('renders nothing, not the fallback, when user API keys are disabled', async () => {
+    serve(false);
+    await renderWithClerk(<UserProfileApiKeysPanel fallback={<p>Loading keys</p>} />);
+
+    expect(screen.queryByText('Loading keys')).toBeNull();
+    expect(screen.queryByText('API Keys')).toBeNull();
+  });
+
+  it('renders nothing, not the fallback, when nobody is signed in', async () => {
+    serveFapi({
+      environment: fapiEnvironment({ api_keys_settings: { user_api_keys_enabled: true } }),
+      client: fapiClient(),
+    });
+    await renderWithClerk(<UserProfileApiKeysPanel fallback={<p>Loading keys</p>} />);
+
+    expect(screen.queryByText('Loading keys')).toBeNull();
     expect(screen.queryByText('API Keys')).toBeNull();
   });
 });

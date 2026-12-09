@@ -53,9 +53,9 @@ async function renderPanel(seed: FakeFapiSeed = signedIn()) {
 
 describe('OrganizationProfileGeneralPanel', () => {
   describe('availability', () => {
-    it('keeps the title and hides every section without an active organization', async () => {
+    it('renders nothing without an active organization', async () => {
       await renderPanel(signedIn({ activeOrganizationId: null }));
-      expect(await screen.findByRole('heading', { name: 'General', level: 2 })).toBeVisible();
+      expect(screen.queryByRole('heading', { name: 'General', level: 2 })).toBeNull();
       expect(screen.queryAllByRole('heading', { level: 3 })).toHaveLength(0);
     });
 
