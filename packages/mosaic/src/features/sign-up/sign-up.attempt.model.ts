@@ -59,23 +59,6 @@ function transferRoute(signIn: Pick<SignInFutureResource, 'status' | 'protectChe
   return signIn.protectCheck ? '/protect-check' : (TRANSFER_ROUTES[signIn.status] ?? '');
 }
 
-// One return per Clerk instance: a sign-up that remounts while a return is completing joins it instead of
-// sending the transfer again, as clerk-js guards handleRedirectCallback with #redirectCallbackInFlight.
-const returnsInFlight = new WeakMap<object, Promise<SignUpCreateResult | undefined>>();
-
-function completeReturnOnce(
-  clerk: object,
-  complete: () => Promise<SignUpCreateResult | undefined>,
-): Promise<SignUpCreateResult | undefined> {
-  const running = returnsInFlight.get(clerk);
-  if (running) {
-    return running;
-  }
-  const started = complete().finally(() => returnsInFlight.delete(clerk));
-  returnsInFlight.set(clerk, started);
-  return started;
-}
-
 export async function completedSignIn(
   { router, urls }: Pick<SignUpModelScope, 'router' | 'urls'>,
   resource: SignInFutureResource,
@@ -177,29 +160,28 @@ export function signUpAttempt(scope: SignUpModelScope, step: SignUpNextStep): Si
       return undefined;
     },
     listEnterpriseConnections,
-    completeReturn: () =>
-      completeReturnOnce(clerk, async () => {
-        const returned = nextAfterReturn(signUp);
-        if (returned.type === 'protect') {
-          return returned;
-        }
-        if (signUp.isTransferable) {
-          await run(() => signIn.create({ transfer: true }));
-          return completedSignIn(scope, signIn, 'return');
-        }
-        const existingSession = signUp.existingSession?.sessionId;
-        if (existingSession) {
-          return { type: 'signed_in', from: 'return', session: existingSession };
-        }
-        const failure = signUp.verifications.externalAccount.error;
-        if (failure) {
-          return reportReturnError(failure);
-        }
-        if (returned.type === 'start' && session?.currentTask && !urls.taskInFlow(session.currentTask)) {
-          return { type: 'signed_in', from: 'return', session: session.id };
-        }
-        return returned.type === 'enterprise_sso' ? listEnterpriseConnections() : returned;
-      }),
+    completeReturn: async () => {
+      const returned = nextAfterReturn(signUp);
+      if (returned.type === 'protect') {
+        return returned;
+      }
+      if (signUp.isTransferable) {
+        await run(() => signIn.create({ transfer: true }));
+        return completedSignIn(scope, signIn, 'return');
+      }
+      const existingSession = signUp.existingSession?.sessionId;
+      if (existingSession) {
+        return { type: 'signed_in', from: 'return', session: existingSession };
+      }
+      const failure = signUp.verifications.externalAccount.error;
+      if (failure) {
+        return reportReturnError(failure);
+      }
+      if (returned.type === 'start' && session?.currentTask && !urls.taskInFlow(session.currentTask)) {
+        return { type: 'signed_in', from: 'return', session: session.id };
+      }
+      return returned.type === 'enterprise_sso' ? listEnterpriseConnections() : returned;
+    },
     reportReturnError: async () => {
       const failure = signUp.verifications.externalAccount.error;
       return failure ? reportReturnError(failure) : undefined;

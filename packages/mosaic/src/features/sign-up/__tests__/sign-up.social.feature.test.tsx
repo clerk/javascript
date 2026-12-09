@@ -731,28 +731,6 @@ describe('coming back with an account that already has a user', () => {
     },
   );
 
-  it('signs in once when sign-up remounts while the transfer is still running', async () => {
-    const { fapi, first } = await startWithGoogle({
-      signUp: { oauth: { oauth_google: { existingUser: { emailAddress: EMAIL } } } },
-    });
-    const transfer = holdRequests('post', '/v1/client/sign_ins');
-    const { navigate, rerender } = await returnFromGoogle(fapi, first, { signInFallbackRedirectUrl: '/home' });
-    await waitFor(() => expect(transfer.requests).toHaveLength(1));
-
-    rerender(
-      <SignUp
-        key='remounted'
-        {...PATH_ROUTING}
-      />,
-    );
-    await tick();
-    await tick();
-    transfer.release();
-
-    await waitFor(() => expect(navigate).toHaveBeenCalledWith(expect.stringContaining('/home')));
-    expect(transfer.requests).toHaveLength(1);
-    expect(fapi.client.sessions).toHaveLength(1);
-  });
   it('signs in instead when sign-up opens again off the sso-callback route before the transfer ran', async () => {
     const { fapi, first } = await startWithGoogle({
       signUp: { oauth: { oauth_google: { existingUser: { emailAddress: EMAIL } } } },
