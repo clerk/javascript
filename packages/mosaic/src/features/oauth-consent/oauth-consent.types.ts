@@ -81,6 +81,19 @@ export type OAuthConsentOrganizationSelection =
       limit?: never;
     });
 
+export interface OAuthConsentUnverifiedClientViewProps {
+  messages: OAuthConsentMessages;
+  oauthApplicationName: string;
+  oauthApplicationLogoUrl?: string;
+  knownClient?: KnownOAuthClient;
+  applicationName: string;
+  applicationLogomarkUrl?: string;
+  applicationLogoUrl?: string;
+  pendingAction?: 'allow' | 'deny';
+  onConfirm: () => void;
+  onDeny: () => void;
+}
+
 export interface OAuthConsentViewProps {
   messages: OAuthConsentMessages;
   oauthApplicationName: string;
