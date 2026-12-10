@@ -8,7 +8,7 @@ npx clerk@latest env pull --instance prod`;
 const dashboardFallback = `Or copy keys from https://dashboard.clerk.com/~/api-keys into your .env file.`;
 
 export const keySetupGuidance = `Clerk's MCP server can create a Clerk app and return its keys.
-Add Clerk's MCP server and Skills to your coding agent:
+Add the Clerk plugin to your coding agent. It includes Clerk's MCP server and Clerk Skills.
 - Claude Code: claude mcp add --transport http clerk https://mcp.clerk.com/mcp, then claude mcp login clerk
 - Codex: codex plugin marketplace add clerk/skills, then codex plugin add clerk@clerk, then codex mcp login clerk
 - Other agents: npx -y plugins add clerk/skills --yes
