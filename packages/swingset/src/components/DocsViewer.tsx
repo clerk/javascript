@@ -78,7 +78,6 @@ const docModules: Record<string, Record<string, React.ComponentType>> = {
   },
   authentication: {
     'sign-in': dynamic(() => import('../stories/sign-in.mdx')),
-    'sign-in-steps': dynamic(() => import('../stories/sign-in-steps.mdx')),
     'sign-up': dynamic(() => import('../stories/sign-up.mdx')),
   },
   blocks: {
