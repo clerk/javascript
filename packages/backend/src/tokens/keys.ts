@@ -75,13 +75,8 @@ type LoadVerificationKeyOptions = LoadClerkJWKFromRemoteOptions & {
 
 export async function loadVerificationKey(params: LoadVerificationKeyOptions): Promise<JsonWebKey | string[]> {
   const { pem, ...remoteOptions } = params;
-  return pem
-    ? [pem]
-        .flat()
-        .filter(Boolean)
-        .flatMap(p => p.split(','))
-        .map(spkiBodyFromPem)
-    : loadClerkJWKFromRemote(remoteOptions);
+  const pems = [pem ?? []].flat().join(',').split(',').filter(Boolean);
+  return pems.length ? pems.map(spkiBodyFromPem) : loadClerkJWKFromRemote(remoteOptions);
 }
 
 /**

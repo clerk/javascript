@@ -281,6 +281,23 @@ describe('tokens.verify(token, options)', () => {
       expect(jwksRequests).toBe(0);
     });
 
+    it.each([
+      ['an empty array', []],
+      ['an array of unset values', [undefined as unknown as string, undefined as unknown as string]],
+      ['an array of empty strings', ['', '']],
+    ])('verifies with the JWKS like an unset jwtKey when jwtKey is %s', async (_label, jwtKey) => {
+      const { data, errors } = await verifyToken(mockJwt, {
+        apiUrl: 'https://api.clerk.test',
+        jwtKey,
+        secretKey: 'a-valid-key',
+        skipJwksCache: true,
+      });
+
+      expect(errors).toBeUndefined();
+      expect(data).toEqual(mockJwtPayload);
+      expect(jwksRequests).toBe(1);
+    });
+
     it('verifies an M2M JWT with the second key of a comma-separated jwtKey without fetching JWKS', async () => {
       const result = await verifyMachineAuthToken(await createSignedM2MJwt(), {
         apiUrl: 'https://api.clerk.test',
