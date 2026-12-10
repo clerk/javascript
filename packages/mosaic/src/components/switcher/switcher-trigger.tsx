@@ -17,7 +17,7 @@ import { styles } from './switcher-trigger.styles';
 
 function triggerStyles(showLabel: boolean, shape: 'circle' | 'square') {
   return [
-    focusOutline.visible,
+    showLabel ? focusOutline.visible : styles.triggerRinglessAvatar,
     styles.trigger,
     showLabel ? styles.triggerLabelled : styles.triggerAvatarOnly,
     !showLabel && shape === 'circle' ? styles.triggerRound : null,
@@ -28,29 +28,48 @@ function SwitcherTriggerContent({
   avatar,
   showLabel,
   name,
+  description,
   badge,
   badgeId,
 }: {
   avatar: ReactNode;
   showLabel: boolean;
   name?: string;
+  description?: string;
   badge?: string;
   badgeId?: string;
 }): ReactElement {
   const slot = useSlot();
+  const label = (
+    <span
+      {...mergeStyleProps(
+        themeProps(slot('trigger-label')),
+        stylex.props(styles.triggerLabel, truncationStyles.singleLine),
+      )}
+    >
+      {name}
+    </span>
+  );
   return (
     <>
       {avatar}
       {showLabel ? (
         <>
-          <span
-            {...mergeStyleProps(
-              themeProps(slot('trigger-label')),
-              stylex.props(styles.triggerName, truncationStyles.singleLine),
-            )}
-          >
-            {name}
-          </span>
+          {description ? (
+            <span {...mergeStyleProps(themeProps(slot('trigger-content')), stylex.props(styles.triggerContent))}>
+              {label}
+              <span
+                {...mergeStyleProps(
+                  themeProps(slot('trigger-description')),
+                  stylex.props(styles.triggerDescription, truncationStyles.singleLine),
+                )}
+              >
+                {description}
+              </span>
+            </span>
+          ) : (
+            label
+          )}
           {typeof badge === 'string' ? (
             <Badge
               color='neutral'
@@ -74,6 +93,8 @@ export interface SwitcherTriggerProps extends Omit<MosaicElementProps<'button'>,
   avatar: ReactNode;
   /** The lead's name. Leave it out for the avatar-only trigger. */
   name?: string;
+  /** A second line under the name, such as the organization the account is on. Needs `name`. */
+  description?: string;
   /** A plan or status label beside the name. */
   badge?: string;
   /** Set as `data-badge-id` on the badge. */
@@ -93,7 +114,7 @@ export type SwitcherTriggerVariant = 'full' | 'condensed';
 
 /** Opens the popup. */
 export const SwitcherTrigger = React.forwardRef<HTMLButtonElement, SwitcherTriggerProps>(function SwitcherTrigger(
-  { avatar, name, badge, badgeId, shape = 'square', variant = 'condensed', xstyle, ...rest },
+  { avatar, name, description, badge, badgeId, shape = 'square', variant = 'condensed', xstyle, ...rest },
   ref,
 ) {
   const slot = useSlot();
@@ -104,6 +125,7 @@ export const SwitcherTrigger = React.forwardRef<HTMLButtonElement, SwitcherTrigg
       avatar={avatar}
       showLabel={showLabel}
       name={name}
+      description={description}
       badge={badge}
       badgeId={badgeId}
     />

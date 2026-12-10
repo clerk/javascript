@@ -48,16 +48,35 @@ export const styles = stylex.create({
     transitionProperty: 'opacity',
   },
 
+  triggerRinglessAvatar: {
+    outlineStyle: 'none',
+  },
+
   triggerRound: {
     borderRadius: radiusVars['--cl-radius-full'],
   },
 
   // Capped, because the trigger sits in a host app's chrome and a long organization name would push it apart.
-  triggerName: {
+  triggerLabel: {
     color: colorVars['--cl-color-foreground'],
     fontSize: typeScaleVars['--cl-text-sm-size'],
     fontWeight: fontWeightVars['--cl-font-medium'],
     lineHeight: typeScaleVars['--cl-text-sm-leading'],
+    maxWidth: '12rem',
+  },
+
+  triggerContent: {
+    display: 'flex',
+    flexDirection: 'column',
+    textAlign: 'start',
+    minWidth: 0,
+  },
+
+  triggerDescription: {
+    color: colorVars['--cl-color-foreground-secondary'],
+    fontSize: typeScaleVars['--cl-text-xs-size'],
+    fontWeight: fontWeightVars['--cl-font-normal'],
+    lineHeight: typeScaleVars['--cl-text-xs-leading'],
     maxWidth: '12rem',
   },
 
