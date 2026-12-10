@@ -152,7 +152,7 @@ function assertValidTokenExchangeResource(resource: string) {
     throw tokenExchangeRequestError('`resource` must not contain a fragment.');
   }
   const url = rfc3986AbsoluteUriPattern.test(resource) ? parseAbsoluteUrl(resource) : undefined;
-  if (!url) {
+  if (!url || !rawResourceHost(resource)) {
     throw tokenExchangeRequestError('`resource` must be an absolute URI.');
   }
   if (!isAllowedResourceUrl(url, resource)) {

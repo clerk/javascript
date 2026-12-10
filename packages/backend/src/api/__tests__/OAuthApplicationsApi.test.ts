@@ -539,6 +539,7 @@ describe('OAuthApplications', () => {
       ['has a trailing newline', 'https://a.example/\n'],
       ['has a leading control character', '\u0000https://a.example'],
       ['has no authority', 'https:a.example'],
+      ['has an empty host', 'https:///a.example/api'],
       ['hides a host behind a backslash', 'http://localhost\\@evil.example/'],
       ['uses plain http for a decimal loopback address', 'http://2130706433/'],
       ['uses plain http for a shorthand hex loopback address', 'http://0x7f.1/'],
