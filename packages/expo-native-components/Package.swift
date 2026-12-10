@@ -11,7 +11,7 @@ let package = Package(
   ],
   dependencies: [
     .package(path: "../../ExpoModulesCoreHeaders"),
-    .package(url: "https://github.com/clerk/clerk-ios.git", exact: "1.8.0"),
+    .package(url: "https://github.com/clerk/clerk-ios.git", exact: "1.8.1"),
   ],
   targets: [
     .target(
