@@ -20,7 +20,13 @@ export type { BadgeProps } from '../components/badge';
 export { Banner } from '../components/banner';
 export { Branding } from '../components/branding';
 export type { BrandingProps } from '../components/branding';
-export type { BannerDescriptionProps, BannerLabelProps, BannerRootProps } from '../components/banner';
+export type {
+  BannerActionsProps,
+  BannerContentProps,
+  BannerDescriptionProps,
+  BannerLabelProps,
+  BannerRootProps,
+} from '../components/banner';
 export { Button, SubmitButton } from '../components/button';
 export type { ButtonProps, SpinDelayOptions, SubmitButtonProps } from '../components/button';
 export { Captcha } from '../components/captcha';
