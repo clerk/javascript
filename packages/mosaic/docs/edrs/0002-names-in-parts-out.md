@@ -31,8 +31,8 @@ The location owns encoding: split the raw segment, decode once per part, encode 
 
 - Encoding cannot change which route matches, and a param is either fully decoded once or absent.
 - A pattern's shape can change for legacy compatibility without touching callers.
-- A framework adapter that only offers a decoded path collapses the encoded-slash distinction; that ambiguity is the host's, and Clerk never generates a value with a slash.
-- Every location must carry a round-trip test for slashes, percent signs and non-ASCII.
+- A part cannot hold a slash. A value read through `URLSearchParams` is decoded before it is split, so an encoded slash and a separator are the same, and a framework adapter that only offers a decoded path collapses them too. `go` with a param that holds a slash warns and does nothing ([MEDR-0012](./0012-one-default-slot-per-page.md)).
+- Every location must carry a round-trip test for percent signs, plus signs and non-ASCII, and refuse a part with a slash.
 
 ## References
 
@@ -42,3 +42,4 @@ The location owns encoding: split the raw segment, decode once per part, encode 
 ## Changelog
 
 - **2026-11-06**: Accepted.
+- **2026-12-10**: Amended: a part cannot hold a slash, since query and hash values are read through `URLSearchParams` and split after decoding.
