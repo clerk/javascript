@@ -217,11 +217,15 @@ const DetailsPanel = React.forwardRef<HTMLDivElement, FieldDetailsProps & { open
   function MosaicFieldDetailsPanel({ open, xstyle, children, ...rest }, ref) {
     const context = useOptionalFieldContext();
     const element = React.useRef<HTMLDivElement | null>(null);
+    const content = React.useRef<HTMLFieldSetElement | null>(null);
     const controlId = context?.controlId;
     useSafeLayoutEffect(() => {
       const active = document.activeElement;
       if (!open && active && active !== document.body && element.current?.contains(active) && controlId) {
         document.getElementById(controlId)?.focus();
+      }
+      if (content.current) {
+        content.current.disabled = !open;
       }
     }, [open, controlId]);
     const { mounted, transitionProps } = useTransition({ open, ref: element });
@@ -249,8 +253,8 @@ const DetailsPanel = React.forwardRef<HTMLDivElement, FieldDetailsProps & { open
           >
             {mounted ? (
               <fieldset
+                ref={content}
                 role='none'
-                disabled={!open}
                 {...mergeStyleProps(
                   themeProps('field-details-content'),
                   stylex.props(reset.base, styles.detailsContent),

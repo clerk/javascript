@@ -139,6 +139,14 @@ export function useCheckedInput({ checked, defaultChecked, onChange }: CheckedIn
   const [input, setInput] = React.useState<HTMLInputElement | null>(null);
   const form = input?.form;
   React.useEffect(() => {
+    if (!input) {
+      return;
+    }
+    const handleNativeChange = () => setUncontrolled(input.checked);
+    input.addEventListener('change', handleNativeChange);
+    return () => input.removeEventListener('change', handleNativeChange);
+  }, [input]);
+  React.useEffect(() => {
     if (!input || !form) {
       return;
     }

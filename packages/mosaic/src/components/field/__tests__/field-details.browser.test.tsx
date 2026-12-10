@@ -107,6 +107,57 @@ describe('Field.Details', () => {
     expect(screen.getByRole('textbox', { name: 'Maximum members' })).toBeInTheDocument();
   });
 
+  it('moves focus to its control when it closes around the focus', async () => {
+    function Members({ checked }: { checked: boolean }) {
+      return (
+        <Field.Root orientation='horizontal'>
+          <Checkbox
+            checked={checked}
+            onChange={() => {}}
+          />
+          <Field.Content>
+            <Field.Label>Limit members</Field.Label>
+            <Field.Details>
+              <Input aria-label='Maximum members' />
+            </Field.Details>
+          </Field.Content>
+        </Field.Root>
+      );
+    }
+    const { rerender } = render(<Members checked />);
+    screen.getByRole('textbox', { name: 'Maximum members' }).focus();
+
+    rerender(<Members checked={false} />);
+
+    expect(document.activeElement).toBe(screen.getByRole('checkbox', { name: 'Limit members' }));
+  });
+
+  it('follows clicks after a reset button resets its checkbox', async () => {
+    render(
+      <form aria-label='Members'>
+        <Field.Root orientation='horizontal'>
+          <Checkbox defaultChecked />
+          <Field.Content>
+            <Field.Label>Limit members</Field.Label>
+            <Field.Details>
+              <Input aria-label='Maximum members' />
+            </Field.Details>
+          </Field.Content>
+        </Field.Root>
+        <button type='reset'>Reset</button>
+      </form>,
+    );
+    const checkbox = screen.getByRole('checkbox', { name: 'Limit members' });
+
+    await realUserEvent.click(checkbox);
+    await realUserEvent.click(screen.getByRole('button', { name: 'Reset' }));
+    await waitFor(() => expect(screen.getByRole('textbox', { name: 'Maximum members' })).toBeInTheDocument());
+    await realUserEvent.click(checkbox);
+
+    expect(checkbox).not.toBeChecked();
+    await waitFor(() => expect(screen.queryByRole('textbox', { name: 'Maximum members' })).toBeNull());
+  });
+
   it('leaves room above its first control for the focus ring at the smallest spacing', () => {
     document.documentElement.style.setProperty('--cl-spacing', '1px');
     try {
