@@ -3,6 +3,7 @@ import { logger } from '@clerk/shared/logger';
 import { normalizeBase } from './base-path';
 import type { SegmentParts } from './location';
 import {
+  decodePairValue,
   decodeParts,
   decodeValue,
   encodeParts,
@@ -87,6 +88,10 @@ function decodeOwned(raw: string): SegmentParts {
   return decodeValue(raw) ?? [];
 }
 
+function decodeOwnedPair(raw: string): SegmentParts {
+  return decodePairValue(raw) ?? [];
+}
+
 function ownedValue(raw: string | undefined): string | undefined {
   return raw !== undefined && decodeValue(raw) !== undefined ? raw : undefined;
 }
@@ -101,7 +106,7 @@ function createQueryCodec(name: string, modal: boolean): SegmentCodec {
     read: body => ownedValue(readPair(body, name)),
     write: (body, encoded) => writePair(body, name, written(encoded, modal)),
     clear: body => writePair(body, name, undefined),
-    decode: decodeOwned,
+    decode: decodeOwnedPair,
     encode: encodeValue,
     refuse: refuseEmptyPart,
   };
@@ -130,7 +135,7 @@ function createHashCodec(key: string | undefined, modal: boolean): SegmentCodec 
       const slots = writableHash(hash);
       return formatHash({ ...slots, pairs: writePair(slots.pairs, key, undefined) });
     },
-    decode: decodeOwned,
+    decode: decodeOwnedPair,
     encode: encodeValue,
     refuse: refuseEmptyPart,
   };

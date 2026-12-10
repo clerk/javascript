@@ -36,11 +36,15 @@ export function decodeValue(value: string): SegmentParts | undefined {
     return undefined;
   }
   try {
-    const text = decodeURIComponent(value.replaceAll('+', ' ')).slice(1);
+    const text = decodeURIComponent(value).slice(1);
     return text === '' ? [] : withoutTrailingEmpty(text.split('/'));
   } catch {
     return [];
   }
+}
+
+export function decodePairValue(value: string): SegmentParts | undefined {
+  return decodeValue(value.replaceAll('+', '%20'));
 }
 
 function pairsOf(body: string): string[] {

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  decodePairValue,
   decodeParts,
   decodeValue,
   encodeParts,
@@ -61,10 +62,16 @@ describe('encodeValue and decodeValue', () => {
     expect(decodeValue('https://example.com/x')).toBeUndefined();
   });
 
-  it('reads a value whose slashes were all encoded, as URLSearchParams writes it, with a plus sign as a space', () => {
+  it('reads a value whose slashes were all encoded, as URLSearchParams writes it', () => {
     expect(decodeValue('%2Fbilling%2Fplans')).toEqual(['billing', 'plans']);
-    expect(decodeValue('%2Ftwo+words')).toEqual(['two words']);
     expect(decodeValue('%2f')).toEqual([]);
+  });
+
+  it('keeps a plus sign in a path-like value, and reads it as a space in a pair, in either spelling', () => {
+    expect(decodeValue('/two+words')).toEqual(['two+words']);
+    expect(decodePairValue('/two+words')).toEqual(['two words']);
+    expect(decodePairValue('%2Ftwo+words')).toEqual(['two words']);
+    expect(decodePairValue(encodeValue(['a+b']))).toEqual(['a+b']);
   });
 
   it('reads a trailing slash as none, as the pathname does', () => {

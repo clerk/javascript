@@ -221,11 +221,11 @@ describe.each(['query', 'hash'] as const)('a %s slot', routing => {
   const seed = (value: string) => at(routing === 'query' ? `/page?user=${value}` : `/page#user=${value}`);
   const keyed: MosaicLocationOptions = { routing, routingKey: 'user' };
 
-  it('reads its value with only the parts decoded, so a plus sign stays one', () => {
+  it('reads its value as a form value, so a plus sign is a space', () => {
     seed('/organization/general');
     expect(renderLocation(keyed).result.current.parts).toEqual(['organization', 'general']);
     seed('/two+words');
-    expect(renderLocation(keyed).result.current.parts).toEqual(['two+words']);
+    expect(renderLocation(keyed).result.current.parts).toEqual(['two words']);
   });
 
   it('reads a value whose slashes were encoded, as URLSearchParams writes it', () => {
@@ -269,6 +269,11 @@ describe.each(['query', 'hash'] as const)('a %s slot', routing => {
 });
 
 describe('the default hash slot', () => {
+  it('reads its path like a pathname, so a plus sign stays one', () => {
+    at('/page#/two+words');
+    expect(renderLocation({ routing: 'hash' }).result.current.parts).toEqual(['two+words']);
+  });
+
   it('keeps the root of a page owner out of the hash, and the keyed entries in it', () => {
     at('/page#/security?billing=/plans');
     const { result } = renderLocation({ routing: 'hash' });
