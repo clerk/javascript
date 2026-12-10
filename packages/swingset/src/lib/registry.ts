@@ -408,9 +408,15 @@ import {
 import {
   Default as SignInDefault,
   FactorOneActivationError as SignInFactorOneActivationError,
+  FactorOneCodeError as SignInFactorOneCodeError,
+  FactorOneCodeExpired as SignInFactorOneCodeExpired,
+  FactorOneCodePending as SignInFactorOneCodePending,
+  FactorOneCodeResend as SignInFactorOneCodeResend,
+  FactorOneEmailCode as SignInFactorOneEmailCode,
   FactorOnePassword as SignInFactorOnePassword,
   FactorOnePasswordError as SignInFactorOnePasswordError,
   FactorOnePending as SignInFactorOnePending,
+  FactorOnePhoneCode as SignInFactorOnePhoneCode,
   meta as signInMeta,
   StartEmail as SignInStartEmail,
   StartEmailOrUsername as SignInStartEmailOrUsername,
@@ -1486,6 +1492,12 @@ const signInModule: StoryModule = {
   FactorOnePasswordError: SignInFactorOnePasswordError,
   FactorOneActivationError: SignInFactorOneActivationError,
   FactorOnePending: SignInFactorOnePending,
+  FactorOneEmailCode: SignInFactorOneEmailCode,
+  FactorOnePhoneCode: SignInFactorOnePhoneCode,
+  FactorOneCodeResend: SignInFactorOneCodeResend,
+  FactorOneCodeError: SignInFactorOneCodeError,
+  FactorOneCodeExpired: SignInFactorOneCodeExpired,
+  FactorOneCodePending: SignInFactorOneCodePending,
 };
 const organizationProfileApiKeysPanelModule: StoryModule = {
   meta: organizationProfileApiKeysPanelMeta,
