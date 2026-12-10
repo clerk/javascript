@@ -265,7 +265,10 @@ function useModalKey(surface: ModalHostSurface, requested: string | undefined, q
   if (requested !== undefined && isUsableKey(requested, queryParam)) {
     return requested;
   }
-  const fallback = isUsableKey(surface.key, queryParam) ? surface.key : `${surface.key}-modal`;
+  let fallback = surface.key;
+  while (!isUsableKey(fallback, queryParam)) {
+    fallback = `${fallback}-modal`;
+  }
   if (requested !== undefined || fallback !== surface.key) {
     logger.warnOnce(
       `[Clerk] The key "${requested ?? surface.key}" can't hold the ${surface.id} modal: a key has to start with a letter or digit, hold only letters, digits, "-" and "_", and not be the name of a param Clerk's own URLs carry or routing.queryParam. "${fallback}" will be used instead.`,

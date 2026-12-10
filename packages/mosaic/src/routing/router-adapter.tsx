@@ -176,11 +176,10 @@ export function RoutingConfigProvider({
     queueMicrotask(markSettled);
   }, []);
   const queryParam = queryParamFor(requestedQueryParam);
-  const { profile, userProfile, organizationProfile } = modalKeys;
-  const stableModalKeys = useMemo(
-    () => ({ profile, userProfile, organizationProfile }),
-    [profile, userProfile, organizationProfile],
-  );
+  const [stableModalKeys, setStableModalKeys] = useState(modalKeys);
+  if (JSON.stringify(stableModalKeys) !== JSON.stringify(modalKeys)) {
+    setStableModalKeys(modalKeys);
+  }
   const value = useMemo(
     () => ({
       reads,
