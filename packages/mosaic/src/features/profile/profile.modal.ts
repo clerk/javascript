@@ -6,6 +6,6 @@ export const profileModal = defineModalSurface<ProfileModalOptions>({
   id: 'profile',
   variant: 'profile',
   load: () => import('./profile.modal-content'),
-  path: '/modal/profile',
+  key: 'profile',
   initialParts: options => pageParts(options?.page),
 });

@@ -11,29 +11,30 @@ export type { ModalRoutingMode };
 export interface ModalContentProps<Options> {
   options: Options | undefined;
   close: () => void;
-  path: string;
   routing: ModalRoutingMode;
+  routingKey: string;
 }
 
 export interface ModalSurfaceConfig<Options> {
   id: string;
   variant: DialogVariant;
   load: () => Promise<{ default: ComponentType<ModalContentProps<Options>> }>;
-  // The base of the segment that keeps the modal open, `/modal/<id>` by default
-  path?: string;
+  // The key of the segment that keeps the modal open, the id by default. The provider's
+  // `routing.modalKeys` can replace it.
+  key?: string;
   // The parts written on open, derived from the open options; an empty segment by default.
   initialParts?: (options: Options | undefined) => SegmentParts;
 }
 
 export interface ModalHostSurface {
   id: string;
-  base: string;
+  key: string;
   Host: ComponentType<{ children: ReactNode }>;
 }
 
 export type ModalSurfaces = ReadonlyArray<ModalHostSurface>;
 
-export interface ModalSurface<Options> extends ModalSurfaceConfig<Options>, ModalHostSurface {
+export interface ModalSurface<Options> extends Omit<ModalSurfaceConfig<Options>, 'key'>, ModalHostSurface {
   loader: ModalContentLoader<Options>;
   context: Context<ModalHandle<Options> | null>;
 }

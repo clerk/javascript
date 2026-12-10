@@ -43,23 +43,24 @@ const at = (next: string) => window.history.replaceState(null, '', next);
 const awkward = ['100%', 'two words', 'a+b', 'a&b', 'a=b', 'a#b', 'a?b', 'åäö', '%2F', 'a%2Fb'];
 
 interface CarrierCase {
-  routing: 'path' | 'hash' | 'query';
-  // A URL with the entry ['billing', 'st/1'] under '/user', and other things the host keeps.
+  name: string;
+  options: MosaicLocationOptions;
+  // A URL with the entry ['billing', 'st/1'], and other things the host keeps.
   seeded: string;
   // The same URL with the entry written as ['security'].
   written: string;
   // The same URL with the entry cleared.
   cleared: string;
-  // A URL whose entry under '/user' has a malformed escape; only the pathname, which Mosaic decodes
-  // itself, has a defined reading for one.
-  malformed?: string;
-  // A URL without an entry under '/user'.
+  // A URL whose entry has a malformed escape.
+  malformed: string;
+  // A URL without an entry for the location.
   elsewhere: string;
 }
 
 const codecs: CarrierCase[] = [
   {
-    routing: 'path',
+    name: 'path',
+    options: { routing: 'path', path: '/user' },
     seeded: '/user/billing/st%2F1?q=a+b#top',
     written: '/user/security?q=a+b#top',
     cleared: '/user?q=a+b#top',
@@ -67,32 +68,48 @@ const codecs: CarrierCase[] = [
     elsewhere: '/users/security',
   },
   {
-    routing: 'query',
-    seeded: '/page?q=a+b&.user=billing%2Fst%252F1&z#top',
-    written: '/page?q=a+b&.user=security&z=#top',
-    cleared: '/page?q=a+b&z=#top',
-    elsewhere: '/page?.users=security&user=security',
+    name: 'keyed query',
+    options: { routing: 'query', routingKey: 'user' },
+    seeded: '/page?q=a+b&user=/billing/st%2F1&z#top',
+    written: '/page?q=a+b&user=/security&z#top',
+    cleared: '/page?q=a+b&z#top',
+    malformed: '/page?user=/%E0%A4%A',
+    elsewhere: '/page?users=/security&user=security',
   },
   {
-    routing: 'hash',
-    seeded: '/page?q=a+b#top&.user=billing%2Fst%252F1&z',
-    written: '/page?q=a+b#top=&.user=security&z=',
-    cleared: '/page?q=a+b#top=&z=',
+    name: 'default query',
+    options: { routing: 'query' },
+    seeded: '/page?q=a+b&route=/billing/st%2F1&z#top',
+    written: '/page?q=a+b&route=/security&z#top',
+    cleared: '/page?q=a+b&z#top',
+    malformed: '/page?route=/%E0%A4%A',
+    elsewhere: '/page?routes=/security&route=account/login',
+  },
+  {
+    name: 'keyed hash',
+    options: { routing: 'hash', routingKey: 'user' },
+    seeded: '/page?q=a+b#top&user=/billing/st%2F1&z',
+    written: '/page?q=a+b#top&user=/security&z',
+    cleared: '/page?q=a+b#top&z',
+    malformed: '/page#user=/%E0%A4%A',
     elsewhere: '/page#user=security',
+  },
+  {
+    name: 'default hash',
+    options: { routing: 'hash' },
+    seeded: '/page?q=a+b#/billing/st%2F1?user=/members',
+    written: '/page?q=a+b#/security?user=/members',
+    cleared: '/page?q=a+b#user=/members',
+    malformed: '/page#/%E0%A4%A',
+    elsewhere: '/page#security',
   },
 ];
 
-// What the seeded entry reads as: the pathname keeps an encoded slash inside its part, a param's
-// value comes back decoded and split, the way the host hands it over.
-const seededParts = (_routing: CarrierCase['routing']) => ['billing', 'st/1'];
-
-describe.each(codecs)('$routing location', ({ routing, seeded, written, cleared, malformed, elsewhere }) => {
-  const options: MosaicLocationOptions = { routing, path: '/user' };
-
+describe.each(codecs)('$name location', ({ options, seeded, written, cleared, malformed, elsewhere }) => {
   it('reads its entry from the URL', () => {
     at(seeded);
     const { result } = renderLocation(options);
-    expect(result.current.parts).toEqual(seededParts(routing));
+    expect(result.current.parts).toEqual(['billing', 'st/1']);
   });
 
   it('reads no entry where the URL has none for its base', () => {
@@ -101,8 +118,8 @@ describe.each(codecs)('$routing location', ({ routing, seeded, written, cleared,
     expect(result.current.parts).toBeUndefined();
   });
 
-  it.skipIf(malformed === undefined)('reads a malformed escape as no parts', () => {
-    at(malformed ?? '/');
+  it('reads a malformed escape as no parts', () => {
+    at(malformed);
     const { result } = renderLocation(options);
     expect(result.current.parts).toEqual([]);
   });
@@ -200,20 +217,26 @@ describe('the pathname', () => {
   });
 });
 
-describe.each(['query', 'hash'] as const)('a %s param', routing => {
-  const seed = (value: string) => at(routing === 'query' ? `/page?.user=${value}` : `/page#.user=${value}`);
+describe.each(['query', 'hash'] as const)('a %s slot', routing => {
+  const seed = (value: string) => at(routing === 'query' ? `/page?user=${value}` : `/page#user=${value}`);
+  const keyed: MosaicLocationOptions = { routing, routingKey: 'user' };
 
-  it('reads its value decoded, as the host serialises it', () => {
-    seed('organization%2Fgeneral');
-    expect(renderLocation({ routing, path: '/user' }).result.current.parts).toEqual(['organization', 'general']);
-    seed('two+words');
-    expect(renderLocation({ routing, path: '/user' }).result.current.parts).toEqual(['two words']);
+  it('reads its value with only the parts decoded, so a plus sign stays one', () => {
+    seed('/organization/general');
+    expect(renderLocation(keyed).result.current.parts).toEqual(['organization', 'general']);
+    seed('/two+words');
+    expect(renderLocation(keyed).result.current.parts).toEqual(['two+words']);
   });
 
-  it('refuses an empty part, which would read back as no part', () => {
+  it('reads a value whose slashes were encoded, as URLSearchParams writes it', () => {
+    seed('%2Forganization%2Fgeneral');
+    expect(renderLocation(keyed).result.current.parts).toEqual(['organization', 'general']);
+  });
+
+  it('refuses an empty part, which would read back as a doubled slash', () => {
     const warn = warnings();
-    seed('security');
-    const { result } = renderLocation({ routing, path: '/user' });
+    seed('/security');
+    const { result } = renderLocation(keyed);
 
     act(() => result.current.location.write(['billing', '']));
 
@@ -221,14 +244,103 @@ describe.each(['query', 'hash'] as const)('a %s param', routing => {
     expect(warn).toHaveBeenCalledWith(expect.stringContaining('an empty part'));
   });
 
-  it('keeps a slash inside a part, since the segment is encoded before the param is', () => {
-    seed('security');
-    const { result } = renderLocation({ routing, path: '/user' });
+  it('keeps a slash inside a part encoded, and the slashes between parts as they are', () => {
+    seed('/security');
+    const { result } = renderLocation(keyed);
 
     act(() => result.current.location.write(['billing', 'st/1']));
 
     expect(result.current.parts).toEqual(['billing', 'st/1']);
-    expect(url()).toContain('.user=billing%2Fst%252F1');
+    expect(url()).toContain('user=/billing/st%2F1');
+  });
+
+  it('leaves no entry at the root of a page owner, and keeps one for a modal, whose entry keeps it open', () => {
+    seed('/security');
+    const page = renderLocation(keyed);
+    act(() => page.result.current.location.write([]));
+    expect(url()).toBe('/page');
+    expect(page.result.current.parts).toBeUndefined();
+
+    const modal = renderLocation({ ...keyed, modal: true });
+    act(() => modal.result.current.location.write([]));
+    expect(url()).toBe(routing === 'query' ? '/page?user=/' : '/page#user=/');
+    expect(modal.result.current.parts).toEqual([]);
+  });
+});
+
+describe('the default hash slot', () => {
+  it('keeps the root of a page owner out of the hash, and the keyed entries in it', () => {
+    at('/page#/security?billing=/plans');
+    const { result } = renderLocation({ routing: 'hash' });
+
+    act(() => result.current.location.write([]));
+
+    expect(url()).toBe('/page#billing=/plans');
+    expect(result.current.parts).toBeUndefined();
+  });
+
+  it('keeps an anchor beside its entry, and gives it back when the entry goes', () => {
+    at('/page#section');
+    const { result } = renderLocation({ routing: 'hash' });
+    expect(result.current.parts).toBeUndefined();
+
+    act(() => result.current.location.write(['security']));
+    expect(url()).toBe('/page#/security?section');
+
+    act(() => result.current.location.clear());
+    expect(url()).toBe('/page#section');
+  });
+});
+
+describe('the slot', () => {
+  it('takes the query param of the component without a routingKey from the provider', () => {
+    at('/?app=/security&route=/members');
+    const { result } = renderLocation({ routing: 'query' }, { queryParam: 'app' });
+    expect(result.current.parts).toEqual(['security']);
+  });
+
+  it('warns about a query param it cannot use and keeps the default', () => {
+    const warn = warnings();
+    at('/?route=/security');
+    const { result } = renderLocation({ routing: 'query' }, { queryParam: 'redirect_url' });
+    expect(result.current.parts).toEqual(['security']);
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('routing.queryParam "redirect_url"'));
+  });
+
+  it.each(['redirect_url', 'email_address', '__clerk_x', 'a.b', '-x', 'route'])(
+    'warns about routingKey %j and uses the default slot',
+    routingKey => {
+      const warn = warnings();
+      at('/?route=/security');
+      const { result } = renderLocation({ routing: 'query', routingKey, name: 'UserProfile' });
+      expect(result.current.parts).toEqual(['security']);
+      expect(warn).toHaveBeenCalledWith(expect.stringContaining(`UserProfile ignores routingKey "${routingKey}"`));
+    },
+  );
+
+  it('warns about a path outside path routing, and a routingKey inside it', () => {
+    const warn = warnings();
+    renderLocation({ routing: 'hash', path: '/user', name: 'UserProfile' });
+    renderLocation({ routing: 'path', path: '/user', routingKey: 'user', name: 'UserProfile' });
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('UserProfile has path "/user" in hash routing'));
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('UserProfile has routingKey "user" in path routing'));
+  });
+
+  it('keeps two keys in one query string apart', () => {
+    const { result } = renderHook(
+      () => [
+        useLocationAt({ routing: 'query', routingKey: 'user' }),
+        useLocationAt({ routing: 'query', routingKey: 'org' }),
+      ],
+      { wrapper: wrapperWith() },
+    );
+    act(() => result.current[0]?.location.write(['security']));
+    act(() => result.current[1]?.location.write(['members']));
+    act(() => result.current[0]?.location.clear());
+
+    expect(url()).toBe('/?org=/members');
+    expect(result.current[0]?.parts).toBeUndefined();
+    expect(result.current[1]?.parts).toEqual(['members']);
   });
 });
 
@@ -324,35 +436,6 @@ describe('the base', () => {
     expect(warn).toHaveBeenCalledWith(expect.stringContaining('"/a?b" cannot be routed under'));
     expect(warn).toHaveBeenCalledWith(expect.stringContaining('"/user/../x" cannot be routed under'));
   });
-
-  it('warns when the hash key would be empty', () => {
-    const warn = warnings();
-    at('/#security');
-    renderLocation({ routing: 'hash', path: '/' });
-    expect(warn).toHaveBeenCalledWith(expect.stringContaining('Hash routing with an empty key prefix'));
-  });
-
-  it('names a nested base with dots, and takes the prefix from the provider', () => {
-    at('/?app.modal.user=security#.modal.user=members');
-    const query = renderLocation({ routing: 'query', path: '/modal/user' }, { keyPrefix: { query: 'app' } });
-    const hash = renderLocation({ routing: 'hash', path: '/modal/user' });
-    expect(query.result.current.parts).toEqual(['security']);
-    expect(hash.result.current.parts).toEqual(['members']);
-  });
-
-  it('keeps two bases in one query string apart', () => {
-    const { result } = renderHook(
-      () => [useLocationAt({ routing: 'query', path: '/user' }), useLocationAt({ routing: 'query', path: '/org' })],
-      { wrapper: wrapperWith() },
-    );
-    act(() => result.current[0]?.location.write(['security']));
-    act(() => result.current[1]?.location.write(['members']));
-    act(() => result.current[0]?.location.clear());
-
-    expect(url()).toBe('/?.org=members');
-    expect(result.current[0]?.parts).toBeUndefined();
-    expect(result.current[1]?.parts).toEqual(['members']);
-  });
 });
 
 describe('on a page whose pathname starts with //', () => {
@@ -361,7 +444,7 @@ describe('on a page whose pathname starts with //', () => {
   it.each(['query', 'hash'] as const)('refuses a %s write that would leave the origin', routing => {
     const warn = warnings();
     at(page(''));
-    const { result } = renderLocation({ routing, path: '/user' });
+    const { result } = renderLocation({ routing, routingKey: 'user' });
 
     act(() => result.current.location.write(['security']));
 
@@ -371,12 +454,12 @@ describe('on a page whose pathname starts with //', () => {
   });
 
   it.each([
-    ['query', '?.user=security'],
-    ['hash', '#.user=security'],
+    ['query', '?user=/security'],
+    ['hash', '#user=/security'],
   ] as const)('refuses a %s clear rather than throwing', (routing, entry) => {
     const warn = warnings();
     at(page(entry));
-    const { result } = renderLocation({ routing, path: '/user' });
+    const { result } = renderLocation({ routing, routingKey: 'user' });
     expect(result.current.parts).toEqual(['security']);
 
     expect(() => act(() => result.current.location.clear())).not.toThrow();
@@ -389,7 +472,7 @@ describe('on a page whose pathname starts with //', () => {
     warnings();
     window.history.replaceState(null, '', `${window.location.origin}//evil.com/x`);
     const push = vi.fn<(next: string) => void>();
-    const { result } = renderLocation({ routing: 'query', path: '/user' }, { adapter: { push } });
+    const { result } = renderLocation({ routing: 'query', routingKey: 'user' }, { adapter: { push } });
 
     act(() => result.current.location.write(['security']));
 
@@ -413,20 +496,20 @@ describe('with an adapter', () => {
   }
 
   it("ignores the adapter's hash on the server, which has none, so a hash-mode page hydrates from its root", () => {
-    const adapter: RouterAdapter = { usePathname: () => '/page', useHash: () => '.user=security' };
+    const adapter: RouterAdapter = { usePathname: () => '/page', useHash: () => 'user=/security' };
     function Probe() {
-      const location = useMosaicLocation({ routing: 'hash', path: '/user' });
+      const location = useMosaicLocation({ routing: 'hash', routingKey: 'user' });
       return <output>{JSON.stringify(location.useSegmentParts() ?? null)}</output>;
     }
     expect(renderToString(wrapperWith({ adapter })({ children: <Probe /> }))).toContain('<output>null</output>');
 
-    const { result } = renderLocation({ routing: 'hash', path: '/user' }, { adapter });
+    const { result } = renderLocation({ routing: 'hash', routingKey: 'user' }, { adapter });
     expect(result.current.parts).toEqual(['security']);
   });
 
   it('takes the query string as URLSearchParams, as Next hands it over', () => {
-    const adapter: RouterAdapter = { useSearchParams: () => new URLSearchParams('.user=organization/general') };
-    const { result } = renderLocation({ routing: 'query', path: '/user' }, { adapter });
+    const adapter: RouterAdapter = { useSearchParams: () => new URLSearchParams('user=/organization/general') };
+    const { result } = renderLocation({ routing: 'query', routingKey: 'user' }, { adapter });
     expect(result.current.parts).toEqual(['organization', 'general']);
   });
 
@@ -445,9 +528,10 @@ describe('with an adapter', () => {
 
   it('reads the host router instead of the window', () => {
     at('/user/security');
-    const { adapter } = hostRouter({ pathname: '/user/members', search: '?.user=general', hash: '#.user=billing' });
+    const { adapter } = hostRouter({ pathname: '/user/members', search: '?user=/general', hash: '#user=/billing' });
     const read = (routing: MosaicLocationOptions['routing']) =>
-      renderLocation({ routing, path: '/user' }, { adapter }).result.current.parts;
+      renderLocation(routing === 'path' ? { routing, path: '/user' } : { routing, routingKey: 'user' }, { adapter })
+        .result.current.parts;
 
     expect(read('path')).toEqual(['members']);
     expect(read('query')).toEqual(['general']);
@@ -459,33 +543,36 @@ describe('with an adapter', () => {
     const push = vi.fn<(next: string) => void>();
     const replace = vi.fn<(next: string) => void>();
     const readUrl = () => ({ pathname: '/memory', search: '?m=1', hash: '#top' });
-    const { result } = renderLocation({ routing: 'query', path: '/user' }, { adapter: { push, replace, readUrl } });
+    const { result } = renderLocation(
+      { routing: 'query', routingKey: 'user' },
+      { adapter: { push, replace, readUrl } },
+    );
 
     act(() => result.current.location.write(['security']));
     act(() => result.current.location.clear());
 
-    expect(push).toHaveBeenCalledWith('/memory?m=1&.user=security#top');
+    expect(push).toHaveBeenCalledWith('/memory?m=1&user=/security#top');
     expect(replace).toHaveBeenCalledWith('/memory?m=1#top');
     expect(url()).toBe('/elsewhere?w=1#w');
   });
 
   it('navigates through the host router with a URL built from the address bar', () => {
-    at('/page?q=1&.user=x#top');
+    at('/page?q=1&user=/x#top');
     const { adapter } = hostRouter({ pathname: '/stale', search: 'stale=1', hash: 'stale' });
-    const { result } = renderLocation({ routing: 'query', path: '/user' }, { adapter });
+    const { result } = renderLocation({ routing: 'query', routingKey: 'user' }, { adapter });
 
     act(() => result.current.location.write(['security']));
     act(() => result.current.location.clear());
 
-    expect(adapter.push).toHaveBeenCalledWith('/page?q=1&.user=security#top');
+    expect(adapter.push).toHaveBeenCalledWith('/page?q=1&user=/security#top');
     expect(adapter.replace).toHaveBeenCalledWith('/page?q=1#top');
-    expect(url()).toBe('/page?q=1&.user=x#top');
+    expect(url()).toBe('/page?q=1&user=/x#top');
   });
 
   it.each([
     { routing: 'path', owned: 'usePathname', value: '/user/billing', parts: ['billing'] },
-    { routing: 'hash', owned: 'useHash', value: '.user=billing', parts: ['billing'] },
-    { routing: 'query', owned: 'useSearchParams', value: '.user=billing', parts: ['billing'] },
+    { routing: 'hash', owned: 'useHash', value: 'user=/billing', parts: ['billing'] },
+    { routing: 'query', owned: 'useSearchParams', value: 'user=/billing', parts: ['billing'] },
   ] as const)(
     'renders in $routing mode while every adapter read but its own suspends',
     ({ routing, owned, value, parts }) => {
@@ -496,23 +583,29 @@ describe('with an adapter', () => {
       const adapter: RouterAdapter = { usePathname: suspend, useSearchParams: suspend, useHash: suspend };
       adapter[owned] = () => value;
 
-      const { result } = renderLocation({ routing, path: '/user' }, { adapter });
+      const { result } = renderLocation(
+        routing === 'path' ? { routing, path: '/user' } : { routing, routingKey: 'user' },
+        { adapter },
+      );
       expect(result.current.parts).toEqual(parts);
     },
   );
 
   it('starts a write without push or replace from the window, which has what the host adds around the pathname', () => {
     at('/docs/page?q=1');
-    const { result } = renderLocation({ routing: 'query', path: '/user' }, { adapter: { usePathname: () => '/page' } });
+    const { result } = renderLocation(
+      { routing: 'query', routingKey: 'user' },
+      { adapter: { usePathname: () => '/page' } },
+    );
 
     act(() => result.current.location.write(['security']));
-    expect(url()).toBe('/docs/page?q=1&.user=security');
+    expect(url()).toBe('/docs/page?q=1&user=/security');
   });
 
   it('starts a write from the address bar when the host has moved it but not rendered it yet', () => {
     const push = vi.fn<(next: string) => void>();
     function Probe({ go }: { go: boolean }) {
-      const location = useMosaicLocation({ routing: 'query', path: '/user' });
+      const location = useMosaicLocation({ routing: 'query', routingKey: 'user' });
       useLayoutEffect(() => {
         if (go) {
           location.write(['security']);
@@ -531,7 +624,7 @@ describe('with an adapter', () => {
     const { rerender } = render(tree(false));
     at('/b');
     rerender(tree(true));
-    expect(push).toHaveBeenCalledWith('/b?.user=security');
+    expect(push).toHaveBeenCalledWith('/b?user=/security');
   });
 
   it('keeps its location while the host re-renders with a new adapter object', () => {
@@ -618,7 +711,7 @@ describe('the mode', () => {
 
 describe('virtual mode', () => {
   it('keeps its location across the page navigating', () => {
-    const { result } = renderLocation({ routing: 'virtual', path: '/user' });
+    const { result } = renderLocation({ routing: 'virtual' });
     const first: MosaicLocation = result.current.location;
 
     act(() => {

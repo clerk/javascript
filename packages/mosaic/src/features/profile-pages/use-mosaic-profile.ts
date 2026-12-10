@@ -58,13 +58,13 @@ export interface ProfilePages<PageId extends string> {
 export interface ProfileUserProps
   extends
     ProfilePages<UserProfilePageId>,
-    Pick<UserProfileProps, 'additionalOAuthScopes' | 'apiKeysProps' | 'path' | 'routing'> {}
+    Pick<UserProfileProps, 'additionalOAuthScopes' | 'apiKeysProps' | 'path' | 'routing' | 'routingKey'> {}
 
 /** Options for the underlying `<OrganizationProfile />` component. */
 export interface ProfileOrganizationProps
   extends
     ProfilePages<OrganizationProfilePageId>,
-    Pick<OrganizationProfileProps, 'afterLeaveOrganizationUrl' | 'apiKeysProps' | 'path' | 'routing'> {}
+    Pick<OrganizationProfileProps, 'afterLeaveOrganizationUrl' | 'apiKeysProps' | 'path' | 'routing' | 'routingKey'> {}
 
 const MosaicProfileContext = createContext<MosaicProfile>({});
 

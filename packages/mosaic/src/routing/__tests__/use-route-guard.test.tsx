@@ -16,28 +16,28 @@ function wrapperWith(initial: Record<string, SegmentParts>) {
 }
 
 function useGuarded(allowed: keyof typeof routes | undefined) {
-  const scope = useRouterScope(routes, { routing: 'virtual', path: '/flow', root: 'start' });
+  const scope = useRouterScope(routes, { routing: 'virtual', routingKey: 'flow', root: 'start' });
   useRouteGuard(scope, allowed);
-  return { route: scope.route, segment: useVirtualSegment('/flow') };
+  return { route: scope.route, segment: useVirtualSegment('flow') };
 }
 
 describe('useRouteGuard', () => {
   it('replaces a route the owner does not allow', () => {
-    const { result } = renderHook(() => useGuarded('fields'), { wrapper: wrapperWith({ '/flow': ['verify'] }) });
+    const { result } = renderHook(() => useGuarded('fields'), { wrapper: wrapperWith({ flow: ['verify'] }) });
 
     expect(result.current.route).toBe('fields');
     expect(result.current.segment).toEqual(['fields']);
   });
 
   it('leaves an allowed route in place', () => {
-    const { result } = renderHook(() => useGuarded('verify'), { wrapper: wrapperWith({ '/flow': ['verify'] }) });
+    const { result } = renderHook(() => useGuarded('verify'), { wrapper: wrapperWith({ flow: ['verify'] }) });
 
     expect(result.current.route).toBe('verify');
     expect(result.current.segment).toEqual(['verify']);
   });
 
   it('leaves the route in place when nothing is allowed', () => {
-    const { result } = renderHook(() => useGuarded(undefined), { wrapper: wrapperWith({ '/flow': ['verify'] }) });
+    const { result } = renderHook(() => useGuarded(undefined), { wrapper: wrapperWith({ flow: ['verify'] }) });
 
     expect(result.current.route).toBe('verify');
     expect(result.current.segment).toEqual(['verify']);

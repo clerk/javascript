@@ -1,3 +1,4 @@
+import { logger } from '@clerk/shared/logger';
 import React from 'react';
 
 import { Dialog } from '../components/dialog';
@@ -10,13 +11,14 @@ import type { PortalContainer } from '../primitives/portal';
 import { PortalProvider } from '../primitives/portal';
 import { useOwnerRegistry } from '../routing/owner-registry';
 import { useRoutingConfig } from '../routing/router-adapter';
+import { isUsableKey, ModalSlotContext } from '../routing/slot';
 import {
   useFixedRoutingMode,
   useHostPathname,
   useMosaicLocation,
   useMosaicLocationWriter,
 } from '../routing/use-mosaic-location';
-import type { ModalHandle, ModalRoutingMode, ModalSurface, ModalSurfaces } from './modal.types';
+import type { ModalHandle, ModalHostSurface, ModalRoutingMode, ModalSurface, ModalSurfaces } from './modal.types';
 
 // The open modals in the order they opened. Modals are hosted side by side rather than inside
 // one another, so the dialogs cannot tell through the floating tree that one is on top of
@@ -65,13 +67,20 @@ export function ModalSurfaceHost<Options>({
   surface: ModalSurface<Options>;
   children: React.ReactNode;
 }): React.ReactElement {
-  const routing = useFixedRoutingMode(useRoutingConfig().modals ?? 'virtual', {
+  const { modals, modalKeys, queryParam } = useRoutingConfig();
+  const routing = useFixedRoutingMode(modals ?? 'virtual', {
     name: '"routing.modals"',
     remount: 'Remount the provider to change it.',
   });
-  const writer = useMosaicLocationWriter({ routing, path: surface.base });
+  const keys: Partial<Record<string, string>> = modalKeys;
+  const routingKey = useModalKey(surface, keys[surface.id], queryParam);
+  const name = `The ${surface.id} modal`;
+  const writer = useMosaicLocationWriter({ routing, routingKey, modal: true, name });
   const { own } = useOwnerRegistry();
-  React.useEffect(() => own({ base: surface.base, mode: routing }), [own, surface.base, routing]);
+  React.useEffect(
+    () => own({ slot: routingKey, mode: routing, base: '', modal: true, scope: false, name }),
+    [own, routingKey, routing, name],
+  );
   const [request, setRequest] = React.useState<ModalRequest<Options> | undefined>(undefined);
 
   const modal = React.useMemo<ModalHandle<Options>>(() => {
@@ -97,6 +106,8 @@ export function ModalSurfaceHost<Options>({
         <ModalSurfaceRoute
           surface={surface}
           routing={routing}
+          routingKey={routingKey}
+          name={name}
           request={request}
           close={modal.close}
         />
@@ -111,11 +122,15 @@ export function ModalSurfaceHost<Options>({
 function ModalSurfaceRoute<Options>({
   surface,
   routing,
+  routingKey,
+  name,
   request,
   close,
 }: {
   surface: ModalSurface<Options>;
   routing: ModalRoutingMode;
+  routingKey: string;
+  name: string;
   request: ModalRequest<Options> | undefined;
   close: () => void;
 }) {
@@ -130,7 +145,7 @@ function ModalSurfaceRoute<Options>({
   // opening/closing is just writing to the appropriate routing state. This means that in a mode
   // that writes to the url, the modal opens automatically on page load if the url says so,
   // the Back button just works etc. The public modal open/close are just routing writes.
-  const location = useMosaicLocation({ routing, path: surface.base });
+  const location = useMosaicLocation({ routing, routingKey, modal: true, name });
   const isOpen = location.useSegmentParts() !== undefined;
   const page = useHostPathname(routing);
   const pending = request !== undefined && request !== state.taken ? request : undefined;
@@ -183,7 +198,7 @@ function ModalSurfaceRoute<Options>({
       surface={surface}
       content={state.content}
       open={shown}
-      base={surface.base}
+      routingKey={routingKey}
       routing={routing}
       close={close}
       dismissible={isTop}
@@ -195,7 +210,7 @@ function ModalSlot<Options>({
   surface,
   content,
   open,
-  base,
+  routingKey,
   routing,
   close,
   dismissible,
@@ -203,7 +218,7 @@ function ModalSlot<Options>({
   surface: ModalSurface<Options>;
   content: ModalContent<Options>;
   open: boolean;
-  base: string;
+  routingKey: string;
   routing: ModalRoutingMode;
   close: () => void;
   dismissible: boolean;
@@ -223,13 +238,15 @@ function ModalSlot<Options>({
     >
       <Dialog.Popup variant={surface.variant}>
         {Content ? (
-          <Content
-            key={content.key}
-            options={content.options}
-            close={close}
-            path={base}
-            routing={routing}
-          />
+          <ModalSlotContext.Provider value={routingKey}>
+            <Content
+              key={content.key}
+              options={content.options}
+              close={close}
+              routing={routing}
+              routingKey={routingKey}
+            />
+          </ModalSlotContext.Provider>
         ) : failed ? (
           <LoadFailed />
         ) : null}
@@ -242,6 +259,16 @@ function ModalSlot<Options>({
   ) : (
     <PortalProvider container={content.container}>{dialog}</PortalProvider>
   );
+}
+
+function useModalKey(surface: ModalHostSurface, requested: string | undefined, queryParam: string): string {
+  if (requested === undefined || isUsableKey(requested, queryParam)) {
+    return requested ?? surface.key;
+  }
+  logger.warnOnce(
+    `[Clerk] routing.modalKeys.${surface.id} "${requested}" can't be used: it has to start with a letter or digit, hold only letters, digits, "-" and "_", and not be the name of a param Clerk's own URLs carry or routing.queryParam. "${surface.key}" will be used instead.`,
+  );
+  return surface.key;
 }
 
 function LoadFailed() {

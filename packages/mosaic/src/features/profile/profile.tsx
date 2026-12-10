@@ -3,6 +3,7 @@
 import type { ReactNode } from 'react';
 
 import { MosaicRoutingScope } from '../../routing/routing-scope';
+import { mountPath } from '../../routing/slot';
 import type { RoutingMode } from '../../routing/use-mosaic-location';
 import type { APIKeysPageProps } from '../api-keys/api-keys-table';
 import type { OrganizationProfileProps } from '../organization-profile/organization-profile';
@@ -94,6 +95,7 @@ export function Profile(props: ProfileProps): ReactNode {
         {...withOrganizationDefaults(props, provider.organizationProfileProps)}
         path={props.path ?? provider.organizationProfileProps?.path}
         routing={props.routing ?? provider.organizationProfileProps?.routing}
+        routingKey={props.routingKey ?? provider.organizationProfileProps?.routingKey}
       />
     );
   }
@@ -126,7 +128,7 @@ function withUserDefaults(
   props: UserProfileProps,
   defaults: Pick<
     UserProfileProps,
-    'customPages' | 'pageOrder' | 'additionalOAuthScopes' | 'apiKeysProps' | 'path' | 'routing'
+    'customPages' | 'pageOrder' | 'additionalOAuthScopes' | 'apiKeysProps' | 'path' | 'routing' | 'routingKey'
   > = {},
 ): UserProfileProps {
   const {
@@ -136,9 +138,10 @@ function withUserDefaults(
     apiKeysProps = defaults.apiKeysProps,
     path = defaults.path,
     routing = defaults.routing,
+    routingKey = defaults.routingKey,
     fallback,
   } = props;
-  return { customPages, pageOrder, additionalOAuthScopes, apiKeysProps, path, routing, fallback };
+  return { customPages, pageOrder, additionalOAuthScopes, apiKeysProps, path, routing, routingKey, fallback };
 }
 
 function withOrganizationDefaults<Props extends NonNullable<CombinedProfileProps['organizationProfileProps']>>(
@@ -159,8 +162,9 @@ export function UserProfileSurface({
   organizationProfileProps,
   customPages,
   pageOrder,
-  path = '/user',
+  path,
   routing = 'virtual',
+  routingKey,
   additionalOAuthScopes,
   fallback,
   apiKeysProps: { hide: hideAPIKeys = false, ...apiKeysProps } = {},
@@ -177,8 +181,10 @@ export function UserProfileSurface({
 
   const viewProps: AccountViewProps = {
     elevation: 'flush',
-    path,
+    path: mountPath(routing, path, '/user', combined ? 'Profile' : 'UserProfile'),
     routing,
+    routingKey,
+    name: combined ? 'Profile' : 'UserProfile',
     customPages,
     pageOrder,
     pages: {
@@ -209,14 +215,18 @@ export function UserProfileSurface({
 }
 
 type AccountViewProps = Omit<UserProfileViewProps, 'activePage' | 'onPageChange' | 'organization'> & {
-  path: string;
+  path: string | undefined;
   routing: RoutingMode;
+  routingKey: string | undefined;
+  name: string;
 };
 
-function AccountUserProfileView({ path, routing, ...viewProps }: AccountViewProps) {
+function AccountUserProfileView({ path, routing, routingKey, name, ...viewProps }: AccountViewProps) {
   const { activePage, onPageChange, scope } = useProfilePagesController(userProfilePageIds(viewProps), {
     routing,
     path,
+    routingKey,
+    name,
   });
 
   if (activePage === undefined) {
@@ -237,6 +247,8 @@ function AccountUserProfileView({ path, routing, ...viewProps }: AccountViewProp
 function CombinedUserProfileView({
   path,
   routing,
+  routingKey,
+  name,
   fallback,
   organizationProfileProps: { customPages, pageOrder, apiKeysProps, afterLeaveOrganizationUrl } = {},
   ...viewProps
@@ -250,6 +262,8 @@ function CombinedUserProfileView({
   const { activePage, onPageChange, scope } = useProfilePagesController(pageIds, {
     routing,
     path,
+    routingKey,
+    name,
     notFound: parts =>
       `${parts[0]}/` === ORGANIZATION_PAGE_PREFIX
         ? pageIds?.find(id => id.startsWith(ORGANIZATION_PAGE_PREFIX))
@@ -277,8 +291,9 @@ function CombinedUserProfileView({
 export function OrganizationProfileSurface({
   customPages,
   pageOrder,
-  path = '/organization',
+  path,
   routing = 'virtual',
+  routingKey,
   afterLeaveOrganizationUrl,
   fallback,
   apiKeysProps,
@@ -287,7 +302,12 @@ export function OrganizationProfileSurface({
   const pages = model.status === 'ready' ? organizationProfilePanels(model.pages, apiKeysProps) : undefined;
   const { activePage, onPageChange, scope } = useProfilePagesController(
     pages && organizationProfilePageIds({ pages, customPages, pageOrder }),
-    { routing, path },
+    {
+      routing,
+      path: mountPath(routing, path, '/organization', 'OrganizationProfile'),
+      routingKey,
+      name: 'OrganizationProfile',
+    },
   );
 
   if (model.status === 'loading') {

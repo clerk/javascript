@@ -14,18 +14,25 @@ export interface OrganizationProfileProps
     Pick<OrganizationProfileViewProps, 'customPages' | 'pageOrder'>,
     Pick<OrganizationProfileOptions, 'afterLeaveOrganizationUrl'> {
   /**
-   * The base the profile's pages are nested under. Two profiles on one page need different bases.
-   *
-   * @default '/organization'
+   * The pathname the profile is mounted at in path routing. Its pages go under it, as in
+   * `/organization/members`. The other routing modes don't use it.
    */
   path?: string;
   /**
-   * Where the profile keeps the page that is open. `virtual` keeps it in memory, so the URL does not
-   * change. `path` puts it in the URL's pathname, `query` and `hash` in a param of the query string or the hash.
+   * Where the profile keeps the page that is open. `virtual` keeps it in memory, so the URL does
+   * not change. `path` puts it in the pathname under `path`, `hash` in the URL's hash, as in
+   * `#/members`, and `query` in a query param, as in `?route=/members`.
    *
    * @default 'virtual'
    */
   routing?: RoutingMode;
+  /**
+   * Keeps the profile's page under its own name in the hash or the query string, as in
+   * `#organization=/members` or `?organization=/members`. Only one routed component on a page can do without one,
+   * so give one to every other routed component on the page. Links Clerk builds to the page reach
+   * the component without one. Path routing doesn't use it.
+   */
+  routingKey?: string;
   /**
    * Rendered while Clerk is loading. Nothing renders once the answer is that there is no active
    * organization.

@@ -12,19 +12,25 @@ import type { UserProfileViewProps } from './user-profile.view';
 export interface UserProfileProps
   extends Pick<UserProfileViewProps, 'customPages' | 'pageOrder'>, Pick<UserProfileOptions, 'additionalOAuthScopes'> {
   /**
-   * The base the profile's pages are nested under. Two profiles on one page need different bases.
-   *
-   * @default '/user'
+   * The pathname the profile is mounted at in path routing. Its pages go under it, as in
+   * `/user/security`. The other routing modes don't use it.
    */
   path?: string;
   /**
    * Where the profile keeps the page that is open. `virtual` keeps it in memory, so the URL does
-   * not change. `path` puts it in the URL's pathname, `query` and `hash` in a param of the
-   * query string or the hash.
+   * not change. `path` puts it in the pathname under `path`, `hash` in the URL's hash, as in
+   * `#/security`, and `query` in a query param, as in `?route=/security`.
    *
    * @default 'virtual'
    */
   routing?: RoutingMode;
+  /**
+   * Keeps the profile's page under its own name in the hash or the query string, as in
+   * `#user=/security` or `?user=/security`. Only one routed component on a page can do without one,
+   * so give one to every other routed component on the page. Links Clerk builds to the page reach
+   * the component without one. Path routing doesn't use it.
+   */
+  routingKey?: string;
   /**
    * Rendered while Clerk is loading. Nothing renders once the answer is that nobody is signed in.
    */

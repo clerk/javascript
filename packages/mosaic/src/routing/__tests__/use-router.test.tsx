@@ -16,7 +16,7 @@ const routes = {
   statement: 'billing/statement/:statementId',
 } as const;
 
-const userScope: RouterScopeOptions<typeof routes> = { routing: 'virtual', path: '/user', root: 'account' };
+const userScope: RouterScopeOptions<typeof routes> = { routing: 'virtual', routingKey: 'user', root: 'account' };
 
 function ScopeOf({ options, children }: { options: RouterScopeOptions<typeof routes>; children: ReactNode }) {
   const { scope } = useRouterScope(routes, options);
@@ -31,12 +31,12 @@ function wrapperWith(initial?: Record<string, SegmentParts>, scopeOptions?: Rout
   );
 }
 
-const useUserSegment = () => useVirtualSegment('/user');
+const useUserSegment = () => useVirtualSegment('user');
 
 describe('useRouterScope', () => {
   it('derives the route from its entry', () => {
     const { result } = renderHook(() => useRouterScope(routes, userScope), {
-      wrapper: wrapperWith({ '/user': ['security'] }),
+      wrapper: wrapperWith({ user: ['security'] }),
     });
     expect(result.current.route).toBe('security');
     expect(result.current.params).toEqual({});
@@ -44,7 +44,7 @@ describe('useRouterScope', () => {
 
   it('re-renders with the new route after go', () => {
     const { result } = renderHook(() => ({ router: useRouterScope(routes, userScope), segment: useUserSegment() }), {
-      wrapper: wrapperWith({ '/user': ['account'] }),
+      wrapper: wrapperWith({ user: ['account'] }),
     });
 
     act(() => {
@@ -58,7 +58,7 @@ describe('useRouterScope', () => {
 
   it('round-trips any param value', () => {
     const { result } = renderHook(() => useRouterScope(routes, userScope), {
-      wrapper: wrapperWith({ '/user': ['account'] }),
+      wrapper: wrapperWith({ user: ['account'] }),
     });
 
     act(() => {
@@ -70,7 +70,7 @@ describe('useRouterScope', () => {
 
   it('shows the root for an unknown segment at once and replaces the entry with the base', () => {
     const { result } = renderHook(() => ({ router: useRouterScope(routes, userScope), segment: useUserSegment() }), {
-      wrapper: wrapperWith({ '/user': ['nowhere'] }),
+      wrapper: wrapperWith({ user: ['nowhere'] }),
     });
     expect(result.current.router.route).toBe('account');
     expect(result.current.segment).toEqual([]);
@@ -86,7 +86,7 @@ describe('useRouterScope', () => {
 
   it("canonicalises the root's own segment to the base", () => {
     const { result } = renderHook(() => ({ router: useRouterScope(routes, userScope), segment: useUserSegment() }), {
-      wrapper: wrapperWith({ '/user': ['account'] }),
+      wrapper: wrapperWith({ user: ['account'] }),
     });
     expect(result.current.router.route).toBe('account');
     expect(result.current.segment).toEqual([]);
@@ -99,32 +99,32 @@ describe('useRouterScope', () => {
 
   it('follows a write made to its entry by someone else', () => {
     const { result } = renderHook(() => ({ router: useRouterScope(routes, userScope), write: useVirtualWrite() }), {
-      wrapper: wrapperWith({ '/user': ['security'] }),
+      wrapper: wrapperWith({ user: ['security'] }),
     });
 
     act(() => {
-      result.current.write('/user', ['billing', 'statement', 'st_2']);
+      result.current.write('user', ['billing', 'statement', 'st_2']);
     });
     expect(result.current.router.route).toBe('statement');
   });
 
   it('ignores writes to other entries', () => {
     const { result } = renderHook(() => ({ router: useRouterScope(routes, userScope), write: useVirtualWrite() }), {
-      wrapper: wrapperWith({ '/user': ['security'] }),
+      wrapper: wrapperWith({ user: ['security'] }),
     });
 
     act(() => {
-      result.current.write('/organization', ['members']);
+      result.current.write('organization', ['members']);
     });
     expect(result.current.router.route).toBe('security');
   });
 
-  it('lets two owners with different bases coexist', () => {
+  it('lets two owners with different keys coexist', () => {
     const orgRoutes = { general: 'general', members: 'members' } as const;
     const { result } = renderHook(
       () => ({
         user: useRouterScope(routes, userScope),
-        org: useRouterScope(orgRoutes, { routing: 'virtual', path: '/organization', root: 'general' }),
+        org: useRouterScope(orgRoutes, { routing: 'virtual', routingKey: 'organization', root: 'general' }),
       }),
       { wrapper: wrapperWith() },
     );
@@ -146,13 +146,13 @@ describe('useRouterScope', () => {
     const warn = vi.spyOn(logger, 'warnOnce').mockImplementation(() => {});
     const { result } = renderHook(
       () => ({ router: useRouterScope(routes, userScope), segment: useUserSegment(), write: useVirtualWrite() }),
-      { wrapper: wrapperWith({ '/user': ['nowhere'] }) },
+      { wrapper: wrapperWith({ user: ['nowhere'] }) },
     );
     expect(result.current.segment).toEqual([]);
 
     for (const unknown of ['elsewhere', 'nowhere', 'nowhere']) {
       act(() => {
-        result.current.write('/user', [unknown]);
+        result.current.write('user', [unknown]);
       });
       expect(result.current.router.route).toBe('account');
       expect(result.current.segment).toEqual([]);
@@ -166,7 +166,7 @@ describe('useRouterScope', () => {
     onTestFinished(() => configure({ reactStrictMode: false }));
     const warn = vi.spyOn(logger, 'warnOnce').mockImplementation(() => {});
     const { result } = renderHook(() => ({ router: useRouterScope(routes, userScope), segment: useUserSegment() }), {
-      wrapper: wrapperWith({ '/user': ['nowhere'] }),
+      wrapper: wrapperWith({ user: ['nowhere'] }),
     });
 
     expect(result.current.router.route).toBe('account');
@@ -175,16 +175,16 @@ describe('useRouterScope', () => {
     warn.mockRestore();
   });
 
-  it('lets two owners of one base agree on the base, without a warning', () => {
+  it('lets two owners of one key agree on the root, and warns that they share it', () => {
     const warn = vi.spyOn(logger, 'warnOnce').mockImplementation(() => {});
     const orgRoutes = { general: 'general', members: 'members' } as const;
     const { result } = renderHook(
       () => ({
         user: useRouterScope(routes, userScope),
-        org: useRouterScope(orgRoutes, { routing: 'virtual', path: '/user', root: 'general' }),
+        org: useRouterScope(orgRoutes, { routing: 'virtual', routingKey: 'user', root: 'general' }),
         segment: useUserSegment(),
       }),
-      { wrapper: wrapperWith({ '/user': ['nowhere'] }) },
+      { wrapper: wrapperWith({ user: ['nowhere'] }) },
     );
 
     expect(result.current.segment).toEqual([]);
@@ -196,7 +196,24 @@ describe('useRouterScope', () => {
     });
 
     expect(result.current.segment).toEqual([]);
-    expect(warn).not.toHaveBeenCalled();
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('both keep their route in routingKey "user"'));
+    warn.mockRestore();
+  });
+
+  it('warns when two owners without a key share the default slot, whatever their modes', () => {
+    const warn = vi.spyOn(logger, 'warnOnce').mockImplementation(() => {});
+    renderHook(
+      () => ({
+        user: useRouterScope(routes, { routing: 'virtual', root: 'account', name: 'UserProfile' }),
+        org: useRouterScope(routes, { routing: 'hash', root: 'account', name: 'OrganizationProfile' }),
+      }),
+      { wrapper: wrapperWith() },
+    );
+    expect(warn).toHaveBeenCalledWith(
+      expect.stringContaining(
+        "UserProfile and OrganizationProfile both keep their route in the page's default URL slot",
+      ),
+    );
     warn.mockRestore();
   });
 
@@ -206,7 +223,7 @@ describe('useRouterScope', () => {
         router: useRouterScope(routes, { ...userScope, ready }),
         segment: useUserSegment(),
       }),
-      { initialProps: { ready: false }, wrapper: wrapperWith({ '/user': ['security'] }) },
+      { initialProps: { ready: false }, wrapper: wrapperWith({ user: ['security'] }) },
     );
     expect(result.current.router.route).toBeUndefined();
     expect(result.current.segment).toEqual(['security']);
@@ -221,18 +238,18 @@ describe('useRouterScope', () => {
     const statementRoutes = { account: 'account', security: 'security', statement: 'billing/statement' } as const;
     const { result } = renderHook(
       () => ({
-        router: useRouterScope(statementRoutes, { routing: 'virtual', path: '/user', root: 'account', notFound }),
+        router: useRouterScope(statementRoutes, { routing: 'virtual', routingKey: 'user', root: 'account', notFound }),
         segment: useUserSegment(),
         write: useVirtualWrite(),
       }),
-      { wrapper: wrapperWith({ '/user': ['billing', 'nowhere'] }) },
+      { wrapper: wrapperWith({ user: ['billing', 'nowhere'] }) },
     );
     expect(result.current.router.route).toBe('statement');
     expect(result.current.segment).toEqual(['billing', 'statement']);
     expect(notFound).toHaveBeenLastCalledWith(['billing', 'nowhere']);
 
     act(() => {
-      result.current.write('/user', ['nowhere']);
+      result.current.write('user', ['nowhere']);
     });
     expect(notFound).toHaveBeenLastCalledWith(['nowhere']);
     expect(result.current.router.route).toBe('account');
@@ -246,7 +263,7 @@ describe('useRouterScope', () => {
         router: useRouterScope(routes, { ...userScope, notFound: () => 'statement' }),
         segment: useUserSegment(),
       }),
-      { wrapper: wrapperWith({ '/user': ['nowhere'] }) },
+      { wrapper: wrapperWith({ user: ['nowhere'] }) },
     );
     expect(result.current.router.route).toBe('account');
     expect(result.current.router.params).toEqual({});
@@ -264,10 +281,10 @@ describe('useRouterScope', () => {
     ]);
     const { result } = renderHook(
       () => ({
-        router: useRouterScope(protoRoutes, { routing: 'virtual', path: '/user', root: '__proto__' }),
+        router: useRouterScope(protoRoutes, { routing: 'virtual', routingKey: 'user', root: '__proto__' }),
         segment: useUserSegment(),
       }),
-      { wrapper: wrapperWith({ '/user': ['security'] }) },
+      { wrapper: wrapperWith({ user: ['security'] }) },
     );
     expect(result.current.router.route).toBe('security');
 
@@ -280,7 +297,7 @@ describe('useRouterScope', () => {
 
   it('keeps the same result object between unrelated renders', () => {
     const { result, rerender } = renderHook(() => useRouterScope(routes, userScope), {
-      wrapper: wrapperWith({ '/user': ['security'] }),
+      wrapper: wrapperWith({ user: ['security'] }),
     });
     const first = result.current;
     rerender();
@@ -290,7 +307,7 @@ describe('useRouterScope', () => {
   it('keeps the router while an equal table is passed as a new object', () => {
     const { result, rerender } = renderHook(
       ({ table }: { table: RouteTable }) => useRouterScope(table, { ...userScope, root: 'account' }),
-      { initialProps: { table: { ...routes } }, wrapper: wrapperWith({ '/user': ['security'] }) },
+      { initialProps: { table: { ...routes } }, wrapper: wrapperWith({ user: ['security'] }) },
     );
     const { go } = result.current;
 
@@ -307,7 +324,7 @@ describe('useRouterScope', () => {
 
   it('keeps the same scope while the options are unchanged', () => {
     const { result, rerender } = renderHook(() => useRouterScope(routes, { ...userScope }), {
-      wrapper: wrapperWith({ '/user': ['security'] }),
+      wrapper: wrapperWith({ user: ['security'] }),
     });
     const { scope } = result.current;
     rerender();
@@ -318,7 +335,7 @@ describe('useRouterScope', () => {
 describe('useRouter', () => {
   it('reads the owner’s route and params', () => {
     const { result } = renderHook(() => useRouter<typeof routes>(), {
-      wrapper: wrapperWith({ '/user': ['billing', 'statement', 'st_1'] }, userScope),
+      wrapper: wrapperWith({ user: ['billing', 'statement', 'st_1'] }, userScope),
     });
     expect(result.current.route).toBe('statement');
     expect(result.current.params).toEqual({ statementId: 'st_1' });
@@ -326,7 +343,7 @@ describe('useRouter', () => {
 
   it('writes the owner’s segment with go and sees the owner’s route change', () => {
     const { result } = renderHook(() => ({ router: useRouter<typeof routes>(), segment: useUserSegment() }), {
-      wrapper: wrapperWith({ '/user': ['security'] }, userScope),
+      wrapper: wrapperWith({ user: ['security'] }, userScope),
     });
 
     act(() => {

@@ -6,7 +6,10 @@ import { describe, expect, it } from 'vitest';
 import { normalizeBase } from '../base-path';
 import type { SegmentParts } from '../location';
 import { OwnerRegistryProvider, useOwnerRegistry, useVirtualEntries } from '../owner-registry';
+import type { Slot } from '../slot';
 import { createVirtualLocation } from '../virtual-location';
+
+const slotFor = (key: string | undefined): Slot => ({ mode: 'virtual', base: '', key, modal: false, name: undefined });
 
 describe('normalizeBase', () => {
   it('strips surrounding slashes and collapses the root', () => {
@@ -23,59 +26,59 @@ function wrapperWith(initial?: Record<string, SegmentParts>) {
   );
 }
 
-function useLocationAt(basePath: string) {
+function useLocationAt(key: string | undefined) {
   const actions = useOwnerRegistry();
-  const location = useMemo(() => createVirtualLocation(basePath, actions), [basePath, actions]);
+  const location = useMemo(() => createVirtualLocation(slotFor(key), actions), [key, actions]);
   return { location, parts: location.useSegmentParts(), entries: useVirtualEntries() };
 }
 
 describe('createVirtualLocation', () => {
   it('reads its own entry of the store', () => {
-    const { result } = renderHook(() => useLocationAt('/user'), {
-      wrapper: wrapperWith({ '/user': ['security'], '/organization': ['members'] }),
+    const { result } = renderHook(() => useLocationAt('user'), {
+      wrapper: wrapperWith({ user: ['security'], organization: ['members'] }),
     });
     expect(result.current.parts).toEqual(['security']);
   });
 
   it('reads undefined when it has no entry', () => {
-    const { result } = renderHook(() => useLocationAt('/user'), { wrapper: wrapperWith() });
+    const { result } = renderHook(() => useLocationAt('user'), { wrapper: wrapperWith() });
     expect(result.current.parts).toBeUndefined();
   });
 
   it('writes its entry verbatim', () => {
-    const { result } = renderHook(() => useLocationAt('/user'), { wrapper: wrapperWith() });
+    const { result } = renderHook(() => useLocationAt('user'), { wrapper: wrapperWith() });
 
     act(() => {
       result.current.location.write(['billing', 'statement', 'st/1 %']);
     });
 
     expect(result.current.parts).toEqual(['billing', 'statement', 'st/1 %']);
-    expect(result.current.entries.get('/user')).toEqual(['billing', 'statement', 'st/1 %']);
+    expect(result.current.entries.get('user')).toEqual(['billing', 'statement', 'st/1 %']);
   });
 
   it('clears its entry', () => {
-    const { result } = renderHook(() => useLocationAt('/user'), { wrapper: wrapperWith({ '/user': ['security'] }) });
+    const { result } = renderHook(() => useLocationAt('user'), { wrapper: wrapperWith({ user: ['security'] }) });
 
     act(() => {
       result.current.location.clear();
     });
 
     expect(result.current.parts).toBeUndefined();
-    expect(result.current.entries.has('/user')).toBe(false);
+    expect(result.current.entries.has('user')).toBe(false);
   });
 
   it('returns the same parts object while its entry is unchanged', () => {
-    const { result, rerender } = renderHook(() => useLocationAt('/user'), {
-      wrapper: wrapperWith({ '/user': ['security'] }),
+    const { result, rerender } = renderHook(() => useLocationAt('user'), {
+      wrapper: wrapperWith({ user: ['security'] }),
     });
     const first = result.current.parts;
     rerender();
     expect(result.current.parts).toBe(first);
   });
 
-  it('keeps owners with different bases apart', () => {
-    const { result } = renderHook(() => [useLocationAt('/user'), useLocationAt('/organization')] as const, {
-      wrapper: wrapperWith({ '/user': ['security'] }),
+  it('keeps owners with different keys apart', () => {
+    const { result } = renderHook(() => [useLocationAt('user'), useLocationAt('organization')] as const, {
+      wrapper: wrapperWith({ user: ['security'] }),
     });
     expect(result.current[0].parts).toEqual(['security']);
     expect(result.current[1].parts).toBeUndefined();
@@ -96,9 +99,9 @@ describe('createVirtualLocation', () => {
   });
 
   describe('ownership', () => {
-    function Owner({ base }: { base: string }) {
+    function Owner({ slotKey }: { slotKey: string }) {
       const actions = useOwnerRegistry();
-      const location = useMemo(() => createVirtualLocation(base, actions), [base, actions]);
+      const location = useMemo(() => createVirtualLocation(slotFor(slotKey), actions), [slotKey, actions]);
       useEffect(() => location.own(), [location]);
       return null;
     }
@@ -106,16 +109,16 @@ describe('createVirtualLocation', () => {
       return <output data-testid='entries'>{JSON.stringify(Object.fromEntries(useVirtualEntries()))}</output>;
     }
     const entries = () => JSON.parse(screen.getByTestId('entries').textContent ?? '{}');
-    const seeded = { '/user': ['security'] };
+    const seeded = { user: ['security'] };
 
     it('drops an entry when its last owner leaves', () => {
       const view = render(
         <OwnerRegistryProvider initial={seeded}>
-          <Owner base='/user' />
+          <Owner slotKey='user' />
           <Entries />
         </OwnerRegistryProvider>,
       );
-      expect(entries()).toEqual({ '/user': ['security'] });
+      expect(entries()).toEqual({ user: ['security'] });
 
       view.rerender(
         <OwnerRegistryProvider initial={seeded}>
@@ -129,7 +132,7 @@ describe('createVirtualLocation', () => {
     it('keeps an entry that never had an owner', () => {
       const view = render(
         <OwnerRegistryProvider initial={seeded}>
-          <Owner base='/organization' />
+          <Owner slotKey='organization' />
           <Entries />
         </OwnerRegistryProvider>,
       );
@@ -138,7 +141,7 @@ describe('createVirtualLocation', () => {
           <Entries />
         </OwnerRegistryProvider>,
       );
-      expect(entries()).toEqual({ '/user': ['security'] });
+      expect(entries()).toEqual({ user: ['security'] });
       view.unmount();
     });
 
@@ -147,7 +150,7 @@ describe('createVirtualLocation', () => {
         <OwnerRegistryProvider initial={seeded}>
           <Owner
             key='first'
-            base='/user'
+            slotKey='user'
           />
           <Entries />
         </OwnerRegistryProvider>,
@@ -156,22 +159,25 @@ describe('createVirtualLocation', () => {
         <OwnerRegistryProvider initial={seeded}>
           <Owner
             key='second'
-            base='/user'
+            slotKey='user'
           />
           <Entries />
         </OwnerRegistryProvider>,
       );
-      expect(entries()).toEqual({ '/user': ['security'] });
+      expect(entries()).toEqual({ user: ['security'] });
       view.unmount();
     });
   });
 
-  it('treats base spellings alike', () => {
-    const { result } = renderHook(() => useLocationAt('user/'), { wrapper: wrapperWith({ '/user': ['security'] }) });
-    expect(result.current.parts).toEqual(['security']);
+  it('keeps the default slot apart from keyed ones', () => {
+    const { result } = renderHook(() => [useLocationAt(undefined), useLocationAt('user')] as const, {
+      wrapper: wrapperWith({ '': ['general'], user: ['security'] }),
+    });
+    expect(result.current[0].parts).toEqual(['general']);
+    expect(result.current[1].parts).toEqual(['security']);
   });
 
   it('throws without a provider', () => {
-    expect(() => renderHook(() => useLocationAt('/user'))).toThrow('<MosaicProvider>');
+    expect(() => renderHook(() => useLocationAt('user'))).toThrow('<MosaicProvider>');
   });
 });

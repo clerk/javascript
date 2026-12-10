@@ -1,0 +1,82 @@
+import { logger } from '@clerk/shared/logger';
+import { createContext } from 'react';
+
+import { normalizeBase } from './base-path';
+import { isFlowParam } from './url-params';
+
+export type RoutingMode = 'virtual' | 'path' | 'hash' | 'query';
+
+export interface SlotOptions {
+  routing: RoutingMode;
+  path?: string;
+  routingKey?: string;
+  modal?: boolean;
+  name?: string;
+}
+
+export interface Slot {
+  mode: RoutingMode;
+  base: string;
+  key: string | undefined;
+  modal: boolean;
+  name: string | undefined;
+}
+
+export const DEFAULT_SLOT = '';
+
+export const ModalSlotContext = createContext<string | undefined>(undefined);
+
+export function isUsableKey(key: string, queryParam: string): boolean {
+  return keyProblem(key, queryParam) === undefined;
+}
+
+export function slotId(slot: Pick<Slot, 'key'>): string {
+  return slot.key ?? DEFAULT_SLOT;
+}
+
+const KEY_PATTERN = /^[A-Za-z0-9][A-Za-z0-9_-]*$/;
+
+function keyProblem(key: string, queryParam: string): string | undefined {
+  if (!KEY_PATTERN.test(key)) {
+    return 'it has to start with a letter or digit and hold only letters, digits, "-" and "_"';
+  }
+  if (isFlowParam(key)) {
+    return "it is the name of a param Clerk's own URLs carry";
+  }
+  if (key === queryParam) {
+    return 'it is the query param of the component without a routingKey';
+  }
+  return undefined;
+}
+
+export function resolveSlot({ routing, path, routingKey, modal = false, name }: SlotOptions, queryParam: string): Slot {
+  const label = name ?? 'A component';
+  if (routing === 'path') {
+    if (routingKey !== undefined) {
+      logger.warnOnce(
+        `[Clerk] ${label} has routingKey "${routingKey}" in path routing, where it does nothing: the pathname under "path" is its own.`,
+      );
+    }
+    return { mode: routing, base: normalizeBase(path ?? '/'), key: undefined, modal, name };
+  }
+  if (path !== undefined && !modal) {
+    logger.warnOnce(
+      `[Clerk] ${label} has path "${path}" in ${routing} routing, where it does nothing. Give it a routingKey to keep it apart from another routed component on the page.`,
+    );
+  }
+  const problem = routingKey === undefined ? undefined : keyProblem(routingKey, queryParam);
+  if (problem !== undefined) {
+    logger.warnOnce(`[Clerk] ${label} ignores routingKey "${routingKey}": ${problem}.`);
+  }
+  return { mode: routing, base: '', key: problem === undefined ? routingKey : undefined, modal, name };
+}
+
+export function mountPath(routing: RoutingMode, path: string | undefined, fallback: string, name: string) {
+  if (routing !== 'path' || path !== undefined) {
+    return path;
+  }
+  logger.warnOnce(
+    `[Clerk] ${name} in path routing needs a "path": the pathname it is mounted at, which its pages go under. "${fallback}" is used until it has one.`,
+  );
+  return fallback;
+}
