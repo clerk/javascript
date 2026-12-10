@@ -21,7 +21,7 @@ import {
   fapiVerification,
 } from '../../../../__tests__/feature/fapi';
 import { renderWithClerk } from '../../../../__tests__/feature/render';
-import { InRoutingScope } from '../../../../__tests__/feature/routing';
+import { hashSlot, InRoutingScope } from '../../../../__tests__/feature/routing';
 import { MosaicProvider } from '../../../../mosaic-provider';
 import { UserProfileEnterpriseAccountsSection } from '../user-profile-enterprise-accounts-section';
 import { useUserProfileEnterpriseAccountsModel } from '../user-profile-enterprise-accounts-section.model';
@@ -188,7 +188,10 @@ describe('enterprise accounts', () => {
   it('returns to the account page of the profile it is in', async () => {
     serveFapi(signedIn());
     await renderWithClerk(
-      <InRoutingScope path='/modal/user'>
+      <InRoutingScope
+        routingKey='user-profile'
+        modal
+      >
         <UserProfileEnterpriseAccountsSection />
       </InRoutingScope>,
     );
@@ -197,8 +200,7 @@ describe('enterprise accounts', () => {
     await userEvent.setup().click(await screen.findByRole('button', { name: 'Connect Acme Okta' }));
     await waitFor(() => expect(request.requests).toHaveLength(1));
     const body = new URLSearchParams(await request.requests[0]?.text());
-    const params = new URL(body.get('redirect_url') || '').searchParams;
-    expect(params.get('l.modal.user')).toBe('');
+    expect(hashSlot(body.get('redirect_url') || '', 'user-profile')).toBe('/');
     request.fail();
   });
 

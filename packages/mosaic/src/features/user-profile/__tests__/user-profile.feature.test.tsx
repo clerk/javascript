@@ -153,7 +153,7 @@ describe('UserProfile', () => {
     await renderWithClerk(
       <>
         <UserProfile />
-        <Entry base='/user' />
+        <Entry base='' />
       </>,
     );
     const user = userEvent.setup();
@@ -171,7 +171,7 @@ describe('UserProfile', () => {
     await renderWithClerk(
       <>
         <OpenProfile page='apiKeys' />
-        <Entry base='/modal/user' />
+        <Entry base='user-profile' />
       </>,
     );
     const user = userEvent.setup();
@@ -188,7 +188,7 @@ describe('UserProfile', () => {
     await renderWithClerk(
       <>
         <OpenProfile page='apiKeys' />
-        <Entry base='/modal/user' />
+        <Entry base='user-profile' />
       </>,
     );
     const user = userEvent.setup();
@@ -206,7 +206,7 @@ describe('UserProfile', () => {
     await renderWithClerk(
       <>
         <OpenProfile page='account' />
-        <Entry base='/modal/user' />
+        <Entry base='user-profile' />
       </>,
     );
     const user = userEvent.setup();
@@ -223,7 +223,7 @@ describe('UserProfile', () => {
     await renderWithClerk(
       <>
         <OpenProfile page='security' />
-        <Entry base='/modal/user' />
+        <Entry base='user-profile' />
       </>,
     );
     const user = userEvent.setup();
@@ -264,12 +264,12 @@ describe('UserProfile', () => {
     expect(tabNames()).toEqual(['Account', 'Security']);
   });
 
-  it('routes two profiles on one page independently when they have different bases', async () => {
+  it('routes two profiles on one page independently when they have different keys', async () => {
     serve();
     await renderWithClerk(
       <>
-        <UserProfile path='/first' />
-        <UserProfile path='/second' />
+        <UserProfile routingKey='first' />
+        <UserProfile routingKey='second' />
       </>,
     );
     const user = userEvent.setup();
@@ -354,7 +354,7 @@ describe('UserProfile routed in the URL', () => {
 
   it('opens on the page in its query param and writes each page change there', async () => {
     serve();
-    startAt('/app?keep=1&.user=security');
+    startAt('/app?keep=1&route=/security');
     await renderWithClerk(<UserProfile routing='query' />);
     const user = userEvent.setup();
     expectSelected('Security');
@@ -362,41 +362,54 @@ describe('UserProfile routed in the URL', () => {
     await user.click(screen.getByRole('tab', { name: 'Account' }));
     expectSelected('Account');
     expect(window.location.pathname).toBe('/app');
-    expect(window.location.search).toBe('?keep=1&.user=');
+    expect(window.location.search).toBe('?keep=1');
 
     await user.click(screen.getByRole('tab', { name: 'Security' }));
     expectSelected('Security');
-    expect(window.location.search).toBe('?keep=1&.user=security');
+    expect(window.location.search).toBe('?keep=1&route=/security');
   });
 
   it('replaces a page it does not have with its first page', async () => {
     serve();
-    startAt('/app?.user=nowhere');
+    startAt('/app?route=/nowhere');
     await renderWithClerk(<UserProfile routing='query' />);
     expectSelected('Account');
-    await waitFor(() => expect(window.location.search).toBe('?.user='));
+    await waitFor(() => expect(window.location.search).toBe(''));
   });
 
   it('starts over from the URL when its mode changes', async () => {
     serve();
-    startAt('/app#.user=security');
-    const { rerender } = await renderWithClerk(<UserProfile />);
-    const user = userEvent.setup();
+    startAt('/app#user=/security');
+    const { rerender } = await renderWithClerk(
+      <UserProfile
+        routing='query'
+        routingKey='user'
+      />,
+    );
     expectSelected('Account');
 
-    await user.click(screen.getByRole('tab', { name: 'Security' }));
-    rerender(<UserProfile routing='query' />);
-    expectSelected('Account');
-
-    rerender(<UserProfile routing='hash' />);
+    rerender(
+      <UserProfile
+        routing='hash'
+        routingKey='user'
+      />,
+    );
     expectSelected('Security');
+  });
+
+  it('takes a route the hash gives the default slot when it routes in memory', async () => {
+    serve();
+    startAt('/app#/security');
+    await renderWithClerk(<UserProfile />);
+    await waitFor(() => expectSelected('Security'));
+    expect(window.location.hash).toBe('');
   });
 
   it('takes the mode from MosaicProvider', async () => {
     serve();
-    startAt('/app?.account=security');
+    startAt('/app?account=/security');
     await renderWithClerk(<UserProfile />, undefined, undefined, undefined, {
-      userProfileProps: { routing: 'query', path: '/account' },
+      userProfileProps: { routing: 'query', routingKey: 'account' },
     });
     expectSelected('Security');
   });
