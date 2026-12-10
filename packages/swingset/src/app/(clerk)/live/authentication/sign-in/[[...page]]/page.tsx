@@ -19,10 +19,20 @@ const pagePath = '/live/authentication/sign-in';
 type SignInRouting = NonNullable<SignInProps['routing']>;
 
 const modes: SignInRouting[] = ['virtual', 'path'];
+const signedInViews = ['message', 'form'] as const;
+type SignedInView = (typeof signedInViews)[number];
 const routing: RoutingOptions = { adapter: nextRouterAdapter };
 
 function toMode(value: string | null): SignInRouting {
   return modes.find(mode => mode === value) ?? 'path';
+}
+
+function toSignedInView(value: string | null): SignedInView {
+  return signedInViews.find(view => view === value) ?? 'message';
+}
+
+function hrefFor(mode: SignInRouting, signedInView: SignedInView): string {
+  return signedInView === 'message' ? `${pagePath}?mode=${mode}` : `${pagePath}?mode=${mode}&signed-in=${signedInView}`;
 }
 
 export default function SignInLivePage() {
@@ -32,6 +42,7 @@ export default function SignInLivePage() {
   const [demoKey, setDemoKey] = useState(0);
   const searchParams = useSearchParams();
   const mode = toMode(searchParams.get('mode'));
+  const signedInView = toSignedInView(searchParams.get('signed-in'));
 
   return (
     <MosaicProvider routing={routing}>
@@ -39,7 +50,8 @@ export default function SignInLivePage() {
         <div className='flex flex-col gap-4'>
           <LivePageHeader title='Sign in'>
             The connected sign-in flow, with an identifier and a password. Pick where it keeps the open step: in memory
-            or in the pathname. Signing in uses a real user of the application, so sign out first.
+            or in the pathname. Signing in uses a real user of the application, so sign out first, or pick form to see
+            what a signed-in visitor gets.
           </LivePageHeader>
           <div className='flex flex-col gap-2'>
             <nav
@@ -49,9 +61,25 @@ export default function SignInLivePage() {
               {modes.map(option => (
                 <Link
                   key={option}
-                  href={`${pagePath}?mode=${option}`}
+                  href={hrefFor(option, signedInView)}
                   aria-current={option === mode ? 'page' : undefined}
                   className={buttonVariants({ variant: option === mode ? 'secondary' : 'ghost', size: 'sm' })}
+                >
+                  {option}
+                </Link>
+              ))}
+            </nav>
+            <nav
+              aria-label='When signed in'
+              className='flex flex-wrap items-center gap-1'
+            >
+              <span className='text-sm'>When signed in:</span>
+              {signedInViews.map(option => (
+                <Link
+                  key={option}
+                  href={hrefFor(mode, option)}
+                  aria-current={option === signedInView ? 'page' : undefined}
+                  className={buttonVariants({ variant: option === signedInView ? 'secondary' : 'ghost', size: 'sm' })}
                 >
                   {option}
                 </Link>
@@ -83,7 +111,7 @@ export default function SignInLivePage() {
           </div>
         </div>
         <div className='flex justify-center'>
-          {isSignedIn ? (
+          {isSignedIn && signedInView === 'message' ? (
             <p className='text-sm'>You&apos;re signed in. Sign out to try the sign-in flow.</p>
           ) : (
             <SignIn
