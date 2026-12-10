@@ -1,6 +1,6 @@
 {
   "name": "@clerk/remix",
-  "version": "4.13.54",
+  "version": "4.13.55",
   "description": "Clerk SDK for Remix",
   "keywords": [
     "clerk",

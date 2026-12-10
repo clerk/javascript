@@ -1,6 +1,6 @@
 {
   "name": "@clerk/fastify",
-  "version": "2.6.39",
+  "version": "2.6.40",
   "description": "Clerk SDK for Fastify",
   "keywords": [
     "auth",
