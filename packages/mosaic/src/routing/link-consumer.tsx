@@ -7,6 +7,7 @@ import { useRoutingConfig } from './router-adapter';
 import { DEFAULT_SLOT } from './slot';
 import { createSegmentCodec, urlOf, withParts } from './url-location';
 import {
+  decodePairValue,
   decodeValue,
   formatHash,
   readHash,
@@ -122,7 +123,7 @@ function takeVirtualRoutes(pairs: string, owners: Owners, actions: OwnerRegistry
   for (const name of slotNames(pairs)) {
     if (name !== DEFAULT_SLOT && virtualSlots.has(name)) {
       const value = readPair(left, name);
-      actions.write(name, (value === undefined ? undefined : decodeValue(value)) ?? []);
+      actions.write(name, (value === undefined ? undefined : decodePairValue(value)) ?? []);
       left = writePair(left, name, undefined);
     }
   }
