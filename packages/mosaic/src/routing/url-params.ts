@@ -75,8 +75,19 @@ export function writePair(body: string, name: string, value: string | undefined)
 
 export function withPairs(body: string, pairs: string): string {
   const added = pairsOf(pairs);
-  const names = new Set(added.map(nameOf));
-  return [...pairsOf(body).filter(pair => !names.has(nameOf(pair))), ...added].join('&');
+  const result: string[] = [];
+  const placed = new Set<string>();
+  for (const pair of pairsOf(body)) {
+    const name = nameOf(pair);
+    const replacements = added.filter(other => nameOf(other) === name);
+    if (replacements.length === 0) {
+      result.push(pair);
+    } else if (!placed.has(name)) {
+      placed.add(name);
+      result.push(...replacements);
+    }
+  }
+  return [...result, ...added.filter(pair => !placed.has(nameOf(pair)))].join('&');
 }
 
 export interface HashSlots {

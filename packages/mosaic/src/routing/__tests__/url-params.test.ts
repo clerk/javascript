@@ -99,8 +99,10 @@ describe('writePair', () => {
 });
 
 describe('withPairs', () => {
-  it('appends the pairs, replacing every pair with one of their names', () => {
-    expect(withPairs('a=1&redirect_url=old&b=2', 'redirect_url=new&c=3')).toBe('a=1&b=2&redirect_url=new&c=3');
+  it('replaces the pairs with one of their names in place, and appends the rest', () => {
+    expect(withPairs('a=1&redirect_url=old&b=2&redirect_url=older', 'redirect_url=new&c=3')).toBe(
+      'a=1&redirect_url=new&b=2&c=3',
+    );
     expect(withPairs('', 'a=1&a=2')).toBe('a=1&a=2');
     expect(withPairs('a=1', '')).toBe('a=1');
   });

@@ -202,7 +202,7 @@ describe('useReturnUrl with a query to bring back', () => {
   it.each([
     { routing: 'virtual', returned: '/page?q=a+b&redirect_url=%2Fafter#top&user=/security' },
     { routing: 'hash', returned: '/page?q=a+b&redirect_url=%2Fafter#top&user=/security' },
-    { routing: 'query', returned: '/page?q=a+b&user=/security&redirect_url=%2Fafter#top' },
+    { routing: 'query', returned: '/page?q=a+b&redirect_url=%2Fafter&user=/security#top' },
   ] as const)(
     'sets it on the host’s query in $routing mode, without the params Clerk put on this page',
     ({ routing, returned }) => {
