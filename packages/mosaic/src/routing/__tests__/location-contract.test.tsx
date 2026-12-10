@@ -583,7 +583,7 @@ describe.each(modes)('$name location', mode => {
 
       click('Go to security /user');
       expect(entry()).toEqual(rootEntry);
-      expect(warn).toHaveBeenCalledWith(expect.stringContaining('both keep their route'));
+      expect(warn).toHaveBeenCalledWith(expect.stringContaining('Two routed components keep their route'));
       warn.mockRestore();
     });
 

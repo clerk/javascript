@@ -74,7 +74,7 @@ export function ModalSurfaceHost<Options>({
   });
   const keys: Partial<Record<string, string>> = modalKeys;
   const routingKey = useModalKey(surface, keys[surface.id], queryParam);
-  const name = `The ${surface.id} modal`;
+  const name = `the ${surface.id} modal`;
   const writer = useMosaicLocationWriter({ routing, routingKey, modal: true, name });
   const { own } = useOwnerRegistry();
   React.useEffect(
@@ -262,13 +262,16 @@ function ModalSlot<Options>({
 }
 
 function useModalKey(surface: ModalHostSurface, requested: string | undefined, queryParam: string): string {
-  if (requested === undefined || isUsableKey(requested, queryParam)) {
-    return requested ?? surface.key;
+  if (requested !== undefined && isUsableKey(requested, queryParam)) {
+    return requested;
   }
-  logger.warnOnce(
-    `[Clerk] routing.modalKeys.${surface.id} "${requested}" can't be used: it has to start with a letter or digit, hold only letters, digits, "-" and "_", and not be the name of a param Clerk's own URLs carry or routing.queryParam. "${surface.key}" will be used instead.`,
-  );
-  return surface.key;
+  const fallback = isUsableKey(surface.key, queryParam) ? surface.key : `${surface.key}-modal`;
+  if (requested !== undefined || fallback !== surface.key) {
+    logger.warnOnce(
+      `[Clerk] The key "${requested ?? surface.key}" can't hold the ${surface.id} modal: a key has to start with a letter or digit, hold only letters, digits, "-" and "_", and not be the name of a param Clerk's own URLs carry or routing.queryParam. "${fallback}" will be used instead.`,
+    );
+  }
+  return fallback;
 }
 
 function LoadFailed() {

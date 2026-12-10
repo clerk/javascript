@@ -1,3 +1,4 @@
+import { logger } from '@clerk/shared/logger';
 import { act, cleanup, configure, fireEvent, render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { useEffect } from 'react';
@@ -115,7 +116,7 @@ describe('a route in the default slot of the hash, as Clerk writes it', () => {
     expect(url()).toBe('/page?a=1#top');
   });
 
-  it('moves its params into the query string, where they win over the same name', async () => {
+  it("moves Clerk's params into the query string, where they win over the same name, and leaves the host's in the hash", async () => {
     window.history.replaceState(null, '', '/user?a=1&redirect_url=%2Fold#/security?redirect_url=%2Fnew&b=2');
     render(
       <Page>
@@ -124,7 +125,36 @@ describe('a route in the default slot of the hash, as Clerk writes it', () => {
     );
     await flush();
 
-    expect(url()).toBe('/user/security?a=1&redirect_url=%2Fnew&b=2');
+    expect(url()).toBe('/user/security?a=1&redirect_url=%2Fnew#b=2');
+  });
+
+  it('refuses a route that would leave the base of a path-mode component', async () => {
+    vi.spyOn(logger, 'warnOnce').mockImplementation(() => {});
+    window.history.replaceState(null, '', '/user#/../admin?redirect_url=x');
+    render(
+      <Page>
+        <Owner routing='path' />
+      </Page>,
+    );
+    await flush();
+
+    expect(url()).toBe('/user#/../admin?redirect_url=x');
+    expect(route()).toBe('index');
+  });
+
+  it("leaves a hash-mode component's own hash and the host's pairs in it alone", async () => {
+    window.history.replaceState(null, '', '/page#/security?tab=2&access_token=t');
+    const replaceState = vi.spyOn(window.history, 'replaceState');
+    render(
+      <Page>
+        <Owner routing='hash' />
+      </Page>,
+    );
+    await flush();
+
+    expect(route()).toBe('security');
+    expect(url()).toBe('/page#/security?tab=2&access_token=t');
+    expect(replaceState).not.toHaveBeenCalled();
   });
 
   it('keeps the component on its root when the hash has only params', async () => {

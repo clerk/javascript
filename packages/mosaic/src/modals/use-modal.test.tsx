@@ -1001,6 +1001,32 @@ describe('a modal surface in query mode', () => {
     warn.mockRestore();
   });
 
+  it("keeps its segment under the key the provider's modalKeys gives it", async () => {
+    const surface = defineModalSurface<StubOptions>({
+      id: 'userProfile',
+      variant: 'card',
+      load: () => Promise.resolve({ default: QueryContent }),
+      key: 'user-profile',
+      initialParts: options => (options?.page ? [options.page] : []),
+    });
+    const { ref } = renderCaller(surface, { routing: { modals: 'query', modalKeys: { userProfile: 'account' } } });
+    act(() => ref.handle?.open({ page: 'security' }));
+    await flush();
+
+    expect(window.location.search).toBe('?q=1&account=/security');
+  });
+
+  it('moves to another key, and warns, when its own is the query param of the component without a key', async () => {
+    const warn = vi.spyOn(logger, 'warnOnce').mockImplementation(() => {});
+    const { ref } = renderCaller(querySurface(), { routing: { modals: 'query', queryParam: 'stub' } });
+    act(() => ref.handle?.open({ page: 'security' }));
+    await flush();
+
+    expect(window.location.search).toBe('?q=1&stub-modal=/security');
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('"stub-modal" will be used instead'));
+    warn.mockRestore();
+  });
+
   it('hides as soon as the host leaves the page, before a slow router has removed the param', async () => {
     const replace = vi.fn<(url: string) => void>();
     const { ref } = renderCaller(querySurface(), { routing: { adapter: { replace }, modals: 'query' } });

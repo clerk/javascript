@@ -61,9 +61,15 @@ describe('encodeValue and decodeValue', () => {
     expect(decodeValue('https://example.com/x')).toBeUndefined();
   });
 
-  it('reads a value whose slashes were all encoded, as URLSearchParams writes it', () => {
+  it('reads a value whose slashes were all encoded, as URLSearchParams writes it, with a plus sign as a space', () => {
     expect(decodeValue('%2Fbilling%2Fplans')).toEqual(['billing', 'plans']);
+    expect(decodeValue('%2Ftwo+words')).toEqual(['two words']);
     expect(decodeValue('%2f')).toEqual([]);
+  });
+
+  it('reads a trailing slash as none, as the pathname does', () => {
+    expect(decodeValue('/security/')).toEqual(['security']);
+    expect(decodeValue('%2Fsecurity%2F')).toEqual(['security']);
   });
 });
 
@@ -129,14 +135,14 @@ describe('readHash and formatHash', () => {
 });
 
 describe('splitHashPairs', () => {
-  it("tells Clerk's params from routes and anchors, by name first and then by a value that starts with a slash", () => {
+  it("takes Clerk's params out by name and leaves every other pair to the hash", () => {
     expect(
       splitHashPairs(
         'redirect_url=/dashboard&billing=/plans&email_address=a%40b.c&__clerk_status=verified&next=x&org=%2Fmembers&top',
       ),
     ).toEqual({
-      flow: 'redirect_url=/dashboard&email_address=a%40b.c&__clerk_status=verified&next=x',
-      kept: 'billing=/plans&org=%2Fmembers&top',
+      flow: 'redirect_url=/dashboard&email_address=a%40b.c&__clerk_status=verified',
+      kept: 'billing=/plans&next=x&org=%2Fmembers&top',
     });
   });
 });

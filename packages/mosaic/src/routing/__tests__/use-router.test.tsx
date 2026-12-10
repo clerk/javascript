@@ -196,7 +196,9 @@ describe('useRouterScope', () => {
     });
 
     expect(result.current.segment).toEqual([]);
-    expect(warn).toHaveBeenCalledWith(expect.stringContaining('both keep their route in routingKey "user"'));
+    expect(warn).toHaveBeenCalledWith(
+      expect.stringContaining('Two routed components keep their route in routingKey "user"'),
+    );
     warn.mockRestore();
   });
 
@@ -211,9 +213,22 @@ describe('useRouterScope', () => {
     );
     expect(warn).toHaveBeenCalledWith(
       expect.stringContaining(
-        "UserProfile and OrganizationProfile both keep their route in the page's default URL slot",
+        "Two routed components keep their route in the page's default URL slot, UserProfile and OrganizationProfile",
       ),
     );
+    warn.mockRestore();
+  });
+
+  it('does not warn about two path-mode owners under different paths, which links tell apart', () => {
+    const warn = vi.spyOn(logger, 'warnOnce').mockImplementation(() => {});
+    renderHook(
+      () => ({
+        signUp: useRouterScope(routes, { routing: 'path', path: '/sign-up', root: 'account' }),
+        profile: useRouterScope(routes, { routing: 'path', path: '/user', root: 'account' }),
+      }),
+      { wrapper: wrapperWith() },
+    );
+    expect(warn).not.toHaveBeenCalledWith(expect.stringContaining('Two routed components'));
     warn.mockRestore();
   });
 

@@ -5,7 +5,7 @@ import { Suspense, useEffect } from 'react';
 import type { Owner, OwnerRegistryActions, Owners } from './owner-registry';
 import { useRoutingConfig } from './router-adapter';
 import { DEFAULT_SLOT } from './slot';
-import { createSegmentCodec, urlOf } from './url-location';
+import { createSegmentCodec, urlOf, withParts } from './url-location';
 import {
   decodeValue,
   formatHash,
@@ -103,43 +103,55 @@ function defaultOwner(owners: Owners, pathname: string, queryParam: string): Own
   return found;
 }
 
+function moveDefaultRoute(url: HostUrl, owner: Owner, path: string, actions: OwnerRegistryActions, queryParam: string) {
+  const parts = decodeValue(path) ?? [];
+  if (owner.mode === 'virtual') {
+    actions.write(DEFAULT_SLOT, parts);
+    return { url, moved: true };
+  }
+  if (owner.mode === 'hash') {
+    return { url, moved: false };
+  }
+  const written = withParts(createSegmentCodec({ ...owner, mode: owner.mode, key: undefined }, queryParam), url, parts);
+  return written === undefined ? { url, moved: false } : { url: written, moved: true };
+}
+
+function takeVirtualRoutes(pairs: string, owners: Owners, actions: OwnerRegistryActions): string {
+  const virtualSlots = new Set(owners.filter(owner => owner.mode === 'virtual').map(owner => owner.slot));
+  let left = pairs;
+  for (const name of slotNames(pairs)) {
+    if (name !== DEFAULT_SLOT && virtualSlots.has(name)) {
+      const value = readPair(left, name);
+      actions.write(name, (value === undefined ? undefined : decodeValue(value)) ?? []);
+      left = writePair(left, name, undefined);
+    }
+  }
+  return left;
+}
+
 function absorb(from: HostUrl, actions: OwnerRegistryActions, queryParam: string): HostUrl {
   const hashSlots = readHash(from.hash);
   if (hashSlots === undefined) {
     return from;
   }
   const owners = actions.owners();
-  const { flow, kept } = splitHashPairs(hashSlots.pairs);
+  const owner = hashSlots.path === undefined ? undefined : defaultOwner(owners, from.pathname, queryParam);
   let url = from;
   let path = hashSlots.path;
   let pairs = hashSlots.pairs;
-  let changed = false;
 
-  const owner = path === undefined ? undefined : defaultOwner(owners, from.pathname, queryParam);
   if (path !== undefined && owner !== undefined) {
-    const parts = decodeValue(path) ?? [];
-    if (owner.mode === 'path' || owner.mode === 'query') {
-      const codec = createSegmentCodec({ ...owner, mode: owner.mode, key: undefined }, queryParam);
-      url = { ...url, [codec.field]: codec.write(url[codec.field], codec.encode(parts)) };
-      path = undefined;
-    } else if (owner.mode === 'virtual') {
-      actions.write(DEFAULT_SLOT, parts);
-      path = undefined;
-    }
-    url = { ...url, search: withPairs(url.search, flow) };
-    pairs = kept;
-    changed = true;
-  }
-
-  const virtualSlots = new Set(owners.filter(other => other.mode === 'virtual').map(other => other.slot));
-  for (const name of slotNames(pairs)) {
-    if (name !== DEFAULT_SLOT && virtualSlots.has(name)) {
-      const value = readPair(pairs, name);
-      actions.write(name, (value === undefined ? undefined : decodeValue(value)) ?? []);
-      pairs = writePair(pairs, name, undefined);
-      changed = true;
+    const result = moveDefaultRoute(url, owner, path, actions, queryParam);
+    url = result.url;
+    path = result.moved ? undefined : path;
+    const { flow, kept } = splitHashPairs(pairs);
+    if (flow !== '' && (result.moved || owner.mode === 'hash')) {
+      url = { ...url, search: withPairs(url.search, flow) };
+      pairs = kept;
     }
   }
 
+  pairs = takeVirtualRoutes(pairs, owners, actions);
+  const changed = url !== from || path !== hashSlots.path || pairs !== hashSlots.pairs;
   return changed ? { ...url, hash: formatHash({ path, pairs }) } : from;
 }

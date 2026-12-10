@@ -5,7 +5,7 @@ import type { ReactNode } from 'react';
 import { createContext, useContext, useEffect, useMemo, useState } from 'react';
 
 import type { RoutingMode } from './slot';
-import { isFlowParam } from './url-params';
+import { isUsableKey } from './slot';
 import { markSettled } from './window-location';
 
 export type ModalRoutingMode = Exclude<RoutingMode, 'path'>;
@@ -176,6 +176,11 @@ export function RoutingConfigProvider({
     queueMicrotask(markSettled);
   }, []);
   const queryParam = queryParamFor(requestedQueryParam);
+  const { profile, userProfile, organizationProfile } = modalKeys;
+  const stableModalKeys = useMemo(
+    () => ({ profile, userProfile, organizationProfile }),
+    [profile, userProfile, organizationProfile],
+  );
   const value = useMemo(
     () => ({
       reads,
@@ -185,15 +190,15 @@ export function RoutingConfigProvider({
       readUrl,
       queryParam,
       modals,
-      modalKeys,
+      modalKeys: stableModalKeys,
     }),
-    [reads, has, push, replace, readUrl, queryParam, modals, modalKeys],
+    [reads, has, push, replace, readUrl, queryParam, modals, stableModalKeys],
   );
   return <RoutingConfigContext.Provider value={value}>{children}</RoutingConfigContext.Provider>;
 }
 
 function queryParamFor(queryParam: string | undefined): string {
-  if (queryParam === undefined || (/^[A-Za-z0-9][A-Za-z0-9_-]*$/.test(queryParam) && !isFlowParam(queryParam))) {
+  if (queryParam === undefined || isUsableKey(queryParam, '')) {
     return queryParam ?? defaultConfig.queryParam;
   }
   logger.warnOnce(

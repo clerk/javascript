@@ -27,7 +27,8 @@ export interface UserProfileProps
   /**
    * Keeps the profile's page under its own name in the hash or the query string, as in
    * `#user=/security` or `?user=/security`. Only one routed component on a page can do without one,
-   * so give one to every other routed component on the page. Links Clerk builds to the page reach
+   * so give one to every other routed component on the page. In virtual routing it names where a
+   * return from a redirect, such as OAuth, brings the page back. Links Clerk builds to the page reach
    * the component without one. Path routing doesn't use it.
    */
   routingKey?: string;
