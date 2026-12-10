@@ -7,13 +7,11 @@ import { Banner } from '../../components/banner';
 import { Button, SubmitButton } from '../../components/button';
 import { Card } from '../../components/card';
 import { Checkbox } from '../../components/checkbox';
-import { DataList } from '../../components/data-list';
 import { Dialog } from '../../components/dialog';
 import { EmptyState } from '../../components/empty-state';
 import { Field } from '../../components/field';
 import { Icon } from '../../components/icon';
 import { Input } from '../../components/input';
-import { MiddleTruncate } from '../../components/middle-truncate';
 import { Radio } from '../../components/radio';
 import { Reveal } from '../../components/reveal';
 import { scrollAreaViewport } from '../../components/scroll-area';
@@ -132,28 +130,6 @@ export function OAuthConsentUnverifiedClientView(props: OAuthConsentUnverifiedCl
           <Banner.Label>{m.warningTitle}</Banner.Label>
           <Banner.Description>{m.warningDescription}</Banner.Description>
         </Banner.Root>
-        {props.showDetails ? (
-          <DataList.Root>
-            <DataList.Item>
-              <DataList.Label>{m.clientId}</DataList.Label>
-              <DataList.Value>
-                <MiddleTruncate tail={lastSegmentLength(props.clientId)}>{props.clientId}</MiddleTruncate>
-              </DataList.Value>
-            </DataList.Item>
-            <DataList.Item>
-              <DataList.Label>{m.redirectDestination}</DataList.Label>
-              <DataList.Value>
-                <MiddleTruncate tail={0}>{props.redirectDomain}</MiddleTruncate>
-              </DataList.Value>
-            </DataList.Item>
-            <DataList.Item>
-              <DataList.Label>{m.redirectUri}</DataList.Label>
-              <DataList.Value>
-                <MiddleTruncate tail={lastSegmentLength(props.redirectUrl)}>{props.redirectUrl}</MiddleTruncate>
-              </DataList.Value>
-            </DataList.Item>
-          </DataList.Root>
-        ) : null}
       </Card.Content>
       <Card.Actions>
         <SubmitButton
@@ -727,8 +703,4 @@ export function OAuthConsentError({ message, description }: { message: string; d
       </EmptyState.Root>
     </Card.Content>
   );
-}
-
-function lastSegmentLength(url: string) {
-  return url.length - url.lastIndexOf('/');
 }

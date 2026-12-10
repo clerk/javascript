@@ -207,7 +207,6 @@ export function UnverifiedClientCheck() {
     redirectDomain: 'localhost:58386',
   });
   const [step, setStep] = useState<UnverifiedStep>('check');
-  const [showDetails, setShowDetails] = useState(true);
   return (
     <div style={{ display: 'grid', gap: 16, justifyItems: 'center' }}>
       <SegmentedControl.Root
@@ -222,14 +221,6 @@ export function UnverifiedClientCheck() {
         <SegmentedControl.Item value='check'>Check</SegmentedControl.Item>
         <SegmentedControl.Item value='consent'>Consent</SegmentedControl.Item>
         <SegmentedControl.Item value='blocked'>Blocked</SegmentedControl.Item>
-      </SegmentedControl.Root>
-      <SegmentedControl.Root
-        aria-label='Details'
-        value={showDetails ? 'shown' : 'hidden'}
-        onValueChange={value => setShowDetails(value === 'shown')}
-      >
-        <SegmentedControl.Item value='shown'>Details shown</SegmentedControl.Item>
-        <SegmentedControl.Item value='hidden'>Details hidden</SegmentedControl.Item>
       </SegmentedControl.Root>
       {step === 'blocked' ? (
         <Card.Root
@@ -263,8 +254,6 @@ export function UnverifiedClientCheck() {
                 <Flow.Step ids={['check']}>
                   <OAuthConsentUnverifiedClientView
                     {...state}
-                    clientId='https://claude.ai/oauth/claude-code-client-metadata'
-                    showDetails={showDetails}
                     onConfirm={() => setStep('consent')}
                   />
                 </Flow.Step>

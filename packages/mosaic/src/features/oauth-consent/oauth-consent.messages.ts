@@ -10,9 +10,6 @@ export const oauthConsentMessages = {
     description:
       'An application claiming to be {oauthApplicationName} is requesting access to your {applicationName} account. We cannot verify that claim.',
     badge: 'Unverified',
-    clientId: 'Client ID',
-    redirectDestination: 'Redirect destination',
-    redirectUri: 'Redirect URI',
     warningTitle: 'Do not continue if anything else sent you here',
     warningDescription: 'If a link, message, or other application did, it is attempting to gain unauthorized access.',
     confirm: 'Yes, continue',
