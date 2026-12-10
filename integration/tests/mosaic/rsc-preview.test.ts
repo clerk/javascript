@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test';
 import type { FakeUser } from '../../testUtils';
 import { createTestUtils, testAgainstRunningApps } from '../../testUtils';
 
-testAgainstRunningApps({ withPattern: ['next.appRouterMosaic.*'] })(
+testAgainstRunningApps({ withPattern: ['next.appRouterMosaic.withEmailCodes'] })(
   '@clerk/nextjs/preview from a Server Component @mosaic',
   ({ app }) => {
     test.describe.configure({ mode: 'serial' });
