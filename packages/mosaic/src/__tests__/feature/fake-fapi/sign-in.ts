@@ -1,0 +1,150 @@
+import type { ClientJSON, SignInFirstFactorJSON, SignInJSON, UserJSON } from '@clerk/shared/types';
+import { http, HttpResponse } from 'msw';
+
+import { fapiEmailAddress, fapiSession, fapiSignIn, fapiUser, fapiVerification } from '../fapi';
+import { envelope, missing } from './shared';
+
+export type FakeSignInFirstFactor = 'password' | 'passkey' | 'email_code';
+
+export interface FakeSignInUser {
+  password: string;
+  /** What `supported_first_factors` lists for this user. Default `['password']`. */
+  firstFactors?: readonly FakeSignInFirstFactor[];
+  /** A user with a second factor gets `needs_second_factor` for the right password instead of a session. */
+  secondFactors?: readonly 'totp'[];
+}
+
+export interface FakeSignInSeed {
+  /** Users by the identifier typed on start, an email address or a username. */
+  users?: Record<string, FakeSignInUser>;
+}
+
+export interface FakeSignInState {
+  users: Record<string, FakeSignInUser>;
+  /** Every `POST /v1/client/sign_ins` body this family answered. */
+  creations: URLSearchParams[];
+  attempts: Array<{ signInId: string; strategy: string }>;
+}
+
+export function createSignInState(seed: FakeSignInSeed = {}): FakeSignInState {
+  return { users: seed.users ?? {}, creations: [], attempts: [] };
+}
+
+const ID_PREFIX = 'sia_identifier_';
+
+function rejected(code: string, message: string, status: number, meta: Record<string, unknown>) {
+  return HttpResponse.json({ errors: [{ code, message, long_message: message, meta }] }, { status });
+}
+
+function isEmailAddress(identifier: string): boolean {
+  return identifier.includes('@');
+}
+
+function firstFactor(strategy: FakeSignInFirstFactor, identifier: string): SignInFirstFactorJSON {
+  if (strategy === 'email_code') {
+    return { strategy, email_address_id: 'idn_sign_in_email', safe_identifier: identifier, primary: true };
+  }
+  return { strategy };
+}
+
+function userFor(identifier: string): UserJSON {
+  return isEmailAddress(identifier)
+    ? fapiUser({
+        id: 'user_sign_in',
+        email_addresses: [fapiEmailAddress({ id: 'idn_sign_in_email', email_address: identifier })],
+      })
+    : fapiUser({ id: 'user_sign_in', username: identifier });
+}
+
+function signedInAs(client: ClientJSON, identifier: string) {
+  return client.sessions.find(
+    ({ user }) =>
+      user.username === identifier || user.email_addresses.some(email => email.email_address === identifier),
+  );
+}
+
+/**
+ * Sign-in with an identifier and a password, as FAPI answers it with enumeration protection off. It answers only once
+ * `users` is seeded, and leaves every other sign-in request to the sign-up family's wallet, One Tap and transfer
+ * handlers.
+ */
+export function signInHandlers(
+  state: { client: ClientJSON; signIn: FakeSignInState },
+  fapiUrl: (path: string) => string,
+) {
+  const isSeeded = () => Object.keys(state.signIn.users).length > 0;
+  const current = (id: unknown) =>
+    typeof id === 'string' && id.startsWith(ID_PREFIX) && state.client.sign_in?.id === id
+      ? state.client.sign_in
+      : undefined;
+
+  return [
+    http.post(fapiUrl('/v1/client/sign_ins'), async ({ request }) => {
+      const body = new URLSearchParams(await request.clone().text());
+      const identifier = body.get('identifier');
+      if (!isSeeded() || identifier === null || body.has('strategy') || body.has('transfer')) {
+        return undefined;
+      }
+      state.signIn.creations.push(body);
+      const session = signedInAs(state.client, identifier);
+      if (session) {
+        return rejected('identifier_already_signed_in', "You're already signed in.", 400, {
+          param_name: 'identifier',
+          session_id: session.id,
+        });
+      }
+      const user = state.signIn.users[identifier];
+      if (!user) {
+        return rejected('form_identifier_not_found', "Couldn't find your account.", 422, { param_name: 'identifier' });
+      }
+      const signIn = fapiSignIn({
+        id: `${ID_PREFIX}${state.signIn.creations.length}`,
+        identifier,
+        supported_first_factors: (user.firstFactors ?? ['password']).map(strategy => firstFactor(strategy, identifier)),
+      });
+      state.client = { ...state.client, sign_in: signIn };
+      return envelope(signIn, state.client);
+    }),
+    http.post(fapiUrl('/v1/client/sign_ins/:id/attempt_first_factor'), async ({ params, request }) => {
+      const signIn = current(params.id);
+      if (!signIn) {
+        return isSeeded() ? missing() : undefined;
+      }
+      const body = new URLSearchParams(await request.text());
+      const strategy = body.get('strategy') ?? '';
+      state.signIn.attempts.push({ signInId: signIn.id, strategy });
+      const user = state.signIn.users[signIn.identifier];
+      if (!user || strategy !== 'password' || !(user.firstFactors ?? ['password']).includes('password')) {
+        return rejected('strategy_for_user_invalid', 'This strategy is not valid for this account.', 422, {
+          param_name: 'strategy',
+        });
+      }
+      if (body.get('password') !== user.password) {
+        return rejected('form_password_incorrect', 'Password is incorrect. Try again, or use another method.', 422, {
+          param_name: 'password',
+        });
+      }
+      const verified = fapiVerification('password', { status: 'verified' });
+      if (user.secondFactors?.length) {
+        const needsSecondFactor: SignInJSON = {
+          ...signIn,
+          status: 'needs_second_factor',
+          first_factor_verification: verified,
+          supported_second_factors: user.secondFactors.map(secondFactor => ({ strategy: secondFactor })),
+        };
+        state.client = { ...state.client, sign_in: needsSecondFactor };
+        return envelope(needsSecondFactor, state.client);
+      }
+      const session = fapiSession({ id: `sess_${signIn.id}`, user: userFor(signIn.identifier) });
+      const complete: SignInJSON = {
+        ...signIn,
+        status: 'complete',
+        supported_first_factors: null,
+        first_factor_verification: verified,
+        created_session_id: session.id,
+      };
+      state.client = { ...state.client, sessions: [...state.client.sessions, session], sign_in: null };
+      return envelope(complete, state.client);
+    }),
+  ];
+}
