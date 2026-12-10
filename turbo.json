@@ -387,6 +387,7 @@
         "@clerk/clerk-js#build",
         "@clerk/mosaic#build",
         "@clerk/nextjs#build",
+        "@clerk/react#build",
         "@clerk/shared#build",
         "@clerk/testing#build",
         "@clerk/ui#build"
