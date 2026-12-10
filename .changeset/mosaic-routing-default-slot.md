@@ -10,6 +10,7 @@ The default slot is `#/security` in hash routing, `?route=/security` in query ro
 | ------------------------------------------------- | ----------------------------------------------------------------- |
 | `<MosaicProvider routing={{ keyPrefix }}>`        | removed; `routing={{ queryParam }}` names the default query param |
 | `<UserProfile routing='query' path='/account' />` | `<UserProfile routing='query' routingKey='account' />`            |
+| `<UserProfile />` and `<OrganizationProfile />`   | `<OrganizationProfile routingKey='organization' />`               |
 | `?.user=security`, `#.user=security`              | `?route=/security`, `#/security`, or `?user=/security` with a key |
 | `?.modal.user=security`                           | `?modal.user-profile=/security`                                   |
 | `?l.user=security`, `?__clerk_link.user=security` | `#/security`, or `#user=/security` with a key                     |

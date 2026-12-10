@@ -159,8 +159,8 @@ function useUrlModeLocation(mode: UrlRoutingMode, slot: Slot): MosaicLocation {
 
   // A segment kept in the page's URL. The location holds nothing of its own: it hands out the parts
   // decoded from the host's URL for this render, and a write goes straight to the host as a full URL
-  // built from the address bar, or from the adapter's `readUrl`. Owning counts the base and mode in
-  // with the registry and nothing more, since the URL outlives a component by itself, and clearing
+  // built from the address bar, or from the adapter's `readUrl`. Owning counts the slot in with the
+  // registry and nothing more, since the URL outlives a component by itself, and clearing
   // replaces, so closing a modal leaves no segment to go back to.
   return useMemo<MosaicLocation>(
     () => ({

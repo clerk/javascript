@@ -34,7 +34,7 @@ export function slotId(slot: Pick<Slot, 'key'>): string {
   return slot.key ?? DEFAULT_SLOT;
 }
 
-const KEY_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
+export const KEY_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
 
 function keyProblem(key: string, queryParam: string): string | undefined {
   if (!KEY_PATTERN.test(key)) {

@@ -120,10 +120,11 @@ function moveDefaultRoute(url: HostUrl, owner: Owner, path: string, actions: Own
 function takeVirtualRoutes(pairs: string, owners: Owners, actions: OwnerRegistryActions): string {
   const virtualSlots = new Set(owners.filter(owner => owner.mode === 'virtual').map(owner => owner.slot));
   let left = pairs;
-  for (const name of slotNames(pairs)) {
-    if (name !== DEFAULT_SLOT && virtualSlots.has(name)) {
-      const value = readPair(left, name);
-      actions.write(name, (value === undefined ? undefined : decodeValue(value)) ?? []);
+  for (const name of new Set(slotNames(pairs))) {
+    const value = readPair(left, name);
+    const parts = value === undefined ? undefined : decodeValue(value);
+    if (name !== DEFAULT_SLOT && virtualSlots.has(name) && parts !== undefined) {
+      actions.write(name, parts);
       left = writePair(left, name, undefined);
     }
   }
