@@ -13,7 +13,9 @@ import type { MosaicComponentProps } from '../../props';
 import { mergeStyleProps, themeProps } from '../../props';
 import { iconAlign } from '../../styles/icon-align.styles';
 import { reset } from '../../styles/reset.styles';
+import { ButtonContext } from '../button/button.context';
 import { Icon } from '../icon';
+import { bannerActionsScope } from './banner.markers.stylex';
 import { iconColors, rootColors, styles } from './banner.styles';
 
 type BannerColor = 'neutral' | 'warning' | 'negative' | 'positive';
@@ -26,6 +28,8 @@ const ICONS: Record<BannerColor, IconComponent> = {
   negative: XCircle,
   positive: CheckmarkCircle,
 };
+
+const ACTION_BUTTON_DEFAULTS = { size: 'xs', variant: 'outline', color: 'neutral' } as const;
 
 const BannerColorContext = React.createContext<BannerColor>(DEFAULT_COLOR);
 
@@ -53,18 +57,33 @@ const Root = React.forwardRef<HTMLDivElement, BannerRootProps>(function MosaicBa
         <>
           <Icon
             glyph={ICONS[color]}
-            xstyle={[iconAlign.text, iconColors[color]]}
+            xstyle={[iconAlign.text, styles.icon, iconColors[color]]}
             {...themeProps('banner-icon')}
           />
-          <div {...mergeStyleProps(themeProps('banner-content'), stylex.props(reset.base, styles.content))}>
-            {children}
-          </div>
+          <div {...mergeStyleProps(themeProps('banner-body'), stylex.props(reset.base, styles.body))}>{children}</div>
         </>
       ),
     },
   });
 
   return <BannerColorContext.Provider value={color}>{element}</BannerColorContext.Provider>;
+});
+
+/** Props for the box that stacks the banner's label and description. */
+export type BannerContentProps = MosaicComponentProps<'div'>;
+
+const Content = React.forwardRef<HTMLDivElement, BannerContentProps>(function MosaicBannerContent(
+  { render, xstyle, ...rest },
+  ref,
+) {
+  return useRender({
+    defaultTagName: 'div',
+    render,
+    ref,
+    props: {
+      ...mergeStyleProps(themeProps('banner-content'), stylex.props(reset.base, styles.content, xstyle), rest),
+    },
+  });
 });
 
 /** Props for the banner's headline. */
@@ -107,4 +126,33 @@ const Description = React.forwardRef<HTMLParagraphElement, BannerDescriptionProp
   });
 });
 
-export { Root as BannerRoot, Label as BannerLabel, Description as BannerDescription };
+/** Props for the row of buttons beside the banner's content. */
+export type BannerActionsProps = MosaicComponentProps<'div'>;
+
+const Actions = React.forwardRef<HTMLDivElement, BannerActionsProps>(function MosaicBannerActions(
+  { render, xstyle, ...rest },
+  ref,
+) {
+  const element = useRender({
+    defaultTagName: 'div',
+    render,
+    ref,
+    props: {
+      ...mergeStyleProps(
+        themeProps('banner-actions'),
+        stylex.props(bannerActionsScope, reset.base, styles.actions, xstyle),
+        rest,
+      ),
+    },
+  });
+
+  return <ButtonContext.Provider value={ACTION_BUTTON_DEFAULTS}>{element}</ButtonContext.Provider>;
+});
+
+export {
+  Root as BannerRoot,
+  Content as BannerContent,
+  Label as BannerLabel,
+  Description as BannerDescription,
+  Actions as BannerActions,
+};

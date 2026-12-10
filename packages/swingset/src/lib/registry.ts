@@ -219,6 +219,13 @@ import {
   UnverifiedApp as OAuthConsentUnverifiedApp,
 } from '../stories/oauth-consent.stories';
 import {
+  Confirmation as OAuthDeviceVerificationConfirmation,
+  Default as OAuthDeviceVerificationDefault,
+  InvalidCode as OAuthDeviceVerificationInvalidCode,
+  meta as oauthDeviceVerificationMeta,
+  Outcomes as OAuthDeviceVerificationOutcomes,
+} from '../stories/oauth-device-verification.stories';
+import {
   Default as OrganizationListDefault,
   Empty as OrganizationListEmpty,
   Loading as OrganizationListLoading,
@@ -569,6 +576,13 @@ import {
   WithError as TaskChooseOrganizationWithError,
   WithoutCreate as TaskChooseOrganizationWithoutCreate,
 } from '../stories/task-choose-organization.stories';
+import {
+  Default as TaskResetPasswordDefault,
+  meta as taskResetPasswordMeta,
+  PasswordMismatch as TaskResetPasswordPasswordMismatch,
+  PwnedPassword as TaskResetPasswordPwnedPassword,
+  WeakPassword as TaskResetPasswordWeakPassword,
+} from '../stories/task-reset-password.stories';
 import {
   AuthenticatorOnly as TaskSetupMfaAuthenticatorOnly,
   Default as TaskSetupMfaDefault,
@@ -993,6 +1007,14 @@ const taskSetupMfaModule: StoryModule = {
   SmsOnly: TaskSetupMfaSmsOnly,
   AuthenticatorOnly: TaskSetupMfaAuthenticatorOnly,
   NewPhone: TaskSetupMfaNewPhone,
+};
+
+const taskResetPasswordModule: StoryModule = {
+  meta: taskResetPasswordMeta,
+  Default: TaskResetPasswordDefault,
+  PasswordMismatch: TaskResetPasswordPasswordMismatch,
+  WeakPassword: TaskResetPasswordWeakPassword,
+  PwnedPassword: TaskResetPasswordPwnedPassword,
 };
 
 const inviteMembersButtonModule: StoryModule = {
@@ -1428,6 +1450,14 @@ const oauthConsentModule: StoryModule = {
   MetadataDocument: OAuthConsentMetadataDocument,
 };
 
+const oauthDeviceVerificationModule: StoryModule = {
+  meta: oauthDeviceVerificationMeta,
+  Default: OAuthDeviceVerificationDefault,
+  InvalidCode: OAuthDeviceVerificationInvalidCode,
+  Confirmation: OAuthDeviceVerificationConfirmation,
+  Outcomes: OAuthDeviceVerificationOutcomes,
+};
+
 const reverificationModule: StoryModule = {
   meta: reverificationMeta,
   Default: ReverificationDefault,
@@ -1619,9 +1649,11 @@ export const registry: StoryModule[] = [
   inviteMembersButtonModule,
   apiKeysTableModule,
   oauthConsentModule,
+  oauthDeviceVerificationModule,
   reverificationModule,
   waitlistModule,
   taskSetupMfaModule,
+  taskResetPasswordModule,
   signInButtonModule,
   signInWithMetamaskButtonModule,
   signUpButtonModule,

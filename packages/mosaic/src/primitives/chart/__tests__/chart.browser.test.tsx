@@ -19,6 +19,7 @@ beforeAll(async () => {
   const style = document.createElement('style');
   style.textContent = `
     .red { color: rgb(255, 0, 0); }
+    .capped { max-width: 32px; color: rgb(255, 0, 0); }
     .blue { color: rgb(0, 0, 255); }
     .series [data-series='value'], .series[data-series='value'] { color: rgb(0, 128, 0); }
     html.dark .themed { color: rgb(0, 0, 255); }
@@ -609,21 +610,49 @@ describe('the tooltip', () => {
     await expect.poll(() => screen.queryByTestId('tooltip')).toBeNull();
   });
 
-  it('opens on `side` at `sideOffset` from the period', async () => {
+  async function hoverPeriod(categoryIndex: number) {
+    const plot = surface().getBoundingClientRect();
+    await userEvent.hover(surface(), {
+      position: { x: centerOfCategory(categoryIndex).x - plot.left, y: plot.height - 4 },
+    });
+    await expect.poll(() => screen.queryByTestId('tooltip')?.style.visibility).toBe('');
+    return screen.getByTestId('tooltip');
+  }
+
+  function gapBeside(side: 'left' | 'right', bar: { left: number; right: number }, tooltip: Element) {
+    const box = tooltip.getBoundingClientRect();
+    return side === 'left' ? bar.left - box.right : box.left - bar.right;
+  }
+
+  it.each(['left', 'right'] as const)('opens on the %s at `sideOffset` from the side of the bar', async side => {
     await render(
       <Chart
-        width={800}
+        width={668}
+        barClassName='capped'
         renderTooltip={active => <div style={{ width: 120 }}>{active.category}</div>}
-        tooltip={{ side: 'left', sideOffset: 24 }}
+        tooltip={{ side, sideOffset: 24 }}
       />,
     );
-    const plot = surface().getBoundingClientRect();
-    await userEvent.hover(surface(), { position: { x: centerOfCategory(3).x - plot.left, y: plot.height - 4 } });
-    await expect.poll(() => screen.queryByTestId('tooltip')?.style.visibility).toBe('');
+    const tooltip = await hoverPeriod(3);
 
-    const tooltip = screen.getByTestId('tooltip');
-    expect(tooltip).toHaveAttribute('data-side', 'left');
-    expect(centerOfCategory(3).x - tooltip.getBoundingClientRect().right).toBeCloseTo(24, 0);
+    const center = centerOfCategory(3).x;
+    expect(tooltip).toHaveAttribute('data-side', side);
+    expect(gapBeside(side, { left: center - 16, right: center + 16 }, tooltip)).toBe(24);
+    await userEvent.unhover(surface());
+  });
+
+  it('opens 4px from the side of a bar that fills its band', async () => {
+    await render(
+      <Chart
+        width={668}
+        renderTooltip={active => <div style={{ width: 120 }}>{active.category}</div>}
+      />,
+    );
+    const tooltip = await hoverPeriod(3);
+
+    const center = centerOfCategory(3).x;
+    expect(tooltip).toHaveAttribute('data-side', 'right');
+    expect(gapBeside('right', { left: center - 36, right: center + 36 }, tooltip)).toBe(4);
     await userEvent.unhover(surface());
   });
 

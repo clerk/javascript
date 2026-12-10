@@ -2,6 +2,7 @@
   "compilerOptions": {
     "outDir": "dist",
     "lib": ["es6", "dom"],
+    "types": ["node"],
     "jsx": "react",
     "module": "ES2020",
     "moduleResolution": "Bundler",

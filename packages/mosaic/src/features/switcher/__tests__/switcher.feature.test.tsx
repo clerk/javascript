@@ -2,6 +2,7 @@ import type { CustomPage, UserJSON, Web3WalletJSON } from '@clerk/shared/types';
 import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, onTestFinished, vi } from 'vitest';
+import { page } from 'vitest/browser';
 
 import { deferred } from '../../../__tests__/async';
 import { type FakeFapiSeed, holdRequests, serveFapi } from '../../../__tests__/feature/fake-fapi';
@@ -1081,6 +1082,29 @@ describe('Switcher', () => {
       await openWithList();
 
       expect(reading('Personal account', 'Acme', 'Other', 'Add organization').at(-1)).toBe('Add organization');
+    });
+
+    it('opens the flyout of accounts beside the surface when it sits at the foot of the viewport', async () => {
+      await page.viewport(1280, 720);
+      onTestFinished(() => page.viewport(414, 896));
+      const carol = fapiUser({
+        id: 'user_3',
+        first_name: 'Carol',
+        email_addresses: [fapiEmailAddress({ id: 'idn_carol', email_address: 'carol@example.com' })],
+      });
+      await renderSwitcher(
+        {},
+        signedIn({ client: fapiClient([aliceSession, bobSession, fapiSession({ id: 'sess_3', user: carol })]) }),
+      );
+      Object.assign(host().style, { position: 'fixed', left: '8px', bottom: '8px' });
+      const user = await open();
+
+      const menu = await openAccounts(user);
+
+      const row = screen.getByRole('button', { name: 'Switch account' }).getBoundingClientRect();
+      const flyout = menu.getBoundingClientRect();
+      expect(flyout.left).toBeGreaterThanOrEqual(row.right);
+      expect(flyout.bottom).toBeLessThanOrEqual(window.innerHeight);
     });
 
     it('marks the account it is already on in the flyout', async () => {

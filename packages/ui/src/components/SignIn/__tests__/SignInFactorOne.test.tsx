@@ -231,6 +231,7 @@ describe('SignInFactorOne', () => {
         await screen.findByText('Or, sign in with another method');
         await userEvent.click(screen.getByText('Reset your password'));
         await screen.findByText('First, enter the code sent to your email address');
+        expect(screen.queryByRole('button', { name: '' })).not.toBeInTheDocument();
       });
 
       it('shows a UI error when submission fails', async () => {

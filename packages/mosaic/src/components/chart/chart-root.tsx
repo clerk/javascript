@@ -175,15 +175,12 @@ export const ChartPlot = React.forwardRef<HTMLDivElement, ChartPlotProps>(functi
             color='negative'
             role='alert'
           >
-            <Banner.Label>{messages.renderError}</Banner.Label>
-            <Button
-              variant='outline'
-              size='sm'
-              xstyle={rootStyles.retry}
-              onClick={retry}
-            >
-              {messages.retry}
-            </Button>
+            <Banner.Content>
+              <Banner.Label>{messages.renderError}</Banner.Label>
+            </Banner.Content>
+            <Banner.Actions>
+              <Button onClick={retry}>{messages.retry}</Button>
+            </Banner.Actions>
           </Banner.Root>
         </ChartOverlay>
       ) : (

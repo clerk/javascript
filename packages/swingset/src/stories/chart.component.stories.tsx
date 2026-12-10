@@ -185,21 +185,18 @@ const growthSeries: ChartSeries<GrowthRow>[] = [
     label: 'Retained churned',
     color: `var(--churned-retained, var(--cl-color-foreground))`,
     value: row => row.retainedChurned,
-    negative: true,
   },
   {
     key: 'reactivatedChurned',
     label: 'Reactivated churned',
     color: `var(--churned-reactivated, var(--cl-color-foreground-secondary))`,
     value: row => row.reactivatedChurned,
-    negative: true,
   },
   {
     key: 'newChurned',
     label: 'New churned',
     color: `var(--churned-new, ${faintText})`,
     value: row => row.newChurned,
-    negative: true,
   },
 ];
 

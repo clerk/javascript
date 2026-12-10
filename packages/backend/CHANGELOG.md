@@ -1,5 +1,20 @@
 # Change Log
 
+## 3.38.0
+
+### Minor Changes
+
+- `jwtKey` and the `CLERK_JWT_KEY` environment variable now accept more than one public key, so tokens keep verifying while your instance rotates its signing key. Separate the keys with commas, or pass an array of keys to `jwtKey`. A token is accepted if any of the keys verifies it, and an entry that is not a valid public key is skipped. ([#11249](https://github.com/clerk/javascript/pull/11249)) by [@nikosdouvlis](https://github.com/nikosdouvlis)
+
+  Update `@clerk/backend` in every service before you add a second key. Earlier versions cannot read more than one key: depending on the keys, they either reject every token or verify with the first key only, which keeps working until the rotation and then rejects every new token.
+
+### Patch Changes
+
+- When `audience` is configured, `verifyToken()` and `verifyJwt()` now reject tokens whose `aud` claim is not a string or an array of strings. ([#11225](https://github.com/clerk/javascript/pull/11225)) by [@dominic-clerk](https://github.com/dominic-clerk)
+
+- Updated dependencies [[`3935108`](https://github.com/clerk/javascript/commit/39351085a70e7fc03b7ff8e4e513fb43b655fced), [`9695f7e`](https://github.com/clerk/javascript/commit/9695f7e059afa41645f86c025e3cb2c6074d36d3)]:
+  - @clerk/shared@4.53.1
+
 ## 3.37.0
 
 ### Minor Changes

@@ -3,6 +3,7 @@ import { useOrganization, useOrganizationList, useSession, useUser } from '@cler
 import { useMosaicEnvironment } from '../../../hooks/use-mosaic-environment';
 import { useMosaicRouter } from '../../../hooks/use-mosaic-router';
 import { ORGANIZATION_PERMISSIONS } from '../../../utils/permissions';
+import type { OrganizationProfileOptions } from '../organization-profile.provider';
 import { useOrganizationProfileOptions } from '../organization-profile.provider';
 
 const organizationListParams = {
@@ -22,8 +23,10 @@ export type OrganizationProfileDangerSectionModel =
       deleteOrganization?: () => Promise<void>;
     };
 
-export function useOrganizationProfileDangerSectionModel(): OrganizationProfileDangerSectionModel {
-  const { afterLeaveOrganizationUrl } = useOrganizationProfileOptions();
+export function useOrganizationProfileDangerSectionModel(
+  options: OrganizationProfileOptions,
+): OrganizationProfileDangerSectionModel {
+  const { afterLeaveOrganizationUrl } = useOrganizationProfileOptions(options);
   const { isLoaded, organization, membership } = useOrganization();
   const { user } = useUser();
   const { session } = useSession();

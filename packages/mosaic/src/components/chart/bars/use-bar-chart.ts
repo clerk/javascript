@@ -20,6 +20,7 @@ import {
   barTooltip,
   categoryGapFor,
 } from './bar-tooltip';
+import { legendOrder, sideSeries } from './series-sides';
 
 export interface BarChartOptions<TDatum> extends Omit<
   PrimitiveUseBarChartOptions<TDatum>,
@@ -54,14 +55,6 @@ const Y_AXIS_GUTTER = 44;
 
 const PROJECTION_COLOR = 'var(--cl-color-foreground-secondary)';
 
-/**
- * Top to bottom as the bars draw: the stack above zero from its top, then the `negative` series
- * from the zero line down, which is the order the tooltip lists a period's rows in.
- */
-function legendOrder<TDatum>(series: readonly ChartSeries<TDatum>[]): ChartLegendItem[] {
-  return [...series.filter(entry => !entry.negative).reverse(), ...series.filter(entry => entry.negative)];
-}
-
 /** The headless bar chart, plus the colors, legend, formatting and tooltip the styled parts read. */
 export function useBarChart<TDatum>(
   options: Omit<BarChartOptions<TDatum>, 'tooltip'>,
@@ -71,6 +64,7 @@ export function useBarChart<TDatum>(
   const { data, index, series, projection, highlight, formatValue, formatCategory, categoryGap, margin, ...selection } =
     options;
   const bridge = React.useMemo(() => bridgeSeries(series), [series]);
+  const sided = React.useMemo(() => sideSeries(data, series), [data, series]);
   const format = useChartFormat({ formatValue, formatCategory });
 
   const { category, section, series: highlightSeries } = highlight ?? {};
@@ -133,9 +127,9 @@ export function useBarChart<TDatum>(
   const legend = React.useMemo(
     (): readonly ChartLegendItem[] =>
       legendProjection === undefined
-        ? legendOrder(series)
+        ? legendOrder(sided)
         : [
-            ...legendOrder(series),
+            ...legendOrder(sided),
             {
               key: 'projection',
               label: legendProjection,
@@ -144,12 +138,12 @@ export function useBarChart<TDatum>(
               swatch: 'dashed',
             },
           ],
-    [legendProjection, projectionDescription, series],
+    [legendProjection, projectionDescription, sided],
   );
   const active = chart.selected;
   const tooltipData = React.useMemo(
-    () => (active ? barTooltip({ active, series, projection: projected, format }) : null),
-    [active, series, projected, format],
+    () => (active ? barTooltip({ active, series: sided, projection: projected, format }) : null),
+    [active, sided, projected, format],
   );
   const tooltip = tooltipData ? renderTooltip(tooltipData) : null;
   const empty = data.length === 0;

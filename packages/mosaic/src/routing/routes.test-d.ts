@@ -51,4 +51,13 @@ describe('ReturnUrl', () => {
     // @ts-expect-error a return URL takes no write options
     returnUrl('security', {}, { replace: true });
   });
+
+  test('takes the query the return brings back, after the params', () => {
+    returnUrl('security', undefined, { query: new URLSearchParams() });
+    returnUrl('statement', { statementId: 'st_1' }, { query: new URLSearchParams() });
+    // @ts-expect-error statementId is required before the options
+    returnUrl('statement', undefined, { query: new URLSearchParams() });
+    // @ts-expect-error the query is URLSearchParams, not a string
+    returnUrl('security', undefined, { query: 'a=1' });
+  });
 });

@@ -1,6 +1,6 @@
 import { nearestCategory, type SelectionModel } from '../internal/selection';
 import type { ChartMessages } from '../types';
-import type { StackedBarLayout } from './bar-layout';
+import { fitBarToBand, type StackedBarLayout } from './bar-layout';
 import type {
   ActiveBar,
   BarCategory,
@@ -20,6 +20,8 @@ export const DEFAULT_BAR_MESSAGES = {
 
 type BarSelectionOptions<TDatum> = Readonly<{
   layout: Pick<StackedBarLayout<TDatum>, 'plot' | 'zeroY' | 'categories' | 'prepared'>;
+  maxWidth: number;
+  pixelRatio: number;
   data: readonly TDatum[];
   series: readonly BarSeries<TDatum>[];
   projection: BarProjection | undefined;
@@ -34,6 +36,8 @@ type BarSelectionOptions<TDatum> = Readonly<{
  */
 export function barSelectionModel<TDatum>({
   layout,
+  maxWidth,
+  pixelRatio,
   data,
   series,
   projection,
@@ -103,7 +107,10 @@ export function barSelectionModel<TDatum>({
       return [section, ...values].filter(Boolean).join(', ');
     },
     verticalInstructions: twoSided ? messages.vertical : '',
-    anchor: (_, category) => ({ x: category.center, y: layout.plot.y }),
+    anchor: (_, category) => {
+      const bar = fitBarToBand(category, maxWidth, pixelRatio);
+      return { left: bar.x, right: bar.x + bar.width, y: layout.plot.y };
+    },
     surfaceAttributes: selection => ({ 'data-active-section': selection?.section }),
   };
 }

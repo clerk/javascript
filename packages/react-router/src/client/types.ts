@@ -53,6 +53,7 @@ declare global {
   interface Window {
     __reactRouterContext: {
       isSpaMode?: boolean;
+      ssr?: boolean;
     };
   }
 }

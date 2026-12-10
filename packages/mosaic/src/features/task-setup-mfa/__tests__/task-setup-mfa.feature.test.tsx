@@ -3,7 +3,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 
-import { type FakeFapiState, serveFapi, VERIFICATION_CODE } from '../../../__tests__/feature/fake-fapi';
+import { type FakeFapiState, holdRequests, serveFapi, VERIFICATION_CODE } from '../../../__tests__/feature/fake-fapi';
 import {
   fapiClient,
   fapiEmailAddress,
@@ -144,6 +144,22 @@ describe('TaskSetupMFA', () => {
 
     expect(await screen.findByRole('heading', { name: 'SMS code verification enabled' })).toBeVisible();
     expect(fapi.mfa.phoneUpdates).toContainEqual({ id: 'phone_1', reserved: true, default: undefined });
+  });
+
+  it('keeps showing the chosen phone while it is being reserved', async () => {
+    await renderTask({ user: alice({ phone_numbers: [verifiedPhone] }), environment: smsOnlyEnvironment() });
+    const user = userEvent.setup();
+    const picker = await screen.findByRole('combobox', { name: /Phone number/ });
+    expect(picker).toHaveTextContent('+1 (555) 555-0101');
+    const held = holdRequests('get', '/v1/me');
+    await user.click(screen.getByRole('button', { name: 'Continue' }));
+    await waitFor(() => expect(held.requests).toHaveLength(1));
+    try {
+      expect(screen.getByRole('combobox', { name: /Phone number/ })).toHaveTextContent('+1 (555) 555-0101');
+    } finally {
+      held.release();
+    }
+    expect(await screen.findByRole('heading', { name: 'SMS code verification enabled' })).toBeVisible();
   });
 
   it('adds and verifies a new phone number', async () => {
