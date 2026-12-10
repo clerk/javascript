@@ -7,7 +7,10 @@ import { renderWithClerk } from '../../../__tests__/feature/render';
 import { SignIn, type SignInProps } from '../sign-in';
 import {
   ACTIVATION,
+  codeSent,
   EMAIL,
+  EMAIL_CODE_USERS,
+  emailCodeHeading,
   passwordHeading,
   renderSignIn,
   startHeading,
@@ -98,5 +101,46 @@ describe('going back from the password screen', () => {
 
     expect(await passwordHeading()).toBeInTheDocument();
     expect(fapi.signIn.creations).toHaveLength(2);
+  });
+});
+
+describe('reloading on the code screen', () => {
+  it('shows the code screen for the same sign-in and sends no second code, in path routing', async () => {
+    visit('/sign-in');
+    const { user, fapi, unmount } = await renderSignIn({ signIn: { users: EMAIL_CODE_USERS } }, PATH_ROUTING);
+    await submitIdentifier(user);
+    await codeSent();
+    expect(window.location.pathname).toBe('/sign-in/factor-one');
+
+    unmount();
+    resetAuthSignals();
+    await renderWithClerk(<SignIn {...PATH_ROUTING} />);
+
+    expect(await emailCodeHeading()).toBeInTheDocument();
+    expect(await codeSent()).toBeDisabled();
+    expect(window.location.pathname).toBe('/sign-in/factor-one');
+    expect(fapi.signIn.creations).toHaveLength(1);
+    expect(fapi.signIn.preparations).toHaveLength(1);
+  });
+});
+
+describe('going back from the code screen', () => {
+  it('shows start with an empty field, and a new submit sends a code for a new sign-in, in path routing', async () => {
+    visit('/sign-in');
+    const { user, fapi } = await renderSignIn({ signIn: { users: EMAIL_CODE_USERS } }, PATH_ROUTING);
+    await submitIdentifier(user);
+    await codeSent();
+
+    act(() => window.history.back());
+
+    expect(await startHeading()).toBeInTheDocument();
+    await waitFor(() => expect(window.location.pathname).toBe('/sign-in'));
+    expect(screen.getByRole('textbox', { name: 'Email address' })).toHaveValue('');
+
+    await submitIdentifier(user);
+
+    expect(await emailCodeHeading()).toBeInTheDocument();
+    await codeSent();
+    expect(fapi.signIn.preparations.map(({ signInId }) => signInId)).toEqual(['sia_identifier_1', 'sia_identifier_2']);
   });
 });

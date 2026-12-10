@@ -1,13 +1,19 @@
 import { warnings } from '@clerk/shared/internal/clerk-js/warnings';
-import { screen, waitFor } from '@testing-library/react';
+import { act, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, onTestFinished, vi } from 'vitest';
 
 import { holdRequests } from '../../../__tests__/feature/fake-fapi';
 import { fapiClient, fapiEnvironment } from '../../../__tests__/feature/fapi';
 import {
   ACTIVATION,
+  CODE_ATTEMPT,
+  codeField,
+  codeSent,
   continueButton,
   EMAIL,
+  EMAIL_CODE_USERS,
+  emailCodeHeading,
+  enterCode,
   PASSWORD,
   passwordField,
   passwordHeading,
@@ -103,13 +109,9 @@ describe('entering an identifier with no account', () => {
 });
 
 describe('a sign-in that needs a step with no screen yet', () => {
-  it.each([
-    { name: 'starts on an email code', firstFactors: ['password', 'email_code'] as const, preferred: 'otp' as const },
-    { name: 'lists a passkey', firstFactors: ['password', 'passkey'] as const, preferred: 'password' as const },
-  ])('leaves start as it was, with no message, when the sign-in $name', async ({ firstFactors, preferred }) => {
+  it('leaves start as it was, with no message, when the sign-in lists a passkey', async () => {
     const { user, navigate, fapi } = await renderSignIn({
-      environment: fapiEnvironment({ display_config: { preferred_sign_in_strategy: preferred } }),
-      signIn: { users: { [EMAIL]: { password: PASSWORD, firstFactors } } },
+      signIn: { users: { [EMAIL]: { password: PASSWORD, firstFactors: ['password', 'passkey'] } } },
     });
 
     await submitIdentifier(user);
@@ -138,13 +140,151 @@ describe('a sign-in that needs a step with no screen yet', () => {
     expect(navigate).not.toHaveBeenCalled();
   });
 
-  it.todo('opens the email code screen when the sign-in starts on an email code');
-
   it.todo('opens the passkey screen when the sign-in lists a passkey');
 
   it.todo('goes to the second factor when the password needs one');
 
   it.todo('goes to the new-device check when the password needs one');
+});
+
+describe('signing in with an email code', () => {
+  it('sends a code to the email on arrival, and signs in with it on the sign-in the email started', async () => {
+    const { user, navigate, fapi } = await renderSignIn({ signIn: { users: EMAIL_CODE_USERS } });
+
+    await submitIdentifier(user);
+
+    expect(await emailCodeHeading()).toBeInTheDocument();
+    expect(screen.getByText('to continue to Acme')).toBeInTheDocument();
+    expect(screen.getByText(EMAIL)).toBeInTheDocument();
+    await codeSent();
+    expect(fapi.signIn.preparations).toEqual([
+      { signInId: 'sia_identifier_1', strategy: 'email_code', identificationId: 'idn_sign_in_email' },
+    ]);
+
+    const activation = holdRequests('post', ACTIVATION);
+    await enterCode(user);
+    await waitFor(() => expect(activation.requests).toHaveLength(1));
+    activation.release();
+
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith('/'));
+    expect(navigate).toHaveBeenCalledTimes(1);
+    expect(fapi.signIn.creations).toHaveLength(1);
+    expect(fapi.signIn.attempts).toEqual([{ signInId: 'sia_identifier_1', strategy: 'email_code' }]);
+  });
+
+  it('opens the email code screen when the sign-in starts on an email code', async () => {
+    const { user, fapi } = await renderSignIn({
+      environment: fapiEnvironment({ display_config: { preferred_sign_in_strategy: 'otp' } }),
+      signIn: { users: { [EMAIL]: { password: PASSWORD, firstFactors: ['password', 'email_code'] } } },
+    });
+
+    await submitIdentifier(user);
+
+    expect(await emailCodeHeading()).toBeInTheDocument();
+    await codeSent();
+    expect(fapi.signIn.preparations.map(({ strategy }) => strategy)).toEqual(['email_code']);
+  });
+
+  it('shows a wrong code under the field and keeps the screen', async () => {
+    const { user, navigate } = await renderSignIn({ signIn: { users: EMAIL_CODE_USERS } });
+    await submitIdentifier(user);
+
+    await enterCode(user, '111111');
+
+    expect(await screen.findByText('Incorrect code')).toBeInTheDocument();
+    expect(codeField()).toHaveAttribute('aria-invalid', 'true');
+    expect(screen.getByRole('heading', { name: 'Check your email' })).toBeInTheDocument();
+    expect(screen.getByRole('alert').textContent).toBe('');
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it('shows an expired code above the form and keeps the screen', async () => {
+    const { user, navigate } = await renderSignIn({ signIn: { users: EMAIL_CODE_USERS } });
+    await submitIdentifier(user);
+    const attempt = holdRequests('post', CODE_ATTEMPT, {}, { once: true });
+
+    await enterCode(user);
+    await waitFor(() => expect(attempt.requests).toHaveLength(1));
+    attempt.fail('verification_expired', 'This verification has expired. You must create a new one.');
+
+    await waitFor(() =>
+      expect(screen.getByRole('alert')).toHaveTextContent('This verification has expired. You must create a new one.'),
+    );
+    expect(screen.getByRole('heading', { name: 'Check your email' })).toBeInTheDocument();
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it('shows a lockout above the form and keeps the screen', async () => {
+    const { user, navigate } = await renderSignIn({ signIn: { users: EMAIL_CODE_USERS } });
+    await submitIdentifier(user);
+    const attempt = holdRequests('post', CODE_ATTEMPT, {}, { once: true });
+
+    await enterCode(user);
+    await waitFor(() => expect(attempt.requests).toHaveLength(1));
+    attempt.fail('user_locked', 'Your account is locked.');
+
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Your account is locked.'));
+    expect(screen.getByRole('heading', { name: 'Check your email' })).toBeInTheDocument();
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it('keeps Resend locked for 30 seconds, then sends a new code to the same sign-in', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    onTestFinished(() => void vi.useRealTimers());
+    const { user, fapi } = await renderSignIn({ signIn: { users: EMAIL_CODE_USERS } });
+    await submitIdentifier(user);
+
+    expect(await codeSent()).toBeDisabled();
+    await act(() => vi.advanceTimersByTimeAsync(30_000));
+    await user.click(await screen.findByRole('button', { name: 'Resend' }));
+
+    expect(await codeSent()).toBeDisabled();
+    expect(fapi.signIn.preparations.map(({ signInId }) => signInId)).toEqual(['sia_identifier_1', 'sia_identifier_1']);
+  });
+
+  it('goes back to the email from the code screen', async () => {
+    const { user } = await renderSignIn({ signIn: { users: EMAIL_CODE_USERS } });
+    await submitIdentifier(user);
+    await codeSent();
+
+    await user.click(screen.getByRole('button', { name: 'Edit email address' }));
+
+    expect(await startHeading()).toBeInTheDocument();
+  });
+});
+
+describe('signing in with an SMS code', () => {
+  it('sends a code to the phone on arrival, and signs in with it', async () => {
+    const { user, navigate, fapi } = await renderSignIn({
+      environment: fapiEnvironment({ attributes: { username: { used_for_first_factor: true } } }),
+      signIn: { users: { ada: { firstFactors: ['phone_code'], phoneNumber: '+15555550100' } } },
+    });
+
+    await submitIdentifier(user, 'ada', 'Email address or username');
+
+    expect(await screen.findByRole('heading', { name: 'Check your phone' })).toBeInTheDocument();
+    expect(screen.getByText('+1 (555) 555-0100')).toBeInTheDocument();
+    await enterCode(user);
+
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith('/'));
+    expect(fapi.signIn.preparations).toEqual([
+      { signInId: 'sia_identifier_1', strategy: 'phone_code', identificationId: 'idn_sign_in_phone' },
+    ]);
+    expect(fapi.signIn.attempts).toEqual([{ signInId: 'sia_identifier_1', strategy: 'phone_code' }]);
+  });
+
+  it('goes back to the username from the code screen', async () => {
+    const { user } = await renderSignIn({
+      environment: fapiEnvironment({ attributes: { username: { used_for_first_factor: true } } }),
+      signIn: { users: { ada: { firstFactors: ['phone_code'] } } },
+    });
+    await submitIdentifier(user, 'ada', 'Email address or username');
+    await codeSent();
+
+    await user.click(screen.getByRole('button', { name: 'Edit phone number' }));
+
+    expect(await startHeading()).toBeInTheDocument();
+  });
 });
 
 describe('activating the session', () => {

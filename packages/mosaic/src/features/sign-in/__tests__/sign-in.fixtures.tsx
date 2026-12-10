@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { onTestFinished } from 'vitest';
 
 import { type FakeFapiSeed, serveFapi } from '../../../__tests__/feature/fake-fapi';
+import { VERIFICATION_CODE } from '../../../__tests__/feature/fake-fapi/shared';
 import { fapiEmailAddress, fapiSession, fapiUser } from '../../../__tests__/feature/fapi';
 import { renderWithClerk } from '../../../__tests__/feature/render';
 import { SignIn, type SignInProps } from '../sign-in';
@@ -10,6 +11,9 @@ import { SignIn, type SignInProps } from '../sign-in';
 export const EMAIL = 'ada@example.com';
 export const PASSWORD = 'correct-horse-battery';
 export const ACTIVATION = '/v1/client/sessions/:id/touch';
+export const CODE_ATTEMPT = '/v1/client/sign_ins/:id/attempt_first_factor';
+/** A user with no password, who signs in with a code sent to their email, as on an instance with email codes. */
+export const EMAIL_CODE_USERS = { [EMAIL]: { firstFactors: ['email_code'] as const } };
 
 export const sessionOf = (id: string, emailAddress: string) =>
   fapiSession({
@@ -53,4 +57,15 @@ export async function submitIdentifier(
 export async function submitPassword(user: ReturnType<typeof userEvent.setup>, password = PASSWORD) {
   await user.type(passwordField(), password);
   await user.click(continueButton());
+}
+
+export const emailCodeHeading = () => screen.findByRole('heading', { name: 'Check your email' });
+export const codeField = () => screen.getByRole('textbox', { name: 'Verification code' });
+/** Resolves once the code is out, when Resend shows its countdown. */
+export const codeSent = () => screen.findByRole('button', { name: /^Resend \(\d+\)$/ });
+
+export async function enterCode(user: ReturnType<typeof userEvent.setup>, code = VERIFICATION_CODE) {
+  await codeSent();
+  await user.click(codeField());
+  await user.keyboard(code);
 }
