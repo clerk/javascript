@@ -2,10 +2,10 @@ import React from 'react';
 
 import { ToastProvider } from './components/toast/toast';
 import { organizationProfileModal } from './features/organization-profile/organization-profile.modal';
+import { profileModal } from './features/profile/profile.modal';
 import type { MosaicProfile } from './features/profile-pages/use-mosaic-profile';
 import { MosaicProfileProvider } from './features/profile-pages/use-mosaic-profile';
 import { userProfileModal } from './features/user-profile/user-profile.modal';
-import { UserProfileModalReturn } from './features/user-profile/user-profile.modal-return';
 import type { MosaicExperimental } from './hooks/use-mosaic-experimental';
 import { MosaicExperimentalProvider } from './hooks/use-mosaic-experimental';
 import { MosaicNowProvider } from './hooks/use-now';
@@ -17,7 +17,9 @@ import type { ModalSurfaces } from './modals/modal.types';
 import { ModalHost } from './modals/modal-host';
 import type { TextDirection } from './primitives/direction-provider';
 import { DirectionProvider } from './primitives/direction-provider';
-import { VirtualStoreProvider } from './routing/virtual-store';
+import { OwnerRegistryProvider } from './routing/owner-registry';
+import type { RoutingOptions } from './routing/router-adapter';
+import { RoutingConfigProvider } from './routing/router-adapter';
 
 export interface MosaicProviderProps {
   children: React.ReactNode;
@@ -31,6 +33,13 @@ export interface MosaicProviderProps {
   experimental?: MosaicExperimental;
   /** The profile `UserButton`, `OrganizationSwitcher`, `UserProfile` and `OrganizationProfile` share: its shape, and the options it takes. */
   profile?: MosaicProfile;
+  /**
+   * Routing options that define how we should interact with the URL. By default `window.location` is
+   * used, define `adapter` to make reads and/or writes go through your own router. Define `keyPrefix`
+   * to control what query/hash param keys start with, and `modals` if you want the built in modal state
+   * to be reflected in the URL.
+   */
+  routing?: RoutingOptions;
 }
 
 // Exported Mosaic components annotate a React return type on purpose. The package sets
@@ -43,6 +52,7 @@ export function MosaicProvider({
   localization,
   experimental,
   profile = defaultProfile,
+  routing,
 }: MosaicProviderProps): React.ReactElement {
   const iconsValue = React.useMemo(() => icons ?? {}, [icons]);
   const localizationValue = React.useMemo(() => resolveLocalization(localization), [localization]);
@@ -58,12 +68,15 @@ export function MosaicProvider({
             <MosaicExperimentalProvider value={experimentalValue}>
               <MosaicProfileProvider value={profile}>
                 <ToastProvider>
-                  <VirtualStoreProvider>
-                    <ModalHost surfaces={modalSurfaces}>
-                      <UserProfileModalReturn />
-                      {children}
-                    </ModalHost>
-                  </VirtualStoreProvider>
+                  <RoutingConfigProvider
+                    adapter={routing?.adapter}
+                    keyPrefix={routing?.keyPrefix}
+                    modals={routing?.modals}
+                  >
+                    <OwnerRegistryProvider>
+                      <ModalHost surfaces={modalSurfaces}>{children}</ModalHost>
+                    </OwnerRegistryProvider>
+                  </RoutingConfigProvider>
                 </ToastProvider>
               </MosaicProfileProvider>
             </MosaicExperimentalProvider>
@@ -75,4 +88,4 @@ export function MosaicProvider({
 }
 
 const defaultProfile: MosaicProfile = {};
-const modalSurfaces: ModalSurfaces = [userProfileModal, organizationProfileModal];
+const modalSurfaces: ModalSurfaces = [profileModal, userProfileModal, organizationProfileModal];

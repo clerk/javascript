@@ -11,7 +11,7 @@ import { Checkbox } from '../../checkbox';
 import type { FieldFeedback } from '../../form';
 import { Input } from '../../input';
 import { Select } from '../../select';
-import { Field } from '../field';
+import { Field } from '..';
 
 const overrides = stylex.create({
   root: { display: 'grid' },
@@ -494,6 +494,25 @@ describe('Mosaic Field', () => {
     const label = screen.getByText('Email');
     expect(label).toHaveAttribute('data-visually-hidden', '');
     expect(screen.getByRole('textbox', { name: 'Email' })).toHaveAttribute('id', label.getAttribute('for'));
+  });
+
+  it('reflects its alignment on the root', () => {
+    render(
+      <>
+        <Field.Root data-testid='start'>
+          <Input />
+        </Field.Root>
+        <Field.Root
+          data-testid='center'
+          align='center'
+        >
+          <Input />
+        </Field.Root>
+      </>,
+    );
+
+    expect(screen.getByTestId('start')).toHaveAttribute('data-align', 'start');
+    expect(screen.getByTestId('center')).toHaveAttribute('data-align', 'center');
   });
 
   it('supports render escape hatches on every part', () => {

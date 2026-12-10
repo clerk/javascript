@@ -27,9 +27,8 @@ Skills here are Claude Code specific, except `verify-clerk-expo`, the agent-neut
 `@clerk/expo` on a simulator or emulator. Its `SKILL.md` and references live here, and the tests and
 the CLI it drives are the package `integration/expo-native/`. `.cursor/skills/verify-clerk-expo` is a
 symlink to this directory so Cursor reads the same skill. Edit it here, not through the
-symlink. For the other skills, Cursor uses `.cursor/rules/` and `AGENTS.md`. When a repo rule
-changes, update `AGENTS.md` first, then mirror the change here and in `.cursor/rules/` where
-relevant.
+symlink. For the other skills, Cursor uses `AGENTS.md`. When a repo rule changes, update
+`AGENTS.md` first, then mirror the change here where relevant.
 
 ## Maintaining a skill
 

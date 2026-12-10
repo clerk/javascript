@@ -69,6 +69,10 @@ export type AuthenticateRequestOptions = {
    */
   apiClient?: ApiClient;
   /**
+   * @internal
+   */
+  userAgent?: string;
+  /**
    * The type of token to accept.
    * @default 'session_token'
    */

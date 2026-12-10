@@ -1,5 +1,17 @@
 # @clerk/expo-google-signin
 
+## 1.1.2
+
+### Patch Changes
+
+- Fix iOS builds that use Expo's Swift Package Manager support (`experiments.swiftPackageManager`), which failed with `Unable to resolve module dependency: 'GoogleSignIn'`. ([#11140](https://github.com/clerk/javascript/pull/11140)) by [@wobsoriano](https://github.com/wobsoriano)
+
+## 1.1.1
+
+### Patch Changes
+
+- The config plugins now load `expo/config-plugins` from your app's `expo` package instead of `@expo/config-plugins`, which they didn't declare. Prebuild no longer fails with `Cannot find module '@expo/config-plugins'` when your package manager doesn't hoist dependencies, such as pnpm with `hoist=false`. ([#11052](https://github.com/clerk/javascript/pull/11052)) by [@wobsoriano](https://github.com/wobsoriano)
+
 ## 1.1.0
 
 ### Minor Changes

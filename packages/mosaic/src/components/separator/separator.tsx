@@ -1,3 +1,5 @@
+'use client';
+
 import * as stylex from '@stylexjs/stylex';
 import React from 'react';
 
@@ -35,7 +37,7 @@ export const Separator = React.forwardRef<HTMLDivElement, SeparatorProps>(functi
         rest,
       ),
       role: 'separator',
-      children,
+      children: labelled ? <span {...stylex.props(styles.label)}>{children}</span> : children,
     },
   });
 });

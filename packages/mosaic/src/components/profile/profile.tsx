@@ -1,10 +1,15 @@
+'use client';
+
 import { useSafeLayoutEffect } from '@clerk/shared/react';
+import { useMergeRefs } from '@floating-ui/react';
 import * as stylex from '@stylexjs/stylex';
 import React from 'react';
 
+import { useAccessibleNameWarning } from '../../hooks/use-accessible-name-warning';
 import { ArrowLeft } from '../../icons/glyphs/arrow-left';
 import { ChevronDown } from '../../icons/glyphs/chevron-down';
 import { useMessages } from '../../localization';
+import { useFlowAutoFocus } from '../../primitives/flow/flow-step-context';
 import { Select as SelectPrimitive } from '../../primitives/select';
 import type { TabsProps } from '../../primitives/tabs';
 import { Tabs } from '../../primitives/tabs';
@@ -19,14 +24,17 @@ import { truncationStyles } from '../../styles/typography.styles';
 import { BadgeContext } from '../badge/badge.context';
 import { Branding } from '../branding';
 import type { DialogContextValue } from '../dialog';
-import { Dialog, DialogContext, isInDialog } from '../dialog';
+import { Dialog } from '../dialog';
+import { DialogContext, isInDialog } from '../dialog/dialog';
 import { Drawer } from '../drawer';
 import { Heading, HeadingLevelProvider, useHeadingLevel } from '../heading';
 import { Icon } from '../icon';
-import { SelectPopup } from '../select';
+import type { PanelHostValue } from '../panel/panel.context';
+import { PanelHostContext } from '../panel/panel.context';
+import { SelectPopup } from '../select/select';
 import { VisuallyHidden } from '../visually-hidden';
 import type { ProfileContextValue, ProfileDismiss, ProfileNavLayout } from './profile.context';
-import { ContentPanelContext, ProfileContext } from './profile.context';
+import { ProfileContext } from './profile.context';
 import { contentScroll, contentViewportScroll, styles } from './profile.styles';
 
 // The sentinel's width (1/2/3px) carries the CSS breakpoints into JS; unmeasured is wide.
@@ -107,13 +115,24 @@ const Root = React.forwardRef<HTMLDivElement, ProfileRootProps>(function Profile
     // eslint-disable-next-line react/set-state-in-effect -- Reset navigation when the active profile panel changes.
     setNavOpenIn(null);
   }, [navLayout]);
+  const pickedPage = React.useRef<string | null>(null);
   const selectPage = React.useCallback(
     (next: string) => {
+      pickedPage.current = next;
       onValueChange?.(next);
       closeNav();
     },
     [onValueChange, closeNav],
   );
+  React.useEffect(() => {
+    const trigger = navTriggerRef.current;
+    const picked = pickedPage.current === value;
+    pickedPage.current = null;
+    const focusLost = trigger?.ownerDocument.activeElement === trigger?.ownerDocument.body;
+    if (picked && focusLost) {
+      trigger?.focus();
+    }
+  }, [value]);
   const context = React.useMemo(
     () => ({
       titleId,
@@ -172,7 +191,7 @@ const Root = React.forwardRef<HTMLDivElement, ProfileRootProps>(function Profile
             ref={setSentinel}
             {...mergeStyleProps(themeProps('profile-sentinel'), stylex.props(reset.base, styles.sentinel))}
           />
-          {/* First in the DOM so it takes the dialog's opening focus, as in `Card.Header`. */}
+          {/* First in the DOM so it takes the dialog's opening focus, as in `Card.Root`. */}
           {dismiss === 'corner' ? <Dialog.CloseButton /> : null}
           <div
             {...mergeStyleProps(
@@ -218,8 +237,7 @@ const Title = React.forwardRef<HTMLHeadingElement, ProfileTitleProps>(function P
   const Tag = `h${useHeadingLevel()}` as const;
   return (
     <VisuallyHidden
-      // eslint-disable-next-line typescript/consistent-type-assertions -- The ref wrapper preserves the component signature at this polymorphic boundary.
-      ref={ref as React.Ref<HTMLSpanElement>}
+      ref={ref}
       render={render ?? <Tag />}
       {...mergeStyleProps(themeProps('profile-title'), stylex.props(xstyle), rest)}
       id={titleId}
@@ -229,7 +247,7 @@ const Title = React.forwardRef<HTMLHeadingElement, ProfileTitleProps>(function P
 
 export type ProfileNavProps = MosaicComponentProps<'nav'>;
 
-type NavItemMode = 'tab' | 'option';
+type NavItemMode = 'tab' | 'select';
 
 // `Profile.Nav` children render again as the select's options.
 const NavItemModeContext = React.createContext<NavItemMode>('tab');
@@ -251,7 +269,6 @@ function BackButton() {
       >
         <Icon
           glyph={ArrowLeft}
-          size='md'
           xstyle={rtl.mirror}
         />
       </span>
@@ -367,7 +384,7 @@ const NavGroup = React.forwardRef<HTMLDivElement, ProfileNavGroupProps>(function
     themeProps('profile-nav-group-label'),
     stylex.props(reset.base, styles.navGroupLabel),
   );
-  if (mode === 'option') {
+  if (mode === 'select') {
     return (
       <SelectPrimitive.Group
         ref={ref}
@@ -443,7 +460,7 @@ const NavItem = React.forwardRef<HTMLButtonElement, ProfileNavItemProps>(functio
   const groupLabelId = React.useContext(NavGroupLabelContext);
   const styleProps = mergeStyleProps(
     themeProps('profile-nav-item'),
-    stylex.props(reset.base, styles.navItem, focusOutline.visible, mode === 'option' && styles.navItemOption, xstyle),
+    stylex.props(reset.base, styles.navItem, focusOutline.visible, mode === 'select' && styles.navItemSelect, xstyle),
     rest,
   );
   const content = (
@@ -471,9 +488,9 @@ const NavItem = React.forwardRef<HTMLButtonElement, ProfileNavItemProps>(functio
       ) : null}
     </>
   );
-  if (mode === 'option') {
+  if (mode === 'select') {
     return (
-      <SelectPrimitive.Option
+      <SelectPrimitive.Item
         value={value}
         label={typeof children === 'string' ? children : undefined}
         disabled={disabled}
@@ -483,7 +500,7 @@ const NavItem = React.forwardRef<HTMLButtonElement, ProfileNavItemProps>(functio
         {...styleProps}
       >
         {content}
-      </SelectPrimitive.Option>
+      </SelectPrimitive.Item>
     );
   }
   return (
@@ -506,7 +523,17 @@ const NavItem = React.forwardRef<HTMLButtonElement, ProfileNavItemProps>(functio
   );
 });
 
-function PageTitle({ title }: { title: React.ReactNode }) {
+function PageTitle({
+  title,
+  claim,
+  plain,
+  titleRef,
+}: {
+  title: React.ReactNode;
+  claim: boolean;
+  plain: boolean;
+  titleRef: React.Ref<HTMLElement> | undefined;
+}) {
   const {
     navLayout,
     navOpen,
@@ -520,7 +547,9 @@ function PageTitle({ title }: { title: React.ReactNode }) {
     navTriggerRef,
   } = useProfileContext('Profile.Content');
   const level = useHeadingLevel();
-  const label = <span id={`${pageTitleId}-label`}>{title}</span>;
+  const focusRef = useFlowAutoFocus<HTMLHeadingElement>();
+  const headingRef = useMergeRefs([claim ? pageTitleRef : undefined, titleRef, focusRef]);
+  const label = <span id={claim ? `${pageTitleId}-label` : undefined}>{title}</span>;
   const triggerProps = mergeStyleProps(
     themeProps('profile-nav-trigger'),
     stylex.props(reset.base, styles.navTrigger, focusOutline.visible),
@@ -530,32 +559,30 @@ function PageTitle({ title }: { title: React.ReactNode }) {
       {label}
       <Icon
         glyph={ChevronDown}
-        size='md'
         {...mergeStyleProps(themeProps('profile-nav-trigger-caret'), stylex.props(styles.caret))}
       />
     </>
   );
   const heading = (children: React.ReactNode) => (
     <Heading
-      ref={pageTitleRef}
-      id={pageTitleId}
+      ref={headingRef}
+      id={claim ? pageTitleId : undefined}
       level={level}
       size='2xl'
       tabIndex={-1}
-      xstyle={styles.pageTitle}
       {...themeProps('profile-page-title')}
     >
       {children}
     </Heading>
   );
 
-  if (navLayout === 'column') {
+  if (plain || navLayout === 'column') {
     return heading(label);
   }
   if (navLayout === 'sheet') {
     return heading(
       <button
-        ref={navTriggerRef}
+        ref={claim ? navTriggerRef : undefined}
         type='button'
         aria-haspopup='dialog'
         aria-expanded={navOpen}
@@ -575,6 +602,7 @@ function PageTitle({ title }: { title: React.ReactNode }) {
     >
       {heading(
         <SelectPrimitive.Trigger
+          ref={claim ? navTriggerRef : undefined}
           // A combobox takes no name from its content.
           aria-labelledby={`${pageTitleId}-label`}
           {...triggerProps}
@@ -583,20 +611,17 @@ function PageTitle({ title }: { title: React.ReactNode }) {
         </SelectPrimitive.Trigger>,
       )}
       <SelectPopup xstyle={styles.navPopup}>
-        <NavItemModeContext.Provider value='option'>{navItems}</NavItemModeContext.Provider>
+        <NavItemModeContext.Provider value='select'>{navItems}</NavItemModeContext.Provider>
       </SelectPopup>
     </SelectPrimitive.Root>
   );
 }
 
-export interface ProfileContentProps extends MosaicComponentProps<'div'> {
-  /** The selected page's name, shown as the page title. */
-  pageTitle: React.ReactNode;
-}
+export type ProfileContentProps = MosaicComponentProps<'div'>;
 
 // A plain `div`, not `main`: the profile often renders inside the host's `main` or a dialog.
 const Content = React.forwardRef<HTMLDivElement, ProfileContentProps>(function ProfileContent(
-  { pageTitle, children, render, xstyle, ...rest },
+  { children, render, xstyle, ...rest },
   ref,
 ) {
   const { inline, compact, renderBranding } = useProfileContext('Profile.Content');
@@ -611,76 +636,95 @@ const Content = React.forwardRef<HTMLDivElement, ProfileContentProps>(function P
         rest,
       ),
       children: (
-        <div
-          {...mergeStyleProps(
-            themeProps('profile-content-viewport'),
-            stylex.props(
-              reset.base,
-              styles.contentViewport,
-              ...(inline ? [styles.contentViewportInline] : contentViewportScroll),
-            ),
-          )}
-        >
-          <div {...mergeStyleProps(themeProps('profile-content-body'), stylex.props(reset.base, styles.contentBody))}>
-            <HeadingLevelProvider>
-              <PageTitle title={pageTitle} />
-            </HeadingLevelProvider>
-            {children}
-            {inline && renderBranding && !compact ? (
-              <div
-                {...mergeStyleProps(
-                  themeProps('profile-branding'),
-                  stylex.props(reset.base, styles.branding, styles.contentBranding),
-                )}
-              >
-                <Branding />
-              </div>
-            ) : null}
-          </div>
-        </div>
+        <>
+          {children}
+          {inline && renderBranding && !compact ? (
+            <div
+              {...mergeStyleProps(
+                themeProps('profile-branding'),
+                stylex.props(reset.base, styles.branding, styles.contentBranding),
+              )}
+            >
+              <Branding />
+            </div>
+          ) : null}
+        </>
       ),
     },
   });
 });
 
-export interface ProfileContentPanelProps extends MosaicComponentProps<'div'> {
+export type ProfileContentPanelProps = MosaicComponentProps<'div'> & {
   value: string;
-}
+};
 
 const ContentPanel = React.forwardRef<HTMLDivElement, ProfileContentPanelProps>(function ProfileContentPanel(
-  { value, xstyle, ...rest },
+  { value, children, xstyle, ...rest },
   ref,
 ) {
-  const { compact, pageTitleId } = useProfileContext('Profile.ContentPanel');
+  const { compact, inline, pageTitleId, value: selected } = useProfileContext('Profile.ContentPanel');
+  const active = value === selected;
+  const host = React.useMemo(
+    (): PanelHostValue => ({
+      active,
+      renderTitle: (title, { claim, plain, ref }) => (
+        <PageTitle
+          title={title}
+          claim={claim}
+          plain={plain}
+          titleRef={ref}
+        />
+      ),
+      body: {
+        theme: themeProps('profile-content-viewport'),
+        style: [styles.contentViewport, ...(inline ? [styles.contentViewportInline] : contentViewportScroll)],
+      },
+      bodyContent: { theme: themeProps('profile-content-body'), style: styles.contentBody },
+      footer: {
+        theme: themeProps('profile-footer', { inline }),
+        style: [styles.footer, inline && styles.footerInline],
+      },
+      footerContent: { theme: themeProps('profile-footer-body'), style: styles.footerBody },
+      steps: inline ? null : styles.steps,
+      step: inline ? null : styles.step,
+    }),
+    [active, inline],
+  );
+  const [panel, setPanel] = React.useState<HTMLDivElement | null>(null);
+  const panelRef = useMergeRefs([ref, setPanel]);
+  useAccessibleNameWarning(active ? panel : null, {
+    part: `Profile.ContentPanel value="${value}"`,
+    roles: ['tabpanel', 'group'],
+    title: 'Panel.Title',
+  });
   return (
-    <ContentPanelContext.Provider value>
+    <PanelHostContext.Provider value={host}>
       <HeadingLevelProvider>
         <Tabs.Panel
-          ref={ref}
+          ref={panelRef}
           value={value}
           aria-labelledby={`${pageTitleId}-label`}
           // Compact, no tablist is showing, so the page is a plain group rather than an orphan tabpanel.
           {...(compact ? { role: 'group', tabIndex: undefined } : null)}
-          {...mergeStyleProps(themeProps('profile-content-panel', { value }), stylex.props(xstyle), rest)}
-        />
+          {...mergeStyleProps(
+            themeProps('profile-content-panel', { value }),
+            stylex.props(styles.contentPanel, xstyle),
+            rest,
+          )}
+        >
+          {children}
+        </Tabs.Panel>
       </HeadingLevelProvider>
-    </ContentPanelContext.Provider>
+    </PanelHostContext.Provider>
   );
 });
 
-/**
- * A surface you navigate: a column of destinations beside the page each one opens.
- *
- * ```tsx
- * <Profile.Root value={page} onValueChange={setPage}>
- *   <Profile.Title>User profile</Profile.Title>
- *   <Profile.Nav>
- *     <Profile.NavItem value='account' icon={<Icon glyph={UserCircle} size='md' />}>Account</Profile.NavItem>
- *   </Profile.Nav>
- *   <Profile.Content pageTitle='Account'>
- *     <Profile.ContentPanel value='account'>…</Profile.ContentPanel>
- *   </Profile.Content>
- * </Profile.Root>
- * ```
- */
-export const Profile = { Root, Title, Nav, NavGroup, NavItem, Content, ContentPanel };
+export {
+  Root as ProfileRoot,
+  Title as ProfileTitle,
+  Nav as ProfileNav,
+  NavGroup as ProfileNavGroup,
+  NavItem as ProfileNavItem,
+  Content as ProfileContent,
+  ContentPanel as ProfileContentPanel,
+};

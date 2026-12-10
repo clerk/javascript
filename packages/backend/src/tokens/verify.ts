@@ -16,7 +16,7 @@ import { decodeJwt, verifyJwt } from '../jwt/verifyJwt';
 import { verifyM2MJwt, verifyOAuthJwt } from '../jwt/verifyMachineJwt';
 import { isNonSessionJwtCategory, JWT_CATEGORY_JWT_TEMPLATE } from './jwtCategories';
 import type { LoadClerkJWKFromRemoteOptions } from './keys';
-import { loadClerkJwkFromPem, loadClerkJWKFromRemote } from './keys';
+import { loadVerificationKey } from './keys';
 import {
   API_KEY_PREFIX,
   isJwtFormat,
@@ -32,12 +32,18 @@ import { TokenType } from './tokenTypes';
  * @interface
  */
 export type VerifyTokenOptions = Simplify<
-  Omit<VerifyJwtOptions, 'key'> &
+  Omit<VerifyJwtOptions, 'key' | 'headerType'> &
     Omit<LoadClerkJWKFromRemoteOptions, 'kid'> & {
       /**
-       * Used to verify the session token in a networkless manner. Supply the PEM public key from the **[**API keys**](https://dashboard.clerk.com/~/api-keys) page -> Show JWT public key -> PEM Public Key** section in the Clerk Dashboard. **It's recommended to use [the environment variable](https://clerk.com/docs/guides/development/clerk-environment-variables) instead.** For more information, refer to [Manual JWT verification](https://clerk.com/docs/guides/sessions/manual-jwt-verification).
+       * A string or list of allowed [header types](https://datatracker.ietf.org/doc/html/rfc7515#section-4.1.9).
+       * @default 'JWT'
+       * @deprecated `verifyToken()` only verifies session tokens and JWT template tokens, which always have the `JWT` header type, so this option can only make verification fail. It does not make `verifyToken()` accept other tokens. To verify OAuth access tokens, use `authenticateRequest(request, { acceptsToken: 'oauth_token', audience })`.
        */
-      jwtKey?: string;
+      headerType?: string | string[];
+      /**
+       * Used to verify the session token in a networkless manner. Supply the PEM public key from the **[**API keys**](https://dashboard.clerk.com/~/api-keys) page -> Show JWT public key -> PEM Public Key** section in the Clerk Dashboard. To verify with more than one key, for example while your instance rotates its signing key, pass an array of keys or separate the keys with commas. A token is accepted if any of the keys verifies it. **It's recommended to use [the environment variable](https://clerk.com/docs/guides/development/clerk-environment-variables) instead.** For more information, refer to [Manual JWT verification](https://clerk.com/docs/guides/sessions/manual-jwt-verification).
+       */
+      jwtKey?: string | string[];
     }
 >;
 
@@ -45,7 +51,7 @@ export type VerifyTokenOptions = Simplify<
  * > [!WARNING]
  * > This is a lower-level method intended for more advanced use-cases. It's recommended to use [`authenticateRequest()`](https://clerk.com/docs/reference/backend/authenticate-request), which fully authenticates a token passed from the `request` object.
  *
- * Verifies a Clerk-generated token signature. Networkless if the `jwtKey` is provided. Otherwise, performs a network call to retrieve the JWKS from the [Backend API](https://clerk.com/docs/reference/backend-api/tag/jwks/GET/jwks){{ target: '_blank' }}.
+ * Verifies the signature of a Clerk session token or JWT template token. Other Clerk-generated tokens, such as OAuth access tokens, M2M tokens and OIDC ID tokens, are rejected. Networkless if `jwtKey` is provided. Otherwise, it requires `secretKey` and makes a network call to retrieve the JWKS from the [Backend API](https://clerk.com/docs/reference/backend-api/tag/jwks/GET/jwks){{ target: '_blank' }} when the key isn't cached.
  *
  * @param token - The token to verify.
  * @param options - Options for verifying the token. It is recommended to set these options as [environment variables](/docs/guides/development/clerk-environment-variables#api-and-sdk-configuration) where possible, and then pass them to the function. For example, you can set the `secretKey` option using the `CLERK_SECRET_KEY` environment variable, and then pass it to the function like this: `verifyToken(token, { secretKey: process.env.CLERK_SECRET_KEY })`.
@@ -124,6 +130,18 @@ export async function verifyToken(
   // (reciprocal of the machine verifier's `cat` check) and uncategorized tokens such as OIDC
   // `id_token`s (AISEC-21). JWT-template tokens stay verifiable here for direct callers.
   if (header.cat !== JWT_CATEGORY_JWT_TEMPLATE && isNonSessionJwtCategory(header.cat)) {
+    if (OAUTH_ACCESS_TOKEN_TYPES.includes(header.typ as string)) {
+      return {
+        errors: [
+          new TokenVerificationError({
+            reason: TokenVerificationErrorReason.TokenInvalid,
+            message:
+              "OAuth access tokens cannot be verified with verifyToken(). Use authenticateRequest(request, { acceptsToken: 'oauth_token', audience }) instead.",
+          }),
+        ],
+      };
+    }
+
     return {
       errors: [
         new TokenVerificationError({
@@ -135,25 +153,20 @@ export async function verifyToken(
     };
   }
 
+  if (!options.jwtKey && !options.secretKey) {
+    return {
+      errors: [
+        new TokenVerificationError({
+          action: TokenVerificationErrorAction.SetClerkJWTKey,
+          message: 'Failed to resolve JWK during verification.',
+          reason: TokenVerificationErrorReason.JWKFailedToResolve,
+        }),
+      ],
+    };
+  }
+
   try {
-    let key: JsonWebKey;
-
-    if (options.jwtKey) {
-      key = loadClerkJwkFromPem({ kid, pem: options.jwtKey });
-    } else if (options.secretKey) {
-      key = await loadClerkJWKFromRemote({ ...options, kid });
-    } else {
-      return {
-        errors: [
-          new TokenVerificationError({
-            action: TokenVerificationErrorAction.SetClerkJWTKey,
-            message: 'Failed to resolve JWK during verification.',
-            reason: TokenVerificationErrorReason.JWKFailedToResolve,
-          }),
-        ],
-      };
-    }
-
+    const key = await loadVerificationKey({ ...options, kid, pem: options.jwtKey });
     return await verifyJwt(token, { ...options, key });
   } catch (error) {
     return { errors: [error as TokenVerificationError] };
@@ -180,7 +193,7 @@ function handleClerkAPIError(
         break;
       default:
         code = MachineTokenVerificationErrorCode.UnexpectedError;
-        message = 'Unexpected error';
+        message = err.errors[0]?.message || 'Unexpected error';
     }
 
     return {

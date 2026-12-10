@@ -1101,7 +1101,16 @@ export const zhCN: LocalizationResource = {
   oauthConsent: {
     action__allow: undefined,
     action__deny: undefined,
+    clientIdentity: {
+      dynamic: undefined,
+      metadataDocument: undefined,
+    },
     offlineAccessNotice: undefined,
+    organizationSelect: {
+      limit: undefined,
+      placeholder: undefined,
+      selectedCount: undefined,
+    },
     redirectNotice: undefined,
     redirectUriModal: {
       subtitle: undefined,
@@ -1566,12 +1575,14 @@ export const zhCN: LocalizationResource = {
     },
   },
   organizationSwitcher: {
+    accountListLabel: '所有账户列表',
     action__closeOrganizationSwitcher: undefined,
     action__createOrganization: '创建组织',
     action__invitationAccept: '加入',
     action__manageOrganization: '管理组织',
     action__openOrganizationSwitcher: undefined,
     action__suggestionsAccept: '请求加入',
+    membershipListLabel: '所有组织成员身份列表',
     notSelected: '未选择组织',
     personalWorkspace: '个人工作区',
     suggestionsAcceptedLabel: '等待批准',
@@ -1628,6 +1639,14 @@ export const zhCN: LocalizationResource = {
       subtitle: undefined,
       title: undefined,
     },
+    passwordCompromised: {
+      subtitle__saveNewPassword: undefined,
+      title: undefined,
+    },
+    passwordPwned: {
+      subtitle__saveNewPassword: undefined,
+      title: undefined,
+    },
     phoneCode: {
       formTitle: undefined,
       resendButton: undefined,
@@ -1639,6 +1658,22 @@ export const zhCN: LocalizationResource = {
       resendButton: undefined,
       subtitle: undefined,
       title: undefined,
+    },
+    resetPassword: {
+      formButtonPrimary: undefined,
+      title: undefined,
+    },
+    resetPasswordAlternativeMethods: {
+      blockButton__resetPassword: undefined,
+      label__alternativeMethods: undefined,
+    },
+    resetPasswordCode: {
+      formTitle: undefined,
+      resendButton: undefined,
+      subtitle__saveNewPassword_email: undefined,
+      subtitle__saveNewPassword_phone: undefined,
+      title__saveNewPassword_email: undefined,
+      title__saveNewPassword_phone: undefined,
     },
     totpMfa: {
       formTitle: undefined,
@@ -1698,8 +1733,8 @@ export const zhCN: LocalizationResource = {
     },
     emailLink: {
       clientMismatch: {
-        subtitle: undefined,
-        title: undefined,
+        subtitle: '要继续，请在您发起登录的设备和浏览器上打开验证链接',
+        title: '验证链接在此设备上无效',
       },
       expired: {
         subtitle: '返回原始标签页继续。',
@@ -2046,6 +2081,7 @@ export const zhCN: LocalizationResource = {
         infoText__ableToScan: undefined,
         infoText__unableToScan: undefined,
         inputLabel__unableToScan1: undefined,
+        qrCodeLabel: undefined,
       },
       success: {
         finishButton: undefined,
@@ -2132,6 +2168,10 @@ export const zhCN: LocalizationResource = {
       requireUppercase: '一个大写字母',
       sentencePrefix: '您的密码必须包含',
     },
+    password_confirmation_attempt_remaining: '密码错误。您还有 1 次尝试机会。',
+    password_confirmation_attempts_remaining: '密码错误。您还有 {{remainingAttempts}} 次尝试机会。',
+    password_confirmation_session_ended:
+      '由于密码确认尝试次数已达上限，您的会话已结束。您的账户已被锁定。请联系支持团队解锁。',
     phone_number_exists: '该电话号码已被使用，请尝试其他号码。',
     protect_check_aborted: undefined,
     protect_check_already_resolved: undefined,
@@ -2144,11 +2184,13 @@ export const zhCN: LocalizationResource = {
     protect_check_unsupported_environment: undefined,
     session_exists: '您已登录。',
     signup_rate_limit_exceeded: undefined,
+    something_went_wrong: undefined,
     sso_bypass_domain_not_served: undefined,
     ticket_expired_code: undefined,
     ticket_invalid_code: undefined,
     too_many_requests: undefined,
     too_many_unverified_identifications: undefined,
+    verification_failed: undefined,
     web3_missing_identifier: undefined,
     web3_signature_request_rejected: '您已拒绝签名请求。请重试以继续。',
     web3_solana_signature_generation_failed: '生成签名时发生错误。请重试以继续。',
@@ -2320,6 +2362,9 @@ export const zhCN: LocalizationResource = {
         successMessage: '电子邮件 {{identifier}} 已被添加到您的账户。',
       },
       emailLink: {
+        clientMismatch: {
+          subtitle: '要验证此电子邮件地址，请在您请求链接的设备和浏览器上打开该链接',
+        },
         formHint: '一封含有验证链接的邮件将会被发送到这个电子邮件地址。',
         formSubtitle: '点击发送到 {{identifier}} 的邮件中的验证链接',
         formTitle: '验证链接',
@@ -2374,6 +2419,7 @@ export const zhCN: LocalizationResource = {
         infoText__unableToScan: '在验证器中设置一个新的登录方法，并输入下面提供的 Key。',
         inputLabel__unableToScan1: '确保启用了基于时间或一次性密码，然后完成链接您的账户。',
         inputLabel__unableToScan2: '或者，如果您的验证器支持 TOTP URIs，您也可以复制完整的 URI。',
+        qrCodeLabel: undefined,
       },
       removeResource: {
         messageLine1: '登录时，将不再需要来自此验证器的验证码。',

@@ -5,8 +5,8 @@ import { describe, expect, it } from 'vitest';
 
 import { normalizeBase } from '../base-path';
 import type { SegmentParts } from '../location';
+import { OwnerRegistryProvider, useOwnerRegistry, useVirtualEntries } from '../owner-registry';
 import { createVirtualLocation } from '../virtual-location';
-import { useVirtualActions, useVirtualEntries, VirtualStoreProvider } from '../virtual-store';
 
 describe('normalizeBase', () => {
   it('strips surrounding slashes and collapses the root', () => {
@@ -19,12 +19,12 @@ describe('normalizeBase', () => {
 
 function wrapperWith(initial?: Record<string, SegmentParts>) {
   return ({ children }: { children: ReactNode }) => (
-    <VirtualStoreProvider initial={initial}>{children}</VirtualStoreProvider>
+    <OwnerRegistryProvider initial={initial}>{children}</OwnerRegistryProvider>
   );
 }
 
 function useLocationAt(basePath: string) {
-  const actions = useVirtualActions();
+  const actions = useOwnerRegistry();
   const location = useMemo(() => createVirtualLocation(basePath, actions), [basePath, actions]);
   return { location, parts: location.useSegmentParts(), entries: useVirtualEntries() };
 }
@@ -97,7 +97,7 @@ describe('createVirtualLocation', () => {
 
   describe('ownership', () => {
     function Owner({ base }: { base: string }) {
-      const actions = useVirtualActions();
+      const actions = useOwnerRegistry();
       const location = useMemo(() => createVirtualLocation(base, actions), [base, actions]);
       useEffect(() => location.own(), [location]);
       return null;
@@ -110,17 +110,17 @@ describe('createVirtualLocation', () => {
 
     it('drops an entry when its last owner leaves', () => {
       const view = render(
-        <VirtualStoreProvider initial={seeded}>
+        <OwnerRegistryProvider initial={seeded}>
           <Owner base='/user' />
           <Entries />
-        </VirtualStoreProvider>,
+        </OwnerRegistryProvider>,
       );
       expect(entries()).toEqual({ '/user': ['security'] });
 
       view.rerender(
-        <VirtualStoreProvider initial={seeded}>
+        <OwnerRegistryProvider initial={seeded}>
           <Entries />
-        </VirtualStoreProvider>,
+        </OwnerRegistryProvider>,
       );
       expect(entries()).toEqual({});
       view.unmount();
@@ -128,15 +128,15 @@ describe('createVirtualLocation', () => {
 
     it('keeps an entry that never had an owner', () => {
       const view = render(
-        <VirtualStoreProvider initial={seeded}>
+        <OwnerRegistryProvider initial={seeded}>
           <Owner base='/organization' />
           <Entries />
-        </VirtualStoreProvider>,
+        </OwnerRegistryProvider>,
       );
       view.rerender(
-        <VirtualStoreProvider initial={seeded}>
+        <OwnerRegistryProvider initial={seeded}>
           <Entries />
-        </VirtualStoreProvider>,
+        </OwnerRegistryProvider>,
       );
       expect(entries()).toEqual({ '/user': ['security'] });
       view.unmount();
@@ -144,22 +144,22 @@ describe('createVirtualLocation', () => {
 
     it('keeps an entry when one owner replaces another in the same commit', () => {
       const view = render(
-        <VirtualStoreProvider initial={seeded}>
+        <OwnerRegistryProvider initial={seeded}>
           <Owner
             key='first'
             base='/user'
           />
           <Entries />
-        </VirtualStoreProvider>,
+        </OwnerRegistryProvider>,
       );
       view.rerender(
-        <VirtualStoreProvider initial={seeded}>
+        <OwnerRegistryProvider initial={seeded}>
           <Owner
             key='second'
             base='/user'
           />
           <Entries />
-        </VirtualStoreProvider>,
+        </OwnerRegistryProvider>,
       );
       expect(entries()).toEqual({ '/user': ['security'] });
       view.unmount();

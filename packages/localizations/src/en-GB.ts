@@ -1103,7 +1103,16 @@ export const enGB: LocalizationResource = {
   oauthConsent: {
     action__allow: undefined,
     action__deny: undefined,
+    clientIdentity: {
+      dynamic: undefined,
+      metadataDocument: undefined,
+    },
     offlineAccessNotice: undefined,
+    organizationSelect: {
+      limit: undefined,
+      placeholder: undefined,
+      selectedCount: undefined,
+    },
     redirectNotice: undefined,
     redirectUriModal: {
       subtitle: undefined,
@@ -1575,12 +1584,14 @@ export const enGB: LocalizationResource = {
     },
   },
   organizationSwitcher: {
+    accountListLabel: 'List of all accounts',
     action__closeOrganizationSwitcher: undefined,
     action__createOrganization: 'Create organisation',
     action__invitationAccept: 'Join',
     action__manageOrganization: 'Manage',
     action__openOrganizationSwitcher: undefined,
     action__suggestionsAccept: 'Request to join',
+    membershipListLabel: 'List of all organisation memberships',
     notSelected: 'No organisation selected',
     personalWorkspace: 'Personal account',
     suggestionsAcceptedLabel: 'Pending approval',
@@ -1638,6 +1649,14 @@ export const enGB: LocalizationResource = {
       subtitle: 'Enter your current password to continue',
       title: 'Verification required',
     },
+    passwordCompromised: {
+      subtitle__saveNewPassword: undefined,
+      title: undefined,
+    },
+    passwordPwned: {
+      subtitle__saveNewPassword: undefined,
+      title: undefined,
+    },
     phoneCode: {
       formTitle: 'Verification code',
       resendButton: "Didn't receive a code? Resend",
@@ -1649,6 +1668,22 @@ export const enGB: LocalizationResource = {
       resendButton: "Didn't receive a code? Resend",
       subtitle: 'Enter the code sent to your phone to continue',
       title: 'Verification required',
+    },
+    resetPassword: {
+      formButtonPrimary: undefined,
+      title: undefined,
+    },
+    resetPasswordAlternativeMethods: {
+      blockButton__resetPassword: undefined,
+      label__alternativeMethods: undefined,
+    },
+    resetPasswordCode: {
+      formTitle: undefined,
+      resendButton: undefined,
+      subtitle__saveNewPassword_email: undefined,
+      subtitle__saveNewPassword_phone: undefined,
+      title__saveNewPassword_email: undefined,
+      title__saveNewPassword_phone: undefined,
     },
     totpMfa: {
       formTitle: 'Verification code',
@@ -2061,6 +2096,7 @@ export const enGB: LocalizationResource = {
         infoText__ableToScan: undefined,
         infoText__unableToScan: undefined,
         inputLabel__unableToScan1: undefined,
+        qrCodeLabel: undefined,
       },
       success: {
         finishButton: undefined,
@@ -2155,6 +2191,10 @@ export const enGB: LocalizationResource = {
       requireUppercase: 'an uppercase letter',
       sentencePrefix: 'Your password must contain',
     },
+    password_confirmation_attempt_remaining: 'Incorrect password. You have 1 attempt remaining.',
+    password_confirmation_attempts_remaining: 'Incorrect password. You have {{remainingAttempts}} attempts remaining.',
+    password_confirmation_session_ended:
+      'Your session has ended because you reached the password confirmation attempt limit. Your account is locked. Please contact support to unlock it.',
     phone_number_exists: 'This phone number is taken. Please try another.',
     protect_check_aborted: undefined,
     protect_check_already_resolved: undefined,
@@ -2167,11 +2207,13 @@ export const enGB: LocalizationResource = {
     protect_check_unsupported_environment: undefined,
     session_exists: "You're already signed in.",
     signup_rate_limit_exceeded: undefined,
+    something_went_wrong: undefined,
     sso_bypass_domain_not_served: undefined,
     ticket_expired_code: undefined,
     ticket_invalid_code: undefined,
     too_many_requests: undefined,
     too_many_unverified_identifications: undefined,
+    verification_failed: undefined,
     web3_missing_identifier: undefined,
     web3_signature_request_rejected: 'You have rejected the signature request. Please try again to continue.',
     web3_solana_signature_generation_failed:
@@ -2348,6 +2390,9 @@ export const enGB: LocalizationResource = {
         successMessage: 'The email {{identifier}} has been added to your account.',
       },
       emailLink: {
+        clientMismatch: {
+          subtitle: 'To verify this email address, open the link on the device and browser where you requested it',
+        },
         formHint: 'An email containing a verification link will be sent to this email address.',
         formSubtitle: 'Click on the verification link in the email sent to {{identifier}}',
         formTitle: 'Verification link',
@@ -2409,6 +2454,7 @@ export const enGB: LocalizationResource = {
           'Make sure Time-based or One-time passwords is enabled, then finish linking your account.',
         inputLabel__unableToScan2:
           'Alternatively, if your authenticator supports TOTP URIs, you can also copy the full URI.',
+        qrCodeLabel: undefined,
       },
       removeResource: {
         messageLine1: 'Verification codes from this authenticator will no longer be required when signing in.',

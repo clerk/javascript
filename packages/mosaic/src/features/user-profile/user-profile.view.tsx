@@ -2,6 +2,7 @@ import { logger } from '@clerk/shared/logger';
 import React from 'react';
 
 import { Icon } from '../../components/icon';
+import { Panel } from '../../components/panel';
 import { useMessages } from '../../localization';
 import type {
   OrganizationProfilePageId,
@@ -52,8 +53,9 @@ export const UserProfileView = React.forwardRef<HTMLDivElement, UserProfileViewP
   const accountPages = userProfilePageList({ pages, customPages, pageOrder }, m.pages);
   const groups: ProfilePageGroup[] = organization
     ? [
-        { label: m.accountGroup, pages: accountPages },
+        { id: 'account', label: m.accountGroup, pages: accountPages },
         {
+          id: 'organization',
           label: m.organizationGroup,
           pages: organizationProfilePageList(organization, organizationLabels).map(page => ({
             ...page,
@@ -61,7 +63,7 @@ export const UserProfileView = React.forwardRef<HTMLDivElement, UserProfileViewP
           })),
         },
       ]
-    : [{ pages: accountPages }];
+    : [{ id: 'account', pages: accountPages }];
   if (accountPages.length === 0) {
     logger.warnOnce('[Clerk] UserProfile has no pages to show.');
   }
@@ -83,16 +85,23 @@ function userProfilePageList(
 ): ProfilePage[] {
   return userProfileNavEntries({ pages, customPages, pageOrder }).map(entry =>
     entry.custom
-      ? { id: entry.id, label: entry.custom.label, icon: entry.custom.icon, content: entry.custom.content }
+      ? {
+          id: entry.id,
+          label: entry.custom.label,
+          icon: entry.custom.icon,
+          content: (
+            <Panel.Root>
+              <Panel.Body>
+                <Panel.Title>{entry.custom.label}</Panel.Title>
+                {entry.custom.content}
+              </Panel.Body>
+            </Panel.Root>
+          ),
+        }
       : {
           id: entry.id,
           label: labels[entry.id],
-          icon: (
-            <Icon
-              glyph={USER_PROFILE_PAGE_ICONS[entry.id]}
-              size='md'
-            />
-          ),
+          icon: <Icon glyph={USER_PROFILE_PAGE_ICONS[entry.id]} />,
           content: pages[entry.id],
         },
   );

@@ -3,7 +3,10 @@ import * as stylex from '@stylexjs/stylex';
 import { colorVars, fontWeightVars, radiusVars, space } from '../../tokens.stylex';
 
 export const styles = stylex.create({
+  logos: { gap: space['3'], alignItems: 'center' },
+  logoContain: { objectFit: 'contain' },
   skeletonCentered: { marginInline: 'auto' },
+  skeletonFill: { width: '100%' },
   organizationAccess: { gap: space['3'], display: 'flex', flexDirection: 'column' },
   organizationPicker: { marginBlockStart: `calc(${space['3']} * -1)` },
   organizationPickerTrigger: { inlineSize: '100%', marginBlockStart: space['3'] },
@@ -34,8 +37,7 @@ export const styles = stylex.create({
   },
   scopeText: { gap: space['0.5'], display: 'flex', flexDirection: 'column' },
   scopeLabel: { gap: space['2'], alignItems: 'center', display: 'flex' },
-  centered: { justifyContent: 'center', textAlign: 'center' },
-  actions: { gap: space['3'], display: 'flex' },
+  footer: { flexDirection: 'column' },
   inlineLink: { borderWidth: 0, fontSize: 'inherit', lineHeight: 'inherit', verticalAlign: 'baseline' },
   nowrap: { whiteSpace: 'nowrap' },
 });

@@ -1111,7 +1111,16 @@ export const itIT: LocalizationResource = {
   oauthConsent: {
     action__allow: undefined,
     action__deny: undefined,
+    clientIdentity: {
+      dynamic: undefined,
+      metadataDocument: undefined,
+    },
     offlineAccessNotice: undefined,
+    organizationSelect: {
+      limit: undefined,
+      placeholder: undefined,
+      selectedCount: undefined,
+    },
     redirectNotice: undefined,
     redirectUriModal: {
       subtitle: undefined,
@@ -1585,12 +1594,14 @@ export const itIT: LocalizationResource = {
     },
   },
   organizationSwitcher: {
+    accountListLabel: 'Elenco di tutti gli account',
     action__closeOrganizationSwitcher: undefined,
     action__createOrganization: 'Crea Organizzazione',
     action__invitationAccept: 'Unisciti',
     action__manageOrganization: 'Gestisci Organizzazione',
     action__openOrganizationSwitcher: undefined,
     action__suggestionsAccept: 'Richiedi di unirti',
+    membershipListLabel: 'Elenco di tutte le appartenenze alle organizzazioni',
     notSelected: 'Nessuna organizzazione selezionata',
     personalWorkspace: 'Spazio di lavoro personale',
     suggestionsAcceptedLabel: 'In attesa di approvazione',
@@ -1647,6 +1658,14 @@ export const itIT: LocalizationResource = {
       subtitle: 'Inserisci la tua password per continuare.',
       title: 'Verifica con la password',
     },
+    passwordCompromised: {
+      subtitle__saveNewPassword: undefined,
+      title: undefined,
+    },
+    passwordPwned: {
+      subtitle__saveNewPassword: undefined,
+      title: undefined,
+    },
     phoneCode: {
       formTitle: 'Inserisci il codice che ti è stato inviato via SMS.',
       resendButton: 'Invia di nuovo il codice',
@@ -1658,6 +1677,22 @@ export const itIT: LocalizationResource = {
       resendButton: 'Invia di nuovo il codice',
       subtitle: 'Controlla il tuo SMS per il codice di verifica.',
       title: 'Verifica SMS (MFA)',
+    },
+    resetPassword: {
+      formButtonPrimary: undefined,
+      title: undefined,
+    },
+    resetPasswordAlternativeMethods: {
+      blockButton__resetPassword: undefined,
+      label__alternativeMethods: undefined,
+    },
+    resetPasswordCode: {
+      formTitle: undefined,
+      resendButton: undefined,
+      subtitle__saveNewPassword_email: undefined,
+      subtitle__saveNewPassword_phone: undefined,
+      title__saveNewPassword_email: undefined,
+      title__saveNewPassword_phone: undefined,
     },
     totpMfa: {
       formTitle: 'Inserisci il codice dalla tua app di autenticazione.',
@@ -1719,7 +1754,7 @@ export const itIT: LocalizationResource = {
     emailLink: {
       clientMismatch: {
         subtitle: 'Il client utilizzato non corrisponde al tipo di account associato.',
-        title: 'Errore di mismatch del client',
+        title: 'Questo link di verifica non è valido su questo dispositivo',
       },
       expired: {
         subtitle: 'Ritorna alla scheda originaria per continuare',
@@ -2069,6 +2104,7 @@ export const itIT: LocalizationResource = {
         infoText__ableToScan: undefined,
         infoText__unableToScan: undefined,
         inputLabel__unableToScan1: undefined,
+        qrCodeLabel: undefined,
       },
       success: {
         finishButton: undefined,
@@ -2160,6 +2196,10 @@ export const itIT: LocalizationResource = {
       requireUppercase: undefined,
       sentencePrefix: undefined,
     },
+    password_confirmation_attempt_remaining: 'Password errata. Hai ancora 1 tentativo.',
+    password_confirmation_attempts_remaining: 'Password errata. Hai ancora {{remainingAttempts}} tentativi.',
+    password_confirmation_session_ended:
+      'La sessione è terminata perché hai raggiunto il limite di tentativi di conferma della password. Il tuo account è bloccato. Contatta il supporto per sbloccarlo.',
     phone_number_exists: 'Questo numero di telefono è già in uso. Per favore, prova con un altro.',
     protect_check_aborted: undefined,
     protect_check_already_resolved: undefined,
@@ -2172,11 +2212,13 @@ export const itIT: LocalizationResource = {
     protect_check_unsupported_environment: undefined,
     session_exists: 'Sei già loggato.',
     signup_rate_limit_exceeded: undefined,
+    something_went_wrong: undefined,
     sso_bypass_domain_not_served: undefined,
     ticket_expired_code: undefined,
     ticket_invalid_code: undefined,
     too_many_requests: undefined,
     too_many_unverified_identifications: undefined,
+    verification_failed: undefined,
     web3_missing_identifier: undefined,
     web3_signature_request_rejected: 'Hai rifiutato la richiesta di firma. Riprova per continuare.',
     web3_solana_signature_generation_failed:
@@ -2354,6 +2396,10 @@ export const itIT: LocalizationResource = {
         successMessage: "L'indirizzo email {{identifier}} è stato aggiunto al tuo account.",
       },
       emailLink: {
+        clientMismatch: {
+          subtitle:
+            "Per verificare questo indirizzo email, apri il link sul dispositivo e nel browser da cui l'hai richiesto",
+        },
         formHint: 'Una email contenente un link di verifica sarà inviata a questo indirizzo email.',
         formSubtitle: 'Clicca sul link di verifica nella email inviata a {{identifier}}',
         formTitle: 'Link di verifica',
@@ -2416,6 +2462,7 @@ export const itIT: LocalizationResource = {
           'Assicurarsi che le password Time-based oppure One-time siano abilitate, poi continua il collegamento al tuo account.',
         inputLabel__unableToScan2:
           "Alternativamente, se il tuo autenticatore supporta TOTP URIs, puoi anche copiare l'intera URI.",
+        qrCodeLabel: undefined,
       },
       removeResource: {
         messageLine1: "I codici di verifica di questo autenticatore non saranno piú richiesti all'accesso.",

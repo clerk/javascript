@@ -13,6 +13,18 @@ import {
   Organization as APIKeysTableOrganization,
   ProposedTable as APIKeysTableProposedTable,
 } from '../stories/api-keys-table.stories';
+import {
+  Default as ApplicationLogoDefault,
+  meta as applicationLogoMeta,
+  Short as ApplicationLogoShort,
+  Small as ApplicationLogoSmall,
+  Square as ApplicationLogoSquare,
+  Tall as ApplicationLogoTall,
+  UnknownSize as ApplicationLogoUnknownSize,
+  VeryWide as ApplicationLogoVeryWide,
+  Wide as ApplicationLogoWide,
+  WithoutLink as ApplicationLogoWithoutLink,
+} from '../stories/application-logo.stories';
 import { meta as autocompleteMeta } from '../stories/autocomplete.stories';
 import {
   Fallback as AvatarFallbackStory,
@@ -22,6 +34,14 @@ import {
   Shapes as AvatarShapes,
   Sizes as AvatarSizes,
 } from '../stories/avatar.stories';
+import {
+  InteractiveOverflow as AvatarGroupInteractiveOverflow,
+  meta as avatarGroupMeta,
+  OnColor as AvatarGroupOnColor,
+  Primary as AvatarGroupPrimary,
+  Shapes as AvatarGroupShapes,
+  Sizes as AvatarGroupSizes,
+} from '../stories/avatar-group.stories';
 import {
   Colors as BadgeColors,
   meta as badgeMeta,
@@ -38,6 +58,17 @@ import {
 import { Disabled, meta as buttonMeta, Primary, Sizes } from '../stories/button.stories';
 import { Default as CaptchaDefault, meta as captchaMeta } from '../stories/captcha.stories';
 import { Default as CardDefault, meta as cardComponentMeta } from '../stories/card.component.stories';
+import {
+  DarkMode as ChartComponentDarkMode,
+  Default as ChartComponentDefault,
+  Empty as ChartComponentEmpty,
+  Highlight as ChartComponentHighlight,
+  meta as chartComponentMeta,
+  Palette as ChartComponentPalette,
+  Projection as ChartComponentProjection,
+  RenderError as ChartComponentRenderError,
+} from '../stories/chart.component.stories';
+import { meta as chartMeta } from '../stories/chart.stories';
 import {
   Default as CheckboxDefault,
   meta as checkboxMeta,
@@ -169,15 +200,31 @@ import {
 } from '../stories/localization.stories';
 import { Default as MenuComponentDefault, meta as menuComponentMeta } from '../stories/menu.component.stories';
 import { meta as menuMeta } from '../stories/menu.stories';
+import {
+  Default as MiddleTruncateDefault,
+  InlineInText as MiddleTruncateInlineInText,
+  InsideButton as MiddleTruncateInsideButton,
+  InsideEntity as MiddleTruncateInsideEntity,
+  meta as middleTruncateMeta,
+  RightToLeft as MiddleTruncateRightToLeft,
+} from '../stories/middle-truncate.stories';
 import { meta as mosaicProviderMeta } from '../stories/mosaic-provider.stories';
 import {
   Default as OAuthConsentDefault,
   ManyScopes as OAuthConsentManyScopes,
   meta as oauthConsentMeta,
+  MetadataDocument as OAuthConsentMetadataDocument,
   MultipleOrganizations as OAuthConsentMultipleOrganizations,
   OfflineAccess as OAuthConsentOfflineAccess,
-  ScopeList as OAuthConsentScopeList,
+  UnverifiedApp as OAuthConsentUnverifiedApp,
 } from '../stories/oauth-consent.stories';
+import {
+  Confirmation as OAuthDeviceVerificationConfirmation,
+  Default as OAuthDeviceVerificationDefault,
+  InvalidCode as OAuthDeviceVerificationInvalidCode,
+  meta as oauthDeviceVerificationMeta,
+  Outcomes as OAuthDeviceVerificationOutcomes,
+} from '../stories/oauth-device-verification.stories';
 import {
   Default as OrganizationListDefault,
   Empty as OrganizationListEmpty,
@@ -218,6 +265,18 @@ import {
   meta as organizationProfileProfileSectionMeta,
   SaveFails as OrganizationProfileProfileSectionSaveFails,
 } from '../stories/organization-profile-profile-section.stories';
+import {
+  AllowList as OrganizationProfileSecurityPanelAllowList,
+  AllowListLoadError as OrganizationProfileSecurityPanelAllowListLoadError,
+  AllowListLoading as OrganizationProfileSecurityPanelAllowListLoading,
+  ConnectionsError as OrganizationProfileSecurityPanelConnectionsError,
+  Default as OrganizationProfileSecurityPanelDefault,
+  EmptyAllowList as OrganizationProfileSecurityPanelEmptyAllowList,
+  Loading as OrganizationProfileSecurityPanelLoading,
+  meta as organizationProfileSecurityPanelMeta,
+  NoSections as OrganizationProfileSecurityPanelNoSections,
+  RemoveFails as OrganizationProfileSecurityPanelRemoveFails,
+} from '../stories/organization-profile-security-panel.stories';
 import {
   Default as OrganizationSwitcherDefault,
   meta as organizationSwitcherMeta,
@@ -266,9 +325,12 @@ import { meta as portalMeta } from '../stories/portal.stories';
 import {
   Customized as ProfileCustomized,
   Default as ProfileDefault,
+  Footer as ProfileFooter,
   meta as profileComponentMeta,
+  SubPages as ProfileSubPages,
   Transitions as ProfileTransitions,
 } from '../stories/profile.component.stories';
+import { Default as ProfileFeatureDefault, meta as profileFeatureMeta } from '../stories/profile.stories';
 import {
   Default as ProviderButtonDefault,
   Many as ProviderButtonMany,
@@ -393,6 +455,14 @@ import {
   NoticePasswordCompromisedPending as SignInNoticePasswordCompromisedPending,
   NoticeStartOver as SignInNoticeStartOver,
   SignUpDetails as SignInSignUpDetails,
+  SignUpEmailLinkSignedUp as SignInSignUpEmailLinkSignedUp,
+  SignUpEmailOrPhone as SignInSignUpEmailOrPhone,
+  SignUpLegalConsent as SignInSignUpLegalConsent,
+  SignUpLegalConsentOnly as SignInSignUpLegalConsentOnly,
+  SignUpOptionalFields as SignInSignUpOptionalFields,
+  SignUpPasswordRequirements as SignInSignUpPasswordRequirements,
+  SignUpSettingsFields as SignInSignUpSettingsFields,
+  SignUpVerifyEmailLink as SignInSignUpVerifyEmailLink,
 } from '../stories/sign-in.stories';
 import {
   CustomElement as SignInButtonCustomElement,
@@ -412,6 +482,41 @@ import {
   meta as signOutButtonMeta,
   Pending as SignOutButtonPending,
 } from '../stories/sign-out-button.stories';
+import {
+  ActionBlocked as SignUpActionBlocked,
+  AlternativePhone as SignUpAlternativePhone,
+  Continue as SignUpContinue,
+  ContinueLegalConsentOnly as SignUpContinueLegalConsentOnly,
+  Default as SignUpDefault,
+  EmailLinkSignedUp as SignUpEmailLinkSignedUp,
+  EnterpriseConnections as SignUpEnterpriseConnections,
+  EnterpriseConnectionsError as SignUpEnterpriseConnectionsError,
+  EnterpriseConnectionsPending as SignUpEnterpriseConnectionsPending,
+  Loading as SignUpLoading,
+  meta as signUpMeta,
+  ProtectCheck as SignUpProtectCheck,
+  Restricted as SignUpRestricted,
+  StartCaptcha as SignUpStartCaptcha,
+  StartEmailOrPhone as SignUpStartEmailOrPhone,
+  StartFormOnly as SignUpStartFormOnly,
+  StartInvitation as SignUpStartInvitation,
+  StartLegalConsent as SignUpStartLegalConsent,
+  StartOver as SignUpStartOver,
+  StartOverError as SignUpStartOverError,
+  StartOverPending as SignUpStartOverPending,
+  StartProviderPending as SignUpStartProviderPending,
+  StartSocialOnly as SignUpStartSocialOnly,
+  StartWallets as SignUpStartWallets,
+  VerifyEmail as SignUpVerifyEmail,
+  VerifyEmailLink as SignUpVerifyEmailLink,
+  VerifyPhone as SignUpVerifyPhone,
+  VerifyPhoneAlternativeChannel as SignUpVerifyPhoneAlternativeChannel,
+  Waitlist as SignUpWaitlist,
+  Wallets as SignUpWallets,
+  WalletsLoading as SignUpWalletsLoading,
+  WalletsNone as SignUpWalletsNone,
+  WalletsSingle as SignUpWalletsSingle,
+} from '../stories/sign-up.stories';
 import {
   CustomElement as SignUpButtonCustomElement,
   Default as SignUpButtonDefault,
@@ -440,6 +545,7 @@ import {
   States as SwitchStates,
   WithField as SwitchWithField,
 } from '../stories/switch.stories';
+import { Combined as SwitcherCombined, meta as switcherMeta } from '../stories/switcher.stories';
 import { meta as tablePrimitiveMeta } from '../stories/table.primitive.stories';
 import {
   Default as TableDefault,
@@ -471,6 +577,13 @@ import {
   WithoutCreate as TaskChooseOrganizationWithoutCreate,
 } from '../stories/task-choose-organization.stories';
 import {
+  Default as TaskResetPasswordDefault,
+  meta as taskResetPasswordMeta,
+  PasswordMismatch as TaskResetPasswordPasswordMismatch,
+  PwnedPassword as TaskResetPasswordPwnedPassword,
+  WeakPassword as TaskResetPasswordWeakPassword,
+} from '../stories/task-reset-password.stories';
+import {
   AuthenticatorOnly as TaskSetupMfaAuthenticatorOnly,
   Default as TaskSetupMfaDefault,
   meta as taskSetupMfaMeta,
@@ -500,11 +613,7 @@ import {
   Shapes as UserAvatarShapes,
   Sizes as UserAvatarSizes,
 } from '../stories/user-avatar.stories';
-import {
-  Combined as UserButtonCombined,
-  meta as userButtonMeta,
-  User as UserButtonUser,
-} from '../stories/user-button.stories';
+import { Default as UserButtonDefault, meta as userButtonMeta } from '../stories/user-button.stories';
 import {
   Default as UserProfileDefault,
   meta as userProfileMeta,
@@ -733,6 +842,15 @@ const avatarModule: StoryModule = {
   Shapes: AvatarShapes,
 };
 
+const avatarGroupModule: StoryModule = {
+  meta: avatarGroupMeta,
+  Primary: AvatarGroupPrimary,
+  Sizes: AvatarGroupSizes,
+  Shapes: AvatarGroupShapes,
+  OnColor: AvatarGroupOnColor,
+  InteractiveOverflow: AvatarGroupInteractiveOverflow,
+};
+
 const skeletonModule: StoryModule = {
   meta: skeletonMeta,
   Primary: SkeletonPrimary,
@@ -755,6 +873,17 @@ const badgeModule: StoryModule = {
   Primary: BadgePrimary,
   Colors: BadgeColors,
   WithIcon: BadgeWithIcon,
+};
+
+const chartComponentModule: StoryModule = {
+  meta: chartComponentMeta,
+  Default: ChartComponentDefault,
+  Palette: ChartComponentPalette,
+  Highlight: ChartComponentHighlight,
+  Projection: ChartComponentProjection,
+  Empty: ChartComponentEmpty,
+  RenderError: ChartComponentRenderError,
+  DarkMode: ChartComponentDarkMode,
 };
 
 const bannerModule: StoryModule = {
@@ -828,6 +957,8 @@ const profileComponentModule: StoryModule = {
   Default: ProfileDefault,
   Customized: ProfileCustomized,
   Transitions: ProfileTransitions,
+  SubPages: ProfileSubPages,
+  Footer: ProfileFooter,
 };
 const radioModule: StoryModule = {
   meta: radioMeta,
@@ -860,10 +991,14 @@ const itemModule: StoryModule = {
   Group: ItemGroup,
 };
 
+const switcherModule: StoryModule = {
+  meta: switcherMeta,
+  Combined: SwitcherCombined,
+};
+
 const userButtonModule: StoryModule = {
   meta: userButtonMeta,
-  Combined: UserButtonCombined,
-  User: UserButtonUser,
+  Default: UserButtonDefault,
 };
 
 const taskSetupMfaModule: StoryModule = {
@@ -872,6 +1007,14 @@ const taskSetupMfaModule: StoryModule = {
   SmsOnly: TaskSetupMfaSmsOnly,
   AuthenticatorOnly: TaskSetupMfaAuthenticatorOnly,
   NewPhone: TaskSetupMfaNewPhone,
+};
+
+const taskResetPasswordModule: StoryModule = {
+  meta: taskResetPasswordMeta,
+  Default: TaskResetPasswordDefault,
+  PasswordMismatch: TaskResetPasswordPasswordMismatch,
+  WeakPassword: TaskResetPasswordWeakPassword,
+  PwnedPassword: TaskResetPasswordPwnedPassword,
 };
 
 const inviteMembersButtonModule: StoryModule = {
@@ -1012,6 +1155,15 @@ const captchaModule: StoryModule = {
   Default: CaptchaDefault,
 };
 
+const middleTruncateModule: StoryModule = {
+  meta: middleTruncateMeta,
+  Default: MiddleTruncateDefault,
+  InsideEntity: MiddleTruncateInsideEntity,
+  InsideButton: MiddleTruncateInsideButton,
+  RightToLeft: MiddleTruncateRightToLeft,
+  InlineInText: MiddleTruncateInlineInText,
+};
+
 const visuallyHiddenModule: StoryModule = {
   meta: visuallyHiddenMeta,
   Default: VisuallyHiddenDefault,
@@ -1045,6 +1197,7 @@ const iconFrameModule: StoryModule = {
 // `<Preview>` embeds in the MDX, which import the stories module directly.
 const accordionModule: StoryModule = { meta: accordionMeta };
 const autocompleteModule: StoryModule = { meta: autocompleteMeta };
+const chartModule: StoryModule = { meta: chartMeta };
 const comboboxPrimitiveModule: StoryModule = { meta: comboboxPrimitiveMeta };
 const collapsibleModule: StoryModule = { meta: collapsibleMeta };
 const dialogModule: StoryModule = { meta: dialogMeta };
@@ -1129,6 +1282,11 @@ const userProfileApiKeysPanelModule: StoryModule = {
   Default: UserProfileApiKeysPanelDefault,
   Empty: UserProfileApiKeysPanelEmpty,
 };
+const profileFeatureModule: StoryModule = {
+  meta: profileFeatureMeta,
+  Default: ProfileFeatureDefault,
+};
+
 const userProfileModule: StoryModule = {
   meta: userProfileMeta,
   Default: UserProfileDefault,
@@ -1249,6 +1407,19 @@ const userProfileDangerSectionModule: StoryModule = {
   WithError: UserProfileDangerSectionWithError,
 };
 
+const applicationLogoModule: StoryModule = {
+  meta: applicationLogoMeta,
+  Default: ApplicationLogoDefault,
+  WithoutLink: ApplicationLogoWithoutLink,
+  Square: ApplicationLogoSquare,
+  Wide: ApplicationLogoWide,
+  VeryWide: ApplicationLogoVeryWide,
+  Tall: ApplicationLogoTall,
+  Short: ApplicationLogoShort,
+  Small: ApplicationLogoSmall,
+  UnknownSize: ApplicationLogoUnknownSize,
+};
+
 const confirmationModule: StoryModule = {
   meta: confirmationMeta,
   Default: ConfirmationDefault,
@@ -1272,10 +1443,19 @@ const apiKeysTableModule: StoryModule = {
 const oauthConsentModule: StoryModule = {
   meta: oauthConsentMeta,
   Default: OAuthConsentDefault,
-  ScopeList: OAuthConsentScopeList,
   ManyScopes: OAuthConsentManyScopes,
   MultipleOrganizations: OAuthConsentMultipleOrganizations,
   OfflineAccess: OAuthConsentOfflineAccess,
+  UnverifiedApp: OAuthConsentUnverifiedApp,
+  MetadataDocument: OAuthConsentMetadataDocument,
+};
+
+const oauthDeviceVerificationModule: StoryModule = {
+  meta: oauthDeviceVerificationMeta,
+  Default: OAuthDeviceVerificationDefault,
+  InvalidCode: OAuthDeviceVerificationInvalidCode,
+  Confirmation: OAuthDeviceVerificationConfirmation,
+  Outcomes: OAuthDeviceVerificationOutcomes,
 };
 
 const reverificationModule: StoryModule = {
@@ -1298,6 +1478,42 @@ const reverificationModule: StoryModule = {
   MethodPicker: ReverificationMethodPicker,
   MethodPickerPending: ReverificationMethodPickerPending,
   Help: ReverificationHelp,
+};
+
+const signUpModule: StoryModule = {
+  meta: signUpMeta,
+  Default: SignUpDefault,
+  StartSocialOnly: SignUpStartSocialOnly,
+  StartFormOnly: SignUpStartFormOnly,
+  StartInvitation: SignUpStartInvitation,
+  StartEmailOrPhone: SignUpStartEmailOrPhone,
+  StartLegalConsent: SignUpStartLegalConsent,
+  StartCaptcha: SignUpStartCaptcha,
+  StartWallets: SignUpStartWallets,
+  StartProviderPending: SignUpStartProviderPending,
+  Continue: SignUpContinue,
+  ContinueLegalConsentOnly: SignUpContinueLegalConsentOnly,
+  Restricted: SignUpRestricted,
+  Waitlist: SignUpWaitlist,
+  AlternativePhone: SignUpAlternativePhone,
+  VerifyEmail: SignUpVerifyEmail,
+  VerifyPhone: SignUpVerifyPhone,
+  VerifyPhoneAlternativeChannel: SignUpVerifyPhoneAlternativeChannel,
+  VerifyEmailLink: SignUpVerifyEmailLink,
+  EmailLinkSignedUp: SignUpEmailLinkSignedUp,
+  EnterpriseConnections: SignUpEnterpriseConnections,
+  EnterpriseConnectionsPending: SignUpEnterpriseConnectionsPending,
+  EnterpriseConnectionsError: SignUpEnterpriseConnectionsError,
+  Wallets: SignUpWallets,
+  WalletsSingle: SignUpWalletsSingle,
+  WalletsLoading: SignUpWalletsLoading,
+  WalletsNone: SignUpWalletsNone,
+  Loading: SignUpLoading,
+  StartOver: SignUpStartOver,
+  StartOverPending: SignUpStartOverPending,
+  StartOverError: SignUpStartOverError,
+  ProtectCheck: SignUpProtectCheck,
+  ActionBlocked: SignUpActionBlocked,
 };
 
 const signInModule: StoryModule = {
@@ -1350,6 +1566,14 @@ const signInModule: StoryModule = {
   NewPasswordReset: SignInNewPasswordReset,
   NewPasswordRequired: SignInNewPasswordRequired,
   SignUpDetails: SignInSignUpDetails,
+  SignUpSettingsFields: SignInSignUpSettingsFields,
+  SignUpOptionalFields: SignInSignUpOptionalFields,
+  SignUpEmailOrPhone: SignInSignUpEmailOrPhone,
+  SignUpLegalConsent: SignInSignUpLegalConsent,
+  SignUpLegalConsentOnly: SignInSignUpLegalConsentOnly,
+  SignUpPasswordRequirements: SignInSignUpPasswordRequirements,
+  SignUpVerifyEmailLink: SignInSignUpVerifyEmailLink,
+  SignUpEmailLinkSignedUp: SignInSignUpEmailLinkSignedUp,
 };
 const organizationProfileApiKeysPanelModule: StoryModule = {
   meta: organizationProfileApiKeysPanelMeta,
@@ -1364,9 +1588,24 @@ const organizationProfileMembersPanelModule: StoryModule = {
   Empty: OrganizationProfileMembersPanelEmpty,
 };
 
+const organizationProfileSecurityPanelModule: StoryModule = {
+  meta: organizationProfileSecurityPanelMeta,
+  Default: OrganizationProfileSecurityPanelDefault,
+  Loading: OrganizationProfileSecurityPanelLoading,
+  NoSections: OrganizationProfileSecurityPanelNoSections,
+  ConnectionsError: OrganizationProfileSecurityPanelConnectionsError,
+  AllowListLoadError: OrganizationProfileSecurityPanelAllowListLoadError,
+  AllowList: OrganizationProfileSecurityPanelAllowList,
+  EmptyAllowList: OrganizationProfileSecurityPanelEmptyAllowList,
+  RemoveFails: OrganizationProfileSecurityPanelRemoveFails,
+  AllowListLoading: OrganizationProfileSecurityPanelAllowListLoading,
+};
+
 export const registry: StoryModule[] = [
-  // User Button
-  userButtonModule,
+  // Switcher
+  switcherModule,
+  // Profile
+  profileFeatureModule,
   // User Profile
   userProfileModule,
   // User Profile · Panels
@@ -1395,11 +1634,13 @@ export const registry: StoryModule[] = [
   organizationProfileGeneralPanelModule,
   organizationProfileApiKeysPanelModule,
   organizationProfileMembersPanelModule,
+  organizationProfileSecurityPanelModule,
   // Organization Profile · Sections
   organizationProfileProfileSectionModule,
   organizationProfileDangerSectionModule,
   // Misc
   { meta: mosaicProviderMeta },
+  userButtonModule,
   organizationSwitcherModule,
   createOrganizationModule,
   organizationListModule,
@@ -1408,27 +1649,33 @@ export const registry: StoryModule[] = [
   inviteMembersButtonModule,
   apiKeysTableModule,
   oauthConsentModule,
+  oauthDeviceVerificationModule,
   reverificationModule,
   waitlistModule,
   taskSetupMfaModule,
+  taskResetPasswordModule,
   signInButtonModule,
   signInWithMetamaskButtonModule,
   signUpButtonModule,
   signOutButtonModule,
   // Authentication
   signInModule,
+  signUpModule,
   // Blocks — flows assembled from components, wired by the caller's machine.
+  applicationLogoModule,
   confirmationModule,
   destructiveModule,
   // Components
   actionBarModule,
   avatarModule,
+  avatarGroupModule,
   badgeModule,
   skeletonModule,
   bannerModule,
   buttonModule,
   linkModule,
   cardComponentModule,
+  chartComponentModule,
   checkboxModule,
   comboboxModule,
   copyButtonModule,
@@ -1469,10 +1716,12 @@ export const registry: StoryModule[] = [
   tooltipComponentModule,
   fieldModule,
   captchaModule,
+  middleTruncateModule,
   visuallyHiddenModule,
   // Primitives
   accordionModule,
   autocompleteModule,
+  chartModule,
   comboboxPrimitiveModule,
   collapsibleModule,
   dialogModule,

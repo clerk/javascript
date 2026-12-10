@@ -1,25 +1,42 @@
+import { ApplicationLogo, type ApplicationLogoProps } from '../../blocks/application-logo';
 import { Card } from '../../components/card';
 import { Item } from '../../components/item';
 import { Skeleton } from '../../components/skeleton';
+import { RowAvatar } from '../../components/switcher/switcher-avatar';
 import { VisuallyHidden } from '../../components/visually-hidden';
 import { useMessages } from '../../localization';
-import { RowAvatar } from '../switcher/switcher-avatar.view';
 import { TaskChooseOrganizationHeader, TaskChooseOrganizationSignOut } from './task-choose-organization.view';
 
 const PLACEHOLDER_ORGANIZATIONS = ['Acme Corporation', 'Globex'];
 
-export function TaskChooseOrganizationSkeleton({
-  canCreate,
-  identifier,
-  renderBranding,
-}: {
+interface TaskChooseOrganizationSkeletonStepsProps {
   canCreate: boolean;
   identifier?: string;
-  renderBranding: boolean;
-}) {
+}
+
+export function TaskChooseOrganizationSkeleton({
+  renderBranding,
+  applicationLogo,
+  ...props
+}: TaskChooseOrganizationSkeletonStepsProps & { renderBranding: boolean; applicationLogo?: ApplicationLogoProps }) {
+  return (
+    <Card.Root
+      density='relaxed'
+      renderBranding={renderBranding}
+    >
+      {applicationLogo ? <ApplicationLogo {...applicationLogo} /> : null}
+      <TaskChooseOrganizationSkeletonSteps {...props} />
+    </Card.Root>
+  );
+}
+
+export function TaskChooseOrganizationSkeletonSteps({
+  canCreate,
+  identifier,
+}: TaskChooseOrganizationSkeletonStepsProps) {
   const m = useMessages('organizationList');
   return (
-    <Card.Root renderBranding={renderBranding}>
+    <>
       <TaskChooseOrganizationHeader canCreate={canCreate} />
       <Card.Content>
         <VisuallyHidden role='status'>{m.loading}</VisuallyHidden>
@@ -45,6 +62,6 @@ export function TaskChooseOrganizationSkeleton({
         </Item.Group>
       </Card.Content>
       <TaskChooseOrganizationSignOut identifier={identifier} />
-    </Card.Root>
+    </>
   );
 }

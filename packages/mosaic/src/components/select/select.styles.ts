@@ -1,28 +1,17 @@
 import * as stylex from '@stylexjs/stylex';
 
-import {
-  colorVars,
-  durationVars,
-  easingVars,
-  fontFamilyVars,
-  fontWeightVars,
-  radiusVars,
-  shadowVars,
-  space,
-  typeScaleVars,
-} from '../../tokens.stylex';
-import { selectOptionScope } from './select.markers.stylex';
+import { colorVars, durationVars, easingVars, radiusVars, shadowVars, space } from '../../tokens.stylex';
+import { selectAllScope } from './select.markers.stylex';
 
 const popupRadius = radiusVars['--cl-radius-xl'];
-const popupBorder = '1px';
 const inset = space['1.5'];
-const optionRadius = `max(0px, calc(${popupRadius} - ${inset}))`;
+const itemRadius = `max(0px, calc(${popupRadius} - ${inset}))`;
 
 // With `alignItemWithTrigger` the selected option's box lands over the trigger's, so the two
 // boxes must inset their text and trailing icon identically: the trigger is a `md` Button (32px,
 // 1px border, 11px start and end padding, sm text), and the option gets the same 12px from the
-// popup's 1px border, the viewport's 5px padding, and its own 6px padding, on both the text and
-// the icon's edge, at the same 32px height.
+// viewport's 6px padding and its own 6px padding, on both the text and the icon's edge, at the
+// same 32px height.
 
 const hoverBorderColor = 'light-dark(#bebebe, #525252)';
 
@@ -35,6 +24,13 @@ export const trigger = stylex.create({
         ':not([data-disabled]):hover': colorVars['--cl-color-foreground'],
       },
     },
+    paddingInlineEnd: `calc(${space['3']} - 1px)`,
+    paddingInlineStart: `calc(${space['3']} - 1px)`,
+  },
+});
+
+export const triggerVariant = stylex.create({
+  outline: {
     borderColor: {
       default: colorVars['--cl-color-border'],
       '@media (hover: hover)': {
@@ -47,9 +43,8 @@ export const trigger = stylex.create({
       ':not([data-disabled]):active': colorVars['--cl-color-neutral-alpha-200'],
       ':not([data-disabled])[data-open]': colorVars['--cl-color-neutral-alpha-200'],
     },
-    paddingInlineEnd: `calc(${space['3']} - 1px)`,
-    paddingInlineStart: `calc(${space['3']} - 1px)`,
   },
+  ghost: {},
 });
 
 export const value = stylex.create({
@@ -68,11 +63,7 @@ export const positioner = stylex.create({
 
 export const popup = stylex.create({
   base: {
-    // Transparent, not removed: it holds the 1px of layout the alignment counts on, and forced colors paints it.
-    borderColor: 'transparent',
     borderRadius: popupRadius,
-    borderStyle: 'solid',
-    borderWidth: popupBorder,
     outline: 'none',
     backgroundColor: colorVars['--cl-color-surface'],
     boxShadow: shadowVars['--cl-shadow-md'],
@@ -111,96 +102,51 @@ export const popup = stylex.create({
 
 export const viewport = stylex.create({
   base: {
-    padding: `calc(${inset} - ${popupBorder})`,
+    padding: inset,
     gap: space['0.5'],
     display: 'flex',
     flexDirection: 'column',
   },
 });
 
-export const option = stylex.create({
+export const item = stylex.create({
   base: {
-    borderRadius: optionRadius,
+    borderRadius: itemRadius,
     borderStyle: 'none',
-    gap: space['2'],
     outline: 'none',
-    paddingBlock: space['1.5'],
-    alignItems: 'center',
-    backgroundColor: {
-      default: 'transparent',
-      ':where([data-active])': `color-mix(in oklab, ${colorVars['--cl-color-neutral']} 4%, transparent)`,
-      '@media (hover: hover)': {
-        default: null,
-        ':hover:not(:disabled, [data-disabled], [aria-disabled="true"])': `color-mix(in oklab, ${colorVars['--cl-color-neutral']} 4%, transparent)`,
-      },
-    },
-    color: colorVars['--cl-color-foreground'],
-    cursor: { default: 'pointer', ':where([data-disabled])': 'not-allowed' },
-    display: 'flex',
-    // The viewport is a height-capped flex column; without this the rows squash instead of scrolling.
-    flexShrink: 0,
-    fontFamily: fontFamilyVars['--cl-font-family-sans'],
-    fontSize: typeScaleVars['--cl-text-sm-size'],
-    fontWeight: fontWeightVars['--cl-font-medium'],
-    lineHeight: typeScaleVars['--cl-text-sm-leading'],
-    opacity: { default: 1, ':where([data-disabled])': 0.5 },
     outlineOffset: 0,
-    paddingInlineEnd: space['1.5'],
-    paddingInlineStart: space['1.5'],
-    position: 'relative',
-    textAlign: 'start',
-    minHeight: space['8'],
-    width: '100%',
-    // Extends the hit area over the gaps between rows, as Menu items do.
-    '::before': {
-      insetBlock: `calc(-1 * ${space['0.5']})`,
-      insetInline: `calc(-1 * ${space['0.5']})`,
-      content: '""',
-      position: 'absolute',
-    },
   },
   described: {
     paddingBlock: space['2'],
   },
 });
 
-export const media = stylex.create({
+export const separator = stylex.create({
   base: {
-    alignItems: 'center',
-    alignSelf: 'flex-start',
-    aspectRatio: '1/1',
-    display: 'flex',
+    marginBlock: space['0.5'],
+    marginInline: `calc(-1 * ${inset})`,
+    backgroundColor: colorVars['--cl-color-border-subtle'],
+    blockSize: '1px',
     flexShrink: 0,
-    justifyContent: 'center',
-    width: space['5'],
   },
 });
 
-export const content = stylex.create({
-  base: {
-    display: 'flex',
-    flexDirection: 'column',
-    flexGrow: 1,
-    minWidth: 0,
-  },
-});
-
-export const description = stylex.create({
-  base: {
-    color: colorVars['--cl-color-foreground-secondary'],
-    fontWeight: fontWeightVars['--cl-font-normal'],
-  },
-});
-
-// Rendered on every row and shown only on the selected one, so labels never shift with selection.
-export const indicator = stylex.create({
-  base: {
-    alignSelf: 'flex-start',
-    color: colorVars['--cl-color-foreground-secondary'],
+export const selectAllIndicator = stylex.create({
+  checked: {
+    display: {
+      default: 'inline-block',
+      [stylex.when.ancestor('[data-indeterminate]', selectAllScope)]: 'none',
+    },
     visibility: {
       default: 'hidden',
-      [stylex.when.ancestor('[data-selected]', selectOptionScope)]: 'visible',
+      [stylex.when.ancestor('[data-checked]', selectAllScope)]: 'visible',
     },
-    height: space['5'],
+  },
+  indeterminate: {
+    display: {
+      default: 'none',
+      [stylex.when.ancestor('[data-indeterminate]', selectAllScope)]: 'inline-block',
+    },
+    visibility: 'visible',
   },
 });

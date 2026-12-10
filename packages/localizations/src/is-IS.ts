@@ -1110,7 +1110,16 @@ export const isIS: LocalizationResource = {
   oauthConsent: {
     action__allow: undefined,
     action__deny: undefined,
+    clientIdentity: {
+      dynamic: undefined,
+      metadataDocument: undefined,
+    },
     offlineAccessNotice: undefined,
+    organizationSelect: {
+      limit: undefined,
+      placeholder: undefined,
+      selectedCount: undefined,
+    },
     redirectNotice: undefined,
     redirectUriModal: {
       subtitle: undefined,
@@ -1585,12 +1594,14 @@ export const isIS: LocalizationResource = {
     },
   },
   organizationSwitcher: {
+    accountListLabel: 'Listi yfir alla reikninga',
     action__closeOrganizationSwitcher: 'Loka samtakavali',
     action__createOrganization: 'Stofna samtök',
     action__invitationAccept: 'Ganga í',
     action__manageOrganization: 'Stjórna',
     action__openOrganizationSwitcher: 'Opna samtakaval',
     action__suggestionsAccept: 'Biðja um að ganga í',
+    membershipListLabel: 'Listi yfir allar aðildir að samtökum',
     notSelected: 'Engin samtök valin',
     personalWorkspace: 'Persónulegur reikningur',
     suggestionsAcceptedLabel: 'Bíður samþykkis',
@@ -1649,6 +1660,14 @@ export const isIS: LocalizationResource = {
       subtitle: 'Sláðu inn núverandi lykilorð til að halda áfram',
       title: 'Staðfesting nauðsynleg',
     },
+    passwordCompromised: {
+      subtitle__saveNewPassword: undefined,
+      title: undefined,
+    },
+    passwordPwned: {
+      subtitle__saveNewPassword: undefined,
+      title: undefined,
+    },
     phoneCode: {
       formTitle: 'Staðfestingarkóði',
       resendButton: 'Fékkstu ekki kóða? Senda aftur',
@@ -1660,6 +1679,22 @@ export const isIS: LocalizationResource = {
       resendButton: 'Fékkstu ekki kóða? Senda aftur',
       subtitle: 'Sláðu inn kóðann sem sendur var á símann þinn til að halda áfram',
       title: 'Staðfesting nauðsynleg',
+    },
+    resetPassword: {
+      formButtonPrimary: undefined,
+      title: undefined,
+    },
+    resetPasswordAlternativeMethods: {
+      blockButton__resetPassword: undefined,
+      label__alternativeMethods: undefined,
+    },
+    resetPasswordCode: {
+      formTitle: undefined,
+      resendButton: undefined,
+      subtitle__saveNewPassword_email: undefined,
+      subtitle__saveNewPassword_phone: undefined,
+      title__saveNewPassword_email: undefined,
+      title__saveNewPassword_phone: undefined,
     },
     totpMfa: {
       formTitle: 'Staðfestingarkóði',
@@ -2080,6 +2115,7 @@ export const isIS: LocalizationResource = {
           'Settu upp nýja innskráningaraðferð í auðkennisforritinu þínu og sláðu inn lykilinn hér að neðan.',
         inputLabel__unableToScan1:
           'Gakktu úr skugga um að Tímatengdir eða Einnota lykilorð séu virkjuð, og ljúktu síðan við að tengja reikninginn þinn.',
+        qrCodeLabel: undefined,
       },
       success: {
         finishButton: 'Halda áfram',
@@ -2179,6 +2215,10 @@ export const isIS: LocalizationResource = {
       requireUppercase: 'hástaf',
       sentencePrefix: 'Lykilorðið þitt verður að innihalda',
     },
+    password_confirmation_attempt_remaining: 'Rangt lykilorð. Þú átt 1 tilraun eftir.',
+    password_confirmation_attempts_remaining: 'Rangt lykilorð. Þú átt {{remainingAttempts}} tilraunir eftir.',
+    password_confirmation_session_ended:
+      'Lotunni þinni lauk vegna þess að þú náðir hámarksfjölda tilrauna til að staðfesta lykilorð. Aðgangnum þínum hefur verið læst. Hafðu samband við stuðning til að aflæsa honum.',
     phone_number_exists: 'Þetta símanúmer er þegar í notkun. Vinsamlegast reyndu annað.',
     protect_check_aborted: undefined,
     protect_check_already_resolved: undefined,
@@ -2191,11 +2231,13 @@ export const isIS: LocalizationResource = {
     protect_check_unsupported_environment: undefined,
     session_exists: 'Þú ert nú þegar innskráður.',
     signup_rate_limit_exceeded: undefined,
+    something_went_wrong: undefined,
     sso_bypass_domain_not_served: undefined,
     ticket_expired_code: undefined,
     ticket_invalid_code: undefined,
     too_many_requests: undefined,
     too_many_unverified_identifications: undefined,
+    verification_failed: undefined,
     web3_missing_identifier: 'Ekki fannst Web3 veskisviðbót. Vinsamlegast settu upp eina til að halda áfram.',
     web3_signature_request_rejected: 'Þú hafðir hafnað beiðni um undirritun. Reyndu aftur til að halda áfram.',
     web3_solana_signature_generation_failed:
@@ -2373,6 +2415,10 @@ export const isIS: LocalizationResource = {
         successMessage: 'Netfangið {{identifier}} hefur verið bætt við reikninginn þinn.',
       },
       emailLink: {
+        clientMismatch: {
+          subtitle:
+            'Til að staðfesta þetta netfang skaltu opna tengilinn á tækinu og í vafranum þar sem þú baðst um hann',
+        },
         formHint: 'Tölvupóstur sem inniheldur staðfestingartengil verður sendur á þetta netfang.',
         formSubtitle: 'Smelltu á staðfestingartengilinn í tölvupóstinum sem sendur var á {{identifier}}',
         formTitle: 'Staðfestingartengill',
@@ -2435,6 +2481,7 @@ export const isIS: LocalizationResource = {
           'Gakktu úr skugga um að Tímatengdir eða Einnota lykilorð séu virkjað, og ljúktu síðan við að tengja reikninginn þinn.',
         inputLabel__unableToScan2:
           'Að öðrum kosti, ef auðkennisforritið þitt styður TOTP URI, geturðu einnig afritað fullan URI.',
+        qrCodeLabel: undefined,
       },
       removeResource: {
         messageLine1: 'Staðfestingarkóðar frá þessu auðkennisforriti verða ekki lengur nauðsynlegir við innskráningu.',

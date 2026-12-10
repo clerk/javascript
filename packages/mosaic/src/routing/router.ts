@@ -16,14 +16,17 @@ export interface Route<Routes extends RouteTable> {
   params: Record<string, string>;
 }
 
-type RouteArgs<Pattern extends string, Rest> =
+export type RouteArgs<Pattern extends string, Rest> =
   Record<never, never> extends RouteParams<Pattern>
     ? [params?: RouteParams<Pattern>, rest?: Rest]
     : [params: RouteParams<Pattern>, rest?: Rest];
 
+export type RouteWrite = (name: string, params?: Record<string, string | undefined>, options?: WriteOptions) => void;
+
 export interface Router<Routes extends RouteTable> {
   parse: (parts: SegmentParts) => Route<Routes> | undefined;
   go: <Name extends RouteName<Routes>>(name: Name, ...args: RouteArgs<Routes[Name], WriteOptions>) => void;
+  write: RouteWrite;
 }
 
 export function createRouter<const Routes extends RouteTable>(
@@ -33,19 +36,21 @@ export function createRouter<const Routes extends RouteTable>(
   const compiled = compileRoutes(routes);
   const patternsByName = new Map<string, readonly PatternPart[]>(compiled.map(route => [route.name, route.parts]));
 
+  const write: RouteWrite = (name, params = {}, options) => {
+    const pattern = patternsByName.get(name);
+    if (pattern === undefined) {
+      logger.warnOnce(`[Clerk] "${name}" is not a route of this router, so nothing was navigated to.`);
+      return;
+    }
+    location.write(buildParts(pattern, params), options);
+  };
+
   return {
     parse: parts => {
       const match = matchRoute(compiled, parts);
       return match ? { name: match.name, params: match.params } : undefined;
     },
-    go: (name, ...args) => {
-      const pattern = patternsByName.get(name);
-      if (pattern === undefined) {
-        logger.warnOnce(`[Clerk] "${name}" is not a route of this router, so nothing was navigated to.`);
-        return;
-      }
-      const [params = {}, options] = args;
-      location.write(buildParts(pattern, params), options);
-    },
+    go: write,
+    write,
   };
 }

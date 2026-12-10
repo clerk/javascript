@@ -89,11 +89,6 @@
       "count": 23
     }
   },
-  "src/components/UserVerification/UserVerificationFactorOne.tsx": {
-    "react-hooks/refs": {
-      "count": 2
-    }
-  },
   "src/components/devPrompts/EnableOrganizationsPrompt/index.tsx": {
     "react-hooks/set-state-in-effect": {
       "count": 1
@@ -112,11 +107,6 @@
   "src/elements/CaptchaElement.tsx": {
     "react-hooks/refs": {
       "count": 5
-    }
-  },
-  "src/elements/CodeControl.tsx": {
-    "react-hooks/set-state-in-effect": {
-      "count": 1
     }
   },
   "src/elements/Collapsible.tsx": {

@@ -1,12 +1,13 @@
 import { useMergeRefs } from '@floating-ui/react';
 import type { FormEvent, Ref } from 'react';
-import { useId } from 'react';
+import { useContext, useId } from 'react';
 
 import { Button, SubmitButton } from '../../components/button';
 import { Card } from '../../components/card';
+import { CardContext } from '../../components/card/card';
 import { Field } from '../../components/field';
-import { useFlowAutoFocus } from '../../components/flow';
 import { PasswordInput } from '../../components/password-input';
+import { useFlowAutoFocus } from '../../primitives/flow/flow-step-context';
 import { Form } from '../../primitives/form';
 
 interface VerificationPasswordMessages {
@@ -55,6 +56,30 @@ export function VerificationPassword({
     }
   };
 
+  // Stacked, the primary goes first. In a row it goes last, as in every Mosaic dialog.
+  const primaryFirst = useContext(CardContext)?.actionsLayout === 'column';
+  const primary = (
+    <SubmitButton
+      form={formId}
+      disabled={!canSubmit}
+      isPending={isPending}
+      pendingLabel={messages.pendingLabel}
+    >
+      {messages.primaryActionLabel}
+    </SubmitButton>
+  );
+  const cancel = onCancel ? (
+    <Button
+      type='button'
+      variant='outline'
+      color='neutral'
+      disabled={isPending}
+      onClick={onCancel}
+    >
+      {messages.secondaryActionLabel}
+    </Button>
+  ) : null;
+
   return (
     <>
       <Card.Header>
@@ -95,27 +120,10 @@ export function VerificationPassword({
           </Field.Root>
         </Form>
       </Card.Content>
-      <Card.Footer>
-        {onCancel ? (
-          <Button
-            type='button'
-            variant='outline'
-            color='neutral'
-            disabled={isPending}
-            onClick={onCancel}
-          >
-            {messages.secondaryActionLabel}
-          </Button>
-        ) : null}
-        <SubmitButton
-          form={formId}
-          disabled={!canSubmit}
-          isPending={isPending}
-          pendingLabel={messages.pendingLabel}
-        >
-          {messages.primaryActionLabel}
-        </SubmitButton>
-      </Card.Footer>
+      <Card.Actions>
+        {primaryFirst ? primary : cancel}
+        {primaryFirst ? cancel : primary}
+      </Card.Actions>
     </>
   );
 }

@@ -1,12 +1,17 @@
+'use client';
+
 import * as stylex from '@stylexjs/stylex';
 import React from 'react';
 
 import type { MosaicElementProps } from '../../props';
 import { mergeStyleProps, themeProps } from '../../props';
 import { reset } from '../../styles/reset.styles';
+import { useContextProps } from '../../utils/context';
+import type { ButtonProps } from '../button';
 import { ButtonContext } from '../button/button.context';
 import { inlineGroupScope } from './provider-button.markers.stylex';
 import { groupStyles } from './provider-button.styles';
+import { ProviderButtonGroupContext } from './provider-button-group.context';
 
 export interface ProviderButtonGroupProps extends MosaicElementProps<'div'> {
   /**
@@ -15,6 +20,8 @@ export interface ProviderButtonGroupProps extends MosaicElementProps<'div'> {
    * more. `stacked` gives each button its own row with the long label.
    */
   layout?: 'inline' | 'stacked';
+  /** The size of every button in the group. A button's own `size` wins. */
+  size?: ButtonProps['size'];
   /** Disables every button in the group. A pending button stays at full opacity. */
   disabled?: boolean;
   /** The provider the user signed in with last. It gets its own row above the others, with its long label. */
@@ -31,15 +38,20 @@ export interface ProviderButtonGroupProps extends MosaicElementProps<'div'> {
  * </ProviderButtonGroup>
  */
 export const ProviderButtonGroup = React.forwardRef<HTMLDivElement, ProviderButtonGroupProps>(
-  function MosaicProviderButtonGroup(
-    { layout = 'inline', disabled = false, lastUsed, xstyle, children, ...rest },
-    ref,
-  ) {
-    const parent = React.useContext(ButtonContext);
-    const value = React.useMemo(() => ({ ...parent, disabled: parent.disabled || disabled }), [parent, disabled]);
+  function MosaicProviderButtonGroup(props, ref) {
+    const {
+      layout = 'inline',
+      size,
+      disabled = false,
+      lastUsed,
+      xstyle,
+      children,
+      ...rest
+    } = useContextProps(props, ProviderButtonGroupContext);
+    const buttonDefaults = React.useMemo(() => ({ size, disabled }), [size, disabled]);
 
     return (
-      <ButtonContext.Provider value={value}>
+      <ButtonContext.Provider value={buttonDefaults}>
         <div
           ref={ref}
           {...mergeStyleProps(

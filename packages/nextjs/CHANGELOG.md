@@ -1,5 +1,215 @@
 # Change Log
 
+## 7.13.0
+
+### Minor Changes
+
+- Add `GoogleOneTap` to `@clerk/nextjs/preview` and `@clerk/react/preview`. On an instance with Google One Tap set up, it shows Google's One Tap prompt to signed-out visitors and signs them in or up with the Google account they pick. They stay on the current page unless `signInForceRedirectUrl` or `signUpForceRedirectUrl` says otherwise. A user who needs another sign-in factor finishes on the sign-in page, and a new user who still has to provide something, such as a username or legal consent, finishes on the sign-up page. Both pages are opened at the same URLs the current `<GoogleOneTap />` uses, so the current `<SignIn />` and `<SignUp />` pick up where Google One Tap left off. ([#11133](https://github.com/clerk/javascript/pull/11133)) by [@austincalvelage](https://github.com/austincalvelage)
+
+- Export `OAuthDeviceVerification` and its `OAuthDeviceVerificationProps` type from `@clerk/nextjs/preview` and `@clerk/react/preview`. `<OAuthDeviceVerification />` lets the signed-in user approve or deny a device that started the OAuth device authorization flow. The user enters the code the device shows, or arrives with it in the `user_code` URL parameter, reviews the requested scopes, and picks an organization when the application reads organizations. ([#11135](https://github.com/clerk/javascript/pull/11135)) by [@austincalvelage](https://github.com/austincalvelage)
+
+  ```tsx
+  import { OAuthDeviceVerification } from '@clerk/nextjs/preview';
+
+  <OAuthDeviceVerification />;
+  ```
+
+- Export `TaskResetPassword` and its `TaskResetPasswordProps` type from `@clerk/nextjs/preview` and `@clerk/react/preview`. `<TaskResetPassword />` resolves the `reset-password` session task: the user sets a new password, chooses whether to sign out of their other devices, and continues to their next task or to `redirectUrlComplete`. ([#11134](https://github.com/clerk/javascript/pull/11134)) by [@austincalvelage](https://github.com/austincalvelage)
+
+  ```tsx
+  import { TaskResetPassword } from '@clerk/nextjs/preview';
+
+  <TaskResetPassword redirectUrlComplete='/dashboard' />;
+  ```
+
+### Patch Changes
+
+- Updated dependencies [[`688326d`](https://github.com/clerk/javascript/commit/688326d13c6c0f8801688f6c76e81e894c234735), [`1dbc513`](https://github.com/clerk/javascript/commit/1dbc5138d9c71df20d97b2319023714272b0e75c), [`77146ac`](https://github.com/clerk/javascript/commit/77146acc37229d022fe09d80bbee408f8f069501), [`4f21a36`](https://github.com/clerk/javascript/commit/4f21a36f27853d45e6abbd6e81637acc5dfedb56), [`1794b42`](https://github.com/clerk/javascript/commit/1794b42026418c61ed299da2466386cbebf22894), [`be61625`](https://github.com/clerk/javascript/commit/be6162563e0199e4ee91b439cbb210b4ae52bf4c), [`bb6ec49`](https://github.com/clerk/javascript/commit/bb6ec494e509c86f8048722adc976d9262f35953), [`bb6ec49`](https://github.com/clerk/javascript/commit/bb6ec494e509c86f8048722adc976d9262f35953), [`ce0d44e`](https://github.com/clerk/javascript/commit/ce0d44e826c53fba00622f198f46c34fc8483e9e), [`b99ec9f`](https://github.com/clerk/javascript/commit/b99ec9f73292493dc6027cbc493414ea5acf158e), [`3935108`](https://github.com/clerk/javascript/commit/39351085a70e7fc03b7ff8e4e513fb43b655fced), [`9695f7e`](https://github.com/clerk/javascript/commit/9695f7e059afa41645f86c025e3cb2c6074d36d3), [`61ff6a6`](https://github.com/clerk/javascript/commit/61ff6a6ffbd2156516f07c69b98f201132fcf20c), [`a9a0b8b`](https://github.com/clerk/javascript/commit/a9a0b8b9fd55b3d2f4ba7fdc31f2f8aae672afee), [`195fe9d`](https://github.com/clerk/javascript/commit/195fe9db2a532fa73ee89d8f6d66211a65e15be4), [`d0a80b8`](https://github.com/clerk/javascript/commit/d0a80b88e5f92dc70e9c89e3d263245f9c692293), [`465d43d`](https://github.com/clerk/javascript/commit/465d43de7dc3d98032cda427304be5b9f02468c4), [`749d32c`](https://github.com/clerk/javascript/commit/749d32cefb46a1b79542926e60ee1ef5d7865493), [`978be08`](https://github.com/clerk/javascript/commit/978be0873f7093db75fdd30a401f742ca40eef3a), [`83024ec`](https://github.com/clerk/javascript/commit/83024ecf5356324108b548c5382c3253079bd6f1)]:
+  - @clerk/backend@3.38.0
+  - @clerk/mosaic@0.19.0
+  - @clerk/react@6.21.0
+  - @clerk/shared@4.53.1
+
+## 7.12.4
+
+### Patch Changes
+
+- Updated dependencies [[`1686864`](https://github.com/clerk/javascript/commit/1686864ce5af8f0416835ffb1e4ecbaeaa6fb27c), [`ea80e9a`](https://github.com/clerk/javascript/commit/ea80e9ac7d5fbcf5bd09cfd945f0b8d0e0587181), [`ea80e9a`](https://github.com/clerk/javascript/commit/ea80e9ac7d5fbcf5bd09cfd945f0b8d0e0587181), [`1139350`](https://github.com/clerk/javascript/commit/11393507bd3b1d2d8024b46aa26e0c52f4b9e53d), [`e32a798`](https://github.com/clerk/javascript/commit/e32a7983970a964bb5be932f3e36725035336990), [`942b431`](https://github.com/clerk/javascript/commit/942b43187ba7d7a259a2bf3dd2d637c1707ea4a1), [`975869e`](https://github.com/clerk/javascript/commit/975869e38c5a01a1bd3461ff67c15f11f4ec4c3c), [`55f11e3`](https://github.com/clerk/javascript/commit/55f11e3647ef3baa0e241abacaf31f1dd8d26489)]:
+  - @clerk/mosaic@0.18.0
+  - @clerk/backend@3.37.0
+
+## 7.12.3
+
+### Patch Changes
+
+- Updated dependencies [[`e069374`](https://github.com/clerk/javascript/commit/e0693740f2df78a75800d56de47e844570fec003), [`a6a6da4`](https://github.com/clerk/javascript/commit/a6a6da41646807814b19582645ec6b038cf14af4), [`2b11cff`](https://github.com/clerk/javascript/commit/2b11cff5cd8706aad173141d0b36b9d0856969d6), [`95415cd`](https://github.com/clerk/javascript/commit/95415cd11cd2cbd04d68c2380206740de394e81e), [`09d748e`](https://github.com/clerk/javascript/commit/09d748e10bb966a0e26179a862ecb08300575513), [`3cd0050`](https://github.com/clerk/javascript/commit/3cd005026513f1c81e19b29e5d852d35310a393a)]:
+  - @clerk/mosaic@0.17.0
+
+## 7.12.2
+
+### Patch Changes
+
+- Updated dependencies [[`bfd85f8`](https://github.com/clerk/javascript/commit/bfd85f8e42d06178f3e1aaafdf1b050cd0f11ca4)]:
+  - @clerk/backend@3.36.2
+
+## 7.12.1
+
+### Patch Changes
+
+- Updated dependencies [[`9111503`](https://github.com/clerk/javascript/commit/9111503d343559b1f2aea9123603897cdb89bb5f)]:
+  - @clerk/backend@3.36.1
+
+## 7.12.0
+
+### Minor Changes
+
+- Export `APIKeys` and its `APIKeysProps` type from `@clerk/nextjs/preview`. `<APIKeys />` lists the active organization's API keys, or the signed-in user's when no organization is active, with search, create and revoke. ([#11116](https://github.com/clerk/javascript/pull/11116)) by [@kylemac](https://github.com/kylemac)
+
+  ```tsx
+  import { APIKeys } from '@clerk/nextjs/preview';
+
+  <APIKeys
+    perPage={20}
+    showDescription
+  />;
+  ```
+
+### Patch Changes
+
+- Updated dependencies [[`f1e5a9b`](https://github.com/clerk/javascript/commit/f1e5a9b9b451cf85ddf6badccfaf99fbd2c51eb8), [`400d00a`](https://github.com/clerk/javascript/commit/400d00ae972082a14fb8bfcdc119ec9f5998a037), [`400d00a`](https://github.com/clerk/javascript/commit/400d00ae972082a14fb8bfcdc119ec9f5998a037), [`b149473`](https://github.com/clerk/javascript/commit/b14947383b8cb57b26df23694da680530c50b5cd), [`688190c`](https://github.com/clerk/javascript/commit/688190ce55af9d709eff25cfd1fd40ddec2be1b8), [`400d00a`](https://github.com/clerk/javascript/commit/400d00ae972082a14fb8bfcdc119ec9f5998a037), [`400d00a`](https://github.com/clerk/javascript/commit/400d00ae972082a14fb8bfcdc119ec9f5998a037), [`529d99e`](https://github.com/clerk/javascript/commit/529d99e02219679236524b8e22b44e066608b757)]:
+  - @clerk/mosaic@0.16.0
+
+## 7.11.0
+
+### Minor Changes
+
+- Add the `@clerk/nextjs/preview` entry point for trying out Clerk's new UI components. If you try them out, make sure to pin your version as these components can have breaking changes in any release, including patch releases. ([#11080](https://github.com/clerk/javascript/pull/11080)) by [@Ephem](https://github.com/Ephem)
+
+### Patch Changes
+
+- Updated dependencies [[`ac220ee`](https://github.com/clerk/javascript/commit/ac220ee68c36180a2811b0a199b2faeac69c7c4b), [`a070563`](https://github.com/clerk/javascript/commit/a07056322f4f30c5140d94d7cd4405039e3048bf), [`067e582`](https://github.com/clerk/javascript/commit/067e5823c43f4c1ebae0a297a472c7ca2273a136), [`274506f`](https://github.com/clerk/javascript/commit/274506f007adb6bd29fe4ee0382089972679f410), [`47e5807`](https://github.com/clerk/javascript/commit/47e58071f639b71174e8efc572242381cc24232b), [`8a46d28`](https://github.com/clerk/javascript/commit/8a46d28cfccd1fbe39ee6a03cbc41eae22b14012), [`5d0d2e5`](https://github.com/clerk/javascript/commit/5d0d2e5ee952c70cfcdc85f9d397e5e5064419c9), [`8a46d28`](https://github.com/clerk/javascript/commit/8a46d28cfccd1fbe39ee6a03cbc41eae22b14012), [`a80a38d`](https://github.com/clerk/javascript/commit/a80a38db5bfbdb56f700cf4b4e22a77ce4f4bba3)]:
+  - @clerk/shared@4.53.0
+  - @clerk/backend@3.36.0
+  - @clerk/mosaic@0.15.0
+  - @clerk/react@6.20.1
+
+## 7.10.13
+
+### Patch Changes
+
+- Updated dependencies [[`f54c266`](https://github.com/clerk/javascript/commit/f54c26600af2566bb580ac1a3f14b4785e2d5bfc)]:
+  - @clerk/react@6.20.0
+  - @clerk/shared@4.52.0
+  - @clerk/backend@3.35.1
+
+## 7.10.12
+
+### Patch Changes
+
+- Updated dependencies [[`bf4b90d`](https://github.com/clerk/javascript/commit/bf4b90de46f2b3a95d35891ca2c8b8fce0e12659), [`421925b`](https://github.com/clerk/javascript/commit/421925bf742c3332498a3f831d62d254c6c054e9), [`fc5167e`](https://github.com/clerk/javascript/commit/fc5167eca085332d953b9a8b99444dad985c63b7), [`35510fa`](https://github.com/clerk/javascript/commit/35510faffc4a1658f5c7e6ac41bee94d5da75eba)]:
+  - @clerk/shared@4.51.0
+  - @clerk/backend@3.35.0
+  - @clerk/react@6.19.8
+
+## 7.10.11
+
+### Patch Changes
+
+- Updated dependencies [[`8e97b2d`](https://github.com/clerk/javascript/commit/8e97b2d734b1c9e2b5de4c591436720faa2eebf8), [`78edeca`](https://github.com/clerk/javascript/commit/78edeca4877148fb672bc83ed7f987b01abb2b8e)]:
+  - @clerk/backend@3.34.0
+
+## 7.10.10
+
+### Patch Changes
+
+- Updated dependencies [[`14c5168`](https://github.com/clerk/javascript/commit/14c5168bffd47d7953c9dc4ca7cab985ed180b36), [`7c8fdc3`](https://github.com/clerk/javascript/commit/7c8fdc3116284ec4888002ba304589be1055952a), [`02a65cd`](https://github.com/clerk/javascript/commit/02a65cde13e22ddef85bce29a10531d90ad6ae34), [`125302a`](https://github.com/clerk/javascript/commit/125302ac5534da32909a19680792cdee00fabc4e), [`125302a`](https://github.com/clerk/javascript/commit/125302ac5534da32909a19680792cdee00fabc4e)]:
+  - @clerk/backend@3.33.1
+  - @clerk/shared@4.50.0
+  - @clerk/react@6.19.7
+
+## 7.10.9
+
+### Patch Changes
+
+- Fix Partial Prerendering resumes failing with "Expected the resume to render <ClerkProvider> in this slot but instead it rendered <ReactClerkProvider>". Loading the Pages Router `ClerkProvider` module no longer renames the provider component it shares with the App Router. ([#10961](https://github.com/clerk/javascript/pull/10961)) by [@alexcarpenter](https://github.com/alexcarpenter)
+
+- Updated dependencies [[`63864a8`](https://github.com/clerk/javascript/commit/63864a8a9262f24b15bd4626b1a49f1dbab83989), [`1bb19fe`](https://github.com/clerk/javascript/commit/1bb19fe2ac5442a9f88c9586f7851d3512aba187), [`8092abb`](https://github.com/clerk/javascript/commit/8092abbe903e3759a689751e9b76cdd19c153b00), [`7c345e6`](https://github.com/clerk/javascript/commit/7c345e65f320e463fd52e6c6fe4e8ddc05ad496f)]:
+  - @clerk/shared@4.49.0
+  - @clerk/backend@3.33.0
+  - @clerk/react@6.19.6
+
+## 7.10.8
+
+### Patch Changes
+
+- Updated dependencies [[`507d868`](https://github.com/clerk/javascript/commit/507d868bec2082ac01af8f914eddc2050548ec76), [`f9d5b3a`](https://github.com/clerk/javascript/commit/f9d5b3a3272f17b9a428bc56acfa9d5a9f6726c7), [`95b01f9`](https://github.com/clerk/javascript/commit/95b01f9a636eeeacc3cb920a6016bec6ebbcb6c2), [`507d868`](https://github.com/clerk/javascript/commit/507d868bec2082ac01af8f914eddc2050548ec76)]:
+  - @clerk/backend@3.32.0
+  - @clerk/react@6.19.5
+
+## 7.10.7
+
+### Patch Changes
+
+- Fix `auth().debug()` in route handlers not redacting its data for requests authenticated with an M2M token, OAuth token or API key. Debug data is now redacted the same way as for session tokens. ([#10872](https://github.com/clerk/javascript/pull/10872)) by [@wobsoriano](https://github.com/wobsoriano)
+
+- Updated dependencies [[`fe4840d`](https://github.com/clerk/javascript/commit/fe4840dc6e9899b3a954faa3dc50326de82d0b04), [`935928b`](https://github.com/clerk/javascript/commit/935928b6a2d0fa1e654b00275035ef35c6a99901), [`2619870`](https://github.com/clerk/javascript/commit/26198706450d42a827b77282b8b1efc6bb44458f), [`d3f7ab5`](https://github.com/clerk/javascript/commit/d3f7ab5bd4254ed41fe7ad3241ec1ff12555384e), [`e9ed081`](https://github.com/clerk/javascript/commit/e9ed081fa357fc070b5a8839016e956153ad9716), [`6b8c3a7`](https://github.com/clerk/javascript/commit/6b8c3a7c24f8831b6ef04fbed070e3b26f121135), [`88bddcc`](https://github.com/clerk/javascript/commit/88bddccc09ebe04a90aa9b73c3be60bf10852035)]:
+  - @clerk/backend@3.31.4
+  - @clerk/react@6.19.4
+  - @clerk/shared@4.48.3
+
+## 7.10.6
+
+### Patch Changes
+
+- Updated dependencies [[`8066057`](https://github.com/clerk/javascript/commit/80660572f80ff05150ce15d1d47f75122ea4561a), [`6977a93`](https://github.com/clerk/javascript/commit/6977a938f11a2618fe01923eae87a10fef64e420)]:
+  - @clerk/shared@4.48.2
+  - @clerk/backend@3.31.3
+  - @clerk/react@6.19.3
+
+## 7.10.5
+
+### Patch Changes
+
+- Include the application display name as `resource_name` in the OAuth protected resource metadata published by POPPY discovery. ([#10921](https://github.com/clerk/javascript/pull/10921)) by [@thiskevinwang](https://github.com/thiskevinwang)
+
+- Updated dependencies [[`0a49e7e`](https://github.com/clerk/javascript/commit/0a49e7e71d8799f5dd0eecf1bece3e19c3b2d71b)]:
+  - @clerk/shared@4.48.1
+  - @clerk/backend@3.31.2
+  - @clerk/react@6.19.2
+
+## 7.10.4
+
+### Patch Changes
+
+- Updated dependencies [[`9f40d5c`](https://github.com/clerk/javascript/commit/9f40d5cb48807e6e4223f233e8b6e8bba96be2db)]:
+  - @clerk/shared@4.48.0
+  - @clerk/backend@3.31.1
+  - @clerk/react@6.19.1
+
+## 7.10.3
+
+### Patch Changes
+
+- Updated dependencies [[`189c71a`](https://github.com/clerk/javascript/commit/189c71af29979ac1ad8f6dd66cde17763d713b9b), [`dc25c3b`](https://github.com/clerk/javascript/commit/dc25c3b43b534544ae4ec3bcdd062f65277595ab), [`c71b7d3`](https://github.com/clerk/javascript/commit/c71b7d389f28393511b92e8d416bb6641d6b0ab0), [`2ab3bb8`](https://github.com/clerk/javascript/commit/2ab3bb881435dee9cf520e2e230f932e2c13b443), [`2855616`](https://github.com/clerk/javascript/commit/28556161d941e6dab17fd9bd7ac921e491860c5a)]:
+  - @clerk/backend@3.31.0
+  - @clerk/shared@4.47.0
+  - @clerk/react@6.19.0
+
+## 7.10.2
+
+### Patch Changes
+
+- Fix `setActive()` and `signOut()` hanging forever in App Router apps when the cache invalidation server action fails, for example after a redeploy or on a network error. ([#10852](https://github.com/clerk/javascript/pull/10852)) by [@wobsoriano](https://github.com/wobsoriano)
+
+## 7.10.1
+
+### Patch Changes
+
+- Updated dependencies [[`11b652a`](https://github.com/clerk/javascript/commit/11b652abc96e2947b2313a315fe19d9be4629930), [`23ac615`](https://github.com/clerk/javascript/commit/23ac615a5f566c03685fb99dcef9b3ff58deadca), [`23ac615`](https://github.com/clerk/javascript/commit/23ac615a5f566c03685fb99dcef9b3ff58deadca)]:
+  - @clerk/backend@3.30.0
+  - @clerk/shared@4.46.0
+  - @clerk/react@6.18.9
+
 ## 7.10.0
 
 ### Minor Changes

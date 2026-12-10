@@ -5,6 +5,14 @@ import {
   EmailLinkErrorCodeStatus,
 } from '@clerk/shared/error';
 import { ERROR_CODES } from '@clerk/shared/internal/clerk-js/constants';
+import {
+  PASSWORD_CONFIRMATION_ERROR_STORAGE_ENTRY,
+  SafeLocalStorage,
+} from '@clerk/shared/internal/clerk-js/localStorage';
+import {
+  PASSWORD_CONFIRMATION_NOTICE_TTL,
+  PASSWORD_CONFIRMATION_SESSION_ENDED_PARAM,
+} from '@clerk/shared/internal/clerk-js/passwordConfirmation';
 import type {
   ActiveSessionResource,
   PendingSessionResource,
@@ -1348,6 +1356,278 @@ describe('Clerk singleton', () => {
         await expect(load).rejects.toBeInstanceOf(ClerkAPIResponseError);
         expect(sut.status).toBe('error');
       });
+    });
+  });
+
+  describe('setActive from a signed-out page that is not focused', () => {
+    const now = Math.floor(Date.now() / 1000);
+    const jwtFor = (sid: string, org?: string | null) => {
+      const b64 = (o: object) => btoa(JSON.stringify(o)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, '');
+      const payload = { sid, iat: now, exp: now + 60, ...(org ? { org_id: org } : {}) };
+      return `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64(payload)}.test-signature`;
+    };
+    const jwt = jwtFor('sess_new');
+    const emitToken = (raw: string) =>
+      eventBus.emit(events.TokenUpdate, { token: { jwt: {}, getRawString: () => raw } as any });
+    const activeContext = () => /clerk_active_context=([^;]*)/.exec(document.cookie)?.[1];
+    const setActiveContext = (value: string) => {
+      document.cookie = `clerk_active_context=${value}; path=/`;
+    };
+    let focusSpy: ReturnType<typeof vi.spyOn>;
+
+    const loadClerk = async ({
+      currentSessionId = undefined as string | undefined,
+      sessionsFoundOnReload = [] as { id: string }[],
+      sessionsListedBeforeReload = undefined as { id: string }[] | undefined,
+      listsNewSessionBeforeReload = false,
+      reloadFails = false,
+      reloadReturnsNoClientState = false,
+      pendingTask = false,
+    } = {}) => {
+      const newSession = {
+        id: 'sess_new',
+        status: pendingTask ? 'pending' : 'active',
+        currentTask: pendingTask ? { key: 'choose-organization' } : null,
+        user: {},
+        lastActiveOrganizationId: null as string | null,
+        lastActiveToken: { getRawString: () => jwt },
+        __internal_touch: vi.fn(() => Promise.resolve(undefined)),
+        getToken: vi.fn(() => {
+          const token = jwtFor('sess_new', newSession.lastActiveOrganizationId);
+          emitToken(token);
+          return Promise.resolve(token);
+        }),
+      };
+      const signedInAs: { id: string }[] = currentSessionId
+        ? [
+            {
+              id: currentSessionId,
+              status: 'active',
+              user: {},
+              getToken: vi.fn(),
+              lastActiveToken: { getRawString: () => jwtFor(currentSessionId) },
+            } as { id: string },
+          ]
+        : [];
+      const client = {
+        sessions: signedInAs,
+        signedInSessions: signedInAs,
+        isEligibleForTouch: () => false,
+        reload: vi.fn(() => {
+          if (reloadFails) {
+            return Promise.reject(new Error('network'));
+          }
+          if (!reloadReturnsNoClientState) {
+            client.sessions = [...sessionsFoundOnReload, newSession];
+            client.signedInSessions = [...sessionsFoundOnReload, newSession];
+          }
+          return Promise.resolve(client);
+        }),
+      };
+      mockClientFetch.mockReturnValue(Promise.resolve(client));
+      const sut = new Clerk(productionPublishableKey);
+      await sut.load({ taskUrls: { 'choose-organization': '/choose-organization' } });
+      expect(sut.session?.id).toBe(currentSessionId);
+      if (listsNewSessionBeforeReload || sessionsListedBeforeReload) {
+        client.sessions = [...signedInAs, ...(sessionsListedBeforeReload ?? []), newSession];
+        client.signedInSessions = [...signedInAs, ...(sessionsListedBeforeReload ?? []), newSession];
+      }
+      return { sut, client, newSession };
+    };
+
+    const activateAndReadCookieAtNavigation = async (
+      sut: Clerk,
+      session: string | { id: string } = 'sess_new',
+      duringNavigation = () => {},
+      organization?: string,
+    ) => {
+      let cookieAtNavigation: string | undefined;
+      await sut.setActive({
+        session: session as any,
+        organization,
+        navigate: () => {
+          duringNavigation();
+          cookieAtNavigation = document.cookie;
+        },
+      });
+      return cookieAtNavigation;
+    };
+
+    const seedOtherTab = (context: string) => {
+      document.cookie = '__session=other-tab-token; path=/';
+      setActiveContext(context);
+    };
+
+    const expectOtherTabUntouched = (cookieAtNavigation: string | undefined, context: string) => {
+      expect(cookieAtNavigation).toBeDefined();
+      expect(cookieAtNavigation).toContain('__session=other-tab-token');
+      expect(cookieAtNavigation).not.toContain(jwt);
+      expect(activeContext()).toBe(context);
+    };
+
+    beforeEach(() => {
+      focusSpy = vi.spyOn(document, 'hasFocus').mockReturnValue(false);
+    });
+
+    afterEach(() => {
+      focusSpy.mockRestore();
+      (window as any).__internal_onBeforeSetActive = null;
+      document.cookie.split('; ').forEach(cookie => {
+        document.cookie = `${cookie.split('=')[0]}=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT`;
+      });
+    });
+
+    it('writes the session cookie before navigating when the active context names an ended session', async () => {
+      const { sut, client } = await loadClerk();
+      setActiveContext('sess_ended:org_ended');
+
+      expect(await activateAndReadCookieAtNavigation(sut)).toContain(jwt);
+      expect(client.reload).toHaveBeenCalledTimes(1);
+    });
+
+    it('reloads the client before trusting that the active context names an ended session', async () => {
+      const { sut, client, newSession } = await loadClerk({ listsNewSessionBeforeReload: true });
+      setActiveContext('sess_ended:');
+
+      expect(await activateAndReadCookieAtNavigation(sut, newSession)).toContain(jwt);
+      expect(client.reload).toHaveBeenCalledTimes(1);
+    });
+
+    it('records the activated session as the active context and keeps other sessions out while navigating', async () => {
+      const { sut } = await loadClerk();
+      setActiveContext('sess_ended:');
+      let contextAtNavigation: string | undefined;
+
+      const cookieAtNavigation = await activateAndReadCookieAtNavigation(sut, 'sess_new', () => {
+        contextAtNavigation = activeContext();
+        emitToken(jwtFor('sess_unrelated'));
+      });
+
+      expect(contextAtNavigation).toBe('sess_new:');
+      expect(cookieAtNavigation).toContain(jwt);
+      expect(cookieAtNavigation).not.toContain(jwtFor('sess_unrelated'));
+    });
+
+    it('writes the session cookie before navigating when there is no active context', async () => {
+      const { sut, client, newSession } = await loadClerk({ listsNewSessionBeforeReload: true });
+
+      expect(await activateAndReadCookieAtNavigation(sut, newSession)).toContain(jwt);
+      expect(client.reload).not.toHaveBeenCalled();
+    });
+
+    it('writes the token of the organization being activated and records it in the active context', async () => {
+      const { sut } = await loadClerk();
+      setActiveContext('sess_ended:');
+      let contextAtNavigation: string | undefined;
+
+      const cookieAtNavigation = await activateAndReadCookieAtNavigation(
+        sut,
+        'sess_new',
+        () => {
+          contextAtNavigation = activeContext();
+        },
+        'org_selected',
+      );
+
+      expect(cookieAtNavigation).toContain(jwtFor('sess_new', 'org_selected'));
+      expect(contextAtNavigation).toBe('sess_new:org_selected');
+    });
+
+    it('writes the session cookie before navigating a pending session to its task', async () => {
+      const { sut } = await loadClerk({ pendingTask: true });
+      setActiveContext('sess_ended:');
+      let cookieAtNavigation: string | undefined;
+      sut.navigate = vi.fn(() => {
+        cookieAtNavigation = document.cookie;
+        return Promise.resolve();
+      });
+
+      await sut.setActive({ session: 'sess_new' });
+
+      expect(sut.navigate).toHaveBeenCalledWith('/choose-organization');
+      expect(cookieAtNavigation).toContain(jwt);
+    });
+
+    it('writes the session cookie when reloading the client shows the session in the active context has ended', async () => {
+      const { sut, newSession } = await loadClerk({ sessionsListedBeforeReload: [{ id: 'sess_ended' }] });
+      setActiveContext('sess_ended:');
+
+      expect(await activateAndReadCookieAtNavigation(sut, newSession)).toContain(jwt);
+    });
+
+    it('does not reload the client when the page is focused', async () => {
+      focusSpy.mockReturnValue(true);
+      const { sut, client, newSession } = await loadClerk({ listsNewSessionBeforeReload: true });
+      setActiveContext('sess_ended:');
+
+      expect(await activateAndReadCookieAtNavigation(sut, newSession)).toContain(jwt);
+      expect(client.reload).not.toHaveBeenCalled();
+    });
+
+    it('does not reload the client or write the cookies when the page already has a session', async () => {
+      const { sut, client, newSession } = await loadClerk({
+        currentSessionId: 'sess_current',
+        listsNewSessionBeforeReload: true,
+      });
+      seedOtherTab('sess_ended:');
+
+      expectOtherTabUntouched(await activateAndReadCookieAtNavigation(sut, newSession), 'sess_ended:');
+      expect(client.reload).not.toHaveBeenCalled();
+    });
+
+    it('leaves the cookies alone when the active context names a session that is signed in on the client', async () => {
+      const { sut } = await loadClerk({ sessionsFoundOnReload: [{ id: 'sess_other' }] });
+      seedOtherTab('sess_other:');
+
+      expectOtherTabUntouched(await activateAndReadCookieAtNavigation(sut), 'sess_other:');
+    });
+
+    it('leaves the cookies alone when reloading the client shows the session in the active context is signed in', async () => {
+      const { sut, newSession } = await loadClerk({
+        listsNewSessionBeforeReload: true,
+        sessionsFoundOnReload: [{ id: 'sess_other' }],
+      });
+      seedOtherTab('sess_other:');
+
+      expectOtherTabUntouched(await activateAndReadCookieAtNavigation(sut, newSession), 'sess_other:');
+    });
+
+    it('leaves the cookies alone when the client cannot be reloaded', async () => {
+      const { sut, newSession } = await loadClerk({ listsNewSessionBeforeReload: true, reloadFails: true });
+      seedOtherTab('sess_ended:');
+
+      expectOtherTabUntouched(await activateAndReadCookieAtNavigation(sut, newSession), 'sess_ended:');
+    });
+
+    it('leaves the cookies alone when reloading the client returns no client state', async () => {
+      const { sut, client, newSession } = await loadClerk({
+        listsNewSessionBeforeReload: true,
+        reloadReturnsNoClientState: true,
+      });
+      seedOtherTab('sess_ended:');
+
+      expectOtherTabUntouched(await activateAndReadCookieAtNavigation(sut, newSession), 'sess_ended:');
+      expect(client.reload).toHaveBeenCalledTimes(1);
+    });
+
+    it('leaves the cookies alone when another context is written while the client reloads', async () => {
+      const { sut, client } = await loadClerk();
+      setActiveContext('sess_ended:');
+      const reload = client.reload.getMockImplementation()!;
+      client.reload.mockImplementation(() => {
+        seedOtherTab('sess_other:');
+        return reload();
+      });
+
+      expectOtherTabUntouched(await activateAndReadCookieAtNavigation(sut), 'sess_other:');
+    });
+
+    it('leaves the cookies alone when another context is written after the session is resolved', async () => {
+      const { sut } = await loadClerk();
+      setActiveContext('sess_ended:');
+      (window as any).__internal_onBeforeSetActive = () => seedOtherTab('sess_other:');
+
+      expectOtherTabUntouched(await activateAndReadCookieAtNavigation(sut), 'sess_other:');
     });
   });
 
@@ -5089,6 +5369,133 @@ describe('Clerk singleton', () => {
     });
   });
 
+  describe('password confirmation sign-in redirects', () => {
+    beforeEach(() => window.localStorage.clear());
+    afterEach(() => window.localStorage.clear());
+
+    it('keeps the notice out of the sign-in URL and clears it when redirecting to another origin', async () => {
+      const sut = new Clerk(productionPublishableKey);
+      await sut.load({
+        signInUrl: 'https://accounts.example.com/sign-in?existing=value#/start',
+        allowedRedirectOrigins: ['https://app.example.com'],
+      });
+      const key = `${PASSWORD_CONFIRMATION_ERROR_STORAGE_ENTRY}:${sut.publishableKey}`;
+      const notice = `${sut.publishableKey}:${Date.now()}`;
+      SafeLocalStorage.setItem(key, notice, PASSWORD_CONFIRMATION_NOTICE_TTL);
+      const url = new URL(sut.buildSignInUrl({ redirectUrl: 'https://app.example.com/account' }));
+      expect(url.origin).toBe('https://accounts.example.com');
+      expect(url.searchParams.has(PASSWORD_CONFIRMATION_SESSION_ENDED_PARAM)).toBe(false);
+      expect(url.searchParams.get('existing')).toBe('value');
+      expect(SafeLocalStorage.getItem(key, null)).toBe(notice);
+      const navigate = vi.spyOn(sut, 'navigate').mockResolvedValue(undefined);
+      await sut.redirectToSignIn({ redirectUrl: 'https://app.example.com/account' });
+      expect(navigate).toHaveBeenCalledWith(url.href);
+      expect(SafeLocalStorage.getItem(key, null)).toBeNull();
+      navigate.mockRestore();
+    });
+
+    it('keeps the notice in local storage when redirecting to same-origin sign-in', async () => {
+      const sut = new Clerk(productionPublishableKey);
+      await sut.load({ signInUrl: `${window.location.origin}/sign-in` });
+      const key = `${PASSWORD_CONFIRMATION_ERROR_STORAGE_ENTRY}:${sut.publishableKey}`;
+      const notice = `${sut.publishableKey}:${Date.now()}`;
+      SafeLocalStorage.setItem(key, notice, PASSWORD_CONFIRMATION_NOTICE_TTL);
+      const navigate = vi.spyOn(sut, 'navigate').mockResolvedValue(undefined);
+      await sut.redirectToSignIn();
+      expect(new URL(navigate.mock.calls[0][0] as string).origin).toBe(window.location.origin);
+      expect(SafeLocalStorage.getItem(key, null)).toBe(notice);
+      navigate.mockRestore();
+    });
+
+    it.each(['initialization', 'activation'])(
+      'does not replay a direct-builder notice after session %s',
+      async mode => {
+        const sut = new Clerk(productionPublishableKey);
+        const options = { signInUrl: 'https://accounts.example.com/sign-in' };
+        await sut.load(options);
+        const key = `${PASSWORD_CONFIRMATION_ERROR_STORAGE_ENTRY}:${sut.publishableKey}`;
+        const otherKey = `${PASSWORD_CONFIRMATION_ERROR_STORAGE_ENTRY}:another_instance`;
+        const notice = `${sut.publishableKey}:${Date.now()}`;
+        SafeLocalStorage.setItem(key, notice, PASSWORD_CONFIRMATION_NOTICE_TTL);
+        SafeLocalStorage.setItem(otherKey, 'other-notice', PASSWORD_CONFIRMATION_NOTICE_TTL);
+
+        expect(SafeLocalStorage.getItem(key, null)).toBe(notice);
+
+        const session = {
+          id: 'session_new',
+          status: 'active',
+          user: { id: 'user_1' },
+          touch: vi.fn().mockResolvedValue(undefined),
+          getToken: vi.fn().mockResolvedValue('token_new'),
+          lastActiveToken: { getRawString: () => 'token_new' },
+        };
+        const client = { sessions: [session], signedInSessions: [session], lastActiveSessionId: session.id };
+        let returningClerk = sut;
+        if (mode === 'initialization') {
+          mockClientFetch.mockResolvedValue(client);
+          returningClerk = new Clerk(productionPublishableKey);
+          await returningClerk.load(options);
+        } else {
+          sut.updateClient(client as any);
+          expect(SafeLocalStorage.getItem(key, null)).toBe(notice);
+          await sut.setActive({ session: session.id });
+        }
+
+        expect(returningClerk.session?.id).toBe(session.id);
+        expect(SafeLocalStorage.getItem(key, null)).toBeNull();
+        expect(SafeLocalStorage.getItem(otherKey, null)).toBe('other-notice');
+      },
+    );
+  });
+
+  describe('__internal_handleSessionEnded', () => {
+    afterEach(() => {
+      (window as any).__internal_onAfterSetActive = null;
+    });
+
+    it.each([false, true])(
+      'preserves the notice and signs out when the response retains the active session: %s',
+      async retainsSession => {
+        const mockOnAfterSetActive = vi.fn().mockReturnValue(Promise.resolve());
+        (window as any).__internal_onAfterSetActive = mockOnAfterSetActive;
+        const eventBusSpy = vi.spyOn(eventBus, 'emit');
+        const mockSession = {
+          id: 'session_1',
+          status: 'active',
+          user: { id: 'user_1' },
+          lastActiveToken: { getRawString: () => 'token_1' },
+        };
+
+        const sut = new Clerk(productionPublishableKey);
+        sut.updateClient({ sessions: [mockSession], signedInSessions: [mockSession] } as any);
+        const key = `${PASSWORD_CONFIRMATION_ERROR_STORAGE_ENTRY}:${sut.publishableKey}`;
+        const updateClient = sut.updateClient;
+        const updateClientSpy = vi.spyOn(sut, 'updateClient').mockImplementation(client => {
+          expect(SafeLocalStorage.getItem(key, null)).toMatch(new RegExp(`^${sut.publishableKey}:\\d+$`));
+          updateClient(client);
+        });
+
+        await sut.__internal_handleSessionEnded({
+          sessions: retainsSession ? [mockSession] : [],
+          signedInSessions: retainsSession ? [mockSession] : [],
+        } as any);
+
+        expect(updateClientSpy).toHaveBeenCalledTimes(1);
+        expect(SafeLocalStorage.getItem(key, null)).toMatch(new RegExp(`^${sut.publishableKey}:\\d+$`));
+        const now = Date.now();
+        const nowSpy = vi.spyOn(Date, 'now').mockReturnValue(now + 5 * 60 * 1000 + 1);
+        expect(SafeLocalStorage.getItem(key, false)).toBe(false);
+        nowSpy.mockRestore();
+        updateClientSpy.mockRestore();
+
+        expect(sut.session).toBeNull();
+        expect(eventBusSpy).toHaveBeenCalledWith(events.UserSignOut, null);
+        expect(mockOnAfterSetActive).toHaveBeenCalled();
+        eventBusSpy.mockRestore();
+      },
+    );
+  });
+
   describe('__internal_attemptToEnableEnvironmentSetting', () => {
     afterEach(() => {
       mockEnvironmentFetch.mockReset();
@@ -5562,6 +5969,59 @@ describe('Clerk singleton', () => {
 
       await waitFor(() => {
         expect(handleUnauthenticated).toHaveBeenCalled();
+      });
+    });
+
+    describe('cross-tab client changes', () => {
+      class FakeBroadcastChannel {
+        static instances: FakeBroadcastChannel[] = [];
+        listeners: Array<(event: MessageEvent) => void> = [];
+        postMessage = vi.fn();
+        constructor() {
+          FakeBroadcastChannel.instances.push(this);
+        }
+        addEventListener(_type: string, listener: (event: MessageEvent) => void) {
+          this.listeners.push(listener);
+        }
+      }
+
+      beforeEach(() => {
+        FakeBroadcastChannel.instances = [];
+        vi.stubGlobal('BroadcastChannel', FakeBroadcastChannel);
+        vi.mocked(Client.markClientStale).mockClear();
+      });
+
+      afterEach(() => {
+        vi.unstubAllGlobals();
+      });
+
+      it('marks the client stale on a client-changed message from another tab', async () => {
+        const sut = new Clerk(productionPublishableKey);
+        await sut.load();
+
+        const channel = FakeBroadcastChannel.instances.at(-1)!;
+        channel.listeners.forEach(listener => listener({ data: { type: 'client-changed' } } as MessageEvent));
+
+        expect(Client.markClientStale).toHaveBeenCalledTimes(1);
+      });
+
+      it('posts client-changed to other tabs when the client changed', async () => {
+        const sut = new Clerk(productionPublishableKey);
+        await sut.load();
+
+        eventBus.emit(events.ClientChanged, null);
+
+        expect(FakeBroadcastChannel.instances.at(-1)!.postMessage).toHaveBeenCalledWith({ type: 'client-changed' });
+      });
+
+      it('does not throw when notifying other tabs fails', async () => {
+        const sut = new Clerk(productionPublishableKey);
+        await sut.load();
+        FakeBroadcastChannel.instances.at(-1)!.postMessage.mockImplementation(() => {
+          throw new Error('closed');
+        });
+
+        expect(() => eventBus.emit(events.ClientChanged, null)).not.toThrow();
       });
     });
 

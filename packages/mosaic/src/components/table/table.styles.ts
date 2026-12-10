@@ -41,12 +41,13 @@ export const styles = stylex.create({
   viewport: {
     '--_cl-scroll-area-fade-end': { default: null, ':has([data-sticky="end"])': '0px' },
     '--_cl-scroll-area-fade-start': { default: null, ':has([data-sticky="start"])': '0px' },
+    containerType: { default: null, ':has(.cl-table-empty)': 'inline-size' },
     overscrollBehaviorX: 'none',
   },
   table: {
     '--_cl-table-row-tint': 'transparent',
     '--_cl-table-surface': colorVars['--cl-color-surface'],
-    borderCollapse: 'collapse',
+    borderCollapse: 'separate',
     borderSpacing: 0,
     isolation: 'isolate',
     textAlign: 'start',
@@ -75,9 +76,6 @@ export const styles = stylex.create({
           colorVars['--cl-color-surface-subtle'],
       },
     },
-    borderBlockStartColor: colorVars['--cl-color-border-subtle'],
-    borderBlockStartStyle: 'solid',
-    borderBlockStartWidth: '1px',
     cursor: { default: null, ':where([data-actionable])': 'pointer' },
     position: 'relative',
   },
@@ -117,6 +115,11 @@ export const styles = stylex.create({
     position: 'relative',
     verticalAlign: 'middle',
   },
+  divider: {
+    borderBlockStartColor: colorVars['--cl-color-border-subtle'],
+    borderBlockStartStyle: 'solid',
+    borderBlockStartWidth: '1px',
+  },
   selectCell: {
     boxSizing: 'content-box',
     lineHeight: 0,
@@ -143,7 +146,10 @@ export const styles = stylex.create({
     zIndex: { default: null, ':focus-visible': 2 },
   },
   empty: {
+    insetInlineStart: 0,
+    position: 'sticky',
     textAlign: 'center',
+    maxWidth: '100cqi',
   },
   expandButton: {
     borderRadius: radiusVars['--cl-radius-sm'],

@@ -52,10 +52,7 @@ export function UserProfileDeviceDetailsDialog({
             compactPlacement='center'
             finalFocus={finalFocus}
           >
-            <Card.Root
-              elevation='overlay'
-              renderBranding={false}
-            >
+            <Card.Root renderBranding={false}>
               {reverification ? (
                 <Flow.Root
                   value={step}
@@ -132,7 +129,7 @@ function DeviceDetails({
           </DataList.Root>
         </Card.Content>
       ) : null}
-      <Card.Footer>
+      <Card.Actions>
         {onSignOut && !device.isCurrent ? (
           <SubmitButton
             type='button'
@@ -153,7 +150,7 @@ function DeviceDetails({
             {m.detailsDialog.close}
           </Dialog.Close>
         )}
-      </Card.Footer>
+      </Card.Actions>
     </>
   );
 }

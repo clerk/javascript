@@ -1,3 +1,5 @@
+'use client';
+
 import React, { useState } from 'react';
 
 import { Eye } from '../../icons/glyphs/eye';
@@ -7,6 +9,7 @@ import { themeProps } from '../../props';
 import { Button } from '../button';
 import { useOptionalFieldContext } from '../field/field.context';
 import { Icon } from '../icon';
+import { InputContext } from '../input';
 import { InputGroup } from '../input-group';
 
 export interface PasswordInputProps extends Omit<MosaicElementProps<'input'>, 'type' | 'size'> {
@@ -19,7 +22,7 @@ export interface PasswordInputProps extends Omit<MosaicElementProps<'input'>, 't
 
 /**
  * A password input with a button that shows or hides what was typed. Field props, the ref and input
- * attributes such as `autoComplete` go to the input.
+ * attributes such as `autoComplete` go to the input. `tabIndex` goes to the input and the toggle.
  *
  * @example
  * ```tsx
@@ -35,16 +38,19 @@ export interface PasswordInputProps extends Omit<MosaicElementProps<'input'>, 't
  */
 export const PasswordInput = React.forwardRef<HTMLInputElement, PasswordInputProps>(function MosaicPasswordInput(
   {
-    size = 'md',
+    size: sizeProp,
     showPasswordLabel,
     hidePasswordLabel,
     xstyle,
     disabled: disabledProp,
     'aria-invalid': ariaInvalidProp,
+    tabIndex,
     ...inputProps
   },
   ref,
 ) {
+  const inputDefaults = React.useContext(InputContext);
+  const size = sizeProp ?? inputDefaults?.size ?? 'md';
   const field = useOptionalFieldContext();
   const disabled = disabledProp ?? field?.disabled ?? false;
   const ariaInvalid = ariaInvalidProp ?? (field?.invalid ? true : undefined);
@@ -63,6 +69,7 @@ export const PasswordInput = React.forwardRef<HTMLInputElement, PasswordInputPro
         ref={ref}
         {...inputProps}
         disabled={disabledProp}
+        tabIndex={tabIndex}
         aria-invalid={ariaInvalidProp}
         type={visible ? 'text' : 'password'}
       />
@@ -71,6 +78,7 @@ export const PasswordInput = React.forwardRef<HTMLInputElement, PasswordInputPro
           type='button'
           {...themeProps('password-input-toggle')}
           aria-label={visible ? hidePasswordLabel : showPasswordLabel}
+          tabIndex={tabIndex}
           onClick={() => setVisible(current => !current)}
         >
           <Icon glyph={visible ? EyeSlash : Eye} />

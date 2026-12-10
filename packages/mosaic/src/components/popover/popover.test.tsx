@@ -7,7 +7,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Button } from '../button';
 import { ButtonContext } from '../button/button.context';
 import { Card } from '../card';
-import { Popover } from './popover';
+import { Input } from '../input';
+import { Popover } from '.';
 
 afterEach(() => cleanup());
 
@@ -44,6 +45,22 @@ describe('button defaults', () => {
     );
 
     expect(screen.getByRole('button', { name: 'Inside popup' })).toBeEnabled();
+  });
+
+  it('does not inherit the control size of a relaxed card it is opened from', () => {
+    render(
+      <Card.Root density='relaxed'>
+        <Popover.Root defaultOpen>
+          <Popover.Popup aria-label='Panel'>
+            <Button>Inside popup</Button>
+            <Input aria-label='Inside popup' />
+          </Popover.Popup>
+        </Popover.Root>
+      </Card.Root>,
+    );
+
+    expect(screen.getByRole('button', { name: 'Inside popup' })).toHaveAttribute('data-size', 'md');
+    expect(screen.getByRole('textbox', { name: 'Inside popup' })).toHaveAttribute('data-size', 'md');
   });
 });
 

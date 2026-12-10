@@ -3,8 +3,8 @@ import type { Ref } from 'react';
 
 import { Button, SubmitButton } from '../../../components/button';
 import { Card } from '../../../components/card';
-import { useFlowAutoFocus } from '../../../components/flow';
 import { fill, useMessages } from '../../../localization';
+import { useFlowAutoFocus } from '../../../primitives/flow/flow-step-context';
 
 interface SignInForgotPasswordProps {
   identifier: string;
@@ -38,16 +38,7 @@ export function SignInForgotPassword({
       >
         {globalErrorMessage}
       </Card.Banner>
-      <Card.Footer>
-        <Button
-          type='button'
-          variant='outline'
-          color='neutral'
-          disabled={isPending}
-          onClick={onBack}
-        >
-          {m.forgotPassword.back}
-        </Button>
+      <Card.Actions>
         <SubmitButton
           ref={ref}
           type='button'
@@ -57,7 +48,16 @@ export function SignInForgotPassword({
         >
           {m.continue}
         </SubmitButton>
-      </Card.Footer>
+        <Button
+          type='button'
+          variant='outline'
+          color='neutral'
+          disabled={isPending}
+          onClick={onBack}
+        >
+          {m.back}
+        </Button>
+      </Card.Actions>
     </>
   );
 }

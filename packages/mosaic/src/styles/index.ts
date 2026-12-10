@@ -3,14 +3,30 @@
 // StyleX rollup plugin can walk this graph and extract one static `styles.css`.
 
 export type { MosaicComponentProps, MosaicElementProps } from '../props';
+export { ActionBar } from '../components/action-bar';
+export type {
+  ActionBarActionProps,
+  ActionBarCountProps,
+  ActionBarDismissProps,
+  ActionBarRootProps,
+  ActionBarSeparatorProps,
+} from '../components/action-bar';
 export { Avatar } from '../components/avatar';
 export type { AvatarProps, AvatarImageProps, AvatarFallbackProps, AvatarIconProps } from '../components/avatar';
+export { AvatarGroup } from '../components/avatar-group';
+export type { AvatarGroupProps, AvatarGroupOverflowProps } from '../components/avatar-group';
 export { Badge } from '../components/badge';
 export type { BadgeProps } from '../components/badge';
 export { Banner } from '../components/banner';
 export { Branding } from '../components/branding';
 export type { BrandingProps } from '../components/branding';
-export type { BannerDescriptionProps, BannerLabelProps, BannerRootProps } from '../components/banner';
+export type {
+  BannerActionsProps,
+  BannerContentProps,
+  BannerDescriptionProps,
+  BannerLabelProps,
+  BannerRootProps,
+} from '../components/banner';
 export { Button, SubmitButton } from '../components/button';
 export type { ButtonProps, SpinDelayOptions, SubmitButtonProps } from '../components/button';
 export { Captcha } from '../components/captcha';
@@ -41,10 +57,11 @@ export type {
   ComboboxDetailProps,
   ComboboxEmptyProps,
   ComboboxInputProps,
+  ComboboxItemIndicatorProps,
+  ComboboxItemProps,
   ComboboxLabelProps,
   ComboboxListProps,
   ComboboxMediaProps,
-  ComboboxOptionProps,
   ComboboxPopupProps,
   ComboboxRootProps,
   ComboboxSize,
@@ -61,9 +78,10 @@ export type {
   DialogVariant,
   DialogTriggerProps,
 } from '../components/dialog';
+export { Entity } from '../components/entity';
 export { Field } from '../components/field';
 export type { FieldDescriptionProps, FieldErrorProps, FieldLabelProps, FieldRootProps } from '../components/field';
-export { Flow, useFlowAutoFocus } from '../components/flow';
+export { Flow } from '../components/flow';
 export type { FlowRootProps, FlowStepProps } from '../components/flow';
 export { Heading, HeadingContext } from '../components/heading';
 export type { HeadingProps } from '../components/heading';
@@ -89,15 +107,21 @@ export type { TagInputProps } from '../components/tag-input';
 export { Otp } from '../components/otp';
 export type { OtpProps, OtpStatus } from '../components/otp';
 export type {
+  MenuCheckboxItemIndicatorProps,
+  MenuCheckboxItemProps,
   MenuItemProps,
   MenuLabelProps,
   MenuMediaProps,
-  MenuMediaSize,
   MenuPopupProps,
   MenuProps,
+  MenuRadioGroupProps,
+  MenuRadioItemIndicatorProps,
+  MenuRadioItemProps,
   MenuSeparatorProps,
   MenuTriggerProps,
 } from '../components/menu';
+export { MiddleTruncate } from '../components/middle-truncate';
+export type { MiddleTruncateProps } from '../components/middle-truncate';
 export { scrollAreaRoot, scrollAreaVars, scrollAreaViewport } from '../components/scroll-area';
 export type { ScrollAreaAxis, ScrollAreaGutter } from '../components/scroll-area';
 export { ProviderButton, ProviderButtonGroup } from '../components/provider-button';
@@ -107,9 +131,12 @@ export type { RadioGroupProps, RadioItemProps } from '../components/radio';
 export { Select } from '../components/select';
 export type {
   SelectItem,
-  SelectOptionProps,
+  SelectItemIndicatorProps,
+  SelectItemProps,
   SelectPopupProps,
   SelectProps,
+  SelectSelectAllProps,
+  SelectSeparatorProps,
   SelectTriggerProps,
   SelectTriggerVariant,
 } from '../components/select';
@@ -127,6 +154,10 @@ export type {
   TableSelectionColumnProps,
   TableSort,
 } from '../components/table';
+export { Stepper } from '../components/stepper';
+export type { StepperProps } from '../components/stepper';
+export { Switch } from '../components/switch';
+export type { SwitchProps } from '../components/switch';
 export { SegmentedControl } from '../components/segmented-control';
 export type { SegmentedControlItemProps, SegmentedControlRootProps } from '../components/segmented-control';
 export { Separator } from '../components/separator';
@@ -189,10 +220,17 @@ export type {
   ProfileRootProps,
   ProfileTitleProps,
 } from '../components/profile';
+// Aliased: `Switcher` below is the feature.
+export { Switcher as SwitcherParts } from '../components/switcher';
+export { OAuthConsent } from '../features/oauth-consent/oauth-consent';
+export { OAuthDeviceVerification } from '../features/oauth-device-verification/oauth-device-verification';
 export { CreateOrganization } from '../features/create-organization/create-organization';
 export { OrganizationList } from '../features/organization-list/organization-list';
 export { OrganizationSwitcher } from '../features/organization-switcher/organization-switcher';
+export { SignUp } from '../features/sign-up/sign-up';
+export { Switcher } from '../features/switcher/switcher';
 export { TaskChooseOrganization } from '../features/task-choose-organization/task-choose-organization';
+export { TaskResetPassword } from '../features/task-reset-password/task-reset-password';
 export { TaskSetupMFA } from '../features/task-setup-mfa/task-setup-mfa';
 export { UserButton } from '../features/user-button/user-button';
 export { Waitlist } from '../features/waitlist/waitlist';

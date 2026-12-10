@@ -72,6 +72,13 @@ function AutocompleteInner(props: AutocompleteProps) {
   const arrowRef = useRef<SVGSVGElement | null>(null);
   const popupRef = useRef<HTMLDivElement | null>(null);
   const valuesByIndexRef = useRef<Map<number, string>>(new Map());
+  const highlightFirstRef = useRef(false);
+  const registerItem = useCallback((index: number) => {
+    if (index === 0 && highlightFirstRef.current) {
+      highlightFirstRef.current = false;
+      setActiveIndex(0);
+    }
+  }, []);
   const registerSelectedIndex = useCallback((index: number, selected: boolean) => {
     if (selected) {
       setSelectedIndex(index);
@@ -82,6 +89,9 @@ function AutocompleteInner(props: AutocompleteProps) {
   useEffect(() => {
     if (open && !previousOpenRef.current && selectedIndex != null) {
       setActiveIndex(selectedIndex);
+    }
+    if (!open) {
+      highlightFirstRef.current = false;
     }
     previousOpenRef.current = open;
   }, [open, selectedIndex]);
@@ -162,7 +172,12 @@ function AutocompleteInner(props: AutocompleteProps) {
       setInputValue(value);
       if (value) {
         setOpen(true);
-        setActiveIndex(0);
+        if (elementsRef.current[0]) {
+          setActiveIndex(0);
+        } else {
+          highlightFirstRef.current = true;
+          setActiveIndex(null);
+        }
       } else {
         setOpen(false);
         setActiveIndex(null);
@@ -221,8 +236,9 @@ function AutocompleteInner(props: AutocompleteProps) {
       refs,
       valuesByIndexRef,
       registerSelectedIndex,
+      registerItem,
     }),
-    [getItemProps, handleSelect, refs, registerSelectedIndex],
+    [getItemProps, handleSelect, refs, registerSelectedIndex, registerItem],
   );
 
   const highlightContextValue = useMemo<AutocompleteHighlightContextValue>(

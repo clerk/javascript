@@ -1,5 +1,239 @@
 # Change Log
 
+## 4.18.6
+
+### Patch Changes
+
+- Updated dependencies [[`ce0d44e`](https://github.com/clerk/javascript/commit/ce0d44e826c53fba00622f198f46c34fc8483e9e), [`3935108`](https://github.com/clerk/javascript/commit/39351085a70e7fc03b7ff8e4e513fb43b655fced), [`9695f7e`](https://github.com/clerk/javascript/commit/9695f7e059afa41645f86c025e3cb2c6074d36d3), [`d0a80b8`](https://github.com/clerk/javascript/commit/d0a80b88e5f92dc70e9c89e3d263245f9c692293), [`465d43d`](https://github.com/clerk/javascript/commit/465d43de7dc3d98032cda427304be5b9f02468c4), [`83024ec`](https://github.com/clerk/javascript/commit/83024ecf5356324108b548c5382c3253079bd6f1), [`9bc641d`](https://github.com/clerk/javascript/commit/9bc641d8b698be16d573ec1608968596fe4d72c5)]:
+  - @clerk/react@6.21.0
+  - @clerk/shared@4.53.1
+  - @clerk/clerk-js@6.50.2
+
+## 4.18.5
+
+## 4.18.4
+
+### Patch Changes
+
+- Fix two startup issues with native components. When the app launches in the background before the keychain can be read, the JS SDK now waits for the app to open instead of starting from a stale cached token. When the JS SDK sees a native sign-out that never reached Clerk, it now clears its cached token, so the next launch doesn't sign the user back in. ([#11159](https://github.com/clerk/javascript/pull/11159)) by [@wobsoriano](https://github.com/wobsoriano)
+
+## 4.18.3
+
+### Patch Changes
+
+- Fix the JS SDK staying signed out while native components are signed in after a slow app start. When the native SDK takes longer than usual to start, the JS SDK now switches to the native SDK's client and session once it is ready, so native sign-in no longer fails with `session_exists`. ([#11138](https://github.com/clerk/javascript/pull/11138)) by [@wobsoriano](https://github.com/wobsoriano)
+
+## 4.18.2
+
+## 4.18.1
+
+### Patch Changes
+
+- Updated dependencies [[`ac220ee`](https://github.com/clerk/javascript/commit/ac220ee68c36180a2811b0a199b2faeac69c7c4b), [`47e5807`](https://github.com/clerk/javascript/commit/47e58071f639b71174e8efc572242381cc24232b), [`a80a38d`](https://github.com/clerk/javascript/commit/a80a38db5bfbdb56f700cf4b4e22a77ce4f4bba3)]:
+  - @clerk/shared@4.53.0
+  - @clerk/react@6.20.1
+  - @clerk/clerk-js@6.50.1
+
+## 4.18.0
+
+### Minor Changes
+
+- Remove the `__experimental_disableNativeClientSync` prop from `ClerkProvider`. Native client sync only runs when `@clerk/expo-native-components` is installed, so apps without native components don't need the prop. Remove it from your `ClerkProvider` if you pass it. ([#11050](https://github.com/clerk/javascript/pull/11050)) by [@wobsoriano](https://github.com/wobsoriano)
+
+- If you use `@clerk/expo-native-components`, `@clerk/expo` now requires version 1.0.0 or later. Upgrade both packages together, then rebuild your app. If your app runs a native build from an older `@clerk/expo-native-components`, native components are disabled and an error explains the mismatch. ([#11052](https://github.com/clerk/javascript/pull/11052)) by [@wobsoriano](https://github.com/wobsoriano)
+
+### Patch Changes
+
+- The config plugins now load `expo/config-plugins` from your app's `expo` package instead of `@expo/config-plugins`, which they didn't declare. Prebuild no longer fails with `Cannot find module '@expo/config-plugins'` when your package manager doesn't hoist dependencies, such as pnpm with `hoist=false`. ([#11052](https://github.com/clerk/javascript/pull/11052)) by [@wobsoriano](https://github.com/wobsoriano)
+
+- Updated dependencies [[`f54c266`](https://github.com/clerk/javascript/commit/f54c26600af2566bb580ac1a3f14b4785e2d5bfc)]:
+  - @clerk/clerk-js@6.50.0
+  - @clerk/react@6.20.0
+  - @clerk/shared@4.52.0
+
+## 4.17.9
+
+### Patch Changes
+
+- Fix sign-out with native components when the sign-out request fails. The app no longer stays on a loading state, including when signing out of the current session among several. After signing out of every session, the next sign-in starts on a new client instead of failing with `session_exists` or signing the previous user back in. ([#11001](https://github.com/clerk/javascript/pull/11001)) by [@wobsoriano](https://github.com/wobsoriano)
+
+- Updated dependencies [[`bf4b90d`](https://github.com/clerk/javascript/commit/bf4b90de46f2b3a95d35891ca2c8b8fce0e12659), [`a2b4de1`](https://github.com/clerk/javascript/commit/a2b4de11d0ed5cd31f59dfbe24e88c67a0a45b4a), [`15d0c6d`](https://github.com/clerk/javascript/commit/15d0c6d948a1ba248a2d6afe8e66d2c3ef72f81b), [`35510fa`](https://github.com/clerk/javascript/commit/35510faffc4a1658f5c7e6ac41bee94d5da75eba)]:
+  - @clerk/clerk-js@6.49.0
+  - @clerk/shared@4.51.0
+  - @clerk/react@6.19.8
+
+## 4.17.8
+
+### Patch Changes
+
+- Log an error that tells you to update `@clerk/expo` and `@clerk/expo-native-components` together and rebuild when the app's native build doesn't match `@clerk/expo`. Native components used to render blank with no explanation in that case, including in release builds that get `@clerk/expo` through an over-the-air update. ([#11011](https://github.com/clerk/javascript/pull/11011)) by [@wobsoriano](https://github.com/wobsoriano)
+
+- Updated dependencies [[`c64d559`](https://github.com/clerk/javascript/commit/c64d5597f440a1b5bedd8f4d38982b6920528182)]:
+  - @clerk/clerk-js@6.48.1
+
+## 4.17.7
+
+### Patch Changes
+
+- Fix the JS SDK staying signed out after a native sign-in when the network request that syncs it failed. The SDK now retries the sync, and if it still fails, syncs again the next time the app returns to the foreground. ([#10987](https://github.com/clerk/javascript/pull/10987)) by [@wobsoriano](https://github.com/wobsoriano)
+
+- Fix switching organizations in JS or in a native component not reaching the other side. Both now show the same active organization after a switch. ([#10988](https://github.com/clerk/javascript/pull/10988)) by [@wobsoriano](https://github.com/wobsoriano)
+
+- Updated dependencies [[`1266855`](https://github.com/clerk/javascript/commit/12668559b6b74d4345fe874cc1bc4133cab27121), [`7c8fdc3`](https://github.com/clerk/javascript/commit/7c8fdc3116284ec4888002ba304589be1055952a), [`02a65cd`](https://github.com/clerk/javascript/commit/02a65cde13e22ddef85bce29a10531d90ad6ae34), [`dfa3a62`](https://github.com/clerk/javascript/commit/dfa3a628d8a450440991e16af1549efb3d32de09), [`125302a`](https://github.com/clerk/javascript/commit/125302ac5534da32909a19680792cdee00fabc4e), [`125302a`](https://github.com/clerk/javascript/commit/125302ac5534da32909a19680792cdee00fabc4e)]:
+  - @clerk/clerk-js@6.48.0
+  - @clerk/shared@4.50.0
+  - @clerk/react@6.19.7
+
+## 4.17.6
+
+### Patch Changes
+
+- Updated dependencies [[`63864a8`](https://github.com/clerk/javascript/commit/63864a8a9262f24b15bd4626b1a49f1dbab83989)]:
+  - @clerk/clerk-js@6.47.0
+  - @clerk/shared@4.49.0
+  - @clerk/react@6.19.6
+
+## 4.17.5
+
+### Patch Changes
+
+- Updated dependencies [[`f9d5b3a`](https://github.com/clerk/javascript/commit/f9d5b3a3272f17b9a428bc56acfa9d5a9f6726c7)]:
+  - @clerk/react@6.19.5
+
+## 4.17.4
+
+### Patch Changes
+
+- Updated dependencies [[`935928b`](https://github.com/clerk/javascript/commit/935928b6a2d0fa1e654b00275035ef35c6a99901), [`2619870`](https://github.com/clerk/javascript/commit/26198706450d42a827b77282b8b1efc6bb44458f), [`d3f7ab5`](https://github.com/clerk/javascript/commit/d3f7ab5bd4254ed41fe7ad3241ec1ff12555384e), [`e9ed081`](https://github.com/clerk/javascript/commit/e9ed081fa357fc070b5a8839016e956153ad9716)]:
+  - @clerk/react@6.19.4
+  - @clerk/shared@4.48.3
+  - @clerk/clerk-js@6.46.3
+
+## 4.17.3
+
+### Patch Changes
+
+- Updated dependencies [[`8066057`](https://github.com/clerk/javascript/commit/80660572f80ff05150ce15d1d47f75122ea4561a), [`6977a93`](https://github.com/clerk/javascript/commit/6977a938f11a2618fe01923eae87a10fef64e420)]:
+  - @clerk/shared@4.48.2
+  - @clerk/clerk-js@6.46.2
+  - @clerk/react@6.19.3
+
+## 4.17.2
+
+### Patch Changes
+
+- Updated dependencies [[`fa62aa7`](https://github.com/clerk/javascript/commit/fa62aa775b6c9957ad9804501eb8819cbc4f618e), [`fa62aa7`](https://github.com/clerk/javascript/commit/fa62aa775b6c9957ad9804501eb8819cbc4f618e), [`0a49e7e`](https://github.com/clerk/javascript/commit/0a49e7e71d8799f5dd0eecf1bece3e19c3b2d71b)]:
+  - @clerk/clerk-js@6.46.1
+  - @clerk/shared@4.48.1
+  - @clerk/react@6.19.2
+
+## 4.17.1
+
+### Patch Changes
+
+- Updated dependencies [[`9f40d5c`](https://github.com/clerk/javascript/commit/9f40d5cb48807e6e4223f233e8b6e8bba96be2db)]:
+  - @clerk/shared@4.48.0
+  - @clerk/clerk-js@6.46.0
+  - @clerk/react@6.19.1
+
+## 4.17.0
+
+### Minor Changes
+
+- Introduce the `useAuthenticatedWebView()` hook for showing a page of your web app in a WebView with the native app's user already signed in. ([#10767](https://github.com/clerk/javascript/pull/10767)) by [@wobsoriano](https://github.com/wobsoriano)
+
+  ```tsx
+  import { useAuthenticatedWebView } from '@clerk/expo/native-to-web';
+  import { Redirect } from 'expo-router';
+  import { ActivityIndicator, Button, StyleSheet, View } from 'react-native';
+  import { WebView } from 'react-native-webview';
+
+  export default function AccountScreen() {
+    // Prepares a one-time sign-in link for this page
+    const web = useAuthenticatedWebView({ destination: 'https://app.example.com/account' });
+
+    if (web.status === 'signed-out') return <Redirect href='/sign-in' />;
+    if (web.status === 'error')
+      return (
+        <Button
+          title='Try again'
+          onPress={web.retry}
+        />
+      );
+
+    return (
+      <View style={{ flex: 1 }}>
+        {/* Render the WebView as soon as it has props. It loads the link to sign the user in. */}
+        {web.webViewProps && (
+          <WebView
+            {...web.webViewProps}
+            style={{ flex: 1 }}
+          />
+        )}
+        {/* Cover Clerk's sign-in page until the destination has loaded */}
+        {web.status !== 'ready' && <ActivityIndicator style={StyleSheet.absoluteFill} />}
+      </View>
+    );
+  }
+  ```
+
+  Pass your own WebView callbacks, such as `onShouldStartLoadWithRequest`, to the hook. Setting them on `<WebView>` replaces the hook's own handlers.
+
+  For more advanced cases, such as opening the link in a WebView or browser you manage yourself, create it with `prepareSessionTransfer()`:
+
+  ```ts
+  import { prepareSessionTransfer } from '@clerk/expo/native-to-web';
+
+  const { url } = await prepareSessionTransfer({
+    destination: 'https://app.example.com/reports',
+    // 'webview' for a WebView you render, 'browser' for a browser
+    presentation: 'webview',
+  });
+
+  // Open the link once, within 60 seconds, and never log or store it
+  ```
+
+  On Android, a browser only accepts the link when the intent that opens it names your app as the referrer.
+
+- Introduce `openInBrowser()` for opening a page of your web app in the default browser with the native app's user already signed in. ([#10825](https://github.com/clerk/javascript/pull/10825)) by [@wobsoriano](https://github.com/wobsoriano)
+
+  ```tsx
+  import { isSessionTransferError, openInBrowser } from '@clerk/expo/native-to-web';
+  import { router } from 'expo-router';
+
+  try {
+    // Opens Safari on iOS or the default browser on Android, signed in as the current user
+    await openInBrowser({ destination: 'https://app.example.com/settings' });
+  } catch (error) {
+    // The app has no signed-in user
+    if (isSessionTransferError(error) && error.code === 'signed_out') router.replace('/sign-in');
+  }
+  ```
+
+  It resolves once the browser has the link, not once the web page has signed the user in. A double tap opens one tab, because a second call for the same destination joins the one in progress.
+
+  On Android it needs two more packages:
+
+  ```sh
+  npx expo install expo-intent-launcher expo-application
+  ```
+
+### Patch Changes
+
+- Updated dependencies [[`c71b7d3`](https://github.com/clerk/javascript/commit/c71b7d389f28393511b92e8d416bb6641d6b0ab0), [`2ab3bb8`](https://github.com/clerk/javascript/commit/2ab3bb881435dee9cf520e2e230f932e2c13b443)]:
+  - @clerk/shared@4.47.0
+  - @clerk/clerk-js@6.45.0
+  - @clerk/react@6.19.0
+
+## 4.16.2
+
+### Patch Changes
+
+- Updated dependencies [[`23ac615`](https://github.com/clerk/javascript/commit/23ac615a5f566c03685fb99dcef9b3ff58deadca), [`23ac615`](https://github.com/clerk/javascript/commit/23ac615a5f566c03685fb99dcef9b3ff58deadca)]:
+  - @clerk/shared@4.46.0
+  - @clerk/clerk-js@6.44.0
+  - @clerk/react@6.18.9
+
 ## 4.16.1
 
 ### Patch Changes

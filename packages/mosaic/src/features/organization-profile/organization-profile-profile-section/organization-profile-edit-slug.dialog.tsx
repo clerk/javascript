@@ -44,10 +44,7 @@ export function OrganizationProfileEditSlugDialog({
         variant='card'
         initialFocus={inputRef}
       >
-        <Card.Root
-          elevation='overlay'
-          renderBranding={false}
-        >
+        <Card.Root renderBranding={false}>
           <Card.Header>
             <Card.Title>{m.slug.dialogTitle}</Card.Title>
             <Card.Description>{m.slug.dialogDescription}</Card.Description>
@@ -79,7 +76,7 @@ export function OrganizationProfileEditSlugDialog({
               <Field.Feedback feedback={feedback} />
             </Field.Root>
           </Card.Content>
-          <Card.Footer>
+          <Card.Actions>
             <Dialog.Close
               render={
                 <Button
@@ -98,7 +95,7 @@ export function OrganizationProfileEditSlugDialog({
             >
               {m.slug.save}
             </SubmitButton>
-          </Card.Footer>
+          </Card.Actions>
         </Card.Root>
       </Dialog.Popup>
     </Dialog.Root>

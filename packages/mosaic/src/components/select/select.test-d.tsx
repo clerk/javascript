@@ -1,6 +1,6 @@
 import { describe, expectTypeOf, test } from 'vitest';
 
-import { Select } from './select';
+import { Select } from '.';
 
 type Expiration = '1d' | '7d';
 
@@ -72,7 +72,7 @@ describe('Select.Root onValueChange', () => {
           expectTypeOf(value).toEqualTypeOf<number>();
         }}
       >
-        <Select.Option
+        <Select.Item
           value={10}
           label='10'
         />

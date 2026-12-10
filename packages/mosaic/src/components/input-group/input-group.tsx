@@ -10,7 +10,7 @@ import { inputStyles } from '../../styles/input.styles';
 import { reset } from '../../styles/reset.styles';
 import { ButtonContext } from '../button/button.context';
 import { useOptionalFieldContext } from '../field/field.context';
-import { Input } from '../input';
+import { Input, InputContext } from '../input';
 import type { InputGroupSize } from './input-group.context';
 import { InputGroupContext, useInputGroupContext } from './input-group.context';
 import { inputGroupScope } from './input-group.markers.stylex';
@@ -23,9 +23,11 @@ export interface InputGroupRootProps extends MosaicComponentProps<'div'> {
 }
 
 const Root = React.forwardRef<HTMLDivElement, InputGroupRootProps>(function MosaicInputGroupRoot(
-  { render, xstyle, onClick, disabled: disabledProp, invalid: invalidProp, size = 'md', ...otherProps },
+  { render, xstyle, onClick, disabled: disabledProp, invalid: invalidProp, size: sizeProp, ...otherProps },
   ref,
 ) {
+  const inputDefaults = React.useContext(InputContext);
+  const size = sizeProp ?? inputDefaults?.size ?? 'md';
   const field = useOptionalFieldContext();
   const disabled = disabledProp ?? field?.disabled ?? false;
   const invalid = invalidProp ?? field?.invalid ?? false;
@@ -124,4 +126,4 @@ const End = React.forwardRef<HTMLSpanElement, InputGroupAddonProps>(function Mos
   return useAddon('end', props, ref);
 });
 
-export const InputGroup = { Root, Input, Start, End };
+export { Root as InputGroupRoot, Input as InputGroupInput, Start as InputGroupStart, End as InputGroupEnd };

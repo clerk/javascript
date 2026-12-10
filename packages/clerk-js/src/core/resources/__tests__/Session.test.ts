@@ -12,7 +12,7 @@ import {
 } from '@/test/document-helpers';
 import { TokenId } from '@/utils/tokenId';
 
-import { eventBus } from '../../events';
+import { eventBus, events } from '../../events';
 import { createFapiClient } from '../../fapiClient';
 import { SessionTokenCache } from '../../tokenCache';
 import { BaseResource, Client, Organization, Session } from '../internal';
@@ -1073,6 +1073,269 @@ describe('Session', () => {
         expect(token).toEqual(mockJwt);
         expect(requestSpy).not.toHaveBeenCalled();
       });
+
+      it('cancels default and template proactive refresh timers when client.fromJSON removes a session while keeping remaining sessions active', async () => {
+        Client.clearInstance();
+        try {
+          const client = Client.getOrCreateInstance();
+          BaseResource.clerk = clerkMock({ client: client as any });
+          const requestSpy = BaseResource.clerk.getFapiClient().request as Mock<any>;
+
+          const makeSessionJSON = (id: string, status: SessionJSON['status'] = 'active'): SessionJSON =>
+            ({
+              status,
+              id,
+              object: 'session',
+              user: createUser({ id: `user_${id}` }),
+              last_active_organization_id: null,
+              last_active_token: { object: 'token', jwt: mockJwt },
+              actor: null,
+              created_at: Date.now(),
+              updated_at: Date.now(),
+            }) as SessionJSON;
+
+          client.fromJSON({
+            object: 'client',
+            id: 'client_1',
+            sessions: [makeSessionJSON('sess_1'), makeSessionJSON('sess_10')],
+            sign_in: null,
+            sign_up: null,
+            last_active_session_id: 'sess_1',
+            created_at: Date.now(),
+            updated_at: Date.now(),
+          } as any);
+
+          await Promise.resolve();
+          await Promise.resolve();
+
+          requestSpy.mockResolvedValueOnce({ payload: { object: 'token', jwt: mockJwt }, status: 200 });
+          await client.sessions[0].getToken({ template: 't3-relay' });
+          await Promise.resolve();
+          await Promise.resolve();
+
+          requestSpy.mockClear();
+
+          client.fromJSON({
+            object: 'client',
+            id: 'client_1',
+            sessions: [makeSessionJSON('sess_10')],
+            sign_in: null,
+            sign_up: null,
+            last_active_session_id: 'sess_10',
+            created_at: Date.now(),
+            updated_at: Date.now(),
+          } as any);
+
+          await expect(client.sessions[0].getToken()).resolves.toBe(mockJwt);
+          expect(requestSpy).not.toHaveBeenCalled();
+
+          requestSpy.mockResolvedValue({ payload: { object: 'token', jwt: mockJwt }, status: 200 });
+          await vi.advanceTimersByTimeAsync(45 * 1000);
+
+          const requestedPaths = requestSpy.mock.calls.map((call: any[]) => call[0]?.path);
+          expect(requestedPaths).not.toContain('/client/sessions/sess_1/tokens');
+          expect(requestedPaths).not.toContain('/client/sessions/sess_1/tokens/t3-relay');
+          expect(requestedPaths).toContain('/client/sessions/sess_10/tokens');
+        } finally {
+          Client.clearInstance();
+        }
+      });
+
+      it('cancels proactive refresh timers when client.fromJSON marks a session as removed', async () => {
+        Client.clearInstance();
+        try {
+          const client = Client.getOrCreateInstance();
+          BaseResource.clerk = clerkMock({ client: client as any });
+          const requestSpy = BaseResource.clerk.getFapiClient().request as Mock<any>;
+
+          const makeSessionJSON = (status: SessionJSON['status']): SessionJSON =>
+            ({
+              status,
+              id: 'sess_1',
+              object: 'session',
+              user: createUser({}),
+              last_active_organization_id: null,
+              last_active_token: { object: 'token', jwt: mockJwt },
+              actor: null,
+              created_at: Date.now(),
+              updated_at: Date.now(),
+            }) as SessionJSON;
+
+          client.fromJSON({
+            object: 'client',
+            id: 'client_1',
+            sessions: [makeSessionJSON('active')],
+            sign_in: null,
+            sign_up: null,
+            last_active_session_id: 'sess_1',
+            created_at: Date.now(),
+            updated_at: Date.now(),
+          } as any);
+
+          await Promise.resolve();
+          await Promise.resolve();
+          requestSpy.mockClear();
+
+          client.fromJSON({
+            object: 'client',
+            id: 'client_1',
+            sessions: [makeSessionJSON('removed')],
+            sign_in: null,
+            sign_up: null,
+            last_active_session_id: null,
+            created_at: Date.now(),
+            updated_at: Date.now(),
+          } as any);
+
+          await vi.advanceTimersByTimeAsync(45 * 1000);
+          expect(requestSpy).not.toHaveBeenCalled();
+        } finally {
+          Client.clearInstance();
+        }
+      });
+
+      it('does not repopulate cache or schedule another refresh when an in-flight background refresh resolves after session removal', async () => {
+        Client.clearInstance();
+        try {
+          const client = Client.getOrCreateInstance();
+          BaseResource.clerk = clerkMock({ client: client as any });
+          const requestSpy = BaseResource.clerk.getFapiClient().request as Mock<any>;
+
+          const refreshedJwt =
+            'eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9.eyJleHAiOjE2NjY2NDg0MDAsImlhdCI6MTY2NjY0ODM0MCwiaXNzIjoiaHR0cHM6Ly9jbGVyay5leGFtcGxlLmNvbSIsImp0aSI6Im5ld3Rva2VuIiwibmJmIjoxNjY2NjQ4MzQwLCJzaWQiOiJzZXNzXzEiLCJzdWIiOiJ1c2VyXzEifQ.mock';
+
+          client.fromJSON({
+            object: 'client',
+            id: 'client_1',
+            sessions: [
+              {
+                status: 'active',
+                id: 'sess_1',
+                object: 'session',
+                user: createUser({}),
+                last_active_organization_id: null,
+                last_active_token: { object: 'token', jwt: mockJwt },
+                actor: null,
+                created_at: Date.now(),
+                updated_at: Date.now(),
+              } as SessionJSON,
+            ],
+            sign_in: null,
+            sign_up: null,
+            last_active_session_id: 'sess_1',
+            created_at: Date.now(),
+            updated_at: Date.now(),
+          } as any);
+
+          await Promise.resolve();
+          await Promise.resolve();
+          requestSpy.mockClear();
+          dispatchSpy.mockClear();
+
+          let resolveRefresh!: (value: any) => void;
+          requestSpy.mockReturnValueOnce(
+            new Promise(resolve => {
+              resolveRefresh = resolve;
+            }),
+          );
+
+          await vi.advanceTimersByTimeAsync(44 * 1000);
+          expect(requestSpy).toHaveBeenCalledTimes(1);
+
+          client.fromJSON({
+            object: 'client',
+            id: 'client_1',
+            sessions: [],
+            sign_in: null,
+            sign_up: null,
+            last_active_session_id: null,
+            created_at: Date.now(),
+            updated_at: Date.now(),
+          } as any);
+
+          dispatchSpy.mockClear();
+          resolveRefresh({ payload: { object: 'token', jwt: refreshedJwt }, status: 200 });
+          await Promise.resolve();
+          await Promise.resolve();
+
+          expect(dispatchSpy).not.toHaveBeenCalled();
+
+          requestSpy.mockClear();
+          await vi.advanceTimersByTimeAsync(45 * 1000);
+          expect(requestSpy).not.toHaveBeenCalled();
+        } finally {
+          Client.clearInstance();
+        }
+      });
+
+      it('does not emit token:update or schedule refresh when an in-flight getToken fetch resolves after session removal', async () => {
+        Client.clearInstance();
+        try {
+          const client = Client.getOrCreateInstance();
+          BaseResource.clerk = clerkMock({ client: client as any });
+          const requestSpy = BaseResource.clerk.getFapiClient().request as Mock<any>;
+
+          client.fromJSON({
+            object: 'client',
+            id: 'client_1',
+            sessions: [
+              {
+                status: 'active',
+                id: 'sess_1',
+                object: 'session',
+                user: createUser({}),
+                last_active_organization_id: null,
+                last_active_token: null,
+                actor: null,
+                created_at: Date.now(),
+                updated_at: Date.now(),
+              } as SessionJSON,
+            ],
+            sign_in: null,
+            sign_up: null,
+            last_active_session_id: 'sess_1',
+            created_at: Date.now(),
+            updated_at: Date.now(),
+          } as any);
+
+          const session = client.sessions[0];
+          requestSpy.mockClear();
+          dispatchSpy.mockClear();
+
+          let resolveFetch!: (value: any) => void;
+          requestSpy.mockReturnValueOnce(
+            new Promise(resolve => {
+              resolveFetch = resolve;
+            }),
+          );
+
+          const tokenPromise = session.getToken();
+
+          client.fromJSON({
+            object: 'client',
+            id: 'client_1',
+            sessions: [],
+            sign_in: null,
+            sign_up: null,
+            last_active_session_id: null,
+            created_at: Date.now(),
+            updated_at: Date.now(),
+          } as any);
+
+          dispatchSpy.mockClear();
+          resolveFetch({ payload: { object: 'token', jwt: mockJwt }, status: 200 });
+          await tokenPromise;
+          await Promise.resolve();
+
+          expect(dispatchSpy).not.toHaveBeenCalled();
+
+          requestSpy.mockClear();
+          await vi.advanceTimersByTimeAsync(45 * 1000);
+          expect(requestSpy).not.toHaveBeenCalled();
+        } finally {
+          Client.clearInstance();
+        }
+      });
     });
   });
 
@@ -1222,7 +1485,7 @@ describe('Session', () => {
 
     it('dispatches token:update event on touch', async () => {
       const mockToken = { object: 'token', jwt: mockJwt };
-      const session = new Session({
+      const sessionJSON = {
         status: 'active',
         id: 'session_1',
         object: 'session',
@@ -1232,10 +1495,12 @@ describe('Session', () => {
         created_at: new Date().getTime(),
         updated_at: new Date().getTime(),
         last_active_token: mockToken,
-      } as SessionJSON);
+      } as SessionJSON;
+      const session = new Session(sessionJSON);
 
       (BaseResource.clerk.getFapiClient().request as Mock).mockResolvedValue({
-        payload: session,
+        payload: { response: sessionJSON },
+        status: 200,
       });
 
       await session.touch();
@@ -1272,6 +1537,370 @@ describe('Session', () => {
           body: { active_organization_id: 'org_123', intent: 'focus' },
           method: 'POST',
           path: '/client/sessions/session_1/touch',
+        }),
+        expect.anything(),
+      );
+    });
+
+    describe('with a client write in flight', () => {
+      const sessionJSON = (orgId: string) =>
+        ({
+          status: 'active',
+          id: 'session_1',
+          object: 'session',
+          user: createUser({}),
+          last_active_organization_id: orgId,
+          actor: null,
+          created_at: new Date().getTime(),
+          updated_at: new Date().getTime(),
+          last_active_token: { object: 'token', jwt: mockJwt },
+        }) as SessionJSON;
+
+      const clientJSON = (id: string, sessions: SessionJSON[]) => ({
+        object: 'client',
+        id,
+        sessions,
+        sign_up: null,
+        sign_in: null,
+        last_active_session_id: sessions[0]?.id ?? null,
+        created_at: new Date().getTime(),
+        updated_at: new Date().getTime(),
+      });
+
+      let updateClient: Mock;
+      let requestSpy: Mock;
+
+      beforeEach(() => {
+        updateClient = vi.fn();
+        BaseResource.clerk = clerkMock({ updateClient } as any);
+        requestSpy = BaseResource.clerk.getFapiClient().request as Mock;
+        Client.clearInstance();
+      });
+
+      afterEach(() => {
+        Client.clearInstance();
+      });
+
+      const respondAfterNewerWrite = (payload: Record<string, unknown>, status = 200) => {
+        requestSpy.mockImplementation(() => {
+          Client.getOrCreateInstance().fromJSON(clientJSON('client_newer', []) as any);
+          return Promise.resolve({ payload, status });
+        });
+      };
+
+      it('sends _include_client=true on a focus touch when the client is stale', async () => {
+        const session = new Session(sessionJSON('org_before'));
+        requestSpy.mockResolvedValue({ payload: { response: sessionJSON('org_before') }, status: 200 });
+        Client.markClientStale();
+
+        await session.touch({ intent: 'focus' });
+
+        expect(new URLSearchParams(requestSpy.mock.calls[0][0].search).get('_include_client')).toBe('true');
+      });
+
+      it('does not send _include_client on a focus touch when the client is fresh', async () => {
+        const session = new Session(sessionJSON('org_before'));
+        requestSpy.mockResolvedValue({ payload: { response: sessionJSON('org_before') }, status: 200 });
+
+        await session.touch({ intent: 'focus' });
+
+        expect(new URLSearchParams(requestSpy.mock.calls[0][0].search).get('_include_client')).toBeNull();
+      });
+
+      it('keeps the client stale until a focus touch brings a client', async () => {
+        const session = new Session(sessionJSON('org_before'));
+        requestSpy.mockResolvedValue({ payload: { response: sessionJSON('org_before') }, status: 200 });
+        Client.markClientStale();
+
+        await session.touch({ intent: 'focus' });
+        expect(Client.isClientStale()).toBe(true);
+
+        requestSpy.mockResolvedValue({
+          payload: {
+            response: sessionJSON('org_after'),
+            client: clientJSON('client_touch', [sessionJSON('org_after')]),
+          },
+          status: 200,
+        });
+        await session.touch({ intent: 'focus' });
+        expect(Client.isClientStale()).toBe(false);
+      });
+
+      it('keeps the client stale when another tab changes it during the focus touch', async () => {
+        const session = new Session(sessionJSON('org_before'));
+        Client.markClientStale();
+        requestSpy.mockImplementation(() => {
+          Client.markClientStale();
+          return Promise.resolve({
+            payload: {
+              response: sessionJSON('org_after'),
+              client: clientJSON('client_touch', [sessionJSON('org_after')]),
+            },
+            status: 200,
+          });
+        });
+
+        await session.touch({ intent: 'focus' });
+
+        expect(updateClient).not.toHaveBeenCalled();
+        expect(Client.isClientStale()).toBe(true);
+      });
+
+      describe('client changed broadcast', () => {
+        let emitSpy: ReturnType<typeof vi.spyOn>;
+        const changedClient = () =>
+          clientJSON('client_1', [{ ...sessionJSON('org_before'), user: createUser({ updated_at: 2 }) }]);
+
+        beforeEach(() => {
+          Client.getOrCreateInstance().fromJSON(
+            clientJSON('client_1', [{ ...sessionJSON('org_before'), user: createUser({ updated_at: 1 }) }]) as any,
+          );
+          BaseResource.clerk = clerkMock({
+            updateClient,
+            get client() {
+              return Client.getOrCreateInstance();
+            },
+          } as any);
+          requestSpy = BaseResource.clerk.getFapiClient().request as Mock;
+          emitSpy = vi.spyOn(eventBus, 'emit');
+        });
+
+        afterEach(() => {
+          emitSpy.mockRestore();
+        });
+
+        it('does not emit ClientChanged when a focus touch brings a changed client', async () => {
+          const session = new Session(sessionJSON('org_before'));
+          requestSpy.mockResolvedValue({
+            payload: { response: sessionJSON('org_before'), client: changedClient() },
+            status: 200,
+          });
+
+          await session.touch({ intent: 'focus' });
+
+          expect(updateClient).toHaveBeenCalledTimes(1);
+          expect(emitSpy).not.toHaveBeenCalledWith(events.ClientChanged, null);
+        });
+      });
+
+      it('applies a focus touch without a client', async () => {
+        const session = new Session(sessionJSON('org_before'));
+        requestSpy.mockResolvedValue({ payload: { response: sessionJSON('org_after') }, status: 200 });
+
+        await session.touch({ intent: 'focus' });
+
+        expect(session.lastActiveOrganizationId).toBe('org_after');
+        expect(updateClient).not.toHaveBeenCalled();
+        expect(dispatchSpy).toHaveBeenCalledWith('token:update', { token: session.lastActiveToken });
+      });
+
+      it('applies the client of a focus touch when nothing was written in flight', async () => {
+        const session = new Session(sessionJSON('org_before'));
+        requestSpy.mockResolvedValue({
+          payload: {
+            response: sessionJSON('org_after'),
+            client: clientJSON('client_touch', [sessionJSON('org_after')]),
+          },
+          status: 200,
+        });
+
+        await session.touch({ intent: 'focus' });
+
+        expect(updateClient).toHaveBeenCalledTimes(1);
+        expect(updateClient).toHaveBeenCalledWith(Client.getOrCreateInstance());
+        expect(Client.getOrCreateInstance().id).toBe('client_touch');
+        expect(session.lastActiveOrganizationId).toBe('org_after');
+        expect(dispatchSpy).toHaveBeenCalledWith('token:update', { token: session.lastActiveToken });
+      });
+
+      it('discards a focus touch response when the client was written in flight', async () => {
+        const session = new Session(sessionJSON('org_before'));
+        respondAfterNewerWrite({
+          response: sessionJSON('org_older'),
+          client: clientJSON('client_older', [sessionJSON('org_older')]),
+        });
+
+        await session.touch({ intent: 'focus' });
+
+        const client = Client.getOrCreateInstance();
+        expect(client.id).toBe('client_newer');
+        expect(client.sessions).toEqual([]);
+        expect(session.lastActiveOrganizationId).toBe('org_before');
+        expect(updateClient).not.toHaveBeenCalled();
+        expect(dispatchSpy).not.toHaveBeenCalledWith('token:update', expect.anything());
+      });
+
+      it('does not emit a token for a discarded focus touch without a client', async () => {
+        const session = new Session(sessionJSON('org_before'));
+        respondAfterNewerWrite({ response: sessionJSON('org_older') });
+
+        await session.touch({ intent: 'focus' });
+
+        expect(session.lastActiveOrganizationId).toBe('org_before');
+        expect(dispatchSpy).not.toHaveBeenCalledWith('token:update', expect.anything());
+      });
+
+      it.each([{ intent: 'select_org' as const }, {}])('applies a touch with %o despite the write', async params => {
+        const session = new Session(sessionJSON('org_before'));
+        respondAfterNewerWrite({
+          response: sessionJSON('org_after'),
+          client: clientJSON('client_touch', [sessionJSON('org_after')]),
+        });
+
+        await session.touch(params);
+
+        expect(Client.getOrCreateInstance().id).toBe('client_touch');
+        expect(updateClient).toHaveBeenCalledTimes(1);
+        expect(session.lastActiveOrganizationId).toBe('org_after');
+        expect(dispatchSpy).toHaveBeenCalledWith('token:update', { token: session.lastActiveToken });
+      });
+
+      it('keeps the organization setActive set during a focus touch', async () => {
+        const session = new Session(sessionJSON('org_a'));
+        BaseResource.clerk = clerkMock({ updateClient, session } as any);
+        (BaseResource.clerk.getFapiClient().request as Mock).mockImplementation(() => {
+          session.lastActiveOrganizationId = 'org_b';
+          return Promise.resolve({
+            payload: { response: sessionJSON('org_a'), client: clientJSON('client_touch', [sessionJSON('org_a')]) },
+            status: 200,
+          });
+        });
+
+        await session.touch({ intent: 'focus' });
+
+        expect(session.lastActiveOrganizationId).toBe('org_b');
+        expect(updateClient).not.toHaveBeenCalled();
+        expect(dispatchSpy).not.toHaveBeenCalledWith('token:update', expect.anything());
+      });
+
+      it('does not emit a token for a focus touch after a local sign-out', async () => {
+        const session = new Session(sessionJSON('org_a'));
+        BaseResource.clerk = clerkMock({ updateClient, session } as any);
+        (BaseResource.clerk.getFapiClient().request as Mock).mockImplementation(() => {
+          BaseResource.clerk.session = undefined;
+          return Promise.resolve({ payload: { response: sessionJSON('org_a') }, status: 200 });
+        });
+
+        await session.touch({ intent: 'focus' });
+
+        expect(dispatchSpy).not.toHaveBeenCalledWith('token:update', expect.anything());
+      });
+
+      it('never discards __internal_touch with select_org', async () => {
+        const session = new Session(sessionJSON('org_before'));
+        respondAfterNewerWrite({
+          response: sessionJSON('org_after'),
+          client: clientJSON('client_touch', [sessionJSON('org_after')]),
+        });
+
+        const client = await session.__internal_touch({ intent: 'select_org' });
+
+        expect(client?.id).toBe('client_touch');
+        expect(session.lastActiveOrganizationId).toBe('org_after');
+      });
+
+      it('throws a discarded focus touch error without applying its client', async () => {
+        const session = new Session(sessionJSON('org_before'));
+        respondAfterNewerWrite(
+          {
+            errors: [{ code: 'form_param_invalid', long_message: 'Invalid' }],
+            meta: { client: clientJSON('client_error', []) },
+          },
+          422,
+        );
+
+        await expect(session.touch({ intent: 'focus' })).rejects.toThrow('Invalid');
+
+        expect(Client.getOrCreateInstance().id).toBe('client_newer');
+        expect(updateClient).not.toHaveBeenCalled();
+      });
+
+      it('handles an unauthenticated focus touch', async () => {
+        const handleUnauthenticated = vi.fn();
+        BaseResource.clerk = clerkMock({ updateClient, handleUnauthenticated } as any);
+        (BaseResource.clerk.getFapiClient().request as Mock).mockResolvedValue({
+          payload: { errors: [{ code: 'authentication_invalid', long_message: 'Unauthenticated' }] },
+          status: 401,
+        });
+        const session = new Session(sessionJSON('org_before'));
+
+        await expect(session.touch({ intent: 'focus' })).rejects.toThrow('Unauthenticated');
+
+        expect(handleUnauthenticated).toHaveBeenCalled();
+      });
+    });
+  });
+
+  describe('reset password reverification', () => {
+    const sessionJSON = {
+      status: 'active',
+      id: 'session_1',
+      object: 'session',
+      user: createUser({}),
+      last_active_organization_id: null,
+      actor: null,
+      created_at: new Date().getTime(),
+      updated_at: new Date().getTime(),
+    } as SessionJSON;
+
+    const verificationResponse = {
+      object: 'session_verification',
+      id: 'sessver_1',
+      status: 'needs_first_factor',
+      level: 'first_factor',
+      session: sessionJSON,
+      first_factor_verification: null,
+      second_factor_verification: null,
+      supported_first_factors: null,
+      supported_second_factors: null,
+    };
+
+    let requestSpy: Mock;
+
+    beforeEach(() => {
+      BaseResource.clerk = clerkMock();
+      requestSpy = BaseResource.clerk.getFapiClient().request as Mock;
+      requestSpy.mockResolvedValue({ payload: { response: verificationResponse }, status: 200 });
+    });
+
+    afterEach(() => {
+      BaseResource.clerk = null as any;
+    });
+
+    it.each([
+      [{ strategy: 'reset_password_email_code', emailAddressId: 'idn_1' }],
+      [{ strategy: 'reset_password_phone_code', phoneNumberId: 'idn_2' }],
+    ] as const)('prepares a first factor with %o', async factor => {
+      const session = new Session(sessionJSON);
+
+      await session.prepareFirstFactorVerification(factor);
+
+      expect(requestSpy).toHaveBeenCalledWith(
+        expect.objectContaining({
+          body: factor,
+          method: 'POST',
+          path: '/client/sessions/session_1/verify/prepare_first_factor',
+        }),
+        expect.anything(),
+      );
+    });
+
+    it('attempts a first factor with the code and the new password', async () => {
+      const session = new Session(sessionJSON);
+      const attempt = {
+        strategy: 'reset_password_email_code',
+        code: '123456',
+        password: 'a-much-better-password-123',
+        signOutOfOtherSessions: true,
+      } as const;
+
+      await session.attemptFirstFactorVerification(attempt);
+
+      expect(requestSpy).toHaveBeenCalledWith(
+        expect.objectContaining({
+          body: attempt,
+          method: 'POST',
+          path: '/client/sessions/session_1/verify/attempt_first_factor',
         }),
         expect.anything(),
       );
@@ -1544,6 +2173,24 @@ describe('Session', () => {
         }),
         expect.anything(),
       );
+    });
+
+    it('does not ask for the client on the touch request', async () => {
+      const session = new Session(mockSessionData);
+      const requestSpy = BaseResource.clerk.getFapiClient().request as Mock;
+
+      requestSpy.mockResolvedValue({
+        payload: { response: mockSessionData },
+        status: 200,
+      });
+
+      await session.__internal_touch();
+
+      expect(requestSpy).toHaveBeenCalledWith(
+        expect.objectContaining({ method: 'POST', path: '/client/sessions/session_1/touch' }),
+        expect.anything(),
+      );
+      expect(requestSpy.mock.calls[0][0].search).toBeUndefined();
     });
   });
 

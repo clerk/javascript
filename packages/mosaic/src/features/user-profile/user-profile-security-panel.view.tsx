@@ -10,8 +10,10 @@ export interface UserProfileSecurityPanelViewProps {
 export function UserProfileSecurityPanelView({ children }: UserProfileSecurityPanelViewProps): ReactElement {
   return (
     <Panel.Root render={<div {...themeProps('user-profile-security-panel')} />}>
-      <Panel.Title>Security</Panel.Title>
-      <Panel.Sections>{children}</Panel.Sections>
+      <Panel.Body>
+        <Panel.Title>Security</Panel.Title>
+        <Panel.Sections>{children}</Panel.Sections>
+      </Panel.Body>
     </Panel.Root>
   );
 }

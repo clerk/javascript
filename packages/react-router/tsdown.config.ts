@@ -1,10 +1,8 @@
 import { defineConfig } from 'tsdown';
 
-import clerkJsPackage from '../clerk-js/package.json' with { type: 'json' };
 import pkgJson from './package.json' with { type: 'json' };
 
 export default defineConfig(overrideOptions => {
-  const isWatch = !!overrideOptions.watch;
   const shouldPublish = !!overrideOptions.env?.publish;
 
   return {
@@ -21,8 +19,6 @@ export default defineConfig(overrideOptions => {
     define: {
       PACKAGE_NAME: `"${pkgJson.name}"`,
       PACKAGE_VERSION: `"${pkgJson.version}"`,
-      JS_PACKAGE_VERSION: `"${clerkJsPackage.version}"`,
-      __DEV__: `${isWatch}`,
     },
   };
 });

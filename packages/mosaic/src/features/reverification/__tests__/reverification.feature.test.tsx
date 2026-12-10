@@ -6,7 +6,7 @@ import type {
   SignInFirstFactorJSON,
   SignInSecondFactorJSON,
 } from '@clerk/shared/types';
-import { act, screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { useState } from 'react';
@@ -172,9 +172,7 @@ async function startVerification() {
 const outcome = () => screen.getByLabelText('Outcome').textContent;
 const dismiss = (user: User) => user.click(screen.getByRole('button', { name: 'Dismiss' }));
 const passwordField = () => screen.getByLabelText('Password');
-const slots = () =>
-  within(screen.getByRole('group', { name: 'Verification code' })).getAllByRole<HTMLInputElement>('textbox');
-const slotValues = () => slots().map(slot => slot.value);
+const codeField = () => screen.getByRole<HTMLInputElement>('textbox', { name: 'Verification code' });
 const verifying = () => screen.getByRole('progressbar', { name: 'Verifying' });
 const useAnotherMethod = (user: User) => user.click(screen.getByRole('button', { name: 'Use another method' }));
 const method = (name: RegExp | string) => screen.getByRole('button', { name });
@@ -223,7 +221,7 @@ function captureNavigations() {
 const settle = () => new Promise(resolve => setTimeout(resolve, 100));
 
 async function pasteCode(user: User, code: string) {
-  await user.click(slots()[0]);
+  await user.click(codeField());
   await user.paste(code);
 }
 
@@ -565,9 +563,9 @@ describe('Reverification', () => {
       await waitFor(() => expect(prepare.requests).toHaveLength(1));
 
       // The field is usable while the code is being sent
-      await user.click(slots()[0]);
+      await user.click(codeField());
       await user.keyboard(WRONG_CODE.slice(0, 3));
-      expect(slotValues()).toEqual(['0', '0', '0', '', '', '']);
+      expect(codeField()).toHaveValue('000');
       prepare.release();
       await waitFor(() => expect(fapi.verification.firstFactorVerification?.strategy).toBe('email_code'));
       expect(prepare.requests).toHaveLength(1);
@@ -577,16 +575,16 @@ describe('Reverification', () => {
       const attempt = holdRequests('post', ATTEMPT_FIRST);
       await user.keyboard(WRONG_CODE.slice(3));
       await waitFor(() => expect(attempt.requests).toHaveLength(1));
-      expect(slots().every(slot => slot.readOnly && slot.getAttribute('aria-disabled') === 'true')).toBe(true);
+      expect(codeField().readOnly && codeField().getAttribute('aria-disabled') === 'true').toBe(true);
       expect(verifying()).toBeInTheDocument();
       attempt.release();
       expect(await screen.findByText('Incorrect code')).toBeInTheDocument();
-      await waitFor(() => expect(slots().every(slot => !slot.disabled)).toBe(true));
+      await waitFor(() => expect(!codeField().disabled).toBe(true));
 
       // The correct code completes the challenge
-      await user.click(slots()[5]);
+      await user.click(codeField());
       await user.keyboard('{Backspace>6/}');
-      expect(slotValues()).toEqual(['', '', '', '', '', '']);
+      expect(codeField()).toHaveValue('');
       await pasteCode(user, CODE);
       await untilResolved();
     });
@@ -598,7 +596,7 @@ describe('Reverification', () => {
       await waitFor(() => expect(fapi.verification.firstFactorVerification?.strategy).toBe('email_code'));
       await pasteCode(user, WRONG_CODE);
       expect(await screen.findByText('Incorrect code')).toBeInTheDocument();
-      await waitFor(() => expect(slots().every(slot => !slot.disabled)).toBe(true));
+      await waitFor(() => expect(!codeField().disabled).toBe(true));
 
       const attempt = holdRequests('post', ATTEMPT_FIRST);
       await user.click(screen.getByRole('button', { name: 'Continue' }));
@@ -769,7 +767,7 @@ describe('Reverification', () => {
         // The typed code is still there on return
         await back(user);
         expect(await screen.findByText(STEP.emailCode)).toBeVisible();
-        expect(slotValues()).toEqual(CODE.split(''));
+        expect(codeField()).toHaveValue(CODE);
         expect(attempt.requests).toHaveLength(0);
         expect(prepare.requests).toHaveLength(1);
         attempt.release();
@@ -849,13 +847,13 @@ describe('Reverification', () => {
         expect(screen.getByRole('button', { name: /Resend/ }).textContent).not.toMatch(/\(\d+\)/);
 
         // Resending sends a new code and clears the typed value
-        await user.click(slots()[0]);
+        await user.click(codeField());
         await user.keyboard('123');
-        expect(slotValues()).toEqual(['1', '2', '3', '', '', '']);
+        expect(codeField()).toHaveValue('123');
         const prepare = holdRequests('post', PREPARE_FIRST);
         await user.click(screen.getByRole('button', { name: /Resend/ }));
         await vi.waitFor(() => expect(prepare.requests).toHaveLength(1));
-        expect(slotValues()).toEqual(['', '', '', '', '', '']);
+        expect(codeField()).toHaveValue('');
         expect(screen.getByRole('button', { name: /Resend \(\d+\)/ })).toBeDisabled();
 
         // A submit made while a resend is in flight is held and sent once the resend has been sent
@@ -906,7 +904,7 @@ describe('Reverification', () => {
       await waitFor(() => expect(screen.queryByLabelText('Password')).toBeNull());
 
       // The second factor starts with an empty field and no error
-      expect(slotValues()).toEqual(['', '', '', '', '', '']);
+      expect(codeField()).toHaveValue('');
       expect(screen.queryByText('Incorrect code')).toBeNull();
 
       // The SMS code is sent through the second factor endpoints when the step opens
@@ -1260,9 +1258,9 @@ describe('Reverification', () => {
       secondPrepare.release();
 
       // The code step opens with an empty field and no error once the code is sent
-      await screen.findByRole('group', { name: 'Verification code' });
+      await screen.findByRole('textbox', { name: 'Verification code' });
       expect(screen.getByText(STEP.emailCode)).toBeVisible();
-      await waitFor(() => expect(slotValues()).toEqual(['', '', '', '', '', '']));
+      await waitFor(() => expect(codeField()).toHaveValue(''));
       expect(screen.queryByText('Incorrect code')).toBeNull();
 
       // Picking a phone code sends the SMS code through the first factor endpoints
@@ -1928,7 +1926,7 @@ describe('Reverification', () => {
       );
       const user = await startVerification();
       expect(await screen.findByText(STEP.password)).toBeVisible();
-      vi.spyOn(clerk.session!, 'attemptFirstFactorVerification').mockRejectedValue('not an error');
+      vi.spyOn(clerk.session, 'attemptFirstFactorVerification').mockRejectedValue('not an error');
 
       await user.type(passwordField(), `${PASSWORD}{Enter}`);
 

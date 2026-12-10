@@ -1,6 +1,6 @@
 import { act, cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { createRef, useState } from 'react';
+import { createRef, startTransition, useState } from 'react';
 import { renderToString } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -153,6 +153,92 @@ describe('Tabs', () => {
 
       expect(screen.getByText('Settings')).toHaveAttribute('aria-selected', 'true');
       expect(screen.getByText('Settings content')).toBeVisible();
+    });
+
+    it('switches panels when the value changes inside a transition', async () => {
+      function Controlled() {
+        const [value, setValue] = useState('tab1');
+        return (
+          <>
+            <button
+              type='button'
+              onClick={() => startTransition(() => setValue('tab2'))}
+            >
+              Go to settings
+            </button>
+            <Tabs.Root
+              value={value}
+              onValueChange={setValue}
+            >
+              <Tabs.List>
+                <Tabs.Tab value='tab1'>Account</Tabs.Tab>
+                <Tabs.Tab value='tab2'>Settings</Tabs.Tab>
+              </Tabs.List>
+              <Tabs.Panel value='tab1'>Account content</Tabs.Panel>
+              <Tabs.Panel value='tab2'>Settings content</Tabs.Panel>
+            </Tabs.Root>
+          </>
+        );
+      }
+      render(<Controlled />);
+
+      await act(() => screen.getByText('Go to settings').click());
+
+      expect(screen.getByText('Settings')).toHaveAttribute('aria-selected', 'true');
+      expect(screen.getByText('Settings content')).toBeVisible();
+    });
+
+    it('selects a tab that kept focus while the controlled value moved away', async () => {
+      const user = userEvent.setup();
+      const onValueChange = vi.fn();
+      function Controlled() {
+        const [value, setValue] = useState('tab1');
+        return (
+          <>
+            <button
+              type='button'
+              onClick={() => setValue('tab1')}
+            >
+              Back to account
+            </button>
+            <Tabs.Root
+              value={value}
+              onValueChange={next => {
+                onValueChange(next);
+                setValue(next);
+              }}
+            >
+              <Tabs.List>
+                <Tabs.Tab value='tab1'>Account</Tabs.Tab>
+                <Tabs.Tab value='tab2'>Settings</Tabs.Tab>
+              </Tabs.List>
+              <Tabs.Panel value='tab1'>Account content</Tabs.Panel>
+              <Tabs.Panel value='tab2'>Settings content</Tabs.Panel>
+            </Tabs.Root>
+          </>
+        );
+      }
+      render(<Controlled />);
+
+      await user.click(screen.getByText('Settings'));
+      expect(screen.getByText('Settings')).toHaveAttribute('aria-selected', 'true');
+
+      act(() => screen.getByText('Back to account').click());
+      expect(screen.getByText('Account')).toHaveAttribute('aria-selected', 'true');
+      expect(screen.getByText('Settings')).toHaveFocus();
+
+      await user.click(screen.getByText('Settings'));
+      expect(onValueChange).toHaveBeenLastCalledWith('tab2');
+      expect(onValueChange).toHaveBeenCalledTimes(2);
+      expect(screen.getByText('Settings')).toHaveAttribute('aria-selected', 'true');
+
+      act(() => screen.getByText('Back to account').click());
+      expect(screen.getByText('Account')).toHaveAttribute('aria-selected', 'true');
+      expect(screen.getByText('Settings')).toHaveFocus();
+
+      await user.keyboard('{Enter}');
+      expect(onValueChange).toHaveBeenCalledTimes(3);
+      expect(screen.getByText('Settings')).toHaveAttribute('aria-selected', 'true');
     });
 
     it('marks selected tab with data-selected', () => {

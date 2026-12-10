@@ -1105,7 +1105,16 @@ export const esUY: LocalizationResource = {
   oauthConsent: {
     action__allow: undefined,
     action__deny: undefined,
+    clientIdentity: {
+      dynamic: undefined,
+      metadataDocument: undefined,
+    },
     offlineAccessNotice: undefined,
+    organizationSelect: {
+      limit: undefined,
+      placeholder: undefined,
+      selectedCount: undefined,
+    },
     redirectNotice: undefined,
     redirectUriModal: {
       subtitle: undefined,
@@ -1579,12 +1588,14 @@ export const esUY: LocalizationResource = {
     },
   },
   organizationSwitcher: {
+    accountListLabel: 'Lista de todas las cuentas',
     action__closeOrganizationSwitcher: undefined,
     action__createOrganization: 'Crear organización',
     action__invitationAccept: 'Unirse',
     action__manageOrganization: 'Gestionar',
     action__openOrganizationSwitcher: undefined,
     action__suggestionsAccept: 'Solicitar unirse',
+    membershipListLabel: 'Lista de todas las membresías de organizaciones',
     notSelected: 'Ninguna organización seleccionada',
     personalWorkspace: 'Cuenta personal',
     suggestionsAcceptedLabel: 'Aprobación pendiente',
@@ -1642,6 +1653,14 @@ export const esUY: LocalizationResource = {
       subtitle: 'Ingresá tu contraseña para continuar',
       title: 'Verificación requerida',
     },
+    passwordCompromised: {
+      subtitle__saveNewPassword: undefined,
+      title: undefined,
+    },
+    passwordPwned: {
+      subtitle__saveNewPassword: undefined,
+      title: undefined,
+    },
     phoneCode: {
       formTitle: 'Código de verificación',
       resendButton: '¿No recibiste un código? Reenviar',
@@ -1653,6 +1672,22 @@ export const esUY: LocalizationResource = {
       resendButton: '¿No recibiste un código? Reenviar',
       subtitle: 'Ingresá el código enviado a tu teléfono para continuar',
       title: 'Verificación requerida',
+    },
+    resetPassword: {
+      formButtonPrimary: undefined,
+      title: undefined,
+    },
+    resetPasswordAlternativeMethods: {
+      blockButton__resetPassword: undefined,
+      label__alternativeMethods: undefined,
+    },
+    resetPasswordCode: {
+      formTitle: undefined,
+      resendButton: undefined,
+      subtitle__saveNewPassword_email: undefined,
+      subtitle__saveNewPassword_phone: undefined,
+      title__saveNewPassword_email: undefined,
+      title__saveNewPassword_phone: undefined,
     },
     totpMfa: {
       formTitle: 'Código de verificación',
@@ -2068,6 +2103,7 @@ export const esUY: LocalizationResource = {
         infoText__ableToScan: undefined,
         infoText__unableToScan: undefined,
         inputLabel__unableToScan1: undefined,
+        qrCodeLabel: undefined,
       },
       success: {
         finishButton: undefined,
@@ -2165,6 +2201,10 @@ export const esUY: LocalizationResource = {
       requireUppercase: 'una letra mayúscula',
       sentencePrefix: 'Tu contraseña debe contener',
     },
+    password_confirmation_attempt_remaining: 'Contraseña incorrecta. Te queda 1 intento.',
+    password_confirmation_attempts_remaining: 'Contraseña incorrecta. Te quedan {{remainingAttempts}} intentos.',
+    password_confirmation_session_ended:
+      'Tu sesión finalizó porque alcanzaste el límite de intentos de confirmación de contraseña. Tu cuenta está bloqueada. Contactá al soporte para desbloquearla.',
     phone_number_exists: 'Este número de teléfono ya está en uso. Por favor, probá con otro.',
     protect_check_aborted: undefined,
     protect_check_already_resolved: undefined,
@@ -2177,11 +2217,13 @@ export const esUY: LocalizationResource = {
     protect_check_unsupported_environment: undefined,
     session_exists: 'Ya has iniciado sesión',
     signup_rate_limit_exceeded: undefined,
+    something_went_wrong: undefined,
     sso_bypass_domain_not_served: undefined,
     ticket_expired_code: undefined,
     ticket_invalid_code: undefined,
     too_many_requests: undefined,
     too_many_unverified_identifications: undefined,
+    verification_failed: undefined,
     web3_missing_identifier: 'No se encontró una extensión de cartera Web3. Por favor, instalá una para continuar.',
     web3_signature_request_rejected: 'Has rechazado la solicitud de firma. Inténtalo de nuevo para continuar.',
     web3_solana_signature_generation_failed:
@@ -2357,6 +2399,10 @@ export const esUY: LocalizationResource = {
         successMessage: 'El correo {{identifier}} ha sido agregado a tu cuenta.',
       },
       emailLink: {
+        clientMismatch: {
+          subtitle:
+            'Para verificar este correo electrónico, abrí el enlace en el dispositivo y navegador desde el cual lo solicitaste',
+        },
         formHint: 'Se enviará un correo con un enlace de verificación a este correo electrónico.',
         formSubtitle: 'Hacé clic en el enlace de verificación enviado a {{identifier}}',
         formTitle: 'Enlace de verificación',
@@ -2419,6 +2465,7 @@ export const esUY: LocalizationResource = {
           'Asegurate de que las contraseñas de un solo uso basadas en tiempo estén habilitadas, luego completá la vinculación de tu cuenta.',
         inputLabel__unableToScan2:
           'Alternativamente, si tu autenticadora soporta URIs TOTP, también podés copiar la URI completa.',
+        qrCodeLabel: undefined,
       },
       removeResource: {
         messageLine1: 'Los códigos de verificación de esta autenticadora ya no serán requeridos al iniciar sesión.',

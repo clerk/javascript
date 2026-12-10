@@ -9,8 +9,11 @@ import { PlaygroundProvider } from './PlaygroundContext';
 // MDX docs keyed by `group` slug → `component` slug. Group-aware so identically-named
 // entries (the headless `Dialog` primitive vs. the styled `Dialog` component) stay distinct.
 const docModules: Record<string, Record<string, React.ComponentType>> = {
-  'user-button': {
-    'user-button': dynamic(() => import('../stories/user-button.mdx')),
+  switcher: {
+    switcher: dynamic(() => import('../stories/switcher.mdx')),
+  },
+  profile: {
+    profile: dynamic(() => import('../stories/profile.mdx')),
   },
   'user-profile': {
     'user-profile': dynamic(() => import('../stories/user-profile.mdx')),
@@ -50,9 +53,11 @@ const docModules: Record<string, Record<string, React.ComponentType>> = {
     ),
     'organization-profile-danger-section': dynamic(() => import('../stories/organization-profile-danger-section.mdx')),
     'organization-profile-api-keys-panel': dynamic(() => import('../stories/organization-profile-api-keys-panel.mdx')),
+    'organization-profile-security-panel': dynamic(() => import('../stories/organization-profile-security-panel.mdx')),
   },
   misc: {
     'mosaic-provider': dynamic(() => import('../stories/mosaic-provider.mdx')),
+    'user-button': dynamic(() => import('../stories/user-button.mdx')),
     'organization-switcher': dynamic(() => import('../stories/organization-switcher.mdx')),
     'create-organization': dynamic(() => import('../stories/create-organization.mdx')),
     'organization-list': dynamic(() => import('../stories/organization-list.mdx')),
@@ -61,9 +66,11 @@ const docModules: Record<string, Record<string, React.ComponentType>> = {
     'invite-members-button': dynamic(() => import('../stories/invite-members-button.mdx')),
     'api-keys-table': dynamic(() => import('../stories/api-keys-table.mdx')),
     'o-auth-consent': dynamic(() => import('../stories/oauth-consent.mdx')),
+    'o-auth-device-verification': dynamic(() => import('../stories/oauth-device-verification.mdx')),
     reverification: dynamic(() => import('../stories/reverification.mdx')),
     waitlist: dynamic(() => import('../stories/waitlist.mdx')),
     'task-setup-mfa': dynamic(() => import('../stories/task-setup-mfa.mdx')),
+    'task-reset-password': dynamic(() => import('../stories/task-reset-password.mdx')),
     'sign-in-button': dynamic(() => import('../stories/sign-in-button.mdx')),
     'sign-in-with-metamask-button': dynamic(() => import('../stories/sign-in-with-metamask-button.mdx')),
     'sign-up-button': dynamic(() => import('../stories/sign-up-button.mdx')),
@@ -71,16 +78,21 @@ const docModules: Record<string, Record<string, React.ComponentType>> = {
   },
   authentication: {
     'sign-in': dynamic(() => import('../stories/sign-in.mdx')),
+    'sign-up': dynamic(() => import('../stories/sign-up.mdx')),
   },
   blocks: {
+    'application-logo': dynamic(() => import('../stories/application-logo.mdx')),
     confirmation: dynamic(() => import('../stories/confirmation.mdx')),
     destructive: dynamic(() => import('../stories/destructive.mdx')),
   },
   components: {
     'action-bar': dynamic(() => import('../stories/action-bar.mdx')),
     avatar: dynamic(() => import('../stories/avatar.mdx')),
+    'avatar-group': dynamic(() => import('../stories/avatar-group.mdx')),
     badge: dynamic(() => import('../stories/badge.mdx')),
+    chart: dynamic(() => import('../stories/chart.component.mdx')),
     link: dynamic(() => import('../stories/link.mdx')),
+    'middle-truncate': dynamic(() => import('../stories/middle-truncate.mdx')),
     skeleton: dynamic(() => import('../stories/skeleton.mdx')),
     banner: dynamic(() => import('../stories/banner.mdx')),
     button: dynamic(() => import('../stories/button.mdx')),
@@ -131,6 +143,7 @@ const docModules: Record<string, Record<string, React.ComponentType>> = {
     // Headless primitives — alphabetical.
     accordion: dynamic(() => import('../stories/accordion.mdx')),
     autocomplete: dynamic(() => import('../stories/autocomplete.mdx')),
+    chart: dynamic(() => import('../stories/chart.mdx')),
     combobox: dynamic(() => import('../stories/combobox.primitive.mdx')),
     collapsible: dynamic(() => import('../stories/collapsible.mdx')),
     dialog: dynamic(() => import('../stories/dialog.mdx')),

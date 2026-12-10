@@ -22,6 +22,11 @@ describe('Link', () => {
     expect(link).not.toHaveAttribute('type');
   });
 
+  it('takes the size of the text around it when no size is set', () => {
+    render(<Link href='https://example.com'>Sign in</Link>);
+    expect(screen.getByRole('link', { name: 'Sign in' })).not.toHaveAttribute('data-size');
+  });
+
   it('marks a link that opens a new tab with a trailing icon hidden from assistive tech', () => {
     render(
       <>
@@ -35,7 +40,7 @@ describe('Link', () => {
       </>,
     );
     const external = screen.getByRole('link', { name: 'External' });
-    const arrow = external.querySelector('[data-icon="inline-end"]');
+    const arrow = external.querySelector('.cl-icon');
     expect(arrow).toHaveAttribute('aria-hidden', 'true');
     expect(external.lastElementChild?.contains(arrow)).toBe(true);
     expect(screen.getByRole('link', { name: 'Internal' }).querySelector('svg')).toBeNull();

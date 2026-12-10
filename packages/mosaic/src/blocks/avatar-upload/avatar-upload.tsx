@@ -17,13 +17,15 @@ import { Minus } from '../../icons/glyphs/minus';
 import { Plus } from '../../icons/glyphs/plus';
 import type { FileUploadProps } from '../../primitives/file-upload';
 import { FileUpload } from '../../primitives/file-upload';
-import { type Crop, ImageCropper, INITIAL_CROP } from '../../primitives/image-cropper';
+import { type Crop, ImageCropper } from '../../primitives/image-cropper';
+import { INITIAL_CROP } from '../../primitives/image-cropper/crop';
 import { useRender } from '../../primitives/utils';
 import type { MosaicComponentProps } from '../../props';
 import { mergeStyleProps, themeProps } from '../../props';
 import { focusOutline } from '../../styles/focus-outline.styles';
 import { reset } from '../../styles/reset.styles';
 import { AVATAR_UPLOAD, cropAvatar, croppedFile, skipsCrop } from '../../utils/avatar-upload';
+import { initials } from '../../utils/initials';
 import { avatarUploadDropzoneScope } from './avatar-upload.markers.stylex';
 import { styles } from './avatar-upload.styles';
 
@@ -253,10 +255,7 @@ function CropStep({ file, src, labels, shape, save }: CropStepProps) {
     });
 
   return (
-    <Card.Root
-      elevation='overlay'
-      renderBranding={false}
-    >
+    <Card.Root renderBranding={false}>
       <Card.Header>
         <Card.Title>{labels.title}</Card.Title>
       </Card.Header>
@@ -324,7 +323,7 @@ function CropStep({ file, src, labels, shape, save }: CropStepProps) {
             </ImageCropper.ZoomIn>
           </div>
         </Card.Content>
-        <Card.Footer>
+        <Card.Actions xstyle={styles.cropActions}>
           <ImageCropper.Reset
             render={
               <Button
@@ -336,7 +335,7 @@ function CropStep({ file, src, labels, shape, save }: CropStepProps) {
           >
             {labels.reset}
           </ImageCropper.Reset>
-          <div {...stylex.props(styles.footerActions)}>
+          <div {...stylex.props(styles.endActions)}>
             <Dialog.Close
               disabled={save.isPending}
               render={
@@ -356,7 +355,7 @@ function CropStep({ file, src, labels, shape, save }: CropStepProps) {
               {labels.save}
             </SubmitButton>
           </div>
-        </Card.Footer>
+        </Card.Actions>
       </ImageCropper.Root>
     </Card.Root>
   );
@@ -381,13 +380,4 @@ function useAvatarUploadContext() {
     throw new Error('AvatarUpload parts must be rendered inside <AvatarUpload.Root>');
   }
   return context;
-}
-
-function initials(name: string) {
-  return name
-    .split(/\s+/)
-    .map(part => part[0])
-    .join('')
-    .slice(0, 2)
-    .toUpperCase();
 }

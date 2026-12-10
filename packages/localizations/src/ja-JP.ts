@@ -1110,7 +1110,16 @@ export const jaJP: LocalizationResource = {
   oauthConsent: {
     action__allow: undefined,
     action__deny: undefined,
+    clientIdentity: {
+      dynamic: undefined,
+      metadataDocument: undefined,
+    },
     offlineAccessNotice: undefined,
+    organizationSelect: {
+      limit: undefined,
+      placeholder: undefined,
+      selectedCount: undefined,
+    },
     redirectNotice: undefined,
     redirectUriModal: {
       subtitle: undefined,
@@ -1584,12 +1593,14 @@ export const jaJP: LocalizationResource = {
     },
   },
   organizationSwitcher: {
+    accountListLabel: 'すべてのアカウントの一覧',
     action__closeOrganizationSwitcher: '組織スイッチャーを閉じる',
     action__createOrganization: '組織の作成',
     action__invitationAccept: '参加する',
     action__manageOrganization: '組織の管理',
     action__openOrganizationSwitcher: '組織スイッチャーを開く',
     action__suggestionsAccept: '参加をリクエストする',
+    membershipListLabel: 'すべての組織メンバーシップの一覧',
     notSelected: '組織が選択されていません',
     personalWorkspace: '個人ワークスペース',
     suggestionsAcceptedLabel: '承認待ち',
@@ -1648,6 +1659,14 @@ export const jaJP: LocalizationResource = {
       subtitle: '続行するには現在のパスワードを入力してください',
       title: '確認が必要です',
     },
+    passwordCompromised: {
+      subtitle__saveNewPassword: undefined,
+      title: undefined,
+    },
+    passwordPwned: {
+      subtitle__saveNewPassword: undefined,
+      title: undefined,
+    },
     phoneCode: {
       formTitle: '検証コード',
       resendButton: 'コードが届いていませんか？再送信',
@@ -1659,6 +1678,22 @@ export const jaJP: LocalizationResource = {
       resendButton: 'コードが届いていませんか？再送信',
       subtitle: '続行するには、電話に送信されたコードを入力してください',
       title: '確認が必要です',
+    },
+    resetPassword: {
+      formButtonPrimary: undefined,
+      title: undefined,
+    },
+    resetPasswordAlternativeMethods: {
+      blockButton__resetPassword: undefined,
+      label__alternativeMethods: undefined,
+    },
+    resetPasswordCode: {
+      formTitle: undefined,
+      resendButton: undefined,
+      subtitle__saveNewPassword_email: undefined,
+      subtitle__saveNewPassword_phone: undefined,
+      title__saveNewPassword_email: undefined,
+      title__saveNewPassword_phone: undefined,
     },
     totpMfa: {
       formTitle: '検証コード',
@@ -2076,6 +2111,7 @@ export const jaJP: LocalizationResource = {
         infoText__unableToScan: '認証アプリで新しいサインイン方法を設定し、以下のキーを入力してください。',
         inputLabel__unableToScan1:
           '時間ベースまたはワンタイムパスワードが有効になっていることを確認してから、アカウントのリンクを完了してください。',
+        qrCodeLabel: undefined,
       },
       success: {
         finishButton: '続行',
@@ -2175,6 +2211,10 @@ export const jaJP: LocalizationResource = {
       requireUppercase: '大文字を含む',
       sentencePrefix: 'パスワードは次の条件を満たす必要があります：',
     },
+    password_confirmation_attempt_remaining: 'パスワードが正しくありません。残り1回試行できます。',
+    password_confirmation_attempts_remaining: 'パスワードが正しくありません。残り{{remainingAttempts}}回試行できます。',
+    password_confirmation_session_ended:
+      'パスワード確認の試行回数の上限に達したため、セッションが終了しました。アカウントがロックされています。ロックを解除するには、サポートまでご連絡ください。',
     phone_number_exists: 'この電話番号は既に使用されています。別のものをお試しください。',
     protect_check_aborted: undefined,
     protect_check_already_resolved: undefined,
@@ -2187,11 +2227,13 @@ export const jaJP: LocalizationResource = {
     protect_check_unsupported_environment: undefined,
     session_exists: '既にサインインしています。',
     signup_rate_limit_exceeded: undefined,
+    something_went_wrong: undefined,
     sso_bypass_domain_not_served: undefined,
     ticket_expired_code: undefined,
     ticket_invalid_code: undefined,
     too_many_requests: undefined,
     too_many_unverified_identifications: undefined,
+    verification_failed: undefined,
     web3_missing_identifier: 'Web3ウォレット拡張機能が見つかりません。続行するにはインストールしてください。',
     web3_signature_request_rejected: '署名リクエストを拒否しました。続行するにはもう一度お試しください。',
     web3_solana_signature_generation_failed: '署名の生成中にエラーが発生しました。続行するにはもう一度お試しください。',
@@ -2366,6 +2408,9 @@ export const jaJP: LocalizationResource = {
         successMessage: 'メールアドレス{{identifier}}がアカウントに追加されました。',
       },
       emailLink: {
+        clientMismatch: {
+          subtitle: 'このメールアドレスを検証するには、リンクをリクエストしたデバイスとブラウザで開いてください',
+        },
         formHint: 'このメールアドレスには検証リンクが含まれたメールが送信されます。',
         formSubtitle: '{{identifier}}に送信されたメールの検証リンクをクリックしてください。',
         formTitle: '検証リンク',
@@ -2425,6 +2470,7 @@ export const jaJP: LocalizationResource = {
           'タイムベースまたはワンタイムパスワードが有効になっていることを確認し、アカウントのリンクを完了してください。',
         inputLabel__unableToScan2:
           'また、認証アプリがTOTP URIをサポートしている場合は、完全なURIをコピーすることもできます。',
+        qrCodeLabel: undefined,
       },
       removeResource: {
         messageLine1: 'この認証アプリからの検証コードは、サインイン時には不要になります。',

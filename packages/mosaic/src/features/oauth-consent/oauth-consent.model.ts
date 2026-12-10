@@ -1,16 +1,30 @@
 import { getRedirectDisplay } from '@clerk/shared/internal/clerk-js/oauthConsent';
 import { useClerk, useOAuthConsent, useSession } from '@clerk/shared/react';
+import type { OAuthClientRegistration } from '@clerk/shared/types';
 
 import { useMosaicEnvironment } from '../../hooks/use-mosaic-environment';
 import { toLocalizableError } from '../../utils/errors';
-import type { OAuthConsentKnownData, OAuthConsentModel } from './oauth-consent.types';
+import { getKnownOAuthClient } from './known-clients';
+import type { OAuthConsentClientIdentity, OAuthConsentModel } from './oauth-consent.types';
+import { OFFLINE_ACCESS_SCOPE, USER_ORG_READ_SCOPE } from './oauth-consent.utils';
 
-const OFFLINE_ACCESS_SCOPE = 'offline_access';
-const USER_ORG_READ_SCOPE = 'user:org:read';
+const POSTED_BY_FORM = ['scope', 'organization_id', 'consented'];
 
 export interface OAuthConsentModelOptions {
+  /**
+   * Override the OAuth client ID. Defaults to the `client_id` query parameter
+   * from the current URL.
+   */
   oauthClientId?: string;
+  /**
+   * Override the OAuth scope. Defaults to the `scope` query parameter from
+   * the current URL.
+   */
   scope?: string;
+  /**
+   * Full URL or path to navigate to after the user allows or denies access.
+   * Defaults to the `redirect_uri` query parameter from the current URL.
+   */
   redirectUrl?: string;
 }
 
@@ -31,6 +45,7 @@ export function useOAuthConsentModel(options: OAuthConsentModelOptions): OAuthCo
     scope,
     redirectUri: redirectUrl || undefined,
     enabled: redirectUrl !== '',
+    keepPreviousData: false,
   });
 
   if (!isLoaded || !environment) {
@@ -48,43 +63,60 @@ export function useOAuthConsentModel(options: OAuthConsentModelOptions): OAuthCo
   if (error) {
     return { status: 'error', error: toLocalizableError(error) };
   }
-  const { user } = session;
-  const memberships = user.organizationMemberships.map(membership => ({
-    value: membership.organization.id,
-    label: membership.organization.name,
-  }));
-  const organizationsFor = (scopes: string[]) =>
-    environment.organizationSettings.enabled && scopes.includes(USER_ORG_READ_SCOPE) ? memberships : [];
-  const defaultOrganizationIdIn = (organizations: typeof memberships) =>
-    (organizations.find(organization => organization.value === session.lastActiveOrganizationId) ?? organizations[0])
-      ?.value ?? null;
-  const requestedOrganizations = organizationsFor(scope?.split(' ') ?? []);
-  const known: OAuthConsentKnownData = {
-    applicationName: environment.displayConfig.applicationName,
-    identifier: user.primaryEmailAddress?.emailAddress || user.primaryPhoneNumber?.phoneNumber || '',
-    redirectUrl,
-    redirectDomain: getRedirectDisplay(redirectUrl),
-    actionUrl: clerk.oauthApplication.buildConsentActionUrl({ clientId: oauthClientId }),
-    forwardedParams: [...search.entries()],
-    renderBranding: environment.displayConfig.branded,
-    organizations: requestedOrganizations,
-    defaultOrganizationId: defaultOrganizationIdIn(requestedOrganizations),
-  };
   if (isLoading || !data) {
-    return { status: 'loading', known };
+    return { status: 'fetching', renderBranding: environment.displayConfig.branded };
   }
 
+  const { user } = session;
+  const redirectDomain = data.redirectDomain ?? getRedirectDisplay(redirectUrl);
   const requested = data.scopes.map(({ scope: name, description }) => ({ scope: name, description }));
-  const organizations = organizationsFor(requested.map(item => item.scope));
+  const organizations =
+    environment.organizationSettings.enabled && requested.some(item => item.scope === USER_ORG_READ_SCOPE)
+      ? user.organizationMemberships.map(membership => ({
+          value: membership.organization.id,
+          label: membership.organization.name,
+          imageUrl: membership.organization.imageUrl,
+        }))
+      : [];
 
   return {
     status: 'ready',
-    ...known,
+    applicationName: environment.displayConfig.applicationName,
     oauthApplicationName: data.oauthApplicationName,
-    scopes: requested.filter(item => item.scope !== OFFLINE_ACCESS_SCOPE),
+    clientIdentity: toClientIdentity(data.clientRegistration, data.clientMetadataHost),
+    oauthApplicationLogoUrl: data.oauthApplicationLogoUrl || undefined,
+    knownClient: data.oauthApplicationLogoUrl ? undefined : getKnownOAuthClient(redirectDomain),
+    applicationLogomarkUrl: environment.displayConfig.logomarkImageUrl || undefined,
+    applicationLogoUrl: environment.displayConfig.logoImageUrl || undefined,
+    identifier: user.primaryEmailAddress?.emailAddress || user.primaryPhoneNumber?.phoneNumber || '',
+    redirectUrl,
+    redirectDomain,
+    actionUrl: clerk.oauthApplication.buildConsentActionUrl({ clientId: oauthClientId }),
+    forwardedParams: [...search.entries()].filter(([name]) => !POSTED_BY_FORM.includes(name)),
+    renderBranding: environment.displayConfig.branded,
+    scopes: requested,
     hasOfflineAccess: requested.some(item => item.scope === OFFLINE_ACCESS_SCOPE),
     organizations,
-    defaultOrganizationId: defaultOrganizationIdIn(organizations),
-    redirectDomain: data.redirectDomain ?? known.redirectDomain,
+    defaultOrganizationId:
+      (organizations.find(organization => organization.value === session.lastActiveOrganizationId) ?? organizations[0])
+        ?.value ?? null,
+    maxOrganizations: toOrganizationLimit(data.maxOrganizations),
   };
+}
+
+function toOrganizationLimit(reported: number | undefined): number {
+  return reported !== undefined && Number.isInteger(reported) && reported >= 1 ? reported : 1;
+}
+
+function toClientIdentity(
+  registration: OAuthClientRegistration | undefined,
+  metadataHost: string | null | undefined,
+): OAuthConsentClientIdentity | null {
+  if (registration === 'dynamic') {
+    return { registration };
+  }
+  if (registration === 'metadata_document' && metadataHost) {
+    return { registration, metadataHost };
+  }
+  return null;
 }

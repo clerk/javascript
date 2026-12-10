@@ -2,10 +2,11 @@ import * as ActionBarStories from './action-bar.stories';
 
 # ActionBar
 
-A floating toolbar of actions for a current selection. It rests on the bottom edge of the table it
-acts on and, while that edge is scrolled out of view, stays pinned to the foot of the nearest scroll
-container — the content column of a profile in a dialog, or the page when the profile is inline. It
-is portalled, so no ancestor clips it. It mounts when opened and unmounts once it has animated out.
+A floating toolbar of actions for the content it rests on: selected rows of a table, or unsaved
+changes in a settings section. It rests on that content's bottom edge and, while the edge is
+scrolled out of view, stays pinned to the foot of the nearest scroll container — the content column
+of a profile in a dialog, or the page when the profile is inline. It is portalled and fixed to the
+viewport, so no ancestor clips it. It mounts when opened and unmounts once it has animated out.
 
 ## Example
 
@@ -18,10 +19,43 @@ is portalled, so no ancestor clips it. It mounts when opened and unmounts once i
   ]}
 />
 
+### Unsaved changes
+
+A section of settings that saves as a draft. The bar opens once a setting changes; `Save` shows
+its pending state while the save runs, and `ActionBar.Dismiss` discards the draft.
+
+<Story
+  name='UnsavedChanges'
+  storyModule={ActionBarStories}
+  composition={[
+    { name: 'Section', href: '/components/section', layer: 'Components' },
+    { name: 'Switch', href: '/components/switch', layer: 'Components' },
+  ]}
+/>
+
+### In a panel
+
+A table and a section in one panel, each with its own bar.
+
+<Story
+  name='InPanel'
+  storyModule={ActionBarStories}
+  composition={[{ name: 'Panel', href: '/components/panel', layer: 'Components' }]}
+/>
+
 ### In a profile dialog
 
 <Story
   name='InDialog'
+  storyModule={ActionBarStories}
+/>
+
+### In a profile dialog opened from a drawer
+
+The dialog portals into a narrow drawer that hides its overflow, as when an app's navigation drawer sets `PortalProvider`. The bar is fixed to the viewport, so the drawer does not clip it.
+
+<Story
+  name='InDrawer'
   storyModule={ActionBarStories}
 />
 
@@ -72,36 +106,50 @@ checkbox for when the confirmation closes the bar.
 | --------------------- | -------- | -------------------------------------------------------------------------------------------- |
 | `ActionBar.Root`      | `div`    | The positioner + floating surface, portalled. Takes `open` and `anchor`; `role=toolbar`.     |
 | `ActionBar.Action`    | `button` | A ghost button in the bar's arrow-key navigation. `render` it from a menu or dialog trigger. |
-| `ActionBar.Count`     | `div`    | The leading count of what is selected. Describes the toolbar.                                |
+| `ActionBar.Count`     | `div`    | The leading status, such as a count or `Unsaved changes`. Describes the toolbar.             |
 | `ActionBar.Separator` | `div`    | A vertical divider between groups.                                                           |
-| `ActionBar.Dismiss`   | `button` | Clears the selection. An icon `ActionBar.Action`; labelled `Clear selection`.                |
+| `ActionBar.Dismiss`   | `button` | Clears the selection or discards changes. An icon `ActionBar.Action`.                        |
 
 ## Props
 
 ### `ActionBar.Root`
 
-| Prop               | Type                                                  | Default         | Description                                                 |
-| ------------------ | ----------------------------------------------------- | --------------- | ----------------------------------------------------------- |
-| `open`             | `boolean`                                             | — (required)    | Whether the bar is shown.                                   |
-| `anchor`           | `RefObject<HTMLElement>`                              | — (required)    | The table the bar rests on.                                 |
-| `portalRoot`       | `HTMLElement \| null`                                 | `document.body` | Where the bar is portalled. `null` waits for the element.   |
-| `finalFocus`       | `RefObject<HTMLElement> \| () => HTMLElement \| null` | —               | Where focus goes when the bar closes while holding it.      |
-| `announcement`     | `string`                                              | —               | Announced when the selection changes while the bar is open. |
-| `openAnnouncement` | `string`                                              | `announcement`  | Announced when the bar opens.                               |
+| Prop               | Type                                                  | Default         | Description                                               |
+| ------------------ | ----------------------------------------------------- | --------------- | --------------------------------------------------------- |
+| `open`             | `boolean`                                             | — (required)    | Whether the bar is shown.                                 |
+| `anchor`           | `RefObject<HTMLElement>`                              | — (required)    | The table or section the bar rests on.                    |
+| `portalRoot`       | `HTMLElement \| null`                                 | `document.body` | Where the bar is portalled. `null` waits for the element. |
+| `finalFocus`       | `RefObject<HTMLElement> \| () => HTMLElement \| null` | —               | Where focus goes when the bar closes while holding it.    |
+| `announcement`     | `string`                                              | —               | Announced when what the bar acts on changes while open.   |
+| `openAnnouncement` | `string`                                              | `announcement`  | Announced when the bar opens.                             |
 
 ### `ActionBar.Action`
 
-Takes `Button`'s props. `color='negative'` draws the icon at full strength.
+Takes `SubmitButton`'s props, with `type` defaulting to `button`. `color='negative'` draws the icon
+at full strength.
+
+| Prop           | Type               | Default     | Description                                                                  |
+| -------------- | ------------------ | ----------- | ---------------------------------------------------------------------------- |
+| `isPending`    | `boolean`          | `false`     | Ignores presses, sets `aria-busy` and shows a spinner while the action runs. |
+| `pendingLabel` | `string`           | `'pending'` | Accessible name of the spinner. Pass a localized string.                     |
+| `spinDelay`    | `SpinDelayOptions` | —           | `delay` before the spinner shows and `minDuration` it stays.                 |
+
+### `ActionBar.Dismiss`
+
+| Prop         | Type                                   | Default             | Description      |
+| ------------ | -------------------------------------- | ------------------- | ---------------- |
+| `aria-label` | `string`                               | `'Clear selection'` | Accessible name. |
+| `color`      | `'primary' \| 'neutral' \| 'negative'` | `'neutral'`         | Color of the X.  |
 
 ## Accessibility
 
 - The bar is a single tab stop, in tab order right after where `ActionBar.Root` renders. `←` / `→`
-  move between its actions and wrap.
-- Give it an `aria-label`, and point `aria-controls` at the table's `id`.
+  move between its actions and wrap. A pending action keeps its focus and is announced as busy.
+- Give it an `aria-label`, and point `aria-controls` at the `id` of the table or section it acts on.
 - A status region outside the bar announces `openAnnouncement` when the bar opens and
-  `announcement` when the selection changes after that. Closing is silent.
+  `announcement` when what it acts on changes after that. Closing is silent.
 - When the bar closes while it holds focus, including from a menu or dialog opened inside it, focus
-  moves to `finalFocus`: the table's select-all checkbox, or a function that picks an element when the bar closes.
+  moves to `finalFocus`: the table's select-all checkbox, the last setting changed, or a function that picks an element when the bar closes.
 
 ## Styling
 

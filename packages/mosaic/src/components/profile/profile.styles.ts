@@ -155,10 +155,6 @@ export const styles = stylex.create({
     minBlockSize: 0,
   },
 
-  pageTitle: {
-    marginBlockEnd: space['6'],
-  },
-
   // Inline so the caret can align to the title's x-height.
   navTrigger: {
     font: 'inherit',
@@ -262,7 +258,7 @@ export const styles = stylex.create({
   },
 
   // Flush, as `Select` options are, so the popup's scroll viewport does not crop the ring.
-  navItemOption: {
+  navItemSelect: {
     outlineOffset: 0,
   },
 
@@ -288,12 +284,55 @@ export const styles = stylex.create({
     marginBlockStart: 'auto',
   },
 
+  contentPanel: {
+    flex: '1',
+    display: { default: 'flex', ':where([hidden])': 'none' },
+    flexDirection: 'column',
+    minHeight: 0,
+  },
+
+  footer: {
+    paddingBlock: space['4'],
+    paddingInline: { [compact]: space['6'], default: space['16'] },
+    borderBlockStartColor: colorVars['--cl-color-border-subtle'],
+    borderBlockStartStyle: 'solid',
+    borderBlockStartWidth: '1px',
+    flexShrink: 0,
+  },
+
+  steps: {
+    flex: '1',
+    display: 'flex',
+    flexDirection: 'column',
+    minHeight: 0,
+  },
+
+  step: {
+    flex: '1',
+    minHeight: 0,
+  },
+
+  footerInline: {
+    paddingInline: 0,
+    marginBlockStart: space['6'],
+  },
+
+  footerBody: {
+    gap: space['2'],
+    marginInline: 'auto',
+    alignItems: 'center',
+    display: 'flex',
+    justifyContent: 'flex-end',
+    maxInlineSize: CONTENT_MAX_WIDTH,
+  },
   // The clip edge sits inside the frame's corners; the scroller gives the padding back.
   content: {
     paddingBlock: {
       [compact]: 0,
       default: SCROLL_INSET,
     },
+    display: 'flex',
+    flexDirection: 'column',
     minWidth: 0,
   },
   contentInline: {
@@ -310,6 +349,7 @@ export const styles = stylex.create({
   },
 
   contentViewport: {
+    flex: '1',
     paddingBlock: {
       [compact]: space['6'],
       default: `calc(${space['16']} - ${SCROLL_INSET})`,
@@ -318,6 +358,7 @@ export const styles = stylex.create({
       [compact]: space['6'],
       default: space['16'],
     },
+    minHeight: 0,
   },
 
   contentBody: {

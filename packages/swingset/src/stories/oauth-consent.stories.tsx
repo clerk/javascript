@@ -8,7 +8,7 @@ import { useState } from 'react';
 
 import type { StoryMeta } from '@/lib/types';
 
-import { manyScopes, useOAuthConsentFixture, useOAuthConsentScopeSelectionFixture } from './fixtures/oauth-consent';
+import { dashboardLogomark, manyScopes, organizationScopes, useOAuthConsentFixture } from './fixtures/oauth-consent';
 
 export { default as __source } from './oauth-consent.stories?raw';
 
@@ -28,7 +28,8 @@ function isStatus(value: unknown): value is Status {
 }
 
 export function Default() {
-  const props = useOAuthConsentScopeSelectionFixture({
+  const props = useOAuthConsentFixture({
+    scopes: organizationScopes,
     organizations: [
       { value: 'org_1', label: 'My workspace' },
       { value: 'org_2', label: 'Globex' },
@@ -51,7 +52,10 @@ export function Default() {
         <SegmentedControl.Item value='ready'>Consent</SegmentedControl.Item>
         <SegmentedControl.Item value='error'>Error</SegmentedControl.Item>
       </SegmentedControl.Root>
-      <Card.Root align='center'>
+      <Card.Root
+        align='center'
+        renderBranding
+      >
         <Flow.Root
           value={status}
           state={props}
@@ -59,20 +63,7 @@ export function Default() {
           {state => (
             <>
               <Flow.Step ids={['loading']}>
-                <OAuthConsentSkeleton
-                  known={{
-                    applicationName: state.applicationName,
-                    identifier: state.identifier,
-                    redirectUrl: state.redirectUrl,
-                    redirectDomain: state.redirectDomain,
-                    actionUrl: state.actionUrl,
-                    forwardedParams: state.forwardedParams,
-                    renderBranding: false,
-                    organizations: state.organizations,
-                    defaultOrganizationId: state.organizationId,
-                  }}
-                  messages={state.messages}
-                />
+                <OAuthConsentSkeleton messages={state.messages} />
               </Flow.Step>
               <Flow.Step ids={['ready']}>
                 <OAuthConsentView {...state} />
@@ -88,8 +79,8 @@ export function Default() {
   );
 }
 
-export function ScopeList() {
-  const props = useOAuthConsentFixture();
+export function ManyScopes() {
+  const props = useOAuthConsentFixture({ scopes: manyScopes });
   return (
     <Card.Root align='center'>
       <OAuthConsentView {...props} />
@@ -97,37 +88,107 @@ export function ScopeList() {
   );
 }
 
-export function ManyScopes() {
-  const props = useOAuthConsentScopeSelectionFixture({}, manyScopes);
+const manyOrganizations = [
+  { value: 'org_1', label: 'My workspace' },
+  { value: 'org_2', label: 'Globex' },
+  { value: 'org_3', label: 'Initech' },
+  { value: 'org_4', label: 'Umbrella' },
+  { value: 'org_5', label: 'Hooli' },
+  { value: 'org_6', label: 'Stark Industries' },
+  { value: 'org_7', label: 'Wayne Enterprises' },
+];
+
+export function SingleOrganization() {
+  const props = useOAuthConsentFixture({
+    scopes: organizationScopes,
+    organizations: manyOrganizations,
+    defaultOrganizationId: 'org_1',
+  });
+  const [organizationId, setOrganizationId] = useState<string | null>('org_1');
   return (
     <Card.Root align='center'>
-      <OAuthConsentView {...props} />
+      <OAuthConsentView
+        {...props}
+        organizationSelection={{ organizationId, onOrganizationIdChange: setOrganizationId }}
+      />
     </Card.Root>
   );
 }
 
 export function MultipleOrganizations() {
-  const props = useOAuthConsentScopeSelectionFixture({
-    organizations: [
-      { value: 'org_1', label: 'My workspace' },
-      { value: 'org_2', label: 'Globex' },
-      { value: 'org_3', label: 'Initech' },
-    ],
+  const props = useOAuthConsentFixture({
+    scopes: organizationScopes,
+    organizations: manyOrganizations,
+    defaultOrganizationId: 'org_1',
+  });
+  return (
+    <Card.Root align='center'>
+      <OAuthConsentView {...props} />
+    </Card.Root>
+  );
+}
+
+export function OrganizationAccess() {
+  const props = useOAuthConsentFixture({
+    scopes: organizationScopes,
+    organizations: manyOrganizations.slice(0, 3),
+    defaultOrganizationId: 'org_1',
   });
   const [access, setAccess] = useState<OAuthConsentOrganizationAccess>('all');
-  const [selected, setSelected] = useState<string[]>(['org_1']);
+  const [organizationIds, setOrganizationIds] = useState<string[]>([]);
   return (
     <Card.Root align='center'>
       <OAuthConsentView
         {...props}
-        organizationSelection={{ access, onAccessChange: setAccess, selected, onSelectedChange: setSelected }}
+        organizationSelection={{
+          multiple: true,
+          access,
+          onAccessChange: setAccess,
+          organizationIds,
+          onOrganizationIdsChange: setOrganizationIds,
+        }}
       />
     </Card.Root>
   );
 }
 
 export function OfflineAccess() {
-  const props = useOAuthConsentScopeSelectionFixture({ hasOfflineAccess: true });
+  const props = useOAuthConsentFixture({
+    scopes: [
+      { scope: 'profile', description: 'Read your name and profile image' },
+      { scope: 'offline_access', description: 'Stay signed in' },
+    ],
+    hasOfflineAccess: true,
+  });
+  return (
+    <Card.Root align='center'>
+      <OAuthConsentView {...props} />
+    </Card.Root>
+  );
+}
+
+export function UnverifiedApp() {
+  const props = useOAuthConsentFixture({ clientIdentity: { registration: 'dynamic' } });
+  return (
+    <Card.Root align='center'>
+      <OAuthConsentView {...props} />
+    </Card.Root>
+  );
+}
+
+export function MetadataDocument() {
+  const props = useOAuthConsentFixture({
+    clientIdentity: { registration: 'metadata_document', metadataHost: 'claude.ai' },
+  });
+  return (
+    <Card.Root align='center'>
+      <OAuthConsentView {...props} />
+    </Card.Root>
+  );
+}
+
+export function DashboardLogomark() {
+  const props = useOAuthConsentFixture(dashboardLogomark);
   return (
     <Card.Root align='center'>
       <OAuthConsentView {...props} />

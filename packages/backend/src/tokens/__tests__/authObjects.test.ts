@@ -1,6 +1,7 @@
 import type { AgentActClaim, JwtPayload } from '@clerk/shared/types';
 import { describe, expect, expectTypeOf, it, vi } from 'vitest';
 
+import type { IdPOAuthAccessToken } from '../../api';
 import { createBackendApiClient } from '../../api/factory';
 import { createJwt, mockJwtPayload } from '../../fixtures';
 import { mockTokens, mockVerificationResults } from '../../fixtures/machine';
@@ -143,6 +144,27 @@ describe('signedInAuthObject', () => {
     const serialized = JSON.stringify(debug);
     expect(serialized).not.toContain('this-segment-must-never-be-logged');
     expect(serialized).not.toContain(rawSessionToken);
+  });
+
+  it('trims the machine secret key in debug output', () => {
+    const mockAuthenticateContext = {
+      machineSecretKey: 'ak_test_machine_secret_key_value',
+    } as unknown as AuthenticateContext;
+
+    const authObject = signedInAuthObject(mockAuthenticateContext, 'token', { sub: 'userId' } as unknown as JwtPayload);
+    const debug = authObject.debug();
+
+    expect(debug.machineSecretKey).toBe('ak_test');
+  });
+
+  it('trims a jwtKey array in debug output', () => {
+    const mockAuthenticateContext = {
+      jwtKey: ['-----BEGIN PUBLIC KEY-----old', '-----BEGIN PUBLIC KEY-----new'],
+    } as unknown as AuthenticateContext;
+
+    const authObject = signedInAuthObject(mockAuthenticateContext, 'token', { sub: 'userId' } as unknown as JwtPayload);
+
+    expect(authObject.debug().jwtKey).toBe('-----BE');
   });
 
   describe('JWT v1', () => {
@@ -439,6 +461,25 @@ describe('authenticatedMachineObject', () => {
       expect(authObject.scopes).toEqual(['read:foo', 'write:bar']);
       expect(authObject.userId).toBe('user_2vYVtestTESTtestTESTtestTESTtest');
       expect(authObject.clientId).toBe('client_2VTWUzvGC5UhdJCNx6xG1D98edc');
+      expect(authObject.orgId).toBeNull();
+      expect(authObject.grantedOrgs).toBeNull();
+    });
+
+    it('exposes orgId and grantedOrgs from the verified token', () => {
+      const grantedOrgs = [
+        { id: 'org_1', name: 'Acme' },
+        { id: 'org_2', name: 'Globex' },
+      ];
+      const tokenWithOrgs = { ...verificationResult, orgId: 'org_1', grantedOrgs } as IdPOAuthAccessToken;
+      const authObject = authenticatedMachineObject('oauth_token', token, tokenWithOrgs, debugData);
+      expect(authObject.orgId).toBe('org_1');
+      expect(authObject.grantedOrgs).toEqual(grantedOrgs);
+    });
+
+    it('returns null orgId and grantedOrgs for an unauthenticated oauth_token object', () => {
+      const authObject = unauthenticatedMachineObject('oauth_token', debugData);
+      expect(authObject.orgId).toBeNull();
+      expect(authObject.grantedOrgs).toBeNull();
     });
   });
 
@@ -530,6 +571,30 @@ describe('getAuthObjectForAcceptedToken', () => {
     const result = getAuthObjectForAcceptedToken({ authObject: machineAuth, acceptsToken: 'm2m_token' });
     expect((result as UnauthenticatedMachineObject<'m2m_token'>).tokenType).toBe('m2m_token');
     expect((result as UnauthenticatedMachineObject<'m2m_token'>).id).toBeNull();
+  });
+
+  it('keeps redacted debug data when a single machine token type does not match', () => {
+    const authObject = authenticatedMachineObject('api_key', 'ak_xxx', mockVerificationResults.api_key, {
+      foo: 'bar',
+      secretKey: 'sk_test_1234567890',
+    });
+
+    const debug = getAuthObjectForAcceptedToken({ authObject, acceptsToken: 'm2m_token' }).debug();
+
+    expect(debug.foo).toBe('bar');
+    expect(debug.secretKey).toBe('sk_test');
+  });
+
+  it('keeps redacted debug data when a machine token is not accepted as a session token', () => {
+    const authObject = authenticatedMachineObject('api_key', 'ak_xxx', mockVerificationResults.api_key, {
+      foo: 'bar',
+      secretKey: 'sk_test_1234567890',
+    });
+
+    const debug = getAuthObjectForAcceptedToken({ authObject, acceptsToken: 'session_token' }).debug();
+
+    expect(debug.foo).toBe('bar');
+    expect(debug.secretKey).toBe('sk_test');
   });
 });
 

@@ -1,6 +1,6 @@
 import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it, onTestFinished } from 'vitest';
 import { page } from 'vitest/browser';
 
 import { openDialog } from '../../../__tests__/feature/dialog';
@@ -16,7 +16,7 @@ import {
 import { openMenu } from '../../../__tests__/feature/menu';
 import { renderWithClerk } from '../../../__tests__/feature/render';
 import { useModal } from '../../../modals/use-modal';
-import { useVirtualEntries } from '../../../routing/virtual-store';
+import { useVirtualEntries } from '../../../routing/owner-registry';
 import { UserProfile } from '../user-profile';
 import { userProfileModal } from '../user-profile.modal';
 import { signedIn } from '../user-profile-connected-accounts-section/__tests__/user-profile-connected-accounts.fixtures';
@@ -264,6 +264,15 @@ describe('UserProfile', () => {
     expect(second.getByRole('tab', { name: 'Account' })).toHaveAttribute('aria-selected', 'true');
   });
 
+  it("adds the provider's account pages", async () => {
+    serve();
+    await renderWithClerk(<UserProfile />, undefined, undefined, undefined, {
+      userProfileProps: { customPages: [{ path: 'usage', label: 'Usage', content: <p>Usage</p> }] },
+      organizationProfileProps: { customPages: [{ path: 'audit', label: 'Audit log', content: <p>Audit</p> }] },
+    });
+    expect(tabNames()).toEqual(['Account', 'Security', 'Usage']);
+  });
+
   it('passes additional OAuth scopes to connected accounts', async () => {
     serveFapi(signedIn());
     await renderWithClerk(<UserProfile additionalOAuthScopes={{ google: ['calendar'] }} />);
@@ -275,207 +284,103 @@ describe('UserProfile', () => {
 });
 
 describe('UserProfile with an active organization', () => {
-  const acme = fapiOrganization({ id: 'org_1', name: 'Acme' });
-
-  function serveWithOrganization({
-    permissions = ['org:sys_memberships:read'],
-    userAPIKeysEnabled = false,
-    orgAPIKeysEnabled = false,
-    activeOrganizationId = acme.id,
-  }: {
-    permissions?: string[];
-    userAPIKeysEnabled?: boolean;
-    orgAPIKeysEnabled?: boolean;
-    activeOrganizationId?: string | null;
-  } = {}) {
-    const memberships = [fapiMembership(acme, { permissions })];
-    const user = fapiUser({ id: 'user_1', organization_memberships: memberships });
-    return serveFapi({
-      environment: fapiEnvironment({
-        api_keys_settings: { user_api_keys_enabled: userAPIKeysEnabled, orgs_api_keys_enabled: orgAPIKeysEnabled },
-      }),
-      client: fapiClient([fapiSession({ id: 'sess_1', user, last_active_organization_id: activeOrganizationId })]),
-      memberships,
-    });
-  }
-
-  function tabsDescribedBy(description: string) {
-    return screen
-      .getAllByRole('tab')
-      .filter(tab => tab.getAttribute('aria-describedby') !== null)
-      .filter(tab => document.getElementById(tab.getAttribute('aria-describedby') ?? '')?.textContent === description)
-      .map(tab => tab.textContent);
-  }
-
-  it('lists the organization pages under Organization after the account pages', async () => {
-    serveWithOrganization();
-    await renderWithClerk(<UserProfile />);
-    expect(tabsDescribedBy('Account')).toEqual(['Account', 'Security']);
-    expect(tabsDescribedBy('Organization')).toEqual(['General', 'Members']);
-  });
-
-  it('lists only the organization pages the user may see', async () => {
-    serveWithOrganization({ permissions: [] });
-    await renderWithClerk(<UserProfile />);
-    expect(tabsDescribedBy('Organization')).toEqual(['General']);
-  });
-
-  it.each([
-    { hide: true, tabs: ['General'] },
-    { hide: false, tabs: ['General', 'API Keys'] },
-  ])('lists the organization API keys only when they are not hidden: $hide', async ({ hide, tabs }) => {
-    serveWithOrganization({ orgAPIKeysEnabled: true, permissions: ['org:sys_api_keys:read'] });
-    await renderWithClerk(<UserProfile organizationProfileProps={{ apiKeysProps: { hide } }} />);
-    expect(tabsDescribedBy('Organization')).toEqual(tabs);
-  });
-
-  it('sends the user to afterLeaveOrganizationUrl after leaving the organization', async () => {
-    const fapi = serveWithOrganization();
-    const { navigate } = await renderWithClerk(
-      <UserProfile organizationProfileProps={{ afterLeaveOrganizationUrl: '/organizations' }} />,
-    );
-    const user = userEvent.setup();
-    await user.click(screen.getByRole('tab', { name: 'General', description: 'Organization' }));
-    const dialog = await openDialog(user, await screen.findByRole('button', { name: 'Leave organization' }), {
-      role: 'alertdialog',
-    });
-
-    await user.type(within(dialog).getByRole('textbox'), 'Acme');
-    await user.click(within(dialog).getByRole('button', { name: 'Leave organization' }));
-
-    await waitFor(() => expect(fapi.memberships).toHaveLength(0));
-    await waitFor(() => expect(navigate).toHaveBeenCalledWith('/organizations'));
-  });
-
-  it('lists only the account pages when not combined', async () => {
-    serveWithOrganization();
-    await renderWithClerk(<UserProfile combined={false} />);
-    expect(tabNames()).toEqual(['Account', 'Security']);
-  });
-
-  it('lists only the account pages without an active organization', async () => {
-    serveWithOrganization({ activeOrganizationId: null });
-    await renderWithClerk(<UserProfile />);
-    expect(tabNames()).toEqual(['Account', 'Security']);
-  });
-
-  it('switches to an organization page from the navigation', async () => {
-    serveWithOrganization();
-    await renderWithClerk(<UserProfile />);
-    await userEvent.setup().click(screen.getByRole('tab', { name: 'Members', description: 'Organization' }));
-    expect(screen.getByRole('tab', { name: 'Members', description: 'Organization' })).toHaveAttribute(
-      'aria-selected',
-      'true',
-    );
-    expect(screen.getByRole('heading', { level: 3, name: 'Members' })).toBeVisible();
-  });
-
-  it('opens as a modal on the first organization page when the requested organization page is unavailable', async () => {
-    serveWithOrganization({ permissions: [] });
-    await renderWithClerk(<OpenProfile page='organization/members' />);
-    const user = userEvent.setup();
-
-    await user.click(screen.getByRole('button', { name: 'Open profile' }));
-    const dialog = await screen.findByRole('dialog');
-
-    expect(await within(dialog).findByRole('tab', { name: 'General', description: 'Organization' })).toHaveAttribute(
-      'aria-selected',
-      'true',
-    );
-  });
-
-  it('opens the organization page that shares an account page name', async () => {
-    serveWithOrganization();
-    await renderWithClerk(
-      <UserProfile
-        organizationProfileProps={{
-          customPages: [{ path: 'security', label: 'Security', content: <p>Organization security</p> }],
-        }}
-      />,
-    );
-    const user = userEvent.setup();
-
-    await user.click(screen.getByRole('tab', { name: 'Security', description: 'Organization' }));
-    expect(screen.getByText('Organization security')).toBeVisible();
-  });
-
-  it('skips an account page whose path is an organization page id', async () => {
-    serveWithOrganization();
-    await renderWithClerk(
-      <UserProfile
-        customPages={[{ path: 'organization/general', label: 'Imposter', content: <p>Imposter content</p> }]}
-      />,
-    );
-
-    expect(tabNames()).toEqual(['Account', 'Security', 'General', 'Members']);
-    await userEvent.setup().click(screen.getByRole('tab', { name: 'General', description: 'Organization' }));
-    expect(screen.getByRole('tab', { name: 'General', description: 'Organization' })).toHaveAttribute(
-      'aria-selected',
-      'true',
-    );
-    expect(screen.queryByText('Imposter content')).not.toBeInTheDocument();
-  });
-
-  it('passes the organization options to its pages', async () => {
-    serveWithOrganization();
-    await renderWithClerk(
-      <UserProfile
-        organizationProfileProps={{
-          customPages: [{ path: 'audit', label: 'Audit log', content: <p>Audit content</p> }],
-          pageOrder: ['audit'],
-        }}
-      />,
-    );
-    expect(tabsDescribedBy('Organization')).toEqual(['Audit log', 'General', 'Members']);
-  });
-
-  it('stays in the organization group after the open organization page leaves the navigation', async () => {
-    const globex = fapiOrganization({ id: 'org_2', name: 'Globex' });
-    const memberships = [
-      fapiMembership(acme, { permissions: ['org:sys_memberships:read'] }),
-      fapiMembership(globex, { permissions: [] }),
-    ];
+  it('lists only the account pages', async () => {
+    const acme = fapiOrganization({ id: 'org_1', name: 'Acme' });
+    const memberships = [fapiMembership(acme)];
     const user = fapiUser({ id: 'user_1', organization_memberships: memberships });
     serveFapi({
       environment: fapiEnvironment(),
       client: fapiClient([fapiSession({ id: 'sess_1', user, last_active_organization_id: acme.id })]),
       memberships,
     });
-    const { clerk } = await renderWithClerk(<UserProfile />);
-    await userEvent.setup().click(screen.getByRole('tab', { name: 'Members', description: 'Organization' }));
+    await renderWithClerk(<UserProfile />);
+    expect(tabNames()).toEqual(['Account', 'Security']);
+  });
+});
 
-    await act(() => clerk.setActive({ organization: globex.id }));
-    await waitFor(() => expect(tabsDescribedBy('Organization')).toEqual(['General']));
-    await act(() => clerk.setActive({ organization: acme.id }));
-    await waitFor(() => expect(tabsDescribedBy('Organization')).toEqual(['General', 'Members']));
+describe('UserProfile routed in the URL', () => {
+  function startAt(url: string) {
+    const original = window.location.href;
+    window.history.replaceState(null, '', url);
+    onTestFinished(() => window.history.replaceState(null, '', original));
+  }
 
-    expect(screen.getByRole('tab', { name: 'General', description: 'Organization' })).toHaveAttribute(
-      'aria-selected',
-      'true',
+  function expectSelected(name: string) {
+    expect(screen.getByRole('tab', { name })).toHaveAttribute('aria-selected', 'true');
+  }
+
+  it('opens on the page in the pathname and writes each page change there', async () => {
+    serve();
+    startAt('/profile/security?keep=1');
+    await renderWithClerk(
+      <UserProfile
+        routing='path'
+        path='/profile'
+      />,
     );
+    const user = userEvent.setup();
+    expectSelected('Security');
+
+    await user.click(screen.getByRole('tab', { name: 'Account' }));
+    expectSelected('Account');
+    expect(window.location.pathname).toBe('/profile');
+    expect(window.location.search).toBe('?keep=1');
+
+    await user.click(screen.getByRole('tab', { name: 'Security' }));
+    expectSelected('Security');
+    expect(window.location.pathname).toBe('/profile/security');
+
+    act(() => window.history.back());
+    await waitFor(() => expectSelected('Account'));
+    expect(window.location.pathname).toBe('/profile');
   });
 
-  it('stays on the organization page when the next organization lists it too', async () => {
-    const globex = fapiOrganization({ id: 'org_2', name: 'Globex' });
-    const memberships = [
-      fapiMembership(acme, { permissions: ['org:sys_memberships:read'] }),
-      fapiMembership(globex, { permissions: ['org:sys_memberships:read'] }),
-    ];
-    const user = fapiUser({ id: 'user_1', organization_memberships: memberships });
-    serveFapi({
-      environment: fapiEnvironment(),
-      client: fapiClient([fapiSession({ id: 'sess_1', user, last_active_organization_id: acme.id })]),
-      memberships,
+  it('opens on the page in its query param and writes each page change there', async () => {
+    serve();
+    startAt('/app?keep=1&.user=security');
+    await renderWithClerk(<UserProfile routing='query' />);
+    const user = userEvent.setup();
+    expectSelected('Security');
+
+    await user.click(screen.getByRole('tab', { name: 'Account' }));
+    expectSelected('Account');
+    expect(window.location.pathname).toBe('/app');
+    expect(window.location.search).toBe('?keep=1&.user=');
+
+    await user.click(screen.getByRole('tab', { name: 'Security' }));
+    expectSelected('Security');
+    expect(window.location.search).toBe('?keep=1&.user=security');
+  });
+
+  it('replaces a page it does not have with its first page', async () => {
+    serve();
+    startAt('/app?.user=nowhere');
+    await renderWithClerk(<UserProfile routing='query' />);
+    expectSelected('Account');
+    await waitFor(() => expect(window.location.search).toBe('?.user='));
+  });
+
+  it('starts over from the URL when its mode changes', async () => {
+    serve();
+    startAt('/app#.user=security');
+    const { rerender } = await renderWithClerk(<UserProfile />);
+    const user = userEvent.setup();
+    expectSelected('Account');
+
+    await user.click(screen.getByRole('tab', { name: 'Security' }));
+    rerender(<UserProfile routing='query' />);
+    expectSelected('Account');
+
+    rerender(<UserProfile routing='hash' />);
+    expectSelected('Security');
+  });
+
+  it('takes the mode from MosaicProvider', async () => {
+    serve();
+    startAt('/app?.account=security');
+    await renderWithClerk(<UserProfile />, undefined, undefined, undefined, {
+      userProfileProps: { routing: 'query', path: '/account' },
     });
-    const { clerk } = await renderWithClerk(<UserProfile />);
-    await userEvent.setup().click(screen.getByRole('tab', { name: 'Members', description: 'Organization' }));
-
-    await act(() => clerk.setActive({ organization: globex.id }));
-    await waitFor(() => expect(clerk.organization?.id).toBe(globex.id));
-
-    expect(screen.getByRole('tab', { name: 'Members', description: 'Organization' })).toHaveAttribute(
-      'aria-selected',
-      'true',
-    );
+    expectSelected('Security');
   });
 });

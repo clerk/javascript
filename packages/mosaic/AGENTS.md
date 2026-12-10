@@ -31,18 +31,22 @@ Read every line that matches your task. Paths below are relative to this package
 - Write or change a controller, or how a feature handles pending state, errors, dialogs or removal focus → [Controllers](docs/controllers.md)
 - Write or debug a state machine → [Controllers → Machines](docs/controllers.md#machines), then [Machine runtime](src/machine/README.md)
 - Build a flow with several steps on one surface → [Controllers → Multi-step flows](docs/controllers.md#multi-step-flows), then [Views → Moving between screens](docs/views.md#moving-between-screens-on-one-surface)
+- Build a routed flow with a screen per route, such as sign-up → [Features → A flow with several screens](docs/features.md#a-flow-with-several-screens), then [Sign-in and sign-up flow](docs/internals/sign-in-sign-up-flow.md)
 - Write or change a view, a dialog or step it renders, or a feature's copy → [Views](docs/views.md)
 - Add a styled component, or change a token, a `.cl-<slot>` class or `data-<axis>` attribute, `MosaicProvider`, or the CSS build → [Theming](docs/theming.md)
 - Write or change a `*.styles.ts` or `*.stylex.ts` file → [StyleX](docs/stylex.md)
 - Add or change a transition, a hover or press color change, or reduced-motion handling → [Motion](docs/motion.md)
 - Add or change a loading skeleton → [Skeletons](docs/skeletons.md)
 - Write or change a headless primitive under `src/primitives/` → [Headless primitives](docs/headless.md)
+- Add or change a React context in `src/components/` or `src/primitives/`, or a component that takes default props from one → [Component contexts](docs/contexts.md)
 - Add or rename a public prop that shows, hides or configures part of a component → [Public visibility props](docs/public-props.md)
 - Write, move or review a test → [Testing](docs/testing.md)
 - Fix or silence a lint error → [Lint](docs/lint.md)
 - Move a legacy component's logic or styles into Mosaic → [Migration](docs/migration.md)
 - Check that a migration kept every legacy behavior → [Parity audit](docs/parity-audit.md)
 - Add or change a component's Swingset page → [Documenting components](docs/documenting-components.md)
+- Add or change a `*.doc.ts` or `src/docs-schema.ts` → [Agent docs](docs/agent-docs.md)
+- Publish a unit at `@clerk/mosaic/<kind>/<slug>`, or decide where `'use client'` goes → [Agent docs → Publishing a unit](docs/agent-docs.md#publishing-a-unit)
 - Prove a change in a browser → [verify-mosaic](.claude/skills/verify-mosaic/SKILL.md)
 - Remove or rename a public export, prop, `--cl-*` token or styling hook, or change a public type or default → [Breaking changes](docs/breaking-changes.md)
 - Review a Mosaic change → [Reuse before you write](#reuse-before-you-write), [Shaping a fix](#shaping-a-fix), and the lines for what the change touches
@@ -56,6 +60,7 @@ Before you change a file that matches a pattern below, read its guide, even for 
 - `src/**/*.model.ts(x)` → [Models](docs/models.md)
 - `src/**/*.controller.ts(x)` → [Controllers](docs/controllers.md)
 - `src/**/*.view.tsx` → [Views](docs/views.md)
+- `src/**/*.doc.ts`, `src/docs-schema.ts` → [Agent docs](docs/agent-docs.md)
 - `src/**/__tests__/**`, `src/**/*.test.ts(x)`, `src/**/*.test-d.ts` → [Testing](docs/testing.md)
 
 ## Layers in one paragraph
@@ -75,26 +80,36 @@ Most problems a feature hits already have a shared answer. Find the line for you
 - An action that may need step-up verification → `useReverificationFlow` (`src/features/reverification/`) in the model, passed to `useConfirmController`
 - A direct action that needs step-up verification → `useReverificationFlow` in the model, with `ReverificationDialog` (`src/blocks/reverification/`) in the view
 - A step that verifies a factor (a code, password, backup code or passkey, the method picker, help) → the steps in `src/blocks/verification/`, such as `VerificationCode`
+- A screen sign-in and sign-up both show (an email link and its status, a loading or protect-check notice, a blocked request, the start-over screen, the wallet or enterprise connection picker, the alternative phone channel, the identity line, the captcha) → the steps in `src/blocks/auth/`, such as `AuthEmailLink`
 - Showing any error to the user → One of the owners above. They call `toLocalizableError` (or `toLocalizableErrors` for all errors) and resolve copy with `useErrorText`
 - Moving focus after a list row is removed → `useListRemovalFocus` (`src/hooks/`)
 - A debounced, abortable async check as the user types → `useDebouncedAsync` (`src/hooks/`)
+- The installed Solana wallets a wallet picker lists → `useSolanaWallets` (`src/hooks/`), with `loadSolanaWallets` to await the list before the picker opens
 - A spinner that should not flash or flicker → `useSpinDelay` (`src/hooks/`)
+- Keeping an action pending after it starts a full-page redirect, such as to an OAuth provider → `REDIRECT_HOLD_MS` (`src/utils/redirect.ts`)
+- Landing after a sign-in or sign-up activates: Clerk's redirect options, a session task's URL, and the `setActive` navigate callback → `redirectOptions`, `taskUrlFor` and `navigateAfter` (`src/utils/redirect.ts`)
 - A placeholder for content that is still loading → `Skeleton` (`src/components/skeleton/`), see [Skeletons](docs/skeletons.md)
 - A date shown to the user → `formatDate` (`src/utils/format-date.ts`)
 - Any current time read during render → `useNow` (`src/hooks/`), with `until` to stop ticking at a deadline
 - An inline message row; height is undefined until measured → `useHeldMessage`, `useMessageHeight`, `FeedbackBody` (`src/utils/feedback.tsx`) + `src/styles/feedback.styles.ts`
 - Data read from a Clerk resource that should be cached across mounts → A query hook in `src/queries/`, called from the model (`src/queries/use-user-sessions-query.ts`)
+- Taking a param the flow has used up, such as an invitation's ticket, out of the page's query string → `useRemoveQueryParams` (`src/routing/use-router.ts`), which replaces through the host router's adapter, or `history` without one
 - The seconds left on a resend cooldown, for display → `useResendSeconds` (`src/hooks/`), from a `resendAvailableAt` time kept in the machine
+- The Resend link on a code or email link step, with its countdown → `verificationResend` (`src/blocks/verification/`), passed to the step as `resend`
+- The application's logo above a card header, linked to its home URL → `applicationLogo` in the model and `ApplicationLogo` once, first in `Card.Root`, before `Flow.Root` when the card has steps (`src/blocks/application-logo/`)
+- A provider's logo on a `ProviderButton` or a row's media (social, wallet, enterprise) → `ProviderIcon` (`src/blocks/provider-icon/`), with `monochromeIcon` set from `isMonochromeProvider` in the model
 - An avatar or logo row: picker, drop target, crop dialog, Upload button or manage menu → `AvatarUpload` (`src/blocks/avatar-upload/`), laid out by the caller
 - Any other file picker or drop zone, such as a metadata or key file → `FileUpload` (`src/primitives/file-upload/`), see its `README.md`
-- Cropping an image to a square: pan, zoom, rotate, then draw the result → `ImageCropper` and `cropImage` (`src/primitives/image-cropper/`), see its `README.md`
-- An inline notice inside content: info, warning, error or success → `Banner` (`src/components/banner/`); a form-level error on a card uses `Card.Banner`
+- Cropping an image to a square: pan, zoom, rotate, then draw the result → `ImageCropper`, with `ImageCropper.cropImage` (`src/primitives/image-cropper/`), see its `README.md`
+- An inline notice inside content: info, warning, error or success → `Banner` (`src/components/banner/`); a form-level error on a card, or a warning about the whole step, uses `Card.Banner` (see [Views](docs/views.md))
 - Siblings that slide when an item is added or removed → `useLayoutAnimation` (`src/primitives/hooks/`)
 - An input that reformats as the user types without moving the caret → `useFormattedInput` (`src/primitives/hooks/`)
 - Arrow-key navigation with one tab stop across a group of items → `useComposite`, with `useCompositeItems` and `useCompositeItem` (`src/primitives/hooks/`)
 - A panel that animates open and closed to its measured size → `usePanelSize` (`src/primitives/hooks/`)
 - One screen replacing another on the same card or dialog → `Flow` (`src/components/flow/`), see [Views](docs/views.md)
+- A route the owner's state does not allow, replaced with the allowed one and no history entry → `useRouteGuard` (`src/routing/`)
 - An interaction with an async lifecycle or two values that move together → A machine in the controller file, via `setup()` (`src/machine/`)
+- An icon or spinner beside text that can wrap → `iconAlign.text` (`src/styles/icon-align.styles.ts`), see [StyleX → Icons beside text](docs/stylex.md#icons-beside-text)
 - Styles several components share → `src/styles/*.styles.ts`
 - Anything else small: a permission, verification codes, backup codes, avatar files, a list patch → List `src/utils/`, `src/hooks/` and `src/primitives/hooks/` first; most of these already have a helper
 

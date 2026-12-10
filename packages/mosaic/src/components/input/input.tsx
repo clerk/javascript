@@ -1,3 +1,5 @@
+'use client';
+
 import * as stylex from '@stylexjs/stylex';
 import React from 'react';
 
@@ -19,8 +21,12 @@ export interface InputProps extends Omit<MosaicComponentProps<'input'>, 'size'> 
   variant?: InputVariant;
 }
 
-export const Input = React.forwardRef<HTMLInputElement, InputProps>(function MosaicInput(
-  {
+type InputDefaults = Pick<InputProps, 'size' | 'variant'>;
+
+export const InputContext = React.createContext<InputDefaults | null>(null);
+
+export const Input = React.forwardRef<HTMLInputElement, InputProps>(function MosaicInput(props, forwardedRef) {
+  const {
     size: sizeProp,
     variant: variantProp,
     disabled: disabledProp,
@@ -32,11 +38,10 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(function Mos
     'aria-labelledby': ariaLabelledBy,
     'aria-describedby': ariaDescribedBy,
     ...rest
-  },
-  forwardedRef,
-) {
+  } = props;
+  const defaults = React.useContext(InputContext);
   const inputGroup = useOptionalInputGroupContext();
-  const variant = variantProp ?? (inputGroup ? 'ghost' : 'default');
+  const variant = variantProp ?? defaults?.variant ?? (inputGroup ? 'ghost' : 'default');
   const fieldProps = useOptionalFieldControlProps({
     id,
     disabled: disabledProp,
@@ -45,7 +50,7 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(function Mos
     ariaLabelledBy,
     ariaDescribedBy,
   });
-  const size = inputGroup?.size ?? sizeProp ?? 'md';
+  const size = sizeProp ?? inputGroup?.size ?? defaults?.size ?? 'md';
   const disabled = inputGroup?.disabled || fieldProps?.disabled || disabledProp || false;
   const keepsFocus = disabled && (fieldProps?.focusableWhenDisabled ?? false);
   const required = fieldProps?.required ?? requiredProp;

@@ -8,7 +8,7 @@ import { Card } from '../../../components/card';
 import type { DialogFocusTarget, DialogHandle } from '../../../components/dialog';
 import { Dialog } from '../../../components/dialog';
 import { Field } from '../../../components/field';
-import { Flow, useFlowAutoFocus } from '../../../components/flow';
+import { Flow } from '../../../components/flow';
 import { Icon } from '../../../components/icon';
 import { Input } from '../../../components/input';
 import { Item } from '../../../components/item';
@@ -16,6 +16,7 @@ import { Otp } from '../../../components/otp';
 import { Text } from '../../../components/text';
 import { ArrowUpRight } from '../../../icons/glyphs/arrow-up-right';
 import { fill, rich, useMessages } from '../../../localization';
+import { useFlowAutoFocus } from '../../../primitives/flow/flow-step-context';
 import { Form } from '../../../primitives/form';
 import { tabularNumbersStyle } from '../../../styles/typography.styles';
 import type { ReverificationController } from '../../reverification';
@@ -60,10 +61,7 @@ export function UserProfileAddEmailDialog(props: UserProfileAddEmailDialogProps)
         initialFocus={props.step === 'email' ? emailRef : props.step === 'verify' ? codeRef : undefined}
         finalFocus={props.finalFocus}
       >
-        <Card.Root
-          elevation='overlay'
-          renderBranding={false}
-        >
+        <Card.Root renderBranding={false}>
           <Flow.Root
             value={props.step}
             state={props}
@@ -181,7 +179,7 @@ function EnterEmailStep(props: EnterEmailStepProps) {
           </Field.Message>
         </Field.Root>
       </Card.Content>
-      <Card.Footer>
+      <Card.Actions>
         <SubmitButton
           form={emailFormId}
           disabled={!props.canSubmit}
@@ -190,7 +188,7 @@ function EnterEmailStep(props: EnterEmailStepProps) {
         >
           {m.email.submit}
         </SubmitButton>
-      </Card.Footer>
+      </Card.Actions>
     </>
   );
 }
@@ -262,7 +260,7 @@ function VerifyEmailStep(props: VerifyEmailStepProps) {
           </Field.Description>
         </Field.Root>
       </Card.Content>
-      <Card.Footer>
+      <Card.Actions>
         <Dialog.Close
           render={
             <Button
@@ -281,7 +279,7 @@ function VerifyEmailStep(props: VerifyEmailStepProps) {
         >
           {m.verify.submit}
         </SubmitButton>
-      </Card.Footer>
+      </Card.Actions>
     </>
   );
 }
@@ -317,7 +315,7 @@ function VerifyLinkStep(props: VerifyLinkStepProps) {
           resendSeconds={props.resendSeconds}
         />
       </Card.Content>
-      <Card.Footer>
+      <Card.Actions>
         <Dialog.Close
           render={
             <Button
@@ -328,7 +326,7 @@ function VerifyLinkStep(props: VerifyLinkStepProps) {
         >
           {m.link.cancel}
         </Dialog.Close>
-      </Card.Footer>
+      </Card.Actions>
     </>
   );
 }
@@ -381,16 +379,12 @@ function VerifySsoStep(props: VerifySsoStepProps) {
               onClick={props.onConnect}
             >
               {m.sso.connect}
-              <Icon
-                glyph={ArrowUpRight}
-                placement='inline-end'
-                size='md'
-              />
+              <Icon glyph={ArrowUpRight} />
             </Button>
           </Item.Actions>
         </Item.Root>
       </Card.Content>
-      <Card.Footer>
+      <Card.Actions>
         <Dialog.Close
           render={
             <Button
@@ -401,7 +395,7 @@ function VerifySsoStep(props: VerifySsoStepProps) {
         >
           {m.sso.cancel}
         </Dialog.Close>
-      </Card.Footer>
+      </Card.Actions>
     </>
   );
 }

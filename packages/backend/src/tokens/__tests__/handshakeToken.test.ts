@@ -1,7 +1,7 @@
 import { http, HttpResponse } from 'msw';
 import { beforeEach, describe, expect, it } from 'vitest';
 
-import { mockJwks, mockRsaJwkKid, signingJwks } from '../../fixtures';
+import { mockJwks, mockRsaJwkKid, pemEncodedPublicKey, signingJwks, someOtherPublicKey } from '../../fixtures';
 import { signJwt } from '../../jwt/signJwt';
 import { server, validateHeaders } from '../../mock-server';
 import { verifyHandshakeToken } from '../handshake';
@@ -49,6 +49,14 @@ describe('tokens.verifyHandshakeToken(token, options)', () => {
     const token = await createHandshakeJwt(JWT_CATEGORY_JWT_TEMPLATE, ['ATTACKER_INJECTED=pwned; Path=/']);
 
     await expect(verify(token)).rejects.toThrowError('Invalid handshake token category.');
+  });
+
+  it('verifies a handshake token with the second key of a comma-separated jwtKey', async () => {
+    const token = await createHandshakeJwt(JWT_CATEGORY_SESSION_TOKEN);
+
+    await expect(
+      verifyHandshakeToken(token, { jwtKey: `${someOtherPublicKey},${pemEncodedPublicKey}` }),
+    ).resolves.toMatchObject({ handshake: directives });
   });
 
   it.each([

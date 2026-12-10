@@ -1,6 +1,6 @@
 import { ClerkRuntimeError } from '@clerk/shared/error';
 import { useClerk, useOrganizationList, useUser } from '@clerk/shared/react';
-import type { CreateOrganizationProps, OrganizationResource } from '@clerk/shared/types';
+import type { CreateOrganizationProps, OrganizationResource, SetActiveNavigate } from '@clerk/shared/types';
 
 import { useMosaicEnvironment } from '../../hooks/use-mosaic-environment';
 import { useMosaicRouter } from '../../hooks/use-mosaic-router';
@@ -30,13 +30,15 @@ export type CreateOrganizationModel =
       onComplete: (organizationId: string) => Promise<void>;
     };
 
-export function useCreateOrganizationModel(options: CreateOrganizationModelOptions = {}): CreateOrganizationModel {
+export function useCreateOrganizationModel(
+  options: CreateOrganizationModelOptions & { enabled?: boolean; navigate?: SetActiveNavigate } = {},
+): CreateOrganizationModel {
   const { isLoaded: isUserLoaded, user } = useUser();
   const {
     isLoaded: isListLoaded,
     createOrganization,
     userMemberships,
-  } = useOrganizationList({ userMemberships: { infinite: true } });
+  } = useOrganizationList(options.enabled === false ? undefined : { userMemberships: { infinite: true } });
   const clerk = useClerk();
   const environment = useMosaicEnvironment();
   const router = useMosaicRouter();
@@ -83,7 +85,7 @@ export function useCreateOrganizationModel(options: CreateOrganizationModelOptio
         if (logo) {
           await organization.setLogo({ file: logo });
         }
-        await clerk.setActive({ organization });
+        await clerk.setActive({ organization, ...(options.navigate ? { navigate: options.navigate } : {}) });
       }, ['name', 'slug']);
       void userMemberships.revalidate?.();
       if (!organization) {

@@ -1,5 +1,89 @@
 # @clerk/expo-native-components
 
+## 1.1.2
+
+### Patch Changes
+
+- Stop removing the Clerk Android SDK's Kotlin standard library dependency. Gradle can now resolve the Kotlin standard library version the Clerk Android SDK requires, instead of the older version bundled with Expo and React Native. This prevents a `NoClassDefFoundError` crash at startup once the package moves to a Clerk Android SDK built with a newer Kotlin version. If your app forces an older `kotlin-stdlib` version, remove that override so the Clerk Android SDK gets the version it requires. ([#11222](https://github.com/clerk/javascript/pull/11222)) by [@seanperez29](https://github.com/seanperez29)
+
+## 1.1.1
+
+### Patch Changes
+
+- Fix iOS builds that use Expo's Swift Package Manager support (`experiments.swiftPackageManager`), which failed with `Unable to resolve module dependency: 'ClerkKit'`. ([#11139](https://github.com/clerk/javascript/pull/11139)) by [@wobsoriano](https://github.com/wobsoriano)
+
+## 1.1.0
+
+### Minor Changes
+
+- Add an `enableRestoreCredentials` prop to `AuthView` that turns on [Restore Credentials](https://developer.android.com/identity/sign-in/restore-credentials) on Android, so users stay signed in when they move to a new device. It is off by default and ignored on iOS. When it is on, on the first launch after the app is installed or restored onto a device, a signed-out `AuthView` in `signIn` or `signInOrUp` mode silently signs the user in with the restore credential transferred from their old device. Later launches don't try again. After a sign-in or sign-up, it creates a restore credential for the signed-in user in the background, replacing the one this device created for that user before; a device holds one restore credential, for the user who most recently signed in. Passkeys must be enabled as a first factor for your Clerk instance. On Android, whether or not the prop is set, the device's restore credential is deleted on a best-effort basis when a signed-in user signs out (including from JavaScript), is revoked, or times out from inactivity. A session that reaches its maximum lifetime keeps the credential. ([#10233](https://github.com/clerk/javascript/pull/10233)) by [@swolfand](https://github.com/swolfand)
+
+  ```tsx
+  <AuthView enableRestoreCredentials />
+  ```
+
+## 1.0.0
+
+### Major Changes
+
+- `@clerk/expo-native-components` is now stable at 1.0.0. Upgrade it together with `@clerk/expo`, then rebuild your app. ([#11052](https://github.com/clerk/javascript/pull/11052)) by [@wobsoriano](https://github.com/wobsoriano)
+
+### Patch Changes
+
+- The config plugins now load `expo/config-plugins` from your app's `expo` package instead of `@expo/config-plugins`, which they didn't declare. Prebuild no longer fails with `Cannot find module '@expo/config-plugins'` when your package manager doesn't hoist dependencies, such as pnpm with `hoist=false`. ([#11052](https://github.com/clerk/javascript/pull/11052)) by [@wobsoriano](https://github.com/wobsoriano)
+
+## 0.5.0
+
+### Minor Changes
+
+- `AuthView` accepts `preferredEmailStrategy`. On an instance that offers both the email link and the email code, a sign-in that starts on an email strategy defaults to the email link. Pass `preferredEmailStrategy="email_code"` to start on the code instead: ([#11061](https://github.com/clerk/javascript/pull/11061)) by [@swolfand](https://github.com/swolfand)
+
+  ```tsx
+  <AuthView preferredEmailStrategy='email_code' />
+  ```
+
+  It applies only when the sign-in would start on one of the two email strategies and the other is available for the same email address, so a passkey or password still comes first where it does today.
+
+### Patch Changes
+
+- Bump the bundled `clerk-android` SDK (`clerk-android-api` and `clerk-android-ui`) from `1.5.0` to `1.5.1`. See the Clerk Android release: https://github.com/clerk/clerk-android/releases/tag/v1.5.1. ([#11060](https://github.com/clerk/javascript/pull/11060)) by [@clerk-cookie](https://github.com/clerk-cookie)
+
+- Bump the bundled `clerk-ios` SDK from `1.7.5` to `1.8.0`. See the Clerk iOS release: https://github.com/clerk/clerk-ios/releases/tag/1.8.0. ([#11055](https://github.com/clerk/javascript/pull/11055)) by [@clerk-cookie](https://github.com/clerk-cookie)
+
+## 0.4.10
+
+### Patch Changes
+
+- Log an error that tells you to update `@clerk/expo` and `@clerk/expo-native-components` together and rebuild when the app's native build doesn't match `@clerk/expo`. Native components used to render blank with no explanation in that case, including in release builds that get `@clerk/expo` through an over-the-air update. ([#11011](https://github.com/clerk/javascript/pull/11011)) by [@wobsoriano](https://github.com/wobsoriano)
+
+## 0.4.9
+
+### Patch Changes
+
+- Bump the bundled `clerk-ios` SDK from `1.7.4` to `1.7.5`. See the Clerk iOS release: https://github.com/clerk/clerk-ios/releases/tag/1.7.5. ([#11009](https://github.com/clerk/javascript/pull/11009)) by [@clerk-cookie](https://github.com/clerk-cookie)
+
+- Fix switching organizations in JS or in a native component not reaching the other side. Both now show the same active organization after a switch. ([#10988](https://github.com/clerk/javascript/pull/10988)) by [@wobsoriano](https://github.com/wobsoriano)
+
+- Fix a custom page in the iOS `UserProfileView` closing right after it opens when the profile was shown before the native SDK finished picking up the signed-in session. ([#11003](https://github.com/clerk/javascript/pull/11003)) by [@wobsoriano](https://github.com/wobsoriano)
+
+## 0.4.8
+
+### Patch Changes
+
+- Bump the bundled `clerk-ios` SDK from `1.7.2` to `1.7.4`. See the Clerk iOS release: https://github.com/clerk/clerk-ios/releases/tag/1.7.4. ([#10974](https://github.com/clerk/javascript/pull/10974)) by [@clerk-cookie](https://github.com/clerk-cookie)
+
+## 0.4.7
+
+### Patch Changes
+
+- Bump the bundled `clerk-android` SDK (`clerk-android-api` and `clerk-android-ui`) from `1.4.1` to `1.5.0`. See the Clerk Android release: https://github.com/clerk/clerk-android/releases/tag/v1.5.0. ([#10938](https://github.com/clerk/javascript/pull/10938)) by [@clerk-cookie](https://github.com/clerk-cookie)
+
+## 0.4.6
+
+### Patch Changes
+
+- Fix a custom page in the Android `UserProfileView` closing right after it opens when the profile was shown before the native SDK finished picking up the signed-in session. ([#10899](https://github.com/clerk/javascript/pull/10899)) by [@wobsoriano](https://github.com/wobsoriano)
+
 ## 0.4.5
 
 ### Patch Changes

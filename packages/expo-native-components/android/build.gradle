@@ -21,8 +21,8 @@ def clerkExpoVersion = rootProject.findProperty("clerkExpo.hostSdkVersion")?.toS
 // See: https://docs.gradle.org/current/userguide/version_catalogs.html for app-level version catalogs
 ext {
   kotlinxCoroutinesVersion = "1.7.3"
-  clerkAndroidApiVersion = "1.4.1"
-  clerkAndroidUiVersion = "1.4.1"
+  clerkAndroidApiVersion = "1.5.1"
+  clerkAndroidUiVersion = "1.5.1"
   okhttpVersion = "5.4.0"
   okhttpUrlConnectionVersion = "5.0.0-alpha.16"
   composeVersion = "1.7.0"
@@ -112,12 +112,8 @@ dependencies {
   implementation "org.jetbrains.kotlinx:kotlinx-coroutines-android:$kotlinxCoroutinesVersion"
 
   // Clerk Android SDK with prebuilt UI
-  // Exclude kotlin-stdlib to prevent 2.3.0 from polluting the project
   // Exclude transitive OkHttp modules so the compatible versions below control resolution.
   implementation("com.clerk:clerk-android-ui:$clerkAndroidUiVersion") {
-    exclude group: 'org.jetbrains.kotlin', module: 'kotlin-stdlib'
-    exclude group: 'org.jetbrains.kotlin', module: 'kotlin-stdlib-jdk7'
-    exclude group: 'org.jetbrains.kotlin', module: 'kotlin-stdlib-jdk8'
     exclude group: 'com.squareup.okhttp3', module: 'okhttp'
     exclude group: 'com.squareup.okhttp3', module: 'okhttp-urlconnection'
   }
@@ -125,9 +121,6 @@ dependencies {
   // clerk-android-api. Pinning the api explicitly here keeps consumers
   // compiling against the same version we ship the UI from.
   implementation("com.clerk:clerk-android-api:$clerkAndroidApiVersion") {
-    exclude group: 'org.jetbrains.kotlin', module: 'kotlin-stdlib'
-    exclude group: 'org.jetbrains.kotlin', module: 'kotlin-stdlib-jdk7'
-    exclude group: 'org.jetbrains.kotlin', module: 'kotlin-stdlib-jdk8'
     exclude group: 'com.squareup.okhttp3', module: 'okhttp'
     exclude group: 'com.squareup.okhttp3', module: 'okhttp-urlconnection'
   }

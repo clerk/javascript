@@ -5,6 +5,7 @@ import React from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { Button } from '../button';
+import { ButtonContext } from '../button.context';
 
 const atoms = stylex.create({
   spaced: { marginTop: '8px' },
@@ -25,6 +26,11 @@ describe('Mosaic Button', () => {
     expect(button).toHaveAttribute('data-size', 'md');
     expect(button).toHaveAttribute('data-shape', 'default');
     expect(button).toHaveAttribute('type', 'button');
+  });
+
+  it('gives the text label a class consumers can target', () => {
+    render(<Button>Save</Button>);
+    expect(screen.getByText('Save')).toHaveClass('cl-button-label');
   });
 
   it('omits the boolean modifiers when they are off', () => {
@@ -191,6 +197,17 @@ describe('Mosaic Button', () => {
     );
     await userEvent.click(screen.getByRole('button'));
     expect(onClick).not.toHaveBeenCalled();
+  });
+
+  it('lets its own disabled win over ButtonContext', () => {
+    render(
+      <ButtonContext.Provider value={{ disabled: true }}>
+        <Button>Inherited</Button>
+        <Button disabled={false}>Own</Button>
+      </ButtonContext.Provider>,
+    );
+    expect(screen.getByRole('button', { name: 'Inherited' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Own' })).toBeEnabled();
   });
 
   it('reflects disabled as both the native attribute and data-disabled', () => {

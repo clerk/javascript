@@ -1,5 +1,4 @@
 import { useMergeRefs } from '@floating-ui/react';
-import * as stylex from '@stylexjs/stylex';
 import type { Ref } from 'react';
 import { useState } from 'react';
 
@@ -7,12 +6,11 @@ import { Button, SubmitButton } from '../../../components/button';
 import { Card } from '../../../components/card';
 import { Checkbox } from '../../../components/checkbox';
 import { Field } from '../../../components/field';
-import { useFlowAutoFocus } from '../../../components/flow';
 import type { FieldFeedback, UseFormResult } from '../../../components/form';
 import { PasswordInput } from '../../../components/password-input';
 import { useMessages } from '../../../localization';
+import { useFlowAutoFocus } from '../../../primitives/flow/flow-step-context';
 import { Form } from '../../../primitives/form';
-import { styles } from '../sign-in.styles';
 import type { SignInSubmitEvent, SignInValues } from '../sign-in.types';
 
 interface NewPasswordStepProps {
@@ -62,45 +60,34 @@ export function NewPasswordStep({
           autoComplete='username'
           value={form.values.identifier}
         />
-        <div {...stylex.props(styles.fieldStack)}>
-          <PasswordField
-            form={form}
-            name='newPassword'
-            label={m.newPassword.passwordLabel}
-            disabled={isPending}
-            inputRef={focusRef}
-            advisoryFeedback={passwordFeedback}
-          />
-          <PasswordField
-            form={form}
-            name='confirmPassword'
-            label={m.newPassword.confirmPasswordLabel}
-            disabled={isPending}
-          />
-          {required ? null : (
-            <Field.Root
-              orientation='horizontal'
-              disabled={isPending}
-            >
-              <Checkbox
-                checked={form.values.signOutOfOtherSessions}
-                onChange={event => form.setValue('signOutOfOtherSessions', event.target.checked)}
-              />
-              <Field.Label>{m.newPassword.signOutOfOtherSessions}</Field.Label>
-            </Field.Root>
-          )}
-        </div>
-      </Card.Content>
-      <Card.Footer>
-        <Button
-          type='button'
-          variant='outline'
-          color='neutral'
+        <PasswordField
+          form={form}
+          name='newPassword'
+          label={m.newPassword.passwordLabel}
           disabled={isPending}
-          onClick={onBack}
-        >
-          {m.forgotPassword.back}
-        </Button>
+          inputRef={focusRef}
+          advisoryFeedback={passwordFeedback}
+        />
+        <PasswordField
+          form={form}
+          name='confirmPassword'
+          label={m.newPassword.confirmPasswordLabel}
+          disabled={isPending}
+        />
+        {required ? null : (
+          <Field.Root
+            orientation='horizontal'
+            disabled={isPending}
+          >
+            <Checkbox
+              checked={form.values.signOutOfOtherSessions}
+              onChange={event => form.setValue('signOutOfOtherSessions', event.target.checked)}
+            />
+            <Field.Label>{m.newPassword.signOutOfOtherSessions}</Field.Label>
+          </Field.Root>
+        )}
+      </Card.Content>
+      <Card.Actions>
         <SubmitButton
           form={form.id}
           isPending={isPending}
@@ -110,7 +97,16 @@ export function NewPasswordStep({
         >
           {m.newPassword.submit}
         </SubmitButton>
-      </Card.Footer>
+        <Button
+          type='button'
+          variant='outline'
+          color='neutral'
+          disabled={isPending}
+          onClick={onBack}
+        >
+          {m.back}
+        </Button>
+      </Card.Actions>
     </>
   );
 }

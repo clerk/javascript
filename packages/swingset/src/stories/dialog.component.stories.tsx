@@ -111,17 +111,14 @@ export function Alert() {
     >
       <Dialog.Trigger render={deleteTrigger} />
       <Dialog.Popup>
-        <Card.Root
-          elevation='overlay'
-          renderBranding={false}
-        >
+        <Card.Root renderBranding={false}>
           <Card.Header>
             <Card.Title>Delete Acme Inc?</Card.Title>
             <Card.Description>
               The organization and everything in it will be permanently removed. This cannot be undone.
             </Card.Description>
           </Card.Header>
-          <Card.Footer>
+          <Card.Actions>
             <Dialog.Close render={<Button variant='outline' />}>Cancel</Dialog.Close>
             {/* Not a `Dialog.Close`: the action is where the work happens, so the caller closes
                 once it resolves rather than the button closing on press. */}
@@ -131,7 +128,7 @@ export function Alert() {
             >
               Delete organization
             </Button>
-          </Card.Footer>
+          </Card.Actions>
         </Card.Root>
       </Dialog.Popup>
     </Dialog.Root>
@@ -161,10 +158,7 @@ export function Sheet() {
     >
       <Dialog.Trigger render={addEmailTrigger} />
       <Dialog.Popup initialFocus={inputRef}>
-        <Card.Root
-          elevation='overlay'
-          renderBranding={false}
-        >
+        <Card.Root renderBranding={false}>
           <Card.Header>
             <Card.Title>Add email address</Card.Title>
             <Card.Description>You will need to verify this address before it can be used.</Card.Description>
@@ -192,7 +186,7 @@ export function Sheet() {
               onChange={event => setValue(event.target.value)}
             />
           </Card.Content>
-          <Card.Footer>
+          <Card.Actions>
             <Dialog.Close render={<Button variant='outline' />}>Cancel</Dialog.Close>
             <Button
               type='submit'
@@ -200,7 +194,7 @@ export function Sheet() {
             >
               Add
             </Button>
-          </Card.Footer>
+          </Card.Actions>
         </Card.Root>
       </Dialog.Popup>
     </Dialog.Root>
@@ -238,10 +232,7 @@ export function Stacked() {
     >
       <Dialog.Trigger render={editProfileTrigger} />
       <Dialog.Popup initialFocus={nameRef}>
-        <Card.Root
-          elevation='overlay'
-          renderBranding={false}
-        >
+        <Card.Root renderBranding={false}>
           <Card.Header>
             <Card.Title>Update profile</Card.Title>
             <Card.Description>Change the name people see on your account.</Card.Description>
@@ -266,22 +257,19 @@ export function Stacked() {
               onChange={event => setName(event.target.value)}
             />
           </Card.Content>
-          <Card.Footer>
+          <Card.Actions>
             {/* The confirmation lives INSIDE the dialog it guards, so the two share one floating
                 tree — which is what escape ordering, the stacking styles and the refcounted
                 scroll lock all read. */}
             <Dialog.Root role='alertdialog'>
               <Dialog.Trigger render={<Button variant='outline' />}>Cancel</Dialog.Trigger>
               <Dialog.Popup finalFocus={nameRef}>
-                <Card.Root
-                  elevation='overlay'
-                  renderBranding={false}
-                >
+                <Card.Root renderBranding={false}>
                   <Card.Header>
                     <Card.Title>Discard changes?</Card.Title>
                     <Card.Description>Your edits will be lost.</Card.Description>
                   </Card.Header>
-                  <Card.Footer>
+                  <Card.Actions>
                     <Dialog.Close render={<Button variant='outline' />}>Keep editing</Dialog.Close>
                     <Button
                       color='negative'
@@ -289,7 +277,7 @@ export function Stacked() {
                     >
                       Discard
                     </Button>
-                  </Card.Footer>
+                  </Card.Actions>
                 </Card.Root>
               </Dialog.Popup>
             </Dialog.Root>
@@ -300,7 +288,7 @@ export function Stacked() {
             >
               Save
             </Button>
-          </Card.Footer>
+          </Card.Actions>
         </Card.Root>
       </Dialog.Popup>
     </Dialog.Root>
@@ -369,7 +357,7 @@ export function Standalone() {
  * A handle at module scope: the trigger and the root only share it, not a JSX ancestor.
  * The same handle also has imperative `open()` / `close()` for opens with no trigger at all.
  */
-const notificationsDialog = Dialog.createHandle();
+const notificationsDialog = Dialog.createDialogHandle();
 
 export function DetachedTrigger() {
   return (
@@ -380,10 +368,7 @@ export function DetachedTrigger() {
       />
       <Dialog.Root handle={notificationsDialog}>
         <Dialog.Popup>
-          <Card.Root
-            elevation='overlay'
-            renderBranding={false}
-          >
+          <Card.Root renderBranding={false}>
             <Card.Header>
               <Card.Title>Notifications</Card.Title>
               <Card.Description>You are all caught up. Good job!</Card.Description>
@@ -395,7 +380,7 @@ export function DetachedTrigger() {
   );
 }
 
-const memberDialog = Dialog.createHandle<{ name: string; role: string }>();
+const memberDialog = Dialog.createDialogHandle<{ name: string; role: string }>();
 
 const MEMBERS = [
   { name: 'Ada Lovelace', role: 'Admin' },
@@ -428,10 +413,7 @@ export function MultipleTriggers() {
       <Dialog.Root handle={memberDialog}>
         {({ payload }) => (
           <Dialog.Popup>
-            <Card.Root
-              elevation='overlay'
-              renderBranding={false}
-            >
+            <Card.Root renderBranding={false}>
               <Card.Header>
                 <Card.Title>{payload?.name}</Card.Title>
                 <Card.Description>{payload ? `${payload.role} of this organization.` : null}</Card.Description>
@@ -450,7 +432,7 @@ export function CardSurface() {
     <Dialog.Root>
       <Dialog.Trigger render={props => <Button {...props}>Sign in</Button>} />
       <Dialog.Popup variant='card'>
-        <Card.Root elevation='overlay'>
+        <Card.Root>
           <Card.Header>
             <Card.Title>Sign in</Card.Title>
             <Card.Description>Continue to your account.</Card.Description>
@@ -461,7 +443,7 @@ export function CardSurface() {
               placeholder='you@example.com'
             />
           </Card.Content>
-          <Card.Footer>
+          <Card.Actions>
             <Dialog.Close
               render={props => (
                 <Button
@@ -473,7 +455,7 @@ export function CardSurface() {
               )}
             />
             <Button>Continue</Button>
-          </Card.Footer>
+          </Card.Actions>
         </Card.Root>
       </Dialog.Popup>
     </Dialog.Root>
@@ -494,7 +476,7 @@ export function OutsideScroll() {
     <Dialog.Root>
       <Dialog.Trigger render={props => <Button {...props}>Review terms</Button>} />
       <Dialog.Popup variant='card'>
-        <Card.Root elevation='overlay'>
+        <Card.Root>
           <Card.Header>
             <Card.Title>Terms of service</Card.Title>
             <Card.Description>
@@ -511,7 +493,7 @@ export function OutsideScroll() {
               ))}
             </div>
           </Card.Content>
-          <Card.Footer>
+          <Card.Actions>
             <Dialog.Close
               render={props => (
                 <Button
@@ -523,7 +505,7 @@ export function OutsideScroll() {
               )}
             />
             <Button>Accept</Button>
-          </Card.Footer>
+          </Card.Actions>
         </Card.Root>
       </Dialog.Popup>
     </Dialog.Root>
@@ -537,10 +519,7 @@ export function CustomFocus() {
     <Dialog.Root>
       <Dialog.Trigger render={props => <Button {...props}>Give feedback</Button>} />
       <Dialog.Popup initialFocus={feedbackRef}>
-        <Card.Root
-          elevation='overlay'
-          renderBranding={false}
-        >
+        <Card.Root renderBranding={false}>
           <Card.Header>
             <Card.Title>Feedback</Card.Title>
             <Card.Description>

@@ -37,10 +37,7 @@ export function UserProfileRenamePasskeyDialog({
       onOpenChange={onOpenChange}
     >
       <Dialog.Popup initialFocus={inputRef}>
-        <Card.Root
-          elevation='overlay'
-          renderBranding={false}
-        >
+        <Card.Root renderBranding={false}>
           <Card.Header>
             <Card.Title>{m.renameTitle}</Card.Title>
             <Card.Description>{m.renameDescription}</Card.Description>
@@ -77,7 +74,7 @@ export function UserProfileRenamePasskeyDialog({
               />
             </Field.Root>
           </Card.Content>
-          <Card.Footer>
+          <Card.Actions>
             <Dialog.Close
               render={
                 <Button
@@ -97,7 +94,7 @@ export function UserProfileRenamePasskeyDialog({
             >
               {m.save}
             </SubmitButton>
-          </Card.Footer>
+          </Card.Actions>
         </Card.Root>
       </Dialog.Popup>
     </Dialog.Root>
