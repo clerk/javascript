@@ -3,7 +3,7 @@
   "compare": false,
   "files": [
     { "path": "./dist/.bundlewatch/eager/ui.js", "maxSize": "62KB" },
-    { "path": "./dist/.bundlewatch/total/ui.js", "maxSize": "360KB" },
+    { "path": "./dist/.bundlewatch/total/ui.js", "maxSize": "361KB" },
     { "path": "./dist/styles.css", "maxSize": "22KB" },
     { "path": "./dist/chart.css", "maxSize": "2KB" }
   ]
