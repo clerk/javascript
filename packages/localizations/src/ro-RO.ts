@@ -2110,6 +2110,7 @@ export const roRO: LocalizationResource = {
         infoText__ableToScan: undefined,
         infoText__unableToScan: undefined,
         inputLabel__unableToScan1: undefined,
+        qrCodeLabel: undefined,
       },
       success: {
         finishButton: undefined,
@@ -2469,6 +2470,7 @@ export const roRO: LocalizationResource = {
         inputLabel__unableToScan1:
           'Asigură-te că parolele „Time-based” sau „One-time” sunt activate, apoi finalizează conectarea contului.',
         inputLabel__unableToScan2: 'Alternativ, dacă aplicația ta suportă URI TOTP, poți copia URI-ul complet.',
+        qrCodeLabel: undefined,
       },
       removeResource: {
         messageLine1: 'Codurile de verificare din această aplicație nu vor mai fi necesare la autentificare.',
