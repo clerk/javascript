@@ -49,9 +49,9 @@ export default function SignInLivePage() {
       <div className='mx-auto flex w-full max-w-3xl flex-col gap-6 p-3 sm:p-8'>
         <div className='flex flex-col gap-4'>
           <LivePageHeader title='Sign in'>
-            The connected sign-in flow, with an identifier and a password. Pick where it keeps the open step: in memory
-            or in the pathname. Signing in uses a real user of the application, so sign out first, or pick form to see
-            what a signed-in visitor gets.
+            The connected sign-in flow, with an identifier and then a password or a code sent by email or SMS. Pick
+            where it keeps the open step: in memory or in the pathname. Signing in uses a real user of the application,
+            so sign out first, or pick form to see what a signed-in visitor gets.
           </LivePageHeader>
           <div className='flex flex-col gap-2'>
             <nav
