@@ -1011,7 +1011,7 @@ describe('Switcher', () => {
       expect(document.querySelector('[class*="cl-user-button"]')).toBeNull();
     });
 
-    it('heads the surface with the active organization, badged with the account, managing both', async () => {
+    it('heads the surface with the active organization, the account beside its name, managing both', async () => {
       const { clerk } = await renderSwitcher();
       const openOrganizationProfile = vi.spyOn(clerk, 'openOrganizationProfile').mockImplementation(() => {});
 
@@ -1019,10 +1019,15 @@ describe('Switcher', () => {
       const user = await open();
 
       const header = requiredPopup().querySelector('.cl-switcher-header');
-      expect(header?.querySelector('.cl-switcher-header-title')).toHaveTextContent('Acme');
+      expect(header?.querySelector('.cl-switcher-header-title')).toHaveTextContent(/^Acme$/);
+      expect(within(header ?? requiredPopup()).getByText('Alice Smith')).toBeInTheDocument();
       expect(header?.querySelector('.cl-switcher-header-description')).toHaveTextContent(/^alice.* · Member$/);
-      expect(header?.querySelector('.cl-switcher-avatar > [data-shape]')).toHaveAttribute('data-shape', 'square');
-      expect(header?.querySelector('.cl-switcher-avatar-badge > [data-shape]')).toHaveAttribute('data-shape', 'circle');
+      expect(header?.querySelector('[data-shape]')).toHaveAttribute('data-shape', 'square');
+      expect(header?.querySelector('.cl-switcher-header-title-badge [data-shape]')).toHaveAttribute(
+        'data-shape',
+        'circle',
+      );
+      expect(header?.querySelector('.cl-switcher-avatar-badge')).toBeNull();
       expect(within(header ?? requiredPopup()).queryAllByRole('button')).toEqual([]);
       expect(reading('Add organization', 'Settings', 'Invite members', 'Switch account', 'Sign out')).toEqual([
         'Add organization',
@@ -1446,12 +1451,16 @@ describe('Switcher', () => {
       expect(trigger()).toHaveAttribute('data-variant', 'condensed');
     });
 
-    it('leads the avatar alone with the organization, unbadged', async () => {
+    it('shows the organization alone, badged with the account, when the label is off', async () => {
       await renderSwitcher({ showTriggerLabel: false });
 
       expect(trigger()).toHaveAccessibleName('Open account menu for Alice Smith');
-      expect(trigger().querySelector('[data-shape]')).toHaveAttribute('data-shape', 'square');
-      expect(trigger().querySelector('.cl-switcher-avatar-badge')).toBeNull();
+      expect(trigger().querySelector('.cl-switcher-trigger-label')).toBeNull();
+      expect(trigger().querySelector('.cl-switcher-avatar > [data-shape]')).toHaveAttribute('data-shape', 'square');
+      expect(trigger().querySelector('.cl-switcher-avatar-badge > [data-shape]')).toHaveAttribute(
+        'data-shape',
+        'circle',
+      );
     });
 
     it('names no organization beneath the account in user mode', async () => {
@@ -1583,9 +1592,9 @@ describe('Switcher', () => {
 
       expect(trigger()).toHaveFocus();
       expect(trigger().matches(':focus-visible')).toBe(true);
-      const avatar = trigger().querySelector('.cl-avatar');
+      const ring = trigger().querySelector('.cl-switcher-avatar > :nth-child(2)');
       expect(getComputedStyle(trigger()).outlineStyle).toBe('none');
-      expect(avatar ? getComputedStyle(avatar).outlineStyle : undefined).toBe('solid');
+      expect(ring ? getComputedStyle(ring).outlineStyle : undefined).toBe('solid');
     });
 
     it('leads with the account alone where no organization is active', async () => {

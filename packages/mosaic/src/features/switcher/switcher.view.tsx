@@ -347,40 +347,30 @@ function Header() {
   const locale = useLocale();
   const data = useSwitcherContext();
   const lead = leadSelection(data, m);
-  const user = leadUser(lead);
-  const organization = leadBadge(lead);
+  const badge = leadBadge(lead) ?? leadUser(lead);
 
   return (
     <SwitcherHeader
       avatar={
-        user ? (
-          <BadgedAvatar
-            name={lead.name}
-            imageUrl={lead.imageUrl}
-            badge={user}
-            size='md'
-          />
-        ) : (
-          <RowAvatar
-            name={lead.name}
-            imageUrl={lead.imageUrl}
-            shape={lead.shape}
-            size='md'
-          />
-        )
+        <RowAvatar
+          name={lead.name}
+          imageUrl={lead.imageUrl}
+          shape={lead.shape}
+          size='md'
+        />
       }
       title={lead.name}
       titleBadge={
-        organization ? (
+        badge ? (
           <>
             <RowAvatar
-              name={organization.name}
-              imageUrl={organization.imageUrl}
-              shape='square'
+              name={badge.name}
+              imageUrl={badge.imageUrl}
+              shape={lead.shape === 'circle' ? 'square' : 'circle'}
               size='fit'
               xstyle={styles.titleBadge}
             />
-            <VisuallyHidden>{organization.name}</VisuallyHidden>
+            <VisuallyHidden>{badge.name}</VisuallyHidden>
           </>
         ) : undefined
       }
@@ -1088,27 +1078,16 @@ function TriggerAvatar({
   lead: LeadSelection;
   variant: SwitcherTriggerVariant | 'avatarOnly';
 }): ReactElement {
-  const user = leadUser(lead);
-  const organization = leadBadge(lead);
-  if (variant !== 'condensed' && organization) {
+  const badge = leadBadge(lead) ?? leadUser(lead);
+  if (variant !== 'condensed' && badge) {
     return (
       <BadgedAvatar
         name={lead.name}
         imageUrl={lead.imageUrl}
-        badge={organization}
+        badge={badge}
         size='sm'
-        shape='circle'
+        shape={lead.shape}
         focusRing={variant === 'avatarOnly'}
-      />
-    );
-  }
-  if (variant === 'full' && user) {
-    return (
-      <BadgedAvatar
-        name={lead.name}
-        imageUrl={lead.imageUrl}
-        badge={user}
-        size='sm'
       />
     );
   }
