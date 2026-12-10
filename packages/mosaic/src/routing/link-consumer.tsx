@@ -108,9 +108,10 @@ function pathOwnerOf(
   return owner;
 }
 
-function withFragment(url: HostUrl, base: string, prefixes: KeyPrefixes): HostUrl {
+function withFragment(url: HostUrl, modes: ReadonlyMap<string, RoutingMode>, prefixes: KeyPrefixes): HostUrl {
   const fragment = readFragment(url.hash);
-  if (fragment === undefined) {
+  const base = fragment === undefined ? undefined : pathOwnerOf(modes, url.pathname, prefixes);
+  if (fragment === undefined || base === undefined) {
     return url;
   }
   const moved = withSegment(url, { base, parts: fragment.parts, mode: 'path' }, prefixes);
@@ -182,15 +183,15 @@ function consume(
       urlLinks.push({ base: link.base, parts: link.parts, mode: link.mode });
     }
   }
-  const fragmentOwner =
-    hash !== undefined && readFragment(hash) !== undefined ? pathOwnerOf(modes, pathname, prefixes) : undefined;
-  if (!arrived && urlLinks.length === 0 && fragmentOwner === undefined) {
+  const fragmentWaits =
+    hash !== undefined && readFragment(hash) !== undefined && pathOwnerOf(modes, pathname, prefixes) !== undefined;
+  if (!arrived && urlLinks.length === 0 && !fragmentWaits) {
     return;
   }
   navigateTo(
     from => {
       const stripped = arrived ? { ...from, search: withoutLinks(from.search, linkPrefixes) } : from;
-      const merged = fragmentOwner === undefined ? stripped : withFragment(stripped, fragmentOwner, prefixes);
+      const merged = fragmentWaits ? withFragment(stripped, modes, prefixes) : stripped;
       const url = urlLinks.reduce((url, link) => withSegment(url, link, prefixes), merged);
       if (url.pathname !== from.pathname) {
         waiting.current.heading = url.pathname;
