@@ -15,7 +15,7 @@ superseded_by: null
 
 ## TL;DR
 
-The component that owns a segment calls `useRouterScope(routes, { routing, path, root })` once and renders the `scope` it returns around its children. `root` is the route that lives at the base: it is matched by the empty segment and `go` writes the empty segment for it, whatever pattern the table gives it, and that pattern is accepted too and canonicalised to the base. Any other segment nothing matches shows the root at once and is replaced with the base, so the dead segment leaves history. `route` is never undefined, unless the owner passes `ready: false` because its table depends on data that has not arrived; then it is undefined and nothing is written, so a segment the table cannot match yet survives. The scope carries the owner's router: its route, params, `go` and table. Children call `useRouter()` and get that route, params and `go`; `useRouter<typeof routes>()` types the names. They have no table and no writes of their own, and never redirect.
+The component that owns a segment calls `useRouterScope(routes, { routing, path, routingKey, root })` once and renders the `scope` it returns around its children. `root` is the route that lives at the base: it is matched by the empty segment and `go` writes the empty segment for it, whatever pattern the table gives it, and that pattern is accepted too and canonicalised to the base. Any other segment nothing matches shows the root at once and is replaced with the base, so the dead segment leaves history. `route` is never undefined, unless the owner passes `ready: false` because its table depends on data that has not arrived; then it is undefined and nothing is written, so a segment the table cannot match yet survives. The scope carries the owner's router: its route, params, `go` and table. Children call `useRouter()` and get that route, params and `go`; `useRouter<typeof routes>()` types the names. They have no table and no writes of their own, and never redirect.
 
 ## Context
 
@@ -36,7 +36,7 @@ Two hooks with an opaque scope between them. The owner names its `root`, redirec
 ## Consequences
 
 - `route` can be switched on without a guard. Passing `ready` at all makes it optional in the type, so an owner with an unsettled table has to decide what the loading window shows.
-- Owners of one base that fall back to their root cannot loop each other, but the second keeps snapping the first back to its root on every navigation; a configuration error shows as that, with no warning. Two such owners whose `notFound` send one segment to different routes redirect each other forever, also with no warning. Owners of one base in different modes, a virtual and a query owner of `/user`, each count themselves in; a link of [MEDR-0010](./0010-links.md) to that base goes to the first mode in a fixed order, `virtual`, `path`, `hash`, `query`.
+- Owners of one slot that fall back to their root cannot loop each other, but the second keeps snapping the first back to its root on every navigation; the owner registry warns that they share the slot, [MEDR-0012](./0012-one-default-slot-per-page.md). Two such owners whose `notFound` send one segment to different routes redirect each other forever.
 - An empty table, as when a profile has no pages yet, routes to a placeholder root and writes nothing.
 - A child's route names are typed by a type parameter, which trusts that the scope above is that owner's. An owner module can export a typed hook beside its table so the trust lives in one line.
 - A child sees the route its owner sees, and `undefined` while the owner is not ready.
@@ -56,3 +56,4 @@ Two hooks with an opaque scope between them. The owner names its `root`, redirec
 - **2026-11-30**: Amended: links have a param of their own; one to a base owned in several modes goes to the first in a fixed order.
 - **2026-12-01**: Summary shortened to the 240-character limit.
 - **2026-12-02**: Amended: the scope carries the owner's router; `useRouter()` and `useReturnUrl()` take no table, and nested tables were removed unused.
+- **2026-12-10**: Amended: an owner names its slot with `routingKey`; owners sharing a slot are warned about, [MEDR-0012](./0012-one-default-slot-per-page.md), and the fixed order of modes for links is gone with links.
