@@ -22,7 +22,6 @@ import { Tooltip } from '../../components/tooltip';
 import { VisuallyHidden } from '../../components/visually-hidden';
 import { ArrowLeftRight } from '../../icons/glyphs/arrow-left-right';
 import { ExclamationCircle } from '../../icons/glyphs/exclamation-circle';
-import { QuestionMarkCircle } from '../../icons/glyphs/question-mark-circle';
 import { fill, plural, rich, useLocale } from '../../localization';
 import { Form } from '../../primitives/form';
 import { mergeStyleProps, themeProps } from '../../props';
@@ -49,7 +48,7 @@ export type ConsentLogosProps = Pick<
   | 'applicationName'
   | 'applicationLogomarkUrl'
   | 'applicationLogoUrl'
-> & { unverifiedLabel?: string };
+> & { unverified?: { label: string; description: string } };
 
 function getClientLogo({ oauthApplicationLogoUrl, knownClient }: ConsentLogosProps) {
   if (oauthApplicationLogoUrl) {
@@ -68,76 +67,50 @@ function getApplicationLogo({ applicationLogomarkUrl, applicationLogoUrl }: Cons
 export function ConsentLogos(props: ConsentLogosProps) {
   const applicationLogo = getApplicationLogo(props);
   const clientLogo = getClientLogo(props);
-  const clientAvatar = (
-    <Avatar.Root size='lg'>
-      {clientLogo ? (
-        <Avatar.Image
-          alt={props.oauthApplicationName}
-          {...clientLogo}
-        />
-      ) : null}
-      {/* The title already names the OAuth application, so its initials stay out of the accessibility tree. */}
-      <Avatar.Fallback
-        variant={clientLogo ? 'skeleton' : 'initials'}
-        aria-hidden
-      >
-        {initials(props.oauthApplicationName)}
-      </Avatar.Fallback>
-    </Avatar.Root>
-  );
-  const applicationAvatar = applicationLogo ? (
-    <Avatar.Root size='lg'>
-      <Avatar.Image
-        alt={props.applicationName}
-        src={applicationLogo.src}
-        xstyle={applicationLogo.contain && styles.logoContain}
-      />
-      <Avatar.Fallback aria-hidden />
-    </Avatar.Root>
-  ) : null;
-
-  if (props.unverifiedLabel === undefined) {
-    return (
-      <Card.Media xstyle={styles.logos}>
-        {clientAvatar}
-        {applicationAvatar ? (
-          <Icon
-            glyph={ArrowLeftRight}
-            aria-hidden
+  return (
+    <Card.Media xstyle={styles.logos}>
+      <Avatar.Root size='lg'>
+        {clientLogo ? (
+          <Avatar.Image
+            alt={props.oauthApplicationName}
+            {...clientLogo}
           />
         ) : null}
-        {applicationAvatar}
-      </Card.Media>
-    );
-  }
-
-  const unverifiedClient = (
-    <div {...stylex.props(styles.unverifiedClient)}>
-      {clientAvatar}
-      <Badge color='warning'>{props.unverifiedLabel}</Badge>
-    </div>
-  );
-  return (
-    <Card.Media>
-      {applicationAvatar ? (
-        <div {...stylex.props(styles.unverifiedLogos)}>
-          {unverifiedClient}
-          <span
-            aria-hidden
-            {...stylex.props(styles.connector)}
-          >
-            <span {...stylex.props(styles.connectorLine)} />
-            <Icon
-              glyph={QuestionMarkCircle}
-              xstyle={styles.connectorIcon}
-            />
-            <span {...stylex.props(styles.connectorLine)} />
-          </span>
-          {applicationAvatar}
-        </div>
-      ) : (
-        unverifiedClient
-      )}
+        {/* The title already names the OAuth application, so its initials stay out of the accessibility tree. */}
+        <Avatar.Fallback
+          variant={clientLogo ? 'skeleton' : 'initials'}
+          aria-hidden
+        >
+          {initials(props.oauthApplicationName)}
+        </Avatar.Fallback>
+        {props.unverified ? (
+          <Tooltip.Root>
+            <Avatar.Icon render={<Tooltip.Trigger aria-label={props.unverified.label} />}>
+              <Icon
+                glyph={ExclamationCircle}
+                xstyle={styles.unverifiedIcon}
+              />
+            </Avatar.Icon>
+            <Tooltip.Popup>{props.unverified.description}</Tooltip.Popup>
+          </Tooltip.Root>
+        ) : null}
+      </Avatar.Root>
+      {applicationLogo ? (
+        <Icon
+          glyph={ArrowLeftRight}
+          aria-hidden
+        />
+      ) : null}
+      {applicationLogo ? (
+        <Avatar.Root size='lg'>
+          <Avatar.Image
+            alt={props.applicationName}
+            src={applicationLogo.src}
+            xstyle={applicationLogo.contain && styles.logoContain}
+          />
+          <Avatar.Fallback aria-hidden />
+        </Avatar.Root>
+      ) : null}
     </Card.Media>
   );
 }
@@ -148,10 +121,6 @@ export function OAuthConsentUnverifiedClientView(props: OAuthConsentUnverifiedCl
 
   return (
     <>
-      <ConsentLogos
-        {...props}
-        unverifiedLabel={m.badge}
-      />
       <Card.Header>
         <Card.Title>{fill(m.title, { oauthApplicationName })}</Card.Title>
         <Card.Description>{fill(m.description, { oauthApplicationName, applicationName })}</Card.Description>
@@ -186,6 +155,15 @@ export function OAuthConsentUnverifiedClientView(props: OAuthConsentUnverifiedCl
 }
 
 export function OAuthConsentView(props: OAuthConsentViewProps) {
+  return (
+    <>
+      <ConsentLogos {...props} />
+      <OAuthConsentContent {...props} />
+    </>
+  );
+}
+
+export function OAuthConsentContent(props: OAuthConsentViewProps) {
   const { messages: m, oauthApplicationName } = props;
   const scopeListTitleId = useId();
   const postedOrganizationIds =
@@ -208,7 +186,6 @@ export function OAuthConsentView(props: OAuthConsentViewProps) {
   return (
     <>
       <VisuallyHidden role='status'>{m.loaded}</VisuallyHidden>
-      <ConsentLogos {...props} />
       <Card.Header>
         <Card.Title>{fill(m.title, { oauthApplicationName, applicationName: props.applicationName })}</Card.Title>
         <Card.Description>
@@ -716,12 +693,13 @@ function RedirectDomainButton({ domain, label, onClick }: { domain: string; labe
   );
 }
 
-export function OAuthConsentError({ message }: { message: string }) {
+export function OAuthConsentError({ message, description }: { message: string; description?: string }) {
   return (
     <Card.Content>
       <EmptyState.Root role='alert'>
         <EmptyState.Icon glyph={ExclamationCircle} />
         <EmptyState.Label>{message}</EmptyState.Label>
+        {description ? <EmptyState.Description>{description}</EmptyState.Description> : null}
       </EmptyState.Root>
     </Card.Content>
   );

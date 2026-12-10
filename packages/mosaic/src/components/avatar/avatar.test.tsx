@@ -392,6 +392,30 @@ describe('Mosaic Avatar', () => {
     expect(button.querySelector('.cl-avatar-icon')).toHaveAttribute('aria-hidden', 'true');
   });
 
+  it('composes its icon onto another element as a focusable control', () => {
+    render(
+      <Avatar.Root>
+        <Avatar.Fallback>CN</Avatar.Fallback>
+        <Avatar.Icon
+          render={
+            <button
+              type='button'
+              aria-label='Unverified'
+            />
+          }
+        >
+          <Icon glyph={Pen} />
+        </Avatar.Icon>
+      </Avatar.Root>,
+    );
+
+    const button = screen.getByRole('button', { name: 'Unverified' });
+    expect(button).toHaveClass('cl-avatar-icon');
+    expect(button).not.toHaveAttribute('aria-hidden');
+    button.focus();
+    expect(button).toHaveFocus();
+  });
+
   it('throws when a part is rendered outside <Avatar.Root>', () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     expect(() => render(<Avatar.Fallback>CN</Avatar.Fallback>)).toThrow(/must be rendered inside <Avatar.Root>/);

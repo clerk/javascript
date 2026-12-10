@@ -199,21 +199,28 @@ const AvatarFallback = React.forwardRef<HTMLSpanElement, AvatarFallbackProps>(fu
   );
 });
 
-export type AvatarIconProps = MosaicElementProps<'span'>;
+export type AvatarIconProps = MosaicComponentProps<'span'>;
 
 const AvatarIcon = React.forwardRef<HTMLSpanElement, AvatarIconProps>(function MosaicAvatarIcon(
-  { xstyle, ...rest },
+  { render, xstyle, ...rest },
   ref,
 ) {
   useAvatarContext('Avatar.Icon');
+  const interactive = Boolean(render);
 
-  return (
-    <span
-      ref={ref}
-      aria-hidden
-      {...mergeStyleProps(themeProps('avatar-icon'), stylex.props(reset.base, styles.icon, xstyle), rest)}
-    />
-  );
+  return useRender({
+    defaultTagName: 'span',
+    render,
+    ref,
+    props: {
+      'aria-hidden': interactive ? undefined : true,
+      ...mergeStyleProps(
+        themeProps('avatar-icon'),
+        stylex.props(reset.base, styles.icon, interactive && focusOutline.visible, xstyle),
+        rest,
+      ),
+    },
+  });
 });
 
 export { AvatarRoot, AvatarImage, AvatarFallback, AvatarIcon };

@@ -10,7 +10,7 @@ import type {
   OAuthConsentOrganizationSelection,
   OAuthConsentViewProps,
 } from '../oauth-consent.types';
-import { OAuthConsentView } from '../oauth-consent.view';
+import { ConsentLogos, OAuthConsentView } from '../oauth-consent.view';
 
 function propsFor(overrides: Partial<OAuthConsentViewProps> = {}): OAuthConsentViewProps {
   return {
@@ -270,5 +270,29 @@ describe('OAuthConsentView', () => {
         expect(postedOrganizationIds()).toEqual(['org_2']);
       });
     });
+  });
+});
+
+describe('ConsentLogos', () => {
+  it('lets a keyboard user reach the unverified badge and read its tooltip', async () => {
+    render(
+      <MosaicProvider>
+        <Card.Root renderBranding={false}>
+          <ConsentLogos
+            oauthApplicationName='Claude Code'
+            applicationName='Acme'
+            unverified={{ label: 'Unverified', description: 'Claude Code could not be verified' }}
+          />
+        </Card.Root>
+      </MosaicProvider>,
+    );
+    const user = userEvent.setup();
+
+    await user.tab();
+
+    const badge = screen.getByRole('button', { name: 'Unverified' });
+    expect(badge).toHaveFocus();
+    expect(await screen.findByRole('tooltip')).toHaveTextContent('Claude Code could not be verified');
+    expect(badge).toHaveAccessibleDescription('Claude Code could not be verified');
   });
 });

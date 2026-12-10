@@ -10,11 +10,17 @@ export const oauthConsentMessages = {
     description:
       'An application claiming to be {oauthApplicationName} is requesting access to your {applicationName} account. We cannot verify that claim.',
     badge: 'Unverified',
+    badgeDescription: '{oauthApplicationName} could not be verified',
     warningTitle: 'Do not continue if anything else sent you here',
     warningDescription: 'If a link, message, or other application did, it is attempting to gain unauthorized access.',
     confirm: 'Yes, continue',
     cancel: 'No, cancel',
     cancelling: 'Cancelling connection',
+  },
+  untrustedRedirect: {
+    title: 'This connection was blocked',
+    description:
+      '{oauthApplicationName} tried to send you to {redirectDomain}, which is not on this device or a domain {oauthApplicationName} uses. You can close this page.',
   },
   scopeListTitle: 'This will allow {applicationName} access to:',
   privateMetadata: 'Your private metadata set by {applicationName}, which may include sensitive information',
