@@ -47,6 +47,16 @@ describe('signedInAuthObject', () => {
     expect(token).toBe('token');
   });
 
+  it('trims a jwtKey array in debug output', () => {
+    const mockAuthenticateContext = {
+      jwtKey: ['-----BEGIN PUBLIC KEY-----old', '-----BEGIN PUBLIC KEY-----new'],
+    } as unknown as AuthenticateContext;
+
+    const authObject = signedInAuthObject(mockAuthenticateContext, 'token', { sub: 'userId' } as unknown as JwtPayload);
+
+    expect(authObject.debug().jwtKey).toBe('-----BE');
+  });
+
   describe('JWT v1', () => {
     it('has() for user scope', () => {
       const mockAuthenticateContext = { sessionToken: 'authContextToken' } as AuthenticateContext;

@@ -169,7 +169,7 @@ const createDebug = (data: AuthObjectDebugData | undefined) => {
   return () => {
     const res = { ...data };
     res.secretKey = (res.secretKey || '').substring(0, 7);
-    res.jwtKey = (res.jwtKey || '').substring(0, 7);
+    res.jwtKey = String(res.jwtKey || '').substring(0, 7);
     return { ...res };
   };
 };

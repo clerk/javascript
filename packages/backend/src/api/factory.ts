@@ -34,7 +34,7 @@ import { BillingAPI } from './endpoints/BillingApi';
 import { buildRequest } from './request';
 
 export type CreateBackendApiOptions = Parameters<typeof buildRequest>[0] & {
-  jwtKey?: string;
+  jwtKey?: string | string[];
 };
 
 export type ApiClient = ReturnType<typeof createBackendApiClient>;
