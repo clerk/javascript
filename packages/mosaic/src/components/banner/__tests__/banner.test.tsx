@@ -21,8 +21,10 @@ describe('Mosaic Banner', () => {
   it('renders its label and description', () => {
     render(
       <Banner.Root>
-        <Banner.Label>Info banner</Banner.Label>
-        <Banner.Description>Here is a tip for how this should work</Banner.Description>
+        <Banner.Content>
+          <Banner.Label>Info banner</Banner.Label>
+          <Banner.Description>Here is a tip for how this should work</Banner.Description>
+        </Banner.Content>
       </Banner.Root>,
     );
     expect(screen.getByText('Info banner')).toBeInTheDocument();
@@ -41,8 +43,10 @@ describe('Mosaic Banner', () => {
   it.each(COLORS)('reflects the %s color on every part', color => {
     const { container } = render(
       <Banner.Root color={color}>
-        <Banner.Label>Label</Banner.Label>
-        <Banner.Description>Description</Banner.Description>
+        <Banner.Content>
+          <Banner.Label>Label</Banner.Label>
+          <Banner.Description>Description</Banner.Description>
+        </Banner.Content>
       </Banner.Root>,
     );
     expect(container.querySelector('.cl-banner-root')).toHaveAttribute('data-color', color);
@@ -74,8 +78,10 @@ describe('Mosaic Banner', () => {
   it('applies xstyle on every part', () => {
     const { container } = render(
       <Banner.Root xstyle={overrides.root}>
-        <Banner.Label xstyle={overrides.label}>Label</Banner.Label>
-        <Banner.Description xstyle={overrides.description}>Description</Banner.Description>
+        <Banner.Content>
+          <Banner.Label xstyle={overrides.label}>Label</Banner.Label>
+          <Banner.Description xstyle={overrides.description}>Description</Banner.Description>
+        </Banner.Content>
       </Banner.Root>,
     );
     expect(container.querySelector('.cl-banner-root')).toHaveClass('cl-banner-root', ...atoms(overrides.root));
@@ -102,8 +108,10 @@ describe('Mosaic Banner', () => {
         id='renewal'
         role='status'
       >
-        <Banner.Label ref={labelRef}>Label</Banner.Label>
-        <Banner.Description ref={descriptionRef}>Description</Banner.Description>
+        <Banner.Content>
+          <Banner.Label ref={labelRef}>Label</Banner.Label>
+          <Banner.Description ref={descriptionRef}>Description</Banner.Description>
+        </Banner.Content>
       </Banner.Root>,
     );
     expect(rootRef.current).toBe(container.querySelector('.cl-banner-root'));
@@ -119,8 +127,10 @@ describe('Mosaic Banner', () => {
         color='warning'
         render={<section />}
       >
-        <Banner.Label render={<h2 />}>Warning banner</Banner.Label>
-        <Banner.Description render={<div />}>Your payment could not be processed.</Banner.Description>
+        <Banner.Content>
+          <Banner.Label render={<h2 />}>Warning banner</Banner.Label>
+          <Banner.Description render={<div />}>Your payment could not be processed.</Banner.Description>
+        </Banner.Content>
       </Banner.Root>,
     );
     const label = screen.getByRole('heading', { name: 'Warning banner' });
@@ -135,8 +145,10 @@ describe('Mosaic Banner', () => {
     render(
       <Banner.Root color='warning'>
         <Banner.Content>
-          <Banner.Label>Label</Banner.Label>
-          <Banner.Description>Description</Banner.Description>
+          <Banner.Content>
+            <Banner.Label>Label</Banner.Label>
+            <Banner.Description>Description</Banner.Description>
+          </Banner.Content>
         </Banner.Content>
       </Banner.Root>,
     );

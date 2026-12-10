@@ -40,7 +40,7 @@ import { Banner } from '@clerk/mosaic/components/banner';
 | `Banner.Description` | `.cl-banner-description` | Supporting `p` beneath the label, in the secondary text color.  |
 | `Banner.Actions`     | `.cl-banner-actions`     | Buttons beside the content, 4px apart.                          |
 
-`Banner.Root` also wraps its children in a `.cl-banner-body` row so the copy and actions align past the icon. The actions sit to the right of the content while the row has room, and wrap under it when it does not. Buttons in `Banner.Actions` default to `size='xs'`, `variant='outline'` and `color='neutral'`; a prop on the button wins. Every part accepts `render` for polymorphism and forwards its ref.
+Wrap the copy in `Banner.Content` when the banner has a description or actions; a label alone needs no wrapper. `Banner.Root` also wraps its children in a `.cl-banner-body` row so the copy and actions align past the icon. The actions sit to the right of the content while the row has room, and wrap under it when it does not. Buttons in `Banner.Actions` default to `size='xs'`, `variant='outline'` and `color='neutral'`; a prop on the button wins. Every part accepts `render` for polymorphism and forwards its ref.
 
 ## Styling
 

@@ -27,7 +27,7 @@ export default {
     { do: false, text: 'Render an icon yourself. The root picks one for its `color`.' },
     {
       do: true,
-      text: 'Wrap the label and description in `Banner.Content`, and put buttons in `Banner.Actions` after it.',
+      text: 'Wrap the label in `Banner.Content` when the banner has a description or actions, and put buttons in `Banner.Actions` after it. A label alone needs no wrapper.',
     },
   ],
   parts: {
