@@ -227,6 +227,7 @@ export { OAuthDeviceVerification } from '../features/oauth-device-verification/o
 export { CreateOrganization } from '../features/create-organization/create-organization';
 export { OrganizationList } from '../features/organization-list/organization-list';
 export { OrganizationSwitcher } from '../features/organization-switcher/organization-switcher';
+export { SignUp } from '../features/sign-up/sign-up';
 export { Switcher } from '../features/switcher/switcher';
 export { TaskChooseOrganization } from '../features/task-choose-organization/task-choose-organization';
 export { TaskResetPassword } from '../features/task-reset-password/task-reset-password';

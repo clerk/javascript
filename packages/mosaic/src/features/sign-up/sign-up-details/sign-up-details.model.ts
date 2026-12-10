@@ -28,6 +28,7 @@ import type { FormFieldErrors } from '../../../components/form';
 import { FormSubmitError } from '../../../components/form';
 import { loadSolanaWallets } from '../../../hooks/use-solana-wallets';
 import { save, SaveError } from '../../../utils/errors';
+import { isMonochromeProvider } from '../../../utils/provider';
 import { passwordError } from '../../user-profile/user-profile-password-section/user-profile-password-errors';
 import { completedSignIn } from '../sign-up.attempt.model';
 import type {
@@ -76,7 +77,14 @@ export function oauthProvidersFrom(userSettings: UserSettingsResource): Array<Au
     .flatMap(strategy => {
       const known = OAUTH_PROVIDERS.find(provider => provider.strategy === strategy);
       if (known) {
-        return [{ id: strategy, name: known.name, iconUrl: iconImageUrl(known.provider) }];
+        return [
+          {
+            id: strategy,
+            name: known.name,
+            iconUrl: iconImageUrl(known.provider),
+            monochromeIcon: isMonochromeProvider(known.provider),
+          },
+        ];
       }
       const custom = strategy.startsWith('oauth_custom_') ? userSettings.social[strategy] : undefined;
       return custom ? [{ id: strategy, name: custom.name, iconUrl: custom.logo_url || '' }] : [];
@@ -315,6 +323,7 @@ export function signUpDetails(
               id: strategy,
               name,
               iconUrl: iconImageUrl(provider),
+              monochromeIcon: isMonochromeProvider(provider),
               walletPicker: provider === 'solana' ? provider : undefined,
             },
           ];

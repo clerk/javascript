@@ -25,18 +25,32 @@ import { SignUpEmailLink } from './sign-up-email-link/sign-up-email-link';
 import { SignUpProtect } from './sign-up-protect/sign-up-protect';
 import { SignUpVerify } from './sign-up-verify/sign-up-verify';
 
+/**
+ * Everything `<SignUp />` takes: where its screens live, what the form starts with, what the new user carries, and
+ * where the user goes next.
+ */
 export interface SignUpProps extends SignUpRedirectProps, Pick<ClerkSignUpProps, 'oidcPrompt'> {
   /**
-   * Where the sign-up keeps its open step: `virtual` in memory, `path` in the pathname under `path`. Hash and query
-   * routing aren't supported yet.
+   * Where the sign-up keeps the screen that is open. `virtual` keeps it in memory, so the URL does
+   * not change. `path` puts it in the URL's pathname. Hash and query routing aren't supported yet.
    *
    * @default 'virtual'
    */
   routing?: Extract<RoutingMode, 'virtual' | 'path'>;
-  /** The base the component's pages are nested under. Defaults per component. */
+  /**
+   * The base the sign-up's screens are nested under, such as `/sign-up` for `/sign-up/verify-email-address`.
+   *
+   * @default '/sign-up'
+   */
   path?: string;
+  /** Rendered while Clerk is loading. */
   fallback?: ReactNode;
+  /**
+   * Fills in the form's fields when it opens. A value in the URL's query, such as `email_address`, wins over these,
+   * and a field the sign-up in progress already has keeps its own value.
+   */
   initialValues?: SignUpInitialValues;
+  /** Saved on the new user as `unsafeMetadata`. */
   unsafeMetadata?: SignUpUnsafeMetadata;
   /**
    * Shows the fields the instance marks as optional, each with an "Optional" hint. When `false`, only required
@@ -49,6 +63,31 @@ export interface SignUpProps extends SignUpRedirectProps, Pick<ClerkSignUpProps,
 
 type SignUpRouter = RouterScope<typeof signUpRoutes>;
 
+/**
+ * A card that creates an account: the instance's fields, its social and enterprise connections and
+ * wallets, then each verification the sign-up needs, and the session tasks after it. It reads the
+ * instance from Clerk, so it takes no data. It renders `fallback` until Clerk answers. An invitation
+ * or ticket in the URL's `__clerk_ticket` or `__clerk_invitation_token` param starts the sign-up from
+ * it.
+ *
+ * `@clerk/react/preview` exports this component as it is. `<SignUp />` from `@clerk/nextjs/preview` wraps it with
+ * Next.js routing defaults and documents those.
+ *
+ * There is no `SignIn` here yet, so an app keeps the existing `<SignIn />`. When a new user picks a social provider on
+ * `<SignIn />` or Google One Tap and the instance still needs something from them, such as legal consent or a
+ * username, they're sent to the sign-up URL with that screen in its hash, such as `/sign-up#/continue`. With
+ * `routing='path'` this component opens on that screen. With `routing='virtual'` it reads no screen from the hash
+ * yet, so they arrive on the start form instead. While the existing Clerk UI is loaded, a Protect challenge during
+ * sign-up shows in its modal.
+ *
+ * @example
+ * `routing='virtual'` keeps the open screen in memory, so the URL does not change and the page needs no
+ * catch-all route.
+ *
+ * ```tsx
+ * <SignUp routing='virtual' />
+ * ```
+ */
 export function SignUp({ routing = 'virtual', ...props }: SignUpProps): ReactElement {
   return (
     <RoutedSignUp
