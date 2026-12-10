@@ -2,6 +2,7 @@
 
 import type { ReactNode } from 'react';
 
+import { useComponentMountedTelemetry } from '../../hooks/use-component-mounted-telemetry';
 import { MosaicRoutingScope } from '../../routing/routing-scope';
 import type { RoutingMode } from '../../routing/use-mosaic-location';
 import type { APIKeysPageProps } from '../api-keys/api-keys-table';
@@ -19,6 +20,7 @@ import { OrganizationProfileGeneralPanel } from '../organization-profile/organiz
 import { OrganizationProfileMembersPanel } from '../organization-profile/organization-profile-members-panel/organization-profile-members-panel';
 import { OrganizationProfileSecurityPanel } from '../organization-profile/organization-profile-security-panel/organization-profile-security-panel';
 import { useProfilePagesController } from '../profile-pages/profile-pages.controller';
+import type { MosaicProfile } from '../profile-pages/use-mosaic-profile';
 import { useMosaicProfile } from '../profile-pages/use-mosaic-profile';
 import { useUserProfilePages } from '../switcher/switcher.pages';
 import type { UserProfileProps } from '../user-profile/user-profile';
@@ -30,6 +32,7 @@ import { UserProfileApiKeysPanel } from '../user-profile/user-profile-api-keys-p
 import { UserProfileProfilePanel } from '../user-profile/user-profile-profile-panel';
 import { UserProfileSecurityPanel } from '../user-profile/user-profile-security-panel';
 import { useUserProfileUserModel } from '../user-profile/user-profile-user.model';
+import { customPagesTelemetry, profileTelemetry } from './profile.telemetry';
 
 /** Everything `<Profile />` takes in `combined` mode. */
 export interface CombinedProfileProps extends UserProfileProps {
@@ -86,6 +89,17 @@ export type ProfileProps =
  */
 export function Profile(props: ProfileProps): ReactNode {
   const provider = useMosaicProfile();
+  const resolved = withProfileDefaults(props, provider);
+  useComponentMountedTelemetry('Profile', {
+    mode: props.mode ?? 'default',
+    ...customPagesTelemetry(resolved, withCombinedOrganizationDefaults(props, provider)),
+    ...profileTelemetry(resolved),
+  });
+  return <ProfileContent {...props} />;
+}
+
+export function ProfileContent(props: ProfileProps): ReactNode {
+  const provider = useMosaicProfile();
 
   if (props.mode === 'organization') {
     return (
@@ -119,6 +133,34 @@ export function Profile(props: ProfileProps): ReactNode {
       )}
       combined
     />
+  );
+}
+
+export function withProfileDefaults(
+  props: ProfileProps,
+  provider: MosaicProfile,
+): UserProfileProps | OrganizationProfileProps {
+  if (props.mode === 'organization') {
+    return {
+      ...withOrganizationDefaults(props, provider.organizationProfileProps),
+      path: props.path ?? provider.organizationProfileProps?.path,
+      routing: props.routing ?? provider.organizationProfileProps?.routing,
+    };
+  }
+  const { mode: _mode, ...ownProps } = props;
+  return withUserDefaults(ownProps, provider.userProfileProps);
+}
+
+function withCombinedOrganizationDefaults(
+  props: ProfileProps,
+  provider: MosaicProfile,
+): OrganizationProfileProps | undefined {
+  if ((props.mode ?? (provider.combined === false ? 'user' : 'combined')) !== 'combined') {
+    return undefined;
+  }
+  return withOrganizationDefaults(
+    ('organizationProfileProps' in props ? props.organizationProfileProps : undefined) ?? {},
+    provider.organizationProfileProps,
   );
 }
 

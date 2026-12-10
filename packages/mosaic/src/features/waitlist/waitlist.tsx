@@ -2,6 +2,7 @@
 
 import type { ReactElement, ReactNode } from 'react';
 
+import { useComponentMountedTelemetry } from '../../hooks/use-component-mounted-telemetry';
 import type { WaitlistReadyModel } from './waitlist.controller';
 import { useWaitlistController } from './waitlist.controller';
 import type { WaitlistModelOptions } from './waitlist.model';
@@ -36,6 +37,7 @@ export interface WaitlistProps extends WaitlistModelOptions {
  * ```
  */
 export function Waitlist({ fallback, ...options }: WaitlistProps = {}): ReactElement {
+  useComponentMountedTelemetry('Waitlist');
   const model = useWaitlistModel(options);
 
   if (model.status === 'loading') {

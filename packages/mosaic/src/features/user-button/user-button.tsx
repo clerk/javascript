@@ -2,8 +2,10 @@
 
 import type { ReactElement } from 'react';
 
+import { useComponentMountedTelemetry } from '../../hooks/use-component-mounted-telemetry';
 import type { UserButtonProps } from '../switcher/switcher';
-import { Switcher } from '../switcher/switcher';
+import { SwitcherContent } from '../switcher/switcher';
+import { customItemsTelemetry, switcherMenuTelemetry } from '../switcher/switcher.telemetry';
 
 export type { UserButtonProps };
 
@@ -20,8 +22,10 @@ export type { UserButtonProps };
  * ```
  */
 export function UserButton(props: UserButtonProps = {}): ReactElement {
+  useComponentMountedTelemetry('UserButton', { ...customItemsTelemetry(props), ...switcherMenuTelemetry(props) });
+
   return (
-    <Switcher
+    <SwitcherContent
       {...props}
       mode='user'
     />

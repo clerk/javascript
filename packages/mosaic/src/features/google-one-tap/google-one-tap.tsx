@@ -3,9 +3,11 @@
 import type { GoogleOneTapProps as ClerkGoogleOneTapProps } from '@clerk/shared/types';
 import type { ReactElement } from 'react';
 
+import { useComponentOpenedTelemetry } from '../../hooks/use-component-opened-telemetry';
 import { useGoogleOneTapController } from './google-one-tap.controller';
 import type { GoogleOneTapModel } from './google-one-tap.model';
 import { useGoogleOneTapModel } from './google-one-tap.model';
+import { googleOneTapTelemetry } from './google-one-tap.telemetry';
 
 /** Everything `<GoogleOneTap />` takes: how Google shows the prompt, and where the user lands after it. */
 export type GoogleOneTapProps = Omit<ClerkGoogleOneTapProps, 'appearance'>;
@@ -30,6 +32,7 @@ export function GoogleOneTap({
   signUpForceRedirectUrl,
   ...options
 }: GoogleOneTapProps = {}): ReactElement | null {
+  useComponentOpenedTelemetry('GoogleOneTap', googleOneTapTelemetry(options));
   const model = useGoogleOneTapModel({ signInForceRedirectUrl, signUpForceRedirectUrl });
 
   return model.status === 'ready' ? (

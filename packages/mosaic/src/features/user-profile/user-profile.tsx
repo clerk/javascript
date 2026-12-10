@@ -2,9 +2,12 @@
 
 import type { ReactNode } from 'react';
 
+import { useComponentMountedTelemetry } from '../../hooks/use-component-mounted-telemetry';
 import type { RoutingMode } from '../../routing/use-mosaic-location';
 import type { APIKeysPageProps } from '../api-keys/api-keys-table';
-import { Profile } from '../profile/profile';
+import { ProfileContent, withProfileDefaults } from '../profile/profile';
+import { customPagesTelemetry, profileTelemetry } from '../profile/profile.telemetry';
+import { useMosaicProfile } from '../profile-pages/use-mosaic-profile';
 import type { UserProfileOptions } from './user-profile.provider';
 import type { UserProfileViewProps } from './user-profile.view';
 
@@ -71,8 +74,11 @@ export interface UserProfileProps
  * ```
  */
 export function UserProfile(props: UserProfileProps): ReactNode {
+  const resolved = withProfileDefaults({ ...props, mode: 'user' }, useMosaicProfile());
+  useComponentMountedTelemetry('UserProfile', { ...customPagesTelemetry(resolved), ...profileTelemetry(resolved) });
+
   return (
-    <Profile
+    <ProfileContent
       {...props}
       mode='user'
     />

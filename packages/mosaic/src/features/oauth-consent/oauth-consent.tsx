@@ -4,6 +4,7 @@ import type { ReactElement, ReactNode } from 'react';
 
 import { Card } from '../../components/card';
 import { Flow } from '../../components/flow';
+import { useComponentMountedTelemetry } from '../../hooks/use-component-mounted-telemetry';
 import { useErrorText, useMessages } from '../../localization';
 import { useOAuthConsentController } from './oauth-consent.controller';
 import type { OAuthConsentModelOptions } from './oauth-consent.model';
@@ -45,6 +46,7 @@ export type OAuthConsentProps = OAuthConsentModelOptions & {
  * ```
  */
 export function OAuthConsent({ fallback, ...options }: OAuthConsentProps): ReactElement | null {
+  useComponentMountedTelemetry('OAuthConsent');
   const messages = useMessages('oauthConsent');
   const errorText = useErrorText();
   const model = useOAuthConsentModel(options);

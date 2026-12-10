@@ -5,6 +5,7 @@ import { useEffect } from 'react';
 
 import { ApplicationLogo } from '../../blocks/application-logo';
 import { Card } from '../../components/card';
+import { useComponentMountedTelemetry } from '../../hooks/use-component-mounted-telemetry';
 import { fill, useMessages } from '../../localization';
 import { useCreateOrganizationFlow } from '../create-organization/create-organization';
 import type { CreateOrganizationReadyModel } from '../create-organization/create-organization.controller';
@@ -45,6 +46,7 @@ export type TaskChooseOrganizationProps = TaskChooseOrganizationModelOptions & {
  * ```
  */
 export function TaskChooseOrganization({ fallback, ...options }: TaskChooseOrganizationProps): ReactElement | null {
+  useComponentMountedTelemetry('TaskChooseOrganization');
   const task = useTaskChooseOrganizationFlow(options);
 
   if (task.status === 'loading') {

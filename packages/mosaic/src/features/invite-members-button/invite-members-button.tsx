@@ -2,6 +2,7 @@
 
 import type { ReactElement, ReactNode } from 'react';
 
+import { useComponentMountedTelemetry } from '../../hooks/use-component-mounted-telemetry';
 import { useInviteMembersController } from '../organization-profile/organization-profile-members-panel/organization-profile-invite-members.controller';
 import { useInviteMembersButtonAccessModel, useInviteMembersButtonModel } from './invite-members-button.model';
 import type { InviteMembersButtonElementProps } from './invite-members-button.view';
@@ -40,6 +41,7 @@ export interface InviteMembersButtonProps extends InviteMembersButtonElementProp
  * ```
  */
 export function InviteMembersButton({ fallback, ...props }: InviteMembersButtonProps = {}): ReactElement | null {
+  useComponentMountedTelemetry('InviteMembersButton');
   const access = useInviteMembersButtonAccessModel();
 
   if (access.status === 'loading') {

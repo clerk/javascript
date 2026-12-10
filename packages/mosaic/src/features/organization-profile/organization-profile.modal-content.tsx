@@ -1,7 +1,10 @@
 import { useOrganization } from '@clerk/shared/react';
 import React from 'react';
 
-import { OrganizationProfile } from './organization-profile';
+import { useComponentOpenedTelemetry } from '../../hooks/use-component-opened-telemetry';
+import { ProfileContent, withProfileDefaults } from '../profile/profile';
+import { customPagesTelemetry } from '../profile/profile.telemetry';
+import { useMosaicProfile } from '../profile-pages/use-mosaic-profile';
 import type { OrganizationProfileModalContentProps } from './organization-profile.modal.types';
 
 export default function OrganizationProfileModalContent({
@@ -10,6 +13,11 @@ export default function OrganizationProfileModalContent({
   path,
   routing,
 }: OrganizationProfileModalContentProps): React.ReactElement {
+  const { page: _page, ...props } = options ?? {};
+  useComponentOpenedTelemetry(
+    'OrganizationProfile',
+    customPagesTelemetry(withProfileDefaults({ ...props, mode: 'organization' }, useMosaicProfile())),
+  );
   const { isLoaded, organization } = useOrganization();
   const inactive = isLoaded && !organization;
 
@@ -19,10 +27,10 @@ export default function OrganizationProfileModalContent({
     }
   }, [inactive, close]);
 
-  const { page: _page, ...props } = options ?? {};
   return (
-    <OrganizationProfile
+    <ProfileContent
       {...props}
+      mode='organization'
       path={path}
       routing={routing}
     />

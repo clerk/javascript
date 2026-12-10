@@ -3,6 +3,7 @@
 import type { ReactElement, ReactNode } from 'react';
 import { useEffect, useState } from 'react';
 
+import { useComponentMountedTelemetry } from '../../hooks/use-component-mounted-telemetry';
 import type { TaskSetupMfaReadyModel } from './task-setup-mfa.controller';
 import { useTaskSetupMfaController } from './task-setup-mfa.controller';
 import type { TaskSetupMfaModelOptions } from './task-setup-mfa.model';
@@ -28,6 +29,7 @@ export interface TaskSetupMFAProps extends TaskSetupMfaModelOptions {
  * ```
  */
 export function TaskSetupMFA({ fallback, ...options }: TaskSetupMFAProps = {}): ReactElement | null {
+  useComponentMountedTelemetry('TaskSetupMFA');
   const model = useTaskSetupMfaModel(options);
 
   if (model.status === 'loading') {
