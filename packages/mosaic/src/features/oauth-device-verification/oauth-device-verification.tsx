@@ -2,6 +2,7 @@
 
 import type { ReactElement, ReactNode } from 'react';
 
+import { useComponentMountedTelemetry } from '../../hooks/use-component-mounted-telemetry';
 import { useMessages } from '../../localization';
 import { useOAuthDeviceVerificationController } from './oauth-device-verification.controller';
 import { useOAuthDeviceVerificationModel } from './oauth-device-verification.model';
@@ -31,6 +32,7 @@ export interface OAuthDeviceVerificationProps {
  * ```
  */
 export function OAuthDeviceVerification({ fallback }: OAuthDeviceVerificationProps = {}): ReactElement | null {
+  useComponentMountedTelemetry('OAuthDeviceVerification');
   const model = useOAuthDeviceVerificationModel();
 
   if (model.status === 'loading') {

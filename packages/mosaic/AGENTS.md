@@ -87,7 +87,7 @@ Most problems a feature hits already have a shared answer. Find the line for you
 - The installed Solana wallets a wallet picker lists → `useSolanaWallets` (`src/hooks/`), with `loadSolanaWallets` to await the list before the picker opens
 - A spinner that should not flash or flicker → `useSpinDelay` (`src/hooks/`)
 - Usage telemetry when a public component mounts → `useComponentMountedTelemetry` (`src/hooks/`), called from the public wrapper; a public component that renders another renders its non-recording `*Content` instead; a new `src/ui.ts` export adds its case to `src/features/__tests__/telemetry.feature.test.tsx`, which fails until it does
-- Usage telemetry when a Mosaic modal opens → `useComponentOpenedTelemetry` (`src/hooks/`), called from the modal's content component
+- Usage telemetry when a Mosaic modal opens, or a component Clerk records as opened such as `GoogleOneTap` mounts → `useComponentOpenedTelemetry` (`src/hooks/`), called from the modal's content component or that component's public wrapper
 - Keeping an action pending after it starts a full-page redirect, such as to an OAuth provider → `REDIRECT_HOLD_MS` (`src/utils/redirect.ts`)
 - Landing after a sign-in or sign-up activates: Clerk's redirect options, a session task's URL, and the `setActive` navigate callback → `redirectOptions`, `taskUrlFor` and `navigateAfter` (`src/utils/redirect.ts`)
 - A placeholder for content that is still loading → `Skeleton` (`src/components/skeleton/`), see [Skeletons](docs/skeletons.md)

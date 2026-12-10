@@ -9,6 +9,10 @@ export default {
   practices: [
     { do: true, text: "Call it from a modal surface's content component, named after the public component it shows." },
     {
+      do: true,
+      text: 'Call it from a public component Clerk records as opened rather than mounted, such as `GoogleOneTap`, instead of `useComponentMountedTelemetry`.',
+    },
+    {
       do: false,
       text: "Call it before opening one of Clerk's own modals, such as `clerk.openSignIn`. Clerk records those itself.",
     },

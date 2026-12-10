@@ -3,6 +3,7 @@
 import type { ReactElement, ReactNode } from 'react';
 import { useEffect, useState } from 'react';
 
+import { useComponentMountedTelemetry } from '../../hooks/use-component-mounted-telemetry';
 import type { TaskResetPasswordReadyModel } from './task-reset-password.controller';
 import { useTaskResetPasswordController, useTaskResetPasswordHold } from './task-reset-password.controller';
 import type { TaskResetPasswordModelOptions } from './task-reset-password.model';
@@ -28,6 +29,7 @@ export interface TaskResetPasswordProps extends TaskResetPasswordModelOptions {
  * ```
  */
 export function TaskResetPassword({ fallback, ...options }: TaskResetPasswordProps = {}): ReactElement | null {
+  useComponentMountedTelemetry('TaskResetPassword');
   const liveModel = useTaskResetPasswordModel(options);
   const model = useTaskResetPasswordHold(liveModel);
   const [signedInOnLoad, setSignedInOnLoad] = useState<boolean>();

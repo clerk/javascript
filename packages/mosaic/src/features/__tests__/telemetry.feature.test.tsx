@@ -18,8 +18,10 @@ import { captureTelemetry, debugTelemetry } from '../../__tests__/feature/teleme
 import {
   APIKeys,
   CreateOrganization,
+  GoogleOneTap,
   InviteMembersButton,
   OAuthConsent,
+  OAuthDeviceVerification,
   OrganizationList,
   OrganizationProfile,
   OrganizationSwitcher,
@@ -30,6 +32,7 @@ import {
   SignUpButton,
   Switcher,
   TaskChooseOrganization,
+  TaskResetPassword,
   TaskSetupMFA,
   UserAvatar,
   UserButton,
@@ -223,9 +226,18 @@ const cases: { ui: ReactElement; payload: Record<string, unknown> }[] = [
     ui: <TaskChooseOrganization redirectUrlComplete='/dashboard' />,
     payload: { component: 'TaskChooseOrganization' },
   },
+  { ui: <TaskResetPassword />, payload: { component: 'TaskResetPassword' } },
   { ui: <TaskSetupMFA redirectUrlComplete='/dashboard' />, payload: { component: 'TaskSetupMFA' } },
+  { ui: <OAuthDeviceVerification />, payload: { component: 'OAuthDeviceVerification' } },
   { ui: <UserAvatar />, payload: { component: 'UserAvatar' } },
   { ui: <Waitlist />, payload: { component: 'Waitlist' } },
+];
+
+const openCases: { ui: ReactElement; payload: Record<string, unknown> }[] = [
+  {
+    ui: <GoogleOneTap cancelOnTapOutside={false} />,
+    payload: { component: 'GoogleOneTap', cancelOnTapOutside: false },
+  },
 ];
 
 describe('Component mount telemetry', () => {
@@ -233,8 +245,21 @@ describe('Component mount telemetry', () => {
     const providers = ['PortalProvider', 'UIProvider'];
     const exported = Object.keys(ui).filter(name => !providers.includes(name));
 
-    expect(new Set(cases.map(({ payload }) => payload.component))).toEqual(new Set(exported));
+    expect(new Set([...cases, ...openCases].map(({ payload }) => payload.component))).toEqual(new Set(exported));
   });
+
+  it.each(openCases)(
+    'records one $payload.component open, as Clerk does, with its configuration',
+    async ({ ui, payload }) => {
+      const telemetry = captureTelemetry();
+      serveFapi();
+
+      await renderWithClerk(ui, debugTelemetry);
+
+      expect(telemetry.opens()).toEqual([{ ...payload, source: 'mosaic', ...noAppearance }]);
+      expect(telemetry.mounts()).toEqual([]);
+    },
+  );
 
   it.each(cases)('records one $payload.component mount with its configuration', async ({ ui, payload }) => {
     const telemetry = captureTelemetry();
