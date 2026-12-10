@@ -25,7 +25,7 @@ import {
 } from '../../../../__tests__/feature/fapi';
 import { openMenu } from '../../../../__tests__/feature/menu';
 import { renderWithClerk } from '../../../../__tests__/feature/render';
-import { InRoutingScope } from '../../../../__tests__/feature/routing';
+import { hashSlot, InRoutingScope } from '../../../../__tests__/feature/routing';
 import { UserProfileEmailSection } from '../user-profile-email-section';
 
 const VERIFIED = fapiVerification('email_code', { status: 'verified' });
@@ -278,7 +278,10 @@ describe('the user profile email section', () => {
     });
     serveFapi(signedInWithEmails([PRIMARY, sso]));
     await renderWithClerk(
-      <InRoutingScope path='/modal/user'>
+      <InRoutingScope
+        routingKey='user-profile'
+        modal
+      >
         <UserProfileEmailSection />
       </InRoutingScope>,
     );
@@ -291,8 +294,7 @@ describe('the user profile email section', () => {
 
     await waitFor(() => expect(prepare.requests).toHaveLength(1));
     const body = new URLSearchParams(await prepare.requests[0]?.text());
-    const params = new URL(body.get('redirect_url') || '').searchParams;
-    expect(params.get('l.modal.user')).toBe('');
+    expect(hashSlot(body.get('redirect_url') || '', 'user-profile')).toBe('/');
     prepare.fail();
   });
 
