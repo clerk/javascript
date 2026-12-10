@@ -234,6 +234,8 @@ describe('prefilling the form from the URL', () => {
 
     expect(fapi.signUp.creations[0].get('first_name')).toBe('Alice');
   });
+
+  it.todo('prefills the email from the hash, as Clerk URL builders send it, in path routing');
 });
 
 describe('opening sign-up on a sign-up that is already complete', () => {
