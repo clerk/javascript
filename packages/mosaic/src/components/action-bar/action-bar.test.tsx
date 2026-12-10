@@ -212,6 +212,33 @@ describe('Mosaic ActionBar', () => {
     expect(screen.getByRole('button', { name: 'Plain' })).not.toHaveAttribute('tabindex');
   });
 
+  it('skips a disabled action with the arrow keys', async () => {
+    function WithDisabledAction() {
+      const anchor = useAnchor();
+      return (
+        <>
+          <div ref={anchor} />
+          <ActionBar.Root
+            open
+            anchor={anchor}
+            aria-label='Bulk actions'
+          >
+            <ActionBar.Action>Change role</ActionBar.Action>
+            <ActionBar.Action disabled>Export</ActionBar.Action>
+            <ActionBar.Action>Remove</ActionBar.Action>
+          </ActionBar.Root>
+        </>
+      );
+    }
+    const user = userEvent.setup();
+    render(<WithDisabledAction />);
+    screen.getByRole('button', { name: 'Change role' }).focus();
+    await user.keyboard('{ArrowRight}');
+    expect(screen.getByRole('button', { name: 'Remove' })).toHaveFocus();
+    await user.keyboard('{ArrowLeft}');
+    expect(screen.getByRole('button', { name: 'Change role' })).toHaveFocus();
+  });
+
   it('moves between controls with the arrow keys, wrapping at the ends', async () => {
     const user = userEvent.setup();
     render(<BulkActions />);

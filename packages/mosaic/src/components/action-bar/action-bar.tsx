@@ -90,6 +90,15 @@ const Root = React.forwardRef<HTMLDivElement, ActionBarRootProps>(function Actio
     getItems: items.getItems,
     orientation: 'horizontal',
     homeEnd: false,
+    getNextItem: (event, target, defaultNext) => {
+      const step = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
+      const reachable = items.getItems().filter(item => item === target || !item.matches(':disabled'));
+      const index = reachable.indexOf(target);
+      if (step === 0 || index === -1) {
+        return defaultNext();
+      }
+      return reachable.at((index + step) % reachable.length) ?? null;
+    },
   });
   const countId = React.useId();
   const context = React.useMemo(() => ({ countId }), [countId]);

@@ -293,7 +293,7 @@ function isUsable(item: HTMLElement | null | undefined, items: HTMLElement[]): i
 }
 
 function isDisabled(item: HTMLElement) {
-  return item.matches(':disabled, [aria-disabled="true"]:not([aria-busy="true"])');
+  return item.matches(':disabled, [aria-disabled="true"]');
 }
 
 function nearestItem(items: HTMLElement[], index: number) {

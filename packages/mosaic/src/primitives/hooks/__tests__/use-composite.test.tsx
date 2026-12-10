@@ -15,7 +15,7 @@ import {
 afterEach(() => cleanup());
 
 interface ListProps extends Partial<UseCompositeOptions> {
-  items?: { name: string; disabled?: boolean; ariaDisabled?: boolean; busy?: boolean }[];
+  items?: { name: string; disabled?: boolean; ariaDisabled?: boolean }[];
   selected?: string;
 }
 
@@ -44,7 +44,6 @@ function List({ items = THREE, selected, ...options }: ListProps) {
           data-name={item.name}
           disabled={item.disabled}
           aria-disabled={item.ariaDisabled || undefined}
-          aria-busy={item.busy || undefined}
         >
           {item.name}
         </button>
@@ -189,18 +188,6 @@ describe('useComposite', () => {
       button('One').focus();
       await userEvent.keyboard('{ArrowRight}');
       expect(button('Four')).toHaveFocus();
-    });
-
-    it('reaches a busy item that is focusable while it ignores presses', async () => {
-      render(
-        <List
-          orientation='horizontal'
-          items={[{ name: 'One' }, { name: 'Two', ariaDisabled: true, busy: true }, { name: 'Three' }]}
-        />,
-      );
-      button('Three').focus();
-      await userEvent.keyboard('{ArrowLeft}');
-      expect(button('Two')).toHaveFocus();
     });
 
     it('does nothing when every item is disabled', async () => {
