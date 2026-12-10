@@ -48,7 +48,7 @@ export type ConsentLogosProps = Pick<
   | 'applicationName'
   | 'applicationLogomarkUrl'
   | 'applicationLogoUrl'
-> & { unverifiedLabel?: string };
+> & { unverified?: { label: string; description: string } };
 
 function getClientLogo({ oauthApplicationLogoUrl, knownClient }: ConsentLogosProps) {
   if (oauthApplicationLogoUrl) {
@@ -83,15 +83,15 @@ export function ConsentLogos(props: ConsentLogosProps) {
         >
           {initials(props.oauthApplicationName)}
         </Avatar.Fallback>
-        {props.unverifiedLabel ? (
+        {props.unverified ? (
           <Tooltip.Root>
-            <Tooltip.Trigger render={<Avatar.Icon />}>
+            <Avatar.Icon render={<Tooltip.Trigger aria-label={props.unverified.label} />}>
               <Icon
                 glyph={ExclamationCircle}
                 xstyle={styles.unverifiedIcon}
               />
-            </Tooltip.Trigger>
-            <Tooltip.Popup>{props.unverifiedLabel}</Tooltip.Popup>
+            </Avatar.Icon>
+            <Tooltip.Popup>{props.unverified.description}</Tooltip.Popup>
           </Tooltip.Root>
         ) : null}
       </Avatar.Root>

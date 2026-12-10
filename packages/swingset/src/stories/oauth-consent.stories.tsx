@@ -242,7 +242,12 @@ export function UnverifiedClientCheck() {
         >
           <ConsentLogos
             {...props}
-            unverifiedLabel={props.messages.unverifiedClient.badge}
+            unverified={{
+              label: props.messages.unverifiedClient.badge,
+              description: fill(props.messages.unverifiedClient.badgeDescription, {
+                oauthApplicationName: props.oauthApplicationName,
+              }),
+            }}
           />
           <Flow.Root
             value={step}
