@@ -1,8 +1,15 @@
 import { getSignInNextStep } from '@clerk/shared/internal/clerk-js/nextStep';
+import { determineStartingSignInFactor } from '@clerk/shared/internal/clerk-js/startingSignInFactor';
 import { warnings } from '@clerk/shared/internal/clerk-js/warnings';
 import { isDevelopmentFromPublishableKey } from '@clerk/shared/keys';
 import { __internal_useClerkSignal, useClerk, useSession } from '@clerk/shared/react';
-import type { PreferredSignInStrategy, SignedInSessionResource, SignInFutureResource } from '@clerk/shared/types';
+import type {
+  PreferredSignInStrategy,
+  SignedInSessionResource,
+  SignInFactor,
+  SignInFutureResource,
+} from '@clerk/shared/types';
+import { isWebAuthnSupported } from '@clerk/shared/webauthn';
 
 import type { ApplicationLogoProps } from '../../blocks/application-logo';
 import { applicationLogo } from '../../blocks/application-logo';
@@ -13,8 +20,7 @@ import type { AuthSessionPhase } from '../auth-flow/auth-flow.types';
 import type { SignInRedirectProps } from './sign-in.redirects';
 import { signInRedirects } from './sign-in.redirects';
 import type { SignInModelScope } from './sign-in.scope.model';
-import type { SignInIdentifierField, SignInResult } from './sign-in.types';
-import { pickStartingMethod } from './sign-in.utils';
+import type { SignInCodeMethod, SignInIdentifierField, SignInMethod, SignInResult } from './sign-in.types';
 import { signInFactorOne } from './sign-in-factor-one/sign-in-factor-one.model';
 import { signInStart } from './sign-in-start/sign-in-start.model';
 
@@ -33,8 +39,13 @@ export interface SignInStartModel {
 
 export interface SignInFactorOneModel {
   identifier: string;
-  /** Sends the password to the sign-in the identifier started. A sign-in already complete is returned as it is. */
-  attempt: (password: string) => Promise<SignInResult>;
+  startingMethod: SignInMethod | null;
+  /** Whether arriving sends a code: none is out yet for the starting method, as `ui`'s code card checks. */
+  needsCode: boolean;
+  /** Sends a code for the method from the sign-in the identifier started. */
+  send: (method: SignInCodeMethod) => Promise<void>;
+  /** Checks the password or code against the sign-in the identifier started. A sign-in already complete is returned as it is. */
+  verify: (method: SignInMethod, value: string) => Promise<SignInResult>;
 }
 
 export interface SignInReadyModel {
@@ -53,11 +64,27 @@ export interface SignInReadyModel {
 
 export type SignInModel = { status: 'loading' } | SignInReadyModel;
 
+function toMethod(factor: SignInFactor): SignInMethod | null {
+  if (factor.strategy === 'password') {
+    return { strategy: 'password' };
+  }
+  if (factor.strategy === 'email_code') {
+    return { strategy: 'email_code', emailAddressId: factor.emailAddressId, identifier: factor.safeIdentifier };
+  }
+  if (factor.strategy === 'phone_code') {
+    return { strategy: 'phone_code', phoneNumberId: factor.phoneNumberId, identifier: factor.safeIdentifier };
+  }
+  return null;
+}
+
 function toResult(signIn: SignInFutureResource, preferred: PreferredSignInStrategy): SignInResult {
-  const startingMethod = pickStartingMethod(
-    signIn.supportedFirstFactors.map(factor => factor.strategy),
+  const factor = determineStartingSignInFactor(
+    [...signIn.supportedFirstFactors],
+    signIn.identifier,
     preferred,
+    isWebAuthnSupported(),
   );
+  const startingMethod = factor ? toMethod(factor) : null;
   const step = getSignInNextStep(signIn);
   if (step.type !== 'complete') {
     return { status: step.type, startingMethod };

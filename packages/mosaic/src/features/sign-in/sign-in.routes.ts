@@ -48,5 +48,5 @@ export function correctRoute(
   if (result.status === 'complete') {
     return 'factorOne';
   }
-  return result.status !== 'identifier' && result.startingMethod?.strategy === 'password' ? 'factorOne' : 'start';
+  return result.status !== 'identifier' && result.startingMethod ? 'factorOne' : 'start';
 }
