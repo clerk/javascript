@@ -20,7 +20,21 @@ import type { JwtReturnType } from './types';
 
 const DEFAULT_CLOCK_SKEW_IN_MS = 5 * 1000;
 
-export async function hasValidSignature(jwt: Jwt, key: JsonWebKey | string): Promise<JwtReturnType<boolean, Error>> {
+export async function hasValidSignature(
+  jwt: Jwt,
+  key: JsonWebKey | string | string[],
+): Promise<JwtReturnType<boolean, Error>> {
+  if (Array.isArray(key)) {
+    let result: JwtReturnType<boolean, Error> = { data: false };
+    for (const k of key) {
+      result = await hasValidSignature(jwt, k);
+      if (result.data) {
+        break;
+      }
+    }
+    return result;
+  }
+
   const { header, signature, raw } = jwt;
   const encoder = new TextEncoder();
   const data = encoder.encode([raw.header, raw.payload].join('.'));
@@ -164,7 +178,7 @@ export type VerifyJwtOptions = {
   /**
    * @internal
    */
-  key: JsonWebKey | string;
+  key: JsonWebKey | string | string[];
   /**
    * A string or list of allowed [header types](https://datatracker.ietf.org/doc/html/rfc7515#section-4.1.9).
    * @default 'JWT'
