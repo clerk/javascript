@@ -24,6 +24,7 @@ interface FieldContextValue {
   labelIds: string[];
   messageIds: string[];
   registerControlId: (source: symbol, control: RegisteredControl | undefined) => void;
+  focusControl: () => void;
   setLabelIds: React.Dispatch<React.SetStateAction<string[]>>;
   setMessageIds: React.Dispatch<React.SetStateAction<string[]>>;
 }
@@ -86,6 +87,7 @@ export function FieldProvider({
     },
     [defaultControlId],
   );
+  const focusControl = React.useCallback(() => document.getElementById(controlId)?.focus(), [controlId]);
   const context = React.useMemo<FieldContextValue>(
     () => ({
       controlId,
@@ -99,6 +101,7 @@ export function FieldProvider({
       labelIds,
       messageIds,
       registerControlId,
+      focusControl,
       setLabelIds,
       setMessageIds,
     }),
@@ -114,6 +117,7 @@ export function FieldProvider({
       labelIds,
       messageIds,
       registerControlId,
+      focusControl,
     ],
   );
 

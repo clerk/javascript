@@ -131,8 +131,8 @@ const Label = React.forwardRef<HTMLElement, FieldLabelProps>(function MosaicFiel
   useNativeLabelWarning(nativeLabel ? label : null);
   const handleClick = (event: React.MouseEvent<HTMLLabelElement>) => {
     onClick?.(event);
-    if (!nativeLabel && controlId && !event.defaultPrevented) {
-      document.getElementById(controlId)?.focus();
+    if (!nativeLabel && !event.defaultPrevented) {
+      context?.focusControl();
     }
   };
   return useRender({
@@ -217,17 +217,15 @@ const DetailsPanel = React.forwardRef<HTMLDivElement, FieldDetailsProps & { open
   function MosaicFieldDetailsPanel({ open, xstyle, children, ...rest }, ref) {
     const context = useOptionalFieldContext();
     const element = React.useRef<HTMLDivElement | null>(null);
-    const content = React.useRef<HTMLFieldSetElement | null>(null);
-    const controlId = context?.controlId;
+    const focusInside = React.useRef(false);
+    const [disabled, setDisabled] = React.useState(!open);
+    const focusControl = context?.focusControl;
     useSafeLayoutEffect(() => {
-      const active = document.activeElement;
-      if (!open && active && active !== document.body && element.current?.contains(active) && controlId) {
-        document.getElementById(controlId)?.focus();
+      if (!open && focusInside.current) {
+        focusControl?.();
       }
-      if (content.current) {
-        content.current.disabled = !open;
-      }
-    }, [open, controlId]);
+      setDisabled(!open);
+    }, [open, focusControl]);
     const { mounted, transitionProps } = useTransition({ open, ref: element });
     return useRender({
       defaultTagName: 'div',
@@ -253,8 +251,14 @@ const DetailsPanel = React.forwardRef<HTMLDivElement, FieldDetailsProps & { open
           >
             {mounted ? (
               <fieldset
-                ref={content}
                 role='none'
+                disabled={disabled}
+                onFocus={() => {
+                  focusInside.current = true;
+                }}
+                onBlur={() => {
+                  focusInside.current = false;
+                }}
                 {...mergeStyleProps(
                   themeProps('field-details-content'),
                   stylex.props(reset.base, styles.detailsContent),
