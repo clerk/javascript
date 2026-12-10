@@ -78,31 +78,31 @@ export function RouteProbe() {
     <>
       <button
         type='button'
-        onClick={() => write('/sign-up', [])}
+        onClick={() => write('', [])}
       >
         Open the start route
       </button>
       <button
         type='button'
-        onClick={() => write('/sign-up', ['verify-email-address'])}
+        onClick={() => write('', ['verify-email-address'])}
       >
         Open the verify route
       </button>
       <button
         type='button'
-        onClick={() => write('/sign-up', ['continue'])}
+        onClick={() => write('', ['continue'])}
       >
         Open the continue route
       </button>
       <button
         type='button'
-        onClick={() => write('/sign-up', ['enterprise-connections'])}
+        onClick={() => write('', ['enterprise-connections'])}
       >
         Open the enterprise connections route
       </button>
       <button
         type='button'
-        onClick={() => write('/sign-up', ['choose-wallet'])}
+        onClick={() => write('', ['choose-wallet'])}
       >
         Open the wallet chooser route
       </button>
@@ -162,7 +162,8 @@ export function visitWithQuery(query: string) {
 
 export function linkBack(route: string): string {
   const url = new URL(window.location.href);
-  url.searchParams.set('l.sign-up', route);
+  const anchor = url.hash.slice(1);
+  url.hash = anchor === '' ? `/${route}` : `/${route}?${anchor}`;
   return url.toString();
 }
 

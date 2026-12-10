@@ -16,7 +16,6 @@ import {
 } from '../../../__tests__/feature/fapi';
 import { renderWithClerk } from '../../../__tests__/feature/render';
 import { registerWallets, solanaWallet } from '../../../__tests__/feature/wallets';
-import { MosaicProvider } from '../../../mosaic-provider';
 import { SignUp } from '../sign-up';
 import {
   codeSent,
@@ -149,7 +148,7 @@ describe('starting with a social provider', () => {
     const { fapi } = await startWithGoogle({}, { signUpFallbackRedirectUrl: '/welcome' }, /Google/, <SignUp />);
 
     expect(fapi.signUp.creations[0].get('redirect_url')).toBe(
-      `${window.location.origin}${TEST_PAGE}?redirect_url=${DASHBOARD}&l.sign-up=sso-callback&sign_up_fallback_redirect_url=${encodeURIComponent(`${window.location.origin}/welcome`)}`,
+      `${window.location.origin}${TEST_PAGE}?redirect_url=${DASHBOARD}&sign_up_fallback_redirect_url=${encodeURIComponent(`${window.location.origin}/welcome`)}#/sso-callback`,
     );
   });
 
@@ -362,7 +361,7 @@ describe('coming back from the provider', () => {
       routing: 'virtual',
       page: '/app',
       props: {},
-      callback: `/app?redirect_url=${DASHBOARD}&l.sign-up=sso-callback`,
+      callback: `/app?redirect_url=${DASHBOARD}#/sso-callback`,
     },
     {
       routing: 'path',
@@ -416,29 +415,6 @@ describe('coming back from the provider', () => {
 
     const { rerender } = await returnFromGoogle(fapi, first, undefined, <div />);
     rerender(<SignUp />);
-
-    expect(await screen.findByRole('heading', { name: 'Fill in missing fields' })).toBeInTheDocument();
-  });
-
-  it('comes back and completes when links use the __clerk_link prefix', async () => {
-    const withLinkPrefix = (
-      <MosaicProvider routing={{ keyPrefix: { query: 'l', link: 'l' } }}>
-        <SignUp />
-      </MosaicProvider>
-    );
-    visitWithQuery(`${TEST_PAGE}?redirect_url=%2Fdashboard`);
-    const { fapi, first } = await startWithGoogle(
-      {
-        environment: socialEnvironment({ attributes: { username: { enabled: true, required: true } } }),
-        signUp: { oauth: { oauth_google: { emailAddress: EMAIL } } },
-      },
-      undefined,
-      /Google/,
-      withLinkPrefix,
-    );
-
-    expect(fapi.signUp.creations[0].get('redirect_url')).toContain('__clerk_link.sign-up=sso-callback');
-    await returnFromGoogle(fapi, first, undefined, withLinkPrefix);
 
     expect(await screen.findByRole('heading', { name: 'Fill in missing fields' })).toBeInTheDocument();
   });
