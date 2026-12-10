@@ -2,7 +2,18 @@ import { logger } from '@clerk/shared/logger';
 
 import { normalizeBase } from './base-path';
 import type { SegmentParts } from './location';
-import { decodeParts, encodeParts, linkKey, paramKey, readParam, writeParam } from './url-params';
+import {
+  decodeHashPath,
+  decodeParts,
+  decodeValue,
+  encodeParts,
+  encodeValue,
+  formatHash,
+  readHash,
+  readPair,
+  writableHash,
+  writePair,
+} from './url-params';
 import type { HostUrl } from './window-location';
 
 export type UrlRoutingMode = 'path' | 'hash' | 'query';
@@ -63,49 +74,90 @@ function createPathCodec(basePath: string): SegmentCodec {
       if (parts.includes('')) {
         return `[Clerk] "${parts.join('/')}" was not navigated to: an empty part reads back as a doubled or trailing slash in a pathname.`;
       }
-      return undefined;
+      return refuseSlash(parts);
     },
   };
 }
 
-function createParamCodec(field: 'search' | 'hash', key: string): SegmentCodec {
-  if (key === '') {
-    logger.warnOnce(
-      `[Clerk] ${field === 'hash' ? 'Hash' : 'Query'} routing with an empty key prefix needs a "path" other than "/" or a key prefix, or its param has no name.`,
-    );
-  }
+const refuseSlash = (parts: SegmentParts) =>
+  parts.some(part => part.includes('/'))
+    ? `[Clerk] "${parts.join('/')}" was not navigated to: a part cannot hold a slash, which reads back as two parts.`
+    : undefined;
+
+const refuseEmptyPart = (parts: SegmentParts) =>
+  parts.includes('')
+    ? `[Clerk] "${parts.join('/')}" was not navigated to: an empty part reads back as a doubled slash.`
+    : refuseSlash(parts);
+
+function decodeOwned(raw: string): SegmentParts {
+  return decodeValue(raw) ?? [];
+}
+
+function ownedValue(raw: string | undefined): string | undefined {
+  return raw !== undefined && decodeValue(raw) !== undefined ? raw : undefined;
+}
+
+function written(encoded: string, modal: boolean): string | undefined {
+  return !modal && encoded === '/' ? undefined : encoded;
+}
+
+function createQueryCodec(name: string, modal: boolean): SegmentCodec {
   return {
-    field,
-    read: body => readParam(body, key),
-    write: (body, encoded) => writeParam(body, key, encoded),
-    clear: body => writeParam(body, key, undefined),
-    decode: decodeParts,
-    encode: encodeParts,
-    refuse: parts =>
-      parts.includes('')
-        ? `[Clerk] "${parts.join('/')}" was not navigated to: an empty part reads back as no part at all.`
-        : undefined,
+    field: 'search',
+    read: body => ownedValue(readPair(body, name)),
+    write: (body, encoded) => writePair(body, name, written(encoded, modal)),
+    clear: body => writePair(body, name, undefined),
+    decode: decodeOwned,
+    encode: encodeValue,
+    refuse: refuseEmptyPart,
   };
 }
 
-export interface KeyPrefixes {
-  query: string;
-  hash: string;
+function createHashCodec(key: string | undefined, modal: boolean): SegmentCodec {
+  if (key === undefined) {
+    return {
+      field: 'hash',
+      read: hash => readHash(hash)?.path,
+      write: (hash, encoded) => formatHash({ ...writableHash(hash), path: written(encoded, false) }),
+      clear: hash => formatHash({ ...writableHash(hash), path: undefined }),
+      decode: decodeHashPath,
+      encode: encodeValue,
+      refuse: refuseEmptyPart,
+    };
+  }
+  return {
+    field: 'hash',
+    read: hash => ownedValue(readPair(readHash(hash)?.pairs ?? '', key)),
+    write: (hash, encoded) => {
+      const slots = writableHash(hash);
+      return formatHash({ ...slots, pairs: writePair(slots.pairs, key, written(encoded, modal)) });
+    },
+    clear: hash => {
+      const slots = writableHash(hash);
+      return formatHash({ ...slots, pairs: writePair(slots.pairs, key, undefined) });
+    },
+    decode: decodeOwned,
+    encode: encodeValue,
+    refuse: refuseEmptyPart,
+  };
 }
 
-export function createSegmentCodec(mode: UrlRoutingMode, basePath: string, prefixes: KeyPrefixes): SegmentCodec {
+export interface CodecSlot {
+  mode: UrlRoutingMode;
+  base: string;
+  key: string | undefined;
+  modal: boolean;
+}
+
+export function createSegmentCodec({ mode, base, key, modal }: CodecSlot, queryParam: string): SegmentCodec {
   switch (mode) {
     case 'path':
-      return createPathCodec(basePath);
+      return createPathCodec(base);
     case 'query':
-      return createParamCodec('search', paramKey(prefixes.query, basePath));
+      return createQueryCodec(key ?? queryParam, modal);
     case 'hash':
-      return createParamCodec('hash', paramKey(prefixes.hash, basePath));
+      return createHashCodec(key, modal);
   }
-}
-
-export function createLinkCodec(prefix: string, basePath: string): SegmentCodec {
-  return createParamCodec('search', linkKey(prefix, basePath));
 }
 
 export function urlOf({ pathname, search, hash }: HostUrl): string {

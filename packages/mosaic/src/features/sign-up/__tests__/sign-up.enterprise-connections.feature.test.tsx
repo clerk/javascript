@@ -75,7 +75,7 @@ function OpenOnEnterpriseRoute() {
     <button
       type='button'
       onClick={() => {
-        write('/sign-up', ['enterprise-connections']);
+        write('', ['enterprise-connections']);
         setOpened(true);
       }}
     >

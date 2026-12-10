@@ -128,8 +128,8 @@ describe('Switcher with experimental.newProfiles', () => {
   });
 
   it.each([
-    { name: 'combined', props: {}, expected: 'l.modal.profile' },
-    { name: 'user-only', props: { mode: 'user' as const }, expected: 'l.modal.user' },
+    { name: 'combined', props: {}, expected: 'modal.profile' },
+    { name: 'user-only', props: { mode: 'user' as const }, expected: 'modal.user-profile' },
   ])('opens the $name profile as a modal, so an OAuth connection returns to it', async ({ props, expected }) => {
     await renderWithNewProfiles(props, withConnectedAccounts([]));
     const request = holdRequests('post', '/v1/me/external_accounts');
@@ -140,9 +140,9 @@ describe('Switcher with experimental.newProfiles', () => {
     await waitFor(() => expect(request.requests).toHaveLength(1));
 
     const body = new URLSearchParams(await request.requests[0]?.text());
-    const params = new URL(body.get('redirect_url') || '').searchParams;
-    expect(params.get(expected)).toBe('');
-    expect(params.has('__clerk_modal_state')).toBe(false);
+    const returned = new URL(body.get('redirect_url') || '');
+    expect(new URLSearchParams(returned.hash.slice(1)).get(expected)).toBe('/');
+    expect(returned.searchParams.has('__clerk_modal_state')).toBe(false);
     request.fail();
   });
 

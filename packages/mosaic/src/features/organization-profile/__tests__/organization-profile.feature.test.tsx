@@ -180,12 +180,12 @@ describe('OrganizationProfile', () => {
     expect(screen.getByRole('heading', { level: 3, name: 'General' })).toBeVisible();
   });
 
-  it('routes two profiles on one page independently when they have different bases', async () => {
+  it('routes two profiles on one page independently when they have different keys', async () => {
     serve();
     await renderWithClerk(
       <>
-        <OrganizationProfile path='/first' />
-        <OrganizationProfile path='/second' />
+        <OrganizationProfile routingKey='first' />
+        <OrganizationProfile routingKey='second' />
       </>,
     );
     const user = userEvent.setup();
@@ -202,7 +202,7 @@ describe('OrganizationProfile', () => {
     await renderWithClerk(
       <>
         <OpenProfile page='apiKeys' />
-        <Entry base='/modal/organization' />
+        <Entry base='modal.organization-profile' />
       </>,
     );
     const user = userEvent.setup();

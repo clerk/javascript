@@ -5,6 +5,7 @@ import type { ReactElement, ReactNode } from 'react';
 import { useState } from 'react';
 
 import { MosaicRoutingScope } from '../../routing/routing-scope';
+import { mountPath } from '../../routing/slot';
 import type { RoutingMode } from '../../routing/use-mosaic-location';
 import type { RouterScope } from '../../routing/use-router';
 import { useRouterScope } from '../../routing/use-router';
@@ -33,8 +34,17 @@ export interface SignUpProps extends SignUpRedirectProps, Pick<ClerkSignUpProps,
    * @default 'virtual'
    */
   routing?: Extract<RoutingMode, 'virtual' | 'path'>;
-  /** The base the component's pages are nested under. Defaults per component. */
+  /**
+   * The pathname the sign-up is mounted at in path routing. Its steps go under it, as in
+   * `/sign-up/continue`. Virtual routing doesn't use it.
+   */
   path?: string;
+  /**
+   * Keeps the sign-up's step under its own name, for a page with another routed component on it.
+   * Only one routed component on a page can do without one. Links Clerk builds to the page reach the
+   * component without one. Path routing doesn't use it.
+   */
+  routingKey?: string;
   fallback?: ReactNode;
   initialValues?: SignUpInitialValues;
   unsafeMetadata?: SignUpUnsafeMetadata;
@@ -61,10 +71,17 @@ export function SignUp({ routing = 'virtual', ...props }: SignUpProps): ReactEle
 
 function RoutedSignUp({
   routing,
-  path = '/sign-up',
+  path,
+  routingKey,
   ...props
 }: SignUpProps & { routing: Extract<RoutingMode, 'virtual' | 'path'> }): ReactElement {
-  const router = useRouterScope(signUpRoutes, { routing, path, root: 'start' });
+  const router = useRouterScope(signUpRoutes, {
+    routing,
+    path: mountPath(routing, path, '/sign-up', 'SignUp'),
+    routingKey,
+    name: 'SignUp',
+    root: 'start',
+  });
 
   return (
     <MosaicRoutingScope scope={router.scope}>

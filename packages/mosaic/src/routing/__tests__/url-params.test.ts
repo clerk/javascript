@@ -2,13 +2,16 @@ import { describe, expect, it } from 'vitest';
 
 import {
   decodeParts,
+  decodeValue,
   encodeParts,
-  linkKey,
-  paramKey,
-  readLinks,
-  readParam,
-  withoutLinks,
-  writeParam,
+  encodeValue,
+  formatHash,
+  readHash,
+  readPair,
+  splitHashPairs,
+  withPairs,
+  withReturnParams,
+  writePair,
 } from '../url-params';
 
 const awkward = ['a/b', '100%', 'two words', 'a+b', 'a&b', 'a=b', 'a#b', 'a?b', 'åäö', '日本', '%2F'];
@@ -42,120 +45,119 @@ describe('encodeParts and decodeParts', () => {
   });
 });
 
-describe('paramKey', () => {
-  it('names the param after the base, with dots for slashes', () => {
-    expect(paramKey('', '/user')).toBe('.user');
-    expect(paramKey('', '/modal/user')).toBe('.modal.user');
-    expect(paramKey('clerk', 'modal/user/')).toBe('clerk.modal.user');
-    expect(paramKey('', '/')).toBe('');
+describe('encodeValue and decodeValue', () => {
+  const readBack = (parts: string[]) => decodeValue(readPair(`x=${encodeValue(parts)}`, 'x') ?? '');
+  const inParts = awkward.filter(value => !value.includes('/'));
+
+  it('writes the parts after a slash, which leaves the slashes between them unencoded', () => {
+    expect(encodeValue(['billing', 'st 1'])).toBe('/billing/st%201');
+    expect(encodeValue([])).toBe('/');
+  });
+
+  it.each(inParts)('round-trips %j through the platform reading the pair', value => {
+    expect(readBack(['billing', value])).toEqual(['billing', value]);
+  });
+
+  it('reads a value that does not start with a slash as not a route', () => {
+    expect(decodeValue('security')).toBeUndefined();
+    expect(decodeValue('')).toBeUndefined();
+    expect(decodeValue('https://example.com/x')).toBeUndefined();
+  });
+
+  it('reads a value the host re-encoded, and a plus sign as a space, since the platform decodes the pair', () => {
+    expect(decodeValue(readPair('x=%2Fbilling%2Fplans', 'x') ?? '')).toEqual(['billing', 'plans']);
+    expect(decodeValue(readPair('x=/two+words', 'x') ?? '')).toEqual(['two words']);
+  });
+
+  it('reads a trailing slash as none, as the pathname does', () => {
+    expect(decodeValue('/security/')).toEqual(['security']);
   });
 });
 
-describe('readParam', () => {
-  it('reads the value of its pair decoded, as any param is read', () => {
-    expect(readParam('a=1&.user=billing/st%201&b=2', '.user')).toBe('billing/st 1');
-    expect(readParam('.user=organization%2Fgeneral', '.user')).toBe('organization/general');
-    expect(readParam('.user=two+words', '.user')).toBe('two words');
+describe('readPair', () => {
+  it('reads the decoded value of the last pair with the name', () => {
+    expect(readPair('a=1&route=/billing/st%201&b=2', 'route')).toBe('/billing/st 1');
+    expect(readPair('route=/a&route=/b', 'route')).toBe('/b');
   });
 
-  it('reads nothing when the pair is missing', () => {
-    expect(readParam('a=1&.users=x&x.user=y&user=z', '.user')).toBeUndefined();
-    expect(readParam('', '.user')).toBeUndefined();
+  it('matches the name decoded', () => {
+    expect(readPair('rou%74e=/x', 'route')).toBe('/x');
   });
 
-  it('reads a pair without a value as empty', () => {
-    expect(readParam('.user=&a=1', '.user')).toBe('');
-  });
-
-  it('reads a body with a leading ? the way writeParam writes it', () => {
-    expect(readParam('?.user=x', '.user')).toBe('x');
-    expect(readParam(writeParam('?.user=x', '.user', 'security'), '.user')).toBe('security');
-    expect(readParam('a=1&.user', '.user')).toBe('');
-  });
-
-  it('matches the key decoded', () => {
-    expect(readParam('my%20.user=security', 'my .user')).toBe('security');
-    expect(readParam('my .user=security', 'my .user')).toBe('security');
-  });
-
-  it('reads the last of repeated pairs, so a link appended to a URL that has one wins', () => {
-    expect(readParam('.user=a&.user=b', '.user')).toBe('b');
+  it('reads nothing when no pair has the name', () => {
+    expect(readPair('a=1&routes=/x&xroute=/y', 'route')).toBeUndefined();
+    expect(readPair('', 'route')).toBeUndefined();
   });
 });
 
-describe('writeParam', () => {
-  const others = 'q=a+b&path=%2Fx%2Fy&flag=&e=%C3%A9';
+describe('writePair', () => {
+  const others = 'q=a+b&path=%2Fx%2Fy&flag&&e=%C3%A9';
 
-  it('replaces its pair in place and writes every pair in its canonical spelling', () => {
-    expect(writeParam(`q=a+b&path=%2Fx%2Fy&flag&&e=%C3%A9&.user=x&z=1`, '.user', 'security')).toBe(
-      `${others}&.user=security&z=1`,
-    );
+  it('replaces its pair in place and leaves every other pair as it was written', () => {
+    expect(writePair(`${others}&route=/x&z=1`, 'route', '/security')).toBe(`${others}&route=/security&z=1`);
   });
 
   it('adds its pair last when there is none', () => {
-    expect(writeParam(others, '.user', 'security')).toBe(`${others}&.user=security`);
-    expect(writeParam('', '.user', '')).toBe('.user=');
+    expect(writePair(others, 'route', '/security')).toBe(`${others}&route=/security`);
+    expect(writePair('', 'route', '/')).toBe('route=/');
   });
 
   it('removes its pair, and repeats of it', () => {
-    expect(writeParam(`.user=a&${others}&.user=b`, '.user', undefined)).toBe(others);
-    expect(writeParam('.user=a', '.user', undefined)).toBe('');
-  });
-
-  it('encodes the value as a param, so an encoded segment is encoded twice', () => {
-    expect(writeParam('', '.user', encodeParts(['billing', 'st/1']))).toBe('.user=billing%2Fst%252F1');
-    expect(decodeParts(readParam('.user=billing%2Fst%252F1', '.user') ?? '')).toEqual(['billing', 'st/1']);
-  });
-
-  it('writes the key encoded', () => {
-    expect(writeParam('', 'my .user', 'x')).toBe('my+.user=x');
-  });
-
-  it.each(['%2Euser', '.%75ser', '%2euser'])('replaces the pair whose key %s reads as its key', raw => {
-    const body = `a=1&${raw}=billing&z=2`;
-    expect(readParam(body, '.user')).toBe('billing');
-
-    const written = writeParam(body, '.user', 'security');
-    expect(written).toBe('a=1&.user=security&z=2');
-    expect(readParam(written, '.user')).toBe('security');
-
-    expect(writeParam(body, '.user', undefined)).toBe('a=1&z=2');
-  });
-
-  it('reads a plus sign and %20 in a key alike as a space', () => {
-    expect(writeParam('my+.user=a&b=1&my%20.user=c', 'my .user', 'x')).toBe('my+.user=x&b=1');
-    expect(writeParam('my+.user=a&b=1&my%20.user=c', 'my .user', undefined)).toBe('b=1');
-  });
-
-  it('does not throw on a pair whose key has a malformed escape', () => {
-    expect(readParam(writeParam('%E0%A4%A=1&%=2&.user=x', '.user', 'security'), '.user')).toBe('security');
+    expect(writePair(`route=/a&${others}&route=/b`, 'route', undefined)).toBe(others);
+    expect(writePair('route=/a', 'route', undefined)).toBe('');
   });
 });
 
-describe('links', () => {
-  const prefixes = ['__clerk_link', 'l'];
-
-  it.each([
-    { prefix: '__clerk_link', base: '/user', key: '__clerk_link.user' },
-    { prefix: '__clerk_link', base: '/modal/user', key: '__clerk_link.modal.user' },
-    { prefix: '__clerk_link', base: '/', key: '__clerk_link.' },
-    { prefix: 'l', base: '/user', key: 'l.user' },
-    { prefix: 'l', base: '/', key: 'l.' },
-  ])('names the link for $base under $prefix as $key and reads it back to that base', ({ prefix, base, key }) => {
-    expect(linkKey(prefix, base)).toBe(key);
-    expect(readLinks(new URLSearchParams([[key, 'billing/st%2F1']]).toString(), prefixes)).toEqual(
-      new Map([[base === '/' ? '' : base, ['billing', 'st/1']]]),
+describe('withPairs', () => {
+  it('replaces the pairs with one of their names in place, and appends the rest', () => {
+    expect(withPairs('a=1&redirect_url=old&b=2&redirect_url=older', 'redirect_url=new&c=3')).toBe(
+      'a=1&redirect_url=new&b=2&c=3',
     );
+    expect(withPairs('', 'a=1&a=2')).toBe('a=1&a=2');
+    expect(withPairs('a=1', '')).toBe('a=1');
+  });
+});
+
+describe('readHash and formatHash', () => {
+  it.each([
+    { hash: '/security', slots: { path: '/security', pairs: '' } },
+    { hash: '/security?billing=/plans', slots: { path: '/security', pairs: 'billing=/plans' } },
+    { hash: 'billing=/plans', slots: { path: undefined, pairs: 'billing=/plans' } },
+  ])('reads $hash and writes it back', ({ hash, slots }) => {
+    expect(readHash(hash)).toEqual(slots);
+    expect(formatHash(slots)).toBe(hash);
   });
 
-  it('reads only params that are links, the last pair for a base winning whatever its prefix', () => {
-    const body = '__clerk_linkx.user=a&.user=b&__clerk_link.user=c&l.user=d&__clerk_link=e&l=f&q=1';
-    expect(readLinks(body, prefixes)).toEqual(new Map([['/user', ['d']]]));
+  it('reads an empty part of the path as none', () => {
+    expect(readHash('//tasks//choose?a=1')).toEqual({ path: '/tasks/choose', pairs: 'a=1' });
   });
 
-  it('removes every link and leaves every other param', () => {
+  it('reads an empty hash and an anchor as no slots', () => {
+    expect(readHash('')).toBeUndefined();
+    expect(readHash('section')).toBeUndefined();
+  });
+});
+
+describe('splitHashPairs', () => {
+  it("takes Clerk's params out by name and leaves every other pair to the hash", () => {
     expect(
-      withoutLinks('__clerk_link.user=a&q=1&__clerk_link.=b&l.user=c&l=d&__clerk_linkx.user=e&.user=f', prefixes),
-    ).toBe('q=1&l=d&__clerk_linkx.user=e&.user=f');
+      splitHashPairs(
+        'redirect_url=/dashboard&billing=/plans&email_address=a%40b.c&__clerk_status=verified&next=x&org=%2Fmembers&top',
+      ),
+    ).toEqual({
+      flow: 'redirect_url=/dashboard&email_address=a%40b.c&__clerk_status=verified',
+      kept: 'billing=/plans&next=x&org=%2Fmembers&top',
+    });
+  });
+});
+
+describe('withReturnParams', () => {
+  it("keeps the page's params but Clerk's, and sets the returned ones", () => {
+    expect(
+      withReturnParams(
+        'a=1&__clerk_status=verified&route=/x&redirect_url=old',
+        new URLSearchParams({ redirect_url: 'new' }),
+      ),
+    ).toBe('a=1&route=/x&redirect_url=new');
   });
 });

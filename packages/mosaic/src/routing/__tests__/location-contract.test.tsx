@@ -37,23 +37,39 @@ interface LocationMode {
     dropsOnMove?: boolean;
     // Parking keeps a hidden owner's segment in the owner. A URL mode keeps it in the URL instead.
     parks?: boolean;
+    // A param mode keeps no entry for a page owner on its root, where the pathname and virtual
+    // state keep an empty one.
+    rootIsAbsent?: boolean;
+    // The hash mode's default slot is the hash itself, so an entry written before mount and a route
+    // the hash names are the same thing.
+    hashIsTheSlot?: boolean;
   };
 }
 
+// A base names a slot: the pathname under it in path mode, and its key everywhere else, with the
+// empty base for the page's default slot.
+const keyOf = (base: string) => (normalizeBase(base) === '' ? undefined : normalizeBase(base).slice(1));
+
 function VirtualProvider({ initial, children }: { initial?: Record<string, SegmentParts>; children: ReactNode }) {
+  const slots = Object.fromEntries(Object.entries(initial ?? {}).map(([base, parts]) => [keyOf(base) ?? '', parts]));
   return (
     <RoutingConfigProvider>
-      <OwnerRegistryProvider initial={initial}>{children}</OwnerRegistryProvider>
+      <OwnerRegistryProvider initial={slots}>{children}</OwnerRegistryProvider>
     </RoutingConfigProvider>
   );
+}
+
+function useVirtualOutsideWrite() {
+  const write = useVirtualWrite();
+  return (base: string, parts: SegmentParts | undefined) => write(keyOf(base) ?? '', parts);
 }
 
 const virtual: LocationMode = {
   name: 'virtual',
   routing: 'virtual',
   Provider: VirtualProvider,
-  useEntry: base => useVirtualEntries().get(normalizeBase(base)) ?? null,
-  useOutsideWrite: useVirtualWrite,
+  useEntry: base => useVirtualEntries().get(keyOf(base) ?? '') ?? null,
+  useOutsideWrite: useVirtualOutsideWrite,
   leave: { away: unmount => unmount(), back: remount => remount() },
   excludes: {},
 };
@@ -62,17 +78,28 @@ const virtual: LocationMode = {
 // read back here on their own terms rather than through the codecs under test.
 const encode = (parts: SegmentParts) => parts.map(encodeURIComponent).join('/');
 const decode = (raw: string): SegmentParts => (raw === '' ? [] : raw.split('/').map(decodeURIComponent));
-const paramName = (prefix: string, base: string) => prefix + normalizeBase(base).replaceAll('/', '.');
-const pairValue = (body: string, key: string) => new URLSearchParams(body).get(key) ?? undefined;
-const withPair = (body: string, key: string, value: string | undefined) => {
-  const params = new URLSearchParams(body);
-  if (value === undefined) {
-    params.delete(key);
-  } else {
-    params.set(key, value);
-  }
-  return params.toString();
+const encodeValue = (parts: SegmentParts) => `/${encode(parts)}`;
+const decodeValue = (raw: string): SegmentParts | null => (raw.startsWith('/') ? decode(raw.slice(1)) : null);
+const pairsOf = (body: string) => (body === '' ? [] : body.split('&'));
+const nameOf = (pair: string) => pair.split('=')[0];
+const pairValue = (body: string, name: string) => {
+  const pair = pairsOf(body)
+    .filter(pair => nameOf(pair) === name)
+    .at(-1);
+  return pair === undefined || !pair.includes('=') ? undefined : pair.slice(pair.indexOf('=') + 1);
 };
+const withPair = (body: string, name: string, value: string | undefined) =>
+  [...pairsOf(body).filter(pair => nameOf(pair) !== name), ...(value === undefined ? [] : [`${name}=${value}`])].join(
+    '&',
+  );
+const splitHash = (hash: string) =>
+  hash.startsWith('/')
+    ? { path: hash.split('?')[0], pairs: hash.includes('?') ? hash.slice(hash.indexOf('?') + 1) : '' }
+    : { path: undefined, pairs: hash };
+const joinHash = ({ path, pairs }: { path: string | undefined; pairs: string }) =>
+  path === undefined ? pairs : pairs === '' ? path : `${path}?${pairs}`;
+const pageValue = (parts: SegmentParts | undefined) =>
+  parts === undefined || parts.length === 0 ? undefined : encodeValue(parts);
 const urlOf = ({ pathname, search, hash }: HostUrl) =>
   `${pathname}${search ? `?${search}` : ''}${hash ? `#${hash}` : ''}`;
 const currentUrl = (): HostUrl => ({
@@ -156,38 +183,50 @@ const path = urlMode(
   { severalBases: true },
 );
 
-function paramMode(
-  routing: 'hash' | 'query',
-  field: 'hash' | 'search',
-  prefix: string,
-  excludes: LocationMode['excludes'] = {},
-) {
-  return urlMode(
-    routing,
-    {
-      entryOf: (url, base) => {
-        const value = pairValue(url[field], paramName(prefix, base));
-        return value === undefined ? null : decode(value);
-      },
-      urlWith: (url, base, parts) =>
-        urlOf({
-          ...url,
-          [field]: withPair(url[field], paramName(prefix, base), parts === undefined ? undefined : encode(parts)),
-        }),
+const query = urlMode(
+  'query',
+  {
+    entryOf: (url, base) => {
+      const value = pairValue(url.search, keyOf(base) ?? 'route');
+      return value === undefined ? null : decodeValue(value);
     },
-    excludes,
-  );
-}
+    urlWith: (url, base, parts) =>
+      urlOf({ ...url, search: withPair(url.search, keyOf(base) ?? 'route', pageValue(parts)) }),
+  },
+  { rootIsAbsent: true },
+);
 
-const modes: LocationMode[] = [virtual, path, paramMode('hash', 'hash', ''), paramMode('query', 'search', '')];
+const hash = urlMode(
+  'hash',
+  {
+    entryOf: (url, base) => {
+      const { path, pairs } = splitHash(url.hash);
+      const key = keyOf(base);
+      const value = key === undefined ? path : pairValue(pairs, key);
+      return value === undefined ? null : decodeValue(value);
+    },
+    urlWith: (url, base, parts) => {
+      const slots = splitHash(url.hash);
+      const key = keyOf(base);
+      const next =
+        key === undefined
+          ? { ...slots, path: pageValue(parts) }
+          : { ...slots, pairs: withPair(slots.pairs, key, pageValue(parts)) };
+      return urlOf({ ...url, hash: joinHash(next) });
+    },
+  },
+  { rootIsAbsent: true, hashIsTheSlot: true },
+);
+
+const modes: LocationMode[] = [virtual, path, hash, query];
 
 const flush = () =>
   act(async () => {
     await new Promise(resolve => setTimeout(resolve, 0));
   });
 
-const withLink = (url: HostUrl, base: string, value: string) =>
-  urlOf({ ...url, search: withPair(url.search, paramName('__clerk_link', base), value) });
+const withHashRoute = (url: HostUrl, parts: SegmentParts) =>
+  urlOf({ ...url, hash: joinHash({ ...splitHash(url.hash), path: encodeValue(parts) }) });
 
 beforeEach(() => {
   markSettled();
@@ -212,8 +251,12 @@ describe.each(modes)('$name location', mode => {
     beforeEach(() => configure({ reactStrictMode: strict }));
     afterEach(() => configure({ reactStrictMode: false }));
 
+    const slot = (base: string) => (mode.routing === 'path' ? { path: base } : { routingKey: keyOf(base) });
+    const rootEntry = mode.excludes.rootIsAbsent ? null : [];
+    const defaultBase = mode.routing === 'path' ? '/user' : '';
+
     function Owner({ path = '/user', seen }: { path?: string; seen?: string[] }) {
-      const { route, go } = useRouterScope(routes, { routing: mode.routing, path, root: 'index' });
+      const { route, go } = useRouterScope(routes, { routing: mode.routing, ...slot(path), root: 'index' });
       seen?.push(route);
       return (
         <>
@@ -229,7 +272,7 @@ describe.each(modes)('$name location', mode => {
     }
 
     function OtherOwner({ path = '/user' }: { path?: string }) {
-      const { route, go } = useRouterScope(otherRoutes, { routing: mode.routing, path, root: 'general' });
+      const { route, go } = useRouterScope(otherRoutes, { routing: mode.routing, ...slot(path), root: 'general' });
       return (
         <>
           <output data-testid={`other${path}`}>{route}</output>
@@ -291,9 +334,11 @@ describe.each(modes)('$name location', mode => {
       expect(entry()).toEqual(['security']);
     });
 
-    it('round-trips a slash inside a param value', () => {
-      const value = 'st/1';
-      expect(openStatement(value)).toEqual({ shown: value, entry: ['billing', 'statement', value] });
+    it('refuses a param value with a slash, which would read back as two parts', () => {
+      const warn = vi.spyOn(logger, 'warnOnce').mockImplementation(() => {});
+      expect(openStatement('st/1')).toEqual({ shown: 'index', entry: null });
+      expect(warn).toHaveBeenCalledWith(expect.stringContaining('a param cannot hold a slash'));
+      warn.mockRestore();
     });
 
     it('round-trips any other param value through the entry', () => {
@@ -303,7 +348,11 @@ describe.each(modes)('$name location', mode => {
 
     function openStatement(value: string) {
       function Statement() {
-        const { route, params, go } = useRouterScope(routes, { routing: mode.routing, path: '/user', root: 'index' });
+        const { route, params, go } = useRouterScope(routes, {
+          routing: mode.routing,
+          ...slot('/user'),
+          root: 'index',
+        });
         return (
           <>
             <output data-testid='statement'>{route === 'statement' ? params.statementId : route}</output>
@@ -348,11 +397,11 @@ describe.each(modes)('$name location', mode => {
         </Page>,
       );
       expect(route()).toBe('index');
-      expect(entry()).toEqual([]);
+      expect(entry()).toEqual(rootEntry);
 
       click('Write /user ["nowhere"]');
       expect(route()).toBe('index');
-      expect(entry()).toEqual([]);
+      expect(entry()).toEqual(rootEntry);
       expect(warn).not.toHaveBeenCalled();
       warn.mockRestore();
     });
@@ -521,7 +570,7 @@ describe.each(modes)('$name location', mode => {
       expect(entry()).toEqual(['security']);
     });
 
-    it('lets two owners of one base agree on the base, so neither can loop the other', () => {
+    it('lets two owners of one base agree on the base, so neither can loop the other, and warns that they share it', () => {
       const warn = vi.spyOn(logger, 'warnOnce').mockImplementation(() => {});
       render(
         <Page initial={{ '/user': ['nowhere'] }}>
@@ -532,88 +581,71 @@ describe.each(modes)('$name location', mode => {
       );
       expect(route()).toBe('index');
       expect(other()).toBe('general');
-      expect(entry()).toEqual([]);
+      expect(entry()).toEqual(rootEntry);
 
       click('Go to security /user');
-      expect(entry()).toEqual([]);
-      expect(warn).not.toHaveBeenCalled();
+      expect(entry()).toEqual(rootEntry);
+      expect(warn).toHaveBeenCalledWith(expect.stringContaining('Two routed components keep their route'));
       warn.mockRestore();
     });
 
-    it('opens on the page a link in the query string names, at the base in path mode too', async () => {
-      window.history.replaceState(null, '', '/user?a=1&__clerk_link.user=security#h');
+    it('opens on the route the default slot of the hash names, as Clerk writes it', async () => {
+      window.history.replaceState(null, '', '/user?a=1#/security');
       render(
         <Page>
-          <Owner />
-          <Entry />
+          <Owner path={defaultBase} />
+          <Entry base={defaultBase} />
         </Page>,
       );
       await flush();
-      expect(route()).toBe('security');
-      expect(entry()).toEqual(['security']);
+      expect(route(defaultBase)).toBe('security');
+      expect(entry(defaultBase)).toEqual(['security']);
     });
 
-    it('removes the link and keeps every other param and the hash', async () => {
-      window.history.replaceState(null, '', '/user?a=1&__clerk_link.user=security&b=2#h');
+    it("moves the hash's params into the query and keeps every other param", async () => {
+      window.history.replaceState(null, '', '/user?a=1&b=2#/security?redirect_url=x');
       render(
         <Page>
-          <Owner />
+          <Owner path={defaultBase} />
         </Page>,
       );
       await flush();
+      expect(route(defaultBase)).toBe('security');
       const params = new URLSearchParams(window.location.search);
-      expect(params.has('__clerk_link.user')).toBe(false);
-      expect([params.get('a'), params.get('b')]).toEqual(['1', '2']);
-      expect(new URLSearchParams(window.location.hash.slice(1)).has('h')).toBe(true);
+      expect([params.get('a'), params.get('b'), params.get('redirect_url')]).toEqual(['1', '2', 'x']);
+      expect(window.location.hash.includes('redirect_url')).toBe(false);
     });
 
-    it('follows a link it mounts with over the entry it has', async () => {
-      window.history.replaceState(null, '', '/user?__clerk_link.user=billing/statement/s1');
-      render(
-        <Page initial={{ '/user': ['security'] }}>
-          <Owner />
-          <Entry />
-        </Page>,
-      );
-      await flush();
-      expect(route()).toBe('statement');
-      expect(entry()).toEqual(['billing', 'statement', 's1']);
-      expect(new URLSearchParams(window.location.search).has('__clerk_link.user')).toBe(false);
-    });
+    it.skipIf(mode.excludes.hashIsTheSlot)(
+      'follows a route in the hash it mounts with over the entry it has',
+      async () => {
+        window.history.replaceState(null, '', '/user#/billing/statement/s1');
+        render(
+          <Page initial={{ [defaultBase]: ['security'] }}>
+            <Owner path={defaultBase} />
+            <Entry base={defaultBase} />
+          </Page>,
+        );
+        await flush();
+        expect(route(defaultBase)).toBe('statement');
+        expect(entry(defaultBase)).toEqual(['billing', 'statement', 's1']);
+        expect(window.location.hash).toBe('');
+      },
+    );
 
-    it('follows a link that arrives after mount, over the entry it has', async () => {
-      render(
-        <Page>
-          <Owner />
-          <Entry />
-        </Page>,
-      );
-      await flush();
-      click('Go to security /user');
-      act(() => navigate(withLink(currentUrl(), '/user', 'billing/statement/s1')));
-      await flush();
-      expect(entry()).toEqual(['billing', 'statement', 's1']);
-      expect(new URLSearchParams(window.location.search).has('__clerk_link.user')).toBe(false);
-    });
-
-    it.skipIf(mode.excludes.severalBases)('lets each owner take its own link and leaves the rest', async () => {
-      window.history.replaceState(
-        null,
-        '',
-        '/user?__clerk_link.user=security&a=1&__clerk_link.organization=members&b=2',
-      );
+    it('follows a route in the hash that arrives after mount, over the entry it has', async () => {
+      window.history.replaceState(null, '', '/user');
       render(
         <Page>
-          <Owner />
-          <OtherOwner path='/organization' />
+          <Owner path={defaultBase} />
+          <Entry base={defaultBase} />
         </Page>,
       );
       await flush();
-      expect(route()).toBe('security');
-      expect(other('/organization')).toBe('members');
-      const params = new URLSearchParams(window.location.search);
-      expect([...params.keys()].some(key => key.startsWith('__clerk_link'))).toBe(false);
-      expect([params.get('a'), params.get('b')]).toEqual(['1', '2']);
+      click(`Go to security ${defaultBase}`.trim());
+      act(() => navigate(withHashRoute(currentUrl(), ['billing', 'statement', 's1'])));
+      await flush();
+      expect(entry(defaultBase)).toEqual(['billing', 'statement', 's1']);
     });
 
     it.skipIf(mode.excludes.severalBases)('keeps owners of different bases independent', () => {

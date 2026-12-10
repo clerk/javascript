@@ -6,6 +6,6 @@ export const organizationProfileModal = defineModalSurface<OrganizationProfileMo
   id: 'organizationProfile',
   variant: 'profile',
   load: () => import('./organization-profile.modal-content'),
-  path: '/modal/organization',
+  key: 'modal.organization-profile',
   initialParts: options => pageParts(options?.page),
 });

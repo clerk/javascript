@@ -4,17 +4,15 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { MosaicLocation, SegmentParts } from './location';
 import type { Route, RouteArgs, Router } from './router';
 import { createRouter } from './router';
-import type { RoutingConfig } from './router-adapter';
 import { useRoutingConfig } from './router-adapter';
 import type { RouteName, RouteTable } from './routes';
 import { isRouteName, routeParts } from './routes';
 import type { RoutingScope } from './routing-scope';
 import { createRoutingScope, useInheritedScope } from './routing-scope';
-import type { SegmentCodec } from './url-location';
-import { createLinkCodec, createSegmentCodec, urlOf, withParts } from './url-location';
-import { LINK_PREFIX, withReturnParams } from './url-params';
+import { createSegmentCodec, urlOf, withParts } from './url-location';
+import { withReturnParams, writePair } from './url-params';
 import type { MosaicLocationOptions } from './use-mosaic-location';
-import { navigateTo, useFixedRoutingMode, useMosaicLocation } from './use-mosaic-location';
+import { navigateTo, useFixedRoutingMode, useMosaicLocation, useSlot } from './use-mosaic-location';
 import { readWindowUrl } from './window-location';
 
 const EMPTY_PARAMS: Record<string, string> = Object.freeze({});
@@ -117,6 +115,9 @@ function useMatch<Routes extends RouteTable>(router: Router<Routes>, segment: Se
 export interface RouterScopeOptions<Routes extends RouteTable> {
   routing: MosaicLocationOptions['routing'];
   path?: string;
+  routingKey?: string;
+  modal?: boolean;
+  name?: string;
   // The route that lives at the base. It is matched by the segment with no parts and `go` writes
   // that segment for it, whatever pattern the table gives it; that pattern is accepted too and
   // canonicalised to the base. Any other parts no route matches show the root and are replaced
@@ -153,11 +154,11 @@ export function useRouterScope<const Routes extends RouteTable>(
 ): RouterScope<Routes>;
 export function useRouterScope<const Routes extends RouteTable>(
   routes: Routes,
-  { routing: requested, path, root, ready = true, notFound }: RouterScopeOptions<Routes>,
+  { routing: requested, path, routingKey, modal, name, root, ready = true, notFound }: RouterScopeOptions<Routes>,
 ): RouterScope<Routes, RouteName<Routes> | undefined> {
   const routing = useFixedRoutingMode(requested);
   const rooted: Routes = { ...routes, [root]: '' };
-  const { location, table, router, segment } = useRouting(rooted, { routing, path });
+  const { location, table, router, segment } = useRouting(rooted, { routing, path, routingKey, modal, name });
   const held = useOwnedSegment(location, segment, routing === 'virtual');
   const { parts, matched } = useMatch(router, held);
   const fallback = useMemo<RouteName<Routes> | undefined>(() => {
@@ -186,9 +187,12 @@ export function useRouterScope<const Routes extends RouteTable>(
       createRoutingScope<Routes>({
         routing,
         path,
+        routingKey,
+        modal,
+        name,
         router: { route: current?.name, params: current?.params ?? EMPTY_PARAMS, go: router.write, table },
       }),
-    [routing, path, current, router, table],
+    [routing, path, routingKey, modal, name, current, router, table],
   );
 
   useEffect(() => {
@@ -234,13 +238,8 @@ export function useRemoveQueryParams(): (names: ReadonlyArray<string>) => void {
     names => {
       navigateTo(
         from => {
-          const params = new URLSearchParams(from.search);
-          const present = names.filter(name => params.has(name));
-          if (present.length === 0) {
-            return undefined;
-          }
-          present.forEach(name => params.delete(name));
-          return urlOf({ ...from, search: params.toString() });
+          const search = names.reduce((body, name) => writePair(body, name, undefined), from.search);
+          return search === from.search ? undefined : urlOf({ ...from, search });
         },
         true,
         replace,
@@ -264,24 +263,20 @@ export interface ReturnUrl<Routes extends RouteTable> {
   <Name extends RouteName<Routes>>(name: Name, ...args: RouteArgs<Routes[Name], ReturnUrlOptions>): string;
 }
 
-function returnCodec(
-  { routing, path = '/' }: MosaicLocationOptions,
-  { queryPrefix, hashPrefix, linkPrefix }: RoutingConfig,
-): SegmentCodec {
-  return routing === 'virtual'
-    ? createLinkCodec(linkPrefix, path)
-    : createSegmentCodec(routing, path, { query: queryPrefix, hash: hashPrefix });
-}
+const NO_SCOPE: MosaicLocationOptions = { routing: 'virtual' };
 
 export function useReturnUrl<Routes extends RouteTable = RouteTable>(): ReturnUrl<Routes> {
   const scope = useInheritedScope();
-  const config = useRoutingConfig();
+  const { queryParam } = useRoutingConfig();
+  const slot = useSlot(scope ?? NO_SCOPE);
   const routing = scope?.routing;
-  const path = scope?.path;
   const router = scope?.router;
   const codec = useMemo(
-    () => (routing === undefined ? undefined : returnCodec({ routing, path }, config)),
-    [routing, path, config],
+    () =>
+      routing === undefined
+        ? undefined
+        : createSegmentCodec({ ...slot, mode: slot.mode === 'virtual' ? 'hash' : slot.mode }, queryParam),
+    [routing, slot, queryParam],
   );
 
   return useMemo<ReturnUrl<Routes>>(
@@ -302,12 +297,9 @@ export function useReturnUrl<Routes extends RouteTable = RouteTable>(): ReturnUr
         if (query === undefined) {
           return `${window.location.origin}${urlOf(url)}`;
         }
-        const search =
-          routing === 'path'
-            ? query.toString()
-            : withReturnParams(url.search, query, [LINK_PREFIX, config.linkPrefix, config.queryPrefix]);
+        const search = routing === 'path' ? query.toString() : withReturnParams(url.search, query);
         return `${window.location.origin}${urlOf({ ...url, search })}`;
       },
-    [codec, router, routing, config],
+    [codec, router, routing],
   );
 }

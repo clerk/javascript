@@ -35,9 +35,9 @@ export interface MosaicProviderProps {
   profile?: MosaicProfile;
   /**
    * Routing options that define how we should interact with the URL. By default `window.location` is
-   * used, define `adapter` to make reads and/or writes go through your own router. Define `keyPrefix`
-   * to control what query/hash param keys start with, and `modals` if you want the built in modal state
-   * to be reflected in the URL.
+   * used, define `adapter` to make reads and/or writes go through your own router. Define `queryParam`
+   * to name the query param a component in query routing uses, `modals` if you want the built in modal
+   * state to be reflected in the URL, and `modalKeys` to rename the keys the modals use there.
    */
   routing?: RoutingOptions;
 }
@@ -70,8 +70,9 @@ export function MosaicProvider({
                 <ToastProvider>
                   <RoutingConfigProvider
                     adapter={routing?.adapter}
-                    keyPrefix={routing?.keyPrefix}
+                    queryParam={routing?.queryParam}
                     modals={routing?.modals}
+                    modalKeys={routing?.modalKeys}
                   >
                     <OwnerRegistryProvider>
                       <ModalHost surfaces={modalSurfaces}>{children}</ModalHost>

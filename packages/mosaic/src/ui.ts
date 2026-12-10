@@ -49,5 +49,5 @@ export type { MosaicProviderProps as UIProviderProps } from './mosaic-provider';
 export { MosaicProvider as UIProvider } from './mosaic-provider';
 export type { PortalContainer, PortalProviderProps } from './primitives/portal';
 export { PortalProvider } from './primitives/portal';
-export type { ModalRoutingMode, RoutingOptions, RouterAdapter } from './routing/router-adapter';
+export type { ModalKeys, ModalRoutingMode, RoutingOptions, RouterAdapter } from './routing/router-adapter';
 export type { RoutingMode } from './routing/use-mosaic-location';

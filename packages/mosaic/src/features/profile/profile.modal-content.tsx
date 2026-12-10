@@ -9,16 +9,16 @@ import type { ProfileModalContentProps, ProfileModalOptions } from './profile.mo
 export default function ProfileModalContent({
   options,
   close,
-  path,
   routing,
+  routingKey,
 }: ProfileModalContentProps): React.ReactElement {
   const profile = useMosaicProfile();
   return (
     <ModalProfile
       options={options ?? profileModalOptions(profile)}
       close={close}
-      path={path}
       routing={routing}
+      routingKey={routingKey}
       combined
     />
   );
@@ -27,14 +27,14 @@ export default function ProfileModalContent({
 export function ModalProfile({
   options: { page: _page, ...props },
   close,
-  path,
   routing,
+  routingKey,
   combined,
 }: {
   options: ProfileModalOptions;
   close: () => void;
-  path: string;
   routing: RoutingMode;
+  routingKey: string;
   combined: boolean;
 }): React.ReactElement {
   const { isLoaded, user } = useUser();
@@ -50,8 +50,8 @@ export function ModalProfile({
     <UserProfileSurface
       {...props}
       combined={combined}
-      path={path}
       routing={routing}
+      routingKey={routingKey}
     />
   );
 }

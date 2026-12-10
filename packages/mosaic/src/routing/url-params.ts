@@ -1,9 +1,10 @@
-import { normalizeBase } from './base-path';
+import { SIGN_IN_INITIAL_VALUE_KEYS, SIGN_UP_INITIAL_VALUE_KEYS } from '@clerk/shared/internal/clerk-js/constants';
+
 import type { SegmentParts } from './location';
 
-// Parts as text: encoded one by one and joined with `/`. The split happens on the encoded form, so
-// an encoded slash stays inside its part, and each part is decoded exactly once. The URL is anyone's
-// to write, so a malformed escape reads as no parts rather than throwing.
+// Parts as text: encoded one by one and joined with `/`, each part decoded exactly once. A part holds
+// no slash. The URL is anyone's to write, so a malformed escape reads as no parts rather than
+// throwing.
 export function encodeParts(parts: SegmentParts): string {
   return parts.map(encodeURIComponent).join('/');
 }
@@ -19,110 +20,142 @@ export function decodeParts(raw: string): SegmentParts {
   }
 }
 
-// ('', '/modal/user') -> '.modal.user'    ('clerk', '/user') -> 'clerk.user'
-export function paramKey(prefix: string, base: string): string {
-  return prefix + normalizeBase(base).replaceAll('/', '.');
+export function encodeValue(parts: SegmentParts): string {
+  return `/${encodeParts(parts)}`;
 }
 
-export const LINK_PREFIX = '__clerk_link';
-
-export function linkKey(prefix: string, base: string): string {
-  return prefix + (normalizeBase(base) || '/').replaceAll('/', '.');
+function withoutTrailingEmpty(parts: SegmentParts): SegmentParts {
+  return parts.at(-1) === '' ? parts.slice(0, -1) : parts;
 }
 
-function linkBase(prefixes: ReadonlyArray<string>, key: string): string | undefined {
-  const prefix = prefixes.find(prefix => key.startsWith(`${prefix}.`));
-  return prefix === undefined ? undefined : normalizeBase(key.slice(prefix.length).replaceAll('.', '/'));
+export function decodeValue(value: string): SegmentParts | undefined {
+  if (!value.startsWith('/')) {
+    return undefined;
+  }
+  return value === '/' ? [] : withoutTrailingEmpty(value.slice(1).split('/'));
 }
 
-export function readLinks(body: string, prefixes: ReadonlyArray<string>): Map<string, SegmentParts> {
-  const links = new Map<string, SegmentParts>();
-  for (const [key, value] of new URLSearchParams(body)) {
-    const base = linkBase(prefixes, key);
-    if (base !== undefined) {
-      links.set(base, decodeParts(value));
+export function decodeHashPath(path: string): SegmentParts {
+  return decodeParts(path.slice(1));
+}
+
+function formDecode(text: string): string {
+  return new URLSearchParams(`x=${text}`).get('x') ?? '';
+}
+
+function pairsOf(body: string): string[] {
+  return body === '' ? [] : body.split('&');
+}
+
+function nameOf(pair: string): string {
+  const at = pair.indexOf('=');
+  return formDecode(at === -1 ? pair : pair.slice(0, at));
+}
+
+export function readPair(body: string, name: string): string | undefined {
+  return new URLSearchParams(body).getAll(name).at(-1);
+}
+
+export function writePair(body: string, name: string, value: string | undefined): string {
+  const pairs = pairsOf(body);
+  const at = pairs.findIndex(pair => nameOf(pair) === name);
+  const rest = pairs.filter(pair => nameOf(pair) !== name);
+  if (value !== undefined) {
+    rest.splice(at === -1 ? rest.length : at, 0, `${name}=${value}`);
+  }
+  return rest.join('&');
+}
+
+export function withPairs(body: string, pairs: string): string {
+  const added = pairsOf(pairs);
+  const result: string[] = [];
+  const placed = new Set<string>();
+  for (const pair of pairsOf(body)) {
+    const name = nameOf(pair);
+    const replacements = added.filter(other => nameOf(other) === name);
+    if (replacements.length === 0) {
+      result.push(pair);
+    } else if (!placed.has(name)) {
+      placed.add(name);
+      result.push(...replacements);
     }
   }
-  return links;
+  return [...result, ...added.filter(pair => !placed.has(nameOf(pair)))].join('&');
 }
 
-export function withoutLinks(body: string, prefixes: ReadonlyArray<string>): string {
-  const params = new URLSearchParams(body);
-  for (const key of [...params.keys()]) {
-    if (linkBase(prefixes, key) !== undefined) {
-      params.delete(key);
-    }
+export interface HashSlots {
+  path: string | undefined;
+  pairs: string;
+}
+
+export function readHash(hash: string): HashSlots | undefined {
+  if (hash.startsWith('/')) {
+    const at = hash.indexOf('?');
+    const path = at === -1 ? hash : hash.slice(0, at);
+    return {
+      path: `/${path
+        .split('/')
+        .filter(part => part !== '')
+        .join('/')}`,
+      pairs: at === -1 ? '' : hash.slice(at + 1),
+    };
   }
-  return params.toString();
+  return hash.includes('=') ? { path: undefined, pairs: hash } : undefined;
+}
+
+export function writableHash(hash: string): HashSlots {
+  return readHash(hash) ?? { path: undefined, pairs: hash };
+}
+
+export function formatHash({ path, pairs }: HashSlots): string {
+  if (path === undefined) {
+    return pairs;
+  }
+  return pairs === '' ? path : `${path}?${pairs}`;
 }
 
 const CLERK_PARAM_PREFIX = '__clerk_';
 
+const FLOW_PARAMS: ReadonlySet<string> = new Set([
+  'redirect_url',
+  'sign_in_force_redirect_url',
+  'sign_in_fallback_redirect_url',
+  'sign_up_force_redirect_url',
+  'sign_up_fallback_redirect_url',
+  ...SIGN_IN_INITIAL_VALUE_KEYS,
+  ...SIGN_UP_INITIAL_VALUE_KEYS,
+]);
+
+export function isFlowParam(name: string): boolean {
+  return FLOW_PARAMS.has(name) || name.startsWith(CLERK_PARAM_PREFIX);
+}
+
+function isSlotPair(pair: string): boolean {
+  const name = nameOf(pair);
+  const value = readPair(pair, name);
+  return !isFlowParam(name) && value !== undefined && decodeValue(value) !== undefined;
+}
+
+export function splitHashPairs(pairs: string): { flow: string; kept: string } {
+  const flow: string[] = [];
+  const kept: string[] = [];
+  for (const pair of pairsOf(pairs)) {
+    (isFlowParam(nameOf(pair)) ? flow : kept).push(pair);
+  }
+  return { flow: flow.join('&'), kept: kept.join('&') };
+}
+
+export function slotNames(pairs: string): string[] {
+  return pairsOf(pairs).filter(isSlotPair).map(nameOf);
+}
+
 // The query a redirect comes back with on a page the host owns: the page's own with the params the
 // return brings back set on it. Clerk's params on the page were instructions for this visit, such
 // as a ticket or an email link's status, and would be read as new ones on the way back, so they are
-// left out. A key under one of the routing prefixes is the router's, whatever the prefix is.
-export function withReturnParams(
-  body: string,
-  returned: URLSearchParams,
-  routingPrefixes: ReadonlyArray<string>,
-): string {
-  const params = new URLSearchParams(body);
-  for (const key of [...params.keys()]) {
-    if (key.startsWith(CLERK_PARAM_PREFIX) && !routingPrefixes.some(prefix => key.startsWith(`${prefix}.`))) {
-      params.delete(key);
-    }
-  }
-  returned.forEach((value, key) => params.set(key, value));
-  return params.toString();
-}
-
-export interface Fragment {
-  parts: SegmentParts;
-  params: URLSearchParams;
-}
-
-export function readFragment(hash: string): Fragment | undefined {
-  if (!hash.startsWith('/')) {
-    return undefined;
-  }
-  const at = hash.indexOf('?');
-  const path = at === -1 ? hash : hash.slice(0, at);
-  return {
-    parts: decodeParts(
-      path
-        .split('/')
-        .filter(part => part !== '')
-        .join('/'),
-    ),
-    params: new URLSearchParams(at === -1 ? '' : hash.slice(at + 1)),
-  };
-}
-
-export function withParams(body: string, params: URLSearchParams): string {
-  const merged = new URLSearchParams(body);
-  for (const key of new Set(params.keys())) {
-    merged.delete(key);
-    for (const value of params.getAll(key)) {
-      merged.append(key, value);
-    }
-  }
-  return merged.toString();
-}
-
-// The query string and the hash spell a segment as one pair, `.user=security&.modal.user=`, read
-// and written as URLSearchParams, so every pair comes out in its canonical spelling and the parts
-// are encoded twice: once as parts text, once by the param.
-export function readParam(body: string, key: string): string | undefined {
-  return new URLSearchParams(body).getAll(key).at(-1);
-}
-
-export function writeParam(body: string, key: string, value: string | undefined): string {
-  const params = new URLSearchParams(body);
-  if (value === undefined) {
-    params.delete(key);
-  } else {
-    params.set(key, value);
-  }
-  return params.toString();
+// left out.
+export function withReturnParams(body: string, returned: URLSearchParams): string {
+  const kept = pairsOf(body)
+    .filter(pair => !nameOf(pair).startsWith(CLERK_PARAM_PREFIX))
+    .join('&');
+  return withPairs(kept, returned.toString());
 }
