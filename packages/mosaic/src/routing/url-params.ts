@@ -56,6 +56,27 @@ export function withoutLinks(body: string, prefixes: ReadonlyArray<string>): str
   return params.toString();
 }
 
+const CLERK_PARAM_PREFIX = '__clerk_';
+
+// The query a redirect comes back with on a page the host owns: the page's own with the params the
+// return brings back set on it. Clerk's params on the page were instructions for this visit, such
+// as a ticket or an email link's status, and would be read as new ones on the way back, so they are
+// left out. A key under one of the routing prefixes is the router's, whatever the prefix is.
+export function withReturnParams(
+  body: string,
+  returned: URLSearchParams,
+  routingPrefixes: ReadonlyArray<string>,
+): string {
+  const params = new URLSearchParams(body);
+  for (const key of [...params.keys()]) {
+    if (key.startsWith(CLERK_PARAM_PREFIX) && !routingPrefixes.some(prefix => key.startsWith(`${prefix}.`))) {
+      params.delete(key);
+    }
+  }
+  returned.forEach((value, key) => params.set(key, value));
+  return params.toString();
+}
+
 // The query string and the hash spell a segment as one pair, `.user=security&.modal.user=`, read
 // and written as URLSearchParams, so every pair comes out in its canonical spelling and the parts
 // are encoded twice: once as parts text, once by the param.

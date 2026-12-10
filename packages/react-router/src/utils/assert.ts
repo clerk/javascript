@@ -1,18 +1,6 @@
 import type { ClerkState } from '../client/types';
 import { invalidClerkStatePropError, noClerkStateError, publishableKeyMissingErrorInSpaMode } from './errors';
 
-export function warnForSsr(val: ClerkState | undefined) {
-  if (!val || !val.__internal_clerk_state) {
-    console.warn(noClerkStateError);
-  }
-}
-
-export function assertEnvVar(name: any, errorMessage: string): asserts name is string {
-  if (!name || typeof name !== 'string') {
-    throw new Error(errorMessage);
-  }
-}
-
 export function assertValidClerkState(val: any): asserts val is ClerkState | undefined {
   if (!val) {
     throw new Error(noClerkStateError);
@@ -41,4 +29,8 @@ export const isSpaMode = (): boolean | undefined => {
     return window.__reactRouterContext.isSpaMode;
   }
   return undefined;
+};
+
+export const isSsrDisabled = (): boolean => {
+  return typeof window !== 'undefined' && window.__reactRouterContext?.ssr === false;
 };

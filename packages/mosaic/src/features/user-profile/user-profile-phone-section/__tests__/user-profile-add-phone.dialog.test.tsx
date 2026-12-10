@@ -106,8 +106,8 @@ describe('UserProfileAddPhoneDialog', () => {
     expect(screen.getByRole('dialog', { name: 'Verify your phone number' })).toBe(dialog);
     expect(screen.getByText('Enter the code sent to +1 (801) 888-8181')).toBeInTheDocument();
     expect(screen.queryByRole('textbox', { name: 'Phone' })).not.toBeInTheDocument();
-    const firstSlot = screen.getByRole('textbox', { name: 'Verification code' });
-    const verifyForm = firstSlot.closest('form');
+    const codeField = screen.getByRole('textbox', { name: 'Verification code' });
+    const verifyForm = codeField.closest('form');
     if (!verifyForm) {
       throw new Error('Verification form missing');
     }
@@ -158,8 +158,7 @@ describe('UserProfileAddPhoneDialog', () => {
 
     const field = screen.getByRole('textbox', { name: step === 'phone' ? 'Phone' : 'Verification code' });
     expect(field).toHaveAttribute('aria-invalid', 'true');
-    const describedControl = step === 'verify' ? screen.getByRole('group', { name: 'Verification code' }) : field;
-    expect(describedControl).toHaveAccessibleDescription(
+    expect(field).toHaveAccessibleDescription(
       step === 'verify' ? 'Please try again. Didn’t receive a code? Resend' : 'Please try again.',
     );
   });

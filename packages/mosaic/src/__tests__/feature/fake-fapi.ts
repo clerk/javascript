@@ -26,6 +26,12 @@ import { setupWorker } from 'msw/browser';
 
 import { enterpriseHandlers, type FakeEnterpriseLinking } from './fake-fapi/enterprise';
 import { createMfaState, type FakeMfaState, mfaHandlers } from './fake-fapi/mfa';
+import {
+  createOAuthDeviceState,
+  type FakeOAuthDeviceSeed,
+  type FakeOAuthDeviceState,
+  oauthDeviceHandlers,
+} from './fake-fapi/oauth-device';
 import { organizationMemberHandlers } from './fake-fapi/organization-members';
 import {
   createSSOBypassState,
@@ -60,13 +66,15 @@ import {
 const FAPI_DOMAIN = '12345.prod.lclclerk.com';
 let fapiRun = 0;
 let fapiHost = `clerk.run${fapiRun}.${FAPI_DOMAIN}`;
+let keyPrefix = 'pk_live';
 
 export function switchFapiHost() {
   fapiRun += 1;
   fapiHost = `clerk.run${fapiRun}.${FAPI_DOMAIN}`;
+  keyPrefix = 'pk_live';
 }
 
-export const publishableKey = () => `pk_live_${btoa(`${fapiHost}$`)}`;
+export const publishableKey = () => `${keyPrefix}_${btoa(`${fapiHost}$`)}`;
 
 export const fapiUrl = (path: string) => `https://${fapiHost}${path}`;
 
@@ -97,6 +105,7 @@ export interface FakeFapiState {
   organizationCreationDefaults?: OrganizationCreationDefaultsJSON;
   oauthConsent?: OAuthConsentInfoJSON;
   oauthConsentRequests: URL[];
+  oauthDevice: FakeOAuthDeviceState;
 }
 
 export interface ActiveDeviceRecord extends SessionWithActivitiesJSON {
@@ -108,13 +117,14 @@ export interface ActiveDeviceRecord extends SessionWithActivitiesJSON {
 }
 
 export type FakeFapiSeed = Partial<
-  Omit<FakeFapiState, 'verification' | 'enterpriseLinking' | 'ssoBypass' | 'signUp'>
+  Omit<FakeFapiState, 'verification' | 'enterpriseLinking' | 'ssoBypass' | 'signUp' | 'oauthDevice'>
 > & {
   signUp?: FakeSignUpSeed;
   verification?: FakeVerificationSeed;
   enterpriseLinking?: Partial<FakeEnterpriseLinking>;
   ssoBypass?: Partial<FakeSSOBypassState>;
   passkeys?: FakePasskeysSeed;
+  oauthDevice?: FakeOAuthDeviceSeed;
 };
 
 const unhandled: string[] = [];
@@ -125,7 +135,35 @@ export const worker = setupWorker(
   ),
 );
 
+function onlyInRun<T>(run: number, value: T): Promise<T> {
+  return run === fapiRun ? Promise.resolve(value) : new Promise(() => undefined);
+}
+
+function dropFapiTrafficFromEarlierTests() {
+  const fetchFromPage = window.fetch.bind(window);
+  window.fetch = async (input, init) => {
+    const url = new URL(input instanceof Request ? input.url : input, window.location.href);
+    if (!url.host.endsWith(`.${FAPI_DOMAIN}`)) {
+      return fetchFromPage(input, init);
+    }
+    const run = fapiRun;
+    if (url.host !== fapiHost) {
+      return new Promise(() => undefined);
+    }
+    const response = await fetchFromPage(input, init).catch(async (error: unknown) => {
+      await onlyInRun(run, undefined);
+      throw error;
+    });
+    const json = response.json.bind(response);
+    const text = response.text.bind(response);
+    response.json = () => json().then(body => onlyInRun(run, body));
+    response.text = () => text().then(body => onlyInRun(run, body));
+    return onlyInRun(run, response);
+  };
+}
+
 export function startWorker() {
+  dropFapiTrafficFromEarlierTests();
   return worker.start({
     quiet: true,
     onUnhandledRequest: request => {
@@ -322,7 +360,7 @@ export function verifyEmailOutOfBand(state: FakeFapiState, id: string): void {
 }
 
 export function serveFapi(seed: FakeFapiSeed = {}): FakeFapiState {
-  const { verification, enterpriseLinking, passkeys, ssoBypass, signUp, ...rest } = seed;
+  const { verification, enterpriseLinking, passkeys, ssoBypass, signUp, oauthDevice, ...rest } = seed;
   const state: FakeFapiState = {
     environment: fapiEnvironment(),
     client: fapiClient(),
@@ -344,6 +382,7 @@ export function serveFapi(seed: FakeFapiSeed = {}): FakeFapiState {
     verification: createVerificationState(verification),
     ssoBypass: createSSOBypassState(ssoBypass),
     signUp: createSignUpState(signUp),
+    oauthDevice: createOAuthDeviceState(oauthDevice),
     enterpriseLinking: {
       enabled: false,
       preparations: {},
@@ -353,6 +392,7 @@ export function serveFapi(seed: FakeFapiSeed = {}): FakeFapiState {
     },
   };
   let identifications = 0;
+  keyPrefix = state.environment.display_config.instance_environment_type === 'development' ? 'pk_test' : 'pk_live';
 
   worker.use(
     ...organizationMemberHandlers(state, fapiUrl),
@@ -362,6 +402,7 @@ export function serveFapi(seed: FakeFapiSeed = {}): FakeFapiState {
     ...passkeyHandlers(state, fapiUrl, passkeys),
     ...mfaHandlers(state, fapiUrl),
     ...signUpHandlers(state, fapiUrl),
+    ...oauthDeviceHandlers(state, fapiUrl),
     http.get(fapiUrl('/v1/environment'), () =>
       HttpResponse.json(state.environment, state.country ? { headers: { 'x-country': state.country } } : undefined),
     ),
@@ -639,9 +680,16 @@ export function serveFapi(seed: FakeFapiSeed = {}): FakeFapiState {
       }
       state.passwordUpdates.push(new URLSearchParams(await request.text()));
       const updatedUser = { ...session.user, password_enabled: true };
+      const tasks = session.tasks?.filter(task => task.key !== 'reset-password') ?? [];
+      const updatedSession = {
+        ...session,
+        user: updatedUser,
+        tasks: tasks.length ? tasks : null,
+        status: tasks.length ? session.status : ('active' as const),
+      };
       state.client = {
         ...state.client,
-        sessions: state.client.sessions.map(item => (item.id === session.id ? { ...item, user: updatedUser } : item)),
+        sessions: state.client.sessions.map(item => (item.id === session.id ? updatedSession : item)),
       };
       return envelope(updatedUser, state.client);
     }),

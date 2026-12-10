@@ -5,6 +5,7 @@ import { apiKeysTableMessages } from '../features/api-keys/api-keys-table.messag
 import { createOrganizationMessages } from '../features/create-organization/create-organization.messages';
 import { inviteMembersButtonMessages } from '../features/invite-members-button/invite-members-button.messages';
 import { oauthConsentMessages } from '../features/oauth-consent/oauth-consent.messages';
+import { oauthDeviceVerificationMessages } from '../features/oauth-device-verification/oauth-device-verification.messages';
 import { organizationListMessages } from '../features/organization-list/organization-list.messages';
 import { organizationProfileMessages } from '../features/organization-profile/organization-profile.messages';
 import { organizationProfileDangerSectionMessages } from '../features/organization-profile/organization-profile-danger-section/organization-profile-danger-section.messages';
@@ -23,6 +24,7 @@ import { signOutButtonMessages } from '../features/sign-out-button/sign-out-butt
 import { signUpMessages } from '../features/sign-up/sign-up.messages';
 import { signUpButtonMessages } from '../features/sign-up-button/sign-up-button.messages';
 import { taskChooseOrganizationMessages } from '../features/task-choose-organization/task-choose-organization.messages';
+import { taskResetPasswordMessages } from '../features/task-reset-password/task-reset-password.messages';
 import { taskSetupMfaMessages } from '../features/task-setup-mfa/task-setup-mfa.messages';
 import { userButtonMessages } from '../features/user-button/user-button.messages';
 import { userProfileMessages } from '../features/user-profile/user-profile.messages';
@@ -96,9 +98,11 @@ export const mosaicMessages = {
   errors: errorMessages,
   roles: roleMessages,
   oauthConsent: oauthConsentMessages,
+  oauthDeviceVerification: oauthDeviceVerificationMessages,
   waitlist: waitlistMessages,
   signIn: signInMessages,
   taskSetupMfa: taskSetupMfaMessages,
+  taskResetPassword: taskResetPasswordMessages,
   signInButton: signInButtonMessages,
   signInWithMetamaskButton: signInWithMetamaskButtonMessages,
   signUpButton: signUpButtonMessages,

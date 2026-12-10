@@ -1,6 +1,7 @@
 import { SIGN_UP_INITIAL_VALUE_KEYS } from '@clerk/shared/internal/clerk-js/constants';
 import { RedirectUrls } from '@clerk/shared/internal/clerk-js/redirectUrls';
 import { getTaskEndpoint } from '@clerk/shared/internal/clerk-js/sessionTasks';
+import { buildSignUpUrls } from '@clerk/shared/internal/clerk-js/signUpUrls';
 import { buildURL } from '@clerk/shared/internal/clerk-js/url';
 import { useClerk } from '@clerk/shared/react';
 import type { DecorateUrl, SessionResource } from '@clerk/shared/types';
@@ -84,16 +85,13 @@ export const useSignUpContext = (): SignUpContextType => {
   const navigateAfterSignUp = () => navigate(afterSignUpUrl);
 
   // The `ctx` object here refers to the SignUp component's props.
-  // SignUp's own options won't have a `signUpUrl` property, so we have to get the value
-  // from the `path` prop instead, when the routing is set to 'path'.
-  let signUpUrl = (ctx.routing === 'path' && ctx.path) || options.signUpUrl || displayConfig.signUpUrl;
-  let signInUrl = ctx.signInUrl || options.signInUrl || displayConfig.signInUrl;
-  let waitlistUrl = ctx.waitlistUrl || options.waitlistUrl || displayConfig.waitlistUrl;
-
-  const preservedParams = redirectUrls.getPreservedSearchParams();
-  signInUrl = buildURL({ base: signInUrl, hashSearchParams: [queryParams, preservedParams] }, { stringify: true });
-  signUpUrl = buildURL({ base: signUpUrl, hashSearchParams: [queryParams, preservedParams] }, { stringify: true });
-  waitlistUrl = buildURL({ base: waitlistUrl, hashSearchParams: [queryParams, preservedParams] }, { stringify: true });
+  const { signInUrl, signUpUrl, waitlistUrl } = buildSignUpUrls({
+    props: ctx,
+    options,
+    displayConfig,
+    queryParams,
+    redirectUrls,
+  });
 
   const authQueryString = redirectUrls.toSearchParams().toString();
 
