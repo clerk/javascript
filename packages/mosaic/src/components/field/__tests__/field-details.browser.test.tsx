@@ -60,6 +60,7 @@ describe('Field.Details', () => {
   it('closes when a reset button resets its checkbox', async () => {
     render(
       <form aria-label='Members'>
+        <button type='reset'>Reset</button>
         <Field.Root orientation='horizontal'>
           <Checkbox />
           <Field.Content>
@@ -69,7 +70,6 @@ describe('Field.Details', () => {
             </Field.Details>
           </Field.Content>
         </Field.Root>
-        <button type='reset'>Reset</button>
       </form>,
     );
 
@@ -86,6 +86,7 @@ describe('Field.Details', () => {
         aria-label='Members'
         onReset={event => event.preventDefault()}
       >
+        <button type='reset'>Reset</button>
         <Field.Root orientation='horizontal'>
           <Checkbox />
           <Field.Content>
@@ -95,7 +96,6 @@ describe('Field.Details', () => {
             </Field.Details>
           </Field.Content>
         </Field.Root>
-        <button type='reset'>Reset</button>
       </form>,
     );
 
@@ -135,6 +135,7 @@ describe('Field.Details', () => {
   it('follows clicks after a reset button resets its checkbox', async () => {
     render(
       <form aria-label='Members'>
+        <button type='reset'>Reset</button>
         <Field.Root orientation='horizontal'>
           <Checkbox defaultChecked />
           <Field.Content>
@@ -144,7 +145,6 @@ describe('Field.Details', () => {
             </Field.Details>
           </Field.Content>
         </Field.Root>
-        <button type='reset'>Reset</button>
       </form>,
     );
     const checkbox = screen.getByRole('checkbox', { name: 'Limit members' });
