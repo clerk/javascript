@@ -2,16 +2,18 @@ import type { ClientJSON, SignInFirstFactorJSON, SignInJSON, UserJSON } from '@c
 import { http, HttpResponse } from 'msw';
 
 import { fapiEmailAddress, fapiSession, fapiSignIn, fapiUser, fapiVerification } from '../fapi';
-import { envelope, missing } from './shared';
+import { envelope, missing, VERIFICATION_CODE } from './shared';
 
-export type FakeSignInFirstFactor = 'password' | 'passkey' | 'email_code';
+export type FakeSignInFirstFactor = 'password' | 'passkey' | 'email_code' | 'phone_code';
 
 export interface FakeSignInUser {
-  password: string;
+  password?: string;
   /** What `supported_first_factors` lists for this user. Default `['password']`. */
   firstFactors?: readonly FakeSignInFirstFactor[];
-  /** A user with a second factor gets `needs_second_factor` for the right password instead of a session. */
+  /** A user with a second factor gets `needs_second_factor` for the right first factor instead of a session. */
   secondFactors?: readonly 'totp'[];
+  /** The number the `phone_code` factor sends to. Default `+15555550100`. */
+  phoneNumber?: string;
 }
 
 export interface FakeSignInSeed {
@@ -24,13 +26,22 @@ export interface FakeSignInState {
   /** Every `POST /v1/client/sign_ins` body this family answered. */
   creations: URLSearchParams[];
   attempts: Array<{ signInId: string; strategy: string }>;
+  /** Every code `prepare_first_factor` sent, with the id of the email address or phone number it went to. */
+  preparations: Array<{ signInId: string; strategy: string; identificationId: string }>;
 }
 
 export function createSignInState(seed: FakeSignInSeed = {}): FakeSignInState {
-  return { users: seed.users ?? {}, creations: [], attempts: [] };
+  return { users: seed.users ?? {}, creations: [], attempts: [], preparations: [] };
 }
 
 const ID_PREFIX = 'sia_identifier_';
+const EMAIL_ID = 'idn_sign_in_email';
+const PHONE_ID = 'idn_sign_in_phone';
+
+const CODE_TARGETS: Partial<Record<string, { param: string; id: string }>> = {
+  email_code: { param: 'email_address_id', id: EMAIL_ID },
+  phone_code: { param: 'phone_number_id', id: PHONE_ID },
+};
 
 function rejected(code: string, message: string, status: number, meta: Record<string, unknown>) {
   return HttpResponse.json({ errors: [{ code, message, long_message: message, meta }] }, { status });
@@ -40,11 +51,18 @@ function isEmailAddress(identifier: string): boolean {
   return identifier.includes('@');
 }
 
-function firstFactor(strategy: FakeSignInFirstFactor, identifier: string): SignInFirstFactorJSON {
+function firstFactor(strategy: FakeSignInFirstFactor, identifier: string, user: FakeSignInUser): SignInFirstFactorJSON {
   if (strategy === 'email_code') {
-    return { strategy, email_address_id: 'idn_sign_in_email', safe_identifier: identifier, primary: true };
+    return { strategy, email_address_id: EMAIL_ID, safe_identifier: identifier, primary: true };
+  }
+  if (strategy === 'phone_code') {
+    return { strategy, phone_number_id: PHONE_ID, safe_identifier: user.phoneNumber ?? '+15555550100', primary: true };
   }
   return { strategy };
+}
+
+function hasFirstFactor(user: FakeSignInUser, strategy: string): boolean {
+  return (user.firstFactors ?? ['password']).some(factor => factor === strategy);
 }
 
 function userFor(identifier: string): UserJSON {
@@ -52,7 +70,7 @@ function userFor(identifier: string): UserJSON {
   return isEmailAddress(identifier)
     ? fapiUser({
         id,
-        email_addresses: [fapiEmailAddress({ id: 'idn_sign_in_email', email_address: identifier })],
+        email_addresses: [fapiEmailAddress({ id: EMAIL_ID, email_address: identifier })],
       })
     : fapiUser({ id, username: identifier });
 }
@@ -64,10 +82,15 @@ function signedInAs(client: ClientJSON, identifier: string) {
   );
 }
 
+const invalidStrategy = () =>
+  rejected('strategy_for_user_invalid', 'This strategy is not valid for this account.', 422, {
+    param_name: 'strategy',
+  });
+
 /**
- * Sign-in with an identifier and a password, as FAPI answers it with enumeration protection off. It answers only once
- * `users` is seeded, and leaves every other sign-in request to the sign-up family's wallet, One Tap and transfer
- * handlers.
+ * Sign-in with an identifier, then a password or an email or SMS code, as FAPI answers it with enumeration protection
+ * off. The right code is `VERIFICATION_CODE`. It answers only once `users` is seeded, and leaves every other sign-in
+ * request to the sign-up family's wallet, One Tap and transfer handlers.
  */
 export function signInHandlers(
   state: { client: ClientJSON; signIn: FakeSignInState },
@@ -101,10 +124,29 @@ export function signInHandlers(
       const signIn = fapiSignIn({
         id: `${ID_PREFIX}${state.signIn.creations.length}`,
         identifier,
-        supported_first_factors: (user.firstFactors ?? ['password']).map(strategy => firstFactor(strategy, identifier)),
+        supported_first_factors: (user.firstFactors ?? ['password']).map(strategy =>
+          firstFactor(strategy, identifier, user),
+        ),
       });
       state.client = { ...state.client, sign_in: signIn };
       return envelope(signIn, state.client);
+    }),
+    http.post(fapiUrl('/v1/client/sign_ins/:id/prepare_first_factor'), async ({ params, request }) => {
+      const signIn = current(params.id);
+      if (!signIn) {
+        return isSeeded() ? missing() : undefined;
+      }
+      const body = new URLSearchParams(await request.text());
+      const strategy = body.get('strategy') ?? '';
+      const target = CODE_TARGETS[strategy];
+      const user = state.signIn.users[signIn.identifier];
+      if (!user || !target || !hasFirstFactor(user, strategy) || body.get(target.param) !== target.id) {
+        return invalidStrategy();
+      }
+      state.signIn.preparations.push({ signInId: signIn.id, strategy, identificationId: target.id });
+      const prepared: SignInJSON = { ...signIn, first_factor_verification: fapiVerification(strategy) };
+      state.client = { ...state.client, sign_in: prepared };
+      return envelope(prepared, state.client);
     }),
     http.post(fapiUrl('/v1/client/sign_ins/:id/attempt_first_factor'), async ({ params, request }) => {
       const signIn = current(params.id);
@@ -115,17 +157,21 @@ export function signInHandlers(
       const strategy = body.get('strategy') ?? '';
       state.signIn.attempts.push({ signInId: signIn.id, strategy });
       const user = state.signIn.users[signIn.identifier];
-      if (!user || strategy !== 'password' || !(user.firstFactors ?? ['password']).includes('password')) {
-        return rejected('strategy_for_user_invalid', 'This strategy is not valid for this account.', 422, {
-          param_name: 'strategy',
-        });
+      if (!user || !hasFirstFactor(user, strategy)) {
+        return invalidStrategy();
       }
-      if (body.get('password') !== user.password) {
+      if (strategy === 'password' && body.get('password') !== user.password) {
         return rejected('form_password_incorrect', 'Password is incorrect. Try again, or use another method.', 422, {
           param_name: 'password',
         });
       }
-      const verified = fapiVerification('password', { status: 'verified' });
+      if (strategy !== 'password' && signIn.first_factor_verification?.strategy !== strategy) {
+        return rejected('verification_missing', 'This verification is missing.', 400, {});
+      }
+      if (strategy !== 'password' && body.get('code') !== VERIFICATION_CODE) {
+        return rejected('form_code_incorrect', 'Incorrect code', 422, { param_name: 'code' });
+      }
+      const verified = fapiVerification(strategy, { status: 'verified' });
       if (user.secondFactors?.length) {
         const needsSecondFactor: SignInJSON = {
           ...signIn,
