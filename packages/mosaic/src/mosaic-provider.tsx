@@ -47,8 +47,8 @@ export interface MosaicProviderProps {
   profile?: MosaicProfile;
   /**
    * How Clerk's UI components read and write the URL. By default they use `window.location`. Set
-   * `adapter` to go through your framework's router, `keyPrefix` to choose how their query and hash
-   * params are named, and `modals` to keep open modals in the URL.
+   * `adapter` to go through your framework's router, `queryParam` to name the query param a component
+   * in query routing uses, and `modals` to keep open profile modals in the URL.
    */
   routing?: RoutingOptions;
 }
@@ -101,8 +101,9 @@ export function MosaicProvider({
         <ToastProvider>
           <RoutingConfigProvider
             adapter={routing?.adapter}
-            keyPrefix={routing?.keyPrefix}
+            queryParam={routing?.queryParam}
             modals={routing?.modals}
+            modalKeys={routing?.modalKeys}
           >
             <OwnerRegistryProvider>
               <ModalHost surfaces={modalSurfaces}>{children}</ModalHost>

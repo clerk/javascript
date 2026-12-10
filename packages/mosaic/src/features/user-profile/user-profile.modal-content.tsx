@@ -7,8 +7,8 @@ import type { UserProfileModalContentProps } from './user-profile.modal.types';
 export default function UserProfileModalContent({
   options,
   close,
-  path,
   routing,
+  routingKey,
 }: UserProfileModalContentProps): React.ReactElement {
   const profile = useMosaicProfile();
   // An opening the routing state caused on its own, a deep link or a return, carries no options;
@@ -17,8 +17,8 @@ export default function UserProfileModalContent({
     <ModalProfile
       options={options ?? userProfileModalOptions(profile)}
       close={close}
-      path={path}
       routing={routing}
+      routingKey={routingKey}
       combined={false}
     />
   );

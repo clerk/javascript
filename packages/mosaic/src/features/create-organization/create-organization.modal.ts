@@ -5,5 +5,5 @@ export const createOrganizationModal = defineModalSurface<CreateOrganizationModa
   id: 'createOrganization',
   variant: 'card',
   load: () => import('./create-organization.modal-content'),
-  path: '/modal/create-organization',
+  key: 'modal.create-organization',
 });

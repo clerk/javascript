@@ -7,7 +7,7 @@ import { ModalSurfaceHost } from './modal-host';
 export function defineModalSurface<Options>(config: ModalSurfaceConfig<Options>): ModalSurface<Options> {
   const surface: ModalSurface<Options> = {
     ...config,
-    base: config.path ?? `/modal/${config.id}`,
+    key: config.key ?? config.id,
     loader: createModalContentLoader(config.load),
     context: React.createContext<ModalHandle<Options> | null>(null),
     Host: function MosaicModalSurfaceHost({ children }) {

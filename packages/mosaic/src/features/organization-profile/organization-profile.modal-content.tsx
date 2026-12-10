@@ -7,8 +7,8 @@ import type { OrganizationProfileModalContentProps } from './organization-profil
 export default function OrganizationProfileModalContent({
   options,
   close,
-  path,
   routing,
+  routingKey,
 }: OrganizationProfileModalContentProps): React.ReactElement {
   const { isLoaded, organization } = useOrganization();
   const inactive = isLoaded && !organization;
@@ -23,8 +23,8 @@ export default function OrganizationProfileModalContent({
   return (
     <OrganizationProfile
       {...props}
-      path={path}
       routing={routing}
+      routingKey={routingKey}
     />
   );
 }

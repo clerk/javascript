@@ -218,6 +218,14 @@ export interface SignUpProps extends CardElevationProps {
    * @default '/sign-up'
    */
   path?: string;
+  /**
+   * Keeps the sign-up's step under its own name, for a page with another routed component on it.
+   * Only one routed component on a page can do without one. Virtual routing needs it too: the URL
+   * doesn't change between steps, but a return from OAuth or an email uses the key to open the right
+   * component. A step in a link Clerk builds opens the component without one. Path routing doesn't use
+   * it.
+   */
+  routingKey?: string;
   /** Rendered while Clerk loads. */
   fallback?: ReactNode;
   /**

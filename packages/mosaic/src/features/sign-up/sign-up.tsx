@@ -5,6 +5,7 @@ import { useMemo, useState } from 'react';
 
 import { CardContext } from '../../components/card';
 import { MosaicRoutingScope } from '../../routing/routing-scope';
+import { mountPath } from '../../routing/slot';
 import type { RoutingMode } from '../../routing/use-mosaic-location';
 import type { RouterScope } from '../../routing/use-router';
 import { useRouterScope } from '../../routing/use-router';
@@ -63,10 +64,17 @@ export function SignUp({ routing = 'virtual', ...props }: SignUpProps): ReactEle
 
 function RoutedSignUp({
   routing,
-  path = '/sign-up',
+  path,
+  routingKey,
   ...props
 }: SignUpProps & { routing: Extract<RoutingMode, 'virtual' | 'path'> }): ReactElement {
-  const router = useRouterScope(signUpRoutes, { routing, path, root: 'start' });
+  const router = useRouterScope(signUpRoutes, {
+    routing,
+    path: mountPath(routing, path, '/sign-up', 'SignUp'),
+    routingKey,
+    name: 'SignUp',
+    root: 'start',
+  });
 
   return (
     <MosaicRoutingScope scope={router.scope}>
