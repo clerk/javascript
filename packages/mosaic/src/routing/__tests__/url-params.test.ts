@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
 import {
-  decodePairValue,
   decodeParts,
   decodeValue,
   encodeParts,
@@ -47,13 +46,16 @@ describe('encodeParts and decodeParts', () => {
 });
 
 describe('encodeValue and decodeValue', () => {
+  const readBack = (parts: string[]) => decodeValue(readPair(`x=${encodeValue(parts)}`, 'x') ?? '');
+  const inParts = awkward.filter(value => !value.includes('/'));
+
   it('writes the parts after a slash, which leaves the slashes between them unencoded', () => {
-    expect(encodeValue(['billing', 'st/1'])).toBe('/billing/st%2F1');
+    expect(encodeValue(['billing', 'st 1'])).toBe('/billing/st%201');
     expect(encodeValue([])).toBe('/');
   });
 
-  it.each(awkward)('round-trips %j', value => {
-    expect(decodeValue(encodeValue(['billing', value]))).toEqual(['billing', value]);
+  it.each(inParts)('round-trips %j through the platform reading the pair', value => {
+    expect(readBack(['billing', value])).toEqual(['billing', value]);
   });
 
   it('reads a value that does not start with a slash as not a route', () => {
@@ -62,34 +64,29 @@ describe('encodeValue and decodeValue', () => {
     expect(decodeValue('https://example.com/x')).toBeUndefined();
   });
 
-  it('reads a value whose slashes were all encoded, as URLSearchParams writes it', () => {
-    expect(decodeValue('%2Fbilling%2Fplans')).toEqual(['billing', 'plans']);
-    expect(decodeValue('%2f')).toEqual([]);
-  });
-
-  it('keeps a plus sign in a path-like value, and reads it as a space in a pair, in either spelling', () => {
-    expect(decodeValue('/two+words')).toEqual(['two+words']);
-    expect(decodePairValue('/two+words')).toEqual(['two words']);
-    expect(decodePairValue('%2Ftwo+words')).toEqual(['two words']);
-    expect(decodePairValue(encodeValue(['a+b']))).toEqual(['a+b']);
+  it('reads a value the host re-encoded, and a plus sign as a space, since the platform decodes the pair', () => {
+    expect(decodeValue(readPair('x=%2Fbilling%2Fplans', 'x') ?? '')).toEqual(['billing', 'plans']);
+    expect(decodeValue(readPair('x=/two+words', 'x') ?? '')).toEqual(['two words']);
   });
 
   it('reads a trailing slash as none, as the pathname does', () => {
     expect(decodeValue('/security/')).toEqual(['security']);
-    expect(decodeValue('%2Fsecurity%2F')).toEqual(['security']);
   });
 });
 
 describe('readPair', () => {
-  it('reads the raw value of the last pair with the name', () => {
-    expect(readPair('a=1&route=/billing/st%201&b=2', 'route')).toBe('/billing/st%201');
+  it('reads the decoded value of the last pair with the name', () => {
+    expect(readPair('a=1&route=/billing/st%201&b=2', 'route')).toBe('/billing/st 1');
     expect(readPair('route=/a&route=/b', 'route')).toBe('/b');
   });
 
-  it('reads nothing when no pair has exactly the name', () => {
+  it('matches the name decoded', () => {
+    expect(readPair('rou%74e=/x', 'route')).toBe('/x');
+  });
+
+  it('reads nothing when no pair has the name', () => {
     expect(readPair('a=1&routes=/x&xroute=/y', 'route')).toBeUndefined();
     expect(readPair('', 'route')).toBeUndefined();
-    expect(readPair('route', 'route')).toBeUndefined();
   });
 });
 

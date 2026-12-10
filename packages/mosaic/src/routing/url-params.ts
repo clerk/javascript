@@ -2,9 +2,9 @@ import { SIGN_IN_INITIAL_VALUE_KEYS, SIGN_UP_INITIAL_VALUE_KEYS } from '@clerk/s
 
 import type { SegmentParts } from './location';
 
-// Parts as text: encoded one by one and joined with `/`. The split happens on the encoded form, so
-// an encoded slash stays inside its part, and each part is decoded exactly once. The URL is anyone's
-// to write, so a malformed escape reads as no parts rather than throwing.
+// Parts as text: encoded one by one and joined with `/`, each part decoded exactly once. A part holds
+// no slash. The URL is anyone's to write, so a malformed escape reads as no parts rather than
+// throwing.
 export function encodeParts(parts: SegmentParts): string {
   return parts.map(encodeURIComponent).join('/');
 }
@@ -29,22 +29,18 @@ function withoutTrailingEmpty(parts: SegmentParts): SegmentParts {
 }
 
 export function decodeValue(value: string): SegmentParts | undefined {
-  if (value.startsWith('/')) {
-    return withoutTrailingEmpty(decodeParts(value.slice(1)));
-  }
-  if (!/^%2f/i.test(value)) {
+  if (!value.startsWith('/')) {
     return undefined;
   }
-  try {
-    const text = decodeURIComponent(value).slice(1);
-    return text === '' ? [] : withoutTrailingEmpty(text.split('/'));
-  } catch {
-    return [];
-  }
+  return value === '/' ? [] : withoutTrailingEmpty(value.slice(1).split('/'));
 }
 
-export function decodePairValue(value: string): SegmentParts | undefined {
-  return decodeValue(value.replaceAll('+', '%20'));
+export function decodeHashPath(path: string): SegmentParts {
+  return decodeParts(path.slice(1));
+}
+
+function formDecode(text: string): string {
+  return new URLSearchParams(`x=${text}`).get('x') ?? '';
 }
 
 function pairsOf(body: string): string[] {
@@ -53,22 +49,11 @@ function pairsOf(body: string): string[] {
 
 function nameOf(pair: string): string {
   const at = pair.indexOf('=');
-  return at === -1 ? pair : pair.slice(0, at);
-}
-
-function valueOf(pair: string): string | undefined {
-  const at = pair.indexOf('=');
-  return at === -1 ? undefined : pair.slice(at + 1);
+  return formDecode(at === -1 ? pair : pair.slice(0, at));
 }
 
 export function readPair(body: string, name: string): string | undefined {
-  let value: string | undefined;
-  for (const pair of pairsOf(body)) {
-    if (nameOf(pair) === name) {
-      value = valueOf(pair);
-    }
-  }
-  return value;
+  return new URLSearchParams(body).getAll(name).at(-1);
 }
 
 export function writePair(body: string, name: string, value: string | undefined): string {
@@ -146,8 +131,9 @@ export function isFlowParam(name: string): boolean {
 }
 
 function isSlotPair(pair: string): boolean {
-  const value = valueOf(pair);
-  return !isFlowParam(nameOf(pair)) && value !== undefined && decodeValue(value) !== undefined;
+  const name = nameOf(pair);
+  const value = readPair(pair, name);
+  return !isFlowParam(name) && value !== undefined && decodeValue(value) !== undefined;
 }
 
 export function splitHashPairs(pairs: string): { flow: string; kept: string } {

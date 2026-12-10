@@ -7,7 +7,7 @@ import { useRoutingConfig } from './router-adapter';
 import { DEFAULT_SLOT } from './slot';
 import { createSegmentCodec, urlOf, withParts } from './url-location';
 import {
-  decodePairValue,
+  decodeHashPath,
   decodeValue,
   formatHash,
   readHash,
@@ -105,7 +105,7 @@ function defaultOwner(owners: Owners, pathname: string, queryParam: string): Own
 }
 
 function moveDefaultRoute(url: HostUrl, owner: Owner, path: string, actions: OwnerRegistryActions, queryParam: string) {
-  const parts = decodeValue(path) ?? [];
+  const parts = decodeHashPath(path);
   if (owner.mode === 'virtual') {
     actions.write(DEFAULT_SLOT, parts);
     return { url, moved: true };
@@ -123,7 +123,7 @@ function takeVirtualRoutes(pairs: string, owners: Owners, actions: OwnerRegistry
   for (const name of slotNames(pairs)) {
     if (name !== DEFAULT_SLOT && virtualSlots.has(name)) {
       const value = readPair(left, name);
-      actions.write(name, (value === undefined ? undefined : decodePairValue(value)) ?? []);
+      actions.write(name, (value === undefined ? undefined : decodeValue(value)) ?? []);
       left = writePair(left, name, undefined);
     }
   }

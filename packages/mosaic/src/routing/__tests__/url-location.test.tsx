@@ -51,8 +51,9 @@ interface CarrierCase {
   written: string;
   // The same URL with the entry cleared.
   cleared: string;
-  // A URL whose entry has a malformed escape.
+  // A URL whose entry has a malformed escape, and the parts it reads as.
   malformed: string;
+  malformedParts: string[];
   // A URL without an entry for the location.
   elsewhere: string;
 }
@@ -61,159 +62,169 @@ const codecs: CarrierCase[] = [
   {
     name: 'path',
     options: { routing: 'path', path: '/user' },
-    seeded: '/user/billing/st%2F1?q=a+b#top',
+    seeded: '/user/billing/st%201?q=a+b#top',
     written: '/user/security?q=a+b#top',
     cleared: '/user?q=a+b#top',
     malformed: '/user/%E0%A4%A',
+    malformedParts: [],
     elsewhere: '/users/security',
   },
   {
     name: 'keyed query',
     options: { routing: 'query', routingKey: 'user' },
-    seeded: '/page?q=a+b&user=/billing/st%2F1&z#top',
+    seeded: '/page?q=a+b&user=/billing/st%201&z#top',
     written: '/page?q=a+b&user=/security&z#top',
     cleared: '/page?q=a+b&z#top',
     malformed: '/page?user=/%E0%A4%A',
+    malformedParts: ['\uFFFD%A'],
     elsewhere: '/page?users=/security&user=security',
   },
   {
     name: 'default query',
     options: { routing: 'query' },
-    seeded: '/page?q=a+b&route=/billing/st%2F1&z#top',
+    seeded: '/page?q=a+b&route=/billing/st%201&z#top',
     written: '/page?q=a+b&route=/security&z#top',
     cleared: '/page?q=a+b&z#top',
     malformed: '/page?route=/%E0%A4%A',
+    malformedParts: ['\uFFFD%A'],
     elsewhere: '/page?routes=/security&route=account/login',
   },
   {
     name: 'keyed hash',
     options: { routing: 'hash', routingKey: 'user' },
-    seeded: '/page?q=a+b#top&user=/billing/st%2F1&z',
+    seeded: '/page?q=a+b#top&user=/billing/st%201&z',
     written: '/page?q=a+b#top&user=/security&z',
     cleared: '/page?q=a+b#top&z',
     malformed: '/page#user=/%E0%A4%A',
+    malformedParts: ['\uFFFD%A'],
     elsewhere: '/page#user=security',
   },
   {
     name: 'default hash',
     options: { routing: 'hash' },
-    seeded: '/page?q=a+b#/billing/st%2F1?user=/members',
+    seeded: '/page?q=a+b#/billing/st%201?user=/members',
     written: '/page?q=a+b#/security?user=/members',
     cleared: '/page?q=a+b#user=/members',
     malformed: '/page#/%E0%A4%A',
+    malformedParts: [],
     elsewhere: '/page#security',
   },
 ];
 
-describe.each(codecs)('$name location', ({ options, seeded, written, cleared, malformed, elsewhere }) => {
-  it('reads its entry from the URL', () => {
-    at(seeded);
-    const { result } = renderLocation(options);
-    expect(result.current.parts).toEqual(['billing', 'st/1']);
-  });
-
-  it('reads no entry where the URL has none for its base', () => {
-    at(elsewhere);
-    const { result } = renderLocation(options);
-    expect(result.current.parts).toBeUndefined();
-  });
-
-  it('reads a malformed escape as no parts', () => {
-    at(malformed);
-    const { result } = renderLocation(options);
-    expect(result.current.parts).toEqual([]);
-  });
-
-  it('pushes a write and keeps the rest of the URL', () => {
-    at(seeded);
-    const { result } = renderLocation(options);
-    const length = window.history.length;
-
-    act(() => result.current.location.write(['security']));
-
-    expect(url()).toBe(written);
-    expect(window.history.length).toBe(length + 1);
-    expect(result.current.parts).toEqual(['security']);
-  });
-
-  it('replaces when asked to', () => {
-    at(seeded);
-    const { result } = renderLocation(options);
-    const length = window.history.length;
-
-    act(() => result.current.location.write(['security'], { replace: true }));
-
-    expect(url()).toBe(written);
-    expect(window.history.length).toBe(length);
-  });
-
-  it('clears by replacing', () => {
-    at(seeded);
-    const { result } = renderLocation(options);
-    const length = window.history.length;
-
-    act(() => result.current.location.clear());
-
-    expect(url()).toBe(cleared);
-    expect(window.history.length).toBe(length);
-  });
-
-  it.each(awkward)('round-trips %j as one part', value => {
-    const { result } = renderLocation(options);
-
-    act(() => result.current.location.write(['billing', value]));
-
-    expect(result.current.parts).toEqual(['billing', value]);
-  });
-
-  it('follows the browser going back', () => {
-    at(seeded);
-    const { result } = renderLocation(options);
-
-    act(() => {
-      at(written);
-      window.dispatchEvent(new PopStateEvent('popstate'));
+describe.each(codecs)(
+  '$name location',
+  ({ options, seeded, written, cleared, malformed, malformedParts, elsewhere }) => {
+    it('reads its entry from the URL', () => {
+      at(seeded);
+      const { result } = renderLocation(options);
+      expect(result.current.parts).toEqual(['billing', 'st 1']);
     });
 
-    expect(result.current.parts).toEqual(['security']);
-  });
-
-  it('keeps the same parts while its entry is unchanged', () => {
-    at(seeded);
-    const { result } = renderLocation(options);
-    const first = result.current.parts;
-
-    act(() => {
-      window.history.pushState(null, '', `${seeded}x`);
-      window.dispatchEvent(new PopStateEvent('popstate'));
+    it('reads no entry where the URL has none for its base', () => {
+      at(elsewhere);
+      const { result } = renderLocation(options);
+      expect(result.current.parts).toBeUndefined();
     });
 
-    expect(result.current.parts).toBe(first);
-  });
+    it('reads a malformed escape without throwing', () => {
+      at(malformed);
+      const { result } = renderLocation(options);
+      expect(result.current.parts).toEqual(malformedParts);
+    });
 
-  it('leaves the URL alone when owned and released', () => {
-    at(seeded);
-    const { result } = renderLocation(options);
-    act(() => result.current.location.own()());
-    expect(url()).toBe(seeded);
-  });
+    it('pushes a write and keeps the rest of the URL', () => {
+      at(seeded);
+      const { result } = renderLocation(options);
+      const length = window.history.length;
 
-  it('renders no entry on the server without an adapter', () => {
-    at(seeded);
-    function Probe() {
-      const location = useMosaicLocation(options);
-      return <output>{JSON.stringify(location.useSegmentParts() ?? null)}</output>;
-    }
-    expect(renderToString(wrapperWith()({ children: <Probe /> }))).toContain('<output>null</output>');
-  });
-});
+      act(() => result.current.location.write(['security']));
+
+      expect(url()).toBe(written);
+      expect(window.history.length).toBe(length + 1);
+      expect(result.current.parts).toEqual(['security']);
+    });
+
+    it('replaces when asked to', () => {
+      at(seeded);
+      const { result } = renderLocation(options);
+      const length = window.history.length;
+
+      act(() => result.current.location.write(['security'], { replace: true }));
+
+      expect(url()).toBe(written);
+      expect(window.history.length).toBe(length);
+    });
+
+    it('clears by replacing', () => {
+      at(seeded);
+      const { result } = renderLocation(options);
+      const length = window.history.length;
+
+      act(() => result.current.location.clear());
+
+      expect(url()).toBe(cleared);
+      expect(window.history.length).toBe(length);
+    });
+
+    it.each(awkward)('round-trips %j as one part', value => {
+      const { result } = renderLocation(options);
+
+      act(() => result.current.location.write(['billing', value]));
+
+      expect(result.current.parts).toEqual(['billing', value]);
+    });
+
+    it('follows the browser going back', () => {
+      at(seeded);
+      const { result } = renderLocation(options);
+
+      act(() => {
+        at(written);
+        window.dispatchEvent(new PopStateEvent('popstate'));
+      });
+
+      expect(result.current.parts).toEqual(['security']);
+    });
+
+    it('keeps the same parts while its entry is unchanged', () => {
+      at(seeded);
+      const { result } = renderLocation(options);
+      const first = result.current.parts;
+
+      act(() => {
+        window.history.pushState(null, '', `${seeded}x`);
+        window.dispatchEvent(new PopStateEvent('popstate'));
+      });
+
+      expect(result.current.parts).toBe(first);
+    });
+
+    it('leaves the URL alone when owned and released', () => {
+      at(seeded);
+      const { result } = renderLocation(options);
+      act(() => result.current.location.own()());
+      expect(url()).toBe(seeded);
+    });
+
+    it('renders no entry on the server without an adapter', () => {
+      at(seeded);
+      function Probe() {
+        const location = useMosaicLocation(options);
+        return <output>{JSON.stringify(location.useSegmentParts() ?? null)}</output>;
+      }
+      expect(renderToString(wrapperWith()({ children: <Probe /> }))).toContain('<output>null</output>');
+    });
+  },
+);
 
 describe('the pathname', () => {
-  it('keeps an encoded slash inside a part, since it splits before it decodes', () => {
+  it('refuses a slash inside a part, which would read back as two parts', () => {
+    const warn = warnings();
+    at('/user/security');
     const { result } = renderLocation({ routing: 'path', path: '/user' });
     act(() => result.current.location.write(['billing', 'st/1']));
-    expect(url()).toBe('/user/billing/st%2F1');
-    expect(result.current.parts).toEqual(['billing', 'st/1']);
+    expect(url()).toBe('/user/security');
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('a part cannot hold a slash'));
   });
 });
 
@@ -244,14 +255,25 @@ describe.each(['query', 'hash'] as const)('a %s slot', routing => {
     expect(warn).toHaveBeenCalledWith(expect.stringContaining('an empty part'));
   });
 
-  it('keeps a slash inside a part encoded, and the slashes between parts as they are', () => {
+  it('refuses a slash inside a part, which would read back as two parts', () => {
+    const warn = warnings();
     seed('/security');
     const { result } = renderLocation(keyed);
 
     act(() => result.current.location.write(['billing', 'st/1']));
 
-    expect(result.current.parts).toEqual(['billing', 'st/1']);
-    expect(url()).toContain('user=/billing/st%2F1');
+    expect(result.current.parts).toEqual(['security']);
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('a part cannot hold a slash'));
+  });
+
+  it('encodes a part once, and the platform decodes it once', () => {
+    seed('/security');
+    const { result } = renderLocation(keyed);
+
+    act(() => result.current.location.write(['billing', 'a b&c=d#e+f%']));
+
+    expect(url()).toContain('user=/billing/a%20b%26c%3Dd%23e%2Bf%25');
+    expect(result.current.parts).toEqual(['billing', 'a b&c=d#e+f%']);
   });
 
   it('leaves no entry at the root of a page owner, and keeps one for a modal, whose entry keeps it open', () => {
