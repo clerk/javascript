@@ -117,16 +117,22 @@ final class ClerkNativeViewHostTests: XCTestCase {
 
   @MainActor
   func testAnOpenLinkPageSurvivesAnUnrelatedRowUpdate() {
-    let hostView = TestCustomPageHost(appContext: nil)
+    let hostView = InPlaceCustomPageHost(appContext: nil)
     let window = mountInWindow(hostView)
+    var events: [ClerkUserProfileCustomPageEvent] = []
+    hostView.customPageState.setPageEventHandler { events.append($0) }
     hostView.setCustomPages(#"[{"path":"billing","label":"Billing","icon":"billing","placement":{"type":"sectionEnd","section":"profile"}},{"path":"docs","label":"Docs","icon":"book","placement":{"type":"sectionEnd","section":"profile"},"opensLink":true}]"#)
     var popToRootCount = 0
     hostView.customPageState.configureNavigation(navigateBack: {}, popToRoot: { popToRootCount += 1 }, push: { _ in })
     hostView.customPageState.openPathsDidChange(["billing", "docs"])
+    let inPlaceUpdatesBefore = hostView.inPlaceUpdateCount
 
     hostView.setCustomPages(#"[{"path":"billing","label":"Billing details","icon":"billing","placement":{"type":"sectionEnd","section":"profile"}},{"path":"docs","label":"Docs","icon":"book","placement":{"type":"sectionEnd","section":"profile"},"opensLink":true}]"#)
 
     XCTAssertEqual(popToRootCount, 0)
+    XCTAssertEqual(hostView.inPlaceUpdateCount, inPlaceUpdatesBefore + 1)
+    XCTAssertEqual(hostView.customPageState.stackedPaths, ["billing", "docs"])
+    XCTAssertFalse(events.contains(.removed(path: "docs")))
     unmount(hostView, from: window)
   }
 
@@ -187,5 +193,19 @@ private final class KeepingClerkNativeViewHost: ClerkNativeViewHost {
 private final class TestCustomPageHost: ClerkUserProfileCustomPageHost {
   override func makeHostedController() -> UIViewController? {
     UIViewController()
+  }
+}
+
+@MainActor
+private final class InPlaceCustomPageHost: ClerkUserProfileCustomPageHost {
+  private(set) var inPlaceUpdateCount = 0
+
+  override func makeHostedController() -> UIViewController? {
+    UIViewController()
+  }
+
+  override func updateHostedControllerInPlace() -> Bool {
+    inPlaceUpdateCount += 1
+    return true
   }
 }

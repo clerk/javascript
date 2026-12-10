@@ -92,10 +92,17 @@ function measuredSize(
 
 /** Navigation available to content rendered by a custom user profile page. */
 export interface UserProfileCustomPageNavigation {
-  /** Navigates back one screen in the native user profile. */
+  /**
+   * Navigates back one screen in the native user profile. When the profile shows its list beside the selected page
+   * (`layout` `'automatic'` on a wide screen), the selected page is the first screen of its column: this goes back to it
+   * from a page pushed on top, and does nothing on the selected page itself.
+   */
   navigateBack: () => Promise<void>;
 
-  /** Returns to the root user profile screen. */
+  /**
+   * Returns to the root user profile screen. When the profile shows its list beside the selected page, this closes the
+   * pages pushed on top of the selected page and keeps the selected page open.
+   */
   popToRoot: () => Promise<void>;
 
   /**

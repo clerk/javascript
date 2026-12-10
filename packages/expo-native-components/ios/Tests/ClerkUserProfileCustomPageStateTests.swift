@@ -83,6 +83,27 @@ final class ClerkUserProfileCustomPageStateTests: XCTestCase {
   }
 
   @MainActor
+  func testReopeningAPageBeforeItLeavesTheScreenReportsASizeMeasuredWhileClosed() {
+    let (state, events) = makeState()
+    state.openPathsDidChange(["billing"])
+    state.pageDidMoveOnScreen(path: "billing")
+    state.pageDidResize(path: "billing", to: CGSize(width: 700, height: 800))
+    state.openPathsDidChange([])
+    state.pageDidResize(path: "billing", to: CGSize(width: 900, height: 800))
+
+    state.openPathsDidChange(["billing"])
+
+    XCTAssertEqual(
+      events.recorded,
+      [
+        .presented(path: "billing"),
+        .resized(path: "billing", size: CGSize(width: 700, height: 800)),
+        .resized(path: "billing", size: CGSize(width: 900, height: 800)),
+      ]
+    )
+  }
+
+  @MainActor
   func testResizingReportsEachNewSizeOfAnOpenPage() {
     let (state, events) = makeState()
     state.openPathsDidChange(["billing"])

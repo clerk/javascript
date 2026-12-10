@@ -156,8 +156,9 @@ final class ClerkUserProfileCustomPageState {
     openPaths = paths
     var seenPaths: Set<String> = []
     for path in paths where seenPaths.insert(path).inserted && !previousPaths.contains(path) {
-      guard pathsLeavingScreen.remove(path) == nil else { continue }
-      pageEventHandler?(.presented(path: path))
+      if pathsLeavingScreen.remove(path) == nil {
+        pageEventHandler?(.presented(path: path))
+      }
       reportMeasuredSize(of: path)
     }
     for path in previousPaths.subtracting(seenPaths) {
