@@ -334,9 +334,11 @@ describe.each(modes)('$name location', mode => {
       expect(entry()).toEqual(['security']);
     });
 
-    it('round-trips a slash inside a param value', () => {
-      const value = 'st/1';
-      expect(openStatement(value)).toEqual({ shown: value, entry: ['billing', 'statement', value] });
+    it('refuses a param value with a slash, which would read back as two parts', () => {
+      const warn = vi.spyOn(logger, 'warnOnce').mockImplementation(() => {});
+      expect(openStatement('st/1')).toEqual({ shown: 'index', entry: null });
+      expect(warn).toHaveBeenCalledWith(expect.stringContaining('a param cannot hold a slash'));
+      warn.mockRestore();
     });
 
     it('round-trips any other param value through the entry', () => {

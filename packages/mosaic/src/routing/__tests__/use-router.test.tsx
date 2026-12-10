@@ -62,10 +62,10 @@ describe('useRouterScope', () => {
     });
 
     act(() => {
-      result.current.go('statement', { statementId: 'st/1 %2F' });
+      result.current.go('statement', { statementId: 'st 1 %2F' });
     });
 
-    expect(result.current.params).toEqual({ statementId: 'st/1 %2F' });
+    expect(result.current.params).toEqual({ statementId: 'st 1 %2F' });
   });
 
   it('shows the root for an unknown segment at once and replaces the entry with the base', () => {

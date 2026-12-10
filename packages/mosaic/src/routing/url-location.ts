@@ -3,7 +3,7 @@ import { logger } from '@clerk/shared/logger';
 import { normalizeBase } from './base-path';
 import type { SegmentParts } from './location';
 import {
-  decodePairValue,
+  decodeHashPath,
   decodeParts,
   decodeValue,
   encodeParts,
@@ -74,22 +74,23 @@ function createPathCodec(basePath: string): SegmentCodec {
       if (parts.includes('')) {
         return `[Clerk] "${parts.join('/')}" was not navigated to: an empty part reads back as a doubled or trailing slash in a pathname.`;
       }
-      return undefined;
+      return refuseSlash(parts);
     },
   };
 }
 
+const refuseSlash = (parts: SegmentParts) =>
+  parts.some(part => part.includes('/'))
+    ? `[Clerk] "${parts.join('/')}" was not navigated to: a part cannot hold a slash, which reads back as two parts.`
+    : undefined;
+
 const refuseEmptyPart = (parts: SegmentParts) =>
   parts.includes('')
     ? `[Clerk] "${parts.join('/')}" was not navigated to: an empty part reads back as a doubled slash.`
-    : undefined;
+    : refuseSlash(parts);
 
 function decodeOwned(raw: string): SegmentParts {
   return decodeValue(raw) ?? [];
-}
-
-function decodeOwnedPair(raw: string): SegmentParts {
-  return decodePairValue(raw) ?? [];
 }
 
 function ownedValue(raw: string | undefined): string | undefined {
@@ -106,7 +107,7 @@ function createQueryCodec(name: string, modal: boolean): SegmentCodec {
     read: body => ownedValue(readPair(body, name)),
     write: (body, encoded) => writePair(body, name, written(encoded, modal)),
     clear: body => writePair(body, name, undefined),
-    decode: decodeOwnedPair,
+    decode: decodeOwned,
     encode: encodeValue,
     refuse: refuseEmptyPart,
   };
@@ -119,7 +120,7 @@ function createHashCodec(key: string | undefined, modal: boolean): SegmentCodec 
       read: hash => readHash(hash)?.path,
       write: (hash, encoded) => formatHash({ ...writableHash(hash), path: written(encoded, false) }),
       clear: hash => formatHash({ ...writableHash(hash), path: undefined }),
-      decode: decodeOwned,
+      decode: decodeHashPath,
       encode: encodeValue,
       refuse: refuseEmptyPart,
     };
@@ -135,7 +136,7 @@ function createHashCodec(key: string | undefined, modal: boolean): SegmentCodec 
       const slots = writableHash(hash);
       return formatHash({ ...slots, pairs: writePair(slots.pairs, key, undefined) });
     },
-    decode: decodeOwnedPair,
+    decode: decodeOwned,
     encode: encodeValue,
     refuse: refuseEmptyPart,
   };
