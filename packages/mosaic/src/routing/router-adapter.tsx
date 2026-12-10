@@ -79,10 +79,10 @@ export interface RoutingOptions {
    */
   modals?: ModalRoutingMode;
   /**
-   * The key each of Mosaic's modals keeps its segment under, as in `?user-profile=/security` in query
+   * The key each of Mosaic's modals keeps its segment under, as in `?modal.user-profile=/security` in query
    * routing. Set one when it clashes with a param of your own or another component's `routingKey`.
    *
-   * @default { profile: 'profile', userProfile: 'user-profile', organizationProfile: 'organization-profile' }
+   * @default { profile: 'modal.profile', userProfile: 'modal.user-profile', organizationProfile: 'modal.organization-profile' }
    */
   modalKeys?: ModalKeys;
 }
@@ -201,7 +201,7 @@ function queryParamFor(queryParam: string | undefined): string {
     return queryParam ?? defaultConfig.queryParam;
   }
   logger.warnOnce(
-    `[Clerk] routing.queryParam "${queryParam}" can't be used: it has to start with a letter or digit, hold only letters, digits, "-" and "_", and not be the name of a param Clerk's own URLs carry. "${defaultConfig.queryParam}" will be used instead.`,
+    `[Clerk] routing.queryParam "${queryParam}" can't be used: it has to start with a letter or digit, hold only letters, digits, ".", "-" and "_", and not be the name of a param Clerk's own URLs carry. "${defaultConfig.queryParam}" will be used instead.`,
   );
   return defaultConfig.queryParam;
 }

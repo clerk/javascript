@@ -154,7 +154,7 @@ describe('UserProfile', () => {
     await renderWithClerk(
       <>
         <OpenProfile page='apiKeys' />
-        <Entry base='user-profile' />
+        <Entry base='modal.user-profile' />
       </>,
     );
     const user = userEvent.setup();
@@ -171,7 +171,7 @@ describe('UserProfile', () => {
     await renderWithClerk(
       <>
         <OpenProfile page='apiKeys' />
-        <Entry base='user-profile' />
+        <Entry base='modal.user-profile' />
       </>,
     );
     const user = userEvent.setup();
@@ -189,7 +189,7 @@ describe('UserProfile', () => {
     await renderWithClerk(
       <>
         <OpenProfile page='account' />
-        <Entry base='user-profile' />
+        <Entry base='modal.user-profile' />
       </>,
     );
     const user = userEvent.setup();
@@ -206,7 +206,7 @@ describe('UserProfile', () => {
     await renderWithClerk(
       <>
         <OpenProfile page='security' />
-        <Entry base='user-profile' />
+        <Entry base='modal.user-profile' />
       </>,
     );
     const user = userEvent.setup();

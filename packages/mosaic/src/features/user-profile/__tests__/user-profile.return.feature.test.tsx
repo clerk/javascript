@@ -51,7 +51,7 @@ describe('UserProfile return after a redirect', () => {
       strictMode();
     }
     serve();
-    visit('?tab=connections', 'accounts&user-profile=/security');
+    visit('?tab=connections', 'accounts&modal.user-profile=/security');
 
     await renderWithClerk(<p>Page</p>);
 
@@ -63,7 +63,7 @@ describe('UserProfile return after a redirect', () => {
 
   it('reopens the combined profile modal on the page it names', async () => {
     serve();
-    visit('', 'accounts&profile=/security');
+    visit('', 'accounts&modal.profile=/security');
 
     await renderWithClerk(<p>Page</p>);
 
@@ -117,7 +117,7 @@ describe('UserProfile return after a redirect', () => {
 
     async function tabsAfterReturning(profile: MosaicProfile) {
       serveInOrganization();
-      visit('', 'accounts&user-profile=/');
+      visit('', 'accounts&modal.user-profile=/');
 
       await renderWithClerk(<p>Page</p>, undefined, undefined, undefined, profile);
 

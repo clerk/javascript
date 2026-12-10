@@ -34,11 +34,11 @@ export function slotId(slot: Pick<Slot, 'key'>): string {
   return slot.key ?? DEFAULT_SLOT;
 }
 
-const KEY_PATTERN = /^[A-Za-z0-9][A-Za-z0-9_-]*$/;
+const KEY_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
 
 function keyProblem(key: string, queryParam: string): string | undefined {
   if (!KEY_PATTERN.test(key)) {
-    return 'it has to start with a letter or digit and hold only letters, digits, "-" and "_"';
+    return 'it has to start with a letter or digit and hold only letters, digits, ".", "-" and "_"';
   }
   if (isFlowParam(key)) {
     return "it is the name of a param Clerk's own URLs carry";

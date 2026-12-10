@@ -104,7 +104,7 @@ describe('connected accounts', () => {
     serveFapi(signedIn([disconnectedGoogle]));
     await renderWithClerk(
       <InRoutingScope
-        routingKey='user-profile'
+        routingKey='modal.user-profile'
         modal
       >
         <UserProfileConnectedAccountsSection />
@@ -116,7 +116,7 @@ describe('connected accounts', () => {
     await startReconnect(user, 'Google');
     await waitFor(() => expect(request.requests).toHaveLength(1));
     const body = new URLSearchParams(await request.requests[0]?.text());
-    expect(hashSlot(body.get('redirect_url') || '', 'user-profile')).toBe('/');
+    expect(hashSlot(body.get('redirect_url') || '', 'modal.user-profile')).toBe('/');
     request.fail();
   });
 
