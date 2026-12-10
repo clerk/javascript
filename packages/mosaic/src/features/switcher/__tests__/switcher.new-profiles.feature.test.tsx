@@ -128,8 +128,8 @@ describe('Switcher with experimental.newProfiles', () => {
   });
 
   it.each([
-    { name: 'combined', props: {}, expected: 'profile' },
-    { name: 'user-only', props: { mode: 'user' as const }, expected: 'user-profile' },
+    { name: 'combined', props: {}, expected: 'modal.profile' },
+    { name: 'user-only', props: { mode: 'user' as const }, expected: 'modal.user-profile' },
   ])('opens the $name profile as a modal, so an OAuth connection returns to it', async ({ props, expected }) => {
     await renderWithNewProfiles(props, withConnectedAccounts([]));
     const request = holdRequests('post', '/v1/me/external_accounts');

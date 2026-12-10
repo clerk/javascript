@@ -307,7 +307,7 @@ describe('the slot', () => {
     expect(warn).toHaveBeenCalledWith(expect.stringContaining('routing.queryParam "redirect_url"'));
   });
 
-  it.each(['redirect_url', 'email_address', '__clerk_x', 'a.b', '-x', 'route'])(
+  it.each(['redirect_url', 'email_address', '__clerk_x', 'a b', '.x', '-x', 'route'])(
     'warns about routingKey %j and uses the default slot',
     routingKey => {
       const warn = warnings();

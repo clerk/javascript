@@ -202,7 +202,7 @@ describe('OrganizationProfile', () => {
     await renderWithClerk(
       <>
         <OpenProfile page='apiKeys' />
-        <Entry base='organization-profile' />
+        <Entry base='modal.organization-profile' />
       </>,
     );
     const user = userEvent.setup();

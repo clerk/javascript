@@ -219,7 +219,7 @@ describe('connected accounts', () => {
     serveFapi(signedIn([]));
     await renderWithClerk(
       <InRoutingScope
-        routingKey='user-profile'
+        routingKey='modal.user-profile'
         modal
       >
         <UserProfileConnectedAccountsSection />
@@ -231,7 +231,7 @@ describe('connected accounts', () => {
     await waitFor(() => expect(request.requests).toHaveLength(1));
     const body = new URLSearchParams(await request.requests[0]?.text());
     const returned = new URL(body.get('redirect_url') || '');
-    expect(hashSlot(returned.href, 'user-profile')).toBe('/');
+    expect(hashSlot(returned.href, 'modal.user-profile')).toBe('/');
     expect(returned.pathname).toBe(window.location.pathname);
     request.fail();
   });

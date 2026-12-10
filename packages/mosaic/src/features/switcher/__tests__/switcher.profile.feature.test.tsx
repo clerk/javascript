@@ -344,10 +344,14 @@ function OpenByRouting({ base }: { base: string }) {
 
 describe('a profile modal opened by the routing state', () => {
   it.each([
-    { name: 'the account pages under user-profile', base: 'user-profile', expected: [...accountTabs, 'Terms'] },
+    {
+      name: 'the account pages under modal.user-profile',
+      base: 'modal.user-profile',
+      expected: [...accountTabs, 'Terms'],
+    },
     {
       name: 'both groups under profile',
-      base: 'profile',
+      base: 'modal.profile',
       expected: [...accountTabs, 'Terms', ...organizationTabs],
     },
   ])("renders $name with the provider's options", async ({ base, expected }) => {
@@ -363,8 +367,8 @@ describe('a profile modal opened by the routing state', () => {
 
 describe('the route of the profile a switcher opens', () => {
   it.each([
-    { name: 'a user-only button opens the account profile', ui: <UserButton />, base: 'user-profile' },
-    { name: 'a combined button opens the combined profile', ui: <Switcher />, base: 'profile' },
+    { name: 'a user-only button opens the account profile', ui: <UserButton />, base: 'modal.user-profile' },
+    { name: 'a combined button opens the combined profile', ui: <Switcher />, base: 'modal.profile' },
   ])('$name at $base', async ({ ui, base }) => {
     await renderWithProfile(
       <>
