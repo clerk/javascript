@@ -9,7 +9,6 @@ import type {
   ClientResource,
   PreferredSignInStrategy,
   SignedInSessionResource,
-  SignInFactor,
   SignInFutureResource,
 } from '@clerk/shared/types';
 
@@ -22,7 +21,7 @@ import { navigateAfter, taskUrlFor } from '../../utils/redirect';
 import type { AuthSessionPhase } from '../auth-flow/auth-flow.types';
 import type { SignInRedirectProps } from './sign-in.redirects';
 import { signInRedirects } from './sign-in.redirects';
-import type { SignInIdentifierField, SignInMethod, SignInResult } from './sign-in.types';
+import type { SignInIdentifierField, SignInResult } from './sign-in.types';
 import { pickStartingMethod } from './sign-in.utils';
 
 export interface SignInModelOptions {
@@ -60,12 +59,11 @@ export interface SignInReadyModel {
 
 export type SignInModel = { status: 'loading' } | SignInReadyModel;
 
-function toMethod({ strategy }: SignInFactor): SignInMethod[] {
-  return strategy === 'password' || strategy === 'passkey' ? [{ strategy }] : [];
-}
-
 function toResult(signIn: SignInFutureResource, preferred: PreferredSignInStrategy): SignInResult {
-  const startingMethod = pickStartingMethod(signIn.supportedFirstFactors.flatMap(toMethod), preferred);
+  const startingMethod = pickStartingMethod(
+    signIn.supportedFirstFactors.map(factor => factor.strategy),
+    preferred,
+  );
   const step = getSignInNextStep(signIn);
   if (step.type !== 'complete') {
     return { status: step.type, startingMethod };

@@ -1089,7 +1089,12 @@ export function demandReverificationOnce(path: string): void {
   );
 }
 
-export function holdRequests(method: 'get' | 'post', path: string, query: Record<string, string> = {}): HeldRequests {
+export function holdRequests(
+  method: 'get' | 'post',
+  path: string,
+  query: Record<string, string> = {},
+  { once = false }: { once?: boolean } = {},
+): HeldRequests {
   const requests: Request[] = [];
   let resolveGate: (response: Response | undefined) => void = () => {};
   const gate = new Promise<Response | undefined>(resolve => {
@@ -1103,14 +1108,18 @@ export function holdRequests(method: 'get' | 'post', path: string, query: Record
   unsettledHolds.add(hold);
 
   worker.use(
-    http[method](fapiUrl(path), ({ request }) => {
-      const { searchParams } = new URL(request.url);
-      if (Object.entries(query).some(([key, value]) => searchParams.get(key) !== value)) {
-        return undefined;
-      }
-      requests.push(request.clone());
-      return gate;
-    }),
+    http[method](
+      fapiUrl(path),
+      ({ request }) => {
+        const { searchParams } = new URL(request.url);
+        if (Object.entries(query).some(([key, value]) => searchParams.get(key) !== value)) {
+          return undefined;
+        }
+        requests.push(request.clone());
+        return gate;
+      },
+      { once },
+    ),
   );
 
   return {

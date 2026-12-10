@@ -53,7 +53,6 @@ export const signInMessages = {
     label: 'Password',
     placeholder: 'Enter your password',
     forgotPassword: 'Forgot password?',
-    editIdentifier: 'Edit identifier',
   },
   forgotPassword: {
     title: 'Forgot password',
@@ -282,7 +281,7 @@ export const signInMessages = {
     resend: 'Resend',
     resendCountdown: 'Resend ({seconds})',
   },
-  editIdentifier: 'Edit email address',
+  editIdentifier: 'Edit identifier',
   editPhoneNumber: 'Edit phone number',
   continue: 'Continue',
   verifying: 'Verifying',

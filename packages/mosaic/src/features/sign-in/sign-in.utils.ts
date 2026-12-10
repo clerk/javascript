@@ -1,15 +1,21 @@
-import type { PreferredSignInStrategy } from '@clerk/shared/types';
+import type { PreferredSignInStrategy, SignInStrategy } from '@clerk/shared/types';
 
 import type { SignInMethod } from './sign-in.types';
 
+const CODES: readonly SignInStrategy[] = ['email_link', 'email_code', 'phone_code'];
+
 /**
- * The method factor-one opens on: the password, when the instance prefers it and the sign-in lists a password and no
- * passkey, as legacy's `determineStartingSignInFactor` does. Anything else has no screen yet.
+ * The method factor-one opens on: the password, when legacy's `determineStartingSignInFactor` picks it. That is a
+ * sign-in that lists a password and no passkey, on an instance that prefers the password or for a sign-in with no
+ * code to send. Anything else has no screen yet.
  */
 export function pickStartingMethod(
-  methods: readonly SignInMethod[],
+  strategies: readonly SignInStrategy[],
   preferred: PreferredSignInStrategy,
 ): SignInMethod | null {
-  const listed = (strategy: SignInMethod['strategy']) => methods.some(method => method.strategy === strategy);
-  return preferred === 'password' && listed('password') && !listed('passkey') ? { strategy: 'password' } : null;
+  const listed = (strategy: SignInStrategy) => strategies.includes(strategy);
+  if (!listed('password') || listed('passkey')) {
+    return null;
+  }
+  return preferred === 'password' || !CODES.some(listed) ? { strategy: 'password' } : null;
 }

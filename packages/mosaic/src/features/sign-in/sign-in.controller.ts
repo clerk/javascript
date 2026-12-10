@@ -72,7 +72,7 @@ const flowMachine = flow.createMachine({
       exit: flow.assign(() => ({ error: undefined })),
       on: { ...startFinishing, DISMISS: 'signingIn' },
     },
-    signedIn: {},
+    signedIn: { on: startFinishing },
   },
 });
 

@@ -152,7 +152,7 @@ describe('activating the session', () => {
     const rendered = await renderSignIn();
     await submitIdentifier(rendered.user);
     await passwordHeading();
-    const activation = holdRequests('post', ACTIVATION);
+    const activation = holdRequests('post', ACTIVATION, {}, { once: true });
     await submitPassword(rendered.user);
     await waitFor(() => expect(activation.requests).toHaveLength(1));
     activation.fail('form_param_invalid', ACTIVATION_ERROR);

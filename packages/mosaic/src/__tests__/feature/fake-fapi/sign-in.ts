@@ -48,12 +48,13 @@ function firstFactor(strategy: FakeSignInFirstFactor, identifier: string): SignI
 }
 
 function userFor(identifier: string): UserJSON {
+  const id = `user_sign_in_${identifier}`;
   return isEmailAddress(identifier)
     ? fapiUser({
-        id: 'user_sign_in',
+        id,
         email_addresses: [fapiEmailAddress({ id: 'idn_sign_in_email', email_address: identifier })],
       })
-    : fapiUser({ id: 'user_sign_in', username: identifier });
+    : fapiUser({ id, username: identifier });
 }
 
 function signedInAs(client: ClientJSON, identifier: string) {
@@ -93,7 +94,7 @@ export function signInHandlers(
           session_id: session.id,
         });
       }
-      const user = state.signIn.users[identifier];
+      const user = Object.hasOwn(state.signIn.users, identifier) ? state.signIn.users[identifier] : undefined;
       if (!user) {
         return rejected('form_identifier_not_found', "Couldn't find your account.", 422, { param_name: 'identifier' });
       }
