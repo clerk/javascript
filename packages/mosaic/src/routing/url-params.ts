@@ -77,6 +77,39 @@ export function withReturnParams(
   return params.toString();
 }
 
+export interface Fragment {
+  parts: SegmentParts;
+  params: URLSearchParams;
+}
+
+export function readFragment(hash: string): Fragment | undefined {
+  if (!hash.startsWith('/')) {
+    return undefined;
+  }
+  const at = hash.indexOf('?');
+  const path = at === -1 ? hash : hash.slice(0, at);
+  return {
+    parts: decodeParts(
+      path
+        .split('/')
+        .filter(part => part !== '')
+        .join('/'),
+    ),
+    params: new URLSearchParams(at === -1 ? '' : hash.slice(at + 1)),
+  };
+}
+
+export function withParams(body: string, params: URLSearchParams): string {
+  const merged = new URLSearchParams(body);
+  for (const key of new Set(params.keys())) {
+    merged.delete(key);
+    for (const value of params.getAll(key)) {
+      merged.append(key, value);
+    }
+  }
+  return merged.toString();
+}
+
 // The query string and the hash spell a segment as one pair, `.user=security&.modal.user=`, read
 // and written as URLSearchParams, so every pair comes out in its canonical spelling and the parts
 // are encoded twice: once as parts text, once by the param.

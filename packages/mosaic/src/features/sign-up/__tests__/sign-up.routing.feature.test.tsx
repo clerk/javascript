@@ -181,6 +181,24 @@ describe('opening the continue route for a sign-up that needs fields and an emai
   });
 });
 
+describe('opening a route from the hash, as legacy SignIn and Clerk URL builders send it, in path routing', () => {
+  it('shows that route and moves the hash params into the query', async () => {
+    visitWithQuery('/sign-up#/continue?redirect_url=%2Fdashboard');
+    await renderSignUp(
+      {
+        environment: environment({ attributes: { username: { enabled: true, required: true } } }),
+        client: { ...fapiClient(), sign_up: fapiSignUp({ email_address: EMAIL, has_password: true }) },
+      },
+      { routing: 'path', path: '/sign-up' },
+    );
+
+    expect(await screen.findByRole('heading', { name: 'Fill in missing fields' })).toBeInTheDocument();
+    expect(`${window.location.pathname}${window.location.search}${window.location.hash}`).toBe(
+      '/sign-up/continue?redirect_url=%2Fdashboard',
+    );
+  });
+});
+
 describe('prefilling the form from the URL', () => {
   const QUERY_EMAIL = encodeURIComponent(OTHER_EMAIL);
 

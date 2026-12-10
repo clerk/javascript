@@ -9,7 +9,7 @@ import type { OwnerCounts, OwnerRegistryActions } from './owner-registry';
 import { useRoutingConfig } from './router-adapter';
 import type { KeyPrefixes, UrlRoutingMode } from './url-location';
 import { createSegmentCodec, urlOf } from './url-location';
-import { LINK_PREFIX, readLinks, withoutLinks } from './url-params';
+import { LINK_PREFIX, readFragment, readLinks, withoutLinks, withParams } from './url-params';
 import type { RoutingMode } from './use-mosaic-location';
 import { navigateTo, useAdapterRead, useHostPathname } from './use-mosaic-location';
 import type { HostUrl } from './window-location';
@@ -40,6 +40,12 @@ interface Waiting {
  * uses: the state for virtual mode, the URL for the others. The common scenario is a return-url for
  * a virtual mode component. A link whose component never shows up on that page is dropped when the
  * pathname changes.
+ *
+ * It also reads the hash Clerk's URL builders and `ui`'s components write, `#/continue?redirect_url=…`,
+ * which addresses whatever component owns the page. Once a path-mode component routes under the
+ * pathname, it moves the hash's path under that component's base and the hash's params into the
+ * query string, where they win over a param of the same name, in one replace. Unlike a link it stays
+ * in the URL until then, since a hash may be the host's.
  *
  * It is a component rather than a hook so that reading the search params can suspend on its own.
  * Frameworks like Next need a Suspense boundary around that read on statically rendered pages, and
@@ -84,6 +90,33 @@ function withSegment(url: HostUrl, { base, parts, mode }: UrlLink, prefixes: Key
   return { ...url, [codec.field]: codec.write(url[codec.field], codec.encode(parts)) };
 }
 
+function pathOwnerOf(
+  modes: ReadonlyMap<string, RoutingMode>,
+  pathname: string | undefined,
+  prefixes: KeyPrefixes,
+): string | undefined {
+  if (pathname === undefined) {
+    return undefined;
+  }
+  let owner: string | undefined;
+  for (const [base, mode] of modes) {
+    const routesHere = mode === 'path' && createSegmentCodec('path', base, prefixes).read(pathname) !== undefined;
+    if (routesHere && (owner === undefined || base.length > owner.length)) {
+      owner = base;
+    }
+  }
+  return owner;
+}
+
+function withFragment(url: HostUrl, base: string, prefixes: KeyPrefixes): HostUrl {
+  const fragment = readFragment(url.hash);
+  if (fragment === undefined) {
+    return url;
+  }
+  const moved = withSegment(url, { base, parts: fragment.parts, mode: 'path' }, prefixes);
+  return moved === url ? url : { ...moved, search: withParams(moved.search, fragment.params), hash: '' };
+}
+
 function takeOwned(
   waiting: Map<string, SegmentParts>,
   modes: ReadonlyMap<string, RoutingMode>,
@@ -101,6 +134,7 @@ function takeOwned(
 
 interface Consumption {
   search: string | undefined;
+  hash: string | undefined;
   pathname: string | undefined;
   prefixes: KeyPrefixes;
   linkPrefixes: ReadonlyArray<string>;
@@ -130,7 +164,7 @@ function arrive(
 function consume(
   waiting: { current: Waiting },
   read: { current: string | undefined },
-  { search, pathname, prefixes, linkPrefixes, actions, replace, readUrl }: Consumption,
+  { search, hash, pathname, prefixes, linkPrefixes, actions, replace, readUrl }: Consumption,
 ) {
   if (pathname !== waiting.current.on) {
     waiting.current =
@@ -148,13 +182,16 @@ function consume(
       urlLinks.push({ base: link.base, parts: link.parts, mode: link.mode });
     }
   }
-  if (!arrived && urlLinks.length === 0) {
+  const fragmentOwner =
+    hash !== undefined && readFragment(hash) !== undefined ? pathOwnerOf(modes, pathname, prefixes) : undefined;
+  if (!arrived && urlLinks.length === 0 && fragmentOwner === undefined) {
     return;
   }
   navigateTo(
     from => {
       const stripped = arrived ? { ...from, search: withoutLinks(from.search, linkPrefixes) } : from;
-      const url = urlLinks.reduce((url, link) => withSegment(url, link, prefixes), stripped);
+      const merged = fragmentOwner === undefined ? stripped : withFragment(stripped, fragmentOwner, prefixes);
+      const url = urlLinks.reduce((url, link) => withSegment(url, link, prefixes), merged);
       if (url.pathname !== from.pathname) {
         waiting.current.heading = url.pathname;
       }
@@ -169,8 +206,10 @@ function consume(
 function ConsumeLinks({ owners, actions }: LinkConsumerProps) {
   const { reads, replace, readUrl, queryPrefix, hashPrefix, linkPrefix } = useRoutingConfig();
   const fromAdapter = useAdapterRead(reads.useSearchParams, '?');
-  const fromWindow = useWindowUrl(true)?.search;
-  const search = fromAdapter ?? fromWindow;
+  const fromWindow = useWindowUrl(true);
+  const search = fromAdapter ?? fromWindow?.search;
+  const hashFromAdapter = useAdapterRead(reads.useHash, '#');
+  const hash = fromWindow === undefined ? undefined : (hashFromAdapter ?? fromWindow.hash);
   const pathname = useHostPathname('virtual');
   const waiting = useRef<Waiting>({ links: new Map(), on: undefined, heading: undefined });
   const read = useRef<string | undefined>(undefined);
@@ -186,6 +225,7 @@ function ConsumeLinks({ owners, actions }: LinkConsumerProps) {
       if (live) {
         consume(waiting, read, {
           search,
+          hash,
           pathname,
           prefixes: { query: queryPrefix, hash: hashPrefix },
           linkPrefixes: [LINK_PREFIX, linkPrefix],
@@ -198,7 +238,7 @@ function ConsumeLinks({ owners, actions }: LinkConsumerProps) {
     return () => {
       live = false;
     };
-  }, [search, pathname, owners, queryPrefix, hashPrefix, linkPrefix, actions, replace, readUrl]);
+  }, [search, hash, pathname, owners, queryPrefix, hashPrefix, linkPrefix, actions, replace, readUrl]);
 
   return null;
 }
