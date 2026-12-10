@@ -11,8 +11,8 @@ import { dnsHelpModal } from './demo-modal';
 
 const routes = { index: '', verify: 'verify' } as const;
 
-export default function DomainModalContent({ close, path, routing }: ModalContentProps<DomainModalOptions>) {
-  const { route, go } = useRouterScope(routes, { routing, path, root: 'index' });
+export default function DomainModalContent({ close, routing, routingKey }: ModalContentProps<DomainModalOptions>) {
+  const { route, go } = useRouterScope(routes, { routing, routingKey, root: 'index' });
   const help = useModal(dnsHelpModal);
 
   return (
@@ -22,7 +22,7 @@ export default function DomainModalContent({ close, path, routing }: ModalConten
         <Card.Description>
           {route === 'verify'
             ? 'Add the TXT record to your DNS, then verify. This step has its own segment, so Back returns to the domain.'
-            : `Open while its segment exists under ${path}, routed in ${routing} mode. Its step is part of the segment.`}
+            : `Open while its segment exists under the key ${routingKey}, routed in ${routing} mode. Its step is part of the segment.`}
         </Card.Description>
       </Card.Header>
       <Card.Content>

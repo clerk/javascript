@@ -21,7 +21,7 @@ const routes = { members: '', invitations: 'invitations', settings: 'settings' }
 function Tabs({ mode }: { mode: Mode }) {
   const { route, go } = useRouterScope(routes, {
     routing: mode,
-    path: mode === 'path' ? pagePath : '/tabs',
+    path: mode === 'path' ? pagePath : undefined,
     root: 'members',
   });
   return (
@@ -39,8 +39,7 @@ function Tabs({ mode }: { mode: Mode }) {
 
 export default function SingleTabsPage() {
   const mode = useModeParam(modes);
-  const link = (parts: string) =>
-    hostUrl({ mode, pagePath, segments: [{ base: mode === 'path' ? pagePath : '/tabs', parts }] });
+  const link = (parts: string) => hostUrl({ mode, pagePath, segments: [{ parts }] });
 
   return (
     <MosaicProvider
@@ -56,8 +55,10 @@ export default function SingleTabsPage() {
             lives at the base itself, and the others are{' '}
             <code className='font-mono text-xs'>{pagePath}/invitations</code> and{' '}
             <code className='font-mono text-xs'>{pagePath}/settings</code>. Back moves between tabs, a reload keeps the
-            tab, and a link from the host opens one directly in every mode. The other modes are here to compare the URL
-            shapes; multiple tabs on one page are the next case.
+            tab, and a link from the host opens one directly in every mode. The tabs are the only routed thing on the
+            page, so they use its default slot in every mode: <code className='font-mono text-xs'>#/settings</code> in
+            the hash and <code className='font-mono text-xs'>?route=/settings</code> in the query string. The other
+            modes are here to compare the URL shapes; multiple tabs on one page are the next case.
           </p>
         }
       >

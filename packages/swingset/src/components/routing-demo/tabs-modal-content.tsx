@@ -11,15 +11,15 @@ import type { TabsModalOptions } from './tabs-modal';
 
 const routes = { members: '', invitations: 'invitations', settings: 'settings' } as const;
 
-export default function TabsModalContent({ close, path, routing }: ModalContentProps<TabsModalOptions>) {
-  const { route, go } = useRouterScope(routes, { routing, path, root: 'members' });
+export default function TabsModalContent({ close, routing, routingKey }: ModalContentProps<TabsModalOptions>) {
+  const { route, go } = useRouterScope(routes, { routing, routingKey, root: 'members' });
   return (
     <Card.Root>
       <Card.Header>
         <Card.Title>Organization settings</Card.Title>
         <Card.Description>
-          The open tab is the modal&apos;s segment under {path}, so in the hash and query modes a reload brings back the
-          modal on this tab, and the handle can open it on a tab.
+          The open tab is the modal&apos;s segment under the key {routingKey}, so in the hash and query modes a reload
+          brings back the modal on this tab, and the handle can open it on a tab.
         </Card.Description>
       </Card.Header>
       <Card.Content>

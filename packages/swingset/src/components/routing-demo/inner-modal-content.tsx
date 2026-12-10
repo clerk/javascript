@@ -7,16 +7,16 @@ import { useRouterScope } from '@clerk/mosaic/routing/use-router';
 
 const routes = { index: '', example: 'example' } as const;
 
-export default function DnsHelpModalContent({ close, path, routing }: ModalContentProps<undefined>) {
-  const { route, go } = useRouterScope(routes, { routing, path, root: 'index' });
+export default function DnsHelpModalContent({ close, routing, routingKey }: ModalContentProps<undefined>) {
+  const { route, go } = useRouterScope(routes, { routing, routingKey, root: 'index' });
 
   return (
     <Card.Root>
       <Card.Header>
         <Card.Title>{route === 'example' ? 'An example record' : 'DNS help'}</Card.Title>
         <Card.Description>
-          Stacked on the domain modal with its own segment under {path}. A press outside it, or Escape, closes this one
-          and leaves the one beneath.
+          Stacked on the domain modal with its own segment under the key {routingKey}. A press outside it, or Escape,
+          closes this one and leaves the one beneath.
         </Card.Description>
       </Card.Header>
       <Card.Content>

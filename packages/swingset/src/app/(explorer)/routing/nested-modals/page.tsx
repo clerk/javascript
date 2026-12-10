@@ -44,10 +44,12 @@ export default function ModalPage() {
                   handle can open it straight on a step.
                 </p>
                 <p>
-                  It can have another modal on top. The DNS help button opens one with an segment of its own, so the URL
-                  carries both and Back unwinds them one at a time. The two are hosted side by side rather than inside
-                  each other, so the modal host keeps the order they opened in and lets only the top one take an outside
-                  press or Escape.
+                  It can have another modal on top. The DNS help button opens one with a segment of its own, so the URL
+                  carries both and Back unwinds them one at a time. Each modal keeps its segment under its id,{' '}
+                  <code className='font-mono text-xs'>domain=/verify</code>, and one open on its first step keeps{' '}
+                  <code className='font-mono text-xs'>domain=/</code>, since the entry being there is what keeps it
+                  open. The two are hosted side by side rather than inside each other, so the modal host keeps the order
+                  they opened in and lets only the top one take an outside press or Escape.
                 </p>
               </>
             }
@@ -63,7 +65,7 @@ export default function ModalPage() {
               links={[
                 {
                   label: 'The modal at verification',
-                  href: hostUrl({ mode, pagePath, segments: [{ base: '/modal/domain', parts: 'verify' }] }),
+                  href: hostUrl({ mode, pagePath, segments: [{ key: 'domain', parts: 'verify' }] }),
                 },
                 {
                   label: 'The help modal on top of it',
@@ -71,8 +73,8 @@ export default function ModalPage() {
                     mode,
                     pagePath,
                     segments: [
-                      { base: '/modal/domain', parts: '' },
-                      { base: '/modal/dnsHelp', parts: 'example' },
+                      { key: 'domain', parts: '' },
+                      { key: 'dnsHelp', parts: 'example' },
                     ],
                   }),
                 },

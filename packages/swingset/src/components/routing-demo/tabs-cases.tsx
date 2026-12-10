@@ -25,11 +25,16 @@ const tabRoutes = { members: '', invitations: 'invitations', settings: 'settings
 
 /** The tab is the owner's whole segment. The first tab is the root, so it has no segment of its own. */
 export function TabsInLocation({ routing }: { routing: RoutingMode }) {
-  const { route, go } = useRouterScope(tabRoutes, { routing, path: '/tabs', root: 'members' });
+  const { route, go } = useRouterScope(tabRoutes, {
+    routing,
+    routingKey: 'team',
+    name: 'TabsInLocation',
+    root: 'members',
+  });
   return (
     <Case
       title='Tabs in the location'
-      note='The active tab is the segment under /tabs, and the first tab is the root, so it leaves the URL clean. Back moves between tabs, a reload keeps the tab, and a tab the table does not know snaps to the first one with a replace, so Back does not return to it.'
+      note='The active tab is the segment under the key team, and the first tab is the root, so it leaves the URL clean. Back moves between tabs, a reload keeps the tab, and a tab the table does not know snaps to the first one with a replace, so Back does not return to it.'
     >
       <RoutedTabs
         value={route}
@@ -85,7 +90,12 @@ function ProjectView({ project, back }: { project: string; back: () => void }) {
 
 /** Tabs inside one step of a flow: the tab is the trailing part of the owner's segment, read inside through the owner's router. */
 export function TabsInStep({ routing }: { routing: RoutingMode }) {
-  const { route, params, go, scope } = useRouterScope(projectRoutes, { routing, path: '/project', root: 'list' });
+  const { route, params, go, scope } = useRouterScope(projectRoutes, {
+    routing,
+    routingKey: 'project',
+    name: 'TabsInStep',
+    root: 'list',
+  });
   return (
     <Case
       title='Tabs inside a step'
@@ -126,7 +136,8 @@ export function TabsArrivingLater({ routing }: { routing: RoutingMode }) {
   const known = tabs ?? [];
   const { route, go } = useRouterScope(Object.fromEntries(known.map((tab, index) => [tab, index === 0 ? '' : tab])), {
     routing,
-    path: '/later',
+    routingKey: 'later',
+    name: 'TabsArrivingLater',
     root: known[0] ?? '',
     ready: tabs !== undefined,
   });
