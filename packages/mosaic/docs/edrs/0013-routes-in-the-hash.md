@@ -15,7 +15,7 @@ superseded_by: null
 
 ## TL;DR
 
-The hash addresses a component from outside. `#/continue?redirect_url=…`, the format Clerk's URL builders and the legacy components already write, opens the component in the page's default slot, [MEDR-0012](./0012-one-default-slot-per-page.md), on `continue`, in every routing mode. `#user=/security` opens the component keyed `user` when it routes in memory, and `#user-profile=/` opens the profile modal. One `LinkConsumer` per provider hands each route to its owner once the owner is on the page, in one replace: under its base in path routing, into its param in query routing, into the registry in virtual routing; a hash-mode owner reads it where it is. Clerk's params in the hash, `redirect_url` and the like, move into the query string with the default slot's route. A route stays in the hash until its owner mounts. `useReturnUrl()` builds a return in the owner's own form, and through the hash for a virtual owner.
+The hash addresses a component from outside. `#/continue?redirect_url=…`, the format Clerk's URL builders and the legacy components already write, opens the component in the page's default slot, [MEDR-0012](./0012-one-default-slot-per-page.md), on `continue`, in every routing mode. `#user=/security` opens the component keyed `user` when it routes in memory, and `#modal.user-profile=/` opens the profile modal. One `LinkConsumer` per provider hands each route to its owner once the owner is on the page, in one replace: under its base in path routing, into its param in query routing, into the registry in virtual routing; a hash-mode owner reads it where it is. Clerk's params in the hash, `redirect_url` and the like, move into the query string with the default slot's route; the host's own pairs stay in the hash. A route stays in the hash until its owner mounts. `useReturnUrl()` builds a return in the owner's own form, and through the hash for a virtual owner.
 
 ## Context
 
@@ -28,6 +28,7 @@ Reversed from MEDR-0010's rejected list:
 Rejected on the way here:
 
 - A new link format clerk-js would build for Mosaic targets, behind an option or a page declaration. Producers that only know `signInUrl` cannot know a component's mode, older clerk-js keeps producing `#/`, and it would be a second format to explain.
+- Moving every pair in the hash that is not a slot into the query string. A host's own hash params, such as a tab or an anchor's settings, would end up in its query string.
 - Moving the hash's route only into a path-mode owner, as a sign-up-specific step. Every mode needs the same arrival, and sign-in and the profiles get it for free in the routing layer.
 - Matching only a route the owner knows, so a host's `#/home` is left alone for a virtual owner. The rules already cover it: a host that routes with the hash owns the page's default slot, and Mosaic's components there take a `routingKey`. Kept in reserve if hosts hit it.
 - Carrying a modal's open options in the URL. Options are code; a return falls back to the provider's.
@@ -38,7 +39,9 @@ Routes in the hash are handed over in one place, the `LinkConsumer`.
 
 - `OwnerRegistryProvider` renders the consumer beside its children, in its own `null` Suspense boundary. It reads the hash through the adapter's `useHash`, once the page has hydrated, or the `window` store, and the pathname through `useHostPathname`.
 - In a microtask after each commit in which the hash, the pathname or the owners changed, it builds one write from the address bar, or `readUrl`. The default slot's route goes to the owner of the default slot: a path-mode owner whose base the pathname is under, the deepest when several are, or the one owner of another mode. Its parts are written under the base, into the query param, or into the registry, and leave the hash; a hash-mode owner keeps them. Keyed routes go to virtual owners with that key, a modal host included, and leave the hash. Keyed routes for owners in other modes are left alone: their returns are already in their own form.
-- With the default slot's route, the hash's pairs that are not slots move into the query string, replacing a pair of the same name in place. A pair is a slot when its value starts with `/` and its name is not a Clerk param: `redirect_url`, the force and fallback redirect URLs, the initial values, or `__clerk_*`. Relative redirect URLs exist, `setActive({ redirectUrl: '/dashboard' })` puts one in a task URL's hash, so the name decides first. A bare entry, an anchor, stays in the hash.
+- With the default slot's route, Clerk's params in the hash move into the query string, replacing a pair of the same name in place: `redirect_url`, the force and fallback redirect URLs, the initial values, and `__clerk_*`. They move when the route moved, or when the owner is in hash mode and reads the route where it is. Every other pair is the host's or a slot and stays in the hash. Relative redirect URLs exist, `setActive({ redirectUrl: '/dashboard' })` puts one in a task URL's hash, so the name decides, not the value. A bare entry, an anchor, stays in the hash.
+- A route the owner's codec refuses, one that would leave a path owner's base or holds an empty part, does not move, and Clerk's params stay in the hash with it. A key repeated in the hash moves once, with its last value.
+- Nothing is written when nothing moved.
 - Nothing happens while the default slot has no owner, so the hash is the host's until then. A route is applied once: the write takes it out, or a hash-mode owner reads it as its own state.
 - `useReturnUrl()` returns a builder: `returnUrl()` writes the owner's current route and params, `returnUrl(name, params)` another of its routes, with the owner's table from the scope. It reads `window.location` when called and returns an absolute URL in the owner's own form: the pathname, its query param, its hash slot, and for a virtual owner the hash slot a hash owner with its key would use. A return to a page owner's root writes no entry. With a `query` to bring back, a path owner's return takes it as the whole query string, and every other return sets it on the page's, without the page's `__clerk_*` params. It throws without a `window`.
 
@@ -48,7 +51,7 @@ Routes in the hash are handed over in one place, the `LinkConsumer`.
 - A route arrives after the first commit. The server never sees the hash, so a server-rendered page renders the component's root first and moves to the route on the client. Only an arrival from outside pays this; the server's own redirects put their params in the query string.
 - The URL a component mounted with can change a microtask later. A component that reads the URL once at mount misses what the move brings in; sign-up's initial values are the known case.
 - A host that routes with the hash is incompatible with a Mosaic component in the default slot, in any mode, since every mode takes `#/step`. Its components take a `routingKey`.
-- A route whose owner never mounts stays in the hash.
+- A route whose owner never mounts stays in the hash, and so does one its owner refuses, with its `redirect_url`.
 - Only the route comes back. A modal opened from the hash has the provider's options; machine state and unsaved input are gone.
 - `?l.*` and `?__clerk_link.*` are no longer read. A return started before the upgrade opens on the first page.
 

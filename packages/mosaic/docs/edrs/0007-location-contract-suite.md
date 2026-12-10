@@ -45,4 +45,5 @@ The component-visible contract is a parameterised test suite, and it is the defi
 - **2026-11-11**: Amended when the URL modes joined the suite: leave per mode, declared differences.
 - **2026-11-24**: Amended: `slashInPart` is gone, a part may contain a slash in every mode; `query` declares `linkIsEntry`.
 - **2026-11-30**: Amended: `linkIsEntry` is gone with links' own param.
+- **2026-12-10**: Amended: a part cannot hold a slash in any mode, [MEDR-0012](./0012-one-default-slot-per-page.md); every mode refuses one.
 - **2026-12-10**: Amended: a base names a slot, MEDR-0012; `rootIsAbsent` and `hashIsTheSlot` declared; routes in the hash replace links.

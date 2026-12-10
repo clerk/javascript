@@ -144,9 +144,9 @@ The URL is attacker-controlled input: anyone can send a user a link. That covers
 
 ### Guarantees
 
-- Encoding cannot change which route matches. The split happens on the encoded form, so an encoded slash stays one part. On a framework adapter that only offers a decoded path the host has already collapsed that distinction; the ambiguity is the host's and Clerk never generates a value with a slash
+- Encoding cannot change which route matches. A part cannot hold a slash: query and hash values are decoded once, through `URLSearchParams`, before they are split, and a framework adapter may only offer a decoded path. The router refuses to write a param with a slash, and every codec refuses a part with one
 - A param is either fully decoded, exactly once, or absent. There is no state in which a value is half decoded or still encoded
-- Build and parse round-trip for any string, including slashes, percent signs and non-ASCII. Each location carries that test
+- Build and parse round-trip for any string without a slash, including percent signs, plus signs and non-ASCII. Each location carries that test
 - Input never throws. Malformed escapes give no parts and unknown segments give no route; both render the component's fallback page
 - Pattern literals are written decoded. `compilePattern` throws on a percent-encoded literal, so a pattern cannot be written in a way that matches differently from how it reads
 
