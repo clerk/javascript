@@ -137,6 +137,14 @@ describe('a sign-in that needs a step with no screen yet', () => {
     expect(screen.getByRole('alert').textContent).toBe('');
     expect(navigate).not.toHaveBeenCalled();
   });
+
+  it.todo('opens the email code screen when the sign-in starts on an email code');
+
+  it.todo('opens the passkey screen when the sign-in lists a passkey');
+
+  it.todo('goes to the second factor when the password needs one');
+
+  it.todo('goes to the new-device check when the password needs one');
 });
 
 describe('activating the session', () => {
