@@ -11,7 +11,7 @@ import { PortalProvider } from '../primitives/portal';
 import type { PortalContextValue } from '../primitives/portal/portal';
 import { useOwnerRegistry } from '../routing/owner-registry';
 import { useRoutingConfig } from '../routing/router-adapter';
-import { isUsableKey, ModalSlotContext } from '../routing/slot';
+import { isUsableKey, KEY_PATTERN, ModalSlotContext } from '../routing/slot';
 import {
   useFixedRoutingMode,
   useHostPathname,
@@ -274,7 +274,7 @@ function useModalKey(surface: ModalHostSurface, requested: string | undefined, q
   if (requested !== undefined && isUsableKey(requested, queryParam)) {
     return requested;
   }
-  let fallback = surface.key;
+  let fallback = KEY_PATTERN.test(surface.key) ? surface.key : 'modal';
   while (!isUsableKey(fallback, queryParam)) {
     fallback = `${fallback}-modal`;
   }

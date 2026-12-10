@@ -60,7 +60,6 @@ export interface OwnerRegistryActions {
 }
 
 const VirtualEntriesContext = createContext<VirtualEntries | undefined>(undefined);
-const OwnersContext = createContext<Owners | undefined>(undefined);
 const OwnerRegistryActionsContext = createContext<OwnerRegistryActions | undefined>(undefined);
 
 export interface OwnerRegistryProviderProps {
@@ -131,15 +130,13 @@ export function OwnerRegistryProvider({ initial, children }: OwnerRegistryProvid
 
   return (
     <OwnerRegistryActionsContext.Provider value={actions}>
-      <OwnersContext.Provider value={owners}>
-        <VirtualEntriesContext.Provider value={entries}>
-          {children}
-          <LinkConsumer
-            owners={owners}
-            actions={actions}
-          />
-        </VirtualEntriesContext.Provider>
-      </OwnersContext.Provider>
+      <VirtualEntriesContext.Provider value={entries}>
+        {children}
+        <LinkConsumer
+          owners={owners}
+          actions={actions}
+        />
+      </VirtualEntriesContext.Provider>
     </OwnerRegistryActionsContext.Provider>
   );
 }
@@ -150,10 +147,6 @@ function missingProvider(): never {
 
 export function useVirtualEntries(): VirtualEntries {
   return useContext(VirtualEntriesContext) ?? missingProvider();
-}
-
-export function useOwners(): Owners {
-  return useContext(OwnersContext) ?? missingProvider();
 }
 
 export function useOwnerRegistry(): OwnerRegistryActions {
@@ -203,8 +196,11 @@ function warnOnSharedSlots(owners: Owners): void {
       continue;
     }
     const where = slot === DEFAULT_SLOT ? "the page's default URL slot" : `routingKey "${slot}"`;
+    const fix = clash.some(owner => owner.modal)
+      ? "Give the modal its own key through the provider's routing.modalKeys, or the component its own routingKey."
+      : "Give one of them its own routingKey, as in <OrganizationProfile routingKey='organization' />.";
     logger.warnOnce(
-      `[Clerk] Two routed components keep their route in ${where}, ${describe(clash[0])} and ${describe(clash[1])}, so they would move each other. A routed component needs the URL to find its way back after a redirect, such as OAuth or an email link. Give one of them its own routingKey, as in <OrganizationProfile routingKey='organization' />.`,
+      `[Clerk] Two routed components keep their route in ${where}, ${describe(clash[0])} and ${describe(clash[1])}, so they would move each other. A routed component needs the URL to find its way back after a redirect, such as OAuth or an email link. ${fix}`,
     );
   }
 }

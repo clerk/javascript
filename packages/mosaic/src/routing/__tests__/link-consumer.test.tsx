@@ -323,6 +323,22 @@ describe('a keyed route in the hash', () => {
     expect(url()).toBe('/page?a=1#top&org=/members');
   });
 
+  it('takes the last of a repeated key', async () => {
+    window.history.replaceState(null, '', '/page#user=/account&user=/security');
+    render(
+      <Page>
+        <Owner
+          routing='virtual'
+          routingKey='user'
+        />
+      </Page>,
+    );
+    await flush();
+
+    expect(route('user')).toBe('security');
+    expect(url()).toBe('/page');
+  });
+
   it('waits for its virtual-mode component while another one mounts first', async () => {
     window.history.replaceState(null, '', '/page#user=/security');
     const view = render(
