@@ -89,7 +89,7 @@ function Reopenable() {
       <button
         type='button'
         onClick={() => {
-          write('/sign-up', []);
+          write('', []);
           setOpened(opened + 1);
         }}
       >

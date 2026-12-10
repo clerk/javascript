@@ -65,7 +65,7 @@ describe('sending an email link', () => {
     environment({ attributes: { email_address: { required: true, verifications: ['email_link'] } } });
 
   it.each([
-    { ...MODES[0], link: `/app?redirect_url=${DASHBOARD}&l.sign-up=verify` },
+    { ...MODES[0], link: `/app?redirect_url=${DASHBOARD}#/verify` },
     { ...MODES[1], link: `/sign-up/verify?redirect_url=${DASHBOARD}` },
   ])('sends a link to the verify route, in $routing routing', async ({ page, props, link }) => {
     visitWithQuery(`${page}?redirect_url=%2Fdashboard`);
