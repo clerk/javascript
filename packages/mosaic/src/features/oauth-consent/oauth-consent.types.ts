@@ -84,11 +84,11 @@ export type OAuthConsentOrganizationSelection =
 export interface OAuthConsentUnverifiedClientViewProps {
   messages: OAuthConsentMessages;
   oauthApplicationName: string;
-  oauthApplicationLogoUrl?: string;
-  knownClient?: KnownOAuthClient;
   applicationName: string;
-  applicationLogomarkUrl?: string;
-  applicationLogoUrl?: string;
+  clientId: string;
+  redirectUrl: string;
+  redirectDomain: string;
+  showDetails?: boolean;
   pendingAction?: 'allow' | 'deny';
   onConfirm: () => void;
   onDeny: () => void;

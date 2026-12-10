@@ -5,6 +5,7 @@ import { colorVars, fontWeightVars, radiusVars, space } from '../../tokens.style
 export const styles = stylex.create({
   logos: { gap: space['3'], alignItems: 'center' },
   logoContain: { objectFit: 'contain' },
+  unverifiedIcon: { color: colorVars['--cl-color-warning'] },
   skeletonCentered: { marginInline: 'auto' },
   skeletonFill: { width: '100%' },
   organizationAccess: { gap: space['3'], display: 'flex', flexDirection: 'column' },
@@ -38,22 +39,6 @@ export const styles = stylex.create({
   scopeText: { gap: space['0.5'], display: 'flex', flexDirection: 'column' },
   scopeLabel: { gap: space['2'], alignItems: 'center', display: 'flex' },
   footer: { flexDirection: 'column' },
-  unverifiedLogos: {
-    gap: space['3'],
-    alignItems: 'start',
-    display: 'grid',
-    gridTemplateColumns: '1fr auto 1fr',
-    justifyItems: 'center',
-  },
-  unverifiedClient: { gap: space['2'], alignItems: 'center', display: 'flex', flexDirection: 'column' },
-  connector: { gap: space['1'], alignItems: 'center', blockSize: space['12'], display: 'flex' },
-  connectorLine: {
-    borderBlockStartColor: colorVars['--cl-color-border'],
-    borderBlockStartStyle: 'dashed',
-    borderBlockStartWidth: '1px',
-    inlineSize: space['3'],
-  },
-  connectorIcon: { color: colorVars['--cl-color-warning'] },
   inlineLink: { borderWidth: 0, fontSize: 'inherit', lineHeight: 'inherit', verticalAlign: 'baseline' },
   nowrap: { whiteSpace: 'nowrap' },
 });

@@ -7,11 +7,13 @@ import { Banner } from '../../components/banner';
 import { Button, SubmitButton } from '../../components/button';
 import { Card } from '../../components/card';
 import { Checkbox } from '../../components/checkbox';
+import { DataList } from '../../components/data-list';
 import { Dialog } from '../../components/dialog';
 import { EmptyState } from '../../components/empty-state';
 import { Field } from '../../components/field';
 import { Icon } from '../../components/icon';
 import { Input } from '../../components/input';
+import { MiddleTruncate } from '../../components/middle-truncate';
 import { Radio } from '../../components/radio';
 import { Reveal } from '../../components/reveal';
 import { scrollAreaViewport } from '../../components/scroll-area';
@@ -22,7 +24,6 @@ import { Tooltip } from '../../components/tooltip';
 import { VisuallyHidden } from '../../components/visually-hidden';
 import { ArrowLeftRight } from '../../icons/glyphs/arrow-left-right';
 import { ExclamationCircle } from '../../icons/glyphs/exclamation-circle';
-import { QuestionMarkCircle } from '../../icons/glyphs/question-mark-circle';
 import { fill, plural, rich, useLocale } from '../../localization';
 import { Form } from '../../primitives/form';
 import { mergeStyleProps, themeProps } from '../../props';
@@ -68,76 +69,50 @@ function getApplicationLogo({ applicationLogomarkUrl, applicationLogoUrl }: Cons
 export function ConsentLogos(props: ConsentLogosProps) {
   const applicationLogo = getApplicationLogo(props);
   const clientLogo = getClientLogo(props);
-  const clientAvatar = (
-    <Avatar.Root size='lg'>
-      {clientLogo ? (
-        <Avatar.Image
-          alt={props.oauthApplicationName}
-          {...clientLogo}
-        />
-      ) : null}
-      {/* The title already names the OAuth application, so its initials stay out of the accessibility tree. */}
-      <Avatar.Fallback
-        variant={clientLogo ? 'skeleton' : 'initials'}
-        aria-hidden
-      >
-        {initials(props.oauthApplicationName)}
-      </Avatar.Fallback>
-    </Avatar.Root>
-  );
-  const applicationAvatar = applicationLogo ? (
-    <Avatar.Root size='lg'>
-      <Avatar.Image
-        alt={props.applicationName}
-        src={applicationLogo.src}
-        xstyle={applicationLogo.contain && styles.logoContain}
-      />
-      <Avatar.Fallback aria-hidden />
-    </Avatar.Root>
-  ) : null;
-
-  if (props.unverifiedLabel === undefined) {
-    return (
-      <Card.Media xstyle={styles.logos}>
-        {clientAvatar}
-        {applicationAvatar ? (
-          <Icon
-            glyph={ArrowLeftRight}
-            aria-hidden
+  return (
+    <Card.Media xstyle={styles.logos}>
+      <Avatar.Root size='lg'>
+        {clientLogo ? (
+          <Avatar.Image
+            alt={props.oauthApplicationName}
+            {...clientLogo}
           />
         ) : null}
-        {applicationAvatar}
-      </Card.Media>
-    );
-  }
-
-  const unverifiedClient = (
-    <div {...stylex.props(styles.unverifiedClient)}>
-      {clientAvatar}
-      <Badge color='warning'>{props.unverifiedLabel}</Badge>
-    </div>
-  );
-  return (
-    <Card.Media>
-      {applicationAvatar ? (
-        <div {...stylex.props(styles.unverifiedLogos)}>
-          {unverifiedClient}
-          <span
-            aria-hidden
-            {...stylex.props(styles.connector)}
-          >
-            <span {...stylex.props(styles.connectorLine)} />
-            <Icon
-              glyph={QuestionMarkCircle}
-              xstyle={styles.connectorIcon}
-            />
-            <span {...stylex.props(styles.connectorLine)} />
-          </span>
-          {applicationAvatar}
-        </div>
-      ) : (
-        unverifiedClient
-      )}
+        {/* The title already names the OAuth application, so its initials stay out of the accessibility tree. */}
+        <Avatar.Fallback
+          variant={clientLogo ? 'skeleton' : 'initials'}
+          aria-hidden
+        >
+          {initials(props.oauthApplicationName)}
+        </Avatar.Fallback>
+        {props.unverifiedLabel ? (
+          <Tooltip.Root>
+            <Tooltip.Trigger render={<Avatar.Icon />}>
+              <Icon
+                glyph={ExclamationCircle}
+                xstyle={styles.unverifiedIcon}
+              />
+            </Tooltip.Trigger>
+            <Tooltip.Popup>{props.unverifiedLabel}</Tooltip.Popup>
+          </Tooltip.Root>
+        ) : null}
+      </Avatar.Root>
+      {applicationLogo ? (
+        <Icon
+          glyph={ArrowLeftRight}
+          aria-hidden
+        />
+      ) : null}
+      {applicationLogo ? (
+        <Avatar.Root size='lg'>
+          <Avatar.Image
+            alt={props.applicationName}
+            src={applicationLogo.src}
+            xstyle={applicationLogo.contain && styles.logoContain}
+          />
+          <Avatar.Fallback aria-hidden />
+        </Avatar.Root>
+      ) : null}
     </Card.Media>
   );
 }
@@ -148,10 +123,6 @@ export function OAuthConsentUnverifiedClientView(props: OAuthConsentUnverifiedCl
 
   return (
     <>
-      <ConsentLogos
-        {...props}
-        unverifiedLabel={m.badge}
-      />
       <Card.Header>
         <Card.Title>{fill(m.title, { oauthApplicationName })}</Card.Title>
         <Card.Description>{fill(m.description, { oauthApplicationName, applicationName })}</Card.Description>
@@ -161,6 +132,28 @@ export function OAuthConsentUnverifiedClientView(props: OAuthConsentUnverifiedCl
           <Banner.Label>{m.warningTitle}</Banner.Label>
           <Banner.Description>{m.warningDescription}</Banner.Description>
         </Banner.Root>
+        {props.showDetails ? (
+          <DataList.Root>
+            <DataList.Item>
+              <DataList.Label>{m.clientId}</DataList.Label>
+              <DataList.Value>
+                <MiddleTruncate tail={lastSegmentLength(props.clientId)}>{props.clientId}</MiddleTruncate>
+              </DataList.Value>
+            </DataList.Item>
+            <DataList.Item>
+              <DataList.Label>{m.redirectDestination}</DataList.Label>
+              <DataList.Value>
+                <MiddleTruncate tail={0}>{props.redirectDomain}</MiddleTruncate>
+              </DataList.Value>
+            </DataList.Item>
+            <DataList.Item>
+              <DataList.Label>{m.redirectUri}</DataList.Label>
+              <DataList.Value>
+                <MiddleTruncate tail={lastSegmentLength(props.redirectUrl)}>{props.redirectUrl}</MiddleTruncate>
+              </DataList.Value>
+            </DataList.Item>
+          </DataList.Root>
+        ) : null}
       </Card.Content>
       <Card.Actions>
         <SubmitButton
@@ -186,6 +179,15 @@ export function OAuthConsentUnverifiedClientView(props: OAuthConsentUnverifiedCl
 }
 
 export function OAuthConsentView(props: OAuthConsentViewProps) {
+  return (
+    <>
+      <ConsentLogos {...props} />
+      <OAuthConsentContent {...props} />
+    </>
+  );
+}
+
+export function OAuthConsentContent(props: OAuthConsentViewProps) {
   const { messages: m, oauthApplicationName } = props;
   const scopeListTitleId = useId();
   const postedOrganizationIds =
@@ -208,7 +210,6 @@ export function OAuthConsentView(props: OAuthConsentViewProps) {
   return (
     <>
       <VisuallyHidden role='status'>{m.loaded}</VisuallyHidden>
-      <ConsentLogos {...props} />
       <Card.Header>
         <Card.Title>{fill(m.title, { oauthApplicationName, applicationName: props.applicationName })}</Card.Title>
         <Card.Description>
@@ -716,13 +717,18 @@ function RedirectDomainButton({ domain, label, onClick }: { domain: string; labe
   );
 }
 
-export function OAuthConsentError({ message }: { message: string }) {
+export function OAuthConsentError({ message, description }: { message: string; description?: string }) {
   return (
     <Card.Content>
       <EmptyState.Root role='alert'>
         <EmptyState.Icon glyph={ExclamationCircle} />
         <EmptyState.Label>{message}</EmptyState.Label>
+        {description ? <EmptyState.Description>{description}</EmptyState.Description> : null}
       </EmptyState.Root>
     </Card.Content>
   );
+}
+
+function lastSegmentLength(url: string) {
+  return url.length - url.lastIndexOf('/');
 }
