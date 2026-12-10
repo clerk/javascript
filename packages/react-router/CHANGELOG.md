@@ -1,5 +1,37 @@
 # Change Log
 
+## 3.7.19
+
+### Patch Changes
+
+- Update how `clerkMiddleware()` sets cache headers on responses. ([#11208](https://github.com/clerk/javascript/pull/11208)) by [@wobsoriano](https://github.com/wobsoriano)
+
+- Remove the unused `cookie` dependency and update error messages that pointed to the deprecated `@clerk/react-router/ssr.server` entry. ([#11210](https://github.com/clerk/javascript/pull/11210)) by [@wobsoriano](https://github.com/wobsoriano)
+
+- Fix a 500 error on signed-out requests when a loader or action returns a response with immutable headers, such as the result of `fetch()` or `Response.redirect()`. ([#11208](https://github.com/clerk/javascript/pull/11208)) by [@wobsoriano](https://github.com/wobsoriano)
+
+- Fix `<ClerkProvider>` throwing a missing loader data error on pre-rendered pages of apps that set `ssr: false`. ([#11210](https://github.com/clerk/javascript/pull/11210)) by [@wobsoriano](https://github.com/wobsoriano)
+
+- Read environment variables once per request in `clerkMiddleware()`, which lowers the time it adds to each request. ([#11209](https://github.com/clerk/javascript/pull/11209)) by [@wobsoriano](https://github.com/wobsoriano)
+
+- Keep `Date`, `Promise` and other non-JSON values intact when the `rootAuthLoader()` callback returns `data()`. The loader now returns the `data()` value with the Clerk state added, instead of a JSON `Response`. ([#11210](https://github.com/clerk/javascript/pull/11210)) by [@wobsoriano](https://github.com/wobsoriano)
+
+- Fix the base path of `<SignIn />`, `<SignUp />`, `<UserProfile />` and `<OrganizationProfile />` when the route path contains the current sub-path, for example `/account-security/*` at `/account-security/security`. ([#11210](https://github.com/clerk/javascript/pull/11210)) by [@wobsoriano](https://github.com/wobsoriano)
+
+- Apply `VITE_CLERK_TELEMETRY_DISABLED` and `VITE_CLERK_TELEMETRY_DEBUG` to the Backend API client returned by `clerkClient()`, including when they come from the loader context. ([#11209](https://github.com/clerk/javascript/pull/11209)) by [@wobsoriano](https://github.com/wobsoriano)
+
+- Updated dependencies [[`688326d`](https://github.com/clerk/javascript/commit/688326d13c6c0f8801688f6c76e81e894c234735), [`1dbc513`](https://github.com/clerk/javascript/commit/1dbc5138d9c71df20d97b2319023714272b0e75c), [`ce0d44e`](https://github.com/clerk/javascript/commit/ce0d44e826c53fba00622f198f46c34fc8483e9e), [`3935108`](https://github.com/clerk/javascript/commit/39351085a70e7fc03b7ff8e4e513fb43b655fced), [`9695f7e`](https://github.com/clerk/javascript/commit/9695f7e059afa41645f86c025e3cb2c6074d36d3), [`d0a80b8`](https://github.com/clerk/javascript/commit/d0a80b88e5f92dc70e9c89e3d263245f9c692293), [`465d43d`](https://github.com/clerk/javascript/commit/465d43de7dc3d98032cda427304be5b9f02468c4), [`83024ec`](https://github.com/clerk/javascript/commit/83024ecf5356324108b548c5382c3253079bd6f1)]:
+  - @clerk/backend@3.38.0
+  - @clerk/react@6.21.0
+  - @clerk/shared@4.53.1
+
+## 3.7.18
+
+### Patch Changes
+
+- Updated dependencies [[`55f11e3`](https://github.com/clerk/javascript/commit/55f11e3647ef3baa0e241abacaf31f1dd8d26489)]:
+  - @clerk/backend@3.37.0
+
 ## 3.7.17
 
 ### Patch Changes

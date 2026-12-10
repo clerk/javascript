@@ -31,6 +31,7 @@ if (typeof window !== 'undefined') {
     clientHeight: { configurable: true, value: 768 },
   });
   Element.prototype.getBoundingClientRect = () => new DOMRect(0, 0, 24, 24);
+  document.elementsFromPoint = () => [];
 }
 
 afterEach(() => {

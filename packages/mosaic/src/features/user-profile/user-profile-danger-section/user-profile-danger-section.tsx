@@ -4,10 +4,22 @@ import { useConfirmController } from '../../../blocks/confirm';
 import { useReverificationFlow } from '../../reverification';
 import { UserProfileDangerSectionView } from './user-profile-danger-section.view';
 
+/** Everything `<UserProfileDangerSection />` takes. */
 export type UserProfileDangerSectionProps = {
+  /** Rendered while Clerk is loading. */
   fallback?: React.ReactNode;
 };
 
+/**
+ * The user's danger zone: delete the account, after step-up verification when the session needs
+ * it. It reads the user from Clerk, so it takes no data. It renders `fallback` until Clerk answers,
+ * and nothing at all when nobody is signed in or the instance does not let users delete themselves.
+ *
+ * @example
+ * ```tsx
+ * <UserProfileDangerSection />
+ * ```
+ */
 export function UserProfileDangerSection(props: UserProfileDangerSectionProps) {
   // -- Model --
   const clerk = useClerk();

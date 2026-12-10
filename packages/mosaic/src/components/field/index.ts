@@ -3,6 +3,7 @@ export * as Field from './field.parts';
 export type {
   FieldAlign,
   FieldDescriptionProps,
+  FieldDetailsProps,
   FieldErrorProps,
   FieldFeedbackProps,
   FieldHeaderProps,

@@ -32,13 +32,13 @@ export function UserProfileAddMfaView({ methods, onSelect, pendingMethod, errorM
         <Card.Title>{m.addDialog.title}</Card.Title>
         <Card.Description>{m.addDialog.description}</Card.Description>
       </Card.Header>
+      <Card.Banner
+        role='alert'
+        color='negative'
+      >
+        {errorMessage}
+      </Card.Banner>
       <Card.Content>
-        <Card.Banner
-          role='alert'
-          color='negative'
-        >
-          {errorMessage}
-        </Card.Banner>
         <Item.Group>
           {methods.map((type, index) => (
             <Item.Root

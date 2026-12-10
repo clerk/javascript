@@ -59,6 +59,17 @@ import { Disabled, meta as buttonMeta, Primary, Sizes } from '../stories/button.
 import { Default as CaptchaDefault, meta as captchaMeta } from '../stories/captcha.stories';
 import { Default as CardDefault, meta as cardComponentMeta } from '../stories/card.component.stories';
 import {
+  DarkMode as ChartComponentDarkMode,
+  Default as ChartComponentDefault,
+  Empty as ChartComponentEmpty,
+  Highlight as ChartComponentHighlight,
+  meta as chartComponentMeta,
+  Palette as ChartComponentPalette,
+  Projection as ChartComponentProjection,
+  RenderError as ChartComponentRenderError,
+} from '../stories/chart.component.stories';
+import { meta as chartMeta } from '../stories/chart.stories';
+import {
   Default as CheckboxDefault,
   meta as checkboxMeta,
   Sizes as CheckboxSizes,
@@ -207,6 +218,13 @@ import {
   OfflineAccess as OAuthConsentOfflineAccess,
   UnverifiedApp as OAuthConsentUnverifiedApp,
 } from '../stories/oauth-consent.stories';
+import {
+  Confirmation as OAuthDeviceVerificationConfirmation,
+  Default as OAuthDeviceVerificationDefault,
+  InvalidCode as OAuthDeviceVerificationInvalidCode,
+  meta as oauthDeviceVerificationMeta,
+  Outcomes as OAuthDeviceVerificationOutcomes,
+} from '../stories/oauth-device-verification.stories';
 import {
   Default as OrganizationListDefault,
   Empty as OrganizationListEmpty,
@@ -559,6 +577,13 @@ import {
   WithoutCreate as TaskChooseOrganizationWithoutCreate,
 } from '../stories/task-choose-organization.stories';
 import {
+  Default as TaskResetPasswordDefault,
+  meta as taskResetPasswordMeta,
+  PasswordMismatch as TaskResetPasswordPasswordMismatch,
+  PwnedPassword as TaskResetPasswordPwnedPassword,
+  WeakPassword as TaskResetPasswordWeakPassword,
+} from '../stories/task-reset-password.stories';
+import {
   AuthenticatorOnly as TaskSetupMfaAuthenticatorOnly,
   Default as TaskSetupMfaDefault,
   meta as taskSetupMfaMeta,
@@ -850,6 +875,17 @@ const badgeModule: StoryModule = {
   WithIcon: BadgeWithIcon,
 };
 
+const chartComponentModule: StoryModule = {
+  meta: chartComponentMeta,
+  Default: ChartComponentDefault,
+  Palette: ChartComponentPalette,
+  Highlight: ChartComponentHighlight,
+  Projection: ChartComponentProjection,
+  Empty: ChartComponentEmpty,
+  RenderError: ChartComponentRenderError,
+  DarkMode: ChartComponentDarkMode,
+};
+
 const bannerModule: StoryModule = {
   meta: bannerMeta,
   Default: BannerDefault,
@@ -971,6 +1007,14 @@ const taskSetupMfaModule: StoryModule = {
   SmsOnly: TaskSetupMfaSmsOnly,
   AuthenticatorOnly: TaskSetupMfaAuthenticatorOnly,
   NewPhone: TaskSetupMfaNewPhone,
+};
+
+const taskResetPasswordModule: StoryModule = {
+  meta: taskResetPasswordMeta,
+  Default: TaskResetPasswordDefault,
+  PasswordMismatch: TaskResetPasswordPasswordMismatch,
+  WeakPassword: TaskResetPasswordWeakPassword,
+  PwnedPassword: TaskResetPasswordPwnedPassword,
 };
 
 const inviteMembersButtonModule: StoryModule = {
@@ -1153,6 +1197,7 @@ const iconFrameModule: StoryModule = {
 // `<Preview>` embeds in the MDX, which import the stories module directly.
 const accordionModule: StoryModule = { meta: accordionMeta };
 const autocompleteModule: StoryModule = { meta: autocompleteMeta };
+const chartModule: StoryModule = { meta: chartMeta };
 const comboboxPrimitiveModule: StoryModule = { meta: comboboxPrimitiveMeta };
 const collapsibleModule: StoryModule = { meta: collapsibleMeta };
 const dialogModule: StoryModule = { meta: dialogMeta };
@@ -1405,6 +1450,14 @@ const oauthConsentModule: StoryModule = {
   MetadataDocument: OAuthConsentMetadataDocument,
 };
 
+const oauthDeviceVerificationModule: StoryModule = {
+  meta: oauthDeviceVerificationMeta,
+  Default: OAuthDeviceVerificationDefault,
+  InvalidCode: OAuthDeviceVerificationInvalidCode,
+  Confirmation: OAuthDeviceVerificationConfirmation,
+  Outcomes: OAuthDeviceVerificationOutcomes,
+};
+
 const reverificationModule: StoryModule = {
   meta: reverificationMeta,
   Default: ReverificationDefault,
@@ -1596,9 +1649,11 @@ export const registry: StoryModule[] = [
   inviteMembersButtonModule,
   apiKeysTableModule,
   oauthConsentModule,
+  oauthDeviceVerificationModule,
   reverificationModule,
   waitlistModule,
   taskSetupMfaModule,
+  taskResetPasswordModule,
   signInButtonModule,
   signInWithMetamaskButtonModule,
   signUpButtonModule,
@@ -1620,6 +1675,7 @@ export const registry: StoryModule[] = [
   buttonModule,
   linkModule,
   cardComponentModule,
+  chartComponentModule,
   checkboxModule,
   comboboxModule,
   copyButtonModule,
@@ -1665,6 +1721,7 @@ export const registry: StoryModule[] = [
   // Primitives
   accordionModule,
   autocompleteModule,
+  chartModule,
   comboboxPrimitiveModule,
   collapsibleModule,
   dialogModule,

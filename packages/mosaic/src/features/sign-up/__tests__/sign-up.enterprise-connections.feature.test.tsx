@@ -9,22 +9,24 @@ import { fapiClient, fapiSignUp } from '../../../__tests__/feature/fapi';
 import { renderWithClerk } from '../../../__tests__/feature/render';
 import { useVirtualWrite } from '../../../routing/owner-registry';
 import { REDIRECT_HOLD_MS } from '../../../utils/redirect';
-import { SignUp } from '../sign-up';
+import { SignUp, type SignUpProps } from '../sign-up';
 import {
   continueButton,
   EMAIL,
   emailField,
   environment,
+  linkBack,
   passProtectCheck,
   PASSWORD,
   passwordField,
   renderSignUp,
   renderSignUpWithRouteProbe,
+  RouteProbe,
   submitStart,
   visitWithQuery,
 } from './sign-up.fixtures';
 
-const SEVERAL_CONNECTIONS = 'An enterprise connection ID is required when the domain has several connections.';
+const GENERIC_ERROR = 'Something went wrong. Please try again.';
 const FEATURE_OFF = 'This feature is not enabled on this instance.';
 const NOT_ACTIVE = 'This enterprise connection is not active.';
 
@@ -44,16 +46,21 @@ beforeEach(() => {
   vi.useFakeTimers({ shouldAdvanceTime: true });
 });
 
+const TEST_PAGE = window.location.pathname;
+
+const PATH_ROUTING = { routing: 'path', path: '/sign-up' } as const;
+
 afterEach(() => {
   vi.useRealTimers();
-  window.history.replaceState(null, '', window.location.pathname);
+  window.history.replaceState(null, '', TEST_PAGE);
 });
 
 async function submitEnterpriseEmail(
   signUp: FakeFapiSeed['signUp'] = severalConnections,
   options?: Parameters<typeof renderWithClerk>[1],
+  props: SignUpProps = {},
 ) {
-  const first = await renderSignUp({ signUp }, {}, options);
+  const first = await renderSignUp({ signUp }, props, options);
   const leave = vi.spyOn(first.clerk, '__internal_windowNavigate').mockImplementation(() => {});
   await submitStart(first.user);
   return { ...first, leave };
@@ -114,7 +121,7 @@ describe('choosing between several enterprise connections', () => {
     expect(connection(2)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Start over' })).toBeNull();
     expect(leave).not.toHaveBeenCalled();
-    expect(starts(fapi)).toHaveLength(1);
+    expect(starts(fapi)).toHaveLength(0);
   });
 
   it('sends the user to the chosen connection once, with its button busy, then gives the chooser back', async () => {
@@ -129,7 +136,7 @@ describe('choosing between several enterprise connections', () => {
     expect(connection(1)).toBeDisabled();
     const chosen = starts(fapi).at(-1);
     expect(chosen?.get('enterprise_connection_id')).toBe('entc_2');
-    expect(new URL(chosen?.get('redirect_url') ?? '').searchParams.get('__clerk_mosaic_sign_up')).toBe('sso-callback');
+    expect(chosen?.get('redirect_url')).toBe(linkBack('sso-callback'));
     expect(starts(fapi)).toHaveLength(2);
     expect(fapi.signUp.creations).toHaveLength(1);
 
@@ -164,17 +171,21 @@ describe('choosing between several enterprise connections', () => {
     const { fapi, leave, unmount, user } = await submitEnterpriseEmail(
       { ...severalConnections, protectChecks: 1, protectCheckOn: 'oauth_callback' },
       { signUpFallbackRedirectUrl: '/welcome' },
+      PATH_ROUTING,
     );
     await chooser();
     await user.click(connection(1));
     await waitFor(() => expect(leave).toHaveBeenCalled());
     const callback = new URL(starts(fapi).at(-1)?.get('redirect_url') ?? '');
+    expect(callback.pathname).toBe('/sign-up/sso-callback');
 
     unmount();
     resetAuthSignals();
     fapi.signUp.returnFromOAuth();
     window.history.replaceState(null, '', `${callback.pathname}${callback.search}`);
-    const { navigate } = await renderWithClerk(<SignUp />, { signUpFallbackRedirectUrl: '/welcome' });
+    const { navigate } = await renderWithClerk(<SignUp {...PATH_ROUTING} />, {
+      signUpFallbackRedirectUrl: '/welcome',
+    });
     await passProtectCheck(userEvent.setup());
 
     await waitFor(() => expect(navigate).toHaveBeenCalledWith('/welcome'));
@@ -315,11 +326,33 @@ describe('when the connections cannot be listed', () => {
     expect(await screen.findByRole('heading', { name: 'Create your account' })).toBeInTheDocument();
   });
 
-  it('offers Start over with the reason when the list comes back empty', async () => {
+  it('leaves the reason behind when the route moves from the enterprise route to the form', async () => {
+    serveFapi({
+      environment: environment(),
+      client: { ...fapiClient(), sign_up: fapiSignUp({ email_address: EMAIL, has_password: true }) },
+      signUp: { ...severalConnections, enterpriseConnectionListing: 'feature_not_enabled' },
+    });
+    await renderWithClerk(
+      <>
+        <OpenOnEnterpriseRoute />
+        <RouteProbe />
+      </>,
+    );
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: 'Open sign-up on the enterprise route' }));
+    expect(await screen.findByText(FEATURE_OFF)).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Open the start route' }));
+
+    expect(await screen.findByRole('heading', { name: 'Create your account' })).toBeInTheDocument();
+    expect(screen.queryByText(FEATURE_OFF)).toBeNull();
+  });
+
+  it('offers Start over with a generic error when the list comes back empty, since no FAPI error names a reason', async () => {
     await arriveOnEnterpriseRoute({ ...severalConnections, enterpriseConnectionListing: 'empty' });
 
     expect(await screen.findByRole('button', { name: 'Start over' })).toBeInTheDocument();
-    expect(screen.getByRole('alert')).toHaveTextContent(SEVERAL_CONNECTIONS);
+    expect(screen.getByRole('alert')).toHaveTextContent(GENERIC_ERROR);
     expect(screen.queryByRole('heading', { name: 'Choose an account' })).toBeNull();
   });
 });

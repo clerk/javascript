@@ -2118,6 +2118,7 @@ export const msMY: LocalizationResource = {
           'Sediakan kaedah log masuk baharu dalam pengesah anda dan masukkan Kunci yang disediakan di bawah.',
         inputLabel__unableToScan1:
           'Pastikan kata laluan Berasaskan Masa atau Sekali Guna didayakan, kemudian selesaikan pemautan akaun anda.',
+        qrCodeLabel: undefined,
       },
       success: {
         finishButton: 'Teruskan',
@@ -2486,6 +2487,7 @@ export const msMY: LocalizationResource = {
           'Pastikan Kata laluan Berasaskan Masa atau Sekali diaktifkan, kemudian selesaikan menghubungkan akaun anda.',
         inputLabel__unableToScan2:
           'Secara alternatif, jika pengesah anda menyokong URI TOTP, anda juga boleh menyalin URI penuh.',
+        qrCodeLabel: undefined,
       },
       removeResource: {
         messageLine1: 'Kod pengesahan dari pengesah ini tidak lagi diperlukan semasa mendaftar masuk.',

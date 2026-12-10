@@ -51,4 +51,33 @@ describe('fake FAPI user updates', () => {
     expect(response.ok).toBe(true);
     expect(fapi.client.sessions[0]?.user.email_addresses[0]?.verification?.status).toBe('verified');
   });
+
+  it('completes the reset-password task and keeps the tasks after it when the password changes', async () => {
+    const user = fapiUser({ id: 'user_1' });
+    const fapi = serveFapi({
+      client: fapiClient([
+        fapiSession({
+          id: 'sess_1',
+          user,
+          status: 'pending',
+          tasks: [{ key: 'reset-password' }, { key: 'setup-mfa' }],
+        }),
+      ]),
+    });
+    const changePassword = () =>
+      fetch(fapiUrl('/v1/me/change_password'), {
+        method: 'POST',
+        body: new URLSearchParams({ new_password: 'new-password-123', sign_out_of_other_sessions: 'true' }),
+      });
+
+    expect((await changePassword()).ok).toBe(true);
+    expect(fapi.client.sessions[0]).toMatchObject({ status: 'pending', tasks: [{ key: 'setup-mfa' }] });
+
+    fapi.client = {
+      ...fapi.client,
+      sessions: [fapiSession({ id: 'sess_1', user, status: 'pending', tasks: [{ key: 'reset-password' }] })],
+    };
+    expect((await changePassword()).ok).toBe(true);
+    expect(fapi.client.sessions[0]).toMatchObject({ status: 'active', tasks: null });
+  });
 });

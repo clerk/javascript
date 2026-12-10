@@ -1,3 +1,4 @@
+import type { SignUpNextStep } from '@clerk/shared/internal/clerk-js/nextStep';
 import type { SignUpField, SignUpFutureResource } from '@clerk/shared/types';
 
 import type { MosaicMessages } from '../../localization';
@@ -113,6 +114,12 @@ export function continueCanSatisfy(signUp: SignUpFieldLists, providers: readonly
       CONTINUE_REQUIREMENTS.includes(field) ||
       (asksForIdentifier && signUp.optionalFields.includes(field)),
   );
+}
+
+export function stepAfterReturn(step: SignUpNextStep, missingFields: readonly SignUpField[]): SignUpNextStep {
+  return missingFields.length > 0 && (step.type === 'verify_email' || step.type === 'verify_phone')
+    ? { type: 'fields', fields: [...missingFields] }
+    : step;
 }
 
 export function missesEitherIdentifier(signUp: SignUpFieldLists): boolean {

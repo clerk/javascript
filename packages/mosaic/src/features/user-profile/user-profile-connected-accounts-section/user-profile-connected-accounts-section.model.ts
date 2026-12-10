@@ -21,6 +21,7 @@ import { allowsIdentificationCreation } from '../../../utils/allows-identificati
 import { isMonochromeProvider } from '../../../utils/provider';
 import type { ReverificationController } from '../../reverification';
 import { useReverificationFlow } from '../../reverification';
+import type { UserProfileOptions } from '../user-profile.provider';
 import { useUserProfileOptions } from '../user-profile.provider';
 import type {
   ConnectedAccountActionResult,
@@ -226,8 +227,8 @@ function unavailable() {
   });
 }
 
-export function useUserProfileConnectedAccountsModel(): UserProfileConnectedAccountsModel {
-  const { additionalOAuthScopes } = useUserProfileOptions();
+export function useUserProfileConnectedAccountsModel(options: UserProfileOptions): UserProfileConnectedAccountsModel {
+  const { additionalOAuthScopes } = useUserProfileOptions(options);
   const returnUrl = useReturnUrl();
   const clerk = useClerk();
   const { isLoaded, user } = useUser();

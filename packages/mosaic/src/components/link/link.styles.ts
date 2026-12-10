@@ -35,12 +35,9 @@ export const styles = stylex.create({
     paddingInlineEnd: '1.25em',
     position: 'relative',
   },
-  iconSlot: {
-    alignItems: 'center',
-    display: 'inline-flex',
+  icon: {
     marginInlineStart: '0.25em',
     position: 'absolute',
-    height: '1lh',
   },
 });
 

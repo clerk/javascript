@@ -9,17 +9,18 @@ import * as OtpStories from './otp.component.stories';
   storyModule={OtpStories}
 />
 
+Type `123456` (or `12345678` at length 8) to pass.
+
 ## Props
 
 <PropTable
   meta={OtpStories.meta}
   extra={[
-    { name: 'length', type: 'number', default: '6' },
     { name: 'value', type: 'string', default: '—' },
     { name: 'defaultValue', type: 'string', default: "''" },
     { name: 'onValueChange', type: '(value: string) => void', default: '—' },
     { name: 'onComplete', type: '(value: string) => void', default: '—' },
-    { name: 'pattern', type: "'numeric' | 'alpha' | 'alphanumeric'", default: "'numeric'" },
+    { name: 'pattern', type: "'digits' | 'letters' | 'alphanumeric'", default: "'digits'" },
     { name: 'groupSize', type: 'number', default: '—' },
     { name: 'mask', type: 'boolean', default: 'false' },
     { name: 'name', type: 'string', default: '—' },
@@ -31,7 +32,7 @@ Every prop of the headless [OTP primitive](/primitives/otp) passes through. The 
 
 ## Usage
 
-`length` defaults to `6`. Give the group an accessible name with `aria-label`, or place it in a `Field.Root` with a `Field.Label`.
+`maxLength` defaults to `6`. Give the code field an accessible name with `aria-label`, or place it in a `Field.Root` with a `Field.Label`.
 
 ```tsx
 import { Otp } from '@clerk/mosaic/components/otp';
@@ -42,7 +43,7 @@ import { Otp } from '@clerk/mosaic/components/otp';
 />;
 ```
 
-The value is uncontrolled by default. Pass `value` with `onValueChange` to control it. There is no `onChange`: the boxes are separate inputs, so the whole code is reported as one string.
+The value is uncontrolled by default. Pass `value` with `onValueChange` to control it. There is no `onChange`: the whole code is reported as one string.
 
 ```tsx
 const [code, setCode] = useState('');
@@ -70,7 +71,7 @@ Inside a `Field.Root`, the field's `disabled`, `required`, and `invalid` flow in
 </Field.Root>
 ```
 
-`status` overrides that: `'error'` marks every box invalid and colours it negative, `'success'` colours a verified code positive.
+`status` overrides that: `'error'` marks every box invalid, colours it negative and shakes the row once when it first appears, `'success'` colours a verified code positive.
 
 ---
 
@@ -97,6 +98,15 @@ Inside a `Field.Root`, the field's `disabled`, `required`, and `invalid` flow in
   storyModule={OtpStories}
 />
 
+### Pending
+
+While a code is checked, the field is disabled but stays focusable. If the check takes longer than a moment, the boxes dim until it finishes, so a quick check never flashes.
+
+<Story
+  name='Pending'
+  storyModule={OtpStories}
+/>
+
 ### Device code
 
 Eight letters in two groups of four, with smaller slots.
@@ -115,10 +125,20 @@ Eight letters in two groups of four, with smaller slots.
 
 ## Parts
 
-| Part      | Stable slot class   | Description                                       |
-| --------- | ------------------- | ------------------------------------------------- |
-| Root      | `.cl-otp`           | The `role="group"` holding the boxes.             |
-| Slot      | `.cl-otp-slot`      | One `input` per character, one box in the row.    |
-| Separator | `.cl-otp-separator` | The hidden dash between groups, with `groupSize`. |
+| Part      | Stable slot class   | Description                                              |
+| --------- | ------------------- | -------------------------------------------------------- |
+| Root      | `.cl-otp`           | The row holding the boxes.                               |
+| Input     | `.cl-otp-input`     | The one transparent field over the row; takes the ref.   |
+| Slot      | `.cl-otp-slot`      | One drawn box per character, hidden from screen readers. |
+| Separator | `.cl-otp-separator` | The hidden dash between groups, with `groupSize`.        |
+| Ring      | `.cl-otp-ring`      | The focus ring that moves between boxes.                 |
 
-The root carries `data-size`. Root and slots carry `data-status`, plus `data-disabled` when disabled. Each slot additionally carries the primitive's `data-active` (holds focus) and `data-filled` (holds a character).
+The root carries `data-size`. Root and slots carry `data-status`, plus `data-disabled` when disabled. Each slot additionally carries the primitive's `data-active` (selected, or takes the next character) and `data-filled` (holds a character). The ring carries `data-status`, `data-visible` while one box is active, and `data-glide` from a key press until the next click, paste or blur, so moves glide only while typing. Selecting the whole code outlines every box instead. Browsers without CSS anchor positioning hide the ring and mark the focused box itself.
+
+`--cl-otp-ring-duration` sets how long the glide takes, and defaults to `--cl-duration-base`. Set it to `0s` to move the ring without a glide. Under `prefers-reduced-motion: reduce` the ring never glides.
+
+```css
+.cl-otp {
+  --cl-otp-ring-duration: 0s;
+}
+```

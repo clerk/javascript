@@ -1,5 +1,14 @@
 # Change Log
 
+## 6.50.2
+
+### Patch Changes
+
+- Fix an issue where completing a sign-in or sign-up in a page without focus could send the user back to the sign-in page. It happened when the browser still held the context of an earlier session that had ended without a sign-out in that tab. ([#11202](https://github.com/clerk/javascript/pull/11202)) by [@mwickett](https://github.com/mwickett)
+
+- Updated dependencies [[`3935108`](https://github.com/clerk/javascript/commit/39351085a70e7fc03b7ff8e4e513fb43b655fced), [`9695f7e`](https://github.com/clerk/javascript/commit/9695f7e059afa41645f86c025e3cb2c6074d36d3)]:
+  - @clerk/shared@4.53.1
+
 ## 6.50.1
 
 ### Patch Changes

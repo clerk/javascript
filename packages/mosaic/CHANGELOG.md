@@ -1,5 +1,230 @@
 # @clerk/mosaic
 
+## 0.19.0
+
+### Minor Changes
+
+- **Breaking:** `ActionBar.Dismiss` now defaults to the neutral color. Pass `color='primary'` to keep the previous look. ([#11224](https://github.com/clerk/javascript/pull/11224)) by [@alexcarpenter](https://github.com/alexcarpenter)
+
+  | Prop                                | Before      | After       |
+  | ----------------------------------- | ----------- | ----------- |
+  | `ActionBar.Dismiss` `color` default | `'primary'` | `'neutral'` |
+
+  Find usages with `git grep -n 'ActionBar.Dismiss'`.
+
+  `ActionBar.Action` now takes `isPending`, `pendingLabel` and `spinDelay`, the same props as `SubmitButton`. A pending action shows a spinner, ignores presses, is announced as busy and keeps its place in the bar's arrow-key navigation. It still defaults to `type="button"`.
+
+  `ActionBar.Root` is now positioned against the viewport, so a portal container that hides its overflow, such as a narrow navigation drawer, no longer cuts the bar off. An ancestor with a CSS `transform`, such as a drawer while it slides in, can still clip it.
+
+- **Breaking:** Remove `negative` from `ChartSeries`. Bars already drew above or below zero by the sign of each value, and the flag only ordered the legend and placed zero values in the tooltip. `BarChart` now reads both from `data`: a series with no positive value, including one whose values are all zero, lists after the stack above zero in the legend, and its zero values list with the tooltip's negative section. Return negative numbers from `value` for a series below zero. TypeScript flags a series literal that still sets the flag; delete it. ([#11211](https://github.com/clerk/javascript/pull/11211)) by [@austincalvelage](https://github.com/austincalvelage)
+
+  | Before                                         | After                          |
+  | ---------------------------------------------- | ------------------------------ |
+  | `{ key, label, color, value, negative: true }` | `{ key, label, color, value }` |
+
+  Find usages with `git grep -n "negative: true"`.
+
+- **Breaking:** `Chart.Tooltip` and `BarChart.Tooltip` keep `sideOffset` from the side of the selected bar as painted, at any bar width, instead of from the period's center. The default gap is now 4px, so the styled tooltip no longer touches a 32px bar or covers a wider one. `tooltipAnchor` on the chart object is the span the tooltip sits beside: the selected bar's left and right sides as painted, or the whole band when no `Chart.Bar` is mounted. ([#11211](https://github.com/clerk/javascript/pull/11211)) by [@austincalvelage](https://github.com/austincalvelage)
+
+  | Before                                         | After                                                              |
+  | ---------------------------------------------- | ------------------------------------------------------------------ |
+  | `sideOffset` measured from the category center | `sideOffset` measured from the side of the painted bar             |
+  | `sideOffset` default `16`                      | `sideOffset` default `4`                                           |
+  | `chart.tooltipAnchor`: `{ x, y }`, the center  | `chart.tooltipAnchor`: `{ left, right, y }` (`ChartTooltipAnchor`) |
+
+  To keep a tooltip where it was, pass the old offset minus half the bar width. A custom popover that read `tooltipAnchor.x` reads `left` or `right` for the side it opens on; TypeScript flags the old field.
+
+  Find usages with `git grep -nE "tooltipAnchor|sideOffset"` in files that import `@clerk/mosaic/primitives/chart` or `@clerk/mosaic/components/chart`.
+
+- Add `GoogleOneTap` to `@clerk/nextjs/preview` and `@clerk/react/preview`. On an instance with Google One Tap set up, it shows Google's One Tap prompt to signed-out visitors and signs them in or up with the Google account they pick. They stay on the current page unless `signInForceRedirectUrl` or `signUpForceRedirectUrl` says otherwise. A user who needs another sign-in factor finishes on the sign-in page, and a new user who still has to provide something, such as a username or legal consent, finishes on the sign-up page. Both pages are opened at the same URLs the current `<GoogleOneTap />` uses, so the current `<SignIn />` and `<SignUp />` pick up where Google One Tap left off. ([#11133](https://github.com/clerk/javascript/pull/11133)) by [@austincalvelage](https://github.com/austincalvelage)
+
+- **Breaking:** Remove the Print button from the `TaskSetupMfa` backup codes screen, along with its two localization keys. A catalog that still sets either key no longer type-checks; delete the key. ([#11204](https://github.com/clerk/javascript/pull/11204)) by [@austincalvelage](https://github.com/austincalvelage)
+
+  | Before                            | After   |
+  | --------------------------------- | ------- |
+  | `taskSetupMfa.success.print`      | Removed |
+  | `taskSetupMfa.success.printTitle` | Removed |
+
+  Find usages with `git grep -nE "success\.print|[^[:alnum:]_]print(Title)?:"`.
+
+  The `TaskSetupMfa` card also renders at default density with centered headers, so its inputs and buttons use the standard size and `Card.Actions` lay out in a row. The backup codes screen explains the codes in its description, shows them in the primary text color, and offers full-width Download and Copy buttons.
+
+- Export `OAuthDeviceVerification` and its `OAuthDeviceVerificationProps` type from `@clerk/nextjs/preview` and `@clerk/react/preview`. `<OAuthDeviceVerification />` lets the signed-in user approve or deny a device that started the OAuth device authorization flow. The user enters the code the device shows, or arrives with it in the `user_code` URL parameter, reviews the requested scopes, and picks an organization when the application reads organizations. ([#11135](https://github.com/clerk/javascript/pull/11135)) by [@austincalvelage](https://github.com/austincalvelage)
+
+  ```tsx
+  import { OAuthDeviceVerification } from '@clerk/nextjs/preview';
+
+  <OAuthDeviceVerification />;
+  ```
+
+- Export `TaskResetPassword` and its `TaskResetPasswordProps` type from `@clerk/nextjs/preview` and `@clerk/react/preview`. `<TaskResetPassword />` resolves the `reset-password` session task: the user sets a new password, chooses whether to sign out of their other devices, and continues to their next task or to `redirectUrlComplete`. ([#11134](https://github.com/clerk/javascript/pull/11134)) by [@austincalvelage](https://github.com/austincalvelage)
+
+  ```tsx
+  import { TaskResetPassword } from '@clerk/nextjs/preview';
+
+  <TaskResetPassword redirectUrlComplete='/dashboard' />;
+  ```
+
+- **Breaking:** The OTP primitive is now one real input drawn as boxes, so password managers such as 1Password show their inline badge beside the code and fill it. Autofill, paste and screen readers see a single `autocomplete="one-time-code"` field. Several props are renamed (see below), and the styled `Otp` component's `ref` and label point at that input. ([#11220](https://github.com/clerk/javascript/pull/11220)) by [@alexcarpenter](https://github.com/alexcarpenter)
+
+  | Before                                                   | After                                                                       |
+  | -------------------------------------------------------- | --------------------------------------------------------------------------- |
+  | `length` on `Otp.Root` and the styled `Otp`              | `maxLength`                                                                 |
+  | `pattern`: `'numeric'` / `'alpha'` (default `'numeric'`) | `'digits'` / `'letters'` (default `'digits'`)                               |
+  | `useOtp().length`                                        | `useOtp().maxLength`                                                        |
+  | `OtpSlot` type (a slot read from `useOtp().slots`)       | `OtpSlotState`                                                              |
+  | Slot data `{ char: '', isActive, isFilled }`             | `{ char: null, active }` when empty                                         |
+  | `<Otp.Input index={slot.index} />` per slot              | `<Otp.Input aria-label='…' />` once, plus `<Otp.Slot index={slot.index} />` |
+  | `aria-label` / `aria-labelledby` on `Otp.Root`           | On `Otp.Input`                                                              |
+  | `id` on `Otp.Root` (applied to the first slot)           | `id` on `Otp.Input`                                                         |
+  | `Otp.Root` has `role="group"`                            | No role; the input is the named control                                     |
+  | Slots named "Character N of M"                           | Slots are `aria-hidden`                                                     |
+  | `data-active` / `data-filled` on each `Otp.Input`        | On each `Otp.Slot`, plus `data-fake-caret`                                  |
+  | A hidden `<input name>` submits the code                 | `Otp.Input` submits it under `name`                                         |
+  | Styled `Otp`: `.cl-otp-slot` is an `<input>`             | `.cl-otp-slot` is a `<div>`; the input is `.cl-otp-input`                   |
+
+  Find usages with `git grep -nE "<Otp\b|Otp\.(Root|Input)|useOtp|OtpSlot\b|Character [0-9]+ of|cl-otp-slot"`.
+
+### Patch Changes
+
+- The authenticator app step in `UserProfile` no longer shows a "Verification code" label above the code boxes, matching every other code field. Screen readers still announce the field as "Verification code". ([#11238](https://github.com/clerk/javascript/pull/11238)) by [@austincalvelage](https://github.com/austincalvelage)
+
+- Show a numbers icon for the backup codes row in the user profile's 2-step verification section, instead of the phone icon used for SMS verification. ([#11215](https://github.com/clerk/javascript/pull/11215)) by [@prestonwebdev](https://github.com/prestonwebdev)
+
+- Add 2px of block padding around `Card.Actions`, so the gap above and below the buttons matches the visual gap around text in other card sections. ([#11236](https://github.com/clerk/javascript/pull/11236)) by [@alexcarpenter](https://github.com/alexcarpenter)
+
+- Keep showing the chosen phone number while it is being added as an SMS verification method, in `UserProfile` and in the `TaskSetupMfa` session task. The picker briefly showed the phone number's ID instead. ([#11216](https://github.com/clerk/javascript/pull/11216)) by [@austincalvelage](https://github.com/austincalvelage)
+
+- No change in behavior for apps that use `@clerk/ui` or `@clerk/shared`. `<SignUp />` in `@clerk/ui` reads `email_address`, `phone_number`, `username`, `first_name` and `last_name` from the URL as before. ([#11132](https://github.com/clerk/javascript/pull/11132)) by [@austincalvelage](https://github.com/austincalvelage)
+
+  `@clerk/mosaic` does not export its `SignUp` yet, so nothing changes for its users either.
+
+- Fix the switcher's account and settings flyouts covering the switcher when it sits near the bottom of the viewport. They now open beside the switcher and grow upward from their row. ([#11241](https://github.com/clerk/javascript/pull/11241)) by [@alexcarpenter](https://github.com/alexcarpenter)
+
+- Fix `Table` row dividers rendering darker than the table's outer border in Safari. ([#11207](https://github.com/clerk/javascript/pull/11207)) by [@alexcarpenter](https://github.com/alexcarpenter)
+
+- Show the OAuth consent client identity notice as a banner label, so it uses the primary text color and medium weight like other single-line banners. ([#11205](https://github.com/clerk/javascript/pull/11205)) by [@alexcarpenter](https://github.com/alexcarpenter)
+
+- Updated dependencies [[`3935108`](https://github.com/clerk/javascript/commit/39351085a70e7fc03b7ff8e4e513fb43b655fced), [`9695f7e`](https://github.com/clerk/javascript/commit/9695f7e059afa41645f86c025e3cb2c6074d36d3)]:
+  - @clerk/shared@4.53.1
+
+## 0.18.0
+
+### Minor Changes
+
+- Add a styled `Chart` at `@clerk/mosaic/components/chart`. `BarChart.Root` takes rows, a category key and series that each name a color. With no children it draws the legend, a dotted grid, the bars, both axes and a tooltip with one row per series. It handles values above and below zero, a projected total, dimming through `highlight`, an empty state and a retry when the Canvas fails to paint. ([#10960](https://github.com/clerk/javascript/pull/10960)) by [@austincalvelage](https://github.com/austincalvelage)
+
+  ```tsx
+  import { BarChart, type ChartSeries } from '@clerk/mosaic/components/chart';
+
+  const series: ChartSeries<Row>[] = [
+    { key: 'signups', label: 'Sign-ups', color: 1, value: row => row.signups },
+    { key: 'churned', label: 'Churned', color: 3, value: row => row.churned, negative: true },
+  ];
+
+  <BarChart.Root
+    aria-label='Weekly growth'
+    data={rows}
+    index={row => row.week}
+    series={series}
+  />;
+  ```
+
+  Each series names its color: a palette slot from `1` to `6` or a CSS color. `negative: true` marks a series drawn below zero. The legend lists the series top to bottom as the bars draw, and the tooltip lists a zero value with the section its series is drawn in. The `tooltip` prop renders a custom tooltip body, typed from `data`.
+
+  Children set the layout. `BarChart.Legend` goes anywhere, such as in a row beside an action, and `BarChart.Plot` holds the layers drawn on the plot. Each axis reserves its own room beside the plot, so leaving one out needs no `margin`. Leaving out `BarChart.Tooltip` gives a chart that takes no focus.
+
+  ```tsx
+  <BarChart.Root
+    aria-label='Weekly growth'
+    data={rows}
+    index={getWeek}
+    series={series}
+    onActivate={openPeriod}
+  >
+    <header>
+      <BarChart.Legend />
+      <ExportButton />
+    </header>
+    <BarChart.Plot>
+      <BarChart.Grid />
+      <BarChart.Bars />
+      <BarChart.XAxis ticks='calendar' />
+      <BarChart.Tooltip />
+    </BarChart.Plot>
+  </BarChart.Root>
+  ```
+
+  The chart's styles ship in their own sheet, `@clerk/mosaic/chart.css`, so `styles.css` does not grow for apps that render no chart. Import it into the same cascade layer as `styles.css`:
+
+  ```css
+  @import '@clerk/mosaic/styles.css' layer(components);
+  @import '@clerk/mosaic/chart.css' layer(components);
+  ```
+
+  The palette ships in `chart.css` as six new tokens, `--cl-color-chart-1` to `--cl-color-chart-6`, a gray ramp that mixes `--cl-color-neutral` into `--cl-color-surface`, so it follows the theme in light and dark mode. Set the tokens to give series hues.
+
+- The chart tooltip now slides between bars instead of jumping, and stays put when it first opens. With reduced motion it only fades. While the selected bar is scrolled out of view the tooltip hides, and it comes back when the bar does. Moving the pointer within one bar no longer rerenders the chart. ([#10960](https://github.com/clerk/javascript/pull/10960)) by [@austincalvelage](https://github.com/austincalvelage)
+
+  `BarChart.Tooltip`, and the headless `Chart.Tooltip` it renders, carry two new attributes for styling: `data-moving`, from the first change of bar until it closes, and `data-anchor-hidden`, while the selected bar is out of view.
+
+- Add a headless `Chart` primitive for stacked bar charts with values above and below zero. `Chart.useBarChart` lays out the bars and owns pointer and keyboard selection, `Chart.Bars` paints them on Canvas, and the shared `Chart` parts add the grid, axes, cursor and tooltip. The parts ship no styles: style `Chart.Bar` and each other part with `className` and `data-*` attributes. ([#10953](https://github.com/clerk/javascript/pull/10953)) by [@austincalvelage](https://github.com/austincalvelage)
+
+  ```tsx
+  import { Chart } from '@clerk/mosaic/primitives/chart';
+
+  const chart = Chart.useBarChart({ data, series, index });
+
+  <Chart.Root
+    chart={chart}
+    aria-label='Weekly sign-ups'
+  >
+    <Chart.Bars>
+      <Chart.Bar className='bar' />
+    </Chart.Bars>
+    <Chart.XAxis>
+      {ticks =>
+        ticks.map(tick => (
+          <Chart.XTick
+            key={tick.key}
+            tick={tick}
+          />
+        ))
+      }
+    </Chart.XAxis>
+  </Chart.Root>;
+  ```
+
+### Patch Changes
+
+- Fix `Autocomplete` so the first ArrowDown after typing moves the highlight from the first option to the next one, instead of needing a second press. ([#11192](https://github.com/clerk/javascript/pull/11192)) by [@alexcarpenter](https://github.com/alexcarpenter)
+
+- Draw the ChatGPT logo in the text color, so it stays visible in dark themes. ([#11196](https://github.com/clerk/javascript/pull/11196)) by [@alexcarpenter](https://github.com/alexcarpenter)
+
+- Wrap section descriptions with `text-wrap: pretty` instead of `balance`, so lines fill the available width and avoid short last lines. ([#11199](https://github.com/clerk/javascript/pull/11199)) by [@alexcarpenter](https://github.com/alexcarpenter)
+
+- `<Switcher />` keeps its `.cl-switcher-*` classes when Organizations is disabled. It used to switch to `.cl-user-button-*` along with the user-only menu, so CSS written for `.cl-switcher-*` stopped matching. ([#11198](https://github.com/clerk/javascript/pull/11198)) by [@alexcarpenter](https://github.com/alexcarpenter)
+
+## 0.17.0
+
+### Minor Changes
+
+- The verification code field shakes once when a code is rejected, the same shake as a repeated toast, and one focus ring glides between the boxes as you type. While a code is being checked, the boxes dim only if the check takes longer than a moment, so a quick check no longer flashes. A clicked digit no longer shows the browser's selection highlight. Both motions are skipped under reduced motion. Style the ring through `.cl-otp-ring`, and set `--cl-otp-ring-duration` to change how long it glides, or `0s` to turn the glide off. On right-to-left pages the code stays left to right, so the first character is in the leftmost box and `ArrowRight` moves forward. ([#11119](https://github.com/clerk/javascript/pull/11119)) by [@prestonwebdev](https://github.com/prestonwebdev)
+
+  `Otp.Root`'s `onComplete` now fires only when the user's typing or pasting fills the code, or when a full code is pasted again so a rejected code can be retried. Setting a controlled `value` to a full code no longer calls it.
+
+### Patch Changes
+
+- Clicking a `Field.Label` no longer selects its text. ([#11166](https://github.com/clerk/javascript/pull/11166)) by [@alexcarpenter](https://github.com/alexcarpenter)
+
+- `Toast` icons and the `Waitlist` redirect spinner now align with the first line of wrapping text. `Field.Label` inherits its text size from `Field.Root`. ([#11167](https://github.com/clerk/javascript/pull/11167)) by [@alexcarpenter](https://github.com/alexcarpenter)
+
+- Fix hovering the gap between Select, Menu and Combobox items when the host app sets `pointer-events: none` on `::before` and `::after`. The pointer now moves straight to the next item instead of dropping the highlight. ([#11187](https://github.com/clerk/javascript/pull/11187)) by [@alexcarpenter](https://github.com/alexcarpenter)
+
+- A `Table` empty state now stays centered in the visible area when the table is wider than its container and scrolls sideways, as the API keys table does on a phone. ([#11182](https://github.com/clerk/javascript/pull/11182)) by [@austincalvelage](https://github.com/austincalvelage)
+
+- A field message, popover or other animated element that closes and reopens right away now stays visible. Before, editing a rejected verification code could leave the boxes red with the error message invisible underneath. ([#11130](https://github.com/clerk/javascript/pull/11130)) by [@prestonwebdev](https://github.com/prestonwebdev)
+
 ## 0.16.0
 
 ### Minor Changes
