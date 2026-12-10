@@ -31,6 +31,8 @@ export type { SignInWithMetamaskButtonProps } from './features/sign-in-with-meta
 export { SignInWithMetamaskButton } from './features/sign-in-with-metamask-button/sign-in-with-metamask-button';
 export type { SignOutButtonProps } from './features/sign-out-button/sign-out-button';
 export { SignOutButton } from './features/sign-out-button/sign-out-button';
+export type { SignUpProps } from './features/sign-up/sign-up';
+export { SignUp } from './features/sign-up/sign-up';
 export type { SignUpButtonProps } from './features/sign-up-button/sign-up-button';
 export { SignUpButton } from './features/sign-up-button/sign-up-button';
 export type { SwitcherProps } from './features/switcher/switcher';
