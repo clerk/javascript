@@ -66,6 +66,7 @@ const docModules: Record<string, Record<string, React.ComponentType>> = {
     'invite-members-button': dynamic(() => import('../stories/invite-members-button.mdx')),
     'api-keys-table': dynamic(() => import('../stories/api-keys-table.mdx')),
     'o-auth-consent': dynamic(() => import('../stories/oauth-consent.mdx')),
+    'o-auth-device-verification': dynamic(() => import('../stories/oauth-device-verification.mdx')),
     reverification: dynamic(() => import('../stories/reverification.mdx')),
     waitlist: dynamic(() => import('../stories/waitlist.mdx')),
     'task-setup-mfa': dynamic(() => import('../stories/task-setup-mfa.mdx')),

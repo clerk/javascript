@@ -113,13 +113,18 @@ export function urlOf({ pathname, search, hash }: HostUrl): string {
 }
 
 // The URL with the parts written under the codec's base, everything outside the segment as it was
-export function urlWith(codec: SegmentCodec, url: HostUrl, parts: SegmentParts): string | undefined {
+export function withParts(codec: SegmentCodec, url: HostUrl, parts: SegmentParts): HostUrl | undefined {
   const refused = codec.refuse?.(parts);
   if (refused !== undefined) {
     logger.warnOnce(refused);
     return undefined;
   }
-  return urlOf({ ...url, [codec.field]: codec.write(url[codec.field], codec.encode(parts)) });
+  return { ...url, [codec.field]: codec.write(url[codec.field], codec.encode(parts)) };
+}
+
+export function urlWith(codec: SegmentCodec, url: HostUrl, parts: SegmentParts): string | undefined {
+  const written = withParts(codec, url, parts);
+  return written === undefined ? undefined : urlOf(written);
 }
 
 export function urlWithout(codec: SegmentCodec, url: HostUrl): string {

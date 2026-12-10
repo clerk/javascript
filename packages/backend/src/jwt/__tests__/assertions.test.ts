@@ -112,6 +112,19 @@ describe('assertAudienceClaim(audience?, aud?)', () => {
       `Invalid JWT audience claim (aud) "${audience.slice(0, -2)}". Is not included in "${JSON.stringify([audience, otherAudience])}".`,
     );
   });
+
+  it.each([
+    ['a number', 123],
+    ['a boolean', true],
+    ['an object', { aud: audience }],
+    ['an array mixing strings and numbers', [audience, 42]],
+    ['an array mixing strings and null', [audience, null]],
+    ['an array of arrays', [[audience]]],
+  ])('throws error when aud is %s', (_name, aud) => {
+    expect(() => assertAudienceClaim(aud, audience)).toThrow(
+      `Invalid JWT audience claim (aud) ${JSON.stringify(aud)}. Expected a string or an array of strings.`,
+    );
+  });
 });
 
 describe('assertOAuthAudienceClaim(aud, audience?)', () => {
