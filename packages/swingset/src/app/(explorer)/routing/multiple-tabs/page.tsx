@@ -57,8 +57,10 @@ export default function MultipleTabsPage() {
             <p>
               Tabs are the simplest routed thing: the active tab is a route name, picking one is{' '}
               <code className='font-mono text-xs'>go</code>, and the tab control is told which one is active. Four
-              places a tab can sit, each with its own base on this page, so hash and query hold them all at once. Path
-              mode holds one segment per page, so it has a page of its own.
+              places a tab can sit, each with its own <code className='font-mono text-xs'>routingKey</code> on this
+              page, so hash and query hold them all at once, and the modal under its id,{' '}
+              <code className='font-mono text-xs'>tabs</code>. None of them takes the page&apos;s default slot, which a
+              link Clerk builds would address. Path mode holds one segment per page, so it has a page of its own.
             </p>
           }
         >
@@ -70,16 +72,16 @@ export default function MultipleTabsPage() {
           />
           <HostLinks
             links={[
-              { label: 'A tab the table does not know', href: link([{ base: '/tabs', parts: 'bogus' }]) },
+              { label: 'A tab the table does not know', href: link([{ key: 'team', parts: 'bogus' }]) },
               {
                 label: 'The mobile app on its activity tab',
-                href: link([{ base: '/project', parts: 'projects/mobile/activity' }]),
+                href: link([{ key: 'project', parts: 'projects/mobile/activity' }]),
               },
               {
                 label: 'The billing tab, before the tabs are known',
-                href: link([{ base: '/later', parts: 'billing' }]),
+                href: link([{ key: 'later', parts: 'billing' }]),
               },
-              { label: 'The modal on its settings tab', href: link([{ base: '/modal/tabs', parts: 'settings' }]) },
+              { label: 'The modal on its settings tab', href: link([{ key: 'tabs', parts: 'settings' }]) },
             ]}
           />
           <TabsInLocation

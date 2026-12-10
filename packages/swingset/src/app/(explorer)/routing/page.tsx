@@ -12,9 +12,13 @@ export default function RoutingOverviewPage() {
           that segment lives is the component&apos;s <code className='font-mono text-xs'>routing</code>:{' '}
           <code className='font-mono text-xs'>virtual</code> keeps it in memory,{' '}
           <code className='font-mono text-xs'>path</code> in the pathname under{' '}
-          <code className='font-mono text-xs'>path</code>, <code className='font-mono text-xs'>hash</code> and{' '}
-          <code className='font-mono text-xs'>query</code> in one param per component. These pages show each of them on
-          components with nothing in them but routing, so nothing here needs a session.
+          <code className='font-mono text-xs'>path</code>, <code className='font-mono text-xs'>hash</code> in the hash,{' '}
+          <code className='font-mono text-xs'>#/step</code>, and <code className='font-mono text-xs'>query</code> in a
+          query param, <code className='font-mono text-xs'>?route=/step</code>. A page has one such default slot; every
+          other routed component on it takes a <code className='font-mono text-xs'>routingKey</code>,{' '}
+          <code className='font-mono text-xs'>#key=/step</code> or <code className='font-mono text-xs'>?key=/step</code>
+          . These pages show each of them on components with nothing in them but routing, so nothing here needs a
+          session.
         </p>
       </div>
       <ul className='flex flex-col gap-2 text-sm'>

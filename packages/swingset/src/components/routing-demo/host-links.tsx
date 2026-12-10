@@ -5,17 +5,20 @@ import Link from 'next/link';
 
 import { buttonVariants } from '@/components/ui/button';
 
-/** One component's segment, as the host would write it: the base it routes under and the segment. */
+/**
+ * One component's segment, as the host would write it: the component's `routingKey`, none for the
+ * page's default slot, and its parts. A modal's key is its id.
+ */
 export interface HostSegment {
-  base: string;
+  key?: string;
   parts: string;
 }
 
 /**
- * The URL a host would link to for these segments in this mode, in the shape the codec reads:
- * the pathname under the page in path mode, one param per base in hash and query mode, and an
- * `l.` link per base in virtual mode, which Mosaic removes as the page loads and hands to the
- * owner of that base. The pathname holds one segment, so path mode takes the first.
+ * The URL a host would link to for these segments in this mode, in the shape Mosaic reads: the
+ * pathname under the page in path mode, `?route=/step` and `?key=/step` in query mode, and in hash
+ * and virtual mode the hash, `#/step` for the default slot and `key=/step` for the others. Virtual
+ * mode takes its routes out of the hash as the page loads and hands them to their components.
  */
 export function hostUrl({
   mode,
@@ -28,21 +31,26 @@ export function hostUrl({
   segments: readonly HostSegment[];
   query?: Record<string, string>;
 }): string {
-  const search = new URLSearchParams({ mode, ...query });
-  const key = (base: string) => base.replaceAll('/', '.');
-  const pairs = (prefix: string) => segments.map(({ base, parts }) => `${prefix}${key(base)}=${parts}`);
+  const search = new URLSearchParams({ mode, ...query }).toString();
+  const value = (parts: string) => `/${parts}`;
+  const defaultParts = segments.find(segment => segment.key === undefined)?.parts;
+  const keyed = segments.flatMap(({ key, parts }) => (key === undefined ? [] : [`${key}=${value(parts)}`]));
   switch (mode) {
     case 'path': {
-      const first = segments[0];
-      const pathname = first && first.parts !== '' ? `${pagePath}/${first.parts}` : pagePath;
+      const pathname = defaultParts ? `${pagePath}/${defaultParts}` : pagePath;
       return `${pathname}?${search}`;
     }
+    case 'query': {
+      const pairs = [...(defaultParts ? [`route=${value(defaultParts)}`] : []), ...keyed];
+      return `${pagePath}?${[search, ...pairs].join('&')}`;
+    }
     case 'hash':
-      return `${pagePath}?${search}#${pairs('').join('&')}`;
-    case 'query':
-      return `${pagePath}?${search}&${pairs('').join('&')}`;
-    case 'virtual':
-      return `${pagePath}?${search}&${pairs('l').join('&')}`;
+    case 'virtual': {
+      const path = defaultParts ? value(defaultParts) : undefined;
+      const pairs = keyed.join('&');
+      const hash = path === undefined ? pairs : pairs === '' ? path : `${path}?${pairs}`;
+      return `${pagePath}?${search}#${hash}`;
+    }
   }
 }
 

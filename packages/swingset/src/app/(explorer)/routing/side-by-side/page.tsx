@@ -26,15 +26,17 @@ export default function SideBySidePage() {
         intro={
           <>
             <p>
-              Two components on one page, each routing on its own under its own base. In{' '}
-              <code className='font-mono text-xs'>virtual</code>, <code className='font-mono text-xs'>hash</code> and{' '}
-              <code className='font-mono text-xs'>query</code> they are independent: each has its own segment, here the
-              params <code className='font-mono text-xs'>team</code> and{' '}
-              <code className='font-mono text-xs'>sidebar</code>, and navigating one leaves the other where it is.
+              Two components on one page, each routing on its own. A page has one default slot, so the first keeps its
+              step there and the second has a <code className='font-mono text-xs'>routingKey</code>,{' '}
+              <code className='font-mono text-xs'>sidebar</code>. In <code className='font-mono text-xs'>hash</code>{' '}
+              that reads <code className='font-mono text-xs'>#/teammates/ada?sidebar=/teammates/grace</code>, and in{' '}
+              <code className='font-mono text-xs'>query</code>{' '}
+              <code className='font-mono text-xs'>?route=/teammates/ada&amp;sidebar=/teammates/grace</code>. Navigating
+              one leaves the other where it is. Without the key the two would move each other, and Mosaic warns.
             </p>
             <p>
               <code className='font-mono text-xs'>path</code> is not offered here. The pathname says one thing, so one
-              component at most can keep its step there; a second one on the same page needs another mode.
+              component at most can keep its step there; a second one on the same page needs another mode and a key.
             </p>
           </>
         }
@@ -52,10 +54,7 @@ export default function SideBySidePage() {
               href: hostUrl({
                 mode,
                 pagePath,
-                segments: [
-                  { base: '/team', parts: 'teammates/ada' },
-                  { base: '/sidebar', parts: 'teammates/grace' },
-                ],
+                segments: [{ parts: 'teammates/ada' }, { key: 'sidebar', parts: 'teammates/grace' }],
               }),
             },
           ]}
@@ -65,13 +64,12 @@ export default function SideBySidePage() {
             key={`team:${mode}`}
             label='Invite from the team page'
             routing={mode}
-            path='/team'
           />
           <InviteFlow
             key={`sidebar:${mode}`}
             label='Invite from the sidebar'
             routing={mode}
-            path='/sidebar'
+            routingKey='sidebar'
           />
         </div>
       </DemoPage>

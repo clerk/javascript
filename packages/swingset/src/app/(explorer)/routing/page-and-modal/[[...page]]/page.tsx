@@ -58,7 +58,7 @@ function DomainsTab() {
 function PageTabs({ mode }: { mode: RoutingMode }) {
   const { route, go } = useRouterScope(pageRoutes, {
     routing: mode,
-    path: mode === 'path' ? pagePath : '/page',
+    path: mode === 'path' ? pagePath : undefined,
     root: 'members',
   });
   return (
@@ -82,7 +82,6 @@ export default function PageWithModalsPage() {
   };
   const href = (page: RoutingMode, modal: ModalMode) => `${pagePath}?mode=${page}&modal=${modal}`;
   const query = { modal: modalMode };
-  const pageBase = pageMode === 'path' ? pagePath : '/page';
   const sameMode = pageMode === modalMode && pageMode !== 'virtual';
 
   return (
@@ -101,7 +100,8 @@ export default function PageWithModalsPage() {
                     Everything together: a page whose tab is its segment, and modals opened from inside it, each with an
                     segment of its own beside the page&apos;s. In the URL modes a reload restores the tab and the modal,
                     and Back closes the modal before it changes the tab. The invite modal mounts the same component as
-                    the page on the first demo, routed under the modal&apos;s base instead.
+                    the page on the first demo, routed under the modal&apos;s key instead. The page&apos;s tabs use its
+                    default slot, and each modal its own key, so they never meet.
                   </p>
                   <p>
                     The page and the modals pick their mode separately, so a page in the pathname can keep its modals in
@@ -130,7 +130,7 @@ export default function PageWithModalsPage() {
                     href: hostUrl({
                       mode: pageMode,
                       pagePath,
-                      segments: [{ base: pageBase, parts: 'domains' }],
+                      segments: [{ parts: 'domains' }],
                       query,
                     }),
                   },
@@ -139,7 +139,7 @@ export default function PageWithModalsPage() {
                     href: hostUrl({
                       mode: modalMode,
                       pagePath,
-                      segments: [{ base: '/modal/invite', parts: 'teammates/grace' }],
+                      segments: [{ key: 'invite', parts: 'teammates/grace' }],
                       query: { mode: pageMode, modal: modalMode },
                     }),
                   },
@@ -149,10 +149,7 @@ export default function PageWithModalsPage() {
                       ? hostUrl({
                           mode: pageMode,
                           pagePath,
-                          segments: [
-                            { base: pageBase, parts: 'domains' },
-                            { base: '/modal/domain', parts: 'verify' },
-                          ],
+                          segments: [{ parts: 'domains' }, { key: 'domain', parts: 'verify' }],
                           query,
                         })
                       : undefined,

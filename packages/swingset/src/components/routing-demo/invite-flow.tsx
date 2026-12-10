@@ -23,8 +23,24 @@ function NestedReadout() {
 }
 
 /** A three-step invite flow with nothing behind it, routed like any Mosaic component: the step lives in the location. */
-export function InviteFlow({ label, routing, path }: { label: string; routing: RoutingMode; path?: string }) {
-  const { route, params, go, scope } = useRouterScope(inviteRoutes, { routing, path, root: 'start' });
+export function InviteFlow({
+  label,
+  routing,
+  path,
+  routingKey,
+}: {
+  label: string;
+  routing: RoutingMode;
+  path?: string;
+  routingKey?: string;
+}) {
+  const { route, params, go, scope } = useRouterScope(inviteRoutes, {
+    routing,
+    path,
+    routingKey,
+    name: label,
+    root: 'start',
+  });
   const teammate = nameOf(params.teammate);
 
   return (
@@ -33,7 +49,7 @@ export function InviteFlow({ label, routing, path }: { label: string; routing: R
         <h2 className='text-sm font-medium'>{label}</h2>
         <code className='text-muted-foreground font-mono text-xs'>
           {routing}
-          {path ? ` under ${path}` : ''}
+          {path ? ` under ${path}` : routingKey ? `, key ${routingKey}` : routing === 'path' ? '' : ', default slot'}
         </code>
       </div>
       <p className='text-sm'>
