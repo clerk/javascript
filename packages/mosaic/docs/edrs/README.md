@@ -40,16 +40,18 @@ Bug fixes, implementation detail inside a decided design, and open questions. Op
 
 ## Index
 
-| Record                                                 | Summary                                                                                                                                   |
-| ------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| [MEDR-0001](./0001-embedded-segment-router.md)         | A component owns one segment and derives its route from it; everything outside the segment is an exit via clerk-js.                       |
-| [MEDR-0002](./0002-names-in-parts-out.md)              | Routes are named; the codec works on decoded parts and never sees a URL; the location encodes once each way.                              |
-| [MEDR-0003](./0003-page-state-acts-like-a-url.md)      | Routing state is a map above the components; a segment lives while its base has an owner; a modal is its segment.                         |
-| [MEDR-0004](./0004-owner-and-nested-routers.md)        | The owner names the root that lives at the base and redirects unknown segments there; nested routers read the owner's router.             |
-| [MEDR-0005](./0005-profile-url-shape.md)               | Profiles use legacy's segments with the first page as root, and have no opening-page prop.                                                |
-| [MEDR-0006](./0006-validate-host-paths-at-the-edge.md) | A custom page path must be exactly its segment, checked where it enters; the codec throws only on Mosaic's own bugs.                      |
-| [MEDR-0007](./0007-location-contract-suite.md)         | Every location mode passes one contract suite; differences are declared, not discovered.                                                  |
-| [MEDR-0008](./0008-url-carriers.md)                    | A URL mode derives its segment from the host URL and writes the URL back at once; one param per base in hash and query.                   |
-| [MEDR-0009](./0009-router-adapter.md)                  | The host router is reached through a plain adapter of optional hooks and functions on `MosaicProvider`; missing ones fall back to window. |
-| [MEDR-0010](./0010-links.md)                           | A link is an `l.` or `__clerk_link` param, removed as the page loads and handed to an owner of its base on that page, in its mode.        |
-| [MEDR-0011](./0011-reads-outside-the-app-tree.md)      | Nothing that wraps the app reads routing state; Mosaic's own reads render beside it in their own Suspense boundaries.                     |
+| Record                                                 | Summary                                                                                                                                        |
+| ------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| [MEDR-0001](./0001-embedded-segment-router.md)         | A component owns one segment and derives its route from it; everything outside the segment is an exit via clerk-js.                            |
+| [MEDR-0002](./0002-names-in-parts-out.md)              | Routes are named; the codec works on decoded parts and never sees a URL; the location encodes once each way.                                   |
+| [MEDR-0003](./0003-page-state-acts-like-a-url.md)      | Routing state is a map above the components; a segment lives while its slot has an owner; a modal is its segment.                              |
+| [MEDR-0004](./0004-owner-and-nested-routers.md)        | The owner names the root that lives at the base and redirects unknown segments there; nested routers read the owner's router.                  |
+| [MEDR-0005](./0005-profile-url-shape.md)               | Profiles use legacy's segments with the first page as root, and have no opening-page prop.                                                     |
+| [MEDR-0006](./0006-validate-host-paths-at-the-edge.md) | A custom page path must be exactly its segment, checked where it enters; the codec throws only on Mosaic's own bugs.                           |
+| [MEDR-0007](./0007-location-contract-suite.md)         | Every location mode passes one contract suite; differences are declared, not discovered.                                                       |
+| [MEDR-0008](./0008-url-carriers.md)                    | Superseded by MEDR-0012. A URL mode derives its segment from the host URL and writes it back at once; one param per base.                      |
+| [MEDR-0009](./0009-router-adapter.md)                  | The host router is reached through a plain adapter of optional hooks and functions on `MosaicProvider`; missing ones fall back to window.      |
+| [MEDR-0010](./0010-links.md)                           | Superseded by MEDR-0013. A link is an `l.` or `__clerk_link` param, removed as the page loads and handed to its owner.                         |
+| [MEDR-0011](./0011-reads-outside-the-app-tree.md)      | Nothing that wraps the app reads routing state; Mosaic's own reads render beside it in their own Suspense boundaries.                          |
+| [MEDR-0012](./0012-one-default-slot-per-page.md)       | One default slot per page, `#/step`, `?route=/step` or the pathname; every other routed component takes a `routingKey`.                        |
+| [MEDR-0013](./0013-routes-in-the-hash.md)              | `#/step?params` addresses the default slot's owner in every mode; the route waits in the hash for its owner, Clerk's params move to the query. |

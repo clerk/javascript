@@ -2,7 +2,7 @@
 id: 10
 title: 'Link to a component’s page with a param of its own'
 summary: '?l.user=security lands the owner of /user on security in every mode, as does ?__clerk_link.user=security. The param is removed as the page loads and waits for an owner of its base on that page. Redirects return through useReturnUrl.'
-status: accepted
+status: superseded
 implementation: shipped
 implementation_note: 'LinkConsumer in src/routing/link-consumer.tsx, rendered by OwnerRegistryProvider in src/routing/owner-registry.tsx; useReturnUrl in src/routing/use-router.ts.'
 date: 2026-11-17
@@ -10,7 +10,7 @@ authors:
   - 'Fredrik Höglund <fredrik@clerk.dev>'
 tags: [architecture, virtual, modals, redirects]
 supersedes: null
-superseded_by: null
+superseded_by: 13
 ---
 
 ## TL;DR
@@ -72,3 +72,4 @@ Links are consumed in one place, the `LinkConsumer`, and only for bases an owner
 - **2026-11-30**: Rewritten before merge: a link has its own `__clerk_link` param, is consumed by one `LinkConsumer` in the provider, is removed as the page loads and held for an owner on that page, and wins over the owner's segment. `useReturnUrl` throws without a `window`.
 - **2026-12-01**: Amended before merge: links also take the app's prefix, `keyPrefix.link`, `l` by default, which `useReturnUrl` writes; the root base is the prefix and a dot; a modal host owns its base while mounted, instead of the provider listing its modal bases. Every param under the link prefix is Mosaic's, owned or not.
 - **2026-12-02**: Amended before merge: `useReturnUrl()` takes no table and builds with the owner's; `returnUrl()` returns to the owner's current page.
+- **2026-12-10**: Superseded by [MEDR-0013](./0013-routes-in-the-hash.md).

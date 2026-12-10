@@ -2,7 +2,7 @@
 id: 8
 title: 'Carry a segment in the pathname, the hash or the query string'
 summary: "A URL mode reads its segment from the host URL every render and writes the whole URL back at once. The pathname holds one segment in legacy's shape; the hash and the query string hold one param per base, named by a prefix and the base."
-status: accepted
+status: superseded
 implementation: shipped
 implementation_note: 'src/routing/url-location.ts, src/routing/url-params.ts, src/routing/window-location.ts and src/routing/use-mosaic-location.ts.'
 date: 2026-11-11
@@ -10,7 +10,7 @@ authors:
   - 'Fredrik Höglund <fredrik@clerk.dev>'
 tags: [architecture, path, hash, query, modals]
 supersedes: null
-superseded_by: null
+superseded_by: 12
 ---
 
 ## TL;DR
@@ -70,3 +70,4 @@ A URL location is derived from the host URL and writes to it directly.
 - **2026-11-25**: Amended: a write composes from the address bar, or `readUrl`, never from the committed hooks; each mode reads only its own field; the codec is named; the store is inert without a `window`; per-surface modal routing removed; modals keep opening order.
 - **2026-11-30**: Amended: `query` no longer declares `linkIsEntry`.
 - **2026-12-01**: Amended: `own` counts a URL-mode owner in with the owner registry.
+- **2026-12-10**: Superseded by [MEDR-0012](./0012-one-default-slot-per-page.md).
