@@ -232,6 +232,21 @@ describe('useRouterScope', () => {
     warn.mockRestore();
   });
 
+  it('warns about two path-mode owners when one base is under the other', () => {
+    const warn = vi.spyOn(logger, 'warnOnce').mockImplementation(() => {});
+    renderHook(
+      () => ({
+        outer: useRouterScope(routes, { routing: 'path', path: '/user', root: 'account' }),
+        inner: useRouterScope(routes, { routing: 'path', path: '/user/settings', root: 'account' }),
+      }),
+      { wrapper: wrapperWith() },
+    );
+    expect(warn).toHaveBeenCalledWith(
+      expect.stringContaining("Two routed components keep their route in the page's default URL slot"),
+    );
+    warn.mockRestore();
+  });
+
   it('reports no route and writes nothing while not ready, then resolves the entry once it is', () => {
     const { result, rerender } = renderHook(
       ({ ready }: { ready: boolean }) => ({

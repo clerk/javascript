@@ -170,8 +170,17 @@ export function useVirtualSegment(slot: string): SegmentParts | undefined {
   return useVirtualEntries().get(slot);
 }
 
+function contains(outer: string, inner: string): boolean {
+  return inner === outer || inner.startsWith(`${outer}/`);
+}
+
 function onDifferentPaths(first: Owner, second: Owner): boolean {
-  return first.mode === 'path' && second.mode === 'path' && first.base !== second.base;
+  return (
+    first.mode === 'path' &&
+    second.mode === 'path' &&
+    !contains(first.base, second.base) &&
+    !contains(second.base, first.base)
+  );
 }
 
 function describe(owner: Owner): string {
