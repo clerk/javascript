@@ -24,16 +24,20 @@ export function encodeValue(parts: SegmentParts): string {
   return `/${encodeParts(parts)}`;
 }
 
+function withoutTrailingEmpty(parts: SegmentParts): SegmentParts {
+  return parts.at(-1) === '' ? parts.slice(0, -1) : parts;
+}
+
 export function decodeValue(value: string): SegmentParts | undefined {
   if (value.startsWith('/')) {
-    return decodeParts(value.slice(1));
+    return withoutTrailingEmpty(decodeParts(value.slice(1)));
   }
   if (!/^%2f/i.test(value)) {
     return undefined;
   }
   try {
-    const text = decodeURIComponent(value).slice(1);
-    return text === '' ? [] : text.split('/');
+    const text = decodeURIComponent(value.replaceAll('+', ' ')).slice(1);
+    return text === '' ? [] : withoutTrailingEmpty(text.split('/'));
   } catch {
     return [];
   }
@@ -146,7 +150,7 @@ export function splitHashPairs(pairs: string): { flow: string; kept: string } {
   const flow: string[] = [];
   const kept: string[] = [];
   for (const pair of pairsOf(pairs)) {
-    (isSlotPair(pair) || valueOf(pair) === undefined ? kept : flow).push(pair);
+    (isFlowParam(nameOf(pair)) ? flow : kept).push(pair);
   }
   return { flow: flow.join('&'), kept: kept.join('&') };
 }

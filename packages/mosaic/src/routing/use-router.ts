@@ -10,7 +10,7 @@ import { isRouteName, routeParts } from './routes';
 import type { RoutingScope } from './routing-scope';
 import { createRoutingScope, useInheritedScope } from './routing-scope';
 import { createSegmentCodec, urlOf, withParts } from './url-location';
-import { withReturnParams } from './url-params';
+import { withReturnParams, writePair } from './url-params';
 import type { MosaicLocationOptions } from './use-mosaic-location';
 import { navigateTo, useFixedRoutingMode, useMosaicLocation, useSlot } from './use-mosaic-location';
 import { readWindowUrl } from './window-location';
@@ -238,13 +238,8 @@ export function useRemoveQueryParams(): (names: ReadonlyArray<string>) => void {
     names => {
       navigateTo(
         from => {
-          const params = new URLSearchParams(from.search);
-          const present = names.filter(name => params.has(name));
-          if (present.length === 0) {
-            return undefined;
-          }
-          present.forEach(name => params.delete(name));
-          return urlOf({ ...from, search: params.toString() });
+          const search = names.reduce((body, name) => writePair(body, name, undefined), from.search);
+          return search === from.search ? undefined : urlOf({ ...from, search });
         },
         true,
         replace,

@@ -59,6 +59,14 @@ describe('useRemoveQueryParams', () => {
     expect(addressBar()).toBe('/page?__clerk_ticket=tkt_bar');
   });
 
+  it('leaves every other param as it was written, a route among them', () => {
+    window.history.replaceState(null, '', '/page?route=/a%20b/c%2Fd&__clerk_ticket=t&q=x+y');
+
+    removeWith(['__clerk_ticket']);
+
+    expect(addressBar()).toBe('/page?route=/a%20b/c%2Fd&q=x+y');
+  });
+
   it('writes nothing when the query has none of the params', () => {
     window.history.replaceState(null, '', '/page?plan=pro%20max');
     const replace = vi.fn();

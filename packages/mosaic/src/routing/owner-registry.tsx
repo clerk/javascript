@@ -170,6 +170,10 @@ export function useVirtualSegment(slot: string): SegmentParts | undefined {
   return useVirtualEntries().get(slot);
 }
 
+function onDifferentPaths(first: Owner, second: Owner): boolean {
+  return first.mode === 'path' && second.mode === 'path' && first.base !== second.base;
+}
+
 function describe(owner: Owner): string {
   return owner.name ?? (owner.modal ? 'a modal' : 'a routed component');
 }
@@ -182,13 +186,16 @@ function warnOnSharedSlots(owners: Owners): void {
     }
     holders.set(owner.slot, [...(holders.get(owner.slot) ?? []), owner]);
   }
-  for (const [slot, [first, second]] of holders) {
-    if (first === undefined || second === undefined) {
+  for (const [slot, sharing] of holders) {
+    const clash = sharing.flatMap((first, index) =>
+      sharing.slice(index + 1).flatMap(second => (onDifferentPaths(first, second) ? [] : [[first, second] as const])),
+    )[0];
+    if (clash === undefined) {
       continue;
     }
     const where = slot === DEFAULT_SLOT ? "the page's default URL slot" : `routingKey "${slot}"`;
     logger.warnOnce(
-      `[Clerk] ${describe(first)} and ${describe(second)} both keep their route in ${where}, so they would move each other. A routed component needs the URL to find its way back after a redirect, such as OAuth or an email link. Give one of them its own routingKey, as in <OrganizationProfile routingKey='organization' />.`,
+      `[Clerk] Two routed components keep their route in ${where}, ${describe(clash[0])} and ${describe(clash[1])}, so they would move each other. A routed component needs the URL to find its way back after a redirect, such as OAuth or an email link. Give one of them its own routingKey, as in <OrganizationProfile routingKey='organization' />.`,
     );
   }
 }
