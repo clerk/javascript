@@ -27,7 +27,7 @@ const withMDX = createMDX({
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   pageExtensions: ['tsx', 'ts', 'mdx'],
-  experimental: { turbopackUseBuiltinBabel: false },
+  experimental: { turbopackUseBuiltinBabel: false, turbopackFileSystemCacheForBuild: false },
   turbopack: {
     root: resolve(__dirname, '../..'),
     resolveAlias: {
