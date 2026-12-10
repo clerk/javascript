@@ -147,6 +147,47 @@ describe('tokens.verify(token, options)', () => {
       expect(jwksRequests).toBe(0);
     });
 
+    it('does not fetch JWKS when no key in a comma-separated jwtKey verifies the token', async () => {
+      const { errors } = await verifyToken(mockJwt, {
+        apiUrl: 'https://api.clerk.test',
+        jwtKey: `not-a-key,${someOtherPublicKey}`,
+        secretKey: 'a-valid-key',
+        skipJwksCache: true,
+      });
+
+      expect(errors?.[0].reason).toBe('token-invalid-signature');
+      expect(jwksRequests).toBe(0);
+    });
+
+    it.each([
+      ['an empty array', []],
+      ['an array of unset values', [undefined as unknown as string, undefined as unknown as string]],
+      ['an array of empty strings', ['', '']],
+    ])('verifies with the JWKS like an unset jwtKey when jwtKey is %s', async (_label, jwtKey) => {
+      const { data, errors } = await verifyToken(mockJwt, {
+        apiUrl: 'https://api.clerk.test',
+        jwtKey,
+        secretKey: 'a-valid-key',
+        skipJwksCache: true,
+      });
+
+      expect(errors).toBeUndefined();
+      expect(data).toEqual(mockJwtPayload);
+      expect(jwksRequests).toBe(1);
+    });
+
+    it('verifies an M2M JWT with the second key of a comma-separated jwtKey without fetching JWKS', async () => {
+      const result = await verifyMachineAuthToken(await createSignedM2MJwt(), {
+        apiUrl: 'https://api.clerk.test',
+        jwtKey: `${someOtherPublicKey},${pemEncodedPublicKey}`,
+        secretKey: 'a-valid-key',
+      });
+
+      expect(result.errors).toBeUndefined();
+      expect(result.tokenType).toBe('m2m_token');
+      expect(jwksRequests).toBe(0);
+    });
+
     it('verifies an RS384 token with the pinned jwtKey without fetching JWKS', async () => {
       const { data: token } = await signJwt({ ...mockJwtPayload }, pemEncodedSignKey, {
         algorithm: 'RS384',
@@ -238,6 +279,48 @@ describe('tokens.verify(token, options)', () => {
       );
       expect((await verifyToken(token, { jwtKey: publicPem })).data).toEqual(mockJwtPayload);
       expect((await verifyToken(mockJwt, { jwtKey: publicPem })).errors?.[0].reason).toBe('token-invalid-signature');
+    });
+
+    it.each([
+      ['comma-separated PEMs', (oldPem: string, newPem: string) => `${oldPem},${newPem}`],
+      [
+        'comma-separated one-line PEMs',
+        (oldPem: string, newPem: string) => `${oldPem},${newPem}`.replace(/\n/g, '\\n'),
+      ],
+      [
+        'comma-separated base64 bodies',
+        (oldPem: string, newPem: string) => `${oldPem},${newPem}`.replace(/-----(BEGIN|END) PUBLIC KEY-----|\n/g, ''),
+      ],
+      ['an array of PEMs', (oldPem: string, newPem: string) => [oldPem, newPem]],
+    ])('verifies tokens from a 2048-bit and a 3072-bit key in %s', async (_label, format) => {
+      const { publicPem, token } = await getRsa3072();
+      const jwtKey = format(pemEncodedPublicKey, publicPem);
+
+      expect((await verifyToken(mockJwt, { jwtKey })).data).toEqual(mockJwtPayload);
+      expect((await verifyToken(token, { jwtKey })).data).toEqual(mockJwtPayload);
+    });
+
+    it.each(['not-a-public-key', 'not-a-key', ''])(
+      'skips the jwtKey entry %j and verifies with the next key',
+      async entry => {
+        expect((await verifyToken(mockJwt, { jwtKey: `${entry},${pemEncodedPublicKey}` })).data).toEqual(
+          mockJwtPayload,
+        );
+      },
+    );
+
+    it('skips a missing jwtKey array entry and verifies with the next key', async () => {
+      const jwtKey = [undefined as unknown as string, pemEncodedPublicKey];
+
+      expect((await verifyToken(mockJwt, { jwtKey })).data).toEqual(mockJwtPayload);
+    });
+
+    it('rejects a token signed by none of the jwtKey entries with token-invalid-signature', async () => {
+      const { publicPem } = await getRsa3072();
+
+      const { errors } = await verifyToken(mockJwt, { jwtKey: `${someOtherPublicKey},${publicPem}` });
+
+      expect(errors?.[0].reason).toBe('token-invalid-signature');
     });
   });
 

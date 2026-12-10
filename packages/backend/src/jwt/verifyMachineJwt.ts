@@ -15,7 +15,7 @@ import { OAUTH_ACCESS_TOKEN_TYPES } from '../tokens/machine';
 import { TokenType } from '../tokens/tokenTypes';
 
 export type JwtMachineVerifyOptions = Pick<LoadClerkJWKFromRemoteOptions, 'secretKey' | 'apiUrl' | 'skipJwksCache'> & {
-  jwtKey?: string;
+  jwtKey?: string | string[];
   clockSkewInMs?: number;
 };
 
