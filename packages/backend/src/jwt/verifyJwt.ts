@@ -24,17 +24,17 @@ export async function hasValidSignature(
   jwt: Jwt,
   key: JsonWebKey | string | string[],
 ): Promise<JwtReturnType<boolean, Error>> {
-  if (Array.isArray(key)) {
-    let result: JwtReturnType<boolean, Error> = { data: false };
-    for (const k of key) {
-      result = await hasValidSignature(jwt, k);
-      if (result.data) {
-        break;
-      }
+  let result: JwtReturnType<boolean, Error> = { data: false };
+  for (const k of [key].flat()) {
+    result = await hasValidSignatureForKey(jwt, k);
+    if (result.data) {
+      break;
     }
-    return result;
   }
+  return result;
+}
 
+async function hasValidSignatureForKey(jwt: Jwt, key: JsonWebKey | string): Promise<JwtReturnType<boolean, Error>> {
   const { header, signature, raw } = jwt;
   const encoder = new TextEncoder();
   const data = encoder.encode([raw.header, raw.payload].join('.'));
