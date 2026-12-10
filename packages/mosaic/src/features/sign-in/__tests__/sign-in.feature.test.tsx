@@ -1,0 +1,301 @@
+import { warnings } from '@clerk/shared/internal/clerk-js/warnings';
+import { screen, waitFor } from '@testing-library/react';
+import { describe, expect, it, onTestFinished, vi } from 'vitest';
+
+import { holdRequests } from '../../../__tests__/feature/fake-fapi';
+import { fapiClient, fapiEnvironment } from '../../../__tests__/feature/fapi';
+import {
+  ACTIVATION,
+  continueButton,
+  EMAIL,
+  PASSWORD,
+  passwordField,
+  passwordHeading,
+  renderSignIn,
+  sessionOf,
+  startHeading,
+  submitIdentifier,
+  submitPassword,
+  visit,
+} from './sign-in.fixtures';
+
+const ACTIVATION_ERROR = 'The session could not be activated.';
+
+function signUpMode(mode: 'public' | 'restricted' | 'waitlist') {
+  const environment = fapiEnvironment();
+  return fapiEnvironment({ user_settings: { sign_up: { ...environment.user_settings.sign_up, mode } } });
+}
+
+describe('signing in with an email address and a password', () => {
+  it('sends the password to the sign-in the email started, activates the session and lands on the after-sign-in URL', async () => {
+    const { user, navigate, fapi } = await renderSignIn();
+
+    await submitIdentifier(user);
+    await passwordHeading();
+    const activation = holdRequests('post', ACTIVATION);
+    await submitPassword(user);
+    await waitFor(() => expect(activation.requests).toHaveLength(1));
+    activation.release();
+
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith('/'));
+    expect(navigate).toHaveBeenCalledTimes(1);
+    expect(fapi.signIn.creations.map(body => body.get('identifier'))).toEqual([EMAIL]);
+    expect(fapi.signIn.attempts).toEqual([{ signInId: 'sia_identifier_1', strategy: 'password' }]);
+    await waitFor(() => expect(screen.queryByRole('heading', { name: 'Enter your password' })).toBeNull());
+  });
+
+  it('shows the email on the password screen and goes back to the email from it', async () => {
+    const { user } = await renderSignIn();
+    await submitIdentifier(user);
+    await passwordHeading();
+
+    expect(screen.getByText(EMAIL)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Edit identifier' }));
+
+    expect(await startHeading()).toBeInTheDocument();
+  });
+});
+
+describe('signing in with a username', () => {
+  it('asks for an email address or username on an instance with usernames, and signs in with the username', async () => {
+    const { user, navigate } = await renderSignIn({
+      environment: fapiEnvironment({ attributes: { username: { used_for_first_factor: true } } }),
+      signIn: { users: { ada: { password: PASSWORD } } },
+    });
+
+    await submitIdentifier(user, 'ada', 'Email address or username');
+    await passwordHeading();
+    await submitPassword(user);
+
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith('/'));
+  });
+});
+
+describe('entering a wrong password', () => {
+  it('shows why under the password field and keeps the password, the focus and the screen', async () => {
+    const { user, navigate } = await renderSignIn();
+    await submitIdentifier(user);
+    await passwordHeading();
+
+    await user.type(passwordField(), 'wrong-password{Enter}');
+
+    expect(await screen.findByText('Password is incorrect.')).toBeInTheDocument();
+    expect(passwordField()).toHaveValue('wrong-password');
+    expect(passwordField()).toHaveAttribute('aria-invalid', 'true');
+    expect(passwordField()).toHaveFocus();
+    expect(screen.getByRole('heading', { name: 'Enter your password' })).toBeInTheDocument();
+    expect(screen.getByRole('alert').textContent).toBe('');
+    expect(navigate).not.toHaveBeenCalled();
+  });
+});
+
+describe('entering an identifier with no account', () => {
+  it('shows why under the field and keeps the value', async () => {
+    const { user, navigate } = await renderSignIn();
+
+    await submitIdentifier(user, 'grace@example.com');
+
+    expect(await screen.findByText("Couldn't find your account.")).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: 'Email address' })).toHaveValue('grace@example.com');
+    expect(screen.getByRole('textbox', { name: 'Email address' })).toHaveAttribute('aria-invalid', 'true');
+    expect(navigate).not.toHaveBeenCalled();
+  });
+});
+
+describe('a sign-in that needs a step with no screen yet', () => {
+  it.each([
+    { name: 'starts on an email code', firstFactors: ['password', 'email_code'] as const, preferred: 'otp' as const },
+    { name: 'lists a passkey', firstFactors: ['password', 'passkey'] as const, preferred: 'password' as const },
+  ])('leaves start as it was, with no message, when the sign-in $name', async ({ firstFactors, preferred }) => {
+    const { user, navigate, fapi } = await renderSignIn({
+      environment: fapiEnvironment({ display_config: { preferred_sign_in_strategy: preferred } }),
+      signIn: { users: { [EMAIL]: { password: PASSWORD, firstFactors } } },
+    });
+
+    await submitIdentifier(user);
+    await waitFor(() => expect(fapi.signIn.creations).toHaveLength(1));
+
+    await waitFor(() => expect(continueButton()).not.toHaveAttribute('aria-busy', 'true'));
+    expect(screen.getByRole('heading', { name: 'Sign in to Acme' })).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: 'Email address' })).not.toHaveAttribute('aria-invalid', 'true');
+    expect(screen.getByRole('alert').textContent).toBe('');
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it('leaves the password screen as it was, with no message, when the password needs a second factor', async () => {
+    const { user, navigate, fapi } = await renderSignIn({
+      signIn: { users: { [EMAIL]: { password: PASSWORD, secondFactors: ['totp'] } } },
+    });
+    await submitIdentifier(user);
+    await passwordHeading();
+
+    await submitPassword(user);
+    await waitFor(() => expect(fapi.signIn.attempts).toHaveLength(1));
+
+    await waitFor(() => expect(continueButton()).not.toHaveAttribute('aria-busy', 'true'));
+    expect(screen.getByRole('heading', { name: 'Enter your password' })).toBeInTheDocument();
+    expect(screen.getByRole('alert').textContent).toBe('');
+    expect(navigate).not.toHaveBeenCalled();
+  });
+});
+
+describe('activating the session', () => {
+  async function failActivation() {
+    const rendered = await renderSignIn();
+    await submitIdentifier(rendered.user);
+    await passwordHeading();
+    const activation = holdRequests('post', ACTIVATION);
+    await submitPassword(rendered.user);
+    await waitFor(() => expect(activation.requests).toHaveLength(1));
+    activation.fail('form_param_invalid', ACTIVATION_ERROR);
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent(ACTIVATION_ERROR));
+    return rendered;
+  }
+
+  it('shows why on the password screen and keeps it when the session cannot be activated', async () => {
+    const { navigate } = await failActivation();
+
+    expect(screen.getByRole('heading', { name: 'Enter your password' })).toBeInTheDocument();
+    expect(continueButton()).not.toHaveAttribute('aria-busy', 'true');
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it('activates the same session, without a second attempt, when the user continues again', async () => {
+    const { user, navigate, fapi } = await failActivation();
+    const retry = holdRequests('post', ACTIVATION);
+
+    await user.click(continueButton());
+    await waitFor(() => expect(retry.requests).toHaveLength(1));
+    expect(screen.getByRole('alert').textContent).toBe('');
+    retry.release();
+
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith('/'));
+    expect(fapi.signIn.attempts).toHaveLength(1);
+  });
+});
+
+describe('the link under the form', () => {
+  it('links to sign-up in public mode', async () => {
+    visit('/app');
+    const { user, navigate } = await renderSignIn({ environment: signUpMode('public') });
+    expect(await screen.findByText('Don’t have an account?')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Sign up' }));
+
+    expect(navigate).toHaveBeenLastCalledWith('/sign-up');
+  });
+
+  it('carries a relative redirect_url to sign-up as an absolute URL in the hash', async () => {
+    visit('/app?redirect_url=%2Ffrom-redirect-url');
+    const { user, navigate } = await renderSignIn();
+
+    await user.click(await screen.findByRole('button', { name: 'Sign up' }));
+
+    const redirectUrl = encodeURIComponent(`${window.location.origin}/from-redirect-url`);
+    expect(navigate).toHaveBeenLastCalledWith(`/sign-up#/?redirect_url=${redirectUrl}`);
+  });
+
+  it('links to the waitlist in waitlist mode', async () => {
+    visit('/app');
+    const { user, navigate } = await renderSignIn(
+      { environment: signUpMode('waitlist') },
+      {},
+      { waitlistUrl: '/waitlist' },
+    );
+    expect(await screen.findByText('Want early access?')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Join waitlist' }));
+
+    expect(navigate).toHaveBeenLastCalledWith('/waitlist');
+  });
+
+  it('shows no link in restricted mode', async () => {
+    await renderSignIn({ environment: signUpMode('restricted') });
+    await startHeading();
+
+    expect(screen.queryByRole('button', { name: 'Sign up' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Join waitlist' })).toBeNull();
+  });
+});
+
+describe('where a finished sign-in lands', () => {
+  it.each([
+    { name: 'the root with nothing set', page: '/app', props: {}, landing: '/' },
+    {
+      name: 'fallbackRedirectUrl with no redirect_url',
+      page: '/app',
+      props: { fallbackRedirectUrl: '/after-fallback' },
+      landing: '/after-fallback',
+    },
+    {
+      name: 'redirect_url over fallbackRedirectUrl',
+      page: '/app?redirect_url=%2Ffrom-redirect-url',
+      props: { fallbackRedirectUrl: '/after-fallback' },
+      landing: '/from-redirect-url',
+    },
+    {
+      name: 'forceRedirectUrl over redirect_url',
+      page: '/app?redirect_url=%2Ffrom-redirect-url',
+      props: { forceRedirectUrl: '/after-force' },
+      landing: '/after-force',
+    },
+    {
+      name: 'sign_in_force_redirect_url over forceRedirectUrl',
+      page: '/app?sign_in_force_redirect_url=%2Ffrom-force-query',
+      props: { forceRedirectUrl: '/after-force' },
+      landing: '/from-force-query',
+    },
+  ])('lands on $name', async ({ page, props, landing }) => {
+    visit(page);
+    const { user, navigate } = await renderSignIn({}, props);
+
+    await submitIdentifier(user);
+    await passwordHeading();
+    await submitPassword(user);
+
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith(landing));
+  });
+});
+
+describe('arriving signed in', () => {
+  it('leaves for the after-sign-in URL without showing the form in single-session mode, and says why on a development instance', async () => {
+    const info = vi.spyOn(console, 'info').mockImplementation(() => {});
+    onTestFinished(() => info.mockRestore());
+
+    const { navigate } = await renderSignIn(
+      {
+        environment: fapiEnvironment({
+          auth_config: { single_session_mode: true },
+          display_config: { instance_environment_type: 'development' },
+        }),
+        client: fapiClient([sessionOf('sess_existing', 'grace@example.com')]),
+      },
+      { fallbackRedirectUrl: '/welcome' },
+    );
+
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith('/welcome'));
+    expect(navigate).toHaveBeenCalledTimes(1);
+    expect(info).toHaveBeenCalledWith(warnings.cannotRenderSignInComponentWhenSessionExists);
+    expect(screen.queryByRole('heading', { name: 'Sign in to Acme' })).toBeNull();
+  });
+
+  it('shows the form to add an account in multi-session mode', async () => {
+    const { navigate } = await renderSignIn({ client: fapiClient([sessionOf('sess_existing', 'grace@example.com')]) });
+
+    expect(await startHeading()).toBeInTheDocument();
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it('activates the session an email is already signed in to, without asking for its password', async () => {
+    const { user, navigate, fapi } = await renderSignIn({ client: fapiClient([sessionOf('sess_ada', EMAIL)]) });
+    const activation = holdRequests('post', ACTIVATION);
+
+    await submitIdentifier(user);
+    await waitFor(() => expect(activation.requests).toHaveLength(1));
+    activation.release();
+
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith('/'));
+    expect(activation.requests[0]?.url).toContain('/sessions/sess_ada/touch');
+    expect(fapi.signIn.attempts).toEqual([]);
+  });
+});

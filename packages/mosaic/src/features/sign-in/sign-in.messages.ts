@@ -53,6 +53,7 @@ export const signInMessages = {
     label: 'Password',
     placeholder: 'Enter your password',
     forgotPassword: 'Forgot password?',
+    editIdentifier: 'Edit identifier',
   },
   forgotPassword: {
     title: 'Forgot password',
