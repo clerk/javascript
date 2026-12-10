@@ -1,1 +1,7 @@
-export { BannerRoot as Root, BannerLabel as Label, BannerDescription as Description } from './banner';
+export {
+  BannerRoot as Root,
+  BannerContent as Content,
+  BannerLabel as Label,
+  BannerDescription as Description,
+  BannerActions as Actions,
+} from './banner';

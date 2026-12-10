@@ -8,10 +8,22 @@ import type { UserProfilePasswordModel } from './user-profile-password-section.m
 import { useUserProfilePasswordModel } from './user-profile-password-section.model';
 import { UserProfilePasswordSectionView } from './user-profile-password-section.view';
 
+/** Everything `<UserProfilePasswordSection />` takes. */
 export interface UserProfilePasswordSectionProps {
+  /** Rendered while Clerk is loading. */
   fallback?: ReactNode;
 }
 
+/**
+ * The user's password, with a way to set or change it. It reads the user from Clerk, so it takes no
+ * data. It renders `fallback` until Clerk answers, and nothing at all when nobody is signed in or the
+ * instance turns passwords off.
+ *
+ * @example
+ * ```tsx
+ * <UserProfilePasswordSection />
+ * ```
+ */
 export function UserProfilePasswordSection({ fallback = null }: UserProfilePasswordSectionProps) {
   const model = useUserProfilePasswordModel();
   if (model.status === 'loading') {
