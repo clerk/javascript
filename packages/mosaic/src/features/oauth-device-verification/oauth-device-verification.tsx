@@ -13,9 +13,7 @@ import { OAuthDeviceVerificationView } from './oauth-device-verification.view';
 
 /** Everything `<OAuthDeviceVerification />` takes. */
 export interface OAuthDeviceVerificationProps extends CardElevationProps {
-  /**
-   * The element to render while Clerk loads.
-   */
+  /** Rendered while Clerk loads. Nothing renders once Clerk answers that nobody is signed in. */
   fallback?: ReactNode;
 }
 

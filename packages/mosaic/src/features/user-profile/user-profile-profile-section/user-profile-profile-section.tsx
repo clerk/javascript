@@ -15,7 +15,7 @@ import { UserProfileProfileSectionView } from './user-profile-profile-section.vi
 
 /** Everything `<UserProfileProfileSection />` takes. */
 export interface UserProfileProfileSectionProps {
-  /** Rendered while Clerk is loading. */
+  /** Rendered while Clerk loads. Nothing renders once Clerk answers that nobody is signed in. */
   fallback?: ReactNode;
 }
 

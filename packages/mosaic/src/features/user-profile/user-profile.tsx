@@ -8,11 +8,16 @@ import { Profile } from '../profile/profile';
 import type { UserProfileOptions } from './user-profile.provider';
 import type { UserProfileViewProps } from './user-profile.view';
 
-/** Everything `<UserProfile />` takes: your own pages and their order, the page it opens on, and the OAuth scopes it asks for. */
+/**
+ * Everything `<UserProfile />` takes: your own pages and their order, where the open page is kept, the API keys
+ * page's options, the OAuth scopes it asks for, and what shows while Clerk loads.
+ */
 export interface UserProfileProps
   extends Pick<UserProfileViewProps, 'customPages' | 'pageOrder'>, Pick<UserProfileOptions, 'additionalOAuthScopes'> {
   /**
-   * The base the profile's pages are nested under. Two profiles on one page need different bases.
+   * Where the profile's pages live. With `routing='path'` it is the URL path the pages are nested
+   * under, such as `/user` for `/user/security`. With `query` or `hash` it names the param that holds
+   * the page. Two profiles on one page need different values.
    *
    * @default '/user'
    */
@@ -26,12 +31,13 @@ export interface UserProfileProps
    */
   routing?: RoutingMode;
   /**
-   * Rendered while Clerk is loading. Nothing renders once the answer is that nobody is signed in.
+   * Rendered while Clerk loads. Nothing renders once Clerk answers that nobody is signed in.
    */
   fallback?: ReactNode;
   /**
-   * Options for the API keys page: `hide` leaves it out of the navigation, `perPage` sets how many
-   * keys a page lists, and `showDescription` adds an optional description when creating a key.
+   * Options for the API keys page, which appears only when user API keys are turned on for your app.
+   * `hide` removes the page, `perPage` sets how many keys each page of the table lists, and
+   * `showDescription` adds an optional description field to the create form.
    */
   apiKeysProps?: APIKeysPageProps;
 }

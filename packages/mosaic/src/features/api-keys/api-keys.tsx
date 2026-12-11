@@ -9,11 +9,9 @@ import { APIKeysTable } from './api-keys-table';
 /** Everything `<APIKeys />` takes. */
 export interface APIKeysProps extends Pick<APIKeysTableProps, 'perPage' | 'showDescription'> {
   /**
-   * Fallback while loading.
-   *
-   * Note that the component renders nothing when the user is signed out, so using this on pages that are
-   * reachable while both signed-out and signed-in can result in Fallback->Nothing. It also stays on the fallback
-   * when API keys are off for the instance, or the user can't read the organization's keys.
+   * Rendered while Clerk loads, and in place of the table when API keys are turned off for your app or
+   * the user can't read the active organization's keys. Nothing renders once Clerk answers that
+   * nobody is signed in.
    */
   fallback?: ReactNode;
 }

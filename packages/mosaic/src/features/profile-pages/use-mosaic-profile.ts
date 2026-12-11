@@ -9,10 +9,12 @@ import type { CustomProfilePage, UserProfilePageId } from '../user-profile/user-
 
 export interface MosaicProfile {
   /**
-   * Whether a menu that carries both the account and the organization opens one profile with both
-   * groups of pages. `false` opens them as separate profiles. A menu that carries only one of them
-   * always opens that one's profile. It is also the mode of a `<Profile />` without a `mode`:
-   * `false` shows the account's pages alone.
+   * When set to `true`, a menu that carries both the account and the organization, such as
+   * `<Switcher />`, opens one profile with both groups of pages. When set to `false`, it opens them as
+   * separate profiles. A menu that
+   * carries only one of them always opens that one's profile. Menus use this only with
+   * `experimental.newProfiles` turned on. It also sets the mode of a `<Profile />` without a `mode`:
+   * when set to `false`, it shows the account's pages alone.
    *
    * @default true
    */
@@ -41,15 +43,14 @@ export interface MosaicProfile {
 /** What a profile takes beyond the profile component's own props. */
 export interface ProfilePages<PageId extends string> {
   /**
-   * Provide custom pages to be rendered inside the profile.
+   * Your own pages, listed in the navigation after the built-in ones. A page whose `path` is a
+   * built-in page's id, such as `'security'`, replaces that page.
    */
   customPages?: CustomProfilePage[];
   /**
-   * Controls the order of the profile's navigation. Accepts the ids of built-in pages and the
-   * `path` of custom pages. Pages not listed are placed after the listed ones. The first entry is
-   * the page the profile opens on.
-   *
-   * @default undefined
+   * The order of the navigation, by page: a built-in page's id or a custom page's `path`. Pages you
+   * leave out follow the ones you name, in their usual order. The first page is the one the profile
+   * opens on.
    */
   pageOrder?: (PageId | (string & {}))[];
 }

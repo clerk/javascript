@@ -12,18 +12,19 @@ const POSTED_BY_FORM = ['scope', 'organization_id', 'consented'];
 
 export interface OAuthConsentModelOptions {
   /**
-   * Override the OAuth client ID. Defaults to the `client_id` query parameter
-   * from the current URL.
+   * The ID of the OAuth application asking for access. Defaults to the `client_id` parameter in the
+   * page URL.
    */
   oauthClientId?: string;
   /**
-   * Override the OAuth scope. Defaults to the `scope` query parameter from
-   * the current URL.
+   * The scopes the OAuth application asks for, separated by spaces. Defaults to the `scope` parameter
+   * in the page URL.
    */
   scope?: string;
   /**
-   * Full URL or path to navigate to after the user allows or denies access.
-   * Defaults to the `redirect_uri` query parameter from the current URL.
+   * The redirect URI of the OAuth request, used to look up the request and shown to the user on the
+   * consent screen. Defaults to the `redirect_uri` parameter in the page URL. It doesn't change where
+   * the user goes: after they answer, Clerk sends them to the `redirect_uri` in the page URL.
    */
   redirectUrl?: string;
 }

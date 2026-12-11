@@ -13,10 +13,20 @@ import type {
   CreateOrganizationValues,
 } from './create-organization.types';
 
-export type CreateOrganizationModelOptions = Pick<
-  CreateOrganizationProps,
-  'afterCreateOrganizationUrl' | 'skipInvitationScreen'
->;
+export type CreateOrganizationModelOptions = {
+  /**
+   * Full URL or path to navigate to after the user creates an organization and finishes inviting
+   * members. Takes a path with `:param` placeholders filled from the new organization, such as
+   * `/orgs/:slug`, or a function that receives the organization and returns a URL. Falls back to the
+   * URL set in your app's settings in the Clerk Dashboard.
+   */
+  afterCreateOrganizationUrl?: CreateOrganizationProps['afterCreateOrganizationUrl'];
+  /**
+   * When set to `true`, skips the step that invites members after an organization is created. When
+   * unset, the step is skipped only when the organization can't have more than one member.
+   */
+  skipInvitationScreen?: CreateOrganizationProps['skipInvitationScreen'];
+};
 
 export type CreateOrganizationModel =
   | { status: 'loading' }

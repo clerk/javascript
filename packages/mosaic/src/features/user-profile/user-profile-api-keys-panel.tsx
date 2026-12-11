@@ -10,7 +10,7 @@ import { useUserProfileUserModel } from './user-profile-user.model';
 
 /** Everything `<UserProfileAPIKeysPanel />` takes. */
 export interface UserProfileApiKeysPanelProps extends Omit<APIKeysPageProps, 'hide'> {
-  /** Rendered while Clerk is loading. */
+  /** Rendered while Clerk loads. Nothing renders once Clerk answers that nobody is signed in, or that user API keys are turned off for your app. */
   fallback?: ReactNode;
 }
 

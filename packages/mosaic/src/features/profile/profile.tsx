@@ -53,16 +53,24 @@ export interface CombinedProfileProps extends UserProfileProps {
  * organization's. A mode chosen at runtime takes any mode's options, and the ones its mode has no use for do nothing.
  */
 export type ProfileProps =
-  | ({ mode?: 'combined' } & CombinedProfileProps)
+  | ({
+      /**
+       * Which pages the profile lists: `'combined'` the account's pages and then the active
+       * organization's, `'user'` the account's alone, `'organization'` the active organization's alone.
+       *
+       * @default 'combined', or 'user' when `profile.combined` on `<UIProvider>` is `false`
+       */
+      mode?: 'combined';
+    } & CombinedProfileProps)
   | ({ mode: 'user' } & UserProfileProps)
   | ({ mode: 'organization' } & OrganizationProfileProps);
 
 /**
  * The signed-in user's profile. `combined` lists the account's pages and then the active
  * organization's, `user` the account's alone, and `organization` the active organization's alone.
- * Without a `mode`, it follows `MosaicProvider`'s `profile.combined`: `false` shows the account's
- * pages alone. It reads from Clerk, so it takes no data. It renders `fallback` until Clerk answers,
- * and nothing at all when there is nothing to show.
+ * Without a `mode`, it follows `profile.combined` on `<UIProvider>`: `false` shows the account's
+ * pages alone. It renders `fallback` until Clerk answers, and nothing at all when nobody is signed in
+ * or, with `mode='organization'`, when there is no active organization.
  *
  * @example
  * ```tsx

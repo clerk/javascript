@@ -10,14 +10,15 @@ import { UserProfilePasswordSectionView } from './user-profile-password-section.
 
 /** Everything `<UserProfilePasswordSection />` takes. */
 export interface UserProfilePasswordSectionProps {
-  /** Rendered while Clerk is loading. */
+  /** Rendered while Clerk loads. Nothing renders once Clerk answers that nobody is signed in, or that your app doesn't use passwords. */
   fallback?: ReactNode;
 }
 
 /**
  * The user's password, with a way to set or change it. It reads the user from Clerk, so it takes no
- * data. It renders `fallback` until Clerk answers, and nothing at all when nobody is signed in or the
- * instance turns passwords off.
+ * data. It renders `fallback` until Clerk answers, and nothing at all when nobody is signed in or your
+ * app doesn't use passwords. When the user has an enterprise account, it shows the password without a
+ * way to change it.
  *
  * @example
  * ```tsx

@@ -1,7 +1,19 @@
 import { useClerk, useUser } from '@clerk/shared/react';
 import type { SignOutOptions } from '@clerk/shared/types';
 
-export type SignOutButtonOptions = Pick<SignOutOptions, 'redirectUrl' | 'sessionId'>;
+export type SignOutButtonOptions = {
+  /**
+   * Full URL or path to navigate to after signing out.
+   *
+   * @default your app's after-sign-out URL (`afterSignOutUrl`)
+   */
+  redirectUrl?: SignOutOptions['redirectUrl'];
+  /**
+   * The session to sign out, leaving the user's other signed-in accounts signed in. Without it, every
+   * account signed in on this device is signed out.
+   */
+  sessionId?: SignOutOptions['sessionId'];
+};
 
 export type SignOutButtonModel =
   | { status: 'loading' }

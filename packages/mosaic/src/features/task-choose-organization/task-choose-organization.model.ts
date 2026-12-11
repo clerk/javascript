@@ -10,7 +10,13 @@ import type { OrganizationListReadyModel } from '../organization-list/organizati
 import { unavailableOrganization, useOrganizationListEntries } from '../organization-list/organization-list.model';
 import type { TaskChooseOrganizationData } from './task-choose-organization.types';
 
-export type TaskChooseOrganizationModelOptions = Pick<TaskChooseOrganizationProps, 'redirectUrlComplete'>;
+export type TaskChooseOrganizationModelOptions = {
+  /**
+   * Full URL or path to send the user to once their session has no tasks left. If another task is
+   * still waiting, the user goes to that task first.
+   */
+  redirectUrlComplete: TaskChooseOrganizationProps['redirectUrlComplete'];
+};
 
 export type TaskChooseOrganizationReadyModel = OrganizationListReadyModel &
   TaskChooseOrganizationData & {

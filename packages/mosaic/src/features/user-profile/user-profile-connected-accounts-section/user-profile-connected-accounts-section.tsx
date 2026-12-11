@@ -8,7 +8,7 @@ import { UserProfileConnectedAccountsSectionView } from './user-profile-connecte
 
 /** Everything `<UserProfileConnectedAccountsSection />` takes. */
 export interface UserProfileConnectedAccountsSectionProps extends Pick<UserProfileOptions, 'additionalOAuthScopes'> {
-  /** Rendered while Clerk is loading. */
+  /** Rendered while Clerk loads. Nothing renders once Clerk answers that nobody is signed in, or that your app has no social connections turned on. */
   fallback?: ReactNode;
 }
 

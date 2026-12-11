@@ -8,13 +8,18 @@ import { Profile } from '../profile/profile';
 import type { OrganizationProfileOptions } from './organization-profile.provider';
 import type { OrganizationProfileViewProps } from './organization-profile.view';
 
-/** Everything `<OrganizationProfile />` takes: your own pages and their order, the page it opens on, and where leaving the organization lands. */
+/**
+ * Everything `<OrganizationProfile />` takes: your own pages and their order, where the open page is kept, the API
+ * keys page's options, and where leaving the organization lands.
+ */
 export interface OrganizationProfileProps
   extends
     Pick<OrganizationProfileViewProps, 'customPages' | 'pageOrder'>,
     Pick<OrganizationProfileOptions, 'afterLeaveOrganizationUrl'> {
   /**
-   * The base the profile's pages are nested under. Two profiles on one page need different bases.
+   * Where the profile's pages live. With `routing='path'` it is the URL path the pages are nested
+   * under, such as `/organization` for `/organization/members`. With `query` or `hash` it names the
+   * param that holds the page. Two profiles on one page need different values.
    *
    * @default '/organization'
    */
@@ -27,20 +32,21 @@ export interface OrganizationProfileProps
    */
   routing?: RoutingMode;
   /**
-   * Rendered while Clerk is loading. Nothing renders once the answer is that there is no active
+   * Rendered while Clerk loads. Nothing renders once Clerk answers that there is no active
    * organization.
    */
   fallback?: ReactNode;
   /**
-   * Options for the API keys page: `hide` leaves it out of the navigation, `perPage` sets how many
-   * keys a page lists, and `showDescription` adds an optional description when creating a key.
+   * Options for the API keys page, which appears only when organization API keys are turned on for
+   * your app and the user may use them. `hide` removes the page, `perPage` sets how many keys each page
+   * of the table lists, and `showDescription` adds an optional description field to the create form.
    */
   apiKeysProps?: APIKeysPageProps;
 }
 
 /**
  * The active organization's profile, the same as `<Profile mode='organization' />`: General, Members when the user may read or manage
- * memberships, and API keys when the instance enables them and the user may use them, with your own
+ * memberships, Security when the user may manage the organization's SSO, and API keys when the instance enables them and the user may use them, with your own
  * pages alongside. It reads the organization from Clerk, so it takes no data. It renders `fallback`
  * until Clerk answers, and nothing at all when there is no active organization or nobody is signed in.
  *

@@ -1005,8 +1005,9 @@ export function SwitcherRoot(props: SwitcherRootProps): ReactElement {
 
 export interface SwitcherTriggerOptions {
   /**
-   * Names the lead beside its avatar — the organization wherever one heads the trigger, no
-   * selection when personal is hidden and none is active, the account otherwise. Turn it off for the avatar alone.
+   * Shows a name beside the avatar in the button: the active organization's, or the account's (or
+   * "Personal account") when the button shows no organization. When set to `false`, the button shows
+   * the avatar alone.
    *
    * @default true
    */

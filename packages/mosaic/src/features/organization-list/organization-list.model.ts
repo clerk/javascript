@@ -15,14 +15,40 @@ import type {
   OrganizationListSuggestion,
 } from './organization-list.types';
 
-export type OrganizationListModelOptions = Pick<
-  OrganizationListProps,
-  | 'afterCreateOrganizationUrl'
-  | 'afterSelectOrganizationUrl'
-  | 'afterSelectPersonalUrl'
-  | 'hidePersonal'
-  | 'skipInvitationScreen'
->;
+export type OrganizationListModelOptions = {
+  /**
+   * Full URL or path to navigate to after the user creates an organization and finishes inviting
+   * members. Takes a path with `:param` placeholders filled from the new organization, such as
+   * `/orgs/:slug`, or a function that receives the organization and returns a URL. Falls back to the
+   * URL set in your app's settings in the Clerk Dashboard.
+   */
+  afterCreateOrganizationUrl?: OrganizationListProps['afterCreateOrganizationUrl'];
+  /**
+   * When set to `true`, skips the step that invites members after an organization is created. When
+   * unset, the step is skipped only when the organization can't have more than one member.
+   */
+  skipInvitationScreen?: OrganizationListProps['skipInvitationScreen'];
+  /**
+   * Full URL or path to navigate to after the user picks an organization. Takes a path with `:param`
+   * placeholders filled from the organization, such as `/orgs/:slug`, or a function that receives the
+   * organization and returns a URL. When unset, the page stays where it is.
+   */
+  afterSelectOrganizationUrl?: OrganizationListProps['afterSelectOrganizationUrl'];
+  /**
+   * Full URL or path to navigate to after the user picks their personal account. Takes a path with
+   * `:param` placeholders filled from the user, such as `/users/:id`, or a function that receives the
+   * user and returns a URL. When unset, the page stays where it is.
+   */
+  afterSelectPersonalUrl?: OrganizationListProps['afterSelectPersonalUrl'];
+  /**
+   * When set to `true`, leaves the personal account out of the list, so only organizations can be
+   * picked. The personal account is always hidden when your app requires every user to be in an
+   * organization.
+   *
+   * @default false
+   */
+  hidePersonal?: OrganizationListProps['hidePersonal'];
+};
 
 export type OrganizationListModel =
   | { status: 'loading' }

@@ -12,7 +12,10 @@ import { UserProfileWeb3WalletsSection } from './user-profile-web3-wallets-secti
 
 /** Everything `<UserProfileProfilePanel />` takes. */
 export interface UserProfileProfilePanelProps {
-  /** The sections to render, in order, in place of the default ones. */
+  /**
+   * The sections to render, in order, in place of the default ones: profile, email addresses, phone
+   * numbers, connected accounts, enterprise accounts, Web3 wallets and the danger zone.
+   */
   children?: ReactNode;
 }
 

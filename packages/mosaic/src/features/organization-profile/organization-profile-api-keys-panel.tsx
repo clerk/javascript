@@ -10,7 +10,7 @@ import { useOrganizationProfileOrganizationModel } from './organization-profile-
 
 /** Everything `<OrganizationProfileAPIKeysPanel />` takes. */
 export interface OrganizationProfileApiKeysPanelProps extends Omit<APIKeysPageProps, 'hide'> {
-  /** Rendered while Clerk is loading. */
+  /** Rendered while Clerk loads. Nothing renders once Clerk answers that there is no active organization, that organization API keys are turned off for your app, or that the user may neither read nor manage the organization's keys. */
   fallback?: ReactNode;
 }
 

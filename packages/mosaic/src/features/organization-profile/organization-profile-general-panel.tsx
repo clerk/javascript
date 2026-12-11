@@ -7,7 +7,10 @@ import { OrganizationProfileProfileSection } from './organization-profile-profil
 
 /** Everything `<OrganizationProfileGeneralPanel />` takes. */
 export interface OrganizationProfileGeneralPanelProps {
-  /** The sections to render, in order, in place of the default ones. */
+  /**
+   * The sections to render, in order, in place of the default ones: the organization's profile and
+   * the danger zone.
+   */
   children?: ReactNode;
 }
 

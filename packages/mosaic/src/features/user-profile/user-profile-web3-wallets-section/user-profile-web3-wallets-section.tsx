@@ -8,14 +8,15 @@ import { UserProfileWeb3WalletsSectionView } from './user-profile-web3-wallets-s
 
 /** Everything `<UserProfileWeb3WalletsSection />` takes. */
 export interface UserProfileWeb3WalletsSectionProps {
-  /** Rendered while Clerk is loading. */
+  /** Rendered while Clerk loads. Nothing renders once Clerk answers that nobody is signed in, or that the user has no wallets and can't add one. */
   fallback?: ReactNode;
 }
 
 /**
  * The Web3 wallets connected to the user's account, with ways to connect and remove them. It reads
  * the user from Clerk, so it takes no data. It renders `fallback` until Clerk answers, and nothing at
- * all when nobody is signed in or the instance turns Web3 wallets off.
+ * all when nobody is signed in, Web3 wallets are turned off for your app, or the user has no wallets
+ * and can't add one.
  *
  * @example
  * ```tsx
