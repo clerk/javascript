@@ -8,12 +8,7 @@ import { UserAvatarView } from './user-avatar.view';
 
 /** Everything `<UserAvatar />` takes: its shape and size, and what stands in while Clerk loads. */
 export interface UserAvatarProps extends UserAvatarAppearanceProps {
-  /**
-   * Fallback while loading.
-   *
-   * Note that the component renders nothing when the user is signed out, so using this on
-   * pages that are reachable while both signed-out and signed-in can result in Fallback->Nothing.
-   */
+  /** Rendered while Clerk loads. Nothing renders once Clerk answers that nobody is signed in. */
   fallback?: ReactNode;
 }
 
@@ -30,7 +25,7 @@ export interface UserAvatarProps extends UserAvatarAppearanceProps {
  * ```
  *
  * @example
- * `shape` and `size` take the same values as `Avatar`.
+ * `shape` sets the outline and `size` sets how large it is.
  * ```tsx
  * <UserAvatar shape='square' size='lg' />
  * ```
@@ -39,7 +34,7 @@ export interface UserAvatarProps extends UserAvatarAppearanceProps {
  * `fallback` holds the space while Clerk is still answering. Nothing stands in once the answer is
  * that nobody is signed in.
  * ```tsx
- * <UserAvatar fallback={<AvatarSkeleton />} />
+ * <UserAvatar fallback={<MyAvatarPlaceholder />} />
  * ```
  */
 export function UserAvatar({ fallback, ...appearance }: UserAvatarProps = {}): ReactElement | null {

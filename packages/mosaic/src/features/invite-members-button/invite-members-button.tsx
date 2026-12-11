@@ -10,10 +10,8 @@ import { InviteMembersButtonView } from './invite-members-button.view';
 /** Everything `<InviteMembersButton />` takes: the element it renders, and what stands in while Clerk loads. */
 export interface InviteMembersButtonProps extends InviteMembersButtonElementProps {
   /**
-   * Fallback while loading.
-   *
-   * Note that the component renders nothing when there is no active organization or the user cannot
-   * manage its members, so using this where either can be true can result in Fallback->Nothing.
+   * Rendered while Clerk loads. Nothing renders once Clerk answers that there is no active
+   * organization, or that the user can't manage its members.
    */
   fallback?: ReactNode;
 }
@@ -21,7 +19,7 @@ export interface InviteMembersButtonProps extends InviteMembersButtonElementProp
 /**
  * A headless button that opens the invite-members dialog for the active organization. It ships no
  * styles: it renders a plain `<button>` labelled "Invite members", `children` replaces the label, and
- * `render` swaps the element for your own. Your `onClick` runs alongside opening the dialog. It reads
+ * `render` swaps the element for your own. Your `onClick` runs after the dialog opens. It reads
  * the organization and the user's permissions from Clerk, so it takes no data. It renders `fallback`
  * until Clerk answers, and nothing at all without an active organization or the
  * `org:sys_memberships:manage` permission.

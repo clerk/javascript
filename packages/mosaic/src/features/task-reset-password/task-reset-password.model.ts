@@ -21,7 +21,13 @@ import { passwordFormError } from '../user-profile/user-profile-password-section
 import { passwordFieldFeedback } from '../user-profile/user-profile-password-section/user-profile-password-feedback';
 import type { TaskResetPasswordModel, TaskResetPasswordValue } from './task-reset-password.types';
 
-export type TaskResetPasswordModelOptions = Partial<Pick<TaskResetPasswordProps, 'redirectUrlComplete'>>;
+export type TaskResetPasswordModelOptions = {
+  /**
+   * Full URL or path to send the user to once their session has no tasks left. If another task is
+   * still waiting, the user goes to that task first. Defaults to your app's after-sign-in URL.
+   */
+  redirectUrlComplete?: TaskResetPasswordProps['redirectUrlComplete'];
+};
 
 const TASK_KEY = 'reset-password';
 const ABSOLUTE_URL = /^https?:\/\//;

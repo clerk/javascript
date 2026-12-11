@@ -8,14 +8,14 @@ import { UserProfileEnterpriseAccountsSectionView } from './user-profile-enterpr
 
 /** Everything `<UserProfileEnterpriseAccountsSection />` takes. */
 export type UserProfileEnterpriseAccountsSectionProps = {
-  /** Rendered while Clerk is loading. */
+  /** Rendered while Clerk loads. Nothing renders once Clerk answers that nobody is signed in, or that the user has no enterprise accounts and none to link. */
   fallback?: ReactNode;
 };
 
 /**
- * The enterprise (SSO) accounts linked to the user's account. It reads the user from Clerk, so it
- * takes no data. It renders `fallback` until Clerk answers, and nothing at all when nobody is signed
- * in or the user has no enterprise accounts.
+ * The enterprise (SSO) accounts linked to the user's account, with a way to link one your app allows.
+ * It renders `fallback` until Clerk answers, and nothing at all when nobody is signed in, enterprise
+ * SSO is turned off for your app, or the user has no enterprise accounts and none to link.
  *
  * @example
  * ```tsx

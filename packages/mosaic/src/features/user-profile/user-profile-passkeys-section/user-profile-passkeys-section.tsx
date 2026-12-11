@@ -7,14 +7,14 @@ import { UserProfilePasskeysSectionView } from './user-profile-passkeys-section.
 
 /** Everything `<UserProfilePasskeysSection />` takes. */
 export interface UserProfilePasskeysSectionProps {
-  /** Rendered while Clerk is loading. */
+  /** Rendered while Clerk loads. Nothing renders once Clerk answers that nobody is signed in, or that the user can't use passkeys. */
   fallback?: ReactNode;
 }
 
 /**
  * The user's passkeys, with ways to add, rename and remove them. It reads the user from Clerk, so it
  * takes no data. It renders `fallback` until Clerk answers, and nothing at all when nobody is signed
- * in or the instance turns passkeys off.
+ * in, passkeys are turned off for your app, or the user can't add passkeys.
  *
  * @example
  * ```tsx

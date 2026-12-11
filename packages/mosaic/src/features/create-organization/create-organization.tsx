@@ -26,9 +26,10 @@ export type CreateOrganizationProps = CreateOrganizationModelOptions & {
 };
 
 /**
- * A form that creates an organization: a logo, a name and, where the instance uses them, a slug.
- * The new organization becomes the active one. Unless `skipInvitationScreen` is set, or the
- * organization can hold only one member, the next step invites members to it. It renders
+ * A form that creates an organization: a logo, a name and, where your app uses them, a slug.
+ * The new organization becomes the active one. The next step invites members to it, unless
+ * `skipInvitationScreen` turns it off. When `skipInvitationScreen` is unset, the step is skipped only
+ * when the organization can hold just one member. It renders
  * `fallback` until Clerk answers, and nothing at all when nobody is signed in.
  *
  * @example

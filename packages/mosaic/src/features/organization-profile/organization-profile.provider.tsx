@@ -4,9 +4,8 @@ import { useContextProps } from '../../utils/context';
 
 export interface OrganizationProfileOptions {
   /**
-   * Where the user lands after leaving or deleting the organization.
-   *
-   * @default the instance's `afterLeaveOrganizationUrl`
+   * Full URL or path to navigate to after the user leaves or deletes the organization. Falls back to
+   * the URL set in your app's settings in the Clerk Dashboard. When neither is set, the page stays where it is.
    */
   afterLeaveOrganizationUrl?: string;
 }

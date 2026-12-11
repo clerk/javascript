@@ -9,7 +9,10 @@ import { useUserProfileUserModel } from './user-profile-user.model';
 
 /** Everything `<UserProfileSecurityPanel />` takes. */
 export interface UserProfileSecurityPanelProps {
-  /** The sections to render, in order, in place of the default ones. */
+  /**
+   * The sections to render, in order, in place of the default ones: password, passkeys, two-step
+   * verification and active devices.
+   */
   children?: ReactNode;
 }
 

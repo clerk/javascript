@@ -14,7 +14,7 @@ import { useRequestsTableModel } from './requests-table-tab.model';
 
 /** Everything `<OrganizationProfileMembersPanel />` takes. */
 export interface OrganizationProfileMembersPanelProps {
-  /** Rendered while Clerk is loading. */
+  /** Rendered while Clerk loads. Nothing renders once Clerk answers that there is no active organization, or that the user may neither read nor manage its members. */
   fallback?: ReactNode;
 }
 

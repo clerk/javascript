@@ -150,15 +150,17 @@ export const switcherBusyKeys = {
 export type SwitcherMenuItemId = 'settings' | 'inviteMembers';
 
 interface SwitcherMenuItemBase {
-  /** Identifies the row, for ordering. */
+  /** Identifies the row, for `menuItemOrder`. `'settings'` or `'inviteMembers'` replaces that built-in row. */
   id: string;
-  /** Names the row. */
+  /** The row's text. */
   label: string;
+  /** An icon shown before the label. */
   icon?: ReactNode;
 }
 
 /** An action of your own, beside Settings. */
 export interface SwitcherMenuAction extends SwitcherMenuItemBase {
+  /** Runs when the row is clicked, after the menu closes. */
   onClick: () => void;
   href?: never;
 }
@@ -175,14 +177,15 @@ export type SwitcherMenuItem = SwitcherMenuAction | SwitcherMenuLink;
 /** The app's own rows, beside Settings, and the order that group runs in. */
 export interface SwitcherMenuProps {
   /**
-   * Actions and links of your own, added to the group with Settings, after Clerk's own rows. An
-   * item whose `id` is a built-in row's replaces that row, in its place.
+   * Your own rows, added after Clerk's rows in the section with **Settings**. Each one either runs
+   * `onClick`, closing the menu first, or is a link to `href`. An item whose `id` is `'settings'` or
+   * `'inviteMembers'` replaces that built-in row in its place.
    */
   customMenuItems?: SwitcherMenuItem[];
   /**
-   * The order the Settings group runs in, by id: a built-in row's id, or a custom item's `id`.
-   * Anything left out follows the rows named here. An id the group does not carry as a row is
-   * ignored, since which rows it has depends on the mode and on what leads.
+   * The order of the rows in the section with **Settings**, by id: `'settings'`, `'inviteMembers'`, or
+   * one of your `customMenuItems` ids. Rows you leave out follow in their usual order. An id for a row
+   * that isn't shown is ignored.
    */
   menuItemOrder?: (SwitcherMenuItemId | (string & {}))[];
 }

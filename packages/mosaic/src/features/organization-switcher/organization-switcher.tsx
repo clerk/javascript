@@ -30,7 +30,7 @@ export type { OrganizationSwitcherProps };
  * @example
  * `createOrganizationUrl` routes to a page of your own instead of opening Clerk's modal. `afterSelectOrganizationUrl`
  * is where switching organization lands, and takes a `:param` template, a plain path, or a function. Set
- * `organizationProfileUrl` on `MosaicProvider`'s `profile` to route Settings to a page of your own.
+ * `organizationProfileUrl` on `<UIProvider>`'s `profile` to route Settings to a page of your own.
  * ```tsx
  * <OrganizationSwitcher
  *   createOrganizationUrl='/orgs/new'
@@ -40,8 +40,8 @@ export type { OrganizationSwitcherProps };
  * ```
  *
  * @example
- * `customMenuItems` adds your own rows beside Settings, each one either an `onClick` action or an
- * `href` link. The profile's own pages are set on `MosaicProvider`'s `profile`.
+ * `customMenuItems` adds your own rows below the organizations, each one either an `onClick` action
+ * or an `href` link. The profile's own pages are set on `<UIProvider>`'s `profile`.
  * ```tsx
  * <OrganizationSwitcher
  *   customMenuItems={[{ id: 'docs', label: 'Documentation', icon: <BookIcon />, href: 'https://example.com/docs' }]}

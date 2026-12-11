@@ -18,7 +18,13 @@ import {
 import type { MfaPhone } from '../user-profile/user-profile-mfa-section/user-profile-mfa-section.types';
 import type { TaskSetupMfaMethod, TaskSetupMfaModel } from './task-setup-mfa.types';
 
-export type TaskSetupMfaModelOptions = Partial<Pick<TaskSetupMFAProps, 'redirectUrlComplete'>>;
+export type TaskSetupMfaModelOptions = {
+  /**
+   * Full URL or path to send the user to once their session has no tasks left. If another task is
+   * still waiting, the user goes to that task first. Defaults to your app's after-sign-in URL.
+   */
+  redirectUrlComplete?: TaskSetupMFAProps['redirectUrlComplete'];
+};
 
 function hasOtherIdentification(user: UserResource): boolean {
   return (

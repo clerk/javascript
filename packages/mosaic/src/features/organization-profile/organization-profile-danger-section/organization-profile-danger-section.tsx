@@ -11,7 +11,7 @@ export interface OrganizationProfileDangerSectionProps extends Pick<
   OrganizationProfileOptions,
   'afterLeaveOrganizationUrl'
 > {
-  /** Rendered while Clerk is loading. */
+  /** Rendered while Clerk loads. Nothing renders once Clerk answers that there is no active organization. */
   fallback?: ReactNode;
 }
 

@@ -26,11 +26,15 @@ export interface UserProfileViewProps extends Omit<
    */
   activePage: UserProfilePageId | `organization/${OrganizationProfilePageId}` | (string & {});
   pages: UserProfilePages;
-  /** Pages of the consumer's own, added to the navigation after the built-ins. */
+  /**
+   * Your own pages, listed in the navigation after the built-in ones. A page whose `path` is a
+   * built-in page's id, such as `'security'`, replaces that page.
+   */
   customPages?: readonly CustomProfilePage[];
   /**
-   * The order the navigation runs in, by id: a built-in page's id, or a custom page's `path`. Ids
-   * left out keep their default place behind the ones named.
+   * The order of the navigation, by page: a built-in page's id or a custom page's `path`. Pages you
+   * leave out follow the ones you name, in their usual order. The first page is the one the profile
+   * opens on.
    */
   pageOrder?: readonly (UserProfilePageId | (string & {}))[];
   /** Adds the organization's pages, in a group of their own. */

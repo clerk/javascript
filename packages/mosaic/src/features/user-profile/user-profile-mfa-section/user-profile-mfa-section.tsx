@@ -9,14 +9,15 @@ import { UserProfileMfaSetupView } from './user-profile-mfa-setup.view';
 
 /** Everything `<UserProfileMFASection />` takes. */
 export interface UserProfileMfaSectionProps {
-  /** Rendered while Clerk is loading. */
+  /** Rendered while Clerk loads. Nothing renders once Clerk answers that nobody is signed in, or that your app allows neither SMS codes nor an authenticator app. */
   fallback?: ReactNode;
 }
 
 /**
  * The user's second factors (authenticator app, SMS codes and backup codes), with ways to add and
  * remove them. It reads the user from Clerk, so it takes no data. It renders `fallback` until Clerk
- * answers, and nothing at all when nobody is signed in or the instance turns second factors off.
+ * answers, and nothing at all when nobody is signed in or your app allows neither SMS codes nor an
+ * authenticator app.
  *
  * @example
  * ```tsx

@@ -14,9 +14,7 @@ import { OAuthConsentError, OAuthConsentView } from './oauth-consent.view';
 
 /** Everything `<OAuthConsent />` takes: which OAuth request to answer, and what to show while Clerk loads. */
 export type OAuthConsentProps = OAuthConsentModelOptions & {
-  /**
-   * The element to render while Clerk loads.
-   */
+  /** Rendered while Clerk loads. Nothing renders once Clerk answers that nobody is signed in. */
   fallback?: ReactNode;
 };
 
@@ -24,8 +22,8 @@ export type OAuthConsentProps = OAuthConsentModelOptions & {
  * Asks the signed-in user whether an OAuth application may access their account. It reads the client,
  * scopes and redirect URI from the `client_id`, `scope` and `redirect_uri` URL parameters unless props
  * set them, and posts the answer to Clerk with the scopes the user kept checked and the other URL
- * parameters forwarded. It renders `fallback`
- * until Clerk loads, a skeleton of the consent card until the consent details load, and nothing at all
+ * parameters forwarded, including `redirect_uri`, so Clerk sends the user to the page URL's
+ * `redirect_uri` afterwards. It renders `fallback` until Clerk loads, a skeleton of the consent card until the consent details load, and nothing at all
  * when nobody is signed in.
  *
  * @example

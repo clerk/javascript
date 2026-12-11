@@ -8,15 +8,15 @@ import type { WaitlistModelOptions } from './waitlist.model';
 import { useWaitlistModel } from './waitlist.model';
 import { WaitlistView } from './waitlist.view';
 
+/** Everything `<Waitlist />` takes: where the user goes after joining, and where the "Sign in" link points. */
 export interface WaitlistProps extends WaitlistModelOptions {
   /** Rendered while Clerk loads. */
   fallback?: ReactNode;
 }
 
 /**
- * A card that collects an email address and adds it to the application's waitlist, then thanks the
- * user. It reads the application from Clerk, so it takes no data. It renders `fallback` until Clerk
- * answers.
+ * A card where a visitor enters their email address to join your app's waitlist, then sees a
+ * thank-you message. It renders `fallback` until Clerk answers.
  *
  * An `email_address` query parameter fills in the field.
  *

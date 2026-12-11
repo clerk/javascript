@@ -15,12 +15,13 @@ export interface TaskSetupMFAProps extends TaskSetupMfaModelOptions {
 }
 
 /**
- * A card that resolves the `setup-mfa` session task: the user adds an authenticator app or an SMS
- * code as a second factor, saves the backup codes, and continues to `redirectUrlComplete`. It
- * renders `fallback` until Clerk answers.
+ * A card where a user who must set up two-step verification adds an authenticator app or a phone
+ * number for SMS codes, whichever your app's settings allow, and saves their backup codes. They then
+ * go on to their next task, or to `redirectUrlComplete` when none is left. It renders `fallback`
+ * until Clerk answers.
  *
- * Mounted when the session has no `setup-mfa` task, it renders nothing and navigates to
- * `redirectUrlComplete`, or to sign-in when nobody is signed in.
+ * If the user doesn't need to set up two-step verification, it renders nothing and sends them to
+ * `redirectUrlComplete`. If nobody is signed in, it sends them to sign-in.
  *
  * @example
  * ```tsx

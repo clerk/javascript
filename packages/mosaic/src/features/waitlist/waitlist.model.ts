@@ -6,7 +6,18 @@ import { useMosaicRouter } from '../../hooks/use-mosaic-router';
 import { save } from '../../utils/errors';
 import type { WaitlistField, WaitlistModel } from './waitlist.types';
 
-export type WaitlistModelOptions = Pick<WaitlistProps, 'afterJoinWaitlistUrl' | 'signInUrl'>;
+export type WaitlistModelOptions = {
+  /**
+   * Full URL or path to send the user to after they join the waitlist. They see a thank-you message for
+   * two seconds first. When unset, the thank-you message stays on screen.
+   */
+  afterJoinWaitlistUrl?: WaitlistProps['afterJoinWaitlistUrl'];
+  /**
+   * Full URL or path of your sign-in page, where the "Sign in" link goes. Defaults to the `signInUrl`
+   * you pass to Clerk, then to the one set in your app's settings in the Clerk Dashboard.
+   */
+  signInUrl?: WaitlistProps['signInUrl'];
+};
 
 const WAITLIST_FIELDS: readonly WaitlistField[] = ['emailAddress'];
 

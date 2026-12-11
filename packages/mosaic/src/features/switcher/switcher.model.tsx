@@ -63,29 +63,68 @@ type CreateOrganizationMode =
   | {
       /** Full URL or path of your own create-organization page. Setting it routes there instead of opening Clerk's modal. */
       createOrganizationUrl: string;
-      /** How the create-organization flow opens: `modal` opens Clerk's, `navigation` goes to `createOrganizationUrl`. Follows from whether `createOrganizationUrl` is set. */
+      /** How **Create organization** opens. You don't need to set it: it is `'navigation'` when `createOrganizationUrl` is set and `'modal'` otherwise. */
       createOrganizationMode?: 'navigation';
     }
   | {
       /** Full URL or path of your own create-organization page. Setting it routes there instead of opening Clerk's modal. */
       createOrganizationUrl?: never;
-      /** How the create-organization flow opens: `modal` opens Clerk's, `navigation` goes to `createOrganizationUrl`. Follows from whether `createOrganizationUrl` is set. */
+      /** How **Create organization** opens. You don't need to set it: it is `'navigation'` when `createOrganizationUrl` is set and `'modal'` otherwise. */
       createOrganizationMode?: 'modal';
     };
 
 export type SwitcherModelOptions = OrganizationSwitcherModelOptions & UserSwitcherModelOptions;
 
-export type UserSwitcherModelOptions = Pick<ClerkUserButtonProps, 'signInUrl' | 'afterSwitchSessionUrl'>;
+export type UserSwitcherModelOptions = {
+  /**
+   * Full URL or path of your sign-in page, opened by **Add account**. Also the base for the page of a
+   * pending session task, such as choosing an organization, after switching account.
+   *
+   * @default your app's sign-in URL
+   */
+  signInUrl?: ClerkUserButtonProps['signInUrl'];
+  /**
+   * Full URL or path to navigate to after switching to another signed-in account. Falls back to the
+   * after-switch URL set in your app's settings in the Clerk Dashboard. When neither is set, the page stays where it is. If the
+   * account has a pending session task, such as choosing an organization, the user goes there first.
+   */
+  afterSwitchSessionUrl?: ClerkUserButtonProps['afterSwitchSessionUrl'];
+};
 
-export type OrganizationSwitcherModelOptions = CreateOrganizationMode &
-  Pick<
-    OrganizationSwitcherProps,
-    | 'afterSelectOrganizationUrl'
-    | 'afterSelectPersonalUrl'
-    | 'afterCreateOrganizationUrl'
-    | 'skipInvitationScreen'
-    | 'hidePersonal'
-  >;
+export type OrganizationSwitcherModelOptions = CreateOrganizationMode & {
+  /**
+   * Full URL or path to navigate to after switching to an organization. Takes a path with `:param`
+   * placeholders filled from the organization, such as `/orgs/:slug`, or a function that receives the
+   * organization and returns a URL. When unset, the page stays where it is.
+   */
+  afterSelectOrganizationUrl?: OrganizationSwitcherProps['afterSelectOrganizationUrl'];
+  /**
+   * Full URL or path to navigate to after switching to the personal account. Takes a path with
+   * `:param` placeholders filled from the user, such as `/users/:id`, or a function that receives the
+   * user and returns a URL. When unset, the page stays where it is.
+   */
+  afterSelectPersonalUrl?: OrganizationSwitcherProps['afterSelectPersonalUrl'];
+  /**
+   * Full URL or path to navigate to after creating an organization from this menu. Takes `:param`
+   * placeholders or a function, like `afterSelectOrganizationUrl`. Falls back to the URL set in your
+   * app's settings in the Clerk Dashboard. Not used when `createOrganizationUrl` is set.
+   */
+  afterCreateOrganizationUrl?: OrganizationSwitcherProps['afterCreateOrganizationUrl'];
+  /**
+   * When set to `true`, skips the step that invites members after an organization is created. When
+   * unset, the step is skipped only when the organization can't have more than one member. Not used when
+   * `createOrganizationUrl` is set.
+   */
+  skipInvitationScreen?: OrganizationSwitcherProps['skipInvitationScreen'];
+  /**
+   * When set to `true`, leaves the personal account out of the list, so only organizations can be
+   * picked. The personal account is always hidden when your app requires every user to be in an
+   * organization.
+   *
+   * @default false
+   */
+  hidePersonal?: OrganizationSwitcherProps['hidePersonal'];
+};
 
 /** What the profiles this button opens are built from. */
 export interface SwitcherProfileContext {

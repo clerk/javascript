@@ -8,7 +8,7 @@ import { UserProfileActiveDevicesSectionView } from './user-profile-active-devic
 
 /** Everything `<UserProfileActiveDevicesSection />` takes. */
 export interface UserProfileActiveDevicesSectionProps {
-  /** Rendered while Clerk is loading. */
+  /** Rendered while Clerk loads. Nothing renders once Clerk answers that nobody is signed in. */
   fallback?: ReactNode;
 }
 

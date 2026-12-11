@@ -11,6 +11,10 @@ import { createVirtualLocation } from './virtual-location';
 import type { HostUrl } from './window-location';
 import { isSameOrigin, notifyWindowUrl, readWindowUrl, useWindowUrl, writeWindowUrl } from './window-location';
 
+/**
+ * Where a component keeps its open page or step: `virtual` in memory, so the URL doesn't change;
+ * `path` in the URL's pathname; `query` in a query-string param; `hash` in the URL's hash.
+ */
 export type RoutingMode = 'virtual' | UrlRoutingMode;
 
 export type MosaicLocationOptions = {

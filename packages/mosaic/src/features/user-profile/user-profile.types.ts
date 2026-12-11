@@ -33,9 +33,13 @@ export interface UserProfilePages {
 export interface CustomProfilePage {
   /** Names the page in the profile's navigation. */
   label: string;
-  /** Where the page lives, relative to the profile root. Absolute URLs are rejected. */
+  /**
+   * The page's id and URL segment, such as `'usage'`. Write it as plain text without leading or
+   * trailing slashes. A page with an invalid or duplicate path is left out, with a console warning.
+   */
   path: string;
+  /** Shown beside `label` in the navigation. */
   icon?: ReactNode;
-  /** Rendered as the page, below a `Panel.Title` of `label`, so don't start it with one. */
+  /** The page's content. The profile shows `label` as the page's heading above it, so don't add your own. */
   content: ReactNode;
 }

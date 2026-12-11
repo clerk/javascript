@@ -17,20 +17,24 @@ import { SwitcherView } from './switcher.view';
 
 type SwitcherBaseProps = SwitcherTriggerOptions &
   SwitcherMenuProps & {
-    /**
-     * Fallback while loading.
-     *
-     * Note that the component renders nothing when the user is signed out, so using this on
-     * pages that are reachable while both signed-out and signed-in can result in Fallback->Nothing.
-     */
+    /** Rendered while Clerk loads. Nothing renders once Clerk answers that nobody is signed in. */
     fallback?: ReactNode;
   };
+
+type OrganizationSwitcherFallbackProps = Omit<SwitcherBaseProps, 'fallback'> & {
+  /**
+   * Rendered while Clerk loads. Nothing renders once Clerk answers that nobody is signed in, or that
+   * organizations are turned off for your app.
+   */
+  fallback?: ReactNode;
+};
 
 type CombinedSwitcherProps = SwitcherBaseProps &
   SwitcherModelOptions & {
     /**
-     * How much the labelled trigger carries: `full` badges the active organization with the account at a
-     * larger size, `condensed` shows the lead's avatar alone.
+     * How the button shows the account when an organization is active. `'full'` shows the
+     * organization's logo with the account's avatar on it. `'condensed'` shows the organization's logo
+     * alone. Has no effect when `showTriggerLabel` is `false`.
      *
      * @default 'full'
      */
@@ -41,16 +45,23 @@ type CombinedSwitcherProps = SwitcherBaseProps &
 export type UserButtonProps = SwitcherBaseProps & UserSwitcherModelOptions;
 
 /** Everything `<OrganizationSwitcher />`, or `<Switcher mode='organization' />`, takes. */
-export type OrganizationSwitcherProps = SwitcherBaseProps & OrganizationSwitcherModelOptions;
+export type OrganizationSwitcherProps = OrganizationSwitcherFallbackProps & OrganizationSwitcherModelOptions;
 
 /**
- * What the menu lists, and the options that apply to it. `combined` lists accounts and organizations,
- * `user` lists accounts alone and never an organization, even when one is active, and `organization`
- * lists organizations and the personal account. A mode chosen at runtime takes only the props every
- * mode shares. The profile's shape is set by `MosaicProvider`'s `profile`.
+ * What the menu lists, and the options that apply to it. A mode chosen at runtime takes only the props
+ * every mode shares. **Settings** opens the profile set by `profile` on `<UIProvider>`.
  */
 export type SwitcherProps =
-  | ({ mode?: 'combined' } & CombinedSwitcherProps)
+  | ({
+      /**
+       * What the menu lists. `'combined'` lists the accounts and their organizations. `'user'` lists
+       * accounts only, like `<UserButton />`, even when an organization is active. `'organization'`
+       * lists organizations and the personal account, like `<OrganizationSwitcher />`.
+       *
+       * @default 'combined'
+       */
+      mode?: 'combined';
+    } & CombinedSwitcherProps)
   | ({ mode: 'user'; triggerVariant?: never } & UserButtonProps)
   | ({ mode: 'organization'; triggerVariant?: never } & OrganizationSwitcherProps)
   | ({ mode: SwitcherMode } & SwitcherBaseProps & { [K in keyof SwitcherModelOptions | 'triggerVariant']?: never });
@@ -59,10 +70,12 @@ export type SwitcherProps =
  * The signed-in user's avatar, and the menu behind it: switch organization, switch or add an account,
  * open the profile, and sign out. `mode` narrows the menu to accounts or to organizations. It reads the
  * active session and organization from Clerk, so it takes no data. It renders `fallback` until Clerk
- * answers, and nothing at all when nobody is signed in.
+ * answers, and nothing at all when nobody is signed in. When organizations are turned off for your app,
+ * the menu lists accounts only.
  *
- * Each action is a request: the row you click spins, the others stand down, and the menu stays open on
- * the result. Only an action that navigates closes it.
+ * Each action shows a spinner on its row and holds the other rows until it finishes. Picking an
+ * organization, signing out of the last account or all accounts, and your own `onClick` rows close the
+ * menu. Switching account and joining an organization keep it open.
  *
  * @example
  * ```tsx
@@ -80,8 +93,8 @@ export type SwitcherProps =
  * ```
  *
  * @example
- * `triggerVariant` trades the badged trigger for the lead's avatar alone. It applies to the combined
- * menu only; the other modes always show the avatar alone.
+ * `triggerVariant='condensed'` shows the active organization's logo without the account's avatar
+ * on it. It applies to the combined menu only.
  * ```tsx
  * <Switcher triggerVariant='condensed' />
  * ```
@@ -89,7 +102,7 @@ export type SwitcherProps =
  * @example
  * `afterSelectOrganizationUrl` is where switching organization lands, and takes a `:param` template,
  * a plain path, or a function. `afterSwitchSessionUrl` is where switching account lands. Set
- * `userProfileUrl` and `organizationProfileUrl` on `MosaicProvider`'s `profile` to route Settings to
+ * `userProfileUrl` and `organizationProfileUrl` on `<UIProvider>`'s `profile` to route Settings to
  * pages of your own.
  * ```tsx
  * <Switcher
@@ -102,12 +115,12 @@ export type SwitcherProps =
  * `fallback` holds the space while Clerk is still answering. Size it to the trigger to keep the row
  * it sits in from moving. Nothing stands in once the answer is that nobody is signed in.
  * ```tsx
- * <Switcher fallback={<AvatarSkeleton />} />
+ * <Switcher fallback={<MyAvatarPlaceholder />} />
  * ```
  *
  * @example
  * `customMenuItems` adds your own rows beside Settings, each one either an `onClick` action or an
- * `href` link. The profile's own pages are set on `MosaicProvider`'s `profile`.
+ * `href` link. The profile's own pages are set on `<UIProvider>`'s `profile`.
  * ```tsx
  * <Switcher
  *   customMenuItems={[

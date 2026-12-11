@@ -13,10 +13,8 @@ import { SignInWithMetamaskButtonView } from './sign-in-with-metamask-button.vie
 export interface SignInWithMetamaskButtonProps
   extends SignInWithMetamaskButtonOptions, SignInWithMetamaskButtonElementProps {
   /**
-   * Fallback while loading.
-   *
-   * Note that the component renders nothing when MetaMask is not enabled as a sign-in strategy, so
-   * using this on such an application can result in Fallback->Nothing.
+   * Rendered while Clerk loads. Nothing renders once Clerk answers that MetaMask is not turned on as a
+   * sign-in option for your app.
    */
   fallback?: ReactNode;
 }
@@ -24,9 +22,9 @@ export interface SignInWithMetamaskButtonProps
 /**
  * A headless button that signs the user in with their MetaMask wallet. It ships no styles: it renders
  * a plain `<button>` labelled "Sign in with MetaMask", `children` replaces the label, and `render`
- * swaps the element for your own. Your `onClick` runs alongside starting sign-in. The button is
- * disabled while the wallet asks for a signature. It renders `fallback` until Clerk answers, and
- * nothing at all when MetaMask is not enabled as a sign-in strategy.
+ * swaps the element for your own. Your `onClick` runs after sign-in starts, so it can't cancel
+ * it. The button is disabled while the wallet asks for a signature. It renders `fallback` until Clerk
+ * answers, and nothing at all when MetaMask is not turned on as a sign-in option for your app.
  *
  * @example
  * ```tsx

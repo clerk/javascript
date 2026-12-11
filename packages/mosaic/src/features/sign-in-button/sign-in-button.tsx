@@ -18,8 +18,9 @@ export interface SignInButtonProps extends SignInButtonOptions, SignInButtonElem
 /**
  * A headless button that starts sign-in. It ships no styles: it renders a plain `<button>` labelled
  * "Sign in", `children` replaces the label, and `render` swaps the element for your own. Your
- * `onClick` runs alongside starting sign-in. It navigates to the sign-in page, or opens sign-in in a
- * modal when `mode` is `'modal'`. It renders `fallback` until Clerk answers.
+ * `onClick` runs after sign-in starts, so it can't cancel it. It navigates to the sign-in page, or
+ * opens sign-in in a modal when `mode` is `'modal'`. It renders whether or not someone is signed in,
+ * and shows `fallback` until Clerk answers.
  *
  * @example
  * ```tsx
