@@ -1,9 +1,10 @@
 import type { EmailAddressResource, UserResource } from '@clerk/shared/types';
+import { useCallback } from 'react';
 
 import type { MosaicRouter } from '../../../hooks/use-mosaic-router';
 import { useMosaicRouter } from '../../../hooks/use-mosaic-router';
-import { useReturnUrl } from '../../../routing/use-router';
-import { readWindowUrl, useWindowUrl, writeWindowUrl } from '../../../routing/window-location';
+import { useRemoveQueryParams, useReturnUrl } from '../../../routing/use-router';
+import { useWindowUrl } from '../../../routing/window-location';
 import { allowsIdentificationCreation } from '../../../utils/allows-identification-creation';
 import { save } from '../../../utils/errors';
 import { useReverificationFlow } from '../../reverification';
@@ -30,9 +31,11 @@ const LINK_STATUSES = new Map<string, UserProfileEmailLinkStatus>([
 
 export function useUserProfileEmailLinkReturn(): UserProfileEmailLinkReturn {
   const search = useWindowUrl(true)?.search;
+  const removeQueryParams = useRemoveQueryParams();
+  const forget = useCallback(() => removeQueryParams([LINK_RETURN_PARAM, LINK_STATUS_PARAM]), [removeQueryParams]);
   return {
     status: search === undefined ? undefined : linkStatusOf(new URLSearchParams(search)),
-    forget: forgetLinkReturn,
+    forget,
   };
 }
 
@@ -41,25 +44,6 @@ function linkStatusOf(query: URLSearchParams): UserProfileEmailLinkStatus | unde
     return undefined;
   }
   return LINK_STATUSES.get(query.get(LINK_STATUS_PARAM) ?? '') ?? 'failed';
-}
-
-function forgetLinkReturn(): void {
-  writeWindowUrl(withoutLinkReturn, true);
-}
-
-function withoutLinkReturn(): string | undefined {
-  const page = readWindowUrl();
-  if (page === undefined) {
-    return undefined;
-  }
-  const query = new URLSearchParams(page.search);
-  if (!query.has(LINK_RETURN_PARAM)) {
-    return undefined;
-  }
-  query.delete(LINK_RETURN_PARAM);
-  query.delete(LINK_STATUS_PARAM);
-  const search = query.toString();
-  return `${page.pathname}${search ? `?${search}` : ''}${page.hash ? `#${page.hash}` : ''}`;
 }
 
 function linkReturnUrl(returnUrl: string): string {
