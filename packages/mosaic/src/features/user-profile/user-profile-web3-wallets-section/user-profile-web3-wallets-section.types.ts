@@ -78,7 +78,6 @@ export type ReadyWeb3WalletsModel = Extract<UserProfileWeb3WalletsModel, { statu
 
 export type Web3ConnectionTarget = { kind: 'address'; address: string } | { kind: 'wallet'; id: string };
 
-/** Everything `<UserProfileWeb3WalletsSection />` takes. */
 export interface UserProfileWeb3WalletsSectionProps {
   /** Rendered while Clerk loads. Nothing renders once Clerk answers that nobody is signed in, or that the user has no wallets and can't add one. */
   fallback?: ReactNode;

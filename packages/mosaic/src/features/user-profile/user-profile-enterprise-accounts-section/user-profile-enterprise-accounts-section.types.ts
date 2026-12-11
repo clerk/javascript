@@ -15,7 +15,6 @@ export interface UserProfileEnterpriseAccount extends UserProfileEnterpriseConne
 
 export type EnterpriseAccountActionResult = 'redirecting' | void;
 
-/** Everything `<UserProfileEnterpriseAccountsSection />` takes. */
 export type UserProfileEnterpriseAccountsSectionProps = {
   /** Rendered while Clerk loads. Nothing renders once Clerk answers that nobody is signed in, or that the user has no enterprise accounts and none to link. */
   fallback?: ReactNode;

@@ -1,6 +1,5 @@
 import type { ReactNode } from 'react';
 
-/** Everything `<APIKeys />` takes. */
 export interface APIKeysProps {
   /**
    * How many API keys each page of the table lists. A value that isn't a positive whole number uses

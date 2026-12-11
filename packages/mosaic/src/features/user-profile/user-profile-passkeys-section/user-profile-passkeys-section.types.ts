@@ -15,7 +15,6 @@ export interface UserProfilePasskey {
   lastUsedAtLabel?: string;
 }
 
-/** Everything `<UserProfilePasskeysSection />` takes. */
 export interface UserProfilePasskeysSectionProps {
   /** Rendered while Clerk loads. Nothing renders once Clerk answers that nobody is signed in, or that the user can't use passkeys. */
   fallback?: ReactNode;

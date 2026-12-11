@@ -1,6 +1,5 @@
 import type { ReactNode } from 'react';
 
-/** Everything `<OrganizationProfileDangerSection />` takes. */
 export interface OrganizationProfileDangerSectionProps {
   /**
    * Full URL or path to navigate to after the user leaves or deletes the organization. Falls back to

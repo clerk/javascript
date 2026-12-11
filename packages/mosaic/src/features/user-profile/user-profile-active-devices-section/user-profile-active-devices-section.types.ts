@@ -21,7 +21,6 @@ export interface UserProfileDevice {
   signedInAt?: string;
 }
 
-/** Everything `<UserProfileActiveDevicesSection />` takes. */
 export interface UserProfileActiveDevicesSectionProps {
   /** Rendered while Clerk loads. Nothing renders once Clerk answers that nobody is signed in. */
   fallback?: ReactNode;

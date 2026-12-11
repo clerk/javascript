@@ -53,7 +53,6 @@ export interface UserProfileEmailLinkReturn {
   forget: () => void;
 }
 
-/** Everything `<UserProfileEmailSection />` takes. */
 export interface UserProfileEmailSectionProps {
   /** Rendered while Clerk loads. Nothing renders once Clerk answers that nobody is signed in, or that the user has no email addresses and can't add one. */
   fallback?: ReactNode;

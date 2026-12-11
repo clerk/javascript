@@ -9,7 +9,6 @@ export interface UserAvatarData extends Partial<Pick<UserResource, 'imageUrl'>> 
   initials: string;
 }
 
-/** Everything `<UserAvatar />` takes: its shape and size, and what stands in while Clerk loads. */
 export interface UserAvatarProps {
   /**
    * The outline of the avatar.
