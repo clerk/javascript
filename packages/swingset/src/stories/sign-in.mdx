@@ -2,7 +2,7 @@ import * as Stories from './sign-in.stories';
 
 # SignIn
 
-The sign-in view with an identifier and a password. In the example, Continue on the first screen opens the password screen after a short pending state, and the edit button beside the identifier goes back.
+The sign-in view with an identifier, first-factor methods, switching between methods, and help. In the example, Continue on the first screen opens the password screen after a short pending state, Use another method switches between password, email code, and SMS code, and the edit button beside the identifier goes back.
 
 ## Example
 
@@ -21,7 +21,7 @@ The sign-in view with an identifier and a password. In the example, Continue on 
 
 ## Usage
 
-The view renders its own `Card.Root` and mounts one screen at a time inside it. `screen` is the route, `start` or `factorOne`, and `start` and `factorOne` are slots for the screen views. The `factorOne` slot holds the password view or the code view, for the method the sign-in starts on. Each screen view takes a `useForm` for its one field, `isPending` while its submit or the flow around it runs, and `globalErrorMessage` for the card's banner. A field error comes from the form. `SignInStartView` labels its field by `identifierField` and shows the sign-up link with `onSignUp` or the waitlist link with `onJoinWaitlist`; leaving both out shows no link. `SignInFactorOnePasswordView` shows the `identifier`, and `SignInFactorOneCodeView` the email address or phone number in `method`, each with an edit button that calls `onEditIdentifier`. The code view shows Resend with its countdown from `canResend` and `resendRemainingSeconds`.
+The view renders its own `Card.Root` and mounts one screen at a time inside its `Flow.Root`. `screen` selects the active slot (`start`, `factorOnePassword`, `factorOneCode`, `factorOneMethods`, `factorOneHelp`, or `factorOneNoMethods`), and `direction` controls forward or backward motion. Each form view takes a `useForm` for its field, `isPending` while its submit or the flow around it runs, and `globalErrorMessage` for the card's banner. A field error comes from the form. `SignInStartView` labels its field by `identifierField` and shows the sign-up link with `onSignUp` or the waitlist link with `onJoinWaitlist`; leaving both out shows no link. `SignInFactorOnePasswordView` shows `identifier` with `onEditIdentifier`, "Use another method" when `onUseAnotherMethod` is passed, or "Get help" when only `onShowHelp` is passed. `SignInFactorOneCodeView` shows the email address or phone number in `method`, Resend with its countdown from `canResend` and `resendRemainingSeconds`, and "Use another method" when `onUseAnotherMethod` is passed. `SignInFactorOneMethodsView`, `SignInFactorOneHelpView`, and `SignInFactorOneNoMethodsView` wrap the shared verification picker and help blocks.
 
 ```tsx
 import { SignInFactorOnePasswordView, SignInStartView, SignInView } from '@clerk/mosaic/features/sign-in';
@@ -37,12 +37,14 @@ import { SignInFactorOnePasswordView, SignInStartView, SignInView } from '@clerk
       onSignUp={onSignUp}
     />
   }
-  factorOne={
+  factorOnePassword={
     <SignInFactorOnePasswordView
       identifier='ada@acme.com'
       form={passwordForm}
       isPending={false}
       onEditIdentifier={onEditIdentifier}
+      onUseAnotherMethod={onUseAnotherMethod}
+      onShowHelp={onShowHelp}
     />
   }
   renderBranding
@@ -119,6 +121,13 @@ Factor one opens on the method the sign-in starts on: a password, or a code sent
   storyModule={Stories}
 />
 
+#### Password only
+
+<Story
+  name='FactorOnePasswordOnly'
+  storyModule={Stories}
+/>
+
 #### Wrong password
 
 <Story
@@ -181,5 +190,30 @@ Factor one opens on the method the sign-in starts on: a password, or a code sent
 
 <Story
   name='FactorOneCodePending'
+  storyModule={Stories}
+/>
+
+`SignInFactorOneMethodsView` lists the other first-factor methods the user can switch to, with Back and Get help.
+
+#### Use another method
+
+<Story
+  name='FactorOneAlternativeMethods'
+  storyModule={Stories}
+/>
+
+`SignInFactorOneHelpView` and `SignInFactorOneNoMethodsView` link to support email with a Back button.
+
+#### Get help
+
+<Story
+  name='FactorOneHelp'
+  storyModule={Stories}
+/>
+
+#### No available methods
+
+<Story
+  name='FactorOneNoMethods'
   storyModule={Stories}
 />
