@@ -1,5 +1,30 @@
 # @clerk/swingset
 
+## 0.0.93
+
+### Patch Changes
+
+- Updated dependencies [[`77146ac`](https://github.com/clerk/javascript/commit/77146acc37229d022fe09d80bbee408f8f069501), [`4f21a36`](https://github.com/clerk/javascript/commit/4f21a36f27853d45e6abbd6e81637acc5dfedb56), [`1794b42`](https://github.com/clerk/javascript/commit/1794b42026418c61ed299da2466386cbebf22894), [`be61625`](https://github.com/clerk/javascript/commit/be6162563e0199e4ee91b439cbb210b4ae52bf4c), [`bb6ec49`](https://github.com/clerk/javascript/commit/bb6ec494e509c86f8048722adc976d9262f35953), [`bb6ec49`](https://github.com/clerk/javascript/commit/bb6ec494e509c86f8048722adc976d9262f35953), [`ce0d44e`](https://github.com/clerk/javascript/commit/ce0d44e826c53fba00622f198f46c34fc8483e9e), [`b99ec9f`](https://github.com/clerk/javascript/commit/b99ec9f73292493dc6027cbc493414ea5acf158e), [`3935108`](https://github.com/clerk/javascript/commit/39351085a70e7fc03b7ff8e4e513fb43b655fced), [`9695f7e`](https://github.com/clerk/javascript/commit/9695f7e059afa41645f86c025e3cb2c6074d36d3), [`61ff6a6`](https://github.com/clerk/javascript/commit/61ff6a6ffbd2156516f07c69b98f201132fcf20c), [`a9a0b8b`](https://github.com/clerk/javascript/commit/a9a0b8b9fd55b3d2f4ba7fdc31f2f8aae672afee), [`195fe9d`](https://github.com/clerk/javascript/commit/195fe9db2a532fa73ee89d8f6d66211a65e15be4), [`d0a80b8`](https://github.com/clerk/javascript/commit/d0a80b88e5f92dc70e9c89e3d263245f9c692293), [`465d43d`](https://github.com/clerk/javascript/commit/465d43de7dc3d98032cda427304be5b9f02468c4), [`749d32c`](https://github.com/clerk/javascript/commit/749d32cefb46a1b79542926e60ee1ef5d7865493), [`978be08`](https://github.com/clerk/javascript/commit/978be0873f7093db75fdd30a401f742ca40eef3a)]:
+  - @clerk/mosaic@0.19.0
+  - @clerk/nextjs@7.13.0
+  - @clerk/shared@4.53.1
+
+## 0.0.92
+
+### Patch Changes
+
+- Updated dependencies [[`1686864`](https://github.com/clerk/javascript/commit/1686864ce5af8f0416835ffb1e4ecbaeaa6fb27c), [`ea80e9a`](https://github.com/clerk/javascript/commit/ea80e9ac7d5fbcf5bd09cfd945f0b8d0e0587181), [`ea80e9a`](https://github.com/clerk/javascript/commit/ea80e9ac7d5fbcf5bd09cfd945f0b8d0e0587181), [`1139350`](https://github.com/clerk/javascript/commit/11393507bd3b1d2d8024b46aa26e0c52f4b9e53d), [`e32a798`](https://github.com/clerk/javascript/commit/e32a7983970a964bb5be932f3e36725035336990), [`942b431`](https://github.com/clerk/javascript/commit/942b43187ba7d7a259a2bf3dd2d637c1707ea4a1), [`975869e`](https://github.com/clerk/javascript/commit/975869e38c5a01a1bd3461ff67c15f11f4ec4c3c)]:
+  - @clerk/mosaic@0.18.0
+  - @clerk/nextjs@7.12.4
+
+## 0.0.91
+
+### Patch Changes
+
+- Updated dependencies [[`e069374`](https://github.com/clerk/javascript/commit/e0693740f2df78a75800d56de47e844570fec003), [`a6a6da4`](https://github.com/clerk/javascript/commit/a6a6da41646807814b19582645ec6b038cf14af4), [`2b11cff`](https://github.com/clerk/javascript/commit/2b11cff5cd8706aad173141d0b36b9d0856969d6), [`95415cd`](https://github.com/clerk/javascript/commit/95415cd11cd2cbd04d68c2380206740de394e81e), [`09d748e`](https://github.com/clerk/javascript/commit/09d748e10bb966a0e26179a862ecb08300575513), [`3cd0050`](https://github.com/clerk/javascript/commit/3cd005026513f1c81e19b29e5d852d35310a393a)]:
+  - @clerk/mosaic@0.17.0
+  - @clerk/nextjs@7.12.3
+
 ## 0.0.90
 
 ### Patch Changes

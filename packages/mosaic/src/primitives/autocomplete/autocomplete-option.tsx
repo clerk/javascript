@@ -40,7 +40,8 @@ interface AutocompleteOptionBodyProps extends AutocompleteOptionProps {
 const AutocompleteOptionBody = React.memo(function AutocompleteOptionBody(bodyProps: AutocompleteOptionBodyProps) {
   const { forwardedRef: ref, listItemRef: itemRef, index, isActive, isSelected, ...props } = bodyProps;
   const { render, value, label, disabled, ...otherProps } = props;
-  const { getItemProps, handleSelect, valuesByIndexRef, registerSelectedIndex, refs } = useAutocompleteOptionsContext();
+  const { getItemProps, handleSelect, valuesByIndexRef, registerSelectedIndex, registerItem, refs } =
+    useAutocompleteOptionsContext();
 
   const id = useId();
   const displayLabel = label ?? value;
@@ -51,10 +52,11 @@ const AutocompleteOptionBody = React.memo(function AutocompleteOptionBody(bodyPr
       map.set(index, value);
     }
     registerSelectedIndex(index, isSelected);
+    registerItem(index);
     return () => {
       map.delete(index);
     };
-  }, [index, value, disabled, isSelected, valuesByIndexRef, registerSelectedIndex]);
+  }, [index, value, disabled, isSelected, valuesByIndexRef, registerSelectedIndex, registerItem]);
 
   const state = {
     selected: isSelected,

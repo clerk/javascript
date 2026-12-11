@@ -63,6 +63,7 @@ export interface AutocompleteOptionsContextValue {
   refs: ExtendedRefs<ReferenceType>;
   valuesByIndexRef: React.MutableRefObject<Map<number, string>>;
   registerSelectedIndex: (index: number, selected: boolean) => void;
+  registerItem: (index: number) => void;
 }
 
 export const AutocompleteOptionsContext = createContext<AutocompleteOptionsContextValue | null>(null);

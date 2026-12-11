@@ -1,5 +1,12 @@
 # @clerk/vue
 
+## 2.5.33
+
+### Patch Changes
+
+- Updated dependencies [[`3935108`](https://github.com/clerk/javascript/commit/39351085a70e7fc03b7ff8e4e513fb43b655fced), [`9695f7e`](https://github.com/clerk/javascript/commit/9695f7e059afa41645f86c025e3cb2c6074d36d3)]:
+  - @clerk/shared@4.53.1
+
 ## 2.5.32
 
 ### Patch Changes

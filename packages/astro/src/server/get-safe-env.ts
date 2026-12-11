@@ -52,8 +52,9 @@ function getContextEnvVar(envVarName: keyof InternalEnv, contextOrLocals: Contex
 
   // Astro v4/v5 Cloudflare adapter: env is on locals.runtime.env
   try {
-    if (locals?.runtime?.env) {
-      return locals.runtime.env[envVarName];
+    const value = locals?.runtime?.env?.[envVarName];
+    if (value !== undefined) {
+      return value;
     }
   } catch {
     // Astro v6 Cloudflare adapter throws when accessing locals.runtime.env
@@ -75,28 +76,82 @@ function getContextEnvVar(envVarName: keyof InternalEnv, contextOrLocals: Contex
 function getSafeEnv(context: ContextOrLocals) {
   const locals = 'locals' in context ? context.locals : context;
 
+  let env = safeEnvByLocals.get(locals);
+  if (!env) {
+    env = createSafeEnv(locals);
+    safeEnvByLocals.set(locals, env);
+  }
+  return env;
+}
+
+const safeEnvByLocals = new WeakMap<APIContext['locals'], ReturnType<typeof createSafeEnv>>();
+
+function createSafeEnv(locals: APIContext['locals']) {
+  const read = (name: keyof InternalEnv) => getContextEnvVar(name, locals);
+
   return {
-    domain: getContextEnvVar('PUBLIC_CLERK_DOMAIN', context),
-    isSatellite: getContextEnvVar('PUBLIC_CLERK_IS_SATELLITE', context) === 'true',
-    proxyUrl: getContextEnvVar('PUBLIC_CLERK_PROXY_URL', context),
+    get domain() {
+      return read('PUBLIC_CLERK_DOMAIN');
+    },
+    get isSatellite() {
+      return read('PUBLIC_CLERK_IS_SATELLITE') === 'true';
+    },
+    get proxyUrl() {
+      return read('PUBLIC_CLERK_PROXY_URL');
+    },
     // Use keyless publishable key if available, otherwise read from env
-    pk: locals.keylessPublishableKey || getContextEnvVar('PUBLIC_CLERK_PUBLISHABLE_KEY', context),
-    sk: getContextEnvVar('CLERK_SECRET_KEY', context),
-    machineSecretKey: getContextEnvVar('CLERK_MACHINE_SECRET_KEY', context),
-    signInUrl: getContextEnvVar('PUBLIC_CLERK_SIGN_IN_URL', context),
-    signUpUrl: getContextEnvVar('PUBLIC_CLERK_SIGN_UP_URL', context),
-    clerkJsUrl: getContextEnvVar('PUBLIC_CLERK_JS_URL', context),
-    clerkJsVersion: getContextEnvVar('PUBLIC_CLERK_JS_VERSION', context),
-    clerkUIUrl: getContextEnvVar('PUBLIC_CLERK_UI_URL', context),
-    clerkUIVersion: getContextEnvVar('PUBLIC_CLERK_UI_VERSION', context),
-    prefetchUI: getContextEnvVar('PUBLIC_CLERK_PREFETCH_UI', context) === 'false' ? false : undefined,
-    apiVersion: getContextEnvVar('CLERK_API_VERSION', context),
-    apiUrl: getContextEnvVar('CLERK_API_URL', context),
-    telemetryDisabled: isTruthy(getContextEnvVar('PUBLIC_CLERK_TELEMETRY_DISABLED', context)),
-    telemetryDebug: isTruthy(getContextEnvVar('PUBLIC_CLERK_TELEMETRY_DEBUG', context)),
+    get pk() {
+      return locals.keylessPublishableKey || read('PUBLIC_CLERK_PUBLISHABLE_KEY');
+    },
+    get sk() {
+      return read('CLERK_SECRET_KEY');
+    },
+    get machineSecretKey() {
+      return read('CLERK_MACHINE_SECRET_KEY');
+    },
+    get jwtKey() {
+      return read('CLERK_JWT_KEY');
+    },
+    get signInUrl() {
+      return read('PUBLIC_CLERK_SIGN_IN_URL');
+    },
+    get signUpUrl() {
+      return read('PUBLIC_CLERK_SIGN_UP_URL');
+    },
+    get clerkJsUrl() {
+      return read('PUBLIC_CLERK_JS_URL');
+    },
+    get clerkJsVersion() {
+      return read('PUBLIC_CLERK_JS_VERSION');
+    },
+    get clerkUIUrl() {
+      return read('PUBLIC_CLERK_UI_URL');
+    },
+    get clerkUIVersion() {
+      return read('PUBLIC_CLERK_UI_VERSION');
+    },
+    get prefetchUI() {
+      return read('PUBLIC_CLERK_PREFETCH_UI') === 'false' ? false : undefined;
+    },
+    get apiVersion() {
+      return read('CLERK_API_VERSION');
+    },
+    get apiUrl() {
+      return read('CLERK_API_URL');
+    },
+    get telemetryDisabled() {
+      return isTruthy(read('PUBLIC_CLERK_TELEMETRY_DISABLED'));
+    },
+    get telemetryDebug() {
+      return isTruthy(read('PUBLIC_CLERK_TELEMETRY_DEBUG'));
+    },
     // Read from locals (set by middleware) instead of env vars
-    keylessClaimUrl: locals.keylessClaimUrl,
-    keylessApiKeysUrl: locals.keylessApiKeysUrl,
+    get keylessClaimUrl() {
+      return locals.keylessClaimUrl;
+    },
+    get keylessApiKeysUrl() {
+      return locals.keylessApiKeysUrl;
+    },
   };
 }
 

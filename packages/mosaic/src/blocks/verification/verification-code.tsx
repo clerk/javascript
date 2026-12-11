@@ -126,7 +126,7 @@ export function VerificationCode({
             <Otp
               ref={useMergeRefs<HTMLElement>([focusRef, useFlowAutoFocus<HTMLInputElement>()])}
               name='code'
-              length={length}
+              maxLength={length}
               value={value}
               onValueChange={onValueChange}
               onComplete={code => {

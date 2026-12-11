@@ -2111,6 +2111,7 @@ export const viVN: LocalizationResource = {
           'Thiết lập một phương thức đăng nhập mới trong ứng dụng xác thực của bạn và nhập Khóa được cung cấp bên dưới.',
         inputLabel__unableToScan1:
           'Đảm bảo rằng Mã dựa trên thời gian hoặc Mã một lần đã được bật, sau đó hoàn tất việc liên kết tài khoản của bạn.',
+        qrCodeLabel: undefined,
       },
       success: {
         finishButton: 'Tiếp tục',
@@ -2471,6 +2472,7 @@ export const viVN: LocalizationResource = {
           'Đảm bảo mã thời gian hoặc mã một lần đã được bật, sau đó hoàn thành việc kết nối tài khoản của bạn.',
         inputLabel__unableToScan2:
           'Ngoài ra, nếu ứng dụng xác thực của bạn hỗ trợ TOTP URIs, bạn cũng có thể sao chép URI đầy đủ.',
+        qrCodeLabel: undefined,
       },
       removeResource: {
         messageLine1: 'Mã xác thực từ ứng dụng xác thực này sẽ không còn được yêu cầu khi đăng nhập.',
