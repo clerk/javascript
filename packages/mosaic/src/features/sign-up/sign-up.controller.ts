@@ -15,6 +15,7 @@ import { toLocalizableError } from '../../utils/errors';
 import { REDIRECT_HOLD_MS } from '../../utils/redirect';
 import type { AuthFinalizeStatus } from '../auth-flow/auth-flow.types';
 import { sessionOverride } from '../auth-flow/auth-flow.utils';
+import { useRouteMove } from '../auth-flow/use-route-move';
 import type { SignUpArrival } from './sign-up.arrival';
 import { redeemsTicket, signUpArrival } from './sign-up.arrival';
 import type { SignUpCreateResult, SignUpReadyModel } from './sign-up.model';
@@ -442,23 +443,6 @@ type SignUpControllerResult =
       verifyPhone: SignUpVerifyScreen;
       protectCheck: SignUpProtectScreen;
     });
-
-function useRouteMove(route: SignUpRoute | undefined, go: RouterScope<typeof signUpRoutes>['go']) {
-  const [departure, setDeparture] = useState<{ from: SignUpRoute | undefined; origin: 'provider' | undefined }>();
-  if (departure && departure.from !== route) {
-    setDeparture(undefined);
-  }
-  const current = departure?.from === route ? departure : undefined;
-
-  const moveTo = (target: SignUpRoute, origin: 'provider' | undefined, options?: { replace: boolean }) => {
-    if (route !== target) {
-      setDeparture({ from: route, origin });
-      go(target, undefined, options);
-    }
-  };
-
-  return { moveTo, isMoving: current !== undefined, isMovingByProvider: current?.origin === 'provider' };
-}
 
 export function useSignUpController(
   liveModel: SignUpReadyModel,

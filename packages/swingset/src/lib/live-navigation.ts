@@ -55,6 +55,7 @@ const livePages = new Set([
   '/misc/google-one-tap',
   '/misc/o-auth-device-verification',
   '/switcher/switcher',
+  '/authentication/sign-in',
   '/authentication/sign-up',
 ]);
 

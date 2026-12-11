@@ -1,6 +1,7 @@
 import { SIGN_IN_INITIAL_VALUE_KEYS, SIGN_UP_MODES } from '@clerk/shared/internal/clerk-js/constants';
 import { RedirectUrls } from '@clerk/shared/internal/clerk-js/redirectUrls';
 import { getTaskEndpoint } from '@clerk/shared/internal/clerk-js/sessionTasks';
+import { buildSignInUrls } from '@clerk/shared/internal/clerk-js/signInUrls';
 import { buildURL } from '@clerk/shared/internal/clerk-js/url';
 import { useClerk } from '@clerk/shared/react';
 import type { DecorateUrl, SessionResource } from '@clerk/shared/types';
@@ -89,18 +90,11 @@ export const useSignInContext = (): SignInContextType => {
   const navigateAfterSignIn = () => navigate(afterSignInUrl);
 
   // The `ctx` object here refers to the SignIn component's props.
-  // SignIn's own options won't have a `signInUrl` property, so we have to get the value
-  // from the `path` prop instead, when the routing is set to 'path'.
-  let signInUrl = (ctx.routing === 'path' && ctx.path) || options.signInUrl || displayConfig.signInUrl;
-  let signUpUrl = isCombinedFlow
-    ? (ctx.routing === 'path' && ctx.path) || options.signUpUrl || displayConfig.signUpUrl
-    : ctx.signUpUrl || options.signUpUrl || displayConfig.signUpUrl;
-  let waitlistUrl = ctx.waitlistUrl || options.waitlistUrl || displayConfig.waitlistUrl;
-
-  const preservedParams = redirectUrls.getPreservedSearchParams();
-  signInUrl = buildURL({ base: signInUrl, hashSearchParams: [queryParams, preservedParams] }, { stringify: true });
-  signUpUrl = buildURL({ base: signUpUrl, hashSearchParams: [queryParams, preservedParams] }, { stringify: true });
-  waitlistUrl = buildURL({ base: waitlistUrl, hashSearchParams: [queryParams, preservedParams] }, { stringify: true });
+  const {
+    signInUrl,
+    signUpUrl: separateSignUpUrl,
+    waitlistUrl,
+  } = buildSignInUrls({ props: ctx, options, displayConfig, queryParams, redirectUrls });
 
   const authQueryString = redirectUrls.toSearchParams().toString();
 
@@ -124,12 +118,16 @@ export const useSignInContext = (): SignInContextType => {
       isCombinedFlow && ctx.routing !== 'virtual' ? '/create' + SSO_CALLBACK_PATH_ROUTE : SSO_CALLBACK_PATH_ROUTE,
   });
 
-  if (isCombinedFlow) {
-    signUpUrl = buildURL(
-      { base: signInUrl, hashPath: '/create', hashSearchParams: [queryParams, preservedParams] },
-      { stringify: true },
-    );
-  }
+  const signUpUrl = isCombinedFlow
+    ? buildURL(
+        {
+          base: signInUrl,
+          hashPath: '/create',
+          hashSearchParams: [queryParams, redirectUrls.getPreservedSearchParams()],
+        },
+        { stringify: true },
+      )
+    : separateSignUpUrl;
 
   // Static preconditions of the sign-up-if-missing flow, shared by SignInStart (which requests
   // `signUpIfMissing` on sign-in create) and the factor-one cards (which handle the resulting

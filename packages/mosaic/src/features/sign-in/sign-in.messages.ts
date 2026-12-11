@@ -281,7 +281,7 @@ export const signInMessages = {
     resend: 'Resend',
     resendCountdown: 'Resend ({seconds})',
   },
-  editIdentifier: 'Edit email address',
+  editIdentifier: 'Edit identifier',
   editPhoneNumber: 'Edit phone number',
   continue: 'Continue',
   verifying: 'Verifying',
