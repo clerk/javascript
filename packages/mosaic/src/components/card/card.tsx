@@ -15,7 +15,7 @@ import { hasMessage, useHeldMessage } from '../../utils/feedback';
 import type { BannerRootProps } from '../banner';
 import { Banner } from '../banner';
 import { Branding } from '../branding';
-import { ButtonContext } from '../button/button.context';
+import { ButtonContext, InternalButtonContext } from '../button/button.context';
 import { Dialog } from '../dialog';
 import { DialogContext, isInDialog } from '../dialog/dialog';
 import { InputContext } from '../input';
@@ -135,6 +135,7 @@ const Root = React.forwardRef<HTMLDivElement, CardProps>(function CardRoot(rawPr
         [CardContext, null],
         [InputContext, controlDefaults],
         [ButtonContext, controlDefaults],
+        [InternalButtonContext, null],
         [ProviderButtonGroupContext, controlDefaults],
       ]}
     >
@@ -336,7 +337,16 @@ const Actions = React.forwardRef<HTMLDivElement, CardActionsProps>(function Card
     },
   });
 
-  return <ButtonContext.Provider value={buttonDefaults}>{element}</ButtonContext.Provider>;
+  return (
+    <Provider
+      values={[
+        [ButtonContext, buttonDefaults],
+        [InternalButtonContext, null],
+      ]}
+    >
+      {element}
+    </Provider>
+  );
 });
 
 const Footer = React.forwardRef<HTMLDivElement, MosaicComponentProps<'div'>>(function CardFooter(
@@ -361,9 +371,15 @@ const Footer = React.forwardRef<HTMLDivElement, MosaicComponentProps<'div'>>(fun
   });
 
   return (
-    <ButtonContext.Provider value={buttonDefaults}>
-      <TextContext.Provider value={FOOTER_TEXT_DEFAULTS}>{element}</TextContext.Provider>
-    </ButtonContext.Provider>
+    <Provider
+      values={[
+        [ButtonContext, buttonDefaults],
+        [InternalButtonContext, null],
+        [TextContext, FOOTER_TEXT_DEFAULTS],
+      ]}
+    >
+      {element}
+    </Provider>
   );
 });
 
