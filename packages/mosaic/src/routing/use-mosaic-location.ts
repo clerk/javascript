@@ -38,13 +38,6 @@ export function useAdapterRead(useRead: AdapterRead, leading: string): string | 
   return text?.startsWith(leading) ? text.slice(leading.length) : text;
 }
 
-export function useHostSearch(): string | undefined {
-  const { reads } = useRoutingConfig();
-  const fromAdapter = useAdapterRead(reads.useSearchParams, '?');
-  const fromWindow = useWindowUrl(true)?.search;
-  return fromAdapter ?? fromWindow;
-}
-
 type Via = ((url: string) => void) | undefined;
 type ReadUrl = RouterAdapter['readUrl'];
 

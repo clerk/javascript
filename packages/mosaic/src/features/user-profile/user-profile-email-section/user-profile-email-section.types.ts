@@ -47,3 +47,8 @@ export type UserProfileEmailLinkStatus = Extract<
   AuthEmailLinkStatusValue,
   'signed-in-other-tab' | 'expired' | 'failed' | 'client-mismatch'
 >;
+
+export interface UserProfileEmailLinkReturn {
+  status: UserProfileEmailLinkStatus | undefined;
+  forget: () => void;
+}

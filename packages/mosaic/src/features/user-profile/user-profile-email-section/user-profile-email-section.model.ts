@@ -2,8 +2,8 @@ import type { EmailAddressResource, UserResource } from '@clerk/shared/types';
 
 import type { MosaicRouter } from '../../../hooks/use-mosaic-router';
 import { useMosaicRouter } from '../../../hooks/use-mosaic-router';
-import { useHostSearch } from '../../../routing/use-mosaic-location';
 import { useReturnUrl } from '../../../routing/use-router';
+import { readWindowUrl, useWindowUrl, writeWindowUrl } from '../../../routing/window-location';
 import { allowsIdentificationCreation } from '../../../utils/allows-identification-creation';
 import { save } from '../../../utils/errors';
 import { useReverificationFlow } from '../../reverification';
@@ -11,24 +11,55 @@ import type { UserProfileEmailVerification, UserProfileEmailVerifier } from '../
 import { byId, toContactAccess, toContacts } from '../user-profile-contact.utils';
 import { useUserProfileUserModel } from '../user-profile-user.model';
 import type { UserProfileAddEmailField } from './user-profile-add-email.controller';
-import type { UserProfileEmailLinkStatus, UserProfileEmailSectionModel } from './user-profile-email-section.types';
+import type {
+  UserProfileEmailLinkReturn,
+  UserProfileEmailLinkStatus,
+  UserProfileEmailSectionModel,
+} from './user-profile-email-section.types';
 
 const ADD_EMAIL_FIELDS: readonly UserProfileAddEmailField[] = ['emailAddress', 'code'];
 
 const LINK_RETURN_PARAM = '__clerk_mosaic_user_profile';
 const LINK_RETURN = 'verify';
-const LINK_STATUSES: Partial<Record<string, UserProfileEmailLinkStatus>> = {
-  verified: 'signed-in-other-tab',
-  expired: 'expired',
-  client_mismatch: 'client-mismatch',
-};
+const LINK_STATUS_PARAM = '__clerk_status';
+const LINK_STATUSES = new Map<string, UserProfileEmailLinkStatus>([
+  ['verified', 'signed-in-other-tab'],
+  ['expired', 'expired'],
+  ['client_mismatch', 'client-mismatch'],
+]);
 
-export function useUserProfileEmailLinkStatus(): UserProfileEmailLinkStatus | undefined {
-  const query = new URLSearchParams(useHostSearch());
+export function useUserProfileEmailLinkReturn(): UserProfileEmailLinkReturn {
+  const search = useWindowUrl(true)?.search;
+  return {
+    status: search === undefined ? undefined : linkStatusOf(new URLSearchParams(search)),
+    forget: forgetLinkReturn,
+  };
+}
+
+function linkStatusOf(query: URLSearchParams): UserProfileEmailLinkStatus | undefined {
   if (query.get(LINK_RETURN_PARAM) !== LINK_RETURN) {
     return undefined;
   }
-  return LINK_STATUSES[query.get('__clerk_status') ?? ''] ?? 'failed';
+  return LINK_STATUSES.get(query.get(LINK_STATUS_PARAM) ?? '') ?? 'failed';
+}
+
+function forgetLinkReturn(): void {
+  writeWindowUrl(withoutLinkReturn, true);
+}
+
+function withoutLinkReturn(): string | undefined {
+  const page = readWindowUrl();
+  if (page === undefined) {
+    return undefined;
+  }
+  const query = new URLSearchParams(page.search);
+  if (!query.has(LINK_RETURN_PARAM)) {
+    return undefined;
+  }
+  query.delete(LINK_RETURN_PARAM);
+  query.delete(LINK_STATUS_PARAM);
+  const search = query.toString();
+  return `${page.pathname}${search ? `?${search}` : ''}${page.hash ? `#${page.hash}` : ''}`;
 }
 
 function linkReturnUrl(returnUrl: string): string {
