@@ -14,6 +14,8 @@ import {
   EMAIL_CODE_USERS,
   emailCodeHeading,
   enterCode,
+  helpHeading,
+  methodsHeading,
   PASSWORD,
   passwordField,
   passwordHeading,
@@ -26,6 +28,18 @@ import {
 } from './sign-in.fixtures';
 
 const ACTIVATION_ERROR = 'The session could not be activated.';
+
+function captureNavigations(): string[] {
+  const navigation = (window as unknown as { navigation: EventTarget }).navigation;
+  const urls: string[] = [];
+  const onNavigate = (event: Event) => {
+    urls.push((event as Event & { destination: { url: string } }).destination.url);
+    event.preventDefault();
+  };
+  navigation.addEventListener('navigate', onNavigate);
+  onTestFinished(() => navigation.removeEventListener('navigate', onNavigate));
+  return urls;
+}
 
 function signUpMode(mode: 'public' | 'restricted' | 'waitlist') {
   const environment = fapiEnvironment();
@@ -445,5 +459,202 @@ describe('arriving signed in', () => {
     await waitFor(() => expect(navigate).toHaveBeenCalledWith('/'));
     expect(activation.requests[0]?.url).toContain('/sessions/sess_ada/touch');
     expect(fapi.signIn.attempts).toEqual([]);
+  });
+});
+
+describe('switching first-factor methods', () => {
+  const ALL_METHODS = {
+    [EMAIL]: {
+      password: PASSWORD,
+      firstFactors: ['password', 'phone_code', 'email_code'] as const,
+      phoneNumber: '+15555550100',
+    },
+  };
+
+  it('switches from password to the list in legacy order, then to an email code, and signs in keeping the code card while activating', async () => {
+    const { user, navigate, fapi } = await renderSignIn({ signIn: { users: ALL_METHODS } });
+    await submitIdentifier(user);
+    await passwordHeading();
+
+    await user.click(screen.getByRole('button', { name: 'Use another method' }));
+    expect(await methodsHeading()).toBeInTheDocument();
+
+    const emailOption = screen.getByRole('button', { name: `Email code to ${EMAIL}` });
+    const phoneOption = screen.getByRole('button', { name: 'Send SMS code to +1 (555) 555-0100' });
+    expect(emailOption.compareDocumentPosition(phoneOption) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Sign in with your password' })).toBeNull();
+
+    await user.click(emailOption);
+    expect(await emailCodeHeading()).toBeInTheDocument();
+    await codeSent();
+    expect(fapi.signIn.preparations).toEqual([
+      { signInId: 'sia_identifier_1', strategy: 'email_code', identificationId: 'idn_sign_in_email' },
+    ]);
+
+    const activation = holdRequests('post', ACTIVATION);
+    await enterCode(user);
+    await waitFor(() => expect(activation.requests).toHaveLength(1));
+    expect(screen.getByRole('heading', { name: 'Check your email' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Enter your password' })).toBeNull();
+
+    activation.release();
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith('/'));
+    expect(fapi.signIn.attempts).toEqual([{ signInId: 'sia_identifier_1', strategy: 'email_code' }]);
+  });
+
+  it('switches from an email code to password and signs in', async () => {
+    const { user, navigate, fapi } = await renderSignIn({
+      environment: fapiEnvironment({ display_config: { preferred_sign_in_strategy: 'otp' } }),
+      signIn: { users: ALL_METHODS },
+    });
+    await submitIdentifier(user);
+    await emailCodeHeading();
+    await codeSent();
+
+    await user.click(screen.getByRole('button', { name: 'Use another method' }));
+    expect(await methodsHeading()).toBeInTheDocument();
+
+    const phoneOption = screen.getByRole('button', { name: 'Send SMS code to +1 (555) 555-0100' });
+    const passwordOption = screen.getByRole('button', { name: 'Sign in with your password' });
+    expect(phoneOption.compareDocumentPosition(passwordOption) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+
+    await user.click(passwordOption);
+    expect(await passwordHeading()).toBeInTheDocument();
+
+    await submitPassword(user);
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith('/'));
+    expect(fapi.signIn.attempts).toEqual([{ signInId: 'sia_identifier_1', strategy: 'password' }]);
+  });
+
+  it('goes back from the methods list without sending a second code, and clears a wrong code and its error', async () => {
+    const { user, fapi } = await renderSignIn({
+      environment: fapiEnvironment({ display_config: { preferred_sign_in_strategy: 'otp' } }),
+      signIn: { users: ALL_METHODS },
+    });
+    await submitIdentifier(user);
+    await emailCodeHeading();
+    await enterCode(user, '111111');
+    expect(await screen.findByText('Incorrect code')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Use another method' }));
+    expect(await methodsHeading()).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Back' }));
+
+    expect(await emailCodeHeading()).toBeInTheDocument();
+    expect(codeField()).toHaveValue('');
+    expect(screen.queryByText('Incorrect code')).toBeNull();
+    expect(fapi.signIn.preparations).toHaveLength(1);
+  });
+
+  it('sends a new code when switching to a second email address, and sends none when returning to the first', async () => {
+    const SECOND_EMAIL = 'ada.work@example.com';
+    const { user, fapi } = await renderSignIn({
+      environment: fapiEnvironment({ display_config: { preferred_sign_in_strategy: 'otp' } }),
+      signIn: {
+        users: {
+          [EMAIL]: {
+            password: PASSWORD,
+            firstFactors: ['password', 'email_code'],
+            emails: [EMAIL, SECOND_EMAIL],
+          },
+        },
+      },
+    });
+    await submitIdentifier(user);
+    await emailCodeHeading();
+    await codeSent();
+    expect(fapi.signIn.preparations).toEqual([
+      { signInId: 'sia_identifier_1', strategy: 'email_code', identificationId: 'idn_sign_in_email' },
+    ]);
+
+    await user.click(screen.getByRole('button', { name: 'Use another method' }));
+    await user.click(await screen.findByRole('button', { name: 'Sign in with your password' }));
+    await passwordHeading();
+    await user.click(screen.getByRole('button', { name: 'Use another method' }));
+    await user.click(await screen.findByRole('button', { name: `Email code to ${EMAIL}` }));
+    expect(await emailCodeHeading()).toBeInTheDocument();
+    expect(fapi.signIn.preparations).toHaveLength(1);
+
+    await user.click(screen.getByRole('button', { name: 'Use another method' }));
+    await user.click(await screen.findByRole('button', { name: `Email code to ${SECOND_EMAIL}` }));
+    expect(await emailCodeHeading()).toBeInTheDocument();
+    expect(screen.getByText(SECOND_EMAIL)).toBeInTheDocument();
+    await waitFor(() => expect(fapi.signIn.preparations).toHaveLength(2));
+    expect(fapi.signIn.preparations[1]).toEqual({
+      signInId: 'sia_identifier_1',
+      strategy: 'email_code',
+      identificationId: 'idn_sign_in_email_2',
+    });
+  });
+
+  it('opens Get help from the methods list, emails support, and goes back to the list', async () => {
+    const navigations = captureNavigations();
+    const { user } = await renderSignIn({
+      environment: fapiEnvironment({ display_config: { support_email: 'help@acme.test' } }),
+      signIn: { users: ALL_METHODS },
+    });
+    await submitIdentifier(user);
+    await passwordHeading();
+
+    await user.click(screen.getByRole('button', { name: 'Use another method' }));
+    await methodsHeading();
+    await user.click(screen.getByRole('button', { name: 'Get help' }));
+
+    expect(await helpHeading()).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Email support' }));
+    await waitFor(() => expect(navigations).toEqual(['mailto:help@acme.test']));
+
+    await user.click(screen.getByRole('button', { name: 'Back' }));
+    expect(await methodsHeading()).toBeInTheDocument();
+  });
+
+  it('shows Get help in place of Use another method for a password-only user, and goes back to the password card', async () => {
+    const { user } = await renderSignIn();
+    await submitIdentifier(user);
+    await passwordHeading();
+
+    expect(screen.queryByRole('button', { name: 'Use another method' })).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Get help' }));
+    expect(await helpHeading()).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Back' }));
+    expect(await passwordHeading()).toBeInTheDocument();
+  });
+
+  it('shows Get help instead of an empty list when the only other factor is not built yet', async () => {
+    const { user } = await renderSignIn({
+      signIn: { users: { [EMAIL]: { password: PASSWORD, firstFactors: ['password', 'email_link'] } } },
+    });
+    await submitIdentifier(user);
+    await passwordHeading();
+
+    expect(screen.queryByRole('button', { name: 'Use another method' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Get help' })).toBeInTheDocument();
+  });
+
+  it('hides the secondary action on a code card with no other method', async () => {
+    const { user } = await renderSignIn({ signIn: { users: EMAIL_CODE_USERS } });
+    await submitIdentifier(user);
+    await emailCodeHeading();
+    await codeSent();
+
+    expect(screen.queryByRole('button', { name: 'Use another method' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Get help' })).toBeNull();
+  });
+
+  it('shows the no-methods card when the sign-in has no first factors, with Email support and Back to start', async () => {
+    const navigations = captureNavigations();
+    const { user } = await renderSignIn({
+      environment: fapiEnvironment({ display_config: { support_email: 'help@acme.test' } }),
+      signIn: { users: { [EMAIL]: { firstFactors: [] } } },
+    });
+    await submitIdentifier(user);
+
+    expect(await screen.findByRole('heading', { name: 'Cannot sign in' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Email support' }));
+    await waitFor(() => expect(navigations).toEqual(['mailto:help@acme.test']));
+
+    await user.click(screen.getByRole('button', { name: 'Back' }));
+    expect(await startHeading()).toBeInTheDocument();
   });
 });

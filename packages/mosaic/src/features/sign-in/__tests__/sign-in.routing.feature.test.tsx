@@ -11,6 +11,9 @@ import {
   EMAIL,
   EMAIL_CODE_USERS,
   emailCodeHeading,
+  helpHeading,
+  methodsHeading,
+  PASSWORD,
   passwordHeading,
   renderSignIn,
   startHeading,
@@ -148,5 +151,56 @@ describe('going back from the code screen', () => {
     expect(await emailCodeHeading()).toBeInTheDocument();
     await codeSent();
     expect(fapi.signIn.preparations.map(({ signInId }) => signInId)).toEqual(['sia_identifier_1', 'sia_identifier_2']);
+  });
+});
+
+describe('switching methods in path routing', () => {
+  const MULTI_METHOD_USERS = {
+    [EMAIL]: { password: PASSWORD, firstFactors: ['password', 'email_code'] as const },
+  };
+
+  it('keeps /sign-in/factor-one through the list, a switched method and help, and a reload returns to the starting method', async () => {
+    visit('/sign-in');
+    const { user, unmount } = await renderSignIn({ signIn: { users: MULTI_METHOD_USERS } }, PATH_ROUTING);
+    await submitIdentifier(user);
+    await passwordHeading();
+    expect(window.location.pathname).toBe('/sign-in/factor-one');
+
+    await user.click(screen.getByRole('button', { name: 'Use another method' }));
+    expect(await methodsHeading()).toBeInTheDocument();
+    expect(window.location.pathname).toBe('/sign-in/factor-one');
+
+    await user.click(screen.getByRole('button', { name: 'Get help' }));
+    expect(await helpHeading()).toBeInTheDocument();
+    expect(window.location.pathname).toBe('/sign-in/factor-one');
+
+    await user.click(screen.getByRole('button', { name: 'Back' }));
+    await methodsHeading();
+    await user.click(screen.getByRole('button', { name: `Email code to ${EMAIL}` }));
+    expect(await emailCodeHeading()).toBeInTheDocument();
+    await codeSent();
+    expect(window.location.pathname).toBe('/sign-in/factor-one');
+
+    unmount();
+    resetAuthSignals();
+    await renderWithClerk(<SignIn {...PATH_ROUTING} />);
+
+    expect(await passwordHeading()).toBeInTheDocument();
+    expect(window.location.pathname).toBe('/sign-in/factor-one');
+  });
+
+  it('leaves factor-one on browser Back from the methods list', async () => {
+    visit('/sign-in');
+    const { user } = await renderSignIn({ signIn: { users: MULTI_METHOD_USERS } }, PATH_ROUTING);
+    await submitIdentifier(user);
+    await passwordHeading();
+
+    await user.click(screen.getByRole('button', { name: 'Use another method' }));
+    expect(await methodsHeading()).toBeInTheDocument();
+
+    act(() => window.history.back());
+
+    expect(await startHeading()).toBeInTheDocument();
+    await waitFor(() => expect(window.location.pathname).toBe('/sign-in'));
   });
 });

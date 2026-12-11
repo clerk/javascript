@@ -60,6 +60,8 @@ export async function submitPassword(user: ReturnType<typeof userEvent.setup>, p
 }
 
 export const emailCodeHeading = () => screen.findByRole('heading', { name: 'Check your email' });
+export const methodsHeading = () => screen.findByRole('heading', { name: 'Use another method' });
+export const helpHeading = () => screen.findByRole('heading', { name: 'Get help' });
 export const codeField = () => screen.getByRole('textbox', { name: 'Verification code' });
 /** Resolves once the code is out, when Resend shows its countdown. */
 export const codeSent = () => screen.findByRole('button', { name: /^Resend \(\d+\)$/ });
