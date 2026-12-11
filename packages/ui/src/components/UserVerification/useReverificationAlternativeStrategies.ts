@@ -1,8 +1,7 @@
+import { allStrategiesButtonsComparator } from '@clerk/shared/internal/clerk-js/factorSorting';
 import type { SignInFactor, SignInFirstFactor, SignInSecondFactor } from '@clerk/shared/types';
 import { isWebAuthnSupported } from '@clerk/shared/webauthn';
 import { useMemo } from 'react';
-
-import { allStrategiesButtonsComparator } from '@clerk/shared/internal/clerk-js/factorSorting';
 
 import { factorHasLocalStrategy } from '../SignIn/utils';
 
