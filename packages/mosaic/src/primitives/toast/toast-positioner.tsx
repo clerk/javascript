@@ -1,8 +1,9 @@
 'use client';
 
 import { arrow, autoUpdate, flip, hide, offset, type Placement, shift, useFloating } from '@floating-ui/react';
-import React, { useMemo, useRef } from 'react';
+import React, { useContext, useMemo, useRef } from 'react';
 
+import { PortalContext } from '../portal/portal';
 import { type ComponentProps, type DefaultProps, mergeProps, useRender } from '../utils';
 import { cssVars } from '../utils/css-vars';
 import { parsePlacement } from '../utils/side-offset';
@@ -39,6 +40,7 @@ export const ToastPositioner = React.forwardRef<HTMLDivElement, ToastPositionerP
       middlewareData,
     } = useFloating({
       open: true,
+      strategy: useContext(PortalContext).strategy,
       placement: toPlacement(side, align),
       elements: { reference: anchor },
       middleware: [

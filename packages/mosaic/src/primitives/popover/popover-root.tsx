@@ -17,11 +17,12 @@ import {
   useInteractions,
   useRole,
 } from '@floating-ui/react';
-import { type ReactNode, useCallback, useId, useMemo, useRef, useState } from 'react';
+import { type ReactNode, useCallback, useContext, useId, useMemo, useRef, useState } from 'react';
 
 import { useControllableState } from '../hooks/use-controllable-state';
 import { useReturnFocus } from '../hooks/use-return-focus';
 import { useTransition } from '../hooks/use-transition';
+import { PortalContext } from '../portal/portal';
 import { cssVars } from '../utils/css-vars';
 import { PopoverContext, type PopoverContextValue } from './popover-context';
 
@@ -75,6 +76,7 @@ function PopoverInner(props: PopoverProps) {
     placement,
   } = useFloating({
     nodeId,
+    strategy: useContext(PortalContext).strategy,
     open,
     onOpenChange: setOpen,
     placement: placementProp,
