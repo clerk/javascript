@@ -22,6 +22,7 @@ import { mergeStyleProps, themeProps } from '../../props';
 import { reset } from '../../styles/reset.styles';
 import { Button } from '../button';
 import { ButtonContext, InternalButtonContext } from '../button/button.context';
+import { CardContext } from '../card/card.context';
 import { Icon } from '../icon';
 import { InputContext } from '../input';
 import { ToastProvider } from '../toast/toast';
@@ -494,6 +495,7 @@ const Popup = React.forwardRef<HTMLDivElement, DialogPopupProps>(function Dialog
         values={[
           [InputContext, null],
           [ButtonContext, null],
+          [CardContext, null],
           [InternalButtonContext, null],
         ]}
       >

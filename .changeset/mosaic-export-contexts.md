@@ -16,3 +16,5 @@ Find usages with `git grep -nE "useHeadingLevel|useDirection|useFlowStepActive|u
 A part rendered outside its root now throws `Must be rendered inside <Root>.`, naming the root, such as `Must be rendered inside <Select.Root>.`
 
 Export the default-props context of `Button`, `Checkbox`, `Badge`, `ProviderButtonGroup`, `Avatar` and `Radio.Item`: `ButtonContext`, `CheckboxContext`, `BadgeContext`, `ProviderButtonGroupContext`, `AvatarContext` and `RadioContext`. Provide a partial set of the component's props to set defaults for every instance inside it. A prop set on the component wins.
+
+Export `CardContext` from `@clerk/mosaic/components/card`. It sets default props for every `Card.Root` inside it. A card nested in a card, or opened in a `Dialog` or `Popover`, does not inherit them.

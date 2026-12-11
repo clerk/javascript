@@ -10,8 +10,8 @@ Worked examples: `Select.Root` in `src/primitives/select/select-root.tsx`, which
 
 Mosaic follows React Aria Components: a context is one of two kinds, and each kind has one name and one export rule.
 
-- **Defaults context: `<Component>Context`, public.** Its value is `Partial<<Component>Props> | null`, the component reads it with `useContextProps`, and the component's `index.ts` exports it (`ButtonContext`, `CheckboxContext`, `InputContext`).
-- **Root-to-parts context: private.** No `index.ts` exports it. When the component also has a defaults context, name it `Internal<Component>Context` (`InternalAvatarContext`). Otherwise keep `<Component>Context` (`SelectContext`). A private value that a container passes to a component's styles is also `Internal*` (`InternalButtonContext`, `InternalAvatarStylesContext`).
+- **Defaults context: `<Component>Context`, public.** Its value is `Partial<<Component>Props> | null`, the component reads it with `useContextProps`, and the component's `index.ts` exports it (`ButtonContext`, `CheckboxContext`, `CardContext`, `InputContext`).
+- **Root-to-parts context: private.** No `index.ts` exports it. When the component also has a defaults context, name it `Internal<Component>Context` (`InternalAvatarContext`, `InternalCardContext`). Otherwise keep `<Component>Context` (`SelectContext`). A private value that a container passes to a component's styles is also `Internal*` (`InternalButtonContext`, `InternalAvatarStylesContext`).
 - **A state context is public only when its value type is a documented contract that callers build on.** The public state contexts are `PanelContext`, `FlowStepContext`, `HeadingLevelContext` and `DirectionContext`.
 - **Export the context, never a `<X>Provider` alias or a read hook.** Callers write `<XContext.Provider>` or `<Provider values>`. Lint enforces both halves: `mosaic/no-provider-alias` and `mosaic/context-exports`.
 
