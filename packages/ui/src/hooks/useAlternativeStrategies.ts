@@ -1,8 +1,8 @@
+import { allStrategiesButtonsComparator } from '@clerk/shared/internal/clerk-js/factorSorting';
 import type { SignInFactor, SignInFirstFactor } from '@clerk/shared/types';
 import { isWebAuthnSupported } from '@clerk/shared/webauthn';
 
 import { factorHasLocalStrategy, isResetPasswordStrategy } from '../components/SignIn/utils';
-import { allStrategiesButtonsComparator } from '@clerk/shared/internal/clerk-js/factorSorting';
 import { useEnabledThirdPartyProviders } from './useEnabledThirdPartyProviders';
 
 export function useAlternativeStrategies<T = SignInFirstFactor>({
