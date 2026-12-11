@@ -20,12 +20,14 @@ import { Provider, useRequiredContext } from '../../primitives/utils/context';
 import type { MosaicComponentProps } from '../../props';
 import { mergeStyleProps, themeProps } from '../../props';
 import { reset } from '../../styles/reset.styles';
+import { AvatarContext, InternalAvatarStylesContext } from '../avatar/avatar.context';
 import { Button } from '../button';
 import { ButtonContext, InternalButtonContext } from '../button/button.context';
 import { CardContext } from '../card/card.context';
 import { Icon } from '../icon';
 import { InputContext } from '../input';
 import { InputGroupContext } from '../input-group/input-group.context';
+import { TextContext } from '../text/text';
 import { ToastProvider } from '../toast/toast';
 import {
   backdropMotion,
@@ -499,6 +501,9 @@ const Popup = React.forwardRef<HTMLDivElement, DialogPopupProps>(function Dialog
           [ButtonContext, null],
           [CardContext, null],
           [InternalButtonContext, null],
+          [AvatarContext, null],
+          [InternalAvatarStylesContext, null],
+          [TextContext, null],
         ]}
       >
         {holdsProfile(variant) ? <ToastProvider>{viewport}</ToastProvider> : viewport}

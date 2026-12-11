@@ -4,11 +4,14 @@ import userEvent from '@testing-library/user-event';
 import React from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { Avatar } from '../avatar';
+import { AvatarGroup } from '../avatar-group';
 import { Button } from '../button';
 import { ButtonContext } from '../button/button.context';
 import { Card } from '../card';
 import { Input } from '../input';
 import { InputGroup } from '../input-group';
+import { Text } from '../text';
 import { Popover } from '.';
 
 afterEach(() => cleanup());
@@ -84,6 +87,47 @@ describe('button defaults', () => {
     expect(input).not.toHaveAttribute('aria-invalid', 'true');
     expect(input).toHaveAttribute('data-size', 'md');
     expect(input).toHaveAttribute('data-variant', 'default');
+  });
+
+  it('does not take avatar group or card footer defaults from where it is opened', () => {
+    render(
+      <>
+        <Avatar.Root data-testid='reference-avatar'>
+          <Avatar.Fallback>AB</Avatar.Fallback>
+        </Avatar.Root>
+        <Text data-testid='reference-text'>Reference</Text>
+        <AvatarGroup.Root
+          shape='square'
+          size='lg'
+        >
+          <Popover.Root defaultOpen>
+            <Popover.Popup aria-label='Panel'>
+              <Avatar.Root data-testid='popup-avatar'>
+                <Avatar.Fallback>AB</Avatar.Fallback>
+              </Avatar.Root>
+            </Popover.Popup>
+          </Popover.Root>
+        </AvatarGroup.Root>
+        <Card.Root>
+          <Card.Footer>
+            <Popover.Root defaultOpen>
+              <Popover.Popup aria-label='Footer panel'>
+                <Text data-testid='popup-text'>Inside popup</Text>
+              </Popover.Popup>
+            </Popover.Root>
+          </Card.Footer>
+        </Card.Root>
+      </>,
+    );
+
+    const referenceAvatar = screen.getByTestId('reference-avatar');
+    const popupAvatar = screen.getByTestId('popup-avatar');
+    expect(popupAvatar).not.toHaveAttribute('data-shape', 'square');
+    expect(popupAvatar).not.toHaveAttribute('data-size', 'lg');
+    expect(popupAvatar.className).toBe(referenceAvatar.className);
+    const popupText = screen.getByTestId('popup-text');
+    expect(popupText).not.toHaveAttribute('data-size', 'xs');
+    expect(popupText.className).toBe(screen.getByTestId('reference-text').className);
   });
 });
 
