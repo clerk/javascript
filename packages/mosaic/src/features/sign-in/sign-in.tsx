@@ -107,12 +107,12 @@ function SignInFlow({ model, router }: { model: SignInReadyModel; router: SignIn
     },
   });
 
-  if (controller.status === 'hidden') {
+  if (controller.status === 'hidden' || (isFactorOne && !factorOneState.screen)) {
     return null;
   }
 
   const { app, start, factorOne } = controller.model;
-  const screen = isFactorOne ? factorOneState.screen : 'start';
+  const screen = isFactorOne && factorOneState.screen ? factorOneState.screen : 'start';
   const direction = isFactorOne ? factorOneState.direction : -1;
   const factorOneProps = {
     ...controller.factorOne,
