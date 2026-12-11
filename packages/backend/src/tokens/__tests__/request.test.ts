@@ -10,6 +10,7 @@ import {
   mockJwtHeader,
   mockJwtPayload,
   mockM2MJwtPayload,
+  mockOAuthAccessTokenJwtPayload,
   pemEncodedPublicKey,
   signingJwks,
 } from '../../fixtures';
@@ -1856,6 +1857,68 @@ describe('tokens.authenticateRequest(options)', () => {
       });
     });
 
+    test.each([
+      { expiration: 1666648550, aud: ['https://resource.example.com'], expectedExpiration: 1666648550000 },
+      { expiration: null, aud: undefined, expectedExpiration: null },
+      { expiration: 0, aud: undefined, expectedExpiration: null },
+    ])(
+      'exposes OAuth auth metadata for an opaque token with expiration=$expiration',
+      async ({ expiration, aud, expectedExpiration }) => {
+        const fixture = mockVerificationResults.oauth_token;
+        server.use(
+          http.post(mockMachineAuthResponses.oauth_token.endpoint, () =>
+            HttpResponse.json({
+              object: 'clerk_idp_oauth_access_token',
+              id: fixture.id,
+              client_id: fixture.clientId,
+              type: fixture.type,
+              subject: fixture.subject,
+              scopes: fixture.scopes,
+              revoked: false,
+              revocation_reason: null,
+              expired: false,
+              expiration,
+              created_at: 1666648250,
+              updated_at: 1666648250,
+              aud,
+            }),
+          ),
+        );
+
+        const request = mockRequest({ authorization: `Bearer ${mockTokens.oauth_token}` });
+        const requestState = await authenticateRequest(request, mockOptions({ acceptsToken: 'oauth_token' }));
+
+        expect(requestState.toAuth()).toMatchObject({
+          tokenType: 'oauth_token',
+          isAuthenticated: true,
+          expiration: expectedExpiration,
+          aud: aud ?? null,
+        });
+      },
+    );
+
+    test('exposes OAuth auth metadata for a JWT access token', async () => {
+      const aud = 'https://resource.example.com';
+      server.use(http.get('https://api.clerk.test/v1/jwks', () => HttpResponse.json(mockJwks)));
+      const { data: oauthJwt } = await signJwt({ ...mockOAuthAccessTokenJwtPayload, aud }, signingJwks, {
+        algorithm: 'RS256',
+        header: { typ: 'at+jwt', kid: 'ins_2GIoQhbUpy0hX7B2cVkuTMinXoD' },
+      });
+
+      const request = mockRequest({ authorization: `Bearer ${oauthJwt}` });
+      const requestState = await authenticateRequest(
+        request,
+        mockOptions({ acceptsToken: 'oauth_token', audience: aud }),
+      );
+
+      expect(requestState.toAuth()).toMatchObject({
+        tokenType: 'oauth_token',
+        isAuthenticated: true,
+        expiration: mockOAuthAccessTokenJwtPayload.exp * 1000,
+        aud: [aud],
+      });
+    });
+
     test.each(['oauth_token', 'any'] as const)(
       'rejects an opaque OAuth audience mismatch when acceptsToken is %s',
       async acceptsToken => {
@@ -1880,10 +1943,12 @@ describe('tokens.authenticateRequest(options)', () => {
           message:
             'OAuth audience mismatch. Verification expected audience ["https://resource.example.com"], but incoming token has aud "https://other.example.com". (code=token-verification-failed, status=n/a)',
         });
-        expect(requestState.toAuth()).toBeMachineUnauthenticatedToAuth({
+        const auth = requestState.toAuth();
+        expect(auth).toBeMachineUnauthenticatedToAuth({
           tokenType: 'oauth_token',
           isAuthenticated: false,
         });
+        expect(auth).toMatchObject({ expiration: null, aud: null });
       },
     );
 
