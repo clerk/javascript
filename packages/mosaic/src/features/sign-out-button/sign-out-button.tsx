@@ -1,30 +1,20 @@
 'use client';
 
-import type { ReactElement, ReactNode } from 'react';
+import type { ReactElement } from 'react';
 
 import type { SignOutButtonReadyModel } from './sign-out-button.controller';
 import { useSignOutButtonController } from './sign-out-button.controller';
-import type { SignOutButtonOptions } from './sign-out-button.model';
 import { useSignOutButtonModel } from './sign-out-button.model';
+import type { SignOutButtonProps } from './sign-out-button.types';
 import type { SignOutButtonElementProps } from './sign-out-button.view';
 import { SignOutButtonView } from './sign-out-button.view';
-
-/** Everything `<SignOutButton />` takes: which session to end and where to go after, the element it renders, and what stands in while Clerk loads. */
-export interface SignOutButtonProps extends SignOutButtonOptions, SignOutButtonElementProps {
-  /**
-   * Fallback while loading.
-   *
-   * Note that the component renders nothing when the user is signed out, so using this on
-   * pages that are reachable while both signed-out and signed-in can result in Fallback->Nothing.
-   */
-  fallback?: ReactNode;
-}
 
 /**
  * A headless button that signs the user out. It ships no styles: it renders a plain `<button>`
  * labelled "Sign out", `children` replaces the label, and `render` swaps the element for your own.
- * Your `onClick` runs alongside signing out. It renders `fallback` until Clerk answers, and nothing
- * at all when nobody is signed in.
+ * Your `onClick` runs after signing out starts, so it can't cancel it. The button is disabled while
+ * signing out. Without `sessionId`, every account signed in on this device is signed out. It renders
+ * `fallback` until Clerk answers, and nothing at all when nobody is signed in.
  *
  * @example
  * ```tsx

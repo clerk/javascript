@@ -1,22 +1,10 @@
 'use client';
 
-import type { ReactElement, ReactNode } from 'react';
+import type { ReactElement } from 'react';
 
 import { useAPIKeysModel } from './api-keys.model';
-import type { APIKeysTableProps } from './api-keys-table';
+import type { APIKeysProps } from './api-keys.types';
 import { APIKeysTable } from './api-keys-table';
-
-/** Everything `<APIKeys />` takes. */
-export interface APIKeysProps extends Pick<APIKeysTableProps, 'perPage' | 'showDescription'> {
-  /**
-   * Fallback while loading.
-   *
-   * Note that the component renders nothing when the user is signed out, so using this on pages that are
-   * reachable while both signed-out and signed-in can result in Fallback->Nothing. It also stays on the fallback
-   * when API keys are off for the instance, or the user can't read the organization's keys.
-   */
-  fallback?: ReactNode;
-}
 
 /**
  * The API keys of the active organization, or of the signed-in user when no organization is active: a table to

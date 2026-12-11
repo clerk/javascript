@@ -4,8 +4,8 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
 import { MosaicProvider } from '../../../../mosaic-provider';
-import type { UserProfileDevice } from '../user-profile-active-devices.types';
 import { useUserProfileActiveDevicesController } from '../user-profile-active-devices-section.controller';
+import type { UserProfileDevice } from '../user-profile-active-devices-section.types';
 import { UserProfileActiveDevicesSectionView } from '../user-profile-active-devices-section.view';
 
 const current: UserProfileDevice = {

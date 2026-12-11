@@ -1,13 +1,6 @@
-import type { ReactNode } from 'react';
-
 import { useOrganizationProfileProfileSectionModel } from './organization-profile-profile-section.model';
+import type { OrganizationProfileProfileSectionProps } from './organization-profile-profile-section.types';
 import { OrganizationProfileProfileSectionView } from './organization-profile-profile-section.view';
-
-/** Everything `<OrganizationProfileProfileSection />` takes. */
-export interface OrganizationProfileProfileSectionProps {
-  /** Rendered while Clerk is loading. */
-  fallback?: ReactNode;
-}
 
 /**
  * The active organization's logo, name and slug, with ways to change each one the user may. It

@@ -1,5 +1,5 @@
 import type { Web3Strategy } from '@clerk/shared/types';
-import type { Ref } from 'react';
+import type { ReactNode, Ref } from 'react';
 
 import type { ConfirmController } from '../../../blocks/confirm';
 import type { DialogFocusTarget } from '../../../components/dialog';
@@ -77,3 +77,8 @@ export type UserProfileWeb3WalletsModel =
 export type ReadyWeb3WalletsModel = Extract<UserProfileWeb3WalletsModel, { status: 'ready' }>;
 
 export type Web3ConnectionTarget = { kind: 'address'; address: string } | { kind: 'wallet'; id: string };
+
+export interface UserProfileWeb3WalletsSectionProps {
+  /** Rendered while Clerk loads. Nothing renders once Clerk answers that nobody is signed in, or that the user has no wallets and can't add one. */
+  fallback?: ReactNode;
+}

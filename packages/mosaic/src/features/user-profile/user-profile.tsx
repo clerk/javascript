@@ -2,39 +2,8 @@
 
 import type { ReactNode } from 'react';
 
-import type { RoutingMode } from '../../routing/use-mosaic-location';
-import type { APIKeysPageProps } from '../api-keys/api-keys-table';
 import { Profile } from '../profile/profile';
-import type { UserProfileOptions } from './user-profile.provider';
-import type { UserProfileViewProps } from './user-profile.view';
-
-/** Everything `<UserProfile />` takes: your own pages and their order, the page it opens on, and the OAuth scopes it asks for. */
-export interface UserProfileProps
-  extends Pick<UserProfileViewProps, 'customPages' | 'pageOrder'>, Pick<UserProfileOptions, 'additionalOAuthScopes'> {
-  /**
-   * The base the profile's pages are nested under. Two profiles on one page need different bases.
-   *
-   * @default '/user'
-   */
-  path?: string;
-  /**
-   * Where the profile keeps the page that is open. `virtual` keeps it in memory, so the URL does
-   * not change. `path` puts it in the URL's pathname, `query` and `hash` in a param of the
-   * query string or the hash.
-   *
-   * @default 'virtual'
-   */
-  routing?: RoutingMode;
-  /**
-   * Rendered while Clerk is loading. Nothing renders once the answer is that nobody is signed in.
-   */
-  fallback?: ReactNode;
-  /**
-   * Options for the API keys page: `hide` leaves it out of the navigation, `perPage` sets how many
-   * keys a page lists, and `showDescription` adds an optional description when creating a key.
-   */
-  apiKeysProps?: APIKeysPageProps;
-}
+import type { UserProfileProps } from './user-profile.types';
 
 /**
  * The signed-in user's profile: Account, Security, and API keys when the instance enables them,

@@ -1,21 +1,14 @@
-import type { ReactNode } from 'react';
-
 import { useMessages } from '../../../localization';
 import { useUserProfileEnterpriseAccountsController } from './user-profile-enterprise-accounts-section.controller';
 import type { UserProfileEnterpriseAccountsModel } from './user-profile-enterprise-accounts-section.model';
 import { useUserProfileEnterpriseAccountsModel } from './user-profile-enterprise-accounts-section.model';
+import type { UserProfileEnterpriseAccountsSectionProps } from './user-profile-enterprise-accounts-section.types';
 import { UserProfileEnterpriseAccountsSectionView } from './user-profile-enterprise-accounts-section.view';
 
-/** Everything `<UserProfileEnterpriseAccountsSection />` takes. */
-export type UserProfileEnterpriseAccountsSectionProps = {
-  /** Rendered while Clerk is loading. */
-  fallback?: ReactNode;
-};
-
 /**
- * The enterprise (SSO) accounts linked to the user's account. It reads the user from Clerk, so it
- * takes no data. It renders `fallback` until Clerk answers, and nothing at all when nobody is signed
- * in or the user has no enterprise accounts.
+ * The enterprise (SSO) accounts linked to the user's account, with a way to link one your app allows.
+ * It renders `fallback` until Clerk answers, and nothing at all when nobody is signed in, enterprise
+ * SSO is turned off for your app, or the user has no enterprise accounts and none to link.
  *
  * @example
  * ```tsx

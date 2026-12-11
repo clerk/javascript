@@ -1,3 +1,5 @@
+import type { ReactNode } from 'react';
+
 export interface UserProfileDevice {
   id: string;
   name: string;
@@ -17,4 +19,9 @@ export interface UserProfileDevice {
   location?: string;
   /** When the session on this device began, already formatted. */
   signedInAt?: string;
+}
+
+export interface UserProfileActiveDevicesSectionProps {
+  /** Rendered while Clerk loads. Nothing renders once Clerk answers that nobody is signed in. */
+  fallback?: ReactNode;
 }

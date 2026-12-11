@@ -12,8 +12,8 @@ import type { MosaicMessages } from '../../../localization';
 import { fill, plural, useLocale, useMessages } from '../../../localization';
 import { UserProfileSecurityIcon } from '../user-profile-security-icon';
 import { styles } from '../user-profile-security-panel.styles';
-import type { UserProfileDevice } from './user-profile-active-devices.types';
 import type { UserProfileActiveDevicesController } from './user-profile-active-devices-section.controller';
+import type { UserProfileDevice } from './user-profile-active-devices-section.types';
 import { UserProfileDeviceDetailsDialog } from './user-profile-device-details.dialog';
 
 export type { UserProfileDevice };

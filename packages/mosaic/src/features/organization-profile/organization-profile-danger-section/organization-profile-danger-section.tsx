@@ -1,19 +1,8 @@
-import type { ReactNode } from 'react';
-
 import { useConfirmController } from '../../../blocks/confirm';
-import type { OrganizationProfileOptions } from '../organization-profile.provider';
 import type { OrganizationProfileDangerSectionModel } from './organization-profile-danger-section.model';
 import { useOrganizationProfileDangerSectionModel } from './organization-profile-danger-section.model';
+import type { OrganizationProfileDangerSectionProps } from './organization-profile-danger-section.types';
 import { OrganizationProfileDangerSectionView } from './organization-profile-danger-section.view';
-
-/** Everything `<OrganizationProfileDangerSection />` takes. */
-export interface OrganizationProfileDangerSectionProps extends Pick<
-  OrganizationProfileOptions,
-  'afterLeaveOrganizationUrl'
-> {
-  /** Rendered while Clerk is loading. */
-  fallback?: ReactNode;
-}
 
 /**
  * The active organization's danger zone: leave the organization, and delete it when the user may and

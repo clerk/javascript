@@ -1,6 +1,6 @@
 import { ClerkRuntimeError } from '@clerk/shared/error';
 import { useClerk, useOrganizationList, useUser } from '@clerk/shared/react';
-import type { CreateOrganizationProps, OrganizationResource, SetActiveNavigate } from '@clerk/shared/types';
+import type { OrganizationResource, SetActiveNavigate } from '@clerk/shared/types';
 
 import { useMosaicEnvironment } from '../../hooks/use-mosaic-environment';
 import { useMosaicRouter } from '../../hooks/use-mosaic-router';
@@ -10,6 +10,7 @@ import { resolveAfterUrl } from '../switcher/switcher.model';
 import type {
   CreatedOrganization,
   CreateOrganizationInviteInput,
+  CreateOrganizationProps,
   CreateOrganizationValues,
 } from './create-organization.types';
 

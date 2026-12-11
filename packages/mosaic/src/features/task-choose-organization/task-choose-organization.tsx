@@ -1,6 +1,6 @@
 'use client';
 
-import type { ReactElement, ReactNode } from 'react';
+import type { ReactElement } from 'react';
 import { useEffect } from 'react';
 
 import { ApplicationLogo } from '../../blocks/application-logo';
@@ -20,24 +20,16 @@ import {
 import type { TaskChooseOrganizationModelOptions } from './task-choose-organization.model';
 import { useTaskChooseOrganizationModel } from './task-choose-organization.model';
 import { TaskChooseOrganizationSkeletonSteps } from './task-choose-organization.skeleton';
-import type { TaskChooseOrganizationData } from './task-choose-organization.types';
+import type { TaskChooseOrganizationData, TaskChooseOrganizationProps } from './task-choose-organization.types';
 import { TaskChooseOrganizationSteps } from './task-choose-organization.view';
 
-/** Everything `<TaskChooseOrganization />` takes: where to go once the session has no tasks left. */
-export type TaskChooseOrganizationProps = TaskChooseOrganizationModelOptions & {
-  /**
-   * Rendered while Clerk loads. Nothing renders once Clerk answers that nobody is signed in.
-   */
-  fallback?: ReactNode;
-};
-
 /**
- * The `choose-organization` session task: a card where a signed-in user whose session is pending
- * picks the organization to continue with. It lists the organizations they belong to, and the
- * ones they are invited to or may request to join. Where the user may create organizations, a
- * button opens the create-organization flow in place of the list. Once an organization is active,
- * the user goes on to their next task, or to `redirectUrlComplete` when none is left. A user whose
- * session has no `choose-organization` task is sent on straight away.
+ * A card where a signed-in user who must belong to an organization picks one to continue with. It
+ * lists the organizations they belong to, and the ones they are invited to or can ask to join. If
+ * they're allowed to create organizations, a button opens the create-organization form in place of
+ * the list. Once an organization is chosen, the user goes on to their next task, or to
+ * `redirectUrlComplete` when none is left. A user who doesn't need to choose an organization is sent
+ * on straight away.
  *
  * @example
  * ```tsx

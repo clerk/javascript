@@ -52,7 +52,7 @@ import type {
   SwitcherMenuProps,
   SwitcherMode,
   SwitcherSession,
-  SwitcherTriggerBadge,
+  SwitcherTriggerOptions,
 } from './switcher.types';
 import { switcherBusyKeys } from './switcher.types';
 import type { SwitcherMessages } from './switcher-surface';
@@ -974,26 +974,6 @@ export function SwitcherRoot(props: SwitcherRootProps): ReactElement {
       </SwitcherSurfaceProvider>
     </Switcher.Root>
   );
-}
-
-export interface SwitcherTriggerOptions {
-  /**
-   * Names the lead beside its avatar — the organization wherever one heads the trigger, no
-   * selection when personal is hidden and none is active, the account otherwise. Turn it off for the avatar alone.
-   *
-   * @default true
-   */
-  showTriggerLabel?: boolean;
-  /**
-   * Carries the active organization's plan beside the label. Part of the label, so it needs
-   * `showTriggerLabel`: a plan badge with nothing to qualify says nothing.
-   * A function receives the displayed user or organization ID and returns a badge with string `id` and `label` properties.
-   * The badge uses `id` for `data-badge-id` and `label` for its text.
-   * The badge is hidden for a null result, while pending, or if the function fails.
-   *
-   * @default true
-   */
-  triggerBadge?: SwitcherTriggerBadge;
 }
 
 /** The trigger: the lead's avatar, and what it is called. */

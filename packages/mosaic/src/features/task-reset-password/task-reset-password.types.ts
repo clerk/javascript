@@ -1,3 +1,6 @@
+import type { TaskResetPasswordProps as ClerkTaskResetPasswordProps } from '@clerk/shared/types';
+import type { ReactNode } from 'react';
+
 import type { ApplicationLogoProps } from '../../blocks/application-logo';
 import type { FieldFeedback } from '../../components/form';
 import type { ReverificationController } from '../reverification';
@@ -30,3 +33,13 @@ export type TaskResetPasswordModel =
       reverification: ReverificationController;
       onSignOut: () => Promise<void>;
     };
+
+export interface TaskResetPasswordProps {
+  /**
+   * Full URL or path to send the user to once their session has no tasks left. If another task is
+   * still waiting, the user goes to that task first. Defaults to your app's after-sign-in URL.
+   */
+  redirectUrlComplete?: ClerkTaskResetPasswordProps['redirectUrlComplete'];
+  /** Rendered while Clerk loads. */
+  fallback?: ReactNode;
+}

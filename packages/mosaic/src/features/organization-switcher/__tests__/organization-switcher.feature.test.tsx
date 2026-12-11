@@ -17,7 +17,7 @@ import {
   fapiUser,
 } from '../../../__tests__/feature/fapi';
 import { renderWithClerk } from '../../../__tests__/feature/render';
-import type { MosaicProfile } from '../../profile-pages/use-mosaic-profile';
+import type { MosaicProfile } from '../../profile-pages/profile-pages.types';
 import type { OrganizationSwitcherProps } from '../../switcher/switcher';
 import { OrganizationSwitcher } from '../organization-switcher';
 

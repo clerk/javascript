@@ -3,20 +3,15 @@ import { type ReactNode, useRef } from 'react';
 import { UserProfileAddMfaDialog } from './user-profile-add-mfa.dialog';
 import { useUserProfileMfaController } from './user-profile-mfa-section.controller';
 import { useUserProfileMfaModel } from './user-profile-mfa-section.model';
-import type { UserProfileMfaModel } from './user-profile-mfa-section.types';
+import type { UserProfileMfaModel, UserProfileMfaSectionProps } from './user-profile-mfa-section.types';
 import { UserProfileMfaSectionView } from './user-profile-mfa-section.view';
 import { UserProfileMfaSetupView } from './user-profile-mfa-setup.view';
-
-/** Everything `<UserProfileMFASection />` takes. */
-export interface UserProfileMfaSectionProps {
-  /** Rendered while Clerk is loading. */
-  fallback?: ReactNode;
-}
 
 /**
  * The user's second factors (authenticator app, SMS codes and backup codes), with ways to add and
  * remove them. It reads the user from Clerk, so it takes no data. It renders `fallback` until Clerk
- * answers, and nothing at all when nobody is signed in or the instance turns second factors off.
+ * answers, and nothing at all when nobody is signed in or your app allows neither SMS codes nor an
+ * authenticator app.
  *
  * @example
  * ```tsx

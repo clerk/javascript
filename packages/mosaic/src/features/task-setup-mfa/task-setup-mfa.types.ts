@@ -1,3 +1,6 @@
+import type { TaskSetupMFAProps as ClerkTaskSetupMFAProps } from '@clerk/shared/types';
+import type { ReactNode } from 'react';
+
 import type { ApplicationLogoProps } from '../../blocks/application-logo';
 import type { ReverificationController } from '../reverification';
 import type {
@@ -41,3 +44,13 @@ export type TaskSetupMfaModel =
       enrollSmsReverification: ReverificationController;
       authenticatorReverification: ReverificationController;
     };
+
+export interface TaskSetupMFAProps {
+  /**
+   * Full URL or path to send the user to once their session has no tasks left. If another task is
+   * still waiting, the user goes to that task first. Defaults to your app's after-sign-in URL.
+   */
+  redirectUrlComplete?: ClerkTaskSetupMFAProps['redirectUrlComplete'];
+  /** Rendered while Clerk loads. */
+  fallback?: ReactNode;
+}

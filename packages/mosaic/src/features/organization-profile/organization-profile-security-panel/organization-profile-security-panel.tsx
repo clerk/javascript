@@ -1,7 +1,7 @@
 import { useOrganization } from '@clerk/shared/react';
-import type { ReactNode } from 'react';
 
 import { useSecurityPanelModel } from './organization-profile-security-panel.model';
+import type { OrganizationProfileSecurityPanelProps } from './organization-profile-security-panel.types';
 import {
   OrganizationProfileSecurityPanelEmptyState,
   OrganizationProfileSecurityPanelView,
@@ -11,12 +11,6 @@ import { useSecurityPanelAccessModel } from './organization-profile-security-pan
 import { SSOBypassSectionSkeleton } from './sso-bypass.skeleton';
 import { SSOBypassConnectionsErrorView } from './sso-bypass.view';
 import { SSOBypassSection } from './sso-bypass-section';
-
-/** Everything `<OrganizationProfileSecurityPanel />` takes. */
-export interface OrganizationProfileSecurityPanelProps {
-  /** Rendered while Clerk is loading. */
-  fallback?: ReactNode;
-}
 
 /**
  * The Security page of `<OrganizationProfile />` on its own: the active organization's SSO bypass settings, or an

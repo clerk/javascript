@@ -1,10 +1,9 @@
 import { useClerk } from '@clerk/shared/react';
-import type { WaitlistProps } from '@clerk/shared/types';
 
 import { useMosaicEnvironment } from '../../hooks/use-mosaic-environment';
 import { useMosaicRouter } from '../../hooks/use-mosaic-router';
 import { save } from '../../utils/errors';
-import type { WaitlistField, WaitlistModel } from './waitlist.types';
+import type { WaitlistField, WaitlistModel, WaitlistProps } from './waitlist.types';
 
 export type WaitlistModelOptions = Pick<WaitlistProps, 'afterJoinWaitlistUrl' | 'signInUrl'>;
 

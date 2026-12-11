@@ -1,7 +1,8 @@
 import { useClerk, useUser } from '@clerk/shared/react';
-import type { SignOutOptions } from '@clerk/shared/types';
 
-export type SignOutButtonOptions = Pick<SignOutOptions, 'redirectUrl' | 'sessionId'>;
+import type { SignOutButtonProps } from './sign-out-button.types';
+
+export type SignOutButtonOptions = Pick<SignOutButtonProps, 'redirectUrl' | 'sessionId'>;
 
 export type SignOutButtonModel =
   | { status: 'loading' }

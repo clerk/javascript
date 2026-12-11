@@ -1,15 +1,9 @@
 import { createContext, type ReactNode } from 'react';
 
 import { useContextProps } from '../../utils/context';
+import type { OrganizationProfileDangerSectionProps } from './organization-profile-danger-section/organization-profile-danger-section.types';
 
-export interface OrganizationProfileOptions {
-  /**
-   * Where the user lands after leaving or deleting the organization.
-   *
-   * @default the instance's `afterLeaveOrganizationUrl`
-   */
-  afterLeaveOrganizationUrl?: string;
-}
+export type OrganizationProfileOptions = Pick<OrganizationProfileDangerSectionProps, 'afterLeaveOrganizationUrl'>;
 
 export interface OrganizationProfileProviderProps extends OrganizationProfileOptions {
   children: ReactNode;

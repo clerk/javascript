@@ -1,18 +1,10 @@
-import type { ReactNode } from 'react';
-
 import { Panel } from '../../components/panel';
 import { useMessages } from '../../localization';
 import { themeProps } from '../../props';
-import type { APIKeysPageProps } from '../api-keys/api-keys-table';
 import { APIKeysTable } from '../api-keys/api-keys-table';
 import { useAPIKeysAccess } from '../api-keys/api-keys-table.model';
+import type { OrganizationProfileApiKeysPanelProps } from './organization-profile.types';
 import { useOrganizationProfileOrganizationModel } from './organization-profile-organization.model';
-
-/** Everything `<OrganizationProfileAPIKeysPanel />` takes. */
-export interface OrganizationProfileApiKeysPanelProps extends Omit<APIKeysPageProps, 'hide'> {
-  /** Rendered while Clerk is loading. */
-  fallback?: ReactNode;
-}
 
 /**
  * The API keys page of `<OrganizationProfile />` on its own: a titled table of the active organization's API keys,

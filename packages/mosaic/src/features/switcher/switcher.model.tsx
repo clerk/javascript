@@ -1,13 +1,7 @@
 import { buildTaskUrl } from '@clerk/shared/internal/clerk-js/sessionTasks';
 import { getFullName, getIdentifier } from '@clerk/shared/internal/clerk-js/user';
 import { useClerk, useOrganization, useSession, useUser } from '@clerk/shared/react';
-import type {
-  CustomPage,
-  OrganizationResource,
-  OrganizationSwitcherProps,
-  UserButtonProps as ClerkUserButtonProps,
-  UserResource,
-} from '@clerk/shared/types';
+import type { CustomPage, OrganizationResource, UserResource } from '@clerk/shared/types';
 import { populateParamFromObject } from '@clerk/shared/url';
 
 import { useMosaicEnvironment } from '../../hooks/use-mosaic-environment';
@@ -21,7 +15,7 @@ import { createOrganizationModal } from '../create-organization/create-organizat
 import { inviteMembersModal } from '../invite-members/invite-members.modal';
 import { organizationProfileModal } from '../organization-profile/organization-profile.modal';
 import { profileModal } from '../profile/profile.modal';
-import type { MosaicProfile } from '../profile-pages/use-mosaic-profile';
+import type { MosaicProfile } from '../profile-pages/profile-pages.types';
 import { profileModalOptions, userProfileModalOptions } from '../profile-pages/use-mosaic-profile';
 import { ORGANIZATION_PAGE_PREFIX } from '../user-profile/user-profile.layout';
 import { userProfileModal } from '../user-profile/user-profile.modal';
@@ -32,6 +26,7 @@ import type {
   SwitcherInvitation,
   SwitcherMembership,
   SwitcherMode,
+  SwitcherModelOptions,
   SwitcherSession,
   SwitcherSuggestion,
 } from './switcher.types';
@@ -58,34 +53,6 @@ export type SwitcherModel =
         /** Whether the instance has organizations turned on at all. False forces the button to `user` mode and hides an organization switcher. */
         organizationsEnabled: boolean;
       });
-
-type CreateOrganizationMode =
-  | {
-      /** Full URL or path of your own create-organization page. Setting it routes there instead of opening Clerk's modal. */
-      createOrganizationUrl: string;
-      /** How the create-organization flow opens: `modal` opens Clerk's, `navigation` goes to `createOrganizationUrl`. Follows from whether `createOrganizationUrl` is set. */
-      createOrganizationMode?: 'navigation';
-    }
-  | {
-      /** Full URL or path of your own create-organization page. Setting it routes there instead of opening Clerk's modal. */
-      createOrganizationUrl?: never;
-      /** How the create-organization flow opens: `modal` opens Clerk's, `navigation` goes to `createOrganizationUrl`. Follows from whether `createOrganizationUrl` is set. */
-      createOrganizationMode?: 'modal';
-    };
-
-export type SwitcherModelOptions = OrganizationSwitcherModelOptions & UserSwitcherModelOptions;
-
-export type UserSwitcherModelOptions = Pick<ClerkUserButtonProps, 'signInUrl' | 'afterSwitchSessionUrl'>;
-
-export type OrganizationSwitcherModelOptions = CreateOrganizationMode &
-  Pick<
-    OrganizationSwitcherProps,
-    | 'afterSelectOrganizationUrl'
-    | 'afterSelectPersonalUrl'
-    | 'afterCreateOrganizationUrl'
-    | 'skipInvitationScreen'
-    | 'hidePersonal'
-  >;
 
 /** What the profiles this button opens are built from. */
 export interface SwitcherProfileContext {

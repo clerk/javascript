@@ -1,17 +1,9 @@
 import { createContext, type ReactNode } from 'react';
 
 import { useContextProps } from '../../utils/context';
-import type { AdditionalOAuthScopes } from './user-profile-connected-accounts-section/user-profile-connected-accounts-section.model';
+import type { UserProfileConnectedAccountsSectionProps } from './user-profile-connected-accounts-section/user-profile-connected-accounts-section.types';
 
-export interface UserProfileOptions {
-  /**
-   * Extra OAuth scopes to request per provider. A connected account missing any of them offers
-   * Reconnect to grant them.
-   *
-   * @example { google: ['https://www.googleapis.com/auth/calendar.readonly'] }
-   */
-  additionalOAuthScopes?: AdditionalOAuthScopes;
-}
+export type UserProfileOptions = Pick<UserProfileConnectedAccountsSectionProps, 'additionalOAuthScopes'>;
 
 export interface UserProfileProviderProps extends UserProfileOptions {
   children: ReactNode;

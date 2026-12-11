@@ -6,7 +6,7 @@ import { buildTaskUrl } from '@clerk/shared/internal/clerk-js/sessionTasks';
 import { getIdentifier } from '@clerk/shared/internal/clerk-js/user';
 import { logger } from '@clerk/shared/logger';
 import { useClerk, useSession, useUser } from '@clerk/shared/react';
-import type { DecorateUrl, SessionResource, TaskResetPasswordProps, UserResource } from '@clerk/shared/types';
+import type { DecorateUrl, SessionResource, UserResource } from '@clerk/shared/types';
 import { useMemo } from 'react';
 
 import { applicationLogo } from '../../blocks/application-logo';
@@ -19,9 +19,13 @@ import { save } from '../../utils/errors';
 import { useReverificationFlow } from '../reverification';
 import { passwordFormError } from '../user-profile/user-profile-password-section/user-profile-password-errors';
 import { passwordFieldFeedback } from '../user-profile/user-profile-password-section/user-profile-password-feedback';
-import type { TaskResetPasswordModel, TaskResetPasswordValue } from './task-reset-password.types';
+import type {
+  TaskResetPasswordModel,
+  TaskResetPasswordProps,
+  TaskResetPasswordValue,
+} from './task-reset-password.types';
 
-export type TaskResetPasswordModelOptions = Partial<Pick<TaskResetPasswordProps, 'redirectUrlComplete'>>;
+export type TaskResetPasswordModelOptions = Pick<TaskResetPasswordProps, 'redirectUrlComplete'>;
 
 const TASK_KEY = 'reset-password';
 const ABSOLUTE_URL = /^https?:\/\//;

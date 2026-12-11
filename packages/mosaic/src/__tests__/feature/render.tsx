@@ -4,7 +4,7 @@ import { act, render } from '@testing-library/react';
 import type { ReactElement } from 'react';
 import { vi } from 'vitest';
 
-import type { MosaicProfile } from '../../features/profile-pages/use-mosaic-profile';
+import type { MosaicProfile } from '../../features/profile-pages/profile-pages.types';
 import type { MosaicExperimental } from '../../hooks/use-mosaic-experimental';
 import type { MosaicLocalization } from '../../localization';
 import { MosaicProvider } from '../../mosaic-provider';

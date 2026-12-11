@@ -1,6 +1,6 @@
 import { ClerkRuntimeError, isClerkAPIResponseError } from '@clerk/shared/error';
 import { useClerk, useUser } from '@clerk/shared/react';
-import type { OrganizationListProps, OrganizationResource } from '@clerk/shared/types';
+import type { OrganizationResource } from '@clerk/shared/types';
 
 import { useMosaicEnvironment } from '../../hooks/use-mosaic-environment';
 import { replaceInPages, shrinkTotal } from '../../utils/infinite-pages';
@@ -12,16 +12,17 @@ import type {
   OrganizationListData,
   OrganizationListInvitation,
   OrganizationListMembership,
+  OrganizationListProps,
   OrganizationListSuggestion,
 } from './organization-list.types';
 
 export type OrganizationListModelOptions = Pick<
   OrganizationListProps,
   | 'afterCreateOrganizationUrl'
+  | 'skipInvitationScreen'
   | 'afterSelectOrganizationUrl'
   | 'afterSelectPersonalUrl'
   | 'hidePersonal'
-  | 'skipInvitationScreen'
 >;
 
 export type OrganizationListModel =

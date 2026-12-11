@@ -1,20 +1,15 @@
 'use client';
 
-import type { ReactElement, ReactNode } from 'react';
+import type { ReactElement } from 'react';
 
 import { useMessages } from '../../localization';
 import { useOAuthDeviceVerificationController } from './oauth-device-verification.controller';
 import { useOAuthDeviceVerificationModel } from './oauth-device-verification.model';
-import type { OAuthDeviceVerificationReadyModel } from './oauth-device-verification.types';
+import type {
+  OAuthDeviceVerificationProps,
+  OAuthDeviceVerificationReadyModel,
+} from './oauth-device-verification.types';
 import { OAuthDeviceVerificationView } from './oauth-device-verification.view';
-
-/** Everything `<OAuthDeviceVerification />` takes. */
-export interface OAuthDeviceVerificationProps {
-  /**
-   * The element to render while Clerk loads.
-   */
-  fallback?: ReactNode;
-}
 
 /**
  * Lets the signed-in user approve or deny a device, such as a TV or a CLI, that asked to sign in to

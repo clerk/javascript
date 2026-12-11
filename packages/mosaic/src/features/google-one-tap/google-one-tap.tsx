@@ -1,22 +1,19 @@
 'use client';
 
-import type { GoogleOneTapProps as ClerkGoogleOneTapProps } from '@clerk/shared/types';
 import type { ReactElement } from 'react';
 
 import { useGoogleOneTapController } from './google-one-tap.controller';
 import type { GoogleOneTapModel } from './google-one-tap.model';
 import { useGoogleOneTapModel } from './google-one-tap.model';
-
-/** Everything `<GoogleOneTap />` takes: how Google shows the prompt, and where the user lands after it. */
-export type GoogleOneTapProps = Omit<ClerkGoogleOneTapProps, 'appearance'>;
+import type { GoogleOneTapProps } from './google-one-tap.types';
 
 /**
  * Shows Google's One Tap prompt to a signed-out visitor and signs them in, or up, with the Google
- * account they pick. It renders nothing of its own. The prompt shows only when the instance has
- * Google One Tap configured. A user who finishes lands on the current page unless a force redirect
- * URL, from these props or Clerk's options, says otherwise. A new user who still owes the sign-up
+ * account they pick. It renders nothing of its own. The prompt shows only when Google One Tap is set
+ * up in your app's settings in the Clerk Dashboard. A user who finishes lands on the current page unless a force redirect
+ * URL, from these props or Clerk's options, says otherwise. A new user who still has to give
  * something, such as a username or legal consent, goes to the sign-up page to finish, and a user who
- * needs another factor goes to the sign-in page.
+ * needs another verification step goes to the sign-in page.
  *
  * @example
  * ```tsx

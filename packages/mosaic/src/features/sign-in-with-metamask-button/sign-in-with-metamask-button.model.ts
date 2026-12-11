@@ -1,9 +1,9 @@
 import { useClerk } from '@clerk/shared/react';
-import type { AuthenticateWithMetamaskParams } from '@clerk/shared/types';
 
 import { useMosaicEnvironment } from '../../hooks/use-mosaic-environment';
+import type { SignInWithMetamaskButtonProps } from './sign-in-with-metamask-button.types';
 
-export type SignInWithMetamaskButtonOptions = Pick<AuthenticateWithMetamaskParams, 'redirectUrl'>;
+export type SignInWithMetamaskButtonOptions = Pick<SignInWithMetamaskButtonProps, 'redirectUrl'>;
 
 export type SignInWithMetamaskButtonModel =
   | { status: 'loading' }

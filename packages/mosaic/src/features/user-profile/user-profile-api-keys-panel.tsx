@@ -1,18 +1,10 @@
-import type { ReactNode } from 'react';
-
 import { Panel } from '../../components/panel';
 import { useMessages } from '../../localization';
 import { themeProps } from '../../props';
-import type { APIKeysPageProps } from '../api-keys/api-keys-table';
 import { APIKeysTable } from '../api-keys/api-keys-table';
 import { useAPIKeysAccess } from '../api-keys/api-keys-table.model';
+import type { UserProfileApiKeysPanelProps } from './user-profile.types';
 import { useUserProfileUserModel } from './user-profile-user.model';
-
-/** Everything `<UserProfileAPIKeysPanel />` takes. */
-export interface UserProfileApiKeysPanelProps extends Omit<APIKeysPageProps, 'hide'> {
-  /** Rendered while Clerk is loading. */
-  fallback?: ReactNode;
-}
 
 /**
  * The API keys page of `<UserProfile />` on its own: a titled table of the signed-in user's API keys, with ways to

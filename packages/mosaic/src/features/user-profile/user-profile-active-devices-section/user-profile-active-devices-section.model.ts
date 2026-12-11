@@ -8,7 +8,7 @@ import { fill, useLocale, useMessages } from '../../../localization';
 import { useUserSessionsQuery } from '../../../queries/use-user-sessions-query';
 import type { ReverificationController } from '../../reverification';
 import { useReverificationFlow } from '../../reverification';
-import type { UserProfileDevice } from './user-profile-active-devices.types';
+import type { UserProfileDevice } from './user-profile-active-devices-section.types';
 
 export type UserProfileActiveDevicesModel =
   | { status: 'loading' }

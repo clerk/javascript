@@ -1,10 +1,10 @@
 import { useClerk } from '@clerk/shared/react';
-import type { SignInProps } from '@clerk/shared/types';
 
 import { useGetPortalContainer } from '../../primitives/portal';
+import type { SignInButtonProps } from './sign-in-button.types';
 
 export type SignInButtonOptions = Pick<
-  SignInProps,
+  SignInButtonProps,
   | 'forceRedirectUrl'
   | 'fallbackRedirectUrl'
   | 'signUpForceRedirectUrl'
@@ -12,14 +12,8 @@ export type SignInButtonOptions = Pick<
   | 'initialValues'
   | 'withSignUp'
   | 'oauthFlow'
-> & {
-  /**
-   * Whether the button navigates to the sign-in page or opens sign-in in a modal.
-   *
-   * @default 'redirect'
-   */
-  mode?: 'redirect' | 'modal';
-};
+  | 'mode'
+>;
 
 export type SignInButtonModel = { status: 'loading' } | { status: 'ready'; onSignIn: () => Promise<unknown> | void };
 

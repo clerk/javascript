@@ -1,15 +1,8 @@
-import type { ReactNode } from 'react';
-
+import type { OrganizationProfileGeneralPanelProps } from './organization-profile.types';
 import { OrganizationProfileDangerSection } from './organization-profile-danger-section/organization-profile-danger-section';
 import { OrganizationProfileGeneralPanelView } from './organization-profile-general-panel.view';
 import { useOrganizationProfileOrganizationModel } from './organization-profile-organization.model';
 import { OrganizationProfileProfileSection } from './organization-profile-profile-section/organization-profile-profile-section';
-
-/** Everything `<OrganizationProfileGeneralPanel />` takes. */
-export interface OrganizationProfileGeneralPanelProps {
-  /** The sections to render, in order, in place of the default ones. */
-  children?: ReactNode;
-}
 
 /**
  * The General page of `<OrganizationProfile />` on its own: a titled panel with the active organization's profile

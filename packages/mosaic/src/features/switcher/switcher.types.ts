@@ -1,6 +1,148 @@
+import type {
+  OrganizationSwitcherProps as ClerkOrganizationSwitcherProps,
+  UserButtonProps as ClerkUserButtonProps,
+} from '@clerk/shared/types';
 import type { ReactNode } from 'react';
 
+import type { SwitcherTriggerVariant } from '../../components/switcher/switcher-trigger';
 import type { SwitcherSlot } from './switcher.layout';
+
+type SwitcherBaseProps = SwitcherTriggerOptions &
+  SwitcherMenuProps & {
+    /** Rendered while Clerk loads. Nothing renders once Clerk answers that nobody is signed in. */
+    fallback?: ReactNode;
+  };
+
+type OrganizationSwitcherFallbackProps = Omit<SwitcherBaseProps, 'fallback'> & {
+  /**
+   * Rendered while Clerk loads. Nothing renders once Clerk answers that nobody is signed in, or that
+   * organizations are turned off for your app.
+   */
+  fallback?: ReactNode;
+};
+
+type CombinedSwitcherProps = SwitcherBaseProps &
+  SwitcherModelOptions & {
+    /**
+     * How the button shows the account when an organization is active. `'full'` shows the
+     * organization's logo with the account's avatar on it. `'condensed'` shows the organization's logo
+     * alone. Has no effect when `showTriggerLabel` is `false`.
+     *
+     * @default 'full'
+     */
+    triggerVariant?: SwitcherTriggerVariant;
+  };
+
+export type UserButtonProps = SwitcherBaseProps & UserSwitcherModelOptions;
+
+export type OrganizationSwitcherProps = OrganizationSwitcherFallbackProps & OrganizationSwitcherModelOptions;
+
+/**
+ * What the menu lists, and the options that apply to it. A mode chosen at runtime takes only the props
+ * every mode shares. **Settings** opens the profile set by `profile` on `<UIProvider>`.
+ */
+export type SwitcherProps =
+  | ({
+      /**
+       * What the menu lists. `'combined'` lists the accounts and their organizations. `'user'` lists
+       * accounts only, like `<UserButton />`, even when an organization is active. `'organization'`
+       * lists organizations and the personal account, like `<OrganizationSwitcher />`.
+       *
+       * @default 'combined'
+       */
+      mode?: 'combined';
+    } & CombinedSwitcherProps)
+  | ({ mode: 'user'; triggerVariant?: never } & UserButtonProps)
+  | ({ mode: 'organization'; triggerVariant?: never } & OrganizationSwitcherProps)
+  | ({ mode: SwitcherMode } & SwitcherBaseProps & { [K in keyof SwitcherModelOptions | 'triggerVariant']?: never });
+
+type CreateOrganizationMode =
+  | {
+      /** Full URL or path of your own create-organization page. Setting it routes there instead of opening Clerk's modal. */
+      createOrganizationUrl: string;
+      /** How **Create organization** opens. You don't need to set it: it is `'navigation'` when `createOrganizationUrl` is set and `'modal'` otherwise. */
+      createOrganizationMode?: 'navigation';
+    }
+  | {
+      /** Full URL or path of your own create-organization page. Setting it routes there instead of opening Clerk's modal. */
+      createOrganizationUrl?: never;
+      /** How **Create organization** opens. You don't need to set it: it is `'navigation'` when `createOrganizationUrl` is set and `'modal'` otherwise. */
+      createOrganizationMode?: 'modal';
+    };
+
+export type SwitcherModelOptions = OrganizationSwitcherModelOptions & UserSwitcherModelOptions;
+
+export type UserSwitcherModelOptions = {
+  /**
+   * Full URL or path of your sign-in page, opened by **Add account**. Also the base for the page of a
+   * pending session task, such as choosing an organization, after switching account.
+   *
+   * @default your app's sign-in URL
+   */
+  signInUrl?: ClerkUserButtonProps['signInUrl'];
+  /**
+   * Full URL or path to navigate to after switching to another signed-in account. Falls back to the
+   * after-switch URL set in your app's settings in the Clerk Dashboard. When neither is set, the page stays where it is. If the
+   * account has a pending session task, such as choosing an organization, the user goes there first.
+   */
+  afterSwitchSessionUrl?: ClerkUserButtonProps['afterSwitchSessionUrl'];
+};
+
+export type OrganizationSwitcherModelOptions = CreateOrganizationMode & {
+  /**
+   * Full URL or path to navigate to after switching to an organization. Takes a path with `:param`
+   * placeholders filled from the organization, such as `/orgs/:slug`, or a function that receives the
+   * organization and returns a URL. When unset, the page stays where it is.
+   */
+  afterSelectOrganizationUrl?: ClerkOrganizationSwitcherProps['afterSelectOrganizationUrl'];
+  /**
+   * Full URL or path to navigate to after switching to the personal account. Takes a path with
+   * `:param` placeholders filled from the user, such as `/users/:id`, or a function that receives the
+   * user and returns a URL. When unset, the page stays where it is.
+   */
+  afterSelectPersonalUrl?: ClerkOrganizationSwitcherProps['afterSelectPersonalUrl'];
+  /**
+   * Full URL or path to navigate to after creating an organization from this menu. Takes `:param`
+   * placeholders or a function, like `afterSelectOrganizationUrl`. Falls back to the URL set in your
+   * app's settings in the Clerk Dashboard. Not used when `createOrganizationUrl` is set.
+   */
+  afterCreateOrganizationUrl?: ClerkOrganizationSwitcherProps['afterCreateOrganizationUrl'];
+  /**
+   * When set to `true`, skips the step that invites members after an organization is created. When
+   * unset, the step is skipped only when the organization can't have more than one member. Not used when
+   * `createOrganizationUrl` is set.
+   */
+  skipInvitationScreen?: ClerkOrganizationSwitcherProps['skipInvitationScreen'];
+  /**
+   * When set to `true`, leaves the personal account out of the list, so only organizations can be
+   * picked. The personal account is always hidden when your app requires every user to be in an
+   * organization.
+   *
+   * @default false
+   */
+  hidePersonal?: ClerkOrganizationSwitcherProps['hidePersonal'];
+};
+
+export interface SwitcherTriggerOptions {
+  /**
+   * Shows a name beside the avatar in the button: the active organization's, or the account's (or
+   * "Personal account") when the button shows no organization. When set to `false`, the button shows
+   * the avatar alone.
+   *
+   * @default true
+   */
+  showTriggerLabel?: boolean;
+  /**
+   * A badge beside the button's name, such as a plan. `true` shows the active organization's plan once
+   * Clerk provides one. Pass a function to supply your own: it receives `{ kind, id }` for the user or
+   * organization the button shows, and resolves to `{ id, label }`, or `null` for no badge. The badge
+   * shows only with `showTriggerLabel`, and stays hidden while the function runs or if it fails. Set to
+   * `false` to turn it off.
+   *
+   * @default true
+   */
+  triggerBadge?: SwitcherTriggerBadge;
+}
 
 // ─── Data contract ──────────────────────────────────────────────────────────
 // Session-backed, discriminated resource rows. 1:1 with `useSwitcherModel()`'s output, so the
@@ -150,15 +292,17 @@ export const switcherBusyKeys = {
 export type SwitcherMenuItemId = 'settings' | 'inviteMembers';
 
 interface SwitcherMenuItemBase {
-  /** Identifies the row, for ordering. */
+  /** Identifies the row, for `menuItemOrder`. `'settings'` or `'inviteMembers'` replaces that built-in row. */
   id: string;
-  /** Names the row. */
+  /** The row's text. */
   label: string;
+  /** An icon shown before the label. */
   icon?: ReactNode;
 }
 
 /** An action of your own, beside Settings. */
 export interface SwitcherMenuAction extends SwitcherMenuItemBase {
+  /** Runs when the row is clicked, after the menu closes. */
   onClick: () => void;
   href?: never;
 }
@@ -175,14 +319,15 @@ export type SwitcherMenuItem = SwitcherMenuAction | SwitcherMenuLink;
 /** The app's own rows, beside Settings, and the order that group runs in. */
 export interface SwitcherMenuProps {
   /**
-   * Actions and links of your own, added to the group with Settings, after Clerk's own rows. An
-   * item whose `id` is a built-in row's replaces that row, in its place.
+   * Your own rows, added after Clerk's rows in the section with **Settings**. Each one either runs
+   * `onClick`, closing the menu first, or is a link to `href`. An item whose `id` is `'settings'` or
+   * `'inviteMembers'` replaces that built-in row in its place.
    */
   customMenuItems?: SwitcherMenuItem[];
   /**
-   * The order the Settings group runs in, by id: a built-in row's id, or a custom item's `id`.
-   * Anything left out follows the rows named here. An id the group does not carry as a row is
-   * ignored, since which rows it has depends on the mode and on what leads.
+   * The order of the rows in the section with **Settings**, by id: `'settings'`, `'inviteMembers'`, or
+   * one of your `customMenuItems` ids. Rows you leave out follow in their usual order. An id for a row
+   * that isn't shown is ignored.
    */
   menuItemOrder?: (SwitcherMenuItemId | (string & {}))[];
 }

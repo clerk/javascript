@@ -1,25 +1,20 @@
 'use client';
 
-import type { ReactElement, ReactNode } from 'react';
+import type { ReactElement } from 'react';
 
 import type { SignUpButtonReadyModel } from './sign-up-button.controller';
 import { useSignUpButtonController } from './sign-up-button.controller';
-import type { SignUpButtonOptions } from './sign-up-button.model';
 import { useSignUpButtonModel } from './sign-up-button.model';
+import type { SignUpButtonProps } from './sign-up-button.types';
 import type { SignUpButtonElementProps } from './sign-up-button.view';
 import { SignUpButtonView } from './sign-up-button.view';
-
-/** Everything `<SignUpButton />` takes: where sign-up goes, the element it renders, and what stands in while Clerk loads. */
-export interface SignUpButtonProps extends SignUpButtonOptions, SignUpButtonElementProps {
-  /** Rendered while Clerk loads. */
-  fallback?: ReactNode;
-}
 
 /**
  * A headless button that starts sign-up. It ships no styles: it renders a plain `<button>` labelled
  * "Sign up", `children` replaces the label, and `render` swaps the element for your own. Your
- * `onClick` runs alongside starting sign-up. It navigates to the sign-up page, or opens sign-up in a
- * modal when `mode` is `'modal'`. It renders `fallback` until Clerk answers.
+ * `onClick` runs after sign-up starts, so it can't cancel it. It navigates to the sign-up page, or
+ * opens sign-up in a modal when `mode` is `'modal'`. It renders whether or not someone is signed in,
+ * and shows `fallback` until Clerk answers.
  *
  * @example
  * ```tsx
