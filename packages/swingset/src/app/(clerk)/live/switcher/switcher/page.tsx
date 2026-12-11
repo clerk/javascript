@@ -41,7 +41,7 @@ function SwitcherLive() {
   return (
     <MosaicProvider
       key={mode}
-      experimental={{ newProfiles: true }}
+      experimental={{ newProfiles: true, newCreateOrganization: true, newInviteMembers: true }}
       routing={routing}
     >
       <div className='mx-auto flex w-full max-w-5xl flex-col gap-6 p-3 sm:p-8'>

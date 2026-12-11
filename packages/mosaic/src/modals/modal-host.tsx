@@ -17,6 +17,7 @@ import {
   useMosaicLocationWriter,
 } from '../routing/use-mosaic-location';
 import type { ModalHandle, ModalRoutingMode, ModalSurface, ModalSurfaces } from './modal.types';
+import { ModalCloseGuardContext } from './use-modal-close-guard';
 
 // The open modals in the order they opened. Modals are hosted side by side rather than inside
 // one another, so the dialogs cannot tell through the floating tree that one is on top of
@@ -211,25 +212,28 @@ function ModalSlot<Options>({
   const [loaded] = useActor(surface.loader);
   const { Content } = loaded.context;
   const failed = loaded.value === 'failed';
+  const [canClose, setCanClose] = React.useState(true);
 
   const dialog = (
     <Dialog.Root
       open={open && (Content !== undefined || failed)}
       onOpenChange={open => {
-        if (!open && dismissible) {
+        if (!open && dismissible && canClose) {
           close();
         }
       }}
     >
       <Dialog.Popup variant={surface.variant}>
         {Content ? (
-          <Content
-            key={content.key}
-            options={content.options}
-            close={close}
-            path={base}
-            routing={routing}
-          />
+          <ModalCloseGuardContext.Provider value={setCanClose}>
+            <Content
+              key={content.key}
+              options={content.options}
+              close={close}
+              path={base}
+              routing={routing}
+            />
+          </ModalCloseGuardContext.Provider>
         ) : failed ? (
           <LoadFailed />
         ) : null}

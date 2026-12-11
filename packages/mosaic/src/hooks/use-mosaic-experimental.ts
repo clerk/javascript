@@ -8,6 +8,18 @@ export interface MosaicExperimental {
    * @default false
    */
   newProfiles?: boolean;
+  /**
+   * Opens Mosaic's own create organization modal from `OrganizationSwitcher`, instead of Clerk's.
+   *
+   * @default false
+   */
+  newCreateOrganization?: boolean;
+  /**
+   * Opens Mosaic's own invite members modal from `OrganizationSwitcher`, instead of Clerk's.
+   *
+   * @default false
+   */
+  newInviteMembers?: boolean;
 }
 
 const MosaicExperimentalContext = createContext<MosaicExperimental>({});

@@ -1,6 +1,8 @@
 import React from 'react';
 
 import { ToastProvider } from './components/toast/toast';
+import { createOrganizationModal } from './features/create-organization/create-organization.modal';
+import { inviteMembersModal } from './features/invite-members/invite-members.modal';
 import { organizationProfileModal } from './features/organization-profile/organization-profile.modal';
 import { profileModal } from './features/profile/profile.modal';
 import type { MosaicProfile } from './features/profile-pages/use-mosaic-profile';
@@ -58,7 +60,12 @@ export function MosaicProvider({
   const localizationValue = React.useMemo(() => resolveLocalization(localization), [localization]);
   const [now] = React.useState(() => new Date());
   const newProfiles = experimental?.newProfiles;
-  const experimentalValue = React.useMemo(() => ({ newProfiles }), [newProfiles]);
+  const newCreateOrganization = experimental?.newCreateOrganization;
+  const newInviteMembers = experimental?.newInviteMembers;
+  const experimentalValue = React.useMemo(
+    () => ({ newProfiles, newCreateOrganization, newInviteMembers }),
+    [newProfiles, newCreateOrganization, newInviteMembers],
+  );
 
   return (
     <DirectionProvider direction={direction}>
@@ -88,4 +95,10 @@ export function MosaicProvider({
 }
 
 const defaultProfile: MosaicProfile = {};
-const modalSurfaces: ModalSurfaces = [profileModal, userProfileModal, organizationProfileModal];
+const modalSurfaces: ModalSurfaces = [
+  profileModal,
+  userProfileModal,
+  organizationProfileModal,
+  createOrganizationModal,
+  inviteMembersModal,
+];
