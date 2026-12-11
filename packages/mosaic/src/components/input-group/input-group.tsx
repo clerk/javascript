@@ -27,8 +27,8 @@ const Root = React.forwardRef<HTMLDivElement, InputGroupRootProps>(function Mosa
   { render, xstyle, onClick, disabled: disabledProp, invalid: invalidProp, size: sizeProp, ...otherProps },
   ref,
 ) {
-  const inputDefaults = React.useContext(InputContext);
-  const size = sizeProp ?? inputDefaults?.size ?? 'md';
+  const outerInput = React.useContext(InputContext);
+  const size = sizeProp ?? outerInput?.size ?? 'md';
   const field = React.useContext(FieldContext);
   const disabled = disabledProp ?? field?.disabled ?? false;
   const invalid = invalidProp ?? field?.invalid ?? false;
@@ -37,6 +37,7 @@ const Root = React.forwardRef<HTMLDivElement, InputGroupRootProps>(function Mosa
     inputElementRef.current = node;
   }, []);
   const context = React.useMemo(() => ({ disabled, invalid, inputRef, size }), [disabled, invalid, inputRef, size]);
+  const inputDefaults = React.useMemo(() => ({ size, variant: 'ghost' }) as const, [size]);
   const element = useRender({
     defaultTagName: 'div',
     render,
@@ -74,7 +75,16 @@ const Root = React.forwardRef<HTMLDivElement, InputGroupRootProps>(function Mosa
     },
   });
 
-  return <InputGroupContext.Provider value={context}>{element}</InputGroupContext.Provider>;
+  return (
+    <Provider
+      values={[
+        [InputGroupContext, context],
+        [InputContext, inputDefaults],
+      ]}
+    >
+      {element}
+    </Provider>
+  );
 });
 
 export type InputGroupAddonProps = MosaicComponentProps<'span'>;
