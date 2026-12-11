@@ -3,22 +3,23 @@
 import React from 'react';
 
 import { type ComponentProps, type DefaultProps, mergeProps, useRender } from '../utils';
+import { useRequiredContext } from '../utils/context';
 import { ZOOM_STEP } from './crop';
-import { useImageCropperContext } from './image-cropper-context';
+import { ImageCropperContext } from './image-cropper-context';
 
 export type ImageCropperZoomInProps = ComponentProps<'button'>;
 export type ImageCropperZoomOutProps = ComponentProps<'button'>;
 
 export const ImageCropperZoomIn = React.forwardRef<HTMLButtonElement, ImageCropperZoomInProps>(
   function ImageCropperZoomIn(props, ref) {
-    const { crop, maxZoom } = useImageCropperContext();
+    const { crop, maxZoom } = useRequiredContext(ImageCropperContext, 'ImageCropper.Root');
     return useZoomStep(props, ref, ZOOM_STEP, crop.zoom >= maxZoom);
   },
 );
 
 export const ImageCropperZoomOut = React.forwardRef<HTMLButtonElement, ImageCropperZoomOutProps>(
   function ImageCropperZoomOut(props, ref) {
-    const { crop, minZoom } = useImageCropperContext();
+    const { crop, minZoom } = useRequiredContext(ImageCropperContext, 'ImageCropper.Root');
     return useZoomStep(props, ref, 1 / ZOOM_STEP, crop.zoom <= minZoom);
   },
 );
@@ -30,7 +31,7 @@ function useZoomStep(
   atLimit: boolean,
 ) {
   const { render, ...otherProps } = props;
-  const { size, disabled, zoomBy } = useImageCropperContext();
+  const { size, disabled, zoomBy } = useRequiredContext(ImageCropperContext, 'ImageCropper.Root');
   const inactive = disabled || size === undefined || atLimit;
 
   const defaultProps = {

@@ -1,4 +1,4 @@
-import { createContext, type RefObject, useContext } from 'react';
+import { createContext, type RefObject } from 'react';
 
 import type { Crop, Size } from './crop';
 
@@ -19,11 +19,3 @@ export interface ImageCropperContextValue {
 }
 
 export const ImageCropperContext = createContext<ImageCropperContextValue | null>(null);
-
-export function useImageCropperContext(): ImageCropperContextValue {
-  const context = useContext(ImageCropperContext);
-  if (!context) {
-    throw new Error('ImageCropper parts must be rendered inside <ImageCropper.Root>');
-  }
-  return context;
-}

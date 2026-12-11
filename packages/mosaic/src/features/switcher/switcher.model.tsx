@@ -9,9 +9,10 @@ import type {
   UserResource,
 } from '@clerk/shared/types';
 import { populateParamFromObject } from '@clerk/shared/url';
+import { useContext } from 'react';
 
 import { useMosaicEnvironment } from '../../hooks/use-mosaic-environment';
-import { useMosaicExperimental } from '../../hooks/use-mosaic-experimental';
+import { MosaicExperimentalContext } from '../../hooks/use-mosaic-experimental';
 import { useMosaicRouter } from '../../hooks/use-mosaic-router';
 import { useModal } from '../../modals/use-modal';
 import { useGetPortalContainer } from '../../primitives/portal';
@@ -189,7 +190,7 @@ export function useSwitcherModel(
   const organizationProfile = useModal(organizationProfileModal);
   const createOrganizationDialog = useModal(createOrganizationModal);
   const inviteMembersDialog = useModal(inviteMembersModal);
-  const { newProfiles, newCreateOrganization, newInviteMembers } = useMosaicExperimental();
+  const { newProfiles, newCreateOrganization, newInviteMembers } = useContext(MosaicExperimentalContext);
   const { userProfileProps, organizationProfileProps, userProfileUrl, organizationProfileUrl } = profile;
   // The modal must portal into the app's own dialog root, or it renders behind the surface that opened it.
   const getContainer = useGetPortalContainer();

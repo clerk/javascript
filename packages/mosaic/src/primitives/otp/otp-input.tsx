@@ -3,9 +3,10 @@
 import { useLatestRef } from '@floating-ui/react/utils';
 import React, { type CSSProperties, useEffect, useLayoutEffect, useReducer, useRef, useState } from 'react';
 
-import { readingDirectionKeys, useDirection } from '../direction-provider';
+import { DirectionContext, readingDirectionKeys } from '../direction-provider';
 import { type ComponentProps, type DefaultProps, mergeProps, useRender } from '../utils';
-import { useOtpContext } from './otp-context';
+import { useRequiredContext } from '../utils/context';
+import { OtpContext } from './otp-context';
 import {
   fitsPattern,
   focusSelection,
@@ -73,7 +74,7 @@ export const OtpInput = React.forwardRef<HTMLInputElement, OtpInputProps>(functi
     name,
     initialValue,
     inputRef,
-  } = useOtpContext();
+  } = useRequiredContext(OtpContext, 'Otp.Root');
   const { tooShort, pushBadge, handlers } = useOtpInputBehavior();
 
   const nativeDisabled = disabled && !focusableWhenDisabled;
@@ -128,7 +129,7 @@ function isFocused(el: HTMLElement): boolean {
 }
 
 function useOtpInputBehavior() {
-  const context = useOtpContext();
+  const context = useRequiredContext(OtpContext, 'Otp.Root');
   const {
     value,
     maxLength: length,
@@ -141,7 +142,7 @@ function useOtpInputBehavior() {
     inputRef,
     slotIndexAt,
   } = context;
-  const keys = readingDirectionKeys(useDirection());
+  const keys = readingDirectionKeys(React.useContext(DirectionContext));
   const [tooShort, setTooShort] = useState(false);
   const [pushBadge, setPushBadge] = useState(false);
   const [, requestSync] = useReducer((count: number) => count + 1, 0);

@@ -1,3 +1,4 @@
+import * as stylex from '@stylexjs/stylex';
 import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import React from 'react';
@@ -6,7 +7,9 @@ import { describe, expect, it, vi } from 'vitest';
 import { Button } from '../button';
 import { Field } from '../field';
 import { Input, InputContext } from '../input';
+import { ProviderButton, ProviderButtonGroup } from '../provider-button';
 import { InputGroup } from '.';
+import { styles } from './input-group.styles';
 
 describe('Mosaic InputGroup', () => {
   it('exposes slots rather than a separate action component', () => {
@@ -224,6 +227,19 @@ describe('Mosaic InputGroup', () => {
     expect(screen.getByRole('textbox', { name: 'Other' })).toHaveAttribute('data-size', 'sm');
   });
 
+  it('gives its inputs its own size over an outer InputContext', () => {
+    render(
+      <InputContext.Provider value={{ size: 'lg', variant: 'default' }}>
+        <InputGroup.Root size='sm'>
+          <Input aria-label='Value' />
+        </InputGroup.Root>
+      </InputContext.Provider>,
+    );
+    const input = screen.getByRole('textbox', { name: 'Value' });
+    expect(input).toHaveAttribute('data-size', 'sm');
+    expect(input).toHaveAttribute('data-variant', 'ghost');
+  });
+
   it('lets an input set its own size', () => {
     render(
       <InputGroup.Root size='sm'>
@@ -274,6 +290,26 @@ describe('Mosaic InputGroup', () => {
     expect(action).toBeDisabled();
   });
 
+  it('keeps slot button styles off buttons in a nested button group', () => {
+    render(
+      <InputGroup.Root>
+        <InputGroup.End>
+          <ProviderButtonGroup>
+            <ProviderButton
+              icon={null}
+              longLabel='Continue with Google'
+              shortLabel='Google'
+            />
+          </ProviderButtonGroup>
+        </InputGroup.End>
+      </InputGroup.Root>,
+    );
+    const slotClasses = (stylex.props(styles.button).className ?? '').split(' ');
+    const button = screen.getByRole('button');
+    for (const name of slotClasses) {
+      expect(button).not.toHaveClass(name);
+    }
+  });
   it('allows a slot button to use an explicit size', () => {
     render(
       <InputGroup.Root>

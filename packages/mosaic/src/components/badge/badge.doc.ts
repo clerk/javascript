@@ -43,4 +43,9 @@ export default {
     },
   ],
   related: ['Banner'],
+  exports: {
+    BadgeContext: {
+      description: 'Sets default props for every `Badge` inside it, such as `color`. A prop set on the badge wins.',
+    },
+  },
 } satisfies ComponentDoc<{ Badge: BadgeProps }>;

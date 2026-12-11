@@ -3,14 +3,15 @@
 import React from 'react';
 
 import { type ComponentProps, type DefaultProps, mergeProps, useRender } from '../utils';
-import { useFileUploadContext } from './file-upload-context';
+import { useRequiredContext } from '../utils/context';
+import { FileUploadContext } from './file-upload-context';
 
 export type FileUploadTriggerProps = ComponentProps<'button'>;
 
 export const FileUploadTrigger = React.forwardRef<HTMLButtonElement, FileUploadTriggerProps>(
   function FileUploadTrigger(props, ref) {
     const { render, ...otherProps } = props;
-    const { disabled, openFilePicker } = useFileUploadContext();
+    const { disabled, openFilePicker } = useRequiredContext(FileUploadContext, 'FileUpload.Root');
 
     const state = { disabled };
 

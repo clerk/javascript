@@ -9,7 +9,7 @@ import { mergeStyleProps, themeProps } from '../../props';
 import { focusOutline } from '../../styles/focus-outline.styles';
 import { reset } from '../../styles/reset.styles';
 import { truncationStyles } from '../../styles/typography.styles';
-import { useSlot } from './switcher.context';
+import { SwitcherSurfaceContext } from './switcher.context';
 import { styles } from './switcher-item.styles';
 
 export type SwitcherItemProps = MosaicComponentProps<'div'>;
@@ -24,14 +24,14 @@ export const SwitcherItem = React.forwardRef<HTMLDivElement, SwitcherItemProps>(
   { render, xstyle, ...rest },
   ref,
 ) {
-  const slot = useSlot();
+  const surface = React.useContext(SwitcherSurfaceContext);
   const interactive = Boolean(render);
   return useRender({
     defaultTagName: 'div',
     render,
     ref,
     props: mergeStyleProps(
-      themeProps(slot('item'), { interactive }),
+      themeProps(`${surface}-item`, { interactive }),
       stylex.props(reset.base, focusOutline.visible, styles.root, interactive && styles.interactive, xstyle),
       rest,
     ),
@@ -39,17 +39,23 @@ export const SwitcherItem = React.forwardRef<HTMLDivElement, SwitcherItemProps>(
 });
 
 export function SwitcherItemMedia({ xstyle, ...rest }: SwitcherItemMediaProps) {
-  const slot = useSlot();
+  const surface = React.useContext(SwitcherSurfaceContext);
   return (
-    <div {...mergeStyleProps(themeProps(slot('item-media')), stylex.props(reset.base, styles.media, xstyle), rest)} />
+    <div
+      {...mergeStyleProps(themeProps(`${surface}-item-media`), stylex.props(reset.base, styles.media, xstyle), rest)}
+    />
   );
 }
 
 export function SwitcherItemContent({ xstyle, ...rest }: SwitcherItemContentProps) {
-  const slot = useSlot();
+  const surface = React.useContext(SwitcherSurfaceContext);
   return (
     <div
-      {...mergeStyleProps(themeProps(slot('item-content')), stylex.props(reset.base, styles.content, xstyle), rest)}
+      {...mergeStyleProps(
+        themeProps(`${surface}-item-content`),
+        stylex.props(reset.base, styles.content, xstyle),
+        rest,
+      )}
     />
   );
 }
@@ -65,11 +71,11 @@ export type SwitcherItemLabelProps = MosaicElementProps<'div'> & {
 };
 
 export function SwitcherItemLabel({ variant = 'default', xstyle, ...rest }: SwitcherItemLabelProps) {
-  const slot = useSlot();
+  const surface = React.useContext(SwitcherSurfaceContext);
   return (
     <div
       {...mergeStyleProps(
-        themeProps(slot('item-label'), { variant }),
+        themeProps(`${surface}-item-label`, { variant }),
         stylex.props(
           reset.base,
           styles.label,
@@ -84,11 +90,11 @@ export function SwitcherItemLabel({ variant = 'default', xstyle, ...rest }: Swit
 }
 
 export function SwitcherItemDescription({ xstyle, ...rest }: SwitcherItemDescriptionProps) {
-  const slot = useSlot();
+  const surface = React.useContext(SwitcherSurfaceContext);
   return (
     <div
       {...mergeStyleProps(
-        themeProps(slot('item-description')),
+        themeProps(`${surface}-item-description`),
         stylex.props(reset.base, styles.description, truncationStyles.singleLine, xstyle),
         rest,
       )}
@@ -97,22 +103,30 @@ export function SwitcherItemDescription({ xstyle, ...rest }: SwitcherItemDescrip
 }
 
 export function SwitcherItemTrailing({ xstyle, ...rest }: SwitcherItemTrailingProps) {
-  const slot = useSlot();
+  const surface = React.useContext(SwitcherSurfaceContext);
   return (
     <div
-      {...mergeStyleProps(themeProps(slot('item-trailing')), stylex.props(reset.base, styles.trailing, xstyle), rest)}
+      {...mergeStyleProps(
+        themeProps(`${surface}-item-trailing`),
+        stylex.props(reset.base, styles.trailing, xstyle),
+        rest,
+      )}
     />
   );
 }
 
 export function SwitcherGroup({ xstyle, ...rest }: SwitcherGroupProps) {
-  const slot = useSlot();
-  return <div {...mergeStyleProps(themeProps(slot('group')), stylex.props(reset.base, styles.group, xstyle), rest)} />;
+  const surface = React.useContext(SwitcherSurfaceContext);
+  return (
+    <div {...mergeStyleProps(themeProps(`${surface}-group`), stylex.props(reset.base, styles.group, xstyle), rest)} />
+  );
 }
 
 export function SwitcherSeparator({ xstyle, ...rest }: SwitcherSeparatorProps) {
-  const slot = useSlot();
+  const surface = React.useContext(SwitcherSurfaceContext);
   return (
-    <hr {...mergeStyleProps(themeProps(slot('separator')), stylex.props(reset.base, styles.separator, xstyle), rest)} />
+    <hr
+      {...mergeStyleProps(themeProps(`${surface}-separator`), stylex.props(reset.base, styles.separator, xstyle), rest)}
+    />
   );
 }

@@ -3,7 +3,8 @@
 import React from 'react';
 
 import { type ComponentProps, type DefaultProps, mergeProps, useRender } from '../utils';
-import { useDialogContext } from './dialog-context';
+import { useRequiredContext } from '../utils/context';
+import { DialogContext } from './dialog-context';
 
 /** Props for {@link DialogBackdrop}. */
 export type DialogBackdropProps = ComponentProps<'div'>;
@@ -12,7 +13,7 @@ export type DialogBackdropProps = ComponentProps<'div'>;
 export const DialogBackdrop = React.forwardRef<HTMLDivElement, DialogBackdropProps>(
   function DialogBackdrop(props, ref) {
     const { render, ...otherProps } = props;
-    const { open, mounted, isNested, isStacked, transitionProps } = useDialogContext();
+    const { open, mounted, isNested, isStacked, transitionProps } = useRequiredContext(DialogContext, 'Dialog.Root');
 
     // No `stacked` counterpart to `data-stack-base` here: what a dialog beneath the stack does is
     // recede, and that is the popup's business. The backdrop only needs to know to get out of the

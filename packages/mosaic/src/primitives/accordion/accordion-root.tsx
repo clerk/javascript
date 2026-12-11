@@ -2,7 +2,7 @@
 
 import React, { type ReactNode, useCallback, useId, useMemo, useState } from 'react';
 
-import { CompositeItemsProvider, useComposite, useCompositeItems } from '../hooks/use-composite';
+import { CompositeItemsContext, useComposite, useCompositeItems } from '../hooks/use-composite';
 import { useControllableState } from '../hooks/use-controllable-state';
 import { type ComponentProps, mergeProps, useRender } from '../utils';
 import { AccordionContext, type AccordionContextValue } from './accordion-context';
@@ -57,14 +57,14 @@ export const AccordionRoot = React.forwardRef<HTMLDivElement, AccordionProps>(fu
 
   return (
     <AccordionContext.Provider value={contextValue}>
-      <CompositeItemsProvider value={items}>
+      <CompositeItemsContext.Provider value={items}>
         {useRender({
           defaultTagName: 'div',
           render,
           ref: [setElement, ref],
           props: mergeProps<'div'>({ onKeyDown: composite.handleKeyDown, children }, otherProps),
         })}
-      </CompositeItemsProvider>
+      </CompositeItemsContext.Provider>
     </AccordionContext.Provider>
   );
 });

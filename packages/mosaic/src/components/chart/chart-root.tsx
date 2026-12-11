@@ -5,6 +5,7 @@ import React from 'react';
 
 import { useMessages } from '../../localization/context';
 import { Chart as Primitive, type ChartInstance } from '../../primitives/chart';
+import { useRequiredContext } from '../../primitives/utils/context';
 import type { MosaicElementProps } from '../../props';
 import { mergeStyleProps, themeProps } from '../../props';
 import { reset } from '../../styles/reset.styles';
@@ -21,7 +22,6 @@ import {
   type ChartStyle,
   ChartStyleContext,
   type ChartStyleContextValue,
-  useChartStyle,
 } from './internal/chart-style';
 import { seriesColors } from './internal/series.styles';
 import { SERIES_SLOTS } from './internal/series-bridge';
@@ -156,12 +156,10 @@ export const ChartPlot = React.forwardRef<HTMLDivElement, ChartPlotProps>(functi
   { children, xstyle, ...rest },
   ref,
 ) {
-  const { chart, ariaLabel, style } = useChartStyle('Plot');
-  const plotState = React.useContext(PlotStateContext);
+  const context = useRequiredContext(ChartStyleContext, 'BarChart.Root');
+  const { chart, ariaLabel, style } = context;
+  const plotState = useRequiredContext(PlotStateContext, 'BarChart.Root');
   const messages = useMessages('chart');
-  if (!plotState) {
-    throw new Error('<Plot> must be used within a chart root, such as <BarChart.Root>');
-  }
   const { renderError, attempt, fail, retry, renderEmptyState } = plotState;
 
   return (
@@ -188,7 +186,7 @@ export const ChartPlot = React.forwardRef<HTMLDivElement, ChartPlotProps>(functi
           key={attempt}
           onError={fail}
         >
-          <ChartPlotContext.Provider value>
+          <ChartPlotContext.Provider value={context}>
             <Primitive.Root
               chart={chart}
               aria-label={ariaLabel}

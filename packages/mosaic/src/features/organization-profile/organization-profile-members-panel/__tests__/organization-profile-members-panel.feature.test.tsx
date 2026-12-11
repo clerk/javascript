@@ -14,7 +14,7 @@ import {
 } from '../../../../__tests__/feature/fapi';
 import { openMenu } from '../../../../__tests__/feature/menu';
 import { renderWithClerk } from '../../../../__tests__/feature/render';
-import { MosaicLocalizationProvider, resolveLocalization } from '../../../../localization';
+import { MosaicLocalizationContext, resolveLocalization } from '../../../../localization';
 import { OrganizationProfileMembersPanel } from '../organization-profile-members-panel';
 
 const organization = fapiOrganization({ id: 'org_1', name: 'Acme' });
@@ -394,11 +394,11 @@ describe('OrganizationProfileMembersPanel', () => {
   it('shows localized role names in the role list', async () => {
     serve(['org:sys_memberships:read', 'org:sys_memberships:manage']);
     await renderWithClerk(
-      <MosaicLocalizationProvider
+      <MosaicLocalizationContext.Provider
         value={resolveLocalization({ overrides: { roles: { 'org:admin': 'Administrateur', 'org:member': 'Membre' } } })}
       >
         <OrganizationProfileMembersPanel />
-      </MosaicLocalizationProvider>,
+      </MosaicLocalizationContext.Provider>,
     );
     const user = userEvent.setup();
     await user.click(await screen.findByRole('combobox', { name: /^Change role for Bob Smith/ }));

@@ -4,14 +4,18 @@ import { FloatingList } from '@floating-ui/react';
 import React, { useEffect } from 'react';
 
 import { type ComponentProps, type DefaultProps, mergeProps, useRender } from '../utils';
-import { useAutocompleteContext } from './autocomplete-context';
+import { useRequiredContext } from '../utils/context';
+import { AutocompleteContext } from './autocomplete-context';
 
 export type AutocompleteListProps = ComponentProps<'div'>;
 
 export const AutocompleteList = React.forwardRef<HTMLDivElement, AutocompleteListProps>(
   function AutocompleteList(props, ref) {
     const { render, ...otherProps } = props;
-    const { elementsRef, labelsRef, refs, getFloatingProps, setInlineMode } = useAutocompleteContext();
+    const { elementsRef, labelsRef, refs, getFloatingProps, setInlineMode } = useRequiredContext(
+      AutocompleteContext,
+      'Autocomplete.Root',
+    );
 
     useEffect(() => {
       setInlineMode(true);

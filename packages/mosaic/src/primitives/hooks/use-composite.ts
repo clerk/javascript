@@ -41,15 +41,13 @@ export interface CompositeItems {
   unregister: (item: HTMLElement) => void;
 }
 
-const CompositeItemsContext = React.createContext<CompositeItems>({
+export const CompositeItemsContext = React.createContext<CompositeItems>({
   getItems: () => [],
   getItem: () => undefined,
   getValue: () => undefined,
   register: () => {},
   unregister: () => {},
 });
-
-export const CompositeItemsProvider = CompositeItemsContext.Provider;
 
 export function useCompositeItems(): CompositeItems {
   const [items] = React.useState(createCompositeItems);

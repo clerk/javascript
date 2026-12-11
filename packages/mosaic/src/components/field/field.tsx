@@ -21,11 +21,11 @@ import type { FieldFeedback as FormFieldFeedback } from '../form';
 import { reveal } from '../reveal/reveal.styles';
 import type { FieldOrientation } from './field.context';
 import {
+  FieldContext,
   FieldMessageProvider,
   FieldProvider,
   FieldReset,
   mergeIds,
-  useOptionalFieldContext,
   useRegisterFieldMessage,
   useRegisterFieldPartId,
 } from './field.context';
@@ -118,7 +118,7 @@ const Label = React.forwardRef<HTMLElement, FieldLabelProps>(function MosaicFiel
   { render, xstyle, id: idProp, htmlFor: htmlForProp, visuallyHidden: isVisuallyHidden = false, onClick, ...rest },
   ref,
 ) {
-  const context = useOptionalFieldContext();
+  const context = React.useContext(FieldContext);
   const generatedId = React.useId();
   const id = idProp ?? (context ? `cl-field-${generatedId}-label` : undefined);
   // A `<label>` activates the control it names, which would open a select; those get a span
@@ -202,7 +202,7 @@ const Details = React.forwardRef<HTMLDivElement, FieldDetailsProps>(function Mos
   { open: openProp, ...rest },
   ref,
 ) {
-  const checked = useOptionalFieldContext()?.checked;
+  const checked = React.useContext(FieldContext)?.checked;
   return (
     <DetailsPanel
       key={openProp === undefined && checked === undefined ? 'unreported' : 'reported'}
@@ -215,7 +215,7 @@ const Details = React.forwardRef<HTMLDivElement, FieldDetailsProps>(function Mos
 
 const DetailsPanel = React.forwardRef<HTMLDivElement, FieldDetailsProps & { open: boolean }>(
   function MosaicFieldDetailsPanel({ open, xstyle, children, ...rest }, ref) {
-    const context = useOptionalFieldContext();
+    const context = React.useContext(FieldContext);
     const element = React.useRef<HTMLDivElement | null>(null);
     const focusInside = React.useRef(false);
     const [disabled, setDisabled] = React.useState(!open);
@@ -282,7 +282,7 @@ const Description = React.forwardRef<HTMLParagraphElement, FieldDescriptionProps
   { render, xstyle, id: idProp, ...rest },
   ref,
 ) {
-  const context = useOptionalFieldContext();
+  const context = React.useContext(FieldContext);
   const generatedId = React.useId();
   const id = idProp ?? (context ? `cl-field-${generatedId}-description` : undefined);
   useRegisterFieldPartId(id, context?.setMessageIds);
@@ -356,7 +356,7 @@ const FieldFeedback = React.forwardRef<HTMLParagraphElement, FieldFeedbackPartPr
   ref,
 ) {
   const { slot, icon, color } = FEEDBACK[kind];
-  const context = useOptionalFieldContext();
+  const context = React.useContext(FieldContext);
   const generatedId = React.useId();
   const id = idProp ?? (context ? `cl-field-${generatedId}-${kind}` : undefined);
   const open = hasMessage(children);

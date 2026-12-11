@@ -1,7 +1,5 @@
 export * as Dialog from './parts';
 
-export type { DialogContextValue } from './dialog-context';
-
 export type {
   DialogBackdropProps,
   DialogClosedBy,

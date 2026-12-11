@@ -14,6 +14,7 @@ import { Select as SelectPrimitive } from '../../primitives/select';
 import type { TabsProps } from '../../primitives/tabs';
 import { Tabs } from '../../primitives/tabs';
 import { useRender } from '../../primitives/utils';
+import { useRequiredContext } from '../../primitives/utils/context';
 import { autoUpdate, getDimensions } from '../../primitives/utils/dom';
 import type { MosaicComponentProps } from '../../props';
 import { mergeStyleProps, themeProps } from '../../props';
@@ -23,17 +24,17 @@ import { rtl } from '../../styles/rtl.styles';
 import { truncationStyles } from '../../styles/typography.styles';
 import { BadgeContext } from '../badge/badge.context';
 import { Branding } from '../branding';
-import type { DialogContextValue } from '../dialog';
 import { Dialog } from '../dialog';
+import type { DialogContextValue } from '../dialog/dialog';
 import { DialogContext, isInDialog } from '../dialog/dialog';
 import { Drawer } from '../drawer';
-import { Heading, HeadingLevelProvider, useHeadingLevel } from '../heading';
+import { Heading, HeadingLevelContext, HeadingLevelProvider } from '../heading';
 import { Icon } from '../icon';
 import type { PanelHostValue } from '../panel/panel.context';
 import { PanelHostContext } from '../panel/panel.context';
 import { SelectPopup } from '../select/select';
 import { VisuallyHidden } from '../visually-hidden';
-import type { ProfileContextValue, ProfileDismiss, ProfileNavLayout } from './profile.context';
+import type { ProfileDismiss, ProfileNavLayout } from './profile.context';
 import { ProfileContext } from './profile.context';
 import { contentScroll, contentViewportScroll, navListScroll, styles } from './profile.styles';
 
@@ -50,14 +51,6 @@ function dismissOf(dialog: DialogContextValue | null, backInNav: boolean): Profi
     return 'none';
   }
   return backInNav ? 'back' : 'corner';
-}
-
-function useProfileContext(part: string): ProfileContextValue {
-  const context = React.useContext(ProfileContext);
-  if (!context) {
-    throw new Error(`${part} must be rendered inside Profile.Root`);
-  }
-  return context;
 }
 
 export type ProfileElevation = 'card' | 'flush';
@@ -233,8 +226,8 @@ const Title = React.forwardRef<HTMLHeadingElement, ProfileTitleProps>(function P
   { render, xstyle, ...rest },
   ref,
 ) {
-  const { titleId } = useProfileContext('Profile.Title');
-  const Tag = `h${useHeadingLevel()}` as const;
+  const { titleId } = useRequiredContext(ProfileContext, 'Profile.Root');
+  const Tag = `h${React.useContext(HeadingLevelContext)}` as const;
   return (
     <VisuallyHidden
       ref={ref}
@@ -306,7 +299,7 @@ const Nav = React.forwardRef<HTMLElement, ProfileNavProps>(function ProfileNav(
     navTriggerRef,
     inline,
     dismiss,
-  } = useProfileContext('Profile.Nav');
+  } = useRequiredContext(ProfileContext, 'Profile.Root');
   useSafeLayoutEffect(() => {
     setNavItems(children);
   }, [children, setNavItems]);
@@ -460,7 +453,7 @@ const NavItem = React.forwardRef<HTMLButtonElement, ProfileNavItemProps>(functio
   { value, icon, badge, disabled, children, render, xstyle, onClick, ...rest },
   ref,
 ) {
-  const { compact, closeNav } = useProfileContext('Profile.NavItem');
+  const { compact, closeNav } = useRequiredContext(ProfileContext, 'Profile.Root');
   const mode = React.useContext(NavItemModeContext);
   const groupLabelId = React.useContext(NavGroupLabelContext);
   const styleProps = mergeStyleProps(
@@ -550,8 +543,8 @@ function PageTitle({
     pageTitleId,
     pageTitleRef,
     navTriggerRef,
-  } = useProfileContext('Profile.Content');
-  const level = useHeadingLevel();
+  } = useRequiredContext(ProfileContext, 'Profile.Root');
+  const level = React.useContext(HeadingLevelContext);
   const focusRef = useFlowAutoFocus<HTMLHeadingElement>();
   const headingRef = useMergeRefs([claim ? pageTitleRef : undefined, titleRef, focusRef]);
   const label = <span id={claim ? `${pageTitleId}-label` : undefined}>{title}</span>;
@@ -629,7 +622,7 @@ const Content = React.forwardRef<HTMLDivElement, ProfileContentProps>(function P
   { children, render, xstyle, ...rest },
   ref,
 ) {
-  const { inline, compact, renderBranding } = useProfileContext('Profile.Content');
+  const { inline, compact, renderBranding } = useRequiredContext(ProfileContext, 'Profile.Root');
   return useRender({
     defaultTagName: 'div',
     render,
@@ -667,7 +660,7 @@ const ContentPanel = React.forwardRef<HTMLDivElement, ProfileContentPanelProps>(
   { value, children, xstyle, ...rest },
   ref,
 ) {
-  const { compact, inline, pageTitleId, value: selected } = useProfileContext('Profile.ContentPanel');
+  const { compact, inline, pageTitleId, value: selected } = useRequiredContext(ProfileContext, 'Profile.Root');
   const active = value === selected;
   const host = React.useMemo(
     (): PanelHostValue => ({

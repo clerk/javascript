@@ -11,9 +11,10 @@ import { Flow } from '../flow';
 import { Input, InputContext } from '../input';
 import { PasswordInput } from '../password-input';
 import { PhoneInput } from '../phone-input';
+import { Popover } from '../popover';
 import { ProviderButton, ProviderButtonGroup } from '../provider-button';
 import { Text } from '../text';
-import { Card } from '.';
+import { Card, CardContext } from '.';
 
 const compactCard = '@container card (max-width: 20rem)' as const;
 
@@ -231,6 +232,76 @@ describe('Mosaic Card', () => {
 
     expect(screen.getByTestId('root')).toHaveAttribute('data-elevation', 'overlay');
     expect(screen.getByTestId('footer')).toHaveAttribute('data-elevation', 'overlay');
+  });
+
+  describe('CardContext', () => {
+    it('takes its elevation from the context', () => {
+      render(
+        <CardContext.Provider value={{ elevation: 'flush' }}>
+          <Card.Root data-testid='root'>
+            <Card.Footer data-testid='footer' />
+          </Card.Root>
+        </CardContext.Provider>,
+      );
+
+      expect(screen.getByTestId('root')).toHaveAttribute('data-elevation', 'flush');
+      expect(screen.getByTestId('footer')).toHaveAttribute('data-elevation', 'flush');
+    });
+
+    it('lets an elevation set on the card win over the context', () => {
+      render(
+        <CardContext.Provider value={{ elevation: 'flush' }}>
+          <Card.Root
+            elevation='card'
+            data-testid='root'
+          />
+        </CardContext.Provider>,
+      );
+
+      expect(screen.getByTestId('root')).toHaveAttribute('data-elevation', 'card');
+    });
+
+    it('does not pass its defaults to a nested card', () => {
+      render(
+        <CardContext.Provider value={{ elevation: 'flush' }}>
+          <Card.Root>
+            <Card.Root data-testid='nested' />
+          </Card.Root>
+        </CardContext.Provider>,
+      );
+
+      expect(screen.getByTestId('nested')).toHaveAttribute('data-elevation', 'card');
+    });
+
+    it('does not reach a card in a dialog', () => {
+      render(
+        <CardContext.Provider value={{ elevation: 'flush' }}>
+          <Dialog.Root defaultOpen>
+            <Dialog.Popup>
+              <Card.Root data-testid='root'>
+                <Card.Title>Title</Card.Title>
+              </Card.Root>
+            </Dialog.Popup>
+          </Dialog.Root>
+        </CardContext.Provider>,
+      );
+
+      expect(screen.getByTestId('root')).toHaveAttribute('data-elevation', 'overlay');
+    });
+
+    it('does not reach a card in a popover', () => {
+      render(
+        <CardContext.Provider value={{ elevation: 'flush' }}>
+          <Popover.Root defaultOpen>
+            <Popover.Popup aria-label='Panel'>
+              <Card.Root data-testid='root' />
+            </Popover.Popup>
+          </Popover.Root>
+        </CardContext.Provider>,
+      );
+
+      expect(screen.getByTestId('root')).toHaveAttribute('data-elevation', 'card');
+    });
   });
 
   it('reflects the size on the root', () => {

@@ -3,7 +3,9 @@
 import React from 'react';
 
 import { type ComponentProps, type DefaultProps, mergeProps, useRender } from '../../utils';
-import { useBarChartContext, useBarsContext } from './bar-context';
+import { useRequiredContext } from '../../utils/context';
+import { ChartContext } from '../chart-context';
+import { assertBarChart, BAR_LAYOUT, BarsContext } from './bar-context';
 
 export type ChartBarProps = ComponentProps<'g'>;
 
@@ -14,8 +16,10 @@ export type ChartBarProps = ComponentProps<'g'>;
  */
 export const ChartBar = React.forwardRef<SVGGElement, ChartBarProps>(function ChartBar(props, ref) {
   const { render, ...otherProps } = props;
-  useBarsContext('Bar');
-  const { setBar } = useBarChartContext('Bar').layout;
+  useRequiredContext(BarsContext, 'Chart.Bars');
+  const { chart } = useRequiredContext(ChartContext, 'Chart.Root');
+  assertBarChart(chart, 'Bar');
+  const { setBar } = chart[BAR_LAYOUT];
 
   const ownProps = {
     'aria-hidden': true,

@@ -3,14 +3,15 @@
 import React from 'react';
 
 import { type ComponentProps, type DefaultProps, mergeProps, useRender } from '../utils';
-import { useTooltipContext } from './tooltip-context';
+import { useRequiredContext } from '../utils/context';
+import { TooltipContext } from './tooltip-context';
 
 export type TooltipTriggerProps = ComponentProps<'button'>;
 
 export const TooltipTrigger = React.forwardRef<HTMLButtonElement, TooltipTriggerProps>(
   function TooltipTrigger(props, ref) {
     const { render, ...otherProps } = props;
-    const { open, refs, getReferenceProps } = useTooltipContext();
+    const { open, refs, getReferenceProps } = useRequiredContext(TooltipContext, 'Tooltip.Root');
 
     const state = { open };
 

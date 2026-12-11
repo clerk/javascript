@@ -47,7 +47,7 @@ describe('composing parts', () => {
     ['Chart.Bars', <Chart.Bars key='bars' />],
   ])('throws when %s is used outside Chart.Root', (part, element) => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
-    expect(() => renderComponent(element)).toThrow(`<${part}> must be used within <Chart.Root>`);
+    expect(() => renderComponent(element)).toThrow('Must be rendered inside <Chart.Root>.');
   });
 
   it.each([
@@ -55,9 +55,7 @@ describe('composing parts', () => {
     ['Tooltip', <Chart.Tooltip key='tooltip'>{() => 'Growth'}</Chart.Tooltip>],
   ])('throws when Chart.%s is used outside Chart.Selection', (part, element) => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
-    expect(() => render(<StackedChart>{element}</StackedChart>)).toThrow(
-      `<Chart.${part}> must be used within <Chart.Selection>`,
-    );
+    expect(() => render(<StackedChart>{element}</StackedChart>)).toThrow('Must be rendered inside <Chart.Selection>.');
   });
 
   it('throws when Chart.Bar is used outside Chart.Bars', () => {
@@ -68,7 +66,7 @@ describe('composing parts', () => {
           <Chart.Bar />
         </StackedChart>,
       ),
-    ).toThrow('<Chart.Bar> must be used within <Chart.Bars>');
+    ).toThrow('Must be rendered inside <Chart.Bars>.');
   });
 
   function ChartWithoutValueAxis({ children }: { children: React.ReactNode }) {

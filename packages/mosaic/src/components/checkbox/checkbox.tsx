@@ -6,13 +6,13 @@ import React from 'react';
 
 import { Checkmark } from '../../icons/glyphs/checkmark';
 import { Minus } from '../../icons/glyphs/minus';
+import { useContextProps } from '../../primitives/utils/context';
 import type { MosaicStyleProps } from '../../props';
 import { mergeStyleProps, themeProps } from '../../props';
 import { focusOutline } from '../../styles/focus-outline.styles';
 import { iconAlign } from '../../styles/icon-align.styles';
 import { reset } from '../../styles/reset.styles';
-import { useContextProps } from '../../utils/context';
-import { useCheckedInput, useOptionalFieldContext, useOptionalFieldControlProps } from '../field/field.context';
+import { FieldContext, useCheckedInput, useOptionalFieldControlProps } from '../field/field.context';
 import { Icon } from '../icon';
 import { CheckboxContext } from './checkbox.context';
 import { checkboxInputMarker } from './checkbox.markers.stylex';
@@ -40,7 +40,7 @@ export const Checkbox = React.forwardRef<HTMLInputElement, CheckboxProps>(functi
     xstyle,
     ...rest
   } = useContextProps(rawProps, CheckboxContext);
-  const horizontalField = useOptionalFieldContext()?.orientation === 'horizontal';
+  const horizontalField = React.useContext(FieldContext)?.orientation === 'horizontal';
   const checkedInput = useCheckedInput({ checked: checkedProp, defaultChecked, onChange });
   const fieldProps = useOptionalFieldControlProps({
     id,

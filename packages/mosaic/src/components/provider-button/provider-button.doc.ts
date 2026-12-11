@@ -93,4 +93,10 @@ export default {
     },
   ],
   related: ['Button', 'useSpinDelay'],
+  exports: {
+    ProviderButtonGroupContext: {
+      description:
+        'Sets default props for every `ProviderButtonGroup` inside it. A prop set on the group wins. A relaxed `Card` sets `size` to `lg`.',
+    },
+  },
 } satisfies ComponentDoc<{ ProviderButton: ProviderButtonProps; ProviderButtonGroup: ProviderButtonGroupProps }>;

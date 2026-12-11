@@ -26,6 +26,7 @@ import { type ReactElement, type ReactNode, useCallback, useEffect, useMemo, use
 import { useControllableState } from '../hooks/use-controllable-state';
 import { useReturnFocus } from '../hooks/use-return-focus';
 import { useTransition } from '../hooks/use-transition';
+import { Provider } from '../utils/context';
 import { cssVars } from '../utils/css-vars';
 import { alignSelectedItem } from './align-selected-item';
 import {
@@ -415,11 +416,15 @@ function SelectInner(props: SelectProps<unknown>) {
 
   return (
     <FloatingNode id={nodeId}>
-      <SelectContext.Provider value={contextValue}>
-        <SelectItemsContext.Provider value={itemsContextValue}>
-          <SelectHighlightContext.Provider value={highlightContextValue}>{children}</SelectHighlightContext.Provider>
-        </SelectItemsContext.Provider>
-      </SelectContext.Provider>
+      <Provider
+        values={[
+          [SelectContext, contextValue],
+          [SelectItemsContext, itemsContextValue],
+          [SelectHighlightContext, highlightContextValue],
+        ]}
+      >
+        {children}
+      </Provider>
     </FloatingNode>
   );
 }

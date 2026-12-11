@@ -3,7 +3,8 @@
 import React from 'react';
 
 import { type ComponentProps, type DefaultProps, mergeProps, useRender } from '../utils';
-import { hasArea, useCartesianChart } from './chart-context';
+import { useRequiredContext } from '../utils/context';
+import { assertCartesianChart, ChartContext, hasArea } from './chart-context';
 
 export interface ChartYTickItem {
   value: number;
@@ -22,7 +23,8 @@ const formatNumber = (value: number) => value.toLocaleString();
 
 export const ChartYAxis = React.forwardRef<SVGSVGElement, ChartYAxisProps>(function ChartYAxis(props, ref) {
   const { format = formatNumber, children, render, ...otherProps } = props;
-  const chart = useCartesianChart('YAxis');
+  const { chart } = useRequiredContext(ChartContext, 'Chart.Root');
+  assertCartesianChart(chart, 'YAxis');
   const { size, yTicks } = chart;
   const ticks = React.useMemo(
     () => yTicks.map(tick => ({ value: tick.value, y: tick.y, label: format(tick.value) })),

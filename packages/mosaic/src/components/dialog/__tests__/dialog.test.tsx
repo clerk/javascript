@@ -6,10 +6,14 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type { MosaicComponentProps } from '../../../props';
 import { colorVars, radiusVars, space } from '../../../tokens.stylex';
+import { Avatar } from '../../avatar';
+import { AvatarGroup } from '../../avatar-group';
 import { Button } from '../../button';
 import { ButtonContext } from '../../button/button.context';
 import { Card } from '../../card';
 import { Input } from '../../input';
+import { InputGroup } from '../../input-group';
+import { Text } from '../../text';
 import { Dialog } from '..';
 import type { DialogVariant } from '../dialog';
 import { styles as dialogStyles } from '../dialog.styles';
@@ -444,6 +448,72 @@ describe('button defaults', () => {
 
     expect(screen.getByRole('button', { name: 'Inside popup' })).toHaveAttribute('data-size', 'md');
     expect(screen.getByRole('textbox', { name: 'Inside popup' })).toHaveAttribute('data-size', 'md');
+  });
+
+  it('does not join an input group it is opened from', () => {
+    render(
+      <InputGroup.Root
+        size='lg'
+        disabled
+        invalid
+      >
+        <Dialog.Root defaultOpen>
+          <Dialog.Popup>
+            <Surface title='Nested' />
+            <Input aria-label='Inside popup' />
+          </Dialog.Popup>
+        </Dialog.Root>
+      </InputGroup.Root>,
+    );
+
+    const input = screen.getByRole('textbox', { name: 'Inside popup' });
+    expect(input).toBeEnabled();
+    expect(input).not.toHaveAttribute('aria-invalid', 'true');
+    expect(input).toHaveAttribute('data-size', 'md');
+    expect(input).toHaveAttribute('data-variant', 'default');
+  });
+
+  it('does not take avatar group or card footer defaults from where it is opened', () => {
+    render(
+      <>
+        <Avatar.Root data-testid='reference-avatar'>
+          <Avatar.Fallback>AB</Avatar.Fallback>
+        </Avatar.Root>
+        <Text data-testid='reference-text'>Reference</Text>
+        <AvatarGroup.Root
+          shape='square'
+          size='lg'
+        >
+          <Dialog.Root defaultOpen>
+            <Dialog.Popup>
+              <Surface title='Nested' />
+              <Avatar.Root data-testid='popup-avatar'>
+                <Avatar.Fallback>AB</Avatar.Fallback>
+              </Avatar.Root>
+            </Dialog.Popup>
+          </Dialog.Root>
+        </AvatarGroup.Root>
+        <Card.Root>
+          <Card.Footer>
+            <Dialog.Root defaultOpen>
+              <Dialog.Popup>
+                <Surface title='Nested' />
+                <Text data-testid='popup-text'>Inside popup</Text>
+              </Dialog.Popup>
+            </Dialog.Root>
+          </Card.Footer>
+        </Card.Root>
+      </>,
+    );
+
+    const referenceAvatar = screen.getByTestId('reference-avatar');
+    const popupAvatar = screen.getByTestId('popup-avatar');
+    expect(popupAvatar).not.toHaveAttribute('data-shape', 'square');
+    expect(popupAvatar).not.toHaveAttribute('data-size', 'lg');
+    expect(popupAvatar.className).toBe(referenceAvatar.className);
+    const popupText = screen.getByTestId('popup-text');
+    expect(popupText).not.toHaveAttribute('data-size', 'xs');
+    expect(popupText.className).toBe(screen.getByTestId('reference-text').className);
   });
 });
 

@@ -3,7 +3,8 @@
 import React from 'react';
 
 import { type ComponentProps, type DefaultProps, mergeProps, useRender } from '../utils';
-import { hasArea, useChartContext } from './chart-context';
+import { useRequiredContext } from '../utils/context';
+import { ChartContext, hasArea } from './chart-context';
 import type { XTick, XTickMode } from './types';
 
 export type ChartXAxisProps = Omit<ComponentProps<'svg'>, 'children' | 'format'> & {
@@ -22,7 +23,7 @@ const formatCategory = (value: string) => value;
 
 export const ChartXAxis = React.forwardRef<SVGSVGElement, ChartXAxisProps>(function ChartXAxis(props, ref) {
   const { ticks = 'category', format = formatCategory, children, render, ...otherProps } = props;
-  const { chart } = useChartContext('XAxis');
+  const { chart } = useRequiredContext(ChartContext, 'Chart.Root');
   const { size, xTicks: getXTicks } = chart;
   const xTicks = React.useMemo(() => getXTicks({ mode: ticks, format }), [format, getXTicks, ticks]);
 

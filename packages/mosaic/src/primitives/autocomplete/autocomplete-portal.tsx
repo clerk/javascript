@@ -3,7 +3,8 @@
 import type { ReactNode } from 'react';
 
 import { Portal } from '../portal';
-import { useAutocompleteContext } from './autocomplete-context';
+import { useRequiredContext } from '../utils/context';
+import { AutocompleteContext } from './autocomplete-context';
 
 export interface AutocompletePortalProps {
   children: ReactNode;
@@ -11,7 +12,7 @@ export interface AutocompletePortalProps {
 }
 
 export function AutocompletePortal(props: AutocompletePortalProps) {
-  const { mounted } = useAutocompleteContext();
+  const { mounted } = useRequiredContext(AutocompleteContext, 'Autocomplete.Root');
   if (!mounted) {
     return null;
   }

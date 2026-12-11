@@ -4,7 +4,7 @@ import { useContext } from 'react';
 
 import { Button, SubmitButton } from '../../components/button';
 import { Card } from '../../components/card';
-import { CardContext } from '../../components/card/card';
+import { InternalCardContext } from '../../components/card/card.context';
 import { useFlowAutoFocus } from '../../primitives/flow/flow-step-context';
 
 interface VerificationPasskeyMessages {
@@ -35,7 +35,7 @@ export function VerificationPasskey({
   focusRef,
 }: VerificationPasskeyProps) {
   // Stacked, the primary goes first. In a row it goes last, as in every Mosaic dialog.
-  const primaryFirst = useContext(CardContext)?.actionsLayout === 'column';
+  const primaryFirst = useContext(InternalCardContext)?.actionsLayout === 'column';
   const primary = (
     <SubmitButton
       ref={useMergeRefs<HTMLElement>([focusRef, useFlowAutoFocus<HTMLButtonElement>()])}

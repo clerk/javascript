@@ -4,15 +4,16 @@ import * as stylex from '@stylexjs/stylex';
 import React from 'react';
 
 import { useRender } from '../../primitives/utils';
+import { Provider, useRequiredContext } from '../../primitives/utils/context';
 import type { MosaicComponentProps } from '../../props';
 import { mergeStyleProps, themeProps } from '../../props';
 import { inputStyles } from '../../styles/input.styles';
 import { reset } from '../../styles/reset.styles';
-import { ButtonContext } from '../button/button.context';
-import { useOptionalFieldContext } from '../field/field.context';
+import { ButtonContext, InternalButtonContext } from '../button/button.context';
+import { FieldContext } from '../field/field.context';
 import { Input, InputContext } from '../input';
 import type { InputGroupSize } from './input-group.context';
-import { InputGroupContext, useInputGroupContext } from './input-group.context';
+import { InputGroupContext } from './input-group.context';
 import { inputGroupScope } from './input-group.markers.stylex';
 import { sizes, styles, textSizes } from './input-group.styles';
 
@@ -26,9 +27,9 @@ const Root = React.forwardRef<HTMLDivElement, InputGroupRootProps>(function Mosa
   { render, xstyle, onClick, disabled: disabledProp, invalid: invalidProp, size: sizeProp, ...otherProps },
   ref,
 ) {
-  const inputDefaults = React.useContext(InputContext);
-  const size = sizeProp ?? inputDefaults?.size ?? 'md';
-  const field = useOptionalFieldContext();
+  const outerInput = React.useContext(InputContext);
+  const size = sizeProp ?? outerInput?.size ?? 'md';
+  const field = React.useContext(FieldContext);
   const disabled = disabledProp ?? field?.disabled ?? false;
   const invalid = invalidProp ?? field?.invalid ?? false;
   const inputElementRef = React.useRef<HTMLInputElement | null>(null);
@@ -36,6 +37,7 @@ const Root = React.forwardRef<HTMLDivElement, InputGroupRootProps>(function Mosa
     inputElementRef.current = node;
   }, []);
   const context = React.useMemo(() => ({ disabled, invalid, inputRef, size }), [disabled, invalid, inputRef, size]);
+  const inputDefaults = React.useMemo(() => ({ size, variant: 'ghost' }) as const, [size]);
   const element = useRender({
     defaultTagName: 'div',
     render,
@@ -73,19 +75,29 @@ const Root = React.forwardRef<HTMLDivElement, InputGroupRootProps>(function Mosa
     },
   });
 
-  return <InputGroupContext.Provider value={context}>{element}</InputGroupContext.Provider>;
+  return (
+    <Provider
+      values={[
+        [InputGroupContext, context],
+        [InputContext, inputDefaults],
+      ]}
+    >
+      {element}
+    </Provider>
+  );
 });
 
 export type InputGroupAddonProps = MosaicComponentProps<'span'>;
 
 const addonButtonSizes = { sm: 'xs', md: 'sm', lg: 'md' } as const;
+const ADDON_BUTTON_STYLES = { styles: styles.button, sizeStyles: styles.buttonSize, iconStyles: styles.iconButton };
 
 function useAddon(
   side: 'start' | 'end',
   { render, xstyle, ...props }: InputGroupAddonProps,
   ref: React.ForwardedRef<HTMLSpanElement>,
 ) {
-  const group = useInputGroupContext();
+  const group = useRequiredContext(InputGroupContext, 'InputGroup.Root');
   const defaults = React.useMemo(
     () =>
       ({
@@ -94,9 +106,6 @@ function useAddon(
         color: 'neutral',
         variant: 'ghost',
         disabled: group.disabled,
-        styles: styles.button,
-        sizeStyles: styles.buttonSize,
-        iconStyles: styles.iconButton,
       }) as const,
     [group.disabled, group.size],
   );
@@ -115,7 +124,16 @@ function useAddon(
       ),
     },
   });
-  return <ButtonContext.Provider value={defaults}>{element}</ButtonContext.Provider>;
+  return (
+    <Provider
+      values={[
+        [ButtonContext, defaults],
+        [InternalButtonContext, ADDON_BUTTON_STYLES],
+      ]}
+    >
+      {element}
+    </Provider>
+  );
 }
 
 const Start = React.forwardRef<HTMLSpanElement, InputGroupAddonProps>(function MosaicInputGroupStart(props, ref) {

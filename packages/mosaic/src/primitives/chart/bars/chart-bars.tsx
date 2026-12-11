@@ -3,7 +3,8 @@
 import React from 'react';
 
 import { type ComponentProps, type DefaultProps, mergeProps, useRender } from '../../utils';
-import { hasArea } from '../chart-context';
+import { useRequiredContext } from '../../utils/context';
+import { ChartContext, hasArea } from '../chart-context';
 import {
   type BarState,
   type BarStyleElement,
@@ -13,7 +14,7 @@ import {
   subscribeToBarClass,
 } from './bar-canvas';
 import { CanvasRenderError } from './bar-canvas-error';
-import { BarsContext, useBarChartContext } from './bar-context';
+import { assertBarChart, BAR_LAYOUT, BarsContext } from './bar-context';
 import { fitProjectionToBar, projectStackedBarMarks } from './bar-layout';
 
 export type ChartBarsProps = ComponentProps<'div'>;
@@ -55,7 +56,9 @@ const getServerSnapshot = () => '';
 
 export const ChartBars = React.forwardRef<HTMLDivElement, ChartBarsProps>(function ChartBars(props, ref) {
   const { children, render, ...otherProps } = props;
-  const { chart, layout, ariaLabel } = useBarChartContext('Bars');
+  const { chart, ariaLabel } = useRequiredContext(ChartContext, 'Chart.Root');
+  assertBarChart(chart, 'Bars');
+  const layout = chart[BAR_LAYOUT];
   const { size, categories, scaleY } = chart;
   const { prepared, isBarActive, projection: projectedBar, bar, geometry, pixelRatio } = layout;
   const [canvas, setCanvas] = React.useState<HTMLCanvasElement | null>(null);

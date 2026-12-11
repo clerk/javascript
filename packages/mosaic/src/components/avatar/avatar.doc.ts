@@ -49,6 +49,12 @@ export default {
       slot: 'cl-avatar-icon',
     },
   },
+  exports: {
+    AvatarContext: {
+      description:
+        'Sets default props for every `Avatar.Root` inside it, such as `shape` and `size`. A prop set on the avatar wins. `AvatarGroup.Root` provides it.',
+    },
+  },
 } satisfies ComponentDoc<{
   'Avatar.Root': AvatarProps;
   'Avatar.Image': AvatarImageProps;

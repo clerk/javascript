@@ -63,22 +63,6 @@ export const TableItemContext = createContext<TableItem | null>(null);
 
 export const TableRowContext = createContext<TableRowContextValue | null>(null);
 
-export function useTableContext() {
-  const ctx = useContext(TableContext);
-  if (!ctx) {
-    throw new Error('Table compound components must be used within <Table.Root>');
-  }
-  return ctx;
-}
-
-export function useTableItem() {
-  const item = useContext(TableItemContext);
-  if (!item) {
-    throw new Error('<Table.Row> must be rendered by the children function of <Table.Body>');
-  }
-  return item;
-}
-
 export function useRowHeaderLabel(id: string | undefined, ariaLabel: string | undefined) {
   const generatedId = useId();
   const ownId = id ?? generatedId;

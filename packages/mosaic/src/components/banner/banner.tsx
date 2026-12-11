@@ -9,11 +9,12 @@ import { ExclamationCircle } from '../../icons/glyphs/exclamation-circle';
 import { InformationCircle } from '../../icons/glyphs/information-circle';
 import { XCircle } from '../../icons/glyphs/x-circle';
 import { useRender } from '../../primitives/utils';
+import { Provider } from '../../primitives/utils/context';
 import type { MosaicComponentProps } from '../../props';
 import { mergeStyleProps, themeProps } from '../../props';
 import { iconAlign } from '../../styles/icon-align.styles';
 import { reset } from '../../styles/reset.styles';
-import { ButtonContext } from '../button/button.context';
+import { ButtonContext, InternalButtonContext } from '../button/button.context';
 import { Icon } from '../icon';
 import { bannerActionsScope } from './banner.markers.stylex';
 import { iconColors, rootColors, styles } from './banner.styles';
@@ -146,7 +147,16 @@ const Actions = React.forwardRef<HTMLDivElement, BannerActionsProps>(function Mo
     },
   });
 
-  return <ButtonContext.Provider value={ACTION_BUTTON_DEFAULTS}>{element}</ButtonContext.Provider>;
+  return (
+    <Provider
+      values={[
+        [ButtonContext, ACTION_BUTTON_DEFAULTS],
+        [InternalButtonContext, null],
+      ]}
+    >
+      {element}
+    </Provider>
+  );
 });
 
 export {

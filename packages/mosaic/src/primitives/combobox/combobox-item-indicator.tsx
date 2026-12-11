@@ -1,8 +1,9 @@
 'use client';
 
-import React, { useContext } from 'react';
+import React from 'react';
 
 import { type ComponentProps, mergeProps, useRender } from '../utils';
+import { useRequiredContext } from '../utils/context';
 import { ComboboxItemContext } from './combobox-item-context';
 
 export interface ComboboxItemIndicatorProps extends ComponentProps<'span'> {
@@ -11,10 +12,7 @@ export interface ComboboxItemIndicatorProps extends ComponentProps<'span'> {
 
 export const ComboboxItemIndicator = React.forwardRef<HTMLSpanElement, ComboboxItemIndicatorProps>(
   function ComboboxItemIndicator({ render, keepMounted = false, ...props }, ref) {
-    const selected = useContext(ComboboxItemContext);
-    if (selected === null) {
-      throw new Error('Combobox.ItemIndicator must be used within Combobox.Item');
-    }
+    const selected = useRequiredContext(ComboboxItemContext, 'Combobox.Item');
     return useRender({
       defaultTagName: 'span',
       render,

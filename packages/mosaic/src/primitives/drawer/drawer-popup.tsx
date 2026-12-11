@@ -13,8 +13,9 @@ import {
   mergeProps,
   useRender,
 } from '../utils';
+import { useRequiredContext } from '../utils/context';
 import { DrawerAttrs, DrawerCssVars } from './css-vars';
-import { useDrawerContext } from './drawer-context';
+import { DrawerContext } from './drawer-context';
 
 /** Props for {@link DrawerPopup}. */
 export interface DrawerPopupProps extends ComponentProps<'div'> {
@@ -52,7 +53,7 @@ export const DrawerPopup = React.forwardRef<HTMLDivElement, DrawerPopupProps>(fu
     snapRestOffset,
     isNested,
     nestedOpenCount,
-  } = useDrawerContext();
+  } = useRequiredContext(DrawerContext, 'Drawer.Root');
 
   // The nested-child count is a raw CSS input for the styled stack math. Written
   // imperatively (a `--*` custom property) rather than via React inline style.

@@ -1,5 +1,5 @@
 export type { MosaicCatalog, MosaicLocalization } from './catalog';
-export { MosaicLocalizationProvider, resolveLocalization, useLocale, useMessages } from './context';
+export { MosaicLocalizationContext, resolveLocalization, useLocale, useMessages } from './context';
 export type { ErrorDescription, LocalizableError, UnlocalizableError } from './errors';
 export { isLocalizableError, toLocalizableApiError, useErrorText } from './errors';
 export type { MosaicMessages } from './registry';

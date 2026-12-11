@@ -648,6 +648,18 @@ export default defineConfig({
     },
     {
       files: ['src/**/*.{ts,tsx}'],
+      rules: {
+        'mosaic/no-provider-alias': 'error',
+      },
+    },
+    {
+      files: ['src/**/index.ts', 'src/**/*.parts.ts', 'src/**/parts.ts', 'src/ui.ts'],
+      rules: {
+        'mosaic/context-exports': 'error',
+      },
+    },
+    {
+      files: ['src/**/*.{ts,tsx}'],
       excludeFiles: [
         'src/hooks/use-now.ts',
         'src/mosaic-provider.tsx',

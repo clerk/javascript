@@ -3,7 +3,8 @@
 import React, { useCallback } from 'react';
 
 import { type ComponentProps, type DefaultProps, mergeProps, useRender } from '../utils';
-import { useOtpContext } from './otp-context';
+import { useRequiredContext } from '../utils/context';
+import { OtpContext } from './otp-context';
 
 export interface OtpSlotProps extends ComponentProps<'div'> {
   /** Which character of the code this slot shows, `0`-based (typically from `useOtp().slots`). */
@@ -12,7 +13,7 @@ export interface OtpSlotProps extends ComponentProps<'div'> {
 
 export const OtpSlot = React.forwardRef<HTMLDivElement, OtpSlotProps>(function OtpSlot(props, forwardedRef) {
   const { render, index, ...otherProps } = props;
-  const { slots, disabled, mask, registerSlot } = useOtpContext();
+  const { slots, disabled, mask, registerSlot } = useRequiredContext(OtpContext, 'Otp.Root');
   const slot = slots[index];
   const char = slot?.char ?? null;
 

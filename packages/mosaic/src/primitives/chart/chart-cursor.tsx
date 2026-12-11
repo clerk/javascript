@@ -3,14 +3,15 @@
 import React from 'react';
 
 import { type ComponentProps, type DefaultProps, mergeProps, useRender } from '../utils';
-import { useChartContext, useSelectionContext } from './chart-context';
+import { useRequiredContext } from '../utils/context';
+import { ChartContext, SelectionContext } from './chart-context';
 
 export type ChartCursorProps = ComponentProps<'div'>;
 
 export const ChartCursor = React.forwardRef<HTMLDivElement, ChartCursorProps>(function ChartCursor(props, ref) {
   const { render, ...otherProps } = props;
-  useSelectionContext('Cursor');
-  const { chart } = useChartContext('Cursor');
+  useRequiredContext(SelectionContext, 'Chart.Selection');
+  const { chart } = useRequiredContext(ChartContext, 'Chart.Root');
   const { plot, selected } = chart;
   const selectedCategory = selected ? chart.categories[selected.datumIndex] : undefined;
 

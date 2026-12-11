@@ -2,17 +2,18 @@
 
 import React, { useState } from 'react';
 
-import { useDirection } from '../direction-provider';
-import { CompositeItemsProvider, useComposite, useCompositeItems } from '../hooks/use-composite';
+import { DirectionContext } from '../direction-provider';
+import { CompositeItemsContext, useComposite, useCompositeItems } from '../hooks/use-composite';
 import { type ComponentProps, mergeProps, useRender } from '../utils';
-import { useTabsContext } from './tabs-context';
+import { useRequiredContext } from '../utils/context';
+import { TabsContext } from './tabs-context';
 
 export type TabsListProps = ComponentProps<'div'>;
 
 export const TabsList = React.forwardRef<HTMLDivElement, TabsListProps>(function TabsList(props, ref) {
   const { render, ...otherProps } = props;
-  const { orientation, value } = useTabsContext();
-  const direction = useDirection();
+  const { orientation, value } = useRequiredContext(TabsContext, 'Tabs.Root');
+  const direction = React.useContext(DirectionContext);
   const [element, setElement] = useState<HTMLDivElement | null>(null);
 
   const items = useCompositeItems();
@@ -25,7 +26,7 @@ export const TabsList = React.forwardRef<HTMLDivElement, TabsListProps>(function
   });
 
   return (
-    <CompositeItemsProvider value={items}>
+    <CompositeItemsContext.Provider value={items}>
       {useRender({
         defaultTagName: 'div',
         render,
@@ -35,6 +36,6 @@ export const TabsList = React.forwardRef<HTMLDivElement, TabsListProps>(function
           otherProps,
         ),
       })}
-    </CompositeItemsProvider>
+    </CompositeItemsContext.Provider>
   );
 });

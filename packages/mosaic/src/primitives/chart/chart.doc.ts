@@ -76,7 +76,7 @@ export default {
     },
     {
       do: false,
-      text: 'Expect Left and Right to follow `useDirection()`. A time axis reads left to right in every locale.',
+      text: 'Expect Left and Right to follow `DirectionContext`. A time axis reads left to right in every locale.',
     },
     {
       do: false,
