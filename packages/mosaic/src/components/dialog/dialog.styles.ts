@@ -314,7 +314,8 @@ const profileViewport = {
  *
  * `profile` fixes the height. Its content NAVIGATES — a settings surface switches sections in
  * place — and a content-driven height would resize the window on every section change, in both
- * directions at once since the viewport centers it. Its width is the surface's own.
+ * directions at once since the viewport centers it. Above the phone band it is capped at 50rem
+ * tall and 64rem wide, and shrinks to fit a smaller window.
  */
 /**
  * How the viewport behaves when the popup is taller than the screen — the "inside scroll" vs
@@ -431,7 +432,12 @@ export const variants = stylex.create({
    *
    * Consequence worth knowing: `variant="profile"` with no surface inside renders an unpainted box.
    */
-  profile: profileSurface,
+  profile: {
+    ...profileSurface,
+    alignSelf: { [ABOVE_PHONE]: 'center', default: 'stretch' },
+    height: { [ABOVE_PHONE]: 'min(100%, 50rem)', default: null },
+    width: { [ABOVE_PHONE]: 'min(100%, 64rem)', default: 'fit-content' },
+  },
   fullscreen: profileSurface,
 });
 

@@ -153,6 +153,23 @@ body grows with its content, and the footer sits after it, at the end of the con
   storyModule={ProfileStories}
 />
 
+## Long navigation
+
+When the pages don't fit, the navigation scrolls on its own and fades its edges, in the card and in
+a `profile` dialog. The branding stays pinned below it.
+
+<Story
+  name='LongNavigation'
+  storyModule={ProfileStories}
+/>
+
+<Story
+  name='LongNavigationDialog'
+  storyModule={ProfileStories}
+/>
+
+Outside a dialog, `elevation='flush'` makes the navigation grow with the page instead.
+
 ## Customising the marks
 
 The selected and hover fills are plain backgrounds on `.cl-profile-nav-item[data-selected]` and
