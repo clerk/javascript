@@ -55,7 +55,7 @@ Some components provide contexts themselves:
 - `ProviderButtonGroup` sets `ButtonContext` for its buttons.
 - `AvatarGroup.Root` sets `AvatarContext` from its `size` and `shape`.
 - `InputGroup.Root` gives its inputs its `size` and `variant: 'ghost'`.
-- `Dialog.Popup` and `Popover.Popup` reset `ButtonContext`, `InputContext`, `InputGroupContext`, `CardContext`, `AvatarContext` and `TextContext` to `null`, so a popup opened from a relaxed card does not inherit its sizes.
+- `Dialog.Popup` and `Popover.Popup` reset `ButtonContext`, `InputContext`, `CardContext`, `AvatarContext` and `TextContext` to `null`, and clear any enclosing `InputGroup`, so a popup opened from a relaxed card does not inherit its sizes.
 
 ## Providing several contexts
 
