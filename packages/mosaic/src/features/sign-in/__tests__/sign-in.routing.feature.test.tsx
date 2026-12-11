@@ -87,7 +87,7 @@ describe('opening a route sign-in does not have', () => {
 describe('going back to the password screen after signing in', () => {
   it.todo('shows start with an empty field, not the finished sign-in, in path routing');
 
-  it.todo('signs in again with the password after a sign-out in the same page, in path routing');
+  it.todo('signs in again with the password after signing out without a reload and going back, in path routing');
 });
 
 describe('going back from the password screen', () => {
