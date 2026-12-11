@@ -1617,6 +1617,7 @@ export const roRO: LocalizationResource = {
       actionText: 'Nu ai niciuna dintre acestea?',
       blockButton__backupCode: 'Folosește un cod de rezervă',
       blockButton__emailCode: 'Trimite cod pe email către {{identifier}}',
+      blockButton__enterpriseSSO: undefined,
       blockButton__passkey: 'Folosește cheia de acces',
       blockButton__password: 'Continuă cu parola',
       blockButton__phoneCode: 'Trimite cod prin SMS la {{identifier}}',
@@ -1639,6 +1640,10 @@ export const roRO: LocalizationResource = {
       resendButton: 'Nu ai primit un cod? Retrimite',
       subtitle: 'Introdu codul trimis pe email pentru a continua',
       title: 'Verificare necesară',
+    },
+    enterpriseSSO: {
+      subtitle: undefined,
+      title: undefined,
     },
     noAvailableMethods: {
       message: 'Nu se poate continua. Nu există un factor de autentificare configurat.',
@@ -2221,6 +2226,7 @@ export const roRO: LocalizationResource = {
     protect_check_script_load_failed: undefined,
     protect_check_timed_out: undefined,
     protect_check_unsupported_environment: undefined,
+    reverification_enterprise_sso_failed: undefined,
     session_exists: undefined,
     signup_rate_limit_exceeded: undefined,
     something_went_wrong: undefined,

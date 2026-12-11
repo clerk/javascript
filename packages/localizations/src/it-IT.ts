@@ -1616,6 +1616,7 @@ export const itIT: LocalizationResource = {
       actionText: 'Usa un metodo di verifica alternativo',
       blockButton__backupCode: 'Verifica con il codice di backup',
       blockButton__emailCode: 'Verifica con il codice via email',
+      blockButton__enterpriseSSO: undefined,
       blockButton__passkey: undefined,
       blockButton__password: 'Verifica con la password',
       blockButton__phoneCode: 'Verifica con il codice SMS',
@@ -1637,6 +1638,10 @@ export const itIT: LocalizationResource = {
       resendButton: 'Invia di nuovo il codice',
       subtitle: 'Controlla la tua email per il codice di verifica.',
       title: 'Verifica con il codice email',
+    },
+    enterpriseSSO: {
+      subtitle: undefined,
+      title: undefined,
     },
     noAvailableMethods: {
       message: 'Non sono disponibili metodi di verifica.',
@@ -2210,6 +2215,7 @@ export const itIT: LocalizationResource = {
     protect_check_script_load_failed: undefined,
     protect_check_timed_out: undefined,
     protect_check_unsupported_environment: undefined,
+    reverification_enterprise_sso_failed: undefined,
     session_exists: 'Sei già loggato.',
     signup_rate_limit_exceeded: undefined,
     something_went_wrong: undefined,

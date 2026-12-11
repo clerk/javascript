@@ -1616,6 +1616,7 @@ export const isIS: LocalizationResource = {
       actionText: 'Ertu ekki með neitt af þessu?',
       blockButton__backupCode: 'Nota öryggiskóða',
       blockButton__emailCode: 'Senda kóða á {{identifier}}',
+      blockButton__enterpriseSSO: undefined,
       blockButton__passkey: 'Nota lykilinn þinn',
       blockButton__password: 'Halda áfram með lykilorði',
       blockButton__phoneCode: 'Senda SMS kóða á {{identifier}}',
@@ -1638,6 +1639,10 @@ export const isIS: LocalizationResource = {
       resendButton: 'Fékkstu ekki kóða? Senda aftur',
       subtitle: 'Sláðu inn kóðann sem sendur var á netfangið þitt til að halda áfram',
       title: 'Staðfesting nauðsynleg',
+    },
+    enterpriseSSO: {
+      subtitle: undefined,
+      title: undefined,
     },
     noAvailableMethods: {
       message: 'Ekki er hægt að halda áfram með staðfestingu. Engin viðeigandi auðkenningaraðferð er stillt.',
@@ -2229,6 +2234,7 @@ export const isIS: LocalizationResource = {
     protect_check_script_load_failed: undefined,
     protect_check_timed_out: undefined,
     protect_check_unsupported_environment: undefined,
+    reverification_enterprise_sso_failed: undefined,
     session_exists: 'Þú ert nú þegar innskráður.',
     signup_rate_limit_exceeded: undefined,
     something_went_wrong: undefined,

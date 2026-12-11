@@ -1611,6 +1611,7 @@ export const beBY: LocalizationResource = {
       actionText: 'Паспрабуйце іншы метад для верыфікацыі.',
       blockButton__backupCode: 'Увядзіце код з рэзервовага кода',
       blockButton__emailCode: 'Увядзіце код, адправлены на электронную пошту',
+      blockButton__enterpriseSSO: undefined,
       blockButton__passkey: undefined,
       blockButton__password: 'Увядзіце пароль',
       blockButton__phoneCode: 'Увядзіце код, адправлены на тэлефон',
@@ -1632,6 +1633,10 @@ export const beBY: LocalizationResource = {
       resendButton: 'Пераадправіць код на email',
       subtitle: 'Калі ласка, праверце вашу электронную пошту для кода.',
       title: 'Код з email',
+    },
+    enterpriseSSO: {
+      subtitle: undefined,
+      title: undefined,
     },
     noAvailableMethods: {
       message: 'Няма даступных метадаў для верыфікацыі.',
@@ -2208,6 +2213,7 @@ export const beBY: LocalizationResource = {
     protect_check_script_load_failed: undefined,
     protect_check_timed_out: undefined,
     protect_check_unsupported_environment: undefined,
+    reverification_enterprise_sso_failed: undefined,
     session_exists: 'Вы ўжо ўвайшлі.',
     signup_rate_limit_exceeded: undefined,
     something_went_wrong: undefined,

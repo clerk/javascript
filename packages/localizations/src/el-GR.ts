@@ -1611,6 +1611,7 @@ export const elGR: LocalizationResource = {
       actionText: 'Δεν έχετε κάποιο από αυτά;',
       blockButton__backupCode: 'Χρησιμοποιήστε εφεδρικό κωδικό',
       blockButton__emailCode: 'Αποστολή κωδικού στο {{identifier}}',
+      blockButton__enterpriseSSO: undefined,
       blockButton__passkey: 'Χρησιμοποιήστε το passkey σας',
       blockButton__password: 'Σύνδεση με τον κωδικό πρόσβασής σας',
       blockButton__phoneCode: 'Αποστολή κωδικού μέσω SMS στο {{identifier}}',
@@ -1634,6 +1635,10 @@ export const elGR: LocalizationResource = {
       resendButton: 'Δεν λάβατε κωδικό; Επαναποστολή',
       subtitle: 'για να συνεχίσετε',
       title: 'Ελέγξτε το email σας',
+    },
+    enterpriseSSO: {
+      subtitle: undefined,
+      title: undefined,
     },
     noAvailableMethods: {
       message: 'Δεν είναι δυνατή η συνέχεια. Δεν υπάρχει διαθέσιμος παράγοντας επαλήθευσης.',
@@ -2223,6 +2228,7 @@ export const elGR: LocalizationResource = {
     protect_check_script_load_failed: undefined,
     protect_check_timed_out: undefined,
     protect_check_unsupported_environment: undefined,
+    reverification_enterprise_sso_failed: undefined,
     session_exists: 'Έχετε ήδη συνδεθεί.',
     signup_rate_limit_exceeded: undefined,
     something_went_wrong: undefined,

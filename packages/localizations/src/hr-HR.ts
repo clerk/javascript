@@ -1615,6 +1615,7 @@ export const hrHR: LocalizationResource = {
       actionText: 'Nemate ništa od ovoga?',
       blockButton__backupCode: 'Koristite rezervni kod',
       blockButton__emailCode: 'Pošalji kod e-poštom na {{identifier}}',
+      blockButton__enterpriseSSO: undefined,
       blockButton__passkey: 'Koristite svoj pristupni ključ',
       blockButton__password: 'Nastavite s vašom lozinkom',
       blockButton__phoneCode: 'Pošalji SMS kod na {{identifier}}',
@@ -1637,6 +1638,10 @@ export const hrHR: LocalizationResource = {
       resendButton: 'Niste primili kod? Pošalji ponovno',
       subtitle: 'Unesite kod poslan na vašu e-poštu za nastavak',
       title: 'Potrebna verifikacija',
+    },
+    enterpriseSSO: {
+      subtitle: undefined,
+      title: undefined,
     },
     noAvailableMethods: {
       message: 'Ne može se nastaviti s verifikacijom. Nema dostupnog faktora autentifikacije.',
@@ -2232,6 +2237,7 @@ export const hrHR: LocalizationResource = {
     protect_check_script_load_failed: undefined,
     protect_check_timed_out: undefined,
     protect_check_unsupported_environment: undefined,
+    reverification_enterprise_sso_failed: undefined,
     session_exists: 'Već ste prijavljeni.',
     signup_rate_limit_exceeded: undefined,
     something_went_wrong: undefined,
