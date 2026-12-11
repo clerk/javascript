@@ -1,14 +1,17 @@
 'use client';
 
 import type { ReactElement, ReactNode } from 'react';
+import { useMemo } from 'react';
 
+import type { CardElevationProps } from '../../components/card';
+import { CardContext } from '../../components/card';
 import type { WaitlistReadyModel } from './waitlist.controller';
 import { useWaitlistController } from './waitlist.controller';
 import type { WaitlistModelOptions } from './waitlist.model';
 import { useWaitlistModel } from './waitlist.model';
 import { WaitlistView } from './waitlist.view';
 
-export interface WaitlistProps extends WaitlistModelOptions {
+export interface WaitlistProps extends WaitlistModelOptions, CardElevationProps {
   /** Rendered while Clerk loads. */
   fallback?: ReactNode;
 }
@@ -35,14 +38,19 @@ export interface WaitlistProps extends WaitlistModelOptions {
  * />
  * ```
  */
-export function Waitlist({ fallback, ...options }: WaitlistProps = {}): ReactElement {
+export function Waitlist({ fallback, elevation, ...options }: WaitlistProps = {}): ReactElement {
   const model = useWaitlistModel(options);
+  const cardDefaults = useMemo(() => ({ elevation }), [elevation]);
 
   if (model.status === 'loading') {
     return <>{fallback}</>;
   }
 
-  return <ReadyWaitlist model={model} />;
+  return (
+    <CardContext.Provider value={cardDefaults}>
+      <ReadyWaitlist model={model} />
+    </CardContext.Provider>
+  );
 }
 
 function ReadyWaitlist({ model }: { model: WaitlistReadyModel }) {

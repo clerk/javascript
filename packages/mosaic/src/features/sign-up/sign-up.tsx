@@ -2,8 +2,10 @@
 
 import type { SignUpInitialValues, SignUpProps as ClerkSignUpProps } from '@clerk/shared/types';
 import type { ReactElement, ReactNode } from 'react';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 
+import type { CardElevationProps } from '../../components/card';
+import { CardContext } from '../../components/card';
 import { MosaicRoutingScope } from '../../routing/routing-scope';
 import type { RoutingMode } from '../../routing/use-mosaic-location';
 import type { RouterScope } from '../../routing/use-router';
@@ -29,7 +31,7 @@ import { SignUpVerify } from './sign-up-verify/sign-up-verify';
  * Everything `<SignUp />` takes: where its screens live, what the form starts with, what the new user carries, and
  * where the user goes next.
  */
-export interface SignUpProps extends SignUpRedirectProps, Pick<ClerkSignUpProps, 'oidcPrompt'> {
+export interface SignUpProps extends SignUpRedirectProps, Pick<ClerkSignUpProps, 'oidcPrompt'>, CardElevationProps {
   /**
    * Where the sign-up keeps the screen that is open. `virtual` keeps it in memory, so the URL does
    * not change. `path` puts it in the URL's pathname. Hash and query routing aren't supported yet.
@@ -88,13 +90,16 @@ type SignUpRouter = RouterScope<typeof signUpRoutes>;
  * <SignUp routing='virtual' />
  * ```
  */
-export function SignUp({ routing = 'virtual', ...props }: SignUpProps): ReactElement {
+export function SignUp({ routing = 'virtual', elevation, ...props }: SignUpProps): ReactElement {
+  const cardDefaults = useMemo(() => ({ elevation }), [elevation]);
   return (
-    <RoutedSignUp
-      key={routing}
-      {...props}
-      routing={routing}
-    />
+    <CardContext.Provider value={cardDefaults}>
+      <RoutedSignUp
+        key={routing}
+        {...props}
+        routing={routing}
+      />
+    </CardContext.Provider>
   );
 }
 

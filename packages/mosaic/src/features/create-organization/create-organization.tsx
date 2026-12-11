@@ -1,8 +1,10 @@
 'use client';
 
 import type { ReactElement, ReactNode } from 'react';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 
+import type { CardElevationProps } from '../../components/card';
+import { CardContext } from '../../components/card';
 import { useMembersPanelRolesModel } from '../organization-profile/organization-profile-members-panel/organization-profile-members-panel.model';
 import type {
   CreateOrganizationControllerOptions,
@@ -18,12 +20,13 @@ import type { CreateOrganizationStepsProps } from './create-organization.view';
 import { CreateOrganizationView } from './create-organization.view';
 
 /** Everything `<CreateOrganization />` takes: where to go once the organization exists, and whether to offer invitations first. */
-export type CreateOrganizationProps = CreateOrganizationModelOptions & {
-  /**
-   * Rendered while Clerk loads. Nothing renders once Clerk answers that nobody is signed in.
-   */
-  fallback?: ReactNode;
-};
+export type CreateOrganizationProps = CreateOrganizationModelOptions &
+  CardElevationProps & {
+    /**
+     * Rendered while Clerk loads. Nothing renders once Clerk answers that nobody is signed in.
+     */
+    fallback?: ReactNode;
+  };
 
 /**
  * A form that creates an organization: a logo, a name and, where the instance uses them, a slug.
@@ -46,8 +49,13 @@ export type CreateOrganizationProps = CreateOrganizationModelOptions & {
  * />
  * ```
  */
-export function CreateOrganization({ fallback, ...options }: CreateOrganizationProps = {}): ReactElement | null {
+export function CreateOrganization({
+  fallback,
+  elevation,
+  ...options
+}: CreateOrganizationProps = {}): ReactElement | null {
   const model = useCreateOrganizationModel(options);
+  const cardDefaults = useMemo(() => ({ elevation }), [elevation]);
 
   if (model.status === 'loading') {
     return <>{fallback}</>;
@@ -57,7 +65,11 @@ export function CreateOrganization({ fallback, ...options }: CreateOrganizationP
     return null;
   }
 
-  return <RestartableCreateOrganization model={model} />;
+  return (
+    <CardContext.Provider value={cardDefaults}>
+      <RestartableCreateOrganization model={model} />
+    </CardContext.Provider>
+  );
 }
 
 function RestartableCreateOrganization({ model }: { model: CreateOrganizationReadyModel }) {

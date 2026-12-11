@@ -1,7 +1,10 @@
 'use client';
 
 import type { ReactElement, ReactNode } from 'react';
+import { useMemo } from 'react';
 
+import type { CardElevationProps } from '../../components/card';
+import { CardContext } from '../../components/card';
 import { useCreateOrganizationFlow } from '../create-organization/create-organization';
 import type { CreateOrganizationReadyModel } from '../create-organization/create-organization.controller';
 import { CreateOrganizationSteps } from '../create-organization/create-organization.view';
@@ -13,12 +16,13 @@ import { OrganizationListSkeleton } from './organization-list.skeleton';
 import { OrganizationListView } from './organization-list.view';
 
 /** Everything `<OrganizationList />` takes: where selecting or creating an organization lands, whether to list the personal account, and whether creating offers invitations. */
-export type OrganizationListProps = OrganizationListModelOptions & {
-  /**
-   * Rendered while Clerk loads. Nothing renders once Clerk answers that nobody is signed in.
-   */
-  fallback?: ReactNode;
-};
+export type OrganizationListProps = OrganizationListModelOptions &
+  CardElevationProps & {
+    /**
+     * Rendered while Clerk loads. Nothing renders once Clerk answers that nobody is signed in.
+     */
+    fallback?: ReactNode;
+  };
 
 /**
  * A card listing the accounts the signed-in user can continue as: their personal account, the
@@ -43,9 +47,10 @@ export type OrganizationListProps = OrganizationListModelOptions & {
  * />
  * ```
  */
-export function OrganizationList({ fallback, ...options }: OrganizationListProps = {}): ReactElement | null {
+export function OrganizationList({ fallback, elevation, ...options }: OrganizationListProps = {}): ReactElement | null {
   const model = useOrganizationListModel(options);
   const controller = useOrganizationListController(model);
+  const cardDefaults = useMemo(() => ({ elevation }), [elevation]);
 
   if (controller.status === 'loading') {
     return <>{fallback}</>;
@@ -55,17 +60,19 @@ export function OrganizationList({ fallback, ...options }: OrganizationListProps
     return null;
   }
 
-  if (controller.organizationsLoading) {
-    return (
-      <OrganizationListSkeleton
-        hidePersonal={controller.hidePersonal}
-        applicationName={controller.applicationName}
-        renderBranding={controller.renderBranding}
-      />
-    );
-  }
-
-  return <ConnectedOrganizationList controller={controller} />;
+  return (
+    <CardContext.Provider value={cardDefaults}>
+      {controller.organizationsLoading ? (
+        <OrganizationListSkeleton
+          hidePersonal={controller.hidePersonal}
+          applicationName={controller.applicationName}
+          renderBranding={controller.renderBranding}
+        />
+      ) : (
+        <ConnectedOrganizationList controller={controller} />
+      )}
+    </CardContext.Provider>
+  );
 }
 
 function ConnectedOrganizationList({ controller }: { controller: OrganizationListReadyController }) {

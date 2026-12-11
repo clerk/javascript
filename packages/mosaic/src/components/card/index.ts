@@ -18,6 +18,8 @@ export type {
   CardAlign,
   CardBannerProps,
   CardDensity,
+  CardElevation,
+  CardElevationProps,
   CardProps,
   CardSize,
 } from './card';

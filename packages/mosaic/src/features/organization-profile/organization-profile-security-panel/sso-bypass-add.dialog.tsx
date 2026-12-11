@@ -30,10 +30,7 @@ export function SSOBypassAddDialog({ open, onOpenChange, finalFocus, ...current 
         initialFocus={emailInput}
         finalFocus={finalFocus}
       >
-        <Card.Root
-          elevation='overlay'
-          renderBranding={false}
-        >
+        <Card.Root renderBranding={false}>
           <Flow.Root
             value={current.step}
             direction={current.step === 'form' ? -1 : 1}
