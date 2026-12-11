@@ -653,9 +653,9 @@ export default defineConfig({
       },
     },
     {
-      files: ['src/**/index.ts', 'src/**/*.parts.ts', 'src/ui.ts'],
+      files: ['src/**/index.ts', 'src/**/*.parts.ts', 'src/**/parts.ts', 'src/ui.ts'],
       rules: {
-        'mosaic/no-internal-context-export': 'error',
+        'mosaic/context-exports': 'error',
       },
     },
     {

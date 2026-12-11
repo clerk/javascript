@@ -8,4 +8,3 @@ export {
   RadioLabel as Label,
   RadioDescription as Description,
 } from './radio';
-export { RadioContext as ItemContext } from './radio.context';

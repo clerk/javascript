@@ -118,7 +118,7 @@ export default {
   ],
   related: ['Item', 'Field', 'Select', 'Checkbox'],
   exports: {
-    'Radio.ItemContext': {
+    RadioContext: {
       description: 'Sets default props for every `Radio.Item` inside it. A prop set on the item wins.',
     },
   },

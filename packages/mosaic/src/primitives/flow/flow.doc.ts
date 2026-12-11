@@ -69,7 +69,7 @@ export default {
   ],
   exports: {
     'Flow.useFlowAutoFocus': { description: 'Returns a ref for the element a step focuses when it enters.' },
-    'Flow.StepContext': {
+    FlowStepContext: {
       description: 'Holds `active`, `false` inside a step that is exiting. Read it with `useContext`.',
     },
   },

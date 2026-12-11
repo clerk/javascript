@@ -12,13 +12,13 @@ import type {
 export default {
   name: 'Panel',
   description:
-    'A page of content: a body with a title and its sections, then a footer of actions. `Panel.Steps` moves between a page and its sub-pages. Inside a `Profile.ContentPanel` the body scrolls and the footer stays pinned below it. `Panel.Context` holds a ref to the title element, to move focus to it.',
+    'A page of content: a body with a title and its sections, then a footer of actions. `Panel.Steps` moves between a page and its sub-pages. Inside a `Profile.ContentPanel` the body scrolls and the footer stays pinned below it. `PanelContext` holds a ref to the title element, to move focus to it.',
   useFor: [
     'a page of settings with a title and sections',
     'a page inside a `Profile`',
     'a page with actions pinned below its content',
     'a page that opens sub-pages with a back button',
-    'focusing the page title after navigation, with `Panel.Context`',
+    'focusing the page title after navigation, with `PanelContext`',
   ],
   keywords: ['panel', 'page', 'page title', 'sections', 'settings page', 'sub-page', 'footer', 'back button'],
   practices: [
@@ -39,7 +39,7 @@ export default {
   ],
   parts: {
     'Panel.Root': {
-      description: 'A `div` that holds the title ref for `Panel.Context`.',
+      description: 'A `div` that holds the title ref for `PanelContext`.',
       slot: 'cl-panel',
       props: {
         back: {
@@ -123,7 +123,7 @@ export default {
   ],
   related: ['Profile', 'Section', 'Heading', 'Flow'],
   exports: {
-    'Panel.Context': {
+    PanelContext: {
       description:
         'Holds `titleRef`, the `Panel.Title` element, to move focus to it. `null` outside a `Panel.Root`. Read it with `useContext`.',
     },
