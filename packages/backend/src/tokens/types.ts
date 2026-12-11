@@ -26,7 +26,6 @@ export type AuthenticateRequestOptions = {
   /**
    * Enable Poppy discovery with `true` or supply additional APIs. An exact URL match replaces the entire backend entry.
    * The Backend API supplies Clerk's hosted browser Session endpoint. No application join or callback route is needed.
-   * This option may change while Poppy is a draft.
    */
   poppy?: boolean | { apis?: readonly PoppyApi[] };
   /**
