@@ -2,12 +2,20 @@ import { applicationLogo } from '@clerk/mosaic/blocks/application-logo';
 import type { UseFormResult } from '@clerk/mosaic/components/form';
 import { useForm } from '@clerk/mosaic/components/form';
 import type {
-  SignInFactorOneValues,
-  SignInFactorOneViewProps,
+  SignInCodeMethod,
+  SignInFactorOneCodeValues,
+  SignInFactorOneCodeViewProps,
+  SignInFactorOnePasswordValues,
+  SignInFactorOnePasswordViewProps,
   SignInStartValues,
   SignInStartViewProps,
 } from '@clerk/mosaic/features/sign-in';
-import { SignInFactorOneView, SignInStartView, SignInView } from '@clerk/mosaic/features/sign-in';
+import {
+  SignInFactorOneCodeView,
+  SignInFactorOnePasswordView,
+  SignInStartView,
+  SignInView,
+} from '@clerk/mosaic/features/sign-in';
 import { useState } from 'react';
 
 import type { StoryMeta } from '@/lib/types';
@@ -29,6 +37,8 @@ const APPLICATION_LOGO = applicationLogo({
   homeUrl: 'https://example.com',
 });
 const EMAIL = 'ada@acme.com';
+const EMAIL_CODE: SignInCodeMethod = { strategy: 'email_code', emailAddressId: 'idn_email', identifier: EMAIL };
+const PHONE_CODE: SignInCodeMethod = { strategy: 'phone_code', phoneNumberId: 'idn_phone', identifier: '+15555550100' };
 const PENDING_MS = 1000;
 
 const noop = () => undefined;
@@ -69,8 +79,11 @@ function Start({ error, ...overrides }: Partial<Omit<SignInStartViewProps, 'form
   );
 }
 
-function FactorOne({ error, ...overrides }: Partial<Omit<SignInFactorOneViewProps, 'form'>> & { error?: string }) {
-  const form = useForm<SignInFactorOneValues>({
+function FactorOne({
+  error,
+  ...overrides
+}: Partial<Omit<SignInFactorOnePasswordViewProps, 'form'>> & { error?: string }) {
+  const form = useForm<SignInFactorOnePasswordValues>({
     initialValues: { password: error ? 'wrong-password' : '' },
     onSubmit: () => Promise.resolve(),
   });
@@ -80,10 +93,42 @@ function FactorOne({ error, ...overrides }: Partial<Omit<SignInFactorOneViewProp
       screen='factorOne'
       start={null}
       factorOne={
-        <SignInFactorOneView
+        <SignInFactorOnePasswordView
           identifier={EMAIL}
           form={withFieldError(form, 'password', error)}
           isPending={false}
+          onEditIdentifier={noop}
+          {...overrides}
+        />
+      }
+      applicationLogo={APPLICATION_LOGO}
+      renderBranding
+    />
+  );
+}
+
+function FactorOneCode({
+  error,
+  ...overrides
+}: Partial<Omit<SignInFactorOneCodeViewProps, 'form'>> & { error?: string }) {
+  const form = useForm<SignInFactorOneCodeValues>({
+    initialValues: { code: error ? '111111' : '' },
+    onSubmit: () => Promise.resolve(),
+  });
+
+  return (
+    <SignInView
+      screen='factorOne'
+      start={null}
+      factorOne={
+        <SignInFactorOneCodeView
+          method={EMAIL_CODE}
+          applicationName={APPLICATION_NAME}
+          form={withFieldError(form, 'code', error)}
+          isPending={false}
+          onResend={noop}
+          canResend={false}
+          resendRemainingSeconds={27}
           onEditIdentifier={noop}
           {...overrides}
         />
@@ -101,7 +146,7 @@ export function Default() {
     onSubmit: () => new Promise(resolve => setTimeout(resolve, PENDING_MS)),
     onSuccess: () => setScreen('factorOne'),
   });
-  const factorOne = useForm<SignInFactorOneValues>({
+  const factorOne = useForm<SignInFactorOnePasswordValues>({
     initialValues: { password: '' },
     onSubmit: () => new Promise(resolve => setTimeout(resolve, PENDING_MS)),
   });
@@ -119,7 +164,7 @@ export function Default() {
         />
       }
       factorOne={
-        <SignInFactorOneView
+        <SignInFactorOnePasswordView
           identifier={start.values.identifier || EMAIL}
           form={factorOne}
           isPending={factorOne.isSubmitting}
@@ -179,4 +224,33 @@ export function FactorOneActivationError() {
 
 export function FactorOnePending() {
   return <FactorOne isPending />;
+}
+
+export function FactorOneEmailCode() {
+  return <FactorOneCode />;
+}
+
+export function FactorOnePhoneCode() {
+  return <FactorOneCode method={PHONE_CODE} />;
+}
+
+export function FactorOneCodeResend() {
+  return (
+    <FactorOneCode
+      canResend
+      resendRemainingSeconds={undefined}
+    />
+  );
+}
+
+export function FactorOneCodeError() {
+  return <FactorOneCode error='Incorrect code' />;
+}
+
+export function FactorOneCodeExpired() {
+  return <FactorOneCode globalErrorMessage='This verification has expired. You must create a new one.' />;
+}
+
+export function FactorOneCodePending() {
+  return <FactorOneCode isPending />;
 }

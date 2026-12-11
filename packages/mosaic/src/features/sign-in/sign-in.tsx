@@ -113,6 +113,7 @@ function SignInFlow({ model, router }: { model: SignInReadyModel; router: SignIn
         <SignInFactorOne
           {...controller.factorOne}
           factorOne={factorOne}
+          applicationName={app.applicationName}
         />
       }
       applicationLogo={app.applicationLogo}

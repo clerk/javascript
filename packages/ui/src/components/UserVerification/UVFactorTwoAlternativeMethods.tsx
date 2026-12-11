@@ -1,10 +1,10 @@
+import { backupCodePrefFactorComparator } from '@clerk/shared/internal/clerk-js/factorSorting';
 import type { SessionVerificationSecondFactor } from '@clerk/shared/types';
 import React from 'react';
 
 import { ArrowBlockButton } from '@/ui/elements/ArrowBlockButton';
 import { Card } from '@/ui/elements/Card';
 import { Header } from '@/ui/elements/Header';
-import { backupCodePrefFactorComparator } from '@/ui/utils/factorSorting';
 import { formatSafeIdentifier } from '@/ui/utils/formatSafeIdentifier';
 
 import type { LocalizationKey } from '../../customizables';

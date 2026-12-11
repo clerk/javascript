@@ -5,6 +5,7 @@ import { correctRoute, nextFor } from '../sign-in.routes';
 import type { SignInResult } from '../sign-in.types';
 
 const PASSWORD = { strategy: 'password' } as const;
+const EMAIL_CODE = { strategy: 'email_code', emailAddressId: 'idn_1', identifier: 'ada@example.com' } as const;
 const STAY = { type: 'stay' } as const;
 
 describe('nextFor', () => {
@@ -12,6 +13,12 @@ describe('nextFor', () => {
     [
       'moves to factor-one for a password',
       { status: 'first_factor', startingMethod: PASSWORD },
+      'start',
+      { type: 'route', route: 'factorOne' },
+    ],
+    [
+      'moves to factor-one for a code',
+      { status: 'first_factor', startingMethod: EMAIL_CODE },
       'start',
       { type: 'route', route: 'factorOne' },
     ],
@@ -61,6 +68,13 @@ describe('correctRoute', () => {
       'factorOne',
       'none',
       { status: 'first_factor', startingMethod: PASSWORD },
+      'factorOne',
+    ],
+    [
+      'shows factor-one for a code',
+      'factorOne',
+      'none',
+      { status: 'first_factor', startingMethod: EMAIL_CODE },
       'factorOne',
     ],
     [

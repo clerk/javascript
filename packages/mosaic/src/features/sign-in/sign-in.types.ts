@@ -5,7 +5,13 @@ import type { ApplicationLogoProps } from '../../blocks/application-logo';
 import type { UseFormResult } from '../../components/form';
 import type { SignInRoute } from './sign-in.routes';
 
-export type SignInMethod = { strategy: 'password' } | { strategy: 'passkey' };
+/** A first factor factor-one draws, with what its screen shows and its requests send. */
+export type SignInMethod =
+  | { strategy: 'password' }
+  | { strategy: 'email_code'; emailAddressId: string; identifier: string }
+  | { strategy: 'phone_code'; phoneNumberId: string; identifier: string };
+
+export type SignInCodeMethod = Extract<SignInMethod, { strategy: 'email_code' | 'phone_code' }>;
 
 export type SignInStatus = SignInNextStep['type'];
 
@@ -32,7 +38,7 @@ export interface SignInStartValues {
   identifier: string;
 }
 
-export interface SignInFactorOneValues {
+export interface SignInFactorOnePasswordValues {
   password: string;
 }
 
@@ -46,11 +52,27 @@ export interface SignInStartViewProps {
   onJoinWaitlist?: () => void;
 }
 
-export interface SignInFactorOneViewProps {
+export interface SignInFactorOnePasswordViewProps {
   identifier: string;
-  form: UseFormResult<SignInFactorOneValues>;
+  form: UseFormResult<SignInFactorOnePasswordValues>;
   isPending: boolean;
   globalErrorMessage?: string;
+  onEditIdentifier: () => void;
+}
+
+export interface SignInFactorOneCodeValues {
+  code: string;
+}
+
+export interface SignInFactorOneCodeViewProps {
+  method: SignInCodeMethod;
+  applicationName: string;
+  form: UseFormResult<SignInFactorOneCodeValues>;
+  isPending: boolean;
+  globalErrorMessage?: string;
+  onResend: () => void;
+  canResend: boolean;
+  resendRemainingSeconds?: number;
   onEditIdentifier: () => void;
 }
 

@@ -21,10 +21,10 @@ The sign-in view with an identifier and a password. In the example, Continue on 
 
 ## Usage
 
-The view renders its own `Card.Root` and mounts one screen at a time inside it. `screen` is the route, `start` or `factorOne`, and `start` and `factorOne` are slots for the two screen views. Each screen view takes a `useForm` for its one field, `isPending` while its submit or the flow around it runs, and `globalErrorMessage` for the card's banner. A field error comes from the form. `SignInStartView` labels its field by `identifierField` and shows the sign-up link with `onSignUp` or the waitlist link with `onJoinWaitlist`; leaving both out shows no link. `SignInFactorOneView` shows the `identifier` with an edit button that calls `onEditIdentifier`.
+The view renders its own `Card.Root` and mounts one screen at a time inside it. `screen` is the route, `start` or `factorOne`, and `start` and `factorOne` are slots for the screen views. The `factorOne` slot holds the password view or the code view, for the method the sign-in starts on. Each screen view takes a `useForm` for its one field, `isPending` while its submit or the flow around it runs, and `globalErrorMessage` for the card's banner. A field error comes from the form. `SignInStartView` labels its field by `identifierField` and shows the sign-up link with `onSignUp` or the waitlist link with `onJoinWaitlist`; leaving both out shows no link. `SignInFactorOnePasswordView` shows the `identifier`, and `SignInFactorOneCodeView` the email address or phone number in `method`, each with an edit button that calls `onEditIdentifier`. The code view shows Resend with its countdown from `canResend` and `resendRemainingSeconds`.
 
 ```tsx
-import { SignInFactorOneView, SignInStartView, SignInView } from '@clerk/mosaic/features/sign-in';
+import { SignInFactorOnePasswordView, SignInStartView, SignInView } from '@clerk/mosaic/features/sign-in';
 
 <SignInView
   screen='start'
@@ -38,7 +38,7 @@ import { SignInFactorOneView, SignInStartView, SignInView } from '@clerk/mosaic/
     />
   }
   factorOne={
-    <SignInFactorOneView
+    <SignInFactorOnePasswordView
       identifier='ada@acme.com'
       form={passwordForm}
       isPending={false}
@@ -108,7 +108,9 @@ Each section below is one screen view, and each example is one state it draws.
 
 ### Factor one
 
-`SignInFactorOneView` asks for the password of the identifier start sent.
+Factor one opens on the method the sign-in starts on: a password, or a code sent to an email address or phone number.
+
+`SignInFactorOnePasswordView` asks for the password of the identifier start sent.
 
 #### Password
 
@@ -135,5 +137,49 @@ Each section below is one screen view, and each example is one state it draws.
 
 <Story
   name='FactorOnePending'
+  storyModule={Stories}
+/>
+
+`SignInFactorOneCodeView` asks for the code the sign-in sent. Resend unlocks after 30 seconds.
+
+#### Email code
+
+<Story
+  name='FactorOneEmailCode'
+  storyModule={Stories}
+/>
+
+#### SMS code
+
+<Story
+  name='FactorOnePhoneCode'
+  storyModule={Stories}
+/>
+
+#### Resend unlocked
+
+<Story
+  name='FactorOneCodeResend'
+  storyModule={Stories}
+/>
+
+#### Wrong code
+
+<Story
+  name='FactorOneCodeError'
+  storyModule={Stories}
+/>
+
+#### Expired code
+
+<Story
+  name='FactorOneCodeExpired'
+  storyModule={Stories}
+/>
+
+#### Code pending
+
+<Story
+  name='FactorOneCodePending'
   storyModule={Stories}
 />
