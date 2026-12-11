@@ -1,6 +1,6 @@
 {
   "name": "@clerk/astro",
-  "version": "4.1.42",
+  "version": "4.1.43",
   "description": "Clerk SDK for Astro",
   "keywords": [
     "auth",

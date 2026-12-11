@@ -1,5 +1,11 @@
 # Change Log
 
+## 4.53.2
+
+### Patch Changes
+
+- Give the authenticator app QR code an accessible name, so screen readers announce it and axe's `svg-img-alt` check passes. The label can be localized with `userProfile.mfaTOTPPage.authenticatorApp.qrCodeLabel` and `taskSetupMfa.totpCode.addAuthenticatorApp.qrCodeLabel`. ([#11227](https://github.com/clerk/javascript/pull/11227)) by [@alexcarpenter](https://github.com/alexcarpenter)
+
 ## 4.53.1
 
 ### Patch Changes

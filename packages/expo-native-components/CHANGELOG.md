@@ -1,5 +1,13 @@
 # @clerk/expo-native-components
 
+## 1.1.3
+
+### Patch Changes
+
+- Fix the Android `UserButton` profile closing right after it opens when the button was tapped before the native SDK finished loading. ([#11263](https://github.com/clerk/javascript/pull/11263)) by [@wobsoriano](https://github.com/wobsoriano)
+
+- Bump the bundled `clerk-ios` SDK from `1.8.0` to `1.8.1`. See the Clerk iOS release: https://github.com/clerk/clerk-ios/releases/tag/1.8.1. ([#11259](https://github.com/clerk/javascript/pull/11259)) by [@clerk-cookie](https://github.com/clerk-cookie)
+
 ## 1.1.2
 
 ### Patch Changes
