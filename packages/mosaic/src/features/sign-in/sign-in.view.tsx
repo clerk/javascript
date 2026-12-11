@@ -14,12 +14,17 @@ export function SignInView(props: SignInViewProps) {
       {applicationLogo ? <ApplicationLogo {...applicationLogo} /> : null}
       <Flow.Root
         value={props.screen}
+        direction={props.direction}
         state={props}
       >
-        {({ start, factorOne }) => (
+        {({ start, factorOnePassword, factorOneCode, factorOneMethods, factorOneHelp, factorOneNoMethods }) => (
           <>
             <Flow.Step ids={['start']}>{start}</Flow.Step>
-            <Flow.Step ids={['factorOne']}>{factorOne}</Flow.Step>
+            <Flow.Step ids={['factorOnePassword']}>{factorOnePassword}</Flow.Step>
+            <Flow.Step ids={['factorOneCode']}>{factorOneCode}</Flow.Step>
+            <Flow.Step ids={['factorOneMethods']}>{factorOneMethods}</Flow.Step>
+            <Flow.Step ids={['factorOneHelp']}>{factorOneHelp}</Flow.Step>
+            <Flow.Step ids={['factorOneNoMethods']}>{factorOneNoMethods}</Flow.Step>
           </>
         )}
       </Flow.Root>

@@ -1,7 +1,7 @@
 import { useMergeRefs } from '@floating-ui/react';
 
 import { AuthIdentityPreview } from '../../../blocks/auth';
-import { SubmitButton } from '../../../components/button';
+import { Button, SubmitButton } from '../../../components/button';
 import { Card } from '../../../components/card';
 import { Field } from '../../../components/field';
 import { PasswordInput } from '../../../components/password-input';
@@ -9,10 +9,10 @@ import { useMessages } from '../../../localization';
 import { useFlowAutoFocus } from '../../../primitives/flow/flow-step-context';
 import { Form } from '../../../primitives/form';
 import type { SignInFactorOnePasswordViewProps } from '../sign-in.types';
-import type { SignInFactorOneScreen } from './sign-in-factor-one';
+import type { SignInFactorOnePasswordScreen } from './sign-in-factor-one-password.controller';
 import { useSignInFactorOnePasswordController } from './sign-in-factor-one-password.controller';
 
-export function SignInFactorOnePassword(props: SignInFactorOneScreen) {
+export function SignInFactorOnePassword(props: SignInFactorOnePasswordScreen) {
   return <SignInFactorOnePasswordView {...useSignInFactorOnePasswordController(props)} />;
 }
 
@@ -22,6 +22,8 @@ export function SignInFactorOnePasswordView({
   isPending,
   globalErrorMessage,
   onEditIdentifier,
+  onUseAnotherMethod,
+  onShowHelp,
 }: SignInFactorOnePasswordViewProps) {
   const m = useMessages('signIn');
   const { ref: fieldRef, ...password } = form.register('password');
@@ -80,6 +82,17 @@ export function SignInFactorOnePasswordView({
         >
           {m.continue}
         </SubmitButton>
+        {onUseAnotherMethod || onShowHelp ? (
+          <Button
+            type='button'
+            variant='outline'
+            color='neutral'
+            disabled={isPending}
+            onClick={onUseAnotherMethod ?? onShowHelp}
+          >
+            {onUseAnotherMethod ? m.useAnotherMethod : m.alternativeMethods.helpLink}
+          </Button>
+        ) : null}
       </Card.Actions>
     </>
   );
