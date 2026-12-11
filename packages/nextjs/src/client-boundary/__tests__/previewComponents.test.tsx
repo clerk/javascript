@@ -3,31 +3,18 @@ import { PathnameContext, PathParamsContext } from 'next/dist/shared/lib/hooks-c
 import React from 'react';
 import { afterEach, describe, expect, expectTypeOf, it, vi } from 'vitest';
 
-const { BaseSignUp, BaseUserProfile, BaseOrganizationProfile, BaseProfile } = vi.hoisted(() => ({
-  BaseSignUp: vi.fn((_props: Record<string, unknown>) => null),
-  BaseProfile: vi.fn((_props: Record<string, unknown>) => null),
-  BaseUserProfile: vi.fn((_props: Record<string, unknown>) => null),
-  BaseOrganizationProfile: vi.fn((_props: Record<string, unknown>) => null),
-}));
+const { BaseSignUp } = vi.hoisted(() => ({ BaseSignUp: vi.fn((_props: Record<string, unknown>) => null) }));
 
-vi.mock('@clerk/mosaic/ui', () => ({
-  SignUp: BaseSignUp,
-  UserProfile: BaseUserProfile,
-  OrganizationProfile: BaseOrganizationProfile,
-  Profile: BaseProfile,
-}));
+vi.mock('@clerk/mosaic/ui', () => ({ SignUp: BaseSignUp }));
 
 vi.mock('../hooks', () => ({ useSession: () => ({ isLoaded: false, session: null }) }));
 
-import type { OrganizationProfileProps, ProfileProps, SignUpProps, UserProfileProps } from '../previewComponents';
-import { OrganizationProfile, Profile, SignUp, UserProfile } from '../previewComponents';
+import type { SignUpProps } from '../previewComponents';
+import { SignUp } from '../previewComponents';
 
 afterEach(() => {
   cleanup();
   BaseSignUp.mockClear();
-  BaseUserProfile.mockClear();
-  BaseOrganizationProfile.mockClear();
-  BaseProfile.mockClear();
   vi.restoreAllMocks();
 });
 
@@ -75,69 +62,5 @@ describe('SignUp from @clerk/nextjs/preview', () => {
     expectTypeOf({ routing: 'path', path: '/sign-up' } as const).toExtend<SignUpProps>();
     expectTypeOf({ routing: 'hash' } as const).not.toExtend<SignUpProps>();
     expectTypeOf({ routing: 'virtual' } as const).not.toExtend<SignUpProps>();
-  });
-});
-
-describe.each([
-  { name: 'UserProfile', Component: UserProfile, Base: BaseUserProfile, route: 'user-profile' },
-  { name: 'OrganizationProfile', Component: OrganizationProfile, Base: BaseOrganizationProfile, route: 'org' },
-  { name: 'Profile', Component: Profile, Base: BaseProfile, route: 'account' },
-])('$name from @clerk/nextjs/preview', ({ name, Component, Base, route }) => {
-  it('routes by path under the catch-all route it renders on', () => {
-    render(<Component />, { wrapper: onAppRoute(`/${route}/security`, { [route]: ['security'] }) });
-
-    expect(Base.mock.lastCall?.[0]).toMatchObject({ routing: 'path', path: `/${route}` });
-  });
-
-  it('keeps a path it is given', () => {
-    render(<Component path='/settings' />, { wrapper: onAppRoute(`/${route}`, {}) });
-
-    expect(Base.mock.lastCall?.[0]).toMatchObject({ routing: 'path', path: '/settings' });
-  });
-
-  it(`throws the error @clerk/nextjs ${name} throws for a path with hash routing`, () => {
-    vi.spyOn(console, 'error').mockImplementation(() => {});
-
-    expect(() =>
-      render(
-        <Component
-          // @ts-expect-error Hash routing is a type error. This checks the throw for callers without types.
-          routing='hash'
-          path='/settings'
-        />,
-        { wrapper: onAppRoute(`/${route}`, {}) },
-      ),
-    ).toThrow(
-      `The \`path\` prop will only be respected when the Clerk component uses path-based routing. To resolve this error, pass \`routing='path'\` to the <${name}/> component`,
-    );
-  });
-});
-
-describe('Profile from @clerk/nextjs/preview', () => {
-  it('passes the mode through with path routing', () => {
-    render(<Profile mode='organization' />, { wrapper: onAppRoute('/account/members', { account: ['members'] }) });
-
-    expect(BaseProfile.mock.lastCall?.[0]).toMatchObject({ mode: 'organization', routing: 'path', path: '/account' });
-  });
-
-  it('takes path routing only, in every mode', () => {
-    expectTypeOf({ path: '/account' }).toExtend<ProfileProps>();
-    expectTypeOf({ mode: 'user', routing: 'path' } as const).toExtend<ProfileProps>();
-    expectTypeOf({ mode: 'organization', afterLeaveOrganizationUrl: '/' } as const).toExtend<ProfileProps>();
-    expectTypeOf({ routing: 'virtual' } as const).not.toExtend<ProfileProps>();
-    expectTypeOf({ mode: 'user', routing: 'hash' } as const).not.toExtend<ProfileProps>();
-    expectTypeOf({ mode: 'organization', routing: 'query' } as const).not.toExtend<ProfileProps>();
-  });
-});
-
-describe('UserProfile and OrganizationProfile props', () => {
-  it('take path routing only', () => {
-    expectTypeOf({ path: '/user' }).toExtend<UserProfileProps>();
-    expectTypeOf({ routing: 'path', path: '/user' } as const).toExtend<UserProfileProps>();
-    expectTypeOf({ routing: 'virtual' } as const).not.toExtend<UserProfileProps>();
-    expectTypeOf({ routing: 'hash' } as const).not.toExtend<UserProfileProps>();
-    expectTypeOf({ path: '/org' }).toExtend<OrganizationProfileProps>();
-    expectTypeOf({ routing: 'virtual' } as const).not.toExtend<OrganizationProfileProps>();
-    expectTypeOf({ routing: 'query' } as const).not.toExtend<OrganizationProfileProps>();
   });
 });

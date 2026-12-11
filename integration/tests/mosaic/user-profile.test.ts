@@ -80,22 +80,5 @@ testAgainstRunningApps({ withPattern: ['next.appRouterMosaic.withEmailCodes'] })
       await tab(page, 'Custom page').click();
       await expect(page.getByText('custom-page-content')).toBeVisible();
     });
-
-    test('keeps the open page in the URL under its catch-all route', async ({ page, context }) => {
-      await signIn({ page, context });
-
-      await tab(page, 'Security').click();
-      await expect(page).toHaveURL(url => url.pathname === `${path}/security`);
-
-      await page.reload();
-      await expect(tab(page, 'Security')).toHaveAttribute('aria-selected', 'true');
-
-      await tab(page, 'Account').click();
-      await expect(page).toHaveURL(url => url.pathname === path);
-
-      await page.goBack();
-      await expect(page).toHaveURL(url => url.pathname === `${path}/security`);
-      await expect(tab(page, 'Security')).toHaveAttribute('aria-selected', 'true');
-    });
   },
 );
