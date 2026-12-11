@@ -1609,10 +1609,8 @@ describe('Poppy middleware', () => {
     expect(decryptClerkRequestData(requestData)).toEqual({ poppy: true, signInUrl: '/sign-in' });
   });
 
-  it('adds application APIs and replaces the entire backend entry only for an exact URL match', async () => {
-    const other = { ...mcp, url: mcp.url + '/', extension: true };
-    const backend = { ...mcp, description: 'Old description.', extension: true };
-    const getPoppyJson = vi.fn().mockResolvedValue({ ...metadata, apis: [backend, other] });
+  it('adds configured APIs to the Poppy discovery document', async () => {
+    const getPoppyJson = vi.fn().mockResolvedValue(metadata);
     vi.mocked(clerkClient).mockResolvedValue(Object.assign(await clerkClient(), { artifacts: { getPoppyJson } }));
     const handler = vi.fn();
     const middleware = clerkMiddleware(handler, { poppy: { apis: [mcp, openapi] } });
@@ -1621,25 +1619,22 @@ describe('Poppy middleware', () => {
       {} as NextFetchEvent,
     );
     assert(response instanceof Response);
-    expect(await response.json()).toEqual({ ...metadata, apis: [mcp, other, openapi] });
+    expect(await response.json()).toEqual({ ...metadata, apis: [mcp, openapi] });
     expect(response.headers.get('cache-control')).toBe('no-store');
     expect(handler).not.toHaveBeenCalled();
     expect(authenticateRequestMock).not.toHaveBeenCalled();
   });
 
   it.each([
-    { name: 'publishes application APIs alone', poppy: { apis: [mcp] }, backend: {}, expected: { apis: [mcp] } },
-    { name: 'omits apis when neither source supplies them', poppy: {}, backend: {}, expected: {} },
-    { name: 'omits apis when both lists are empty', poppy: { apis: [] }, backend: { apis: [] }, expected: {} },
-    { name: 'deduplicates backend APIs alone', poppy: {}, backend: { apis: [mcp, mcp] }, expected: { apis: [mcp] } },
+    { name: 'omits apis when unspecified', poppy: {}, expected: metadata },
+    { name: 'omits apis when empty', poppy: { apis: [] }, expected: metadata },
     {
-      name: 'preserves duplicate backend entries with poppy enabled as a boolean',
-      poppy: true,
-      backend: { apis: [mcp, mcp] },
-      expected: { apis: [mcp, mcp] },
+      name: 'keeps the last configured entry for each exact URL',
+      poppy: { apis: [{ ...mcp, description: 'Old description.' }, { ...mcp, url: mcp.url + '/' }, mcp] },
+      expected: { ...metadata, apis: [mcp, { ...mcp, url: mcp.url + '/' }] },
     },
-  ])('$name', async ({ poppy, backend, expected }) => {
-    const getPoppyJson = vi.fn().mockResolvedValue({ ...metadata, ...backend });
+  ])('$name', async ({ poppy, expected }) => {
+    const getPoppyJson = vi.fn().mockResolvedValue(metadata);
     vi.mocked(clerkClient).mockResolvedValue(Object.assign(await clerkClient(), { artifacts: { getPoppyJson } }));
     const middleware = clerkMiddleware({ poppy });
     const response = await middleware(
@@ -1647,7 +1642,7 @@ describe('Poppy middleware', () => {
       {} as NextFetchEvent,
     );
     assert(response instanceof Response);
-    expect(await response.json()).toEqual({ ...metadata, ...expected });
+    expect(await response.json()).toEqual(expected);
   });
 
   it.each([

@@ -217,20 +217,19 @@ export const clerkMiddleware = ((...args: unknown[]): NextMiddleware | NextMiddl
           if (request.method !== 'GET') {
             return new Response(null, { status: 405, headers: { Allow: 'GET' } });
           }
-          const metadata = await resolvedClerkClient.artifacts.getPoppyJson();
-          const headers = { 'Cache-Control': 'no-store' };
-          if (poppyRequestUrl.pathname === '/.well-known/poppy.json') {
-            if (poppy === true) {
-              return Response.json(metadata, { headers });
-            }
-            const { apis: backendApis, ...artifact } = metadata as { apis?: { url: string }[] };
-            const apis = new Map([...(backendApis ?? []), ...(poppy.apis ?? [])].map(api => [api.url, api]));
-            return Response.json({ ...artifact, ...(apis.size > 0 && { apis: [...apis.values()] }) }, { headers });
-          }
-          const { organization, auth } = metadata as {
+          const metadata = (await resolvedClerkClient.artifacts.getPoppyJson()) as {
             organization: { domain: string; name?: string };
             auth: { issuer: string; scopes: Record<string, unknown> };
           };
+          const headers = { 'Cache-Control': 'no-store' };
+          if (poppyRequestUrl.pathname === '/.well-known/poppy.json') {
+            if (poppy === true || !poppy.apis?.length) {
+              return Response.json(metadata, { headers });
+            }
+            const apis = new Map(poppy.apis.map(api => [api.url, api]));
+            return Response.json({ ...metadata, apis: [...apis.values()] }, { headers });
+          }
+          const { organization, auth } = metadata;
           return Response.json(
             {
               resource: `https://${organization.domain}`,
