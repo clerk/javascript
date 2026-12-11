@@ -10,6 +10,7 @@ import { Button } from '../../button';
 import { ButtonContext } from '../../button/button.context';
 import { Card } from '../../card';
 import { Input } from '../../input';
+import { InputGroup } from '../../input-group';
 import { Dialog } from '..';
 import type { DialogVariant } from '../dialog';
 import { styles as dialogStyles } from '../dialog.styles';
@@ -444,6 +445,29 @@ describe('button defaults', () => {
 
     expect(screen.getByRole('button', { name: 'Inside popup' })).toHaveAttribute('data-size', 'md');
     expect(screen.getByRole('textbox', { name: 'Inside popup' })).toHaveAttribute('data-size', 'md');
+  });
+
+  it('does not join an input group it is opened from', () => {
+    render(
+      <InputGroup.Root
+        size='lg'
+        disabled
+        invalid
+      >
+        <Dialog.Root defaultOpen>
+          <Dialog.Popup>
+            <Surface title='Nested' />
+            <Input aria-label='Inside popup' />
+          </Dialog.Popup>
+        </Dialog.Root>
+      </InputGroup.Root>,
+    );
+
+    const input = screen.getByRole('textbox', { name: 'Inside popup' });
+    expect(input).toBeEnabled();
+    expect(input).not.toHaveAttribute('aria-invalid', 'true');
+    expect(input).toHaveAttribute('data-size', 'md');
+    expect(input).toHaveAttribute('data-variant', 'default');
   });
 });
 

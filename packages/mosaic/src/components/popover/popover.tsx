@@ -13,6 +13,7 @@ import { reset } from '../../styles/reset.styles';
 import { ButtonContext, InternalButtonContext } from '../button/button.context';
 import { CardContext } from '../card/card.context';
 import { InputContext } from '../input';
+import { InputGroupContext } from '../input-group/input-group.context';
 import { sizes, styles } from './popover.styles';
 
 export type PopoverSize = 'sm' | 'md' | 'lg' | 'anchor';
@@ -107,6 +108,7 @@ const Popup = React.forwardRef<HTMLDivElement, PopoverPopupProps>(function Popov
         <Provider
           values={[
             [InputContext, null],
+            [InputGroupContext, null],
             [ButtonContext, null],
             [CardContext, null],
             [InternalButtonContext, null],
