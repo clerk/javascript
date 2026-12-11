@@ -1668,6 +1668,11 @@ export const ptBR: LocalizationResource = {
       subtitle__saveNewPassword: undefined,
       title: undefined,
     },
+    passwordResetRequired: {
+      subtitle__saveNewPassword:
+        'Sua senha atual precisa ser redefinida. Confirme que é você para salvar sua nova senha.',
+      title: 'Redefinição de senha necessária',
+    },
     phoneCode: {
       formTitle: 'Código de verificação',
       resendButton: 'Reenviar código',
@@ -1844,6 +1849,9 @@ export const ptBR: LocalizationResource = {
     },
     passwordPwned: {
       title: 'Senha comprometida',
+    },
+    passwordResetRequired: {
+      title: 'Redefinição de senha necessária',
     },
     passwordUntrusted: {
       title: 'Senha não confiável',
@@ -2210,6 +2218,7 @@ export const ptBR: LocalizationResource = {
     password_confirmation_attempts_remaining: 'Senha incorreta. Você tem mais {{remainingAttempts}} tentativas.',
     password_confirmation_session_ended:
       'Sua sessão foi encerrada porque você atingiu o limite de tentativas de confirmação de senha. Sua conta está bloqueada. Entre em contato com o suporte para desbloqueá-la.',
+    password_reset_required: 'Você precisa redefinir sua senha antes de poder usá-la novamente.',
     phone_number_exists: 'Este número de telefone já está em uso. Por favor, tente outro.',
     protect_check_aborted: undefined,
     protect_check_already_resolved: undefined,

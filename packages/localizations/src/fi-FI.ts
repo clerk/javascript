@@ -1668,6 +1668,11 @@ export const fiFI: LocalizationResource = {
       subtitle__saveNewPassword: undefined,
       title: undefined,
     },
+    passwordResetRequired: {
+      subtitle__saveNewPassword:
+        'Nykyinen salasanasi on nollattava. Vahvista henkilöllisyytesi tallentaaksesi uuden salasanasi.',
+      title: 'Salasana on nollattava',
+    },
     phoneCode: {
       formTitle: 'Vahvistuskoodi',
       resendButton: 'Etkö saanut koodia? Lähetä uudelleen',
@@ -1844,6 +1849,9 @@ export const fiFI: LocalizationResource = {
     },
     passwordPwned: {
       title: 'Salasana tietomurrossa',
+    },
+    passwordResetRequired: {
+      title: 'Salasana on nollattava',
     },
     passwordUntrusted: {
       title: 'Salasana epäluotettava',
@@ -2218,6 +2226,7 @@ export const fiFI: LocalizationResource = {
     password_confirmation_attempts_remaining: 'Väärä salasana. Sinulla on {{remainingAttempts}} yritystä jäljellä.',
     password_confirmation_session_ended:
       'Istuntosi päättyi, koska saavutit salasanan vahvistusyritysten rajan. Tilisi on lukittu. Ota yhteyttä tukeen lukituksen avaamiseksi.',
+    password_reset_required: 'Sinun on nollattava salasanasi, ennen kuin voit käyttää sitä uudelleen.',
     phone_number_exists: 'Tämä puhelinnumero on jo käytössä. Kokeile toista.',
     protect_check_aborted: undefined,
     protect_check_already_resolved: undefined,
