@@ -1,80 +1,13 @@
 'use client';
 
-import type { ReactElement, ReactNode } from 'react';
+import type { ReactElement } from 'react';
 
 import { useMosaicProfile } from '../profile-pages/use-mosaic-profile';
 import { useSwitcherController } from './switcher.controller';
-import type {
-  OrganizationSwitcherModelOptions,
-  SwitcherModelOptions,
-  UserSwitcherModelOptions,
-} from './switcher.model';
 import { useSwitcherModel } from './switcher.model';
 import { useCustomPages, useOrganizationProfilePages, useUserProfilePages } from './switcher.pages';
-import type { SwitcherMenuProps, SwitcherMode, SwitcherModePriority } from './switcher.types';
-import type { SwitcherTriggerOptions, SwitcherTriggerVariant } from './switcher.view';
+import type { SwitcherProps } from './switcher.types';
 import { SwitcherView } from './switcher.view';
-
-type SwitcherBaseProps = SwitcherTriggerOptions &
-  SwitcherMenuProps & {
-    /** Rendered while Clerk loads. Nothing renders once Clerk answers that nobody is signed in. */
-    fallback?: ReactNode;
-  };
-
-type OrganizationSwitcherFallbackProps = Omit<SwitcherBaseProps, 'fallback'> & {
-  /**
-   * Rendered while Clerk loads. Nothing renders once Clerk answers that nobody is signed in, or that
-   * organizations are turned off for your app.
-   */
-  fallback?: ReactNode;
-};
-
-type CombinedSwitcherProps = SwitcherBaseProps &
-  SwitcherModelOptions & {
-    /**
-     * How much the labelled trigger carries: `full` badges the active organization with the account at a
-     * larger size and names the account and the plan beneath the name, `condensed` shows the lead's avatar
-     * alone with the plan as a badge beside the name.
-     *
-     * @default 'full'
-     */
-    triggerVariant?: SwitcherTriggerVariant;
-    /**
-     * Which switcher the surface leads with in the trigger and the popup's header. Leading with the
-     * account while an organization is active badges the account's avatar with it and names the
-     * organization on the trigger's second line.
-     *
-     * @default 'organization'
-     */
-    modePriority?: SwitcherModePriority;
-  };
-
-/** Everything `<UserButton />`, or `<Switcher mode='user' />`, takes. */
-export type UserButtonProps = SwitcherBaseProps & UserSwitcherModelOptions;
-
-/** Everything `<OrganizationSwitcher />`, or `<Switcher mode='organization' />`, takes. */
-export type OrganizationSwitcherProps = OrganizationSwitcherFallbackProps & OrganizationSwitcherModelOptions;
-
-/**
- * What the menu lists, and the options that apply to it. A mode chosen at runtime takes only the props
- * every mode shares. **Settings** opens the profile set by `profile` on `<UIProvider>`.
- */
-export type SwitcherProps =
-  | ({
-      /**
-       * What the menu lists. `'combined'` lists the accounts and their organizations. `'user'` lists
-       * accounts only, like `<UserButton />`, even when an organization is active. `'organization'`
-       * lists organizations and the personal account, like `<OrganizationSwitcher />`.
-       *
-       * @default 'combined'
-       */
-      mode?: 'combined';
-    } & CombinedSwitcherProps)
-  | ({ mode: 'user'; triggerVariant?: never; modePriority?: never } & UserButtonProps)
-  | ({ mode: 'organization'; triggerVariant?: never; modePriority?: never } & OrganizationSwitcherProps)
-  | ({ mode: SwitcherMode } & SwitcherBaseProps & {
-        [K in keyof SwitcherModelOptions | 'triggerVariant' | 'modePriority']?: never;
-      });
 
 /**
  * The signed-in user's avatar, and the menu behind it: switch organization, switch or add an account,

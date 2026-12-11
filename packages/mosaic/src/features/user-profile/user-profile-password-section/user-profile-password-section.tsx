@@ -1,18 +1,11 @@
-import type { ReactNode } from 'react';
-
 import { Button } from '../../../components/button';
 import { useMessages } from '../../../localization';
 import { useUserProfileEditPasswordController } from './user-profile-edit-password.controller';
 import { UserProfileEditPasswordDialog } from './user-profile-edit-password.dialog';
 import type { UserProfilePasswordModel } from './user-profile-password-section.model';
 import { useUserProfilePasswordModel } from './user-profile-password-section.model';
+import type { UserProfilePasswordSectionProps } from './user-profile-password-section.types';
 import { UserProfilePasswordSectionView } from './user-profile-password-section.view';
-
-/** Everything `<UserProfilePasswordSection />` takes. */
-export interface UserProfilePasswordSectionProps {
-  /** Rendered while Clerk loads. Nothing renders once Clerk answers that nobody is signed in, or that your app doesn't use passwords. */
-  fallback?: ReactNode;
-}
 
 /**
  * The user's password, with a way to set or change it. It reads the user from Clerk, so it takes no

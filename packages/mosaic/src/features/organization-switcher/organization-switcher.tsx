@@ -2,8 +2,8 @@
 
 import type { ReactElement } from 'react';
 
-import type { OrganizationSwitcherProps } from '../switcher/switcher';
 import { Switcher } from '../switcher/switcher';
+import type { OrganizationSwitcherProps } from '../switcher/switcher.types';
 
 export type { OrganizationSwitcherProps };
 

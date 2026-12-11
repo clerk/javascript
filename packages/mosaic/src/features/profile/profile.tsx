@@ -4,14 +4,14 @@ import type { ReactNode } from 'react';
 
 import { MosaicRoutingScope } from '../../routing/routing-scope';
 import type { RoutingMode } from '../../routing/use-mosaic-location';
-import type { APIKeysPageProps } from '../api-keys/api-keys-table';
-import type { OrganizationProfileProps } from '../organization-profile/organization-profile';
+import type { APIKeysPageProps } from '../api-keys/api-keys.types';
 import { organizationProfilePageIds } from '../organization-profile/organization-profile.layout';
 import { useOrganizationProfileModel } from '../organization-profile/organization-profile.model';
 import { OrganizationProfileProvider } from '../organization-profile/organization-profile.provider';
 import type {
   OrganizationProfilePageId,
   OrganizationProfilePages,
+  OrganizationProfileProps,
 } from '../organization-profile/organization-profile.types';
 import { OrganizationProfileView } from '../organization-profile/organization-profile.view';
 import { OrganizationProfileApiKeysPanel } from '../organization-profile/organization-profile-api-keys-panel';
@@ -21,9 +21,9 @@ import { OrganizationProfileSecurityPanel } from '../organization-profile/organi
 import { useProfilePagesController } from '../profile-pages/profile-pages.controller';
 import { useMosaicProfile } from '../profile-pages/use-mosaic-profile';
 import { useUserProfilePages } from '../switcher/switcher.pages';
-import type { UserProfileProps } from '../user-profile/user-profile';
 import { ORGANIZATION_PAGE_PREFIX, userProfilePageIds } from '../user-profile/user-profile.layout';
 import { UserProfileProvider } from '../user-profile/user-profile.provider';
+import type { UserProfileProps } from '../user-profile/user-profile.types';
 import type { UserProfileViewProps } from '../user-profile/user-profile.view';
 import { UserProfileView } from '../user-profile/user-profile.view';
 import { UserProfileApiKeysPanel } from '../user-profile/user-profile-api-keys-panel';
@@ -33,37 +33,7 @@ import { useUserProfileEmailLinkReturn } from '../user-profile/user-profile-emai
 import { UserProfileProfilePanel } from '../user-profile/user-profile-profile-panel';
 import { UserProfileSecurityPanel } from '../user-profile/user-profile-security-panel';
 import { useUserProfileUserModel } from '../user-profile/user-profile-user.model';
-
-/** Everything `<Profile />` takes in `combined` mode. */
-export interface CombinedProfileProps extends UserProfileProps {
-  /**
-   * Options for the organization's pages: your own pages and their order, the API keys page, and
-   * where leaving the organization lands. `pageOrder` names the organization's pages without the
-   * `organization/` prefix, as in `['members', 'general']`.
-   */
-  organizationProfileProps?: Pick<
-    OrganizationProfileProps,
-    'customPages' | 'pageOrder' | 'apiKeysProps' | 'afterLeaveOrganizationUrl'
-  >;
-}
-
-/**
- * Everything `<Profile />` takes. Each mode takes its own options: `combined` the account's with the
- * organization's in `organizationProfileProps`, `user` the account's, and `organization` the
- * organization's. A mode chosen at runtime takes any mode's options, and the ones its mode has no use for do nothing.
- */
-export type ProfileProps =
-  | ({
-      /**
-       * Which pages the profile lists: `'combined'` the account's pages and then the active
-       * organization's, `'user'` the account's alone, `'organization'` the active organization's alone.
-       *
-       * @default 'combined', or 'user' when `profile.combined` on `<UIProvider>` is `false`
-       */
-      mode?: 'combined';
-    } & CombinedProfileProps)
-  | ({ mode: 'user' } & UserProfileProps)
-  | ({ mode: 'organization' } & OrganizationProfileProps);
+import type { CombinedProfileProps, ProfileProps } from './profile.types';
 
 /**
  * The signed-in user's profile. `combined` lists the account's pages and then the active

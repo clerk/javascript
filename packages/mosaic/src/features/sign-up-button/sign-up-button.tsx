@@ -1,19 +1,13 @@
 'use client';
 
-import type { ReactElement, ReactNode } from 'react';
+import type { ReactElement } from 'react';
 
 import type { SignUpButtonReadyModel } from './sign-up-button.controller';
 import { useSignUpButtonController } from './sign-up-button.controller';
-import type { SignUpButtonOptions } from './sign-up-button.model';
 import { useSignUpButtonModel } from './sign-up-button.model';
+import type { SignUpButtonProps } from './sign-up-button.types';
 import type { SignUpButtonElementProps } from './sign-up-button.view';
 import { SignUpButtonView } from './sign-up-button.view';
-
-/** Everything `<SignUpButton />` takes: where sign-up goes, the element it renders, and what stands in while Clerk loads. */
-export interface SignUpButtonProps extends SignUpButtonOptions, SignUpButtonElementProps {
-  /** Rendered while Clerk loads. */
-  fallback?: ReactNode;
-}
 
 /**
  * A headless button that starts sign-up. It ships no styles: it renders a plain `<button>` labelled

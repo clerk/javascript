@@ -1,16 +1,9 @@
-import type { ReactNode } from 'react';
-
 import { useUserProfileActiveDevicesController } from './user-profile-active-devices-section.controller';
 import type { ReadyActiveDevicesModel } from './user-profile-active-devices-section.model';
 import { useUserProfileActiveDevicesModel } from './user-profile-active-devices-section.model';
 import { UserProfileActiveDevicesSectionSkeleton } from './user-profile-active-devices-section.skeleton';
+import type { UserProfileActiveDevicesSectionProps } from './user-profile-active-devices-section.types';
 import { UserProfileActiveDevicesSectionView } from './user-profile-active-devices-section.view';
-
-/** Everything `<UserProfileActiveDevicesSection />` takes. */
-export interface UserProfileActiveDevicesSectionProps {
-  /** Rendered while Clerk loads. Nothing renders once Clerk answers that nobody is signed in. */
-  fallback?: ReactNode;
-}
 
 /**
  * The devices signed in to the user's account, with a way to sign out of each one but the current

@@ -3,15 +3,9 @@ import { type ReactNode, useRef } from 'react';
 import { UserProfileAddMfaDialog } from './user-profile-add-mfa.dialog';
 import { useUserProfileMfaController } from './user-profile-mfa-section.controller';
 import { useUserProfileMfaModel } from './user-profile-mfa-section.model';
-import type { UserProfileMfaModel } from './user-profile-mfa-section.types';
+import type { UserProfileMfaModel, UserProfileMfaSectionProps } from './user-profile-mfa-section.types';
 import { UserProfileMfaSectionView } from './user-profile-mfa-section.view';
 import { UserProfileMfaSetupView } from './user-profile-mfa-setup.view';
-
-/** Everything `<UserProfileMFASection />` takes. */
-export interface UserProfileMfaSectionProps {
-  /** Rendered while Clerk loads. Nothing renders once Clerk answers that nobody is signed in, or that your app allows neither SMS codes nor an authenticator app. */
-  fallback?: ReactNode;
-}
 
 /**
  * The user's second factors (authenticator app, SMS codes and backup codes), with ways to add and

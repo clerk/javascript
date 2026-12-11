@@ -1,20 +1,14 @@
 'use client';
 
-import type { ReactElement, ReactNode } from 'react';
+import type { ReactElement } from 'react';
 import { useEffect, useMemo, useState } from 'react';
 
-import type { CardElevationProps } from '../../components/card';
 import { CardContext } from '../../components/card';
 import type { TaskSetupMfaReadyModel } from './task-setup-mfa.controller';
 import { useTaskSetupMfaController } from './task-setup-mfa.controller';
-import type { TaskSetupMfaModelOptions } from './task-setup-mfa.model';
 import { useTaskSetupMfaModel } from './task-setup-mfa.model';
+import type { TaskSetupMFAProps } from './task-setup-mfa.types';
 import { TaskSetupMfaView } from './task-setup-mfa.view';
-
-export interface TaskSetupMFAProps extends TaskSetupMfaModelOptions, CardElevationProps {
-  /** Rendered while Clerk loads. */
-  fallback?: ReactNode;
-}
 
 /**
  * A card where a user who must set up two-step verification adds an authenticator app or a phone

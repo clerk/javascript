@@ -54,7 +54,7 @@ import type {
   SwitcherMode,
   SwitcherModePriority,
   SwitcherSession,
-  SwitcherTriggerBadge,
+  SwitcherTriggerOptions,
 } from './switcher.types';
 import { switcherBusyKeys } from './switcher.types';
 import type { SwitcherMessages } from './switcher-surface';
@@ -1001,29 +1001,6 @@ export function SwitcherRoot(props: SwitcherRootProps): ReactElement {
       </SwitcherSurfaceContext.Provider>
     </Switcher.Root>
   );
-}
-
-export interface SwitcherTriggerOptions {
-  /**
-   * Shows a name beside the avatar in the button: the active organization's, or the account's (or
-   * "Personal account") when the button shows no organization. When set to `false`, the button shows
-   * the avatar alone.
-   *
-   * @default true
-   */
-  showTriggerLabel?: boolean;
-  /**
-   * Carries the active organization's plan with the label: as a badge beside it on a condensed trigger,
-   * and as text beneath it on a full one. Part of the label, so it needs `showTriggerLabel`: a plan
-   * with nothing to qualify says nothing.
-   * A function receives the active organization's ID where the surface shows one, including behind the account
-   * with `modePriority='user'`, and the user's ID otherwise. It returns a badge with string `id` and `label` properties.
-   * `label` is the plan's text, and a badge carries `id` as `data-badge-id`.
-   * The badge is hidden for a null result, while pending, or if the function fails.
-   *
-   * @default true
-   */
-  triggerBadge?: SwitcherTriggerBadge;
 }
 
 /** The trigger: the lead's avatar, and what it is called. */

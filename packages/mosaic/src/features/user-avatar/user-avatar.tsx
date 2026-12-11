@@ -1,16 +1,10 @@
 'use client';
 
-import type { ReactElement, ReactNode } from 'react';
+import type { ReactElement } from 'react';
 
 import { useUserAvatarModel } from './user-avatar.model';
-import type { UserAvatarAppearanceProps } from './user-avatar.view';
+import type { UserAvatarProps } from './user-avatar.types';
 import { UserAvatarView } from './user-avatar.view';
-
-/** Everything `<UserAvatar />` takes: its shape and size, and what stands in while Clerk loads. */
-export interface UserAvatarProps extends UserAvatarAppearanceProps {
-  /** Rendered while Clerk loads. Nothing renders once Clerk answers that nobody is signed in. */
-  fallback?: ReactNode;
-}
 
 /**
  * The signed-in user's profile image. It reads the user from Clerk, so it takes no data. It renders

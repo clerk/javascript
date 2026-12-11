@@ -1,4 +1,5 @@
 import type { PhoneNumberResource } from '@clerk/shared/types';
+import type { ReactNode } from 'react';
 
 import type { ReverificationController } from '../../reverification';
 
@@ -53,3 +54,9 @@ export type UserProfileMfaModel =
       enrollSmsReverification: ReverificationController;
       authenticatorReverification: ReverificationController;
     };
+
+/** Everything `<UserProfileMFASection />` takes. */
+export interface UserProfileMfaSectionProps {
+  /** Rendered while Clerk loads. Nothing renders once Clerk answers that nobody is signed in, or that your app allows neither SMS codes nor an authenticator app. */
+  fallback?: ReactNode;
+}

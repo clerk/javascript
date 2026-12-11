@@ -1,28 +1,11 @@
 'use client';
 
-import type { GoogleOneTapProps as ClerkGoogleOneTapProps } from '@clerk/shared/types';
 import type { ReactElement } from 'react';
 
 import { useGoogleOneTapController } from './google-one-tap.controller';
 import type { GoogleOneTapModel } from './google-one-tap.model';
 import { useGoogleOneTapModel } from './google-one-tap.model';
-
-/** Everything `<GoogleOneTap />` takes: how Google shows the prompt, and where the user lands after it. */
-export type GoogleOneTapProps = Omit<
-  ClerkGoogleOneTapProps,
-  'appearance' | 'signInForceRedirectUrl' | 'signUpForceRedirectUrl'
-> & {
-  /**
-   * Full URL or path to send the user to after they sign in with One Tap. When neither this nor
-   * Clerk's options set one, the user stays on the current page.
-   */
-  signInForceRedirectUrl?: ClerkGoogleOneTapProps['signInForceRedirectUrl'];
-  /**
-   * Full URL or path to send the user to after they sign up with One Tap. When neither this nor
-   * Clerk's options set one, the user stays on the current page.
-   */
-  signUpForceRedirectUrl?: ClerkGoogleOneTapProps['signUpForceRedirectUrl'];
-};
+import type { GoogleOneTapProps } from './google-one-tap.types';
 
 /**
  * Shows Google's One Tap prompt to a signed-out visitor and signs them in, or up, with the Google

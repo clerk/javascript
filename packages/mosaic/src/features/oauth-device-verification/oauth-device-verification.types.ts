@@ -1,5 +1,7 @@
 import type { OAuthDeviceVerificationInfo } from '@clerk/shared/types';
-import type { FormEvent } from 'react';
+import type { FormEvent, ReactNode } from 'react';
+
+import type { CardElevationProps } from '../../components/card';
 
 import type { ApplicationLogoProps } from '../../blocks/application-logo';
 import type { MosaicMessages } from '../../localization';
@@ -92,4 +94,10 @@ export interface OAuthDeviceVerificationViewProps {
   entry: OAuthDeviceVerificationEntry;
   confirmation?: OAuthDeviceVerificationConfirmation;
   onReset?: () => void;
+}
+
+/** Everything `<OAuthDeviceVerification />` takes. */
+export interface OAuthDeviceVerificationProps extends CardElevationProps {
+  /** Rendered while Clerk loads. Nothing renders once Clerk answers that nobody is signed in. */
+  fallback?: ReactNode;
 }

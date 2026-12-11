@@ -2,13 +2,8 @@ import { useClerk, useUser } from '@clerk/shared/react';
 
 import { useConfirmController } from '../../../blocks/confirm';
 import { useReverificationFlow } from '../../reverification';
+import type { UserProfileDangerSectionProps } from './user-profile-danger-section.types';
 import { UserProfileDangerSectionView } from './user-profile-danger-section.view';
-
-/** Everything `<UserProfileDangerSection />` takes. */
-export type UserProfileDangerSectionProps = {
-  /** Rendered while Clerk loads. Nothing renders once Clerk answers that nobody is signed in, or that your app doesn't let users delete their account. */
-  fallback?: React.ReactNode;
-};
 
 /**
  * The user's danger zone: delete the account, after step-up verification when the session needs

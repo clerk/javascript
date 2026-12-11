@@ -1,16 +1,8 @@
-import type { ReactNode } from 'react';
-
-import type { UserProfileOptions } from '../user-profile.provider';
 import { useUserProfileConnectedAccountsController } from './user-profile-connected-accounts-section.controller';
 import type { UserProfileConnectedAccountsModel } from './user-profile-connected-accounts-section.model';
 import { useUserProfileConnectedAccountsModel } from './user-profile-connected-accounts-section.model';
+import type { UserProfileConnectedAccountsSectionProps } from './user-profile-connected-accounts-section.types';
 import { UserProfileConnectedAccountsSectionView } from './user-profile-connected-accounts-section.view';
-
-/** Everything `<UserProfileConnectedAccountsSection />` takes. */
-export interface UserProfileConnectedAccountsSectionProps extends Pick<UserProfileOptions, 'additionalOAuthScopes'> {
-  /** Rendered while Clerk loads. Nothing renders once Clerk answers that nobody is signed in, or that your app has no social connections turned on. */
-  fallback?: ReactNode;
-}
 
 /**
  * The social accounts connected to the user's account, with ways to connect another provider,
