@@ -2,7 +2,7 @@
 
 import React from 'react';
 
-import type { DialogContextValue } from '../dialog';
+import type { DialogContextValue } from '../dialog/dialog';
 import type { CardActionsLayout, CardAlign, CardDensity, CardElevation, CardProps, CardSize } from './card';
 
 export const CardContext = React.createContext<Partial<CardProps> | null>(null);
