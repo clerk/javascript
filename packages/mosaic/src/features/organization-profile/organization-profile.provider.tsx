@@ -1,7 +1,5 @@
 import { createContext, type ReactNode } from 'react';
 
-import { useContextProps } from '../../primitives/utils/context';
-
 export interface OrganizationProfileOptions {
   /**
    * Where the user lands after leaving or deleting the organization.
@@ -15,7 +13,7 @@ export interface OrganizationProfileProviderProps extends OrganizationProfileOpt
   children: ReactNode;
 }
 
-const OrganizationProfileContext = createContext<OrganizationProfileOptions | null>(null);
+export const OrganizationProfileContext = createContext<OrganizationProfileOptions | null>(null);
 
 export function OrganizationProfileProvider({ afterLeaveOrganizationUrl, children }: OrganizationProfileProviderProps) {
   return (
@@ -23,8 +21,4 @@ export function OrganizationProfileProvider({ afterLeaveOrganizationUrl, childre
       {children}
     </OrganizationProfileContext.Provider>
   );
-}
-
-export function useOrganizationProfileOptions(options: OrganizationProfileOptions): OrganizationProfileOptions {
-  return useContextProps(options, OrganizationProfileContext);
 }

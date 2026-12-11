@@ -16,13 +16,14 @@ import type {
 
 import { useMosaicEnvironment } from '../../../hooks/use-mosaic-environment';
 import { useMosaicRouter } from '../../../hooks/use-mosaic-router';
+import { useContextProps } from '../../../primitives/utils/context';
 import { useReturnUrl } from '../../../routing/use-router';
 import { allowsIdentificationCreation } from '../../../utils/allows-identification-creation';
 import { isMonochromeProvider } from '../../../utils/provider';
 import type { ReverificationController } from '../../reverification';
 import { useReverificationFlow } from '../../reverification';
 import type { UserProfileOptions } from '../user-profile.provider';
-import { useUserProfileOptions } from '../user-profile.provider';
+import { UserProfileContext } from '../user-profile.provider';
 import type {
   ConnectedAccountActionResult,
   ConnectedAccountProviderDisplay,
@@ -228,7 +229,7 @@ function unavailable() {
 }
 
 export function useUserProfileConnectedAccountsModel(options: UserProfileOptions): UserProfileConnectedAccountsModel {
-  const { additionalOAuthScopes } = useUserProfileOptions(options);
+  const { additionalOAuthScopes } = useContextProps(options, UserProfileContext);
   const returnUrl = useReturnUrl();
   const clerk = useClerk();
   const { isLoaded, user } = useUser();
