@@ -6,8 +6,8 @@
 
 - `useHeadingLevel()` → `HeadingLevelContext`
 - `useDirection()` → `DirectionContext`
-- `Flow.useFlowStepActive()` → `FlowStepContext` (`.active`)
-- `Panel.usePanelTitle()` → `PanelContext` (`.titleRef.current`)
+
+`Flow.useFlowStepActive()` and `Panel.usePanelTitle()` are removed with no replacement. `Card.Title`, `Card.Description` and `Panel.Title` still give up their ids inside an exiting `Flow.Step`. To focus a panel's title, pass a `ref` to `Panel.Title`.
 
 A part rendered outside its root now throws `Must be rendered inside <Root>.`, naming the root.
 

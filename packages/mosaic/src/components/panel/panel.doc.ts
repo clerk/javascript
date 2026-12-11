@@ -18,7 +18,6 @@ export default {
     'a page inside a `Profile`',
     'a page with actions pinned below its content',
     'a page that opens sub-pages with a back button',
-    'focusing the page title after navigation, with `PanelContext`',
   ],
   keywords: ['panel', 'page', 'page title', 'sections', 'settings page', 'sub-page', 'footer', 'back button'],
   practices: [
@@ -39,7 +38,7 @@ export default {
   ],
   parts: {
     'Panel.Root': {
-      description: 'A `div` that holds the title ref for `PanelContext`.',
+      description: 'A `div` that holds the panel and passes `back` to `Panel.Title`.',
       slot: 'cl-panel',
       props: {
         back: {
@@ -122,12 +121,6 @@ export default {
     },
   ],
   related: ['Profile', 'Section', 'Heading', 'Flow'],
-  exports: {
-    PanelContext: {
-      description:
-        'Holds `titleRef`, the `Panel.Title` element, to move focus to it. `null` outside a `Panel.Root`. Read it with `useContext`.',
-    },
-  },
 } satisfies ComponentDoc<{
   'Panel.Root': PanelRootProps;
   'Panel.Body': PanelBodyProps;

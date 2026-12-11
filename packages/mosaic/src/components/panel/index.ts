@@ -23,4 +23,3 @@ export type {
   PanelStepsProps,
   PanelTitleProps,
 } from './panel';
-export { PanelContext } from './panel';

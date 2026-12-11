@@ -12,7 +12,7 @@ Mosaic follows React Aria Components: a context is one of two kinds, and each ki
 
 - **Defaults context: `<Component>Context`, public.** Its value is `Partial<<Component>Props> | null`, the component reads it with `useContextProps`, and the component's `index.ts` exports it (`ButtonContext`, `CheckboxContext`, `CardContext`, `InputContext`).
 - **Root-to-parts context: private.** No `index.ts` exports it. When the component also has a defaults context, name it `Internal<Component>Context` (`InternalAvatarContext`, `InternalCardContext`). Otherwise keep `<Component>Context` (`SelectContext`). A private value that a container passes to a component's styles is also `Internal*` (`InternalButtonContext`, `InternalAvatarStylesContext`).
-- **A state context is public only when its value type is a documented contract that callers build on.** The public state contexts are `PanelContext`, `FlowStepContext`, `HeadingLevelContext` and `DirectionContext`.
+- **A state context is public only when its value type is a documented contract that callers build on.** The public state contexts are `HeadingLevelContext` and `DirectionContext`, which any component can read without a root. A root-to-parts context, such as `PanelContext` or `FlowStepContext`, stays private even when its value would be useful to callers.
 - **Export the context, never a `<X>Provider` alias or a read hook.** Callers write `<XContext.Provider>` or `<Provider values>`. Lint enforces both halves: `mosaic/no-provider-alias` and `mosaic/context-exports`.
 
 ### Every context
