@@ -211,7 +211,7 @@ export function encryptClerkRequestData(
   keylessModeKeys: Pick<AuthenticateRequestOptions, 'publishableKey' | 'secretKey'>,
   machineAuthObject: AuthObject | null,
 ) {
-  const { contentSecurityPolicy: _contentSecurityPolicy, ...serializableRequestData } = requestData;
+  const { contentSecurityPolicy: _contentSecurityPolicy, ...serializableRequestData } = requestData ?? {};
 
   const isEmpty = (obj: Record<string, any> | undefined) => {
     if (!obj) {

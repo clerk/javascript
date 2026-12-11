@@ -59,6 +59,8 @@ describe('getAuthDataFromRequest', () => {
   });
 
   it('does not encrypt contentSecurityPolicy middleware options into x-clerk-request-data', () => {
+    expect(encryptClerkRequestData(undefined as any, {}, null)).toBeUndefined();
+
     const onlyCsp = encryptClerkRequestData(
       { contentSecurityPolicy: { strict: true, directives: { 'connect-src': ['https://example.com'] } } },
       {},
