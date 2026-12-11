@@ -2,7 +2,7 @@
 '@clerk/mosaic': minor
 ---
 
-**Breaking:** Remove the context read hooks. Read the exported context with `useContext` instead:
+**Breaking:** Remove the `useHeadingLevel` and `useDirection` read hooks. Read the exported context with `useContext` instead:
 
 - `useHeadingLevel()` → `HeadingLevelContext`
 - `useDirection()` → `DirectionContext`

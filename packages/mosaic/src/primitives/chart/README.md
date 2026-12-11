@@ -211,7 +211,7 @@ The interaction surface is focusable while something reads the selection: `selec
 | `Enter`/`Space`          | Calls `onActivate`. After `Escape`, reselects the dismissed period first |
 | `Escape`                 | Clears the selection and remembers the period                            |
 
-Left and Right do not follow `useDirection()`. A time axis reads left to right in every locale, so the earlier period is always on the left.
+Left and Right do not follow `DirectionContext`. A time axis reads left to right in every locale, so the earlier period is always on the left.
 
 A pointer selects what the chart type hit-tests under it. A tap selects on contact and stays selected until the user taps outside the chart or the gesture is cancelled.
 

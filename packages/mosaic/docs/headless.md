@@ -14,7 +14,7 @@ Worked example: `src/primitives/select/` (`select-trigger.tsx` is the reference 
 - `mergeProps(internal, consumer)`: internal first. Handlers chain (internal, then consumer), `style` shallow-merges, `className` concatenates, and the consumer overwrites anything else, ARIA included.
 - `index.ts` re-exports every public prop type, or a `.d.ts` rollup of a consumer hits TS2742 (`src/primitives/README.md`).
 - A part with an exit transition freezes its children while closed ([Exiting content must be frozen](#exiting-content-must-be-frozen)).
-- Read direction with `useDirection()`, never from the DOM ([Reading direction](#reading-direction)).
+- Read direction with `useContext(DirectionContext)`, never from the DOM ([Reading direction](#reading-direction)).
 
 ## Consuming a primitive
 
@@ -67,7 +67,7 @@ Either way:
 
 ## Reading direction
 
-Read the direction with `useDirection()` from `src/primitives/direction-provider`, never from the DOM `dir` attribute or computed style. It returns `ltr` outside a `DirectionProvider`. Use `readingDirectionKeys(direction)` for the previous and next arrow keys, or pass `rtl: direction === 'rtl'` to `useComposite` or floating-ui's `useListNavigation` (`tabs/tabs-list.tsx`). `MosaicProvider` renders the `DirectionProvider` from its `direction` prop.
+Read the direction with `useContext(DirectionContext)` from `src/primitives/direction-provider`, never from the DOM `dir` attribute or computed style. It returns `ltr` outside a `DirectionProvider`. Use `readingDirectionKeys(direction)` for the previous and next arrow keys, or pass `rtl: direction === 'rtl'` to `useComposite` or floating-ui's `useListNavigation` (`tabs/tabs-list.tsx`). `MosaicProvider` renders the `DirectionProvider` from its `direction` prop.
 
 ## Testing
 

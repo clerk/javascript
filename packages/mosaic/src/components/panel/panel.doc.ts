@@ -12,7 +12,7 @@ import type {
 export default {
   name: 'Panel',
   description:
-    'A page of content: a body with a title and its sections, then a footer of actions. `Panel.Steps` moves between a page and its sub-pages. Inside a `Profile.ContentPanel` the body scrolls and the footer stays pinned below it. `PanelContext` holds a ref to the title element, to move focus to it.',
+    'A page of content: a body with a title and its sections, then a footer of actions. `Panel.Steps` moves between a page and its sub-pages. Inside a `Profile.ContentPanel` the body scrolls and the footer stays pinned below it. To move focus to the title, pass a `ref` to `Panel.Title`.',
   useFor: [
     'a page of settings with a title and sections',
     'a page inside a `Profile`',
