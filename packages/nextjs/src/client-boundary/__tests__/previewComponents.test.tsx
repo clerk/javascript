@@ -95,13 +95,19 @@ describe.each([
     expect(Base.mock.lastCall?.[0]).toMatchObject({ routing: 'path', path: '/settings' });
   });
 
+  it('routes by hash when asked, without a path', () => {
+    render(<Component routing='hash' />, { wrapper: onAppRoute(`/${route}`, {}) });
+
+    expect(Base.mock.lastCall?.[0]).toMatchObject({ routing: 'hash', path: undefined });
+  });
+
   it(`throws the error @clerk/nextjs ${name} throws for a path with hash routing`, () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
 
     expect(() =>
       render(
+        // @ts-expect-error A path with hash routing is a type error. This checks the throw for callers without types.
         <Component
-          // @ts-expect-error Hash routing is a type error. This checks the throw for callers without types.
           routing='hash'
           path='/settings'
         />,
@@ -120,23 +126,25 @@ describe('Profile from @clerk/nextjs/preview', () => {
     expect(BaseProfile.mock.lastCall?.[0]).toMatchObject({ mode: 'organization', routing: 'path', path: '/account' });
   });
 
-  it('takes path routing only, in every mode', () => {
+  it('takes the routing @clerk/nextjs UserProfile takes, in every mode', () => {
     expectTypeOf({ path: '/account' }).toExtend<ProfileProps>();
-    expectTypeOf({ mode: 'user', routing: 'path' } as const).toExtend<ProfileProps>();
+    expectTypeOf({ mode: 'user', routing: 'hash' } as const).toExtend<ProfileProps>();
     expectTypeOf({ mode: 'organization', afterLeaveOrganizationUrl: '/' } as const).toExtend<ProfileProps>();
     expectTypeOf({ routing: 'virtual' } as const).not.toExtend<ProfileProps>();
-    expectTypeOf({ mode: 'user', routing: 'hash' } as const).not.toExtend<ProfileProps>();
+    expectTypeOf({ mode: 'user', routing: 'hash', path: '/account' } as const).not.toExtend<ProfileProps>();
     expectTypeOf({ mode: 'organization', routing: 'query' } as const).not.toExtend<ProfileProps>();
   });
 });
 
 describe('UserProfile and OrganizationProfile props', () => {
-  it('take path routing only', () => {
+  it('take the routing @clerk/nextjs UserProfile and OrganizationProfile take', () => {
     expectTypeOf({ path: '/user' }).toExtend<UserProfileProps>();
     expectTypeOf({ routing: 'path', path: '/user' } as const).toExtend<UserProfileProps>();
+    expectTypeOf({ routing: 'hash' } as const).toExtend<UserProfileProps>();
+    expectTypeOf({ routing: 'hash', path: '/user' } as const).not.toExtend<UserProfileProps>();
     expectTypeOf({ routing: 'virtual' } as const).not.toExtend<UserProfileProps>();
-    expectTypeOf({ routing: 'hash' } as const).not.toExtend<UserProfileProps>();
     expectTypeOf({ path: '/org' }).toExtend<OrganizationProfileProps>();
+    expectTypeOf({ routing: 'hash' } as const).toExtend<OrganizationProfileProps>();
     expectTypeOf({ routing: 'virtual' } as const).not.toExtend<OrganizationProfileProps>();
     expectTypeOf({ routing: 'query' } as const).not.toExtend<OrganizationProfileProps>();
   });
