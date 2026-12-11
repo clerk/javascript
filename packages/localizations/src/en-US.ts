@@ -1151,6 +1151,12 @@ export const enUS: LocalizationResource = {
       placeholder: 'Select organizations',
       selectedCount: '{{count}} organizations',
     },
+    poppyDirectSignIn: {
+      account: 'Account: {{identifier}}',
+      lifetime: ' Access ends after 30 days unless revoked sooner.',
+      title: '{{oauthApplicationName}} wants to connect to your {{applicationName}} account',
+      warning: 'Only continue if you asked {{oauthApplicationName}} to do this just now.',
+    },
     redirectNotice: 'If you allow access, this app will redirect you to {{domainAction}}.',
     redirectUriModal: {
       subtitle: 'Make sure you trust {{applicationName}} and that this URL belongs to {{applicationName}}.',

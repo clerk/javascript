@@ -1556,6 +1556,12 @@ export type __internal_LocalizationResource = {
     action__allow: LocalizationValue;
     warning: LocalizationValue<'applicationName' | 'domainAction'>;
     redirectNotice: LocalizationValue<'domainAction'>;
+    poppyDirectSignIn: {
+      account: LocalizationValue<'identifier'>;
+      lifetime: LocalizationValue;
+      title: LocalizationValue<'oauthApplicationName' | 'applicationName'>;
+      warning: LocalizationValue<'oauthApplicationName'>;
+    };
     offlineAccessNotice: LocalizationValue;
     viewFullUrl: LocalizationValue;
     redirectUriModal: {

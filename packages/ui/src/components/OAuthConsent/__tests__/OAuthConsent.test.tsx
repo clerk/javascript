@@ -547,6 +547,44 @@ describe('OAuthConsent', () => {
     expect(onAllowSpy).toHaveBeenCalledWith();
   });
 
+  it('shows Direct Sign-In details and disables Allow when the User unchecks every permission', async () => {
+    const { wrapper, fixtures, props } = await createFixtures(f => {
+      f.withUser({ email_addresses: ['jane@example.com'] });
+    });
+    props.setProps({ componentName: 'OAuthConsent' } as any);
+    Object.defineProperty(window, 'location', {
+      configurable: true,
+      writable: true,
+      value: {
+        ...window.location,
+        search: window.location.search + '&poppy_direct_sign_in=true&_clerk_js_version=test',
+      },
+    });
+    mockOAuthApplication(fixtures.clerk, {
+      getConsentInfo: vi.fn().mockResolvedValue({
+        ...fakeConsentInfo,
+        clientRegistration: 'metadata_document',
+        clientMetadataHost: 'agent.example',
+      }),
+    });
+
+    const { findByText, findByRole, getByRole, baseElement, userEvent } = render(<OAuthConsent />, { wrapper });
+    expect(await findByRole('heading', { name: /Clerk CLI wants to connect to your/ })).toBeVisible();
+    expect(await findByText('Details published by agent.example.')).toBeVisible();
+    expect(await findByText('Only continue if you asked Clerk CLI to do this just now.')).toBeVisible();
+    expect(await findByText(/Access ends after 30 days/)).toBeVisible();
+    expect(baseElement.querySelector('input[name="_clerk_js_version"]')).toBeNull();
+    const allow = getByRole('button', { name: 'Allow' });
+    expect(allow).toBeEnabled();
+
+    await userEvent.click(getByRole('checkbox', { name: /View your identity/ }));
+    expect(baseElement.querySelector('input[name="scope"]')).toHaveValue('email');
+    await userEvent.click(getByRole('checkbox', { name: 'Access your email address' }));
+    expect(baseElement.querySelector('input[name="scope"]')).toHaveValue('');
+    expect(allow).toBeDisabled();
+    expect(getByRole('button', { name: 'Deny' })).toBeEnabled();
+  });
+
   it('shows missing client_id error in the public flow', async () => {
     Object.defineProperty(window, 'location', {
       configurable: true,

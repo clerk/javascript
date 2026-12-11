@@ -82,7 +82,10 @@ function _OAuthConsent() {
   // Context (accounts portal path) wins over hook data (public path).
   const scopes = ctx.scopes ?? mappedHookScopes ?? [];
   const selectedScopes = scopes.filter(item => !uncheckedScopes.includes(item.scope));
-  const selectedScope = selectedScopes.map(item => item.scope).join(' ') || OFFLINE_ACCESS_SCOPE;
+  const isPoppyDirectSignIn = fromUrl.poppyDirectSignIn && data?.clientRegistration === 'metadata_document';
+  const selectedScope =
+    selectedScopes.map(item => item.scope).join(' ') || (isPoppyDirectSignIn ? '' : OFFLINE_ACCESS_SCOPE);
+  const isMissingPoppyScope = isPoppyDirectSignIn && !selectedScopes.some(item => item.scope !== OFFLINE_ACCESS_SCOPE);
   const oauthApplicationName = ctx.oauthApplicationName ?? data?.oauthApplicationName ?? '';
   const oauthApplicationLogoUrl = ctx.oauthApplicationLogoUrl ?? data?.oauthApplicationLogoUrl;
   const oauthApplicationUrl = ctx.oauthApplicationUrl ?? data?.oauthApplicationUrl;
@@ -167,7 +170,15 @@ function _OAuthConsent() {
 
   const actionUrl = clerk.oauthApplication.buildConsentActionUrl({ clientId: oauthClientId });
   const forwardedParams = getForwardedParams().filter(
-    ([key]) => !['scope', 'organization_id', 'consented'].includes(key),
+    ([key]) =>
+      ![
+        'scope',
+        'organization_id',
+        'consented',
+        'poppy_direct_sign_in',
+        'poppy_agent_name',
+        '_clerk_js_version',
+      ].includes(key),
   );
 
   // Accounts portal path delegates to context callbacks; public path lets the form submit natively.
@@ -283,12 +294,27 @@ function _OAuthConsent() {
                   </LogoGroupItemContainer>
                 </LogoGroup>
               )}
-              <Header.Title localizationKey={oauthApplicationName} />
+              <Header.Title
+                localizationKey={
+                  isPoppyDirectSignIn
+                    ? localizationKeys('oauthConsent.poppyDirectSignIn.title', {
+                        oauthApplicationName,
+                        applicationName,
+                      })
+                    : oauthApplicationName
+                }
+              />
               <Header.Subtitle
-                localizationKey={localizationKeys('oauthConsent.subtitle', {
-                  applicationName,
-                  identifier: primaryIdentifier || '',
-                })}
+                localizationKey={
+                  isPoppyDirectSignIn
+                    ? localizationKeys('oauthConsent.poppyDirectSignIn.account', {
+                        identifier: primaryIdentifier || '',
+                      })
+                    : localizationKeys('oauthConsent.subtitle', {
+                        applicationName,
+                        identifier: primaryIdentifier || '',
+                      })
+                }
               />
             </Header.Root>
             {orgSelectionEnabled && orgOptions.length > 0 && maxOrganizations > 1 && (
@@ -336,7 +362,7 @@ function _OAuthConsent() {
                       key={item.scope}
                       value={item.scope}
                       checked={!uncheckedScopes.includes(item.scope)}
-                      isDisabled={hasContextCallbacks || item.scope === OFFLINE_ACCESS_SCOPE}
+                      isDisabled={hasContextCallbacks || (!isPoppyDirectSignIn && item.scope === OFFLINE_ACCESS_SCOPE)}
                       onChange={e => {
                         const checked = e.target.checked;
                         setUncheckedScopes(previous =>
@@ -367,17 +393,21 @@ function _OAuthConsent() {
                     />{' '}
                   </>
                 )}
-                <InlineAction
-                  text={t(
-                    localizationKeys('oauthConsent.warning', {
-                      applicationName: oauthApplicationName || applicationName,
-                      domainAction,
-                    }),
-                  )}
-                  actionText={domainAction}
-                  onClick={() => setIsUriModalOpen(true)}
-                  tooltipText={viewFullUrlText}
-                />
+                {isPoppyDirectSignIn ? (
+                  t(localizationKeys('oauthConsent.poppyDirectSignIn.warning', { oauthApplicationName }))
+                ) : (
+                  <InlineAction
+                    text={t(
+                      localizationKeys('oauthConsent.warning', {
+                        applicationName: oauthApplicationName || applicationName,
+                        domainAction,
+                      }),
+                    )}
+                    actionText={domainAction}
+                    onClick={() => setIsUriModalOpen(true)}
+                    tooltipText={viewFullUrlText}
+                  />
+                )}
               </Text>
             </Alert>
             <Grid
@@ -396,7 +426,7 @@ function _OAuthConsent() {
                 type='submit'
                 name='consented'
                 value='true'
-                isDisabled={isMissingOrgSelection}
+                isDisabled={isMissingOrgSelection || isMissingPoppyScope}
                 localizationKey={localizationKeys('oauthConsent.action__allow')}
               />
               <Text
@@ -410,7 +440,9 @@ function _OAuthConsent() {
                   onClick={() => setIsUriModalOpen(true)}
                   tooltipText={viewFullUrlText}
                 />
-                {hasOfflineAccess && t(localizationKeys('oauthConsent.offlineAccessNotice'))}
+                {isPoppyDirectSignIn
+                  ? t(localizationKeys('oauthConsent.poppyDirectSignIn.lifetime'))
+                  : hasOfflineAccess && t(localizationKeys('oauthConsent.offlineAccessNotice'))}
               </Text>
             </Grid>
           </Card.Content>
