@@ -1,5 +1,14 @@
 # @clerk/nuxt
 
+## 3.1.43
+
+### Patch Changes
+
+- Updated dependencies [[`c46d226`](https://github.com/clerk/javascript/commit/c46d226a034817f8065faa1fe10c6196710b04da)]:
+  - @clerk/shared@4.53.2
+  - @clerk/vue@2.5.34
+  - @clerk/backend@3.38.1
+
 ## 3.1.42
 
 ### Patch Changes
