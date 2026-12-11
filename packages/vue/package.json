@@ -1,6 +1,6 @@
 {
   "name": "@clerk/vue",
-  "version": "2.5.34",
+  "version": "2.5.35",
   "description": "Clerk SDK for Vue",
   "keywords": [
     "clerk",
