@@ -1,5 +1,12 @@
 # Change Log
 
+## 4.29.5
+
+### Patch Changes
+
+- Updated dependencies [[`a3a471b`](https://github.com/clerk/javascript/commit/a3a471b2738ab449f554f3e9cd62cc672612b161)]:
+  - @clerk/shared@4.53.3
+
 ## 4.29.4
 
 ### Patch Changes

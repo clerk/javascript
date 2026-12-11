@@ -1,5 +1,14 @@
 # Change Log
 
+## 4.18.8
+
+### Patch Changes
+
+- Updated dependencies [[`a3a471b`](https://github.com/clerk/javascript/commit/a3a471b2738ab449f554f3e9cd62cc672612b161)]:
+  - @clerk/shared@4.53.3
+  - @clerk/react@6.22.1
+  - @clerk/clerk-js@6.50.4
+
 ## 4.18.7
 
 ### Patch Changes

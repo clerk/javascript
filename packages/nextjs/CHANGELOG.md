@@ -1,5 +1,19 @@
 # Change Log
 
+## 7.15.0
+
+### Minor Changes
+
+- Set `poppy.apis` in `clerkMiddleware()` to publish additional APIs in `/.well-known/poppy.json`. Use `poppy: true` to serve Clerk's metadata unchanged. ([#11277](https://github.com/clerk/javascript/pull/11277)) by [@thiskevinwang](https://github.com/thiskevinwang)
+
+### Patch Changes
+
+- Updated dependencies [[`d725d33`](https://github.com/clerk/javascript/commit/d725d337d72d1cdccc19f671cdd222e48571469c), [`9fd310d`](https://github.com/clerk/javascript/commit/9fd310d7d8f7ac7e76a05b848a044d523762923f), [`407391e`](https://github.com/clerk/javascript/commit/407391ef75e100867410722acba2b7a3a95e1bc8), [`b3e1a70`](https://github.com/clerk/javascript/commit/b3e1a706ad9e20620e60a2fa63373ca8b4f65c50), [`71a3355`](https://github.com/clerk/javascript/commit/71a33553e43ea9beef9f647f8ac7d322afc7a8c4), [`a3a471b`](https://github.com/clerk/javascript/commit/a3a471b2738ab449f554f3e9cd62cc672612b161), [`fef2c05`](https://github.com/clerk/javascript/commit/fef2c05e5f64273a82ba822d7ee0d408b3d143d7)]:
+  - @clerk/backend@3.39.0
+  - @clerk/mosaic@0.21.0
+  - @clerk/shared@4.53.3
+  - @clerk/react@6.22.1
+
 ## 7.14.0
 
 ### Minor Changes

@@ -1,5 +1,14 @@
 # @clerk/tanstack-react-start
 
+## 1.7.32
+
+### Patch Changes
+
+- Updated dependencies [[`d725d33`](https://github.com/clerk/javascript/commit/d725d337d72d1cdccc19f671cdd222e48571469c), [`a3a471b`](https://github.com/clerk/javascript/commit/a3a471b2738ab449f554f3e9cd62cc672612b161), [`fef2c05`](https://github.com/clerk/javascript/commit/fef2c05e5f64273a82ba822d7ee0d408b3d143d7)]:
+  - @clerk/backend@3.39.0
+  - @clerk/shared@4.53.3
+  - @clerk/react@6.22.1
+
 ## 1.7.31
 
 ### Patch Changes

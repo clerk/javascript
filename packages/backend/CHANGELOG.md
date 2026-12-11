@@ -1,5 +1,18 @@
 # Change Log
 
+## 3.39.0
+
+### Minor Changes
+
+- Set `poppy.apis` in `clerkMiddleware()` to publish additional APIs in `/.well-known/poppy.json`. Use `poppy: true` to serve Clerk's metadata unchanged. ([#11277](https://github.com/clerk/javascript/pull/11277)) by [@thiskevinwang](https://github.com/thiskevinwang)
+
+### Patch Changes
+
+- Set the `Secure` attribute on the `__clerk_redirect_count` cookie when the request is served over HTTPS. ([#11273](https://github.com/clerk/javascript/pull/11273)) by [@dominic-clerk](https://github.com/dominic-clerk)
+
+- Updated dependencies [[`a3a471b`](https://github.com/clerk/javascript/commit/a3a471b2738ab449f554f3e9cd62cc672612b161)]:
+  - @clerk/shared@4.53.3
+
 ## 3.38.1
 
 ### Patch Changes
