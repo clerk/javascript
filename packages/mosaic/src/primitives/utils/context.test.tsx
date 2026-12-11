@@ -2,10 +2,42 @@ import { render, renderHook, screen } from '@testing-library/react';
 import React from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
-import { Provider, useRequiredContext } from './context';
+import { Provider, useContextProps, useRequiredContext } from './context';
 
 const NumberContext = React.createContext<number | null>(null);
 const LabelContext = React.createContext<string | null>(null);
+
+interface SizeProps {
+  size?: 'sm' | 'md';
+  disabled?: boolean;
+}
+
+const SizeContext = React.createContext<Partial<SizeProps> | null>(null);
+
+function readSizeProps(props: SizeProps, value: Partial<SizeProps> | null) {
+  const wrapper = ({ children }: { children: React.ReactNode }) => (
+    <SizeContext.Provider value={value}>{children}</SizeContext.Provider>
+  );
+  return renderHook(() => useContextProps(props, SizeContext), { wrapper }).result.current;
+}
+
+describe('useContextProps', () => {
+  it('fills props the component leaves unset from the context', () => {
+    expect(readSizeProps({}, { size: 'sm', disabled: true })).toEqual({ size: 'sm', disabled: true });
+  });
+
+  it('keeps a prop set on the component over the context', () => {
+    expect(readSizeProps({ size: 'md' }, { size: 'sm' })).toEqual({ size: 'md' });
+  });
+
+  it('fills a prop passed as undefined from the context', () => {
+    expect(readSizeProps({ size: undefined }, { size: 'sm' })).toEqual({ size: 'sm' });
+  });
+
+  it('returns the props unchanged when the context is null', () => {
+    expect(readSizeProps({ size: 'md' }, null)).toEqual({ size: 'md' });
+  });
+});
 
 describe('useRequiredContext', () => {
   it('returns the provided value, even when it is falsy', () => {
