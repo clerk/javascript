@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import type { SignInFactor, SignInStrategy } from '../../../types';
+import type { SignInFactor, SignInStrategy } from '@/types';
+
 import {
   allStrategiesButtonsComparator,
   otpPrefFactorComparator,

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import type { SignInFactor, SignInResource } from '../../../types';
+import type { SignInFactor, SignInResource } from '@/types';
+
 import { determineStartingSignInFactor } from '../startingSignInFactor';
 
 describe('determineStartingSignInFactor', () => {
