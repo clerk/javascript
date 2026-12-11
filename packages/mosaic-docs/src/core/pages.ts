@@ -2,6 +2,7 @@ export interface PageMetadata {
   title: string;
   description: string;
   order?: number;
+  group?: string;
 }
 
 export interface PageGroup<T> {
@@ -16,19 +17,25 @@ export function parseMetadata(name: string, value: unknown): PageMetadata {
   const title = 'title' in value ? value.title : undefined;
   const description = 'description' in value ? value.description : undefined;
   const order = 'order' in value ? value.order : undefined;
+  const group = 'group' in value ? value.group : undefined;
   if (typeof title !== 'string') {
     throw new TypeError(`${name}: metadata.title must be a string`);
   }
   if (typeof description !== 'string') {
     throw new TypeError(`${name}: metadata.description must be a string`);
   }
-  if (order === undefined) {
-    return { title, description };
-  }
-  if (typeof order !== 'number') {
+  if (order !== undefined && typeof order !== 'number') {
     throw new TypeError(`${name}: metadata.order must be a number`);
   }
-  return { title, description, order };
+  if (group !== undefined && typeof group !== 'string') {
+    throw new TypeError(`${name}: metadata.group must be a string`);
+  }
+  return {
+    title,
+    description,
+    ...(order === undefined ? {} : { order }),
+    ...(group === undefined ? {} : { group }),
+  };
 }
 
 export function orderPages<T extends { title: string; order?: number }>(pages: T[]): T[] {

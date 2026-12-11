@@ -1,6 +1,6 @@
 import { groupPages } from '@/core/pages';
 import { docHref, docKinds, docsOfKind } from '@/lib/docs';
-import { guideHref, guideMarkdown, guides } from '@/lib/guides';
+import { type Guide, guideHref, guideMarkdown, guides } from '@/lib/guides';
 import { docMarkdown } from '@/lib/llms-docs';
 
 export interface Page {
@@ -12,13 +12,7 @@ export interface Page {
 }
 
 export const pages: Page[] = [
-  ...guides.map(guide => ({
-    group: 'Get started',
-    title: guide.title,
-    description: guide.description,
-    href: guideHref(guide),
-    markdown: () => guideMarkdown(guide),
-  })),
+  ...guides.filter(guide => guide.group === undefined).map(guide => guidePage(guide, 'Get started')),
   ...docKinds.flatMap(({ kind, title }) =>
     docsOfKind(kind).map(entry => ({
       group: title,
@@ -28,6 +22,17 @@ export const pages: Page[] = [
       markdown: () => docMarkdown(entry),
     })),
   ),
+  ...guides.flatMap(guide => (guide.group === undefined ? [] : [guidePage(guide, guide.group)])),
 ];
 
 export const pageGroups = groupPages(pages);
+
+function guidePage(guide: Guide, group: string): Page {
+  return {
+    group,
+    title: guide.title,
+    description: guide.description,
+    href: guideHref(guide),
+    markdown: () => guideMarkdown(guide),
+  };
+}

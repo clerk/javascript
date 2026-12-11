@@ -1,0 +1,100 @@
+export const metadata = {
+  title: 'Contexts',
+  description: 'Set default props for every component in a subtree, and read them in your own components.',
+  group: 'Guides',
+};
+
+# Contexts
+
+Several Mosaic components export a context that holds their default props, named after the component, such as `ButtonContext` beside `Button`. Provide one around a subtree, and every instance inside it takes those defaults.
+
+## Setting defaults
+
+A context's value is any subset of the component's props.
+
+```tsx
+import { Button, ButtonContext } from '@clerk/mosaic/components/button';
+
+<ButtonContext.Provider value={{ size: 'sm', variant: 'outline' }}>
+  <Button>Cancel</Button>
+  <Button>Save</Button>
+</ButtonContext.Provider>;
+```
+
+Both buttons render small and outlined, however deeply they are nested, until a closer provider replaces the value (see [Nesting](#nesting)).
+
+Contexts, `Provider` and `useContextProps` work only in client components. In the Next.js App Router, render the provider from a file that starts with `'use client'`.
+
+## Props win over the context
+
+A prop set on the component wins, then the context, then the component's own default. A prop passed as `undefined` counts as unset.
+
+```tsx
+<ButtonContext.Provider value={{ size: 'sm' }}>
+  <Button>Small</Button>
+  <Button size='md'>Medium</Button>
+</ButtonContext.Provider>
+```
+
+## Nesting
+
+The nearest provider wins, and it replaces the outer value instead of merging with it.
+
+```tsx
+<ButtonContext.Provider value={{ size: 'sm', variant: 'outline' }}>
+  <ButtonContext.Provider value={{ size: 'lg' }}>
+    <Button>Large and filled</Button>
+  </ButtonContext.Provider>
+</ButtonContext.Provider>
+```
+
+Some components provide contexts themselves:
+
+- `Card.Root` sets `ButtonContext`, `InputContext` and `ProviderButtonGroupContext` from its `density`. A `relaxed` card gives them `size: 'lg'`. A default card provides an empty value, so a card nested in a relaxed card resets its controls.
+- `Card.Actions` and `Banner.Actions` set `ButtonContext` for their buttons. `Card.Footer` sets `ButtonContext` and `TextContext`.
+- `ProviderButtonGroup` sets `ButtonContext` for its buttons.
+- `AvatarGroup.Root` sets `AvatarContext` from its `size` and `shape`.
+- `InputGroup.Root` gives its inputs its `size` and `variant: 'ghost'`.
+- `Dialog.Popup` and `Popover.Popup` reset `ButtonContext`, `InputContext`, `InputGroupContext`, `CardContext`, `AvatarContext` and `TextContext` to `null`, so a popup opened from a relaxed card does not inherit its sizes.
+
+## Providing several contexts
+
+`Provider` nests several providers in one element, the same as writing each `.Provider` by hand.
+
+```tsx
+import { Provider } from '@clerk/mosaic';
+import { ButtonContext } from '@clerk/mosaic/components/button';
+import { InputContext } from '@clerk/mosaic/components/input';
+
+<Provider
+  values={[
+    [ButtonContext, { size: 'sm' }],
+    [InputContext, { size: 'sm' }],
+  ]}
+>
+  {children}
+</Provider>;
+```
+
+## Reading a context in your own component
+
+Give your component a context with the same shape, and read it with `useContextProps`. It returns the props with every unset prop filled from the context.
+
+```tsx
+import { useContextProps } from '@clerk/mosaic';
+import React from 'react';
+
+interface TagProps {
+  tone?: 'neutral' | 'danger';
+  children?: React.ReactNode;
+}
+
+export const TagContext = React.createContext<Partial<TagProps> | null>(null);
+
+export function Tag(rawProps: TagProps) {
+  const { tone = 'neutral', children } = useContextProps(rawProps, TagContext);
+  return <span data-tone={tone}>{children}</span>;
+}
+```
+
+Put the default in the destructuring, not in the context, so a prop set on the component and the context both win over it.
