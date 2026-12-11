@@ -406,7 +406,7 @@ describe('useModal', () => {
     const { ref } = renderCaller(stubSurface());
     await flush();
 
-    act(() => ref.handle?.open({}, container));
+    act(() => ref.handle?.open({}, { container, strategy: 'absolute' }));
 
     expect(container).toContainElement(await screen.findByLabelText('Stub'));
   });
@@ -416,7 +416,7 @@ describe('useModal', () => {
     onTestFinished(() => container.remove());
     const { ref } = renderCaller(stubSurface());
     await flush();
-    act(() => ref.handle?.open({}, container));
+    act(() => ref.handle?.open({}, { container, strategy: 'absolute' }));
     await screen.findByLabelText('Stub');
     act(() => ref.handle?.close());
     await flush();
@@ -871,7 +871,7 @@ describe('a modal surface that routes', () => {
       </>,
     );
 
-    act(() => ref.handle?.open({ label: 'first' }, container));
+    act(() => ref.handle?.open({ label: 'first' }, { container, strategy: 'absolute' }));
     await flush();
     expect(readOptions()).toEqual({ label: 'first' });
     expect(container).toContainElement(screen.getByLabelText('Stub'));
@@ -911,7 +911,7 @@ describe('a modal surface that routes', () => {
     );
 
     act(() => {
-      ref.handle?.open({ label: 'cancelled' }, container);
+      ref.handle?.open({ label: 'cancelled' }, { container, strategy: 'absolute' });
       ref.handle?.close();
     });
     await flush();

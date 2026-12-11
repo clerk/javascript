@@ -16,6 +16,7 @@ import { MosaicExperimentalContext } from '../../hooks/use-mosaic-experimental';
 import { useMosaicRouter } from '../../hooks/use-mosaic-router';
 import { useModal } from '../../modals/use-modal';
 import { useGetPortalContainer } from '../../primitives/portal';
+import { PortalContext } from '../../primitives/portal/portal';
 import { replaceInPages, shrinkTotal } from '../../utils/infinite-pages';
 import { ORGANIZATION_PERMISSIONS } from '../../utils/permissions';
 import { createOrganizationModal } from '../create-organization/create-organization.modal';
@@ -194,6 +195,7 @@ export function useSwitcherModel(
   const { userProfileProps, organizationProfileProps, userProfileUrl, organizationProfileUrl } = profile;
   // The modal must portal into the app's own dialog root, or it renders behind the surface that opened it.
   const getContainer = useGetPortalContainer();
+  const portal = useContext(PortalContext);
   const environment = useMosaicEnvironment();
   const signInUrl = () => options.signInUrl ?? clerk.buildSignInUrl();
   // Don't fetch orgsLists until we know orgs are enabled.
@@ -210,8 +212,8 @@ export function useSwitcherModel(
     openModal: () =>
       newProfiles
         ? profileCombined
-          ? combinedProfile.open(profileModalOptions(profile), getContainer?.())
-          : userProfile.open(userProfileModalOptions(profile), getContainer?.())
+          ? combinedProfile.open(profileModalOptions(profile), portal)
+          : userProfile.open(userProfileModalOptions(profile), portal)
         : clerk.openUserProfile({
             getContainer,
             customPages: bridgedCustomPages.userProfile,
@@ -238,10 +240,10 @@ export function useSwitcherModel(
             ...profileModalOptions(profile),
             page: `${ORGANIZATION_PAGE_PREFIX}${organizationProfileProps?.pageOrder?.[0] ?? 'general'}`,
           },
-          getContainer?.(),
+          portal,
         );
       } else {
-        organizationProfile.open(organizationProfileProps, getContainer?.());
+        organizationProfile.open(organizationProfileProps, portal);
       }
     },
     buildUrl: () => clerk.buildOrganizationProfileUrl(),
@@ -260,7 +262,7 @@ export function useSwitcherModel(
               afterCreateOrganizationUrl: options.afterCreateOrganizationUrl,
               skipInvitationScreen: options.skipInvitationScreen,
             },
-            getContainer?.(),
+            portal,
           )
         : clerk.openCreateOrganization({
             getContainer,
@@ -394,9 +396,7 @@ export function useSwitcherModel(
     // Invite has no page of its own to route to, so it opens its modal even when management is routed.
     onInviteMembers: canInviteMembers
       ? () =>
-          newInviteMembers
-            ? inviteMembersDialog.open(undefined, getContainer?.())
-            : clerk.openInviteMembers({ getContainer })
+          newInviteMembers ? inviteMembersDialog.open(undefined, portal) : clerk.openInviteMembers({ getContainer })
       : undefined,
     // Covers both restricted instances and users at their creation limit.
     onCreateOrganization: user.createOrganizationEnabled ? createOrganization : undefined,

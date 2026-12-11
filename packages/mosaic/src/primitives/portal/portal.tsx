@@ -26,7 +26,7 @@ export interface PortalProps {
   root?: PortalContainer;
 }
 
-interface PortalContextValue {
+export interface PortalContextValue {
   container: PortalContainer | undefined;
   strategy: Strategy;
 }
