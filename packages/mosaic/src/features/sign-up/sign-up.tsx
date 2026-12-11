@@ -90,16 +90,13 @@ type SignUpRouter = RouterScope<typeof signUpRoutes>;
  * <SignUp routing='virtual' />
  * ```
  */
-export function SignUp({ routing = 'virtual', elevation, ...props }: SignUpProps): ReactElement {
-  const cardDefaults = useMemo(() => ({ elevation }), [elevation]);
+export function SignUp({ routing = 'virtual', ...props }: SignUpProps): ReactElement {
   return (
-    <CardContext.Provider value={cardDefaults}>
-      <RoutedSignUp
-        key={routing}
-        {...props}
-        routing={routing}
-      />
-    </CardContext.Provider>
+    <RoutedSignUp
+      key={routing}
+      {...props}
+      routing={routing}
+    />
   );
 }
 
@@ -123,6 +120,7 @@ function RoutedSignUp({
 function SignUpContent({
   router,
   fallback = null,
+  elevation,
   initialValues,
   unsafeMetadata,
   showOptionalFields,
@@ -153,16 +151,19 @@ function SignUpContent({
     ticket,
     clearTicket: () => setTicket(undefined),
   });
+  const cardDefaults = useMemo(() => ({ elevation }), [elevation]);
 
   if (model.status === 'loading') {
     return <>{fallback}</>;
   }
 
   return (
-    <SignUpFlow
-      model={model}
-      router={router}
-    />
+    <CardContext.Provider value={cardDefaults}>
+      <SignUpFlow
+        model={model}
+        router={router}
+      />
+    </CardContext.Provider>
   );
 }
 
