@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { HmacSHA1 } from '../../vendor/crypto-es';
 import { getAuthDataFromRequest } from '../data/getAuthDataFromRequest';
-import { encryptClerkRequestData } from '../utils';
+import { decryptClerkRequestData, encryptClerkRequestData } from '../utils';
 
 vi.mock(import('../constants.js'), async importOriginal => {
   const actual = await importOriginal();
@@ -56,6 +56,28 @@ const createMockMachineAuthObject = <T extends MachineTokenType>(data: Partial<M
 describe('getAuthDataFromRequest', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+  });
+
+  it('does not encrypt contentSecurityPolicy middleware options into x-clerk-request-data', () => {
+    const onlyCsp = encryptClerkRequestData(
+      { contentSecurityPolicy: { strict: true, directives: { 'connect-src': ['https://example.com'] } } },
+      {},
+      null,
+    );
+    expect(onlyCsp).toBeUndefined();
+
+    const withAuthorizedParties = encryptClerkRequestData(
+      {
+        authorizedParties: ['https://dashboard.clerk.com'],
+        contentSecurityPolicy: { strict: true, directives: { 'connect-src': ['https://example.com'] } },
+      },
+      {},
+      null,
+    );
+    expect(withAuthorizedParties).toBeDefined();
+    const decrypted = decryptClerkRequestData(withAuthorizedParties);
+    expect(decrypted.authorizedParties).toEqual(['https://dashboard.clerk.com']);
+    expect('contentSecurityPolicy' in decrypted).toBe(false);
   });
 
   it('redacts debug data of a machine auth object', () => {
