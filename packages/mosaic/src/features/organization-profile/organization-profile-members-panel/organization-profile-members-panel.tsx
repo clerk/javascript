@@ -1,5 +1,3 @@
-import type { ReactNode } from 'react';
-
 import { useInvitationsTableController } from './invitations-table-tab.controller';
 import { useInvitationsTableModel } from './invitations-table-tab.model';
 import { useMembersTableController, useMembersTableSearchController } from './members-table-tab.controller';
@@ -7,16 +5,11 @@ import { useMembersTableModel } from './members-table-tab.model';
 import type { MembersRolesState } from './members-table-tab.types';
 import { useInviteMembersController } from './organization-profile-invite-members.controller';
 import { useMembersPanelAccessModel, useMembersPanelRolesModel } from './organization-profile-members-panel.model';
+import type { OrganizationProfileMembersPanelProps } from './organization-profile-members-panel.types';
 import type { OrganizationProfileMembersPanelViewProps } from './organization-profile-members-panel.view';
 import { OrganizationProfileMembersPanelView } from './organization-profile-members-panel.view';
 import { useRequestsTableController } from './requests-table-tab.controller';
 import { useRequestsTableModel } from './requests-table-tab.model';
-
-/** Everything `<OrganizationProfileMembersPanel />` takes. */
-export interface OrganizationProfileMembersPanelProps {
-  /** Rendered while Clerk loads. Nothing renders once Clerk answers that there is no active organization, or that the user may neither read nor manage its members. */
-  fallback?: ReactNode;
-}
 
 /**
  * The Members page of `<OrganizationProfile />` on its own: the active organization's members, invitations and

@@ -1,13 +1,7 @@
 import { buildTaskUrl } from '@clerk/shared/internal/clerk-js/sessionTasks';
 import { getFullName, getIdentifier } from '@clerk/shared/internal/clerk-js/user';
 import { useClerk, useOrganization, useSession, useUser } from '@clerk/shared/react';
-import type {
-  CustomPage,
-  OrganizationResource,
-  OrganizationSwitcherProps,
-  UserButtonProps as ClerkUserButtonProps,
-  UserResource,
-} from '@clerk/shared/types';
+import type { CustomPage, OrganizationResource, UserResource } from '@clerk/shared/types';
 import { populateParamFromObject } from '@clerk/shared/url';
 
 import { useMosaicEnvironment } from '../../hooks/use-mosaic-environment';
@@ -21,7 +15,7 @@ import { createOrganizationModal } from '../create-organization/create-organizat
 import { inviteMembersModal } from '../invite-members/invite-members.modal';
 import { organizationProfileModal } from '../organization-profile/organization-profile.modal';
 import { profileModal } from '../profile/profile.modal';
-import type { MosaicProfile } from '../profile-pages/use-mosaic-profile';
+import type { MosaicProfile } from '../profile-pages/profile-pages.types';
 import { profileModalOptions, userProfileModalOptions } from '../profile-pages/use-mosaic-profile';
 import { ORGANIZATION_PAGE_PREFIX } from '../user-profile/user-profile.layout';
 import { userProfileModal } from '../user-profile/user-profile.modal';
@@ -32,6 +26,7 @@ import type {
   SwitcherInvitation,
   SwitcherMembership,
   SwitcherMode,
+  SwitcherModelOptions,
   SwitcherSession,
   SwitcherSuggestion,
 } from './switcher.types';
@@ -58,73 +53,6 @@ export type SwitcherModel =
         /** Whether the instance has organizations turned on at all. False forces the button to `user` mode and hides an organization switcher. */
         organizationsEnabled: boolean;
       });
-
-type CreateOrganizationMode =
-  | {
-      /** Full URL or path of your own create-organization page. Setting it routes there instead of opening Clerk's modal. */
-      createOrganizationUrl: string;
-      /** How **Create organization** opens. You don't need to set it: it is `'navigation'` when `createOrganizationUrl` is set and `'modal'` otherwise. */
-      createOrganizationMode?: 'navigation';
-    }
-  | {
-      /** Full URL or path of your own create-organization page. Setting it routes there instead of opening Clerk's modal. */
-      createOrganizationUrl?: never;
-      /** How **Create organization** opens. You don't need to set it: it is `'navigation'` when `createOrganizationUrl` is set and `'modal'` otherwise. */
-      createOrganizationMode?: 'modal';
-    };
-
-export type SwitcherModelOptions = OrganizationSwitcherModelOptions & UserSwitcherModelOptions;
-
-export type UserSwitcherModelOptions = {
-  /**
-   * Full URL or path of your sign-in page, opened by **Add account**. Also the base for the page of a
-   * pending session task, such as choosing an organization, after switching account.
-   *
-   * @default your app's sign-in URL
-   */
-  signInUrl?: ClerkUserButtonProps['signInUrl'];
-  /**
-   * Full URL or path to navigate to after switching to another signed-in account. Falls back to the
-   * after-switch URL set in your app's settings in the Clerk Dashboard. When neither is set, the page stays where it is. If the
-   * account has a pending session task, such as choosing an organization, the user goes there first.
-   */
-  afterSwitchSessionUrl?: ClerkUserButtonProps['afterSwitchSessionUrl'];
-};
-
-export type OrganizationSwitcherModelOptions = CreateOrganizationMode & {
-  /**
-   * Full URL or path to navigate to after switching to an organization. Takes a path with `:param`
-   * placeholders filled from the organization, such as `/orgs/:slug`, or a function that receives the
-   * organization and returns a URL. When unset, the page stays where it is.
-   */
-  afterSelectOrganizationUrl?: OrganizationSwitcherProps['afterSelectOrganizationUrl'];
-  /**
-   * Full URL or path to navigate to after switching to the personal account. Takes a path with
-   * `:param` placeholders filled from the user, such as `/users/:id`, or a function that receives the
-   * user and returns a URL. When unset, the page stays where it is.
-   */
-  afterSelectPersonalUrl?: OrganizationSwitcherProps['afterSelectPersonalUrl'];
-  /**
-   * Full URL or path to navigate to after creating an organization from this menu. Takes `:param`
-   * placeholders or a function, like `afterSelectOrganizationUrl`. Falls back to the URL set in your
-   * app's settings in the Clerk Dashboard. Not used when `createOrganizationUrl` is set.
-   */
-  afterCreateOrganizationUrl?: OrganizationSwitcherProps['afterCreateOrganizationUrl'];
-  /**
-   * When set to `true`, skips the step that invites members after an organization is created. When
-   * unset, the step is skipped only when the organization can't have more than one member. Not used when
-   * `createOrganizationUrl` is set.
-   */
-  skipInvitationScreen?: OrganizationSwitcherProps['skipInvitationScreen'];
-  /**
-   * When set to `true`, leaves the personal account out of the list, so only organizations can be
-   * picked. The personal account is always hidden when your app requires every user to be in an
-   * organization.
-   *
-   * @default false
-   */
-  hidePersonal?: OrganizationSwitcherProps['hidePersonal'];
-};
 
 /** What the profiles this button opens are built from. */
 export interface SwitcherProfileContext {

@@ -1,16 +1,11 @@
-import type { ReactNode } from 'react';
-
 import { UserProfileSolanaWalletDialog } from './user-profile-solana-wallet.dialog';
 import { useUserProfileWeb3WalletsController } from './user-profile-web3-wallets-section.controller';
 import { useUserProfileWeb3WalletsModel } from './user-profile-web3-wallets-section.model';
-import type { ReadyWeb3WalletsModel } from './user-profile-web3-wallets-section.types';
+import type {
+  ReadyWeb3WalletsModel,
+  UserProfileWeb3WalletsSectionProps,
+} from './user-profile-web3-wallets-section.types';
 import { UserProfileWeb3WalletsSectionView } from './user-profile-web3-wallets-section.view';
-
-/** Everything `<UserProfileWeb3WalletsSection />` takes. */
-export interface UserProfileWeb3WalletsSectionProps {
-  /** Rendered while Clerk loads. Nothing renders once Clerk answers that nobody is signed in, or that the user has no wallets and can't add one. */
-  fallback?: ReactNode;
-}
 
 /**
  * The Web3 wallets connected to the user's account, with ways to connect and remove them. It reads

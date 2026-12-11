@@ -5,7 +5,7 @@ import { createOrganizationModal } from './features/create-organization/create-o
 import { inviteMembersModal } from './features/invite-members/invite-members.modal';
 import { organizationProfileModal } from './features/organization-profile/organization-profile.modal';
 import { profileModal } from './features/profile/profile.modal';
-import type { MosaicProfile } from './features/profile-pages/use-mosaic-profile';
+import type { MosaicProfile } from './features/profile-pages/profile-pages.types';
 import { MosaicProfileProvider } from './features/profile-pages/use-mosaic-profile';
 import { userProfileModal } from './features/user-profile/user-profile.modal';
 import type { MosaicExperimental } from './hooks/use-mosaic-experimental';

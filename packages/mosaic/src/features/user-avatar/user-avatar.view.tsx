@@ -1,24 +1,10 @@
 import type { ReactElement } from 'react';
 
-import type { AvatarProps } from '../../components/avatar';
 import { Avatar } from '../../components/avatar';
 import { themeProps } from '../../props';
-import type { UserAvatarData } from './user-avatar.types';
+import type { UserAvatarData, UserAvatarProps } from './user-avatar.types';
 
-export interface UserAvatarAppearanceProps {
-  /**
-   * The outline of the avatar.
-   *
-   * @default 'circle'
-   */
-  shape?: AvatarProps['shape'];
-  /**
-   * The size of the avatar. `fit` fills the element it sits in.
-   *
-   * @default 'sm'
-   */
-  size?: AvatarProps['size'];
-}
+export type UserAvatarAppearanceProps = Pick<UserAvatarProps, 'shape' | 'size'>;
 
 export interface UserAvatarViewProps extends UserAvatarData, UserAvatarAppearanceProps {}
 

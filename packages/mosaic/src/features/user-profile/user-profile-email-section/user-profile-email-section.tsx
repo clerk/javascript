@@ -1,15 +1,7 @@
-import type { ReactNode } from 'react';
-
 import { useUserProfileEmailSectionController } from './user-profile-email-section.controller';
 import { useUserProfileEmailSectionModel } from './user-profile-email-section.model';
-import type { ReadyEmailSectionModel } from './user-profile-email-section.types';
+import type { ReadyEmailSectionModel, UserProfileEmailSectionProps } from './user-profile-email-section.types';
 import { UserProfileEmailSectionView } from './user-profile-email-section.view';
-
-/** Everything `<UserProfileEmailSection />` takes. */
-export interface UserProfileEmailSectionProps {
-  /** Rendered while Clerk loads. Nothing renders once Clerk answers that nobody is signed in, or that the user has no email addresses and can't add one. */
-  fallback?: ReactNode;
-}
 
 /**
  * The email addresses on the user's account, with ways to add, verify, set as primary and remove

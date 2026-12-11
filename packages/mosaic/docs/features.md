@@ -26,8 +26,8 @@ A feature lives in `src/features/<feature>/`, one file per role, each prefixed w
 | `<feature>.model.ts(x)`      | The Clerk adapter                                                                                |
 | `<feature>.controller.ts(x)` | Local state, a machine if it has one, and action wrapping                                        |
 | `<feature>.view.tsx`         | Rendering only                                                                                   |
-| `<feature>.tsx`              | The composition wrapper and the public props type                                                |
-| `<feature>.types.ts`         | The data contract the model and view share                                                       |
+| `<feature>.tsx`              | The composition wrapper                                                                          |
+| `<feature>.types.ts`         | The public props type, and the data contract the model and view share                            |
 | `<feature>.messages.ts`      | Every string the feature renders ([Views](views.md#where-the-strings-live))                      |
 | `<feature>.layout.ts`        | Pure derivation, such as which affordance goes in which slot                                     |
 | `<feature>.routes.ts`        | The route table of a flow that owns its routes, and the pure rules over it (`sign-up.routes.ts`) |
@@ -37,6 +37,8 @@ A feature lives in `src/features/<feature>/`, one file per role, each prefixed w
 | `<name>.dialog.tsx`          | A dialog the view opens, when it would crowd the view file                                       |
 
 `*.types.ts` holds the contract so that neither the model nor the view owns it, and the two cannot drift.
+
+It also holds the feature's public props type, `<Feature>Props`, and the JSDoc of each prop it declares. A customer reads one file to see everything the component takes. The model, view and wrapper take what they need from it with `Pick<FeatureProps, 'signInUrl' | 'hidePersonal'>`; they don't declare public props of their own. A prop that `@clerk/shared` also declares keeps its type (`ClerkProps['signInUrl']`) and gets its JSDoc here, unless the shared JSDoc already fits, in which case the props type picks it whole with `Pick<ClerkProps, 'signInUrl'>`. `src/ui.ts` exports the type straight from `<feature>.types.ts`. A props type that several features share, such as the API keys page options, lives in the `.types.ts` of the feature that owns that surface.
 
 The other folders under `src/` are named for what they hold; `src/components/` has one folder per component and nothing else. Shared helpers are in the table in [AGENTS.md](../AGENTS.md#reuse-before-you-write), and test helpers are under `src/__tests__/`.
 

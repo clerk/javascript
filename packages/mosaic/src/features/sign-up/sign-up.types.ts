@@ -1,9 +1,11 @@
 import type { SignUpNextStep } from '@clerk/shared/internal/clerk-js/nextStep';
+import type { SignUpInitialValues, SignUpProps as ClerkSignUpProps } from '@clerk/shared/types';
 import type { ReactNode } from 'react';
 
 import type { ApplicationLogoProps } from '../../blocks/application-logo';
 import type { AuthActionBlockedDetails, AuthEmailLinkStatusValue, AuthProvider } from '../../blocks/auth';
 import type { FieldFeedback, UseFormResult } from '../../components/form';
+import type { RoutingMode } from '../../routing/use-mosaic-location';
 import type { AuthFlowSubmitEvent, AuthFlowValues } from '../auth-flow/auth-flow.types';
 import type {
   SignUpCreateResult,
@@ -155,4 +157,87 @@ export interface SignUpViewProps {
   wallets?: SignUpWalletsScreen;
   protectCheck: ReactNode;
   taskChooseOrganization?: ReactNode;
+}
+
+/**
+ * Everything `<SignUp />` takes: where its screens live, what the form starts with, what the new user carries, and
+ * where the user goes next.
+ */
+export interface SignUpProps {
+  /**
+   * Full URL or path to go to after the user signs up. Takes precedence over every other redirect
+   * setting, including `redirect_url` in the page URL.
+   */
+  forceRedirectUrl?: ClerkSignUpProps['forceRedirectUrl'];
+  /**
+   * Full URL or path to go to after the user signs up, when no other redirect setting or
+   * `redirect_url` in the page URL applies.
+   *
+   * @default '/'
+   */
+  fallbackRedirectUrl?: ClerkSignUpProps['fallbackRedirectUrl'];
+  /**
+   * Full URL or path to go to when the sign-up turns into a sign-in, such as a social sign-up for an
+   * account that already exists. Takes precedence over every other sign-in redirect setting.
+   */
+  signInForceRedirectUrl?: ClerkSignUpProps['signInForceRedirectUrl'];
+  /**
+   * Full URL or path to go to when the sign-up turns into a sign-in and no other redirect setting
+   * applies.
+   *
+   * @default '/'
+   */
+  signInFallbackRedirectUrl?: ClerkSignUpProps['signInFallbackRedirectUrl'];
+  /**
+   * Full URL or path of your sign-in page. The "Sign in" link goes there, and so does a user who has a
+   * task to finish after signing in. Defaults to the `signInUrl` you pass to Clerk, then to the one set in
+   * your app's settings in the Clerk Dashboard.
+   */
+  signInUrl?: ClerkSignUpProps['signInUrl'];
+  /**
+   * Full URL or path of your waitlist page. When sign-ups are limited to a waitlist, the "Join
+   * waitlist" link goes there. Defaults to the `waitlistUrl` you pass to Clerk, then to the one set in your
+   * app's settings in the Clerk Dashboard.
+   */
+  waitlistUrl?: ClerkSignUpProps['waitlistUrl'];
+  /**
+   * The value of the OIDC [`prompt` parameter](https://openid.net/specs/openid-connect-core-1_0.html#AuthRequest)
+   * to send when the user signs up with a social or enterprise connection, such as `'login'` or
+   * `'consent'`.
+   */
+  oidcPrompt?: ClerkSignUpProps['oidcPrompt'];
+  /**
+   * How the sign-up keeps track of the open screen. `virtual` keeps it in memory, so the URL does not
+   * change. `path` puts it in the URL's pathname, under `path`.
+   *
+   * @default 'virtual'
+   */
+  routing?: Extract<RoutingMode, 'virtual' | 'path'>;
+  /**
+   * The URL path the sign-up's screens sit under when `routing` is `'path'`, such as `/sign-up` for
+   * `/sign-up/verify-email-address`.
+   *
+   * @default '/sign-up'
+   */
+  path?: string;
+  /** Rendered while Clerk loads. */
+  fallback?: ReactNode;
+  /**
+   * Fills in the form's fields when it opens. A value in the URL's query, such as `email_address`, wins over these,
+   * and a field the sign-up in progress already has keeps its own value.
+   */
+  initialValues?: SignUpInitialValues;
+  /**
+   * Data saved to the new user's `unsafeMetadata`. The user can change it later from the browser, so
+   * don't store anything sensitive in it.
+   */
+  unsafeMetadata?: SignUpUnsafeMetadata;
+  /**
+   * When set to `true`, shows the fields your app's settings in the Clerk Dashboard mark as optional,
+   * each labelled "Optional". Otherwise only required fields appear, plus the email or phone field when
+   * the user can sign up with either.
+   *
+   * @default false
+   */
+  showOptionalFields?: boolean;
 }

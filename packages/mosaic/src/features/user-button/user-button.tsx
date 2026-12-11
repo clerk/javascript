@@ -2,8 +2,8 @@
 
 import type { ReactElement } from 'react';
 
-import type { UserButtonProps } from '../switcher/switcher';
 import { Switcher } from '../switcher/switcher';
+import type { UserButtonProps } from '../switcher/switcher.types';
 
 export type { UserButtonProps };
 

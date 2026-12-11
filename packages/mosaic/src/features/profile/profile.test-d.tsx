@@ -2,8 +2,8 @@ import { describe, test } from 'vitest';
 
 import { OrganizationProfile } from '../organization-profile/organization-profile';
 import { UserProfile } from '../user-profile/user-profile';
-import type { ProfileProps } from './profile';
 import { Profile } from './profile';
+import type { ProfileProps } from './profile.types';
 
 describe('Profile props', () => {
   test('takes every option in combined mode, with or without the mode', () => {

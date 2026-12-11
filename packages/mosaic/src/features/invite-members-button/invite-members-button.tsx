@@ -1,20 +1,12 @@
 'use client';
 
-import type { ReactElement, ReactNode } from 'react';
+import type { ReactElement } from 'react';
 
 import { useInviteMembersController } from '../organization-profile/organization-profile-members-panel/organization-profile-invite-members.controller';
 import { useInviteMembersButtonAccessModel, useInviteMembersButtonModel } from './invite-members-button.model';
+import type { InviteMembersButtonProps } from './invite-members-button.types';
 import type { InviteMembersButtonElementProps } from './invite-members-button.view';
 import { InviteMembersButtonView } from './invite-members-button.view';
-
-/** Everything `<InviteMembersButton />` takes: the element it renders, and what stands in while Clerk loads. */
-export interface InviteMembersButtonProps extends InviteMembersButtonElementProps {
-  /**
-   * Rendered while Clerk loads. Nothing renders once Clerk answers that there is no active
-   * organization, or that the user can't manage its members.
-   */
-  fallback?: ReactNode;
-}
 
 /**
  * A headless button that opens the invite-members dialog for the active organization. It ships no

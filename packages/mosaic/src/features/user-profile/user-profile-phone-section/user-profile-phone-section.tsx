@@ -1,15 +1,7 @@
-import type { ReactNode } from 'react';
-
 import { useUserProfilePhoneSectionController } from './user-profile-phone-section.controller';
 import { useUserProfilePhoneSectionModel } from './user-profile-phone-section.model';
-import type { ReadyPhoneSectionModel } from './user-profile-phone-section.types';
+import type { ReadyPhoneSectionModel, UserProfilePhoneSectionProps } from './user-profile-phone-section.types';
 import { UserProfilePhoneSectionView } from './user-profile-phone-section.view';
-
-/** Everything `<UserProfilePhoneSection />` takes. */
-export interface UserProfilePhoneSectionProps {
-  /** Rendered while Clerk loads. Nothing renders once Clerk answers that nobody is signed in, or that the user has no phone numbers and can't add one. */
-  fallback?: ReactNode;
-}
 
 /**
  * The phone numbers on the user's account, with ways to add, verify, set as primary and remove

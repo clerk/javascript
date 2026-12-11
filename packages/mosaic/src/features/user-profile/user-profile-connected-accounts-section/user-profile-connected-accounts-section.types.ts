@@ -1,4 +1,5 @@
-import type { Ref } from 'react';
+import type { OAuthProvider, OAuthScope } from '@clerk/shared/types';
+import type { ReactNode, Ref } from 'react';
 
 import type { ConfirmController } from '../../../blocks/confirm';
 import type { DialogFocusTarget } from '../../../components/dialog';
@@ -40,4 +41,19 @@ export interface UserProfileConnectedAccountsSectionViewProps {
   reconnectFinalFocus?: DialogFocusTarget;
   connectReverification?: ReverificationController;
   connectFinalFocus?: DialogFocusTarget;
+}
+
+export type AdditionalOAuthScopes = Partial<Record<OAuthProvider, OAuthScope[]>>;
+
+/** Everything `<UserProfileConnectedAccountsSection />` takes. */
+export interface UserProfileConnectedAccountsSectionProps {
+  /**
+   * Extra OAuth scopes to request per provider. A connected account missing any of them offers
+   * Reconnect to grant them.
+   *
+   * @example { google: ['https://www.googleapis.com/auth/calendar.readonly'] }
+   */
+  additionalOAuthScopes?: AdditionalOAuthScopes;
+  /** Rendered while Clerk loads. Nothing renders once Clerk answers that nobody is signed in, or that your app has no social connections turned on. */
+  fallback?: ReactNode;
 }

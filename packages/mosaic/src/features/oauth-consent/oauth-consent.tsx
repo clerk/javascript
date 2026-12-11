@@ -1,22 +1,15 @@
 'use client';
 
-import type { ReactElement, ReactNode } from 'react';
+import type { ReactElement } from 'react';
 
 import { Card } from '../../components/card';
 import { Flow } from '../../components/flow';
 import { useErrorText, useMessages } from '../../localization';
 import { useOAuthConsentController } from './oauth-consent.controller';
-import type { OAuthConsentModelOptions } from './oauth-consent.model';
 import { useOAuthConsentModel } from './oauth-consent.model';
 import { OAuthConsentSkeleton } from './oauth-consent.skeleton';
-import type { OAuthConsentMessages, OAuthConsentReadyModel } from './oauth-consent.types';
+import type { OAuthConsentMessages, OAuthConsentProps, OAuthConsentReadyModel } from './oauth-consent.types';
 import { OAuthConsentError, OAuthConsentView } from './oauth-consent.view';
-
-/** Everything `<OAuthConsent />` takes: which OAuth request to answer, and what to show while Clerk loads. */
-export type OAuthConsentProps = OAuthConsentModelOptions & {
-  /** Rendered while Clerk loads. Nothing renders once Clerk answers that nobody is signed in. */
-  fallback?: ReactNode;
-};
 
 /**
  * Asks the signed-in user whether an OAuth application may access their account. It reads the client,

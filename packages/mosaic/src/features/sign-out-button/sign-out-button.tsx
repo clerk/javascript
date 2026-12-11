@@ -1,19 +1,13 @@
 'use client';
 
-import type { ReactElement, ReactNode } from 'react';
+import type { ReactElement } from 'react';
 
 import type { SignOutButtonReadyModel } from './sign-out-button.controller';
 import { useSignOutButtonController } from './sign-out-button.controller';
-import type { SignOutButtonOptions } from './sign-out-button.model';
 import { useSignOutButtonModel } from './sign-out-button.model';
+import type { SignOutButtonProps } from './sign-out-button.types';
 import type { SignOutButtonElementProps } from './sign-out-button.view';
 import { SignOutButtonView } from './sign-out-button.view';
-
-/** Everything `<SignOutButton />` takes: which session to end and where to go after, the element it renders, and what stands in while Clerk loads. */
-export interface SignOutButtonProps extends SignOutButtonOptions, SignOutButtonElementProps {
-  /** Rendered while Clerk loads. Nothing renders once Clerk answers that nobody is signed in. */
-  fallback?: ReactNode;
-}
 
 /**
  * A headless button that signs the user out. It ships no styles: it renders a plain `<button>`

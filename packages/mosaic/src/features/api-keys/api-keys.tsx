@@ -1,20 +1,10 @@
 'use client';
 
-import type { ReactElement, ReactNode } from 'react';
+import type { ReactElement } from 'react';
 
 import { useAPIKeysModel } from './api-keys.model';
-import type { APIKeysTableProps } from './api-keys-table';
+import type { APIKeysProps } from './api-keys.types';
 import { APIKeysTable } from './api-keys-table';
-
-/** Everything `<APIKeys />` takes. */
-export interface APIKeysProps extends Pick<APIKeysTableProps, 'perPage' | 'showDescription'> {
-  /**
-   * Rendered while Clerk loads, and in place of the table when API keys are turned off for your app or
-   * the user can't read the active organization's keys. Nothing renders once Clerk answers that
-   * nobody is signed in.
-   */
-  fallback?: ReactNode;
-}
 
 /**
  * The API keys of the active organization, or of the signed-in user when no organization is active: a table to

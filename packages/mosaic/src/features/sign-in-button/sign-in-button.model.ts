@@ -1,29 +1,19 @@
 import { useClerk } from '@clerk/shared/react';
-import type { SignInProps } from '@clerk/shared/types';
 
 import { useGetPortalContainer } from '../../primitives/portal';
+import type { SignInButtonProps } from './sign-in-button.types';
 
 export type SignInButtonOptions = Pick<
-  SignInProps,
-  'forceRedirectUrl' | 'fallbackRedirectUrl' | 'signUpForceRedirectUrl' | 'signUpFallbackRedirectUrl' | 'initialValues'
-> & {
-  /**
-   * When set to `true`, the sign-in modal creates an account when the email address or phone number is new. Applies
-   * only when `mode` is `'modal'`. With `'redirect'`, your sign-in page's own setting decides.
-   */
-  withSignUp?: SignInProps['withSignUp'];
-  /**
-   * Whether social sign-in in the modal redirects to the provider or opens it in a popup. Applies only
-   * when `mode` is `'modal'`.
-   */
-  oauthFlow?: SignInProps['oauthFlow'];
-  /**
-   * Whether the button navigates to the sign-in page or opens sign-in in a modal.
-   *
-   * @default 'redirect'
-   */
-  mode?: 'redirect' | 'modal';
-};
+  SignInButtonProps,
+  | 'forceRedirectUrl'
+  | 'fallbackRedirectUrl'
+  | 'signUpForceRedirectUrl'
+  | 'signUpFallbackRedirectUrl'
+  | 'initialValues'
+  | 'withSignUp'
+  | 'oauthFlow'
+  | 'mode'
+>;
 
 export type SignInButtonModel = { status: 'loading' } | { status: 'ready'; onSignIn: () => Promise<unknown> | void };
 

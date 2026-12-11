@@ -1,6 +1,6 @@
 'use client';
 
-import type { ReactElement, ReactNode } from 'react';
+import type { ReactElement } from 'react';
 import { useEffect } from 'react';
 
 import { ApplicationLogo } from '../../blocks/application-logo';
@@ -20,16 +20,8 @@ import {
 import type { TaskChooseOrganizationModelOptions } from './task-choose-organization.model';
 import { useTaskChooseOrganizationModel } from './task-choose-organization.model';
 import { TaskChooseOrganizationSkeletonSteps } from './task-choose-organization.skeleton';
-import type { TaskChooseOrganizationData } from './task-choose-organization.types';
+import type { TaskChooseOrganizationData, TaskChooseOrganizationProps } from './task-choose-organization.types';
 import { TaskChooseOrganizationSteps } from './task-choose-organization.view';
-
-/** Everything `<TaskChooseOrganization />` takes: where to go once the session has no tasks left. */
-export type TaskChooseOrganizationProps = TaskChooseOrganizationModelOptions & {
-  /**
-   * Rendered while Clerk loads. Nothing renders once Clerk answers that nobody is signed in.
-   */
-  fallback?: ReactNode;
-};
 
 /**
  * A card where a signed-in user who must belong to an organization picks one to continue with. It

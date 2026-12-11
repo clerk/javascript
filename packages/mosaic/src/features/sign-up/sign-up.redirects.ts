@@ -2,51 +2,19 @@ import { RedirectUrls } from '@clerk/shared/internal/clerk-js/redirectUrls';
 import { getTaskEndpoint } from '@clerk/shared/internal/clerk-js/sessionTasks';
 import { buildSignUpUrls } from '@clerk/shared/internal/clerk-js/signUpUrls';
 import { buildURL, toURL } from '@clerk/shared/internal/clerk-js/url';
-import type {
-  DisplayConfigResource,
-  LoadedClerk,
-  SessionTask,
-  SignUpProps as ClerkSignUpProps,
-} from '@clerk/shared/types';
+import type { DisplayConfigResource, LoadedClerk, SessionTask } from '@clerk/shared/types';
 
-export type SignUpRedirectProps = {
-  /**
-   * Full URL or path to go to after the user signs up. Takes precedence over every other redirect
-   * setting, including `redirect_url` in the page URL.
-   */
-  forceRedirectUrl?: ClerkSignUpProps['forceRedirectUrl'];
-  /**
-   * Full URL or path to go to after the user signs up, when no other redirect setting or
-   * `redirect_url` in the page URL applies.
-   *
-   * @default '/'
-   */
-  fallbackRedirectUrl?: ClerkSignUpProps['fallbackRedirectUrl'];
-  /**
-   * Full URL or path to go to when the sign-up turns into a sign-in, such as a social sign-up for an
-   * account that already exists. Takes precedence over every other sign-in redirect setting.
-   */
-  signInForceRedirectUrl?: ClerkSignUpProps['signInForceRedirectUrl'];
-  /**
-   * Full URL or path to go to when the sign-up turns into a sign-in and no other redirect setting
-   * applies.
-   *
-   * @default '/'
-   */
-  signInFallbackRedirectUrl?: ClerkSignUpProps['signInFallbackRedirectUrl'];
-  /**
-   * Full URL or path of your sign-in page. The "Sign in" link goes there, and so does a user who has a
-   * task to finish after signing in. Defaults to the `signInUrl` you pass to Clerk, then to the one set in
-   * your app's settings in the Clerk Dashboard.
-   */
-  signInUrl?: ClerkSignUpProps['signInUrl'];
-  /**
-   * Full URL or path of your waitlist page. When sign-ups are limited to a waitlist, the "Join
-   * waitlist" link goes there. Defaults to the `waitlistUrl` you pass to Clerk, then to the one set in your
-   * app's settings in the Clerk Dashboard.
-   */
-  waitlistUrl?: ClerkSignUpProps['waitlistUrl'];
-};
+import type { SignUpProps } from './sign-up.types';
+
+export type SignUpRedirectProps = Pick<
+  SignUpProps,
+  | 'forceRedirectUrl'
+  | 'fallbackRedirectUrl'
+  | 'signInForceRedirectUrl'
+  | 'signInFallbackRedirectUrl'
+  | 'signInUrl'
+  | 'waitlistUrl'
+>;
 
 const CLERK_PARAM_PREFIX = '__clerk_';
 

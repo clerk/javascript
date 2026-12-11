@@ -1,14 +1,9 @@
 import { createContext, type ReactNode } from 'react';
 
 import { useContextProps } from '../../utils/context';
+import type { OrganizationProfileDangerSectionProps } from './organization-profile-danger-section/organization-profile-danger-section.types';
 
-export interface OrganizationProfileOptions {
-  /**
-   * Full URL or path to navigate to after the user leaves or deletes the organization. Falls back to
-   * the URL set in your app's settings in the Clerk Dashboard. When neither is set, the page stays where it is.
-   */
-  afterLeaveOrganizationUrl?: string;
-}
+export type OrganizationProfileOptions = Pick<OrganizationProfileDangerSectionProps, 'afterLeaveOrganizationUrl'>;
 
 export interface OrganizationProfileProviderProps extends OrganizationProfileOptions {
   children: ReactNode;

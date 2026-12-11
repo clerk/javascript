@@ -7,7 +7,7 @@ import { Dialog } from '../../../components/dialog';
 import { Flow } from '../../../components/flow';
 import { Reverification } from '../../../features/reverification';
 import { fill, useMessages } from '../../../localization';
-import type { UserProfileDevice } from './user-profile-active-devices.types';
+import type { UserProfileDevice } from './user-profile-active-devices-section.types';
 
 export interface UserProfileDeviceDetailsDialogProps {
   controller: ConfirmController<UserProfileDevice>;

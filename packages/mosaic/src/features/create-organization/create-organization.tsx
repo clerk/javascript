@@ -1,6 +1,6 @@
 'use client';
 
-import type { ReactElement, ReactNode } from 'react';
+import type { ReactElement } from 'react';
 import { useState } from 'react';
 
 import { useMembersPanelRolesModel } from '../organization-profile/organization-profile-members-panel/organization-profile-members-panel.model';
@@ -12,18 +12,10 @@ import {
   useCreateOrganizationController,
   useCreateOrganizationInviteController,
 } from './create-organization.controller';
-import type { CreateOrganizationModelOptions } from './create-organization.model';
 import { useCreateOrganizationModel } from './create-organization.model';
+import type { CreateOrganizationProps } from './create-organization.types';
 import type { CreateOrganizationStepsProps } from './create-organization.view';
 import { CreateOrganizationView } from './create-organization.view';
-
-/** Everything `<CreateOrganization />` takes: where to go once the organization exists, and whether to offer invitations first. */
-export type CreateOrganizationProps = CreateOrganizationModelOptions & {
-  /**
-   * Rendered while Clerk loads. Nothing renders once Clerk answers that nobody is signed in.
-   */
-  fallback?: ReactNode;
-};
 
 /**
  * A form that creates an organization: a logo, a name and, where your app uses them, a slug.

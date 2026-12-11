@@ -1,5 +1,3 @@
-import type { ReactNode } from 'react';
-
 import { Button } from '../../../components/button';
 import { useMessages } from '../../../localization';
 import type { UserProfileEditNameControllerOptions } from './user-profile-edit-name.controller';
@@ -10,14 +8,12 @@ import { useUserProfileEditUsernameController } from './user-profile-edit-userna
 import { UserProfileEditUsernameDialog } from './user-profile-edit-username.dialog';
 import { useUserProfilePictureController } from './user-profile-picture.controller';
 import { useUserProfileProfileSectionModel } from './user-profile-profile-section.model';
-import type { ReadyProfileSectionModel, UserProfileNameAttribute } from './user-profile-profile-section.types';
+import type {
+  ReadyProfileSectionModel,
+  UserProfileNameAttribute,
+  UserProfileProfileSectionProps,
+} from './user-profile-profile-section.types';
 import { UserProfileProfileSectionView } from './user-profile-profile-section.view';
-
-/** Everything `<UserProfileProfileSection />` takes. */
-export interface UserProfileProfileSectionProps {
-  /** Rendered while Clerk loads. Nothing renders once Clerk answers that nobody is signed in. */
-  fallback?: ReactNode;
-}
 
 /**
  * The user's profile image, name and username, with ways to change each one the instance allows.

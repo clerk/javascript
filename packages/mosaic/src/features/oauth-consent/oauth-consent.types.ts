@@ -1,4 +1,5 @@
 import type { OAuthConsentScope } from '@clerk/shared/types';
+import type { ReactNode } from 'react';
 
 import type { SelectItem } from '../../components/select';
 import type { ErrorDescription, MosaicMessages } from '../../localization';
@@ -107,4 +108,26 @@ export interface OAuthConsentViewProps {
   actionUrl: string;
   formId: string;
   forwardedParams: [string, string][];
+}
+
+/** Everything `<OAuthConsent />` takes: which OAuth request to answer, and what to show while Clerk loads. */
+export interface OAuthConsentProps {
+  /**
+   * The ID of the OAuth application asking for access. Defaults to the `client_id` parameter in the
+   * page URL.
+   */
+  oauthClientId?: string;
+  /**
+   * The scopes the OAuth application asks for, separated by spaces. Defaults to the `scope` parameter
+   * in the page URL.
+   */
+  scope?: string;
+  /**
+   * The redirect URI of the OAuth request, used to look up the request and shown to the user on the
+   * consent screen. Defaults to the `redirect_uri` parameter in the page URL. It doesn't change where
+   * the user goes: after they answer, Clerk sends them to the `redirect_uri` in the page URL.
+   */
+  redirectUrl?: string;
+  /** Rendered while Clerk loads. Nothing renders once Clerk answers that nobody is signed in. */
+  fallback?: ReactNode;
 }

@@ -1,24 +1,16 @@
 'use client';
 
-import type { ReactElement, ReactNode } from 'react';
+import type { ReactElement } from 'react';
 
 import { useCreateOrganizationFlow } from '../create-organization/create-organization';
 import type { CreateOrganizationReadyModel } from '../create-organization/create-organization.controller';
 import { CreateOrganizationSteps } from '../create-organization/create-organization.view';
 import type { OrganizationListReadyController } from './organization-list.controller';
 import { useOrganizationListController, useOrganizationListScreenController } from './organization-list.controller';
-import type { OrganizationListModelOptions } from './organization-list.model';
 import { useOrganizationListModel } from './organization-list.model';
 import { OrganizationListSkeleton } from './organization-list.skeleton';
+import type { OrganizationListProps } from './organization-list.types';
 import { OrganizationListView } from './organization-list.view';
-
-/** Everything `<OrganizationList />` takes: where selecting or creating an organization lands, whether to list the personal account, and whether creating offers invitations. */
-export type OrganizationListProps = OrganizationListModelOptions & {
-  /**
-   * Rendered while Clerk loads. Nothing renders once Clerk answers that nobody is signed in.
-   */
-  fallback?: ReactNode;
-};
 
 /**
  * A card listing the accounts the signed-in user can continue as: their personal account, the

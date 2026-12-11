@@ -12,12 +12,12 @@ import { organizationProfilePageList } from '../organization-profile/organizatio
 import type { ProfilePage, ProfilePageGroup, ProfilePagesViewProps } from '../profile-pages/profile-pages.view';
 import { ProfilePagesView } from '../profile-pages/profile-pages.view';
 import { ORGANIZATION_PAGE_PREFIX, USER_PROFILE_PAGE_ICONS, userProfileNavEntries } from './user-profile.layout';
-import type { CustomProfilePage, UserProfilePageId, UserProfilePages } from './user-profile.types';
+import type { UserProfilePageId, UserProfilePages, UserProfileProps } from './user-profile.types';
 
-export interface UserProfileViewProps extends Omit<
-  ProfilePagesViewProps,
-  'label' | 'groups' | 'activePage' | 'onPageChange'
-> {
+export interface UserProfileViewProps
+  extends
+    Omit<ProfilePagesViewProps, 'label' | 'groups' | 'activePage' | 'onPageChange'>,
+    Pick<UserProfileProps, 'customPages' | 'pageOrder'> {
   /** Names the surface, and the dialog it opens in. Defaults to the `userProfile.label` message. */
   label?: string;
   /**
@@ -26,17 +26,6 @@ export interface UserProfileViewProps extends Omit<
    */
   activePage: UserProfilePageId | `organization/${OrganizationProfilePageId}` | (string & {});
   pages: UserProfilePages;
-  /**
-   * Your own pages, listed in the navigation after the built-in ones. A page whose `path` is a
-   * built-in page's id, such as `'security'`, replaces that page.
-   */
-  customPages?: readonly CustomProfilePage[];
-  /**
-   * The order of the navigation, by page: a built-in page's id or a custom page's `path`. Pages you
-   * leave out follow the ones you name, in their usual order. The first page is the one the profile
-   * opens on.
-   */
-  pageOrder?: readonly (UserProfilePageId | (string & {}))[];
   /** Adds the organization's pages, in a group of their own. */
   organization?: OrganizationProfilePageListOptions;
   onPageChange: (page: UserProfileViewProps['activePage']) => void;

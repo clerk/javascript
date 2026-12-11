@@ -1,18 +1,13 @@
 'use client';
 
-import type { ReactElement, ReactNode } from 'react';
+import type { ReactElement } from 'react';
 import { useEffect, useState } from 'react';
 
 import type { TaskResetPasswordReadyModel } from './task-reset-password.controller';
 import { useTaskResetPasswordController, useTaskResetPasswordHold } from './task-reset-password.controller';
-import type { TaskResetPasswordModelOptions } from './task-reset-password.model';
 import { useTaskResetPasswordModel } from './task-reset-password.model';
+import type { TaskResetPasswordProps } from './task-reset-password.types';
 import { TaskResetPasswordView } from './task-reset-password.view';
-
-export interface TaskResetPasswordProps extends TaskResetPasswordModelOptions {
-  /** Rendered while Clerk loads. */
-  fallback?: ReactNode;
-}
 
 /**
  * A card where a user who must change their password enters and confirms a new one, chooses whether

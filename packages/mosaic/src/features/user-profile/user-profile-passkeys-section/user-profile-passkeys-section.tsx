@@ -3,13 +3,8 @@ import type { ReactNode } from 'react';
 import { useUserProfilePasskeysSectionController } from './user-profile-passkeys-section.controller';
 import type { UserProfilePasskeysModel } from './user-profile-passkeys-section.model';
 import { useUserProfilePasskeysModel } from './user-profile-passkeys-section.model';
+import type { UserProfilePasskeysSectionProps } from './user-profile-passkeys-section.types';
 import { UserProfilePasskeysSectionView } from './user-profile-passkeys-section.view';
-
-/** Everything `<UserProfilePasskeysSection />` takes. */
-export interface UserProfilePasskeysSectionProps {
-  /** Rendered while Clerk loads. Nothing renders once Clerk answers that nobody is signed in, or that the user can't use passkeys. */
-  fallback?: ReactNode;
-}
 
 /**
  * The user's passkeys, with ways to add, rename and remove them. It reads the user from Clerk, so it

@@ -1,30 +1,19 @@
 import { useClerk } from '@clerk/shared/react';
-import type { SignUpProps } from '@clerk/shared/types';
 
 import { useGetPortalContainer } from '../../primitives/portal';
+import type { SignUpButtonProps } from './sign-up-button.types';
 
 export type SignUpButtonOptions = Pick<
-  SignUpProps,
-  'forceRedirectUrl' | 'fallbackRedirectUrl' | 'signInForceRedirectUrl' | 'signInFallbackRedirectUrl' | 'initialValues'
-> & {
-  /**
-   * Data saved to the new user's `unsafeMetadata` when they sign up. The user can change it later, so
-   * don't trust it for anything sensitive. Applies only when `mode` is `'modal'`. With `'redirect'`,
-   * pass it to `<SignUp />` on your sign-up page instead.
-   */
-  unsafeMetadata?: SignUpProps['unsafeMetadata'];
-  /**
-   * Whether social sign-up in the modal redirects to the provider or opens it in a popup. Applies only
-   * when `mode` is `'modal'`.
-   */
-  oauthFlow?: SignUpProps['oauthFlow'];
-  /**
-   * Whether the button navigates to the sign-up page or opens sign-up in a modal.
-   *
-   * @default 'redirect'
-   */
-  mode?: 'redirect' | 'modal';
-};
+  SignUpButtonProps,
+  | 'forceRedirectUrl'
+  | 'fallbackRedirectUrl'
+  | 'signInForceRedirectUrl'
+  | 'signInFallbackRedirectUrl'
+  | 'initialValues'
+  | 'unsafeMetadata'
+  | 'oauthFlow'
+  | 'mode'
+>;
 
 export type SignUpButtonModel = { status: 'loading' } | { status: 'ready'; onSignUp: () => Promise<unknown> | void };
 

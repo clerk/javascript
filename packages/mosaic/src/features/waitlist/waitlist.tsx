@@ -1,18 +1,12 @@
 'use client';
 
-import type { ReactElement, ReactNode } from 'react';
+import type { ReactElement } from 'react';
 
 import type { WaitlistReadyModel } from './waitlist.controller';
 import { useWaitlistController } from './waitlist.controller';
-import type { WaitlistModelOptions } from './waitlist.model';
 import { useWaitlistModel } from './waitlist.model';
+import type { WaitlistProps } from './waitlist.types';
 import { WaitlistView } from './waitlist.view';
-
-/** Everything `<Waitlist />` takes: where the user goes after joining, and where the "Sign in" link points. */
-export interface WaitlistProps extends WaitlistModelOptions {
-  /** Rendered while Clerk loads. */
-  fallback?: ReactNode;
-}
 
 /**
  * A card where a visitor enters their email address to join your app's waitlist, then sees a

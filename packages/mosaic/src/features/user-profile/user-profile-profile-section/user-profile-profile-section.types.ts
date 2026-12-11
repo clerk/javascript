@@ -57,3 +57,9 @@ export type UserProfileProfileSectionModel =
     };
 
 export type ReadyProfileSectionModel = Extract<UserProfileProfileSectionModel, { status: 'ready' }>;
+
+/** Everything `<UserProfileProfileSection />` takes. */
+export interface UserProfileProfileSectionProps {
+  /** Rendered while Clerk loads. Nothing renders once Clerk answers that nobody is signed in. */
+  fallback?: ReactNode;
+}
