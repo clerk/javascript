@@ -553,6 +553,12 @@ final class ClerkNativeBridge {
   }
 
   @MainActor
+  func reverify(level: String?) async throws -> ReverificationResult {
+    guard Self.clerkConfigured else { throw ClerkClientSyncError.notConfigured }
+    return try await Clerk.shared.reverify(clerkReverificationConfig(level: level))
+  }
+
+  @MainActor
   private func startClientInvalidationObserver(reset: Bool) {
     let tracker = clientInvalidationTracker ?? ClerkClientInvalidationTracker { Self.emitClientInvalidated() }
     clientInvalidationTracker = tracker

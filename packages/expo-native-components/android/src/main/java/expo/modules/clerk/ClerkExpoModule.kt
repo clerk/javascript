@@ -17,6 +17,7 @@ import com.clerk.api.network.serialization.ClerkResult
 import com.clerk.api.ui.ClerkColors
 import com.clerk.api.ui.ClerkDesign
 import com.clerk.api.ui.ClerkTheme
+import com.clerk.ui.reverification.reverify
 import expo.modules.kotlin.Promise
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
@@ -101,6 +102,10 @@ class ClerkExpoModule : Module() {
 
         AsyncFunction("refreshClient") { promise: Promise ->
             refreshClient(promise)
+        }
+
+        AsyncFunction("reverify") { level: String?, promise: Promise ->
+            reverify(level, promise)
         }
 
         AsyncFunction("getAuthFlowState") { promise: Promise ->
@@ -316,6 +321,35 @@ class ClerkExpoModule : Module() {
             } catch (e: Exception) {
                 promise.reject("E_REFRESH_CLIENT_FAILED", e.message ?: "Client refresh failed", e)
             }
+        }
+    }
+
+    private fun reverify(level: String?, promise: Promise) {
+        if (!isClerkConfigured()) {
+            promise.reject(
+                "E_NOT_CONFIGURED",
+                "Clerk must be configured before syncing client state.",
+                null
+            )
+            return
+        }
+
+        coroutineScope.launch {
+            val outcome = try {
+                when (val result = Clerk.reverify(clerkReverificationConfig(level))) {
+                    is ClerkResult.Success -> Result.success(clerkReverificationPayload(result.value))
+                    is ClerkResult.Failure ->
+                        Result.failure(result.throwable ?: IllegalStateException("Reverification failed."))
+                }
+            } catch (e: Exception) {
+                Result.failure(e)
+            }
+            outcome
+                .onSuccess { promise.resolve(it) }
+                .onFailure {
+                    val error = clerkReverificationBridgeError(it)
+                    promise.reject(error.code, error.message, it)
+                }
         }
     }
 
