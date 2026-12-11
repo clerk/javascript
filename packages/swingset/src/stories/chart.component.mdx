@@ -127,10 +127,10 @@ announcement.
 
 Several series stack in order, and negative values stack below the zero line. Give unrelated series
 separate slots. Give related series, such as a measure and its churn, steps of one hue, so the chart
-reads as gains and losses rather than six categories. Mark each series drawn below zero `negative: true`,
-so the legend lists it after the stack above zero, top to bottom as the bars draw, and the tooltip
-lists a zero value with the section its series is drawn in. Up and Down move the keyboard between the
-positive and negative sections, and the announcement names the section:
+reads as gains and losses rather than six categories. A series with no positive value in the data
+draws below zero, so the legend lists it after the stack above zero, top to bottom as the bars draw,
+and the tooltip lists its zero values with the negative section. Up and Down move the keyboard between
+the positive and negative sections, and the announcement names the section:
 `Feb 16, 2026, negative values, Retained churned -31, Reactivated churned -14, New churned -21`.
 
 <Story

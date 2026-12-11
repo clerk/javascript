@@ -98,7 +98,7 @@ The repo ships configuration for AI coding agents, picked up automatically from 
 
 - [`AGENTS.md`](../AGENTS.md) holds the hard rules (package manager, changesets, commit conventions, backwards compatibility) and is read by most agents.
 - Claude Code also loads the `clerk-monorepo` skill from [`.claude/skills/`](../.claude/skills/README.md). It activates on its own for monorepo questions, or explicitly via `/clerk-monorepo`. The README in that directory explains how skills work and how to maintain them.
-- Cursor reads the rules in `.cursor/rules/`.
+- Cursor reads `AGENTS.md`.
 
 ### Documenting your changes
 

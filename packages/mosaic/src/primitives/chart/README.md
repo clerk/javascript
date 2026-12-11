@@ -128,7 +128,7 @@ Each X label centers under its category, and moves to the plot's edge only where
 | ------------------- | -------------------------------- | --------- | --------------------------------------------------------------------------- |
 | `children`          | `(active: TActive) => ReactNode` | —         | Content for the selected category. Return null to hide the tooltip          |
 | `side`              | `'left' \| 'right'`              | `'right'` | The side tried first                                                        |
-| `sideOffset`        | `number`                         | `16`      | Distance in px from the category center                                     |
+| `sideOffset`        | `number`                         | `4`       | Gap in px between the selected marks and the tooltip                        |
 | `collisionPadding`  | `number`                         | `8`       | Space in px kept from the edges of `collisionBoundary`                      |
 | `collisionBoundary` | `RefObject<HTMLElement \| null>` | the chart | Element the tooltip stays inside                                            |
 | `pinned`            | `boolean \| 'auto'`              | `'auto'`  | Pins the tooltip to the top left of the boundary. `auto` below a 416px plot |
@@ -177,13 +177,13 @@ A chart-type hook returns a `ChartInstance` plus what its own marks need. A char
 | `categories`            | `readonly ChartCategory[]`               | One entry per row: `key`, `datumIndex`, `center`, `x` and `width`                                    |
 | `xTicks`                | `(options?: XTicksOptions) => XTick[]`   | The X labels for a tick mode, as `Chart.XAxis` computes them                                         |
 | `selected`              | `TActive \| null`                        | The selection in the current data                                                                    |
-| `tooltipAnchor`         | `{ x, y } \| null`                       | Where a tooltip for `selected` points                                                                |
+| `tooltipAnchor`         | `{ left, right, y } \| null`             | The span a tooltip for `selected` sits beside: the selected bar as painted, or a point               |
 | `announcement`          | `string`                                 | The status text for the keyboard selection                                                           |
 | `keyboardInstructions`  | `string`                                 | The keys the chart answers to                                                                        |
 | `select`, `clear`       | `(selection) => void`, `() => void`      | Change the selection and call `onSelectionChange`                                                    |
 | `getInteractionProps()` | `(props?) => ChartInteractionProps`      | Role, `tabIndex`, `ref`, the chart type's `data-*` state and the event handlers, merged with `props` |
 
-A category's `x` and `width` are the extent its marks occupy: a band for bars. Its `center` is where the pointer snaps, the X tick sits and the tooltip anchors. `Chart.Root` and the shared parts hold the chart as a `ChartInstance`, whose `select` takes no value, so only the code that called the hook can select. `Chart.Grid`, `Chart.YAxis` and `Chart.YLine` throw when the chart has no value axis.
+A category's `x` and `width` are the extent its marks occupy: a band for bars. Its `center` is where the pointer snaps and the X tick sits. The tooltip sits beside `tooltipAnchor`, the selected marks as drawn: a bar narrower than its band, or a point with `left` equal to `right`. `Chart.Root` and the shared parts hold the chart as a `ChartInstance`, whose `select` takes no value, so only the code that called the hook can select. `Chart.Grid`, `Chart.YAxis` and `Chart.YLine` throw when the chart has no value axis.
 
 ## Options every chart type takes
 
@@ -271,7 +271,7 @@ const { rootRef } = chart;
 
 The pointer maps client coordinates through the `rootRef` element's bounds.
 
-Painting the bars is the one thing the chart object does not do, because their color and geometry come from `Chart.Bar`'s computed style: keep `Chart.Bars` for that.
+Painting the bars is the one thing the chart object does not do, because their color and geometry come from `Chart.Bar`'s computed style: keep `Chart.Bars` for that. Without `Chart.Bar` mounted, `tooltipAnchor` spans the whole band, as an unstyled bar does.
 
 ## Data attributes
 
@@ -343,7 +343,7 @@ Tailwind reads `_` inside `data-[…]` as a space, so a key such as `first_activ
 | Top corner radius    | The corners at a stack's outer end, mirrored below zero | Square         |
 | Bottom corner radius | Every other corner                                      | Square         |
 
-The geometry is paint only. Selection, the cursor and the scales use the category band. Bars 2px or wider snap their sides to whole device pixels, and the projection also snaps its top, so edges stay crisp at a pixel ratio such as 1.25.
+Selection, the cursor and the scales use the category band. The tooltip uses the bar as painted: `tooltipAnchor` spans it after `max-width` and pixel snapping, so `sideOffset` is the gap from its side at any bar width. Bars 2px or wider snap their sides to whole device pixels, and the projection also snaps its top, so edges stay crisp at a pixel ratio such as 1.25.
 
 `Chart.ProjectionOutline` styles the outline the Canvas strokes around the projection fill, in the same pass, so the two stay aligned at any pixel ratio. The Canvas reads its computed `stroke`, `stroke-width` and `stroke-dasharray`; unstyled, its `stroke` is `none` and nothing is drawn. The outline leaves a 1px gap outside the fill. The gap, and a stroke one device pixel or wider, round to whole device pixels, so both sides match. Its top corner radius is the fill's plus that offset, so the corners stay concentric, and its sides end square on the zero line.
 
@@ -373,7 +373,7 @@ Inside `Chart.Bars`, the position of `Chart.Bar` and `Chart.ProjectionOutline` d
 
 ## Layout
 
-`useBarChart` prepares the stacks when `data`, `series` or `index` change, measures the `rootRef` element, and projects the layout for each size, margin, gap or projection change. `Chart.Bars` projects the bar marks when the layout or the bar geometry changes. The chart measures its container when `rootRef` attaches, so the first paint lands in the commit that mounts or hydrates it rather than a frame later behind the page's own effects, and a `ResizeObserver` commits each later size before paint, so the chart follows its container while resizing.
+`useBarChart` prepares the stacks when `data`, `series` or `index` change, measures the `rootRef` element, and projects the layout for each size, margin, gap or projection change. Once `Chart.Bar` mounts, `useBarChart` reads the bar geometry from its computed style and tracks the pixel ratio. `Chart.Bars` paints with those values and the tooltip anchor uses the same ones, so both fit a bar to its band identically. `Chart.Bars` projects the bar marks when the layout, the bar geometry or the pixel ratio changes. The chart measures its container when `rootRef` attaches, so the first paint lands in the commit that mounts or hydrates it rather than a frame later behind the page's own effects, and a `ResizeObserver` commits each later size before paint, so the chart follows its container while resizing.
 
 The Y scale contains zero and the full positive and negative extents, including an accepted projection, before tick rounding. Gaps and the clearance from the zero line are paint insets: they move no values, ticks or stack endpoints. Insets and radii shrink on small marks so at least one pixel stays visible.
 
@@ -385,7 +385,7 @@ A lost or missing 2D context throws `Chart.CanvasRenderError`, with the original
 
 ## Tooltip
 
-`Chart.Tooltip` positions with Floating UI against a virtual element at the chart's `tooltipAnchor`: the selected category's center, at the Y the chart type gives (the top of the plot for bars). It opens on `side`, flips to the other side when that one does not fit inside `collisionBoundary`, and keeps the side it chose last until that side stops fitting, so it does not cross the selection twice near an edge. A keyboard selection starts at the first period, so near the left edge it usually settles on the right. When `pinned`, or by default when the plot is narrower than 416px, it pins to the top-left of the boundary instead. It portals through Mosaic's `Portal`, so a `PortalProvider` decides where. It animates through `data-open`, `data-closed`, `data-starting-style` and `data-ending-style`, and holds its last content while it closes.
+`Chart.Tooltip` positions with Floating UI against a virtual element that spans the chart's `tooltipAnchor` from `left` to `right`, at the Y the chart type gives (the top of the plot for bars). For bars the span is the selected bar as painted, so `sideOffset` is the gap from the bar's side at any width. It opens on `side`, flips to the other side when that one does not fit inside `collisionBoundary`, and keeps the side it chose last until that side stops fitting, so it does not cross the selection twice near an edge. A keyboard selection starts at the first period, so near the left edge it usually settles on the right. When `pinned`, or by default when the plot is narrower than 416px, it pins to the top-left of the boundary instead. It portals through Mosaic's `Portal`, so a `PortalProvider` decides where. It animates through `data-open`, `data-closed`, `data-starting-style` and `data-ending-style`, and holds its last content while it closes.
 
 ## Dependencies and bundle size
 
@@ -393,4 +393,4 @@ The chart has no runtime dependencies beyond Mosaic's own. `internal/scales.ts` 
 
 ## Adding a chart type
 
-A chart type lives in its own folder under `src/primitives/chart/`, as stacked bars live in `bars/`. Its hook measures with `useChartFrame`, lays out its categories, and passes a pure `SelectionModel` to `useChartInstance`, both from `chart/internal/`. Lint lets only files under `chart/` import `chart/internal/`, and keeps the shared parts at the top of `chart/` out of it. The model owns the hit test from a chart point, where the keyboard lands, how a selection resolves against the data, the announcement and the tooltip's anchor. A chart with a value axis adds `scaleY` and `yTicks` to the instance, as `Chart.useBarChart` does; a chart without one, such as a donut, leaves them out. Its marks read their own layout from a module-private symbol on the instance, as `Chart.Bars` does. Its hook and parts join the `Chart` namespace in `parts.ts`. `line-chart-contract.test-d.ts` checks that a point chart and a chart without a value axis fit the contract.
+A chart type lives in its own folder under `src/primitives/chart/`, as stacked bars live in `bars/`. Its hook measures with `useChartFrame`, lays out its categories, and passes a pure `SelectionModel` to `useChartInstance`, both from `chart/internal/`. Lint lets only files under `chart/` import `chart/internal/`, and keeps the shared parts at the top of `chart/` out of it. The model owns the hit test from a chart point, where the keyboard lands, how a selection resolves against the data, the announcement and the tooltip's anchor, the span of the selected marks as drawn (a point returns `left` equal to `right`). A chart with a value axis adds `scaleY` and `yTicks` to the instance, as `Chart.useBarChart` does; a chart without one, such as a donut, leaves them out. Its marks read their own layout from a module-private symbol on the instance, as `Chart.Bars` does. Its hook and parts join the `Chart` namespace in `parts.ts`. `line-chart-contract.test-d.ts` checks that a point chart and a chart without a value axis fit the contract.

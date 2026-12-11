@@ -1,14 +1,11 @@
-import { SignUp } from '@clerk/nextjs';
+'use client';
+
+import { SignUp, UIProvider } from '@clerk/nextjs/preview';
 
 export default function Page() {
   return (
-    <div>
-      <SignUp
-        routing={'path'}
-        path={'/sign-up'}
-        signInUrl={'/sign-in'}
-        fallback={<>Loading sign up</>}
-      />
-    </div>
+    <UIProvider>
+      <SignUp fallback={<>Loading sign up</>} />
+    </UIProvider>
   );
 }

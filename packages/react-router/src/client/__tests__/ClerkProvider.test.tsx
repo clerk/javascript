@@ -22,7 +22,7 @@ vi.mock('../../utils/assert', () => ({
   assertPublishableKeyInSpaMode: vi.fn(),
   assertValidClerkState: vi.fn(),
   isSpaMode: () => isSpaModeMock(),
-  warnForSsr: vi.fn(),
+  isSsrDisabled: () => false,
 }));
 
 describe('ClerkProvider __internal_clerkUIUrl via clerkState', () => {

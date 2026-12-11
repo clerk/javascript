@@ -38,8 +38,13 @@ class ClerkUserButtonNativeView(context: Context, appContext: AppContext) : Cler
   @Composable
   override fun Content() {
     val user by Clerk.userFlow.collectAsStateWithLifecycle()
+    val isInitialized by Clerk.isInitialized.collectAsStateWithLifecycle()
 
     LaunchedEffect(user?.id) { customPageState.userDidChange(user?.id) }
+
+    // clerk-android recreates UserButton once Clerk has loaded, which closes a
+    // profile opened before then, so show the button only once loaded.
+    if (!isInitialized) return
 
     Box(
       modifier = Modifier.fillMaxSize(),

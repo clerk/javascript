@@ -32,6 +32,7 @@ export type {
   ChartSelection,
   ChartSize,
   ChartTick,
+  ChartTooltipAnchor,
   XTick,
   XTickMode,
   XTicksOptions,

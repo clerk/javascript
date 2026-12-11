@@ -20,7 +20,7 @@ export type ChartTooltipProps<TActive extends ChartActive = ChartActive> = Omit<
   children: (active: TActive) => React.ReactNode;
   /** The side tried first. The tooltip flips to the other side when this one does not fit. Default: 'right' */
   side?: Side;
-  /** Distance in px from the selected category's center. Default: 16 */
+  /** Gap in px between the selected marks and the tooltip. Default: 4 */
   sideOffset?: number;
   /** Space in px kept between the tooltip and the edges of `collisionBoundary`. Default: 8 */
   collisionPadding?: number;
@@ -86,7 +86,7 @@ export const ChartTooltip = React.forwardRef<HTMLDivElement, ChartTooltipProps>(
   const {
     children,
     side = 'right',
-    sideOffset = 16,
+    sideOffset = 4,
     collisionPadding = 8,
     collisionBoundary,
     pinned: pinnedProp = 'auto',
@@ -103,7 +103,8 @@ export const ChartTooltip = React.forwardRef<HTMLDivElement, ChartTooltipProps>(
   const anchor = chart.tooltipAnchor;
   const content = active && anchor ? children(active) : null;
   const open = content !== null && content !== undefined;
-  const anchorX = anchor?.x;
+  const anchorLeft = anchor?.left;
+  const anchorRight = anchor?.right;
   const anchorY = anchor?.y;
 
   const pinned = pinnedProp === 'auto' ? plot.width < PINNED_BELOW_PLOT_WIDTH : pinnedProp;
@@ -138,7 +139,14 @@ export const ChartTooltip = React.forwardRef<HTMLDivElement, ChartTooltipProps>(
 
   React.useLayoutEffect(() => {
     const box = chartBoxRef.current;
-    if (anchorX === undefined || anchorY === undefined || !box || chartWidth <= 0 || chartHeight <= 0) {
+    if (
+      anchorLeft === undefined ||
+      anchorRight === undefined ||
+      anchorY === undefined ||
+      !box ||
+      chartWidth <= 0 ||
+      chartHeight <= 0
+    ) {
       return;
     }
     const getBoundingClientRect = () => {
@@ -147,11 +155,24 @@ export const ChartTooltip = React.forwardRef<HTMLDivElement, ChartTooltipProps>(
         const boundary = boundaryReader(collisionBoundary, chartBoxRef)()?.getBoundingClientRect() ?? chartRect;
         return new DOMRect(boundary.left + collisionPadding, boundary.top + collisionPadding, 0, 0);
       }
-      const x = Math.round((chartRect.left + (anchorX / chartWidth) * chartRect.width) * 2) / 2;
-      return new DOMRect(x, chartRect.top + (anchorY / chartHeight) * chartRect.height, 0, 0);
+      const scaleX = chartRect.width / chartWidth;
+      const left = chartRect.left + anchorLeft * scaleX;
+      const top = chartRect.top + (anchorY / chartHeight) * chartRect.height;
+      return new DOMRect(left, top, (anchorRight - anchorLeft) * scaleX, 0);
     };
     refs.setReference({ getBoundingClientRect, contextElement: box });
-  }, [anchorX, anchorY, chartBoxRef, chartHeight, chartWidth, collisionBoundary, collisionPadding, pinned, refs]);
+  }, [
+    anchorLeft,
+    anchorRight,
+    anchorY,
+    chartBoxRef,
+    chartHeight,
+    chartWidth,
+    collisionBoundary,
+    collisionPadding,
+    pinned,
+    refs,
+  ]);
 
   const { mounted, transitionProps } = useTransition({ open, ref: popupRef });
   const moving = useMoving(open, active?.datumIndex);

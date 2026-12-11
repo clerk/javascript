@@ -119,8 +119,8 @@ describe('UserProfileAddEmailDialog', () => {
     expect(screen.getByRole('dialog', { name: 'Verify your email' })).toBe(dialog);
     expect(screen.getByText('Enter the code sent to person@example.com')).toBeInTheDocument();
     expect(screen.queryByRole('textbox', { name: 'Email' })).not.toBeInTheDocument();
-    const firstSlot = screen.getByRole('textbox', { name: 'Verification code' });
-    const verifyForm = firstSlot.closest('form');
+    const codeField = screen.getByRole('textbox', { name: 'Verification code' });
+    const verifyForm = codeField.closest('form');
     if (!verifyForm) {
       throw new Error('Verification form missing');
     }
@@ -157,8 +157,7 @@ describe('UserProfileAddEmailDialog', () => {
 
     const field = screen.getByRole('textbox', { name: step === 'email' ? 'Email' : 'Verification code' });
     expect(field).toHaveAttribute('aria-invalid', 'true');
-    const describedControl = step === 'verify' ? screen.getByRole('group', { name: 'Verification code' }) : field;
-    expect(describedControl).toHaveAccessibleDescription(
+    expect(field).toHaveAccessibleDescription(
       step === 'verify' ? 'Please try again. Didn’t receive a code? Resend' : 'Please try again.',
     );
   });

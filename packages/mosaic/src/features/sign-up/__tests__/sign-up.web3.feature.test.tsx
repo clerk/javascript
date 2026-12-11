@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 
 import { deferred } from '../../../__tests__/async';
+import { resetAuthSignals } from '../../../__tests__/feature/auth-signals';
 import { type FakeFapiSeed, holdRequests, serveFapi, worker } from '../../../__tests__/feature/fake-fapi';
 import { web3Signature } from '../../../__tests__/feature/fake-fapi/sign-up';
 import { fapiClient, fapiSignUp } from '../../../__tests__/feature/fapi';
@@ -338,6 +339,38 @@ describe('signing up with an Ethereum wallet', () => {
     await user.click(await walletButton(/MetaMask/));
 
     await waitFor(() => expect(navigate).toHaveBeenCalledWith(expect.stringContaining('/welcome')));
+  });
+});
+
+describe('after a return from Google that went wrong', () => {
+  it('drops what went wrong at Google once a wallet sign-up moves on to the missing fields', async () => {
+    installWallet();
+    const fapi = serveFapi({
+      environment: web3Environment(['web3_metamask_signature'], {
+        attributes: { username: { enabled: true, required: true } },
+        user_settings: { social: { oauth_google: GOOGLE } },
+      }),
+      signUp: { oauth: { oauth_google: { error: { code: 'oauth_access_denied', message: 'Access was denied.' } } } },
+    });
+    const props = { routing: 'path', path: '/sign-up' } as const;
+    window.history.replaceState(null, '', '/sign-up');
+    const first = await renderWithClerk(<SignUp {...props} />);
+    const leave = vi.spyOn(first.clerk, '__internal_windowNavigate').mockImplementation(() => {});
+    await userEvent.setup().click(await walletButton(/Google/));
+    await waitFor(() => expect(leave).toHaveBeenCalled());
+    const callback = new URL(fapi.signUp.creations.at(-1)?.get('redirect_url') ?? '');
+    first.unmount();
+    resetAuthSignals();
+    fapi.signUp.returnFromOAuth();
+    window.history.replaceState(null, '', `${callback.pathname}${callback.search}${callback.hash}`);
+    const view = await renderWithClerk(<SignUp {...props} />);
+    stubEvmModules(view.clerk);
+    expect(await screen.findByText('You did not grant access to your account.')).toBeInTheDocument();
+
+    await userEvent.setup().click(screen.getByRole('button', { name: /MetaMask/ }));
+
+    expect(await screen.findByRole('heading', { name: 'Fill in missing fields' })).toBeInTheDocument();
+    expect(screen.queryByText('You did not grant access to your account.')).toBeNull();
   });
 });
 

@@ -11,6 +11,7 @@ import { clerkClient } from './clerkClient';
 import { resolveKeysWithKeylessFallback } from './keyless/utils';
 import { loadOptions } from './loadOptions';
 import type { AdditionalStateOptions, ClerkMiddlewareOptions } from './types';
+import { applyRequestStateToResponse } from './utils';
 
 type RequestStateContextValue = {
   requestState: RequestState<any>;
@@ -113,12 +114,6 @@ export const clerkMiddleware = (options?: ClerkMiddlewareOptions): MiddlewareFun
 
     const response = await next();
 
-    if (requestState.headers) {
-      requestState.headers.forEach((value, key) => {
-        response.headers.append(key, value);
-      });
-    }
-
-    return response;
+    return applyRequestStateToResponse(response, requestState);
   };
 };
