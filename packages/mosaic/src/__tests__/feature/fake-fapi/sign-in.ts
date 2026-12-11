@@ -4,7 +4,7 @@ import { http, HttpResponse } from 'msw';
 import { fapiEmailAddress, fapiSession, fapiSignIn, fapiUser, fapiVerification } from '../fapi';
 import { envelope, missing, VERIFICATION_CODE } from './shared';
 
-export type FakeSignInFirstFactor = 'password' | 'passkey' | 'email_code' | 'phone_code';
+export type FakeSignInFirstFactor = 'password' | 'passkey' | 'email_code' | 'email_link' | 'phone_code';
 
 export interface FakeSignInUser {
   password?: string;
@@ -12,6 +12,8 @@ export interface FakeSignInUser {
   firstFactors?: readonly FakeSignInFirstFactor[];
   /** A user with a second factor gets `needs_second_factor` for the right first factor instead of a session. */
   secondFactors?: readonly 'totp'[];
+  /** Email addresses for `email_code` and `email_link` factors. Defaults to the identifier. */
+  emails?: readonly string[];
   /** The number the `phone_code` factor sends to. Default `+15555550100`. */
   phoneNumber?: string;
 }
@@ -38,9 +40,9 @@ const ID_PREFIX = 'sia_identifier_';
 const EMAIL_ID = 'idn_sign_in_email';
 const PHONE_ID = 'idn_sign_in_phone';
 
-const CODE_TARGETS: Partial<Record<string, { param: string; id: string }>> = {
-  email_code: { param: 'email_address_id', id: EMAIL_ID },
-  phone_code: { param: 'phone_number_id', id: PHONE_ID },
+const CODE_PARAM: Partial<Record<string, 'email_address_id' | 'phone_number_id'>> = {
+  email_code: 'email_address_id',
+  phone_code: 'phone_number_id',
 };
 
 function rejected(code: string, message: string, status: number, meta: Record<string, unknown>) {
@@ -51,14 +53,45 @@ function isEmailAddress(identifier: string): boolean {
   return identifier.includes('@');
 }
 
-function firstFactor(strategy: FakeSignInFirstFactor, identifier: string, user: FakeSignInUser): SignInFirstFactorJSON {
-  if (strategy === 'email_code') {
-    return { strategy, email_address_id: EMAIL_ID, safe_identifier: identifier, primary: true };
+function emailId(index: number): string {
+  return index === 0 ? EMAIL_ID : `${EMAIL_ID}_${index + 1}`;
+}
+
+function firstFactorsFor(
+  strategy: FakeSignInFirstFactor,
+  identifier: string,
+  user: FakeSignInUser,
+): SignInFirstFactorJSON[] {
+  if (strategy === 'email_code' || strategy === 'email_link') {
+    const emails = user.emails?.length ? user.emails : [identifier];
+    return emails.map((email, index) => ({
+      strategy,
+      email_address_id: emailId(index),
+      safe_identifier: email,
+      primary: index === 0,
+    }));
   }
   if (strategy === 'phone_code') {
-    return { strategy, phone_number_id: PHONE_ID, safe_identifier: user.phoneNumber ?? '+15555550100', primary: true };
+    return [
+      { strategy, phone_number_id: PHONE_ID, safe_identifier: user.phoneNumber ?? '+15555550100', primary: true },
+    ];
   }
-  return { strategy };
+  return [{ strategy }];
+}
+
+function matchingFactorId(
+  factors: SignInFirstFactorJSON[] | null,
+  strategy: string,
+  param: 'email_address_id' | 'phone_number_id',
+  id: string | null,
+): string | null {
+  if (!id || !factors) {
+    return null;
+  }
+  const match = factors.find(
+    factor => factor.strategy === strategy && param in factor && (factor as Record<string, unknown>)[param] === id,
+  );
+  return match ? id : null;
 }
 
 function hasFirstFactor(user: FakeSignInUser, strategy: string): boolean {
@@ -124,8 +157,8 @@ export function signInHandlers(
       const signIn = fapiSignIn({
         id: `${ID_PREFIX}${state.signIn.creations.length}`,
         identifier,
-        supported_first_factors: (user.firstFactors ?? ['password']).map(strategy =>
-          firstFactor(strategy, identifier, user),
+        supported_first_factors: (user.firstFactors ?? ['password']).flatMap(strategy =>
+          firstFactorsFor(strategy, identifier, user),
         ),
       });
       state.client = { ...state.client, sign_in: signIn };
@@ -138,12 +171,15 @@ export function signInHandlers(
       }
       const body = new URLSearchParams(await request.text());
       const strategy = body.get('strategy') ?? '';
-      const target = CODE_TARGETS[strategy];
+      const param = CODE_PARAM[strategy];
       const user = state.signIn.users[signIn.identifier];
-      if (!user || !target || !hasFirstFactor(user, strategy) || body.get(target.param) !== target.id) {
+      const identificationId = param
+        ? matchingFactorId(signIn.supported_first_factors, strategy, param, body.get(param))
+        : null;
+      if (!user || !identificationId || !hasFirstFactor(user, strategy)) {
         return invalidStrategy();
       }
-      state.signIn.preparations.push({ signInId: signIn.id, strategy, identificationId: target.id });
+      state.signIn.preparations.push({ signInId: signIn.id, strategy, identificationId });
       const prepared: SignInJSON = { ...signIn, first_factor_verification: fapiVerification(strategy) };
       state.client = { ...state.client, sign_in: prepared };
       return envelope(prepared, state.client);
