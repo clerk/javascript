@@ -1,11 +1,12 @@
+import type { EnterpriseConnectionTestRunStatus } from '@clerk/shared/types';
+
 import type {
+  EnterpriseConnectionTestRunJSON,
+  EnterpriseConnectionTestRunLogJSON,
   EnterpriseConnectionTestRunOauthPayloadJSON,
   EnterpriseConnectionTestRunParsedUserInfoJSON,
   EnterpriseConnectionTestRunSamlPayloadJSON,
-  EnterpriseConnectionTestRunStatus,
-} from '@clerk/shared/types';
-
-import type { EnterpriseConnectionTestRunJSON, EnterpriseConnectionTestRunLogJSON } from './JSON';
+} from './JSON';
 
 /**
  * The user information Clerk parsed from the Identity Provider (IdP) response during an {@link EnterpriseConnectionTestRun}.
@@ -57,9 +58,9 @@ export class EnterpriseConnectionTestRunLog {
  */
 export class EnterpriseConnectionTestRunSamlPayload {
   constructor(
-    /** The SAML request Clerk sent to the IdP. */
+    /** The SAML request Clerk sent to the IdP, as an XML string. */
     readonly samlRequest?: string,
-    /** The SAML response the IdP returned. It contains the signed assertion for the signed-in user, so handle it like a credential. */
+    /** The SAML response the IdP returned, as an XML string. It contains the signed assertion for the signed-in user, so handle it like a credential. */
     readonly samlResponse?: string,
     /** The relay state of the SAML exchange. */
     readonly relayState?: string,

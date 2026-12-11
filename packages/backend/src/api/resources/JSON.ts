@@ -924,6 +924,12 @@ export interface EnterpriseConnectionJSON extends ClerkResourceJSON {
   oauth_config?: EnterpriseConnectionOauthConfigJSON | null;
 }
 
+export type {
+  EnterpriseConnectionTestRunOauthPayloadJSON,
+  EnterpriseConnectionTestRunParsedUserInfoJSON,
+  EnterpriseConnectionTestRunSamlPayloadJSON,
+} from '@clerk/shared/types';
+
 export interface EnterpriseConnectionTestRunLogJSON extends SharedEnterpriseConnectionTestRunLogJSON {
   level: string;
   message: string;

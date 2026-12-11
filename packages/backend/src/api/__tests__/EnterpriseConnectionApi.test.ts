@@ -449,8 +449,8 @@ describe('EnterpriseConnectionAPI', () => {
             { level: 'info', code: 'response_received', short_message: 'Received', message: 'SAML response received' },
           ],
           saml: {
-            saml_request: 'PHNhbWxwOkF1dGhuUmVxdWVzdA==',
-            saml_response: 'PHNhbWxwOlJlc3BvbnNl',
+            saml_request: '<samlp:AuthnRequest/>',
+            saml_response: '<samlp:Response/>',
             relay_state: 'rs',
           },
           oauth: null,
@@ -496,6 +496,7 @@ describe('EnterpriseConnectionAPI', () => {
       expect(response.data).toHaveLength(2);
 
       const [saml, oauth] = response.data;
+      expect(saml.id).toBe('ectr_1');
       expect(saml.status).toBe('success');
       expect(saml.connectionType).toBe('saml');
       expect(saml.createdAt).toBe(1672531200000);
@@ -509,12 +510,13 @@ describe('EnterpriseConnectionAPI', () => {
         { level: 'info', code: 'response_received', shortMessage: 'Received', message: 'SAML response received' },
       ]);
       expect(saml.saml).toEqual({
-        samlRequest: 'PHNhbWxwOkF1dGhuUmVxdWVzdA==',
-        samlResponse: 'PHNhbWxwOlJlc3BvbnNl',
+        samlRequest: '<samlp:AuthnRequest/>',
+        samlResponse: '<samlp:Response/>',
         relayState: 'rs',
       });
       expect(saml.oauth).toBeNull();
 
+      expect(oauth.id).toBe('ectr_2');
       expect(oauth.status).toBe('failed');
       expect(oauth.parsedUserInfo).toBeNull();
       expect(oauth.logs).toEqual([]);
