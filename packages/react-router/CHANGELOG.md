@@ -1,5 +1,14 @@
 # Change Log
 
+## 3.7.20
+
+### Patch Changes
+
+- Updated dependencies [[`f68b298`](https://github.com/clerk/javascript/commit/f68b298561935941ad507775f6077b6f5861df1d), [`fe91546`](https://github.com/clerk/javascript/commit/fe91546bb5dc2feba8dd00c3d324cc9cfb48c9ce), [`c46d226`](https://github.com/clerk/javascript/commit/c46d226a034817f8065faa1fe10c6196710b04da)]:
+  - @clerk/react@6.22.0
+  - @clerk/shared@4.53.2
+  - @clerk/backend@3.38.1
+
 ## 3.7.19
 
 ### Patch Changes

@@ -1,0 +1,122 @@
+'use client';
+
+import type { ReactElement, ReactNode } from 'react';
+
+import { MosaicRoutingScope } from '../../routing/routing-scope';
+import type { RoutingMode } from '../../routing/use-mosaic-location';
+import type { RouterScope } from '../../routing/use-router';
+import { useRouterScope } from '../../routing/use-router';
+import { useSignInController } from './sign-in.controller';
+import type { SignInReadyModel } from './sign-in.model';
+import { useSignInModel } from './sign-in.model';
+import type { SignInRedirectProps } from './sign-in.redirects';
+import { signInRoutes } from './sign-in.routes';
+import { SignInView } from './sign-in.view';
+import { SignInFactorOne } from './sign-in-factor-one/sign-in-factor-one';
+import { SignInStart } from './sign-in-start/sign-in-start';
+
+type SignInRouting = Extract<RoutingMode, 'virtual' | 'path'>;
+
+export interface SignInProps extends SignInRedirectProps {
+  /**
+   * Where the sign-in keeps its open step: `virtual` in memory, `path` in the pathname under `path`. Hash and query
+   * routing aren't supported yet.
+   *
+   * @default 'virtual'
+   */
+  routing?: SignInRouting;
+  /**
+   * The base the sign-in's pages are nested under.
+   *
+   * @default '/sign-in'
+   */
+  path?: string;
+  fallback?: ReactNode;
+}
+
+type SignInRouter = RouterScope<typeof signInRoutes>;
+
+export function SignIn({ routing = 'virtual', ...props }: SignInProps): ReactElement {
+  return (
+    <RoutedSignIn
+      key={routing}
+      {...props}
+      routing={routing}
+    />
+  );
+}
+
+function RoutedSignIn({
+  routing,
+  path = '/sign-in',
+  fallback = null,
+  ...redirects
+}: SignInProps & { routing: SignInRouting }): ReactElement {
+  const router = useRouterScope(signInRoutes, { routing, path, root: 'start' });
+  return (
+    <MosaicRoutingScope scope={router.scope}>
+      <SignInContent
+        router={router}
+        fallback={fallback}
+        redirects={redirects}
+        routing={{ routing, path }}
+      />
+    </MosaicRoutingScope>
+  );
+}
+
+function SignInContent({
+  router,
+  fallback,
+  redirects,
+  routing,
+}: {
+  router: SignInRouter;
+  fallback: ReactNode;
+  redirects: SignInRedirectProps;
+  routing: { routing: SignInRouting; path: string };
+}): ReactElement {
+  const model = useSignInModel({ redirects, routing });
+
+  if (model.status === 'loading') {
+    return <>{fallback}</>;
+  }
+
+  return (
+    <SignInFlow
+      model={model}
+      router={router}
+    />
+  );
+}
+
+function SignInFlow({ model, router }: { model: SignInReadyModel; router: SignInRouter }): ReactElement | null {
+  const controller = useSignInController(model, { router });
+
+  if (controller.status === 'hidden') {
+    return null;
+  }
+
+  const { app, start, factorOne } = controller.model;
+
+  return (
+    <SignInView
+      screen={controller.screen}
+      start={
+        <SignInStart
+          {...controller.start}
+          start={start}
+          applicationName={app.applicationName}
+        />
+      }
+      factorOne={
+        <SignInFactorOne
+          {...controller.factorOne}
+          factorOne={factorOne}
+        />
+      }
+      applicationLogo={app.applicationLogo}
+      renderBranding={app.renderBranding}
+    />
+  );
+}

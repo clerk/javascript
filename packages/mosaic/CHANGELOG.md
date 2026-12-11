@@ -1,5 +1,94 @@
 # @clerk/mosaic
 
+## 0.20.0
+
+### Minor Changes
+
+- Add `Banner.Content` and `Banner.Actions`. Actions sit to the right of the content while there is room and wrap under it when there is not. Buttons inside default to `size='xs'`, `variant='outline'` and `color='neutral'`, 4px apart. ([#11237](https://github.com/clerk/javascript/pull/11237)) by [@alexcarpenter](https://github.com/alexcarpenter)
+
+  **Breaking:** `Banner.Root` no longer stacks its children. Wrap a label and description in `Banner.Content`, or they sit side by side. A banner with only a label is unchanged. A banner with actions also needs `Banner.Content`, even around a lone label, so the actions sit at the end. The `.cl-banner-content` class moves from the wrapper `Banner.Root` rendered to the new `Banner.Content` part; the wrapper is now `.cl-banner-body`.
+
+  | Before                                                            | After                                                                                              |
+  | ----------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+  | `<Banner.Root><Banner.Label/><Banner.Description/></Banner.Root>` | `<Banner.Root><Banner.Content><Banner.Label/><Banner.Description/></Banner.Content></Banner.Root>` |
+  | `.cl-banner-root > .cl-banner-content` (wrapper)                  | `.cl-banner-root > .cl-banner-body`                                                                |
+
+  Find usages with `git grep -n -A2 'Banner.Label' | grep Banner.Description` and `git grep -n cl-banner-content`.
+
+- Add `Field.Details` for fields that show only while a checkbox, switch or radio is checked. Place it last in the control's `Field.Content`. It opens and closes with the control whether or not the control is controlled, animates, and lines up under the label. Screen readers announce it as a group named by the control's label. Its fields are not rendered while it is closed, so they are not submitted. ([#11226](https://github.com/clerk/javascript/pull/11226)) by [@alexcarpenter](https://github.com/alexcarpenter)
+
+- Add `experimental.newCreateOrganization` and `experimental.newInviteMembers` to `MosaicProvider`. With them, `Switcher` and `OrganizationSwitcher` open Mosaic's own create organization and invite members modals instead of Clerk's. Each modal stays open while its request is in flight, and closes when the user signs out. The invite members modal also closes when the user loses permission to invite in the active organization. ([#11266](https://github.com/clerk/javascript/pull/11266)) by [@alexcarpenter](https://github.com/alexcarpenter)
+
+- Export the user and organization profile sections from `@clerk/nextjs/preview`, so you can mount a single section, such as passkeys or the organization's danger zone, on any page without the full profile. Each section reads the user or active organization from Clerk, takes an optional `fallback` to show while Clerk loads, and renders nothing when its feature is unavailable. ([#11228](https://github.com/clerk/javascript/pull/11228)) by [@kylemac](https://github.com/kylemac)
+  - User profile: `UserProfileActiveDevicesSection`, `UserProfileConnectedAccountsSection`, `UserProfileDangerSection`, `UserProfileEmailSection`, `UserProfileEnterpriseAccountsSection`, `UserProfileMFASection`, `UserProfilePasskeysSection`, `UserProfilePasswordSection`, `UserProfilePhoneSection`, `UserProfileProfileSection`, `UserProfileWeb3WalletsSection`
+  - Organization profile: `OrganizationProfileDangerSection`, `OrganizationProfileProfileSection`
+
+  Each section's props type is exported with it, for example `UserProfilePasskeysSectionProps`. `UserProfileConnectedAccountsSection` takes `additionalOAuthScopes`, and `OrganizationProfileDangerSection` takes `afterLeaveOrganizationUrl`, matching the same props on `<UserProfile />` and `<OrganizationProfile />`.
+
+  ```tsx
+  import { OrganizationProfileDangerSection, UserProfilePasskeysSection } from '@clerk/nextjs/preview';
+
+  <UserProfilePasskeysSection />
+  <OrganizationProfileDangerSection afterLeaveOrganizationUrl='/organizations' />
+  ```
+
+- Export `SignUp` and its `SignUpProps` type from `@clerk/nextjs/preview` and `@clerk/react/preview`. ([#11173](https://github.com/clerk/javascript/pull/11173)) by [@austincalvelage](https://github.com/austincalvelage)
+
+  From `@clerk/nextjs/preview`, as with `<SignUp />` from `@clerk/nextjs`, it uses path routing on the route it renders on, so mount it on a catch-all route such as `app/sign-up/[[...sign-up]]/page.tsx`. Path routing supports the App Router without a `basePath`. The Pages Router and a `basePath` aren't supported yet.
+
+  ```tsx
+  // app/sign-up/[[...sign-up]]/page.tsx
+  'use client';
+
+  import { SignUp, UIProvider } from '@clerk/nextjs/preview';
+
+  export default function Page() {
+    return (
+      <UIProvider>
+        <SignUp />
+      </UIProvider>
+    );
+  }
+  ```
+
+  From `@clerk/react/preview`, it keeps the open screen in memory by default, so the URL does not change. Pass `routing='path'` and `path` to keep the open screen in the URL's pathname.
+
+  The preview has no `SignIn` yet, so keep the existing `<SignIn />`. When a new user picks a social provider on `<SignIn />` or Google One Tap and your instance still needs something from them, such as legal consent or a username, they're sent to the sign-up URL with that screen in its hash, such as `/sign-up#/continue`. With path routing this `SignUp` opens on that screen. With `@clerk/react/preview`'s default virtual routing it reads no screen from the hash yet, so they arrive on the start form instead. While the existing Clerk UI is loaded, a Protect challenge during sign-up shows in its modal.
+
+- Export the user and organization profile panels from `@clerk/nextjs/preview` and `@clerk/react/preview`, so you can mount a whole profile page, such as the user's security settings or the organization's members, on any page without the full profile. Each panel reads the user or active organization from Clerk. The user panels render nothing when nobody is signed in, the organization panels render nothing when no organization is active, and the API keys panels also render nothing when API keys are off for the instance. ([#11239](https://github.com/clerk/javascript/pull/11239)) by [@alexcarpenter](https://github.com/alexcarpenter)
+  - User profile: `UserProfileProfilePanel`, `UserProfileSecurityPanel`, `UserProfileAPIKeysPanel`
+  - Organization profile: `OrganizationProfileGeneralPanel`, `OrganizationProfileMembersPanel`, `OrganizationProfileSecurityPanel`, `OrganizationProfileAPIKeysPanel`
+
+  Each panel's props type is exported with it, for example `UserProfileSecurityPanelProps`. `UserProfileProfilePanel`, `UserProfileSecurityPanel` and `OrganizationProfileGeneralPanel` take the sections to show as `children`, in the order you list them. The members, organization security and API keys panels take an optional `fallback` to show while Clerk loads, and the API keys panels also take `perPage` and `showDescription`.
+
+  ```tsx
+  import {
+    UserProfilePasskeysSection,
+    UserProfilePasswordSection,
+    UserProfileSecurityPanel,
+  } from '@clerk/nextjs/preview';
+
+  <UserProfileSecurityPanel>
+    <UserProfilePasswordSection />
+    <UserProfilePasskeysSection />
+  </UserProfileSecurityPanel>;
+  ```
+
+### Patch Changes
+
+- Remove the extra space above the list of methods in the "Add 2-step verification" dialog. ([#11261](https://github.com/clerk/javascript/pull/11261)) by [@alexcarpenter](https://github.com/alexcarpenter)
+
+- A component in path routing now opens on a route given in the URL hash, as Clerk's URL builders and the existing components write it: `/sign-up#/continue?redirect_url=/dashboard` becomes `/sign-up/continue?redirect_url=/dashboard`. The hash's params move into the query string and win over a param of the same name. A hash that does not start with `/` is left alone. ([#11250](https://github.com/clerk/javascript/pull/11250)) by [@Ephem](https://github.com/Ephem)
+
+- The `profile` dialog no longer fills the window on desktop. From 48rem wide it is capped at 50rem (800px) tall and 64rem wide, and shrinks to fit smaller windows. Below 48rem it still takes the full screen. ([#11244](https://github.com/clerk/javascript/pull/11244)) by [@alexcarpenter](https://github.com/alexcarpenter)
+
+  In the card and in the `profile` dialog, `Profile.Nav` now scrolls when its pages are taller than the surface, so every page stays reachable. With `elevation="flush"` it still grows with the page.
+
+- When an instance verifies email addresses by link, the link in the email now opens the page the `UserProfile` was on, in any routing mode and in the profile modal. Before, it opened the instance's hosted profile URL. Opening the link shows whether the address was verified, the link expired or was invalid, or it was opened on another device, in place of the profile. This also works when nobody is signed in. The link's parameters are then removed from the URL, so a reload or the next time the profile opens shows the profile. ([#11179](https://github.com/clerk/javascript/pull/11179)) by [@alexcarpenter](https://github.com/alexcarpenter)
+
+- Updated dependencies [[`c46d226`](https://github.com/clerk/javascript/commit/c46d226a034817f8065faa1fe10c6196710b04da)]:
+  - @clerk/shared@4.53.2
+
 ## 0.19.0
 
 ### Minor Changes

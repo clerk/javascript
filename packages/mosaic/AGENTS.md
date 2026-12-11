@@ -107,6 +107,7 @@ Most problems a feature hits already have a shared answer. Find the line for you
 - A part that must sit inside its root, or two or more nested context providers → `useRequiredContext` and `Provider` (`src/primitives/utils/context.tsx`), see [Component contexts](docs/contexts.md)
 - Arrow-key navigation with one tab stop across a group of items → `useComposite`, with `useCompositeItems` and `useCompositeItem` (`src/primitives/hooks/`)
 - A panel that animates open and closed to its measured size → `usePanelSize` (`src/primitives/hooks/`)
+- A modal surface that must not be dismissed while its action runs → `useModalCloseGuard` (`src/modals/`)
 - One screen replacing another on the same card or dialog → `Flow` (`src/components/flow/`), see [Views](docs/views.md)
 - A route the owner's state does not allow, replaced with the allowed one and no history entry → `useRouteGuard` (`src/routing/`)
 - An interaction with an async lifecycle or two values that move together → A machine in the controller file, via `setup()` (`src/machine/`)

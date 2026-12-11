@@ -1,3 +1,4 @@
+import type { Ref } from 'react';
 import { useRef } from 'react';
 
 import { Button, SubmitButton } from '../../../components/button';
@@ -22,7 +23,6 @@ export function OrganizationProfileInviteMembersDialog({
   finalFocus,
   invite,
 }: OrganizationProfileInviteMembersDialogProps) {
-  const m = useMessages('organizationProfile').members.invite;
   const emailInput = useRef<HTMLInputElement>(null);
 
   return (
@@ -38,55 +38,74 @@ export function OrganizationProfileInviteMembersDialog({
         initialFocus={emailInput}
         finalFocus={finalFocus}
       >
-        <Card.Root
-          size='lg'
-          renderBranding={false}
-        >
-          <Card.Header>
-            <Card.Title>{m.title}</Card.Title>
-          </Card.Header>
-          <Card.Banner
-            role='alert'
-            color='negative'
-          >
-            {invite.error}
-          </Card.Banner>
-          <Card.Content
-            render={
-              <Form
-                id={invite.formId}
-                onSubmit={invite.onSubmit}
-              />
-            }
-          >
-            <InviteMembersFields
-              emailInputRef={emailInput}
-              invite={invite}
-            />
-          </Card.Content>
-          <Card.Actions>
-            <Dialog.Close
-              disabled={invite.isPending}
-              render={
-                <Button
-                  variant='outline'
-                  color='neutral'
-                >
-                  {m.cancel}
-                </Button>
-              }
-            />
-            <SubmitButton
-              form={invite.formId}
-              isPending={invite.isPending}
-              disabled={!invite.canSubmit}
-              focusableWhenDisabled
-            >
-              {m.submit}
-            </SubmitButton>
-          </Card.Actions>
-        </Card.Root>
+        <OrganizationProfileInviteMembersCard
+          invite={invite}
+          emailInputRef={emailInput}
+        />
       </Dialog.Popup>
     </Dialog.Root>
+  );
+}
+
+export interface OrganizationProfileInviteMembersCardProps {
+  invite: InviteMembersForm;
+  emailInputRef?: Ref<HTMLInputElement>;
+}
+
+export function OrganizationProfileInviteMembersCard({
+  invite,
+  emailInputRef,
+}: OrganizationProfileInviteMembersCardProps) {
+  const m = useMessages('organizationProfile').members.invite;
+
+  return (
+    <Card.Root
+      size='lg'
+      renderBranding={false}
+    >
+      <Card.Header>
+        <Card.Title>{m.title}</Card.Title>
+      </Card.Header>
+      <Card.Banner
+        role='alert'
+        color='negative'
+      >
+        {invite.error}
+      </Card.Banner>
+      <Card.Content
+        render={
+          <Form
+            id={invite.formId}
+            onSubmit={invite.onSubmit}
+          />
+        }
+      >
+        <InviteMembersFields
+          emailInputRef={emailInputRef}
+          invite={invite}
+        />
+      </Card.Content>
+      <Card.Actions>
+        <Dialog.Close
+          disabled={invite.isPending}
+          render={
+            <Button
+              variant='outline'
+              color='neutral'
+            >
+              {m.cancel}
+            </Button>
+          }
+        />
+        <SubmitButton
+          form={invite.formId}
+          isPending={invite.isPending}
+          disabled={!invite.canSubmit}
+          focusableWhenDisabled
+        >
+          {m.submit}
+        </SubmitButton>
+      </Card.Actions>
+    </Card.Root>
   );
 }

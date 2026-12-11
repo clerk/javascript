@@ -1,5 +1,6 @@
 import { Badge } from '@clerk/mosaic/components/badge';
 import { Button } from '@clerk/mosaic/components/button';
+import { Dialog } from '@clerk/mosaic/components/dialog';
 import { Icon } from '@clerk/mosaic/components/icon';
 import { Panel } from '@clerk/mosaic/components/panel';
 import type { ProfileRootProps } from '@clerk/mosaic/components/profile';
@@ -583,6 +584,74 @@ function FooterSurface({ elevation }: { elevation: 'card' | 'flush' }) {
         <Profile.ContentPanel value='billing'>
           <Placeholder title='Billing' />
         </Profile.ContentPanel>
+      </Profile.Content>
+    </Profile.Root>
+  );
+}
+
+const longNavGroups = [
+  { label: 'Personal', pages: ['Account', 'Security', 'Notifications', 'Preferences', 'Connected apps'] },
+  {
+    label: 'Acme Inc',
+    pages: ['General', 'Members', 'Roles', 'Domains', 'Single sign-on', 'API keys', 'Webhooks', 'Audit log', 'Billing'],
+  },
+  {
+    label: 'Acme Labs',
+    pages: ['General', 'Members', 'Roles', 'Domains', 'Single sign-on', 'API keys', 'Webhooks', 'Audit log', 'Billing'],
+  },
+];
+
+export function LongNavigation() {
+  return <LongNavigationSurface />;
+}
+
+export function LongNavigationDialog() {
+  return (
+    <Dialog.Root>
+      <Dialog.Trigger render={<Button />}>Open settings</Dialog.Trigger>
+      <Dialog.Popup variant='profile'>
+        <LongNavigationSurface />
+      </Dialog.Popup>
+    </Dialog.Root>
+  );
+}
+
+function LongNavigationSurface() {
+  const [page, setPage] = useState('Personal/Account');
+  return (
+    <Profile.Root
+      value={page}
+      onValueChange={setPage}
+    >
+      <Profile.Title>Settings</Profile.Title>
+      <Profile.Nav>
+        {longNavGroups.map(group => (
+          <Profile.NavGroup
+            key={group.label}
+            label={group.label}
+          >
+            {group.pages.map(label => (
+              <Profile.NavItem
+                key={label}
+                value={`${group.label}/${label}`}
+              >
+                {label}
+              </Profile.NavItem>
+            ))}
+          </Profile.NavGroup>
+        ))}
+      </Profile.Nav>
+      <Profile.Content>
+        {longNavGroups.flatMap(group =>
+          group.pages.map(label => (
+            <Profile.ContentPanel
+              key={`${group.label}/${label}`}
+              value={`${group.label}/${label}`}
+            >
+              <Placeholder title={label} />
+            </Profile.ContentPanel>
+          )),
+        )}
       </Profile.Content>
     </Profile.Root>
   );

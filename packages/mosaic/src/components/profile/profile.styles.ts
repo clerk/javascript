@@ -2,6 +2,7 @@ import * as stylex from '@stylexjs/stylex';
 
 import {
   colorVars,
+  focusVars,
   fontWeightVars,
   radiusVars,
   shadowVars,
@@ -22,6 +23,7 @@ const NAV_WIDTH = `calc(${space['40']} + ${space['15']})`;
 const CONTENT_MAX_WIDTH = '56rem';
 
 const NAV_GAP = space['0.5'];
+const RING_ROOM = `calc(${focusVars['--cl-focus-outline-width']} + ${focusVars['--cl-focus-outline-offset']})`;
 const HALF_GAP = `calc(-1 * ${NAV_GAP} / 2)`;
 
 export const styles = stylex.create({
@@ -183,6 +185,11 @@ export const styles = stylex.create({
     isolation: 'isolate',
     position: 'relative',
     minWidth: 0,
+  },
+
+  navListRingRoom: {
+    margin: `calc(-1 * ${RING_ROOM})`,
+    padding: RING_ROOM,
   },
 
   navGroup: {
@@ -370,3 +377,4 @@ export const styles = stylex.create({
 export const contentScroll = scrollAreaRoot;
 // A stable gutter so a page that does not scroll does not reflow the one that did.
 export const contentViewportScroll = scrollAreaViewport('stable');
+export const navListScroll = [scrollAreaViewport(), styles.navListRingRoom];

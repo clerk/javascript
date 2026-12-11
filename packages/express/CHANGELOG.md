@@ -1,5 +1,13 @@
 # Change Log
 
+## 2.1.108
+
+### Patch Changes
+
+- Updated dependencies [[`c46d226`](https://github.com/clerk/javascript/commit/c46d226a034817f8065faa1fe10c6196710b04da)]:
+  - @clerk/shared@4.53.2
+  - @clerk/backend@3.38.1
+
 ## 2.1.107
 
 ### Patch Changes
