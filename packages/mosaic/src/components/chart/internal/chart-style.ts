@@ -41,26 +41,8 @@ export interface ChartStyleContextValue {
 
 export const ChartStyleContext = React.createContext<ChartStyleContextValue | null>(null);
 
-/** True inside `BarChart.Plot`, which renders the headless root the drawn parts need. */
-export const ChartPlotContext = React.createContext(false);
-
-/** For a part that reads the chart, such as `BarChart.Legend`. */
-export function useChartStyle(part: string): ChartStyleContextValue {
-  const context = React.useContext(ChartStyleContext);
-  if (!context) {
-    throw new Error(`<${part}> must be used within a chart root, such as <BarChart.Root>`);
-  }
-  return context;
-}
-
-/** For a part drawn on the plot, such as `BarChart.Grid`. */
-export function usePlotStyle(part: string): ChartStyleContextValue {
-  const context = useChartStyle(part);
-  if (!React.useContext(ChartPlotContext)) {
-    throw new Error(`<${part}> must be used within <BarChart.Plot>`);
-  }
-  return context;
-}
+/** The chart style inside `BarChart.Plot`, which renders the headless root the drawn parts need. */
+export const ChartPlotContext = React.createContext<ChartStyleContextValue | null>(null);
 
 /**
  * Which axes are mounted, so the plot leaves room only for those. An axis registers in a layout

@@ -3,7 +3,7 @@ import type {} from '@vitest/browser-playwright';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { cdp, page } from 'vitest/browser';
 
-import { MosaicLocalizationProvider, resolveLocalization } from '../../../localization';
+import { MosaicLocalizationContext, resolveLocalization } from '../../../localization';
 import {
   type ActiveBar,
   BarChart,
@@ -610,7 +610,7 @@ describe('BarChart.Tooltip position', () => {
 describe('BarChart.Tooltip keyboard', () => {
   it('describes the keys in the language of the localization', async () => {
     await renderChart(
-      <MosaicLocalizationProvider
+      <MosaicLocalizationContext.Provider
         value={resolveLocalization({
           overrides: {
             chart: {
@@ -622,7 +622,7 @@ describe('BarChart.Tooltip keyboard', () => {
         })}
       >
         <GrowthChart />
-      </MosaicLocalizationProvider>,
+      </MosaicLocalizationContext.Provider>,
     );
     expect(surface()).toHaveAccessibleDescription('Gauche et Droite choisissent une période. Échap ferme.');
   });

@@ -3,7 +3,8 @@
 import React from 'react';
 
 import { type ComponentProps, type DefaultProps, mergeProps, useRender } from '../../utils';
-import { useBarsContext } from './bar-context';
+import { useRequiredContext } from '../../utils/context';
+import { BarsContext } from './bar-context';
 
 export type ChartProjectionOutlineProps = ComponentProps<'g'>;
 
@@ -15,7 +16,7 @@ export type ChartProjectionOutlineProps = ComponentProps<'g'>;
 export const ChartProjectionOutline = React.forwardRef<SVGGElement, ChartProjectionOutlineProps>(
   function ChartProjectionOutline(props, ref) {
     const { render, ...otherProps } = props;
-    const { setProjectionOutline } = useBarsContext('ProjectionOutline');
+    const { setProjectionOutline } = useRequiredContext(BarsContext, 'Chart.Bars');
 
     const ownProps = {
       'aria-hidden': true,

@@ -13,18 +13,19 @@ import {
   type ChartYLineProps as PrimitiveChartYLineProps,
   type ChartYTickProps as PrimitiveChartYTickProps,
 } from '../../primitives/chart';
+import { useRequiredContext } from '../../primitives/utils/context';
 import type { MosaicStyleProps } from '../../props';
 import { mergeStyleProps, themeProps } from '../../props';
 import { focusOutline } from '../../styles/focus-outline.styles';
 import { reset } from '../../styles/reset.styles';
 import { partStyles } from './chart-parts.styles';
-import { type ChartAxis, usePlotStyle } from './internal/chart-style';
+import { type ChartAxis, ChartPlotContext } from './internal/chart-style';
 
 type Styled<Props> = Omit<Props, 'className' | 'style'> & MosaicStyleProps;
 
 /** Reserves an axis gutter beside the plot while the axis is mounted. */
-function useAxisGutter(axis: ChartAxis, part: string) {
-  const context = usePlotStyle(part);
+function useAxisGutter(axis: ChartAxis) {
+  const context = useRequiredContext(ChartPlotContext, 'BarChart.Plot');
   const { registerAxis } = context;
   React.useLayoutEffect(() => registerAxis(axis), [axis, registerAxis]);
   return context;
@@ -37,7 +38,7 @@ export const ChartGrid = React.forwardRef<SVGSVGElement, ChartGridProps>(functio
   { children, xstyle, ...rest },
   ref,
 ) {
-  usePlotStyle('Grid');
+  useRequiredContext(ChartPlotContext, 'BarChart.Plot');
   return (
     <Primitive.Grid
       ref={ref}
@@ -95,7 +96,7 @@ export const ChartYAxis = React.forwardRef<SVGSVGElement, ChartYAxisProps>(funct
   { format, children, xstyle, ...rest },
   ref,
 ) {
-  const { style } = useAxisGutter('y', 'YAxis');
+  const { style } = useAxisGutter('y');
   const formatValue = style.format.value;
   const formatTick = React.useCallback((value: number) => formatValue(value, 'axis'), [formatValue]);
   return (
@@ -139,7 +140,7 @@ export const ChartXAxis = React.forwardRef<SVGSVGElement, ChartXAxisProps>(funct
   { format, children, xstyle, ...rest },
   ref,
 ) {
-  const { style } = useAxisGutter('x', 'XAxis');
+  const { style } = useAxisGutter('x');
   const formatCategory = style.format.category;
   const formatTick = React.useCallback((key: string) => formatCategory(key, 'axis'), [formatCategory]);
   return (
@@ -182,7 +183,7 @@ export const ChartTooltip = React.forwardRef<HTMLDivElement, ChartTooltipProps>(
   { cursor = true, xstyle, ...rest },
   ref,
 ) {
-  const { style } = usePlotStyle('Tooltip');
+  const { style } = useRequiredContext(ChartPlotContext, 'BarChart.Plot');
   return (
     <Primitive.Selection
       {...mergeStyleProps(
