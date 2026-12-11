@@ -21,11 +21,21 @@ import {
   useRole,
   useTypeahead,
 } from '@floating-ui/react';
-import { type ReactElement, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  type ReactElement,
+  type ReactNode,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 
 import { useControllableState } from '../hooks/use-controllable-state';
 import { useReturnFocus } from '../hooks/use-return-focus';
 import { useTransition } from '../hooks/use-transition';
+import { PortalContext } from '../portal/portal';
 import { Provider } from '../utils/context';
 import { cssVars } from '../utils/css-vars';
 import { alignSelectedItem } from './align-selected-item';
@@ -163,6 +173,7 @@ function SelectInner(props: SelectProps<unknown>) {
     update,
   } = useFloating({
     nodeId,
+    strategy: useContext(PortalContext).strategy,
     open,
     onOpenChange: handleOpenChange,
     placement: placementProp,

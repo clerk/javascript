@@ -18,6 +18,10 @@ export default {
     },
     {
       do: true,
+      text: 'Set `strategy="fixed"` when the container sits inside an `overflow: hidden` ancestor, such as a drawer panel, so anchored overlays are not clipped. It cannot escape an ancestor with a `transform`, `filter` or `contain`.',
+    },
+    {
+      do: true,
       text: 'Call `useGetPortalContainer` when code that mounts its own UI needs the container. It returns `undefined` without a provider.',
     },
   ],
@@ -35,7 +39,14 @@ export default {
     },
     PortalProvider: {
       description: 'Sets where Mosaic overlays below it portal to. Overlays wait until the container exists.',
-      props: { container: { type: 'PortalContainer', doc: 'The element or ref to portal into.' } },
+      props: {
+        container: { type: 'PortalContainer', doc: 'The element or ref to portal into.' },
+        strategy: {
+          type: "'absolute' | 'fixed'",
+          doc: 'How anchored overlays below it, such as Select, Popover, Menu and Tooltip, position.',
+          default: "'absolute'",
+        },
+      },
     },
   },
   examples: [

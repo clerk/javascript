@@ -17,10 +17,11 @@ import {
   useListNavigation,
   useRole,
 } from '@floating-ui/react';
-import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { type ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 
 import { useControllableState } from '../hooks/use-controllable-state';
 import { useTransition } from '../hooks/use-transition';
+import { PortalContext } from '../portal/portal';
 import { Provider } from '../utils/context';
 import { cssVars } from '../utils/css-vars';
 import {
@@ -104,6 +105,7 @@ function AutocompleteInner(props: AutocompleteProps) {
     placement,
   } = useFloating<HTMLInputElement>({
     nodeId,
+    strategy: useContext(PortalContext).strategy,
     open,
     onOpenChange: setOpen,
     placement: placementProp,

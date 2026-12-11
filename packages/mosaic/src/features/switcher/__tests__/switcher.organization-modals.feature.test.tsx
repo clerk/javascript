@@ -88,6 +88,14 @@ async function create(user: User, name: string) {
   await user.click(dialog.getByRole('button', { name: 'Create organization' }));
 }
 
+function positionOf(element: HTMLElement) {
+  let node: HTMLElement | null = element;
+  while (node && node.style.position === '') {
+    node = node.parentElement;
+  }
+  return node?.style.position;
+}
+
 async function openInvite() {
   const user = await openSwitcher();
   await user.click(screen.getByRole('button', { name: 'Invite members' }));
@@ -351,6 +359,31 @@ describe('Switcher with experimental.newInviteMembers', () => {
     await openInvite();
 
     expect(within(container).getByRole('dialog', { name: 'Invite members' })).toBeInTheDocument();
+  });
+
+  it('positions its role list with the strategy the app provides', async () => {
+    const container = document.body.appendChild(document.createElement('div'));
+    onTestFinished(() => container.remove());
+    serveFapi(signedIn());
+    await renderWithClerk(
+      <PortalProvider
+        container={container}
+        strategy='fixed'
+      >
+        <Switcher />
+      </PortalProvider>,
+      undefined,
+      undefined,
+      flag,
+    );
+    const { user, dialog } = await openInvite();
+
+    const roles = dialog.getByRole('combobox', { name: /Role/ });
+    await waitFor(() => expect(roles).toBeEnabled());
+    await user.click(roles);
+    const list = await screen.findByRole('listbox');
+
+    expect(positionOf(list)).toBe('fixed');
   });
 
   it('closes when the active organization no longer lets the user invite', async () => {

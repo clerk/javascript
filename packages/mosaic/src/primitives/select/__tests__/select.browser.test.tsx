@@ -1,7 +1,9 @@
 import { cleanup, render, screen } from '@testing-library/react';
+import React from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { userEvent } from 'vitest/browser';
 
+import { PortalProvider } from '../../portal';
 import { Select, type SelectItem } from '../index';
 
 afterEach(() => cleanup());
@@ -86,6 +88,61 @@ describe('Select in a real browser', () => {
     await expect.poll(() => Math.abs(top(positioner) - top(trigger) - gap)).toBeLessThan(1);
   });
 });
+
+describe('Select in a narrow overflow: hidden container', () => {
+  it('shows the whole list when the portal provider positions fixed', async () => {
+    render(<ClippedSelect />);
+
+    await userEvent.click(screen.getByRole('combobox'));
+
+    const option = await screen.findByRole('option', { name: 'Item 1' });
+    const rect = option.getBoundingClientRect();
+    expect(rect.right).toBeGreaterThan(screen.getByTestId('clip').getBoundingClientRect().right);
+    await expect
+      .poll(() => option.contains(document.elementFromPoint(rect.right - 2, rect.top + rect.height / 2)))
+      .toBe(true);
+  });
+});
+
+function ClippedSelect() {
+  const container = React.useRef<HTMLDivElement>(null);
+  return (
+    <div
+      data-testid='clip'
+      style={{ position: 'relative', overflow: 'hidden', width: '320px', height: '200px' }}
+    >
+      <div ref={container} />
+      <PortalProvider
+        container={container}
+        strategy='fixed'
+      >
+        <Select.Root
+          items={manyItems.slice(0, 3)}
+          alignItemWithTrigger={false}
+        >
+          <Select.Trigger>
+            <Select.Value placeholder='Pick...' />
+          </Select.Trigger>
+          <Select.Portal>
+            <Select.Positioner>
+              <Select.Popup style={{ display: 'flex', flexDirection: 'column', width: '400px' }}>
+                {manyItems.slice(0, 3).map(({ label, value }) => (
+                  <Select.Item
+                    key={value}
+                    value={value}
+                    label={label}
+                  >
+                    {label}
+                  </Select.Item>
+                ))}
+              </Select.Popup>
+            </Select.Positioner>
+          </Select.Portal>
+        </Select.Root>
+      </PortalProvider>
+    </div>
+  );
+}
 
 function ScrollingSelect() {
   return (
