@@ -61,11 +61,11 @@ export class IdPOAuthAccessToken {
     readonly revoked: boolean,
     readonly revocationReason: string | null,
     readonly expired: boolean,
-    /** The Unix timestamp (in seconds) when the access token expires. */
+    /** The Unix timestamp when the access token expires. Uses seconds for Backend API responses and milliseconds for locally verified JWTs. */
     readonly expiration: number | null,
-    /** The Unix timestamp (in seconds) when the access token was created. */
+    /** The Unix timestamp when the access token was created. Uses seconds for Backend API responses and milliseconds for locally verified JWTs. */
     readonly createdAt: number,
-    /** The Unix timestamp (in seconds) when the access token was last updated. */
+    /** The Unix timestamp when the access token was last updated. Uses seconds for Backend API responses and milliseconds for locally verified JWTs. */
     readonly updatedAt: number,
     /** The intended audience for the access token. */
     readonly aud?: string[],
