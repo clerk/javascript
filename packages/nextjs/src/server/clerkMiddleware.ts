@@ -148,7 +148,9 @@ export const clerkMiddleware = ((...args: unknown[]): NextMiddleware | NextMiddl
 
   const baseNextMiddleware: NextMiddleware = withLogger('clerkMiddleware', logger => async (request, event) => {
     // Handles the case where `options` is a callback function to dynamically access `NextRequest`
-    const resolvedParams = typeof params === 'function' ? await params(request) : params;
+    const middlewareOptions = typeof params === 'function' ? await params(request) : params;
+    const { poppy } = middlewareOptions;
+    const resolvedParams = typeof poppy === 'object' ? { ...middlewareOptions, poppy: true } : middlewareOptions;
 
     const publishableKey = assertKey(resolvedParams.publishableKey || PUBLISHABLE_KEY, () =>
       errorThrower.throwMissingPublishableKeyError(),
@@ -206,7 +208,7 @@ export const clerkMiddleware = ((...args: unknown[]): NextMiddleware | NextMiddl
     return clerkMiddlewareRequestDataStorage.run(requestDataStore, async () => {
       const resolvedClerkClient = await clerkClient();
 
-      if (options.poppy) {
+      if (poppy) {
         const poppyRequestUrl = createClerkRequest(request).clerkUrl;
         if (
           poppyRequestUrl.pathname === '/.well-known/poppy.json' ||
@@ -218,7 +220,12 @@ export const clerkMiddleware = ((...args: unknown[]): NextMiddleware | NextMiddl
           const metadata = await resolvedClerkClient.artifacts.getPoppyJson();
           const headers = { 'Cache-Control': 'no-store' };
           if (poppyRequestUrl.pathname === '/.well-known/poppy.json') {
-            return Response.json(metadata, { headers });
+            if (poppy === true) {
+              return Response.json(metadata, { headers });
+            }
+            const { apis: backendApis, ...artifact } = metadata as { apis?: { url: string }[] };
+            const apis = new Map([...(backendApis ?? []), ...(poppy.apis ?? [])].map(api => [api.url, api]));
+            return Response.json({ ...artifact, ...(apis.size > 0 && { apis: [...apis.values()] }) }, { headers });
           }
           const { organization, auth } = metadata as {
             organization: { domain: string; name?: string };

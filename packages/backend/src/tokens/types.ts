@@ -1,5 +1,5 @@
 import type { MatchFunction } from '@clerk/shared/pathToRegexp';
-import type { PendingSessionOptions } from '@clerk/shared/types';
+import type { Autocomplete, PendingSessionOptions } from '@clerk/shared/types';
 
 import type { ApiClient, APIKey, IdPOAuthAccessToken, M2MToken } from '../api';
 import type {
@@ -13,16 +13,22 @@ import type {
 import type { SessionTokenType, TokenType } from './tokenTypes';
 import type { VerifyTokenOptions } from './verify';
 
+type PoppyApi = {
+  type: Autocomplete<'mcp' | 'openapi'>;
+  url: string;
+  description: string;
+};
+
 /**
  * @interface
  */
 export type AuthenticateRequestOptions = {
   /**
-   * Clerk's preview flag for publishing Poppy discovery through `clerkMiddleware()`.
+   * Enable Poppy discovery with `true` or supply additional APIs. An exact URL match replaces the entire backend entry.
    * The Backend API supplies Clerk's hosted browser Session endpoint. No application join or callback route is needed.
    * This option may change while Poppy is a draft.
    */
-  poppy?: boolean;
+  poppy?: boolean | { apis?: readonly PoppyApi[] };
   /**
    * The Clerk Publishable Key from the [**API keys**](https://dashboard.clerk.com/~/api-keys) page in the Clerk Dashboard.
    */
