@@ -87,11 +87,13 @@ Most problems a feature hits already have a shared answer. Find the line for you
 - The installed Solana wallets a wallet picker lists → `useSolanaWallets` (`src/hooks/`), with `loadSolanaWallets` to await the list before the picker opens
 - A spinner that should not flash or flicker → `useSpinDelay` (`src/hooks/`)
 - Keeping an action pending after it starts a full-page redirect, such as to an OAuth provider → `REDIRECT_HOLD_MS` (`src/utils/redirect.ts`)
+- Landing after a sign-in or sign-up activates: Clerk's redirect options, a session task's URL, and the `setActive` navigate callback → `redirectOptions`, `taskUrlFor` and `navigateAfter` (`src/utils/redirect.ts`)
 - A placeholder for content that is still loading → `Skeleton` (`src/components/skeleton/`), see [Skeletons](docs/skeletons.md)
 - A date shown to the user → `formatDate` (`src/utils/format-date.ts`)
 - Any current time read during render → `useNow` (`src/hooks/`), with `until` to stop ticking at a deadline
 - An inline message row; height is undefined until measured → `useHeldMessage`, `useMessageHeight`, `FeedbackBody` (`src/utils/feedback.tsx`) + `src/styles/feedback.styles.ts`
 - Data read from a Clerk resource that should be cached across mounts → A query hook in `src/queries/`, called from the model (`src/queries/use-user-sessions-query.ts`)
+- Taking a param the flow has used up, such as an invitation's ticket, out of the page's query string → `useRemoveQueryParams` (`src/routing/use-router.ts`), which replaces through the host router's adapter, or `history` without one
 - The seconds left on a resend cooldown, for display → `useResendSeconds` (`src/hooks/`), from a `resendAvailableAt` time kept in the machine
 - The Resend link on a code or email link step, with its countdown → `verificationResend` (`src/blocks/verification/`), passed to the step as `resend`
 - The application's logo above a card header, linked to its home URL → `applicationLogo` in the model and `ApplicationLogo` once, first in `Card.Root`, before `Flow.Root` when the card has steps (`src/blocks/application-logo/`)
@@ -108,6 +110,7 @@ Most problems a feature hits already have a shared answer. Find the line for you
 - One screen replacing another on the same card or dialog → `Flow` (`src/components/flow/`), see [Views](docs/views.md)
 - A route the owner's state does not allow, replaced with the allowed one and no history entry → `useRouteGuard` (`src/routing/`)
 - An interaction with an async lifecycle or two values that move together → A machine in the controller file, via `setup()` (`src/machine/`)
+- An icon or spinner beside text that can wrap → `iconAlign.text` (`src/styles/icon-align.styles.ts`), see [StyleX → Icons beside text](docs/stylex.md#icons-beside-text)
 - Styles several components share → `src/styles/*.styles.ts`
 - Anything else small: a permission, verification codes, backup codes, avatar files, a list patch → List `src/utils/`, `src/hooks/` and `src/primitives/hooks/` first; most of these already have a helper
 

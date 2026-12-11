@@ -2092,6 +2092,7 @@ export const daDK: LocalizationResource = {
         infoText__ableToScan: undefined,
         infoText__unableToScan: undefined,
         inputLabel__unableToScan1: undefined,
+        qrCodeLabel: undefined,
       },
       success: {
         finishButton: undefined,
@@ -2447,6 +2448,7 @@ export const daDK: LocalizationResource = {
           'Sørg for, at tidsbaserede eller engangsadgangskoder er aktiveret, og afslut derefter tilknytningen af din konto.',
         inputLabel__unableToScan2:
           "Alternativt, hvis din autentificeringsapp understøtter TOTP URI'er, kan du også kopiere hele URI'en.",
+        qrCodeLabel: undefined,
       },
       removeResource: {
         messageLine1: 'Bekræftelseskoder fra denne autentificeringsapp kræves ikke længere, når du logger ind.',

@@ -1,16 +1,15 @@
 import { useMergeRefs } from '@floating-ui/react';
 import type { FormEvent, ReactNode, Ref } from 'react';
-import { useId } from 'react';
+import { useContext, useId } from 'react';
 
 import { Button, SubmitButton } from '../../components/button';
 import { Card } from '../../components/card';
-import { useCardActionsLayout } from '../../components/card/card';
+import { CardContext } from '../../components/card/card';
 import { Field } from '../../components/field';
 import { Otp } from '../../components/otp';
 import { useFlowAutoFocus } from '../../primitives/flow/flow-step-context';
 import { Form } from '../../primitives/form';
 import { CODE_LENGTH } from '../../utils/verification';
-import { styles } from './verification.styles';
 
 export interface VerificationCodeMessages {
   title: string;
@@ -73,7 +72,8 @@ export function VerificationCode({
   };
 
   // Stacked, the primary goes first. In a row it goes last, as in every Mosaic dialog.
-  const primaryFirst = useCardActionsLayout() === 'column';
+  const card = useContext(CardContext);
+  const primaryFirst = card?.actionsLayout === 'column';
   const primary = (
     <SubmitButton
       form={formId}
@@ -116,6 +116,7 @@ export function VerificationCode({
           onSubmit={handleSubmit}
         >
           <Field.Root
+            align={card?.align}
             required
             invalid={Boolean(errorMessage)}
             disabled={isPending}
@@ -125,7 +126,7 @@ export function VerificationCode({
             <Otp
               ref={useMergeRefs<HTMLElement>([focusRef, useFlowAutoFocus<HTMLInputElement>()])}
               name='code'
-              length={length}
+              maxLength={length}
               value={value}
               onValueChange={onValueChange}
               onComplete={code => {
@@ -134,11 +135,11 @@ export function VerificationCode({
                 }
               }}
             />
-            <Field.Message xstyle={styles.belowCode}>
+            <Field.Message>
               <Field.Error>{errorMessage}</Field.Error>
             </Field.Message>
             {resend ? (
-              <Field.Description xstyle={styles.belowCode}>
+              <Field.Description>
                 {resend.text}{' '}
                 <Button
                   type='button'

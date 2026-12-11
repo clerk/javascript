@@ -21,6 +21,7 @@ import expo.modules.kotlin.Promise
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.combine
@@ -48,6 +49,7 @@ class ClerkExpoModule : Module() {
     private var configuredPublishableKey: String? = null
     private val mainHandler = Handler(Looper.getMainLooper())
     private var clientInvalidationObserverJob: Job? = null
+    private var restoreCredentialSignOutObserverJob: Job? = null
     private val clientInvalidationTracker = ClerkClientInvalidationTracker(
         schedule = { flush -> mainHandler.post(flush) },
         emit = { sendEvent(NATIVE_CLIENT_INVALIDATED_EVENT, emptyMap<String, Any?>()) }
@@ -76,6 +78,8 @@ class ClerkExpoModule : Module() {
             authFlowStateObserverJob = null
             clientInvalidationObserverJob?.cancel()
             clientInvalidationObserverJob = null
+            restoreCredentialSignOutObserverJob?.cancel()
+            restoreCredentialSignOutObserverJob = null
             mainHandler.removeCallbacksAndMessages(null)
         }
 
@@ -187,6 +191,7 @@ class ClerkExpoModule : Module() {
 
                 val didAdoptSeed = adoptSeedDeviceTokenIfNeeded(seedDeviceToken)
                 startClientInvalidationObserver()
+                startRestoreCredentialSignOutObserver()
                 if (didAdoptSeed) {
                     // An initialization refresh started before the seed was stored is fenced off by the token change.
                     launch {
@@ -220,6 +225,23 @@ class ClerkExpoModule : Module() {
         clientInvalidationObserverJob = coroutineScope.launch {
             Clerk.clientFlow.collect { client ->
                 clientInvalidationTracker.observe(clientFingerprint(client))
+            }
+        }
+    }
+
+    private fun startRestoreCredentialSignOutObserver() {
+        if (restoreCredentialSignOutObserverJob != null) {
+            return
+        }
+
+        // Collect on IO so RestoreCredentials.clear()'s synchronous file write and fsync never run
+        // on the main thread, while UNDISPATCHED enters clear() before the next client emission.
+        restoreCredentialSignOutObserverJob = coroutineScope.launch(Dispatchers.IO) {
+            val signOutDetector = ClerkSignOutDetector()
+            Clerk.clientFlow.collect { client ->
+                if (signOutDetector.signedOut(client, System.currentTimeMillis())) {
+                    launch(start = CoroutineStart.UNDISPATCHED) { clearRestoreCredential() }
+                }
             }
         }
     }
@@ -294,6 +316,14 @@ class ClerkExpoModule : Module() {
             } catch (e: Exception) {
                 promise.reject("E_REFRESH_CLIENT_FAILED", e.message ?: "Client refresh failed", e)
             }
+        }
+    }
+
+    private suspend fun clearRestoreCredential() {
+        val result = Clerk.restoreCredentials.clear()
+        if (result is ClerkResult.Failure) {
+            val detail = result.error?.firstMessage() ?: result.throwable?.message ?: result.error
+            debugLog(TAG, "Restore credential cleanup after a sign-out did not complete: $detail")
         }
     }
 

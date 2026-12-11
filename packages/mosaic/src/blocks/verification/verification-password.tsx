@@ -1,10 +1,10 @@
 import { useMergeRefs } from '@floating-ui/react';
 import type { FormEvent, Ref } from 'react';
-import { useId } from 'react';
+import { useContext, useId } from 'react';
 
 import { Button, SubmitButton } from '../../components/button';
 import { Card } from '../../components/card';
-import { useCardActionsLayout } from '../../components/card/card';
+import { CardContext } from '../../components/card/card';
 import { Field } from '../../components/field';
 import { PasswordInput } from '../../components/password-input';
 import { useFlowAutoFocus } from '../../primitives/flow/flow-step-context';
@@ -57,7 +57,7 @@ export function VerificationPassword({
   };
 
   // Stacked, the primary goes first. In a row it goes last, as in every Mosaic dialog.
-  const primaryFirst = useCardActionsLayout() === 'column';
+  const primaryFirst = useContext(CardContext)?.actionsLayout === 'column';
   const primary = (
     <SubmitButton
       form={formId}

@@ -2103,6 +2103,7 @@ export const esCR: LocalizationResource = {
         infoText__ableToScan: undefined,
         infoText__unableToScan: undefined,
         inputLabel__unableToScan1: undefined,
+        qrCodeLabel: undefined,
       },
       success: {
         finishButton: undefined,
@@ -2465,6 +2466,7 @@ export const esCR: LocalizationResource = {
           'Asegúrate de que las contraseñas de Un-Solo-Uso o Por-Tiempo estén habilitadas, luego finaliza la vinculación con tu cuenta.',
         inputLabel__unableToScan2:
           'Alternativamente, si tu autenticador admite URIs TOTP, también puedes copiar la URI completa.',
+        qrCodeLabel: undefined,
       },
       removeResource: {
         messageLine1: 'El código de verificación de este autenticador ya no será necesario al iniciar sesión.',

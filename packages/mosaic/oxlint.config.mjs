@@ -5,6 +5,26 @@ import noUnneededEffects from 'eslint-plugin-react-you-might-not-need-an-effect'
 import { defineConfig } from 'oxlint';
 
 const mosaicRoot = import.meta.dirname;
+const restrictedImports = {
+  paths: [
+    {
+      message: "Please always import from '@clerk/shared/<module>' instead of '@clerk/shared'.",
+      name: '@clerk/shared',
+    },
+  ],
+  patterns: [
+    {
+      group: ['!@clerk/shared/*'],
+      message: 'ignore this line -- eslint matching workaround to allow all imports except @clerk/shared',
+    },
+    {
+      group: ['@emotion/*'],
+      message: 'Please do not import emotion directly. Import helpers from ./design-system or ./primitives instead.',
+    },
+  ],
+};
+const chartInternalMessage =
+  'The chart selection engine is for chart-type hooks. Import it only from a chart-type folder under src/primitives/chart/, such as chart/bars/.';
 const SHARED = ['primitives', 'icons', 'machine', 'utils', 'hooks', 'styles', 'components', 'localization', 'root'];
 const FLOW_UI = { file: { categories: { anyOf: ['view', 'controller'] } } };
 const CLERK_DATA_HOOKS = [
@@ -298,28 +318,7 @@ export default defineConfig({
     'custom-rules/no-unstable-methods': 'error',
     'custom-rules/no-raw-inert': 'error',
     'no-label-var': 'error',
-    'no-restricted-imports': [
-      'error',
-      {
-        paths: [
-          {
-            message: "Please always import from '@clerk/shared/<module>' instead of '@clerk/shared'.",
-            name: '@clerk/shared',
-          },
-        ],
-        patterns: [
-          {
-            group: ['!@clerk/shared/*'],
-            message: 'ignore this line -- eslint matching workaround to allow all imports except @clerk/shared',
-          },
-          {
-            group: ['@emotion/*'],
-            message:
-              'Please do not import emotion directly. Import helpers from ./design-system or ./primitives instead.',
-          },
-        ],
-      },
-    ],
+    'no-restricted-imports': ['error', restrictedImports],
     'react/button-has-type': 'error',
     'react/jsx-boolean-value': 'error',
     'react/jsx-fragments': 'error',
@@ -469,6 +468,41 @@ export default defineConfig({
       files: ['**/*.test-d.ts'],
       rules: {
         'no-unused-vars': 'off',
+      },
+    },
+    {
+      files: ['src/**/*'],
+      excludeFiles: ['src/primitives/chart/**', 'src/**/__tests__/**', 'src/**/*.test.{ts,tsx}', 'src/**/*.test-d.ts'],
+      rules: {
+        'no-restricted-imports': [
+          'error',
+          {
+            ...restrictedImports,
+            patterns: [
+              ...restrictedImports.patterns,
+              {
+                group: ['**/chart/internal', '**/chart/internal/*'],
+                message: chartInternalMessage,
+              },
+            ],
+          },
+        ],
+      },
+    },
+    {
+      files: ['src/primitives/chart/*'],
+      excludeFiles: ['src/**/*.test.{ts,tsx}', 'src/**/*.test-d.ts'],
+      rules: {
+        'no-restricted-imports': [
+          'error',
+          {
+            ...restrictedImports,
+            patterns: [
+              ...restrictedImports.patterns,
+              { group: ['./internal', './internal/*'], message: chartInternalMessage },
+            ],
+          },
+        ],
       },
     },
     {

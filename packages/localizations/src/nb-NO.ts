@@ -2115,6 +2115,7 @@ export const nbNO: LocalizationResource = {
           'Sett opp en ny innloggingsmetode i autentiseringsappen og skriv inn nøkkelen som er oppgitt nedenfor.',
         inputLabel__unableToScan1:
           'Sørg for at tidsbaserte eller engangspassord er aktivert, og fullfør deretter koblingen av kontoen din.',
+        qrCodeLabel: undefined,
       },
       success: {
         finishButton: 'Fortsett',
@@ -2479,6 +2480,7 @@ export const nbNO: LocalizationResource = {
           'Sørg for at tidsbaserte eller engangspassord er aktivert, og fullfør deretter koblingen av kontoen din.',
         inputLabel__unableToScan2:
           'Alternativt, hvis autentiseringsappen din støtter TOTP URI-er, kan du også kopiere hele URI-en.',
+        qrCodeLabel: undefined,
       },
       removeResource: {
         messageLine1: 'Verifiseringskoder fra denne autentiseringsappen vil ikke lenger være påkrevd ved pålogging.',

@@ -114,7 +114,7 @@ interface SignUpDetailsOptions {
   isHeldByProvider: boolean;
   globalErrorMessage?: string;
   onSubmit?: () => void;
-  onNext: (result: SignUpCreateResult) => void;
+  onNext: (result: SignUpCreateResult, origin?: 'provider') => void;
   onSignIn: () => void;
   startEnterpriseSso: () => Promise<SignUpCreateResult | undefined>;
   solanaWallets: SolanaWalletDiscovery;
@@ -162,9 +162,10 @@ export function useSignUpDetailsController(
       providerActions.reset();
       const submitFields = fieldsFor(values);
       const createIdentifier = alternativeChannel ? 'phoneNumber' : identifier;
+      const hidden = purpose === 'start' ? details.startHiddenValuesFor(createIdentifier) : undefined;
       const result =
         purpose === 'continue' || details.inTicketSignUp
-          ? await details.update(detailsValues(values, submitFields))
+          ? await details.update(detailsValues(values, submitFields, hidden))
           : await details.create(
               detailsValues(
                 values,
@@ -174,7 +175,7 @@ export function useSignUpDetailsController(
                       ...submitFields,
                     }
                   : submitFields,
-                details.startHiddenValuesFor(createIdentifier),
+                hidden,
               ),
               { channel: alternativeChannel?.id },
             );
@@ -248,7 +249,7 @@ export function useSignUpDetailsController(
         continueSignUp: purpose === 'continue',
       });
       if (result) {
-        onNext(result);
+        onNext(result, 'provider');
         return;
       }
       await new Promise(resolve => setTimeout(resolve, REDIRECT_HOLD_MS));
@@ -259,7 +260,7 @@ export function useSignUpDetailsController(
     void providerActions.run(walletName ?? strategy, async () => {
       const result = await details.web3(strategy, { legalAccepted: form.values.legalAccepted, walletName });
       if (result) {
-        onNext(result);
+        onNext(result, 'provider');
       }
     });
 
@@ -299,7 +300,7 @@ export function useSignUpDetailsController(
         }
         const web3 = details.web3Providers.find(provider => provider.id === id);
         if (web3?.walletPicker) {
-          void providerActions.run(web3.id, async () => onNext(await details.listWallets()));
+          void providerActions.run(web3.id, async () => onNext(await details.listWallets(), 'provider'));
           return;
         }
         if (web3) {

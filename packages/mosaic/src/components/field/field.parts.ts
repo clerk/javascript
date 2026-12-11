@@ -3,6 +3,7 @@ export {
   FieldHeader as Header,
   FieldLabel as Label,
   FieldContent as Content,
+  FieldDetails as Details,
   FieldDescription as Description,
   FieldMessage as Message,
   FieldFeedback as Feedback,

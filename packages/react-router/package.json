@@ -1,6 +1,6 @@
 {
   "name": "@clerk/react-router",
-  "version": "3.7.15",
+  "version": "3.7.19",
   "description": "Clerk SDK for React Router",
   "keywords": [
     "clerk",
@@ -101,8 +101,7 @@
   "dependencies": {
     "@clerk/backend": "workspace:^",
     "@clerk/react": "workspace:^",
-    "@clerk/shared": "workspace:^",
-    "cookie": "1.0.2"
+    "@clerk/shared": "workspace:^"
   },
   "devDependencies": {
     "react-router": "7.18.2",

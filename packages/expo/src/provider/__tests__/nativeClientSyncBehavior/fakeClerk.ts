@@ -1,6 +1,6 @@
 import type { FakeClerkServer, FakeServerClientJSON, FapiResponse } from './fakeServer';
 
-type FakeRequestInit = { url: URL; headers: Headers };
+type FakeRequestInit = { url: URL; headers: Headers; signal?: AbortSignal };
 type BeforeRequestHook = (requestInit: FakeRequestInit) => unknown;
 type FakePayload = { client?: FakeServerClientJSON | null; response?: FakeServerClientJSON | null };
 type AfterResponseHook = (
@@ -54,8 +54,12 @@ export class FakeClientResource {
     return this.sessions.filter(session => session.status === 'active');
   }
 
-  fetch = async (_options?: { fetchMaxTries?: number }): Promise<FakeClientResource> => {
-    const response = await this.clerk.fapi(token => this.clerk.server.getClient('js', token), 'response');
+  fetch = async (options?: { fetchMaxTries?: number; abortSignal?: AbortSignal }): Promise<FakeClientResource> => {
+    const response = await this.clerk.fapi(
+      token => this.clerk.server.getClient('js', token),
+      'response',
+      options?.abortSignal,
+    );
     return this.fromJSON(response.client);
   };
 
@@ -114,8 +118,9 @@ export class FakeClerk {
   async fapi<T extends FapiResponse>(
     request: (token: string | null) => Promise<T>,
     clientField: 'client' | 'response' = 'client',
+    signal?: AbortSignal,
   ): Promise<T> {
-    const requestInit = await this.#prepareRequest();
+    const requestInit = await this.#prepareRequest(signal);
     const response = await request(requestInit.headers.get('authorization') || null);
     const headers = new Headers(response.token ? { authorization: response.token } : {});
     const payload: FakePayload = { [clientField]: response.client };
@@ -130,8 +135,8 @@ export class FakeClerk {
     return requestInit.headers.get('authorization') || null;
   }
 
-  async #prepareRequest(): Promise<FakeRequestInit> {
-    const requestInit = { url: new URL('https://fapi.clerk.test/v1/client'), headers: new Headers() };
+  async #prepareRequest(signal?: AbortSignal): Promise<FakeRequestInit> {
+    const requestInit = { url: new URL('https://fapi.clerk.test/v1/client'), headers: new Headers(), signal };
     for (const hook of this.#beforeRequestHooks) {
       await hook(requestInit);
     }

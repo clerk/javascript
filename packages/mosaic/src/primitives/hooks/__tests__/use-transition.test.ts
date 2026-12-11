@@ -282,4 +282,18 @@ describe('useTransition', () => {
     expect(result.current.mounted).toBe(true);
     expect(result.current.transitionProps).toEqual({ 'data-open': '' });
   });
+
+  it('stops waiting to unmount as soon as the element reopens', () => {
+    const { ref, el } = createAnimatingRef();
+    const { rerender } = renderHook(({ open }) => useTransition({ open, ref }), {
+      initialProps: { open: true },
+    });
+    act(() => flushRaf());
+
+    rerender({ open: false });
+    const pollsWhileClosing = vi.mocked(el.getAnimations).mock.calls.length;
+    rerender({ open: true });
+
+    expect(vi.mocked(el.getAnimations).mock.calls.length).toBe(pollsWhileClosing);
+  });
 });

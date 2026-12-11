@@ -34,6 +34,7 @@ export const listItem = stylex.create({
       insetBlock: `calc(-1 * ${space['0.5']})`,
       insetInline: `calc(-1 * ${space['0.5']})`,
       content: '""',
+      pointerEvents: 'auto',
       position: 'absolute',
     },
   },

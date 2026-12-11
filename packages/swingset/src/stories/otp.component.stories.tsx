@@ -1,7 +1,9 @@
 import { Field } from '@clerk/mosaic/components/field';
-import type { OtpProps } from '@clerk/mosaic/components/otp';
+import type { OtpProps, OtpStatus } from '@clerk/mosaic/components/otp';
 import { Otp } from '@clerk/mosaic/components/otp';
+import { space } from '@clerk/mosaic/tokens.stylex';
 import * as stylex from '@stylexjs/stylex';
+import { useState } from 'react';
 
 import type { StoryMeta } from '@/lib/types';
 
@@ -18,15 +20,26 @@ export const meta: StoryMeta = {
     _variants: {
       status: { neutral: {}, success: {}, error: {} },
       size: { sm: {}, md: {} },
+      maxLength: { 6: {}, 8: {} },
     },
     _defaultVariants: {
       status: 'neutral',
       size: 'md',
+      maxLength: '6',
     },
   },
 };
 
+const CORRECT_DIGITS = '12345678';
+
 const styles = stylex.create({
+  codeField: {
+    alignContent: 'start',
+    display: 'grid',
+    gap: space['2'],
+    justifyItems: 'start',
+    minHeight: space['20'],
+  },
   stack: {
     display: 'grid',
     gap: 8,
@@ -39,11 +52,45 @@ function knobsAsProps(props: Record<string, unknown>) {
 }
 
 export function Default(props: Record<string, unknown>) {
+  const { maxLength: lengthKnob, ...rest } = knobsAsProps(props);
+  const maxLength = Number(lengthKnob ?? 6);
   return (
-    <Otp
-      {...knobsAsProps(props)}
-      aria-label='Verification code'
+    <CodePlayground
+      key={maxLength}
+      {...rest}
+      maxLength={maxLength}
     />
+  );
+}
+
+function CodePlayground({ status: statusKnob, maxLength, ...rest }: OtpProps) {
+  const correctCode = CORRECT_DIGITS.slice(0, maxLength);
+  const [value, setValue] = useState('');
+  const [result, setResult] = useState<OtpStatus>('neutral');
+  const status = statusKnob && statusKnob !== 'neutral' ? statusKnob : result;
+
+  return (
+    <Field.Root
+      invalid={status === 'error'}
+      xstyle={styles.codeField}
+    >
+      <Otp
+        {...rest}
+        maxLength={maxLength}
+        groupSize={maxLength === 8 ? 4 : undefined}
+        aria-label='Verification code'
+        value={value}
+        status={status}
+        onValueChange={next => {
+          setValue(next);
+          setResult('neutral');
+        }}
+        onComplete={code => setResult(code === correctCode ? 'success' : 'error')}
+      />
+      <Field.Message>
+        <Field.Error>{status === 'error' ? 'Incorrect code. Try again.' : undefined}</Field.Error>
+      </Field.Message>
+    </Field.Root>
   );
 }
 
@@ -83,7 +130,24 @@ export function Error() {
         defaultValue='123456'
         aria-label='Verification code'
       />
-      <Field.Error>Incorrect code</Field.Error>
+      <Field.Message>
+        <Field.Error>Incorrect code</Field.Error>
+      </Field.Message>
+    </Field.Root>
+  );
+}
+
+export function Pending() {
+  return (
+    <Field.Root
+      disabled
+      focusableWhenDisabled
+      xstyle={styles.stack}
+    >
+      <Otp
+        defaultValue='123456'
+        aria-label='Verification code'
+      />
     </Field.Root>
   );
 }
@@ -103,9 +167,9 @@ export function DeviceCode() {
     <Field.Root xstyle={styles.stack}>
       <Field.Label>Device code</Field.Label>
       <Otp
-        length={8}
+        maxLength={8}
         groupSize={4}
-        pattern='alpha'
+        pattern='letters'
         size='sm'
       />
     </Field.Root>

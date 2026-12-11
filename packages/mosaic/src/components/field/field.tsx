@@ -1,5 +1,7 @@
 'use client';
 
+import { inertProps } from '@clerk/shared/inert';
+import { useSafeLayoutEffect } from '@clerk/shared/react';
 import * as stylex from '@stylexjs/stylex';
 import React from 'react';
 
@@ -8,7 +10,7 @@ import { Checkmark } from '../../icons/glyphs/checkmark';
 import { ExclamationCircle } from '../../icons/glyphs/exclamation-circle';
 import { useTransition } from '../../primitives/hooks';
 import { useRender } from '../../primitives/utils';
-import type { MosaicComponentProps } from '../../props';
+import type { MosaicComponentProps, MosaicElementProps } from '../../props';
 import { mergeStyleProps, themeProps } from '../../props';
 import { feedbackHeight, feedbackStyles } from '../../styles/feedback.styles';
 import { reset } from '../../styles/reset.styles';
@@ -16,15 +18,18 @@ import { sizes as typographySizes, styles as typographyStyles } from '../../styl
 import { visuallyHidden } from '../../styles/visually-hidden.styles';
 import { FeedbackBody, hasMessage, useHeldMessage, useMessageHeight } from '../../utils/feedback';
 import type { FieldFeedback as FormFieldFeedback } from '../form';
+import { reveal } from '../reveal/reveal.styles';
 import type { FieldOrientation } from './field.context';
 import {
   FieldContext,
   FieldMessageProvider,
   FieldProvider,
+  FieldReset,
+  mergeIds,
   useRegisterFieldMessage,
   useRegisterFieldPartId,
 } from './field.context';
-import { descriptionAlign, styles } from './field.styles';
+import { rootAlign, styles } from './field.styles';
 
 function useNativeLabelWarning(label: HTMLElement | null) {
   React.useEffect(() => {
@@ -34,8 +39,15 @@ function useNativeLabelWarning(label: HTMLElement | null) {
   }, [label]);
 }
 
+export type FieldAlign = 'start' | 'center';
+
 /** Props for a field container that associates exactly one form control. */
 export interface FieldRootProps extends MosaicComponentProps<'div'> {
+  /**
+   * Aligns the label, description, feedback and `Otp` boxes, such as `center` for a verification code.
+   * @default 'start'
+   */
+  align?: FieldAlign;
   /** `horizontal` places the control beside a `Field.Content` that stacks the label and supporting text. */
   orientation?: FieldOrientation;
   disabled?: boolean;
@@ -54,6 +66,7 @@ const Root = React.forwardRef<HTMLDivElement, FieldRootProps>(function MosaicFie
     render,
     xstyle,
     orientation = 'vertical',
+    align = 'start',
     disabled = false,
     focusableWhenDisabled = false,
     required = false,
@@ -68,11 +81,13 @@ const Root = React.forwardRef<HTMLDivElement, FieldRootProps>(function MosaicFie
     ref,
     props: {
       ...mergeStyleProps(
-        themeProps('field-root', { orientation }),
+        themeProps('field-root', { orientation, align }),
         stylex.props(
           reset.base,
           styles.root,
-          orientation === 'horizontal' && [typographySizes.sm, styles.horizontal],
+          rootAlign[align],
+          typographySizes.sm,
+          orientation === 'horizontal' && styles.horizontal,
           xstyle,
         ),
         rest,
@@ -116,8 +131,8 @@ const Label = React.forwardRef<HTMLElement, FieldLabelProps>(function MosaicFiel
   useNativeLabelWarning(nativeLabel ? label : null);
   const handleClick = (event: React.MouseEvent<HTMLLabelElement>) => {
     onClick?.(event);
-    if (!nativeLabel && controlId && !event.defaultPrevented) {
-      document.getElementById(controlId)?.focus();
+    if (!nativeLabel && !event.defaultPrevented) {
+      context?.focusControl();
     }
   };
   return useRender({
@@ -130,7 +145,7 @@ const Label = React.forwardRef<HTMLElement, FieldLabelProps>(function MosaicFiel
         stylex.props(
           reset.base,
           typographyStyles.base,
-          typographySizes.sm,
+          !context && typographySizes.sm,
           styles.label,
           isVisuallyHidden && visuallyHidden.base,
           xstyle,
@@ -174,19 +189,97 @@ const Content = React.forwardRef<HTMLDivElement, FieldContentProps>(function Mos
   });
 });
 
-export type FieldDescriptionAlign = 'start' | 'center';
-
-/** Props for supporting field text. */
-export interface FieldDescriptionProps extends MosaicComponentProps<'p'> {
+/** Props for the fields a checkbox, switch or radio choice shows while it is checked. */
+export interface FieldDetailsProps extends MosaicElementProps<'div'> {
   /**
-   * Aligns the text, such as `center` under a centered control.
-   * @default 'start'
+   * Shows the details regardless of the field's control. Leave it unset to follow the control's
+   * checked state.
    */
-  align?: FieldDescriptionAlign;
+  open?: boolean;
 }
 
+const Details = React.forwardRef<HTMLDivElement, FieldDetailsProps>(function MosaicFieldDetails(
+  { open: openProp, ...rest },
+  ref,
+) {
+  const checked = React.useContext(FieldContext)?.checked;
+  return (
+    <DetailsPanel
+      key={openProp === undefined && checked === undefined ? 'unreported' : 'reported'}
+      ref={ref}
+      open={openProp ?? checked ?? false}
+      {...rest}
+    />
+  );
+});
+
+const DetailsPanel = React.forwardRef<HTMLDivElement, FieldDetailsProps & { open: boolean }>(
+  function MosaicFieldDetailsPanel({ open, xstyle, children, ...rest }, ref) {
+    const context = React.useContext(FieldContext);
+    const element = React.useRef<HTMLDivElement | null>(null);
+    const focusInside = React.useRef(false);
+    const [disabled, setDisabled] = React.useState(!open);
+    const focusControl = context?.focusControl;
+    useSafeLayoutEffect(() => {
+      if (!open && focusInside.current) {
+        focusControl?.();
+      }
+      setDisabled(!open);
+    }, [open, focusControl]);
+    const { mounted, transitionProps } = useTransition({ open, ref: element });
+    return useRender({
+      defaultTagName: 'div',
+      ref: [ref, element],
+      props: {
+        ...mergeStyleProps(
+          themeProps('field-details'),
+          stylex.props(reset.base, reveal.root, styles.details, xstyle),
+          {
+            ...transitionProps,
+            role: open ? 'group' : undefined,
+            'aria-labelledby': open ? mergeIds(...(context?.labelIds ?? [])) : undefined,
+          },
+          rest,
+        ),
+        children: (
+          <div
+            {...mergeStyleProps(
+              themeProps('field-details-clip'),
+              stylex.props(reset.base, reveal.clip, styles.detailsClip),
+              inertProps(!open),
+            )}
+          >
+            {mounted ? (
+              <fieldset
+                role='none'
+                disabled={disabled}
+                onFocus={() => {
+                  focusInside.current = true;
+                }}
+                onBlur={() => {
+                  focusInside.current = false;
+                }}
+                {...mergeStyleProps(
+                  themeProps('field-details-content'),
+                  stylex.props(reset.base, styles.detailsContent),
+                  { ...transitionProps },
+                )}
+              >
+                <FieldReset>{children}</FieldReset>
+              </fieldset>
+            ) : null}
+          </div>
+        ),
+      },
+    });
+  },
+);
+
+/** Props for supporting field text. */
+export type FieldDescriptionProps = MosaicComponentProps<'p'>;
+
 const Description = React.forwardRef<HTMLParagraphElement, FieldDescriptionProps>(function MosaicFieldDescription(
-  { render, xstyle, id: idProp, align = 'start', ...rest },
+  { render, xstyle, id: idProp, ...rest },
   ref,
 ) {
   const context = React.useContext(FieldContext);
@@ -199,16 +292,8 @@ const Description = React.forwardRef<HTMLParagraphElement, FieldDescriptionProps
     ref,
     props: {
       ...mergeStyleProps(
-        themeProps('field-description', { align }),
-        stylex.props(
-          reset.base,
-          typographyStyles.base,
-          typographySizes.xs,
-          styles.message,
-          styles.description,
-          descriptionAlign[align],
-          xstyle,
-        ),
+        themeProps('field-description'),
+        stylex.props(reset.base, typographyStyles.base, typographySizes.xs, styles.message, styles.description, xstyle),
         rest,
       ),
       id,
@@ -288,7 +373,15 @@ const FieldFeedback = React.forwardRef<HTMLParagraphElement, FieldFeedbackPartPr
     props: {
       ...mergeStyleProps(
         themeProps(slot),
-        stylex.props(reset.base, typographyStyles.base, typographySizes.xs, feedbackStyles.message, color, xstyle),
+        stylex.props(
+          reset.base,
+          typographyStyles.base,
+          typographySizes.xs,
+          feedbackStyles.message,
+          styles.feedback,
+          color,
+          xstyle,
+        ),
         { 'aria-hidden': open ? undefined : true, ...transitionProps },
         rest,
       ),
@@ -361,6 +454,7 @@ export {
   Header as FieldHeader,
   Label as FieldLabel,
   Content as FieldContent,
+  Details as FieldDetails,
   Description as FieldDescription,
   Message as FieldMessage,
   Feedback as FieldFeedback,

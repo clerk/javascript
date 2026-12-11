@@ -1,6 +1,6 @@
 {
   "name": "@clerk/expo-native-components",
-  "version": "1.0.0",
+  "version": "1.1.2",
   "description": "Native Clerk components and native SDK integration for Expo, powered by clerk-ios and clerk-android",
   "keywords": [
     "react",
@@ -39,6 +39,7 @@
     "ios",
     "src/specs/*.ts",
     "expo-module.config.json",
+    "Package.swift",
     "react-native.config.js",
     "app.plugin.js",
     "app.plugin.d.ts"

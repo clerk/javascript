@@ -1,5 +1,6 @@
 'use client';
 
+import { useMergeRefs } from '@floating-ui/react';
 import * as stylex from '@stylexjs/stylex';
 import React from 'react';
 
@@ -9,12 +10,13 @@ import { useContextProps } from '../../primitives/utils/context';
 import type { MosaicStyleProps } from '../../props';
 import { mergeStyleProps, themeProps } from '../../props';
 import { focusOutline } from '../../styles/focus-outline.styles';
+import { iconAlign } from '../../styles/icon-align.styles';
 import { reset } from '../../styles/reset.styles';
-import { FieldContext, useOptionalFieldControlProps } from '../field/field.context';
+import { FieldContext, useCheckedInput, useOptionalFieldControlProps } from '../field/field.context';
 import { Icon } from '../icon';
 import { CheckboxContext } from './checkbox.context';
 import { checkboxInputMarker } from './checkbox.markers.stylex';
-import { firstLine, indicatorSizes, sizes, styles } from './checkbox.styles';
+import { indicatorSizes, sizes, styles } from './checkbox.styles';
 
 export interface CheckboxProps
   extends Omit<React.ComponentPropsWithoutRef<'input'>, 'type' | 'size' | 'className' | 'style'>, MosaicStyleProps {
@@ -32,10 +34,14 @@ export const Checkbox = React.forwardRef<HTMLInputElement, CheckboxProps>(functi
     'aria-invalid': ariaInvalid,
     'aria-labelledby': ariaLabelledBy,
     'aria-describedby': ariaDescribedBy,
+    checked: checkedProp,
+    defaultChecked,
+    onChange,
     xstyle,
     ...rest
   } = useContextProps(rawProps, CheckboxContext);
   const horizontalField = React.useContext(FieldContext)?.orientation === 'horizontal';
+  const checkedInput = useCheckedInput({ checked: checkedProp, defaultChecked, onChange });
   const fieldProps = useOptionalFieldControlProps({
     id,
     disabled: disabledProp,
@@ -43,32 +49,32 @@ export const Checkbox = React.forwardRef<HTMLInputElement, CheckboxProps>(functi
     ariaInvalid,
     ariaLabelledBy,
     ariaDescribedBy,
+    checked: checkedInput.checked,
   });
   const disabled = fieldProps?.disabled ?? disabledProp;
-  const setInputRef = React.useCallback(
+  const setIndeterminate = React.useCallback(
     (node: HTMLInputElement | null) => {
       if (node) {
         node.indeterminate = indeterminate;
       }
-      if (typeof ref === 'function') {
-        ref(node);
-      } else if (ref) {
-        ref.current = node;
-      }
     },
-    [indeterminate, ref],
+    [indeterminate],
   );
+  const setInputRef = useMergeRefs([setIndeterminate, checkedInput.ref, ref]);
 
   return (
     <span
       {...mergeStyleProps(
         themeProps('checkbox', { size, disabled }),
-        stylex.props(reset.base, styles.root, sizes[size], horizontalField && firstLine[size], xstyle),
+        stylex.props(reset.base, styles.root, sizes[size], horizontalField && iconAlign.text, xstyle),
       )}
     >
       <input
         ref={setInputRef}
         type='checkbox'
+        checked={checkedProp}
+        defaultChecked={defaultChecked}
+        onChange={checkedInput.onChange}
         disabled={disabled}
         required={fieldProps?.required ?? requiredProp}
         id={fieldProps?.id ?? id}

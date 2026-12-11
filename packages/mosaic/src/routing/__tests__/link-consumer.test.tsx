@@ -544,3 +544,96 @@ describe('a link in the query string', () => {
     expect(await screen.findByRole('heading', { name: 'Linked modal' })).toBeInTheDocument();
   });
 });
+
+describe('a route in the hash, as Clerk writes it', () => {
+  it('moves into the pathname of a path-mode component on the page', async () => {
+    window.history.replaceState(null, '', '/user#/security');
+    render(
+      <Page>
+        <Owner routing='path' />
+      </Page>,
+    );
+    await flush();
+
+    expect(route()).toBe('security');
+    expect(url()).toBe('/user/security');
+  });
+
+  it('moves its params into the query string, where they win over the same name', async () => {
+    window.history.replaceState(null, '', '/user?a=1&redirect_url=%2Fold#/security?redirect_url=%2Fnew&b=2');
+    render(
+      <Page>
+        <Owner routing='path' />
+      </Page>,
+    );
+    await flush();
+
+    expect(url()).toBe('/user/security?a=1&redirect_url=%2Fnew&b=2');
+  });
+
+  it('keeps the component on its root when the hash has only params', async () => {
+    window.history.replaceState(null, '', '/user#/?redirect_url=%2Fdone');
+    render(
+      <Page>
+        <Owner routing='path' />
+      </Page>,
+    );
+    await flush();
+
+    expect(route()).toBe('index');
+    expect(url()).toBe('/user?redirect_url=%2Fdone');
+  });
+
+  it('reads a doubled slash as one', async () => {
+    window.history.replaceState(null, '', '/user#//security');
+    render(
+      <Page>
+        <Owner routing='path' />
+      </Page>,
+    );
+    await flush();
+
+    expect(url()).toBe('/user/security');
+  });
+
+  it('is followed when its component mounts later on the same page', async () => {
+    window.history.replaceState(null, '', '/user#/security');
+    const view = render(
+      <Page>
+        <p>Page</p>
+      </Page>,
+    );
+    await flush();
+    expect(url()).toBe('/user#/security');
+
+    view.rerender(
+      <Page>
+        <Owner routing='path' />
+      </Page>,
+    );
+    await flush();
+
+    expect(route()).toBe('security');
+    expect(url()).toBe('/user/security');
+  });
+
+  it.each([
+    { name: 'an anchor', at: '/user#section', routing: 'path' },
+    { name: 'a route outside every path-mode base', at: '/settings#/security', routing: 'path' },
+    { name: 'a route with only a virtual-mode component on the page', at: '/user#/security', routing: 'virtual' },
+  ] satisfies { name: string; at: string; routing: RoutingMode }[])(
+    'leaves $name to the host',
+    async ({ at, routing }) => {
+      window.history.replaceState(null, '', at);
+      render(
+        <Page>
+          <Owner routing={routing} />
+        </Page>,
+      );
+      await flush();
+
+      expect(url()).toBe(at);
+      expect(route()).toBe('index');
+    },
+  );
+});

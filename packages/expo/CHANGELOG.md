@@ -1,5 +1,30 @@
 # Change Log
 
+## 4.18.6
+
+### Patch Changes
+
+- Updated dependencies [[`ce0d44e`](https://github.com/clerk/javascript/commit/ce0d44e826c53fba00622f198f46c34fc8483e9e), [`3935108`](https://github.com/clerk/javascript/commit/39351085a70e7fc03b7ff8e4e513fb43b655fced), [`9695f7e`](https://github.com/clerk/javascript/commit/9695f7e059afa41645f86c025e3cb2c6074d36d3), [`d0a80b8`](https://github.com/clerk/javascript/commit/d0a80b88e5f92dc70e9c89e3d263245f9c692293), [`465d43d`](https://github.com/clerk/javascript/commit/465d43de7dc3d98032cda427304be5b9f02468c4), [`83024ec`](https://github.com/clerk/javascript/commit/83024ecf5356324108b548c5382c3253079bd6f1), [`9bc641d`](https://github.com/clerk/javascript/commit/9bc641d8b698be16d573ec1608968596fe4d72c5)]:
+  - @clerk/react@6.21.0
+  - @clerk/shared@4.53.1
+  - @clerk/clerk-js@6.50.2
+
+## 4.18.5
+
+## 4.18.4
+
+### Patch Changes
+
+- Fix two startup issues with native components. When the app launches in the background before the keychain can be read, the JS SDK now waits for the app to open instead of starting from a stale cached token. When the JS SDK sees a native sign-out that never reached Clerk, it now clears its cached token, so the next launch doesn't sign the user back in. ([#11159](https://github.com/clerk/javascript/pull/11159)) by [@wobsoriano](https://github.com/wobsoriano)
+
+## 4.18.3
+
+### Patch Changes
+
+- Fix the JS SDK staying signed out while native components are signed in after a slow app start. When the native SDK takes longer than usual to start, the JS SDK now switches to the native SDK's client and session once it is ready, so native sign-in no longer fails with `session_exists`. ([#11138](https://github.com/clerk/javascript/pull/11138)) by [@wobsoriano](https://github.com/wobsoriano)
+
+## 4.18.2
+
 ## 4.18.1
 
 ### Patch Changes

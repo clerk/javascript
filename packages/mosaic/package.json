@@ -1,6 +1,6 @@
 {
   "name": "@clerk/mosaic",
-  "version": "0.15.0",
+  "version": "0.19.0",
   "description": "Clerk Mosaic UI components",
   "keywords": [
     "clerk",
@@ -22,7 +22,8 @@
   "license": "MIT",
   "author": "Clerk",
   "sideEffects": [
-    "./dist/styles.css"
+    "./dist/styles.css",
+    "./dist/chart.css"
   ],
   "type": "module",
   "exports": {
@@ -70,6 +71,11 @@
       "types": "./dist/components/card.d.ts",
       "import": "./dist/components/card.js",
       "default": "./dist/components/card.js"
+    },
+    "./components/chart": {
+      "types": "./dist/components/chart.d.ts",
+      "import": "./dist/components/chart.js",
+      "default": "./dist/components/chart.js"
     },
     "./components/checkbox": {
       "types": "./dist/components/checkbox.d.ts",
@@ -391,6 +397,11 @@
       "import": "./dist/primitives/button.js",
       "default": "./dist/primitives/button.js"
     },
+    "./primitives/chart": {
+      "types": "./dist/primitives/chart.d.ts",
+      "import": "./dist/primitives/chart.js",
+      "default": "./dist/primitives/chart.js"
+    },
     "./primitives/collapsible": {
       "types": "./dist/primitives/collapsible.d.ts",
       "import": "./dist/primitives/collapsible.js",
@@ -500,6 +511,10 @@
       "types": "./styles.css.d.ts",
       "default": "./dist/styles.css"
     },
+    "./chart.css": {
+      "types": "./chart.css.d.ts",
+      "default": "./dist/chart.css"
+    },
     "./package.json": "./package.json"
   },
   "types": "dist/index.d.ts",
@@ -509,6 +524,7 @@
     "!dist/**/*.d.mts.map",
     "!dist/.bundlewatch",
     "styles.css.d.ts",
+    "chart.css.d.ts",
     "CHANGELOG.md"
   ],
   "scripts": {
@@ -524,7 +540,7 @@
     "format": "node ../../scripts/format-package.mjs",
     "format:check": "node ../../scripts/format-package.mjs --check",
     "lint": "oxlint -c oxlint.config.mjs src",
-    "lint:attw": "attw --pack . --exclude-entrypoints styles.css --profile esm-only",
+    "lint:attw": "attw --pack . --exclude-entrypoints styles.css chart.css --profile esm-only",
     "lint:publint": "publint",
     "test": "vitest run --project primitives --project lint-rules --project mosaic",
     "test:browser": "vitest run --project browser",
@@ -541,6 +557,7 @@
   },
   "devDependencies": {
     "@clerk/clerk-js": "workspace:^",
+    "@stylexjs/babel-plugin": "0.19.2",
     "@stylexjs/eslint-plugin": "0.19.2",
     "@stylexjs/rollup-plugin": "0.19.2",
     "@stylexjs/stylex": "0.19.2",
@@ -549,14 +566,19 @@
     "@testing-library/jest-dom": "^6.9.1",
     "@testing-library/react": "^16.3.2",
     "@testing-library/user-event": "^14.6.5",
+    "@types/d3-scale": "4.0.9",
+    "@types/d3-shape": "3.1.7",
     "@types/react": "catalog:react",
     "@types/react-dom": "catalog:react",
     "@wallet-standard/core": "catalog:module-manager",
     "axe-core": "^4.11.3",
     "bundlewatch": "^1.2.0",
+    "d3-scale": "4.0.2",
+    "d3-shape": "3.2.0",
     "eslint-plugin-boundaries": "7.3.0",
     "eslint-plugin-react-you-might-not-need-an-effect": "1.0.2",
     "happy-dom": "^20.8.9",
+    "lightningcss": "1.33.0",
     "msw": "2.15.0",
     "playwright": "1.62.1",
     "qrcode.react": "4.2.0",

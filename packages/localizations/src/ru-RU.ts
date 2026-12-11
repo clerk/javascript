@@ -2107,6 +2107,7 @@ export const ruRU: LocalizationResource = {
         infoText__ableToScan: undefined,
         infoText__unableToScan: undefined,
         inputLabel__unableToScan1: undefined,
+        qrCodeLabel: undefined,
       },
       success: {
         finishButton: undefined,
@@ -2471,6 +2472,7 @@ export const ruRU: LocalizationResource = {
           'Убедитесь что включены одноразовые или привязанные ко времени пароли затем завершите привязку вашей учетной записи.',
         inputLabel__unableToScan2:
           'Кроме того, если ваше приложение аутентификации поддерживает URI TOTP, вы также можете скопировать полный URI.',
+        qrCodeLabel: undefined,
       },
       removeResource: {
         messageLine1:

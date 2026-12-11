@@ -55,13 +55,14 @@ export function UserProfileAddAuthenticatorView({
         }
       >
         <Field.Root
+          align='center'
           required
           disabled={isPending}
           focusableWhenDisabled
           invalid={Boolean(errorMessage)}
           xstyle={styles.field}
         >
-          <Field.Label xstyle={styles.label}>{m.codeLabel}</Field.Label>
+          <Field.Label visuallyHidden>{m.codeLabel}</Field.Label>
           <Otp
             ref={inputRef}
             name='code'

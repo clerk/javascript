@@ -2,6 +2,7 @@ import type { ComponentDoc } from '../../docs-schema';
 import type {
   FieldContentProps,
   FieldDescriptionProps,
+  FieldDetailsProps,
   FieldErrorProps,
   FieldFeedbackProps,
   FieldHeaderProps,
@@ -20,6 +21,7 @@ export default {
     'a labelled input in a form',
     'showing a field error, hint or success message under a control',
     'a checkbox or radio beside its label and description',
+    'fields that show only while a checkbox, switch or radio is checked',
   ],
   keywords: ['field', 'form field', 'label', 'error message', 'hint', 'validation', 'input'],
   practices: [
@@ -37,9 +39,14 @@ export default {
   ],
   parts: {
     'Field.Root': {
-      description: 'Holds the field state for its parts and control. Carries `data-orientation`.',
+      description: 'Holds the field state for its parts and control. Carries `data-orientation` and `data-align`.',
       slot: 'cl-field-root',
       props: {
+        align: {
+          type: 'FieldAlign',
+          doc: 'Aligns the label, description, feedback and `Otp` boxes, such as `center` for a verification code.',
+          default: "'start'",
+        },
         orientation: {
           type: 'FieldOrientation',
           doc: '`horizontal` puts the control beside a `Field.Content` that stacks the label and text.',
@@ -75,16 +82,20 @@ export default {
       description: "Stacks a horizontal field's label and supporting text.",
       slot: 'cl-field-content',
     },
-    'Field.Description': {
-      description: 'Supporting text, as a `p`. The control is described by it. Carries `data-align`.',
-      slot: 'cl-field-description',
+    'Field.Details': {
+      description:
+        'Fields that belong to a checkbox, switch or radio, placed last in its `Field.Content`. Shows while the control is checked, animates open and closed, and is a `role="group"` named by the label. As it starts closing, its children are disabled and inert, so they are not submitted or validated. They unmount once the animation ends. The fields inside are not tied to the control: wrap each one in its own `Field.Root`. Focus inside moves back to the control when it closes. A radio has to sit in a `Radio.Group`, or take a controlled `checked`, for the details to follow it. Inside it, `cl-field-details-clip` clips the opening row and `cl-field-details-content` holds the children.',
+      slot: 'cl-field-details',
       props: {
-        align: {
-          type: "'start' | 'center'",
-          doc: 'Aligns the text, such as `center` under a centered control.',
-          default: "'start'",
+        open: {
+          type: 'boolean',
+          doc: "Shows the details regardless of the control. Leave unset to follow the control's checked state.",
         },
       },
+    },
+    'Field.Description': {
+      description: 'Supporting text, as a `p`. The control is described by it.',
+      slot: 'cl-field-description',
     },
     'Field.Message': {
       description:
@@ -142,6 +153,23 @@ export default {
 </Field.Root>
 `,
     },
+    {
+      title: 'Fields shown while a control is checked',
+      code: `
+<Field.Root orientation='horizontal'>
+  <Checkbox name='limitMembers' />
+  <Field.Content>
+    <Field.Label>{m.limitMembers}</Field.Label>
+    <Field.Details>
+      <Field.Root>
+        <Field.Label>{m.maximumMembers}</Field.Label>
+        <Input type='number' name='maximumMembers' />
+      </Field.Root>
+    </Field.Details>
+  </Field.Content>
+</Field.Root>
+`,
+    },
   ],
   related: ['useForm', 'Input', 'Checkbox', 'Form'],
 } satisfies ComponentDoc<{
@@ -149,6 +177,7 @@ export default {
   'Field.Header': FieldHeaderProps;
   'Field.Label': FieldLabelProps;
   'Field.Content': FieldContentProps;
+  'Field.Details': FieldDetailsProps;
   'Field.Description': FieldDescriptionProps;
   'Field.Message': FieldMessageProps;
   'Field.Feedback': FieldFeedbackProps;

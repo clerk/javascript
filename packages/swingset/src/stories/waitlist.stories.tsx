@@ -82,3 +82,19 @@ export function Redirecting(_args: Record<string, unknown>) {
     />
   );
 }
+
+export function RedirectingNarrow(_args: Record<string, unknown>) {
+  const { step, form } = useWaitlistPrototype('joined');
+
+  return (
+    <div style={{ width: 240, resize: 'horizontal', overflow: 'auto' }}>
+      <WaitlistView
+        step={step}
+        form={form}
+        renderBranding
+        isRedirecting
+        onSignIn={() => {}}
+      />
+    </div>
+  );
+}
