@@ -3,7 +3,7 @@
 import React, { useState } from 'react';
 
 import { DirectionContext } from '../direction-provider';
-import { CompositeItemsProvider, useComposite, useCompositeItems } from '../hooks/use-composite';
+import { CompositeItemsContext, useComposite, useCompositeItems } from '../hooks/use-composite';
 import { type ComponentProps, mergeProps, useRender } from '../utils';
 import { useRequiredContext } from '../utils/context';
 import { TabsContext } from './tabs-context';
@@ -26,7 +26,7 @@ export const TabsList = React.forwardRef<HTMLDivElement, TabsListProps>(function
   });
 
   return (
-    <CompositeItemsProvider value={items}>
+    <CompositeItemsContext.Provider value={items}>
       {useRender({
         defaultTagName: 'div',
         render,
@@ -36,6 +36,6 @@ export const TabsList = React.forwardRef<HTMLDivElement, TabsListProps>(function
           otherProps,
         ),
       })}
-    </CompositeItemsProvider>
+    </CompositeItemsContext.Provider>
   );
 });

@@ -16,7 +16,7 @@ import {
 } from '../../../../__tests__/feature/fapi';
 import { openMenu } from '../../../../__tests__/feature/menu';
 import { renderWithClerk } from '../../../../__tests__/feature/render';
-import { MosaicLocalizationProvider, resolveLocalization } from '../../../../localization';
+import { MosaicLocalizationContext, resolveLocalization } from '../../../../localization';
 import { OrganizationProfileMembersPanel } from '../organization-profile-members-panel';
 
 const organization = fapiOrganization({ id: 'org_invitations', name: 'Acme' });
@@ -249,11 +249,11 @@ describe('connected organization invitations', () => {
       role_name: 'Admin',
     });
     await renderWithClerk(
-      <MosaicLocalizationProvider
+      <MosaicLocalizationContext.Provider
         value={resolveLocalization({ overrides: { roles: { 'org:admin': 'Administrateur', 'org:member': 'Membre' } } })}
       >
         <OrganizationProfileMembersPanel />
-      </MosaicLocalizationProvider>,
+      </MosaicLocalizationContext.Provider>,
     );
     expect(await screen.findByRole('cell', { name: 'Administrateur' })).toBeVisible();
     const table = within(screen.getByRole('table', { name: 'Invitations' }));
@@ -585,11 +585,11 @@ describe('inviting members', () => {
   it('lists localized role names and falls back to the server name for custom roles', async () => {
     serveInvite({ roles: [adminRole, { ...adminRole, id: 'role_billing', key: 'org:billing', name: 'Billing' }] });
     await renderWithClerk(
-      <MosaicLocalizationProvider
+      <MosaicLocalizationContext.Provider
         value={resolveLocalization({ overrides: { roles: { 'org:admin': 'Administrateur' } } })}
       >
         <OrganizationProfileMembersPanel />
-      </MosaicLocalizationProvider>,
+      </MosaicLocalizationContext.Provider>,
     );
     const { user, dialog } = await openInviteDialog();
     await user.click(dialog.getByRole('combobox', { name: /Role/ }));

@@ -6,6 +6,15 @@ Worked examples: `Select.Root` in `src/primitives/select/select-root.tsx`, which
 
 ## Rules
 
+### Naming and exports
+
+Mosaic follows React Aria Components: a context is one of two kinds, and each kind has one name and one export rule.
+
+- **Defaults context: `<Component>Context`, public.** Its value is `Partial<<Component>Props> | null`, the component reads it with `useContextProps`, and the component's `index.ts` exports it (`ButtonContext`, `CheckboxContext`, `InputContext`). A namespace exports it without the prefix: `Avatar.Context`, `Radio.ItemContext`.
+- **Root-to-parts context: private.** No `index.ts` exports it. When the component also has a defaults context, name it `Internal<Component>Context` (`InternalAvatarContext`). Otherwise keep `<Component>Context` (`SelectContext`). A private value that a container passes to a component's styles is also `Internal*` (`InternalButtonContext`, `InternalAvatarStylesContext`).
+- **A state context is public only when its value type is a documented contract that callers build on.** The public state contexts are `DialogContext` (`@clerk/mosaic/components/dialog`), `Panel.Context`, `HeadingLevelContext`, `DirectionContext` and `Flow.StepContext`.
+- **Export the context, never a `<X>Provider` alias or a read hook.** Callers write `<XContext.Provider>` or `<Provider values>`. Lint enforces both halves: `mosaic/no-provider-alias` and `mosaic/no-internal-context-export`.
+
 ### Every context
 
 - **Export the context and read it with `useContext`.** Do not wrap a read in a hook, such as `useFieldContext()` or `useHeadingLevel()`, and do not export a helper that derives from a context. One way to read every context keeps parts, features and callers alike. The one exception is `useGetPortalContainer`, which turns the provided container into a getter that resolves it on each call.
@@ -87,4 +96,4 @@ export const Text = React.forwardRef(function MosaicText(rawProps, ref) {
 });
 ```
 
-Some readers predate this guide and resolve each prop with their own `??` chain (`Button`, `Input`). Move one to `useContextProps` when you rewrite it.
+Some readers predate this guide and resolve each prop with their own `??` chain (`Input`). Move one to `useContextProps` when you rewrite it.

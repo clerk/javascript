@@ -11,7 +11,7 @@ import { mergeStyleProps, themeProps } from '../../props';
 import { focusOutline } from '../../styles/focus-outline.styles';
 import { mediaSizes } from '../../styles/media-size.styles';
 import { reset } from '../../styles/reset.styles';
-import { AvatarContext } from '../avatar/avatar.context';
+import { AvatarContext, InternalAvatarStylesContext } from '../avatar/avatar.context';
 import { shapes, sizes as avatarSizes, styles as avatarStyles } from '../avatar/avatar.styles';
 import { itemShapes, sizes, styles } from './avatar-group.styles';
 
@@ -35,16 +35,15 @@ const AvatarGroupRoot = React.forwardRef<HTMLDivElement, AvatarGroupProps>(funct
   ref,
 ) {
   const group = React.useMemo<AvatarGroupContextValue>(() => ({ shape, size }), [shape, size]);
-  const avatarDefaults = React.useMemo(
-    () => ({ shape, size, styles: [itemShapes[shape], styles.item] }),
-    [shape, size],
-  );
+  const avatarDefaults = React.useMemo(() => ({ shape, size }), [shape, size]);
+  const itemStyles = React.useMemo(() => [itemShapes[shape], styles.item], [shape]);
 
   return (
     <Provider
       values={[
         [AvatarGroupContext, group],
         [AvatarContext, avatarDefaults],
+        [InternalAvatarStylesContext, itemStyles],
       ]}
     >
       <div

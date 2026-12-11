@@ -9,7 +9,7 @@ import { Menu } from '../../components/menu';
 import { scrollAreaViewport } from '../../components/scroll-area';
 import { Spinner } from '../../components/spinner';
 import { Switcher } from '../../components/switcher';
-import { SwitcherSurfaceProvider } from '../../components/switcher/switcher.context';
+import { SwitcherSurfaceContext } from '../../components/switcher/switcher.context';
 import { BadgedAvatar, RowAvatar } from '../../components/switcher/switcher-avatar';
 import { SwitcherHeader } from '../../components/switcher/switcher-header';
 import {
@@ -956,9 +956,9 @@ export function SwitcherRoot(props: SwitcherRootProps): ReactElement {
       placement={placement}
       sideOffset={sideOffset}
     >
-      <SwitcherSurfaceProvider value={surfaceForMode(mode)}>
+      <SwitcherSurfaceContext.Provider value={surfaceForMode(mode)}>
         <SwitcherContext.Provider value={{ ...data, layout }}>{children}</SwitcherContext.Provider>
-      </SwitcherSurfaceProvider>
+      </SwitcherSurfaceContext.Provider>
     </Switcher.Root>
   );
 }

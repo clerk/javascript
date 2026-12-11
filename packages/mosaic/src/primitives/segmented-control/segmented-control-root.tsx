@@ -3,7 +3,7 @@
 import React, { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 
 import { DirectionContext } from '../direction-provider';
-import { CompositeItemsProvider, useComposite, useCompositeItems } from '../hooks/use-composite';
+import { CompositeItemsContext, useComposite, useCompositeItems } from '../hooks/use-composite';
 import { useControllableState } from '../hooks/use-controllable-state';
 import { type ComponentProps, mergeProps, useRender } from '../utils';
 import {
@@ -73,7 +73,7 @@ export const SegmentedControlRoot = React.forwardRef<HTMLDivElement, SegmentedCo
 
     return (
       <SegmentedControlContext.Provider value={contextValue}>
-        <CompositeItemsProvider value={items}>
+        <CompositeItemsContext.Provider value={items}>
           {useRender({
             defaultTagName: 'div',
             render,
@@ -93,7 +93,7 @@ export const SegmentedControlRoot = React.forwardRef<HTMLDivElement, SegmentedCo
               otherProps,
             ),
           })}
-        </CompositeItemsProvider>
+        </CompositeItemsContext.Provider>
       </SegmentedControlContext.Provider>
     );
   },

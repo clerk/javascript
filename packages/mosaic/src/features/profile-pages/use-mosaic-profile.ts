@@ -66,9 +66,7 @@ export interface ProfileOrganizationProps
     ProfilePages<OrganizationProfilePageId>,
     Pick<OrganizationProfileProps, 'afterLeaveOrganizationUrl' | 'apiKeysProps' | 'path' | 'routing'> {}
 
-const MosaicProfileContext = createContext<MosaicProfile>({});
-
-export const MosaicProfileProvider = MosaicProfileContext.Provider;
+export const MosaicProfileContext = createContext<MosaicProfile>({});
 
 export function useMosaicProfile(): MosaicProfile {
   return useContext(MosaicProfileContext);

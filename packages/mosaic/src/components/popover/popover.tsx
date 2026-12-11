@@ -10,7 +10,7 @@ import { Provider } from '../../primitives/utils/context';
 import type { MosaicComponentProps } from '../../props';
 import { mergeStyleProps, themeProps } from '../../props';
 import { reset } from '../../styles/reset.styles';
-import { ButtonContext } from '../button/button.context';
+import { ButtonContext, InternalButtonContext } from '../button/button.context';
 import { InputContext } from '../input';
 import { sizes, styles } from './popover.styles';
 
@@ -107,6 +107,7 @@ const Popup = React.forwardRef<HTMLDivElement, PopoverPopupProps>(function Popov
           values={[
             [InputContext, null],
             [ButtonContext, null],
+            [InternalButtonContext, null],
           ]}
         >
           <Primitive.Popup

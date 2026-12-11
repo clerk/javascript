@@ -5,14 +5,14 @@ import * as stylex from '@stylexjs/stylex';
 import React from 'react';
 
 import { useRender } from '../../primitives/utils';
-import { useRequiredContext } from '../../primitives/utils/context';
+import { useContextProps, useRequiredContext } from '../../primitives/utils/context';
 import type { MosaicComponentProps, MosaicElementProps } from '../../props';
 import { mergeStyleProps, themeProps } from '../../props';
 import { focusOutline } from '../../styles/focus-outline.styles';
 import { mediaSizes } from '../../styles/media-size.styles';
 import { reset } from '../../styles/reset.styles';
 import { skeletonStyles } from '../../styles/skeleton.styles';
-import { AvatarContext as AvatarDefaultsContext } from './avatar.context';
+import { AvatarContext, InternalAvatarStylesContext } from './avatar.context';
 import { shapes, sizes, styles } from './avatar.styles';
 
 type ImageLoadingStatus = 'idle' | 'loading' | 'loaded' | 'error';
@@ -23,7 +23,7 @@ interface AvatarContextValue {
   onStatusChange: (status: ImageLoadingStatus) => void;
 }
 
-const AvatarContext = React.createContext<AvatarContextValue | null>(null);
+const InternalAvatarContext = React.createContext<AvatarContextValue | null>(null);
 
 export interface AvatarProps extends MosaicComponentProps<'span'> {
   bordered?: boolean;
@@ -31,13 +31,16 @@ export interface AvatarProps extends MosaicComponentProps<'span'> {
   size?: 'xs' | 'sm' | 'md' | 'lg' | 'fit';
 }
 
-const AvatarRoot = React.forwardRef<HTMLSpanElement, AvatarProps>(function MosaicAvatarRoot(
-  { bordered = true, shape: shapeProp, size: sizeProp, render, xstyle, ...rest },
-  ref,
-) {
-  const defaults = React.useContext(AvatarDefaultsContext);
-  const shape = shapeProp ?? defaults?.shape ?? 'circle';
-  const size = sizeProp ?? defaults?.size ?? 'md';
+const AvatarRoot = React.forwardRef<HTMLSpanElement, AvatarProps>(function MosaicAvatarRoot(rawProps, ref) {
+  const {
+    bordered = true,
+    shape = 'circle',
+    size = 'md',
+    render,
+    xstyle,
+    ...rest
+  } = useContextProps(rawProps, AvatarContext);
+  const groupStyles = React.useContext(InternalAvatarStylesContext);
   const [status, setStatus] = React.useState<ImageLoadingStatus>('idle');
   const value = React.useMemo<AvatarContextValue>(
     () => ({ bordered, status, onStatusChange: setStatus }),
@@ -59,7 +62,7 @@ const AvatarRoot = React.forwardRef<HTMLSpanElement, AvatarProps>(function Mosai
           sizes[size],
           interactive && styles.interactive,
           interactive && focusOutline.visible,
-          defaults?.styles,
+          groupStyles,
           xstyle,
         ),
         rest,
@@ -67,7 +70,7 @@ const AvatarRoot = React.forwardRef<HTMLSpanElement, AvatarProps>(function Mosai
     },
   });
 
-  return <AvatarContext.Provider value={value}>{element}</AvatarContext.Provider>;
+  return <InternalAvatarContext.Provider value={value}>{element}</InternalAvatarContext.Provider>;
 });
 
 export type AvatarImageProps = MosaicComponentProps<'img'>;
@@ -76,7 +79,7 @@ const AvatarImage = React.forwardRef<HTMLImageElement, AvatarImageProps>(functio
   { src, alt = '', render, xstyle, ...rest },
   ref,
 ) {
-  const { bordered, status, onStatusChange } = useRequiredContext(AvatarContext, 'Avatar.Root');
+  const { bordered, status, onStatusChange } = useRequiredContext(InternalAvatarContext, 'Avatar.Root');
 
   // Preload `src` and report status to the root, so the fallback shows until the image resolves.
   // A layout effect, because it also has to catch the case below before anything is painted.
@@ -150,7 +153,7 @@ const AvatarFallback = React.forwardRef<HTMLSpanElement, AvatarFallbackProps>(fu
   { delayMs, variant = 'skeleton', xstyle, children, ...rest },
   ref,
 ) {
-  const { bordered, status } = useRequiredContext(AvatarContext, 'Avatar.Root');
+  const { bordered, status } = useRequiredContext(InternalAvatarContext, 'Avatar.Root');
   const [canRender, setCanRender] = React.useState(delayMs === undefined);
 
   React.useEffect(() => {
@@ -198,7 +201,7 @@ const AvatarIcon = React.forwardRef<HTMLSpanElement, AvatarIconProps>(function M
   { xstyle, ...rest },
   ref,
 ) {
-  useRequiredContext(AvatarContext, 'Avatar.Root');
+  useRequiredContext(InternalAvatarContext, 'Avatar.Root');
 
   return (
     <span

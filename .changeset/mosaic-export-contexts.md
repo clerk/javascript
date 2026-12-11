@@ -14,3 +14,5 @@
 Find usages with `git grep -nE "useHeadingLevel|useDirection|useFlowStepActive|usePanelTitle"`.
 
 A part rendered outside its root now throws `Must be rendered inside <Root>.`, naming the root, such as `Must be rendered inside <Select.Root>.`
+
+Export the default-props context of `Button`, `Checkbox`, `Badge`, `ProviderButtonGroup`, `Avatar` and `Radio.Item`: `ButtonContext`, `CheckboxContext`, `BadgeContext`, `ProviderButtonGroupContext`, `Avatar.Context` and `Radio.ItemContext`. Provide a partial set of the component's props to set defaults for every instance inside it. A prop set on the component wins.

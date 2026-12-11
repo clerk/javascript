@@ -11,5 +11,3 @@ export interface MosaicExperimental {
 }
 
 export const MosaicExperimentalContext = createContext<MosaicExperimental>({});
-
-export const MosaicExperimentalProvider = MosaicExperimentalContext.Provider;

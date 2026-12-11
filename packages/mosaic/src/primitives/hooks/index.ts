@@ -1,7 +1,7 @@
 export { useAnimationsFinished } from './use-animations-finished';
 export {
   type CompositeItems,
-  CompositeItemsProvider,
+  CompositeItemsContext,
   type CompositeKeyEvent,
   type SetTabIndex,
   useComposite,

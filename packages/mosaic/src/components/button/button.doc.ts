@@ -80,4 +80,10 @@ export default {
     },
   ],
   related: ['SubmitButton', 'ProviderButton', 'useForm', 'usePendingAction'],
+  exports: {
+    ButtonContext: {
+      description:
+        'Sets default props for every `Button`, `SubmitButton` and `ProviderButton` inside it. A prop set on the button wins. `Card`, `InputGroup` and `ProviderButtonGroup` provide it.',
+    },
+  },
 } satisfies ComponentDoc<{ Button: ButtonProps }>;

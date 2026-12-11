@@ -4,12 +4,14 @@ import type { ReactNode } from 'react';
 import { describe, expect, it } from 'vitest';
 
 import type { MosaicCatalog } from '../catalog';
-import { MosaicLocalizationProvider, resolveLocalization } from '../context';
+import { MosaicLocalizationContext, resolveLocalization } from '../context';
 import { toLocalizableApiError, useErrorText } from '../errors';
 
 function errorText(overrides?: MosaicCatalog) {
   const wrapper = ({ children }: { children: ReactNode }) => (
-    <MosaicLocalizationProvider value={resolveLocalization({ overrides })}>{children}</MosaicLocalizationProvider>
+    <MosaicLocalizationContext.Provider value={resolveLocalization({ overrides })}>
+      {children}
+    </MosaicLocalizationContext.Provider>
   );
   return renderHook(() => useErrorText(), { wrapper }).result.current;
 }

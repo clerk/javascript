@@ -9,12 +9,10 @@ interface MosaicLocalizationValue {
   locale: string;
 }
 
-const MosaicLocalizationContext = React.createContext<MosaicLocalizationValue>({
+export const MosaicLocalizationContext = React.createContext<MosaicLocalizationValue>({
   messages: mosaicMessages,
   locale: 'en',
 });
-
-export const MosaicLocalizationProvider = MosaicLocalizationContext.Provider;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null;

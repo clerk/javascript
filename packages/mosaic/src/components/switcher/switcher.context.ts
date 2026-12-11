@@ -5,14 +5,5 @@ export type SwitcherSurface = 'switcher' | 'user-button' | 'organization-switche
 
 export const SwitcherSurfaceContext = React.createContext<SwitcherSurface>('switcher');
 
-export const SwitcherSurfaceProvider = SwitcherSurfaceContext.Provider;
-
-export function useSlot(): (part: string) => string {
-  const surface = React.useContext(SwitcherSurfaceContext);
-  return part => `${surface}-${part}`;
-}
-
 /** Whether a part renders inside a `Switcher.Root`. Outside one, `Switcher.Trigger` renders a plain button. */
 export const SwitcherRootContext = React.createContext(false);
-
-export const SwitcherRootProvider = SwitcherRootContext.Provider;

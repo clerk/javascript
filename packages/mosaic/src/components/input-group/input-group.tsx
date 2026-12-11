@@ -4,12 +4,12 @@ import * as stylex from '@stylexjs/stylex';
 import React from 'react';
 
 import { useRender } from '../../primitives/utils';
-import { useRequiredContext } from '../../primitives/utils/context';
+import { Provider, useRequiredContext } from '../../primitives/utils/context';
 import type { MosaicComponentProps } from '../../props';
 import { mergeStyleProps, themeProps } from '../../props';
 import { inputStyles } from '../../styles/input.styles';
 import { reset } from '../../styles/reset.styles';
-import { ButtonContext } from '../button/button.context';
+import { ButtonContext, InternalButtonContext } from '../button/button.context';
 import { FieldContext } from '../field/field.context';
 import { Input, InputContext } from '../input';
 import type { InputGroupSize } from './input-group.context';
@@ -80,6 +80,7 @@ const Root = React.forwardRef<HTMLDivElement, InputGroupRootProps>(function Mosa
 export type InputGroupAddonProps = MosaicComponentProps<'span'>;
 
 const addonButtonSizes = { sm: 'xs', md: 'sm', lg: 'md' } as const;
+const ADDON_BUTTON_STYLES = { styles: styles.button, sizeStyles: styles.buttonSize, iconStyles: styles.iconButton };
 
 function useAddon(
   side: 'start' | 'end',
@@ -95,9 +96,6 @@ function useAddon(
         color: 'neutral',
         variant: 'ghost',
         disabled: group.disabled,
-        styles: styles.button,
-        sizeStyles: styles.buttonSize,
-        iconStyles: styles.iconButton,
       }) as const,
     [group.disabled, group.size],
   );
@@ -116,7 +114,16 @@ function useAddon(
       ),
     },
   });
-  return <ButtonContext.Provider value={defaults}>{element}</ButtonContext.Provider>;
+  return (
+    <Provider
+      values={[
+        [ButtonContext, defaults],
+        [InternalButtonContext, ADDON_BUTTON_STYLES],
+      ]}
+    >
+      {element}
+    </Provider>
+  );
 }
 
 const Start = React.forwardRef<HTMLSpanElement, InputGroupAddonProps>(function MosaicInputGroupStart(props, ref) {

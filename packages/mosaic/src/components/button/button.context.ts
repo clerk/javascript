@@ -5,10 +5,10 @@ import React from 'react';
 
 import type { ButtonProps } from './button';
 
-type ButtonDefaults = Pick<ButtonProps, 'size' | 'shape' | 'variant' | 'color' | 'disabled' | 'fullWidth'> & {
+export const ButtonContext = React.createContext<Partial<ButtonProps> | null>(null);
+
+export const InternalButtonContext = React.createContext<{
   styles?: StyleXStyles;
   sizeStyles?: StyleXStyles;
   iconStyles?: StyleXStyles;
-};
-
-export const ButtonContext = React.createContext<ButtonDefaults | null>(null);
+} | null>(null);

@@ -12,7 +12,7 @@ import { truncationStyles } from '../../styles/typography.styles';
 import { Badge } from '../badge';
 import { Icon } from '../icon';
 import { Popover } from '../popover';
-import { SwitcherRootContext, useSlot } from './switcher.context';
+import { SwitcherRootContext, SwitcherSurfaceContext } from './switcher.context';
 import { styles } from './switcher-trigger.styles';
 
 function triggerStyles(showLabel: boolean, shape: 'circle' | 'square') {
@@ -37,7 +37,7 @@ function SwitcherTriggerContent({
   badge?: string;
   badgeId?: string;
 }): ReactElement {
-  const slot = useSlot();
+  const surface = React.useContext(SwitcherSurfaceContext);
   return (
     <>
       {avatar}
@@ -45,7 +45,7 @@ function SwitcherTriggerContent({
         <>
           <span
             {...mergeStyleProps(
-              themeProps(slot('trigger-label')),
+              themeProps(`${surface}-trigger-label`),
               stylex.props(styles.triggerName, truncationStyles.singleLine),
             )}
           >
@@ -96,7 +96,7 @@ export const SwitcherTrigger = React.forwardRef<HTMLButtonElement, SwitcherTrigg
   { avatar, name, badge, badgeId, shape = 'square', variant = 'condensed', xstyle, ...rest },
   ref,
 ) {
-  const slot = useSlot();
+  const surface = React.useContext(SwitcherSurfaceContext);
   const inRoot = React.useContext(SwitcherRootContext);
   const showLabel = name !== undefined;
   const content = (
@@ -113,7 +113,7 @@ export const SwitcherTrigger = React.forwardRef<HTMLButtonElement, SwitcherTrigg
     return (
       <Popover.Trigger
         ref={ref}
-        {...themeProps(slot('trigger'), { variant })}
+        {...themeProps(`${surface}-trigger`, { variant })}
         xstyle={[...triggerStyles(showLabel, shape), xstyle]}
         {...rest}
       >
@@ -129,7 +129,7 @@ export const SwitcherTrigger = React.forwardRef<HTMLButtonElement, SwitcherTrigg
       ref={ref}
       type='button'
       {...mergeStyleProps(
-        themeProps(slot('trigger'), { variant }),
+        themeProps(`${surface}-trigger`, { variant }),
         stylex.props(...triggerStyles(showLabel, shape), xstyle),
         rest,
       )}
