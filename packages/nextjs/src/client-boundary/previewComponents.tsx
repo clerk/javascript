@@ -12,7 +12,6 @@ import {
   SignUp as BaseSignUp,
   UserProfile as BaseUserProfile,
 } from '@clerk/mosaic/ui';
-import type { RoutingOptions } from '@clerk/shared/types';
 import React from 'react';
 
 import { useEnforceCorrectRoutingProps } from './hooks/useEnforceRoutingProps';
@@ -99,14 +98,28 @@ export const SignUp = (props: SignUpProps) => {
  * Everything `<UserProfile />` takes: where its pages live, your own pages and their order, and what it asks
  * providers and the API keys page for.
  */
-export type UserProfileProps = Omit<MosaicUserProfileProps, 'routing' | 'path'> & RoutingOptions;
+export interface UserProfileProps extends Omit<MosaicUserProfileProps, 'routing' | 'path'> {
+  /**
+   * Where the profile keeps the page that is open. `path` puts it in the URL's pathname, and it is the only mode for
+   * now.
+   *
+   * @default 'path'
+   */
+  routing?: 'path';
+  /**
+   * The route the profile's pages are nested under, such as `/user-profile` for `/user-profile/security`.
+   *
+   * @default the route `<UserProfile />` renders on
+   */
+  path?: string;
+}
 
 /**
  * The signed-in user's profile: Account, Security, and API keys when the instance enables them, with your own pages
  * alongside. It renders `fallback` until Clerk answers, and nothing at all when nobody is signed in.
  *
  * By default each page goes in the URL under the route `<UserProfile />` renders on, so mount it on a catch-all
- * route, inside `<UIProvider>`. `routing='hash'` keeps the page in the URL's hash instead, and needs no catch-all route.
+ * route, inside `<UIProvider>`.
  *
  * @example
  * ```tsx
@@ -132,7 +145,22 @@ export const UserProfile = (props: UserProfileProps) => {
  * Everything `<OrganizationProfile />` takes: where its pages live, your own pages and their order, and where the
  * user lands after leaving the organization.
  */
-export type OrganizationProfileProps = Omit<MosaicOrganizationProfileProps, 'routing' | 'path'> & RoutingOptions;
+export interface OrganizationProfileProps extends Omit<MosaicOrganizationProfileProps, 'routing' | 'path'> {
+  /**
+   * Where the profile keeps the page that is open. `path` puts it in the URL's pathname, and it is the only mode for
+   * now.
+   *
+   * @default 'path'
+   */
+  routing?: 'path';
+  /**
+   * The route the profile's pages are nested under, such as `/organization-profile` for
+   * `/organization-profile/members`.
+   *
+   * @default the route `<OrganizationProfile />` renders on
+   */
+  path?: string;
+}
 
 /**
  * The active organization's profile: General, Members when the user may read or manage memberships, and API keys
@@ -140,8 +168,7 @@ export type OrganizationProfileProps = Omit<MosaicOrganizationProfileProps, 'rou
  * nothing at all when there is no active organization.
  *
  * By default each page goes in the URL under the route `<OrganizationProfile />` renders on, so mount it on a
- * catch-all route, inside `<UIProvider>`. `routing='hash'` keeps the page in the URL's hash instead, and needs no
- * catch-all route.
+ * catch-all route, inside `<UIProvider>`.
  *
  * @example
  * ```tsx
@@ -163,13 +190,29 @@ export const OrganizationProfile = (props: OrganizationProfileProps) => {
   return <BaseOrganizationProfile {...useEnforceCorrectRoutingProps('OrganizationProfile', props)} />;
 };
 
-type WithRoutingOptions<Props> = Props extends unknown ? Omit<Props, 'routing' | 'path'> & RoutingOptions : never;
+type WithPathRouting<Props> = Props extends unknown ? Omit<Props, 'routing' | 'path'> & PathRoutingProps : never;
+
+interface PathRoutingProps {
+  /**
+   * Where the profile keeps the page that is open. `path` puts it in the URL's pathname, and it is the only mode for
+   * now.
+   *
+   * @default 'path'
+   */
+  routing?: 'path';
+  /**
+   * The route the profile's pages are nested under, such as `/account` for `/account/security`.
+   *
+   * @default the route `<Profile />` renders on
+   */
+  path?: string;
+}
 
 /**
  * Everything `<Profile />` takes. Each mode takes its own options: `combined` the account's with the organization's
  * in `organizationProfileProps`, `user` the account's, and `organization` the organization's.
  */
-export type ProfileProps = WithRoutingOptions<MosaicProfileProps>;
+export type ProfileProps = WithPathRouting<MosaicProfileProps>;
 
 /**
  * The signed-in user's profile. `combined` lists the account's pages and then the active organization's, `user` the
@@ -177,7 +220,7 @@ export type ProfileProps = WithRoutingOptions<MosaicProfileProps>;
  * nothing at all when there is nothing to show.
  *
  * By default each page goes in the URL under the route `<Profile />` renders on, so mount it on a catch-all route,
- * inside `<UIProvider>`. `routing='hash'` keeps the page in the URL's hash instead, and needs no catch-all route.
+ * inside `<UIProvider>`.
  *
  * @example
  * ```tsx
