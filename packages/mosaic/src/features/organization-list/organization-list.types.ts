@@ -49,7 +49,6 @@ export const organizationListBusyKeys = {
   acceptSuggestion: (suggestionId: string) => `accept-suggestion:${suggestionId}`,
 } as const;
 
-/** Everything `<OrganizationList />` takes: where selecting or creating an organization lands, whether to list the personal account, and whether creating offers invitations. */
 export interface OrganizationListProps {
   /**
    * Full URL or path to navigate to after the user creates an organization and finishes inviting

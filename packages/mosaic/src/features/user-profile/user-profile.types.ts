@@ -47,13 +47,11 @@ export interface CustomProfilePage {
   content: ReactNode;
 }
 
-/** Everything `<UserProfileAPIKeysPanel />` takes. */
 export interface UserProfileApiKeysPanelProps extends Omit<APIKeysPageProps, 'hide'> {
   /** Rendered while Clerk loads. Nothing renders once Clerk answers that nobody is signed in, or that user API keys are turned off for your app. */
   fallback?: ReactNode;
 }
 
-/** Everything `<UserProfileProfilePanel />` takes. */
 export interface UserProfileProfilePanelProps {
   /**
    * The sections to render, in order, in place of the default ones: profile, email addresses, phone
@@ -62,7 +60,6 @@ export interface UserProfileProfilePanelProps {
   children?: ReactNode;
 }
 
-/** Everything `<UserProfileSecurityPanel />` takes. */
 export interface UserProfileSecurityPanelProps {
   /**
    * The sections to render, in order, in place of the default ones: password, passkeys, two-step
@@ -71,10 +68,6 @@ export interface UserProfileSecurityPanelProps {
   children?: ReactNode;
 }
 
-/**
- * Everything `<UserProfile />` takes: your own pages and their order, where the open page is kept, the API keys
- * page's options, the OAuth scopes it asks for, and what shows while Clerk loads.
- */
 export interface UserProfileProps extends Pick<UserProfileConnectedAccountsSectionProps, 'additionalOAuthScopes'> {
   /**
    * Your own pages, listed in the navigation after the built-in ones. A page whose `path` is a

@@ -3,7 +3,6 @@ import type { ReactNode } from 'react';
 
 import type { ButtonProps } from '../../primitives/button';
 
-/** Everything `<SignOutButton />` takes: which session to end and where to go after, the element it renders, and what stands in while Clerk loads. */
 export interface SignOutButtonProps extends Omit<ButtonProps, 'ref'> {
   /**
    * Full URL or path to navigate to after signing out.

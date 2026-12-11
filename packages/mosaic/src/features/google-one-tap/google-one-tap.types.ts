@@ -1,6 +1,5 @@
 import type { GoogleOneTapProps as ClerkGoogleOneTapProps } from '@clerk/shared/types';
 
-/** Everything `<GoogleOneTap />` takes: how Google shows the prompt, and where the user lands after it. */
 export type GoogleOneTapProps = Omit<
   ClerkGoogleOneTapProps,
   'appearance' | 'signInForceRedirectUrl' | 'signUpForceRedirectUrl'

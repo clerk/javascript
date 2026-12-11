@@ -40,13 +40,11 @@ export interface OrganizationProfilePageListOptions extends Pick<
   pages: OrganizationProfilePages;
 }
 
-/** Everything `<OrganizationProfileAPIKeysPanel />` takes. */
 export interface OrganizationProfileApiKeysPanelProps extends Omit<APIKeysPageProps, 'hide'> {
   /** Rendered while Clerk loads. Nothing renders once Clerk answers that there is no active organization, that organization API keys are turned off for your app, or that the user may neither read nor manage the organization's keys. */
   fallback?: ReactNode;
 }
 
-/** Everything `<OrganizationProfileGeneralPanel />` takes. */
 export interface OrganizationProfileGeneralPanelProps {
   /**
    * The sections to render, in order, in place of the default ones: the organization's profile and
@@ -55,10 +53,6 @@ export interface OrganizationProfileGeneralPanelProps {
   children?: ReactNode;
 }
 
-/**
- * Everything `<OrganizationProfile />` takes: your own pages and their order, where the open page is kept, the API
- * keys page's options, and where leaving the organization lands.
- */
 export interface OrganizationProfileProps extends Pick<
   OrganizationProfileDangerSectionProps,
   'afterLeaveOrganizationUrl'

@@ -3,7 +3,6 @@ import type { ReactNode } from 'react';
 
 import type { ButtonProps } from '../../primitives/button';
 
-/** Everything `<SignUpButton />` takes: where sign-up goes, the element it renders, and what stands in while Clerk loads. */
 export interface SignUpButtonProps
   extends
     Pick<

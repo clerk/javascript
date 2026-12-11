@@ -1,6 +1,5 @@
 import type { ReactNode } from 'react';
 
-/** Everything `<OrganizationProfileSecurityPanel />` takes. */
 export interface OrganizationProfileSecurityPanelProps {
   /**
    * Rendered while Clerk loads, and while the organization's enterprise connections load. Nothing

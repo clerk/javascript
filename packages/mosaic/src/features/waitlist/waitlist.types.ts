@@ -20,7 +20,6 @@ export type WaitlistModel =
       onRedirect?: () => void;
     };
 
-/** Everything `<Waitlist />` takes: where the user goes after joining, and where the "Sign in" link points. */
 export interface WaitlistProps {
   /**
    * Full URL or path to send the user to after they join the waitlist. They see a thank-you message for

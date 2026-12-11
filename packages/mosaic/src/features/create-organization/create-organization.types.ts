@@ -23,7 +23,6 @@ export type CreateOrganizationStep =
   | { step: 'invite'; organizationId: string }
   | { step: 'sent'; organizationId: string };
 
-/** Everything `<CreateOrganization />` takes: where to go once the organization exists, and whether to offer invitations first. */
 export interface CreateOrganizationProps {
   /**
    * Full URL or path to navigate to after the user creates an organization and finishes inviting

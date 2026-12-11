@@ -33,10 +33,8 @@ type CombinedSwitcherProps = SwitcherBaseProps &
     triggerVariant?: SwitcherTriggerVariant;
   };
 
-/** Everything `<UserButton />`, or `<Switcher mode='user' />`, takes. */
 export type UserButtonProps = SwitcherBaseProps & UserSwitcherModelOptions;
 
-/** Everything `<OrganizationSwitcher />`, or `<Switcher mode='organization' />`, takes. */
 export type OrganizationSwitcherProps = OrganizationSwitcherFallbackProps & OrganizationSwitcherModelOptions;
 
 /**

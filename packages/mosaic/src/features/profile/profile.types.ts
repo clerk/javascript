@@ -1,7 +1,6 @@
 import type { OrganizationProfileProps } from '../organization-profile/organization-profile.types';
 import type { UserProfileProps } from '../user-profile/user-profile.types';
 
-/** Everything `<Profile />` takes in `combined` mode. */
 export interface CombinedProfileProps extends UserProfileProps {
   /**
    * Options for the organization's pages: your own pages and their order, the API keys page, and
@@ -15,9 +14,9 @@ export interface CombinedProfileProps extends UserProfileProps {
 }
 
 /**
- * Everything `<Profile />` takes. Each mode takes its own options: `combined` the account's with the
- * organization's in `organizationProfileProps`, `user` the account's, and `organization` the
- * organization's. A mode chosen at runtime takes any mode's options, and the ones its mode has no use for do nothing.
+ * Each mode takes its own options: `combined` the account's with the organization's in
+ * `organizationProfileProps`, `user` the account's, and `organization` the organization's. A mode
+ * chosen at runtime takes any mode's options, and the ones its mode has no use for do nothing.
  */
 export type ProfileProps =
   | ({

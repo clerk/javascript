@@ -110,7 +110,6 @@ export interface OAuthConsentViewProps {
   forwardedParams: [string, string][];
 }
 
-/** Everything `<OAuthConsent />` takes: which OAuth request to answer, and what to show while Clerk loads. */
 export interface OAuthConsentProps {
   /**
    * The ID of the OAuth application asking for access. Defaults to the `client_id` parameter in the

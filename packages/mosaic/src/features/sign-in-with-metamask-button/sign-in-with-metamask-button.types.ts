@@ -3,7 +3,6 @@ import type { ReactNode } from 'react';
 
 import type { ButtonProps } from '../../primitives/button';
 
-/** Everything `<SignInWithMetamaskButton />` takes: where to go after, the element it renders, and what stands in while Clerk loads. */
 export interface SignInWithMetamaskButtonProps
   extends Pick<AuthenticateWithMetamaskParams, 'redirectUrl'>, Omit<ButtonProps, 'ref'> {
   /**

@@ -159,10 +159,6 @@ export interface SignUpViewProps {
   taskChooseOrganization?: ReactNode;
 }
 
-/**
- * Everything `<SignUp />` takes: where its screens live, what the form starts with, what the new user carries, and
- * where the user goes next.
- */
 export interface SignUpProps {
   /**
    * Full URL or path to go to after the user signs up. Takes precedence over every other redirect

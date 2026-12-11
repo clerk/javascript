@@ -94,7 +94,6 @@ export interface OAuthDeviceVerificationViewProps {
   onReset?: () => void;
 }
 
-/** Everything `<OAuthDeviceVerification />` takes. */
 export interface OAuthDeviceVerificationProps {
   /** Rendered while Clerk loads. Nothing renders once Clerk answers that nobody is signed in. */
   fallback?: ReactNode;

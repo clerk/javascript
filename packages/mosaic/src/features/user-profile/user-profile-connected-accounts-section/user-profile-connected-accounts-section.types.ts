@@ -45,7 +45,6 @@ export interface UserProfileConnectedAccountsSectionViewProps {
 
 export type AdditionalOAuthScopes = Partial<Record<OAuthProvider, OAuthScope[]>>;
 
-/** Everything `<UserProfileConnectedAccountsSection />` takes. */
 export interface UserProfileConnectedAccountsSectionProps {
   /**
    * Extra OAuth scopes to request per provider. A connected account missing any of them offers
