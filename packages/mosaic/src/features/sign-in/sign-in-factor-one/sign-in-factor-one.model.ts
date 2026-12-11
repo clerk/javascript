@@ -60,6 +60,7 @@ export function signInFactorOne(scope: SignInModelScope): SignInFactorOneModel {
     identifier: signIn.identifier ?? '',
     startingMethod: result.startingMethod,
     methods: result.methods,
+    noMethods: result.noMethods,
     initialPreparedMethodId: initialPreparedMethodId(result.startingMethod, verification),
     needsCode: (method, preparedMethodId) => needsFirstFactorCode(method, verification, preparedMethodId),
     send: async method => {

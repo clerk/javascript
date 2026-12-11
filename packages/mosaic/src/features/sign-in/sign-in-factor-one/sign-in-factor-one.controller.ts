@@ -34,7 +34,11 @@ function initialState(active: boolean, factorOne: SignInFactorOneModel): FactorO
   };
 }
 
-function screenFor(method: SignInMethod | null, overlay: readonly FactorOneOverlay[]): FactorOneScreenName {
+function screenFor(
+  method: SignInMethod | null,
+  overlay: readonly FactorOneOverlay[],
+  noMethods: boolean,
+): FactorOneScreenName | null {
   const top = overlay[overlay.length - 1];
   if (top === 'help') {
     return 'factorOneHelp';
@@ -43,13 +47,13 @@ function screenFor(method: SignInMethod | null, overlay: readonly FactorOneOverl
     return 'factorOneMethods';
   }
   if (!method) {
-    return 'factorOneNoMethods';
+    return noMethods ? 'factorOneNoMethods' : null;
   }
   return method.strategy === 'password' ? 'factorOnePassword' : 'factorOneCode';
 }
 
 export interface SignInFactorOneController {
-  screen: FactorOneScreenName;
+  screen: FactorOneScreenName | null;
   direction: FlowDirection;
   cardKey: string;
   codeMethod: SignInCodeMethod | null;
@@ -122,7 +126,7 @@ export function useSignInFactorOneController({
   const codeMethod = current.method && current.method.strategy !== 'password' ? current.method : null;
 
   return {
-    screen: screenFor(current.method, current.overlay),
+    screen: screenFor(current.method, current.overlay, factorOne.noMethods),
     direction: current.direction,
     cardKey: `${current.method?.id ?? 'none'}:${current.visit}`,
     codeMethod,
