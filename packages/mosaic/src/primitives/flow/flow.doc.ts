@@ -5,7 +5,7 @@ import type { FlowStepProps } from './flow-step';
 export default {
   name: 'Flow',
   description:
-    'Headless, unstyled viewport that shows one step of a multi-step flow at a time, keeping the outgoing step mounted, inert and `aria-hidden` until its exit transition ends. Measures the active step into `--cl-flow-step-height` on the root. `Flow.useFlowAutoFocus` marks what a step focuses when it enters, and `Flow.StepContext` has `active: false` inside an exiting step.',
+    'Headless, unstyled viewport that shows one step of a multi-step flow at a time, keeping the outgoing step mounted, inert and `aria-hidden` until its exit transition ends. Measures the active step into `--cl-flow-step-height` on the root. `Flow.useFlowAutoFocus` marks what a step focuses when it enters, and `FlowStepContext` has `active: false` inside an exiting step.',
   useFor: [
     'the base for a styled component that swaps screens on one surface',
     'focusing a field when a step of a multi-step flow enters',
