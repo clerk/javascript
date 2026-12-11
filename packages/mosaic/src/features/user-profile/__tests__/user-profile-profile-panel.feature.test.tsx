@@ -42,11 +42,11 @@ describe('UserProfileProfilePanel', () => {
     expect(sectionHeadings()).toEqual(['Email', 'Profile']);
   });
 
-  it('keeps the panel title when every child section is hidden', async () => {
+  it('renders nothing when nobody is signed in', async () => {
     serveFapi({ client: fapiClient() });
     await renderWithClerk(<UserProfileProfilePanel />);
 
-    expect(screen.getByRole('heading', { level: 2, name: 'Account' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { level: 2, name: 'Account' })).toBeNull();
     expect(screen.queryAllByRole('heading', { level: 3 })).toHaveLength(0);
   });
 });
