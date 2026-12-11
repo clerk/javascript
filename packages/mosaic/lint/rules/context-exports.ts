@@ -14,6 +14,16 @@ export const contextExports = defineRule({
   },
   createOnce(context) {
     return {
+      ExportNamedDeclaration(node) {
+        if (node.declaration?.type !== 'VariableDeclaration') {
+          return;
+        }
+        for (const declarator of node.declaration.declarations) {
+          if (declarator.id.type === 'Identifier' && INTERNAL_CONTEXT.test(declarator.id.name)) {
+            context.report({ node: declarator, messageId: 'keepPrivate' });
+          }
+        }
+      },
       ExportSpecifier(node) {
         const [local, exported] = [node.local, node.exported].map(name =>
           name.type === 'Identifier' ? name.name : name.value,
