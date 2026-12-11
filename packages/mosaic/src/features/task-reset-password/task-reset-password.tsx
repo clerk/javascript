@@ -1,15 +1,17 @@
 'use client';
 
 import type { ReactElement, ReactNode } from 'react';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 
+import type { CardElevationProps } from '../../components/card';
+import { CardContext } from '../../components/card';
 import type { TaskResetPasswordReadyModel } from './task-reset-password.controller';
 import { useTaskResetPasswordController, useTaskResetPasswordHold } from './task-reset-password.controller';
 import type { TaskResetPasswordModelOptions } from './task-reset-password.model';
 import { useTaskResetPasswordModel } from './task-reset-password.model';
 import { TaskResetPasswordView } from './task-reset-password.view';
 
-export interface TaskResetPasswordProps extends TaskResetPasswordModelOptions {
+export interface TaskResetPasswordProps extends TaskResetPasswordModelOptions, CardElevationProps {
   /** Rendered while Clerk loads. */
   fallback?: ReactNode;
 }
@@ -27,9 +29,14 @@ export interface TaskResetPasswordProps extends TaskResetPasswordModelOptions {
  * <TaskResetPassword redirectUrlComplete='/dashboard' />
  * ```
  */
-export function TaskResetPassword({ fallback, ...options }: TaskResetPasswordProps = {}): ReactElement | null {
+export function TaskResetPassword({
+  fallback,
+  elevation,
+  ...options
+}: TaskResetPasswordProps = {}): ReactElement | null {
   const liveModel = useTaskResetPasswordModel(options);
   const model = useTaskResetPasswordHold(liveModel);
+  const cardDefaults = useMemo(() => ({ elevation }), [elevation]);
   const [signedInOnLoad, setSignedInOnLoad] = useState<boolean>();
 
   if (model.status === 'loading') {
@@ -45,10 +52,12 @@ export function TaskResetPassword({ fallback, ...options }: TaskResetPasswordPro
   }
 
   return (
-    <StartedTaskResetPassword
-      key={`${model.userId}:${model.sessionId}`}
-      model={model}
-    />
+    <CardContext.Provider value={cardDefaults}>
+      <StartedTaskResetPassword
+        key={`${model.userId}:${model.sessionId}`}
+        model={model}
+      />
+    </CardContext.Provider>
   );
 }
 

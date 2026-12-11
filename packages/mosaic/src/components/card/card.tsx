@@ -54,6 +54,15 @@ function CardBranding({ flush }: { flush: boolean }) {
   );
 }
 
+export interface CardElevationProps {
+  /**
+   * `card` draws the border and shadow. `flush` removes them so the component blends into the page.
+   *
+   * @default 'card'
+   */
+  elevation?: Exclude<CardElevation, 'overlay'>;
+}
+
 export interface CardProps extends MosaicComponentProps<'div'> {
   /** Surface treatment applied to the card. @default 'overlay' inside a dialog, otherwise 'card' */
   elevation?: CardElevation;
