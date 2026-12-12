@@ -534,9 +534,9 @@ describe('a link in the query string', () => {
 
     view.rerender(
       <Page>
-        <linkedModal.Host>
+        <ModalHost surfaces={[linkedModal]}>
           <p>Page</p>
-        </linkedModal.Host>
+        </ModalHost>
       </Page>,
     );
     await flush();

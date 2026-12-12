@@ -262,6 +262,43 @@ describe('useModal', () => {
     expect(screen.queryByText('Stub modal')).not.toBeInTheDocument();
   });
 
+  it('opens one surface from the content of a surface listed before it', async () => {
+    function OtherContent() {
+      return <h2>Other modal</h2>;
+    }
+    const other = defineModalSurface<StubOptions>({
+      id: 'other',
+      variant: 'card',
+      load: () => Promise.resolve({ default: OtherContent }),
+    });
+    let otherHandle: ModalHandle<StubOptions> | undefined;
+    function OpenerContent() {
+      otherHandle = useModal(other);
+      return <h2>Opener modal</h2>;
+    }
+    const opener = defineModalSurface<StubOptions>({
+      id: 'opener',
+      variant: 'card',
+      load: () => Promise.resolve({ default: OpenerContent }),
+    });
+    let openerHandle: ModalHandle<StubOptions> | undefined;
+    renderWithModals(
+      [opener, other],
+      <Caller
+        surface={opener}
+        onHandle={h => (openerHandle = h)}
+      />,
+    );
+    await flush();
+
+    act(() => openerHandle?.open());
+    await flush();
+    act(() => otherHandle?.open());
+    await flush();
+
+    expect(screen.getByText('Other modal')).toBeInTheDocument();
+  });
+
   it('lets only the modal on top take a dismissal', async () => {
     function OtherContent() {
       return <h2>Other modal</h2>;
