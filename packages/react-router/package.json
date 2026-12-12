@@ -54,6 +54,14 @@
       "types": "./dist/legacy.d.ts",
       "default": "./dist/legacy.js"
     },
+    "./preview": {
+      "types": "./dist/preview.d.ts",
+      "default": "./dist/preview.js"
+    },
+    "./preview/styles.css": {
+      "types": "./preview/styles.css.d.ts",
+      "default": "./preview/styles.css"
+    },
     "./types": "./dist/types/index.d.ts"
   },
   "main": "dist/index.js",
@@ -84,7 +92,8 @@
   "files": [
     "dist",
     "!dist/**/*.d.ts.map",
-    "!dist/**/*.d.mts.map"
+    "!dist/**/*.d.mts.map",
+    "preview"
   ],
   "scripts": {
     "build": "tsdown",
@@ -100,6 +109,7 @@
   },
   "dependencies": {
     "@clerk/backend": "workspace:^",
+    "@clerk/mosaic": "workspace:*",
     "@clerk/react": "workspace:^",
     "@clerk/shared": "workspace:^"
   },
