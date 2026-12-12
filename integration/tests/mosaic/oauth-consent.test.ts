@@ -1,18 +1,21 @@
 import { createHash } from 'node:crypto';
 
-import type { OAuthApplication, Organization } from '@clerk/backend';
+import type { OAuthApplication, Organization, User } from '@clerk/backend';
 import type { BrowserContext, Page } from '@playwright/test';
 import { expect, test } from '@playwright/test';
 
-import type { FakeUser } from '../../testUtils';
+import type { FakeUserWithEmail } from '../../testUtils';
 import { createTestUtils, testAgainstRunningApps } from '../../testUtils';
+
+type OAuthTokens = { access_token: string; refresh_token: string; scope: string };
 
 testAgainstRunningApps({ withPattern: ['next.appRouterMosaic.withEmailCodes'] })(
   'Mosaic OAuthConsent @mosaic',
   ({ app }) => {
     test.describe.configure({ mode: 'serial' });
 
-    let fakeUser: FakeUser;
+    let fakeUser: FakeUserWithEmail;
+    let user: User;
     let organization: Organization;
     let otherOrganization: Organization;
     let oauthApp: OAuthApplication;
@@ -20,16 +23,15 @@ testAgainstRunningApps({ withPattern: ['next.appRouterMosaic.withEmailCodes'] })
 
     const path = '/oauth-consent';
     const state = 'mosaic-consent-state';
-    const codeChallenge = createHash('sha256')
-      .update('mosaic-consent-code-verifier-0123456789abcdef')
-      .digest('base64url');
+    const codeVerifier = 'mosaic-consent-code-verifier-0123456789abcdef';
+    const codeChallenge = createHash('sha256').update(codeVerifier).digest('base64url');
     const redirectUri = () => new URL('/oauth-consent/callback', app.serverUrl).toString();
 
     test.beforeAll(async () => {
       const u = await createTestUtils({ app });
-      fakeUser = u.services.users.createFakeUser(test);
+      fakeUser = u.services.users.createFakeUser(test, { withEmail: true }) as FakeUserWithEmail;
       cleanups.push(() => fakeUser.deleteIfExists());
-      const user = await u.services.users.createBapiUser(fakeUser);
+      user = await u.services.users.createBapiUser(fakeUser);
       organization = await u.services.clerk.organizations.createOrganization({
         name: `Mosaic OAuthConsent ${Date.now()}`,
         createdBy: user.id,
@@ -85,6 +87,57 @@ testAgainstRunningApps({ withPattern: ['next.appRouterMosaic.withEmailCodes'] })
       return new URL(page.url()).searchParams;
     }
 
+    async function requestToken(fields: Record<string, string>): Promise<OAuthTokens> {
+      if (!oauthApp.clientSecret) {
+        throw new Error('The OAuth application has no client secret');
+      }
+      const response = await fetch(oauthApp.tokenFetchUrl, {
+        method: 'POST',
+        redirect: 'error',
+        body: new URLSearchParams({
+          client_id: oauthApp.clientId,
+          client_secret: oauthApp.clientSecret,
+          ...fields,
+        }),
+      });
+      expect(response.status, fields.grant_type).toBe(200);
+      return response.json();
+    }
+
+    async function exchangeCallbackCode(page: Page) {
+      const params = await waitForCallback(page);
+      const code = params.get('code');
+      if (!code) {
+        throw new Error('The OAuth callback has no authorization code');
+      }
+      expect(params.get('state')).toBe(state);
+      return requestToken({
+        grant_type: 'authorization_code',
+        code,
+        code_verifier: codeVerifier,
+        redirect_uri: redirectUri(),
+      });
+    }
+
+    async function getUserInfo(accessToken: string) {
+      const response = await fetch(oauthApp.userInfoUrl, {
+        headers: { Authorization: `Bearer ${accessToken}` },
+        redirect: 'error',
+      });
+      expect(response.status, 'UserInfo').toBe(200);
+      const info = await response.json();
+      expect(info.sub).toBe(user.id);
+      expect(info.given_name).toBe(fakeUser.firstName);
+      return info;
+    }
+
+    async function expectProfileOnly(token: OAuthTokens) {
+      expect(token.scope.split(' ').sort()).toEqual(['offline_access', 'profile']);
+      const info = await getUserInfo(token.access_token);
+      expect(info).not.toHaveProperty('email');
+      expect(info).not.toHaveProperty('email_verified');
+    }
+
     test('renders nothing when signed out', async ({ page, context }) => {
       const u = await createTestUtils({ app, page, context });
       await u.page.goToRelative(path, { searchParams: authorizeParams() });
@@ -113,16 +166,18 @@ testAgainstRunningApps({ withPattern: ['next.appRouterMosaic.withEmailCodes'] })
       ).toHaveCount(2);
     });
 
-    test('redirects with a code and the state when the user allows access', async ({ page, context }) => {
+    test('returns the approved email in UserInfo after exchanging the callback code', async ({ page, context }) => {
       const u = await signIn({ page, context });
       await u.page.goToRelative(path, { searchParams: authorizeParams() });
       await expect(heading(page)).toBeVisible();
 
       await page.getByRole('button', { name: 'Allow' }).click();
 
-      const params = await waitForCallback(page);
-      expect(params.get('code')).toBeTruthy();
-      expect(params.get('state')).toBe(state);
+      const token = await exchangeCallbackCode(page);
+      expect(token.scope.split(' ').sort()).toEqual(['email', 'offline_access', 'profile']);
+      const info = await getUserInfo(token.access_token);
+      expect(info.email).toBe(fakeUser.email);
+      expect(info.email_verified).toBe(true);
     });
 
     test('redirects with access_denied and the state when the user denies access', async ({ page, context }) => {
@@ -176,7 +231,7 @@ testAgainstRunningApps({ withPattern: ['next.appRouterMosaic.withEmailCodes'] })
       expect(params.get('state')).toBe(state);
     });
 
-    test('grants only the scopes the user keeps checked', async ({ page, context }) => {
+    test('keeps unchecked email out of UserInfo before and after refresh', async ({ page, context }) => {
       const u = await signIn({ page, context });
       await u.page.goToRelative(path, { searchParams: authorizeParams('profile email') });
       await expect(heading(page)).toBeVisible();
@@ -190,9 +245,12 @@ testAgainstRunningApps({ withPattern: ['next.appRouterMosaic.withEmailCodes'] })
 
       const posted = new URLSearchParams((await consentRequest).postData() ?? '');
       expect(posted.getAll('scope')).toEqual(['profile']);
-      const params = await waitForCallback(page);
-      expect(params.get('code')).toBeTruthy();
-      expect(params.get('state')).toBe(state);
+
+      const token = await exchangeCallbackCode(page);
+      await expectProfileOnly(token);
+      expect(token.refresh_token).toBeTruthy();
+      const refreshed = await requestToken({ grant_type: 'refresh_token', refresh_token: token.refresh_token });
+      await expectProfileOnly(refreshed);
     });
 
     test('grants no organization when the user unchecks organization access', async ({ page, context }) => {
