@@ -96,11 +96,18 @@ describe('android JDK', () => {
   const jbr = fakeJdk(root, '21.0.8');
   const java17 = fakeJdk(root, '17.0.17');
 
-  it('fails JAVA_HOME on Java 17 with a fix that names the Java 21 JBR', () => {
-    const check = jdkCheck({ JAVA_HOME: java17 }, jbr);
+  it('builds with the Java 21 JBR when JAVA_HOME is Java 17, and says why', () => {
+    const chosen = resolveJavaHome({ JAVA_HOME: java17 }, jbr);
+    assert.equal(chosen.ok && chosen.home, jbr);
+    assert.match(chosen.detail, /Android Studio JBR, because JAVA_HOME is Java 17/);
+    assert.equal(jdkCheck({ JAVA_HOME: java17 }, jbr).ok, true);
+  });
+
+  it('fails JAVA_HOME on Java 17 with an install fix when there is no Java 21 JBR', () => {
+    const check = jdkCheck({ JAVA_HOME: java17 }, join(root, 'missing'));
     assert.equal(check.ok, false);
     assert.match(check.detail, /Java 17/);
-    assert.equal(check.fix, `export JAVA_HOME="${jbr}"`);
+    assert.match(check.fix ?? '', /install Android Studio/);
   });
 
   it('builds with the JBR when JAVA_HOME is unset, and with JAVA_HOME when it is 21', () => {
