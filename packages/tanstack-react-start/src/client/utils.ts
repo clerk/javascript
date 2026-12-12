@@ -78,23 +78,37 @@ export const mergeWithPublicEnvs = (restInitState: any) => {
   };
 };
 
-export type ParsedNavigationUrl = {
-  to: string;
-  search?: Record<string, string>;
-  hash?: string;
-};
-
 /**
- * Parses a URL string into TanStack Router navigation options.
- * TanStack Router doesn't parse query strings from the `to` parameter,
- * so we need to extract pathname, search params, and hash separately.
+ * Converts a same-origin Clerk navigation target into a relative TanStack Router `href`,
+ * or returns `undefined` for any other origin (including custom-scheme deep links).
+ *
+ * Navigating with `href` lets the router parse the query string with the app's own
+ * `parseSearch`, exactly as it would for a URL loaded in the address bar. Passing a
+ * `search` object of strings instead makes the default serializer JSON-quote values
+ * that look like JSON (`?a=1` becomes `?a=%221%22`), and passing the query inside
+ * `to` is not parsed at all. Values the app's serializer does not round-trip exactly
+ * (for example a 20-digit number) change the same way they would on a full page load.
  */
-export function parseUrlForNavigation(to: string, baseUrl: string): ParsedNavigationUrl {
+export function toNavigationHref(to: string, baseUrl: string): string | undefined {
   const url = new URL(to, baseUrl);
-  const searchParams = Object.fromEntries(url.searchParams);
-  return {
-    to: url.pathname,
-    search: Object.keys(searchParams).length > 0 ? searchParams : undefined,
-    hash: url.hash ? url.hash.slice(1) : undefined,
+  if (url.origin !== new URL(baseUrl).origin) {
+    return undefined;
+  }
+  return `${url.pathname}${url.search}${url.hash}`;
+}
+
+type ClerkRouterMetadata = { windowNavigate: (to: URL | string) => void };
+type NavigateWithHref = (options: { href: string; replace: boolean }) => unknown;
+
+export function createClerkRouterFn(
+  getNavigate: () => NavigateWithHref | undefined,
+  replace: boolean,
+): (to: string, metadata?: ClerkRouterMetadata) => unknown {
+  return (to, metadata) => {
+    const href = toNavigationHref(to, window.location.origin);
+    if (href === undefined) {
+      return metadata?.windowNavigate(to);
+    }
+    return getNavigate()?.({ href, replace });
   };
 }
