@@ -141,6 +141,58 @@ describe('loadClerkJsScript(options)', () => {
     expect(result).toBeNull();
     expect((window as any).Clerk).toBe(mockClerk);
   });
+
+  test('does not leave an unhandled rejection when the script fails after Clerk became available', async () => {
+    const unhandled: unknown[] = [];
+    const onUnhandled = (reason: unknown) => unhandled.push(reason);
+    process.on('unhandledRejection', onUnhandled);
+
+    (loadScript as Mock).mockImplementation(
+      () => new Promise((_, reject) => setTimeout(() => reject(new Error('script error')), 200)),
+    );
+
+    try {
+      const loadPromise = loadClerkJsScript({ publishableKey: mockPublishableKey, scriptLoadTimeout: 1000 });
+
+      setTimeout(() => {
+        (window as any).Clerk = mockClerk;
+      }, 100);
+
+      await vi.advanceTimersByTimeAsync(2000);
+
+      expect(await loadPromise).toBeNull();
+      expect(unhandled).toEqual([]);
+    } finally {
+      process.off('unhandledRejection', onUnhandled);
+    }
+  });
+
+  test('rejects once with the script error as cause when Clerk never becomes available', async () => {
+    const unhandled: unknown[] = [];
+    const onUnhandled = (reason: unknown) => unhandled.push(reason);
+    process.on('unhandledRejection', onUnhandled);
+
+    const scriptError = new Error('script error');
+    (loadScript as Mock).mockRejectedValue(scriptError);
+
+    try {
+      const loadPromise = loadClerkJsScript({ publishableKey: mockPublishableKey, scriptLoadTimeout: 1000 });
+      const settled = loadPromise.then(
+        () => undefined,
+        (error: unknown) => error,
+      );
+
+      await vi.advanceTimersByTimeAsync(2000);
+
+      const error = (await settled) as ClerkRuntimeError;
+      expect(error).toBeInstanceOf(ClerkRuntimeError);
+      expect(error.code).toBe('failed_to_load_clerk_js');
+      expect(error.cause).toBe(scriptError);
+      expect(unhandled).toEqual([]);
+    } finally {
+      process.off('unhandledRejection', onUnhandled);
+    }
+  });
 });
 
 describe('clerkJsScriptUrl()', () => {
@@ -404,6 +456,58 @@ describe('loadClerkUIScript(options)', () => {
 
     expect(result).toBeNull();
     expect((window as any).__internal_ClerkUICtor).toBe(mockClerkUI);
+  });
+
+  test('does not leave an unhandled rejection when the script fails after ClerkUI became available', async () => {
+    const unhandled: unknown[] = [];
+    const onUnhandled = (reason: unknown) => unhandled.push(reason);
+    process.on('unhandledRejection', onUnhandled);
+
+    (loadScript as Mock).mockImplementation(
+      () => new Promise((_, reject) => setTimeout(() => reject(new Error('script error')), 200)),
+    );
+
+    try {
+      const loadPromise = loadClerkUIScript({ publishableKey: mockPublishableKey, scriptLoadTimeout: 1000 });
+
+      setTimeout(() => {
+        (window as any).__internal_ClerkUICtor = mockClerkUI;
+      }, 100);
+
+      await vi.advanceTimersByTimeAsync(2000);
+
+      expect(await loadPromise).toBeNull();
+      expect(unhandled).toEqual([]);
+    } finally {
+      process.off('unhandledRejection', onUnhandled);
+    }
+  });
+
+  test('rejects once with the script error as cause when ClerkUI never becomes available', async () => {
+    const unhandled: unknown[] = [];
+    const onUnhandled = (reason: unknown) => unhandled.push(reason);
+    process.on('unhandledRejection', onUnhandled);
+
+    const scriptError = new Error('script error');
+    (loadScript as Mock).mockRejectedValue(scriptError);
+
+    try {
+      const loadPromise = loadClerkUIScript({ publishableKey: mockPublishableKey, scriptLoadTimeout: 1000 });
+      const settled = loadPromise.then(
+        () => undefined,
+        (error: unknown) => error,
+      );
+
+      await vi.advanceTimersByTimeAsync(2000);
+
+      const error = (await settled) as ClerkRuntimeError;
+      expect(error).toBeInstanceOf(ClerkRuntimeError);
+      expect(error.code).toBe('failed_to_load_clerk_ui');
+      expect(error.cause).toBe(scriptError);
+      expect(unhandled).toEqual([]);
+    } finally {
+      process.off('unhandledRejection', onUnhandled);
+    }
   });
 });
 
