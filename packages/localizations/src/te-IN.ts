@@ -1611,6 +1611,10 @@ export const teIN: LocalizationResource = {
   paginationButton__previous: 'ముందు',
   paginationRowText__displaying: 'ప్రదర్శిస్తోంది',
   paginationRowText__of: 'మొత్తం',
+  phoneInput: {
+    noResults: undefined,
+    searchPlaceholder: undefined,
+  },
   reverification: {
     alternativeMethods: {
       actionLink: 'సహాయం పొందండి',
@@ -2135,6 +2139,9 @@ export const teIN: LocalizationResource = {
         title: 'ప్రామాణీకరణ అప్లికేషన్‌ను జోడించు',
       },
     },
+  },
+  timerButton: {
+    countdown: undefined,
   },
   unstable__errors: {
     action_blocked: undefined,

@@ -1602,6 +1602,10 @@ export const bgBG: LocalizationResource = {
   paginationButton__previous: 'Предишен',
   paginationRowText__displaying: 'Показване на',
   paginationRowText__of: 'от',
+  phoneInput: {
+    noResults: undefined,
+    searchPlaceholder: undefined,
+  },
   reverification: {
     alternativeMethods: {
       actionLink: 'Get help',
@@ -2114,6 +2118,9 @@ export const bgBG: LocalizationResource = {
         title: undefined,
       },
     },
+  },
+  timerButton: {
+    countdown: undefined,
   },
   unstable__errors: {
     action_blocked: undefined,

@@ -1600,6 +1600,10 @@ export const ukUA: LocalizationResource = {
   paginationButton__previous: 'Назад',
   paginationRowText__displaying: 'Відображення',
   paginationRowText__of: 'з',
+  phoneInput: {
+    noResults: undefined,
+    searchPlaceholder: undefined,
+  },
   reverification: {
     alternativeMethods: {
       actionLink: undefined,
@@ -2110,6 +2114,9 @@ export const ukUA: LocalizationResource = {
         title: undefined,
       },
     },
+  },
+  timerButton: {
+    countdown: undefined,
   },
   unstable__errors: {
     action_blocked: undefined,

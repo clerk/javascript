@@ -1616,6 +1616,10 @@ export const frFR: LocalizationResource = {
   paginationButton__previous: 'Précédent',
   paginationRowText__displaying: 'Affichage',
   paginationRowText__of: 'de',
+  phoneInput: {
+    noResults: 'Aucun pays trouvé',
+    searchPlaceholder: 'Rechercher un pays ou un indicatif',
+  },
   reverification: {
     alternativeMethods: {
       actionLink: 'Utiliser une autre méthode',
@@ -2129,6 +2133,9 @@ export const frFR: LocalizationResource = {
         title: undefined,
       },
     },
+  },
+  timerButton: {
+    countdown: '({{seconds}} s)',
   },
   unstable__errors: {
     action_blocked: undefined,

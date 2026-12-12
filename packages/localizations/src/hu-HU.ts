@@ -1611,6 +1611,10 @@ export const huHU: LocalizationResource = {
   paginationButton__previous: 'Előző',
   paginationRowText__displaying: 'Mutat',
   paginationRowText__of: '-ból/-ből',
+  phoneInput: {
+    noResults: undefined,
+    searchPlaceholder: undefined,
+  },
   reverification: {
     alternativeMethods: {
       actionLink: 'Segítség kérése',
@@ -2136,6 +2140,9 @@ export const huHU: LocalizationResource = {
         title: 'Hitelesítő alkalmazás hozzáadása',
       },
     },
+  },
+  timerButton: {
+    countdown: undefined,
   },
   unstable__errors: {
     action_blocked: undefined,

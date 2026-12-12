@@ -1600,6 +1600,10 @@ export const enGB: LocalizationResource = {
   paginationButton__previous: 'Previous',
   paginationRowText__displaying: 'Displaying',
   paginationRowText__of: 'of',
+  phoneInput: {
+    noResults: undefined,
+    searchPlaceholder: undefined,
+  },
   reverification: {
     alternativeMethods: {
       actionLink: 'Get help',
@@ -2113,6 +2117,9 @@ export const enGB: LocalizationResource = {
         title: undefined,
       },
     },
+  },
+  timerButton: {
+    countdown: undefined,
   },
   unstable__errors: {
     action_blocked: undefined,

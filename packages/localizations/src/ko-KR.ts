@@ -1599,6 +1599,10 @@ export const koKR: LocalizationResource = {
   paginationButton__previous: '이전',
   paginationRowText__displaying: '표시중',
   paginationRowText__of: '의',
+  phoneInput: {
+    noResults: undefined,
+    searchPlaceholder: undefined,
+  },
   reverification: {
     alternativeMethods: {
       actionLink: '도움 요청하기',
@@ -2107,6 +2111,9 @@ export const koKR: LocalizationResource = {
         title: undefined,
       },
     },
+  },
+  timerButton: {
+    countdown: undefined,
   },
   unstable__errors: {
     action_blocked: undefined,

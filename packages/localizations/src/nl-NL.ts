@@ -1603,6 +1603,10 @@ export const nlNL: LocalizationResource = {
   paginationButton__previous: 'Vorige',
   paginationRowText__displaying: 'Weergeven',
   paginationRowText__of: 'van',
+  phoneInput: {
+    noResults: undefined,
+    searchPlaceholder: undefined,
+  },
   reverification: {
     alternativeMethods: {
       actionLink: 'Krijg hulp',
@@ -2113,6 +2117,9 @@ export const nlNL: LocalizationResource = {
         title: undefined,
       },
     },
+  },
+  timerButton: {
+    countdown: undefined,
   },
   unstable__errors: {
     action_blocked: undefined,

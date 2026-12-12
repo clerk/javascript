@@ -1600,6 +1600,10 @@ export const daDK: LocalizationResource = {
   paginationButton__previous: 'Forrige',
   paginationRowText__displaying: 'Viser',
   paginationRowText__of: 'af',
+  phoneInput: {
+    noResults: undefined,
+    searchPlaceholder: undefined,
+  },
   reverification: {
     alternativeMethods: {
       actionLink: undefined,
@@ -2109,6 +2113,9 @@ export const daDK: LocalizationResource = {
         title: undefined,
       },
     },
+  },
+  timerButton: {
+    countdown: undefined,
   },
   unstable__errors: {
     action_blocked: undefined,

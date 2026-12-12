@@ -1591,6 +1591,10 @@ export const zhCN: LocalizationResource = {
   paginationButton__previous: '上一页',
   paginationRowText__displaying: '显示',
   paginationRowText__of: '的',
+  phoneInput: {
+    noResults: undefined,
+    searchPlaceholder: undefined,
+  },
   reverification: {
     alternativeMethods: {
       actionLink: undefined,
@@ -2098,6 +2102,9 @@ export const zhCN: LocalizationResource = {
         title: undefined,
       },
     },
+  },
+  timerButton: {
+    countdown: undefined,
   },
   unstable__errors: {
     action_blocked: undefined,

@@ -1611,6 +1611,10 @@ export const nbNO: LocalizationResource = {
   paginationButton__previous: 'Forrige',
   paginationRowText__displaying: 'Viser',
   paginationRowText__of: 'av',
+  phoneInput: {
+    noResults: undefined,
+    searchPlaceholder: undefined,
+  },
   reverification: {
     alternativeMethods: {
       actionLink: 'Få hjelp',
@@ -2134,6 +2138,9 @@ export const nbNO: LocalizationResource = {
         title: 'Legg til autentiseringsapp',
       },
     },
+  },
+  timerButton: {
+    countdown: undefined,
   },
   unstable__errors: {
     action_blocked: undefined,

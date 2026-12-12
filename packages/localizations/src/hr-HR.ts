@@ -1609,6 +1609,10 @@ export const hrHR: LocalizationResource = {
   paginationButton__previous: 'Prethodno',
   paginationRowText__displaying: 'Prikazuje se',
   paginationRowText__of: 'od',
+  phoneInput: {
+    noResults: undefined,
+    searchPlaceholder: undefined,
+  },
   reverification: {
     alternativeMethods: {
       actionLink: 'Zatražite pomoć',
@@ -2133,6 +2137,9 @@ export const hrHR: LocalizationResource = {
         title: 'Dodaj aplikaciju za autentifikaciju',
       },
     },
+  },
+  timerButton: {
+    countdown: undefined,
   },
   unstable__errors: {
     action_blocked: undefined,
