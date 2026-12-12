@@ -503,6 +503,18 @@ export const host: HostAdapter = {
   appId: app.id,
   buildInputs: (platform, backend) => buildInputs(platform, productFor(backend)),
   async build(platform, key, into, progress) {
+    const prebuilt = process.env.VERIFY_PREBUILT_APP?.trim();
+    if (prebuilt) {
+      if (!existsSync(prebuilt)) {
+        throw new VerifyFailure(
+          'NOT_READY',
+          `VERIFY_PREBUILT_APP does not exist: ${prebuilt}`,
+          'build or restore the app first, or unset VERIFY_PREBUILT_APP',
+        );
+      }
+      const path = keepBuild(prebuilt, into);
+      return { platform, key, appId: APP_ID, path: path as ScratchPath, source: 'local' };
+    }
     const product = productFor('local');
     const path = await withFixtureLock(progress, async () => {
       const watching = product === 'dev-client' && readRuntime('watch') !== null;
