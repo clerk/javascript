@@ -111,6 +111,7 @@ export async function signInWithPassword(
 export function homeLinks(screen: Screen) {
   return {
     signInPreferringEmailCode: screen.getByTestId('e2e.auth.signInPreferringEmailCode'),
+    signUpWithReferralCode: screen.getByTestId('e2e.auth.signUpWithReferralCode'),
     nativeAuth: screen.getByTestId('e2e.home.nativeAuth'),
     authLogo: screen.getByTestId('e2e.home.authLogo'),
     customSignIn: screen.getByTestId('e2e.home.customSignIn'),

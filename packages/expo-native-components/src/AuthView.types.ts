@@ -73,6 +73,15 @@ export interface AuthViewProps extends EmbeddedNavigationProps {
   preferredEmailStrategy?: AuthViewEmailStrategy;
 
   /**
+   * Metadata to attach to the user when this `AuthView` creates a sign-up, including a sign-in
+   * that transfers to a sign-up. Sign-ins to an existing account don't send it.
+   *
+   * It is stored as the new user's `unsafeMetadata`, so it is part of the `user.created` webhook.
+   * Values must be JSON: strings, numbers, booleans, `null`, arrays and objects.
+   */
+  unsafeMetadata?: Record<string, unknown>;
+
+  /**
    * Maximum height of the Clerk application logo, in density-independent pixels.
    *
    * @default 44

@@ -57,6 +57,17 @@ final class ClerkInlineAuthStrategyState {
   }
 }
 
+@Observable
+final class ClerkInlineAuthMetadataState {
+  private(set) var unsafeMetadata: JSON?
+
+  func setUnsafeMetadata(_ metadata: [String: Any]?) {
+    let resolved = metadata.flatMap { try? JSON($0) }
+    guard resolved != unsafeMetadata else { return }
+    unsafeMetadata = resolved
+  }
+}
+
 @MainActor
 @Observable
 final class ClerkUserProfileCustomPageState {
@@ -714,6 +725,7 @@ final class ClerkNativeBridge {
     mode: String,
     dismissible: Bool,
     strategyState: ClerkInlineAuthStrategyState,
+    metadataState: ClerkInlineAuthMetadataState,
     logoState: ClerkInlineAuthLogoState,
     logoMaxHeight: CGFloat?,
     hostBackAction: (() -> Void)? = nil,
@@ -728,6 +740,7 @@ final class ClerkNativeBridge {
         mode: Self.authMode(from: mode),
         dismissible: dismissible,
         strategyState: strategyState,
+        metadataState: metadataState,
         hostBackAction: hostBackAction.map(ClerkHostBackAction.init),
         hostDismissAction: onDismiss.map(ClerkHostDismissAction.init),
         lightTheme: lightTheme,
@@ -971,6 +984,7 @@ struct ClerkInlineAuthWrapperView: View {
   let mode: AuthView.Mode
   let dismissible: Bool
   let strategyState: ClerkInlineAuthStrategyState
+  let metadataState: ClerkInlineAuthMetadataState
   let hostBackAction: ClerkHostBackAction?
   let hostDismissAction: ClerkHostDismissAction?
   let lightTheme: ClerkTheme?
@@ -988,6 +1002,7 @@ struct ClerkInlineAuthWrapperView: View {
       onAuthComplete: onAuthComplete
     )
       .preferredEmailStrategy(strategyState.preferredEmailStrategy)
+      .unsafeMetadata(metadataState.unsafeMetadata)
       .environment(Clerk.shared)
       .environment(\.clerkHostBackAction, hostBackAction)
       .environment(\.clerkHostDismissAction, hostDismissAction)
