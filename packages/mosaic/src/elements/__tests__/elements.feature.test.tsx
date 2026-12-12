@@ -1,6 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it, onTestFinished } from 'vitest';
+import { page } from 'vitest/browser';
 
 import { serveFapi } from '../../__tests__/feature/fake-fapi';
 import { fapiClient, fapiEmailAddress, fapiSession, fapiUser } from '../../__tests__/feature/fapi';
@@ -225,6 +226,44 @@ describe('<clerk-ui-provider> and <clerk-switcher>', () => {
     const switcher = createSwitcher(inner);
 
     expect(await within(switcher).findByRole('button', { name: trigger })).toBeInTheDocument();
+  });
+
+  it('renders an element the host puts in content its component renders outside the provider, such as a modal', async () => {
+    await page.viewport(1280, 800);
+    onTestFinished(() => page.viewport(414, 896));
+    const { clerk, load } = setup();
+    const provider = createProvider();
+    provider.options = {
+      experimental: { newProfiles: true },
+      profile: {
+        userProfileProps: {
+          pageOrder: ['team', 'account'],
+          customPages: [
+            {
+              label: 'Team',
+              path: 'team',
+              content: { mount: el => el.appendChild(document.createElement('clerk-switcher')) },
+            },
+          ],
+        },
+      },
+    };
+    provider.clerk = clerk;
+    await load();
+    const switcher = createSwitcher(provider, { mode: 'user' });
+    const user = userEvent.setup();
+
+    await user.click(await within(switcher).findByRole('button', { name: trigger }));
+    await user.click(await screen.findByRole('button', { name: 'Settings' }));
+    const team = await screen.findByRole('tabpanel', { name: 'Team' });
+
+    expect(provider.contains(team)).toBe(false);
+    const nested = team.querySelector('clerk-switcher');
+    expect(await within(team).findByRole('button', { name: trigger })).toBeInTheDocument();
+
+    await user.keyboard('{Escape}');
+
+    await waitFor(() => expect(nested).toBeEmptyDOMElement());
   });
 
   it('reports a switcher outside a provider', () => {

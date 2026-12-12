@@ -11,7 +11,7 @@ import type { MosaicProviderProps } from '../../mosaic-provider';
 import { MosaicProvider } from '../../mosaic-provider';
 import type { ElementDefinition, HostContent, WithContent } from '../definition';
 import { contentPaths, contentPathsOf, isHostContent, keysOf, mapPaths } from '../definition';
-import { HostNode } from './host-node';
+import { HostNode, HostNodeRoot } from './host-node';
 
 export type { SwitcherMenuItemId, SwitcherMode, SwitcherTriggerBadge } from '../../features/switcher/switcher.types';
 export type { SwitcherTriggerVariant } from '../../components/switcher/switcher-trigger';
@@ -103,15 +103,16 @@ export function createUIRoot({ clerk, ...options }: UIRootOptions): UIRoot {
 
   const render = (providerOptions: UIProviderOptions) =>
     root.render(
-      <Host
-        clerk={clerk}
-        store={store}
-        providerProps={fromHost<Omit<MosaicProviderProps, 'children'>>(providerOptions, uiProviderContentPaths)}
-      />,
+      <HostNodeRoot.Provider value={ui}>
+        <Host
+          clerk={clerk}
+          store={store}
+          providerProps={fromHost<Omit<MosaicProviderProps, 'children'>>(providerOptions, uiProviderContentPaths)}
+        />
+      </HostNodeRoot.Provider>,
     );
-  render(options);
 
-  return {
+  const ui: UIRoot = {
     mount(node, { component, props: schema, toProps }, props) {
       const key = String(nextKey++);
       const paths = contentPathsOf(schema);
@@ -138,6 +139,8 @@ export function createUIRoot({ clerk, ...options }: UIRootOptions): UIRoot {
       container.remove();
     },
   };
+  render(options);
+  return ui;
 }
 
 interface Mount {
