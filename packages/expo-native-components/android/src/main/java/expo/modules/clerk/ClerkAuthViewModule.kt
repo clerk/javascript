@@ -34,6 +34,7 @@ import expo.modules.kotlin.AppContext
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
 import expo.modules.kotlin.viewevent.EventDispatcher
+import kotlinx.serialization.json.JsonNull
 
 private const val TAG = "ClerkAuthViewModule"
 
@@ -244,8 +245,7 @@ class ClerkAuthViewModule : Module() {
       }
 
       Prop("unsafeMetadata") { view: ClerkAuthNativeView, unsafeMetadata: Map<String, Any?>? ->
-        view.unsafeMetadata =
-          unsafeMetadata?.entries?.mapNotNull { (key, value) -> value?.let { key to it } }?.toMap()
+        view.unsafeMetadata = unsafeMetadata?.mapValues { (_, value) -> value ?: JsonNull }
       }
 
       Prop("logoMaxHeight") { view: ClerkAuthNativeView, logoMaxHeight: Float? ->
