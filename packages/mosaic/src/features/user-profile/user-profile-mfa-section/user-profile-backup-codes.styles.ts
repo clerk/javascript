@@ -1,6 +1,6 @@
 import * as stylex from '@stylexjs/stylex';
 
-import { colorVars, radiusVars, space } from '../../../tokens.stylex';
+import { colorVars, fontFamilyVars, radiusVars, space } from '../../../tokens.stylex';
 
 export const styles = stylex.create({
   codes: {
@@ -30,6 +30,7 @@ export const styles = stylex.create({
     minWidth: 0,
   },
   code: {
+    fontFamily: fontFamilyVars['--cl-font-family-mono'],
     overflowWrap: 'anywhere',
   },
 });
