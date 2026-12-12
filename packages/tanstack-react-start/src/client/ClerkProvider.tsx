@@ -8,7 +8,7 @@ import { isClient } from '../utils';
 import { ClerkOptionsProvider } from './OptionsContext';
 import type { TanstackStartClerkProviderProps } from './types';
 import { useAwaitableNavigate } from './useAwaitableNavigate';
-import { mergeWithPublicEnvs, parseUrlForNavigation, pickFromClerkInitState } from './utils';
+import { createClerkRouterFn, mergeWithPublicEnvs, pickFromClerkInitState } from './utils';
 
 const SDK_METADATA = {
   name: PACKAGE_NAME,
@@ -45,24 +45,8 @@ export function ClerkProvider<TUi extends Ui = Ui>({
         <ReactClerkProvider
           initialState={clerkSsrState}
           sdkMetadata={SDK_METADATA}
-          routerPush={(to: string) => {
-            const { search, hash, ...rest } = parseUrlForNavigation(to, window.location.origin);
-            return awaitableNavigateRef.current?.({
-              ...rest,
-              search: search as any,
-              hash,
-              replace: false,
-            });
-          }}
-          routerReplace={(to: string) => {
-            const { search, hash, ...rest } = parseUrlForNavigation(to, window.location.origin);
-            return awaitableNavigateRef.current?.({
-              ...rest,
-              search: search as any,
-              hash,
-              replace: true,
-            });
-          }}
+          routerPush={createClerkRouterFn(() => awaitableNavigateRef.current, false)}
+          routerReplace={createClerkRouterFn(() => awaitableNavigateRef.current, true)}
           {...mergedProps}
         >
           {children}
