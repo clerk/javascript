@@ -22,6 +22,7 @@ import { Tooltip } from '../../components/tooltip';
 import { VisuallyHidden } from '../../components/visually-hidden';
 import { ArrowLeftRight } from '../../icons/glyphs/arrow-left-right';
 import { ExclamationCircle } from '../../icons/glyphs/exclamation-circle';
+import { QuestionMarkCircle } from '../../icons/glyphs/question-mark-circle';
 import { fill, plural, rich, useLocale } from '../../localization';
 import { Form } from '../../primitives/form';
 import { mergeStyleProps, themeProps } from '../../props';
@@ -36,6 +37,7 @@ import type {
   OAuthConsentOrganizationSelection,
   OAuthConsentScopeItem,
   OAuthConsentScopeSelection,
+  OAuthConsentUnverifiedClientViewProps,
   OAuthConsentViewProps,
 } from './oauth-consent.types';
 
@@ -47,7 +49,7 @@ export type ConsentLogosProps = Pick<
   | 'applicationName'
   | 'applicationLogomarkUrl'
   | 'applicationLogoUrl'
->;
+> & { unverifiedLabel?: string };
 
 function getClientLogo({ oauthApplicationLogoUrl, knownClient }: ConsentLogosProps) {
   if (oauthApplicationLogoUrl) {
@@ -66,40 +68,120 @@ function getApplicationLogo({ applicationLogomarkUrl, applicationLogoUrl }: Cons
 export function ConsentLogos(props: ConsentLogosProps) {
   const applicationLogo = getApplicationLogo(props);
   const clientLogo = getClientLogo(props);
-  return (
-    <Card.Media xstyle={styles.logos}>
-      <Avatar.Root size='lg'>
-        {clientLogo ? (
-          <Avatar.Image
-            alt={props.oauthApplicationName}
-            {...clientLogo}
-          />
-        ) : null}
-        {/* The title already names the OAuth application, so its initials stay out of the accessibility tree. */}
-        <Avatar.Fallback
-          variant={clientLogo ? 'skeleton' : 'initials'}
-          aria-hidden
-        >
-          {initials(props.oauthApplicationName)}
-        </Avatar.Fallback>
-      </Avatar.Root>
-      {applicationLogo ? (
-        <Icon
-          glyph={ArrowLeftRight}
-          aria-hidden
+  const clientAvatar = (
+    <Avatar.Root size='lg'>
+      {clientLogo ? (
+        <Avatar.Image
+          alt={props.oauthApplicationName}
+          {...clientLogo}
         />
       ) : null}
-      {applicationLogo ? (
-        <Avatar.Root size='lg'>
-          <Avatar.Image
-            alt={props.applicationName}
-            src={applicationLogo.src}
-            xstyle={applicationLogo.contain && styles.logoContain}
+      {/* The title already names the OAuth application, so its initials stay out of the accessibility tree. */}
+      <Avatar.Fallback
+        variant={clientLogo ? 'skeleton' : 'initials'}
+        aria-hidden
+      >
+        {initials(props.oauthApplicationName)}
+      </Avatar.Fallback>
+    </Avatar.Root>
+  );
+  const applicationAvatar = applicationLogo ? (
+    <Avatar.Root size='lg'>
+      <Avatar.Image
+        alt={props.applicationName}
+        src={applicationLogo.src}
+        xstyle={applicationLogo.contain && styles.logoContain}
+      />
+      <Avatar.Fallback aria-hidden />
+    </Avatar.Root>
+  ) : null;
+
+  if (props.unverifiedLabel === undefined) {
+    return (
+      <Card.Media xstyle={styles.logos}>
+        {clientAvatar}
+        {applicationAvatar ? (
+          <Icon
+            glyph={ArrowLeftRight}
+            aria-hidden
           />
-          <Avatar.Fallback aria-hidden />
-        </Avatar.Root>
-      ) : null}
+        ) : null}
+        {applicationAvatar}
+      </Card.Media>
+    );
+  }
+
+  const unverifiedClient = (
+    <div {...stylex.props(styles.unverifiedClient)}>
+      {clientAvatar}
+      <Badge color='warning'>{props.unverifiedLabel}</Badge>
+    </div>
+  );
+  return (
+    <Card.Media>
+      {applicationAvatar ? (
+        <div {...stylex.props(styles.unverifiedLogos)}>
+          {unverifiedClient}
+          <span
+            aria-hidden
+            {...stylex.props(styles.connector)}
+          >
+            <span {...stylex.props(styles.connectorLine)} />
+            <Icon
+              glyph={QuestionMarkCircle}
+              xstyle={styles.connectorIcon}
+            />
+            <span {...stylex.props(styles.connectorLine)} />
+          </span>
+          {applicationAvatar}
+        </div>
+      ) : (
+        unverifiedClient
+      )}
     </Card.Media>
+  );
+}
+
+export function OAuthConsentUnverifiedClientView(props: OAuthConsentUnverifiedClientViewProps) {
+  const { messages, oauthApplicationName, applicationName } = props;
+  const m = messages.unverifiedClient;
+
+  return (
+    <>
+      <ConsentLogos
+        {...props}
+        unverifiedLabel={m.badge}
+      />
+      <Card.Header>
+        <Card.Title>{fill(m.title, { oauthApplicationName })}</Card.Title>
+        <Card.Description>{fill(m.description, { oauthApplicationName, applicationName })}</Card.Description>
+      </Card.Header>
+      <Card.Content>
+        <Banner.Root color='warning'>
+          <Banner.Label>{m.warningTitle}</Banner.Label>
+          <Banner.Description>{m.warningDescription}</Banner.Description>
+        </Banner.Root>
+      </Card.Content>
+      <Card.Actions>
+        <SubmitButton
+          type='button'
+          color='neutral'
+          variant='outline'
+          isPending={props.pendingAction === 'deny'}
+          pendingLabel={m.cancelling}
+          onClick={props.onDeny}
+        >
+          {m.cancel}
+        </SubmitButton>
+        <Button
+          type='button'
+          disabled={props.pendingAction === 'deny'}
+          onClick={props.onConfirm}
+        >
+          {m.confirm}
+        </Button>
+      </Card.Actions>
+    </>
   );
 }
 
