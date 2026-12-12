@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import * as publicExports from '../index';
 import * as legacyExports from '../legacy';
+import * as previewExports from '../preview';
 import * as serverExports from '../server/index';
 
 describe('root public exports', () => {
@@ -30,5 +31,11 @@ describe('deprecated ssr public exports', () => {
 describe('legacy public exports', () => {
   it('should not change unexpectedly', () => {
     expect(Object.keys(legacyExports).sort()).toMatchSnapshot();
+  });
+});
+
+describe('preview public exports', () => {
+  it('should not change unexpectedly', () => {
+    expect(Object.keys(previewExports).sort()).toMatchSnapshot();
   });
 });

@@ -47,6 +47,14 @@
       "types": "./dist/legacy.d.ts",
       "default": "./dist/legacy.js"
     },
+    "./preview": {
+      "types": "./dist/preview.d.ts",
+      "default": "./dist/preview.js"
+    },
+    "./preview/styles.css": {
+      "types": "./preview/styles.css.d.ts",
+      "default": "./preview/styles.css"
+    },
     "./experimental": {
       "types": "./dist/experimental.d.ts",
       "default": "./dist/experimental.js"
@@ -63,7 +71,8 @@
     "errors",
     "server",
     "webhooks",
-    "experimental"
+    "experimental",
+    "preview"
   ],
   "scripts": {
     "build": "pnpm clean && tsdown",
@@ -80,6 +89,7 @@
   },
   "dependencies": {
     "@clerk/backend": "workspace:^",
+    "@clerk/mosaic": "workspace:*",
     "@clerk/react": "workspace:^",
     "@clerk/shared": "workspace:^"
   },
