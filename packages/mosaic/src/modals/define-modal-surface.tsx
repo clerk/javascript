@@ -1,8 +1,8 @@
 import React from 'react';
 
-import type { ModalHandle, ModalSurface, ModalSurfaceConfig } from './modal.types';
+import type { ModalHandle, ModalRoute, ModalSurface, ModalSurfaceConfig } from './modal.types';
 import { createModalContentLoader } from './modal-content-loader';
-import { ModalSurfaceHost } from './modal-host';
+import { ModalSurfaceHost, ModalSurfaceOutlet } from './modal-host';
 
 export function defineModalSurface<Options>(config: ModalSurfaceConfig<Options>): ModalSurface<Options> {
   const surface: ModalSurface<Options> = {
@@ -10,8 +10,12 @@ export function defineModalSurface<Options>(config: ModalSurfaceConfig<Options>)
     base: config.path ?? `/modal/${config.id}`,
     loader: createModalContentLoader(config.load),
     context: React.createContext<ModalHandle<Options> | null>(null),
+    routeContext: React.createContext<ModalRoute<Options> | null>(null),
     Host: function MosaicModalSurfaceHost({ children }) {
       return <ModalSurfaceHost surface={surface}>{children}</ModalSurfaceHost>;
+    },
+    Outlet: function MosaicModalSurfaceOutlet() {
+      return <ModalSurfaceOutlet surface={surface} />;
     },
   };
   return surface;

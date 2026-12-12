@@ -507,6 +507,11 @@
       "import": "./dist/ui.js",
       "default": "./dist/ui.js"
     },
+    "./internal/elements": {
+      "types": "./dist/internal/elements.d.ts",
+      "import": "./dist/internal/elements.js",
+      "default": "./dist/internal/elements.js"
+    },
     "./styles.css": {
       "types": "./styles.css.d.ts",
       "default": "./dist/styles.css"
