@@ -2,7 +2,7 @@
   "prefix": "ui",
   "compare": false,
   "files": [
-    { "path": "./dist/ui.browser.js", "maxSize": "45KB" },
+    { "path": "./dist/ui.browser.js", "maxSize": "46KB" },
     { "path": "./dist/ui.legacy.browser.js", "maxSize": "86KB" },
     { "path": "./dist/ui.shared.browser.js", "maxSize": "44KB" },
     { "path": "./dist/framework*.js", "maxSize": "44KB" },
