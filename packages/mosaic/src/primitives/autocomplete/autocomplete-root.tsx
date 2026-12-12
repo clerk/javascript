@@ -70,6 +70,7 @@ function AutocompleteInner(props: AutocompleteProps) {
   const [inlineMode, setInlineMode] = useState(false);
 
   const elementsRef = useRef<Array<HTMLElement | null>>([]);
+  const isUnmountedIndex = useCallback((index: number) => elementsRef.current[index] == null, []);
   const labelsRef = useRef<Array<string | null>>([]);
   const arrowRef = useRef<SVGSVGElement | null>(null);
   const popupRef = useRef<HTMLDivElement | null>(null);
@@ -154,6 +155,7 @@ function AutocompleteInner(props: AutocompleteProps) {
     virtual: true,
     loop: true,
     scrollItemIntoView: true,
+    disabledIndices: isUnmountedIndex,
   });
 
   const { getReferenceProps, getFloatingProps, getItemProps } = useInteractions([dismiss, role, listNav]);

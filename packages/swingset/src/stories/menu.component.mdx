@@ -74,7 +74,7 @@ props (ARIA attributes, click and keyboard handlers) to spread.
 item is not a flex child the row can size, so it neither lines up with the other rows nor
 truncates. A row with nothing to lead it is `Menu.Label` alone. Use
 `color='negative'` for destructive actions; the color is inherited by the children. `disabled` items
-are skipped by keyboard navigation and their `onClick` never fires. Activating an item closes the
+stay reachable with the arrow keys, but typeahead skips them and their `onClick` never fires. Activating an item closes the
 menu; pass `closeOnClick={false}` to keep it open.
 
 ```tsx
