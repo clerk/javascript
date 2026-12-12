@@ -158,6 +158,13 @@ export function resolveJavaHome(env: Env = process.env, studioJbr: string | null
   if (requested !== undefined && requested !== '') {
     const major = javaMajor(requested);
     if (major !== null && major >= MIN_JAVA) return { ok: true, home: requested, detail: `Java ${major} from JAVA_HOME (${requested})` };
+    if (studioJbr !== null && studio !== null && studio >= MIN_JAVA) {
+      return {
+        ok: true,
+        home: studioJbr,
+        detail: `Java ${studio} from the Android Studio JBR, because JAVA_HOME is ${major === null ? 'not a JDK' : `Java ${major}`} (${requested})`,
+      };
+    }
     return { ok: false, detail: `JAVA_HOME is ${major === null ? 'not a JDK' : `Java ${major}`} (${requested}); the Android build needs Java ${MIN_JAVA}`, fix };
   }
   if (studioJbr !== null && studio !== null && studio >= MIN_JAVA) return { ok: true, home: studioJbr, detail: `Java ${studio} from the Android Studio JBR` };
