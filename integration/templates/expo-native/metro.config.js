@@ -25,6 +25,10 @@ function packageName(moduleName) {
 
 if (linksToWorkspace()) {
   config.watchFolders = [monorepoRoot];
+  config.resolver.blockList = [
+    ...[config.resolver.blockList ?? []].flat(),
+    /[\\/]integration[\\/]expo-native[\\/]\.(verify|e2e)[\\/]/,
+  ];
   config.resolver.resolveRequest = (context, moduleName, platform) => {
     const fromWorkspace = !context.originModulePath.startsWith(__dirname + path.sep);
     if (fromWorkspace && fixturePackages.has(packageName(moduleName))) {
