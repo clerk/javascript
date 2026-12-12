@@ -14,15 +14,14 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  e2e-tests:
-    name: Device tests (${{ matrix.platform }})
+  prepare-native:
+    name: Prepare native app (${{ matrix.platform }})
     if: ${{ github.event_name == 'workflow_dispatch' || (github.head_ref == 'changeset-release/main' && github.event.pull_request.head.repo.full_name == github.repository) }}
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 75
+    timeout-minutes: 45
     permissions:
       contents: read
       actions: read
-      pull-requests: write
     strategy:
       fail-fast: false
       matrix:
@@ -33,11 +32,10 @@ jobs:
             runner: ${{ vars.VERIFY_CI_RUNNER_ANDROID || 'blacksmith-8vcpu-ubuntu-2204' }}
     env:
       PACKAGE: integration/expo-native
-      CLI: integration/expo-native/bin/control-clerk-expo
+      FIXTURE_DIR: integration/templates/expo-native
       PLATFORM: ${{ matrix.platform }}
       VERIFY_LOCAL_BUILD: standalone
       VERIFY_NATIVE_CACHE: integration/expo-native/.verify/native
-      VERIFY_THROWAWAY_HOURS: '2'
     steps:
       - name: Checkout repo
         uses: actions/checkout@v4.4.0
@@ -49,7 +47,127 @@ jobs:
       - uses: actions/setup-node@v4.4.0
         with:
           node-version: 24.15.0
-          cache: pnpm
+          # macOS post-run pnpm store saves take ~90s on lockfile misses.
+          cache: ${{ matrix.platform == 'android' && 'pnpm' || '' }}
+
+      - name: Set up JDK 21
+        if: matrix.platform == 'android'
+        uses: actions/setup-java@v4.9.1
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Install monorepo dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Install the test package
+        id: install
+        run: npm ci --prefix "$PACKAGE" --no-audit --no-fund
+
+      - name: Name the native build that this commit needs
+        id: native
+        run: node "$PACKAGE/src/fixture.ts" native "$PLATFORM" >> "$GITHUB_OUTPUT"
+
+      - name: Fetch a native build that an earlier run made
+        id: kept
+        timeout-minutes: 5
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ github.head_ref || github.ref_name }}
+          NATIVE_ID: ${{ steps.native.outputs.id }}
+          NATIVE_DIR: ${{ steps.native.outputs.dir }}
+          NATIVE_APP: ${{ steps.native.outputs.app }}
+        run: integration/expo-native/bin/fetch-native-build.sh
+
+      - name: Build the standalone fixture
+        timeout-minutes: 30
+        run: node "$PACKAGE/src/fixture.ts" "$PLATFORM"
+
+      - name: Keep the native build for later runs
+        if: ${{ !cancelled() && steps.kept.outputs.found == 'none' }}
+        continue-on-error: true
+        uses: actions/upload-artifact@v4.6.2
+        with:
+          name: verify-expo-native-${{ steps.native.outputs.id }}
+          path: ${{ steps.native.outputs.dir }}/${{ steps.native.outputs.app }}
+          include-hidden-files: true
+          retention-days: 7
+          if-no-files-found: warn
+
+      - name: Package the standalone app for test shards
+        id: package
+        run: |
+          set -euo pipefail
+          if [ "$PLATFORM" = "ios" ]; then
+            tar -cf "$RUNNER_TEMP/standalone.tar" \
+              -C "$FIXTURE_DIR/ios/build/Build/Products/Release-iphonesimulator" \
+              ClerkExpoNativeBuildFixture.app
+            echo "path=$RUNNER_TEMP/standalone.tar" >> "$GITHUB_OUTPUT"
+          else
+            echo "path=$FIXTURE_DIR/android/app/build/outputs/apk/release/app-release.apk" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Upload the standalone app for test shards
+        uses: actions/upload-artifact@v4.6.2
+        with:
+          name: verify-expo-standalone-${{ matrix.platform }}
+          path: ${{ steps.package.outputs.path }}
+          retention-days: 1
+          overwrite: true
+
+  e2e-tests:
+    name: Device tests (${{ matrix.platform }}, shard ${{ matrix.shard }}/${{ matrix.shards }})
+    needs: prepare-native
+    if: ${{ github.event_name == 'workflow_dispatch' || (github.head_ref == 'changeset-release/main' && github.event.pull_request.head.repo.full_name == github.repository) }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 35
+    permissions:
+      contents: read
+      actions: read
+      pull-requests: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: ios
+            shard: 1
+            shards: 4
+            runner: ${{ vars.VERIFY_CI_RUNNER_IOS || 'blacksmith-6vcpu-macos-26' }}
+          - platform: ios
+            shard: 2
+            shards: 4
+            runner: ${{ vars.VERIFY_CI_RUNNER_IOS || 'blacksmith-6vcpu-macos-26' }}
+          - platform: ios
+            shard: 3
+            shards: 4
+            runner: ${{ vars.VERIFY_CI_RUNNER_IOS || 'blacksmith-6vcpu-macos-26' }}
+          - platform: ios
+            shard: 4
+            shards: 4
+            runner: ${{ vars.VERIFY_CI_RUNNER_IOS || 'blacksmith-6vcpu-macos-26' }}
+          - platform: android
+            shard: 1
+            shards: 2
+            runner: ${{ vars.VERIFY_CI_RUNNER_ANDROID || 'blacksmith-8vcpu-ubuntu-2204' }}
+          - platform: android
+            shard: 2
+            shards: 2
+            runner: ${{ vars.VERIFY_CI_RUNNER_ANDROID || 'blacksmith-8vcpu-ubuntu-2204' }}
+    env:
+      PACKAGE: integration/expo-native
+      CLI: integration/expo-native/bin/control-clerk-expo
+      PLATFORM: ${{ matrix.platform }}
+      VERIFY_LOCAL_BUILD: standalone
+      VERIFY_THROWAWAY_HOURS: '2'
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4.4.0
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4.4.0
+        with:
+          node-version: 24.15.0
 
       - name: Set up JDK 21
         if: matrix.platform == 'android'
@@ -98,27 +216,26 @@ jobs:
             echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
           fi
 
-      - name: Install monorepo dependencies
-        run: pnpm install --frozen-lockfile
-
       - name: Install the test package
         id: install
         run: npm ci --prefix "$PACKAGE" --no-audit --no-fund
 
-      - name: Name the native build that this commit needs
-        id: native
-        run: node "$PACKAGE/src/fixture.ts" native "$PLATFORM" >> "$GITHUB_OUTPUT"
+      - name: Download the standalone app
+        uses: actions/download-artifact@v4.3.0
+        with:
+          name: verify-expo-standalone-${{ matrix.platform }}
+          path: ${{ runner.temp }}/standalone
 
-      - name: Fetch a native build that an earlier run made
-        id: kept
-        timeout-minutes: 5
-        env:
-          GH_TOKEN: ${{ github.token }}
-          BRANCH: ${{ github.head_ref || github.ref_name }}
-          NATIVE_ID: ${{ steps.native.outputs.id }}
-          NATIVE_DIR: ${{ steps.native.outputs.dir }}
-          NATIVE_APP: ${{ steps.native.outputs.app }}
-        run: integration/expo-native/bin/fetch-native-build.sh
+      - name: Unpack the standalone app
+        id: prebuilt
+        run: |
+          set -euo pipefail
+          if [ "$PLATFORM" = "ios" ]; then
+            tar -xf "$RUNNER_TEMP/standalone/standalone.tar" -C "$RUNNER_TEMP/standalone"
+            echo "app=$RUNNER_TEMP/standalone/ClerkExpoNativeBuildFixture.app" >> "$GITHUB_OUTPUT"
+          else
+            echo "app=$RUNNER_TEMP/standalone/app-release.apk" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Wait for the device image
         wait: device-image
@@ -135,26 +252,16 @@ jobs:
           tar -xzf "$archive" -C "$RUNNER_TEMP/bin" simslim
           echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
 
-      - name: Build the fixture and boot a device
-        timeout-minutes: 30
+      - name: Boot a device and install the fixture
+        timeout-minutes: 15
         env:
           MOBILE_VERIFICATION_PLATFORM_API_KEY: ${{ secrets.MOBILE_VERIFICATION_PLATFORM_API_KEY }}
+          VERIFY_PREBUILT_APP: ${{ steps.prebuilt.outputs.app }}
           VERIFY_SIMSLIM: ${{ matrix.platform == 'ios' && '1' || '' }}
           SIMSLIM_BOOT_TIMEOUT: 15m
           SIMSLIM_SPAWN_TIMEOUT: 5m
         run: |
           "$CLI" up --platform "$PLATFORM" --backend local
-
-      - name: Keep the native build for later runs
-        if: ${{ !cancelled() && steps.kept.outputs.found == 'none' }}
-        continue-on-error: true
-        uses: actions/upload-artifact@v4.6.2
-        with:
-          name: verify-expo-native-${{ steps.native.outputs.id }}
-          path: ${{ steps.native.outputs.dir }}/${{ steps.native.outputs.app }}
-          include-hidden-files: true
-          retention-days: 7
-          if-no-files-found: warn
 
       - name: Cache the XCTest runner
         if: matrix.platform == 'ios'
@@ -180,12 +287,12 @@ jobs:
           "$CLI" screen --platform ios > /dev/null || echo "::warning::the first launch failed here; the first spec pays for the cold start"
 
       - name: Run the end-to-end tests
-        timeout-minutes: 30
+        timeout-minutes: 15
         env:
           MOBILE_VERIFICATION_PLATFORM_API_KEY: ${{ secrets.MOBILE_VERIFICATION_PLATFORM_API_KEY }}
           GITHUB_TOKEN: ${{ github.token }}
         run: |
-          "$CLI" run --all --platform "$PLATFORM" --backend local --retries 1 --max-failures 5 --github-report
+          "$CLI" run --all --shard "${{ matrix.shard }}/${{ matrix.shards }}" --platform "$PLATFORM" --backend local --retries 1 --max-failures 5 --github-report
 
       - name: Release the device and delete the Clerk application
         if: always() && steps.install.outcome == 'success'
@@ -219,7 +326,7 @@ jobs:
         if: ${{ !cancelled() && steps.evidence.outputs.upload == 'true' }}
         uses: actions/upload-artifact@v4.6.2
         with:
-          name: verify-e2e-${{ matrix.platform }}
+          name: verify-e2e-${{ matrix.platform }}-shard-${{ matrix.shard }}
           overwrite: true
           include-hidden-files: true
           path: |
@@ -245,7 +352,7 @@ jobs:
         continue-on-error: true
         uses: actions/upload-artifact@v4.6.2
         with:
-          name: verify-flaky-${{ matrix.platform }}
+          name: verify-flaky-${{ matrix.platform }}-shard-${{ matrix.shard }}
           path: ${{ runner.temp }}/verify-flaky.json
           retention-days: 1
           overwrite: true
@@ -305,14 +412,16 @@ jobs:
 
   verify-e2e:
     name: Expo E2E
-    needs: e2e-tests
+    needs: [prepare-native, e2e-tests]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - name: Pass when the end-to-end tests passed or did not need to run
         env:
+          PREPARE_RESULT: ${{ needs.prepare-native.result }}
           RESULT: ${{ needs.e2e-tests.result }}
         run: |
-          echo "The end-to-end tests ended with $RESULT."
-          [ "$RESULT" = "success" ] || [ "$RESULT" = "skipped" ]
+          echo "Prepare native ended with $PREPARE_RESULT; end-to-end tests ended with $RESULT."
+          { [ "$PREPARE_RESULT" = "success" ] || [ "$PREPARE_RESULT" = "skipped" ]; } &&
+            { [ "$RESULT" = "success" ] || [ "$RESULT" = "skipped" ]; }
