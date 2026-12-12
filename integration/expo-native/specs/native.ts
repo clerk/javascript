@@ -104,6 +104,10 @@ export async function signInWithPassword(
   const field = await reachPasswordScreen(host, screen, platform, user);
   await host.fill(field, user.password);
   await host.tap(nativeAuth(screen, platform).passwordContinue);
+  await declineSavePassword(host, screen, platform);
+}
+
+export async function declineSavePassword(host: Host, screen: Screen, platform: string): Promise<void> {
   if (platform === 'android') await declineAndroidPasswordManager(screen, host.app.signedIn);
   else await declineIosSavePassword(screen);
 }
