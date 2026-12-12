@@ -1,7 +1,7 @@
-import type { UIProviderOptions, UIRootOptions } from '@clerk/mosaic/internal/mount';
+import type { UIProviderOptions } from '@clerk/mosaic/internal/elements';
 import type { Clerk } from '@clerk/shared/types';
 import { render } from '@testing-library/vue';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { defineComponent, h, nextTick, ref, shallowRef } from 'vue';
 
 import { ClerkInjectionKey } from '../../keys';
@@ -9,14 +9,9 @@ import type { VueClerkInjectionKeyType } from '../../types';
 import type { UIProviderProps } from '../UIProvider';
 import { UIProvider } from '../UIProvider';
 
-const ui = vi.hoisted(() => {
-  const update = vi.fn((_options: UIProviderOptions) => {});
-  const destroy = vi.fn();
-  const createUIRoot = vi.fn((_options: UIRootOptions) => ({ mount: vi.fn(), update, destroy }));
-  return { createUIRoot, update, destroy };
-});
+const ui = vi.hoisted(() => ({ defineElements: vi.fn() }));
 
-vi.mock('@clerk/mosaic/internal/mount', () => ({ createUIRoot: ui.createUIRoot }));
+vi.mock('@clerk/mosaic/internal/elements', () => ({ defineElements: ui.defineElements }));
 
 function renderProvider(props: () => UIProviderProps, clerk = shallowRef<Clerk | null>(fakeClerk())) {
   const context: Partial<VueClerkInjectionKeyType> = { clerk };
@@ -33,47 +28,50 @@ function fakeClerk(): Clerk {
   return Object.create(null);
 }
 
-beforeEach(() => {
-  vi.clearAllMocks();
-});
+function provider(container: Element) {
+  const element = container.querySelector('clerk-ui-provider');
+  return {
+    clerk: element ? Reflect.get(element, 'clerk') : undefined,
+    options: element ? (Reflect.get(element, 'options') as UIProviderOptions | undefined) : undefined,
+  };
+}
 
 describe('UIProvider (preview)', () => {
-  it('renders its children and creates the root with its options once Clerk is available', async () => {
-    const { clerk, getByText } = renderProvider(
+  it('defines the elements and renders its children in a provider element that gets Clerk once available', async () => {
+    const { clerk, container, getByText } = renderProvider(
       () => ({ experimental: { newProfiles: true }, direction: 'rtl' }),
       shallowRef<Clerk | null>(null),
     );
     await nextTick();
-    expect(getByText('App')).toBeTruthy();
-    expect(ui.createUIRoot).not.toHaveBeenCalled();
+    expect(ui.defineElements).toHaveBeenCalled();
+    expect(container.querySelector('clerk-ui-provider')?.contains(getByText('App'))).toBe(true);
+    expect(provider(container)).toEqual({
+      clerk: undefined,
+      options: { experimental: { newProfiles: true }, direction: 'rtl' },
+    });
 
     const instance = fakeClerk();
     clerk.value = instance;
     await nextTick();
 
-    expect(ui.createUIRoot).toHaveBeenCalledTimes(1);
-    expect(ui.createUIRoot).toHaveBeenCalledWith({
-      clerk: instance,
-      experimental: { newProfiles: true },
-      direction: 'rtl',
-    });
+    expect(provider(container).clerk).toBe(instance);
   });
 
-  it('passes new options to the root', async () => {
+  it('passes new options to the provider element', async () => {
     const newProfiles = ref(false);
-    renderProvider(() => ({ experimental: { newProfiles: newProfiles.value } }));
+    const { container } = renderProvider(() => ({ experimental: { newProfiles: newProfiles.value } }));
     await nextTick();
 
     newProfiles.value = true;
     await nextTick();
 
-    expect(ui.update).toHaveBeenLastCalledWith({ experimental: { newProfiles: true } });
+    expect(provider(container).options).toEqual({ experimental: { newProfiles: true } });
   });
 
-  it('renders profile page components into the nodes the root hands them', async () => {
+  it('renders profile page components into the nodes the provider hands them', async () => {
     const content = defineComponent(() => () => h('p', 'Terms body'));
     const icon = defineComponent(() => () => h('svg', { 'data-testid': 'terms-icon' }));
-    renderProvider(() => ({
+    const { container } = renderProvider(() => ({
       profile: {
         userProfileUrl: '/account',
         userProfileProps: {
@@ -83,7 +81,7 @@ describe('UIProvider (preview)', () => {
       },
     }));
     await nextTick();
-    const profile = ui.createUIRoot.mock.lastCall?.[0].profile;
+    const profile = provider(container).options?.profile;
     const page = profile?.userProfileProps?.customPages?.[0];
     expect(profile).toMatchObject({ userProfileUrl: '/account', userProfileProps: { pageOrder: ['terms'] } });
     expect(page).toMatchObject({ label: 'Terms', path: 'terms' });
@@ -106,14 +104,5 @@ describe('UIProvider (preview)', () => {
     expect(iconEl.querySelector('[data-testid="terms-icon"]')).toBeNull();
     contentEl.remove();
     iconEl.remove();
-  });
-
-  it('destroys the root when it leaves the page', async () => {
-    const { unmount } = renderProvider(() => ({}));
-    await nextTick();
-
-    unmount();
-
-    expect(ui.destroy).toHaveBeenCalledTimes(1);
   });
 });

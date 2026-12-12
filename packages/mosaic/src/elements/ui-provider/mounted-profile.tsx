@@ -4,9 +4,9 @@ import type {
   MosaicProfile,
   ProfileOrganizationProps,
   ProfileUserProps,
-} from '../features/profile-pages/use-mosaic-profile';
-import type { CustomProfilePage } from '../features/user-profile/user-profile.types';
-import { HostNode } from './host-node';
+} from '../../features/profile-pages/use-mosaic-profile';
+import type { CustomProfilePage } from '../../features/user-profile/user-profile.types';
+import { HostNode } from '../root/host-node';
 
 /** A profile page whose icon and content the host renders into DOM nodes, as clerk-js's `CustomPage` does. */
 export type MountedProfilePage = Omit<CustomProfilePage, 'icon' | 'content'> & {

@@ -7,23 +7,23 @@ import { createElement, lazy, Suspense, useCallback, useSyncExternalStore } from
 import { createPortal, flushSync } from 'react-dom';
 import { createRoot } from 'react-dom/client';
 
-import type { MosaicProviderProps } from '../mosaic-provider';
-import { MosaicProvider } from '../mosaic-provider';
+import type { MosaicProviderProps } from '../../mosaic-provider';
+import { MosaicProvider } from '../../mosaic-provider';
+import type { MountedProfile } from '../ui-provider/mounted-profile';
+import { toProfile } from '../ui-provider/mounted-profile';
 import { HostNode } from './host-node';
-import type { MountedProfile } from './mounted-profile';
-import { toProfile } from './mounted-profile';
 
-export type { SwitcherMenuItemId, SwitcherMode, SwitcherTriggerBadge } from '../features/switcher/switcher.types';
-export type { MountedProfile, MountedProfilePage } from './mounted-profile';
-export type { MountedSwitcherMenuItem } from './mounted-switcher';
-export type { SwitcherTriggerVariant } from '../components/switcher/switcher-trigger';
-export type { MosaicExperimental } from '../hooks/use-mosaic-experimental';
-export type { MosaicLocalization } from '../localization/catalog';
-export type { TextDirection } from '../primitives/direction-provider/direction-provider';
-export type { RoutingOptions } from '../routing/router-adapter';
+export type { SwitcherMenuItemId, SwitcherMode, SwitcherTriggerBadge } from '../../features/switcher/switcher.types';
+export type { MountedProfile, MountedProfilePage } from '../ui-provider/mounted-profile';
+export type { MountedSwitcherMenuItem } from '../switcher/mounted-switcher';
+export type { SwitcherTriggerVariant } from '../../components/switcher/switcher-trigger';
+export type { MosaicExperimental } from '../../hooks/use-mosaic-experimental';
+export type { MosaicLocalization } from '../../localization/catalog';
+export type { TextDirection } from '../../primitives/direction-provider/direction-provider';
+export type { RoutingOptions } from '../../routing/router-adapter';
 
 const loaders = {
-  Switcher: lazy(() => import('./mounted-switcher').then(m => ({ default: m.MountedSwitcher }))),
+  Switcher: lazy(() => import('../switcher/mounted-switcher').then(m => ({ default: m.MountedSwitcher }))),
 };
 
 /** The components a root mounts, by name, with the props each takes. */

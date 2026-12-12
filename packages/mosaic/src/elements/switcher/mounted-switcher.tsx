@@ -2,10 +2,10 @@
 
 import type { ReactElement } from 'react';
 
-import type { SwitcherProps } from '../features/switcher/switcher';
-import { Switcher } from '../features/switcher/switcher';
-import type { SwitcherMenuItem } from '../features/switcher/switcher.types';
-import { HostNode } from './host-node';
+import type { SwitcherProps } from '../../features/switcher/switcher';
+import { Switcher } from '../../features/switcher/switcher';
+import type { SwitcherMenuItem } from '../../features/switcher/switcher.types';
+import { HostNode } from '../root/host-node';
 
 type DistributiveOmit<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never;
 

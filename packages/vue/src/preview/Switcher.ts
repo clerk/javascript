@@ -1,10 +1,10 @@
-import type { MountableComponents, MountedSwitcherMenuItem, MountHandle } from '@clerk/mosaic/internal/mount';
+import type { MountableComponents, MountedSwitcherMenuItem } from '@clerk/mosaic/internal/elements';
 import type { Component, ExtractPublicPropTypes, PropType, SlotsType, VNode } from 'vue';
-import { defineComponent, h, onBeforeUnmount, ref, watch } from 'vue';
+import { defineComponent, h } from 'vue';
 
 import type { DomBridge } from './domBridge';
 import { useDomBridge } from './domBridge';
-import { useUIRoot } from './UIProvider';
+import { assertInsideUIProvider } from './UIProvider';
 
 type MountSwitcherProps = MountableComponents['Switcher'];
 type CombinedProps = Extract<MountSwitcherProps, { mode?: 'combined' }>;
@@ -47,29 +47,14 @@ export const Switcher = defineComponent({
   props: switcherProps,
   slots: Object as SlotsType<{ fallback?: () => VNode[] }>,
   setup(props, { slots }) {
-    const root = useUIRoot('Switcher');
-    const node = ref<HTMLDivElement | null>(null);
-    let handle: MountHandle<MountSwitcherProps> | undefined;
+    assertInsideUIProvider('Switcher');
     const bridge = useDomBridge();
     const fallback = bridge.slot(() => slots.fallback);
-    const toProps = () => toMountProps(props, bridge, slots.fallback ? fallback : undefined);
 
-    watch(
-      [root, node],
-      ([instance, element]) => {
-        if (!instance || !element || handle) {
-          return;
-        }
-        handle = instance.mount(element, 'Switcher', toProps());
-      },
-      { flush: 'post' },
-    );
-
-    watch(toProps, next => handle?.update(next));
-
-    onBeforeUnmount(() => handle?.unmount());
-
-    return () => [h('div', { ref: node }), ...bridge.portals.value];
+    return () => [
+      h('clerk-switcher', { '.props': toMountProps(props, bridge, slots.fallback ? fallback : undefined) }),
+      ...bridge.portals.value,
+    ];
   },
 });
 

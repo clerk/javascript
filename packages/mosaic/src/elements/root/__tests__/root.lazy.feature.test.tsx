@@ -1,14 +1,14 @@
 import { within } from '@testing-library/react';
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';
 
-import { serveFapi } from '../../__tests__/feature/fake-fapi';
-import { fapiClient, fapiSession, fapiUser } from '../../__tests__/feature/fapi';
-import { createClerk } from '../../__tests__/feature/render';
-import { createUIRoot } from '../mount';
+import { serveFapi } from '../../../__tests__/feature/fake-fapi';
+import { fapiClient, fapiSession, fapiUser } from '../../../__tests__/feature/fapi';
+import { createClerk } from '../../../__tests__/feature/render';
+import { createUIRoot } from '../root';
 
 const gate = vi.hoisted(() => Promise.withResolvers<void>());
 
-vi.mock('../mounted-switcher', async importOriginal => {
+vi.mock('../../switcher/mounted-switcher', async importOriginal => {
   await gate.promise;
   return importOriginal();
 });

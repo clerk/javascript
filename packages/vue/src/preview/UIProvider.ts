@@ -1,7 +1,7 @@
-import type { MountedProfile, MountedProfilePage, UIProviderOptions, UIRoot } from '@clerk/mosaic/internal/mount';
-import { createUIRoot } from '@clerk/mosaic/internal/mount';
-import type { Component, ExtractPublicPropTypes, InjectionKey, PropType, ShallowRef } from 'vue';
-import { defineComponent, inject, onUnmounted, provide, shallowRef, watch } from 'vue';
+import type { MountedProfile, MountedProfilePage, UIProviderOptions } from '@clerk/mosaic/internal/elements';
+import { defineElements } from '@clerk/mosaic/internal/elements';
+import type { Component, ExtractPublicPropTypes, InjectionKey, PropType } from 'vue';
+import { defineComponent, h, inject, provide } from 'vue';
 
 import { useClerk } from '../composables/useClerk';
 import { useDomBridge } from './domBridge';
@@ -31,42 +31,29 @@ const uiProviderProps = {
 
 export type UIProviderProps = ExtractPublicPropTypes<typeof uiProviderProps>;
 
-const UIRootKey: InjectionKey<ShallowRef<UIRoot | null>> = Symbol('UIRoot');
+const UIProviderKey: InjectionKey<true> = Symbol('UIProvider');
 
 export const UIProvider = defineComponent({
   name: 'UIProvider',
   props: uiProviderProps,
   setup(props, { slots }) {
+    defineElements();
+    provide(UIProviderKey, true);
     const clerk = useClerk();
     const bridge = useDomBridge();
-    const root = shallowRef<UIRoot | null>(null);
-    provide(UIRootKey, root);
-    const toOptions = () => toRootOptions(props, bridge);
 
-    watch(
-      clerk,
-      instance => {
-        if (instance && !root.value) {
-          root.value = createUIRoot({ clerk: instance, ...toOptions() });
-        }
-      },
-      { immediate: true },
-    );
-
-    watch(toOptions, next => root.value?.update(next));
-
-    onUnmounted(() => root.value?.destroy());
-
-    return () => [slots.default?.(), ...bridge.portals.value];
+    return () =>
+      h('clerk-ui-provider', { '.clerk': clerk.value ?? undefined, '.options': toRootOptions(props, bridge) }, [
+        slots.default?.(),
+        ...bridge.portals.value,
+      ]);
   },
 });
 
-export function useUIRoot(component: string): ShallowRef<UIRoot | null> {
-  const root = inject(UIRootKey, null);
-  if (!root) {
+export function assertInsideUIProvider(component: string): void {
+  if (!inject(UIProviderKey, false)) {
     throw new Error(`<${component} /> must be used inside <UIProvider>.`);
   }
-  return root;
 }
 
 function toRootOptions(

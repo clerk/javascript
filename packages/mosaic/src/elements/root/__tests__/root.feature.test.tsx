@@ -3,11 +3,11 @@ import userEvent from '@testing-library/user-event';
 import { afterAll, afterEach, beforeAll, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { page } from 'vitest/browser';
 
-import { serveFapi } from '../../__tests__/feature/fake-fapi';
-import { fapiClient, fapiEmailAddress, fapiSession, fapiUser } from '../../__tests__/feature/fapi';
-import { createClerk } from '../../__tests__/feature/render';
-import type { UIRoot, UIRootOptions } from '../mount';
-import { createUIRoot } from '../mount';
+import { serveFapi } from '../../../__tests__/feature/fake-fapi';
+import { fapiClient, fapiEmailAddress, fapiSession, fapiUser } from '../../../__tests__/feature/fapi';
+import { createClerk } from '../../../__tests__/feature/render';
+import type { UIRoot, UIRootOptions } from '../root';
+import { createUIRoot } from '../root';
 
 const alice = fapiUser({
   id: 'user_1',

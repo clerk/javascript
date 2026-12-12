@@ -1,0 +1,27 @@
+import type { UIRoot } from './root/root';
+
+const uiRoot = Symbol('clerk-ui-root');
+
+export type RootListener = (root: UIRoot | null, unsubscribe: () => void) => void;
+
+export class UIRootRequestEvent extends Event {
+  constructor(
+    readonly callback: RootListener,
+    readonly context: typeof uiRoot = uiRoot,
+  ) {
+    super('context-request', { bubbles: true, composed: true });
+  }
+}
+
+export function isUIRootRequest(event: Event): event is UIRootRequestEvent {
+  return event instanceof UIRootRequestEvent && event.context === uiRoot;
+}
+
+export function upgradeProperty<Element extends HTMLElement>(element: Element, property: keyof Element & string) {
+  if (!Object.hasOwn(element, property)) {
+    return;
+  }
+  const value = element[property];
+  Reflect.deleteProperty(element, property);
+  element[property] = value;
+}
