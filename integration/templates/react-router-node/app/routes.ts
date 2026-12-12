@@ -5,5 +5,6 @@ export default [
   route('sign-in/*', 'routes/sign-in.tsx'),
   route('sign-up/*', 'routes/sign-up.tsx'),
   route('protected', 'routes/protected.tsx'),
-  route('preview-user-button', 'routes/preview-user-button.tsx'),
+  route('preview-switcher', 'routes/preview-switcher.tsx'),
+  route('preview-profile', 'routes/preview-profile.tsx'),
 ] satisfies RouteConfig;
