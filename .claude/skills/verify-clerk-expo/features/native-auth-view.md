@@ -15,7 +15,7 @@ A signed-out user sees the native AuthView (SwiftUI from clerk-ios on iOS, Compo
 
 ## How to get to it (user POV)
 
-- On the signed-out home, tap `Sign in` (AuthView in a modal), `Sign in with a logo` (the same modal with a React Native logo), `Sign in full screen` (AuthView with no close button), `Sign in preferring the email code` (AuthView with no close button and `preferredEmailStrategy='email_code'`), or `Sign in full screen with a close button`.
+- On the signed-out home, tap `Sign in` (AuthView in a modal), `Sign in with a logo` (the same modal with a React Native logo), `Sign in full screen` (AuthView with no close button), `Sign in preferring the email code` (AuthView with no close button and `preferredEmailStrategy='email_code'`), `Sign up with a referral code` (AuthView with no close button and `unsafeMetadata={{ referralCode: 'SPRING26' }}`), or `Sign in full screen with a close button`.
 - Type the email address and tap Continue. On the standard settings a user with no password lands on the email code screen ("Check your email"). The email link is off there.
 
 ## Driving it with verify
