@@ -608,6 +608,32 @@ describe('switching first-factor methods', () => {
     });
   });
 
+  it('switches straight to a second email address when a user has no other method', async () => {
+    const SECOND_EMAIL = 'ada.work@example.com';
+    const { user, navigate, fapi } = await renderSignIn({
+      signIn: { users: { [EMAIL]: { firstFactors: ['email_code'], emails: [EMAIL, SECOND_EMAIL] } } },
+    });
+    await submitIdentifier(user);
+    await emailCodeHeading();
+    await codeSent();
+
+    await user.click(screen.getByRole('button', { name: 'Use another method' }));
+    await methodsHeading();
+    expect(screen.queryByRole('button', { name: `Email code to ${EMAIL}` })).toBeNull();
+    await user.click(screen.getByRole('button', { name: `Email code to ${SECOND_EMAIL}` }));
+
+    expect(await screen.findByText(SECOND_EMAIL)).toBeInTheDocument();
+    await waitFor(() =>
+      expect(fapi.signIn.preparations.map(({ identificationId }) => identificationId)).toEqual([
+        'idn_sign_in_email',
+        'idn_sign_in_email_2',
+      ]),
+    );
+
+    await enterCode(user);
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith('/'));
+  });
+
   it('opens Get help from the methods list, emails support, and goes back to the list', async () => {
     const navigations = captureNavigations();
     const { user } = await renderSignIn({
