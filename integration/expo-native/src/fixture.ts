@@ -232,7 +232,9 @@ async function installDependencies(site: FixtureSite, product: BuildProduct): Pr
     ],
     site.fixture,
   );
-  await site.must('expo install', 'pnpm', ['expo', 'install', ...RECIPES[product].expoPackages], site.fixture);
+  await site.must('expo install', 'pnpm', ['expo', 'install', ...RECIPES[product].expoPackages], site.fixture, {
+    EXPO_OFFLINE: '1',
+  });
   writeFileSync(dependenciesMarker(site), dependenciesOf(site, product));
 }
 
