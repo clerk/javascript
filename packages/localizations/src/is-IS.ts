@@ -1610,6 +1610,10 @@ export const isIS: LocalizationResource = {
   paginationButton__previous: 'Fyrri',
   paginationRowText__displaying: 'Sýnir',
   paginationRowText__of: 'af',
+  phoneInput: {
+    noResults: undefined,
+    searchPlaceholder: undefined,
+  },
   reverification: {
     alternativeMethods: {
       actionLink: 'Fá hjálp',
@@ -2134,6 +2138,9 @@ export const isIS: LocalizationResource = {
         title: 'Bæta við auðkennisforriti',
       },
     },
+  },
+  timerButton: {
+    countdown: undefined,
   },
   unstable__errors: {
     action_blocked: undefined,

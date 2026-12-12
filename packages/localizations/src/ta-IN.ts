@@ -1614,6 +1614,10 @@ export const taIN: LocalizationResource = {
   paginationButton__previous: 'முந்தைய',
   paginationRowText__displaying: 'காட்டப்படுகிறது',
   paginationRowText__of: 'இல்',
+  phoneInput: {
+    noResults: undefined,
+    searchPlaceholder: undefined,
+  },
   reverification: {
     alternativeMethods: {
       actionLink: 'உதவி பெறுக',
@@ -2137,6 +2141,9 @@ export const taIN: LocalizationResource = {
         title: 'அங்கீகார பயன்பாட்டைச் சேர்',
       },
     },
+  },
+  timerButton: {
+    countdown: undefined,
   },
   unstable__errors: {
     action_blocked: undefined,

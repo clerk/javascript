@@ -1646,6 +1646,10 @@ export const enUS: LocalizationResource = {
   paginationButton__previous: 'Previous',
   paginationRowText__displaying: 'Displaying',
   paginationRowText__of: 'of',
+  phoneInput: {
+    noResults: 'No countries found',
+    searchPlaceholder: 'Search country or code',
+  },
   reverification: {
     alternativeMethods: {
       actionLink: 'Get help',
@@ -2170,6 +2174,9 @@ export const enUS: LocalizationResource = {
         title: 'Add authenticator application',
       },
     },
+  },
+  timerButton: {
+    countdown: '({{seconds}})',
   },
   unstable__errors: {
     action_blocked: "This action couldn't be completed. Please try again later or contact support if this persists.",

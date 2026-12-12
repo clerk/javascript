@@ -1608,6 +1608,10 @@ export const hiIN: LocalizationResource = {
   paginationButton__previous: 'पिछला',
   paginationRowText__displaying: 'प्रदर्शित',
   paginationRowText__of: 'का',
+  phoneInput: {
+    noResults: undefined,
+    searchPlaceholder: undefined,
+  },
   reverification: {
     alternativeMethods: {
       actionLink: 'सहायता प्राप्त करें',
@@ -2130,6 +2134,9 @@ export const hiIN: LocalizationResource = {
         title: 'प्रमाणक एप्लिकेशन जोड़ें',
       },
     },
+  },
+  timerButton: {
+    countdown: undefined,
   },
   unstable__errors: {
     action_blocked: undefined,

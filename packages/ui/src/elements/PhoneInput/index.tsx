@@ -4,7 +4,7 @@ import React, { forwardRef, memo, useEffect, useMemo, useRef } from 'react';
 import { mergeRefs } from '@/ui/utils/mergeRefs';
 import type { FeedbackType } from '@/ui/utils/useFormControl';
 
-import { descriptors, Flex, Icon, Input, Text } from '../../customizables';
+import { descriptors, Flex, Icon, Input, localizationKeys, Text, useLocalizations } from '../../customizables';
 import { Checkmark, ChevronUpDown } from '../../icons';
 import { common, type PropsOfComponent } from '../../styledSystem';
 import { Select, SelectButton, SelectOptionList } from '../Select';
@@ -27,6 +27,7 @@ type PhoneInputProps = PropsOfComponent<typeof Input> & { locationBasedCountryIs
 
 const PhoneInputBase = forwardRef<HTMLInputElement, PhoneInputProps & { feedbackType?: FeedbackType }>((props, ref) => {
   const { onChange: onChangeProp, value, locationBasedCountryIso, feedbackType, sx, ...rest } = props;
+  const { t } = useLocalizations();
   const phoneInputRef = useRef<HTMLInputElement>(null);
   const phoneInputBox = useRef<HTMLDivElement>(null);
   const { setNumber, setIso, setNumberAndIso, numberWithCode, iso, formattedNumber } = useFormattedPhoneNumber({
@@ -111,8 +112,8 @@ const PhoneInputBase = forwardRef<HTMLInputElement, PhoneInputProps & { feedback
           setIso(option.country.iso);
           phoneInputRef.current?.focus();
         }}
-        noResultsMessage='No countries found'
-        searchPlaceholder='Search country or code'
+        noResultsMessage={t(localizationKeys('phoneInput.noResults'))}
+        searchPlaceholder={t(localizationKeys('phoneInput.searchPlaceholder'))}
         comparator={(term, option) => option.searchTerm.toLowerCase().includes(term.toLowerCase())}
       >
         <SelectButton

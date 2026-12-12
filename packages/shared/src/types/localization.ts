@@ -91,6 +91,13 @@ export type __internal_LocalizationResource = {
   searchInput: {
     action__clear: LocalizationValue;
   };
+  phoneInput: {
+    noResults: LocalizationValue;
+    searchPlaceholder: LocalizationValue;
+  };
+  timerButton: {
+    countdown: LocalizationValue<'seconds'>;
+  };
   formFieldLabel__emailAddress: LocalizationValue;
   formFieldLabel__emailAddresses: LocalizationValue;
   formFieldLabel__phoneNumber: LocalizationValue;

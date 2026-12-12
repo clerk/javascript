@@ -1605,6 +1605,10 @@ export const elGR: LocalizationResource = {
   paginationButton__previous: 'Προηγούμενο',
   paginationRowText__displaying: 'Εμφάνιση',
   paginationRowText__of: 'από',
+  phoneInput: {
+    noResults: undefined,
+    searchPlaceholder: undefined,
+  },
   reverification: {
     alternativeMethods: {
       actionLink: 'Λάβετε βοήθεια',
@@ -2123,6 +2127,9 @@ export const elGR: LocalizationResource = {
         title: undefined,
       },
     },
+  },
+  timerButton: {
+    countdown: undefined,
   },
   unstable__errors: {
     action_blocked: undefined,

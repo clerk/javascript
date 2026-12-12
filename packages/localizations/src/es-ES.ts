@@ -1610,6 +1610,10 @@ export const esES: LocalizationResource = {
   paginationButton__previous: 'Previo',
   paginationRowText__displaying: 'Mostrando',
   paginationRowText__of: 'de',
+  phoneInput: {
+    noResults: undefined,
+    searchPlaceholder: undefined,
+  },
   reverification: {
     alternativeMethods: {
       actionLink: 'Probar otro método',
@@ -2121,6 +2125,9 @@ export const esES: LocalizationResource = {
         title: undefined,
       },
     },
+  },
+  timerButton: {
+    countdown: undefined,
   },
   unstable__errors: {
     action_blocked: undefined,

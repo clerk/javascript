@@ -1606,6 +1606,10 @@ export const csCZ: LocalizationResource = {
   paginationButton__previous: 'Předchozí',
   paginationRowText__displaying: 'Zobrazuji',
   paginationRowText__of: 'z',
+  phoneInput: {
+    noResults: undefined,
+    searchPlaceholder: undefined,
+  },
   reverification: {
     alternativeMethods: {
       actionLink: 'Získat nápovědu',
@@ -2123,6 +2127,9 @@ export const csCZ: LocalizationResource = {
         title: undefined,
       },
     },
+  },
+  timerButton: {
+    countdown: undefined,
   },
   unstable__errors: {
     action_blocked: undefined,
