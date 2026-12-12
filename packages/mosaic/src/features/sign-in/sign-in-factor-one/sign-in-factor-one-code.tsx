@@ -2,11 +2,11 @@ import { AuthIdentityPreview } from '../../../blocks/auth';
 import { VerificationCode, verificationResend } from '../../../blocks/verification';
 import { fill, useMessages } from '../../../localization';
 import { formatPhoneIdentifier } from '../../auth-flow/auth-flow.utils';
-import type { SignInCodeMethod, SignInFactorOneCodeViewProps } from '../sign-in.types';
-import type { SignInFactorOneScreen } from './sign-in-factor-one';
+import type { SignInFactorOneCodeViewProps } from '../sign-in.types';
+import type { SignInFactorOneCodeScreen } from './sign-in-factor-one-code.controller';
 import { useSignInFactorOneCodeController } from './sign-in-factor-one-code.controller';
 
-export function SignInFactorOneCode(props: SignInFactorOneScreen & { method: SignInCodeMethod }) {
+export function SignInFactorOneCode(props: SignInFactorOneCodeScreen) {
   return <SignInFactorOneCodeView {...useSignInFactorOneCodeController(props)} />;
 }
 
@@ -20,6 +20,7 @@ export function SignInFactorOneCodeView({
   canResend,
   resendRemainingSeconds,
   onEditIdentifier,
+  onUseAnotherMethod,
 }: SignInFactorOneCodeViewProps) {
   const m = useMessages('signIn');
   const isEmail = method.strategy === 'email_code';
@@ -53,6 +54,7 @@ export function SignInFactorOneCodeView({
       isPending={isPending}
       onSubmit={form.submit}
       onComplete={form.submit}
+      onCancel={onUseAnotherMethod}
     />
   );
 }

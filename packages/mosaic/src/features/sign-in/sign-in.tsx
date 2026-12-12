@@ -12,7 +12,11 @@ import { useSignInModel } from './sign-in.model';
 import type { SignInRedirectProps } from './sign-in.redirects';
 import { signInRoutes } from './sign-in.routes';
 import { SignInView } from './sign-in.view';
-import { SignInFactorOne } from './sign-in-factor-one/sign-in-factor-one';
+import { useSignInFactorOneController } from './sign-in-factor-one/sign-in-factor-one.controller';
+import { SignInFactorOneCode } from './sign-in-factor-one/sign-in-factor-one-code';
+import { SignInFactorOneHelpView, SignInFactorOneNoMethodsView } from './sign-in-factor-one/sign-in-factor-one-help';
+import { SignInFactorOneMethodsView } from './sign-in-factor-one/sign-in-factor-one-methods';
+import { SignInFactorOnePassword } from './sign-in-factor-one/sign-in-factor-one-password';
 import { SignInStart } from './sign-in-start/sign-in-start';
 
 type SignInRouting = Extract<RoutingMode, 'virtual' | 'path'>;
@@ -92,16 +96,35 @@ function SignInContent({
 
 function SignInFlow({ model, router }: { model: SignInReadyModel; router: SignInRouter }): ReactElement | null {
   const controller = useSignInController(model, { router });
+  const isFactorOne = controller.status === 'ready' && controller.screen === 'factorOne';
+  const factorOneState = useSignInFactorOneController({
+    active: isFactorOne,
+    factorOne: controller.status === 'ready' ? controller.model.factorOne : model.factorOne,
+    onDismissError: () => {
+      if (controller.status === 'ready') {
+        controller.factorOne.onSubmit();
+      }
+    },
+  });
 
-  if (controller.status === 'hidden') {
+  if (controller.status === 'hidden' || (isFactorOne && !factorOneState.screen)) {
     return null;
   }
 
   const { app, start, factorOne } = controller.model;
+  const screen = isFactorOne && factorOneState.screen ? factorOneState.screen : 'start';
+  const direction = isFactorOne ? factorOneState.direction : -1;
+  const factorOneProps = {
+    ...controller.factorOne,
+    factorOne,
+    applicationName: app.applicationName,
+    onUseAnotherMethod: factorOneState.onUseAnotherMethod,
+  };
 
   return (
     <SignInView
-      screen={controller.screen}
+      screen={screen}
+      direction={direction}
       start={
         <SignInStart
           {...controller.start}
@@ -109,11 +132,44 @@ function SignInFlow({ model, router }: { model: SignInReadyModel; router: SignIn
           applicationName={app.applicationName}
         />
       }
-      factorOne={
-        <SignInFactorOne
-          {...controller.factorOne}
-          factorOne={factorOne}
-          applicationName={app.applicationName}
+      factorOnePassword={
+        screen === 'factorOnePassword' ? (
+          <SignInFactorOnePassword
+            key={factorOneState.cardKey}
+            {...factorOneProps}
+            onShowHelp={factorOneState.onShowHelp}
+          />
+        ) : null
+      }
+      factorOneCode={
+        screen === 'factorOneCode' && factorOneState.codeMethod ? (
+          <SignInFactorOneCode
+            key={factorOneState.cardKey}
+            {...factorOneProps}
+            method={factorOneState.codeMethod}
+            preparedMethodId={factorOneState.preparedMethodId}
+            onPrepared={factorOneState.onPrepared}
+          />
+        ) : null
+      }
+      factorOneMethods={
+        <SignInFactorOneMethodsView
+          methods={factorOneState.alternativeMethods}
+          onSelectMethod={factorOneState.onSelectMethod}
+          onShowHelp={factorOneState.onShowHelp}
+          onBack={factorOneState.onBack}
+        />
+      }
+      factorOneHelp={
+        <SignInFactorOneHelpView
+          onEmailSupport={factorOne.emailSupport}
+          onBack={factorOneState.onBack}
+        />
+      }
+      factorOneNoMethods={
+        <SignInFactorOneNoMethodsView
+          onEmailSupport={factorOne.emailSupport}
+          onBack={controller.factorOne.onEditIdentifier}
         />
       }
       applicationLogo={app.applicationLogo}

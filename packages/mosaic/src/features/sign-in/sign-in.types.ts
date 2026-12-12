@@ -2,28 +2,39 @@ import type { SignInNextStep } from '@clerk/shared/internal/clerk-js/nextStep';
 import type { ReactNode } from 'react';
 
 import type { ApplicationLogoProps } from '../../blocks/application-logo';
+import type { FlowDirection } from '../../components/flow';
 import type { UseFormResult } from '../../components/form';
 import type { SignInRoute } from './sign-in.routes';
 
-/** A first factor factor-one draws, with what its screen shows and its requests send. */
+/** A first factor factor-one draws, with its identity, what its screen shows and what its requests send. */
 export type SignInMethod =
-  | { strategy: 'password' }
-  | { strategy: 'email_code'; emailAddressId: string; identifier: string }
-  | { strategy: 'phone_code'; phoneNumberId: string; identifier: string };
+  | { id: string; strategy: 'password' }
+  | { id: string; strategy: 'email_code'; emailAddressId: string; identifier: string }
+  | { id: string; strategy: 'phone_code'; phoneNumberId: string; identifier: string };
 
 export type SignInCodeMethod = Extract<SignInMethod, { strategy: 'email_code' | 'phone_code' }>;
 
 export type SignInStatus = SignInNextStep['type'];
 
-export type SignInResult = { startingMethod: SignInMethod | null } & (
-  | { status: 'complete'; sessionId: string }
-  | { status: Exclude<SignInStatus, 'complete'> }
-);
+export type SignInResult = {
+  startingMethod: SignInMethod | null;
+  methods: readonly SignInMethod[];
+  /** True when FAPI listed no first factors at all, distinct from a starting factor this slice does not draw yet. */
+  noMethods: boolean;
+} & ({ status: 'complete'; sessionId: string } | { status: Exclude<SignInStatus, 'complete'> });
 
 export type SignInNext =
   | { type: 'route'; route: SignInRoute }
   | { type: 'finish'; sessionId: string }
   | { type: 'stay' };
+
+export type SignInScreen =
+  | 'start'
+  | 'factorOnePassword'
+  | 'factorOneCode'
+  | 'factorOneMethods'
+  | 'factorOneHelp'
+  | 'factorOneNoMethods';
 
 export type SignInIdentifierField = 'email' | 'username' | 'email-or-username';
 
@@ -58,6 +69,8 @@ export interface SignInFactorOnePasswordViewProps {
   isPending: boolean;
   globalErrorMessage?: string;
   onEditIdentifier: () => void;
+  onUseAnotherMethod?: () => void;
+  onShowHelp?: () => void;
 }
 
 export interface SignInFactorOneCodeValues {
@@ -74,12 +87,30 @@ export interface SignInFactorOneCodeViewProps {
   canResend: boolean;
   resendRemainingSeconds?: number;
   onEditIdentifier: () => void;
+  onUseAnotherMethod?: () => void;
+}
+
+export interface SignInFactorOneMethodsViewProps {
+  methods: readonly SignInMethod[];
+  onSelectMethod: (id: string) => void;
+  onShowHelp: () => void;
+  onBack: () => void;
+}
+
+export interface SignInFactorOneHelpViewProps {
+  onEmailSupport: () => void;
+  onBack: () => void;
 }
 
 export interface SignInViewProps {
-  screen: SignInRoute;
-  start: ReactNode;
-  factorOne: ReactNode;
+  screen: SignInScreen;
+  direction?: FlowDirection;
+  start?: ReactNode;
+  factorOnePassword?: ReactNode;
+  factorOneCode?: ReactNode;
+  factorOneMethods?: ReactNode;
+  factorOneHelp?: ReactNode;
+  factorOneNoMethods?: ReactNode;
   applicationLogo?: ApplicationLogoProps;
   renderBranding: boolean;
 }

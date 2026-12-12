@@ -1,3 +1,4 @@
+import { allStrategiesButtonsComparator } from '@clerk/shared/internal/clerk-js/factorSorting';
 import { getSignInNextStep } from '@clerk/shared/internal/clerk-js/nextStep';
 import { determineStartingSignInFactor } from '@clerk/shared/internal/clerk-js/startingSignInFactor';
 import { warnings } from '@clerk/shared/internal/clerk-js/warnings';
@@ -15,6 +16,7 @@ import type { ApplicationLogoProps } from '../../blocks/application-logo';
 import { applicationLogo } from '../../blocks/application-logo';
 import { useMosaicEnvironment } from '../../hooks/use-mosaic-environment';
 import { useMosaicRouter } from '../../hooks/use-mosaic-router';
+import { useMosaicSupportEmail } from '../../hooks/use-mosaic-support-email';
 import { navigateAfter, taskUrlFor } from '../../utils/redirect';
 import type { AuthSessionPhase } from '../auth-flow/auth-flow.types';
 import type { SignInRedirectProps } from './sign-in.redirects';
@@ -40,12 +42,20 @@ export interface SignInStartModel {
 export interface SignInFactorOneModel {
   identifier: string;
   startingMethod: SignInMethod | null;
-  /** Whether arriving sends a code: none is out yet for the starting method, as `ui`'s code card checks. */
-  needsCode: boolean;
+  /** Drawn first-factor methods, in legacy's alternative-methods order. */
+  methods: readonly SignInMethod[];
+  /** True when the sign-in needs a first factor and FAPI listed none. */
+  noMethods: boolean;
+  /** The starting method's id when a code is already out on arrival, as `ui`'s `lastPreparedFactorKeyRef` initializes. */
+  initialPreparedMethodId: string | null;
+  /** Whether opening `method` needs a code sent, given the method id this mount last prepared. */
+  needsCode: (method: SignInCodeMethod, preparedMethodId: string | null) => boolean;
   /** Sends a code for the method from the sign-in the identifier started. */
   send: (method: SignInCodeMethod) => Promise<void>;
   /** Checks the password or code against the sign-in the identifier started. A sign-in already complete is returned as it is. */
   verify: (method: SignInMethod, value: string) => Promise<SignInResult>;
+  /** Opens the mail client addressed to the instance's support email. */
+  emailSupport: () => void;
 }
 
 export interface SignInReadyModel {
@@ -66,32 +76,43 @@ export type SignInModel = { status: 'loading' } | SignInReadyModel;
 
 function toMethod(factor: SignInFactor): SignInMethod | null {
   if (factor.strategy === 'password') {
-    return { strategy: 'password' };
+    return { id: 'password', strategy: 'password' };
   }
   if (factor.strategy === 'email_code') {
-    return { strategy: 'email_code', emailAddressId: factor.emailAddressId, identifier: factor.safeIdentifier };
+    return {
+      id: `email_code:${factor.emailAddressId}`,
+      strategy: 'email_code',
+      emailAddressId: factor.emailAddressId,
+      identifier: factor.safeIdentifier,
+    };
   }
   if (factor.strategy === 'phone_code') {
-    return { strategy: 'phone_code', phoneNumberId: factor.phoneNumberId, identifier: factor.safeIdentifier };
+    return {
+      id: `phone_code:${factor.phoneNumberId}`,
+      strategy: 'phone_code',
+      phoneNumberId: factor.phoneNumberId,
+      identifier: factor.safeIdentifier,
+    };
   }
   return null;
 }
 
 function toResult(signIn: SignInFutureResource, preferred: PreferredSignInStrategy): SignInResult {
-  const factor = determineStartingSignInFactor(
-    [...signIn.supportedFirstFactors],
-    signIn.identifier,
-    preferred,
-    isWebAuthnSupported(),
-  );
+  const rawFactors = [...signIn.supportedFirstFactors];
+  const factor = determineStartingSignInFactor([...rawFactors], signIn.identifier, preferred, isWebAuthnSupported());
   const startingMethod = factor ? toMethod(factor) : null;
+  const methods = rawFactors
+    .filter(factor => toMethod(factor) !== null)
+    .sort(allStrategiesButtonsComparator)
+    .flatMap(factor => toMethod(factor) ?? []);
   const step = getSignInNextStep(signIn);
+  const noMethods = step.type === 'first_factor' && rawFactors.length === 0;
   if (step.type !== 'complete') {
-    return { status: step.type, startingMethod };
+    return { status: step.type, startingMethod, methods, noMethods };
   }
   return step.createdSessionId
-    ? { status: 'complete', sessionId: step.createdSessionId, startingMethod }
-    : { status: 'unknown', startingMethod };
+    ? { status: 'complete', sessionId: step.createdSessionId, startingMethod, methods, noMethods }
+    : { status: 'unknown', startingMethod, methods, noMethods };
 }
 
 function toSessionPhase(session: SignedInSessionResource | null | undefined): AuthSessionPhase<never> {
@@ -104,11 +125,12 @@ function toSessionPhase(session: SignedInSessionResource | null | undefined): Au
 export function useSignInModel({ redirects, routing }: SignInModelOptions): SignInModel {
   const clerk = useClerk();
   const environment = useMosaicEnvironment();
+  const supportEmail = useMosaicSupportEmail();
   const router = useMosaicRouter();
   const { signIn } = __internal_useClerkSignal('signIn');
   const { session } = useSession();
 
-  if (!clerk.loaded || !environment) {
+  if (!clerk.loaded || !environment || supportEmail === undefined) {
     return { status: 'loading' };
   }
 
@@ -116,7 +138,16 @@ export function useSignInModel({ redirects, routing }: SignInModelOptions): Sign
   const preferred = displayConfig.preferredSignInStrategy;
   const urls = signInRedirects(clerk, redirects, routing, router.getSearchParams(), displayConfig);
   const next = (resource: SignInFutureResource) => toResult(resource, preferred);
-  const scope: SignInModelScope = { clerk, environment, signIn, router, urls, result: next(signIn), next };
+  const scope: SignInModelScope = {
+    clerk,
+    environment,
+    signIn,
+    router,
+    urls,
+    supportEmail,
+    result: next(signIn),
+    next,
+  };
 
   return {
     status: 'ready',
