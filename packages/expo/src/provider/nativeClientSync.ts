@@ -10,8 +10,9 @@ import { CLERK_CLIENT_JWT_KEY } from '../constants';
 import type { ClerkExpoNativeModule } from '../utils/native-module';
 import { waitUntilAppIsActive } from '../utils/runtime';
 
-export const CONFIGURE_TIMEOUT_MS = 3_000;
+export const CONFIGURE_TIMEOUT_MS = 10_000;
 const INVALIDATED_EVENT = 'clerkNativeClientInvalidated';
+const CONFIGURE_TIMEOUT_MESSAGE = `Clerk: The native Clerk SDK has not finished configuring after ${CONFIGURE_TIMEOUT_MS / 1000} seconds. Clerk sends no requests until it does, so that JS and native use the same client. Check the Xcode or Logcat output for an error from the native Clerk SDK.`;
 
 type FetchableClient = ClientResource & {
   fetch?: (options?: { fetchMaxTries?: number; abortSignal?: AbortSignal }) => Promise<ClientResource>;
@@ -43,8 +44,7 @@ const noop = () => undefined;
 let configuration: {
   publishableKey: string;
   proxyUrl: string | null;
-  ready: () => Promise<boolean>;
-  settled: () => Promise<boolean>;
+  ready: Promise<boolean>;
 } | null = null;
 
 const pullRequests = new WeakMap<AbortSignal, () => boolean>();
@@ -130,13 +130,22 @@ function clientIdOf(token: string | null): string | null {
   }
 }
 
-async function readSeedDeviceToken(tokenCache: TokenCache): Promise<string | null> {
+async function readOnceAppIsActive<T>(read: () => Promise<T>): Promise<T> {
   try {
-    return (await tokenCache.getToken(CLERK_CLIENT_JWT_KEY)) ?? null;
+    return await read();
   } catch {
     await waitUntilAppIsActive();
   }
-  return (await tokenCache.getToken(CLERK_CLIENT_JWT_KEY)) ?? null;
+  return read();
+}
+
+async function reportConfigureStillPendingOnceAppIsActive(configuring: Promise<boolean>) {
+  await waitUntilAppIsActive();
+  await withTimeout(configuring, CONFIGURE_TIMEOUT_MS, () => new Error(CONFIGURE_TIMEOUT_MESSAGE)).catch(error => {
+    if (configuration?.ready === configuring) {
+      console.error(error);
+    }
+  });
 }
 
 function configureOnce(
@@ -148,50 +157,27 @@ function configureOnce(
 ) {
   if (configuration?.publishableKey !== publishableKey || configuration.proxyUrl !== proxyUrl) {
     needsRepair = false;
-    let configured = false;
-    let timedOut = false;
-    const seeding = readSeedDeviceToken(tokenCache);
     const configuring = (async () => {
-      const seed = await seeding;
+      const seed = await readOnceAppIsActive(() => tokenCache.getToken(CLERK_CLIENT_JWT_KEY)).then(
+        token => token ?? null,
+        error => {
+          warn('Failed to read the client token from the token cache for the native Clerk SDK.', error);
+          return null;
+        },
+      );
       await native
         .setUpdateRequiredViewEnabled?.(updateRequiredViewEnabled)
         .catch(error => warn('Failed to set whether the native SDK shows its update screen.', error));
-      await native
-        .configure(publishableKey, seed, proxyUrl)
-        .catch(() => native.configure(publishableKey, seed, proxyUrl));
-      const latest = timedOut ? ((await tokenCache.getToken(CLERK_CLIENT_JWT_KEY)) ?? null) : seed;
-      const didHandOff = !!latest && latest !== seed && (await native.setDeviceToken(latest, seed));
-      configured = true;
-      if (didHandOff) {
-        void native.refreshClient().catch(error => warn('Failed to refresh the native client.', error));
-      }
+      await readOnceAppIsActive(() => native.configure(publishableKey, seed, proxyUrl));
+      return true;
     })().catch(error => {
       warn('Native client sync is disabled because the native Clerk SDK failed to configure.', error);
+      return false;
     });
-    // A background launch can wait for the app to open before the keychain is readable.
-    const startup = seeding
-      .catch(noop)
-      .then(() =>
-        withTimeout(configuring, CONFIGURE_TIMEOUT_MS, () => new Error('Timed out configuring the native Clerk SDK.')),
-      )
-      .catch(error => {
-        timedOut = true;
-        warn('Native client sync is waiting for the native Clerk SDK to configure.', error);
-      });
-    configuration = {
-      publishableKey,
-      proxyUrl,
-      ready: async () => {
-        await startup;
-        return configured;
-      },
-      settled: async () => {
-        await configuring;
-        return configured;
-      },
-    };
+    void reportConfigureStillPendingOnceAppIsActive(configuring);
+    configuration = { publishableKey, proxyUrl, ready: configuring };
   }
-  return configuration.ready();
+  return configuration.ready;
 }
 
 /**
@@ -208,8 +194,6 @@ export function createNativeClientSync(
   const fallback = () => getUserTokenCache() ?? MemoryTokenCache;
   const ready = () => configureOnce(native, publishableKey, proxyUrl, fallback(), getNativeUpdateRequiredViewEnabled());
   let mirroredToken: string | null | undefined;
-  let usedFallbackTokenCache = false;
-  let signedOutInJs = false;
   const discardedClientIds = new Set<string>();
   let lastFingerprint: string | undefined;
 
@@ -270,17 +254,16 @@ export function createNativeClientSync(
         return fallback().getToken(key);
       }
       if (!(await ready())) {
-        usedFallbackTokenCache = true;
         return fallback().getToken(key);
       }
-      return native.getDeviceToken().then(
+      return readOnceAppIsActive(() => native.getDeviceToken()).then(
         token => {
           mirror(token);
           return token;
         },
         error => {
           warn('Failed to read the native device token.', error);
-          usedFallbackTokenCache = true;
+          needsRepair = true;
           return fallback().getToken(key);
         },
       );
@@ -290,7 +273,6 @@ export function createNativeClientSync(
         return fallback().saveToken(key, token);
       }
       if (!(await ready())) {
-        usedFallbackTokenCache = true;
         return fallback().saveToken(key, token);
       }
       await tokenCache.saveClientToken(token, await native.getDeviceToken().catch(() => null));
@@ -307,7 +289,6 @@ export function createNativeClientSync(
         return;
       }
       if (!isReady) {
-        usedFallbackTokenCache = true;
         return fallback().saveToken(CLERK_CLIENT_JWT_KEY, token);
       }
       if (token === requestToken && token === mirroredToken) {
@@ -351,12 +332,7 @@ export function createNativeClientSync(
     await writeCachedToken(null).catch(error => warn('Failed to clear the cached device token.', error));
     if (await ready()) {
       await clearNativeDeviceToken(clientId);
-      return;
     }
-    const settled = configuration?.settled;
-    void settled?.()
-      .then(didConfigure => (didConfigure ? clearNativeDeviceToken(clientId) : undefined))
-      .catch(error => warn('Failed to clear the native device token.', error));
   };
 
   const attach = (clerk: SyncableClerk): (() => void) => {
@@ -432,38 +408,6 @@ export function createNativeClientSync(
     });
     const pullInBackground = () =>
       void fromNative.run().catch(error => warn('Failed to refresh the client from native.', error));
-
-    const shouldConverge = () =>
-      usedFallbackTokenCache && attached && !!clerk.client?.id && !clerk.session && !signedOutInJs;
-
-    const convergeOnNative = async () => {
-      if (!shouldConverge() || !(await ready())) {
-        return;
-      }
-      const nativeToken = await native.getDeviceToken().catch(() => undefined);
-      if (!shouldConverge()) {
-        return;
-      }
-      if (nativeToken === undefined) {
-        needsRepair = true;
-        return;
-      }
-      const nativeClientId = clientIdOf(nativeToken);
-      if (!nativeClientId || discardedClientIds.has(nativeClientId)) {
-        return;
-      }
-      usedFallbackTokenCache = false;
-      if (nativeClientId !== clerk.client?.id) {
-        pullInBackground();
-        return;
-      }
-      await activateDefaultSession().catch(error => {
-        if (!signedOutInJs) {
-          needsRepair = true;
-        }
-        warn('Failed to activate the native session.', error);
-      });
-    };
 
     const toNative = singleFlight(async () => {
       // Let an in-flight native pull settle first so one refresh covers what it applied.
@@ -541,7 +485,6 @@ export function createNativeClientSync(
         const client = clerk.client;
         const signsOutEverySession = !options?.sessionId || (client?.signedInSessions.length ?? 0) <= 1;
         if (signsOutEverySession || options?.sessionId === clerk.session?.id) {
-          signedOutInJs = true;
           jsSignOuts += 1;
           needsRepair = false;
         }
@@ -571,11 +514,7 @@ export function createNativeClientSync(
     }
     const removeClerkListener = clerk.addListener(() => {
       void toNative.run().catch(error => warn('Failed to refresh the native client.', error));
-      void convergeOnNative();
     });
-    void ready()
-      .then(() => configuration?.settled())
-      .then(convergeOnNative);
     const subscription = native.addListener?.(INVALIDATED_EVENT, pullInBackground);
     const appStateSubscription = AppState.addEventListener('change', state => {
       if (state === 'active' && needsRepair) {
