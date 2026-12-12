@@ -4,11 +4,12 @@ import { afterAll, beforeAll, expect, it, vi } from 'vitest';
 import { serveFapi } from '../../../__tests__/feature/fake-fapi';
 import { fapiClient, fapiSession, fapiUser } from '../../../__tests__/feature/fapi';
 import { createClerk } from '../../../__tests__/feature/render';
+import { switcherDefinition } from '../../switcher/switcher.definition';
 import { createUIRoot } from '../root';
 
 const gate = vi.hoisted(() => Promise.withResolvers<void>());
 
-vi.mock('../../switcher/mounted-switcher', async importOriginal => {
+vi.mock('../../../features/switcher/switcher', async importOriginal => {
   await gate.promise;
   return importOriginal();
 });
@@ -31,9 +32,11 @@ it('renders the fallback while the component is still downloading', async () => 
   const node = document.createElement('div');
   document.body.appendChild(node);
 
-  root.mount(node, 'Switcher', {
-    mountFallback: el => {
-      el.textContent = 'Waiting for Clerk';
+  root.mount(node, switcherDefinition, {
+    fallback: {
+      mount: el => {
+        el.textContent = 'Waiting for Clerk';
+      },
     },
   });
 

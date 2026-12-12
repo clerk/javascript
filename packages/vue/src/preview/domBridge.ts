@@ -27,13 +27,11 @@ export function useDomBridge() {
     unmount: el => portals.unmount(el),
   });
 
-  const icon = (target: Component | undefined) => {
-    if (!target) {
-      return {};
-    }
-    const { mount, unmount } = component(target);
-    return { mountIcon: mount, unmountIcon: unmount };
-  };
+  const content = (value: unknown): unknown => (isComponent(value) ? component(value) : value);
 
-  return { component, slot, icon, portals: portals.portals };
+  return { component, slot, content, portals: portals.portals };
+}
+
+function isComponent(value: unknown): value is Component {
+  return typeof value === 'function' || (typeof value === 'object' && value !== null);
 }

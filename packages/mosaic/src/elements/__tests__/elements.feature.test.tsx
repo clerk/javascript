@@ -31,6 +31,18 @@ afterEach(() => {
   added.splice(0).forEach(element => element.remove());
 });
 
+function reportedErrors(act: () => void) {
+  const errors: unknown[] = [];
+  const onError = (event: ErrorEvent) => {
+    event.preventDefault();
+    errors.push(event.error);
+  };
+  window.addEventListener('error', onError);
+  act();
+  window.removeEventListener('error', onError);
+  return errors;
+}
+
 function setup() {
   serveFapi({ client: fapiClient([fapiSession({ id: 'sess_1', user: alice })]) });
   return createClerk();
@@ -90,7 +102,7 @@ describe('<clerk-ui-provider> and <clerk-switcher>', () => {
     expect(await within(switcher).findByRole('button', { name: 'Konto von Alice Smith' })).toBeInTheDocument();
   });
 
-  it('renders again after it moves, once', async () => {
+  it('keeps what it rendered when it moves under the same provider', async () => {
     const { clerk, load } = setup();
     const provider = createProvider();
     provider.clerk = clerk;
@@ -99,13 +111,79 @@ describe('<clerk-ui-provider> and <clerk-switcher>', () => {
     const second = document.createElement('section');
     provider.append(first, second);
     const switcher = createSwitcher(first);
-    await within(switcher).findByRole('button', { name: trigger });
+    const button = await within(switcher).findByRole('button', { name: trigger });
 
     second.appendChild(switcher);
+    await Promise.resolve();
 
-    expect(await within(second).findAllByRole('button', { name: trigger })).toHaveLength(1);
-    await userEvent.setup().click(within(second).getByRole('button', { name: trigger }));
+    expect(within(second).getByRole('button', { name: trigger })).toBe(button);
+    await userEvent.setup().click(button);
     expect(await screen.findByRole('dialog', { name: 'Account' })).toBeInTheDocument();
+  });
+
+  it('keeps what it rendered when it moves with moveBefore', async () => {
+    const { clerk, load } = setup();
+    const provider = createProvider();
+    provider.clerk = clerk;
+    await load();
+    const first = document.createElement('section');
+    const second = document.createElement('section');
+    provider.append(first, second);
+    const switcher = createSwitcher(first);
+    const button = await within(switcher).findByRole('button', { name: trigger });
+
+    second.moveBefore(switcher, null);
+    await Promise.resolve();
+
+    expect(within(second).getByRole('button', { name: trigger })).toBe(button);
+  });
+
+  it('keeps what its switchers rendered when the provider moves', async () => {
+    const { clerk, load } = setup();
+    const first = document.createElement('section');
+    const second = document.createElement('section');
+    document.body.append(first, second);
+    added.push(first, second);
+    const provider = createProvider(first);
+    provider.clerk = clerk;
+    await load();
+    const switcher = createSwitcher(provider);
+    const button = await within(switcher).findByRole('button', { name: trigger });
+
+    second.appendChild(provider);
+    await Promise.resolve();
+
+    expect(within(second).getByRole('button', { name: trigger })).toBe(button);
+  });
+
+  it('renders with the new provider when it moves to another one', async () => {
+    const { clerk, load } = setup();
+    const english = createProvider();
+    const german = createProvider();
+    english.clerk = clerk;
+    german.clerk = clerk;
+    german.options = { localization: { messages: { userButton: { trigger: { open: 'Konto von {name}' } } } } };
+    await load();
+    const switcher = createSwitcher(english);
+    await within(switcher).findByRole('button', { name: trigger });
+
+    german.appendChild(switcher);
+
+    expect(await within(switcher).findByRole('button', { name: 'Konto von Alice Smith' })).toBeInTheDocument();
+    expect(within(switcher).queryByRole('button', { name: trigger })).not.toBeInTheDocument();
+  });
+
+  it('removes what it rendered once it is removed', async () => {
+    const { clerk, load } = setup();
+    const provider = createProvider();
+    provider.clerk = clerk;
+    await load();
+    const switcher = createSwitcher(provider);
+    await within(switcher).findByRole('button', { name: trigger });
+
+    switcher.remove();
+
+    await waitFor(() => expect(switcher).toBeEmptyDOMElement());
   });
 
   it('removes every switcher and the root when the provider is removed', async () => {
@@ -119,7 +197,7 @@ describe('<clerk-ui-provider> and <clerk-switcher>', () => {
 
     provider.remove();
 
-    expect(switcher).toBeEmptyDOMElement();
+    await waitFor(() => expect(switcher).toBeEmptyDOMElement());
     expect([...document.body.children]).toEqual(before);
   });
 
@@ -149,18 +227,24 @@ describe('<clerk-ui-provider> and <clerk-switcher>', () => {
     expect(await within(switcher).findByRole('button', { name: trigger })).toBeInTheDocument();
   });
 
-  it('reports a switcher outside a provider', async () => {
-    const errors: unknown[] = [];
-    const onError = (event: ErrorEvent) => {
-      event.preventDefault();
-      errors.push(event.error);
-    };
-    window.addEventListener('error', onError);
-
-    const switcher = createSwitcher(document.body);
-    added.push(switcher);
-    window.removeEventListener('error', onError);
+  it('reports a switcher outside a provider', () => {
+    const errors = reportedErrors(() => added.push(createSwitcher(document.body)));
 
     expect(errors).toEqual([new Error('<clerk-switcher> must be inside <clerk-ui-provider>.')]);
+  });
+
+  it('reports a switcher its provider does not answer, as one from another copy of the elements would not', () => {
+    const provider = createProvider();
+    const otherCopy = document.createElement('div');
+    otherCopy.addEventListener('context-request', event => event.stopImmediatePropagation());
+    provider.appendChild(otherCopy);
+
+    const errors = reportedErrors(() => createSwitcher(otherCopy));
+
+    expect(errors).toEqual([
+      new Error(
+        '<clerk-switcher> is inside a <clerk-ui-provider> from another copy of @clerk/mosaic. Load one copy on the page.',
+      ),
+    ]);
   });
 });

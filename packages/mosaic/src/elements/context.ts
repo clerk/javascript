@@ -5,6 +5,8 @@ const uiRoot = Symbol('clerk-ui-root');
 export type RootListener = (root: UIRoot | null, unsubscribe: () => void) => void;
 
 export class UIRootRequestEvent extends Event {
+  readonly subscribe = true;
+
   constructor(
     readonly callback: RootListener,
     readonly context: typeof uiRoot = uiRoot,

@@ -6,6 +6,7 @@ import { page } from 'vitest/browser';
 import { serveFapi } from '../../../__tests__/feature/fake-fapi';
 import { fapiClient, fapiEmailAddress, fapiSession, fapiUser } from '../../../__tests__/feature/fapi';
 import { createClerk } from '../../../__tests__/feature/render';
+import { switcherDefinition } from '../../switcher/switcher.definition';
 import type { UIRoot, UIRootOptions } from '../root';
 import { createUIRoot } from '../root';
 
@@ -48,8 +49,10 @@ const termsFirst: UIRootOptions['profile'] = {
       {
         label: 'Terms',
         path: 'terms',
-        mount: el => {
-          el.textContent = 'Terms body';
+        content: {
+          mount: el => {
+            el.textContent = 'Terms body';
+          },
         },
       },
     ],
@@ -74,7 +77,7 @@ describe('createUIRoot', () => {
     const { root, load } = setup();
     const node = createNode();
 
-    root.mount(node, 'Switcher', {});
+    root.mount(node, switcherDefinition, {});
     await load();
 
     const button = await within(node).findByRole('button', { name: trigger });
@@ -87,11 +90,13 @@ describe('createUIRoot', () => {
     const node = createNode();
 
     const unmountFallback = vi.fn();
-    root.mount(node, 'Switcher', {
-      mountFallback: el => {
-        el.textContent = 'Waiting for Clerk';
+    root.mount(node, switcherDefinition, {
+      fallback: {
+        mount: el => {
+          el.textContent = 'Waiting for Clerk';
+        },
+        unmount: unmountFallback,
       },
-      unmountFallback,
     });
     await within(node).findByText('Waiting for Clerk');
     await load();
@@ -108,7 +113,7 @@ describe('createUIRoot', () => {
     const node = createNode();
     await load();
 
-    root.mount(node, 'Switcher', { mode: 'user' });
+    root.mount(node, switcherDefinition, { mode: 'user' });
     await openSettings(node);
 
     expect(await screen.findByRole('tab', { name: 'Terms' })).toHaveAttribute('aria-selected', 'true');
@@ -122,7 +127,7 @@ describe('createUIRoot', () => {
     const node = createNode();
     await load();
 
-    root.mount(node, 'Switcher', { mode: 'user' });
+    root.mount(node, switcherDefinition, { mode: 'user' });
     root.update({ experimental: { newProfiles: true }, profile: termsFirst });
     await openSettings(node);
 
@@ -134,7 +139,7 @@ describe('createUIRoot', () => {
     const node = createNode();
     await load();
 
-    const switcher = root.mount(node, 'Switcher', { showTriggerLabel: true });
+    const switcher = root.mount(node, switcherDefinition, { showTriggerLabel: true });
     const button = await within(node).findByRole('button', { name: trigger });
     expect(within(button).getByText('Alice Smith')).toBeInTheDocument();
 
@@ -152,8 +157,10 @@ describe('createUIRoot', () => {
     const unmountIcon = vi.fn();
     await load();
 
-    const switcher = root.mount(node, 'Switcher', {
-      customMenuItems: [{ id: 'support', label: 'Contact support', onClick, mountIcon, unmountIcon }],
+    const switcher = root.mount(node, switcherDefinition, {
+      customMenuItems: [
+        { id: 'support', label: 'Contact support', onClick, icon: { mount: mountIcon, unmount: unmountIcon } },
+      ],
     });
     const user = userEvent.setup();
     await user.click(await within(node).findByRole('button', { name: trigger }));
@@ -173,8 +180,8 @@ describe('createUIRoot', () => {
     const second = createNode();
     await load();
 
-    const switcher = root.mount(first, 'Switcher', {});
-    root.mount(second, 'Switcher', {});
+    const switcher = root.mount(first, switcherDefinition, {});
+    root.mount(second, switcherDefinition, {});
     await within(first).findByRole('button', { name: trigger });
     await within(second).findByRole('button', { name: trigger });
 
@@ -190,7 +197,7 @@ describe('createUIRoot', () => {
     const { root, load } = setup();
     await load();
 
-    root.mount(node, 'Switcher', {});
+    root.mount(node, switcherDefinition, {});
     await within(node).findByRole('button', { name: trigger });
     root.destroy();
 

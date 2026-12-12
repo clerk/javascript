@@ -9,13 +9,11 @@ import { createRoot } from 'react-dom/client';
 
 import type { MosaicProviderProps } from '../../mosaic-provider';
 import { MosaicProvider } from '../../mosaic-provider';
-import type { MountedProfile } from '../ui-provider/mounted-profile';
-import { toProfile } from '../ui-provider/mounted-profile';
+import type { ElementDefinition, HostContent, WithContent } from '../definition';
+import { contentPaths, contentPathsOf, isHostContent, keysOf, mapPaths } from '../definition';
 import { HostNode } from './host-node';
 
 export type { SwitcherMenuItemId, SwitcherMode, SwitcherTriggerBadge } from '../../features/switcher/switcher.types';
-export type { MountedProfile, MountedProfilePage } from '../ui-provider/mounted-profile';
-export type { MountedSwitcherMenuItem } from '../switcher/mounted-switcher';
 export type { SwitcherTriggerVariant } from '../../components/switcher/switcher-trigger';
 export type { MosaicExperimental } from '../../hooks/use-mosaic-experimental';
 export type { MosaicLocalization } from '../../localization/catalog';
@@ -23,7 +21,8 @@ export type { TextDirection } from '../../primitives/direction-provider/directio
 export type { RoutingOptions } from '../../routing/router-adapter';
 
 const loaders = {
-  Switcher: lazy(() => import('../switcher/mounted-switcher').then(m => ({ default: m.MountedSwitcher }))),
+  Switcher: lazy(() => import('../../features/switcher/switcher').then(m => ({ default: m.Switcher }))),
+  Profile: lazy(() => import('../../features/profile/profile').then(m => ({ default: m.Profile }))),
 };
 
 /** The components a root mounts, by name, with the props each takes. */
@@ -31,31 +30,52 @@ export type MountableComponents = {
   [Name in keyof typeof loaders]: NonNullable<ComponentProps<(typeof loaders)[Name]>>;
 };
 
-const components: { [Name in keyof MountableComponents]: ComponentType<MountableComponents[Name]> } = loaders;
+export type ComponentName = keyof MountableComponents;
 
-/** `UIProvider`'s props, less the ones only React can fill, with profile pages the host renders. */
-export interface UIProviderOptions extends Omit<MosaicProviderProps, 'children' | 'icons' | 'profile'> {
-  profile?: MountedProfile;
-}
+const components: { [Name in ComponentName]: ComponentType<MountableComponents[Name]> } = loaders;
+
+type ProviderOptions = Omit<MosaicProviderProps, 'children'>;
+
+/** `UIProvider`'s props, with `Content` in place of React nodes. */
+export type UIProviderOptions<Content = HostContent> = WithContent<ProviderOptions, Content>;
+
+/** The name of every `UIProvider` option. */
+export const uiProviderOptionNames = keysOf<ProviderOptions>({
+  direction: true,
+  icons: true,
+  localization: true,
+  experimental: true,
+  profile: true,
+  routing: true,
+});
+
+/** Where `UIProviderOptions` holds content the host renders. */
+export const uiProviderContentPaths = contentPaths<ProviderOptions>()([
+  'icons.*',
+  'profile.userProfileProps.customPages.icon',
+  'profile.userProfileProps.customPages.content',
+  'profile.organizationProfileProps.customPages.icon',
+  'profile.organizationProfileProps.customPages.content',
+]);
 
 export interface UIRootOptions extends UIProviderOptions {
   clerk: Clerk;
 }
 
-export interface MountHandle<Props> {
+export interface MountHandle {
   /** Renders the component with these props in place of the last ones. */
-  update: (props: Props) => void;
+  update: (props: Record<string, unknown>) => void;
   /** Removes the component. Its node is empty when this returns. */
   unmount: () => void;
 }
 
 export interface UIRoot {
-  /** Renders a component into `node`, inside the root's one Clerk and Mosaic provider tree. */
-  mount: <Name extends keyof MountableComponents>(
+  /** Renders a definition's component into `node`, inside the root's one Clerk and Mosaic provider tree. */
+  mount: <Name extends ComponentName>(
     node: Element,
-    name: Name,
-    props: MountableComponents[Name],
-  ) => MountHandle<MountableComponents[Name]>;
+    definition: ElementDefinition<Name>,
+    props: Record<string, unknown>,
+  ) => MountHandle;
   /** Renders every mount with these provider options in place of the last ones. */
   update: (options: UIProviderOptions) => void;
   /** Removes every mounted component and the root itself. */
@@ -69,7 +89,7 @@ export interface UIRoot {
  * @example
  * ```ts
  * const ui = createUIRoot({ clerk });
- * const switcher = ui.mount(element, 'Switcher', { mode: 'user' });
+ * const switcher = ui.mount(element, switcherDefinition, { mode: 'user' });
  * switcher.update({ mode: 'organization' });
  * switcher.unmount();
  * ```
@@ -81,31 +101,31 @@ export function createUIRoot({ clerk, ...options }: UIRootOptions): UIRoot {
   const root = createRoot(container);
   let nextKey = 0;
 
-  const render = ({ profile, ...providerProps }: UIProviderOptions) =>
+  const render = (providerOptions: UIProviderOptions) =>
     root.render(
       <Host
         clerk={clerk}
         store={store}
-        providerProps={{ ...providerProps, profile: profile && toProfile(profile) }}
+        providerProps={fromHost<Omit<MosaicProviderProps, 'children'>>(providerOptions, uiProviderContentPaths)}
       />,
     );
   render(options);
 
   return {
-    mount(node, name, props) {
+    mount(node, { component, props: schema, toProps }, props) {
       const key = String(nextKey++);
-      const render = (nextProps: MountableComponents[typeof name]) =>
+      const paths = contentPathsOf(schema);
+      const render = (nextProps: Record<string, unknown>) => {
         store.set({
           key,
           node,
-          element: createElement<MountableComponents[typeof name]>(components[name], nextProps),
-          fallback: nextProps.mountFallback && (
-            <HostNode
-              mount={nextProps.mountFallback}
-              unmount={nextProps.unmountFallback}
-            />
+          element: createElement<MountableComponents[typeof component]>(
+            components[component],
+            toProps(fromHost(nextProps, paths)),
           ),
+          fallback: toNode(nextProps['fallback']),
         });
+      };
       render(props);
       return {
         update: render,
@@ -184,4 +204,21 @@ function createMountStore() {
     },
     remove: (key: string) => write(mounts.filter(mount => mount.key !== key)),
   };
+}
+
+function fromHost<Props>(value: object, paths: readonly string[]): Props {
+  // eslint-disable-next-line typescript/consistent-type-assertions -- Props arrive from the DOM untyped; `paths` comes from the definition the compiler checks against these props.
+  return mapPaths(value, paths, toNode) as Props;
+}
+
+function toNode(value: unknown): ReactNode {
+  if (isHostContent(value)) {
+    return (
+      <HostNode
+        mount={value.mount}
+        unmount={value.unmount}
+      />
+    );
+  }
+  return value === undefined || value === null || typeof value === 'string' || typeof value === 'number' ? value : null;
 }

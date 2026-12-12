@@ -8,10 +8,14 @@ import { ClerkInjectionKey } from '../../keys';
 import type { VueClerkInjectionKeyType } from '../../types';
 import type { UIProviderProps } from '../UIProvider';
 import { UIProvider } from '../UIProvider';
+import { hostContent } from './host-content';
 
 const ui = vi.hoisted(() => ({ defineElements: vi.fn() }));
 
-vi.mock('@clerk/mosaic/internal/elements', () => ({ defineElements: ui.defineElements }));
+vi.mock('@clerk/mosaic/internal/elements', async importOriginal => ({
+  ...(await importOriginal<object>()),
+  defineElements: ui.defineElements,
+}));
 
 function renderProvider(props: () => UIProviderProps, clerk = shallowRef<Clerk | null>(fakeClerk())) {
   const context: Partial<VueClerkInjectionKeyType> = { clerk };
@@ -85,20 +89,20 @@ describe('UIProvider (preview)', () => {
     const page = profile?.userProfileProps?.customPages?.[0];
     expect(profile).toMatchObject({ userProfileUrl: '/account', userProfileProps: { pageOrder: ['terms'] } });
     expect(page).toMatchObject({ label: 'Terms', path: 'terms' });
-    expect(page).not.toHaveProperty('content');
-    expect(page).not.toHaveProperty('icon');
+    const pageContent = hostContent(page?.content);
+    const pageIcon = hostContent(page?.icon);
 
     const contentEl = document.createElement('div');
     const iconEl = document.createElement('div');
     document.body.append(contentEl, iconEl);
-    page?.mount(contentEl);
-    page?.mountIcon?.(iconEl);
+    pageContent.mount(contentEl);
+    pageIcon.mount(iconEl);
     await nextTick();
     expect(contentEl.textContent).toBe('Terms body');
     expect(iconEl.querySelector('[data-testid="terms-icon"]')).not.toBeNull();
 
-    page?.unmount?.(contentEl);
-    page?.unmountIcon?.(iconEl);
+    pageContent.unmount?.(contentEl);
+    pageIcon.unmount?.(iconEl);
     await nextTick();
     expect(contentEl.textContent).toBe('');
     expect(iconEl.querySelector('[data-testid="terms-icon"]')).toBeNull();

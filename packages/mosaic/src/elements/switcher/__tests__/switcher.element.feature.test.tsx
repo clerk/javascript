@@ -49,7 +49,7 @@ async function render(html: string) {
 
 describe('<clerk-switcher> attributes', () => {
   it('renders the props its attributes describe', async () => {
-    const { button } = await render('<clerk-switcher show-trigger-label="false"></clerk-switcher>');
+    const { button } = await render('<clerk-switcher hide-trigger-label></clerk-switcher>');
 
     expect(within(button).queryByText('Alice Smith')).not.toBeInTheDocument();
   });
@@ -58,22 +58,22 @@ describe('<clerk-switcher> attributes', () => {
     const { switcher, button } = await render('<clerk-switcher></clerk-switcher>');
     expect(within(button).getByText('Alice Smith')).toBeInTheDocument();
 
-    switcher.setAttribute('show-trigger-label', 'false');
+    switcher.setAttribute('hide-trigger-label', '');
 
     await waitFor(() => expect(within(button).queryByText('Alice Smith')).not.toBeInTheDocument());
     expect(within(switcher).getByRole('button', { name: trigger })).toBe(button);
   });
 
   it('renders the default again once an attribute is removed', async () => {
-    const { switcher, button } = await render('<clerk-switcher show-trigger-label="false"></clerk-switcher>');
+    const { switcher, button } = await render('<clerk-switcher hide-trigger-label></clerk-switcher>');
 
-    switcher.removeAttribute('show-trigger-label');
+    switcher.removeAttribute('hide-trigger-label');
 
     await waitFor(() => expect(within(button).getByText('Alice Smith')).toBeInTheDocument());
   });
 
   it('lets props set in JavaScript win over attributes', async () => {
-    const { switcher, button } = await render('<clerk-switcher show-trigger-label="false"></clerk-switcher>');
+    const { switcher, button } = await render('<clerk-switcher hide-trigger-label></clerk-switcher>');
 
     switcher.props = { showTriggerLabel: true };
 

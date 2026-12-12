@@ -16,7 +16,7 @@ export function createUIProviderElement(): CustomElementConstructor {
     #clerk: Clerk | undefined;
     #options: UIProviderOptions = {};
     #root: UIRoot | null = null;
-    readonly #listeners = new Set<RootListener>();
+    readonly #listeners = new Map<RootListener, () => void>();
 
     constructor() {
       super();
@@ -24,9 +24,10 @@ export function createUIProviderElement(): CustomElementConstructor {
         if (!isUIRootRequest(event)) {
           return;
         }
-        event.stopPropagation();
-        this.#listeners.add(event.callback);
-        event.callback(this.#root, () => this.#listeners.delete(event.callback));
+        event.stopImmediatePropagation();
+        const unsubscribe = this.#listeners.get(event.callback) ?? (() => this.#listeners.delete(event.callback));
+        this.#listeners.set(event.callback, unsubscribe);
+        event.callback(this.#root, unsubscribe);
       });
     }
 
@@ -55,10 +56,17 @@ export function createUIProviderElement(): CustomElementConstructor {
       this.#start();
     }
 
+    connectedMoveCallback(): void {}
+
     disconnectedCallback(): void {
-      const root = this.#root;
-      this.#publish(null);
-      root?.destroy();
+      queueMicrotask(() => {
+        if (this.isConnected) {
+          return;
+        }
+        const root = this.#root;
+        this.#publish(null);
+        root?.destroy();
+      });
     }
 
     #start() {
@@ -69,7 +77,7 @@ export function createUIProviderElement(): CustomElementConstructor {
 
     #publish(root: UIRoot | null) {
       this.#root = root;
-      this.#listeners.forEach(listener => listener(root, () => this.#listeners.delete(listener)));
+      this.#listeners.forEach((unsubscribe, listener) => listener(root, unsubscribe));
     }
   };
 }
