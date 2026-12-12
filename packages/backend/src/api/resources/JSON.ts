@@ -3,6 +3,9 @@ import type {
   BillingSubscriptionItemNextPaymentJSON,
   BillingSubscriptionItemSeatsJSON,
   BillingTotalsJSON as SharedBillingTotalsJSON,
+  EnterpriseConnectionTestRunJSON as SharedEnterpriseConnectionTestRunJSON,
+  EnterpriseConnectionTestRunLogJSON as SharedEnterpriseConnectionTestRunLogJSON,
+  EnterpriseConnectionTestRunStatus,
   LastAuthenticationStrategy,
   SignUpStatus,
   VerificationStatus,
@@ -919,6 +922,25 @@ export interface EnterpriseConnectionJSON extends ClerkResourceJSON {
   updated_at: number;
   saml_connection?: EnterpriseConnectionSamlConnectionJSON | null;
   oauth_config?: EnterpriseConnectionOauthConfigJSON | null;
+}
+
+export type {
+  EnterpriseConnectionTestRunOauthPayloadJSON,
+  EnterpriseConnectionTestRunParsedUserInfoJSON,
+  EnterpriseConnectionTestRunSamlPayloadJSON,
+} from '@clerk/shared/types';
+
+export interface EnterpriseConnectionTestRunLogJSON extends SharedEnterpriseConnectionTestRunLogJSON {
+  level: string;
+  message: string;
+}
+
+export interface EnterpriseConnectionTestRunJSON extends Omit<
+  SharedEnterpriseConnectionTestRunJSON,
+  'object' | 'logs' | 'status'
+> {
+  status: EnterpriseConnectionTestRunStatus;
+  logs?: EnterpriseConnectionTestRunLogJSON[];
 }
 
 export interface SamlConnectionJSON extends ClerkResourceJSON {

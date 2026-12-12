@@ -22,13 +22,14 @@ export type {
   WaitlistEntryStatus,
 } from './Enums';
 
-export type { SignUpStatus } from '@clerk/shared/types';
+export type { EnterpriseConnectionTestRunStatus, SignUpStatus } from '@clerk/shared/types';
 
 export * from './CommercePlan';
 export * from './CommerceSubscription';
 export * from './CommerceSubscriptionItem';
 export * from './EnterpriseAccount';
 export * from './EnterpriseConnection';
+export * from './EnterpriseConnectionTestRun';
 export * from './ExternalAccount';
 export * from './Feature';
 export * from './IdentificationLink';
