@@ -136,7 +136,12 @@ describe('the two build products', () => {
 });
 
 describe('the fixture build', () => {
-  type Call = { readonly what: string; readonly args: readonly string[]; readonly markerSeen: boolean };
+  type Call = {
+    readonly what: string;
+    readonly args: readonly string[];
+    readonly env: Readonly<Record<string, string>> | undefined;
+    readonly markerSeen: boolean;
+  };
 
   function site(failAt?: string): { site: FixtureSite; calls: Call[]; fixture: string } {
     const worktree = mkdtempSync(join(tmpdir(), 'verify-expo-build-'));
@@ -146,8 +151,8 @@ describe('the fixture build', () => {
     writeFileSync(join(fixture, 'package.sdk-58.json'), '{}');
     const calls: Call[] = [];
     const marker = join(fixture, 'ios', '.verify-native-project');
-    const must: FixtureSite['must'] = async (what, _command, args) => {
-      calls.push({ what, args, markerSeen: existsSync(marker) });
+    const must: FixtureSite['must'] = async (what, _command, args, _cwd, env) => {
+      calls.push({ what, args, env, markerSeen: existsSync(marker) });
       if (what === failAt) throw new VerifyFailure('BUILD_FAILED', `${what} was interrupted`, 'retry');
       if (what === 'pnpm add the workspace packages') mkdirSync(join(fixture, 'node_modules'), { recursive: true });
       if (what === 'expo prebuild') {
@@ -233,6 +238,12 @@ describe('the fixture build', () => {
     assert.equal(installed(remote.calls).includes('expo-dev-client'), false);
     assert.equal(configuration(local.calls), 'Debug');
     assert.equal(configuration(remote.calls), 'Release');
+  });
+
+  it('installs the Expo packages at the versions the installed expo lists, not the newest ones Expo publishes', async () => {
+    const built = site();
+    await build('dev-client', 'key-1', built.site);
+    assert.equal(built.calls.find(call => call.what === 'expo install')!.env?.EXPO_OFFLINE, '1');
   });
 
   it('bundles the JS again on every Android build for a runner, because Gradle does not see a change in a linked package', async () => {
