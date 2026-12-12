@@ -28,6 +28,7 @@ export const listItem = stylex.create({
     paddingInlineStart: space['1.5'],
     position: 'relative',
     textAlign: 'start',
+    textDecorationLine: 'none',
     minHeight: space['8'],
     width: '100%',
     '::before': {
