@@ -3,15 +3,17 @@
 import { ClerkContextProvider } from '@clerk/shared/react';
 import type { Clerk } from '@clerk/shared/types';
 import type { ComponentProps, ComponentType, ReactElement, ReactNode } from 'react';
-import { createElement, lazy, Suspense, useCallback, useSyncExternalStore } from 'react';
-import { createPortal, flushSync } from 'react-dom';
+import { createElement, lazy, useCallback, useSyncExternalStore } from 'react';
+import { flushSync } from 'react-dom';
 import { createRoot } from 'react-dom/client';
 
 import type { MosaicProviderProps } from '../../mosaic-provider';
 import { MosaicProvider } from '../../mosaic-provider';
 import type { ElementDefinition, HostContent, WithContent } from '../definition';
 import { contentPaths, contentPathsOf, isHostContent, keysOf, mapPaths } from '../definition';
-import { HostNode, HostNodeRoot } from './host-node';
+import { HostNode, MountInto } from './host-node';
+import type { MountStore } from './mounts';
+import { createMountStore, Mounts } from './mounts';
 
 export type { SwitcherMenuItemId, SwitcherMode, SwitcherTriggerBadge } from '../../features/switcher/switcher.types';
 export type { SwitcherTriggerVariant } from '../../components/switcher/switcher-trigger';
@@ -69,13 +71,17 @@ export interface MountHandle {
   unmount: () => void;
 }
 
-export interface UIRoot {
+/** Where an element renders its component. */
+export interface MountTarget {
   /** Renders a definition's component into `node`, inside the root's one Clerk and Mosaic provider tree. */
   mount: <Name extends ComponentName>(
     node: Element,
     definition: ElementDefinition<Name>,
     props: Record<string, unknown>,
   ) => MountHandle;
+}
+
+export interface UIRoot extends MountTarget {
   /** Renders every mount with these provider options in place of the last ones. */
   update: (options: UIProviderOptions) => void;
   /** Removes every mounted component and the root itself. */
@@ -101,23 +107,13 @@ export function createUIRoot({ clerk, ...options }: UIRootOptions): UIRoot {
   const root = createRoot(container);
   let nextKey = 0;
 
-  const render = (providerOptions: UIProviderOptions) =>
-    root.render(
-      <HostNodeRoot.Provider value={ui}>
-        <Host
-          clerk={clerk}
-          store={store}
-          providerProps={fromHost<Omit<MosaicProviderProps, 'children'>>(providerOptions, uiProviderContentPaths)}
-        />
-      </HostNodeRoot.Provider>,
-    );
-
-  const ui: UIRoot = {
-    mount(node, { component, props: schema, toProps }, props) {
+  const mountInto =
+    (target: MountStore): MountTarget['mount'] =>
+    (node, { component, props: schema, toProps }, props) => {
       const key = String(nextKey++);
       const paths = contentPathsOf(schema);
       const render = (nextProps: Record<string, unknown>) => {
-        store.set({
+        target.set({
           key,
           node,
           element: createElement<MountableComponents[typeof component]>(
@@ -130,9 +126,23 @@ export function createUIRoot({ clerk, ...options }: UIRootOptions): UIRoot {
       render(props);
       return {
         update: render,
-        unmount: () => flushSync(() => store.remove(key)),
+        unmount: () => flushSync(() => target.remove(key)),
       };
-    },
+    };
+
+  const render = (providerOptions: UIProviderOptions) =>
+    root.render(
+      <MountInto.Provider value={mountInto}>
+        <Host
+          clerk={clerk}
+          store={store}
+          providerProps={fromHost<Omit<MosaicProviderProps, 'children'>>(providerOptions, uiProviderContentPaths)}
+        />
+      </MountInto.Provider>,
+    );
+
+  const ui: UIRoot = {
+    mount: mountInto(store),
     update: render,
     destroy() {
       root.unmount();
@@ -141,13 +151,6 @@ export function createUIRoot({ clerk, ...options }: UIRootOptions): UIRoot {
   };
   render(options);
   return ui;
-}
-
-interface Mount {
-  key: string;
-  node: Element;
-  element: ReactElement;
-  fallback: ReactNode;
 }
 
 function Host({
@@ -159,7 +162,6 @@ function Host({
   store: MountStore;
   providerProps: Omit<MosaicProviderProps, 'children'>;
 }): ReactElement {
-  const mounts = useSyncExternalStore(store.subscribe, store.get);
   const status = useSyncExternalStore(
     useCallback(
       (onChange: () => void) => {
@@ -177,36 +179,10 @@ function Host({
       clerkStatus={status}
     >
       <MosaicProvider {...providerProps}>
-        {mounts.map(({ key, node, element, fallback }) =>
-          createPortal(<Suspense fallback={fallback}>{element}</Suspense>, node, key),
-        )}
+        <Mounts store={store} />
       </MosaicProvider>
     </ClerkContextProvider>
   );
-}
-
-type MountStore = ReturnType<typeof createMountStore>;
-
-function createMountStore() {
-  let mounts: readonly Mount[] = [];
-  const listeners = new Set<() => void>();
-  const write = (next: readonly Mount[]) => {
-    mounts = next;
-    listeners.forEach(listener => listener());
-  };
-
-  return {
-    get: () => mounts,
-    subscribe: (listener: () => void) => {
-      listeners.add(listener);
-      return () => listeners.delete(listener);
-    },
-    set: (mount: Mount) => {
-      const index = mounts.findIndex(other => other.key === mount.key);
-      write(index === -1 ? [...mounts, mount] : mounts.map(other => (other.key === mount.key ? mount : other)));
-    },
-    remove: (key: string) => write(mounts.filter(mount => mount.key !== key)),
-  };
 }
 
 function fromHost<Props>(value: object, paths: readonly string[]): Props {

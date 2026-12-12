@@ -266,6 +266,40 @@ describe('<clerk-ui-provider> and <clerk-switcher>', () => {
     await waitFor(() => expect(nested).toBeEmptyDOMElement());
   });
 
+  it("renders an element the host puts in a modal inside the modal's portal, with the modal's React context", async () => {
+    await page.viewport(1280, 800);
+    onTestFinished(() => page.viewport(414, 896));
+    const { clerk, load } = setup();
+    const provider = createProvider();
+    provider.options = {
+      experimental: { newProfiles: true },
+      profile: {
+        userProfileProps: {
+          pageOrder: ['team', 'account'],
+          customPages: [
+            {
+              label: 'Team',
+              path: 'team',
+              content: { mount: el => el.appendChild(document.createElement('clerk-switcher')) },
+            },
+          ],
+        },
+      },
+    };
+    provider.clerk = clerk;
+    await load();
+    const switcher = createSwitcher(provider, { mode: 'user' });
+    const user = userEvent.setup();
+    await user.click(await within(switcher).findByRole('button', { name: trigger }));
+    await user.click(await screen.findByRole('button', { name: 'Settings' }));
+    const team = await screen.findByRole('tabpanel', { name: 'Team' });
+    await user.click(await within(team).findByRole('button', { name: trigger }));
+    const popup = await screen.findByRole('dialog', { name: 'Account' });
+    const modal = screen.getByRole('dialog', { name: 'User profile' });
+    const modalPortal = modal.closest('[data-floating-ui-portal]');
+    expect(modalPortal).toContainElement(popup);
+  });
+
   it('reports a switcher outside a provider', () => {
     const errors = reportedErrors(() => added.push(createSwitcher(document.body)));
 

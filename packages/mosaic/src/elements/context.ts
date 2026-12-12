@@ -1,8 +1,8 @@
-import type { UIRoot } from './root/root';
+import type { MountTarget } from './root/root';
 
 const uiRoot = Symbol('clerk-ui-root');
 
-export type RootListener = (root: UIRoot | null, unsubscribe: () => void) => void;
+export type RootListener = (root: MountTarget | null, unsubscribe: () => void) => void;
 
 export class UIRootRequestEvent extends Event {
   readonly subscribe = true;

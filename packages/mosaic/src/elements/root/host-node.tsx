@@ -2,14 +2,16 @@
 
 import * as stylex from '@stylexjs/stylex';
 import type { ReactElement } from 'react';
-import { createContext, useContext, useEffect, useRef } from 'react';
+import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
 
 import { isUIRootRequest } from '../context';
 import { styles } from './host-node.styles';
-import type { UIRoot } from './root';
+import type { MountStore } from './mounts';
+import { createMountStore, Mounts } from './mounts';
+import type { MountTarget } from './root';
 
-/** The UI root a `HostNode` renders in. Elements the host puts in the node render in it too. */
-export const HostNodeRoot = createContext<UIRoot | null>(null);
+/** Makes a mount target that renders into `store`. A `HostNode` renders the elements the host puts in it from its own store, so they get its React context. */
+export const MountInto = createContext<((store: MountStore) => MountTarget['mount']) | null>(null);
 
 /** An element whose content the host renders: `mount` gets the node once React has placed it, `unmount` gets it back on removal. */
 export function HostNode({
@@ -20,7 +22,12 @@ export function HostNode({
   unmount?: (el: HTMLDivElement) => void;
 }): ReactElement {
   const ref = useRef<HTMLDivElement>(null);
-  const root = useContext(HostNodeRoot);
+  const mountInto = useContext(MountInto);
+  const [store] = useState(createMountStore);
+  const target = useMemo<MountTarget | null>(
+    () => (mountInto ? { mount: mountInto(store) } : null),
+    [mountInto, store],
+  );
 
   useEffect(() => {
     const el = ref.current;
@@ -28,11 +35,11 @@ export function HostNode({
       return;
     }
     const onRequest = (event: Event) => {
-      if (!root || !isUIRootRequest(event)) {
+      if (!target || !isUIRootRequest(event)) {
         return;
       }
       event.stopImmediatePropagation();
-      event.callback(root, () => {});
+      event.callback(target, () => {});
     };
     el.addEventListener('context-request', onRequest);
     mount(el);
@@ -40,12 +47,15 @@ export function HostNode({
       unmount?.(el);
       el.removeEventListener('context-request', onRequest);
     };
-  }, [mount, unmount, root]);
+  }, [mount, unmount, target]);
 
   return (
-    <div
-      ref={ref}
-      {...stylex.props(styles.hostNode)}
-    />
+    <>
+      <div
+        ref={ref}
+        {...stylex.props(styles.hostNode)}
+      />
+      <Mounts store={store} />
+    </>
   );
 }

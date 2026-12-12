@@ -2,7 +2,7 @@ import type { RootListener } from '../context';
 import { UIRootRequestEvent, upgradeProperty } from '../context';
 import type { ElementDefinition, ElementProps } from '../definition';
 import { attributesOf, readProps } from '../definition';
-import type { ComponentName, MountHandle, UIRoot } from '../root/root';
+import type { ComponentName, MountHandle, MountTarget } from '../root/root';
 
 /** A Clerk component element: renders its component inside the nearest `<clerk-ui-provider>`. A prop set in `props` wins over its attribute. */
 export interface ClerkComponentElement<Name extends ComponentName> extends HTMLElement {
@@ -16,7 +16,7 @@ export function createComponentElement<Name extends ComponentName>(
     static readonly observedAttributes = attributesOf(definition.props);
 
     #props: object = {};
-    #root: UIRoot | null = null;
+    #root: MountTarget | null = null;
     #handle: MountHandle | undefined;
     #unsubscribe: (() => void) | undefined;
     #answered = false;
@@ -80,7 +80,7 @@ export function createComponentElement<Name extends ComponentName>(
       throw new Error(`<${this.localName}> must be inside <clerk-ui-provider>.`);
     }
 
-    #attach(root: UIRoot | null) {
+    #attach(root: MountTarget | null) {
       if (root === this.#root) {
         return;
       }
