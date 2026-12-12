@@ -234,8 +234,8 @@ catalogs:
       specifier: 2.0.3
       version: 2.0.3
     '@rspack/plugin-react-refresh':
-      specifier: 2.0.1
-      version: 2.0.1
+      specifier: 2.0.3
+      version: 2.0.3
 
 overrides:
   '@astrojs/compiler': 2.13.0
@@ -676,7 +676,7 @@ importers:
         version: 2.0.3(@rspack/core@2.0.6(@swc/helpers@0.5.21))
       '@rspack/plugin-react-refresh':
         specifier: catalog:rspack
-        version: 2.0.1(@rspack/core@2.0.6(@swc/helpers@0.5.21))(react-refresh@0.14.2)
+        version: 2.0.3(@rspack/core@2.0.6(@swc/helpers@0.5.21))(react-refresh@0.14.2)
       '@types/cloudflare-turnstile':
         specifier: ^0.2.2
         version: 0.2.2
@@ -1565,7 +1565,7 @@ importers:
         version: 2.0.3(@rspack/core@2.0.6(@swc/helpers@0.5.21))
       '@rspack/plugin-react-refresh':
         specifier: catalog:rspack
-        version: 2.0.1(@rspack/core@2.0.6(@swc/helpers@0.5.21))(react-refresh@0.14.2)
+        version: 2.0.3(@rspack/core@2.0.6(@swc/helpers@0.5.21))(react-refresh@0.14.2)
       '@svgr/rollup':
         specifier: ^8.1.0
         version: 8.1.0(rollup@4.61.0)(supports-color@10.2.2)(typescript@6.0.3)
@@ -5490,10 +5490,10 @@ packages:
       selfsigned:
         optional: true
 
-  '@rspack/plugin-react-refresh@2.0.1':
-    resolution: {integrity: sha512-rYmxHJeDhN9/neZJgEjSFqG20A2Mu1mKv8+15kgwyuIDFSd3cgP3OVxwXLz5UmZSmWAfSzayDmmU1tBT0j1Nxw==}
+  '@rspack/plugin-react-refresh@2.0.3':
+    resolution: {integrity: sha512-/K86+2fzdtGdqorm8IwxaouAr5uXFdn7yej0P6/JtuqVYEo9tAUMypGbepAZgt3ClVevn6sC8Oo+fUCLhR10zg==}
     peerDependencies:
-      '@rspack/core': ^2.0.0-0
+      '@rspack/core': ^2.0.0
       react-refresh: '>=0.10.0 <1.0.0'
     peerDependenciesMeta:
       '@rspack/core':
@@ -20327,7 +20327,7 @@ snapshots:
       '@rspack/core': 2.0.6(@swc/helpers@0.5.21)
       '@rspack/dev-middleware': 2.0.1(@rspack/core@2.0.6(@swc/helpers@0.5.21))
 
-  '@rspack/plugin-react-refresh@2.0.1(@rspack/core@2.0.6(@swc/helpers@0.5.21))(react-refresh@0.14.2)':
+  '@rspack/plugin-react-refresh@2.0.3(@rspack/core@2.0.6(@swc/helpers@0.5.21))(react-refresh@0.14.2)':
     dependencies:
       react-refresh: 0.14.2
     optionalDependencies:
