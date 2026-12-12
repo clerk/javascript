@@ -3521,8 +3521,10 @@ describe('SignIn', () => {
       it('reuses an existing ticket sign-in when starting OAuth rather than creating a new one', async () => {
         vi.stubGlobal('window', { location: { origin: 'https://example.com' } });
 
+        const mockWindowNavigate = vi.fn();
         SignIn.clerk = {
           buildUrlWithAuth: vi.fn().mockReturnValue('https://example.com/sso-callback'),
+          __internal_windowNavigate: mockWindowNavigate,
           __internal_environment: {
             displayConfig: {
               captchaOauthBypass: [],
@@ -3530,14 +3532,27 @@ describe('SignIn', () => {
           },
         } as any;
 
-        const mockFetch = vi.fn().mockResolvedValueOnce({
-          client: null,
-          response: {
-            id: 'signin_ticket',
-            status: 'needs_first_factor',
-            supported_first_factors: [{ strategy: 'oauth_google' }],
-          },
-        });
+        const mockFetch = vi
+          .fn()
+          .mockResolvedValueOnce({
+            client: null,
+            response: {
+              id: 'signin_ticket',
+              status: 'needs_first_factor',
+              supported_first_factors: [{ strategy: 'oauth_google' }],
+            },
+          })
+          .mockResolvedValueOnce({
+            client: null,
+            response: {
+              id: 'signin_ticket',
+              status: 'needs_first_factor',
+              first_factor_verification: {
+                status: 'unverified',
+                external_verification_redirect_url: 'https://accounts.google.example/auth',
+              },
+            },
+          });
         BaseResource._fetch = mockFetch;
 
         const signIn = new SignIn();
@@ -3548,10 +3563,68 @@ describe('SignIn', () => {
           redirectCallbackUrl: '/sso-callback',
         });
 
-        // The ticket sign-in carries no conflicting OAuth verification, so the OAuth call
-        // reuses it instead of POSTing a fresh `/client/sign_ins` (which would drop the ticket).
         expect(result.error).toBeNull();
+        expect(mockFetch).toHaveBeenCalledTimes(2);
+        expect(mockFetch).toHaveBeenNthCalledWith(2, {
+          method: 'POST',
+          path: '/client/sign_ins/signin_ticket/prepare_first_factor',
+          signal: expect.any(AbortSignal),
+          body: {
+            strategy: 'oauth_google',
+            redirectUrl: 'https://example.com/sso-callback',
+            actionCompleteRedirectUrl: 'https://complete.example.com',
+          },
+        });
+        expect(mockWindowNavigate).toHaveBeenCalledWith(new URL('https://accounts.google.example/auth'));
+      });
+
+      it('prepares the OAuth first factor on an existing sign-in instead of silently doing nothing', async () => {
+        vi.stubGlobal('window', { location: { origin: 'https://example.com' } });
+
+        const mockWindowNavigate = vi.fn();
+        SignIn.clerk = {
+          buildUrlWithAuth: vi.fn().mockReturnValue('https://example.com/sso-callback'),
+          __internal_windowNavigate: mockWindowNavigate,
+          __internal_environment: {
+            displayConfig: {
+              captchaOauthBypass: [],
+            },
+          },
+        } as any;
+
+        const mockFetch = vi.fn().mockResolvedValueOnce({
+          client: null,
+          response: {
+            id: 'sia_existing',
+            status: 'needs_first_factor',
+            first_factor_verification: {
+              status: 'unverified',
+              external_verification_redirect_url: 'https://accounts.google.example/auth',
+            },
+          },
+        });
+        BaseResource._fetch = mockFetch;
+
+        const signIn = new SignIn({ id: 'sia_existing', status: 'needs_identifier' } as any);
+        const { error } = await signIn.__internal_future.sso({
+          strategy: 'oauth_google',
+          redirectUrl: 'https://complete.example.com',
+          redirectCallbackUrl: '/sso-callback',
+        });
+
+        expect(error).toBeNull();
         expect(mockFetch).toHaveBeenCalledTimes(1);
+        expect(mockFetch).toHaveBeenCalledWith({
+          method: 'POST',
+          path: '/client/sign_ins/sia_existing/prepare_first_factor',
+          signal: expect.any(AbortSignal),
+          body: {
+            strategy: 'oauth_google',
+            redirectUrl: 'https://example.com/sso-callback',
+            actionCompleteRedirectUrl: 'https://complete.example.com',
+          },
+        });
+        expect(mockWindowNavigate).toHaveBeenCalledWith(new URL('https://accounts.google.example/auth'));
       });
 
       it('reuses an existing enterprise SSO sign-in and uses the fresh redirect URL when retrying after an abandoned attempt', async () => {
@@ -4819,7 +4892,7 @@ describe('SignIn Slack workspace hint requests', () => {
     expect(SignIn.clerk.__internal_windowNavigate).not.toHaveBeenCalled();
   });
 
-  it('keeps existing unified reuse without a request when the hint is omitted', async () => {
+  it('prepares the first factor on an existing unified attempt when the hint is omitted', async () => {
     const signIn = new SignIn({
       ...new SignIn().__internal_toSnapshot(),
       id: 'signin_slack',
@@ -4832,8 +4905,13 @@ describe('SignIn Slack workspace hint requests', () => {
     });
 
     expect(error).toBeNull();
-    expect(fetchMock).not.toHaveBeenCalled();
-    expect(SignIn.clerk.__internal_windowNavigate).not.toHaveBeenCalled();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock.mock.calls[0][0].pathname).toBe('/v1/client/sign_ins/signin_slack/prepare_first_factor');
+    expect(fields().get('strategy')).toBe('oauth_slack');
+    expect(fields().has('slack_team_id_hint')).toBe(false);
+    expect(SignIn.clerk.__internal_windowNavigate).toHaveBeenCalledExactlyOnceWith(
+      new URL('https://slack.com/openid/connect/authorize'),
+    );
   });
 
   it('retries unified workspace preparation on the same attempt after Protect', async () => {
