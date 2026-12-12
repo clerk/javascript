@@ -70,7 +70,12 @@ export function useUserProfileWeb3WalletsController({
       null,
   });
   const removeWallet = useConfirmController<UserProfileWeb3Wallet>({
-    onConfirm: wallet => removalFocus.remove(wallet.id),
+    onConfirm: async wallet => {
+      await removalFocus.remove(wallet.id);
+      if (errorId === wallet.id) {
+        action.reset();
+      }
+    },
     reverification: removeReverification,
   });
 
