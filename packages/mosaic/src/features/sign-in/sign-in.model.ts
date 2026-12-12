@@ -101,10 +101,10 @@ function toResult(signIn: SignInFutureResource, preferred: PreferredSignInStrate
   const rawFactors = [...signIn.supportedFirstFactors];
   const factor = determineStartingSignInFactor([...rawFactors], signIn.identifier, preferred, isWebAuthnSupported());
   const startingMethod = factor ? toMethod(factor) : null;
-  const methods = [...rawFactors]
+  const methods = rawFactors
+    .filter(factor => toMethod(factor) !== null)
     .sort(allStrategiesButtonsComparator)
-    .map(toMethod)
-    .filter((method): method is SignInMethod => method !== null);
+    .flatMap(factor => toMethod(factor) ?? []);
   const step = getSignInNextStep(signIn);
   const noMethods = step.type === 'first_factor' && rawFactors.length === 0;
   if (step.type !== 'complete') {

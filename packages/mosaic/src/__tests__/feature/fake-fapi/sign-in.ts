@@ -4,7 +4,13 @@ import { http, HttpResponse } from 'msw';
 import { fapiEmailAddress, fapiSession, fapiSignIn, fapiUser, fapiVerification } from '../fapi';
 import { envelope, missing, VERIFICATION_CODE } from './shared';
 
-export type FakeSignInFirstFactor = 'password' | 'passkey' | 'email_code' | 'email_link' | 'phone_code';
+export type FakeSignInFirstFactor =
+  | 'password'
+  | 'passkey'
+  | 'email_code'
+  | 'email_link'
+  | 'phone_code'
+  | 'oauth_google';
 
 export interface FakeSignInUser {
   password?: string;

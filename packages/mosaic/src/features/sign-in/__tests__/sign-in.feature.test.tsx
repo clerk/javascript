@@ -526,6 +526,27 @@ describe('switching first-factor methods', () => {
     expect(fapi.signIn.attempts).toEqual([{ signInId: 'sia_identifier_1', strategy: 'password' }]);
   });
 
+  it('lists password last for a user with Google connected', async () => {
+    const { user } = await renderSignIn({
+      environment: fapiEnvironment({ display_config: { preferred_sign_in_strategy: 'otp' } }),
+      signIn: {
+        users: {
+          [EMAIL]: { password: PASSWORD, firstFactors: ['password', 'oauth_google', 'phone_code', 'email_code'] },
+        },
+      },
+    });
+    await submitIdentifier(user);
+    await emailCodeHeading();
+    await codeSent();
+
+    await user.click(screen.getByRole('button', { name: 'Use another method' }));
+    await methodsHeading();
+
+    const phoneOption = screen.getByRole('button', { name: 'Send SMS code to +1 (555) 555-0100' });
+    const passwordOption = screen.getByRole('button', { name: 'Sign in with your password' });
+    expect(phoneOption.compareDocumentPosition(passwordOption) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
   it('goes back from the methods list without sending a second code, and clears a wrong code and its error', async () => {
     const { user, fapi } = await renderSignIn({
       environment: fapiEnvironment({ display_config: { preferred_sign_in_strategy: 'otp' } }),
