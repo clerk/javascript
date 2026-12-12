@@ -18,8 +18,17 @@ import {
 } from './UserProfileCustomPages';
 import { isNativeSupported } from './utils/native-module';
 
+/**
+ * How `UserProfileView` arranges its list of rows and the page they open.
+ *
+ * - `'automatic'` - On iOS, shows the list beside the selected page when the profile has room, such as full screen on iPad, and a single stack everywhere else (default)
+ * - `'stack'` - Always shows a single stack, for example when the profile is inside a column of your own split view
+ */
+export type UserProfileLayout = 'automatic' | 'stack';
+
 type CustomizableNativeUserProfileProps = ComponentProps<NonNullable<typeof NativeClerkUserProfileView>> & {
   customPages?: string;
+  layout?: UserProfileLayout;
   onCustomPageEvent?: (event: NativeSyntheticEvent<UserProfileCustomPageEvent>) => void;
   ref?: Ref<NativeUserProfileNavigationHandle>;
 };
@@ -56,6 +65,19 @@ export interface UserProfileViewProps extends EmbeddedNavigationProps {
 
   /** Custom destinations that can be pushed from a custom page without creating a root profile row. */
   customDestinations?: UserProfileCustomDestination[];
+
+  /**
+   * How the profile arranges its list of rows and the page they open, on iOS.
+   *
+   * `'automatic'` shows the list beside the selected page when the view has a regular
+   * horizontal size class and is at least 700 points wide, such as full screen on iPad,
+   * and a single navigation stack otherwise. `'stack'` always shows a single stack. If
+   * your app shows the profile inside a column of its own split view, pass `'stack'`.
+   * Android always shows a single stack.
+   *
+   * @default 'automatic'
+   */
+  layout?: UserProfileLayout;
 }
 
 /**
@@ -109,10 +131,14 @@ export function UserProfileView({
   onHostBack,
   customPages = [],
   customDestinations = [],
+  layout = 'automatic',
 }: UserProfileViewProps): JSX.Element {
   const nativeViewRef = useRef<NativeUserProfileNavigationHandle>(null);
   const customRoutes = useMemo(() => [...customPages, ...customDestinations], [customDestinations, customPages]);
-  const { navigation, presentedPaths, onCustomPageEvent } = useUserProfileCustomPages(customRoutes, nativeViewRef);
+  const { navigation, presentedPaths, pageSizes, userGeneration, onCustomPageEvent } = useUserProfileCustomPages(
+    customRoutes,
+    nativeViewRef,
+  );
   const handleProfileEvent = useCallback(
     (event: { nativeEvent: { type: string } }) => {
       if (event.nativeEvent.type === 'dismissed') {
@@ -141,6 +167,7 @@ export function UserProfileView({
       isDismissible={isDismissible}
       hostBackButton={!!onHostBack}
       customPages={serializeUserProfileCustomPages(customPages, customDestinations)}
+      layout={layout}
       onProfileEvent={handleProfileEvent}
       onCustomPageEvent={onCustomPageEvent}
       onHostBack={onHostBack ? () => onHostBack() : undefined}
@@ -148,6 +175,8 @@ export function UserProfileView({
       <UserProfileCustomPageHosts
         customRoutes={customRoutes}
         presentedPaths={presentedPaths}
+        pageSizes={pageSizes}
+        userGeneration={userGeneration}
         navigation={navigation}
       />
     </CustomizableNativeClerkUserProfileView>
