@@ -23,9 +23,7 @@ export async function renderWithClerk(
   experimental?: MosaicExperimental,
   profile?: MosaicProfile,
 ) {
-  Client?.clearInstance();
-  const clerk = new Clerk(publishableKey());
-  const navigate = vi.fn((_to: string) => Promise.resolve());
+  const { clerk, navigate, load } = createClerk();
 
   const wrap = (element: ReactElement) => (
     <ClerkContextProvider
@@ -43,15 +41,7 @@ export async function renderWithClerk(
   );
   let current = ui;
   const view = render(wrap(current));
-  await act(() =>
-    clerk.load({
-      standardBrowser: false,
-      routerPush: to => navigate(to),
-      routerReplace: to => navigate(to),
-      ...options,
-    }),
-  );
-  Client = clerk.client?.constructor as unknown as ClientClass | undefined;
+  await act(() => load(options));
   view.rerender(wrap(current));
 
   return {
@@ -63,4 +53,22 @@ export async function renderWithClerk(
       view.rerender(wrap(current));
     },
   };
+}
+
+export function createClerk() {
+  Client?.clearInstance();
+  const clerk = new Clerk(publishableKey());
+  const navigate = vi.fn((_to: string) => Promise.resolve());
+
+  const load = async (options?: Parameters<Clerk['load']>[0]) => {
+    await clerk.load({
+      standardBrowser: false,
+      routerPush: to => navigate(to),
+      routerReplace: to => navigate(to),
+      ...options,
+    });
+    Client = clerk.client?.constructor as unknown as ClientClass | undefined;
+  };
+
+  return { clerk, navigate, load };
 }

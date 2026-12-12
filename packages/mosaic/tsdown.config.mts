@@ -16,6 +16,7 @@ export default defineConfig({
   entry: {
     index: './src/index.ts',
     ui: './src/ui.ts',
+    'internal/mount': './src/mount/mount.tsx',
     'components/action-bar': './src/components/action-bar/index.ts',
     'components/action-menu': './src/components/action-menu/index.ts',
     'components/avatar': './src/components/avatar/index.ts',

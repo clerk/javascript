@@ -507,6 +507,11 @@
       "import": "./dist/ui.js",
       "default": "./dist/ui.js"
     },
+    "./internal/mount": {
+      "types": "./dist/internal/mount.d.ts",
+      "import": "./dist/internal/mount.js",
+      "default": "./dist/internal/mount.js"
+    },
     "./styles.css": {
       "types": "./styles.css.d.ts",
       "default": "./dist/styles.css"
