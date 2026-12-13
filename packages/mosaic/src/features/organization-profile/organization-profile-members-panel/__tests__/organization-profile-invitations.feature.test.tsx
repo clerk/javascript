@@ -955,16 +955,23 @@ describe('inviting members', () => {
       roles: [adminRole, memberRole],
     });
     const { clerk } = await renderWithClerk(<OrganizationProfileMembersPanel />);
+    if (!clerk.organization) throw new Error('Expected an organization');
+    const inviteOperation = vi.spyOn(clerk.organization, 'inviteMembers');
     const { user: actor, dialog } = await openInviteDialog();
     await addEmails(dialog, 'grace@example.com');
     const bulk = holdRequests('post', '/v1/organizations/:organizationId/invitations/bulk');
     await actor.click(dialog.getByRole('button', { name: 'Send invites' }));
-    await waitFor(() => expect(bulk.requests).toHaveLength(1));
+    await bulk.received;
     await act(() => change(clerk));
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Invite members' })).toBeNull());
     bulk.release();
     await waitFor(() => expect(fapi.organizationInvitations).toHaveLength(invitationCount));
-    await act(() => new Promise(resolve => setTimeout(resolve, 300)));
+    await act(async () => {
+      await bulk.responded;
+      const operation = inviteOperation.mock.results[0];
+      if (operation?.type !== 'return') throw new Error('Expected the invitation operation');
+      await operation.value.catch(() => {});
+    });
     expect(screen.queryByRole('heading', { name: 'Invitation sent' })).toBeNull();
     expect(screen.queryByRole('dialog', { name: 'Invite members' })).toBeNull();
   });

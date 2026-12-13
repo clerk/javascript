@@ -106,7 +106,7 @@ For interactions beyond clicks, inspect the existing helpers under `src/__tests_
 
 Transport isolation is exercised in `src/__tests__/feature/isolate-fapi.test.ts` with controlled promises. Each case starts its own request, advances its own host, and completes the old transport or body read. Browser integration checks live in `fake-fapi-isolation.feature.test.tsx`; both Clerk generations belong in the same case so filtering or shuffling cannot skip the setup.
 
-Use request-specific gates and an observable completion when testing stale results. Releasing a hold means the fake may answer; it does not mean Clerk consumed the response or React committed the resulting screen. A global network-idle check is unsuitable because some requests are deliberately held or quarantined forever.
+Use request-specific gates and an observable completion when testing stale results. Releasing a hold means the fake may answer; it does not mean Clerk consumed the response or React committed the resulting screen. `holdRequests` exposes `received` and `responded` promises for its first matching request. The response milestone is MSW’s mocked response, not a React commit. Await the specific Clerk operation inside `act`, then assert the visible outcome. A global network-idle check is unsuitable because some requests are deliberately held or quarantined forever.
 
 ### Order matters
 

@@ -1582,11 +1582,17 @@ describe('Reverification', () => {
     });
 
     it('ignores a late failure from an attempt that was in flight when dismissed', async () => {
-      await renderReverification(guardedAction(), verificationSeed({ firstFactors: [passwordFactor] }));
+      const { clerk } = await renderReverification(
+        guardedAction(),
+        verificationSeed({ firstFactors: [passwordFactor] }),
+      );
       const attempt = holdRequests('post', ATTEMPT_FIRST);
       const user = await startVerification();
-      await user.type(await screen.findByLabelText('Password'), `${PASSWORD}{Enter}`);
-      await waitFor(() => expect(attempt.requests).toHaveLength(1));
+      await screen.findByLabelText('Password');
+      if (!clerk.session) throw new Error('Expected a session');
+      const attemptOperation = vi.spyOn(clerk.session, 'attemptFirstFactorVerification');
+      await user.type(screen.getByLabelText('Password'), `${PASSWORD}{Enter}`);
+      await attempt.received;
 
       // The card closes and the action is rejected as cancelled
       await dismiss(user);
@@ -1595,22 +1601,30 @@ describe('Reverification', () => {
 
       // The late failure does not reopen the card or show an error
       attempt.fail();
-      await settle();
+      await act(async () => {
+        await attempt.responded;
+        const operation = attemptOperation.mock.results[0];
+        if (operation?.type !== 'return') throw new Error('Expected the verification operation');
+        await operation.value.catch(() => {});
+      });
       expect(screen.queryByText(TITLE)).toBeNull();
       expect(screen.queryByText('form_param_invalid')).toBeNull();
       expect(outcome()).toBe('rejected: reverification_cancelled');
     });
 
     it('ignores a late success from an attempt that was in flight when dismissed', async () => {
-      const { fapi, action } = await renderReverification(
+      const { fapi, action, clerk } = await renderReverification(
         guardedAction(),
         verificationSeed({ firstFactors: [passwordFactor] }),
       );
       const attempt = holdRequests('post', ATTEMPT_FIRST);
       const touch = holdRequests('post', TOUCH);
       const user = await startVerification();
-      await user.type(await screen.findByLabelText('Password'), `${PASSWORD}{Enter}`);
-      await waitFor(() => expect(attempt.requests).toHaveLength(1));
+      await screen.findByLabelText('Password');
+      if (!clerk.session) throw new Error('Expected a session');
+      const attemptOperation = vi.spyOn(clerk.session, 'attemptFirstFactorVerification');
+      await user.type(screen.getByLabelText('Password'), `${PASSWORD}{Enter}`);
+      await attempt.received;
 
       // The card closes and the action is rejected as cancelled
       await dismiss(user);
@@ -1620,7 +1634,12 @@ describe('Reverification', () => {
       // The session is not activated
       attempt.release();
       await waitFor(() => expect(fapi.verification.status).toBe('complete'));
-      await settle();
+      await act(async () => {
+        await attempt.responded;
+        const operation = attemptOperation.mock.results[0];
+        if (operation?.type !== 'return') throw new Error('Expected the verification operation');
+        await operation.value.catch(() => {});
+      });
       expect(touch.requests).toHaveLength(0);
       touch.release();
 
@@ -1635,12 +1654,15 @@ describe('Reverification', () => {
         .mockResolvedValueOnce(reverificationError())
         .mockResolvedValueOnce(reverificationError())
         .mockResolvedValue({ done: true });
-      await renderReverification(action, verificationSeed({ firstFactors: [passwordFactor] }));
+      const { clerk } = await renderReverification(action, verificationSeed({ firstFactors: [passwordFactor] }));
       const attempt = holdRequests('post', ATTEMPT_FIRST);
       const touch = holdRequests('post', TOUCH);
       const user = await startVerification();
-      await user.type(await screen.findByLabelText('Password'), `${PASSWORD}{Enter}`);
-      await waitFor(() => expect(attempt.requests).toHaveLength(1));
+      await screen.findByLabelText('Password');
+      if (!clerk.session) throw new Error('Expected a session');
+      const attemptOperation = vi.spyOn(clerk.session, 'attemptFirstFactorVerification');
+      await user.type(screen.getByLabelText('Password'), `${PASSWORD}{Enter}`);
+      await attempt.received;
       await dismiss(user);
       await waitFor(() => expect(outcome()).toBe('rejected: reverification_cancelled'));
       await untilClosed();
@@ -1653,7 +1675,12 @@ describe('Reverification', () => {
 
       // The late response from the dismissed attempt has no effect
       attempt.release();
-      await settle();
+      await act(async () => {
+        await attempt.responded;
+        const operation = attemptOperation.mock.results[0];
+        if (operation?.type !== 'return') throw new Error('Expected the verification operation');
+        await operation.value.catch(() => {});
+      });
       expect(passwordField()).toHaveValue('');
       expect(passwordField()).toBeEnabled();
       expect(screen.getByText(STEP.password)).toBeVisible();
