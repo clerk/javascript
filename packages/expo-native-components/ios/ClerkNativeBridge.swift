@@ -1197,6 +1197,9 @@ private struct ClerkReactUserProfileCustomPage: View {
       .onAppear {
         state.configureNavigation(navigator)
       }
+      .onChange(of: ObjectIdentifier(navigator)) {
+        state.configureNavigation(navigator)
+      }
   }
 }
 
