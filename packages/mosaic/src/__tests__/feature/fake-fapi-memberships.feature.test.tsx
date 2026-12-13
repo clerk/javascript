@@ -40,6 +40,41 @@ describe('fake FAPI membership ownership', () => {
     });
   });
 
+  it('gives default memberships distinct identities for each owner', async () => {
+    const fapi = serveFapi({
+      client: fapiClient([
+        fapiSession({ id: 'sess_alice', user: fapiUser({ id: 'user_alice' }) }),
+        fapiSession({ id: 'sess_bob', user: fapiUser({ id: 'user_bob' }) }),
+      ]),
+      memberships: { user_alice: [fapiMembership(acme)], user_bob: [fapiMembership(acme)] },
+    });
+    expect(new Set(fapi.memberships.map(membership => membership.id)).size).toBe(2);
+    expect(await read('/v1/me/organization_memberships', 'sess_bob')).toMatchObject({
+      response: { data: [{ id: fapi.memberships[1]?.id, public_user_data: { user_id: 'user_bob' } }] },
+    });
+  });
+
+  it('assigns a created organization to the requesting session’s user', async () => {
+    const fapi = seed();
+    const response = await fetch(`${fapiUrl('/v1/organizations')}?_clerk_session_id=sess_bob`, {
+      method: 'POST',
+      body: new URLSearchParams({ name: 'Bob’s organization' }),
+    });
+    expect(response.status).toBe(200);
+    expect(fapi.client.last_active_session_id).toBe('sess_alice');
+    expect(await read('/v1/me/organization_memberships')).toMatchObject({ response: { total_count: 1 } });
+    expect(await read('/v1/me/organization_memberships', 'sess_bob')).toMatchObject({
+      response: {
+        total_count: 3,
+        data: [
+          { id: 'mem_bob' },
+          { organization: { id: other.id } },
+          { organization: { name: 'Bob’s organization' }, public_user_data: { user_id: 'user_bob' } },
+        ],
+      },
+    });
+  });
+
   it('projects accepted invitations into client, user and organization reads', async () => {
     seed();
     const accepted = await fetch(

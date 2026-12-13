@@ -392,6 +392,10 @@ export function serveFapi(seed: FakeFapiSeed = {}): FakeFapiState {
   state.memberships = Object.entries({ ...memberships, ...seededMemberships }).flatMap(([userId, items]) =>
     items.map(membership => ({
       ...membership,
+      id:
+        membership.id === `orgmem_${membership.organization.id}`
+          ? `orgmem_${membership.organization.id}_${userId}`
+          : membership.id,
       public_user_data: {
         first_name: users.get(userId)?.first_name ?? '',
         last_name: users.get(userId)?.last_name ?? '',
@@ -934,7 +938,7 @@ export function serveFapi(seed: FakeFapiSeed = {}): FakeFapiState {
           { status: 422 },
         );
       }
-      const user = activeUser(state);
+      const user = requestUser(state, request);
       if (!user) {
         return missing();
       }
@@ -1183,22 +1187,21 @@ export function holdRequests(
   unsettledHolds.add(hold);
 
   worker.use(
-    http[method](
-      fapiUrl(path),
-      ({ request, requestId }) => {
-        const { searchParams } = new URL(request.url);
-        if (Object.entries(query).some(([key, value]) => searchParams.get(key) !== value)) {
-          return undefined;
-        }
-        requests.push(request.clone());
-        if (firstRequestId === undefined) {
-          firstRequestId = requestId;
-          received.resolve(request.clone());
-        }
-        return gate;
-      },
-      { once },
-    ),
+    http[method](fapiUrl(path), ({ request, requestId }) => {
+      if (once && firstRequestId !== undefined) {
+        return undefined;
+      }
+      const { searchParams } = new URL(request.url);
+      if (Object.entries(query).some(([key, value]) => searchParams.get(key) !== value)) {
+        return undefined;
+      }
+      requests.push(request.clone());
+      if (firstRequestId === undefined) {
+        firstRequestId = requestId;
+        received.resolve(request.clone());
+      }
+      return gate;
+    }),
   );
 
   return {

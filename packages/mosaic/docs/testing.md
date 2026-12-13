@@ -118,7 +118,7 @@ Call `serveFapi`, then any `holdRequests`, then `renderWithClerk`. Handlers adde
 
 ### Guidelines
 
-- Spy only on modals another package owns (`clerk.openUserProfile`, `openCreateOrganization`) with `vi.spyOn(clerk, ...).mockImplementation(() => {})`. Do not mock Clerk hooks or Mosaic modules.
+- To await a specific Clerk operation, a spy may observe its returned promise while preserving its implementation. Replace implementations only for modals another package owns (`clerk.openUserProfile`, `openCreateOrganization`) with `vi.spyOn(clerk, ...).mockImplementation(() => {})`. Do not mock Clerk hooks or Mosaic modules.
 - Never assert a controller's state or a prop.
 - Popovers and dialogs run exit transitions, so wait for them to go: `waitFor(() => expect(...).toBeNull())`.
 - Live regions such as `Card.Banner` are always mounted, so wait for an alert's text, not the alert: `waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent(...))`.
