@@ -1,4 +1,4 @@
-import { createContext, type ReactNode } from 'react';
+import { createContext, type ReactNode, useMemo } from 'react';
 
 import type { AdditionalOAuthScopes } from './user-profile-connected-accounts-section/user-profile-connected-accounts-section.model';
 
@@ -19,5 +19,6 @@ export interface UserProfileProviderProps extends UserProfileOptions {
 export const UserProfileContext = createContext<UserProfileOptions | null>(null);
 
 export function UserProfileProvider({ additionalOAuthScopes, children }: UserProfileProviderProps) {
-  return <UserProfileContext.Provider value={{ additionalOAuthScopes }}>{children}</UserProfileContext.Provider>;
+  const value = useMemo(() => ({ additionalOAuthScopes }), [additionalOAuthScopes]);
+  return <UserProfileContext.Provider value={value}>{children}</UserProfileContext.Provider>;
 }

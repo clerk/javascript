@@ -954,11 +954,91 @@ export function SwitcherRoot(props: SwitcherRootProps): ReactElement {
     onOpenChange,
     placement,
     sideOffset,
-    ...data
+    activeSession,
+    activeOrganization,
+    hasOrganizations,
+    hidePersonal,
+    organizationsLoading,
+    memberships,
+    suggestions,
+    invitations,
+    paging,
+    additionalSessions,
+    onSelectOrganization,
+    onAcceptSuggestion,
+    onAcceptInvitation,
+    onSwitchSession,
+    onSignOutSession,
+    onSignOutAll,
+    onManageOrganization,
+    onInviteMembers,
+    onManageAccount,
+    onCreateOrganization,
+    onAddAccount,
+    renderBranding,
+    pendingKey,
+    customMenuItems,
+    menuItemOrder,
   } = props;
   // Resolved here so the sections below never read `mode` again: which affordance lands in which
   // slot is settled once, in one table, rather than re-derived by each part that renders one.
-  const layout = resolveSwitcherLayout(mode, data);
+  const contextValue = React.useMemo(() => {
+    const data = {
+      activeSession,
+      activeOrganization,
+      hasOrganizations,
+      hidePersonal,
+      organizationsLoading,
+      memberships,
+      suggestions,
+      invitations,
+      paging,
+      additionalSessions,
+      onSelectOrganization,
+      onAcceptSuggestion,
+      onAcceptInvitation,
+      onSwitchSession,
+      onSignOutSession,
+      onSignOutAll,
+      onManageOrganization,
+      onInviteMembers,
+      onManageAccount,
+      onCreateOrganization,
+      onAddAccount,
+      renderBranding,
+      pendingKey,
+      customMenuItems,
+      menuItemOrder,
+    };
+    return { ...data, layout: resolveSwitcherLayout(mode, data) };
+  }, [
+    mode,
+    activeSession,
+    activeOrganization,
+    hasOrganizations,
+    hidePersonal,
+    organizationsLoading,
+    memberships,
+    suggestions,
+    invitations,
+    paging,
+    additionalSessions,
+    onSelectOrganization,
+    onAcceptSuggestion,
+    onAcceptInvitation,
+    onSwitchSession,
+    onSignOutSession,
+    onSignOutAll,
+    onManageOrganization,
+    onInviteMembers,
+    onManageAccount,
+    onCreateOrganization,
+    onAddAccount,
+    renderBranding,
+    pendingKey,
+    customMenuItems,
+    menuItemOrder,
+  ]);
 
   return (
     <Switcher.Root
@@ -969,7 +1049,7 @@ export function SwitcherRoot(props: SwitcherRootProps): ReactElement {
       sideOffset={sideOffset}
     >
       <SwitcherSurfaceContext.Provider value={surface ?? surfaceForMode(mode)}>
-        <SwitcherContext.Provider value={{ ...data, layout }}>{children}</SwitcherContext.Provider>
+        <SwitcherContext.Provider value={contextValue}>{children}</SwitcherContext.Provider>
       </SwitcherSurfaceContext.Provider>
     </Switcher.Root>
   );

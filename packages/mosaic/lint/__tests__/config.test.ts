@@ -27,6 +27,11 @@ describe('Mosaic rule configuration', () => {
 
   test.each([
     {
+      rule: 'mosaic/stable-context-values',
+      files: ['src/**/*.{ts,tsx}'],
+      excludeFiles: [...testFiles, 'src/**/*.test-d.{ts,tsx}'],
+    },
+    {
       rule: 'mosaic/no-model-react-state',
       files: ['src/**/*.model.{ts,tsx}'],
       excludeFiles: [],

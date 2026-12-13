@@ -6,8 +6,11 @@ import { noProviderAlias } from './rules/no-provider-alias.ts';
 import { noRawInvoke } from './rules/no-raw-invoke.ts';
 import { noRenderClock } from './rules/no-render-clock.ts';
 
+import { stableContextValues } from './rules/stable-context-values.ts';
+
 export default {
   rules: {
+    'stable-context-values': stableContextValues,
     'context-exports': contextExports,
     'forward-ref-parts': forwardRefParts,
     'no-dynamic-message-catalogs': noDynamicMessageCatalogs,
