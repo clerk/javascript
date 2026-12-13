@@ -295,36 +295,56 @@ describe('BaseResource', () => {
   );
 
   describe('session not found', () => {
-    const respondWithError = (status: number, code: string) => {
-      const handleUnauthenticated = vi.fn().mockResolvedValue(undefined);
-      BaseResource.clerk = {
-        session: { id: 'sess_1' },
-        getFapiClient: () => ({
-          request: vi.fn().mockResolvedValue({
-            payload: { errors: [{ code, message: 'Session not found', long_message: 'Session not found' }] },
-            status,
-            statusText: 'Not Found',
-            headers: new Headers(),
-          }),
-        }),
+    const errorResponse = (status: number, code: string) => ({
+      payload: { errors: [{ code, message: 'Session not found', long_message: 'Session not found' }] },
+      status,
+      statusText: 'Not Found',
+      headers: new Headers(),
+    });
+
+    const setupClerk = (request = vi.fn().mockResolvedValue(errorResponse(404, 'resource_not_found'))) => {
+      const clerk = {
+        session: { id: 'sess_1' } as { id: string } | null,
+        getFapiClient: () => ({ request }),
         __internal_setCountry: vi.fn(),
-        handleUnauthenticated,
-        updateClient: vi.fn(),
-      } as any;
-      return handleUnauthenticated;
+        handleUnauthenticated: vi.fn().mockResolvedValue(undefined),
+        updateClient: vi.fn((newClient: { sessions: { id: string }[] }) => {
+          clerk.session = newClient.sessions.find(session => session.id === clerk.session?.id) ?? null;
+        }),
+        setActive: vi.fn().mockResolvedValue(undefined),
+      };
+      BaseResource.clerk = clerk as any;
+      return clerk;
     };
+
+    let fetchClient: ReturnType<typeof vi.spyOn>;
+
+    beforeEach(() => {
+      fetchClient = vi.spyOn(Client.prototype, 'fetch');
+    });
+
+    afterEach(() => {
+      fetchClient.mockRestore();
+    });
 
     it.each(['/client/sessions/sess_1/tokens', '/client/sessions/sess_1/touch'])(
       'refreshes the client when the current session request 404s: %s',
       async path => {
-        const handleUnauthenticated = respondWithError(404, 'resource_not_found');
+        const clerk = setupClerk();
+        fetchClient.mockResolvedValue({ sessions: [] } as any);
+        const emitSpy = vi.spyOn(eventBus, 'emit');
 
         await expect(BaseResource._fetch({ method: 'POST', path })).rejects.toMatchObject({
           status: 404,
           errors: [expect.objectContaining({ code: 'resource_not_found' })],
         });
 
-        expect(handleUnauthenticated).toHaveBeenCalledTimes(1);
+        expect(fetchClient).toHaveBeenCalledTimes(1);
+        expect(clerk.handleUnauthenticated).not.toHaveBeenCalled();
+        expect(clerk.session).toBeNull();
+        expect(clerk.setActive).toHaveBeenCalledWith({ session: null });
+        expect(emitSpy).toHaveBeenCalledWith(events.UserSignOut, null);
+        emitSpy.mockRestore();
       },
     );
 
@@ -334,16 +354,110 @@ describe('BaseResource', () => {
       ['/client/sessions/sess_1/tokens', 404, 'unrelated_error'],
       ['/client/sessions/sess_1/tokens', 422, 'resource_not_found'],
     ])('does not refresh the client for %s (%i %s)', async (path, status, code) => {
-      const handleUnauthenticated = respondWithError(status, code);
+      const clerk = setupClerk(vi.fn().mockResolvedValue(errorResponse(status, code)));
 
       await expect(BaseResource._fetch({ method: 'POST', path })).rejects.toMatchObject({ status });
 
-      expect(handleUnauthenticated).not.toHaveBeenCalled();
+      expect(fetchClient).not.toHaveBeenCalled();
+      expect(clerk.handleUnauthenticated).not.toHaveBeenCalled();
     });
 
-    it('throws the original 404 when the client refresh fails', async () => {
-      const handleUnauthenticated = respondWithError(404, 'resource_not_found');
-      handleUnauthenticated.mockRejectedValue(new Error('network error'));
+    it('keeps the session when the refreshed client still contains it', async () => {
+      const clerk = setupClerk();
+      fetchClient.mockResolvedValue({ sessions: [{ id: 'sess_1' }] } as any);
+
+      await expect(
+        BaseResource._fetch({ method: 'POST', path: '/client/sessions/sess_1/tokens' }),
+      ).rejects.toMatchObject({ status: 404 });
+
+      expect(clerk.session).toEqual({ id: 'sess_1' });
+      expect(clerk.setActive).not.toHaveBeenCalled();
+    });
+
+    it.each([new Error('network error'), Object.assign(new Error('Internal Server Error'), { status: 500 })])(
+      'throws the original 404 and keeps the session when the client refresh fails: %s',
+      async refreshError => {
+        const clerk = setupClerk();
+        fetchClient.mockRejectedValue(refreshError);
+
+        await expect(
+          BaseResource._fetch({ method: 'POST', path: '/client/sessions/sess_1/tokens' }),
+        ).rejects.toMatchObject({
+          status: 404,
+          errors: [expect.objectContaining({ code: 'resource_not_found' })],
+        });
+
+        expect(fetchClient).toHaveBeenCalledTimes(1);
+        expect(clerk.session).toEqual({ id: 'sess_1' });
+        expect(clerk.setActive).not.toHaveBeenCalled();
+      },
+    );
+
+    it('replays a missing-session failure received during an active refresh', async () => {
+      const clerk = setupClerk();
+      let resolveFirstRefresh!: (client: { sessions: { id: string }[] }) => void;
+      fetchClient
+        .mockImplementationOnce(
+          () =>
+            new Promise(resolve => {
+              resolveFirstRefresh = resolve as typeof resolveFirstRefresh;
+            }) as any,
+        )
+        .mockResolvedValue({ sessions: [] } as any);
+
+      const first = BaseResource._fetch({ method: 'POST', path: '/client/sessions/sess_1/tokens' }).catch(err => err);
+      await vi.waitFor(() => expect(fetchClient).toHaveBeenCalledTimes(1));
+
+      await expect(
+        BaseResource._fetch({ method: 'POST', path: '/client/sessions/sess_1/touch' }),
+      ).rejects.toMatchObject({ status: 404 });
+
+      resolveFirstRefresh({ sessions: [{ id: 'sess_1' }] });
+
+      await expect(first).resolves.toMatchObject({ status: 404 });
+      expect(fetchClient).toHaveBeenCalledTimes(2);
+      expect(clerk.session).toBeNull();
+      expect(clerk.setActive).toHaveBeenCalledWith({ session: null });
+    });
+
+    it('replays a missing-session failure received during a 401 refresh', async () => {
+      const request = vi
+        .fn()
+        .mockResolvedValueOnce(errorResponse(401, 'unauthenticated'))
+        .mockResolvedValue(errorResponse(404, 'resource_not_found'));
+      const clerk = setupClerk(request);
+      let resolveRefresh!: () => void;
+      clerk.handleUnauthenticated.mockImplementation(
+        () =>
+          new Promise<void>(resolve => {
+            resolveRefresh = resolve;
+          }),
+      );
+      fetchClient.mockResolvedValue({ sessions: [] } as any);
+
+      const first = BaseResource._fetch({ method: 'POST', path: '/client/sessions/sess_1/tokens' }).catch(err => err);
+      await vi.waitFor(() => expect(clerk.handleUnauthenticated).toHaveBeenCalledTimes(1));
+
+      await expect(
+        BaseResource._fetch({ method: 'POST', path: '/client/sessions/sess_1/touch' }),
+      ).rejects.toMatchObject({ status: 404 });
+
+      resolveRefresh();
+
+      await expect(first).resolves.toMatchObject({ status: 401 });
+      expect(fetchClient).toHaveBeenCalledTimes(1);
+      expect(clerk.session).toBeNull();
+      expect(clerk.setActive).toHaveBeenCalledWith({ session: null });
+    });
+
+    it('does not recurse when the client refresh itself returns 401', async () => {
+      fetchClient.mockRestore();
+      const request = vi.fn(({ path }: { path: string }) =>
+        Promise.resolve(
+          path === '/client' ? errorResponse(401, 'unauthenticated') : errorResponse(404, 'resource_not_found'),
+        ),
+      );
+      const clerk = setupClerk(request);
 
       await expect(
         BaseResource._fetch({ method: 'POST', path: '/client/sessions/sess_1/tokens' }),
@@ -352,66 +466,33 @@ describe('BaseResource', () => {
         errors: [expect.objectContaining({ code: 'resource_not_found' })],
       });
 
-      expect(handleUnauthenticated).toHaveBeenCalledTimes(1);
+      expect(request).toHaveBeenCalledTimes(2);
+      expect(clerk.handleUnauthenticated).not.toHaveBeenCalled();
+      expect(clerk.session).toEqual({ id: 'sess_1' });
+      expect(clerk.setActive).not.toHaveBeenCalled();
     });
 
-    const setupRefreshReturning401 = (status: number, code: string) => {
+    it('settles a 401 when the client refresh itself returns 401', async () => {
+      const request = vi.fn(({ path }: { path: string }) =>
+        Promise.resolve(
+          path === '/client' ? errorResponse(401, 'unauthenticated') : errorResponse(401, 'unauthenticated'),
+        ),
+      );
+      const clerk = setupClerk(request);
       let refreshCalls = 0;
-      const request = vi.fn(({ path }: { path: string }) => {
-        if (path === '/client') {
-          return Promise.resolve({
-            payload: { errors: [{ code: 'unauthenticated', message: 'Unauthorized', long_message: 'Unauthorized' }] },
-            status: 401,
-            statusText: 'Unauthorized',
-            headers: new Headers(),
-          });
-        }
-        return Promise.resolve({
-          payload: { errors: [{ code, message: 'Session not found', long_message: 'Session not found' }] },
-          status,
-          statusText: 'Not Found',
-          headers: new Headers(),
-        });
-      });
-      const handleUnauthenticated = vi.fn(async () => {
+      clerk.handleUnauthenticated.mockImplementation(async () => {
         refreshCalls++;
         if (refreshCalls > 5) {
           return;
         }
         await BaseResource._fetch({ method: 'GET', path: '/client' });
       });
-      BaseResource.clerk = {
-        session: { id: 'sess_1' },
-        getFapiClient: () => ({ request }),
-        __internal_setCountry: vi.fn(),
-        handleUnauthenticated,
-        updateClient: vi.fn(),
-      } as any;
-      return { request, handleUnauthenticated };
-    };
-
-    it('does not recurse when the client refresh itself returns 401', async () => {
-      const { request, handleUnauthenticated } = setupRefreshReturning401(404, 'resource_not_found');
-
-      await expect(
-        BaseResource._fetch({ method: 'POST', path: '/client/sessions/sess_1/tokens' }),
-      ).rejects.toMatchObject({
-        status: 404,
-        errors: [expect.objectContaining({ code: 'resource_not_found' })],
-      });
-
-      expect(handleUnauthenticated).toHaveBeenCalledTimes(1);
-      expect(request).toHaveBeenCalledTimes(2);
-    });
-
-    it('settles a 401 when the client refresh itself returns 401', async () => {
-      const { handleUnauthenticated } = setupRefreshReturning401(401, 'unauthenticated');
 
       await expect(
         BaseResource._fetch({ method: 'POST', path: '/client/sessions/sess_1/tokens' }),
       ).rejects.toMatchObject({ status: 401 });
 
-      expect(handleUnauthenticated).toHaveBeenCalledTimes(1);
+      expect(clerk.handleUnauthenticated).toHaveBeenCalledTimes(1);
     });
   });
 });
