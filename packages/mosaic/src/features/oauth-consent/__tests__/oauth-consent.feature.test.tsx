@@ -602,6 +602,7 @@ describe('OAuthConsent', () => {
       await user.click(await screen.findByRole('option', { name: 'Globex' }));
       await user.keyboard('{Escape}');
 
+      fapi.memberships = fapi.memberships.filter(membership => membership.organization.id === acme.id);
       fapi.client = fapiClient([
         fapiSession({
           id: 'sess_1',

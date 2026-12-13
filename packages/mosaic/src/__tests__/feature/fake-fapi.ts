@@ -1,8 +1,6 @@
 import { OAUTH_PROVIDERS } from '@clerk/shared/oauth';
 import type {
   ApiKeyJSON,
-  ClientJSON,
-  EmailAddressJSON,
   EnterpriseConnectionJSON,
   OAuthConsentInfoJSON,
   OAuthProvider,
@@ -10,23 +8,16 @@ import type {
   OrganizationInvitationJSON,
   OrganizationJSON,
   OrganizationMembershipJSON,
-  OrganizationMembershipRequestJSON,
   OrganizationSuggestionJSON,
-  PhoneNumberJSON,
   RoleJSON,
-  SessionJSON,
-  SessionWithActivitiesJSON,
-  UserJSON,
   UserOrganizationInvitationJSON,
   WaitlistJSON,
-  Web3WalletJSON,
 } from '@clerk/shared/types';
 import { http, HttpResponse } from 'msw';
 import { setupWorker } from 'msw/browser';
 import { onTestFinished } from 'vitest';
 
 import { deferred } from '../async';
-
 import { enterpriseHandlers, type FakeEnterpriseLinking } from './fake-fapi/enterprise';
 import { createMfaState, type FakeMfaState, mfaHandlers } from './fake-fapi/mfa';
 import {
@@ -67,6 +58,16 @@ import {
   fapiWeb3Wallet,
 } from './fapi';
 import { isolateFapiTraffic } from './isolate-fapi';
+import type {
+  ClientJSON,
+  EmailAddressJSON,
+  OrganizationMembershipRequestJSON,
+  PhoneNumberJSON,
+  SessionJSON,
+  SessionWithActivitiesJSON,
+  UserJSON,
+  Web3WalletJSON,
+} from './wire';
 
 const FAPI_DOMAIN = '12345.prod.lclclerk.com';
 let fapiRun = 0;
@@ -341,21 +342,21 @@ export function serveFapi(seed: FakeFapiSeed = {}): FakeFapiState {
   const state: FakeFapiState = {
     environment: fapiEnvironment(),
     get client() {
-      return {
-        ...client,
-        sessions: client.sessions.map(session => ({
+      return client;
+    },
+    set client(value: ClientJSON) {
+      client = {
+        ...value,
+        sessions: value.sessions.map(session => ({
           ...session,
           user: {
             ...session.user,
-            organization_memberships: state.memberships.filter(
-              item => item.public_user_data?.user_id === session.user.id,
-            ),
+            get organization_memberships() {
+              return state.memberships.filter(item => item.public_user_data?.user_id === session.user.id);
+            },
           },
         })),
       };
-    },
-    set client(value: ClientJSON) {
-      client = value;
     },
     memberships: [],
     roles: [],
@@ -401,6 +402,7 @@ export function serveFapi(seed: FakeFapiSeed = {}): FakeFapiState {
       },
     })),
   );
+  state.client = client;
   let identifications = 0;
   keyPrefix = state.environment.display_config.instance_environment_type === 'development' ? 'pk_test' : 'pk_live';
 
@@ -996,18 +998,24 @@ export function serveFapi(seed: FakeFapiSeed = {}): FakeFapiState {
       state.invitations = state.invitations.map(i => (i.id === accepted.id ? accepted : i));
       state.memberships = [
         ...state.memberships,
-        fapiMembership(fapiOrganization(invitation.public_organization_data), {
-          public_user_data: {
-            user_id: user.id,
-            first_name: user.first_name ?? '',
-            last_name: user.last_name ?? '',
-            identifier: user.email_addresses[0]?.email_address ?? '',
-            image_url: user.image_url,
-            has_image: user.has_image,
+        fapiMembership(
+          fapiOrganization({
+            ...invitation.public_organization_data,
+            slug: invitation.public_organization_data.slug ?? '',
+          }),
+          {
+            public_user_data: {
+              user_id: user.id,
+              first_name: user.first_name ?? '',
+              last_name: user.last_name ?? '',
+              identifier: user.email_addresses[0]?.email_address ?? '',
+              image_url: user.image_url,
+              has_image: user.has_image,
+            },
+            role: invitation.role,
+            role_name: state.roles.find(role => role.key === invitation.role)?.name ?? invitation.role,
           },
-          role: invitation.role,
-          role_name: invitation.role_name,
-        }),
+        ),
       ];
       return envelope(accepted, state.client);
     }),
@@ -1029,25 +1037,28 @@ export function serveFapi(seed: FakeFapiSeed = {}): FakeFapiState {
       );
       return HttpResponse.json(page(keys, url));
     }),
-    http.post(fapiUrl('/api_keys'), async ({ request }) => {
-      const body: { name: string; subject: string; description?: string; seconds_until_expiration?: number } =
-        await request.json();
-      if (state.apiKeys.some(key => !key.revoked && key.subject === body.subject && key.name === body.name)) {
-        return error('token_creation_conflict', 409);
-      }
-      const now = Date.now();
-      const created = fapiApiKey({
-        id: `ak_${state.apiKeys.length + 1}`,
-        name: body.name,
-        subject: body.subject,
-        description: body.description ?? null,
-        expiration: body.seconds_until_expiration ? now + body.seconds_until_expiration * 1000 : null,
-        created_at: now,
-        updated_at: now,
-      });
-      state.apiKeys = [created, ...state.apiKeys];
-      return HttpResponse.json({ ...created, secret: `ak_secret_${created.id}` });
-    }),
+    http.post<never, { name: string; subject: string; description?: string; seconds_until_expiration?: number }>(
+      fapiUrl('/api_keys'),
+      async ({ request }) => {
+        const body: { name: string; subject: string; description?: string; seconds_until_expiration?: number } =
+          await request.json();
+        if (state.apiKeys.some(key => !key.revoked && key.subject === body.subject && key.name === body.name)) {
+          return error('token_creation_conflict', 409);
+        }
+        const now = Date.now();
+        const created = fapiApiKey({
+          id: `ak_${state.apiKeys.length + 1}`,
+          name: body.name,
+          subject: body.subject,
+          description: body.description ?? null,
+          expiration: body.seconds_until_expiration ? now + body.seconds_until_expiration * 1000 : null,
+          created_at: now,
+          updated_at: now,
+        });
+        state.apiKeys = [created, ...state.apiKeys];
+        return HttpResponse.json({ ...created, secret: `ak_secret_${created.id}` });
+      },
+    ),
     http.post(fapiUrl('/api_keys/:id/revoke'), ({ params }) => {
       const key = state.apiKeys.find(k => k.id === params.id);
       if (!key) {

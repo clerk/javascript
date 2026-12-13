@@ -1,5 +1,6 @@
-import type { ClientJSON, SessionJSON, UserJSON } from '@clerk/shared/types';
 import { HttpResponse, type JsonBodyType } from 'msw';
+
+import type { ClientJSON, SessionJSON, UserJSON } from '../wire';
 
 export const VERIFICATION_CODE = '424242';
 

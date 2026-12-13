@@ -427,6 +427,9 @@ jobs:
       - name: Build Mosaic and its dependencies
         run: pnpm turbo build $TURBO_ARGS --filter=@clerk/mosaic...
 
+      - name: Typecheck Mosaic tests
+        run: pnpm --filter @clerk/mosaic typecheck:test
+
       - name: Run feature and browser tests
         run: pnpm --filter @clerk/mosaic exec vitest run --project feature --project browser --retry=1 --reporter=default --reporter=../../scripts/mosaic-flaky-reporter.mjs
         env:

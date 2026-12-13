@@ -1,4 +1,4 @@
-import type { EnterpriseAccountConnectionJSON, PhoneNumberJSON } from '@clerk/shared/types';
+import type { EnterpriseAccountConnectionJSON } from '@clerk/shared/types';
 import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
@@ -26,6 +26,7 @@ import {
 } from '../../../../__tests__/feature/fapi';
 import { openMenu } from '../../../../__tests__/feature/menu';
 import { renderWithClerk } from '../../../../__tests__/feature/render';
+import type { PhoneNumberJSON } from '../../../../__tests__/feature/wire';
 import { MosaicProvider } from '../../../../mosaic-provider';
 import { UserProfilePhoneSection } from '../user-profile-phone-section';
 
@@ -240,7 +241,7 @@ describe('the user profile phone section', () => {
 
     expect(await screen.findByText('Unable to send a code.')).toBeVisible();
     expect(screen.getByRole('button', { name: 'Cancel' })).toBeEnabled();
-    const retryFapi = serveFapi(fapi);
+    const retryFapi = serveFapi({ ...fapi, memberships: undefined });
     await actor.click(screen.getByRole('button', { name: 'Resend' }));
     expect(await screen.findByRole('button', { name: /Resend \(\d+\)/ })).toBeDisabled();
     await enterCode(actor, VERIFICATION_CODE);
@@ -290,7 +291,9 @@ describe('the user profile phone section', () => {
 
   it('disables Cancel while resending a phone code and allows cancellation once sent', async ({ onTestFinished }) => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
-    onTestFinished(() => vi.useRealTimers());
+    onTestFinished(() => {
+      vi.useRealTimers();
+    });
     await renderSection();
     const actor = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     await addPhone(actor, '8015550100');
@@ -585,7 +588,7 @@ describe('phone reverification', () => {
     const { actor, fapi, clerk } = await renderSection({
       ...seed,
       client: fapiClient([
-        ...seed.client.sessions,
+        ...(seed.client?.sessions ?? []),
         fapiSession({ id: 'sess_2', user: fapiUser({ id: 'user_2', username: 'bob' }) }),
       ]),
     });

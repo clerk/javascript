@@ -1589,7 +1589,9 @@ describe('Reverification', () => {
       const attempt = holdRequests('post', ATTEMPT_FIRST);
       const user = await startVerification();
       await screen.findByLabelText('Password');
-      if (!clerk.session) throw new Error('Expected a session');
+      if (!clerk.session) {
+        throw new Error('Expected a session');
+      }
       const attemptOperation = vi.spyOn(clerk.session, 'attemptFirstFactorVerification');
       await user.type(screen.getByLabelText('Password'), `${PASSWORD}{Enter}`);
       await attempt.received;
@@ -1604,7 +1606,9 @@ describe('Reverification', () => {
       await act(async () => {
         await attempt.responded;
         const operation = attemptOperation.mock.results[0];
-        if (operation?.type !== 'return') throw new Error('Expected the verification operation');
+        if (operation?.type !== 'return') {
+          throw new Error('Expected the verification operation');
+        }
         await operation.value.catch(() => {});
       });
       expect(screen.queryByText(TITLE)).toBeNull();
@@ -1621,7 +1625,9 @@ describe('Reverification', () => {
       const touch = holdRequests('post', TOUCH);
       const user = await startVerification();
       await screen.findByLabelText('Password');
-      if (!clerk.session) throw new Error('Expected a session');
+      if (!clerk.session) {
+        throw new Error('Expected a session');
+      }
       const attemptOperation = vi.spyOn(clerk.session, 'attemptFirstFactorVerification');
       await user.type(screen.getByLabelText('Password'), `${PASSWORD}{Enter}`);
       await attempt.received;
@@ -1637,7 +1643,9 @@ describe('Reverification', () => {
       await act(async () => {
         await attempt.responded;
         const operation = attemptOperation.mock.results[0];
-        if (operation?.type !== 'return') throw new Error('Expected the verification operation');
+        if (operation?.type !== 'return') {
+          throw new Error('Expected the verification operation');
+        }
         await operation.value.catch(() => {});
       });
       expect(touch.requests).toHaveLength(0);
@@ -1659,7 +1667,9 @@ describe('Reverification', () => {
       const touch = holdRequests('post', TOUCH);
       const user = await startVerification();
       await screen.findByLabelText('Password');
-      if (!clerk.session) throw new Error('Expected a session');
+      if (!clerk.session) {
+        throw new Error('Expected a session');
+      }
       const attemptOperation = vi.spyOn(clerk.session, 'attemptFirstFactorVerification');
       await user.type(screen.getByLabelText('Password'), `${PASSWORD}{Enter}`);
       await attempt.received;
@@ -1678,7 +1688,9 @@ describe('Reverification', () => {
       await act(async () => {
         await attempt.responded;
         const operation = attemptOperation.mock.results[0];
-        if (operation?.type !== 'return') throw new Error('Expected the verification operation');
+        if (operation?.type !== 'return') {
+          throw new Error('Expected the verification operation');
+        }
         await operation.value.catch(() => {});
       });
       expect(passwordField()).toHaveValue('');
@@ -1953,6 +1965,9 @@ describe('Reverification', () => {
       );
       const user = await startVerification();
       expect(await screen.findByText(STEP.password)).toBeVisible();
+      if (!clerk.session) {
+        throw new Error('Expected a session');
+      }
       vi.spyOn(clerk.session, 'attemptFirstFactorVerification').mockRejectedValue('not an error');
 
       await user.type(passwordField(), `${PASSWORD}{Enter}`);

@@ -1,5 +1,4 @@
 import { renderHook } from '@testing-library/react';
-import React from 'react';
 import { describe, expect, it } from 'vitest';
 
 import { mosaicMessages, resolveLocalization, useLocale, useMessages } from '../localization';
@@ -78,12 +77,9 @@ describe('useMessages', () => {
 
   it('returns the localized namespace under a provider', () => {
     const { result } = renderHook(() => useMessages('userButton'), {
-      wrapper: ({ children }) =>
-        React.createElement(
-          MosaicProvider,
-          { localization: { messages: { 'userButton.popup.label': 'Konto' } } },
-          children,
-        ),
+      wrapper: ({ children }) => (
+        <MosaicProvider localization={{ messages: { 'userButton.popup.label': 'Konto' } }}>{children}</MosaicProvider>
+      ),
     });
     expect(result.current.popup.label).toBe('Konto');
     expect(result.current.trigger.open).toBe(mosaicMessages.userButton.trigger.open);
@@ -97,7 +93,7 @@ describe('useLocale', () => {
 
   it('reads the provider locale', () => {
     const { result } = renderHook(() => useLocale(), {
-      wrapper: ({ children }) => React.createElement(MosaicProvider, { localization: { locale: 'de' } }, children),
+      wrapper: ({ children }) => <MosaicProvider localization={{ locale: 'de' }}>{children}</MosaicProvider>,
     });
     expect(result.current).toBe('de');
   });

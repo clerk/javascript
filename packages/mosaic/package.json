@@ -554,7 +554,8 @@
     "test:visual": "bash ./scripts/test-visual.sh compare",
     "test:visual:update": "bash ./scripts/test-visual.sh update",
     "test:webkit": "vitest run --project webkit",
-    "typecheck": "tsc --noEmit && tsc -p lint"
+    "typecheck": "tsc --noEmit && tsc -p lint && pnpm typecheck:test",
+    "typecheck:test": "tsc -p tsconfig.test.json"
   },
   "dependencies": {
     "@clerk/shared": "workspace:^",

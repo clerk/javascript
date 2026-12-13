@@ -12,14 +12,14 @@ describe('MosaicProvider icons', () => {
   it('exposes the icon overrides via useMosaicIcons', () => {
     const icons: MosaicIconOverrides = { checkmark: React.createElement('svg') };
     const { result } = renderHook(() => useMosaicIcons(), {
-      wrapper: ({ children }) => React.createElement(MosaicProvider, { icons }, children),
+      wrapper: ({ children }) => <MosaicProvider icons={icons}>{children}</MosaicProvider>,
     });
     expect(result.current).toBe(icons);
   });
 
   it('defaults to {} when no icons are supplied', () => {
     const { result } = renderHook(() => useMosaicIcons(), {
-      wrapper: ({ children }) => React.createElement(MosaicProvider, {}, children),
+      wrapper: ({ children }) => <MosaicProvider>{children}</MosaicProvider>,
     });
     expect(result.current).toEqual({});
   });
@@ -33,19 +33,16 @@ describe('MosaicProvider icons', () => {
 describe('MosaicProvider localization', () => {
   it('overlays the localization prop onto the built-in messages', () => {
     const { result } = renderHook(() => useMessages('userButton'), {
-      wrapper: ({ children }) =>
-        React.createElement(
-          MosaicProvider,
-          { localization: { messages: { 'userButton.popup.label': 'Konto' } } },
-          children,
-        ),
+      wrapper: ({ children }) => (
+        <MosaicProvider localization={{ messages: { 'userButton.popup.label': 'Konto' } }}>{children}</MosaicProvider>
+      ),
     });
     expect(result.current.popup.label).toBe('Konto');
   });
 
   it('exposes the locale via useLocale', () => {
     const { result } = renderHook(() => useLocale(), {
-      wrapper: ({ children }) => React.createElement(MosaicProvider, { localization: { locale: 'de' } }, children),
+      wrapper: ({ children }) => <MosaicProvider localization={{ locale: 'de' }}>{children}</MosaicProvider>,
     });
     expect(result.current).toBe('de');
   });
@@ -54,14 +51,14 @@ describe('MosaicProvider localization', () => {
 describe('MosaicProvider direction', () => {
   it('passes the direction prop to DirectionContext', () => {
     const { result } = renderHook(() => React.useContext(DirectionContext), {
-      wrapper: ({ children }) => React.createElement(MosaicProvider, { direction: 'rtl' }, children),
+      wrapper: ({ children }) => <MosaicProvider direction={'rtl'}>{children}</MosaicProvider>,
     });
     expect(result.current).toBe('rtl');
   });
 
   it('defaults to ltr', () => {
     const { result } = renderHook(() => React.useContext(DirectionContext), {
-      wrapper: ({ children }) => React.createElement(MosaicProvider, {}, children),
+      wrapper: ({ children }) => <MosaicProvider>{children}</MosaicProvider>,
     });
     expect(result.current).toBe('ltr');
   });

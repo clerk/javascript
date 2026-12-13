@@ -8,7 +8,7 @@ import { Select, type SelectItem } from '../index';
 
 afterEach(() => cleanup());
 
-const fruits: SelectItem[] = [
+const fruits: SelectItem<string>[] = [
   { label: 'Apple', value: 'apple' },
   { label: 'Banana', value: 'banana' },
   { label: 'Cherry', value: 'cherry' },
@@ -110,7 +110,7 @@ describe('Select', () => {
               data-testid='select-value'
               placeholder='Pick fruits...'
             >
-              {(values: string[]) => `${values.length} fruits`}
+              {values => `${values.length} fruits`}
             </Select.Value>
           </Select.Trigger>
         </Select.Root>,
@@ -785,11 +785,11 @@ describe('Select', () => {
 
   describe('multiple', () => {
     function renderMultiple(
-      props: Omit<React.ComponentProps<typeof Select.Root>, 'multiple' | 'children'> & {
+      props: Omit<React.ComponentProps<typeof Select.Root<string>>, 'multiple' | 'children'> & {
         value?: string[];
         defaultValue?: string[];
         onValueChange?: (value: string[]) => void;
-        renderValue?: (value: string[]) => React.ReactNode;
+        renderValue?: (value: unknown[]) => React.ReactNode;
         disabledValue?: string;
       },
     ) {

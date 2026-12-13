@@ -1097,7 +1097,7 @@ describe('Profile', () => {
     });
 
     it('makes the page title the panel title inside a profile page', () => {
-      let panelTitle: () => HTMLDivElement | null = () => null;
+      let panelTitle: () => HTMLElement | null = () => null;
       function ReadPanelTitle() {
         const panel = React.useContext(PanelContext);
         panelTitle = () => panel?.titleRef.current ?? null;
@@ -1199,7 +1199,7 @@ describe('Profile', () => {
       );
 
       expect(screen.getByRole('alertdialog', { name: 'User profile' })).toBeInTheDocument();
-      expect(screen.queryByRole('button', { name: 'Close', exact: true })).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Close' })).not.toBeInTheDocument();
       expect(screen.getByRole('button', { name: 'Cancel' })).toBeInTheDocument();
     });
 
@@ -1270,7 +1270,7 @@ describe('Profile', () => {
         </MosaicProvider>,
       );
 
-      expect(screen.queryByRole('button', { name: 'Close', exact: true })).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Close' })).not.toBeInTheDocument();
     });
 
     it('carries no dismiss standalone', () => {

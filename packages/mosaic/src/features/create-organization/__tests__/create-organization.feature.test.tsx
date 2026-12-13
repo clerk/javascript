@@ -132,7 +132,9 @@ describe('CreateOrganization', () => {
 
     it('shows the server error on the slug and stays on the form', async () => {
       const seed = signedIn();
-      seed.memberships = [fapiMembership(fapiOrganization({ id: 'org_taken', name: 'Taken', slug: 'acme' }))];
+      seed.memberships = {
+        user_1: [fapiMembership(fapiOrganization({ id: 'org_taken', name: 'Taken', slug: 'acme' }))],
+      };
       await renderCreateOrganization(seed);
       const user = userEvent.setup();
 

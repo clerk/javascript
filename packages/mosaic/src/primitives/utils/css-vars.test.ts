@@ -6,7 +6,7 @@ import { cssVars } from './css-vars';
 // Build a minimal MiddlewareState mock for testing the middleware fn
 function createMockState(
   overrides: {
-    placement?: string;
+    placement?: MiddlewareState['placement'];
     referenceWidth?: number;
     referenceHeight?: number;
     floatingWidth?: number;
@@ -51,9 +51,10 @@ function createMockState(
       floating: { width: floatingWidth, height: floatingHeight, x: 0, y: 0 },
     },
     middlewareData: {
-      arrow: arrowX != null || arrowY != null ? { x: arrowX ?? 0, y: arrowY ?? 0, centerOffset: 0 } : {},
+      arrow: arrowX != null || arrowY != null ? { x: arrowX ?? 0, y: arrowY ?? 0, centerOffset: 0 } : undefined,
     },
     platform: {
+      detectOverflow: vi.fn(),
       getElementRects: vi.fn(),
       getDimensions: vi.fn(),
       getClippingRect: vi.fn(() => ({
@@ -62,13 +63,15 @@ function createMockState(
         x: 0,
         y: 0,
       })),
-      convertOffsetParentRelativeRectToViewportRelativeRect: vi.fn(({ rect }: { rect: unknown }) => rect),
+      convertOffsetParentRelativeRectToViewportRelativeRect: vi.fn(
+        ({ rect }: { rect: MiddlewareState['rects']['floating'] }) => rect,
+      ),
     },
     x: 0,
     y: 0,
     initialPlacement: placement,
     strategy: 'absolute',
-  } as MiddlewareState;
+  };
 }
 
 // Helper to extract setProperty calls into a map
@@ -256,7 +259,7 @@ describe('cssVars middleware', () => {
     it('is the same point on every side', async () => {
       const mw = cssVars({ sideOffset: 8 });
 
-      for (const placement of ['top', 'bottom', 'left', 'right', 'bottom-end']) {
+      for (const placement of ['top', 'bottom', 'left', 'right', 'bottom-end'] as const) {
         const state = createMockState({ placement, referenceWidth: 100, referenceHeight: 40 });
         await mw.fn(state);
         expect(getVars(state).get('--cl-anchor-origin')).toBe('50px 20px');

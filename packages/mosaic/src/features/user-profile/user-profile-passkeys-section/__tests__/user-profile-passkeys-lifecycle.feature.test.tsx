@@ -38,7 +38,7 @@ function serveAccounts(enabled = true) {
 
 function authenticator() {
   vi.spyOn(navigator, 'webdriver', 'get').mockReturnValue(false);
-  return vi.spyOn(navigator.credentials, 'create').mockResolvedValue({
+  const credential = {
     id: 'credential_1',
     type: 'public-key',
     rawId: new Uint8Array([1, 2, 3]).buffer,
@@ -48,7 +48,8 @@ function authenticator() {
       attestationObject: new Uint8Array([4, 5, 6]).buffer,
       getTransports: () => ['internal'],
     },
-  });
+  };
+  return vi.spyOn(navigator.credentials, 'create').mockResolvedValue(credential);
 }
 
 describe('Passkey action errors', () => {
@@ -417,7 +418,9 @@ describe('Replacing instance policy while editing', () => {
     nextEnvironment.user_settings.attributes.passkey.enabled = false;
     fapi.environment = nextEnvironment;
     const rename = holdRequests('post', '/v1/me/passkeys/pk_a');
-    await act(() => clerk.__internal_setEnvironment(nextEnvironment));
+    await act(async () => {
+      await clerk.__internal_environment?.reload();
+    });
     expect(input).toHaveValue('Blocked rename');
     await user.click(screen.getByRole('button', { name: 'Save' }));
     rename.release();

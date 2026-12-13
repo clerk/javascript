@@ -299,7 +299,7 @@ describe('Changing a password', () => {
     await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('form_param_invalid'));
     expect(screen.getByLabelText('New password')).toHaveValue('new-password-123');
     expect(update.requests).toHaveLength(1);
-    serveFapi(fapi);
+    serveFapi({ ...fapi, memberships: undefined });
     await user.click(screen.getByRole('button', { name: 'Save changes' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect(fapi.passwordUpdates).toHaveLength(1);

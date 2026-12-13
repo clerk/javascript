@@ -1,15 +1,10 @@
 import type {
   ClerkAPIErrorJSON,
-  ClientJSON,
   PhoneCodeChannel,
-  SessionJSON,
   SignInFirstFactorJSON,
-  SignInJSON,
   SignUpEnterpriseConnectionJSON,
   SignUpField,
   SignUpIdentificationField,
-  SignUpJSON,
-  SignUpVerificationJSON,
   Web3Strategy,
 } from '@clerk/shared/types';
 import { http, HttpResponse } from 'msw';
@@ -26,6 +21,7 @@ import {
   fapiVerification,
   fapiWeb3Wallet,
 } from '../fapi';
+import type { ClientJSON, SessionJSON, SignInJSON, SignUpJSON, SignUpVerificationJSON } from '../wire';
 import { envelope, missing, VERIFICATION_CODE } from './shared';
 
 type Identifier = 'email_address' | 'phone_number';
@@ -333,7 +329,8 @@ export function signUpHandlers(
     const { attributes } = settings();
     const { required_fields, optional_fields } = requirements();
     const external = signUp.verifications?.external_account;
-    const linked = external?.status === 'verified' ? linkedProvider(external.strategy) : state.signUp.linkedStrategy;
+    const linked =
+      external?.status === 'verified' ? linkedProvider(external.strategy ?? '') : state.signUp.linkedStrategy;
     const walletVerified = signUp.verifications?.web3_wallet.status === 'verified';
     const provided = (field: SignUpField) => {
       if (field === 'password') {
@@ -528,13 +525,13 @@ export function signUpHandlers(
   state.signUp.returnFromOAuth = () => {
     const signUp = state.client.sign_up;
     const external = signUp?.verifications?.external_account;
-    const account = external ? state.signUp.oauth[external.strategy] : undefined;
+    const account = external?.strategy ? state.signUp.oauth[external.strategy] : undefined;
     if (!signUp?.verifications || !external || !account) {
       throw new Error('No OAuth sign-up to return from');
     }
     const withExternal = (changes: Partial<SignUpVerificationJSON>): SignUpJSON => ({
       ...signUp,
-      verifications: { ...signUp.verifications!, external_account: { ...external, ...changes } },
+      verifications: { ...signUp.verifications, external_account: { ...external, ...changes } },
     });
     if ('error' in account) {
       store(
@@ -567,7 +564,7 @@ export function signUpHandlers(
       return;
     }
     const linked = withExternal({ status: 'verified' });
-    state.signUp.linkedStrategy = external.strategy;
+    state.signUp.linkedStrategy = external.strategy ?? undefined;
     const returned = settle(
       runProtectCheck(
         {
@@ -576,10 +573,10 @@ export function signUpHandlers(
           first_name: signUp.first_name ?? account.firstName ?? null,
           last_name: signUp.last_name ?? account.lastName ?? null,
           verifications: {
-            ...linked.verifications!,
+            ...linked.verifications,
             email_address:
               signUp.email_address && external.strategy !== 'enterprise_sso'
-                ? linked.verifications!.email_address
+                ? linked.verifications.email_address
                 : account.emailVerified === false
                   ? fapiUnpreparedVerification()
                   : {
@@ -720,19 +717,19 @@ export function signUpHandlers(
     }
     const sentOver = channel === 'whatsapp' && state.signUp.whatsAppQuotaExceeded ? 'sms' : (channel ?? 'sms');
     state.signUp.preparations.push(isPhone && channel ? `${strategy}:${channel}` : strategy);
-    const pending = signUp.verifications![field];
+    const pending = signUp.verifications[field];
     const linkStillOut = pending.strategy === 'email_link' && pending.status === 'unverified';
     if (isLink && redirectUrl) {
       state.signUp.emailLinkRedirectUrl = redirectUrl;
     }
     const nonce = `nonce_${state.signUp.preparations.length}`;
-    const challenge: Partial<SignUpVerificationJSON> = isWeb3
+    const challenge: Partial<ReturnType<typeof fapiVerification>> = isWeb3
       ? { object: 'verification_web3', nonce, message: `Sign in as ${signUp.web3_wallet}\nNonce: ${nonce}` }
       : {};
     return {
       ...signUp,
       verifications: {
-        ...signUp.verifications!,
+        ...signUp.verifications,
         [field]: {
           ...pending,
           ...fapiVerification(
@@ -910,9 +907,9 @@ export function signUpHandlers(
       last_name: account.lastName ?? null,
       legal_accepted_at: body.get('legal_accepted') === 'true' ? createdAt : null,
       verifications: {
-        ...blank.verifications!,
+        ...blank.verifications,
         email_address:
-          account.emailVerified === false ? blank.verifications!.email_address : verified('from_oauth_google'),
+          account.emailVerified === false ? blank.verifications.email_address : verified('from_oauth_google'),
         external_account: verified('google_one_tap'),
       },
     };
@@ -930,7 +927,7 @@ export function signUpHandlers(
         return startWalletSignIn(identifier);
       }
       const external = state.client.sign_up?.verifications?.external_account;
-      const account = external ? state.signUp.oauth[external.strategy] : undefined;
+      const account = external?.strategy ? state.signUp.oauth[external.strategy] : undefined;
       if (
         body.get('transfer') !== 'true' ||
         external?.status !== 'transferable' ||
@@ -949,7 +946,7 @@ export function signUpHandlers(
       }
       const body = new URLSearchParams(await request.text());
       const strategy = body.get('strategy') ?? '';
-      const factor = signIn.supported_first_factors.find(supported => supported.strategy === strategy);
+      const factor = signIn.supported_first_factors?.find(supported => supported.strategy === strategy);
       if (!factor || body.get('web3_wallet_id') !== EXISTING_WALLET_ID) {
         return rejected(
           'form_param_value_invalid',
@@ -1047,7 +1044,7 @@ export function signUpHandlers(
             verifications: {
               ...blank.verifications,
               email_address: {
-                ...blank.verifications!.email_address,
+                ...blank.verifications.email_address,
                 ...fapiVerification('ticket', { status: 'verified' }),
                 next_action: '',
               },

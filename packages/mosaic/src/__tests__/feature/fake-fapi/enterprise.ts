@@ -1,7 +1,7 @@
-import type { ExternalAccountJSON, VerificationJSON } from '@clerk/shared/types';
 import { http, HttpResponse } from 'msw';
 
 import type { FakeFapiState } from '../fake-fapi';
+import type { ExternalAccountJSON, VerificationJSON } from '../wire';
 
 export type EnterpriseExternalAccount = Omit<ExternalAccountJSON, 'provider'> & { provider: string };
 

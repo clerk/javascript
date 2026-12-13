@@ -37,13 +37,14 @@ describe('useProfilePagesController', () => {
   });
 
   it('reports no page and leaves the entry alone while the page ids are unknown', () => {
+    const initialProps: { pageIds: readonly string[] | undefined } = { pageIds: undefined };
     const { result, rerender } = renderHook(
       ({ pageIds }: { pageIds: readonly string[] | undefined }) => ({
         pages: useProfilePagesController(pageIds, { routing: 'virtual', path: '/organization' }),
         segment: useVirtualSegment('/organization'),
       }),
       {
-        initialProps: { pageIds: undefined },
+        initialProps,
         wrapper: ({ children }) => (
           <OwnerRegistryProvider initial={{ '/organization': ['members'] }}>{children}</OwnerRegistryProvider>
         ),

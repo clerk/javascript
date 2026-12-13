@@ -427,9 +427,9 @@ describe('Mosaic Menu', () => {
       <Menu.Root defaultOpen>
         <Menu.Trigger />
         <Menu.Popup>
-          <Menu.Item>Cut</Menu.Item>
+          <Menu.Item label='Cut'>Cut</Menu.Item>
           <Menu.Separator ref={ref} />
-          <Menu.Item>Copy</Menu.Item>
+          <Menu.Item label='Copy'>Copy</Menu.Item>
         </Menu.Popup>
       </Menu.Root>,
     );

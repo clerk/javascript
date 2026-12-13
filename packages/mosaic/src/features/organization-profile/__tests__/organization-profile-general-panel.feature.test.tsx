@@ -358,7 +358,7 @@ describe('OrganizationProfileGeneralPanel', () => {
     it('uploads and removes a logo while holding each pending action', async () => {
       const { container, fapi } = await renderPanel();
       const user = userEvent.setup();
-      const input = container.querySelector('input[type="file"]');
+      const input = container.querySelector<HTMLInputElement>('input[type="file"]');
       if (!input) {
         throw new Error('Logo upload input is missing');
       }
@@ -425,7 +425,7 @@ describe('OrganizationProfileGeneralPanel', () => {
         </MosaicProvider>,
       );
       const user = userEvent.setup();
-      const input = container.querySelector('input[type="file"]');
+      const input = container.querySelector<HTMLInputElement>('input[type="file"]');
       if (!input) {
         throw new Error('Logo upload input is missing');
       }
@@ -439,7 +439,7 @@ describe('OrganizationProfileGeneralPanel', () => {
     it('rolls back a rejected logo preview and permits another upload', async () => {
       const { container } = await renderPanel();
       const user = userEvent.setup();
-      const input = container.querySelector('input[type="file"]');
+      const input = container.querySelector<HTMLInputElement>('input[type="file"]');
       if (!input) {
         throw new Error('Logo upload input is missing');
       }

@@ -1,15 +1,13 @@
 import type {
-  ClientJSON,
-  SessionJSON,
   SessionVerificationLevel,
   SessionVerificationStatus,
   SignInFirstFactorJSON,
   SignInSecondFactorJSON,
-  VerificationJSON,
 } from '@clerk/shared/types';
 import { http, HttpResponse } from 'msw';
 
 import { fapiSessionVerification, fapiVerification } from '../fapi';
+import type { ClientJSON, SessionJSON, VerificationJSON } from '../wire';
 
 export type VerificationSecretStrategy = 'password' | 'email_code' | 'phone_code' | 'totp' | 'backup_code';
 

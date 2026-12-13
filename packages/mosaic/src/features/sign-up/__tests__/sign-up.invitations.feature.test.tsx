@@ -54,7 +54,7 @@ function restrictedEnvironment(mode: 'restricted' | 'waitlist') {
   });
 }
 
-function removeNavigationApi() {
+function removeNavigationApi(): void {
   const navigation = Object.getOwnPropertyDescriptor(window, 'navigation');
   Object.defineProperty(window, 'navigation', { value: undefined, configurable: true });
   onTestFinished(() => {
@@ -391,8 +391,8 @@ describe('opening an invitation that cannot be redeemed', () => {
   });
 
   it.each([
-    { mode: 'restricted' as const, browser: 'any browser', prepare: () => undefined },
-    { mode: 'waitlist' as const, browser: 'any browser', prepare: () => undefined },
+    { mode: 'restricted' as const, browser: 'any browser', prepare: (): void => {} },
+    { mode: 'waitlist' as const, browser: 'any browser', prepare: (): void => {} },
     { mode: 'restricted' as const, browser: 'a browser without the Navigation API', prepare: removeNavigationApi },
   ])(
     'shows the restricted notice, never the form, when a rejected invitation opens in $mode mode in $browser',

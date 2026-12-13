@@ -70,7 +70,7 @@ function serve({
   allowlisted?: OrganizationMembershipJSON[];
   selfServeSso?: boolean;
   selfServeDirectorySync?: boolean;
-  ssoBypass?: Parameters<typeof serveFapi>[0]['ssoBypass'];
+  ssoBypass?: NonNullable<Parameters<typeof serveFapi>[0]>['ssoBypass'];
 } = {}) {
   const own = fapiMembership(
     {

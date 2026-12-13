@@ -143,7 +143,7 @@ describe('OrganizationSwitcher', () => {
     const openOrganizationProfile = vi.spyOn(clerk, 'openOrganizationProfile').mockImplementation(() => {});
     const user = await openWithList();
 
-    const header = requiredPopup().querySelector('.cl-organization-switcher-header') ?? requiredPopup();
+    const header = requiredPopup().querySelector<HTMLElement>('.cl-organization-switcher-header') ?? requiredPopup();
     expect(within(header).getByText('Acme')).toBeInTheDocument();
     expect(within(header).getByText('3 members')).toBeInTheDocument();
     expect(within(header).queryAllByRole('button')).toEqual([]);

@@ -1,7 +1,8 @@
-import type { UserJSON, Web3Strategy } from '@clerk/shared/types';
+import type { Web3Strategy } from '@clerk/shared/types';
 
 import type { FakeFapiSeed } from '../../../../__tests__/feature/fake-fapi';
 import { fapiClient, fapiEnvironment, fapiSession, fapiUser } from '../../../../__tests__/feature/fapi';
+import type { UserJSON } from '../../../../__tests__/feature/wire';
 
 export function web3Environment(firstFactors: readonly Web3Strategy[]) {
   const base = fapiEnvironment();

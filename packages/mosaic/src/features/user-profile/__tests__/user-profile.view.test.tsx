@@ -190,7 +190,7 @@ describe('UserProfileView', () => {
   it('warns when there are no pages to show', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
 
-    renderView({ pages: {} });
+    renderView({ pages: { account: null } });
 
     expect(warn).toHaveBeenCalledWith('[Clerk] UserProfile has no pages to show.');
   });

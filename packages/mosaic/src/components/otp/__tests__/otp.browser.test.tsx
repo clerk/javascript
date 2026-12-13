@@ -58,7 +58,7 @@ describe('Otp focus ring glide', () => {
         />
       </>,
     );
-    return screen.getByRole('textbox', { name: 'Code' });
+    return screen.getByRole<HTMLInputElement>('textbox', { name: 'Code' });
   }
 
   it.each([
@@ -153,7 +153,7 @@ describe('Otp active slot', () => {
         defaultValue={defaultValue}
       />,
     );
-    return screen.getByRole('textbox', { name: 'Code' });
+    return screen.getByRole<HTMLInputElement>('textbox', { name: 'Code' });
   }
 
   it('draws a caret in the empty slot that takes the next character', async () => {

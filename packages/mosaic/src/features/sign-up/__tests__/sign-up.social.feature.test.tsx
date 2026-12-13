@@ -389,7 +389,9 @@ describe('coming back from the provider', () => {
       const { navigate } = await returnFromGoogle(fapi, first, undefined, <SignUp {...props} />);
 
       expect(await screen.findByRole('heading', { name: 'Fill in missing fields' })).toBeInTheDocument();
-      expect(window.location.pathname).toBe(props.routing === 'path' ? '/sign-up/continue' : page);
+      expect(window.location.pathname).toBe(
+        'routing' in props && props.routing === 'path' ? '/sign-up/continue' : page,
+      );
       expect(window.location.href).not.toContain('sso-callback');
       const user = userEvent.setup();
       await user.type(screen.getByRole('textbox', { name: 'Username' }), 'alice');
@@ -453,9 +455,9 @@ describe('coming back from the provider', () => {
           email_address: EMAIL,
           has_password: true,
           verifications: {
-            ...fapiSignUp().verifications!,
+            ...fapiSignUp().verifications,
             email_address: {
-              ...fapiSignUp().verifications!.email_address,
+              ...fapiSignUp().verifications.email_address,
               ...fapiVerification('email_code', { status: 'verified' }),
               next_action: '',
             },

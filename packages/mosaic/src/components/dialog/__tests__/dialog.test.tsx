@@ -659,7 +659,7 @@ describe('composition APIs', () => {
 // A probe gives us atoms to look for without hard-coding a hash. StyleX dedupes by property
 // within one `stylex.props` call, so a variant atom should REPLACE a base one rather than sit
 // alongside it — and a `null` should remove it outright.
-const atomFor = (style: Parameters<typeof stylex.props>[0]) =>
+const atomFor = (style: stylex.StyleXStyles) =>
   stylex
     .props(style)
     .className!.split(' ')

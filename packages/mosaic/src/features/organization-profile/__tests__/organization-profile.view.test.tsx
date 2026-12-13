@@ -32,7 +32,7 @@ it('warns when there are no pages to show', () => {
       <OrganizationProfileView
         activePage='general'
         onPageChange={vi.fn()}
-        pages={{}}
+        pages={{ general: null }}
       />
     </MosaicProvider>,
   );

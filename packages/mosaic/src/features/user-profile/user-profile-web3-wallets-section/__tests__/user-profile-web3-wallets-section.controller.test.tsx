@@ -30,6 +30,9 @@ describe('Web3 connection controller', () => {
     });
     const { result } = renderHook(() =>
       useUserProfileWeb3WalletsController({
+        removeReverification: idleReverification,
+        setPrimaryReverification: idleReverification,
+        createReverification: idleReverification,
         wallets: [
           {
             id: 'coinbase',
@@ -67,6 +70,8 @@ describe('Web3 connection controller', () => {
     const setPrimary = vi.fn(() => primary.promise);
     const { result } = renderHook(() =>
       useUserProfileWeb3WalletsController({
+        removeReverification: idleReverification,
+        createReverification: idleReverification,
         wallets: [
           { id: 'target', address: '0x1234', isVerified: false, canVerify: true },
           { id: 'other', address: '0xabcd', isVerified: true },
@@ -101,6 +106,9 @@ describe('Web3 connection controller', () => {
     const { result, rerender } = renderHook(
       ({ canVerify }) =>
         useUserProfileWeb3WalletsController({
+          removeReverification: idleReverification,
+          setPrimaryReverification: idleReverification,
+          createReverification: idleReverification,
           wallets: [{ id: 'target', address: '0xabcd', isVerified: false, canVerify }],
           availableProviders: [],
           connect: vi.fn(),
@@ -129,6 +137,9 @@ describe('Web3 connection controller', () => {
     };
     const { result } = renderHook(() =>
       useUserProfileWeb3WalletsController({
+        removeReverification: idleReverification,
+        setPrimaryReverification: idleReverification,
+        createReverification: idleReverification,
         wallets: ['first', 'second'].map(id => ({
           id,
           address: '0xAbCd',
@@ -162,6 +173,9 @@ describe('Web3 connection controller', () => {
     const setPrimary = vi.fn();
     const { result } = renderHook(() =>
       useUserProfileWeb3WalletsController({
+        removeReverification: idleReverification,
+        setPrimaryReverification: idleReverification,
+        createReverification: idleReverification,
         wallets: [
           { id: 'target', address: '0xabcd', isVerified: false, canVerify: true },
           { id: 'other', address: '0x1234', isVerified: true },
@@ -205,6 +219,9 @@ describe('Web3 connection controller', () => {
     ];
     const { result } = renderHook(() =>
       useUserProfileWeb3WalletsController({
+        removeReverification: idleReverification,
+        setPrimaryReverification: idleReverification,
+        createReverification: idleReverification,
         wallets,
         availableProviders: [provider],
         connect,

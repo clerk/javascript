@@ -1,4 +1,4 @@
-import type { CustomPage, UserJSON, Web3WalletJSON } from '@clerk/shared/types';
+import type { CustomPage } from '@clerk/shared/types';
 import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, onTestFinished, vi } from 'vitest';
@@ -20,6 +20,7 @@ import {
 } from '../../../__tests__/feature/fapi';
 import { openMenu } from '../../../__tests__/feature/menu';
 import { renderWithClerk } from '../../../__tests__/feature/render';
+import type { UserJSON, Web3WalletJSON } from '../../../__tests__/feature/wire';
 import { PortalProvider } from '../../../primitives/portal';
 import type { MosaicProfile } from '../../profile-pages/use-mosaic-profile';
 import type { SwitcherProps } from '../switcher';
@@ -500,7 +501,11 @@ describe('Switcher', () => {
 
       await openSettings(user, 'Manage account');
 
-      expect(openUserProfile.mock.calls[0]?.[0]?.getContainer?.()).toBe(container);
+      const options = openUserProfile.mock.calls[0]?.[0];
+      if (!options || !('getContainer' in options) || typeof options.getContainer !== 'function') {
+        throw new Error('Expected a portal container callback');
+      }
+      expect(options.getContainer()).toBe(container);
     });
 
     it('runs a custom menu item and closes', async () => {
@@ -674,7 +679,11 @@ describe('Switcher', () => {
 
       await user.click(await screen.findByRole('button', { name: 'Add organization' }));
 
-      expect(openCreateOrganization.mock.calls[0]?.[0]?.getContainer?.()).toBe(container);
+      const options = openCreateOrganization.mock.calls[0]?.[0];
+      if (!options || !('getContainer' in options) || typeof options.getContainer !== 'function') {
+        throw new Error('Expected a portal container callback');
+      }
+      expect(options.getContainer()).toBe(container);
     });
 
     it('navigates to create an organization when a URL routes it', async () => {
@@ -1025,7 +1034,7 @@ describe('Switcher', () => {
       expect(trigger()).toHaveAccessibleName('Open account menu for Alice Smith');
       const user = await open();
 
-      const header = requiredPopup().querySelector('.cl-switcher-header');
+      const header = requiredPopup().querySelector<HTMLElement>('.cl-switcher-header');
       expect(header?.querySelector('.cl-switcher-header-title')).toHaveTextContent(/^Acme$/);
       expect(within(header ?? requiredPopup()).getByText('Alice Smith')).toBeInTheDocument();
       expect(header?.querySelector('.cl-switcher-header-description')).toHaveTextContent(/^alice.* · Member$/);
@@ -1064,8 +1073,8 @@ describe('Switcher', () => {
       await renderSwitcher({}, signedIn({ client: fapiClient([fapiSession({ ...aliceSession, user: longNamed })]) }));
       const user = await open();
 
-      const header = requiredPopup().querySelector('.cl-switcher-header') ?? requiredPopup();
-      const role = within(header as HTMLElement).getByText('· Member');
+      const header = requiredPopup().querySelector<HTMLElement>('.cl-switcher-header') ?? requiredPopup();
+      const role = within(header).getByText('· Member');
       expect(role.scrollWidth).toBe(role.clientWidth);
       expect(role.getBoundingClientRect().right).toBeLessThanOrEqual(header.getBoundingClientRect().right);
 
@@ -1539,7 +1548,7 @@ describe('Switcher', () => {
       expect(trigger()).toHaveAccessibleName('Open account menu for Alice Smith');
       const user = await open();
 
-      const header = requiredPopup().querySelector('.cl-switcher-header');
+      const header = requiredPopup().querySelector<HTMLElement>('.cl-switcher-header');
       expect(header?.querySelector('.cl-switcher-header-title')).toHaveTextContent(/^Alice Smith$/);
       expect(within(header ?? requiredPopup()).getByText('Acme')).toBeInTheDocument();
       expect(header?.querySelector('.cl-switcher-header-description')).toHaveTextContent(/^alice.* · Member$/);
