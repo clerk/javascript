@@ -16,7 +16,9 @@ export const barStyles = stylex.create({
       ':where([data-projection])': `color-mix(in oklab, ${colorVars['--cl-color-neutral']} 8%, ${colorVars['--cl-color-surface']})`,
     },
     rowGap: space['0.5'],
+    // eslint-disable-next-line mosaic/use-style-tokens -- Preserve the smaller baseline corners of chart bars; no radius token matches this value.
     borderBottomLeftRadius: '2px',
+    // eslint-disable-next-line mosaic/use-style-tokens -- Preserve the smaller baseline corners of chart bars; no radius token matches this value.
     borderBottomRightRadius: '2px',
     borderTopLeftRadius: radiusVars['--cl-radius-sm'],
     borderTopRightRadius: radiusVars['--cl-radius-sm'],

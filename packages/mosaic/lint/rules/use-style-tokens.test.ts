@@ -1,0 +1,81 @@
+import { RuleTester } from 'oxlint/plugins-dev';
+
+import plugin from '../plugin.ts';
+
+const ruleTester = new RuleTester({ languageOptions: { parserOptions: { lang: 'tsx' } } });
+const styles = (body: string) =>
+  `import * as sx from '@stylexjs/stylex'; export const styles = sx.create({ root: { ${body} } });`;
+
+ruleTester.run('use-style-tokens', plugin.rules['use-style-tokens'], {
+  valid: [
+    styles(`color: colors['--cl-color-brand'], padding: space['2'], borderRadius: radius['--cl-radius-md']`),
+    styles(`color: 'currentColor', backgroundColor: 'transparent', outlineColor: 'CanvasText', fill: 'none'`),
+    styles(`margin: 'auto', padding: 0, gap: '0.0px', borderRadius: '50%', fontSize: '100%', lineHeight: 1`),
+    styles(`width: '37px', height: '80vh', inset: '-2px', borderWidth: '1px', opacity: 0.5, zIndex: 10`),
+    styles(`padding: 'calc(100% - 2px)', borderRadius: 'max(0px, calc(var(--_cl-radius) - 1px))'`),
+    styles(
+      `marginInlineStart: '0.25em', paddingInlineEnd: '1.25em', borderColor: 'color-mix(in oklab, currentColor 20%, transparent)'`,
+    ),
+    styles(`color: 'color-mix(in oklab, var(--cl-color-brand) 20%, transparent)'`),
+    styles('gap: `calc(${space["2"]} * 2)`'),
+    styles(
+      `fontFamily: 'inherit', fontWeight: 'inherit', boxShadow: 'none', transitionDuration: '0s', transitionTimingFunction: 'linear'`,
+    ),
+    `import * as sx from '@stylexjs/stylex'; export const s = sx.create({ color: { color: 'inherit' }, size: (size: number) => ({ padding: size }) });`,
+    `const data = { color: 'red', padding: '8px' }; other.create(data);`,
+    `import * as sx from '@stylexjs/stylex'; export const s = sx.defineVars({ color: 'red' });`,
+    `import * as sx from '@stylexjs/stylex'; function demo(sx) { return sx.create({ root: { color: 'red' } }); }`,
+    `import { create } from 'another-library'; create({ root: { color: 'red' } });`,
+    `import * as sx from '@stylexjs/stylex'; const size = '12px'; export const s = sx.create({ root: (size: string) => ({ padding: size }) });`,
+    styles(`'--_cl-runtime-width': '13px', animationDuration: '600ms', animationTimingFunction: 'step-end'`),
+  ],
+  invalid: [
+    {
+      code: `import * as sx from '@stylexjs/stylex'; const atoms = { root: { padding: '12px' } }; export const s = sx.create({ ...atoms });`,
+      errors: [{ messageId: 'token' }],
+    },
+    {
+      code: `import * as sx from '@stylexjs/stylex'; export const s = sx.create({ root: (width: number) => { return { width, color: 'red' }; } });`,
+      errors: [{ messageId: 'token' }],
+    },
+    {
+      code: `import * as sx from '@stylexjs/stylex'; const red = 'red'; export const s = sx.create({ a: { color: red }, b: { color: red } });`,
+      errors: [{ messageId: 'token' }],
+    },
+    ...[
+      `color: '#fff'`,
+      `backgroundColor: 'red'`,
+      `borderInlineStartColor: 'rgb(0 0 0)'`,
+      `borderRadius: '6px'`,
+      `borderStartStartRadius: 6`,
+      `paddingInline: '8px'`,
+      `marginTop: -4`,
+      `gap: '0.5rem'`,
+      `fontSize: '14px'`,
+      `fontWeight: 500`,
+      `fontFamily: 'Arial'`,
+      `lineHeight: 1.5`,
+      `boxShadow: '0 1px 2px black'`,
+      `transitionDuration: '150ms'`,
+      `transitionTimingFunction: 'ease-out'`,
+      `color: 'color-mix(in oklab, red 20%, transparent)'`,
+      'padding: `12px`',
+      `padding: { default: 0, '@media (width > 400px)': { default: null, ':hover': '12px' } }`,
+      `color: enabled ? 'red' : colors['--cl-color-brand']`,
+      `color: enabled && 'red'`,
+      `'::before': { color: 'red' }`,
+    ].map(body => ({ code: styles(body), errors: [{ messageId: 'token' }] })),
+    {
+      code: `import { create as make } from '@stylexjs/stylex'; const gap = '12px'; const base = { gap }; export const s = make({ root: { ...base } });`,
+      errors: [{ messageId: 'token' }],
+    },
+    {
+      code: `import sx from '@stylexjs/stylex'; export const s = sx['create']({ root: { color: 'red' } satisfies object });`,
+      errors: [{ messageId: 'token' }],
+    },
+    {
+      code: `import { keyframes } from '@stylexjs/stylex'; export const s = keyframes({ from: { color: 'red' }, to: { color: 'blue' } });`,
+      errors: [{ messageId: 'token' }, { messageId: 'token' }],
+    },
+  ],
+});

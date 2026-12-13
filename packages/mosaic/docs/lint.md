@@ -25,3 +25,11 @@ The limit (15) flags code worth a second look. It is not a score to game.
    ```ts
    // eslint-disable-next-line sonarjs/cognitive-complexity -- One pass over the keyboard event; each branch handles a separate key.
    ```
+
+## Token usage
+
+`mosaic/use-style-tokens` checks statically known literals in imported StyleX `create` and `keyframes` calls, including local constants, spreads, dynamic-style return objects, pseudo-elements and nested conditional values. It covers color longhands, radii, spacing, typography, box shadows and transition timing. Diagnostics do not autofix: equal-looking defaults can have different meanings when consumers override tokens.
+
+Zero, resets, inherited values, system colors, transparent/current color, percentages, font-relative spacing, unit line height and linear transitions remain literal. Dimensions, positions, border widths, masks and animation cadence are outside this rule: they often describe geometry or a loading indicator rather than a design scale. CSS variables and derived expressions remain supported. The rule does not validate a variable's provenance, choose a semantic token, parse shorthand CSS, or evaluate imported helpers and interpolated templates. Keep reviewing these cases using [StyleX](stylex.md#tokens-in-use) and [Motion](motion.md).
+
+Existing off-scale values carry local, reasoned suppressions so enabling enforcement does not change their appearance. Those suppressions record design debt or a specific geometric/accessibility constraint, not a precedent for new literals. Follow the [disable rules](#rules) before adding another.

@@ -11,7 +11,9 @@ import {
   typeScaleVars,
 } from '../../tokens.stylex';
 
+// eslint-disable-next-line mosaic/use-style-tokens -- Preserve the existing field focus treatment; no current color or shadow token has this value.
 const focusBorderColor = 'light-dark(#bebebe, #525252)';
+// eslint-disable-next-line mosaic/use-style-tokens -- Preserve the existing field focus treatment; no current color or shadow token has this value.
 const focusShadow = '0 0 0 3px light-dark(rgb(23 23 23 / 8%), rgb(255 255 255 / 8%))';
 const invalidFocusShadow = `0 0 0 3px ${colorVars['--cl-color-negative-alpha-300']}`;
 const positiveFocusShadow = `0 0 0 3px ${colorVars['--cl-color-positive-alpha-300']}`;
@@ -51,6 +53,7 @@ export const styles = stylex.create({
     width: 'fit-content',
   },
   input: {
+    // eslint-disable-next-line mosaic/use-style-tokens -- Keep the autofill background transition effectively paused; this is not an interaction duration.
     transitionDuration: { default: null, ':autofill': '600000s' },
     transitionProperty: { default: null, ':autofill': 'background-color' },
     '::selection': { backgroundColor: 'transparent' },
