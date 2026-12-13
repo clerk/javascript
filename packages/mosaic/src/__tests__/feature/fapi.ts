@@ -13,6 +13,7 @@ import type {
   EnvironmentJSON,
   ExternalAccountJSON,
   OAuthConsentInfoJSON,
+  OAuthDeviceVerificationInfoJSON,
   OAuthProviders,
   OrganizationJSON,
   OrganizationMembershipJSON,
@@ -24,6 +25,7 @@ import type {
   PublicOrganizationDataJSON,
   SessionJSON,
   SessionVerificationJSON,
+  SignInJSON,
   SignUpJSON,
   SignUpVerificationJSON,
   TokenJSON,
@@ -37,8 +39,9 @@ import type {
 
 type Settings<T> = Omit<T, 'id' | 'object'>;
 
-type FapiWeb3Attribute = Omit<AttributeDataJSON, 'first_factors'> & {
+type FapiWeb3Attribute = Omit<AttributeDataJSON, 'first_factors' | 'verifications'> & {
   first_factors: Array<AttributeDataJSON['first_factors'][number] | Web3Strategy>;
+  verifications: Array<AttributeDataJSON['verifications'][number] | Web3Strategy>;
 };
 
 export type FapiUserSettings = Omit<Settings<UserSettingsJSON>, 'social' | 'attributes'> & {
@@ -505,6 +508,24 @@ export function fapiUnpreparedVerification(): SignUpVerificationJSON {
   } as SignUpVerificationJSON;
 }
 
+const signInFieldsFapiStillSends = { supported_identifiers: [] };
+
+export function fapiSignIn(overrides: Partial<SignInJSON> & Pick<SignInJSON, 'id' | 'identifier'>): SignInJSON {
+  return {
+    ...signInFieldsFapiStillSends,
+    object: 'sign_in',
+    status: 'needs_first_factor',
+    user_data: { image_url: '', has_image: false },
+    supported_first_factors: [],
+    supported_second_factors: [],
+    first_factor_verification: null,
+    second_factor_verification: null,
+    created_session_id: null,
+    timezone: null,
+    ...overrides,
+  };
+}
+
 export function fapiSignUp(overrides: Partial<SignUpJSON> = {}): SignUpJSON {
   return {
     object: 'sign_up',
@@ -653,6 +674,20 @@ export function fapiOAuthConsentInfo(
     state: '',
     redirect_domain: null,
     scopes: [],
+    ...overrides,
+  };
+}
+
+export function fapiOAuthDeviceVerificationInfo(
+  overrides: Partial<OAuthDeviceVerificationInfoJSON> = {},
+): OAuthDeviceVerificationInfoJSON {
+  return {
+    oauth_application_name: 'TV App',
+    oauth_application_logo_url: null,
+    client_id: 'client_device',
+    scopes: [],
+    status: 'pending',
+    expires_at: 4_102_444_800_000,
     ...overrides,
   };
 }

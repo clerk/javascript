@@ -74,6 +74,15 @@ A part inset from a rounded surface gets its radius from that surface: `max(0px,
 
 Do not add a shared `concentric()` helper or a global surface-radius var. A global var inherits into nested surfaces and gives them the wrong value.
 
+### Icons beside text
+
+An icon or spinner next to text that can wrap sits on the text's first line, not the middle of the block. Put `alignItems: 'flex-start'` on the row and compose `iconAlign.text` (`styles/icon-align.styles.ts`) on the icon: `<Icon glyph={X} xstyle={iconAlign.text} />`. The atom shifts the icon by `(1lh - var(--_cl-icon-size)) / 2`, so it tracks the font, the line height and the icon size. Its end margin makes the icon take exactly one line of layout height, so a box taller than the line, such as the toast's 24px circle, does not push the row open below the text.
+
+- `Icon`, `Spinner`, `Checkbox`, `Radio` and `Switch` write `--_cl-icon-size` from their size, and the controls take the atom in a horizontal `Field`. A box around an icon, such as the toast's tinted circle, writes its own size to the var, sizes itself from it and takes the atom instead of the icon (`components/toast/toast.styles.ts`).
+- `1lh` resolves against the icon's own line height. Set the text's font size and line height on the row, and let the text beside the icon inherit them rather than set its own (`features/waitlist/waitlist.styles.ts`). `Field.Label` inside a `Field.Root` sets no size for this reason, so a size on `Field.Root` moves the label and the control together. A size set only on the text element leaves the icon on the row's line.
+- Do not wrap an icon in a `height: 1lh` box to center it, and do not hard-code a `marginTop` or a box height that only matches one line height.
+- The atom uses `transform`, so it cannot share an element with another transform. Move the other one to a child or pseudo-element: `Spinner` keeps the offset on its box and spins a `::before` ring (`components/spinner/spinner.styles.ts`).
+
 ## Conditions and state
 
 Use conditional-value objects: a `default` plus pseudo and at-rule keys.
@@ -97,6 +106,7 @@ backgroundColor: {
 ### Focus, motion, touch, disabled
 
 - **Focus.** Never write a ring by hand. Compose `focusOutline.visible` (the element's own keyboard focus) or `focusOutline.within` (a container that rings when a child is focused) from `styles/focus-outline.styles.ts`. The ring's width, style, color and offset come from `--cl-focus-outline-*` and `--cl-color-ring`. It uses `:focus-visible` and `:has(:focus-visible)`, never `:focus-within`, which also matches a mouse click. The file header explains the longhands and the `Input` exception.
+- **Forced colors.** Forced-colors mode drops `box-shadow` and replaces author colors, so a focus or active state drawn with a shadow or a fill vanishes. Give that state an `outline: '2px solid CanvasText'` and `outlineOffset: '2px'` inside `'@media (forced-colors: active)'`, with `default: null` at both levels so nothing shows in normal mode (`input.styles.ts`, and `otp.styles.ts` for a `[data-active]` slot). An indicator that must keep its own fill, such as a selected tab's underline, sets a system color like `Highlight` and `forcedColorAdjust: 'none'` (`tabs.styles.ts`).
 - **Motion.** Durations and easings come from `durationVars` and `easingVars`; which fits which change, and the reduced-motion gate, are in [Motion](motion.md).
 - **Touch.** Floor an interactive control's hit area at `--cl-target-coarse` under `(pointer: coarse)` with the `touchTarget` atom, plus `touchTargetIcon` for square controls (`button.styles.ts`).
 - **Disabled.** Do not use `pointer-events: none`. Gate `:hover` and `:active` on `:not([data-disabled])`, not `:enabled`, and pressed also on `:not([data-pending])` (reasons in `button.styles.ts`).

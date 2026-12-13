@@ -4,7 +4,8 @@ import { useListItem } from '@floating-ui/react';
 import React, { useEffect } from 'react';
 
 import { type ComponentProps, type DefaultProps, mergeProps, useRender } from '../utils';
-import { useSelectHighlightContext, useSelectItemsContext } from './select-context';
+import { useRequiredContext } from '../utils/context';
+import { SelectHighlightContext, SelectItemsContext } from './select-context';
 import { SelectItemContext } from './select-item-context';
 
 export interface SelectItemProps extends Omit<ComponentProps<'button'>, 'value'> {
@@ -14,7 +15,7 @@ export interface SelectItemProps extends Omit<ComponentProps<'button'>, 'value'>
 }
 
 export const SelectItem = React.forwardRef<HTMLButtonElement, SelectItemProps>(function SelectItem(props, ref) {
-  const { activeIndex, selectedValues } = useSelectHighlightContext();
+  const { activeIndex, selectedValues } = useRequiredContext(SelectHighlightContext, 'Select.Root');
   const { ref: itemRef, index } = useListItem({ label: props.label ?? String(props.value) });
   return (
     <SelectItemBody
@@ -42,7 +43,7 @@ const SelectItemBody = React.memo(function SelectItemBody(bodyProps: SelectItemB
   const { forwardedRef: ref, listItemRef: itemRef, index, isActive, isSelected, isAnchor, ...props } = bodyProps;
   const { render, value, label, disabled, ...otherProps } = props;
   const { setSelectedIndex, getItemProps, handleSelect, registerItem, valueToLabelRef, selectedItemRef } =
-    useSelectItemsContext();
+    useRequiredContext(SelectItemsContext, 'Select.Root');
 
   const displayLabel = label ?? String(value);
 

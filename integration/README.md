@@ -60,10 +60,10 @@ The **most important** scripts:
   ```
   Check the `package.json` for more preset scripts.
 
-You can filter tests by filename, e.g. if you only want to run the tests for `email-link.test.ts` you should use:
+You can filter tests by filename, e.g. if you only want to run the tests for `sign-in-or-up-email-links-flow.test.ts` you should use:
 
 ```shell
-pnpm test:integration:base -- email.link.test.ts
+pnpm test:integration:base -- sign-in-or-up-email-links-flow.test.ts
 ```
 
 Additionally, you can use two flags to configure how Playwright runs:
@@ -74,7 +74,7 @@ Additionally, you can use two flags to configure how Playwright runs:
 For example:
 
 ```shell
-pnpm test:integration:base -- --ui email.link.test.ts
+pnpm test:integration:base -- --ui sign-in-or-up-email-links-flow.test.ts
 ```
 
 > [!TIP]

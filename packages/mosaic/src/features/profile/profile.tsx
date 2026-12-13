@@ -27,6 +27,9 @@ import { UserProfileProvider } from '../user-profile/user-profile.provider';
 import type { UserProfileViewProps } from '../user-profile/user-profile.view';
 import { UserProfileView } from '../user-profile/user-profile.view';
 import { UserProfileApiKeysPanel } from '../user-profile/user-profile-api-keys-panel';
+import { useUserProfileEmailLinkStatusController } from '../user-profile/user-profile-email-section/user-profile-email-link-status.controller';
+import { UserProfileEmailLinkStatusView } from '../user-profile/user-profile-email-section/user-profile-email-link-status.view';
+import { useUserProfileEmailLinkReturn } from '../user-profile/user-profile-email-section/user-profile-email-section.model';
 import { UserProfileProfilePanel } from '../user-profile/user-profile-profile-panel';
 import { UserProfileSecurityPanel } from '../user-profile/user-profile-security-panel';
 import { useUserProfileUserModel } from '../user-profile/user-profile-user.model';
@@ -167,7 +170,11 @@ export function UserProfileSurface({
 }: CombinedProfileProps & { combined: boolean }) {
   const model = useUserProfileUserModel();
   const builtInPages = useUserProfilePages();
+  const emailLinkStatus = useUserProfileEmailLinkStatusController(useUserProfileEmailLinkReturn());
 
+  if (emailLinkStatus) {
+    return <UserProfileEmailLinkStatusView status={emailLinkStatus} />;
+  }
   if (model.status === 'loading') {
     return fallback ?? null;
   }

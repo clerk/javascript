@@ -1,16 +1,6 @@
 import * as stylex from '@stylexjs/stylex';
 
-import {
-  colorVars,
-  durationVars,
-  easingVars,
-  fontFamilyVars,
-  fontWeightVars,
-  radiusVars,
-  shadowVars,
-  space,
-  typeScaleVars,
-} from '../../tokens.stylex';
+import { colorVars, durationVars, easingVars, radiusVars, shadowVars, space } from '../../tokens.stylex';
 import { selectAllScope } from './select.markers.stylex';
 
 const popupRadius = radiusVars['--cl-radius-xl'];
@@ -123,73 +113,11 @@ export const item = stylex.create({
   base: {
     borderRadius: itemRadius,
     borderStyle: 'none',
-    gap: space['2'],
     outline: 'none',
-    paddingBlock: space['1.5'],
-    alignItems: 'center',
-    backgroundColor: {
-      default: 'transparent',
-      ':where([data-active])': `color-mix(in oklab, ${colorVars['--cl-color-neutral']} 4%, transparent)`,
-      '@media (hover: hover)': {
-        default: null,
-        ':hover:not(:disabled, [data-disabled], [aria-disabled="true"])': `color-mix(in oklab, ${colorVars['--cl-color-neutral']} 4%, transparent)`,
-      },
-    },
-    color: colorVars['--cl-color-foreground'],
-    cursor: { default: 'pointer', ':where([data-disabled])': 'not-allowed' },
-    display: 'flex',
-    // The viewport is a height-capped flex column; without this the rows squash instead of scrolling.
-    flexShrink: 0,
-    fontFamily: fontFamilyVars['--cl-font-family-sans'],
-    fontSize: typeScaleVars['--cl-text-sm-size'],
-    fontWeight: fontWeightVars['--cl-font-medium'],
-    lineHeight: typeScaleVars['--cl-text-sm-leading'],
-    opacity: { default: 1, ':where([data-disabled])': 0.5 },
     outlineOffset: 0,
-    paddingInlineEnd: space['1.5'],
-    paddingInlineStart: space['1.5'],
-    position: 'relative',
-    textAlign: 'start',
-    minHeight: space['8'],
-    width: '100%',
-    // Extends the hit area over the gaps between rows, as Menu items do.
-    '::before': {
-      insetBlock: `calc(-1 * ${space['0.5']})`,
-      insetInline: `calc(-1 * ${space['0.5']})`,
-      content: '""',
-      position: 'absolute',
-    },
   },
   described: {
     paddingBlock: space['2'],
-  },
-});
-
-export const media = stylex.create({
-  base: {
-    alignItems: 'center',
-    alignSelf: 'flex-start',
-    aspectRatio: '1/1',
-    display: 'flex',
-    flexShrink: 0,
-    justifyContent: 'center',
-    width: space['5'],
-  },
-});
-
-export const content = stylex.create({
-  base: {
-    display: 'flex',
-    flexDirection: 'column',
-    flexGrow: 1,
-    minWidth: 0,
-  },
-});
-
-export const description = stylex.create({
-  base: {
-    color: colorVars['--cl-color-foreground-secondary'],
-    fontWeight: fontWeightVars['--cl-font-normal'],
   },
 });
 
@@ -200,19 +128,6 @@ export const separator = stylex.create({
     backgroundColor: colorVars['--cl-color-border-subtle'],
     blockSize: '1px',
     flexShrink: 0,
-  },
-});
-
-// Rendered on every row and shown only on the selected one, so labels never shift with selection.
-export const indicator = stylex.create({
-  base: {
-    alignItems: 'center',
-    alignSelf: 'flex-start',
-    color: colorVars['--cl-color-foreground-secondary'],
-    display: 'inline-flex',
-    flexShrink: 0,
-    visibility: { default: 'hidden', ':is([data-selected])': 'visible' },
-    height: space['5'],
   },
 });
 

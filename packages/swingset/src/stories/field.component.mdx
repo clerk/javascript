@@ -45,14 +45,14 @@ Field does not validate controls or render errors automatically. Its parts may a
 
 Pass `visuallyHidden` to `Field.Label` when the surrounding UI already makes the label redundant. The label is still rendered and still associated with the control, so the control keeps its accessible name — unlike dropping the label and relying on a `placeholder`, which is not an accessible name. It applies the same style as the [VisuallyHidden](/components/visually-hidden) component.
 
-### Centered description
+### Centered
 
 <Story
-  name='CenteredDescription'
+  name='Centered'
   storyModule={FieldStories}
 />
 
-Pass `align='center'` to `Field.Description` when the control above it is centered, like a verification code. It defaults to `start` and carries `data-align`.
+Pass `align='center'` to `Field.Root` when its control is centered, like a verification code. The label, description, feedback and `Otp` boxes follow it. It defaults to `start` and carries `data-align`.
 
 ### Error
 

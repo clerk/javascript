@@ -112,12 +112,8 @@ dependencies {
   implementation "org.jetbrains.kotlinx:kotlinx-coroutines-android:$kotlinxCoroutinesVersion"
 
   // Clerk Android SDK with prebuilt UI
-  // Exclude kotlin-stdlib to prevent 2.3.0 from polluting the project
   // Exclude transitive OkHttp modules so the compatible versions below control resolution.
   implementation("com.clerk:clerk-android-ui:$clerkAndroidUiVersion") {
-    exclude group: 'org.jetbrains.kotlin', module: 'kotlin-stdlib'
-    exclude group: 'org.jetbrains.kotlin', module: 'kotlin-stdlib-jdk7'
-    exclude group: 'org.jetbrains.kotlin', module: 'kotlin-stdlib-jdk8'
     exclude group: 'com.squareup.okhttp3', module: 'okhttp'
     exclude group: 'com.squareup.okhttp3', module: 'okhttp-urlconnection'
   }
@@ -125,9 +121,6 @@ dependencies {
   // clerk-android-api. Pinning the api explicitly here keeps consumers
   // compiling against the same version we ship the UI from.
   implementation("com.clerk:clerk-android-api:$clerkAndroidApiVersion") {
-    exclude group: 'org.jetbrains.kotlin', module: 'kotlin-stdlib'
-    exclude group: 'org.jetbrains.kotlin', module: 'kotlin-stdlib-jdk7'
-    exclude group: 'org.jetbrains.kotlin', module: 'kotlin-stdlib-jdk8'
     exclude group: 'com.squareup.okhttp3', module: 'okhttp'
     exclude group: 'com.squareup.okhttp3', module: 'okhttp-urlconnection'
   }

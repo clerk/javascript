@@ -5,7 +5,7 @@ import { createElement, type ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { FormSubmitError } from '../../../../components/form';
-import { MosaicLocalizationProvider, resolveLocalization, useErrorText } from '../../../../localization';
+import { MosaicLocalizationContext, resolveLocalization, useErrorText } from '../../../../localization';
 import { passwordFormError } from '../user-profile-password-errors';
 import { passwordFieldFeedback } from '../user-profile-password-feedback';
 
@@ -27,7 +27,7 @@ const localization = resolveLocalization({
 const messages = localization.messages.userProfile.password;
 function resolver(value = localization) {
   const wrapper = ({ children }: { children: ReactNode }) =>
-    createElement(MosaicLocalizationProvider, { value }, children);
+    createElement(MosaicLocalizationContext.Provider, { value }, children);
   return renderHook(() => useErrorText(), { wrapper }).result.current;
 }
 function format(data: ConstructorParameters<typeof ClerkAPIResponseError>[1]['data'], current = false) {

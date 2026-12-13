@@ -2085,6 +2085,7 @@ export const zhTW: LocalizationResource = {
         infoText__ableToScan: '在驗證器應用程式中設定新的登入方法，並掃描以下 QR 碼以連結至您的帳戶。',
         infoText__unableToScan: '在驗證器中設定新的登入方法，並掃描以下 QR 碼以連結至您的帳戶。',
         inputLabel__unableToScan1: '請確認 Time-based 或 One-time passwords 已啟用，然後完成帳戶連結。',
+        qrCodeLabel: undefined,
       },
       success: {
         finishButton: '繼續',
@@ -2422,6 +2423,7 @@ export const zhTW: LocalizationResource = {
         infoText__unableToScan: '在驗證器中設定新的登入方式，並輸入下方提供的金鑰 (Key)。',
         inputLabel__unableToScan1: '請確認已啟用 TOTP (基於時間的一次性密碼)，然後完成帳戶連結。',
         inputLabel__unableToScan2: '或者，若您的驗證器支援 TOTP URI，您也可以複製完整的 URI。',
+        qrCodeLabel: undefined,
       },
       removeResource: {
         messageLine1: '登入時將不再需要輸入此驗證器的驗證碼。',

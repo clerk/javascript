@@ -5,6 +5,7 @@ import type { SwitcherModel } from './switcher.model';
 import type { SwitcherMenuProps, SwitcherMode } from './switcher.types';
 import { switcherBusyKeys } from './switcher.types';
 import type { SwitcherTriggerOptions, SwitcherViewProps } from './switcher.view';
+import { surfaceForMode } from './switcher-surface';
 
 /** The model once Clerk has answered, which is the only shape an action can start from. */
 export type SwitcherReadyModel = Extract<SwitcherModel, { status: 'ready' }>;
@@ -207,6 +208,7 @@ export function useSwitcherController(
     status: 'ready',
     ...data,
     mode,
+    surface: surfaceForMode(requestedMode ?? 'combined'),
     customMenuItems: menuItems,
     menuItemOrder,
     open: context.open,

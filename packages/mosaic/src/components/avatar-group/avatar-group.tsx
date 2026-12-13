@@ -5,12 +5,13 @@ import React from 'react';
 
 import { fill } from '../../localization/messages';
 import { useRender } from '../../primitives/utils';
+import { Provider, useRequiredContext } from '../../primitives/utils/context';
 import type { MosaicComponentProps, MosaicElementProps } from '../../props';
 import { mergeStyleProps, themeProps } from '../../props';
 import { focusOutline } from '../../styles/focus-outline.styles';
 import { mediaSizes } from '../../styles/media-size.styles';
 import { reset } from '../../styles/reset.styles';
-import { AvatarContext } from '../avatar/avatar.context';
+import { AvatarContext, InternalAvatarStylesContext } from '../avatar/avatar.context';
 import { shapes, sizes as avatarSizes, styles as avatarStyles } from '../avatar/avatar.styles';
 import { itemShapes, sizes, styles } from './avatar-group.styles';
 
@@ -34,25 +35,27 @@ const AvatarGroupRoot = React.forwardRef<HTMLDivElement, AvatarGroupProps>(funct
   ref,
 ) {
   const group = React.useMemo<AvatarGroupContextValue>(() => ({ shape, size }), [shape, size]);
-  const avatarDefaults = React.useMemo(
-    () => ({ shape, size, styles: [itemShapes[shape], styles.item] }),
-    [shape, size],
-  );
+  const avatarDefaults = React.useMemo(() => ({ shape, size }), [shape, size]);
+  const itemStyles = React.useMemo(() => [itemShapes[shape], styles.item], [shape]);
 
   return (
-    <AvatarGroupContext.Provider value={group}>
-      <AvatarContext.Provider value={avatarDefaults}>
-        <div
-          ref={ref}
-          role='group'
-          {...mergeStyleProps(
-            themeProps('avatar-group', { shape, size }),
-            stylex.props(reset.base, styles.root, sizes[size], xstyle),
-            rest,
-          )}
-        />
-      </AvatarContext.Provider>
-    </AvatarGroupContext.Provider>
+    <Provider
+      values={[
+        [AvatarGroupContext, group],
+        [AvatarContext, avatarDefaults],
+        [InternalAvatarStylesContext, itemStyles],
+      ]}
+    >
+      <div
+        ref={ref}
+        role='group'
+        {...mergeStyleProps(
+          themeProps('avatar-group', { shape, size }),
+          stylex.props(reset.base, styles.root, sizes[size], xstyle),
+          rest,
+        )}
+      />
+    </Provider>
   );
 });
 
@@ -64,10 +67,7 @@ export interface AvatarGroupOverflowProps extends MosaicComponentProps<'span'> {
 
 const AvatarGroupOverflow = React.forwardRef<HTMLSpanElement, AvatarGroupOverflowProps>(
   function MosaicAvatarGroupOverflow({ count, label = '{count} more', render, children, xstyle, ...rest }, ref) {
-    const group = React.useContext(AvatarGroupContext);
-    if (!group) {
-      throw new Error('<AvatarGroup.Overflow> must be rendered inside <AvatarGroup.Root>');
-    }
+    const group = useRequiredContext(AvatarGroupContext, 'AvatarGroup.Root');
     const { shape, size } = group;
     const interactive = Boolean(render);
 

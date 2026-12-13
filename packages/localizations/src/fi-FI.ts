@@ -2113,6 +2113,7 @@ export const fiFI: LocalizationResource = {
         infoText__unableToScan: 'Aseta uusi kirjautumistapa todennussovellukseesi ja syötä alla annettu avain.',
         inputLabel__unableToScan1:
           'Varmista, että Aikaperusteiset tai Yksittäiset salasanat on käytössä ja viimeistele tilin linkitys.',
+        qrCodeLabel: undefined,
       },
       success: {
         finishButton: 'Jatka',
@@ -2479,6 +2480,7 @@ export const fiFI: LocalizationResource = {
           'Varmista, että Aikaperusteiset tai Yksittäiset salasanat on käytössä ja viimeistele tilin linkitys.',
         inputLabel__unableToScan2:
           'Vaihtoehtoisesti, jos todennussovelluksesi tukee TOTP-URI:ta, voit myös kopioida koko URI:n.',
+        qrCodeLabel: undefined,
       },
       removeResource: {
         messageLine1: 'Tämän todennussovelluksen avulla ei enää tarvita vahvistuskoodia kirjautuessasi sisään.',

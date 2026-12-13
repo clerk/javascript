@@ -2111,6 +2111,7 @@ export const bnIN: LocalizationResource = {
         infoText__unableToScan: 'আপনার অথেনটিকেটরে একটি নতুন সাইন-ইন পদ্ধতি সেট আপ করুন এবং নীচে প্রদত্ত কী লিখুন।',
         inputLabel__unableToScan1:
           'নিশ্চিত করুন যে টাইম-ভিত্তিক বা একবার ব্যবহারযোগ্য পাসওয়ার্ড সক্ষম আছে, তারপর আপনার অ্যাকাউন্ট লিঙ্ক করা সম্পূর্ণ করুন।',
+        qrCodeLabel: undefined,
       },
       success: {
         finishButton: 'চালিয়ে যান',
@@ -2477,6 +2478,7 @@ export const bnIN: LocalizationResource = {
           'নিশ্চিত করুন যে সময়-ভিত্তিক বা ওয়ান-টাইম পাসওয়ার্ড সক্ষম করা আছে, তারপর আপনার অ্যাকাউন্ট লিঙ্ক করা শেষ করুন।',
         inputLabel__unableToScan2:
           'বিকল্পভাবে, আপনার অথেনটিকেটর যদি TOTP URI সমর্থন করে, তাহলে আপনি সম্পূর্ণ URI-ও কপি করতে পারেন।',
+        qrCodeLabel: undefined,
       },
       removeResource: {
         messageLine1: 'সাইন ইন করার সময় এই অথেনটিকেটর থেকে যাচাইকরণ কোড আর প্রয়োজন হবে না।',

@@ -7,7 +7,7 @@ import { EyeSlash } from '../../icons/glyphs/eye-slash';
 import type { MosaicElementProps } from '../../props';
 import { themeProps } from '../../props';
 import { Button } from '../button';
-import { useOptionalFieldContext } from '../field/field.context';
+import { FieldContext } from '../field/field.context';
 import { Icon } from '../icon';
 import { InputContext } from '../input';
 import { InputGroup } from '../input-group';
@@ -51,7 +51,7 @@ export const PasswordInput = React.forwardRef<HTMLInputElement, PasswordInputPro
 ) {
   const inputDefaults = React.useContext(InputContext);
   const size = sizeProp ?? inputDefaults?.size ?? 'md';
-  const field = useOptionalFieldContext();
+  const field = React.useContext(FieldContext);
   const disabled = disabledProp ?? field?.disabled ?? false;
   const ariaInvalid = ariaInvalidProp ?? (field?.invalid ? true : undefined);
   const invalid = ariaInvalid === true || ariaInvalid === 'true';

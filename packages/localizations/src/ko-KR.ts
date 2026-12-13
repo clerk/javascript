@@ -2130,6 +2130,7 @@ export const koKR: LocalizationResource = {
         infoText__ableToScan: '인증 앱에서 새 로그인 방법을 만들고 QR 코드를 스캔해 계정에 연결해 주세요.',
         infoText__unableToScan: '인증 앱에서 새 로그인 방법을 만든 다음 아래 키를 입력해 주세요.',
         inputLabel__unableToScan1: '시간 기반 또는 일회용 비밀번호가 켜져 있는지 확인한 뒤 계정 연결을 완료해 주세요.',
+        qrCodeLabel: '인증 앱 설정 QR 코드',
       },
       success: {
         finishButton: '계속',
@@ -2484,6 +2485,7 @@ export const koKR: LocalizationResource = {
         infoText__unableToScan: '인증 장치에서 새 로그인 방법을 만든 다음 아래 키를 입력해 주세요.',
         inputLabel__unableToScan1: '시간 기반 또는 일회용 비밀번호가 켜져 있는지 확인한 뒤 계정 연결을 완료해 주세요.',
         inputLabel__unableToScan2: '인증 앱이 TOTP URI를 지원한다면 전체 URI를 복사해도 돼요.',
+        qrCodeLabel: '인증 앱 설정 QR 코드',
       },
       removeResource: {
         messageLine1: '로그인할 때 더 이상 이 인증자의 인증 코드가 필요하지 않아요.',

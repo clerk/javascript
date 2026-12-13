@@ -2096,6 +2096,7 @@ export const enGB: LocalizationResource = {
         infoText__ableToScan: undefined,
         infoText__unableToScan: undefined,
         inputLabel__unableToScan1: undefined,
+        qrCodeLabel: undefined,
       },
       success: {
         finishButton: undefined,
@@ -2453,6 +2454,7 @@ export const enGB: LocalizationResource = {
           'Make sure Time-based or One-time passwords is enabled, then finish linking your account.',
         inputLabel__unableToScan2:
           'Alternatively, if your authenticator supports TOTP URIs, you can also copy the full URI.',
+        qrCodeLabel: undefined,
       },
       removeResource: {
         messageLine1: 'Verification codes from this authenticator will no longer be required when signing in.',

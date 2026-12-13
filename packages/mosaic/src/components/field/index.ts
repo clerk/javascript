@@ -1,8 +1,9 @@
 /** Styled parts for composing an automatically associated single-control field. */
 export * as Field from './field.parts';
 export type {
-  FieldDescriptionAlign,
+  FieldAlign,
   FieldDescriptionProps,
+  FieldDetailsProps,
   FieldErrorProps,
   FieldFeedbackProps,
   FieldHeaderProps,

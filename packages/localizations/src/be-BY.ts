@@ -2100,6 +2100,7 @@ export const beBY: LocalizationResource = {
         infoText__ableToScan: undefined,
         infoText__unableToScan: undefined,
         inputLabel__unableToScan1: undefined,
+        qrCodeLabel: undefined,
       },
       success: {
         finishButton: undefined,
@@ -2459,6 +2460,7 @@ export const beBY: LocalizationResource = {
           'Упэўніцеся, што ўключаныя адзіночныя паролі на аснове часу, затым завяршыце звязванне сваёй уліковай запісю.',
         inputLabel__unableToScan2:
           'Акрамя таго, калі ваша прыкладанне аўтэнтыфікацыі падтрымлівае URI TOTP, вы таксама можаце скапіраваць поўны URI.',
+        qrCodeLabel: undefined,
       },
       removeResource: {
         messageLine1:

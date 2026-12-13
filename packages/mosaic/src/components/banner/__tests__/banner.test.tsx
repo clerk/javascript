@@ -3,6 +3,7 @@ import { render, screen } from '@testing-library/react';
 import React from 'react';
 import { describe, expect, it } from 'vitest';
 
+import { Button } from '../../button';
 import { Banner } from '..';
 
 const overrides = stylex.create({
@@ -20,8 +21,10 @@ describe('Mosaic Banner', () => {
   it('renders its label and description', () => {
     render(
       <Banner.Root>
-        <Banner.Label>Info banner</Banner.Label>
-        <Banner.Description>Here is a tip for how this should work</Banner.Description>
+        <Banner.Content>
+          <Banner.Label>Info banner</Banner.Label>
+          <Banner.Description>Here is a tip for how this should work</Banner.Description>
+        </Banner.Content>
       </Banner.Root>,
     );
     expect(screen.getByText('Info banner')).toBeInTheDocument();
@@ -40,8 +43,10 @@ describe('Mosaic Banner', () => {
   it.each(COLORS)('reflects the %s color on every part', color => {
     const { container } = render(
       <Banner.Root color={color}>
-        <Banner.Label>Label</Banner.Label>
-        <Banner.Description>Description</Banner.Description>
+        <Banner.Content>
+          <Banner.Label>Label</Banner.Label>
+          <Banner.Description>Description</Banner.Description>
+        </Banner.Content>
       </Banner.Root>,
     );
     expect(container.querySelector('.cl-banner-root')).toHaveAttribute('data-color', color);
@@ -73,8 +78,10 @@ describe('Mosaic Banner', () => {
   it('applies xstyle on every part', () => {
     const { container } = render(
       <Banner.Root xstyle={overrides.root}>
-        <Banner.Label xstyle={overrides.label}>Label</Banner.Label>
-        <Banner.Description xstyle={overrides.description}>Description</Banner.Description>
+        <Banner.Content>
+          <Banner.Label xstyle={overrides.label}>Label</Banner.Label>
+          <Banner.Description xstyle={overrides.description}>Description</Banner.Description>
+        </Banner.Content>
       </Banner.Root>,
     );
     expect(container.querySelector('.cl-banner-root')).toHaveClass('cl-banner-root', ...atoms(overrides.root));
@@ -101,8 +108,10 @@ describe('Mosaic Banner', () => {
         id='renewal'
         role='status'
       >
-        <Banner.Label ref={labelRef}>Label</Banner.Label>
-        <Banner.Description ref={descriptionRef}>Description</Banner.Description>
+        <Banner.Content>
+          <Banner.Label ref={labelRef}>Label</Banner.Label>
+          <Banner.Description ref={descriptionRef}>Description</Banner.Description>
+        </Banner.Content>
       </Banner.Root>,
     );
     expect(rootRef.current).toBe(container.querySelector('.cl-banner-root'));
@@ -118,8 +127,10 @@ describe('Mosaic Banner', () => {
         color='warning'
         render={<section />}
       >
-        <Banner.Label render={<h2 />}>Warning banner</Banner.Label>
-        <Banner.Description render={<div />}>Your payment could not be processed.</Banner.Description>
+        <Banner.Content>
+          <Banner.Label render={<h2 />}>Warning banner</Banner.Label>
+          <Banner.Description render={<div />}>Your payment could not be processed.</Banner.Description>
+        </Banner.Content>
       </Banner.Root>,
     );
     const label = screen.getByRole('heading', { name: 'Warning banner' });
@@ -129,5 +140,77 @@ describe('Mosaic Banner', () => {
     const description = screen.getByText('Your payment could not be processed.');
     expect(description.tagName).toBe('DIV');
     expect(description).toHaveClass('cl-banner-description');
+  });
+  it('groups the label and description in a content part', () => {
+    render(
+      <Banner.Root color='warning'>
+        <Banner.Content>
+          <Banner.Content>
+            <Banner.Label>Label</Banner.Label>
+            <Banner.Description>Description</Banner.Description>
+          </Banner.Content>
+        </Banner.Content>
+      </Banner.Root>,
+    );
+    const content = screen.getByText('Label').parentElement;
+    expect(content).toHaveClass('cl-banner-content');
+    expect(content).toContainElement(screen.getByText('Description'));
+  });
+
+  it('renders actions with extra-small neutral outline buttons by default', () => {
+    render(
+      <Banner.Root>
+        <Banner.Content>
+          <Banner.Label>Label</Banner.Label>
+        </Banner.Content>
+        <Banner.Actions>
+          <Button>Dismiss</Button>
+          <Button>Upgrade</Button>
+        </Banner.Actions>
+      </Banner.Root>,
+    );
+    const actions = screen.getByRole('button', { name: 'Dismiss' }).parentElement;
+    expect(actions).toHaveClass('cl-banner-actions');
+    for (const name of ['Dismiss', 'Upgrade']) {
+      const button = screen.getByRole('button', { name });
+      expect(button).toHaveAttribute('data-size', 'xs');
+      expect(button).toHaveAttribute('data-variant', 'outline');
+      expect(button).toHaveAttribute('data-color', 'neutral');
+    }
+  });
+
+  it('lets a button override the action defaults', () => {
+    render(
+      <Banner.Root>
+        <Banner.Actions>
+          <Button
+            color='primary'
+            variant='filled'
+            size='md'
+          >
+            Upgrade
+          </Button>
+        </Banner.Actions>
+      </Banner.Root>,
+    );
+    const button = screen.getByRole('button', { name: 'Upgrade' });
+    expect(button).toHaveAttribute('data-size', 'md');
+    expect(button).toHaveAttribute('data-variant', 'filled');
+    expect(button).toHaveAttribute('data-color', 'primary');
+  });
+
+  it('keeps the action defaults off buttons outside the actions', () => {
+    render(
+      <Banner.Root>
+        <Banner.Content>
+          <Banner.Label>Label</Banner.Label>
+          <Button>Inline</Button>
+        </Banner.Content>
+      </Banner.Root>,
+    );
+    const button = screen.getByRole('button', { name: 'Inline' });
+    expect(button).toHaveAttribute('data-size', 'md');
+    expect(button).toHaveAttribute('data-variant', 'filled');
+    expect(button).toHaveAttribute('data-color', 'primary');
   });
 });

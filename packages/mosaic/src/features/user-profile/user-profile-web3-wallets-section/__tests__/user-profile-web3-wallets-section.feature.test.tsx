@@ -21,11 +21,12 @@ import {
 } from '../../../../__tests__/feature/fapi';
 import { openMenu } from '../../../../__tests__/feature/menu';
 import { renderWithClerk } from '../../../../__tests__/feature/render';
+import { registerWallets } from '../../../../__tests__/feature/wallets';
 import { Dialog } from '../../../../components/dialog';
 import { MosaicProvider } from '../../../../mosaic-provider';
 import { UserProfileSolanaWalletView } from '../user-profile-solana-wallet.view';
 import { UserProfileWeb3WalletsSection } from '../user-profile-web3-wallets-section';
-import { registerWallets, signedInWallets, web3Environment } from './user-profile-web3-wallets.fixtures';
+import { signedInWallets, web3Environment } from './user-profile-web3-wallets.fixtures';
 
 describe('Web3 wallets', () => {
   const walletFactors = ['web3_metamask_signature', 'web3_solana_signature'] as const;

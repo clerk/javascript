@@ -162,6 +162,12 @@ export function createClerkInstance(ClerkClass: typeof Clerk) {
           throw new Error('Clerk: Ignored a response for a client that was signed out.');
         }
       };
+      const dropStaleResponse = (requestInit: FapiRequestInit) => {
+        const tokenCache = __internal_tokenCache as TokenCache & Partial<ClientTokenCache>;
+        if (requestInit.signal && tokenCache.isStaleRequest?.(requestInit.signal)) {
+          throw new Error('Clerk: Ignored a stale client response.');
+        }
+      };
       const requestTokens = new WeakMap<FapiRequestInit, string | null>();
       const appVersionRequestHooks = isNative() ? createAppVersionRequestHooks() : null;
 
@@ -368,6 +374,7 @@ export function createClerkInstance(ClerkClass: typeof Clerk) {
           );
           nativeApiErrorShown = true;
         }
+        dropStaleResponse(requestInit);
       });
     }
 

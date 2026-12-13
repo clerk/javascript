@@ -496,18 +496,23 @@ describe('Mosaic Field', () => {
     expect(screen.getByRole('textbox', { name: 'Email' })).toHaveAttribute('id', label.getAttribute('for'));
   });
 
-  it('aligns the description', () => {
+  it('reflects its alignment on the root', () => {
     render(
-      <Field.Root>
-        <Field.Label>Code</Field.Label>
-        <Input />
-        <Field.Description>Start aligned</Field.Description>
-        <Field.Description align='center'>Centered</Field.Description>
-      </Field.Root>,
+      <>
+        <Field.Root data-testid='start'>
+          <Input />
+        </Field.Root>
+        <Field.Root
+          data-testid='center'
+          align='center'
+        >
+          <Input />
+        </Field.Root>
+      </>,
     );
 
-    expect(screen.getByText('Start aligned')).toHaveAttribute('data-align', 'start');
-    expect(screen.getByText('Centered')).toHaveAttribute('data-align', 'center');
+    expect(screen.getByTestId('start')).toHaveAttribute('data-align', 'start');
+    expect(screen.getByTestId('center')).toHaveAttribute('data-align', 'center');
   });
 
   it('supports render escape hatches on every part', () => {

@@ -1,12 +1,14 @@
 import { QRCodeSVG } from 'qrcode.react';
 
-import { descriptors, Flex } from '../customizables';
+import type { LocalizationKey } from '../customizables';
+import { descriptors, Flex, useLocalizations } from '../customizables';
 import type { PropsOfComponent } from '../styledSystem';
 
-type QRCodeProps = PropsOfComponent<typeof Flex> & { url: string; size?: number };
+type QRCodeProps = PropsOfComponent<typeof Flex> & { url: string; label: LocalizationKey; size?: number };
 
 export const QRCode = (props: QRCodeProps) => {
-  const { size = 200, url, ...rest } = props;
+  const { size = 200, url, label, ...rest } = props;
+  const { t } = useLocalizations();
   return (
     <Flex
       elementDescriptor={descriptors.qrCodeRow}
@@ -19,6 +21,7 @@ export const QRCode = (props: QRCodeProps) => {
         <QRCodeSVG
           value={url || ''}
           size={size}
+          aria-label={t(label)}
         />
       </Flex>
     </Flex>

@@ -15,7 +15,7 @@ import { HeadingLevelProvider } from '../heading';
 import { Icon } from '../icon';
 import type { PanelBack } from '../panel';
 import { Panel } from '../panel';
-import { usePanelTitle } from '../panel/panel';
+import { PanelContext } from '../panel/panel';
 import { Section } from '../section';
 import { Profile } from '.';
 import type { ProfileRootProps } from './profile';
@@ -1099,7 +1099,8 @@ describe('Profile', () => {
     it('makes the page title the panel title inside a profile page', () => {
       let panelTitle: () => HTMLDivElement | null = () => null;
       function ReadPanelTitle() {
-        panelTitle = usePanelTitle();
+        const panel = React.useContext(PanelContext);
+        panelTitle = () => panel?.titleRef.current ?? null;
         return null;
       }
       render(

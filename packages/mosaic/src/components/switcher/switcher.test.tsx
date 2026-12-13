@@ -9,7 +9,7 @@ import { axe } from '../../primitives/test-utils/axe';
 import { Card } from '../card';
 import type { SwitcherRootProps } from '.';
 import { Switcher } from '.';
-import { SwitcherSurfaceProvider } from './switcher.context';
+import { SwitcherSurfaceContext } from './switcher.context';
 
 function PopupContent() {
   return (
@@ -74,9 +74,9 @@ describe('Switcher', () => {
   it.each(['user-button', 'organization-switcher'] as const)('takes the %s slot prefix from the surface', surface => {
     const { container } = render(
       <MosaicProvider>
-        <SwitcherSurfaceProvider value={surface}>
+        <SwitcherSurfaceContext.Provider value={surface}>
           <PopupContent />
-        </SwitcherSurfaceProvider>
+        </SwitcherSurfaceContext.Provider>
       </MosaicProvider>,
     );
 

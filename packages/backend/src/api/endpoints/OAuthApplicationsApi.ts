@@ -68,6 +68,8 @@ export type ExchangeOAuthApplicationTokenParams = {
   resource: string;
   /** The scopes requested for the issued token. Each element must be a single, non-empty [scope token](https://www.rfc-editor.org/rfc/rfc6749#section-3.3): printable ASCII without spaces, double quotes, or backslashes. */
   scope?: string[];
+  /** The ID of the Organization the issued token is for, sent as `organization_id`. Required when the subject token was granted for more than one Organization, and must be one of those Organizations. Omitted when empty. */
+  organizationId?: string;
 };
 
 /**
@@ -178,6 +180,9 @@ function tokenExchangeBody(params: ExchangeOAuthApplicationTokenParams) {
   });
   if (params.scope?.length) {
     body.set('scope', params.scope.join(' '));
+  }
+  if (params.organizationId) {
+    body.set('organization_id', params.organizationId);
   }
   return body;
 }
