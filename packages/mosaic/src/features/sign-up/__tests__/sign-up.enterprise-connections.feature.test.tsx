@@ -57,7 +57,7 @@ afterEach(() => {
 
 async function submitEnterpriseEmail(
   signUp: FakeFapiSeed['signUp'] = severalConnections,
-  options?: Parameters<typeof renderWithClerk>[1],
+  options?: NonNullable<Parameters<typeof renderWithClerk>[1]>['loadOptions'],
   props: SignUpProps = {},
 ) {
   const first = await renderSignUp({ signUp }, props, options);
@@ -184,7 +184,9 @@ describe('choosing between several enterprise connections', () => {
     fapi.signUp.returnFromOAuth();
     window.history.replaceState(null, '', `${callback.pathname}${callback.search}`);
     const { navigate } = await renderWithClerk(<SignUp {...PATH_ROUTING} />, {
-      signUpFallbackRedirectUrl: '/welcome',
+      loadOptions: {
+        signUpFallbackRedirectUrl: '/welcome',
+      },
     });
     await passProtectCheck(userEvent.setup());
 

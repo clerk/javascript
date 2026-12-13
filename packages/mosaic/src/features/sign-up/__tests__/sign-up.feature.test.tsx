@@ -914,7 +914,7 @@ describe('SignUp', () => {
         <StrictMode>
           <SignUp />
         </StrictMode>,
-        { signUpFallbackRedirectUrl: '/welcome' },
+        { loadOptions: { signUpFallbackRedirectUrl: '/welcome' } },
       );
 
       await waitFor(() => expect(navigate).toHaveBeenCalledWith('/welcome'));

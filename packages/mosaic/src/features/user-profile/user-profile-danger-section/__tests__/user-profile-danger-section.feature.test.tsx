@@ -19,7 +19,7 @@ function signedIn(sessions = [fapiSession({ id: 'sess_1', user: alice })]) {
 
 async function renderSection(seed: FakeFapiSeed = signedIn()) {
   const fapi = serveFapi(seed);
-  const view = await renderWithClerk(<UserProfileDangerSection />, { afterSignOutUrl: '/signed-out' });
+  const view = await renderWithClerk(<UserProfileDangerSection />, { loadOptions: { afterSignOutUrl: '/signed-out' } });
   return { ...view, fapi };
 }
 

@@ -63,12 +63,12 @@ function socialEnvironment(overrides: FapiEnvironmentOverrides = {}) {
 
 async function startWithGoogle(
   seed: FakeFapiSeed,
-  options?: Parameters<typeof renderWithClerk>[1],
+  options?: NonNullable<Parameters<typeof renderWithClerk>[1]>['loadOptions'],
   provider: RegExp = /Google/,
   ui: ReactElement = <SignUp {...PATH_ROUTING} />,
 ) {
   const fapi = serveFapi({ environment: socialEnvironment(), ...seed });
-  const first = await renderWithClerk(ui, options);
+  const first = await renderWithClerk(ui, { loadOptions: options });
   const leave = vi.spyOn(first.clerk, '__internal_windowNavigate').mockImplementation(() => {});
   const user = userEvent.setup();
   await user.click(await screen.findByRole('button', { name: provider }));
@@ -79,11 +79,11 @@ async function startWithGoogle(
 async function returnFromGoogle(
   fapi: ReturnType<typeof serveFapi>,
   first: Awaited<ReturnType<typeof renderWithClerk>>,
-  options?: Parameters<typeof renderWithClerk>[1],
+  options?: NonNullable<Parameters<typeof renderWithClerk>[1]>['loadOptions'],
   ui: ReactElement = <SignUp {...PATH_ROUTING} />,
 ) {
   window.history.replaceState(null, '', leaveForCallback(fapi, first));
-  return renderWithClerk(ui, options);
+  return renderWithClerk(ui, { loadOptions: options });
 }
 
 function leaveForCallback(
@@ -793,7 +793,7 @@ describe('coming back with an account that already has a user', () => {
     fapi.signUp.returnFromOAuth();
     const transfer = holdRequests('post', '/v1/client/sign_ins');
 
-    const { navigate } = await renderWithClerk(<SignUp />, { signInFallbackRedirectUrl: '/home' });
+    const { navigate } = await renderWithClerk(<SignUp />, { loadOptions: { signInFallbackRedirectUrl: '/home' } });
 
     expect(screen.getByRole('progressbar', { name: 'Loading…' })).toBeInTheDocument();
     await waitFor(() => expect(transfer.requests).toHaveLength(1));
@@ -890,7 +890,9 @@ describe('coming back with an account that already has a user', () => {
     window.history.replaceState(null, '', '/sign-up');
 
     const { clerk, navigate } = await renderWithClerk(<SignUp {...PATH_ROUTING} />, {
-      signInFallbackRedirectUrl: '/home',
+      loadOptions: {
+        signInFallbackRedirectUrl: '/home',
+      },
     });
 
     expect(await screen.findByText('Something went wrong. Please try again.')).toBeInTheDocument();

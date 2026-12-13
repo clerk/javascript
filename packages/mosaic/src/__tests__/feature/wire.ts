@@ -62,8 +62,9 @@ export type ClientJSON = Omit<Shared.ClientJSON, 'sessions' | 'sign_up' | 'sign_
 };
 export type SessionVerificationJSON = Omit<
   Shared.SessionVerificationJSON,
-  'session' | 'first_factor_verification' | 'second_factor_verification'
+  'object' | 'session' | 'first_factor_verification' | 'second_factor_verification'
 > & {
+  object: 'session_reverification';
   session: SessionJSON;
   first_factor_verification: VerificationJSON | null;
   second_factor_verification: VerificationJSON | null;

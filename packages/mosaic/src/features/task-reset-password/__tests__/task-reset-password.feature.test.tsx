@@ -73,7 +73,9 @@ describe('TaskResetPassword', () => {
 
     it('leaves for the after-sign-in URL when no redirectUrlComplete is given', async () => {
       serveFapi({ client: fapiClient([fapiSession({ id: 'sess_1', user: alice })]) });
-      const { navigate } = await renderWithClerk(<TaskResetPassword />, { signInFallbackRedirectUrl: '/home' });
+      const { navigate } = await renderWithClerk(<TaskResetPassword />, {
+        loadOptions: { signInFallbackRedirectUrl: '/home' },
+      });
 
       await waitFor(() => expect(navigate).toHaveBeenCalledWith('/home'));
       expect(screen.queryByLabelText('New password')).toBeNull();

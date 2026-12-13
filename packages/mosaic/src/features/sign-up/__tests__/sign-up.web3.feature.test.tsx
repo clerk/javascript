@@ -73,9 +73,14 @@ function recordAuthRequests() {
   return requests;
 }
 
-async function renderWeb3SignUp(seed: FakeFapiSeed = {}, options?: Parameters<typeof renderWithClerk>[1]) {
+async function renderWeb3SignUp(
+  seed: FakeFapiSeed = {},
+  options?: NonNullable<Parameters<typeof renderWithClerk>[1]>['loadOptions'],
+) {
   const fapi = serveFapi({ environment: web3Environment(), ...seed });
-  const view = await renderWithClerk(<SignUp />, { signUpFallbackRedirectUrl: '/welcome', ...options });
+  const view = await renderWithClerk(<SignUp />, {
+    loadOptions: { signUpFallbackRedirectUrl: '/welcome', ...options },
+  });
   stubEvmModules(view.clerk);
   const user = userEvent.setup();
   return { ...view, fapi, user };

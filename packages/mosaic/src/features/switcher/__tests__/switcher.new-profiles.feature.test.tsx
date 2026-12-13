@@ -107,7 +107,7 @@ describe('Switcher with experimental.newProfiles', () => {
     await page.viewport(1280, 800);
     onTestFinished(() => page.viewport(414, 896));
     serveFapi(seed);
-    return renderWithClerk(tree(props), undefined, undefined, newProfiles, profile);
+    return renderWithClerk(tree(props), { experimental: newProfiles, profile: profile });
   }
 
   const profileTabs = () => screen.getAllByRole('tab').map(tab => tab.textContent);
@@ -152,12 +152,9 @@ describe('Switcher with experimental.newProfiles', () => {
     const container = document.body.appendChild(document.createElement('div'));
     onTestFinished(() => container.remove());
     serveFapi(signedIn());
-    await renderWithClerk(
-      <PortalProvider container={container}>{tree()}</PortalProvider>,
-      undefined,
-      undefined,
-      newProfiles,
-    );
+    await renderWithClerk(<PortalProvider container={container}>{tree()}</PortalProvider>, {
+      experimental: newProfiles,
+    });
     const user = await open();
 
     await user.click(screen.getByRole('button', { name: 'Settings' }));

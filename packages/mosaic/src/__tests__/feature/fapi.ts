@@ -17,6 +17,7 @@ import type {
   OrganizationSuggestionJSON,
   PublicKeyCredentialRequestOptionsJSON,
   PublicOrganizationDataJSON,
+  PublicUserDataJSON,
   TokenJSON,
   UserOrganizationInvitationJSON,
   UserSettingsJSON,
@@ -474,7 +475,7 @@ export function fapiSessionVerification(
   overrides: Partial<SessionVerificationJSON> = {},
 ): SessionVerificationJSON {
   return {
-    object: 'session_verification',
+    object: 'session_reverification',
     id: `sessverif_${session.id}`,
     status: 'needs_first_factor',
     level: 'first_factor',
@@ -584,6 +585,14 @@ export function fapiOrganization(
   };
 }
 
+export function fapiMembership(
+  organization: OrganizationJSON,
+  overrides: Partial<OrganizationMembershipJSON> & { public_user_data: PublicUserDataJSON },
+): OrganizationMembershipJSON & { public_user_data: PublicUserDataJSON };
+export function fapiMembership(
+  organization: OrganizationJSON,
+  overrides?: Partial<OrganizationMembershipJSON>,
+): OrganizationMembershipJSON;
 export function fapiMembership(
   organization: OrganizationJSON,
   overrides: Partial<OrganizationMembershipJSON> = {},

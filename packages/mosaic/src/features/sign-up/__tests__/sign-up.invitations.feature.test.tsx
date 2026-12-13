@@ -330,7 +330,9 @@ describe('opening an invitation while signed in', () => {
     });
     const creations = holdRequests('post', '/v1/client/sign_ups');
     const sawForm = watchForHeading('Create your account');
-    const { clerk, navigate } = await renderWithClerk(<SignUp />, { signUpFallbackRedirectUrl: '/welcome' });
+    const { clerk, navigate } = await renderWithClerk(<SignUp />, {
+      loadOptions: { signUpFallbackRedirectUrl: '/welcome' },
+    });
 
     await waitFor(() => expect(navigate).toHaveBeenCalledWith('/welcome'));
 

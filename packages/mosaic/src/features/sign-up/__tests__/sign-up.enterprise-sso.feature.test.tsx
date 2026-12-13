@@ -56,7 +56,7 @@ afterEach(() => {
 
 async function submitEnterpriseEmail(
   seed: FakeFapiSeed = oneConnection,
-  options?: Parameters<typeof renderWithClerk>[1],
+  options?: NonNullable<Parameters<typeof renderWithClerk>[1]>['loadOptions'],
   props: SignUpProps = {},
 ) {
   const first = await renderSignUp(seed, props, options);
@@ -323,7 +323,9 @@ describe('a Protect check on a sign-up that needs enterprise SSO', () => {
     fapi.signUp.returnFromOAuth();
     window.history.replaceState(null, '', `${callback.pathname}${callback.search}`);
     const { navigate } = await renderWithClerk(<SignUp {...PATH_ROUTING} />, {
-      signUpFallbackRedirectUrl: '/welcome',
+      loadOptions: {
+        signUpFallbackRedirectUrl: '/welcome',
+      },
     });
 
     expect(await screen.findByRole('heading', { name: 'Verifying your request' })).toBeInTheDocument();

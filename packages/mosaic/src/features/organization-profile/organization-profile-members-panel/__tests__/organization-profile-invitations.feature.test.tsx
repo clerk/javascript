@@ -955,7 +955,9 @@ describe('inviting members', () => {
       roles: [adminRole, memberRole],
     });
     const { clerk } = await renderWithClerk(<OrganizationProfileMembersPanel />);
-    if (!clerk.organization) throw new Error('Expected an organization');
+    if (!clerk.organization) {
+      throw new Error('Expected an organization');
+    }
     const inviteOperation = vi.spyOn(clerk.organization, 'inviteMembers');
     const { user: actor, dialog } = await openInviteDialog();
     await addEmails(dialog, 'grace@example.com');
@@ -969,7 +971,9 @@ describe('inviting members', () => {
     await act(async () => {
       await bulk.responded;
       const operation = inviteOperation.mock.results[0];
-      if (operation?.type !== 'return') throw new Error('Expected the invitation operation');
+      if (operation?.type !== 'return') {
+        throw new Error('Expected the invitation operation');
+      }
       await operation.value.catch(() => {});
     });
     expect(screen.queryByRole('heading', { name: 'Invitation sent' })).toBeNull();

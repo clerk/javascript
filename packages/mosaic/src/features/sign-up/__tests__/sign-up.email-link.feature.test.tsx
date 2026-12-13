@@ -73,8 +73,6 @@ const linkOutWithPhone = () => ({
 
 const linkSent = () => screen.findByRole('button', { name: /^Resend \(\d+\)$/ });
 
-const settle = () => new Promise(resolve => setTimeout(resolve, 100));
-
 const checkedSignUp = (request: Request) => CHECK_PATH.exec(new URL(request.url).pathname)?.[1];
 
 function holdChecks() {
@@ -283,7 +281,6 @@ describe('SignUp', () => {
 
       expect(await screen.findByRole('heading', { name: 'Verify your phone' })).toBeInTheDocument();
       expect(await codeSent()).toBeDisabled();
-      await settle();
       expect(fapi.signUp.preparations).toEqual(['email_link', 'phone_code:sms']);
     });
 
@@ -316,7 +313,6 @@ describe('SignUp', () => {
 
       expect(await screen.findByRole('heading', { name: 'Successfully verified email' })).toBeInTheDocument();
       expect(screen.getByText('Return to previous tab to continue')).toBeInTheDocument();
-      await settle();
       expect(fapi.signUp.preparations).toEqual(['email_link']);
       expect(sawPhoneScreen()).toBe(false);
     });
@@ -452,7 +448,6 @@ describe('SignUp', () => {
         act(() => window.history.back());
 
         expect(await screen.findByRole('heading', { name: 'Create your account' })).toBeInTheDocument();
-        await settle();
         expect(fapi.signUp.preparations).toEqual(['email_link', 'phone_code:sms']);
       },
     );
@@ -487,7 +482,9 @@ describe('SignUp', () => {
       window.history.replaceState(null, '', `${landing.pathname}${landing.search}`);
       const sawInvalid = watchForHeading('This verification link is invalid');
       const { navigate, clerk } = await renderWithClerk(<SignUp {...PATH_ROUTING} />, {
-        signUpFallbackRedirectUrl: '/welcome',
+        loadOptions: {
+          signUpFallbackRedirectUrl: '/welcome',
+        },
       });
 
       await waitFor(() => expect(navigate).toHaveBeenCalledWith(expect.stringContaining('/welcome')));

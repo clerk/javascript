@@ -9,6 +9,7 @@ import type {
   OrganizationJSON,
   OrganizationMembershipJSON,
   OrganizationSuggestionJSON,
+  PublicUserDataJSON,
   RoleJSON,
   UserOrganizationInvitationJSON,
   WaitlistJSON,
@@ -88,7 +89,7 @@ export interface FakeFapiState {
   environment: FapiEnvironment;
   client: ClientJSON;
   country?: string;
-  memberships: OrganizationMembershipJSON[];
+  memberships: Array<OrganizationMembershipJSON & { public_user_data: PublicUserDataJSON }>;
   roles: RoleJSON[];
   hasRoleSetMigration: boolean;
   invitations: UserOrganizationInvitationJSON[];
@@ -420,8 +421,8 @@ export function serveFapi(seed: FakeFapiSeed = {}): FakeFapiState {
       HttpResponse.json(state.environment, state.country ? { headers: { 'x-country': state.country } } : undefined),
     ),
     http.get(fapiUrl('/v1/client'), () => envelope(state.client, null)),
-    http.get(fapiUrl('/v1/me'), () => {
-      const user = activeUser(state);
+    http.get(fapiUrl('/v1/me'), ({ request }) => {
+      const user = requestUser(state, request);
       return user ? envelope(user, state.client) : missing();
     }),
     http.post(fapiUrl('/v1/me/external_accounts'), async ({ request }) => {
@@ -687,11 +688,19 @@ export function serveFapi(seed: FakeFapiSeed = {}): FakeFapiState {
       return envelope(entry, null);
     }),
     http.post(fapiUrl('/v1/me/change_password'), async ({ request }) => {
-      const session = findSession(state, state.client.last_active_session_id);
+      const body = new URLSearchParams(await request.text());
+      const session = requestingSession(state, request);
       if (!session) {
         return missing();
       }
-      state.passwordUpdates.push(new URLSearchParams(await request.text()));
+      if (!body.get('new_password')) {
+        const code = body.has('new_password') ? 'form_param_nil' : 'form_param_missing';
+        return HttpResponse.json(
+          { errors: [{ code, message: code, meta: { param_name: 'new_password' } }] },
+          { status: 422 },
+        );
+      }
+      state.passwordUpdates.push(body);
       const updatedUser = { ...session.user, password_enabled: true };
       const tasks = session.tasks?.filter(task => task.key !== 'reset-password') ?? [];
       const updatedSession = {
@@ -700,9 +709,26 @@ export function serveFapi(seed: FakeFapiSeed = {}): FakeFapiState {
         tasks: tasks.length ? tasks : null,
         status: tasks.length ? session.status : ('active' as const),
       };
+      const sessions = state.client.sessions
+        .filter(
+          item =>
+            body.get('sign_out_of_other_sessions') !== 'true' ||
+            item.user.id !== session.user.id ||
+            item.id === session.id,
+        )
+        .map(item =>
+          item.id === session.id
+            ? updatedSession
+            : item.user.id === session.user.id
+              ? { ...item, user: updatedUser }
+              : item,
+        );
       state.client = {
         ...state.client,
-        sessions: state.client.sessions.map(item => (item.id === session.id ? updatedSession : item)),
+        sessions,
+        last_active_session_id: sessions.some(item => item.id === state.client.last_active_session_id)
+          ? state.client.last_active_session_id
+          : session.id,
       };
       return envelope(updatedUser, state.client);
     }),
