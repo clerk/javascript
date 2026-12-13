@@ -30,7 +30,10 @@ describe('fake FAPI user updates', () => {
     });
   });
 
-  it('keeps a user change made while a session touch is in flight', async () => {
+  it.each([
+    ['/v1/client/sessions/sess_1/touch', { active_organization_id: '' }],
+    ['/v1/me/web3_wallets', { web3_wallet: '0x1234' }],
+  ])('keeps a user change made while %s reads its body', async (path, body) => {
     const user = fapiUser({
       id: 'user_1',
       email_addresses: [fapiEmailAddress({ id: 'idn_1', verification: fapiVerification('email_link') })],
@@ -43,9 +46,9 @@ describe('fake FAPI user updates', () => {
     });
     onTestFinished(() => text.mockRestore());
 
-    const response = await fetch(fapiUrl('/v1/client/sessions/sess_1/touch'), {
+    const response = await fetch(fapiUrl(path), {
       method: 'POST',
-      body: new URLSearchParams({ active_organization_id: '' }),
+      body: new URLSearchParams(body),
     });
 
     expect(response.ok).toBe(true);

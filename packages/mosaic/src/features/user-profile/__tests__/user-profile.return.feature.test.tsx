@@ -29,6 +29,7 @@ beforeAll(() => page.viewport(1280, 800));
 
 function serve() {
   serveFapi({
+    activeDevices: [],
     environment: fapiEnvironment(),
     client: fapiClient([fapiSession({ id: 'sess_1', user: fapiUser({ id: 'user_1' }) })]),
   });
