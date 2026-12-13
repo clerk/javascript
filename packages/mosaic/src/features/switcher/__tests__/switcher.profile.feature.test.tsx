@@ -71,7 +71,7 @@ async function renderWithProfile(
   seed: FakeFapiSeed = inOrganization,
   experimental: { newProfiles?: boolean } = { newProfiles: true },
 ) {
-  serveFapi(seed);
+  serveFapi({ activeDevices: [], ...seed });
   return renderWithClerk(ui, undefined, undefined, experimental, profile);
 }
 

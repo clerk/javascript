@@ -63,6 +63,7 @@ import {
   fapiVerification,
   fapiWeb3Wallet,
 } from './fapi';
+import { isolateFapiTraffic } from './isolate-fapi';
 
 const FAPI_DOMAIN = '12345.prod.lclclerk.com';
 let fapiRun = 0;
@@ -133,36 +134,20 @@ export type FakeFapiSeed = Partial<
 const unhandled: string[] = [];
 
 export const worker = setupWorker(
-  http.all(`https://*.${FAPI_DOMAIN}/*`, ({ request }) =>
-    new URL(request.url).host === fapiHost ? undefined : HttpResponse.error(),
-  ),
+  http.all(`https://*.${FAPI_DOMAIN}/*`, ({ request }) => {
+    if (new URL(request.url).host === fapiHost) {
+      unhandled.push(`${request.method} ${request.url}`);
+    }
+    return HttpResponse.error();
+  }),
 );
 
-function onlyInRun<T>(run: number, value: T): Promise<T> {
-  return run === fapiRun ? Promise.resolve(value) : new Promise(() => undefined);
-}
-
 function dropFapiTrafficFromEarlierTests() {
-  const fetchFromPage = window.fetch.bind(window);
-  window.fetch = async (input, init) => {
-    const url = new URL(input instanceof Request ? input.url : input, window.location.href);
-    if (!url.host.endsWith(`.${FAPI_DOMAIN}`)) {
-      return fetchFromPage(input, init);
-    }
-    const run = fapiRun;
-    if (url.host !== fapiHost) {
-      return new Promise(() => undefined);
-    }
-    const response = await fetchFromPage(input, init).catch(async (error: unknown) => {
-      await onlyInRun(run, undefined);
-      throw error;
-    });
-    const json = response.json.bind(response);
-    const text = response.text.bind(response);
-    response.json = () => json().then(body => onlyInRun(run, body));
-    response.text = () => text().then(body => onlyInRun(run, body));
-    return onlyInRun(run, response);
-  };
+  window.fetch = isolateFapiTraffic(window.fetch.bind(window), {
+    domain: FAPI_DOMAIN,
+    origin: window.location.href,
+    currentHost: () => fapiHost,
+  });
 }
 
 export function startWorker() {
@@ -488,11 +473,11 @@ export function serveFapi(seed: FakeFapiSeed = {}): FakeFapiState {
       return envelope({ ...account, object: 'external_account' }, state.client);
     }),
     http.post(fapiUrl('/v1/me/web3_wallets'), async ({ request }) => {
+      const body = new URLSearchParams(await request.text());
       const user = activeUser(state);
       if (!user) {
         return missing();
       }
-      const body = new URLSearchParams(await request.text());
       const address = body.get('web3_wallet');
       if (!address) {
         return missing();

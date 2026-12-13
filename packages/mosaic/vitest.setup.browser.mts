@@ -75,6 +75,7 @@ function clearCookies() {
 window.addEventListener('pagehide', clearCookies);
 
 afterEach(() => {
+  switchFapiHost();
   cleanup();
   __resetClerkQueryClientForTest();
   for (const channel of [...openChannels]) {
