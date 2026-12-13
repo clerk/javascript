@@ -17,7 +17,7 @@
     { "path": "./dist/organizationlist*.js", "maxSize": "6KB" },
     { "path": "./dist/createorganization*.js", "maxSize": "4.5KB" },
     { "path": "./dist/impersonationfab*.js", "maxSize": "4KB" },
-    { "path": "./dist/userverification*.js", "maxSize": "7KB" },
+    { "path": "./dist/userverification*.js", "maxSize": "8.5KB" },
     { "path": "./dist/useravatar*.js", "maxSize": "2.5KB" },
     { "path": "./dist/onetap*.js", "maxSize": "3.5KB" },
     { "path": "./dist/waitlist*.js", "maxSize": "3.5KB" },

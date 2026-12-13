@@ -1622,6 +1622,7 @@ export const frFR: LocalizationResource = {
       actionText: 'Vous ne pouvez pas accéder à votre compte ?',
       blockButton__backupCode: 'Utiliser un code de récupération',
       blockButton__emailCode: 'Recevoir un code par e-mail',
+      blockButton__enterpriseSSO: undefined,
       blockButton__passkey: 'Utiliser une clé de sécurité',
       blockButton__password: 'Utiliser le mot de passe',
       blockButton__phoneCode: 'Recevoir un code par téléphone',
@@ -1644,6 +1645,10 @@ export const frFR: LocalizationResource = {
       resendButton: 'Renvoyer le code',
       subtitle: 'Un code a été envoyé à votre adresse e-mail.',
       title: 'Vérification par e-mail',
+    },
+    enterpriseSSO: {
+      subtitle: undefined,
+      title: undefined,
     },
     noAvailableMethods: {
       message: "Aucune méthode de vérification n'est disponible.",
@@ -2223,6 +2228,7 @@ export const frFR: LocalizationResource = {
     protect_check_script_load_failed: undefined,
     protect_check_timed_out: undefined,
     protect_check_unsupported_environment: undefined,
+    reverification_enterprise_sso_failed: undefined,
     session_exists: 'Vous êtes déjà connecté.',
     signup_rate_limit_exceeded: undefined,
     something_went_wrong: undefined,

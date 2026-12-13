@@ -1617,6 +1617,7 @@ export const ptBR: LocalizationResource = {
       actionText: 'Não tem nenhum dos métodos? Tente outra forma.',
       blockButton__backupCode: 'Usar código de backup',
       blockButton__emailCode: 'Enviar código para {{identifier}}',
+      blockButton__enterpriseSSO: undefined,
       blockButton__passkey: 'Usar sua chave de acesso',
       blockButton__password: 'Usar senha',
       blockButton__phoneCode: 'Enviar código de telefone',
@@ -1638,6 +1639,10 @@ export const ptBR: LocalizationResource = {
       resendButton: 'Reenviar código',
       subtitle: 'Verifique seu e-mail e insira o código para continuar.',
       title: 'Verifique seu e-mail',
+    },
+    enterpriseSSO: {
+      subtitle: undefined,
+      title: undefined,
     },
     noAvailableMethods: {
       message: 'Nenhum método de verificação disponível. Entre em contato com o suporte.',
@@ -2220,6 +2225,7 @@ export const ptBR: LocalizationResource = {
     protect_check_script_load_failed: undefined,
     protect_check_timed_out: undefined,
     protect_check_unsupported_environment: undefined,
+    reverification_enterprise_sso_failed: undefined,
     session_exists: 'Você já está conectado.',
     signup_rate_limit_exceeded: undefined,
     something_went_wrong: undefined,

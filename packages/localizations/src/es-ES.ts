@@ -1616,6 +1616,7 @@ export const esES: LocalizationResource = {
       actionText: '¿No tienes acceso a este método? Prueba otra opción.',
       blockButton__backupCode: 'Usar código de respaldo',
       blockButton__emailCode: 'Usar código de correo electrónico',
+      blockButton__enterpriseSSO: undefined,
       blockButton__passkey: undefined,
       blockButton__password: 'Usar contraseña',
       blockButton__phoneCode: 'Usar código de teléfono',
@@ -1638,6 +1639,10 @@ export const esES: LocalizationResource = {
       resendButton: 'Reenviar código',
       subtitle: 'Revisa tu bandeja de entrada para el código de verificación.',
       title: 'Verificación por correo electrónico',
+    },
+    enterpriseSSO: {
+      subtitle: undefined,
+      title: undefined,
     },
     noAvailableMethods: {
       message: 'Lo sentimos, no tienes ningún método de verificación disponible. Contacta con soporte.',
@@ -2214,6 +2219,7 @@ export const esES: LocalizationResource = {
     protect_check_script_load_failed: undefined,
     protect_check_timed_out: undefined,
     protect_check_unsupported_environment: undefined,
+    reverification_enterprise_sso_failed: undefined,
     session_exists: 'Ya has iniciado sesión',
     signup_rate_limit_exceeded: undefined,
     something_went_wrong: undefined,

@@ -1610,6 +1610,7 @@ export const esUY: LocalizationResource = {
       actionText: '¿No tenés ninguno de estos?',
       blockButton__backupCode: 'Usar un código de respaldo',
       blockButton__emailCode: 'Enviar código por correo a {{identifier}}',
+      blockButton__enterpriseSSO: undefined,
       blockButton__passkey: undefined,
       blockButton__password: 'Continuar con tu contraseña',
       blockButton__phoneCode: 'Enviar código SMS a {{identifier}}',
@@ -1632,6 +1633,10 @@ export const esUY: LocalizationResource = {
       resendButton: '¿No recibiste un código? Reenviar',
       subtitle: 'Ingresá el código enviado a tu correo para continuar',
       title: 'Verificación requerida',
+    },
+    enterpriseSSO: {
+      subtitle: undefined,
+      title: undefined,
     },
     noAvailableMethods: {
       message: 'No se puede proceder con la verificación. No hay un factor de autenticación adecuado configurado',
@@ -2215,6 +2220,7 @@ export const esUY: LocalizationResource = {
     protect_check_script_load_failed: undefined,
     protect_check_timed_out: undefined,
     protect_check_unsupported_environment: undefined,
+    reverification_enterprise_sso_failed: undefined,
     session_exists: 'Ya has iniciado sesión',
     signup_rate_limit_exceeded: undefined,
     something_went_wrong: undefined,
