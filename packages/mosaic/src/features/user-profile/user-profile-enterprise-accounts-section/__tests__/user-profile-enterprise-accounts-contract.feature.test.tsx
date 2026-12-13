@@ -53,6 +53,7 @@ describe('enterprise linking server contract', () => {
       } else if (change === 'linking disabled') {
         fapi.enterpriseConnections = [{ ...okta, allow_organization_account_linking: false }];
       } else if (change === 'nonmember') {
+        fapi.memberships = [];
         fapi.client = fapiClient([fapiSession({ id: 'sess_1', user: fapiUser({ id: 'user_1' }) })]);
       } else {
         fapi.enterpriseLinking.enabled = false;
@@ -221,6 +222,7 @@ describe('enterprise linking server contract', () => {
       };
       const completed = fapiUser({
         ...enterpriseMember(),
+        organization_memberships: fapi.memberships.filter(item => item.public_user_data.user_id === 'user_1'),
         enterprise_accounts: [linked],
         external_accounts: [],
       });
@@ -266,7 +268,12 @@ describe('enterprise linking server contract', () => {
     fapi.client = fapiClient([
       fapiSession({
         id: 'sess_1',
-        user: { ...enterpriseMember(), primary_email_address_id: null, email_addresses: [] },
+        user: {
+          ...enterpriseMember(),
+          organization_memberships: fapi.memberships.filter(item => item.public_user_data.user_id === 'user_1'),
+          primary_email_address_id: null,
+          email_addresses: [],
+        },
       }),
     ]);
     await userEvent.setup().click(connect);

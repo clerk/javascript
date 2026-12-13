@@ -1,5 +1,6 @@
 import type {
   ClerkAPIErrorJSON,
+  OrganizationMembershipJSON,
   PhoneCodeChannel,
   SignInFirstFactorJSON,
   SignUpEnterpriseConnectionJSON,
@@ -237,7 +238,12 @@ function apiError(code: string, message: string): ClerkAPIErrorJSON {
 }
 
 export function signUpHandlers(
-  state: { client: ClientJSON; environment: FapiEnvironment; signUp: FakeSignUpState },
+  state: {
+    client: ClientJSON;
+    environment: FapiEnvironment;
+    signUp: FakeSignUpState;
+    memberships: OrganizationMembershipJSON[];
+  },
   fapiUrl: (path: string) => string,
 ) {
   const settings = () => state.environment.user_settings;
@@ -392,6 +398,9 @@ export function signUpHandlers(
     const number = state.client.sessions.length + 1;
     const user = fapiUser({
       id: `user_signed_up_${number}`,
+      organization_memberships: state.memberships.filter(
+        item => item.public_user_data?.user_id === `user_signed_up_${number}`,
+      ),
       first_name: signUp.first_name,
       last_name: signUp.last_name,
       username: signUp.username,

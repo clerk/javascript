@@ -599,7 +599,7 @@ export function fapiMembership(
 ): OrganizationMembershipJSON {
   return {
     object: 'organization_membership',
-    id: `orgmem_${organization.id}`,
+    id: `orgmem_${organization.id}${overrides.public_user_data ? `_${overrides.public_user_data.user_id}` : ''}`,
     organization,
     permissions: [],
     public_metadata: {},

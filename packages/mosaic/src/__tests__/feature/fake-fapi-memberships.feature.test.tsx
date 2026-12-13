@@ -75,6 +75,30 @@ describe('fake FAPI membership ownership', () => {
     });
   });
 
+  it('rejects conflicting client membership assignments with a repair instruction', () => {
+    const fapi = seed();
+    expect(() => {
+      fapi.client = fapiClient([fapiSession({ id: 'sess_alice', user: fapiUser({ id: 'user_alice' }) })]);
+    }).toThrow('Edit fapi.memberships');
+    expect(fapi.client.sessions).toHaveLength(2);
+  });
+
+  it('gives accepted invitations distinct membership identities', async () => {
+    const fapi = seed();
+    fapi.memberships = fapi.memberships.filter(membership => membership.organization.id === acme.id);
+    fapi.invitations = [fapiInvitation('inv_alice', other), fapiInvitation('inv_bob', other)];
+    for (const user of ['alice', 'bob']) {
+      const response = await fetch(
+        `${fapiUrl(`/v1/me/organization_invitations/inv_${user}/accept`)}?_clerk_session_id=sess_${user}`,
+        { method: 'POST' },
+      );
+      expect(response.status).toBe(200);
+    }
+    const members = fapi.memberships.filter(membership => membership.organization.id === other.id);
+    expect(members).toHaveLength(2);
+    expect(new Set(members.map(membership => membership.id)).size).toBe(2);
+  });
+
   it('projects accepted invitations into client, user and organization reads', async () => {
     seed();
     const accepted = await fetch(
