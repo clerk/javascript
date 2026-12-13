@@ -173,6 +173,11 @@ function dropFapiTrafficFromEarlierTests() {
 }
 
 export function startWorker() {
+  worker.events.on('unhandledException', ({ request, error }) => {
+    if (new URL(request.url).host === fapiHost) {
+      unhandled.push(`${request.method} ${request.url}: ${error instanceof Error ? error.message : String(error)}`);
+    }
+  });
   dropFapiTrafficFromEarlierTests();
   return worker.start({
     quiet: true,
