@@ -230,7 +230,7 @@ describe('UserProfile return after a redirect', () => {
             last_active_organization_id: 'org_1',
           }),
         ]),
-        memberships,
+        memberships: { user_1: memberships },
       });
     }
 

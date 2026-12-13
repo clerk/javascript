@@ -54,7 +54,7 @@ const bobSession = fapiSession({ id: 'sess_2', user: bob });
 function signedIn(overrides: FakeFapiSeed = {}): FakeFapiSeed {
   return {
     client: fapiClient([aliceSession, bobSession]),
-    memberships: aliceMemberships,
+    memberships: { user_1: aliceMemberships },
     invitations: [fapiInvitation('inv_1', gamma)],
     suggestions: [fapiSuggestion('sug_1', beta)],
     ...overrides,
@@ -610,7 +610,7 @@ describe('Switcher', () => {
                 last_active_organization_id: 'org_1',
               }),
             ]),
-            memberships,
+            memberships: { user_1: memberships },
           }),
           { organizationProfileProps: { customPages: [terms], pageOrder: ['terms'] } },
         );
@@ -643,7 +643,7 @@ describe('Switcher', () => {
         {},
         signedIn({
           client: fapiClient([fapiSession({ ...aliceSession, user: { ...alice, organization_memberships: plain } })]),
-          memberships: plain,
+          memberships: { user_1: plain },
         }),
       );
       await open();
@@ -880,7 +880,10 @@ describe('Switcher', () => {
 
   it('loads the next page of organizations when the end of the list scrolls into view', async () => {
     const many = Array.from({ length: 15 }, (_, i) => fapiOrganization({ id: `org_p${i + 1}`, name: `Org ${i + 1}` }));
-    await renderSwitcher({}, signedIn({ memberships: [fapiMembership(acme), ...many.map(o => fapiMembership(o))] }));
+    await renderSwitcher(
+      {},
+      signedIn({ memberships: { user_1: [fapiMembership(acme), ...many.map(o => fapiMembership(o))] } }),
+    );
     await open();
 
     const last = await screen.findByRole('button', { name: 'Org 9' });
@@ -904,7 +907,10 @@ describe('Switcher', () => {
 
   it('lists the active organization where its page puts it, and lists it once', async () => {
     const many = Array.from({ length: 15 }, (_, i) => fapiOrganization({ id: `org_p${i + 1}`, name: `Org ${i + 1}` }));
-    await renderSwitcher({}, signedIn({ memberships: [...many.map(o => fapiMembership(o)), fapiMembership(acme)] }));
+    await renderSwitcher(
+      {},
+      signedIn({ memberships: { user_1: [...many.map(o => fapiMembership(o)), fapiMembership(acme)] } }),
+    );
     await open();
 
     const last = await screen.findByRole('button', { name: 'Org 9' });
@@ -1117,7 +1123,10 @@ describe('Switcher', () => {
       const loner = fapiUser({ ...alice, organization_memberships: [] });
       await renderSwitcher(
         {},
-        noOffers({ memberships: [], client: fapiClient([fapiSession({ id: 'sess_1', user: loner }), bobSession]) }),
+        noOffers({
+          memberships: { user_1: [] },
+          client: fapiClient([fapiSession({ id: 'sess_1', user: loner }), bobSession]),
+        }),
       );
       await open();
 
@@ -1165,7 +1174,7 @@ describe('Switcher', () => {
 
   describe('the organization list', () => {
     it('lists the organizations held in the order they come, then the invitations, then the suggestions', async () => {
-      await renderSwitcher({}, signedIn({ memberships: [fapiMembership(other), fapiMembership(acme)] }));
+      await renderSwitcher({}, signedIn({ memberships: { user_1: [fapiMembership(other), fapiMembership(acme)] } }));
       await openWithList();
 
       expect(reading('Gamma', 'Beta', 'Personal account', 'Acme', 'Other')).toEqual([
@@ -1205,7 +1214,7 @@ describe('Switcher', () => {
       await renderSwitcher(
         {},
         signedIn({
-          memberships: [],
+          memberships: { user_1: [] },
           suggestions: [],
           client: fapiClient([fapiSession({ id: 'sess_1', user: loner })]),
         }),

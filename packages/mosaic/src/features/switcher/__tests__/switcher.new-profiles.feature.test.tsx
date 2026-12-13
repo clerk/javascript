@@ -55,7 +55,7 @@ const bobSession = fapiSession({ id: 'sess_2', user: bob });
 function signedIn(overrides: FakeFapiSeed = {}): FakeFapiSeed {
   return {
     client: fapiClient([aliceSession, bobSession]),
-    memberships: aliceMemberships,
+    memberships: { user_1: aliceMemberships },
     invitations: [fapiInvitation('inv_1', gamma)],
     suggestions: [fapiSuggestion('sug_1', beta)],
     ...overrides,

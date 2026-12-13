@@ -40,7 +40,7 @@ function serve({
       api_keys_settings: { user_api_keys_enabled: false, orgs_api_keys_enabled: orgAPIKeysEnabled },
     }),
     client: fapiClient([fapiSession({ id: 'sess_1', user, last_active_organization_id: activeOrganizationId })]),
-    memberships,
+    memberships: { user_1: memberships },
     enterpriseConnections,
   });
 }
@@ -265,7 +265,7 @@ describe('OrganizationProfile', () => {
     serveFapi({
       environment: fapiEnvironment(),
       client: fapiClient([fapiSession({ id: 'sess_1', user, last_active_organization_id: acme.id })]),
-      memberships,
+      memberships: { user_1: memberships },
     });
     const { clerk } = await renderWithClerk(<OrganizationProfile />);
     await userEvent.setup().click(profileNav().getByRole('tab', { name: 'Members' }));

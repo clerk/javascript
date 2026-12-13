@@ -47,7 +47,7 @@ function serve(permissions: string[] = ['org:sys_memberships:read']) {
   const alice = fapiUser({ id: 'user_1', organization_memberships: [currentMembership] });
   return serveFapi({
     client: fapiClient([fapiSession({ id: 'sess_1', user: alice, last_active_organization_id: organization.id })]),
-    memberships: [currentMembership, bob],
+    memberships: { user_1: [currentMembership], user_2: [bob] },
     roles: [adminRole, memberRole],
   });
 }
@@ -308,6 +308,7 @@ describe('OrganizationProfileMembersPanel', () => {
     const fapi = serve(['org:sys_memberships:read', 'org:sys_memberships:manage']);
     fapi.memberships[0] = fapiMembership(organization, {
       id: 'orgmem_self',
+      permissions: manage,
       public_user_data: {
         user_id: 'user_1',
         first_name: 'Alice',
@@ -425,7 +426,7 @@ describe('OrganizationProfileMembersPanel', () => {
     });
     serveFapi({
       client: fapiClient([fapiSession({ id: 'sess_1', user: alice, last_active_organization_id: organization.id })]),
-      memberships: [first, bob, second, carol],
+      memberships: { user_1: [first, second], user_2: [bob], user_3: [carol] },
     });
     const { clerk } = await renderWithClerk(<OrganizationProfileMembersPanel />);
     await userEvent.setup().type(await screen.findByRole('searchbox', { name: 'Search members' }), 'Bob');
@@ -469,7 +470,7 @@ describe('OrganizationProfileMembersPanel', () => {
     });
     const fapi = serveFapi({
       client: fapiClient([fapiSession({ id: 'sess_1', user: alice, last_active_organization_id: organization.id })]),
-      memberships: [first, bob, second, carol],
+      memberships: { user_1: [first, second], user_2: [bob], user_3: [carol] },
       roles: [adminRole, memberRole],
     });
     const { clerk } = await renderWithClerk(<OrganizationProfileMembersPanel />);

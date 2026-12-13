@@ -39,7 +39,7 @@ import {
   organizationSecurityHandlers,
 } from './fake-fapi/organization-security';
 import { type FakePasskeysSeed, passkeyHandlers } from './fake-fapi/passkeys';
-import { envelope, error, findSession, missing, updateUser, VERIFICATION_CODE } from './fake-fapi/shared';
+import { envelope, error, findSession, missing, requestUser, updateUser, VERIFICATION_CODE } from './fake-fapi/shared';
 import { createSignInState, type FakeSignInSeed, type FakeSignInState, signInHandlers } from './fake-fapi/sign-in';
 import { createSignUpState, type FakeSignUpSeed, type FakeSignUpState, signUpHandlers } from './fake-fapi/sign-up';
 import {
@@ -120,8 +120,12 @@ export interface ActiveDeviceRecord extends SessionWithActivitiesJSON {
 }
 
 export type FakeFapiSeed = Partial<
-  Omit<FakeFapiState, 'verification' | 'enterpriseLinking' | 'ssoBypass' | 'signIn' | 'signUp' | 'oauthDevice'>
+  Omit<
+    FakeFapiState,
+    'verification' | 'enterpriseLinking' | 'ssoBypass' | 'signIn' | 'signUp' | 'oauthDevice' | 'memberships'
+  >
 > & {
+  memberships?: Record<string, OrganizationMembershipJSON[]>;
   signIn?: FakeSignInSeed;
   signUp?: FakeSignUpSeed;
   verification?: FakeVerificationSeed;
@@ -181,50 +185,20 @@ function activeUser(state: FakeFapiState): UserJSON | undefined {
   return activeSession(state)?.user;
 }
 
-function withoutOrganization(session: SessionJSON, organizationId: string): SessionJSON {
-  return {
-    ...session,
-    user: {
-      ...session.user,
-      organization_memberships: session.user.organization_memberships.filter(m => m.organization.id !== organizationId),
-    },
-  };
-}
-
 function leaveOrganization(state: FakeFapiState, organizationId: string, userId: string): void {
-  state.memberships = state.memberships.filter(m => m.organization.id !== organizationId);
-  state.client = {
-    ...state.client,
-    sessions: state.client.sessions.map(session =>
-      session.user.id === userId ? withoutOrganization(session, organizationId) : session,
-    ),
-  };
+  state.memberships = state.memberships.filter(
+    m => m.organization.id !== organizationId || m.public_user_data?.user_id !== userId,
+  );
 }
 
 function deleteOrganization(state: FakeFapiState, organizationId: string): void {
   state.memberships = state.memberships.filter(m => m.organization.id !== organizationId);
-  state.client = {
-    ...state.client,
-    sessions: state.client.sessions.map(session => withoutOrganization(session, organizationId)),
-  };
 }
 
 function updateOrganization(state: FakeFapiState, organization: OrganizationJSON): void {
   state.memberships = state.memberships.map(membership =>
     membership.organization.id === organization.id ? { ...membership, organization } : membership,
   );
-  state.client = {
-    ...state.client,
-    sessions: state.client.sessions.map(session => ({
-      ...session,
-      user: {
-        ...session.user,
-        organization_memberships: session.user.organization_memberships.map(membership =>
-          membership.organization.id === organization.id ? { ...membership, organization } : membership,
-        ),
-      },
-    })),
-  };
 }
 
 function findWeb3Wallet(state: FakeFapiState, id: unknown): Web3WalletJSON | undefined {
@@ -348,10 +322,38 @@ export function verifyEmailOutOfBand(state: FakeFapiState, id: string): void {
 }
 
 export function serveFapi(seed: FakeFapiSeed = {}): FakeFapiState {
-  const { verification, enterpriseLinking, passkeys, ssoBypass, signIn, signUp, oauthDevice, ...rest } = seed;
+  const {
+    verification,
+    enterpriseLinking,
+    passkeys,
+    ssoBypass,
+    signIn,
+    signUp,
+    oauthDevice,
+    memberships: seededMemberships,
+    client: seededClient,
+    ...rest
+  } = seed;
+  let client = seededClient ?? fapiClient();
   const state: FakeFapiState = {
     environment: fapiEnvironment(),
-    client: fapiClient(),
+    get client() {
+      return {
+        ...client,
+        sessions: client.sessions.map(session => ({
+          ...session,
+          user: {
+            ...session.user,
+            organization_memberships: state.memberships.filter(
+              item => item.public_user_data?.user_id === session.user.id,
+            ),
+          },
+        })),
+      };
+    },
+    set client(value: ClientJSON) {
+      client = value;
+    },
     memberships: [],
     roles: [],
     hasRoleSetMigration: false,
@@ -380,6 +382,22 @@ export function serveFapi(seed: FakeFapiSeed = {}): FakeFapiState {
       ...enterpriseLinking,
     },
   };
+  const users = new Map(client.sessions.map(session => [session.user.id, session.user]));
+  const memberships = Object.fromEntries([...users].map(([id, user]) => [id, user.organization_memberships]));
+  state.memberships = Object.entries({ ...memberships, ...seededMemberships }).flatMap(([userId, items]) =>
+    items.map(membership => ({
+      ...membership,
+      public_user_data: {
+        first_name: users.get(userId)?.first_name ?? '',
+        last_name: users.get(userId)?.last_name ?? '',
+        identifier: users.get(userId)?.email_addresses[0]?.email_address ?? '',
+        image_url: users.get(userId)?.image_url ?? '',
+        has_image: users.get(userId)?.has_image ?? false,
+        ...membership.public_user_data,
+        user_id: userId,
+      },
+    })),
+  );
   let identifications = 0;
   keyPrefix = state.environment.display_config.instance_environment_type === 'development' ? 'pk_test' : 'pk_live';
 
@@ -829,7 +847,7 @@ export function serveFapi(seed: FakeFapiSeed = {}): FakeFapiState {
       return envelope({ object: 'phone_number', id: phone.id, deleted: true }, state.client);
     }),
     http.get(fapiUrl('/v1/me/organization_memberships'), ({ request }) =>
-      envelope(page(state.memberships, new URL(request.url)), null),
+      envelope(page(requestUser(state, request)?.organization_memberships ?? [], new URL(request.url)), null),
     ),
     http.get(fapiUrl('/v1/me/organization_invitations'), ({ request }) => {
       const url = new URL(request.url);
@@ -843,8 +861,8 @@ export function serveFapi(seed: FakeFapiSeed = {}): FakeFapiState {
       if (new URL(request.url).searchParams.get('_method') !== 'DELETE') {
         return undefined;
       }
-      const user = activeUser(state);
-      const membership = state.memberships.find(m => m.organization.id === params.organizationId);
+      const user = requestUser(state, request);
+      const membership = user?.organization_memberships.find(m => m.organization.id === params.organizationId);
       if (!user || !membership) {
         return missing();
       }
@@ -897,15 +915,19 @@ export function serveFapi(seed: FakeFapiSeed = {}): FakeFapiState {
         max_allowed_memberships: state.environment.organization_settings.max_allowed_memberships,
       });
       const membership = fapiMembership(organization, {
+        public_user_data: {
+          user_id: user.id,
+          first_name: user.first_name ?? '',
+          last_name: user.last_name ?? '',
+          identifier: user.email_addresses[0]?.email_address ?? '',
+          image_url: user.image_url,
+          has_image: user.has_image,
+        },
         role: 'org:admin',
         role_name: 'Admin',
         permissions: ['org:sys_memberships:manage', 'org:sys_memberships:read', 'org:sys_profile:manage'],
       });
       state.memberships = [...state.memberships, membership];
-      updateActiveUser(state, current => ({
-        ...current,
-        organization_memberships: [...current.organization_memberships, membership],
-      }));
       return envelope(organization, state.client);
     }),
     http.get(fapiUrl('/v1/me/organization_creation_defaults'), () =>
@@ -961,14 +983,29 @@ export function serveFapi(seed: FakeFapiSeed = {}): FakeFapiState {
         state.client,
       );
     }),
-    http.post(fapiUrl('/v1/me/organization_invitations/:id/accept'), ({ params }) => {
+    http.post(fapiUrl('/v1/me/organization_invitations/:id/accept'), ({ params, request }) => {
+      const user = requestUser(state, request);
       const invitation = state.invitations.find(i => i.id === params.id);
-      if (!invitation) {
+      if (!invitation || !user) {
         return missing();
       }
       const accepted = { ...invitation, status: 'accepted' as const };
       state.invitations = state.invitations.map(i => (i.id === accepted.id ? accepted : i));
-      state.memberships = [...state.memberships, fapiMembership(fapiOrganization(invitation.public_organization_data))];
+      state.memberships = [
+        ...state.memberships,
+        fapiMembership(fapiOrganization(invitation.public_organization_data), {
+          public_user_data: {
+            user_id: user.id,
+            first_name: user.first_name ?? '',
+            last_name: user.last_name ?? '',
+            identifier: user.email_addresses[0]?.email_address ?? '',
+            image_url: user.image_url,
+            has_image: user.has_image,
+          },
+          role: invitation.role,
+          role_name: invitation.role_name,
+        }),
+      ];
       return envelope(accepted, state.client);
     }),
     http.post(fapiUrl('/v1/me/organization_suggestions/:id/accept'), ({ params }) => {

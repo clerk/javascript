@@ -292,7 +292,7 @@ describe('UserProfile with an active organization', () => {
     serveFapi({
       environment: fapiEnvironment(),
       client: fapiClient([fapiSession({ id: 'sess_1', user, last_active_organization_id: acme.id })]),
-      memberships,
+      memberships: { user_1: memberships },
     });
     await renderWithClerk(<UserProfile />);
     expect(tabNames()).toEqual(['Account', 'Security']);

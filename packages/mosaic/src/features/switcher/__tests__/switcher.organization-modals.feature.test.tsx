@@ -51,7 +51,7 @@ function signedIn(): FakeFapiSeed {
   return {
     environment: fapiEnvironment({ display_config: { after_create_organization_url: '/dashboard' } }),
     client: fapiClient([fapiSession({ id: 'sess_1', user: alice, last_active_organization_id: 'org_1' })]),
-    memberships,
+    memberships: { user_1: memberships },
     roles: [role('org:admin', 'Admin'), role('org:member', 'Member')],
   };
 }

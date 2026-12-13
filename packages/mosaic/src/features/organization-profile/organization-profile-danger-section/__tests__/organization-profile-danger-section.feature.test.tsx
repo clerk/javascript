@@ -32,7 +32,7 @@ function signedIn({
   return {
     environment: fapiEnvironment({ display_config: { after_leave_organization_url: '/after-leave' } }),
     client: fapiClient([fapiSession({ id: 'sess_1', user: alice, last_active_organization_id: activeOrganizationId })]),
-    memberships,
+    memberships: { user_1: memberships },
   } satisfies FakeFapiSeed;
 }
 

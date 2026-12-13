@@ -829,7 +829,10 @@ describe('SignUp', () => {
     it('leaves once an organization is chosen, without showing the create screen or another screen', async () => {
       const acme = fapiOrganization({ id: 'org_1', name: 'Acme', slug: 'acme' });
       const { user, navigate, container } = await renderSignUp(
-        { signUp: { sessionTasks: [{ key: 'choose-organization' }] }, memberships: [fapiMembership(acme)] },
+        {
+          signUp: { sessionTasks: [{ key: 'choose-organization' }] },
+          memberships: { user_signed_up_1: [fapiMembership(acme)] },
+        },
         {},
         { signUpFallbackRedirectUrl: '/welcome' },
       );
@@ -956,7 +959,7 @@ describe('SignUp', () => {
         tasks: [{ key: 'choose-organization' }],
       });
       const { user, navigate, container } = await renderSignUp(
-        { client: fapiClient([pendingSession]), memberships: [fapiMembership(acme)] },
+        { client: fapiClient([pendingSession]), memberships: { user_existing: [fapiMembership(acme)] } },
         {},
         { signUpFallbackRedirectUrl: '/welcome' },
       );
