@@ -3,9 +3,9 @@ import * as React from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 
-import { MosaicProvider } from '../../mosaic-provider';
-import { Panel } from '../panel';
-import { Profile } from './index';
+import { MosaicProvider } from '../../../mosaic-provider';
+import { Panel } from '../../panel';
+import { Profile } from '../index';
 
 afterEach(() => cleanup());
 

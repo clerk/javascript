@@ -95,7 +95,6 @@ const Root = React.forwardRef<HTMLDivElement, ProfileRootProps>(function Profile
   }, [sentinel]);
   const compact = navLayout !== 'column';
   const dismiss = dismissOf(dialog, fullscreen && !compact);
-  const pageTitleId = React.useId();
   const pageTitleRef = React.useRef<HTMLHeadingElement | null>(null);
   const navTriggerRef = React.useRef<HTMLButtonElement | null>(null);
   const [navItems, setNavItems] = React.useState<React.ReactNode>(null);
@@ -139,7 +138,6 @@ const Root = React.forwardRef<HTMLDivElement, ProfileRootProps>(function Profile
       selectPage,
       navItems,
       setNavItems,
-      pageTitleId,
       pageTitleRef,
       navTriggerRef,
       inline,
@@ -156,7 +154,6 @@ const Root = React.forwardRef<HTMLDivElement, ProfileRootProps>(function Profile
       value,
       selectPage,
       navItems,
-      pageTitleId,
       inline,
       dismiss,
     ],
@@ -523,27 +520,19 @@ const NavItem = React.forwardRef<HTMLButtonElement, ProfileNavItemProps>(functio
 
 function PageTitle({
   title,
+  pageTitleId,
   claim,
   plain,
   titleRef,
 }: {
   title: React.ReactNode;
+  pageTitleId: string;
   claim: boolean;
   plain: boolean;
   titleRef: React.Ref<HTMLElement> | undefined;
 }) {
-  const {
-    navLayout,
-    navOpen,
-    openNav,
-    closeNav,
-    value,
-    selectPage,
-    navItems,
-    pageTitleId,
-    pageTitleRef,
-    navTriggerRef,
-  } = useRequiredContext(ProfileContext, 'Profile.Root');
+  const { navLayout, navOpen, openNav, closeNav, value, selectPage, navItems, pageTitleRef, navTriggerRef } =
+    useRequiredContext(ProfileContext, 'Profile.Root');
   const level = React.useContext(HeadingLevelContext);
   const focusRef = useFlowAutoFocus<HTMLHeadingElement>();
   const headingRef = useMergeRefs([claim ? pageTitleRef : undefined, titleRef, focusRef]);
@@ -660,7 +649,8 @@ const ContentPanel = React.forwardRef<HTMLDivElement, ProfileContentPanelProps>(
   { value, children, xstyle, ...rest },
   ref,
 ) {
-  const { compact, inline, pageTitleId, value: selected } = useRequiredContext(ProfileContext, 'Profile.Root');
+  const { compact, inline, value: selected } = useRequiredContext(ProfileContext, 'Profile.Root');
+  const pageTitleId = React.useId();
   const active = value === selected;
   const host = React.useMemo(
     (): PanelHostValue => ({
@@ -668,6 +658,7 @@ const ContentPanel = React.forwardRef<HTMLDivElement, ProfileContentPanelProps>(
       renderTitle: (title, { claim, plain, ref }) => (
         <PageTitle
           title={title}
+          pageTitleId={pageTitleId}
           claim={claim}
           plain={plain}
           titleRef={ref}
@@ -686,7 +677,7 @@ const ContentPanel = React.forwardRef<HTMLDivElement, ProfileContentPanelProps>(
       steps: inline ? null : styles.steps,
       step: inline ? null : styles.step,
     }),
-    [active, inline],
+    [active, inline, pageTitleId],
   );
   const [panel, setPanel] = React.useState<HTMLDivElement | null>(null);
   const panelRef = useMergeRefs([ref, setPanel]);

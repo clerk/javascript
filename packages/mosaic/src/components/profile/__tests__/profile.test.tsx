@@ -5,20 +5,20 @@ import React from 'react';
 import { renderToString } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { UserCircle } from '../../icons/glyphs/user-circle';
-import { MosaicProvider } from '../../mosaic-provider';
-import { axe } from '../../primitives/test-utils/axe';
-import { Badge } from '../badge';
-import { Card } from '../card';
-import { Dialog } from '../dialog';
-import { HeadingLevelProvider } from '../heading';
-import { Icon } from '../icon';
-import type { PanelBack } from '../panel';
-import { Panel } from '../panel';
-import { PanelContext } from '../panel/panel';
-import { Section } from '../section';
-import { Profile } from '.';
-import type { ProfileRootProps } from './profile';
+import { UserCircle } from '../../../icons/glyphs/user-circle';
+import { MosaicProvider } from '../../../mosaic-provider';
+import { axe } from '../../../primitives/test-utils/axe';
+import { Badge } from '../../badge';
+import { Card } from '../../card';
+import { Dialog } from '../../dialog';
+import { HeadingLevelProvider } from '../../heading';
+import { Icon } from '../../icon';
+import type { PanelBack } from '../../panel';
+import { Panel } from '../../panel';
+import { PanelContext } from '../../panel/panel';
+import { Section } from '../../section';
+import { Profile } from '..';
+import type { ProfileRootProps } from '../profile';
 
 const settle = () =>
   act(async () => {
