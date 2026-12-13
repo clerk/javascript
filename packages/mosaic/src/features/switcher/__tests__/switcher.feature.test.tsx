@@ -72,7 +72,7 @@ function tree(props: SwitcherProps = {}) {
 
 function renderSwitcher(props: SwitcherProps = {}, seed: FakeFapiSeed = signedIn(), profile?: MosaicProfile) {
   const fapi = serveFapi(seed);
-  return renderWithClerk(tree(props), undefined, undefined, undefined, profile).then(view => ({ ...view, fapi }));
+  return renderWithClerk(tree(props), { profile: profile }).then(view => ({ ...view, fapi }));
 }
 
 type User = ReturnType<typeof userEvent.setup>;

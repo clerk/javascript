@@ -284,9 +284,11 @@ describe('UserProfile', () => {
 
   it("adds the provider's account pages", async () => {
     serve();
-    await renderWithClerk(<UserProfile />, undefined, undefined, undefined, {
-      userProfileProps: { customPages: [{ path: 'usage', label: 'Usage', content: <p>Usage</p> }] },
-      organizationProfileProps: { customPages: [{ path: 'audit', label: 'Audit log', content: <p>Audit</p> }] },
+    await renderWithClerk(<UserProfile />, {
+      profile: {
+        userProfileProps: { customPages: [{ path: 'usage', label: 'Usage', content: <p>Usage</p> }] },
+        organizationProfileProps: { customPages: [{ path: 'audit', label: 'Audit log', content: <p>Audit</p> }] },
+      },
     });
     expect(tabNames()).toEqual(['Account', 'Security', 'Usage']);
   });
@@ -396,8 +398,10 @@ describe('UserProfile routed in the URL', () => {
   it('takes the mode from MosaicProvider', async () => {
     serve();
     startAt('/app?.account=security');
-    await renderWithClerk(<UserProfile />, undefined, undefined, undefined, {
-      userProfileProps: { routing: 'query', path: '/account' },
+    await renderWithClerk(<UserProfile />, {
+      profile: {
+        userProfileProps: { routing: 'query', path: '/account' },
+      },
     });
     expectSelected('Security');
   });

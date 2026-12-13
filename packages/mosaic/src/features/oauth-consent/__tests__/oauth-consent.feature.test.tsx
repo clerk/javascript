@@ -76,7 +76,7 @@ async function renderOAuthConsent(
   localization?: MosaicLocalization,
 ) {
   const fapi = serveFapi(seed);
-  const view = await renderWithClerk(<OAuthConsent {...props} />, undefined, localization);
+  const view = await renderWithClerk(<OAuthConsent {...props} />, { localization: localization });
   return { ...view, fapi, user: userEvent.setup() };
 }
 

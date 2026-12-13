@@ -57,8 +57,7 @@ async function renderAccount(
         );
       }}
     </Host>,
-    undefined,
-    localization,
+    { localization: localization },
   );
   const user = userEvent.setup();
   const trigger = () => screen.getByRole('button', { name: 'Remove Google' });

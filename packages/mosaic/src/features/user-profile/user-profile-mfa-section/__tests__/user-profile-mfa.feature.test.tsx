@@ -276,9 +276,11 @@ describe('User profile MFA', () => {
       environment: mfaEnvironment(),
       client: fapiClient([fapiSession({ id: 'sess_1', user: fapiUser({ id: 'user_1' }) })]),
     });
-    await renderWithClerk(<UserProfileMfaSection />, undefined, {
-      locale: 'es',
-      messages: { errors: { form_code_incorrect: 'El código no es correcto.' } },
+    await renderWithClerk(<UserProfileMfaSection />, {
+      localization: {
+        locale: 'es',
+        messages: { errors: { form_code_incorrect: 'El código no es correcto.' } },
+      },
     });
     const user = userEvent.setup();
     await user.click(screen.getByRole('button', { name: 'Add verification method' }));

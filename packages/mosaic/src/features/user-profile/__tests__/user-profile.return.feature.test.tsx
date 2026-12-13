@@ -238,7 +238,7 @@ describe('UserProfile return after a redirect', () => {
       serveInOrganization();
       visit('?__clerk_link.modal.user=account');
 
-      await renderWithClerk(<p>Page</p>, undefined, undefined, undefined, profile);
+      await renderWithClerk(<p>Page</p>, { profile: profile });
 
       const dialog = await screen.findByRole('dialog');
       await within(dialog).findByRole('tab', { name: 'Account' });

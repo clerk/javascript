@@ -72,7 +72,7 @@ async function renderWithProfile(
   experimental: { newProfiles?: boolean } = { newProfiles: true },
 ) {
   serveFapi({ activeDevices: [], ...seed });
-  return renderWithClerk(ui, undefined, undefined, experimental, profile);
+  return renderWithClerk(ui, { experimental: experimental, profile: profile });
 }
 
 const buttonTrigger = () => screen.getByRole('button', { name: /Open account menu/ });

@@ -54,7 +54,7 @@ describe('fake FAPI isolation between runs', () => {
   it('clears authentication cookies when the test iframe leaves the page', async () => {
     const user = fapiUser({ id: 'user_1' });
     serveFapi({ client: fapiClient([fapiSession({ id: 'sess_1', user })]) });
-    await renderWithClerk(<div />, { standardBrowser: true });
+    await renderWithClerk(<div />, { loadOptions: { standardBrowser: true } });
     window.dispatchEvent(new Event('focus'));
     await waitFor(() => expect(document.cookie).toContain('__session='));
 

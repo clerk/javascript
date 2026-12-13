@@ -237,7 +237,9 @@ describe('connected accounts', () => {
     serveFapi(signedIn([]));
     const open = vi.fn(() => Promise.resolve({ callbackUrl: 'myapp://sso-callback?rotating_token_nonce=abc' }));
     await renderWithClerk(<UserProfileConnectedAccountsSection />, {
-      __internal_oauthTransport: { getRedirectUrl: () => 'myapp://sso-callback', open },
+      loadOptions: {
+        __internal_oauthTransport: { getRedirectUrl: () => 'myapp://sso-callback', open },
+      },
     });
     const request = holdRequests('get', '/v1/me');
     const user = userEvent.setup();
@@ -265,7 +267,9 @@ describe('connected accounts', () => {
     const getRedirectUrl = vi.fn(() => redirect.promise);
     const open = vi.fn(() => Promise.resolve({ callbackUrl: 'https://app.example/callback' }));
     const { clerk } = await renderWithClerk(<UserProfileConnectedAccountsSection />, {
-      __internal_oauthTransport: { getRedirectUrl, open },
+      loadOptions: {
+        __internal_oauthTransport: { getRedirectUrl, open },
+      },
     });
     const original = clerk.user;
     if (!original) {
@@ -302,7 +306,9 @@ describe('connected accounts', () => {
     const callback = deferred<{ callbackUrl: string }>();
     const open = vi.fn(() => callback.promise);
     const { clerk } = await renderWithClerk(<UserProfileConnectedAccountsSection />, {
-      __internal_oauthTransport: { getRedirectUrl: () => 'https://app.example/callback', open },
+      loadOptions: {
+        __internal_oauthTransport: { getRedirectUrl: () => 'https://app.example/callback', open },
+      },
     });
     await userEvent.setup().click(screen.getByRole('button', { name: 'Connect GitHub' }));
     await waitFor(() => expect(open).toHaveBeenCalledOnce());
@@ -341,7 +347,9 @@ describe('connected accounts', () => {
     );
     const open = vi.fn(() => Promise.resolve({ callbackUrl: 'https://app.example/callback' }));
     const { clerk } = await renderWithClerk(<UserProfileConnectedAccountsSection />, {
-      __internal_oauthTransport: { getRedirectUrl: () => 'https://app.example/callback', open },
+      loadOptions: {
+        __internal_oauthTransport: { getRedirectUrl: () => 'https://app.example/callback', open },
+      },
     });
     const original = clerk.user;
     if (!original) {
@@ -380,7 +388,9 @@ describe('connected accounts', () => {
     const callback = deferred<{ callbackUrl: string }>();
     const open = vi.fn(() => callback.promise);
     const { clerk } = await renderWithClerk(<UserProfileConnectedAccountsSection />, {
-      __internal_oauthTransport: { getRedirectUrl: () => 'https://app.example/callback', open },
+      loadOptions: {
+        __internal_oauthTransport: { getRedirectUrl: () => 'https://app.example/callback', open },
+      },
     });
     const original = clerk.user;
     if (!original) {
@@ -413,7 +423,9 @@ describe('connected accounts', () => {
         <UserProfileConnectedAccountsSection />
       </UserProfileProvider>,
       {
-        __internal_oauthTransport: { getRedirectUrl: () => 'https://app.example/callback', open },
+        loadOptions: {
+          __internal_oauthTransport: { getRedirectUrl: () => 'https://app.example/callback', open },
+        },
       },
     );
     await userEvent.setup().click(screen.getByRole('button', { name: 'Connect GitHub' }));
@@ -568,10 +580,12 @@ describe('connected accounts', () => {
         <UserProfileConnectedAccountsSection />
       </MosaicProvider>,
       {
-        __internal_oauthTransport: {
-          getRedirectUrl: () =>
-            stage === 'preparation' ? Promise.reject(new Error('private failure')) : 'https://app.example/callback',
-          open: () => Promise.reject(new Error('private failure')),
+        loadOptions: {
+          __internal_oauthTransport: {
+            getRedirectUrl: () =>
+              stage === 'preparation' ? Promise.reject(new Error('private failure')) : 'https://app.example/callback',
+            open: () => Promise.reject(new Error('private failure')),
+          },
         },
       },
     );

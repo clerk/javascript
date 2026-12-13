@@ -78,7 +78,7 @@ function renderSwitcher(
   profile?: MosaicProfile,
 ) {
   const fapi = serveFapi(seed);
-  return renderWithClerk(tree(props), undefined, undefined, undefined, profile).then(view => ({ ...view, fapi }));
+  return renderWithClerk(tree(props), { profile: profile }).then(view => ({ ...view, fapi }));
 }
 
 const host = () => screen.getByTestId('host');
@@ -425,7 +425,7 @@ describe('OrganizationSwitcher with experimental.newProfiles', () => {
     await page.viewport(1280, 800);
     onTestFinished(() => page.viewport(414, 896));
     serveFapi(noOffers());
-    return renderWithClerk(tree(), undefined, undefined, { newProfiles: true }, profile);
+    return renderWithClerk(tree(), { experimental: { newProfiles: true }, profile: profile });
   }
 
   it('opens the OrganizationProfile, without the account pages, from Settings', async () => {

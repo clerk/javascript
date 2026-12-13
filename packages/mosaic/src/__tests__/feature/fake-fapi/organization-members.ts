@@ -319,6 +319,7 @@ export function organizationMemberHandlers(state: FakeFapiState, fapiUrl: (path:
       return envelope(revoked, null);
     }),
     http.post(fapiUrl('/v1/organizations/:organizationId/memberships/:userId'), async ({ params, request }) => {
+      const body = new URLSearchParams(await request.text());
       const member = state.memberships.find(
         item => item.organization.id === params.organizationId && item.public_user_data?.user_id === params.userId,
       );
@@ -327,13 +328,12 @@ export function organizationMemberHandlers(state: FakeFapiState, fapiUrl: (path:
       }
       const method = new URL(request.url).searchParams.get('_method');
       if (method === 'DELETE') {
-        state.memberships = state.memberships.filter(item => item.id !== member.id);
+        state.memberships = state.memberships.filter(item => item !== member);
         return envelope(member, null);
       }
       if (method !== 'PATCH') {
         return missing();
       }
-      const body = new URLSearchParams(await request.text());
       const role = body.get('role');
       if (!role) {
         return HttpResponse.json(
@@ -342,8 +342,11 @@ export function organizationMemberHandlers(state: FakeFapiState, fapiUrl: (path:
         );
       }
       const selected = state.roles.find(item => item.key === role);
-      const updated = { ...member, role, role_name: selected?.name ?? role };
-      state.memberships = state.memberships.map(item => (item.id === member.id ? updated : item));
+      if (!selected) {
+        return clerkErrors(404, { code: 'resource_not_found', message: 'not found', meta: { param_name: 'role' } });
+      }
+      const updated = { ...member, role, role_name: selected.name };
+      state.memberships = state.memberships.map(item => (item === member ? updated : item));
       return envelope(updated, null);
     }),
   ];

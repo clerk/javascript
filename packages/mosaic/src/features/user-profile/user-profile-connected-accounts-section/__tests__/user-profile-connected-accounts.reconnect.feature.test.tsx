@@ -121,7 +121,9 @@ describe('connected accounts', () => {
     const redirect = deferred<string>();
     const open = vi.fn(() => Promise.resolve({ callbackUrl: 'https://app.example/callback' }));
     const { clerk } = await renderWithClerk(<UserProfileConnectedAccountsSection />, {
-      __internal_oauthTransport: { getRedirectUrl: () => redirect.promise, open },
+      loadOptions: {
+        __internal_oauthTransport: { getRedirectUrl: () => redirect.promise, open },
+      },
     });
     const user = userEvent.setup();
     await startReconnect(user, 'Google');
@@ -206,7 +208,9 @@ describe('connected accounts', () => {
         <UserProfileConnectedAccountsSection />
       </UserProfileProvider>,
       {
-        __internal_oauthTransport: { getRedirectUrl: () => 'https://app.example/callback', open },
+        loadOptions: {
+          __internal_oauthTransport: { getRedirectUrl: () => 'https://app.example/callback', open },
+        },
       },
     );
     const user = userEvent.setup();
@@ -259,7 +263,9 @@ describe('connected accounts', () => {
         <UserProfileConnectedAccountsSection />
       </UserProfileProvider>,
       {
-        __internal_oauthTransport: { getRedirectUrl, open },
+        loadOptions: {
+          __internal_oauthTransport: { getRedirectUrl, open },
+        },
       },
     );
     const original = clerk.user?.externalAccounts[0];

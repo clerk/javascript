@@ -28,10 +28,10 @@ export const sessionOf = (id: string, emailAddress: string) =>
 export async function renderSignIn(
   seed: FakeFapiSeed = {},
   props: SignInProps = {},
-  options?: Parameters<typeof renderWithClerk>[1],
+  options?: NonNullable<Parameters<typeof renderWithClerk>[1]>['loadOptions'],
 ) {
   const fapi = serveFapi({ signIn: { users: { [EMAIL]: { password: PASSWORD } } }, ...seed });
-  const view = await renderWithClerk(<SignIn {...props} />, options);
+  const view = await renderWithClerk(<SignIn {...props} />, { loadOptions: options });
   return { ...view, fapi, user: userEvent.setup() };
 }
 

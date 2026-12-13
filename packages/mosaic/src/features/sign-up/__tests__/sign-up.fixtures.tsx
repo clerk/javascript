@@ -64,10 +64,10 @@ export function minimumPasswordLength(min_length: number) {
 export async function renderSignUp(
   seed: FakeFapiSeed = {},
   props: SignUpProps = {},
-  options?: Parameters<typeof renderWithClerk>[1],
+  options?: NonNullable<Parameters<typeof renderWithClerk>[1]>['loadOptions'],
 ) {
   const fapi = serveFapi({ environment: environment(), ...seed });
-  const view = await renderWithClerk(<SignUp {...props} />, options);
+  const view = await renderWithClerk(<SignUp {...props} />, { loadOptions: options });
   const user = userEvent.setup();
   return { ...view, fapi, user };
 }

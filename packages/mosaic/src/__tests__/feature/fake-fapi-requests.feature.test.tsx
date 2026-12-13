@@ -1,8 +1,8 @@
 import { http } from 'msw';
 import { describe, expect, it } from 'vitest';
 
-import { fapiClient } from './fapi';
 import { fapiUrl, holdRequests, serveFapi, takeUnhandledRequests, worker } from './fake-fapi';
+import { fapiClient } from './fapi';
 
 describe('fake FAPI request coverage', () => {
   it('rejects and reports an endpoint without a handler', async () => {

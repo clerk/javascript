@@ -201,8 +201,10 @@ describe('User profile MFA management', () => {
         fapiSession({ id: 'sess_1', user: fapiUser({ id: 'user_1', totp_enabled: true, two_factor_enabled: true }) }),
       ]),
     });
-    await renderWithClerk(<UserProfileMfaSection />, undefined, {
-      overrides: { 'errors.action_blocked': 'This authenticator must remain enabled.' },
+    await renderWithClerk(<UserProfileMfaSection />, {
+      localization: {
+        overrides: { 'errors.action_blocked': 'This authenticator must remain enabled.' },
+      },
     });
     worker.use(
       http.post(fapiUrl('/v1/me/totp'), ({ request }) =>
@@ -1011,7 +1013,7 @@ describe('User profile MFA management', () => {
       environment: mfaEnvironment(),
       client: fapiClient([fapiSession({ id: 'sess_1', user: fapiUser({ id: 'user_1' }) })]),
     });
-    await renderWithClerk(<UserProfileMfaSection />, undefined, { overrides });
+    await renderWithClerk(<UserProfileMfaSection />, { localization: { overrides } });
     const user = userEvent.setup();
     await user.click(screen.getByRole('button', { name: 'Add verification method' }));
     await user.click(screen.getByRole('button', { name: /Authenticator app/ }));

@@ -58,7 +58,7 @@ function signedIn(): FakeFapiSeed {
 
 async function renderSwitcher(experimental: MosaicExperimental, props: SwitcherProps = {}) {
   const fapi = serveFapi(signedIn());
-  const view = await renderWithClerk(<Switcher {...props} />, undefined, undefined, experimental);
+  const view = await renderWithClerk(<Switcher {...props} />, { experimental: experimental });
   return { ...view, fapi };
 }
 
@@ -199,9 +199,7 @@ describe('Switcher with experimental.newCreateOrganization', () => {
       <MosaicProvider routing={{ modals: 'query' }}>
         <Switcher />
       </MosaicProvider>,
-      undefined,
-      undefined,
-      flag,
+      { experimental: flag },
     );
     const user = userEvent.setup();
 
@@ -232,9 +230,7 @@ describe('Switcher with experimental.newCreateOrganization', () => {
       <PortalProvider container={container}>
         <Switcher />
       </PortalProvider>,
-      undefined,
-      undefined,
-      flag,
+      { experimental: flag },
     );
 
     await openCreate();
@@ -351,9 +347,7 @@ describe('Switcher with experimental.newInviteMembers', () => {
       <PortalProvider container={container}>
         <Switcher />
       </PortalProvider>,
-      undefined,
-      undefined,
-      flag,
+      { experimental: flag },
     );
 
     await openInvite();
@@ -372,9 +366,7 @@ describe('Switcher with experimental.newInviteMembers', () => {
       >
         <Switcher />
       </PortalProvider>,
-      undefined,
-      undefined,
-      flag,
+      { experimental: flag },
     );
     const { user, dialog } = await openInvite();
 
