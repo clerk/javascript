@@ -14,6 +14,10 @@ Mosaic runs Oxlint with stricter rules than the rest of the repo. Lint with `pnp
 
 Mosaic's own rules live in `lint/rules/`, one rule per file with its test next to it (`<rule>.ts` and `<rule>.test.ts`). Oxlint loads them through `lint/plugin.ts` under the `mosaic/` prefix. To add a rule, add the file and its test, register it in `plugin.ts`, and turn it on in `oxlint.config.mjs`. Run the rule tests with `pnpm vitest run --project lint-rules` from `packages/mosaic`; `pnpm test` includes them.
 
+`mosaic/no-unlocalized-jsx` checks literal JSX copy and the copy props named in `lint/rules/no-unlocalized-jsx.ts`, including accessible names, placeholders and inline `messages` objects. It follows inline conditionals, concatenation, templates, arrays and directly returned callback values. Whitespace, punctuation, numeric content, technical props and script/style bodies are allowed. Tests, type tests and stories are excluded. A fixed product name can use a narrow suppression with its reason; it still needs an accessible name.
+
+This is a usage-site check, not data-flow analysis: identifiers, calls and spreads are not followed, and neither are arbitrary callback control flow or object props such as action lists. Consumer-provided text and resolved messages pass through. Review these paths for copy and use the localization helpers described in [Views](views.md#where-the-strings-live); lint cannot prove that a value was localized or that interpolation preserves a translator's word order.
+
 ## When `sonarjs/cognitive-complexity` fires
 
 The limit (15) flags code worth a second look. It is not a score to game.

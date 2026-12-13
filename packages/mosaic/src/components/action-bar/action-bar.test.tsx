@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import React from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { MosaicProvider } from '../../mosaic-provider';
 import { PortalProvider } from '../../primitives/portal';
 import { Dialog } from '../dialog';
 import { Menu } from '../menu';
@@ -67,6 +68,15 @@ beforeEach(() => {
 });
 
 describe('Mosaic ActionBar', () => {
+  it('localizes the dismiss action', () => {
+    render(
+      <MosaicProvider localization={{ overrides: { 'actionBar.dismiss': 'Effacer la sélection' } }}>
+        <BulkActions />
+      </MosaicProvider>,
+    );
+    expect(screen.getByRole('button', { name: 'Effacer la sélection' })).toBeInTheDocument();
+  });
+
   it('renders a labelled toolbar tied to its table and described by its count', () => {
     render(<BulkActions />);
     const bar = screen.getByRole('toolbar', { name: 'Bulk actions' });

@@ -621,6 +621,13 @@ export default defineConfig({
       },
     },
     {
+      files: ['src/**/*.tsx'],
+      excludeFiles: ['src/**/__tests__/**', 'src/**/*.test.tsx', 'src/**/*.test-d.tsx', 'src/**/*.stories.tsx'],
+      rules: {
+        'mosaic/no-unlocalized-jsx': 'error',
+      },
+    },
+    {
       files: ['src/**/*.{view,controller}.{ts,tsx}'],
       rules: {
         'mosaic/no-dynamic-message-catalogs': 'error',

@@ -4,10 +4,9 @@ import noUnneededEffects from 'eslint-plugin-react-you-might-not-need-an-effect'
 import { describe, expect, test } from 'vitest';
 
 const require = createRequire(import.meta.url);
-import config from '../../oxlint.config.mjs';
-
-import { findOverride, overrides, ruleOptions, rules } from './mosaic-config.ts';
 import rootConfig from '../../../../oxlint.config.mjs';
+import config from '../../oxlint.config.mjs';
+import { findOverride, overrides, ruleOptions, rules } from './mosaic-config.ts';
 
 const testFiles = ['src/**/__tests__/**', 'src/**/*.test.{ts,tsx}'];
 
@@ -26,6 +25,11 @@ describe('Mosaic rule configuration', () => {
   });
 
   test.each([
+    {
+      rule: 'mosaic/no-unlocalized-jsx',
+      files: ['src/**/*.tsx'],
+      excludeFiles: ['src/**/__tests__/**', 'src/**/*.test.tsx', 'src/**/*.test-d.tsx', 'src/**/*.stories.tsx'],
+    },
     {
       rule: 'mosaic/no-model-react-state',
       files: ['src/**/*.model.{ts,tsx}'],

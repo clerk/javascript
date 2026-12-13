@@ -16,6 +16,7 @@ import * as stylex from '@stylexjs/stylex';
 import React from 'react';
 
 import { X } from '../../icons/glyphs/x';
+import { useMessages } from '../../localization';
 import {
   CompositeItemsContext,
   useAnimationsFinished,
@@ -344,12 +345,13 @@ const Dismiss = React.forwardRef<HTMLButtonElement, ActionBarDismissProps>(funct
   { 'aria-label': ariaLabel, ...rest },
   ref,
 ) {
+  const m = useMessages('actionBar');
   return (
     <Action
       ref={ref}
       shape='square'
       color='neutral'
-      aria-label={ariaLabel ?? 'Clear selection'}
+      aria-label={ariaLabel ?? m.dismiss}
       {...mergeStyleProps(themeProps('action-bar-dismiss'), rest)}
     >
       <Icon glyph={X} />

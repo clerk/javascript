@@ -5,6 +5,7 @@ export const userProfileMessages = {
   accountGroup: 'Account',
   /** Labels the organization's pages, listed after the account's. */
   organizationGroup: 'Organization',
+  security: { add: 'Add' },
   pages: {
     account: 'Account',
     security: 'Security',

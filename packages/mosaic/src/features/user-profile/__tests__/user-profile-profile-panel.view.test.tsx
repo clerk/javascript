@@ -43,6 +43,15 @@ function renderView(overrides: UserProfileProfilePanelViewProps = {}) {
 }
 
 describe('UserProfileProfilePanelView', () => {
+  it('uses the localized page name for the panel heading', () => {
+    render(
+      <MosaicProvider localization={{ overrides: { 'userProfile.pages.account': 'Compte' } }}>
+        <UserProfileProfilePanelView />
+      </MosaicProvider>,
+    );
+    expect(screen.getByRole('heading', { level: 2, name: 'Compte' })).toBeInTheDocument();
+  });
+
   it('titles the panel Account without profile navigation', () => {
     renderView();
 
