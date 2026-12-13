@@ -16,7 +16,7 @@ import type {
 } from '@clerk/shared/types';
 import { http, HttpResponse } from 'msw';
 import { setupWorker } from 'msw/browser';
-import { onTestFinished } from 'vitest';
+import { expect, onTestFinished } from 'vitest';
 
 import { deferred } from '../async';
 import { enterpriseHandlers, type FakeEnterpriseLinking } from './fake-fapi/enterprise';
@@ -340,12 +340,21 @@ export function serveFapi(seed: FakeFapiSeed = {}): FakeFapiState {
     ...rest
   } = seed;
   let client = seededClient ?? fapiClient();
+  let projectionsReady = false;
   const state: FakeFapiState = {
     environment: fapiEnvironment(),
     get client() {
       return client;
     },
     set client(value: ClientJSON) {
+      if (projectionsReady) {
+        for (const session of value.sessions) {
+          expect(
+            session.user.organization_memberships,
+            `Memberships for ${session.user.id} are derived. Edit fapi.memberships before assigning fapi.client.`,
+          ).toEqual(state.memberships.filter(item => item.public_user_data.user_id === session.user.id));
+        }
+      }
       client = {
         ...value,
         sessions: value.sessions.map(session => ({
@@ -408,7 +417,9 @@ export function serveFapi(seed: FakeFapiSeed = {}): FakeFapiState {
     })),
   );
   state.client = client;
+  projectionsReady = true;
   let identifications = 0;
+  let organizationsCreated = 0;
   keyPrefix = state.environment.display_config.instance_environment_type === 'development' ? 'pk_test' : 'pk_live';
 
   worker.use(
@@ -942,7 +953,7 @@ export function serveFapi(seed: FakeFapiSeed = {}): FakeFapiState {
       if (!user) {
         return missing();
       }
-      const organizationId = `org_created_${state.memberships.length + 1}`;
+      const organizationId = `org_created_${++organizationsCreated}`;
       const organization = fapiOrganization({
         id: organizationId,
         name,

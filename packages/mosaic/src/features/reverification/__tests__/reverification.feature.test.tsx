@@ -12,7 +12,7 @@ import { http, HttpResponse } from 'msw';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
-import { deferred } from '../../../__tests__/async';
+import { deferred, tick } from '../../../__tests__/async';
 import { type FakeFapiSeed, fapiUrl, holdRequests, serveFapi, worker } from '../../../__tests__/feature/fake-fapi';
 import type { FakeVerificationSeed } from '../../../__tests__/feature/fake-fapi/verification';
 import { fapiClient, fapiEmailAddress, fapiEnvironment, fapiSession, fapiUser } from '../../../__tests__/feature/fapi';
@@ -700,6 +700,7 @@ describe('Reverification', () => {
           await act(async () => {
             await prepare.responded;
             await completed;
+            await tick();
           });
           if (step === 'help') {
             expect(screen.getByText(/If you have trouble verifying your account/)).toBeVisible();
@@ -729,6 +730,7 @@ describe('Reverification', () => {
         await act(async () => {
           await prepare.responded;
           await completed;
+          await tick();
         });
         expect(screen.getByRole('button', { name: 'Continue with your password' })).toBeVisible();
         await back(user);
@@ -777,6 +779,7 @@ describe('Reverification', () => {
         await act(async () => {
           await prepare.responded;
           await completed;
+          await tick();
         });
         expect(screen.getByRole('button', { name: 'Continue with your password' })).toBeVisible();
         expect(attempt.requests).toHaveLength(0);
@@ -800,6 +803,7 @@ describe('Reverification', () => {
         await act(async () => {
           await prepare.responded;
           await completed;
+          await tick();
         });
         expect(screen.getByText(STEP.password)).toBeVisible();
         expect(screen.queryByText('Could not send your code')).toBeNull();
@@ -816,6 +820,7 @@ describe('Reverification', () => {
         await act(async () => {
           await prepare.responded;
           await completed;
+          await tick();
         });
         expect(screen.getByRole('button', { name: 'Email code to alice@work.example' })).toBeVisible();
         expect(screen.queryByText('Could not send your code')).toBeNull();
@@ -844,6 +849,7 @@ describe('Reverification', () => {
         await act(async () => {
           await prepare.responded;
           await completed;
+          await tick();
         });
         expect(screen.getByText(STEP.emailCode)).toBeVisible();
         expect(screen.queryByText('Could not send your code')).toBeNull();
@@ -1636,6 +1642,7 @@ describe('Reverification', () => {
           throw new Error('Expected the verification operation');
         }
         await operation.value.catch(() => {});
+        await tick();
       });
       expect(screen.queryByText(TITLE)).toBeNull();
       expect(screen.queryByText('form_param_invalid')).toBeNull();
@@ -1648,7 +1655,7 @@ describe('Reverification', () => {
         verificationSeed({ firstFactors: [passwordFactor] }),
       );
       const attempt = holdRequests('post', ATTEMPT_FIRST);
-      const touch = holdRequests('post', TOUCH);
+      const setActive = vi.spyOn(clerk, 'setActive');
       const user = await startVerification();
       await screen.findByLabelText('Password');
       if (!clerk.session) {
@@ -1673,9 +1680,9 @@ describe('Reverification', () => {
           throw new Error('Expected the verification operation');
         }
         await operation.value.catch(() => {});
+        await tick();
       });
-      expect(touch.requests).toHaveLength(0);
-      touch.release();
+      expect(setActive).not.toHaveBeenCalled();
 
       // The action is not retried
       expect(action).toHaveBeenCalledTimes(1);
@@ -1690,7 +1697,7 @@ describe('Reverification', () => {
         .mockResolvedValue({ done: true });
       const { clerk } = await renderReverification(action, verificationSeed({ firstFactors: [passwordFactor] }));
       const attempt = holdRequests('post', ATTEMPT_FIRST);
-      const touch = holdRequests('post', TOUCH);
+      const setActive = vi.spyOn(clerk, 'setActive');
       const user = await startVerification();
       await screen.findByLabelText('Password');
       if (!clerk.session) {
@@ -1718,12 +1725,12 @@ describe('Reverification', () => {
           throw new Error('Expected the verification operation');
         }
         await operation.value.catch(() => {});
+        await tick();
       });
       expect(passwordField()).toHaveValue('');
       expect(passwordField()).toBeEnabled();
       expect(screen.getByText(STEP.password)).toBeVisible();
-      expect(touch.requests).toHaveLength(0);
-      touch.release();
+      expect(setActive).not.toHaveBeenCalled();
       expect(action).toHaveBeenCalledTimes(2);
     });
   });

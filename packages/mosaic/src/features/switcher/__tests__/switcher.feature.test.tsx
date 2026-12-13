@@ -336,7 +336,15 @@ describe('Switcher', () => {
       await waitFor(() => expect(navigate).toHaveBeenCalledWith('/'));
       await waitFor(() => expect(host()).toBeEmptyDOMElement());
 
-      fapi.client = fapiClient([aliceSession]);
+      fapi.client = fapiClient([
+        fapiSession({
+          ...aliceSession,
+          user: {
+            ...alice,
+            organization_memberships: fapi.memberships.filter(item => item.public_user_data.user_id === alice.id),
+          },
+        }),
+      ]);
       await act(async () => {
         await clerk.client?.reload();
         await clerk.setActive({ session: 'sess_1' });
@@ -355,7 +363,15 @@ describe('Switcher', () => {
       await waitFor(() => expect(navigate).toHaveBeenCalledWith('/'));
       await waitFor(() => expect(host()).toBeEmptyDOMElement());
 
-      fapi.client = fapiClient([aliceSession]);
+      fapi.client = fapiClient([
+        fapiSession({
+          ...aliceSession,
+          user: {
+            ...alice,
+            organization_memberships: fapi.memberships.filter(item => item.public_user_data.user_id === alice.id),
+          },
+        }),
+      ]);
       await act(async () => {
         await clerk.client?.reload();
         await clerk.setActive({ session: 'sess_1' });

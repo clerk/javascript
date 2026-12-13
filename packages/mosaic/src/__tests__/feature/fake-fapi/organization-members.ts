@@ -266,7 +266,6 @@ export function organizationMemberHandlers(state: FakeFapiState, fapiUrl: (path:
       );
       state.memberships.push(
         fapiMembership(organization, {
-          id: `orgmem_${request.public_user_data.user_id}`,
           public_user_data: request.public_user_data,
         }),
       );

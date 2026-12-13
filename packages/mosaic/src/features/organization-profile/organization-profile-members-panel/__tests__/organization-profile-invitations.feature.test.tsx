@@ -5,6 +5,7 @@ import { http, HttpResponse } from 'msw';
 import { describe, expect, it, vi } from 'vitest';
 import { userEvent as browserEvent } from 'vitest/browser';
 
+import { tick } from '../../../../__tests__/async';
 import { fapiUrl, holdRequests, serveFapi, worker } from '../../../../__tests__/feature/fake-fapi';
 import {
   fapiClient,
@@ -975,6 +976,7 @@ describe('inviting members', () => {
         throw new Error('Expected the invitation operation');
       }
       await operation.value.catch(() => {});
+      await tick();
     });
     expect(screen.queryByRole('heading', { name: 'Invitation sent' })).toBeNull();
     expect(screen.queryByRole('dialog', { name: 'Invite members' })).toBeNull();

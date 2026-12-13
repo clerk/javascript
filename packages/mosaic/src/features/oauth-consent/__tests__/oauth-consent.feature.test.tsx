@@ -606,7 +606,10 @@ describe('OAuthConsent', () => {
       fapi.client = fapiClient([
         fapiSession({
           id: 'sess_1',
-          user: { ...alice, organization_memberships: [fapiMembership(acme)] },
+          user: {
+            ...alice,
+            organization_memberships: fapi.memberships.filter(item => item.public_user_data.user_id === alice.id),
+          },
           last_active_organization_id: null,
         }),
       ]);
