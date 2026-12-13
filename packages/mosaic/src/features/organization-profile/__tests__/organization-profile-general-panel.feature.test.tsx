@@ -41,7 +41,7 @@ function signedIn({
   return {
     environment: fapiEnvironment({ organization_settings: { slug: { disabled: slugDisabled } } }),
     client: fapiClient([fapiSession({ id: 'sess_1', user, last_active_organization_id: activeOrganizationId })]),
-    memberships,
+    memberships: { user_1: memberships },
   } satisfies FakeFapiSeed;
 }
 

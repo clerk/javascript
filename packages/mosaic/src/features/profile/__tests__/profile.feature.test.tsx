@@ -50,7 +50,7 @@ describe('Profile with an active organization', () => {
         api_keys_settings: { user_api_keys_enabled: userAPIKeysEnabled, orgs_api_keys_enabled: orgAPIKeysEnabled },
       }),
       client: fapiClient([fapiSession({ id: 'sess_1', user, last_active_organization_id: activeOrganizationId })]),
-      memberships,
+      memberships: { user_1: memberships },
     });
   }
 
@@ -186,7 +186,7 @@ describe('Profile with an active organization', () => {
     serveFapi({
       environment: fapiEnvironment(),
       client: fapiClient([fapiSession({ id: 'sess_1', user, last_active_organization_id: acme.id })]),
-      memberships,
+      memberships: { user_1: memberships },
     });
     const { clerk } = await renderWithClerk(<Profile />);
     await userEvent.setup().click(screen.getByRole('tab', { name: 'Members', description: 'Organization' }));
@@ -212,7 +212,7 @@ describe('Profile with an active organization', () => {
     serveFapi({
       environment: fapiEnvironment(),
       client: fapiClient([fapiSession({ id: 'sess_1', user, last_active_organization_id: acme.id })]),
-      memberships,
+      memberships: { user_1: memberships },
     });
     const { clerk } = await renderWithClerk(<Profile />);
     await userEvent.setup().click(screen.getByRole('tab', { name: 'Members', description: 'Organization' }));

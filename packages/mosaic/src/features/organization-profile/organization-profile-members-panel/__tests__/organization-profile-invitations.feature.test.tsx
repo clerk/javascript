@@ -38,7 +38,7 @@ function serve(permissions: string[]) {
   const user = fapiUser({ id: 'user_invitations', organization_memberships: [membership] });
   return serveFapi({
     client: fapiClient([fapiSession({ id: 'sess_invitations', user, last_active_organization_id: organization.id })]),
-    memberships: [membership],
+    memberships: { user_invitations: [membership] },
     organizationInvitations: [invitation],
   });
 }
@@ -323,7 +323,7 @@ describe('connected organization invitations', () => {
     });
     serveFapi({
       client: fapiClient([fapiSession({ id: 'sess_invitations', user, last_active_organization_id: organization.id })]),
-      memberships: [firstMembership, secondMembership],
+      memberships: { user_invitations: [firstMembership, secondMembership] },
       organizationInvitations: [
         invitation,
         {
@@ -352,7 +352,7 @@ describe('connected organization invitations', () => {
     const user = fapiUser({ id: 'user_invitations', organization_memberships: [firstMembership, secondMembership] });
     const fapi = serveFapi({
       client: fapiClient([fapiSession({ id: 'sess_invitations', user, last_active_organization_id: organization.id })]),
-      memberships: [firstMembership, secondMembership],
+      memberships: { user_invitations: [firstMembership, secondMembership] },
       organizationInvitations: [
         invitation,
         {
@@ -426,7 +426,7 @@ function serveInvite({
       },
     }),
     client: fapiClient([fapiSession({ id: 'sess_invitations', user, last_active_organization_id: org.id })]),
-    memberships: [membership, { ...bob, organization: org }],
+    memberships: { user_invitations: [membership], user_bob: [{ ...bob, organization: org }] },
     organizationInvitations: [invitation],
     roles,
   });
@@ -731,14 +731,9 @@ describe('inviting members', () => {
     [
       'the manage permission was removed',
       (fapi: ReturnType<typeof serveInvite>) => {
-        const session = fapi.client.sessions[0];
-        const membership = session?.user.organization_memberships?.[0];
-        if (!session || !membership) {
-          throw new Error('Expected a signed-in member');
-        }
-        fapi.client = fapiClient([
-          { ...session, user: { ...session.user, organization_memberships: [{ ...membership, permissions: [] }] } },
-        ]);
+        fapi.memberships = fapi.memberships.map(membership =>
+          membership.public_user_data?.user_id === 'user_invitations' ? { ...membership, permissions: [] } : membership,
+        );
         return fapi;
       },
       {},
@@ -861,7 +856,17 @@ describe('inviting members', () => {
         throw new Error('Expected a signed-in user');
       }
       const otherOrganization = fapiOrganization({ id: 'org_other', name: 'Other' });
-      const otherMembership = fapiMembership(otherOrganization, { permissions: MANAGE });
+      const otherMembership = fapiMembership(otherOrganization, {
+        permissions: MANAGE,
+        public_user_data: {
+          user_id: currentUser.id,
+          first_name: '',
+          last_name: '',
+          identifier: '',
+          image_url: '',
+          has_image: false,
+        },
+      });
       const sessionUser = {
         ...currentUser,
         organization_memberships: [...(currentUser.organization_memberships ?? []), otherMembership],
@@ -945,7 +950,7 @@ describe('inviting members', () => {
         fapiSession({ id: 'sess_invitations', user, last_active_organization_id: organization.id }),
         fapiSession({ id: 'sess_second', user, last_active_organization_id: organization.id }),
       ]),
-      memberships: [firstMembership, secondMembership],
+      memberships: { user_invitations: [firstMembership, secondMembership] },
       organizationInvitations: [invitation],
       roles: [adminRole, memberRole],
     });

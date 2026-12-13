@@ -52,7 +52,7 @@ function pending({
   return {
     environment: fapiEnvironment({ organization_settings: { force_organization_selection: true } }),
     client: fapiClient([fapiSession({ id: 'sess_1', user: alice, status: 'pending', tasks })]),
-    memberships,
+    memberships: { user_1: memberships },
     ...overrides,
   };
 }

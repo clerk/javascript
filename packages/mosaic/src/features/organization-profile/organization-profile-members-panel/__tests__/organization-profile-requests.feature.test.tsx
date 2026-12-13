@@ -41,7 +41,7 @@ function serve(permissions: string[], domainsEnabled = true) {
       organization_settings: { domains: { enabled: domainsEnabled, enrollment_modes: [], default_role: null } },
     }),
     client: fapiClient([fapiSession({ id: 'sess_requests', user, last_active_organization_id: organization.id })]),
-    memberships: [membership],
+    memberships: { user_manager: [membership] },
     organizationMembershipRequests: [request],
   });
 }
@@ -279,7 +279,7 @@ describe('connected organization requests', () => {
         organization_settings: { domains: { enabled: true, enrollment_modes: [], default_role: null } },
       }),
       client: fapiClient([fapiSession({ id: 'sess_requests', user, last_active_organization_id: organization.id })]),
-      memberships: [first, second],
+      memberships: { user_manager: [first, second] },
       organizationMembershipRequests: [
         request,
         {

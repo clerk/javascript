@@ -30,7 +30,7 @@ function signedIn({
   return {
     environment: fapiEnvironment({ display_config: { after_create_organization_url: '/dashboard' } }),
     client: fapiClient([fapiSession({ id: 'sess_1', user: alice, last_active_organization_id: 'org_1' })]),
-    memberships: [fapiMembership(acme), fapiMembership(other)],
+    memberships: { user_1: [fapiMembership(acme), fapiMembership(other)] },
     invitations: [fapiInvitation('inv_1', gamma)],
     suggestions: [fapiSuggestion('sug_1', beta)],
     ...overrides,
@@ -249,7 +249,7 @@ describe('OrganizationList', () => {
     });
 
     it('starts on the create form, with no way back, when there is nothing to list', async () => {
-      await renderOrganizationList(signedIn({ memberships: [], invitations: [], suggestions: [] }), {
+      await renderOrganizationList(signedIn({ memberships: { user_1: [] }, invitations: [], suggestions: [] }), {
         hidePersonal: true,
       });
 

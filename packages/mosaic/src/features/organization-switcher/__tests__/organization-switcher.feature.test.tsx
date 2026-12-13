@@ -55,7 +55,7 @@ const personalSession = fapiSession({ id: 'sess_1', user: alice });
 function signedIn(overrides: FakeFapiSeed = {}): FakeFapiSeed {
   return {
     client: fapiClient([aliceSession, bobSession]),
-    memberships: aliceMemberships,
+    memberships: { user_1: aliceMemberships },
     invitations: [fapiInvitation('inv_1', gamma)],
     suggestions: [fapiSuggestion('sug_1', beta)],
     ...overrides,
@@ -270,7 +270,7 @@ describe('OrganizationSwitcher', () => {
       serveFapi(
         noOffers({
           client: fapiClient([personalSession]),
-          memberships: fullFirstPage,
+          memberships: { user_1: fullFirstPage },
           invitations: [fapiInvitation('inv_1', gamma)],
         }),
       );
@@ -312,9 +312,13 @@ describe('OrganizationSwitcher', () => {
       const memberships = [fapiMembership(acme, { permissions }), fapiMembership(other)];
       const user = fapiUser({ ...alice, organization_memberships: memberships });
       const session = fapiSession({ id: 'sess_1', user, last_active_organization_id: 'org_1' });
-      const { clerk } = await renderSwitcher({}, noOffers({ client: fapiClient([session]), memberships }), {
-        organizationProfileProps: { customPages: [termsPage], pageOrder: ['terms', 'security'] },
-      });
+      const { clerk } = await renderSwitcher(
+        {},
+        noOffers({ client: fapiClient([session]), memberships: { user_1: memberships } }),
+        {
+          organizationProfileProps: { customPages: [termsPage], pageOrder: ['terms', 'security'] },
+        },
+      );
       const openOrganizationProfile = vi.spyOn(clerk, 'openOrganizationProfile').mockImplementation(() => {});
       const clicker = await openWithList();
 

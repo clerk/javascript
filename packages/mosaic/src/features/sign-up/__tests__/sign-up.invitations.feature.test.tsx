@@ -352,7 +352,7 @@ describe('opening an invitation while signed in', () => {
           tasks: [{ key: 'choose-organization' }],
         }),
       ]),
-      memberships: [fapiMembership(acme)],
+      memberships: { user_existing: [fapiMembership(acme)] },
       signUp: { tickets: { tkt_invite: { emailAddress: EMAIL } } },
     });
     const creations = holdRequests('post', '/v1/client/sign_ups');

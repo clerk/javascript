@@ -102,7 +102,7 @@ function serve({
   return serveFapi({
     environment,
     client: fapiClient([fapiSession({ id: 'sess_1', user: alice, last_active_organization_id: acme.id })]),
-    memberships: [own, bob, carol, dave],
+    memberships: { user_1: [own], user_2: [bob], user_3: [carol], user_4: [dave] },
     roles: [adminRole, memberRole],
     enterpriseConnections: connections,
     ssoBypass: { users: allowlisted.map(fapiSSOBypassUser), ...ssoBypass },
