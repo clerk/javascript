@@ -47,6 +47,11 @@ describe('Mosaic rule configuration', () => {
       excludeFiles: [...testFiles, 'src/**/*.test-d.{ts,tsx}'],
     },
     {
+      rule: 'mosaic/xstyle-last',
+      files: ['src/**/*.{ts,tsx}'],
+      excludeFiles: [...testFiles, 'src/**/*.test-d.{ts,tsx}'],
+    },
+    {
       rule: 'mosaic/no-render-clock',
       files: ['src/**/*.{ts,tsx}'],
       excludeFiles: ['src/hooks/use-now.ts', 'src/mosaic-provider.tsx', ...testFiles, 'src/**/*.test-d.{ts,tsx}'],
