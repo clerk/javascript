@@ -76,9 +76,14 @@ describe('Panel', () => {
             <Profile.NavItem value='security'>Security</Profile.NavItem>
           </Profile.Nav>
           <Profile.Content>
-            <Profile.ContentPanel value='account'>
-              <Account />
-            </Profile.ContentPanel>
+            <Profile.ContentPanel
+              value='account'
+              render={props => (
+                <div {...props}>
+                  <Account />
+                </div>
+              )}
+            />
             <Profile.ContentPanel value='security'>
               <Panel.Root>
                 <Panel.Title>Security</Panel.Title>
@@ -89,6 +94,8 @@ describe('Panel', () => {
       </MosaicProvider>,
     );
 
+    expect(screen.getByTestId('root')).toBeInTheDocument();
+    expect(screen.getByTestId('root')).not.toBeVisible();
     expect(screen.getByRole('tabpanel', { name: 'Security' })).toBeInTheDocument();
   });
 

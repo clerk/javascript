@@ -7,8 +7,8 @@ function post(path: string, body: Record<string, string> = {}) {
   return fetch(fapiUrl(path), { method: 'POST', body: new URLSearchParams(body) });
 }
 
-function client() {
-  const user = fapiUser({ id: 'user_alice', password_enabled: false });
+function client({ passwordEnabled = false }: { passwordEnabled?: boolean } = {}) {
+  const user = fapiUser({ id: 'user_alice', password_enabled: passwordEnabled });
   return fapiClient([
     fapiSession({ id: 'sess_alice', user }),
     fapiSession({ id: 'sess_other_alice', user }),
@@ -50,7 +50,10 @@ describe('fake FAPI backend contracts', () => {
   });
 
   it('returns the endpoint’s password verification error and leaves the challenge open', async () => {
-    const fapi = serveFapi({ client: client(), verification: { secrets: { password: 'correct-password' } } });
+    const fapi = serveFapi({
+      client: client({ passwordEnabled: true }),
+      verification: { secrets: { password: 'correct-password' } },
+    });
     const started = await post('/v1/client/sessions/sess_alice/verify', { level: 'first_factor' });
     expect(started.status).toBe(200);
     expect(await started.json()).toMatchObject({
@@ -74,7 +77,16 @@ describe('fake FAPI backend contracts', () => {
     const organization = fapiOrganization({ id: 'org_acme', name: 'Acme' });
     const fapi = serveFapi({
       client: client(),
-      memberships: { user_alice: [fapiMembership(organization)], user_bob: [fapiMembership(organization)] },
+      memberships: {
+        user_alice: [
+          fapiMembership(organization, {
+            role: 'org:admin',
+            role_name: 'Admin',
+            permissions: ['org:sys_memberships:manage', 'org:sys_memberships:read'],
+          }),
+        ],
+        user_bob: [fapiMembership(organization)],
+      },
       roles: [
         {
           object: 'role',
@@ -94,7 +106,7 @@ describe('fake FAPI backend contracts', () => {
     expect(await rejected.json()).toMatchObject({
       errors: [{ code: 'resource_not_found', meta: { param_name: 'role' } }],
     });
-    expect(fapi.memberships.every(item => item.role === 'org:member')).toBe(true);
+    expect(fapi.memberships.map(item => item.role)).toEqual(['org:admin', 'org:member']);
 
     const updated = await post(`${path}?_method=PATCH`, { role: 'org:admin' });
     expect(updated.status).toBe(200);
@@ -104,7 +116,7 @@ describe('fake FAPI backend contracts', () => {
     expect(
       fapi.client.sessions.find(session => session.id === 'sess_bob')?.user.organization_memberships[0]?.role,
     ).toBe('org:admin');
-    expect(fapi.client.sessions[0]?.user.organization_memberships[0]?.role).toBe('org:member');
+    expect(fapi.client.sessions[0]?.user.organization_memberships[0]?.role).toBe('org:admin');
 
     const removed = await post(`${path}?_method=DELETE`);
     expect(removed.status).toBe(200);

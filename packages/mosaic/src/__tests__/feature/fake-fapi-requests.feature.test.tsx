@@ -38,10 +38,14 @@ describe('fake FAPI request coverage', () => {
   it('observes the first matching request and its response across reseeding', async () => {
     serveFapi();
     const held = holdRequests('get', '/v1/client', { marker: 'held' }, { once: true });
+    expect((await fetch(`${fapiUrl('/v1/client')}?marker=other`)).status).toBe(200);
+    expect(held.requests).toHaveLength(0);
     const pending = fetch(`${fapiUrl('/v1/client')}?marker=held`);
     expect((await held.received).url).toContain('marker=held');
     held.release();
     expect(await (await held.responded).json()).toEqual(await (await pending).json());
+    await fetch(`${fapiUrl('/v1/client')}?marker=held`);
+    expect(held.requests).toHaveLength(1);
     serveFapi({ client: { ...fapiClient(), id: 'client_reseeded' } });
     expect(await (await fetch(fapiUrl('/v1/client'))).json()).toMatchObject({ response: { id: 'client_reseeded' } });
   });
