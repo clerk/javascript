@@ -84,6 +84,7 @@ function isCurrentSessionRequest(path: string): boolean {
 
 export abstract class BaseResource {
   static clerk: Clerk;
+  private static handlingUnauthenticated = false;
   id?: string;
   pathRoot = '';
 
@@ -190,13 +191,23 @@ export abstract class BaseResource {
       // A 404 resource_not_found for the current session (for example after the
       // user was deleted) also refreshes the client, so a session that no
       // longer exists there ends instead of staying active locally.
+      const isSessionNotFound =
+        status === 404 && code === 'resource_not_found' && isCurrentSessionRequest(requestInit.path);
       if (status === 401 && code === 'dev_browser_unauthenticated') {
         await BaseResource.clerk.__internal_handleUnauthenticatedDevBrowser();
-      } else if (
-        (status === 401 && code !== 'requires_captcha') ||
-        (status === 404 && code === 'resource_not_found' && isCurrentSessionRequest(requestInit.path))
-      ) {
-        await BaseResource.clerk.handleUnauthenticated();
+      } else if ((status === 401 && code !== 'requires_captcha') || isSessionNotFound) {
+        if (!BaseResource.handlingUnauthenticated) {
+          BaseResource.handlingUnauthenticated = true;
+          try {
+            await BaseResource.clerk.handleUnauthenticated();
+          } catch (e) {
+            if (!isSessionNotFound) {
+              throw e;
+            }
+          } finally {
+            BaseResource.handlingUnauthenticated = false;
+          }
+        }
       }
 
       assertProductionKeysOnDev(status, errors);
