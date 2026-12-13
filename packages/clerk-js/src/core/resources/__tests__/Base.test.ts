@@ -340,5 +340,78 @@ describe('BaseResource', () => {
 
       expect(handleUnauthenticated).not.toHaveBeenCalled();
     });
+
+    it('throws the original 404 when the client refresh fails', async () => {
+      const handleUnauthenticated = respondWithError(404, 'resource_not_found');
+      handleUnauthenticated.mockRejectedValue(new Error('network error'));
+
+      await expect(
+        BaseResource._fetch({ method: 'POST', path: '/client/sessions/sess_1/tokens' }),
+      ).rejects.toMatchObject({
+        status: 404,
+        errors: [expect.objectContaining({ code: 'resource_not_found' })],
+      });
+
+      expect(handleUnauthenticated).toHaveBeenCalledTimes(1);
+    });
+
+    const setupRefreshReturning401 = (status: number, code: string) => {
+      let refreshCalls = 0;
+      const request = vi.fn(({ path }: { path: string }) => {
+        if (path === '/client') {
+          return Promise.resolve({
+            payload: { errors: [{ code: 'unauthenticated', message: 'Unauthorized', long_message: 'Unauthorized' }] },
+            status: 401,
+            statusText: 'Unauthorized',
+            headers: new Headers(),
+          });
+        }
+        return Promise.resolve({
+          payload: { errors: [{ code, message: 'Session not found', long_message: 'Session not found' }] },
+          status,
+          statusText: 'Not Found',
+          headers: new Headers(),
+        });
+      });
+      const handleUnauthenticated = vi.fn(async () => {
+        refreshCalls++;
+        if (refreshCalls > 5) {
+          return;
+        }
+        await BaseResource._fetch({ method: 'GET', path: '/client' });
+      });
+      BaseResource.clerk = {
+        session: { id: 'sess_1' },
+        getFapiClient: () => ({ request }),
+        __internal_setCountry: vi.fn(),
+        handleUnauthenticated,
+        updateClient: vi.fn(),
+      } as any;
+      return { request, handleUnauthenticated };
+    };
+
+    it('does not recurse when the client refresh itself returns 401', async () => {
+      const { request, handleUnauthenticated } = setupRefreshReturning401(404, 'resource_not_found');
+
+      await expect(
+        BaseResource._fetch({ method: 'POST', path: '/client/sessions/sess_1/tokens' }),
+      ).rejects.toMatchObject({
+        status: 404,
+        errors: [expect.objectContaining({ code: 'resource_not_found' })],
+      });
+
+      expect(handleUnauthenticated).toHaveBeenCalledTimes(1);
+      expect(request).toHaveBeenCalledTimes(2);
+    });
+
+    it('settles a 401 when the client refresh itself returns 401', async () => {
+      const { handleUnauthenticated } = setupRefreshReturning401(401, 'unauthenticated');
+
+      await expect(
+        BaseResource._fetch({ method: 'POST', path: '/client/sessions/sess_1/tokens' }),
+      ).rejects.toMatchObject({ status: 401 });
+
+      expect(handleUnauthenticated).toHaveBeenCalledTimes(1);
+    });
   });
 });
