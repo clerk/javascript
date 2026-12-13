@@ -1,6 +1,7 @@
 import { http } from 'msw';
 import { describe, expect, it } from 'vitest';
 
+import { fapiClient } from './fapi';
 import { fapiUrl, holdRequests, serveFapi, takeUnhandledRequests, worker } from './fake-fapi';
 
 describe('fake FAPI request coverage', () => {
@@ -33,5 +34,25 @@ describe('fake FAPI request coverage', () => {
     expect(response.ok).toBe(true);
     expect(held.requests).toHaveLength(1);
     expect(takeUnhandledRequests()).toEqual([]);
+  });
+  it('observes the first matching request and its response across reseeding', async () => {
+    serveFapi();
+    const held = holdRequests('get', '/v1/client', { marker: 'held' }, { once: true });
+    const pending = fetch(`${fapiUrl('/v1/client')}?marker=held`);
+    expect((await held.received).url).toContain('marker=held');
+    held.release();
+    expect(await (await held.responded).json()).toEqual(await (await pending).json());
+    serveFapi({ client: { ...fapiClient(), id: 'client_reseeded' } });
+    expect(await (await fetch(fapiUrl('/v1/client'))).json()).toMatchObject({ response: { id: 'client_reseeded' } });
+  });
+
+  it('observes the failed response of the matching request', async () => {
+    serveFapi();
+    const held = holdRequests('get', '/v1/client');
+    const pending = fetch(fapiUrl('/v1/client'));
+    await held.received;
+    held.fail('test_failure');
+    expect((await held.responded).status).toBe(400);
+    expect(await (await pending).json()).toMatchObject({ errors: [{ code: 'test_failure' }] });
   });
 });

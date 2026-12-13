@@ -23,6 +23,9 @@ import type {
 } from '@clerk/shared/types';
 import { http, HttpResponse } from 'msw';
 import { setupWorker } from 'msw/browser';
+import { onTestFinished } from 'vitest';
+
+import { deferred } from '../async';
 
 import { enterpriseHandlers, type FakeEnterpriseLinking } from './fake-fapi/enterprise';
 import { createMfaState, type FakeMfaState, mfaHandlers } from './fake-fapi/mfa';
@@ -1065,6 +1068,8 @@ export function serveFapi(seed: FakeFapiSeed = {}): FakeFapiState {
 }
 
 export interface HeldRequests {
+  received: Promise<Request>;
+  responded: Promise<Response>;
   requests: Request[];
   release: () => void;
   fail: (code?: string, longMessage?: string, paramName?: string) => void;
@@ -1118,6 +1123,17 @@ export function holdRequests(
   { once = false }: { once?: boolean } = {},
 ): HeldRequests {
   const requests: Request[] = [];
+  const received = deferred<Request>();
+  const responded = deferred<Response>();
+  let firstRequestId: string | undefined;
+  const onResponse = ({ requestId, response }: { requestId: string; response: Response }) => {
+    if (requestId === firstRequestId) {
+      responded.resolve(response.clone());
+      worker.events.removeListener('response:mocked', onResponse);
+    }
+  };
+  worker.events.on('response:mocked', onResponse);
+  onTestFinished(() => worker.events.removeListener('response:mocked', onResponse));
   let resolveGate: (response: Response | undefined) => void = () => {};
   const gate = new Promise<Response | undefined>(resolve => {
     resolveGate = resolve;
@@ -1132,12 +1148,16 @@ export function holdRequests(
   worker.use(
     http[method](
       fapiUrl(path),
-      ({ request }) => {
+      ({ request, requestId }) => {
         const { searchParams } = new URL(request.url);
         if (Object.entries(query).some(([key, value]) => searchParams.get(key) !== value)) {
           return undefined;
         }
         requests.push(request.clone());
+        if (firstRequestId === undefined) {
+          firstRequestId = requestId;
+          received.resolve(request.clone());
+        }
         return gate;
       },
       { once },
@@ -1145,6 +1165,8 @@ export function holdRequests(
   );
 
   return {
+    received: received.promise,
+    responded: responded.promise,
     requests,
     release: () => settle(undefined),
     fail: (code = 'form_param_invalid', longMessage = code, paramName?: string) =>
