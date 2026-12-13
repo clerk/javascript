@@ -388,7 +388,7 @@ describe('Mosaic Table', () => {
         <Table.Header>
           <Table.Column rowHeader>Name</Table.Column>
         </Table.Header>
-        <Table.Body
+        <Table.Body<Key>
           items={[{ ...keys[0], children: [keys[1]] }]}
           itemToStringValue={key => key.id}
           itemToChildren={key => key.children}

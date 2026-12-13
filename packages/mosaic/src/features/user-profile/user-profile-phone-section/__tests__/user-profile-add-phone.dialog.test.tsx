@@ -55,7 +55,7 @@ describe('UserProfileAddPhoneDialog', () => {
     const user = userEvent.setup();
     const onSubmit = vi.fn();
     render(<VerificationExample onSubmit={onSubmit} />);
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Close', exact: true })).toHaveFocus());
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Close' })).toHaveFocus());
     await user.click(screen.getByRole('textbox', { name: 'Verification code' }));
 
     if (method === 'typing') {
@@ -114,7 +114,7 @@ describe('UserProfileAddPhoneDialog', () => {
     verifyForm.requestSubmit();
     expect(props.onSubmit).toHaveBeenCalledOnce();
 
-    await user.click(screen.getByRole('button', { name: 'Verify', exact: true }));
+    await user.click(screen.getByRole('button', { name: 'Verify' }));
 
     expect(props.onSubmit).toHaveBeenCalledTimes(2);
     await user.click(screen.getByRole('button', { name: 'Cancel' }));
@@ -131,7 +131,7 @@ describe('UserProfileAddPhoneDialog', () => {
 
   it('holds Verify until the code is complete', () => {
     const { props } = renderView({ step: 'verify', code: '123' });
-    expect(screen.getByRole('button', { name: 'Verify', exact: true })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Verify' })).toBeDisabled();
     screen.getByRole('textbox', { name: 'Verification code' }).closest('form')?.requestSubmit();
     expect(props.onSubmit).not.toHaveBeenCalled();
   });
@@ -144,7 +144,7 @@ describe('UserProfileAddPhoneDialog', () => {
       expect(slot).toHaveAttribute('aria-disabled', 'true');
       expect(slot).toHaveAttribute('readonly');
     }
-    const verify = screen.getByRole('button', { name: 'Verify', exact: true });
+    const verify = screen.getByRole('button', { name: 'Verify' });
     expect(verify).toHaveAttribute('aria-busy', 'true');
     await user.click(verify);
     await user.click(screen.getByRole('button', { name: 'Resend' }));

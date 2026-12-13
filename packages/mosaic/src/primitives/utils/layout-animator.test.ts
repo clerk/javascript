@@ -26,7 +26,7 @@ function place(element: HTMLElement, parent: HTMLElement, { x, y, width = 40, he
 function item(container: HTMLElement, box: Box) {
   const element = document.createElement('div');
   element.setAttribute('data-layout-item', '');
-  element.animate = vi.fn(fakeAnimation);
+  Object.defineProperty(element, 'animate', { value: vi.fn(fakeAnimation), configurable: true });
   place(element, container, box);
   container.append(element);
   return element;
@@ -46,7 +46,7 @@ describe('createLayoutAnimator', () => {
     container.style.setProperty('--cl-layout-duration', '250ms');
     container.style.setProperty('--cl-layout-easing', 'cubic-bezier(0, 0, 0.2, 1)');
     container.style.height = '20px';
-    container.animate = vi.fn(fakeAnimation);
+    Object.defineProperty(container, 'animate', { value: vi.fn(fakeAnimation), configurable: true });
     document.body.append(container);
   });
 

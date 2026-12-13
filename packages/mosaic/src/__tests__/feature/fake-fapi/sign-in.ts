@@ -1,7 +1,8 @@
-import type { ClientJSON, SignInFirstFactorJSON, SignInJSON, UserJSON } from '@clerk/shared/types';
+import type { SignInFirstFactorJSON } from '@clerk/shared/types';
 import { http, HttpResponse } from 'msw';
 
 import { fapiEmailAddress, fapiSession, fapiSignIn, fapiUser, fapiVerification } from '../fapi';
+import type { ClientJSON, SignInJSON, UserJSON } from '../wire';
 import { envelope, missing } from './shared';
 
 export type FakeSignInFirstFactor = 'password' | 'passkey' | 'email_code';

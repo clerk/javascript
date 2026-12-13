@@ -1,5 +1,5 @@
 import { getClerkQueryClient } from '@clerk/shared/react';
-import type { ActClaim, SessionWithActivitiesJSON } from '@clerk/shared/types';
+import type { ActClaim } from '@clerk/shared/types';
 import { createDeferredPromise } from '@clerk/shared/utils';
 import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -16,6 +16,7 @@ import {
 import { fapiClient, fapiSession, fapiUser } from '../../../../__tests__/feature/fapi';
 import { openMenu } from '../../../../__tests__/feature/menu';
 import { renderWithClerk } from '../../../../__tests__/feature/render';
+import type { SessionWithActivitiesJSON } from '../../../../__tests__/feature/wire';
 import { MosaicNowContext } from '../../../../hooks/use-now';
 import { MosaicLocalizationContext, resolveLocalization } from '../../../../localization';
 import { UserProfileSecurityPanelView } from '../../user-profile-security-panel.view';

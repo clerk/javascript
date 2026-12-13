@@ -10,6 +10,7 @@ import {
   fapiPhoneNumber,
   fapiSession,
   fapiUser,
+  fapiVerification,
 } from '../../../../__tests__/feature/fapi';
 import { renderWithClerk } from '../../../../__tests__/feature/render';
 import { UserProfileMfaSection } from '../user-profile-mfa-section';
@@ -233,7 +234,7 @@ describe('User profile MFA', () => {
     const unverified = fapiPhoneNumber({
       ...phone,
       reserved_for_second_factor: true,
-      verification: { ...phone.verification, status: 'unverified' },
+      verification: fapiVerification('phone_code'),
     });
     await renderMfa(
       fapiUser({ id: 'user_1', phone_numbers: [unverified], totp_enabled: true, two_factor_enabled: true }),
@@ -287,7 +288,7 @@ describe('User profile MFA', () => {
   });
 
   it('verifies an unverified existing SMS phone before reserving it', async () => {
-    const unverified = fapiPhoneNumber({ ...phone, verification: { ...phone.verification, status: 'unverified' } });
+    const unverified = fapiPhoneNumber({ ...phone, verification: fapiVerification('phone_code') });
     const fapi = await renderMfa(fapiUser({ id: 'user_1', phone_numbers: [unverified] }));
     const user = userEvent.setup();
     await user.click(screen.getByRole('button', { name: 'Add verification method' }));
@@ -312,7 +313,7 @@ describe('User profile MFA', () => {
   });
 
   it('submits the entered SMS code through the Verify form', async () => {
-    const unverified = fapiPhoneNumber({ ...phone, verification: { ...phone.verification, status: 'unverified' } });
+    const unverified = fapiPhoneNumber({ ...phone, verification: fapiVerification('phone_code') });
     const fapi = await renderMfa(fapiUser({ id: 'user_1', phone_numbers: [unverified] }));
     const user = userEvent.setup();
     await user.click(screen.getByRole('button', { name: 'Add verification method' }));
@@ -331,7 +332,7 @@ describe('User profile MFA', () => {
   });
 
   it('retries SMS reservation without re-verifying a phone whose code already succeeded', async () => {
-    const unverified = fapiPhoneNumber({ ...phone, verification: { ...phone.verification, status: 'unverified' } });
+    const unverified = fapiPhoneNumber({ ...phone, verification: fapiVerification('phone_code') });
     const fapi = await renderMfa(fapiUser({ id: 'user_1', phone_numbers: [unverified] }));
     let reservations = 0;
     worker.use(
@@ -366,7 +367,7 @@ describe('User profile MFA', () => {
   });
 
   it('starts a resend cooldown after sending an SMS verification code', async () => {
-    const unverified = fapiPhoneNumber({ ...phone, verification: { ...phone.verification, status: 'unverified' } });
+    const unverified = fapiPhoneNumber({ ...phone, verification: fapiVerification('phone_code') });
     const fapi = await renderMfa(fapiUser({ id: 'user_1', phone_numbers: [unverified] }));
     const user = userEvent.setup();
     await user.click(screen.getByRole('button', { name: 'Add verification method' }));
@@ -378,7 +379,7 @@ describe('User profile MFA', () => {
   });
 
   it('unlocks the SMS resend by the clock when timers were held up', async () => {
-    const unverified = fapiPhoneNumber({ ...phone, verification: { ...phone.verification, status: 'unverified' } });
+    const unverified = fapiPhoneNumber({ ...phone, verification: fapiVerification('phone_code') });
     vi.useFakeTimers({ shouldAdvanceTime: true });
     await renderMfa(fapiUser({ id: 'user_1', phone_numbers: [unverified] }));
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
@@ -397,7 +398,7 @@ describe('User profile MFA', () => {
   });
 
   it('disables verification and Back while resending an SMS code', async () => {
-    const unverified = fapiPhoneNumber({ ...phone, verification: { ...phone.verification, status: 'unverified' } });
+    const unverified = fapiPhoneNumber({ ...phone, verification: fapiVerification('phone_code') });
     vi.useFakeTimers({ shouldAdvanceTime: true });
     await renderMfa(fapiUser({ id: 'user_1', phone_numbers: [unverified] }));
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
@@ -438,18 +439,18 @@ describe('User profile MFA', () => {
     prepare.fail('phone_number_invalid', 'Unable to send a code.');
     await waitFor(() => expect(screen.getByText('Unable to send a code.')).toBeVisible());
     expect(fapi.mfa.phoneCreations).toHaveLength(1);
-    serveFapi(fapi);
+    serveFapi({ ...fapi, memberships: undefined });
     await user.click(screen.getByRole('button', { name: 'Send code' }));
     await waitFor(() => expect(fapi.mfa.phonePreparations).toHaveLength(1));
     expect(fapi.mfa.phoneCreations).toHaveLength(1);
   });
 
   it('uses a newly selected phone after going back from SMS verification', async () => {
-    const first = fapiPhoneNumber({ ...phone, verification: { ...phone.verification, status: 'unverified' } });
+    const first = fapiPhoneNumber({ ...phone, verification: fapiVerification('phone_code') });
     const second = fapiPhoneNumber({
       id: 'phone_2',
       phone_number: '+15555550202',
-      verification: { ...phone.verification, status: 'unverified' },
+      verification: fapiVerification('phone_code'),
     });
     const fapi = await renderMfa(fapiUser({ id: 'user_1', phone_numbers: [first, second] }));
     const user = userEvent.setup();
@@ -478,7 +479,7 @@ describe('User profile MFA', () => {
   });
 
   it('enrolls the selected phone after backing out of new phone entry', async () => {
-    const unverified = fapiPhoneNumber({ ...phone, verification: { ...phone.verification, status: 'unverified' } });
+    const unverified = fapiPhoneNumber({ ...phone, verification: fapiVerification('phone_code') });
     const fapi = await renderMfa(fapiUser({ id: 'user_1', phone_numbers: [unverified] }));
     const user = userEvent.setup();
     await user.click(screen.getByRole('button', { name: 'Add verification method' }));
@@ -492,7 +493,7 @@ describe('User profile MFA', () => {
   });
 
   it('clears a failed selected phone error when adding a new phone', async () => {
-    const unverified = fapiPhoneNumber({ ...phone, verification: { ...phone.verification, status: 'unverified' } });
+    const unverified = fapiPhoneNumber({ ...phone, verification: fapiVerification('phone_code') });
     await renderMfa(fapiUser({ id: 'user_1', phone_numbers: [unverified] }));
     const user = userEvent.setup();
     await user.click(screen.getByRole('button', { name: 'Add verification method' }));
@@ -531,7 +532,7 @@ describe('User profile MFA', () => {
     await waitFor(() => expect(prepare.requests).toHaveLength(1));
     prepare.fail('phone_number_invalid', 'Unable to send a code.');
     await waitFor(() => expect(screen.getByText('Unable to send a code.')).toBeVisible());
-    serveFapi(fapi);
+    serveFapi({ ...fapi, memberships: undefined });
     const number = screen.getByRole('textbox', { name: 'Phone' });
     await user.clear(number);
     await user.type(number, '5555550404');
@@ -559,7 +560,7 @@ describe('User profile MFA', () => {
       await waitFor(() => expect(prepare.requests).toHaveLength(1));
       prepare.fail('phone_number_invalid', 'Unable to send a code.');
       await waitFor(() => expect(screen.getByText('Unable to send a code.')).toBeVisible());
-      serveFapi(fapi);
+      serveFapi({ ...fapi, memberships: undefined });
       await user.clear(number);
       await user.paste(changed);
       await user.clear(number);
@@ -590,7 +591,7 @@ describe('User profile MFA', () => {
       prepare.fail('phone_number_invalid', 'Unable to send a code.');
       await waitFor(() => expect(screen.getByText('Unable to send a code.')).toBeVisible());
       await waitFor(() => expect(number).not.toHaveAttribute('readonly'));
-      serveFapi(fapi);
+      serveFapi({ ...fapi, memberships: undefined });
     }
     await user.clear(number);
     await user.type(number, '5555550303');

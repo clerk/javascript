@@ -1,4 +1,3 @@
-import type { SessionJSON, UserJSON } from '@clerk/shared/types';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
@@ -22,6 +21,7 @@ import {
   fapiUser,
 } from '../../../__tests__/feature/fapi';
 import { renderWithClerk } from '../../../__tests__/feature/render';
+import type { SessionJSON, UserJSON } from '../../../__tests__/feature/wire';
 import { TaskResetPassword } from '../task-reset-password';
 
 type TaskKey = 'reset-password' | 'setup-mfa' | 'choose-organization';

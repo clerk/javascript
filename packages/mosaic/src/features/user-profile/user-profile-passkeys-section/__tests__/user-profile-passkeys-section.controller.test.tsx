@@ -17,6 +17,7 @@ function renderController(onAdd: () => Promise<void>) {
         validateName: () => undefined,
         onRemove: async () => {},
         reverification: { status: 'idle', visible: false },
+        addReverification: { status: 'idle', visible: false },
       }),
     {
       wrapper: ({ children }: { children: ReactNode }) => (

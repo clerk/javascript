@@ -76,16 +76,10 @@ describe('Panel', () => {
             <Profile.NavItem value='security'>Security</Profile.NavItem>
           </Profile.Nav>
           <Profile.Content>
-            <Profile.ContentPanel
-              value='account'
-              keepMounted
-            >
+            <Profile.ContentPanel value='account'>
               <Account />
             </Profile.ContentPanel>
-            <Profile.ContentPanel
-              value='security'
-              keepMounted
-            >
+            <Profile.ContentPanel value='security'>
               <Panel.Root>
                 <Panel.Title>Security</Panel.Title>
               </Panel.Root>

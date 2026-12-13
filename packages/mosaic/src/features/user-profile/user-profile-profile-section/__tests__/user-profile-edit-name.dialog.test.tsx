@@ -129,8 +129,8 @@ describe('UserProfileEditNameDialog', () => {
       onSubmit: () =>
         Promise.reject(
           new SaveError({
-            global: { message: 'Your name could not be updated.' },
-            fields: { lastName: { message: 'Last name must be 64 characters or fewer.' } },
+            global: { code: 'test_error', message: 'Your name could not be updated.' },
+            fields: { lastName: { code: 'test_error', message: 'Last name must be 64 characters or fewer.' } },
           }),
         ),
     });
@@ -149,7 +149,10 @@ describe('UserProfileEditNameDialog', () => {
   it('leaves the banner empty when only a field is blamed', async () => {
     const user = userEvent.setup();
     renderView({
-      onSubmit: () => Promise.reject(new SaveError({ fields: { firstName: { message: 'First name is required.' } } })),
+      onSubmit: () =>
+        Promise.reject(
+          new SaveError({ fields: { firstName: { code: 'test_error', message: 'First name is required.' } } }),
+        ),
     });
 
     await user.type(lastNameField(), 'x');

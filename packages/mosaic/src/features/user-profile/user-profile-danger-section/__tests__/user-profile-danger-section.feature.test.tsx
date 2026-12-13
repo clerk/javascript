@@ -32,7 +32,7 @@ async function confirm(user: User, dialog: HTMLElement, phrase = 'Delete account
   await user.click(within(dialog).getByRole('button', { name: 'Delete account' }));
 }
 
-const signedInUsers = (fapi: FakeFapiSeed) => fapi.client?.sessions.map(session => session.user.id);
+const signedInUsers = (fapi: Pick<FakeFapiSeed, 'client'>) => fapi.client?.sessions.map(session => session.user.id);
 
 describe('UserProfileDangerSection', () => {
   it('renders the fallback until Clerk has loaded the user', async () => {

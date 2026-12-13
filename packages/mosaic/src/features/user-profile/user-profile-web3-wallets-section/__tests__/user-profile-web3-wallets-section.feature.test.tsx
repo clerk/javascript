@@ -1,4 +1,3 @@
-import type { UserJSON } from '@clerk/shared/types';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { WindowAppReadyEventAPI } from '@wallet-standard/core';
@@ -22,6 +21,7 @@ import {
 import { openMenu } from '../../../../__tests__/feature/menu';
 import { renderWithClerk } from '../../../../__tests__/feature/render';
 import { registerWallets } from '../../../../__tests__/feature/wallets';
+import type { UserJSON } from '../../../../__tests__/feature/wire';
 import { Dialog } from '../../../../components/dialog';
 import { MosaicProvider } from '../../../../mosaic-provider';
 import { UserProfileSolanaWalletView } from '../user-profile-solana-wallet.view';
@@ -89,7 +89,7 @@ describe('Web3 wallets', () => {
     expect(screen.getByText('Unverified')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Verify MetaMask' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Connect MetaMask' })).toBeNull();
-    view.rerender(null);
+    view.rerender(<div />);
     view.rerender(<UserProfileWeb3WalletsSection />);
     expect(screen.queryByRole('button', { name: 'Verify MetaMask' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Connect MetaMask' })).toBeNull();
@@ -423,7 +423,7 @@ describe('Web3 wallets', () => {
     hold.fail('wallet_creation_failed');
     await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('wallet_creation_failed'));
     expect(screen.getByRole('button', { name: 'Connect MetaMask' })).toBeEnabled();
-    const retryFapi = serveFapi(fapi);
+    const retryFapi = serveFapi({ environment: fapi.environment, client: fapi.client });
     await user.click(screen.getByRole('button', { name: 'Connect MetaMask' }));
     await waitFor(() =>
       expect(retryFapi.client.sessions[0]?.user.web3_wallets[0]?.verification?.status).toBe('verified'),
@@ -523,7 +523,7 @@ describe('Web3 wallets', () => {
 
     await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('primary_update_failed'));
     expect(screen.queryByText('Cannot verify your account')).not.toBeInTheDocument();
-    const retryFapi = serveFapi(fapi);
+    const retryFapi = serveFapi({ environment: fapi.environment, client: fapi.client });
     await openMenu(user, screen.getByRole('button', { name: 'Manage MetaMask' }));
     await user.click(screen.getByRole('menuitem', { name: 'Set as primary' }));
     await waitFor(() => expect(retryFapi.client.sessions[0]?.user.primary_web3_wallet_id).toBe('wallet_1'));
@@ -568,7 +568,7 @@ describe('Web3 wallets', () => {
     );
     await waitFor(() => expect(confirm).not.toHaveAttribute('aria-busy', 'true'));
     expect(manage).not.toHaveAttribute('aria-disabled', 'true');
-    const retryFapi = serveFapi(fapi);
+    const retryFapi = serveFapi({ environment: fapi.environment, client: fapi.client });
     await user.click(confirm);
     await waitFor(() => expect(retryFapi.client.sessions[0]?.user.web3_wallets).toHaveLength(0));
     await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument());
@@ -880,15 +880,15 @@ describe('Web3 wallets', () => {
     const register = (api: WindowAppReadyEventAPI) => {
       registries.push(api);
       unregister.push(
-        api.register(
+        ...[
           {
             ...wallet,
             name: 'Cannot connect',
             features: { 'solana:signMessage': wallet.features['solana:signMessage'] },
           },
           { ...wallet, name: 'Cannot sign', features: { 'standard:connect': wallet.features['standard:connect'] } },
-          { ...wallet, name: 'Wrong chain', chains: ['ethereum:mainnet'] },
-        ),
+          { ...wallet, name: 'Wrong chain', chains: ['ethereum:mainnet' as const] },
+        ].map(wallet => api.register(wallet)),
       );
     };
     const onAppReady = (event: Event & { detail?: WindowAppReadyEventAPI }) => {
@@ -981,7 +981,7 @@ describe('Web3 wallets', () => {
         expect(within(screen.getByRole('dialog')).getByRole('alert')).toHaveTextContent('wallet_creation_failed'),
       );
       expect(screen.getAllByRole('alert', { hidden: true })).toHaveLength(1);
-      const retryFapi = serveFapi(fapi);
+      const retryFapi = serveFapi({ environment: fapi.environment, client: fapi.client });
       await user.click(screen.getByRole('button', { name: 'Second Solana' }));
       await waitFor(() =>
         expect(retryFapi.client.sessions[0]?.user.web3_wallets[0]?.verification?.status).toBe('verified'),

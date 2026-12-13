@@ -74,7 +74,9 @@ describe('useUserProfileEditUsernameController', () => {
 
   it('keeps what was typed and shows why when the save fails', async () => {
     const result = renderController(() =>
-      Promise.reject(new SaveError({ fields: { username: { message: 'That username is taken.' } } })),
+      Promise.reject(
+        new SaveError({ fields: { username: { code: 'test_error', message: 'That username is taken.' } } }),
+      ),
     );
     act(() => result.current.form.setValue('username', 'ada'));
 
@@ -91,7 +93,9 @@ describe('useUserProfileEditUsernameController', () => {
   });
 
   it('re-seeds from the saved username and drops the error on the next open', async () => {
-    const result = renderController(() => Promise.reject(new SaveError({ global: { message: 'nope' } })));
+    const result = renderController(() =>
+      Promise.reject(new SaveError({ global: { code: 'test_error', message: 'nope' } })),
+    );
     act(() => result.current.form.setValue('username', 'ada'));
     act(() => result.current.form.submit());
     await waitFor(() => expect(result.current.form.error).toBe('nope'));

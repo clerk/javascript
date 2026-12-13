@@ -4,14 +4,10 @@ import type {
   AttributeDataJSON,
   AttributesJSON,
   AuthConfigJSON,
-  ClientJSON,
   DisplayConfigJSON,
-  EmailAddressJSON,
   EnterpriseAccountConnectionJSON,
-  EnterpriseAccountJSON,
   EnterpriseConnectionJSON,
   EnvironmentJSON,
-  ExternalAccountJSON,
   OAuthConsentInfoJSON,
   OAuthDeviceVerificationInfoJSON,
   OAuthProviders,
@@ -19,23 +15,30 @@ import type {
   OrganizationMembershipJSON,
   OrganizationSettingsJSON,
   OrganizationSuggestionJSON,
-  PasskeyJSON,
-  PhoneNumberJSON,
   PublicKeyCredentialRequestOptionsJSON,
   PublicOrganizationDataJSON,
+  TokenJSON,
+  UserOrganizationInvitationJSON,
+  UserSettingsJSON,
+  Web3Strategy,
+} from '@clerk/shared/types';
+
+import type {
+  ClientJSON,
+  EmailAddressJSON,
+  EnterpriseAccountJSON,
+  ExternalAccountJSON,
+  PasskeyJSON,
+  PhoneNumberJSON,
   SessionJSON,
   SessionVerificationJSON,
   SignInJSON,
   SignUpJSON,
   SignUpVerificationJSON,
-  TokenJSON,
   UserJSON,
-  UserOrganizationInvitationJSON,
-  UserSettingsJSON,
   VerificationJSON,
-  Web3Strategy,
   Web3WalletJSON,
-} from '@clerk/shared/types';
+} from './wire';
 
 type Settings<T> = Omit<T, 'id' | 'object'>;
 
@@ -317,6 +320,7 @@ export function fapiEnterpriseConnection(
 export function fapiUser(overrides: Partial<UserJSON> & Pick<UserJSON, 'id'>): UserJSON {
   return {
     object: 'user',
+    timezone: null,
     external_id: null,
     primary_email_address_id: overrides.email_addresses?.[0]?.id ?? null,
     primary_phone_number_id: null,
@@ -462,7 +466,7 @@ export function fapiVerification(strategy: string, overrides: Partial<Verificati
     expire_at: farFuture,
     ...(strategy === 'passkey' ? { nonce: JSON.stringify(fapiPasskeyRequestOptions()) } : {}),
     ...overrides,
-  } as VerificationJSON;
+  };
 }
 
 export function fapiSessionVerification(
@@ -505,7 +509,7 @@ export function fapiUnpreparedVerification(): SignUpVerificationJSON {
     status: null,
     next_action: 'needs_prepare',
     supported_strategies: [],
-  } as SignUpVerificationJSON;
+  };
 }
 
 const signInFieldsFapiStillSends = { supported_identifiers: [] };

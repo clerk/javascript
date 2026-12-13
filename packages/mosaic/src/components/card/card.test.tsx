@@ -605,7 +605,7 @@ describe('Mosaic Card', () => {
   });
 
   it('composes caller xstyle, refs and render onto the media', () => {
-    const ref = React.createRef<HTMLElement>();
+    const ref = React.createRef<HTMLDivElement>();
     render(
       <Card.Media
         ref={ref}
@@ -1262,6 +1262,7 @@ describe('Relaxed card controls', () => {
       <Card.Root density={density}>
         <ProviderButtonGroup>
           <ProviderButton
+            icon={<span />}
             longLabel='Continue with Google'
             shortLabel='Google'
           />

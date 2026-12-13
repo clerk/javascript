@@ -35,6 +35,8 @@ function ActiveDevices({
 function Passkeys({ passkeys, onRemove }: { passkeys: UserProfilePasskey[]; onRemove: (id: string) => Promise<void> }) {
   const controller = useUserProfilePasskeysSectionController({
     passkeys,
+    reverification: { status: 'idle', visible: false },
+    addReverification: { status: 'idle', visible: false },
     onRename: () => Promise.resolve(),
     validateName: () => undefined,
     onRemove,
@@ -294,7 +296,7 @@ describe('UserProfileSecurityPanelView', () => {
       'This phone number will no longer receive sign-in verification codes. It will remain on your account.',
     );
     expect(onRemove).not.toHaveBeenCalled();
-    await user.click(within(dialog).getByRole('button', { name: 'Remove', exact: true }));
+    await user.click(within(dialog).getByRole('button', { name: 'Remove' }));
     await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument());
     await user.click(screen.getByRole('button', { name: 'Manage Backup codes' }));
     expect(screen.queryByRole('menuitem', { name: 'Remove method' })).not.toBeInTheDocument();

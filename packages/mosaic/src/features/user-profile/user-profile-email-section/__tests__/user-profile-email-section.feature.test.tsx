@@ -1,4 +1,4 @@
-import type { EmailAddressJSON, EnterpriseAccountConnectionJSON } from '@clerk/shared/types';
+import type { EnterpriseAccountConnectionJSON } from '@clerk/shared/types';
 import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
@@ -26,6 +26,7 @@ import {
 import { openMenu } from '../../../../__tests__/feature/menu';
 import { renderWithClerk } from '../../../../__tests__/feature/render';
 import { InRoutingScope } from '../../../../__tests__/feature/routing';
+import type { EmailAddressJSON } from '../../../../__tests__/feature/wire';
 import { UserProfileEmailSection } from '../user-profile-email-section';
 
 const VERIFIED = fapiVerification('email_code', { status: 'verified' });
@@ -662,7 +663,7 @@ describe('email reverification', () => {
     const { actor, fapi, clerk } = await renderSection({
       ...seed,
       client: fapiClient([
-        ...seed.client.sessions,
+        ...(seed.client?.sessions ?? []),
         fapiSession({ id: 'sess_2', user: fapiUser({ id: 'user_2', username: 'bob' }) }),
       ]),
     });

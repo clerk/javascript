@@ -26,7 +26,9 @@ const created = () => Promise.resolve(verifier());
 const other = { id: 'email_2', value: 'other@example.com' };
 
 function saveError(message: string, field?: 'emailAddress' | 'code') {
-  return new SaveError(field ? { fields: { [field]: { message } } } : { global: { message } });
+  return new SaveError(
+    field ? { fields: { [field]: { code: 'test_error', message } } } : { global: { code: 'test_error', message } },
+  );
 }
 
 describe('useUserProfileAddEmailController', () => {

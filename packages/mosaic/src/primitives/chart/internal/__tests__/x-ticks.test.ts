@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
-import { selectXTicks, type XTick } from '../x-ticks';
+import { selectXTicks } from '../x-ticks';
+
+type XTick = ReturnType<typeof selectXTicks>[number];
 
 type Plot = { x: number; width: number };
 

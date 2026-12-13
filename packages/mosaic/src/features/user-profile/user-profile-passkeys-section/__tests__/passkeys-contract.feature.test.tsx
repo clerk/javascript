@@ -11,7 +11,7 @@ function serveRegistration(passkeys = { name: 'Chrome on macOS', authenticatorNa
   const environment = fapiEnvironment();
   environment.user_settings.attributes.passkey.enabled = true;
   vi.spyOn(navigator, 'webdriver', 'get').mockReturnValue(false);
-  vi.spyOn(navigator.credentials, 'create').mockResolvedValue({
+  const credential = {
     id: 'credential_1',
     type: 'public-key',
     rawId: new Uint8Array([1, 2, 3]).buffer,
@@ -21,7 +21,8 @@ function serveRegistration(passkeys = { name: 'Chrome on macOS', authenticatorNa
       attestationObject: new Uint8Array([4, 5, 6]).buffer,
       getTransports: () => ['internal'],
     },
-  });
+  };
+  vi.spyOn(navigator.credentials, 'create').mockResolvedValue(credential);
   const seed = {
     environment,
     passkeys,

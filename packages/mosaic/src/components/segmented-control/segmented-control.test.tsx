@@ -218,7 +218,11 @@ describe('Mosaic SegmentedControl', () => {
       return (
         <BillingPeriod
           value={value}
-          onValueChange={setValue}
+          onValueChange={value => {
+            if (typeof value === 'string') {
+              setValue(value);
+            }
+          }}
         />
       );
     }

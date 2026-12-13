@@ -1,4 +1,3 @@
-import type { SignUpVerificationJSON } from '@clerk/shared/types';
 import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -7,6 +6,7 @@ import { resetAuthSignals } from '../../../__tests__/feature/auth-signals';
 import { holdRequests, serveFapi, worker } from '../../../__tests__/feature/fake-fapi';
 import { fapiClient, fapiSession, fapiSignUp, fapiUser, fapiVerification } from '../../../__tests__/feature/fapi';
 import { renderWithClerk } from '../../../__tests__/feature/render';
+import type { SignUpVerificationJSON } from '../../../__tests__/feature/wire';
 import { SignUp } from '../sign-up';
 import {
   codeSent,
@@ -35,7 +35,7 @@ const RESEND_COOLDOWN_MS = 60_000;
 const ACTIVATION = '/v1/client/sessions/:id/touch';
 const ACTIVATION_ERROR = 'The session could not be activated.';
 
-const byLink = (verifications = ['email_link']) =>
+const byLink = (verifications: Array<'email_link' | 'email_code'> = ['email_link']) =>
   environment({ attributes: { email_address: { required: true, verifications } } });
 
 function signUpWithLink(emailAddress: Partial<SignUpVerificationJSON>, hasPassword = true) {
@@ -43,7 +43,7 @@ function signUpWithLink(emailAddress: Partial<SignUpVerificationJSON>, hasPasswo
   return {
     ...signUp,
     verifications: {
-      ...signUp.verifications!,
+      ...signUp.verifications,
       email_address: {
         ...fapiVerification('email_link'),
         next_action: 'needs_attempt',

@@ -1335,7 +1335,8 @@ describe('createActor — inline transition functions (TransitionFn)', () => {
 describe('createActor — unknown states', () => {
   it('warns when a transition targets a state the machine does not define', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-    const actor = createActor(createMachine({ initial: 'a', states: { a: { on: { GO: 'ghost' } } } }));
+    const states: Record<string, { on: Record<string, string> }> = { a: { on: { GO: 'ghost' } } };
+    const actor = createActor(createMachine({ initial: 'a', states }));
     actor.start();
 
     actor.send({ type: 'GO' });
@@ -1345,7 +1346,8 @@ describe('createActor — unknown states', () => {
 
   it('does not warn for an empty graph', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-    const actor = createActor(createMachine({ initial: '', states: {} }));
+    const states: Record<string, Record<string, never>> = {};
+    const actor = createActor(createMachine({ initial: '', states }));
     actor.start();
 
     expect(warn).not.toHaveBeenCalled();

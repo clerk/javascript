@@ -1,7 +1,7 @@
-import type { ClientJSON, PhoneNumberJSON, UserJSON } from '@clerk/shared/types';
 import { http, HttpResponse } from 'msw';
 
 import { type FapiEnvironment, fapiPhoneNumber, fapiVerification } from '../fapi';
+import type { ClientJSON, PhoneNumberJSON, UserJSON } from '../wire';
 import { envelope, missing, requestUser, updateUser, VERIFICATION_CODE } from './shared';
 
 export interface FakeMfaState {

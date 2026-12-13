@@ -63,8 +63,8 @@ describe('useUserProfileEditNameController', () => {
     const result = renderController(() =>
       Promise.reject(
         new SaveError({
-          global: { message: 'Your name could not be updated.' },
-          fields: { lastName: { message: 'Last name is too long.' } },
+          global: { code: 'test_error', message: 'Your name could not be updated.' },
+          fields: { lastName: { code: 'test_error', message: 'Last name is too long.' } },
         }),
       ),
     );
@@ -79,7 +79,9 @@ describe('useUserProfileEditNameController', () => {
   });
 
   it('re-seeds from the saved name and drops the error on the next open', async () => {
-    const result = renderController(() => Promise.reject(new SaveError({ global: { message: 'nope' } })));
+    const result = renderController(() =>
+      Promise.reject(new SaveError({ global: { code: 'test_error', message: 'nope' } })),
+    );
     act(() => result.current.form.setValue('firstName', 'Ada'));
     act(() => result.current.form.submit());
     await waitFor(() => expect(result.current.form.error).toBe('nope'));
