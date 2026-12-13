@@ -16,7 +16,7 @@ import { clerkMissingFapiClientInResources } from '../errors';
 import { eventBus, events } from '../events';
 import type { FapiClient, FapiRequestInit, FapiResponse, FapiResponseJSON, HTTPMethod } from '../fapiClient';
 import { FraudProtection } from '../fraudProtection';
-import { type Clerk, getClientResourceFromPayload } from './internal';
+import { type Clerk, Client, getClientResourceFromPayload } from './internal';
 
 export type BaseFetchOptions = ClerkResourceReloadParams & {
   forceUpdateClient?: boolean;
@@ -85,6 +85,7 @@ function isCurrentSessionRequest(path: string): boolean {
 export abstract class BaseResource {
   static clerk: Clerk;
   private static handlingUnauthenticated = false;
+  private static missingSessionRefreshQueued = false;
   id?: string;
   pathRoot = '';
 
@@ -196,16 +197,41 @@ export abstract class BaseResource {
       if (status === 401 && code === 'dev_browser_unauthenticated') {
         await BaseResource.clerk.__internal_handleUnauthenticatedDevBrowser();
       } else if ((status === 401 && code !== 'requires_captcha') || isSessionNotFound) {
-        if (!BaseResource.handlingUnauthenticated) {
+        if (BaseResource.handlingUnauthenticated) {
+          if (isSessionNotFound) {
+            BaseResource.missingSessionRefreshQueued = true;
+          }
+        } else {
           BaseResource.handlingUnauthenticated = true;
+          let refreshError: unknown;
+          let hasRefreshError = false;
           try {
-            await BaseResource.clerk.handleUnauthenticated();
-          } catch (e) {
-            if (!isSessionNotFound) {
-              throw e;
+            let isMissingSessionRefresh = isSessionNotFound;
+            for (;;) {
+              BaseResource.missingSessionRefreshQueued = false;
+              try {
+                if (isMissingSessionRefresh) {
+                  await BaseResource.refreshClientForMissingSession();
+                } else {
+                  await BaseResource.clerk.handleUnauthenticated();
+                }
+              } catch (e) {
+                if (!isMissingSessionRefresh && !hasRefreshError) {
+                  refreshError = e;
+                  hasRefreshError = true;
+                }
+              }
+              if (!BaseResource.missingSessionRefreshQueued) {
+                break;
+              }
+              isMissingSessionRefresh = true;
             }
           } finally {
             BaseResource.handlingUnauthenticated = false;
+            BaseResource.missingSessionRefreshQueued = false;
+          }
+          if (hasRefreshError) {
+            throw refreshError;
           }
         }
       }
@@ -227,6 +253,18 @@ export abstract class BaseResource {
     }
 
     return null;
+  }
+
+  private static async refreshClientForMissingSession(): Promise<void> {
+    if (!BaseResource.clerk.session) {
+      return;
+    }
+    const newClient = await Client.getOrCreateInstance().fetch();
+    BaseResource.clerk.updateClient(newClient);
+    if (!BaseResource.clerk.session) {
+      eventBus.emit(events.UserSignOut, null);
+      await BaseResource.clerk.setActive({ session: null });
+    }
   }
 
   protected static _updateClient<J>(responseJSON: FapiResponseJSON<J> | null): void {
