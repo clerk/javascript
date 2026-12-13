@@ -6,6 +6,7 @@ import type {
   ClerkAPIErrorJSON,
   ClerkResourceJSON,
   ClerkResourceReloadParams,
+  ClientJSON,
   ClientResource,
   DeletedObjectJSON,
 } from '@clerk/shared/types';
@@ -256,10 +257,16 @@ export abstract class BaseResource {
   }
 
   private static async refreshClientForMissingSession(): Promise<void> {
-    if (!BaseResource.clerk.session) {
+    const sessionId = BaseResource.clerk.session?.id;
+    if (!sessionId) {
       return;
     }
-    const newClient = await Client.getOrCreateInstance().fetch();
+    const revision = Client.getRevision();
+    const json = await BaseResource._fetch<ClientJSON>({ method: 'GET', path: '/client' }, { skipUpdateClient: true });
+    if (revision !== Client.getRevision() || BaseResource.clerk.session?.id !== sessionId) {
+      return;
+    }
+    const newClient = Client.getOrCreateInstance().fromJSON((json?.response || json) as ClientJSON | null);
     BaseResource.clerk.updateClient(newClient);
     if (!BaseResource.clerk.session) {
       eventBus.emit(events.UserSignOut, null);
