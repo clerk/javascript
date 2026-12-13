@@ -14,6 +14,12 @@ Mosaic runs Oxlint with stricter rules than the rest of the repo. Lint with `pnp
 
 Mosaic's own rules live in `lint/rules/`, one rule per file with its test next to it (`<rule>.ts` and `<rule>.test.ts`). Oxlint loads them through `lint/plugin.ts` under the `mosaic/` prefix. To add a rule, add the file and its test, register it in `plugin.ts`, and turn it on in `oxlint.config.mjs`. Run the rule tests with `pnpm vitest run --project lint-rules` from `packages/mosaic`; `pnpm test` includes them.
 
+### Class composition
+
+`mosaic/no-classname-clobber` checks JSX attributes and object prop bags for statically known `className` overwrites. It follows local aliases and StyleX imports, recognizes `themeProps`, `mergeStyleProps` and the primitive `mergeProps`, and accepts explicit concatenation that retains the preceding class. The fixtures in `lint/rules/no-classname-clobber.test.ts` define the supported cases.
+
+Unknown spreads, reassigned bindings, conditional bags, arbitrary helper calls and cross-file data flow are not inferred. The rule does not prove that every caller class survives, check `style` overwrites, or enforce `xstyle` ordering. The composition contract and why render sources need merging remain in [Theming → Composing a part](theming.md#composing-a-part).
+
 ## When `sonarjs/cognitive-complexity` fires
 
 The limit (15) flags code worth a second look. It is not a score to game.

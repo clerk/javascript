@@ -443,6 +443,10 @@ export default defineConfig({
   },
   overrides: [
     {
+      files: ['src/**/*.{ts,tsx}'],
+      rules: { 'mosaic/no-classname-clobber': 'error' },
+    },
+    {
       files: ['**/*.test.{ts,tsx}', '**/test/**', '**/__tests__/**'],
       rules: {
         'react/button-has-type': 'off',
