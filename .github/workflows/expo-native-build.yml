@@ -91,7 +91,7 @@ jobs:
         with:
           path: ${{ steps.native-build-key.outputs.artifact }}
           # Bump the version when native build commands change.
-          key: expo-native-build-v1-${{ runner.os }}-${{ matrix.expo-sdk }}-${{ matrix.platform }}-${{ steps.native-build-key.outputs.hash }}
+          key: expo-native-build-v2-${{ runner.os }}-${{ matrix.expo-sdk }}-${{ matrix.platform }}-${{ steps.native-build-key.outputs.hash }}
 
       - if: steps.native-build-cache.outputs.cache-hit != 'true'
         uses: pnpm/action-setup@v6.1.0
@@ -99,7 +99,8 @@ jobs:
         uses: actions/setup-node@v4.4.0
         with:
           node-version: 24.15.0
-          cache: pnpm
+          # macOS post-run pnpm store saves take ~90s and race across SDK matrix jobs on lockfile misses.
+          cache: ${{ matrix.platform == 'android' && 'pnpm' || '' }}
 
       - name: Install monorepo dependencies
         if: steps.native-build-cache.outputs.cache-hit != 'true'
@@ -160,8 +161,8 @@ jobs:
 
       - name: Build Android fixture
         if: matrix.platform == 'android' && steps.native-build-cache.outputs.cache-hit != 'true'
-        working-directory: ${{ env.FIXTURE_DIR }}
-        run: pnpm build:android
+        working-directory: ${{ env.FIXTURE_DIR }}/android
+        run: ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a --build-cache --parallel
 
       - name: Check Kotlin standard library version
         if: matrix.platform == 'android' && steps.native-build-cache.outputs.cache-hit != 'true'
@@ -175,17 +176,36 @@ jobs:
         working-directory: ${{ env.FIXTURE_DIR }}/android
         run: |
           cp -R "$GITHUB_WORKSPACE/packages/expo-biometrics/android/src/test" "$(readlink -f ../node_modules/@clerk/expo-biometrics)/android/src/"
-          ./gradlew :clerk-expo-biometrics:testDebugUnitTest
+          ./gradlew :clerk-expo-biometrics:testDebugUnitTest --build-cache --parallel
+
+      - name: Cache CocoaPods
+        if: matrix.platform == 'ios' && steps.native-build-cache.outputs.cache-hit != 'true'
+        uses: actions/cache@v4.3.0
+        with:
+          path: ~/Library/Caches/CocoaPods
+          key: expo-cocoapods-v1-${{ runner.os }}-sdk${{ matrix.expo-sdk }}-${{ steps.native-build-key.outputs.hash }}
+          restore-keys: |
+            expo-cocoapods-v1-${{ runner.os }}-sdk${{ matrix.expo-sdk }}-
 
       - name: Prebuild iOS fixture
         if: matrix.platform == 'ios' && steps.native-build-cache.outputs.cache-hit != 'true'
         working-directory: ${{ env.FIXTURE_DIR }}
         run: pnpm expo prebuild --clean --platform ios
 
+      - name: Cache iOS DerivedData
+        if: matrix.platform == 'ios' && steps.native-build-cache.outputs.cache-hit != 'true'
+        uses: actions/cache@v4.3.0
+        with:
+          path: ${{ env.FIXTURE_DIR }}/ios/build
+          key: expo-ios-derived-v1-${{ runner.os }}-sdk${{ matrix.expo-sdk }}-${{ hashFiles('integration/templates/expo-native/ios/Podfile.lock') }}-${{ steps.native-build-key.outputs.hash }}
+          restore-keys: |
+            expo-ios-derived-v1-${{ runner.os }}-sdk${{ matrix.expo-sdk }}-${{ hashFiles('integration/templates/expo-native/ios/Podfile.lock') }}-
+            expo-ios-derived-v1-${{ runner.os }}-sdk${{ matrix.expo-sdk }}-
+
       - name: Build iOS fixture
         if: matrix.platform == 'ios' && steps.native-build-cache.outputs.cache-hit != 'true'
         working-directory: ${{ env.FIXTURE_DIR }}
-        run: pnpm build:ios
+        run: pnpm build:ios "ARCHS=$(uname -m)" ONLY_ACTIVE_ARCH=YES
 
       - name: Save native build
         if: steps.native-build-cache.outputs.cache-hit != 'true'
