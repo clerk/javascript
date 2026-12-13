@@ -1,3 +1,4 @@
+import { defaultContextOwnership } from './rules/default-context-ownership.ts';
 import { contextExports } from './rules/context-exports.ts';
 import { forwardRefParts } from './rules/forward-ref-parts.ts';
 import { noDynamicMessageCatalogs } from './rules/no-dynamic-message-catalogs.ts';
@@ -8,6 +9,7 @@ import { noRenderClock } from './rules/no-render-clock.ts';
 
 export default {
   rules: {
+    'default-context-ownership': defaultContextOwnership,
     'context-exports': contextExports,
     'forward-ref-parts': forwardRefParts,
     'no-dynamic-message-catalogs': noDynamicMessageCatalogs,

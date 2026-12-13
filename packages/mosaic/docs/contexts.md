@@ -96,4 +96,4 @@ export const Text = React.forwardRef(function MosaicText(rawProps, ref) {
 });
 ```
 
-Some readers predate this guide and resolve each prop with their own `??` chain (`ProviderButton`, `SubmitButton`, `PasswordInput`). Move one to `useContextProps` when you rewrite it.
+`mosaic/default-context-ownership` checks direct reads of known component default contexts and locally declared `Partial<Props> | null` contexts. It also rejects reads in the same function that provides those defaults, except an explicit `null` reset for descendants. Aliased values, indirect providers and contexts imported from other modules are not fully analyzed; the ownership rules above still apply.

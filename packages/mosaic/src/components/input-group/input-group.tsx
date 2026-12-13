@@ -24,11 +24,9 @@ export interface InputGroupRootProps extends MosaicComponentProps<'div'> {
 }
 
 const Root = React.forwardRef<HTMLDivElement, InputGroupRootProps>(function MosaicInputGroupRoot(
-  { render, xstyle, onClick, disabled: disabledProp, invalid: invalidProp, size: sizeProp, ...otherProps },
+  { render, xstyle, onClick, disabled: disabledProp, invalid: invalidProp, size = 'md', ...otherProps },
   ref,
 ) {
-  const outerInput = React.useContext(InputContext);
-  const size = sizeProp ?? outerInput?.size ?? 'md';
   const field = React.useContext(FieldContext);
   const disabled = disabledProp ?? field?.disabled ?? false;
   const invalid = invalidProp ?? field?.invalid ?? false;

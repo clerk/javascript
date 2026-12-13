@@ -5,6 +5,7 @@ import React from 'react';
 
 import type { SpinDelayOptions } from '../../hooks/use-spin-delay';
 import { useSpinDelay } from '../../hooks/use-spin-delay';
+import { useContextProps } from '../../primitives/utils/context';
 import { mergeStyleProps, themeProps } from '../../props';
 import { reset } from '../../styles/reset.styles';
 import { withTruncatableLabel } from '../../utils/truncatable-label';
@@ -68,9 +69,7 @@ export const SubmitButton = React.forwardRef<HTMLButtonElement, SubmitButtonProp
   },
   ref,
 ) {
-  const defaults = React.useContext(ButtonContext);
-  const size = sizeProp ?? defaults?.size ?? 'md';
-  const disabled = disabledProp ?? defaults?.disabled ?? false;
+  const { size = 'md', disabled = false } = useContextProps({ size: sizeProp, disabled: disabledProp }, ButtonContext);
   // `isPending` drives the semantics, this drives the pixels. The split is deliberate: the button
   // has to go inert and start announcing the moment the action does, or a fast action gets
   // submitted twice and assistive tech misses it — but drawing a spinner that fast only produces
