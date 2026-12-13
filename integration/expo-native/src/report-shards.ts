@@ -150,7 +150,10 @@ export interface ReportShardsOptions {
   readonly evidenceDir: string;
   readonly jobResult?: string;
   readonly packageDir?: string;
-  readonly onRunFinished?: (run: FinishedRun, signal: AbortSignal) => Promise<readonly { readonly text: string }[] | void>;
+  readonly onRunFinished?: (
+    run: FinishedRun,
+    signal: AbortSignal,
+  ) => Promise<readonly { readonly text: string }[] | void>;
 }
 
 export async function reportPlatformShards({
