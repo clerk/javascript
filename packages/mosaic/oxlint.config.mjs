@@ -574,6 +574,7 @@ export default defineConfig({
     {
       files: ['src/**/*.styles.ts'],
       rules: {
+        'mosaic/hover-active-precedence': 'error',
         'eslint-compat/no-restricted-syntax': [
           'error',
           {
