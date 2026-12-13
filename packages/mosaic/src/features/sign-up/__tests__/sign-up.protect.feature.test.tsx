@@ -1,7 +1,7 @@
 import { act, screen, waitFor } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
-import { type FakeFapiSeed, holdRequests, serveFapi } from '../../../__tests__/feature/fake-fapi';
+import { type FakeFapiSeed, holdRequests, reseedFapi } from '../../../__tests__/feature/fake-fapi';
 import { fapiClient, fapiSignUp } from '../../../__tests__/feature/fapi';
 import {
   codeSent,
@@ -22,8 +22,6 @@ function completedByProtectCheck(): FakeFapiSeed {
     signUp: { protectChecks: 1 },
   };
 }
-
-const settle = () => new Promise(resolve => setTimeout(resolve, 100));
 
 const BLOCKED = { trace_id: 'trace_123', title: 'Request blocked', description: 'Contact support.' };
 
@@ -99,7 +97,7 @@ export default (container, { token }) =>
       environment: environment({
         attributes: { email_address: { required: false }, phone_number: { enabled: true, required: false } },
       }),
-      client: { ...fapiClient(), sign_up: fapiSignUp({ has_password: true }) },
+      client: { ...fapiClient(), sign_up: fapiSignUp({ password_enabled: true }) },
       signUp: { protectChecks: 1, protectCheckOn: 'update' },
     });
     await user.click(screen.getByRole('button', { name: 'Open the continue route' }));
@@ -241,7 +239,7 @@ export default (container, { setWidgetVisible }) => {
       environment: environment({
         attributes: { email_address: { required: false }, phone_number: { enabled: true, required: false } },
       }),
-      client: { ...fapiClient(), sign_up: fapiSignUp({ has_password: true }) },
+      client: { ...fapiClient(), sign_up: fapiSignUp({ password_enabled: true }) },
       signUp: { protectChecks: 1, protectCheckOn: 'update', protectCheckBlocked: BLOCKED },
     });
     await user.click(screen.getByRole('button', { name: 'Open the continue route' }));
@@ -300,14 +298,14 @@ describe('finishing the sign-up from the Protect check', () => {
     await submitStart(user);
     await user.click(await screen.findByRole('button', { name: 'I am human' }));
     await waitFor(() => expect(hold.requests).toHaveLength(1));
-    hold.fail('form_param_invalid', 'The session could not be activated.');
+    hold.fail({ status: 400, code: 'form_param_invalid', longMessage: 'The session could not be activated.' });
 
     await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('The session could not be activated.'));
     expect(screen.getByRole('heading', { name: 'Verifying your request' })).toBeInTheDocument();
     expect(screen.queryByRole('progressbar', { name: 'Loading…' })).toBeNull();
     expect(navigate).not.toHaveBeenCalled();
 
-    const retry = serveFapi({ ...seed, client: fapi.client });
+    const retry = reseedFapi({ ...seed, client: fapi.client });
     await user.click(screen.getByRole('button', { name: 'Try again' }));
 
     await waitFor(() => expect(container).toBeEmptyDOMElement());
@@ -326,6 +324,11 @@ describe('finishing the sign-up from the Protect check', () => {
     const proof = holdRequests('post', '/v1/client/sign_ups/:id/protect_check', { _method: 'PATCH' });
 
     await submitStart(user);
+    const signUp = clerk.__internal_state.signUpSignal().signUp;
+    if (!signUp) {
+      throw new Error('Expected a sign-up');
+    }
+    const submit = vi.spyOn(signUp, 'submitProtectCheck');
     await user.click(await screen.findByRole('button', { name: 'I am human' }));
     await waitFor(() => expect(proof.requests).toHaveLength(1));
     fapi.client = { ...fapi.client, sessions: [...fapi.client.sessions, signedInSession] };
@@ -333,9 +336,12 @@ describe('finishing the sign-up from the Protect check', () => {
     await waitFor(() => expect(container).toBeEmptyDOMElement());
     const showedCheck = watchForHeading('Verifying your request');
 
+    expect(submit).toHaveBeenCalledOnce();
     proof.release();
     await waitFor(() => expect(fapi.signUp.proofTokens).toEqual(['proof_ptk_1']));
-    await act(settle);
+    await act(async () => {
+      await submit.mock.results[0]?.value;
+    });
 
     expect(showedCheck()).toBe(false);
     expect(container).toBeEmptyDOMElement();

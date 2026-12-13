@@ -2,6 +2,7 @@ import { http, HttpResponse } from 'msw';
 
 import type { FakeFapiState } from '../fake-fapi';
 import type { ExternalAccountJSON, VerificationJSON } from '../wire';
+import { errorResponse, requestUser } from './shared';
 
 export type EnterpriseExternalAccount = Omit<ExternalAccountJSON, 'provider'> & { provider: string };
 
@@ -17,7 +18,7 @@ export interface FakeEnterpriseLinking {
 }
 
 function rejected(code: 'resource_not_found' | 'feature_not_enabled') {
-  return HttpResponse.json(
+  return errorResponse(
     { errors: [{ code, message: code === 'resource_not_found' ? 'not found' : 'Feature not enabled' }] },
     { status: code === 'resource_not_found' ? 404 : 403 },
   );
@@ -26,7 +27,7 @@ function rejected(code: 'resource_not_found' | 'feature_not_enabled') {
 export function enterpriseHandlers(state: FakeFapiState, url: (path: string) => string) {
   return [
     http.get(url('/v1/me/enterprise_connections'), ({ request }) => {
-      const user = state.client.sessions.find(session => session.id === state.client.last_active_session_id)?.user;
+      const user = requestUser(state, request);
       if (!user) {
         return rejected('resource_not_found');
       }
@@ -48,11 +49,11 @@ export function enterpriseHandlers(state: FakeFapiState, url: (path: string) => 
       return HttpResponse.json({ response: connections, client: state.client });
     }),
     http.post(url('/v1/me/external_accounts'), async ({ request }) => {
-      const user = state.client.sessions.find(session => session.id === state.client.last_active_session_id)?.user;
+      const body = new URLSearchParams(await request.clone().text());
+      const user = requestUser(state, request);
       if (!user) {
         return rejected('resource_not_found');
       }
-      const body = new URLSearchParams(await request.clone().text());
       const connectionId = body.get('enterprise_connection_id');
       if (!connectionId) {
         return undefined;
@@ -93,7 +94,7 @@ export function enterpriseHandlers(state: FakeFapiState, url: (path: string) => 
             link => link.userId === user.id && link.connectionId === connection.id,
           )
         ) {
-          return HttpResponse.json(
+          return errorResponse(
             {
               errors: [
                 {

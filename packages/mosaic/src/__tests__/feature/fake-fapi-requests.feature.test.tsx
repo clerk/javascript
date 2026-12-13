@@ -1,8 +1,9 @@
 import { http } from 'msw';
 import { describe, expect, it } from 'vitest';
 
-import { fapiUrl, holdRequests, serveFapi, takeUnhandledRequests, worker } from './fake-fapi';
-import { fapiClient } from './fapi';
+import { fapiUrl, holdRequests, reseedFapi, serveFapi, takeUnhandledRequests, worker } from './fake-fapi';
+import { fapiClient, fapiSession, fapiUser } from './fapi';
+import { renderWithClerk } from './render';
 
 describe('fake FAPI request coverage', () => {
   it('rejects and reports an endpoint without a handler', async () => {
@@ -46,7 +47,7 @@ describe('fake FAPI request coverage', () => {
     expect(await (await held.responded).json()).toEqual(await (await pending).json());
     await fetch(`${fapiUrl('/v1/client')}?marker=held`);
     expect(held.requests).toHaveLength(1);
-    serveFapi({ client: { ...fapiClient(), id: 'client_reseeded' } });
+    reseedFapi({ client: { ...fapiClient(), id: 'client_reseeded' } });
     expect(await (await fetch(fapiUrl('/v1/client'))).json()).toMatchObject({ response: { id: 'client_reseeded' } });
   });
 
@@ -55,8 +56,39 @@ describe('fake FAPI request coverage', () => {
     const held = holdRequests('get', '/v1/client');
     const pending = fetch(fapiUrl('/v1/client'));
     await held.received;
-    held.fail('test_failure');
+    held.fail({ status: 400, code: 'test_failure' });
     expect((await held.responded).status).toBe(400);
     expect(await (await pending).json()).toMatchObject({ errors: [{ code: 'test_failure' }] });
+  });
+
+  it('requires explicit reseeding and rejects reseeding before setup', () => {
+    expect(() => reseedFapi()).toThrow('Call serveFapi');
+    serveFapi();
+    expect(() => serveFapi()).toThrow('already called');
+    expect(() => reseedFapi()).not.toThrow();
+  });
+
+  it.each([401, 422, 429])('passes structured %s errors through Clerk without retrying the mutation', async status => {
+    serveFapi({ client: fapiClient([fapiSession({ id: 'sess_alice', user: fapiUser({ id: 'user_alice' }) })]) });
+    const { clerk } = await renderWithClerk(<div />);
+    const held = holdRequests('post', '/v1/me', { _method: 'PATCH' });
+    const operation = clerk.user?.update({ firstName: 'Changed' });
+    const rejected = expect(operation).rejects.toMatchObject({
+      status,
+      errors: [{ code: 'test_failure', longMessage: 'Try again', meta: { paramName: 'first_name' } }],
+      ...(status === 429 ? { retryAfter: 7 } : {}),
+    });
+    await held.received;
+    held.fail({
+      status,
+      code: 'test_failure',
+      longMessage: 'Try again',
+      meta: { param_name: 'first_name' },
+      headers: { 'Retry-After': '7' },
+    });
+    expect((await held.responded).headers.get('Retry-After')).toBe('7');
+    await rejected;
+    expect(held.requests).toHaveLength(1);
+    expect(clerk.user?.firstName).not.toBe('Changed');
   });
 });

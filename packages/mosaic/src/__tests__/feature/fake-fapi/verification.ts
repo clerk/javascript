@@ -8,6 +8,7 @@ import { http, HttpResponse } from 'msw';
 
 import { fapiSessionVerification, fapiVerification } from '../fapi';
 import type { ClientJSON, SessionJSON, VerificationJSON } from '../wire';
+import { errorResponse } from './shared';
 
 export type VerificationSecretStrategy = 'password' | 'email_code' | 'phone_code' | 'totp' | 'backup_code';
 
@@ -50,7 +51,7 @@ function findSession(state: VerificationHost, id: unknown): SessionJSON | undefi
 }
 
 function missing() {
-  return HttpResponse.json({ errors: [{ code: 'resource_not_found', message: 'not found' }] }, { status: 404 });
+  return errorResponse({ errors: [{ code: 'resource_not_found', message: 'not found' }] }, { status: 404 });
 }
 
 type Stage = 'first' | 'second';
@@ -61,7 +62,7 @@ const REVERIFICATION_LEVELS: readonly string[] = ['first_factor', 'second_factor
 const PREPARABLE_STRATEGIES: readonly string[] = ['email_code', 'phone_code', 'passkey'];
 
 function apiError(status: number, code: string, message: string, longMessage = message, paramName?: string) {
-  return HttpResponse.json(
+  return errorResponse(
     {
       errors: [
         {
@@ -172,8 +173,8 @@ export function verificationHandlers(state: VerificationHost, url: (path: string
   const prepare =
     (stage: Stage) =>
     async ({ params, request }: VerificationRequest) => {
+      const body = new URLSearchParams(await request.clone().text());
       const session = findSession(state, params.id);
-      const body = new URLSearchParams(await request.text());
       const strategy = body.get('strategy');
       const rejected =
         guard(stage, 'prepare', session, strategy) ??
@@ -200,8 +201,8 @@ export function verificationHandlers(state: VerificationHost, url: (path: string
   const attempt =
     (stage: Stage) =>
     async ({ params, request }: VerificationRequest) => {
+      const body = new URLSearchParams(await request.clone().text());
       const session = findSession(state, params.id);
-      const body = new URLSearchParams(await request.text());
       const strategy = body.get('strategy');
       const rejected = guard(stage, 'attempt', session, strategy);
       if (rejected || !session || !strategy) {
@@ -233,11 +234,11 @@ export function verificationHandlers(state: VerificationHost, url: (path: string
 
   return [
     http.post(url('/v1/client/sessions/:id/verify'), async ({ params, request }) => {
+      const requested = new URLSearchParams(await request.clone().text()).get('level');
       const session = findSession(state, params.id);
       if (!session) {
         return missing();
       }
-      const requested = new URLSearchParams(await request.text()).get('level');
       if (!requested || !REVERIFICATION_LEVELS.includes(requested)) {
         return verificationErrors.invalidParam('level', requested);
       }

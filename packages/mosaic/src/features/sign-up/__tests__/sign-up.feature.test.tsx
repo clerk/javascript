@@ -293,7 +293,11 @@ describe('SignUp', () => {
 
       await submitStart(user);
       await waitFor(() => expect(hold.requests).toHaveLength(1));
-      hold.fail('signup_rate_limit_exceeded', 'Sign-up rate limit exceeded for this instance.');
+      hold.fail({
+        status: 400,
+        code: 'signup_rate_limit_exceeded',
+        longMessage: 'Sign-up rate limit exceeded for this instance.',
+      });
 
       await waitFor(() =>
         expect(screen.getByRole('alert')).toHaveTextContent('Too many requests. Please try again in a bit.'),
@@ -364,7 +368,7 @@ describe('SignUp', () => {
 
       await submitStart(user);
       await waitFor(() => expect(hold.requests).toHaveLength(1));
-      hold.fail('form_param_invalid', 'The email code could not be sent.');
+      hold.fail({ status: 400, code: 'form_param_invalid', longMessage: 'The email code could not be sent.' });
 
       await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('The email code could not be sent.'));
       expect(screen.getByRole('heading', { name: 'Verify your email' })).toBeInTheDocument();
@@ -450,7 +454,7 @@ describe('SignUp', () => {
     it('verifies the email before asking for a missing field, then completes from the continue screen', async () => {
       const { fapi, user, navigate } = await renderSignUpWithRouteProbe({
         environment: environment({ attributes: { username: { required: true } } }),
-        client: { ...fapiClient(), sign_up: fapiSignUp({ email_address: EMAIL, has_password: true }) },
+        client: { ...fapiClient(), sign_up: fapiSignUp({ email_address: EMAIL, password_enabled: true }) },
       });
 
       await user.click(screen.getByRole('button', { name: 'Open the verify route' }));
@@ -492,7 +496,7 @@ describe('SignUp', () => {
         environment: environment({
           attributes: { email_address: { required: false }, phone_number: { enabled: true, required: false } },
         }),
-        client: { ...fapiClient(), sign_up: fapiSignUp({ has_password: true }) },
+        client: { ...fapiClient(), sign_up: fapiSignUp({ password_enabled: true }) },
       });
 
       await user.click(screen.getByRole('button', { name: 'Open the continue route' }));
@@ -516,7 +520,7 @@ describe('SignUp', () => {
         environment: environment({
           attributes: { email_address: { required: false }, phone_number: { enabled: true, required: false } },
         }),
-        client: { ...fapiClient(), sign_up: fapiSignUp({ has_password: true }) },
+        client: { ...fapiClient(), sign_up: fapiSignUp({ password_enabled: true }) },
       });
 
       await user.click(screen.getByRole('button', { name: 'Open the continue route' }));
@@ -544,7 +548,7 @@ describe('SignUp', () => {
         environment: environment({
           attributes: { email_address: { required: false }, phone_number: { enabled: true, required: false } },
         }),
-        client: { ...fapiClient(), sign_up: fapiSignUp({ has_password: true }) },
+        client: { ...fapiClient(), sign_up: fapiSignUp({ password_enabled: true }) },
       });
 
       await user.click(screen.getByRole('button', { name: 'Open the continue route' }));
@@ -580,7 +584,7 @@ describe('SignUp', () => {
             },
           },
         }),
-        client: { ...fapiClient(), sign_up: fapiSignUp({ has_password: true }) },
+        client: { ...fapiClient(), sign_up: fapiSignUp({ password_enabled: true }) },
       });
 
       await user.click(screen.getByRole('button', { name: 'Open the continue route' }));
@@ -609,7 +613,7 @@ describe('SignUp', () => {
             },
           },
         }),
-        client: { ...fapiClient(), sign_up: fapiSignUp({ email_address: EMAIL, has_password: true }) },
+        client: { ...fapiClient(), sign_up: fapiSignUp({ email_address: EMAIL, password_enabled: true }) },
       });
 
       await user.click(screen.getByRole('button', { name: 'Open the verify route' }));
@@ -660,7 +664,7 @@ describe('SignUp', () => {
       await submitStart(user);
       await enterCode(user);
       await waitFor(() => expect(hold.requests).toHaveLength(1));
-      hold.fail('form_param_invalid', ACTIVATION_ERROR);
+      hold.fail({ status: 400, code: 'form_param_invalid', longMessage: ACTIVATION_ERROR });
       await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent(ACTIVATION_ERROR));
     }
 
@@ -697,7 +701,7 @@ describe('SignUp', () => {
       const activation = holdRequests('post', ACTIVATION);
       await submitStart(user);
       await waitFor(() => expect(activation.requests).toHaveLength(1));
-      activation.fail('form_param_invalid', ACTIVATION_ERROR);
+      activation.fail({ status: 400, code: 'form_param_invalid', longMessage: ACTIVATION_ERROR });
       await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent(ACTIVATION_ERROR));
       const retry = holdRequests('post', ACTIVATION);
 
@@ -712,7 +716,7 @@ describe('SignUp', () => {
     it('activates the session without updating the sign-up again when Continue is pressed after the activation failed', async () => {
       const { fapi, user, navigate } = await renderSignUpWithRouteProbe({
         environment: environment({ attributes: { username: { required: true } } }),
-        client: { ...fapiClient(), sign_up: fapiSignUp({ email_address: EMAIL, has_password: true }) },
+        client: { ...fapiClient(), sign_up: fapiSignUp({ email_address: EMAIL, password_enabled: true }) },
       });
       await user.click(screen.getByRole('button', { name: 'Open the verify route' }));
       await enterCode(user);
@@ -720,7 +724,7 @@ describe('SignUp', () => {
       const activation = holdRequests('post', ACTIVATION);
       await user.click(continueButton());
       await waitFor(() => expect(activation.requests).toHaveLength(1));
-      activation.fail('form_param_invalid', ACTIVATION_ERROR);
+      activation.fail({ status: 400, code: 'form_param_invalid', longMessage: ACTIVATION_ERROR });
       await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent(ACTIVATION_ERROR));
       const retry = holdRequests('post', ACTIVATION);
 
@@ -741,7 +745,7 @@ describe('SignUp', () => {
       const activation = holdRequests('post', ACTIVATION);
       await submitStart(user);
       await waitFor(() => expect(activation.requests).toHaveLength(1));
-      activation.fail('form_param_invalid', ACTIVATION_ERROR);
+      activation.fail({ status: 400, code: 'form_param_invalid', longMessage: ACTIVATION_ERROR });
       await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent(ACTIVATION_ERROR));
       const retry = holdRequests('post', ACTIVATION);
 
@@ -930,7 +934,7 @@ describe('SignUp', () => {
           environment: environment({ auth_config: { single_session_mode: true } }),
           client: {
             ...fapiClient([signedInSession]),
-            sign_up: fapiSignUp({ email_address: EMAIL, has_password: true }),
+            sign_up: fapiSignUp({ email_address: EMAIL, password_enabled: true }),
           },
         },
         {},
@@ -1203,17 +1207,10 @@ describe('SignUp', () => {
   });
 
   describe('seeing the Clerk signature', () => {
-    it('signs the card when the instance is branded and carries no signature when the branding is paid off', async () => {
-      const branded = await renderSignUp({ environment: environment({ display_config: { branded: true } }) });
-
+    it.each([true, false])('shows the Clerk signature only when branded=%s', async branded => {
+      await renderSignUp({ environment: environment({ display_config: { branded } }) });
       await screen.findByRole('heading', { name: 'Create your account' });
-      expect(screen.getByText(/Secured by/)).toBeInTheDocument();
-      branded.unmount();
-
-      await renderSignUp({ environment: environment({ display_config: { branded: false } }) });
-
-      await screen.findByRole('heading', { name: 'Create your account' });
-      expect(screen.queryByText(/Secured by/)).toBeNull();
+      expect(screen.queryByText(/Secured by/) !== null).toBe(branded);
     });
   });
 });

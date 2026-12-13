@@ -451,7 +451,7 @@ describe('Switcher', () => {
 
       await user.click(screen.getByRole('button', { name: 'Accept' }));
       fapi.invitations = [fapiInvitation('inv_1', gamma, { status: 'revoked' })];
-      accept.fail('organization_invitation_not_pending');
+      accept.fail({ status: 400, code: 'organization_invitation_not_pending' });
 
       await waitFor(() => expect(screen.queryByRole('button', { name: 'Accept' })).toBeNull());
       expect(reading('Gamma')).toEqual([]);
@@ -470,7 +470,7 @@ describe('Switcher', () => {
 
       await user.click(screen.getByRole('button', { name: 'Join' }));
       fapi.suggestions = [fapiSuggestion('sug_1', beta, { status: 'accepted' })];
-      join.fail('organization_suggestion_already_accepted');
+      join.fail({ status: 400, code: 'organization_suggestion_already_accepted' });
 
       await waitFor(() => expect(reading('Beta', 'Requested')).toEqual(['Beta', 'Requested']));
       expect(screen.queryByRole('button', { name: 'Join' })).toBeNull();
@@ -827,7 +827,7 @@ describe('Switcher', () => {
       await user.click(screen.getByRole('button', { name: 'Other' }));
       expect(waiting()).toBe(true);
 
-      touch.fail('session_touch_failed');
+      touch.fail({ status: 400, code: 'session_touch_failed' });
 
       await waitFor(() => expect(waiting()).toBe(false));
       expect(popup()).toBeInTheDocument();

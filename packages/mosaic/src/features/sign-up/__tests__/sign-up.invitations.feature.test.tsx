@@ -718,7 +718,7 @@ describe('when the invitation is all the sign-up needs', () => {
     const { navigate } = await renderWithClerk(<SignUp />);
 
     await waitFor(() => expect(hold.requests).toHaveLength(1));
-    hold.fail('form_param_invalid', 'The session could not be activated.');
+    hold.fail({ status: 400, code: 'form_param_invalid', longMessage: 'The session could not be activated.' });
 
     await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('The session could not be activated.'));
     expect(screen.getByRole('heading', { name: 'Create your account' })).toBeInTheDocument();
@@ -737,7 +737,7 @@ describe('when the invitation is all the sign-up needs', () => {
       const { navigate } = await renderWithClerk(<SignUp />);
 
       await waitFor(() => expect(hold.requests).toHaveLength(1));
-      hold.fail('form_param_invalid', 'The session could not be activated.');
+      hold.fail({ status: 400, code: 'form_param_invalid', longMessage: 'The session could not be activated.' });
 
       await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('The session could not be activated.'));
       expect(screen.getByRole('heading', { name: 'Access restricted' })).toBeInTheDocument();

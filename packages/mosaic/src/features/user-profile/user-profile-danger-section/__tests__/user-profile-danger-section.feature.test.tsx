@@ -110,7 +110,7 @@ describe('UserProfileDangerSection', () => {
     const destroy = holdRequests('post', '/v1/me', { _method: 'DELETE' });
 
     await confirm(user, dialog);
-    destroy.fail('subscription_active', 'Your subscription is still active.');
+    destroy.fail({ status: 400, code: 'subscription_active', longMessage: 'Your subscription is still active.' });
 
     expect(await within(dialog).findByText('Your subscription is still active.')).toBeInTheDocument();
     expect(screen.getByRole('alertdialog')).toBeVisible();

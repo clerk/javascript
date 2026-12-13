@@ -17,13 +17,12 @@ import {
   fapiSession,
   fapiSignIn,
   fapiSignUp,
-  fapiUnpreparedVerification,
   fapiUser,
   fapiVerification,
   fapiWeb3Wallet,
 } from '../fapi';
-import type { ClientJSON, SessionJSON, SignInJSON, SignUpJSON, SignUpVerificationJSON } from '../wire';
-import { envelope, missing, VERIFICATION_CODE } from './shared';
+import type { ClientJSON, SessionJSON, SignInJSON, SignUpJSON, VerificationJSON } from '../wire';
+import { envelope, errorResponse, missing, VERIFICATION_CODE } from './shared';
 
 type Identifier = 'email_address' | 'phone_number';
 type ProtectCheckOrigin = 'create' | 'update' | 'attemptVerification' | 'oauth_callback';
@@ -226,7 +225,7 @@ function formError(code: string, message: string, paramName?: string, meta: Reco
 }
 
 function rejected(code: string, message: string, paramName?: string, status = 422, meta: Record<string, unknown> = {}) {
-  return HttpResponse.json({ errors: [formError(code, message, paramName, meta)] }, { status });
+  return errorResponse({ errors: [formError(code, message, paramName, meta)] }, { status });
 }
 
 function linkedProvider(strategy: string): string {
@@ -272,9 +271,12 @@ export function signUpHandlers(
   const runProtectCheck = (signUp: SignUpJSON, on: ProtectCheckOrigin): SignUpJSON =>
     signUp.protect_check && !isExpired(signUp.protect_check) ? signUp : issueProtectCheck(signUp, on);
 
-  const clientError = async (response: Response) => {
-    const body = (await response.json()) as object;
-    return HttpResponse.json({ ...body, meta: { client: state.client } }, { status: response.status });
+  const clientError = async (response: ReturnType<typeof rejected>) => {
+    const body = await response.json();
+    return errorResponse(
+      { ...body, meta: { client: state.client } },
+      { status: response.status, headers: response.headers },
+    );
   };
 
   const completed = new Map<string, SignUpJSON>();
@@ -337,10 +339,10 @@ export function signUpHandlers(
     const external = signUp.verifications?.external_account;
     const linked =
       external?.status === 'verified' ? linkedProvider(external.strategy ?? '') : state.signUp.linkedStrategy;
-    const walletVerified = signUp.verifications?.web3_wallet.status === 'verified';
+    const walletVerified = signUp.verifications.web3_wallet?.status === 'verified';
     const provided = (field: SignUpField) => {
       if (field === 'password') {
-        return signUp.has_password || Boolean(linked) || walletVerified;
+        return signUp.password_enabled || Boolean(linked) || walletVerified;
       }
       if (field === 'web3_wallet') {
         return Boolean(signUp.web3_wallet);
@@ -363,7 +365,7 @@ export function signUpHandlers(
     ];
     const unverified = identifiers.filter(
       field =>
-        signUp[field] && attributes[field].verify_at_sign_up && signUp.verifications?.[field].status !== 'verified',
+        signUp[field] && attributes[field].verify_at_sign_up && signUp.verifications[field]?.status !== 'verified',
     );
     const identifierNames = (['email_address', 'phone_number', 'username', 'web3_wallet'] as const).filter(
       name => attributes[name].enabled,
@@ -421,7 +423,7 @@ export function signUpHandlers(
             fapiWeb3Wallet({
               id: `web3_wallet_signed_up_${number}`,
               web3_wallet: signUp.web3_wallet,
-              verification: fapiVerification(signUp.verifications?.web3_wallet.strategy ?? '', {
+              verification: fapiVerification(signUp.verifications.web3_wallet?.strategy ?? '', {
                 object: 'verification_web3',
                 status: 'verified',
               }),
@@ -463,10 +465,7 @@ export function signUpHandlers(
       verifications: {
         ...signUp.verifications,
         external_account: {
-          ...fapiUnpreparedVerification(),
           ...fapiVerification(strategy),
-          next_action: '',
-          supported_strategies: [strategy],
           external_verification_redirect_url: `https://oauth.example/authorize?strategy=${strategy}`,
         },
       },
@@ -513,10 +512,7 @@ export function signUpHandlers(
       verifications: {
         ...signUp.verifications,
         external_account: {
-          ...fapiUnpreparedVerification(),
           ...fapiVerification('enterprise_sso'),
-          next_action: '',
-          supported_strategies: ['enterprise_sso'],
           external_verification_redirect_url: `https://idp.example/sso?strategy=enterprise_sso${connectionId ? `&connection=${connectionId}` : ''}`,
         },
       },
@@ -538,7 +534,7 @@ export function signUpHandlers(
     if (!signUp?.verifications || !external || !account) {
       throw new Error('No OAuth sign-up to return from');
     }
-    const withExternal = (changes: Partial<SignUpVerificationJSON>): SignUpJSON => ({
+    const withExternal = (changes: Partial<VerificationJSON>): SignUpJSON => ({
       ...signUp,
       verifications: { ...signUp.verifications, external_account: { ...external, ...changes } },
     });
@@ -587,10 +583,10 @@ export function signUpHandlers(
               signUp.email_address && external.strategy !== 'enterprise_sso'
                 ? linked.verifications.email_address
                 : account.emailVerified === false
-                  ? fapiUnpreparedVerification()
+                  ? null
                   : {
-                      ...fapiUnpreparedVerification(),
                       ...fapiVerification(`from_${external.strategy}`, { status: 'verified' }),
+                      supported_strategies: [`from_${external.strategy}`],
                       next_action: '',
                     },
           },
@@ -650,7 +646,7 @@ export function signUpHandlers(
       if (body.get(field) && next.verifications) {
         next = {
           ...next,
-          verifications: { ...next.verifications, [field]: fapiUnpreparedVerification() },
+          verifications: { ...next.verifications, [field]: null },
         };
       }
     }
@@ -675,7 +671,7 @@ export function signUpHandlers(
           }),
         );
       }
-      next = { ...next, has_password: true };
+      next = { ...next, password_enabled: true };
     }
     if (body.get('legal_accepted') === 'true') {
       next = { ...next, legal_accepted_at: createdAt };
@@ -685,7 +681,7 @@ export function signUpHandlers(
       next = { ...next, unsafe_metadata: JSON.parse(metadata) as SignUpJSON['unsafe_metadata'] };
     }
     if (errors.length > 0) {
-      return HttpResponse.json({ errors }, { status: 422 });
+      return errorResponse({ errors }, { status: 422 });
     }
     if (ssoIdentifier) {
       ssoIdentifiers.set(signUp.id, ssoIdentifier);
@@ -704,7 +700,7 @@ export function signUpHandlers(
     if (!signUp[field]) {
       return rejected('form_param_missing', `${field} must be set before it can be verified.`, field);
     }
-    if (signUp.verifications?.[field].status === 'verified') {
+    if (signUp.verifications[field]?.status === 'verified') {
       return rejected('verification_already_verified', 'This verification has already been verified.', undefined, 400);
     }
     const isLink = strategy === 'email_link';
@@ -727,7 +723,7 @@ export function signUpHandlers(
     const sentOver = channel === 'whatsapp' && state.signUp.whatsAppQuotaExceeded ? 'sms' : (channel ?? 'sms');
     state.signUp.preparations.push(isPhone && channel ? `${strategy}:${channel}` : strategy);
     const pending = signUp.verifications[field];
-    const linkStillOut = pending.strategy === 'email_link' && pending.status === 'unverified';
+    const linkStillOut = pending?.strategy === 'email_link' && pending.status === 'unverified';
     if (isLink && redirectUrl) {
       state.signUp.emailLinkRedirectUrl = redirectUrl;
     }
@@ -905,8 +901,8 @@ export function signUpHandlers(
     }
     const blank = fapiSignUp({ id: `sua_${state.signUp.creations.length}` });
     const verified = (strategy: string) => ({
-      ...fapiUnpreparedVerification(),
       ...fapiVerification(strategy, { status: 'verified' }),
+      supported_strategies: [strategy],
       next_action: '',
     });
     const signUp: SignUpJSON = {
@@ -919,7 +915,7 @@ export function signUpHandlers(
         ...blank.verifications,
         email_address:
           account.emailVerified === false ? blank.verifications.email_address : verified('from_oauth_google'),
-        external_account: verified('google_one_tap'),
+        external_account: fapiVerification('google_one_tap', { status: 'verified' }),
       },
     };
     return store(settle(issueProtectCheck(signUp)));
@@ -927,7 +923,7 @@ export function signUpHandlers(
 
   return [
     http.post(fapiUrl('/v1/client/sign_ins'), async ({ request }) => {
-      const body = new URLSearchParams(await request.text());
+      const body = new URLSearchParams(await request.clone().text());
       if (body.get('strategy') === 'google_one_tap') {
         return signInWithGoogleOneTap(body);
       }
@@ -949,11 +945,11 @@ export function signUpHandlers(
       return signInExisting(account.existingUser, `transfer_${state.signUp.transfers.length}`);
     }),
     http.post(fapiUrl('/v1/client/sign_ins/:id/prepare_first_factor'), async ({ params, request }) => {
+      const body = new URLSearchParams(await request.clone().text());
       const signIn = currentSignIn(params.id);
       if (!signIn) {
         return missing();
       }
-      const body = new URLSearchParams(await request.text());
       const strategy = body.get('strategy') ?? '';
       const factor = signIn.supported_first_factors?.find(supported => supported.strategy === strategy);
       if (!factor || body.get('web3_wallet_id') !== EXISTING_WALLET_ID) {
@@ -976,12 +972,12 @@ export function signUpHandlers(
       return envelope(prepared, state.client);
     }),
     http.post(fapiUrl('/v1/client/sign_ins/:id/attempt_first_factor'), async ({ params, request }) => {
+      const body = new URLSearchParams(await request.clone().text());
       const signIn = currentSignIn(params.id);
       const verification = signIn?.first_factor_verification;
       if (!signIn || !verification) {
         return missing();
       }
-      const body = new URLSearchParams(await request.text());
       const strategy = body.get('strategy') ?? '';
       if (strategy !== verification.strategy) {
         return rejected('verification_missing', 'This verification has not been prepared.', undefined, 400);
@@ -1009,7 +1005,7 @@ export function signUpHandlers(
       return envelope(complete, state.client);
     }),
     http.post(fapiUrl('/v1/client/sign_ups'), async ({ request }) => {
-      const body = new URLSearchParams(await request.text());
+      const body = new URLSearchParams(await request.clone().text());
       state.signUp.creations.push(body);
       state.signUp.linkedStrategy = undefined;
       const mode = settings().sign_up.mode;
@@ -1055,6 +1051,7 @@ export function signUpHandlers(
               email_address: {
                 ...blank.verifications.email_address,
                 ...fapiVerification('ticket', { status: 'verified' }),
+                supported_strategies: ['ticket'],
                 next_action: '',
               },
             },
@@ -1090,6 +1087,7 @@ export function signUpHandlers(
       }),
     ),
     http.post(fapiUrl('/v1/client/sign_ups/:id/protect_check'), async ({ params, request }) => {
+      const proofToken = new URLSearchParams(await request.clone().text()).get('proof_token');
       if (new URL(request.url).searchParams.get('_method') !== 'PATCH') {
         return undefined;
       }
@@ -1097,7 +1095,6 @@ export function signUpHandlers(
       if (!signUp) {
         return missing();
       }
-      const proofToken = new URLSearchParams(await request.text()).get('proof_token');
       if (!proofToken) {
         return rejected('form_param_missing', 'proof_token must be included.', 'proof_token');
       }
@@ -1141,6 +1138,7 @@ export function signUpHandlers(
       return envelope(signUp, state.client);
     }),
     http.post(fapiUrl('/v1/client/sign_ups/:id'), async ({ params, request }) => {
+      const body = new URLSearchParams(await request.clone().text());
       if (new URL(request.url).searchParams.get('_method') !== 'PATCH') {
         return undefined;
       }
@@ -1148,7 +1146,6 @@ export function signUpHandlers(
       if (!signUp) {
         return missing();
       }
-      const body = new URLSearchParams(await request.text());
       state.signUp.updates.push(body);
       const started = startExternal(signUp, body);
       if (started instanceof HttpResponse) {
@@ -1161,19 +1158,20 @@ export function signUpHandlers(
       return store(settle(runProtectCheck(applied, 'update')));
     }),
     http.post(fapiUrl('/v1/client/sign_ups/:id/prepare_verification'), async ({ params, request }) => {
+      const body = new URLSearchParams(await request.clone().text());
       const signUp = current(params.id);
       if (!signUp?.verifications) {
         return missing();
       }
-      const prepared = prepare(signUp, new URLSearchParams(await request.text()));
+      const prepared = prepare(signUp, body);
       return prepared instanceof HttpResponse ? prepared : store(prepared);
     }),
     http.post(fapiUrl('/v1/client/sign_ups/:id/attempt_verification'), async ({ params, request }) => {
+      const body = new URLSearchParams(await request.clone().text());
       const signUp = current(params.id);
       if (!signUp?.verifications) {
         return missing();
       }
-      const body = new URLSearchParams(await request.text());
       const strategy = body.get('strategy') ?? '';
       const code = body.get('code') ?? '';
       const field = strategy === 'email_link' ? undefined : STRATEGIES[strategy];
@@ -1185,7 +1183,7 @@ export function signUpHandlers(
         );
       }
       const pending = signUp.verifications[field];
-      if (pending.strategy === strategy && pending.status === 'failed') {
+      if (pending?.strategy === strategy && pending.status === 'failed') {
         return rejected(
           'verification_failed',
           'Too many failed attempts. You have to try again with the same or another method.',
@@ -1193,7 +1191,7 @@ export function signUpHandlers(
           400,
         );
       }
-      if (pending.strategy !== strategy || pending.next_action !== 'needs_attempt') {
+      if (pending?.strategy !== strategy || pending.next_action !== 'needs_attempt') {
         return rejected(
           'verification_missing',
           'This verification has not been prepared. Request a code first.',

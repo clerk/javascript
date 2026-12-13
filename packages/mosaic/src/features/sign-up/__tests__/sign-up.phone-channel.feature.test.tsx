@@ -404,7 +404,11 @@ describe('resending the phone code', () => {
     await user.type(await screen.findByRole('textbox', { name: 'Phone number' }), '5555550123');
     await user.click(continueButton());
     await waitFor(() => expect(hold.requests).toHaveLength(1));
-    hold.fail('verification_code_too_many_requests', 'Too many requests. Please wait before trying again.');
+    hold.fail({
+      status: 400,
+      code: 'verification_code_too_many_requests',
+      longMessage: 'Too many requests. Please wait before trying again.',
+    });
 
     expect(await screen.findByText('Too many requests. Please wait before trying again.')).toBeInTheDocument();
     await codeSent();
@@ -419,7 +423,12 @@ describe('when the phone number or the WhatsApp send is rejected', () => {
     await user.type(await screen.findByRole('textbox', { name: 'Phone number' }), '5555550123');
     await user.click(continueButton());
     await waitFor(() => expect(onForm.requests).toHaveLength(1));
-    onForm.fail('form_identifier_exists', 'That phone number is taken. Please try another.', 'phone_number');
+    onForm.fail({
+      status: 400,
+      code: 'form_identifier_exists',
+      longMessage: 'That phone number is taken. Please try another.',
+      meta: { param_name: 'phone_number' },
+    });
     await screen.findByText('That phone number is taken. Please try another.');
     await user.click(screen.getByRole('button', { name: /WhatsApp/ }));
 
@@ -429,7 +438,12 @@ describe('when the phone number or the WhatsApp send is rejected', () => {
     const rejected = holdRequests('post', '/v1/client/sign_ups');
     await user.click(continueButton());
     await waitFor(() => expect(rejected.requests).toHaveLength(1));
-    rejected.fail('form_identifier_exists', 'That phone number is taken. Please try another.', 'phone_number');
+    rejected.fail({
+      status: 400,
+      code: 'form_identifier_exists',
+      longMessage: 'That phone number is taken. Please try another.',
+      meta: { param_name: 'phone_number' },
+    });
 
     expect(await screen.findByText('That phone number is taken. Please try another.')).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: /with WhatsApp/ })).toBeInTheDocument();
@@ -444,7 +458,7 @@ describe('when the phone number or the WhatsApp send is rejected', () => {
     await screen.findByRole('heading', { name: /with WhatsApp/ });
     await user.click(continueButton());
     await waitFor(() => expect(limited.requests).toHaveLength(1));
-    limited.fail('too_many_requests', 'Too many requests. Please try again later.');
+    limited.fail({ status: 400, code: 'too_many_requests', longMessage: 'Too many requests. Please try again later.' });
 
     await waitFor(() =>
       expect(screen.getByRole('alert')).toHaveTextContent('Too many requests. Please try again later.'),

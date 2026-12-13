@@ -107,7 +107,7 @@ async function arriveOnEnterpriseRoute(signUp: FakeFapiSeed['signUp'] = severalC
     environment: environment(),
     client: {
       ...fapiClient(),
-      sign_up: fapiSignUp({ email_address: EMAIL, has_password: true }),
+      sign_up: fapiSignUp({ email_address: EMAIL, password_enabled: true }),
     },
     signUp,
   });
@@ -472,7 +472,7 @@ describe('when the connections cannot be listed', () => {
   it('leaves the reason behind when the route moves from the enterprise route to the form', async () => {
     serveFapi({
       environment: environment(),
-      client: { ...fapiClient(), sign_up: fapiSignUp({ email_address: EMAIL, has_password: true }) },
+      client: { ...fapiClient(), sign_up: fapiSignUp({ email_address: EMAIL, password_enabled: true }) },
       signUp: { ...severalConnections, enterpriseConnectionListing: 'feature_not_enabled' },
     });
     await renderWithClerk(

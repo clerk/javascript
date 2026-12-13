@@ -6,7 +6,14 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { deferred } from '../../../__tests__/async';
 import { openDialog } from '../../../__tests__/feature/dialog';
-import { type FakeFapiSeed, fapiUrl, holdRequests, serveFapi, worker } from '../../../__tests__/feature/fake-fapi';
+import {
+  failOnce,
+  type FakeFapiSeed,
+  fapiUrl,
+  holdRequests,
+  serveFapi,
+  worker,
+} from '../../../__tests__/feature/fake-fapi';
 import {
   fapiApiKey,
   fapiClient,
@@ -114,25 +121,7 @@ async function openRevoke(user: User, name: string) {
 }
 
 function failRevokeOnce(id: string) {
-  worker.use(
-    http.post(
-      fapiUrl(`/api_keys/${id}/revoke`),
-      () =>
-        HttpResponse.json(
-          {
-            errors: [
-              {
-                code: 'api_key_revoke_failed',
-                message: 'api_key_revoke_failed',
-                long_message: 'api_key_revoke_failed',
-              },
-            ],
-          },
-          { status: 400 },
-        ),
-      { once: true },
-    ),
-  );
+  failOnce('post', `/api_keys/${id}/revoke`, { status: 400, code: 'api_key_revoke_failed' });
 }
 
 describe('APIKeysTable', () => {
@@ -614,7 +603,7 @@ describe('APIKeysTable', () => {
       const create = holdRequests('post', '/api_keys');
 
       await user.click(within(dialog).getByRole('button', { name: 'Add API Key' }));
-      create.fail('token_quota_exceeded');
+      create.fail({ status: 400, code: 'token_quota_exceeded' });
 
       await waitFor(() =>
         expect(within(dialog).getByRole('alert')).toHaveTextContent(

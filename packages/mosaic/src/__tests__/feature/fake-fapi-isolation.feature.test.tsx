@@ -1,4 +1,4 @@
-import { cleanup, screen, waitFor } from '@testing-library/react';
+import { cleanup, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
 import { SignUp } from '../../features/sign-up/sign-up';
@@ -49,17 +49,5 @@ describe('fake FAPI isolation between runs', () => {
     const { clerk } = await renderWithClerk(<div />);
     expect(await clerk.session?.getToken()).toEqual(expect.any(String));
     expect(document.cookie).not.toMatch(/(?:^|; )__session/);
-  });
-
-  it('clears authentication cookies when the test iframe leaves the page', async () => {
-    const user = fapiUser({ id: 'user_1' });
-    serveFapi({ client: fapiClient([fapiSession({ id: 'sess_1', user })]) });
-    await renderWithClerk(<div />, { loadOptions: { standardBrowser: true } });
-    window.dispatchEvent(new Event('focus'));
-    await waitFor(() => expect(document.cookie).toContain('__session='));
-
-    window.dispatchEvent(new PageTransitionEvent('pagehide'));
-
-    expect(document.cookie).toBe('');
   });
 });

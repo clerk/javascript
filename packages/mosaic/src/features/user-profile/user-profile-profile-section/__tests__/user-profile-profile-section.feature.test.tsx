@@ -589,7 +589,12 @@ describe('username reverification', () => {
 
     await actor.type(await screen.findByPlaceholderText('Enter your password'), 'hunter2{Enter}');
     await waitFor(() => expect(update.requests).toHaveLength(1));
-    update.fail('form_identifier_exists', 'That username is taken. Please try another.', 'username');
+    update.fail({
+      status: 400,
+      code: 'form_identifier_exists',
+      longMessage: 'That username is taken. Please try another.',
+      meta: { param_name: 'username' },
+    });
 
     const field = await screen.findByLabelText('Username');
     expect(field).toHaveValue('alicia');
@@ -615,7 +620,12 @@ describe('username reverification', () => {
 
     await actor.type(await screen.findByPlaceholderText('Enter your password'), 'hunter2{Enter}');
     await waitFor(() => expect(update.requests).toHaveLength(1));
-    update.fail('form_identifier_exists', 'That username is taken. Please try another.', 'username');
+    update.fail({
+      status: 400,
+      code: 'form_identifier_exists',
+      longMessage: 'That username is taken. Please try another.',
+      meta: { param_name: 'username' },
+    });
 
     const field = await screen.findByLabelText('Username');
     await waitFor(() => expect(field).toHaveFocus());
@@ -623,7 +633,11 @@ describe('username reverification', () => {
 
   it('closes the dialog from the verification error card', async () => {
     const { fapi, actor } = await renderUsernameNeedingReverification(() =>
-      holdRequests('post', '/v1/client/sessions/sess_1/verify').fail('some_new_error', 'Nope'),
+      holdRequests('post', '/v1/client/sessions/sess_1/verify').fail({
+        status: 400,
+        code: 'some_new_error',
+        longMessage: 'Nope',
+      }),
     );
 
     expect(await screen.findByText('Something went wrong')).toBeVisible();

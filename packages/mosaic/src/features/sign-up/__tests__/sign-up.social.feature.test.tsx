@@ -122,7 +122,7 @@ const legalConsentEnvironment = (google: { required: boolean }) =>
     },
   });
 
-const signUpWithPassword = { ...fapiClient(), sign_up: fapiSignUp({ email_address: EMAIL, has_password: true }) };
+const signUpWithPassword = { ...fapiClient(), sign_up: fapiSignUp({ email_address: EMAIL, password_enabled: true }) };
 
 describe('starting with a social provider', () => {
   it.each([
@@ -269,7 +269,11 @@ describe('starting with a social provider', () => {
     const submitted = holdRequests('post', '/v1/client/sign_ups');
     await submitStart(user);
     await waitFor(() => expect(submitted.requests).toHaveLength(1));
-    submitted.fail('signup_rate_limit_exceeded', 'Sign-up rate limit exceeded for this instance.');
+    submitted.fail({
+      status: 400,
+      code: 'signup_rate_limit_exceeded',
+      longMessage: 'Sign-up rate limit exceeded for this instance.',
+    });
     await waitFor(() =>
       expect(screen.getByRole('alert')).toHaveTextContent('Too many requests. Please try again in a bit.'),
     );
@@ -277,7 +281,7 @@ describe('starting with a social provider', () => {
     const google = holdRequests('post', '/v1/client/sign_ups');
     await user.click(screen.getByRole('button', { name: /Google/ }));
     await waitFor(() => expect(google.requests).toHaveLength(1));
-    google.fail('form_param_invalid', 'Google could not be reached.');
+    google.fail({ status: 400, code: 'form_param_invalid', longMessage: 'Google could not be reached.' });
 
     await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Google could not be reached.'));
     expect(screen.getByRole('alert')).not.toHaveTextContent('Too many requests');
@@ -453,11 +457,11 @@ describe('coming back from the provider', () => {
         ...fapiClient(),
         sign_up: fapiSignUp({
           email_address: EMAIL,
-          has_password: true,
+          password_enabled: true,
           verifications: {
             ...fapiSignUp().verifications,
             email_address: {
-              ...fapiSignUp().verifications.email_address,
+              supported_strategies: ['email_code'],
               ...fapiVerification('email_code', { status: 'verified' }),
               next_action: '',
             },
@@ -493,7 +497,7 @@ describe('coming back from the provider', () => {
     visitWithQuery('/sign-up/continue');
     const fapi = serveFapi({
       environment: socialEnvironment({ attributes: { username: { enabled: true, required: true } } }),
-      client: { ...fapiClient(), sign_up: fapiSignUp({ email_address: EMAIL, has_password: true }) },
+      client: { ...fapiClient(), sign_up: fapiSignUp({ email_address: EMAIL, password_enabled: true }) },
       signUp: { oauth: { oauth_google: { emailAddress: EMAIL } } },
     });
     const first = await renderWithClerk(<SignUp {...PATH_ROUTING} />);

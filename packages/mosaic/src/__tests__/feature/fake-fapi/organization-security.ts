@@ -1,8 +1,8 @@
 import type { OrganizationMembershipJSON, SSOBypassAllowlistUserJSON } from '@clerk/shared/types';
-import { http, HttpResponse } from 'msw';
+import { http } from 'msw';
 
 import type { FakeFapiState } from '../fake-fapi';
-import { envelope, missing } from './shared';
+import { envelope, errorResponse, missing } from './shared';
 
 export interface FakeSSOBypassState {
   enabled: boolean;
@@ -29,7 +29,7 @@ export function fapiSSOBypassUser(membership: OrganizationMembershipJSON): SSOBy
 }
 
 const notEnabled = () =>
-  HttpResponse.json({ errors: [{ code: 'feature_not_enabled', message: 'Feature not enabled' }] }, { status: 403 });
+  errorResponse({ errors: [{ code: 'feature_not_enabled', message: 'Feature not enabled' }] }, { status: 403 });
 
 export function organizationSecurityHandlers(state: FakeFapiState, fapiUrl: (path: string) => string) {
   const memberOf = (organizationId: unknown, userId: string) =>
@@ -60,7 +60,7 @@ export function organizationSecurityHandlers(state: FakeFapiState, fapiUrl: (pat
     http.post(
       fapiUrl('/v1/organizations/:organizationId/sso_bypass_allowlist_users/bulk'),
       async ({ params, request }) => {
-        const userIds = new URLSearchParams(await request.text()).getAll('user_id');
+        const userIds = new URLSearchParams(await request.clone().text()).getAll('user_id');
         const data: SSOBypassAllowlistUserJSON[] = [];
         const errors: { user_id: string; code: string }[] = [];
         for (const userId of userIds) {
@@ -76,7 +76,7 @@ export function organizationSecurityHandlers(state: FakeFapiState, fapiUrl: (pat
       },
     ),
     http.post(fapiUrl('/v1/organizations/:organizationId/sso_bypass_allowlist_users'), async ({ params, request }) => {
-      const userId = new URLSearchParams(await request.text()).get('user_id') ?? '';
+      const userId = new URLSearchParams(await request.clone().text()).get('user_id') ?? '';
       const entry = add(params.organizationId, userId);
       return entry ? envelope(entry, null) : missing();
     }),

@@ -52,7 +52,11 @@ it('retains the localized cancellation error when pending cleanup fails', async 
   const cleanup = holdRequests('post', '/v1/me/passkeys/passkey_1');
   await userEvent.setup().click(screen.getByRole('button', { name: 'Add passkey' }));
   await waitFor(() => expect(cleanup.requests).toHaveLength(1));
-  cleanup.fail('session_reverification_required', 'Cleanup requires reverification');
+  cleanup.fail({
+    status: 400,
+    code: 'session_reverification_required',
+    longMessage: 'Cleanup requires reverification',
+  });
   await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Création annulée.'));
   expect(screen.getByRole('button', { name: 'Add passkey' })).toBeEnabled();
 });

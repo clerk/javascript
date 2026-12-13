@@ -1,17 +1,17 @@
 import type { OrganizationInvitationJSON } from '@clerk/shared/types';
-import { http, HttpResponse } from 'msw';
+import { http } from 'msw';
 
 import type { FakeFapiState } from '../fake-fapi';
 import { fapiMembership } from '../fapi';
-import { envelope, missing, rejectUnknownParams, requestUser } from './shared';
+import { envelope, errorResponse, failure, missing, rejectUnknownParams, requestUser } from './shared';
 
 const INVITATION_STATUSES = ['pending', 'accepted', 'revoked', 'expired'];
 const MEMBERSHIP_REQUEST_STATUSES = ['pending', 'accepted', 'rejected'];
 const MAX_BULK_SIZE = 50;
 const INVITATION_PARAMS = ['email_address', 'role', 'notify'];
 
-function clerkErrors(status: number, ...errors: Array<Record<string, unknown>>) {
-  return HttpResponse.json({ errors }, { status });
+function clerkErrors(status: number, ...errors: Array<import('./shared').WireError>) {
+  return errorResponse({ errors }, { status });
 }
 
 async function createInvitations(
@@ -19,7 +19,7 @@ async function createInvitations(
   organizationId: string,
   request: Request,
 ): Promise<OrganizationInvitationJSON[] | Response> {
-  const body = new URLSearchParams(await request.text());
+  const body = new URLSearchParams(await request.clone().text());
   const unknown = [...body.keys()].find(key => !key.startsWith('_') && !INVITATION_PARAMS.includes(key));
   if (unknown) {
     return clerkErrors(422, {
@@ -157,7 +157,7 @@ export function organizationMemberHandlers(state: FakeFapiState, fapiUrl: (path:
       const query = url.searchParams.get('query')?.toLowerCase();
       const roles = url.searchParams.getAll('role');
       if (query === '') {
-        return HttpResponse.json(
+        return errorResponse(
           { errors: [{ code: 'form_param_missing', message: 'Enter query.', meta: { param_name: 'query' } }] },
           { status: 422 },
         );
@@ -199,7 +199,7 @@ export function organizationMemberHandlers(state: FakeFapiState, fapiUrl: (path:
       const statuses = url.searchParams.getAll('status');
       const invalidStatus = statuses.find(status => !INVITATION_STATUSES.includes(status));
       if (invalidStatus) {
-        return HttpResponse.json(
+        return errorResponse(
           {
             errors: [
               {
@@ -230,7 +230,7 @@ export function organizationMemberHandlers(state: FakeFapiState, fapiUrl: (path:
       const statuses = url.searchParams.getAll('status').flatMap(status => status.split(','));
       const invalidStatus = statuses.find(status => !MEMBERSHIP_REQUEST_STATUSES.includes(status));
       if (invalidStatus) {
-        return HttpResponse.json(
+        return errorResponse(
           {
             errors: [
               {
@@ -298,7 +298,7 @@ export function organizationMemberHandlers(state: FakeFapiState, fapiUrl: (path:
         item => item.organization_id === params.organizationId && item.id === params.invitationId,
       );
       if (!invitation || invitation.status !== 'pending') {
-        return HttpResponse.json(
+        return errorResponse(
           {
             errors: [
               {
@@ -318,12 +318,29 @@ export function organizationMemberHandlers(state: FakeFapiState, fapiUrl: (path:
       return envelope(revoked, null);
     }),
     http.post(fapiUrl('/v1/organizations/:organizationId/memberships/:userId'), async ({ params, request }) => {
-      const body = new URLSearchParams(await request.text());
+      const body = new URLSearchParams(await request.clone().text());
+      const requester = requestUser(state, request);
+      if (!requester) {
+        return failure({ status: 401, code: 'signed_out' });
+      }
+      const membership = state.memberships.find(
+        item => item.organization.id === params.organizationId && item.public_user_data.user_id === requester.id,
+      );
+      if (!membership?.permissions.includes('org:sys_memberships:manage')) {
+        return failure({
+          status: 403,
+          code: 'missing_organization_permission',
+          meta: { permissions: ['org:sys_memberships:manage'] },
+        });
+      }
       const member = state.memberships.find(
         item => item.organization.id === params.organizationId && item.public_user_data?.user_id === params.userId,
       );
       if (!member) {
         return missing();
+      }
+      if (member.public_user_data.user_id === requester.id) {
+        throw new Error('Self membership mutation requires backend minimum-permission rules and is not modeled.');
       }
       const method = new URL(request.url).searchParams.get('_method');
       if (method === 'DELETE') {
@@ -335,7 +352,7 @@ export function organizationMemberHandlers(state: FakeFapiState, fapiUrl: (path:
       }
       const role = body.get('role');
       if (!role) {
-        return HttpResponse.json(
+        return errorResponse(
           { errors: [{ code: 'form_param_missing', message: 'Role is required' }] },
           { status: 422 },
         );

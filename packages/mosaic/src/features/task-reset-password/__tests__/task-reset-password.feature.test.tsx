@@ -1,16 +1,14 @@
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { http, HttpResponse } from 'msw';
 import { describe, expect, it, vi } from 'vitest';
 
 import { deferred } from '../../../__tests__/async';
 import {
   demandReverificationOnce,
+  failOnce,
   type FakeFapiSeed,
-  fapiUrl,
   holdRequests,
   serveFapi,
-  worker,
 } from '../../../__tests__/feature/fake-fapi';
 import {
   fapiClient,
@@ -283,7 +281,11 @@ describe('TaskResetPassword', () => {
 
       await user.click(screen.getByRole('button', { name: 'Reset password' }));
       await waitFor(() => expect(update.requests).toHaveLength(1));
-      update.fail('unexpected_failure', 'Your password could not be reset right now.');
+      update.fail({
+        status: 400,
+        code: 'unexpected_failure',
+        longMessage: 'Your password could not be reset right now.',
+      });
 
       await waitFor(() =>
         expect(screen.getByRole('alert')).toHaveTextContent('Your password could not be reset right now.'),
@@ -305,7 +307,11 @@ describe('TaskResetPassword', () => {
       const retry = holdRequests('post', '/v1/me/change_password');
       await user.type(verify, 'hunter2{Enter}');
       await waitFor(() => expect(retry.requests).toHaveLength(1));
-      retry.fail('unexpected_failure', 'Your password could not be reset right now.');
+      retry.fail({
+        status: 400,
+        code: 'unexpected_failure',
+        longMessage: 'Your password could not be reset right now.',
+      });
 
       await waitFor(() =>
         expect(screen.getByRole('alert')).toHaveTextContent('Your password could not be reset right now.'),
@@ -325,7 +331,7 @@ describe('TaskResetPassword', () => {
 
       await user.click(screen.getByRole('button', { name: 'Reset password' }));
       await waitFor(() => expect(start.requests).toHaveLength(1));
-      start.fail('verification_failed', 'Unable to start verification.');
+      start.fail({ status: 400, code: 'verification_failed', longMessage: 'Unable to start verification.' });
       await user.click(await screen.findByRole('button', { name: 'Close' }));
 
       expect(await screen.findByLabelText('New password')).toHaveValue('new-password-123');
@@ -346,7 +352,7 @@ describe('TaskResetPassword', () => {
       const touch = holdRequests('post', '/v1/client/sessions/:id/touch');
       await user.click(screen.getByRole('button', { name: 'Reset password' }));
       await waitFor(() => expect(touch.requests).toHaveLength(1));
-      touch.fail('unexpected_failure', 'Your session could not continue.');
+      touch.fail({ status: 400, code: 'unexpected_failure', longMessage: 'Your session could not continue.' });
       await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Your session could not continue.'));
 
       navigate.mockImplementationOnce(() => new Promise<void>(() => {}));
@@ -358,25 +364,11 @@ describe('TaskResetPassword', () => {
     });
     it('continues on a retry without changing the password again when only the session could not continue', async () => {
       const { fapi, navigate } = await renderTask();
-      worker.use(
-        http.post(
-          fapiUrl('/v1/client/sessions/:id/touch'),
-          () =>
-            HttpResponse.json(
-              {
-                errors: [
-                  {
-                    code: 'unexpected_failure',
-                    message: 'unexpected_failure',
-                    long_message: 'Session could not be activated.',
-                  },
-                ],
-              },
-              { status: 400 },
-            ),
-          { once: true },
-        ),
-      );
+      failOnce('post', '/v1/client/sessions/:id/touch', {
+        status: 400,
+        code: 'unexpected_failure',
+        longMessage: 'Session could not be activated.',
+      });
       const user = await fillPasswords();
 
       await user.click(screen.getByRole('button', { name: 'Reset password' }));
@@ -459,7 +451,7 @@ describe('TaskResetPassword', () => {
 
       await user.click(screen.getByRole('button', { name: 'Reset password' }));
       await waitFor(() => expect(update.requests).toHaveLength(1));
-      update.fail('form_password_length_too_short', undefined, 'new_password');
+      update.fail({ status: 400, code: 'form_password_length_too_short', meta: { param_name: 'new_password' } });
 
       await waitFor(() =>
         expect(screen.getByLabelText('New password')).toHaveAccessibleDescription(
@@ -477,7 +469,7 @@ describe('TaskResetPassword', () => {
 
       await user.click(screen.getByRole('button', { name: 'Reset password' }));
       await waitFor(() => expect(update.requests).toHaveLength(1));
-      update.fail('form_new_password_matches_current', undefined, 'new_password');
+      update.fail({ status: 400, code: 'form_new_password_matches_current', meta: { param_name: 'new_password' } });
 
       await waitFor(() =>
         expect(screen.getByLabelText('New password')).toHaveAccessibleDescription(

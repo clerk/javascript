@@ -3,7 +3,14 @@ import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { describe, expect, it, vi } from 'vitest';
 
-import { fapiUrl, holdRequests, serveFapi, VERIFICATION_CODE, worker } from '../../../../__tests__/feature/fake-fapi';
+import {
+  fapiUrl,
+  holdRequests,
+  reseedFapi,
+  serveFapi,
+  VERIFICATION_CODE,
+  worker,
+} from '../../../../__tests__/feature/fake-fapi';
 import {
   fapiClient,
   fapiEnvironment,
@@ -438,10 +445,10 @@ describe('User profile MFA', () => {
     const prepare = holdRequests('post', '/v1/me/phone_numbers/phone_1/prepare_verification');
     await user.click(screen.getByRole('button', { name: 'Send code' }));
     await waitFor(() => expect(prepare.requests).toHaveLength(1));
-    prepare.fail('phone_number_invalid', 'Unable to send a code.');
+    prepare.fail({ status: 400, code: 'phone_number_invalid', longMessage: 'Unable to send a code.' });
     await waitFor(() => expect(screen.getByText('Unable to send a code.')).toBeVisible());
     expect(fapi.mfa.phoneCreations).toHaveLength(1);
-    serveFapi({ ...fapi, memberships: undefined });
+    reseedFapi({ ...fapi, memberships: undefined });
     await user.click(screen.getByRole('button', { name: 'Send code' }));
     await waitFor(() => expect(fapi.mfa.phonePreparations).toHaveLength(1));
     expect(fapi.mfa.phoneCreations).toHaveLength(1);
@@ -503,7 +510,7 @@ describe('User profile MFA', () => {
     const prepare = holdRequests('post', '/v1/me/phone_numbers/phone_1/prepare_verification');
     await user.click(screen.getByRole('button', { name: 'Continue' }));
     await waitFor(() => expect(prepare.requests).toHaveLength(1));
-    prepare.fail('phone_number_invalid', 'Unable to send a code.');
+    prepare.fail({ status: 400, code: 'phone_number_invalid', longMessage: 'Unable to send a code.' });
     await waitFor(() => expect(screen.getByText('Unable to send a code.')).toBeVisible());
     await user.click(screen.getByRole('button', { name: 'Add a new phone number' }));
     await screen.findByRole('textbox', { name: 'Phone' });
@@ -532,9 +539,9 @@ describe('User profile MFA', () => {
     const prepare = holdRequests('post', '/v1/me/phone_numbers/phone_1/prepare_verification');
     await user.click(screen.getByRole('button', { name: 'Send code' }));
     await waitFor(() => expect(prepare.requests).toHaveLength(1));
-    prepare.fail('phone_number_invalid', 'Unable to send a code.');
+    prepare.fail({ status: 400, code: 'phone_number_invalid', longMessage: 'Unable to send a code.' });
     await waitFor(() => expect(screen.getByText('Unable to send a code.')).toBeVisible());
-    serveFapi({ ...fapi, memberships: undefined });
+    reseedFapi({ ...fapi, memberships: undefined });
     const number = screen.getByRole('textbox', { name: 'Phone' });
     await user.clear(number);
     await user.type(number, '5555550404');
@@ -560,9 +567,9 @@ describe('User profile MFA', () => {
       const prepare = holdRequests('post', '/v1/me/phone_numbers/phone_1/prepare_verification');
       await user.click(screen.getByRole('button', { name: 'Send code' }));
       await waitFor(() => expect(prepare.requests).toHaveLength(1));
-      prepare.fail('phone_number_invalid', 'Unable to send a code.');
+      prepare.fail({ status: 400, code: 'phone_number_invalid', longMessage: 'Unable to send a code.' });
       await waitFor(() => expect(screen.getByText('Unable to send a code.')).toBeVisible());
-      serveFapi({ ...fapi, memberships: undefined });
+      reseedFapi({ ...fapi, memberships: undefined });
       await user.clear(number);
       await user.paste(changed);
       await user.clear(number);
@@ -590,10 +597,10 @@ describe('User profile MFA', () => {
       const prepare = holdRequests('post', `/v1/me/phone_numbers/${id}/prepare_verification`);
       await user.click(screen.getByRole('button', { name: 'Send code' }));
       await waitFor(() => expect(prepare.requests).toHaveLength(1));
-      prepare.fail('phone_number_invalid', 'Unable to send a code.');
+      prepare.fail({ status: 400, code: 'phone_number_invalid', longMessage: 'Unable to send a code.' });
       await waitFor(() => expect(screen.getByText('Unable to send a code.')).toBeVisible());
       await waitFor(() => expect(number).not.toHaveAttribute('readonly'));
-      serveFapi({ ...fapi, memberships: undefined });
+      reseedFapi({ ...fapi, memberships: undefined });
     }
     await user.clear(number);
     await user.type(number, '5555550303');

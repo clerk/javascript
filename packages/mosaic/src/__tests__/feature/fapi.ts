@@ -35,7 +35,6 @@ import type {
   SessionVerificationJSON,
   SignInJSON,
   SignUpJSON,
-  SignUpVerificationJSON,
   UserJSON,
   VerificationJSON,
   Web3WalletJSON,
@@ -503,16 +502,6 @@ export function fapiClient(sessions: SessionJSON[] = []): ClientJSON {
   };
 }
 
-export function fapiUnpreparedVerification(): SignUpVerificationJSON {
-  return {
-    ...fapiVerification(''),
-    strategy: null,
-    status: null,
-    next_action: 'needs_prepare',
-    supported_strategies: [],
-  };
-}
-
 const signInFieldsFapiStillSends = { supported_identifiers: [] };
 
 export function fapiSignIn(overrides: Partial<SignInJSON> & Pick<SignInJSON, 'id' | 'identifier'>): SignInJSON {
@@ -548,7 +537,7 @@ export function fapiSignUp(overrides: Partial<SignUpJSON> = {}): SignUpJSON {
     web3_wallet: null,
     external_account_strategy: null,
     external_account: null,
-    has_password: false,
+    password_enabled: false,
     unsafe_metadata: {},
     created_session_id: null,
     created_user_id: null,
@@ -557,10 +546,10 @@ export function fapiSignUp(overrides: Partial<SignUpJSON> = {}): SignUpJSON {
     locale: null,
     timezone: null,
     verifications: {
-      email_address: fapiUnpreparedVerification(),
-      phone_number: fapiUnpreparedVerification(),
-      web3_wallet: fapiUnpreparedVerification(),
-      external_account: fapiUnpreparedVerification(),
+      email_address: null,
+      phone_number: null,
+      web3_wallet: null,
+      external_account: null,
     },
     ...overrides,
   };

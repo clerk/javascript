@@ -34,7 +34,18 @@ import {
   organizationSecurityHandlers,
 } from './fake-fapi/organization-security';
 import { type FakePasskeysSeed, passkeyHandlers } from './fake-fapi/passkeys';
-import { envelope, error, findSession, missing, requestUser, updateUser, VERIFICATION_CODE } from './fake-fapi/shared';
+import {
+  envelope,
+  error,
+  type ErrorDetails,
+  errorResponse,
+  failure,
+  findSession,
+  missing,
+  requestUser,
+  updateUser,
+  VERIFICATION_CODE,
+} from './fake-fapi/shared';
 import { createSignInState, type FakeSignInSeed, type FakeSignInState, signInHandlers } from './fake-fapi/sign-in';
 import { createSignUpState, type FakeSignUpSeed, type FakeSignUpState, signUpHandlers } from './fake-fapi/sign-up';
 import {
@@ -74,6 +85,7 @@ const FAPI_DOMAIN = '12345.prod.lclclerk.com';
 let fapiRun = 0;
 let fapiHost = `clerk.run${fapiRun}.${FAPI_DOMAIN}`;
 let keyPrefix = 'pk_live';
+let servedHost: string | undefined;
 
 export function switchFapiHost() {
   fapiRun += 1;
@@ -101,6 +113,7 @@ export interface FakeFapiState {
   apiKeys: ApiKeyJSON[];
   verification: FakeVerificationState;
   passwordUpdates: URLSearchParams[];
+  passwords: Record<string, string>;
   waitlistEntries: string[];
   enterpriseConnections: EnterpriseConnectionJSON[];
   enterpriseLinking: FakeEnterpriseLinking;
@@ -186,8 +199,8 @@ function withStatus<T extends { status: string }>(items: T[], url: URL): T[] {
   return statuses.length ? items.filter(item => statuses.includes(item.status)) : items;
 }
 
-function activeUser(state: FakeFapiState): UserJSON | undefined {
-  return activeSession(state)?.user;
+function activeUser(state: FakeFapiState, request?: Request): UserJSON | undefined {
+  return request ? requestUser(state, request) : activeSession(state)?.user;
 }
 
 function leaveOrganization(state: FakeFapiState, organizationId: string, userId: string): void {
@@ -206,12 +219,12 @@ function updateOrganization(state: FakeFapiState, organization: OrganizationJSON
   );
 }
 
-function findWeb3Wallet(state: FakeFapiState, id: unknown): Web3WalletJSON | undefined {
-  return activeUser(state)?.web3_wallets.find(wallet => wallet.id === id);
+function findWeb3Wallet(state: FakeFapiState, id: unknown, request?: Request): Web3WalletJSON | undefined {
+  return activeUser(state, request)?.web3_wallets.find(wallet => wallet.id === id);
 }
 
-function updateWeb3Wallet(state: FakeFapiState, wallet: Web3WalletJSON): void {
-  const user = activeUser(state);
+function updateWeb3Wallet(state: FakeFapiState, wallet: Web3WalletJSON, request?: Request): void {
+  const user = activeUser(state, request);
   if (user) {
     updateUser(state, {
       ...user,
@@ -251,7 +264,7 @@ function deviceSessionPayload(record: ActiveDeviceRecord) {
 }
 
 function rejected(code: string, message: string) {
-  return HttpResponse.json({ errors: [{ code, message, long_message: message }] }, { status: 400 });
+  return errorResponse({ errors: [{ code, message, long_message: message }] }, { status: 400 });
 }
 
 export { VERIFICATION_CODE } from './fake-fapi/shared';
@@ -280,36 +293,37 @@ function activeSession(state: FakeFapiState): SessionJSON | undefined {
   return state.client.sessions.find(session => session.id === state.client.last_active_session_id);
 }
 
-function updateActiveUser(state: FakeFapiState, next: (user: UserJSON) => UserJSON): UserJSON | undefined {
-  const session = activeSession(state);
-  if (!session) {
+function updateRequestUser(
+  state: FakeFapiState,
+  request: Request | undefined,
+  next: (user: UserJSON) => UserJSON,
+): UserJSON | undefined {
+  const current = activeUser(state, request);
+  if (!current) {
     return undefined;
   }
-  const user = next(session.user);
-  state.client = {
-    ...state.client,
-    sessions: state.client.sessions.map(s => (s.id === session.id ? { ...s, user } : s)),
-  };
+  const user = next(current);
+  updateUser(state, user);
   return user;
 }
 
-function findPhone(state: FakeFapiState, id: unknown): PhoneNumberJSON | undefined {
-  return activeSession(state)?.user.phone_numbers.find(phone => phone.id === id);
+function findPhone(state: FakeFapiState, id: unknown, request?: Request): PhoneNumberJSON | undefined {
+  return activeUser(state, request)?.phone_numbers.find(phone => phone.id === id);
 }
 
-function replacePhone(state: FakeFapiState, phone: PhoneNumberJSON) {
-  updateActiveUser(state, user => ({
+function replacePhone(state: FakeFapiState, phone: PhoneNumberJSON, request?: Request) {
+  updateRequestUser(state, request, user => ({
     ...user,
     phone_numbers: user.phone_numbers.map(p => (p.id === phone.id ? phone : p)),
   }));
 }
 
-function findEmail(state: FakeFapiState, id: unknown): EmailAddressJSON | undefined {
-  return activeSession(state)?.user.email_addresses.find(email => email.id === id);
+function findEmail(state: FakeFapiState, id: unknown, request?: Request): EmailAddressJSON | undefined {
+  return activeUser(state, request)?.email_addresses.find(email => email.id === id);
 }
 
-function replaceEmail(state: FakeFapiState, email: EmailAddressJSON) {
-  updateActiveUser(state, user => ({
+function replaceEmail(state: FakeFapiState, email: EmailAddressJSON, request?: Request) {
+  updateRequestUser(state, request, user => ({
     ...user,
     email_addresses: user.email_addresses.map(e => (e.id === email.id ? email : e)),
   }));
@@ -326,7 +340,20 @@ export function verifyEmailOutOfBand(state: FakeFapiState, id: string): void {
   });
 }
 
+export function reseedFapi(seed: FakeFapiSeed = {}): FakeFapiState {
+  if (servedHost !== fapiHost) {
+    throw new Error('Call serveFapi before reseedFapi.');
+  }
+  worker.resetHandlers();
+  servedHost = undefined;
+  return serveFapi(seed);
+}
+
 export function serveFapi(seed: FakeFapiSeed = {}): FakeFapiState {
+  if (servedHost === fapiHost) {
+    throw new Error('serveFapi was already called for this test. Use reseedFapi for an intentional replacement.');
+  }
+  servedHost = fapiHost;
   const {
     verification,
     enterpriseLinking,
@@ -337,10 +364,12 @@ export function serveFapi(seed: FakeFapiSeed = {}): FakeFapiState {
     oauthDevice,
     memberships: seededMemberships,
     client: seededClient,
+    passwords: seededPasswords,
     ...rest
   } = seed;
   let client = seededClient ?? fapiClient();
   let projectionsReady = false;
+  let liveMemberships: FakeFapiState['memberships'] = [];
   const state: FakeFapiState = {
     environment: fapiEnvironment(),
     get client() {
@@ -368,7 +397,28 @@ export function serveFapi(seed: FakeFapiSeed = {}): FakeFapiState {
         })),
       };
     },
-    memberships: [],
+    get memberships() {
+      for (const membership of liveMemberships) {
+        const user = client.sessions.find(session => session.user.id === membership.public_user_data.user_id)?.user;
+        if (user) {
+          membership.public_user_data = {
+            ...membership.public_user_data,
+            first_name: user.first_name ?? null,
+            last_name: user.last_name ?? null,
+            identifier:
+              user.email_addresses.find(email => email.id === user.primary_email_address_id)?.email_address ??
+              user.username ??
+              '',
+            image_url: user.image_url,
+            has_image: user.has_image,
+          };
+        }
+      }
+      return liveMemberships;
+    },
+    set memberships(value) {
+      liveMemberships = value;
+    },
     roles: [],
     hasRoleSetMigration: false,
     invitations: [],
@@ -377,6 +427,7 @@ export function serveFapi(seed: FakeFapiSeed = {}): FakeFapiState {
     suggestions: [],
     apiKeys: [],
     passwordUpdates: [],
+    passwords: { ...seededPasswords },
     waitlistEntries: [],
     enterpriseConnections: [],
     deviceTrackingEnabled: true,
@@ -441,11 +492,11 @@ export function serveFapi(seed: FakeFapiSeed = {}): FakeFapiState {
       return user ? envelope(user, state.client) : missing();
     }),
     http.post(fapiUrl('/v1/me/external_accounts'), async ({ request }) => {
-      const user = activeUser(state);
+      const body = new URLSearchParams(await request.text());
+      const user = activeUser(state, request);
       if (!user) {
         return missing();
       }
-      const body = new URLSearchParams(await request.text());
       const strategy = body.get('strategy');
       if (!strategy) {
         return missing();
@@ -463,7 +514,7 @@ export function serveFapi(seed: FakeFapiSeed = {}): FakeFapiState {
           external_verification_redirect_url: 'https://accounts.example/authorize',
         }),
       });
-      updateActiveUser(state, current => ({
+      updateRequestUser(state, request, current => ({
         ...current,
         external_accounts: [
           ...current.external_accounts.filter(
@@ -478,7 +529,7 @@ export function serveFapi(seed: FakeFapiSeed = {}): FakeFapiState {
       if (new URL(request.url).searchParams.get('_method') !== 'PATCH') {
         return undefined;
       }
-      const user = activeUser(state);
+      const user = activeUser(state, request);
       const account = user?.external_accounts.find(item => item.id === params.id);
       if (!user || !account) {
         return missing();
@@ -490,7 +541,7 @@ export function serveFapi(seed: FakeFapiSeed = {}): FakeFapiState {
           external_verification_redirect_url: 'https://accounts.example/consent',
         }),
       };
-      updateActiveUser(state, current => ({
+      updateRequestUser(state, request, current => ({
         ...current,
         external_accounts: current.external_accounts.map(item => (item.id === pending.id ? pending : item)),
       }));
@@ -500,12 +551,12 @@ export function serveFapi(seed: FakeFapiSeed = {}): FakeFapiState {
       if (new URL(request.url).searchParams.get('_method') !== 'DELETE') {
         return undefined;
       }
-      const user = activeUser(state);
+      const user = activeUser(state, request);
       const account = user?.external_accounts.find(item => item.id === params.id);
       if (!user || !account) {
         return missing();
       }
-      updateActiveUser(state, current => ({
+      updateRequestUser(state, request, current => ({
         ...current,
         external_accounts: current.external_accounts.filter(item => item.id !== account.id),
       }));
@@ -513,7 +564,7 @@ export function serveFapi(seed: FakeFapiSeed = {}): FakeFapiState {
     }),
     http.post(fapiUrl('/v1/me/web3_wallets'), async ({ request }) => {
       const body = new URLSearchParams(await request.text());
-      const user = activeUser(state);
+      const user = activeUser(state, request);
       if (!user) {
         return missing();
       }
@@ -530,11 +581,11 @@ export function serveFapi(seed: FakeFapiSeed = {}): FakeFapiState {
       return envelope(wallet, state.client);
     }),
     http.post(fapiUrl('/v1/me/web3_wallets/:id/prepare_verification'), async ({ params, request }) => {
-      const wallet = findWeb3Wallet(state, params.id);
+      const body = new URLSearchParams(await request.text());
+      const wallet = findWeb3Wallet(state, params.id, request);
       if (!wallet) {
         return missing();
       }
-      const body = new URLSearchParams(await request.text());
       const prepared = fapiWeb3Wallet({
         ...wallet,
         verification: fapiVerification(body.get('strategy') ?? '', {
@@ -542,11 +593,11 @@ export function serveFapi(seed: FakeFapiSeed = {}): FakeFapiState {
           expire_at: 0,
         }),
       });
-      updateWeb3Wallet(state, prepared);
+      updateWeb3Wallet(state, prepared, request);
       return envelope(prepared, state.client);
     }),
-    http.post(fapiUrl('/v1/me/web3_wallets/:id/attempt_verification'), ({ params }) => {
-      const wallet = findWeb3Wallet(state, params.id);
+    http.post(fapiUrl('/v1/me/web3_wallets/:id/attempt_verification'), ({ params, request }) => {
+      const wallet = findWeb3Wallet(state, params.id, request);
       if (!wallet) {
         return missing();
       }
@@ -559,8 +610,8 @@ export function serveFapi(seed: FakeFapiSeed = {}): FakeFapiState {
           attempts: 1,
         }),
       });
-      updateWeb3Wallet(state, verified);
-      const user = activeUser(state);
+      updateWeb3Wallet(state, verified, request);
+      const user = activeUser(state, request);
       if (user && !user.primary_web3_wallet_id) {
         updateUser(state, { ...user, primary_web3_wallet_id: verified.id });
       }
@@ -570,8 +621,8 @@ export function serveFapi(seed: FakeFapiSeed = {}): FakeFapiState {
       if (new URL(request.url).searchParams.get('_method') !== 'DELETE') {
         return undefined;
       }
-      const user = activeUser(state);
-      const wallet = findWeb3Wallet(state, params.id);
+      const user = activeUser(state, request);
+      const wallet = findWeb3Wallet(state, params.id, request);
       if (!user || !wallet) {
         return missing();
       }
@@ -662,15 +713,15 @@ export function serveFapi(seed: FakeFapiSeed = {}): FakeFapiState {
       const target = state.activeDevices.find(item => item.id === params.id);
       if (target?.id === requester.id) {
         const code = 'invalid_action_for_session';
-        return HttpResponse.json({ errors: [{ code, message: code }] }, { status: 400 });
+        return errorResponse({ errors: [{ code, message: code }] }, { status: 400 });
       }
       if (!target || target.ownerUserId !== requester.user.id) {
         const code = 'action_for_session_not_authorized';
-        return HttpResponse.json({ errors: [{ code, message: code }] }, { status: 401 });
+        return errorResponse({ errors: [{ code, message: code }] }, { status: 401 });
       }
       if (!canRevokeDevice(target)) {
         const code = 'invalid_action_for_session';
-        return HttpResponse.json({ errors: [{ code, message: code }] }, { status: 400 });
+        return errorResponse({ errors: [{ code, message: code }] }, { status: 400 });
       }
       target.status = 'revoked';
       return envelope({ ...deviceSessionPayload(target), user: requester.user, status: 'revoked' }, state.client);
@@ -678,7 +729,7 @@ export function serveFapi(seed: FakeFapiSeed = {}): FakeFapiState {
     http.post(fapiUrl('/v1/waitlist'), async ({ request }) => {
       const emailAddress = new URLSearchParams(await request.text()).get('email_address') ?? '';
       if (!/^[^\s@]+@[^\s@]+$/.test(emailAddress)) {
-        return HttpResponse.json(
+        return errorResponse(
           {
             errors: [
               {
@@ -710,11 +761,40 @@ export function serveFapi(seed: FakeFapiSeed = {}): FakeFapiState {
       }
       if (!body.get('new_password')) {
         const code = body.has('new_password') ? 'form_param_nil' : 'form_param_missing';
-        return HttpResponse.json(
+        return errorResponse(
           { errors: [{ code, message: code, meta: { param_name: 'new_password' } }] },
           { status: 422 },
         );
       }
+      const currentPassword = body.get('current_password');
+      const needsCurrentPassword =
+        session.user.password_enabled &&
+        !state.environment.auth_config.reverification &&
+        !session.tasks?.some(task => task.key === 'reset-password');
+      if (!session.user.password_enabled && currentPassword !== null) {
+        return failure({ status: 422, code: 'form_param_unknown', meta: { param_name: 'current_password' } });
+      }
+      if (needsCurrentPassword) {
+        if (!currentPassword) {
+          return failure({
+            status: 422,
+            code: body.has('current_password') ? 'form_param_nil' : 'form_param_missing',
+            meta: { param_name: 'current_password' },
+          });
+        }
+        const expected = state.passwords[session.user.id];
+        if (expected === undefined) {
+          throw new Error(`Seed passwords.${session.user.id} to verify current_password.`);
+        }
+        if (currentPassword !== expected) {
+          return failure({
+            status: 422,
+            code: 'form_password_validation_failed',
+            meta: { param_name: 'current_password' },
+          });
+        }
+      }
+      state.passwords[session.user.id] = body.get('new_password') ?? '';
       state.passwordUpdates.push(body);
       const updatedUser = { ...session.user, password_enabled: true };
       const tasks = session.tasks?.filter(task => task.key !== 'reset-password') ?? [];
@@ -759,14 +839,18 @@ export function serveFapi(seed: FakeFapiSeed = {}): FakeFapiState {
         return undefined;
       }
       const body = new URLSearchParams(await request.text());
-      const user = updateActiveUser(state, user => patchUser(user, body));
+      const currentUser = requestUser(state, request);
+      const user = currentUser ? patchUser(currentUser, body) : undefined;
+      if (user) {
+        updateUser(state, user);
+      }
       return user ? envelope(user, state.client) : missing();
     }),
     http.post(fapiUrl('/v1/me'), ({ request }) => {
       if (new URL(request.url).searchParams.get('_method') !== 'DELETE') {
         return undefined;
       }
-      const user = activeUser(state);
+      const user = activeUser(state, request);
       if (!user) {
         return missing();
       }
@@ -776,14 +860,18 @@ export function serveFapi(seed: FakeFapiSeed = {}): FakeFapiState {
     }),
     http.post(fapiUrl('/v1/me/profile_image'), async ({ request }) => {
       if (new URL(request.url).searchParams.get('_method') === 'DELETE') {
-        const user = updateActiveUser(state, user => ({ ...user, image_url: '', has_image: false }));
+        const user = updateRequestUser(state, request, user => ({ ...user, image_url: '', has_image: false }));
         return user ? envelope({ id: 'img_1', name: null, public_url: null }, state.client) : missing();
       }
       const file = (await request.formData()).get('file');
       if (!(file instanceof File)) {
         return rejected('form_param_missing', 'file is required');
       }
-      const user = updateActiveUser(state, user => ({ ...user, image_url: PROFILE_IMAGE_URL, has_image: true }));
+      const user = updateRequestUser(state, request, user => ({
+        ...user,
+        image_url: PROFILE_IMAGE_URL,
+        has_image: true,
+      }));
       return user ? envelope({ id: 'img_1', name: file.name, public_url: PROFILE_IMAGE_URL }, state.client) : missing();
     }),
     http.post(fapiUrl('/v1/me/email_addresses'), async ({ request }) => {
@@ -792,19 +880,22 @@ export function serveFapi(seed: FakeFapiSeed = {}): FakeFapiState {
         id: `idn_${++identifications}`,
         email_address: body.get('email_address') ?? '',
       });
-      const user = updateActiveUser(state, user => ({ ...user, email_addresses: [...user.email_addresses, email] }));
+      const user = updateRequestUser(state, request, user => ({
+        ...user,
+        email_addresses: [...user.email_addresses, email],
+      }));
       return user ? envelope(email, state.client) : missing();
     }),
-    http.get(fapiUrl('/v1/me/email_addresses/:id'), ({ params }) => {
-      const email = findEmail(state, params.id);
+    http.get(fapiUrl('/v1/me/email_addresses/:id'), ({ params, request }) => {
+      const email = findEmail(state, params.id, request);
       return email ? envelope(email, state.client) : missing();
     }),
     http.post(fapiUrl('/v1/me/email_addresses/:id/prepare_verification'), async ({ params, request }) => {
-      const email = findEmail(state, params.id);
+      const strategy = new URLSearchParams(await request.text()).get('strategy');
+      const email = findEmail(state, params.id, request);
       if (!email) {
         return missing();
       }
-      const strategy = new URLSearchParams(await request.text()).get('strategy');
       if (strategy !== 'email_code' && strategy !== 'email_link' && strategy !== 'enterprise_sso') {
         return rejected('strategy_invalid', `Unsupported strategy ${strategy}`);
       }
@@ -815,15 +906,15 @@ export function serveFapi(seed: FakeFapiSeed = {}): FakeFapiState {
           external_verification_redirect_url: strategy === 'enterprise_sso' ? `https://idp.${domain}/sso` : undefined,
         }),
       };
-      replaceEmail(state, prepared);
+      replaceEmail(state, prepared, request);
       return envelope(prepared, state.client);
     }),
     http.post(fapiUrl('/v1/me/email_addresses/:id/attempt_verification'), async ({ params, request }) => {
-      const email = findEmail(state, params.id);
+      const body = new URLSearchParams(await request.text());
+      const email = findEmail(state, params.id, request);
       if (!email) {
         return missing();
       }
-      const body = new URLSearchParams(await request.text());
       if (body.get('code') !== VERIFICATION_CODE) {
         return rejected('form_code_incorrect', 'Incorrect code');
       }
@@ -831,18 +922,18 @@ export function serveFapi(seed: FakeFapiSeed = {}): FakeFapiState {
         ...email,
         verification: fapiVerification('email_code', { status: 'verified' }),
       };
-      replaceEmail(state, verified);
+      replaceEmail(state, verified, request);
       return envelope(verified, state.client);
     }),
     http.post(fapiUrl('/v1/me/email_addresses/:id'), ({ params, request }) => {
       if (new URL(request.url).searchParams.get('_method') !== 'DELETE') {
         return undefined;
       }
-      const email = findEmail(state, params.id);
+      const email = findEmail(state, params.id, request);
       if (!email) {
         return missing();
       }
-      updateActiveUser(state, user => ({
+      updateRequestUser(state, request, user => ({
         ...user,
         email_addresses: user.email_addresses.filter(e => e.id !== email.id),
         primary_email_address_id: user.primary_email_address_id === email.id ? null : user.primary_email_address_id,
@@ -852,40 +943,43 @@ export function serveFapi(seed: FakeFapiSeed = {}): FakeFapiState {
     http.post(fapiUrl('/v1/me/phone_numbers'), async ({ request }) => {
       const body = new URLSearchParams(await request.text());
       const phone = fapiPhoneNumber({ id: `idn_${++identifications}`, phone_number: body.get('phone_number') ?? '' });
-      const user = updateActiveUser(state, user => ({ ...user, phone_numbers: [...user.phone_numbers, phone] }));
+      const user = updateRequestUser(state, request, user => ({
+        ...user,
+        phone_numbers: [...user.phone_numbers, phone],
+      }));
       return user ? envelope(phone, state.client) : missing();
     }),
-    http.post(fapiUrl('/v1/me/phone_numbers/:id/prepare_verification'), ({ params }) => {
-      const phone = findPhone(state, params.id);
+    http.post(fapiUrl('/v1/me/phone_numbers/:id/prepare_verification'), ({ params, request }) => {
+      const phone = findPhone(state, params.id, request);
       if (!phone) {
         return missing();
       }
       const prepared = { ...phone, verification: fapiVerification('phone_code') };
-      replacePhone(state, prepared);
+      replacePhone(state, prepared, request);
       return envelope(prepared, state.client);
     }),
     http.post(fapiUrl('/v1/me/phone_numbers/:id/attempt_verification'), async ({ params, request }) => {
-      const phone = findPhone(state, params.id);
+      const body = new URLSearchParams(await request.text());
+      const phone = findPhone(state, params.id, request);
       if (!phone) {
         return missing();
       }
-      const body = new URLSearchParams(await request.text());
       if (body.get('code') !== VERIFICATION_CODE) {
         return rejected('form_code_incorrect', 'Incorrect code');
       }
       const verified = { ...phone, verification: fapiVerification('phone_code', { status: 'verified' }) };
-      replacePhone(state, verified);
+      replacePhone(state, verified, request);
       return envelope(verified, state.client);
     }),
     http.post(fapiUrl('/v1/me/phone_numbers/:id'), ({ params, request }) => {
       if (new URL(request.url).searchParams.get('_method') !== 'DELETE') {
         return undefined;
       }
-      const phone = findPhone(state, params.id);
+      const phone = findPhone(state, params.id, request);
       if (!phone) {
         return missing();
       }
-      updateActiveUser(state, user => ({
+      updateRequestUser(state, request, user => ({
         ...user,
         phone_numbers: user.phone_numbers.filter(p => p.id !== phone.id),
         primary_phone_number_id: user.primary_phone_number_id === phone.id ? null : user.primary_phone_number_id,
@@ -920,7 +1014,7 @@ export function serveFapi(seed: FakeFapiSeed = {}): FakeFapiState {
       const name = body.get('name') ?? '';
       const slug = body.get('slug');
       if (!name) {
-        return HttpResponse.json(
+        return errorResponse(
           {
             errors: [
               {
@@ -935,7 +1029,7 @@ export function serveFapi(seed: FakeFapiSeed = {}): FakeFapiState {
         );
       }
       if (slug && state.memberships.some(m => m.organization.slug === slug)) {
-        return HttpResponse.json(
+        return errorResponse(
           {
             errors: [
               {
@@ -963,8 +1057,8 @@ export function serveFapi(seed: FakeFapiSeed = {}): FakeFapiState {
       const membership = fapiMembership(organization, {
         public_user_data: {
           user_id: user.id,
-          first_name: user.first_name ?? '',
-          last_name: user.last_name ?? '',
+          first_name: user.first_name ?? null,
+          last_name: user.last_name ?? null,
           identifier: user.email_addresses[0]?.email_address ?? '',
           image_url: user.image_url,
           has_image: user.has_image,
@@ -986,11 +1080,11 @@ export function serveFapi(seed: FakeFapiSeed = {}): FakeFapiState {
     http.post(fapiUrl('/v1/organizations/:organizationId'), async ({ params, request }) => {
       const method = new URL(request.url).searchParams.get('_method');
       if (method === 'PATCH') {
+        const body = new URLSearchParams(await request.text());
         const membership = state.memberships.find(m => m.organization.id === params.organizationId);
         if (!membership) {
           return missing();
         }
-        const body = new URLSearchParams(await request.text());
         const organization = {
           ...membership.organization,
           ...(body.has('name') ? { name: body.get('name') ?? '' } : {}),
@@ -1047,8 +1141,8 @@ export function serveFapi(seed: FakeFapiSeed = {}): FakeFapiState {
           {
             public_user_data: {
               user_id: user.id,
-              first_name: user.first_name ?? '',
-              last_name: user.last_name ?? '',
+              first_name: user.first_name ?? null,
+              last_name: user.last_name ?? null,
               identifier: user.email_addresses[0]?.email_address ?? '',
               image_url: user.image_url,
               has_image: user.has_image,
@@ -1124,7 +1218,7 @@ export interface HeldRequests {
   responded: Promise<Response>;
   requests: Request[];
   release: () => void;
-  fail: (code?: string, longMessage?: string, paramName?: string) => void;
+  fail: (details?: ErrorDetails) => void;
 }
 
 interface Hold {
@@ -1152,7 +1246,7 @@ export function demandReverificationOnce(path: string): void {
         return undefined;
       }
       demanded = true;
-      return HttpResponse.json(
+      return errorResponse(
         {
           errors: [
             {
@@ -1166,6 +1260,10 @@ export function demandReverificationOnce(path: string): void {
       );
     }),
   );
+}
+
+export function failOnce(method: 'get' | 'post', path: string, details: ErrorDetails): void {
+  worker.use(http[method](fapiUrl(path), () => failure(details), { once: true }));
 }
 
 export function holdRequests(
@@ -1220,21 +1318,6 @@ export function holdRequests(
     responded: responded.promise,
     requests,
     release: () => settle(undefined),
-    fail: (code = 'form_param_invalid', longMessage = code, paramName?: string) =>
-      settle(
-        HttpResponse.json(
-          {
-            errors: [
-              {
-                code,
-                message: code,
-                long_message: longMessage,
-                ...(paramName ? { meta: { param_name: paramName } } : {}),
-              },
-            ],
-          },
-          { status: 400 },
-        ),
-      ),
+    fail: (details = { status: 400, code: 'form_param_invalid' }) => settle(failure(details)),
   };
 }

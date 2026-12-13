@@ -170,7 +170,7 @@ describe('OAuthDeviceVerification', () => {
       await typeCode(user, CODE);
       await user.click(continueButton());
       await waitFor(() => expect(held.requests).toHaveLength(1));
-      held.fail('internal_clerk_error');
+      held.fail({ status: 400, code: 'internal_clerk_error' });
 
       expect(await screen.findByRole('heading', { name: 'We could not verify this code' })).toBeVisible();
       expect(screen.getByText('Check your connection and try again.')).toBeVisible();
@@ -412,7 +412,7 @@ describe('OAuthDeviceVerification', () => {
       const held = holdRequests('post', DECISION_PATH);
       await user.click(screen.getByRole('button', { name: 'Approve' }));
       await waitFor(() => expect(held.requests).toHaveLength(1));
-      held.fail('internal_clerk_error');
+      held.fail({ status: 400, code: 'internal_clerk_error' });
 
       expect(await screen.findByRole('heading', { name: 'We could not verify this code' })).toBeVisible();
       expect(screen.getByText('Check your connection and try again.')).toBeVisible();
@@ -431,7 +431,7 @@ describe('OAuthDeviceVerification', () => {
       const held = holdRequests('post', DECISION_PATH);
       await user.click(screen.getByRole('button', { name: 'Approve' }));
       await waitFor(() => expect(held.requests).toHaveLength(1));
-      held.fail('internal_clerk_error');
+      held.fail({ status: 400, code: 'internal_clerk_error' });
 
       expect(await screen.findByRole('heading', { name: 'We could not verify this code' })).toBeVisible();
       expect(log).toHaveBeenCalledOnce();

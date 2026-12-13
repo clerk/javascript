@@ -6,19 +6,18 @@ export type VerificationJSON = Omit<Shared.VerificationJSON, 'id' | 'error' | 'v
   verified_at_client?: string;
 };
 
-export type SignUpVerificationJSON = Omit<VerificationJSON, 'strategy' | 'status'> & {
-  strategy: string | null;
-  status: Shared.VerificationStatus | null;
+export type SignUpVerificationJSON = VerificationJSON & {
   next_action: string;
   supported_strategies: string[];
 };
 
-export type SignUpJSON = Omit<Shared.SignUpJSON, 'verifications'> & {
+export type SignUpJSON = Omit<Shared.SignUpJSON, 'verifications' | 'has_password'> & {
+  password_enabled: boolean;
   verifications: {
-    email_address: SignUpVerificationJSON;
-    phone_number: SignUpVerificationJSON;
-    web3_wallet: SignUpVerificationJSON;
-    external_account: SignUpVerificationJSON;
+    email_address: SignUpVerificationJSON | null;
+    phone_number: SignUpVerificationJSON | null;
+    web3_wallet: SignUpVerificationJSON | null;
+    external_account: VerificationJSON | null;
   };
 };
 

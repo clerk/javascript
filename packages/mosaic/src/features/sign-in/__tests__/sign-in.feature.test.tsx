@@ -334,7 +334,7 @@ describe('activating the session', () => {
     const activation = holdRequests('post', ACTIVATION, {}, { once: true });
     await submitPassword(rendered.user);
     await waitFor(() => expect(activation.requests).toHaveLength(1));
-    activation.fail('form_param_invalid', ACTIVATION_ERROR);
+    activation.fail({ status: 400, code: 'form_param_invalid', longMessage: ACTIVATION_ERROR });
     await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent(ACTIVATION_ERROR));
     return rendered;
   }

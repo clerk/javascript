@@ -6,7 +6,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { userEvent as browserEvent } from 'vitest/browser';
 
 import { tick } from '../../../../__tests__/async';
-import { fapiUrl, holdRequests, serveFapi, worker } from '../../../../__tests__/feature/fake-fapi';
+import { fapiUrl, holdRequests, reseedFapi, serveFapi, worker } from '../../../../__tests__/feature/fake-fapi';
 import {
   fapiClient,
   fapiEnvironment,
@@ -34,10 +34,10 @@ const invitation: OrganizationInvitationJSON = {
   updated_at: 1_785_000_000_000,
 };
 
-function serve(permissions: string[]) {
+function serve(permissions: string[], setup = serveFapi) {
   const membership = fapiMembership(organization, { permissions });
   const user = fapiUser({ id: 'user_invitations', organization_memberships: [membership] });
-  return serveFapi({
+  return setup({
     client: fapiClient([fapiSession({ id: 'sess_invitations', user, last_active_organization_id: organization.id })]),
     memberships: { user_invitations: [membership] },
     organizationInvitations: [invitation],
@@ -113,9 +113,9 @@ describe('connected organization invitations', () => {
     const initial = holdRequests('get', '/v1/organizations/:organizationId/invitations');
     await renderWithClerk(<OrganizationProfileMembersPanel />);
     await waitFor(() => expect(initial.requests).toHaveLength(1));
-    initial.fail('network_error', 'Unavailable');
+    initial.fail({ status: 400, code: 'network_error', longMessage: 'Unavailable' });
     expect(await screen.findByText('Unable to load invitations', {}, { timeout: 12_000 })).toBeVisible();
-    serve(['org:sys_memberships:manage']);
+    serve(['org:sys_memberships:manage'], reseedFapi);
     const user = userEvent.setup();
     await user.click(screen.getByRole('button', { name: 'Try again' }));
     expect(await screen.findByText('ada@example.com')).toBeVisible();
@@ -147,14 +147,14 @@ describe('connected organization invitations', () => {
     const revoke = holdRequests('post', '/v1/organizations/:organizationId/invitations/:invitationId/revoke');
     await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Revoke invitation' }));
     await waitFor(() => expect(revoke.requests).toHaveLength(1));
-    revoke.fail('network_error', 'Unavailable');
+    revoke.fail({ status: 400, code: 'network_error', longMessage: 'Unavailable' });
     await waitFor(() =>
       expect(within(screen.getByRole('alertdialog')).getByRole('alert')).toHaveTextContent(
         'Unable to reach the server. Check your connection and try again.',
       ),
     );
     expect(fapi.organizationInvitations[0]?.status).toBe('pending');
-    const retry = serve(['org:sys_memberships:manage']);
+    const retry = serve(['org:sys_memberships:manage'], reseedFapi);
     await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Revoke invitation' }));
     await waitFor(() => expect(retry.organizationInvitations[0]?.status).toBe('revoked'));
   });
@@ -225,14 +225,14 @@ describe('connected organization invitations', () => {
     const refresh = holdRequests('get', '/v1/organizations/:organizationId/invitations');
     await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Revoke invitation' }));
     await waitFor(() => expect(refresh.requests).toHaveLength(1));
-    refresh.fail('network_error', 'Unavailable');
+    refresh.fail({ status: 400, code: 'network_error', longMessage: 'Unavailable' });
     await waitFor(() => expect(screen.getByText('Unable to load invitations')).toBeVisible(), { timeout: 12_000 });
     await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
     expect(fapi.organizationInvitations.find(item => item.id === invitation.id)?.status).toBe('revoked');
     expect(screen.queryByText('other@example.com')).toBeNull();
     const table = within(screen.getByRole('table', { name: 'Invitations' }));
     expect(table.getByRole('alert')).toHaveTextContent('Unable to load invitations');
-    const retry = serve(['org:sys_memberships:manage']);
+    const retry = serve(['org:sys_memberships:manage'], reseedFapi);
     retry.organizationInvitations = [other];
     await user.click(table.getByRole('button', { name: 'Try again' }));
     await waitFor(() => expect(screen.queryByText('Unable to load invitations')).toBeNull());
@@ -663,7 +663,7 @@ describe('inviting members', () => {
     const roles = holdRequests('get', '/v1/organizations/:organizationId/roles');
     await renderWithClerk(<OrganizationProfileMembersPanel />);
     await waitFor(() => expect(roles.requests).toHaveLength(1));
-    roles.fail('network_error', 'Unavailable');
+    roles.fail({ status: 400, code: 'network_error', longMessage: 'Unavailable' });
     await userEvent.setup().click(await screen.findByRole('tab', { name: 'Invitations' }));
     expect(await screen.findByText('ada@example.com')).toBeVisible();
     await waitFor(() => expect(screen.queryByRole('button', { name: 'Manage ada@example.com' })).toBeVisible());

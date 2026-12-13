@@ -88,7 +88,7 @@ async function arriveOnEnterpriseRoute(seed: FakeFapiSeed) {
     environment: environment(),
     client: {
       ...fapiClient(),
-      sign_up: fapiSignUp({ email_address: EMAIL, has_password: true }),
+      sign_up: fapiSignUp({ email_address: EMAIL, password_enabled: true }),
     },
     ...seed,
   });
@@ -169,7 +169,7 @@ describe('submitting the continue form with an email that belongs to an enterpri
   }
 
   it('keeps the continue form busy while it sends the user to the identity provider, then gives it back', async () => {
-    const { fapi, leave, user } = await openContinue({ has_password: true });
+    const { fapi, leave, user } = await openContinue({ password_enabled: true });
 
     await user.type(emailField(), EMAIL);
     await user.click(continueButton());
@@ -193,7 +193,7 @@ describe('submitting the continue form with an email that belongs to an enterpri
   it('waits for Continue when sign-up opens on the continue form with the redirect still to start', async () => {
     const { fapi, leave, user } = await openContinue({
       email_address: EMAIL,
-      has_password: true,
+      password_enabled: true,
     });
 
     expect(leave).not.toHaveBeenCalled();
@@ -229,7 +229,7 @@ describe('opening the callback route on a sign-up that still needs enterprise SS
     visitWithQuery('/sign-up/sso-callback');
     const fapi = serveFapi({
       environment: environment(),
-      client: { ...fapiClient(), sign_up: fapiSignUp({ email_address: EMAIL, has_password: true }) },
+      client: { ...fapiClient(), sign_up: fapiSignUp({ email_address: EMAIL, password_enabled: true }) },
       ...oneConnection,
     });
     const { clerk } = await renderWithClerk(

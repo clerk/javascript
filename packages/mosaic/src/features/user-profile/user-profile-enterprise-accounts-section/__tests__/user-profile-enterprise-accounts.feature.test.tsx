@@ -8,6 +8,7 @@ import {
   type FakeFapiSeed,
   fapiUrl,
   holdRequests,
+  reseedFapi,
   serveFapi,
   worker,
 } from '../../../../__tests__/feature/fake-fapi';
@@ -225,7 +226,7 @@ describe('enterprise accounts', () => {
     );
     expect(screen.getByRole('button', { name: 'Connect Acme Okta' })).toBeEnabled();
     await waitFor(() => expect(screen.queryByRole('progressbar')).not.toBeInTheDocument());
-    serveFapi(signedIn());
+    reseedFapi(signedIn());
     await user.click(screen.getByRole('button', { name: 'Connect Acme Okta' }));
     await waitFor(() =>
       expect(navigate).toHaveBeenCalledWith(new URL('https://accounts.example/enterprise-authorize')),
@@ -240,10 +241,10 @@ describe('enterprise accounts', () => {
 
     await user.click(await screen.findByRole('button', { name: 'Connect Acme Okta' }));
     await waitFor(() => expect(request.requests).toHaveLength(1));
-    request.fail('enterprise_error', 'Acme is unavailable.');
+    request.fail({ status: 400, code: 'enterprise_error', longMessage: 'Acme is unavailable.' });
     await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Acme is unavailable.'));
     expect(navigate).not.toHaveBeenCalled();
-    serveFapi(signedIn());
+    reseedFapi(signedIn());
     await user.click(screen.getByRole('button', { name: 'Connect Acme Okta' }));
     await waitFor(() =>
       expect(navigate).toHaveBeenCalledWith(new URL('https://accounts.example/enterprise-authorize')),
@@ -344,7 +345,7 @@ describe('enterprise accounts', () => {
     await waitFor(() => expect(request.requests).toHaveLength(1));
     expect(connect).toHaveAttribute('aria-busy', 'true');
     expect(other).toBeDisabled();
-    request.fail('enterprise_error', 'Retry this connection.');
+    request.fail({ status: 400, code: 'enterprise_error', longMessage: 'Retry this connection.' });
     await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Retry this connection.'));
     const retry = holdRequests('post', '/v1/me/external_accounts');
     await userEvent.setup().click(connect);
@@ -358,7 +359,7 @@ describe('enterprise accounts', () => {
     const user = userEvent.setup();
     const request = holdRequests('post', '/v1/me/external_accounts');
     await user.click(await screen.findByRole('button', { name: 'Connect Acme Okta' }));
-    request.fail('enterprise_error', 'Acme is unavailable.');
+    request.fail({ status: 400, code: 'enterprise_error', longMessage: 'Acme is unavailable.' });
     await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Acme is unavailable.'));
     const other = holdRequests('post', '/v1/me/external_accounts');
     await user.click(screen.getByRole('button', { name: 'Connect Custom SAML' }));

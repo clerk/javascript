@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { describe, expect, it, vi } from 'vitest';
 
-import { fapiUrl, holdRequests, serveFapi, worker } from '../../../../__tests__/feature/fake-fapi';
+import { fapiUrl, holdRequests, reseedFapi, serveFapi, worker } from '../../../../__tests__/feature/fake-fapi';
 import {
   fapiClient,
   fapiMembership,
@@ -42,10 +42,10 @@ const adminRole: RoleJSON = {
 const memberRole: RoleJSON = { ...adminRole, id: 'role_member', key: 'org:member', name: 'Member' };
 const manage = ['org:sys_memberships:read', 'org:sys_memberships:manage'];
 
-function serve(permissions: string[] = ['org:sys_memberships:read']) {
+function serve(permissions: string[] = ['org:sys_memberships:read'], setup = serveFapi) {
   const currentMembership = fapiMembership(organization, { permissions });
   const alice = fapiUser({ id: 'user_1', organization_memberships: [currentMembership] });
-  return serveFapi({
+  return setup({
     client: fapiClient([fapiSession({ id: 'sess_1', user: alice, last_active_organization_id: organization.id })]),
     memberships: { user_1: [currentMembership], user_2: [bob] },
     roles: [adminRole, memberRole],
@@ -186,7 +186,7 @@ describe('OrganizationProfileMembersPanel', () => {
     const getRoles = vi.spyOn(activeOrganization, 'getRoles');
     rerender(<OrganizationProfileMembersPanel />);
     await waitFor(() => expect(roles.requests).toHaveLength(1));
-    roles.fail('roles_unavailable', 'Roles unavailable');
+    roles.fail({ status: 400, code: 'roles_unavailable', longMessage: 'Roles unavailable' });
     await act(async () => {
       await expect(getRoles.mock.results[0]?.value).rejects.toThrow();
     });
@@ -275,9 +275,9 @@ describe('OrganizationProfileMembersPanel', () => {
     const members = holdRequests('get', '/v1/organizations/:organizationId/memberships');
     await renderWithClerk(<OrganizationProfileMembersPanel />);
     await waitFor(() => expect(members.requests).toHaveLength(1));
-    members.fail('network_error', 'Unavailable');
+    members.fail({ status: 400, code: 'network_error', longMessage: 'Unavailable' });
     await waitFor(() => expect(screen.getByText('Unable to load members')).toBeVisible(), { timeout: 12_000 });
-    serve();
+    serve(undefined, reseedFapi);
     await userEvent.setup().click(screen.getByRole('button', { name: 'Try again' }));
     expect(await screen.findByText('Bob Smith')).toBeVisible();
   }, 20_000);
@@ -291,14 +291,14 @@ describe('OrganizationProfileMembersPanel', () => {
     await user.click(await screen.findByRole('combobox', { name: /^Change role for Bob Smith/ }));
     await user.click(await screen.findByRole('option', { name: 'Admin' }));
     await waitFor(() => expect(members.requests).toHaveLength(1));
-    members.fail('network_error', 'Unavailable');
+    members.fail({ status: 400, code: 'network_error', longMessage: 'Unavailable' });
     await waitFor(() => expect(screen.getByText('Unable to load members')).toBeVisible(), {
       timeout: 12_000,
     });
     expect(screen.queryByText('Bob Smith')).toBeNull();
     const table = within(screen.getByRole('table', { name: 'Members' }));
     expect(table.getByRole('alert')).toHaveTextContent('Unable to load members');
-    serve(['org:sys_memberships:read', 'org:sys_memberships:manage']);
+    serve(['org:sys_memberships:read', 'org:sys_memberships:manage'], reseedFapi);
     await user.click(table.getByRole('button', { name: 'Try again' }));
     await waitFor(() => expect(screen.queryByText('Unable to load members')).toBeNull());
     expect(screen.getByText('Bob Smith')).toBeVisible();
@@ -306,6 +306,13 @@ describe('OrganizationProfileMembersPanel', () => {
 
   it('does not offer mutation controls for the current or deprovisioned member', async () => {
     const fapi = serve(['org:sys_memberships:read', 'org:sys_memberships:manage']);
+    fapi.client = {
+      ...fapi.client,
+      sessions: fapi.client.sessions.map(session => ({
+        ...session,
+        user: { ...session.user, first_name: 'Alice', last_name: '' },
+      })),
+    };
     fapi.memberships[0] = fapiMembership(organization, {
       id: 'orgmem_self',
       permissions: manage,
@@ -383,10 +390,10 @@ describe('OrganizationProfileMembersPanel', () => {
     await waitFor(() => expect(update.requests).toHaveLength(1));
     expect(role).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Manage Bob Smith' })).toBeDisabled();
-    update.fail('role_rejected', 'Role rejected by server');
+    update.fail({ status: 400, code: 'role_rejected', longMessage: 'Role rejected by server' });
     await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Role rejected by server'));
     expect(screen.getByRole('alert')).toHaveAttribute('data-color', 'negative');
-    const retry = serve(['org:sys_memberships:read', 'org:sys_memberships:manage']);
+    const retry = serve(['org:sys_memberships:read', 'org:sys_memberships:manage'], reseedFapi);
     await user.click(await screen.findByRole('combobox', { name: /^Change role for Bob Smith/ }));
     await user.click(await screen.findByRole('option', { name: 'Admin' }));
     await waitFor(() => expect(retry.memberships.find(item => item.id === bob.id)?.role).toBe('org:admin'));

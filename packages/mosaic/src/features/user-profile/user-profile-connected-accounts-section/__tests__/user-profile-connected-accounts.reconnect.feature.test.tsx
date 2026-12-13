@@ -2,7 +2,7 @@ import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
-import { demandReverificationOnce, holdRequests, serveFapi } from '../../../../__tests__/feature/fake-fapi';
+import { demandReverificationOnce, holdRequests, reseedFapi, serveFapi } from '../../../../__tests__/feature/fake-fapi';
 import {
   fapiClient,
   fapiExternalAccount,
@@ -191,10 +191,10 @@ describe('connected accounts', () => {
 
     await startReconnect(user, 'Google');
     await waitFor(() => expect(request.requests).toHaveLength(1));
-    request.fail('oauth_error', 'Calendar access was denied.');
+    request.fail({ status: 400, code: 'oauth_error', longMessage: 'Calendar access was denied.' });
     expect(await screen.findByText('Calendar access was denied.')).toBeInTheDocument();
 
-    serveFapi(signedIn([google]));
+    reseedFapi(signedIn([google]));
     await startReconnect(user, 'Google');
     await waitFor(() => expect(navigate).toHaveBeenCalledWith('https://accounts.example/consent'));
   });
@@ -368,7 +368,7 @@ describe('reconnect reverification', () => {
     await user.keyboard('{Escape}');
     expect(dialog).toBeVisible();
 
-    replay.fail('action_blocked', 'Unable to reconnect.');
+    replay.fail({ status: 400, code: 'action_blocked', longMessage: 'Unable to reconnect.' });
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent("This action couldn't be completed."));
     expect(navigate).not.toHaveBeenCalled();

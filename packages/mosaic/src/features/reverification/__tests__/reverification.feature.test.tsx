@@ -462,7 +462,12 @@ describe('Reverification', () => {
 
       await user.type(passwordField(), `${PASSWORD}{Enter}`);
       await waitFor(() => expect(attempt.requests).toHaveLength(1));
-      attempt.fail('unrelated_parameter', 'This session cannot be verified.', 'session_id');
+      attempt.fail({
+        status: 400,
+        code: 'unrelated_parameter',
+        longMessage: 'This session cannot be verified.',
+        meta: { param_name: 'session_id' },
+      });
 
       expect(await screen.findByText('This session cannot be verified.')).toBeVisible();
       expect(passwordField()).not.toHaveAttribute('aria-invalid', 'true');
@@ -696,7 +701,7 @@ describe('Reverification', () => {
             expect(await screen.findByText(/If you have trouble verifying your account/)).toBeVisible();
           }
 
-          prepare.fail('preparation_failed', 'Could not send your code');
+          prepare.fail({ status: 400, code: 'preparation_failed', longMessage: 'Could not send your code' });
           await act(async () => {
             await prepare.responded;
             await completed;
@@ -759,7 +764,7 @@ describe('Reverification', () => {
             attempt.release();
             await untilResolved();
           } else {
-            prepare.fail('preparation_failed', 'Could not send your code');
+            prepare.fail({ status: 400, code: 'preparation_failed', longMessage: 'Could not send your code' });
             expect(await screen.findByText('Could not send your code')).toBeVisible();
             expect(attempt.requests).toHaveLength(0);
             expect(screen.getByRole('button', { name: /Resend/ })).toBeEnabled();
@@ -799,7 +804,7 @@ describe('Reverification', () => {
         await user.click(await screen.findByRole('button', { name: 'Continue with your password' }));
         expect(await screen.findByText(STEP.password)).toBeVisible();
 
-        prepare.fail('preparation_failed', 'Could not send your code');
+        prepare.fail({ status: 400, code: 'preparation_failed', longMessage: 'Could not send your code' });
         await act(async () => {
           await prepare.responded;
           await completed;
@@ -816,7 +821,7 @@ describe('Reverification', () => {
         await user.click(await screen.findByRole('button', { name: 'Email code to alice@work.example' }));
         await waitFor(() => expect(second.requests).toHaveLength(1));
 
-        prepare.fail('preparation_failed', 'Could not send your code');
+        prepare.fail({ status: 400, code: 'preparation_failed', longMessage: 'Could not send your code' });
         await act(async () => {
           await prepare.responded;
           await completed;
@@ -845,7 +850,7 @@ describe('Reverification', () => {
         expect(await screen.findByText(STEP.emailCode)).toBeVisible();
         await waitFor(() => expect(next.requests).toHaveLength(1));
 
-        prepare.fail('preparation_failed', 'Could not send your code');
+        prepare.fail({ status: 400, code: 'preparation_failed', longMessage: 'Could not send your code' });
         await act(async () => {
           await prepare.responded;
           await completed;

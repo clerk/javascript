@@ -431,9 +431,12 @@ jobs:
         run: pnpm --filter @clerk/mosaic typecheck:test
 
       - name: Run feature and browser tests
-        run: pnpm --filter @clerk/mosaic exec vitest run --project feature --project browser --retry=1 --reporter=default --reporter=../../scripts/mosaic-flaky-reporter.mjs
+        run: pnpm --filter @clerk/mosaic exec vitest run --project feature --project browser --retry=1 --reporter=default --reporter=json --outputFile.json=.vitest/feature-results.json --reporter=../../scripts/mosaic-flaky-reporter.mjs
         env:
           MOSAIC_FLAKY_DIR: ${{ runner.temp }}/mosaic-flaky
+
+      - name: Repeat critical feature tests in shuffled order
+        run: pnpm --filter @clerk/mosaic test:feature:confidence
 
       - name: Upload flake report
         id: flake-report
@@ -450,7 +453,7 @@ jobs:
         uses: actions/upload-artifact@v4.6.2
         with:
           name: mosaic-feature-failure-artifacts-${{ github.run_id }}-${{ github.run_attempt }}
-          path: packages/mosaic/.vitest/attachments
+          path: packages/mosaic/.vitest/
           include-hidden-files: true
           retention-days: 1
           if-no-files-found: ignore

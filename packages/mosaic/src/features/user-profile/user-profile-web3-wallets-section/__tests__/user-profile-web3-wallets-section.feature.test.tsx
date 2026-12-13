@@ -7,6 +7,7 @@ import {
   demandReverificationOnce,
   type FakeFapiSeed,
   holdRequests,
+  reseedFapi,
   serveFapi,
 } from '../../../../__tests__/feature/fake-fapi';
 import {
@@ -294,7 +295,7 @@ describe('Web3 wallets', () => {
     const creation = holdRequests('post', '/v1/me/web3_wallets');
     await userEvent.setup().click(screen.getByRole('button', { name: 'Connect MetaMask' }));
     await waitFor(() => expect(creation.requests).toHaveLength(1));
-    creation.fail('verification_invalid_strategy', 'Server copy');
+    creation.fail({ status: 400, code: 'verification_invalid_strategy', longMessage: 'Server copy' });
 
     await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Ce portefeuille est indisponible.'));
     expect(screen.queryByText('Server copy')).toBeNull();
@@ -420,10 +421,10 @@ describe('Web3 wallets', () => {
     expect(screen.getByRole('button', { name: 'Connect MetaMask' })).toHaveAttribute('aria-busy', 'true');
     expect(screen.getByRole('button', { name: 'Connect Solana' })).toBeDisabled();
 
-    hold.fail('wallet_creation_failed');
+    hold.fail({ status: 400, code: 'wallet_creation_failed' });
     await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('wallet_creation_failed'));
     expect(screen.getByRole('button', { name: 'Connect MetaMask' })).toBeEnabled();
-    const retryFapi = serveFapi({ environment: fapi.environment, client: fapi.client });
+    const retryFapi = reseedFapi({ environment: fapi.environment, client: fapi.client });
     await user.click(screen.getByRole('button', { name: 'Connect MetaMask' }));
     await waitFor(() =>
       expect(retryFapi.client.sessions[0]?.user.web3_wallets[0]?.verification?.status).toBe('verified'),
@@ -450,7 +451,7 @@ describe('Web3 wallets', () => {
 
     await user.click(screen.getByRole('button', { name: 'Connect MetaMask' }));
     await waitFor(() => expect(creation.requests).toHaveLength(1));
-    creation.fail('wallet_creation_failed');
+    creation.fail({ status: 400, code: 'wallet_creation_failed' });
     await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('wallet_creation_failed'));
 
     const primary = holdRequests('post', '/v1/me');
@@ -519,11 +520,11 @@ describe('Web3 wallets', () => {
     await openMenu(user, await screen.findByRole('button', { name: 'Manage MetaMask' }));
     await user.click(screen.getByRole('menuitem', { name: 'Set as primary' }));
     await waitFor(() => expect(hold.requests).toHaveLength(1));
-    hold.fail('primary_update_failed');
+    hold.fail({ status: 400, code: 'primary_update_failed' });
 
     await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('primary_update_failed'));
     expect(screen.queryByText('Cannot verify your account')).not.toBeInTheDocument();
-    const retryFapi = serveFapi({ environment: fapi.environment, client: fapi.client });
+    const retryFapi = reseedFapi({ environment: fapi.environment, client: fapi.client });
     await openMenu(user, screen.getByRole('button', { name: 'Manage MetaMask' }));
     await user.click(screen.getByRole('menuitem', { name: 'Set as primary' }));
     await waitFor(() => expect(retryFapi.client.sessions[0]?.user.primary_web3_wallet_id).toBe('wallet_1'));
@@ -561,14 +562,14 @@ describe('Web3 wallets', () => {
     expect(confirm).toHaveAttribute('aria-busy', 'true');
     const manage = screen.getByRole('button', { name: 'Manage MetaMask', hidden: true });
     expect(manage).toHaveAttribute('aria-disabled', 'true');
-    hold.fail('wallet_removal_failed');
+    hold.fail({ status: 400, code: 'wallet_removal_failed' });
 
     await waitFor(() =>
       expect(within(screen.getByRole('alertdialog')).getByRole('alert')).toHaveTextContent('wallet_removal_failed'),
     );
     await waitFor(() => expect(confirm).not.toHaveAttribute('aria-busy', 'true'));
     expect(manage).not.toHaveAttribute('aria-disabled', 'true');
-    const retryFapi = serveFapi({ environment: fapi.environment, client: fapi.client });
+    const retryFapi = reseedFapi({ environment: fapi.environment, client: fapi.client });
     await user.click(confirm);
     await waitFor(() => expect(retryFapi.client.sessions[0]?.user.web3_wallets).toHaveLength(0));
     await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument());
@@ -652,7 +653,7 @@ describe('Web3 wallets', () => {
     expect(dialog).toBeVisible();
     expect(fapi.client.sessions[0]?.user.primary_web3_wallet_id).toBe('wallet_1');
 
-    replay.fail('primary_update_failed');
+    replay.fail({ status: 400, code: 'primary_update_failed' });
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('primary_update_failed'));
   });
@@ -726,7 +727,7 @@ describe('Web3 wallets', () => {
     await user.keyboard('hunter2{Enter}');
     await waitFor(() => expect(replay.requests).toHaveLength(1));
 
-    replay.fail('wallet_creation_failed');
+    replay.fail({ status: 400, code: 'wallet_creation_failed' });
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('wallet_creation_failed'));
     expect(screen.getByRole('button', { name: 'Connect MetaMask' })).toBeEnabled();
@@ -976,12 +977,12 @@ describe('Web3 wallets', () => {
       expect(screen.getByRole('button', { name: 'Test Solana' })).toBeDisabled();
       await user.keyboard('{Escape}');
       expect(screen.getByRole('dialog')).toBeVisible();
-      creation.fail('wallet_creation_failed');
+      creation.fail({ status: 400, code: 'wallet_creation_failed' });
       await waitFor(() =>
         expect(within(screen.getByRole('dialog')).getByRole('alert')).toHaveTextContent('wallet_creation_failed'),
       );
       expect(screen.getAllByRole('alert', { hidden: true })).toHaveLength(1);
-      const retryFapi = serveFapi({ environment: fapi.environment, client: fapi.client });
+      const retryFapi = reseedFapi({ environment: fapi.environment, client: fapi.client });
       await user.click(screen.getByRole('button', { name: 'Second Solana' }));
       await waitFor(() =>
         expect(retryFapi.client.sessions[0]?.user.web3_wallets[0]?.verification?.status).toBe('verified'),

@@ -157,7 +157,7 @@ describe('User profile MFA management', () => {
     await user.keyboard('{Escape}');
     expect(dialog).toBeVisible();
 
-    replay.fail('action_blocked', 'Unable to update the default method.');
+    replay.fail({ status: 400, code: 'action_blocked', longMessage: 'Unable to update the default method.' });
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent("This action couldn't be completed."));
     expect(defaultUpdates(fapi)).toEqual([]);
@@ -397,7 +397,7 @@ describe('User profile MFA management', () => {
     await openMenu(user, trigger);
     await user.click(screen.getByRole('menuitem', { name: 'Regenerate' }));
     await waitFor(() => expect(held.requests).toHaveLength(1));
-    held.fail('action_blocked', 'Unable to create backup codes.');
+    held.fail({ status: 400, code: 'action_blocked', longMessage: 'Unable to create backup codes.' });
     await waitFor(() =>
       expect(screen.getByRole('alert')).toHaveTextContent(
         "This action couldn't be completed. Please try again later or contact support if this persists.",
@@ -543,7 +543,7 @@ describe('User profile MFA management', () => {
     await user.keyboard('{Escape}');
     expect(dialog).toBeVisible();
 
-    replay.fail('action_blocked', 'Unable to create backup codes.');
+    replay.fail({ status: 400, code: 'action_blocked', longMessage: 'Unable to create backup codes.' });
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect(screen.getByRole('alert')).toHaveTextContent(
       "This action couldn't be completed. Please try again later or contact support if this persists.",

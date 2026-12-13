@@ -39,7 +39,7 @@ const byLink = (verifications: Array<'email_link' | 'email_code'> = ['email_link
   environment({ attributes: { email_address: { required: true, verifications } } });
 
 function signUpWithLink(emailAddress: Partial<SignUpVerificationJSON>, hasPassword = true) {
-  const signUp = fapiSignUp({ email_address: EMAIL, has_password: hasPassword });
+  const signUp = fapiSignUp({ email_address: EMAIL, password_enabled: hasPassword });
   return {
     ...signUp,
     verifications: {
@@ -187,7 +187,7 @@ describe('SignUp', () => {
 
       expect(await screen.findByRole('button', { name: 'Edit email address' })).toBeDisabled();
 
-      hold.fail('form_param_invalid', 'The email link could not be sent.');
+      hold.fail({ status: 400, code: 'form_param_invalid', longMessage: 'The email link could not be sent.' });
 
       await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('The email link could not be sent.'));
       expect(screen.getByRole('heading', { name: 'Verify your email' })).toBeInTheDocument();
@@ -220,7 +220,11 @@ describe('SignUp', () => {
 
         await user.click(screen.getByRole('button', { name: 'Open the verify route' }));
         await waitFor(() => expect(send.requests).toHaveLength(1));
-        send.fail('too_many_requests', 'Too many requests. Please try again later.');
+        send.fail({
+          status: 400,
+          code: 'too_many_requests',
+          longMessage: 'Too many requests. Please try again later.',
+        });
 
         await waitFor(() =>
           expect(screen.getByRole('alert')).toHaveTextContent('Too many requests. Please try again later.'),
@@ -360,7 +364,7 @@ describe('SignUp', () => {
         checks.release();
         await waitFor(() => expect(activation.requests).toHaveLength(1));
 
-        activation.fail('form_param_invalid', ACTIVATION_ERROR);
+        activation.fail({ status: 400, code: 'form_param_invalid', longMessage: ACTIVATION_ERROR });
 
         await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent(ACTIVATION_ERROR));
         await act(() => vi.advanceTimersByTimeAsync(RESEND_COOLDOWN_MS));
@@ -569,7 +573,7 @@ describe('SignUp', () => {
         const { navigate } = await renderWithClerk(<SignUp {...PATH_ROUTING} />);
         await waitFor(() => expect(activation.requests).toHaveLength(1));
 
-        activation.fail('form_param_invalid', ACTIVATION_ERROR);
+        activation.fail({ status: 400, code: 'form_param_invalid', longMessage: ACTIVATION_ERROR });
 
         expect(await screen.findByRole('heading', { name: 'This verification link is invalid' })).toBeInTheDocument();
         expect(screen.getByText('Return to the original tab to continue.')).toBeInTheDocument();

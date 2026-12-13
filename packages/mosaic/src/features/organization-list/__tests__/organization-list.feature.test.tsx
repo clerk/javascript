@@ -147,7 +147,7 @@ describe('OrganizationList', () => {
 
       await user.click(screen.getByRole('button', { name: 'Other' }));
       await waitFor(() => expect(touch.requests).toHaveLength(1));
-      touch.fail('organization_not_found_or_unauthorized');
+      touch.fail({ status: 400, code: 'organization_not_found_or_unauthorized' });
 
       await waitFor(() =>
         expect(screen.getByRole('alert')).toHaveTextContent(
@@ -163,7 +163,7 @@ describe('OrganizationList', () => {
 
       await user.click(screen.getByRole('button', { name: 'Other' }));
       await waitFor(() => expect(touch.requests).toHaveLength(1));
-      touch.fail('organization_not_found_or_unauthorized');
+      touch.fail({ status: 400, code: 'organization_not_found_or_unauthorized' });
 
       await waitFor(() =>
         expect(screen.getByRole('alert')).toHaveTextContent(
@@ -214,7 +214,7 @@ describe('OrganizationList', () => {
       expect(screen.getByRole('button', { name: 'Acme' })).toHaveAttribute('aria-disabled', 'true');
       expect(screen.getByRole('button', { name: 'Request to join' })).toHaveAttribute('aria-disabled', 'true');
 
-      accept.fail('organization_invitation_not_pending');
+      accept.fail({ status: 400, code: 'organization_invitation_not_pending' });
 
       await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('This invitation is no longer pending.'));
       expect(await enabledButton('Acme')).toBeVisible();
