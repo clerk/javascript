@@ -66,6 +66,22 @@ function assertProductionKeysOnDev(statusCode: number, payloadErrors?: ClerkAPIE
   }
 }
 
+function isCurrentSessionRequest(path: string): boolean {
+  const sessionId = BaseResource.clerk?.session?.id;
+  if (!sessionId) {
+    return false;
+  }
+  const match = /^\/client\/sessions\/([^/]+)(?:\/|$)/.exec(path);
+  if (!match) {
+    return false;
+  }
+  try {
+    return decodeURIComponent(match[1]) === sessionId;
+  } catch {
+    return match[1] === sessionId;
+  }
+}
+
 export abstract class BaseResource {
   static clerk: Clerk;
   id?: string;
@@ -171,9 +187,15 @@ export abstract class BaseResource {
       // - dev_browser_unauthenticated: reset the dev browser token
       // - requires_captcha: ignored here, handled by the captcha challenge flow
       // - all other 401s: refresh client/session via handleUnauthenticated
+      // A 404 resource_not_found for the current session (for example after the
+      // user was deleted) also refreshes the client, so a session that no
+      // longer exists there ends instead of staying active locally.
       if (status === 401 && code === 'dev_browser_unauthenticated') {
         await BaseResource.clerk.__internal_handleUnauthenticatedDevBrowser();
-      } else if (status === 401 && code !== 'requires_captcha') {
+      } else if (
+        (status === 401 && code !== 'requires_captcha') ||
+        (status === 404 && code === 'resource_not_found' && isCurrentSessionRequest(requestInit.path))
+      ) {
         await BaseResource.clerk.handleUnauthenticated();
       }
 
