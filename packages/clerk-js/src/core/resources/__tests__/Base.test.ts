@@ -293,4 +293,52 @@ describe('BaseResource', () => {
       expect(handleSessionEnded).toHaveBeenCalledTimes(expectedCalls);
     },
   );
+
+  describe('session not found', () => {
+    const respondWithError = (status: number, code: string) => {
+      const handleUnauthenticated = vi.fn().mockResolvedValue(undefined);
+      BaseResource.clerk = {
+        session: { id: 'sess_1' },
+        getFapiClient: () => ({
+          request: vi.fn().mockResolvedValue({
+            payload: { errors: [{ code, message: 'Session not found', long_message: 'Session not found' }] },
+            status,
+            statusText: 'Not Found',
+            headers: new Headers(),
+          }),
+        }),
+        __internal_setCountry: vi.fn(),
+        handleUnauthenticated,
+        updateClient: vi.fn(),
+      } as any;
+      return handleUnauthenticated;
+    };
+
+    it.each(['/client/sessions/sess_1/tokens', '/client/sessions/sess_1/touch'])(
+      'refreshes the client when the current session request 404s: %s',
+      async path => {
+        const handleUnauthenticated = respondWithError(404, 'resource_not_found');
+
+        await expect(BaseResource._fetch({ method: 'POST', path })).rejects.toMatchObject({
+          status: 404,
+          errors: [expect.objectContaining({ code: 'resource_not_found' })],
+        });
+
+        expect(handleUnauthenticated).toHaveBeenCalledTimes(1);
+      },
+    );
+
+    it.each([
+      ['/client/sessions/sess_other/tokens', 404, 'resource_not_found'],
+      ['/organizations/org_1', 404, 'resource_not_found'],
+      ['/client/sessions/sess_1/tokens', 404, 'unrelated_error'],
+      ['/client/sessions/sess_1/tokens', 422, 'resource_not_found'],
+    ])('does not refresh the client for %s (%i %s)', async (path, status, code) => {
+      const handleUnauthenticated = respondWithError(status, code);
+
+      await expect(BaseResource._fetch({ method: 'POST', path })).rejects.toMatchObject({ status });
+
+      expect(handleUnauthenticated).not.toHaveBeenCalled();
+    });
+  });
 });
