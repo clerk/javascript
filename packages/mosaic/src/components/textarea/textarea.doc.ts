@@ -16,7 +16,7 @@ export default {
         size: {
           type: "'sm' | 'md' | 'lg'",
           doc: 'Matches the typography and corners of Input.',
-          default: "From InputContext, else 'md'",
+          default: "From `InputContext`, which a relaxed `Card` sets to `'lg'`, else `'md'`",
         },
         rows: { type: 'number', doc: 'Minimum number of visible lines.', default: '4' },
       },

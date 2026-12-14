@@ -3,10 +3,44 @@ import userEvent from '@testing-library/user-event';
 import React from 'react';
 import { describe, expect, it } from 'vitest';
 
-import { Field } from '../field';
-import { Textarea } from './textarea';
+import { Field } from '../../field';
+import { InputContext } from '../../input';
+import { Textarea } from '../textarea';
 
 describe('Textarea', () => {
+  it('inherits the input size and lets an explicit size override it', () => {
+    render(
+      <InputContext.Provider value={{ size: 'lg' }}>
+        <Textarea aria-label='Notes' />
+        <Textarea
+          aria-label='Summary'
+          size='sm'
+        />
+      </InputContext.Provider>,
+    );
+    expect(screen.getByRole('textbox', { name: 'Notes' })).toHaveAttribute('data-size', 'lg');
+    expect(screen.getByRole('textbox', { name: 'Summary' })).toHaveAttribute('data-size', 'sm');
+  });
+
+  it('preserves styling and disabled state on a custom render element', () => {
+    render(
+      <Textarea
+        disabled
+        render={
+          <textarea
+            aria-label='Notes'
+            className='custom'
+          />
+        }
+      />,
+    );
+    const control = screen.getByRole('textbox', { name: 'Notes' });
+    expect(control).toBeDisabled();
+    expect(control).toHaveClass('custom', 'cl-textarea');
+    expect(control).toHaveAttribute('data-disabled', '');
+    expect(control).toHaveAttribute('data-size', 'md');
+  });
+
   it('accepts multiple lines and submits them under the field name', async () => {
     const user = userEvent.setup();
     const ref = React.createRef<HTMLTextAreaElement>();

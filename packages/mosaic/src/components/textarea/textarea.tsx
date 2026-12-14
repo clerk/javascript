@@ -49,6 +49,7 @@ export const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(fun
           styles.base,
           styles.rows(rows),
           disabled && inputStyles.disabled,
+          disabled && styles.disabled,
           xstyle,
         ),
         props,

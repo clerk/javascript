@@ -13,6 +13,9 @@ export const styles = stylex.create({
       '@media (pointer: coarse)': `max(${targetVars['--cl-target-coarse']}, calc(var(--_cl-textarea-rows) * 1lh + ${space['4']}))`,
     },
   },
+  disabled: {
+    pointerEvents: 'auto',
+  },
   rows: (rows: number) => ({
     '--_cl-textarea-rows': rows,
   }),

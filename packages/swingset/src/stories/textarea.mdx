@@ -10,7 +10,10 @@ Textarea grows and shrinks with its content until you resize it vertically. Set 
 
 ## Props
 
-<PropTable meta={TextareaStories.meta} />
+<PropTable
+  meta={TextareaStories.meta}
+  extra={[{ name: 'rows', type: 'number', default: '4' }]}
+/>
 
 ## Usage
 
