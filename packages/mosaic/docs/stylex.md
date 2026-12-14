@@ -6,7 +6,6 @@ Worked example: `src/components/button/` (`button.styles.ts` and `button.tsx`).
 
 ## Rules
 
-- Styles live in a co-located `<comp>.styles.ts`, never inline in a `.tsx`, even for a few atoms. No lint rule enforces this, so a few files still break it; do not copy them.
 - A `.stylex.ts` file exports only `defineVars`, `defineConsts` and `defineMarker` results (the `enforce-extension` lint rule).
 - Reference tokens by bracket string key (`colorVars['--cl-color-brand']`, `space['2']`). A computed key defeats static analysis and does not compile.
 - `stylex.create` values are literals, same-file locals or `.stylex` tokens. A helper imported from another module cannot be inlined, so there is no `space(n)` or `hover()` helper; write `calc()` and selectors inline.

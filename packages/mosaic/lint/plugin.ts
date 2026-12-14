@@ -7,6 +7,7 @@ import { noProviderAlias } from './rules/no-provider-alias.ts';
 import { noRawInvoke } from './rules/no-raw-invoke.ts';
 import { noRenderClock } from './rules/no-render-clock.ts';
 import { sharedFocusRing } from './rules/shared-focus-ring.ts';
+import { stylexCreateFile } from './rules/stylex-create-file.ts';
 
 export default {
   rules: {
@@ -19,5 +20,6 @@ export default {
     'no-raw-invoke': noRawInvoke,
     'no-render-clock': noRenderClock,
     'shared-focus-ring': sharedFocusRing,
+    'stylex-create-file': stylexCreateFile,
   },
 };
