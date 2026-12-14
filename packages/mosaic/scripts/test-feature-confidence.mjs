@@ -14,7 +14,7 @@ for (const seed of [173, 941, 2027]) {
       'fake-fapi',
       'sign-up.protect',
       'user-profile-password',
-      'reverification-errors',
+      'reverification',
       '--sequence.shuffle',
       `--sequence.seed=${seed}`,
       '--retry=0',
