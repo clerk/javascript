@@ -1,6 +1,5 @@
 import { actionBarMessages } from '../components/action-bar/action-bar.messages';
 import { avatarGroupMessages } from '../components/avatar-group/avatar-group.messages';
-import { brandingMessages } from '../components/branding/branding.messages';
 import { submitButtonMessages } from '../components/button/submit-button.messages';
 import { chartMessages } from '../components/chart/chart.messages';
 import { comboboxMessages } from '../components/combobox/combobox.messages';
@@ -79,7 +78,6 @@ export const mosaicMessages = {
   pagination: paginationMessages,
   copyButton: copyButtonMessages,
   actionBar: actionBarMessages,
-  branding: brandingMessages,
   userButton: userButtonMessages,
   organizationSwitcher: organizationSwitcherMessages,
   userProfile: {

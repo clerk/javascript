@@ -1,7 +1,6 @@
 import * as stylex from '@stylexjs/stylex';
 import React from 'react';
 
-import { rich, useMessages } from '../../localization';
 import { useRender } from '../../primitives/utils';
 import type { MosaicComponentProps } from '../../props';
 import { mergeStyleProps, themeProps } from '../../props';
@@ -21,30 +20,29 @@ export const Branding = React.forwardRef<HTMLSpanElement, BrandingProps>(functio
   { render, xstyle, ...rest },
   ref,
 ) {
-  const m = useMessages('branding');
   return useRender({
     defaultTagName: 'span',
     render,
     ref,
     props: {
       ...mergeStyleProps(themeProps('branding'), stylex.props(reset.base, styles.base, xstyle), rest),
-      children: rich(m.securedBy, {
-        components: {
-          logo: () => (
-            <a
-              href='https://go.clerk.com/components'
-              target='_blank'
-              rel='noopener noreferrer'
-              {...mergeStyleProps(
-                themeProps('branding-link'),
-                stylex.props(reset.base, styles.link, focusOutline.visible),
-              )}
-            >
-              <ClerkLogo height={14} />
-            </a>
-          ),
-        },
-      }),
+      children: (
+        <>
+          {/* eslint-disable-next-line mosaic/no-unlocalized-jsx -- Clerk branding is fixed product copy, independent of locale. */}
+          Secured by{' '}
+          <a
+            href='https://go.clerk.com/components'
+            target='_blank'
+            rel='noopener noreferrer'
+            {...mergeStyleProps(
+              themeProps('branding-link'),
+              stylex.props(reset.base, styles.link, focusOutline.visible),
+            )}
+          >
+            <ClerkLogo height={14} />
+          </a>
+        </>
+      ),
     },
   });
 });
