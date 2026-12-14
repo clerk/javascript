@@ -554,7 +554,10 @@ export function FixedHeight() {
     <Dialog.Root onOpenChange={open => open && setStep('domain')}>
       <Dialog.Trigger render={<Button />}>Set up SSO</Dialog.Trigger>
       <Dialog.Popup height='30rem'>
-        <Card.Root renderBranding={false}>
+        <Card.Root
+          size='lg'
+          renderBranding={false}
+        >
           <Flow.Root
             value={step}
             state={step}
