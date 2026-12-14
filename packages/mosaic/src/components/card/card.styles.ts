@@ -228,6 +228,7 @@ export const content = stylex.create({
     '--_cl-card-flow-height': 'initial',
     '--_cl-card-flow-min-height': 'initial',
     alignContent: 'start',
+    minHeight: space['16'],
   },
   // A grid rather than a flex column: grid ignores a child's `flex`, so a `fullWidth` button
   // keeps its height instead of collapsing to a zero basis on the block axis.
@@ -244,6 +245,7 @@ export const content = stylex.create({
 });
 
 export const actions = stylex.create({
+  pinned: { marginBlockStart: 'auto' },
   base: {
     gap: space['2'],
     paddingBlock: `calc(${HALF_GAP} + ${space['0.5']})`,

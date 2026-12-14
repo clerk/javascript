@@ -1,7 +1,7 @@
 import { cleanup, render, screen } from '@testing-library/react';
 import * as React from 'react';
 import { afterEach, expect, it } from 'vitest';
-import { page } from 'vitest/browser';
+import { page, userEvent } from 'vitest/browser';
 
 import { Card } from '../../card';
 import { Flow } from '../../flow';
@@ -13,7 +13,7 @@ function Setup({ step }: { step: string }) {
   return (
     <Dialog.Root defaultOpen>
       <Dialog.Popup height={400}>
-        <Card.Root renderBranding={false}>
+        <Card.Root>
           <Flow.Root
             value={step}
             state={step}
@@ -24,7 +24,6 @@ function Setup({ step }: { step: string }) {
                   <Card.Header>
                     <Card.Title>Setup</Card.Title>
                   </Card.Header>
-                  <Card.Content>Introduction</Card.Content>
                   <Card.Actions>
                     <button>Next</button>
                   </Card.Actions>
@@ -36,6 +35,7 @@ function Setup({ step }: { step: string }) {
                   <Card.Content
                     aria-label='Instructions'
                     role='region'
+                    tabIndex={0}
                   >
                     <div style={{ height: 900 }}>Instructions</div>
                   </Card.Content>
@@ -63,16 +63,25 @@ it('keeps actions in place across steps and scrolls the content within the avail
   const content = await screen.findByRole('region', { name: 'Instructions' });
   expect(dialog.offsetHeight).toBe(400);
   expect(screen.getByText('Finish').offsetTop).toBe(actionTop);
-  content.scrollTop = 200;
-  expect(content.scrollTop).toBe(200);
+  content.focus();
+  await userEvent.keyboard('{PageDown}');
+  await expect.poll(() => content.scrollTop).toBeGreaterThan(0);
 
   await page.viewport(390, 844);
   await expect.poll(() => dialog.offsetHeight).toBeGreaterThan(800);
   expect(dialog.offsetHeight).toBeLessThanOrEqual(844);
   expect(dialog.scrollHeight).toBe(dialog.clientHeight);
 
-  await page.viewport(375, 320);
-  await expect.poll(() => dialog.offsetHeight).toBeLessThanOrEqual(320);
-  expect(dialog.scrollHeight).toBe(dialog.clientHeight);
-  expect(content.clientHeight).toBeGreaterThan(0);
+  const finish = screen.getByText('Finish');
+  for (const width of [900, 375]) {
+    await page.viewport(width, 320);
+    await expect.poll(() => dialog.offsetHeight).toBeLessThanOrEqual(320);
+    expect(dialog.scrollHeight).toBe(dialog.clientHeight);
+    expect(content.clientHeight).toBeGreaterThan(0);
+    expect(finish.getBoundingClientRect().bottom).toBeLessThanOrEqual(dialog.getBoundingClientRect().bottom);
+  }
+
+  await page.viewport(844, 180);
+  await expect.poll(() => dialog.offsetHeight).toBeLessThanOrEqual(180);
+  expect(content.clientHeight).toBeGreaterThanOrEqual(48);
 });

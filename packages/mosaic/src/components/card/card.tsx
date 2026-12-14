@@ -355,7 +355,13 @@ const Actions = React.forwardRef<HTMLDivElement, CardActionsProps>(function Card
     props: {
       ...mergeStyleProps(
         themeProps('card-actions', { layout }),
-        stylex.props(reset.base, slots.actions.base, slots.actionsLayout[layout], xstyle),
+        stylex.props(
+          reset.base,
+          slots.actions.base,
+          slots.actionsLayout[layout],
+          card?.fixedHeight && slots.actions.pinned,
+          xstyle,
+        ),
         rest,
       ),
     },

@@ -260,13 +260,12 @@ State attributes:
 
 A dialog opened inside another is one of two relationships, decided by the variant beneath it:
 
-|                     | Nested                             | Stack                             |
-| ------------------- | ---------------------------------- | --------------------------------- | ---------------------------- |
-| Opens over          | a `profile` or `fullscreen`        | a `card`                          |
-| Its own scrim       | Yes, lighter than the base         | None — one scrim serves the stack |
-| The surface beneath | Unchanged                          | Dims and recedes                  |
-| Attributes          | `data-fixed-height`                | Popup                             | Card with a specified height |
-| `data-nested`       | `data-stacked` / `data-stack-base` |
+|                     | Nested                      | Stack                              |
+| ------------------- | --------------------------- | ---------------------------------- |
+| Opens over          | a `profile` or `fullscreen` | a `card`                           |
+| Its own scrim       | Yes, lighter than the base  | None — one scrim serves the stack  |
+| The surface beneath | Unchanged                   | Dims and recedes                   |
+| Attributes          | `data-nested`               | `data-stacked` / `data-stack-base` |
 
 A `profile` and a `fullscreen` never open inside another dialog — they warn in dev. A `card` is
 what opens over one.
@@ -286,7 +285,8 @@ what opens over one.
 
 Set `<Dialog.Popup height='30rem'>` to keep a card the same height across steps. A number sets
 the height in pixels. The card shrinks to fit shorter screens. Below `40rem` wide, it fills
-the available height. `Card.Content` scrolls between the header and actions.
+the available height. `Card.Content` scrolls between the header and actions. If the scrollable
+content has no focusable children, set `tabIndex={0}` on `Card.Content` so keyboard users can scroll it in Safari.
 
 <Story
   name='FixedHeight'

@@ -572,7 +572,11 @@ export function FixedHeight() {
                   <Card.Header>
                     <Card.Title>Terms of service</Card.Title>
                   </Card.Header>
-                  <Card.Content>
+                  <Card.Content
+                    tabIndex={0}
+                    role='region'
+                    aria-label='Terms of service'
+                  >
                     {TERMS_CLAUSES.map(clause => (
                       <div key={clause.heading}>
                         <Heading size='xs'>{clause.heading}</Heading>
