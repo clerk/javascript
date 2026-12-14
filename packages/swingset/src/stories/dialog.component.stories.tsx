@@ -2,6 +2,7 @@ import { Button } from '@clerk/mosaic/components/button';
 import { Card } from '@clerk/mosaic/components/card';
 import type { DialogCompactPlacement, DialogVariant } from '@clerk/mosaic/components/dialog';
 import { Dialog } from '@clerk/mosaic/components/dialog';
+import { Field } from '@clerk/mosaic/components/field';
 import { Flow } from '@clerk/mosaic/components/flow';
 import { Heading } from '@clerk/mosaic/components/heading';
 import { Input } from '@clerk/mosaic/components/input';
@@ -545,10 +546,13 @@ export function CustomFocus() {
 }
 
 export function FixedHeight() {
-  const [step, setStep] = React.useState('summary');
+  const [step, setStep] = React.useState('domain');
+  const [domain, setDomain] = React.useState('acme.com');
+  const [metadataUrl, setMetadataUrl] = React.useState('https://idp.example.com/acme/metadata');
+
   return (
-    <Dialog.Root>
-      <Dialog.Trigger render={<Button />}>Review agreement</Dialog.Trigger>
+    <Dialog.Root onOpenChange={open => open && setStep('domain')}>
+      <Dialog.Trigger render={<Button />}>Set up SSO</Dialog.Trigger>
       <Dialog.Popup height='30rem'>
         <Card.Root renderBranding={false}>
           <Flow.Root
@@ -557,41 +561,82 @@ export function FixedHeight() {
           >
             {() => (
               <>
-                <Flow.Step ids={['summary']}>
+                <Flow.Step ids={['domain']}>
                   <Card.Header>
-                    <Card.Title>Review agreement</Card.Title>
+                    <Card.Title>Set up single sign-on</Card.Title>
+                    <Card.Description>Let your team sign in with their work account using SAML.</Card.Description>
                   </Card.Header>
                   <Card.Content>
-                    <Text>Read the terms of service before you continue.</Text>
+                    <Field.Root>
+                      <Field.Label>Email domain</Field.Label>
+                      <Input
+                        value={domain}
+                        onChange={event => setDomain(event.target.value)}
+                        placeholder='acme.com'
+                      />
+                      <Field.Description>Enter the part after @ in your team’s email addresses.</Field.Description>
+                    </Field.Root>
                   </Card.Content>
                   <Card.Actions>
-                    <Button onClick={() => setStep('terms')}>Read terms</Button>
+                    <Dialog.Close render={<Button variant='outline' />}>Cancel</Dialog.Close>
+                    <Button
+                      disabled={!domain.trim()}
+                      onClick={() => setStep('provider')}
+                    >
+                      Continue
+                    </Button>
                   </Card.Actions>
                 </Flow.Step>
-                <Flow.Step ids={['terms']}>
+                <Flow.Step ids={['provider']}>
                   <Card.Header>
-                    <Card.Title>Terms of service</Card.Title>
+                    <Card.Title>Connect your identity provider</Card.Title>
+                    <Card.Description>Configure SAML for {domain}.</Card.Description>
                   </Card.Header>
-                  <Card.Content
-                    tabIndex={0}
-                    role='region'
-                    aria-label='Terms of service'
-                  >
-                    {TERMS_CLAUSES.map(clause => (
-                      <div key={clause.heading}>
-                        <Heading size='xs'>{clause.heading}</Heading>
-                        <Text>{clause.body}</Text>
-                      </div>
-                    ))}
+                  <Card.Content>
+                    <Heading size='xs'>1. Create a SAML application</Heading>
+                    <Text>
+                      In your identity provider’s admin console, create a SAML 2.0 application and copy these values
+                      into its sign-in settings.
+                    </Text>
+                    <Field.Root>
+                      <Field.Label>Assertion consumer service URL</Field.Label>
+                      <Input
+                        readOnly
+                        value='https://accounts.example.com/saml/acs'
+                      />
+                    </Field.Root>
+                    <Field.Root>
+                      <Field.Label>Entity ID</Field.Label>
+                      <Input
+                        readOnly
+                        value='https://accounts.example.com/saml'
+                      />
+                      <Field.Description>Your provider may call this the audience URI.</Field.Description>
+                    </Field.Root>
+                    <Heading size='xs'>2. Map the email address</Heading>
+                    <Text>
+                      Set the Name ID format to email address and select the user’s primary work email as the value.
+                      Assign the application to your team.
+                    </Text>
+                    <Heading size='xs'>3. Add the provider metadata</Heading>
+                    <Field.Root>
+                      <Field.Label>Metadata URL</Field.Label>
+                      <Input
+                        type='url'
+                        value={metadataUrl}
+                        onChange={event => setMetadataUrl(event.target.value)}
+                      />
+                      <Field.Description>Copy the metadata URL from the application’s SAML settings.</Field.Description>
+                    </Field.Root>
                   </Card.Content>
                   <Card.Actions>
                     <Button
                       variant='outline'
-                      onClick={() => setStep('summary')}
+                      onClick={() => setStep('domain')}
                     >
                       Back
                     </Button>
-                    <Dialog.Close render={<Button />}>Accept</Dialog.Close>
+                    <Dialog.Close render={<Button />}>Done</Dialog.Close>
                   </Card.Actions>
                 </Flow.Step>
               </>

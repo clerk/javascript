@@ -38,7 +38,7 @@ export const root = stylex.create({
   },
   fixedHeight: {
     '--_cl-card-flow-height': '100%',
-    '--_cl-card-flow-min-height': '0px',
+    '--_cl-card-flow-min-height': 'min-content',
     height: '100%',
     overflowY: 'auto',
   },
@@ -228,6 +228,7 @@ export const content = stylex.create({
     '--_cl-card-flow-height': 'initial',
     '--_cl-card-flow-min-height': 'initial',
     alignContent: 'start',
+    flexBasis: 0,
     minHeight: space['16'],
   },
   // A grid rather than a flex column: grid ignores a child's `flex`, so a `fullWidth` button
