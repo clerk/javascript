@@ -99,3 +99,16 @@ test('a line chart takes the series of a bar chart and types its tooltip', () =>
     />
   );
 });
+
+test('a line chart draws no Canvas, so it takes no Canvas error handler', () => {
+  void (
+    <LineChart.Root
+      aria-label='Energy'
+      data={energy}
+      index={getWeek}
+      series={sources}
+      // @ts-expect-error Only a bar chart paints on Canvas.
+      onRenderError={() => {}}
+    />
+  );
+});

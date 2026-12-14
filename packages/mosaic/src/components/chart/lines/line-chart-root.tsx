@@ -7,7 +7,7 @@ import { ChartFrame, type ChartFrameProps } from '../chart-root';
 import { useAxisGutters } from '../internal/chart-style';
 import { type LineChartOptions, useLineChart } from './use-line-chart';
 
-export type LineChartRootProps<TDatum> = ChartFrameProps & LineChartOptions<TDatum>;
+export type LineChartRootProps<TDatum> = Omit<ChartFrameProps, 'onRenderError'> & LineChartOptions<TDatum>;
 
 /**
  * A line chart. Without children it draws the legend, a grid, the lines, both axes and a tooltip;
