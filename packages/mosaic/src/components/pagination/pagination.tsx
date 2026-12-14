@@ -7,6 +7,7 @@ import { ChevronDoubleLeft } from '../../icons/glyphs/chevron-double-left';
 import { ChevronDoubleRight } from '../../icons/glyphs/chevron-double-right';
 import { ChevronLeft } from '../../icons/glyphs/chevron-left';
 import { ChevronRight } from '../../icons/glyphs/chevron-right';
+import { useMessages } from '../../localization';
 import { fill } from '../../localization/messages';
 import type { MosaicElementProps } from '../../props';
 import { mergeStyleProps, themeProps } from '../../props';
@@ -66,19 +67,29 @@ export const Pagination = React.forwardRef<HTMLElement, PaginationProps>(functio
     step = 1,
     siblingCount = 1,
     disabled = false,
-    label = 'Pagination',
-    rangeLabel = '{start}–{end} of {total}',
-    pageSizeLabel = 'Results per page',
-    pageSizeLabelCompact = 'Show',
-    firstPageLabel = 'First page',
-    previousPageLabel = 'Previous page',
-    nextPageLabel = 'Next page',
-    lastPageLabel = 'Last page',
+    label: labelProp,
+    rangeLabel: rangeLabelProp,
+    pageSizeLabel: pageSizeLabelProp,
+    pageSizeLabelCompact: pageSizeLabelCompactProp,
+    firstPageLabel: firstPageLabelProp,
+    previousPageLabel: previousPageLabelProp,
+    nextPageLabel: nextPageLabelProp,
+    lastPageLabel: lastPageLabelProp,
     xstyle,
     ...rest
   },
   ref,
 ) {
+  const m = useMessages('pagination');
+  const label = labelProp === undefined ? m.label : labelProp;
+  const rangeLabel = rangeLabelProp === undefined ? m.rangeLabel : rangeLabelProp;
+  const pageSizeLabel = pageSizeLabelProp === undefined ? m.pageSizeLabel : pageSizeLabelProp;
+  const pageSizeLabelCompact =
+    pageSizeLabelCompactProp === undefined ? m.pageSizeLabelCompact : pageSizeLabelCompactProp;
+  const firstPageLabel = firstPageLabelProp === undefined ? m.firstPageLabel : firstPageLabelProp;
+  const previousPageLabel = previousPageLabelProp === undefined ? m.previousPageLabel : previousPageLabelProp;
+  const nextPageLabel = nextPageLabelProp === undefined ? m.nextPageLabel : nextPageLabelProp;
+  const lastPageLabel = lastPageLabelProp === undefined ? m.lastPageLabel : lastPageLabelProp;
   const itemsPerPage = atLeast(pageSize, 1);
   const pageStep = atLeast(step, 1);
   const siblings = atLeast(siblingCount, 0);

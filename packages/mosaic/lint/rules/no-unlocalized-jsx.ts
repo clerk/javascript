@@ -1,59 +1,21 @@
 import type { ESTree } from '@oxlint/plugins';
 import { defineRule } from '@oxlint/plugins';
 
+import { propertyName } from '../shared/property-name.ts';
 import { unwrapExpression } from '../shared/unwrap-expression.ts';
 
-const copyProps = new Set([
-  'children',
-  'aria-label',
-  'aria-description',
-  'aria-roledescription',
-  'aria-valuetext',
-  'alt',
-  'title',
-  'placeholder',
-  'label',
-  'description',
-  'message',
-  'errorMessage',
-  'pendingLabel',
-  'actionLabel',
-  'cancelLabel',
-  'confirmationValue',
-  'addLabel',
-  'ariaLabel',
-  'clearLabel',
-  'copiedLabel',
-  'countLabel',
-  'countryPopupLabel',
-  'countrySearchLabel',
-  'countrySearchPlaceholder',
-  'countryTriggerLabel',
-  'editLabel',
-  'emptyLabel',
-  'fieldLabel',
-  'firstPageLabel',
-  'globalErrorMessage',
-  'hidePasswordLabel',
-  'itemToStringLabel',
-  'lastPageLabel',
-  'longLabel',
-  'nextPageLabel',
-  'noResultsMessage',
-  'pageSizeLabel',
-  'previousPageLabel',
-  'rangeLabel',
-  'removeLabel',
-  'requiredLabel',
-  'selectAllLabel',
-  'shortLabel',
-  'showLabel',
-  'showPasswordLabel',
-  'showTriggerLabel',
-  'stepLabel',
-  'switchLabel',
-  'triggerLabel',
-]);
+function isCopyName(name: string | undefined): boolean {
+  return (
+    name !== undefined &&
+    (/^(?:children|alt|text|title|placeholder|label|description|message|hint|tooltip|summary|confirmationValue)$/.test(
+      name,
+    ) ||
+      /(?:Label|Text|Title|Placeholder|Description|Message|Hint|Tooltip|Summary)$/.test(name) ||
+      /^aria-(?:label|description|placeholder|roledescription|valuetext|braillelabel|brailleroledescription)$/.test(
+        name,
+      ))
+  );
+}
 
 export const noUnlocalizedJsx = defineRule({
   meta: {
@@ -65,7 +27,14 @@ export const noUnlocalizedJsx = defineRule({
     },
   },
   createOnce(context) {
+    let checked = new Set<ESTree.Node>();
+    let skeleton = false;
+
     function check(node: ESTree.Node): void {
+      if (checked.has(node)) {
+        return;
+      }
+      checked.add(node);
       const value = unwrapExpression(node);
       switch (value.type) {
         case 'Literal':
@@ -107,8 +76,24 @@ export const noUnlocalizedJsx = defineRule({
           break;
         case 'BlockStatement':
           for (const statement of value.body) {
-            if (statement.type === 'ReturnStatement' && statement.argument) {
-              check(statement.argument);
+            check(statement);
+          }
+          break;
+        case 'ReturnStatement':
+          if (value.argument) {
+            check(value.argument);
+          }
+          break;
+        case 'IfStatement':
+          check(value.consequent);
+          if (value.alternate) {
+            check(value.alternate);
+          }
+          break;
+        case 'SwitchStatement':
+          for (const branch of value.cases) {
+            for (const statement of branch.consequent) {
+              check(statement);
             }
           }
           break;
@@ -129,6 +114,25 @@ export const noUnlocalizedJsx = defineRule({
     }
 
     return {
+      before() {
+        checked = new Set();
+        skeleton = context.filename.endsWith('.skeleton.tsx');
+      },
+      VariableDeclarator(node) {
+        if (!skeleton && node.id.type === 'Identifier' && isCopyName(node.id.name) && node.init) {
+          check(node.init);
+        }
+      },
+      Property(node) {
+        if (!skeleton && isCopyName(propertyName(node.key, node.computed))) {
+          check(node.value);
+        }
+      },
+      AssignmentPattern(node) {
+        if (node.parent.type === 'Property' && isCopyName(propertyName(node.parent.key, node.parent.computed))) {
+          check(node.right);
+        }
+      },
       JSXText(node) {
         if (!isTechnicalElement(node.parent)) {
           check(node);
@@ -146,7 +150,7 @@ export const noUnlocalizedJsx = defineRule({
         if (node.name.type !== 'JSXIdentifier' || !node.value) {
           return;
         }
-        if (copyProps.has(node.name.name) || node.name.name === 'messages') {
+        if (isCopyName(node.name.name) || node.name.name === 'messages') {
           check(node.value.type === 'JSXExpressionContainer' ? node.value.expression : node.value);
         }
       },

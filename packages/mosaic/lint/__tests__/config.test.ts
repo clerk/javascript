@@ -27,8 +27,17 @@ describe('Mosaic rule configuration', () => {
   test.each([
     {
       rule: 'mosaic/no-unlocalized-jsx',
-      files: ['src/**/*.tsx'],
-      excludeFiles: ['src/**/__tests__/**', 'src/**/*.test.tsx', 'src/**/*.test-d.tsx', 'src/**/*.stories.tsx'],
+      files: ['src/**/*.{ts,tsx}'],
+      excludeFiles: [
+        'src/**/__tests__/**',
+        'src/**/*.test.{ts,tsx}',
+        'src/**/*.test-d.{ts,tsx}',
+        'src/**/*.stories.{ts,tsx}',
+        'src/**/*.messages.ts',
+        'src/**/*.doc.ts',
+        'src/**/*.styles.ts',
+        'src/**/*.stylex.ts',
+      ],
     },
     {
       rule: 'mosaic/no-model-react-state',

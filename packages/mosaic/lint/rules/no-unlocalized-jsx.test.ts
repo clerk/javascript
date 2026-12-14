@@ -6,6 +6,18 @@ const ruleTester = new RuleTester({ languageOptions: { parserOptions: { lang: 't
 
 ruleTester.run('no-unlocalized-jsx', plugin.rules['no-unlocalized-jsx'], {
   valid: [
+    'const action = { id: "remove", label: m.remove, onClick: () => log("removed") };',
+    'const hintText = props.hintText; <Input hintText={hintText} />;',
+    'const value = { [field]: "technical value" };',
+    'function Widget({ label: name = m.label }) { return <span>{name}</span>; }',
+    '<Input aria-controls="picker" aria-keyshortcuts="Alt+K" aria-live="polite" />',
+    '<Notice title={() => { const debugId = "operation failed"; log(debugId); return m.title; }} />',
+    '<Notice title={() => { function unrelated() { return "internal event"; } return m.title; }} />',
+    {
+      filename: 'account.skeleton.tsx',
+      code: 'const rows = [{ label: "Sample account" }]; <VisuallyHidden>{m.loading}</VisuallyHidden>;',
+    },
+
     '<Panel.Title>{m.pages.account}</Panel.Title>',
     '<Input placeholder={m.placeholder} aria-label={label} />',
     '<VerificationCode messages={messages} />',
@@ -26,11 +38,52 @@ ruleTester.run('no-unlocalized-jsx', plugin.rules['no-unlocalized-jsx'], {
     '<script>{"window.ready = true"}</script>',
     '<style>{"body { color: red }"}</style>',
     'throw new Error("Missing provider");',
-    'const label = "developer metadata";',
+    'const debugId = "developer metadata";',
     '<div>{items.map(item => <span>{item.name}</span>)}</div>',
     '<div>{getLabel("email")}</div>',
   ],
   invalid: [
+    { code: 'const label = "Delete workspace"; <Button>{label}</Button>;', errors: [{ messageId: 'localize' }] },
+    { code: 'const removeLabel = ready ? m.remove : "Wait for sync";', errors: [{ messageId: 'localize' }] },
+    {
+      code: 'function Widget({ label: name = "Workspace" }) { return <span>{name}</span>; }',
+      errors: [{ messageId: 'localize' }],
+    },
+    { code: 'const { "aria-label": name = "Choose workspace" } = props;', errors: [{ messageId: 'localize' }] },
+    {
+      code: 'const actions = [{ id: "remove", label: "Delete workspace" }]; <ActionMenu actions={actions} />;',
+      errors: [{ messageId: 'localize' }],
+    },
+    { code: 'actions.push({ label: "Archive workspace", onClick: archive });', errors: [{ messageId: 'localize' }] },
+    { code: 'const item = { ["label"]: "Workspace" };', errors: [{ messageId: 'localize' }] },
+    {
+      code: '<Notice title={() => { if (ready) return "Workspace ready"; return m.pending; }} />',
+      errors: [{ messageId: 'localize' }],
+    },
+    {
+      code: '<Notice title={() => { switch (state) { case "done": return "Workspace ready"; default: return m.pending; } }} />',
+      errors: [{ messageId: 'localize' }],
+    },
+    {
+      filename: 'account.skeleton.tsx',
+      code: '<VisuallyHidden role="status">Loading accounts</VisuallyHidden>',
+      errors: [{ messageId: 'localize' }],
+    },
+    ...[
+      'helperText',
+      'dialogTitle',
+      'emptyHint',
+      'searchPlaceholder',
+      'failureMessage',
+      'buttonTooltip',
+      'itemDescription',
+      'selectionSummary',
+      'showPasswordLabel',
+      'aria-placeholder',
+      'aria-braillelabel',
+      'aria-brailleroledescription',
+    ].map(prop => ({ code: `<Part ${prop}="Choose workspace" />`, errors: [{ messageId: 'localize' }] })),
+
     {
       code: '<Part emptyLabel="No accounts" countrySearchPlaceholder="Search countries" />',
       errors: [{ messageId: 'localize' }, { messageId: 'localize' }],

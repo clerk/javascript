@@ -5,6 +5,7 @@ import React from 'react';
 
 import type { SpinDelayOptions } from '../../hooks/use-spin-delay';
 import { useSpinDelay } from '../../hooks/use-spin-delay';
+import { useMessages } from '../../localization';
 import { mergeStyleProps, themeProps } from '../../props';
 import { reset } from '../../styles/reset.styles';
 import { withTruncatableLabel } from '../../utils/truncatable-label';
@@ -57,7 +58,7 @@ const spinnerSizes = { xs: 'sm', sm: 'sm', md: 'md', lg: 'md' } as const;
 export const SubmitButton = React.forwardRef<HTMLButtonElement, SubmitButtonProps>(function MosaicSubmitButton(
   {
     isPending = false,
-    pendingLabel = 'pending',
+    pendingLabel: pendingLabelProp,
     size: sizeProp,
     spinDelay,
     disabled: disabledProp,
@@ -68,6 +69,8 @@ export const SubmitButton = React.forwardRef<HTMLButtonElement, SubmitButtonProp
   },
   ref,
 ) {
+  const m = useMessages('submitButton');
+  const pendingLabel = pendingLabelProp === undefined ? m.pendingLabel : pendingLabelProp;
   const defaults = React.useContext(ButtonContext);
   const size = sizeProp ?? defaults?.size ?? 'md';
   const disabled = disabledProp ?? defaults?.disabled ?? false;

@@ -5,6 +5,7 @@ import type { IconComponent } from '../../icons/glyph';
 import { Checkmark } from '../../icons/glyphs/checkmark';
 import { CheckmarkCircle } from '../../icons/glyphs/checkmark-circle';
 import { ExclamationCircle } from '../../icons/glyphs/exclamation-circle';
+import { useMessages } from '../../localization';
 import type { ToastObject } from '../../primitives/toast';
 import { Toast as Primitive } from '../../primitives/toast';
 import { mergeStyleProps, themeProps } from '../../props';
@@ -124,13 +125,17 @@ function AnchoredToast(props: { toast: ToastObject }) {
 }
 
 function ToastViewport() {
+  const m = useMessages('toast');
   const { toasts } = Primitive.useToastManager();
   const stacked = toasts.filter(toast => !Primitive.isAnchored(toast));
   const anchored = toasts.filter(Primitive.isAnchored);
 
   return (
     <Primitive.Portal>
-      <Primitive.Viewport {...mergeStyleProps(themeProps('toast-viewport'), stylex.props(reset.base, styles.viewport))}>
+      <Primitive.Viewport
+        aria-label={m.label}
+        {...mergeStyleProps(themeProps('toast-viewport'), stylex.props(reset.base, styles.viewport))}
+      >
         {stacked.map((toast, index) => (
           <StackedToast
             key={toast.id}

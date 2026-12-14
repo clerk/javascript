@@ -6,6 +6,7 @@ import React from 'react';
 import { useAccessibleDescriptionWarning } from '../../hooks/use-accessible-description-warning';
 import { useAccessibleNameWarning } from '../../hooks/use-accessible-name-warning';
 import { X } from '../../icons/glyphs/x';
+import { useMessages } from '../../localization';
 import type {
   DialogFocusTarget,
   DialogHandle,
@@ -258,9 +259,11 @@ function useCloseButtonWarning(isAlert: boolean) {
  * choice away from the consumer.
  */
 const CloseButton = React.forwardRef<HTMLButtonElement, DialogCloseButtonProps>(function DialogCloseButton(
-  { 'aria-label': ariaLabel = 'Close', xstyle, ...rest },
+  { 'aria-label': ariaLabelProp, xstyle, ...rest },
   ref,
 ) {
+  const m = useMessages('dialog');
+  const ariaLabel = ariaLabelProp === undefined ? m.close : ariaLabelProp;
   const surface = React.useContext(DialogContext);
   const showCloseButton = React.useContext(ShowCloseButtonContext);
   const { role } = useRequiredContext(HeadlessDialogContext, 'Dialog.Root');
@@ -430,6 +433,7 @@ const Popup = React.forwardRef<HTMLDivElement, DialogPopupProps>(function Dialog
   useAccessibleNameWarning(node, {
     part: 'Dialog.Popup',
     roles: ['dialog', 'alertdialog'],
+    // eslint-disable-next-line mosaic/no-unlocalized-jsx -- These component names are developer diagnostics, not interface copy.
     title: holdsProfile(variant) ? 'Profile.Title' : 'Card.Title',
   });
   // A name alone is enough for an ordinary dialog; an alert is announced as an interruption and

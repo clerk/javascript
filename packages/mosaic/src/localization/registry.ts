@@ -1,8 +1,20 @@
+import { confirmationMessages } from '../blocks/confirm/confirm-shell.messages';
 import { actionBarMessages } from '../components/action-bar/action-bar.messages';
+import { avatarGroupMessages } from '../components/avatar-group/avatar-group.messages';
 import { brandingMessages } from '../components/branding/branding.messages';
+import { submitButtonMessages } from '../components/button/submit-button.messages';
 import { chartMessages } from '../components/chart/chart.messages';
+import { comboboxMessages } from '../components/combobox/combobox.messages';
+import { copyButtonMessages } from '../components/copy-button/copy-button.messages';
+import { dialogMessages } from '../components/dialog/dialog.messages';
 import { formMessages } from '../components/form/form.messages';
+import { paginationMessages } from '../components/pagination/pagination.messages';
+import { phoneInputMessages } from '../components/phone-input/phone-input.messages';
 import { profileMessages } from '../components/profile/profile.messages';
+import { providerButtonMessages } from '../components/provider-button/provider-button.messages';
+import { stepperMessages } from '../components/stepper/stepper.messages';
+import { tagInputMessages } from '../components/tag-input/tag-input.messages';
+import { toastMessages } from '../components/toast/toast.messages';
 import { apiKeysTableMessages } from '../features/api-keys/api-keys-table.messages';
 import { createOrganizationMessages } from '../features/create-organization/create-organization.messages';
 import { inviteMembersButtonMessages } from '../features/invite-members-button/invite-members-button.messages';
@@ -56,6 +68,18 @@ import { errorMessages } from './errors.messages';
 import { roleMessages } from './roles.messages';
 
 export const mosaicMessages = {
+  toast: toastMessages,
+  combobox: comboboxMessages,
+  tagInput: tagInputMessages,
+  dialog: dialogMessages,
+  confirmation: confirmationMessages,
+  avatarGroup: avatarGroupMessages,
+  phoneInput: phoneInputMessages,
+  providerButton: providerButtonMessages,
+  submitButton: submitButtonMessages,
+  stepper: stepperMessages,
+  pagination: paginationMessages,
+  copyButton: copyButtonMessages,
   actionBar: actionBarMessages,
   branding: brandingMessages,
   userButton: userButtonMessages,
