@@ -26,10 +26,6 @@ export const partStyles = stylex.create({
   activatable: {
     cursor: 'pointer',
   },
-  cursor: {
-    borderRadius: radiusVars['--cl-radius-sm'],
-    backgroundColor: colorVars['--cl-color-neutral-alpha-200'],
-  },
   tooltip: {
     padding: space['3'],
     borderRadius: radiusVars['--cl-radius-lg'],
@@ -57,5 +53,19 @@ export const partStyles = stylex.create({
       ':where([data-ending-style])': easingVars['--cl-ease-exit'],
     },
     zIndex: 10,
+  },
+});
+
+/** A band over a bar's category. A point has no width, so a line chart draws a rule through it. */
+export const cursorStyles = stylex.create({
+  bar: {
+    borderRadius: radiusVars['--cl-radius-sm'],
+    backgroundColor: colorVars['--cl-color-neutral-alpha-200'],
+  },
+  line: {
+    borderLeftColor: colorVars['--cl-color-border'],
+    borderLeftStyle: 'solid',
+    borderLeftWidth: 1,
+    marginLeft: '-0.5px',
   },
 });

@@ -1,7 +1,7 @@
 import { act, cleanup, render, renderHook, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { BarChart, type ChartSeries } from '..';
+import { BarChart, type ChartSeries, LineChart } from '..';
 import { bridgeSeries } from '../internal/series-bridge';
 import { useChartFormat } from '../internal/use-chart-format';
 
@@ -97,6 +97,19 @@ describe('BarChart.TooltipContent', () => {
 describe('series boundary', () => {
   it('rejects a repeated key', () => {
     expect(() => bridgeSeries([...series, signups])).toThrow('Two chart series share the key "signups"');
+  });
+
+  it('rejects a repeated key on a line chart', () => {
+    expect(() =>
+      render(
+        <LineChart.Root
+          aria-label='Growth'
+          data={[]}
+          index={() => ''}
+          series={[...series, signups]}
+        />,
+      ),
+    ).toThrow('Two chart series share the key "signups"');
   });
 
   it('rejects more series than the chart has slots, naming the fix', () => {

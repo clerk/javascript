@@ -50,7 +50,7 @@ export const ChartLegend = React.forwardRef<HTMLUListElement, ChartLegendProps>(
   const chart = React.useContext(ChartStyleContext);
   const entries = items ?? chart?.style.legend;
   if (!entries) {
-    throw new Error('<Legend> needs `items` outside a chart root, such as <BarChart.Root>');
+    throw new Error('<Legend> needs `items` outside a chart root, such as <BarChart.Root> or <LineChart.Root>');
   }
   return (
     <ul

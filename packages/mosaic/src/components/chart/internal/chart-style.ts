@@ -9,19 +9,21 @@ export interface ChartTooltipData<TActive extends ChartActive = ChartActive> {
   active: TActive;
   heading: string;
   metrics: readonly ChartTooltipMetric[];
-  /** The selected section's series with a value, top of the stack first. */
+  /** The selected series with a value: for bars the selected section's, top of the stack first, and for lines in series order. */
   rows: readonly ChartTooltipRow[];
 }
+
+export type ChartType = 'bar' | 'line';
 
 /** What the styled parts read beyond the headless chart. A styled chart type computes it. */
 export interface ChartStyle {
   /** Reflected as `data-chart` on the root. */
-  type: 'bar';
+  type: ChartType;
   /** The marks layer `Plot` draws without children. */
   marks: React.ComponentType;
   /** `colors[i]` is the value of `--_cl-chart-series-<i>` on the root, for marks styled by position. */
   colors: readonly string[];
-  /** The series, then a labelled projection. */
+  /** The series, then a bar chart's labelled projection. */
   legend: readonly ChartLegendItem[];
   format: ChartFormat;
   empty: boolean;
