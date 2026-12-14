@@ -223,7 +223,7 @@ export default {
     },
     'Chart.Tooltip': {
       description:
-        'A `div` portaled through `Portal` beside the selected category. Opens on `side`, flips to the other side when it does not fit, and keeps the side it chose last. Pins to the top left of the boundary on a plot narrower than 416px by default. Carries `data-side`, `data-open`, `data-closed`, `data-starting-style` and `data-ending-style`. Throws outside `Chart.Selection`.',
+        'A `div` portaled through `Portal` beside the selected category. Opens on `side`, flips to the other side when it does not fit, and keeps the side it chose last. Goes above the plot when neither side has room, or below it without room above, so it never covers the selection. Carries `data-side`, `data-open`, `data-closed`, `data-starting-style` and `data-ending-style`. Throws outside `Chart.Selection`.',
       props: {
         children: {
           type: '(active: TActive) => React.ReactNode',
@@ -242,9 +242,9 @@ export default {
           default: 'the chart',
         },
         pinned: {
-          type: "boolean | 'auto'",
-          doc: 'Pins the tooltip to the top left of the boundary. `auto` pins it below a 416px plot.',
-          default: "'auto'",
+          type: 'boolean',
+          doc: 'Pins the tooltip to the top left of the boundary, where it can cover the selection.',
+          default: 'false',
         },
       },
     },

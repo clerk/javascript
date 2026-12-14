@@ -165,14 +165,14 @@ Each X label centers under its category, and moves to the plot's edge only where
 
 ### `Chart.Tooltip`
 
-| Prop                | Type                             | Default   | Description                                                                 |
-| ------------------- | -------------------------------- | --------- | --------------------------------------------------------------------------- |
-| `children`          | `(active: TActive) => ReactNode` | —         | Content for the selected category. Return null to hide the tooltip          |
-| `side`              | `'left' \| 'right'`              | `'right'` | The side tried first                                                        |
-| `sideOffset`        | `number`                         | `4`       | Gap in px between the selected marks and the tooltip                        |
-| `collisionPadding`  | `number`                         | `8`       | Space in px kept from the edges of `collisionBoundary`                      |
-| `collisionBoundary` | `RefObject<HTMLElement \| null>` | the chart | Element the tooltip stays inside                                            |
-| `pinned`            | `boolean \| 'auto'`              | `'auto'`  | Pins the tooltip to the top left of the boundary. `auto` below a 416px plot |
+| Prop                | Type                             | Default   | Description                                                                        |
+| ------------------- | -------------------------------- | --------- | ---------------------------------------------------------------------------------- |
+| `children`          | `(active: TActive) => ReactNode` | —         | Content for the selected category. Return null to hide the tooltip                 |
+| `side`              | `'left' \| 'right'`              | `'right'` | The side tried first                                                               |
+| `sideOffset`        | `number`                         | `4`       | Gap in px between the selected marks and the tooltip                               |
+| `collisionPadding`  | `number`                         | `8`       | Space in px kept from the edges of `collisionBoundary`                             |
+| `collisionBoundary` | `RefObject<HTMLElement \| null>` | the chart | Element the tooltip stays inside, left to right                                    |
+| `pinned`            | `boolean`                        | `false`   | Pins the tooltip to the top left of the boundary, where it can cover the selection |
 
 `Chart.Tooltip` keeps `pointer-events: none`, so it never takes the pointer from the chart. It is not Mosaic's `Tooltip`: that one opens from a trigger on hover and focus and describes it, while the chart opens its tooltip from the selection and announces it through the `status` region.
 
@@ -336,17 +336,17 @@ Painting the bars is the one thing the chart object does not do, because their c
 
 ## Data attributes
 
-| Attribute                     | Part              | Description                                                                                                          |
-| ----------------------------- | ----------------- | -------------------------------------------------------------------------------------------------------------------- |
-| `data-chart-interaction-mode` | `Chart.Root`      | `pending` before the first measurement, `interactive` with `Chart.Selection` and categories, otherwise `visual-only` |
-| `data-active`                 | `Chart.XTick`     | Present while the tick's period is selected. Calendar boundary labels never carry it                                 |
-| `data-active`                 | `Chart.Dot`       | Present on the dot at the selected period                                                                            |
-| `data-series`                 | `Chart.Line`      | The series key                                                                                                       |
-| `data-active-section`         | `Chart.Selection` | `positive` or `negative` on the interaction surface while a bar section is selected                                  |
-| `data-side`                   | `Chart.Tooltip`   | `left` or `right` of the selected period, or `bottom` when pinned to the top of a narrow chart                       |
-| `data-open` / `data-closed`   | `Chart.Tooltip`   | The tooltip's open state, with `data-starting-style` and `data-ending-style` during transitions                      |
-| `data-moving`                 | `Chart.Tooltip`   | Present from the first change of category while open until it closes, so a position transition skips the first open  |
-| `data-anchor-hidden`          | `Chart.Tooltip`   | Present while the selected point is scrolled out of view. The tooltip is hidden                                      |
+| Attribute                     | Part              | Description                                                                                                                 |
+| ----------------------------- | ----------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `data-chart-interaction-mode` | `Chart.Root`      | `pending` before the first measurement, `interactive` with `Chart.Selection` and categories, otherwise `visual-only`        |
+| `data-active`                 | `Chart.XTick`     | Present while the tick's period is selected. Calendar boundary labels never carry it                                        |
+| `data-active`                 | `Chart.Dot`       | Present on the dot at the selected period                                                                                   |
+| `data-series`                 | `Chart.Line`      | The series key                                                                                                              |
+| `data-active-section`         | `Chart.Selection` | `positive` or `negative` on the interaction surface while a bar section is selected                                         |
+| `data-side`                   | `Chart.Tooltip`   | `left` or `right` of the selected period, `top` or `bottom` of the plot when neither side has room, or `bottom` when pinned |
+| `data-open` / `data-closed`   | `Chart.Tooltip`   | The tooltip's open state, with `data-starting-style` and `data-ending-style` during transitions                             |
+| `data-moving`                 | `Chart.Tooltip`   | Present from the first change of category while open until it closes, so a position transition skips the first open         |
+| `data-anchor-hidden`          | `Chart.Tooltip`   | Present while the selected point is scrolled out of view. The tooltip is hidden                                             |
 
 The interaction surface also carries the chart type's state, such as `data-active-section` for bars. `Chart.Bar` takes its own attributes before each paint, listed under [Styling](#styling).
 
@@ -452,7 +452,7 @@ A lost or missing 2D context throws `Chart.CanvasRenderError`, with the original
 
 ## Tooltip
 
-`Chart.Tooltip` positions with Floating UI against a virtual element that spans the chart's `tooltipAnchor` from `left` to `right`, at the Y the chart type gives (the top of the plot for bars). For bars the span is the selected bar as painted, so `sideOffset` is the gap from the bar's side at any width. It opens on `side`, flips to the other side when that one does not fit inside `collisionBoundary`, and keeps the side it chose last until that side stops fitting, so it does not cross the selection twice near an edge. A keyboard selection starts at the first period, so near the left edge it usually settles on the right. When `pinned`, or by default when the plot is narrower than 416px, it pins to the top-left of the boundary instead. It portals through Mosaic's `Portal`, so a `PortalProvider` decides where. It animates through `data-open`, `data-closed`, `data-starting-style` and `data-ending-style`, and holds its last content while it closes.
+`Chart.Tooltip` positions with Floating UI against a virtual element that spans the chart's `tooltipAnchor` from `left` to `right`, at the Y the chart type gives (the top of the plot for bars). For bars the span is the selected bar as painted, so `sideOffset` is the gap from the bar's side at any width. It opens on `side`, flips to the other side when that one does not fit inside `collisionBoundary`, and keeps the side it chose last until that side stops fitting, so it does not cross the selection twice near an edge. A keyboard selection starts at the first period, so near the left edge it usually settles on the right. When neither side has room, as on a narrow chart, it sits above the plot, centered on the selection and kept inside the boundary from left to right, or below the plot when the viewport has no room above. So it never covers the selected marks unless `pinned` puts it at the top left of the boundary. It portals through Mosaic's `Portal`, so a `PortalProvider` decides where. It animates through `data-open`, `data-closed`, `data-starting-style` and `data-ending-style`, and holds its last content while it closes.
 
 ## Dependencies and bundle size
 

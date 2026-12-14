@@ -254,9 +254,9 @@ export default {
           default: 'the chart',
         },
         pinned: {
-          type: "boolean | 'auto'",
-          doc: 'Pins the tooltip to the top left of the boundary. `auto` below a 416px plot.',
-          default: "'auto'",
+          type: 'boolean',
+          doc: 'Pins the tooltip to the top left of the boundary, where it can cover the selection.',
+          default: 'false',
         },
       },
     },
