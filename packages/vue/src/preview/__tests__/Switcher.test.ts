@@ -118,6 +118,20 @@ describe('Switcher (preview)', () => {
     expect(node.el.textContent).toBe('');
   });
 
+  it('keeps sending the same props when it re-renders to show its own slot content', async () => {
+    const { container } = renderWithClerk(
+      defineComponent(() => () => h(Switcher, { mode: 'user' }, { fallback: () => h('p', 'Waiting for Clerk') })),
+    );
+    await nextTick();
+    const props = elementProps(container);
+
+    const node = await mountInto(props.fallback);
+    expect(node.el.textContent).toBe('Waiting for Clerk');
+
+    expect(elementProps(container)).toBe(props);
+    await node.unmount();
+  });
+
   it('passes no fallback when the app gives none', async () => {
     const { container } = renderWithClerk(defineComponent(() => () => h(Switcher)));
     await nextTick();

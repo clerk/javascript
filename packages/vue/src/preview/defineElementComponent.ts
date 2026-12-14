@@ -26,7 +26,7 @@ export type ElementComponentSlots<Name extends ComponentName> = {
 
 export type ElementComponent<Name extends ComponentName> = DefineSetupFnComponent<
   ElementComponentProps<Name>,
-  {},
+  Record<never, never>,
   SlotsType<ElementComponentSlots<Name>>
 >;
 
@@ -71,7 +71,7 @@ export function defineElementComponent<Name extends ComponentName>(
       return () => {
         const fromSlots = content.flatMap(({ prop, slot, host }) => (slots[slot] ? [[prop, host]] : []));
         const elementProps = mapPaths({ ...props, ...Object.fromEntries(fromSlots) }, nestedPaths, bridge.content);
-        return [h(definition.tag, { '.props': elementProps }), ...bridge.portals.value];
+        return [h(definition.tag, { '.props': elementProps }), bridge.portals()];
       };
     },
   });

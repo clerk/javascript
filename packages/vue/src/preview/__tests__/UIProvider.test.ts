@@ -41,6 +41,17 @@ function provider(container: Element) {
 }
 
 describe('UIProvider (preview)', () => {
+  it('keeps sending the same options when it re-renders for something else, such as Clerk loading', async () => {
+    const { clerk, container } = renderProvider(() => ({ direction: 'rtl' }), shallowRef<Clerk | null>(null));
+    await nextTick();
+    const options = provider(container).options;
+
+    clerk.value = fakeClerk();
+    await nextTick();
+
+    expect(provider(container).options).toBe(options);
+  });
+
   it('defines the elements and renders its children in a provider element that gets Clerk once available', async () => {
     const { clerk, container, getByText } = renderProvider(
       () => ({ experimental: { newProfiles: true }, direction: 'rtl' }),

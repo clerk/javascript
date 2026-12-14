@@ -1,5 +1,5 @@
 import type { Component, Slot } from 'vue';
-import { h } from 'vue';
+import { defineComponent, h } from 'vue';
 
 import { useCustomElementPortal } from '../utils/useCustomElementPortal';
 
@@ -29,7 +29,9 @@ export function useDomBridge() {
 
   const content = (value: unknown): unknown => (isComponent(value) ? component(value) : value);
 
-  return { component, slot, content, portals: portals.portals };
+  const Portals = defineComponent(() => () => portals.portals.value);
+
+  return { component, slot, content, portals: () => h(Portals) };
 }
 
 function isComponent(value: unknown): value is Component {

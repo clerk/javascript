@@ -6,7 +6,7 @@ import {
   uiProviderOptionNames,
 } from '@clerk/mosaic/internal/elements';
 import type { Component, DefineSetupFnComponent, InjectionKey } from 'vue';
-import { defineComponent, h, inject, provide } from 'vue';
+import { computed, defineComponent, h, inject, provide } from 'vue';
 
 import { useClerk } from '../composables/useClerk';
 import { useDomBridge } from './domBridge';
@@ -25,15 +25,16 @@ export const UIProvider: DefineSetupFnComponent<UIProviderProps> = defineCompone
     provide(UIProviderKey, true);
     const clerk = useClerk();
     const bridge = useDomBridge();
+    const options = computed(() => mapPaths({ ...props }, uiProviderContentPaths, bridge.content));
 
     return () =>
       h(
         'clerk-ui-provider',
         {
           '.clerk': clerk.value ?? undefined,
-          '.options': mapPaths({ ...props }, uiProviderContentPaths, bridge.content),
+          '.options': options.value,
         },
-        [slots.default?.(), ...bridge.portals.value],
+        [slots.default?.(), bridge.portals()],
       );
   },
 });
