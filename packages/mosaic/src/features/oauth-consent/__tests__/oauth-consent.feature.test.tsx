@@ -1,3 +1,4 @@
+import { __createClerkTestQueryClient } from '@clerk/shared/react';
 import type { OAuthConsentInfoJSON } from '@clerk/shared/types';
 import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -902,7 +903,8 @@ describe('OAuthConsent', () => {
       expect(await screen.findByRole('alert')).toHaveTextContent('The redirect URI is missing.');
     });
 
-    it('shows why consent could not load', { timeout: 20_000 }, async () => {
+    it('shows why consent could not load', async () => {
+      __createClerkTestQueryClient().setDefaultOptions({ queries: { retryDelay: 0 } });
       visitOAuthConsent();
       serveFapi(signedIn());
       worker.use(
@@ -915,9 +917,7 @@ describe('OAuthConsent', () => {
       );
       await renderWithClerk(<OAuthConsent />);
 
-      expect(await screen.findByRole('alert', undefined, { timeout: 15_000 })).toHaveTextContent(
-        'Consent metadata unavailable',
-      );
+      expect(await screen.findByRole('alert')).toHaveTextContent('Consent metadata unavailable');
       expect(screen.queryByRole('button', { name: 'Allow' })).toBeNull();
     });
   });

@@ -91,3 +91,14 @@ The dependency build (`pnpm turbo build --filter=@clerk/clerk-js`) completed wit
 ## Orchestrator review verification
 
 The independent review reran seeds 173, 941 and 2027 successfully (96 tests per seed), then added a handler-exception regression and teardown reporting. The updated full feature suite passed 1,851 tests across 91 files; test typechecking and lint passed. Removing the regression’s explicit acknowledgement of its intentional exception produced the expected teardown failure, proving that an unsupported handler scenario cannot pass merely because the UI handles MSW’s synthetic 500. The acknowledgement was restored before committing.
+
+## Consolidated review branches
+
+PR [#11331](https://github.com/clerk/javascript/pull/11331) owns the feature-test refactor, test typechecking, and deterministic waits. The earlier review branches are no longer separate test deliverables:
+
+- `carp/mosaic-test-sleep-lint` at `7b46f547328789ad2ae61db0876d1d1af7da338d`: the delay lint rule and remaining retry-delay reductions are incorporated. Existing operation-completion guards in this PR supersede the older wait implementations. The lint rule applies to all feature tests, including FAPI isolation.
+- `carp/typecheck-mosaic-tests` at `4a2f602cfad2193e40b1132e4ab67b377d07177c`: test typechecking and fixture corrections are covered here. CI invokes `typecheck:test` outside Turbo's cached build, so the older build-input override is unnecessary. The proposed public `Profile.ContentPanel.keepMounted` and `VerificationJSON.error` type changes remain preserved on that branch for separate review; they are not part of this test-only change.
+
+The production sign-up password-field fix is independently scoped in PR [#11330](https://github.com/clerk/javascript/pull/11330).
+
+Consolidation validation on 2026-12-14: the full feature suite passed 1,851 tests across 91 files; unit and lint-rule suites passed 4,520 tests across 246 files (24 skipped, 3 todo). The five changed feature files passed 219 tests for each shuffle seed 173, 941 and 2027 with retries disabled. Source and test typechecks, package lint, formatting, and diff checks passed. The new lint rule also rejected the pre-migration timeout overrides before they were removed.

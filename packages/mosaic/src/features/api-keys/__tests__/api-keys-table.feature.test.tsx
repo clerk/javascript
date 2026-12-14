@@ -1,3 +1,4 @@
+import { __createClerkTestQueryClient } from '@clerk/shared/react';
 import type { ApiKeyJSON } from '@clerk/shared/types';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -244,7 +245,8 @@ describe('APIKeysTable', () => {
       await waitFor(() => expect(dialog).toBeVisible());
     });
 
-    it('explains a failed load instead of showing no keys, and loads again on retry', { timeout: 20_000 }, async () => {
+    it('explains a failed load instead of showing no keys, and loads again on retry', async () => {
+      __createClerkTestQueryClient().setDefaultOptions({ queries: { retryDelay: 0 } });
       let failing = true;
       serveFapi(signedIn());
       worker.use(
@@ -257,9 +259,7 @@ describe('APIKeysTable', () => {
       await renderWithClerk(<APIKeysTable subject={alice.id} />);
       const user = userEvent.setup();
 
-      await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Could not load API keys'), {
-        timeout: 15_000,
-      });
+      await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Could not load API keys'));
       expect(within(table()).getByText('Could not load API keys')).toBeVisible();
       expect(screen.queryByText('No API Keys created')).toBeNull();
 

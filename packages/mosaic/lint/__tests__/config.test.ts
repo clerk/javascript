@@ -78,6 +78,11 @@ describe('Mosaic rule configuration', () => {
       excludeFiles: ['src/styles/focus-outline.styles.ts'],
     },
     {
+      rule: 'mosaic/no-feature-test-delays',
+      files: ['src/**/*.feature.test.tsx'],
+      excludeFiles: [],
+    },
+    {
       rule: 'mosaic/no-model-react-state',
       files: ['src/**/*.model.{ts,tsx}'],
       excludeFiles: [],

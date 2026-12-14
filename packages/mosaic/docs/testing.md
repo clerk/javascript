@@ -153,3 +153,13 @@ pnpm --filter @clerk/mosaic test:visual:update
 CI runs this command after the full feature suite. JSON reports and failure screenshots in `.vitest/` are uploaded on failure. Reports identify the test, failure and duration; filenames preserve each seed. These bounded runs detect ordering failures; they do not measure a long-term flake rate. The three security error-state tests use the existing `__createClerkTestQueryClient` to disable query retry delays; they exercise terminal failures and manual retry, not TanStack's backoff policy.
 
 For endpoint ownership, start with the registrations in `fake-fapi.ts`. Account/profile/password and organization setup are there; each imported family owns its handlers and seed types. `fake-fapi/shared.ts` owns envelopes, typed error responses and user lookup/update. `wire.ts` holds backend wire differences from SDK types; internal scenario controls stay in each family's state, never in a wire sentinel. The helper entry points remain in `fake-fapi.ts`; `async.ts`, `render.tsx`, `auth-signals.ts` and `isolate-fapi.ts` own operation gates, mounting, signal reset and transport quarantine respectively. Follow the [contract evidence](internals/fake-fapi-contracts.md) before changing a family.
+
+### Settling and timeouts
+
+A negative assertion needs a meaningful boundary: first await the completed action or the resulting screen, then assert what must stay absent. Sleeping for an arbitrary duration does not prove a request finished. Do not move a sleep into a helper to hide it from lint.
+
+`mosaic/no-feature-test-delays` checks feature tests for direct promise-based `setTimeout` sleeps and literal timeout overrides above the configured defaults (3 seconds for Testing Library, 5 seconds for a test). It recognizes imported Testing Library queries and Vitest test functions, including aliases. It does not follow arbitrary helper calls, computed durations or options passed through variables; those still need review against the guidelines above.
+
+For error-state tests that preserve automatic retries but do not test backoff, use the existing `__createClerkTestQueryClient` from `@clerk/shared/react` and set its defaults to `{ queries: { retryDelay: 0 } }` before rendering. Keep assertions on the error and the user's ability to retry.
+
+Intentional timing cases need a local disable with the reason described in [Lint](lint.md#rules); say which timing behavior is under test. Calling `useFakeTimers` somewhere in a file does not exempt unrelated real-time sleeps. Browser measurement, animation frames, `userEvent`, and timers that perform work rather than simply resolve a sleep remain allowed.

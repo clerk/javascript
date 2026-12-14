@@ -459,6 +459,12 @@ export default defineConfig({
       rules: { 'mosaic/shared-focus-ring': 'error' },
     },
     {
+      files: ['src/**/*.feature.test.tsx'],
+      rules: {
+        'mosaic/no-feature-test-delays': 'error',
+      },
+    },
+    {
       files: ['**/*.test.{ts,tsx}', '**/test/**', '**/__tests__/**'],
       rules: {
         'react/button-has-type': 'off',

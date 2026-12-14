@@ -1,3 +1,4 @@
+import { __createClerkTestQueryClient } from '@clerk/shared/react';
 import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
@@ -138,17 +139,18 @@ describe('connected organization requests', () => {
   });
 
   it('shows an initial load error and retries', async () => {
+    __createClerkTestQueryClient().setDefaultOptions({ queries: { retryDelay: 0 } });
     serve(['org:sys_memberships:manage']);
     const initial = holdRequests('get', '/v1/organizations/:organizationId/membership_requests');
     await renderWithClerk(<OrganizationProfileMembersPanel />);
     await waitFor(() => expect(initial.requests).toHaveLength(1));
     initial.fail({ status: 400, code: 'network_error', longMessage: 'Unavailable' });
     await userEvent.setup().click(await screen.findByRole('tab', { name: 'Requests' }));
-    expect(await screen.findByText('Unable to load requests', {}, { timeout: 12_000 })).toBeVisible();
+    expect(await screen.findByText('Unable to load requests', {})).toBeVisible();
     serve(['org:sys_memberships:manage'], reseedFapi);
     await userEvent.setup().click(screen.getByRole('button', { name: 'Try again' }));
     expect(await screen.findByRole('button', { name: 'Accept Ada Lovelace' })).toBeVisible();
-  }, 20_000);
+  });
 
   it('locks both decisions while accepting, shows a seat error, and allows retry', async () => {
     const fapi = serve(['org:sys_memberships:manage']);
@@ -172,6 +174,7 @@ describe('connected organization requests', () => {
   });
 
   it('replaces rows with the table error state and retries when refreshing after a decline fails', async () => {
+    __createClerkTestQueryClient().setDefaultOptions({ queries: { retryDelay: 0 } });
     const fapi = serve(['org:sys_memberships:manage']);
     fapi.organizationMembershipRequests.push({
       ...request,
@@ -192,7 +195,7 @@ describe('connected organization requests', () => {
     await user.click(screen.getByRole('button', { name: 'Decline Ada Lovelace' }));
     await waitFor(() => expect(refresh.requests).toHaveLength(1));
     refresh.fail({ status: 400, code: 'network_error', longMessage: 'Unavailable' });
-    await waitFor(() => expect(screen.getByText('Unable to load requests')).toBeVisible(), { timeout: 12_000 });
+    await waitFor(() => expect(screen.getByText('Unable to load requests')).toBeVisible());
     expect(screen.queryByText('Unable to decline this request. Please try again.')).toBeNull();
     expect(screen.queryByText('grace@example.com')).toBeNull();
     const table = within(screen.getByRole('table', { name: 'Requests' }));
@@ -203,7 +206,7 @@ describe('connected organization requests', () => {
     await user.click(table.getByRole('button', { name: 'Try again' }));
     await waitFor(() => expect(screen.queryByText('Unable to load requests')).toBeNull());
     expect(screen.getByText('grace@example.com')).toBeVisible();
-  }, 20_000);
+  });
 
   it('keeps previous rows while paging and returns after removing the sole row on page two', async () => {
     const fapi = serve(['org:sys_memberships:manage']);
