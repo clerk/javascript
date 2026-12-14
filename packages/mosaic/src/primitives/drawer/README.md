@@ -251,7 +251,6 @@ Lifecycle of the driving signals (all handled by the headless layer):
 - Directions other than bottom (top / left / right).
 - Full iOS keyboard hardening (the pre-focus `translateY` trick and a `focus` override) plus
   flick-focus suppression.
-- Resize-driven recomputation of snap offsets.
 - Per-trigger payloads on detached handles (`Drawer.createDrawerHandle<T>()` + a render-prop `Drawer.Root`).
 - `onActiveSnapPointChange` event details (the change `reason`, e.g. close-press vs. drag).
 - The mosaic styled layer and a playground.

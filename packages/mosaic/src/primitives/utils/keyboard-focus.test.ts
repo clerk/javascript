@@ -20,6 +20,7 @@ function rect(top: number, height: number): DOMRect {
 function openKeyboard() {
   viewport.height = 400;
   viewport.dispatchEvent(new Event('resize'));
+  vi.advanceTimersToNextFrame();
 }
 
 function scroller() {
@@ -41,6 +42,7 @@ function field(top: number) {
 }
 
 beforeEach(() => {
+  vi.useFakeTimers();
   viewport = new FakeViewport();
   Object.defineProperty(window, 'visualViewport', { configurable: true, value: viewport });
   Object.defineProperty(document.documentElement, 'clientHeight', { configurable: true, value: 768 });
@@ -50,6 +52,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.useRealTimers();
   release();
   if (initialScrollY) {
     Object.defineProperty(window, 'scrollY', initialScrollY);
@@ -60,7 +63,7 @@ afterEach(() => {
 });
 
 describe('guardKeyboardFocus', () => {
-  it('centers the focused field in the band above the keyboard once it opens', () => {
+  it('reveals the focused field in the band above the keyboard once it opens', () => {
     const scroll = scroller();
     const input = field(600);
     scroll.append(input);
@@ -69,7 +72,7 @@ describe('guardKeyboardFocus', () => {
 
     openKeyboard();
 
-    expect(scroll.scrollTo).toHaveBeenCalledWith({ top: 420, behavior: 'smooth' });
+    expect(scroll.scrollTo).toHaveBeenCalledWith({ top: 260, behavior: 'instant' });
   });
 
   it('leaves a field that is already visible above the keyboard where it is', () => {
@@ -91,11 +94,12 @@ describe('guardKeyboardFocus', () => {
     scroll.append(input);
     container.append(scroll);
     input.focus();
-    viewport.offsetTop = 200;
-
     openKeyboard();
+    viewport.offsetTop = 200;
+    viewport.dispatchEvent(new Event('scroll'));
+    vi.advanceTimersToNextFrame();
 
-    expect(scroll.scrollTo).toHaveBeenCalledWith({ top: 220, behavior: 'smooth' });
+    expect(scroll.scrollTo).toHaveBeenCalledWith({ top: 380, behavior: 'instant' });
   });
 
   it('centers the next field when focus moves with the keyboard up', () => {

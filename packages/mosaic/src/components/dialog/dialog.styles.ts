@@ -39,6 +39,7 @@ const WIDE = '@container cl-dialog (width >= 90rem)';
 // Narrower than `PHONE` so a portrait small tablet keeps the centered card. A media query, so the
 // overlay's scrollbar cannot split the viewport and the popup across it. `card.styles.ts` repeats it.
 const SHEET = '@media (width < 40rem)';
+export const sheetQuery = SHEET.slice('@media '.length);
 
 export const styles = stylex.create({
   // The scrim. Black in both schemes. A grey veil was tried for dark mode — lightening a dark page rather
@@ -560,6 +561,7 @@ export const backdropMotion = stylex.create({
       default: 1,
       ':where([data-ending-style])': 0,
       ':where([data-starting-style])': SCRIM_ENTER_OPACITY,
+      ':where([data-swiping])': 'calc(1 - var(--cl-drawer-swipe-progress, 0))',
     },
     // One step below the popup's own entrance, so the dim lands first and the surface arrives
     // into an already-darkened page rather than alongside the darkening. Symmetric in and out:
@@ -573,6 +575,7 @@ export const backdropMotion = stylex.create({
     transitionDuration: {
       default: durationVars['--cl-duration-fast'],
       ':where([data-ending-style])': durationVars['--cl-duration-fast'],
+      ':where([data-swiping])': durationVars['--cl-duration-instant'],
     },
     transitionProperty: 'opacity',
     transitionTimingFunction: 'linear',
@@ -724,6 +727,7 @@ export const popupMotion = stylex.create({
         ':where([data-ending-style])': durationVars['--cl-duration-base'],
         ':where([data-stacked])': `${durationVars['--cl-duration-fast']}, ${durationVars['--cl-duration-slow']}, ${durationVars['--cl-duration-slow']}`,
         ':where([data-stacked][data-ending-style])': durationVars['--cl-duration-base'],
+        ':where([data-swiping])': durationVars['--cl-duration-instant'],
       },
       default: `${durationVars['--cl-duration-fast']}, ${durationVars['--cl-duration-base']}, ${durationVars['--cl-duration-base']}`,
       ':where([data-ending-style])': durationVars['--cl-duration-fast'],
@@ -751,6 +755,7 @@ export const popupMotion = stylex.create({
         '@media (prefers-reduced-motion: no-preference)': {
           default: null,
           ':where([data-starting-style], [data-ending-style])': '0 100%',
+          ':where([data-swiping])': '0 max(0px, var(--cl-drawer-swipe-movement-y, 0px))',
         },
       },
       default: null,

@@ -63,13 +63,14 @@ export function useDrawerDrag(opts: UseDrawerDragOptions): UseDrawerDragReturn {
 
   // Per-gesture state. Only `isDragging` (above) drives rendering.
   const pid = useRef<number | null>(null);
+  const startX = useRef(0);
   const startY = useRef(0);
   const allowed = useRef(false); // committed to dragging the sheet this gesture
-  const draggingRef = useRef(false); // synchronous mirror of isDragging for the handler guards
   const lastScrollAt = useRef(0);
   const sheetH = useRef(0);
   const openTime = useRef(0);
-  const lastSample = useRef({ y: 0, t: 0 });
+  const sampleStart = useRef({ y: 0, t: 0 });
+  const lastMove = useRef(0);
   const vel = useRef(0); // px/ms, signed
   const captured = useRef<Element | null>(null);
   // Removes the current iOS `touchend` fallback listener (see `onPointerDown`),
@@ -106,9 +107,10 @@ export function useDrawerDrag(opts: UseDrawerDragOptions): UseDrawerDragReturn {
     if (open) {
       return;
     }
-    draggingRef.current = false;
     allowed.current = false;
     pid.current = null;
+    removeTouchEnd.current?.();
+    removeTouchEnd.current = null;
     removeWindowRelease.current?.();
     removeWindowRelease.current = null;
     // A dismiss leaves the swipe where the finger let go, on purpose — the exit slides from there.
@@ -168,7 +170,7 @@ export function useDrawerDrag(opts: UseDrawerDragOptions): UseDrawerDragReturn {
       return false;
     }
     // Already dragged down this gesture — keep going.
-    if (swipe > 0) {
+    if (swipe > 0 || target.closest(`[${DrawerAttrs.handle}]`)) {
       return true;
     }
     // Suppress drag briefly after inner content was scrolled.
@@ -198,13 +200,19 @@ export function useDrawerDrag(opts: UseDrawerDragOptions): UseDrawerDragReturn {
   }, []);
 
   const sample = useCallback((y: number, t: number): void => {
-    const dt = Math.max(t - lastSample.current.t, MIN_SAMPLE_MS);
-    vel.current = (y - lastSample.current.y) / dt;
-    lastSample.current = { y, t };
+    const dt = t - sampleStart.current.t;
+    const dy = y - sampleStart.current.y;
+    if (dt >= MIN_SAMPLE_MS || vel.current * dy <= 0 || Math.abs(dy) > Math.abs(vel.current) * MIN_SAMPLE_MS) {
+      vel.current = dy / Math.max(dt, MIN_SAMPLE_MS);
+    }
+    if (dt >= MIN_SAMPLE_MS) {
+      sampleStart.current = { y, t };
+    }
+    lastMove.current = t;
   }, []);
 
-  const onRelease = useCallback((e: { clientY: number }): void => {
-    if (!draggingRef.current) {
+  const onRelease = useCallback((e: { clientY: number; pointerId: number; type: string }): void => {
+    if (e.pointerId !== pid.current) {
       return;
     }
     // Normal release: neither fallback is needed any more.
@@ -224,12 +232,10 @@ export function useDrawerDrag(opts: UseDrawerDragOptions): UseDrawerDragReturn {
       onNestedRelease,
     } = cfg.current;
 
-    if (captured.current && pid.current !== null) {
+    if (captured.current) {
       safeCapture(captured.current, pid.current, 'releasePointerCapture');
     }
     captured.current = null;
-    setIsDragging(false);
-    draggingRef.current = false;
     const didDrag = allowed.current;
     allowed.current = false;
     pid.current = null;
@@ -240,15 +246,22 @@ export function useDrawerDrag(opts: UseDrawerDragOptions): UseDrawerDragReturn {
       return;
     }
 
+    setIsDragging(false);
     const reset = (): void => {
       setSwipe(0);
       setVar(DrawerCssVars.swipeProgress, '0');
     };
 
+    if (e.type === 'pointercancel') {
+      reset();
+      onNestedRelease?.(true);
+      return;
+    }
+
     const swipe = curSwipe.current;
     // Signed (positive is downward). Keeping the sign means a fast *upward* flick
     // that ends net-downward isn't mistaken for a downward dismiss.
-    const v = clock() - lastSample.current.t <= RELEASE_VEL_MAX_AGE_MS ? vel.current : 0;
+    const v = clock() - lastMove.current <= RELEASE_VEL_MAX_AGE_MS ? vel.current : 0;
     // Faster flick => shorter exit; the styled layer reads this to scale duration.
     setVar(DrawerCssVars.swipeStrength, String(clamp(1 - Math.abs(v), 0.1, 1)));
 
@@ -274,10 +287,10 @@ export function useDrawerDrag(opts: UseDrawerDragOptions): UseDrawerDragReturn {
   const onPointerDown = useCallback(
     (e: ReactPointerEvent<HTMLElement>): void => {
       const { popupRef, dismissible, handleOnly, snapPoints, now: clock } = cfg.current;
-      if (e.pointerType === 'mouse' && e.button !== 0) {
+      if (!cfg.current.open || pid.current !== null || (e.pointerType === 'mouse' && e.button !== 0)) {
         return;
       }
-      if (!dismissible && !snapPoints) {
+      if (!dismissible && !snapPoints?.length) {
         return; // nothing a drag could accomplish
       }
       const popup = popupRef.current;
@@ -289,14 +302,13 @@ export function useDrawerDrag(opts: UseDrawerDragOptions): UseDrawerDragReturn {
         return;
       }
 
-      sheetH.current = popup.getBoundingClientRect().height;
+      startX.current = e.clientX;
       pid.current = e.pointerId;
       startY.current = e.clientY;
       const t = clock();
-      lastSample.current = { y: e.clientY, t };
+      sampleStart.current = { y: e.clientY, t };
       vel.current = 0;
       allowed.current = false;
-      draggingRef.current = true;
       // Not `setIsDragging` yet: a press is not a drag. `data-swiping` — and everything the styled
       // layer hangs off it — lands on the first move that commits to dragging the sheet.
 
@@ -310,29 +322,29 @@ export function useDrawerDrag(opts: UseDrawerDragOptions): UseDrawerDragReturn {
       // `window` for this pointer ends the gesture; the popup's own handler then finds nothing to do.
       removeWindowRelease.current?.();
       const pointerId = e.pointerId;
-      const onWindowRelease = (ev: PointerEvent): void => {
-        if (ev.pointerId === pointerId) {
-          onRelease(ev);
+      const onTouchMove = (event: TouchEvent): void => {
+        if (allowed.current && event.cancelable && event.touches.length === 1) {
+          event.preventDefault();
         }
       };
-      window.addEventListener('pointerup', onWindowRelease, true);
-      window.addEventListener('pointercancel', onWindowRelease, true);
+      if (e.pointerType === 'touch') {
+        popup.addEventListener('touchmove', onTouchMove, { passive: false });
+      }
+      window.addEventListener('pointerup', onRelease, true);
+      window.addEventListener('pointercancel', onRelease, true);
       removeWindowRelease.current = () => {
-        window.removeEventListener('pointerup', onWindowRelease, true);
-        window.removeEventListener('pointercancel', onWindowRelease, true);
+        popup.removeEventListener('touchmove', onTouchMove);
+        window.removeEventListener('pointerup', onRelease, true);
+        window.removeEventListener('pointercancel', onRelease, true);
       };
 
-      // iOS doesn't dispatch pointerup after a scroll-cancelled gesture, so reset
-      // `allowed` on touchend. Track the listener (and drop any stale one from a
-      // prior gesture that never fired) so it's removed on release/unmount instead
-      // of leaking on `window`.
       if (isIOS()) {
-        removeTouchEnd.current?.();
-        const onTouchEnd = (): void => {
-          allowed.current = false;
-          removeTouchEnd.current = null;
+        const onTouchEnd = (event: TouchEvent): void => {
+          if (!event.touches.length) {
+            onRelease({ pointerId, clientY: startY.current, type: 'pointercancel' });
+          }
         };
-        window.addEventListener('touchend', onTouchEnd, { once: true });
+        window.addEventListener('touchend', onTouchEnd);
         removeTouchEnd.current = () => window.removeEventListener('touchend', onTouchEnd);
       }
     },
@@ -341,38 +353,39 @@ export function useDrawerDrag(opts: UseDrawerDragOptions): UseDrawerDragReturn {
 
   const onPointerMove = useCallback(
     (e: ReactPointerEvent<HTMLElement>): void => {
-      if (!draggingRef.current || e.pointerId !== pid.current) {
+      if (e.pointerId !== pid.current) {
         return;
       }
       const { snapPoints, snap, setSwipe, setVar, now: clock, onNestedDrag } = cfg.current;
       const dist = e.clientY - startY.current; // positive is downward
       const down = dist > 0;
 
-      if (!allowed.current && !shouldDrag(e.target, down)) {
-        return;
-      }
       if (!allowed.current) {
+        if (Math.abs(dist) < 4) {
+          return;
+        }
+        if (Math.abs(e.clientX - startX.current) > Math.abs(dist) || !shouldDrag(e.target, down)) {
+          onRelease(e);
+          return;
+        }
+        sheetH.current = Math.max(1, cfg.current.popupRef.current?.getBoundingClientRect().height ?? 0);
+        allowed.current = true;
         setIsDragging(true);
       }
-      allowed.current = true;
       sample(e.clientY, clock());
 
       // Nested: hand the parent our normalized downward progress so it can scale in.
-      onNestedDrag?.(clamp(dist / sheetH.current, 0, 1));
+      const progress = clamp(dist / sheetH.current, 0, 1);
+      onNestedDrag?.(progress);
 
       if (snapPoints && snap) {
         snap.onDrag(dist);
         return;
       }
-      if (!down) {
-        // Rubber-band over-drag past the open position; never moves below rest.
-        setSwipe(Math.min(-dampen(-dist), 0));
-        return;
-      }
-      setSwipe(dist);
-      setVar(DrawerCssVars.swipeProgress, String(Math.min(dist / sheetH.current, 1)));
+      setSwipe(down ? dist : -dampen(-dist));
+      setVar(DrawerCssVars.swipeProgress, String(progress));
     },
-    [shouldDrag, sample],
+    [shouldDrag, sample, onRelease],
   );
 
   return {

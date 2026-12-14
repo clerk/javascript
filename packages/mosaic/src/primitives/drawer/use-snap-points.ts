@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo } from 'react';
+import { useCallback, useEffect, useMemo, useSyncExternalStore } from 'react';
 
 import { useControllableState } from '../hooks/use-controllable-state';
 import { SNAP_SKIP_VELOCITY } from './constants';
@@ -79,49 +79,56 @@ export function useSnapPoints(opts: UseSnapPointsOptions): SnapController | null
     }
   }, [open, isControlled, activeIndex, defaultIndex, setActiveIndex]);
 
+  const trackHeight = open && hasSnapPoints && !keyboardOpen;
+  const subscribe = useCallback(
+    (onResize: () => void) => {
+      if (!trackHeight) {
+        return () => {};
+      }
+      window.addEventListener('resize', onResize);
+      return () => window.removeEventListener('resize', onResize);
+    },
+    [trackHeight],
+  );
+  const height = useSyncExternalStore(
+    subscribe,
+    () => (trackHeight ? window.innerHeight : 0),
+    () => 0,
+  );
   const offset = useCallback(
     (i: number): number => {
-      // `offset` is read during render (via `restOffset` below), so it must be
-      // SSR-safe: `window` is absent on the server. Return 0 (fully open) until
-      // the client can measure; the popup's mount-effect writes the real offset.
-      const point = snapPoints?.[i];
-      if (point === undefined || typeof window === 'undefined') {
-        return 0;
-      }
-      const vh = window.innerHeight;
-      return vh - point * vh;
+      const point = snapPoints?.[i] ?? 1;
+      return height - point * height;
     },
-    [snapPoints],
+    [snapPoints, height],
   );
-  const rest = useCallback((i: number): number => (keyboardOpen ? 0 : offset(i)), [keyboardOpen, offset]);
 
   // The resting `snapOffset` var is applied by `Drawer.Popup` (it owns the ref
   // and is guaranteed mounted), covering the initial position and controlled
   // `activeSnapPoint` changes; `snapTo` writes it eagerly during a release.
-  // Resize is not tracked yet — see the README follow-ups.
 
   const snapTo = useCallback(
     (index: number): void => {
       setSwipe(0);
-      setVar(DrawerCssVars.snapOffset, `${rest(index)}px`);
+      setVar(DrawerCssVars.snapOffset, `${offset(index)}px`);
       setActiveIndex(index);
     },
-    [setSwipe, setVar, rest, setActiveIndex],
+    [setSwipe, setVar, offset, setActiveIndex],
   );
 
   const onDrag = useCallback(
     (dist: number): void => {
       // 1:1 with the finger, except past the fully-open edge where the movement
       // is square-root damped so the sheet resists overshooting.
-      setSwipe(getSnapPointSwipeMovement(rest(activeIndex), dist));
+      setSwipe(getSnapPointSwipeMovement(offset(activeIndex), dist));
     },
-    [rest, activeIndex, setSwipe],
+    [offset, activeIndex, setSwipe],
   );
 
   const onRelease = useCallback(
     // eslint-disable-next-line sonarjs/cognitive-complexity -- Keep the related branches together so their execution order stays visible.
     ({ dist, v, dismissible, close }: SnapReleaseArgs): boolean => {
-      const pos = rest(activeIndex) + dist;
+      const pos = offset(activeIndex) + dist;
       // Direction comes from the release velocity (falling back to net distance
       // when the gesture ended at rest), so reversing course before lifting —
       // drag down, then flick up — settles upward rather than dismissing.
@@ -165,7 +172,7 @@ export function useSnapPoints(opts: UseSnapPointsOptions): SnapController | null
       snapTo(closest);
       return true;
     },
-    [offset, rest, activeIndex, lastIndex, snapTo, keyboardOpen],
+    [offset, activeIndex, lastIndex, snapTo, keyboardOpen],
   );
 
   const controller = useMemo<SnapController>(
@@ -175,10 +182,10 @@ export function useSnapPoints(opts: UseSnapPointsOptions): SnapController | null
       snapTo,
       activeIndex,
       setActiveIndex,
-      restOffset: rest(activeIndex),
+      restOffset: offset(activeIndex),
       expanded: activeIndex === lastIndex,
     }),
-    [onDrag, onRelease, snapTo, activeIndex, setActiveIndex, rest, lastIndex],
+    [onDrag, onRelease, snapTo, activeIndex, setActiveIndex, offset, lastIndex],
   );
 
   return hasSnapPoints ? controller : null;

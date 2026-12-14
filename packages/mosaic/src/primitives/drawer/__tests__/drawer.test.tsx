@@ -575,6 +575,49 @@ describe('Drawer', () => {
       expect(onOpenChange).toHaveBeenCalledWith(false);
     });
 
+    it.each([4, 8, 16])('recognizes the same flick in %i samples', steps => {
+      const onOpenChange = vi.fn();
+      render(
+        <DrawerFixture
+          defaultOpen
+          onOpenChange={onOpenChange}
+        />,
+      );
+      const popup = screen.getByRole('dialog');
+      stubHeight(popup, 400);
+
+      drag(popup, 0, 40, 64, { steps });
+
+      expect(onOpenChange).toHaveBeenCalledWith(false);
+    });
+
+    it('returns to rest when the system cancels a drag past the close threshold', () => {
+      render(<DrawerFixture defaultOpen />);
+      const popup = screen.getByRole('dialog');
+      stubHeight(popup, 400);
+      clock.t += OPEN_GRACE_PERIOD + 50;
+      fireEvent.pointerDown(popup, { pointerId: 1, clientY: 100 });
+      fireEvent.pointerMove(popup, { pointerId: 1, clientY: 250 });
+      fireEvent.pointerCancel(popup, { pointerId: 1, clientY: 250 });
+
+      expect(screen.getByRole('dialog')).not.toHaveAttribute('data-swiping');
+      expect(swipeY(popup)).toBe('0px');
+      expect(swipeProgress(popup)).toBe('0');
+    });
+
+    it('restores the scrim as the finger crosses back above the starting point', () => {
+      render(<DrawerFixture defaultOpen />);
+      const popup = screen.getByRole('dialog');
+      stubHeight(popup, 400);
+      clock.t += OPEN_GRACE_PERIOD + 50;
+      fireEvent.pointerDown(popup, { pointerId: 1, clientY: 100 });
+      fireEvent.pointerMove(popup, { pointerId: 1, clientY: 190 });
+      fireEvent.pointerMove(popup, { pointerId: 1, clientY: 95 });
+
+      expect(swipeProgress(screen.getByTestId('backdrop'))).toBe('0');
+      expect(parseFloat(swipeY(popup))).toBeLessThan(0);
+    });
+
     it('a fast upward flick after dragging down stays open', () => {
       const onOpenChange = vi.fn();
       render(
@@ -1152,6 +1195,23 @@ describe('Drawer', () => {
 
     beforeEach(() => {
       Object.defineProperty(window, 'innerHeight', { value: 800, configurable: true, writable: true });
+    });
+
+    it('keeps the same snap fraction after rotation', () => {
+      render(
+        <DrawerFixture
+          defaultOpen
+          snapPoints={SNAP_POINTS}
+          defaultActiveSnapPoint={0}
+        />,
+      );
+      const popup = screen.getByRole('dialog');
+      expect(snapOffset(popup)).toBe('400px');
+
+      Object.defineProperty(window, 'innerHeight', { value: 360, configurable: true });
+      fireEvent.resize(window);
+
+      expect(snapOffset(popup)).toBe('180px');
     });
 
     it('rests at the last (most open) snap point by default', () => {

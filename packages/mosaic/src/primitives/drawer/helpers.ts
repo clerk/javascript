@@ -8,7 +8,7 @@
  */
 
 /** Logarithmic rubber-banding for over-drag past the open position. (vaul `dampenValue`) */
-export const dampen = (v: number): number => 8 * (Math.log(v + 1) - 2);
+export const dampen = (v: number): number => 12 * Math.log1p(v / 12);
 
 export const clamp = (v: number, lo: number, hi: number): number => Math.min(Math.max(v, lo), hi);
 

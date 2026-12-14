@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { acquireKeyboardInset } from './keyboard-inset';
 
@@ -26,6 +26,7 @@ function offset() {
 }
 
 beforeEach(() => {
+  vi.useFakeTimers();
   viewport = new FakeViewport();
   smallViewportHeight = 768;
   fixedBoxHeight = 768;
@@ -42,6 +43,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.useRealTimers();
   Reflect.deleteProperty(window, 'visualViewport');
   if (offsetHeight) {
     Object.defineProperty(HTMLElement.prototype, 'offsetHeight', offsetHeight);
@@ -55,10 +57,12 @@ describe('acquireKeyboardInset', () => {
 
     viewport.height = 500;
     viewport.dispatchEvent(new Event('resize'));
+    vi.advanceTimersToNextFrame();
     expect(inset()).toBe('268px');
 
     viewport.offsetTop = 100;
     viewport.dispatchEvent(new Event('scroll'));
+    vi.advanceTimersToNextFrame();
     expect(inset()).toBe('168px');
     release();
   });
@@ -67,11 +71,13 @@ describe('acquireKeyboardInset', () => {
     const release = acquireKeyboardInset();
     viewport.offsetTop = 40;
     viewport.dispatchEvent(new Event('scroll'));
+    vi.advanceTimersToNextFrame();
     expect(offset()).toBe('0px');
 
     viewport.height = 500;
     viewport.offsetTop = 100;
     viewport.dispatchEvent(new Event('resize'));
+    vi.advanceTimersToNextFrame();
     expect(offset()).toBe('100px');
 
     release();
@@ -85,6 +91,7 @@ describe('acquireKeyboardInset', () => {
 
     viewport.height = 500;
     viewport.dispatchEvent(new Event('resize'));
+    vi.advanceTimersToNextFrame();
 
     expect(inset()).toBe('352px');
     release();
@@ -92,10 +99,13 @@ describe('acquireKeyboardInset', () => {
 
   it('stops publishing when released', () => {
     const release = acquireKeyboardInset();
+    viewport.height = 400;
+    viewport.dispatchEvent(new Event('resize'));
     release();
 
     viewport.height = 500;
     viewport.dispatchEvent(new Event('resize'));
+    vi.advanceTimersToNextFrame();
     expect(inset()).toBe('');
   });
 
@@ -104,6 +114,7 @@ describe('acquireKeyboardInset', () => {
     viewport.height = 500;
     smallViewportHeight = 500;
     viewport.dispatchEvent(new Event('resize'));
+    vi.advanceTimersToNextFrame();
     expect(inset()).toBe('0px');
     release();
   });
