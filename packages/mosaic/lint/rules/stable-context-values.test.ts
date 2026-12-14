@@ -9,6 +9,18 @@ const filename = '/mosaic/src/components/example.tsx';
 
 ruleTester.run('stable-context-values', plugin.rules['stable-context-values'], {
   valid: [
+    {
+      filename,
+      code: 'import type { Provider } from "../primitives/utils/context"; function Root() { return <Provider values={[[ThemeContext, {}]]} />; }',
+    },
+    {
+      filename,
+      code: 'import { type Provider } from "../primitives/utils/context"; function Root() { return <Provider values={[[ThemeContext, {}]]} />; }',
+    },
+    'import type { SettingsContext } from "./settings"; function Root() { return <SettingsContext.Provider value={{}} />; }',
+    'import { type SettingsContext } from "./settings"; function Root() { return <SettingsContext.Provider value={{}} />; }',
+    'import type React from "react"; const Settings = React.createContext(null); function Root() { return <Settings.Provider value={{}} />; }',
+
     'function Root() { const value = {}; return <ThemeContext.Provider value={value} />; }',
     'function Root() { let value = {}; value = stable; return <ThemeContext.Provider value={value} />; }',
     'function factory() { const value = {}; return function Root() { return <ThemeContext.Provider value={value} />; }; }',
@@ -68,6 +80,11 @@ ruleTester.run('stable-context-values', plugin.rules['stable-context-values'], {
     },
   ].map(test => (typeof test === 'string' ? contexts + test : { ...test, code: contexts + test.code })),
   invalid: [
+    {
+      code: 'import { default as R } from "react"; const Settings = R.createContext(null); function Root() { return <Settings.Provider value={{}} />; }',
+      errors: [{ messageId: 'stableValue' }],
+    },
+
     {
       code: 'import { ThemeContext as Theme } from "./theme"; function Root() { return <Theme.Provider value={{}} />; }',
       errors: [{ messageId: 'stableValue' }],

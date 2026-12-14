@@ -63,6 +63,7 @@ function isProviderHelper(name: string, scope: Scope, filename: string): boolean
   const definition = findVariable(scope, name)?.defs[0];
   if (
     definition?.node.type !== 'ImportSpecifier' ||
+    definition.node.importKind === 'type' ||
     definition.node.imported.type !== 'Identifier' ||
     definition.node.imported.name !== 'Provider'
   ) {
@@ -71,6 +72,7 @@ function isProviderHelper(name: string, scope: Scope, filename: string): boolean
   const declaration = definition.node.parent;
   return (
     declaration.type === 'ImportDeclaration' &&
+    declaration.importKind !== 'type' &&
     typeof declaration.source.value === 'string' &&
     /\/src\/primitives\/utils(?:\/context|\/index)?(?:\.tsx?)?$/.test(
       path.resolve(path.dirname(filename), declaration.source.value).replaceAll('\\', '/'),
@@ -79,10 +81,16 @@ function isProviderHelper(name: string, scope: Scope, filename: string): boolean
 }
 
 function isContext(name: string, scope: Scope): boolean {
-  const definition = findVariable(scope, name)?.defs[0];
+  const variable = findVariable(scope, name);
+  const definition = variable?.defs[0];
   if (definition?.node.type === 'ImportSpecifier') {
     const imported = definition.node.imported;
-    return (imported.type === 'Identifier' ? imported.name : imported.value).endsWith('Context');
+    return (
+      definition.node.importKind !== 'type' &&
+      definition.parent?.type === 'ImportDeclaration' &&
+      definition.parent.importKind !== 'type' &&
+      (imported.type === 'Identifier' ? imported.name : imported.value).endsWith('Context')
+    );
   }
   if (definition?.node.type !== 'VariableDeclarator' || definition.node.init?.type !== 'CallExpression') {
     return false;
@@ -92,11 +100,13 @@ function isContext(name: string, scope: Scope): boolean {
   if (identifier.type !== 'Identifier') {
     return false;
   }
-  const factory = findVariable(scope, identifier.name)?.defs[0];
+  const factory = findVariable(variable?.scope ?? scope, identifier.name)?.defs[0];
   if (
     factory?.type !== 'ImportBinding' ||
     factory.parent?.type !== 'ImportDeclaration' ||
-    factory.parent.source.value !== 'react'
+    factory.parent.source.value !== 'react' ||
+    factory.parent.importKind === 'type' ||
+    (factory.node.type === 'ImportSpecifier' && factory.node.importKind === 'type')
   ) {
     return false;
   }
@@ -106,7 +116,9 @@ function isContext(name: string, scope: Scope): boolean {
   }
   return (
     callee.type === 'MemberExpression' &&
-    factory.node.type !== 'ImportSpecifier' &&
+    (factory.node.type !== 'ImportSpecifier' ||
+      (factory.node.imported.type === 'Identifier' ? factory.node.imported.name : factory.node.imported.value) ===
+        'default') &&
     !callee.computed &&
     callee.property.type === 'Identifier' &&
     callee.property.name === 'createContext'
