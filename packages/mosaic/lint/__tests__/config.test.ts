@@ -27,6 +27,11 @@ describe('Mosaic rule configuration', () => {
 
   test.each([
     {
+      rule: 'mosaic/stylex-create-file',
+      files: ['src/**/*'],
+      excludeFiles: [...testFiles, 'src/**/*.test-d.{ts,tsx}'],
+    },
+    {
       rule: 'mosaic/shared-focus-ring',
       files: ['src/**/*.styles.ts'],
       excludeFiles: ['src/styles/focus-outline.styles.ts'],
