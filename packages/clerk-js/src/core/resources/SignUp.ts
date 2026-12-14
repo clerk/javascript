@@ -573,7 +573,7 @@ export class SignUp extends BaseResource implements SignUpResource {
       this.lastName = data.last_name;
       this.emailAddress = data.email_address;
       this.phoneNumber = data.phone_number;
-      this.hasPassword = data.has_password;
+      this.hasPassword = data.password_enabled ?? data.has_password;
       this.unsafeMetadata = data.unsafe_metadata;
       this.createdSessionId = data.created_session_id;
       this.createdUserId = data.created_user_id;

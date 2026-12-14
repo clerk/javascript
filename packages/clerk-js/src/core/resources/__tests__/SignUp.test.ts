@@ -61,6 +61,45 @@ describe('SignUp', () => {
     expect(signUp.__internal_toSnapshot().timezone).toBeNull();
   });
 
+  describe('hasPassword', () => {
+    it.each([true, false])(
+      'reads password_enabled=%s from a backend response and preserves it in snapshots',
+      async passwordEnabled => {
+        const signUp = new SignUp();
+        const { has_password: _hasPassword, ...snapshot } = signUp.__internal_toSnapshot();
+        const fetch = vi.spyOn(BaseResource, '_fetch').mockResolvedValue({
+          response: { ...snapshot, id: 'signup_123', password_enabled: passwordEnabled },
+        });
+        try {
+          await signUp.reload();
+          expect(signUp.hasPassword).toBe(passwordEnabled);
+          expect(signUp.__internal_future.hasPassword).toBe(passwordEnabled);
+          const saved = signUp.__internal_toSnapshot();
+          expect(saved.has_password).toBe(passwordEnabled);
+          expect(saved).not.toHaveProperty('password_enabled');
+          expect(new SignUp(saved).hasPassword).toBe(passwordEnabled);
+        } finally {
+          fetch.mockRestore();
+        }
+      },
+    );
+
+    it.each([true, false])('continues reading legacy has_password=%s snapshots', hasPassword => {
+      const signUp = new SignUp({ ...new SignUp().__internal_toSnapshot(), has_password: hasPassword });
+      expect(signUp.hasPassword).toBe(hasPassword);
+      expect(signUp.__internal_future.hasPassword).toBe(hasPassword);
+    });
+
+    it('lets the backend flag replace a stale legacy value in either direction', () => {
+      const snapshot = new SignUp().__internal_toSnapshot();
+      const signUp = new SignUp({ ...snapshot, has_password: false, password_enabled: true });
+      expect(signUp.hasPassword).toBe(true);
+      signUp.__internal_updateFromJSON({ ...snapshot, has_password: true, password_enabled: false });
+      expect(signUp.hasPassword).toBe(false);
+      expect(signUp.__internal_future.hasPassword).toBe(false);
+    });
+  });
+
   describe('__experimental_getEnterpriseConnections', () => {
     afterEach(() => {
       vi.clearAllMocks();
