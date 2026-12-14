@@ -32,6 +32,11 @@ describe('Mosaic rule configuration', () => {
       excludeFiles: [...testFiles, 'src/**/*.test-d.{ts,tsx}'],
     },
     {
+      rule: 'mosaic/no-classname-clobber',
+      files: ['src/**/*.{ts,tsx}'],
+      excludeFiles: [],
+    },
+    {
       rule: 'mosaic/stylex-create-file',
       files: ['src/**/*'],
       excludeFiles: [...testFiles, 'src/**/*.test-d.{ts,tsx}'],
