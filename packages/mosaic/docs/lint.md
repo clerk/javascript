@@ -18,6 +18,10 @@ Mosaic's own rules live in `lint/rules/`, one rule per file with its test next t
 
 `mosaic/no-dom-direction` checks production primitives for direction reads from computed styles, inline DOM styles and `dir` attributes. It follows local aliases, browser globals, DOM queries, explicitly typed elements and typed React element refs; unrelated data properties and other computed styles remain valid. It does not perform whole-program type analysis or follow arbitrary wrapper functions, so [Reading direction](headless.md#reading-direction) still applies beyond the forms lint recognizes. A justified DOM-edge exception uses the existing disable-with-reason convention; no primitive currently needs one.
 
+### Class composition
+
+`mosaic/no-classname-clobber` checks directly visible class sources in JSX. It does not trace saved prop bags, local aliases, copies, destructuring, conditional spreads or arbitrary helpers, and does not inspect object construction. Passing this check does not prove every caller class survives. It also leaves `style` overwrites and `xstyle` ordering unchecked. The composition contract and why render sources need merging remain in [Theming → Composing a part](theming.md#composing-a-part).
+
 ## When `sonarjs/cognitive-complexity` fires
 
 The limit (15) flags code worth a second look. It is not a score to game.
