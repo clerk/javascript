@@ -550,7 +550,8 @@ export function useSignUpController(
     isHiddenNow.current = isHidden;
   }, [isHidden]);
 
-  const entersEnterpriseSso = correctedRoute === 'enterpriseConnections' && route !== 'enterpriseConnections';
+  const entersEnterpriseSso =
+    correctedRoute === 'enterpriseConnections' && route !== 'enterpriseConnections' && !shownEmailLinkStatus;
   useEffect(() => {
     // eslint-disable-next-line react-you-might-not-need-an-effect/no-event-handler -- The guard below can move the route before the finished screen calls `advance`, so SSO starts with the correction. The machine ignores the START_ENTERPRISE_SSO `advance` sends after it.
     if (entersEnterpriseSso) {
