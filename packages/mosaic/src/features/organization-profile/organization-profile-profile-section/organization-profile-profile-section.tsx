@@ -3,9 +3,9 @@ import type { OrganizationProfileProfileSectionProps } from './organization-prof
 import { OrganizationProfileProfileSectionView } from './organization-profile-profile-section.view';
 
 /**
- * The active organization's logo, name and slug, with ways to change each one the user may. It
- * reads the organization from Clerk, so it takes no data. It renders `fallback` until Clerk answers,
- * and nothing at all when there is no active organization.
+ * The active Organization's logo, name and slug, with ways to change each one the user can. It
+ * reads the Organization from Clerk, so it takes no data. It renders `fallback` until Clerk loads,
+ * and nothing at all when there's no active Organization.
  *
  * @example
  * ```tsx

@@ -16,8 +16,8 @@ import type {
 import { UserProfileProfileSectionView } from './user-profile-profile-section.view';
 
 /**
- * The user's profile image, name and username, with ways to change each one the instance allows.
- * It reads the user from Clerk, so it takes no data. It renders `fallback` until Clerk answers,
+ * The user's profile image, name and username, with ways to change each one your app allows.
+ * It reads the user from Clerk, so it takes no data. It renders `fallback` until Clerk loads,
  * and nothing at all when nobody is signed in.
  *
  * @example

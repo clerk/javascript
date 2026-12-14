@@ -7,8 +7,8 @@ import { UserProfileConnectedAccountsSectionView } from './user-profile-connecte
 /**
  * The social accounts connected to the user's account, with ways to connect another provider,
  * reconnect and remove them. It reads the user from Clerk, so it takes no data. It renders
- * `fallback` until Clerk answers, and nothing at all when nobody is signed in or the instance
- * enables no social providers.
+ * `fallback` until Clerk loads, and nothing at all when nobody is signed in or your app
+ * turns on no social providers.
  *
  * @example
  * ```tsx

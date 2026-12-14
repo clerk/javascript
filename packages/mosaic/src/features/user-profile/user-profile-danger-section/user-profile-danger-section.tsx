@@ -7,8 +7,8 @@ import { UserProfileDangerSectionView } from './user-profile-danger-section.view
 
 /**
  * The user's danger zone: delete the account, after step-up verification when the session needs
- * it. It reads the user from Clerk, so it takes no data. It renders `fallback` until Clerk answers,
- * and nothing at all when nobody is signed in or the instance does not let users delete themselves.
+ * it. It reads the user from Clerk, so it takes no data. It renders `fallback` until Clerk loads,
+ * and nothing at all when nobody is signed in or your app doesn't let users delete themselves.
  *
  * @example
  * ```tsx

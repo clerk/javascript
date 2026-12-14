@@ -12,10 +12,10 @@ import { useRequestsTableController } from './requests-table-tab.controller';
 import { useRequestsTableModel } from './requests-table-tab.model';
 
 /**
- * The Members page of `<OrganizationProfile />` on its own: the active organization's members, invitations and
- * membership requests, with ways to invite, change roles and remove members. It reads the organization and the
+ * The Members page of `<OrganizationProfile />` on its own: the active Organization's members, invitations and
+ * membership requests, with ways to invite, change roles and remove members. It reads the Organization and the
  * user's permissions from Clerk, so it takes no data, and shows only the tabs those permissions allow. It renders
- * `fallback` until Clerk answers, and nothing at all when no organization is active or the user can neither read
+ * `fallback` until Clerk loads, and nothing at all when no Organization is active or the user can neither read
  * members nor manage invitations.
  *
  * @example

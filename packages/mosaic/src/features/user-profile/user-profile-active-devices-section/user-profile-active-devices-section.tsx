@@ -8,7 +8,7 @@ import { UserProfileActiveDevicesSectionView } from './user-profile-active-devic
 /**
  * The devices signed in to the user's account, with a way to sign out of each one but the current
  * device. It reads the user from Clerk, so it takes no data. It renders `fallback` until Clerk
- * answers, and nothing at all when nobody is signed in.
+ * loads, and nothing at all when nobody is signed in.
  *
  * @example
  * ```tsx

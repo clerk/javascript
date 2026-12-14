@@ -8,7 +8,7 @@ import { UserProfilePasskeysSectionView } from './user-profile-passkeys-section.
 
 /**
  * The user's passkeys, with ways to add, rename and remove them. It reads the user from Clerk, so it
- * takes no data. It renders `fallback` until Clerk answers, and nothing at all when nobody is signed
+ * takes no data. It renders `fallback` until Clerk loads, and nothing at all when nobody is signed
  * in, passkeys are turned off for your app, or the user can't add passkeys.
  *
  * @example

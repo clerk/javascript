@@ -10,7 +10,7 @@ import { UserProfileMfaSetupView } from './user-profile-mfa-setup.view';
 /**
  * The user's second factors (authenticator app, SMS codes and backup codes), with ways to add and
  * remove them. It reads the user from Clerk, so it takes no data. It renders `fallback` until Clerk
- * answers, and nothing at all when nobody is signed in or your app allows neither SMS codes nor an
+ * loads, and nothing at all when nobody is signed in or your app allows neither SMS codes nor an
  * authenticator app.
  *
  * @example

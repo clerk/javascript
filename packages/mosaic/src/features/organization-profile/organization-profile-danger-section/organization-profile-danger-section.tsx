@@ -5,9 +5,9 @@ import type { OrganizationProfileDangerSectionProps } from './organization-profi
 import { OrganizationProfileDangerSectionView } from './organization-profile-danger-section.view';
 
 /**
- * The active organization's danger zone: leave the organization, and delete it when the user may and
- * the instance allows it. It reads the organization from Clerk, so it takes no data. It renders
- * `fallback` until Clerk answers, and nothing at all when there is no active organization.
+ * The active Organization's danger zone: leave the Organization, and delete it when the user can and
+ * your app allows it. It reads the Organization from Clerk, so it takes no data. It renders
+ * `fallback` until Clerk loads, and nothing at all when there's no active Organization.
  *
  * @example
  * ```tsx
@@ -15,7 +15,7 @@ import { OrganizationProfileDangerSectionView } from './organization-profile-dan
  * ```
  *
  * @example
- * `afterLeaveOrganizationUrl` is where the user lands after leaving or deleting the organization.
+ * `afterLeaveOrganizationUrl` is where the user lands after leaving or deleting the Organization.
  * ```tsx
  * <OrganizationProfileDangerSection afterLeaveOrganizationUrl='/organizations' />
  * ```

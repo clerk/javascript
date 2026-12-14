@@ -9,7 +9,7 @@ import { useUserProfileUserModel } from './user-profile-user.model';
 /**
  * The API keys page of `<UserProfile />` on its own: a titled table of the signed-in user's API keys, with ways to
  * search, create and revoke them. It reads the user from Clerk, so it takes no data. It renders `fallback` until
- * Clerk answers, and nothing at all when nobody is signed in or the instance turns user API keys off.
+ * Clerk loads, and nothing at all when nobody is signed in or your app turns user API keys off.
  *
  * @example
  * ```tsx

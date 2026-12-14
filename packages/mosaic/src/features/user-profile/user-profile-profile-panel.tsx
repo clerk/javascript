@@ -12,7 +12,7 @@ import { UserProfileWeb3WalletsSection } from './user-profile-web3-wallets-secti
 /**
  * The Account page of `<UserProfile />` on its own: a titled panel with the profile, email, phone, connected
  * accounts, enterprise accounts, Web3 wallets and danger sections. Pass sections as `children` to choose which
- * ones it shows and in what order. Each section reads the user from Clerk and hides itself when the instance turns
+ * ones it shows and in what order. Each section reads the user from Clerk and hides itself when your app turns
  * its feature off. The panel renders nothing when nobody is signed in.
  *
  * @example

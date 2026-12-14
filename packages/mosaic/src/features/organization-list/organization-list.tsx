@@ -16,9 +16,9 @@ import { OrganizationListView } from './organization-list.view';
 
 /**
  * A card listing the accounts the signed-in user can continue as: their personal account, the
- * organizations they belong to, and the organizations they are invited to or may request to join.
- * Selecting one makes it active. Where the user may create organizations, a button opens the
- * create-organization flow in place of the list. It renders `fallback` until Clerk answers, and
+ * Organizations they belong to, and the Organizations they're invited to or can request to join.
+ * Selecting one makes it active. Where the user can create Organizations, a button opens the
+ * create-organization flow in place of the list. It renders `fallback` until Clerk loads, and
  * nothing at all when nobody is signed in.
  *
  * @example

@@ -9,11 +9,11 @@ import type { InviteMembersButtonElementProps } from './invite-members-button.vi
 import { InviteMembersButtonView } from './invite-members-button.view';
 
 /**
- * A headless button that opens the invite-members dialog for the active organization. It ships no
+ * A headless button that opens the invite-members dialog for the active Organization. It ships no
  * styles: it renders a plain `<button>` labelled "Invite members", `children` replaces the label, and
  * `render` swaps the element for your own. Your `onClick` runs after the dialog opens. It reads
- * the organization and the user's permissions from Clerk, so it takes no data. It renders `fallback`
- * until Clerk answers, and nothing at all without an active organization or the
+ * the Organization and the user's permissions from Clerk, so it takes no data. It renders `fallback`
+ * until Clerk loads, and nothing at all without an active Organization or the
  * `org:sys_memberships:manage` permission.
  *
  * @example

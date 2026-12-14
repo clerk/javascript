@@ -8,7 +8,7 @@ import { UserAvatarView } from './user-avatar.view';
 
 /**
  * The signed-in user's profile image. It reads the user from Clerk, so it takes no data. It renders
- * `fallback` until Clerk answers, and nothing at all when nobody is signed in. Assistive technology
+ * `fallback` until Clerk loads, and nothing at all when nobody is signed in. Assistive technology
  * reads it as an image named for the user.
  *
  * @example

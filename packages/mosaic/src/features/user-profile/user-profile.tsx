@@ -6,10 +6,10 @@ import { Profile } from '../profile/profile';
 import type { UserProfileProps } from './user-profile.types';
 
 /**
- * The signed-in user's profile: Account, Security, and API keys when the instance enables them,
- * with your own pages alongside. It is `<Profile mode='user' />`, so it never lists the active
- * organization's pages. It reads the user from Clerk, so it takes no data. It renders
- * `fallback` until Clerk answers, and nothing at all when nobody is signed in.
+ * The signed-in user's profile: Account, Security, and API keys when your app turns them on,
+ * with your own pages alongside. It's `<Profile mode='user' />`, so it never lists the active
+ * Organization's pages. It reads the user from Clerk, so it takes no data. It renders
+ * `fallback` until Clerk loads, and nothing at all when nobody is signed in.
  *
  * @example
  * ```tsx
