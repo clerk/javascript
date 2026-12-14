@@ -171,12 +171,16 @@ export class User {
    * @throws If the user didn't come from a Backend API client, `params` has a `to`, or the idempotency key does not match the supported format.
    * @example
    * ```ts
+   * // In the server action that completes an order
    * const user = await currentUser();
-   * await user?.sendEmail({
-   *   from: { address: 'billing@example.com' },
-   *   subject: 'Your receipt',
-   *   html: '<p>Thanks for your order.</p>',
-   * });
+   * await user?.sendEmail(
+   *   {
+   *     from: { address: 'billing@example.com' },
+   *     subject: 'Your receipt',
+   *     html: '<p>Thanks for your order.</p>',
+   *   },
+   *   { idempotencyKey: `receipt_${order.id}` },
+   * );
    * ```
    * @experimental This method calls an internal, not-yet-public endpoint and is
    * subject to change. It is advised to [pin](https://clerk.com/docs/pinning)

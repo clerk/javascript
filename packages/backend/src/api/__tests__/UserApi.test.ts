@@ -453,7 +453,7 @@ describe('UserAPI', () => {
         ),
         http.post('https://api.clerk.test/v1/users/user_123/merge', () =>
           HttpResponse.json({
-            user: { ...mockUserResponse, id: 'user_kept' },
+            user: mockUserResponse,
             deleted_user: { ...mockUserResponse, id: 'user_merged' },
           }),
         ),
@@ -461,10 +461,14 @@ describe('UserAPI', () => {
       );
 
       const { data } = await apiClient.users.searchUsers();
-      const { user } = await apiClient.users.mergeUser('user_123', { fromUserId: 'user_merged', dryRun: true });
+      const { user, deletedUser } = await apiClient.users.mergeUser('user_123', {
+        fromUserId: 'user_merged',
+        dryRun: true,
+      });
 
       expect((await data[0].sendEmail(message)).userId).toBe('user_search');
-      expect((await user.sendEmail(message)).userId).toBe('user_kept');
+      expect((await user.sendEmail(message)).userId).toBe('user_123');
+      expect((await deletedUser.sendEmail(message)).userId).toBe('user_merged');
     });
 
     it('sends through the client that fetched the user, to the ID it was fetched with', async () => {
