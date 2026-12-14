@@ -28,6 +28,7 @@ export const useStyleTokens = defineRule({
         const definition = variable.defs.length === 1 ? variable.defs[0] : undefined;
         if (
           definition?.node.type === 'VariableDeclarator' &&
+          definition.node.id.type === 'Identifier' &&
           definition.node.parent.type === 'VariableDeclaration' &&
           definition.node.parent.kind === 'const'
         ) {
@@ -122,9 +123,12 @@ export const useStyleTokens = defineRule({
         }
         for (const variable of context.sourceCode.getDeclaredVariables(node)) {
           const definition = variable.defs[0]?.node;
+          if (definition?.type === 'ImportSpecifier' && definition.importKind === 'type') {
+            continue;
+          }
           for (const reference of variable.references) {
             let usage: ESTree.Node = reference.identifier;
-            if (definition?.type === 'ImportSpecifier') {
+            if (definition?.type === 'ImportSpecifier' && propertyName(definition.imported, false) !== 'default') {
               if (
                 propertyName(definition.imported, false) !== 'create' &&
                 propertyName(definition.imported, false) !== 'keyframes'

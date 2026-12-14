@@ -8,6 +8,11 @@ const styles = (body: string) =>
 
 ruleTester.run('use-style-tokens', plugin.rules['use-style-tokens'], {
   valid: [
+    `import * as sx from '@stylexjs/stylex'; const { gap } = { gap: 'var(--cl-spacing)', label: 'unrelated' }; export const s = sx.create({ root: { gap } });`,
+    `import * as sx from '@stylexjs/stylex'; const { gap } = { gap: '12px' }; export const s = sx.create({ root: { gap } });`,
+    `import { default as sx } from '@stylexjs/stylex'; function demo(sx) { return sx.create({ root: { color: 'red' } }); }`,
+    `import { default as sx } from 'another-library'; sx.create({ root: { color: 'red' } });`,
+    `import { type create } from '@stylexjs/stylex'; type Factory = typeof create;`,
     styles(`color: colors['--cl-color-brand'], padding: space['2'], borderRadius: radius['--cl-radius-md']`),
     styles(`color: 'currentColor', backgroundColor: 'transparent', outlineColor: 'CanvasText', fill: 'none'`),
     styles(`margin: 'auto', padding: 0, gap: '0.0px', borderRadius: '50%', fontSize: '100%', lineHeight: 1`),
@@ -30,6 +35,14 @@ ruleTester.run('use-style-tokens', plugin.rules['use-style-tokens'], {
     styles(`'--_cl-runtime-width': '13px', animationDuration: '600ms', animationTimingFunction: 'step-end'`),
   ],
   invalid: [
+    {
+      code: `import { default as sx } from '@stylexjs/stylex'; export const s = sx.create({ root: { color: 'red' } });`,
+      errors: [{ messageId: 'token' }],
+    },
+    {
+      code: `import { default as sx } from '@stylexjs/stylex'; export const s = sx.keyframes({ from: { color: 'red' } });`,
+      errors: [{ messageId: 'token' }],
+    },
     {
       code: `import * as sx from '@stylexjs/stylex'; const atoms = { root: { padding: '12px' } }; export const s = sx.create({ ...atoms });`,
       errors: [{ messageId: 'token' }],
