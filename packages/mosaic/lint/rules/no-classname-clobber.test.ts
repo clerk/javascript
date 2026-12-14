@@ -8,6 +8,9 @@ import { mergeStyleProps, themeProps } from '../../props';`;
 
 ruleTester.run('no-classname-clobber', plugin.rules['no-classname-clobber'], {
   valid: [
+    `import { themeProps } from './props'; <div {...themeProps('box')} className='box' />;`,
+    `import { mergeStyleProps } from './props'; <div {...mergeStyleProps({ className: 'box' })} className='box' />;`,
+    `import { mergeProps } from '../../business/utils'; <div {...mergeProps({ className: 'box' })} className='box' />;`,
     `${imports} <div {...stylex.props(styles.root)} id='root' />;`,
     `${imports} <div {...mergeStyleProps(themeProps('box'), stylex.props(styles.root), rest)} />;`,
     `${imports} <div {...unknown} {...stylex.props(styles.root)} />;`,
@@ -26,7 +29,7 @@ ruleTester.run('no-classname-clobber', plugin.rules['no-classname-clobber'], {
     `${imports} <div className='parent'><span {...stylex.props(styles.root)} /></div>;`,
     `import { mergeProps } from '../../primitives/utils'; <div {...mergeProps({ className: 'base' }, { className: 'caller' })} />;`,
     `${imports} <div {...mergeStyleProps({ id: 'root' }, rest)} className='caller' />;`,
-  ],
+  ].map(code => ({ code, filename: '/mosaic/src/components/example/example.tsx' })),
   invalid: [
     `${imports} <div {...stylex.props(styles.root)} className='box' />;`,
     `${imports} <div className='box' {...stylex.props(styles.root)} />;`,
@@ -45,5 +48,9 @@ ruleTester.run('no-classname-clobber', plugin.rules['no-classname-clobber'], {
     `import { props as atoms } from '@stylexjs/stylex'; <div {...atoms(styles.root)} className='box' />;`,
     `import { themeProps as theme, mergeStyleProps as merge } from '../../props'; <div {...merge(theme('box'), rest)} className='box' />;`,
     `${imports} import { mergeProps } from '../../primitives/utils'; <div {...mergeProps(stylex.props(styles.root), rest)} className='box' />;`,
-  ].map(code => ({ code, errors: [{ messageId: 'mergeClasses' }] })),
+  ].map(code => ({
+    code,
+    filename: '/mosaic/src/components/example/example.tsx',
+    errors: [{ messageId: 'mergeClasses' }],
+  })),
 });

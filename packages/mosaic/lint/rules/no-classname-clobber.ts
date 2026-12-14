@@ -1,3 +1,5 @@
+import path from 'node:path';
+
 import { defineRule } from '@oxlint/plugins';
 import type { ESTree, Scope } from '@oxlint/plugins';
 
@@ -22,7 +24,7 @@ export const noClassnameClobber = defineRule({
         for (const attribute of node.attributes) {
           const suppliesClass =
             attribute.type === 'JSXSpreadAttribute'
-              ? hasClassName(attribute.argument, scopeOf)
+              ? hasClassName(attribute.argument, scopeOf, context.filename)
               : attribute.name.type === 'JSXIdentifier' && attribute.name.name === 'className';
           if (suppliesClass && ++classSources > 1) {
             context.report({ node: attribute, messageId: 'mergeClasses' });
@@ -33,7 +35,7 @@ export const noClassnameClobber = defineRule({
   },
 });
 
-function hasClassName(value: ESTree.Node, scopeOf: ScopeOf): boolean {
+function hasClassName(value: ESTree.Node, scopeOf: ScopeOf, filename: string): boolean {
   const node = unwrapExpression(value);
   if (node.type === 'ObjectExpression') {
     return node.properties.some(
@@ -50,10 +52,17 @@ function hasClassName(value: ESTree.Node, scopeOf: ScopeOf): boolean {
   if (callee.source === '@stylexjs/stylex' && callee.name === 'props') {
     return true;
   }
-  if (callee.name === 'themeProps' && /^(?:\.\.?\/)+props(?:\.ts)?$/.test(callee.source)) {
+  const source = callee.source.startsWith('.')
+    ? path.resolve(path.dirname(filename), callee.source).replaceAll('\\', '/')
+    : '';
+  const props = /\/src\/props(?:\.ts)?$/.test(source);
+  if (callee.name === 'themeProps' && props) {
     return true;
   }
-  return isMerge(callee) && node.arguments.some(argument => hasClassName(argument, scopeOf));
+  const merge =
+    (callee.name === 'mergeStyleProps' && props) ||
+    (callee.name === 'mergeProps' && /\/src\/primitives\/utils(?:\/use-render|\/index)?(?:\.tsx?)?$/.test(source));
+  return merge && node.arguments.some(argument => hasClassName(argument, scopeOf, filename));
 }
 
 function definition(node: ESTree.Node & { type: 'Identifier'; name: string }, scopeOf: ScopeOf) {
@@ -102,11 +111,4 @@ function imported(value: ESTree.Node, scopeOf: ScopeOf): { source: string; name:
           ? '*'
           : 'default',
   };
-}
-
-function isMerge(callee: { source: string; name: string }): boolean {
-  return (
-    (callee.name === 'mergeStyleProps' && /^(?:\.\.?\/)+props(?:\.ts)?$/.test(callee.source)) ||
-    (callee.name === 'mergeProps' && /^\.\.?\/.*(?:utils|utils\/use-render)(?:\.tsx?)?$/.test(callee.source))
-  );
 }
